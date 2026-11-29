@@ -1,11 +1,26 @@
-name: A question
+name: "💬 Question"
 description: Ask how to do something in Tisty, or tell how you use it.
 labels: ["question"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Spanish, whichever you prefer. The [docs](https://www.tisty.app/docs/) may already have the answer: tasks, documents, syncing and agents, explained. A security problem goes to [a private advisory](https://github.com/rgdevment/Tisty/security/advisories/new), never here.
   - type: textarea
     id: question
     attributes:
       label: What would you like to know
-      description: A question, a doubt or how you use Tisty, in English or Spanish, whichever you prefer.
+      description: A question, a doubt or how you use Tisty.
     validations:
       required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you already tried (optional)
+      description: A setting, a menu or a page of the docs, so the answer starts from there.
+  - type: input
+    id: version
+    attributes:
+      label: Tisty version (optional)
+      description: When the answer may depend on it.
+      placeholder: "1.51.2"
