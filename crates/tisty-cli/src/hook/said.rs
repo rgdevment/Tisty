@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-const EDITING: [&str; 15] = [
+const EDITING: [&str; 16] = [
     "Edit",
     "Write",
     "MultiEdit",
@@ -12,6 +12,7 @@ const EDITING: [&str; 15] = [
     "replace",
     "create",
     "edit",
+    "write",
     "apply_patch",
     "str_replace_editor",
     "write_to_file",

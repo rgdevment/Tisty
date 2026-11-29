@@ -2,7 +2,14 @@ use serde::Deserialize;
 use serde::de::IgnoredAny;
 use serde_json::Value;
 
-const CREATING: [&str; 5] = ["Write", "Create", "write_file", "create", "write_to_file"];
+const CREATING: [&str; 6] = [
+    "Write",
+    "Create",
+    "write_file",
+    "create",
+    "write_to_file",
+    "write",
+];
 const SHELLS: [&str; 9] = [
     "Bash",
     "PowerShell",
