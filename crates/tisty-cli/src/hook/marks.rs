@@ -134,10 +134,7 @@ impl Marks {
     pub fn published_unasked(&self) -> bool {
         let since_turn =
             |at: Option<i128>| at.is_some_and(|at| self.ended.is_none_or(|end| at > end));
-        since_turn(self.published)
-            && self
-                .asked_published
-                .is_none_or(|asked| self.published.is_some_and(|at| at > asked))
+        since_turn(self.published) && !since_turn(self.asked_published)
     }
 }
 
