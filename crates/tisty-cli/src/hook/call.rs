@@ -10,11 +10,12 @@ const CREATING: [&str; 6] = [
     "write_to_file",
     "write",
 ];
-const SHELLS: [&str; 9] = [
+const SHELLS: [&str; 10] = [
     "Bash",
     "PowerShell",
     "Shell",
     "Execute",
+    "exec",
     "run_command",
     "run_shell_command",
     "bash",

@@ -20,6 +20,8 @@ const EDITING: [&str; 16] = [
     "multi_replace_file_content",
 ];
 const SERVER: &str = "tisty";
+const DEVIN_DIR: &str = "DEVIN_PROJECT_DIR";
+const CLAUDE_DIR: &str = "CLAUDE_PROJECT_DIR";
 
 /// Only the fields a hook reads: what an edit wrote is skipped, never held.
 #[derive(Debug, Default, Deserialize)]
@@ -46,6 +48,8 @@ pub struct Heard {
     stop_hook_active: Option<Value>,
     #[serde(default)]
     cursor_version: Option<serde::de::IgnoredAny>,
+    #[serde(default)]
+    transcript_path: Option<serde::de::IgnoredAny>,
 }
 
 /// Antigravity names the tool inside the call it is about to make.
@@ -121,6 +125,10 @@ impl Heard {
     pub fn in_cursor(&self) -> bool {
         self.cursor_version.is_some()
     }
+
+    pub fn kept_a_transcript(&self) -> bool {
+        self.transcript_path.is_some()
+    }
 }
 
 fn ours(server: &str) -> bool {
@@ -138,6 +146,7 @@ pub enum Client {
     Qwen,
     Factory,
     OpenCode,
+    Devin,
 }
 
 impl Client {
@@ -152,6 +161,7 @@ impl Client {
             "qwen" => Some(Client::Qwen),
             "factory" => Some(Client::Factory),
             "opencode" => Some(Client::OpenCode),
+            "devin" => Some(Client::Devin),
             _ => None,
         }
     }
@@ -167,6 +177,18 @@ impl Client {
             Client::Qwen => "qwen",
             Client::Factory => "factory",
             Client::OpenCode => "opencode",
+            Client::Devin => "devin",
+        }
+    }
+
+    pub fn hosted(self, heard: &Heard, set: impl Fn(&str) -> bool) -> Self {
+        let in_devin = self == Client::ClaudeCode
+            && set(DEVIN_DIR)
+            && !set(CLAUDE_DIR)
+            && !heard.kept_a_transcript();
+        match in_devin {
+            true => Client::Devin,
+            false => self,
         }
     }
 
@@ -184,7 +206,8 @@ impl Client {
             | Client::GeminiCli
             | Client::Codex
             | Client::Qwen
-            | Client::Factory => json!({
+            | Client::Factory
+            | Client::Devin => json!({
                 "hookSpecificOutput": {
                     "hookEventName": "SessionStart",
                     "additionalContext": context,
@@ -218,13 +241,14 @@ impl Client {
                 "permissionDecisionReason": reason,
             }),
             Client::OpenCode => json!({ "deny": reason }),
+            Client::Devin => json!({ "decision": "block", "reason": reason }),
         }
         .to_string()
     }
 
     pub fn after_shell(self, context: &str) -> Option<String> {
         match self {
-            Client::ClaudeCode => Some(
+            Client::ClaudeCode | Client::Devin => Some(
                 json!({
                     "hookSpecificOutput": {
                         "hookEventName": "PostToolUse",
@@ -255,7 +279,8 @@ impl Client {
             | Client::Copilot
             | Client::Codex
             | Client::Qwen
-            | Client::Factory => {
+            | Client::Factory
+            | Client::Devin => {
                 json!({ "decision": "block", "reason": reason })
             }
         }

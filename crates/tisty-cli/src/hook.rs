@@ -16,6 +16,7 @@ use outside::Here;
 use said::{Client, Heard};
 
 const HEARD_AT_MOST: u64 = 32 * 1024 * 1024;
+const SAME_STOP_NANOS: i128 = 10_000_000_000;
 
 // A hook never fails the assistant's turn: whatever goes wrong, it exits 0 and says nothing.
 pub fn run(args: &[String]) -> ExitCode {
@@ -26,6 +27,7 @@ pub fn run(args: &[String]) -> ExitCode {
     let Some(client) = Client::named(client) else {
         return ExitCode::SUCCESS;
     };
+    let client = client.hosted(&Heard::read(&raw), set);
     let Ok(paths) = Paths::resolve() else {
         return ExitCode::SUCCESS;
     };
@@ -41,6 +43,10 @@ pub(crate) fn heard() -> Vec<u8> {
     let mut raw = Vec::new();
     let _ = std::io::stdin().take(HEARD_AT_MOST).read_to_end(&mut raw);
     raw
+}
+
+pub(crate) fn set(name: &str) -> bool {
+    std::env::var_os(name).is_some_and(|value| !value.is_empty())
 }
 
 fn now() -> i128 {
@@ -162,6 +168,9 @@ fn ended(
         session.mark(Mark::Handed, at);
         return Some(client.handed_back(crate::mcp::TURN_LEFT_UNWRITTEN));
     }
+    if !heard.again() && handed_beside(&marks, at) {
+        return None;
+    }
     if !heard.again()
         && let Some(said) = asked_at_the_end(paths, session, &marks, at)
     {
@@ -169,6 +178,12 @@ fn ended(
     }
     session.mark(Mark::Ended, at);
     None
+}
+
+fn handed_beside(marks: &Marks, at: i128) -> bool {
+    marks.handed.is_some_and(|handed| {
+        marks.ended.is_none_or(|end| handed > end) && (0..SAME_STOP_NANOS).contains(&(at - handed))
+    })
 }
 
 fn asked_at_the_end(paths: &Paths, session: &Session, marks: &Marks, at: i128) -> Option<String> {

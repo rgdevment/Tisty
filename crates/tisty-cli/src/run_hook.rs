@@ -53,7 +53,7 @@ fn answered(name: &str, agent: &str, heard: Vec<u8>) -> Option<String> {
         return None;
     };
     let listened = Heard::read(&heard);
-    let client = speaker(agent, &listened, yes)?;
+    let client = speaker(agent, &listened, yes)?.hosted(&listened, crate::hook::set);
     let Some(script) = agents::script_kept(paths.data(), yes) else {
         told(
             name,
