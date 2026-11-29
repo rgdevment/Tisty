@@ -537,6 +537,32 @@ await idle(mixed, "m2");
 await pause(100);
 report.agents = { seen };
 
+reset();
+const picked = [];
+const resolving = await good.TistyHooks({
+  client: { session: { prompt: async (call) => void picked.push({ id: call.path.id, agent: call.body.agent }) } },
+  directory: "/work",
+});
+const resolutions = [
+  ["a1", undefined, { message: { agent: "build" } }],
+  ["a2", "plan", { message: { agent: "build" } }],
+  ["a3", "plan", { message: { agent: "" } }],
+  ["a4", "plan", { message: { agent: 5 } }],
+  ["a5", undefined, { message: {} }],
+  ["a6", undefined, { message: { agent: "" } }],
+  ["a7", undefined, { message: { agent: 5 } }],
+  ["a8", "plan", {}],
+  ["a9", "plan", undefined],
+];
+for (const [id, agent, output] of resolutions) {
+  await resolving["chat.message"](agent === undefined ? { sessionID: id } : { sessionID: id, agent }, output);
+}
+for (const [id] of resolutions) {
+  await idle(resolving, id);
+  await pause(100);
+}
+report.resolved = { picked };
+
 const everything = async (module, mode, label) => {
   process.env.STUB_MODE = mode;
   reset();
@@ -829,4 +855,47 @@ fn the_plugin_hands_back_with_the_latest_agent_of_each_session_without_mixing_th
             { "id": "m2", "agent": "build" },
         ])
     );
+}
+
+fn resolved_agent(report: &Value, id: &str) -> Option<String> {
+    report["resolved"]["picked"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["id"] == id)
+        .map(|one| one["agent"].as_str().unwrap().to_string())
+}
+
+#[test]
+fn the_plugin_takes_the_agent_opencode_resolved_when_the_input_names_none() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(resolved_agent(&report, "a1").as_deref(), Some("build"));
+}
+
+#[test]
+fn the_plugin_prefers_the_resolved_agent_over_the_one_of_the_input() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(resolved_agent(&report, "a2").as_deref(), Some("build"));
+}
+
+#[test]
+fn the_plugin_ignores_a_resolved_agent_that_is_empty_or_not_text_and_keeps_the_input_one() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(resolved_agent(&report, "a3").as_deref(), Some("plan"));
+    assert_eq!(resolved_agent(&report, "a4").as_deref(), Some("plan"));
+    assert_eq!(resolved_agent(&report, "a8").as_deref(), Some("plan"));
+    assert_eq!(resolved_agent(&report, "a9").as_deref(), Some("plan"));
+}
+
+#[test]
+fn the_plugin_does_not_hand_back_when_neither_the_input_nor_the_message_names_an_agent() {
+    let Some(report) = ran() else { return };
+
+    for id in ["a5", "a6", "a7"] {
+        assert_eq!(resolved_agent(&report, id), None, "{id}");
+    }
+    assert_eq!(report["resolved"]["picked"].as_array().unwrap().len(), 6);
 }
