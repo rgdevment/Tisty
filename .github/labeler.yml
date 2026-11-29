@@ -1,0 +1,43 @@
+rust:
+  - changed-files:
+      - any-glob-to-any-file:
+          - crates/**
+          - app/src-tauri/src/**
+          - app/src-tauri/Cargo.toml
+          - app/src-tauri/build.rs
+          - fuzz/**
+          - Cargo.toml
+          - Cargo.lock
+          - rust-toolchain.toml
+          - deny.toml
+
+javascript:
+  - changed-files:
+      - any-glob-to-any-file:
+          - app/src/**
+          - app/scripts/**
+          - app/*
+          - packages/**
+          - scripts/**/*.mjs
+          - package.json
+          - package-lock.json
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - docs/**
+          - app/src-tauri/resources/guide/**
+          - README.md
+          - LEEME.md
+          - CONTRIBUTING.md
+          - CLA.md
+          - SECURITY.md
+          - PRIVACY.md
+          - TERMS.md
+          - CODE_OF_CONDUCT.md
+
+github_actions:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/workflows/**
+          - .github/actions/**
