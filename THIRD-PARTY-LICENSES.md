@@ -4715,11 +4715,12 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 57
 
-Carried by `curve25519-dalek` 5.0.0.
+Carried by `curve25519-dalek` 5.1.0.
 
 ```text
 Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.
 Copyright (c) 2016-2021 Henry de Valence. All rights reserved.
+Copyright (c) 2025-2026 The Beneficial AI Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
