@@ -9,6 +9,7 @@ written=$(sed '/^# -* >8 -*$/,$d' "$1" | git stripspace --strip-comments)
 first=$(printf '%s\n' "$written" | head -n 1)
 case $first in
   "Merge "* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+  'Revert "'* | 'Reapply "'*) exec bash scripts/commits.sh --subject "$first" ;;
 esac
 
 if [ "$(printf '%s\n' "$written" | grep -c .)" -gt 1 ]; then
