@@ -127,13 +127,15 @@ Dependabot opens, is never given. For those the job is skipped and GitHub shows
 it as passed; every other check still runs, and the analysis runs on `main`
 once the change is merged, which is where a finding is read.
 
-**Opening the pull request.** Say what changes for the person using Tisty, how
-you checked it and on which system, and what you could not check: if you have
-only Windows or only macOS, say so, and CI covers the other. On your first pull
-request the checks wait for a maintainer to start them, so they show as waiting
-until then; once one of yours is merged, the next ones run on their own. The
-lines you change go through mutation testing, and a mutant that survives on one
-of them is reported in the Mutants check rather than refused.
+**Opening the pull request.** Push the branch to your fork, which it does not
+track yet (`git push -u origin fix/what-it-fixes`), and open the pull request
+against this repository's `main`. Say what changes for the person using Tisty,
+how you checked it and on which system, and what you could not check: if you
+have only Windows or only macOS, say so, and CI covers the other. On your first
+pull request the checks wait for a maintainer to start them, so they show as
+waiting until then; once one of yours is merged, the next ones run on their own.
+The lines you change go through mutation testing, and a mutant that survives on
+one of them is reported in the Mutants check rather than refused.
 
 Building an **installer** needs nothing more than `npm run tauri build`: the
 updater's signature is made later, in the release pipeline, over what ships.
