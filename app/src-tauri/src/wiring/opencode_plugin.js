@@ -4,6 +4,7 @@ const ASKED_BEFORE = ["write", "bash", "apply_patch"];
 const EDITING = ["write", "edit", "apply_patch"];
 const SHELLS = ["bash"];
 const OURS = "tisty_";
+const ABORTED = "MessageAbortedError";
 
 const asked = (moment, heard) =>
   new Promise((resolve) => {
@@ -51,6 +52,7 @@ export const TistyHooks = async ({ client, directory } = {}) => {
   const children = new Set();
   const handed = new Set();
   const agents = new Map();
+  const stopped = new Set();
 
   const heard = (input, args) => ({
     session_id: input?.sessionID,
@@ -95,6 +97,7 @@ export const TistyHooks = async ({ client, directory } = {}) => {
         const agent = [output?.message?.agent, input?.agent].find(
           (one) => typeof one === "string" && one,
         );
+        if (input?.sessionID) stopped.delete(input.sessionID);
         if (input?.sessionID && agent) agents.set(input.sessionID, agent);
       } catch {}
     },
@@ -133,9 +136,16 @@ export const TistyHooks = async ({ client, directory } = {}) => {
         if (event?.type === "session.created" && info?.id && info?.parentID) {
           children.add(info.id);
         }
+        const cut =
+          event?.type === "session.error"
+            ? [event?.properties?.sessionID, event?.properties?.error]
+            : event?.type === "message.updated" && info?.role === "assistant"
+              ? [info?.sessionID, info?.error]
+              : [];
+        if (cut[0] && cut[1]?.name === ABORTED) stopped.add(cut[0]);
         if (event?.type !== "session.idle") return;
         const id = event?.properties?.sessionID;
-        if (!id || children.has(id)) return;
+        if (!id || children.has(id) || stopped.has(id)) return;
         const again = handed.delete(id);
         const said = await asked("stop", { session_id: id, stop_hook_active: again, cwd: directory });
         const followup = told(said, "followup");
