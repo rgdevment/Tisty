@@ -307,7 +307,24 @@ pub fn dated(
     tisty_nl::parse_date(raw, now, spoken).ok_or_else(|| Refusal::about("notADate", raw))
 }
 
+#[derive(serde::Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Carried {
+    described: Option<String>,
+    verbatim: Option<bool>,
+}
+
+fn short_enough(body: &str) -> Result<(), Refusal> {
+    tisty_core::state::short_enough(body).map_err(|e| match e {
+        tisty_core::Error::TextTooLong { limit, .. } => {
+            Refusal::about("textTooLong", weighed(limit))
+        }
+        _ => Refusal::of("internal"),
+    })
+}
+
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn capture(
     app: tauri::AppHandle,
     session: tauri::State<'_, Mutex<Session>>,
@@ -316,12 +333,48 @@ pub fn capture(
     view: Option<View>,
     edits: Option<Edits>,
     born: Option<super::born::Born>,
+    carried: Option<Carried>,
 ) -> Answer<Task> {
-    let mut session = held(&session);
-    let spoken = session.locale.clone().unwrap_or(locale);
+    let task = {
+        let mut session = held(&session);
+        let spoken = session.locale.clone().unwrap_or(locale);
+        filed(&mut session, &text, &spoken, view, edits, born, carried)?
+    };
+    let _ = herald::told(
+        &app,
+        tisty_core::herald::Happening::Filed {
+            title: task.title.clone(),
+        },
+    );
+    Ok(task)
+}
+
+pub(crate) fn filed(
+    session: &mut Session,
+    text: &str,
+    spoken: &str,
+    view: Option<View>,
+    edits: Option<Edits>,
+    born: Option<super::born::Born>,
+    carried: Option<Carried>,
+) -> Answer<Task> {
+    let carried = carried.unwrap_or_default();
+    let verbatim = carried.verbatim == Some(true);
+    let described = carried
+        .described
+        .as_deref()
+        .map(str::trim)
+        .filter(|body| !body.is_empty())
+        .map(str::to_string);
+    if let Some(body) = &described {
+        short_enough(body)?;
+    }
     let now = jiff::ZonedDateTime::now();
-    let read = tisty_nl::parse(&text, &now, &spoken);
+    let read = tisty_nl::parse(if verbatim { "" } else { text }, &now, spoken);
     let mut draft: tisty_core::capture::Draft = read.clone().into();
+    if verbatim {
+        draft.title = text.trim().to_string();
+    }
 
     if let Some(view) = view {
         if draft.filing.is_none()
@@ -343,11 +396,11 @@ pub fn capture(
     }
 
     let edits = edits.unwrap_or_default();
-    edits.apply(&mut draft, &now, &spoken)?;
+    edits.apply(&mut draft, &now, spoken)?;
     if let Some(spec) = &draft.deadline {
         ahead(spec, &now, "pastDeadline")?;
     }
-    if let Some(title) = edits.retitled(&text, &read, &spoken) {
+    if !verbatim && let Some(title) = edits.retitled(text, &read, spoken) {
         draft.title = title;
     }
     let whole = born
@@ -355,25 +408,23 @@ pub fn capture(
         .rooted(&session.state, &mut draft)?;
 
     let plan = tisty_core::capture::plan(&session.state, draft)?;
-    let ops = match whole {
+    let mut ops = match whole {
         Some(whole) => super::parts::with_whole(plan.ops, plan.task, whole),
         None => plan.ops,
     };
+    if let Some(body) = described {
+        ops.push(Op::TaskDescribe {
+            id: plan.task,
+            d: tisty_core::event::Body { body: Some(body) },
+        });
+    }
     session.commit_all(ops)?;
-    let task = session
+    session
         .state
         .tasks
         .get(&plan.task)
         .cloned()
-        .ok_or_else(|| Refusal::of("notATaskId"))?;
-    drop(session);
-    let _ = herald::told(
-        &app,
-        tisty_core::herald::Happening::Filed {
-            title: task.title.clone(),
-        },
-    );
-    Ok(task)
+        .ok_or_else(|| Refusal::of("notATaskId"))
 }
 
 #[tauri::command]
@@ -486,12 +537,7 @@ pub fn patch(
     }
     if let Some(body) = &change.description {
         let kept = body.trim().to_string();
-        tisty_core::state::short_enough(&kept).map_err(|e| match e {
-            tisty_core::Error::TextTooLong { limit, .. } => {
-                Refusal::about("textTooLong", weighed(limit))
-            }
-            _ => Refusal::of("internal"),
-        })?;
+        short_enough(&kept)?;
         ops.push(Op::TaskDescribe {
             id,
             d: tisty_core::event::Body {
@@ -883,3 +929,7 @@ pub fn task_step_dates(
     let (log, task) = unheld_log(&session, |session| session.state.tasks.get(&id).cloned())?;
     Ok(task.map_or_else(Vec::new, |task| tisty_core::dated::dated(&log, &task)))
 }
+
+#[cfg(test)]
+#[path = "tasks_test.rs"]
+mod tests;

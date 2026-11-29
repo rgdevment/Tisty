@@ -231,14 +231,17 @@ export default function Board() {
                   invite={invite(chosen, data.lists)}
                   lists={data.lists}
                   tags={data.tags}
-                  onCapture={(written, edits) => {
+                  holdsFiles
+                  onCapture={(written, edits, carried) => {
                     setError(null);
-                    return capture(written, asView(seen), edits).then((task) => {
-                      say(fill("saidFiled", task.title));
-                      setCaptured(task);
-                      load();
-                      return task;
-                    });
+                    return capture(written, asView(seen), edits, undefined, carried).then(
+                      (task) => {
+                        say(fill("saidFiled", task.title));
+                        setCaptured(task);
+                        load();
+                        return task;
+                      },
+                    );
                   }}
                   onError={setError}
                   onTyped={(text) => setTyped(text.trim().length)}

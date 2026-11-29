@@ -48,5 +48,12 @@ export interface Edits {
 export type Born = { doc?: string; before?: string; whole?: string };
 export const captureKnown = (): Promise<{ lists: List[]; tags: Counted[] }> =>
   invoke("capture_known");
-export const capture = (text: string, view?: View, edits?: Edits, born?: Born): Promise<Task> =>
-  invoke("capture", { text, locale: navigator.language, view, edits, born });
+export type Carried = { described?: string; verbatim?: boolean };
+export const capture = (
+  text: string,
+  view?: View,
+  edits?: Edits,
+  born?: Born,
+  carried?: Carried,
+): Promise<Task> =>
+  invoke("capture", { text, locale: navigator.language, view, edits, born, carried });

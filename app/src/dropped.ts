@@ -2,6 +2,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { onMac } from "./ui/macKeys";
 
 export const CATCHES = "data-catches-files";
+export const LETS_CALENDARS = "data-lets-calendars";
 
 type Caught = (target: Element, paths: string[], at: { left: number; top: number }) => void;
 
@@ -33,16 +34,27 @@ const caughtAt = (x: number, y: number): Element | null => {
   return document.elementFromPoint(left, top)?.closest(`[${CATCHES}]`) ?? null;
 };
 
+export const letsThrough = (target: Element | null, paths: readonly string[]): boolean =>
+  Boolean(target?.hasAttribute(LETS_CALENDARS)) &&
+  paths.length > 0 &&
+  paths.every((one) => CALENDAR.test(one));
+
+const catching = (x: number, y: number, paths: readonly string[]): Element | null => {
+  const target = caughtAt(x, y);
+  return letsThrough(target, paths) ? null : target;
+};
+
 // Away from a document a calendar brings tasks, so while one is carried there the window says so.
 export function whenCalendarsHover(onHover: (on: boolean) => void): () => void {
   let stop: (() => void) | undefined;
   let live = true;
-  let carried = false;
+  let carried: readonly string[] = [];
   getCurrentWebview()
     .onDragDropEvent(({ payload }) => {
-      if (payload.type === "enter") carried = payload.paths.some((one) => CALENDAR.test(one));
+      if (payload.type === "enter") carried = payload.paths;
       const over = payload.type === "enter" || payload.type === "over";
-      onHover(over && carried && !caughtAt(payload.position.x, payload.position.y));
+      const calendars = carried.some((one) => CALENDAR.test(one));
+      onHover(over && calendars && !catching(payload.position.x, payload.position.y, carried));
     })
     .then((off) => {
       if (!live) return off();
@@ -57,6 +69,7 @@ export function whenCalendarsHover(onHover: (on: boolean) => void): () => void {
 export function whenFilesLand(onCaught: Caught, onLoose?: (paths: string[]) => void): () => void {
   let stop: (() => void) | undefined;
   let live = true;
+  let carried: readonly string[] = [];
 
   const paint = (target: Element | null) => {
     document.querySelectorAll(`[${CATCHES}].catching`).forEach((one) => {
@@ -67,15 +80,16 @@ export function whenFilesLand(onCaught: Caught, onLoose?: (paths: string[]) => v
 
   getCurrentWebview()
     .onDragDropEvent(({ payload }) => {
+      if (payload.type === "enter") carried = payload.paths;
       if (payload.type === "enter" || payload.type === "over") {
-        paint(caughtAt(payload.position.x, payload.position.y));
+        paint(catching(payload.position.x, payload.position.y, carried));
         return;
       }
       if (payload.type !== "drop") {
         paint(null);
         return;
       }
-      const target = caughtAt(payload.position.x, payload.position.y);
+      const target = catching(payload.position.x, payload.position.y, payload.paths);
       const [left, top] = inCss(payload.position.x, payload.position.y);
       paint(null);
       if (target && payload.paths.length) onCaught(target, payload.paths, { left, top });
