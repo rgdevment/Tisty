@@ -28,6 +28,7 @@ pub fn run(args: &[String]) -> ExitCode {
         return ExitCode::SUCCESS;
     };
     let client = client.hosted(&Heard::read(&raw), set);
+    let raw = rooted(raw, client, std::env::var(said::DEVIN_DIR).ok());
     let Ok(paths) = Paths::resolve() else {
         return ExitCode::SUCCESS;
     };
@@ -43,6 +44,27 @@ pub(crate) fn heard() -> Vec<u8> {
     let mut raw = Vec::new();
     let _ = std::io::stdin().take(HEARD_AT_MOST).read_to_end(&mut raw);
     raw
+}
+
+fn rooted(raw: Vec<u8>, client: Client, root: Option<String>) -> Vec<u8> {
+    let Some(root) = root.filter(|one| !one.trim().is_empty()) else {
+        return raw;
+    };
+    if client != Client::Devin {
+        return raw;
+    }
+    let Ok(serde_json::Value::Object(mut heard)) = serde_json::from_slice(&raw) else {
+        return raw;
+    };
+    let placed = heard
+        .get("cwd")
+        .and_then(serde_json::Value::as_str)
+        .is_some_and(|cwd| !cwd.trim().is_empty());
+    if placed {
+        return raw;
+    }
+    heard.insert("cwd".to_string(), root.into());
+    serde_json::to_vec(&heard).unwrap_or(raw)
 }
 
 pub(crate) fn set(name: &str) -> bool {

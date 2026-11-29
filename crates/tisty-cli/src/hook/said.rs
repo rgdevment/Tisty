@@ -20,7 +20,7 @@ const EDITING: [&str; 16] = [
     "multi_replace_file_content",
 ];
 const SERVER: &str = "tisty";
-const DEVIN_DIR: &str = "DEVIN_PROJECT_DIR";
+pub(crate) const DEVIN_DIR: &str = "DEVIN_PROJECT_DIR";
 const CLAUDE_DIR: &str = "CLAUDE_PROJECT_DIR";
 
 /// Only the fields a hook reads: what an edit wrote is skipped, never held.
