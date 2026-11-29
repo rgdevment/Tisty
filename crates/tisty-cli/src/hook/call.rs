@@ -2,11 +2,12 @@ use serde::Deserialize;
 use serde::de::IgnoredAny;
 use serde_json::Value;
 
-const CREATING: [&str; 4] = ["Write", "write_file", "create", "write_to_file"];
-const SHELLS: [&str; 8] = [
+const CREATING: [&str; 5] = ["Write", "Create", "write_file", "create", "write_to_file"];
+const SHELLS: [&str; 9] = [
     "Bash",
     "PowerShell",
     "Shell",
+    "Execute",
     "run_command",
     "run_shell_command",
     "bash",
@@ -80,6 +81,8 @@ struct Input {
     #[serde(default)]
     dir_path: Option<Value>,
     #[serde(default)]
+    directory: Option<Value>,
+    #[serde(default)]
     initiation: Option<Value>,
     #[serde(default)]
     input: Option<Value>,
@@ -100,7 +103,7 @@ impl Call {
         };
         let cwd = resolve_cwd(
             text(&input.working_directory),
-            text(&input.dir_path),
+            text(&input.dir_path).or(text(&input.directory)),
             text(&sent.cwd),
         );
         Self {

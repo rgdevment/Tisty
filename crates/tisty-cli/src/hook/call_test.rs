@@ -16,7 +16,7 @@ fn command(said: &str) -> Leaving {
 
 #[test]
 fn a_file_is_read_from_the_field_each_client_names_it_in() {
-    for tool in ["Write", "write_file", "create"] {
+    for tool in ["Write", "Create", "write_file", "create"] {
         for (field, expected) in [
             ("file_path", "a/one.md"),
             ("filePath", "a/two.md"),
@@ -47,6 +47,7 @@ fn a_shell_tool_leaves_the_command_it_was_given() {
         "Bash",
         "PowerShell",
         "Shell",
+        "Execute",
         "run_shell_command",
         "bash",
         "powershell",
@@ -204,6 +205,58 @@ fn the_folder_it_runs_in_is_the_tools_then_the_clients_then_none() {
             "{heard}"
         );
     }
+}
+
+fn cwd_of(heard: Value) -> String {
+    Call::read(heard.to_string().as_bytes()).cwd().to_string()
+}
+
+#[test]
+fn qwens_directory_is_the_working_folder_of_its_shell_relative_to_the_session_or_absolute() {
+    let absolute = if cfg!(windows) { "C:\\other" } else { "/other" };
+    assert_eq!(
+        cwd_of(json!({ "tool_name": "run_shell_command",
+                       "tool_input": { "command": "ls", "directory": "sub" }, "cwd": "/repo" })),
+        "/repo/sub"
+    );
+    assert_eq!(
+        cwd_of(json!({ "tool_input": { "directory": absolute }, "cwd": "/repo" })),
+        absolute
+    );
+    assert_eq!(
+        cwd_of(json!({ "tool_input": { "directory": "." }, "cwd": "/repo" })),
+        "/repo"
+    );
+    assert_eq!(cwd_of(json!({ "tool_input": { "directory": "sub" } })), "");
+}
+
+#[test]
+fn a_shell_that_names_both_dir_path_and_directory_keeps_its_command_and_takes_dir_path() {
+    let heard = r#"{ "tool_name": "run_shell_command", "tool_input": { "command": "git push", "dir_path": "/a", "directory": "/b" }, "cwd": "/repo" }"#;
+
+    let call = Call::read(heard.as_bytes());
+
+    assert_eq!(call.cwd(), "/a");
+    assert_eq!(call.command(), Some("git push"));
+    assert_eq!(call.leaving(Some("run_shell_command")), command("git push"));
+}
+
+#[test]
+fn a_factory_execute_leaves_its_command_and_takes_the_session_cwd() {
+    let heard = json!({
+        "tool_name": "Execute",
+        "tool_input": { "command": "git push", "riskLevel": "low" },
+        "cwd": "/work/app",
+    });
+    assert_eq!(cwd_of(heard.clone()), "/work/app");
+    assert_eq!(leaving(heard, Some("Execute")), command("git push"));
+}
+
+#[test]
+fn a_factory_create_leaves_its_file_path() {
+    let heard = json!({ "tool_input": { "file_path": "/w/notes.md", "content": "x" } });
+
+    assert_eq!(leaving(heard, Some("Create")), file("/w/notes.md"));
 }
 
 fn patch(said: &str) -> Value {

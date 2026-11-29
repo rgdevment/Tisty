@@ -1,6 +1,7 @@
 pub mod agents;
 mod catalog;
 mod files;
+mod hook_clients;
 pub(crate) mod hooks;
 mod json;
 mod leads;
@@ -322,7 +323,7 @@ fn hook_at(client: &Client, place: &Place) -> Result<(), Stuck> {
     reachable(place)?;
     let (kind, at) = hooks_of(client, place)?;
     let was = files::text(&at)?;
-    if hooks::apart(kind, &was) {
+    if hooks::apart_here(kind, &was, place) {
         return Err(Stuck::HooksApart(at.display().to_string()));
     }
     let now = hooks::with(kind, &was, place)

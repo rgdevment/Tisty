@@ -8,7 +8,7 @@ type Span = (usize, usize);
 #[derive(Debug)]
 pub struct Run {
     pub event: &'static str,
-    root: String,
+    root: Option<String>,
     pub programs: Vec<Program>,
     pub all_read: bool,
     pub moment: String,
@@ -43,21 +43,18 @@ enum Quote {
     PowerShell,
 }
 
-pub fn list(text: &str, root: &str, event: &str) -> Option<usize> {
+pub fn list(text: &str, root: Option<&str>, event: &str) -> Option<usize> {
     let raw = text.as_bytes();
-    let under = json::member(raw, json::opens(raw)?, root)?;
-    Some(listed(raw, under.value.0, event)?.0)
+    Some(listed(raw, json::holder(raw, root)?, event)?.0)
 }
 
-pub fn list_fits(text: &str, root: &str, event: &str) -> bool {
+pub fn list_fits(text: &str, root: Option<&str>, event: &str) -> bool {
     let raw = text.as_bytes();
-    let under = json::opens(raw).and_then(|at| json::member(raw, at, root));
-    let Some(under) = under else {
+    let Some(under) = json::holder(raw, root) else {
         return true;
     };
-    raw.get(under.value.0) == Some(&b'{')
-        && (json::member(raw, under.value.0, event).is_none()
-            || listed(raw, under.value.0, event).is_some())
+    raw.get(under) == Some(&b'{')
+        && (json::member(raw, under, event).is_none() || listed(raw, under, event).is_some())
 }
 
 fn listed(raw: &[u8], object: usize, name: &str) -> Option<Span> {
@@ -71,7 +68,7 @@ fn listed(raw: &[u8], object: usize, name: &str) -> Option<Span> {
 pub struct Spoken<'a> {
     pub mark: &'a str,
     /// The object that holds the events: `hooks` for most, the hook's own name for Antigravity.
-    pub root: &'a str,
+    pub root: Option<&'a str>,
     /// Its `command` line is run by a POSIX shell, on Windows too.
     pub posix: bool,
 }
@@ -173,7 +170,7 @@ fn run(
         .to_string();
     Run {
         event,
-        root: spoken.root.to_string(),
+        root: spoken.root.map(str::to_string),
         moment,
         all_read: !programs.is_empty() && programs.len() == fields.len(),
         programs,
@@ -310,9 +307,10 @@ pub fn repointed(
 }
 
 pub fn taken_out(text: &str, run: &Run) -> Option<String> {
-    match run.only_in_list {
-        true => json::unset(text, &run.root, run.event),
-        false => json::cut(text, run.list, run.span),
+    match (run.only_in_list, &run.root) {
+        (true, Some(root)) => json::unset(text, root, run.event),
+        (true, None) => json::unset_top(text, run.event),
+        (false, _) => json::cut(text, run.list, run.span),
     }
 }
 

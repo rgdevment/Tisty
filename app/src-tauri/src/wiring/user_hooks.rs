@@ -11,7 +11,7 @@ use super::{Stuck, here, json, running};
 
 const SLACK_SECONDS: u64 = 2;
 const ANYTHING: &str = "*";
-const ANY_HOOK: &str = "run-hook --name";
+pub(super) const ANY_HOOK: &str = "run-hook --name";
 const NAMED_ROOT: &str = "tisty-";
 
 pub struct Hook<'a> {
@@ -36,6 +36,7 @@ pub struct AgentHook {
     /// The agent runs it only once the person approves it there too, as Codex does with `/hooks`.
     pub trusted_by_hand: bool,
     pub stuck: Option<String>,
+    pub shadow: Option<hooks::Shadow>,
 }
 
 // The name sits between flags, so no hook's name can ever read as Tisty's own `hook <client>`.
@@ -43,32 +44,32 @@ pub fn mark(name: &str) -> String {
     format!("run-hook --name {name} --agent")
 }
 
-fn root(kind: Kind, name: &str) -> String {
+fn root(kind: Kind, name: &str) -> Option<String> {
     match kind {
-        Kind::Antigravity => format!("tisty-{name}"),
-        _ => "hooks".to_string(),
+        Kind::Antigravity => Some(format!("tisty-{name}")),
+        _ => kind.root().map(str::to_string),
     }
 }
 
-fn roots(kind: Kind, text: &str) -> Vec<String> {
+fn roots(kind: Kind, text: &str) -> Vec<Option<String>> {
     match kind {
         Kind::Antigravity => json::value(text)
             .and_then(|doc| doc.as_object().cloned())
             .map(|doc| {
                 doc.keys()
                     .filter(|key| key.starts_with(NAMED_ROOT))
-                    .cloned()
+                    .map(|key| Some(key.clone()))
                     .collect()
             })
             .unwrap_or_default(),
-        _ => vec!["hooks".to_string()],
+        _ => vec![kind.root().map(str::to_string)],
     }
 }
 
 pub fn programs(kind: Kind, text: &str) -> Vec<running::Program> {
     roots(kind, text)
         .iter()
-        .flat_map(|root| hooks::runs_of(kind, text, &marked(kind, ANY_HOOK, root)))
+        .flat_map(|root| hooks::runs_of(kind, text, &marked(kind, ANY_HOOK, root.as_deref())))
         .flat_map(|run| run.programs)
         .collect()
 }
@@ -77,7 +78,7 @@ pub fn programs(kind: Kind, text: &str) -> Vec<running::Program> {
 pub fn repointed(kind: Kind, text: &str, place: &Place, said: &[String]) -> Option<String> {
     let mut now = text.to_string();
     for root in roots(kind, text) {
-        let marked = marked(kind, ANY_HOOK, &root);
+        let marked = marked(kind, ANY_HOOK, root.as_deref());
         let runs = hooks::runs_of(kind, &now, &marked);
         let next = running::repointed(
             &now,
@@ -97,7 +98,7 @@ pub fn repointed(kind: Kind, text: &str, place: &Place, said: &[String]) -> Opti
     Some(now)
 }
 
-fn marked<'a>(kind: Kind, mark: &'a str, root: &'a str) -> Marked<'a> {
+fn marked<'a>(kind: Kind, mark: &'a str, root: Option<&'a str>) -> Marked<'a> {
     Marked {
         mark,
         root,
@@ -112,11 +113,15 @@ pub fn takes(kind: Kind, event: Event, tools: Tools) -> bool {
 pub fn with(kind: Kind, text: &str, place: &Place, hook: &Hook) -> Option<String> {
     let at = placed(kind, hook.event, hook.tools)?;
     let (mark, root) = (mark(hook.name), root(kind, hook.name));
-    let marked = marked(kind, &mark, &root);
+    let root = root.as_deref();
+    let marked = marked(kind, &mark, root);
     let fits = events(kind)
         .iter()
-        .all(|event| running::list_fits(text, &root, event));
-    if !fits || hooks::ways_of(kind, text, &marked) > 0 || turned_off(text, &root) {
+        .all(|event| running::list_fits(text, root, event));
+    if !fits || hooks::ways_of(kind, text, &marked) > 0 || turned_off(text, root) {
+        return None;
+    }
+    if hooks::shadows(kind, text, place, &[at.event]).is_some() {
         return None;
     }
     let entry = entry(kind, place, hook, at.matcher);
@@ -127,7 +132,7 @@ pub fn with(kind: Kind, text: &str, place: &Place, hook: &Hook) -> Option<String
     if now.trim().is_empty() {
         now = hooks::blank(kind);
     }
-    let now = hooks::pushed(now, &root, vec![(at.event, entry)])?;
+    let now = hooks::pushed(now, root, vec![(at.event, entry)])?;
     let present = hooks::runs_of(kind, &now, &marked)
         .iter()
         .any(|run| run.all_read);
@@ -138,14 +143,21 @@ pub fn with(kind: Kind, text: &str, place: &Place, hook: &Hook) -> Option<String
 fn already(kind: Kind, text: &str, marked: &Marked, event: &str, entry: &Value) -> bool {
     let ours = hooks::runs_of(kind, text, marked);
     let listed = json::value(text)
-        .and_then(|doc| doc.get(marked.root)?.get(event)?.as_array().cloned())
+        .and_then(|doc| {
+            let holder = match marked.root {
+                Some(root) => doc.get(root)?.clone(),
+                None => doc,
+            };
+            holder.get(event)?.as_array().cloned()
+        })
         .unwrap_or_default();
     ours.len() == 1 && listed.contains(entry)
 }
 
 pub fn without(kind: Kind, text: &str, name: &str) -> Option<String> {
     let (mark, root) = (mark(name), root(kind, name));
-    hooks::taken_out_of(kind, text, &marked(kind, &mark, &root), |run| run.all_read)
+    let marked = marked(kind, &mark, root.as_deref());
+    hooks::taken_out_of(kind, text, &marked, |run| run.all_read)
 }
 
 fn entry(kind: Kind, place: &Place, hook: &Hook, matcher: Option<&str>) -> Value {
@@ -165,7 +177,9 @@ fn entry(kind: Kind, place: &Place, hook: &Hook, matcher: Option<&str>) -> Value
         None => json!({ "hooks": [run] }),
     };
     match kind {
-        Kind::Claude | Kind::Codex | Kind::Gemini => grouped(run, matcher),
+        Kind::Claude | Kind::Codex | Kind::Gemini | Kind::Qwen | Kind::Factory => {
+            grouped(run, matcher)
+        }
         Kind::Antigravity if hook.event.on_tools() => {
             grouped(run, Some(matcher.unwrap_or(ANYTHING)))
         }
@@ -179,7 +193,10 @@ fn entry(kind: Kind, place: &Place, hook: &Hook, matcher: Option<&str>) -> Value
     }
 }
 
-fn turned_off(text: &str, root: &str) -> bool {
+fn turned_off(text: &str, root: Option<&str>) -> bool {
+    let Some(root) = root else {
+        return false;
+    };
     json::value(text).is_some_and(|doc| {
         doc.get(root).and_then(|hook| hook.get("enabled")) == Some(&Value::Bool(false))
     })
@@ -187,7 +204,8 @@ fn turned_off(text: &str, root: &str) -> bool {
 
 fn standing_in(kind: Kind, text: &str, place: &Place, name: &str) -> AgentHook {
     let (mark, root) = (mark(name), root(kind, name));
-    let marked = marked(kind, &mark, &root);
+    let root = root.as_deref();
+    let marked = marked(kind, &mark, root);
     let runs = hooks::runs_of(kind, text, &marked);
     let read: Vec<_> = runs.iter().filter(|run| run.all_read).collect();
     AgentHook {
@@ -197,7 +215,7 @@ fn standing_in(kind: Kind, text: &str, place: &Place, name: &str) -> AgentHook {
                 .iter()
                 .flat_map(|run| &run.programs)
                 .all(|one| leads(place, &one.said) == Leads::Here),
-        apart: read.len() != runs.len() || turned_off(text, &root),
+        apart: read.len() != runs.len() || turned_off(text, root),
         ..AgentHook::default()
     }
 }
@@ -226,7 +244,15 @@ fn looked(client: &Client, kind: Kind, place: &Place, hook: &Hook) -> (AgentHook
         Some(Read::Unread) | None => None,
     };
     let mut seen = match &text {
-        Some(text) => standing_in(kind, text, place, hook.name),
+        Some(text) => {
+            let mut seen = standing_in(kind, text, place, hook.name);
+            if !seen.apart {
+                seen.shadow = placed(kind, hook.event, hook.tools)
+                    .and_then(|at| hooks::shadows(kind, text, place, &[at.event]));
+                seen.apart = seen.shadow.is_some();
+            }
+            seen
+        }
         None => AgentHook::default(),
     };
     seen.agent = client.id.clone();

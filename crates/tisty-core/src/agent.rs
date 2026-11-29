@@ -157,6 +157,11 @@ const CLIENTS: &[(&str, &str, &[&str])] = &[
         "Gemini CLI",
         &["gemini", "gemini-cli-mcp-client"],
     ),
+    (
+        "qwen",
+        "Qwen Code",
+        &["qwen-cli-mcp-client-tisty", "qwen-code-mcp-client"],
+    ),
     ("opencode", "OpenCode", &[]),
     (
         "vscode",

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Shadow } from "./wiredHooks";
 
 export type HookEvent = "start" | "prompt" | "before-tool" | "after-tool" | "stop";
 export type HookTools = "any" | "shell" | "write" | "mcp";
@@ -27,6 +28,8 @@ export const HOOK_AGENTS: readonly (readonly [string, string])[] = [
   ["copilot", "GitHub Copilot CLI"],
   ["antigravity", "Antigravity CLI"],
   ["gemini-cli", "Gemini CLI"],
+  ["qwen", "Qwen Code"],
+  ["factory", "Factory Droid"],
 ];
 
 export interface AgentHook {
@@ -41,6 +44,7 @@ export interface AgentHook {
   readonly unread: boolean;
   readonly trustedByHand: boolean;
   readonly stuck: string | null;
+  readonly shadow?: Shadow | null;
 }
 
 export interface HookLook {

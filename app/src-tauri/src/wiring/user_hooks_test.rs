@@ -31,14 +31,7 @@ const GUARD: Hook = Hook {
 fn a_users_hook_never_reads_as_tistys_own_and_the_other_way_round() {
     let tmp = tempfile::tempdir().unwrap();
     let here = place(tmp.path());
-    for kind in [
-        Kind::Claude,
-        Kind::Codex,
-        Kind::Cursor,
-        Kind::Gemini,
-        Kind::Copilot,
-        Kind::Antigravity,
-    ] {
+    for kind in KINDS {
         let own = hooks::with(kind, "", &here).unwrap();
         let both = with(kind, &own, &here, &GUARD).unwrap();
         assert!(
@@ -59,16 +52,18 @@ fn a_users_hook_never_reads_as_tistys_own_and_the_other_way_round() {
     }
 }
 
-const KINDS: [Kind; 6] = [
+const KINDS: [Kind; 8] = [
     Kind::Claude,
     Kind::Codex,
     Kind::Cursor,
     Kind::Copilot,
     Kind::Antigravity,
     Kind::Gemini,
+    Kind::Qwen,
+    Kind::Factory,
 ];
 
-const NAMES: [&str; 9] = [
+const NAMES: [&str; 11] = [
     "guard.sh",
     "a.sh",
     "a.sh.py",
@@ -78,6 +73,8 @@ const NAMES: [&str; 9] = [
     "copilot.sh",
     "antigravity.sh",
     "gemini-cli.sh",
+    "qwen.sh",
+    "factory.sh",
 ];
 
 const MOMENTS: [(Event, Tools); 4] = [
@@ -223,7 +220,7 @@ fn a_changed_timeout_event_or_matcher_rewrites_the_hook() {
 
 fn persons_own(kind: Kind) -> &'static str {
     match kind {
-        Kind::Claude | Kind::Codex => {
+        Kind::Claude | Kind::Codex | Kind::Qwen | Kind::Factory => {
             r#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo mine"}]}]}}"#
         }
         Kind::Gemini => {
@@ -300,6 +297,8 @@ fn a_hook_is_offered_only_where_the_agent_has_that_moment_and_those_tools() {
         Kind::Cursor,
         Kind::Copilot,
         Kind::Gemini,
+        Kind::Qwen,
+        Kind::Factory,
     ] {
         assert!(takes(kind, Event::Prompt, Tools::Any), "{kind:?}");
     }
@@ -310,6 +309,8 @@ fn a_hook_is_offered_only_where_the_agent_has_that_moment_and_those_tools() {
         Kind::Gemini,
         Kind::Antigravity,
         Kind::Cursor,
+        Kind::Qwen,
+        Kind::Factory,
     ] {
         assert!(takes(kind, Event::BeforeTool, Tools::Mcp), "{kind:?}");
     }
@@ -380,7 +381,11 @@ fn every_event_a_user_hook_lands_on_is_one_the_agent_lists_among_its_own() {
 }
 
 fn first_run(doc: &Value, root: &str, event: &str) -> Value {
-    let entry = doc[root][event][0].clone();
+    let holder = match root {
+        "" => doc,
+        _ => &doc[root],
+    };
+    let entry = holder[event][0].clone();
     match entry.get("hooks") {
         Some(inner) => inner[0].clone(),
         None => entry,
@@ -427,6 +432,40 @@ fn each_agent_gets_the_timeout_in_its_own_unit_with_two_seconds_of_slack() {
         anti["tisty-guard.sh"]["PreToolUse"][0]["matcher"],
         "^run_command$"
     );
+    let qwen_doc = text(Kind::Qwen);
+    let qwen = first_run(&qwen_doc, "hooks", "PreToolUse");
+    assert_eq!(qwen["timeout"], 7000);
+    assert_eq!(qwen["name"], "tisty-guard.sh");
+    assert_eq!(
+        qwen_doc["hooks"]["PreToolUse"][0]["matcher"],
+        "^run_shell_command$"
+    );
+    let factory_doc = text(Kind::Factory);
+    let factory = first_run(&factory_doc, "", "PreToolUse");
+    assert_eq!(factory["timeout"], 7);
+    assert_eq!(factory.get("name"), None);
+    assert_eq!(factory_doc["PreToolUse"][0]["matcher"], "^Execute$");
+    assert!(factory_doc.get("hooks").is_none());
+}
+
+#[test]
+fn qwen_and_factory_match_write_and_mcp_user_hooks_with_their_own_tool_names() {
+    assert_eq!(
+        placed(Kind::Qwen, Event::BeforeTool, Tools::Write).map(|p| (p.event, p.matcher)),
+        Some(("PreToolUse", Some("^(write_file|edit)$")))
+    );
+    assert_eq!(
+        placed(Kind::Qwen, Event::AfterTool, Tools::Mcp).map(|p| (p.event, p.matcher)),
+        Some(("PostToolUse", Some("^mcp__")))
+    );
+    assert_eq!(
+        placed(Kind::Factory, Event::BeforeTool, Tools::Write).map(|p| (p.event, p.matcher)),
+        Some(("PreToolUse", Some("^(Create|Edit|ApplyPatch)$")))
+    );
+    assert_eq!(
+        placed(Kind::Factory, Event::AfterTool, Tools::Mcp).map(|p| (p.event, p.matcher)),
+        Some(("PostToolUse", Some("^.+___.+$")))
+    );
 }
 
 #[test]
@@ -454,11 +493,12 @@ fn a_hook_is_never_added_to_a_list_that_is_not_a_list_or_to_a_file_that_is_not_j
     let here = place(tmp.path());
     for kind in KINDS {
         let at = placed(kind, Event::BeforeTool, Tools::Shell).unwrap().event;
-        let root = match kind {
-            Kind::Antigravity => "tisty-guard.sh",
-            _ => "hooks",
-        };
-        let broken = json!({ root: { at: "no" } }).to_string();
+        let broken = match kind {
+            Kind::Antigravity => json!({ "tisty-guard.sh": { at: "no" } }),
+            Kind::Factory => json!({ at: "no" }),
+            _ => json!({ "hooks": { at: "no" } }),
+        }
+        .to_string();
         assert_eq!(
             with(kind, &broken, &here, &hook("guard.sh", 1)),
             None,
@@ -472,13 +512,15 @@ fn a_hook_is_never_added_to_a_list_that_is_not_a_list_or_to_a_file_that_is_not_j
     }
 }
 
-const SIX: [Kind; 6] = [
+const EIGHT: [Kind; 8] = [
     Kind::Claude,
     Kind::Codex,
     Kind::Cursor,
     Kind::Gemini,
     Kind::Copilot,
     Kind::Antigravity,
+    Kind::Qwen,
+    Kind::Factory,
 ];
 
 fn moved(home: &Path, command: &str) -> Place {
@@ -496,7 +538,7 @@ fn written(kind: Kind, here: &Place, text: &str) {
 
 #[test]
 fn a_persons_hook_left_on_a_tisty_that_is_gone_is_told_like_tistys_own() {
-    for kind in SIX {
+    for kind in EIGHT {
         let tmp = tempfile::tempdir().unwrap();
         let old = moved(tmp.path(), "/opt/old/tisty");
         let here = moved(tmp.path(), "/opt/new/tisty");
@@ -512,7 +554,7 @@ fn a_persons_hook_left_on_a_tisty_that_is_gone_is_told_like_tistys_own() {
 
 #[test]
 fn a_persons_hook_on_this_tisty_is_never_told_astray() {
-    for kind in SIX {
+    for kind in EIGHT {
         let tmp = tempfile::tempdir().unwrap();
         let here = moved(tmp.path(), "/opt/new/tisty");
         written(kind, &here, &with(kind, "", &here, &GUARD).unwrap());
@@ -532,7 +574,7 @@ fn fixing_moves_only_the_program_of_every_persons_hook_and_keeps_the_rest() {
         tools: Tools::Any,
         timeout: 9,
     };
-    for kind in SIX {
+    for kind in EIGHT {
         let tmp = tempfile::tempdir().unwrap();
         let old = moved(tmp.path(), "/opt/old/tisty");
         let here = moved(tmp.path(), "/opt/new/tisty");
@@ -567,7 +609,7 @@ fn fixing_moves_only_the_program_of_every_persons_hook_and_keeps_the_rest() {
 
 #[test]
 fn fixing_leaves_a_persons_hook_that_points_at_a_program_not_named() {
-    for kind in SIX {
+    for kind in EIGHT {
         let tmp = tempfile::tempdir().unwrap();
         let old = moved(tmp.path(), "/opt/old/tisty");
         let here = moved(tmp.path(), "/opt/new/tisty");
@@ -577,4 +619,74 @@ fn fixing_leaves_a_persons_hook_that_points_at_a_program_not_named() {
 
         assert_eq!(now, was, "{kind:?}");
     }
+}
+
+fn factory_status(here: &Place) -> AgentHook {
+    let client = catalog::all()
+        .into_iter()
+        .find(|one| one.id == "factory")
+        .unwrap();
+    looked(&client, Kind::Factory, here, &GUARD_FIRST).0
+}
+
+const GUARD_FIRST: Hook = Hook {
+    name: "guard.sh",
+    event: Event::BeforeTool,
+    tools: Tools::Shell,
+    timeout: 5,
+};
+
+fn laid(home: &Path, rel: &str, text: &str) {
+    let at = home.join(rel);
+    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+    std::fs::write(at, text).unwrap();
+}
+
+fn shadow_is(status: &AgentHook, why: hooks::Why, event: &str) -> bool {
+    status.apart
+        && status.shadow
+            == Some(hooks::Shadow {
+                why,
+                event: event.to_string(),
+            })
+}
+
+#[test]
+fn a_user_hook_status_tells_each_factory_refusal_as_its_shadow() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path());
+    let other = r#"{ "hooks": { "PreToolUse": [ { "hooks": [ { "type": "command", "command": "other.sh" } ] } ] } }"#;
+    let free = factory_status(&here);
+    assert!(!free.apart && free.shadow.is_none());
+
+    laid(tmp.path(), ".factory/settings.json", other);
+    assert!(shadow_is(
+        &factory_status(&here),
+        hooks::Why::Settings,
+        "PreToolUse"
+    ));
+
+    laid(tmp.path(), ".factory/settings.json", "{}");
+    laid(tmp.path(), ".factory/hooks.json", "{ \"PreToolUse\": [] }");
+    assert!(shadow_is(
+        &factory_status(&here),
+        hooks::Why::Emptied,
+        "PreToolUse"
+    ));
+
+    std::fs::remove_file(tmp.path().join(".factory/hooks.json")).unwrap();
+    laid(tmp.path(), ".factory/hooks/hooks.json", "{}");
+    assert!(shadow_is(&factory_status(&here), hooks::Why::Legacy, ""));
+}
+
+#[test]
+fn a_user_hook_written_by_hand_is_apart_without_a_shadow() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path());
+    let by_hand = r#"{ "PreToolUse": [ { "hooks": [ { "type": "command", "command": "/x/tisty run-hook --name guard.sh --agent factory --mine" } ] } ] }"#;
+    laid(tmp.path(), ".factory/hooks.json", by_hand);
+
+    let status = factory_status(&here);
+
+    assert!(status.shadow.is_none());
 }

@@ -14,6 +14,7 @@ import {
   hookUnregister,
   type Tried,
 } from "../userHooks";
+import { shadowSaid } from "../wiredHooks";
 import type { RowOf } from "./AgentGroupRows";
 import Modal from "./Modal";
 
@@ -134,7 +135,10 @@ function VerifyPanel({
         {look.here.map((one) => (
           <li key={one.agent} className="[overflow-wrap:anywhere]">
             <span className="font-medium">{one.name}</span>
-            <span className="text-soft"> · {t(agentSaid(one))}</span>
+            <span className="text-soft">
+              {" · "}
+              {one.shadow ? shadowSaid(one.shadow) : t(agentSaid(one))}
+            </span>
             {one.present && one.trustedByHand && (
               <span className="block text-soft">{t("agentGroupHooksCodex")}</span>
             )}

@@ -13,7 +13,7 @@ const fn at(event: &'static str, matcher: Option<&'static str>) -> Placed {
 
 pub fn events(kind: Kind) -> &'static [&'static str] {
     match kind {
-        Kind::Claude | Kind::Codex => &[
+        Kind::Claude | Kind::Codex | Kind::Qwen | Kind::Factory => &[
             "SessionStart",
             "UserPromptSubmit",
             "PreToolUse",
@@ -82,7 +82,7 @@ type Moments = (
 
 fn moments(kind: Kind) -> Option<Moments> {
     Some(match kind {
-        Kind::Claude | Kind::Codex => (
+        Kind::Claude | Kind::Codex | Kind::Qwen | Kind::Factory => (
             "SessionStart",
             Some("UserPromptSubmit"),
             "PreToolUse",
@@ -112,11 +112,13 @@ fn tools_of(kind: Kind, tools: Tools) -> Option<&'static str> {
     match (kind, tools) {
         (Kind::Claude, Tools::Shell) => Some("^(Bash|PowerShell)$"),
         (Kind::Claude, Tools::Write) => Some("^(Write|Edit|MultiEdit|NotebookEdit)$"),
-        (Kind::Claude | Kind::Codex, Tools::Mcp) => Some("^mcp__"),
+        (Kind::Claude | Kind::Codex | Kind::Qwen, Tools::Mcp) => Some("^mcp__"),
+        (Kind::Factory, Tools::Mcp) => Some("^.+___.+$"),
         (Kind::Codex, Tools::Shell) => Some("^Bash$"),
         (Kind::Codex, Tools::Write) => Some("^apply_patch$"),
-        (Kind::Gemini, Tools::Shell) => Some("^run_shell_command$"),
+        (Kind::Gemini | Kind::Qwen, Tools::Shell) => Some("^run_shell_command$"),
         (Kind::Gemini, Tools::Write) => Some("^(write_file|replace)$"),
+        (Kind::Qwen, Tools::Write) => Some("^(write_file|edit)$"),
         (Kind::Gemini | Kind::Antigravity, Tools::Mcp) => Some("^mcp_"),
         (Kind::Copilot, Tools::Shell) => Some("^(bash|powershell)$"),
         (Kind::Copilot, Tools::Write) => Some("^(create|edit|apply_patch|str_replace_editor)$"),
@@ -124,6 +126,8 @@ fn tools_of(kind: Kind, tools: Tools) -> Option<&'static str> {
         (Kind::Antigravity, Tools::Write) => {
             Some("^(write_to_file|replace_file_content|multi_replace_file_content)$")
         }
+        (Kind::Factory, Tools::Shell) => Some("^Execute$"),
+        (Kind::Factory, Tools::Write) => Some("^(Create|Edit|ApplyPatch)$"),
         _ => None,
     }
 }

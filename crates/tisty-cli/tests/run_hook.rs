@@ -7,13 +7,15 @@ use tisty_core::agents::{self, Event, Ledger, Tools, Trigger, hook_doc};
 
 mod person;
 
-const AGENTS: [&str; 6] = [
+const AGENTS: [&str; 8] = [
     "claude-code",
     "codex",
     "cursor",
     "copilot",
     "antigravity",
     "gemini-cli",
+    "qwen",
+    "factory",
 ];
 
 fn name() -> &'static str {
@@ -138,7 +140,7 @@ fn a_registered_script_that_exits_two_before_a_tool_is_denied_in_each_agents_own
     let home = Home::new();
     home.registers(denying(), Event::BeforeTool, &AGENTS, 30);
     let said = |agent| denied(&home.hook(agent));
-    for agent in ["claude-code", "codex"] {
+    for agent in ["claude-code", "codex", "qwen", "factory"] {
         let out = said(agent);
         assert_eq!(out["hookSpecificOutput"]["permissionDecision"], "deny");
         assert_eq!(

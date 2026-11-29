@@ -36,3 +36,22 @@ fn what_a_client_said_is_kept_short_plain_and_composed() {
     let long = client_said(&"x".repeat(100)).unwrap();
     assert_eq!(long.chars().count(), 40);
 }
+
+#[test]
+fn qwen_code_is_one_client_under_every_name_it_goes_by() {
+    assert_eq!(client_id("qwen-cli-mcp-client-tisty"), Some("qwen"));
+    assert_eq!(client_id("qwen-code-mcp-client"), Some("qwen"));
+    assert_eq!(client_id("Qwen-Code-MCP-Client/1.0"), Some("qwen"));
+    assert_eq!(client_id("qwen"), Some("qwen"));
+    assert_eq!(client_named("qwen-cli-mcp-client-tisty"), "Qwen Code");
+    assert_eq!(client_named("qwen-code-mcp-client"), "Qwen Code");
+    assert_eq!(client_named("qwen"), "Qwen Code");
+}
+
+#[test]
+fn geminis_names_stay_gemini_beside_qwens() {
+    assert_eq!(client_id("gemini-cli-mcp-client"), Some("gemini-cli"));
+    assert_eq!(client_id("gemini-cli"), Some("gemini-cli"));
+    assert_eq!(client_named("gemini-cli-mcp-client"), "Gemini CLI");
+    assert_eq!(client_id("qwen-gemini"), None);
+}

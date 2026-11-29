@@ -227,3 +227,81 @@ fn cutting_the_only_element_leaves_an_empty_list() {
 
     assert_eq!(value(&now)["Stop"], serde_json::json!([]));
 }
+
+const BOM_TEXT: &str = "\u{feff}";
+
+#[test]
+fn a_top_member_lands_in_an_empty_text_or_an_empty_object() {
+    for was in ["", "  \n", "{}", "{\n}\n"] {
+        let now = set_top(was, "Stop", "[1]").unwrap();
+
+        assert_eq!(value(&now), serde_json::json!({ "Stop": [1] }), "{was:?}");
+    }
+}
+
+#[test]
+fn a_top_member_keeps_the_byte_order_mark_and_the_comments() {
+    let was = format!("{BOM_TEXT}{{\n  // mine\n  \"a\": 1, /* tail */\n  \"b\": 2\n}}\n");
+
+    let now = set_top(&was, "Stop", "[1]").unwrap();
+
+    assert!(now.starts_with(BOM_TEXT), "{now}");
+    assert!(
+        now.contains("// mine") && now.contains("/* tail */"),
+        "{now}"
+    );
+    let told = super::value(&now).unwrap();
+    assert_eq!(told["a"], 1);
+    assert_eq!(told["b"], 2);
+    assert_eq!(told["Stop"], serde_json::json!([1]));
+}
+
+#[test]
+fn a_top_member_that_is_there_is_replaced_and_the_rest_stays_as_it_was() {
+    let was = "{\n  \"a\": 1,\n  \"Stop\": [ 0 ], // why\n  \"b\": 2\n}\n";
+
+    let now = set_top(was, "Stop", "[1, 2]").unwrap();
+
+    assert_eq!(
+        now,
+        "{\n  \"a\": 1,\n  \"Stop\": [1, 2], // why\n  \"b\": 2\n}\n"
+    );
+}
+
+#[test]
+fn a_top_member_is_never_set_in_a_text_that_is_not_an_object() {
+    for was in [
+        "[]",
+        "3",
+        "not json",
+        "{ \"a\": ",
+        "{ \"a\": 1,",
+        "{ \"a\" 1 }",
+    ] {
+        assert_eq!(set_top(was, "Stop", "[1]"), None, "{was:?}");
+    }
+}
+
+#[test]
+fn the_holder_of_no_key_is_the_object_itself_after_the_mark_and_any_blank() {
+    assert_eq!(holder(b"{}", None), Some(0));
+    assert_eq!(holder(b"  \n{}", None), Some(3));
+    assert_eq!(holder("\u{feff}{}".as_bytes(), None), Some(3));
+    assert_eq!(holder(b"// c\n{}", None), Some(5));
+    assert_eq!(holder(b"", None), None);
+    assert_eq!(holder(b"[]", None), None);
+}
+
+#[test]
+fn the_holder_of_a_key_is_where_its_value_starts() {
+    let raw = b"{ \"a\": 1, /* c */ \"hooks\": { \"Stop\": [] } }";
+
+    let at = holder(raw, Some("hooks")).unwrap();
+
+    assert_eq!(raw[at], b'{');
+    assert!(raw[at..].starts_with(b"{ \"Stop\""));
+    assert_eq!(holder(raw, Some("a")).map(|at| raw[at]), Some(b'1'));
+    assert_eq!(holder(raw, Some("none")), None);
+    assert_eq!(holder(b"{}", Some("hooks")), None);
+    assert_eq!(holder(b"", Some("hooks")), None);
+}

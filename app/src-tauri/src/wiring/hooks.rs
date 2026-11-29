@@ -1,26 +1,16 @@
-use std::path::PathBuf;
-
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::files::{self, Read};
+#[cfg(test)]
+use super::hook_clients::PROSE_WRITTEN;
 use super::json;
 use super::leads::{Leads, leads};
 use super::places::{Os, Place};
 use super::running::{self, New, Program, Run, Spoken};
 
-const HOOKS: &str = "hooks";
-/// Antigravity keys its hooks by name, so Tisty's live under a name of their own.
-const ANTIGRAVITY_ROOT: &str = "tisty";
-const START_SECONDS: u64 = 15;
-const TURN_SECONDS: u64 = 5;
-const BEFORE_SECONDS: u64 = 3;
-const BEFORE: &str = "before";
-const SHELL: &str = "shell";
-// Cursor runs a case-sensitive JS RegExp, so character classes match TODO/NOTES/.MD without ES2025 modifiers.
-const PROSE_WRITTEN: &str = concat!(
-    r"(\.([mM][dD]|[mM][aA][rR][kK][dD][oO][wW][nN]|[tT][xX][tT]|[rR][sS][tT]|[aA][dD][oO][cC]|[oO][rR][gG])",
-    r"|\b([hH][aA][nN][dD][oO][fF][fF]|[nN][oO][tT][eE][sS]|[tT][oO][dD][oO]|[pP][lL][aA][nN]|[pP][rR][oO][mM][pP][tT]|[bB][rR][iI][eE][fF])\b)"
-);
+pub(super) const HOOKS: &str = "hooks";
+pub(super) const BEFORE: &str = "before";
+pub(super) const SHELL: &str = "shell";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -30,6 +20,8 @@ pub enum Kind {
     Copilot,
     Codex,
     Antigravity,
+    Qwen,
+    Factory,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
@@ -46,6 +38,21 @@ pub struct Hooks {
     /// Added before the hook that asks first existed, or with it taken out by hand.
     pub lacks_before: bool,
     pub stray: Vec<Stray>,
+    pub shadow: Option<Shadow>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Shadow {
+    pub why: Why,
+    pub event: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Why {
+    Settings,
+    Legacy,
+    Emptied,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -62,253 +69,9 @@ pub fn kind(client: &str) -> Option<Kind> {
         "copilot" => Some(Kind::Copilot),
         "codex" => Some(Kind::Codex),
         "antigravity" => Some(Kind::Antigravity),
+        "qwen" => Some(Kind::Qwen),
+        "factory" => Some(Kind::Factory),
         _ => None,
-    }
-}
-
-impl Kind {
-    pub fn file(self, place: &Place) -> Option<PathBuf> {
-        place.resolve(match self {
-            Kind::Claude => "~/.claude/settings.json",
-            Kind::Cursor => "~/.cursor/hooks.json",
-            Kind::Gemini => "~/.gemini/settings.json",
-            Kind::Copilot => "~/.copilot/hooks/tisty.json",
-            Kind::Codex => "~/.codex/hooks.json",
-            // Antigravity CLI reads hooks here, never from its own settings.json.
-            Kind::Antigravity => "~/.gemini/config/hooks.json",
-        })
-    }
-
-    fn root(self) -> &'static str {
-        match self {
-            Kind::Antigravity => ANTIGRAVITY_ROOT,
-            _ => HOOKS,
-        }
-    }
-
-    pub(super) fn client(self) -> &'static str {
-        match self {
-            Kind::Claude => "claude-code",
-            Kind::Cursor => "cursor",
-            Kind::Gemini => "gemini-cli",
-            Kind::Copilot => "copilot",
-            Kind::Codex => "codex",
-            Kind::Antigravity => "antigravity",
-        }
-    }
-
-    fn mark(self) -> String {
-        format!("hook {}", self.client())
-    }
-
-    fn events(self) -> &'static [&'static str] {
-        match self {
-            Kind::Claude => &["SessionStart", "PreToolUse", "PostToolUse", "Stop"],
-            Kind::Cursor => &[
-                "sessionStart",
-                "preToolUse",
-                "beforeShellExecution",
-                "afterShellExecution",
-                "afterFileEdit",
-                "afterMCPExecution",
-                "stop",
-            ],
-            Kind::Gemini => &["SessionStart", "BeforeTool", "AfterTool", "AfterAgent"],
-            Kind::Copilot => &["sessionStart", "preToolUse", "postToolUse", "agentStop"],
-            Kind::Codex | Kind::Antigravity => {
-                &["SessionStart", "PreToolUse", "PostToolUse", "Stop"]
-            }
-        }
-    }
-
-    fn entries(self, place: &Place) -> Vec<(&'static str, Value)> {
-        let mut all = self.turn_entries(place);
-        all.extend(self.before_entries(place));
-        all
-    }
-
-    fn before_entries(self, place: &Place) -> Vec<(&'static str, Value)> {
-        let run = self.run(place, BEFORE, BEFORE_SECONDS);
-        let matched = |matcher: &str| {
-            let mut run = run.clone();
-            run["matcher"] = json!(matcher);
-            run
-        };
-        match self {
-            Kind::Claude => vec![(
-                "PreToolUse",
-                json!({
-                    "matcher": "^(Write|Bash|PowerShell|mcp__ccd_session__start_session)$",
-                    "hooks": [run]
-                }),
-            )],
-            Kind::Cursor => vec![
-                ("preToolUse", matched("Write")),
-                ("beforeShellExecution", matched(PROSE_WRITTEN)),
-            ],
-            Kind::Gemini => vec![(
-                "BeforeTool",
-                json!({ "matcher": "^(write_file|run_shell_command)$", "hooks": [run] }),
-            )],
-            Kind::Copilot => vec![("preToolUse", matched("create|bash|powershell|shell"))],
-            Kind::Codex => vec![(
-                "PreToolUse",
-                json!({ "matcher": "^(Bash|apply_patch)$", "hooks": [run] }),
-            )],
-            Kind::Antigravity => vec![(
-                "PreToolUse",
-                json!({ "matcher": "^(write_to_file|run_command)$", "hooks": [run] }),
-            )],
-        }
-    }
-
-    fn turn_entries(self, place: &Place) -> Vec<(&'static str, Value)> {
-        let run = |moment: &str, seconds: u64| self.run(place, moment, seconds);
-        let start = run("start", START_SECONDS);
-        let tool = run("tool", TURN_SECONDS);
-        let stop = run("stop", TURN_SECONDS);
-        let shell = run(SHELL, TURN_SECONDS);
-        let after_shell = |matcher: &str| json!({ "matcher": matcher, "hooks": [shell.clone()] });
-        match self {
-            Kind::Claude => vec![
-                ("SessionStart", json!({ "hooks": [start] })),
-                (
-                    "PostToolUse",
-                    json!({ "matcher": "Edit|Write|MultiEdit|NotebookEdit", "hooks": [tool] }),
-                ),
-                (
-                    "PostToolUse",
-                    json!({ "matcher": "^(mcp__(tisty|plugin_tisty_tisty)__|MCP:)", "hooks": [tool] }),
-                ),
-                ("PostToolUse", after_shell("^(Bash|PowerShell)$")),
-                ("Stop", json!({ "hooks": [stop] })),
-            ],
-            Kind::Cursor => {
-                let mut stop = stop;
-                // Cursor counts follow-ups over a whole conversation; Tisty's marks keep it to one a turn.
-                stop["loop_limit"] = Value::Null;
-                vec![
-                    ("sessionStart", start),
-                    ("afterFileEdit", run("edit", TURN_SECONDS)),
-                    ("afterMCPExecution", tool),
-                    ("afterShellExecution", shell),
-                    ("stop", stop),
-                ]
-            }
-            Kind::Gemini => vec![
-                ("SessionStart", json!({ "matcher": "*", "hooks": [start] })),
-                (
-                    "AfterTool",
-                    json!({ "matcher": "^(write_file|replace)$", "hooks": [tool] }),
-                ),
-                (
-                    "AfterTool",
-                    json!({ "matcher": "^mcp_tisty_", "hooks": [tool] }),
-                ),
-                ("AfterTool", after_shell("^run_shell_command$")),
-                ("AfterAgent", json!({ "hooks": [stop] })),
-            ],
-            Kind::Copilot => {
-                let mut edits = tool.clone();
-                edits["matcher"] = json!("create|edit|apply_patch|str_replace_editor");
-                let mut ours = tool;
-                ours["matcher"] = json!("tisty-.*");
-                let mut shells = shell;
-                shells["matcher"] = json!("bash|powershell|shell");
-                vec![
-                    ("sessionStart", start),
-                    ("postToolUse", edits),
-                    ("postToolUse", ours),
-                    ("postToolUse", shells),
-                    ("agentStop", stop),
-                ]
-            }
-            Kind::Codex => vec![
-                ("SessionStart", json!({ "hooks": [start] })),
-                (
-                    "PostToolUse",
-                    json!({ "matcher": "^apply_patch$", "hooks": [tool] }),
-                ),
-                (
-                    "PostToolUse",
-                    json!({ "matcher": "^mcp__tisty__", "hooks": [tool] }),
-                ),
-                ("PostToolUse", after_shell("^Bash$")),
-                ("Stop", json!({ "hooks": [stop] })),
-            ],
-            Kind::Antigravity => vec![
-                ("SessionStart", start),
-                (
-                    "PostToolUse",
-                    json!({
-                        "matcher": "^(write_to_file|replace_file_content|multi_replace_file_content)$",
-                        "hooks": [tool]
-                    }),
-                ),
-                (
-                    "PostToolUse",
-                    json!({ "matcher": "^mcp_tisty_", "hooks": [tool] }),
-                ),
-                ("PostToolUse", after_shell("^run_command$")),
-                ("Stop", stop),
-            ],
-        }
-    }
-
-    fn run(self, place: &Place, moment: &str, seconds: u64) -> Value {
-        let args = ["hook", self.client(), moment];
-        let named = format!("tisty-{moment}");
-        self.run_with(place, &args, seconds, moment == BEFORE, &named)
-    }
-
-    pub(super) fn run_with(
-        self,
-        place: &Place,
-        args: &[&str],
-        seconds: u64,
-        never_fails: bool,
-        named: &str,
-    ) -> Value {
-        match self {
-            Kind::Claude => json!({
-                "type": "command", "command": place.command, "args": args, "timeout": seconds
-            }),
-            Kind::Cursor => json!({ "command": self.spoken(place, args), "timeout": seconds }),
-            Kind::Gemini => json!({
-                "name": named, "type": "command",
-                "command": self.spoken(place, args), "timeout": seconds * 1_000
-            }),
-            Kind::Codex | Kind::Antigravity => json!({
-                "type": "command", "command": self.spoken(place, args), "timeout": seconds
-            }),
-            // Copilot refuses the call when this hook fails, so it goes through a shell that never does.
-            Kind::Copilot if never_fails => {
-                let said = self.spoken(place, args);
-                let (shell, never_fails) = match windows(place) {
-                    true => ("powershell", format!("{said}; exit 0")),
-                    false => ("bash", format!("{said} || true")),
-                };
-                let mut run = json!({ "type": "command", "timeoutSec": seconds });
-                run[shell] = json!(never_fails);
-                run
-            }
-            Kind::Copilot => json!({
-                "type": "command", "exec": place.command, "args": args, "timeoutSec": seconds
-            }),
-        }
-    }
-
-    pub(super) fn spoken(self, place: &Place, args: &[&str]) -> String {
-        format!("{} {}", self.quoted(place), args.join(" "))
-    }
-
-    // On Windows Codex and Antigravity run hooks through cmd.exe, others through PowerShell; macOS and WSL2 use a POSIX shell.
-    pub(super) fn quoted(self, place: &Place) -> String {
-        match (windows(place), self) {
-            (true, Kind::Codex | Kind::Antigravity) => format!("\"{}\"", place.command),
-            (true, _) => format!("& '{}'", place.command.replace('\'', "''")),
-            (false, _) => format!("'{}'", place.command.replace('\'', "'\\''")),
-        }
     }
 }
 
@@ -331,12 +94,18 @@ pub fn seen(kind: Kind, place: &Place) -> Option<Hooks> {
         }
     };
     let stray = stray(kind, &text, place);
+    let own_way = apart(kind, &text);
+    let shadow = match own_way {
+        true => None,
+        false => shadows(kind, &text, place, kind.events()),
+    };
     Some(Hooks {
         on: hooked(kind, &text),
         at: shown,
-        apart: apart(kind, &text),
+        apart: own_way || shadow.is_some(),
         lacks_before: lacks_before(kind, &text),
         stray,
+        shadow,
         ..Hooks::default()
     })
 }
@@ -353,7 +122,15 @@ pub fn hooked(kind: Kind, text: &str) -> bool {
 }
 
 pub fn apart(kind: Kind, text: &str) -> bool {
-    own_ways(kind, text) > 0 || (kind.root() != HOOKS && named_apart(kind, text))
+    own_ways(kind, text) > 0 || (kind == Kind::Antigravity && named_apart(kind, text))
+}
+
+pub fn apart_here(kind: Kind, text: &str, place: &Place) -> bool {
+    apart(kind, text) || shadows(kind, text, place, kind.events()).is_some()
+}
+
+pub(super) fn shadows(kind: Kind, text: &str, place: &Place, events: &[&str]) -> Option<Shadow> {
+    factory::shadows(kind, text, place, events)
 }
 
 // Antigravity names each hook: Tisty run from a hook of another name, or Tisty's turned off by hand, is the person's way.
@@ -362,19 +139,20 @@ fn named_apart(kind: Kind, text: &str) -> bool {
         return false;
     };
     let mark = kind.mark();
-    doc.iter().any(|(name, hook)| match name == kind.root() {
-        true => hook.get("enabled") == Some(&Value::Bool(false)),
-        false => {
-            let said = hook.to_string();
-            said.to_lowercase().contains("tisty") && said.contains(&mark)
-        }
-    })
+    doc.iter()
+        .any(|(name, hook)| match kind.root() == Some(name.as_str()) {
+            true => hook.get("enabled") == Some(&Value::Bool(false)),
+            false => {
+                let said = hook.to_string();
+                said.to_lowercase().contains("tisty") && said.contains(&mark)
+            }
+        })
 }
 
 /// Which entries are whose: Tisty's own by `hook <client>`, each of the person's hooks by its own mark.
 pub(super) struct Marked<'a> {
     pub mark: &'a str,
-    pub root: &'a str,
+    pub root: Option<&'a str>,
     pub events: &'a [&'static str],
 }
 
@@ -455,8 +233,12 @@ pub(super) fn taken_out_of(
     {
         now = running::taken_out(&now, &run)?;
     }
-    if marked.root != HOOKS && emptied_root(&now, marked.root) {
-        now = json::unset_top(&now, marked.root)?;
+    match marked.root {
+        Some(root) if root != HOOKS && emptied_root(&now, root) => {
+            now = json::unset_top(&now, root)?;
+        }
+        Some(_) => {}
+        None => now = factory::emptied_lists_gone(text, now, marked.events)?,
     }
     sound_of(kind, text, &now, marked).then_some(now)
 }
@@ -486,7 +268,7 @@ pub fn with(kind: Kind, text: &str, place: &Place) -> Option<String> {
         .events()
         .iter()
         .all(|event| running::list_fits(text, kind.root(), event));
-    if !fits || apart(kind, text) {
+    if !fits || apart_here(kind, text, place) {
         return None;
     }
     let mut now = without(kind, text)?;
@@ -506,7 +288,7 @@ pub(super) fn blank(kind: Kind) -> String {
 
 pub(super) fn pushed(
     text: String,
-    root: &str,
+    root: Option<&str>,
     entries: Vec<(&'static str, Value)>,
 ) -> Option<String> {
     let mut now = text;
@@ -516,7 +298,11 @@ pub(super) fn pushed(
             Some(at) => json::push(&now, at, &piece)?,
             None => {
                 let laid: Vec<String> = piece.lines().map(|line| format!("  {line}")).collect();
-                json::set(&now, root, event, &format!("[\n{}\n]", laid.join("\n")))?
+                let list = format!("[\n{}\n]", laid.join("\n"));
+                match root {
+                    Some(root) => json::set(&now, root, event, &list)?,
+                    None => json::set_top(&now, event, &list)?,
+                }
             }
         };
     }
@@ -530,9 +316,12 @@ fn sound(kind: Kind, was: &str, now: &str) -> bool {
 pub(super) fn sound_of(kind: Kind, was: &str, now: &str, marked: &Marked) -> bool {
     let kept = json::same_but(was, now, |doc| {
         doc.remove("version");
-        let root = marked.root;
+        let named = marked.events.iter().copied();
+        let Some(root) = marked.root else {
+            named.for_each(|event| others_alone(marked.mark, doc, event));
+            return;
+        };
         if let Some(Value::Object(hooks)) = doc.get_mut(root) {
-            let named = marked.events.iter().copied();
             named.for_each(|event| others_alone(marked.mark, hooks, event));
         }
         let bare = |it: &Value| it.as_object().is_some_and(serde_json::Map::is_empty);
@@ -588,6 +377,13 @@ pub fn alone(kind: Kind) -> bool {
     kind == Kind::Copilot
 }
 
+#[path = "factory_hooks.rs"]
+mod factory;
+
 #[cfg(test)]
 #[path = "hooks_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "qwen_hooks_test.rs"]
+mod qwen_tests;

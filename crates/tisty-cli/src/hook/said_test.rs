@@ -165,6 +165,8 @@ fn the_edits_of_every_client_count_and_nothing_else_does() {
         "Edit",
         "Write",
         "NotebookEdit",
+        "Create",
+        "ApplyPatch",
         "write_file",
         "replace",
         "edit",
@@ -176,6 +178,8 @@ fn the_edits_of_every_client_count_and_nothing_else_does() {
     for named in [
         "Read",
         "Bash",
+        "Execute",
+        "run_shell_command",
         "view",
         "grep",
         "mcp__tisty__task_edit_steps",
@@ -214,11 +218,15 @@ fn every_client_id_reads_back() {
         Client::Copilot,
         Client::Codex,
         Client::Antigravity,
+        Client::Qwen,
+        Client::Factory,
     ] {
         assert_eq!(Client::named(client.id()), Some(client));
     }
     assert_eq!(Client::Codex.id(), "codex");
     assert_eq!(Client::Antigravity.id(), "antigravity");
+    assert_eq!(Client::Qwen.id(), "qwen");
+    assert_eq!(Client::Factory.id(), "factory");
     assert_eq!(Client::named("windsurf"), None);
 }
 
@@ -344,7 +352,75 @@ fn only_claude_code_is_given_context_right_after_a_shell_command() {
         Client::Copilot,
         Client::Codex,
         Client::Antigravity,
+        Client::Qwen,
+        Client::Factory,
     ] {
         assert_eq!(silent.after_shell("did you finish?"), None, "{silent:?}");
+    }
+}
+
+#[test]
+fn qwen_and_factory_speak_in_hook_specific_output_and_block_at_stop() {
+    for client in [Client::Qwen, Client::Factory] {
+        assert_eq!(
+            parsed(&client.started("hi")),
+            parsed(&Client::ClaudeCode.started("hi")),
+            "{client:?}"
+        );
+        assert_eq!(
+            parsed(&client.denied("why")),
+            parsed(&Client::ClaudeCode.denied("why")),
+            "{client:?}"
+        );
+        assert_eq!(
+            parsed(&client.handed_back("why")),
+            json!({ "decision": "block", "reason": "why" }),
+            "{client:?}"
+        );
+        assert_eq!(client.hand(&Heard::default()), client.id());
+    }
+}
+
+#[test]
+fn qwen_and_factory_tisty_mcp_tools_are_parsed_from_double_underscore_names() {
+    let qwen_call = heard(json!({
+        "session_id": "q1",
+        "tool_name": "mcp__tisty__task_create",
+    }));
+    let factory_call = heard(json!({
+        "session_id": "f1",
+        "tool_name": "mcp__tisty__task_create",
+    }));
+    assert_eq!(qwen_call.tisty_tool(), Some("task_create"));
+    assert_eq!(factory_call.tisty_tool(), Some("task_create"));
+}
+
+#[test]
+fn factorys_own_names_for_tisty_tools_are_read_and_other_servers_are_not() {
+    let tool = |named: &str| {
+        heard(json!({ "session_id": "f", "tool_name": named }))
+            .tisty_tool()
+            .map(str::to_string)
+    };
+
+    assert_eq!(tool("tisty___task_create"), Some("task_create".to_string()));
+    assert_eq!(
+        tool("mcp__tisty__task_create"),
+        Some("task_create".to_string())
+    );
+    assert_eq!(tool("other___tool"), None);
+    assert_eq!(tool("Execute"), None);
+    assert_eq!(tool("tisty___"), None);
+}
+
+#[test]
+fn qwens_edit_and_factorys_create_edit_and_apply_patch_count_as_edits() {
+    for named in ["edit", "write_file", "Create", "Edit", "ApplyPatch"] {
+        let said = heard(json!({ "session_id": "q", "tool_name": named }));
+        assert!(said.edits(), "{named}");
+    }
+    for named in ["Execute", "run_shell_command", "read_file", "Read"] {
+        let said = heard(json!({ "session_id": "q", "tool_name": named }));
+        assert!(!said.edits(), "{named}");
     }
 }
