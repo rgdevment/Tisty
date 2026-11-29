@@ -467,6 +467,8 @@ fn shell_push(client: &str, session: &str) -> Value {
                                                "args": { "CommandLine": "git push" } } }),
         "qwen" => json!({ "session_id": session, "tool_name": "run_shell_command",
                           "tool_input": { "command": "git push" } }),
+        "opencode" => json!({ "session_id": session, "tool_name": "bash",
+                              "tool_input": { "command": "git push", "description": "push" } }),
         "factory" => json!({ "session_id": session, "tool_name": "Execute",
                              "tool_input": { "command": "git push" } }),
         _ => json!({ "session_id": session, "tool_name": "Bash",
@@ -897,4 +899,81 @@ fn factory_is_handed_its_turn_back_once_after_an_edit_that_wrote_nothing() {
     let handed: Value = serde_json::from_slice(&stopped.stdout).unwrap();
     assert_eq!(handed["decision"], "block");
     assert!(again.status.success() && again.stdout.is_empty());
+}
+
+#[test]
+fn opencode_is_told_what_it_finished_right_after_a_push_once_and_the_stop_does_not_ask_again() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let push = shell_push("opencode", "s-oc-push");
+
+    let after = said(&home.hook("opencode", "shell", &push));
+    let told: Value = serde_json::from_str(&after).unwrap();
+    assert!(
+        told["context"].as_str().unwrap().contains(PUBLISHED),
+        "{told}"
+    );
+    assert_eq!(said(&home.hook("opencode", "shell", &push)), "");
+
+    assert_eq!(stopped(&home, "opencode", &in_session("s-oc-push")), "");
+}
+
+fn opencode_write_outside() -> Value {
+    json!({
+        "session_id": "s-opencode",
+        "tool_name": "write",
+        "tool_input": { "filePath": outside_file(), "content": "x" },
+    })
+}
+
+#[test]
+fn opencode_is_denied_a_new_text_file_outside_once_through_the_binary() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+
+    let first = home.hook("opencode", "before", &opencode_write_outside());
+    let second = home.hook("opencode", "before", &opencode_write_outside());
+
+    assert!(first.status.success(), "{first:?}");
+    let denied: Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert!(denied["deny"].is_string(), "{denied}");
+    assert!(
+        second.status.success() && second.stdout.is_empty(),
+        "{second:?}"
+    );
+}
+
+#[test]
+fn opencode_is_handed_its_turn_back_once_after_a_write_that_wrote_nothing_in_tisty() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let edit = json!({ "session_id": "s-oedit", "tool_name": "write",
+                       "tool_input": { "filePath": "a.rs", "content": "x" } });
+
+    let edited = home.hook("opencode", "tool", &edit);
+    let stopped = home.hook("opencode", "stop", &in_session("s-oedit"));
+    let again = home.hook(
+        "opencode",
+        "stop",
+        &json!({ "session_id": "s-oedit", "stop_hook_active": true }),
+    );
+
+    assert!(edited.status.success() && edited.stdout.is_empty());
+    let handed: Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    assert!(handed["followup"].is_string(), "{handed}");
+    assert!(again.status.success() && again.stdout.is_empty());
+}
+
+#[test]
+fn opencode_calling_a_tisty_tool_that_writes_lets_its_turn_end() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let edit = json!({ "session_id": "s-owrote", "tool_name": "edit",
+                       "tool_input": { "filePath": "a.rs" } });
+    let create = json!({ "session_id": "s-owrote", "tool_name": "tisty_task_create",
+                         "tool_input": { "title": "x" } });
+    home.hook("opencode", "tool", &edit);
+    home.hook("opencode", "tool", &create);
+
+    assert_eq!(stopped(&home, "opencode", &in_session("s-owrote")), "");
 }

@@ -445,3 +445,67 @@ fn no_command_is_read_when_there_is_none_or_it_is_not_text() {
         assert_eq!(read(heard.clone()).command(), None, "{heard}");
     }
 }
+
+#[test]
+fn opencodes_write_leaves_its_file_path() {
+    let heard = json!({ "tool_input": { "filePath": "/w/notes.md", "content": "x" } });
+
+    assert_eq!(leaving(heard, Some("write")), file("/w/notes.md"));
+}
+
+#[test]
+fn opencodes_edit_leaves_nothing_because_it_creates_no_file() {
+    let heard =
+        json!({ "tool_input": { "filePath": "/w/a.rs", "oldString": "a", "newString": "b" } });
+
+    assert_eq!(leaving(heard, Some("edit")), Leaving::Nothing);
+}
+
+#[test]
+fn opencodes_workdir_is_the_working_folder_of_its_shell_relative_to_the_session_or_absolute() {
+    let absolute = if cfg!(windows) { "C:\\other" } else { "/other" };
+    assert_eq!(
+        cwd_of(json!({ "tool_input": { "command": "ls", "workdir": "sub" }, "cwd": "/repo" })),
+        "/repo/sub"
+    );
+    assert_eq!(
+        cwd_of(json!({ "tool_input": { "workdir": absolute }, "cwd": "/repo" })),
+        absolute
+    );
+    assert_eq!(
+        cwd_of(json!({ "tool_input": { "workdir": "." }, "cwd": "/repo" })),
+        "/repo"
+    );
+    assert_eq!(
+        cwd_of(json!({ "tool_input": { "command": "ls" }, "cwd": "/repo" })),
+        "/repo"
+    );
+}
+
+#[test]
+fn opencodes_bash_leaves_its_command() {
+    let heard = json!({
+        "tool_input": { "command": "git push", "workdir": "sub", "description": "push" },
+        "cwd": "/repo",
+    });
+
+    assert_eq!(leaving(heard, Some("bash")), command("git push"));
+}
+
+#[test]
+fn opencodes_apply_patch_that_adds_a_file_leaves_it() {
+    let heard = json!({ "tool_input": {
+        "patchText": "*** Begin Patch\n*** Add File: hello.txt\n+hi\n*** End Patch"
+    } });
+
+    assert_eq!(leaving(heard, Some("apply_patch")), file("hello.txt"));
+}
+
+#[test]
+fn opencodes_apply_patch_that_only_updates_leaves_nothing() {
+    let heard = json!({ "tool_input": {
+        "patchText": "*** Begin Patch\n*** Update File: a.txt\n@@\n-a\n+b\n*** End Patch"
+    } });
+
+    assert_eq!(leaving(heard, Some("apply_patch")), Leaving::Nothing);
+}

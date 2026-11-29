@@ -7,7 +7,7 @@ use tisty_core::agents::{self, Event, Ledger, Tools, Trigger, hook_doc};
 
 mod person;
 
-const AGENTS: [&str; 8] = [
+const AGENTS: [&str; 9] = [
     "claude-code",
     "codex",
     "cursor",
@@ -16,6 +16,7 @@ const AGENTS: [&str; 8] = [
     "gemini-cli",
     "qwen",
     "factory",
+    "opencode",
 ];
 
 fn name() -> &'static str {
@@ -162,6 +163,7 @@ fn a_registered_script_that_exits_two_before_a_tool_is_denied_in_each_agents_own
         said("copilot"),
         json!({ "permissionDecision": "deny", "permissionDecisionReason": "no rm here" })
     );
+    assert_eq!(said("opencode"), json!({ "deny": "no rm here" }));
 }
 
 #[test]

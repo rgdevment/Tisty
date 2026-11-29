@@ -220,6 +220,7 @@ fn every_client_id_reads_back() {
         Client::Antigravity,
         Client::Qwen,
         Client::Factory,
+        Client::OpenCode,
     ] {
         assert_eq!(Client::named(client.id()), Some(client));
     }
@@ -227,6 +228,8 @@ fn every_client_id_reads_back() {
     assert_eq!(Client::Antigravity.id(), "antigravity");
     assert_eq!(Client::Qwen.id(), "qwen");
     assert_eq!(Client::Factory.id(), "factory");
+    assert_eq!(Client::OpenCode.id(), "opencode");
+    assert_eq!(Client::named("opencode"), Some(Client::OpenCode));
     assert_eq!(Client::named("windsurf"), None);
 }
 
@@ -423,4 +426,55 @@ fn qwens_edit_and_factorys_create_edit_and_apply_patch_count_as_edits() {
         let said = heard(json!({ "session_id": "q", "tool_name": named }));
         assert!(!said.edits(), "{named}");
     }
+}
+
+#[test]
+fn opencode_is_told_denied_and_handed_back_in_its_plain_shape() {
+    assert_eq!(
+        parsed(&Client::OpenCode.started("hi")),
+        json!({ "context": "hi" })
+    );
+    assert_eq!(
+        parsed(&Client::OpenCode.denied("why")),
+        json!({ "deny": "why" })
+    );
+    assert_eq!(
+        parsed(&Client::OpenCode.handed_back("why")),
+        json!({ "followup": "why" })
+    );
+    assert_eq!(
+        parsed(&Client::OpenCode.after_shell("did you finish?").unwrap()),
+        json!({ "context": "did you finish?" })
+    );
+    assert_eq!(Client::OpenCode.hand(&Heard::default()), "opencode");
+}
+
+#[test]
+fn opencodes_tisty_tools_are_read_by_their_single_underscore_names_and_only_real_ones() {
+    let tool = |named: &str| {
+        heard(json!({ "session_id": "o", "tool_name": named }))
+            .tisty_tool()
+            .map(str::to_string)
+    };
+
+    assert_eq!(
+        tool("tisty_workspace_read"),
+        Some("workspace_read".to_string())
+    );
+    assert_eq!(tool("tisty_task_create"), Some("task_create".to_string()));
+    assert_eq!(tool("tisty_not_a_tool"), None);
+    assert_eq!(tool("tisty_nonsense"), None);
+    assert_eq!(tool("tisty_"), None);
+    assert_eq!(tool("bash"), None);
+}
+
+#[test]
+fn opencodes_lowercase_write_counts_as_an_edit_and_its_shell_does_not() {
+    for named in ["write", "edit", "apply_patch"] {
+        assert!(
+            heard(json!({ "session_id": "o", "tool_name": named })).edits(),
+            "{named}"
+        );
+    }
+    assert!(!heard(json!({ "session_id": "o", "tool_name": "bash" })).edits());
 }

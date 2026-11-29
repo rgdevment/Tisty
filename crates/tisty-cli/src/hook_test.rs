@@ -509,3 +509,116 @@ fn factory_asks_before_create_and_execute_and_hands_back_unwritten_turns() {
     let ending2 = json!({ "session_id": "f3", "stop_hook_active": false });
     assert_eq!(said_by(&home, Client::Factory, "stop", ending2, 30), None);
 }
+
+#[test]
+fn opencode_asks_before_write_and_bash_and_hands_back_unwritten_turns() {
+    let home = home(LET_IN);
+    let at = nowhere().join("Docs").join("notes.md");
+    let write = json!({
+        "session_id": "o1",
+        "tool_name": "write",
+        "tool_input": { "filePath": at.display().to_string(), "content": "x" },
+    });
+    let first = parsed(said_by(&home, Client::OpenCode, "before", write.clone(), 1));
+    assert_eq!(first, json!({ "deny": crate::mcp::FILE_LEFT_OUTSIDE }));
+    assert_eq!(said_by(&home, Client::OpenCode, "before", write, 2), None);
+
+    let shell = json!({
+        "session_id": "o2",
+        "tool_name": "bash",
+        "tool_input": { "command": format!("echo x > \"{}\"", at.display()), "workdir": "." },
+        "cwd": nowhere().display().to_string(),
+    });
+    let shell_ask = parsed(said_by(&home, Client::OpenCode, "before", shell, 3));
+    assert!(shell_ask["deny"].is_string(), "{shell_ask}");
+
+    let edit = json!({ "session_id": "o3", "tool_name": "write" });
+    assert_eq!(said_by(&home, Client::OpenCode, "tool", edit, 10), None);
+    let ending = json!({ "session_id": "o3", "stop_hook_active": false });
+    let handed = parsed(said_by(&home, Client::OpenCode, "stop", ending, 20));
+    assert_eq!(
+        handed,
+        json!({ "followup": crate::mcp::TURN_LEFT_UNWRITTEN })
+    );
+
+    let write_tisty = json!({ "session_id": "o3", "tool_name": "tisty_task_create" });
+    assert_eq!(
+        said_by(&home, Client::OpenCode, "tool", write_tisty, 25),
+        None
+    );
+    let ending2 = json!({ "session_id": "o3", "stop_hook_active": false });
+    assert_eq!(said_by(&home, Client::OpenCode, "stop", ending2, 30), None);
+}
+
+#[test]
+fn opencode_is_asked_what_it_finished_once_per_turn_right_after_a_push() {
+    let home = home(LET_IN);
+    let push = json!({
+        "session_id": "o4",
+        "tool_name": "bash",
+        "tool_input": { "command": "git push" },
+    });
+
+    let told = parsed(said_by(&home, Client::OpenCode, "shell", push.clone(), 1));
+    assert_eq!(told, json!({ "context": crate::mcp::PUBLISHED_ASK }));
+    assert_eq!(said_by(&home, Client::OpenCode, "shell", push, 2), None);
+
+    let ending = json!({ "session_id": "o4", "stop_hook_active": false });
+    assert_eq!(said_by(&home, Client::OpenCode, "stop", ending, 20), None);
+}
+
+#[test]
+fn opencode_says_nothing_after_a_command_that_does_not_publish() {
+    let home = home(LET_IN);
+    let status = json!({
+        "session_id": "o5",
+        "tool_name": "bash",
+        "tool_input": { "command": "git status" },
+    });
+
+    assert_eq!(said_by(&home, Client::OpenCode, "shell", status, 1), None);
+}
+
+#[test]
+fn opencode_reading_in_tisty_does_not_count_as_writing_so_the_edited_turn_is_handed_back() {
+    let home = home(LET_IN);
+    let edit = json!({ "session_id": "o6", "tool_name": "edit" });
+    assert_eq!(said_by(&home, Client::OpenCode, "tool", edit, 10), None);
+    let read = json!({ "session_id": "o6", "tool_name": "tisty_workspace_read" });
+    assert_eq!(said_by(&home, Client::OpenCode, "tool", read, 15), None);
+
+    let ending = json!({ "session_id": "o6", "stop_hook_active": false });
+    let handed = parsed(said_by(&home, Client::OpenCode, "stop", ending, 20));
+
+    assert_eq!(handed["followup"], crate::mcp::TURN_LEFT_UNWRITTEN);
+}
+
+#[test]
+fn opencode_is_silent_with_the_switch_off_or_the_door_closed() {
+    let push = json!({
+        "session_id": "o7",
+        "tool_name": "bash",
+        "tool_input": { "command": "git push" },
+    });
+    let at = nowhere().join("Docs").join("notes.md");
+    let write = json!({
+        "session_id": "o7",
+        "tool_name": "write",
+        "tool_input": { "filePath": at.display().to_string(), "content": "x" },
+    });
+    for settings in [format!("{LET_IN}turn_hooks = false\n"), String::new()] {
+        let home = home(&settings);
+        let edit = json!({ "session_id": "o7", "tool_name": "write" });
+        assert_eq!(said_by(&home, Client::OpenCode, "tool", edit, 1), None);
+        assert_eq!(
+            said_by(&home, Client::OpenCode, "shell", push.clone(), 2),
+            None
+        );
+        assert_eq!(
+            said_by(&home, Client::OpenCode, "before", write.clone(), 3),
+            None
+        );
+        let ending = json!({ "session_id": "o7", "stop_hook_active": false });
+        assert_eq!(said_by(&home, Client::OpenCode, "stop", ending, 4), None);
+    }
+}
