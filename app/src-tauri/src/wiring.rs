@@ -2,9 +2,11 @@ pub mod agents;
 mod catalog;
 mod files;
 mod hook_clients;
+mod hooked;
 pub(crate) mod hooks;
 mod json;
 mod leads;
+mod opencode_plugin;
 mod patch;
 mod places;
 mod running;
@@ -18,7 +20,7 @@ use std::path::{Path, PathBuf};
 
 use catalog::{Client, Found, Shape};
 use files::{Read, Writes};
-use hook_clients::Wired;
+use hooked::Hooked;
 use leads::{Leads, leads};
 use places::Place;
 
@@ -220,7 +222,7 @@ fn told(client: &Client, place: &Place, found: Option<Found>) -> Option<Seen> {
                 .as_ref()
                 .map(|said| said.replace("{command}", &shown(&place.command))),
         },
-        hooks: hooks::kind(&client.id).and_then(|kind| hooks::seen(kind, place)),
+        hooks: Hooked::of(&client.id).and_then(|kind| kind.seen(place)),
     })
 }
 
@@ -289,7 +291,7 @@ fn unwire_at(client: &Client, place: &Place, at: &Path) -> Result<(), Stuck> {
         false => was.clone(),
     };
     let mut writes = Writes::default();
-    let hooked = hooks::kind(&client.id).and_then(|kind| Some((kind, kind.file(place)?)));
+    let hooked = Hooked::of(&client.id).and_then(|kind| Some((kind, kind.file(place)?)));
     let Some((kind, beside)) = hooked else {
         return writes.change(at, &was, &now, place.moved_aside(at));
     };
@@ -324,10 +326,11 @@ fn hook_at(client: &Client, place: &Place) -> Result<(), Stuck> {
     reachable(place)?;
     let (kind, at) = hooks_of(client, place)?;
     let was = files::text(&at)?;
-    if hooks::apart_here(kind, &was, place) {
+    if kind.apart_here(&was, place) {
         return Err(Stuck::HooksApart(at.display().to_string()));
     }
-    let now = hooks::with(kind, &was, place)
+    let now = kind
+        .with(&was, place)
         .ok_or_else(|| Stuck::HooksPuzzling(at.display().to_string()))?;
     Writes::default().change(&at, &was, &now, place.moved_aside(&at))
 }
@@ -377,8 +380,8 @@ fn still_plugged(client: &Client, homes: Option<agents::Homes>) -> Result<(), St
     }
 }
 
-fn hooks_of(client: &Client, place: &Place) -> Result<(hooks::Kind, PathBuf), Stuck> {
-    let kind = hooks::kind(&client.id).ok_or(Stuck::NoSuch)?;
+fn hooks_of(client: &Client, place: &Place) -> Result<(Hooked, PathBuf), Stuck> {
+    let kind = Hooked::of(&client.id).ok_or(Stuck::NoSuch)?;
     let at = kind.file(place).ok_or(Stuck::NoSuch)?;
     Ok((kind, at))
 }
@@ -396,24 +399,24 @@ fn unhook_at(client: &Client, place: &Place) -> Result<(), Stuck> {
     unhook_written(kind, place, &at, &was, &now, &mut Writes::default())
 }
 
-fn unhooked(kind: hooks::Kind, at: &Path, was: &str) -> Result<String, Stuck> {
-    match hooks::hooked(kind, was) {
-        true => {
-            hooks::without(kind, was).ok_or_else(|| Stuck::HooksPuzzling(at.display().to_string()))
-        }
+fn unhooked(kind: Hooked, at: &Path, was: &str) -> Result<String, Stuck> {
+    match kind.hooked(was) {
+        true => kind
+            .without(was)
+            .ok_or_else(|| Stuck::HooksPuzzling(at.display().to_string())),
         false => Ok(was.to_string()),
     }
 }
 
 fn unhook_written(
-    kind: hooks::Kind,
+    kind: Hooked,
     place: &Place,
     at: &Path,
     was: &str,
     now: &str,
     writes: &mut Writes,
 ) -> Result<(), Stuck> {
-    match now != was && hooks::alone(kind) && hooks::emptied(now) {
+    match kind.gone_when(was, now) {
         true => writes.remove(at, was),
         false => writes.change(at, was, now, place.moved_aside(at)),
     }
@@ -522,12 +525,12 @@ fn hooks_repointed(
     let shown = at.display().to_string();
     let was = files::text(&at)?;
     let own = match ask.hooks_out {
-        true => hooks::without_those(kind, &was, place, &ask.hooks),
-        false => hooks::repointed(kind, &was, place, &ask.hooks),
+        true => kind.without_those(&was, place, &ask.hooks),
+        false => kind.repointed(&was, place, &ask.hooks),
     }
     .ok_or_else(|| Stuck::HooksPuzzling(shown.clone()))?;
     // The person's hooks that cannot move cleanly stay as they were and keep asking; Tisty's own are fixed anyway.
-    let now = user_hooks::repointed(kind, &own, place, &ask.hooks).unwrap_or(own);
+    let now = kind.theirs_repointed(own, place, &ask.hooks);
     match now == was {
         true => Err(Stuck::Moved(shown)),
         false if ask.hooks_out => unhook_written(kind, place, &at, &was, &now, writes),

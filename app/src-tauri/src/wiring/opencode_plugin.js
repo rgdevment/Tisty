@@ -1,0 +1,132 @@
+import { spawn } from "node:child_process";
+
+const ASKED_BEFORE = ["write", "bash", "apply_patch"];
+const EDITING = ["write", "edit", "apply_patch"];
+const SHELLS = ["bash"];
+const OURS = "tisty_";
+
+const asked = (moment, heard) =>
+  new Promise((resolve) => {
+    let said = "";
+    let child;
+    try {
+      child = spawn(TISTY, ["hook", "opencode", moment], {
+        stdio: ["pipe", "pipe", "ignore"],
+        windowsHide: true,
+      });
+    } catch {
+      resolve(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      try {
+        child.kill();
+      } catch {}
+      resolve(null);
+    }, SECONDS[moment] * 1000);
+    child.on("error", () => {
+      clearTimeout(timer);
+      resolve(null);
+    });
+    child.stdout.on("data", (chunk) => {
+      said += chunk;
+    });
+    child.on("close", () => {
+      clearTimeout(timer);
+      try {
+        resolve(said.trim() ? JSON.parse(said) : null);
+      } catch {
+        resolve(null);
+      }
+    });
+    child.stdin.on("error", () => {});
+    child.stdin.end(JSON.stringify(heard));
+  });
+
+const told = (said, key) => (typeof said?.[key] === "string" ? said[key] : null);
+
+export const TistyHooks = async ({ client, directory } = {}) => {
+  const opened = new Map();
+  const children = new Set();
+  const handed = new Set();
+
+  const heard = (input, args) => ({
+    session_id: input?.sessionID,
+    tool_name: input?.tool,
+    tool_input: args ?? {},
+    cwd: directory,
+  });
+
+  const opening = (id) => {
+    if (!opened.has(id)) {
+      opened.set(
+        id,
+        asked("start", { session_id: id, source: "startup", cwd: directory }).then((said) =>
+          told(said, "context"),
+        ),
+      );
+    }
+    return opened.get(id);
+  };
+
+  const followed = (id, text) => {
+    const prompt = client?.session?.prompt;
+    if (typeof prompt !== "function") return;
+    handed.add(id);
+    Promise.resolve()
+      .then(() =>
+        prompt.call(client.session, {
+          path: { id },
+          body: { parts: [{ type: "text", text, synthetic: true }] },
+        }),
+      )
+      .catch(() => handed.delete(id));
+  };
+
+  return {
+    "experimental.chat.system.transform": async (input, output) => {
+      try {
+        const id = input?.sessionID;
+        if (!id || children.has(id) || !Array.isArray(output?.system)) return;
+        const context = await opening(id);
+        if (context) output.system.push(context);
+      } catch {}
+    },
+    "tool.execute.before": async (input, output) => {
+      let denied = null;
+      try {
+        if (!input?.sessionID || !ASKED_BEFORE.includes(input?.tool)) return;
+        denied = told(await asked("before", heard(input, output?.args)), "deny");
+      } catch {}
+      if (denied) throw new Error(denied);
+    },
+    "tool.execute.after": async (input, output) => {
+      try {
+        const tool = input?.tool;
+        if (!input?.sessionID || typeof tool !== "string") return;
+        const shell = SHELLS.includes(tool);
+        if (!shell && !EDITING.includes(tool) && !tool.startsWith(OURS)) return;
+        const said = await asked(shell ? "shell" : "tool", heard(input, input?.args));
+        const context = told(said, "context");
+        if (shell && context && typeof output?.output === "string") {
+          output.output = `${output.output}\n\n${context}`;
+        }
+      } catch {}
+    },
+    event: async ({ event } = {}) => {
+      try {
+        const info = event?.properties?.info;
+        if (event?.type === "session.created" && info?.id && info?.parentID) {
+          children.add(info.id);
+        }
+        if (event?.type !== "session.idle") return;
+        const id = event?.properties?.sessionID;
+        if (!id || children.has(id)) return;
+        const again = handed.delete(id);
+        const said = await asked("stop", { session_id: id, stop_hook_active: again, cwd: directory });
+        const followup = told(said, "followup");
+        if (followup && !again) followed(id, followup);
+      } catch {}
+    },
+  };
+};
