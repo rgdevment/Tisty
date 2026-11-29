@@ -87,13 +87,13 @@ struct Input {
     working_directory: Option<Value>,
     #[serde(default)]
     dir_path: Option<Value>,
-    #[serde(default)]
+    #[serde(default, alias = "workdir")]
     directory: Option<Value>,
     #[serde(default)]
     initiation: Option<Value>,
     #[serde(default)]
     input: Option<Value>,
-    #[serde(default)]
+    #[serde(default, alias = "patchText")]
     patch: Option<Value>,
     #[serde(default)]
     task: Option<Value>,

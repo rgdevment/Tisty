@@ -100,6 +100,8 @@ impl Heard {
         } else if let Some(rest) = named.strip_prefix("MCP:") {
             // Cursor names no server here, so only a scoped tool name of ours counts.
             (rest.contains('_') && crate::mcp::is_tool(rest)).then_some(rest)?
+        } else if let Some(rest) = named.strip_prefix("tisty_") {
+            crate::mcp::is_tool(rest).then_some(rest)?
         } else {
             named
                 .strip_prefix("mcp_tisty_")
@@ -135,6 +137,7 @@ pub enum Client {
     Antigravity,
     Qwen,
     Factory,
+    OpenCode,
 }
 
 impl Client {
@@ -148,6 +151,7 @@ impl Client {
             "antigravity" => Some(Client::Antigravity),
             "qwen" => Some(Client::Qwen),
             "factory" => Some(Client::Factory),
+            "opencode" => Some(Client::OpenCode),
             _ => None,
         }
     }
@@ -162,6 +166,7 @@ impl Client {
             Client::Antigravity => "antigravity",
             Client::Qwen => "qwen",
             Client::Factory => "factory",
+            Client::OpenCode => "opencode",
         }
     }
 
@@ -190,6 +195,7 @@ impl Client {
             Client::Antigravity => json!({
                 "injectSteps": [{ "systemMessage": { "systemMessage": context } }]
             }),
+            Client::OpenCode => json!({ "context": context }),
         }
         .to_string()
     }
@@ -211,6 +217,7 @@ impl Client {
                 "permissionDecision": "deny",
                 "permissionDecisionReason": reason,
             }),
+            Client::OpenCode => json!({ "deny": reason }),
         }
         .to_string()
     }
@@ -226,6 +233,7 @@ impl Client {
                 })
                 .to_string(),
             ),
+            Client::OpenCode => Some(json!({ "context": context }).to_string()),
             Client::Cursor
             | Client::GeminiCli
             | Client::Copilot
@@ -241,6 +249,7 @@ impl Client {
             Client::Cursor => json!({ "followup_message": reason }),
             // Antigravity keeps the agent going on `continue`, with the reason as a system message.
             Client::Antigravity => json!({ "decision": "continue", "reason": reason }),
+            Client::OpenCode => json!({ "followup": reason }),
             Client::ClaudeCode
             | Client::GeminiCli
             | Client::Copilot
