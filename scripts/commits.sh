@@ -4,6 +4,9 @@ set -uo pipefail
 export LC_ALL=C
 
 shape='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._-]+\))?: .+'
+undone='^(Revert|Reapply) ".+"( \(#[0-9]+\))?$'
+numbered=' \(#[0-9]+\)$'
+elsewhere='[Hh][Tt][Tt][Pp][Ss]?://[^[:space:]/]+\.|[[:alnum:]._-]+@[[:alnum:].-]+:|[[:alnum:]_.-]+/[[:alnum:]_.-]+#[0-9]+'
 most=120
 status=0
 
@@ -30,13 +33,17 @@ weighed() {
         ;;
     esac
   fi
-  if ! [[ $said =~ $shape ]]; then
+  if ! [[ $said =~ $shape || $said =~ $undone ]]; then
     amiss "$who does not read type(optional scope): change"
     printf '  %s\n' "$said"
     return
   fi
+  if [[ $said =~ $elsewhere ]]; then
+    amiss "$who links outside this repository; only #123 of this one"
+    printf '  %s\n' "$said"
+  fi
   # A subject becomes the squash title, and GitHub ends that with " (#1234)", so it leaves the room.
-  [ -n "$strict" ] || room=$((most - 8))
+  [ -n "$strict" ] || [[ $said =~ $numbered ]] || room=$((most - 8))
   # Characters are the bytes left once the UTF-8 continuation bytes are gone.
   rest=${said//[$'\200'-$'\277']/}
   if [ "${#rest}" -gt "$room" ]; then
@@ -76,7 +83,7 @@ while IFS=$'\x1f' read -r -d '' sha author subject body; do
   [ -n "$sha" ] || continue
   seen=$((seen + 1))
   weighed "${sha:0:8}" "$subject"
-  case $subject in "fixup! "* | "squash! "* | "amend! "*) continue ;; esac
+  case $subject in "fixup! "* | "squash! "* | "amend! "* | 'Revert "'* | 'Reapply "'*) continue ;; esac
   if [[ $body == *[![:space:]]* ]] && [ "$author" != "dependabot[bot]" ]; then
     amiss "${sha:0:8} carries lines under its subject; a commit is one line"
   fi

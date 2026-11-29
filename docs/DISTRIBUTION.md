@@ -50,11 +50,11 @@ complete.
 
 ## The terms for a store build
 
-Mario Hidalgo G. (rgdevment), and whoever holds the copyright after him, grants
-you a **non-exclusive, worldwide, non-transferable licence** to install and use
-the store's build, on any number of devices you own or control, for as long as
-you like, personally or at work. A build already in your hands keeps the licence
-it came with, whoever the project belongs to afterwards.
+Mario Hidalgo García (rgdevment), and whoever holds the copyright after him,
+grants you a **non-exclusive, worldwide, non-transferable licence** to install
+and use the store's build, on any number of devices you own or control, for as
+long as you like, personally or at work. A build already in your hands keeps the
+licence it came with, whoever the project belongs to afterwards.
 
 You may not redistribute **the store's copy** itself, decompile it, or remove
 its signature — those are the store's conditions, not ours, and they are the

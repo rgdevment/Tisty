@@ -4,12 +4,13 @@
 
 ## Why
 
-<!-- The issue it closes, as #123, or why it matters. -->
+<!-- Closes #123, or the reason it matters. -->
 
-## How it was checked
+## How it was tested
 
-<!-- What you ran or tried by hand. CI runs the whole suite. -->
+<!-- What you ran or tried by hand, and on which system: Windows, macOS or Linux.
+CI runs the suite. -->
 
-- [ ] The issue was discussed first, if this is more than a bug fix
-- [ ] Both languages carry the same texts
-- [ ] I signed the [CLA](../CLA.md), or I will when the bot asks
+## Not covered
+
+<!-- What you could not try, so a reviewer knows where to look. -->

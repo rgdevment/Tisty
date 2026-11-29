@@ -45,7 +45,7 @@ Por sí solo, no. **Guardar en mi calendario**, en una tarea con fecha, la deja 
 Sí, desde la 1.48: **Diario** en la Biblioteca, un libro por año con una página por mes y una sección por día. Mira [Diario](Documentos#diario).
 
 **¿Mi agente puede leer mi diario?**
-No, hasta que pulsas **Solo tú** arriba en el Diario y dice **Abierto a los agentes**; aun así solo añade al final de hoy, cuando se lo pides. **Diario** no empieza tu diario mientras alguno de tus equipos use un Tisty anterior a la 1.48, y desde que existe, un equipo con una versión anterior deja de sincronizar antes de recibirlo.
+No, hasta que presionas **Solo tú** arriba en el Diario y dice **Abierto a los agentes**; aun así solo agrega al final de hoy, cuando se lo pides. **Diario** no empieza tu diario mientras alguno de tus equipos use un Tisty anterior a la 1.48, y desde que existe, un equipo con una versión anterior deja de sincronizar antes de recibirlo.
 
 **¿Funciona con un lector de pantalla?**
 Que se sepa, no. Toda la ventana funciona con el teclado y ese camino está probado, pero nunca se ha probado con un lector de pantalla real. Si usas uno, un [reporte](https://github.com/rgdevment/Tisty/issues) que diga dónde falla sería de lo más útil.
@@ -67,7 +67,7 @@ No por su cuenta. Las lee como cualquier documento, pero un cambio suyo queda co
 No. Tisty no es IA ni la lleva dentro. Eso no va a cambiar. El lenguaje natural son reglas en tu equipo. Si usas un agente propio, Tisty deja una [[puerta MCP|Agentes-y-MCP]]: viene abierta y la cierras cuando quieras.
 
 **Mi agente dejó de ver Tisty después de moverlo o reinstalarlo.**
-Sigue apuntando al de antes. Con la puerta abierta, la ventana te lo dice, **Claude Code ya no encuentra Tisty**, con **Ver y corregir**: pulsa **Corregir**, sal del agente del todo y ábrelo otra vez. Mira [Cuando un agente deja de encontrar Tisty](Agentes-y-MCP#cuando-un-agente-deja-de-encontrar-tisty).
+Sigue apuntando al de antes. Con la puerta abierta, la ventana te lo dice, **Claude Code ya no encuentra Tisty**, con **Ver y corregir**: presiona **Corregir**, sal del agente del todo y ábrelo otra vez. Mira [Cuando un agente deja de encontrar Tisty](Agentes-y-MCP#cuando-un-agente-deja-de-encontrar-tisty).
 
 **Un agente dice que una de sus tareas está hecha. ¿La cerró?**
 No. Nada de lo que hace un agente cierra una tarea. La marca, con su cuenta en la bitácora, y la tarea espera en **Por confirmar** hasta que decidas. Mira [[Qué puede hacer un agente|Qué-puede-hacer-un-agente]].

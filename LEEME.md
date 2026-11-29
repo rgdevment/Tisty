@@ -187,7 +187,8 @@ Tisty cree que se parece, sin IA. [Más abajo](#brainsty-todo-unido).
 > Uso Tisty todos los días en macOS y en Windows. Si algo no encaja,
 > [abre un issue](https://github.com/rgdevment/Tisty/issues) — este proyecto
 > mejora porque alguien lo usa de verdad. Las preguntas, las ideas y cómo lo
-> usas van a [Discussions](https://github.com/rgdevment/Tisty/discussions).
+> usas también van ahí, cada una con
+> [su propio formulario](https://github.com/rgdevment/Tisty/issues/new/choose).
 >
 > **Cada persona tiene su propio Tisty, a propósito.** Un desarrollador, una PM
 > y un QA tienen cada uno sus tareas, sus documentos y lo que aprendieron, y su
@@ -389,8 +390,8 @@ es solo tuyo hasta que lo abres a los agentes.
   o el tercer modo de la captura rápida, **Diario**, a dos `Tab` de una tarea,
   sin abrir la ventana; al anexar una idea desde Ideas, **Diario de
   hoy** es la primera opción.
-- **Solo tuyo** — ningún agente lo ve hasta que pulsas **Solo tú** y dice
-  **Abierto a los agentes**; abierto, un agente lo lee y solo añade al final de
+- **Solo tuyo** — ningún agente lo ve hasta que presionas **Solo tú** y dice
+  **Abierto a los agentes**; abierto, un agente lo lee y solo agrega al final de
   hoy, con su firma, cuando se lo pides. **Diario** lo empieza solo cuando todos
   los equipos que sincronizan usan Tisty 1.48 o más nuevo, y uno anterior deja
   de sincronizar antes de recibirlo. Nunca se comparte por Folio.
@@ -764,7 +765,7 @@ lo borres, lo archives o lo conserves. Cada herramienta se describe en
   campos/fecha/lista/padre, gestionar y marcar pasos con estado, escribir en su
   bitácora y darla por terminada o descartada: `task_create`, `task_update`,
   `task_edit_steps`, `task_note`, `task_resolve`
-- **Documentos** — crear un documento, página o traducción, parchar/añadir/
+- **Documentos** — crear un documento, página o traducción, parchar/agregar/
   reescribir/compactar/restaurar contenido, editar tablas Markdown, organizar
   carpetas, páginas e idiomas, y archivar, resumir o marcar documentos:
   `doc_create`, `doc_edit`, `doc_edit_table`, `doc_organize`, `doc_annotate`
@@ -1313,11 +1314,11 @@ día —o lo devuelves a la bandeja para quitarle el día otra vez—. Si lo sue
 en un día que ya lleva dos, Tisty te lo dice y te ofrece el siguiente que está
 libre; nunca insiste.
 
-Un botón de **mes** está para mirar, no para repartir: lo pulsas y esos mismos
-días se ordenan en cuadrícula, pulsas un día y caes en él dentro del río. Ahí no
-se suelta nada, a propósito. Tisty no ve el calendario que llevas en otro sitio,
-así que una casilla sin nada escrito es solo una casilla sin nada escrito, nunca
-la promesa de que ese día es tuyo.
+Un botón de **mes** está para mirar, no para repartir: lo presionas y esos
+mismos días se ordenan en cuadrícula, presionas un día y caes en él dentro del
+río. Ahí no se suelta nada, a propósito. Tisty no ve el calendario que llevas en
+otro sitio, así que una casilla sin nada escrito es solo una casilla sin nada
+escrito, nunca la promesa de que ese día es tuyo.
 
 **Tisto te acompaña.** El castor de Tisty se asoma sobre la barra mientras
 escribes una tarea. Nunca tapa nada, y se apaga desde Configuración › *Aspecto y
@@ -1341,10 +1342,10 @@ archivo no duplica nada.
 **Y una tarea sale a tu calendario.** **Guardar en mi calendario**, en una tarea
 con fecha, abre el evento ya lleno —título, día y hora, y el enlace de la tarea—
 en Google Calendar u Outlook en tu navegador, o en el Calendario de Apple en un
-Mac, y ahí pulsas **Guardar**; desde entonces te avisa tu calendario, también en
-el teléfono. Tisty pregunta cada vez qué calendario usar, salvo que elijas uno
-en Configuración › *Tareas y avisos* › *Tu calendario*, no se conecta a ninguno,
-y el evento no sigue a la tarea si después cambias su fecha.
+Mac, y ahí presionas **Guardar**; desde entonces te avisa tu calendario, también
+en el teléfono. Tisty pregunta cada vez qué calendario usar, salvo que elijas
+uno en Configuración › *Tareas y avisos* › *Tu calendario*, no se conecta a
+ninguno, y el evento no sigue a la tarea si después cambias su fecha.
 
 **Las tareas que se repiten** vuelven de una en una, así el archivo te muestra
 que la hiciste doce veces —y cuenta lo que tocaba, no solo lo que cerraste, de
@@ -1687,7 +1688,7 @@ cumplió su vida, para que lo borres, lo archives o le quites la marca, guardar
 una copia de un archivo que le señales —en una tarea o dentro de un documento,
 igual—, anotar ideas en tu hoja Ideas y ordenarlas contigo, y leer lo que
 ya está. Tu Diario es la excepción: ningún agente lo ve hasta que lo abres a
-los agentes desde el propio Diario, y abierto solo añade al final de hoy, con su
+los agentes desde el propio Diario, y abierto solo agrega al final de hoy, con su
 firma, cuando se lo pides. Lo que no
 puede: cerrar una tarea ni borrarla, marcar un paso tuyo o terminar una tarea
 tuya, mover un día que pusiste tú, borrar un documento, renombrar ni borrar una
@@ -2056,7 +2057,7 @@ para cualquier cosa que no sea un arreglo: Tisty es deliberadamente mínimo, y u
 función bien escrita se puede rechazar igual — normalmente porque convertiría la
 herramienta en otra cosa.
 
-Quien participe —en issues, pull requests o discusiones— sigue el
+Quien participe —en issues o pull requests— sigue el
 [código de conducta](CODE_OF_CONDUCT.md), que está en inglés.
 
 ## Licencia
