@@ -1,18 +1,20 @@
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { type Edits, type Parsed, read, type Span } from "../capturing";
+import { type Carried, type Edits, type Parsed, read, type Span } from "../capturing";
 import type { Counted, List, Task } from "../core";
 import { t } from "../locales";
 import { saidPlainly } from "../refusal";
 import Calendar from "./Calendar";
 import Chips from "./Chips";
 import Field, { type Mark } from "./Field";
+import { FileChips, titleOf, useHeldFiles } from "./heldFiles";
 import SlashMenu from "./SlashMenu";
 
 interface Props {
   invite: string;
   lists: List[];
   tags: Counted[];
-  onCapture: (text: string, edits: Edits) => Promise<Task>;
+  onCapture: (text: string, edits: Edits, carried?: Carried) => Promise<Task>;
+  holdsFiles?: boolean;
   onError: (message: string) => void;
   onTyped?: (text: string) => void;
   ref?: Ref<CaptureHandle>;
@@ -39,9 +41,12 @@ export default function CaptureField({
   onCapture,
   onError,
   onTyped,
+  holdsFiles = false,
   ref,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  const files = useHeldFiles(holdsFiles, box, onError);
+  const sending = useRef(false);
   const [text, setText] = useState("");
   const typing = useRef(onTyped);
   typing.current = onTyped;
@@ -59,6 +64,36 @@ export default function CaptureField({
     setEdits(({ date, deadline, takeOffer }) =>
       typed.trim() ? { date, deadline, takeOffer } : {},
     );
+  };
+
+  const shown = useRef(text);
+  shown.current = text;
+  const submit = () => {
+    if (sending.current) return;
+    sending.current = true;
+    const sent = text;
+    let carried: readonly string[] = [];
+    files
+      .settled()
+      .then((held) => {
+        carried = held;
+        if (!held.length) return onCapture(sent, edits);
+        const typed = sent.trim() !== "";
+        return onCapture(typed ? sent : titleOf(held[0]), typed ? edits : {}, {
+          described: held.join("\n\n"),
+          verbatim: !typed,
+        });
+      })
+      .then(() => {
+        files.release(carried);
+        if (shown.current !== sent) return;
+        setText("");
+        setEdits({});
+      })
+      .catch((problem) => onError(saidPlainly(problem)))
+      .finally(() => {
+        sending.current = false;
+      });
   };
 
   useImperativeHandle(ref, () => ({
@@ -83,25 +118,21 @@ export default function CaptureField({
   }, [text]);
 
   return (
-    <div ref={box} className="w-full">
-      <Field
-        icon="＋"
-        value={text}
-        hint={invite}
-        marks={last?.of === text ? marks(text, last.seen, edits) : []}
-        onChange={(typed) => {
-          rewritten(typed);
-          if (!CALLED.test(typed)) setDismissed(null);
-        }}
-        onSubmit={() =>
-          onCapture(text, edits)
-            .then(() => {
-              setText("");
-              setEdits({});
-            })
-            .catch((problem) => onError(saidPlainly(problem)))
-        }
-      />
+    <div ref={box} className="w-full" {...files.catches}>
+      <div onPaste={files.pasted}>
+        <Field
+          icon="＋"
+          value={text}
+          hint={invite}
+          marks={last?.of === text ? marks(text, last.seen, edits) : []}
+          onChange={(typed) => {
+            rewritten(typed);
+            if (!CALLED.test(typed)) setDismissed(null);
+          }}
+          onSubmit={submit}
+        />
+      </div>
+      <FileChips held={files.held} onForget={files.forget} />
 
       <div className="relative">
         {called && (
