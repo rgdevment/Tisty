@@ -294,6 +294,19 @@ process.stdin.on("end", () => {
     setInterval(() => {}, 1000);
     return;
   }
+  if (mode === "split") {
+    const buf = Buffer.from(JSON.stringify({ context: "Revisión ñandú 🚀" }));
+    const cuts = [buf.indexOf("ó") + 1, buf.indexOf("🚀") + 2, buf.length];
+    let from = 0;
+    const next = () => {
+      const to = cuts.shift();
+      process.stdout.write(buf.subarray(from, to));
+      from = to;
+      if (cuts.length) setTimeout(next, 50);
+    };
+    next();
+    return;
+  }
   const said = {
     start: { context: "START" },
     before: { deny: "NO" },
@@ -393,6 +406,7 @@ for (const tool of ["edit", "write", "apply_patch", "tisty_task_note", "read", "
   report["after_" + tool] = { output: out.output, moments: moments() };
 }
 
+await hooks["chat.message"]({ sessionID: "s1", agent: "plan" }, {});
 await hooks.event({ event: { type: "session.created", properties: { info: { id: "c1", parentID: "s1" } } } });
 reset();
 const child = { system: ["base"] };
@@ -433,6 +447,7 @@ const refusing = await good.TistyHooks({
   },
   directory: "/work",
 });
+await refusing["chat.message"]({ sessionID: "r1", agent: "build" }, {});
 reset();
 const refusedThrew = [];
 for (let turn = 0; turn < 3; turn++) {
@@ -451,6 +466,7 @@ const sync = await good.TistyHooks({
   },
   directory: "/work",
 });
+await sync["chat.message"]({ sessionID: "y1", agent: "build" }, {});
 reset();
 const syncThrew = [];
 for (let turn = 0; turn < 2; turn++) {
@@ -458,6 +474,68 @@ for (let turn = 0; turn < 2; turn++) {
   await pause(100);
 }
 report.sync = { threw: syncThrew, stops: stops() };
+
+process.env.STUB_MODE = "split";
+reset();
+const spoken = await good.TistyHooks({ client, directory: "/work" });
+const heard = { system: ["base"] };
+await spoken["experimental.chat.system.transform"]({ sessionID: "u1" }, heard);
+report.utf8 = { system: heard.system };
+
+process.env.STUB_MODE = "ok";
+reset();
+const mute = [];
+const unannounced = await good.TistyHooks({
+  client: { session: { prompt: async (call) => void mute.push(call) } },
+  directory: "/work",
+});
+const unannouncedThrew = [];
+for (let turn = 0; turn < 2; turn++) {
+  unannouncedThrew.push(await attempt(() => idle(unannounced, "n2")));
+  await pause(100);
+}
+await unannounced["chat.message"]({}, {});
+await unannounced["chat.message"]({ sessionID: "n2" }, {});
+await unannounced["chat.message"]({ sessionID: "n2", agent: 7 }, {});
+unannouncedThrew.push(await attempt(() => idle(unannounced, "n2")));
+await pause(100);
+report.unannounced = { threw: unannouncedThrew, stops: stops(), prompts: mute.length };
+
+reset();
+const failing = [];
+const flaky = await good.TistyHooks({
+  client: {
+    session: {
+      prompt: async (call) => {
+        failing.push(call);
+        return failing.length === 1 ? { error: { name: "UnknownError" } } : { data: {} };
+      },
+    },
+  },
+  directory: "/work",
+});
+await flaky["chat.message"]({ sessionID: "e1", agent: "build" }, {});
+for (let turn = 0; turn < 4; turn++) {
+  await idle(flaky, "e1");
+  await pause(100);
+}
+report.answered = { stops: stops(), prompts: failing.length };
+
+reset();
+const seen = [];
+const mixed = await good.TistyHooks({
+  client: { session: { prompt: async (call) => void seen.push({ id: call.path.id, agent: call.body.agent }) } },
+  directory: "/work",
+});
+await mixed["chat.message"]({ sessionID: "m1", agent: "plan" }, {});
+await mixed["chat.message"]({ sessionID: "m2", agent: "build" }, {});
+await mixed["chat.message"]({ sessionID: "m1", agent: "explore" }, {});
+await mixed["chat.message"]({ sessionID: "m2" }, {});
+await idle(mixed, "m1");
+await pause(100);
+await idle(mixed, "m2");
+await pause(100);
+report.agents = { seen };
 
 const everything = async (module, mode, label) => {
   process.env.STUB_MODE = mode;
@@ -669,6 +747,7 @@ fn the_plugin_follows_up_once_and_the_next_idle_is_marked_active_and_says_nothin
     assert_eq!(call["body"]["parts"][0]["type"], "text");
     assert_eq!(call["body"]["parts"][0]["text"], "FOLLOW");
     assert_eq!(call["body"]["parts"][0]["synthetic"], true);
+    assert_eq!(call["body"]["agent"], "plan");
     assert_eq!(report["again"]["stops"], json!([true]));
     assert_eq!(report["again"]["prompts"], 1);
     assert_eq!(report["third"]["stops"], json!([false]));
@@ -707,4 +786,47 @@ fn a_stub_that_prints_garbage_fails_or_hangs_never_throws_out_of_a_hook_but_the_
         assert!(told["seconds"].as_f64().unwrap() < 20.0, "{mode}");
     }
     assert!(report["hang"]["seconds"].as_f64().unwrap() >= 1.5);
+}
+
+#[test]
+fn the_plugin_reads_what_the_program_prints_even_when_a_character_arrives_in_pieces() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(
+        report["utf8"]["system"],
+        json!(["base", "Revisión ñandú 🚀"])
+    );
+}
+
+#[test]
+fn the_plugin_does_not_hand_back_to_a_session_whose_agent_it_never_heard() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(report["unannounced"]["threw"], json!([null, null, null]));
+    assert_eq!(report["unannounced"]["stops"], json!([false, false, false]));
+    assert_eq!(report["unannounced"]["prompts"], 0);
+}
+
+#[test]
+fn the_plugin_asks_again_with_the_stop_inactive_when_the_prompt_comes_back_with_an_error() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(
+        report["answered"]["stops"],
+        json!([false, false, true, false])
+    );
+    assert_eq!(report["answered"]["prompts"], 3);
+}
+
+#[test]
+fn the_plugin_hands_back_with_the_latest_agent_of_each_session_without_mixing_them() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(
+        report["agents"]["seen"],
+        json!([
+            { "id": "m1", "agent": "explore" },
+            { "id": "m2", "agent": "build" },
+        ])
+    );
 }

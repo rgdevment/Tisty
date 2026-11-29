@@ -864,6 +864,64 @@ fn a_stop_just_inside_ten_seconds_after_the_hand_back_is_silenced_without_ending
 }
 
 #[test]
+fn a_second_stop_seconds_after_the_hand_back_ends_the_turn_for_clients_without_the_race() {
+    for (client, session) in [(Client::Cursor, "c1"), (Client::Copilot, "c2")] {
+        let home = home(LET_IN);
+        let edit = json!({ "session_id": session, "tool_name": "write" });
+        assert_eq!(said_by(&home, client, "tool", edit, 10), None);
+        let handed = said_by(
+            &home,
+            client,
+            "stop",
+            json!({ "session_id": session }),
+            20 * SECOND,
+        );
+        assert!(handed.is_some(), "{client:?}");
+
+        let later = 24 * SECOND;
+        let second = said_by(
+            &home,
+            client,
+            "stop",
+            json!({ "session_id": session }),
+            later,
+        );
+
+        assert_eq!(second, None, "{client:?}");
+        let marks = Session::of(home.paths.cache(), session).marks();
+        assert_eq!(marks.ended, Some(later), "{client:?}");
+    }
+}
+
+#[test]
+fn a_second_stop_seconds_after_the_hand_back_is_silenced_for_claude_code_and_devin() {
+    for (client, session) in [(Client::ClaudeCode, "c3"), (Client::Devin, "c4")] {
+        let home = home(LET_IN);
+        let edit = json!({ "session_id": session, "tool_name": "write" });
+        assert_eq!(said_by(&home, client, "tool", edit, 10), None);
+        said_by(
+            &home,
+            client,
+            "stop",
+            devin_stop(session, false),
+            20 * SECOND,
+        );
+
+        let second = said_by(
+            &home,
+            client,
+            "stop",
+            devin_stop(session, false),
+            24 * SECOND,
+        );
+
+        assert_eq!(second, None, "{client:?}");
+        let marks = Session::of(home.paths.cache(), session).marks();
+        assert_eq!(marks.ended, None, "{client:?}");
+    }
+}
+
+#[test]
 fn a_hand_back_of_an_earlier_turn_does_not_silence_the_stop_of_the_next() {
     let home = home(LET_IN);
     devin_edit(&home, "r7", 10);
