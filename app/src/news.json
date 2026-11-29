@@ -55,7 +55,7 @@
     "es": [
       {
         "title": "Google Drive se mantiene al día solo",
-        "said": "Tisty vuelve a sincronizar por su cuenta: poco después de que escribes, al volver a la ventana y cada cierto rato, sin pulsar Sincronizar ahora."
+        "said": "Tisty vuelve a sincronizar por su cuenta: poco después de que escribes, al volver a la ventana y cada cierto rato, sin presionar Sincronizar ahora."
       },
       {
         "title": "Confirma un equipo nuevo donde lo ves",
@@ -265,7 +265,7 @@
       },
       {
         "title": "El documento completo, de una vez",
-        "said": "pulsa Ctrl+E o el botón ⤢ de la barra para editar todo el documento en un solo lugar, y vuelve a leer con Ctrl+E o Esc. Dentro de un bloque, Ctrl+A dos veces lo selecciona entero."
+        "said": "presiona Ctrl+E o el botón ⤢ de la barra para editar todo el documento en un solo lugar, y vuelve a leer con Ctrl+E o Esc. Dentro de un bloque, Ctrl+A dos veces lo selecciona entero."
       },
       {
         "title": "Escribe sobre lo que seleccionas",
@@ -999,7 +999,7 @@
       },
       {
         "title": "El mapa mental, con su paleta",
-        "said": "pulsa una forma para sumar una idea bajo la que elegiste, o arrástrala sobre otra. La barra deshace, agrega una hija o una hermana, borra y acerca, y el mapa se sigue acomodando solo."
+        "said": "presiona una forma para sumar una idea bajo la que elegiste, o arrástrala sobre otra. La barra deshace, agrega una hija o una hermana, borra y acerca, y el mapa se sigue acomodando solo."
       },
       {
         "title": "En la página, como en la ventana",
@@ -1621,7 +1621,7 @@
       },
       {
         "title": "Solo tuyo",
-        "said": "ningún agente de IA ve tu diario hasta que lo abres tú, y abierto solo añade al final de hoy cuando se lo pides. Nunca se comparte por link. Empieza cuando todos tus equipos tienen esta versión, y Tisty te dice cuál falta."
+        "said": "ningún agente de IA ve tu diario hasta que lo abres tú, y abierto solo agrega al final de hoy cuando se lo pides. Nunca se comparte por link. Empieza cuando todos tus equipos tienen esta versión, y Tisty te dice cuál falta."
       },
       {
         "title": "Recordatorios con Tisty cerrado",

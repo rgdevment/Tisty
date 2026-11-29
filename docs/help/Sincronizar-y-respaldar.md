@@ -84,8 +84,8 @@ Suben tu historia, tus documentos y su configuración. Los adjuntos se quedan en
 
 ### Lo que dice la tarjeta
 
-- **«Google ya no deja entrar a Tisty»**: se quitó el permiso, desde tu cuenta de Google o con **Quitar el acceso de Tisty en todos tus equipos**, venció o se perdió al reinstalar Tisty. Pulsa **Reconectar** y vuelve a entrar; mientras tanto todo queda a salvo en este equipo, y al terminar, Tisty sincroniza solo. Si además tu nube está cifrada, la tarjeta te muestra los pasos: [Volver a sincronizar en un equipo](#volver-a-sincronizar-en-un-equipo). Quitar el acceso en un equipo lo quita en todos, así que cada uno te lo va a pedir.
-- **«Esta copia es de otra cuenta»**: entraste con una cuenta de Google distinta de la que esta copia ya usa para sincronizar. Tisty se detiene antes que mezclar dos cuentas. Pulsa **Cambiar cuenta** y entra con la que usaste antes. Si de verdad quieres sincronizar con otra cuenta, múdate a ella (más abajo).
+- **«Google ya no deja entrar a Tisty»**: se quitó el permiso, desde tu cuenta de Google o con **Quitar el acceso de Tisty en todos tus equipos**, venció o se perdió al reinstalar Tisty. Presiona **Reconectar** y vuelve a entrar; mientras tanto todo queda a salvo en este equipo, y al terminar, Tisty sincroniza solo. Si además tu nube está cifrada, la tarjeta te muestra los pasos: [Volver a sincronizar en un equipo](#volver-a-sincronizar-en-un-equipo). Quitar el acceso en un equipo lo quita en todos, así que cada uno te lo va a pedir.
+- **«Esta copia es de otra cuenta»**: entraste con una cuenta de Google distinta de la que esta copia ya usa para sincronizar. Tisty se detiene antes que mezclar dos cuentas. Presiona **Cambiar cuenta** y entra con la que usaste antes. Si de verdad quieres sincronizar con otra cuenta, múdate a ella (más abajo).
 - **«Tu Google Drive está lleno»**: tu Drive no tiene más espacio. Tisty manda primero tus tareas; el resto, incluido lo que mandan tus otros equipos, espera hasta que liberes espacio en Drive o consigas más. **Ver espacio** abre la página de Google para eso.
 - **«Tu nube llegó a su límite de hoy»**: cada equipo tiene su propia cuota diaria, el equivalente a 2.000.000 de peticiones y 50 GB descargados, para que ninguna copia pueda gastarse la cuota que Google le da al proyecto. Es por equipo, no por persona. Cuando se agota, la sincronización sigue sola al día siguiente. **Uso de hoy en la nube**, en **Liberar espacio** de Configuración › Almacenamiento, muestra cuánto queda.
 - **«Google pidió esperar un poco»**: Google está frenando a todos por un momento. Tisty espera lo que Google pide y sigue solo. No hay nada que hacer.
@@ -126,7 +126,7 @@ Antes de que inicies sesión, Tisty revisa que Microsoft responda, con una petic
 
 Desde la 1.32, Tisty puede guardar sus copias en un servidor tuyo (Nextcloud, ownCloud, Synology y otros) hablando con él por WebDAV, sin ningún programa por medio y sin iniciar sesión en el navegador. Funciona como Google Drive, más arriba: la misma primera ronda, la misma tarjeta en **Configuración › Sincronización** y la misma mudanza para dejarlo.
 
-- **Conectarlo:** **Configuración › Sincronización › Activar… › Tu servicio de nube › WebDAV**. Escribe la **Dirección del servidor**, tu **Usuario** y una **Contraseña**, y pulsa **Conectar**. Antes de guardar nada, Tisty revisa el servidor: entra con lo que escribiste y comprueba que el servidor no deje que dos equipos escriban uno encima del otro; si lo deja, no se conecta nada. Solo se aceptan direcciones `https://`, porque la contraseña viaja en cada petición; `http://` a secas se rechaza, salvo hacia este mismo equipo. Igual que con Drive y OneDrive, si un proxy, un filtro del trabajo o un antivirus se interpone, Tisty te lo dice con palabras claras, ahí y en la tarjeta.
+- **Conectarlo:** **Configuración › Sincronización › Activar… › Tu servicio de nube › WebDAV**. Escribe la **Dirección del servidor**, tu **Usuario** y una **Contraseña**, y presiona **Conectar**. Antes de guardar nada, Tisty revisa el servidor: entra con lo que escribiste y comprueba que el servidor no deje que dos equipos escriban uno encima del otro; si lo deja, no se conecta nada. Solo se aceptan direcciones `https://`, porque la contraseña viaja en cada petición; `http://` a secas se rechaza, salvo hacia este mismo equipo. Igual que con Drive y OneDrive, si un proxy, un filtro del trabajo o un antivirus se interpone, Tisty te lo dice con palabras claras, ahí y en la tarjeta.
 - **La contraseña** queda en este equipo, guardada por el sistema: en el llavero en macOS, en un archivo sellado para tu usuario en Windows. Nunca llega al registro, a un respaldo ni a un paquete. Mejor una contraseña de aplicación de tu servidor que la principal, porque ahí la puedes quitar cuando quieras. Si el servidor vuelve a pedirla, Tisty solo te pide la contraseña.
 - **Dónde quedan las copias:** en una carpeta *Tisty* dentro de la carpeta a la que apunta tu dirección; Tisty no toca nada fuera de ella. Ahí la puedes ver. Déjasela a Tisty: lo que cambies ahí a mano se lee como un cambio de otro equipo.
 - **Tu servidor pone el límite y el ritmo:** lo que tenga libre es tu techo, y Tisty busca cambios cada dos minutos. Los adjuntos también quedan siempre en este equipo, así que no se ofrece **Liberar espacio**.
@@ -140,7 +140,7 @@ Desde la 1.36, lo que Tisty guarda en tu Google Drive, tu OneDrive o tu servidor
 
 ### Activarlo
 
-En **Configuración › Seguridad**, pulsa **Cifrar mi nube…**. Antes de empezar, Tisty revisa tres cosas:
+En **Configuración › Seguridad**, presiona **Cifrar mi nube…**. Antes de empezar, Tisty revisa tres cosas:
 
 1. **Que tu frase esté anotada.** Si todavía no tienes una, **Crear mi frase** la crea en este equipo. **Guardar como PDF** te da una hoja para guardarla fuera de Tisty, y tres de sus palabras, escritas de vuelta, confirman que la anotaste.
 2. **Que haya espacio en la nube.** Mientras cifra, tu nube ocupa el doble, hasta que se va la copia antigua.
@@ -158,7 +158,7 @@ Cuando dice **«Tu nube está cifrada»**, la copia antigua sin cifrar sigue en 
 
 1. En el equipo nuevo, elige **Autorizar desde otro equipo**. Te muestra veinte dígitos.
 2. En el otro, abre **Configuración › Seguridad › Autorizar un equipo nuevo** y escríbelos.
-3. De vuelta en el equipo nuevo, pulsa **Ya los aceptó**. Mientras la llave va en camino lo ves en curso; cuando llega, el equipo nuevo trae tu nube cifrada, y la barra de abajo y Configuración › Seguridad dicen cuánto lleva.
+3. De vuelta en el equipo nuevo, presiona **Ya los aceptó**. Mientras la llave va en camino lo ves en curso; cuando llega, el equipo nuevo trae tu nube cifrada, y la barra de abajo y Configuración › Seguridad dicen cuánto lleva.
 
 Si no escribes nada, no se entrega nada. O, en el equipo nuevo, **Abrir mi nube con la frase** recibe tus 24 palabras: ahí solo queda la llave de la nube, nunca la frase. Si quieres que ese equipo también guarde la frase, está **Guardar mi frase en este equipo**, en **Tu identidad**. Escríbelas solo ahí, en tu Tisty: nadie de Tisty ni de Folio te las pedirá, y si alguien te las pide, es un engaño.
 
@@ -171,7 +171,7 @@ Después de reinstalar Tisty, o si la nube le quitó el acceso, a un equipo pued
 1. **Reconecta Google Drive** (o la nube que uses), con **Reconectar**: se abre tu navegador y la tarjeta dice «Termina en tu navegador; Tisty espera aquí.», con **Cancelar**; después, «Reconectado; preparando tu nube…». Con WebDAV te pide la contraseña ahí mismo. Hecho, queda ✓ **Google Drive está conectado**.
 2. **Abre tu nube con tu frase de 24 palabras**, con **Abrir mi nube con la frase**. Mientras falta el primero dice «Se puede después de reconectar.». Hecho, queda ✓ **Este equipo ya tiene la llave de tu nube**.
 
-El segundo también se cumple sin escribir la frase. En un equipo que ya era tuyo dice «O espera: tus otros equipos le entregan la llave a este, solos, apenas uno de ellos esté encendido.»; en uno nuevo, «O autoriza este equipo desde otro de tus equipos que ya lea la nube cifrada, en Configuración › Seguridad.». En cuanto están los dos, Tisty sincroniza solo: no hace falta pulsar **Sincronizar ahora**. Si lo pulsas antes, te dice «Se intentó sincronizar, pero todavía no se puede. El aviso de arriba dice por qué.», y nada se pierde.
+El segundo también se cumple sin escribir la frase. En un equipo que ya era tuyo dice «O espera: tus otros equipos le entregan la llave a este, solos, apenas uno de ellos esté encendido.»; en uno nuevo, «O autoriza este equipo desde otro de tus equipos que ya lea la nube cifrada, en Configuración › Seguridad.». En cuanto están los dos, Tisty sincroniza solo: no hace falta presionar **Sincronizar ahora**. Si lo presionas antes, te dice «Se intentó sincronizar, pero todavía no se puede. El aviso de arriba dice por qué.», y nada se pierde.
 
 Hay dos botones que piden las mismas 24 palabras, y hacen cosas distintas:
 
@@ -181,7 +181,7 @@ Hay dos botones que piden las mismas 24 palabras, y hacen cosas distintas:
 | **Qué queda en este equipo** | La llave de tu nube, nunca la frase | La frase, y con ella la llave |
 | **Qué puedes hacer después** | Sincronizar | Sincronizar, **Ver la frase**, y cifrar o descifrar tu nube |
 
-**Ejemplo.** Jaime reinstala Tisty en su portátil. Sus tareas están, pero la tarjeta dice **Microsoft ya no deja entrar a Tisty** y muestra los dos pasos. Pulsa **Reconectar**, entra en su cuenta, y el paso 1 queda con su ✓. Tiene el escritorio apagado, así que no espera la llave: pulsa **Abrir mi nube con la frase** y escribe las 24 palabras de su hoja. La tarjeta empieza a sincronizar sola. Como ese portátil es el que usa para todo, va a **Seguridad › Tu identidad**, pulsa **Guardar mi frase en este equipo**, la escribe otra vez y lee «Este equipo ya guarda tu frase.».
+**Ejemplo.** Jaime reinstala Tisty en su portátil. Sus tareas están, pero la tarjeta dice **Microsoft ya no deja entrar a Tisty** y muestra los dos pasos. Presiona **Reconectar**, entra en su cuenta, y el paso 1 queda con su ✓. Tiene el escritorio apagado, así que no espera la llave: presiona **Abrir mi nube con la frase** y escribe las 24 palabras de su hoja. La tarjeta empieza a sincronizar sola. Como ese portátil es el que usa para todo, va a **Seguridad › Tu identidad**, presiona **Guardar mi frase en este equipo**, la escribe otra vez y lee «Este equipo ya guarda tu frase.».
 
 ### Lo que no oculta
 
@@ -199,7 +199,7 @@ La frase se guarda solo en el equipo donde la creaste y en los que tú pulses **
 
 Cambiar dónde sincroniza Tisty es una mudanza, no un interruptor: todo lo que ya tienes tiene que viajar. **Configuración › Sincronización › Mudarme a otro lugar…** lleva tus copias entre solo este equipo, una carpeta, Google Drive, OneDrive y tu servidor WebDAV.
 
-- Antes de empezar, la ventana te dice lo que va a pasar: qué baja, qué sube, si a tu Drive le cabe, y cuáles de tus otros equipos te van a seguir. Marca **Entiendo que la mudanza tarda y que no se puede dejar a medias.** y pulsa **Mover mis copias**.
+- Antes de empezar, la ventana te dice lo que va a pasar: qué baja, qué sube, si a tu Drive le cabe, y cuáles de tus otros equipos te van a seguir. Marca **Entiendo que la mudanza tarda y que no se puede dejar a medias.** y presiona **Mover mis copias**.
 - Va en dos pasos. Primero llega a este equipo todo lo que solo vive en el lugar que dejas, **Trayendo desde tu nube** o **Trayendo desde la carpeta**, porque después de la mudanza Tisty ya no lo lee. Después todo va al nuevo lugar, **Subiendo a Google Drive** o **Copiando a la carpeta**, con su barra y lo que queda, **faltan 12 archivos**. Cuando hacen falta los dos, la ventana muestra **Paso 1 de 2** y **Paso 2 de 2**.
 - Las pausas se dicen tal cual: **Google pidió una pausa; sigue a las 14:05**, **Sin conexión a internet**, o cuántos segundos faltan para reintentar. Si se detiene, **Seguir** la retoma donde quedó. Nada cambia de lugar hasta que todo está ahí.
 - **Ocultar y seguir trabajando** deja el avance abajo en la barra lateral. Deja Tisty abierto hasta que termine.
@@ -236,4 +236,4 @@ Porque no puede saberlo. Con una carpeta, Tisty no habla con ninguna nube: no ti
 
 ### ¿Se pierde algo mientras tanto?
 
-No. Tu trabajo está completo en el equipo donde lo hiciste, y el registro solo añade: nada se sobrescribe ni se descarta. En cuanto la carpeta vuelve a moverse, los dos equipos se ponen al día solos, aunque los dos hayan estado trabajando a la vez. Si los dos escribieron la misma parte de un documento, tú eliges cuál se queda (mira [más arriba](#cuando-dos-equipos-escriben-el-mismo-documento)).
+No. Tu trabajo está completo en el equipo donde lo hiciste, y el registro solo agrega: nada se sobrescribe ni se descarta. En cuanto la carpeta vuelve a moverse, los dos equipos se ponen al día solos, aunque los dos hayan estado trabajando a la vez. Si los dos escribieron la misma parte de un documento, tú eliges cuál se queda (mira [más arriba](#cuando-dos-equipos-escriben-el-mismo-documento)).

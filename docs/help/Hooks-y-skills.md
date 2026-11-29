@@ -120,7 +120,7 @@ Los hooks guardan la ruta del Tisty que los puso. Si mueves Tisty o cambias de i
 
 **Corregir** te muestra el archivo y espera tu **Sí, corregir**. Cambia solo el programa al que llaman: los matchers, los tiempos y un envoltorio tuyo quedan como estaban. Los que ya no existen salen también en el aviso de la ventana y en **Corregir todo**, como cuenta [Cuando un agente deja de encontrar Tisty](Agentes-y-MCP#cuando-un-agente-deja-de-encontrar-tisty).
 
-**Ejemplo.** Jaime probaba Tisty desde una carpeta de descargas y la borró al instalarlo de verdad. Volvió a conectar Cursor, pero nunca sus hooks: la fila de Cursor dice **Conectado** y, debajo, **Usan un Tisty que ya no existe**. Pulsa **Corregir**, lee `~/.cursor/hooks.json` bajo **Escribe en:**, pulsa **Sí, corregir** y abre Cursor otra vez. El tiempo que le había subido a un hook sigue como lo dejó.
+**Ejemplo.** Jaime probaba Tisty desde una carpeta de descargas y la borró al instalarlo de verdad. Volvió a conectar Cursor, pero nunca sus hooks: la fila de Cursor dice **Conectado** y, debajo, **Usan un Tisty que ya no existe**. Presiona **Corregir**, lee `~/.cursor/hooks.json` bajo **Escribe en:**, presiona **Sí, corregir** y abre Cursor otra vez. El tiempo que le había subido a un hook sigue como lo dejó.
 
 ### Quitarlos o apagarlos
 
@@ -134,7 +134,7 @@ El plugin de Tisty para Claude Code trae sus propios hooks, en su propio archivo
 
 Si ya tenías los de Tisty y después instalas el plugin, la fila te avisa: «El plugin de Tisty también los trae, así que corren dos veces. Apaga estos para dejar los del plugin.», con su interruptor.
 
-El registro del plugin es un archivo de tu agente, así que Tisty lo lee solo con un sí tuyo. Con el de las [skills de Tisty](#las-skills-de-tisty) o el de la carpeta [[Agentes|Carpeta-AGENTS]], lo sabe al abrir **Configuración › Agentes**; para las skills lo mira también al abrir la app y cuando algo cambia en tus datos, aunque estén apagadas. Sin ninguno de los dos, la fila ofrece encenderlos aunque el plugin esté, y Tisty lo lee justo al pulsar **Sí, conectar** con sus hooks, **Agregarlos**, **Agregar hooks**, **Corregir**, **Corregir todo** o **Sí, corregir**, antes de escribir hooks de Claude Code. Si el plugin ya los trae, no escribe nada: «El plugin de Tisty ya trae los hooks de Claude Code, así que los de sus ajustes quedaron como estaban.». Si el registro no se puede leer, tampoco, y te dice qué archivo fue.
+El registro del plugin es un archivo de tu agente, así que Tisty lo lee solo con un sí tuyo. Con el de las [skills de Tisty](#las-skills-de-tisty) o el de la carpeta [[Agentes|Carpeta-AGENTS]], lo sabe al abrir **Configuración › Agentes**; para las skills lo mira también al abrir la app y cuando algo cambia en tus datos, aunque estén apagadas. Sin ninguno de los dos, la fila ofrece encenderlos aunque el plugin esté, y Tisty lo lee justo al presionar **Sí, conectar** con sus hooks, **Agregarlos**, **Agregar hooks**, **Corregir**, **Corregir todo** o **Sí, corregir**, antes de escribir hooks de Claude Code. Si el plugin ya los trae, no escribe nada: «El plugin de Tisty ya trae los hooks de Claude Code, así que los de sus ajustes quedaron como estaban.». Si el registro no se puede leer, tampoco, y te dice qué archivo fue.
 
 Si Tisty sabe que el plugin los trae y los que quedaron de antes apuntan a un Tisty que ya no existe, **Corregir** los quita, porque con los del plugin correrían dos veces, y te lo dice antes: «El plugin de Tisty ya trae sus hooks, así que estos se quitan. Tisty lee antes su registro (installed_plugins.json y settings.json) para comprobarlo.». Ese registro se lee con tu clic, justo antes de quitarlos. Si el plugin ya no los trae, no se quita ninguno: «El plugin de Tisty ya no trae los hooks de Claude Code, así que estos no se quitaron. Busca de nuevo para ver cómo están.».
 
@@ -144,7 +144,7 @@ Además de los de Tisty, puedes escribir los tuyos: un script que tu agente corr
 
 ### Crear uno
 
-1. En la barra lateral, **Agentes › Global › Hooks**, pulsa **+**.
+1. En la barra lateral, **Agentes › Global › Hooks**, presiona **+**.
 2. **Nuevo hook** pide el nombre, el tipo de script (`.ps1`, `.sh`, `.py` o `.js`), **Cuándo** (al empezar una sesión, al enviar un mensaje, antes o después de una herramienta, al terminar un turno), las herramientas (terminal, escribir archivos, MCP o cualquiera), los segundos como máximo y los agentes. **Solo este equipo** viene marcado: así nace en la carpeta de tu equipo; sin marcar, en Global, para todos.
 3. **Crear** abre su página. El script va en el bloque de código, y el disparador en sus líneas `hook-`: `hook-event`, `hook-tools`, `hook-timeout` y `hook-agents`. Si una de esas líneas falta, se repite o no se entiende, el hook no se registra.
 
@@ -216,7 +216,7 @@ Las frases son las mismas que muestra su ficha, en **Cómo se usan**: «Escríbe
 1. Abre **Configuración › Agentes › Conectados**. Al final de la lista está la fila **Tisty en tus agentes**: «Skills y hooks que ayudan a tus agentes a trabajar con Tisty.», con su punto y **Ver**. **Ver** abre una ficha con las dos partes.
 2. **Ajustar**, en **Skills**, abre su ficha. Arriba, «Tisty trae tres skills que les enseñan a tus agentes a trabajar con él. Vienen dentro de la app: no las escribe ningún agente y nadie puede cambiarlas por el MCP.». Debajo, **Dónde van en este equipo**, con una fila por carpeta, y plegados, **Cómo se usan**, con lo que le escribes a tu agente y para qué sirve cada una, y **Más sobre ellas**.
 3. Lee el sí, al pie: «Para encenderlas, Tisty escribe solo una carpeta por skill en las carpetas de arriba, y lee los archivos que ya hay en esas carpetas de skill para no escribir nunca sobre uno tuyo. En Claude Code lee además el registro de su plugin (installed_plugins.json y settings.json) para no copiarlas dos veces. No lee reglas, memoria ni otros archivos de tus agentes, y no necesita la carpeta Agentes.».
-4. Pulsa **Encender en este equipo**. Cada carpeta pasa a **Al día**, y en la ficha **Tisty en tus agentes** el punto de **Skills** queda verde.
+4. Presiona **Encender en este equipo**. Cada carpeta pasa a **Al día**, y en la ficha **Tisty en tus agentes** el punto de **Skills** queda verde.
 
 Bajo cada agente conectado que las lee hay otra fila **Skills de Tisty**, con un interruptor que vale para todo este equipo: al encenderlo se abre la misma ficha, y al apagarlo se apagan en todos tus agentes. Y si tienes agentes conectados sin ellas, el recuadro [Hooks y skills para tus agentes](#los-dos-a-la-vez) las enciende junto con los hooks, con el mismo sí escrito antes.
 
@@ -342,11 +342,11 @@ Yisset usa Codex, que tiene conectado a Tisty desde hace meses. Hoy actualiza Ti
 
 ### 1. Conecta Claude Code
 
-Abre **Configuración › Agentes**. Sobre las pestañas, **Hooks y skills para tus agentes** le ofrece encender las skills, porque Codex no las tiene; lo deja para después de conectar. En **Conectados**, Claude Code aparece **Sin conectar**. Yisset pulsa **Conectar**, y Tisty le muestra qué va a escribir: `~/.claude.json`, `~/.claude/settings.json` y las carpetas de las skills.
+Abre **Configuración › Agentes**. Sobre las pestañas, **Hooks y skills para tus agentes** le ofrece encender las skills, porque Codex no las tiene; lo deja para después de conectar. En **Conectados**, Claude Code aparece **Sin conectar**. Yisset presiona **Conectar**, y Tisty le muestra qué va a escribir: `~/.claude.json`, `~/.claude/settings.json` y las carpetas de las skills.
 
 ### 2. Con sus hooks y las skills
 
-Lee lo que harán los hooks y dónde van las skills, en la carpeta de Claude Code, `~/.claude/skills`, y en la compartida, `~/.agents/skills`, para Codex. Deja las dos casillas marcadas y pulsa **Sí, conectar**.
+Lee lo que harán los hooks y dónde van las skills, en la carpeta de Claude Code, `~/.claude/skills`, y en la compartida, `~/.agents/skills`, para Codex. Deja las dos casillas marcadas y presiona **Sí, conectar**.
 
 ### 3. Quedan encendidos
 
@@ -448,7 +448,7 @@ Lee el estado y la nota de Claude Code, sabe que no debe volver a probar la libr
 Yisset instala el plugin de Tisty en Claude Code. La próxima vez que abre **Configuración › Agentes**:
 
 - la fila de hooks de Claude Code dice «El plugin de Tisty también los trae, así que corren dos veces. Apaga estos para dejar los del plugin.». Los apaga, y la fila queda en **Los trae el plugin de Tisty**;
-- la ficha de las skills dice «Claude Code ya las tiene por el plugin de Tisty, así que Tisty no las copia ahí.», y lista bajo **Copias que sobran** los archivos que Tisty había dejado en `~/.claude/skills`. Pulsa **Quitar el archivo** en cada uno, y quedan sus respaldos. La carpeta compartida de Codex sigue **Al día**.
+- la ficha de las skills dice «Claude Code ya las tiene por el plugin de Tisty, así que Tisty no las copia ahí.», y lista bajo **Copias que sobran** los archivos que Tisty había dejado en `~/.claude/skills`. Presiona **Quitar el archivo** en cada uno, y quedan sus respaldos. La carpeta compartida de Codex sigue **Al día**.
 
 ## Casos que conviene conocer
 
@@ -469,7 +469,7 @@ Yisset instala el plugin de Tisty en Claude Code. La próxima vez que abre **Con
 
 - **Los hooks** escriben solo sus entradas en el archivo nombrado. Con la puerta abierta, Tisty lee ese archivo, y el de la conexión, al abrir su ventana y al abrir Configuración, para ver si apuntan a este Tisty, sin escribir nada hasta que haces clic. En Claude Code, al agregarlos o corregirlos, también cuando corregir es quitarlos porque el plugin los trae, lee además el registro de su plugin; sin el sí de las skills ni el de Agentes, solo entonces. Sus marcas de cada sesión se quedan en la caché de este equipo y no se sincronizan. Lo que le entregan al agente al empezar, los títulos de algunas tareas, viaja adonde viaja ese agente.
 - **Las skills** escriben solo una carpeta por skill. Leen los archivos de esas carpetas, para no pisar uno tuyo, y en Claude Code el registro de su plugin, solo para saber si ya las trae. Nada más de tus agentes se abre.
-- **El sí de las skills** se guarda en `data/agents/` dentro de la carpeta de Tisty, en este equipo, con los respaldos de lo que Tisty quitó. No viaja con la sincronización, los respaldos ni los paquetes. Los hooks no guardan un sí aparte: se agregan al pulsar **Agregarlos** o **Agregar hooks**, después de leer en qué archivo se escriben, se quitan al apagar su interruptor, y Tisty sabe si están, leyendo ese archivo.
+- **El sí de las skills** se guarda en `data/agents/` dentro de la carpeta de Tisty, en este equipo, con los respaldos de lo que Tisty quitó. No viaja con la sincronización, los respaldos ni los paquetes. Los hooks no guardan un sí aparte: se agregan al presionar **Agregarlos** o **Agregar hooks**, después de leer en qué archivo se escriben, se quitan al apagar su interruptor, y Tisty sabe si están, leyendo ese archivo.
 
 Todo, archivo por archivo, está en [[Privacidad|Privacidad]].
 

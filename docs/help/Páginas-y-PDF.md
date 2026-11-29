@@ -6,7 +6,7 @@ Un año de actas, un libro por capítulos, la vida de un perro contada año a a�
 
 Una **página** es un documento como cualquier otro (el mismo archivo `.md` en el disco, la misma salida) con una sola diferencia: dice de qué documento es. Hay un nivel y no más: una página no tiene páginas.
 
-### Añadir una página
+### Agregar una página
 
 Escribe `/` donde quieras que empiece ese capítulo y elige **Una página nueva**, o, en **Página o documento**, **Una página que ya existe** si ya está escrita. Queda nombrada ahí mismo, dibujada como una tarjeta con su título, sus primeras palabras y su lugar en el libro.
 
