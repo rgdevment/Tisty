@@ -1,4 +1,4 @@
-name: A document reads wrong
+name: "📄 A document reads wrong"
 description: Markdown that Tisty draws, keeps, imports or exports differently from what you wrote.
 labels: ["bug"]
 body:
