@@ -30,6 +30,7 @@ export const HOOK_AGENTS: readonly (readonly [string, string])[] = [
   ["gemini-cli", "Gemini CLI"],
   ["qwen", "Qwen Code"],
   ["factory", "Factory Droid"],
+  ["devin", "Devin Desktop"],
 ];
 
 export interface AgentHook {

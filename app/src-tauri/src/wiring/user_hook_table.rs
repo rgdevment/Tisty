@@ -13,7 +13,7 @@ const fn at(event: &'static str, matcher: Option<&'static str>) -> Placed {
 
 pub fn events(kind: Kind) -> &'static [&'static str] {
     match kind {
-        Kind::Claude | Kind::Codex | Kind::Qwen | Kind::Factory => &[
+        Kind::Claude | Kind::Codex | Kind::Qwen | Kind::Factory | Kind::Devin => &[
             "SessionStart",
             "UserPromptSubmit",
             "PreToolUse",
@@ -82,7 +82,7 @@ type Moments = (
 
 fn moments(kind: Kind) -> Option<Moments> {
     Some(match kind {
-        Kind::Claude | Kind::Codex | Kind::Qwen | Kind::Factory => (
+        Kind::Claude | Kind::Codex | Kind::Qwen | Kind::Factory | Kind::Devin => (
             "SessionStart",
             Some("UserPromptSubmit"),
             "PreToolUse",
@@ -112,7 +112,7 @@ fn tools_of(kind: Kind, tools: Tools) -> Option<&'static str> {
     match (kind, tools) {
         (Kind::Claude, Tools::Shell) => Some("^(Bash|PowerShell)$"),
         (Kind::Claude, Tools::Write) => Some("^(Write|Edit|MultiEdit|NotebookEdit)$"),
-        (Kind::Claude | Kind::Codex | Kind::Qwen, Tools::Mcp) => Some("^mcp__"),
+        (Kind::Claude | Kind::Codex | Kind::Qwen | Kind::Devin, Tools::Mcp) => Some("^mcp__"),
         (Kind::Factory, Tools::Mcp) => Some("^.+___.+$"),
         (Kind::Codex, Tools::Shell) => Some("^Bash$"),
         (Kind::Codex, Tools::Write) => Some("^apply_patch$"),
@@ -128,6 +128,8 @@ fn tools_of(kind: Kind, tools: Tools) -> Option<&'static str> {
         }
         (Kind::Factory, Tools::Shell) => Some("^Execute$"),
         (Kind::Factory, Tools::Write) => Some("^(Create|Edit|ApplyPatch)$"),
+        (Kind::Devin, Tools::Shell) => Some("^exec$"),
+        (Kind::Devin, Tools::Write) => Some("^(write|edit|apply_patch)$"),
         _ => None,
     }
 }

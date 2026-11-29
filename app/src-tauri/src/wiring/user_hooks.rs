@@ -178,7 +178,7 @@ fn entry(kind: Kind, place: &Place, hook: &Hook, matcher: Option<&str>) -> Value
         None => json!({ "hooks": [run] }),
     };
     match kind {
-        Kind::Claude | Kind::Codex | Kind::Gemini | Kind::Qwen | Kind::Factory => {
+        Kind::Claude | Kind::Codex | Kind::Gemini | Kind::Qwen | Kind::Factory | Kind::Devin => {
             grouped(run, matcher)
         }
         Kind::Antigravity if hook.event.on_tools() => {
