@@ -121,7 +121,7 @@ pub(crate) fn pasted_name(raw: &str, kind: &str) -> String {
 
 static PASTED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-// Raw bytes on a thread of its own, so a large screenshot never stalls the window.
+// Raw bytes are written where they came in, with the worker's other work handed elsewhere, so a large screenshot never stalls the window.
 #[tauri::command]
 pub async fn attach_pasted(
     session: tauri::State<'_, Mutex<Session>>,
@@ -144,10 +144,13 @@ pub async fn attach_pasted(
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err(Refusal::about("cannotRead", name));
     };
-    let bytes = bytes.clone();
     let (root, ceiling) = room_for(&session);
     let lock = keeping.turn();
-    let kept = crate::elsewhere(move || parked(&lock, &bytes, name, &root, ceiling)).await??;
+    let kept = tokio::task::block_in_place(|| {
+        crate::caught("attach_pasted", || {
+            parked(&lock, bytes, name, &root, ceiling)
+        })
+    })??;
     noted(&session, &kept.0);
     Ok(kept.0.written(&kept.1))
 }
