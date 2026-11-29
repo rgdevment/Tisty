@@ -367,5 +367,9 @@ mod tests;
 mod qwen_tests;
 
 #[cfg(test)]
+#[path = "devin_hooks_test.rs"]
+mod devin_tests;
+
+#[cfg(test)]
 #[path = "hooks_golden_test.rs"]
 mod golden_tests;

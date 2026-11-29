@@ -52,7 +52,7 @@ fn a_users_hook_never_reads_as_tistys_own_and_the_other_way_round() {
     }
 }
 
-const KINDS: [Kind; 8] = [
+const KINDS: [Kind; 9] = [
     Kind::Claude,
     Kind::Codex,
     Kind::Cursor,
@@ -61,6 +61,7 @@ const KINDS: [Kind; 8] = [
     Kind::Gemini,
     Kind::Qwen,
     Kind::Factory,
+    Kind::Devin,
 ];
 
 const NAMES: [&str; 11] = [
@@ -220,7 +221,7 @@ fn a_changed_timeout_event_or_matcher_rewrites_the_hook() {
 
 fn persons_own(kind: Kind) -> &'static str {
     match kind {
-        Kind::Claude | Kind::Codex | Kind::Qwen | Kind::Factory => {
+        Kind::Claude | Kind::Codex | Kind::Qwen | Kind::Factory | Kind::Devin => {
             r#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"echo mine"}]}]}}"#
         }
         Kind::Gemini => {

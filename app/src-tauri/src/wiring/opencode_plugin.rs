@@ -90,3 +90,7 @@ pub fn repointed(text: &str, place: &Place, said: &[String]) -> Option<String> {
     let program = program(text)?;
     (said.contains(&program) && leads(place, &program).astray()).then(|| written(&place.command))
 }
+
+#[cfg(test)]
+#[path = "opencode_plugin_test.rs"]
+mod tests;

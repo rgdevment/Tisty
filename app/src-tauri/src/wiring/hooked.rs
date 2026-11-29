@@ -90,3 +90,7 @@ impl Hooked {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "hooked_test.rs"]
+mod tests;
