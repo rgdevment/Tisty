@@ -1653,6 +1653,13 @@ fn a_codex_rule_has_no_landing_while_codex_is_absent_and_a_skill_none_without_an
 }
 
 #[test]
+fn room_of_names_the_global_folder_and_each_assistant_and_nothing_else() {
+    assert_eq!(room_of(GLOBAL), Some(GLOBAL_FOLDER));
+    assert_eq!(room_of("codex"), assistant("codex").map(|one| one.name));
+    assert_eq!(room_of("kiro"), None);
+}
+
+#[test]
 fn a_skill_of_codex_or_the_harness_is_own_to_any_target_and_a_rule_only_to_its_level() {
     assert!(own(&card("codex", Kind::Skill, "a/SKILL.md"), "gemini"));
     assert!(own(&card("dsh", Kind::Skill, "a/SKILL.md"), "gemini"));

@@ -85,6 +85,13 @@ pub fn assistant(id: &str) -> Option<&'static Assistant> {
     ASSISTANTS.iter().find(|one| one.id == id)
 }
 
+pub fn room_of(level: &str) -> Option<&'static str> {
+    match level == GLOBAL {
+        true => Some(GLOBAL_FOLDER),
+        false => assistant(level).map(|one| one.name),
+    }
+}
+
 /// The one rules file an assistant reads, when it reads no folder of rules beside it.
 pub fn single_rule(id: &str) -> Option<&'static str> {
     assistant(id).filter(|one| one.rule_dir.is_none())?.main

@@ -616,6 +616,10 @@ const words = {
     "On this computer another document writes this file.",
     "En este equipo otro documento escribe este archivo.",
   ],
+  agentHereNewer: [
+    "Its agent: line names an agent this Tisty does not know, so nothing writes it here. Check the line, or update Tisty if a newer one wrote it.",
+    "Su línea agent: nombra un agente que este Tisty no conoce, así que aquí no se escribe en ningún lado. Revisa la línea, o actualiza Tisty si lo escribió uno más nuevo.",
+  ],
   agentHereChoose: [
     "On this computer {name} already goes to the same file. Which one rules here?",
     "En este equipo {name} ya va al mismo archivo. ¿Cuál manda aquí?",
@@ -796,6 +800,10 @@ const words = {
   ],
   agentFileSyncsAside: ["No: another one rules here", "No: aquí manda otro"],
   agentFileSyncsContested: ["Waits for you to choose", "Espera que elijas"],
+  agentFileSyncsNewer: [
+    "No: its agent is unknown to this Tisty",
+    "No: este Tisty no conoce su agente",
+  ],
   agentFileSyncsProposal: [
     "{name} · an agent's change waits for your approval",
     "{name} · un cambio propuesto por un agente espera tu aprobación",
