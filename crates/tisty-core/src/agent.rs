@@ -171,6 +171,10 @@ const CLIENTS: &[(&str, &str, &[&str])] = &[
         "DeepSeek Harness",
         &["dsh-mcp-client", "dsh"],
     ),
+    ("kimi", "Kimi Code CLI", &[]),
+    ("openclaw", "OpenClaw", &["openclaw-bundle-mcp"]),
+    ("vibe", "Mistral Vibe", &[]),
+    ("crush", "Crush", &[]),
 ];
 
 /// The id a known client is wired under, whatever it called itself: `codex-mcp-client` is

@@ -212,7 +212,7 @@ fn told(client: &Client, place: &Place, found: Option<Found>) -> Option<Seen> {
         by_hand: client.shape == Shape::Manual,
         manual: Manual {
             file: at.display().to_string(),
-            snippet: shape::snippet(client.shape, &client.key, NAME, &place.command),
+            snippet: client.snippet(NAME, &place.command),
             cli: client
                 .cli
                 .as_ref()

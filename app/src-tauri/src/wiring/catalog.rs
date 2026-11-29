@@ -17,6 +17,16 @@ pub enum Shape {
     Manual,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Paste {
+    #[default]
+    YamlList,
+    YamlMap,
+    Shell,
+    Json,
+}
+
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct Client {
     pub id: String,
@@ -45,6 +55,8 @@ pub struct Client {
     also_clients: Vec<String>,
     #[serde(default)]
     pub cli: Option<String>,
+    #[serde(default)]
+    pub paste: Paste,
 }
 
 #[derive(serde::Deserialize)]
@@ -76,6 +88,13 @@ impl Client {
             .chain(own)
             .filter_map(|one| place.resolve(one))
             .collect()
+    }
+
+    pub fn snippet(&self, name: &str, command: &str) -> String {
+        match self.shape {
+            Shape::Manual => super::shape::by_hand(self.paste, &self.key, name, command),
+            _ => super::shape::snippet(self.shape, &self.key, name, command),
+        }
     }
 
     pub fn reads(&self, text: &str) -> Option<String> {
