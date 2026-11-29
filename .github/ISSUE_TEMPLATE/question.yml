@@ -1,0 +1,11 @@
+name: A question
+description: Ask how to do something in Tisty, or tell how you use it.
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know
+      description: A question, a doubt or how you use Tisty, in English or Spanish, whichever you prefer.
+    validations:
+      required: true

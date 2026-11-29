@@ -183,7 +183,8 @@ thinks is alike, with no AI. [More below](#brainsty-everything-joined).
 > I use Tisty every day on macOS and Windows. If something feels off,
 > [open an issue](https://github.com/rgdevment/Tisty/issues) — this project
 > keeps improving because of real-world use. Questions, ideas and how you use
-> it go to [Discussions](https://github.com/rgdevment/Tisty/discussions).
+> it go there too, each with
+> [its own form](https://github.com/rgdevment/Tisty/issues/new/choose).
 >
 > **Each person keeps their own Tisty, by design.** A developer, a PM and a QA
 > each have their own tasks, documents and lessons, and their own agent working
@@ -1997,7 +1998,7 @@ anything beyond a fix: Tisty is deliberately minimal, and a well-written feature
 can still be declined — usually because it would make the tool something other
 than what it is.
 
-Everyone taking part — in issues, pull requests or discussions — follows the
+Everyone taking part — in issues or pull requests — follows the
 [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Licence
