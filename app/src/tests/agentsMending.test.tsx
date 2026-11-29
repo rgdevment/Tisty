@@ -49,8 +49,18 @@ const hooksOn = { on: true, at: HOOKS_AT };
 const noHooks = { on: false, at: HOOKS_AT };
 const open = { on: true, called: "espino 3" };
 const landing = [
-  { assistant: "claude", at: "/home/someone/.claude/skills/tisty/SKILL.md", standing: "write" },
-  { assistant: "codex", at: "/home/someone/.agents/skills/tisty/SKILL.md", standing: "write" },
+  {
+    assistant: "claude",
+    at: "/home/someone/.claude/skills/tisty/SKILL.md",
+    standing: "write",
+    readers: ["claude"],
+  },
+  {
+    assistant: "codex",
+    at: "/home/someone/.agents/skills/tisty/SKILL.md",
+    standing: "write",
+    readers: ["codex", "copilot", "gemini", "dsh", "cursor"],
+  },
 ];
 const skillsHere = (more = {}) => skillsFor({ landing, ...more });
 

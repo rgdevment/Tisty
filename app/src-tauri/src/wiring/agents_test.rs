@@ -1,5 +1,6 @@
 use super::gated::{ME, consented, gated, gated_in, id_of};
 use super::*;
+use crate::wiring::skill_readers;
 use tisty_core::agents::{doc_of, found};
 use tisty_core::event::DeviceId;
 
@@ -988,10 +989,7 @@ fn a_cursor_level_skill_still_lands_in_cursors_own_folder() {
 fn cursor_reads_the_shared_skills_folder_with_the_others() {
     let (tmp, homes) = home_of(&[".cursor", ".codex", ".gemini"]);
     let shared = tmp.path().join("home/.agents/skills/pdf/SKILL.md");
-    let readers: Vec<&str> = readers_of(&homes, &shared, "codex")
-        .iter()
-        .map(|one| one.id)
-        .collect();
+    let readers = readers_of(&homes, &shared, "codex");
     assert!(readers.contains(&"cursor"), "{readers:?}");
     assert!(readers.contains(&"gemini"), "{readers:?}");
 }
@@ -1179,4 +1177,281 @@ fn a_hook_reaches_no_distro() {
     let gated = gated(&ledger, &[("h".to_string(), body)]);
     let landed = placed(&homes, &gated.gate, &ledger, &BTreeSet::new());
     assert!(landed.is_empty(), "{landed:?}");
+}
+
+fn shipped_at(homes: &Homes, gate: &Gate, ledger: &Ledger) -> Vec<(String, PathBuf)> {
+    let mut all: Vec<(String, PathBuf)> = targets(homes, gate, ledger)
+        .into_iter()
+        .filter(|one| one.target.shipped())
+        .map(|one| (one.target.assistant, one.target.at))
+        .collect();
+    all.sort();
+    all
+}
+
+fn shipped_in(folders: &[&str]) -> (tempfile::TempDir, Homes, Vec<(String, PathBuf)>) {
+    let (tmp, homes) = home_of(folders);
+    let mut ledger = consented();
+    let gate = tistys_own(&mut ledger);
+    let at = shipped_at(&homes, &gate, &ledger);
+    (tmp, homes, at)
+}
+
+#[test]
+fn only_opencode_gets_tistys_skills_in_the_shared_folder() {
+    let (tmp, homes, at) = shipped_in(&[".config/opencode"]);
+    let shared = tmp.path().join("home/.agents/skills/tisty/SKILL.md");
+    assert_eq!(at, [("opencode".to_string(), shared.clone())]);
+    assert_eq!(readers_of(&homes, &shared, "opencode"), ["opencode"]);
+}
+
+#[test]
+fn every_shared_only_reader_alone_gets_the_shared_folder_and_names_itself() {
+    for (folder, id) in [
+        (".config/opencode", "opencode"),
+        (".config/kilo", "kilo"),
+        (".kilo", "kilo"),
+        (".factory", "factory"),
+        (".config/amp", "amp"),
+        (".qwen", "qwen"),
+        (".roo", "roo"),
+        (".codeium/windsurf", "windsurf"),
+    ] {
+        let (tmp, homes, at) = shipped_in(&[folder]);
+        let shared = tmp.path().join("home/.agents/skills/tisty/SKILL.md");
+        assert_eq!(at, [(id.to_string(), shared.clone())], "{folder}");
+        assert_eq!(readers_of(&homes, &shared, id), [id], "{folder}");
+    }
+}
+
+#[test]
+fn kiro_and_cline_alone_get_a_folder_of_their_own_and_the_shared_one_stays_untouched() {
+    for (folder, id) in [(".kiro", "kiro"), (".cline", "cline")] {
+        let (tmp, homes, at) = shipped_in(&[folder]);
+        let own = tmp
+            .path()
+            .join("home")
+            .join(folder)
+            .join("skills/tisty/SKILL.md");
+        assert_eq!(at, [(id.to_string(), own.clone())], "{folder}");
+        assert_eq!(readers_of(&homes, &own, id), [id], "{folder}");
+        assert!(!tmp.path().join("home/.agents").exists());
+    }
+}
+
+#[test]
+fn antigravity_lands_in_its_config_folder_and_owns_it_even_beside_gemini() {
+    for folder in [".gemini/config", ".gemini/antigravity"] {
+        let (tmp, homes, at) = shipped_in(&[folder]);
+        let home = tmp.path().join("home");
+        let own = home.join(folder).join("skills/tisty/SKILL.md");
+        assert!(homes.detected().iter().any(|one| one.id == "gemini"));
+        assert!(
+            at.contains(&("antigravity".to_string(), own.clone())),
+            "{folder}: {at:?}"
+        );
+        assert!(
+            at.contains(&(
+                "gemini".to_string(),
+                home.join(".agents/skills/tisty/SKILL.md")
+            )),
+            "{folder}: {at:?}"
+        );
+        let (owner, root) = owner_any(&homes, &own).unwrap();
+        assert_eq!(owner, "antigravity", "{folder}");
+        assert_eq!(root, home.join(folder));
+        assert_eq!(readers_of(&homes, &own, "antigravity"), ["antigravity"]);
+    }
+}
+
+#[test]
+fn geminis_own_folder_is_still_geminis_when_antigravity_is_absent() {
+    let (tmp, homes) = home_of(&[".gemini"]);
+    let at = tmp.path().join("home/.gemini/skills/x/SKILL.md");
+    assert_eq!(owner_any(&homes, &at).unwrap().0, "gemini");
+}
+
+#[test]
+fn a_copy_stays_its_agents_to_take_away_after_the_agents_folder_is_gone() {
+    let (tmp, homes) = home_of(&[]);
+    let home = tmp.path().join("home");
+    let owner = |rel: &str| owner_any(&homes, &home.join(rel)).unwrap().0;
+    assert_eq!(owner(".kiro/skills/tisty/SKILL.md"), "kiro");
+    assert_eq!(owner(".cline/skills/tisty/SKILL.md"), "cline");
+    assert_eq!(owner(".gemini/config/skills/tisty/SKILL.md"), "antigravity");
+    assert_eq!(owner(".agents/skills/tisty/SKILL.md"), "codex");
+}
+
+#[test]
+fn a_shared_copy_with_only_a_shared_only_reader_left_belongs_to_that_reader() {
+    let (tmp, homes) = home_of(&[".config/opencode"]);
+    let at = tmp.path().join("home/.agents/skills/tisty/SKILL.md");
+    assert_eq!(owner_any(&homes, &at).unwrap().0, "opencode");
+}
+
+#[test]
+fn codex_and_opencode_share_one_copy_owned_by_codex_that_both_read() {
+    let (tmp, homes, at) = shipped_in(&[".codex", ".config/opencode"]);
+    let shared = tmp.path().join("home/.agents/skills/tisty/SKILL.md");
+    assert_eq!(at, [("codex".to_string(), shared.clone())]);
+    let readers = readers_of(&homes, &shared, "codex");
+    assert!(
+        readers.contains(&"codex") && readers.contains(&"opencode"),
+        "{readers:?}"
+    );
+    assert_eq!(owner_any(&homes, &shared).unwrap().0, "codex");
+}
+
+#[test]
+fn readers_of_a_shared_copy_lists_every_shared_only_reader_found() {
+    let (tmp, homes) = home_of(&[".codex", ".config/opencode", ".roo", ".kiro"]);
+    let home = tmp.path().join("home");
+    let shared = home.join(".agents/skills/tisty/SKILL.md");
+    let readers = readers_of(&homes, &shared, "codex");
+    for id in ["codex", "opencode", "roo"] {
+        assert!(readers.contains(&id), "{id}: {readers:?}");
+    }
+    assert!(!readers.contains(&"kiro"), "{readers:?}");
+    assert_eq!(
+        readers_of(&homes, &home.join(".kiro/skills/tisty/SKILL.md"), "kiro"),
+        ["kiro"]
+    );
+    assert!(readers_of(&homes, &home.join(".somewhere/skills/x/SKILL.md"), "nobody").is_empty());
+}
+
+#[test]
+fn a_persons_global_skill_lands_for_no_shared_only_or_dedicated_reader() {
+    for folders in [
+        &[".config/opencode"][..],
+        &[".kiro"],
+        &[".cline"],
+        &[".gemini/config"],
+        &[".roo", ".qwen", ".factory"],
+    ] {
+        let (tmp, homes) = home_of(folders);
+        let landed: Vec<(String, PathBuf)> = landings_of(&homes, GLOBAL)
+            .into_iter()
+            .filter(|(assistant, _)| assistant != "gemini")
+            .collect();
+        assert!(landed.is_empty(), "{folders:?}: {landed:?}");
+        assert!(!tmp.path().join("home/.agents").exists(), "{folders:?}");
+        assert!(
+            !tmp.path().join("home/.kiro/skills").exists(),
+            "{folders:?}"
+        );
+    }
+}
+
+#[test]
+fn a_global_skill_of_a_person_with_codex_lands_once_beside_a_reader() {
+    let (tmp, homes) = home_of(&[".codex", ".config/opencode", ".kiro"]);
+    assert_eq!(
+        landings_of(&homes, GLOBAL),
+        [(
+            "codex".to_string(),
+            tmp.path().join("home/.agents/skills/pdf/SKILL.md")
+        )]
+    );
+}
+
+#[test]
+fn nothing_shipped_lands_outside_the_distro_and_readers_inside_it_are_served() {
+    let tmp = tempfile::tempdir().unwrap();
+    let elsewhere = tmp.path().join("windows-agents");
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    let homes = fenced(tmp.path(), &[]);
+    let home = homes.home().to_path_buf();
+    std::fs::remove_dir_all(home.join(".codex")).unwrap();
+    std::fs::create_dir_all(home.join(".config/opencode")).unwrap();
+    std::fs::create_dir_all(home.join(".kiro")).unwrap();
+    let mut ledger = consented();
+    let gate = tistys_own(&mut ledger);
+    let at = shipped_at(&homes, &gate, &ledger);
+    let fence = homes.fence.clone().unwrap();
+    assert!(at.iter().all(|(_, at)| at.starts_with(&fence)), "{at:?}");
+    assert!(at.iter().any(|(who, _)| who == "kiro"), "{at:?}");
+    assert!(at.iter().any(|(who, _)| who == "opencode"), "{at:?}");
+
+    let out = Homes {
+        told: [("DSH_AGENTS_HOME", elsewhere.clone())]
+            .into_iter()
+            .collect(),
+        ..homes.clone()
+    };
+    let at = shipped_at(&out, &gate, &ledger);
+    assert!(at.iter().all(|(_, at)| at.starts_with(&fence)), "{at:?}");
+    assert!(!at.iter().any(|(who, _)| who == "opencode"), "{at:?}");
+    assert!(at.iter().any(|(who, _)| who == "kiro"), "{at:?}");
+    assert!(!elsewhere.join("skills").exists());
+}
+
+#[test]
+fn a_reader_outside_the_fence_is_not_detected() {
+    let tmp = tempfile::tempdir().unwrap();
+    let outside = tmp.path().join("outside-home");
+    for folder in [".config/opencode", ".kiro", ".gemini/config"] {
+        std::fs::create_dir_all(outside.join(folder)).unwrap();
+    }
+    let homes = Homes {
+        fence: Some(tmp.path().join("distro")),
+        ..Homes::with(&outside, &[])
+    };
+    assert!(skill_readers::detected_shared_all(&homes).is_empty());
+    assert!(skill_readers::detected_shared(&homes).is_none());
+    assert!(skill_readers::detected_dedicated(&homes).is_empty());
+    assert!(
+        skill_readers::dedicated_owner(&homes, &outside.join(".kiro/skills/x/SKILL.md")).is_none()
+    );
+    let free = Homes::with(&outside, &[]);
+    assert_eq!(skill_readers::detected_shared_all(&free), ["opencode"]);
+    assert_eq!(skill_readers::detected_shared(&free), Some("opencode"));
+    let found: Vec<&str> = skill_readers::detected_dedicated(&free)
+        .into_iter()
+        .map(|(id, _, _)| id)
+        .collect();
+    assert_eq!(found, ["kiro", "antigravity"]);
+}
+
+#[test]
+fn the_reader_ids_are_known_and_a_stranger_is_not() {
+    for id in [
+        "opencode",
+        "kilo",
+        "factory",
+        "amp",
+        "qwen",
+        "roo",
+        "windsurf",
+        "kiro",
+        "cline",
+        "antigravity",
+    ] {
+        assert_eq!(skill_readers::reader_id(id), Some(id));
+    }
+    assert_eq!(skill_readers::reader_id("claude"), None);
+    assert_eq!(skill_readers::reader_id(""), None);
+}
+
+#[test]
+fn the_first_folder_found_of_a_reader_with_two_is_its_root() {
+    let (tmp, homes) = home_of(&[
+        ".kilo",
+        ".config/kilo",
+        ".gemini/antigravity",
+        ".gemini/config",
+    ]);
+    let home = tmp.path().join("home");
+    assert_eq!(skill_readers::detected_shared_all(&homes), ["kilo"]);
+    let dedicated = skill_readers::detected_dedicated(&homes);
+    assert_eq!(dedicated.len(), 1);
+    assert_eq!(dedicated[0].1, home.join(".gemini/config"));
+    assert_eq!(dedicated[0].2, home.join(".gemini/config/skills"));
+    assert_eq!(
+        skill_readers::dedicated_owner(&homes, &home.join(".gemini/antigravity/skills/x")),
+        Some(("antigravity", home.join(".gemini/antigravity")))
+    );
+    assert_eq!(
+        skill_readers::dedicated_owner(&homes, &home.join(".gemini/config/other/x")),
+        None
+    );
 }

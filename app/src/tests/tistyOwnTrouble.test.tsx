@@ -25,7 +25,14 @@ const claude = wiredOne("claude-code", {
 const door = { on: true, called: "espino 3" };
 const skills = skillsFor({
   on: false,
-  landing: [{ assistant: "claude", at: "/h/.claude/skills/tisty/SKILL.md", standing: "write" }],
+  landing: [
+    {
+      assistant: "claude",
+      at: "/h/.claude/skills/tisty/SKILL.md",
+      standing: "write",
+      readers: ["claude"],
+    },
+  ],
 });
 
 beforeEach(() => {

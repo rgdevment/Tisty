@@ -1,5 +1,5 @@
 import { hooksToken, SKILLED, SKILLS_DECLINED } from "./agentsOffered";
-import type { TistySkills } from "./agentsSync";
+import type { TistyLanding, TistySkills } from "./agentsSync";
 import type { Agent, Wired } from "./core";
 import { t, type Word } from "./locales";
 import { stored } from "./stored";
@@ -51,9 +51,9 @@ const SETTLED = new Set(["upToDate", "wrote", "write"]);
 
 export const leftAsIs = (
   skills: TistySkills,
-  of: (assistant: string) => boolean = () => true,
+  of: (one: TistyLanding) => boolean = () => true,
 ): string | undefined =>
-  skills.landing.find((one) => of(one.assistant) && !SETTLED.has(one.standing))?.standing;
+  skills.landing.find((one) => of(one) && !SETTLED.has(one.standing))?.standing;
 
 export const landingSaid = (standing: string): string => {
   const key = `tistyLanding_${standing}` as Word;

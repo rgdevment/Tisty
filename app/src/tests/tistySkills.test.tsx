@@ -15,7 +15,7 @@ import { showAll } from "../hiding";
 import { adopt } from "../locales";
 import Folder from "../ui/Folder";
 import { TistyOwnRow, TistyOwnSettingsRow } from "../ui/TistyOwn";
-import { sayings } from "../ui/TistySkills";
+import { sayings, TistySkillsAgentLine } from "../ui/TistySkills";
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
@@ -55,16 +55,23 @@ const skills = (more: Partial<TistySkills> = {}): TistySkills => ({
   leftover: [],
   skills: SKILLS,
   landing: [
-    { assistant: "codex", at: "/h/.agents/skills/tisty/SKILL.md", standing: "write" },
+    {
+      assistant: "codex",
+      at: "/h/.agents/skills/tisty/SKILL.md",
+      standing: "write",
+      readers: ["codex", "copilot", "gemini", "dsh", "cursor"],
+    },
     {
       assistant: "codex",
       at: "/h/.agents/skills/next-agent/SKILL.md",
       standing: "write",
+      readers: ["codex", "gemini"],
     },
     {
       assistant: "codex",
       at: "/h/.agents/skills/next-agent/LICENSE",
       standing: "write",
+      readers: ["codex", "gemini"],
     },
   ],
   plugged: ["claude"],
@@ -216,7 +223,9 @@ describe("Tisty's own skills", () => {
     expect(screen.getByText("/h/.agents/skills")).toBeTruthy();
     expect(screen.getByText("Codex · Copilot · Gemini · DeepSeek Harness · Cursor")).toBeTruthy();
     expect(
-      screen.getByText(/Codex, Copilot, Gemini, DeepSeek Harness and Cursor share this folder/),
+      screen.getByText(
+        "These agents share this folder: turning them on or off here does it for all of them.",
+      ),
     ).toBeTruthy();
     expect(screen.getByText(/Claude Code already has them through the Tisty plugin/)).toBeTruthy();
     expect(screen.getByText(/installed the Tisty plugin in Cursor/)).toBeTruthy();
@@ -248,11 +257,17 @@ describe("Tisty's own skills", () => {
     const on = skills({
       on: true,
       landing: [
-        { assistant: "claude", at: "/h/.claude/skills/tisty/SKILL.md", standing: "upToDate" },
+        {
+          assistant: "claude",
+          at: "/h/.claude/skills/tisty/SKILL.md",
+          standing: "upToDate",
+          readers: ["claude"],
+        },
         {
           assistant: "codex",
           at: "/h/.agents/skills/tisty/SKILL.md",
           standing: "foreign",
+          readers: ["codex", "gemini"],
         },
       ],
     });
@@ -450,4 +465,128 @@ describe("the sidebar row of Tisty's skills and hooks says its standing in words
       expect(button.querySelector(`[data-dot=${dot}]`)).not.toBeNull();
     },
   );
+});
+
+const landed = (assistant: string, at: string, readers: string[], standing = "upToDate") => ({
+  assistant,
+  at,
+  standing,
+  readers,
+});
+
+const SHARED_LINE =
+  "These agents share this folder: turning them on or off here does it for all of them.";
+
+describe("the card names a folder by the agents that read it", () => {
+  it("names a shared folder by the readers found and says it is shared", async () => {
+    answering(
+      skills({
+        landing: [landed("codex", "/h/.agents/skills/tisty/SKILL.md", ["codex", "opencode"])],
+      }),
+    );
+    render(<SkillsRow />);
+    await openSkills();
+
+    expect(screen.getByText("Codex · OpenCode")).toBeTruthy();
+    expect(screen.getByText("/h/.agents/skills")).toBeTruthy();
+    expect(screen.getByText(SHARED_LINE)).toBeTruthy();
+  });
+
+  it("names a folder of one reader by that reader alone and never says it is shared", async () => {
+    answering(
+      skills({
+        landing: [landed("kiro", "/h/.kiro/skills/tisty/SKILL.md", ["kiro"])],
+      }),
+    );
+    render(<SkillsRow />);
+    await openSkills();
+
+    expect(screen.getByText("Kiro")).toBeTruthy();
+    expect(screen.getByText("/h/.kiro/skills")).toBeTruthy();
+    expect(screen.queryByText(SHARED_LINE)).toBeNull();
+    expect(screen.queryByText(/Codex/)).toBeNull();
+  });
+
+  it("lists the shared folder and each dedicated one apart, the shared one last", async () => {
+    answering(
+      skills({
+        landing: [
+          landed("codex", "/h/.agents/skills/tisty/SKILL.md", ["codex", "roo", "opencode"]),
+          landed("cline", "/h/.cline/skills/tisty/SKILL.md", ["cline"]),
+          landed("antigravity", "/h/.gemini/config/skills/tisty/SKILL.md", ["antigravity"]),
+        ],
+      }),
+    );
+    render(<SkillsRow />);
+    await openSkills();
+
+    expect(screen.getByText("Codex · Roo Code · OpenCode")).toBeTruthy();
+    expect(screen.getByText("Cline")).toBeTruthy();
+    expect(screen.getByText("Antigravity")).toBeTruthy();
+    expect(screen.getAllByText(SHARED_LINE)).toHaveLength(1);
+  });
+});
+
+describe("an agent's row counts the folder it reads as its own", () => {
+  const line = (agent: string, name: string, now: TistySkills) =>
+    render(<TistySkillsAgentLine agent={agent} name={name} skills={now} onTaken={() => {}} />);
+
+  const shared = landed(
+    "codex",
+    "/h/.agents/skills/tisty/SKILL.md",
+    ["codex", "opencode"],
+    "write",
+  );
+
+  it("an OpenCode row counts the shared landing as its own and says it is behind", () => {
+    line("opencode", "OpenCode", skills({ on: true, plugged: [], landing: [shared] }));
+
+    expect(screen.getByText("To bring up to date")).toBeTruthy();
+    expect(screen.queryByText("Not here")).toBeNull();
+  });
+
+  it("an OpenCode row with the shared landing up to date says nothing is amiss", () => {
+    const now = skills({
+      on: true,
+      plugged: [],
+      skills: [],
+      landing: [{ ...shared, standing: "upToDate" }],
+    });
+    line("opencode", "OpenCode", now);
+
+    expect(screen.queryByText("Not here")).toBeNull();
+    expect(screen.queryByText("To bring up to date")).toBeNull();
+    expect(screen.queryByText("Not all up to date")).toBeNull();
+  });
+
+  it("an agent that the folder is not read by is told it is not there", () => {
+    line("roo", "Roo Code", skills({ on: true, plugged: [], landing: [shared] }));
+
+    expect(screen.getByText("Not here")).toBeTruthy();
+  });
+
+  it("a dedicated folder is its agent's alone", () => {
+    const own = landed("kiro", "/h/.kiro/skills/tisty/SKILL.md", ["kiro"], "write");
+    const now = skills({ on: true, plugged: [], landing: [own] });
+    const { unmount } = line("kiro", "Kiro", now);
+    expect(screen.getByText("To bring up to date")).toBeTruthy();
+    unmount();
+
+    line("opencode", "OpenCode", now);
+    expect(screen.getByText("Not here")).toBeTruthy();
+  });
+
+  it("an agent that is not on the landing but names the folder's owner is still its own", () => {
+    const owner = landed("opencode", "/h/.agents/skills/tisty/SKILL.md", [], "write");
+    line("opencode", "OpenCode", skills({ on: true, plugged: [], landing: [owner] }));
+
+    expect(screen.getByText("To bring up to date")).toBeTruthy();
+  });
+
+  it("with the switch off the row says nothing of the folder", () => {
+    line("opencode", "OpenCode", skills({ on: false, plugged: [], landing: [shared] }));
+
+    expect(screen.queryByText("To bring up to date")).toBeNull();
+    expect(screen.queryByText("Not here")).toBeNull();
+  });
 });

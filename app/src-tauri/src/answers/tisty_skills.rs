@@ -42,6 +42,7 @@ pub struct Landing {
     pub assistant: String,
     pub at: String,
     pub standing: &'static str,
+    pub readers: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -202,6 +203,10 @@ pub(crate) fn summed_from(
                 true => word(&agents::standing(ledger, &one.target)),
                 false => "write",
             },
+            readers: places::readers_of(homes, &one.target.at, &one.target.assistant)
+                .into_iter()
+                .map(str::to_string)
+                .collect(),
         })
         .collect();
     let placing: Vec<Placed> = placed

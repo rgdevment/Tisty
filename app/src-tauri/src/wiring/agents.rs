@@ -207,7 +207,11 @@ impl Homes {
         })
     }
 
-    fn within(&self, at: &Path) -> bool {
+    pub(crate) fn home(&self) -> &Path {
+        &self.home
+    }
+
+    pub(crate) fn within(&self, at: &Path) -> bool {
         self.fence.as_ref().is_none_or(|root| at.starts_with(root))
     }
 
@@ -379,6 +383,33 @@ fn landings(homes: &Homes, card: &Card) -> Vec<Landing> {
         })
         .into_iter()
         .collect()
+}
+
+fn shipped_landings(homes: &Homes, card: &Card) -> Vec<Landing> {
+    let mut out = landings(homes, card);
+    if card.level != GLOBAL || card.kind != Kind::Skill {
+        return out;
+    }
+    let detected = homes.detected();
+    if homes.shared_owner(&detected).is_none()
+        && let Some(owner) = super::skill_readers::detected_shared(homes)
+    {
+        let root = homes.shared();
+        let skills = root.join("skills");
+        out.push(Landing {
+            assistant: owner,
+            root,
+            at: under(&skills, &card.name),
+        });
+    }
+    for (assistant, root, skills) in super::skill_readers::detected_dedicated(homes) {
+        out.push(Landing {
+            assistant,
+            root,
+            at: under(&skills, &card.name),
+        });
+    }
+    out
 }
 
 fn everywhere(homes: &Homes, detected: &[&'static Assistant], card: &Card) -> Vec<Landing> {
@@ -660,7 +691,11 @@ pub fn placed(
     for piece in pieces {
         let card = piece.card();
         let shipped = agents::builtin(piece.file());
-        for one in landings(homes, card) {
+        let places = match shipped {
+            true => shipped_landings(homes, card),
+            false => landings(homes, card),
+        };
+        for one in places {
             if !homes.within(&one.at) || (shipped && plugged.contains(one.assistant)) {
                 continue;
             }
@@ -765,24 +800,35 @@ pub fn owner_of(homes: &Homes, at: &Path) -> Option<(&'static str, PathBuf)> {
     })
 }
 
-pub fn readers_of(homes: &Homes, at: &Path, owner: &str) -> Vec<&'static Assistant> {
+pub fn readers_of(homes: &Homes, at: &Path, owner: &str) -> Vec<&'static str> {
     if !at.starts_with(homes.shared()) {
-        return assistant(owner).into_iter().collect();
+        return assistant(owner)
+            .map(|one| one.id)
+            .or_else(|| super::skill_readers::reader_id(owner))
+            .into_iter()
+            .collect();
     }
-    homes
+    let mut ids: Vec<&'static str> = homes
         .detected()
         .into_iter()
         .filter(|one| SHARED_SKILLS_READERS.contains(&one.id))
-        .collect()
+        .map(|one| one.id)
+        .collect();
+    ids.extend(super::skill_readers::detected_shared_all(homes));
+    ids
 }
 
 // A copy Tisty wrote stays its to take away even after its agent left this computer or moved its folder.
 pub fn owner_any(homes: &Homes, at: &Path) -> Option<(&'static str, PathBuf)> {
-    if let Some(found) = owner_of(homes, at) {
+    if let Some(found) =
+        super::skill_readers::dedicated_owner(homes, at).or_else(|| owner_of(homes, at))
+    {
         return Some(found);
     }
     if at.starts_with(homes.shared()) {
-        return Some((SHARED_SKILLS_READERS[0], homes.shared()));
+        let owner =
+            super::skill_readers::detected_shared(homes).unwrap_or(SHARED_SKILLS_READERS[0]);
+        return Some((owner, homes.shared()));
     }
     ASSISTANTS.iter().find_map(|one| {
         homes

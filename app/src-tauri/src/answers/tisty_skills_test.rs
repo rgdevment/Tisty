@@ -39,11 +39,12 @@ fn shipped() -> Vec<Bundled> {
     .collect()
 }
 
-fn room() -> Room {
+fn room_of(folders: &[&str]) -> Room {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path().join("home");
-    put(&home.join(".claude/CLAUDE.md"), "# Claude\n");
-    put(&home.join(".codex/AGENTS.md"), "Codex rules.\n");
+    for one in folders {
+        std::fs::create_dir_all(home.join(one)).unwrap();
+    }
     let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
     std::fs::create_dir_all(paths.docs()).unwrap();
     Room {
@@ -52,6 +53,21 @@ fn room() -> Room {
         home,
         _tmp: tmp,
     }
+}
+
+fn room() -> Room {
+    let room = room_of(&[]);
+    put(
+        &room.home.join(".claude/CLAUDE.md"),
+        "# Claude
+",
+    );
+    put(
+        &room.home.join(".codex/AGENTS.md"),
+        "Codex rules.
+",
+    );
+    room
 }
 
 impl Room {
@@ -646,4 +662,150 @@ fn copies_of_an_earlier_release_the_ledger_lost_are_left_as_they_are_and_the_car
         "{:?}",
         landed(&said)
     );
+}
+
+fn twice(id: &str, standing: &'static str) -> Vec<(String, &'static str)> {
+    vec![(id.to_string(), standing), (id.to_string(), standing)]
+}
+
+fn readers_by_folder(said: &TistySkills) -> Vec<(String, Vec<String>)> {
+    let mut all: Vec<(String, Vec<String>)> = said
+        .landing
+        .iter()
+        .map(|one| (one.at.clone(), one.readers.clone()))
+        .collect();
+    all.sort();
+    all
+}
+
+#[test]
+fn only_opencode_gets_tistys_skills_in_the_shared_folder_and_the_card_names_it() {
+    let room = room_of(&[".config/opencode"]);
+    let before = room.summed();
+    assert_eq!(landed(&before), twice("opencode", "write"));
+    let said = room.skills_yes();
+    for skill in ["tisty", "consolidate"] {
+        assert_eq!(
+            room.files_of(&format!(".agents/skills/{skill}")),
+            ["SKILL.md"]
+        );
+    }
+    assert!(!room.at(".config/opencode/skills").exists());
+    assert_eq!(landed(&said), twice("opencode", "upToDate"));
+    assert!(said.landing.iter().all(|one| one.readers == ["opencode"]));
+}
+
+#[test]
+fn only_kiro_or_only_cline_gets_a_folder_of_its_own() {
+    for (folder, id) in [(".kiro", "kiro"), (".cline", "cline")] {
+        let room = room_of(&[folder]);
+        let said = room.skills_yes();
+        assert_eq!(
+            room.files_of(&format!("{folder}/skills/tisty")),
+            ["SKILL.md"],
+            "{folder}"
+        );
+        assert!(!room.at(".agents").exists(), "{folder}");
+        assert_eq!(landed(&said), twice(id, "upToDate"), "{folder}");
+        assert!(said.landing.iter().all(|one| one.readers == [id]));
+    }
+}
+
+#[test]
+fn antigravity_lands_in_its_config_folder_beside_gemini_and_both_are_taken_away() {
+    let room = room_of(&[".gemini/config"]);
+    let said = room.skills_yes();
+    assert_eq!(room.files_of(".gemini/config/skills/tisty"), ["SKILL.md"]);
+    assert_eq!(room.files_of(".agents/skills/tisty"), ["SKILL.md"]);
+    let mut who: Vec<&str> = said
+        .landing
+        .iter()
+        .map(|one| one.assistant.as_str())
+        .collect();
+    who.sort();
+    assert_eq!(who, ["antigravity", "antigravity", "gemini", "gemini"]);
+
+    let said = taken_from(&room.session, &room.homes, HERE, false, &shipped()).unwrap();
+    assert!(!room.at(".gemini/config/skills/tisty").exists());
+    assert!(!room.at(".agents/skills/tisty").exists());
+    assert!(said.leftover.is_empty());
+}
+
+#[test]
+fn a_shared_folder_lists_every_reader_found_and_a_dedicated_one_only_itself() {
+    let room = room_of(&[".codex", ".config/opencode", ".roo", ".kiro"]);
+    let said = room.skills_yes();
+    let by = readers_by_folder(&said);
+    let shared = room
+        .at(".agents/skills/tisty")
+        .to_string_lossy()
+        .into_owned();
+    let own = room.at(".kiro/skills/tisty").to_string_lossy().into_owned();
+    let of = |at: &str| {
+        by.iter()
+            .find(|(one, _)| one.starts_with(at))
+            .map(|(_, readers)| readers.clone())
+            .unwrap()
+    };
+    let readers = of(&shared);
+    for id in ["codex", "opencode", "roo"] {
+        assert!(readers.iter().any(|one| one == id), "{id}: {readers:?}");
+    }
+    assert_eq!(of(&own), ["kiro"]);
+    assert_eq!(room.files_of(".agents/skills"), ["consolidate", "tisty"]);
+    assert!(
+        said.landing
+            .iter()
+            .filter(|one| one.assistant == "codex")
+            .count()
+            == 2
+    );
+}
+
+#[test]
+fn turning_them_off_takes_every_reader_copy_away_even_after_the_readers_folders_went() {
+    let room = room_of(&[".config/opencode", ".kiro", ".cline", ".gemini/config"]);
+    room.skills_yes();
+    for folder in [
+        ".agents/skills",
+        ".kiro/skills",
+        ".cline/skills",
+        ".gemini/config/skills",
+    ] {
+        assert_eq!(room.files_of(folder), ["consolidate", "tisty"], "{folder}");
+    }
+    std::fs::remove_dir_all(room.at(".config/opencode")).unwrap();
+
+    let said = taken_from(&room.session, &room.homes, HERE, false, &shipped()).unwrap();
+    assert!(!said.on);
+    for folder in [
+        ".agents/skills",
+        ".kiro/skills",
+        ".cline/skills",
+        ".gemini/config/skills",
+    ] {
+        assert!(room.files_of(folder).is_empty(), "{folder}");
+    }
+    assert!(said.leftover.is_empty(), "{:?}", said.leftover);
+}
+
+#[test]
+fn a_persons_copy_in_a_readers_folder_is_never_taken_with_tistys() {
+    let room = room_of(&[".config/opencode", ".kiro"]);
+    room.skills_yes();
+    put(
+        &room.at(".agents/skills/mine/SKILL.md"),
+        "Mine.
+",
+    );
+    put(
+        &room.at(".kiro/skills/mine/SKILL.md"),
+        "Mine too.
+",
+    );
+    taken_from(&room.session, &room.homes, HERE, false, &shipped()).unwrap();
+    assert!(room.at(".agents/skills/mine/SKILL.md").is_file());
+    assert!(room.at(".kiro/skills/mine/SKILL.md").is_file());
+    assert!(!room.at(".agents/skills/tisty").exists());
+    assert!(!room.at(".kiro/skills/consolidate").exists());
 }

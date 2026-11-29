@@ -8,6 +8,16 @@ export const SKILLED: Record<string, string> = {
   "gemini-cli": "gemini",
   copilot: "copilot",
   "deepseek-harness": "dsh",
+  opencode: "opencode",
+  kilo: "kilo",
+  factory: "factory",
+  amp: "amp",
+  qwen: "qwen",
+  roo: "roo",
+  windsurf: "windsurf",
+  kiro: "kiro",
+  cline: "cline",
+  antigravity: "antigravity",
 };
 
 export const SKILLS_DECLINED = "tisty-skills";

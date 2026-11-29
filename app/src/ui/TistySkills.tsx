@@ -4,6 +4,7 @@ import { landingSaid, leftAsIs } from "../agentsAmiss";
 import { markOffered, SKILLED, SKILLS_DECLINED } from "../agentsOffered";
 import {
   AGENTS_CHANGED,
+  type TistyLanding,
   type TistySkills,
   tistySkills,
   tistySkillsLeftover,
@@ -25,11 +26,22 @@ const NAMES: Record<string, string> = {
   gemini: "Gemini",
   cursor: "Cursor",
   dsh: "DeepSeek Harness",
+  opencode: "OpenCode",
+  kilo: "Kilo Code",
+  factory: "Factory Droid",
+  amp: "Amp",
+  qwen: "Qwen Code",
+  roo: "Roo Code",
+  windsurf: "Windsurf",
+  kiro: "Kiro",
+  cline: "Cline",
+  antigravity: "Antigravity",
 };
 
-const SHARED = new Set(["codex", "copilot", "gemini", "dsh", "cursor"]);
+const shared = (one: TistyLanding): boolean => one.readers.length > 1;
 
-const sharedName = [...SHARED].map((id) => NAMES[id] ?? id).join(" · ");
+const readersName = (one: TistyLanding): string =>
+  (shared(one) ? one.readers : [one.assistant]).map((id) => NAMES[id] ?? id).join(" · ");
 
 const skillSaid = (name: string, about: string | null): string => {
   const key = `tistySkill_${name}` as Word;
@@ -76,11 +88,7 @@ export const teaches = (all: readonly Wired[], skills: TistySkills | null | unde
   });
 
 export const agentsTaught = (skills: TistySkills): string[] => [
-  ...new Set(
-    skills.landing.map((one) =>
-      SHARED.has(one.assistant) ? sharedName : (NAMES[one.assistant] ?? one.assistant),
-    ),
-  ),
+  ...new Set(skills.landing.map(readersName)),
 ];
 
 export function useTistySkills() {
@@ -160,20 +168,20 @@ function HowToUse({ skills }: Readonly<{ skills: TistySkills }>) {
 }
 
 function Where({ skills }: Readonly<{ skills: TistySkills }>) {
-  const folders = new Map<string, { at: string; standing: string[] }>();
+  const folders = new Map<string, { at: string; first: TistyLanding; standing: string[] }>();
   for (const one of skills.landing) {
     const at = folderOf(one.at);
-    const seen = folders.get(one.assistant) ?? { at, standing: [] };
+    const seen = folders.get(one.assistant) ?? { at, first: one, standing: [] };
     seen.standing.push(one.standing);
     folders.set(one.assistant, seen);
   }
   return (
     <ul className="mt-1.5 flex flex-col gap-1.5 rounded-[10px] border border-hair bg-panel px-3 py-2">
       {[...folders]
-        .sort(([a], [b]) => Number(SHARED.has(a)) - Number(SHARED.has(b)))
+        .sort(([, a], [, b]) => Number(shared(a.first)) - Number(shared(b.first)))
         .map(([id, seen]) => {
           const worst = seen.standing.find((one) => one !== "upToDate" && one !== "wrote");
-          const named = SHARED.has(id) ? sharedName : NAMES[id];
+          const named = readersName(seen.first);
           return (
             <li key={id} className="text-[12.5px]">
               <div className="flex items-center gap-2">
@@ -186,7 +194,7 @@ function Where({ skills }: Readonly<{ skills: TistySkills }>) {
               <span className="block pl-[22px] font-mono text-[11.5px] break-all text-faint">
                 {seen.at}
               </span>
-              {SHARED.has(id) && (
+              {shared(seen.first) && (
                 <span className="block pl-[22px] text-[11.5px] text-soft">
                   {t("tistySkillsShared")}
                 </span>
@@ -340,13 +348,13 @@ const LINE = {
   tistySkillsRowNone: "border-line text-soft",
 } as const;
 
-const landsFor = (agent: string) => (assistant: string) =>
-  SHARED.has(agent) ? SHARED.has(assistant) : assistant === agent;
+const landsFor = (agent: string) => (one: TistyLanding) =>
+  one.readers.includes(agent) || one.assistant === agent;
 
 function lineSaid(agent: string, skills: TistySkills): keyof typeof LINE | undefined {
   if (skills.plugged.includes(agent)) return "tistySkillsRowPlugged";
   if (!skills.on) return undefined;
-  const here = skills.landing.filter((one) => landsFor(agent)(one.assistant));
+  const here = skills.landing.filter(landsFor(agent));
   if (here.length === 0) return "tistySkillsRowNone";
   if (here.some((one) => one.standing === "write")) return "tistySkillsRowBehind";
   const whole = !leftAsIs(skills, landsFor(agent)) && !yours(skills);
