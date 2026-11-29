@@ -870,3 +870,89 @@ fn refusal_and_hint_prose_matches_consolidated_surface() {
     );
     assert!(refused(&replace_done) && text_of(&replace_done).contains("`task_note`"));
 }
+
+#[test]
+fn remaining_refusal_and_hint_branches_match_consolidated_surface() {
+    let served = Served::new();
+    let person = served.person();
+
+    let doc = person.writes_doc("# Spec\n\n| Name | Count |\n| --- | --- |\n| A | 1 |\n");
+    let extra = person.writes_doc("# Extra\n\nBody.\n");
+    let task = person.captures("Surface task").to_string();
+
+    // brain.rs: doc and task together
+    let both = served.call("workspace_read", json!({ "doc": doc, "task": task }));
+    assert!(refused(&both) && text_of(&both).contains("`workspace_read`"));
+
+    // ideas.rs: empty Ideas sheet glance
+    person.writes_doc("---\nview: notes\nbrainstorm: on\n---\n\n# Ideas\n\n");
+    let empty_ideas = served.call("workspace_catch_up", json!({}));
+    assert!(!refused(&empty_ideas), "{empty_ideas}");
+    assert!(text_of(&empty_ideas).contains("`workspace_guide`"));
+
+    // editing.rs: non-string content reaches editing.rs:88
+    let no_content = served.call(
+        "doc_edit",
+        json!({ "doc": doc, "mode": "patch", "content": 4 }),
+    );
+    assert!(refused(&no_content) && text_of(&no_content).contains("`content`"));
+
+    // paging.rs: missing docs, empty position, conflicting anchors, bad position, multi-doc position
+    let no_docs = served.call(
+        "doc_organize",
+        json!({ "action": "add_page", "parent": doc }),
+    );
+    assert!(refused(&no_docs) && text_of(&no_docs).contains("`docs`"));
+
+    let empty_pos = served.call(
+        "doc_organize",
+        json!({ "action": "add_page", "docs": [extra], "parent": doc, "position": "" }),
+    );
+    assert!(refused(&empty_pos) && text_of(&empty_pos).contains("`position`"));
+
+    let two_sides = served.call(
+        "doc_organize",
+        json!({ "action": "add_page", "docs": [extra], "parent": doc, "after": extra, "position": "first" }),
+    );
+    assert!(refused(&two_sides) && text_of(&two_sides).contains("`position`"));
+
+    let bad_pos = served.call(
+        "doc_organize",
+        json!({ "action": "add_page", "docs": [extra], "parent": doc, "position": "middle" }),
+    );
+    assert!(refused(&bad_pos) && text_of(&bad_pos).contains("`position`"));
+
+    let extra_two = person.writes_doc("# Extra Two\n\nBody.\n");
+    let multi_pos = served.call(
+        "doc_organize",
+        json!({ "action": "add_page", "docs": [extra, extra_two], "parent": doc, "position": "first" }),
+    );
+    assert!(refused(&multi_pos) && text_of(&multi_pos).contains("`docs`"));
+
+    // tabling.rs: add_row missing values and set_type unknown type
+    let no_values = served.call(
+        "doc_edit_table",
+        json!({ "doc": doc, "table": 1, "action": "add_row" }),
+    );
+    assert!(refused(&no_values) && text_of(&no_values).contains("`add_row`"));
+
+    let bad_type = served.call(
+        "doc_edit_table",
+        json!({ "doc": doc, "table": 1, "action": "set_type", "column": "Count", "type": "bogus" }),
+    );
+    assert!(refused(&bad_type) && text_of(&bad_type).contains("`workspace_guide`"));
+
+    // chores.rs: adding/ticking on a resolved task
+    let added = served.call(
+        "task_edit_steps",
+        json!({ "action": "add", "task": task, "steps": ["First step"] }),
+    );
+    assert!(!refused(&added), "{added}");
+    // task resolution with an unticked step names the consolidated tools
+    let done = served.call(
+        "task_resolve",
+        json!({ "task": task, "outcome": "done", "body": "Verified" }),
+    );
+    assert!(refused(&done), "{done}");
+    assert!(text_of(&done).contains("`task_note`"), "{done}");
+}
