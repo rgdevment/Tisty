@@ -1,9 +1,14 @@
 name: CodeQL
 
-# What this finds stops no merge, and every pull request paid thirteen minutes for it: it reads main on each push and once a week.
+# It reads main on each push and weekly, and a fork's pull request before it lands; the owner's skip its thirteen minutes.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "assets/**"
+  pull_request:
     paths-ignore:
       - "**/*.md"
       - "docs/**"
@@ -16,11 +21,14 @@ permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
+    if: >-
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
