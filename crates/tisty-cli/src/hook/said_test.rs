@@ -221,6 +221,7 @@ fn every_client_id_reads_back() {
         Client::Qwen,
         Client::Factory,
         Client::OpenCode,
+        Client::Devin,
     ] {
         assert_eq!(Client::named(client.id()), Some(client));
     }
@@ -230,6 +231,8 @@ fn every_client_id_reads_back() {
     assert_eq!(Client::Factory.id(), "factory");
     assert_eq!(Client::OpenCode.id(), "opencode");
     assert_eq!(Client::named("opencode"), Some(Client::OpenCode));
+    assert_eq!(Client::Devin.id(), "devin");
+    assert_eq!(Client::named("devin"), Some(Client::Devin));
     assert_eq!(Client::named("windsurf"), None);
 }
 
@@ -477,4 +480,107 @@ fn opencodes_lowercase_write_counts_as_an_edit_and_its_shell_does_not() {
         );
     }
     assert!(!heard(json!({ "session_id": "o", "tool_name": "bash" })).edits());
+}
+
+#[test]
+fn devin_is_told_denied_and_handed_back_in_its_own_shape() {
+    assert_eq!(
+        parsed(&Client::Devin.started("hi")),
+        json!({ "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": "hi",
+        } })
+    );
+    assert_eq!(
+        parsed(&Client::Devin.denied("why")),
+        json!({ "decision": "block", "reason": "why" })
+    );
+    assert_eq!(
+        parsed(&Client::Devin.after_shell("did you finish?").unwrap()),
+        json!({ "hookSpecificOutput": {
+            "hookEventName": "PostToolUse",
+            "additionalContext": "did you finish?",
+        } })
+    );
+    assert_eq!(
+        parsed(&Client::Devin.handed_back("why")),
+        json!({ "decision": "block", "reason": "why" })
+    );
+}
+
+fn hosted(client: Client, stdin: Value, set: &[&str]) -> Client {
+    let set = set.to_vec();
+    client.hosted(&heard(stdin), move |name| set.contains(&name))
+}
+
+#[test]
+fn claude_code_inside_devin_is_devin_only_with_its_variable_none_of_claudes_and_no_transcript() {
+    let devin_stdin = json!({ "session_id": "d", "tool_name": "exec" });
+    let claude_stdin = json!({ "session_id": "d", "transcript_path": "/t.jsonl" });
+    let both = ["DEVIN_PROJECT_DIR", "CLAUDE_PROJECT_DIR"];
+
+    assert_eq!(
+        hosted(
+            Client::ClaudeCode,
+            devin_stdin.clone(),
+            &["DEVIN_PROJECT_DIR"]
+        ),
+        Client::Devin
+    );
+    assert_eq!(
+        hosted(Client::ClaudeCode, devin_stdin.clone(), &[]),
+        Client::ClaudeCode
+    );
+    assert_eq!(
+        hosted(
+            Client::ClaudeCode,
+            devin_stdin.clone(),
+            &["CLAUDE_PROJECT_DIR"]
+        ),
+        Client::ClaudeCode
+    );
+    assert_eq!(
+        hosted(Client::ClaudeCode, devin_stdin, &both),
+        Client::ClaudeCode
+    );
+    assert_eq!(
+        hosted(
+            Client::ClaudeCode,
+            claude_stdin.clone(),
+            &["DEVIN_PROJECT_DIR"]
+        ),
+        Client::ClaudeCode
+    );
+    assert_eq!(
+        hosted(Client::ClaudeCode, claude_stdin, &both),
+        Client::ClaudeCode
+    );
+}
+
+#[test]
+fn no_other_client_ever_becomes_devin() {
+    for client in [
+        Client::Cursor,
+        Client::Copilot,
+        Client::GeminiCli,
+        Client::Codex,
+        Client::Antigravity,
+        Client::Qwen,
+        Client::Factory,
+        Client::OpenCode,
+        Client::Devin,
+    ] {
+        let said = hosted(client, json!({ "session_id": "d" }), &["DEVIN_PROJECT_DIR"]);
+        assert_eq!(said, client, "{}", client.id());
+    }
+}
+
+#[test]
+fn devins_tool_names_and_its_mcp_tools_are_read() {
+    assert!(heard(json!({ "session_id": "d", "tool_name": "write" })).edits());
+    assert!(!heard(json!({ "session_id": "d", "tool_name": "exec" })).edits());
+    let tool = heard(json!({ "session_id": "d", "tool_name": "mcp__tisty__task_create" }));
+    assert_eq!(tool.tisty_tool(), Some("task_create"));
+    assert!(!heard(json!({ "session_id": "d" })).kept_a_transcript());
+    assert!(heard(json!({ "transcript_path": "x" })).kept_a_transcript());
 }

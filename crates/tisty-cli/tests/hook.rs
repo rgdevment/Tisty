@@ -34,6 +34,8 @@ impl Home {
             .env("TZ", "America/Santiago")
             .env("LANG", "en_US.UTF-8")
             .env_remove("LC_ALL")
+            .env_remove("DEVIN_PROJECT_DIR")
+            .env_remove("CLAUDE_PROJECT_DIR")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -976,4 +978,186 @@ fn opencode_calling_a_tisty_tool_that_writes_lets_its_turn_end() {
     home.hook("opencode", "tool", &create);
 
     assert_eq!(stopped(&home, "opencode", &in_session("s-owrote")), "");
+}
+
+impl Home {
+    fn hook_with(&self, client: &str, moment: &str, heard: &Value, claude_dir: bool) -> Output {
+        let mut tisty = self.tisty(&["hook", client, moment]);
+        tisty.env("DEVIN_PROJECT_DIR", self.home.path());
+        match claude_dir {
+            true => tisty.env("CLAUDE_PROJECT_DIR", self.home.path()),
+            false => tisty.env_remove("CLAUDE_PROJECT_DIR"),
+        };
+        let mut child = tisty.spawn().unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(heard.to_string().as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    }
+
+    fn hook_in_devin(&self, client: &str, moment: &str, heard: &Value) -> Output {
+        self.hook_with(client, moment, heard, false)
+    }
+}
+
+fn devin_write_outside(session: &str) -> Value {
+    json!({
+        "session_id": session,
+        "hook_event_name": "PreToolUse",
+        "prompt_id": "p1",
+        "tool_name": "write",
+        "tool_input": { "file_path": outside_file(), "content": "x" },
+    })
+}
+
+#[test]
+fn claude_code_hook_run_inside_devin_denies_in_devins_words_once() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let heard = devin_write_outside("s-devin-in");
+
+    let first = home.hook_in_devin("claude-code", "before", &heard);
+    let second = home.hook_in_devin("claude-code", "before", &heard);
+
+    assert!(first.status.success(), "{first:?}");
+    let denied: Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert_eq!(denied["decision"], "block", "{denied}");
+    assert!(denied["reason"].is_string(), "{denied}");
+    assert!(denied.get("hookSpecificOutput").is_none(), "{denied}");
+    assert!(
+        second.status.success() && second.stdout.is_empty(),
+        "{second:?}"
+    );
+}
+
+#[test]
+fn claude_code_hook_with_a_transcript_stays_claude_even_with_devins_variable_set() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let mut heard = devin_write_outside("s-claude-in");
+    heard["transcript_path"] = json!("/t/transcript.jsonl");
+
+    let first = home.hook_in_devin("claude-code", "before", &heard);
+
+    assert!(first.status.success(), "{first:?}");
+    let denied: Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert_eq!(
+        denied["hookSpecificOutput"]["permissionDecision"], "deny",
+        "{denied}"
+    );
+    assert!(denied.get("decision").is_none(), "{denied}");
+}
+
+#[test]
+fn claude_code_hook_without_devins_variable_and_without_a_transcript_stays_claude() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+
+    let first = home.hook("claude-code", "before", &devin_write_outside("s-plain"));
+
+    let denied: Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert_eq!(denied["hookSpecificOutput"]["permissionDecision"], "deny");
+}
+
+#[test]
+fn claude_code_hook_with_both_projects_variables_stays_claude() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+
+    let out = home.hook_with(
+        "claude-code",
+        "before",
+        &devin_write_outside("s-both"),
+        true,
+    );
+
+    let denied: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(denied["hookSpecificOutput"]["permissionDecision"], "deny");
+}
+
+#[test]
+fn devin_is_denied_a_new_text_file_outside_through_its_own_name() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+
+    let first = home.hook("devin", "before", &devin_write_outside("s-devin"));
+
+    assert!(first.status.success(), "{first:?}");
+    let denied: Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert_eq!(denied["decision"], "block", "{denied}");
+}
+
+#[test]
+fn devin_starts_knowing_the_workspace_and_exits_zero() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+
+    let out = home.hook(
+        "devin",
+        "start",
+        &json!({ "session_id": "s-devin-start", "source": "startup" }),
+    );
+
+    assert!(out.status.success(), "{out:?}");
+    assert!(!context(&out).is_empty());
+}
+
+#[test]
+fn devin_is_told_what_it_finished_after_an_exec_push_once() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let push = json!({ "session_id": "s-devin-push", "tool_name": "exec",
+                       "tool_input": { "command": "git push" } });
+
+    let after = said(&home.hook("devin", "shell", &push));
+    let told: Value = serde_json::from_str(&after).unwrap();
+
+    assert_eq!(told["hookSpecificOutput"]["hookEventName"], "PostToolUse");
+    assert!(
+        told["hookSpecificOutput"]["additionalContext"]
+            .as_str()
+            .unwrap()
+            .contains(PUBLISHED),
+        "{told}"
+    );
+    assert_eq!(said(&home.hook("devin", "shell", &push)), "");
+}
+
+#[test]
+fn devin_is_handed_its_turn_back_once_and_a_second_stop_for_the_same_event_stays_silent() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let edit = json!({ "session_id": "s-devin-edit", "tool_name": "write",
+                       "tool_input": { "file_path": "a.rs", "content": "x" } });
+
+    let edited = home.hook("devin", "tool", &edit);
+    let stopped = home.hook("devin", "stop", &in_session("s-devin-edit"));
+    let twin = home.hook_in_devin("claude-code", "stop", &in_session("s-devin-edit"));
+    let again = home.hook(
+        "devin",
+        "stop",
+        &json!({ "session_id": "s-devin-edit", "stop_hook_active": true }),
+    );
+
+    assert!(edited.status.success() && edited.stdout.is_empty());
+    let handed: Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    assert_eq!(handed["decision"], "block", "{handed}");
+    assert!(twin.status.success() && twin.stdout.is_empty(), "{twin:?}");
+    assert!(again.status.success() && again.stdout.is_empty());
+}
+
+#[test]
+fn two_hooks_for_one_start_in_devin_give_one_context() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let start = json!({ "session_id": "s-devin-twice", "source": "startup" });
+
+    let first = home.hook("devin", "start", &start);
+    let twin = home.hook_in_devin("claude-code", "start", &start);
+
+    assert!(!context(&first).is_empty());
+    assert!(twin.status.success() && twin.stdout.is_empty(), "{twin:?}");
 }

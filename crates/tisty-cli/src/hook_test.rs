@@ -622,3 +622,300 @@ fn opencode_is_silent_with_the_switch_off_or_the_door_closed() {
         assert_eq!(said_by(&home, Client::OpenCode, "stop", ending, 4), None);
     }
 }
+
+const SECOND: i128 = 1_000_000_000;
+
+fn devin_stop(session: &str, again: bool) -> Value {
+    json!({ "session_id": session, "stop_hook_active": again })
+}
+
+fn devin_edit(home: &Home, session: &str, at: i128) {
+    let edit = json!({ "session_id": session, "tool_name": "write" });
+    assert_eq!(said_by(home, Client::Devin, "tool", edit, at), None);
+}
+
+#[test]
+fn devin_asks_before_write_and_exec_and_hands_back_unwritten_turns() {
+    let home = home(LET_IN);
+    let at = nowhere().join("Docs").join("notes.md");
+    let write = json!({
+        "session_id": "d1",
+        "tool_name": "write",
+        "tool_input": { "file_path": at.display().to_string(), "content": "x" },
+    });
+    let first = parsed(said_by(&home, Client::Devin, "before", write.clone(), 1));
+    assert_eq!(
+        first,
+        json!({ "decision": "block", "reason": crate::mcp::FILE_LEFT_OUTSIDE })
+    );
+    assert_eq!(said_by(&home, Client::Devin, "before", write, 2), None);
+
+    let shell = json!({
+        "session_id": "d2",
+        "tool_name": "exec",
+        "tool_input": { "command": format!("echo x > \"{}\"", at.display()) },
+        "cwd": nowhere().display().to_string(),
+    });
+    let shell_ask = parsed(said_by(&home, Client::Devin, "before", shell, 3));
+    assert_eq!(shell_ask["decision"], "block");
+    assert!(shell_ask["reason"].is_string(), "{shell_ask}");
+
+    devin_edit(&home, "d3", 10);
+    let handed = parsed(said_by(
+        &home,
+        Client::Devin,
+        "stop",
+        devin_stop("d3", false),
+        20,
+    ));
+    assert_eq!(
+        handed,
+        json!({ "decision": "block", "reason": crate::mcp::TURN_LEFT_UNWRITTEN })
+    );
+
+    let write_tisty = json!({ "session_id": "d3", "tool_name": "mcp__tisty__task_create" });
+    assert_eq!(said_by(&home, Client::Devin, "tool", write_tisty, 25), None);
+    let ended = said_by(&home, Client::Devin, "stop", devin_stop("d3", false), 30);
+    assert_eq!(ended, None);
+}
+
+#[test]
+fn devin_writing_in_tisty_after_an_edit_lets_the_turn_end() {
+    let home = home(LET_IN);
+    devin_edit(&home, "d4", 10);
+    let write_tisty = json!({ "session_id": "d4", "tool_name": "mcp__tisty__task_create" });
+    assert_eq!(said_by(&home, Client::Devin, "tool", write_tisty, 15), None);
+
+    assert_eq!(
+        said_by(&home, Client::Devin, "stop", devin_stop("d4", false), 20),
+        None
+    );
+}
+
+#[test]
+fn devin_is_told_what_it_finished_once_per_turn_right_after_a_push() {
+    let home = home(LET_IN);
+    let push = json!({
+        "session_id": "d5",
+        "tool_name": "exec",
+        "tool_input": { "command": "git push" },
+    });
+
+    let told = parsed(said_by(&home, Client::Devin, "shell", push.clone(), 1));
+    assert_eq!(
+        told,
+        json!({ "hookSpecificOutput": {
+            "hookEventName": "PostToolUse",
+            "additionalContext": crate::mcp::PUBLISHED_ASK,
+        } })
+    );
+    assert_eq!(said_by(&home, Client::Devin, "shell", push, 2), None);
+    assert_eq!(
+        said_by(&home, Client::Devin, "stop", devin_stop("d5", false), 20),
+        None
+    );
+}
+
+#[test]
+fn devin_says_nothing_after_an_exec_that_does_not_publish() {
+    let home = home(LET_IN);
+    let status = json!({
+        "session_id": "d6",
+        "tool_name": "exec",
+        "tool_input": { "command": "git status" },
+    });
+
+    assert_eq!(said_by(&home, Client::Devin, "shell", status, 1), None);
+}
+
+#[test]
+fn a_stop_run_by_two_hooks_for_one_event_hands_back_once_and_does_not_end_the_turn() {
+    let home = home(LET_IN);
+    devin_edit(&home, "r1", 10);
+
+    let winner = said_by(
+        &home,
+        Client::Devin,
+        "stop",
+        devin_stop("r1", false),
+        20 * SECOND,
+    );
+    let loser = said_by(
+        &home,
+        Client::ClaudeCode,
+        "stop",
+        devin_stop("r1", false),
+        20 * SECOND + 1_000_000,
+    );
+
+    let handed = parsed(winner);
+    assert_eq!(handed["decision"], "block");
+    assert_eq!(handed["reason"], crate::mcp::TURN_LEFT_UNWRITTEN);
+    assert_eq!(loser, None);
+    let marks = Session::of(home.paths.cache(), "r1").marks();
+    assert_eq!(marks.ended, None);
+    assert_eq!(marks.handed, Some(20 * SECOND));
+}
+
+#[test]
+fn the_loser_of_the_race_reading_marks_before_the_winner_marked_does_not_end_the_turn() {
+    let home = home(LET_IN);
+    devin_edit(&home, "r2", 10);
+    let session = Session::of(home.paths.cache(), "r2");
+    let edited = session.marks().edited.unwrap();
+    assert!(session.claim(&format!("stop-{edited}")));
+
+    let loser = said_by(
+        &home,
+        Client::ClaudeCode,
+        "stop",
+        devin_stop("r2", false),
+        20 * SECOND,
+    );
+
+    assert_eq!(loser, None);
+    assert_eq!(session.marks().ended, None);
+}
+
+#[test]
+fn the_loser_of_the_race_reading_marks_after_the_winner_marked_handed_does_not_end_the_turn() {
+    let home = home(LET_IN);
+    devin_edit(&home, "r3", 10);
+    let session = Session::of(home.paths.cache(), "r3");
+    session.mark(Mark::Handed, 20 * SECOND);
+
+    let loser = said_by(
+        &home,
+        Client::ClaudeCode,
+        "stop",
+        devin_stop("r3", false),
+        20 * SECOND + 1_000_000,
+    );
+
+    assert_eq!(loser, None);
+    assert_eq!(session.marks().ended, None);
+}
+
+#[test]
+fn a_stop_that_continues_right_after_the_hand_back_still_ends_the_turn() {
+    let home = home(LET_IN);
+    devin_edit(&home, "r4", 10);
+    let handed = said_by(
+        &home,
+        Client::Devin,
+        "stop",
+        devin_stop("r4", false),
+        20 * SECOND,
+    );
+    assert!(handed.is_some());
+
+    let again = said_by(
+        &home,
+        Client::Devin,
+        "stop",
+        devin_stop("r4", true),
+        20 * SECOND + 1_000_000,
+    );
+
+    assert_eq!(again, None);
+    let marks = Session::of(home.paths.cache(), "r4").marks();
+    assert_eq!(marks.ended, Some(20 * SECOND + 1_000_000));
+}
+
+#[test]
+fn a_stop_ten_seconds_after_the_hand_back_is_not_silenced_and_ends_the_turn() {
+    let home = home(LET_IN);
+    devin_edit(&home, "r5", 10);
+    let handed = said_by(
+        &home,
+        Client::Devin,
+        "stop",
+        devin_stop("r5", false),
+        20 * SECOND,
+    );
+    assert!(handed.is_some());
+
+    let later = 30 * SECOND;
+    let late = said_by(&home, Client::Devin, "stop", devin_stop("r5", false), later);
+
+    assert_eq!(late, None);
+    let marks = Session::of(home.paths.cache(), "r5").marks();
+    assert_eq!(marks.ended, Some(later));
+}
+
+#[test]
+fn a_stop_just_inside_ten_seconds_after_the_hand_back_is_silenced_without_ending_the_turn() {
+    let home = home(LET_IN);
+    devin_edit(&home, "r6", 10);
+    said_by(
+        &home,
+        Client::Devin,
+        "stop",
+        devin_stop("r6", false),
+        20 * SECOND,
+    );
+
+    let near = 30 * SECOND - 1;
+    assert_eq!(
+        said_by(&home, Client::Devin, "stop", devin_stop("r6", false), near),
+        None
+    );
+    assert_eq!(Session::of(home.paths.cache(), "r6").marks().ended, None);
+}
+
+#[test]
+fn a_hand_back_of_an_earlier_turn_does_not_silence_the_stop_of_the_next() {
+    let home = home(LET_IN);
+    devin_edit(&home, "r7", 10);
+    said_by(
+        &home,
+        Client::Devin,
+        "stop",
+        devin_stop("r7", false),
+        20 * SECOND,
+    );
+    said_by(
+        &home,
+        Client::Devin,
+        "stop",
+        devin_stop("r7", true),
+        21 * SECOND,
+    );
+    let read = json!({ "session_id": "r7", "tool_name": "mcp__tisty__workspace_read" });
+    said_by(
+        &home,
+        Client::Devin,
+        "tool",
+        read,
+        21 * SECOND + 500_000_000,
+    );
+
+    devin_edit(&home, "r7", 22 * SECOND);
+    let next = said_by(
+        &home,
+        Client::Devin,
+        "stop",
+        devin_stop("r7", false),
+        23 * SECOND,
+    );
+
+    assert_eq!(parsed(next)["decision"], "block");
+}
+
+#[test]
+fn two_starts_of_one_session_and_source_in_the_same_half_minute_claim_one_context() {
+    let home = home(LET_IN);
+    let start = json!({ "session_id": "t1", "source": "startup" });
+    let session = Session::of(home.paths.cache(), "t1");
+    assert!(!session.claimed("start-startup-0"));
+
+    said_by(&home, Client::Devin, "start", start.clone(), 5 * SECOND);
+    assert!(session.claimed("start-startup-0"));
+    let second = said_by(&home, Client::ClaudeCode, "start", start, 6 * SECOND);
+
+    assert_eq!(second, None);
+    assert!(!session.claimed("start-resume-0"));
+    let resumed = json!({ "session_id": "t1", "source": "resume" });
+    said_by(&home, Client::Devin, "start", resumed, 7 * SECOND);
+    assert!(session.claimed("start-resume-0"));
+}

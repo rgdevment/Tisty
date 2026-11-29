@@ -509,3 +509,31 @@ fn opencodes_apply_patch_that_only_updates_leaves_nothing() {
 
     assert_eq!(leaving(heard, Some("apply_patch")), Leaving::Nothing);
 }
+
+#[test]
+fn devins_exec_leaves_its_command() {
+    let heard = json!({ "tool_input": { "command": "git push" }, "cwd": "/repo" });
+
+    assert_eq!(leaving(heard, Some("exec")), command("git push"));
+}
+
+#[test]
+fn devins_write_leaves_its_file_whichever_field_names_it() {
+    for field in ["file_path", "path"] {
+        let heard = json!({ "tool_input": { field: "/w/notes.md", "content": "x" } });
+
+        assert_eq!(
+            leaving(heard, Some("write")),
+            file("/w/notes.md"),
+            "{field}"
+        );
+    }
+}
+
+#[test]
+fn devins_exec_without_a_command_leaves_nothing() {
+    assert_eq!(
+        leaving(json!({ "tool_input": {} }), Some("exec")),
+        Leaving::Nothing
+    );
+}
