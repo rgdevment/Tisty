@@ -168,7 +168,10 @@ fn ended(
         session.mark(Mark::Handed, at);
         return Some(client.handed_back(crate::mcp::TURN_LEFT_UNWRITTEN));
     }
-    if !heard.again() && handed_beside(&marks, at) {
+    if matches!(client, Client::ClaudeCode | Client::Devin)
+        && !heard.again()
+        && handed_beside(&marks, at)
+    {
         return None;
     }
     if !heard.again()

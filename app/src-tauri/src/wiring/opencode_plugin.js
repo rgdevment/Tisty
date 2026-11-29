@@ -28,6 +28,7 @@ const asked = (moment, heard) =>
       clearTimeout(timer);
       resolve(null);
     });
+    child.stdout.setEncoding("utf8");
     child.stdout.on("data", (chunk) => {
       said += chunk;
     });
@@ -49,6 +50,7 @@ export const TistyHooks = async ({ client, directory } = {}) => {
   const opened = new Map();
   const children = new Set();
   const handed = new Set();
+  const agents = new Map();
 
   const heard = (input, args) => ({
     session_id: input?.sessionID,
@@ -71,19 +73,30 @@ export const TistyHooks = async ({ client, directory } = {}) => {
 
   const followed = (id, text) => {
     const prompt = client?.session?.prompt;
-    if (typeof prompt !== "function") return;
+    const agent = agents.get(id);
+    if (typeof prompt !== "function" || !agent) return;
     handed.add(id);
     Promise.resolve()
       .then(() =>
         prompt.call(client.session, {
           path: { id },
-          body: { parts: [{ type: "text", text, synthetic: true }] },
+          body: { agent, parts: [{ type: "text", text, synthetic: true }] },
         }),
       )
+      .then((answer) => {
+        if (answer?.error) handed.delete(id);
+      })
       .catch(() => handed.delete(id));
   };
 
   return {
+    "chat.message": async (input) => {
+      try {
+        if (input?.sessionID && typeof input?.agent === "string") {
+          agents.set(input.sessionID, input.agent);
+        }
+      } catch {}
+    },
     "experimental.chat.system.transform": async (input, output) => {
       try {
         const id = input?.sessionID;
