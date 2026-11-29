@@ -40,5 +40,5 @@ jobs:
             passed on a pull request from a fork, because the analysis runs on main once the change
             is merged. Meanwhile,
             [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md) lists what
-            CI runs and how to run it on your machine, and the CLA check asks you to sign once.
+            CI runs and how to run it on your machine, and the CLA check asks you to sign.
         run: gh pr comment "$NUMBER" --body "$WELCOME"

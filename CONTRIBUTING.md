@@ -16,7 +16,7 @@ waste of your evening. Asking first costs nothing.
 
 Tisty is released under the AGPL-3.0 **and** offered under separate
 [commercial terms](docs/COMMERCIAL.md) to organisations that cannot comply
-with it. Because of that dual model, every contributor signs a one-time
+with it. Because of that dual model, every contributor signs the
 [CLA](CLA.md) before their code can be merged. Offering commercial terms
 requires the right to license the whole codebase that way, and that right has
 to come from each author explicitly.
@@ -32,7 +32,9 @@ I have read the CLA Document and I hereby sign the CLA
 ```
 
 That is it — every later Pull Request from the same account is covered, and so
-is anything you sent before signing.
+is anything you sent before signing. If a later version of the CLA needs a new
+signature, the bot asks again on your next Pull Request, and the same comment
+signs it.
 
 **Code in an issue or in a review suggestion counts too.** The bot only watches
 Pull Requests, so those routes reach the codebase without passing it. If you
