@@ -8,8 +8,8 @@
 
 ## How it was checked
 
-<!-- What you ran or tried by hand. CI runs the whole suite. -->
+<!-- What you ran or tried by hand, on which system (Windows / macOS),
+and what you could not check. CI runs the whole suite. -->
 
 - [ ] The issue was discussed first, if this is more than a bug fix
 - [ ] Both languages carry the same texts
-- [ ] I signed the [CLA](../CLA.md), or I will when the bot asks

@@ -40,8 +40,14 @@ have not signed, keep such snippets to a description of the fix rather than the
 patch itself, and a maintainer will write it.
 
 **Other people's work keeps its credit.** If what you send includes something
-you did not write, or a tool wrote it for you, the CLA asks you to say what it
-is and under what licence, and its notices stay with it.
+you did not write, or something a tool reproduced from someone else's work, the
+CLA asks you to say what it is and under what licence, and its notices stay
+with it.
+
+**Tools are welcome; the author answers for the result.** Write with whatever
+helps you: section 4 of the CLA puts the responsibility for what you submit on
+you. Commits still carry no trailers, so if a tool adds one, drop it before you
+push.
 
 **In return, the project commits that:**
 
@@ -58,7 +64,22 @@ requires the agreement.
 
 ## Development setup
 
-Rust 1.97 or newer, on macOS or Windows. Everything else comes from `rustup`.
+You need, on macOS or Windows:
+
+- Rust 1.97 or newer through `rustup`, which reads `rust-toolchain.toml`
+- `cargo-nextest` and `cargo-deny` (`cargo install --locked cargo-nextest cargo-deny`)
+- Node 22 or newer, which is what CI runs
+- Bash: the hooks and the scripts are Bash, so on Windows that is Git Bash
+
+Working from a fork, add this repository beside it as `upstream`, and start
+each branch from its `main`:
+
+```sh
+git remote add upstream https://github.com/rgdevment/Tisty.git
+git fetch upstream
+git switch --no-track -c fix/what-it-fixes upstream/main
+```
+
 The window carries the `tisty` binary as a sidecar, and Tauri will not compile
 the workspace until that binary is in place, so the first step builds it and
 copies it there — and again whenever you change that binary or the MCP server:
@@ -69,9 +90,9 @@ cargo build
 cargo nextest run --workspace   # or: cargo test
 ```
 
-Before opening a pull request, run what CI runs. `npm run check` does all of it
-in one go, stopping at the first thing that fails; `npm run check:quick` leaves
-the tests to CI. Step by step, it is:
+Before opening a pull request, run what CI runs, once the sidecar is in place.
+`npm run check` does all of it in one go, stopping at the first thing that
+fails; `npm run check:quick` leaves the tests to CI. Step by step, it is:
 
 ```sh
 cargo fmt --all --check
@@ -88,11 +109,14 @@ npm run lint --workspace app && npm run build --workspace app && npm test --work
 node app/scripts/windows-apart.mjs && node app/scripts/light-viewer.mjs   # after the build
 npm test --workspace tisty-light-viewer
 npm run notices   # must leave THIRD-PARTY-*.md unchanged
+bash scripts/rules.sh
 ```
 
-The last one rewrites the third-party notices from the lockfiles. CI runs it on
-every pull request and fails if anything moved, so a dependency you add or bump
-comes with the notices it changes.
+`npm run notices` rewrites the third-party notices from the lockfiles. CI runs
+it on every pull request and fails if anything moved, so a dependency you add or
+bump comes with the notices it changes. The commits are the one thing
+`npm run check` leaves out: `bash scripts/commits.sh upstream/main..HEAD` weighs
+the ones on your branch, or `origin/main..HEAD` when you work without a fork.
 
 CI runs the test suite on Windows and macOS. Path separators, line
 endings, case sensitivity and file locking only diverge at runtime, so a green
@@ -102,6 +126,14 @@ The SonarCloud analysis needs a token that a pull request from a fork, or one
 Dependabot opens, is never given. For those the job is skipped and GitHub shows
 it as passed; every other check still runs, and the analysis runs on `main`
 once the change is merged, which is where a finding is read.
+
+**Opening the pull request.** Say what changes for the person using Tisty, how
+you checked it and on which system, and what you could not check: if you have
+only Windows or only macOS, say so, and CI covers the other. On your first pull
+request the checks wait for a maintainer to start them, so they show as waiting
+until then; once one of yours is merged, the next ones run on their own. The
+lines you change go through mutation testing, and a mutant that survives on one
+of them is reported in the Mutants check rather than refused.
 
 Building an **installer** needs nothing more than `npm run tauri build`: the
 updater's signature is made later, in the release pipeline, over what ships.
@@ -128,6 +160,19 @@ and anything the core prints leaks into the GUI as garbage.
 was retired: `tisty mcp` and `tisty --version` are all it answers, and every
 other command says so and sends the person to the window. A feature is done
 when the core and the window have it; no command comes back to carry it.
+
+## What stays out of the repository
+
+A pull request carries the change and nothing about how it was made:
+
+- No configuration for your own tools: editor or IDE settings, instruction
+  files or folders that your tools read, local server settings.
+- No working notes: plans, audits, task lists, migration write-ups.
+
+Keep them out with your global gitignore or `.git/info/exclude`, not with this
+repository's `.gitignore`. What the project shares on purpose
+(`.editorconfig`, `rust-toolchain.toml`, `.config/nextest.toml`, `hooks/`) is
+already here.
 
 ## The look
 
@@ -182,13 +227,15 @@ A commit is one line in English, `type(scope): change`, where the type is one
 of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`,
 `chore` or `revert`, and the scope, when it helps, names the part it touches:
 `fix(sync):`, `feat(ui):`, `docs:`. Nothing goes under it — no body, no
-trailers, no co-authors or sign-offs. The *why* belongs in the pull request; the
-*what* is already in the patch. Keep it to 120 characters at most: CI refuses a
-longer one, and a commit with lines under it.
+trailers, no co-authors or sign-offs. The *what* is already in the patch, and
+anything else you want to say goes in the pull request. Keep it to 112
+characters at most, so the number the squash adds still fits in 120: CI refuses
+a longer one, and a commit with lines under it.
 
 Pull requests are squashed, and the squash keeps the pull request's title, so
 that title — with the number GitHub adds after it, `(#123)` — is the subject
 that reaches `main`, and CI holds it to the same shape and the same length.
+Its description is yours: the squash leaves it out of the history.
 
 A branch says the same thing before its first commit: `kind/what`, in lowercase,
 where the kind is one of the types above or `hotfix` or `release`, as in
@@ -221,23 +268,8 @@ them. That is seconds, and between them they are most of what turns CI red.
 a rebase. `pre-push` weighs the name each branch takes on the remote and the
 subjects of everything you are about to send; the conventions ran in
 `pre-commit`, though not on what a rebase rewrote, and the Rules workflow runs
-them all again on the pull request. When what you send is a tag it asks
-`scripts/news.sh` whether `app/src/news.json` says what changed in that version:
-the window an update opens with is the only place the app says it. A candidate
-is exempt, and so is a patch whose minor release already has its entry, since
-the window tells that release's news again. It also asks `scripts/posts.mjs`
-whether `docs/posts.json` has a post waiting: a queue, in order, of what to tell
-on X and Bluesky in English, which both translate for their readers. Each post
-tells a real problem in the first person, then what was done about it, and ends
-on a question to whoever reads; a capture goes with it only when it shows what
-the post tells. Each stable release after `since` takes the next one, counted
-from the stable tags, so nothing has to be marked as sent; X gets it without its
-closing link, which would cost its API about thirteen times more. A candidate
-posts nothing, and in CI an empty queue only turns that last job red: the
-release itself goes out.
-`node scripts/posts.mjs preview <version>` shows what each network would get.
-The Posts workflow, run by hand from main, sends the pinned post with its reply,
-or any post of the queue by its id, with the keys of the `posts` environment.
+them all again on the pull request. When what you send is a tag it also checks
+what a release needs, which [RELEASING](docs/RELEASING.md) describes.
 Nothing slower goes in any of them: the suite, the build and the markdown lint
 are minutes, and they belong to CI.
 
