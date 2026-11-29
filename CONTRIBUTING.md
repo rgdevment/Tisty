@@ -147,6 +147,12 @@ everything else work the same.
 **Code, identifiers, comments, test names and error messages are in English.**
 Conversations and issues can be in Spanish or English.
 
+**The Spanish a person reads is neutral, with «tú».** No voseo and nothing
+peninsular: *presiona* for a button, *agregar*, *archivo*, *computadora*.
+`scripts/rules.sh` refuses the words `.github/not-this-spanish.txt` lists. The
+guide inside the app is left out of it until it is next read and signed for a
+release.
+
 **Comments default to none.** Write one only for a non-obvious *why* that would
 surprise a future reader: a hidden constraint, a workaround, a subtle
 invariant. Never to narrate what the code already says, and never to record

@@ -39,7 +39,7 @@ Después de instalar, **Resumen** te propone cinco pasos, cada uno con **Ir ›*
 
 El título cuenta lo hecho, **Deja Tisty a tu medida · 1 de 5**, y cada paso hecho queda tachado con un ✓. Cuando terminas los cuatro primeros, la lista se va sola: el quinto es opcional y no la retiene.
 
-**Ejemplo.** Marisol instala Tisty en su portátil nuevo y, en la bienvenida, elige **Solo en este equipo**. Al abrir Configuración ve **Deja Tisty a tu medida · 1 de 5**: el paso 1 ya está tachado, porque quedarse en este equipo también es elegir. Pulsa **Ir ›** en el paso 2, crea su frase en **Seguridad** y vuelve: ahora dice **2 de 5**. Hace su respaldo, escribe «Marisol» como alias y la lista desaparece, aunque todavía no conecta ningún agente.
+**Ejemplo.** Marisol instala Tisty en su portátil nuevo y, en la bienvenida, elige **Solo en este equipo**. Al abrir Configuración ve **Deja Tisty a tu medida · 1 de 5**: el paso 1 ya está tachado, porque quedarse en este equipo también es elegir. Presiona **Ir ›** en el paso 2, crea su frase en **Seguridad** y vuelve: ahora dice **2 de 5**. Hace su respaldo, escribe «Marisol» como alias y la lista desaparece, aunque todavía no conecta ningún agente.
 
 ### Por atender
 
@@ -64,7 +64,7 @@ Cuando no queda nada, dice **Nada pide tu atención.** con un punto verde. Esa f
 
 Debajo puede quedar una línea que no pide nada: **Tus agentes pueden usar los hooks y las skills de Tisty · Opcional**, o solo los hooks, o solo las skills, con **Ver** y **Ahora no**. Sale con la puerta abierta, cuando le faltan a un agente que ya tenías conectado, sin que se le ofrecieran al conectarlo, y ninguno dejó de encontrar Tisty. No cuenta en ningún número y convive con **Nada pide tu atención.** **Ver** te lleva al recuadro de **Agentes** donde se agregan; **Ahora no** la quita de aquí y de allá.
 
-**Ejemplo.** Jaime vuelve de vacaciones y abre Configuración. **Por atender · 2** dice **Tu frase todavía no está confirmada** y **Tu último respaldo es de lun, 5 oct 11:47**, y en la columna **Seguridad** y **Copias** llevan un 1. **Crear respaldo ›** lo deja en **Guardar una copia**, con la fila resaltada un momento; pulsa **Crear respaldo…**, guarda el archivo en su disco externo y, de vuelta en **Resumen**, queda una sola cosa.
+**Ejemplo.** Jaime vuelve de vacaciones y abre Configuración. **Por atender · 2** dice **Tu frase todavía no está confirmada** y **Tu último respaldo es de lun, 5 oct 11:47**, y en la columna **Seguridad** y **Copias** llevan un 1. **Crear respaldo ›** lo deja en **Guardar una copia**, con la fila resaltada un momento; presiona **Crear respaldo…**, guarda el archivo en su disco externo y, de vuelta en **Resumen**, queda una sola cosa.
 
 Cada una de estas cosas sale también en su fila, como nota ámbar **Atención** (lo de tus agentes, en el recuadro de [Agentes](#agentes)): es la misma, no otra, y al resolverla se va de las dos partes y del número de la columna a la vez. Más en [Atención, en su fila](#atención-en-su-fila).
 
@@ -98,7 +98,7 @@ Algunas cosas solo se saben después de mirar: los equipos que esperan tu confir
 
 1. Haz clic en **Buscar un ajuste** y escribe, por ejemplo, «atajo».
 2. La página muestra «atajo» como título, cuántos encontró, **2 ajustes**, y una fila por cada uno con su página a la derecha: **Captura rápida** · Tareas y avisos y **Idea rápida** · Tareas y avisos.
-3. Pulsa una fila: se abre su página y la fila se resalta un momento en el centro.
+3. Presiona una fila: se abre su página y la fila se resalta un momento en el centro.
 
 Los resultados van en el orden de la columna, de **Aspecto y ventana** a **Ayuda y acerca de**. Algunos ejemplos:
 
@@ -208,10 +208,10 @@ Más en [Adjuntos grandes](Sincronizar-y-respaldar#adjuntos-grandes) y [Privacid
 **El recuadro sobre las pestañas.** Con la puerta abierta, lo que pasa con tus agentes sale encima, estés en la pestaña que estés:
 
 - **2 agentes por corregir**: los que apuntan, ellos o sus hooks, a un Tisty que ya no está en este equipo. Cada uno dice qué se corrige (**conexión**, **hooks** o **conexión y hooks**), a qué apunta hoy y, bajo **Escribe en:**, los archivos que se van a tocar. Si hay skills de Tisty por poner al día, van ahí mismo con sus carpetas. **Corregir todo**, o **Corregir** si hay una sola cosa, lo hace, y en su lugar queda **Corregido**, con un ✓ por cada uno, o **Algunos no se pudieron corregir**, con el motivo.
-- **Codex usa tu otra instalación de Tisty**: «Las dos instalaciones funcionan, así que no se cambia nada solo. Para usar esta, pulsa Corregir en su fila.». **Corregir todo** no lo toca, **Resumen** no lo menciona, y **Ahora no** quita el recuadro.
+- **Codex usa tu otra instalación de Tisty**: «Las dos instalaciones funcionan, así que no se cambia nada solo. Para usar esta, presiona Corregir en su fila.». **Corregir todo** no lo toca, **Resumen** no lo menciona, y **Ahora no** quita el recuadro.
 - **Hooks y skills para tus agentes**: lo opcional, en un solo paso. **Agregar hooks y encender skills** te muestra primero dos casillas, con los archivos y las carpetas que se van a escribir, y solo al pulsarlo otra vez escribe lo que dejaste marcado. Lo que desmarcas no se vuelve a ofrecer; con **Ahora no**, nada. Las filas de siempre siguen ahí.
 
-**Ejemplo.** Lucas tenía Tisty con el instalador y ahora lo instala desde Microsoft Store y desinstala el otro. Al abrirlo, el pie de la barra lateral dice **2 agentes ya no encuentran Tisty** · «El Tisty al que apuntan ya no está en este equipo.». Pulsa **Ver y corregir** y llega al recuadro: **Claude Code · conexión y hooks**, con `~/.claude.json` y `~/.claude/settings.json`, y **Codex · conexión**, con `~/.codex/config.toml`. Pulsa **Corregir todo**, lee **Corregido**, cierra los dos agentes del todo y los abre otra vez. Uno por uno está en [Cuando un agente deja de encontrar Tisty](Agentes-y-MCP#cuando-un-agente-deja-de-encontrar-tisty).
+**Ejemplo.** Lucas tenía Tisty con el instalador y ahora lo instala desde Microsoft Store y desinstala el otro. Al abrirlo, el pie de la barra lateral dice **2 agentes ya no encuentran Tisty** · «El Tisty al que apuntan ya no está en este equipo.». Presiona **Ver y corregir** y llega al recuadro: **Claude Code · conexión y hooks**, con `~/.claude.json` y `~/.claude/settings.json`, y **Codex · conexión**, con `~/.codex/config.toml`. Presiona **Corregir todo**, lee **Corregido**, cierra los dos agentes del todo y los abre otra vez. Uno por uno está en [Cuando un agente deja de encontrar Tisty](Agentes-y-MCP#cuando-un-agente-deja-de-encontrar-tisty).
 
 Con el teclado, `←` y `→` cambian de pestaña, e `Inicio` y `Fin` saltan a la primera y a la última.
 
@@ -255,13 +255,13 @@ Lo que no se deshace, o que cambia mucho de una vez, vive en un recuadro rojo al
 
 Sus botones van en rojo, y cada fila dice en una línea lo que hace el suyo. Si la página no tiene nada delicado en ese momento, por ejemplo **Sincronización** con la sincronización desactivada, no muestra la zona.
 
-**Ejemplo.** Yisset deja de usar su portátil viejo. Antes de borrarlo, abre **Copias**, hace un respaldo con **Crear respaldo…** y recién entonces baja a la **Zona delicada** y pulsa **Salir…**: Tisty la guía para respaldar, desconectar la nube y dejar ese equipo limpio, y sus tareas y documentos se quedan en su carpeta.
+**Ejemplo.** Yisset deja de usar su portátil viejo. Antes de borrarlo, abre **Copias**, hace un respaldo con **Crear respaldo…** y recién entonces baja a la **Zona delicada** y presiona **Salir…**: Tisty la guía para respaldar, desconectar la nube y dejar ese equipo limpio, y sus tareas y documentos se quedan en su carpeta.
 
 ### Qué te pregunta antes
 
 Ningún botón rojo hace nada al primer clic. Abre una ventana con su nombre, lo que va a pasar en una lista corta, **Cancelar** y el botón que lo hace. Cuando no tiene vuelta atrás, ese botón se queda gris hasta que marcas **Entiendo que no se puede deshacer**, y la casilla empieza sin marcar cada vez que se abre la ventana.
 
-| Pulsas | La ventana dice | Botón | Casilla |
+| Presionas | La ventana dice | Botón | Casilla |
 |---|---|---|---|
 | **Desactivar** | **Desactivar la sincronización**: «Tus tareas vivirán solo en este equipo.» Lo que ya está en la carpeta compartida se queda ahí, y tus otros equipos dejan de recibir lo que escribas aquí. | **Desactivar** | No |
 | **Desconectar este equipo** | «Este equipo deja de llegar a Google Drive; tus otros equipos siguen sincronizando.» Tus copias se quedan en tu Google Drive, y puedes volver a conectarlo cuando quieras. | **Desconectar** | No |
@@ -283,7 +283,7 @@ Lo que se puede deshacer, o es un paso dentro de un diálogo guiado, sigue con u
 
 ![La ventana Restaurar desde un archivo, con sus tres frases, la casilla Entiendo que no se puede deshacer sin marcar y el botón Restaurar todavía en gris](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/settings/es-02-restaurar.png)
 
-**Ejemplo.** Lucas borró sin querer una lista entera y quiere volver al respaldo del viernes. En **Copias** pulsa **Restaurar desde un archivo…** y elige el zip. Tisty le muestra **Restaurar desde un archivo** y el botón **Restaurar** sigue gris: lo que escribió desde el viernes se pierde y, como sincroniza con una carpeta, su equipo deja de compartirla hasta que la elija otra vez. Lo piensa, marca **Entiendo que no se puede deshacer** y restaura. Si hubiera pulsado **Cancelar**, no habría cambiado nada.
+**Ejemplo.** Lucas borró sin querer una lista entera y quiere volver al respaldo del viernes. En **Copias** presiona **Restaurar desde un archivo…** y elige el zip. Tisty le muestra **Restaurar desde un archivo** y el botón **Restaurar** sigue gris: lo que escribió desde el viernes se pierde y, como sincroniza con una carpeta, su equipo deja de compartirla hasta que la elija otra vez. Lo piensa, marca **Entiendo que no se puede deshacer** y restaura. Si hubiera pulsado **Cancelar**, no habría cambiado nada.
 
 ## Lo que dice cada fila
 
@@ -321,7 +321,7 @@ Todo lo que lee o reescribe tu historial, la carpeta compartida o tu nube va de 
 
 Lo de todos los días sigue libre: idioma, aspecto, Tisto, qué hace al cerrar la ventana, iniciar con el equipo, los atajos, los avisos, tu calendario, tu alias, tu nombre para firmar, el historial de documentos, la puerta y la firma de tu agente, la guía y la ayuda.
 
-**Ejemplo.** Jaime pulsa **Crear respaldo…** y elige su disco externo. Al rato, bajo **Guardar una copia** aparece **Guardando el respaldo… 4 s**, y en la **Zona delicada** **Restaurar** dice «Esperando a que termine «Respaldo».», con el botón en gris. Mientras tanto va a **Aspecto y ventana** y elige **Oscuro**: sale **Guardado** al momento, porque el aspecto no toca sus datos. Si el disco se desconecta a mitad de camino, la fila del respaldo muestra **Error** con la causa y **Reintentar**; lo conecta otra vez y reintenta desde ahí.
+**Ejemplo.** Jaime presiona **Crear respaldo…** y elige su disco externo. Al rato, bajo **Guardar una copia** aparece **Guardando el respaldo… 4 s**, y en la **Zona delicada** **Restaurar** dice «Esperando a que termine «Respaldo».», con el botón en gris. Mientras tanto va a **Aspecto y ventana** y elige **Oscuro**: sale **Guardado** al momento, porque el aspecto no toca sus datos. Si el disco se desconecta a mitad de camino, la fila del respaldo muestra **Error** con la causa y **Reintentar**; lo conecta otra vez y reintenta desde ahí.
 
 ### Atención, en su fila
 
@@ -338,7 +338,7 @@ Lo que **Por atender** junta en **Resumen** sale también en la fila donde se re
 
 Con una carpeta, **Dónde se sincroniza** también muestra ahí si tu nube pide iniciar sesión, si hay algo que revisar o si la sincronización está en pausa; con una nube directa, eso lo dice la tarjeta de tu nube, con su botón. La actualización no repite su aviso: su fila ya es la oferta. Lo de tus agentes tampoco va en una fila: sale en el [recuadro sobre las pestañas](#agentes) de **Agentes**.
 
-**Ejemplo.** Marisol pulsa **Confirmarla ›** en **Resumen** y llega a **Tu identidad**, con la nota ámbar **Tu frase todavía no está confirmada** y, debajo, «Escríbela una vez para comprobar que la guardaste bien. Sin eso no puedes cifrar tu nube.». Escribe sus palabras, y la nota se va de la fila, de **Por atender** y del 1 junto a **Seguridad** a la vez.
+**Ejemplo.** Marisol presiona **Confirmarla ›** en **Resumen** y llega a **Tu identidad**, con la nota ámbar **Tu frase todavía no está confirmada** y, debajo, «Escríbela una vez para comprobar que la guardaste bien. Sin eso no puedes cifrar tu nube.». Escribe sus palabras, y la nota se va de la fila, de **Por atender** y del 1 junto a **Seguridad** a la vez.
 
 ## Solo este equipo y Viaja a tus equipos
 

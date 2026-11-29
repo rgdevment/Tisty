@@ -3960,7 +3960,7 @@ const es: Catalog = {
   lists: "Listas",
   nothingOpen: "Nada por aquí",
   noTagsYet: "Ninguna etiqueta todavía",
-  addTask: "Añadir una tarea",
+  addTask: "Agregar una tarea",
   taskWink: "Dar me gusta o donar a tisty.app",
   taskExamplesAhead:
     "Titulación de Yisset el sábado\nSalir a pasear en moto con Jaime el domingo\nCena romántica con Marisol por el aniversario el 3 de junio #familia\nLlamar al banco mañana a las 9 !hacer\nComprar zapatillas para Jaime el sábado #ropa\nPreparar la reunión con el cliente el jueves !importante #trabajo\nLlevar a Rina a la veterinaria el martes a las 10\nRenovar el carnet el 15 de diciembre",
@@ -4091,10 +4091,10 @@ const es: Catalog = {
   diaryKeep: "Guardar",
   diaryHidden: "Solo tú",
   diaryHiddenWhy:
-    "Ningún agente ve tu diario. Ábrelo y un agente lo lee y añade a hoy, solo cuando se lo pidas",
+    "Ningún agente ve tu diario. Ábrelo y un agente lo lee y agrega a hoy, solo cuando se lo pidas",
   diaryOpen: "Abierto a los agentes",
   diaryOpenWhy:
-    "Un agente lee tu diario y añade al final de hoy, con su firma, solo cuando se lo pides. Vuelve a ocultarlo cuando quieras",
+    "Un agente lee tu diario y agrega al final de hoy, con su firma, solo cuando se lo pides. Vuelve a ocultarlo cuando quieras",
   diaryEmpty: "Lo que escribas hoy aparece aquí",
   diaryEditMonth: "Editar el mes como documento",
   diaryDayWords: "Las palabras de este día",
@@ -4131,9 +4131,9 @@ const es: Catalog = {
   ideaDropIt: "Borrarla",
   ideasDropAll: "Borrar las {name}",
   ideasDropAllSure: "¿Borrar estas {name} ideas? Salen de la hoja para siempre.\n\n{other}",
-  addForToday: "Añadir para hoy",
-  addToList: "Añadir a {name}",
-  addWithTag: "Añadir con {name}",
+  addForToday: "Agregar para hoy",
+  addToList: "Agregar a {name}",
+  addWithTag: "Agregar con {name}",
   searchEverywhere: "Buscar en todo, incluido el archivo",
   searchArchive: "Buscar en el archivo",
   scopeEither: "Todas",
@@ -4220,7 +4220,7 @@ const es: Catalog = {
   importantAxis: "Importante",
   notImportantAxis: "No importante",
   showUnplaced: "Lo que falta por clasificar",
-  addTo: "Añadir a {name}",
+  addTo: "Agregar a {name}",
   hideUnplaced: "Cerrar esta columna",
   noPriority: "Sin clasificar",
   noList: "Sin lista",
@@ -4263,7 +4263,7 @@ const es: Catalog = {
   partsShow: "Mostrar sus partes",
   partsHide: "Ocultar sus partes",
   parts: "Partes",
-  addPart: "Añadir una parte",
+  addPart: "Agregar una parte",
   partsClosedShown: "{name} cerradas",
   partsLeft: "Faltan {name}",
   partsBeyond: "{name} más fuera de esta vista",
@@ -4427,7 +4427,7 @@ const es: Catalog = {
   helpPicturesSome:
     "Algunas imágenes no se pudieron descargar. Vuelve a intentarlo para traer el resto.",
   aboutBuild: "Esta versión",
-  insertLabel: "Qué añadir",
+  insertLabel: "Qué agregar",
   barFold: "Ocultar la barra de formato",
   barOpen: "Mostrar la barra de formato",
   aboutWhat:
@@ -4650,7 +4650,7 @@ const es: Catalog = {
   calendarAppleAway: "Calendario de Apple, solo en un Mac",
   calendarSave: "Guardar en mi calendario",
   calendarSaveWhy:
-    "Abre el evento ya lleno en tu calendario: ahí pulsas Guardar. Si después cambias la fecha en Tisty, el evento no se mueve.",
+    "Abre el evento ya lleno en tu calendario: ahí presionas Guardar. Si después cambias la fecha en Tisty, el evento no se mueve.",
   calendarWhich: "¿Qué calendario usas?",
   calendarWhichLater:
     "Para que no te pregunte más, elige uno en Configuración › Tareas y avisos › Tu calendario.",
@@ -4875,7 +4875,7 @@ const es: Catalog = {
   leafWouldName:
     "«{name}» no puede moverse ahí: este libro empieza directamente por sus capítulos, así que toma su título del primero, y el movimiento lo renombraría como un capítulo. Escribe algo encima de ellos primero.",
   leafWaitsInIndex:
-    "Ya es página, pero en ese documento no se puede escribir tal como está, así que no se añadió ninguna línea que la nombre. Espera en el índice.",
+    "Ya es página, pero en ese documento no se puede escribir tal como está, así que no se agregó ninguna línea que la nombre. Espera en el índice.",
   putLeaf: "Ponerla en el texto",
   whereThisSits: "Dónde va esta página",
   leafOfMany: "Página {name} de {other}",
@@ -5073,7 +5073,7 @@ const es: Catalog = {
   shareRenewLeaving: "Cambiarlo y dejarlos fuera",
   shareRenewed: "El link de editar cambió. Copia el nuevo y dáselo a quienes sigan editando.",
   shareRenewWaits:
-    "El link de editar cambió, pero la versión que lo confirma todavía no se envía: pulsa Sincronizar otra vez.",
+    "El link de editar cambió, pero la versión que lo confirma todavía no se envía: presiona Sincronizar otra vez.",
   shareRenewHeld:
     "El link de editar cambió y el anterior ya no envía versiones, pero la versión que lo confirma tiene que esperar. El link nuevo abre recién cuando esa versión salga: sincroniza cuando termine la espera.",
   shareSignsAs: "Tus versiones van firmadas como {name}.",
@@ -6018,7 +6018,7 @@ const es: Catalog = {
   owedToday: "hoy",
   owedYesterday: "ayer",
   owedSkip: "Solo marcarla",
-  owedFill: "Añadir {name}",
+  owedFill: "Agregar {name}",
   left: "Lo que dejó",
   carries: "Lo que lleva",
   repeatedLists: "Listas repetidas",
@@ -6115,7 +6115,7 @@ const es: Catalog = {
     "Todavía no se repite nada. Escribe «regar las plantas cada tres días» para empezar una serie.",
   traceEmpty: "Todo lo que se ha cerrado aquí dejó algo escrito.",
   listEmpty:
-    "Todavía no hay nada aquí. Añade lo primero desde el campo de arriba, por ejemplo «{name}».",
+    "Todavía no hay nada aquí. Agrega lo primero desde el campo de arriba, por ejemplo «{name}».",
   upcomingEmpty: "Nada con fecha por delante. Escribe «{name}» para poner algo aquí.",
   overdueEmpty: "Nada vencido: todos los plazos siguen por delante.",
   lateEmpty: "Nada atrasado: todos los días planeados están por venir.",
@@ -6739,7 +6739,7 @@ const es: Catalog = {
   wipeGoing:
     "Tisty todavía está borrando las copias de la nube que dejaste. Espera a que termine y vuelve a intentarlo.",
   wipeStopped:
-    "{maker} no respondió y el borrado se detuvo. Lo que alcanzó a borrarse queda borrado y todo sigue en este equipo; vuelve a pulsar el botón en un rato para borrar el resto.",
+    "{maker} no respondió y el borrado se detuvo. Lo que alcanzó a borrarse queda borrado y todo sigue en este equipo; vuelve a presionar el botón en un rato para borrar el resto.",
   wipeNotHome:
     "Todavía no está todo lo de esa nube en este equipo, así que sus copias se quedan. Sincroniza, resuelve lo que esté esperando tu decisión y vuelve a intentarlo.",
   forgetUntold:
@@ -6990,11 +6990,11 @@ const es: Catalog = {
   admitWaiting:
     "Abre Tisty en otro de tus equipos que lea la nube cifrada y ve a Configuración › Seguridad › «Autorizar un equipo nuevo». Mientras tanto, este equipo espera aquí.",
   admitCompare:
-    "Escribe estos veinte dígitos en «{name}». Cuando ese equipo los haya aceptado, pulsa «Ya los aceptó» aquí.",
+    "Escribe estos veinte dígitos en «{name}». Cuando ese equipo los haya aceptado, presiona «Ya los aceptó» aquí.",
   admitTrusted: "Esperando a que «{name}» entregue la llave…",
   admitIn:
     "Listo, este equipo ya tiene la llave. Ahora trae tu nube cifrada: puedes verla avanzar abajo.",
-  admitGranted: "Listo. Pulsa «Ya los aceptó» en «{name}» y recibirá la llave.",
+  admitGranted: "Listo. Presiona «Ya los aceptó» en «{name}» y recibirá la llave.",
   admitRefused: "No se entregó nada y se quitó la solicitud.",
   admitMismatch:
     "Los dígitos no coinciden, así que no se entregó nada. Puede que alguien esté entre los dos equipos: cierra esto y empieza de nuevo desde este equipo.",
@@ -7155,7 +7155,7 @@ const es: Catalog = {
   signNameShort: "Cómo apareces en tus PDF.",
   signNameNone: "tu nombre",
   signNameWhy:
-    "El alias es el nombre corto que llevan tus documentos dentro de Tisty.\n\nEl nombre para firmar es cómo quieres aparecer en papel: tu nombre completo o como firmes tu trabajo. Va en la ficha del PDF, en lugar del alias, solo cuando eliges añadir la ficha.\n\nSi un documento dice author: en sus propiedades, manda ese autor.",
+    "El alias es el nombre corto que llevan tus documentos dentro de Tisty.\n\nEl nombre para firmar es cómo quieres aparecer en papel: tu nombre completo o como firmes tu trabajo. Va en la ficha del PDF, en lugar del alias, solo cuando eliges agregar la ficha.\n\nSi un documento dice author: en sus propiedades, manda ese autor.",
   signNameKept: "Tus PDF se firman como {name}",
   signNameGone: "Tus PDF vuelven a usar tu alias",
   nameTooLong: "Un nombre admite hasta {name} caracteres",
@@ -7278,7 +7278,7 @@ const es: Catalog = {
     "En los agentes a los que les agregas los hooks de Tisty, en Conectados: cada sesión empieza con las tareas que dejó abiertas y lo que se movió, un turno en que editó archivos sin escribir en Tisty se le devuelve una vez, y se le pregunta una vez antes de dejar un archivo de texto fuera de un repo",
   agentsCanTitle: "Lo que puede hacer",
   agentsCan:
-    "Anotar una tarea con descripción, fechas, prioridad, etiquetas, pasos y partes, en una lista que ya tengas · Añadir a la bitácora de cualquier tarea, ponerle un recordatorio y guardarle una copia de un archivo · Cambiar el día de lo que anotó él · Trabajar cualquier tarea como trabaja un documento: describirla, renombrarla, llevarla a otra lista, planear, reescribir y quitar sus pasos abiertos, corregir sus notas y reescribir su página · Decir que un paso tuyo está hecho, o que una tarea está hecha o no vale la pena, como su palabra para que tú la aceptes; cerrarla sigue siendo tuyo · Escribir documentos, añadirles, corregirlos, también sus tablas, darles páginas y guardarlos en carpetas · Archivar un documento cuando se lo pidas, y marcar uno como viejo para que tú lo borres · Anotar ideas en la hoja Ideas y ordenarlas contigo · Añadir al final de hoy en tu Diario, una vez que lo abres a los agentes · Crear una carpeta, traer un archivo Markdown o sacar un documento, escribir un documento en otro idioma y dejar un resumen para el siguiente agente · Buscar en tus listas, tu archivo y tus documentos",
+    "Anotar una tarea con descripción, fechas, prioridad, etiquetas, pasos y partes, en una lista que ya tengas · Agregar a la bitácora de cualquier tarea, ponerle un recordatorio y guardarle una copia de un archivo · Cambiar el día de lo que anotó él · Trabajar cualquier tarea como trabaja un documento: describirla, renombrarla, llevarla a otra lista, planear, reescribir y quitar sus pasos abiertos, corregir sus notas y reescribir su página · Decir que un paso tuyo está hecho, o que una tarea está hecha o no vale la pena, como su palabra para que tú la aceptes; cerrarla sigue siendo tuyo · Escribir documentos, agregarles, corregirlos, también sus tablas, darles páginas y guardarlos en carpetas · Archivar un documento cuando se lo pidas, y marcar uno como viejo para que tú lo borres · Anotar ideas en la hoja Ideas y ordenarlas contigo · Agregar al final de hoy en tu Diario, una vez que lo abres a los agentes · Crear una carpeta, traer un archivo Markdown o sacar un documento, escribir un documento en otro idioma y dejar un resumen para el siguiente agente · Buscar en tus listas, tu archivo y tus documentos",
   agentsCannotTitle: "Lo que no podrá hacer nunca",
   agentsCannot:
     "Completar, reabrir, descartar ni borrar una tarea · Borrar un documento, una idea o una carpeta · Ver tu Diario hasta que lo abres a los agentes, ni cambiar lo que escribiste en él · Deshacer ni rehacer lo que hiciste tú · Mover el día de una tarea que escribiste tú, marcar sus pasos ni cerrarla · Crear listas: sin una de las tuyas entra en la bandeja, y todo lo que deja lleva la etiqueta #agent · Poner rutinas · Tocar la sincronización, los ajustes ni las máquinas",
@@ -7286,9 +7286,9 @@ const es: Catalog = {
     "Escribe con nombre propio, así que tu deshacer nunca alcanza lo que él anotó, y quitarle la voz deja en su sitio todo lo que escribió. La puerta es una sola: conectes los agentes que conectes, todos anotan bajo ese mismo nombre y se van juntos cuando la cierras.",
   agentsHowTitle: "Cómo conectar uno",
   agentsHow:
-    "Añade Tisty como servidor MCP en tu agente, por la vía que él admita. Las dos traen ya la ruta de este equipo, así que no hace falta tener nada en el PATH, y las dos piden reiniciar el agente después. Luego dale entrada en Puerta: mientras no lo hagas, todo lo que pida se le niega.",
+    "Agrega Tisty como servidor MCP en tu agente, por la vía que él admita. Las dos traen ya la ruta de este equipo, así que no hace falta tener nada en el PATH, y las dos piden reiniciar el agente después. Luego dale entrada en Puerta: mientras no lo hagas, todo lo que pida se le niega.",
   agentsHowAlias:
-    "Añade Tisty como servidor MCP en tu agente, por la vía que él admita. Las dos llaman a «tisty», el nombre al que responde la copia de la Store en este equipo, así que no hace falta tener nada en el PATH, y las dos piden reiniciar el agente después. Luego dale entrada en Puerta: mientras no lo hagas, todo lo que pida se le niega.",
+    "Agrega Tisty como servidor MCP en tu agente, por la vía que él admita. Las dos llaman a «tisty», el nombre al que responde la copia de la Store en este equipo, así que no hace falta tener nada en el PATH, y las dos piden reiniciar el agente después. Luego dale entrada en Puerta: mientras no lo hagas, todo lo que pida se le niega.",
   agentsByFile: "En un archivo de configuración: lo que casi todos leen",
   agentsByLine: "En una línea: los que traen su propio comando",
   agentsCalled: "agente",
@@ -7345,7 +7345,7 @@ const es: Catalog = {
   mendRowSkills: "{name}: {other}.",
   mendRowFailed: "{name} · {other}",
   elsewhereWhy:
-    "Las dos instalaciones funcionan, así que no se cambia nada solo. Para usar esta, pulsa Corregir en su fila.",
+    "Las dos instalaciones funcionan, así que no se cambia nada solo. Para usar esta, presiona Corregir en su fila.",
   extrasTitle: "Hooks y skills para tus agentes",
   extrasWhy:
     "Opcional. Con los hooks, un agente empieza cada sesión sabiendo lo que dejó abierto. Con las skills de Tisty aprende a trabajar con él.",
