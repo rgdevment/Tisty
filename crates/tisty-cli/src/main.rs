@@ -1,6 +1,7 @@
 #![recursion_limit = "256"]
 
 mod hook;
+mod hooks;
 mod i18n;
 mod mcp;
 mod run_hook;
@@ -16,6 +17,7 @@ fn main() -> ExitCode {
     match first.as_deref() {
         Some("mcp") => served(),
         Some("hook") => hook::run(&std::env::args().skip(2).collect::<Vec<_>>()),
+        Some("hooks") => hooks::run(&std::env::args().skip(2).collect::<Vec<_>>()),
         Some("run-hook") => run_hook::run(&std::env::args().skip(2).collect::<Vec<_>>()),
         Some("--version" | "-V") => {
             let said = spoken().fill("version", &[("version", env!("CARGO_PKG_VERSION"))]);
@@ -39,12 +41,13 @@ fn main() -> ExitCode {
 fn helped() {
     let lang = spoken();
     println!(
-        "{}\n\n{}\n\n{}\n  mcp    {}\n  hook   {}",
+        "{}\n\n{}\n\n{}\n  mcp    {}\n  hook   {}\n  hooks  {}",
         lang.get("retired"),
         lang.get("help-usage"),
         lang.get("help-commands"),
         lang.get("help-mcp"),
-        lang.get("help-hook")
+        lang.get("help-hook"),
+        lang.get("help-hooks")
     );
 }
 

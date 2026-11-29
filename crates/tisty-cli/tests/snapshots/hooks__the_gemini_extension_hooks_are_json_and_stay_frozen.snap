@@ -1,0 +1,79 @@
+---
+source: crates/tisty-cli/tests/hooks.rs
+expression: "json_of(\"gemini-extension\")"
+---
+{
+  "AfterAgent": [
+    {
+      "hooks": [
+        {
+          "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli stop",
+          "name": "tisty-stop",
+          "timeout": 5000,
+          "type": "command"
+        }
+      ]
+    }
+  ],
+  "AfterTool": [
+    {
+      "hooks": [
+        {
+          "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli tool",
+          "name": "tisty-tool",
+          "timeout": 5000,
+          "type": "command"
+        }
+      ],
+      "matcher": "^(write_file|replace)$"
+    },
+    {
+      "hooks": [
+        {
+          "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli tool",
+          "name": "tisty-tool",
+          "timeout": 5000,
+          "type": "command"
+        }
+      ],
+      "matcher": "^mcp_tisty_"
+    },
+    {
+      "hooks": [
+        {
+          "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli shell",
+          "name": "tisty-shell",
+          "timeout": 5000,
+          "type": "command"
+        }
+      ],
+      "matcher": "^run_shell_command$"
+    }
+  ],
+  "BeforeTool": [
+    {
+      "hooks": [
+        {
+          "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli before",
+          "name": "tisty-before",
+          "timeout": 3000,
+          "type": "command"
+        }
+      ],
+      "matcher": "^(write_file|run_shell_command)$"
+    }
+  ],
+  "SessionStart": [
+    {
+      "hooks": [
+        {
+          "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli start",
+          "name": "tisty-start",
+          "timeout": 15000,
+          "type": "command"
+        }
+      ],
+      "matcher": "*"
+    }
+  ]
+}

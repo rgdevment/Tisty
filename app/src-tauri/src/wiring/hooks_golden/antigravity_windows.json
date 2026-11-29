@@ -1,0 +1,62 @@
+{
+  "tisty": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook antigravity before",
+            "timeout": 3,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(write_to_file|run_command)$"
+      }
+    ],
+    "Stop": [
+      {
+        "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook antigravity stop",
+        "timeout": 5,
+        "type": "command"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook antigravity tool",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(write_to_file|replace_file_content|multi_replace_file_content)$"
+      },
+      {
+        "hooks": [
+          {
+            "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook antigravity tool",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^mcp_tisty_"
+      },
+      {
+        "hooks": [
+          {
+            "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook antigravity shell",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^run_command$"
+      }
+    ],
+    "SessionStart": [
+    {
+      "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook antigravity start",
+      "timeout": 15,
+      "type": "command"
+    }
+  ]
+  }
+}

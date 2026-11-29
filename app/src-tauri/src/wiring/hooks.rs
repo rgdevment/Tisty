@@ -1,28 +1,16 @@
 use serde_json::Value;
 
-use super::files::{self, Read};
+pub use tisty_core::hook_table::Kind;
 #[cfg(test)]
-use super::hook_clients::PROSE_WRITTEN;
+use tisty_core::hook_table::PROSE_WRITTEN;
+pub(super) use tisty_core::hook_table::{BEFORE, HOOKS, SHELL};
+
+use super::files::{self, Read};
+use super::hook_clients::Wired;
 use super::json;
 use super::leads::{Leads, leads};
 use super::places::{Os, Place};
 use super::running::{self, New, Program, Run, Spoken};
-
-pub(super) const HOOKS: &str = "hooks";
-pub(super) const BEFORE: &str = "before";
-pub(super) const SHELL: &str = "shell";
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Kind {
-    Claude,
-    Cursor,
-    Gemini,
-    Copilot,
-    Codex,
-    Antigravity,
-    Qwen,
-    Factory,
-}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -62,17 +50,7 @@ pub struct Stray {
 }
 
 pub fn kind(client: &str) -> Option<Kind> {
-    match client {
-        "claude-code" => Some(Kind::Claude),
-        "cursor" => Some(Kind::Cursor),
-        "gemini-cli" => Some(Kind::Gemini),
-        "copilot" => Some(Kind::Copilot),
-        "codex" => Some(Kind::Codex),
-        "antigravity" => Some(Kind::Antigravity),
-        "qwen" => Some(Kind::Qwen),
-        "factory" => Some(Kind::Factory),
-        _ => None,
-    }
+    Kind::named(client)
 }
 
 pub(super) fn windows(place: &Place) -> bool {
@@ -387,3 +365,7 @@ mod tests;
 #[cfg(test)]
 #[path = "qwen_hooks_test.rs"]
 mod qwen_tests;
+
+#[cfg(test)]
+#[path = "hooks_golden_test.rs"]
+mod golden_tests;

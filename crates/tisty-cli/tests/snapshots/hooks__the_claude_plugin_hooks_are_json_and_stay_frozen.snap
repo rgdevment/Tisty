@@ -1,0 +1,72 @@
+---
+source: crates/tisty-cli/tests/hooks.rs
+expression: "json_of(\"claude-plugin\")"
+---
+{
+  "PostToolUse": [
+    {
+      "hooks": [
+        {
+          "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/hook.mjs\" claude-code tool",
+          "timeout": 5,
+          "type": "command"
+        }
+      ],
+      "matcher": "Edit|Write|MultiEdit|NotebookEdit"
+    },
+    {
+      "hooks": [
+        {
+          "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/hook.mjs\" claude-code tool",
+          "timeout": 5,
+          "type": "command"
+        }
+      ],
+      "matcher": "^(mcp__(tisty|plugin_tisty_tisty)__|MCP:)"
+    },
+    {
+      "hooks": [
+        {
+          "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/hook.mjs\" claude-code shell",
+          "timeout": 5,
+          "type": "command"
+        }
+      ],
+      "matcher": "^(Bash|PowerShell)$"
+    }
+  ],
+  "PreToolUse": [
+    {
+      "hooks": [
+        {
+          "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/hook.mjs\" claude-code before",
+          "timeout": 3,
+          "type": "command"
+        }
+      ],
+      "matcher": "^(Write|Bash|PowerShell|mcp__ccd_session__start_session)$"
+    }
+  ],
+  "SessionStart": [
+    {
+      "hooks": [
+        {
+          "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/hook.mjs\" claude-code start",
+          "timeout": 15,
+          "type": "command"
+        }
+      ]
+    }
+  ],
+  "Stop": [
+    {
+      "hooks": [
+        {
+          "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/hook.mjs\" claude-code stop",
+          "timeout": 5,
+          "type": "command"
+        }
+      ]
+    }
+  ]
+}

@@ -3,6 +3,7 @@ use tisty_core::agents::{Event, Tools};
 
 use super::catalog::{self, Client};
 use super::files::{self, Read, Writes};
+use super::hook_clients::Wired;
 use super::hooks::{self, Kind, Marked};
 use super::leads::{Leads, leads};
 use super::places::Place;
