@@ -1,3 +1,4 @@
+import { attachPasted } from "./core";
 import { saidPlainly } from "./refusal";
 
 export const keptAll = async (tries: Promise<string>[], onError: (said: string) => void) => {
@@ -9,3 +10,15 @@ export const keptAll = async (tries: Promise<string>[], onError: (said: string) 
 
 // What fits in a document; a bigger one is refused before the window reads it into memory.
 export const PASTED_UP_TO = 650 * 1024 * 1024;
+
+export const pastedKept = (files: readonly File[], onError: (said: string) => void) =>
+  keptAll(
+    files.map((one) =>
+      one.size > PASTED_UP_TO
+        ? Promise.reject({ code: "attachmentTooBig", name: "650 MB" })
+        : one
+            .arrayBuffer()
+            .then((bytes) => attachPasted(one.name, one.type, new Uint8Array(bytes))),
+    ),
+    onError,
+  );

@@ -1,9 +1,8 @@
 import { open as pick } from "@tauri-apps/plugin-dialog";
 import { useMemo } from "react";
 import type { Asked, Asking } from "tisty-editor/edit";
-import { attachPasted } from "../core";
 import { allowedKinds, folderAllows, type Lodged } from "../folderAllows";
-import { keptAll, PASTED_UP_TO } from "../kept";
+import { keptAll, pastedKept } from "../kept";
 import { t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { attachedPicked } from "../reshaping";
@@ -68,17 +67,7 @@ export const useSlashAsks = ({
             tags,
             linkable,
             headsOf,
-            pasted: (files) =>
-              keptAll(
-                files.map((one) =>
-                  one.size > PASTED_UP_TO
-                    ? Promise.reject({ code: "attachmentTooBig", name: "650 MB" })
-                    : one
-                        .arrayBuffer()
-                        .then((bytes) => attachPasted(one.name, one.type, new Uint8Array(bytes))),
-                ),
-                onError,
-              ),
+            pasted: (files) => pastedKept(files, onError),
             lost: (notice) => onError(notice ?? t("attachmentLost")),
             ask: (kind, at, put, first, before) => {
               if (kind === "file") {

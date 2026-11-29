@@ -2,7 +2,7 @@ import { open as pick } from "@tauri-apps/plugin-dialog";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { Asking } from "tisty-editor/edit";
 import type { Filed } from "../core";
-import { keptAll } from "../kept";
+import { keptAll, pastedKept } from "../kept";
 import { t } from "../locales";
 import { attachedPicked } from "../reshaping";
 import Picking, { type Picked } from "./Picking";
@@ -20,6 +20,7 @@ export function useTaskAsks(
     () =>
       papers && {
         kinds: whole ? ["doc", "newTask", "task", "icon", "file"] : ["doc", "task", "icon", "file"],
+        pasted: (files) => pastedKept(files, (said) => failed.current?.(said)),
         lost: (notice) => failed.current?.(notice ?? t("attachmentLost")),
         ask: (kind, at, put) => {
           const said = (text: string) => failed.current?.(text);
