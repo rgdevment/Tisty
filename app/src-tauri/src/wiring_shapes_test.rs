@@ -863,3 +863,86 @@ fn a_command_windows_the_person_wrote_beside_codexs_hook_is_never_taken_out() {
 
     assert_eq!(room.read(CODEX_HOOKS), text);
 }
+
+const QWEN: &str = ".qwen/settings.json";
+const FACTORY_MCP: &str = ".factory/mcp.json";
+const FACTORY_HOOKS: &str = ".factory/hooks.json";
+
+fn hooks_text(kind: hooks::Kind, was: &str) -> String {
+    hooks::with(kind, was, &place(Path::new("/h"), NEW)).unwrap()
+}
+
+#[test]
+fn disconnecting_qwen_takes_its_hooks_out_of_the_same_file() {
+    let was = "{
+  \"theme\": \"dark\",
+  \"mcpServers\": {
+    \"tisty\": { \"command\": \"/New/tisty\", \"args\": [\"mcp\"] },
+    \"sereno\": { \"command\": \"sereno\" }
+  }
+}
+";
+    let both = hooks_text(hooks::Kind::Qwen, was);
+    let room = Room::with(QWEN, &both);
+    assert!(hooks::hooked(hooks::Kind::Qwen, &room.read(QWEN)));
+
+    room.unwire("qwen").unwrap();
+
+    let now: serde_json::Value = serde_json::from_str(&room.read(QWEN)).unwrap();
+    assert_eq!(now["theme"], "dark");
+    assert!(now["mcpServers"].get("tisty").is_none());
+    assert_eq!(now["mcpServers"]["sereno"]["command"], "sereno");
+    assert!(!hooks::hooked(hooks::Kind::Qwen, &room.read(QWEN)));
+    assert!(!room.read(QWEN).contains("hook qwen"));
+}
+
+#[test]
+fn disconnecting_qwen_keeps_the_persons_own_hooks_in_the_same_file() {
+    let was = "{
+  \"mcpServers\": { \"tisty\": { \"command\": \"/New/tisty\", \"args\": [\"mcp\"] } },
+  \"hooks\": { \"Stop\": [ { \"hooks\": [ { \"type\": \"command\", \"command\": \"say hi\" } ] } ] }
+}
+";
+    let room = Room::with(QWEN, &hooks_text(hooks::Kind::Qwen, was));
+
+    room.unwire("qwen").unwrap();
+
+    let now: serde_json::Value = serde_json::from_str(&room.read(QWEN)).unwrap();
+    assert_eq!(now["hooks"]["Stop"].as_array().unwrap().len(), 1);
+    assert_eq!(now["hooks"]["Stop"][0]["hooks"][0]["command"], "say hi");
+    assert!(
+        now.get("mcpServers")
+            .is_none_or(|it| it.get("tisty").is_none())
+    );
+}
+
+#[test]
+fn disconnecting_factory_takes_its_hooks_out_of_hooks_json_beside_mcp_json() {
+    let mcp = "{
+  \"mcpServers\": {
+    \"tisty\": { \"type\": \"stdio\", \"command\": \"/New/tisty\", \"args\": [\"mcp\"] }
+  }
+}
+";
+    let person = "{ \"hooks\": [ { \"type\": \"command\", \"command\": \"say hi\" } ] }";
+    let turn = hooks_text(
+        hooks::Kind::Factory,
+        &format!(
+            "{{
+  \"hooksDisabled\": true,
+  \"Notification\": [ {person} ]
+}}
+"
+        ),
+    );
+    let room = Room::with(FACTORY_MCP, mcp);
+    room.put(FACTORY_HOOKS, turn.as_bytes());
+
+    room.unwire("factory").unwrap();
+
+    assert!(!room.read(FACTORY_MCP).contains("\"tisty\":"));
+    let now: serde_json::Value = serde_json::from_str(&room.read(FACTORY_HOOKS)).unwrap();
+    assert_eq!(now["hooksDisabled"], true);
+    assert_eq!(now["Notification"].as_array().unwrap().len(), 1);
+    assert!(now.get("Stop").is_none() && now.get("PreToolUse").is_none());
+}

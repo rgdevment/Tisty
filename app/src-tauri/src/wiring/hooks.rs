@@ -20,6 +20,8 @@ pub enum Kind {
     Copilot,
     Codex,
     Antigravity,
+    Qwen,
+    Factory,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
@@ -36,6 +38,21 @@ pub struct Hooks {
     /// Added before the hook that asks first existed, or with it taken out by hand.
     pub lacks_before: bool,
     pub stray: Vec<Stray>,
+    pub shadow: Option<Shadow>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Shadow {
+    pub why: Why,
+    pub event: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Why {
+    Settings,
+    Legacy,
+    Emptied,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -52,6 +69,8 @@ pub fn kind(client: &str) -> Option<Kind> {
         "copilot" => Some(Kind::Copilot),
         "codex" => Some(Kind::Codex),
         "antigravity" => Some(Kind::Antigravity),
+        "qwen" => Some(Kind::Qwen),
+        "factory" => Some(Kind::Factory),
         _ => None,
     }
 }
@@ -75,12 +94,18 @@ pub fn seen(kind: Kind, place: &Place) -> Option<Hooks> {
         }
     };
     let stray = stray(kind, &text, place);
+    let own_way = apart(kind, &text);
+    let shadow = match own_way {
+        true => None,
+        false => shadows(kind, &text, place, kind.events()),
+    };
     Some(Hooks {
         on: hooked(kind, &text),
         at: shown,
-        apart: apart(kind, &text),
+        apart: own_way || shadow.is_some(),
         lacks_before: lacks_before(kind, &text),
         stray,
+        shadow,
         ..Hooks::default()
     })
 }
@@ -98,6 +123,14 @@ pub fn hooked(kind: Kind, text: &str) -> bool {
 
 pub fn apart(kind: Kind, text: &str) -> bool {
     own_ways(kind, text) > 0 || (kind == Kind::Antigravity && named_apart(kind, text))
+}
+
+pub fn apart_here(kind: Kind, text: &str, place: &Place) -> bool {
+    apart(kind, text) || shadows(kind, text, place, kind.events()).is_some()
+}
+
+pub(super) fn shadows(kind: Kind, text: &str, place: &Place, events: &[&str]) -> Option<Shadow> {
+    factory::shadows(kind, text, place, events)
 }
 
 // Antigravity names each hook: Tisty run from a hook of another name, or Tisty's turned off by hand, is the person's way.
@@ -200,10 +233,12 @@ pub(super) fn taken_out_of(
     {
         now = running::taken_out(&now, &run)?;
     }
-    if let Some(root) = marked.root.filter(|root| *root != HOOKS)
-        && emptied_root(&now, root)
-    {
-        now = json::unset_top(&now, root)?;
+    match marked.root {
+        Some(root) if root != HOOKS && emptied_root(&now, root) => {
+            now = json::unset_top(&now, root)?;
+        }
+        Some(_) => {}
+        None => now = factory::emptied_lists_gone(text, now, marked.events)?,
     }
     sound_of(kind, text, &now, marked).then_some(now)
 }
@@ -233,7 +268,7 @@ pub fn with(kind: Kind, text: &str, place: &Place) -> Option<String> {
         .events()
         .iter()
         .all(|event| running::list_fits(text, kind.root(), event));
-    if !fits || apart(kind, text) {
+    if !fits || apart_here(kind, text, place) {
         return None;
     }
     let mut now = without(kind, text)?;
@@ -342,6 +377,13 @@ pub fn alone(kind: Kind) -> bool {
     kind == Kind::Copilot
 }
 
+#[path = "factory_hooks.rs"]
+mod factory;
+
 #[cfg(test)]
 #[path = "hooks_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "qwen_hooks_test.rs"]
+mod qwen_tests;

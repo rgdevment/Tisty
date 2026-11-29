@@ -26,12 +26,15 @@ impl Kind {
             Kind::Codex => "~/.codex/hooks.json",
             // Antigravity CLI reads hooks here, never from its own settings.json.
             Kind::Antigravity => "~/.gemini/config/hooks.json",
+            Kind::Qwen => "~/.qwen/settings.json",
+            Kind::Factory => "~/.factory/hooks.json",
         })
     }
 
     pub(super) fn root(self) -> Option<&'static str> {
         match self {
             Kind::Antigravity => Some(ANTIGRAVITY_ROOT),
+            Kind::Factory => None,
             _ => Some(HOOKS),
         }
     }
@@ -44,6 +47,8 @@ impl Kind {
             Kind::Copilot => "copilot",
             Kind::Codex => "codex",
             Kind::Antigravity => "antigravity",
+            Kind::Qwen => "qwen",
+            Kind::Factory => "factory",
         }
     }
 
@@ -53,7 +58,9 @@ impl Kind {
 
     pub(super) fn events(self) -> &'static [&'static str] {
         match self {
-            Kind::Claude => &["SessionStart", "PreToolUse", "PostToolUse", "Stop"],
+            Kind::Claude | Kind::Codex | Kind::Antigravity | Kind::Qwen | Kind::Factory => {
+                &["SessionStart", "PreToolUse", "PostToolUse", "Stop"]
+            }
             Kind::Cursor => &[
                 "sessionStart",
                 "preToolUse",
@@ -65,9 +72,6 @@ impl Kind {
             ],
             Kind::Gemini => &["SessionStart", "BeforeTool", "AfterTool", "AfterAgent"],
             Kind::Copilot => &["sessionStart", "preToolUse", "postToolUse", "agentStop"],
-            Kind::Codex | Kind::Antigravity => {
-                &["SessionStart", "PreToolUse", "PostToolUse", "Stop"]
-            }
         }
     }
 
@@ -108,6 +112,14 @@ impl Kind {
             Kind::Antigravity => vec![(
                 "PreToolUse",
                 json!({ "matcher": "^(write_to_file|run_command)$", "hooks": [run] }),
+            )],
+            Kind::Qwen => vec![(
+                "PreToolUse",
+                json!({ "matcher": "^(write_file|run_shell_command)$", "hooks": [run] }),
+            )],
+            Kind::Factory => vec![(
+                "PreToolUse",
+                json!({ "matcher": "^(Create|Execute)$", "hooks": [run] }),
             )],
         }
     }
@@ -202,6 +214,32 @@ impl Kind {
                 ("PostToolUse", after_shell("^run_command$")),
                 ("Stop", stop),
             ],
+            Kind::Qwen => vec![
+                ("SessionStart", json!({ "matcher": "*", "hooks": [start] })),
+                (
+                    "PostToolUse",
+                    json!({ "matcher": "^(write_file|edit)$", "hooks": [tool] }),
+                ),
+                (
+                    "PostToolUse",
+                    json!({ "matcher": "^mcp__tisty__", "hooks": [tool] }),
+                ),
+                ("PostToolUse", after_shell("^run_shell_command$")),
+                ("Stop", json!({ "hooks": [stop] })),
+            ],
+            Kind::Factory => vec![
+                ("SessionStart", json!({ "hooks": [start] })),
+                (
+                    "PostToolUse",
+                    json!({ "matcher": "^(Create|Edit|ApplyPatch)$", "hooks": [tool] }),
+                ),
+                (
+                    "PostToolUse",
+                    json!({ "matcher": "^(tisty___|mcp__tisty__)", "hooks": [tool] }),
+                ),
+                ("PostToolUse", after_shell("^Execute$")),
+                ("Stop", json!({ "hooks": [stop] })),
+            ],
         }
     }
 
@@ -224,11 +262,11 @@ impl Kind {
                 "type": "command", "command": place.command, "args": args, "timeout": seconds
             }),
             Kind::Cursor => json!({ "command": self.spoken(place, args), "timeout": seconds }),
-            Kind::Gemini => json!({
+            Kind::Gemini | Kind::Qwen => json!({
                 "name": named, "type": "command",
                 "command": self.spoken(place, args), "timeout": seconds * 1_000
             }),
-            Kind::Codex | Kind::Antigravity => json!({
+            Kind::Codex | Kind::Antigravity | Kind::Factory => json!({
                 "type": "command", "command": self.spoken(place, args), "timeout": seconds
             }),
             // Copilot refuses the call when this hook fails, so it goes through a shell that never does.
@@ -252,10 +290,12 @@ impl Kind {
         format!("{} {}", self.quoted(place), args.join(" "))
     }
 
-    // On Windows Codex and Antigravity run hooks through cmd.exe, others through PowerShell; macOS and WSL2 use a POSIX shell.
+    // On Windows Codex, Antigravity, Qwen Code and Factory Droid run hooks through cmd.exe, others through PowerShell; macOS and WSL2 use a POSIX shell.
     pub(super) fn quoted(self, place: &Place) -> String {
         match (windows(place), self) {
-            (true, Kind::Codex | Kind::Antigravity) => format!("\"{}\"", place.command),
+            (true, Kind::Codex | Kind::Antigravity | Kind::Qwen | Kind::Factory) => {
+                format!("\"{}\"", place.command)
+            }
             (true, _) => format!("& '{}'", place.command.replace('\'', "''")),
             (false, _) => format!("'{}'", place.command.replace('\'', "'\\''")),
         }

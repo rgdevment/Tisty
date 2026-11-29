@@ -425,3 +425,87 @@ fn codex_is_handed_its_turn_back_as_claude_code_is() {
     assert_eq!(handed["decision"], "block");
     assert_eq!(handed["reason"], crate::mcp::TURN_LEFT_UNWRITTEN);
 }
+
+#[test]
+fn qwen_asks_before_write_file_and_run_shell_command_and_hands_back_unwritten_turns() {
+    let home = home(LET_IN);
+    let at = nowhere().join("Docs").join("notes.md");
+    let write = json!({
+        "session_id": "q1",
+        "tool_name": "write_file",
+        "tool_input": { "file_path": at.display().to_string(), "content": "x" },
+    });
+    let first = parsed(said_by(&home, Client::Qwen, "before", write.clone(), 1));
+    assert_eq!(first["hookSpecificOutput"]["permissionDecision"], "deny");
+    assert_eq!(
+        first["hookSpecificOutput"]["permissionDecisionReason"],
+        crate::mcp::FILE_LEFT_OUTSIDE
+    );
+    assert_eq!(said_by(&home, Client::Qwen, "before", write, 2), None);
+
+    let shell = json!({
+        "session_id": "q2",
+        "tool_name": "run_shell_command",
+        "tool_input": { "command": format!("echo x > \"{}\"", at.display()) },
+        "cwd": nowhere().display().to_string(),
+    });
+    let shell_ask = parsed(said_by(&home, Client::Qwen, "before", shell, 3));
+    assert_eq!(
+        shell_ask["hookSpecificOutput"]["permissionDecision"],
+        "deny"
+    );
+
+    let edit = json!({ "session_id": "q3", "tool_name": "replace" });
+    assert_eq!(said_by(&home, Client::Qwen, "tool", edit, 10), None);
+    let ending = json!({ "session_id": "q3", "stop_hook_active": false });
+    let handed = parsed(said_by(&home, Client::Qwen, "stop", ending, 20));
+    assert_eq!(handed["decision"], "block");
+    assert_eq!(handed["reason"], crate::mcp::TURN_LEFT_UNWRITTEN);
+
+    let write_tisty = json!({ "session_id": "q3", "tool_name": "mcp__tisty__task_create" });
+    assert_eq!(said_by(&home, Client::Qwen, "tool", write_tisty, 25), None);
+    let ending2 = json!({ "session_id": "q3", "stop_hook_active": false });
+    assert_eq!(said_by(&home, Client::Qwen, "stop", ending2, 30), None);
+}
+
+#[test]
+fn factory_asks_before_create_and_execute_and_hands_back_unwritten_turns() {
+    let home = home(LET_IN);
+    let at = nowhere().join("Docs").join("notes.md");
+    let create = json!({
+        "session_id": "f1",
+        "tool_name": "Create",
+        "tool_input": { "file_path": at.display().to_string(), "content": "x" },
+    });
+    let first = parsed(said_by(&home, Client::Factory, "before", create.clone(), 1));
+    assert_eq!(first["hookSpecificOutput"]["permissionDecision"], "deny");
+    assert_eq!(
+        first["hookSpecificOutput"]["permissionDecisionReason"],
+        crate::mcp::FILE_LEFT_OUTSIDE
+    );
+    assert_eq!(said_by(&home, Client::Factory, "before", create, 2), None);
+
+    let execute = json!({
+        "session_id": "f2",
+        "tool_name": "Execute",
+        "tool_input": { "command": format!("echo x > \"{}\"", at.display()) },
+        "cwd": nowhere().display().to_string(),
+    });
+    let exec_ask = parsed(said_by(&home, Client::Factory, "before", execute, 3));
+    assert_eq!(exec_ask["hookSpecificOutput"]["permissionDecision"], "deny");
+
+    let edit = json!({ "session_id": "f3", "tool_name": "ApplyPatch" });
+    assert_eq!(said_by(&home, Client::Factory, "tool", edit, 10), None);
+    let ending = json!({ "session_id": "f3", "stop_hook_active": false });
+    let handed = parsed(said_by(&home, Client::Factory, "stop", ending, 20));
+    assert_eq!(handed["decision"], "block");
+    assert_eq!(handed["reason"], crate::mcp::TURN_LEFT_UNWRITTEN);
+
+    let write_tisty = json!({ "session_id": "f3", "tool_name": "mcp__tisty__task_create" });
+    assert_eq!(
+        said_by(&home, Client::Factory, "tool", write_tisty, 25),
+        None
+    );
+    let ending2 = json!({ "session_id": "f3", "stop_hook_active": false });
+    assert_eq!(said_by(&home, Client::Factory, "stop", ending2, 30), None);
+}

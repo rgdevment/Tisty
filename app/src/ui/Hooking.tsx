@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Wired } from "../core";
 import { fill, t, type Word } from "../locales";
+import { shadowSaid } from "../wiredHooks";
 import { Knob } from "./Rows";
 
 export type OnHook = (one: Wired, on: boolean) => void;
@@ -22,7 +23,7 @@ const pillSaid = (one: Wired): Word | undefined => {
   if (strayOf(one).some((it) => it.gone)) return "hooksLost";
   if (strayOf(one).length > 0) return "hooksAstray";
   if (one.hooks?.on) return undefined;
-  if (one.hooks?.apart && !one.hooks.plugged) return "hooksOwnWay";
+  if (one.hooks?.apart && !one.hooks.plugged && !one.hooks.shadow) return "hooksOwnWay";
   return one.hooks?.plugged ? "hooksPlugged" : undefined;
 };
 
@@ -88,7 +89,11 @@ export default function Hooking({ one, held, onHook, onFix }: Readonly<Props>) {
           {fill("wiringUnread", hooks.at)}
         </p>
       )}
-      {hooks.apart && <p className="mt-1 text-[12.5px] text-soft">{t("hooksOwnWayWhy")}</p>}
+      {hooks.apart && (
+        <p className="mt-1 text-[12.5px] text-soft">
+          {hooks.shadow ? shadowSaid(hooks.shadow) : t("hooksOwnWayWhy")}
+        </p>
+      )}
       {hooks.plugged && hooks.on && (
         <p className="mt-2 text-[12.5px] leading-relaxed text-urgent">{t("hooksTwice")}</p>
       )}

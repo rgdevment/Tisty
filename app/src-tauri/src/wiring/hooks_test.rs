@@ -169,7 +169,7 @@ fn copilot_gets_a_file_of_its_own_run_without_a_shell() {
 }
 
 #[test]
-fn only_six_assistants_run_hooks() {
+fn only_eight_assistants_run_hooks() {
     for id in [
         "claude-code",
         "cursor",
@@ -177,6 +177,8 @@ fn only_six_assistants_run_hooks() {
         "copilot",
         "codex",
         "antigravity",
+        "qwen",
+        "factory",
     ] {
         assert!(kind(id).is_some(), "{id}");
     }
@@ -193,19 +195,35 @@ fn a_file_tisty_cannot_read_is_left_alone() {
     assert_eq!(with(Kind::Claude, "{ \"hooks\": [] }", &here), None);
 }
 
-const ALL: [Kind; 6] = [
+const ALL: [Kind; 8] = [
     Kind::Claude,
     Kind::Cursor,
     Kind::Gemini,
     Kind::Copilot,
     Kind::Codex,
     Kind::Antigravity,
+    Kind::Qwen,
+    Kind::Factory,
 ];
 
 fn root(kind: Kind) -> &'static str {
     match kind {
         Kind::Antigravity => "tisty",
         _ => "hooks",
+    }
+}
+
+fn held(doc: &Value, kind: Kind) -> &Value {
+    match kind {
+        Kind::Factory => doc,
+        _ => &doc[root(kind)],
+    }
+}
+
+fn held_mut(doc: &mut Value, kind: Kind) -> &mut Value {
+    match kind {
+        Kind::Factory => doc,
+        _ => &mut doc[root(kind)],
     }
 }
 
@@ -486,13 +504,15 @@ fn a_hook_with_one_way_of_running_it_wrapped_by_the_person_is_never_taken_out() 
     assert_eq!(fixed, was.replace("/old/tisty", "/opt/new/tisty"));
 }
 
-const BEFORE_ONLY: [(Kind, &[&str]); 6] = [
+const BEFORE_ONLY: [(Kind, &[&str]); 8] = [
     (Kind::Claude, &["PreToolUse"]),
     (Kind::Cursor, &["preToolUse", "beforeShellExecution"]),
     (Kind::Gemini, &["BeforeTool"]),
     (Kind::Copilot, &["preToolUse"]),
     (Kind::Codex, &["PreToolUse"]),
     (Kind::Antigravity, &["PreToolUse"]),
+    (Kind::Qwen, &["PreToolUse"]),
+    (Kind::Factory, &["PreToolUse"]),
 ];
 
 fn before_events(kind: Kind) -> &'static [&'static str] {
@@ -506,14 +526,22 @@ fn as_text(value: &Value) -> String {
 fn as_of_1_49(kind: Kind, text: &str) -> String {
     let mut now = read(text);
     for event in before_events(kind) {
-        now[root(kind)].as_object_mut().unwrap().remove(*event);
+        held_mut(&mut now, kind)
+            .as_object_mut()
+            .unwrap()
+            .remove(*event);
     }
     as_text(&now)
 }
 
 fn person_entry(kind: Kind) -> Value {
     match kind {
-        Kind::Claude | Kind::Gemini | Kind::Codex | Kind::Antigravity => {
+        Kind::Claude
+        | Kind::Gemini
+        | Kind::Codex
+        | Kind::Antigravity
+        | Kind::Qwen
+        | Kind::Factory => {
             json!({ "matcher": "Bash", "hooks": [ { "type": "command", "command": "say hi" } ] })
         }
         Kind::Cursor | Kind::Copilot => json!({ "command": "say hi" }),
@@ -643,7 +671,7 @@ fn turning_hooks_of_the_release_before_off_and_on_brings_the_hook_that_asks_firs
 
         assert!(!hooked(kind, &off), "{kind:?}");
         assert!(!lacks_before(kind, &on), "{kind:?}");
-        assert_eq!(read(&on)[root(kind)], read(&full)[root(kind)], "{kind:?}");
+        assert_eq!(held(&read(&on), kind), held(&read(&full), kind), "{kind:?}");
     }
 }
 
@@ -653,7 +681,7 @@ fn taking_hooks_out_takes_the_one_that_asks_first_and_leaves_the_persons() {
         let (_tmp, here) = linux();
         let mut mixed = read(&with(kind, "", &here).unwrap());
         let event = before_events(kind)[0];
-        mixed[root(kind)][event]
+        held_mut(&mut mixed, kind)[event]
             .as_array_mut()
             .unwrap()
             .insert(0, person_entry(kind));
@@ -663,7 +691,7 @@ fn taking_hooks_out_takes_the_one_that_asks_first_and_leaves_the_persons() {
 
         assert!(!hooked(kind, &now), "{kind:?}");
         assert_eq!(
-            told[root(kind)][event],
+            held(&told, kind)[event],
             json!([person_entry(kind)]),
             "{kind:?}"
         );
@@ -679,7 +707,7 @@ fn taking_hooks_out_leaves_no_event_that_held_only_the_one_that_asks_first() {
         let now = read(&without(kind, &with(kind, "", &here).unwrap()).unwrap());
 
         for event in before_events(kind) {
-            assert!(now[root(kind)].get(*event).is_none(), "{kind:?} {event}");
+            assert!(held(&now, kind).get(*event).is_none(), "{kind:?} {event}");
         }
     }
 }
@@ -702,7 +730,7 @@ fn fixing_the_program_repoints_the_hook_that_asks_first_too() {
         );
         let told = read(&now);
         let event = before_events(kind)[0];
-        assert!(as_text(&told[root(kind)][event]).contains("/opt/new/tisty"));
+        assert!(as_text(&held(&told, kind)[event]).contains("/opt/new/tisty"));
     }
 }
 
@@ -1105,13 +1133,15 @@ fn a_command_windows_of_the_persons_is_never_taken_out_nor_rewritten() {
     assert!(fixed.contains("quiet.exe tisty.exe hook codex start"));
 }
 
-const SHELL_EVENTS: [(Kind, &str); 6] = [
+const SHELL_EVENTS: [(Kind, &str); 8] = [
     (Kind::Claude, "PostToolUse"),
     (Kind::Cursor, "afterShellExecution"),
     (Kind::Gemini, "AfterTool"),
     (Kind::Copilot, "postToolUse"),
     (Kind::Codex, "PostToolUse"),
     (Kind::Antigravity, "PostToolUse"),
+    (Kind::Qwen, "PostToolUse"),
+    (Kind::Factory, "PostToolUse"),
 ];
 
 fn shell_event(kind: Kind) -> &'static str {
@@ -1126,7 +1156,7 @@ fn is_shell(entry: &Value) -> bool {
 }
 
 fn shell_entry(kind: Kind, value: &Value) -> Value {
-    value[root(kind)][shell_event(kind)]
+    held(value, kind)[shell_event(kind)]
         .as_array()
         .unwrap()
         .iter()
@@ -1138,10 +1168,13 @@ fn shell_entry(kind: Kind, value: &Value) -> Value {
 fn as_of_the_release_without_shell(kind: Kind, text: &str) -> String {
     let mut now = read(text);
     let event = shell_event(kind);
-    let entries = now[root(kind)][event].as_array_mut().unwrap();
+    let entries = held_mut(&mut now, kind)[event].as_array_mut().unwrap();
     entries.retain(|one| !is_shell(one));
     if entries.is_empty() {
-        now[root(kind)].as_object_mut().unwrap().remove(event);
+        held_mut(&mut now, kind)
+            .as_object_mut()
+            .unwrap()
+            .remove(event);
     }
     as_text(&now)
 }
@@ -1337,7 +1370,7 @@ fn turning_hooks_off_and_on_brings_the_shell_hook_back() {
         let on = with(kind, &off, &here).unwrap();
 
         assert!(!lacks_before(kind, &on), "{kind:?}");
-        assert_eq!(read(&on)[root(kind)], read(&full)[root(kind)], "{kind:?}");
+        assert_eq!(held(&read(&on), kind), held(&read(&full), kind), "{kind:?}");
     }
 }
 
@@ -1359,7 +1392,7 @@ fn taking_hooks_out_takes_the_shell_hook_and_leaves_the_persons() {
         let (_tmp, here) = linux();
         let mut mixed = read(&with(kind, "", &here).unwrap());
         let event = shell_event(kind);
-        mixed[root(kind)][event]
+        held_mut(&mut mixed, kind)[event]
             .as_array_mut()
             .unwrap()
             .insert(0, person_entry(kind));
@@ -1369,7 +1402,7 @@ fn taking_hooks_out_takes_the_shell_hook_and_leaves_the_persons() {
 
         assert!(!hooked(kind, &now), "{kind:?}");
         assert_eq!(
-            told[root(kind)][event],
+            held(&told, kind)[event],
             json!([person_entry(kind)]),
             "{kind:?}"
         );

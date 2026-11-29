@@ -1,11 +1,13 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-const EDITING: [&str; 13] = [
+const EDITING: [&str; 15] = [
     "Edit",
     "Write",
     "MultiEdit",
     "NotebookEdit",
+    "Create",
+    "ApplyPatch",
     "write_file",
     "replace",
     "create",
@@ -92,6 +94,8 @@ impl Heard {
         let tool = if let Some(rest) = named.strip_prefix("mcp__") {
             let (server, tool) = rest.rsplit_once("__")?;
             ours(server).then_some(tool)?
+        } else if let Some((server, tool)) = named.split_once("___") {
+            ours(server).then_some(tool)?
         } else if let Some(rest) = named.strip_prefix("MCP:") {
             // Cursor names no server here, so only a scoped tool name of ours counts.
             (rest.contains('_') && crate::mcp::is_tool(rest)).then_some(rest)?
@@ -128,6 +132,8 @@ pub enum Client {
     Copilot,
     Codex,
     Antigravity,
+    Qwen,
+    Factory,
 }
 
 impl Client {
@@ -139,6 +145,8 @@ impl Client {
             "copilot" => Some(Client::Copilot),
             "codex" => Some(Client::Codex),
             "antigravity" => Some(Client::Antigravity),
+            "qwen" => Some(Client::Qwen),
+            "factory" => Some(Client::Factory),
             _ => None,
         }
     }
@@ -151,6 +159,8 @@ impl Client {
             Client::Copilot => "copilot",
             Client::Codex => "codex",
             Client::Antigravity => "antigravity",
+            Client::Qwen => "qwen",
+            Client::Factory => "factory",
         }
     }
 
@@ -164,7 +174,11 @@ impl Client {
 
     pub fn started(self, context: &str) -> String {
         match self {
-            Client::ClaudeCode | Client::GeminiCli | Client::Codex => json!({
+            Client::ClaudeCode
+            | Client::GeminiCli
+            | Client::Codex
+            | Client::Qwen
+            | Client::Factory => json!({
                 "hookSpecificOutput": {
                     "hookEventName": "SessionStart",
                     "additionalContext": context,
@@ -181,7 +195,7 @@ impl Client {
 
     pub fn denied(self, reason: &str) -> String {
         match self {
-            Client::ClaudeCode | Client::Codex => json!({
+            Client::ClaudeCode | Client::Codex | Client::Qwen | Client::Factory => json!({
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "deny",
@@ -215,7 +229,9 @@ impl Client {
             | Client::GeminiCli
             | Client::Copilot
             | Client::Codex
-            | Client::Antigravity => None,
+            | Client::Antigravity
+            | Client::Qwen
+            | Client::Factory => None,
         }
     }
 
@@ -224,7 +240,12 @@ impl Client {
             Client::Cursor => json!({ "followup_message": reason }),
             // Antigravity keeps the agent going on `continue`, with the reason as a system message.
             Client::Antigravity => json!({ "decision": "continue", "reason": reason }),
-            Client::ClaudeCode | Client::GeminiCli | Client::Copilot | Client::Codex => {
+            Client::ClaudeCode
+            | Client::GeminiCli
+            | Client::Copilot
+            | Client::Codex
+            | Client::Qwen
+            | Client::Factory => {
                 json!({ "decision": "block", "reason": reason })
             }
         }

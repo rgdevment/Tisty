@@ -7,6 +7,7 @@ import { type SaveTurn, settled } from "./saving";
 import type { Named } from "./sharing";
 import type { Spelled } from "./ui/pageMenu";
 import { invokedText } from "./unpacked";
+import type { WiredHooks } from "./wiredHooks";
 
 export type Status = "open" | "done" | "dropped";
 
@@ -996,16 +997,7 @@ export interface Wired {
   maybe: boolean;
   byHand: boolean;
   manual: { file: string; snippet: string; cli?: string | null };
-  hooks?: {
-    on: boolean;
-    at: string;
-    plugged?: boolean;
-    pluginUnknown?: boolean;
-    unread?: boolean;
-    apart?: boolean;
-    lacksBefore?: boolean;
-    stray?: { said: string; gone: boolean }[];
-  } | null;
+  hooks?: WiredHooks | null;
 }
 
 export interface InDistro {

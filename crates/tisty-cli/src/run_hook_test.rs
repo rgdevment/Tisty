@@ -31,6 +31,11 @@ fn a_hook_answers_only_for_the_agents_it_was_registered_with() {
         speaker("codex", &heard, &yes(&["codex"])),
         Some(Client::Codex)
     );
+    assert_eq!(speaker("qwen", &heard, &yes(&["qwen"])), Some(Client::Qwen));
+    assert_eq!(
+        speaker("factory", &heard, &yes(&["factory"])),
+        Some(Client::Factory)
+    );
 }
 
 #[test]

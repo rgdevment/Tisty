@@ -204,6 +204,29 @@ describe("Global's Hooks group", () => {
     expect(screen.getByText(/Runs another Tisty/)).toBeTruthy();
   });
 
+  it("tells a Factory refusal in verify with its own sentence in place of the plain one", async () => {
+    ipc.answer = () =>
+      Promise.resolve(
+        look({
+          state: "registered",
+          here: [
+            inHere("factory", "Factory Droid", {
+              apart: true,
+              shadow: { why: "settings", event: "PreToolUse" },
+            }),
+            inHere("antigravity", "Antigravity", { apart: true }),
+          ],
+        }),
+      );
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    await waitFor(() =>
+      expect(screen.getByText(/has hooks of your own at PreToolUse/)).toBeTruthy(),
+    );
+    expect(screen.getAllByText(/has hooks of your own/)).toHaveLength(1);
+  });
+
   it("asks before trying it once and shows what it said and how it ended", async () => {
     const tried: Tried = {
       code: 2,

@@ -11,7 +11,7 @@ use super::{Stuck, here, json, running};
 
 const SLACK_SECONDS: u64 = 2;
 const ANYTHING: &str = "*";
-const ANY_HOOK: &str = "run-hook --name";
+pub(super) const ANY_HOOK: &str = "run-hook --name";
 const NAMED_ROOT: &str = "tisty-";
 
 pub struct Hook<'a> {
@@ -36,6 +36,7 @@ pub struct AgentHook {
     /// The agent runs it only once the person approves it there too, as Codex does with `/hooks`.
     pub trusted_by_hand: bool,
     pub stuck: Option<String>,
+    pub shadow: Option<hooks::Shadow>,
 }
 
 // The name sits between flags, so no hook's name can ever read as Tisty's own `hook <client>`.
@@ -120,6 +121,9 @@ pub fn with(kind: Kind, text: &str, place: &Place, hook: &Hook) -> Option<String
     if !fits || hooks::ways_of(kind, text, &marked) > 0 || turned_off(text, root) {
         return None;
     }
+    if hooks::shadows(kind, text, place, &[at.event]).is_some() {
+        return None;
+    }
     let entry = entry(kind, place, hook, at.matcher);
     if already(kind, text, &marked, at.event, &entry) {
         return Some(text.to_string());
@@ -173,7 +177,9 @@ fn entry(kind: Kind, place: &Place, hook: &Hook, matcher: Option<&str>) -> Value
         None => json!({ "hooks": [run] }),
     };
     match kind {
-        Kind::Claude | Kind::Codex | Kind::Gemini => grouped(run, matcher),
+        Kind::Claude | Kind::Codex | Kind::Gemini | Kind::Qwen | Kind::Factory => {
+            grouped(run, matcher)
+        }
         Kind::Antigravity if hook.event.on_tools() => {
             grouped(run, Some(matcher.unwrap_or(ANYTHING)))
         }
@@ -238,7 +244,15 @@ fn looked(client: &Client, kind: Kind, place: &Place, hook: &Hook) -> (AgentHook
         Some(Read::Unread) | None => None,
     };
     let mut seen = match &text {
-        Some(text) => standing_in(kind, text, place, hook.name),
+        Some(text) => {
+            let mut seen = standing_in(kind, text, place, hook.name);
+            if !seen.apart {
+                seen.shadow = placed(kind, hook.event, hook.tools)
+                    .and_then(|at| hooks::shadows(kind, text, place, &[at.event]));
+                seen.apart = seen.shadow.is_some();
+            }
+            seen
+        }
         None => AgentHook::default(),
     };
     seen.agent = client.id.clone();

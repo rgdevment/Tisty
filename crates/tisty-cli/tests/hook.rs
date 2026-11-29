@@ -465,6 +465,10 @@ fn shell_push(client: &str, session: &str) -> Value {
         "antigravity" => json!({ "conversation_id": session,
                                  "toolCall": { "name": "run_command",
                                                "args": { "CommandLine": "git push" } } }),
+        "qwen" => json!({ "session_id": session, "tool_name": "run_shell_command",
+                          "tool_input": { "command": "git push" } }),
+        "factory" => json!({ "session_id": session, "tool_name": "Execute",
+                             "tool_input": { "command": "git push" } }),
         _ => json!({ "session_id": session, "tool_name": "Bash",
                      "tool_input": { "command": "git push" } }),
     }
@@ -540,7 +544,15 @@ fn a_push_inside_a_here_document_asks_nothing() {
 
 #[test]
 fn the_other_clients_say_nothing_at_the_shell_and_ask_once_at_the_stop() {
-    for client in ["codex", "cursor", "gemini-cli", "copilot", "antigravity"] {
+    for client in [
+        "codex",
+        "cursor",
+        "gemini-cli",
+        "copilot",
+        "antigravity",
+        "qwen",
+        "factory",
+    ] {
         let home = Home::new();
         home.person().lets_the_agent_in();
         let session = format!("s-{client}");
@@ -567,6 +579,8 @@ fn the_stop_after_a_push_hands_the_question_back_in_each_clients_shape() {
     assert_eq!(shape("codex")["decision"], "block");
     assert_eq!(shape("gemini-cli")["decision"], "block");
     assert_eq!(shape("copilot")["decision"], "block");
+    assert_eq!(shape("qwen")["decision"], "block");
+    assert_eq!(shape("factory")["decision"], "block");
     assert_eq!(shape("antigravity")["decision"], "continue");
     assert!(
         shape("cursor")["followup_message"]
@@ -836,4 +850,51 @@ fn a_task_ticked_complete_by_the_person_in_a_turn_without_a_tisty_write_is_not_a
     home.person().ticks(task.parse().unwrap(), 1);
 
     assert_eq!(stopped(&home, "claude-code", &in_session("s-quiet")), "");
+}
+
+fn factory_create_outside() -> Value {
+    json!({
+        "session_id": "s-factory",
+        "tool_name": "Create",
+        "tool_input": { "file_path": outside_file(), "content": "x" },
+    })
+}
+
+#[test]
+fn factory_is_denied_a_new_text_file_outside_once_through_the_binary() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+
+    let first = home.hook("factory", "before", &factory_create_outside());
+    let second = home.hook("factory", "before", &factory_create_outside());
+
+    assert!(first.status.success(), "{first:?}");
+    let denied: Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert_eq!(denied["hookSpecificOutput"]["hookEventName"], "PreToolUse");
+    assert_eq!(denied["hookSpecificOutput"]["permissionDecision"], "deny");
+    assert!(
+        second.status.success() && second.stdout.is_empty(),
+        "{second:?}"
+    );
+}
+
+#[test]
+fn factory_is_handed_its_turn_back_once_after_an_edit_that_wrote_nothing() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let edit = json!({ "session_id": "s-fedit", "tool_name": "Edit",
+                       "tool_input": { "file_path": "a.rs" } });
+
+    let edited = home.hook("factory", "tool", &edit);
+    let stopped = home.hook("factory", "stop", &in_session("s-fedit"));
+    let again = home.hook(
+        "factory",
+        "stop",
+        &json!({ "session_id": "s-fedit", "stop_hook_active": true }),
+    );
+
+    assert!(edited.status.success() && edited.stdout.is_empty());
+    let handed: Value = serde_json::from_slice(&stopped.stdout).unwrap();
+    assert_eq!(handed["decision"], "block");
+    assert!(again.status.success() && again.stdout.is_empty());
 }

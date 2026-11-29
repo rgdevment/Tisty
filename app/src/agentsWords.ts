@@ -68,6 +68,18 @@ const words = {
     "Written your own way: left as it is",
     "Escrito a tu manera: queda como está",
   ],
+  hooksShadowSettings: [
+    "Your ~/.factory/settings.json has hooks of your own at {name}, which Tisty's would override, so move them to ~/.factory/hooks.json or make them again with /hooks in Droid, and try again.",
+    "Tu ~/.factory/settings.json tiene hooks tuyos en {name}, que los de Tisty dejarían sin efecto: muévelos a ~/.factory/hooks.json o vuelve a crearlos con /hooks en Droid, y vuelve a intentarlo.",
+  ],
+  hooksShadowLegacy: [
+    "Droid reads your hooks from the old ~/.factory/hooks/hooks.json, which Tisty's would override, so move that file to ~/.factory/hooks.json and try again.",
+    "Droid lee tus hooks del archivo viejo ~/.factory/hooks/hooks.json, que los de Tisty dejarían sin efecto: muévelo a ~/.factory/hooks.json y vuelve a intentarlo.",
+  ],
+  hooksShadowEmptied: [
+    "Your ~/.factory/hooks.json leaves {name} as an empty list, so take that list out and try again.",
+    "Tu ~/.factory/hooks.json deja {name} como una lista vacía: quítala y vuelve a intentarlo.",
+  ],
   agentHookAgentUnread: ["Its file could not be read", "No se pudo leer su archivo"],
   agentHookAgentNoMoment: ["Has no such moment", "No tiene ese momento"],
   agentHookAgentNotInstalled: ["Not installed here", "No está instalado aquí"],

@@ -631,6 +631,22 @@ describe("hooks the person runs their own way", () => {
     expect(screen.queryByRole("switch", { name: /^Tisty.s hooks/ })).toBeNull();
   });
 
+  it("are said as the shadow they cast when Factory would lose hooks, and not as the plain own way", () => {
+    for (const [shadow, said] of [
+      [{ why: "settings", event: "Stop" }, /has hooks of your own at Stop/],
+      [{ why: "legacy", event: "" }, /old ~\/\.factory\/hooks\/hooks\.json/],
+      [{ why: "emptied", event: "PreToolUse" }, /leaves PreToolUse as an empty list/],
+    ] as const) {
+      const { unmount } = shown([
+        one("factory", { wired: true, hooks: { ...hooks, shadow: { ...shadow } } }),
+      ]);
+      expect(screen.getByText(said)).toBeTruthy();
+      expect(screen.queryByText(t("hooksOwnWayWhy"))).toBeNull();
+      expect(screen.queryByText("Set up your own way")).toBeNull();
+      unmount();
+    }
+  });
+
   it("stay when Tisty's are removed, and it says so", async () => {
     const tell = vi.fn();
     ipc.answer = (cmd) =>
