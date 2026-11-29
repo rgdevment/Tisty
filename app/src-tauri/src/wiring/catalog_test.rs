@@ -145,3 +145,132 @@ fn a_file_another_program_reads_still_matters_while_that_program_is_here() {
     assert!(named("codex").installed(&here), "ChatGPT reads it");
     assert!(!named("cursor").installed(&here));
 }
+
+fn named(id: &str) -> Client {
+    all().into_iter().find(|it| it.id == id).unwrap()
+}
+
+#[test]
+fn the_new_assistants_are_in_the_catalog_with_their_program_and_folder() {
+    for (id, shape, bin, dir) in [
+        ("kimi", Shape::Plain, "kimi", "~/.kimi"),
+        ("openclaw", Shape::Manual, "openclaw", "~/.openclaw"),
+        ("vibe", Shape::TomlArray, "vibe", "~/.vibe"),
+        ("crush", Shape::Manual, "crush", "~/.config/crush"),
+    ] {
+        let one = named(id);
+        assert_eq!(one.shape, shape, "{id}");
+        assert_eq!(one.bins, [bin], "{id}");
+        assert_eq!(one.dirs, [dir], "{id}");
+        assert!(!one.everywhere.is_empty(), "{id}");
+    }
+    assert_eq!(named("kimi").everywhere, ["~/.kimi/mcp.json"]);
+    assert_eq!(named("vibe").everywhere, ["~/.vibe/config.toml"]);
+    assert_eq!(named("vibe").key, "mcp_servers");
+    assert_eq!(named("openclaw").key, "mcp.servers");
+    assert_eq!(named("openclaw").paste, Paste::Json);
+    assert_eq!(named("crush").paste, Paste::Shell);
+    assert_eq!(named("goose").paste, Paste::YamlMap);
+    assert_eq!(named("continue").paste, Paste::YamlList);
+}
+
+#[test]
+fn the_new_assistants_say_how_to_add_tisty_by_their_own_command() {
+    assert!(named("kimi").cli.unwrap().starts_with("kimi mcp add"));
+    assert!(
+        named("openclaw")
+            .cli
+            .unwrap()
+            .starts_with("openclaw mcp add")
+    );
+    assert!(named("vibe").cli.unwrap().starts_with("vibe mcp add"));
+    assert!(named("crush").cli.is_none());
+}
+
+#[test]
+fn a_snippet_follows_the_paste_the_assistant_reads() {
+    let crush = named("crush").snippet("tisty", "/usr/bin/tisty");
+    assert_eq!(crush, "mcp add tisty --command '/usr/bin/tisty' --args mcp");
+    let claw: serde_json::Value =
+        serde_json::from_str(&named("openclaw").snippet("tisty", "/usr/bin/tisty")).unwrap();
+    assert_eq!(claw["mcp"]["servers"]["tisty"]["command"], "/usr/bin/tisty");
+    assert!(
+        named("goose")
+            .snippet("tisty", "/x")
+            .starts_with("extensions:\n  tisty:")
+    );
+    assert!(
+        named("continue")
+            .snippet("tisty", "/x")
+            .starts_with("mcpServers:\n  - name: tisty")
+    );
+    assert!(
+        named("vibe")
+            .snippet("tisty", "/x")
+            .starts_with("[[mcp_servers]]")
+    );
+    assert!(
+        named("codex")
+            .snippet("tisty", "/x")
+            .starts_with("[mcp_servers.tisty]")
+    );
+}
+
+#[test]
+fn a_manual_client_reads_and_holds_nothing() {
+    let crush = named("crush");
+    assert!(crush.reads("anything").is_none());
+    assert!(!crush.holds("tisty"));
+}
+
+#[test]
+fn a_toml_client_reads_holds_and_judges_a_change_by_toml() {
+    let codex = named("codex");
+    let was = "model = \"gpt\"\n# mine\n";
+    let now =
+        "model = \"gpt\"\n# mine\n\n[mcp_servers.tisty]\ncommand = \"/t\"\nargs = [\"mcp\"]\n";
+
+    assert_eq!(codex.reads(now).as_deref(), Some("/t"));
+    assert!(codex.holds(now));
+    assert!(!codex.holds(was));
+    assert!(codex.sound(was, now));
+    assert!(codex.sound(now, was));
+    assert!(!codex.sound(was, &now.replace("gpt", "other")));
+    assert!(!codex.sound(was, "[mcp_servers.other]\ncommand = \"x\"\n"));
+    assert!(!codex.sound(was, "[[broken"));
+}
+
+#[test]
+fn a_toml_array_client_reads_holds_and_judges_a_change_by_toml() {
+    let vibe = named("vibe");
+    let was = "active_model = \"x\"\n\n[[mcp_servers]]\nname = \"o\"\ncommand = \"o\"\n";
+    let now = format!(
+        "{was}\n[[mcp_servers]]\nname = \"tisty\"\ntransport = \"stdio\"\ncommand = \"/t\"\nargs = [\"mcp\"]\n"
+    );
+
+    assert_eq!(vibe.reads(&now).as_deref(), Some("/t"));
+    assert!(vibe.holds(&now));
+    assert!(!vibe.holds(was));
+    assert!(vibe.reads(was).is_none());
+    assert!(vibe.sound(was, &now));
+    assert!(vibe.sound(&now, was));
+    assert!(vibe.sound("", ""));
+    assert!(!vibe.sound(
+        was,
+        &now.replace("active_model = \"x\"", "active_model = \"y\"")
+    ));
+    assert!(!vibe.sound(was, &now.replace("command = \"o\"", "command = \"p\"")));
+    assert!(!vibe.sound(was, "[[broken"));
+}
+
+#[test]
+fn a_json_client_still_judges_a_change_by_json() {
+    let kimi = named("kimi");
+    let was = "{\"theme\":\"dark\"}";
+    let now =
+        "{\"theme\":\"dark\",\"mcpServers\":{\"tisty\":{\"command\":\"/t\",\"args\":[\"mcp\"]}}}";
+    let other = "{\"theme\":\"light\",\"mcpServers\":{\"tisty\":{\"command\":\"/t\"}}}";
+    assert!(kimi.sound(was, now));
+    assert!(!kimi.sound(was, other));
+    assert_eq!(kimi.reads(now).as_deref(), Some("/t"));
+}

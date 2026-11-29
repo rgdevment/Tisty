@@ -837,3 +837,34 @@ Turnkey: Ready2Go99x
         .is_empty()
     );
 }
+
+#[test]
+fn a_client_is_known_by_its_id_its_alias_or_a_version_after_a_slash() {
+    assert_eq!(client_id("openclaw-bundle-mcp"), Some("openclaw"));
+    assert_eq!(client_id("OpenClaw-Bundle-MCP"), Some("openclaw"));
+    assert_eq!(client_id("openclaw"), Some("openclaw"));
+    assert_eq!(client_id("openclaw/1.2.3"), Some("openclaw"));
+    assert_eq!(client_id("crush"), Some("crush"));
+    assert_eq!(client_id("  Crush  "), Some("crush"));
+    assert_eq!(client_id("crush/0.9"), Some("crush"));
+    assert_eq!(client_id("kimi"), Some("kimi"));
+    assert_eq!(client_id("vibe"), Some("vibe"));
+    assert_eq!(client_id("codex-mcp-client"), Some("codex"));
+}
+
+#[test]
+fn the_word_mcp_alone_is_no_clients_name() {
+    for raw in ["mcp", "MCP", "mcp-client", "", "crushing", "vibes", "kimi2"] {
+        assert_eq!(client_id(raw), None, "{raw}");
+    }
+    assert_ne!(client_id("mcp"), Some("kimi"));
+    assert_ne!(client_id("mcp"), Some("vibe"));
+}
+
+#[test]
+fn the_new_clients_are_named_for_people() {
+    assert_eq!(client_named("kimi"), "Kimi Code CLI");
+    assert_eq!(client_named("openclaw-bundle-mcp"), "OpenClaw");
+    assert_eq!(client_named("vibe"), "Mistral Vibe");
+    assert_eq!(client_named("crush"), "Crush");
+}

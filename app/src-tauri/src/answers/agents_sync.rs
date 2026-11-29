@@ -564,7 +564,6 @@ pub(crate) fn loose_in(
 pub(crate) fn paused_readers(homes: &Homes, ledger: &Ledger, target: &Target) -> Vec<&'static str> {
     let mut paused: Vec<&'static str> = places::readers_of(homes, &target.at, &target.assistant)
         .into_iter()
-        .map(|one| one.id)
         .filter(|id| !ledger.syncs(id))
         .collect();
     if paused.is_empty() && places::lead_of(target).is_some_and(|lead| unled(ledger, &lead)) {

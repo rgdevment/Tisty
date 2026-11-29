@@ -33,7 +33,12 @@ const claudeAt = "/home/someone/.claude/settings.json";
 const codexAt = "/home/someone/.codex/hooks.json";
 const door: Agent = { on: true, called: "espino 3" };
 const landing = [
-  { assistant: "claude", at: "/h/.claude/skills/tisty/SKILL.md", standing: "write" },
+  {
+    assistant: "claude",
+    at: "/h/.claude/skills/tisty/SKILL.md",
+    standing: "write",
+    readers: ["claude"],
+  },
 ];
 
 const claude = (on = false, more: Partial<Wired> = {}) =>

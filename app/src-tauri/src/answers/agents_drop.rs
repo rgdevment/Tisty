@@ -73,9 +73,6 @@ fn wrote_any(ledger: &Ledger, at: &Path, going: &BTreeSet<String>) -> bool {
 
 fn reader_ids(homes: &Homes, target: &Target) -> Vec<&'static str> {
     places::readers_of(homes, &target.at, &target.assistant)
-        .into_iter()
-        .map(|one| one.id)
-        .collect()
 }
 
 struct Foreseen<'a> {

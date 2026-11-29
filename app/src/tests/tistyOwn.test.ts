@@ -8,7 +8,12 @@ const hooksOn = { on: true, at };
 const hooksOff = { on: false, at };
 const door = { on: true, called: "espino 3" };
 const landing = [
-  { assistant: "claude", at: "/h/.claude/skills/tisty/SKILL.md", standing: "write" },
+  {
+    assistant: "claude",
+    at: "/h/.claude/skills/tisty/SKILL.md",
+    standing: "write",
+    readers: ["claude"],
+  },
 ];
 
 const agent = (id: string, hooks: Wired["hooks"], more: Partial<Wired> = {}) =>

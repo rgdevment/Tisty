@@ -864,8 +864,8 @@ const words = {
   ],
   tistySkillsWhere: ["Where they go on this computer", "Dónde van en este equipo"],
   tistySkillsShared: [
-    "Codex, Copilot, Gemini, DeepSeek Harness and Cursor share this folder: turning them on or off here does it for the five.",
-    "Codex, Copilot, Gemini, DeepSeek Harness y Cursor comparten esta carpeta: encenderlos o apagarlos aquí vale para los cinco.",
+    "These agents share this folder: turning them on or off here does it for all of them.",
+    "Estos agentes comparten esta carpeta: encenderlos o apagarlos aquí vale para todos.",
   ],
   tistySkillsUpdate: [
     "They update when you update Tisty, and never write over a skill of yours with the same name.",

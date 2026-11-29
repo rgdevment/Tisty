@@ -261,6 +261,7 @@ id = "goose"
 name = "Goose"
 shape = "manual"
 key = "extensions"
+paste = "yaml_map"
 windows = ["appdata:Block/goose/config/config.yaml"]
 macos = ["config:goose/config.yaml"]
 linux = ["config:goose/config.yaml"]
@@ -283,3 +284,44 @@ key = "@deepseek-ai/dsh-mcp-client"
 everywhere = ["dshhome:cordis.patch.yml"]
 bins = ["dsh"]
 dirs = ["dshhome:"]
+
+[[client]]
+id = "kimi"
+name = "Kimi Code CLI"
+shape = "plain"
+key = "mcpServers"
+everywhere = ["~/.kimi/mcp.json"]
+bins = ["kimi"]
+dirs = ["~/.kimi"]
+cli = "kimi mcp add --transport stdio tisty -- {command} mcp"
+
+[[client]]
+id = "openclaw"
+name = "OpenClaw"
+shape = "manual"
+paste = "json"
+key = "mcp.servers"
+everywhere = ["~/.openclaw/openclaw.json"]
+bins = ["openclaw"]
+dirs = ["~/.openclaw"]
+cli = "openclaw mcp add tisty --command {command} --arg mcp"
+
+[[client]]
+id = "vibe"
+name = "Mistral Vibe"
+shape = "toml_array"
+key = "mcp_servers"
+everywhere = ["~/.vibe/config.toml"]
+bins = ["vibe"]
+dirs = ["~/.vibe"]
+cli = "vibe mcp add tisty --transport stdio --command {command} --arg mcp"
+
+[[client]]
+id = "crush"
+name = "Crush"
+shape = "manual"
+paste = "shell"
+key = "mcp"
+everywhere = ["~/.config/crush/crushrc"]
+bins = ["crush"]
+dirs = ["~/.config/crush"]

@@ -183,7 +183,14 @@ describe("what asks for the person's attention", () => {
     expect(said([lostOne("Zed", { gone: false })])).toEqual([]);
     const behind = skillsFor({
       on: true,
-      landing: [{ assistant: "claude", at: "/a/skills/tisty/SKILL.md", standing: "write" }],
+      landing: [
+        {
+          assistant: "claude",
+          at: "/a/skills/tisty/SKILL.md",
+          standing: "write",
+          readers: ["claude"],
+        },
+      ],
     });
     expect(said([], behind)).toEqual([
       "Las skills de Tisty están por ponerse al día en tus agentes",

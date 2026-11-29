@@ -43,6 +43,22 @@ pub fn assistant_folders(home: &Path, told: &Told) -> Vec<PathBuf> {
         .collect()
 }
 
+pub fn extra_skill_folders(home: &Path) -> [PathBuf; 5] {
+    [
+        home.join(".cline"),
+        home.join(".codeium").join("windsurf"),
+        home.join(".kiro"),
+        home.join(".qwen"),
+        home.join(".roo"),
+    ]
+}
+
+fn guarded_folders(home: &Path, told: &Told) -> Vec<PathBuf> {
+    let mut all = assistant_folders(home, told);
+    all.extend(extra_skill_folders(home));
+    all
+}
+
 pub fn inside_any(at: &Path, folders: &[PathBuf]) -> bool {
     folders
         .iter()
@@ -70,7 +86,7 @@ pub fn told_here() -> Told {
 pub fn inside_an_assistant(at: &Path) -> bool {
     let told = told_here();
     let folders = match home_here().filter(|home| home.is_absolute()) {
-        Some(home) => assistant_folders(&home, &told),
+        Some(home) => guarded_folders(&home, &told),
         None => told_alone(&told),
     };
     inside_any(at, &folders)

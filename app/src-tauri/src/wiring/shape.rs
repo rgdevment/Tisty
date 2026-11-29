@@ -1,4 +1,4 @@
-use super::catalog::Shape;
+use super::catalog::{Paste, Shape};
 
 fn quoted(said: &str) -> String {
     serde_json::Value::from(said).to_string()
@@ -22,7 +22,7 @@ pub fn fields(shape: Shape, command: &str) -> Vec<(&'static str, String, bool)> 
             ("command", format!("[{}, \"mcp\"]", quoted(command)), true),
             ("enabled", "true".to_string(), false),
         ],
-        Shape::Toml | Shape::Manual | Shape::Patch => Vec::new(),
+        Shape::Toml | Shape::TomlArray | Shape::Manual | Shape::Patch => Vec::new(),
     }
 }
 
@@ -37,14 +37,12 @@ pub fn toml_entry(command: &str) -> String {
 pub fn snippet(shape: Shape, key: &str, name: &str, command: &str) -> String {
     match shape {
         Shape::Toml => format!("[{key}.{name}]\n{}", toml_entry(command)),
-        Shape::Manual if key == "extensions" => format!(
-            "extensions:\n  {name}:\n    type: stdio\n    name: {name}\n    enabled: true\n    cmd: {}\n    args: [mcp]",
-            quoted(command)
+        Shape::TomlArray => format!(
+            "[[{key}]]\nname = {}\ntransport = \"stdio\"\n{}",
+            ::toml::Value::from(name),
+            toml_entry(command)
         ),
-        Shape::Manual => format!(
-            "mcpServers:\n  - name: {name}\n    type: stdio\n    command: {}\n    args: [mcp]",
-            quoted(command)
-        ),
+        Shape::Manual => by_hand(Paste::default(), key, name, command),
         Shape::Patch => super::patch::pasted(key, name, command),
         _ => {
             let inner: Vec<String> = fields(shape, command)
@@ -57,6 +55,37 @@ pub fn snippet(shape: Shape, key: &str, name: &str, command: &str) -> String {
             )
         }
     }
+}
+
+pub fn by_hand(paste: Paste, key: &str, name: &str, command: &str) -> String {
+    match paste {
+        Paste::YamlList => format!(
+            "{key}:\n  - name: {name}\n    type: stdio\n    command: {}\n    args: [mcp]",
+            quoted(command)
+        ),
+        Paste::YamlMap => format!(
+            "{key}:\n  {name}:\n    type: stdio\n    name: {name}\n    enabled: true\n    cmd: {}\n    args: [mcp]",
+            quoted(command)
+        ),
+        Paste::Shell => format!(
+            "{key} add {name} --command {} --args mcp",
+            shell_quoted(command)
+        ),
+        Paste::Json => nested_json(key, name, command),
+    }
+}
+
+fn shell_quoted(said: &str) -> String {
+    format!("'{}'", said.replace('\'', r"'\''"))
+}
+
+fn nested_json(key: &str, name: &str, command: &str) -> String {
+    let entry = serde_json::json!({ "command": command, "args": ["mcp"] });
+    let mut tree = serde_json::Map::from_iter([(name.to_string(), entry)]);
+    for step in key.rsplit('.') {
+        tree = serde_json::Map::from_iter([(step.to_string(), serde_json::Value::Object(tree))]);
+    }
+    serde_json::to_string_pretty(&tree).unwrap_or_default()
 }
 
 #[cfg(test)]

@@ -215,19 +215,27 @@ describe("connecting assistants", () => {
     [
       skillsFor({
         on: true,
-        landing: [{ assistant: "cursor", at: "/s", standing: "upToDate" }],
+        landing: [{ assistant: "cursor", at: "/s", standing: "upToDate", readers: ["cursor"] }],
         skills: [{ name: "tisty", label: "tisty", about: null, files: [], yours: true }],
       }),
       "cursor",
       "Not all up to date",
     ],
     [
-      skillsFor({ on: true, landing: [{ assistant: "codex", at: "/s", standing: "write" }] }),
+      skillsFor({
+        on: true,
+        landing: [
+          { assistant: "codex", at: "/s", standing: "write", readers: ["codex", "gemini"] },
+        ],
+      }),
       "gemini-cli",
       "To bring up to date",
     ],
     [
-      skillsFor({ on: true, landing: [{ assistant: "cursor", at: "/s", standing: "foreign" }] }),
+      skillsFor({
+        on: true,
+        landing: [{ assistant: "cursor", at: "/s", standing: "foreign", readers: ["cursor"] }],
+      }),
       "cursor",
       "A skill that is not Tisty's: left as it is",
     ],
@@ -240,7 +248,14 @@ describe("connecting assistants", () => {
     const setSkills = vi.fn();
     const off = skillsFor();
     ipc.answer = (cmd) => Promise.resolve(cmd === "agents_tisty_skills_take" ? off : []);
-    const landing = [{ assistant: "cursor", at: "/s/skills/tisty/SKILL.md", standing: "upToDate" }];
+    const landing = [
+      {
+        assistant: "cursor",
+        at: "/s/skills/tisty/SKILL.md",
+        standing: "upToDate",
+        readers: ["cursor"],
+      },
+    ];
     const on = skillsFor({ on: true, landing });
     const { unmount } = shown([one("cursor", { wired: true })], { skills: on, setSkills });
     await userEvent.click(
@@ -337,7 +352,14 @@ describe("connecting assistants", () => {
       if (cmd === "agents_tisty_round") return Promise.resolve(skillsFor({ on: true }));
       return Promise.resolve({ seen: [one(String(args.id), { wired: true })] });
     };
-    const landing = [{ assistant: "cursor", at: "/s/skills/tisty/SKILL.md", standing: "write" }];
+    const landing = [
+      {
+        assistant: "cursor",
+        at: "/s/skills/tisty/SKILL.md",
+        standing: "write",
+        readers: ["cursor"],
+      },
+    ];
     shown([one("cursor", { astray: true, gone: true, points: "/old/tisty" })], {
       skills: skillsFor({ on: true, landing }),
       setSkills: () => {},
@@ -693,7 +715,12 @@ const live = (first: Wired[], taught = tistySkills() as TistySkills) => {
 describe("right after connecting an agent", () => {
   const hooks = { on: false, at: "/home/someone/.claude/settings.json" };
   const landing = [
-    { assistant: "claude", at: "/home/someone/.claude/skills/tisty/SKILL.md", standing: "write" },
+    {
+      assistant: "claude",
+      at: "/home/someone/.claude/skills/tisty/SKILL.md",
+      standing: "write",
+      readers: ["claude"],
+    },
   ];
   const off = tistySkills({ landing }) as TistySkills;
   const on = tistySkills({

@@ -240,11 +240,18 @@ export interface TistySkill {
   yours: boolean;
 }
 
+export interface TistyLanding {
+  assistant: string;
+  at: string;
+  standing: string;
+  readers: string[];
+}
+
 export interface TistySkills {
   version: string;
   on: boolean;
   skills: TistySkill[];
-  landing: { assistant: string; at: string; standing: string }[];
+  landing: TistyLanding[];
   plugged: string[];
   leftover: { assistant: string; at: string; changed: boolean | null }[];
 }
