@@ -1,6 +1,22 @@
+#[path = "toml_array.rs"]
+mod array;
+
+pub use array::{holds_array, reads_array, repoint_array, set_array, sound_array, unset_array};
+
 use toml_edit::{Document, DocumentMut, Item, TableLike, Value};
 
 const BOM: char = '\u{feff}';
+
+pub fn same_but(was: &str, now: &str, key: &str, name: &str) -> bool {
+    let side = |text: &str| match text.trim().is_empty() {
+        true => Some(::toml::Table::new()),
+        false => others(text, key, name),
+    };
+    match (side(was), side(now)) {
+        (Some(a), Some(b)) => a == b,
+        _ => false,
+    }
+}
 
 pub fn reads(text: &str, key: &str, name: &str) -> Option<String> {
     parsed(text)?

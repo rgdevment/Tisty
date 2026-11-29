@@ -22,7 +22,7 @@ pub fn fields(shape: Shape, command: &str) -> Vec<(&'static str, String, bool)> 
             ("command", format!("[{}, \"mcp\"]", quoted(command)), true),
             ("enabled", "true".to_string(), false),
         ],
-        Shape::Toml | Shape::Manual | Shape::Patch => Vec::new(),
+        Shape::Toml | Shape::TomlArray | Shape::Manual | Shape::Patch => Vec::new(),
     }
 }
 
@@ -37,6 +37,11 @@ pub fn toml_entry(command: &str) -> String {
 pub fn snippet(shape: Shape, key: &str, name: &str, command: &str) -> String {
     match shape {
         Shape::Toml => format!("[{key}.{name}]\n{}", toml_entry(command)),
+        Shape::TomlArray => format!(
+            "[[{key}]]\nname = {}\ntransport = \"stdio\"\n{}",
+            ::toml::Value::from(name),
+            toml_entry(command)
+        ),
         Shape::Manual if key == "extensions" => format!(
             "extensions:\n  {name}:\n    type: stdio\n    name: {name}\n    enabled: true\n    cmd: {}\n    args: [mcp]",
             quoted(command)

@@ -12,6 +12,8 @@ pub enum Shape {
     /// Any harness whose settings are a YAML file of loader entries; `key` names its MCP client plugin.
     Patch,
     Toml,
+    #[serde(rename = "toml_array")]
+    TomlArray,
     Manual,
 }
 
@@ -79,6 +81,7 @@ impl Client {
     pub fn reads(&self, text: &str) -> Option<String> {
         match self.shape {
             Shape::Toml => super::toml::reads(text, &self.key, super::NAME),
+            Shape::TomlArray => super::toml::reads_array(text, &self.key, super::NAME),
             Shape::Manual => None,
             Shape::Patch => super::patch::reads(text, &self.key, super::NAME),
             _ => super::json::reads(text, &self.key, super::NAME),
@@ -88,6 +91,7 @@ impl Client {
     pub fn holds(&self, text: &str) -> bool {
         match self.shape {
             Shape::Toml => super::toml::holds(text, &self.key, super::NAME),
+            Shape::TomlArray => super::toml::holds_array(text, &self.key, super::NAME),
             Shape::Manual => false,
             Shape::Patch => super::patch::holds(text, &self.key, super::NAME),
             _ => super::json::holds(text, &self.key, super::NAME),
@@ -97,6 +101,8 @@ impl Client {
     pub fn sound(&self, was: &str, now: &str) -> bool {
         match self.shape {
             Shape::Patch => super::patch::same_but(was, now, &self.key, super::NAME),
+            Shape::Toml => super::toml::same_but(was, now, &self.key, super::NAME),
+            Shape::TomlArray => super::toml::sound_array(was, now, &self.key, super::NAME),
             _ => super::json::same_but(was, now, |doc| {
                 let under = doc.get_mut(&self.key).and_then(|it| it.as_object_mut());
                 if under.is_some_and(|it| {

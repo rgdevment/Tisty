@@ -250,6 +250,7 @@ fn wire_at(client: &Client, place: &Place, at: &Path) -> Result<(), Stuck> {
     let now = match client.shape {
         Shape::Manual => return Err(Stuck::NoSuch),
         Shape::Toml => toml::set(&was, &client.key, NAME, &place.command),
+        Shape::TomlArray => toml::set_array(&was, &client.key, NAME, &place.command),
         Shape::Patch => patch::set(&was, &client.key, NAME, &place.command),
         _ => json::set_fields(
             &was,
@@ -304,6 +305,7 @@ fn disconnected(client: &Client, was: &str) -> Option<String> {
     match client.shape {
         Shape::Manual => None,
         Shape::Toml => toml::unset(was, &client.key, NAME),
+        Shape::TomlArray => toml::unset_array(was, &client.key, NAME),
         Shape::Patch => patch::unset(was, &client.key, NAME),
         _ => json::unset(was, &client.key, NAME).filter(|now| client.sound(was, now)),
     }
@@ -499,6 +501,7 @@ fn repointed(
     let now = match client.shape {
         Shape::Manual => None,
         Shape::Toml => toml::repoint(&was, &client.key, NAME, &place.command),
+        Shape::TomlArray => toml::repoint_array(&was, &client.key, NAME, &place.command),
         Shape::Patch => patch::repoint(&was, &client.key, NAME, &place.command),
         _ => json::repoint(&was, &client.key, NAME, &place.command)
             .filter(|now| client.sound(&was, now)),
