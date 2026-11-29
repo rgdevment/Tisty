@@ -1,6 +1,6 @@
 # Contributor License Agreement
 
-Tisty Individual Contributor License Agreement, version 1.3.
+Tisty Individual Contributor License Agreement, version 1.4.
 
 Thank you for contributing to Tisty. This agreement exists for one reason:
 Tisty is released under the AGPL-3.0 **and** offered under separate
@@ -11,14 +11,14 @@ agreement from every contributor, that right does not exist and the dual model
 collapses.
 
 **What each side holds.** Mario Hidalgo García (rgdevment), the Project Owner,
-holds the copyright in Tisty and, through this agreement, the right to use,
-change, distribute and license every Contribution in it — under the AGPL-3.0,
-under commercial terms or under any other licence — within the commitments of
-section 6. You keep the copyright on everything you write. This is a licence
-you grant, not a transfer of ownership.
+holds the copyright in Tisty's code other than what contributors wrote, and,
+through this agreement, a licence over every Contribution broad enough to use,
+modify, distribute and license it under the AGPL-3.0, under commercial terms or
+under any other licence, within the commitments of section 6. You keep the
+copyright on everything you write. This is a licence you grant, not a transfer
+of ownership. This paragraph is a summary; sections 1 to 8 govern.
 
-By submitting a Pull Request, patch, or any other Contribution to this
-project, you agree to the terms below.
+You agree to the terms below by signing as described in "How to sign".
 
 ## 1. Definitions
 
@@ -49,15 +49,19 @@ wider ones.
 
 ## 2. Copyright licence
 
-You grant the Project Owner, and the recipients of software distributed by the
-Project Owner, a perpetual, worldwide, non-exclusive, royalty-free,
-irrevocable copyright licence to reproduce, prepare derivative works of,
-publicly display, publicly perform, sublicense, and distribute Your
-Contribution and such derivative works.
+You grant the Project Owner a perpetual, worldwide, non-exclusive,
+royalty-free, irrevocable copyright licence to use, run, reproduce, modify,
+prepare derivative works of, publicly display, publicly perform, communicate
+and make available to the public (including over a network or as a hosted
+service), distribute, and sublicense through multiple tiers, Your Contribution
+and such derivative works. Recipients receive Your Contribution under the
+licence the Project Owner distributes it under.
 
-**Including under licences other than the AGPL-3.0.** This is the clause that
-makes commercial licensing possible; it is stated explicitly so nobody has to
-infer it from the word "sublicense".
+**Including under licences other than the AGPL-3.0.** The Project Owner may
+license Your Contribution, alone or as part of Tisty, to anyone under any terms
+he chooses, including commercial and proprietary terms, subject to section 6.
+This is the clause that makes commercial licensing possible; it is stated
+explicitly so nobody has to infer it from the word "sublicense".
 
 It also covers **distributing signed binaries through application stores**,
 whose terms of service are not compatible with the AGPL-3.0. The source stays
@@ -143,9 +147,9 @@ everything You wrote, and section 6 binds them as it binds him.
 
 **This is the whole agreement** between You and the Project Owner about Your
 Contributions, and it replaces anything discussed before it. A later version
-replaces no earlier one: what an earlier signature covers stays under the
-version signed, and a later version applies to what You submit after signing
-it.
+does not replace an earlier one for anyone who has not signed it. If You sign a
+later version, it covers all Your Contributions, earlier ones included, and
+takes away nothing an earlier signature granted.
 
 **No obligation to merge.** Signing does not oblige the Project Owner to
 accept, merge, or keep any Contribution.
@@ -166,14 +170,27 @@ the signature record keeps that moment.
 You sign once. Every later Pull Request from the same GitHub account is
 covered automatically, under the version you signed.
 
+If You already signed an earlier version, the bot will not ask again. To sign a
+later one, comment on a Pull Request, typing it yourself, with
+`I have read version X.Y of the CLA at <link> and I sign it`, naming the
+version and linking to it. That comment is the record of the later signature.
+
 A signature binds the individual who posts it; a legal entity signs by email
-to <rgdevment@tisty.app>.
+to <rgdevment@tisty.app>. The email comes from a person authorised to bind the
+entity and states its legal name, that person's name and role, the version
+signed and the GitHub accounts it covers. The Project Owner keeps it and adds
+those accounts to the signature record, which shows only the accounts.
 
 Signing records your GitHub account name and id, the comment and the Pull
 Request it was posted on, and when, in a public repository. The Project Owner
 keeps that record for as long as the project uses Your Contribution, because it
-is what shows the licence was granted. Ask at <rgdevment@tisty.app> to see or
-correct what it holds about you.
+is what shows the licence was granted. The Project Owner is the controller of
+that data; the basis is this agreement and his legitimate interest in proving
+the licence. The record is hosted on GitHub, in the United States. You may ask
+at <rgdevment@tisty.app> to access, correct, restrict or object to what it
+holds about you; erasure is refused only while the record is needed to prove
+the licence, as the law allows. You may also complain to your data-protection
+authority.
 
 This signature covers Tisty only. Other projects by the same owner have their
 own agreement and their own signature record.
