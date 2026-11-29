@@ -9,9 +9,9 @@ Lo que un agente puede hacer es pequeño a propósito. Terminar, descartar y bor
 - **Mover el día** de una tarea que anotó un agente, cuando lo que averigua lo cambia.
 - **Decir que una tarea está hecha**, o que no debería hacerse: cualquier tarea, también las tuyas. La marca para que la confirmes y no cierra nada.
 - **Decir que un paso tuyo está listo**: el paso queda sin marcar hasta que tomes su palabra.
-- **Añadir a la bitácora** de una tarea.
+- **Agregar a la bitácora** de una tarea.
 - **Trabajar cualquier tarea como trabaja un documento**, también las tuyas: describirla, renombrarla, llevarla a otra lista o bajo otra tarea, planear, reescribir o quitar sus pasos abiertos o pasarlos a tu propia tarea para ella, creada la primera vez como su parte, corregir una nota y escribir su página con los mismos resguardos que un documento.
-- **Escribir un documento**, añadir a uno que ya existe (al final o bajo un título), corregir un pasaje, cambiar una de sus tablas por sus filas y columnas o reescribirlo entero.
+- **Escribir un documento**, agregar a uno que ya existe (al final o bajo un título), corregir un pasaje, cambiar una de sus tablas por sus filas y columnas o reescribirlo entero.
 - **Ordenar documentos en carpetas**, hacer de un documento una página de otro y fijar el orden en que se leen sus páginas. Hacer una página y ordenarlas escribe y mueve las líneas que nombran las páginas en el texto de tu documento, y nada más.
 - **Marcar un documento que ya cumplió su vida**: una propuesta, no un borrado (más abajo).
 - **Archivar un documento, o desarchivarlo**, cuando se lo pides.
@@ -21,7 +21,7 @@ Lo que un agente puede hacer es pequeño a propósito. Terminar, descartar y bor
 - **Traer un archivo Markdown** como documento, o **sacar un documento** como archivos a una carpeta de este equipo.
 - **Escribir un documento en otro idioma**, o unir dos que dicen lo mismo.
 - **Dejar un resumen corto** de un documento largo para el siguiente agente, también en tus otros equipos y sin mostrártelo.
-- **Añadir a hoy en tu Diario**, una vez que lo abres a los agentes y solo cuando se lo pides: sus palabras van al final de hoy, bajo una línea con el minuto y su nombre.
+- **Agregar a hoy en tu Diario**, una vez que lo abres a los agentes y solo cuando se lo pides: sus palabras van al final de hoy, bajo una línea con el minuto y su nombre.
 - **Leer y buscar** lo que ya hay, incluido el archivo.
 - **Ver y recuperar las [versiones anteriores](Documentos#versiones-anteriores) de un documento** que guarda este equipo: listarlas, leer una y volver a ella, y deshacer esa vuelta.
 - **Proponer un cambio a tus reglas y skills de [Agentes](Carpeta-AGENTS#una-propuesta-de-tu-agente)**: queda aparte, en la ficha del documento, hasta que lo apruebas o lo descartas.
@@ -83,7 +83,7 @@ Una tarea que descartaste la ve solo como decidida que no se hace: su título, s
 
 ## Tu Diario sigue siendo tuyo
 
-El [Diario](Documentos#diario) queda fuera de la vista de todo agente hasta que pulsas **Solo tú** arriba y dice **Abierto a los agentes**. Mientras está cerrado, cada herramienta responde sobre él como sobre un documento que no existe, y las búsquedas, las listas y los contadores lo dejan fuera. Abierto, un agente lo lee y, solo cuando se lo pides, añade al final de hoy bajo una línea con el minuto y su nombre. Lo que cambiaría, movería, marcaría o archivaría lo que escribiste ahí se rechaza. Pulsa el botón otra vez para guardarlo solo para ti. Solo Tisty 1.48 o más nuevo conoce esta puerta, así que **Diario** no empieza el diario mientras alguno de tus equipos use una versión anterior, y un equipo anterior deja de sincronizar antes de recibirlo.
+El [Diario](Documentos#diario) queda fuera de la vista de todo agente hasta que presionas **Solo tú** arriba y dice **Abierto a los agentes**. Mientras está cerrado, cada herramienta responde sobre él como sobre un documento que no existe, y las búsquedas, las listas y los contadores lo dejan fuera. Abierto, un agente lo lee y, solo cuando se lo pides, agrega al final de hoy bajo una línea con el minuto y su nombre. Lo que cambiaría, movería, marcaría o archivaría lo que escribiste ahí se rechaza. Presiona el botón otra vez para guardarlo solo para ti. Solo Tisty 1.48 o más nuevo conoce esta puerta, así que **Diario** no empieza el diario mientras alguno de tus equipos use una versión anterior, y un equipo anterior deja de sincronizar antes de recibirlo.
 
 ## Marcar un documento en vez de borrarlo
 

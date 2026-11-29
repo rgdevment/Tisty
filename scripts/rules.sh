@@ -196,6 +196,27 @@ every_spawn_pins_its_language() {
   [ "$bad" = 1 ] || went_well "every spawned binary has its language pinned"
 }
 
+spanish_a_person_reads_is_neutral() {
+  local words=.github/not-this-spanish.txt emoji_search_synonyms=marks.ts
+  local guide_sealed_until_signed_again=./app/src-tauri/resources/guide docs=() one
+  if [ ! -r "$words" ]; then
+    amiss "$words is not here, so nobody looked at the Spanish a person reads"
+    return
+  fi
+  while IFS= read -r -d '' one; do docs+=("$one"); done < <(
+    find . \( \( -path './.*' ! -path ./.github ! -path './.github/*' \) -o -path "$guide_sealed_until_signed_again" \
+      -o -name target -o -name node_modules -o -name mutants.out -o -name tests -o -name fixtures \) -prune \
+      -o -name '*.md' -print0
+  )
+  grep -rnIiEf "$words" app/src app/src-tauri/src crates packages "${docs[@]}" \
+    --include='*.ts' --include='*.tsx' --include='*.json' --include='*.rs' --include='*.toml' --include='*.md' \
+    --exclude="$emoji_search_synonyms" --exclude='*_test.rs' --exclude-dir=tests --exclude-dir=fixtures \
+    --exclude-dir=target --exclude-dir=node_modules --exclude-dir=dist
+  looked_through "the Spanish a person reads says vos or speaks as in Spain; it is neutral, with tú" $? \
+    "the Spanish a person reads could not be looked through" \
+    && went_well "the Spanish a person reads is neutral"
+}
+
 both_languages_carry_the_same_documents() {
   local pair one mark a b bad=0
   for pair in "README.md LEEME.md" \
@@ -457,6 +478,18 @@ the_posts_can_go_out() {
   fi
 }
 
+the_commit_check_holds() {
+  if ! command -v node > /dev/null; then
+    went_well "node is not here, so the commit check was not looked at"
+    return
+  fi
+  if node --test scripts/commits.test.mjs > /dev/null; then
+    went_well "the commit check does what its tests say"
+  else
+    amiss "scripts/commits.sh does not do what scripts/commits.test.mjs says"
+  fi
+}
+
 every_package_says_its_licence() {
   if ! command -v node > /dev/null; then
     went_well "node is not here, so the licences were not looked at"
@@ -532,13 +565,16 @@ no_token_kept_in_the_tree() {
 
 # With --touched, only the rules that read a kind of path the commit touches run; a path of no kind runs them all, as CI does.
 touched=" other "
+everything=yes
 case ${1:-} in
   "") ;;
   --touched)
+    everything=
     [ -r "${2:-}" ] || { echo "usage: rules.sh [--touched <file listing one path per line>]"; exit 2; }
     touched=" "
     while IFS= read -r path || [ -n "$path" ]; do
       case $path in
+        scripts/commits.sh | scripts/commits.test.mjs | hooks/*) touched+="commits other " ;;
         crates/*/Cargo.toml) touched+="other " ;;
         crates/* | app/src-tauri/src/*) touched+="rust " ;;
         app/src/* | packages/*/src/* | packages/*/tests/*) touched+="front " ;;
@@ -556,6 +592,10 @@ when() {
   done
 }
 
+only_when() {
+  case $everything$touched in yes* | *" $1 "*) "$2" ;; esac
+}
+
 cd "$(dirname "$0")/.." || exit 2
 when rust no_prose_blocks
 when front the_packages_keep_to_themselves
@@ -571,8 +611,10 @@ when rust every_spawn_pins_its_language
 when rust the_way_of_syncing_is_named_once
 when other the_rule_on_the_way_of_syncing_can_fail
 when other both_languages_carry_the_same_documents
+when "rust front" spanish_a_person_reads_is_neutral
 when other few_earlier_releases_are_met
 when other the_posts_can_go_out
+only_when commits the_commit_check_holds
 when other every_package_says_its_licence
 when other the_contracts_hold
 when other the_floating_promises_check_holds

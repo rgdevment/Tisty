@@ -16,7 +16,7 @@ También sirven `winget upgrade rgdevment.Tisty` y `winget uninstall rgdevment.T
 
 ## macOS
 
-**Homebrew**: el tap se añade y se marca como confiable una vez; Homebrew carga un tap que no es suyo solo cuando confías en él. Después Tisty se actualiza solo:
+**Homebrew**: el tap se agrega y se marca como confiable una vez; Homebrew carga un tap que no es suyo solo cuando confías en él. Después Tisty se actualiza solo:
 
 ```console
 $ brew tap rgdevment/tap
@@ -67,7 +67,7 @@ Tisty revisa al abrirse, y una vez al día después, si hay una versión más nu
 - una copia de la Microsoft Store la actualiza la Store, y la línea trae un botón **Actualizar** cuando la Store se la ofrece a este equipo;
 - una copia dueña de su propia carpeta recibe un botón.
 
-Tisty no descarga nada hasta que lo pulsas, o hasta que activas **Instalar actualizaciones automáticamente** en **Ayuda y acerca de**: entonces las próximas versiones se descargan solas y se instalan al salir o al abrir Tisty, nunca mientras trabajas. Viene apagado, Tisty te lo ofrece justo después de actualizarse, y no está en la copia de la Store. Si una actualización falla, **Descargar desde la web** abre la página de versiones. Las versiones candidatas se activan con **Recibir versiones candidatas**, en **Ayuda y acerca de**; en la copia de la Microsoft Store esa fila dice **No aplica aquí**, porque la Store mantiene esa copia al día y no ofrece candidatas. Si buscar o instalar una versión falla, el error sale en esa misma fila. Más detalle en [[Privacidad]].
+Tisty no descarga nada hasta que lo presionas, o hasta que activas **Instalar actualizaciones automáticamente** en **Ayuda y acerca de**: entonces las próximas versiones se descargan solas y se instalan al salir o al abrir Tisty, nunca mientras trabajas. Viene apagado, Tisty te lo ofrece justo después de actualizarse, y no está en la copia de la Store. Si una actualización falla, **Descargar desde la web** abre la página de versiones. Las versiones candidatas se activan con **Recibir versiones candidatas**, en **Ayuda y acerca de**; en la copia de la Microsoft Store esa fila dice **No aplica aquí**, porque la Store mantiene esa copia al día y no ofrece candidatas. Si buscar o instalar una versión falla, el error sale en esa misma fila. Más detalle en [[Privacidad]].
 
 En Windows, cuando la Store o un instalador cierra Tisty para reemplazarlo, Windows lo vuelve a abrir solo: una ventana a la vista vuelve a la vista, y una oculta en la bandeja vuelve oculta. Lo que acababas de escribir en un documento o en la página de una tarea se conserva, y lo mismo cuando Windows se apaga. Un fallo, un cuelgue o un reinicio no lo reabren, ni tampoco una copia que llevaba menos de un minuto abierta.
 
