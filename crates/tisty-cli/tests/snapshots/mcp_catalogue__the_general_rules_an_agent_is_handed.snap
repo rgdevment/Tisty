@@ -50,5 +50,6 @@ A refusal says why and what would work: read it, do what it says, and never send
 - `workspace_guide` (`kind: "rules"`, `topic: "documents"`): one living document per subject, folders and pages, reading by parts, updating before adding, its past versions and going back to one, marking what has had its day, writing, the person's diary, and the assistants' own rules, skills and memory kept in AGENTS.
 - `workspace_guide` (`kind: "rules"`, `topic: "tidying"`): putting documents and task pages back in order, consolidating and compacting them.
 - `workspace_guide` (`kind: "rules"`, `topic: "ideas"`): Ideas, the person's sheet of ideas: jotting them, turning them into tasks and documents, and marking the old ones.
+- `workspace_guide` (`kind: "rules"`, `topic: "catch-up"`, `"handoff"` or `"tidy"`): what to do when the person asks where things stand, to leave work ready for another session, or to tidy what Tisty keeps.
 - `workspace_guide` (`kind: "rules"`, `topic: "all"`): every rule at once.
 - `workspace_guide` (`kind: "markdown"`): what Tisty adds to Markdown, one topic at a time; plain Markdown needs none of it.

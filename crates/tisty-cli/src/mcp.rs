@@ -29,6 +29,7 @@ mod placing;
 mod pressing;
 mod prompts;
 mod proposing;
+mod recipes;
 mod referencing;
 mod resources;
 mod resuming;

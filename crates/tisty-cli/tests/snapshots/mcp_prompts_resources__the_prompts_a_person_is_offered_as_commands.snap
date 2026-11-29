@@ -90,8 +90,19 @@ expression: "said[\"result\"]"
         }
       ],
       "description": "Find stale agent notes, links that lead nowhere and cards out of date, propose the fixes, and make only those I agree to; nothing is deleted.",
-      "name": "consolidate",
+      "name": "tidy",
       "title": "Go over what Tisty keeps and propose fixes"
+    },
+    {
+      "arguments": [
+        {
+          "description": "A folder, a list or a subject to go over; left out, all of it, a folder or list at a time",
+          "name": "subject"
+        }
+      ],
+      "description": "Moved to `tidy`, which does the same pass.",
+      "name": "consolidate",
+      "title": "Tidy, by its old name"
     }
   ],
   "resultType": "complete",
