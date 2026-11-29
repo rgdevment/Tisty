@@ -90,11 +90,12 @@ export const TistyHooks = async ({ client, directory } = {}) => {
   };
 
   return {
-    "chat.message": async (input) => {
+    "chat.message": async (input, output) => {
       try {
-        if (input?.sessionID && typeof input?.agent === "string") {
-          agents.set(input.sessionID, input.agent);
-        }
+        const agent = [output?.message?.agent, input?.agent].find(
+          (one) => typeof one === "string" && one,
+        );
+        if (input?.sessionID && agent) agents.set(input.sessionID, agent);
       } catch {}
     },
     "experimental.chat.system.transform": async (input, output) => {
