@@ -1,4 +1,4 @@
-name: Something is wrong
+name: "🐛 Something is wrong"
 description: Tisty did something it should not, or did not do what it should.
 labels: ["bug"]
 body:
@@ -29,6 +29,12 @@ body:
         3. Wait for the sync
     validations:
       required: true
+  - type: input
+    id: worked
+    attributes:
+      label: Last version where it worked (optional)
+      description: If it used to work, the last version that did it right points straight at the change that broke it; the report below already carries the version you have now.
+      placeholder: "1.50.0"
   - type: dropdown
     id: where
     attributes:
