@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "beforeShellExecution": [
+    {
+      "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' run-hook --name guard.sh --agent cursor",
+      "timeout": 7
+    }
+  ]
+  },
+  "version": 1
+}

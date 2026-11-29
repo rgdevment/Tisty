@@ -1,0 +1,22 @@
+{
+  "hooks": {
+    "Stop": [
+    {
+      "hooks": [
+        {
+          "args": [
+            "run-hook",
+            "--name",
+            "notify.sh",
+            "--agent",
+            "claude-code"
+          ],
+          "command": "C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe",
+          "timeout": 7,
+          "type": "command"
+        }
+      ]
+    }
+  ]
+  }
+}

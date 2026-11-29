@@ -32,6 +32,7 @@ pub mod herald;
 pub mod history;
 pub mod holes;
 pub mod hook_ran;
+pub mod hook_table;
 pub mod ics;
 pub mod joining;
 pub mod keepers;

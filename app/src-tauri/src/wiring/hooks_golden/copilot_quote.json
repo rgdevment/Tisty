@@ -1,0 +1,72 @@
+{
+  "hooks": {
+    "preToolUse": [
+      {
+        "bash": "'/Users/o'\\''neil/tisty' hook copilot before || true",
+        "matcher": "create|bash|powershell|shell",
+        "timeoutSec": 3,
+        "type": "command"
+      }
+    ],
+    "agentStop": [
+      {
+        "args": [
+          "hook",
+          "copilot",
+          "stop"
+        ],
+        "exec": "/Users/o'neil/tisty",
+        "timeoutSec": 5,
+        "type": "command"
+      }
+    ],
+    "postToolUse": [
+      {
+        "args": [
+          "hook",
+          "copilot",
+          "tool"
+        ],
+        "exec": "/Users/o'neil/tisty",
+        "matcher": "create|edit|apply_patch|str_replace_editor",
+        "timeoutSec": 5,
+        "type": "command"
+      },
+      {
+        "args": [
+          "hook",
+          "copilot",
+          "tool"
+        ],
+        "exec": "/Users/o'neil/tisty",
+        "matcher": "tisty-.*",
+        "timeoutSec": 5,
+        "type": "command"
+      },
+      {
+        "args": [
+          "hook",
+          "copilot",
+          "shell"
+        ],
+        "exec": "/Users/o'neil/tisty",
+        "matcher": "bash|powershell|shell",
+        "timeoutSec": 5,
+        "type": "command"
+      }
+    ],
+    "sessionStart": [
+    {
+      "args": [
+        "hook",
+        "copilot",
+        "start"
+      ],
+      "exec": "/Users/o'neil/tisty",
+      "timeoutSec": 15,
+      "type": "command"
+    }
+  ]
+  },
+  "version": 1
+}

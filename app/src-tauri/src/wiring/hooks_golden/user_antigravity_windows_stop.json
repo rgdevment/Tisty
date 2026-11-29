@@ -1,0 +1,11 @@
+{
+  "tisty-notify.sh": {
+    "Stop": [
+    {
+      "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" run-hook --name notify.sh --agent antigravity",
+      "timeout": 7,
+      "type": "command"
+    }
+  ]
+  }
+}

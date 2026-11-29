@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "agentStop": [
+    {
+      "args": [
+        "run-hook",
+        "--name",
+        "notify.sh",
+        "--agent",
+        "copilot"
+      ],
+      "exec": "/home/a/.local/bin/tisty",
+      "timeoutSec": 7,
+      "type": "command"
+    }
+  ]
+  },
+  "version": 1
+}

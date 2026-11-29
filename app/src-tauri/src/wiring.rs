@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 
 use catalog::{Client, Found, Shape};
 use files::{Read, Writes};
+use hook_clients::Wired;
 use leads::{Leads, leads};
 use places::Place;
 

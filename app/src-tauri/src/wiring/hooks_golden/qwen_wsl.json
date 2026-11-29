@@ -1,0 +1,77 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "'/home/a/.local/bin/tisty' hook qwen before",
+            "name": "tisty-before",
+            "timeout": 3000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(write_file|run_shell_command)$"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "'/home/a/.local/bin/tisty' hook qwen stop",
+            "name": "tisty-stop",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "'/home/a/.local/bin/tisty' hook qwen tool",
+            "name": "tisty-tool",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(write_file|edit)$"
+      },
+      {
+        "hooks": [
+          {
+            "command": "'/home/a/.local/bin/tisty' hook qwen tool",
+            "name": "tisty-tool",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^mcp__tisty__"
+      },
+      {
+        "hooks": [
+          {
+            "command": "'/home/a/.local/bin/tisty' hook qwen shell",
+            "name": "tisty-shell",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^run_shell_command$"
+      }
+    ],
+    "SessionStart": [
+    {
+      "hooks": [
+        {
+          "command": "'/home/a/.local/bin/tisty' hook qwen start",
+          "name": "tisty-start",
+          "timeout": 15000,
+          "type": "command"
+        }
+      ],
+      "matcher": "*"
+    }
+  ]
+  }
+}

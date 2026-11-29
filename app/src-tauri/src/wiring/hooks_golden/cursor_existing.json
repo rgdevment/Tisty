@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "'/Users/a b/bin/tisty' hook cursor before",
+        "matcher": "(\\.([mM][dD]|[mM][aA][rR][kK][dD][oO][wW][nN]|[tT][xX][tT]|[rR][sS][tT]|[aA][dD][oO][cC]|[oO][rR][gG])|\\b([hH][aA][nN][dD][oO][fF][fF]|[nN][oO][tT][eE][sS]|[tT][oO][dD][oO]|[pP][lL][aA][nN]|[pP][rR][oO][mM][pP][tT]|[bB][rR][iI][eE][fF])\\b)",
+        "timeout": 3
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "'/Users/a b/bin/tisty' hook cursor before",
+        "matcher": "Write",
+        "timeout": 3
+      }
+    ],
+    "afterShellExecution": [
+      {
+        "command": "'/Users/a b/bin/tisty' hook cursor shell",
+        "timeout": 5
+      }
+    ],
+    "afterMCPExecution": [
+      {
+        "command": "'/Users/a b/bin/tisty' hook cursor tool",
+        "timeout": 5
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "'/Users/a b/bin/tisty' hook cursor edit",
+        "timeout": 5
+      }
+    ],
+    "sessionStart": [
+      {
+        "command": "'/Users/a b/bin/tisty' hook cursor start",
+        "timeout": 15
+      }
+    ],
+    "stop": [ { "command": "say done" },
+      {
+        "command": "'/Users/a b/bin/tisty' hook cursor stop",
+        "loop_limit": null,
+        "timeout": 5
+      } ]
+  }
+}

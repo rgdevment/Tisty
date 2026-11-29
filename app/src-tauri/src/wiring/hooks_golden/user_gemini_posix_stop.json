@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "AfterAgent": [
+    {
+      "hooks": [
+        {
+          "command": "'/Users/a b/bin/tisty' run-hook --name notify.sh --agent gemini-cli",
+          "name": "tisty-notify.sh",
+          "timeout": 7000,
+          "type": "command"
+        }
+      ]
+    }
+  ]
+  }
+}

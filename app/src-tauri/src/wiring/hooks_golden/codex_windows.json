@@ -1,0 +1,70 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook codex before",
+            "timeout": 3,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(Bash|apply_patch)$"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook codex stop",
+            "timeout": 5,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook codex tool",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^apply_patch$"
+      },
+      {
+        "hooks": [
+          {
+            "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook codex tool",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^mcp__tisty__"
+      },
+      {
+        "hooks": [
+          {
+            "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook codex shell",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^Bash$"
+      }
+    ],
+    "SessionStart": [
+    {
+      "hooks": [
+        {
+          "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook codex start",
+          "timeout": 15,
+          "type": "command"
+        }
+      ]
+    }
+  ]
+  }
+}

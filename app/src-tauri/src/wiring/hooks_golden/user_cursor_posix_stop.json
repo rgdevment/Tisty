@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "stop": [
+    {
+      "command": "'/Users/a b/bin/tisty' run-hook --name notify.sh --agent cursor",
+      "timeout": 7
+    }
+  ]
+  },
+  "version": 1
+}

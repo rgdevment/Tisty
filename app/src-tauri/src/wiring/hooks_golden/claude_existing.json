@@ -1,0 +1,102 @@
+{
+  "model": "opus",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "before"
+            ],
+            "command": "/Users/a b/bin/tisty",
+            "timeout": 3,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(Write|Bash|PowerShell|mcp__ccd_session__start_session)$"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "tool"
+            ],
+            "command": "/Users/a b/bin/tisty",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit"
+      },
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "tool"
+            ],
+            "command": "/Users/a b/bin/tisty",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(mcp__(tisty|plugin_tisty_tisty)__|MCP:)"
+      },
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "shell"
+            ],
+            "command": "/Users/a b/bin/tisty",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(Bash|PowerShell)$"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "start"
+            ],
+            "command": "/Users/a b/bin/tisty",
+            "timeout": 15,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "say done" } ] },
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "stop"
+            ],
+            "command": "/Users/a b/bin/tisty",
+            "timeout": 5,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

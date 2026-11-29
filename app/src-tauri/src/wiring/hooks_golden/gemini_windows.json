@@ -1,0 +1,77 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "hooks": [
+          {
+            "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook gemini-cli before",
+            "name": "tisty-before",
+            "timeout": 3000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(write_file|run_shell_command)$"
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook gemini-cli stop",
+            "name": "tisty-stop",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "hooks": [
+          {
+            "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook gemini-cli tool",
+            "name": "tisty-tool",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(write_file|replace)$"
+      },
+      {
+        "hooks": [
+          {
+            "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook gemini-cli tool",
+            "name": "tisty-tool",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^mcp_tisty_"
+      },
+      {
+        "hooks": [
+          {
+            "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook gemini-cli shell",
+            "name": "tisty-shell",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^run_shell_command$"
+      }
+    ],
+    "SessionStart": [
+    {
+      "hooks": [
+        {
+          "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook gemini-cli start",
+          "name": "tisty-start",
+          "timeout": 15000,
+          "type": "command"
+        }
+      ],
+      "matcher": "*"
+    }
+  ]
+  }
+}

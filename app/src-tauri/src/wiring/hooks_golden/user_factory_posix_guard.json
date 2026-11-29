@@ -1,0 +1,14 @@
+{
+  "PreToolUse": [
+    {
+      "hooks": [
+        {
+          "command": "'/Users/a b/bin/tisty' run-hook --name guard.sh --agent factory",
+          "timeout": 7,
+          "type": "command"
+        }
+      ],
+      "matcher": "^Execute$"
+    }
+  ]
+}

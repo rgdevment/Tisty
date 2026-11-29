@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "stop": [
+    {
+      "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' run-hook --name notify.sh --agent cursor",
+      "timeout": 7
+    }
+  ]
+  },
+  "version": 1
+}

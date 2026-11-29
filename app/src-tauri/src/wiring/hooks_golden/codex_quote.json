@@ -1,0 +1,70 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "'/Users/o'\\''neil/tisty' hook codex before",
+            "timeout": 3,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(Bash|apply_patch)$"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "'/Users/o'\\''neil/tisty' hook codex stop",
+            "timeout": 5,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "'/Users/o'\\''neil/tisty' hook codex tool",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^apply_patch$"
+      },
+      {
+        "hooks": [
+          {
+            "command": "'/Users/o'\\''neil/tisty' hook codex tool",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^mcp__tisty__"
+      },
+      {
+        "hooks": [
+          {
+            "command": "'/Users/o'\\''neil/tisty' hook codex shell",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^Bash$"
+      }
+    ],
+    "SessionStart": [
+    {
+      "hooks": [
+        {
+          "command": "'/Users/o'\\''neil/tisty' hook codex start",
+          "timeout": 15,
+          "type": "command"
+        }
+      ]
+    }
+  ]
+  }
+}

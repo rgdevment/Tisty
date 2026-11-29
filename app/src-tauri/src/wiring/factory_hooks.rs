@@ -1,6 +1,7 @@
 use serde_json::Value;
 
 use super::super::files::{self, Read};
+use super::super::hook_clients::Wired;
 use super::super::json;
 use super::super::places::Place;
 use super::super::user_hooks::ANY_HOOK;

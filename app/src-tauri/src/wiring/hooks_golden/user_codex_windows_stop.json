@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+    {
+      "hooks": [
+        {
+          "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" run-hook --name notify.sh --agent codex",
+          "timeout": 7,
+          "type": "command"
+        }
+      ]
+    }
+  ]
+  }
+}

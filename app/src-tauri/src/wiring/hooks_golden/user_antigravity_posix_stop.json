@@ -1,0 +1,11 @@
+{
+  "tisty-notify.sh": {
+    "Stop": [
+    {
+      "command": "'/Users/a b/bin/tisty' run-hook --name notify.sh --agent antigravity",
+      "timeout": 7,
+      "type": "command"
+    }
+  ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+    {
+      "hooks": [
+        {
+          "command": "'/Users/a b/bin/tisty' run-hook --name notify.sh --agent codex",
+          "timeout": 7,
+          "type": "command"
+        }
+      ]
+    }
+  ]
+  }
+}

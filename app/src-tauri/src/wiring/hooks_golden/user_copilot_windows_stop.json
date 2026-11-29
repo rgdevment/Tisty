@@ -1,0 +1,19 @@
+{
+  "hooks": {
+    "agentStop": [
+    {
+      "args": [
+        "run-hook",
+        "--name",
+        "notify.sh",
+        "--agent",
+        "copilot"
+      ],
+      "exec": "C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe",
+      "timeoutSec": 7,
+      "type": "command"
+    }
+  ]
+  },
+  "version": 1
+}

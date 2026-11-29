@@ -1,0 +1,77 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "'/Users/o'\\''neil/tisty' hook qwen before",
+            "name": "tisty-before",
+            "timeout": 3000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(write_file|run_shell_command)$"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "'/Users/o'\\''neil/tisty' hook qwen stop",
+            "name": "tisty-stop",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "'/Users/o'\\''neil/tisty' hook qwen tool",
+            "name": "tisty-tool",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(write_file|edit)$"
+      },
+      {
+        "hooks": [
+          {
+            "command": "'/Users/o'\\''neil/tisty' hook qwen tool",
+            "name": "tisty-tool",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^mcp__tisty__"
+      },
+      {
+        "hooks": [
+          {
+            "command": "'/Users/o'\\''neil/tisty' hook qwen shell",
+            "name": "tisty-shell",
+            "timeout": 5000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^run_shell_command$"
+      }
+    ],
+    "SessionStart": [
+    {
+      "hooks": [
+        {
+          "command": "'/Users/o'\\''neil/tisty' hook qwen start",
+          "name": "tisty-start",
+          "timeout": 15000,
+          "type": "command"
+        }
+      ],
+      "matcher": "*"
+    }
+  ]
+  }
+}

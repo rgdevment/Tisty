@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "preToolUse": [
+    {
+      "matcher": "^(bash|powershell)$",
+      "powershell": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' run-hook --name guard.sh --agent copilot; exit 0",
+      "timeoutSec": 7,
+      "type": "command"
+    }
+  ]
+  },
+  "version": 1
+}
