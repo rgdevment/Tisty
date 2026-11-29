@@ -2,7 +2,7 @@ use super::*;
 
 const MARK: Spoken = Spoken {
     mark: "hook cursor",
-    root: "hooks",
+    root: Some("hooks"),
     posix: false,
 };
 
@@ -126,7 +126,7 @@ fn a_group_that_is_not_an_object_or_a_list_is_passed_over() {
 fn moments(text: &str, mark: &str, events: &[&'static str]) -> Vec<String> {
     let spoken = Spoken {
         mark,
-        root: "hooks",
+        root: Some("hooks"),
         posix: false,
     };
     found(text, events, &spoken)
@@ -182,7 +182,7 @@ fn a_hook_with_no_moment_after_its_program_reads_an_empty_one() {
 
 const NAMED: Spoken = Spoken {
     mark: "hook antigravity",
-    root: "tisty",
+    root: Some("tisty"),
     posix: false,
 };
 
@@ -209,11 +209,19 @@ fn a_root_other_than_hooks_is_the_one_read() {
 fn the_list_and_whether_it_fits_are_looked_for_under_the_root_given() {
     let text = named_one("'/opt/tisty' hook antigravity stop");
 
-    assert!(list(&text, "tisty", "Stop").is_some());
-    assert!(list(&text, "mine", "Stop").is_none());
-    assert!(list_fits(&text, "tisty", "Stop"));
-    assert!(!list_fits(r#"{ "tisty": { "Stop": 3 } }"#, "tisty", "Stop"));
-    assert!(list_fits(r#"{ "tisty": { "Stop": 3 } }"#, "hooks", "Stop"));
+    assert!(list(&text, Some("tisty"), "Stop").is_some());
+    assert!(list(&text, Some("mine"), "Stop").is_none());
+    assert!(list_fits(&text, Some("tisty"), "Stop"));
+    assert!(!list_fits(
+        r#"{ "tisty": { "Stop": 3 } }"#,
+        Some("tisty"),
+        "Stop"
+    ));
+    assert!(list_fits(
+        r#"{ "tisty": { "Stop": 3 } }"#,
+        Some("hooks"),
+        "Stop"
+    ));
 }
 
 #[test]

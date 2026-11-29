@@ -29,10 +29,10 @@ impl Kind {
         })
     }
 
-    pub(super) fn root(self) -> &'static str {
+    pub(super) fn root(self) -> Option<&'static str> {
         match self {
-            Kind::Antigravity => ANTIGRAVITY_ROOT,
-            _ => HOOKS,
+            Kind::Antigravity => Some(ANTIGRAVITY_ROOT),
+            _ => Some(HOOKS),
         }
     }
 

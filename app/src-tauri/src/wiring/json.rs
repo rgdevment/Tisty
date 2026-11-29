@@ -312,6 +312,27 @@ pub fn set(text: &str, key: &str, name: &str, entry: &str) -> Option<String> {
     }
 }
 
+pub fn set_top(text: &str, name: &str, entry: &str) -> Option<String> {
+    if text.trim().is_empty() {
+        return Some(format!("{{\n  \"{name}\": {entry}\n}}\n"));
+    }
+    let raw = text.as_bytes();
+    let root = opens(raw)?;
+    let now = match member(raw, root, name) {
+        Some(it) => format!("{}{entry}{}", &text[..it.value.0], &text[it.value.1..]),
+        None => put(text, root, &format!("\"{name}\": {entry}")),
+    };
+    valid(&now).then_some(now)
+}
+
+pub fn holder(raw: &[u8], key: Option<&str>) -> Option<usize> {
+    let root = opens(raw)?;
+    match key {
+        Some(key) => Some(member(raw, root, key)?.value.0),
+        None => Some(root),
+    }
+}
+
 pub fn unset(text: &str, key: &str, name: &str) -> Option<String> {
     let raw = text.as_bytes();
     let root = opens(raw)?;

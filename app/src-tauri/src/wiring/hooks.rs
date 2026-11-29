@@ -97,7 +97,7 @@ pub fn hooked(kind: Kind, text: &str) -> bool {
 }
 
 pub fn apart(kind: Kind, text: &str) -> bool {
-    own_ways(kind, text) > 0 || (kind.root() != HOOKS && named_apart(kind, text))
+    own_ways(kind, text) > 0 || (kind == Kind::Antigravity && named_apart(kind, text))
 }
 
 // Antigravity names each hook: Tisty run from a hook of another name, or Tisty's turned off by hand, is the person's way.
@@ -106,19 +106,20 @@ fn named_apart(kind: Kind, text: &str) -> bool {
         return false;
     };
     let mark = kind.mark();
-    doc.iter().any(|(name, hook)| match name == kind.root() {
-        true => hook.get("enabled") == Some(&Value::Bool(false)),
-        false => {
-            let said = hook.to_string();
-            said.to_lowercase().contains("tisty") && said.contains(&mark)
-        }
-    })
+    doc.iter()
+        .any(|(name, hook)| match kind.root() == Some(name.as_str()) {
+            true => hook.get("enabled") == Some(&Value::Bool(false)),
+            false => {
+                let said = hook.to_string();
+                said.to_lowercase().contains("tisty") && said.contains(&mark)
+            }
+        })
 }
 
 /// Which entries are whose: Tisty's own by `hook <client>`, each of the person's hooks by its own mark.
 pub(super) struct Marked<'a> {
     pub mark: &'a str,
-    pub root: &'a str,
+    pub root: Option<&'a str>,
     pub events: &'a [&'static str],
 }
 
@@ -199,8 +200,10 @@ pub(super) fn taken_out_of(
     {
         now = running::taken_out(&now, &run)?;
     }
-    if marked.root != HOOKS && emptied_root(&now, marked.root) {
-        now = json::unset_top(&now, marked.root)?;
+    if let Some(root) = marked.root.filter(|root| *root != HOOKS)
+        && emptied_root(&now, root)
+    {
+        now = json::unset_top(&now, root)?;
     }
     sound_of(kind, text, &now, marked).then_some(now)
 }
@@ -250,7 +253,7 @@ pub(super) fn blank(kind: Kind) -> String {
 
 pub(super) fn pushed(
     text: String,
-    root: &str,
+    root: Option<&str>,
     entries: Vec<(&'static str, Value)>,
 ) -> Option<String> {
     let mut now = text;
@@ -260,7 +263,11 @@ pub(super) fn pushed(
             Some(at) => json::push(&now, at, &piece)?,
             None => {
                 let laid: Vec<String> = piece.lines().map(|line| format!("  {line}")).collect();
-                json::set(&now, root, event, &format!("[\n{}\n]", laid.join("\n")))?
+                let list = format!("[\n{}\n]", laid.join("\n"));
+                match root {
+                    Some(root) => json::set(&now, root, event, &list)?,
+                    None => json::set_top(&now, event, &list)?,
+                }
             }
         };
     }
@@ -274,9 +281,12 @@ fn sound(kind: Kind, was: &str, now: &str) -> bool {
 pub(super) fn sound_of(kind: Kind, was: &str, now: &str, marked: &Marked) -> bool {
     let kept = json::same_but(was, now, |doc| {
         doc.remove("version");
-        let root = marked.root;
+        let named = marked.events.iter().copied();
+        let Some(root) = marked.root else {
+            named.for_each(|event| others_alone(marked.mark, doc, event));
+            return;
+        };
         if let Some(Value::Object(hooks)) = doc.get_mut(root) {
-            let named = marked.events.iter().copied();
             named.for_each(|event| others_alone(marked.mark, hooks, event));
         }
         let bare = |it: &Value| it.as_object().is_some_and(serde_json::Map::is_empty);
