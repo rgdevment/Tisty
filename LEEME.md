@@ -187,7 +187,8 @@ Tisty cree que se parece, sin IA. [Más abajo](#brainsty-todo-unido).
 > Uso Tisty todos los días en macOS y en Windows. Si algo no encaja,
 > [abre un issue](https://github.com/rgdevment/Tisty/issues) — este proyecto
 > mejora porque alguien lo usa de verdad. Las preguntas, las ideas y cómo lo
-> usas van a [Discussions](https://github.com/rgdevment/Tisty/discussions).
+> usas también van ahí, cada una con
+> [su propio formulario](https://github.com/rgdevment/Tisty/issues/new/choose).
 >
 > **Cada persona tiene su propio Tisty, a propósito.** Un desarrollador, una PM
 > y un QA tienen cada uno sus tareas, sus documentos y lo que aprendieron, y su
@@ -2056,7 +2057,7 @@ para cualquier cosa que no sea un arreglo: Tisty es deliberadamente mínimo, y u
 función bien escrita se puede rechazar igual — normalmente porque convertiría la
 herramienta en otra cosa.
 
-Quien participe —en issues, pull requests o discusiones— sigue el
+Quien participe —en issues o pull requests— sigue el
 [código de conducta](CODE_OF_CONDUCT.md), que está en inglés.
 
 ## Licencia
