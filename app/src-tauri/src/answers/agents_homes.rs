@@ -8,6 +8,7 @@ use tisty_core::{Op, State};
 
 use super::agents_sync::{docs_in, gated, refused, rewritten, root_of, tree};
 use crate::wiring::agents::{self as places, GLOBAL_FOLDER, Homes};
+use crate::wiring::shared_skills;
 use crate::{Answer, Refusal, Session, signing};
 
 pub(crate) const SINCE: &str = "1.50.2";
@@ -529,11 +530,13 @@ fn file_kept(
 }
 
 fn own_of(session: &Session, ledger: &Ledger, me: &DeviceId, one: &Orphan) -> Option<String> {
-    let address = format!("{}/{}/{}", one.level, one.kind.word(), one.name);
+    let address = shared_skills::address_of(one.level, one.kind, &one.name);
     gated(session, ledger)
         .admitted()
         .iter()
-        .find(|it| it.card().computer.as_ref() == Some(me) && it.card().address() == address)
+        .find(|it| {
+            it.card().computer.as_ref() == Some(me) && shared_skills::address(it.card()) == address
+        })
         .map(|it| it.file().to_string())
 }
 

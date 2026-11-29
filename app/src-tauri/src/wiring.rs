@@ -9,6 +9,7 @@ mod patch;
 mod places;
 mod running;
 mod shape;
+pub(crate) mod shared_skills;
 pub(crate) mod skill_readers;
 mod toml;
 mod user_hook_table;

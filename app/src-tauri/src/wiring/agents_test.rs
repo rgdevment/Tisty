@@ -1455,3 +1455,208 @@ fn the_first_folder_found_of_a_reader_with_two_is_its_root() {
         None
     );
 }
+
+fn twin(level: &str, name: &str, said: &str) -> String {
+    doc(level, Kind::Skill, name, said)
+}
+
+fn computers_twin(level: &str, name: &str, said: &str) -> String {
+    tisty_core::agents::meant_for(&twin(level, name, said), Some(&DeviceId(ME.into()))).unwrap()
+}
+
+fn twins_of(codex: [&str; 2], dsh: [&str; 2]) -> Vec<(String, String)> {
+    vec![
+        ("ca".to_string(), twin("codex", "x/SKILL.md", codex[0])),
+        ("cb".to_string(), twin("codex", "x/extra.md", codex[1])),
+        ("da".to_string(), twin("dsh", "x/SKILL.md", dsh[0])),
+        ("db".to_string(), twin("dsh", "x/extra.md", dsh[1])),
+    ]
+}
+
+fn stances_of(homes: &Homes, gated: &super::gated::Gated, ledger: &Ledger) -> Vec<Stance> {
+    ["ca", "cb", "da", "db"]
+        .iter()
+        .map(|one| stance(homes, &gated.gate, ledger, gated.id(one)))
+        .collect()
+}
+
+#[test]
+fn identical_skill_twins_of_codex_and_the_harness_go_once_with_no_question() {
+    let (tmp, homes) = home_of(&[".codex", ".dsh"]);
+    let docs = twins_of(["Body\n", "More\n"], ["Body\n", "More\n"]);
+    let ledger = consented();
+    let gated = gated(&ledger, &docs);
+
+    assert_eq!(stances_of(&homes, &gated, &ledger), [Stance::Goes; 4]);
+    let placed = targets(&homes, &gated.gate, &ledger);
+    assert_eq!(placed.len(), 2, "{placed:?}");
+    for one in &placed {
+        assert!(!one.target.held(), "{one:?}");
+        assert_eq!(one.files.len(), 1, "{one:?}");
+        assert!(["ca", "cb"].contains(&gated.named(&one.files)[0]));
+    }
+    let shared = tmp.path().join("home/.agents/skills/x");
+    assert!(
+        placed
+            .iter()
+            .any(|one| one.target.at == shared.join("SKILL.md"))
+    );
+    assert!(
+        placed
+            .iter()
+            .any(|one| one.target.at == shared.join("extra.md"))
+    );
+}
+
+#[test]
+fn identical_skill_twins_for_this_computer_go_once_with_no_question() {
+    let (_tmp, homes) = home_of(&[".codex", ".dsh"]);
+    let docs = vec![
+        (
+            "ca".to_string(),
+            computers_twin("codex", "x/SKILL.md", "Body\n"),
+        ),
+        (
+            "da".to_string(),
+            computers_twin("dsh", "x/SKILL.md", "Body\n"),
+        ),
+    ];
+    let ledger = consented();
+    let gated = gated_in(&ledger, &docs, &[("ca", ME), ("da", ME)]);
+
+    for one in ["ca", "da"] {
+        assert_eq!(
+            stance(&homes, &gated.gate, &ledger, gated.id(one)),
+            Stance::Goes
+        );
+    }
+    let placed = targets(&homes, &gated.gate, &ledger);
+    assert_eq!(placed.len(), 1, "{placed:?}");
+    assert!(!placed[0].target.held());
+    assert_eq!(gated.named(&placed[0].files), ["ca"]);
+}
+
+#[test]
+fn skill_twins_differing_in_one_byte_of_a_secondary_file_still_ask() {
+    let (_tmp, homes) = home_of(&[".codex", ".dsh"]);
+    let docs = twins_of(["Body\n", "More\n"], ["Body\n", "Mora\n"]);
+    let ledger = consented();
+    let gated = gated(&ledger, &docs);
+
+    assert_eq!(stances_of(&homes, &gated, &ledger), [Stance::Asks; 4]);
+    assert!(
+        targets(&homes, &gated.gate, &ledger)
+            .iter()
+            .any(|one| one.target.held())
+    );
+}
+
+#[test]
+fn skill_twins_with_the_same_words_but_another_mark_still_ask() {
+    let (_tmp, homes) = home_of(&[".codex", ".dsh"]);
+    let docs = vec![
+        ("ca".to_string(), twin("codex", "x/SKILL.md", "Body\n")),
+        (
+            "da".to_string(),
+            twin("dsh", "x/SKILL.md", "\u{feff}Body\n"),
+        ),
+    ];
+    let ledger = consented();
+    let gated = gated(&ledger, &docs);
+
+    for one in ["ca", "da"] {
+        assert_eq!(
+            stance(&homes, &gated.gate, &ledger, gated.id(one)),
+            Stance::Asks
+        );
+    }
+}
+
+#[test]
+fn skill_twins_for_different_scopes_still_ask() {
+    let (_tmp, homes) = home_of(&[".codex", ".dsh"]);
+    let docs = vec![
+        ("ca".to_string(), twin("codex", "x/SKILL.md", "Body\n")),
+        (
+            "da".to_string(),
+            computers_twin("dsh", "x/SKILL.md", "Body\n"),
+        ),
+    ];
+    let ledger = consented();
+    let gated = gated_in(&ledger, &docs, &[("da", ME)]);
+
+    for one in ["ca", "da"] {
+        assert_eq!(
+            stance(&homes, &gated.gate, &ledger, gated.id(one)),
+            Stance::Asks
+        );
+    }
+}
+
+#[test]
+fn a_choice_stored_between_codex_and_harness_skills_still_decides_once_they_differ() {
+    let (_tmp, homes) = home_of(&[".codex", ".dsh"]);
+    let docs = vec![
+        ("ca".to_string(), twin("codex", "x/SKILL.md", "Body\n")),
+        ("da".to_string(), twin("dsh", "x/SKILL.md", "Other\n")),
+    ];
+    let mut ledger = consented();
+    let (place, side) = side_of(&homes, &gated(&ledger, &docs), "ca", "da");
+    choose_over(&mut ledger, &place, &side);
+    let chosen = gated(&ledger, &docs);
+
+    assert_eq!(
+        stance(&homes, &chosen.gate, &ledger, chosen.id("da")),
+        Stance::Goes
+    );
+    assert_eq!(
+        stance(&homes, &chosen.gate, &ledger, chosen.id("ca")),
+        Stance::Aside
+    );
+    let placed = targets(&homes, &chosen.gate, &ledger);
+    let [one] = placed.as_slice() else {
+        panic!("{placed:?}");
+    };
+    assert_eq!(chosen.named(&one.files), ["da"]);
+    assert!(!one.target.held());
+}
+
+#[test]
+fn a_codex_skill_lands_in_the_shared_folder_for_the_first_reader_when_codex_is_absent() {
+    let (tmp, homes) = home_of(&[".gemini", ".dsh"]);
+    let shared = tmp.path().join("home/.agents/skills/pdf/SKILL.md");
+    assert_eq!(
+        landings_of(&homes, "codex"),
+        [("gemini".to_string(), shared.clone())]
+    );
+    assert_eq!(landings_of(&homes, "dsh"), [("dsh".to_string(), shared)]);
+}
+
+#[test]
+fn a_codex_rule_has_no_landing_while_codex_is_absent_and_a_skill_none_without_any_reader() {
+    let (_tmp, homes) = home_of(&[".gemini"]);
+    let rule = card("codex", Kind::Rule, "AGENTS.md");
+    assert!(!lands_here(&homes, &rule));
+    let (_tmp, bare) = home_of(&[".claude"]);
+    assert!(!lands_here(
+        &bare,
+        &card("codex", Kind::Skill, "pdf/SKILL.md")
+    ));
+    assert_eq!(
+        reader_of(&bare, &card("codex", Kind::Skill, "pdf/SKILL.md")),
+        None
+    );
+    assert_eq!(
+        reader_of(&homes, &card("codex", Kind::Skill, "pdf/SKILL.md")),
+        Some("gemini")
+    );
+}
+
+#[test]
+fn a_skill_of_codex_or_the_harness_is_own_to_any_target_and_a_rule_only_to_its_level() {
+    assert!(own(&card("codex", Kind::Skill, "a/SKILL.md"), "gemini"));
+    assert!(own(&card("dsh", Kind::Skill, "a/SKILL.md"), "gemini"));
+    assert!(!own(&card("claude", Kind::Skill, "a/SKILL.md"), "gemini"));
+    assert!(!own(&card("codex", Kind::Rule, "AGENTS.md"), "gemini"));
+    assert!(own(&card("codex", Kind::Rule, "AGENTS.md"), "codex"));
+}
