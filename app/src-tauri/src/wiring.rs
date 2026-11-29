@@ -1,6 +1,7 @@
 pub mod agents;
 mod catalog;
 mod files;
+mod hook_clients;
 pub(crate) mod hooks;
 mod json;
 mod leads;
