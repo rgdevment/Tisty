@@ -457,6 +457,18 @@ the_posts_can_go_out() {
   fi
 }
 
+the_commit_check_holds() {
+  if ! command -v node > /dev/null; then
+    went_well "node is not here, so the commit check was not looked at"
+    return
+  fi
+  if node --test scripts/commits.test.mjs > /dev/null; then
+    went_well "the commit check does what its tests say"
+  else
+    amiss "scripts/commits.sh does not do what scripts/commits.test.mjs says"
+  fi
+}
+
 every_package_says_its_licence() {
   if ! command -v node > /dev/null; then
     went_well "node is not here, so the licences were not looked at"
@@ -532,13 +544,16 @@ no_token_kept_in_the_tree() {
 
 # With --touched, only the rules that read a kind of path the commit touches run; a path of no kind runs them all, as CI does.
 touched=" other "
+everything=yes
 case ${1:-} in
   "") ;;
   --touched)
+    everything=
     [ -r "${2:-}" ] || { echo "usage: rules.sh [--touched <file listing one path per line>]"; exit 2; }
     touched=" "
     while IFS= read -r path || [ -n "$path" ]; do
       case $path in
+        scripts/commits.sh | scripts/commits.test.mjs | hooks/*) touched+="commits other " ;;
         crates/*/Cargo.toml) touched+="other " ;;
         crates/* | app/src-tauri/src/*) touched+="rust " ;;
         app/src/* | packages/*/src/* | packages/*/tests/*) touched+="front " ;;
@@ -554,6 +569,10 @@ when() {
   for kind in $1 other; do
     case $touched in *" $kind "*) "$2"; return ;; esac
   done
+}
+
+only_when() {
+  case $everything$touched in yes* | *" $1 "*) "$2" ;; esac
 }
 
 cd "$(dirname "$0")/.." || exit 2
@@ -573,6 +592,7 @@ when other the_rule_on_the_way_of_syncing_can_fail
 when other both_languages_carry_the_same_documents
 when other few_earlier_releases_are_met
 when other the_posts_can_go_out
+only_when commits the_commit_check_holds
 when other every_package_says_its_licence
 when other the_contracts_hold
 when other the_floating_promises_check_holds

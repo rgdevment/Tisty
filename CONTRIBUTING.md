@@ -244,16 +244,16 @@ holds that shape.
 
 `scripts/rules.sh` holds the conventions a person can break in a second: four
 lines of comment in a row, a file grown past what anybody reads through, Spanish
-where the code should be English,
-interface text written into the source instead of the locales, the core printing
-to a terminal the window inherits, a panic where the core should answer, a
-test that spawns the binary without pinning its language, and the English and
-Spanish README and guide drifting apart in shape. `scripts/commits.sh` holds
-the shape and the length of a subject, and that nothing sits under it. Run
-either whenever you like. They also run for you: `npm install` or `npm ci`, at
-the root, points git at the hooks unless git already has a hooks
-path of yours, and `--ignore-scripts` skips it.
-Without npm it is one line:
+where the code should be English, interface text written into the source instead
+of the locales, the core printing to a terminal the window inherits, a panic
+where the core should answer, a test that spawns the binary without pinning its
+language, and the English and Spanish README and guide drifting apart in shape.
+`scripts/commits.sh` holds the shape and the length of a subject, that it links
+nowhere outside this repository, and that nothing sits under it; what git writes
+for a revert keeps the shape git gave it. Run either whenever you like. They
+also run for you: `npm install` or `npm ci`, at the root, points git at the
+hooks unless git already has a hooks path of yours, and `--ignore-scripts` skips
+it. Without npm it is one line:
 
 ```sh
 git config core.hooksPath hooks
