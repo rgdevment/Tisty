@@ -977,3 +977,142 @@ fn two_starts_of_one_session_and_source_in_the_same_half_minute_claim_one_contex
     said_by(&home, Client::Devin, "start", resumed, 7 * SECOND);
     assert!(session.claimed("start-resume-0"));
 }
+
+fn relative_write(session: &str) -> Value {
+    json!({
+        "session_id": session,
+        "tool_name": "write",
+        "tool_input": { "file_path": "notes.md", "content": "x" },
+    })
+}
+
+fn rooted_json(heard: &Value, client: Client, root: Option<&str>) -> Vec<u8> {
+    rooted(
+        heard.to_string().into_bytes(),
+        client,
+        root.map(str::to_string),
+    )
+}
+
+fn outside_root() -> String {
+    nowhere().join("Docs").display().to_string()
+}
+
+#[test]
+fn rooted_places_the_root_as_the_cwd_of_devin_when_it_names_none() {
+    let heard = relative_write("r1");
+    let out = rooted_json(&heard, Client::Devin, Some("/some/root"));
+    let placed: Value = serde_json::from_slice(&out).unwrap();
+    assert_eq!(placed["cwd"], "/some/root");
+    assert_eq!(placed["tool_name"], "write");
+    assert_eq!(placed["session_id"], "r1");
+    assert_eq!(placed["tool_input"]["file_path"], "notes.md");
+}
+
+#[test]
+fn rooted_replaces_a_blank_cwd_of_devin() {
+    for blank in [json!(""), json!("   "), json!(null), json!(7)] {
+        let mut heard = relative_write("r2");
+        heard["cwd"] = blank;
+        let out = rooted_json(&heard, Client::Devin, Some("/some/root"));
+        let placed: Value = serde_json::from_slice(&out).unwrap();
+        assert_eq!(placed["cwd"], "/some/root");
+    }
+}
+
+#[test]
+fn rooted_keeps_the_cwd_devin_names() {
+    let mut heard = relative_write("r3");
+    heard["cwd"] = json!("/its/own");
+    let raw = heard.to_string().into_bytes();
+    assert_eq!(
+        rooted(raw.clone(), Client::Devin, Some("/some/root".to_string())),
+        raw
+    );
+}
+
+#[test]
+fn rooted_leaves_every_other_client_alone() {
+    let raw = relative_write("r4").to_string().into_bytes();
+    for client in [Client::ClaudeCode, Client::Qwen, Client::OpenCode] {
+        assert_eq!(
+            rooted(raw.clone(), client, Some("/some/root".to_string())),
+            raw
+        );
+    }
+}
+
+#[test]
+fn rooted_leaves_the_bytes_alone_without_a_usable_root() {
+    let raw = relative_write("r5").to_string().into_bytes();
+    for root in [None, Some(String::new()), Some("  ".to_string())] {
+        assert_eq!(rooted(raw.clone(), Client::Devin, root), raw);
+    }
+}
+
+#[test]
+fn rooted_leaves_invalid_and_non_object_json_alone() {
+    for raw in [&b"not json"[..], b"", b"[1,2]", b"\"text\"", b"7", b"null"] {
+        assert_eq!(
+            rooted(raw.to_vec(), Client::Devin, Some("/some/root".to_string())),
+            raw
+        );
+    }
+}
+
+#[test]
+fn devin_reads_a_relative_path_against_its_project_folder_when_it_names_no_cwd() {
+    let home = home(LET_IN);
+    let heard = relative_write("r6");
+    let raw = rooted_json(&heard, Client::Devin, Some(&outside_root()));
+    let asked = parsed(answered(&home.paths, Client::Devin, "before", &raw, 1));
+    assert_eq!(asked["decision"], "block");
+
+    let bare = rooted_json(&heard, Client::Devin, None);
+    assert_eq!(
+        answered(&home.paths, Client::Devin, "before", &bare, 2),
+        None
+    );
+}
+
+#[test]
+fn devin_judges_an_absolute_path_the_same_with_or_without_the_project_folder() {
+    let at = nowhere().join("Docs").join("notes.md");
+    let heard = json!({
+        "session_id": "r7",
+        "tool_name": "write",
+        "tool_input": { "file_path": at.display().to_string(), "content": "x" },
+    });
+    let with = home(LET_IN);
+    let without = home(LET_IN);
+    let rooted_raw = rooted_json(&heard, Client::Devin, Some(&outside_root()));
+    let bare = rooted_json(&heard, Client::Devin, None);
+    let asked = parsed(answered(
+        &with.paths,
+        Client::Devin,
+        "before",
+        &rooted_raw,
+        1,
+    ));
+    assert_eq!(asked["decision"], "block");
+    let asked = parsed(answered(&without.paths, Client::Devin, "before", &bare, 1));
+    assert_eq!(asked["decision"], "block");
+}
+
+#[test]
+fn a_cwd_devin_names_wins_over_its_project_folder() {
+    let home = home(LET_IN);
+    let inside = tempfile::tempdir().unwrap();
+    let mut heard = relative_write("r8");
+    heard["cwd"] = json!(inside.path().display().to_string());
+    let raw = rooted_json(&heard, Client::Devin, Some(&outside_root()));
+    let said = answered(&home.paths, Client::Devin, "before", &raw, 1);
+    let expected = answered(
+        &home.paths,
+        Client::Devin,
+        "before",
+        heard.to_string().as_bytes(),
+        2,
+    );
+    assert_eq!(said, expected);
+}

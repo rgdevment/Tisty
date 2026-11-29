@@ -1161,3 +1161,62 @@ fn two_hooks_for_one_start_in_devin_give_one_context() {
     assert!(!context(&first).is_empty());
     assert!(twin.status.success() && twin.stdout.is_empty(), "{twin:?}");
 }
+
+fn devin_relative_exec() -> Value {
+    json!({
+        "session_id": "s-devin-root",
+        "hook_event_name": "PreToolUse",
+        "prompt_id": "p1",
+        "tool_name": "exec",
+        "tool_input": { "command": "echo x > notes.md" },
+    })
+}
+
+impl Home {
+    fn hook_rooted(&self, client: &str, moment: &str, heard: &Value, root: Option<&str>) -> Output {
+        let mut tisty = self.tisty(&["hook", client, moment]);
+        if let Some(root) = root {
+            tisty.env("DEVIN_PROJECT_DIR", root);
+        }
+        let mut child = tisty.spawn().unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(heard.to_string().as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    }
+}
+
+fn devin_project_folder() -> String {
+    let at = std::path::Path::new(&outside_file())
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    at.display().to_string()
+}
+
+#[test]
+fn devin_reads_a_relative_redirect_against_its_project_folder_when_it_names_no_cwd() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let folder = devin_project_folder();
+
+    let rooted = home.hook_rooted("devin", "before", &devin_relative_exec(), Some(&folder));
+
+    assert!(rooted.status.success(), "{rooted:?}");
+    let denied: Value = serde_json::from_slice(&rooted.stdout).unwrap();
+    assert_eq!(denied["decision"], "block", "{denied}");
+}
+
+#[test]
+fn devin_without_its_project_folder_says_nothing_about_a_relative_redirect() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+
+    let bare = home.hook_rooted("devin", "before", &devin_relative_exec(), None);
+
+    assert!(bare.status.success(), "{bare:?}");
+    assert!(bare.stdout.is_empty(), "{bare:?}");
+}

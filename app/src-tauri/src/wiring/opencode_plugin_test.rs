@@ -563,6 +563,88 @@ for (const [id] of resolutions) {
 }
 report.resolved = { picked };
 
+const aborted = { name: "MessageAbortedError" };
+const scene = async () => {
+  reset();
+  const sent = [];
+  const h = await good.TistyHooks({
+    client: { session: { prompt: async (call) => void sent.push(call) } },
+    directory: "/work",
+  });
+  return { h, sent };
+};
+const errored = (h, id, error) =>
+  h.event({ event: { type: "session.error", properties: { sessionID: id, error } } });
+const updated = (h, id, error, role = "assistant") =>
+  h.event({ event: { type: "message.updated", properties: { info: { sessionID: id, role, error } } } });
+const twice = async (h, id) => {
+  await idle(h, id);
+  await pause(100);
+  await idle(h, id);
+  await pause(100);
+};
+
+const cutByError = await scene();
+await cutByError.h["chat.message"]({ sessionID: "x1", agent: "build" }, {});
+await errored(cutByError.h, "x1", aborted);
+await twice(cutByError.h, "x1");
+report.abortedByError = { stops: stops(), prompts: cutByError.sent.length };
+
+const cutByMessage = await scene();
+await cutByMessage.h["chat.message"]({ sessionID: "x2", agent: "build" }, {});
+await updated(cutByMessage.h, "x2", aborted);
+await twice(cutByMessage.h, "x2");
+report.abortedByMessage = { stops: stops(), prompts: cutByMessage.sent.length };
+
+const resumed = await scene();
+await resumed.h["chat.message"]({ sessionID: "x3", agent: "build" }, {});
+await errored(resumed.h, "x3", aborted);
+await idle(resumed.h, "x3");
+await pause(100);
+const silenced = { stops: stops(), prompts: resumed.sent.length };
+await resumed.h["chat.message"]({ sessionID: "x3", agent: "build" }, {});
+await idle(resumed.h, "x3");
+await pause(100);
+report.resumed = { silenced, stops: stops(), prompts: resumed.sent.length, agent: resumed.sent[0]?.body?.agent };
+
+const failed = await scene();
+await failed.h["chat.message"]({ sessionID: "x4", agent: "build" }, {});
+await errored(failed.h, "x4", { name: "APIError" });
+await updated(failed.h, "x4", { name: "APIError" });
+await idle(failed.h, "x4");
+await pause(100);
+report.failedOther = { stops: stops(), prompts: failed.sent.length };
+
+const neighbours = await scene();
+await neighbours.h["chat.message"]({ sessionID: "xa", agent: "build" }, {});
+await neighbours.h["chat.message"]({ sessionID: "xb", agent: "plan" }, {});
+await errored(neighbours.h, "xa", aborted);
+await idle(neighbours.h, "xa");
+await pause(100);
+const onlyA = { stops: stops(), prompts: neighbours.sent.length };
+await idle(neighbours.h, "xb");
+await pause(100);
+report.neighbours = { onlyA, stops: stops(), prompts: neighbours.sent.map((one) => one.path.id) };
+
+const early = await scene();
+await early.h["chat.message"]({ sessionID: "x5", agent: "build" }, {});
+await idle(early.h, "x5");
+await pause(100);
+const before = { stops: stops(), prompts: early.sent.length };
+await errored(early.h, "x5", aborted);
+await idle(early.h, "x5");
+await pause(100);
+report.idleBeforeAbort = { before, stops: stops(), prompts: early.sent.length };
+
+const ignored = await scene();
+await ignored.h["chat.message"]({ sessionID: "x6", agent: "build" }, {});
+await updated(ignored.h, "x6", aborted, "user");
+await errored(ignored.h, "x6", undefined);
+await errored(ignored.h, undefined, aborted);
+await idle(ignored.h, "x6");
+await pause(100);
+report.notAnAbort = { stops: stops(), prompts: ignored.sent.length };
+
 const everything = async (module, mode, label) => {
   process.env.STUB_MODE = mode;
   reset();
@@ -898,4 +980,70 @@ fn the_plugin_does_not_hand_back_when_neither_the_input_nor_the_message_names_an
         assert_eq!(resolved_agent(&report, id), None, "{id}");
     }
     assert_eq!(report["resolved"]["picked"].as_array().unwrap().len(), 6);
+}
+
+#[test]
+fn the_plugin_stays_quiet_through_both_idles_after_a_turn_was_aborted_by_a_session_error() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(report["abortedByError"]["stops"], json!([]));
+    assert_eq!(report["abortedByError"]["prompts"], 0);
+}
+
+#[test]
+fn the_plugin_stays_quiet_through_both_idles_after_an_assistant_message_was_aborted() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(report["abortedByMessage"]["stops"], json!([]));
+    assert_eq!(report["abortedByMessage"]["prompts"], 0);
+}
+
+#[test]
+fn the_plugin_asks_again_and_hands_back_once_the_person_writes_after_an_abort() {
+    let Some(report) = ran() else { return };
+
+    let told = &report["resumed"];
+    assert_eq!(told["silenced"]["stops"], json!([]));
+    assert_eq!(told["silenced"]["prompts"], 0);
+    assert_eq!(told["stops"], json!([false]));
+    assert_eq!(told["prompts"], 1);
+    assert_eq!(told["agent"], "build");
+}
+
+#[test]
+fn the_plugin_keeps_asking_after_an_error_that_is_not_an_abort() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(report["failedOther"]["stops"], json!([false]));
+    assert_eq!(report["failedOther"]["prompts"], 1);
+}
+
+#[test]
+fn an_abort_in_one_session_does_not_silence_another() {
+    let Some(report) = ran() else { return };
+
+    let told = &report["neighbours"];
+    assert_eq!(told["onlyA"]["stops"], json!([]));
+    assert_eq!(told["onlyA"]["prompts"], 0);
+    assert_eq!(told["stops"], json!([false]));
+    assert_eq!(told["prompts"], json!(["xb"]));
+}
+
+#[test]
+fn an_idle_that_arrives_before_the_abort_event_still_asks_the_stop_as_before() {
+    let Some(report) = ran() else { return };
+
+    let told = &report["idleBeforeAbort"];
+    assert_eq!(told["before"]["stops"], json!([false]));
+    assert_eq!(told["before"]["prompts"], 1);
+    assert_eq!(told["stops"], json!([false]));
+    assert_eq!(told["prompts"], 1);
+}
+
+#[test]
+fn an_abort_without_a_session_or_from_a_user_message_marks_nothing() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(report["notAnAbort"]["stops"], json!([false]));
+    assert_eq!(report["notAnAbort"]["prompts"], 1);
 }
