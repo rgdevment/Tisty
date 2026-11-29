@@ -263,8 +263,10 @@ fn a_push_from_before_the_turn_ended_is_not_unasked() {
 }
 
 #[test]
-fn a_push_already_asked_about_is_not_unasked_until_another_one() {
+fn a_push_asked_about_this_turn_stays_asked_until_the_turn_ends() {
     assert!(!published(Some(5), Some(6), None).published_unasked());
     assert!(!published(Some(5), Some(5), None).published_unasked());
-    assert!(published(Some(8), Some(6), None).published_unasked());
+    assert!(!published(Some(8), Some(6), None).published_unasked());
+    assert!(!published(Some(9), Some(6), Some(4)).published_unasked());
+    assert!(published(Some(9), Some(6), Some(7)).published_unasked());
 }

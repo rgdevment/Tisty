@@ -57,6 +57,7 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
     let session = Session::of(paths.cache(), heard.session());
     if moment == "start" {
         marks::sweep(paths.cache(), std::time::SystemTime::now());
+        tisty_core::hook_ran::record(paths.cache(), client.id(), at);
     }
     if settings.turn_hooks == Some(false) {
         return None;
@@ -133,6 +134,10 @@ fn shelled(
         return None;
     }
     let said = client.after_shell(crate::mcp::PUBLISHED_ASK)?;
+    let turn = session.marks().ended.unwrap_or_default();
+    if !session.claim(&format!("shell-published-{turn}")) {
+        return None;
+    }
     session.mark(Mark::AskedPublished, at);
     Some(said)
 }
