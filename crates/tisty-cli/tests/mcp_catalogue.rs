@@ -136,6 +136,67 @@ fn the_document_rules_an_agent_is_handed() {
 }
 
 #[test]
+fn each_recipe_topic_brings_its_recipe_alone() {
+    for (topic, heading) in [
+        ("catch-up", "## Catch up"),
+        ("handoff", "## Hand off"),
+        ("tidy", "## Tidy"),
+    ] {
+        let said = rules(Some(topic));
+        assert!(said.starts_with(heading), "{topic}: {said}");
+        assert_eq!(said.matches("\n## ").count(), 0, "{topic}: {said}");
+    }
+}
+
+#[test]
+fn no_recipe_is_part_of_all_the_rules() {
+    let all = rules(Some("all"));
+
+    for heading in ["## Catch up", "## Hand off", "## Tidy"] {
+        assert!(!all.contains(heading), "{heading} came with all");
+    }
+}
+
+#[test]
+fn an_unknown_topic_still_brings_the_general_rules_and_the_index() {
+    let said = rules(Some("nothing-like-it"));
+
+    assert_eq!(said, rules(None));
+    assert!(said.contains("`topic: \"all\"`"), "{said}");
+}
+
+#[test]
+fn the_index_names_the_three_recipe_topics() {
+    let said = rules(None);
+
+    assert!(said.contains("`topic: \"catch-up\"`"), "{said}");
+    assert!(said.contains("`\"handoff\"`"), "{said}");
+    assert!(said.contains("`\"tidy\"`"), "{said}");
+}
+
+#[test]
+fn the_handoff_keeps_the_brief_in_a_task_and_ends_with_a_line_to_paste() {
+    let said = rules(Some("handoff"));
+
+    assert!(said.contains("never in a loose `.md` file"), "{said}");
+    assert!(said.contains("brief in a task"), "{said}");
+    assert!(said.contains("`task_create`"), "{said}");
+    assert!(said.contains("end with one line they can paste"), "{said}");
+    let last = said.lines().last().unwrap();
+    assert!(last.contains("Pick up the Tisty task"), "{last}");
+}
+
+#[test]
+fn catching_up_only_reads() {
+    let said = rules(Some("catch-up"));
+
+    assert!(said.contains("It only reads"), "{said}");
+    for writes in ["task_edit_steps", "task_note", "task_resolve", "doc_edit"] {
+        assert!(!said.contains(writes), "{writes}: {said}");
+    }
+}
+
+#[test]
 fn the_guides_weigh_what_the_rules_tool_says_they_do() {
     for topic in ["tasks", "documents", "tidying", "ideas"] {
         let size = rules(Some(topic)).chars().count();
@@ -170,7 +231,16 @@ fn nothing_an_agent_is_handed_names_a_tool_that_moved() {
         call("workspace_guide", json!({ "kind": "help", "lang": "en" })),
         call("workspace_guide", json!({ "kind": "help", "lang": "es" })),
     ];
-    for topic in ["tasks", "documents", "tidying", "ideas", "all"] {
+    for topic in [
+        "tasks",
+        "documents",
+        "tidying",
+        "ideas",
+        "catch-up",
+        "handoff",
+        "tidy",
+        "all",
+    ] {
         asked.push(call(
             "workspace_guide",
             json!({ "kind": "rules", "topic": topic }),

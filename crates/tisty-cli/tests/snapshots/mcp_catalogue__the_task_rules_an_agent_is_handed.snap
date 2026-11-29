@@ -4,12 +4,14 @@ expression: "rules(Some(\"tasks\"))"
 ---
 ## Write it to be read
 
-Whatever you write or edit — a task's description, a journal note, a task's page, a document — the person reads in the window, so make it visual, readable and in order, never a wall of plain text:
-- A heading for each part when there is more than one, and short paragraphs, one line each. A task's page keeps the sections it has, so write under them; the Ideas sheet takes ideas alone, a few words each.
+Whatever you write or edit — a task's description, a journal note, a task's page, a document — the person reads in the window, and the next agent reads without what you know now. Make it visual and in order, never a wall of plain text:
+- What holds today first; how it got there after.
+- A heading for each part when there is more than one, named for what it holds, and short paragraphs, one line each. A task's page keeps the sections it has, so write under them; the Ideas sheet takes ideas alone, a few words each.
 - A list for findings, options or what is left, numbered when the order matters; a table to compare.
-- **Bold** for the one thing to see first; `code` for commands, paths and names; a link where it leads.
+- **Bold** for the one thing to see first; `code` for commands, paths and names; a link where it leads, saying when to follow it: «before changing X, read …».
 - A callout for what must stand out — `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` — and a pen or an icon where it helps the eye, sparingly.
-- A box `- [ ]` only for a step: on a task's page it becomes one.
+- A box `- [ ]` only for a step you can check — «the tests pass», not «it works»: on a task's page it becomes one.
+- Each thing once, linked from elsewhere; what to do, not what to avoid; no line that adds nothing.
 
 When you edit, leave the passage at least as ordered as you found it. `workspace_guide` (`kind: "markdown"`) gives Tisty's marks one topic at a time.
 

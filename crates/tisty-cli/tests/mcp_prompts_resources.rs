@@ -173,6 +173,7 @@ fn the_words_each_prompt_hands_the_agent() {
         ("pick_up", "task"),
         ("brainstorm", "subject"),
         ("sort_ideas", "subject"),
+        ("tidy", "subject"),
         ("consolidate", "subject"),
     ] {
         let given = served.prompted(name, json!({ takes: "the passport" }));
@@ -264,7 +265,7 @@ fn picking_up_before_an_agent_is_let_in_does_not_knock() {
     assert!(!served.knocked());
 }
 
-const CONSOLIDATE_READS: [&str; 8] = [
+const TIDY_READS: [&str; 8] = [
     "gist",
     "stale",
     "flagged",
@@ -280,7 +281,7 @@ fn backticked(said: &str) -> Vec<&str> {
 }
 
 #[test]
-fn every_tool_and_field_consolidating_names_is_one_the_server_has() {
+fn every_tool_and_field_tidying_names_is_one_the_server_has() {
     let served = Served::new();
     let listed = served.ask("tools/list", json!({}));
     let tools = listed["result"]["tools"].as_array().unwrap();
@@ -302,14 +303,14 @@ fn every_tool_and_field_consolidating_names_is_one_the_server_has() {
     }
 
     for asked in [Value::Null, json!({ "subject": "Kitchen" })] {
-        let said = served.prompted("consolidate", asked);
+        let said = served.prompted("tidy", asked);
         for named in backticked(&said) {
             if named == "{}" {
                 continue;
             }
             let key = named.split(':').next().unwrap_or(named).trim();
             assert!(
-                known.iter().any(|one| one == key) || CONSOLIDATE_READS.contains(&key),
+                known.iter().any(|one| one == key) || TIDY_READS.contains(&key),
                 "`{named}` is neither a tool, an argument nor a field the prompt reads: {said}"
             );
         }
@@ -322,7 +323,7 @@ fn every_tool_and_field_consolidating_names_is_one_the_server_has() {
         ("doc_edit", &["person_asked"]),
         ("task_edit_steps", &["state"]),
     ];
-    let said = served.prompted("consolidate", json!({ "subject": "Kitchen" }));
+    let said = served.prompted("tidy", json!({ "subject": "Kitchen" }));
     for (tool, fields) in paired {
         let has = takes(tool);
         for field in fields {
@@ -339,7 +340,7 @@ fn every_tool_and_field_consolidating_names_is_one_the_server_has() {
 }
 
 #[test]
-fn what_consolidating_reads_is_what_brain_answers() {
+fn what_tidying_reads_is_what_brain_answers() {
     let served = Served::new();
     served.person().lets_the_agent_in();
     served.call(
@@ -405,12 +406,15 @@ fn what_consolidating_reads_is_what_brain_answers() {
 }
 
 #[test]
-fn consolidating_proposes_first_and_never_deletes() {
+fn tidying_proposes_first_and_never_deletes() {
     let served = Served::new();
 
-    let said = served.prompted("consolidate", json!({}));
+    let said = served.prompted("tidy", json!({}));
 
-    assert!(said.contains("Change nothing until I say which"), "{said}");
+    assert!(
+        said.contains("Change nothing until the person says which"),
+        "{said}"
+    );
     assert!(said.contains("Never delete"), "{said}");
     assert!(
         said.contains("`doc_annotate` (`action: \"flag\"`)"),
@@ -675,4 +679,45 @@ fn the_template_says_the_address_a_document_and_its_lines_are_read_at() {
     assert_eq!(templates.len(), 1, "{said}");
     assert_eq!(templates[0]["uriTemplate"], "tisty:doc/{doc}{?from,to}");
     assert_eq!(templates[0]["mimeType"], "text/markdown");
+}
+
+#[test]
+fn consolidate_is_still_listed_and_hands_what_tidy_hands() {
+    let served = Served::new();
+
+    let listed = served.ask("prompts/list", json!({}));
+    let names: Vec<&str> = listed["result"]["prompts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap())
+        .collect();
+
+    assert_eq!(names.len(), 9, "{names:?}");
+    assert!(names.contains(&"consolidate"), "{names:?}");
+    assert!(names.contains(&"tidy"), "{names:?}");
+    for asked in [Value::Null, json!({}), json!({ "subject": "Kitchen" })] {
+        assert_eq!(
+            served.prompted("consolidate", asked.clone()),
+            served.prompted("tidy", asked)
+        );
+    }
+}
+
+#[test]
+fn each_prompt_that_has_a_recipe_hands_it_whole() {
+    let served = Served::new();
+
+    for (prompt, heading) in [
+        ("pick_up", "## Catch up"),
+        ("leave_off", "## Hand off"),
+        ("tidy", "## Tidy"),
+    ] {
+        let said = served.prompted(prompt, Value::Null);
+        assert!(said.contains(heading), "{prompt}: {said}");
+        assert!(
+            said.contains("«The person» below is me."),
+            "{prompt}: {said}"
+        );
+    }
 }
