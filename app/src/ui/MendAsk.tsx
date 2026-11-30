@@ -166,7 +166,7 @@ function Gives({
       </p>
       {skills && <p className="mt-1 leading-relaxed text-soft">{t("joinGivesSkills")}</p>}
       {hooks.length > 0 && <p className="mt-1 leading-relaxed text-soft">{t("joinGivesHooks")}</p>}
-      {asksOf(hooks).map((said) => (
+      {asksOf(all).map((said) => (
         <p key={said} className="mt-1 text-[11.5px] leading-relaxed text-faint">
           {t(said)}
         </p>
@@ -228,6 +228,11 @@ export function JoinAsk({
           <p className="leading-relaxed text-soft">
             {all.length === 1 ? fill("joinGives", all[0].name) : t("joinGivesAll")}
           </p>
+          {asksOf(all).map((said) => (
+            <p key={said} className="text-[11.5px] leading-relaxed text-faint">
+              {t(said)}
+            </p>
+          ))}
           {hooking.length > 0 && (
             <Ticked
               on={withHooks}
@@ -235,11 +240,6 @@ export function JoinAsk({
               label={fill("joinHooks", hooking.map((one) => one.name).join(", "))}
             >
               {fill("hooksAsk", files.join(", "))}
-              {asksOf(hooking).map((said) => (
-                <span key={said} className="block">
-                  {t(said)}
-                </span>
-              ))}
             </Ticked>
           )}
           {taught && (

@@ -14,7 +14,7 @@ const strayOf = (one: Wired) => one.hooks?.stray ?? [];
 const button =
   "shrink-0 self-start rounded-md border px-2.5 py-0.5 text-[12.5px] disabled:text-faint hover:border-accent hover:text-accent";
 
-export const joinedHere = (one: Wired): boolean => one.wired && !one.astray;
+export const joinedHere = (one: Wired): boolean => (one.wired || !!one.byPlugin) && !one.astray;
 
 export const hooksRunning = (one: Wired): boolean =>
   !!one.hooks && !one.hooks.unread && (one.hooks.on || !!one.hooks.plugged);

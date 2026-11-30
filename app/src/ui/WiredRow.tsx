@@ -15,7 +15,7 @@ import {
 } from "./Hooking";
 import MendAsk, { CompleteAsk, JoinAsk, type JoinWith, OutAsk } from "./MendAsk";
 import { TistySkillsPart, teaches } from "./TistySkills";
-import WiredPart, { GREEN } from "./WiredPart";
+import WiredPart, { GREEN, seeButton } from "./WiredPart";
 
 const small =
   "self-start rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-accent hover:text-accent";
@@ -65,6 +65,8 @@ export interface RowProps {
   onHook: OnHook;
   onFix: (one: Wired) => void;
   onComplete: (one: Wired, withThem: JoinWith) => void;
+  onLeave: (one: Wired) => void;
+  onForget: (one: Wired) => void;
   skills?: TistySkills | null;
   onSkills?: (now: TistySkills) => void;
   behind?: string[];
@@ -93,6 +95,7 @@ export function partsLine(one: Wired, skills: TistySkills | null | undefined): s
 }
 
 export function missing(one: Wired, skills: TistySkills | null | undefined): JoinWith {
+  if (one.byPlugin) return { hooks: false, skills: false };
   const declined = offered();
   const hooks =
     (takesHooks(one) && !one.hooks?.pluginUnknown && !declined.includes(hooksToken(one.id))) ||
@@ -112,12 +115,12 @@ const stateOf = (one: Wired): Word => {
   if (one.unread) return "wiringStateUnread";
   if (one.apart) return "wiringStateApart";
   if (one.astray) return one.gone ? "wiringStateAstray" : "wiringStateOther";
-  if (one.wired) return "wiringOn";
+  if (one.wired || one.byPlugin) return "wiringOn";
   return one.maybe ? "wiringStateMaybe" : "wiringStateOff";
 };
 
 const chipOf = (one: Wired): string => {
-  if (one.wired) return "border-hue-green/40 text-hue-green";
+  if (one.wired || one.byPlugin) return "border-hue-green/40 text-hue-green";
   if (one.astray) return "border-hue-amber/40 text-hue-amber";
   return one.maybe ? "border-dashed border-line text-soft" : "border-line text-soft";
 };
@@ -148,7 +151,8 @@ function JoinedLine({
   );
 }
 
-function Detail({ one, hand, paused, skills, onSkills }: Readonly<RowProps>) {
+function Detail({ one, hand, paused, skills, onSkills, onForget, held }: Readonly<RowProps>) {
+  const plugged = !!one.byPlugin && !one.wired;
   const agent = skillsAgent(one, skills);
   return (
     <div className="mt-2 rounded-[10px] bg-panel px-3 py-0.5">
@@ -156,7 +160,19 @@ function Detail({ one, hand, paused, skills, onSkills }: Readonly<RowProps>) {
         <WiredPart
           glyph="ear"
           title={t("wiredListen")}
-          said={fill("wiredListenSaid", one.at)}
+          said={plugged ? t("wiredListenPlugin") : fill("wiredListenSaid", one.at)}
+          act={
+            plugged && (
+              <button
+                type="button"
+                disabled={held}
+                onClick={() => onForget(one)}
+                className={seeButton}
+              >
+                {t("wiredForget")}
+              </button>
+            )
+          }
           pill={t("wiredListenOn")}
           dress={GREEN}
         >
@@ -238,7 +254,7 @@ export function Row(props: Readonly<RowProps>) {
             {t("wiredComplete")}
           </button>
         )}
-        {!one.byHand && !one.unread && (
+        {!one.byHand && !one.unread && !(one.byPlugin && !one.wired) && (
           <button
             type="button"
             disabled={held}
@@ -276,6 +292,19 @@ export function Row(props: Readonly<RowProps>) {
       </div>
       {joined && hooksRunning(one) && (
         <p className="mt-1 text-[11.5px] leading-relaxed text-soft">{t("wiredHooksWhat")}</p>
+      )}
+      {one.wired && one.byPlugin && (
+        <>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-urgent">{t("wiredTwoServers")}</p>
+          <button
+            type="button"
+            disabled={held}
+            onClick={() => props.onLeave(one)}
+            className="mt-1.5 self-start rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-accent hover:text-accent disabled:text-faint"
+          >
+            {t("wiredLeave")}
+          </button>
+        </>
       )}
       <HooksNotes
         one={one}

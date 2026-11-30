@@ -1013,6 +1013,7 @@ export interface Wired {
   points?: string | null;
   maybe: boolean;
   byHand: boolean;
+  byPlugin?: boolean;
   manual: { file: string; snippet: string; cli?: string | null };
   hooks?: WiredHooks | null;
 }
@@ -1047,6 +1048,8 @@ export interface Assistant {
 export const assistants = (): Promise<Assistant[]> => invoke("assistants");
 export const wireAgent = (id: string): Promise<Wired[]> => invoke("wire", { id });
 export const unwireAgent = (id: string): Promise<Wired[]> => invoke("unwire", { id });
+export const leaveToPlugin = (id: string): Promise<Wired[]> => invoke("leave_to_plugin", { id });
+export const recordsForget = (id: string): Promise<Wired[]> => invoke("records_forget", { id });
 export interface MendAsked {
   connection?: string;
   hooks: string[];

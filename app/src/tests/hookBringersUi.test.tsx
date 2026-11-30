@@ -212,7 +212,7 @@ describe("the asks before a fix or a join", () => {
     expect(screen.queryByText(t("hooksAskPlugin"))).toBeNull();
   });
 
-  it("lists the lines of both in the join ask, and leaves out an agent whose hooks are brought", () => {
+  it("lists the lines of both in the join ask, also for an agent whose hooks are brought", () => {
     const { unmount } = render(
       <JoinAsk all={[claude(), gemini()]} held={false} onYes={() => {}} onNo={() => {}} />,
     );
@@ -229,7 +229,7 @@ describe("the asks before a fix or a join", () => {
       />,
     );
     expect(screen.getByText(t("hooksAskPlugin"))).toBeTruthy();
-    expect(screen.queryByText(t("hooksAskExtension"))).toBeNull();
+    expect(screen.getByText(t("hooksAskExtension"))).toBeTruthy();
   });
 });
 
@@ -368,5 +368,18 @@ describe("adding the hooks of Gemini CLI", () => {
       wrote: true,
     });
     expect(within(document.body).queryByText("x")).toBeNull();
+  });
+});
+
+describe("the parts view of a join", () => {
+  it("shows what is read once, outside the ticks, and the hooks tick does not repeat it", async () => {
+    render(<JoinAsk all={[claude()]} held={false} onYes={() => {}} onNo={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "Choose by parts" }));
+
+    const lines = screen.getAllByText(t("hooksAskPlugin"));
+    expect(lines).toHaveLength(1);
+    expect(lines[0].closest("label")).toBeNull();
+    expect(lines[0].closest("[role=checkbox]")).toBeNull();
+    expect(screen.getByRole("checkbox")).toBeTruthy();
   });
 });

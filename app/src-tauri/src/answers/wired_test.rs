@@ -1,6 +1,8 @@
 use std::collections::BTreeSet;
 
-use super::{WakeOffer, brought_with, marked, reminded, stamped, stuck, unasked, wake_offer};
+use super::{
+    WakeOffer, brought_with, marked, readable, reminded, stamped, stuck, unasked, wake_offer,
+};
 use crate::waking::Waking;
 use crate::wiring::{Bringer, Manual, Seen, Stuck, hooks::Hooks};
 
@@ -103,6 +105,7 @@ fn row(id: &str, place: Option<&str>, hooked: bool) -> Seen {
         points: None,
         maybe: false,
         by_hand: false,
+        by_plugin: false,
         manual: Manual {
             file: String::new(),
             snippet: String::new(),
@@ -374,4 +377,73 @@ fn an_unreadable_stamp_is_no_stamp() {
         ran_of(vec![row("claude-code", None, true)], cache.path()),
         vec![None]
     );
+}
+
+#[test]
+fn every_bringer_is_readable_with_a_yes_and_only_the_recorded_ones_without() {
+    let mut ledger = tisty_core::agents::Ledger::fresh("machine-a");
+    assert!(readable(&ledger).is_empty());
+
+    ledger.read_records("claude-code", true);
+    assert_eq!(readable(&ledger), BTreeSet::from(["claude-code"]));
+
+    ledger.consent(true);
+    assert_eq!(
+        readable(&ledger),
+        BTreeSet::from(["claude-code", "gemini-cli"])
+    );
+
+    ledger.consent(false);
+    ledger.take_tisty_skills(true);
+    assert_eq!(
+        readable(&ledger),
+        BTreeSet::from(["claude-code", "gemini-cli"])
+    );
+}
+
+#[test]
+fn a_ledger_without_a_name_reads_nothing() {
+    let mut ledger = tisty_core::agents::Ledger::fresh("");
+    ledger.read_records("claude-code", true);
+    ledger.consent(true);
+
+    assert!(readable(&ledger).is_empty());
+}
+
+#[test]
+fn only_a_local_claude_code_row_is_connected_by_its_plugin() {
+    let mut elsewhere = row("claude-code", Some("Ubuntu"), true);
+    elsewhere.wired = false;
+    let mut local_claude = row("claude-code", None, true);
+    local_claude.wired = false;
+    let mut local_gemini = row("gemini-cli", None, true);
+    local_gemini.wired = false;
+    let seen = vec![
+        elsewhere,
+        local_claude,
+        local_gemini,
+        row("cursor", None, false),
+    ];
+
+    let by: Vec<bool> = marked(seen, &BTreeSet::from(["claude-code", "gemini-cli"]))
+        .into_iter()
+        .map(|one| one.by_plugin)
+        .collect();
+
+    assert_eq!(by, vec![false, true, false, false]);
+}
+
+#[test]
+fn a_claude_code_row_the_plugin_does_not_bring_is_not_marked() {
+    let by: Vec<bool> = marked(vec![row("claude-code", None, true)], &BTreeSet::new())
+        .into_iter()
+        .map(|one| one.by_plugin)
+        .collect();
+
+    assert_eq!(by, vec![false]);
+}
+
+#[test]
+fn a_refusal_for_a_connection_the_plugin_already_makes_has_its_own_code() {
+    assert_eq!(stuck(Stuck::Connected).code, "wiredByPlugin");
 }

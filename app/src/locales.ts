@@ -3425,7 +3425,7 @@ const en = {
   hooksPoint: "Its hooks point at {name}, which is not this Tisty",
   hooksPointGone: "Its hooks point at {name}, which is no longer there",
   hooksAskPlugin:
-    "For Claude Code, Tisty first reads its plugin's records (installed_plugins.json and settings.json) so as not to write hooks the plugin already brings.",
+    "For Claude Code, Tisty first reads its plugin's records (installed_plugins.json and settings.json) so as not to connect it twice or write hooks the plugin already brings, and from then on reads them each time it looks at Claude Code.",
   hooksAsk:
     "Tisty will add its hooks to {name}. When a session starts, the agent gets the tasks it left open and what moved. After each edit and each call to Tisty, a mark is left, without reading the conversation. When a turn edited files and wrote nothing in Tisty, the turn is handed back to it once; so is a turn that pushed or merged, or left every step of its task ticked without saying it done. Before it keeps notes or a plan in a file of its own, or a task card of its own, it is asked once whether they belong in Tisty, and goes through if it insists. The rest of that file stays as it is, and you can pause them for every agent in Door.",
   hooksMissOne:
@@ -3470,7 +3470,7 @@ const en = {
   hooksTwiceExtension:
     "The Tisty extension brings them too, so they run twice. Remove these to keep the extension's.",
   hooksAskExtension:
-    "For Gemini CLI, Tisty first reads its extensions (the extensions folder and extension-enablement.json) so as not to write hooks the Tisty extension already brings.",
+    "For Gemini CLI, Tisty first reads its extensions (the extensions folder and extension-enablement.json) so as not to write hooks the Tisty extension already brings, and from then on reads them each time it looks at Gemini CLI.",
   extrasByExtension: "the Tisty extension already brings its hooks",
   mendHooksGoExtension:
     "The Tisty extension already brings its hooks, so these are removed. Tisty first reads its extensions (the extensions folder and extension-enablement.json) to make sure.",
@@ -7411,7 +7411,7 @@ const es: Catalog = {
   hooksPoint: "Sus hooks apuntan a {name}, que no es este Tisty",
   hooksPointGone: "Sus hooks apuntan a {name}, que ya no existe",
   hooksAskPlugin:
-    "En Claude Code, Tisty lee antes el registro de su plugin (installed_plugins.json y settings.json) para no escribir hooks que el plugin ya trae.",
+    "En Claude Code, Tisty lee antes el registro de su plugin (installed_plugins.json y settings.json) para no conectarlo dos veces ni escribir hooks que el plugin ya trae, y desde ahí lo lee cada vez que mira Claude Code.",
   hooksAsk:
     "Tisty agregará sus hooks en {name}. Al empezar una sesión, el agente recibe las tareas que dejó abiertas y lo que se movió. Después de cada edición y de cada llamada a Tisty queda una marca, sin leer la conversación. Cuando un turno editó archivos y no escribió nada en Tisty, se le devuelve una vez; también uno que hizo push o merge, o que dejó todos los pasos de su tarea marcados sin decirla hecha. Antes de guardar notas o un plan en un archivo propio, o una tarjeta de tarea por su cuenta, se le pregunta una vez si van en Tisty, y pasa si insiste. El resto de ese archivo queda como está, y puedes pausarlos para todos los agentes en Puerta.",
   hooksMissOne:
@@ -7456,7 +7456,7 @@ const es: Catalog = {
   hooksTwiceExtension:
     "La extensión de Tisty también los trae, así que corren dos veces. Quita estos para dejar los de la extensión.",
   hooksAskExtension:
-    "En Gemini CLI, Tisty lee antes sus extensiones (la carpeta extensions y extension-enablement.json) para no escribir hooks que la extensión de Tisty ya trae.",
+    "En Gemini CLI, Tisty lee antes sus extensiones (la carpeta extensions y extension-enablement.json) para no escribir hooks que la extensión de Tisty ya trae, y desde ahí las lee cada vez que mira Gemini CLI.",
   extrasByExtension: "sus hooks ya los trae la extensión de Tisty",
   mendHooksGoExtension:
     "La extensión de Tisty ya trae sus hooks, así que estos se quitan. Tisty lee antes sus extensiones (la carpeta extensions y extension-enablement.json) para comprobarlo.",

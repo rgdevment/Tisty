@@ -1066,24 +1066,28 @@ fn only_claude_and_gemini_have_hooks_a_plugin_or_an_extension_may_bring() {
 #[test]
 fn the_clients_whose_hooks_are_brought_are_told_one_by_one() {
     let room = Room::with("x", "");
+    let both = || BTreeSet::from(["claude-code", "gemini-cli"]);
     let homes = || agents::Homes::with(room.home.path(), &[]);
-    assert!(hooks_brought(&homes()).is_empty());
+    assert!(hooks_brought(&homes(), &both()).is_empty());
 
     room.put(
         ".claude/plugins/installed_plugins.json",
         br#"{"plugins":{"tisty@mcp":[{"scope":"user"}]}}"#,
     );
-    assert_eq!(hooks_brought(&homes()), BTreeSet::from(["claude-code"]));
+    assert_eq!(
+        hooks_brought(&homes(), &both()),
+        BTreeSet::from(["claude-code"])
+    );
 
     extension_with_hooks(&room);
     assert_eq!(
-        hooks_brought(&homes()),
+        hooks_brought(&homes(), &both()),
         BTreeSet::from(["claude-code", "gemini-cli"])
     );
 
     room.put(".claude/plugins/installed_plugins.json", b"{ not read");
     assert_eq!(
-        hooks_brought(&homes()),
+        hooks_brought(&homes(), &both()),
         BTreeSet::from(["gemini-cli"]),
         "a record that cannot be read counts as not bringing them"
     );
@@ -1093,13 +1097,13 @@ fn the_clients_whose_hooks_are_brought_are_told_one_by_one() {
         ".gemini/extensions/extension-enablement.json",
         b"{ not read",
     );
-    assert!(hooks_brought(&homes()).is_empty());
+    assert!(hooks_brought(&homes(), &both()).is_empty());
 
     room.put(
         ".gemini/extensions/extension-enablement.json",
         extension_off_for_home(&room).as_bytes(),
     );
-    assert!(hooks_brought(&homes()).is_empty());
+    assert!(hooks_brought(&homes(), &both()).is_empty());
 }
 
 #[test]
@@ -1123,4 +1127,36 @@ fn the_homes_ask_the_gemini_folder_they_were_told_about_for_the_extension() {
     std::fs::write(moved.join("gemini-extension.json"), r#"{"name":"tisty"}"#).unwrap();
     std::fs::write(moved.join("hooks").join("hooks.json"), "{}").unwrap();
     assert_eq!(homes.extension_brings_hooks(), Ok(true));
+}
+
+#[test]
+fn only_the_readable_bringers_are_read_for_the_hooks_they_bring() {
+    let room = Room::with("x", "");
+    let homes = || agents::Homes::with(room.home.path(), &[]);
+    room.put(
+        ".claude/plugins/installed_plugins.json",
+        br#"{"plugins":{"tisty@mcp":[{"scope":"user"}]}}"#,
+    );
+    extension_with_hooks(&room);
+
+    assert!(hooks_brought(&homes(), &BTreeSet::new()).is_empty());
+    assert_eq!(
+        hooks_brought(&homes(), &BTreeSet::from(["gemini-cli"])),
+        BTreeSet::from(["gemini-cli"])
+    );
+    assert_eq!(
+        hooks_brought(&homes(), &BTreeSet::from(["claude-code"])),
+        BTreeSet::from(["claude-code"])
+    );
+}
+
+#[test]
+fn only_claude_code_is_connected_by_its_plugin_and_every_bringer_is_listed() {
+    assert!(plugin_connects("claude-code"));
+    assert!(!plugin_connects("gemini-cli"));
+    assert!(!plugin_connects("cursor"));
+    assert_eq!(
+        bringers().collect::<Vec<_>>(),
+        vec!["claude-code", "gemini-cli"]
+    );
 }

@@ -107,6 +107,8 @@ export default function Welcome({ onDone }: Props) {
   const [another, setAnother] = useState(false);
   const [toCloud, setToCloud] = useState(false);
   const went = useRef(false);
+  const hid = useRef(false);
+  const [hidden, setHidden] = useState(false);
   const joined = useRef(false);
   const held = useRef<boolean | null>(false);
   const sowOwed = useRef(false);
@@ -213,7 +215,7 @@ export default function Welcome({ onDone }: Props) {
     return round()
       .then(async (how) => {
         await decided(how);
-        if (went.current) return afterHiding(how);
+        if (went.current || hid.current) return afterHiding(how);
         if (how?.carried === "busy") {
           setCarrying(false);
           setStuck({ said: t("syncBusy") });
@@ -227,12 +229,12 @@ export default function Welcome({ onDone }: Props) {
           return;
         }
         const signed = name ?? (joined.current ? await signedThere() : undefined);
-        if (went.current) return;
+        if (went.current || hid.current) return;
         if (signed) setNamed(signed);
         return next(signed);
       })
       .catch((e) => {
-        if (went.current) return;
+        if (went.current || hid.current) return;
         setCarrying(false);
         if (!stillApart(e)) return setStuck({ said: saidPlainly(e), by: e });
         void syncKin()
@@ -294,12 +296,19 @@ export default function Welcome({ onDone }: Props) {
         return round().then(() => next());
       })
       .catch((e) => {
-        if (went.current) return;
+        if (went.current || hid.current) return;
         setStuck({ said: saidPlainly(e), by: e });
       })
       .finally(() => {
-        if (!went.current) setCarrying(false);
+        if (!went.current && !hid.current) setCarrying(false);
       });
+  };
+
+  const hide = () => {
+    hid.current = true;
+    setHidden(true);
+    setCarrying(false);
+    setStep("agents");
   };
 
   const signAs = () => {
@@ -329,7 +338,7 @@ export default function Welcome({ onDone }: Props) {
       <WelcomeAgents
         at={at}
         steps={path}
-        onBack={named ? undefined : () => setStep("signing")}
+        onBack={named || hidden ? undefined : () => setStep("signing")}
         onDone={() => void finish()}
       />
     );
@@ -426,10 +435,7 @@ export default function Welcome({ onDone }: Props) {
             </button>
           </div>
         ) : carrying ? (
-          <Bringing
-            from={toCloud ? t("cloudChosen") : t("syncTheFolder")}
-            onHide={() => void finish()}
-          />
+          <Bringing from={toCloud ? t("cloudChosen") : t("syncTheFolder")} onHide={hide} />
         ) : (
           <Choosing
             busy={busy}

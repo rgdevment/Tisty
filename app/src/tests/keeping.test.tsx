@@ -2210,6 +2210,7 @@ describe("the first-run assistant", () => {
     expect(await screen.findByText(`${t("comingLog")} ${fill("comingOf", "0", "2")}`)).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: /^alias$/i })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: t("welcomeKeepWorking") }));
+    await userEvent.click(await screen.findByRole("button", { name: t("welcomeAgentsNo") }));
     await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("textbox", { name: /^alias$/i })).toBeNull();
     act(() => heard(null));
@@ -2240,10 +2241,43 @@ describe("the first-run assistant", () => {
     await userEvent.click(await screen.findByRole("button", { name: /google drive/i }));
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeKeepWorking") }));
+    await declined();
     await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
     letGo();
     return done;
   };
+
+  it("takes the person to the agents step, with no way back, when they hide the round", async () => {
+    let letGo: () => void = () => {};
+    const answered = ipc.answer;
+    ipc.answer = (cmd, args) =>
+      cmd === "sync_now"
+        ? new Promise((keep) => {
+            letGo = () => keep({ carried: "came", undecided: [] });
+          })
+        : answered(cmd, args);
+    const done = vi.fn();
+    render(<Welcome onDone={done} />);
+    await spoken();
+    await userEvent.click(await screen.findByRole("button", { name: /google drive/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
+
+    await userEvent.click(await screen.findByRole("button", { name: t("welcomeKeepWorking") }));
+
+    expect(await screen.findByRole("button", { name: t("welcomeAgentsNo") })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^back$/i })).toBeNull();
+    expect(done).not.toHaveBeenCalled();
+
+    letGo();
+    await waitFor(() => expect(sent("sync_now").length).toBeGreaterThan(0));
+    await new Promise((later) => setTimeout(later, 50));
+    expect(screen.getByRole("button", { name: t("welcomeAgentsNo") })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: /^alias$/i })).toBeNull();
+    expect(done).not.toHaveBeenCalled();
+
+    await declined();
+    await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
+  });
 
   it("tells on the bottom line how a round the person went in on ended, never pulling them back", async () => {
     const done = await hiddenThen({

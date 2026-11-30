@@ -575,4 +575,33 @@ fn a_kept_folder_is_the_same_whatever_its_case_or_slashes_on_windows() {
         ledger.kept_theirs(Path::new("c:/users/rina/.kiro/skills/x")),
         Some(true)
     );
+fn a_ledger_reads_the_records_only_of_the_agents_it_was_told_to() {
+    let mut ledger = Ledger::fresh("machine-a");
+    assert!(!ledger.reads_records("claude-code"));
+
+    ledger.read_records("claude-code", true);
+    assert!(ledger.reads_records("claude-code"));
+    assert!(!ledger.reads_records("gemini-cli"));
+
+    ledger.read_records("claude-code", false);
+    assert!(!ledger.reads_records("claude-code"));
+}
+
+#[test]
+fn an_unnamed_ledger_reads_no_records() {
+    let mut ledger = Ledger::fresh("");
+    ledger.read_records("claude-code", true);
+
+    assert!(!ledger.reads_records("claude-code"));
+}
+
+#[test]
+fn the_records_an_agent_reads_survive_keeping_and_opening_on_the_same_computer_only() {
+    let data = tempfile::tempdir().unwrap();
+    let mut ledger = Ledger::fresh("machine-a");
+    ledger.read_records("claude-code", true);
+    ledger.keep(data.path()).unwrap();
+
+    assert!(Ledger::open(data.path(), "machine-a").reads_records("claude-code"));
+    assert!(!Ledger::open(data.path(), "machine-b").reads_records("claude-code"));
 }

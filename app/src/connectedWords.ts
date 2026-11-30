@@ -82,8 +82,8 @@ const words = {
     "Hooks: mantienen su avance al día. Al empezar reciben lo que dejaron abierto y, al terminar, se les recuerda anotar lo hecho.",
   ],
   welcomeAgentsFine: [
-    "Tisty writes only its own lines in each agent's files. Change it whenever you want in Settings › Agents.",
-    "Tisty escribe solo sus propias líneas en los archivos de cada agente. Lo cambias cuando quieras en Configuración › Agentes.",
+    "Tisty writes only its own lines in each agent's files. In Claude Code and Gemini CLI it first reads its plugin's or extension's records, so as not to connect or hook them twice. Change it whenever you want in Settings › Agents.",
+    "Tisty escribe solo sus propias líneas en los archivos de cada agente. En Claude Code y Gemini CLI lee antes el registro de su plugin o extensión, para no conectarlos ni ponerles hooks dos veces. Lo cambias cuando quieras en Configuración › Agentes.",
   ],
   welcomeAgentsLater: [
     "Change it whenever you want in Settings › Agents.",
@@ -109,6 +109,32 @@ const words = {
   ],
   welcomeAgentsGo: ["Start", "Empezar"],
   tistySkillsHooksGo: ["See in Agents", "Ver en Agentes"],
+  wiredByPlugin: [
+    "The Tisty plugin already connects Claude Code, so Tisty didn't write its own entry.",
+    "El plugin de Tisty ya conecta Claude Code, así que Tisty no escribió su propia entrada.",
+  ],
+  wiredListenPlugin: [
+    "The Tisty plugin brings it, so Tisty doesn't write its own.",
+    "La trae el plugin de Tisty, así que Tisty no escribe la suya.",
+  ],
+  wiredTwoServers: [
+    "The Tisty plugin connects it too, so Claude Code has two Tisty servers. Remove Tisty's own entry to keep the plugin's.",
+    "El plugin de Tisty también lo conecta, así que Claude Code tiene dos servidores de Tisty. Quita la entrada de Tisty para dejar la del plugin.",
+  ],
+  wiredLeave: ["Remove Tisty's entry", "Quitar la entrada de Tisty"],
+  wiredLeft: [
+    "Removed. Claude Code keeps the plugin's server: quit it completely and open it again.",
+    "Quitada. Claude Code se queda con el servidor del plugin: sal de él del todo y ábrelo otra vez.",
+  ],
+  wiredForget: ["Stop reading the plugin", "Dejar de leer el plugin"],
+  wiredForgot: [
+    "Tisty no longer reads the plugin's records. Claude Code is still connected through the plugin.",
+    "Tisty ya no lee el registro del plugin. Claude Code sigue conectado por el plugin.",
+  ],
+  welcomeAgentsByPlugin: [
+    "already connected by the Tisty plugin",
+    "ya lo conecta el plugin de Tisty",
+  ],
 } as const satisfies Record<string, readonly [string, string]>;
 
 type Key = keyof typeof words;

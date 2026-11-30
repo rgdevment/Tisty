@@ -62,6 +62,7 @@ fn a_client_is_one_row_whatever_it_called_itself_and_a_join_is_not_writing() {
         points: None,
         maybe: false,
         by_hand: false,
+        by_plugin: false,
         manual: super::wiring::Manual {
             file: "~/.codex/config.toml".into(),
             snippet: String::new(),

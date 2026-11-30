@@ -62,6 +62,7 @@ pub struct Seen {
     pub maybe: bool,
     /// Its shape is not one Tisty writes, so it is connected by hand.
     pub by_hand: bool,
+    pub by_plugin: bool,
     pub manual: Manual,
     /// Only the assistants that run hooks have them.
     pub hooks: Option<hooks::Hooks>,
@@ -86,6 +87,7 @@ pub enum Stuck {
     Moved(String),
     Plugged(Bringer),
     Unplugged(Bringer),
+    Connected,
     PluginUnread(Bringer, String),
     Puzzling(String),
     Unfixable(String),
@@ -117,9 +119,23 @@ pub fn brings(client: &str) -> bool {
     bringer(client).is_some()
 }
 
-pub fn hooks_brought(homes: &agents::Homes) -> std::collections::BTreeSet<&'static str> {
+const PLUGIN_CONNECTS: &str = "claude-code";
+
+pub fn plugin_connects(client: &str) -> bool {
+    client == PLUGIN_CONNECTS
+}
+
+pub fn bringers() -> impl Iterator<Item = &'static str> {
+    BRINGERS.iter().map(|(id, _)| *id)
+}
+
+pub fn hooks_brought(
+    homes: &agents::Homes,
+    readable: &std::collections::BTreeSet<&str>,
+) -> std::collections::BTreeSet<&'static str> {
     BRINGERS
         .iter()
+        .filter(|(id, _)| readable.contains(id))
         .filter(|(_, by)| brought_by(*by, homes).unwrap_or(false))
         .map(|(id, _)| *id)
         .collect()
@@ -253,6 +269,7 @@ fn told(client: &Client, place: &Place, found: Option<Found>) -> Option<Seen> {
         points,
         maybe: found == Some(Found::Maybe),
         by_hand: client.shape == Shape::Manual,
+        by_plugin: false,
         manual: Manual {
             file: at.display().to_string(),
             snippet: client.snippet(NAME, &place.command),
@@ -274,7 +291,24 @@ fn shown(command: &str) -> String {
 
 pub fn wire(id: &str) -> Result<Vec<Seen>, Stuck> {
     let (client, place, at) = asked(id)?;
+    if plugin_connects(&client.id) && brought(Bringer::Plugin, homes_of(&place))? {
+        return Err(Stuck::Connected);
+    }
     wire_at(&client, &place, &at)?;
+    Ok(seen_in(&place))
+}
+
+pub fn leave_to_plugin(id: &str) -> Result<Vec<Seen>, Stuck> {
+    let (client, place, at) = asked(id)?;
+    if !plugin_connects(&client.id) || !brought(Bringer::Plugin, homes_of(&place))? {
+        return Err(Stuck::Unplugged(Bringer::Plugin));
+    }
+    let was = files::text(&at)?;
+    if client.holds(&was) {
+        let now = disconnected(&client, &was)
+            .ok_or_else(|| Stuck::Unfixable(at.display().to_string()))?;
+        Writes::default().change(&at, &was, &now, place.moved_aside(&at))?;
+    }
     Ok(seen_in(&place))
 }
 
@@ -380,13 +414,13 @@ pub struct Refreshed {
     pub name: String,
 }
 
-pub fn hooks_round(plugin_read: bool) -> Vec<Refreshed> {
+pub fn hooks_round(readable: &std::collections::BTreeSet<&str>) -> Vec<Refreshed> {
     let Some(place) = here().filter(|place| reachable(place).is_ok()) else {
         return Vec::new();
     };
     catalog::all()
         .into_iter()
-        .filter(|client| refreshed_at(client, &place, plugin_read))
+        .filter(|client| refreshed_at(client, &place, readable))
         .map(|client| Refreshed {
             id: client.id,
             name: client.name,
@@ -394,14 +428,19 @@ pub fn hooks_round(plugin_read: bool) -> Vec<Refreshed> {
         .collect()
 }
 
-fn refreshed_at(client: &Client, place: &Place, plugin_read: bool) -> bool {
+fn refreshed_at(
+    client: &Client,
+    place: &Place,
+    readable: &std::collections::BTreeSet<&str>,
+) -> bool {
     let Ok((kind, at)) = hooks_of(client, place) else {
         return false;
     };
     if !client.installed(place) {
         return false;
     }
-    if brings(&client.id) && (!plugin_read || unplugged(client, homes_of(place)).is_err()) {
+    let unread = !readable.contains(client.id.as_str());
+    if brings(&client.id) && (unread || unplugged(client, homes_of(place)).is_err()) {
         return false;
     }
     let Ok(was) = files::text(&at) else {

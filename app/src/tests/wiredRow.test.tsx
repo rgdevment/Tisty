@@ -43,6 +43,8 @@ const handlers = () => ({
   onHook: vi.fn(),
   onFix: vi.fn(),
   onComplete: vi.fn(),
+  onLeave: vi.fn(),
+  onForget: vi.fn(),
   onSkills: vi.fn(),
 });
 
@@ -476,5 +478,58 @@ describe("joining from a row", () => {
     drawn([wiredOne("cursor", { name: "Cursor", hooks: { on: true, at: "/c.json" } })]);
     await userEvent.click(screen.getByRole("button", { name: "Connect to Tisty" }));
     expect(screen.queryByRole("button", { name: "Choose by parts" })).toBeNull();
+  });
+});
+
+describe("a Claude Code row the Tisty plugin connects", () => {
+  const plugged = (more: Partial<Wired> = {}) =>
+    claude({ wired: false, byPlugin: true, ...more }, { on: false, plugged: true });
+
+  it("says it is connected to Tisty and offers no Connect, Disconnect or Complete", () => {
+    drawn([plugged()], { skills: skillsFor({ on: true, landing }) });
+
+    expect(screen.getByText(t("wiringOn"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t("wiringJoin") })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("wiringOut") })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("wiredComplete") })).toBeNull();
+    expect(screen.queryByText(t("wiredTwoServers"))).toBeNull();
+  });
+
+  it("lets the person stop reading the plugin from its detail", async () => {
+    const on = drawn([plugged()]);
+
+    await detail();
+    expect(screen.getByText(t("wiredListenPlugin"))).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: t("wiredForget") }));
+
+    expect(on.onForget).toHaveBeenCalledTimes(1);
+    expect(on.onForget.mock.calls[0][0].id).toBe("claude-code");
+  });
+
+  it("asks nothing more of a row the plugin connects", () => {
+    expect(missing(plugged(), skillsFor({ on: false, landing }))).toEqual({
+      hooks: false,
+      skills: false,
+    });
+  });
+
+  it("warns of two servers when Tisty also wrote its own, and removes its entry on request", async () => {
+    const on = drawn([claude({ wired: true, byPlugin: true })]);
+
+    expect(screen.getByText(t("wiredTwoServers"))).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: t("wiredLeave") }));
+
+    expect(on.onLeave).toHaveBeenCalledTimes(1);
+    expect(on.onLeave.mock.calls[0][0].id).toBe("claude-code");
+    expect(screen.getByRole("button", { name: t("wiringOut") })).toBeTruthy();
+  });
+
+  it("does not offer the stop-reading button on a row Tisty connected itself", async () => {
+    drawn([claude()]);
+
+    await detail();
+
+    expect(screen.queryByRole("button", { name: t("wiredForget") })).toBeNull();
+    expect(screen.queryByText(t("wiredTwoServers"))).toBeNull();
   });
 });

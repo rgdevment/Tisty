@@ -2,6 +2,7 @@ import { addExtras, type Outcome } from "./agentsMending";
 import { markOffered, takesHooks } from "./agentsOffered";
 import { type TistySkills, tistySkills } from "./agentsSync";
 import { agentState, agentTurn, seenAgents, type Wired, wireAgent } from "./core";
+import { connectedByPlugin } from "./hookBringers";
 import { fill, t } from "./locales";
 import { saidPlainly } from "./refusal";
 
@@ -12,7 +13,14 @@ export interface Joined {
 }
 
 export const ready = (one: Wired) =>
-  !one.place && !one.wired && !one.astray && !one.apart && !one.unread && !one.byHand && !one.maybe;
+  !one.place &&
+  !one.wired &&
+  !one.byPlugin &&
+  !one.astray &&
+  !one.apart &&
+  !one.unread &&
+  !one.byHand &&
+  !one.maybe;
 
 export const teachable = (skills: TistySkills | null): boolean =>
   !!skills && !skills.on && skills.skills.length > 0 && skills.landing.length > 0;
@@ -39,7 +47,11 @@ async function wired(all: readonly Wired[]): Promise<{ joined: Wired[]; failed: 
       await wireAgent(one.id);
       joined.push(one);
     } catch (e) {
-      failed.push({ name: one.name, said: saidPlainly(e), warn: true });
+      failed.push(
+        connectedByPlugin(e)
+          ? { name: one.name, said: t("welcomeAgentsByPlugin"), warn: false }
+          : { name: one.name, said: saidPlainly(e), warn: true },
+      );
     }
   }
   return { joined, failed };

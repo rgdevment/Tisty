@@ -43,3 +43,6 @@ export const asksOf = (all: readonly { id: string }[]): Word[] => [
 export const BROUGHT_ELSEWHERE = ["hooksByPlugin", "hooksByExtension"];
 export const NOT_BROUGHT = ["hooksNotByPlugin", "hooksNotByExtension"];
 export const RECORDS_UNREAD = ["hooksRecordUnread", "hooksExtensionUnread"];
+
+export const connectedByPlugin = (e: unknown): boolean =>
+  (e as { code?: string } | null | undefined)?.code === "wiredByPlugin";

@@ -1036,3 +1036,107 @@ describe("the agents already running in a WSL distro", () => {
     expect(sent("wsl_seen")[0].args.name).toBe("Ubuntu");
   });
 });
+
+describe("an agent the Tisty plugin already connects", () => {
+  it("leaves it out of the count of the ones found and never connects it with the rest", async () => {
+    shown([one("claude-code", { byPlugin: true }), one("codex")]);
+
+    await userEvent.click(screen.getByRole("button", { name: "Connect the 1 found" }));
+    const asked = screen.queryByRole("region", { name: /^Connect .* to Tisty$/ });
+    if (asked) await userEvent.click(within(asked).getByRole("button", { name: "Connect" }));
+
+    await waitFor(() => expect(sent("wire").length).toBe(1));
+    expect(sent("wire").map((call) => call.args.id)).toEqual(["codex"]);
+  });
+
+  const joinClaude = async (scope = screen as { getByRole: typeof screen.getByRole }) => {
+    await userEvent.click(scope.getByRole("button", { name: /^Connect to Tisty$/ }));
+    const asked = screen.queryByRole("region", { name: /^Connect .* to Tisty$/ });
+    if (asked) await userEvent.click(within(asked).getByRole("button", { name: "Connect" }));
+  };
+
+  it("tells the note and does not fail when the connection is refused for it", async () => {
+    const told: string[] = [];
+    const failed = vi.fn();
+    ipc.answer = (cmd) => {
+      if (cmd === "wsl_distros") return Promise.resolve([]);
+      if (cmd === "wire") return Promise.reject({ code: "wiredByPlugin" });
+      if (cmd === "wiring") return Promise.resolve([one("claude-code", { byPlugin: true })]);
+      return Promise.resolve([]);
+    };
+    shown([one("claude-code", { name: "Claude Code" })], {
+      tell: (word) => void told.push(JSON.stringify(word)),
+      fail: failed,
+    });
+
+    await joinClaude();
+
+    await waitFor(() => expect(told.join()).toContain(t("wiredByPlugin")));
+    expect(failed).not.toHaveBeenCalled();
+    expect(sent("hook")).toHaveLength(0);
+  });
+
+  it("looks again in its own distro, not on this computer, when the refusal is for a WSL row", async () => {
+    const told: string[] = [];
+    const inUbuntu = one("wsl:Ubuntu:claude-code", { name: "Claude Code", place: "Ubuntu" });
+    ipc.answer = (cmd) => {
+      if (cmd === "wsl_distros") return Promise.resolve(["Ubuntu"]);
+      if (cmd === "wire") return Promise.reject({ code: "wiredByPlugin" });
+      if (cmd === "wsl_seen")
+        return Promise.resolve({
+          distro: { name: "Ubuntu", shut: false, command: "/mnt/c/tisty.exe" },
+          seen: [{ ...inUbuntu, byPlugin: sent("wire").length > 0 }],
+        });
+      return Promise.resolve([]);
+    };
+    shown([], { tell: (word) => void told.push(JSON.stringify(word)) });
+    await userEvent.click(await screen.findByRole("button", { name: "Look in Ubuntu" }));
+    const section = () =>
+      within(screen.getByText("Ubuntu · WSL").closest("section") as HTMLElement);
+    await screen.findByText("Claude Code");
+    const looks = sent("wsl_seen").length;
+    const before = sent("wiring").length;
+
+    await joinClaude(section());
+
+    await waitFor(() => expect(told.join()).toContain(t("wiredByPlugin")));
+    expect(sent("wsl_seen").length).toBeGreaterThan(looks);
+    expect(sent("wiring").length).toBe(before);
+    expect(section().getByText("Claude Code")).toBeTruthy();
+  });
+
+  it("removes Tisty's own entry through its command and says so", async () => {
+    const told: string[] = [];
+    ipc.answer = (cmd) => {
+      if (cmd === "wsl_distros") return Promise.resolve([]);
+      return Promise.resolve([one("claude-code", { byPlugin: true })]);
+    };
+    shown([one("claude-code", { name: "Claude Code", wired: true, byPlugin: true })], {
+      tell: (word) => void told.push(JSON.stringify(word)),
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: t("wiredLeave") }));
+
+    await waitFor(() => expect(sent("leave_to_plugin")).toHaveLength(1));
+    expect(sent("leave_to_plugin")[0].args).toEqual({ id: "claude-code" });
+    await waitFor(() => expect(told.join()).toContain(t("wiredLeft")));
+  });
+
+  it("stops reading the plugin through its command and says so", async () => {
+    const told: string[] = [];
+    ipc.answer = (cmd) => {
+      if (cmd === "wsl_distros") return Promise.resolve([]);
+      return Promise.resolve([one("claude-code", { byPlugin: false })]);
+    };
+    shown([one("claude-code", { name: "Claude Code", byPlugin: true })], {
+      tell: (word) => void told.push(JSON.stringify(word)),
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Detail" }));
+    await userEvent.click(screen.getByRole("button", { name: t("wiredForget") }));
+
+    await waitFor(() => expect(sent("records_forget")).toHaveLength(1));
+    expect(sent("records_forget")[0].args).toEqual({ id: "claude-code" });
+    await waitFor(() => expect(told.join()).toContain(t("wiredForgot")));
+  });
+});

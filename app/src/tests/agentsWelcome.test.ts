@@ -112,6 +112,7 @@ describe("turning on the agents of a new computer", () => {
       wiredOne("e", { byHand: true }),
       wiredOne("f", { maybe: true }),
       wiredOne("g", { place: "Ubuntu" }),
+      wiredOne("h", { byPlugin: true }),
     ]);
     expect(await turnOnAgents()).toEqual([]);
     expect(sent("wire")).toHaveLength(0);
@@ -189,6 +190,24 @@ describe("turning on the agents of a new computer", () => {
     expect(lines[0].warn).toBe(false);
     expect(lines[1].warn).toBe(true);
     expect(lines[1].said.length).toBeGreaterThan(0);
+  });
+
+  it("says plainly, without a warning, that the Tisty plugin already connects an agent", async () => {
+    answering([wiredOne("claude-code", { name: "Claude Code" }), goose()], {
+      wire: (args) =>
+        args.id === "claude-code"
+          ? Promise.reject({ code: "wiredByPlugin" })
+          : Promise.resolve([goose()]),
+    });
+    const lines = await turnOnAgents();
+    expect(sent("wire").map((one) => one.args.id)).toEqual(["claude-code", "goose"]);
+    expect(lines).toContainEqual({
+      name: "Claude Code",
+      said: t("welcomeAgentsByPlugin"),
+      warn: false,
+    });
+    expect(lines.some((one) => one.warn)).toBe(false);
+    expect(sent("hook").map((one) => one.args.id)).not.toContain("claude-code");
   });
 
   it("returns only the failures when none could be connected, adding nothing", async () => {

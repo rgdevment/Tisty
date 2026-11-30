@@ -6,6 +6,8 @@ import { AGENTS_CHANGED, type TistySkills, tistySkills, tistySkillsTake } from "
 import {
   type Assistant,
   hooked,
+  leaveToPlugin,
+  recordsForget,
   seenAgents,
   unwireAgent,
   type Wired,
@@ -14,6 +16,7 @@ import {
   wslDistros,
   wslSeen,
 } from "../core";
+import { connectedByPlugin } from "../hookBringers";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { looked, remember } from "../wslLooked";
@@ -25,7 +28,13 @@ import { foldersBehind, teaches } from "./TistySkills";
 import Rows from "./WiredRow";
 
 const ready = (one: Wired) =>
-  !one.wired && !one.astray && !one.apart && !one.unread && !one.byHand && !one.maybe;
+  !one.wired &&
+  !one.byPlugin &&
+  !one.astray &&
+  !one.apart &&
+  !one.unread &&
+  !one.byHand &&
+  !one.maybe;
 
 const small =
   "self-start rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-accent hover:text-accent";
@@ -126,7 +135,14 @@ export default function Wiring({
 
   // The connection stays even when its hooks could not be added, and what stopped them is said.
   const joined = async (one: Wired, withHooks: boolean) => {
-    const seen = await wireAgent(one.id);
+    const seen = await wireAgent(one.id).catch((e) => {
+      if (connectedByPlugin(e)) return null;
+      throw e;
+    });
+    if (seen === null) {
+      const now = one.place ? (await wslSeen(one.place)).seen : await seenAgents();
+      return { seen: now, why: [`${one.name}: ${t("wiredByPlugin")}`] };
+    }
     if (!withHooks || !takesHooks(one)) return { seen, why: [] };
     return hooked(one.id, true)
       .then((now) => ({ seen: now, why: [] as string[] }))
@@ -223,6 +239,18 @@ export default function Wiring({
       else tell({ card: "wiring", text: t(left?.apart ? "hooksGoneApart" : "hooksGone") });
     });
   };
+
+  const leave = (one: Wired) =>
+    quietly("wiring", leaveToPlugin(one.id), (now) => {
+      place(one, now);
+      tell({ card: "wiring", text: t("wiredLeft") });
+    });
+
+  const forget = (one: Wired) =>
+    quietly("wiring", recordsForget(one.id), (now) => {
+      place(one, now);
+      tell({ card: "wiring", text: t("wiredForgot") });
+    });
 
   const complete = (one: Wired, withThem: JoinWith) =>
     quietly("wiring", addExtras(withThem.hooks ? [one] : [], withThem.skills), (told) => {
@@ -327,6 +355,8 @@ export default function Wiring({
             onHook={hook}
             onFix={fix}
             onComplete={complete}
+            onLeave={leave}
+            onForget={forget}
             skills={skills}
             onSkills={setSkills}
             behind={skills && skillsBehind(skills) ? foldersBehind(skills) : undefined}
@@ -365,6 +395,8 @@ export default function Wiring({
                 onHook={hook}
                 onFix={fix}
                 onComplete={complete}
+                onLeave={leave}
+                onForget={forget}
               />
             </div>
           )}
@@ -403,6 +435,8 @@ export default function Wiring({
               onHook={hook}
               onFix={fix}
               onComplete={complete}
+              onLeave={leave}
+              onForget={forget}
               skills={skills}
               onSkills={setSkills}
             />
