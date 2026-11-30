@@ -2119,5 +2119,80 @@
         "said": "with the tone on, the reminder rings, and the main window fits short screens."
       }
     ]
+  },
+  {
+    "version": "1.52.0",
+    "headline": {
+      "es": "Más agentes trabajan con Tisty, y un archivo que sueltas se vuelve tarea",
+      "en": "More agents work with Tisty, and a file you drop becomes a task"
+    },
+    "es": [
+      {
+        "title": "Cuatro agentes más",
+        "said": "Kimi Code y Mistral Vibe se conectan en un clic desde Configuración › Agentes. OpenClaw y Crush guardan su configuración a su manera, así que su fila te muestra qué agregar."
+      },
+      {
+        "title": "Los hooks de Tisty, en cuatro agentes más",
+        "said": "Qwen Code, Factory Droid, Devin Desktop y OpenCode empiezan cada sesión con sus tareas abiertas, y Tisty les recuerda anotar su avance. Qwen Code y Factory Droid corren también tus propios hooks, sin tocar los que Factory Droid ya traía."
+      },
+      {
+        "title": "Las skills de Tisty, en 16 agentes",
+        "said": "ahora también las leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Kiro, Cline y Antigravity. «Retoma donde quedamos» u «Ordena mi Tisty» bastan en cualquiera de ellos."
+      },
+      {
+        "title": "Una skill compartida, una sola vez",
+        "said": "una skill de la carpeta que comparten varios agentes llega a Agentes una sola vez, y lo que cambias en ella vale para todos los que la leen."
+      },
+      {
+        "title": "Suelta un archivo, nace una tarea",
+        "said": "pega o suelta un archivo en la barra Agregar una tarea, y Enter crea una tarea con él adjunto. Si no escribiste nada, el nombre del archivo es su título."
+      },
+      {
+        "title": "Pegar en la página de una tarea",
+        "said": "un archivo que pegas en la página de una tarea queda adjunto, igual que en un documento. Varios archivos pegados a la vez se leen y se guardan de a uno, con menos memoria."
+      },
+      {
+        "title": "Una pregunta por turno",
+        "said": "después de subir sus cambios, Tisty le pregunta a tu agente una sola vez por turno si eso terminó un paso o la tarea, aunque suba varias veces."
+      },
+      {
+        "title": "Tu agente planea y deja el relevo claro",
+        "said": "un trabajo nuevo empieza como una sola tarea, enlazada a sus documentos, y al dejarlo anota dónde quedó tan corto que el próximo agente sabe qué sigue sin leerlo todo. El comando que ordena lo que guardas se llama ahora tidy, y consolidate sigue funcionando."
+      }
+    ],
+    "en": [
+      {
+        "title": "Four more agents",
+        "said": "Kimi Code and Mistral Vibe connect in one click from Settings › Agents. OpenClaw and Crush keep their settings their own way, so their row shows you what to add."
+      },
+      {
+        "title": "Tisty's hooks, in four more agents",
+        "said": "Qwen Code, Factory Droid, Devin Desktop and OpenCode start each session with their open tasks, and Tisty reminds them to note down how far they got. Qwen Code and Factory Droid run your own hooks too, without touching the ones Factory Droid already had."
+      },
+      {
+        "title": "Tisty's skills, in 16 agents",
+        "said": "OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Kiro, Cline and Antigravity read them now too. “Pick up where we left off” or “Tidy up my Tisty” is enough in any of them."
+      },
+      {
+        "title": "A shared skill, brought once",
+        "said": "a skill in the folder several agents share comes into Agents only once, and what you change in it counts for every agent that reads it."
+      },
+      {
+        "title": "Drop a file, get a task",
+        "said": "paste or drop a file on the Add a task bar, and Enter makes a task with it attached. If you typed nothing, the file's name is its title."
+      },
+      {
+        "title": "Paste on a task's page",
+        "said": "a file you paste on a task's page is attached, just as on a document. Several files pasted at once are read and kept one at a time, with less memory."
+      },
+      {
+        "title": "One question a turn",
+        "said": "after it pushes its changes, Tisty asks your agent only once per turn whether that finished a step or the task, however many times it pushes."
+      },
+      {
+        "title": "Your agent plans and hands over clearly",
+        "said": "new work starts as one task, linked to its documents, and when it stops it notes where things stand so briefly that the next agent knows what comes next without reading it all. The command that tidies what you keep is now called tidy, and consolidate still works."
+      }
+    ]
   }
 ]
