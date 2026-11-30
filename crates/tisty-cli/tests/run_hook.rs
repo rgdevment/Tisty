@@ -267,13 +267,116 @@ fn an_exit_two_on_any_event_but_before_a_tool_blocks_nothing() {
     }
 }
 
+const LATE_LINE: &str = "did not finish within 1 s";
+
+fn never_decides(stdout: &str) {
+    for word in ["permissionDecision", "\"block\"", "\"deny\"", "deny"] {
+        assert!(!stdout.contains(word), "{word}: {stdout}");
+    }
+}
+
+fn late_hook(home: &Home, agent: &str) -> (String, String) {
+    let out = home.hook(agent);
+    assert!(out.status.success(), "{out:?}");
+    (
+        String::from_utf8_lossy(&out.stdout).to_string(),
+        String::from_utf8_lossy(&out.stderr).to_string(),
+    )
+}
+
 #[test]
-fn a_script_that_outlasts_its_time_is_stopped_and_never_blocks() {
+fn a_script_that_outlasts_its_time_before_a_tool_is_let_through_and_says_so() {
     let home = Home::new();
     home.registers(sleeping(), Event::BeforeTool, &AGENTS, 1);
-    let began = std::time::Instant::now();
-    assert_eq!(silent(&home.hook("codex")), "");
-    assert!(began.elapsed().as_secs() < 6, "{:?}", began.elapsed());
+    for agent in AGENTS {
+        let (stdout, stderr) = late_hook(&home, agent);
+        never_decides(&stdout);
+        assert!(stderr.contains(LATE_LINE), "{agent}: {stderr}");
+        match agent {
+            "claude-code" => assert_eq!(
+                serde_json::from_str::<Value>(&stdout).unwrap(),
+                json!({ "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "additionalContext": format!(
+                        "The hook {} did not answer within 1 s and Tisty let this call through unchecked. Tell the person the hook is too slow or stuck.",
+                        name()
+                    ),
+                } })
+            ),
+            _ => assert_eq!(stdout, "", "{agent}"),
+        }
+    }
+}
+
+#[test]
+fn a_late_answer_leaves_the_client_its_margin_of_two_seconds() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::BeforeTool, &AGENTS, 1);
+    assert!(home.hook("cursor").status.success());
+    for agent in ["claude-code", "codex"] {
+        let began = std::time::Instant::now();
+        let out = home.hook(agent);
+        let took = began.elapsed();
+        assert!(out.status.success(), "{out:?}");
+        eprintln!("late answer of {agent} took {took:?}");
+        assert!(took.as_secs_f64() < 3.0, "{agent}: {took:?}");
+    }
+}
+
+#[test]
+fn a_script_that_outlasts_its_time_after_a_tool_tells_the_agents_that_can_hear_it() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::AfterTool, &AGENTS, 1);
+    let text = format!(
+        "The hook {} did not finish within 1 s and was stopped. Tell the person it is too slow or stuck.",
+        name()
+    );
+    for agent in ["claude-code", "devin"] {
+        let (stdout, stderr) = late_hook(&home, agent);
+        assert!(stderr.contains(LATE_LINE), "{agent}: {stderr}");
+        let said: Value = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(said["hookSpecificOutput"]["hookEventName"], "PostToolUse");
+        assert_eq!(said["hookSpecificOutput"]["additionalContext"], text);
+    }
+    let (stdout, stderr) = late_hook(&home, "codex");
+    assert_eq!(stdout, "");
+    assert!(stderr.contains(LATE_LINE), "{stderr}");
+}
+
+#[test]
+fn a_script_that_outlasts_its_time_at_the_start_tells_the_agent_in_its_own_shape() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::Start, &AGENTS, 1);
+    let text = format!(
+        "The hook {} did not finish within 1 s and was stopped. Tell the person it is too slow or stuck.",
+        name()
+    );
+    let (stdout, stderr) = late_hook(&home, "claude-code");
+    assert!(stderr.contains(LATE_LINE), "{stderr}");
+    assert_eq!(
+        serde_json::from_str::<Value>(&stdout).unwrap(),
+        json!({ "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": text,
+        } })
+    );
+    let (stdout, stderr) = late_hook(&home, "cursor");
+    assert!(stderr.contains(LATE_LINE), "{stderr}");
+    assert_eq!(
+        serde_json::from_str::<Value>(&stdout).unwrap(),
+        json!({ "additional_context": text })
+    );
+}
+
+#[test]
+fn a_script_that_outlasts_its_time_at_a_prompt_or_a_stop_says_nothing_on_stdout() {
+    let home = Home::new();
+    for event in [Event::Prompt, Event::Stop] {
+        home.registers(sleeping(), event, &AGENTS, 1);
+        let (stdout, stderr) = late_hook(&home, "claude-code");
+        assert_eq!(stdout, "", "{event:?}");
+        assert!(stderr.contains(LATE_LINE), "{event:?}: {stderr}");
+    }
 }
 
 #[test]

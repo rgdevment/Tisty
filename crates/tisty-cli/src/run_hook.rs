@@ -3,7 +3,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use tisty_core::Paths;
-use tisty_core::agents::{self, HookYes, Ledger, hook_run};
+use tisty_core::agents::{self, Event, HookYes, Ledger, hook_run};
 
 use crate::hook::Settings;
 use crate::hook::said::{Client, Heard};
@@ -71,6 +71,7 @@ fn answered(name: &str, agent: &str, heard: Vec<u8>) -> Option<String> {
         timeout: Duration::from_secs(u64::from(yes.timeout)),
     });
     match ran {
+        Ok(ran) if ran.timed_out => late(client, &yes.event, name, yes.timeout),
         Ok(ran) if ran.blocks() && yes.event == BEFORE_TOOL => {
             Some(client.denied(&reason(name, &ran.said)))
         }
@@ -106,6 +107,24 @@ fn reason(name: &str, said: &str) -> String {
     match said.trim().is_empty() {
         true => format!("The hook {name} stopped this call."),
         false => said,
+    }
+}
+
+fn late(client: Client, event: &str, name: &str, seconds: u32) -> Option<String> {
+    told(
+        name,
+        &format!("did not finish within {seconds} s, so it was stopped"),
+    );
+    let stopped = format!(
+        "The hook {name} did not finish within {seconds} s and was stopped. Tell the person it is too slow or stuck."
+    );
+    match Event::read(event)? {
+        Event::BeforeTool => client.let_through(&format!(
+            "The hook {name} did not answer within {seconds} s and Tisty let this call through unchecked. Tell the person the hook is too slow or stuck."
+        )),
+        Event::AfterTool => client.after_shell(&stopped),
+        Event::Start => Some(client.started(&stopped)),
+        Event::Prompt | Event::Stop => None,
     }
 }
 

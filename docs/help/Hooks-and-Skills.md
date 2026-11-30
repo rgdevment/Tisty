@@ -187,7 +187,8 @@ The script gets on its input the same the agent sends, plus `TISTY_HOOK_EVENT` a
 
 - **It ends with 0:** it lets the call through.
 - **It ends with 2 before a tool:** it stops it, and the agent reads what it wrote to stderr. Tisty turns that into what each agent understands.
-- **Anything else**, an error, a missing interpreter or its time running out: it lets the call through.
+- **Its time runs out:** Tisty stops it and lets the call through, and says so: always in a line on stderr, and in a short note where the agent can read one. Before a tool, Claude Code reads it; after a tool, Claude Code and Devin; at the start of a session, every agent.
+- **Anything else**, an error or a missing interpreter: it lets the call through.
 
 They are registered in this computer's agents, not in a WSL distro's. On Windows, `.ps1` runs with Windows PowerShell, `.sh` with Git's bash (never WSL's), `.py` with `py -3` and `.js` with Node. With the agents' door closed, none runs.
 
