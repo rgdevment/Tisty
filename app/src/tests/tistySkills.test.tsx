@@ -261,7 +261,7 @@ describe("Tisty's own skills", () => {
 
   it("shows the label and the saying of each skill that is Tisty's", async () => {
     answering(skills({ skills: SKILLS.map((one) => ({ ...one, yours: false })) }));
-    render(<SkillsRow />);
+    render(<SkillsHost />);
     await openSkills();
     expect(
       screen.getByText("Where things stand: what is pending, late or closed. It only reads."),
@@ -524,7 +524,7 @@ describe("the card names a folder by the agents that read it", () => {
         landing: [landed("codex", "/h/.agents/skills/tisty/SKILL.md", ["codex", "devin"])],
       }),
     );
-    render(<SkillsRow />);
+    render(<SkillsHost />);
     await openSkills();
 
     expect(screen.getByText("Codex · Devin Desktop")).toBeTruthy();
