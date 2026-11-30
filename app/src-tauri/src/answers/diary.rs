@@ -49,10 +49,16 @@ pub fn kept(session: &Session, today: Date) -> Kept {
 
 #[tauri::command(async)]
 pub fn diary_today(session: tauri::State<'_, Mutex<Session>>) -> Answer<Today> {
-    opening(&mut held(&session), now().date())
+    let mut session = held(&session);
+    let root = session.paths.docs();
+    opening(&mut session, &root, now().date())
 }
 
-pub fn opening(session: &mut Session, today: Date) -> Answer<Today> {
+pub fn opening(
+    session: &mut Session,
+    door: &(impl tisty_core::docs::Door + ?Sized),
+    today: Date,
+) -> Answer<Today> {
     let root = session.paths.docs();
     let writer = session.writer();
     let maker = diary::Maker {
@@ -78,7 +84,7 @@ pub fn opening(session: &mut Session, today: Date) -> Answer<Today> {
     if made {
         session.commit_all(opening.ops.clone())?;
     }
-    let named = diary::named(&root, &session.writer(), &opening).map_err(|e| {
+    let named = diary::named(door, &session.writer(), &opening).map_err(|e| {
         blamed(
             channel::WINDOW,
             "the diary's book could not name its month",
@@ -97,27 +103,41 @@ pub fn opening(session: &mut Session, today: Date) -> Answer<Today> {
 
 #[tauri::command(async)]
 pub fn diary_write(session: tauri::State<'_, Mutex<Session>>, text: String) -> Answer<Today> {
-    writing(&mut held(&session), &text, now().date())
+    let (mut session, alone) = super::papers::held_alone(&session)?;
+    writing(&mut session, alone, &text, now().date())
 }
 
-pub fn writing(session: &mut Session, text: &str, today: Date) -> Answer<Today> {
+pub fn writing(
+    session: &mut Session,
+    alone: tisty_core::docs::Alone,
+    text: &str,
+    today: Date,
+) -> Answer<Today> {
     if text.trim().is_empty() {
         return Err(Refusal::of("untitled"));
     }
-    written_today(session, today, |_| text.to_string())
+    written_today(session, alone, today, |_| text.to_string())
 }
 
 #[tauri::command(async)]
 pub fn diary_stick(session: tauri::State<'_, Mutex<Session>>, note: String) -> Answer<Today> {
+    let (mut session, alone) = super::papers::held_alone(&session)?;
     sticking(
-        &mut held(&session),
+        &mut session,
+        alone,
         &note,
         now(),
         tisty_core::brainstorm::roll(),
     )
 }
 
-pub fn sticking(session: &mut Session, note: &str, at: DateTime, roll: u32) -> Answer<Today> {
+pub fn sticking(
+    session: &mut Session,
+    alone: tisty_core::docs::Alone,
+    note: &str,
+    at: DateTime,
+    roll: u32,
+) -> Answer<Today> {
     if note.trim().is_empty() {
         return Err(Refusal::of("untitled"));
     }
@@ -127,7 +147,7 @@ pub fn sticking(session: &mut Session, note: &str, at: DateTime, roll: u32) -> A
             tisty_core::brainstorm::IDEA_AT_MOST.to_string(),
         ));
     }
-    written_today(session, at.date(), |was| {
+    written_today(session, alone, at.date(), |was| {
         tisty_core::brainstorm::stuck_beside(was, note, at, roll)
     })
 }
@@ -138,34 +158,40 @@ pub fn diary_file_idea(
     idea: String,
     heading: String,
 ) -> Answer<Today> {
-    filing(&mut held(&session), &idea, &heading, now().date())
+    let (mut session, alone) = super::papers::held_alone(&session)?;
+    filing(&mut session, alone, &idea, &heading, now().date())
 }
 
-pub fn filing(session: &mut Session, idea: &str, heading: &str, today: Date) -> Answer<Today> {
+pub fn filing(
+    session: &mut Session,
+    alone: tisty_core::docs::Alone,
+    idea: &str,
+    heading: &str,
+    today: Date,
+) -> Answer<Today> {
     if idea.trim().is_empty() {
         return Err(Refusal::of("untitled"));
     }
-    written_today(session, today, |_| {
+    written_today(session, alone, today, |_| {
         tisty_core::brainstorm::filed(idea, heading)
     })
 }
 
 fn written_today(
     session: &mut Session,
+    alone: tisty_core::docs::Alone,
     today: Date,
     said: impl FnOnce(&str) -> String,
 ) -> Answer<Today> {
-    let opened = opening(session, today)?;
+    let opened = opening(session, &alone, today)?;
     super::papers::writable(&session.state, &opened.page)?;
     let words = words(session);
-    let whole = tisty_core::docs::amend_unkept(
-        &session.paths.docs(),
-        &session.writer(),
-        &opened.page,
-        |was| Some(diary::written_on(was, today, words, &said(was))),
-    )
+    let whole = tisty_core::docs::amend_unkept(&alone, &session.writer(), &opened.page, |was| {
+        Some(diary::written_on(was, today, words, &said(was)))
+    })
     .map_err(super::papers::unwritten)?
     .unwrap_or_default();
+    drop(alone);
     session.corpus.forget(&opened.page);
     let hand = signing(&session.state);
     session.retell(&opened.page, &whole, hand);
@@ -249,18 +275,20 @@ pub fn diary_rewrite(
     words: String,
 ) -> Answer<Today> {
     caught("diary_rewrite", || {
-        rewriting(&mut held(&session), &file, at.into(), &was, &words)
+        let (mut session, alone) = super::papers::held_alone(&session)?;
+        rewriting(&mut session, alone, &file, at.into(), &was, &words)
     })?
 }
 
 pub fn rewriting(
     session: &mut Session,
+    alone: tisty_core::docs::Alone,
     file: &str,
     at: DayAt,
     was: &str,
     words: &str,
 ) -> Answer<Today> {
-    day_amended(session, file, |body| {
+    day_amended(session, alone, file, |body| {
         diary_day::rewritten(body, at, was, words)
     })
 }
@@ -274,24 +302,27 @@ pub fn diary_unstick(
     shown: String,
 ) -> Answer<Today> {
     caught("diary_unstick", || {
-        unsticking(&mut held(&session), &file, at.into(), note, &shown)
+        let (mut session, alone) = super::papers::held_alone(&session)?;
+        unsticking(&mut session, alone, &file, at.into(), note, &shown)
     })?
 }
 
 pub fn unsticking(
     session: &mut Session,
+    alone: tisty_core::docs::Alone,
     file: &str,
     at: DayAt,
     note: usize,
     shown: &str,
 ) -> Answer<Today> {
-    day_amended(session, file, |body| {
+    day_amended(session, alone, file, |body| {
         diary_day::unstuck(body, at, shown, note)
     })
 }
 
 fn day_amended(
     session: &mut Session,
+    alone: tisty_core::docs::Alone,
     file: &str,
     change: impl FnOnce(&str) -> Option<String>,
 ) -> Answer<Today> {
@@ -303,9 +334,10 @@ fn day_amended(
         .map(|one| one.file.clone())
         .ok_or_else(|| Refusal::of("diaryPageGone"))?;
     super::papers::writable(&session.state, file)?;
-    let whole = tisty_core::docs::amend_unkept(&root, &session.writer(), file, change)
+    let whole = tisty_core::docs::amend_unkept(&alone, &session.writer(), file, change)
         .map_err(super::papers::unwritten)?
         .ok_or_else(|| Refusal::of("diaryDayChanged"))?;
+    drop(alone);
     session.corpus.forget(file);
     let hand = signing(&session.state);
     session.retell(file, &whole, hand);

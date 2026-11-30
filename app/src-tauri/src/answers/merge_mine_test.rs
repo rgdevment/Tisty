@@ -13,6 +13,17 @@ fn session() -> (tempfile::TempDir, Session) {
     (tmp, session)
 }
 
+fn merged_held(
+    session: &mut Session,
+    id: String,
+    base: Option<&str>,
+    mine: &str,
+    mine_stands: bool,
+) -> Answer<Merge> {
+    let alone = tisty_core::docs::hold(&session.paths.docs()).unwrap();
+    merged(session, alone, id, base, mine, mine_stands)
+}
+
 fn filed(session: &mut Session, body: &str) -> String {
     let made =
         tisty_core::docs::create(&session.paths.docs(), &session.config.device_id, body).unwrap();
@@ -74,7 +85,7 @@ fn standing_by_mine_keeps_what_the_agent_wrote_in_other_blocks() {
     let id = filed(&mut session, &base());
     agent_writes(&session, &id, &theirs());
 
-    let done = merged(&mut session, id.clone(), Some(&base()), &mine(), true).unwrap();
+    let done = merged_held(&mut session, id.clone(), Some(&base()), &mine(), true).unwrap();
 
     let expected = told(&["# Doc", "A mia", "medio", "otro", "Z del agente"]);
     assert_eq!(on_disk(&session, &id), expected);
@@ -87,7 +98,7 @@ fn without_standing_by_mine_a_clash_writes_nothing_and_says_how_many_places() {
     let id = filed(&mut session, &base());
     agent_writes(&session, &id, &theirs());
 
-    let done = merged(&mut session, id.clone(), Some(&base()), &mine(), false).unwrap();
+    let done = merged_held(&mut session, id.clone(), Some(&base()), &mine(), false).unwrap();
 
     assert!(matches!(done, Merge::Torn { torn: Some(1), .. }));
     assert_eq!(on_disk(&session, &id), theirs());
@@ -99,7 +110,7 @@ fn a_clash_with_no_base_to_weave_from_says_the_whole_page_would_go_back() {
     let id = filed(&mut session, &base());
     agent_writes(&session, &id, &theirs());
 
-    let done = merged(&mut session, id.clone(), None, &mine(), false).unwrap();
+    let done = merged_held(&mut session, id.clone(), None, &mine(), false).unwrap();
 
     assert!(matches!(done, Merge::Torn { torn: None, .. }));
     assert_eq!(on_disk(&session, &id), theirs());
@@ -110,7 +121,7 @@ fn the_agent_writing_between_the_clash_and_the_click_is_woven_against_the_new_di
     let (_tmp, mut session) = session();
     let id = filed(&mut session, &base());
     agent_writes(&session, &id, &theirs());
-    let seen = merged(&mut session, id.clone(), Some(&base()), &mine(), false).unwrap();
+    let seen = merged_held(&mut session, id.clone(), Some(&base()), &mine(), false).unwrap();
     assert!(matches!(seen, Merge::Torn { torn: Some(1), .. }));
     let later = told(&[
         "# Doc",
@@ -121,7 +132,7 @@ fn the_agent_writing_between_the_clash_and_the_click_is_woven_against_the_new_di
     ]);
     agent_writes(&session, &id, &later);
 
-    merged(&mut session, id.clone(), Some(&base()), &mine(), true).unwrap();
+    merged_held(&mut session, id.clone(), Some(&base()), &mine(), true).unwrap();
 
     assert_eq!(
         on_disk(&session, &id),
@@ -136,7 +147,7 @@ fn standing_by_mine_keeps_what_it_replaced_as_the_step_back() {
     let id = filed(&mut session, &base());
     agent_writes(&session, &id, &theirs());
 
-    merged(&mut session, id.clone(), Some(&base()), &mine(), true).unwrap();
+    merged_held(&mut session, id.clone(), Some(&base()), &mine(), true).unwrap();
 
     assert_eq!(one_step_back(&session, &id), Some(theirs()));
 }
@@ -147,7 +158,7 @@ fn the_whole_page_put_back_for_lack_of_a_base_is_kept_as_a_version_to_go_back_to
     let id = filed(&mut session, &base());
     agent_writes(&session, &id, &theirs());
 
-    let done = merged(&mut session, id.clone(), None, &mine(), true).unwrap();
+    let done = merged_held(&mut session, id.clone(), None, &mine(), true).unwrap();
 
     assert_eq!(woven(done).body, mine());
     assert_eq!(on_disk(&session, &id), mine());
@@ -167,7 +178,7 @@ fn if_the_version_cannot_be_kept_nothing_is_written() {
     let _ = std::fs::remove_dir_all(&history);
     std::fs::write(&history, "not a folder").unwrap();
 
-    let done = merged(&mut session, id.clone(), Some(&base()), &mine(), true);
+    let done = merged_held(&mut session, id.clone(), Some(&base()), &mine(), true);
 
     assert!(done.is_err(), "it wrote without keeping what it replaced");
     assert_eq!(on_disk(&session, &id), theirs());
@@ -183,7 +194,7 @@ fn the_same_turn_sent_again_weaves_to_the_same_page_and_keeps_the_same_step_back
             session,
             &id,
             turn(1),
-            |session| merged(session, id.clone(), Some(&base()), &mine(), true),
+            |session| merged_held(session, id.clone(), Some(&base()), &mine(), true),
             |done| matches!(done, Merge::Woven(_)),
         )
         .unwrap()
@@ -204,7 +215,7 @@ fn a_page_kept_with_crlf_stays_so_after_standing_by_mine() {
     let id = filed(&mut session, &crlf(base()));
     agent_writes(&session, &id, &crlf(theirs()));
 
-    merged(&mut session, id.clone(), Some(&base()), &mine(), true).unwrap();
+    merged_held(&mut session, id.clone(), Some(&base()), &mine(), true).unwrap();
 
     let now = on_disk(&session, &id);
     assert_eq!(
@@ -235,7 +246,7 @@ fn a_page_another_program_shares_for_reading_is_held_open_not_a_failure_whicheve
             .open(&file)
             .unwrap();
 
-        let refused = merged(
+        let refused = merged_held(
             &mut session,
             id.clone(),
             Some(&base()),
@@ -262,7 +273,7 @@ fn a_clash_where_both_changed_the_properties_says_so_and_one_where_only_the_word
     agent_writes(&session, &id, &with_title("tres", &theirs()));
     let mine_front = with_title("dos", &mine());
 
-    let both = merged(&mut session, id.clone(), Some(&base), &mine_front, false).unwrap();
+    let both = merged_held(&mut session, id.clone(), Some(&base), &mine_front, false).unwrap();
     assert!(matches!(
         both,
         Merge::Torn {
@@ -272,7 +283,8 @@ fn a_clash_where_both_changed_the_properties_says_so_and_one_where_only_the_word
     ));
 
     agent_writes(&session, &id, &with_title("uno", &theirs()));
-    let words_only = merged(&mut session, id.clone(), Some(&base), &mine_front, false).unwrap();
+    let words_only =
+        merged_held(&mut session, id.clone(), Some(&base), &mine_front, false).unwrap();
     assert!(matches!(
         words_only,
         Merge::Torn {
@@ -291,7 +303,7 @@ fn standing_by_mine_keeps_the_agents_words_in_the_block_beside_the_clash() {
     let id = filed(&mut session, &base);
     agent_writes(&session, &id, &theirs);
 
-    let done = merged(&mut session, id.clone(), Some(&base), &mine, true).unwrap();
+    let done = merged_held(&mut session, id.clone(), Some(&base), &mine, true).unwrap();
 
     let expected = told(&["M1", "T2", "p3", "T4", "p5", "M6"]);
     assert_eq!(on_disk(&session, &id), expected);

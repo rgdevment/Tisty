@@ -336,14 +336,14 @@ fn made(
 }
 
 pub fn named(
-    root: &Path,
+    door: &(impl crate::docs::Door + ?Sized),
     writer: &crate::history::Writer,
     opening: &Opening,
 ) -> Result<Option<String>> {
     if !opening.page_made {
         return Ok(None);
     }
-    let naming = crate::docs::name_at_end(root, writer, &opening.book, &[opening.page.as_str()])?;
+    let naming = crate::docs::name_at_end(door, writer, &opening.book, &[opening.page.as_str()])?;
     Ok(match naming {
         crate::docs::Naming::Wrote { whole, .. } => Some(whole),
         _ => None,

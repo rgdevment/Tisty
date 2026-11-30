@@ -202,7 +202,7 @@ pub fn rewrite_if(
     was: &str,
     body: &str,
 ) -> Result<Option<String>> {
-    alone(root, || {
+    alone(root, |root| {
         if read(root, id)? != was {
             return Ok(None);
         }

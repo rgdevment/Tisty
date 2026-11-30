@@ -17,11 +17,57 @@ fn body(session: &Session, file: &str) -> String {
     tisty_core::docs::read(&session.paths.docs(), file).unwrap()
 }
 
+fn opening_here(session: &mut Session, today: Date) -> Answer<Today> {
+    let root = session.paths.docs();
+    opening(session, &root, today)
+}
+
+fn hold_of(session: &Session) -> tisty_core::docs::Alone {
+    tisty_core::docs::hold(&session.paths.docs()).unwrap()
+}
+
+fn writing_held(session: &mut Session, text: &str, today: Date) -> Answer<Today> {
+    let alone = hold_of(session);
+    writing(session, alone, text, today)
+}
+
+fn sticking_held(session: &mut Session, note: &str, at: DateTime, roll: u32) -> Answer<Today> {
+    let alone = hold_of(session);
+    sticking(session, alone, note, at, roll)
+}
+
+fn filing_held(session: &mut Session, idea: &str, heading: &str, today: Date) -> Answer<Today> {
+    let alone = hold_of(session);
+    filing(session, alone, idea, heading, today)
+}
+
+fn rewriting_held(
+    session: &mut Session,
+    file: &str,
+    at: DayAt,
+    was: &str,
+    words: &str,
+) -> Answer<Today> {
+    let alone = hold_of(session);
+    rewriting(session, alone, file, at, was, words)
+}
+
+fn unsticking_held(
+    session: &mut Session,
+    file: &str,
+    at: DayAt,
+    note: usize,
+    shown: &str,
+) -> Answer<Today> {
+    let alone = hold_of(session);
+    unsticking(session, alone, file, at, note, shown)
+}
+
 #[test]
 fn opening_the_diary_makes_the_year_and_the_month_but_no_empty_day() {
     let (_tmp, mut session) = session("es-CL");
 
-    let today = opening(&mut session, day("2026-11-15")).unwrap();
+    let today = opening_here(&mut session, day("2026-11-15")).unwrap();
 
     assert_eq!(body(&session, &today.page), "# Noviembre\n");
     let book = body(&session, &today.book);
@@ -38,7 +84,10 @@ fn opening_the_diary_makes_the_year_and_the_month_but_no_empty_day() {
     assert_eq!(shown.page, Some(today.page.clone()));
     assert_eq!(shown.day, "Domingo 15");
     assert_eq!(kept(&session, day("2026-12-01")).page, None);
-    assert_eq!(opening(&mut session, day("2026-11-20")).unwrap(), today);
+    assert_eq!(
+        opening_here(&mut session, day("2026-11-20")).unwrap(),
+        today
+    );
     assert_eq!(session.state.docs.len(), 2);
 }
 
@@ -46,15 +95,15 @@ fn opening_the_diary_makes_the_year_and_the_month_but_no_empty_day() {
 fn what_is_written_lands_in_today_on_top_in_the_app_s_language() {
     let (_tmp, mut session) = session("en-US");
 
-    writing(&mut session, "Walked Rina.", day("2026-11-14")).unwrap();
-    let today = writing(&mut session, "Called Jaime.", day("2026-11-15")).unwrap();
-    writing(&mut session, "Dinner with Marisol.", day("2026-11-15")).unwrap();
+    writing_held(&mut session, "Walked Rina.", day("2026-11-14")).unwrap();
+    let today = writing_held(&mut session, "Called Jaime.", day("2026-11-15")).unwrap();
+    writing_held(&mut session, "Dinner with Marisol.", day("2026-11-15")).unwrap();
 
     assert_eq!(
         body(&session, &today.page),
         "# November\n\n## Sunday 15\n\nCalled Jaime.\n\nDinner with Marisol.\n\n## Saturday 14\n\nWalked Rina.\n"
     );
-    let refused = writing(&mut session, "  \n", day("2026-11-15")).unwrap_err();
+    let refused = writing_held(&mut session, "  \n", day("2026-11-15")).unwrap_err();
     assert_eq!(refused.code, "untitled");
 }
 
@@ -63,7 +112,7 @@ fn a_note_is_stuck_in_today_with_its_hour_and_a_long_one_writes_nothing() {
     let (_tmp, mut session) = session("es");
     let at = day("2026-11-15").at(14, 30, 0, 0);
 
-    let today = sticking(&mut session, "Comprar pan", at, 0).unwrap();
+    let today = sticking_held(&mut session, "Comprar pan", at, 0).unwrap();
 
     let written = body(&session, &today.page);
     assert!(
@@ -72,7 +121,7 @@ fn a_note_is_stuck_in_today_with_its_hour_and_a_long_one_writes_nothing() {
     );
     assert!(written.contains(" · right\n> Comprar pan\n"), "{written}");
     let long = "a".repeat(tisty_core::brainstorm::IDEA_AT_MOST + 1);
-    let refused = sticking(&mut session, &long, at, 0).unwrap_err();
+    let refused = sticking_held(&mut session, &long, at, 0).unwrap_err();
     assert_eq!(refused.code, "ideaTooLong");
     assert_eq!(body(&session, &today.page), written);
 }
@@ -80,7 +129,7 @@ fn a_note_is_stuck_in_today_with_its_hour_and_a_long_one_writes_nothing() {
 #[test]
 fn a_locked_book_is_not_written_by_the_diary() {
     let (_tmp, mut session) = session("es");
-    let today = opening(&mut session, day("2026-11-15")).unwrap();
+    let today = opening_here(&mut session, day("2026-11-15")).unwrap();
     let id = session
         .state
         .docs
@@ -90,9 +139,9 @@ fn a_locked_book_is_not_written_by_the_diary() {
         .id;
     session.commit(Op::DocLock { id }).unwrap();
 
-    let refused = writing(&mut session, "Algo", day("2026-11-15")).unwrap_err();
-    let reopened = opening(&mut session, day("2026-11-20")).unwrap();
-    let december = opening(&mut session, day("2026-12-01")).unwrap_err();
+    let refused = writing_held(&mut session, "Algo", day("2026-11-15")).unwrap_err();
+    let reopened = opening_here(&mut session, day("2026-11-20")).unwrap();
+    let december = opening_here(&mut session, day("2026-12-01")).unwrap_err();
 
     assert_eq!(refused.code, "documentLocked");
     assert_eq!(reopened, today, "a locked diary still opens to read");
@@ -115,8 +164,8 @@ fn the_diary_waits_for_a_computer_on_an_older_tisty_and_names_it() {
             .unwrap();
     }
 
-    let opened = opening(&mut session, day("2026-11-16")).unwrap_err();
-    let written = writing(&mut session, "Algo", day("2026-11-16")).unwrap_err();
+    let opened = opening_here(&mut session, day("2026-11-16")).unwrap_err();
+    let written = writing_held(&mut session, "Algo", day("2026-11-16")).unwrap_err();
 
     let named = format!("«{}»", tisty_core::config::nicknamed(&laptop.0));
     assert_eq!(opened.code, "diaryBehind");
@@ -152,8 +201,8 @@ fn the_door_is_said_once_and_only_when_it_changes() {
 #[test]
 fn a_year_opens_on_its_newest_month_and_a_month_on_none() {
     let (_tmp, mut session) = session("es");
-    let november = opening(&mut session, day("2026-11-15")).unwrap();
-    let december = opening(&mut session, day("2026-12-01")).unwrap();
+    let november = opening_here(&mut session, day("2026-11-15")).unwrap();
+    let december = opening_here(&mut session, day("2026-12-01")).unwrap();
 
     assert_eq!(newest(&session, &november.book), Some(december.page));
     assert_eq!(newest(&session, &november.page), None);
@@ -163,9 +212,9 @@ fn a_year_opens_on_its_newest_month_and_a_month_on_none() {
 #[test]
 fn an_idea_filed_in_today_keeps_its_minute_and_colour_beside_the_words() {
     let (_tmp, mut session) = session("es");
-    writing(&mut session, "Paseo.", day("2026-11-15")).unwrap();
+    writing_held(&mut session, "Paseo.", day("2026-11-15")).unwrap();
 
-    let today = filing(
+    let today = filing_held(
         &mut session,
         "Probar pan con masa madre",
         "2026-11-12 09:40 · yellow",
@@ -184,9 +233,9 @@ const SUNDAY: DayAt = DayAt { day: 15, nth: 0 };
 #[test]
 fn a_day_s_words_are_written_again_in_place_and_the_page_it_was_on_comes_back() {
     let (_tmp, mut session) = session("es");
-    writing(&mut session, "Paseo con Rina.", day("2026-11-14")).unwrap();
-    let today = writing(&mut session, "Lluvia.", day("2026-11-15")).unwrap();
-    sticking(
+    writing_held(&mut session, "Paseo con Rina.", day("2026-11-14")).unwrap();
+    let today = writing_held(&mut session, "Lluvia.", day("2026-11-15")).unwrap();
+    sticking_held(
         &mut session,
         "Comprar pan",
         day("2026-11-15").at(10, 5, 0, 0),
@@ -195,7 +244,8 @@ fn a_day_s_words_are_written_again_in_place_and_the_page_it_was_on_comes_back() 
     .unwrap();
     let was = diary_day::words(&body(&session, &today.page), SUNDAY).unwrap();
 
-    let written = rewriting(&mut session, &today.page, SUNDAY, &was, "Sol por la tarde.").unwrap();
+    let written =
+        rewriting_held(&mut session, &today.page, SUNDAY, &was, "Sol por la tarde.").unwrap();
 
     assert_eq!(written, today);
     let now = body(&session, &today.page);
@@ -204,7 +254,7 @@ fn a_day_s_words_are_written_again_in_place_and_the_page_it_was_on_comes_back() 
         "{now}"
     );
     assert!(now.ends_with("## Sábado 14\n\nPaseo con Rina.\n"), "{now}");
-    let stale = rewriting(&mut session, &today.page, SUNDAY, &was, "Otra vez.").unwrap_err();
+    let stale = rewriting_held(&mut session, &today.page, SUNDAY, &was, "Otra vez.").unwrap_err();
     assert_eq!(stale.code, "diaryDayChanged");
     assert_eq!(body(&session, &today.page), now);
 }
@@ -212,8 +262,8 @@ fn a_day_s_words_are_written_again_in_place_and_the_page_it_was_on_comes_back() 
 #[test]
 fn a_note_comes_off_its_day_only_while_it_is_the_one_the_page_showed() {
     let (_tmp, mut session) = session("es");
-    writing(&mut session, "Lluvia.", day("2026-11-15")).unwrap();
-    let today = sticking(
+    writing_held(&mut session, "Lluvia.", day("2026-11-15")).unwrap();
+    let today = sticking_held(
         &mut session,
         "Comprar pan",
         day("2026-11-15").at(10, 5, 0, 0),
@@ -222,9 +272,9 @@ fn a_note_comes_off_its_day_only_while_it_is_the_one_the_page_showed() {
     .unwrap();
     let shown = body(&session, &today.page);
 
-    let moved = unsticking(&mut session, &today.page, SUNDAY, 1, &shown).unwrap_err();
+    let moved = unsticking_held(&mut session, &today.page, SUNDAY, 1, &shown).unwrap_err();
     assert_eq!(moved.code, "diaryDayChanged");
-    unsticking(&mut session, &today.page, SUNDAY, 0, &shown).unwrap();
+    unsticking_held(&mut session, &today.page, SUNDAY, 0, &shown).unwrap();
 
     assert_eq!(
         body(&session, &today.page),
@@ -235,7 +285,7 @@ fn a_note_comes_off_its_day_only_while_it_is_the_one_the_page_showed() {
 #[test]
 fn a_locked_book_or_a_page_outside_the_diary_keeps_its_days() {
     let (_tmp, mut session) = session("es");
-    let today = writing(&mut session, "Lluvia.", day("2026-11-15")).unwrap();
+    let today = writing_held(&mut session, "Lluvia.", day("2026-11-15")).unwrap();
     let id = session
         .state
         .docs
@@ -245,8 +295,8 @@ fn a_locked_book_or_a_page_outside_the_diary_keeps_its_days() {
         .id;
     session.commit(Op::DocLock { id }).unwrap();
 
-    let locked = rewriting(&mut session, &today.page, SUNDAY, "Lluvia.", "Sol.").unwrap_err();
-    let book = rewriting(&mut session, &today.book, SUNDAY, "Lluvia.", "Sol.").unwrap_err();
+    let locked = rewriting_held(&mut session, &today.page, SUNDAY, "Lluvia.", "Sol.").unwrap_err();
+    let book = rewriting_held(&mut session, &today.book, SUNDAY, "Lluvia.", "Sol.").unwrap_err();
 
     assert_eq!(locked.code, "documentLocked");
     assert_eq!(book.code, "diaryPageGone");

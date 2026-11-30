@@ -4,61 +4,48 @@ use crate::Result;
 use crate::history::{Step, Writer};
 
 use super::{
-    Alone, alone, as_written, print_of, print_of_bytes, read, resolve, settled, whole_of, written,
+    Door, alone, as_written, print_of, print_of_bytes, read, resolve, settled, whole_of, written,
     written_over,
 };
 
 /// One door for every writer: a body read by one is never written under another.
 pub fn write(root: &Path, id: &str, body: &str) -> Result<()> {
-    alone(root, || written(root, id, body))
+    alone(root, |root| written(root, id, body))
 }
 
-pub fn write_by(root: &Path, by: &Writer, id: &str, body: &str) -> Result<()> {
-    alone(root, || wrote_by(root, by, id, body))
-}
-
-pub fn write_by_held(_held: &Alone, root: &Path, by: &Writer, id: &str, body: &str) -> Result<()> {
-    wrote_by(root, by, id, body)
-}
-
-fn wrote_by(root: &Path, by: &Writer, id: &str, body: &str) -> Result<()> {
-    if let Some(was) = whole_of(&resolve(root, id)?)? {
-        by.passes(id, &was, body, Step::Stays);
-    }
-    written(root, id, body)
+pub fn write_by(door: &(impl Door + ?Sized), by: &Writer, id: &str, body: &str) -> Result<()> {
+    alone(door, |root| {
+        if let Some(was) = whole_of(&resolve(root, id)?)? {
+            by.passes(id, &was, body, Step::Stays);
+        }
+        written(root, id, body)
+    })
 }
 
 /// The window's save lands only on the body its words were typed over, judged under the same lock.
-pub fn write_over(root: &Path, by: &Writer, id: &str, body: &str, print: &str) -> Result<bool> {
-    alone(root, || wrote_over(root, by, id, body, print))
-}
-
-pub fn write_over_held(
-    _held: &Alone,
-    root: &Path,
+pub fn write_over(
+    door: &(impl Door + ?Sized),
     by: &Writer,
     id: &str,
     body: &str,
     print: &str,
 ) -> Result<bool> {
-    wrote_over(root, by, id, body, print)
+    alone(door, |root| {
+        // A body gone from the disk under the window is written back, as any save would.
+        let Some(was) = whole_of(&resolve(root, id)?)? else {
+            written(root, id, body)?;
+            return Ok(true);
+        };
+        if print_of_bytes(&was) != print {
+            return Ok(false);
+        }
+        by.passes(id, &was, body, Step::Stays);
+        written_over(root, id, body, print)
+    })
 }
 
-fn wrote_over(root: &Path, by: &Writer, id: &str, body: &str, print: &str) -> Result<bool> {
-    // A body gone from the disk under the window is written back, as any save would.
-    let Some(was) = whole_of(&resolve(root, id)?)? else {
-        written(root, id, body)?;
-        return Ok(true);
-    };
-    if print_of_bytes(&was) != print {
-        return Ok(false);
-    }
-    by.passes(id, &was, body, Step::Stays);
-    written_over(root, id, body, print)
-}
-
-pub fn append(root: &Path, by: &Writer, id: &str, body: &str) -> Result<String> {
-    alone(root, || {
+pub fn append(door: &(impl Door + ?Sized), by: &Writer, id: &str, body: &str) -> Result<String> {
+    alone(door, |root| {
         let was = read(root, id)?;
         let ending = match was.contains("\r\n") {
             true => "\r\n",
@@ -94,8 +81,14 @@ pub enum Rewrite {
 }
 
 /// What it said before is kept first: a rewrite that cannot be undone is not written at all.
-pub fn rewrite(root: &Path, by: &Writer, id: &str, body: &str, print: &str) -> Result<Rewrite> {
-    alone(root, || {
+pub fn rewrite(
+    door: &(impl Door + ?Sized),
+    by: &Writer,
+    id: &str,
+    body: &str,
+    print: &str,
+) -> Result<Rewrite> {
+    alone(door, |root| {
         let at = resolve(root, id)?;
         if print_of(&at)?.as_deref() != Some(print) {
             return Ok(Rewrite::Moved);
@@ -120,7 +113,7 @@ pub fn rewrite_for_good(
     body: &str,
     print: &str,
 ) -> Result<Rewrite> {
-    alone(root, || {
+    alone(root, |root| {
         let at = resolve(root, id)?;
         if print_of(&at)?.as_deref() != Some(print) {
             return Ok(Rewrite::Moved);
@@ -139,7 +132,7 @@ pub fn edit(root: &Path, by: &Writer, id: &str, old: &str, new: &str) -> Result<
     if old.is_empty() {
         return Ok(Change::Missing);
     }
-    alone(root, || {
+    alone(root, |root| {
         let was = read(root, id)?;
         let (old, new) = as_written(&was, old, new);
         // A rewrite wearing an edit's clothes: no tool hands a document a new body.
@@ -161,32 +154,32 @@ pub fn edit(root: &Path, by: &Writer, id: &str, old: &str, new: &str) -> Result<
 
 /// Work out the new body under the same lock that writes it, so nothing slips in between.
 pub fn amend(
-    root: &Path,
+    door: &(impl Door + ?Sized),
     by: &Writer,
     id: &str,
     make: impl FnOnce(&str) -> Option<String>,
 ) -> Result<Option<String>> {
-    amended(root, by, Step::Back, id, make)
+    amended(door, by, Step::Back, id, make)
 }
 
 /// No step back is kept, so going back never takes this write off unseen.
 pub fn amend_unkept(
-    root: &Path,
+    door: &(impl Door + ?Sized),
     by: &Writer,
     id: &str,
     make: impl FnOnce(&str) -> Option<String>,
 ) -> Result<Option<String>> {
-    amended(root, by, Step::Stays, id, make)
+    amended(door, by, Step::Stays, id, make)
 }
 
 fn amended(
-    root: &Path,
+    door: &(impl Door + ?Sized),
     by: &Writer,
     step: Step,
     id: &str,
     make: impl FnOnce(&str) -> Option<String>,
 ) -> Result<Option<String>> {
-    alone(root, || {
+    alone(door, |root| {
         let was = read(root, id)?;
         let Some(whole) = make(&was) else {
             return Ok(None);

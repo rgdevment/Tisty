@@ -418,7 +418,7 @@ fn a_history_emptied_here_still_names_what_another_machine_replaced() {
         "C was cut here by D, so only this machine could keep it"
     );
 
-    assert_eq!(empty(data, DOC).unwrap(), 2);
+    assert_eq!(empty(&data.join("docs"), data, DOC).unwrap(), 2);
 
     let listed = shown(data, &events, id, 210);
     assert_eq!(

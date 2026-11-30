@@ -2,8 +2,8 @@ use std::sync::Mutex;
 
 use tisty_core::witness::channel;
 
-use super::papers::{book_of, named_anew, unwritten, writable};
-use crate::{Answer, Refusal, Session, blamed, caught, held, signing};
+use super::papers::{book_of, held_alone, named_anew, renaming, unwritten, writable};
+use crate::{Answer, Refusal, Session, blamed, caught, signing};
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -37,21 +37,34 @@ pub fn doc_merge(
     prefer: Option<String>,
     turn: Option<super::turns::Turn>,
 ) -> Answer<Merge> {
-    let file = id.clone();
     let mine_stands = prefer.as_deref() == Some("mine");
     caught("doc_merge", || {
-        super::turns::in_turn(
-            &mut held(&session),
-            &file,
-            turn,
-            |session| merged(session, id, base.as_deref(), &mine, mine_stands),
-            |done| matches!(done, Merge::Woven(_)),
-        )
+        weaving(&session, id, base.as_deref(), &mine, mine_stands, turn)
     })?
+}
+
+pub(crate) fn weaving(
+    session: &Mutex<Session>,
+    id: String,
+    base: Option<&str>,
+    mine: &str,
+    mine_stands: bool,
+    turn: Option<super::turns::Turn>,
+) -> Answer<Merge> {
+    let (mut now, alone) = held_alone(session)?;
+    let file = id.clone();
+    super::turns::in_turn(
+        &mut now,
+        &file,
+        turn,
+        |session| merged(session, alone, id, base, mine, mine_stands),
+        |done| matches!(done, Merge::Woven(_)),
+    )
 }
 
 pub(crate) fn merged(
     session: &mut Session,
+    alone: tisty_core::docs::Alone,
     id: String,
     base: Option<&str>,
     mine: &str,
@@ -82,15 +95,15 @@ pub(crate) fn merged(
         let seen = tisty_core::docs::print_of_text(&theirs);
         let landed = match mine_stands {
             true => {
-                tisty_core::docs::rewrite(&root, &session.writer(), &id, &whole, &seen)
+                tisty_core::docs::rewrite(&alone, &session.writer(), &id, &whole, &seen)
                     .map_err(unwritten)?
                     != tisty_core::docs::Rewrite::Moved
             }
-            false => tisty_core::docs::write_over(&root, &session.writer(), &id, &whole, &seen)
+            false => tisty_core::docs::write_over(&alone, &session.writer(), &id, &whole, &seen)
                 .map_err(unwritten)?,
         };
         if landed {
-            return Ok(Merge::Woven(told_woven(session, &id, &whole, &seen)));
+            return Ok(Merge::Woven(told_woven(session, alone, &id, &whole, &seen)));
         }
     }
     Err(Refusal::about("documentMoved", id))
@@ -104,15 +117,24 @@ pub(crate) fn ended_as(theirs: &str, whole: String) -> String {
     }
 }
 
-fn told_woven(session: &mut Session, id: &str, whole: &str, seen: &str) -> Woven {
+fn told_woven(
+    session: &mut Session,
+    alone: tisty_core::docs::Alone,
+    id: &str,
+    whole: &str,
+    seen: &str,
+) -> Woven {
     let body = tisty_core::docs::settled(whole);
     session.mind_body(id, &body);
     session.corpus.forget(id);
     let title = tisty_core::docs::titled(&body);
     let book = book_of(session, id, &title);
+    let renaming = renaming(alone, &book);
     let hand = signing(&session.state);
     session.retell_over(id, &body, hand, Some(seen));
-    named_anew(session, book, id, &title);
+    if let Some(alone) = renaming {
+        named_anew(session, &alone, book, id, &title);
+    }
     let print = tisty_core::docs::print_of_text(&body);
     Woven { body, print, title }
 }

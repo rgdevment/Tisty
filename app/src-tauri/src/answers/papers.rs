@@ -1231,26 +1231,25 @@ pub(crate) fn saved(
     since: Option<String>,
     turn: Option<super::turns::Turn>,
 ) -> Answer<Kept> {
-    let root = held(session).paths.docs();
-    let (mut now, alone) = held_alone(session, &root)?;
+    let (mut now, alone) = held_alone(session)?;
     let file = id.clone();
     super::turns::in_turn(
         &mut now,
         &file,
         turn,
-        |session| written_holding(session, Some(alone), id, body, anyway, since),
+        |session| written_holding(session, alone, id, body, anyway, since),
         |_| true,
     )
 }
 
 // The lock is waited for with the session free, and the session is never waited for with the lock in hand.
-fn held_alone<'a>(
-    session: &'a Mutex<Session>,
-    root: &std::path::Path,
-) -> Answer<(MutexGuard<'a, Session>, tisty_core::docs::Alone)> {
+pub(crate) fn held_alone(
+    session: &Mutex<Session>,
+) -> Answer<(MutexGuard<'_, Session>, tisty_core::docs::Alone)> {
+    let root = held(session).paths.docs();
     let until = Instant::now() + tisty_core::docs::LOCK_WAIT;
     loop {
-        let alone = tisty_core::docs::hold_by(root, until)
+        let alone = tisty_core::docs::hold_by(&root, until)
             .ok_or_else(|| unwritten(tisty_core::Error::AlreadyRunning))?;
         match session.try_lock() {
             Ok(now) => return Ok((now, alone)),
@@ -1258,7 +1257,7 @@ fn held_alone<'a>(
             Err(TryLockError::WouldBlock) => drop(alone),
         }
         let now = held(session);
-        if let Some(alone) = tisty_core::docs::hold_by(root, Instant::now()) {
+        if let Some(alone) = tisty_core::docs::hold_by(&root, Instant::now()) {
             return Ok((now, alone));
         }
     }
@@ -1271,12 +1270,14 @@ pub(crate) fn written_by_hand(
     anyway: Option<bool>,
     since: Option<String>,
 ) -> Answer<Kept> {
-    written_holding(session, None, id, body, anyway, since)
+    let alone = tisty_core::docs::hold(&session.paths.docs())
+        .ok_or_else(|| unwritten(tisty_core::Error::AlreadyRunning))?;
+    written_holding(session, alone, id, body, anyway, since)
 }
 
 fn written_holding(
     session: &mut Session,
-    alone: Option<tisty_core::docs::Alone>,
+    alone: tisty_core::docs::Alone,
     id: String,
     body: String,
     anyway: Option<bool>,
@@ -1305,26 +1306,22 @@ fn written_holding(
     };
     let print = tisty_core::docs::print_of_text(&body);
     let by = session.writer();
-    let wrote = match (&since, &alone) {
-        (Some(seen), Some(held)) => {
-            tisty_core::docs::write_over_held(held, &root, &by, &id, &body, seen)
-        }
-        (Some(seen), None) => tisty_core::docs::write_over(&root, &by, &id, &body, seen),
-        (None, Some(held)) => {
-            tisty_core::docs::write_by_held(held, &root, &by, &id, &body).map(|()| true)
-        }
-        (None, None) => tisty_core::docs::write_by(&root, &by, &id, &body).map(|()| true),
+    let wrote = match &since {
+        Some(seen) => tisty_core::docs::write_over(&alone, &by, &id, &body, seen),
+        None => tisty_core::docs::write_by(&alone, &by, &id, &body).map(|()| true),
     };
-    drop(alone);
     if !wrote.map_err(unwritten)? {
         return Err(Refusal::about("documentMoved", id));
     }
     session.mind_body(&id, &tisty_core::docs::settled(&body));
     session.corpus.forget(&id);
     let book = book_of(session, &id, &title);
+    let renaming = renaming(alone, &book);
     let hand = signing(&session.state);
     session.retell_over(&id, &body, hand, replaced.as_deref());
-    named_anew(session, book, &id, &title);
+    if let Some(alone) = renaming {
+        named_anew(session, &alone, book, &id, &title);
+    }
     Ok(Kept { id, title, print })
 }
 
@@ -1333,13 +1330,25 @@ pub(crate) fn book_of(session: &Session, page: &str, title: &str) -> Option<Stri
     tisty_core::docs::book_to_relabel(&session.state, page, title).map(|up| up.file.clone())
 }
 
+pub(crate) fn renaming(
+    alone: tisty_core::docs::Alone,
+    book: &Option<String>,
+) -> Option<tisty_core::docs::Alone> {
+    book.is_some().then_some(alone)
+}
+
 // Left unminded on purpose: an editor holding the book's old body is then told it moved.
-pub(crate) fn named_anew(session: &mut Session, book: Option<String>, page: &str, title: &str) {
+pub(crate) fn named_anew(
+    session: &mut Session,
+    door: &(impl tisty_core::docs::Door + ?Sized),
+    book: Option<String>,
+    page: &str,
+    title: &str,
+) {
     let Some(up) = book else {
         return;
     };
-    if let Ok(Some(now)) =
-        tisty_core::docs::relabel_page(&session.paths.docs(), &session.writer(), &up, page, title)
+    if let Ok(Some(now)) = tisty_core::docs::relabel_page(door, &session.writer(), &up, page, title)
     {
         session.corpus.forget(&up);
         let hand = signing(&session.state);

@@ -194,8 +194,8 @@ fn merging(
     mine_stands: bool,
 ) -> Answer<bool> {
     let id = task_id(&id)?;
-    let mut session = held(session);
-    session.reload()?;
+    held(session).reload()?;
+    let (mut session, alone) = super::papers::held_alone(session)?;
     let task = open_task(&session, id)?;
     let file = file_of(&session, id).ok_or_else(|| Refusal::of("noSuchDoc"))?;
     writable(&session.state, &file)?;
@@ -221,18 +221,22 @@ fn merging(
         };
         let whole = tisty_core::stages::ticked(&task, &merged);
         let theirs = tisty_core::stages::ticked(&task, &raw);
-        if !tisty_core::docs::unchanged(&raw, &whole) {
+        let changed = !tisty_core::docs::unchanged(&raw, &whole);
+        if changed {
             let seen = tisty_core::docs::print_of_text(&raw);
             let writer = session.writer();
             let landed = match mine_stands {
-                true => tisty_core::docs::rewrite(&root, &writer, &file, &whole, &seen)
+                true => tisty_core::docs::rewrite(&alone, &writer, &file, &whole, &seen)
                     .map(|made| made != tisty_core::docs::Rewrite::Moved),
-                false => tisty_core::docs::write_over(&root, &writer, &file, &whole, &seen),
+                false => tisty_core::docs::write_over(&alone, &writer, &file, &whole, &seen),
             }
             .map_err(|e| failed(e, "a task's page could not be written"))?;
             if !landed {
                 continue;
             }
+        }
+        drop(alone);
+        if changed {
             session.corpus.forget(&file);
             let hand = signing(&session.state);
             session.retell(&file, &whole, hand);

@@ -17,8 +17,10 @@ pub fn jot(
     idea: String,
     title: String,
 ) -> Answer<Jotted> {
+    let (mut now, alone) = super::papers::held_alone(&session)?;
     jotting(
-        &mut held(&session),
+        &mut now,
+        alone,
         &idea,
         &title,
         jiff::ZonedDateTime::now().datetime(),
@@ -106,10 +108,17 @@ pub fn idea_to_doc(
     idea: String,
     heading: String,
 ) -> Answer<()> {
-    filing(&mut held(&session), &file, &idea, &heading)
+    let (mut now, alone) = super::papers::held_alone(&session)?;
+    filing(&mut now, alone, &file, &idea, &heading)
 }
 
-pub fn filing(session: &mut Session, file: &str, idea: &str, heading: &str) -> Answer<()> {
+pub fn filing(
+    session: &mut Session,
+    alone: tisty_core::docs::Alone,
+    file: &str,
+    idea: &str,
+    heading: &str,
+) -> Answer<()> {
     if idea.trim().is_empty() {
         return Err(Refusal::of("untitled"));
     }
@@ -118,12 +127,13 @@ pub fn filing(session: &mut Session, file: &str, idea: &str, heading: &str) -> A
     }
     super::papers::writable(&session.state, file)?;
     let whole = tisty_core::docs::append(
-        &session.paths.docs(),
+        &alone,
         &session.writer(),
         file,
         &tisty_core::brainstorm::filed(idea, heading),
     )
     .map_err(super::papers::unwritten)?;
+    drop(alone);
     session.corpus.forget(file);
     let hand = signing(&session.state);
     session.retell(file, &whole, hand);
@@ -144,6 +154,7 @@ fn found(session: &mut Session, whole: bool) -> Option<(String, String)> {
 
 pub fn jotting(
     session: &mut Session,
+    alone: tisty_core::docs::Alone,
     idea: &str,
     title: &str,
     at: jiff::civil::DateTime,
@@ -158,7 +169,6 @@ pub fn jotting(
             tisty_core::brainstorm::IDEA_AT_MOST.to_string(),
         ));
     }
-    let root = session.paths.docs();
     let (file, was, made) = match found(session, true) {
         Some((file, body)) => (file, body, false),
         None => {
@@ -170,12 +180,13 @@ pub fn jotting(
     session.brainstorm = Some(file.clone());
     let used = tisty_core::brainstorm::proposed_from(&session.state, &file);
     let whole = tisty_core::docs::append(
-        &root,
+        &alone,
         &session.writer(),
         &file,
         &tisty_core::brainstorm::jotted_next(&was, &used, idea, at, roll),
     )
     .map_err(super::papers::unwritten)?;
+    drop(alone);
     session.corpus.forget(&file);
     let hand = signing(&session.state);
     session.retell(&file, &whole, hand);
