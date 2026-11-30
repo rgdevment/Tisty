@@ -22,7 +22,8 @@ pub use card::{Card, Endings, GLOBAL, KEY, Kind, brought, doc_of, hook_doc, mean
 pub use found::{Found, Place, Skip, brought_in, found};
 pub use gate::{Admitted, Asked, Gate, Seen, gate, gate_holding, unclaimed};
 pub use homes::{
-    KNOWN, Told, assistant_folders, assistant_root, home_here, inside_an_assistant, told_here,
+    KNOWN, Told, assistant_folders, assistant_root, guarded_folders, home_here,
+    inside_an_assistant, told_here,
 };
 pub use hook_yes::{drop_script, hooks_folder, keep_script, script_at, script_kept, yes_of};
 pub use joined::joined;

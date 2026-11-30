@@ -29,7 +29,7 @@ Both count only on the computer where you turn them on: on another computer you 
 - **When a turn edited files and wrote nothing in Tisty**, it hands the turn back once: if that was work on a task, leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`). If the agent lets it pass, the hook stays quiet until it calls Tisty again, so a turn outside any task costs one extra turn at most.
 - **When a turn left every step of its task ticked** without saying it done, it hands the turn back once, for a `task_resolve` (`outcome: "done"`) with the proof. Never on a task of yours.
 - **After a `git push`, a `gh pr create` or a `gh pr merge`**, it asks whether it finished a step or the task. In Claude Code, Devin Desktop and OpenCode the question comes at once; in the other agents, when the turn ends.
-- **Before it leaves something outside**, if it is about to create a text file outside a repository, or to propose a task card of its own in the Claude app, it asks it once whether that belongs in Tisty. [Before it leaves something outside](#before-it-leaves-something-outside) tells it.
+- **Before it leaves something outside**, if it is about to create a text file outside a repository, or to propose a task card of its own in the Claude app without having written in Tisty earlier in that session, it asks it once whether that belongs in Tisty. [Before it leaves something outside](#before-it-leaves-something-outside) tells it.
 
 What they look at and what stays is in [[Privacy]].
 

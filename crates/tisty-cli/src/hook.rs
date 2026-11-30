@@ -201,13 +201,21 @@ fn shelled(
     if !settings.door_open() || !call.command().is_some_and(command::publishes) {
         return None;
     }
+    let marks = session.marks();
     session.mark(Mark::Published, at);
     if borrowed(client, heard) {
         return None;
     }
     let said = client.after_shell(crate::mcp::PUBLISHED_ASK)?;
-    let turn = session.marks().ended.unwrap_or_default();
-    if !session.claim(&format!("shell-published-{turn}")) {
+    if marks.asked_lately(at) {
+        return None;
+    }
+    let key = format!(
+        "shell-published-{}-{}",
+        marks.ended.unwrap_or_default(),
+        marks.asked_published.unwrap_or_default()
+    );
+    if !session.claim(&key) {
         return None;
     }
     session.mark(Mark::AskedPublished, at);

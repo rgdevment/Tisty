@@ -1,5 +1,7 @@
 use std::path::{Component, Path, PathBuf};
 
+use tisty_core::agents::{Told, guarded_folders, told_here};
+
 const PROSE: [&str; 6] = ["md", "markdown", "txt", "rst", "adoc", "org"];
 const BARE: [&str; 6] = ["handoff", "notes", "todo", "plan", "prompt", "brief"];
 const READ_BY_PROGRAMS: [&str; 9] = [
@@ -49,6 +51,7 @@ const HELD_BY: [&str; 18] = [
     "CMakeLists.txt",
     "Makefile",
 ];
+const VERSIONED: [&str; 4] = [".git", ".hg", ".svn", ".jj"];
 const ABOVE_AT_MOST: usize = 40;
 const HOMES: [&str; 6] = [
     "~",
@@ -100,17 +103,13 @@ impl Here {
         else {
             return true;
         };
-        !under(&folder, &self.temp) && !self.agents_own(&folder) && self.held(&folder)
-    }
-
-    fn agents_own(&self, folder: &Path) -> bool {
-        let Some(home) = self.home.as_deref() else {
+        if under(&folder, &self.temp) {
             return false;
-        };
-        let (home, folder) = (keyed(home), keyed(folder));
-        folder.len() > home.len()
-            && folder.starts_with(&home)
-            && folder[home.len()].starts_with('.')
+        }
+        match self.home.as_deref().filter(|home| dotted(home, &folder)) {
+            Some(home) => !agents_own(home, &folder) && self.held_by(&folder, &VERSIONED),
+            None => self.held(&folder),
+        }
     }
 
     pub fn outside_in_shell(&self, said: &str, cwd: &str) -> Option<PathBuf> {
@@ -149,11 +148,15 @@ impl Here {
 
     // The person's own folder and the disk's root hold everything, so what they carry claims nothing.
     fn held(&self, folder: &Path) -> bool {
+        self.held_by(folder, &HELD_BY)
+    }
+
+    fn held_by(&self, folder: &Path, by: &[&str]) -> bool {
         folder
             .ancestors()
             .take(ABOVE_AT_MOST)
             .take_while(|one| !self.is_home(one) && one.parent().is_some())
-            .any(|one| HELD_BY.iter().any(|name| one.join(name).exists()))
+            .any(|one| by.iter().any(|name| one.join(name).exists()))
     }
 
     fn is_home(&self, folder: &Path) -> bool {
@@ -164,6 +167,17 @@ impl Here {
                 false => home == folder,
             })
     }
+}
+
+fn dotted(home: &Path, folder: &Path) -> bool {
+    let (home, folder) = (keyed(home), keyed(folder));
+    folder.len() > home.len() && folder.starts_with(&home) && folder[home.len()].starts_with('.')
+}
+
+fn agents_own(home: &Path, folder: &Path) -> bool {
+    let usual = guarded_folders(home, &Told::new());
+    let moved = guarded_folders(home, &told_here());
+    usual.iter().chain(&moved).any(|one| under(folder, one))
 }
 
 fn pr_body(at: &Path) -> bool {

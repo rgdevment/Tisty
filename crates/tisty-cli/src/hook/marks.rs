@@ -5,6 +5,7 @@ const FOLDER: &str = "turns";
 const NAME_AT_MOST: usize = 64;
 const KEPT_FOR_SECONDS: u64 = 7 * 24 * 60 * 60;
 const TOUCHED: &str = "task";
+const ASKED_LATELY_NANOS: i128 = 10 * 60 * 1_000_000_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mark {
@@ -132,9 +133,15 @@ pub struct Marks {
 
 impl Marks {
     pub fn published_unasked(&self) -> bool {
-        let since_turn =
-            |at: Option<i128>| at.is_some_and(|at| self.ended.is_none_or(|end| at > end));
-        since_turn(self.published) && !since_turn(self.asked_published)
+        self.published.is_some_and(|published| {
+            self.ended.is_none_or(|end| published > end) && !self.asked_lately(published)
+        })
+    }
+
+    pub fn asked_lately(&self, at: i128) -> bool {
+        self.asked_published.is_some_and(|asked| {
+            self.ended.is_none_or(|end| asked > end) && at - asked < ASKED_LATELY_NANOS
+        })
     }
 }
 

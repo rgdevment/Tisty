@@ -19,6 +19,7 @@ pub fn asked(
     // Claimed before it speaks, so a mark that cannot be kept never asks twice.
     let (first, said) = match call.leaving(tool) {
         Leaving::Nothing => return None,
+        Leaving::Card if session.marks().wrote.is_some() => return None,
         Leaving::Card => (session.claim(CARDS), crate::mcp::CARD_LEFT_OUTSIDE),
         Leaving::File(path) => {
             let folder = here.outside(&path, call.cwd())?;

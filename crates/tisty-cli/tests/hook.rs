@@ -1398,6 +1398,89 @@ fn a_patch_that_touches_only_the_agents_memory_ends_quietly_but_one_in_a_repo_ha
     assert!(is_handed_back(&home, &place, "s-patch"));
 }
 
+fn hook_at_home(
+    home: &Home,
+    place: &Place,
+    at: &std::path::Path,
+    moved_to: Option<&std::path::Path>,
+    moment: &str,
+    heard: &Value,
+) -> Output {
+    let mut command = home.tisty(&["hook", "claude-code", moment]);
+    command
+        .env("USERPROFILE", at)
+        .env("HOME", at)
+        .env("TMPDIR", &place.temp)
+        .env("TMP", &place.temp)
+        .env("TEMP", &place.temp);
+    for named in [
+        "CLAUDE_CONFIG_DIR",
+        "CODEX_HOME",
+        "COPILOT_HOME",
+        "DSH_HOME",
+        "DSH_AGENTS_HOME",
+        "GEMINI_CLI_HOME",
+    ] {
+        command.env_remove(named);
+    }
+    if let Some(folder) = moved_to {
+        command.env("CLAUDE_CONFIG_DIR", folder);
+    }
+    let mut child = command.spawn().unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(heard.to_string().as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+fn versioned_dot_folder_turn(moved: bool, session: &str) -> Output {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let fake = place.root.join("home");
+    let folder = fake.join(".claude-work");
+    if cfg!(windows) {
+        std::fs::create_dir_all(fake.join("AppData").join("Roaming")).unwrap();
+        std::fs::create_dir_all(fake.join("AppData").join("Local")).unwrap();
+    }
+    std::fs::create_dir_all(folder.join(".git")).unwrap();
+    let file = folder.join("projects").join("p").join("memory");
+    std::fs::create_dir_all(&file).unwrap();
+    let file = file.join("MEMORY.md").display().to_string();
+    let moved_to = moved.then_some(folder.as_path());
+
+    hook_at_home(
+        &home,
+        &place,
+        &fake,
+        moved_to,
+        "tool",
+        &edit_of(session, &file),
+    );
+    hook_at_home(&home, &place, &fake, moved_to, "stop", &in_session(session))
+}
+
+#[test]
+fn an_edit_inside_a_versioned_folder_moved_by_claude_config_dir_ends_quietly() {
+    let out = versioned_dot_folder_turn(true, "s-moved");
+
+    assert!(out.status.success(), "{out:?}");
+    assert!(out.stdout.is_empty(), "{out:?}");
+}
+
+#[test]
+fn the_same_versioned_dot_folder_without_claude_config_dir_hands_the_turn_back() {
+    let out = versioned_dot_folder_turn(false, "s-unmoved");
+
+    assert!(out.status.success(), "{out:?}");
+    let handed: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(handed["decision"], "block", "{handed}");
+    assert!(handed["reason"].as_str().unwrap().contains(EDITED));
+}
+
 const PICK_UP: &str = "Pick up first what this session or this folder was on";
 const IN_PROJECT: &str = "Also open in this project, from another folder:";
 const OTHERS: &str = "Your other open tasks here, newest first:";

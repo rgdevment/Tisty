@@ -53,7 +53,7 @@ pub fn extra_skill_folders(home: &Path) -> [PathBuf; 5] {
     ]
 }
 
-fn guarded_folders(home: &Path, told: &Told) -> Vec<PathBuf> {
+pub fn guarded_folders(home: &Path, told: &Told) -> Vec<PathBuf> {
     let mut all = assistant_folders(home, told);
     all.extend(extra_skill_folders(home));
     all

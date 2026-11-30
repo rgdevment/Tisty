@@ -270,3 +270,50 @@ fn a_push_asked_about_this_turn_stays_asked_until_the_turn_ends() {
     assert!(!published(Some(9), Some(6), Some(4)).published_unasked());
     assert!(published(Some(9), Some(6), Some(7)).published_unasked());
 }
+
+const MINUTE: i128 = 60 * 1_000_000_000;
+
+#[test]
+fn an_ask_in_this_turn_covers_the_next_ten_minutes() {
+    let marks = published(Some(1), Some(MINUTE), None);
+
+    assert!(marks.asked_lately(MINUTE));
+    assert!(marks.asked_lately(2 * MINUTE));
+    assert!(marks.asked_lately(MINUTE + 10 * MINUTE - 1));
+}
+
+#[test]
+fn an_ask_stops_covering_at_ten_minutes() {
+    let marks = published(Some(1), Some(MINUTE), None);
+
+    assert!(!marks.asked_lately(MINUTE + 10 * MINUTE));
+    assert!(!marks.asked_lately(MINUTE + 15 * MINUTE));
+}
+
+#[test]
+fn an_ask_from_before_the_last_turn_ended_covers_nothing() {
+    let marks = published(Some(1), Some(MINUTE), Some(2 * MINUTE));
+
+    assert!(!marks.asked_lately(3 * MINUTE));
+    assert!(!published(Some(1), Some(MINUTE), Some(MINUTE)).asked_lately(MINUTE + 1));
+}
+
+#[test]
+fn nothing_was_asked_lately_without_an_ask() {
+    assert!(!published(Some(MINUTE), None, None).asked_lately(MINUTE));
+    assert!(!published(None, None, Some(MINUTE)).asked_lately(2 * MINUTE));
+}
+
+#[test]
+fn a_push_two_minutes_after_an_ask_in_the_same_turn_is_not_unasked() {
+    let marks = published(Some(3 * MINUTE), Some(MINUTE), None);
+
+    assert!(!marks.published_unasked());
+}
+
+#[test]
+fn a_push_fifteen_minutes_after_an_ask_with_no_turn_end_between_is_unasked() {
+    let marks = published(Some(16 * MINUTE), Some(MINUTE), None);
+
+    assert!(marks.published_unasked());
+}
