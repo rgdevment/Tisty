@@ -191,6 +191,26 @@ fn the_index_names_the_four_recipe_topics() {
 }
 
 #[test]
+fn the_general_rules_name_the_link_for_the_person_and_say_where_each_address_belongs() {
+    let said = rules(None);
+
+    assert!(said.contains("`link_for_the_person`"), "{said}");
+    assert!(said.contains("`tisty://` is for the person"), "{said}");
+    assert!(
+        said.contains("`tisty:doc/` is for links inside documents"),
+        "{said}"
+    );
+}
+
+#[test]
+fn the_plan_and_handoff_recipes_say_to_name_by_title_linked() {
+    for topic in ["plan", "handoff"] {
+        let said = rules(Some(topic));
+        assert!(said.contains("by title, linked"), "{topic}: {said}");
+    }
+}
+
+#[test]
 fn the_handoff_keeps_the_brief_in_a_task_and_ends_with_a_line_to_paste() {
     let said = rules(Some("handoff"));
 

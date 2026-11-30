@@ -174,6 +174,22 @@ pub(super) fn propose(
     ))
 }
 
+fn told_of(title: &str, id: &str, landed: Option<&str>) -> serde_json::Map<String, Value> {
+    let mut kept = serde_json::Map::new();
+    kept.insert(
+        "for_the_person".into(),
+        json!(match landed {
+            Some(name) => format!("the task {title:?}, in the list {name}"),
+            None => format!("the task {title:?}, in the inbox"),
+        }),
+    );
+    kept.insert(
+        "link_for_the_person".into(),
+        json!(super::linked_task(title, id)),
+    );
+    kept
+}
+
 pub(super) fn proposed(
     paths: &Paths,
     taken: Option<&Takes>,
@@ -360,14 +376,7 @@ pub(super) fn proposed(
         Some(name) => format!("in {name}"),
         None => "in the inbox".to_string(),
     };
-    let mut kept = serde_json::Map::new();
-    kept.insert(
-        "for_the_person".into(),
-        json!(match &landed {
-            Some(name) => format!("the task {title:?}, in the list {name}"),
-            None => format!("the task {title:?}, in the inbox"),
-        }),
-    );
+    let mut kept = told_of(&title, &id.to_string(), landed.as_deref());
     kept.insert("id".into(), json!(id.to_string()));
     kept.insert("title".into(), json!(title));
     if let Some(landed) = &landed {

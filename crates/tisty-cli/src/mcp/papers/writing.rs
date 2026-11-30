@@ -9,9 +9,9 @@ use super::super::jsonrpc::told;
 use super::super::mistaken::no_document_called;
 use super::super::{
     Refused, UNSETTLED, WHOLE_UP_TO, by_how_much, doc_named, doc_titled, folder_named,
-    for_the_person, grew, hitch, left_loose, loose_words, named_doc, named_twice, opened, retold,
-    room_for_a_notice, trail, twice_words, up_named, with_echo, wrapped, written_name,
-    written_title, wrote,
+    for_the_person, grew, hitch, left_loose, link_for_the_person, loose_words, named_doc,
+    named_twice, opened, retold, room_for_a_notice, trail, twice_words, up_named, with_echo,
+    wrapped, written_name, written_title, wrote,
 };
 
 // What the answer carries is what a reading back would bring, so it says so and saves the call.
@@ -209,6 +209,10 @@ pub(super) fn written_doc(
                 (None, Some(named)) => format!("the document {:?}, in the folder {named}", made.title),
                 (None, None) => format!("the document {:?}, outside any folder", made.title),
             },
+            "link_for_the_person": tisty_core::address::linked(
+                &made.title,
+                &tisty_core::address::of_placed(&state, folder, page_of, Some(&made.title), &made.id),
+            ),
             "doc": made.id,
             "title": made.title,
             "folder": where_at,
@@ -597,6 +601,7 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
             {
                 let mut kept = json!({
                     "for_the_person": for_the_person(&state, &which, &written_title(&state, &which, &whole)),
+                    "link_for_the_person": link_for_the_person(&state, &which, &written_title(&state, &which, &whole)),
                     "doc": which,
                     "title": written_title(&state, &which, &whole),
                     "chars": whole.chars().count(),
@@ -758,6 +763,7 @@ print: {}",
                 ),
                 json!({
                 "for_the_person": for_the_person(state, which, &written_title(state, which, &whole)),
+                "link_for_the_person": link_for_the_person(state, which, &written_title(state, which, &whole)),
                 "doc": which,
                 "title": written_title(state, which, &whole),
                 "chars": whole.chars().count(),
@@ -1068,15 +1074,16 @@ pub(super) fn in_its_place(
                 ),
                 with_echo(
                     json!({
-                        "for_the_person": for_the_person(state, which, &written_title(state, which, &whole)),
-                        "doc": which,
-                        "title": written_title(state, which, &whole),
-                        "chars": whole.chars().count(),
-                        "lines": whole.lines().count(),
-                        "grew": grew(&body, &whole),
-                        "loose": loose,
-                        "print": tisty_core::attach::printed(whole.as_bytes()),
-                    }),
+                            "for_the_person": for_the_person(state, which, &written_title(state, which, &whole)),
+                    "link_for_the_person": link_for_the_person(state, which, &written_title(state, which, &whole)),
+                            "doc": which,
+                            "title": written_title(state, which, &whole),
+                            "chars": whole.chars().count(),
+                            "lines": whole.lines().count(),
+                            "grew": grew(&body, &whole),
+                            "loose": loose,
+                            "print": tisty_core::attach::printed(whole.as_bytes()),
+                        }),
                     args,
                     &body,
                     &whole,

@@ -52,7 +52,8 @@ document's card rather than searching.
 4. When the first step is done, leave it ",
     left_whole!(),
     " Its first line says where it stands and what comes next, as `topic: \"handoff\"` lays out.
-5. Tell the person its title, its list and its steps, naming tasks and documents by title, never \
+5. Tell the person its title, its list and its steps, naming tasks and documents by title, \
+linked, never \
 by id. Work it as `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks\"`) says, and when you \
 stop, as `topic: \"handoff\"` says."
 );
@@ -101,7 +102,8 @@ the subject, keep the decision in the state and tell the person, rather than sta
 state says where. What you write there keeps its card an index: the passage you add sits under a \
 heading that names what it holds, so the next agent opens that one `section` rather than the \
 whole. The person's own headings and opening stay as they are.
-7. Change nothing else. Tell the person in a few lines what you left, and end with one line they \
+7. Change nothing else. Tell the person in a few lines what you left, by title, linked, and end \
+with one line they \
 can paste in the other session: «Pick up the Tisty task \"its title\" in its list [its id]: \
 `workspace_read` it and go on from its state.» It is the one place an id goes, since the other \
 session needs it to find the task in one call."
