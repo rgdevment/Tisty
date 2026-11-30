@@ -113,13 +113,17 @@ const words = {
     "The Tisty plugin already connects Claude Code, so Tisty didn't write its own entry.",
     "El plugin de Tisty ya conecta Claude Code, así que Tisty no escribió su propia entrada.",
   ],
+  wiredRecordUnread: [
+    "{name} could not be read, and it tells whether the Tisty plugin already connects Claude Code, so nothing was written.",
+    "{name} no se pudo leer, y dice si el plugin de Tisty ya conecta Claude Code, así que no se escribió nada.",
+  ],
   wiredListenPlugin: [
     "The Tisty plugin brings it, so Tisty doesn't write its own.",
     "La trae el plugin de Tisty, así que Tisty no escribe la suya.",
   ],
   wiredTwoServers: [
-    "The Tisty plugin connects it too, so Claude Code has two Tisty servers. Remove Tisty's own entry to keep the plugin's.",
-    "El plugin de Tisty también lo conecta, así que Claude Code tiene dos servidores de Tisty. Quita la entrada de Tisty para dejar la del plugin.",
+    "The Tisty plugin connects it too, so Claude Code has two Tisty servers. Remove Tisty's own entry from {name} to keep the plugin's: the file keeps a copy beside it, ending in .before-tisty-last.",
+    "El plugin de Tisty también lo conecta, así que Claude Code tiene dos servidores de Tisty. Quita la entrada de Tisty de {name} para dejar la del plugin: el archivo guarda una copia al lado, que termina en .before-tisty-last.",
   ],
   wiredLeave: ["Remove Tisty's entry", "Quitar la entrada de Tisty"],
   wiredLeft: [

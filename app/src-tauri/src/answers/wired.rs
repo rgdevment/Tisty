@@ -165,12 +165,26 @@ pub fn wsl_seen(name: String) -> Answer<InDistro> {
 
 #[tauri::command(async)]
 pub fn wire(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Vec<wiring::Seen>> {
-    if wiring::plugin_connects(&id) {
+    let done = wiring::wire(&id);
+    if wiring::plugin_connects(&id) && read_well(&done) {
         records_read(&session, &id, true);
     }
-    wiring::wire(&id)
-        .map(|seen| shown(&session, seen))
-        .map_err(stuck)
+    done.map(|seen| shown(&session, seen))
+        .map_err(connect_stuck)
+}
+
+fn connect_stuck(why: wiring::Stuck) -> Refusal {
+    match why {
+        wiring::Stuck::PluginUnread(Bringer::Plugin, at) => Refusal::about("wiredRecordUnread", at),
+        other => stuck(other),
+    }
+}
+
+fn read_well<T>(done: &Result<T, wiring::Stuck>) -> bool {
+    matches!(
+        done,
+        Ok(_) | Err(wiring::Stuck::Plugged(_) | wiring::Stuck::Connected)
+    )
 }
 
 #[tauri::command(async)]
@@ -187,10 +201,11 @@ pub fn leave_to_plugin(
     session: tauri::State<'_, Mutex<Session>>,
     id: String,
 ) -> Answer<Vec<wiring::Seen>> {
-    records_read(&session, &id, true);
-    wiring::leave_to_plugin(&id)
-        .map(|seen| shown(&session, seen))
-        .map_err(stuck)
+    let done = wiring::leave_to_plugin(&id);
+    if done.is_ok() {
+        records_read(&session, &id, true);
+    }
+    done.map(|seen| shown(&session, seen)).map_err(stuck)
 }
 
 #[tauri::command(async)]
@@ -201,10 +216,11 @@ pub fn records_forget(session: tauri::State<'_, Mutex<Session>>, id: String) -> 
 
 #[tauri::command(async)]
 pub fn hook(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Vec<wiring::Seen>> {
-    records_read(&session, &id, true);
-    wiring::hook(&id)
-        .map(|seen| shown(&session, seen))
-        .map_err(stuck)
+    let done = wiring::hook(&id);
+    if read_well(&done) {
+        records_read(&session, &id, true);
+    }
+    done.map(|seen| shown(&session, seen)).map_err(stuck)
 }
 
 #[tauri::command(async)]
@@ -227,8 +243,10 @@ pub fn mend(
     id: String,
     ask: wiring::Mend,
 ) -> Answer<Mended> {
-    records_read(&session, &id, true);
     let done = wiring::mend(&id, &ask).map_err(stuck)?;
+    if !matches!(done.hooks, Some(wiring::Stuck::PluginUnread(..))) {
+        records_read(&session, &id, true);
+    }
     Ok(Mended {
         seen: shown(&session, done.seen),
         connection: done.connection.map(stuck),

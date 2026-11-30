@@ -575,6 +575,9 @@ fn a_kept_folder_is_the_same_whatever_its_case_or_slashes_on_windows() {
         ledger.kept_theirs(Path::new("c:/users/rina/.kiro/skills/x")),
         Some(true)
     );
+}
+
+#[test]
 fn a_ledger_reads_the_records_only_of_the_agents_it_was_told_to() {
     let mut ledger = Ledger::fresh("machine-a");
     assert!(!ledger.reads_records("claude-code"));

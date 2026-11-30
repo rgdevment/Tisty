@@ -481,6 +481,38 @@ describe("joining from a row", () => {
   });
 });
 
+describe("connecting a row that is not connected yet", () => {
+  it("asks first on Claude Code, tells the plugin records are read, and wires on Connect", async () => {
+    const on = drawn([wiredOne("claude-code", { name: "Claude Code" })]);
+
+    await userEvent.click(screen.getByRole("button", { name: t("wiringJoin") }));
+
+    expect(on.onJoin).not.toHaveBeenCalled();
+    expect(screen.getByText(t("hooksAskPlugin"))).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: t("joinYes") }));
+    expect(on.onJoin).toHaveBeenCalledTimes(1);
+    expect(on.onJoin.mock.calls[0][0].id).toBe("claude-code");
+  });
+
+  it("asks first on Gemini CLI and tells its extensions are read", async () => {
+    const on = drawn([wiredOne("gemini-cli", { name: "Gemini CLI" })]);
+
+    await userEvent.click(screen.getByRole("button", { name: t("wiringJoin") }));
+
+    expect(on.onJoin).not.toHaveBeenCalled();
+    expect(screen.getByText(t("hooksAskExtension"))).toBeTruthy();
+  });
+
+  it("connects at once an agent with no plugin or extension and nothing to ask", async () => {
+    const on = drawn([wiredOne("cursor", { name: "Cursor" })]);
+
+    await userEvent.click(screen.getByRole("button", { name: t("wiringJoin") }));
+
+    expect(on.onJoin).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: t("joinYes") })).toBeNull();
+  });
+});
+
 describe("a Claude Code row the Tisty plugin connects", () => {
   const plugged = (more: Partial<Wired> = {}) =>
     claude({ wired: false, byPlugin: true, ...more }, { on: false, plugged: true });
@@ -492,7 +524,7 @@ describe("a Claude Code row the Tisty plugin connects", () => {
     expect(screen.queryByRole("button", { name: t("wiringJoin") })).toBeNull();
     expect(screen.queryByRole("button", { name: t("wiringOut") })).toBeNull();
     expect(screen.queryByRole("button", { name: t("wiredComplete") })).toBeNull();
-    expect(screen.queryByText(t("wiredTwoServers"))).toBeNull();
+    expect(screen.queryByText(/two Tisty servers/)).toBeNull();
   });
 
   it("lets the person stop reading the plugin from its detail", async () => {
@@ -516,12 +548,23 @@ describe("a Claude Code row the Tisty plugin connects", () => {
   it("warns of two servers when Tisty also wrote its own, and removes its entry on request", async () => {
     const on = drawn([claude({ wired: true, byPlugin: true })]);
 
-    expect(screen.getByText(t("wiredTwoServers"))).toBeTruthy();
+    expect(
+      screen.getByText(fill("wiredTwoServers", "/home/someone/claude-code.json")),
+    ).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: t("wiredLeave") }));
 
     expect(on.onLeave).toHaveBeenCalledTimes(1);
     expect(on.onLeave.mock.calls[0][0].id).toBe("claude-code");
     expect(screen.getByRole("button", { name: t("wiringOut") })).toBeTruthy();
+  });
+
+  it("names the file and the copy it keeps in the two-servers line", () => {
+    drawn([claude({ wired: true, byPlugin: true, at: "/home/someone/.claude.json" })]);
+
+    const line = screen.getByText(/two Tisty servers/);
+    expect(line.textContent).toContain("/home/someone/.claude.json");
+    expect(line.textContent).toContain(".before-tisty-last");
+    expect(line.textContent).not.toContain("{name}");
   });
 
   it("does not offer the stop-reading button on a row Tisty connected itself", async () => {
@@ -530,6 +573,6 @@ describe("a Claude Code row the Tisty plugin connects", () => {
     await detail();
 
     expect(screen.queryByRole("button", { name: t("wiredForget") })).toBeNull();
-    expect(screen.queryByText(t("wiredTwoServers"))).toBeNull();
+    expect(screen.queryByText(/two Tisty servers/)).toBeNull();
   });
 });

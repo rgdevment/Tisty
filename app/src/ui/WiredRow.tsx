@@ -3,6 +3,7 @@ import { allParts, some } from "../agentsAmiss";
 import { hooksToken, offered, SKILLED, SKILLS_DECLINED, takesHooks } from "../agentsOffered";
 import type { TistySkills } from "../agentsSync";
 import { copied, type Wired } from "../core";
+import { broughtSaid } from "../hookBringers";
 import { fill, t, type Word } from "../locales";
 import {
   HooksNotes,
@@ -199,7 +200,7 @@ export function Row(props: Readonly<RowProps>) {
   }, [one.wired]);
   const joined = joinedHere(one);
   const holds = (one.wired || !!one.apart) && !one.astray;
-  const asks = takesHooks(one) || teaches([one], skills);
+  const asks = takesHooks(one) || teaches([one], skills) || !!broughtSaid(one.id, "ask");
   const fixable = some(allParts(one));
   const lacks = joined ? missing(one, skills) : { hooks: false, skills: false };
   const completes = lacks.hooks || lacks.skills;
@@ -295,7 +296,9 @@ export function Row(props: Readonly<RowProps>) {
       )}
       {one.wired && one.byPlugin && (
         <>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-urgent">{t("wiredTwoServers")}</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-urgent">
+            {fill("wiredTwoServers", one.at)}
+          </p>
           <button
             type="button"
             disabled={held}

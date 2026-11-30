@@ -1,7 +1,8 @@
 use std::collections::BTreeSet;
 
 use super::{
-    WakeOffer, brought_with, marked, readable, reminded, stamped, stuck, unasked, wake_offer,
+    WakeOffer, brought_with, connect_stuck, marked, read_well, readable, reminded, stamped, stuck,
+    unasked, wake_offer,
 };
 use crate::waking::Waking;
 use crate::wiring::{Bringer, Manual, Seen, Stuck, hooks::Hooks};
@@ -446,4 +447,59 @@ fn a_claude_code_row_the_plugin_does_not_bring_is_not_marked() {
 #[test]
 fn a_refusal_for_a_connection_the_plugin_already_makes_has_its_own_code() {
     assert_eq!(stuck(Stuck::Connected).code, "wiredByPlugin");
+}
+
+fn done(result: Result<(), Stuck>) -> bool {
+    read_well(&result)
+}
+
+#[test]
+fn an_action_that_went_well_counts_as_having_read_the_plugin_records() {
+    assert!(done(Ok(())));
+}
+
+#[test]
+fn a_plugin_or_extension_that_already_brings_it_counts_as_read() {
+    assert!(done(Err(Stuck::Plugged(Bringer::Plugin))));
+    assert!(done(Err(Stuck::Plugged(Bringer::Extension))));
+    assert!(done(Err(Stuck::Connected)));
+}
+
+#[test]
+fn unreadable_records_do_not_count_as_read() {
+    assert!(!done(Err(Stuck::PluginUnread(
+        Bringer::Plugin,
+        "x".to_string()
+    ))));
+    assert!(!done(Err(Stuck::Unread("x".to_string()))));
+}
+
+#[test]
+fn a_missing_or_moved_agent_does_not_count_as_read() {
+    assert!(!done(Err(Stuck::NoSuch)));
+    assert!(!done(Err(Stuck::Moved("x".to_string()))));
+}
+
+#[test]
+fn connecting_with_unreadable_plugin_records_says_so_and_names_the_file() {
+    let said = connect_stuck(Stuck::PluginUnread(
+        Bringer::Plugin,
+        "/x/plugins.json".into(),
+    ));
+
+    assert_eq!(said.code, "wiredRecordUnread");
+    assert_eq!(said.name.as_deref(), Some("/x/plugins.json"));
+}
+
+#[test]
+fn connecting_leaves_every_other_refusal_as_it_was() {
+    let extension = connect_stuck(Stuck::PluginUnread(Bringer::Extension, "/x/e.json".into()));
+    let expected = stuck(Stuck::PluginUnread(Bringer::Extension, "/x/e.json".into()));
+    assert_eq!(extension.code, "hooksExtensionUnread");
+    assert_eq!(extension.code, expected.code);
+    assert_eq!(extension.name, expected.name);
+
+    let connected = connect_stuck(Stuck::Connected);
+    assert_eq!(connected.code, "wiredByPlugin");
+    assert_eq!(connected.code, stuck(Stuck::Connected).code);
 }
