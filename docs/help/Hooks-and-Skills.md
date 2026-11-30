@@ -11,7 +11,7 @@ How to connect an agent is in [[Agents and MCP|Agents-and-MCP]]; a session call 
 | | Hooks | Tisty's skills |
 | :-- | :-- | :-- |
 | **What they are** | Commands your agent runs by itself when a session starts, before and after some tools and when a turn ends | Three folders with a `SKILL.md` that your agent reads when what you ask fits them |
-| **What they do** | Bring the agent its open tasks when it starts, hand the turn back once if it edited files without writing anything in Tisty, hand the turn back once when every step is ticked and the task is not said done, ask after a push or a merge whether it finished a step or the task, and ask it once before it leaves a text file outside a repository | Teach it to pick up where it left off, to tidy what you keep without deleting anything, and to write for the next agent |
+| **What they do** | Bring the agent its open tasks when it starts, hand the turn back once if it edited files without writing anything in Tisty, hand the turn back once when every step is ticked and the task is not said done, ask after a push or a merge whether it finished a step or the task, and ask it once before it leaves a text file outside a repository | Teach it to see where things stand, to start new work as a task with its steps, and to leave it ready for the next session |
 | **Which agents** | Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop and OpenCode | Claude Code, Cursor, Codex, GitHub Copilot, Gemini CLI, DeepSeek Harness, OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline and Antigravity |
 | **Where you turn them on** | **Settings › Agents › Connected**, under each agent's row | **Settings › Agents › Connected**, under each agent's row or from **Tisty in your agents**, at the end |
 | **Both at once** | **Tisty in your agents**, at the end of **Connected** or in **Agents › Global**, and **Hooks and skills for your agents**, above the tabs | The same |
@@ -208,9 +208,9 @@ A skill is a folder with a `SKILL.md`: your agent always reads its description, 
 | `tisty-catch-up` | Where things stand: what is pending, late or closed. It only reads | “Where were we?” |
 | `tisty-handoff` | Leaving work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
 
-The phrases are the ones their card shows, under **How to use them**: «Write it to your agent in your own words; there is no need to call them by name.». They need not be exact: “let's carry on with yesterday's” or “where were we?” also lead to the `tisty` skill.
+The phrases are the ones their card shows, under **How to use them**: «Write it to your agent in your own words; there is no need to call them by name.». They need not be exact: “let's carry on with yesterday's” or “what's on today?” also lead to the `tisty-catch-up` skill.
 
-**Each agent picks up its own.** “Pick up where we left off” takes an agent to the last thing it left, not another: what opens the session and what `workspace_catch_up` calls `last` belong to each program. What passes from one agent to another is what is written on the task, so to carry on with what another left, name it by its title.
+**Each agent picks up its own.** “Where were we?” takes an agent to the last thing it left, not another: what opens the session and what `workspace_catch_up` calls `last` belong to each program. What passes from one agent to another is what is written on the task, so to carry on with what another left, name it by its title.
 
 **They are not the ready-made requests.** Tisty also hands your agent [eight requests](Agents-and-MCP#ready-made-requests-and--mentions) used as commands, like `/mcp__tisty__pick_up` or `/mcp__tisty__tidy Kitchen` in Claude Code. You type a request, and it reaches any agent that takes requests from a server; your agent picks a skill when you talk to it in your own words. They do the same work, and you can use both.
 
@@ -351,7 +351,7 @@ When you connect an agent from **Settings › Agents › Connected**, its hooks 
 - **Connect the 3 found** shows the same for all of them, with each one's files. The ones inside WSL too.
 - **If the hooks cannot be added**, because their file could not be read or the Tisty plugin already brings them, the agent is connected all the same and Tisty tells you, with no hooks twice.
 - **If the skills cannot be turned on**, the agent is connected all the same and Tisty tells you why.
-- The skills count for the whole computer: when they are already on, they are not asked again. An agent with no hooks, like DeepSeek Harness or Kiro, shows only the skills, and Devin Desktop, which does not read Tisty's skills, only the hooks; an agent with neither, like Claude Desktop, is connected with one click. **Fix** adds nothing new.
+- The skills count for the whole computer: when they are already on, they are not asked again. An agent with no hooks, like DeepSeek Harness or Kiro, shows only the skills; an agent with neither, like Claude Desktop, is connected with one click. **Fix** adds nothing new.
 - With **Remind it when a turn starts and ends** off, they are added and stay quiet.
 
 After that, under its row are the two switches, **Tisty's skills** and **Tisty's hooks**, on.
@@ -388,7 +388,7 @@ Yisset asks Claude Code to plan the export of the report. The agent files it as 
 
 That afternoon it reads the format, ticks the first step and leaves the state: semicolon as separator and dates as `2026-10-31`, the way accounting wants them.
 
-### 5. “Pick up where we left off”
+### 5. “Where were we?”
 
 The next day, when the session opens and with nobody asking, the hook hands Claude Code the open tasks it wrote on this computer. Among the rest, it tells it:
 
@@ -398,7 +398,7 @@ Your last open tasks here, newest first:
 Pressing for the person: 1 today, 3 late.
 ```
 
-Yisset types “Pick up where we left off”. The phrase fits the `tisty` skill, which tells the agent to start with `workspace_catch_up` and open the task it was on:
+Yisset types “Where were we?”. The phrase fits the `tisty-catch-up` skill, which tells the agent to start with `workspace_catch_up` and open the task it was on:
 
 ```json
 > workspace_catch_up {}
@@ -455,7 +455,7 @@ Had Yisset written the task herself and ticked the first step, the agent's ticks
 
 ### 9. Later, another agent
 
-Yisset goes back to Codex. She never gave Codex Tisty's hooks, so nothing reaches it when it starts, and since it was connected before 1.50 it never saw the box for connecting; but it reads the `tisty` skill, which Yisset turned on in step 3 and which landed in `~/.agents/skills`. “Pick up where we left off”, alone, would take it to the last thing **it** left, so Yisset names the task: “Pick up the monthly report export”.
+Yisset goes back to Codex. She never gave Codex Tisty's hooks, so nothing reaches it when it starts, and since it was connected before 1.50 it never saw the box for connecting; but it reads Tisty's skills, which Yisset turned on in step 3 and which landed in `~/.agents/skills`. “Where were we?”, alone, would take it to the last thing **it** left, so Yisset names the task: “Pick up the monthly report export”.
 
 ```json
 > workspace_search {"query": "export monthly report"}
