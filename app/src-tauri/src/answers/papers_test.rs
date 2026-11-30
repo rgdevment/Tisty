@@ -1,6 +1,7 @@
 use super::*;
+use std::time::{Duration, Instant};
 
-fn session() -> (tempfile::TempDir, Session) {
+pub(super) fn session() -> (tempfile::TempDir, Session) {
     let tmp = tempfile::tempdir().unwrap();
     let paths = tisty_core::Paths::new(tmp.path().join("data"), tmp.path().join("config"));
     std::fs::create_dir_all(paths.docs()).unwrap();
@@ -8,7 +9,7 @@ fn session() -> (tempfile::TempDir, Session) {
     (tmp, session)
 }
 
-fn filed(session: &mut Session, body: &str) -> String {
+pub(super) fn filed(session: &mut Session, body: &str) -> String {
     let made =
         tisty_core::docs::create(&session.paths.docs(), &session.config.device_id, body).unwrap();
     session
@@ -318,4 +319,160 @@ fn a_document_whose_stored_title_is_blank_is_listed_with_none() {
             ""
         );
     }
+}
+
+fn saving(session: &Mutex<Session>, id: &str, body: &str) -> Answer<Kept> {
+    saved(session, id.to_string(), body.to_string(), None, None, None)
+}
+
+#[test]
+fn a_save_waiting_for_the_lock_leaves_the_session_free() {
+    let (_tmp, mut session) = session();
+    let page = filed(&mut session, "# Page\n\nstart\n");
+    let root = session.paths.docs();
+    let session = Mutex::new(session);
+    let theirs = tisty_core::docs::hold(&root).unwrap();
+
+    let (waited, outcome) = std::thread::scope(|scope| {
+        let waiting = scope.spawn(|| saving(&session, &page, "# Page\n\nedited\n"));
+        std::thread::sleep(Duration::from_millis(150));
+
+        let start = Instant::now();
+        drop(held(&session));
+        let waited = start.elapsed();
+
+        drop(theirs);
+        (waited, waiting.join().unwrap())
+    });
+
+    assert!(
+        waited < Duration::from_millis(100),
+        "the session was kept {waited:?} by a save waiting for the lock"
+    );
+    assert!(outcome.is_ok());
+    assert_eq!(
+        tisty_core::docs::read(&root, &page).unwrap(),
+        "# Page\n\nedited\n"
+    );
+}
+
+#[test]
+fn a_save_that_cannot_get_the_lock_in_time_says_the_document_is_being_written() {
+    let (_tmp, mut session) = session();
+    let page = filed(&mut session, "# Page\n\nstart\n");
+    let root = session.paths.docs();
+    let session = Mutex::new(session);
+    let _theirs = tisty_core::docs::hold(&root).unwrap();
+
+    let start = Instant::now();
+    let refused = saving(&session, &page, "# Page\n\nedited\n");
+
+    assert_eq!(refused.err().map(|e| e.code), Some("documentBeingWritten"));
+    assert!(start.elapsed() < tisty_core::docs::LOCK_WAIT + Duration::from_millis(1_000));
+    drop(held(&session));
+}
+
+#[test]
+fn a_command_holding_the_session_that_asks_for_the_lock_is_not_kept_by_a_save_waiting_for_the_session()
+ {
+    let (_tmp, mut session) = session();
+    let page = filed(&mut session, "# Page\n\nstart\n");
+    let other = filed(&mut session, "# Other\n\nstart\n");
+    let root = session.paths.docs();
+    let session = Mutex::new(session);
+
+    let theirs = tisty_core::docs::hold(&root).unwrap();
+    let (by_hand, outcome) = std::thread::scope(|scope| {
+        let saving = scope.spawn(|| saving(&session, &page, "# Page\n\nedited\n"));
+        std::thread::sleep(Duration::from_millis(150));
+
+        let mut now = held(&session);
+        drop(theirs);
+        std::thread::sleep(Duration::from_millis(150));
+
+        let start = Instant::now();
+        let by_hand = written_by_hand(
+            &mut now,
+            other.clone(),
+            "# Other\n\nby hand\n".into(),
+            None,
+            None,
+        );
+        let took = start.elapsed();
+        drop(now);
+        ((by_hand, took), saving.join().unwrap())
+    });
+
+    assert!(by_hand.0.is_ok(), "{:?}", by_hand.0.err().map(|e| e.code));
+    assert!(
+        by_hand.1 < Duration::from_millis(500),
+        "the command waited {:?} for a lock the save was holding",
+        by_hand.1
+    );
+    assert!(outcome.is_ok());
+    assert_eq!(
+        tisty_core::docs::read(&root, &other).unwrap(),
+        "# Other\n\nby hand\n"
+    );
+    assert_eq!(
+        tisty_core::docs::read(&root, &page).unwrap(),
+        "# Page\n\nedited\n"
+    );
+}
+
+fn filed_under(
+    session: &mut Session,
+    body: &str,
+    book: Option<ulid::Ulid>,
+) -> (ulid::Ulid, String) {
+    let made =
+        tisty_core::docs::create(&session.paths.docs(), &session.config.device_id, body).unwrap();
+    let id = ulid::Ulid::generate();
+    session
+        .commit(Op::DocAdd {
+            id,
+            d: tisty_core::event::DocAdd {
+                wrote: None,
+                guest: false,
+                sown: false,
+                made: None,
+                by: None,
+                said: None,
+                file: made.id.clone(),
+                order: made.id.clone(),
+                folder: None,
+                page_of: book,
+                task_of: None,
+                edited: None,
+            },
+        })
+        .unwrap();
+    (id, made.id)
+}
+
+#[test]
+fn a_save_that_changes_a_page_s_heading_relabels_its_book_without_meeting_its_own_lock() {
+    let (_tmp, mut session) = session();
+    let (book_id, book) = filed_under(&mut session, "# Book\n\nintro\n", None);
+    let (_, page) = filed_under(&mut session, "# Old name\n\ntext\n", Some(book_id));
+    let root = session.paths.docs();
+    tisty_core::docs::write(
+        &root,
+        &book,
+        &format!("# Book\n\nintro\n\n![Old name](tisty:doc/{page})\n"),
+    )
+    .unwrap();
+    let session = Mutex::new(session);
+
+    let start = Instant::now();
+    let kept = saving(&session, &page, "# New name\n\ntext\n").unwrap();
+
+    assert_eq!(kept.title, "New name");
+    assert!(start.elapsed() < Duration::from_millis(1_500));
+    let book_now = tisty_core::docs::read(&root, &book).unwrap();
+    assert!(
+        book_now.contains(&format!("![New name](tisty:doc/{page})")),
+        "{book_now}"
+    );
+    assert!(!book_now.contains("Old name"), "{book_now}");
 }

@@ -3565,3 +3565,192 @@ fn a_blank_title_in_the_front_matter_falls_back_to_the_body() {
     assert_eq!(titled("---\ntitle: \"  \"\n---\n# Real\n"), "Real");
     assert_eq!(titled("---\ntitle: Dicho\n---\n# Real\n"), "Dicho");
 }
+
+fn taken_by_someone_else(room: &Path, leaf: &str) -> std::fs::File {
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(room.join(leaf))
+        .unwrap();
+    file.try_lock().unwrap();
+    file
+}
+
+#[test]
+fn a_lock_taken_by_another_gives_up_near_the_wait_by_the_clock() {
+    let room = root();
+    let _theirs = taken_by_someone_else(room.path(), ".lock");
+
+    let start = Instant::now();
+    let got = hold_named(room.path(), ".lock", 150);
+    let waited = start.elapsed();
+
+    assert!(got.is_none());
+    assert!(waited >= Duration::from_millis(150), "{waited:?}");
+    assert!(waited < Duration::from_millis(450), "{waited:?}");
+}
+
+#[test]
+fn a_wait_already_over_tries_the_lock_once_and_does_not_wait() {
+    let room = root();
+    let past = Instant::now();
+
+    let free = hold_by(room.path(), past);
+    assert!(
+        free.is_some(),
+        "a free lock is taken even with no time left"
+    );
+    drop(free);
+
+    let _theirs = taken_by_someone_else(room.path(), ".lock");
+    let start = Instant::now();
+    let busy = hold_by(room.path(), past);
+    assert!(busy.is_none());
+    assert!(start.elapsed() < Duration::from_millis(100));
+}
+
+#[test]
+fn the_turn_is_let_go_when_the_wait_runs_out() {
+    let room = root();
+    let theirs = taken_by_someone_else(room.path(), ".lock");
+
+    assert!(hold_named(room.path(), ".lock", 50).is_none());
+    theirs.unlock().unwrap();
+
+    let start = Instant::now();
+    assert!(hold_named(room.path(), ".lock", 2_000).is_some());
+    assert!(start.elapsed() < Duration::from_millis(500));
+}
+
+#[test]
+fn only_the_locks_and_their_turns_are_locks() {
+    for leaf in [
+        ".lock",
+        "attachments.lock",
+        "bin.lock",
+        ".lock.turn",
+        "attachments.lock.turn",
+        "bin.lock.turn",
+    ] {
+        assert!(a_lock(leaf), "{leaf}");
+    }
+    for leaf in [
+        "mac0-0001.md",
+        ".turn",
+        "lock",
+        "other.lock",
+        "other.lock.turn",
+        ".lock.turn.md",
+        ".lock.turns",
+        "",
+    ] {
+        assert!(!a_lock(leaf), "{leaf}");
+    }
+}
+
+#[test]
+fn writing_with_the_lock_already_in_hand_does_not_wait_for_it() {
+    let room = root();
+    let by = crate::history::Writer::now(room.path(), None);
+    write(room.path(), "mac0-0001", "# Acta\n\nuno\n").unwrap();
+    let held = hold(room.path()).unwrap();
+
+    let start = Instant::now();
+    write_by_held(&held, room.path(), &by, "mac0-0001", "# Acta\n\ndos\n").unwrap();
+    let kept = write_over_held(
+        &held,
+        room.path(),
+        &by,
+        "mac0-0001",
+        "# Acta\n\ntres\n",
+        &print_of_text("# Acta\n\ndos\n"),
+    )
+    .unwrap();
+
+    assert!(start.elapsed() < Duration::from_millis(500));
+    assert!(kept);
+    assert_eq!(read(room.path(), "mac0-0001").unwrap(), "# Acta\n\ntres\n");
+}
+
+#[test]
+fn writing_over_with_the_lock_in_hand_refuses_a_body_that_moved_as_write_over_does() {
+    let room = root();
+    let by = crate::history::Writer::now(room.path(), None);
+    write(room.path(), "mac0-0001", "# Acta\n\nuno\n").unwrap();
+    let held = hold(room.path()).unwrap();
+
+    let kept = write_over_held(
+        &held,
+        room.path(),
+        &by,
+        "mac0-0001",
+        "# Acta\n\nventana\n",
+        &print_of_text("# Acta\n\notro\n"),
+    )
+    .unwrap();
+
+    assert!(!kept);
+    assert_eq!(read(room.path(), "mac0-0001").unwrap(), "# Acta\n\nuno\n");
+    drop(held);
+    let same = write_over(
+        room.path(),
+        &by,
+        "mac0-0001",
+        "# Acta\n\nventana\n",
+        &print_of_text("# Acta\n\notro\n"),
+    )
+    .unwrap();
+    assert!(!same);
+}
+
+#[test]
+fn writing_over_with_the_lock_in_hand_writes_back_a_body_gone_from_the_disk() {
+    let room = root();
+    let by = crate::history::Writer::now(room.path(), None);
+    let held = hold(room.path()).unwrap();
+
+    let kept = write_over_held(
+        &held,
+        room.path(),
+        &by,
+        "mac0-0009",
+        "# Nueva\n\nviene de la ventana\n",
+        &print_of_text("# Vieja\n"),
+    )
+    .unwrap();
+
+    assert!(kept);
+    assert_eq!(
+        read(room.path(), "mac0-0009").unwrap(),
+        "# Nueva\n\nviene de la ventana\n"
+    );
+}
+
+#[test]
+fn a_writer_waiting_for_the_lock_holds_the_turn_so_nobody_cuts_in_front_of_it() {
+    let room = root();
+    let theirs = taken_by_someone_else(room.path(), ".lock");
+
+    std::thread::scope(|scope| {
+        let waiting = scope.spawn(|| hold(room.path()));
+        std::thread::sleep(Duration::from_millis(100));
+
+        let turn = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .truncate(false)
+            .open(room.path().join(".lock.turn"))
+            .unwrap();
+        assert!(
+            turn.try_lock().is_err(),
+            "nothing marks the one waiting as next"
+        );
+        assert!(hold_by(room.path(), Instant::now()).is_none());
+
+        theirs.unlock().unwrap();
+        assert!(waiting.join().unwrap().is_some());
+    });
+
+    assert!(hold_by(room.path(), Instant::now()).is_some());
+}

@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use std::io::Read;
 
@@ -30,7 +31,7 @@ pub use text::{
 };
 pub use writing::{
     Change, Rewrite, amend, amend_unkept, append, edit, rewrite, rewrite_for_good, write, write_by,
-    write_over,
+    write_by_held, write_over, write_over_held,
 };
 
 const EXTENSION: &str = "md";
@@ -264,10 +265,11 @@ pub const SUMMARY_AT_MOST: usize = 2_000;
 pub const NOTES_AT_MOST: usize = 4_000;
 
 const LOCK: &str = ".lock";
+const TURN: &str = ".turn";
 /// Waiting beats refusing: the writers that queue here are a saving editor, a sync round and an
 /// agent, and every one of them holds it for a write, not for a session.
-const LOCK_WAIT_MS: u64 = 2_000;
-const LOCK_POLL_MS: u64 = 5;
+pub const LOCK_WAIT: Duration = Duration::from_millis(2_000);
+const LOCK_POLL: Duration = Duration::from_millis(5);
 
 pub struct Alone(std::fs::File);
 
@@ -279,30 +281,44 @@ impl Drop for Alone {
 
 /// For a writer that would rather carry on unheld than not write at all.
 pub fn hold(root: &Path) -> Option<Alone> {
-    hold_named(root, LOCK, LOCK_WAIT_MS)
+    hold_by(root, Instant::now() + LOCK_WAIT)
+}
+
+pub fn hold_by(root: &Path, until: Instant) -> Option<Alone> {
+    held_by(root, LOCK, until)
 }
 
 /// One writer at a time on what `name` guards in `root`, across processes; `None` once the wait runs out.
 pub fn hold_named(root: &Path, name: &str, wait_ms: u64) -> Option<Alone> {
-    std::fs::create_dir_all(root).ok()?;
+    held_by(root, name, Instant::now() + Duration::from_millis(wait_ms))
+}
 
-    let mut waited = 0;
+pub fn a_lock(leaf: &str) -> bool {
+    let named = leaf.strip_suffix(TURN).unwrap_or(leaf);
+    named == LOCK || crate::attach::LOCKS.contains(&named)
+}
+
+fn held_by(root: &Path, name: &str, until: Instant) -> Option<Alone> {
+    std::fs::create_dir_all(root).ok()?;
+    let turn = taken(&root.join(format!("{name}{TURN}")), until)?;
+    let alone = taken(&root.join(name), until);
+    drop(turn);
+    alone.map(Alone)
+}
+
+fn taken(at: &Path, until: Instant) -> Option<std::fs::File> {
     loop {
         let taken = std::fs::OpenOptions::new()
             .create(true)
             .write(true)
             .truncate(false)
-            .open(root.join(name))
+            .open(at)
             .ok()
             .filter(|file| file.try_lock().is_ok());
-        if let Some(file) = taken {
-            return Some(Alone(file));
+        if taken.is_some() || Instant::now() >= until {
+            return taken;
         }
-        if waited >= wait_ms {
-            return None;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(LOCK_POLL_MS));
-        waited += LOCK_POLL_MS;
+        std::thread::sleep(LOCK_POLL);
     }
 }
 

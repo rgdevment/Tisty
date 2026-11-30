@@ -1,4 +1,5 @@
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, TryLockError};
+use std::time::Instant;
 
 use tisty_core::witness::{self, Fact, channel};
 use tisty_core::{Op, Reading, State};
@@ -1217,20 +1218,65 @@ pub fn doc_write(
     since: Option<String>,
     turn: Option<super::turns::Turn>,
 ) -> Answer<Kept> {
-    let file = id.clone();
     caught("doc_write", || {
-        super::turns::in_turn(
-            &mut held(&session),
-            &file,
-            turn,
-            |session| written_by_hand(session, id, body, anyway, since),
-            |_| true,
-        )
+        saved(&session, id, body, anyway, since, turn)
     })?
+}
+
+pub(crate) fn saved(
+    session: &Mutex<Session>,
+    id: String,
+    body: String,
+    anyway: Option<bool>,
+    since: Option<String>,
+    turn: Option<super::turns::Turn>,
+) -> Answer<Kept> {
+    let root = held(session).paths.docs();
+    let (mut now, alone) = held_alone(session, &root)?;
+    let file = id.clone();
+    super::turns::in_turn(
+        &mut now,
+        &file,
+        turn,
+        |session| written_holding(session, Some(alone), id, body, anyway, since),
+        |_| true,
+    )
+}
+
+// The lock is waited for with the session free, and the session is never waited for with the lock in hand.
+fn held_alone<'a>(
+    session: &'a Mutex<Session>,
+    root: &std::path::Path,
+) -> Answer<(MutexGuard<'a, Session>, tisty_core::docs::Alone)> {
+    let until = Instant::now() + tisty_core::docs::LOCK_WAIT;
+    loop {
+        let alone = tisty_core::docs::hold_by(root, until)
+            .ok_or_else(|| unwritten(tisty_core::Error::AlreadyRunning))?;
+        match session.try_lock() {
+            Ok(now) => return Ok((now, alone)),
+            Err(TryLockError::Poisoned(now)) => return Ok((now.into_inner(), alone)),
+            Err(TryLockError::WouldBlock) => drop(alone),
+        }
+        let now = held(session);
+        if let Some(alone) = tisty_core::docs::hold_by(root, Instant::now()) {
+            return Ok((now, alone));
+        }
+    }
 }
 
 pub(crate) fn written_by_hand(
     session: &mut Session,
+    id: String,
+    body: String,
+    anyway: Option<bool>,
+    since: Option<String>,
+) -> Answer<Kept> {
+    written_holding(session, None, id, body, anyway, since)
+}
+
+fn written_holding(
+    session: &mut Session,
+    alone: Option<tisty_core::docs::Alone>,
     id: String,
     body: String,
     anyway: Option<bool>,
@@ -1258,10 +1304,18 @@ pub(crate) fn written_by_hand(
         false => was.as_deref().map(tisty_core::docs::print_of_text),
     };
     let print = tisty_core::docs::print_of_text(&body);
-    let wrote = match &since {
-        Some(seen) => tisty_core::docs::write_over(&root, &session.writer(), &id, &body, seen),
-        None => tisty_core::docs::write_by(&root, &session.writer(), &id, &body).map(|()| true),
+    let by = session.writer();
+    let wrote = match (&since, &alone) {
+        (Some(seen), Some(held)) => {
+            tisty_core::docs::write_over_held(held, &root, &by, &id, &body, seen)
+        }
+        (Some(seen), None) => tisty_core::docs::write_over(&root, &by, &id, &body, seen),
+        (None, Some(held)) => {
+            tisty_core::docs::write_by_held(held, &root, &by, &id, &body).map(|()| true)
+        }
+        (None, None) => tisty_core::docs::write_by(&root, &by, &id, &body).map(|()| true),
     };
+    drop(alone);
     if !wrote.map_err(unwritten)? {
         return Err(Refusal::about("documentMoved", id));
     }
@@ -1351,6 +1405,10 @@ pub fn doc_order(
 #[cfg(test)]
 #[path = "papers_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "papers_freeze_test.rs"]
+mod freeze;
 
 type Seen = (Option<String>, Vec<tisty_core::model::Tag>);
 
