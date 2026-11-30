@@ -245,6 +245,13 @@ anything else you want to say goes in the pull request. Keep it to 112
 characters at most, so the number the squash adds still fits in 120: CI refuses
 a longer one, and a commit with lines under it.
 
+Every commit is signed with an SSH or GPG key that your GitHub account lists as
+a signing key, so GitHub shows it as *Verified*. For an SSH key, that is
+`git config commit.gpgsign true`, `git config gpg.format ssh` and
+`git config user.signingkey ~/.ssh/id_ed25519.pub`. CI refuses a pull request
+with a commit GitHub could not verify; sign the ones already made with
+`git rebase --exec 'git commit --amend --no-edit -S' main` and push again.
+
 Pull requests are squashed, and the squash keeps the pull request's title, so
 that title — with the number GitHub adds after it, `(#123)` — is the subject
 that reaches `main`, and CI holds it to the same shape and the same length.
