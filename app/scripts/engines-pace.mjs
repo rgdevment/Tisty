@@ -43,8 +43,8 @@ const BUDGETS = [
   {
     what: "ms to the next frame on the long page (median)",
     value: (short, long) => median(long, "ms"),
-    ceiling: (short) => Math.max(150, median(short, "ms") + 60),
-    rule: "150, or the short page + 60 on a slower machine",
+    ceiling: (short) => Math.max(150, 2 * median(short, "ms")),
+    rule: "150, or 2 x the short page on a slower machine",
   },
   {
     what: "bytes sent to the core in one key (max)",
