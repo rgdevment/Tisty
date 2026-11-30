@@ -126,7 +126,7 @@ fn agreeing_of(session: &Session, file: &str, body: &str) -> Option<Box<Agreeing
     }))
 }
 
-fn named(id: &str) -> String {
+pub(crate) fn named(id: &str) -> String {
     assistant(id)
         .map(|one| one.name)
         .or_else(|| crate::wiring::skill_readers::reader_name(id))
@@ -659,9 +659,13 @@ pub(crate) fn card_of(
                         .map(named)
                         .collect()
                 }),
-                folder: crate::wiring::agents::folder_of(&card, &target.at)
-                    .to_string_lossy()
-                    .into_owned(),
+                folder: {
+                    let folder = crate::wiring::agents::folder_of(&card, &target.at);
+                    homes.map_or_else(
+                        || folder.to_string_lossy().into_owned(),
+                        |homes| crate::wiring::agents::shown_home(homes, folder),
+                    )
+                },
                 ..place(&opened.data, ledger, target, *piece)
             })
             .collect(),

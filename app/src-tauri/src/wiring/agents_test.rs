@@ -2271,3 +2271,43 @@ fn pausing_a_twin_agent_hands_the_shared_copy_to_that_agent_and_an_absent_one_ch
     kiro.turn("kiro", false);
     assert_eq!(owners(&kiro), ["codex"]);
 }
+
+#[test]
+fn copies_name_the_folder_and_the_readers_of_each_landing_of_a_skill() {
+    let (_tmp, homes) = seeded();
+    let copies = copies(
+        &homes,
+        &Readers::new(),
+        &card(GLOBAL, Kind::Skill, "x/SKILL.md"),
+    );
+    let folders: Vec<PathBuf> = copies.iter().map(|one| one.0.clone()).collect();
+    assert!(folders.contains(&homes.home().join(".claude").join("skills").join("x")));
+    assert!(folders.contains(&homes.home().join(".agents").join("skills").join("x")));
+    let claude = copies
+        .iter()
+        .find(|one| one.0.ends_with(Path::new(".claude/skills/x")))
+        .unwrap();
+    assert_eq!(claude.1, ["claude"]);
+    assert!(copies.iter().all(|one| !one.1.is_empty()));
+}
+
+#[test]
+fn a_rule_has_no_copies_as_a_skill_does() {
+    let (_tmp, homes) = seeded();
+    assert!(copies(&homes, &Readers::new(), &card(GLOBAL, Kind::Rule, "a.md")).is_empty());
+}
+
+#[test]
+fn shown_home_swaps_the_home_for_a_tilde_and_leaves_other_paths() {
+    let (_tmp, homes) = seeded();
+    let inside = homes.home().join(".claude").join("skills").join("x");
+    assert_eq!(
+        Path::new(&shown_home(&homes, &inside)),
+        Path::new("~").join(".claude").join("skills").join("x")
+    );
+    let outside = std::env::temp_dir().join("elsewhere").join("x");
+    assert_eq!(
+        shown_home(&homes, &outside),
+        outside.to_string_lossy().into_owned()
+    );
+}

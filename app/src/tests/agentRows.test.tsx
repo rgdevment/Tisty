@@ -196,7 +196,8 @@ describe("AGENTS in the sidebar", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Open Claude" }));
     await screen.findByRole("button", { name: "pr, 2 files" });
     const skill = skillRow();
-    expect(skill.textContent).toContain("2 files");
+    expect(skill.textContent).toContain("only Claude");
+    expect(skill.getAttribute("aria-label")).toBe("pr, 2 files");
     expect(skill.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("button", { name: "references/body.md" })).toBeNull();
     fireEvent.click(skill);

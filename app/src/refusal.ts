@@ -29,6 +29,8 @@ const KNOWN = [
   "agentNoCard",
   "agentBringSame",
   "agentNoPlace",
+  "agentSkillName",
+  "agentSkillTaken",
   "agentHookNameBad",
   "agentHookNameTaken",
   "agentHookChangedSince",

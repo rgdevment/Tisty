@@ -18,7 +18,9 @@ mod trigger;
 
 pub use agreeing::{Agreeing, Approved, Hand, agreeing};
 pub use builtin::{BUILTIN, Bundled, Locked, builtin, bundled, locked, skill_of};
-pub use card::{Card, Endings, GLOBAL, KEY, Kind, brought, doc_of, hook_doc, meant_for, rendered};
+pub use card::{
+    Card, Endings, GLOBAL, KEY, Kind, brought, doc_of, hook_doc, leveled, meant_for, rendered,
+};
 pub use found::{Found, Place, Skip, brought_in, found};
 pub use gate::{Admitted, Asked, Gate, Seen, gate, gate_holding, unclaimed};
 pub use homes::{

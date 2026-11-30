@@ -9,6 +9,7 @@ import Glyph from "./Glyph";
 import Menu, { type Choice } from "./Menu";
 import type { Anchor } from "./menuKeys";
 import SkillReaders from "./SkillReaders";
+import SkillsShort from "./SkillsShort";
 import { TistyOwnRow } from "./TistyOwn";
 import UserHookRows from "./UserHooks";
 
@@ -28,9 +29,10 @@ interface Props {
   onHooks?: () => void;
   onNewRule?: (level: string) => void;
   onNewHook?: () => void;
+  onNewSkill?: () => void;
 }
 
-function Heading({
+export function Heading({
   label,
   depth,
   step,
@@ -47,7 +49,7 @@ function Heading({
   );
 }
 
-function AddButton({
+export function AddButton({
   label,
   rowKey,
   rowOf,
@@ -156,15 +158,33 @@ export default function AgentGroupRows({
   onHooks,
   onNewRule,
   onNewHook,
+  onNewSkill,
 }: Readonly<Props>) {
   const showsRules = groups.rules.length > 0 || (!!onNewRule && groups.ruleTargets.length > 0);
   const showsHooks = groups.hooks.length > 0 || !!onNewHook;
   const tistyHooks = tistyHookLines(agents).length > 0 && !!onHooks;
   return (
     <>
-      {groups.skills.length > 0 && <Heading label="agentGroupSkills" depth={depth} step={step} />}
+      {(groups.skills.length > 0 || !!onNewSkill) && (
+        <Heading
+          label="agentGroupSkills"
+          depth={depth}
+          step={step}
+          add={
+            onNewSkill && (
+              <AddButton
+                label={t("skillNew")}
+                rowKey="skills:new"
+                rowOf={rowOf}
+                onAdd={() => onNewSkill()}
+              />
+            )
+          }
+        />
+      )}
       {groups.skills.map((one) => ("doc" in one ? paper(one.doc, depth) : skill(one.skill, depth)))}
       {groups.skills.length > 0 && <SkillReaders depth={depth} step={step} />}
+      {groups.skills.length > 0 && <SkillsShort depth={depth} step={step} />}
       {showsRules && (
         <Heading
           label="agentGroupRules"

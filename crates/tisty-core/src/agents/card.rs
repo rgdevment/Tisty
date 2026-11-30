@@ -227,6 +227,22 @@ pub fn meant_for(body: &str, computer: Option<&DeviceId>) -> Option<String> {
     ))
 }
 
+pub fn leveled(body: &str, level: &str) -> Option<String> {
+    if !front::agent_level(level) {
+        return None;
+    }
+    let card = Card {
+        level: level.to_string(),
+        ..Card::of(body)?
+    };
+    let span = front::span(body)?;
+    Some(format!(
+        "{}{}",
+        lined(&body[span.clone()], &card),
+        &body[span.end..]
+    ))
+}
+
 fn keyed(line: &str) -> bool {
     !line.starts_with([' ', '\t'])
         && line
