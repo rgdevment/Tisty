@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
+      pull-requests: read
     steps:
       # Nothing on main looks for mutants on these lines until the weekly sweep, so Mutants finishes: the rest main runs again.
       - name: Every run still going for its last commit, but Mutants
@@ -32,10 +33,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          CLOSED_AT: ${{ github.event.pull_request.closed_at }}
         run: |
+          if [ "$(gh pr view "$NUMBER" --json state --jq .state)" = "OPEN" ]; then
+            echo "the pull request was opened again, so its runs go on"
+            exit 0
+          fi
           gh run list --commit "$HEAD_SHA" --event pull_request --limit 100 \
-            --json databaseId,status,workflowName \
-            --jq '.[] | select(.status != "completed" and .workflowName != "Mutants") | .databaseId' |
+            --json databaseId,status,workflowName,createdAt \
+            --jq '.[] | select(.status != "completed" and .workflowName != "Mutants" and .createdAt <= env.CLOSED_AT) | .databaseId' |
             while read -r run; do
               gh run cancel "$run" || echo "::notice::run $run had already ended"
             done
