@@ -6,6 +6,7 @@ const NAME: &str = "tisty";
 const MANIFEST: &str = "gemini-extension.json";
 const INSTALLED: &str = ".gemini-extension-install.json";
 const ENABLEMENT: &str = "extension-enablement.json";
+const CLIENT: &str = "gemini-cli";
 
 pub fn brings_hooks(root: &Path, home: &Path) -> Result<bool, PathBuf> {
     let extensions = root.join("extensions");
@@ -18,24 +19,59 @@ pub fn brings_hooks(root: &Path, home: &Path) -> Result<bool, PathBuf> {
     let rules = rules(&extensions.join(ENABLEMENT))?;
     let settings = read(&root.join("settings.json"))?.unwrap_or(Value::Null);
     let hooks_off = settings.pointer("/hooksConfig/enabled") == Some(&Value::Bool(false));
-    Ok(!hooks_off && enabled(&rules, home))
+    Ok(!hooks_off && counts(&rules, home))
+}
+
+fn counts(rules: &[String], home: &Path) -> bool {
+    let enables_somewhere = rules.iter().any(|rule| !rule.starts_with('!'));
+    let off_everywhere = rules
+        .iter()
+        .filter_map(|rule| rule.strip_prefix('!'))
+        .any(everywhere);
+    enabled(rules, home) || enables_somewhere || !off_everywhere
+}
+
+fn everywhere(rule: &str) -> bool {
+    let Some(base) = rule.strip_suffix('*') else {
+        return false;
+    };
+    let base = slashed(base);
+    let pieces: Vec<&str> = base.split('/').filter(|one| !one.is_empty()).collect();
+    match pieces.as_slice() {
+        [] => true,
+        [drive] => drive.len() == 2 && drive.ends_with(':'),
+        _ => false,
+    }
 }
 
 fn tisty_content(extensions: &Path) -> Result<Option<PathBuf>, PathBuf> {
     let Ok(all) = std::fs::read_dir(extensions) else {
         return Ok(None);
     };
+    let mut unread = None;
     for one in all.flatten().map(|it| it.path()).filter(|it| it.is_dir()) {
         let content = linked(&one).unwrap_or_else(|| one.clone());
-        let named = read(&content.join(MANIFEST))
-            .ok()
-            .flatten()
-            .and_then(|manifest| manifest.get("name")?.as_str().map(str::to_string));
-        if named.as_deref() == Some(NAME) {
-            return Ok(Some(content));
+        match read(&content.join(MANIFEST)) {
+            Ok(said) => {
+                let named = said.and_then(|it| it.get("name")?.as_str().map(str::to_string));
+                if named.as_deref() == Some(NAME) {
+                    return Ok(Some(content));
+                }
+            }
+            Err(at) if unread.is_none() && looks_ours(&one, &content) => unread = Some(at),
+            Err(_) => {}
         }
     }
-    Ok(None)
+    unread.map_or(Ok(None), Err)
+}
+
+fn looks_ours(folder: &Path, content: &Path) -> bool {
+    let named = folder
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case(NAME));
+    let hooks = std::fs::read_to_string(content.join("hooks").join("hooks.json"))
+        .is_ok_and(|said| said.contains(NAME) && said.contains(CLIENT));
+    named || hooks
 }
 
 fn linked(folder: &Path) -> Option<PathBuf> {

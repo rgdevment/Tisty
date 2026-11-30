@@ -1039,9 +1039,8 @@ fn hooking_gemini_is_refused_while_the_extension_brings_them_and_allowed_once_it
     assert!(room.row("gemini-cli").hooks.unwrap().on);
 }
 
-fn extension_off_for_home(room: &Room) -> String {
-    let home = room.home.path().to_string_lossy().replace('\\', "/");
-    format!("{{\"tisty\":{{\"overrides\":[\"!{home}/*\"]}}}}")
+fn extension_off_for_home(_room: &Room) -> String {
+    "{\"tisty\":{\"overrides\":[\"!/*\"]}}".to_string()
 }
 
 #[test]

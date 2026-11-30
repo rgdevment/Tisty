@@ -1219,9 +1219,8 @@ fn extension_of_tisty(home: &Path, hooks: bool) -> PathBuf {
     folder
 }
 
-fn extension_off_for(home: &Path) -> String {
-    let said = home.to_string_lossy().replace('\\', "/");
-    format!("{{\"tisty\":{{\"overrides\":[\"!{said}/*\"]}}}}")
+fn extension_off_for(_home: &Path) -> String {
+    "{\"tisty\":{\"overrides\":[\"!/*\"]}}".to_string()
 }
 
 #[test]

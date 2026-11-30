@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::{brings_hooks, enabled};
+use super::{brings_hooks, counts, enabled, tisty_content};
 
 fn put(at: &Path, text: &str) {
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
@@ -37,6 +37,8 @@ fn slashed(home: &Path) -> String {
 fn off_for(home: &Path) -> String {
     format!("{{\"tisty\":{{\"overrides\":[\"!{}/*\"]}}}}", slashed(home))
 }
+
+const OFF_EVERYWHERE: &str = "{\"tisty\":{\"overrides\":[\"!/*\"]}}";
 
 fn rules(all: &[&str]) -> Vec<String> {
     all.iter().map(|one| one.to_string()).collect()
@@ -197,7 +199,14 @@ fn it_is_enabled_unless_the_enablement_file_turns_it_off_for_the_home_folder() {
     assert_eq!(room.brings(), Ok(true), "no entry for tisty");
 
     enablement(&room.root(), &off_for(&room.home()));
-    assert_eq!(room.brings(), Ok(false), "turned off for the home folder");
+    assert_eq!(
+        room.brings(),
+        Ok(true),
+        "off for the home folder but on elsewhere"
+    );
+
+    enablement(&room.root(), OFF_EVERYWHERE);
+    assert_eq!(room.brings(), Ok(false), "turned off everywhere");
 
     enablement(&room.root(), "{\"tisty\":{\"overrides\":[]}}");
     assert_eq!(room.brings(), Ok(true));
@@ -251,7 +260,14 @@ fn the_last_rule_that_applies_to_the_home_folder_wins() {
         &room.root(),
         &said([&format!("{home}/*"), &format!("!{home}/*")]),
     );
-    assert_eq!(room.brings(), Ok(false), "turned on and then off again");
+    assert_eq!(
+        room.brings(),
+        Ok(true),
+        "a rule that turns it on somewhere counts"
+    );
+
+    enablement(&room.root(), &said(["/proj/*", "!/*"]));
+    assert_eq!(room.brings(), Ok(true), "on for a path, off elsewhere");
 
     enablement(&room.root(), &said(["!/*", &format!("{home}/")]));
     assert_eq!(
@@ -381,6 +397,12 @@ fn enablement_and_settings_with_comments_are_read_normally() {
         &format!(
             "\u{feff}{{ // mine\n \"tisty\": {{ /* off */ \"overrides\": [\"!{home}/*\"] }} }}"
         ),
+    );
+    assert_eq!(room.brings(), Ok(true), "off for home only still counts");
+
+    enablement(
+        &room.root(),
+        "\u{feff}{ // mine\n \"tisty\": { /* off */ \"overrides\": [\"!/*\"] } }",
     );
     assert_eq!(room.brings(), Ok(false), "a commented rule is honored");
 
@@ -604,8 +626,114 @@ fn a_home_folder_with_letters_beyond_ascii_goes_through_the_whole_extension_chec
     assert_eq!(brings_hooks(&root, &home), Ok(true));
 
     enablement(&root, &off_for(&home));
+    assert_eq!(brings_hooks(&root, &home), Ok(true));
+
+    enablement(&root, OFF_EVERYWHERE);
     assert_eq!(brings_hooks(&root, &home), Ok(false));
 
     enablement(&root, "{\"tisty\":{\"overrides\":[\"!/jos*\"]}}");
     assert_eq!(brings_hooks(&root, &home), Ok(true));
+}
+
+fn broken(root: &Path, folder: &str, hooks: Option<&str>) -> PathBuf {
+    let at = root.join("extensions").join(folder);
+    put(&at.join("gemini-extension.json"), "{ not read");
+    if let Some(text) = hooks {
+        put(&at.join("hooks").join("hooks.json"), text);
+    }
+    at
+}
+
+const TISTY_HOOKS: &str = "{\"hooks\":{\"x\":\"tisty hook --client gemini-cli\"}}";
+
+#[test]
+fn a_broken_manifest_in_a_folder_named_tisty_names_itself() {
+    for folder in ["tisty", "Tisty", "TISTY"] {
+        let room = Room::new();
+        let at = broken(&room.root(), folder, None);
+        assert_eq!(
+            room.brings(),
+            Err(at.join("gemini-extension.json")),
+            "{folder}"
+        );
+    }
+}
+
+#[test]
+fn a_broken_manifest_whose_hooks_look_like_tistys_names_itself() {
+    let room = Room::new();
+    let at = broken(&room.root(), "renamed", Some(TISTY_HOOKS));
+    assert_eq!(room.brings(), Err(at.join("gemini-extension.json")));
+}
+
+#[test]
+fn hooks_that_tell_of_only_one_of_the_two_words_do_not_look_like_tistys() {
+    for text in ["{\"hooks\":\"tisty\"}", "{\"hooks\":\"gemini-cli\"}", "{}"] {
+        let room = Room::new();
+        broken(&room.root(), "other", Some(text));
+        assert_eq!(room.brings(), Ok(false), "{text}");
+    }
+}
+
+#[test]
+fn a_broken_manifest_that_does_not_look_like_tistys_is_skipped_and_a_valid_one_is_found() {
+    let room = Room::new();
+    broken(&room.root(), "unrelated", Some("{\"hooks\":{}}"));
+    broken(&room.root(), "bare", None);
+    assert_eq!(room.brings(), Ok(false));
+
+    let good = extension(&room.root(), "elsewhere", "tisty", true);
+    assert_eq!(room.brings(), Ok(true));
+    assert_eq!(
+        tisty_content(&room.root().join("extensions")),
+        Ok(Some(good))
+    );
+}
+
+#[test]
+fn a_valid_tisty_extension_wins_over_a_broken_one_that_looks_like_it() {
+    let room = Room::new();
+    broken(&room.root(), "tisty-old", Some(TISTY_HOOKS));
+    let good = extension(&room.root(), "tisty", "tisty", true);
+
+    assert_eq!(
+        tisty_content(&room.root().join("extensions")),
+        Ok(Some(good))
+    );
+    assert_eq!(room.brings(), Ok(true));
+}
+
+#[test]
+fn only_a_broken_one_that_looks_like_tistys_is_an_error() {
+    let room = Room::new();
+    let at = broken(&room.root(), "tisty-old", Some(TISTY_HOOKS));
+
+    assert_eq!(
+        tisty_content(&room.root().join("extensions")),
+        Err(at.join("gemini-extension.json"))
+    );
+}
+
+#[test]
+fn it_counts_when_enabled_for_home_or_enabled_somewhere_or_not_off_everywhere() {
+    let room = Room::new();
+    let home = room.home();
+    let h = slashed(&home);
+    let cases: Vec<(Vec<String>, bool)> = vec![
+        (rules(&[]), true),
+        (rules(&[&format!("!{h}/*")]), true),
+        (rules(&["!/*"]), false),
+        (rules(&["!/*", "/proj/*"]), true),
+        (rules(&["/proj/*", "!/*"]), true),
+        (rules(&["!C:/*"]), false),
+        (rules(&["!c:\\*"]), false),
+        (rules(&["!C:/*", "D:/proj/*"]), true),
+        (rules(&["!C:/Users/me/*"]), true),
+        (rules(&["!/home/*"]), true),
+        (rules(&["!/home/me/"]), true),
+        (rules(&["!/"]), true),
+    ];
+    for (all, expected) in cases {
+        assert_eq!(counts(&all, &home), expected, "{all:?}");
+    }
 }

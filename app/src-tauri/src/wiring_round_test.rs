@@ -503,10 +503,9 @@ fn extension_of_tisty(home: &Path, hooks: bool) -> PathBuf {
 }
 
 fn extension_off(home: &Path) {
-    let said = home.to_string_lossy().replace('\\', "/");
     put(
         &home.join(".gemini/extensions/extension-enablement.json"),
-        &format!("{{\"tisty\":{{\"overrides\":[\"!{said}/*\"]}}}}"),
+        "{\"tisty\":{\"overrides\":[\"!/*\"]}}",
     );
 }
 
