@@ -37,6 +37,11 @@ fn said_by(home: &Home, client: Client, moment: &str, heard: Value, at: i128) ->
     )
 }
 
+fn calls_tisty(home: &Home, client: Client, session: &str, at: i128) {
+    let heard = json!({ "session_id": session, "tool_name": "mcp__tisty__workspace_read" });
+    assert_eq!(said_by(home, client, "tool", heard, at), None);
+}
+
 fn edit(home: &Home, at: i128) {
     let heard = json!({ "session_id": "s1", "tool_name": "Edit" });
     assert_eq!(said(home, "tool", heard, at), None);
@@ -553,6 +558,7 @@ fn opencode_asks_before_write_and_bash_and_hands_back_unwritten_turns() {
 #[test]
 fn opencode_is_asked_what_it_finished_once_per_turn_right_after_a_push() {
     let home = home(LET_IN);
+    calls_tisty(&home, Client::OpenCode, "o4", 0);
     let push = json!({
         "session_id": "o4",
         "tool_name": "bash",
@@ -624,6 +630,7 @@ fn opencode_is_silent_with_the_switch_off_or_the_door_closed() {
 }
 
 const SECOND: i128 = 1_000_000_000;
+const MINUTE: i128 = 60 * SECOND;
 
 fn devin_stop(session: &str, again: bool) -> Value {
     json!({ "session_id": session, "stop_hook_active": again })
@@ -695,6 +702,7 @@ fn devin_writing_in_tisty_after_an_edit_lets_the_turn_end() {
 #[test]
 fn devin_is_told_what_it_finished_once_per_turn_right_after_a_push() {
     let home = home(LET_IN);
+    calls_tisty(&home, Client::Devin, "d5", 0);
     let push = json!({
         "session_id": "d5",
         "tool_name": "exec",
@@ -1115,4 +1123,63 @@ fn a_cwd_devin_names_wins_over_its_project_folder() {
         2,
     );
     assert_eq!(said, expected);
+}
+
+fn opencode_push(session: &str, command: &str) -> Value {
+    json!({
+        "session_id": session,
+        "tool_name": "bash",
+        "tool_input": { "command": command },
+    })
+}
+
+#[test]
+fn a_push_and_a_pull_request_two_minutes_later_in_the_same_turn_ask_once() {
+    let home = home(LET_IN);
+    let push = opencode_push("m1", "git push");
+    calls_tisty(&home, Client::OpenCode, "m1", 0);
+    let pr = opencode_push("m1", "gh pr create --fill");
+
+    let first = parsed(said_by(&home, Client::OpenCode, "shell", push, MINUTE));
+    let second = said_by(&home, Client::OpenCode, "shell", pr, 3 * MINUTE);
+
+    assert_eq!(first, json!({ "context": crate::mcp::PUBLISHED_ASK }));
+    assert_eq!(second, None);
+}
+
+#[test]
+fn a_push_asked_about_with_no_stop_asks_again_for_a_push_fifteen_minutes_later() {
+    let home = home(LET_IN);
+    let push = opencode_push("m2", "git push");
+    calls_tisty(&home, Client::OpenCode, "m2", 0);
+
+    let first = said_by(&home, Client::OpenCode, "shell", push.clone(), MINUTE);
+    let later = said_by(&home, Client::OpenCode, "shell", push, 16 * MINUTE);
+
+    assert!(first.is_some());
+    assert_eq!(
+        parsed(later),
+        json!({ "context": crate::mcp::PUBLISHED_ASK })
+    );
+}
+
+#[test]
+fn a_push_asked_about_asks_again_for_a_push_in_the_next_turn_after_a_stop() {
+    let home = home(LET_IN);
+    let push = opencode_push("m3", "git push");
+    calls_tisty(&home, Client::OpenCode, "m3", 0);
+
+    let first = said_by(&home, Client::OpenCode, "shell", push.clone(), MINUTE);
+    let ending = json!({ "session_id": "m3", "stop_hook_active": false });
+    assert_eq!(
+        said_by(&home, Client::OpenCode, "stop", ending, 2 * MINUTE),
+        None
+    );
+    let next = said_by(&home, Client::OpenCode, "shell", push, 3 * MINUTE);
+
+    assert!(first.is_some());
+    assert_eq!(
+        parsed(next),
+        json!({ "context": crate::mcp::PUBLISHED_ASK })
+    );
 }

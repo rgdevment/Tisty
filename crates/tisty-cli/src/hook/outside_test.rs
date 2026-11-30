@@ -624,3 +624,69 @@ fn an_absolute_path_in_a_project_with_a_short_name_is_project_work() {
 
     assert!(world.works(&project.join("a.rs")));
 }
+
+#[test]
+fn a_dot_folder_in_the_home_holding_git_is_project_work() {
+    let world = World::new();
+    let dotfiles = world.folder(&world.home().join(".dotfiles"), Some(".git"));
+
+    assert!(world.works(&dotfiles.join("a.sh")));
+}
+
+#[test]
+fn a_dot_folder_in_the_home_holding_git_below_it_is_project_work() {
+    let world = World::new();
+    let nvim = world.folder(&world.home().join(".config").join("nvim"), Some(".git"));
+
+    assert!(world.works(&nvim.join("init.lua")));
+}
+
+#[test]
+fn a_dot_folder_in_the_home_under_a_jujutsu_folder_is_project_work() {
+    let world = World::new();
+    let config = world.folder(&world.home().join(".config"), None);
+    std::fs::create_dir_all(config.join(".jj")).unwrap();
+    let inner = world.folder(&config.join("x"), None);
+
+    assert!(world.works(&inner.join("a.lua")));
+}
+
+#[test]
+fn a_dot_folder_in_the_home_with_only_a_manifest_is_not_project_work() {
+    let world = World::new();
+    let cargo = world.folder(
+        &world.home().join(".cargo").join("registry").join("x"),
+        Some("Cargo.toml"),
+    );
+    let vscode = world.folder(
+        &world.home().join(".vscode").join("extensions").join("x"),
+        Some("package.json"),
+    );
+
+    assert!(!world.works(&cargo.join("a.rs")));
+    assert!(!world.works(&vscode.join("a.js")));
+}
+
+#[test]
+fn an_agents_own_folder_holding_git_is_not_project_work() {
+    let world = World::new();
+    let plugin = world.folder(
+        &world.home().join(".claude").join("plugins").join("x"),
+        Some(".git"),
+    );
+    let windsurf = world.folder(
+        &world.home().join(".codeium").join("windsurf").join("x"),
+        Some(".git"),
+    );
+
+    assert!(!world.works(&plugin.join("a.md")));
+    assert!(!world.works(&windsurf.join("a.md")));
+}
+
+#[test]
+fn a_dot_folder_in_the_home_without_any_marker_is_not_project_work() {
+    let world = World::new();
+    let dotfiles = world.folder(&world.home().join(".dotfiles"), None);
+
+    assert!(!world.works(&dotfiles.join("a.sh")));
+}

@@ -337,3 +337,42 @@ fn neither_a_file_name_nor_a_folder_is_kept_anywhere_in_the_session() {
         }
     }
 }
+
+#[test]
+fn a_session_that_already_wrote_in_tisty_is_never_asked_about_a_card_of_its_own() {
+    let cache = cache();
+    let session = cache.session("s1");
+    let tool = Some("mcp__ccd_session__start_session");
+    session.mark(Mark::Wrote, 1);
+
+    let first = asked(&session, &here(), &card("own_initiative"), tool, 2);
+    let again = asked(&session, &here(), &card("own_initiative"), tool, 3);
+
+    assert_eq!(first, None);
+    assert_eq!(again, None);
+    assert_eq!(session.marks().asked, None);
+}
+
+#[test]
+fn a_session_that_wrote_in_tisty_still_has_its_files_asked_about() {
+    let cache = cache();
+    let session = cache.session("s1");
+    session.mark(Mark::Wrote, 1);
+
+    assert_eq!(ask_file(&session, "Documents", 2), Some(FILE_LEFT_OUTSIDE));
+}
+
+#[test]
+fn a_card_asked_about_before_the_session_wrote_is_not_asked_again_after_it_does() {
+    let cache = cache();
+    let session = cache.session("s1");
+    let tool = Some("mcp__ccd_session__start_session");
+
+    let first = asked(&session, &here(), &card("own_initiative"), tool, 1);
+    session.mark(Mark::Wrote, 2);
+    let later = asked(&session, &here(), &card("own_initiative"), tool, 3);
+
+    assert_eq!(first, Some(CARD_LEFT_OUTSIDE));
+    assert_eq!(later, None);
+    assert_eq!(session.marks().asked, Some(1));
+}

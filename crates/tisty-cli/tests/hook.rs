@@ -495,6 +495,12 @@ fn shell_push(client: &str, session: &str) -> Value {
     }
 }
 
+fn calls_tisty(home: &Home, client: &str, session: &str) {
+    let mut heard = stop_of(client, session);
+    heard["tool_name"] = json!("mcp__tisty__workspace_read");
+    assert_eq!(said(&home.hook(client, "tool", &heard)), "");
+}
+
 fn stop_of(client: &str, session: &str) -> Value {
     match client {
         "cursor" | "antigravity" => json!({ "conversation_id": session }),
@@ -507,6 +513,7 @@ fn stop_of(client: &str, session: &str) -> Value {
 fn claude_code_is_asked_what_it_finished_right_after_a_push_and_the_stop_does_not_ask_again() {
     let home = Home::new();
     home.person().lets_the_agent_in();
+    calls_tisty(&home, "claude-code", "s-push");
 
     let after = said(&home.hook("claude-code", "shell", &shell_push("claude-code", "s-push")));
     let told: Value = serde_json::from_str(&after).unwrap();
@@ -529,6 +536,7 @@ fn claude_code_is_asked_after_a_pull_request_is_opened_or_merged_too() {
         .enumerate()
     {
         let session = format!("s-pr-{n}");
+        calls_tisty(&home, "claude-code", &session);
         let heard = json!({ "session_id": session, "tool_name": "Bash",
                             "tool_input": { "command": command } });
         let after = said(&home.hook("claude-code", "shell", &heard));
@@ -577,6 +585,7 @@ fn the_other_clients_say_nothing_at_the_shell_and_ask_once_at_the_stop() {
         let home = Home::new();
         home.person().lets_the_agent_in();
         let session = format!("s-{client}");
+        calls_tisty(&home, client, &session);
 
         let after = said(&home.hook(client, "shell", &shell_push(client, &session)));
         assert_eq!(after, "", "{client} at the shell");
@@ -594,6 +603,7 @@ fn the_stop_after_a_push_hands_the_question_back_in_each_clients_shape() {
         let home = Home::new();
         home.person().lets_the_agent_in();
         let session = format!("s-{client}");
+        calls_tisty(&home, client, &session);
         home.hook(client, "shell", &shell_push(client, &session));
         serde_json::from_str(&stopped(&home, client, &stop_of(client, &session))).unwrap()
     };
@@ -616,6 +626,7 @@ fn a_second_push_in_the_same_session_is_asked_about_again_at_the_stop() {
     let home = Home::new();
     home.person().lets_the_agent_in();
     let session = "s-twice";
+    calls_tisty(&home, "codex", session);
     home.hook("codex", "shell", &shell_push("codex", session));
     assert!(stopped(&home, "codex", &in_session(session)).contains(PUBLISHED));
     assert_eq!(stopped(&home, "codex", &in_session(session)), "");
@@ -628,6 +639,7 @@ fn a_second_push_in_the_same_session_is_asked_about_again_at_the_stop() {
 fn a_stop_that_is_already_a_continuation_asks_about_nothing() {
     let home = Home::new();
     home.person().lets_the_agent_in();
+    calls_tisty(&home, "codex", "s-active");
     home.hook("codex", "shell", &shell_push("codex", "s-active"));
 
     let active = json!({ "session_id": "s-active", "stop_hook_active": true });
@@ -925,6 +937,7 @@ fn opencode_is_told_what_it_finished_right_after_a_push_once_and_the_stop_does_n
     let home = Home::new();
     home.person().lets_the_agent_in();
     let push = shell_push("opencode", "s-oc-push");
+    calls_tisty(&home, "opencode", "s-oc-push");
 
     let after = said(&home.hook("opencode", "shell", &push));
     let told: Value = serde_json::from_str(&after).unwrap();
@@ -1128,6 +1141,7 @@ fn devin_is_told_what_it_finished_after_an_exec_push_once() {
     home.person().lets_the_agent_in();
     let push = json!({ "session_id": "s-devin-push", "tool_name": "exec",
                        "tool_input": { "command": "git push" } });
+    calls_tisty(&home, "devin", "s-devin-push");
 
     let after = said(&home.hook("devin", "shell", &push));
     let told: Value = serde_json::from_str(&after).unwrap();
@@ -1396,6 +1410,89 @@ fn a_patch_that_touches_only_the_agents_memory_ends_quietly_but_one_in_a_repo_ha
     home.hook_in(&place, "tool", &patch(&place.repo()));
 
     assert!(is_handed_back(&home, &place, "s-patch"));
+}
+
+fn hook_at_home(
+    home: &Home,
+    place: &Place,
+    at: &std::path::Path,
+    moved_to: Option<&std::path::Path>,
+    moment: &str,
+    heard: &Value,
+) -> Output {
+    let mut command = home.tisty(&["hook", "claude-code", moment]);
+    command
+        .env("USERPROFILE", at)
+        .env("HOME", at)
+        .env("TMPDIR", &place.temp)
+        .env("TMP", &place.temp)
+        .env("TEMP", &place.temp);
+    for named in [
+        "CLAUDE_CONFIG_DIR",
+        "CODEX_HOME",
+        "COPILOT_HOME",
+        "DSH_HOME",
+        "DSH_AGENTS_HOME",
+        "GEMINI_CLI_HOME",
+    ] {
+        command.env_remove(named);
+    }
+    if let Some(folder) = moved_to {
+        command.env("CLAUDE_CONFIG_DIR", folder);
+    }
+    let mut child = command.spawn().unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(heard.to_string().as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+fn versioned_dot_folder_turn(moved: bool, session: &str) -> Output {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let fake = place.root.join("home");
+    let folder = fake.join(".claude-work");
+    if cfg!(windows) {
+        std::fs::create_dir_all(fake.join("AppData").join("Roaming")).unwrap();
+        std::fs::create_dir_all(fake.join("AppData").join("Local")).unwrap();
+    }
+    std::fs::create_dir_all(folder.join(".git")).unwrap();
+    let file = folder.join("projects").join("p").join("memory");
+    std::fs::create_dir_all(&file).unwrap();
+    let file = file.join("MEMORY.md").display().to_string();
+    let moved_to = moved.then_some(folder.as_path());
+
+    hook_at_home(
+        &home,
+        &place,
+        &fake,
+        moved_to,
+        "tool",
+        &edit_of(session, &file),
+    );
+    hook_at_home(&home, &place, &fake, moved_to, "stop", &in_session(session))
+}
+
+#[test]
+fn an_edit_inside_a_versioned_folder_moved_by_claude_config_dir_ends_quietly() {
+    let out = versioned_dot_folder_turn(true, "s-moved");
+
+    assert!(out.status.success(), "{out:?}");
+    assert!(out.stdout.is_empty(), "{out:?}");
+}
+
+#[test]
+fn the_same_versioned_dot_folder_without_claude_config_dir_hands_the_turn_back() {
+    let out = versioned_dot_folder_turn(false, "s-unmoved");
+
+    assert!(out.status.success(), "{out:?}");
+    let handed: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(handed["decision"], "block", "{handed}");
+    assert!(handed["reason"].as_str().unwrap().contains(EDITED));
 }
 
 const PICK_UP: &str = "Pick up first what this session or this folder was on";
