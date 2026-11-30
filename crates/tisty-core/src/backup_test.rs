@@ -1502,3 +1502,46 @@ fn before_joining_only_the_last_five_stay() {
     assert_eq!(kept, 5);
     assert!(!made[0].exists() && !made[1].exists() && made[6].exists());
 }
+
+#[test]
+fn the_turn_files_of_the_locks_never_travel_in_a_copy() {
+    for leaf in [
+        ".lock",
+        ".lock.turn",
+        "attachments.lock",
+        "attachments.lock.turn",
+        "bin.lock",
+        "bin.lock.turn",
+    ] {
+        for at in [format!("docs/{leaf}"), format!("store/dev_a/{leaf}")] {
+            let parts = named(Path::new(&at)).unwrap();
+            assert!(kept_out(&parts), "{at} travels");
+            assert_eq!(safe(&at), None, "{at} came back from a copy");
+        }
+    }
+    assert_eq!(
+        safe("docs/mac0-0001.md"),
+        Some(PathBuf::from("docs/mac0-0001.md"))
+    );
+}
+
+#[test]
+fn a_copy_leaves_the_turn_files_out_of_the_zip() {
+    let (_src, data) = filled("lo de siempre");
+    std::fs::write(data.join("docs/.lock.turn"), b"").unwrap();
+    std::fs::write(data.join("docs/attachments.lock.turn"), b"").unwrap();
+
+    let out = tempfile::tempdir().unwrap();
+    let file = out.path().join("tisty.zip");
+    write(&data, &file, tmp().path(), None).unwrap();
+
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(&file).unwrap()).unwrap();
+    let inside: Vec<String> = (0..zip.len())
+        .map(|n| zip.by_index(n).unwrap().name().unwrap().to_string())
+        .collect();
+
+    assert!(
+        !inside.iter().any(|one| one.ends_with(".turn")),
+        "{inside:?}"
+    );
+}

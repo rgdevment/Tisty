@@ -358,3 +358,40 @@ fn a_machine_with_nothing_to_move_says_so_before_it_starts() {
 
     assert!(!moves(&home.roots));
 }
+
+#[test]
+fn the_turn_files_of_the_locks_are_never_moved() {
+    for leaf in [
+        ".lock",
+        ".lock.turn",
+        "attachments.lock",
+        "attachments.lock.turn",
+        "bin.lock",
+        "bin.lock.turn",
+    ] {
+        assert!(passing(leaf, false), "{leaf}");
+        assert!(passing(leaf, true), "{leaf}");
+    }
+    assert!(!passing("mac0-0001.md", false));
+}
+
+#[test]
+fn a_move_leaves_the_turn_files_behind() {
+    let home = home(false);
+    wrote(&home.roots.real, "pay the bill");
+    put(&home.roots.real, "data/docs/.lock.turn", "");
+    put(&home.roots.real, "data/docs/attachments.lock.turn", "");
+    put(&home.roots.real, "data/docs/kept.md", "# Kept\n");
+
+    settle(&home.roots);
+
+    assert!(!home.roots.new.join("data/docs/.lock.turn").exists());
+    assert!(
+        !home
+            .roots
+            .new
+            .join("data/docs/attachments.lock.turn")
+            .exists()
+    );
+    assert!(home.roots.new.join("data/docs/kept.md").exists());
+}
