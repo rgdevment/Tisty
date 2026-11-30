@@ -133,9 +133,12 @@ once the change is merged, which is where a finding is read.
 track yet (`git push -u origin fix/what-it-fixes`), and open the pull request
 against this repository's `main`. Say what changes for the person using Tisty,
 how you checked it and on which system, and what you could not check: if you
-have only Windows or only macOS, say so, and CI covers the other. On your first
-pull request the checks wait for a maintainer to start them, so they show as
-waiting until then; once one of yours is merged, the next ones run on their own.
+have only Windows or only macOS, say so, and CI covers the other. The checks of
+a pull request from a fork wait for a maintainer to start them, after every
+push, so they show as waiting until then. A pull request that changes
+`.github/`, `scripts/`, `app/scripts/` or a `package.json` or
+`package-lock.json` also waits for a maintainer to read those files and label it
+`ci: read`, again after every push.
 The lines you change go through mutation testing, and a mutant that survives on
 one of them is reported in the Mutants check rather than refused.
 
