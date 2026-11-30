@@ -45,6 +45,7 @@ const NOT_HERE = {
   aside: "agentFileSyncsAside",
   hookWaiting: "agentHookWaiting",
   hookRegistered: "agentHookRegistered",
+  newer: "agentFileSyncsNewer",
 } as const;
 
 const syncsOf = (doc: AgentDoc): string => {

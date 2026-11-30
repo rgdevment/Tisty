@@ -2641,3 +2641,287 @@ fn two_rules_for_one_file_on_two_computers_wait_for_the_person_and_write_nothing
         "a backup of the other"
     );
 }
+
+const SHARED_SKILL: &str = ".agents/skills/x/SKILL.md";
+
+fn shared_readers_room() -> Room {
+    let room = room();
+    std::fs::create_dir_all(room.home.join(".dsh")).unwrap();
+    put(Path::new(&room.at(SHARED_SKILL)), "Body.\n");
+    room
+}
+
+fn rows_of(look: &Look, name: &str) -> Vec<(String, bool)> {
+    look.assistants
+        .iter()
+        .flat_map(|one| one.files.iter().map(move |file| (one.id.clone(), file)))
+        .filter(|(_, file)| file.name == name)
+        .map(|(id, file)| (id, file.held))
+        .collect()
+}
+
+fn skill_docs(room: &Room) -> usize {
+    bodies(&room.session)
+        .iter()
+        .filter(|(_, body)| Card::of(body).is_some_and(|card| card.kind == agents::Kind::Skill))
+        .count()
+}
+
+#[test]
+fn a_skill_in_the_shared_folder_read_by_codex_and_the_harness_is_shown_once_and_brought_once() {
+    let mut room = shared_readers_room();
+    let ids: Vec<&str> = room.homes.detected().iter().map(|one| one.id).collect();
+    assert!(ids.contains(&"codex") && ids.contains(&"dsh"), "{ids:?}");
+
+    let look = room.look();
+    assert_eq!(
+        rows_of(&look, "x/SKILL.md"),
+        [("codex".to_string(), false)],
+        "{look:?}"
+    );
+    let found = found_here(&room.homes);
+    assert_eq!(
+        found.iter().filter(|one| one.name == "x/SKILL.md").count(),
+        1
+    );
+
+    let brought = room.bring(&[SHARED_SKILL]);
+
+    assert_eq!(brought.made, 1);
+    assert_eq!(skill_docs(&room), 1);
+    assert_eq!(room.read(SHARED_SKILL), "Body.\n");
+}
+
+#[test]
+fn a_harness_skill_already_in_tisty_makes_the_shared_file_held_and_bringing_again_makes_nothing() {
+    let mut room = shared_readers_room();
+    room.bring(&[]);
+    doc_here(
+        &mut room,
+        "dsh",
+        agents::Kind::Skill,
+        "x/SKILL.md",
+        "Body.\n",
+    );
+
+    let look = room.look();
+    assert_eq!(
+        rows_of(&look, "x/SKILL.md"),
+        [("codex".to_string(), true)],
+        "{look:?}"
+    );
+    let takeable = takeable_with(
+        &gathered(&room.session, HERE),
+        &room.homes,
+        &found_here(&room.homes),
+        &[],
+    );
+    assert!(!takeable.contains(&room.at(SHARED_SKILL)), "{takeable:?}");
+
+    let again = room.bring(&[SHARED_SKILL]);
+
+    assert_eq!(again.made, 0);
+    assert_eq!(skill_docs(&room), 1);
+}
+
+pub(crate) fn gemini_only_room() -> Room {
+    let mut room = room();
+    for gone in [".claude", ".codex", ".copilot"] {
+        std::fs::remove_dir_all(room.home.join(gone)).unwrap();
+    }
+    put(Path::new(&room.at(".gemini/GEMINI.md")), "- remembered\n");
+    let ids: Vec<&str> = room.homes.detected().iter().map(|one| one.id).collect();
+    assert_eq!(ids, ["gemini"]);
+    room.bring(&[]);
+    room
+}
+
+#[test]
+fn a_codex_skill_is_written_into_the_shared_folder_when_only_gemini_reads_it() {
+    let mut room = gemini_only_room();
+    doc_here(
+        &mut room,
+        "codex",
+        agents::Kind::Skill,
+        "x/SKILL.md",
+        "Body.\n",
+    );
+
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+    assert_eq!(room.read(SHARED_SKILL), "Body.\n");
+    assert!(!room.home.join(".codex").exists());
+}
+
+#[test]
+fn pausing_gemini_stops_a_codex_skill_from_being_written_into_the_shared_folder() {
+    let mut room = gemini_only_room();
+    turned(&room.session, &room.homes, HERE, Some("gemini"), false).unwrap();
+    doc_here(
+        &mut room,
+        "codex",
+        agents::Kind::Skill,
+        "x/SKILL.md",
+        "Body.\n",
+    );
+
+    let told = round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+    assert!(!Path::new(&room.at(SHARED_SKILL)).exists(), "{told:?}");
+    assert!(
+        told.told.iter().any(|one| one.standing == "off"),
+        "{told:?}"
+    );
+
+    turned(&room.session, &room.homes, HERE, Some("gemini"), true).unwrap();
+    assert_eq!(room.read(SHARED_SKILL), "Body.\n");
+}
+
+#[test]
+fn keeping_the_files_side_of_a_codex_skill_only_gemini_reads_rewrites_the_document() {
+    let mut room = gemini_only_room();
+    doc_here(
+        &mut room,
+        "codex",
+        agents::Kind::Skill,
+        "x/SKILL.md",
+        "Body.\n",
+    );
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    put(Path::new(&room.at(SHARED_SKILL)), "Changed outside.\n");
+    let mut ledger = Ledger::open(room.session.paths.data(), HERE);
+    let told = round_now(&room.session, &room.homes, &mut ledger);
+    assert_eq!(told.told[0].standing, "outside", "{told:?}");
+
+    let at = room.at(SHARED_SKILL);
+    let after = kept_side(&mut room.session, &room.homes, HERE, &at, false).unwrap();
+
+    assert!(after.both.is_empty(), "{after:?}");
+    assert_eq!(room.read(SHARED_SKILL), "Changed outside.\n");
+    let docs = bodies(&room.session);
+    assert!(
+        docs.iter()
+            .any(|(_, body)| body.contains("Changed outside.")),
+        "{docs:?}"
+    );
+}
+
+#[test]
+fn a_codex_rule_is_still_not_written_while_only_gemini_is_here() {
+    let mut room = gemini_only_room();
+    doc_here(
+        &mut room,
+        "codex",
+        agents::Kind::Rule,
+        "AGENTS.md",
+        "Codex rules.\n",
+    );
+
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+    assert!(!room.home.join(".codex").exists());
+    assert!(!Path::new(&room.at(".codex/AGENTS.md")).exists());
+}
+
+#[test]
+fn identical_twins_written_first_by_the_harness_leave_the_file_alone_and_hand_it_to_the_codex_one()
+{
+    let mut room = shared_readers_room();
+    room.bring(&[]);
+    let harness = doc_here(
+        &mut room,
+        "dsh",
+        agents::Kind::Skill,
+        "x/SKILL.md",
+        "Body.\n",
+    );
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    let ledger = Ledger::open(room.session.paths.data(), HERE);
+    let at = std::path::PathBuf::from(room.at(SHARED_SKILL));
+    assert_eq!(
+        ledger.applied_at(&at).collect::<Vec<_>>(),
+        [harness.as_str()]
+    );
+
+    let codex = doc_here(
+        &mut room,
+        "codex",
+        agents::Kind::Skill,
+        "x/SKILL.md",
+        "Body.\n",
+    );
+    let told = round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+    assert!(told.both.is_empty(), "{told:?}");
+    assert!(
+        told.told.iter().all(|one| one.standing == "upToDate"),
+        "{told:?}"
+    );
+    assert_eq!(room.read(SHARED_SKILL), "Body.\n");
+    assert_eq!(room.kept(SHARED_SKILL), 0);
+    let ledger = Ledger::open(room.session.paths.data(), HERE);
+    assert_eq!(ledger.applied_at(&at).collect::<Vec<_>>(), [codex.as_str()]);
+}
+
+fn twin_pair(room: &mut Room, secondary: [&str; 2]) -> Vec<String> {
+    let mut made = Vec::new();
+    for (level, extra) in [("codex", secondary[0]), ("dsh", secondary[1])] {
+        made.push(doc_here(
+            room,
+            level,
+            agents::Kind::Skill,
+            "x/SKILL.md",
+            "Body.\n",
+        ));
+        made.push(doc_here(
+            room,
+            level,
+            agents::Kind::Skill,
+            "x/extra.md",
+            extra,
+        ));
+    }
+    made
+}
+
+#[test]
+fn identical_multi_file_twins_of_codex_and_the_harness_are_written_once_and_no_document_changes() {
+    let mut room = shared_readers_room();
+    room.bring(&[]);
+    twin_pair(&mut room, ["More.\n", "More.\n"]);
+    let before = bodies(&room.session);
+    assert_eq!(before.len(), 4);
+
+    let told = round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+    assert!(told.both.is_empty() && told.loose.is_empty(), "{told:?}");
+    assert_eq!(room.read(".agents/skills/x/SKILL.md"), "Body.\n");
+    assert_eq!(room.read(".agents/skills/x/extra.md"), "More.\n");
+    assert_eq!(bodies(&room.session), before);
+    assert_eq!(room.kept(".agents/skills/x/SKILL.md"), 0);
+    let ledger = Ledger::open(room.session.paths.data(), HERE);
+    let at = std::path::PathBuf::from(room.at(".agents/skills/x/SKILL.md"));
+    assert_eq!(ledger.applied_at(&at).count(), 1);
+    let again = round_now(
+        &room.session,
+        &room.homes,
+        &mut Ledger::open(room.session.paths.data(), HERE),
+    );
+    assert!(
+        again.told.iter().all(|one| one.standing == "upToDate"),
+        "{again:?}"
+    );
+}
+
+#[test]
+fn skill_twins_differing_in_one_byte_of_the_second_file_write_nothing_and_ask() {
+    let mut room = shared_readers_room();
+    room.bring(&[]);
+    twin_pair(&mut room, ["More.\n", "Mora.\n"]);
+    let before = bodies(&room.session);
+
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+    assert!(!Path::new(&room.at(".agents/skills/x/extra.md")).exists());
+    assert_eq!(bodies(&room.session), before);
+}

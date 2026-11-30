@@ -560,6 +560,17 @@ describe("an agent document's card", () => {
     expect(screen.queryByRole("button", { name: "Not on this computer" })).toBeNull();
   });
 
+  it("says the agent of a document is unknown to this Tisty and offers no button", () => {
+    shown(card([], { here: "newer" }));
+    expect(screen.getByRole("status").textContent).toMatch(
+      /names an agent this Tisty does not know/,
+    );
+    expect(
+      screen.queryAllByRole("button", { name: /Apply here|Not on this computer|Use «/ }),
+    ).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Go by its folder" })).toBeNull();
+  });
+
   it("keeps a declined document plain: it can only be applied, rivals or not", () => {
     shown(card([], { here: "declined", rivals: [mine("Style")] }));
     expect(screen.getByRole("status").textContent).toMatch(/You chose not to apply it/);

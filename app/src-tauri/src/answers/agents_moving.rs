@@ -8,7 +8,8 @@ use tisty_core::model::{DocId, FolderId, Kept};
 
 use super::agents_homes::{approved, earlier_elsewhere, kept_of, read, under};
 use super::agents_sync::{docs_in, gated, here, root_of, tree};
-use crate::wiring::agents::Homes;
+use crate::wiring::agents::{self as places, Homes};
+use crate::wiring::shared_skills;
 use crate::{Answer, Refusal, Session, held};
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -208,18 +209,14 @@ fn read_here(homes: Option<&Homes>, ledger: &Ledger, card: &Card) -> bool {
     let Some(homes) = homes else {
         return false;
     };
-    let mut readers = homes
-        .detected()
-        .into_iter()
-        .filter(|one| ledger.syncs(one.id));
     match card.level == GLOBAL {
-        true => readers.next().is_some(),
-        false => readers.any(|one| one.id == card.level),
+        true => homes.detected().into_iter().any(|one| ledger.syncs(one.id)),
+        false => places::reader_of(homes, card).is_some_and(|id| ledger.syncs(id)),
     }
 }
 
 fn same_place(one: &Card, other: &Card) -> bool {
-    if one.address() == other.address() {
+    if shared_skills::address(one) == shared_skills::address(other) {
         return true;
     }
     let skills = one.kind == Kind::Skill && other.kind == Kind::Skill;

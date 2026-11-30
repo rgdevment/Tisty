@@ -68,6 +68,7 @@ const HERE_SAID = {
   apart: "agentHereApart",
   contested: "agentHereContested",
   aside: "agentHereAside",
+  newer: "agentHereNewer",
 } as const;
 
 // What keeps this computer from writing the document, and what the person can do about it here.

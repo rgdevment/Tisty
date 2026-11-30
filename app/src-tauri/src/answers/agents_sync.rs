@@ -8,6 +8,7 @@ use tisty_core::{Op, State};
 
 use super::agents_homes::{self, Rooms, subfolders_made};
 use crate::wiring::agents::{self as places, ASSISTANTS, GLOBAL_FOLDER, Homes, Placed};
+use crate::wiring::shared_skills;
 use crate::{Answer, Refusal, Session, held, signing};
 
 // Past 2,000 lines a side the line matcher gives up, and every line would read as changed.
@@ -201,7 +202,7 @@ fn addresses(bodies: &[(String, String)], gate: &Gate) -> BTreeSet<String> {
     bodies
         .iter()
         .filter(|(file, _)| stands(file))
-        .filter_map(|(_, body)| Card::of(body).map(|card| card.address()))
+        .filter_map(|(_, body)| Card::of(body).map(|card| shared_skills::address(&card)))
         .collect()
 }
 
@@ -250,14 +251,16 @@ pub struct Look {
 }
 
 fn address_of(one: &Found) -> String {
-    format!("{}/{}/{}", one.assistant, one.kind.word(), one.name)
+    shared_skills::address_of(&one.assistant, one.kind, &one.name)
 }
 
 pub(crate) fn found_here(homes: &Homes) -> Vec<Found> {
+    let mut skills = BTreeSet::new();
     let spots: Vec<agents::Place> = homes
         .detected()
         .into_iter()
         .flat_map(|one| places::spots(homes, one))
+        .filter(|one| one.kind != Kind::Skill || skills.insert(agents::path_key(&one.at)))
         .collect();
     agents::found(&spots)
 }
@@ -695,7 +698,7 @@ pub fn compared(tisty: &[u8], file: &[u8]) -> Vec<Line> {
 
 fn own_alone(target: &Target) -> bool {
     match target.pieces.as_slice() {
-        [one] => one.card().level == target.assistant,
+        [one] => places::own(one.card(), &target.assistant),
         _ => false,
     }
 }
@@ -1166,7 +1169,7 @@ fn adopted_as_they_stand(session: &Session, homes: &Homes, ledger: &mut Ledger) 
             .target
             .pieces
             .iter()
-            .find(|piece| piece.card().level == one.target.assistant);
+            .find(|piece| places::own(piece.card(), &one.target.assistant));
         if let Some(piece) = own {
             agents::adopted(ledger, &one.target, piece.file());
         }

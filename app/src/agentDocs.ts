@@ -52,7 +52,8 @@ export type Here =
   | "aside"
   | "away"
   | "hookWaiting"
-  | "hookRegistered";
+  | "hookRegistered"
+  | "newer";
 
 export interface Proposal {
   readonly print: string;

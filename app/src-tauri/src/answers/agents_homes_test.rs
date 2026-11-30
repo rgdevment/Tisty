@@ -2067,3 +2067,103 @@ fn another_device_on_this_very_build_is_not_an_earlier_tisty_whatever_its_number
     assert!(earlier.contains(&below) && earlier.contains(&unknown));
     assert!(!earlier.contains(&me(&room)));
 }
+
+#[test]
+fn a_document_of_a_level_this_tisty_does_not_know_stays_at_the_root_where_it_was_dropped() {
+    let mut room = room();
+    room.bring(&[]);
+    let file = doc_here(&mut room, "kiro", Kind::Skill, "x/SKILL.md", "Body.\n");
+
+    assert_eq!(into_room_of(&room, &file, root(&room)), None);
+    let known = doc_here(&mut room, "claude", Kind::Rule, "rules/all.md", "All.\n");
+    assert!(into_room_of(&room, &known, root(&room)).is_some());
+}
+
+#[test]
+fn a_document_of_a_level_this_tisty_does_not_know_is_written_by_hand_and_its_card_says_newer() {
+    let mut room = room();
+    room.bring(&[]);
+    let file = doc_here(
+        &mut room,
+        "kiro",
+        Kind::Skill,
+        "x/SKILL.md",
+        "Body.
+",
+    );
+    let body = read(&room.session, &file).unwrap();
+
+    crate::answers::papers::written_by_hand(
+        &mut room.session,
+        file.clone(),
+        body.replace("Body.", "Mine."),
+        None,
+        None,
+    )
+    .unwrap();
+
+    assert!(read(&room.session, &file).unwrap().contains("Mine."));
+    let card = crate::answers::agent_docs::card_of(&room.session, Some(&room.homes), HERE, &file)
+        .unwrap()
+        .unwrap();
+    assert_eq!(serde_json::to_value(card).unwrap()["here"], "newer");
+}
+
+#[test]
+fn typing_a_known_level_through_an_unknown_one_writes_every_time_and_never_moves_it_to_global() {
+    let mut room = room();
+    room.bring(&[]);
+    let file = doc_here(
+        &mut room,
+        "claude",
+        Kind::Rule,
+        "rules/all.md",
+        "All.
+",
+    );
+    let global = sub_of(&room, "Global");
+    let start = kept(&room, &file).folder;
+    let mut body = read(&room.session, &file).unwrap();
+
+    for level in ["cl", "cod", "codex"] {
+        body = body.replacen(
+            &format!("agent: {}/", card_of(&room, &file).level),
+            &format!("agent: {level}/"),
+            1,
+        );
+        crate::answers::papers::written_by_hand(
+            &mut room.session,
+            file.clone(),
+            body.clone(),
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(card_of(&room, &file).level, level);
+        let folder = kept(&room, &file).folder;
+        assert_ne!(folder, Some(global), "{level}");
+        assert_eq!(folder, start, "{level}");
+    }
+}
+
+#[test]
+fn a_document_of_a_known_level_is_written_by_hand_and_its_card_never_says_newer() {
+    let mut room = room();
+    room.bring(&[]);
+    let file = doc_here(&mut room, "claude", Kind::Rule, "rules/all.md", "All.\n");
+    let body = read(&room.session, &file).unwrap();
+
+    crate::answers::papers::written_by_hand(
+        &mut room.session,
+        file.clone(),
+        body.replace("All.", "Mine."),
+        None,
+        None,
+    )
+    .unwrap();
+
+    let card = crate::answers::agent_docs::card_of(&room.session, Some(&room.homes), HERE, &file)
+        .unwrap()
+        .unwrap();
+    assert_ne!(serde_json::to_value(card).unwrap()["here"], "newer");
+}

@@ -8,6 +8,7 @@ use tisty_core::{Op, State};
 
 use super::agents_sync::{docs_in, gated, refused, rewritten, root_of, tree};
 use crate::wiring::agents::{self as places, GLOBAL_FOLDER, Homes};
+use crate::wiring::shared_skills;
 use crate::{Answer, Refusal, Session, signing};
 
 pub(crate) const SINCE: &str = "1.50.2";
@@ -96,7 +97,7 @@ impl Rooms {
     }
 
     pub(crate) fn of_assistant(&mut self, state: &State, level: &str) -> FolderId {
-        let name = places::assistant(level).map_or(GLOBAL_FOLDER, |one| one.name);
+        let name = places::room_of(level).unwrap_or(GLOBAL_FOLDER);
         self.room(state, self.own, name)
     }
 }
@@ -211,7 +212,7 @@ pub(crate) fn into_room(
     let root = root_of(state).filter(|root| folder == Some(*root))?;
     let kept = state.docs.get(&id)?;
     let card = Card::of(&read(session, &kept.file).ok()?)?;
-    let name = places::assistant(&card.level).map_or(GLOBAL_FOLDER, |one| one.name);
+    let name = places::room_of(&card.level)?;
     let mut ops = Vec::new();
     let room = agents::room(state, &mut ops, root, name);
     Some((room, ops))
@@ -388,7 +389,10 @@ fn went_home(session: &mut Session, root: FolderId, me: &DeviceId, file: &str) -
     let (id, folder) = (kept.id, kept.folder);
     let body = read(session, file)?;
     let halfway = Card::of(&body).is_some_and(|card| card.computer.as_ref() == Some(me));
-    let Some(card) = Card::of(&body).filter(|_| halfway || approved(kept, &body)) else {
+    let Some(card) = Card::of(&body)
+        .filter(|_| halfway || approved(kept, &body))
+        .filter(|card| places::room_of(&card.level).is_some())
+    else {
         return Ok(true);
     };
     if !halfway {
@@ -529,11 +533,13 @@ fn file_kept(
 }
 
 fn own_of(session: &Session, ledger: &Ledger, me: &DeviceId, one: &Orphan) -> Option<String> {
-    let address = format!("{}/{}/{}", one.level, one.kind.word(), one.name);
+    let address = shared_skills::address_of(one.level, one.kind, &one.name);
     gated(session, ledger)
         .admitted()
         .iter()
-        .find(|it| it.card().computer.as_ref() == Some(me) && it.card().address() == address)
+        .find(|it| {
+            it.card().computer.as_ref() == Some(me) && shared_skills::address(it.card()) == address
+        })
         .map(|it| it.file().to_string())
 }
 

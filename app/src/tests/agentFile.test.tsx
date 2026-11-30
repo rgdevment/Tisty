@@ -158,6 +158,7 @@ describe("what the agent file panel says", () => {
     expect(syncs({ here: "apart" })).toBe("No: its folder and its text say different computers");
     expect(syncs({ here: "contested" })).toBe("Waits for you to choose");
     expect(syncs({ here: "aside" })).toBe("No: another one rules here");
+    expect(syncs({ here: "newer" })).toBe("No: its agent is unknown to this Tisty");
     expect(syncs({ here: "away" })).toBe("No");
   });
 

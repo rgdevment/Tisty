@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 
 use tisty_core::agents::{self, Card, GLOBAL, Gate, Kind, Ledger, Place as Spot, Target};
 
+use super::shared_skills;
+
 pub const ICON: &str = tisty_core::agents::ICON;
 pub const HUE: &str = "purple";
 pub const FOLDER: &str = tisty_core::agents::FOLDER;
@@ -81,6 +83,13 @@ pub const ASSISTANTS: [Assistant; 6] = [
 
 pub fn assistant(id: &str) -> Option<&'static Assistant> {
     ASSISTANTS.iter().find(|one| one.id == id)
+}
+
+pub fn room_of(level: &str) -> Option<&'static str> {
+    match level == GLOBAL {
+        true => Some(GLOBAL_FOLDER),
+        false => assistant(level).map(|one| one.name),
+    }
 }
 
 /// The one rules file an assistant reads, when it reads no folder of rules beside it.
@@ -373,16 +382,39 @@ fn landings(homes: &Homes, card: &Card) -> Vec<Landing> {
             false => Vec::new(),
         };
     };
-    let here = detected.iter().any(|known| known.id == one.id);
+    let Some(reader) = reader(homes, &detected, card, one) else {
+        return Vec::new();
+    };
     target_of(homes, card)
-        .filter(|_| here)
         .map(|(root, at)| Landing {
-            assistant: one.id,
+            assistant: reader,
             root,
             at,
         })
         .into_iter()
         .collect()
+}
+
+fn reader(
+    homes: &Homes,
+    detected: &[&'static Assistant],
+    card: &Card,
+    one: &'static Assistant,
+) -> Option<&'static str> {
+    if detected.iter().any(|known| known.id == one.id) {
+        return Some(one.id);
+    }
+    shared_skills::shared(card)
+        .then(|| homes.shared_owner(detected))
+        .flatten()
+}
+
+pub fn reader_of(homes: &Homes, card: &Card) -> Option<&'static str> {
+    reader(homes, &homes.detected(), card, assistant(&card.level)?)
+}
+
+pub fn own(card: &Card, assistant: &str) -> bool {
+    card.level == assistant || shared_skills::shared(card)
 }
 
 fn shipped_landings(homes: &Homes, card: &Card) -> Vec<Landing> {
@@ -469,11 +501,14 @@ fn unit_of(card: &Card, at: &Path) -> String {
 }
 
 /// Whose file it is: the files of one skill stand together, any other document stands alone.
-fn source_of(file: &str, card: &Card) -> String {
+fn source_of(file: &str, card: &Card, alike: &BTreeSet<String>) -> String {
+    let level = match alike.contains(file) {
+        true => shared_skills::LEVEL,
+        false => card.level.as_str(),
+    };
     match card.kind {
         Kind::Skill => format!(
-            "{}/{}/{}",
-            card.level,
+            "{level}/{}/{}",
             card.computer.as_ref().map_or("", |one| one.0.as_str()),
             agents::skill_of(&card.name).to_lowercase()
         ),
@@ -486,6 +521,7 @@ type Sources = BTreeMap<String, BTreeSet<String>>;
 fn claims<'a>(
     homes: &Homes,
     docs: impl Iterator<Item = (&'a str, &'a Card)>,
+    alike: &BTreeSet<String>,
 ) -> BTreeMap<String, Sources> {
     let mut units: BTreeMap<String, Sources> = BTreeMap::new();
     for (file, card) in docs.filter(|(file, _)| !agents::builtin(file)) {
@@ -493,7 +529,7 @@ fn claims<'a>(
             units
                 .entry(unit_of(card, &one.at))
                 .or_default()
-                .entry(source_of(file, card))
+                .entry(source_of(file, card, alike))
                 .or_default()
                 .insert(file.to_string());
         }
@@ -524,7 +560,7 @@ pub fn sides(homes: &Homes, gate: &Gate, file: &str) -> Sides {
         mine: BTreeSet::from([file.to_string()]),
         ..Sides::default()
     };
-    for (place, sources) in claims(homes, standing) {
+    for (place, sources) in claims(homes, standing, &shared_skills::alike(gate)) {
         let Some(source) = sources
             .iter()
             .find(|(_, files)| files.contains(file))
@@ -606,7 +642,10 @@ fn stand(ledger: &Ledger, written: &Written, place: &str, sources: &Sources) -> 
 }
 
 #[derive(Debug, Default)]
-pub struct Stands(BTreeMap<String, Stand>);
+pub struct Stands {
+    places: BTreeMap<String, Stand>,
+    alike: BTreeSet<String>,
+}
 
 pub fn stands(homes: &Homes, gate: &Gate, ledger: &Ledger) -> Stands {
     let admitted = gate
@@ -615,14 +654,15 @@ pub fn stands(homes: &Homes, gate: &Gate, ledger: &Ledger) -> Stands {
         .filter(|one| one.card().kind != Kind::Memory)
         .map(|one| (one.file(), one.card()));
     let written = written(ledger);
-    let all = claims(homes, admitted)
+    let alike = shared_skills::alike(gate);
+    let places = claims(homes, admitted, &alike)
         .into_iter()
         .map(|(place, sources)| {
             let stand = stand(ledger, &written, &place, &sources);
             (place, stand)
         })
         .collect();
-    Stands(all)
+    Stands { places, alike }
 }
 
 /// How a document let in here stands in the places it would write.
@@ -637,11 +677,11 @@ pub fn stance(homes: &Homes, gate: &Gate, ledger: &Ledger, file: &str) -> Stance
     let Some(card) = gate.card_here(file) else {
         return Stance::Goes;
     };
-    let source = source_of(file, card);
     let stands = stands(homes, gate, ledger);
+    let source = source_of(file, card, &stands.alike);
     let here: Vec<&Stand> = landings(homes, card)
         .iter()
-        .filter_map(|one| stands.0.get(&unit_of(card, &one.at)))
+        .filter_map(|one| stands.places.get(&unit_of(card, &one.at)))
         .collect();
     let aside = |one: &&Stand| matches!(one, Stand::Goes(it) if *it != source);
     if here.contains(&&Stand::Asks) {
@@ -656,12 +696,12 @@ pub fn stance(homes: &Homes, gate: &Gate, ledger: &Ledger, file: &str) -> Stance
 impl Stands {
     /// Whether another document was chosen over this one for what it once wrote at this path.
     pub fn aside_at(&self, homes: &Homes, card: &Card, file: &str, at: &Path) -> bool {
-        let source = source_of(file, card);
+        let source = source_of(file, card, &self.alike);
         landings(homes, card)
             .iter()
             .filter(|one| agents::same_file(&one.at, at))
             .any(|one| {
-                let stand = self.0.get(&unit_of(card, &one.at));
+                let stand = self.places.get(&unit_of(card, &one.at));
                 matches!(stand, Some(Stand::Goes(it)) if *it != source)
             })
     }
@@ -671,7 +711,7 @@ impl Stands {
         landings(homes, card)
             .iter()
             .filter(|one| agents::same_file(&one.at, at))
-            .any(|one| self.0.get(&unit_of(card, &one.at)) == Some(&Stand::Asks))
+            .any(|one| self.places.get(&unit_of(card, &one.at)) == Some(&Stand::Asks))
     }
 }
 
@@ -682,9 +722,12 @@ pub fn placed(
     plugged: &BTreeSet<&'static str>,
 ) -> Vec<Placed> {
     let applied = ledger.applied();
-    let mut pieces: Vec<&agents::Admitted> = gate.admitted().iter().collect();
-    pieces.sort_by_key(|one| (!applied.contains(one.file()), one.file()));
     let stands = stands(homes, gate, ledger);
+    let spare = |one: &agents::Admitted| {
+        stands.alike.contains(one.file()) && one.card().level != shared_skills::LEVEL
+    };
+    let mut pieces: Vec<&agents::Admitted> = gate.admitted().iter().collect();
+    pieces.sort_by_key(|one| (spare(one), !applied.contains(one.file()), one.file()));
     let mut out: BTreeMap<String, (Placed, bool)> = BTreeMap::new();
     // The same skill brought twice is one skill, never written twice.
     let mut seen = BTreeSet::new();
@@ -699,9 +742,9 @@ pub fn placed(
             if !homes.within(&one.at) || (shipped && plugged.contains(one.assistant)) {
                 continue;
             }
-            let source = source_of(piece.file(), card);
+            let source = source_of(piece.file(), card, &stands.alike);
             let stand = stands
-                .0
+                .places
                 .get(&unit_of(card, &one.at))
                 .filter(|_| !shipped && card.kind != Kind::Memory);
             if matches!(stand, Some(Stand::Goes(it)) if *it != source) {

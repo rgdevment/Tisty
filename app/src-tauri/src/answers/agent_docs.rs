@@ -604,7 +604,10 @@ pub(crate) fn card_of(
             .iter()
             .map(|one| named_doc(session, one))
             .collect(),
-        here: here_word(opened.here, agreed_here(session, file), opened.stance),
+        here: match crate::wiring::agents::room_of(&card.level) {
+            Some(_) => here_word(opened.here, agreed_here(session, file), opened.stance),
+            None => "newer",
+        },
         print: opened.print,
         places: opened
             .places

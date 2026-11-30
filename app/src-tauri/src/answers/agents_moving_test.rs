@@ -5,8 +5,8 @@ use crate::answers::agents_homes::tests::{
     named, root, runs,
 };
 use crate::answers::agents_sync::tests::{
-    HERE, Room, doc_here, doc_of_file, every_agent_file, file_brought_from, loose, proposed, room,
-    sub_of,
+    HERE, Room, doc_here, doc_of_file, every_agent_file, file_brought_from, gemini_only_room,
+    loose, proposed, room, sub_of,
 };
 use crate::answers::agents_sync::{bodies, round_here};
 
@@ -445,4 +445,82 @@ fn a_move_from_another_computer_leaves_this_computers_file_written_and_its_own()
 fn computer_of_file(room: &Room, file: &str) -> Option<DeviceId> {
     let kept = kept_of(&room.session, file).unwrap();
     agents::computer_of(&room.session.state, kept.folder)
+}
+
+fn card_of(level: &str, name: &str) -> Card {
+    Card::of(
+        &agents::doc_of(
+            level,
+            Kind::Skill,
+            name,
+            b"x
+",
+        )
+        .unwrap(),
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_codex_skill_moved_here_where_only_gemini_reads_the_shared_folder_is_not_unread() {
+    let mut room = gemini_only_room();
+    let file = doc_here(
+        &mut room,
+        "codex",
+        Kind::Skill,
+        "x/SKILL.md",
+        "Body.
+",
+    );
+    let mine = my_folder(&room);
+
+    let moving = doc_moved(&room, &file, mine).unwrap();
+    assert_eq!(heres(&moving), [Here::Keeps]);
+    moved_for_real(&mut room, &file, mine);
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+    assert_eq!(
+        room.read(".agents/skills/x/SKILL.md"),
+        "Body.
+"
+    );
+}
+
+#[test]
+fn a_codex_skill_moved_here_with_no_reader_of_the_shared_folder_is_unread() {
+    let mut room = room();
+    std::fs::remove_dir_all(room.home.join(".claude")).unwrap();
+    std::fs::remove_dir_all(room.home.join(".codex")).unwrap();
+    std::fs::remove_dir_all(room.home.join(".copilot")).unwrap();
+    std::fs::create_dir_all(room.home.join(".qwen")).unwrap();
+    room.bring(&[]);
+    let file = doc_here(
+        &mut room,
+        "codex",
+        Kind::Skill,
+        "x/SKILL.md",
+        "Body.
+",
+    );
+    let mine = my_folder(&room);
+
+    let moving = doc_moved(&room, &file, mine).unwrap();
+
+    assert_eq!(heres(&moving), [Here::Unread]);
+}
+
+#[test]
+fn a_codex_skill_and_a_harness_skill_of_the_same_name_are_the_same_place() {
+    assert!(same_place(
+        &card_of("codex", "x/SKILL.md"),
+        &card_of("dsh", "x/SKILL.md")
+    ));
+    assert!(!same_place(
+        &card_of("codex", "x/SKILL.md"),
+        &card_of("dsh", "y/SKILL.md")
+    ));
+    assert!(!same_place(
+        &card_of("codex", "x/SKILL.md"),
+        &card_of("claude", "x/SKILL.md")
+    ));
 }
