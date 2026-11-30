@@ -337,7 +337,7 @@ title: claude · CLAUDE.md
 
 The first value has three parts, separated by `/`:
 
-- **The level**: `global`, or an agent: `claude`, `codex`, `copilot`, `gemini` or `cursor`.
+- **The level**: `global`, or an agent: `claude`, `codex`, `copilot`, `gemini`, `cursor` or `dsh`, for DeepSeek Harness. A level this Tisty does not know, such as one a newer Tisty wrote, is written nowhere: the document stays where it is, and its card says «Its agent: line names an agent this Tisty does not know, so nothing writes it here. Check the line, or update Tisty if a newer one wrote it.».
 - **The kind**: `rule`, `skill`, `memory` or `hook`. A `hook` is always of level `global` and also carries its `hook-` lines, as [[Hooks and skills|Hooks-and-Skills]] tells.
 - **The name**: the file's path inside the agent's folder, such as `CLAUDE.md`, `rules/style.md` or `pr/SKILL.md`.
 
@@ -452,6 +452,8 @@ The `SKILL.md`'s own properties stay out of the text: its `name` is the card's n
 
 **One agent's skill** goes in that agent's folder, and is written only to its skills folder.
 
+**A skill of Codex or of DeepSeek Harness** goes in `~/.agents/skills`, the folder both read, so it is written whenever an agent that reads that folder is on this computer, even without Codex: Copilot, Gemini, DeepSeek Harness or Cursor. Its own agent writes it when it is here, Codex for a Codex skill and DeepSeek Harness for its own; if not, the first of them that is here does, and pausing the one that writes it holds it. A Codex rule still waits for Codex. The same skill as Codex's and as DeepSeek Harness's is one skill: in the list it shows once, under Codex when Codex is here, and comes in once; two documents of it that say the same, file for file, are written once and ask nothing, and if they differ in a single byte, Tisty asks which one rules, as [If two documents go to the same file](#if-two-documents-go-to-the-same-file) tells.
+
 ### Tisty's skills in Global
 
 Tisty brings three skills of its own, `tisty`, `consolidate` and `next-agent`, that teach your agents to work with it. They are not Agents documents: they live inside the app and have their own yes, **Turn on here**, which needs no Agents folder. [[Hooks and skills|Hooks-and-Skills]] tells it whole.
@@ -513,7 +515,7 @@ A document in Agents does not look like one more document. It opens **for readin
 | **File copies** | How many this computer keeps, whether the original is there, and **See** to open them in the **History** | 3 on this computer, with the original · See, or None yet |
 | **Format** | Markdown, or the script's kind; how its lines end, and the marks it keeps | Markdown · LF, or PY · CRLF · BOM |
 | **Last written** | When the file last changed | today, 19:37 |
-| **Syncs on this computer** | Whether Tisty keeps it up to date here | Yes; Yes, except Codex (paused); Tisty only reads it; No, Agents does not sync; No: it waits for «Apply here»; No: its text waits for your approval; No: another computer's; Waits for you to choose, or No: another one rules here, when [two documents go to the same file](#if-two-documents-go-to-the-same-file); No: its folder and its text say different computers. With a proposal waiting, it adds «an agent's change waits for your approval» |
+| **Syncs on this computer** | Whether Tisty keeps it up to date here | Yes; Yes, except Codex (paused); Tisty only reads it; No, Agents does not sync; No: it waits for «Apply here»; No: its text waits for your approval; No: another computer's; Waits for you to choose, or No: another one rules here, when [two documents go to the same file](#if-two-documents-go-to-the-same-file); No: its folder and its text say different computers; No: its agent is unknown to this Tisty. With a proposal waiting, it adds «an agent's change waits for your approval» |
 | **Shared** | Only when the document has a live shared link: whether it can be read or edited, and **See** shows the links with their copy button and the usual actions, such as **Stop sharing**. See [Sharing](Documents#sharing) | Read only · See |
 | **The file's properties** | The other keys of its heading, in small key and value rows. When there are too many, or they are too long to read as fields, they show as written | `disable-model-invocation` true; `applyTo` `**/*.rs` |
 

@@ -337,7 +337,7 @@ title: claude · CLAUDE.md
 
 El primer valor tiene tres partes, separadas por `/`:
 
-- **El nivel**: `global`, o un agente: `claude`, `codex`, `copilot`, `gemini` o `cursor`.
+- **El nivel**: `global`, o un agente: `claude`, `codex`, `copilot`, `gemini`, `cursor` o `dsh`, para DeepSeek Harness. Un nivel que este Tisty no conoce, como uno que escribió un Tisty más nuevo, no se escribe en ningún lado: el documento queda donde está, y su ficha dice «Su línea agent: nombra un agente que este Tisty no conoce, así que aquí no se escribe en ningún lado. Revisa la línea, o actualiza Tisty si lo escribió uno más nuevo.».
 - **El tipo**: `rule`, `skill`, `memory` o `hook`. Un `hook` es siempre de nivel `global` y lleva además sus líneas `hook-`, como cuenta [[Hooks y skills|Hooks-y-skills]].
 - **El nombre**: la ruta del archivo dentro de la carpeta del agente, como `CLAUDE.md`, `rules/estilo.md` o `pr/SKILL.md`.
 
@@ -452,6 +452,8 @@ Las propiedades propias del `SKILL.md` no ocupan el texto: su `name` es el nombr
 
 **Una skill de un agente** va en la carpeta de ese agente, y se escribe solo en su carpeta de skills.
 
+**Una skill de Codex o de DeepSeek Harness** va en `~/.agents/skills`, la carpeta que leen los dos, así que se escribe siempre que haya en este equipo un agente que lea esa carpeta, aunque no esté Codex: Copilot, Gemini, DeepSeek Harness o Cursor. La escribe su propio agente si está aquí, Codex para una skill de Codex y DeepSeek Harness para una suya; si no, el primero de ellos que está aquí, y poner en pausa al que la escribe la detiene. Una regla de Codex sigue esperando a Codex. La misma skill como de Codex y como de DeepSeek Harness es una sola skill: en la lista aparece una vez, bajo Codex si Codex está, y se trae una vez; dos documentos de ella que dicen lo mismo, archivo por archivo, se escriben una vez y no preguntan nada, y si difieren en un solo byte, Tisty pregunta cuál manda, como cuenta [Si dos documentos van al mismo archivo](#si-dos-documentos-van-al-mismo-archivo).
+
 ### Las skills de Tisty en Global
 
 Tisty trae tres skills propias, `tisty`, `consolidate` y `next-agent`, que les enseñan a tus agentes a trabajar con él. No son documentos de Agentes: viven dentro de la app y tienen su propio sí, **Encender en este equipo**, que no necesita esta carpeta. Lo cuenta entero [[Hooks y skills|Hooks-y-skills]].
@@ -513,7 +515,7 @@ Un documento de Agentes no se ve como un documento más. Se abre **para leer**, 
 | **Copias del archivo** | Cuántas guarda este equipo, si está el original, y **Ver** para abrirlas en el **Historial** | 3 en este equipo, con el original · Ver, o Ninguna todavía |
 | **Formato** | Markdown, o el tipo del script; cómo terminan sus líneas, y las marcas que conserva | Markdown · LF, o PY · CRLF · BOM |
 | **Última escritura** | Cuándo cambió el archivo por última vez | hoy, 19:37 |
-| **Sincroniza en este equipo** | Si Tisty lo mantiene al día aquí | Sí; Sí, salvo Codex (en pausa); Tisty solo lo lee; No, Agentes no se sincroniza; No: espera «Aplicar aquí»; No: su texto espera tu aprobación; No: es de otro equipo; Espera que elijas, o No: aquí manda otro, cuando [dos documentos van al mismo archivo](#si-dos-documentos-van-al-mismo-archivo); No: su carpeta y su texto dicen equipos distintos. Con una propuesta esperando, se suma «un cambio propuesto por un agente espera tu aprobación» |
+| **Sincroniza en este equipo** | Si Tisty lo mantiene al día aquí | Sí; Sí, salvo Codex (en pausa); Tisty solo lo lee; No, Agentes no se sincroniza; No: espera «Aplicar aquí»; No: su texto espera tu aprobación; No: es de otro equipo; Espera que elijas, o No: aquí manda otro, cuando [dos documentos van al mismo archivo](#si-dos-documentos-van-al-mismo-archivo); No: su carpeta y su texto dicen equipos distintos; No: este Tisty no conoce su agente. Con una propuesta esperando, se suma «un cambio propuesto por un agente espera tu aprobación» |
 | **Compartido** | Solo si el documento tiene un enlace compartido activo: si se puede leer o editar, y **Ver** muestra los enlaces con su botón para copiarlos y las acciones de siempre, como **Dejar de compartir**. Lo cuenta [Compartir](Documentos#compartir) | Solo leer · Ver |
 | **Las propiedades del archivo** | Las otras claves de su encabezado, en filas chicas de clave y valor. Si son demasiadas o muy largas para leerlas como campos, van tal como están escritas | `disable-model-invocation` true; `applyTo` `**/*.rs` |
 

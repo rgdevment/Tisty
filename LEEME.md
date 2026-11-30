@@ -774,8 +774,9 @@ lo borres, lo archives o lo conserves. Cada herramienta se describe en
 
 Además de las herramientas, ofrece ocho pedidos listos que tu agente
 muestra como comandos (`pick_up`, `leave_off`, `plan_task`, `solved_before`,
-`keep_decision`, `brainstorm`, `sort_ideas`, `consolidate`), y tus
-documentos para mencionar con `@`, uno largo como su índice.
+`keep_decision`, `brainstorm`, `sort_ideas`, `tidy`, que sigue respondiendo a
+su nombre viejo, `consolidate`), y tus documentos para mencionar con `@`, uno
+largo como su índice.
 
 ## Por qué lo hice
 
@@ -1612,15 +1613,16 @@ cualquiera; después, una sola ficha, **Tisty en tus agentes**, enciende las dos
 en un paso con **Encender los dos**, y **Ajustar** cambia cada una por separado.
 A los agentes que ya tenías se les ofrecen juntas, en un solo recuadro. Sus
 **hooks**, en
-Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI y GitHub Copilot, le
-traen al agente sus tareas
+Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen
+Code, Factory Droid, Devin Desktop y OpenCode, le traen al agente sus tareas
 abiertas al empezar una sesión, le devuelven el turno una vez cuando editó
 archivos sin escribir nada aquí, hizo push o merge, o dejó todos los pasos de su
 tarea marcados sin decirla hecha, y le preguntan una vez antes de dejar un
 archivo de texto fuera de un repo. Sus
 **skills propias**, `tisty`, `consolidate` y `next-agent`, le
 enseñan qué significa «Retoma donde quedamos», «Ordena mi Tisty» o «Deja esta
-página clara para el próximo agente», dicho con tus palabras. Y cuando dice que
+página clara para el próximo agente», dicho con tus palabras, en dieciséis
+agentes, de Claude Code y Codex a OpenCode, Kiro y Cline. Y cuando dice que
 un paso tuyo está hecho, la lista lo cuenta aparte, `1/3 ◆1`, hasta que tomes
 su palabra. En Agentes también creas **hooks propios**: escribes el script en su
 página, lo ves antes de **Registrar**lo en este equipo, y después usas

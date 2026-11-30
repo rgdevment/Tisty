@@ -12,7 +12,7 @@ Cómo conectar un agente está en [[Agentes y MCP|Agentes-y-MCP]]; una sesión l
 | :-- | :-- | :-- |
 | **Qué son** | Comandos que tu agente corre solo al empezar una sesión, antes y después de algunas herramientas y al terminar un turno | Tres carpetas con un `SKILL.md` que tu agente lee cuando lo que le pides calza con ellas |
 | **Qué hacen** | Le traen al agente sus tareas abiertas al empezar, le devuelven el turno una vez si editó archivos sin escribir nada en Tisty, le devuelven el turno una vez si dejó todos los pasos marcados sin decirla hecha, le preguntan después de un push o un merge si terminó un paso o la tarea, y le preguntan una vez antes de dejar un archivo de texto fuera de un repo | Le enseñan a retomar donde quedó, a ordenar lo que guardas sin borrar nada y a escribir para el próximo agente |
-| **Qué agentes** | Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI y GitHub Copilot | Claude Code, Cursor, Codex, GitHub Copilot, Gemini CLI y DeepSeek Harness |
+| **Qué agentes** | Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop y OpenCode | Claude Code, Cursor, Codex, GitHub Copilot, Gemini CLI, DeepSeek Harness, OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Kiro, Cline y Antigravity |
 | **Dónde se encienden** | **Configuración › Agentes › Conectados**, bajo la fila de cada agente | **Configuración › Agentes › Conectados**, bajo la fila de cada agente o desde **Tisty en tus agentes**, al final |
 | **Los dos a la vez** | **Tisty en tus agentes**, al final de **Conectados** o en **Agentes › Global**, y **Hooks y skills para tus agentes**, sobre las pestañas | Los mismos |
 | **El sí** | Uno por agente, al conectarlo o en su interruptor, con el archivo que se va a escribir nombrado | Uno para todo el equipo, al conectar o en su interruptor, con las carpetas que se van a escribir nombradas |
@@ -28,7 +28,7 @@ Las dos valen solo en el equipo donde las enciendes: en otro equipo lo decides a
 - **Al empezar una sesión**, el agente recibe las tres últimas tareas abiertas en que escribió ese mismo agente en este equipo, la más nueva primero, con cuántos pasos lleva cada una y el siguiente, lo que se movió desde entonces y lo que apremia. Son unos 2.000 caracteres, y llegan aunque el agente no llame a Tisty.
 - **Al terminar un turno que editó archivos y no escribió nada en Tisty**, le devuelve el turno una vez: si eso era trabajo de una tarea, que lo deje en un solo `task_edit_steps` (`action: "tick"` o `"set_state"`). Si el agente lo deja pasar, el hook calla hasta que vuelva a llamar a Tisty, así que un turno fuera de una tarea cuesta como mucho un turno extra.
 - **Cuando un turno dejó todos los pasos de su tarea marcados** sin decirla hecha, le devuelve el turno una vez para que haga `task_resolve` (`outcome: "done"`) con la prueba. Nunca con una tarea tuya.
-- **Después de un `git push`, un `gh pr create` o un `gh pr merge`**, le pregunta si terminó un paso o la tarea. En Claude Code la pregunta llega en el acto; en los demás agentes, al terminar el turno.
+- **Después de un `git push`, un `gh pr create` o un `gh pr merge`**, le pregunta si terminó un paso o la tarea. En Claude Code, Devin Desktop y OpenCode la pregunta llega en el acto; en los demás agentes, al terminar el turno.
 - **Antes de dejar algo fuera**, si va a crear un archivo de texto fuera de un repo, o a proponer por su cuenta una tarjeta de tarea en la aplicación de Claude, le pregunta una vez si va en Tisty. Lo cuenta [Antes de dejar algo fuera](#antes-de-dejar-algo-fuera).
 
 Qué miran y qué queda está en [[Privacidad]].
@@ -55,8 +55,12 @@ Un agente con Tisty delante a veces deja el encargo para otro en un `.md`, donde
 | **Codex** | Sí | Sí | — |
 | **Cursor** | Sí | Sí | — |
 | **Antigravity CLI** | Sí | Sí | — |
-| **Gemini CLI** | Sí | No | — |
-| **GitHub Copilot** | Sí, menos con `apply_patch` | No | — |
+| **Gemini CLI** | Sí | Sí | — |
+| **GitHub Copilot** | Sí, menos con `apply_patch` | Sí | — |
+| **Qwen Code** | Sí | Sí | — |
+| **Factory Droid** | Sí | Sí | — |
+| **Devin Desktop** | Sí | Sí | — |
+| **OpenCode** | Sí | Sí | — |
 
 En Cursor, la pregunta sale de sus propios hooks: con solo los de Claude Code, que Cursor también corre, calla. De un comando mira solo dónde escribe lo que él mismo dice (`echo … > nota.md`, `cat > nota.md`, `tee`, `Set-Content`) y si es un `git push`, un `gh pr create` o un `gh pr merge`: lo que escriba un programa que corra, no. Claude Desktop no tiene hooks, y un agente en la nube no corre los de tu equipo.
 
@@ -88,8 +92,14 @@ Si Marisol hubiera pedido justo ese archivo, el agente repite la misma llamada y
 | **Antigravity CLI** | `~/.gemini/config/hooks.json`, bajo el nombre `tisty` |
 | **Gemini CLI** | `~/.gemini/settings.json` |
 | **GitHub Copilot** (su línea de comandos y las sesiones de Copilot en VS Code) | un archivo propio, `~/.copilot/hooks/tisty.json` |
+| **Qwen Code** | `~/.qwen/settings.json` |
+| **Factory Droid** | `~/.factory/hooks.json` |
+| **Devin Desktop** | su `config.json`: `%APPDATA%\devin\config.json` en Windows, `~/.config/devin/config.json` en macOS y Linux |
+| **OpenCode** | un plugin propio, `~/.config/opencode/plugins/tisty.js` |
 
 Tisty escribe solo sus propias entradas y deja el resto del archivo como está, con los mismos dos respaldos que la conexión, `.before-tisty`, la primera versión que vio, y `.before-tisty-last`, la de justo antes. Si el archivo no se pudo leer, la fila dice **No se pudo leer** y Tisty no lo toca.
+
+El archivo de OpenCode es solo de Tisty: un plugin pequeño que llama a Tisty en los mismos momentos. Si ya hay un archivo con ese nombre que Tisty no escribió, Tisty lo deja como está y la fila dice **Escritos a tu manera**; apagarlos saca el archivo entero, con los mismos respaldos.
 
 ### Agregarlos
 
@@ -165,6 +175,11 @@ Además de los de Tisty, puedes escribir los tuyos: un script que tu agente corr
 | **GitHub Copilot** | `~/.copilot/hooks/tisty.json` | Herramientas MCP |
 | **Antigravity CLI** | `~/.gemini/config/hooks.json`, bajo `tisty-` y el nombre | Al enviar un mensaje |
 | **Gemini CLI** | `~/.gemini/settings.json` | |
+| **Qwen Code** | `~/.qwen/settings.json` | |
+| **Factory Droid** | `~/.factory/hooks.json` | |
+| **Devin Desktop** | su `config.json` | |
+
+OpenCode corre solo los hooks de Tisty: los tuyos no se ofrecen ahí. En Factory Droid, un hook tuyo queda sin registrar por las mismas razones que los de Tisty, que cuenta [Casos que conviene conocer](#casos-que-conviene-conocer), y **Verificar** dice qué mover.
 
 ### Lo que recibe y lo que devuelve
 
@@ -196,7 +211,7 @@ Las frases son las mismas que muestra su ficha, en **Cómo se usan**: «Escríbe
 
 **Cada agente retoma lo suyo.** «Retoma donde quedamos» lleva a un agente a lo último que dejó él, no otro: lo que abre la sesión y lo que `workspace_catch_up` llama `last` son de cada programa. Lo que pasa de un agente a otro es lo escrito en la tarea, así que, para seguir lo que dejó otro, nómbrala por su título.
 
-**No son los pedidos listos.** Tisty también le entrega a tu agente [ocho pedidos](Agentes-y-MCP#pedidos-listos-y-menciones-con-) que se usan como comandos, como `/mcp__tisty__pick_up` o `/mcp__tisty__consolidate Cocina` en Claude Code. Un pedido lo escribes tú, y llega a cualquier agente que tome pedidos de un servidor; una skill la elige tu agente cuando le hablas con tus palabras. Hacen el mismo trabajo, y puedes usar los dos.
+**No son los pedidos listos.** Tisty también le entrega a tu agente [ocho pedidos](Agentes-y-MCP#pedidos-listos-y-menciones-con-) que se usan como comandos, como `/mcp__tisty__pick_up` o `/mcp__tisty__tidy Cocina` en Claude Code. Un pedido lo escribes tú, y llega a cualquier agente que tome pedidos de un servidor; una skill la elige tu agente cuando le hablas con tus palabras. Hacen el mismo trabajo, y puedes usar los dos.
 
 **No son documentos tuyos.** Viven dentro de la app, no en tu almacén: no viajan a tus otros equipos, no salen en una búsqueda, en [[Brainsty|Red-de-Brainsty]], en el historial ni en una exportación, y ningún agente puede nombrarlas ni cambiarlas por el MCP.
 
@@ -205,9 +220,15 @@ Las frases son las mismas que muestra su ficha, en **Cómo se usan**: «Escríbe
 | Agente | Carpeta |
 | :-- | :-- |
 | **Claude Code** | `~/.claude/skills/tisty/`, `~/.claude/skills/consolidate/`, `~/.claude/skills/next-agent/` |
-| **Codex**, **GitHub Copilot**, **Gemini CLI**, **DeepSeek Harness** y **Cursor** | `~/.agents/skills/…`, una sola copia que leen los cinco |
+| **Codex**, **GitHub Copilot**, **Gemini CLI**, **DeepSeek Harness** y **Cursor** | `~/.agents/skills/…`, una sola copia que leen todos |
+| **OpenCode**, **Kilo Code**, **Factory Droid**, **Amp**, **Qwen Code**, **Roo Code** y **Windsurf** | la misma `~/.agents/skills/…`, que también leen |
+| **Kiro** | `~/.kiro/skills/…` |
+| **Cline** | `~/.cline/skills/…` |
+| **Antigravity** | `~/.gemini/config/skills/…`, o `~/.gemini/antigravity/skills/…` cuando solo está esa carpeta de Antigravity |
 
-`~` es tu carpeta de usuario: `C:\Users\tú` en Windows y `/Users/tú` en macOS. La ficha muestra solo las carpetas de los agentes que tienes en este equipo. La compartida dice «Codex · Copilot · Gemini · DeepSeek Harness · Cursor» y lo advierte: «Codex, Copilot, Gemini, DeepSeek Harness y Cursor comparten esta carpeta: encenderlos o apagarlos aquí vale para los cinco.». Una copia que un Tisty anterior escribió en `~/.cursor/skills/` se va sola, con respaldo, mientras siga como Tisty la escribió.
+`~` es tu carpeta de usuario: `C:\Users\tú` en Windows y `/Users/tú` en macOS. La ficha muestra solo las carpetas de los agentes que tienes en este equipo. A los agentes de las cuatro últimas filas Tisty los encuentra por su propia carpeta: `~/.config/opencode`, `~/.config/kilo` o `~/.kilo`, `~/.factory`, `~/.config/amp`, `~/.qwen`, `~/.roo`, `~/.codeium/windsurf`, `~/.kiro`, `~/.cline`, y `~/.gemini/config` o `~/.gemini/antigravity`. La fila de la carpeta compartida nombra a cada agente de este equipo que la lee, como «Codex · Copilot · OpenCode», y lo advierte: «Estos agentes comparten esta carpeta: encenderlos o apagarlos aquí vale para todos.». Una copia que un Tisty anterior escribió en `~/.cursor/skills/` se va sola, con respaldo, mientras siga como Tisty la escribió.
+
+Esto vale solo para las tres skills de Tisty. Tus propias skills de la carpeta [[Agentes|Carpeta-AGENTS]] se escriben para Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor y DeepSeek Harness, como cuenta esa página.
 
 **Dentro de WSL.** Cada distro que aparece en **Conectados** tiene su propia fila **Skills de Tisty**, con su propio sí. Tisty escribe solo en la carpeta del usuario por defecto de esa distro, en LF, y nunca pone en marcha por su cuenta una distro detenida: la fila espera, u ofrece **Poner Ubuntu en marcha y escribir**. Los hooks nunca se escriben en una distro.
 
@@ -274,7 +295,7 @@ Si usas la carpeta [[Agentes|Carpeta-AGENTS]], **Agentes › Global** muestra un
 
 ### Con el plugin de Tisty
 
-- **Claude Code.** El plugin de Tisty trae las mismas tres skills. Si está instalado para tu usuario y no lo desactivaste, Tisty no las copia a `~/.claude/skills`, y la ficha lo dice: «Claude Code ya las tiene por el plugin de Tisty, así que Tisty no las copia ahí.». Codex, Copilot, Gemini, Cursor y DeepSeek Harness las siguen recibiendo.
+- **Claude Code.** El plugin de Tisty trae las mismas tres skills. Si está instalado para tu usuario y no lo desactivaste, Tisty no las copia a `~/.claude/skills`, y la ficha lo dice: «Claude Code ya las tiene por el plugin de Tisty, así que Tisty no las copia ahí.». Los demás agentes las siguen recibiendo.
 - **Llega el plugin después.** Las copias que Tisty había dejado en `~/.claude/skills` aparecen en la ficha bajo «Copias que sobran: Tisty ya no las escribe ahí. Si quitas una, queda un respaldo.», cada ruta con **Quitar el archivo**. Nunca se quitan solas.
 - **Cursor.** Su plugin no deja un registro que Tisty pueda leer, así que la ficha siempre avisa: «Si instalaste el plugin de Tisty en Cursor, Cursor mostrará cada skill dos veces: Tisty no puede saberlo.». Si te pasa, deja una sola de las dos: el plugin en Cursor o las skills de Tisty.
 
@@ -329,7 +350,7 @@ Al conectar un agente desde **Configuración › Agentes › Conectados**, sus h
 - **Conectar los 3 detectados** muestra lo mismo para todos, con los archivos de cada uno. También los que están dentro de WSL.
 - **Si los hooks no se pueden agregar**, porque su archivo no se pudo leer o el plugin de Tisty ya los trae, el agente se conecta igual y Tisty te lo dice, sin hooks duplicados.
 - **Si las skills no se pueden encender**, el agente se conecta igual y Tisty te dice por qué.
-- Las skills valen para todo el equipo: si ya están encendidas, no se preguntan otra vez. DeepSeek Harness, que no tiene hooks, muestra solo las skills; un agente sin hooks ni skills, como Claude Desktop, se conecta con un clic. **Corregir** no agrega nada nuevo.
+- Las skills valen para todo el equipo: si ya están encendidas, no se preguntan otra vez. Un agente sin hooks, como DeepSeek Harness o Kiro, muestra solo las skills, y Devin Desktop, que no lee las skills de Tisty, solo los hooks; un agente sin hooks ni skills, como Claude Desktop, se conecta con un clic. **Corregir** no agrega nada nuevo.
 - Con **Recordarle al empezar y al terminar cada turno** apagado, quedan agregados y callados.
 
 Después, bajo su fila quedan los dos interruptores, **Skills de Tisty** y **Hooks de Tisty**, encendidos.
@@ -457,7 +478,10 @@ Yisset instala el plugin de Tisty en Claude Code. La próxima vez que abre **Con
 - **Con la puerta cerrada.** Las skills siguen en las carpetas de tus agentes, y tu agente puede leerlas, pero cada llamada a Tisty se rechaza y los hooks callan. **Quitarle la voz** no toca ninguna de las dos piezas.
 - **Un agente en pausa en Agentes.** La pausa no alcanza a las skills de Tisty: siguen llegando y actualizándose en ese agente. Para que no las tenga ninguno, **Apagar en este equipo**.
 - **Codex** corre los hooks solo después de que los apruebes en él: bajo su fila, «Apruébalo en Codex con /hooks.». Cada vez que Tisty los cambia, como al corregir a qué Tisty apuntan, Codex vuelve a pedirlo.
-- **Claude Desktop** no tiene hooks ni skills, y le llega solo la pregunta en las respuestas de Tisty. **DeepSeek Harness** no tiene hooks, pero recibe las skills.
+- **Claude Desktop** no tiene hooks ni skills, y le llega solo la pregunta en las respuestas de Tisty. **DeepSeek Harness**, **Kilo Code**, **Amp**, **Roo Code**, **Windsurf**, **Kiro** y **Cline** no tienen hooks, pero reciben las skills. **Devin Desktop** tiene los hooks, pero no lee las skills de Tisty.
+- **Factory Droid.** Los hooks de Tisty van en `~/.factory/hooks.json`, y Tisty no agrega ninguno mientras dejarían sin efecto hooks tuyos. La fila dice qué caso es y qué hacer antes de volver a intentarlo: hooks tuyos para uno de esos momentos en `~/.factory/settings.json`, que mueves a `~/.factory/hooks.json` o vuelves a crear con `/hooks` en Droid; Droid que todavía lee el archivo viejo `~/.factory/hooks/hooks.json`, que mueves a `~/.factory/hooks.json`; o un momento que quedó como una lista vacía en `~/.factory/hooks.json`, una lista que quitas.
+- **Devin Desktop** guarda sus hooks en su `config.json`, junto a su otra configuración, que queda como estaba. Cuando corre los hooks de la configuración de Claude Code, Tisty los responde como de Devin, y aunque se disparen los dos, devuelve un turno una sola vez.
+- **OpenCode** corre los hooks de Tisty con su plugin, `~/.config/opencode/plugins/tisty.js`. La apertura de la sesión va en las instrucciones que el agente lee primero, la pregunta antes de un archivo llega con `write`, `bash` y `apply_patch`, y un turno devuelto llega como un mensaje nuevo en la misma sesión, no en una sesión que el agente abrió para un subagente, ni después de que lo detuviste.
 - **Gemini CLI** corre los hooks solo en las carpetas en que confiaste. Su extensión de Tisty también los trae, pero Tisty solo reconoce el plugin de Claude Code: si usas la extensión, no agregues además los hooks desde Configuración.
 - **Cursor** también corre los hooks de Claude Code. Aunque se disparen los dos, Tisty devuelve el turno una sola vez.
 - **GitHub Copilot** puede gastar una solicitud premium en el turno que se le devuelve.
@@ -467,7 +491,7 @@ Yisset instala el plugin de Tisty en Claude Code. La próxima vez que abre **Con
 
 ## Lo que leen y lo que viaja
 
-- **Los hooks** escriben solo sus entradas en el archivo nombrado. Con la puerta abierta, Tisty lee ese archivo, y el de la conexión, al abrir su ventana y al abrir Configuración, para ver si apuntan a este Tisty, sin escribir nada hasta que haces clic. En Claude Code, al agregarlos o corregirlos, también cuando corregir es quitarlos porque el plugin los trae, lee además el registro de su plugin; sin el sí de las skills ni el de Agentes, solo entonces. Sus marcas de cada sesión se quedan en la caché de este equipo y no se sincronizan. Lo que le entregan al agente al empezar, los títulos de algunas tareas, viaja adonde viaja ese agente.
+- **Los hooks** escriben solo sus entradas en el archivo nombrado. En Factory Droid, Tisty también lee `~/.factory/settings.json` y el archivo viejo `~/.factory/hooks/hooks.json`, solo para saber si sus hooks dejarían sin efecto los tuyos. Con la puerta abierta, Tisty lee ese archivo, y el de la conexión, al abrir su ventana y al abrir Configuración, para ver si apuntan a este Tisty, sin escribir nada hasta que haces clic. En Claude Code, al agregarlos o corregirlos, también cuando corregir es quitarlos porque el plugin los trae, lee además el registro de su plugin; sin el sí de las skills ni el de Agentes, solo entonces. Sus marcas de cada sesión se quedan en la caché de este equipo y no se sincronizan. Lo que le entregan al agente al empezar, los títulos de algunas tareas, viaja adonde viaja ese agente.
 - **Las skills** escriben solo una carpeta por skill. Leen los archivos de esas carpetas, para no pisar uno tuyo, y en Claude Code el registro de su plugin, solo para saber si ya las trae. Nada más de tus agentes se abre.
 - **El sí de las skills** se guarda en `data/agents/` dentro de la carpeta de Tisty, en este equipo, con los respaldos de lo que Tisty quitó. No viaja con la sincronización, los respaldos ni los paquetes. Los hooks no guardan un sí aparte: se agregan al presionar **Agregarlos** o **Agregar hooks**, después de leer en qué archivo se escriben, se quitan al apagar su interruptor, y Tisty sabe si están, leyendo ese archivo.
 

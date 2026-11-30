@@ -18,7 +18,7 @@ This page follows a real agent session, step by step, with the calls it makes an
 In **Settings › Agents**:
 
 1. On the **Connected** tab, **Connect** puts Tisty in the agent's settings. See [[Agents and MCP|Agents-and-MCP]].
-2. Right there, under a connected agent (Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI or GitHub Copilot), the **Tisty's hooks** row has a switch. Turning it on tells you which file it will write; **Add them** puts them there. If you connect the agent now, they come with **Connect**. From its next session, the agent uses them.
+2. Right there, under a connected agent (Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop or OpenCode), the **Tisty's hooks** row has a switch. Turning it on tells you which file it will write; **Add them** puts them there. If you connect the agent now, they come with **Connect**. From its next session, the agent uses them.
 3. Right there, that agent's **Tisty's skills** row has another switch. Turning it on opens their card, and **Turn on here** writes the three skills into your agents' folders. They need no Agents folder.
 
    If you connect the agent now, both come with **Connect** and stay on. If it was already connected, steps 2 and 3 come together above the tabs, in **Hooks and skills for your agents**: **Add hooks and turn on skills** shows you the files and folders before writing.
@@ -229,11 +229,11 @@ All 36 earlier single-purpose tool names map cleanly onto the 15 domain tools (`
 
 ## Good to know
 
-- **Agents without hooks.** Claude Desktop and DeepSeek Harness run no hooks: they get only the question in the answers, and only when they call Tisty. DeepSeek Harness does read Tisty's skills, so “Pick up where we left off” still leads it to `workspace_catch_up`.
+- **Agents without hooks.** Claude Desktop, DeepSeek Harness and the agents that only read Tisty's skills, like Kiro or Roo Code, run no hooks: they get only the question in the answers, and only when they call Tisty. Those that read Tisty's skills are still led by “Pick up where we left off” to `workspace_catch_up`.
 - **With the Tisty plugin** in Claude Code, the plugin brings the hooks and the skills: the hooks row says **The Tisty plugin brings them** and Tisty does not copy its skills there. See [[Hooks and skills|Hooks-and-Skills]].
 - **Work that edits no files**, like planning or researching, is not seen by the end-of-turn hook: there the question in the answers remains.
 - **GitHub Copilot** may spend a premium request on the turn that is handed back.
-- **Cursor** also runs Claude Code's hooks; even if both fire, the turn goes back only once.
+- **Cursor** also runs Claude Code's hooks; even if both fire, the turn goes back only once. When Devin Desktop runs them, Tisty answers them as Devin's, and the turn goes back only once too.
 - **Gemini CLI** runs hooks only in the folders you trusted.
 - **What is hidden stays out.** A task you hid is never named: not in a search, not as a neighbour on a card, not as an alike pair, not at the start of a session. One you dropped reaches it only as decided not to do: a search by its words lists it apart, at most three, with its title, its day and the reason noted, and proposing the same work again is held back unless it sets `again`. Your Diary, while you do not open it to agents, is never named either.
 - **Where you linked it, it reads «a task out of sight».** If a document cites or mentions one of those tasks, the agent reads it with those words in place of the link, with no title or id. If it later rewrites the document, Tisty puts your link back as it was, byte for byte: what is hidden is not lost because the agent did not see it.
