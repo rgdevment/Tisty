@@ -1,4 +1,4 @@
-use super::{doc_asked, doc_linked, of_doc};
+use super::{doc_asked, doc_linked, linked, of_doc, of_placed, of_task};
 use crate::State;
 use crate::model::{Folder, Kept};
 use ulid::Ulid;
@@ -169,4 +169,115 @@ fn a_link_with_a_bad_id_or_another_shape_yields_nothing() {
     assert_eq!(doc_linked(&format!("tisty://doc/hotels?id={ID}")), None);
     assert_eq!(doc_linked(&format!("tisty://doc?id={ID}")), None);
     assert_eq!(doc_linked("tis"), None);
+}
+
+#[test]
+fn a_placed_address_names_the_folders_and_the_title_and_round_trips_to_its_id() {
+    let mut state = State::default();
+    let personal = folder(&mut state, "Personal", None);
+    let projects = folder(&mut state, "Proyectos", Some(personal));
+
+    let said = of_placed(&state, Some(projects), None, Some("Validación"), ID);
+
+    assert_eq!(
+        said,
+        "tisty://doc/personal/proyectos/validacion?id=4nnctnme-0039"
+    );
+    assert_eq!(doc_asked(&said), Some(ID));
+}
+
+#[test]
+fn a_placed_page_of_a_book_starts_with_the_folder_and_title_of_the_book() {
+    let mut state = State::default();
+    let work = folder(&mut state, "Trabajo", None);
+    let other = folder(&mut state, "Otra", None);
+    let book = kept(&mut state, "4nnctnme-0001", Some("Actas"), Some(work), None);
+
+    let said = of_placed(&state, Some(other), Some(book), Some("Marzo"), ID);
+
+    assert_eq!(said, "tisty://doc/trabajo/actas/marzo?id=4nnctnme-0039");
+    assert_eq!(doc_asked(&said), Some(ID));
+}
+
+#[test]
+fn a_placed_address_with_no_folder_and_no_book_is_just_the_title() {
+    let state = State::default();
+
+    let said = of_placed(&state, None, None, Some("Suelto"), ID);
+
+    assert_eq!(said, "tisty://doc/suelto?id=4nnctnme-0039");
+    assert_eq!(doc_asked(&said), Some(ID));
+}
+
+#[test]
+fn a_placed_address_with_no_title_and_no_place_is_the_id_alone() {
+    let state = State::default();
+
+    let said = of_placed(&state, None, None, None, ID);
+
+    assert_eq!(said, "tisty://doc?id=4nnctnme-0039");
+    assert_eq!(doc_asked(&said), Some(ID));
+}
+
+#[test]
+fn the_address_of_a_kept_document_equals_the_placed_one() {
+    let mut state = State::default();
+    let work = folder(&mut state, "Trabajo", None);
+    let book = kept(&mut state, "4nnctnme-0001", Some("Actas"), Some(work), None);
+    let page = kept(&mut state, ID, Some("Marzo"), None, Some(book));
+    let shelved = kept(&mut state, "4nnctnme-0002", Some("Plan"), Some(work), None);
+
+    for id in [page, shelved, book] {
+        let one = &state.docs[&id];
+        assert_eq!(
+            of_doc(&state, one),
+            of_placed(
+                &state,
+                one.folder,
+                one.page_of,
+                one.title.as_deref(),
+                &one.file
+            )
+        );
+    }
+}
+
+#[test]
+fn the_address_of_a_task_carries_its_id_and_is_no_document() {
+    let said = of_task("01KABCDEFGHJKMNPQRSTVWXYZ0");
+
+    assert_eq!(said, "tisty://task?id=01KABCDEFGHJKMNPQRSTVWXYZ0");
+    assert_eq!(doc_asked(&said), None);
+}
+
+#[test]
+fn a_link_wraps_the_title_around_the_address() {
+    assert_eq!(
+        linked("Plan", "tisty://doc/plan?id=4nnctnme-0039"),
+        "[Plan](tisty://doc/plan?id=4nnctnme-0039)"
+    );
+}
+
+#[test]
+fn a_link_escapes_brackets_and_backslashes_in_the_title_and_trims_it() {
+    assert_eq!(
+        linked("  a [b] c\\d  ", "tisty://task?id=X"),
+        "[a \\[b\\] c\\\\d](tisty://task?id=X)"
+    );
+}
+
+#[test]
+fn a_linked_address_still_gives_back_its_id() {
+    let mut state = State::default();
+    let work = folder(&mut state, "Trabajo", None);
+    let doc = kept(&mut state, ID, Some("Notas [1]"), Some(work), None);
+    let said = of_doc(&state, &state.docs[&doc]);
+
+    let link = linked("Notas [1]", &said);
+    let inside = link
+        .strip_suffix(')')
+        .and_then(|rest| rest.split_once("](").map(|(_, address)| address))
+        .unwrap();
+
+    assert_eq!(doc_asked(inside), Some(ID));
 }

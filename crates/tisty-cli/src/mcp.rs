@@ -1100,6 +1100,31 @@ fn doc_named(state: &State, which: &str) -> String {
     }
 }
 
+fn link_for_the_person(state: &State, which: &str, title: &str) -> String {
+    if let Some(task) = page_task(state, which) {
+        return linked_task(&task.title, &task.id.to_string());
+    }
+    let kept = state.docs.values().find(|one| one.file == which);
+    let shown = match title.trim() {
+        "" => kept
+            .and_then(|one| one.title.as_deref())
+            .unwrap_or_default(),
+        title => title,
+    };
+    let address = tisty_core::address::of_placed(
+        state,
+        kept.and_then(|one| one.folder),
+        kept.and_then(|one| one.page_of),
+        Some(shown),
+        which,
+    );
+    tisty_core::address::linked(shown, &address)
+}
+
+fn linked_task(title: &str, id: &str) -> String {
+    tisty_core::address::linked(title, &tisty_core::address::of_task(id))
+}
+
 /// The words to tell the person what was written: its title and where it sits, never its id.
 fn for_the_person(state: &State, which: &str, title: &str) -> String {
     if let Some(task) = page_task(state, which) {

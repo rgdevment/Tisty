@@ -282,7 +282,7 @@ pub fn asked_to_edit(said: &str, private: &str) -> Option<url::Url> {
 }
 
 pub fn task_link(id: &str) -> String {
-    format!("tisty://task?id={id}")
+    tisty_core::address::of_task(id)
 }
 
 // Any page can fire this address too, so all it ever does is open a task by its id.

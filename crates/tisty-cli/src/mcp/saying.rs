@@ -131,7 +131,12 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
         return Err(moved(task));
     }
 
-    let mut kept = json!({ "id": id.to_string(), "title": task.title, "open": true });
+    let mut kept = json!({
+        "id": id.to_string(),
+        "title": task.title,
+        "link_for_the_person": super::linked_task(&task.title, &id.to_string()),
+        "open": true,
+    });
     if let Some(branch) = &branch {
         kept["branch"] = json!(branch);
     }

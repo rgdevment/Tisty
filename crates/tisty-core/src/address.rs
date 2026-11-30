@@ -1,18 +1,35 @@
-use crate::model::Kept;
+use crate::model::{DocId, FolderId, Kept};
 use crate::state::State;
 
 const DOC: &str = "tisty://doc";
 const LINK: &str = "tisty:doc/";
+const TASK: &str = "tisty://task";
+const UNTITLED: &str = "Untitled document";
 const NAME_AT_MOST: usize = 48;
 
 pub fn of_doc(state: &State, kept: &Kept) -> String {
-    let book = kept.page_of.and_then(|up| state.docs.get(&up));
-    let shelf = book.unwrap_or(kept).folder;
+    of_placed(
+        state,
+        kept.folder,
+        kept.page_of,
+        kept.title.as_deref(),
+        &kept.file,
+    )
+}
+
+pub fn of_placed(
+    state: &State,
+    folder: Option<FolderId>,
+    page_of: Option<DocId>,
+    title: Option<&str>,
+    file: &str,
+) -> String {
+    let book = page_of.and_then(|up| state.docs.get(&up));
+    let shelf = book.map_or(folder, |one| one.folder);
     let folders = shelf.map(|at| state.trail(at)).unwrap_or_default();
-    let titles = [book, Some(kept)]
+    let titles = [book.and_then(|one| one.title.as_deref()), title]
         .into_iter()
-        .flatten()
-        .filter_map(|one| one.title.as_deref());
+        .flatten();
     let mut out = String::from(DOC);
     for name in folders.into_iter().chain(titles) {
         let said = worded(name);
@@ -22,8 +39,27 @@ pub fn of_doc(state: &State, kept: &Kept) -> String {
         }
     }
     out.push_str("?id=");
-    out.push_str(&kept.file);
+    out.push_str(file);
     out
+}
+
+pub fn of_task(id: &str) -> String {
+    format!("{TASK}?id={id}")
+}
+
+pub fn linked(title: &str, address: &str) -> String {
+    let title = match title.trim() {
+        "" => UNTITLED,
+        title => title,
+    };
+    let mut shown = String::new();
+    for one in title.chars() {
+        if matches!(one, '[' | ']' | '\\') {
+            shown.push('\\');
+        }
+        shown.push(one);
+    }
+    format!("[{shown}]({address})")
 }
 
 // Any page can fire an address, so only its id is read: the names before it are words for a reader.

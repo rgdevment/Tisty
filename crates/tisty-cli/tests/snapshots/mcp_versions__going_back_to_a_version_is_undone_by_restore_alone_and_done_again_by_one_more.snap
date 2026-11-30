@@ -7,6 +7,7 @@ expression: "settled(&said[\"structuredContent\"], &[])"
   "doc": "[doc]",
   "for_the_person": "the document \"Acta\", outside any folder",
   "lines": 3,
+  "link_for_the_person": "[Acta](tisty://doc/acta?id=[doc])",
   "pages_kept_back": [],
   "print": "[print]",
   "said": "Wrote \"Acta\" again, whole. What it said before is kept in its history on this machine: `doc_edit` (`mode: \"restore\"`) puts it back. That went back to version [version 1], over everything written since: what it wrote over is kept in turn, so `doc_edit` (`mode: \"restore\"`) without `version` puts it back.",

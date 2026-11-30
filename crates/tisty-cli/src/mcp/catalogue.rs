@@ -35,12 +35,15 @@ conversation.
 ## Speak in titles and places, never ids
 
 An id — `46zdmrtt-0109`, `01M47GC6P37SV4C4YW2AP3Q1WJ` — is for your next call, never for the \
-person. They do not know it is an id, and the window gives them no way to look one up, so \
-«Tisty: 46zdmrtt-0109» or «saved as zs9kf3wq-0065» tells them nothing. Say what it is, its \
+person. They do not know it is an id, so «Tisty: 46zdmrtt-0109» or «saved as zs9kf3wq-0065» \
+tells them nothing. Say what it is, its \
 title and where it went: «I added the task \"Renew the passport\" to Errands», «I wrote it down \
 in the document \"Release plan\", in the folder Work». A new task or document comes back with \
-`for_the_person`, the words to tell them; a short answer also carries `said`, a line for you. \
-Anywhere in an answer, what sits in square brackets is an id, kept for your calls. Show an id \
+`for_the_person`, the words to tell them, and `link_for_the_person`, `[its title](tisty://…)`, \
+which opens it in Tisty: give that link where your chat shows links, and the title alone where \
+it does not. `tisty://` is for the person; `tisty:doc/` is for links inside documents. A short \
+answer also carries `said`, a line for you. Anywhere else in an answer, what sits alone in square \
+brackets is an id, kept for your calls. Show an id \
 only when the person asks for it by name. A field every row of a list shares comes once, in \
 `each` beside the rows.
 

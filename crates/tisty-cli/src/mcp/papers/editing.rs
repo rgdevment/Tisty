@@ -10,8 +10,8 @@ use super::super::mistaken::no_document_called;
 use super::super::spoken::spoken;
 use super::super::{
     Refused, UNSETTLED, by_how_much, doc_named, for_the_person, grew, hitch, left_loose,
-    loose_words, named_twice, nearest, opened, raw, retold, twice_words, with_echo, wrapped,
-    written_name, written_title,
+    link_for_the_person, loose_words, named_twice, nearest, opened, raw, retold, twice_words,
+    with_echo, wrapped, written_name, written_title,
 };
 
 /// The document opened for an edit, refused when it is put away, waits on a compaction or is locked.
@@ -204,6 +204,7 @@ fn edited(paths: &Paths, args: &Value, as_sent: bool) -> Result<Value, Refused> 
                 with_echo(
                     json!({
                         "for_the_person": for_the_person(&state, &which, &written_title(&state, &which, &whole)),
+                        "link_for_the_person": link_for_the_person(&state, &which, &written_title(&state, &which, &whole)),
                         "doc": which,
                         "title": written_title(&state, &which, &whole),
                         "chars": whole.chars().count(),
