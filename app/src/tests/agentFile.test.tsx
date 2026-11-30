@@ -259,3 +259,20 @@ describe("the note of a copy a rule did not go to", () => {
     expect(notes.filter(([, note]) => note === "Not for this agent")).toHaveLength(1);
   });
 });
+
+describe("who reads a rule some copies of which were not written", () => {
+  it("names only the agents whose copy was written, not the fronted ones", () => {
+    const at = (assistant: string, named: string, said: Said) =>
+      place(said, { assistant, named, at: `/h/${assistant}/style.md` });
+    const doc = agent(
+      [
+        at("claude", "Claude", { state: "synced" }),
+        at("copilot", "Copilot", { state: "fronted" }),
+        at("antigravity", "Antigravity", { state: "fronted" }),
+        at("gemini", "Gemini", { state: "synced" }),
+      ],
+      { level: "global", named: null, name: "style.md" },
+    );
+    expect(rows(doc).get("Read by")).toBe("Claude, Gemini");
+  });
+});

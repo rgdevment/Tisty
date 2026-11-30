@@ -153,7 +153,11 @@ export const forWhom = (doc: Pick<AgentDoc, "level" | "named">): string => {
 };
 
 export const readersOf = (places: readonly Place[]): string[] => [
-  ...new Set(places.flatMap((one) => (one.readers.length > 0 ? one.readers : [one.named]))),
+  ...new Set(
+    places
+      .filter((one) => one.said.state !== "fronted")
+      .flatMap((one) => (one.readers.length > 0 ? one.readers : [one.named])),
+  ),
 ];
 
 const reachRows = (doc: AgentDoc): FactRow[] => {
