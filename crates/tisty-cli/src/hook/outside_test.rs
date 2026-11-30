@@ -422,3 +422,172 @@ fn only_a_relative_path_depends_on_where_the_command_runs() {
     }
     assert!(!depends_on_where_it_runs(&said(&docs().join("a.md"))));
 }
+
+struct World {
+    _tmp: tempfile::TempDir,
+    here: Here,
+}
+
+impl World {
+    fn new() -> Self {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().join("home");
+        let temp = tmp.path().join("temp");
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::create_dir_all(&temp).unwrap();
+        let here = Here {
+            home: Some(home),
+            temp,
+        };
+        Self { _tmp: tmp, here }
+    }
+
+    fn home(&self) -> PathBuf {
+        self.here.home.clone().unwrap()
+    }
+
+    fn folder(&self, under: &Path, marker: Option<&str>) -> PathBuf {
+        std::fs::create_dir_all(under).unwrap();
+        if let Some(marker) = marker {
+            match marker {
+                ".git" => std::fs::create_dir_all(under.join(marker)).unwrap(),
+                _ => std::fs::write(under.join(marker), "x").unwrap(),
+            }
+        }
+        under.to_path_buf()
+    }
+
+    fn works(&self, at: &Path) -> bool {
+        self.here.is_project_work(&said(at), "")
+    }
+}
+
+#[test]
+fn a_file_in_a_folder_holding_a_project_marker_is_project_work() {
+    for marker in [".git", "Cargo.toml", "package.json"] {
+        let world = World::new();
+        let project = world.folder(&world.home().join("code").join("repo"), Some(marker));
+        let deep = world.folder(&project.join("src").join("deep"), None);
+
+        assert!(world.works(&project.join("a.rs")), "{marker}");
+        assert!(world.works(&deep.join("a.rs")), "{marker}");
+    }
+}
+
+#[test]
+fn a_file_under_the_temp_folder_is_not_project_work_even_inside_a_git_folder() {
+    let world = World::new();
+    let scratch = world.folder(&world.here.temp.join("scratch"), Some(".git"));
+
+    assert!(!world.works(&scratch.join("a.py")));
+    assert!(!world.works(&world.here.temp.join("a.py")));
+}
+
+#[test]
+fn a_file_under_a_dot_folder_in_the_home_is_not_project_work_even_if_it_holds_git() {
+    let world = World::new();
+    let claude = world.folder(&world.home().join(".claude"), Some(".git"));
+    let memory = world.folder(&claude.join("projects").join("x").join("memory"), None);
+
+    assert!(!world.works(&memory.join("MEMORY.md")));
+    assert!(!world.works(&claude.join("settings.json")));
+    for name in [".codex", ".agents"] {
+        let own = world.folder(&world.home().join(name).join("skills"), Some("Cargo.toml"));
+        assert!(!world.works(&own.join("a.md")), "{name}");
+    }
+}
+
+#[test]
+fn a_file_in_a_plain_folder_outside_any_project_is_not_project_work() {
+    let world = World::new();
+    let plain = world.folder(&world.home().join("loose").join("scripts"), None);
+
+    assert!(!world.works(&plain.join("clean.ps1")));
+    assert!(!world.works(&world.home().join("a.ps1")));
+}
+
+#[test]
+fn a_dot_folder_deeper_than_the_home_is_still_judged_by_its_project() {
+    let world = World::new();
+    let project = world.folder(&world.home().join("repo"), Some(".git"));
+    let hidden = world.folder(&project.join(".github").join("workflows"), None);
+
+    assert!(world.works(&hidden.join("ci.yml")));
+}
+
+#[test]
+fn a_path_that_cannot_be_placed_counts_as_project_work() {
+    let world = World::new();
+    assert!(world.here.is_project_work("a.rs", ""));
+    assert!(world.here.is_project_work("sub/a.rs", "relative/dir"));
+    assert!(
+        world
+            .here
+            .is_project_work("$WORK/a.rs", &said(&world.home()))
+    );
+    assert!(
+        world
+            .here
+            .is_project_work("%TEMP%/a.rs", &said(&world.home()))
+    );
+    assert!(world.here.is_project_work("", &said(&world.home())));
+}
+
+#[test]
+fn a_relative_path_is_judged_from_the_folder_it_runs_in() {
+    let world = World::new();
+    let project = world.folder(&world.home().join("repo"), Some(".git"));
+    let plain = world.folder(&world.home().join("plain"), None);
+
+    assert!(world.here.is_project_work("a.rs", &said(&project)));
+    assert!(!world.here.is_project_work("a.rs", &said(&plain)));
+}
+
+#[cfg(windows)]
+#[test]
+fn a_temp_path_written_in_another_letter_case_is_still_under_temp_on_windows() {
+    let world = World::new();
+    let scratch = world.folder(&world.here.temp.join("Scratch"), Some(".git"));
+    let shouted = said(&scratch.join("a.py")).to_uppercase();
+    let whispered = said(&scratch.join("a.py")).to_lowercase();
+
+    assert!(!world.here.is_project_work(&shouted, ""));
+    assert!(!world.here.is_project_work(&whispered, ""));
+}
+
+#[cfg(windows)]
+#[test]
+fn a_dot_folder_in_the_home_written_in_another_letter_case_is_still_the_agents_own_on_windows() {
+    let world = World::new();
+    let claude = world.folder(&world.home().join(".Claude"), Some(".git"));
+    let shouted = said(&claude.join("a.md")).to_uppercase();
+
+    assert!(!world.here.is_project_work(&shouted, ""));
+}
+
+#[test]
+fn the_shell_word_for_the_persons_folder_is_filled_in_before_it_is_judged() {
+    let world = World::new();
+    let project = world.folder(&world.home().join("repo"), Some(".git"));
+
+    assert!(!world.here.is_project_work("$HOME/a.rs", ""));
+    assert!(!world.here.is_project_work("~/a.rs", ""));
+    assert!(world.here.is_project_work("~/repo/a.rs", ""));
+    assert!(world.works(&project.join("a.rs")));
+}
+
+#[test]
+fn an_absolute_path_under_temp_with_a_short_name_is_not_project_work() {
+    let world = World::new();
+    let short = world.folder(&world.here.temp.join("PROGRA~1").join("x"), None);
+
+    assert!(!world.works(&short.join("clean.ps1")));
+}
+
+#[test]
+fn an_absolute_path_in_a_project_with_a_short_name_is_project_work() {
+    let world = World::new();
+    let project = world.folder(&world.home().join("MARIOH~1").join("repo"), Some(".git"));
+
+    assert!(world.works(&project.join("a.rs")));
+}

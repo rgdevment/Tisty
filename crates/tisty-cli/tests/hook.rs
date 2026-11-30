@@ -30,7 +30,7 @@ impl Home {
             .args(args)
             .env("TISTY_DATA", root.join("data"))
             .env("TISTY_CONFIG", root.join("config"))
-            .env("TISTY_CACHE", root.join("cache"))
+            .env("TISTY_CACHE", root.join("config").join("cache"))
             .env("TZ", "America/Santiago")
             .env("LANG", "en_US.UTF-8")
             .env_remove("LC_ALL")
@@ -44,6 +44,22 @@ impl Home {
 
     fn hook(&self, client: &str, moment: &str, heard: &Value) -> Output {
         let mut child = self.tisty(&["hook", client, moment]).spawn().unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(heard.to_string().as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    }
+
+    fn hook_in(&self, place: &Place, moment: &str, heard: &Value) -> Output {
+        let mut command = self.tisty(&["hook", "claude-code", moment]);
+        command
+            .env("TMPDIR", &place.temp)
+            .env("TMP", &place.temp)
+            .env("TEMP", &place.temp);
+        let mut child = command.spawn().unwrap();
         child
             .stdin
             .take()
@@ -1219,4 +1235,164 @@ fn devin_without_its_project_folder_says_nothing_about_a_relative_redirect() {
 
     assert!(bare.status.success(), "{bare:?}");
     assert!(bare.stdout.is_empty(), "{bare:?}");
+}
+
+struct Place {
+    _root: TempDir,
+    root: std::path::PathBuf,
+    temp: std::path::PathBuf,
+}
+
+impl Place {
+    fn new() -> Self {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().to_path_buf();
+        let temp = root.join("temp");
+        std::fs::create_dir_all(&temp).unwrap();
+        Self {
+            _root: tmp,
+            root,
+            temp,
+        }
+    }
+
+    fn memory(&self) -> String {
+        let home = std::env::home_dir().unwrap();
+        home.join(".claude")
+            .join("projects")
+            .join("tisty-test-no-such-project")
+            .join("memory")
+            .join("MEMORY.md")
+            .display()
+            .to_string()
+    }
+
+    fn scratchpad(&self) -> String {
+        let folder = self.temp.join("claude").join("scratchpad");
+        std::fs::create_dir_all(&folder).unwrap();
+        folder.join("s.py").display().to_string()
+    }
+
+    fn loose(&self) -> String {
+        let home = std::env::home_dir().unwrap();
+        home.join("tisty-test-no-such-folder")
+            .join("clean.ps1")
+            .display()
+            .to_string()
+    }
+
+    fn repo(&self) -> String {
+        let folder = self.root.join("code").join("repo");
+        std::fs::create_dir_all(folder.join(".git")).unwrap();
+        folder.join("a.rs").display().to_string()
+    }
+}
+
+fn edit_of(session: &str, file: &str) -> Value {
+    json!({ "session_id": session, "tool_name": "Edit", "tool_input": { "file_path": file } })
+}
+
+fn stop_in(home: &Home, place: &Place, session: &str) -> Output {
+    let out = home.hook_in(place, "stop", &in_session(session));
+    assert!(out.status.success(), "{out:?}");
+    out
+}
+
+fn ends_quietly(home: &Home, place: &Place, session: &str) -> bool {
+    stop_in(home, place, session).stdout.is_empty()
+}
+
+fn is_handed_back(home: &Home, place: &Place, session: &str) -> bool {
+    let out = stop_in(home, place, session);
+    let handed: Value = serde_json::from_slice(&out.stdout).unwrap();
+    handed["decision"] == "block" && handed["reason"].as_str().unwrap().contains(EDITED)
+}
+
+#[test]
+fn an_edit_of_the_agents_own_memory_does_not_hand_the_turn_back() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+
+    home.hook_in(&place, "tool", &edit_of("s-mem", &place.memory()));
+
+    assert!(ends_quietly(&home, &place, "s-mem"));
+}
+
+#[test]
+fn an_edit_of_a_scratchpad_file_in_the_temp_folder_does_not_hand_the_turn_back() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+
+    home.hook_in(&place, "tool", &edit_of("s-tmp", &place.scratchpad()));
+
+    assert!(ends_quietly(&home, &place, "s-tmp"));
+}
+
+#[test]
+fn an_edit_of_a_file_in_a_folder_with_no_project_does_not_hand_the_turn_back() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+
+    home.hook_in(&place, "tool", &edit_of("s-loose", &place.loose()));
+
+    assert!(ends_quietly(&home, &place, "s-loose"));
+}
+
+#[test]
+fn an_edit_inside_a_repo_hands_the_turn_back_once() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+
+    home.hook_in(&place, "tool", &edit_of("s-repo", &place.repo()));
+
+    assert!(is_handed_back(&home, &place, "s-repo"));
+    assert!(ends_quietly(&home, &place, "s-repo"));
+}
+
+#[test]
+fn a_memory_edit_beside_a_repo_edit_in_one_turn_hands_the_turn_back() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+
+    home.hook_in(&place, "tool", &edit_of("s-both", &place.memory()));
+    home.hook_in(&place, "tool", &edit_of("s-both", &place.repo()));
+
+    assert!(is_handed_back(&home, &place, "s-both"));
+}
+
+#[test]
+fn a_quiet_stop_after_a_memory_edit_does_not_spend_the_hand_back_of_a_later_repo_edit() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+
+    home.hook_in(&place, "tool", &edit_of("s-later", &place.memory()));
+    assert!(ends_quietly(&home, &place, "s-later"));
+    home.hook_in(&place, "tool", &edit_of("s-later", &place.repo()));
+
+    assert!(is_handed_back(&home, &place, "s-later"));
+    assert!(ends_quietly(&home, &place, "s-later"));
+}
+
+#[test]
+fn a_patch_that_touches_only_the_agents_memory_ends_quietly_but_one_in_a_repo_hands_back() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let patch = |file: &str| {
+        let text = format!("*** Begin Patch\n*** Update File: {file}\n*** End Patch");
+        json!({ "session_id": "s-patch", "tool_name": "apply_patch",
+                "tool_input": { "command": text } })
+    };
+
+    home.hook_in(&place, "tool", &patch(&place.memory()));
+    assert!(ends_quietly(&home, &place, "s-patch"));
+    home.hook_in(&place, "tool", &patch(&place.repo()));
+
+    assert!(is_handed_back(&home, &place, "s-patch"));
 }

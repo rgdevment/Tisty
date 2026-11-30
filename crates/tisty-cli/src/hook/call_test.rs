@@ -537,3 +537,70 @@ fn devins_exec_without_a_command_leaves_nothing() {
         Leaving::Nothing
     );
 }
+
+fn edited(heard: Value) -> Vec<String> {
+    Call::read(heard.to_string().as_bytes())
+        .edited()
+        .into_iter()
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn an_edit_names_its_file_in_the_field_each_client_uses() {
+    for field in [
+        "file_path",
+        "filePath",
+        "path",
+        "TargetFile",
+        "target_file",
+        "notebook_path",
+    ] {
+        let heard = json!({ "tool_input": { field: "/w/a.rs", "content": "x" } });
+
+        assert_eq!(edited(heard), vec!["/w/a.rs"], "{field}");
+    }
+}
+
+#[test]
+fn an_edit_in_the_shape_cursor_hands_over_names_its_file_at_the_top() {
+    let heard = json!({ "file_path": "/w/a.rs", "edits": [] });
+
+    assert_eq!(edited(heard), vec!["/w/a.rs"]);
+}
+
+#[test]
+fn a_patch_names_every_file_it_touches() {
+    let patch = "*** Begin Patch\n*** Update File: /w/one.rs\n@@\n-a\n+b\n*** Add File: /w/two.rs\n+x\n*** Delete File: /w/three.rs\n*** Move to: /w/four.rs\n*** End Patch";
+    for field in ["command", "input", "patch", "patchText"] {
+        let heard = json!({ "tool_input": { field: patch } });
+
+        assert_eq!(
+            edited(heard),
+            vec!["/w/one.rs", "/w/two.rs", "/w/three.rs", "/w/four.rs"],
+            "{field}"
+        );
+    }
+}
+
+#[test]
+fn a_patch_with_an_update_and_an_add_names_both() {
+    let patch = "*** Begin Patch\n*** Update File: a/one.rs\n@@\n-a\n+b\n*** Add File: b/two.rs\n+x\n*** End Patch";
+    let heard = json!({ "tool_input": { "command": patch } });
+
+    assert_eq!(edited(heard), vec!["a/one.rs", "b/two.rs"]);
+}
+
+#[test]
+fn an_edit_that_names_no_file_names_nothing() {
+    for heard in [
+        json!({}),
+        json!({ "tool_input": {} }),
+        json!({ "tool_input": { "content": "x" } }),
+        json!({ "tool_input": { "file_path": 4 } }),
+        json!({ "tool_input": { "file_path": "  " } }),
+        json!({ "tool_input": { "command": "ls\n*** Begin Patch\n*** End Patch" } }),
+    ] {
+        assert!(edited(heard.clone()).is_empty(), "{heard}");
+    }
+}

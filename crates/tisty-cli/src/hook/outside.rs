@@ -82,6 +82,31 @@ impl Here {
         (!claimed).then(|| folder.to_path_buf())
     }
 
+    pub fn is_project_work(&self, said: &str, cwd: &str) -> bool {
+        let whole = native(said).is_some_and(|it| Path::new(&it).is_absolute());
+        let said = match whole {
+            true => Some(said.to_string()),
+            false => self.filled(said),
+        };
+        let Some(folder) = said
+            .and_then(|said| placed(&said, cwd))
+            .and_then(|at| at.parent().map(Path::to_path_buf))
+        else {
+            return true;
+        };
+        !under(&folder, &self.temp) && !self.agents_own(&folder) && self.held(&folder)
+    }
+
+    fn agents_own(&self, folder: &Path) -> bool {
+        let Some(home) = self.home.as_deref() else {
+            return false;
+        };
+        let (home, folder) = (keyed(home), keyed(folder));
+        folder.len() > home.len()
+            && folder.starts_with(&home)
+            && folder[home.len()].starts_with('.')
+    }
+
     pub fn outside_in_shell(&self, said: &str, cwd: &str) -> Option<PathBuf> {
         let cwd = match cwd {
             "~" => self.home.as_ref()?.to_string_lossy().into_owned(),
@@ -140,6 +165,20 @@ fn names(folder: &Path) -> impl Iterator<Item = String> {
         Component::Normal(name) => Some(name.to_string_lossy().to_lowercase()),
         _ => None,
     })
+}
+
+fn keyed(path: &Path) -> Vec<String> {
+    path.components()
+        .map(|one| one.as_os_str().to_string_lossy())
+        .map(|one| match cfg!(windows) {
+            true => one.to_lowercase(),
+            false => one.into_owned(),
+        })
+        .collect()
+}
+
+fn under(folder: &Path, root: &Path) -> bool {
+    keyed(folder).starts_with(&keyed(root))
 }
 
 fn is_prose(at: &Path) -> bool {

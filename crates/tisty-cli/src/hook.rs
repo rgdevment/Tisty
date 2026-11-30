@@ -93,7 +93,7 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
     match moment {
         "start" => started(paths, client, &heard, &session, at),
         "edit" => {
-            session.mark(Mark::Edited, at);
+            edited(raw, &session, at);
             None
         }
         "tool" => {
@@ -141,6 +141,19 @@ fn used(heard: &Heard, raw: &[u8], session: &Session, at: i128) {
             }
         }
     } else if heard.edits() {
+        edited(raw, session, at);
+    }
+}
+
+fn edited(raw: &[u8], session: &Session, at: i128) {
+    let call = Call::read(raw);
+    let files = call.edited();
+    let here = Here::now();
+    if files.is_empty()
+        || files
+            .iter()
+            .any(|one| here.is_project_work(one, call.cwd()))
+    {
         session.mark(Mark::Edited, at);
     }
 }
