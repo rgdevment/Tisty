@@ -545,7 +545,7 @@ pub fn targets(homes: &Homes, gate: &Gate, ledger: &Ledger) -> Vec<Placed> {
     placed(homes, gate, ledger, &plugged)
 }
 
-fn folder_of<'a>(card: &Card, at: &'a Path) -> &'a Path {
+pub fn folder_of<'a>(card: &Card, at: &'a Path) -> &'a Path {
     let steps = match card.kind {
         Kind::Skill => card.name.split('/').count().saturating_sub(1),
         _ => 0,
@@ -890,10 +890,14 @@ pub fn placed(
             *held |= asks;
         }
     }
+    let twins = shared_skills::twins(gate);
     out.into_values()
         .map(|(mut placed, held)| {
             if held {
                 placed.target.hold();
+            }
+            if let Some(off) = paused_twin(homes, gate, ledger, &twins, &placed.files) {
+                placed.target.assistant = off;
             }
             if placed.target.assistant == "gemini" && placed.target.at.ends_with(GEMINI_RULES) {
                 let at = placed.target.root.join(GEMINI_MEMORY);
@@ -903,6 +907,24 @@ pub fn placed(
             placed
         })
         .collect()
+}
+
+fn paused_twin(
+    homes: &Homes,
+    gate: &Gate,
+    ledger: &Ledger,
+    twins: &[BTreeSet<String>],
+    files: &[String],
+) -> Option<String> {
+    let group = twins
+        .iter()
+        .find(|group| files.iter().any(|file| group.contains(file)))?;
+    let detected = homes.detected();
+    group
+        .iter()
+        .filter_map(|file| gate.card_here(file))
+        .map(|card| card.level.clone())
+        .find(|level| detected.iter().any(|one| one.id == level) && !ledger.syncs(level))
 }
 
 /// The card of the file an assistant reads at this path, when it is one of its rules or skills.
@@ -989,6 +1011,57 @@ pub fn readers_of(homes: &Homes, at: &Path, owner: &str) -> Vec<&'static str> {
         .collect();
     ids.extend(super::skill_readers::detected_shared_all(homes));
     ids
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Reach {
+    pub missed: Vec<&'static str>,
+    pub unasked: Vec<&'static str>,
+    pub absent: Vec<&'static str>,
+}
+
+pub fn reach(homes: &Homes, readers: &Readers, card: &Card) -> Reach {
+    if card.kind != Kind::Skill {
+        return Reach::default();
+    }
+    let detected = homes.detected();
+    let dedicated: Vec<&'static str> = super::skill_readers::detected_dedicated(homes)
+        .into_iter()
+        .map(|(id, _, _)| id)
+        .collect();
+    let here: Vec<&'static str> = detected
+        .iter()
+        .map(|one| one.id)
+        .chain(super::skill_readers::detected_shared_all(homes))
+        .chain(dedicated.iter().copied())
+        .collect();
+    let reached: BTreeSet<&'static str> = landings(homes, readers, card)
+        .iter()
+        .flat_map(|one| readers_of(homes, &one.at, one.assistant))
+        .collect();
+    let global = card.level == GLOBAL;
+    let unasked: Vec<&'static str> = dedicated
+        .iter()
+        .copied()
+        .filter(|id| global && !readers.contains(*id))
+        .collect();
+    let missed = here
+        .into_iter()
+        .filter(|id| !reached.contains(id) && !unasked.contains(id))
+        .collect();
+    let own_folders = std::iter::once("claude").chain(
+        super::skill_readers::DEDICATED_SKILL_READERS
+            .iter()
+            .map(|one| one.id),
+    );
+    let absent = own_folders
+        .filter(|id| global && !detected.iter().any(|one| one.id == *id) && !dedicated.contains(id))
+        .collect();
+    Reach {
+        missed,
+        unasked,
+        absent,
+    }
 }
 
 // A copy Tisty wrote stays its to take away even after its agent left this computer or moved its folder.

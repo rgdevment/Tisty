@@ -3045,3 +3045,6 @@ fn only_opencode_shows_a_hand_made_shared_skill_once_with_the_codex_address() {
 
 #[path = "agents_readers_test.rs"]
 mod readers_tests;
+
+#[path = "agents_twins_test.rs"]
+mod twins_tests;

@@ -54,6 +54,8 @@ pub struct Place {
     /// Held until the person chooses which document writes it here.
     clash: bool,
     theirs: Option<TheirsSaid>,
+    readers: Vec<String>,
+    folder: String,
 }
 
 #[derive(serde::Serialize, Debug)]
@@ -87,6 +89,9 @@ pub struct AgentDoc {
     /// Words waiting for the person's approval: what changed since the last approval, and whose hand wrote them.
     agreeing: Option<Box<Agreeing>>,
     own: agents::OwnFront,
+    missed: Vec<String>,
+    unasked: Vec<String>,
+    absent: Vec<String>,
 }
 
 #[derive(serde::Serialize, Debug)]
@@ -176,6 +181,8 @@ pub(crate) fn place(data: &Path, ledger: &Ledger, target: &Target, piece: usize)
         held_by: Vec::new(),
         clash: false,
         theirs: None,
+        readers: Vec::new(),
+        folder: String::new(),
         kept: agents::kept(data, &target.at)
             .into_iter()
             .map(|one| Backup {
@@ -280,7 +287,12 @@ fn opened(
         .map(|homes| sides(homes, &gate, file).rival_files())
         .unwrap_or_default();
     let stance = homes.map_or(Stance::Goes, |homes| stance(homes, &gate, &ledger, file));
-    let places = placed_for(file, all);
+    let twins = crate::wiring::shared_skills::twins_of(&gate, file);
+    let places = std::iter::once(file)
+        .chain(twins.iter().map(String::as_str))
+        .map(|one| placed_for(one, all.clone()))
+        .find(|found| !found.is_empty())
+        .unwrap_or_default();
     Ok(Some(Opened {
         card,
         print: tisty_core::docs::print_of_text(&body),
@@ -601,6 +613,10 @@ pub(crate) fn card_of(
     let ledger = &opened.ledger;
     let card = opened.card;
     let stands = homes.map(|homes| (homes, stands(homes, &opened.gate, ledger)));
+    let reach = homes.map_or_else(crate::wiring::agents::Reach::default, |homes| {
+        crate::wiring::agents::reach(homes, opened.gate.readers(), &card)
+    });
+    let names = |ids: &[&str]| ids.iter().copied().map(named).collect::<Vec<String>>();
     let clash = |target: &Target| {
         target.held()
             && stands
@@ -637,9 +653,21 @@ pub(crate) fn card_of(
                 held_by: held_by(&session.state, &opened.gate, ledger, target),
                 clash: clash(target),
                 theirs: theirs_said(ledger, &card, target),
+                readers: homes.map_or_else(Vec::new, |homes| {
+                    crate::wiring::agents::readers_of(homes, &target.at, &target.assistant)
+                        .into_iter()
+                        .map(named)
+                        .collect()
+                }),
+                folder: crate::wiring::agents::folder_of(&card, &target.at)
+                    .to_string_lossy()
+                    .into_owned(),
                 ..place(&opened.data, ledger, target, *piece)
             })
             .collect(),
+        missed: names(&reach.missed),
+        unasked: names(&reach.unasked),
+        absent: names(&reach.absent),
         level: card.level,
         name: card.name,
         label: opened.label,
@@ -769,10 +797,18 @@ pub(crate) fn kept_in(
     if seen.is_some_and(|seen| tisty_core::docs::print_of_text(&was) != seen) {
         return Err(Refusal::of("agentDocChanged"));
     }
-    if tisty_core::docs::unchanged(&was, body) {
+    let body = agents::rendered(body)
+        .and_then(|bytes| agents::brought(&was, &bytes))
+        .unwrap_or_else(|_| body.to_string());
+    if tisty_core::docs::unchanged(&was, &body) {
         return Err(Refusal::of("agentBringSame"));
     }
-    super::agents_sync::rewritten_by(session, file, body, Some(by.to_string()))?;
+    let twins = crate::wiring::shared_skills::twins_of(
+        &super::agents_sync::gated(session, &ledger(session.paths.data())),
+        file,
+    );
+    super::agents_sync::rewritten_by(session, file, &body, Some(by.to_string()))?;
+    super::agents_sync::rewritten_twins(session, &twins, file, &body, Some(by.to_string()))?;
     if let Some(homes) = homes {
         let mut ledger = ledger(session.paths.data());
         super::agents_sync::round_now(session, homes, &mut ledger);

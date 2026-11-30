@@ -162,6 +162,9 @@ export default function AgentGroupRows({
   const tistyHooks = tistyHookLines(agents).length > 0 && !!onHooks;
   return (
     <>
+      {groups.skills.length > 0 && <Heading label="agentGroupSkills" depth={depth} step={step} />}
+      {groups.skills.map((one) => ("doc" in one ? paper(one.doc, depth) : skill(one.skill, depth)))}
+      {groups.skills.length > 0 && <SkillReaders depth={depth} step={step} />}
       {showsRules && (
         <Heading
           label="agentGroupRules"
@@ -183,9 +186,6 @@ export default function AgentGroupRows({
           </ul>
         </li>
       ))}
-      {groups.skills.length > 0 && <Heading label="agentGroupSkills" depth={depth} step={step} />}
-      {groups.skills.map((one) => ("doc" in one ? paper(one.doc, depth) : skill(one.skill, depth)))}
-      {groups.skills.length > 0 && <SkillReaders depth={depth} step={step} />}
       {showsHooks && (
         <Heading
           label="agentGroupHooks"

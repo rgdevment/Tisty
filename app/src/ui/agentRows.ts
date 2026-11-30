@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AgentKind } from "../agentDocs";
-import { type AgentRow, agentsPrint, agentsRows, agentsTree } from "../agentsSync";
+import { type AgentRow, ASSISTANTS, agentsPrint, agentsRows, agentsTree } from "../agentsSync";
 import type { Filed, Papers } from "../core";
+import { fill, t } from "../locales";
 import { skillDirs, skillOf } from "../skillFolders";
 
 export const KIND_GLYPH: Record<AgentKind, string> = {
@@ -25,6 +26,16 @@ type Gathering = { key: string; label: string; docs: Filed[] };
 
 const isSkillFile = (row: AgentRow) =>
   row.skill !== null && row.name.toLowerCase() === `${row.skill}/${SKILL_FILE}`.toLowerCase();
+
+const SHARED_LEVELS = new Set(["codex", "dsh"]);
+
+export const whomOf = (row: AgentRow | undefined): string | undefined => {
+  if (row?.kind !== "skill" || !row.everyone) return undefined;
+  if (row.level === "global") return t("agentWhomAll");
+  if (SHARED_LEVELS.has(row.level)) return t("agentWhomShared");
+  const named = ASSISTANTS.find(([id]) => id === row.level)?.[1] ?? row.level;
+  return fill("agentWhomOnly", named);
+};
 
 export const inSkill = (row: AgentRow): string =>
   row.skill && row.name.startsWith(`${row.skill}/`)
@@ -81,7 +92,7 @@ export const nested = (rows: ReadonlyMap<string, AgentRow>): ReadonlyMap<string,
   return placed;
 };
 
-const versionOf = (one: Filed) => `${one.wrote ?? ""}:${one.bytes ?? ""}`;
+const versionOf = (one: Filed) => `${one.wrote ?? ""}:${one.bytes ?? ""}:${one.folder ?? ""}`;
 
 const underAgents = (papers: Papers): ReadonlyMap<string, string> => {
   const tree = agentsTree(papers.folders);

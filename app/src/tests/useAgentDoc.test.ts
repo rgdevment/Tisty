@@ -28,6 +28,9 @@ const rule: AgentDoc = {
   rivals: [],
   places: [],
   own: { about: null, fields: [], raw: null },
+  missed: [],
+  unasked: [],
+  absent: [],
 };
 
 describe("an agent document's hold", () => {

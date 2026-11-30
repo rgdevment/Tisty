@@ -2165,3 +2165,109 @@ fn a_gemini_memory_with_only_the_lead_in_line_says_nothing() {
     put(&at, &format!("{}\n", lead_in_line()));
     assert!(memory_said(&memory_found("claude", at)));
 }
+
+fn skill_card(level: &str) -> Card {
+    card(level, Kind::Skill, "x/SKILL.md")
+}
+
+#[test]
+fn a_codex_skill_is_missed_by_claude_which_reads_only_its_own_folder() {
+    let (_tmp, homes) = home_of(&[".claude", ".kiro"]);
+    let found = reach(&homes, &Readers::new(), &skill_card("codex"));
+    assert!(found.missed.contains(&"claude"), "{found:?}");
+}
+
+#[test]
+fn a_global_skill_waits_for_the_yes_of_a_dedicated_reader_and_names_the_ones_not_here() {
+    let (_tmp, homes) = home_of(&[".claude", ".kiro"]);
+    let found = reach(&homes, &Readers::new(), &skill_card(GLOBAL));
+    assert_eq!(found.unasked, ["kiro"]);
+    assert!(found.absent.contains(&"cline"), "{found:?}");
+    assert!(found.absent.contains(&"antigravity"), "{found:?}");
+    assert!(!found.absent.contains(&"claude"), "{found:?}");
+    assert!(!found.absent.contains(&"kiro"), "{found:?}");
+    assert!(!found.missed.contains(&"kiro"), "{found:?}");
+}
+
+#[test]
+fn a_dedicated_reader_that_said_yes_is_no_longer_waited_for() {
+    let (_tmp, homes) = home_of(&[".claude", ".kiro"]);
+    let yes = readers_said_yes(&["kiro"]).readers();
+    let found = reach(&homes, &yes, &skill_card(GLOBAL));
+    assert!(found.unasked.is_empty(), "{found:?}");
+    assert!(!found.missed.contains(&"kiro"), "{found:?}");
+}
+
+#[test]
+fn only_a_global_skill_waits_for_a_yes_or_names_agents_that_are_not_here() {
+    let (_tmp, homes) = home_of(&[".claude", ".kiro"]);
+    let found = reach(&homes, &Readers::new(), &skill_card("claude"));
+    assert!(
+        found.unasked.is_empty() && found.absent.is_empty(),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn a_rule_or_a_memory_reaches_nobody_and_misses_nobody() {
+    let (_tmp, homes) = home_of(&[".claude", ".kiro"]);
+    for kind in [Kind::Rule, Kind::Memory] {
+        let one = card(GLOBAL, kind, "AGENTS.md");
+        assert_eq!(reach(&homes, &Readers::new(), &one), Reach::default());
+    }
+}
+
+#[test]
+fn a_skills_folder_is_the_folder_of_the_skill_and_a_rules_is_its_file() {
+    let at = Path::new("/h/.agents/skills/x/SKILL.md");
+    assert_eq!(
+        folder_of(&skill_card("codex"), at),
+        Path::new("/h/.agents/skills/x")
+    );
+    let nested = card("codex", Kind::Skill, "cat/x/SKILL.md");
+    assert_eq!(
+        folder_of(&nested, Path::new("/h/.agents/skills/cat/x/SKILL.md")),
+        Path::new("/h/.agents/skills/cat")
+    );
+    let rule = card("codex", Kind::Rule, "AGENTS.md");
+    assert_eq!(
+        folder_of(&rule, Path::new("/h/.codex/AGENTS.md")),
+        Path::new("/h/.codex/AGENTS.md")
+    );
+}
+
+#[test]
+fn the_shared_copy_lists_codex_and_opencode_as_its_readers() {
+    let (tmp, homes) = home_of(&[".codex", ".config/opencode"]);
+    let shared = tmp.path().join("home/.agents/skills/x/SKILL.md");
+    assert_eq!(readers_of(&homes, &shared, "codex"), ["codex", "opencode"]);
+}
+
+#[test]
+fn pausing_a_twin_agent_hands_the_shared_copy_to_that_agent_and_an_absent_one_changes_nothing() {
+    let (_tmp, homes) = home_of(&[".codex", ".dsh"]);
+    let docs = vec![
+        ("ca".to_string(), twin("codex", "x/SKILL.md", "Body\n")),
+        ("da".to_string(), twin("dsh", "x/SKILL.md", "Body\n")),
+    ];
+    let owners = |ledger: &Ledger| -> Vec<String> {
+        let gated = gated(ledger, &docs);
+        targets(&homes, &gated.gate, ledger)
+            .into_iter()
+            .map(|one| one.target.assistant)
+            .collect()
+    };
+    assert_eq!(owners(&consented()), ["codex"]);
+
+    let mut dsh = consented();
+    dsh.turn("dsh", false);
+    assert_eq!(owners(&dsh), ["dsh"]);
+
+    let mut codex = consented();
+    codex.turn("codex", false);
+    assert_eq!(owners(&codex), ["codex"]);
+
+    let mut kiro = consented();
+    kiro.turn("kiro", false);
+    assert_eq!(owners(&kiro), ["codex"]);
+}

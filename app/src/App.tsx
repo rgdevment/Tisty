@@ -92,7 +92,7 @@ export default function App() {
     newDoc: () => hands.newDoc(here ?? undefined),
     newTitle: `${fill(
       inAgents(standing?.id, papers.folders) ? "agentsNewRuleIn" : "newDocIn",
-      standing ? folderShown(standing) : t("unfiled"),
+      standing ? folderShown(standing, papers.folders) : t("unfiled"),
     )} · ${NEW_DOC_KEY}`,
     dropDocs: (docs) => (docs.length === 1 ? desk.dropDoc(docs[0]) : desk.dropDocs(docs)),
     dropFolder: desk.dropFolder,

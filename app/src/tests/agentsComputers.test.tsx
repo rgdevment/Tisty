@@ -122,7 +122,7 @@ beforeEach(() => {
 
 describe("how a folder of a computer reads", () => {
   it("says this computer's folder with its name and 'this computer', another's with its name alone", () => {
-    expect(folderShown(MINE)).toBe("Desk (this computer)");
+    expect(folderShown(MINE)).toBe("This computer · Desk");
     expect(folderShown(OTHER)).toBe("Laptop");
     expect(folderShown(MINE_CLAUDE)).toBe("Claude");
     expect(folderShown(folder("x", "Casa", null))).toBe("Casa");
@@ -130,7 +130,7 @@ describe("how a folder of a computer reads", () => {
 
   it("says it in Spanish too", () => {
     adopt("es");
-    expect(folderShown(MINE)).toBe("Desk (este equipo)");
+    expect(folderShown(MINE)).toBe("Este equipo · Desk");
     expect(folderShown(A)).toBe("Agentes");
   });
 
@@ -285,7 +285,7 @@ const drawnTree = async (papers: Papers = PAPERS) => {
 describe("the sidebar with computers in Agents", () => {
   it("draws each computer by its name, an assistant only inside them, and not an empty one at the root", async () => {
     await drawnTree();
-    expect(screen.getByText("Desk (this computer)")).toBeTruthy();
+    expect(screen.getByText("This computer · Desk")).toBeTruthy();
     expect(screen.getByText("Laptop")).toBeTruthy();
     expect(screen.getAllByText("Claude")).toHaveLength(2);
     expect(screen.queryByText("Codex")).toBeNull();
@@ -294,7 +294,7 @@ describe("the sidebar with computers in Agents", () => {
 
   it("puts another computer's folder last and faint, with its mark dimmed", async () => {
     const { container } = await drawnTree();
-    const mine = screen.getByText("Desk (this computer)");
+    const mine = screen.getByText("This computer · Desk");
     const theirs = screen.getByText("Laptop");
     expect(mine.compareDocumentPosition(theirs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(theirs.closest("li")?.className).toContain("text-faint");
@@ -354,7 +354,7 @@ describe("the folder view with computers in Agents", () => {
 
   it("draws the computers by name, the empty assistants of the root not at all, and the others' last", async () => {
     view();
-    const mine = await screen.findByRole("button", { name: /^Desk \(this computer\)/ });
+    const mine = await screen.findByRole("button", { name: /^This computer · Desk/ });
     const theirs = screen.getByRole("button", { name: /^Laptop/ });
     expect(screen.queryByRole("button", { name: /^Codex/ })).toBeNull();
     expect(mine.compareDocumentPosition(theirs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -425,7 +425,7 @@ describe("the folder view with computers in Agents", () => {
 
   it("makes another computer's folder faint and its mark dim", async () => {
     view();
-    const mine = await screen.findByRole("button", { name: /^Desk \(this computer\)/ });
+    const mine = await screen.findByRole("button", { name: /^This computer · Desk/ });
     const theirs = screen.getByRole("button", { name: /^Laptop/ });
     expect(theirs.querySelector(".truncate")?.className).toContain("text-faint");
     expect(theirs.querySelector(".opacity-50")).not.toBeNull();

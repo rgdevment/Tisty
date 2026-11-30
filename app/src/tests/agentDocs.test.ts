@@ -26,8 +26,13 @@ const doc = (states: AgentDoc["places"][number]["said"][]): AgentDoc => ({
     bytes: null,
     kept: [],
     theirs: null,
+    readers: [],
+    folder: "",
   })),
   own: { about: null, fields: [], raw: null },
+  missed: [],
+  unasked: [],
+  absent: [],
 });
 
 describe("agent documents", () => {

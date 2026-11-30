@@ -165,8 +165,11 @@ export const isAgentsFolder = (one: Pick<Folded, "parent" | "icon" | "name">): b
 /// The folder keeps its stored name, which older builds look for; the window says it in the person's language.
 export const folderShown = (
   one: Pick<Folded, "parent" | "icon" | "name"> & Partial<Pick<Folded, "agents">>,
+  folders?: readonly Folded[],
 ): string => {
   if (isAgentsFolder(one)) return t("agentsName");
+  if (folders && !one.agents && holdsTistySkills(one as Folded, folders))
+    return t("agentsAllComputers");
   const computer = one.agents?.computer;
   if (!computer) return one.name;
   return one.agents?.mine ? fill("agentsThisComputer", computer) : computer;
@@ -316,7 +319,7 @@ export const agentsPrint = (docs: readonly Filed[], folders: readonly Folded[]):
   const tree = agentsTree(folders);
   return docs
     .filter((one) => one.folder && tree.has(one.folder))
-    .map((one) => `${one.file}:${one.wrote ?? ""}:${one.bytes ?? ""}:${one.away}`)
+    .map((one) => `${one.file}:${one.wrote ?? ""}:${one.bytes ?? ""}:${one.away}:${one.folder}`)
     .sort((a, b) => a.localeCompare(b))
     .join("|");
 };
