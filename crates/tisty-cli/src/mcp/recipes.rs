@@ -21,7 +21,35 @@ rather than guessing.
 3. Tell the person in a few lines, naming tasks by title and list, never by id. Offer to take one \
 up, and take none until they say so.";
 
-pub(super) const HANDOFF: &str = "\
+pub(super) const PLAN: &str = concat!(
+    "\
+## Plan
+
+What the person asks with «plan this», «let's start on…», and any work of several steps or that \
+someone will read later. The plan is one task with its steps, linked to the documents it leans \
+on, so the next session finds it in one call.
+
+1. Ask `workspace_search` whether a task already covers the work, the archive included: an open \
+one takes the new steps with `task_edit_steps` (`action: \"add\"`) instead of a second task, and \
+a closed one is read for how it went and named in the new one by its title and the day it closed.
+2. Otherwise `task_create` one task with `for` — `\"agent\"` for what you do and check, \
+`\"person\"` for what only they can — its steps in order, each one you can check, parts only for \
+pieces finished on their own, in the list it belongs in (`workspace_catch_up` names them; ask the \
+person when none fits), a date only if they gave one, and `source` when the work came from \
+somewhere stable.
+3. Name in its description each document the work reads or will change, by its exact title in \
+quotes, or by its id when two share the title: Tisty links it, and the next agent reads that \
+document's card rather than searching.
+4. When the first step is done, leave it ",
+    left_whole!(),
+    " Its first line says where it stands and what comes next, as `topic: \"handoff\"` lays out.
+5. Tell the person its title, its list and its steps, naming tasks and documents by title, never \
+by id. Work it as `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks\"`) says, and when you \
+stop, as `topic: \"handoff\"` says."
+);
+
+pub(super) const HANDOFF: &str = concat!(
+    "\
 ## Hand off
 
 What the person asks with «leave this ready», «hand it to another session». What the next \
@@ -29,16 +57,31 @@ session needs goes in Tisty: never in a loose `.md` file, nor only in the chat.
 
 1. `workspace_read` the task you are on first; when it is not plain which, ask \
 `workspace_search`, and the person if several fit.
-2. In one `task_edit_steps` (`action: \"tick\"` or `\"set_state\"`), tick every step that is \
-finished and write its `state` whole over the last: what is done, what is left and comes next, \
-the decisions in force and what was ruled out.
+2. Leave it ",
+    left_whole!(),
+    " Write that `state` whole over the last, as keys and pointers, one plain line each, so the \
+next agent reads the card and opens only what it needs:
+- `Now:` where it stands, in a few words, then ` · Next:` the next step, as one action
+- `Done:` what holds now, with the branch and commit
+- `Left:` what is still to do
+- `Decided:` each decision in force, one line
+- `Ruled out:` what was tried, and why not
+- `Read:` \"Document title\" § heading, only what the next step needs
+
+Only the first line shows on the task's card and in `workspace_catch_up`'s `last`, cut at 200 \
+characters, so it carries where it stands and what comes next. A blocked task opens it with \
+«Blocked:» and why, or «Bloqueada:» in Spanish, whatever language the rest is in: those two are \
+how Tisty tells it is blocked. The other labels go in the person's language. Point, never copy: \
+a note by its day, a document by its exact title and heading, whose `at` the next agent takes \
+from the document's card (`workspace_read`, `view: \"card\"`) to read that `section` alone. \
+About 800 characters is enough.
 3. Call `task_note` (`action: \"add\"`) only for what changes something — a decision, something \
 ruled out and why, a block — and when it undoes an agent's earlier note, name that note in \
 `replaces`.
 4. Work for another session or agent is a brief in a task: the one you are on when it is that \
-work, else `task_create` with `for: \"agent\"` in its list. It carries its steps and what done \
-looks like, in words the next agent can check — a command and what it prints, a test that \
-passes — never «it works».
+work, else `task_create` with `for: \"agent\"` in its list. It carries what to read first, by \
+title and heading, its steps and what done looks like, in words the next agent can check — a \
+command and what it prints, a test that passes — never «it works».
 5. If every step is done and the work holds, call `task_resolve` (`outcome: \"done\"`) with the \
 proof.
 6. A decision that outlasts the task goes in the document on its subject, as `workspace_guide` \
@@ -49,7 +92,8 @@ state says where.
 7. Change nothing else. Tell the person in a few lines what you left, and end with one line they \
 can paste in the other session: «Pick up the Tisty task \"its title\" in its list [its id]: \
 `workspace_read` it and go on from its state.» It is the one place an id goes, since the other \
-session needs it to find the task in one call.";
+session needs it to find the task in one call."
+);
 
 pub(super) const TIDY: &str = "\
 ## Tidy
@@ -108,6 +152,7 @@ so keep it word for word in what you tell them.";
 
 pub(super) fn named(topic: &str) -> Option<&'static str> {
     match topic {
+        "plan" => Some(PLAN),
         "catch-up" => Some(CATCH_UP),
         "handoff" => Some(HANDOFF),
         "tidy" => Some(TIDY),

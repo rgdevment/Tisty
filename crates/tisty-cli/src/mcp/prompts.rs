@@ -244,14 +244,8 @@ fn planning(_: &Paths, said: Option<&str>) -> String {
         None => "the work we have been talking about".to_string(),
     };
     format!(
-        "Plan {work} as one task in Tisty. Call `workspace_guide` (`kind: \"rules\"`, \
-         `topic: \"tasks\"`) first. Then ask `workspace_search` whether a task already covers it, \
-         the archive included: an open one takes the new steps with `task_edit_steps` \
-         (`action: \"add\"`) instead of a second task, and a closed one is read for how it went. \
-         Otherwise call `task_create` for one task with `for` and its steps in order — parts only \
-         for pieces finished on their own — in the list it belongs in (`workspace_catch_up` names \
-         them; ask me when none fits), with a date only if I gave one. Then tell me its title, its \
-         list and its steps."
+        "Plan {work} as one task in Tisty. {ME}\n\n{}",
+        recipes::PLAN
     )
 }
 
