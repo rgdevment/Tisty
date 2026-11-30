@@ -223,9 +223,9 @@ fn read_brings_the_state_and_only_the_notes_after_it() {
         "task_edit_steps",
         json!({ "action": "tick", "task": task, "step": "Sign", "state": STATE }),
     );
-    talk.call(
-        "task_note",
-        json!({ "action": "add", "task": task, "body": "Blocked: the bank's sandbox is down." }),
+    served.person().notes(
+        task.parse().unwrap(),
+        "Blocked: the bank's sandbox is down.",
     );
 
     let said = talk.call("workspace_read", json!({ "task": task }));

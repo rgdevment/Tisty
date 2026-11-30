@@ -5,11 +5,20 @@ What the person asks with «where were we?», «what is on today?», «what did 
 reads: nothing is written, ticked or marked.
 
 1. Call `workspace_catch_up` without `since`: what moved since you were last here and who moved \
-it, `pressing` (overdue, due soon, today, late) and in `last` the open task you were on.
+it, `pressing` (overdue, due soon, today, late) and in `last` the open task an agent last \
+worked on here, which may be another session's.
 2. Answer what was asked, from the parts that fit:
 - **What is pressing:** `pressing`, in its order, each with its `standing`.
-- **The latest:** `workspace_read` the task in `last`, or the one the person named: where it \
-stands, what was done last and what comes next.
+- **The latest:** `last` already says how far its task got and the first line of its state. \
+When it is the task the person named or the one this session was on, and its state is not marked \
+older than its steps or notes, that line answers: say it and read nothing more. Otherwise \
+`workspace_read` that task, or the one the person named: where it stands, what was done last and \
+what comes next. A `last` that may be another session's is named to the person, never taken up \
+on its own.
+- **A document the task or the person names:** `workspace_read` with `view: \"card\"` first, \
+for its `gist`, its outline with each heading's `at` and its `print`; then only the `section` the \
+answer needs, or `workspace_search` with `mode: \"in_doc\"` and a `query` for a line. Reading one \
+again, send its `print`: unchanged, it says only so.
 - **What changed:** what moved, the person's apart from the agents'.
 - **Today or this week:** `workspace_search` with `scope: \"open\"`, `said_done: false` and \
 `date_to` today or six days on, worked out from today's date; what is late or overdue comes with \
@@ -57,7 +66,10 @@ session needs goes in Tisty: never in a loose `.md` file, nor only in the chat.
 
 1. `workspace_read` the task you are on first; when it is not plain which, ask \
 `workspace_search`, and the person if several fit.
-2. Leave it ",
+2. Call `task_note` (`action: \"add\"`) only for what changes something — a decision, something \
+ruled out and why, a block — and when it undoes an agent's earlier note, name that note in \
+`replaces`. It goes before the state, so the state stays the newest word on the task.
+3. Leave it ",
     left_whole!(),
     " Write that `state` whole over the last, as keys and pointers, one plain line each, so the \
 next agent reads the card and opens only what it needs:
@@ -70,14 +82,12 @@ next agent reads the card and opens only what it needs:
 
 Only the first line shows on the task's card and in `workspace_catch_up`'s `last`, cut at 200 \
 characters, so it carries where it stands and what comes next. A blocked task opens it with \
-«Blocked:» and why, or «Bloqueada:» in Spanish, whatever language the rest is in: those two are \
-how Tisty tells it is blocked. The other labels go in the person's language. Point, never copy: \
-a note by its day, a document by its exact title and heading, whose `at` the next agent takes \
-from the document's card (`workspace_read`, `view: \"card\"`) to read that `section` alone. \
-About 800 characters is enough.
-3. Call `task_note` (`action: \"add\"`) only for what changes something — a decision, something \
-ruled out and why, a block — and when it undoes an agent's earlier note, name that note in \
-`replaces`.
+«Blocked:» and why, or «Bloqueada:» or «Bloqueado:» in Spanish, whatever language the rest is \
+in: those are how Tisty tells it is blocked. The other labels go in the person's language. Point, \
+never copy: a note by its day, a document by its exact title and heading, whose `at` the next \
+agent takes from the document's card (`workspace_read`, `view: \"card\"`) to read that `section` \
+alone. Order the lines as the next agent needs them, say when a pointer is worth following \
+(«before changing X, read …»), and drop what no longer holds. About 800 characters is enough.
 4. Work for another session or agent is a brief in a task: the one you are on when it is that \
 work, else `task_create` with `for: \"agent\"` in its list. It carries what to read first, by \
 title and heading, its steps and what done looks like, in words the next agent can check — a \
@@ -88,7 +98,9 @@ proof.
 (`kind: \"rules\"`, `topic: \"documents\"`) says: dated, with its why, in the passage it belongs \
 to; one it replaces is struck through with the day it fell, never erased. If no document covers \
 the subject, keep the decision in the state and tell the person, rather than starting one. The \
-state says where.
+state says where. What you write there keeps its card an index: the passage you add sits under a \
+heading that names what it holds, so the next agent opens that one `section` rather than the \
+whole. The person's own headings and opening stay as they are.
 7. Change nothing else. Tell the person in a few lines what you left, and end with one line they \
 can paste in the other session: «Pick up the Tisty task \"its title\" in its list [its id]: \
 `workspace_read` it and go on from its state.» It is the one place an id goes, since the other \

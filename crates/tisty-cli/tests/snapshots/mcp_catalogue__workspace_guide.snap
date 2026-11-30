@@ -31,7 +31,7 @@ expression: tool
         "type": "string"
       },
       "topic": {
-        "description": "Topic slug or \"all\" (omit for index). Rules: tasks|documents|tidying|ideas|all",
+        "description": "Topic or \"all\"; omit for index. Rules: tasks|documents|tidying|ideas; recipes: plan|catch-up|handoff|tidy",
         "type": "string"
       }
     },

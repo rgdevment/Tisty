@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Mutate one table in a doc or task page structurally (never raw Markdown). Inspect columns and types first via `workspace_read(view=\"table\")`. Rows match by 1-based index or first cell; columns by 1-based index or title.",
+  "description": "Change one table in a doc or task page by rows and columns, never its raw Markdown. Use it for tables instead of `doc_edit`; read it first via `workspace_read(view=\"table\")`. Returns its columns, rows, cells breaking a column type, and new `print`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -36,7 +36,7 @@ expression: tool
             "type": "string"
           }
         ],
-        "description": "For `set`/`sort`/`set_type`/`rename_column`/`remove_column`: 1-based index or header"
+        "description": "1-based index or header (`set`, `sort` and column actions)"
       },
       "doc": {
         "description": "Document ID or task-page filename",

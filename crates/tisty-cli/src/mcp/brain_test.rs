@@ -217,6 +217,8 @@ fn a_part_is_staged_by_what_it_says_and_what_it_did() {
         "**Bloqueada:** falta la clave.",
         "- blocked: on review",
         "> BLOQUEADA: sin acceso",
+        "Bloqueado: falta la clave.",
+        "**Bloqueado:** sin acceso",
     ] {
         assert_eq!(stage(&task, Some(blocked)), Stage::Blocked, "{blocked}");
     }

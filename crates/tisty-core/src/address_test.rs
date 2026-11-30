@@ -1,4 +1,4 @@
-use super::{doc_asked, of_doc};
+use super::{doc_asked, doc_linked, of_doc};
 use crate::State;
 use crate::model::{Folder, Kept};
 use ulid::Ulid;
@@ -151,4 +151,22 @@ fn an_address_carries_nothing_but_the_id_of_a_document() {
     ] {
         assert_eq!(doc_asked(said), None, "{said}");
     }
+}
+
+#[test]
+fn a_link_with_the_id_yields_it_whatever_the_case_of_the_scheme_or_the_anchor() {
+    assert_eq!(doc_linked(&format!("tisty:doc/{ID}")), Some(ID));
+    assert_eq!(doc_linked(&format!("TISTY:DOC/{ID}#hotels")), Some(ID));
+    assert_eq!(doc_linked(&format!("  tisty:doc/{ID}  ")), Some(ID));
+}
+
+#[test]
+fn a_link_with_a_bad_id_or_another_shape_yields_nothing() {
+    assert_eq!(doc_linked("tisty:doc/"), None);
+    assert_eq!(doc_linked("tisty:doc/not-an-id"), None);
+    assert_eq!(doc_linked("tisty:doc/#hotels"), None);
+    assert_eq!(doc_linked(ID), None);
+    assert_eq!(doc_linked(&format!("tisty://doc/hotels?id={ID}")), None);
+    assert_eq!(doc_linked(&format!("tisty://doc?id={ID}")), None);
+    assert_eq!(doc_linked("tis"), None);
 }

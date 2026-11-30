@@ -245,7 +245,9 @@ impl State {
             self.with_task(id, |t| t.steps_moved_at = Some(event.timestamp));
         }
         if let Op::TaskPaged { id, d } = &event.op {
-            self.with_task(*id, |t| crate::task_state::paged(t, d, event.timestamp));
+            self.with_task(*id, |t| {
+                crate::task_state::paged(t, d, event.timestamp, &event.device)
+            });
         }
     }
 

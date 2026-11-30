@@ -2,7 +2,7 @@ use jiff::Timestamp;
 use ulid::Ulid;
 
 use super::{Since, heading_in, named, paged, said, since, stated};
-use crate::event::{PageChange, Paged};
+use crate::event::{DeviceId, PageChange, Paged};
 use crate::model::{LogEntry, Task};
 
 const PAGE: &str = "---\ntask: x\n---\n\n## Descripción\n\nMover pagos.\n\n## Pasos\n\n- [ ] Firmar\n\n## Notas\n<!-- Lo que vayas averiguando mientras la haces. -->\n\n## Al cerrarla\n";
@@ -81,6 +81,10 @@ fn at(second: i64) -> Timestamp {
     Timestamp::from_second(second).unwrap()
 }
 
+fn device(name: &str) -> DeviceId {
+    DeviceId(name.into())
+}
+
 fn trail(section: &str, change: PageChange) -> Paged {
     Paged {
         section: section.into(),
@@ -91,24 +95,79 @@ fn trail(section: &str, change: PageChange) -> Paged {
 #[test]
 fn the_trail_says_when_the_state_was_written_and_when_it_was_taken_off() {
     let mut task = Task::new(Ulid::generate(), "x", "a0");
-    paged(&mut task, &trail("Notas", PageChange::Written), at(5));
+    paged(
+        &mut task,
+        &trail("Notas", PageChange::Written),
+        at(5),
+        &device("a0"),
+    );
     assert_eq!(task.stated_at, None);
-    paged(&mut task, &trail("Estado", PageChange::Added), at(10));
+    paged(
+        &mut task,
+        &trail("Estado", PageChange::Added),
+        at(10),
+        &device("a0"),
+    );
     assert_eq!(task.stated_at, Some(at(10)));
-    paged(&mut task, &trail("Estado", PageChange::Written), at(20));
+    paged(
+        &mut task,
+        &trail("Estado", PageChange::Written),
+        at(20),
+        &device("a0"),
+    );
     assert_eq!(task.stated_at, Some(at(20)));
     let away = PageChange::Renamed {
         from: "Estado".into(),
     };
-    paged(&mut task, &trail("Resumen", away), at(30));
+    paged(&mut task, &trail("Resumen", away), at(30), &device("a0"));
     assert_eq!(task.stated_at, None);
     let back = PageChange::Renamed {
         from: "Resumen".into(),
     };
-    paged(&mut task, &trail("State", back), at(40));
+    paged(&mut task, &trail("State", back), at(40), &device("a0"));
     assert_eq!(task.stated_at, Some(at(40)));
-    paged(&mut task, &trail("State", PageChange::Removed), at(50));
+    paged(
+        &mut task,
+        &trail("State", PageChange::Removed),
+        at(50),
+        &device("a0"),
+    );
     assert_eq!(task.stated_at, None);
+}
+
+#[test]
+fn the_trail_says_which_device_wrote_the_state_and_forgets_it_when_taken_off() {
+    let mut task = Task::new(Ulid::generate(), "x", "a0");
+    paged(
+        &mut task,
+        &trail("Estado", PageChange::Added),
+        at(10),
+        &device("a1"),
+    );
+    assert_eq!(task.stated_by, Some(device("a1")));
+    paged(
+        &mut task,
+        &trail("Estado", PageChange::Written),
+        at(20),
+        &device("a2"),
+    );
+    assert_eq!(task.stated_at, Some(at(20)));
+    assert_eq!(task.stated_by, Some(device("a2")));
+    paged(
+        &mut task,
+        &trail("Notas", PageChange::Written),
+        at(25),
+        &device("a3"),
+    );
+    assert_eq!(task.stated_by, Some(device("a2")));
+    paged(
+        &mut task,
+        &trail("Estado", PageChange::Removed),
+        at(30),
+        &device("a2"),
+    );
+    assert_eq!(task.stated_at, None);
+    assert_eq!(task.stated_by, None);
 }
 
 fn note(second: i64) -> LogEntry {
@@ -144,4 +203,50 @@ fn a_state_grows_old_with_the_steps_that_move_and_the_notes_that_come_after_it()
         }
     );
     assert!(later.old());
+}
+
+fn note_by(second: i64, by: &str) -> LogEntry {
+    LogEntry {
+        by: Some(device(by)),
+        ..note(second)
+    }
+}
+
+fn stated_task(by: &str) -> Task {
+    let mut task = Task::new(Ulid::generate(), "x", "a0");
+    task.stated_at = Some(at(1000));
+    task.stated_by = Some(device(by));
+    task
+}
+
+#[test]
+fn a_note_by_the_same_device_five_minutes_after_the_state_does_not_make_it_old() {
+    let mut task = stated_task("a1");
+    task.log = vec![note_by(1000 + 5 * 60, "a1")];
+    assert_eq!(since(&task), Some(Since::default()));
+}
+
+#[test]
+fn a_note_by_the_same_device_eleven_minutes_after_the_state_makes_it_old() {
+    let mut task = stated_task("a1");
+    task.log = vec![note_by(1000 + 11 * 60, "a1")];
+    let later = since(&task).unwrap();
+    assert_eq!(later.notes, 1);
+    assert!(later.old());
+}
+
+#[test]
+fn a_note_by_another_device_a_minute_after_the_state_makes_it_old() {
+    let mut task = stated_task("a1");
+    task.log = vec![note_by(1000 + 60, "a2")];
+    let later = since(&task).unwrap();
+    assert_eq!(later.notes, 1);
+    assert!(later.old());
+}
+
+#[test]
+fn a_note_without_a_device_after_the_state_makes_it_old() {
+    let mut task = stated_task("a1");
+    task.log = vec![note(1000 + 60)];
+    assert_eq!(since(&task).unwrap().notes, 1);
 }

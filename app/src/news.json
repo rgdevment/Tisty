@@ -2157,7 +2157,7 @@
       },
       {
         "title": "Tu agente planea y deja el relevo claro",
-        "said": "un trabajo nuevo empieza como una sola tarea, enlazada a sus documentos, y al dejarlo anota dónde quedó tan corto que el próximo agente sabe qué sigue sin leerlo todo. El comando que ordena lo que guardas se llama ahora tidy, y consolidate sigue funcionando."
+        "said": "un trabajo nuevo empieza como una sola tarea, enlazada a sus documentos, y al dejarlo anota dónde quedó tan corto que el próximo agente sabe qué sigue sin leerlo todo. El comando que ordena lo que guardas se llama ahora tidy. consolidate sigue funcionando en esta versión y se quita en la próxima."
       }
     ],
     "en": [
@@ -2191,7 +2191,7 @@
       },
       {
         "title": "Your agent plans and hands over clearly",
-        "said": "new work starts as one task, linked to its documents, and when it stops it notes where things stand so briefly that the next agent knows what comes next without reading it all. The command that tidies what you keep is now called tidy, and consolidate still works."
+        "said": "new work starts as one task, linked to its documents, and when it stops it notes where things stand so briefly that the next agent knows what comes next without reading it all. The command that tidies what you keep is now called tidy. consolidate still works in this version and goes away in the next."
       }
     ]
   }

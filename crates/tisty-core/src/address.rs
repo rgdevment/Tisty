@@ -2,6 +2,7 @@ use crate::model::Kept;
 use crate::state::State;
 
 const DOC: &str = "tisty://doc";
+const LINK: &str = "tisty:doc/";
 const NAME_AT_MOST: usize = 48;
 
 pub fn of_doc(state: &State, kept: &Kept) -> String {
@@ -35,6 +36,16 @@ pub fn doc_asked(said: &str) -> Option<&str> {
     let (words, id) = said[DOC.len()..].split_once("?id=")?;
     let plain = words.is_empty() || (words.starts_with('/') && !words.contains(['?', '#']));
     (plain && crate::docs::well_formed(id)).then_some(id)
+}
+
+pub fn doc_linked(said: &str) -> Option<&str> {
+    let said = said.trim();
+    let head = said.get(..LINK.len())?;
+    if !head.eq_ignore_ascii_case(LINK) {
+        return None;
+    }
+    let id = said[LINK.len()..].split('#').next()?;
+    crate::docs::well_formed(id).then_some(id)
 }
 
 fn worded(name: &str) -> String {

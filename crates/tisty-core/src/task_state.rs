@@ -1,12 +1,14 @@
 use jiff::Timestamp;
 
-use crate::event::{Op, PageChange, Paged};
-use crate::model::{Task, TaskId};
+use crate::event::{DeviceId, Op, PageChange, Paged};
+use crate::model::{LogEntry, Task, TaskId};
 
 pub const STATE: [&str; 2] = ["## State", "## Estado"];
 
 // Every pickup of the task reads it whole, so it says what stands and nothing of how it got there.
 pub const STATE_AT_MOST: usize = 3_000;
+
+const WRITTEN_ALONGSIDE_SECONDS: i64 = 10 * 60;
 
 pub fn named(section: &str) -> bool {
     STATE
@@ -84,16 +86,22 @@ pub fn stated(body: &str, state: &str, spanish: bool) -> String {
     }
 }
 
-pub(crate) fn paged(task: &mut Task, d: &Paged, at: Timestamp) {
+pub(crate) fn paged(task: &mut Task, d: &Paged, at: Timestamp, by: &DeviceId) {
     let into = named(&d.section);
     match &d.change {
-        PageChange::Removed if into => task.stated_at = None,
-        PageChange::Renamed { from } if named(from) && !into => task.stated_at = None,
+        PageChange::Removed if into => unstated(task),
+        PageChange::Renamed { from } if named(from) && !into => unstated(task),
         PageChange::Added | PageChange::Written | PageChange::Renamed { .. } if into => {
             task.stated_at = Some(at);
+            task.stated_by = Some(by.clone());
         }
         _ => {}
     }
+}
+
+fn unstated(task: &mut Task) {
+    task.stated_at = None;
+    task.stated_by = None;
 }
 
 pub(crate) fn steps_moved(op: &Op) -> Option<TaskId> {
@@ -123,9 +131,17 @@ impl Since {
 
 pub fn since(task: &Task) -> Option<Since> {
     let at = task.stated_at?;
+    let alongside = |one: &LogEntry| {
+        one.by.is_some()
+            && one.by == task.stated_by
+            && one.at.duration_since(at).as_secs() <= WRITTEN_ALONGSIDE_SECONDS
+    };
     Some(Since {
         steps: task.steps_moved_at.is_some_and(|moved| moved > at),
-        notes: task.journal().filter(|one| one.at > at).count(),
+        notes: task
+            .journal()
+            .filter(|one| one.at > at && !alongside(one))
+            .count(),
     })
 }
 

@@ -5655,6 +5655,52 @@ fn a_document_is_read_by_the_address_the_window_copies() {
 }
 
 #[test]
+fn a_document_is_read_by_the_link_with_its_id() {
+    let served = Served::new();
+    let doc = served.wrote(
+        "# Hoteles
+
+los de la costa.",
+        None,
+    );
+
+    let read = served.call(
+        "workspace_read",
+        serde_json::json!({ "doc": format!("tisty:doc/{doc}") }),
+    );
+
+    let told = &read["result"]["structuredContent"];
+    assert_eq!(told["doc"], doc.as_str(), "{read}");
+    assert!(
+        told["body"].as_str().unwrap().contains("los de la costa."),
+        "{read}"
+    );
+}
+
+#[test]
+fn a_document_is_read_by_the_link_with_its_id_and_a_heading() {
+    let served = Served::new();
+    let doc = served.wrote(
+        "# Hoteles
+
+los de la costa.",
+        None,
+    );
+
+    let read = served.call(
+        "workspace_read",
+        serde_json::json!({ "doc": format!("TISTY:DOC/{doc}#some-heading") }),
+    );
+
+    let told = &read["result"]["structuredContent"];
+    assert_eq!(told["doc"], doc.as_str(), "{read}");
+    assert!(
+        told["body"].as_str().unwrap().contains("los de la costa."),
+        "{read}"
+    );
+}
+
+#[test]
 fn an_address_goes_on_naming_its_document_after_a_rename_and_a_move() {
     let served = Served::new();
     let doc = served.wrote("# Actas\n\nlas de este año.", None);

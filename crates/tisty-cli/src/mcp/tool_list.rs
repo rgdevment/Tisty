@@ -125,7 +125,7 @@ fn workspace_tools() -> Vec<Value> {
             "inputSchema": shaped(json!({
                 "properties": {
                     "kind": { "type": "string", "enum": ["rules", "markdown", "help"], "description": "Guide family: workflow rules, Markdown extensions, or app help" },
-                    "topic": { "type": "string", "description": "Topic slug or \"all\" (omit for index). Rules: tasks|documents|tidying|ideas|all" },
+                    "topic": { "type": "string", "description": "Topic or \"all\"; omit for index. Rules: tasks|documents|tidying|ideas; recipes: plan|catch-up|handoff|tidy" },
                     "lang": { "type": "string", "enum": ["en", "es"], "description": "Language for `markdown` and `help` (default \"en\")" }
                 },
                 "required": ["kind"]
@@ -198,7 +198,7 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_note",
             "title": "Add or reword a task journal note",
-            "description": "Add a dated entry to an open task's journal (decisions, blockers, ruled-out paths; <=4,000 chars) or reword an existing note by ID. Long drafts/tables belong on the task page via `doc_edit`. For doc callouts use `doc_edit` with `[!NOTE]`.",
+            "description": "Add a dated entry to an open task's journal (decisions, blockers, ruled-out paths; <=4,000 chars) or reword one by ID. Progress goes in `task_edit_steps` `state`; long drafts and tables on the task page via `doc_edit`.",
             "inputSchema": on_a_task(
                 json!({
                     "action": { "type": "string", "enum": ["add", "reword"], "description": "Append new journal note or replace existing note body" },
@@ -247,12 +247,12 @@ fn doc_tools() -> Vec<Value> {
         json!({
             "name": "doc_edit",
             "title": "Edit, append, compact, or restore a doc",
-            "description": "Modify or undo changes to an existing doc or task page. Prefer `patch` (`old` or `section`/`from`+`to`+`print`) over `rewrite`. `append` adds chronologically, under `under`, or to assistant notes (task ID) / Diary. `digest_task_notes` compacts assistant notes (<=6,000 chars).",
+            "description": "Change or undo an existing doc or task page; tables via `doc_edit_table`, task logs via `task_note`. Prefer `patch` (`old` or `section`/`from`+`to`+`print`) over `rewrite`. `append` adds at the end, under `under`, or to assistant notes (task ID)/Diary.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "doc": { "type": "string", "description": "Doc ID, task-page filename, or task ID (for `append`, `digest_task_notes`, `restore`)" },
-                    "mode": { "type": "string", "enum": ["patch", "append", "rewrite", "compact", "digest_task_notes", "restore"], "description": "Edit operation" },
-                    "content": { "type": "string", "description": "New text for `patch` (\"\" deletes), `append`, `rewrite`, `compact`, `digest_task_notes`" },
+                    "mode": { "type": "string", "enum": ["patch", "append", "rewrite", "compact", "digest_task_notes", "restore"], "description": "`digest_task_notes` compacts assistant notes" },
+                    "content": { "type": "string", "description": "New text for every mode but `restore` (\"\" deletes in `patch`; <=6,000 for `digest_task_notes`)" },
                     "old": { "type": "string", "description": "For `patch`: unique verbatim passage to replace (not with `section`/`from`)" },
                     "section": { "type": "integer", "description": "For `patch`: 0-based heading index from card (requires `print`)" },
                     "from": { "type": "integer", "description": "For `patch`: 1-based start line (requires `print`)" },
@@ -260,9 +260,9 @@ fn doc_tools() -> Vec<Value> {
                     "under": { "type": "string", "description": "For `append`: exact heading text to append under" },
                     "print": { "type": "string", "description": "Card/read fingerprint; required for `rewrite`, `compact`, positional `patch`" },
                     "version": { "type": "string", "description": "For `restore`: target version ID from `workspace_read(view=\"versions\")`" },
-                    "even_if_more": { "type": "boolean", "description": "For `restore`: revert past newer edits after inspecting them" },
+                    "even_if_more": { "type": "boolean", "description": "For `restore`: also undo newer edits, once read" },
                     "echo": { "type": "boolean", "description": "Return lines around the change (`patch`/`append`)" },
-                    "person_asked": { "type": "boolean", "description": "For `compact`: user explicitly asked to compact a doc they began" },
+                    "person_asked": { "type": "boolean", "description": "For `compact`: the person asked, on a doc they began" },
                     "keep_compaction": kept_compaction_field()
                 },
                 "required": ["doc", "mode"]
@@ -271,14 +271,14 @@ fn doc_tools() -> Vec<Value> {
         json!({
             "name": "doc_edit_table",
             "title": "Edit a document table by row/column",
-            "description": "Mutate one table in a doc or task page structurally (never raw Markdown). Inspect columns and types first via `workspace_read(view=\"table\")`. Rows match by 1-based index or first cell; columns by 1-based index or title.",
+            "description": "Change one table in a doc or task page by rows and columns, never its raw Markdown. Use it for tables instead of `doc_edit`; read it first via `workspace_read(view=\"table\")`. Returns its columns, rows, cells breaking a column type, and new `print`.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "doc": { "type": "string", "description": "Document ID or task-page filename" },
                     "action": { "type": "string", "enum": ["set", "add_row", "remove_row", "sort", "set_type", "rename_column", "add_column", "remove_column"], "description": "Table write operation" },
                     "table": table_ref_field(),
                     "row": { "anyOf": [{ "type": "integer" }, { "type": "string" }], "description": "For `set`/`remove_row`: 1-based row number or first-cell text" },
-                    "column": { "anyOf": [{ "type": "integer" }, { "type": "string" }], "description": "For `set`/`sort`/`set_type`/`rename_column`/`remove_column`: 1-based index or header" },
+                    "column": { "anyOf": [{ "type": "integer" }, { "type": "string" }], "description": "1-based index or header (`set`, `sort` and column actions)" },
                     "value": { "type": "string", "description": "For `set`: cell value (\"\" clears)" },
                     "values": { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean"] }, "description": "For `add_row`: map of column title to cell value" },
                     "title": { "type": "string", "description": "For `rename_column`/`add_column`: column title" },
