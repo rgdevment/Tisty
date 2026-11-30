@@ -699,10 +699,12 @@ fn a_round_over_many_documents_lets_the_commands_of_the_window_through() {
     let bound = std::time::Duration::from_secs(4);
     let breath = || std::thread::sleep(std::time::Duration::from_millis(3));
 
-    let slowest = std::thread::scope(|scope| {
+    let (slowest, saved) = std::thread::scope(|scope| {
         let writer = scope.spawn(|| {
             let mut worst = std::time::Duration::ZERO;
+            let mut saved = 0;
             let mut n = 0;
+            let docs = held(&session).paths.docs();
             while !over.load(std::sync::atomic::Ordering::Relaxed) {
                 n += 1;
                 for file in writable {
@@ -715,19 +717,29 @@ fn a_round_over_many_documents_lets_the_commands_of_the_window_through() {
 {}",
                         "palabra ".repeat(300)
                     );
-                    crate::answers::papers::written_by_hand(
+                    let kept = crate::answers::papers::written_by_hand(
                         &mut session,
                         file.clone(),
                         body,
                         Some(true),
                         None,
-                    )
-                    .unwrap();
+                    );
+                    let refused = match kept {
+                        Ok(_) => {
+                            saved += 1;
+                            false
+                        }
+                        Err(refusal) if refusal.code == "documentBeingWritten" => true,
+                        Err(refusal) => panic!("a save was refused: {refusal:?}"),
+                    };
                     drop(session);
+                    if refused {
+                        while tisty_core::docs::hold(&docs).is_none() {}
+                    }
                     breath();
                 }
             }
-            worst
+            (worst, saved)
         });
         let locker = scope.spawn(|| {
             let mut worst = std::time::Duration::ZERO;
@@ -772,10 +784,13 @@ fn a_round_over_many_documents_lets_the_commands_of_the_window_through() {
             retold(&mut session, read);
         }
         over.store(true, std::sync::atomic::Ordering::Relaxed);
-        [writer.join(), locker.join(), maker.join()].map(|one| one.expect("a command panicked"))
+        let (writer, saved) = writer.join().expect("a command panicked");
+        let others = [locker.join(), maker.join()].map(|one| one.expect("a command panicked"));
+        ([writer, others[0], others[1]], saved)
     });
 
     println!("worst wait for the session during the rounds: {slowest:?}");
+    assert!(saved > 0, "no save went through");
     assert!(
         slowest.iter().all(|one| *one < bound),
         "a command waited {slowest:?}"
