@@ -2136,8 +2136,28 @@
         "said": "Qwen Code, Factory Droid, Devin Desktop y OpenCode empiezan cada sesión con sus tareas abiertas, y Tisty les recuerda anotar su avance. Qwen Code y Factory Droid corren también tus propios hooks, sin tocar los que Factory Droid ya traía."
       },
       {
-        "title": "Las skills de Tisty, en 16 agentes",
-        "said": "ahora también las leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Kiro, Cline y Antigravity. «Retoma donde quedamos» u «Ordena mi Tisty» bastan en cualquiera de ellos."
+        "title": "Las skills de Tisty, en 17 agentes",
+        "said": "ahora también las leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline y Antigravity. Son tres, y basta con decir «Planifica esto», «¿En qué estábamos?» o «Deja esto listo para el próximo agente». Las que Tisty había dejado antes en tus agentes se van solas, si no las cambiaste."
+      },
+      {
+        "title": "Una fila por agente",
+        "said": "en Configuración › Agentes, cada agente tiene una sola fila, «Conectado con Tisty», que dice qué tiene y cuándo corrieron sus hooks por última vez. La bienvenida te pregunta una vez si usas agentes y antes te muestra cada archivo que escribiría."
+      },
+      {
+        "title": "Claude Code con el plugin, una sola vez",
+        "said": "si el plugin de Tisty ya conecta Claude Code, Tisty no agrega otra conexión, y si quedó una de antes te ofrece quitarla."
+      },
+      {
+        "title": "Tus skills, para quien elijas",
+        "said": "crea una skill desde Agentes y elige para qué agentes es, viendo antes cada copia que se escribe. La barra lateral y la ficha de cada skill dicen para quién es y qué agentes la leen."
+      },
+      {
+        "title": "Una regla para todos tus agentes",
+        "said": "llega a cada agente que lee reglas de una carpeta al aplicarla en este equipo. A Codex, DeepSeek Harness y Copilot se la copias con un botón, viendo antes lo que se agrega, y para Cursor queda en el portapapeles."
+      },
+      {
+        "title": "Gemini CLI, sin hooks dobles",
+        "said": "con la extensión de Tisty instalada en Gemini CLI, Tisty ya no escribe sus propios hooks, así que no corren dos veces. Si la apagas para tu carpeta de usuario, Tisty vuelve a escribirlos."
       },
       {
         "title": "Una skill compartida, una sola vez",
@@ -2170,8 +2190,28 @@
         "said": "Qwen Code, Factory Droid, Devin Desktop and OpenCode start each session with their open tasks, and Tisty reminds them to note down how far they got. Qwen Code and Factory Droid run your own hooks too, without touching the ones Factory Droid already had."
       },
       {
-        "title": "Tisty's skills, in 16 agents",
-        "said": "OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Kiro, Cline and Antigravity read them now too. “Pick up where we left off” or “Tidy up my Tisty” is enough in any of them."
+        "title": "Tisty's skills, in 17 agents",
+        "said": "OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline and Antigravity read them now too. There are three, and saying “Plan this”, “Where were we?” or “Leave this ready for the next agent” is enough. The ones Tisty left in your agents before go away by themselves, unless you changed them."
+      },
+      {
+        "title": "One row per agent",
+        "said": "in Settings › Agents, each agent has a single row, «Connected to Tisty», that says what it has and when its hooks last ran. The welcome asks you once whether you use agents, and first shows you every file it would write."
+      },
+      {
+        "title": "Claude Code with the plugin, connected once",
+        "said": "when Tisty's plugin already connects Claude Code, Tisty adds no second connection, and if one was left from before it offers to remove it."
+      },
+      {
+        "title": "Your skills, for whoever you choose",
+        "said": "make a skill from Agents and choose which agents it is for, seeing first every copy it writes. The sidebar and each skill's card say who it is for and which agents read it."
+      },
+      {
+        "title": "One rule for all your agents",
+        "said": "it reaches every agent that reads rules from a folder once you apply it on this computer. For Codex, DeepSeek Harness and Copilot you copy it with one button, seeing first what it adds, and for Cursor it goes to the clipboard."
+      },
+      {
+        "title": "Gemini CLI, no hooks twice",
+        "said": "with Tisty's extension installed in Gemini CLI, Tisty no longer writes hooks of its own, so none run twice. If you turn it off for your home folder, Tisty writes them again."
       },
       {
         "title": "A shared skill, brought once",
