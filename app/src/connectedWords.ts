@@ -1,0 +1,123 @@
+const words = {
+  wiredListen: ["Listening", "Escucha"],
+  wiredSkills: ["skills", "skills"],
+  wiredHooks: ["hooks", "hooks"],
+  wiredRan: ["Last used: {name}", "Último uso: {name}"],
+  wiredNeverRan: ["Never ran", "Nunca corrió"],
+  wiredPaused: ["Hooks paused in Door", "Hooks en pausa en Puerta"],
+  wiredHooksWhat: [
+    "Its hooks help it keep its progress up to date in Tisty: at the start it gets what it left open and, at the end, it is reminded to note what it did.",
+    "Sus hooks le ayudan a mantener su avance al día en Tisty: al empezar recibe lo que dejó abierto y, al terminar, se le recuerda anotar lo hecho.",
+  ],
+  wiredDetail: ["Detail", "Detalle"],
+  wiredComplete: ["Complete", "Completar"],
+  wiredCompleteTitle: ["Complete {name}", "Completar {name}"],
+  wiredListenSaid: ["Tisty as an MCP server · {name}", "Tisty como servidor MCP · {name}"],
+  wiredListenOn: ["Connected", "Conectada"],
+  wiredHooksTitle: ["Hooks", "Hooks"],
+  wiredHooksOn: ["On", "Activos"],
+  wiredHooksOff: ["Not added", "Sin poner"],
+  wiredHooksPaused: ["Paused", "En pausa"],
+  wiredHooksMine: ["Tisty wrote them in {name}.", "Tisty los escribió en {name}."],
+  wiredHooksNone: ["Tisty's hooks are not in {name}.", "Los hooks de Tisty no están en {name}."],
+  wiredHooksBrought: [
+    "The Tisty plugin brings them, so Tisty doesn't write its own.",
+    "Los trae el plugin de Tisty, así que Tisty no escribe los suyos.",
+  ],
+  wiredHooksBroughtExtension: [
+    "The Tisty extension brings them, so Tisty doesn't write its own.",
+    "Los trae la extensión de Tisty, así que Tisty no escribe los suyos.",
+  ],
+  wiredSkillsTitle: ["Skills", "Skills"],
+  wiredSkillsSaid: ["Tisty's, in {name}", "Las de Tisty, en {name}"],
+  wiredSkillsOn: ["Up to date", "Al día"],
+  wiredSkillsOff: ["Not added", "Sin poner"],
+  wiredDetailFoot: [
+    "To connect only one part, disconnect and choose by parts when you connect again.",
+    "Para conectar solo una parte, desconecta y elige por partes al volver a conectar.",
+  ],
+  wiredLeftHooks: [
+    "Tisty isn't connected, but its hooks are still in {name}.",
+    "Tisty no está conectado, pero sus hooks siguen en {name}.",
+  ],
+  wiredHooksOut: ["Remove them", "Quitarlos"],
+  joinGives: [
+    "Tisty gives {name} its listening: it can read and write in your Tisty.",
+    "Tisty le da a {name} su escucha: puede leer y escribir en tu Tisty.",
+  ],
+  joinGivesAll: [
+    "Tisty gives these agents its listening: they can read and write in your Tisty.",
+    "Tisty les da a estos agentes su escucha: pueden leer y escribir en tu Tisty.",
+  ],
+  joinGivesSkills: [
+    "It adds Tisty's skills, which tell when and how to use Tisty.",
+    "Pone las skills de Tisty, que dicen cuándo y cómo usarlo.",
+  ],
+  joinGivesHooks: [
+    "And its hooks, which help keep the progress up to date: at the start the agent gets what it left open and, at the end, it is reminded to note what it did. One of them can pause a call to ask whether some notes belong in Tisty.",
+    "Y sus hooks, que ayudan a mantener el avance al día: al empezar, el agente recibe lo que dejó abierto y, al terminar, se le recuerda anotar lo hecho. Uno de ellos puede frenar una llamada para preguntarle si unas notas van en Tisty.",
+  ],
+  joinParts: ["Choose by parts", "Elegir por partes"],
+  welcomeAgents: ["Do you use AI agents?", "¿Usas agentes de IA?"],
+  welcomeAgentsWhy: [
+    "Turn on listening, skills and hooks to help them work with Tisty.",
+    "Activa la escucha, las skills y los hooks para ayudarles a trabajar con Tisty.",
+  ],
+  welcomeAgentsFound: ["Found on this computer", "Encontré en este equipo"],
+  welcomeAgentsNone: ["I found no agents on this computer.", "No encontré agentes en este equipo."],
+  welcomeAgentsNoneHow: [
+    "If you say yes, Tisty is ready: when you install one, you connect it with one click in Settings › Agents.",
+    "Si dices que sí, Tisty queda listo: cuando instales uno, lo conectas con un clic en Configuración › Agentes.",
+  ],
+  welcomeAgentsListen: [
+    "Listening: they can read and write your tasks and documents.",
+    "Escucha: pueden leer y escribir tus tareas y documentos.",
+  ],
+  welcomeAgentsSkills: [
+    "Skills: they know when and how to use Tisty.",
+    "Skills: saben cuándo y cómo usar Tisty.",
+  ],
+  welcomeAgentsHooks: [
+    "Hooks: they keep their progress up to date. At the start they get what they left open and, at the end, they are reminded to note what they did.",
+    "Hooks: mantienen su avance al día. Al empezar reciben lo que dejaron abierto y, al terminar, se les recuerda anotar lo hecho.",
+  ],
+  welcomeAgentsFine: [
+    "Tisty writes only its own lines in each agent's files. Change it whenever you want in Settings › Agents.",
+    "Tisty escribe solo sus propias líneas en los archivos de cada agente. Lo cambias cuando quieras en Configuración › Agentes.",
+  ],
+  welcomeAgentsLater: [
+    "Change it whenever you want in Settings › Agents.",
+    "Lo cambias cuando quieras en Configuración › Agentes.",
+  ],
+  welcomeAgentsNo: ["No, thanks", "No, gracias"],
+  welcomeAgentsYes: ["Yes, turn them on", "Sí, actívalos"],
+  welcomeAgentsWorking: ["Connecting…", "Conectando…"],
+  welcomeAgentsDone: ["Ready", "Listo"],
+  welcomeAgentsOn: ["connected to Tisty", "conectado con Tisty"],
+  welcomeAgentsOnWith: ["connected; {name}", "conectado; {name}"],
+  welcomeAgentsTrust: [
+    "connected; approve its hooks in Codex with /hooks",
+    "conectado; apruébalos en Codex con /hooks",
+  ],
+  welcomeAgentsOpen: [
+    "Agents can use Tisty now. When you install one, connect it in Settings › Agents.",
+    "Los agentes ya pueden usar Tisty. Cuando instales uno, lo conectas en Configuración › Agentes.",
+  ],
+  welcomeAgentsRestart: [
+    "Quit each agent completely and open it again for it to read this.",
+    "Cierra cada agente del todo y ábrelo otra vez para que lo lea.",
+  ],
+  welcomeAgentsGo: ["Start", "Empezar"],
+  tistySkillsHooksGo: ["See in Agents", "Ver en Agentes"],
+} as const satisfies Record<string, readonly [string, string]>;
+
+type Key = keyof typeof words;
+
+const side = (n: 0 | 1) =>
+  Object.fromEntries(Object.entries(words).map(([key, said]) => [key, said[n]])) as Record<
+    Key,
+    string
+  >;
+
+export const connectedEn = side(0);
+export const connectedEs = side(1);

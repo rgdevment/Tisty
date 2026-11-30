@@ -110,10 +110,11 @@ interface Asking extends Answered {
   title: string;
   yes: Word;
   dress: string;
+  more?: ReactNode;
   children: ReactNode;
 }
 
-function Ask({ title, yes, dress, children, held, onYes, onNo }: Readonly<Asking>) {
+function Ask({ title, yes, dress, more, children, held, onYes, onNo }: Readonly<Asking>) {
   const asked = useRef<HTMLElement>(null);
   useEffect(() => asked.current?.focus(), []);
   return (
@@ -133,6 +134,7 @@ function Ask({ title, yes, dress, children, held, onYes, onNo }: Readonly<Asking
         <button type="button" onClick={onNo} className={mild}>
           {t("agentsNotNow")}
         </button>
+        {more}
       </div>
     </section>
   );
@@ -152,6 +154,27 @@ export interface JoinWith {
   skills: boolean;
 }
 
+function Gives({
+  all,
+  hooks,
+  skills,
+}: Readonly<{ all: Wired[]; hooks: Wired[]; skills: boolean }>) {
+  return (
+    <>
+      <p className="mt-1.5 leading-relaxed text-soft">
+        {all.length === 1 ? fill("joinGives", all[0].name) : t("joinGivesAll")}
+      </p>
+      {skills && <p className="mt-1 leading-relaxed text-soft">{t("joinGivesSkills")}</p>}
+      {hooks.length > 0 && <p className="mt-1 leading-relaxed text-soft">{t("joinGivesHooks")}</p>}
+      {asksOf(hooks).map((said) => (
+        <p key={said} className="mt-1 text-[11.5px] leading-relaxed text-faint">
+          {t(said)}
+        </p>
+      ))}
+    </>
+  );
+}
+
 export function JoinAsk({
   all,
   skills,
@@ -165,14 +188,20 @@ export function JoinAsk({
   onYes: (withThem: JoinWith) => void;
   onNo: () => void;
 }>) {
+  const [parts, setParts] = useState(false);
   const [withHooks, setWithHooks] = useState(true);
   const [withSkills, setWithSkills] = useState(true);
   const taught = skills && teaches(all, skills) ? skills : undefined;
   const hooking = all.filter(takesHooks);
   const files = hooking.map((one) => one.hooks?.at ?? "");
-  const written = [...all.map((one) => one.at), ...(withHooks ? files : [])];
+  const written = [
+    ...all.map((one) => one.at),
+    ...(withHooks ? files : []),
+    ...(taught && withSkills ? skillFolders(taught) : []),
+  ];
   const title =
     all.length === 1 ? fill("joinTitle", all[0].name) : fill("joinTitleAll", String(all.length));
+  const choosable = hooking.length > 0 || !!taught;
   return (
     <Ask
       title={title}
@@ -181,37 +210,88 @@ export function JoinAsk({
       held={held}
       onYes={() => onYes({ hooks: withHooks, skills: withSkills && !!taught })}
       onNo={onNo}
+      more={
+        choosable && (
+          <button
+            type="button"
+            aria-expanded={parts}
+            onClick={() => setParts(!parts)}
+            className="ml-auto self-center text-[11.5px] text-accent hover:underline"
+          >
+            {t("joinParts")}
+          </button>
+        )
+      }
     >
+      {parts ? (
+        <div className="mt-2 flex flex-col gap-2">
+          <p className="leading-relaxed text-soft">
+            {all.length === 1 ? fill("joinGives", all[0].name) : t("joinGivesAll")}
+          </p>
+          {hooking.length > 0 && (
+            <Ticked
+              on={withHooks}
+              onTurn={setWithHooks}
+              label={fill("joinHooks", hooking.map((one) => one.name).join(", "))}
+            >
+              {fill("hooksAsk", files.join(", "))}
+              {asksOf(hooking).map((said) => (
+                <span key={said} className="block">
+                  {t(said)}
+                </span>
+              ))}
+            </Ticked>
+          )}
+          {taught && (
+            <Ticked
+              on={withSkills}
+              onTurn={setWithSkills}
+              label={fill("extrasSkills", agentsTaught(taught).join(", "))}
+            >
+              <span className="block">{t("tistySkillsAsk")}</span>
+            </Ticked>
+          )}
+        </div>
+      ) : (
+        <Gives all={all} hooks={hooking} skills={!!taught} />
+      )}
       <p className="mt-1.5 text-soft">{t("mendWrites")}</p>
       <Files files={[...new Set(written)]} />
-      {hooking.length > 0 && (
-        <div className="mt-2">
-          <Ticked
-            on={withHooks}
-            onTurn={setWithHooks}
-            label={fill("joinHooks", hooking.map((one) => one.name).join(", "))}
-          >
-            {fill("hooksAsk", files.join(", "))}
-            {asksOf(hooking).map((said) => (
-              <span key={said} className="block">
-                {t(said)}
-              </span>
-            ))}
-          </Ticked>
-        </div>
+    </Ask>
+  );
+}
+
+export function CompleteAsk({
+  one,
+  hooks,
+  skills,
+  ...answered
+}: Readonly<Answered & { one: Wired; hooks: boolean; skills?: TistySkills }>) {
+  const files = [
+    ...(hooks && one.hooks ? [one.hooks.at] : []),
+    ...(skills ? skillFolders(skills) : []),
+  ];
+  return (
+    <Ask
+      title={fill("wiredCompleteTitle", one.name)}
+      yes="wiredComplete"
+      dress="border-accent/40"
+      {...answered}
+    >
+      {skills && <p className="mt-1.5 leading-relaxed text-soft">{t("joinGivesSkills")}</p>}
+      {hooks && one.hooks && (
+        <p className="mt-1.5 leading-relaxed text-soft [overflow-wrap:anywhere]">
+          {fill("hooksAsk", one.hooks.at)}
+        </p>
       )}
-      {taught && (
-        <div className="mt-2">
-          <Ticked
-            on={withSkills}
-            onTurn={setWithSkills}
-            label={fill("extrasSkills", agentsTaught(taught).join(", "))}
-          >
-            <Files files={skillFolders(taught)} />
-            <span className="block">{t("tistySkillsAsk")}</span>
-          </Ticked>
-        </div>
-      )}
+      {hooks &&
+        asksOf([one]).map((said) => (
+          <p key={said} className="mt-1 text-[11.5px] leading-relaxed text-faint">
+            {t(said)}
+          </p>
+        ))}
+      <p className="mt-1.5 text-soft">{t("mendWrites")}</p>
+      <Files files={files} />
     </Ask>
   );
 }

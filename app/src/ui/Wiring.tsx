@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { allParts, skillsBehind, some } from "../agentsAmiss";
-import { bringing, mendOne, mendSkills, type Outcome } from "../agentsMending";
-import { hooksToken, markOffered, SKILLED, takesHooks } from "../agentsOffered";
-import { AGENTS_CHANGED, type TistySkills, tistySkillsTake } from "../agentsSync";
+import { allParts, skillsBehind } from "../agentsAmiss";
+import { addExtras, bringing, mendOne, mendSkills, type Outcome } from "../agentsMending";
+import { hooksToken, markOffered, takesHooks } from "../agentsOffered";
+import { AGENTS_CHANGED, type TistySkills, tistySkills, tistySkillsTake } from "../agentsSync";
 import {
   type Assistant,
-  copied,
   hooked,
   seenAgents,
   unwireAgent,
@@ -20,243 +19,16 @@ import { saidPlainly } from "../refusal";
 import { looked, remember } from "../wslLooked";
 import type { Run, Word } from "./Card";
 import DistroAgents from "./DistroAgents";
-import Hooking, { type OnHook, trustedByHand } from "./Hooking";
-import MendAsk, { JoinAsk, type JoinWith, OutAsk } from "./MendAsk";
-import { foldersBehind, TistySkillsAgentLine, teaches } from "./TistySkills";
+import { type OnHook, trustedByHand } from "./Hooking";
+import { JoinAsk, type JoinWith } from "./MendAsk";
+import { foldersBehind, teaches } from "./TistySkills";
+import Rows from "./WiredRow";
 
 const ready = (one: Wired) =>
   !one.wired && !one.astray && !one.apart && !one.unread && !one.byHand && !one.maybe;
 
-function Manual({ one }: Readonly<{ one: Wired }>) {
-  const [done, setDone] = useState<string>();
-  const copy = (text: string) =>
-    void copied(text).then(() => {
-      setDone(text);
-      window.setTimeout(() => setDone(undefined), 1500);
-    });
-  return (
-    <div className="mt-2 flex min-w-0 flex-col gap-2 rounded-[10px] border border-hair bg-bg px-3 py-2.5">
-      {one.manual.cli && (
-        <>
-          <span className="text-[12.5px] text-soft">{t("wiringByCli")}</span>
-          {/* Wrapped, not scrolled: on a Mac that always shows scroll bars, the bar ate the one line. */}
-          <pre className="shrink-0 rounded-md border border-hair px-2.5 py-1.5 font-mono text-[11.5px] whitespace-pre-wrap text-soft [overflow-wrap:anywhere]">
-            {one.manual.cli}
-          </pre>
-          <button type="button" onClick={() => copy(one.manual.cli ?? "")} className={small}>
-            {done === one.manual.cli ? t("agentsCopied") : t("agentsCopy")}
-          </button>
-        </>
-      )}
-      <span className="text-[12.5px] text-soft [overflow-wrap:anywhere]">
-        {fill("wiringByPaste", one.manual.file)}
-      </span>
-      <pre className="shrink-0 overflow-x-auto rounded-md border border-hair px-2.5 py-1.5 font-mono text-[11.5px] text-soft">
-        {one.manual.snippet}
-      </pre>
-      <button type="button" onClick={() => copy(one.manual.snippet)} className={small}>
-        {done === one.manual.snippet ? t("agentsCopied") : t("agentsCopy")}
-      </button>
-    </div>
-  );
-}
-
 const small =
   "self-start rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-accent hover:text-accent";
-
-interface RowProps {
-  one: Wired;
-  hand?: string;
-  held: boolean;
-  onJoin: (one: Wired, withThem?: JoinWith) => void;
-  onHook: OnHook;
-  onFix: (one: Wired) => void;
-  skills?: TistySkills | null;
-  onSkills?: (now: TistySkills) => void;
-  behind?: string[];
-}
-
-function Extras({ one, held, onHook, onFix, skills, onSkills }: Readonly<RowProps>) {
-  const joined = one.wired && !one.astray;
-  const hooks = one.hooks && (one.hooks.on || one.hooks.apart || one.hooks.unread || joined);
-  const agent = one.place ? undefined : SKILLED[one.id];
-  const taught = agent && joined && skills && skills.skills.length > 0 && onSkills;
-  if (!hooks && !taught) return null;
-  return (
-    <div className="mt-2 divide-y divide-hair rounded-[10px] border border-hair">
-      {taught && (
-        <TistySkillsAgentLine agent={agent} name={one.name} skills={skills} onTaken={onSkills} />
-      )}
-      {hooks && (
-        <Hooking one={one} held={held} onHook={onHook} onFix={one.astray ? undefined : onFix} />
-      )}
-    </div>
-  );
-}
-
-const heldBack = (one: Wired): string | undefined => {
-  if (one.unread) return fill("wiringUnread", one.at);
-  if (!one.apart) return undefined;
-  return one.points ? fill("wiringApart", one.points) : t("wiringApartPlain");
-};
-
-function Row(props: Readonly<RowProps>) {
-  const { one, hand, held, onJoin, onFix, skills } = props;
-  const [open, setOpen] = useState(false);
-  const [asking, setAsking] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  const [joining, setJoining] = useState(false);
-  const fixing = asking && some(allParts(one));
-  useEffect(() => {
-    if (one.wired) setJoining(false);
-  }, [one.wired]);
-  const holds = (one.wired || !!one.apart) && !one.astray;
-  const asks = takesHooks(one) || teaches([one], skills);
-  const press = () => {
-    if (one.astray) setAsking(!asking);
-    else if (holds) setLeaving(!leaving);
-    else if (asks) setJoining(!joining);
-    else onJoin(one);
-  };
-  const leads = holds ? leaving : asks ? joining : undefined;
-  const expanded = one.astray ? fixing : leads;
-  const state = one.byHand
-    ? "wiringStateHand"
-    : one.unread
-      ? "wiringStateUnread"
-      : one.apart
-        ? "wiringStateApart"
-        : one.astray
-          ? one.gone
-            ? "wiringStateAstray"
-            : "wiringStateOther"
-          : one.wired
-            ? "wiringOn"
-            : one.maybe
-              ? "wiringStateMaybe"
-              : "wiringStateOff";
-  const chip = one.wired
-    ? "border-hue-green/40 text-hue-green"
-    : one.astray
-      ? "border-hue-amber/40 text-hue-amber"
-      : one.maybe
-        ? "border-dashed border-line text-soft"
-        : "border-line text-soft";
-  const action = one.astray
-    ? "wiringFix"
-    : one.wired || one.apart
-      ? "wiringOut"
-      : one.maybe
-        ? "wiringAnyway"
-        : "wiringJoin";
-  const detail = one.astray
-    ? fill(one.gone ? "wiringPointsGone" : "wiringPoints", one.points ?? "")
-    : (heldBack(one) ?? (one.maybe && !one.wired ? t("wiringMaybe") : hand));
-  return (
-    <div className="border-t border-hair px-3 py-2.5 first:border-t-0">
-      <div className="flex items-center gap-3">
-        <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-semibold">
-            {one.name}
-            {one.also && (
-              <span className="font-normal text-soft"> · {fill("wiringAlso", one.also)}</span>
-            )}
-          </span>
-          {/* A path has no spaces to break at, so without this it runs under the state beside it. */}
-          {detail && (
-            <span className="block text-[12.5px] text-soft [overflow-wrap:anywhere]">{detail}</span>
-          )}
-          <span className="block truncate font-mono text-[10.5px] text-faint">{one.at}</span>
-        </span>
-        <span
-          className={`shrink-0 rounded-full border px-2 py-0.5 text-[11.5px] whitespace-nowrap ${chip}`}
-        >
-          {t(state)}
-        </span>
-        {!one.byHand && !one.unread && (
-          <button
-            type="button"
-            disabled={held}
-            aria-expanded={expanded}
-            onClick={press}
-            className={`shrink-0 rounded-md border px-2.5 py-1 text-[12.5px] disabled:text-faint ${
-              holds
-                ? "border-line text-soft hover:border-urgent hover:text-urgent"
-                : "border-accent text-accent"
-            }`}
-          >
-            {t(action)}
-          </button>
-        )}
-        <button
-          type="button"
-          aria-label={t("wiringHow")}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className="shrink-0 rounded-md border border-line px-2 py-1 text-[12.5px] text-soft hover:border-accent hover:text-accent"
-        >
-          {t(one.byHand || one.unread || one.apart ? "wiringHowShort" : "wiringStateHand")}
-        </button>
-      </div>
-      <Extras {...props} onFix={() => setAsking(!asking)} />
-      {fixing && (
-        <MendAsk
-          one={one}
-          folders={props.behind ?? []}
-          held={held}
-          onYes={() => {
-            setAsking(false);
-            onFix(one);
-          }}
-          onNo={() => setAsking(false)}
-        />
-      )}
-      {joining && !holds && !one.astray && (
-        <JoinAsk
-          all={[one]}
-          skills={skills}
-          held={held}
-          onYes={(withThem) => {
-            setJoining(false);
-            onJoin(one, withThem);
-          }}
-          onNo={() => setJoining(false)}
-        />
-      )}
-      {leaving && holds && (
-        <OutAsk
-          one={one}
-          held={held}
-          onYes={() => {
-            setLeaving(false);
-            onJoin(one);
-          }}
-          onNo={() => setLeaving(false)}
-        />
-      )}
-      {open && <Manual one={one} />}
-    </div>
-  );
-}
-
-function Rows({
-  all,
-  hands,
-  ...rest
-}: Readonly<
-  Omit<RowProps, "one" | "hand"> & {
-    all: Wired[];
-    hands?: (one: Wired) => string | undefined;
-  }
->) {
-  return (
-    <div className="overflow-hidden rounded-[10px] border border-hair">
-      {all.map((one) => (
-        <Row key={one.id} one={one} hand={hands?.(one)} {...rest} />
-      ))}
-    </div>
-  );
-}
 
 interface Props {
   agents: Wired[] | null;
@@ -268,6 +40,7 @@ interface Props {
   inDistros?: Wired[];
   lookDistros?: () => void;
   wakes?: boolean;
+  paused?: boolean;
   held: boolean;
   quietly: Run;
   tell: (word?: Word) => void;
@@ -285,6 +58,7 @@ export default function Wiring({
   inDistros,
   lookDistros,
   wakes = true,
+  paused = false,
   held,
   quietly,
   tell,
@@ -450,6 +224,20 @@ export default function Wiring({
     });
   };
 
+  const complete = (one: Wired, withThem: JoinWith) =>
+    quietly("wiring", addExtras(withThem.hooks ? [one] : [], withThem.skills), (told) => {
+      if (one.place) look(one.place);
+      else lookHere();
+      if (withThem.skills)
+        tistySkills()
+          .then((now) => setSkills?.(now))
+          .catch(() => undefined);
+      learnPlugged?.(bringing(told, true), bringing(told, false));
+      said(told);
+      if (withThem.hooks && trustedByHand(one))
+        tell({ card: "wiring", text: t("hooksCodexTrust") });
+    });
+
   const waiting = [
     ...(agents ?? []).filter(ready),
     ...Object.values(inside).flatMap((one) => (one.shut ? [] : one.seen.filter(ready))),
@@ -535,8 +323,10 @@ export default function Wiring({
             hands={hand}
             held={held}
             onJoin={join}
+            paused={paused}
             onHook={hook}
             onFix={fix}
+            onComplete={complete}
             skills={skills}
             onSkills={setSkills}
             behind={skills && skillsBehind(skills) ? foldersBehind(skills) : undefined}
@@ -570,9 +360,11 @@ export default function Wiring({
               <Rows
                 all={inside[name].seen}
                 held={held || inside[name].shut}
+                paused={paused}
                 onJoin={join}
                 onHook={hook}
                 onFix={fix}
+                onComplete={complete}
               />
             </div>
           )}
@@ -606,9 +398,11 @@ export default function Wiring({
             <Rows
               all={found}
               held={held}
+              paused={paused}
               onJoin={join}
               onHook={hook}
               onFix={fix}
+              onComplete={complete}
               skills={skills}
               onSkills={setSkills}
             />

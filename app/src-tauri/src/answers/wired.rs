@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use tisty_core::agents::Ledger;
@@ -46,8 +47,21 @@ pub(crate) fn unasked(mut seen: Vec<wiring::Seen>) -> Vec<wiring::Seen> {
     seen
 }
 
+pub(crate) fn stamped(mut seen: Vec<wiring::Seen>, cache: &Path) -> Vec<wiring::Seen> {
+    for one in seen.iter_mut().filter(|one| one.place.is_none()) {
+        if let Some(hooks) = one.hooks.as_mut() {
+            hooks.ran = tisty_core::hook_ran::last(cache, &one.id);
+        }
+    }
+    seen
+}
+
+fn cache_here(session: &Mutex<Session>) -> PathBuf {
+    held(session).paths.cache().to_path_buf()
+}
+
 fn shown(session: &Mutex<Session>, seen: Vec<wiring::Seen>) -> Vec<wiring::Seen> {
-    marked(seen, &brought_here(session))
+    stamped(marked(seen, &brought_here(session)), &cache_here(session))
 }
 
 // It waits on the session while a round runs, so it never holds the window's thread.
@@ -66,7 +80,9 @@ pub struct Watched {
 #[tauri::command(async)]
 pub fn wiring_watched(session: tauri::State<'_, Mutex<Session>>) -> Watched {
     let agent = agent_apart(&session);
-    let seen = agent.on.then(|| unasked(wiring::seen()));
+    let seen = agent
+        .on
+        .then(|| stamped(unasked(wiring::seen()), &cache_here(&session)));
     Watched { agent, seen }
 }
 

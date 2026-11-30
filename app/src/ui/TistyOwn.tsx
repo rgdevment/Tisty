@@ -1,19 +1,14 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { addExtras, bringing } from "../agentsMending";
-import { AGENTS_CHANGED, type TistySkills } from "../agentsSync";
+import type { TistySkills } from "../agentsSync";
 import type { Wired } from "../core";
-import { asksOf } from "../hookBringers";
 import type { KnownAgents } from "../knownAgents";
 import { fill, t, type Word } from "../locales";
-import { saidPlainly } from "../refusal";
-import { adds, type Dot, type Own, ownOf, shown } from "../tistyOwn";
-import { Result, type Told } from "./AgentsMending";
+import { type Dot, type Own, ownOf, shown } from "../tistyOwn";
 import { button, primary } from "./AgentsReview";
 import Glyph from "./Glyph";
-import { Files, Ticked } from "./MendAsk";
 import Modal from "./Modal";
-import { skillFolders, TistySkillsCard, useTistySkills } from "./TistySkills";
+import { useTistySkills } from "./TistySkills";
 
 const DOT: Record<Dot, string> = {
   on: "border-hue-green bg-hue-green",
@@ -85,13 +80,11 @@ function Part({
   label,
   dot,
   detail,
-  onAdjust,
 }: Readonly<{
   glyph: string;
   label: string;
   dot: Dot;
   detail?: string;
-  onAdjust?: () => void;
 }>) {
   return (
     <li className="flex items-center gap-2 rounded-[10px] border border-hair px-3 py-2 text-[12.5px]">
@@ -99,17 +92,6 @@ function Part({
       <span className="text-ink">{label}</span>
       <OwnDot dot={dot} />
       {detail && <span className="min-w-0 truncate text-soft">{detail}</span>}
-      <span className="flex-1" />
-      {onAdjust && (
-        <button
-          type="button"
-          onClick={onAdjust}
-          aria-label={`${t("tistySkillsHooksAdjust")} · ${label}`}
-          className="shrink-0 text-[12.5px] text-accent hover:underline"
-        >
-          {t("tistySkillsHooksAdjust")}
-        </button>
-      )}
     </li>
   );
 }
@@ -119,56 +101,6 @@ const whatSaid = (own: Own): Word => {
   return own.skills ? "tistySkillsHooksWhatSkills" : "tistySkillsHooksWhatHooks";
 };
 
-function Asked({
-  hooks,
-  skills,
-  withHooks,
-  onHooks,
-  withSkills,
-  onSkills,
-}: Readonly<{
-  hooks: readonly Wired[];
-  skills: TistySkills | null;
-  withHooks: boolean;
-  onHooks: (on: boolean) => void;
-  withSkills: boolean;
-  onSkills: (on: boolean) => void;
-}>) {
-  const files = hooks.map((one) => one.hooks?.at ?? "");
-  return (
-    <div className="flex flex-col gap-2.5 text-[12.5px]">
-      <p className="text-[13px] leading-relaxed text-soft">{t("tistySkillsHooksWrites")}</p>
-      {hooks.length > 0 && (
-        <Ticked
-          on={withHooks}
-          onTurn={onHooks}
-          label={fill("tistySkillsHooksTickHooks", names(hooks))}
-        >
-          <Files files={files} />
-        </Ticked>
-      )}
-      {skills && (
-        <Ticked on={withSkills} onTurn={onSkills} label={t("tistySkillsHooksTickSkills")}>
-          <Files files={skillFolders(skills)} />
-        </Ticked>
-      )}
-      <details>
-        <summary className="cursor-pointer text-[12.5px] text-accent hover:underline">
-          {t("tistySkillsHooksMore")}
-        </summary>
-        <div className="mt-1.5 flex flex-col gap-1.5 leading-relaxed text-soft [overflow-wrap:anywhere]">
-          {hooks.length > 0 && <p>{fill("hooksAsk", files.join(", "))}</p>}
-          {asksOf(hooks).map((said) => (
-            <p key={said}>{t(said)}</p>
-          ))}
-          {skills && <p>{t("tistySkillsLead")}</p>}
-          {skills && <p>{t("tistySkillsAsk")}</p>}
-        </div>
-      </details>
-    </div>
-  );
-}
-
 const codexTrusted = (own: Own) =>
   !own.hooks?.muted && !!own.hooks?.lines.some((one) => one.on && one.id.endsWith("codex"));
 
@@ -176,31 +108,8 @@ interface CardProps {
   own: Own;
   skills: TistySkills | undefined;
   known?: KnownAgents;
-  onSkills: (now: TistySkills) => void;
   onHooks?: () => void;
   onClose: () => void;
-}
-
-function useTurnOn(known?: KnownAgents) {
-  const [busy, setBusy] = useState(false);
-  const [told, setTold] = useState<Told | null>(null);
-  const [trouble, setTrouble] = useState<string>();
-  const run = (hooks: readonly Wired[], skills: boolean, after: () => void) => {
-    setBusy(true);
-    setTrouble(undefined);
-    addExtras(hooks, skills)
-      .then((all) => {
-        known?.learnPlugged(bringing(all, true), bringing(all, false));
-        known?.lookAgents().catch(() => undefined);
-        known?.lookSkills();
-        window.dispatchEvent(new Event(AGENTS_CHANGED));
-        setTold({ how: "added", all });
-        after();
-      })
-      .catch((e) => setTrouble(saidPlainly(e)))
-      .finally(() => setBusy(false));
-  };
-  return { busy, told, trouble, run, seen: () => setTold(null) };
 }
 
 function useLookOnOpen(known?: KnownAgents) {
@@ -210,21 +119,7 @@ function useLookOnOpen(known?: KnownAgents) {
   }, [look]);
 }
 
-function Overview({
-  own,
-  skills,
-  told,
-  onSeen,
-  onSkills,
-  onHooks,
-}: Readonly<{
-  own: Own;
-  skills: TistySkills | undefined;
-  told: Told | null;
-  onSeen: () => void;
-  onSkills?: () => void;
-  onHooks?: () => void;
-}>) {
+function Overview({ own, skills }: Readonly<{ own: Own; skills: TistySkills | undefined }>) {
   return (
     <>
       <div className="flex flex-col gap-1.5 text-[13px] leading-relaxed text-soft">
@@ -238,7 +133,6 @@ function Overview({
             label={t("tistySkillsHooksPartSkills")}
             dot={own.skills.on ? "on" : "off"}
             detail={own.skills.on && !skills?.on ? t("tistySkillsRowPlugged") : undefined}
-            onAdjust={onSkills}
           />
         )}
         {own.hooks && (
@@ -247,15 +141,10 @@ function Overview({
             label={t("tistySkillsHooksPartHooks")}
             dot={hooksDot(own)}
             detail={hooksDetail(own)}
-            onAdjust={onHooks}
           />
         )}
       </ul>
-      {own.dot !== "on" && !adds(own) && (
-        <p className="mt-3 text-[12.5px] text-soft">{t("tistySkillsHooksByHand")}</p>
-      )}
       {codexTrusted(own) && <p className="mt-3 text-[12.5px] text-soft">{t("hooksCodexTrust")}</p>}
-      {told && <Result told={told} onClose={onSeen} />}
     </>
   );
 }
@@ -268,119 +157,26 @@ function Footer({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-function AskButtons({
-  held,
-  onBack,
-  onYes,
-}: Readonly<{ held: boolean; onBack: () => void; onYes: () => void }>) {
-  return (
-    <>
-      <button type="button" onClick={onBack} className={button}>
-        {t("tistySkillsHooksBack")}
-      </button>
-      <button type="button" disabled={held} onClick={onYes} className={primary}>
-        {t("tistySkillsHooksYes")}
-      </button>
-    </>
-  );
-}
-
-function OfferButtons({
-  offers,
-  both,
-  busy,
-  onClose,
-  onAsk,
-}: Readonly<{
-  offers: boolean;
-  both: boolean;
-  busy: boolean;
-  onClose: () => void;
-  onAsk: () => void;
-}>) {
-  return (
-    <>
-      <button type="button" onClick={onClose} className={button}>
-        {t(offers ? "agentsNotNow" : "close")}
-      </button>
-      {offers && (
-        <button type="button" disabled={busy} onClick={onAsk} className={primary}>
-          {t(both ? "tistySkillsHooksBoth" : "tistySkillsHooksRest")}
-        </button>
-      )}
-    </>
-  );
-}
-
-export function TistyOwnCard({
-  own,
-  skills,
-  known,
-  onSkills,
-  onHooks,
-  onClose,
-}: Readonly<CardProps>) {
-  const [asking, setAsking] = useState(false);
-  const [withHooks, setWithHooks] = useState(true);
-  const [withSkills, setWithSkills] = useState(true);
-  const [skillsOpen, setSkillsOpen] = useState(false);
-  const turning = useTurnOn(known);
+export function TistyOwnCard({ own, skills, known, onHooks, onClose }: Readonly<CardProps>) {
   useLookOnOpen(known);
-  const hooksAdd = own.hooks?.adds ?? [];
-  const skillsAdd = own.skills?.adds && skills ? skills : null;
-  const takesHooks = hooksAdd.length > 0 && withHooks;
-  const takesSkills = !!skillsAdd && withSkills;
-
-  if (skillsOpen && skills)
-    return (
-      <TistySkillsCard skills={skills} onTaken={onSkills} onClose={() => setSkillsOpen(false)} />
-    );
-
-  const turnOn = () => turning.run(takesHooks ? hooksAdd : [], takesSkills, () => setAsking(false));
-  const adjustHooks =
-    onHooks &&
-    (() => {
-      onClose();
-      onHooks();
-    });
-
   return (
     <Modal title={t("tistySkillsHooksTitle")} wide closable onClose={onClose}>
-      {asking ? (
-        <Asked
-          hooks={hooksAdd}
-          skills={skillsAdd}
-          withHooks={withHooks}
-          onHooks={setWithHooks}
-          withSkills={withSkills}
-          onSkills={setWithSkills}
-        />
-      ) : (
-        <Overview
-          own={own}
-          skills={skills}
-          told={turning.told}
-          onSeen={turning.seen}
-          onSkills={skills ? () => setSkillsOpen(true) : undefined}
-          onHooks={adjustHooks}
-        />
-      )}
-      {turning.trouble && <p className="mt-2.5 text-[11.5px] text-urgent">{turning.trouble}</p>}
+      <Overview own={own} skills={skills} />
       <Footer>
-        {asking ? (
-          <AskButtons
-            held={turning.busy || !(takesHooks || takesSkills)}
-            onBack={() => setAsking(false)}
-            onYes={turnOn}
-          />
-        ) : (
-          <OfferButtons
-            offers={adds(own)}
-            both={!!skillsAdd && hooksAdd.length > 0 && own.dot === "off"}
-            busy={turning.busy}
-            onClose={onClose}
-            onAsk={() => setAsking(true)}
-          />
+        <button type="button" onClick={onClose} className={button}>
+          {t("close")}
+        </button>
+        {onHooks && (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onHooks();
+            }}
+            className={primary}
+          >
+            {t("tistySkillsHooksGo")}
+          </button>
         )}
       </Footer>
     </Modal>
@@ -388,7 +184,7 @@ export function TistyOwnCard({
 }
 
 function useOwnOpener({ onHooks, ...seeing }: Readonly<Seeing & { onHooks?: () => void }>) {
-  const { own, skills, setSkills } = useOwn(seeing);
+  const { own, skills } = useOwn(seeing);
   const [open, setOpen] = useState(false);
   const card = open
     ? createPortal(
@@ -396,7 +192,6 @@ function useOwnOpener({ onHooks, ...seeing }: Readonly<Seeing & { onHooks?: () =
           own={own}
           skills={skills}
           known={seeing.known}
-          onSkills={setSkills}
           onHooks={onHooks}
           onClose={() => setOpen(false)}
         />,
@@ -507,33 +302,6 @@ export function TistyOwnEntry({
           </span>
         </OwnButton>
       </li>
-      {opened.card}
-    </>
-  );
-}
-
-export function TistyOwnSettingsRow(props: Readonly<Seeing>) {
-  const opened = useOwnOpener(props);
-  if (!shown(opened.own)) return null;
-  return (
-    <>
-      <section
-        aria-label={t("tistySkillsHooksTitle")}
-        className="mt-3 flex items-center gap-3 rounded-[10px] border border-hair px-3 py-2.5"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-semibold">{t("tistySkillsHooksTitle")}</span>
-          <span className="block text-[12.5px] text-soft">{t("tistySkillsHooksLine")}</span>
-        </span>
-        <OwnButton
-          opened={opened}
-          label={`${t("agentSee")} · ${opened.said}`}
-          className={`${button} flex shrink-0 items-center gap-1.5 border border-line`}
-        >
-          <OwnDot dot={opened.own.dot} />
-          {t("agentSee")}
-        </OwnButton>
-      </section>
       {opened.card}
     </>
   );

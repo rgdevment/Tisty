@@ -15,6 +15,7 @@ export interface WiredHooks {
   lacksBefore?: boolean;
   stray?: { said: string; gone: boolean }[];
   shadow?: Shadow | null;
+  ran?: string | null;
 }
 
 const SHADOW_SAID: Record<Shadow["why"], Word> = {

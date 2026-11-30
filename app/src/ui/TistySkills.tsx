@@ -17,7 +17,7 @@ import { button, primary } from "./AgentsReview";
 import { AssistantMark } from "./AssistantMark";
 import Glyph from "./Glyph";
 import Modal from "./Modal";
-import { Knob } from "./Rows";
+import WiredPart, { AMBER, GREEN, PLAIN, seeButton } from "./WiredPart";
 
 const NAMES: Record<string, string> = {
   claude: "Claude Code",
@@ -296,56 +296,57 @@ export function TistySkillsCard({
   );
 }
 
-export function TistySkillsAgentLine({
+export function TistySkillsPart({
   agent,
-  name,
   skills,
   onTaken,
 }: Readonly<{
   agent: string;
-  name: string;
   skills: TistySkills;
   onTaken: (now: TistySkills) => void;
 }>) {
   const [open, setOpen] = useState(false);
-  const { busy, trouble, done } = useTaking(onTaken);
   const said = lineSaid(agent, skills);
   const left = leftSaid(agent, skills, said);
-  const pill = said && LINE[said];
+  const own = skills.landing.filter(landsFor(agent)).map((one) => folderOf(one.at));
+  const folders = own.length > 0 ? [...new Set(own)] : skillFolders(skills);
+  const pill: Word = said ?? (skills.on ? "wiredSkillsOn" : "wiredSkillsOff");
+  const dress = said ? LINE[said] : skills.on ? GREEN : PLAIN;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
-      <span className="min-w-[9rem] flex-1 text-[12.5px] text-soft">{t("tistySkills")}</span>
-      {pill && (
-        <span
-          className={`shrink-0 rounded-full border px-2 py-0.5 text-[11.5px] whitespace-nowrap ${pill}`}
-        >
-          {t(said)}
-        </span>
-      )}
-      {said !== "tistySkillsRowPlugged" && (
-        <Knob
-          on={skills.on}
-          label={`${t("tistySkills")} · ${name}`}
-          disabled={busy}
-          onPress={() => (skills.on ? done(turnedOff()) : setOpen(true))}
-        />
-      )}
-      {left && <p className="w-full text-[12.5px] text-soft">{left}</p>}
-      {trouble && <p className="w-full text-[11.5px] text-urgent">{trouble}</p>}
+    <>
+      <WiredPart
+        glyph="puzzle"
+        title={t("wiredSkillsTitle")}
+        said={folders.length > 0 ? fill("wiredSkillsSaid", folders.join(", ")) : undefined}
+        pill={t(pill)}
+        dress={dress}
+        act={
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label={`${t("agentSee")} · ${t("tistySkills")}`}
+            className={seeButton}
+          >
+            {t("agentSee")}
+          </button>
+        }
+      >
+        {left && <span className="mt-1 block text-[11.5px] text-soft">{left}</span>}
+      </WiredPart>
       {open &&
         createPortal(
           <TistySkillsCard skills={skills} onTaken={onTaken} onClose={() => setOpen(false)} />,
           document.body,
         )}
-    </div>
+    </>
   );
 }
 
 const LINE = {
-  tistySkillsRowPlugged: "border-hue-green/40 text-hue-green",
-  tistySkillsRowBehind: "border-hue-amber/40 text-hue-amber",
-  tistySkillsRowPartly: "border-line text-soft",
-  tistySkillsRowNone: "border-line text-soft",
+  tistySkillsRowPlugged: GREEN,
+  tistySkillsRowBehind: AMBER,
+  tistySkillsRowPartly: PLAIN,
+  tistySkillsRowNone: PLAIN,
 } as const;
 
 const landsFor = (agent: string) => (one: TistyLanding) =>

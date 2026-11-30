@@ -18,7 +18,7 @@ import {
   syncState,
   wakeFor,
 } from "../core";
-import { adopt, fill, t } from "../locales";
+import { adopt, t } from "../locales";
 import { folderAhead, saidPlainly } from "../refusal";
 import { causeSaid, lasts } from "../syncSaid";
 import Apart, { type Door } from "./Apart";
@@ -26,14 +26,15 @@ import Bringing from "./Bringing";
 import Choosing from "./Choosing";
 import Modal from "./Modal";
 import Older from "./Older";
+import WelcomeAgents, { Dots } from "./WelcomeAgents";
 
 interface Props {
   onDone: (paper?: string) => void;
 }
 
-type Step = "tongue" | "copies" | "signing";
+type Step = "tongue" | "copies" | "signing" | "agents";
 
-const STEPS: Step[] = ["tongue", "copies", "signing"];
+const STEPS: Step[] = ["tongue", "copies", "signing", "agents"];
 
 const TONGUES = [
   { code: "es", name: "Español" },
@@ -153,12 +154,11 @@ export default function Welcome({ onDone }: Props) {
 
   const next = useCallback(
     (name?: string) => {
-      if (name ?? named) return finish();
       setCarrying(false);
-      setStep("signing");
+      setStep((name ?? named) ? "agents" : "signing");
       return Promise.resolve();
     },
-    [finish, named],
+    [named],
   );
 
   // A machine that held only what it starts with took the place's history, so nothing is sown on top of it.
@@ -307,7 +307,7 @@ export default function Welcome({ onDone }: Props) {
     setBusy(true);
     setTrouble(undefined);
     (said ? sign(said) : Promise.resolve(null))
-      .then(() => finish())
+      .then(() => setStep("agents"))
       .catch((e) => setTrouble(saidPlainly(e)))
       .finally(() => setBusy(false));
   };
@@ -324,6 +324,17 @@ export default function Welcome({ onDone }: Props) {
     );
   }
 
+  if (step === "agents") {
+    return (
+      <WelcomeAgents
+        at={at}
+        steps={path}
+        onBack={named ? undefined : () => setStep("signing")}
+        onDone={() => void finish()}
+      />
+    );
+  }
+
   return (
     <Modal
       title={
@@ -335,23 +346,7 @@ export default function Welcome({ onDone }: Props) {
       }
       wide={step === "copies"}
     >
-      <div
-        role="progressbar"
-        aria-label={fill("welcomeStep", `${at + 1}`)}
-        aria-valuemin={1}
-        aria-valuemax={path.length}
-        aria-valuenow={at + 1}
-        className="mt-3 flex items-center gap-1.5"
-      >
-        {path.map((one, n) => (
-          <span
-            key={one}
-            className={`h-1.5 rounded-full ${
-              n === at ? "w-4 bg-accent" : "w-1.5 bg-line"
-            } motion-safe:transition-all`}
-          />
-        ))}
-      </div>
+      <Dots at={at} steps={path} />
 
       <p className="mt-3 text-[12.5px] leading-relaxed text-soft">
         {step === "tongue"
@@ -481,7 +476,7 @@ export default function Welcome({ onDone }: Props) {
             <button
               type="button"
               disabled={busy}
-              onClick={() => finish()}
+              onClick={() => setStep("agents")}
               className="ml-auto text-faint hover:text-ink disabled:opacity-60"
             >
               {t("welcomeNotNow")}

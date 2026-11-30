@@ -1936,10 +1936,14 @@ describe("the first-run assistant", () => {
     await folders();
   };
 
+  const declined = async () =>
+    userEvent.click(await screen.findByRole("button", { name: t("welcomeAgentsNo") }));
+
   const alone = async () => {
     await userEvent.click(await screen.findByRole("button", { name: /^back$/i }));
     await userEvent.click(await screen.findByRole("button", { name: /only on this machine/i }));
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeNotNow") }));
+    await declined();
   };
 
   it("asks for the language before anything else, and keeps it", async () => {
@@ -2009,6 +2013,7 @@ describe("the first-run assistant", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeNotNow") }));
+    await declined();
 
     await waitFor(() => expect(sent("guide")).toHaveLength(1));
     expect(
@@ -2100,6 +2105,7 @@ describe("the first-run assistant", () => {
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
 
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeNotNow") }));
+    await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(screen.queryByText(/already holds another tisty/i)).toBeNull();
@@ -2140,6 +2146,7 @@ describe("the first-run assistant", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /go in anyway/i }));
     await userEvent.click(await screen.findByRole("button", { name: t("welcomeNotNow") }));
+    await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
   });
@@ -2312,6 +2319,7 @@ describe("the first-run assistant", () => {
     await userEvent.click(await screen.findByRole("button", { name: /google drive/i }));
 
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
+    await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(sent("sow_lists"), "lists were sown over the history it brought").toHaveLength(0);
@@ -2476,6 +2484,7 @@ describe("the first-run assistant", () => {
     await spoken();
     await userEvent.click(await screen.findByRole("button", { name: /google drive/i }));
     await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
+    await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(sent("sync_now"), "a machine that never wrote anything was asked first").toHaveLength(1);
@@ -2506,6 +2515,7 @@ describe("the first-run assistant", () => {
     Object.assign(arriving, { holds: true, alias: "rgdevment" });
 
     await userEvent.click(await screen.findByRole("button", { name: t("apartElse") }));
+    await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(sent("place_peek")).toHaveLength(2);
@@ -2617,6 +2627,108 @@ describe("the first-run assistant", () => {
     expect(done.mock.calls[0][0]).toBeUndefined();
   });
 
+  const toAgents = async () => {
+    await spoken();
+    await userEvent.click(await screen.findByRole("button", { name: /^back$/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /only on this machine/i }));
+    await screen.findByRole("textbox", { name: /^alias$/i });
+  };
+
+  it("asks about agents after the alias, when it is skipped with Not now", async () => {
+    const done = vi.fn();
+    render(<Welcome onDone={done} />);
+    await toAgents();
+
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+
+    expect(await screen.findByText(t("welcomeAgents"))).toBeTruthy();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("4");
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe("4");
+    expect(done).not.toHaveBeenCalled();
+    expect(sent("sign")).toHaveLength(0);
+  });
+
+  it("asks about agents after the alias is signed, and does not end before", async () => {
+    const done = vi.fn();
+    render(<Welcome onDone={done} />);
+    await toAgents();
+    await userEvent.type(screen.getByRole("textbox", { name: /^alias$/i }), "rgdevment");
+
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeSigned") }));
+
+    expect(await screen.findByText(t("welcomeAgents"))).toBeTruthy();
+    await waitFor(() => expect(sent("sign")).toHaveLength(1));
+    expect(done).not.toHaveBeenCalled();
+  });
+
+  it("goes back from the agents step to the alias", async () => {
+    render(<Welcome onDone={vi.fn()} />);
+    await toAgents();
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    await screen.findByText(t("welcomeAgents"));
+
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeBack") }));
+
+    expect(await screen.findByRole("textbox", { name: /^alias$/i })).toBeTruthy();
+  });
+
+  it("goes to the agents step with no way back to an alias it never asked for", async () => {
+    Object.assign(arriving, { holds: true, alias: "rgdevment" });
+    render(<Welcome onDone={vi.fn()} />);
+    await spoken();
+    await userEvent.click(await screen.findByRole("button", { name: /google drive/i }));
+    await userEvent.click(await screen.findByRole("button", { name: /save here/i }));
+
+    expect(await screen.findByText(t("welcomeAgents"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t("welcomeBack") })).toBeNull();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuemax")).toBe("3");
+  });
+
+  it("ends with No, thanks, touching no agent", async () => {
+    const done = vi.fn();
+    render(<Welcome onDone={done} />);
+    await toAgents();
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+
+    await userEvent.click(await screen.findByRole("button", { name: t("welcomeAgentsNo") }));
+
+    await waitFor(() => expect(done).toHaveBeenCalledWith("guide-0001"));
+    expect(sent("agent_turn")).toHaveLength(0);
+    expect(sent("wire")).toHaveLength(0);
+    expect(sent("guide")).toHaveLength(1);
+  });
+
+  it("turns the agents on with Yes, lists each one, and ends with Start", async () => {
+    installed.seen = [
+      {
+        id: "antigravity",
+        name: "Antigravity",
+        at: "C:/Users/someone/.gemini/config/mcp_config.json",
+        wired: false,
+        astray: false,
+      },
+    ];
+    const done = vi.fn();
+    render(<Welcome onDone={done} />);
+    await toAgents();
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    await screen.findByText(t("welcomeAgents"));
+
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeAgentsYes") }));
+
+    expect(await screen.findByText(t("welcomeAgentsDone"))).toBeTruthy();
+    await waitFor(() => expect(sent("agent_turn")).toHaveLength(1));
+    expect(sent("agent_turn")[0].args.on).toBe(true);
+    expect(sent("wire").map((one) => one.args.id)).toEqual(["antigravity"]);
+    expect(screen.getByText("Antigravity")).toBeTruthy();
+    expect(screen.getByText(new RegExp(t("welcomeAgentsOn")))).toBeTruthy();
+    expect(done).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeAgentsGo") }));
+
+    await waitFor(() => expect(done).toHaveBeenCalledWith("guide-0001"));
+  });
+
   it("asks where things go before it asks who you are, and writes the name down", async () => {
     render(<Welcome onDone={vi.fn()} />);
     await userEvent.click(await screen.findByRole("button", { name: /^english$/i }));
@@ -2642,6 +2754,7 @@ describe("the first-run assistant", () => {
     await screen.findByRole("textbox", { name: /^alias$/i });
 
     await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    await declined();
 
     await waitFor(() => expect(done).toHaveBeenCalled());
     expect(sent("sign")).toHaveLength(0);
@@ -3210,17 +3323,21 @@ describe("letting an assistant file work here", () => {
     await openTab(/^connected$/i);
 
     expect(await screen.findByText("Claude Code")).toBeTruthy();
-    expect(screen.getByText("C:/Users/someone/.claude.json")).toBeTruthy();
+    expect(screen.getByText("C:/Users/someone/.gemini/config/mcp_config.json")).toBeTruthy();
     expect(
-      within(document.getElementById("agents-shelf") as HTMLElement).getByText(/^Connected$/),
+      within(document.getElementById("agents-shelf") as HTMLElement).getByText(
+        /^Connected to Tisty$/,
+      ),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Connect$/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Connect to Tisty$/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /^Detail$/ }));
+    expect(await screen.findByText(/C:\/Users\/someone\/\.claude\.json/)).toBeTruthy();
   });
 
   it("connecting one writes into that assistant's own settings and asks for a restart", async () => {
     await openTab(/^connected$/i);
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Connect$/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Connect to Tisty$/ }));
 
     await waitFor(() => expect(sent("wire").length).toBe(1));
     expect(sent("wire")[0].args.id).toBe("antigravity");
@@ -3230,7 +3347,7 @@ describe("letting an assistant file work here", () => {
   it("one already connected is taken back out rather than written twice", async () => {
     await openTab(/^connected$/i);
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Remove$/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Disconnect$/ }));
     expect(sent("unwire").length).toBe(0);
     await userEvent.click(screen.getByRole("button", { name: "Yes, remove" }));
 
@@ -3346,8 +3463,9 @@ describe("letting an assistant file work here", () => {
       await openTab(/^connected$/i);
 
       const claude = await screen.findByText("Claude Code");
-      expect(claude.parentElement?.textContent).toContain("27 filed");
-      expect(claude.parentElement?.textContent).toContain("the last");
+      await userEvent.click(screen.getByRole("button", { name: /^Detail$/ }));
+      expect(claude.closest("div.border-t")?.textContent).toContain("27 filed");
+      expect(claude.closest("div.border-t")?.textContent).toContain("the last");
       const unnamed = screen.getByText("An agent with no name");
       expect(unnamed.parentElement?.textContent).toContain("132 filed");
       expect(screen.getByText("Antigravity").parentElement?.textContent).toContain(

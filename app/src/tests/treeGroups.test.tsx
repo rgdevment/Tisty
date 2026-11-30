@@ -221,7 +221,7 @@ describe("the groups of Global in the tree", () => {
     expect(line.getAttribute("data-dot")).toBe("on");
     expect(container.querySelectorAll("[data-row=tisty-own]")).toHaveLength(1);
     fireEvent.click(line);
-    fireEvent.click(await screen.findByRole("button", { name: "Ajustar · Hooks" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ver en Agentes" }));
     expect(onHooks).toHaveBeenCalledTimes(1);
   });
 

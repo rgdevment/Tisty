@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use super::{WakeOffer, brought_with, marked, reminded, stuck, unasked, wake_offer};
+use super::{WakeOffer, brought_with, marked, reminded, stamped, stuck, unasked, wake_offer};
 use crate::waking::Waking;
 use crate::wiring::{Bringer, Manual, Seen, Stuck, hooks::Hooks};
 
@@ -289,4 +289,89 @@ fn an_unread_record_carries_the_file_that_could_not_be_read() {
 
     assert_eq!(said.name.as_deref(), Some("/x/settings.json"));
     assert_eq!(stuck(Stuck::Plugged(Bringer::Extension)).name, None);
+}
+
+const STAMP: i128 = 1_700_000_000_000_000_000;
+
+fn ran_of(seen: Vec<Seen>, cache: &std::path::Path) -> Vec<Option<jiff::Timestamp>> {
+    stamped(seen, cache)
+        .into_iter()
+        .map(|one| one.hooks.and_then(|hooks| hooks.ran))
+        .collect()
+}
+
+#[test]
+fn a_local_row_says_when_its_hooks_last_ran() {
+    let cache = tempfile::tempdir().unwrap();
+    tisty_core::hook_ran::record(cache.path(), "claude-code", STAMP);
+    let ran = ran_of(vec![row("claude-code", None, true)], cache.path());
+    assert_eq!(
+        ran,
+        vec![Some(jiff::Timestamp::from_nanosecond(STAMP).unwrap())]
+    );
+}
+
+#[test]
+fn a_row_in_a_distro_never_says_when_its_hooks_ran_even_with_a_stamp_for_its_agent() {
+    let cache = tempfile::tempdir().unwrap();
+    tisty_core::hook_ran::record(cache.path(), "claude-code", STAMP);
+    let ran = ran_of(
+        vec![
+            row("claude-code", Some("Ubuntu"), true),
+            row("claude-code", None, true),
+        ],
+        cache.path(),
+    );
+    assert_eq!(ran[0], None);
+    assert!(ran[1].is_some());
+}
+
+#[test]
+fn a_row_with_no_stamp_says_nothing_of_when_its_hooks_ran() {
+    let cache = tempfile::tempdir().unwrap();
+    tisty_core::hook_ran::record(cache.path(), "cursor", STAMP);
+    let ran = ran_of(
+        vec![row("claude-code", None, true), row("cursor", None, true)],
+        cache.path(),
+    );
+    assert_eq!(ran[0], None);
+    assert!(ran[1].is_some());
+}
+
+#[test]
+fn each_row_takes_the_stamp_of_its_own_agent() {
+    let cache = tempfile::tempdir().unwrap();
+    tisty_core::hook_ran::record(cache.path(), "claude-code", STAMP);
+    tisty_core::hook_ran::record(cache.path(), "cursor", STAMP + 1_000_000_000);
+    let ran = ran_of(
+        vec![row("cursor", None, true), row("claude-code", None, true)],
+        cache.path(),
+    );
+    assert_eq!(
+        ran,
+        vec![
+            Some(jiff::Timestamp::from_nanosecond(STAMP + 1_000_000_000).unwrap()),
+            Some(jiff::Timestamp::from_nanosecond(STAMP).unwrap()),
+        ]
+    );
+}
+
+#[test]
+fn a_row_with_no_hooks_stays_without_them_whatever_the_stamp() {
+    let cache = tempfile::tempdir().unwrap();
+    tisty_core::hook_ran::record(cache.path(), "codex", STAMP);
+    let seen = stamped(vec![row("codex", None, false)], cache.path());
+    assert!(seen[0].hooks.is_none());
+}
+
+#[test]
+fn an_unreadable_stamp_is_no_stamp() {
+    let cache = tempfile::tempdir().unwrap();
+    let folder = cache.path().join("hooks-ran");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("claude-code"), "not a number").unwrap();
+    assert_eq!(
+        ran_of(vec![row("claude-code", None, true)], cache.path()),
+        vec![None]
+    );
 }
