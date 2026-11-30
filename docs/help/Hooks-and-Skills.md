@@ -22,7 +22,7 @@ Both count only on the computer where you turn them on: on another computer you 
 
 ## When you first open Tisty
 
-The welcome ends with one question: **Do you use AI agents?** It lists the agents it found on this computer and what each part does, in one line each.
+The welcome ends with one question: **Do you use AI agents?** It lists the agents it found on this computer, what each part does, in one line each, and every file its yes would write, before you answer.
 
 - **Yes, turn them on** lets agents use Tisty and connects every agent found, with its hooks and Tisty's skills. Then **Ready** says what happened, one line per agent: «connected to Tisty», «connected; the Tisty plugin already brings its hooks», or, for Codex, «connected; approve its hooks in Codex with /hooks».
 - **No, thanks** writes nothing.
@@ -139,7 +139,9 @@ The Tisty plugin for Claude Code and the Tisty extension for Gemini CLI bring th
 
 If you had Tisty's before installing the plugin or the extension, the row warns you: «The Tisty plugin brings them too, so they run twice. Remove these to keep the plugin's.», with **Remove them**.
 
-The plugin's and the extension's records are your agent's files, so Tisty reads them only with a yes from you: the one for [Tisty's skills](#tistys-skills) or the one for the [[Agents|AGENTS-Folder]] folder. Without either, the row may offer **Complete**; pressing it reads those records first, and if they bring the hooks it writes nothing: «The Tisty plugin already brings Claude Code's hooks, so those in its settings were left as they were.».
+The Claude Code plugin also connects Claude Code to Tisty. While it is on, Tisty writes no entry of its own in `~/.claude.json`: the row says **Connected to Tisty**, and **Detail** says «The Tisty plugin brings it, so Tisty doesn't write its own.». If both are there, from before, the row warns that Claude Code has two Tisty servers, names the file and offers **Remove Tisty's entry**, which takes it out and leaves a copy beside it ending in `.before-tisty-last`. Inside a WSL distro, Tisty does not mark Claude Code as connected through the plugin: **Connect** says the plugin already connects it and writes nothing.
+
+The plugin's and the extension's records are your agent's files, so Tisty reads them only with a yes from you: the one for [Tisty's skills](#tistys-skills), the one for the [[Agents|AGENTS-Folder]] folder, or your first press to connect, complete or fix that agent, whose question names them. From then on it reads them each time it looks at that agent. **Disconnect**, or **Stop reading the plugin** in **Detail**, takes that last yes back.
 
 ## Your own hooks
 
@@ -312,7 +314,7 @@ What she sees in Tisty along the way, the task's row, its state and **To confirm
 ## Cases worth knowing
 
 - **On another computer.** The hooks and the skills are decided on each computer: a yes at home does not count at work.
-- **Before any yes**, the skills' or Agents', Tisty opens nothing inside your agents' folders beyond the files where it connects and writes its hooks: of the rest it only looks at which ones exist. It reads the plugin's or the extension's records only when you press to connect, complete or fix.
+- **Before any yes**, the skills' or Agents', Tisty opens nothing inside your agents' folders beyond the files where it connects and writes its hooks: of the rest it only looks at which ones exist. It reads the plugin's or the extension's records only from your first press to connect, complete or fix that agent.
 - **With the door closed.** The skills stay in your agents' folders, but every call to Tisty is refused and the hooks stay quiet.
 - **Without a home folder.** When the agent runs Tisty with no home folder it can find, the hook does not run and says so on stderr: «Tisty: the hook could not find this account's home folder, so it did not run.»
 - **Codex** runs the hooks only once you approve them there: «Approve it in Codex with /hooks.». Each time Tisty changes them, Codex asks again.
@@ -328,7 +330,7 @@ What she sees in Tisty along the way, the task's row, its state and **To confirm
 
 ## What they read and what travels
 
-- **The hooks** write only their entries in the file named. When Tisty opens and when Settings opens, with the door open, it reads those files and the connection's, to see whether they point at this Tisty and are up to date; it writes only its own untouched entries, and tells you. For Claude Code and Gemini CLI it also reads the plugin's or the extension's records, with the skills' or Agents' yes, or when you press. Each hook's marks for a session, and the time of the last session start, stay in this computer's cache and do not sync. What they hand the agent when it starts, the titles of a few tasks, travels wherever that agent travels.
+- **The hooks** write only their entries in the file named. When Tisty opens and when Settings opens, with the door open, it reads those files and the connection's, to see whether they point at this Tisty and are up to date; it writes only its own untouched entries, and tells you. For Claude Code and Gemini CLI it also reads the plugin's or the extension's records, with the skills' or Agents' yes, or after your first press on that agent. Each hook's marks for a session, and the time of the last session start, stay in this computer's cache and do not sync. What they hand the agent when it starts, the titles of a few tasks, travels wherever that agent travels.
 - **The skills** write only one folder per skill. They read the files in those folders, so as not to write over one of yours, and in Claude Code its plugin's record. Nothing else of your agents is opened.
 - **The skills' yes** is kept in `data/agents/` inside Tisty's folder, on this computer. It does not travel with sync, backups or parcels. The hooks keep no separate yes: Tisty knows whether they are there by reading their file.
 
