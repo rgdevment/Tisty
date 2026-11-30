@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { agentsState } from "../agentsSync";
-import { type Joined, turnOnAgents } from "../agentsWelcome";
+import { takesHooks } from "../agentsOffered";
+import { agentsState, type TistySkills, tistySkills } from "../agentsSync";
+import { type Joined, ready, teachable, turnOnAgents } from "../agentsWelcome";
+import { seenAgents, type Wired } from "../core";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { AssistantMark } from "./AssistantMark";
 import Glyph from "./Glyph";
+import { Files } from "./MendAsk";
 import Modal from "./Modal";
+import { skillFolders } from "./TistySkills";
 
 export function Dots({ at, steps }: Readonly<{ at: number; steps: readonly string[] }>) {
   return (
@@ -30,6 +34,16 @@ export function Dots({ at, steps }: Readonly<{ at: number; steps: readonly strin
 }
 
 type Found = { id: string; name: string }[];
+
+export function filesWritten(seen: readonly Wired[], skills: TistySkills | null): string[] {
+  const joining = seen.filter(ready);
+  const files = joining.flatMap((one) => [
+    one.at,
+    ...(takesHooks(one) && one.hooks ? [one.hooks.at] : []),
+  ]);
+  const folders = joining.length > 0 && skills && teachable(skills) ? skillFolders(skills) : [];
+  return [...new Set([...files, ...folders])];
+}
 
 const strong =
   "cursor-pointer rounded-[10px] bg-accent px-3.5 py-2 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-60";
@@ -118,10 +132,14 @@ export default function WelcomeAgents({
   const [busy, setBusy] = useState(false);
   const [lines, setLines] = useState<Joined[] | null>(null);
   const [trouble, setTrouble] = useState<string>();
+  const [files, setFiles] = useState<string[]>([]);
   useEffect(() => {
     agentsState()
       .then((state) => setFound(state.assistants.map(({ id, name }) => ({ id, name }))))
       .catch(() => setFound([]));
+    Promise.all([seenAgents(), tistySkills().catch(() => null)])
+      .then(([seen, skills]) => setFiles(filesWritten(seen, skills)))
+      .catch(() => setFiles([]));
   }, []);
   const yes = () => {
     setBusy(true);
@@ -154,6 +172,12 @@ export default function WelcomeAgents({
       <p className="mt-3 text-[11.5px] leading-relaxed text-faint">
         {t(any ? "welcomeAgentsFine" : "welcomeAgentsLater")}
       </p>
+      {any && files.length > 0 && (
+        <div className="mt-2 text-[11.5px]">
+          <p className="text-faint">{t("mendWrites")}</p>
+          <Files files={files} />
+        </div>
+      )}
       {trouble && (
         <p role="alert" className="mt-3 text-[11.5px] text-urgent">
           {trouble}

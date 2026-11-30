@@ -2729,6 +2729,76 @@ describe("the first-run assistant", () => {
     await waitFor(() => expect(done).toHaveBeenCalledWith("guide-0001"));
   });
 
+  const withAgentsFound = (skills: unknown) => {
+    const prior = ipc.answer;
+    ipc.answer = (cmd, args) => {
+      if (cmd === "agents_state") {
+        return Promise.resolve({ assistants: [{ id: "antigravity", name: "Antigravity" }] });
+      }
+      if (cmd === "agents_tisty_skills") return Promise.resolve(skills);
+      return prior(cmd, args);
+    };
+  };
+
+  const toAgentsStep = async () => {
+    render(<Welcome onDone={vi.fn()} />);
+    await toAgents();
+    await userEvent.click(screen.getByRole("button", { name: t("welcomeNotNow") }));
+    await screen.findByText(t("welcomeAgents"));
+  };
+
+  it("lists the files the yes would write, before it is pressed", async () => {
+    installed.seen = [
+      {
+        id: "antigravity",
+        name: "Antigravity",
+        at: "C:/Users/someone/.gemini/config/mcp_config.json",
+        wired: false,
+        astray: false,
+      },
+    ];
+    withAgentsFound({
+      version: "1.50.0",
+      on: false,
+      skills: [{ name: "tisty", label: "tisty", about: null, files: [], yours: false }],
+      landing: [
+        {
+          assistant: "a",
+          at: "C:/Users/someone/.gemini/skills/tisty/SKILL.md",
+          standing: "write",
+          readers: [],
+        },
+      ],
+      plugged: [],
+      leftover: [],
+    });
+    await toAgentsStep();
+
+    expect(await screen.findByText(t("mendWrites"))).toBeTruthy();
+    expect(screen.getByText("C:/Users/someone/.gemini/config/mcp_config.json")).toBeTruthy();
+    expect(screen.getByText("C:/Users/someone/.gemini/skills")).toBeTruthy();
+    expect(sent("wire")).toHaveLength(0);
+  });
+
+  it("lists no files when no agent is found", async () => {
+    installed.seen = [];
+    await toAgentsStep();
+
+    await waitFor(() => expect(sent("wiring").length).toBeGreaterThan(0));
+    expect(screen.queryByText(t("mendWrites"))).toBeNull();
+  });
+
+  it("lists no files when the agents cannot be read", async () => {
+    withAgentsFound(null);
+    const prior = ipc.answer;
+    ipc.answer = (cmd, args) =>
+      cmd === "wiring" ? Promise.reject(new Error("no")) : prior(cmd, args);
+    await toAgentsStep();
+
+    await waitFor(() => expect(sent("wiring").length).toBeGreaterThan(0));
+    expect(screen.queryByText(t("mendWrites"))).toBeNull();
+  });
+
   it("asks where things go before it asks who you are, and writes the name down", async () => {
     render(<Welcome onDone={vi.fn()} />);
     await userEvent.click(await screen.findByRole("button", { name: /^english$/i }));
@@ -3831,7 +3901,7 @@ describe("the settings search index", () => {
   });
 
   it("holds every row the about page draws", async () => {
-    const before = ipc.answer;
+    const prior = ipc.answer;
     ipc.answer = (cmd, args) =>
       cmd === "about"
         ? Promise.resolve({
@@ -3846,7 +3916,7 @@ describe("the settings search index", () => {
             autoUpdatesApply: true,
             keptByTheStore: false,
           })
-        : before(cmd, args);
+        : prior(cmd, args);
     render(
       <About
         ready={{ version: "1.50.0", route: "download", installs: true }}

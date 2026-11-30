@@ -3,6 +3,7 @@ import { offered, offeredHere } from "../agentsOffered";
 import { joinedSaid, turnOnAgents } from "../agentsWelcome";
 import type { Wired } from "../core";
 import { adopt, t } from "../locales";
+import { filesWritten } from "../ui/WelcomeAgents";
 import { skillsFor, wiredOne } from "./knownFor";
 
 const ipc = vi.hoisted(() => ({
@@ -268,5 +269,89 @@ describe("what is said of one agent", () => {
       failed: [{ what: "hooks", why: "disk full" }, { why: "no folder" }],
     });
     expect(said).toEqual({ name: "Cursor", said: "hooks: disk full no folder", warn: true });
+  });
+});
+
+describe("the files the welcome yes would write", () => {
+  const teachable = () =>
+    skillsFor({
+      landing: [
+        {
+          assistant: "a",
+          at: "/home/someone/.a/skills/tisty/SKILL.md",
+          standing: "write",
+          readers: [],
+        },
+        {
+          assistant: "b",
+          at: "/home/someone/.b/skills/tisty/SKILL.md",
+          standing: "write",
+          readers: [],
+        },
+      ],
+    });
+
+  it("names the config of each ready agent", () => {
+    expect(filesWritten([goose(), wiredOne("zed")], null)).toEqual([
+      "/home/someone/goose.json",
+      "/home/someone/zed.json",
+    ]);
+  });
+
+  it("adds the hooks file of an agent that takes hooks", () => {
+    expect(filesWritten([cursor(), goose()], null)).toEqual([
+      "/home/someone/cursor.json",
+      "/home/someone/.cursor/hooks.json",
+      "/home/someone/goose.json",
+    ]);
+  });
+
+  it("leaves out the hooks file when the hooks are on, unread, apart or plugged", () => {
+    const hooks = (more: object) =>
+      wiredOne("x", { hooks: { on: false, at: "/home/someone/x-hooks.json", ...more } });
+    for (const more of [{ on: true }, { unread: true }, { apart: true }, { plugged: true }]) {
+      expect(filesWritten([hooks(more)], null)).toEqual(["/home/someone/x.json"]);
+    }
+  });
+
+  it("leaves out the agents that are not ready", () => {
+    expect(
+      filesWritten(
+        [
+          wiredOne("a", { wired: true }),
+          wiredOne("b", { astray: true }),
+          wiredOne("c", { apart: true }),
+          wiredOne("d", { unread: true }),
+          wiredOne("e", { byHand: true }),
+          wiredOne("f", { maybe: true }),
+          wiredOne("g", { place: "Ubuntu" }),
+        ],
+        teachable(),
+      ),
+    ).toEqual([]);
+  });
+
+  it("names the skill folders once, only when taught and some agent is ready", () => {
+    expect(filesWritten([goose()], teachable())).toEqual([
+      "/home/someone/goose.json",
+      "/home/someone/.a/skills",
+      "/home/someone/.b/skills",
+    ]);
+    expect(filesWritten([], teachable())).toEqual([]);
+    expect(filesWritten([wiredOne("a", { wired: true })], teachable())).toEqual([]);
+  });
+
+  it("leaves out the skills that are on, empty or have nowhere to land", () => {
+    const only = ["/home/someone/goose.json"];
+    expect(filesWritten([goose()], { ...teachable(), on: true })).toEqual(only);
+    expect(filesWritten([goose()], { ...teachable(), skills: [] })).toEqual(only);
+    expect(filesWritten([goose()], skillsFor())).toEqual(only);
+    expect(filesWritten([goose()], null)).toEqual(only);
+  });
+
+  it("names a file once when two agents share it", () => {
+    const one = wiredOne("a", { at: "/home/someone/shared.json" });
+    const two = wiredOne("b", { at: "/home/someone/shared.json" });
+    expect(filesWritten([one, two], null)).toEqual(["/home/someone/shared.json"]);
   });
 });

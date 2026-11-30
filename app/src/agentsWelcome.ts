@@ -11,10 +11,10 @@ export interface Joined {
   warn: boolean;
 }
 
-const ready = (one: Wired) =>
+export const ready = (one: Wired) =>
   !one.place && !one.wired && !one.astray && !one.apart && !one.unread && !one.byHand && !one.maybe;
 
-const teachable = (skills: TistySkills | null): boolean =>
+export const teachable = (skills: TistySkills | null): boolean =>
   !!skills && !skills.on && skills.skills.length > 0 && skills.landing.length > 0;
 
 const failedSaid = (told: Outcome): string =>
