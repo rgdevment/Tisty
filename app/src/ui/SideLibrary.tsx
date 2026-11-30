@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { newRuleForAll } from "../agentsSync";
 import { useAttended } from "../attended";
 import type { Filed, Folded, Papers, Wired } from "../core";
+import { useDeskIfAny } from "../desk";
 import { useGoing, useHiddenGoing } from "../dropLater";
 import { capped, exactly } from "../format";
 import type { KnownAgents } from "../knownAgents";
@@ -137,6 +138,7 @@ function Wide({
 }: Props & { title: React.ReactNode; hidden: boolean }) {
   const [hookAsked, setHookAsked] = useState(false);
   const [skillAsked, setSkillAsked] = useState<{ here: boolean } | null>(null);
+  const desk = useDeskIfAny();
   const newRule = (level: string) =>
     newRuleForAll(level)
       .then((made) => onChoose({ named: "docs", doc: made.id }))
@@ -299,6 +301,7 @@ function Wide({
             here={skillAsked.here}
             onMade={(made) => {
               setSkillAsked(null);
+              desk?.papersChanged();
               onChoose({ named: "docs", doc: made.id });
             }}
             onClose={() => setSkillAsked(null)}

@@ -42,7 +42,10 @@ vi.mock("@tauri-apps/api/core", () => ({
   },
 }));
 
-vi.mock("../desk", () => ({ useDesk: () => ({ papersChanged: vi.fn() }) }));
+vi.mock("../desk", () => ({
+  useDesk: () => ({ papersChanged: vi.fn() }),
+  useDeskIfAny: () => null,
+}));
 
 const folder = (
   id: string,

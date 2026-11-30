@@ -303,6 +303,8 @@ const Shared = createContext<Desk | null>(null);
 
 export const DeskProvider = Shared.Provider;
 
+export const useDeskIfAny = (): Desk | null => useContext(Shared);
+
 export const useDesk = (): Desk => {
   const desk = useContext(Shared);
   if (!desk) throw new Error("the desk was read outside the window");

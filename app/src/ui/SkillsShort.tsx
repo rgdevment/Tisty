@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AGENTS_CHANGED } from "../agentsSync";
+import { useDeskIfAny } from "../desk";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { type Short, shortLeft, skillsShort, skillsToAll } from "../skillMaking";
@@ -32,15 +34,17 @@ export function useShort(): Short[] {
 
 function Review({ short, onClose }: Readonly<{ short: readonly Short[]; onClose: () => void }>) {
   const [trouble, setTrouble] = useState<string | null>(null);
+  const desk = useDeskIfAny();
   const give = () =>
     skillsToAll(short.map((one) => one.file))
+      .then(() => desk?.papersChanged())
       .then(onClose)
       .catch((problem) => setTrouble(saidPlainly(problem)));
   const leave = () => {
     shortLeft.put([...new Set([...shortLeft.current(), ...short.map((one) => one.file)])]);
     onClose();
   };
-  return (
+  return createPortal(
     <Modal title={t("skillsShortTitle")} wide onClose={onClose}>
       <p className="text-[13px] leading-relaxed text-soft">{t("skillsShortWhy")}</p>
       <ul className="mt-2 flex flex-col gap-1.5">
@@ -73,7 +77,8 @@ function Review({ short, onClose }: Readonly<{ short: readonly Short[]; onClose:
           {t("skillsShortGive")}
         </button>
       </div>
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }
 
