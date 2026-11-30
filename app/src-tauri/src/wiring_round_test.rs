@@ -198,7 +198,7 @@ fn the_same_file_untouched_is_refreshed() {
     let at = hooks_file("gemini-cli", &here);
     put(&at, &gemini_first_release(COMMAND).to_string());
 
-    assert!(refreshed_at(&gemini, &here, false));
+    assert!(refreshed_at(&gemini, &here, true));
 
     assert!(read(&at).contains("^(write_file|run_shell_command)$"));
 }
@@ -411,6 +411,13 @@ fn told_by(said: &str, prefix: &str) -> String {
 }
 
 fn names_of_a_round(plugin_read: bool) -> (Vec<(String, String)>, tempfile::TempDir) {
+    names_of_a_round_after(plugin_read, |_| {})
+}
+
+fn names_of_a_round_after(
+    plugin_read: bool,
+    before: impl FnOnce(&Path),
+) -> (Vec<(String, String)>, tempfile::TempDir) {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path();
     installs(home, &["gemini-cli", "claude-code"], cfg!(windows));
@@ -428,6 +435,7 @@ fn names_of_a_round(plugin_read: bool) -> (Vec<(String, String)>, tempfile::Temp
         &hooks_file("claude-code", &here),
         &claude_first_release(&command),
     );
+    before(home);
     let said = in_a_child(home, plugin_read, false);
     let names = told_by(&said, "ROUND:")
         .split('|')
@@ -459,15 +467,13 @@ fn hooks_round_child() {
 }
 
 #[test]
-fn a_round_brings_up_to_date_every_installed_agent_whose_file_is_behind_and_names_them() {
+fn a_round_that_never_read_the_records_leaves_the_agents_that_may_have_a_plugin_or_an_extension_alone()
+ {
     let (told, tmp) = names_of_a_round(false);
 
-    assert_eq!(
-        told,
-        vec![("gemini-cli".to_string(), client("gemini-cli").name)]
-    );
+    assert!(told.is_empty(), "{told:?}");
     let home = tmp.path();
-    assert!(read(&home.join(".gemini/settings.json")).contains("run_shell_command"));
+    assert!(!read(&home.join(".gemini/settings.json")).contains("run_shell_command"));
     assert!(!read(&home.join(".claude/settings.json")).contains("PreToolUse"));
     assert!(!read(&home.join(".cursor/hooks.json")).contains("afterShellExecution"));
 }
@@ -485,4 +491,123 @@ fn a_round_that_read_the_plugin_records_brings_claude_up_to_date_too() {
     assert_eq!(told, expected);
     assert!(read(&tmp.path().join(".claude/settings.json")).contains("PreToolUse"));
     assert!(!read(&tmp.path().join(".cursor/hooks.json")).contains("afterShellExecution"));
+}
+
+fn extension_of_tisty(home: &Path, hooks: bool) -> PathBuf {
+    let folder = home.join(".gemini/extensions/tisty");
+    put(&folder.join("gemini-extension.json"), r#"{"name":"tisty"}"#);
+    if hooks {
+        put(&folder.join("hooks/hooks.json"), "{}");
+    }
+    folder
+}
+
+fn extension_off(home: &Path) {
+    put(
+        &home.join(".gemini/extensions/extension-enablement.json"),
+        "{\"tisty\":{\"overrides\":[\"!/*\"]}}",
+    );
+}
+
+fn gemini_behind(tmp: &Path) -> (Place, PathBuf, String) {
+    let here = place(tmp, Some("Ubuntu"));
+    let at = hooks_file("gemini-cli", &here);
+    put(&at, &gemini_first_release(COMMAND).to_string());
+    let was = read(&at);
+    (here, at, was)
+}
+
+#[test]
+fn geminis_settings_are_left_alone_unless_the_extension_records_were_read() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (here, at, was) = gemini_behind(tmp.path());
+    let gemini = client("gemini-cli");
+
+    assert!(!refreshed_at(&gemini, &here, false));
+    assert_eq!(read(&at), was);
+
+    assert!(refreshed_at(&gemini, &here, true));
+    assert!(read(&at).contains("^(write_file|run_shell_command)$"));
+}
+
+#[test]
+fn geminis_settings_are_left_alone_when_the_extension_brings_the_hooks() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (here, at, was) = gemini_behind(tmp.path());
+    extension_of_tisty(tmp.path(), true);
+
+    assert!(!refreshed_at(&client("gemini-cli"), &here, true));
+
+    assert_eq!(read(&at), was);
+}
+
+#[test]
+fn geminis_settings_are_left_alone_when_the_extension_records_cannot_be_read() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (here, at, was) = gemini_behind(tmp.path());
+    let folder = extension_of_tisty(tmp.path(), true);
+    put(&folder.join("../extension-enablement.json"), "{ not read");
+
+    assert!(!refreshed_at(&client("gemini-cli"), &here, true));
+
+    assert_eq!(read(&at), was);
+}
+
+#[test]
+fn geminis_settings_are_brought_up_to_date_when_the_extension_is_off_or_has_no_hooks() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (here, at, was) = gemini_behind(tmp.path());
+    let gemini = client("gemini-cli");
+    extension_of_tisty(tmp.path(), true);
+    extension_off(tmp.path());
+    assert!(refreshed_at(&gemini, &here, true));
+    assert_ne!(read(&at), was);
+
+    let other = tempfile::tempdir().unwrap();
+    let (here, at, was) = gemini_behind(other.path());
+    extension_of_tisty(other.path(), false);
+    assert!(refreshed_at(&gemini, &here, true));
+    assert_ne!(read(&at), was);
+}
+
+#[test]
+fn a_round_that_read_the_records_skips_gemini_while_its_extension_brings_the_hooks() {
+    let (told, tmp) = names_of_a_round_after(true, |home| {
+        extension_of_tisty(home, true);
+    });
+
+    assert_eq!(
+        told,
+        vec![("claude-code".to_string(), client("claude-code").name)]
+    );
+    assert!(!read(&tmp.path().join(".gemini/settings.json")).contains("run_shell_command"));
+    assert!(read(&tmp.path().join(".claude/settings.json")).contains("PreToolUse"));
+}
+
+#[test]
+fn a_round_that_read_the_records_brings_gemini_up_to_date_when_its_extension_is_off() {
+    let (mut told, tmp) = names_of_a_round_after(true, |home| {
+        extension_of_tisty(home, true);
+        extension_off(home);
+    });
+
+    told.sort();
+    let mut expected: Vec<(String, String)> = ["claude-code", "gemini-cli"]
+        .iter()
+        .map(|id| (id.to_string(), client(id).name))
+        .collect();
+    expected.sort();
+    assert_eq!(told, expected);
+    assert!(read(&tmp.path().join(".gemini/settings.json")).contains("run_shell_command"));
+}
+
+#[test]
+fn a_round_that_did_not_read_the_records_skips_gemini_even_with_an_extension_that_is_off() {
+    let (told, tmp) = names_of_a_round_after(false, |home| {
+        extension_of_tisty(home, true);
+        extension_off(home);
+    });
+
+    assert!(told.is_empty(), "{told:?}");
+    assert!(!read(&tmp.path().join(".gemini/settings.json")).contains("run_shell_command"));
 }

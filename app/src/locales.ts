@@ -3461,6 +3461,21 @@ const en = {
     "The Tisty plugin no longer brings Claude Code's hooks, so these were not removed. Look again to see how they are now.",
   hooksRecordUnread:
     "{name} could not be read, and it says whether the Tisty plugin already brings Claude Code's hooks, so they were left as they were.",
+  hooksByExtension:
+    "The Tisty extension already brings Gemini CLI's hooks, so those in its settings were left as they were.",
+  hooksNotByExtension:
+    "The Tisty extension no longer brings Gemini CLI's hooks, so these were not removed. Look again to see how they are now.",
+  hooksExtensionUnread:
+    "{name} could not be read, and it says whether the Tisty extension already brings Gemini CLI's hooks, so they were left as they were.",
+  hooksPluggedExtension: "The Tisty extension brings them",
+  hooksTwiceExtension:
+    "The Tisty extension brings them too, so they run twice. Turn these off to keep the extension's.",
+  hooksAskExtension:
+    "For Gemini CLI, Tisty first reads its extensions (the extensions folder and extension-enablement.json) so as not to write hooks the Tisty extension already brings.",
+  extrasByExtension: "the Tisty extension already brings its hooks",
+  mendHooksGoExtension:
+    "The Tisty extension already brings its hooks, so these are removed. Tisty first reads its extensions (the extensions folder and extension-enablement.json) to make sure.",
+  mendHooksOutExtension: "hooks removed, the extension brings them",
   hooksApart: "{name} has Tisty hooks written your own way, so none was added beside them.",
   settingsUnfixable:
     "{name} is written in a way Tisty would not know how to change without spoiling it, so it stayed as it was. Change by hand the Tisty entry it already has.",
@@ -7433,6 +7448,21 @@ const es: Catalog = {
     "El plugin de Tisty ya no trae los hooks de Claude Code, así que estos no se quitaron. Busca de nuevo para ver cómo están.",
   hooksRecordUnread:
     "{name} no se pudo leer, y dice si el plugin de Tisty ya trae los hooks de Claude Code, así que quedaron como estaban.",
+  hooksByExtension:
+    "La extensión de Tisty ya trae los hooks de Gemini CLI, así que los de sus ajustes quedaron como estaban.",
+  hooksNotByExtension:
+    "La extensión de Tisty ya no trae los hooks de Gemini CLI, así que estos no se quitaron. Busca de nuevo para ver cómo están.",
+  hooksExtensionUnread:
+    "{name} no se pudo leer, y dice si la extensión de Tisty ya trae los hooks de Gemini CLI, así que quedaron como estaban.",
+  hooksPluggedExtension: "Los trae la extensión de Tisty",
+  hooksTwiceExtension:
+    "La extensión de Tisty también los trae, así que corren dos veces. Apaga estos para dejar los de la extensión.",
+  hooksAskExtension:
+    "En Gemini CLI, Tisty lee antes sus extensiones (la carpeta extensions y extension-enablement.json) para no escribir hooks que la extensión de Tisty ya trae.",
+  extrasByExtension: "sus hooks ya los trae la extensión de Tisty",
+  mendHooksGoExtension:
+    "La extensión de Tisty ya trae sus hooks, así que estos se quitan. Tisty lee antes sus extensiones (la carpeta extensions y extension-enablement.json) para comprobarlo.",
+  mendHooksOutExtension: "hooks quitados, los trae la extensión",
   hooksApart:
     "{name} tiene hooks de Tisty escritos a tu manera, así que no se agregó ninguno al lado.",
   settingsUnfixable:

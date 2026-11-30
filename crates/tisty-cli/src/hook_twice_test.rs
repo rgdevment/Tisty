@@ -126,24 +126,108 @@ fn a_start_in_the_same_session_a_half_minute_later_speaks_again() {
     assert!(later.is_some());
 }
 
+fn sessionless(cwd: &str) -> Value {
+    json!({ "source": "startup", "cwd": cwd })
+}
+
 #[test]
-fn a_start_without_a_session_claims_nothing_and_so_speaks_every_time_it_runs() {
+fn a_start_without_a_session_from_the_same_client_and_folder_speaks_once_in_a_window() {
     let home = registered();
-    let start = json!({ "source": "startup" });
+    let start = sessionless("/work/a");
 
     let first = run(&home, Client::ClaudeCode, "start", &start, 5 * SECOND);
     let again = run(&home, Client::ClaudeCode, "start", &start, 5 * SECOND);
+    let soon = run(&home, Client::ClaudeCode, "start", &start, 20 * SECOND);
 
     assert!(first.is_some());
-    assert_eq!(again, first);
+    assert_eq!(again, None);
+    assert_eq!(soon, None);
+}
+
+#[test]
+fn a_start_without_a_session_speaks_again_for_another_folder_client_or_window() {
+    let home = registered();
+    let start = sessionless("/work/a");
+    assert!(run(&home, Client::ClaudeCode, "start", &start, 5 * SECOND).is_some());
+
+    let other_folder = sessionless("/work/b");
     assert!(
-        !home
-            .paths
+        run(
+            &home,
+            Client::ClaudeCode,
+            "start",
+            &other_folder,
+            5 * SECOND
+        )
+        .is_some()
+    );
+    assert_eq!(
+        run(
+            &home,
+            Client::ClaudeCode,
+            "start",
+            &other_folder,
+            6 * SECOND
+        ),
+        None
+    );
+
+    assert!(run(&home, Client::GeminiCli, "start", &start, 5 * SECOND).is_some());
+    assert_eq!(
+        run(&home, Client::GeminiCli, "start", &start, 6 * SECOND),
+        None
+    );
+
+    assert!(run(&home, Client::ClaudeCode, "start", &start, 40 * SECOND).is_some());
+}
+
+#[test]
+fn a_start_with_neither_session_nor_folder_still_speaks_once_per_client_and_window() {
+    let home = registered();
+    let start = json!({ "source": "startup" });
+
+    assert!(run(&home, Client::ClaudeCode, "start", &start, 5 * SECOND).is_some());
+    assert_eq!(
+        run(&home, Client::ClaudeCode, "start", &start, 6 * SECOND),
+        None
+    );
+    assert!(run(&home, Client::Cursor, "start", &start, 6 * SECOND).is_some());
+}
+
+#[test]
+fn a_sweep_ages_out_the_window_of_a_start_without_a_session_and_a_later_one_speaks() {
+    let home = registered();
+    let start = sessionless("/work/a");
+    assert!(run(&home, Client::ClaudeCode, "start", &start, 5 * SECOND).is_some());
+    let old = home.paths.cache().join("turns").join("unsessioned-0");
+    assert!(old.is_dir());
+
+    let later = std::time::SystemTime::now() + std::time::Duration::from_secs(8 * 24 * 60 * 60);
+    marks::sweep(home.paths.cache(), later);
+
+    assert!(!old.exists());
+    assert!(run(&home, Client::ClaudeCode, "start", &start, 40 * SECOND).is_some());
+    assert!(
+        home.paths
             .cache()
             .join("turns")
-            .join("start-startup-0")
-            .exists()
+            .join("unsessioned-1")
+            .is_dir()
     );
+}
+
+#[test]
+fn a_start_with_a_session_ignores_the_folder_and_the_client_in_its_key() {
+    let home = registered();
+    let in_a = json!({ "session_id": "s1", "source": "startup", "cwd": "/work/a" });
+    let in_b = json!({ "session_id": "s1", "source": "startup", "cwd": "/work/b" });
+
+    assert!(run(&home, Client::ClaudeCode, "start", &in_a, 5 * SECOND).is_some());
+    assert_eq!(
+        run(&home, Client::ClaudeCode, "start", &in_b, 6 * SECOND),
+        None
+    );
+    assert!(run(&home, Client::ClaudeCode, "start", &in_a, 40 * SECOND).is_some());
 }
 
 #[test]

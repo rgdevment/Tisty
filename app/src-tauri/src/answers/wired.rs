@@ -4,45 +4,42 @@ use std::sync::Mutex;
 use tisty_core::agents::Ledger;
 
 use super::agents::{Agent, agent_apart};
+use crate::wiring::Bringer;
 use crate::wiring::agents::Homes;
 use crate::{Answer, Refusal, Session, held, waking, wiring};
 
-const PLUGGED_CLIENTS: [(&str, &str); 1] = [("claude-code", "claude")];
-
-// The plugin's records are agent files, so they are read only after this computer's yes to Agents or to Tisty's skills.
-fn plugged_here(session: &Mutex<Session>) -> BTreeSet<&'static str> {
-    plugged_with(&ledger_here(session), Homes::here)
+// The plugin's and the extension's records are agent files, so they are read only after this computer's yes to Agents or to Tisty's skills.
+fn brought_here(session: &Mutex<Session>) -> BTreeSet<&'static str> {
+    brought_with(&ledger_here(session), Homes::here)
 }
 
-pub(crate) fn plugged_with(
+pub(crate) fn brought_with(
     ledger: &Ledger,
     homes: impl FnOnce() -> Option<Homes>,
 ) -> BTreeSet<&'static str> {
     match readable(ledger) {
-        true => homes().map(|homes| homes.plugged()).unwrap_or_default(),
+        true => homes()
+            .map(|homes| wiring::hooks_brought(&homes))
+            .unwrap_or_default(),
         false => BTreeSet::new(),
     }
 }
 
-// Only this computer's own folders hold the plugin Tisty reads; a WSL distro has its own.
-pub(crate) fn marked(mut seen: Vec<wiring::Seen>, plugged: &BTreeSet<&str>) -> Vec<wiring::Seen> {
+// Only this computer's own folders hold the plugin and the extension Tisty reads; a WSL distro has its own.
+pub(crate) fn marked(mut seen: Vec<wiring::Seen>, brought: &BTreeSet<&str>) -> Vec<wiring::Seen> {
     for one in seen.iter_mut().filter(|one| one.place.is_none()) {
-        let agent = PLUGGED_CLIENTS
-            .iter()
-            .find(|(client, _)| *client == one.id)
-            .map(|(_, agent)| *agent);
-        if let (Some(hooks), Some(agent)) = (one.hooks.as_mut(), agent) {
-            hooks.plugged = plugged.contains(agent);
+        if let Some(hooks) = one.hooks.as_mut().filter(|_| wiring::brings(&one.id)) {
+            hooks.plugged = brought.contains(one.id.as_str());
         }
     }
     seen
 }
 
-// Looking without a click never opens the plugin's records, so whether it brings hooks is not known here.
+// Looking without a click never opens the plugin's or the extension's records, so whether they bring hooks is not known here.
 pub(crate) fn unasked(mut seen: Vec<wiring::Seen>) -> Vec<wiring::Seen> {
     for one in &mut seen {
-        let plugs = PLUGGED_CLIENTS.iter().any(|(client, _)| *client == one.id);
-        if let Some(hooks) = one.hooks.as_mut().filter(|_| plugs) {
+        let brings = wiring::brings(&one.id);
+        if let Some(hooks) = one.hooks.as_mut().filter(|_| brings) {
             hooks.plugin_unknown = true;
         }
     }
@@ -50,7 +47,7 @@ pub(crate) fn unasked(mut seen: Vec<wiring::Seen>) -> Vec<wiring::Seen> {
 }
 
 fn shown(session: &Mutex<Session>, seen: Vec<wiring::Seen>) -> Vec<wiring::Seen> {
-    marked(seen, &plugged_here(session))
+    marked(seen, &brought_here(session))
 }
 
 // It waits on the session while a round runs, so it never holds the window's thread.
@@ -186,9 +183,14 @@ pub(crate) fn stuck(why: wiring::Stuck) -> Refusal {
         wiring::Stuck::AliasOff => Refusal::of("aliasOff"),
         wiring::Stuck::Unread(at) => Refusal::about("settingsUnread", at),
         wiring::Stuck::Moved(at) => Refusal::about("settingsMoved", at),
-        wiring::Stuck::Plugged => Refusal::of("hooksByPlugin"),
-        wiring::Stuck::Unplugged => Refusal::of("hooksNotByPlugin"),
-        wiring::Stuck::PluginUnread(at) => Refusal::about("hooksRecordUnread", at),
+        wiring::Stuck::Plugged(Bringer::Plugin) => Refusal::of("hooksByPlugin"),
+        wiring::Stuck::Plugged(Bringer::Extension) => Refusal::of("hooksByExtension"),
+        wiring::Stuck::Unplugged(Bringer::Plugin) => Refusal::of("hooksNotByPlugin"),
+        wiring::Stuck::Unplugged(Bringer::Extension) => Refusal::of("hooksNotByExtension"),
+        wiring::Stuck::PluginUnread(Bringer::Plugin, at) => Refusal::about("hooksRecordUnread", at),
+        wiring::Stuck::PluginUnread(Bringer::Extension, at) => {
+            Refusal::about("hooksExtensionUnread", at)
+        }
         wiring::Stuck::HooksApart(at) => Refusal::about("hooksApart", at),
         wiring::Stuck::HooksPuzzling(at) => Refusal::about("hooksPuzzling", at),
         wiring::Stuck::Puzzling(at) => Refusal::about("settingsPuzzling", at),

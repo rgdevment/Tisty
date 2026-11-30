@@ -126,8 +126,17 @@ fn started(
     session: &Session,
     at: i128,
 ) -> Option<String> {
-    let key = format!("start-{}-{}", heard.source(), at / 30_000_000_000);
-    if !heard.session().is_empty() && !session.claim(&key) {
+    let window = at / 30_000_000_000;
+    let key = format!("start-{}-{window}", heard.source());
+    let first = match heard.session().is_empty() {
+        true => {
+            let cwd = folder_print(Call::read(raw).cwd());
+            let apart = Session::of(paths.cache(), &format!("unsessioned-{window}"));
+            apart.claim(&format!("{key}-{}-{cwd}", client.id()))
+        }
+        false => session.claim(&key),
+    };
+    if !first {
         return None;
     }
     let ours = ours(paths, session, Call::read(raw).cwd());
@@ -146,6 +155,12 @@ fn ours(paths: &Paths, session: &Session, cwd: &str) -> crate::mcp::Ours {
             .collect(),
         project: last(places.project).into_iter().collect(),
     }
+}
+
+fn folder_print(cwd: &str) -> String {
+    let mut hasher = std::hash::DefaultHasher::new();
+    std::hash::Hash::hash(cwd, &mut hasher);
+    format!("{:016x}", std::hash::Hasher::finish(&hasher))
 }
 
 fn used(paths: &Paths, heard: &Heard, raw: &[u8], session: &Session, at: i128) {

@@ -156,7 +156,7 @@ describe("connecting assistants", () => {
       return Promise.resolve([]);
     };
     const hooks = { ...lostHooks, plugged: true };
-    shown([one("cursor", { wired: true, hooks })], { fail });
+    shown([one("claude-code", { wired: true, hooks })], { fail });
 
     expect(screen.getByText("They run a Tisty that is gone")).toBeTruthy();
     expect(
@@ -168,7 +168,7 @@ describe("connecting assistants", () => {
 
     await waitFor(() => expect(fail).toHaveBeenCalled());
     expect(sent("mend")[0].args.ask).toMatchObject({ hooks: ["/old/tisty"], hooksOut: true });
-    expect(fail.mock.calls[0][0].text).toMatch(/^cursor · /);
+    expect(fail.mock.calls[0][0].text).toMatch(/^claude-code · /);
     expect(sent("wiring")).toHaveLength(1);
   });
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Wired } from "../core";
+import { asksOf, broughtSaid } from "../hookBringers";
 import { fill, t, type Word } from "../locales";
 import { shadowSaid } from "../wiredHooks";
 import { Knob } from "./Rows";
@@ -24,7 +25,7 @@ const pillSaid = (one: Wired): Word | undefined => {
   if (strayOf(one).length > 0) return "hooksAstray";
   if (one.hooks?.on) return undefined;
   if (one.hooks?.apart && !one.hooks.plugged && !one.hooks.shadow) return "hooksOwnWay";
-  return one.hooks?.plugged ? "hooksPlugged" : undefined;
+  return one.hooks?.plugged ? broughtSaid(one.id, "pill") : undefined;
 };
 
 const pillDress = (one: Wired): string => {
@@ -36,9 +37,7 @@ const pillDress = (one: Wired): string => {
 export const trustedByHand = (one: Pick<Wired, "id">) => one.id.endsWith("codex");
 
 const asks = (one: Wired, at: string): string =>
-  [fill("hooksAsk", at), ...(one.id.endsWith("claude-code") ? [t("hooksAskPlugin")] : [])].join(
-    " ",
-  );
+  [fill("hooksAsk", at), ...asksOf([one]).map(t)].join(" ");
 
 export default function Hooking({ one, held, onHook, onFix }: Readonly<Props>) {
   const [asking, setAsking] = useState(false);
@@ -95,7 +94,9 @@ export default function Hooking({ one, held, onHook, onFix }: Readonly<Props>) {
         </p>
       )}
       {hooks.plugged && hooks.on && (
-        <p className="mt-2 text-[12.5px] leading-relaxed text-urgent">{t("hooksTwice")}</p>
+        <p className="mt-2 text-[12.5px] leading-relaxed text-urgent">
+          {t(broughtSaid(one.id, "twice") ?? "hooksTwice")}
+        </p>
       )}
       {hooks.on && trustedByHand(one) && (
         <p className="mt-1 text-[12.5px] text-soft">{t("hooksCodexTrust")}</p>

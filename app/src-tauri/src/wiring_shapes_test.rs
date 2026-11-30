@@ -708,8 +708,8 @@ fn only_a_record_that_names_tistys_plugin_is_asked_about_further() {
         }
         let said = match unplugged(&claude, homes()) {
             Ok(()) => Some(false),
-            Err(Stuck::Plugged) => Some(true),
-            Err(Stuck::PluginUnread(_)) => None,
+            Err(Stuck::Plugged(Bringer::Plugin)) => Some(true),
+            Err(Stuck::PluginUnread(Bringer::Plugin, _)) => None,
             Err(why) => panic!("{named}: {why:?}"),
         };
         assert_eq!(said, brings, "{named}");
@@ -745,7 +745,10 @@ fn hooks_the_plugin_no_longer_brings_are_not_taken_out() {
     };
 
     let (_, failed) = mend();
-    assert!(matches!(failed, Some(Stuck::Unplugged)), "{failed:?}");
+    assert!(
+        matches!(failed, Some(Stuck::Unplugged(Bringer::Plugin))),
+        "{failed:?}"
+    );
     assert_eq!(room.read(SETTINGS), text);
 
     let user = r#"{"plugins":{"tisty@mcp":[{"scope":"user"}]}}"#;
@@ -945,4 +948,179 @@ fn disconnecting_factory_takes_its_hooks_out_of_hooks_json_beside_mcp_json() {
     assert_eq!(now["hooksDisabled"], true);
     assert_eq!(now["Notification"].as_array().unwrap().len(), 1);
     assert!(now.get("Stop").is_none() && now.get("PreToolUse").is_none());
+}
+
+use std::collections::BTreeSet;
+
+const GEMINI_SETTINGS: &str = ".gemini/settings.json";
+const EXTENSION: &str = ".gemini/extensions/tisty";
+
+fn extension_with_hooks(room: &Room) {
+    room.put(
+        &format!("{EXTENSION}/gemini-extension.json"),
+        br#"{"name":"tisty"}"#,
+    );
+    room.put(&format!("{EXTENSION}/hooks/hooks.json"), b"{}");
+}
+
+#[test]
+fn hooks_the_extension_no_longer_brings_are_not_taken_out() {
+    let room = Room::with(GEMINI_SETTINGS, "{}");
+    let homes = || Some(agents::Homes::with(room.home.path(), &[]));
+    let gemini = client("gemini-cli");
+    hook_at(&gemini, &place(room.home.path(), OLD)).unwrap();
+    let written = room.read(GEMINI_SETTINGS);
+    assert!(room.row("gemini-cli").hooks.unwrap().on);
+    let ask = Mend {
+        hooks_out: true,
+        ..hooks()
+    };
+    let mend = || mend_guarded(&gemini, &room.here(), &room.at("gemini-cli"), &ask, homes());
+
+    let (_, failed) = mend();
+    assert!(
+        matches!(failed, Some(Stuck::Unplugged(Bringer::Extension))),
+        "{failed:?}"
+    );
+    assert_eq!(room.read(GEMINI_SETTINGS), written);
+
+    extension_with_hooks(&room);
+    let (_, failed) = mend();
+    assert!(failed.is_none(), "{failed:?}");
+    assert_ne!(room.read(GEMINI_SETTINGS), written);
+    assert!(!room.row("gemini-cli").hooks.unwrap().on);
+}
+
+#[test]
+fn geminis_hooks_the_extension_brings_are_taken_out_only_when_its_records_can_be_read() {
+    let room = Room::with(GEMINI_SETTINGS, "{}");
+    let homes = || Some(agents::Homes::with(room.home.path(), &[]));
+    let gemini = client("gemini-cli");
+    hook_at(&gemini, &place(room.home.path(), OLD)).unwrap();
+    extension_with_hooks(&room);
+    room.put(
+        ".gemini/extensions/extension-enablement.json",
+        b"{ not read",
+    );
+    let written = room.read(GEMINI_SETTINGS);
+    let ask = Mend {
+        hooks_out: true,
+        ..hooks()
+    };
+
+    let (_, failed) = mend_guarded(&gemini, &room.here(), &room.at("gemini-cli"), &ask, homes());
+
+    assert!(
+        matches!(failed, Some(Stuck::PluginUnread(Bringer::Extension, _))),
+        "{failed:?}"
+    );
+    assert_eq!(room.read(GEMINI_SETTINGS), written);
+}
+
+#[test]
+fn hooking_gemini_is_refused_while_the_extension_brings_them_and_allowed_once_it_does_not() {
+    let room = Room::with(GEMINI_SETTINGS, "{}");
+    let homes = || Some(agents::Homes::with(room.home.path(), &[]));
+    let gemini = client("gemini-cli");
+    extension_with_hooks(&room);
+
+    assert!(matches!(
+        unplugged(&gemini, homes()),
+        Err(Stuck::Plugged(Bringer::Extension))
+    ));
+    assert!(!room.row("gemini-cli").hooks.unwrap().on);
+
+    room.put(
+        ".gemini/extensions/extension-enablement.json",
+        extension_off_for_home(&room).as_bytes(),
+    );
+    assert!(unplugged(&gemini, homes()).is_ok());
+    hook_at(&gemini, &place(room.home.path(), OLD)).unwrap();
+    assert!(room.row("gemini-cli").hooks.unwrap().on);
+}
+
+fn extension_off_for_home(_room: &Room) -> String {
+    "{\"tisty\":{\"overrides\":[\"!/*\"]}}".to_string()
+}
+
+#[test]
+fn only_claude_and_gemini_have_hooks_a_plugin_or_an_extension_may_bring() {
+    assert!(brings("claude-code"));
+    assert!(brings("gemini-cli"));
+    for id in [
+        "cursor",
+        "codex",
+        "copilot",
+        "antigravity",
+        "devin",
+        "",
+        "claude",
+    ] {
+        assert!(!brings(id), "{id:?}");
+    }
+    assert_eq!(bringer("claude-code"), Some(Bringer::Plugin));
+    assert_eq!(bringer("gemini-cli"), Some(Bringer::Extension));
+    assert_eq!(bringer("cursor"), None);
+}
+
+#[test]
+fn the_clients_whose_hooks_are_brought_are_told_one_by_one() {
+    let room = Room::with("x", "");
+    let homes = || agents::Homes::with(room.home.path(), &[]);
+    assert!(hooks_brought(&homes()).is_empty());
+
+    room.put(
+        ".claude/plugins/installed_plugins.json",
+        br#"{"plugins":{"tisty@mcp":[{"scope":"user"}]}}"#,
+    );
+    assert_eq!(hooks_brought(&homes()), BTreeSet::from(["claude-code"]));
+
+    extension_with_hooks(&room);
+    assert_eq!(
+        hooks_brought(&homes()),
+        BTreeSet::from(["claude-code", "gemini-cli"])
+    );
+
+    room.put(".claude/plugins/installed_plugins.json", b"{ not read");
+    assert_eq!(
+        hooks_brought(&homes()),
+        BTreeSet::from(["gemini-cli"]),
+        "a record that cannot be read counts as not bringing them"
+    );
+
+    room.put(".claude/plugins/installed_plugins.json", b"{}");
+    room.put(
+        ".gemini/extensions/extension-enablement.json",
+        b"{ not read",
+    );
+    assert!(hooks_brought(&homes()).is_empty());
+
+    room.put(
+        ".gemini/extensions/extension-enablement.json",
+        extension_off_for_home(&room).as_bytes(),
+    );
+    assert!(hooks_brought(&homes()).is_empty());
+}
+
+#[test]
+fn the_homes_ask_the_gemini_folder_they_were_told_about_for_the_extension() {
+    let room = Room::with("x", "");
+    let elsewhere = tempfile::tempdir().unwrap();
+    let homes = agents::Homes::with(room.home.path(), &[("GEMINI_CLI_HOME", elsewhere.path())]);
+    extension_with_hooks(&room);
+    assert_eq!(
+        homes.extension_brings_hooks(),
+        Ok(false),
+        "not in the home folder's own .gemini"
+    );
+
+    let moved = elsewhere
+        .path()
+        .join(".gemini")
+        .join("extensions")
+        .join("tisty");
+    std::fs::create_dir_all(moved.join("hooks")).unwrap();
+    std::fs::write(moved.join("gemini-extension.json"), r#"{"name":"tisty"}"#).unwrap();
+    std::fs::write(moved.join("hooks").join("hooks.json"), "{}").unwrap();
+    assert_eq!(homes.extension_brings_hooks(), Ok(true));
 }

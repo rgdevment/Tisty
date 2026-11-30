@@ -4,6 +4,7 @@ import { takesHooks } from "../agentsOffered";
 import { partsSaid, pathsSaid, placeNamed } from "../agentsSaid";
 import type { TistySkills } from "../agentsSync";
 import type { Wired } from "../core";
+import { asksOf, broughtSaid } from "../hookBringers";
 import { fill, t, type Word } from "../locales";
 import { mild, strong } from "./Rows";
 import { agentsTaught, skillFolders, teaches } from "./TistySkills";
@@ -18,8 +19,7 @@ export function Files({ files }: Readonly<{ files: string[] }>) {
 
 export function PluginSaid({ one, parts }: Readonly<{ one: Wired; parts: Parts }>) {
   if (parts.hooks.length === 0) return null;
-  const asks = one.id.endsWith("claude-code") ? "hooksAskPlugin" : undefined;
-  const said = one.hooks?.plugged ? "mendHooksGo" : asks;
+  const said = broughtSaid(one.id, one.hooks?.plugged ? "mendGo" : "ask");
   return said ? <span className="block text-[11.5px] text-soft">{t(said)}</span> : null;
 }
 
@@ -78,9 +78,11 @@ export function ExtrasTicks({
           label={fill("extrasHooks", hooks.map((one) => placeNamed(one)).join(", "))}
         >
           {fill("hooksAsk", hooks.map((one) => one.hooks?.at ?? "").join(", "))}
-          {hooks.some((one) => one.id === "claude-code") && (
-            <span className="block">{t("hooksAskPlugin")}</span>
-          )}
+          {asksOf(hooks).map((said) => (
+            <span key={said} className="block">
+              {t(said)}
+            </span>
+          ))}
         </Ticked>
       )}
       {skills && (
@@ -190,9 +192,11 @@ export function JoinAsk({
             label={fill("joinHooks", hooking.map((one) => one.name).join(", "))}
           >
             {fill("hooksAsk", files.join(", "))}
-            {hooking.some((one) => one.id.endsWith("claude-code")) && (
-              <span className="block">{t("hooksAskPlugin")}</span>
-            )}
+            {asksOf(hooking).map((said) => (
+              <span key={said} className="block">
+                {t(said)}
+              </span>
+            ))}
           </Ticked>
         </div>
       )}

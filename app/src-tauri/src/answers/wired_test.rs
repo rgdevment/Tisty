@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
-use super::{WakeOffer, marked, reminded, unasked, wake_offer};
+use super::{WakeOffer, brought_with, marked, reminded, stuck, unasked, wake_offer};
 use crate::waking::Waking;
-use crate::wiring::{Manual, Seen, hooks::Hooks};
+use crate::wiring::{Bringer, Manual, Seen, Stuck, hooks::Hooks};
 
 fn standing(offered: bool, wakes: bool) -> Waking {
     Waking {
@@ -116,8 +116,8 @@ fn row(id: &str, place: Option<&str>, hooked: bool) -> Seen {
     }
 }
 
-fn plugged_rows(seen: Vec<Seen>, plugged: &[&str]) -> Vec<Option<bool>> {
-    marked(seen, &plugged.iter().copied().collect::<BTreeSet<_>>())
+fn plugged_rows(seen: Vec<Seen>, brought: &[&str]) -> Vec<Option<bool>> {
+    marked(seen, &brought.iter().copied().collect::<BTreeSet<_>>())
         .into_iter()
         .map(|one| one.hooks.map(|hooks| hooks.plugged))
         .collect()
@@ -132,15 +132,54 @@ fn claude_codes_hooks_row_says_the_plugin_brings_them_on_this_computer_only() {
         row("codex", None, false),
     ];
     assert_eq!(
-        plugged_rows(seen, &["claude"]),
+        plugged_rows(seen, &["claude-code"]),
         vec![Some(true), Some(false), Some(false), None]
     );
 }
 
 #[test]
-fn a_look_with_no_click_never_says_whether_the_plugin_brings_them() {
+fn geminis_hooks_row_says_the_extension_brings_them_on_this_computer_only() {
+    let seen = vec![
+        row("gemini-cli", None, true),
+        row("gemini-cli", Some("Ubuntu"), true),
+        row("claude-code", None, true),
+        row("cursor", None, true),
+    ];
+    assert_eq!(
+        plugged_rows(seen, &["gemini-cli"]),
+        vec![Some(true), Some(false), Some(false), Some(false)]
+    );
+}
+
+#[test]
+fn each_hooks_row_follows_only_what_brings_its_own_hooks() {
+    let seen = vec![
+        row("claude-code", None, true),
+        row("gemini-cli", None, true),
+        row("cursor", None, true),
+    ];
+    assert_eq!(
+        plugged_rows(seen.clone(), &["claude-code", "gemini-cli"]),
+        vec![Some(true), Some(true), Some(false)]
+    );
+    assert_eq!(
+        plugged_rows(seen.clone(), &["cursor"]),
+        vec![Some(false), Some(false), Some(false)],
+        "an agent with nothing that brings hooks is never marked"
+    );
+    assert_eq!(
+        plugged_rows(seen, &["claude"]),
+        vec![Some(false), Some(false), Some(false)],
+        "a skill id is not a client id"
+    );
+}
+
+#[test]
+fn a_look_with_no_click_never_says_whether_the_plugin_or_the_extension_brings_them() {
     let seen = unasked(vec![
         row("claude-code", None, true),
+        row("gemini-cli", None, true),
+        row("gemini-cli", Some("Ubuntu"), true),
         row("cursor", None, true),
         row("codex", None, false),
     ]);
@@ -148,7 +187,10 @@ fn a_look_with_no_click_never_says_whether_the_plugin_brings_them() {
         .iter()
         .map(|one| one.hooks.as_ref().map(|it| it.plugin_unknown))
         .collect();
-    assert_eq!(unknown, vec![Some(true), Some(false), None]);
+    assert_eq!(
+        unknown,
+        vec![Some(true), Some(true), Some(true), Some(false), None]
+    );
     assert!(
         seen.iter()
             .all(|one| one.hooks.as_ref().is_none_or(|it| !it.plugged))
@@ -156,37 +198,95 @@ fn a_look_with_no_click_never_says_whether_the_plugin_brings_them() {
 }
 
 #[test]
-fn without_the_plugin_no_hooks_row_says_it() {
-    let seen = vec![row("claude-code", None, true), row("cursor", None, true)];
-    assert_eq!(plugged_rows(seen, &[]), vec![Some(false), Some(false)]);
+fn without_the_plugin_or_the_extension_no_hooks_row_says_it() {
+    let seen = vec![
+        row("claude-code", None, true),
+        row("gemini-cli", None, true),
+        row("cursor", None, true),
+    ];
+    assert_eq!(
+        plugged_rows(seen, &[]),
+        vec![Some(false), Some(false), Some(false)]
+    );
 }
 
-#[test]
-fn the_plugins_records_are_read_only_after_this_computers_yes() {
-    let home = tempfile::tempdir().unwrap();
-    let installed = home.path().join(".claude/plugins/installed_plugins.json");
+fn records_of(home: &std::path::Path) {
+    let installed = home.join(".claude/plugins/installed_plugins.json");
     std::fs::create_dir_all(installed.parent().unwrap()).unwrap();
     std::fs::write(
         &installed,
         r#"{"plugins":{"tisty@rgdevment":[{"scope":"user"}]}}"#,
     )
     .unwrap();
+    let extension = home.join(".gemini/extensions/tisty");
+    std::fs::create_dir_all(extension.join("hooks")).unwrap();
+    std::fs::write(
+        extension.join("gemini-extension.json"),
+        r#"{"name":"tisty"}"#,
+    )
+    .unwrap();
+    std::fs::write(extension.join("hooks/hooks.json"), "{}").unwrap();
+}
+
+#[test]
+fn the_records_of_the_plugin_and_the_extension_are_read_only_after_this_computers_yes() {
+    let home = tempfile::tempdir().unwrap();
+    records_of(home.path());
     let mut ledger = tisty_core::agents::Ledger::fresh("machine-a");
-    let refused = super::plugged_with(&ledger, || unreachable!("never looked before the yes"));
+    let refused = brought_with(&ledger, || unreachable!("never looked before the yes"));
     assert!(refused.is_empty());
 
     ledger.consent(true);
     let homes = || Some(crate::wiring::agents::Homes::with(home.path(), &[]));
     assert_eq!(
-        super::plugged_with(&ledger, homes),
-        BTreeSet::from(["claude"])
+        brought_with(&ledger, homes),
+        BTreeSet::from(["claude-code", "gemini-cli"])
     );
 
     ledger.consent(false);
     ledger.take_tisty_skills(true);
     assert_eq!(
-        super::plugged_with(&ledger, homes),
-        BTreeSet::from(["claude"]),
-        "the skills' own yes reads it too"
+        brought_with(&ledger, homes),
+        BTreeSet::from(["claude-code", "gemini-cli"]),
+        "the skills' own yes reads them too"
     );
+}
+
+#[test]
+fn with_the_yes_but_no_homes_nothing_is_brought() {
+    let mut ledger = tisty_core::agents::Ledger::fresh("machine-a");
+    ledger.consent(true);
+
+    assert!(brought_with(&ledger, || None).is_empty());
+}
+
+#[test]
+fn a_refusal_names_who_brings_the_hooks_the_plugin_or_the_extension() {
+    let code = |why| stuck(why).code;
+    assert_eq!(code(Stuck::Plugged(Bringer::Plugin)), "hooksByPlugin");
+    assert_eq!(code(Stuck::Plugged(Bringer::Extension)), "hooksByExtension");
+    assert_eq!(code(Stuck::Unplugged(Bringer::Plugin)), "hooksNotByPlugin");
+    assert_eq!(
+        code(Stuck::Unplugged(Bringer::Extension)),
+        "hooksNotByExtension"
+    );
+    assert_eq!(
+        code(Stuck::PluginUnread(Bringer::Plugin, "a".into())),
+        "hooksRecordUnread"
+    );
+    assert_eq!(
+        code(Stuck::PluginUnread(Bringer::Extension, "a".into())),
+        "hooksExtensionUnread"
+    );
+}
+
+#[test]
+fn an_unread_record_carries_the_file_that_could_not_be_read() {
+    let said = stuck(Stuck::PluginUnread(
+        Bringer::Extension,
+        "/x/settings.json".into(),
+    ));
+
+    assert_eq!(said.name.as_deref(), Some("/x/settings.json"));
+    assert_eq!(stuck(Stuck::Plugged(Bringer::Extension)).name, None);
 }
