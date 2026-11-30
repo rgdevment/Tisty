@@ -20,7 +20,7 @@ const HEARD_AT_MOST: u64 = 32 * 1024 * 1024;
 const SAME_STOP_NANOS: i128 = 10_000_000_000;
 const CREATES_TASK: &str = "task_create";
 
-// A hook never fails the assistant's turn: whatever goes wrong, it exits 0 and says nothing.
+// A hook never fails the assistant's turn: whatever goes wrong, it exits 0.
 pub fn run(args: &[String]) -> ExitCode {
     let [client, moment] = args else {
         return ExitCode::SUCCESS;
@@ -32,6 +32,7 @@ pub fn run(args: &[String]) -> ExitCode {
     let client = client.hosted(&Heard::read(&raw), set);
     let raw = rooted(raw, client, std::env::var(said::DEVIN_DIR).ok());
     let Ok(paths) = Paths::resolve() else {
+        eprintln!("Tisty: the hook could not find this account's home folder, so it did not run.");
         return ExitCode::SUCCESS;
     };
     if let Some(said) = answered(&paths, client, moment, &raw, now()) {

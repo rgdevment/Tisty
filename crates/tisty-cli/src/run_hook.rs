@@ -39,7 +39,13 @@ fn asked(args: &[String]) -> Option<(String, String)> {
 }
 
 fn answered(name: &str, agent: &str, heard: Vec<u8>) -> Option<String> {
-    let paths = Paths::resolve().ok()?;
+    let Ok(paths) = Paths::resolve() else {
+        told(
+            name,
+            "could not find this account's home folder, so it did not run",
+        );
+        return None;
+    };
     if !Settings::of(&paths).door_open() {
         return None;
     }

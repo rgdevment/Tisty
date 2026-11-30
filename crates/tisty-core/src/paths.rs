@@ -17,15 +17,23 @@ pub struct Paths {
 
 impl Paths {
     pub fn resolve() -> Result<Self> {
-        let dirs = directories::ProjectDirs::from("", "", "tisty").ok_or(Error::NoHomeDirectory)?;
         let under = profile();
-
         let told = |key| env_path(key).is_some();
-        let (data, config, cache) = defaults(&dirs);
+        let (data, config, cache) = match [DATA_ENV, CONFIG_ENV, CACHE_ENV].map(env_path) {
+            [Some(data), Some(config), Some(cache)] => (data, config, cache),
+            [data, config, cache] => {
+                let (own_data, own_config, own_cache) = defaults().ok_or(Error::NoHomeDirectory)?;
+                (
+                    data.unwrap_or(own_data),
+                    config.unwrap_or(own_config),
+                    cache.unwrap_or(own_cache),
+                )
+            }
+        };
         Ok(Self {
-            data: aside(env_path(DATA_ENV).unwrap_or(data), under.as_deref()),
-            config: aside(env_path(CONFIG_ENV).unwrap_or(config), under.as_deref()),
-            cache: aside(env_path(CACHE_ENV).unwrap_or(cache), under.as_deref()),
+            data: aside(data, under.as_deref()),
+            config: aside(config, under.as_deref()),
+            cache: aside(cache, under.as_deref()),
             paired: !told(DATA_ENV) || told(CONFIG_ENV),
         })
     }
@@ -34,11 +42,11 @@ impl Paths {
     /// arrived at: `TISTY_DATA` pointing right back at it does not make it somebody else's,
     /// while a sandbox or a temporary directory is nobody's list.
     pub fn the_persons_own(&self) -> bool {
-        let Some(dirs) = directories::ProjectDirs::from("", "", "tisty") else {
+        let Some((own, _, _)) = defaults() else {
             return false;
         };
         let settled = |at: &Path| at.canonicalize().unwrap_or_else(|_| at.to_path_buf());
-        settled(&self.data) == settled(&defaults(&dirs).0)
+        settled(&self.data) == settled(&own)
     }
 
     pub fn swept_on_leaving(&self) -> Vec<PathBuf> {
@@ -154,15 +162,16 @@ impl Paths {
 pub const STORE_PACKAGE: &str = "rgdevment.Tisty_kdjgfdc2rb3gc";
 const STORE_PACKAGE_PREFIX: &str = "rgdevment.Tisty_";
 
-fn defaults(dirs: &directories::ProjectDirs) -> (PathBuf, PathBuf, PathBuf) {
-    if let Some(root) = home_root(dirs) {
-        return (root.join("data"), root.join("config"), root.join("cache"));
+fn defaults() -> Option<(PathBuf, PathBuf, PathBuf)> {
+    let dirs = directories::ProjectDirs::from("", "", "tisty")?;
+    if let Some(root) = home_root(&dirs) {
+        return Some((root.join("data"), root.join("config"), root.join("cache")));
     }
-    (
+    Some((
         dirs.data_local_dir().to_path_buf(),
-        local_config(dirs),
+        local_config(&dirs),
         dirs.cache_dir().to_path_buf(),
-    )
+    ))
 }
 
 /// The Store keeps `AppData` in a copy it deletes on uninstall; the profile root it leaves alone.
