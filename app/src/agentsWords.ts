@@ -953,6 +953,14 @@ const words = {
     "This text starts {name}, a new file:",
     "Este texto inicia {name}, un archivo nuevo:",
   ],
+  agentBringFirst: [
+    "{name} already exists outside Tisty. Bring it in with «Bring another file», then copy the rule again",
+    "{name} ya existe fuera de Tisty. Tráelo con «Traer otro archivo» y vuelve a copiar la regla",
+  ],
+  agentCopyOutside: [
+    "{name} already exists outside Tisty, so nothing is added to it here. Bring it in with «Bring another file», then copy the rule again.",
+    "{name} ya existe fuera de Tisty, así que aquí no se le agrega nada. Tráelo con «Traer otro archivo» y vuelve a copiar la regla.",
+  ],
   agentCopyAlready: [
     "{name} already holds this text, whole.",
     "{name} ya tiene este texto, entero.",

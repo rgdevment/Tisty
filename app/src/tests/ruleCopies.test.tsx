@@ -90,6 +90,7 @@ const plan = (more: Partial<CopyPlan> = {}): CopyPlan => ({
   adds: TEXT,
   made: false,
   already: false,
+  outside: false,
   ...more,
 });
 
@@ -149,6 +150,16 @@ describe("the copies of a rule for all your agents", () => {
     await screen.findByText("~/.codex/AGENTS.md already holds this text, whole.");
     expect(screen.queryByRole("button", { name: /^Add to/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    expect(sent("agent_rule_copy")).toEqual([]);
+  });
+
+  it("says the file already exists outside Tisty, with its path and no Add", async () => {
+    planned(plan({ outside: true }));
+    shown(card({ copyTo: ["codex"] }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy to Codex's rule" }));
+    await screen.findByText(/~\/\.codex\/AGENTS\.md already exists outside Tisty/);
+    expect(screen.queryByRole("button", { name: /^Add to/ })).toBeNull();
+    expect(screen.queryByText(/This text goes at the end/)).toBeNull();
     expect(sent("agent_rule_copy")).toEqual([]);
   });
 

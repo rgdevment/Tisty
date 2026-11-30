@@ -62,6 +62,7 @@ pub struct CopyPlan {
     pub adds: String,
     pub made: bool,
     pub already: bool,
+    pub outside: bool,
 }
 
 fn rule_text(session: &Session, file: &str) -> Answer<(String, String)> {
@@ -126,6 +127,7 @@ pub(crate) fn copy_plan(
     }
     let (_, text) = rule_text(session, file)?;
     let into = own_rule(session, to);
+    let brought = into.is_some();
     let was = match &into {
         Some(one) => tisty_core::docs::read(&session.paths.docs(), one)
             .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?,
@@ -139,10 +141,12 @@ pub(crate) fn copy_plan(
         ),
     };
     let (_, at) = places::target_of(homes, &card).ok_or_else(|| Refusal::of("agentNoPlace"))?;
+    let outside = !brought && std::fs::symlink_metadata(&at).is_ok();
     Ok(CopyPlan {
         path: places::shown_home(homes, &at),
         already: holds_block(&written_words(&was), &text),
-        made: was.is_empty(),
+        made: was.is_empty() && !outside,
+        outside,
         adds: text,
     })
 }
@@ -161,6 +165,9 @@ pub(crate) fn rule_copied(
     if plan.already {
         let (name, _) = rule_text(session, file)?;
         return Err(Refusal::about("agentRuleCopied", name));
+    }
+    if plan.outside {
+        return Err(Refusal::about("agentBringFirst", plan.path));
     }
     let into = match own_rule(session, to) {
         Some(found) => found,

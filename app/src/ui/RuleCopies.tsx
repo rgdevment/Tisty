@@ -26,6 +26,12 @@ function CopyPreview({
   onCancel,
 }: Readonly<{ asked: Asked; onAdd: () => void; onCancel: () => void }>) {
   const { plan } = asked;
+  if (plan.outside)
+    return (
+      <p role="status" className="mt-1.5 text-soft">
+        {fill("agentCopyOutside", plan.path)}
+      </p>
+    );
   if (plan.already)
     return (
       <p role="status" className="mt-1.5 text-soft">

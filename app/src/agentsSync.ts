@@ -221,6 +221,7 @@ export interface CopyPlan {
   readonly adds: string;
   readonly made: boolean;
   readonly already: boolean;
+  readonly outside: boolean;
 }
 export const ruleCopyPlan = (file: string, to: string): Promise<CopyPlan> =>
   invoke("agent_rule_copy_plan", { file, to });

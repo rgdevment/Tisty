@@ -174,6 +174,7 @@ fn without_any_rule_of_the_agent_one_is_made_and_the_text_goes_in_it() {
 fn a_second_copy_is_refused_and_changes_nothing() {
     let mut room = rooted();
     let global = written(&mut room, "style.md", "Spanish.\n");
+    std::fs::remove_file(room.at(".codex/AGENTS.md")).unwrap();
     let into = copied_to(&mut room, &global, "codex").unwrap().id;
     let before = text_of(&room, &into);
     let all = bodies(&room.session);
@@ -270,6 +271,7 @@ fn a_plan_writes_nothing_and_makes_no_document() {
 fn a_plan_says_it_will_make_the_rule_and_where_when_the_agent_has_none() {
     let mut room = rooted();
     let global = written(&mut room, "style.md", "Spanish.\n");
+    std::fs::remove_file(room.at(".copilot/copilot-instructions.md")).unwrap();
     let plan = plan_of(&room, &global, "dsh");
     assert!(plan.made);
     assert!(!plan.already);
@@ -281,6 +283,75 @@ fn a_plan_says_it_will_make_the_rule_and_where_when_the_agent_has_none() {
         "{}",
         plan.path
     );
+}
+
+#[test]
+fn a_plan_for_a_file_that_exists_outside_tisty_says_so_and_makes_nothing() {
+    let mut room = rooted();
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    assert_eq!(codex_rule_of(&room, false), None);
+    assert_eq!(codex_rule_of(&room, true), None);
+    let plan = plan_of(&room, &global, "codex");
+    assert!(plan.outside);
+    assert!(!plan.made);
+    assert!(!plan.already);
+    assert_eq!(plan.adds, "Spanish.");
+    assert!(
+        plan.path.replace('\\', "/").ends_with(".codex/AGENTS.md"),
+        "{}",
+        plan.path
+    );
+}
+
+#[test]
+fn a_copy_to_a_file_that_exists_outside_tisty_is_refused_and_writes_nothing() {
+    let mut room = rooted();
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    let before = bodies(&room.session);
+    let files = std::fs::read(room.at(".codex/AGENTS.md")).unwrap();
+    let docs = std::fs::read_dir(room.session.paths.docs())
+        .unwrap()
+        .count();
+    let shown = plan_of(&room, &global, "codex").path;
+    let said = copied_to(&mut room, &global, "codex").unwrap_err();
+    assert_eq!(said.code, "agentBringFirst");
+    assert_eq!(said.name.as_deref(), Some(shown.as_str()));
+    assert_eq!(codex_rule_of(&room, false), None);
+    assert_eq!(codex_rule_of(&room, true), None);
+    assert_eq!(bodies(&room.session), before);
+    assert_eq!(
+        std::fs::read_dir(room.session.paths.docs())
+            .unwrap()
+            .count(),
+        docs
+    );
+    assert_eq!(std::fs::read(room.at(".codex/AGENTS.md")).unwrap(), files);
+}
+
+#[test]
+fn a_plan_without_a_file_on_disk_or_a_document_still_makes_the_rule() {
+    let mut room = rooted();
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    std::fs::remove_file(room.at(".codex/AGENTS.md")).unwrap();
+    let plan = plan_of(&room, &global, "codex");
+    assert!(plan.made);
+    assert!(!plan.outside);
+    assert!(!plan.already);
+    let into = copied_to(&mut room, &global, "codex").unwrap();
+    assert!(text_of(&room, &into.id).ends_with("Spanish.\n"));
+}
+
+#[test]
+fn a_plan_over_a_brought_rule_is_not_outside_though_the_file_is_on_disk() {
+    let mut room = rooted();
+    room.bring(&[".codex/AGENTS.md"]);
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    assert!(std::path::Path::new(&room.at(".codex/AGENTS.md")).exists());
+    assert_eq!(rules_of(&room, "codex").len(), 1);
+    let plan = plan_of(&room, &global, "codex");
+    assert!(!plan.outside);
+    assert!(!plan.made);
+    assert!(!plan.already);
 }
 
 #[test]
@@ -379,6 +450,7 @@ fn copying_to_copilot_twice_lands_in_the_same_main_document_and_makes_no_instruc
 fn copying_to_copilot_without_a_rule_makes_the_main_one() {
     let mut room = rooted();
     let global = written(&mut room, "style.md", "Spanish.\n");
+    std::fs::remove_file(room.at(".copilot/copilot-instructions.md")).unwrap();
     let made = copied_to(&mut room, &global, "copilot").unwrap().id;
     let card = Card::of(&text_of(&room, &made)).unwrap();
     assert_eq!(
