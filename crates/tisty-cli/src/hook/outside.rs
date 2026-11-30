@@ -83,6 +83,10 @@ impl Here {
     }
 
     pub fn is_project_work(&self, said: &str, cwd: &str) -> bool {
+        let said = said.trim();
+        if said.is_empty() {
+            return true;
+        }
         let whole = native(said).is_some_and(|it| Path::new(&it).is_absolute());
         let said = match whole {
             true => Some(said.to_string()),
