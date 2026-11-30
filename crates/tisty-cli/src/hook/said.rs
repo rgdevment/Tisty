@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-const EDITING: [&str; 15] = [
+const EDITING: [&str; 16] = [
     "Edit",
     "Write",
     "MultiEdit",
@@ -12,6 +12,7 @@ const EDITING: [&str; 15] = [
     "replace",
     "create",
     "edit",
+    "write",
     "apply_patch",
     "str_replace_editor",
     "write_to_file",
@@ -19,6 +20,8 @@ const EDITING: [&str; 15] = [
     "multi_replace_file_content",
 ];
 const SERVER: &str = "tisty";
+pub(crate) const DEVIN_DIR: &str = "DEVIN_PROJECT_DIR";
+const CLAUDE_DIR: &str = "CLAUDE_PROJECT_DIR";
 
 /// Only the fields a hook reads: what an edit wrote is skipped, never held.
 #[derive(Debug, Default, Deserialize)]
@@ -45,6 +48,8 @@ pub struct Heard {
     stop_hook_active: Option<Value>,
     #[serde(default)]
     cursor_version: Option<serde::de::IgnoredAny>,
+    #[serde(default)]
+    transcript_path: Option<serde::de::IgnoredAny>,
 }
 
 /// Antigravity names the tool inside the call it is about to make.
@@ -99,6 +104,8 @@ impl Heard {
         } else if let Some(rest) = named.strip_prefix("MCP:") {
             // Cursor names no server here, so only a scoped tool name of ours counts.
             (rest.contains('_') && crate::mcp::is_tool(rest)).then_some(rest)?
+        } else if let Some(rest) = named.strip_prefix("tisty_") {
+            crate::mcp::is_tool(rest).then_some(rest)?
         } else {
             named
                 .strip_prefix("mcp_tisty_")
@@ -118,6 +125,10 @@ impl Heard {
     pub fn in_cursor(&self) -> bool {
         self.cursor_version.is_some()
     }
+
+    pub fn kept_a_transcript(&self) -> bool {
+        self.transcript_path.is_some()
+    }
 }
 
 fn ours(server: &str) -> bool {
@@ -134,6 +145,8 @@ pub enum Client {
     Antigravity,
     Qwen,
     Factory,
+    OpenCode,
+    Devin,
 }
 
 impl Client {
@@ -147,6 +160,8 @@ impl Client {
             "antigravity" => Some(Client::Antigravity),
             "qwen" => Some(Client::Qwen),
             "factory" => Some(Client::Factory),
+            "opencode" => Some(Client::OpenCode),
+            "devin" => Some(Client::Devin),
             _ => None,
         }
     }
@@ -161,6 +176,19 @@ impl Client {
             Client::Antigravity => "antigravity",
             Client::Qwen => "qwen",
             Client::Factory => "factory",
+            Client::OpenCode => "opencode",
+            Client::Devin => "devin",
+        }
+    }
+
+    pub fn hosted(self, heard: &Heard, set: impl Fn(&str) -> bool) -> Self {
+        let in_devin = self == Client::ClaudeCode
+            && set(DEVIN_DIR)
+            && !set(CLAUDE_DIR)
+            && !heard.kept_a_transcript();
+        match in_devin {
+            true => Client::Devin,
+            false => self,
         }
     }
 
@@ -178,7 +206,8 @@ impl Client {
             | Client::GeminiCli
             | Client::Codex
             | Client::Qwen
-            | Client::Factory => json!({
+            | Client::Factory
+            | Client::Devin => json!({
                 "hookSpecificOutput": {
                     "hookEventName": "SessionStart",
                     "additionalContext": context,
@@ -189,6 +218,7 @@ impl Client {
             Client::Antigravity => json!({
                 "injectSteps": [{ "systemMessage": { "systemMessage": context } }]
             }),
+            Client::OpenCode => json!({ "context": context }),
         }
         .to_string()
     }
@@ -210,13 +240,15 @@ impl Client {
                 "permissionDecision": "deny",
                 "permissionDecisionReason": reason,
             }),
+            Client::OpenCode => json!({ "deny": reason }),
+            Client::Devin => json!({ "decision": "block", "reason": reason }),
         }
         .to_string()
     }
 
     pub fn after_shell(self, context: &str) -> Option<String> {
         match self {
-            Client::ClaudeCode => Some(
+            Client::ClaudeCode | Client::Devin => Some(
                 json!({
                     "hookSpecificOutput": {
                         "hookEventName": "PostToolUse",
@@ -225,6 +257,7 @@ impl Client {
                 })
                 .to_string(),
             ),
+            Client::OpenCode => Some(json!({ "context": context }).to_string()),
             Client::Cursor
             | Client::GeminiCli
             | Client::Copilot
@@ -240,12 +273,14 @@ impl Client {
             Client::Cursor => json!({ "followup_message": reason }),
             // Antigravity keeps the agent going on `continue`, with the reason as a system message.
             Client::Antigravity => json!({ "decision": "continue", "reason": reason }),
+            Client::OpenCode => json!({ "followup": reason }),
             Client::ClaudeCode
             | Client::GeminiCli
             | Client::Copilot
             | Client::Codex
             | Client::Qwen
-            | Client::Factory => {
+            | Client::Factory
+            | Client::Devin => {
                 json!({ "decision": "block", "reason": reason })
             }
         }

@@ -1,7 +1,7 @@
 use super::*;
 use serde_json::{Value, json};
 
-const KINDS: [Kind; 8] = [
+const KINDS: [Kind; 9] = [
     Kind::Claude,
     Kind::Cursor,
     Kind::Gemini,
@@ -10,6 +10,7 @@ const KINDS: [Kind; 8] = [
     Kind::Antigravity,
     Kind::Qwen,
     Kind::Factory,
+    Kind::Devin,
 ];
 
 fn plain(_: Entry) -> Value {
@@ -65,6 +66,7 @@ fn roots_differ_for_antigravity_and_factory_only() {
         Kind::Copilot,
         Kind::Codex,
         Kind::Qwen,
+        Kind::Devin,
     ] {
         assert_eq!(kind.root(), Some(HOOKS));
     }

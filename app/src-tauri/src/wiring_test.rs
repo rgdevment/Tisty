@@ -457,13 +457,14 @@ fn hooks_left_behind_are_seen_with_the_connection_already_right_and_adding_them_
     }
 }
 
-const ALL_HOOKED: [&str; 6] = [
+const ALL_HOOKED: [&str; 7] = [
     "claude-code",
     "cursor",
     "gemini-cli",
     "copilot",
     "codex",
     "antigravity",
+    "devin",
 ];
 
 fn mended(id: &str, home: &Path, ask: &Mend) -> (Option<Stuck>, Option<Stuck>) {
@@ -1064,7 +1065,7 @@ fn a_hook_file_written_by_a_mend_keeps_the_copy_of_what_was_before_for_codex_and
 fn persons_hook_here(id: &str, home: &Path, command: &str) {
     let kind = hooks::kind(id).unwrap();
     let here = place(home, command);
-    let at = kind.file(&here).unwrap();
+    let at = Hooked::Json(kind).file(&here).unwrap();
     let was = std::fs::read_to_string(&at).unwrap_or_default();
     let hook = user_hooks::Hook {
         name: "guard.sh",
@@ -1084,7 +1085,7 @@ fn one_fix_repoints_the_persons_own_hooks_with_tistys_in_every_agent() {
         wired_here(id, tmp.path(), "/old/tisty");
         hooked_here(id, tmp.path(), "/old/tisty");
         persons_hook_here(id, tmp.path(), "/old/tisty");
-        let at = hooks::kind(id)
+        let at = Hooked::of(id)
             .unwrap()
             .file(&place(tmp.path(), "/opt/tisty"))
             .unwrap();

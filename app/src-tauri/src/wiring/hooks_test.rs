@@ -11,7 +11,7 @@ fn place(home: &Path, os: Os, command: &str) -> Place {
         home: home.to_path_buf(),
         config: home.join(".config"),
         dsh: home.join(".dsh"),
-        appdata: None,
+        appdata: Some(home.join("AppData").join("Roaming")),
         local: None,
         bins: Vec::new(),
         command: command.to_string(),
@@ -195,7 +195,7 @@ fn a_file_tisty_cannot_read_is_left_alone() {
     assert_eq!(with(Kind::Claude, "{ \"hooks\": [] }", &here), None);
 }
 
-const ALL: [Kind; 8] = [
+const ALL: [Kind; 9] = [
     Kind::Claude,
     Kind::Cursor,
     Kind::Gemini,
@@ -204,6 +204,7 @@ const ALL: [Kind; 8] = [
     Kind::Antigravity,
     Kind::Qwen,
     Kind::Factory,
+    Kind::Devin,
 ];
 
 fn root(kind: Kind) -> &'static str {
@@ -227,6 +228,12 @@ fn held_mut(doc: &mut Value, kind: Kind) -> &mut Value {
     }
 }
 
+fn written_in(kind: Kind, here: &Place, text: &str) {
+    let at = kind.file(here).unwrap();
+    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+    std::fs::write(at, text).unwrap();
+}
+
 fn written(kind: Kind, home: &Path, text: &str) {
     let at = kind.file(&place(home, Os::Linux, "")).unwrap();
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
@@ -247,7 +254,7 @@ fn what_tisty_writes_is_read_back_as_this_tisty_whatever_its_path() {
             for kind in ALL {
                 let tmp = tempfile::tempdir().unwrap();
                 let here = place(tmp.path(), os, command);
-                written(kind, tmp.path(), &with(kind, "", &here).unwrap());
+                written_in(kind, &here, &with(kind, "", &here).unwrap());
 
                 let seen = seen(kind, &here).unwrap();
 
@@ -275,13 +282,13 @@ fn hooks_of_a_tisty_that_is_no_longer_there_are_told_apart_from_another_one() {
         let here = place(tmp.path(), os, "/opt/new/tisty");
 
         let another = with(kind, "", &place(tmp.path(), os, &there)).unwrap();
-        written(kind, tmp.path(), &another);
+        written_in(kind, &here, &another);
         let found = seen(kind, &here).unwrap();
         assert!(found.on, "{kind:?} {found:?}");
         assert_eq!(found.stray, [stray_at(&there, false)], "{kind:?}");
 
         let left = with(kind, "", &place(tmp.path(), os, &gone)).unwrap();
-        written(kind, tmp.path(), &left);
+        written_in(kind, &here, &left);
         let found = seen(kind, &here).unwrap();
         assert_eq!(found.stray, [stray_at(&gone, true)], "{kind:?}");
     }
@@ -504,7 +511,7 @@ fn a_hook_with_one_way_of_running_it_wrapped_by_the_person_is_never_taken_out() 
     assert_eq!(fixed, was.replace("/old/tisty", "/opt/new/tisty"));
 }
 
-const BEFORE_ONLY: [(Kind, &[&str]); 8] = [
+const BEFORE_ONLY: [(Kind, &[&str]); 9] = [
     (Kind::Claude, &["PreToolUse"]),
     (Kind::Cursor, &["preToolUse", "beforeShellExecution"]),
     (Kind::Gemini, &["BeforeTool"]),
@@ -513,6 +520,7 @@ const BEFORE_ONLY: [(Kind, &[&str]); 8] = [
     (Kind::Antigravity, &["PreToolUse"]),
     (Kind::Qwen, &["PreToolUse"]),
     (Kind::Factory, &["PreToolUse"]),
+    (Kind::Devin, &["PreToolUse"]),
 ];
 
 fn before_events(kind: Kind) -> &'static [&'static str] {
@@ -541,7 +549,8 @@ fn person_entry(kind: Kind) -> Value {
         | Kind::Codex
         | Kind::Antigravity
         | Kind::Qwen
-        | Kind::Factory => {
+        | Kind::Factory
+        | Kind::Devin => {
             json!({ "matcher": "Bash", "hooks": [ { "type": "command", "command": "say hi" } ] })
         }
         Kind::Cursor | Kind::Copilot => json!({ "command": "say hi" }),
@@ -1133,7 +1142,7 @@ fn a_command_windows_of_the_persons_is_never_taken_out_nor_rewritten() {
     assert!(fixed.contains("quiet.exe tisty.exe hook codex start"));
 }
 
-const SHELL_EVENTS: [(Kind, &str); 8] = [
+const SHELL_EVENTS: [(Kind, &str); 9] = [
     (Kind::Claude, "PostToolUse"),
     (Kind::Cursor, "afterShellExecution"),
     (Kind::Gemini, "AfterTool"),
@@ -1142,6 +1151,7 @@ const SHELL_EVENTS: [(Kind, &str); 8] = [
     (Kind::Antigravity, "PostToolUse"),
     (Kind::Qwen, "PostToolUse"),
     (Kind::Factory, "PostToolUse"),
+    (Kind::Devin, "PostToolUse"),
 ];
 
 fn shell_event(kind: Kind) -> &'static str {

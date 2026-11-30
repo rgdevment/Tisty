@@ -28,6 +28,7 @@ pub enum Kind {
     Antigravity,
     Qwen,
     Factory,
+    Devin,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,11 +47,15 @@ pub struct Entry {
 
 impl Entry {
     pub fn seconds(self) -> u64 {
-        match self.moment {
-            START => START_SECONDS,
-            BEFORE => BEFORE_SECONDS,
-            _ => TURN_SECONDS,
-        }
+        seconds(self.moment)
+    }
+}
+
+pub fn seconds(moment: &str) -> u64 {
+    match moment {
+        START => START_SECONDS,
+        BEFORE => BEFORE_SECONDS,
+        _ => TURN_SECONDS,
     }
 }
 
@@ -177,7 +182,16 @@ const FACTORY: &[Entry] = &[
     grouped("PreToolUse", Some("^(Create|Execute)$"), BEFORE),
 ];
 
-const ALL: [Kind; 8] = [
+const DEVIN: &[Entry] = &[
+    grouped("SessionStart", None, START),
+    grouped("PostToolUse", Some("^(write|edit|apply_patch)$"), TOOL),
+    grouped("PostToolUse", Some("^mcp__tisty__"), TOOL),
+    grouped("PostToolUse", Some("^exec$"), SHELL),
+    grouped("Stop", None, STOP),
+    grouped("PreToolUse", Some("^(write|exec|apply_patch)$"), BEFORE),
+];
+
+const ALL: [Kind; 9] = [
     Kind::Claude,
     Kind::Cursor,
     Kind::Gemini,
@@ -186,6 +200,7 @@ const ALL: [Kind; 8] = [
     Kind::Antigravity,
     Kind::Qwen,
     Kind::Factory,
+    Kind::Devin,
 ];
 
 impl Kind {
@@ -203,6 +218,7 @@ impl Kind {
             Kind::Antigravity => "antigravity",
             Kind::Qwen => "qwen",
             Kind::Factory => "factory",
+            Kind::Devin => "devin",
         }
     }
 
@@ -220,9 +236,12 @@ impl Kind {
 
     pub fn events(self) -> &'static [&'static str] {
         match self {
-            Kind::Claude | Kind::Codex | Kind::Antigravity | Kind::Qwen | Kind::Factory => {
-                &["SessionStart", "PreToolUse", "PostToolUse", "Stop"]
-            }
+            Kind::Claude
+            | Kind::Codex
+            | Kind::Antigravity
+            | Kind::Qwen
+            | Kind::Factory
+            | Kind::Devin => &["SessionStart", "PreToolUse", "PostToolUse", "Stop"],
             Kind::Cursor => &[
                 "sessionStart",
                 "preToolUse",
@@ -247,6 +266,7 @@ impl Kind {
             Kind::Antigravity => ANTIGRAVITY,
             Kind::Qwen => QWEN,
             Kind::Factory => FACTORY,
+            Kind::Devin => DEVIN,
         }
     }
 

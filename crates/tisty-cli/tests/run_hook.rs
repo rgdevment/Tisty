@@ -7,7 +7,7 @@ use tisty_core::agents::{self, Event, Ledger, Tools, Trigger, hook_doc};
 
 mod person;
 
-const AGENTS: [&str; 8] = [
+const AGENTS: [&str; 10] = [
     "claude-code",
     "codex",
     "cursor",
@@ -16,6 +16,8 @@ const AGENTS: [&str; 8] = [
     "gemini-cli",
     "qwen",
     "factory",
+    "opencode",
+    "devin",
 ];
 
 fn name() -> &'static str {
@@ -89,15 +91,25 @@ impl Home {
     }
 
     fn run(&self, args: &[&str], heard: &str) -> Output {
+        self.run_as(args, heard, false)
+    }
+
+    fn run_as(&self, args: &[&str], heard: &str, in_devin: bool) -> Output {
         let root = self.home.path();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_tisty"))
+        let mut command = Command::new(env!("CARGO_BIN_EXE_tisty"));
+        command
             .args(args)
             .env("TISTY_DATA", root.join("data"))
             .env("TISTY_CONFIG", root.join("config"))
             .env("TISTY_CACHE", root.join("cache"))
             .env("TZ", "America/Santiago")
             .env("LANG", "en_US.UTF-8")
-            .env_remove("LC_ALL")
+            .env_remove("LC_ALL");
+        match in_devin {
+            true => command.env("DEVIN_PROJECT_DIR", root),
+            false => command.env_remove("DEVIN_PROJECT_DIR"),
+        };
+        let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -161,6 +173,11 @@ fn a_registered_script_that_exits_two_before_a_tool_is_denied_in_each_agents_own
     assert_eq!(
         said("copilot"),
         json!({ "permissionDecision": "deny", "permissionDecisionReason": "no rm here" })
+    );
+    assert_eq!(said("opencode"), json!({ "deny": "no rm here" }));
+    assert_eq!(
+        said("devin"),
+        json!({ "decision": "block", "reason": "no rm here" })
     );
 }
 
@@ -272,4 +289,21 @@ fn anything_but_the_exact_arguments_does_nothing_and_still_succeeds() {
     ] {
         assert_eq!(silent(&home.run(&args, "{}")), "", "{args:?}");
     }
+}
+
+#[test]
+fn claude_code_run_inside_devin_is_denied_in_devins_words_and_with_a_transcript_in_claudes() {
+    let home = Home::new();
+    home.registers(denying(), Event::BeforeTool, &AGENTS, 30);
+    let in_devin = |heard: &str| {
+        let args = ["run-hook", "--name", name(), "--agent", "claude-code"];
+        denied(&home.run_as(&args, heard, true))
+    };
+
+    assert_eq!(
+        in_devin(r#"{"tool_name":"exec"}"#),
+        json!({ "decision": "block", "reason": "no rm here" })
+    );
+    let claude = in_devin(r#"{"tool_name":"Bash","transcript_path":"/t.jsonl"}"#);
+    assert_eq!(claude["hookSpecificOutput"]["permissionDecision"], "deny");
 }

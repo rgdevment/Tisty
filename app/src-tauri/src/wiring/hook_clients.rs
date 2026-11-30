@@ -24,6 +24,8 @@ pub(super) trait Wired {
 impl Wired for Kind {
     fn file(self, place: &Place) -> Option<PathBuf> {
         place.resolve(match self {
+            Kind::Devin if windows(place) => "appdata:devin/config.json",
+            Kind::Devin => "config:devin/config.json",
             Kind::Claude => "~/.claude/settings.json",
             Kind::Cursor => "~/.cursor/hooks.json",
             Kind::Gemini => "~/.gemini/settings.json",
@@ -57,7 +59,7 @@ impl Wired for Kind {
                 "name": named, "type": "command",
                 "command": self.spoken(place, args), "timeout": seconds * 1_000
             }),
-            Kind::Codex | Kind::Antigravity | Kind::Factory => json!({
+            Kind::Codex | Kind::Antigravity | Kind::Factory | Kind::Devin => json!({
                 "type": "command", "command": self.spoken(place, args), "timeout": seconds
             }),
             // Copilot refuses the call when this hook fails, so it goes through a shell that never does.
@@ -84,7 +86,7 @@ impl Wired for Kind {
     // On Windows Codex, Antigravity, Qwen Code and Factory Droid run hooks through cmd.exe, others through PowerShell; macOS and WSL2 use a POSIX shell.
     fn quoted(self, place: &Place) -> String {
         match (windows(place), self) {
-            (true, Kind::Codex | Kind::Antigravity | Kind::Qwen | Kind::Factory) => {
+            (true, Kind::Codex | Kind::Antigravity | Kind::Qwen | Kind::Factory | Kind::Devin) => {
                 format!("\"{}\"", place.command)
             }
             (true, _) => format!("& '{}'", place.command.replace('\'', "''")),

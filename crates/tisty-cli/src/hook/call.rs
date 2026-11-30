@@ -2,12 +2,20 @@ use serde::Deserialize;
 use serde::de::IgnoredAny;
 use serde_json::Value;
 
-const CREATING: [&str; 5] = ["Write", "Create", "write_file", "create", "write_to_file"];
-const SHELLS: [&str; 9] = [
+const CREATING: [&str; 6] = [
+    "Write",
+    "Create",
+    "write_file",
+    "create",
+    "write_to_file",
+    "write",
+];
+const SHELLS: [&str; 10] = [
     "Bash",
     "PowerShell",
     "Shell",
     "Execute",
+    "exec",
     "run_command",
     "run_shell_command",
     "bash",
@@ -80,13 +88,13 @@ struct Input {
     working_directory: Option<Value>,
     #[serde(default)]
     dir_path: Option<Value>,
-    #[serde(default)]
+    #[serde(default, alias = "workdir")]
     directory: Option<Value>,
     #[serde(default)]
     initiation: Option<Value>,
     #[serde(default)]
     input: Option<Value>,
-    #[serde(default)]
+    #[serde(default, alias = "patchText")]
     patch: Option<Value>,
     #[serde(default)]
     task: Option<Value>,
