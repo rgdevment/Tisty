@@ -83,6 +83,11 @@ fn shell_push(session: &str) -> Value {
             "tool_input": { "command": "git push" } })
 }
 
+fn calls_tisty(home: &Home, client: &str, session: &str) {
+    let heard = json!({ "session_id": session, "tool_name": "mcp__tisty__workspace_read" });
+    assert_eq!(said(&home.hook(client, "tool", &heard)), "");
+}
+
 fn starting(session: &str) -> Value {
     json!({ "session_id": session, "source": "startup" })
 }
@@ -95,6 +100,7 @@ fn pushed(home: &Home, client: &str, session: &str) -> String {
 fn claude_code_is_asked_after_the_first_push_of_a_turn_and_not_after_the_second_nor_at_the_stop() {
     let home = Home::new();
     home.person().lets_the_agent_in();
+    calls_tisty(&home, "claude-code", "s-two");
 
     assert!(pushed(&home, "claude-code", "s-two").contains(PUBLISHED));
     assert_eq!(pushed(&home, "claude-code", "s-two"), "");
@@ -105,6 +111,7 @@ fn claude_code_is_asked_after_the_first_push_of_a_turn_and_not_after_the_second_
 fn claude_code_is_asked_again_after_a_push_in_the_next_turn() {
     let home = Home::new();
     home.person().lets_the_agent_in();
+    calls_tisty(&home, "claude-code", "s-next");
 
     assert!(pushed(&home, "claude-code", "s-next").contains(PUBLISHED));
     assert_eq!(stopped(&home, "claude-code", &in_session("s-next")), "");
@@ -116,6 +123,7 @@ fn claude_code_is_asked_again_after_a_push_in_the_next_turn() {
 fn codex_with_two_pushes_is_asked_once_at_the_stop_and_not_at_a_second_stop() {
     let home = Home::new();
     home.person().lets_the_agent_in();
+    calls_tisty(&home, "codex", "s-codex");
 
     assert_eq!(pushed(&home, "codex", "s-codex"), "");
     assert_eq!(pushed(&home, "codex", "s-codex"), "");

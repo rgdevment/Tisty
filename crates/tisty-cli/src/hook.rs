@@ -202,6 +202,7 @@ fn shelled(
         return None;
     }
     let marks = session.marks();
+    marks.called?;
     session.mark(Mark::Published, at);
     if borrowed(client, heard) {
         return None;

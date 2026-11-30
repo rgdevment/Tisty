@@ -4,6 +4,7 @@ use super::*;
 
 const SECOND: i128 = 1_000_000_000;
 const LET_IN: &str = "agent_id = \"dev_agent01\"\n";
+const ASKED_ABOUT: &str = "You just pushed or opened or merged a pull request";
 const CLIENTS: [Client; 10] = [
     Client::ClaudeCode,
     Client::Cursor,
@@ -213,6 +214,11 @@ fn a_before_run_twice_inside_cursor_by_claude_codes_entry_says_nothing_and_claim
     assert_eq!(Session::of(home.paths.cache(), "s1").marks().asked, None);
 }
 
+fn calls_tisty(home: &Home, client: Client) {
+    let heard = json!({ "session_id": "s1", "tool_name": "mcp__tisty__workspace_read" });
+    assert_eq!(run(home, client, "tool", &heard, 0), None);
+}
+
 fn pushes(tool: &str) -> Value {
     json!({
         "session_id": "s1",
@@ -230,6 +236,7 @@ fn a_shell_run_twice_after_a_push_asks_once_for_every_client_that_asks() {
     ] {
         let home = home(LET_IN);
         let heard = pushes(tool);
+        calls_tisty(&home, client);
 
         let first = run(&home, client, "shell", &heard, SECOND);
         let again = run(&home, client, "shell", &heard, SECOND);
@@ -271,6 +278,7 @@ fn a_shell_run_by_a_client_that_cannot_be_told_after_a_command_says_nothing_eith
 #[test]
 fn a_shell_after_a_push_in_the_next_turn_asks_again_once() {
     let home = home(LET_IN);
+    calls_tisty(&home, Client::ClaudeCode);
     let heard = pushes("Bash");
     let ending = json!({ "session_id": "s1", "stop_hook_active": false });
 
@@ -333,6 +341,7 @@ fn a_stop_run_twice_after_a_push_asks_once_and_never_hands_the_turn_back() {
     let home = home(LET_IN);
     let heard = json!({ "session_id": "s1", "stop_hook_active": false });
     let published = pushes("Bash");
+    calls_tisty(&home, Client::Cursor);
     let asked = |at| run(&home, Client::Cursor, "stop", &heard, at);
     let shelled = run(&home, Client::Cursor, "shell", &published, SECOND);
     assert_eq!(shelled, None);
@@ -356,5 +365,108 @@ fn the_same_edit_and_stop_in_another_session_are_not_silenced_by_the_first() {
             run(&home, Client::ClaudeCode, "stop", &stop, 20 * SECOND).is_some(),
             "{session}"
         );
+    }
+}
+
+fn marks_of(home: &Home) -> marks::Marks {
+    Session::of(home.paths.cache(), "s1").marks()
+}
+
+#[test]
+fn a_push_before_any_call_to_tisty_says_nothing_and_leaves_no_mark_for_every_client() {
+    for client in CLIENTS {
+        let home = home(LET_IN);
+        let ending = json!({ "session_id": "s1", "stop_hook_active": false });
+
+        let shelled = run(&home, client, "shell", &pushes("Bash"), SECOND);
+        let stopped = run(&home, client, "stop", &ending, 20 * SECOND);
+
+        assert_eq!(shelled, None, "{client:?} at the shell");
+        assert_eq!(stopped, None, "{client:?} at the stop");
+        assert_eq!(marks_of(&home).published, None, "{client:?}");
+        assert_eq!(marks_of(&home).asked_published, None, "{client:?}");
+        assert!(
+            !home
+                .paths
+                .cache()
+                .join("turns")
+                .join("s1")
+                .join("published")
+                .exists(),
+            "{client:?}"
+        );
+    }
+}
+
+#[test]
+fn a_session_that_calls_tisty_after_a_silent_push_is_asked_at_its_next_push() {
+    let heard = json!({ "session_id": "s1", "tool_name": "mcp__tisty__workspace_read" });
+    let ending = json!({ "session_id": "s1", "stop_hook_active": false });
+
+    let claude = home(LET_IN);
+    assert_eq!(
+        run(
+            &claude,
+            Client::ClaudeCode,
+            "shell",
+            &pushes("Bash"),
+            SECOND
+        ),
+        None
+    );
+    assert_eq!(marks_of(&claude).published, None);
+    assert_eq!(
+        run(&claude, Client::ClaudeCode, "tool", &heard, 2 * SECOND),
+        None
+    );
+    let asked = run(
+        &claude,
+        Client::ClaudeCode,
+        "shell",
+        &pushes("Bash"),
+        3 * SECOND,
+    );
+    assert!(asked.is_some_and(|said| said.contains(ASKED_ABOUT)));
+    assert!(marks_of(&claude).published.is_some());
+
+    for client in [Client::Codex, Client::GeminiCli] {
+        let home = home(LET_IN);
+        assert_eq!(run(&home, client, "shell", &pushes("Bash"), SECOND), None);
+        assert_eq!(run(&home, client, "tool", &heard, 2 * SECOND), None);
+        assert_eq!(
+            run(&home, client, "shell", &pushes("Bash"), 3 * SECOND),
+            None
+        );
+        let asked = run(&home, client, "stop", &ending, 20 * SECOND);
+        assert!(
+            asked.is_some_and(|said| said.contains(ASKED_ABOUT)),
+            "{client:?}"
+        );
+    }
+}
+
+#[test]
+fn a_call_to_a_tool_of_tisty_leaves_the_called_mark_in_every_client_by_the_name_it_sends() {
+    let named = |client: Client| match client {
+        Client::ClaudeCode | Client::Codex | Client::Qwen | Client::Devin => {
+            json!({ "session_id": "s1", "tool_name": "mcp__tisty__workspace_read" })
+        }
+        Client::Cursor => json!({ "session_id": "s1", "tool_name": "MCP:workspace_read" }),
+        Client::GeminiCli | Client::Antigravity => {
+            json!({ "session_id": "s1", "tool_name": "mcp_tisty_workspace_read" })
+        }
+        Client::Copilot => json!({ "session_id": "s1", "toolName": "tisty-workspace_read" }),
+        Client::Factory => json!({ "session_id": "s1", "tool_name": "tisty___workspace_read" }),
+        Client::OpenCode => json!({ "session_id": "s1", "tool_name": "tisty_workspace_read" }),
+    };
+    for client in CLIENTS {
+        let home = home(LET_IN);
+        let other = json!({ "session_id": "s1", "tool_name": "mcp__sereno__workspace_read" });
+
+        assert_eq!(run(&home, client, "tool", &other, SECOND), None);
+        assert_eq!(marks_of(&home).called, None, "{client:?} another server");
+
+        assert_eq!(run(&home, client, "tool", &named(client), 2 * SECOND), None);
+        assert_eq!(marks_of(&home).called, Some(2 * SECOND), "{client:?}");
     }
 }
