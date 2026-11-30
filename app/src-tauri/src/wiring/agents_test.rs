@@ -2137,3 +2137,31 @@ fn theirs_in_names_the_persons_global_skills_that_meet_a_hand_made_folder() {
     kept.keep_theirs(&folder, true);
     assert!(theirs_in(&homes, &gated.gate, &kept, "kiro").is_empty());
 }
+
+fn memory_found(assistant: &str, at: std::path::PathBuf) -> agents::Found {
+    agents::Found {
+        assistant: assistant.to_string(),
+        kind: Kind::Memory,
+        at,
+        name: "GEMINI.md".to_string(),
+        skip: None,
+    }
+}
+
+#[test]
+fn a_gemini_memory_with_only_the_lead_in_line_says_nothing() {
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join("GEMINI.md");
+    put(&at, &format!("\u{feff}\n  {}  \n\n", lead_in_line()));
+    assert!(!memory_said(&memory_found("gemini", at.clone())));
+
+    put(&at, &format!("{}\n- a fact\n", lead_in_line()));
+    assert!(memory_said(&memory_found("gemini", at.clone())));
+
+    assert!(memory_said(&memory_found(
+        "gemini",
+        tmp.path().join("missing.md")
+    )));
+    put(&at, &format!("{}\n", lead_in_line()));
+    assert!(memory_said(&memory_found("claude", at)));
+}

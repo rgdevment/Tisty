@@ -1028,6 +1028,18 @@ pub fn lead_in_line() -> String {
     format!("@{GEMINI_RULES}")
 }
 
+pub fn memory_said(found: &agents::Found) -> bool {
+    if found.assistant != "gemini" {
+        return true;
+    }
+    let lead = lead_in_line();
+    std::fs::read_to_string(&found.at).map_or(true, |text| {
+        text.lines()
+            .map(|line| line.trim().trim_start_matches('\u{feff}'))
+            .any(|line| !line.is_empty() && line != lead)
+    })
+}
+
 #[cfg(test)]
 #[path = "agents_gated.rs"]
 pub(crate) mod gated;

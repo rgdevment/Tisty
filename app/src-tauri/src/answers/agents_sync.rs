@@ -457,6 +457,26 @@ pub(crate) fn takeable_with(
         .collect()
 }
 
+pub(crate) fn memory_waiting_with(
+    seen: &Gathered,
+    homes: &Homes,
+    found: &[Found],
+) -> BTreeSet<String> {
+    let ledger = &seen.ledger;
+    let held = addresses(&seen.bodies, &seen.gate);
+    let writes = written_now(ledger, &places::targets(homes, &seen.gate, ledger));
+    found
+        .iter()
+        .filter(|one| one.kind == Kind::Memory)
+        .filter(|one| {
+            let looked = file_seen(one, ledger, &held, &writes, &[]);
+            looked.skip.is_none() && !looked.held
+        })
+        .filter(|one| places::memory_said(one))
+        .map(|one| one.assistant.clone())
+        .collect()
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Loose {

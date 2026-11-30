@@ -45,6 +45,7 @@ import {
 } from "./dragging";
 import Glyph from "./Glyph";
 import { painted } from "./Hue";
+import { BringMemory, memoryWaits, useMemoryWaiting } from "./MemoryWaiting";
 import { letterOf, modKey, onMac, shortcut } from "./macKeys";
 import { pagesIn, remembered, standingIn, treeIndex } from "./treeIndex";
 
@@ -150,6 +151,7 @@ export default function Tree({
 }: Props) {
   useRuling();
   const { root, stage, stance } = useAgentsStage(papers);
+  const waiting = useMemoryWaiting(!!root);
   const skillsRow = useSkillsRow(stance);
   const hidden = useHidden();
   // While the sidebar is sifted everything shows, so a match never sits behind a hidden row.
@@ -1253,7 +1255,14 @@ export default function Tree({
                   className="py-0.5 text-[11.5px] text-faint italic"
                   style={{ paddingLeft: `${8 + (depth + 1) * STEP + ICON}px` }}
                 >
-                  {t("folderEmpty")}
+                  {memoryWaits(folder, waiting) ? (
+                    <span className="flex items-center gap-2">
+                      {t("folderMemoryWaiting")}
+                      <BringMemory />
+                    </span>
+                  ) : (
+                    t("folderEmpty")
+                  )}
                 </li>
               )}
           </ul>
