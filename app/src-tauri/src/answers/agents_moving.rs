@@ -210,7 +210,9 @@ fn read_here(homes: Option<&Homes>, ledger: &Ledger, card: &Card) -> bool {
         return false;
     };
     match card.level == GLOBAL {
-        true => homes.detected().into_iter().any(|one| ledger.syncs(one.id)),
+        true => places::readers_here(homes, &ledger.readers())
+            .into_iter()
+            .any(|id| ledger.syncs(id)),
         false => places::reader_of(homes, card).is_some_and(|id| ledger.syncs(id)),
     }
 }

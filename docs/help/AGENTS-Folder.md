@@ -428,12 +428,21 @@ agent: global/skill/pdf/scripts/extract.py
 
 A Global skill is written once where several read it at a time:
 
-- in `~/.agents/skills/pdf/`, one copy that Codex, Copilot, Gemini, DeepSeek Harness and Cursor all read;
+- in `~/.agents/skills/pdf/`, one copy that Codex, Copilot, Gemini, DeepSeek Harness and Cursor all read, and OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code and Windsurf too, so it is written even when one of these last ones is the only agent on this computer;
 - in `~/.claude/skills/pdf/`, for Claude Code, the one agent that does not read that folder.
 
 `~/.agents/skills` is the folder of the [Agent Skills](https://agentskills.io) standard, which most agents already read. Tisty writes no links: each agent gets a real copy, so a change in one never reaches another.
 
 **If an earlier Tisty also wrote it to `~/.cursor/skills/`,** Cursor saw it twice. Now Tisty takes that copy away by itself, with a backup, once the one in `~/.agents/skills` is written, and only if it is still as Tisty wrote it. If you changed it, Tisty does not touch it: it asks you, like any [file you left with your agents](#files-you-left-with-your-agents).
+
+**Kiro, Cline and Antigravity** each read skills from a folder of their own: `~/.kiro/skills`, `~/.cline/skills`, and `~/.gemini/config/skills` or `~/.gemini/antigravity/skills`. Tisty writes your Global skills there only once you say yes for that agent on this computer. The first time one of them is here, Global's **Skills** asks «Kiro reads skills too, in ~/.kiro/skills. Write your skills for all your agents there as well?», with **Yes, write them** and **Not now**. **Not now** does not ask again by itself: a **Give your skills to Kiro** button stays in the same place for when you change your mind. Once it is on, you pause Kiro from the skill's card, as any agent.
+
+If that folder already holds a skill of the agent's own with the same name, one Tisty did not write, Tisty writes none of its files there. The question already warns you: «It already has skills of its own named commit, pr: those stay as they are until you choose.». The skill's card says «Kiro already has a skill of its own in this folder, which Tisty did not write. Nothing is written here until you choose.», with two ways out:
+
+- **Keep Kiro's**: Tisty leaves that folder alone, and the card says so.
+- **Write Tisty's, with a backup**: Tisty keeps a backup of every file in that folder, takes out the ones your skill does not have and writes yours, so the two skills never mix.
+
+The skills you made in those folders stay theirs: Tisty does not bring them in as documents.
 
 #### What each agent reads
 
@@ -452,7 +461,7 @@ The `SKILL.md`'s own properties stay out of the text: its `name` is the card's n
 
 **One agent's skill** goes in that agent's folder, and is written only to its skills folder.
 
-**A skill of Codex or of DeepSeek Harness** goes in `~/.agents/skills`, the folder both read, so it is written whenever an agent that reads that folder is on this computer, even without Codex: Copilot, Gemini, DeepSeek Harness or Cursor. Its own agent writes it when it is here, Codex for a Codex skill and DeepSeek Harness for its own; if not, the first of them that is here does, and pausing the one that writes it holds it. A Codex rule still waits for Codex. The same skill as Codex's and as DeepSeek Harness's is one skill: in the list it shows once, under Codex when Codex is here, and comes in once; two documents of it that say the same, file for file, are written once and ask nothing, and if they differ in a single byte, Tisty asks which one rules, as [If two documents go to the same file](#if-two-documents-go-to-the-same-file) tells.
+**A skill of Codex or of DeepSeek Harness** goes in `~/.agents/skills`, the folder both read, so it is written whenever an agent that reads that folder is on this computer, even without Codex: Copilot, Gemini, DeepSeek Harness or Cursor, or, with none of them, OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code or Windsurf. Its own agent writes it when it is here, Codex for a Codex skill and DeepSeek Harness for its own; if not, the first of them that is here does, and pausing the one that writes it holds it. When only those last agents are here, the skills already in that folder are offered to bring in too, as Codex's. A Codex rule still waits for Codex. The same skill as Codex's and as DeepSeek Harness's is one skill: in the list it shows once, under Codex when Codex is here, and comes in once; two documents of it that say the same, file for file, are written once and ask nothing, and if they differ in a single byte, Tisty asks which one rules, as [If two documents go to the same file](#if-two-documents-go-to-the-same-file) tells.
 
 ### Tisty's skills in Global
 

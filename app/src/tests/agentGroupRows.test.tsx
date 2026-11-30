@@ -23,10 +23,14 @@ const ipc = vi.hoisted(() => ({
       landing: [],
       plugged: [],
     }),
+  readers: [] as unknown[],
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (cmd: string) => (cmd === "agents_tisty_skills" ? ipc.skills() : Promise.resolve(null)),
+  invoke: (cmd: string) => {
+    if (cmd === "agents_skill_readers") return Promise.resolve(ipc.readers);
+    return cmd === "agents_tisty_skills" ? ipc.skills() : Promise.resolve(null);
+  },
 }));
 
 const agent = (id: string, name: string, more: Partial<Wired> = {}): Wired => ({
@@ -91,6 +95,7 @@ const follows = (a: Node, b: Node) =>
 
 beforeEach(() => {
   adopt("en");
+  ipc.readers = [];
   ipc.skills = () =>
     Promise.resolve({
       version: "1.50.0",
@@ -305,5 +310,29 @@ describe("groupsDrawn", () => {
     expect(groupsDrawn(NONE, true, [], false)).toBe(true);
     expect(groupsDrawn(NONE, false, agents, true)).toBe(true);
     expect(groupsDrawn(NONE, false, agents, false)).toBe(false);
+  });
+});
+
+describe("the agents with a skills folder of their own", () => {
+  const kiro = {
+    id: "kiro",
+    named: "Kiro",
+    folder: "/home/me/.kiro/skills",
+    said: "unasked",
+    clashes: [],
+  };
+
+  it("are asked under the skills, once there is a skill to give", async () => {
+    ipc.readers = [kiro];
+    drawn({ skills: [{ doc: doc("solo") }] });
+    const note = await screen.findByRole("status");
+    expect(follows(screen.getByText("solo"), note)).toBe(true);
+  });
+
+  it("are not asked where there is no skill row", async () => {
+    ipc.readers = [kiro];
+    drawn({});
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

@@ -66,9 +66,14 @@ pub struct Gate {
     skills_named: BTreeMap<String, String>,
     elsewhere: BTreeSet<String>,
     here: BTreeMap<String, Card>,
+    readers: BTreeSet<String>,
 }
 
 impl Gate {
+    pub fn readers(&self) -> &BTreeSet<String> {
+        &self.readers
+    }
+
     pub fn admitted(&self) -> &[Admitted] {
         &self.admitted
     }
@@ -184,7 +189,10 @@ pub struct Asked<'a> {
 }
 
 pub fn gate(asked: &Asked) -> Gate {
-    let mut gate = Gate::default();
+    let mut gate = Gate {
+        readers: asked.ledger.readers(),
+        ..Gate::default()
+    };
     let Some(root) = asked.root else {
         return gate;
     };
@@ -232,6 +240,7 @@ pub fn gate(asked: &Asked) -> Gate {
 /// while what it already holds stays its own. An agent's memory stays here, since a distro only receives.
 pub fn gate_holding(asked: &Asked, holds: &Ledger) -> Gate {
     let mut gate = gate(asked);
+    gate.readers = holds.readers();
     gate.held = holds
         .applied()
         .into_iter()

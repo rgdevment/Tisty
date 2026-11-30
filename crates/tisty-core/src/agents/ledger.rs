@@ -44,6 +44,10 @@ pub struct Ledger {
     homing: Option<BTreeSet<String>>,
     #[serde(default)]
     hooks: BTreeMap<String, HookYes>,
+    #[serde(default)]
+    readers: BTreeMap<String, bool>,
+    #[serde(default)]
+    theirs: BTreeMap<String, bool>,
     /// Where it is kept: this computer's own file, or a WSL distro's beside it.
     #[serde(skip)]
     file: String,
@@ -231,6 +235,34 @@ impl Ledger {
         self.chosen_over
             .get(place)
             .is_some_and(|over| over.contains(side))
+    }
+
+    pub fn let_read(&mut self, reader: &str, yes: bool) {
+        self.readers.insert(reader.to_string(), yes);
+    }
+
+    pub fn reader_said(&self, reader: &str) -> Option<bool> {
+        self.readers.get(reader).copied()
+    }
+
+    pub fn readers(&self) -> BTreeSet<String> {
+        match self.consented() {
+            true => self
+                .readers
+                .iter()
+                .filter(|(_, yes)| **yes)
+                .map(|(id, _)| id.clone())
+                .collect(),
+            false => BTreeSet::new(),
+        }
+    }
+
+    pub fn keep_theirs(&mut self, folder: &Path, keep: bool) {
+        self.theirs.insert(folded(folder), keep);
+    }
+
+    pub fn kept_theirs(&self, folder: &Path) -> Option<bool> {
+        self.theirs.get(&folded(folder)).copied()
     }
 
     /// The words of a document of this computer's own that were let in here, whoever approved them.

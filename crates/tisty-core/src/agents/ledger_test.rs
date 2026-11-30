@@ -519,3 +519,60 @@ fn applying_to_a_distro_never_takes_the_document_while_this_computer_does() {
     mine.applied_to(at, ["dev_here-0001".to_string()]);
     assert!(mine.took("dev_here-0001"));
 }
+
+#[test]
+fn readers_are_empty_without_consent_and_only_the_yes_ones_count_with_it() {
+    let mut ledger = Ledger::fresh("machine-a");
+    ledger.let_read("kiro", true);
+    assert!(ledger.readers().is_empty());
+    assert_eq!(ledger.reader_said("kiro"), Some(true));
+
+    ledger.consent(true);
+    ledger.let_read("cline", false);
+    assert_eq!(ledger.readers(), BTreeSet::from(["kiro".to_string()]));
+    assert_eq!(ledger.reader_said("cline"), Some(false));
+    assert_eq!(ledger.reader_said("antigravity"), None);
+
+    ledger.let_read("kiro", false);
+    assert!(ledger.readers().is_empty());
+}
+
+#[test]
+fn a_ledger_from_before_the_readers_reads_with_them_closed() {
+    let ledger: Ledger =
+        serde_json::from_str(r#"{"machine":"machine-a","consented":true}"#).unwrap();
+    assert!(ledger.readers().is_empty());
+    assert_eq!(ledger.reader_said("kiro"), None);
+    assert_eq!(ledger.kept_theirs(Path::new("/h/.kiro/skills/x")), None);
+}
+
+#[test]
+fn what_the_person_said_for_a_reader_and_a_folder_is_read_back() {
+    let data = tempfile::tempdir().unwrap();
+    let folder = Path::new("/h/.kiro/skills/x");
+    let mut ledger = Ledger::fresh("machine-a");
+    ledger.consent(true);
+    ledger.let_read("kiro", true);
+    ledger.keep_theirs(folder, true);
+    ledger.keep(data.path()).unwrap();
+
+    let again = Ledger::open(data.path(), "machine-a");
+    assert_eq!(again.readers(), BTreeSet::from(["kiro".to_string()]));
+    assert_eq!(again.kept_theirs(folder), Some(true));
+    assert_eq!(again.kept_theirs(Path::new("/h/.kiro/skills/y")), None);
+
+    let mut again = again;
+    again.keep_theirs(folder, false);
+    assert_eq!(again.kept_theirs(folder), Some(false));
+}
+
+#[cfg(windows)]
+#[test]
+fn a_kept_folder_is_the_same_whatever_its_case_or_slashes_on_windows() {
+    let mut ledger = Ledger::fresh("machine-a");
+    ledger.keep_theirs(Path::new(r"C:\Users\Rina\.kiro\skills\X"), true);
+    assert_eq!(
+        ledger.kept_theirs(Path::new("c:/users/rina/.kiro/skills/x")),
+        Some(true)
+    );
+}

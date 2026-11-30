@@ -36,6 +36,12 @@ export interface Place {
   readonly kept: readonly Backup[];
   readonly heldBy: readonly string[];
   readonly clash: boolean;
+  readonly theirs: Theirs | null;
+}
+
+export interface Theirs {
+  readonly unit: string;
+  readonly kept: boolean;
 }
 
 export type Here =

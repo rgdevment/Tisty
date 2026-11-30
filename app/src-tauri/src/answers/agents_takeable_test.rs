@@ -1,5 +1,5 @@
 use super::*;
-use crate::answers::agents_sync::tests::{HERE, Room, put, room};
+use crate::answers::agents_sync::tests::{HERE, Room, opencode_only_room, put, room};
 
 fn takeable_now(room: &Room) -> Vec<String> {
     takeable(&room.session, &room.homes, HERE).unwrap_or_default()
@@ -77,4 +77,22 @@ fn tistys_own_copies_never_show() {
     ledger.keep(room.session.paths.data()).unwrap();
 
     assert!(!lists(&room, ".claude/skills/tisty/SKILL.md"));
+}
+
+#[test]
+fn with_only_opencode_here_a_hand_made_shared_skill_is_offered_once_as_a_codex_skill() {
+    let room = opencode_only_room();
+    put(&room.home.join(".agents/skills/x/SKILL.md"), "By hand.\n");
+
+    let all = takeable_now(&room);
+    let shared = room.at(".agents/skills/x/SKILL.md");
+    assert_eq!(
+        all.iter().filter(|one| **one == shared).count(),
+        1,
+        "{all:?}"
+    );
+    assert_eq!(
+        crate::wiring::shared_skills::address_of("codex", agents::Kind::Skill, "x/SKILL.md"),
+        "codex/skill/x/SKILL.md"
+    );
 }

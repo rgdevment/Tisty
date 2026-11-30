@@ -53,6 +53,14 @@ pub struct Place {
     held_by: Vec<String>,
     /// Held until the person chooses which document writes it here.
     clash: bool,
+    theirs: Option<TheirsSaid>,
+}
+
+#[derive(serde::Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct TheirsSaid {
+    unit: String,
+    kept: bool,
 }
 
 #[derive(serde::Serialize, Debug)]
@@ -114,7 +122,10 @@ fn agreeing_of(session: &Session, file: &str, body: &str) -> Option<Box<Agreeing
 }
 
 fn named(id: &str) -> String {
-    assistant(id).map_or_else(|| id.to_string(), |one| one.name.to_string())
+    assistant(id)
+        .map(|one| one.name)
+        .or_else(|| crate::wiring::skill_readers::reader_name(id))
+        .map_or_else(|| id.to_string(), str::to_string)
 }
 
 pub(crate) fn said(standing: Standing, piece: usize) -> Said {
@@ -164,6 +175,7 @@ pub(crate) fn place(data: &Path, ledger: &Ledger, target: &Target, piece: usize)
         bytes: bytes_at(&target.at),
         held_by: Vec::new(),
         clash: false,
+        theirs: None,
         kept: agents::kept(data, &target.at)
             .into_iter()
             .map(|one| Backup {
@@ -173,6 +185,15 @@ pub(crate) fn place(data: &Path, ledger: &Ledger, target: &Target, piece: usize)
             })
             .collect(),
     }
+}
+
+fn theirs_said(ledger: &Ledger, card: &agents::Card, target: &Target) -> Option<TheirsSaid> {
+    let (unit, stands) =
+        crate::wiring::agents::theirs_of(ledger, card, &target.at, &target.assistant)?;
+    Some(TheirsSaid {
+        unit: unit.to_string_lossy().into_owned(),
+        kept: stands == crate::wiring::agents::Theirs::Kept,
+    })
 }
 
 /// The files a document is written into, each with where the document stands among its pieces.
@@ -615,6 +636,7 @@ pub(crate) fn card_of(
             .map(|(target, piece)| Place {
                 held_by: held_by(&session.state, &opened.gate, ledger, target),
                 clash: clash(target),
+                theirs: theirs_said(ledger, &card, target),
                 ..place(&opened.data, ledger, target, *piece)
             })
             .collect(),

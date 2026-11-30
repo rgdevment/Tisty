@@ -256,10 +256,8 @@ fn address_of(one: &Found) -> String {
 
 pub(crate) fn found_here(homes: &Homes) -> Vec<Found> {
     let mut skills = BTreeSet::new();
-    let spots: Vec<agents::Place> = homes
-        .detected()
+    let spots: Vec<agents::Place> = places::spots_here(homes)
         .into_iter()
-        .flat_map(|one| places::spots(homes, one))
         .filter(|one| one.kind != Kind::Skill || skills.insert(agents::path_key(&one.at)))
         .collect();
     agents::found(&spots)
@@ -341,7 +339,7 @@ fn waiting_here(seen: &Gathered, homes: &Homes) -> usize {
         .iter()
         .filter(|(file, _)| seen.gate.seen(file) == Some(Seen::WaitingHere))
         .filter_map(|(_, body)| Card::of(body))
-        .filter(|card| places::lands_here(homes, card))
+        .filter(|card| places::lands_here(homes, seen.gate.readers(), card))
         .count()
 }
 

@@ -428,12 +428,21 @@ agent: global/skill/pdf/scripts/extraer.py
 
 Una skill de Global se escribe una sola vez donde la leen varios a la vez:
 
-- en `~/.agents/skills/pdf/`, una sola copia que leen Codex, Copilot, Gemini, DeepSeek Harness y Cursor;
+- en `~/.agents/skills/pdf/`, una sola copia que leen Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y también OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code y Windsurf, así que se escribe aunque uno de estos últimos sea el único agente del equipo;
 - en `~/.claude/skills/pdf/`, para Claude Code, el único agente que no lee esa carpeta.
 
 `~/.agents/skills` es la carpeta del estándar [Agent Skills](https://agentskills.io), que ya leen la mayoría de los agentes. Tisty no escribe enlaces: cada agente recibe una copia real, así que un cambio en uno nunca llega a otro.
 
 **Si un Tisty anterior también la escribió en `~/.cursor/skills/`,** Cursor la veía dos veces. Ahora Tisty retira esa copia solo, con respaldo, una vez escrita la de `~/.agents/skills`, y solo si sigue como Tisty la escribió. Si la cambiaste, Tisty no la toca: te pregunta, como con cualquier [archivo que dejaste en tus agentes](#archivos-que-dejaste-en-tus-agentes).
+
+**Kiro, Cline y Antigravity** leen skills de una carpeta propia cada uno: `~/.kiro/skills`, `~/.cline/skills`, y `~/.gemini/config/skills` o `~/.gemini/antigravity/skills`. Tisty escribe ahí tus skills de Global solo después de que dices que sí para ese agente en este equipo. La primera vez que uno de ellos está aquí, **Skills** de Global pregunta «Kiro también lee skills, en ~/.kiro/skills. ¿Le escribo ahí tus skills para todos tus agentes?», con **Sí, escríbelas** y **Ahora no**. **Ahora no** no vuelve a preguntar solo: en el mismo lugar queda un botón **Dar tus skills a Kiro** por si cambias de idea. Una vez encendido, a Kiro lo pausas desde la ficha de la skill, como a cualquier agente.
+
+Si esa carpeta ya tiene una skill propia del agente con el mismo nombre, que Tisty no escribió, Tisty no escribe ahí ninguno de sus archivos. La pregunta ya te avisa: «Ya tiene skills propias con estos nombres: commit, pr. Esas quedan como están hasta que elijas.». La ficha de la skill dice «Kiro ya tiene una skill propia en esta carpeta, que Tisty no escribió. Aquí no se escribe nada hasta que elijas.», con dos salidas:
+
+- **Quedarme con la de Kiro**: Tisty no toca esa carpeta, y la ficha lo dice.
+- **Escribir la de Tisty, con respaldo**: Tisty guarda un respaldo de cada archivo de esa carpeta, quita los que tu skill no tiene y escribe la tuya, para que las dos skills nunca se mezclen.
+
+Las skills que hiciste en esas carpetas siguen siendo suyas: Tisty no las trae como documentos.
 
 #### Qué lee cada agente
 
@@ -452,7 +461,7 @@ Las propiedades propias del `SKILL.md` no ocupan el texto: su `name` es el nombr
 
 **Una skill de un agente** va en la carpeta de ese agente, y se escribe solo en su carpeta de skills.
 
-**Una skill de Codex o de DeepSeek Harness** va en `~/.agents/skills`, la carpeta que leen los dos, así que se escribe siempre que haya en este equipo un agente que lea esa carpeta, aunque no esté Codex: Copilot, Gemini, DeepSeek Harness o Cursor. La escribe su propio agente si está aquí, Codex para una skill de Codex y DeepSeek Harness para una suya; si no, el primero de ellos que está aquí, y poner en pausa al que la escribe la detiene. Una regla de Codex sigue esperando a Codex. La misma skill como de Codex y como de DeepSeek Harness es una sola skill: en la lista aparece una vez, bajo Codex si Codex está, y se trae una vez; dos documentos de ella que dicen lo mismo, archivo por archivo, se escriben una vez y no preguntan nada, y si difieren en un solo byte, Tisty pregunta cuál manda, como cuenta [Si dos documentos van al mismo archivo](#si-dos-documentos-van-al-mismo-archivo).
+**Una skill de Codex o de DeepSeek Harness** va en `~/.agents/skills`, la carpeta que leen los dos, así que se escribe siempre que haya en este equipo un agente que lea esa carpeta, aunque no esté Codex: Copilot, Gemini, DeepSeek Harness o Cursor o, si no hay ninguno de ellos, OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code o Windsurf. La escribe su propio agente si está aquí, Codex para una skill de Codex y DeepSeek Harness para una suya; si no, el primero de ellos que está aquí, y poner en pausa al que la escribe la detiene. Cuando solo están esos últimos, las skills que ya hay en esa carpeta también se ofrecen para traer, como de Codex. Una regla de Codex sigue esperando a Codex. La misma skill como de Codex y como de DeepSeek Harness es una sola skill: en la lista aparece una vez, bajo Codex si Codex está, y se trae una vez; dos documentos de ella que dicen lo mismo, archivo por archivo, se escriben una vez y no preguntan nada, y si difieren en un solo byte, Tisty pregunta cuál manda, como cuenta [Si dos documentos van al mismo archivo](#si-dos-documentos-van-al-mismo-archivo).
 
 ### Las skills de Tisty en Global
 
