@@ -24,6 +24,12 @@ const SHELLS: [&str; 10] = [
 ];
 const PATCH: &str = "apply_patch";
 const ADDS_FILE: &str = "*** Add File: ";
+const PATCHED: [&str; 4] = [
+    ADDS_FILE,
+    "*** Update File: ",
+    "*** Delete File: ",
+    "*** Move to: ",
+];
 const CARD: &str = "mcp__ccd_session__start_session";
 const OWN_INITIATIVE: &str = "own_initiative";
 
@@ -40,6 +46,7 @@ pub enum Leaving {
 pub struct Call {
     input: Input,
     command: Option<Value>,
+    file_path: Option<Value>,
     cwd: String,
 }
 
@@ -53,6 +60,8 @@ struct Sent {
     tool_call: Option<ToolCall>,
     #[serde(default)]
     command: Option<Value>,
+    #[serde(default)]
+    file_path: Option<Value>,
     #[serde(default)]
     cwd: Option<Value>,
 }
@@ -82,6 +91,8 @@ struct Input {
     path: Option<Value>,
     #[serde(default, alias = "TargetFile")]
     target_file: Option<Value>,
+    #[serde(default)]
+    notebook_path: Option<Value>,
     #[serde(default, alias = "CommandLine")]
     command: Option<Value>,
     #[serde(default, alias = "Cwd")]
@@ -117,6 +128,7 @@ impl Call {
         Self {
             input,
             command: sent.command,
+            file_path: sent.file_path,
             cwd,
         }
     }
@@ -131,6 +143,30 @@ impl Call {
             // Cursor hands a terminal command over on its own, with no tool named.
             None => command(&self.command),
         }
+    }
+
+    pub fn edited(&self) -> Vec<&str> {
+        let input = &self.input;
+        let named = [
+            &input.file_path,
+            &input.file_path_camel,
+            &input.path,
+            &input.target_file,
+            &input.notebook_path,
+            &self.file_path,
+        ]
+        .into_iter()
+        .filter_map(text);
+        let patched = [&input.command, &input.input, &input.patch]
+            .into_iter()
+            .filter_map(text)
+            .flat_map(str::lines)
+            .filter_map(|line| PATCHED.iter().find_map(|one| line.strip_prefix(one)));
+        named
+            .chain(patched)
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .collect()
     }
 
     pub fn task(&self) -> Option<&str> {
