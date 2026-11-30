@@ -604,3 +604,77 @@ fn an_edit_that_names_no_file_names_nothing() {
         assert!(edited(heard.clone()).is_empty(), "{heard}");
     }
 }
+
+fn made(heard: Value) -> Option<String> {
+    created(heard.to_string().as_bytes())
+}
+
+#[test]
+fn a_task_created_is_found_in_a_claude_code_array_of_text_parts() {
+    let inner = json!({ "id": "01TASK", "title": "x" }).to_string();
+    let heard = json!({ "tool_response": [{ "type": "text", "text": inner }] });
+
+    assert_eq!(made(heard), Some("01TASK".to_string()));
+}
+
+#[test]
+fn a_task_created_is_found_in_a_plain_object_and_in_every_response_field() {
+    for field in [
+        "tool_response",
+        "tool_output",
+        "toolResult",
+        "tool_result",
+        "response",
+        "result",
+    ] {
+        let heard = json!({ field: { "id": "01PLAIN" } });
+        assert_eq!(made(heard), Some("01PLAIN".to_string()), "{field}");
+    }
+}
+
+#[test]
+fn a_task_created_is_found_in_structured_content_content_and_a_json_string() {
+    let structured = json!({ "tool_response": { "structuredContent": { "id": "01S" } } });
+    assert_eq!(made(structured), Some("01S".to_string()));
+
+    let content =
+        json!({ "tool_response": { "content": [{ "type": "text", "text": "{\"id\":\"01C\"}" }] } });
+    assert_eq!(made(content), Some("01C".to_string()));
+
+    let string = json!({ "tool_response": "{\"id\":\"01J\"}" });
+    assert_eq!(made(string), Some("01J".to_string()));
+
+    let result = json!({ "tool_response": { "result": { "id": "01R" } } });
+    assert_eq!(made(result), Some("01R".to_string()));
+}
+
+#[test]
+fn the_first_object_with_an_id_wins() {
+    let heard = json!({ "tool_response": [{ "id": "01A" }, { "id": "01B" }] });
+
+    assert_eq!(made(heard), Some("01A".to_string()));
+}
+
+#[test]
+fn a_task_created_is_not_found_without_a_readable_id() {
+    for heard in [
+        json!({}),
+        json!({ "tool_input": { "id": "01IN" } }),
+        json!({ "tool_response": null }),
+        json!({ "tool_response": "plain words" }),
+        json!({ "tool_response": { "id": 4 } }),
+        json!({ "tool_response": [{ "type": "text", "text": "no json here" }] }),
+    ] {
+        assert_eq!(made(heard.clone()), None, "{heard}");
+    }
+    assert_eq!(created(b"not json"), None);
+}
+
+#[test]
+fn an_id_nested_deeper_than_four_levels_is_not_followed() {
+    let deep = json!({ "tool_response": { "content": { "content": { "content": { "content": { "content": { "id": "01D" } } } } } } });
+    assert_eq!(made(deep), None);
+    let near =
+        json!({ "tool_response": { "content": { "content": { "content": { "id": "01N" } } } } });
+    assert_eq!(made(near), Some("01N".to_string()));
+}

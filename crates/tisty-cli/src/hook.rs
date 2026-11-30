@@ -3,6 +3,7 @@ mod call;
 mod command;
 mod marks;
 mod outside;
+mod places;
 pub(crate) mod said;
 
 use std::io::{Read, Write};
@@ -17,6 +18,7 @@ use said::{Client, Heard};
 
 const HEARD_AT_MOST: u64 = 32 * 1024 * 1024;
 const SAME_STOP_NANOS: i128 = 10_000_000_000;
+const CREATES_TASK: &str = "task_create";
 
 // A hook never fails the assistant's turn: whatever goes wrong, it exits 0 and says nothing.
 pub fn run(args: &[String]) -> ExitCode {
@@ -91,13 +93,13 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
         return None;
     }
     match moment {
-        "start" => started(paths, client, &heard, &session, at),
+        "start" => started(paths, client, &heard, raw, &session, at),
         "edit" => {
             edited(raw, &session, at);
             None
         }
         "tool" => {
-            used(&heard, raw, &session, at);
+            used(paths, &heard, raw, &session, at);
             None
         }
         "shell" => shelled(&settings, client, &heard, raw, &session, at),
@@ -120,6 +122,7 @@ fn started(
     paths: &Paths,
     client: Client,
     heard: &Heard,
+    raw: &[u8],
     session: &Session,
     at: i128,
 ) -> Option<String> {
@@ -127,21 +130,49 @@ fn started(
     if !heard.session().is_empty() && !session.claim(&key) {
         return None;
     }
-    let opening = crate::mcp::opening(paths, client.hand(heard))?;
+    let ours = ours(paths, session, Call::read(raw).cwd());
+    let opening = crate::mcp::opening(paths, client.hand(heard), &ours)?;
     Some(client.started(&opening))
 }
 
-fn used(heard: &Heard, raw: &[u8], session: &Session, at: i128) {
+fn ours(paths: &Paths, session: &Session, cwd: &str) -> crate::mcp::Ours {
+    let places = places::of(cwd);
+    let last =
+        |key: Option<String>| key.and_then(|key| Session::of(paths.cache(), &key).last_touched());
+    crate::mcp::Ours {
+        here: [session.last_touched(), last(places.folder)]
+            .into_iter()
+            .flatten()
+            .collect(),
+        project: last(places.project).into_iter().collect(),
+    }
+}
+
+fn used(paths: &Paths, heard: &Heard, raw: &[u8], session: &Session, at: i128) {
     if let Some(tool) = heard.tisty_tool() {
         session.mark(Mark::Called, at);
         if crate::mcp::writes(tool) {
             session.mark(Mark::Wrote, at);
-            if let Some(task) = Call::read(raw).task() {
-                session.touched(task);
+            let call = Call::read(raw);
+            let task = match call.task() {
+                Some(task) => Some(task.to_string()),
+                None if tool == CREATES_TASK => call::created(raw),
+                None => None,
+            };
+            if let Some(task) = task {
+                remember(paths, session, call.cwd(), &task);
             }
         }
     } else if heard.edits() {
         edited(raw, session, at);
+    }
+}
+
+fn remember(paths: &Paths, session: &Session, cwd: &str, task: &str) {
+    session.touched(task);
+    let places = places::of(cwd);
+    for key in [places.folder, places.project].into_iter().flatten() {
+        Session::of(paths.cache(), &key).touched(task);
     }
 }
 

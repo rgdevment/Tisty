@@ -47,7 +47,7 @@ Un agente con Tisty delante a veces deja el encargo para otro en un `.md`, donde
 
 **Mira archivos de texto nuevos**: `.md`, `.markdown`, `.txt`, `.rst`, `.adoc`, `.org`, y los que se llaman `HANDOFF`, `NOTES`, `TODO`, `PLAN`, `PROMPT` o `BRIEF`, sin extensión. Editar uno que ya existe no pregunta.
 
-**No pregunta** por el código, ni por lo que va en un repo o en un proyecto (una carpeta con `.git`, `package.json`, `Cargo.toml` y similares), una bóveda de notas (`.obsidian`, `.logseq`), una carpeta temporal o de configuración, `node_modules`, ni un `README`, una `LICENSE`, un `AGENTS.md` o un `requirements.txt`. Tampoco por los recordatorios, la lista de pasos del turno ni los subagentes.
+**No pregunta** por el código, ni por archivos dentro de una carpeta de proyecto (una con `.git`, `package.json`, `Cargo.toml` y similares), una bóveda de notas (`.obsidian`, `.logseq`), una carpeta temporal o de configuración, `node_modules`, las notas que las sesiones se dejan entre ellas (`side-session-notes`), ni por el cuerpo de un pull request (`*.pr.md`), un `README`, una `LICENSE`, un `AGENTS.md` o un `requirements.txt`. Tampoco por los recordatorios, la lista de pasos del turno ni los subagentes.
 
 | Agente | Archivo nuevo | Terminal | Tarjeta |
 | :-- | :-- | :-- | :-- |

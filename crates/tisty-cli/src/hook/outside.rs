@@ -28,6 +28,7 @@ const SET_APART: [&str; 10] = [
 ];
 const SYSTEM: [&str; 6] = ["/etc", "/usr", "/var", "/opt", "/private", "/Library"];
 const LEFT_BETWEEN_SESSIONS: &str = "side-session-notes";
+const PR_BODY: &str = ".pr.md";
 const HELD_BY: [&str; 18] = [
     ".git",
     ".hg",
@@ -78,7 +79,8 @@ impl Here {
         }
         let folder = at.parent()?;
         let for_another_session = names(folder).any(|one| one == LEFT_BETWEEN_SESSIONS);
-        let claimed = (!for_another_session && self.set_apart(folder)) || self.held(folder);
+        let claimed =
+            for_another_session || pr_body(&at) || self.set_apart(folder) || self.held(folder);
         (!claimed).then(|| folder.to_path_buf())
     }
 
@@ -162,6 +164,12 @@ impl Here {
                 false => home == folder,
             })
     }
+}
+
+fn pr_body(at: &Path) -> bool {
+    at.file_name()
+        .map(|name| name.to_string_lossy().to_lowercase())
+        .is_some_and(|name| name.ends_with(PR_BODY))
 }
 
 fn names(folder: &Path) -> impl Iterator<Item = String> {
