@@ -751,8 +751,9 @@ or keep. Each tool is described in
 
 Beside the tools, it offers eight ready-made requests your agent shows as
 commands (`pick_up`, `leave_off`, `plan_task`, `solved_before`,
-`keep_decision`, `brainstorm`, `sort_ideas`, `consolidate`), and your
-documents to mention with `@`, a long one as its outline.
+`keep_decision`, `brainstorm`, `sort_ideas`, `tidy`, which still answers to its
+old name, `consolidate`), and your documents to mention with `@`, a long one as
+its outline.
 
 ## Why I Built This
 
@@ -1561,15 +1562,17 @@ agent in Settings › Agents, with a tick to leave either out; after that one
 card, **Tisty in your agents**, turns both on in one step with **Turn on both**,
 and **Adjust** changes each apart. The agents you already had are offered both
 together, in one box.
-Its **hooks**, in Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI and
-GitHub Copilot, bring the agent its open tasks when a session starts, and hand
+Its **hooks**, in Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI,
+GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop and OpenCode, bring the
+agent its open tasks when a session starts, and hand
 the turn back once when it edited files without writing anything here, pushed
 or merged, or left every step of its task ticked without saying it done, and
 ask it once before it leaves a text file outside a repository. Its
 **own skills**,
 `tisty`, `consolidate` and `next-agent`, teach it what
 “Pick up where we left off”, “Tidy up my Tisty” or “Make this page clear for
-the next agent” mean, in your own words. And when it says a step of yours is
+the next agent” mean, in your own words, in sixteen agents, from Claude Code
+and Codex to OpenCode, Kiro and Cline. And when it says a step of yours is
 done, the list counts it apart, `1/3 ◆1`, until you take its word. Agents
 also makes **hooks of your own**: you write the script on its page, see it
 before you **Register** it on this computer, and **Verify** it or **Try it
