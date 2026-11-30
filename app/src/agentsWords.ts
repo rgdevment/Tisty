@@ -944,6 +944,24 @@ const words = {
     "That rule already holds the text of {name}",
     "Esa regla ya tiene el texto de {name}",
   ],
+  agentRuleMoved: [
+    "The rule changed after the preview. Look at it again",
+    "La regla cambió después de la vista previa. Vuelve a mirarla",
+  ],
+  agentCopyWillAdd: ["This text goes at the end of {name}:", "Este texto va al final de {name}:"],
+  agentCopyWillMake: [
+    "This text starts {name}, a new file:",
+    "Este texto inicia {name}, un archivo nuevo:",
+  ],
+  agentCopyAlready: [
+    "{name} already holds this text, whole.",
+    "{name} ya tiene este texto, entero.",
+  ],
+  agentCopyAgainNote: [
+    "It is an edit of yours. If you change the rule later, copying it again adds the new text once more, below.",
+    "Es una edición tuya. Si cambias la regla después, al copiarla otra vez se agrega el texto nuevo una vez más, debajo.",
+  ],
+  agentCopyAdd: ["Add to {name}'s rule", "Agregar a la regla de {name}"],
   agentRuleNameUnfit: [
     "A rule for all your agents is written only with a name of lowercase letters, digits and dashes, such as code-style.md: rename it to reach them.",
     "Una regla para todos tus agentes se escribe solo con un nombre de minúsculas, números y guiones, como estilo-de-codigo.md: cámbiale el nombre para que les llegue.",
@@ -953,8 +971,8 @@ const words = {
     "Esta regla empieza con su propio encabezado, ---, así que no va a Copilot ni a Antigravity: ahí necesitan un encabezado propio. Copia su texto en sus ajustes si les hace falta.",
   ],
   agentCopilotFiles: [
-    "Copilot CLI reads it when it works with files. To have it always, paste it in Copilot's own rule",
-    "Copilot CLI la lee cuando trabaja con archivos. Para tenerla siempre, pégala en la regla propia de Copilot",
+    "Copilot CLI reads it when it works with files. To have it always, copy it to Copilot's own rule too",
+    "Copilot CLI la lee cuando trabaja con archivos. Para tenerla siempre, cópiala también a la regla propia de Copilot",
   ],
   agentFileOverAntigravity: [
     "{name} · past the 24,000 bytes Antigravity reads: it cuts the rest",

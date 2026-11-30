@@ -97,6 +97,10 @@ pub fn single_rule(id: &str) -> Option<&'static str> {
     assistant(id).filter(|one| one.rule_dir.is_none())?.main
 }
 
+pub fn main_rule(id: &str) -> Option<&'static str> {
+    assistant(id)?.main
+}
+
 /// The first name a new rule of `level` can take that no document holds yet: the main file while it is free, then one in its rules folder.
 pub fn fresh_rule(level: &str, taken: impl Fn(&str) -> bool) -> Option<String> {
     let numbered = |stem: &str, ext: &str| {

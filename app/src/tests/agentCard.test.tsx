@@ -1036,11 +1036,11 @@ describe("the card of a rule for all your agents", () => {
     expect(screen.queryByText("Not given to")).toBeNull();
   });
 
-  it("notes only on Copilot's copy that Copilot CLI reads it when it works with files and to paste it in Copilot's own rule", () => {
+  it("notes only on Copilot's copy that Copilot CLI reads it when it works with files and to copy it to Copilot's own rule too", () => {
     shown(forAll([at("claude", "Claude"), at("copilot", "Copilot")]));
     expect(
       screen.getAllByText(
-        "Copilot CLI reads it when it works with files. To have it always, paste it in Copilot's own rule",
+        "Copilot CLI reads it when it works with files. To have it always, copy it to Copilot's own rule too",
       ),
     ).toHaveLength(1);
     expect(screen.getByText(/Copilot's own rule/)).toBeTruthy();
@@ -1050,7 +1050,7 @@ describe("the card of a rule for all your agents", () => {
     shown(card([at("copilot", "Copilot")], { level: "copilot", named: "Copilot" }));
     expect(
       screen.queryByText(
-        "Copilot CLI reads it when it works with files. To have it always, paste it in Copilot's own rule",
+        "Copilot CLI reads it when it works with files. To have it always, copy it to Copilot's own rule too",
       ),
     ).toBeNull();
   });

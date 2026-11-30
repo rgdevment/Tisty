@@ -2,7 +2,7 @@ use tisty_core::DeviceId;
 use tisty_core::agents::{self, Card, GLOBAL, Kind, Ledger};
 
 use crate::answers::agent_docs::card_of;
-use crate::answers::agent_rule_copy::{global_rule_made, rule_copied};
+use crate::answers::agent_rule_copy::{CopyPlan, copy_plan, global_rule_made, rule_copied};
 use crate::answers::agents_sync::tests::{HERE, Room, doc_here, put, room};
 use crate::answers::agents_sync::{bodies, rewritten_by, round_now};
 
@@ -53,6 +53,34 @@ fn round(room: &Room) {
 
 fn refused(said: Result<tisty_core::docs::Doc, crate::Refusal>) -> &'static str {
     said.unwrap_err().code
+}
+
+fn copied_to(
+    room: &mut Room,
+    file: &str,
+    to: &str,
+) -> Result<tisty_core::docs::Doc, crate::Refusal> {
+    let seen = copy_plan(&room.session, &room.homes, file, to)?.adds;
+    rule_copied(&mut room.session, &room.homes, file, to, &seen)
+}
+
+fn rules_of(room: &Room, level: &str) -> Vec<String> {
+    bodies(&room.session)
+        .into_iter()
+        .filter(|(_, body)| {
+            Card::of(body).is_some_and(|card| card.level == level && card.kind == Kind::Rule)
+        })
+        .map(|(file, _)| file)
+        .collect()
+}
+
+fn plan_of(room: &Room, file: &str, to: &str) -> CopyPlan {
+    copy_plan(&room.session, &room.homes, file, to).unwrap()
+}
+
+fn set_codex_rule(room: &mut Room, file: &str, said: &str) {
+    let body = agents::doc_of("codex", Kind::Rule, "AGENTS.md", said.as_bytes()).unwrap();
+    rewritten_by(&mut room.session, file, &body, None).unwrap();
 }
 
 fn names_of(room: &Room) -> Vec<String> {
@@ -112,7 +140,7 @@ fn a_rule_copied_to_codex_is_added_to_the_rule_of_this_computer_before_the_one_f
         Some(for_all.as_str())
     );
 
-    let into = rule_copied(&mut room.session, &global, "codex").unwrap();
+    let into = copied_to(&mut room, &global, "codex").unwrap();
     assert_eq!(into.id, mine);
     assert!(text_of(&room, &mine).ends_with("Mine.\n\nSpanish.\n"));
     assert!(!text_of(&room, &for_all).contains("Spanish."));
@@ -123,7 +151,7 @@ fn without_a_rule_of_this_computer_it_is_added_to_the_one_for_all() {
     let mut room = rooted();
     let global = written(&mut room, "style.md", "Spanish.\n");
     let for_all = doc_here(&mut room, "codex", Kind::Rule, "AGENTS.md", "For all.\n");
-    let into = rule_copied(&mut room.session, &global, "codex").unwrap();
+    let into = copied_to(&mut room, &global, "codex").unwrap();
     assert_eq!(into.id, for_all);
     assert!(text_of(&room, &for_all).ends_with("For all.\n\nSpanish.\n"));
     assert_eq!(codex_rule_of(&room, true), None);
@@ -134,7 +162,7 @@ fn without_any_rule_of_the_agent_one_is_made_and_the_text_goes_in_it() {
     let mut room = rooted();
     let global = written(&mut room, "style.md", "Spanish.\n");
     assert_eq!(codex_rule_of(&room, false), None);
-    let into = rule_copied(&mut room.session, &global, "dsh").unwrap();
+    let into = copied_to(&mut room, &global, "dsh").unwrap();
     let body = text_of(&room, &into.id);
     let card = Card::of(&body).unwrap();
     assert_eq!((card.level.as_str(), card.kind), ("dsh", Kind::Rule));
@@ -146,11 +174,11 @@ fn without_any_rule_of_the_agent_one_is_made_and_the_text_goes_in_it() {
 fn a_second_copy_is_refused_and_changes_nothing() {
     let mut room = rooted();
     let global = written(&mut room, "style.md", "Spanish.\n");
-    let into = rule_copied(&mut room.session, &global, "codex").unwrap().id;
+    let into = copied_to(&mut room, &global, "codex").unwrap().id;
     let before = text_of(&room, &into);
     let all = bodies(&room.session);
     assert_eq!(
-        refused(rule_copied(&mut room.session, &global, "codex")),
+        refused(copied_to(&mut room, &global, "codex")),
         "agentRuleCopied"
     );
     assert_eq!(text_of(&room, &into), before);
@@ -166,23 +194,17 @@ fn a_copy_is_refused_to_an_agent_that_reads_it_already_for_a_file_that_is_no_rul
     let skill = doc_here(&mut room, GLOBAL, Kind::Skill, "pdf/SKILL.md", "Skill.\n");
     let empty = written(&mut room, "empty.md", "");
     let before = bodies(&room.session);
-    for to in ["claude", "cursor", "copilot", "gemini", "global", ""] {
+    for to in ["claude", "cursor", "gemini", "global", ""] {
         assert_eq!(
-            refused(rule_copied(&mut room.session, &global, to)),
+            refused(copied_to(&mut room, &global, to)),
             "agentNoPlace",
             "{to}"
         );
     }
     for file in [&claude, &skill] {
-        assert_eq!(
-            refused(rule_copied(&mut room.session, file, "codex")),
-            "agentNoCard"
-        );
+        assert_eq!(refused(copied_to(&mut room, file, "codex")), "agentNoCard");
     }
-    assert_eq!(
-        refused(rule_copied(&mut room.session, &empty, "codex")),
-        "agentEmpty"
-    );
+    assert_eq!(refused(copied_to(&mut room, &empty, "codex")), "agentEmpty");
     assert_eq!(bodies(&room.session), before);
 }
 
@@ -191,7 +213,7 @@ fn a_round_after_the_copy_writes_the_added_text_in_the_codex_file() {
     let mut room = rooted();
     room.bring(&[".codex/AGENTS.md"]);
     let global = written(&mut room, "style.md", "Spanish.\n");
-    rule_copied(&mut room.session, &global, "codex").unwrap();
+    copied_to(&mut room, &global, "codex").unwrap();
     round(&room);
     let said = room.read(".codex/AGENTS.md");
     assert!(said.starts_with("Codex rules."), "{said}");
@@ -220,4 +242,181 @@ fn a_global_rule_with_codex_deepseek_and_cursor_here_lists_where_it_can_be_copie
     let skill = card(&skill);
     assert_eq!(skill["copyTo"], serde_json::json!([]));
     assert_eq!(skill["clipboard"], false);
+}
+
+#[test]
+fn a_plan_writes_nothing_and_makes_no_document() {
+    let mut room = rooted();
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    codex_rule_for_here(&mut room, "Mine.\n");
+    let before = bodies(&room.session);
+    let files = std::fs::read_dir(room.session.paths.docs())
+        .unwrap()
+        .count();
+    for to in ["codex", "dsh", "copilot"] {
+        plan_of(&room, &global, to);
+    }
+    assert_eq!(bodies(&room.session), before);
+    assert_eq!(
+        std::fs::read_dir(room.session.paths.docs())
+            .unwrap()
+            .count(),
+        files
+    );
+    assert_eq!(rules_of(&room, "dsh"), Vec::<String>::new());
+}
+
+#[test]
+fn a_plan_says_it_will_make_the_rule_and_where_when_the_agent_has_none() {
+    let mut room = rooted();
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    let plan = plan_of(&room, &global, "dsh");
+    assert!(plan.made);
+    assert!(!plan.already);
+    assert_eq!(plan.adds, "Spanish.");
+    let plan = plan_of(&room, &global, "copilot");
+    assert!(plan.made);
+    assert!(
+        plan.path.ends_with("copilot-instructions.md"),
+        "{}",
+        plan.path
+    );
+}
+
+#[test]
+fn a_plan_over_an_existing_rule_is_already_only_for_the_whole_block() {
+    let mut room = rooted();
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    let rule = doc_here(&mut room, "codex", Kind::Rule, "AGENTS.md", "x\n");
+    let cases = [
+        ("Spanish.\n\nOther.\n", true),
+        ("Intro.\n\nSpanish.\n\nOther.\n", true),
+        ("Intro.\n\nSpanish.\n", true),
+        ("Intro.\n\nSpanish.", true),
+        ("\u{feff}Spanish.\n\nOther.\n", true),
+        ("Mine.\n", false),
+        ("Intro Spanish. and more words.\n", false),
+        ("Spanish.\nOther line.\n", false),
+        ("Intro.\nSpanish.\n\nOther.\n", false),
+    ];
+    for (said, already) in cases {
+        set_codex_rule(&mut room, &rule, said);
+        let plan = plan_of(&room, &global, "codex");
+        assert!(!plan.made, "{said:?}");
+        assert_eq!(plan.already, already, "{said:?}");
+    }
+}
+
+#[test]
+fn a_target_written_with_crlf_still_holds_the_block() {
+    let mut room = rooted();
+    let global = written(&mut room, "style.md", "Spanish.\nSecond line.\n");
+    let rule = doc_here(&mut room, "codex", Kind::Rule, "AGENTS.md", "x\n");
+    set_codex_rule(
+        &mut room,
+        &rule,
+        "Intro.\r\n\r\nSpanish.\r\nSecond line.\r\n\r\nOther.\r\n",
+    );
+    assert!(plan_of(&room, &global, "codex").already);
+    assert_eq!(
+        refused(copied_to(&mut room, &global, "codex")),
+        "agentRuleCopied"
+    );
+}
+
+#[test]
+fn a_copy_of_what_was_not_seen_is_refused_as_moved_and_writes_nothing() {
+    let mut room = rooted();
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    let into = doc_here(&mut room, "codex", Kind::Rule, "AGENTS.md", "Mine.\n");
+    let before = bodies(&room.session);
+    for seen in ["Other.", "", "Spanish.\n"] {
+        let said = rule_copied(&mut room.session, &room.homes, &global, "codex", seen);
+        assert_eq!(refused(said), "agentRuleMoved", "{seen:?}");
+    }
+    assert_eq!(bodies(&room.session), before);
+    assert!(!text_of(&room, &into).contains("Spanish."));
+}
+
+#[test]
+fn a_rule_edited_after_the_plan_is_refused_as_moved() {
+    let mut room = rooted();
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    let seen = plan_of(&room, &global, "dsh").adds;
+    let body = agents::doc_of(GLOBAL, Kind::Rule, "style.md", b"English.\n").unwrap();
+    rewritten_by(&mut room.session, &global, &body, None).unwrap();
+    let said = rule_copied(&mut room.session, &room.homes, &global, "dsh", &seen);
+    assert_eq!(refused(said), "agentRuleMoved");
+    assert_eq!(rules_of(&room, "dsh"), Vec::<String>::new());
+}
+
+#[test]
+fn copying_to_copilot_twice_lands_in_the_same_main_document_and_makes_no_instructions_file() {
+    let mut room = rooted();
+    room.bring(&[".copilot/copilot-instructions.md"]);
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    let first = copied_to(&mut room, &global, "copilot").unwrap().id;
+    let body = agents::doc_of(GLOBAL, Kind::Rule, "style.md", b"English.\n").unwrap();
+    rewritten_by(&mut room.session, &global, &body, None).unwrap();
+    let second = copied_to(&mut room, &global, "copilot").unwrap().id;
+    assert_eq!(first, second);
+    let said = text_of(&room, &second);
+    assert!(
+        said.contains("Spanish.") && said.contains("English."),
+        "{said}"
+    );
+    assert_eq!(said.matches("Spanish.").count(), 1);
+    let card = Card::of(&said).unwrap();
+    assert_eq!(
+        (card.level.as_str(), card.name.as_str()),
+        ("copilot", "copilot-instructions.md")
+    );
+    let copilot = rules_of(&room, "copilot");
+    assert_eq!(copilot.len(), 1, "{copilot:?}");
+}
+
+#[test]
+fn copying_to_copilot_without_a_rule_makes_the_main_one() {
+    let mut room = rooted();
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    let made = copied_to(&mut room, &global, "copilot").unwrap().id;
+    let card = Card::of(&text_of(&room, &made)).unwrap();
+    assert_eq!(
+        (card.level.as_str(), card.name.as_str()),
+        ("copilot", "copilot-instructions.md")
+    );
+}
+
+#[test]
+fn a_plan_to_an_unknown_target_or_a_file_that_is_no_rule_for_all_is_refused() {
+    let mut room = rooted();
+    let global = written(&mut room, "style.md", "Spanish.\n");
+    let skill = doc_here(&mut room, GLOBAL, Kind::Skill, "pdf/SKILL.md", "Skill.\n");
+    for to in ["claude", "cursor", "gemini", "nobody", ""] {
+        let said = copy_plan(&room.session, &room.homes, &global, to);
+        assert_eq!(said.unwrap_err().code, "agentNoPlace", "{to}");
+    }
+    let said = copy_plan(&room.session, &room.homes, &skill, "codex");
+    assert_eq!(said.unwrap_err().code, "agentNoCard");
+}
+
+#[test]
+fn a_global_rule_with_a_copilot_place_lists_copilot_among_where_it_can_be_copied() {
+    let mut room = rooted();
+    room.bring(&[".copilot/copilot-instructions.md"]);
+    let rule = global_rule_made(&mut room.session, HERE).unwrap().id;
+    let spoken = format!(
+        "{}Be kind.
+",
+        text_of(&room, &rule)
+    );
+    rewritten_by(&mut room.session, &rule, &spoken, None).unwrap();
+    round(&room);
+    let card = serde_json::to_value(
+        card_of(&room.session, Some(&room.homes), HERE, &rule)
+            .unwrap()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(card["copyTo"], serde_json::json!(["codex", "copilot"]));
 }

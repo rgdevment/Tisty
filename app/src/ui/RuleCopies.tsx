@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AgentDoc } from "../agentDocs";
-import { ASSISTANTS, ruleCopy } from "../agentsSync";
+import { ASSISTANTS, type CopyPlan, ruleCopy, ruleCopyPlan } from "../agentsSync";
 import { copied } from "../core";
 import { unfronted } from "../front";
 import { fill, t } from "../locales";
@@ -13,10 +13,45 @@ interface Props {
   readonly failed: (e: unknown) => void;
 }
 
+interface Asked {
+  readonly to: string;
+  readonly plan: CopyPlan;
+}
+
 const named = (id: string): string => ASSISTANTS.find(([one]) => one === id)?.[1] ?? id;
+
+function CopyPreview({
+  asked,
+  onAdd,
+  onCancel,
+}: Readonly<{ asked: Asked; onAdd: () => void; onCancel: () => void }>) {
+  const { plan } = asked;
+  if (plan.already)
+    return (
+      <p role="status" className="mt-1.5 text-soft">
+        {fill("agentCopyAlready", plan.path)}
+      </p>
+    );
+  return (
+    <div className="mt-2 rounded-md bg-desk px-2.5 py-2">
+      <p>{fill(plan.made ? "agentCopyWillMake" : "agentCopyWillAdd", plan.path)}</p>
+      <pre className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap font-mono text-[11.5px]">
+        {plan.adds}
+      </pre>
+      <p className="mt-1.5 text-[11.5px] text-soft">{t("agentCopyAgainNote")}</p>
+      <div className="mt-2 flex gap-2">
+        <Action glyph="copy" label={fill("agentCopyAdd", named(asked.to))} onClick={onAdd} />
+        <button type="button" onClick={onCancel} className="px-2.5 py-1 text-soft hover:text-ink">
+          {t("cancel")}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function RuleCopies({ doc, file, body, failed }: Props) {
   const [said, setSaid] = useState<string | null>(null);
+  const [asked, setAsked] = useState<Asked | null>(null);
   const fronted = doc.places.some((one) => one.said.state === "fronted");
   if (doc.kind !== "rule" || doc.level !== "global") return null;
   if (doc.copyTo.length === 0 && !doc.clipboard && !fronted) return null;
@@ -25,6 +60,22 @@ export default function RuleCopies({ doc, file, body, failed }: Props) {
     void copied(text)
       .then(() => setSaid(t(done)))
       .catch(failed);
+  const preview = (to: string) => {
+    setSaid(null);
+    void ruleCopyPlan(file, to)
+      .then((plan) => setAsked({ to, plan }))
+      .catch(failed);
+  };
+  const add = ({ to, plan }: Asked) =>
+    void ruleCopy(file, to, plan.adds)
+      .then(() => {
+        setAsked(null);
+        setSaid(fill("agentCopiedToRule", named(to)));
+      })
+      .catch((e: unknown) => {
+        setAsked(null);
+        failed(e);
+      });
   return (
     <div className="mt-3 text-[12.5px]">
       <div className="flex flex-wrap gap-2">
@@ -33,11 +84,7 @@ export default function RuleCopies({ doc, file, body, failed }: Props) {
             key={id}
             glyph="copy"
             label={fill("agentCopyToRule", named(id))}
-            onClick={() =>
-              void ruleCopy(file, id)
-                .then(() => setSaid(fill("agentCopiedToRule", named(id))))
-                .catch(failed)
-            }
+            onClick={() => preview(id)}
           />
         ))}
         {doc.clipboard && (
@@ -55,6 +102,9 @@ export default function RuleCopies({ doc, file, body, failed }: Props) {
           />
         )}
       </div>
+      {asked && (
+        <CopyPreview asked={asked} onAdd={() => add(asked)} onCancel={() => setAsked(null)} />
+      )}
       {said && (
         <p role="status" className="mt-1.5 text-soft">
           {said}

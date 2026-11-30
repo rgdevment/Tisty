@@ -687,8 +687,17 @@ pub(crate) fn card_of(
         copy_to: reach
             .missed
             .iter()
-            .filter(|id| super::agent_rule_copy::COPIED_TO.contains(id))
             .map(|id| id.to_string())
+            .chain(
+                opened
+                    .places
+                    .iter()
+                    .map(|(target, _)| target.assistant.to_string())
+                    .filter(|id| id == "copilot" && card.kind == agents::Kind::Rule),
+            )
+            .filter(|id| super::agent_rule_copy::COPIED_TO.contains(&id.as_str()))
+            .collect::<BTreeSet<String>>()
+            .into_iter()
             .collect(),
         clipboard: card.kind == agents::Kind::Rule && reach.missed.contains(&"cursor"),
         missed: names(&reach.missed),

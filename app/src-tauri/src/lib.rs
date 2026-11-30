@@ -967,6 +967,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::agents_readers::agents_skill_reader_let,
         answers::agents_readers::agents_skill_theirs,
         answers::agent_rule_copy::agent_rule_copy,
+        answers::agent_rule_copy::agent_rule_copy_plan,
         answers::agent_skills::agents_skill_plan,
         answers::agent_skills::agents_skill_new,
         answers::agent_skills::agents_skill_whom,
