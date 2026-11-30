@@ -62,8 +62,22 @@ fn the_instructions_an_agent_reads_when_it_connects() {
     insta::assert_snapshot!(kept);
 }
 
+const INSTRUCTIONS_AT_MOST: usize = 1_500;
 const DOOR_AT_MOST: usize = 27_500;
 const DOOR_SLACK: usize = 1_000;
+
+#[test]
+fn the_instructions_an_agent_reads_when_it_connects_stay_within_their_characters() {
+    let said = ask(&[request("server/discover", &json!({}))]);
+    let text = said[0]["result"]["instructions"].as_str().unwrap();
+    let (_, kept) = text.split_once("\n\n").unwrap();
+    let size = kept.chars().count();
+
+    assert!(
+        size <= INSTRUCTIONS_AT_MOST,
+        "the instructions are {size} characters, past {INSTRUCTIONS_AT_MOST}"
+    );
+}
 
 #[test]
 fn what_an_agent_pays_to_have_tisty_connected_only_shrinks() {
@@ -138,6 +152,7 @@ fn the_document_rules_an_agent_is_handed() {
 #[test]
 fn each_recipe_topic_brings_its_recipe_alone() {
     for (topic, heading) in [
+        ("plan", "## Plan"),
         ("catch-up", "## Catch up"),
         ("handoff", "## Hand off"),
         ("tidy", "## Tidy"),
@@ -152,7 +167,7 @@ fn each_recipe_topic_brings_its_recipe_alone() {
 fn no_recipe_is_part_of_all_the_rules() {
     let all = rules(Some("all"));
 
-    for heading in ["## Catch up", "## Hand off", "## Tidy"] {
+    for heading in ["## Plan", "## Catch up", "## Hand off", "## Tidy"] {
         assert!(!all.contains(heading), "{heading} came with all");
     }
 }
@@ -166,10 +181,11 @@ fn an_unknown_topic_still_brings_the_general_rules_and_the_index() {
 }
 
 #[test]
-fn the_index_names_the_three_recipe_topics() {
+fn the_index_names_the_four_recipe_topics() {
     let said = rules(None);
 
-    assert!(said.contains("`topic: \"catch-up\"`"), "{said}");
+    assert!(said.contains("`topic: \"plan\"`"), "{said}");
+    assert!(said.contains("`\"catch-up\"`"), "{said}");
     assert!(said.contains("`\"handoff\"`"), "{said}");
     assert!(said.contains("`\"tidy\"`"), "{said}");
 }
@@ -182,6 +198,19 @@ fn the_handoff_keeps_the_brief_in_a_task_and_ends_with_a_line_to_paste() {
     assert!(said.contains("brief in a task"), "{said}");
     assert!(said.contains("`task_create`"), "{said}");
     assert!(said.contains("end with one line they can paste"), "{said}");
+    for label in [
+        "Now:",
+        "· Next:",
+        "Done:",
+        "Left:",
+        "Decided:",
+        "Ruled out:",
+        "Read:",
+    ] {
+        assert!(said.contains(label), "{label}: {said}");
+    }
+    assert!(!said.contains("```"), "{said}");
+    assert!(said.contains("whole over the last"), "{said}");
     let last = said.lines().last().unwrap();
     assert!(last.contains("Pick up the Tisty task"), "{last}");
 }
@@ -236,6 +265,7 @@ fn nothing_an_agent_is_handed_names_a_tool_that_moved() {
         "documents",
         "tidying",
         "ideas",
+        "plan",
         "catch-up",
         "handoff",
         "tidy",
@@ -328,4 +358,18 @@ fn every_tool_says_its_title_description_and_arguments() {
         let name = tool["name"].as_str().unwrap();
         insta::assert_json_snapshot!(name, tool);
     }
+}
+
+#[test]
+fn the_plan_prompt_hands_over_the_plan_recipe() {
+    let said = ask(&[request(
+        "prompts/get",
+        &json!({ "name": "plan_task", "arguments": { "work": "the export" } }),
+    )]);
+    let text = said[0]["result"]["messages"][0]["content"]["text"]
+        .as_str()
+        .unwrap();
+
+    assert!(text.starts_with("Plan «the export»"), "{text}");
+    assert!(text.contains(&rules(Some("plan"))), "{text}");
 }

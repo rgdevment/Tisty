@@ -205,17 +205,21 @@ fn asked_about(paths: &Paths, due: &Due) -> Asked {
         .map_or(Asked::Gone, Asked::Ask)
 }
 
-pub(crate) const TURN_LEFT_UNWRITTEN: &str = "You edited files this turn and wrote nothing in \
-    Tisty. If this was work on a Tisty task, leave it in one `task_edit_steps` (`action: \"tick\"` \
-    or `\"set_state\"`): the steps you finished, if any, and `state` with what is done, what is \
-    left and the decisions in force. If it was not work on a task, end your turn without writing \
-    anything.";
+pub(crate) const TURN_LEFT_UNWRITTEN: &str = concat!(
+    "You edited files this turn and wrote nothing in Tisty. If this was work on a Tisty task, \
+     leave it ",
+    left_whole!(),
+    " If it was not work on a task, end your turn without writing anything."
+);
 
-pub(crate) const PUBLISHED_ASK: &str = "You just pushed or opened or merged a pull request. Did \
-    you finish a step or the task? If it was a step of a Tisty task, call `task_edit_steps` \
-    (`action: \"tick\"`) with `state`; if the work is done and proven, call `task_resolve` \
-    (`outcome: \"done\"`) with the branch, the commit and how you verified it. Merging and \
-    publishing after that are the person's, and need no waiting.";
+pub(crate) const PUBLISHED_ASK: &str = concat!(
+    "You just pushed or opened or merged a pull request. Did you finish a step or the task? If \
+     it was a step of a Tisty task, leave it ",
+    left_whole!(),
+    " If the work is done and proven, call `task_resolve` (`outcome: \"done\"`) with the branch, \
+     the commit and how you verified it. Merging and publishing after that are the person's, and \
+     need no waiting."
+);
 
 pub(crate) fn ready_to_say_done(paths: &Paths, said: &str) -> Option<String> {
     let id = said.parse::<TaskId>().ok()?;
@@ -295,12 +299,13 @@ pub(super) fn question(task: &Task, due: &Due) -> Option<Value> {
         false => "",
     };
     let said = format!(
-        "Is {:?} up to date? {quiet}{missing}{stale}. Leave it in one `task_edit_steps` \
-         (`action: \"tick\"` or `\"set_state\"`): the steps you finished, if any, and `state` \
-         with what is done, what is left and the decisions in force. If the work is done, call \
-         `task_resolve` (`outcome: \"done\"`) with the proof. A decision, something ruled out or \
-         a block goes in `task_note`.{another}",
-        task.title
+        concat!(
+            "Is {:?} up to date? {}{}{}. Leave it ",
+            left_whole!(),
+            " If the work is done, call `task_resolve` (`outcome: \"done\"`) with the proof. A \
+             decision, something ruled out or a block goes in `task_note`.{}"
+        ),
+        task.title, quiet, missing, stale, another
     );
     Some(json!({
         "task": task.id.to_string(),

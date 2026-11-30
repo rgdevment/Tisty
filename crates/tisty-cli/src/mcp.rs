@@ -1,3 +1,10 @@
+macro_rules! left_whole {
+    () => {
+        "in one `task_edit_steps` (`action: \"tick\"` or `\"set_state\"`): the steps you finished, \
+         if any, and `state` with what is done, what is left and the decisions in force."
+    };
+}
+
 mod agents_kept;
 mod asked;
 mod attaching;

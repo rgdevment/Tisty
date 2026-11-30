@@ -575,9 +575,9 @@ skills and memory kept in AGENTS.
 back in order, consolidating and compacting them.
 - `workspace_guide` (`kind: \"rules\"`, `topic: \"ideas\"`): Ideas, the person's sheet of ideas: \
 jotting them, turning them into tasks and documents, and marking the old ones.
-- `workspace_guide` (`kind: \"rules\"`, `topic: \"catch-up\"`, `\"handoff\"` or `\"tidy\"`): \
-what to do when the person asks where things stand, to leave work ready for another session, or \
-to tidy what Tisty keeps.
+- `workspace_guide` (`kind: \"rules\"`, `topic: \"plan\"`, `\"catch-up\"`, `\"handoff\"` or \
+`\"tidy\"`): what to do when work of several steps starts, when the person asks where things \
+stand, to leave work ready for another session, or to tidy what Tisty keeps.
 - `workspace_guide` (`kind: \"rules\"`, `topic: \"all\"`): every rule at once.
 - `workspace_guide` (`kind: \"markdown\"`): what Tisty adds to Markdown, one topic at a time; \
 plain Markdown needs none of it.";
