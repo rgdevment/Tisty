@@ -437,7 +437,7 @@ fn geminis_rules_while_the_person_took_its_line_out_count_as_paused_and_stay() {
     let gemini = room.at(".gemini/GEMINI.md");
     put(Path::new(&gemini), "- likes tea\n");
     let data = room.session.paths.data().to_path_buf();
-    assert!(Ledger::open(&data, HERE).led(Path::new(&gemini)));
+    assert!(Ledger::open(&data, HERE).led(Path::new(&gemini), None));
 
     let global = bodies(&room.session)
         .into_iter()
@@ -452,7 +452,7 @@ fn geminis_rules_while_the_person_took_its_line_out_count_as_paused_and_stay() {
     deleted_as_shown(&mut room, &[id], true, &shown);
     assert_eq!(room.read(".gemini/tisty-rules.md"), "Spanish.\n");
     assert!(
-        Ledger::open(&data, HERE).led(Path::new(&gemini)),
+        Ledger::open(&data, HERE).led(Path::new(&gemini), None),
         "the line the person took out stays their word"
     );
     let rules = room.at(".gemini/tisty-rules.md");

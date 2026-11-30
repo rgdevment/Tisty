@@ -89,17 +89,26 @@ export const backupsSaid = (place: Place): string => {
 const capped = (doc: AgentDoc, place: Place): boolean =>
   place.assistant === "codex" && doc.kind === "rule";
 
+const ANTIGRAVITY_CAP = 24_000;
+
 export const copySize = (
   doc: AgentDoc,
   place: Place,
   bytes: number,
 ): { value: string; tone?: Tone } => {
   const weighs = weigh(bytes);
+  if (place.assistant === "antigravity" && doc.kind === "rule" && bytes > ANTIGRAVITY_CAP)
+    return { value: fill("agentFileOverAntigravity", weighs), tone: "red" };
   if (!capped(doc, place)) return { value: weighs };
   if (bytes > CODEX_CAP) return { value: fill("agentFileOverCap", weighs), tone: "red" };
   if (bytes >= CODEX_NEAR) return { value: fill("agentFileNearCap", weighs), tone: "amber" };
   return { value: weighs };
 };
+
+const noteOf = (doc: AgentDoc, place: Place): string | undefined =>
+  doc.level === "global" && doc.kind === "rule" && place.assistant === "copilot"
+    ? t("agentCopilotFiles")
+    : composedOf(place);
 
 const composedOf = (place: Place): string | undefined => {
   if (place.shared === 2) return t("agentComposedOne");
@@ -120,7 +129,7 @@ const eachPlace = (doc: AgentDoc): FactRow[] => {
         kind: "path",
         label: named("agentFileAt", "agentFileAtFor", place),
         at: place.at,
-        note: composedOf(place),
+        note: noteOf(doc, place),
       },
       ...size,
       { kind: "backups", label: named("agentFileBackups", "agentFileBackupsFor", place), place },
@@ -176,6 +185,16 @@ export const agentRows = (doc: AgentDoc, body: string): FactRow[] => {
     doc.kind === "skill"
       ? skillRows(doc)
       : [
+          ...(doc.missed.length > 0
+            ? [
+                {
+                  kind: "said" as const,
+                  label: t("agentMissed"),
+                  value: doc.missed.join(", "),
+                  tone: "amber" as const,
+                },
+              ]
+            : []),
           said("agentFileReads", readersOf(doc.places).join(", ") || t("agentFileNobody")),
           ...eachPlace(doc),
         ];

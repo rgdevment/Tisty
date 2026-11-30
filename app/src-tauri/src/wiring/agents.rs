@@ -402,11 +402,120 @@ struct Landing {
     assistant: &'static str,
     root: PathBuf,
     at: PathBuf,
+    envelope: Option<&'static str>,
 }
 
-// A Global rule has no file of its own in any agent, so only a skill lands everywhere.
+fn landing(assistant: &'static str, root: PathBuf, at: PathBuf) -> Landing {
+    Landing {
+        assistant,
+        root,
+        at,
+        envelope: None,
+    }
+}
+
+const SHARED_GEMINI: &str = "shared-";
+const COPILOT_ENVELOPE: &str = "---\napplyTo: \"**\"\n---\n";
+const ANTIGRAVITY_ENVELOPE: &str = "---\ntrigger: always_on\n---\n";
+const RULE_STEM_AT_MOST: usize = 64;
+
+struct RuleHome {
+    reader: &'static str,
+    envelope: Option<&'static str>,
+    place: fn(&Homes, &str) -> Option<(PathBuf, PathBuf)>,
+}
+
+fn own_root(homes: &Homes, id: &str) -> Option<PathBuf> {
+    homes
+        .detected()
+        .into_iter()
+        .find(|one| one.id == id)
+        .and_then(|one| homes.root(one.id))
+}
+
+fn claude_rule(homes: &Homes, stem: &str) -> Option<(PathBuf, PathBuf)> {
+    let root = own_root(homes, "claude")?;
+    let at = root.join("rules").join(format!("{stem}.md"));
+    Some((root, at))
+}
+
+fn copilot_rule(homes: &Homes, stem: &str) -> Option<(PathBuf, PathBuf)> {
+    let root = own_root(homes, "copilot")?;
+    let at = root
+        .join("instructions")
+        .join(format!("{stem}.instructions.md"));
+    Some((root, at))
+}
+
+fn gemini_rule(homes: &Homes, stem: &str) -> Option<(PathBuf, PathBuf)> {
+    let root = own_root(homes, "gemini")?;
+    let at = root.join(format!("{SHARED_GEMINI}{stem}.md"));
+    Some((root, at))
+}
+
+fn antigravity_rule(homes: &Homes, stem: &str) -> Option<(PathBuf, PathBuf)> {
+    let root = homes.root("gemini")?.join("config");
+    if !root.is_dir() || !homes.within(&root) {
+        return None;
+    }
+    let at = root.join("rules").join(format!("{stem}.md"));
+    Some((root, at))
+}
+
+const RULE_HOMES: [RuleHome; 4] = [
+    RuleHome {
+        reader: "claude",
+        envelope: None,
+        place: claude_rule,
+    },
+    RuleHome {
+        reader: "copilot",
+        envelope: Some(COPILOT_ENVELOPE),
+        place: copilot_rule,
+    },
+    RuleHome {
+        reader: "gemini",
+        envelope: None,
+        place: gemini_rule,
+    },
+    RuleHome {
+        reader: "antigravity",
+        envelope: Some(ANTIGRAVITY_ENVELOPE),
+        place: antigravity_rule,
+    },
+];
+
+pub fn rule_stem(name: &str) -> Option<&str> {
+    let stem = name.strip_suffix(".md")?;
+    let fits = !stem.is_empty()
+        && stem.len() <= RULE_STEM_AT_MOST
+        && stem
+            .chars()
+            .all(|one| one.is_ascii_lowercase() || one.is_ascii_digit() || one == '-');
+    fits.then_some(stem)
+}
+
+fn shared_rule_landings(homes: &Homes, card: &Card) -> Vec<Landing> {
+    let Some(stem) = rule_stem(&card.name) else {
+        return Vec::new();
+    };
+    RULE_HOMES
+        .iter()
+        .filter_map(|home| {
+            let (root, at) = (home.place)(homes, stem)?;
+            Some(Landing {
+                envelope: home.envelope,
+                ..landing(home.reader, root, at)
+            })
+        })
+        .collect()
+}
+
 fn landings(homes: &Homes, readers: &Readers, card: &Card) -> Vec<Landing> {
     let detected = homes.detected();
+    if card.level == GLOBAL && card.kind == Kind::Rule {
+        return shared_rule_landings(homes, card);
+    }
     let Some(one) = assistant(&card.level) else {
         if card.level != GLOBAL || card.kind != Kind::Skill {
             return Vec::new();
@@ -423,11 +532,7 @@ fn landings(homes: &Homes, readers: &Readers, card: &Card) -> Vec<Landing> {
         return Vec::new();
     };
     target_of(homes, card)
-        .map(|(root, at)| Landing {
-            assistant: reader,
-            root,
-            at,
-        })
+        .map(|(root, at)| landing(reader, root, at))
         .into_iter()
         .collect()
 }
@@ -474,11 +579,7 @@ pub fn own(card: &Card, assistant: &str) -> bool {
 fn dedicated(homes: &Homes, card: &Card) -> Vec<Landing> {
     super::skill_readers::detected_dedicated(homes)
         .into_iter()
-        .map(|(assistant, root, skills)| Landing {
-            assistant,
-            root,
-            at: under(&skills, &card.name),
-        })
+        .map(|(assistant, root, skills)| landing(assistant, root, under(&skills, &card.name)))
         .collect()
 }
 
@@ -511,11 +612,7 @@ fn everywhere(homes: &Homes, detected: &[&'static Assistant], card: &Card) -> Ve
                 true => shared_skills::LEVEL,
                 false => id,
             })?;
-            Some(Landing {
-                assistant: id,
-                root,
-                at: under(&skills, &card.name),
-            })
+            Some(landing(id, root, under(&skills, &card.name)))
         })
         .collect()
 }
@@ -524,7 +621,20 @@ fn everywhere(homes: &Homes, detected: &[&'static Assistant], card: &Card) -> Ve
 pub struct Placed {
     pub target: Target,
     pub files: Vec<String>,
-    pub lead_in: Option<Target>,
+    pub lead_in: Option<Lead>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Lead {
+    pub target: Target,
+    pub line: String,
+    legacy: bool,
+}
+
+impl Lead {
+    pub fn key(&self) -> Option<&str> {
+        (!self.legacy).then_some(self.line.as_str())
+    }
 }
 
 pub fn wordless(piece: &agents::Admitted) -> bool {
@@ -875,9 +985,11 @@ pub fn placed(
             if !seen.insert((key.clone(), source)) {
                 continue;
             }
+            let envelope = one.envelope;
             let (placed, held) = out.entry(key).or_insert_with(|| {
                 let mut target = gate.target(ledger, one.root, one.at, one.assistant);
                 target.distro = homes.fence.is_some();
+                target.envelope = envelope;
                 let placed = Placed {
                     target,
                     files: Vec::new(),
@@ -899,11 +1011,15 @@ pub fn placed(
             if let Some(off) = paused_twin(homes, gate, ledger, &twins, &placed.files) {
                 placed.target.assistant = off;
             }
-            if placed.target.assistant == "gemini" && placed.target.at.ends_with(GEMINI_RULES) {
-                let at = placed.target.root.join(GEMINI_MEMORY);
-                let root = placed.target.root.clone();
-                placed.lead_in = Some(gate.target(ledger, root, at, "gemini"));
-            }
+            placed.lead_in = lead_of(&placed.target).map(|lead| Lead {
+                target: gate.target(
+                    ledger,
+                    lead.target.root.clone(),
+                    lead.target.at.clone(),
+                    "gemini",
+                ),
+                ..lead
+            });
             placed
         })
         .collect()
@@ -1040,7 +1156,32 @@ pub struct Reach {
     pub absent: Vec<&'static str>,
 }
 
+fn rule_reach(homes: &Homes, card: &Card) -> Reach {
+    let reached: BTreeSet<&'static str> = shared_rule_landings(homes, card)
+        .iter()
+        .map(|one| one.assistant)
+        .collect();
+    let antigravity = homes
+        .root("gemini")
+        .is_some_and(|root| root.join("config").is_dir())
+        .then_some("antigravity");
+    let missed = homes
+        .detected()
+        .iter()
+        .map(|one| one.id)
+        .chain(antigravity)
+        .filter(|id| !reached.contains(id))
+        .collect();
+    Reach {
+        missed,
+        ..Reach::default()
+    }
+}
+
 pub fn reach(homes: &Homes, readers: &Readers, card: &Card) -> Reach {
+    if card.kind == Kind::Rule && card.level == GLOBAL {
+        return rule_reach(homes, card);
+    }
     if card.kind != Kind::Skill {
         return Reach::default();
     }
@@ -1116,11 +1257,26 @@ pub fn agents_own(homes: &Homes, at: &Path) -> bool {
 }
 
 // Gemini reads Tisty's rules only through the line in its own file.
-pub fn lead_of(rules: &Target) -> Option<Target> {
-    (rules.assistant == "gemini" && rules.at == rules.root.join(GEMINI_RULES)).then(|| {
-        let mut lead = rules.clone();
-        lead.at = rules.root.join(GEMINI_MEMORY);
-        lead
+pub fn lead_of(rules: &Target) -> Option<Lead> {
+    if rules.assistant != "gemini" || rules.at.parent() != Some(rules.root.as_path()) {
+        return None;
+    }
+    let file = rules.at.file_name()?.to_str()?;
+    let legacy = file == GEMINI_RULES;
+    let shared = file
+        .strip_prefix(SHARED_GEMINI)
+        .and_then(rule_stem)
+        .is_some();
+    if !legacy && !shared {
+        return None;
+    }
+    let mut target = rules.clone();
+    target.at = rules.root.join(GEMINI_MEMORY);
+    target.envelope = None;
+    Some(Lead {
+        target,
+        line: format!("@{file}"),
+        legacy,
     })
 }
 
@@ -1128,15 +1284,24 @@ pub fn lead_in_line() -> String {
     format!("@{GEMINI_RULES}")
 }
 
+fn tisty_lead(line: &str) -> bool {
+    line.strip_prefix('@').is_some_and(|file| {
+        file == GEMINI_RULES
+            || file
+                .strip_prefix(SHARED_GEMINI)
+                .and_then(rule_stem)
+                .is_some()
+    })
+}
+
 pub fn memory_said(found: &agents::Found) -> bool {
     if found.assistant != "gemini" {
         return true;
     }
-    let lead = lead_in_line();
     std::fs::read_to_string(&found.at).map_or(true, |text| {
         text.lines()
             .map(|line| line.trim().trim_start_matches('\u{feff}'))
-            .any(|line| !line.is_empty() && line != lead)
+            .any(|line| !line.is_empty() && !tisty_lead(line))
     })
 }
 

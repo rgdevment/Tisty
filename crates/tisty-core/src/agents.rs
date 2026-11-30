@@ -64,6 +64,7 @@ pub enum Refused {
     Changed,
     NoSuchBackup,
     Foreign,
+    Fronted,
     Io(String),
 }
 
@@ -93,6 +94,9 @@ impl std::fmt::Display for Refused {
             Self::Changed => "the file changed while it was being written, so it was left alone",
             Self::NoSuchBackup => "there is no such backup",
             Self::Foreign => "Tisty did not write this file, so its own skill leaves it as it is",
+            Self::Fronted => {
+                "the rule starts with its own front matter, which this agent's heading would clash with"
+            }
             Self::Io(why) => why,
         };
         f.write_str(said)

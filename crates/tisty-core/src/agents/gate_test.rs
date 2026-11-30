@@ -1377,3 +1377,6 @@ fn a_distro_opens_its_readers_by_its_own_yes_and_never_by_the_one_of_this_comput
     );
     assert!(!gate.readers().contains("kiro"));
 }
+
+#[path = "gate_rules_test.rs"]
+mod rules_tests;

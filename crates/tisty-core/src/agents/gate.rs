@@ -176,6 +176,7 @@ impl Gate {
             pieces: Vec::new(),
             held,
             distro: false,
+            envelope: None,
         }
     }
 }
@@ -312,6 +313,9 @@ fn admitted(
     }
     if ledger.left(&kept.file) {
         return (Seen::DeclinedHere, None);
+    }
+    if card.level == super::GLOBAL && card.kind == Kind::Rule && !ledger.rule_taken(&kept.file) {
+        return (Seen::WaitingHere, None);
     }
     // Words another computer approved for this one wait here each time, whatever it took before.
     let let_in = kept.agreed_by.as_ref() == Some(*me)

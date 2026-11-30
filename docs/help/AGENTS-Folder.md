@@ -374,7 +374,16 @@ Tisty writes `~/.claude/CLAUDE.md` with those lines, and nothing more. If you ch
 Codex reads one rules file, `AGENTS.md`, and so does Gemini, `tisty-rules.md`. Cursor receives no rules: its own live in its settings, not in a file.
 
 > [!IMPORTANT]
-> **A rule whose level is `global` (`agent: global/rule/…`), from 1.49 or 1.50, stays there for you to read.** It has no file in any agent, so it is not written: you can read it, copy it or delete it. If you want it to keep reaching an agent, copy its text into a document in that agent's folder, which may also be inside Global (for example, a Claude rule in Global).
+> **A rule for all your agents (`agent: global/rule/<name>.md`)** shows in Global under **Rules › All your agents**. Each agent that reads rules from a folder gets its own file, with the same text:
+>
+> - Claude Code: `~/.claude/rules/<name>.md`.
+> - Copilot: `~/.copilot/instructions/<name>.instructions.md`. Copilot CLI reads it when it works with files.
+> - Gemini CLI: `~/.gemini/shared-<name>.md`, plus a line `@shared-<name>.md` that Tisty adds to `GEMINI.md`, one per rule.
+> - Antigravity: `~/.gemini/config/rules/<name>.md`, when that folder is already there.
+>
+> Copilot and Antigravity drop a rule with no heading of their own, so Tisty writes one there, always the same: `applyTo: "**"` for Copilot and `trigger: always_on` for Antigravity. It takes it away again when it reads the file back; if that heading changes outside, the file is asked about like any other change. A rule that starts with a `---` heading of its own does not go to those two, and the card says why. Codex, DeepSeek Harness and Cursor read no folder of rules: the card names them under **Not given to**. The name takes lowercase letters, digits and dashes, such as `code-style.md`. Antigravity reads up to 24,000 bytes of each rule, and the card warns past that.
+>
+> **A rule for all your agents from 1.49 or 1.50**, which nothing wrote until now, waits on each computer for **Apply here** before it reaches any agent.
 
 ### Adding rules to an agent
 
@@ -456,7 +465,7 @@ The skills you made in those folders stay theirs: Tisty does not bring them in a
 | **Cursor** | `~/.agents/skills/` | `~/.cursor/skills/` | None: its rules live in its settings |
 | **DeepSeek Harness** | `~/.agents/skills/` | `~/.agents/skills/` | its `AGENTS.md` |
 
-There is no shared folder for rules or hooks: each agent reads its own file, so Tisty writes Global's rules and its hooks into each one.
+There is no shared folder for rules or hooks: each agent reads its own file, so Tisty writes Global's rules and its hooks into each one. Antigravity reads `~/.gemini/GEMINI.md` but not the line `@tisty-rules.md` in it, so Gemini's own rules do not reach it; a rule for all your agents does, from its own folder.
 
 The `SKILL.md`'s own properties stay out of the text: its `name` is the card's name, its `description` sits under it in a quiet line, and the rest, such as `disable-model-invocation: true`, go in small rows of the facts box. The script is kept in a code block and written as is, without the block: the card's **Format** row names the script's kind, such as SH · LF, and a Markdown document says Markdown · LF.
 
@@ -917,7 +926,7 @@ Before, a document lived in **Claude**, **Codex** or **Global** for all computer
 - **While another computer is still on an earlier version**, nothing moves and the files stay as they are.
 - **If the file was changed outside**, it is left and asked about as always.
 - **On a computer still on 1.50.1**, you can edit another computer's document, but that text waits for your approval on the newer one.
-- **A rule whose level is `global` (`agent: global/rule/…`) from that time** stays in Global for you to read, copy or delete; it is no longer written to any agent.
+- **A rule whose level is `global` (`agent: global/rule/…`) from that time** waits on each computer for **Apply here**, and then reaches each agent that reads rules from a folder.
 
 ### To approve
 

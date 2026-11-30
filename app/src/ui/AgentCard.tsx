@@ -13,6 +13,8 @@ import SkillWhomChange from "./SkillWhomChange";
 import { useSharedRow } from "./sharedRow";
 import { type AgentShelf, type CardHands, type CardProps, useAgentCard } from "./useAgentCard";
 
+const SHARED_RULE_NAME = /^[a-z0-9-]{1,64}\.md$/;
+
 const KIND = {
   rule: "agentRule",
   skill: "agentSkill",
@@ -144,6 +146,12 @@ function Notices({ hands }: { hands: CardHands }) {
         />
       )}
       <TheirsNotes hands={hands} />
+      {doc.kind === "rule" && doc.level === "global" && !SHARED_RULE_NAME.test(doc.name) && (
+        <p className="mt-3 text-[12.5px] text-hue-amber">{t("agentRuleNameUnfit")}</p>
+      )}
+      {doc.places.some((one) => one.said.state === "fronted") && (
+        <p className="mt-3 text-[12.5px] text-soft">{t("agentFrontedSaid")}</p>
+      )}
       {doc.places
         .filter((one) => one.said.state === "held" && !one.theirs)
         .map((one) => (
@@ -183,7 +191,9 @@ export default function AgentCard({ card, shelf, body, onEarlier }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         <Pill tone="text-hue-purple bg-hue-purple/10">{t(KIND[doc.kind])}</Pill>
         {doc.kind !== "skill" && (
-          <Pill tone={assistantPill(doc.level)}>{doc.named ?? t("agentGlobal")}</Pill>
+          <Pill tone={assistantPill(doc.level)}>
+            {doc.named ?? t(doc.kind === "rule" ? "agentForAll" : "agentGlobal")}
+          </Pill>
         )}
         {state && (
           <Pill tone={STATE[state].tone} glyph={STATE[state].glyph}>

@@ -1543,6 +1543,7 @@ describe("an agent's document", () => {
       proposal: null,
       places: [],
       own: { about: null, fields: [], raw: null },
+      missed: [],
     };
   });
 

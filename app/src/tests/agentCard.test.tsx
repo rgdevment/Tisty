@@ -365,7 +365,7 @@ describe("an agent document's card", () => {
 
   it("never brings one assistant's file into a Global rule", () => {
     shown(card([place(OUTSIDE)], { level: "global", named: null }));
-    expect(screen.getByText("Global")).toBeTruthy();
+    expect(screen.getByText("All your agents")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Bring the change in" })).toBeNull();
     expect(screen.getByRole("button", { name: "Overwrite with Tisty" })).toBeTruthy();
   });
@@ -946,8 +946,13 @@ describe("the assistant's label on its card", () => {
   });
 
   it("paints Global in blue", () => {
-    shown(card([], { level: "global", named: null }));
+    shown(card([], { level: "global", named: null, kind: "memory" }));
     expect(screen.getByText("Global").className).toContain("text-hue-blue");
+  });
+
+  it("paints the rule for all agents in blue with its own word", () => {
+    shown(card([], { level: "global", named: null }));
+    expect(screen.getByText("All your agents").className).toContain("text-hue-blue");
   });
 });
 
@@ -1003,5 +1008,109 @@ describe("a skill folder of an agent's own", () => {
     shown(card([place({ state: "synced" })]));
     expect(screen.queryByText(/already has a skill of its own/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Write Tisty's/ })).toBeNull();
+  });
+});
+
+describe("the card of a rule for all your agents", () => {
+  const forAll = (places: Place[], more: Partial<AgentDoc> = {}) =>
+    card(places, { level: "global", named: null, name: "style.md", label: "style", ...more });
+  const at = (assistant: string, named: string, more: Partial<Place> = {}) =>
+    place({ state: "synced" }, { assistant, named, at: `/home/me/${assistant}/style.md`, ...more });
+
+  it("is labelled for all your agents and not Global", () => {
+    shown(forAll([at("claude", "Claude")]));
+    expect(screen.getByText("All your agents")).toBeTruthy();
+    expect(screen.queryByText("Global")).toBeNull();
+  });
+
+  it("names the agents that do not get it in amber", () => {
+    shown(forAll([at("claude", "Claude")], { missed: ["codex", "cursor"] }));
+    expect(screen.getByText("Not given to")).toBeTruthy();
+    expect(screen.getByText("codex, cursor").className).toContain("hue-amber");
+  });
+
+  it("draws no row of agents that do not get it when every agent does", () => {
+    shown(forAll([at("claude", "Claude")]));
+    expect(screen.queryByText("Not given to")).toBeNull();
+  });
+
+  it("notes only on Copilot's copy that Copilot CLI reads it when it works with files", () => {
+    shown(forAll([at("claude", "Claude"), at("copilot", "Copilot")]));
+    expect(screen.getAllByText("Copilot CLI reads it when it works with files")).toHaveLength(1);
+  });
+
+  it("adds no Copilot note to a rule of one agent", () => {
+    shown(card([at("copilot", "Copilot")], { level: "copilot", named: "Copilot" }));
+    expect(screen.queryByText("Copilot CLI reads it when it works with files")).toBeNull();
+  });
+
+  it("warns in red when Antigravity's copy passes the 24,000 bytes it reads", () => {
+    shown(forAll([at("antigravity", "Antigravity", { bytes: 24_001 })]));
+    expect(screen.getByText(/past the 24,000 bytes Antigravity reads/).className).toContain(
+      "hue-red",
+    );
+  });
+
+  it("does not warn at 24,000 bytes, on another agent's copy or on a skill", () => {
+    shown(forAll([at("antigravity", "Antigravity", { bytes: 24_000 })]));
+    expect(screen.queryByText(/24,000 bytes/)).toBeNull();
+    cleanup();
+    shown(forAll([at("claude", "Claude", { bytes: 90_000 })]));
+    expect(screen.queryByText(/24,000 bytes/)).toBeNull();
+    cleanup();
+    shown(
+      card([at("antigravity", "Antigravity", { bytes: 90_000 })], {
+        kind: "skill",
+        level: "global",
+      }),
+    );
+    expect(screen.queryByText(/24,000 bytes/)).toBeNull();
+  });
+
+  it("says in Spanish that Antigravity cuts what is past 24 000 bytes", () => {
+    adopt("es");
+    shown(forAll([at("antigravity", "Antigravity", { bytes: 30_000 })]));
+    expect(screen.getByText(/pasa los 24 000 bytes que lee Antigravity/)).toBeTruthy();
+    adopt("en");
+  });
+
+  it("shows a rule that starts with its own front matter as not for that agent, with the reason", () => {
+    shown(
+      forAll([
+        at("claude", "Claude"),
+        place({ state: "fronted" }, { assistant: "copilot", named: "Copilot", at: "/h/c.md" }),
+      ]),
+    );
+    expect(screen.getByText(/starts with its own front matter/)).toBeTruthy();
+  });
+
+  it("says nothing of front matter when no copy was refused for it", () => {
+    shown(forAll([at("claude", "Claude")]));
+    expect(screen.queryByText(/front matter/)).toBeNull();
+  });
+
+  it("warns in amber when the name cannot be written to any agent", () => {
+    shown(forAll([], { name: "Style.md" }));
+    expect(screen.getByText(/lowercase letters, digits and dashes/).className).toContain(
+      "hue-amber",
+    );
+  });
+
+  it("warns for a name with a space, too long or without .md, and not for a good one", () => {
+    for (const name of ["my style.md", "style.txt", `${"a".repeat(65)}.md`, "a/b.md"]) {
+      shown(forAll([], { name }));
+      expect(screen.getByText(/lowercase letters, digits and dashes/), name).toBeTruthy();
+      cleanup();
+    }
+    for (const name of ["style.md", "a-1.md", `${"a".repeat(64)}.md`]) {
+      shown(forAll([], { name }));
+      expect(screen.queryByText(/lowercase letters, digits and dashes/), name).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("gives the name warning to no rule of one agent", () => {
+    shown(card([], { name: "Style Guide.md" }));
+    expect(screen.queryByText(/lowercase letters, digits and dashes/)).toBeNull();
   });
 });

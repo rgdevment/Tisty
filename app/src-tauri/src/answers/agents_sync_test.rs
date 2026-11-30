@@ -1616,8 +1616,8 @@ fn a_ledger_from_an_earlier_build_marks_geminis_line_without_writing() {
     ledger.forget(&gemini);
     let kept = room.kept(".gemini/GEMINI.md");
     round_now(&room.session, &room.homes, &mut ledger);
-    assert!(ledger.led(&gemini));
-    assert!(Ledger::open(data, HERE).led(&gemini));
+    assert!(ledger.led(&gemini, None));
+    assert!(Ledger::open(data, HERE).led(&gemini, None));
     assert_eq!(room.kept(".gemini/GEMINI.md"), kept);
 }
 
@@ -1671,7 +1671,7 @@ fn a_line_an_earlier_build_put_in_and_the_person_took_out_stays_out() {
     let mut earlier = serde_json::to_value(&ledger).unwrap();
     earlier.as_object_mut().unwrap().remove("led");
     ledger = serde_json::from_value(earlier).unwrap();
-    assert!(!ledger.led(&gemini) && ledger.written(&gemini).is_some());
+    assert!(!ledger.led(&gemini, None) && ledger.written(&gemini).is_some());
     put(&gemini, "- remembered\n");
     let told = round_now(&room.session, &room.homes, &mut ledger);
     assert_eq!(room.read(".gemini/GEMINI.md"), "- remembered\n");
@@ -1809,7 +1809,7 @@ fn bringing_alone_writes_no_agent_file_and_leaves_nothing_that_writes_later() {
     for one in places::targets(&room.homes, &gate, &ledger) {
         assert!(agents::overwrite(&data, &mut ledger, &one.target).is_err());
         if let Some(lead) = &one.lead_in {
-            assert!(agents::lead_in(&data, &ledger, lead, &places::lead_in_line()).is_err());
+            assert!(agents::lead_in(&data, &ledger, &lead.target, &lead.line).is_err());
         }
     }
 
@@ -3051,3 +3051,6 @@ mod twins_tests;
 
 #[path = "agent_skills_test.rs"]
 mod skills_tests;
+
+#[path = "agents_shared_rules_test.rs"]
+mod shared_rules_tests;

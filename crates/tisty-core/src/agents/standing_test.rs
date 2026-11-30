@@ -44,6 +44,7 @@ impl Room {
             held: false,
             unproven: false,
             distro: false,
+            envelope: None,
         }
     }
 
@@ -1978,3 +1979,9 @@ fn a_distro_never_adopts_a_file_and_never_brings_a_change_in_even_with_consent()
     assert_eq!(bring(&room.ledger, &one, 0), Err(Refused::Held));
     assert_eq!(read(&one), "Changed inside the distro.\n");
 }
+
+#[path = "standing_envelope_test.rs"]
+mod envelope_tests;
+
+#[path = "standing_fence_test.rs"]
+mod fence_tests;

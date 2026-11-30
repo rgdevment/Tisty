@@ -337,3 +337,37 @@ describe("the agents with a skills folder of their own", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 });
+
+describe("the group of rules for all your agents", () => {
+  const FOR_ALL = { level: "global", named: "All your agents", docs: [doc("style")] };
+
+  it("is the first subheading under Rules and its rules follow", () => {
+    drawn(
+      {
+        ruleTargets: [CLAUDE],
+        rules: [{ level: "claude", named: "Claude", docs: [doc("a")] }, FOR_ALL],
+      },
+      { onNewRule: vi.fn() },
+    );
+    const sub = screen.getByText("All your agents", { selector: "li" });
+    expect(follows(screen.getByText("Rules"), sub)).toBe(true);
+    expect(follows(sub, screen.getByText("style"))).toBe(true);
+  });
+
+  it("makes the Rules heading even when no agent holds a rule of its own", () => {
+    drawn({ rules: [FOR_ALL] });
+    expect(screen.getByText("Rules")).toBeTruthy();
+    expect(screen.getByText("style")).toBeTruthy();
+  });
+
+  it("is not in the menu of the plus", async () => {
+    const onNewRule = vi.fn();
+    drawn({ ruleTargets: [CLAUDE, CODEX], rules: [FOR_ALL] }, { onNewRule });
+    fireEvent.click(screen.getByRole("button", { name: "New rule, for all your computers" }));
+    await screen.findByRole("menu");
+    expect(screen.getAllByRole("menuitem").map((one) => one.textContent)).toEqual([
+      "Claude",
+      "Codex",
+    ]);
+  });
+});

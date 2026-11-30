@@ -923,6 +923,23 @@ const words = {
   agentFileSize: ["Size", "Tamaño"],
   agentFileSizeFor: ["Size of {name}'s file", "Tamaño del archivo de {name}"],
   agentFileBackupsFor: ["Copies of {name}'s file", "Copias del archivo de {name}"],
+  agentFronted: ["Not for this agent", "No va a este agente"],
+  agentRuleNameUnfit: [
+    "A rule for all your agents is written only with a name of lowercase letters, digits and dashes, such as code-style.md: rename it to reach them.",
+    "Una regla para todos tus agentes se escribe solo con un nombre de minúsculas, números y guiones, como estilo-de-codigo.md: cámbiale el nombre para que les llegue.",
+  ],
+  agentFrontedSaid: [
+    "This rule starts with its own front matter, ---, so it does not go to Copilot or Antigravity: they need a heading of their own there. Copy its text into their settings if they need it.",
+    "Esta regla empieza con su propio encabezado, ---, así que no va a Copilot ni a Antigravity: ahí necesitan un encabezado propio. Copia su texto en sus ajustes si les hace falta.",
+  ],
+  agentCopilotFiles: [
+    "Copilot CLI reads it when it works with files",
+    "Copilot CLI la lee cuando trabaja con archivos",
+  ],
+  agentFileOverAntigravity: [
+    "{name} · past the 24,000 bytes Antigravity reads: it cuts the rest",
+    "{name} · pasa los 24 000 bytes que lee Antigravity: corta lo demás",
+  ],
   agentFileNearCap: [
     "{name} · close to the 32 KiB Codex reads",
     "{name} · cerca de los 32 KiB que lee Codex",

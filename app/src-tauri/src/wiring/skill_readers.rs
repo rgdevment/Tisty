@@ -105,7 +105,10 @@ pub fn detected_dedicated(homes: &Homes) -> Vec<(&'static str, PathBuf, PathBuf)
 pub fn dedicated_owner(homes: &Homes, at: &Path) -> Option<(&'static str, PathBuf)> {
     DEDICATED_SKILL_READERS.iter().find_map(|one| {
         one.roots(homes.home())
-            .find(|root| homes.within(root) && at.starts_with(root.join("skills")))
+            .find(|root| {
+                homes.within(root)
+                    && (at.starts_with(root.join("skills")) || at.starts_with(root.join("rules")))
+            })
             .map(|root| (one.id, root))
     })
 }
