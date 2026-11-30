@@ -209,11 +209,15 @@ jobs:
         run: node scripts/light-viewer.mjs
 
   engines:
-    name: the page writes the same in WebKit and Chromium
+    name: the page in WebKit and Chromium / ${{ matrix.part }}
     needs: changes
     if: needs.changes.outputs.window == 'true'
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [same, native, paced]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -228,13 +232,36 @@ jobs:
       - run: npx playwright install webkit chromium
         working-directory: app
       - run: cargo build -q -p tisty-markdown --example placing
-      - run: node app/scripts/engines.mjs
-      - run: node app/scripts/engines.mjs --native
-      - run: node app/scripts/engines-pace.mjs
-      - run: node app/scripts/engines-fuzz.mjs
-      - run: node app/scripts/engines-fuzz.mjs --native --seeds 8
-      - run: node app/scripts/engines-paper.mjs
-      - run: node app/scripts/engines-colons.mjs
+      - if: matrix.part == 'same'
+        run: node app/scripts/engines.mjs
+      - if: matrix.part == 'same'
+        run: node app/scripts/engines-paper.mjs
+      - if: matrix.part == 'native'
+        run: node app/scripts/engines.mjs --native
+      - if: matrix.part == 'native'
+        run: node app/scripts/engines-fuzz.mjs --native --seeds 8
+      - if: matrix.part == 'paced'
+        run: node app/scripts/engines-pace.mjs
+      - if: matrix.part == 'paced'
+        run: node app/scripts/engines-fuzz.mjs
+      - if: matrix.part == 'paced'
+        run: node app/scripts/engines-colons.mjs
+
+  engines-summed:
+    name: the page writes the same in WebKit and Chromium
+    if: always()
+    needs: [changes, engines]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every part ran in both engines, or the branch never touched the window
+        env:
+          LOOKED: ${{ needs.changes.result }}
+          WINDOW: ${{ needs.changes.outputs.window }}
+          RESULT: ${{ needs.engines.result }}
+        run: |
+          [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
+          [ "$RESULT" = "success" ] || { [ "$WINDOW" = "false" ] && [ "$RESULT" = "skipped" ]; }             || { echo "::error::the page in WebKit and Chromium ended as $RESULT"; exit 1; }
 
   engines-edge:
     name: the page writes as it should in Edge on Windows
