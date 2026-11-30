@@ -355,8 +355,15 @@ pub fn alone(kind: Kind) -> bool {
     kind == Kind::Copilot
 }
 
+pub fn refreshed(kind: Kind, text: &str, place: &Place) -> Option<String> {
+    written::refreshed(kind, text, place)
+}
+
 #[path = "factory_hooks.rs"]
 mod factory;
+
+#[path = "hooks_written.rs"]
+mod written;
 
 #[cfg(test)]
 #[path = "hooks_test.rs"]

@@ -288,7 +288,7 @@ impl Kind {
         Value::Object(all)
     }
 
-    fn held(self, entry: Entry, mut run: Value) -> Value {
+    pub fn held(self, entry: Entry, mut run: Value) -> Value {
         if self == Kind::Cursor && entry.moment == STOP {
             set(&mut run, "loop_limit", Value::Null);
         }

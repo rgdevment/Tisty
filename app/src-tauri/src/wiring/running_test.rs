@@ -259,3 +259,96 @@ fn a_command_windows_run_in_a_wrapper_leaves_the_hook_not_wholly_read() {
     assert!(!runs[0].all_read);
     assert_eq!(programs(text), ["/old/tisty"]);
 }
+
+fn standing_of(text: &str) -> Vec<Option<String>> {
+    found(text, &["stop"], &MARK)
+        .iter()
+        .map(|run| run.standing(text).map(str::to_string))
+        .collect()
+}
+
+#[test]
+fn an_entry_that_is_the_whole_element_stands_with_exactly_its_text() {
+    let flat = r#"{ "command": "/opt/tisty hook cursor stop", "timeout": 5 }"#;
+    let text = format!("{{ \"hooks\": {{ \"stop\": [ {flat} ] }} }}");
+    assert_eq!(standing_of(&text), [Some(flat.to_string())]);
+
+    let group = r#"{ "matcher": "x", "hooks": [ { "command": "/opt/tisty hook cursor stop" } ] }"#;
+    let text = format!("{{ \"hooks\": {{ \"stop\": [ {group} ] }} }}");
+    assert_eq!(standing_of(&text), [Some(group.to_string())]);
+}
+
+#[test]
+fn a_run_in_a_group_shared_with_a_hook_of_the_persons_does_not_stand() {
+    let group = r#"{ "hooks": [ { "command": "say done" }, { "command": "/opt/tisty hook cursor stop" } ] }"#;
+    let text = format!("{{ \"hooks\": {{ \"stop\": [ {group} ] }} }}");
+
+    assert_eq!(standing_of(&text), [None]);
+}
+
+#[test]
+fn an_element_of_the_person_beside_ours_does_not_stop_ours_from_standing() {
+    let ours = r#"{ "command": "/opt/tisty hook cursor stop" }"#;
+    let text =
+        format!("{{ \"hooks\": {{ \"stop\": [ {{ \"command\": \"say done\" }}, {ours} ] }} }}");
+
+    assert_eq!(standing_of(&text), [Some(ours.to_string())]);
+}
+
+#[test]
+fn two_copies_of_the_same_entry_each_stand() {
+    let ours = r#"{ "command": "/opt/tisty hook cursor stop" }"#;
+    let text = format!("{{ \"hooks\": {{ \"stop\": [ {ours}, {ours} ] }} }}");
+
+    assert_eq!(
+        standing_of(&text),
+        [Some(ours.to_string()), Some(ours.to_string())]
+    );
+}
+
+#[test]
+fn a_comment_between_the_group_and_its_run_leaves_it_not_standing() {
+    for group in [
+        r#"{ "hooks": [ /* mine */ { "command": "/opt/tisty hook cursor stop" } ] }"#,
+        r#"{ "hooks": [ { "command": "/opt/tisty hook cursor stop" } /* mine */ ] }"#,
+    ] {
+        let text = format!("{{ \"hooks\": {{ \"stop\": [ {group} ] }} }}");
+
+        assert_eq!(standing_of(&text), [None], "{group}");
+    }
+}
+
+#[test]
+fn a_comment_inside_the_run_stands_with_it_so_whoever_reads_it_sees_the_comment() {
+    let ours = r#"{ /* mine */ "command": "/opt/tisty hook cursor stop" }"#;
+    let text = format!("{{ \"hooks\": {{ \"stop\": [ {ours} ] }} }}");
+
+    assert_eq!(standing_of(&text), [Some(ours.to_string())]);
+}
+
+#[test]
+fn an_entry_under_another_root_stands_when_read_from_that_root() {
+    let ours = r#"{ "command": "/opt/tisty hook cursor stop" }"#;
+    let text = format!("{{ \"tisty\": {{ \"stop\": [ {ours} ] }} }}");
+    let under = Spoken {
+        mark: "hook cursor",
+        root: Some("tisty"),
+        posix: false,
+    };
+
+    let runs = found(&text, &["stop"], &under);
+
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].standing(&text), Some(ours));
+    assert!(found(&text, &["stop"], &MARK).is_empty());
+}
+
+#[test]
+fn an_entry_read_from_one_text_stands_nowhere_in_a_shorter_one() {
+    let ours = r#"{ "command": "/opt/tisty hook cursor stop" }"#;
+    let text = format!("{{ \"hooks\": {{ \"stop\": [ {ours} ] }} }}");
+    let runs = found(&text, &["stop"], &MARK);
+
+    assert_eq!(runs[0].standing("{}"), None);
+    assert_eq!(runs[0].standing("{ \"hooks\": { \"stop\": [ ] } }"), None);
+}

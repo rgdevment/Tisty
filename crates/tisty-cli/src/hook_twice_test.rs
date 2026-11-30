@@ -1,0 +1,360 @@
+use serde_json::{Value, json};
+
+use super::*;
+
+const SECOND: i128 = 1_000_000_000;
+const LET_IN: &str = "agent_id = \"dev_agent01\"\n";
+const CLIENTS: [Client; 10] = [
+    Client::ClaudeCode,
+    Client::Cursor,
+    Client::GeminiCli,
+    Client::Copilot,
+    Client::Codex,
+    Client::Antigravity,
+    Client::Qwen,
+    Client::Factory,
+    Client::OpenCode,
+    Client::Devin,
+];
+
+struct Home {
+    _tmp: tempfile::TempDir,
+    paths: Paths,
+}
+
+fn home(settings: &str) -> Home {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    std::fs::create_dir_all(paths.config_file().parent().unwrap()).unwrap();
+    std::fs::write(paths.config_file(), settings).unwrap();
+    Home { _tmp: tmp, paths }
+}
+
+fn registered() -> Home {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    tisty_core::agent::register(&paths).unwrap();
+    Home { _tmp: tmp, paths }
+}
+
+fn run(home: &Home, client: Client, moment: &str, heard: &Value, at: i128) -> Option<String> {
+    answered(
+        &home.paths,
+        client,
+        moment,
+        heard.to_string().as_bytes(),
+        at,
+    )
+}
+
+fn outside() -> std::path::PathBuf {
+    match cfg!(windows) {
+        true => std::path::PathBuf::from(r"X:\Nowhere\Person"),
+        false => std::path::PathBuf::from("/nowhere/person"),
+    }
+    .join("Docs")
+    .join("notes.md")
+}
+
+fn writes(tool: &str, field: &str) -> Value {
+    json!({
+        "session_id": "s1",
+        "tool_name": tool,
+        "tool_input": { field: outside().display().to_string(), "content": "x" },
+    })
+}
+
+fn runs_a_command(tool: &str) -> Value {
+    json!({
+        "session_id": "s1",
+        "tool_name": tool,
+        "tool_input": { "command": format!("echo x > \"{}\"", outside().display()) },
+        "cwd": outside().parent().unwrap().display().to_string(),
+    })
+}
+
+fn patches() -> Value {
+    let patch = format!(
+        "*** Begin Patch\n*** Add File: {}\n+hi\n*** End Patch",
+        outside().display()
+    );
+    json!({
+        "session_id": "s1",
+        "tool_name": "apply_patch",
+        "tool_input": { "command": patch },
+    })
+}
+
+fn antigravity_writes() -> Value {
+    json!({
+        "conversationId": "s1",
+        "toolCall": {
+            "name": "write_to_file",
+            "args": {
+                "TargetFile": outside().display().to_string(),
+                "CodeContent": "x",
+            },
+        },
+    })
+}
+
+#[test]
+fn a_start_run_twice_for_one_session_speaks_once_for_every_client() {
+    for client in CLIENTS {
+        let home = registered();
+        let start = json!({ "session_id": "s1", "source": "startup" });
+
+        let first = run(&home, client, "start", &start, 5 * SECOND);
+        let again = run(&home, client, "start", &start, 5 * SECOND);
+        let soon = run(&home, client, "start", &start, 20 * SECOND);
+
+        assert!(first.is_some(), "{client:?} first");
+        assert_eq!(again, None, "{client:?} same instant");
+        assert_eq!(soon, None, "{client:?} inside the half minute");
+    }
+}
+
+#[test]
+fn a_start_in_the_same_session_a_half_minute_later_speaks_again() {
+    let home = registered();
+    let start = json!({ "session_id": "s1", "source": "startup" });
+
+    let first = run(&home, Client::ClaudeCode, "start", &start, 5 * SECOND);
+    let later = run(&home, Client::ClaudeCode, "start", &start, 40 * SECOND);
+
+    assert!(first.is_some());
+    assert!(later.is_some());
+}
+
+#[test]
+fn a_start_without_a_session_claims_nothing_and_so_speaks_every_time_it_runs() {
+    let home = registered();
+    let start = json!({ "source": "startup" });
+
+    let first = run(&home, Client::ClaudeCode, "start", &start, 5 * SECOND);
+    let again = run(&home, Client::ClaudeCode, "start", &start, 5 * SECOND);
+
+    assert!(first.is_some());
+    assert_eq!(again, first);
+    assert!(
+        !home
+            .paths
+            .cache()
+            .join("turns")
+            .join("start-startup-0")
+            .exists()
+    );
+}
+
+#[test]
+fn a_start_twice_with_a_closed_door_says_nothing_either_time() {
+    let home = home("");
+    let start = json!({ "session_id": "s1" });
+
+    assert_eq!(
+        run(&home, Client::ClaudeCode, "start", &start, SECOND),
+        None
+    );
+    assert_eq!(
+        run(&home, Client::ClaudeCode, "start", &start, SECOND),
+        None
+    );
+}
+
+fn asks_before() -> Vec<(Client, Value)> {
+    vec![
+        (Client::ClaudeCode, writes("Write", "file_path")),
+        (Client::ClaudeCode, runs_a_command("Bash")),
+        (Client::Cursor, writes("Write", "file_path")),
+        (Client::GeminiCli, writes("write_file", "file_path")),
+        (Client::Copilot, writes("create", "file_path")),
+        (Client::Codex, patches()),
+        (Client::Antigravity, antigravity_writes()),
+        (Client::Qwen, writes("write_file", "file_path")),
+        (Client::Qwen, runs_a_command("run_shell_command")),
+        (Client::Factory, writes("Create", "file_path")),
+        (Client::Factory, runs_a_command("Execute")),
+        (Client::OpenCode, writes("write", "filePath")),
+        (Client::OpenCode, runs_a_command("bash")),
+        (Client::Devin, writes("write", "file_path")),
+        (Client::Devin, runs_a_command("exec")),
+    ]
+}
+
+#[test]
+fn a_before_run_twice_for_one_call_asks_once_for_every_client_that_asks() {
+    for (client, heard) in asks_before() {
+        let home = home(LET_IN);
+
+        let first = run(&home, client, "before", &heard, SECOND);
+        let again = run(&home, client, "before", &heard, SECOND);
+        let later = run(&home, client, "before", &heard, 2 * SECOND);
+
+        assert!(first.is_some(), "{client:?} {heard}");
+        assert_eq!(again, None, "{client:?} same instant");
+        assert_eq!(later, None, "{client:?} a moment later");
+    }
+}
+
+#[test]
+fn a_before_run_twice_inside_cursor_by_claude_codes_entry_says_nothing_and_claims_nothing() {
+    let home = home(LET_IN);
+    let mut inside = writes("Write", "file_path");
+    inside["cursor_version"] = json!("3.2");
+
+    assert_eq!(
+        run(&home, Client::ClaudeCode, "before", &inside, SECOND),
+        None
+    );
+    assert_eq!(
+        run(&home, Client::ClaudeCode, "before", &inside, SECOND),
+        None
+    );
+    assert_eq!(Session::of(home.paths.cache(), "s1").marks().asked, None);
+}
+
+fn pushes(tool: &str) -> Value {
+    json!({
+        "session_id": "s1",
+        "tool_name": tool,
+        "tool_input": { "command": "git push" },
+    })
+}
+
+#[test]
+fn a_shell_run_twice_after_a_push_asks_once_for_every_client_that_asks() {
+    for (client, tool) in [
+        (Client::ClaudeCode, "Bash"),
+        (Client::Devin, "exec"),
+        (Client::OpenCode, "bash"),
+    ] {
+        let home = home(LET_IN);
+        let heard = pushes(tool);
+
+        let first = run(&home, client, "shell", &heard, SECOND);
+        let again = run(&home, client, "shell", &heard, SECOND);
+        let later = run(&home, client, "shell", &heard, 2 * SECOND);
+
+        assert!(first.is_some(), "{client:?}");
+        assert_eq!(again, None, "{client:?} same instant");
+        assert_eq!(later, None, "{client:?} a moment later");
+    }
+}
+
+#[test]
+fn a_shell_run_by_a_client_that_cannot_be_told_after_a_command_says_nothing_either_time() {
+    for client in [
+        Client::Cursor,
+        Client::GeminiCli,
+        Client::Copilot,
+        Client::Codex,
+        Client::Antigravity,
+        Client::Qwen,
+        Client::Factory,
+    ] {
+        let home = home(LET_IN);
+        let heard = pushes("Bash");
+
+        assert_eq!(
+            run(&home, client, "shell", &heard, SECOND),
+            None,
+            "{client:?}"
+        );
+        assert_eq!(
+            run(&home, client, "shell", &heard, SECOND),
+            None,
+            "{client:?}"
+        );
+    }
+}
+
+#[test]
+fn a_shell_after_a_push_in_the_next_turn_asks_again_once() {
+    let home = home(LET_IN);
+    let heard = pushes("Bash");
+    let ending = json!({ "session_id": "s1", "stop_hook_active": false });
+
+    assert!(run(&home, Client::ClaudeCode, "shell", &heard, SECOND).is_some());
+    assert_eq!(
+        run(&home, Client::ClaudeCode, "shell", &heard, 2 * SECOND),
+        None
+    );
+    assert_eq!(
+        run(&home, Client::ClaudeCode, "stop", &ending, 20 * SECOND),
+        None
+    );
+
+    assert!(run(&home, Client::ClaudeCode, "shell", &heard, 40 * SECOND).is_some());
+    assert_eq!(
+        run(&home, Client::ClaudeCode, "shell", &heard, 41 * SECOND),
+        None
+    );
+}
+
+#[test]
+fn a_stop_run_twice_after_an_edit_hands_the_turn_back_once_for_every_client() {
+    for client in CLIENTS {
+        let home = home(LET_IN);
+        let heard = json!({ "session_id": "s1", "stop_hook_active": false });
+        let edit = json!({ "session_id": "s1" });
+        assert_eq!(run(&home, client, "edit", &edit, SECOND), None);
+
+        let first = run(&home, client, "stop", &heard, 20 * SECOND);
+        let again = run(&home, client, "stop", &heard, 20 * SECOND);
+        let soon = run(&home, client, "stop", &heard, 25 * SECOND);
+
+        assert!(first.is_some(), "{client:?} first");
+        assert_eq!(again, None, "{client:?} same instant");
+        assert_eq!(soon, None, "{client:?} seconds later");
+    }
+}
+
+#[test]
+fn a_stop_run_twice_with_nothing_edited_says_nothing_either_time() {
+    for client in CLIENTS {
+        let home = home(LET_IN);
+        let heard = json!({ "session_id": "s1", "stop_hook_active": false });
+
+        assert_eq!(
+            run(&home, client, "stop", &heard, 20 * SECOND),
+            None,
+            "{client:?}"
+        );
+        assert_eq!(
+            run(&home, client, "stop", &heard, 20 * SECOND),
+            None,
+            "{client:?}"
+        );
+    }
+}
+
+#[test]
+fn a_stop_run_twice_after_a_push_asks_once_and_never_hands_the_turn_back() {
+    let home = home(LET_IN);
+    let heard = json!({ "session_id": "s1", "stop_hook_active": false });
+    let published = pushes("Bash");
+    let asked = |at| run(&home, Client::Cursor, "stop", &heard, at);
+    let shelled = run(&home, Client::Cursor, "shell", &published, SECOND);
+    assert_eq!(shelled, None);
+
+    let first = asked(20 * SECOND);
+    let again = asked(20 * SECOND);
+
+    assert!(first.is_some());
+    assert_eq!(again, None);
+}
+
+#[test]
+fn the_same_edit_and_stop_in_another_session_are_not_silenced_by_the_first() {
+    let home = home(LET_IN);
+    for session in ["s1", "s2"] {
+        let edit = json!({ "session_id": session });
+        let stop = json!({ "session_id": session, "stop_hook_active": false });
+        run(&home, Client::ClaudeCode, "edit", &edit, SECOND);
+
+        assert!(
+            run(&home, Client::ClaudeCode, "stop", &stop, 20 * SECOND).is_some(),
+            "{session}"
+        );
+    }
+}
