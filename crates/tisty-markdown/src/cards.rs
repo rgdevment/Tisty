@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use crate::inline::escaped;
@@ -160,19 +161,123 @@ fn spanless(line: &str) -> String {
     out
 }
 
+fn unlinked(line: &str) -> String {
+    let bytes = line.as_bytes();
+    let escaped = escapes(bytes);
+    let squares = pairs(bytes, &escaped, b'[', b']');
+    let rounds = pairs(bytes, &escaped, b'(', b')');
+    let mut out = String::with_capacity(line.len());
+    let mut jumps: Vec<(usize, usize)> = Vec::new();
+    let mut from = 0;
+    let mut at = 0;
+    while at < bytes.len() {
+        if let Some(&(close, next)) = jumps.last()
+            && close <= at
+        {
+            jumps.pop();
+            out.push_str(&line[from..close.max(from)]);
+            at = next.max(at);
+            from = at;
+            continue;
+        }
+        let found = (bytes[at] == b'[' && !escaped[at])
+            .then(|| link(bytes, &squares, &rounds, at))
+            .flatten();
+        let Some((close, next)) = found else {
+            at += 1;
+            continue;
+        };
+        let pictured = at > 0 && bytes[at - 1] == b'!' && !escaped[at - 1];
+        out.push_str(&line[from..at - usize::from(pictured)]);
+        match pictured {
+            true => at = next,
+            false => {
+                jumps.push((close, next));
+                at += 1;
+            }
+        }
+        from = at;
+    }
+    out.push_str(&line[from..]);
+    out
+}
+
+fn escapes(bytes: &[u8]) -> Vec<bool> {
+    let mut escaped = vec![false; bytes.len()];
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'\\' && at + 1 < bytes.len() {
+            escaped[at + 1] = true;
+            at += 2;
+        } else {
+            at += 1;
+        }
+    }
+    escaped
+}
+
+fn pairs(bytes: &[u8], escaped: &[bool], opens: u8, shuts: u8) -> HashMap<usize, usize> {
+    let mut matched = HashMap::new();
+    let mut open = Vec::new();
+    for (at, &one) in bytes.iter().enumerate() {
+        if escaped[at] {
+            continue;
+        }
+        if one == opens {
+            open.push(at);
+        } else if one == shuts
+            && let Some(start) = open.pop()
+        {
+            matched.insert(start, at);
+        }
+    }
+    matched
+}
+
+fn link(
+    bytes: &[u8],
+    squares: &HashMap<usize, usize>,
+    rounds: &HashMap<usize, usize>,
+    open: usize,
+) -> Option<(usize, usize)> {
+    let close = *squares.get(&open)?;
+    let after = close + 1;
+    let end = match bytes.get(after)? {
+        b'(' => *rounds.get(&after)?,
+        b'[' => *squares.get(&after)?,
+        _ => return None,
+    };
+    Some((close, end + 1))
+}
+
 pub fn blurb(body: &str) -> String {
-    let joined = body
+    let body = body.trim_start_matches('\u{feff}');
+    let mut past = crate::front::span(body).map_or(0, |at| at.end);
+    let titled = crate::front::title(&body[..past]).is_some();
+    if crate::front::carded(&body[..past]) {
+        past += crate::front::span(&body[past..]).map_or(0, |at| at.end);
+    }
+    let lines = body[past..]
         .split('\n')
-        .skip(1)
-        .map(|line| {
-            spanless(line)
-                .trim_start_matches(|c: char| "#>*+-".contains(c) || c.is_whitespace())
-                .trim()
-                .to_string()
-        })
-        .filter(|line| !line.is_empty())
-        .collect::<Vec<_>>()
-        .join(" · ");
+        .skip_while(|line| line.trim().is_empty())
+        .skip(usize::from(!titled));
+    let mut said: Vec<String> = Vec::new();
+    let mut gathered = 0;
+    for line in lines {
+        if gathered > BLURB_UNITS {
+            break;
+        }
+        let flat = spanless(&unlinked(line))
+            .trim_start_matches(|c: char| "#>*+-".contains(c) || c.is_whitespace())
+            .trim()
+            .to_string();
+        if flat.is_empty() {
+            continue;
+        }
+        gathered += flat.encode_utf16().count() + 3;
+        said.push(flat);
+    }
+    let joined = said.join(" · ");
     let mut units = 0;
     joined
         .chars()
