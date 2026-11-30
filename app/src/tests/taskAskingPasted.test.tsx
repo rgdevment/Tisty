@@ -8,7 +8,9 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({ open: () => Promise.resolve(null) 
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, _args?: unknown, options?: { headers: Record<string, string> }) => {
-    if (cmd !== "attach_pasted") return Promise.resolve(null);
+    if (cmd !== "attach_pasted_part") return Promise.resolve(null);
+    if (options?.headers["x-abort"] === "1") return Promise.resolve("");
+    if (options?.headers["x-last"] !== "1") return Promise.resolve("");
     const name = decodeURIComponent(options?.headers["x-name"] ?? "");
     if (name === "roto.png") return Promise.reject({ code: "cannotRead", name });
     return Promise.resolve(`![${name}](${name})`);
@@ -43,7 +45,7 @@ describe("files pasted on a task's page", () => {
     const { result } = renderHook(() => useTaskAsks(papers, (said) => told.push(said)));
     const huge = new File(["x"], "enorme.mov");
     Object.defineProperty(huge, "size", { value: PASTED_UP_TO + 1 });
-    const read = vi.spyOn(huge, "arrayBuffer");
+    const read = vi.spyOn(huge, "slice");
     expect(await result.current.asking?.pasted?.([huge])).toBe("");
     expect(read).not.toHaveBeenCalled();
     expect(told).toHaveLength(1);

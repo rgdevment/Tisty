@@ -71,7 +71,9 @@ vi.mock("@tauri-apps/api/core", async () => ({
           return Promise.resolve(store.bodies[String(args?.id)] ?? "");
         case "attach":
           return Promise.resolve(`![${String(args?.path)}](${String(args?.path)})`);
-        case "attach_pasted": {
+        case "attach_pasted_part": {
+          if (options?.headers["x-abort"] === "1") return Promise.resolve("");
+          if (options?.headers["x-last"] !== "1") return Promise.resolve("");
           const name = decodeURIComponent(options?.headers["x-name"] ?? "");
           if (name === "roto.png") return Promise.reject({ code: "cannotRead", name });
           return Promise.resolve(`![${name}](${name})`);

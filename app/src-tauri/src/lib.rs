@@ -1064,7 +1064,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::tasks::steps_said,
         answers::tasks::discard,
         answers::attaching::attach,
-        answers::attaching::attach_pasted,
+        answers::pasting::attach_pasted_part,
         answers::attaching::served,
         answers::attaching::draws_heic,
         answers::attaching::copied,
@@ -1337,6 +1337,7 @@ pub fn run() {
         .on_window_event(window_event)
         .manage(OneAtATime::default())
         .manage(answers::attaching::Keeping::default())
+        .manage(answers::pasting::Uploads::default())
         .manage(answers::paging::Placing::default())
         .manage(answers::cards::Glimpses::default())
         .manage(answers::clouding::Consenting::default())

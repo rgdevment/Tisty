@@ -46,6 +46,7 @@ pub mod merging;
 pub mod paging;
 pub mod papers;
 pub mod parts;
+pub mod pasting;
 pub mod placing;
 pub mod printing;
 pub mod relocating;
