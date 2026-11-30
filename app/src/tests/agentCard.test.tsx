@@ -1034,14 +1034,23 @@ describe("the card of a rule for all your agents", () => {
     expect(screen.queryByText("Not given to")).toBeNull();
   });
 
-  it("notes only on Copilot's copy that Copilot CLI reads it when it works with files", () => {
+  it("notes only on Copilot's copy that Copilot CLI reads it when it works with files and to paste it in Copilot's own rule", () => {
     shown(forAll([at("claude", "Claude"), at("copilot", "Copilot")]));
-    expect(screen.getAllByText("Copilot CLI reads it when it works with files")).toHaveLength(1);
+    expect(
+      screen.getAllByText(
+        "Copilot CLI reads it when it works with files. To have it always, paste it in Copilot's own rule",
+      ),
+    ).toHaveLength(1);
+    expect(screen.getByText(/Copilot's own rule/)).toBeTruthy();
   });
 
   it("adds no Copilot note to a rule of one agent", () => {
     shown(card([at("copilot", "Copilot")], { level: "copilot", named: "Copilot" }));
-    expect(screen.queryByText("Copilot CLI reads it when it works with files")).toBeNull();
+    expect(
+      screen.queryByText(
+        "Copilot CLI reads it when it works with files. To have it always, paste it in Copilot's own rule",
+      ),
+    ).toBeNull();
   });
 
   it("warns in red when Antigravity's copy passes the 24,000 bytes it reads", () => {

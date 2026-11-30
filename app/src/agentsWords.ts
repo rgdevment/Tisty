@@ -933,8 +933,8 @@ const words = {
     "Esta regla empieza con su propio encabezado, ---, así que no va a Copilot ni a Antigravity: ahí necesitan un encabezado propio. Copia su texto en sus ajustes si les hace falta.",
   ],
   agentCopilotFiles: [
-    "Copilot CLI reads it when it works with files",
-    "Copilot CLI la lee cuando trabaja con archivos",
+    "Copilot CLI reads it when it works with files. To have it always, paste it in Copilot's own rule",
+    "Copilot CLI la lee cuando trabaja con archivos. Para tenerla siempre, pégala en la regla propia de Copilot",
   ],
   agentFileOverAntigravity: [
     "{name} · past the 24,000 bytes Antigravity reads: it cuts the rest",

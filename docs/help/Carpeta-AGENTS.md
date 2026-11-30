@@ -377,9 +377,9 @@ Codex lee un solo archivo de reglas, `AGENTS.md`, y Gemini también, `tisty-rule
 > **Una regla para todos tus agentes (`agent: global/rule/<nombre>.md`)** aparece en Global, en **Reglas › Todos tus agentes**. Cada agente que lee reglas de una carpeta recibe su propio archivo, con el mismo texto:
 >
 > - Claude Code: `~/.claude/rules/<nombre>.md`.
-> - Copilot: `~/.copilot/instructions/<nombre>.instructions.md`. Copilot CLI la lee cuando trabaja con archivos.
+> - Copilot: `~/.copilot/instructions/<nombre>.instructions.md`. Copilot CLI la lee cuando trabaja con archivos, como casi siempre en una sesión de código; para tenerla en toda sesión, pega además su texto en la regla propia de Copilot, `copilot-instructions.md`.
 > - Gemini CLI: `~/.gemini/shared-<nombre>.md`, más una línea `@shared-<nombre>.md` que Tisty suma a `GEMINI.md`, una por regla.
-> - Antigravity: `~/.gemini/config/rules/<nombre>.md`, cuando esa carpeta ya existe.
+> - Antigravity: `~/.gemini/config/rules/<nombre>.md`, cuando esa carpeta ya existe. Antigravity también lee `~/.gemini/GEMINI.md`, así que puede ver la regla una segunda vez por la línea `@`, sin que eso haga daño.
 >
 > Copilot y Antigravity descartan una regla sin un encabezado propio, así que Tisty les escribe uno, siempre el mismo: `applyTo: "**"` para Copilot y `trigger: always_on` para Antigravity. Lo vuelve a quitar al leer el archivo de vuelta; si ese encabezado cambia por fuera, el archivo se pregunta como cualquier otro cambio. Una regla que empieza con su propio encabezado `---` no va a esos dos, y la ficha dice por qué. Codex, DeepSeek Harness y Cursor no leen una carpeta de reglas: la ficha los nombra en **No la reciben**. El nombre lleva minúsculas, números y guiones, como `estilo-de-codigo.md`. Antigravity lee hasta 24 000 bytes de cada regla, y la ficha avisa si una los pasa.
 >

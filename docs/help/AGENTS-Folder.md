@@ -377,9 +377,9 @@ Codex reads one rules file, `AGENTS.md`, and so does Gemini, `tisty-rules.md`. C
 > **A rule for all your agents (`agent: global/rule/<name>.md`)** shows in Global under **Rules › All your agents**. Each agent that reads rules from a folder gets its own file, with the same text:
 >
 > - Claude Code: `~/.claude/rules/<name>.md`.
-> - Copilot: `~/.copilot/instructions/<name>.instructions.md`. Copilot CLI reads it when it works with files.
+> - Copilot: `~/.copilot/instructions/<name>.instructions.md`. Copilot CLI reads it when it works with files, as it almost always does in a coding session; to have it in every session, also paste its text in Copilot's own rule, `copilot-instructions.md`.
 > - Gemini CLI: `~/.gemini/shared-<name>.md`, plus a line `@shared-<name>.md` that Tisty adds to `GEMINI.md`, one per rule.
-> - Antigravity: `~/.gemini/config/rules/<name>.md`, when that folder is already there.
+> - Antigravity: `~/.gemini/config/rules/<name>.md`, when that folder is already there. Antigravity also reads `~/.gemini/GEMINI.md`, so it may see the rule a second time through the `@` line, which does no harm.
 >
 > Copilot and Antigravity drop a rule with no heading of their own, so Tisty writes one there, always the same: `applyTo: "**"` for Copilot and `trigger: always_on` for Antigravity. It takes it away again when it reads the file back; if that heading changes outside, the file is asked about like any other change. A rule that starts with a `---` heading of its own does not go to those two, and the card says why. Codex, DeepSeek Harness and Cursor read no folder of rules: the card names them under **Not given to**. The name takes lowercase letters, digits and dashes, such as `code-style.md`. Antigravity reads up to 24,000 bytes of each rule, and the card warns past that.
 >
