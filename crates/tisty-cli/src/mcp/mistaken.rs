@@ -43,6 +43,7 @@ fn reread(said: &mut Value, read: fn(&str) -> String) {
 fn by_its_id(said: &str) -> String {
     let said = said.trim();
     tisty_core::address::doc_asked(said)
+        .or_else(|| tisty_core::address::doc_linked(said))
         .unwrap_or(said)
         .to_string()
 }

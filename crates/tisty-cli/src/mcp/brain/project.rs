@@ -10,7 +10,7 @@ use super::SIFTS;
 
 const PARTS_BY_DEFAULT: u64 = 50;
 const PARTS_AT_MOST: u64 = 100;
-const BLOCKED: [&str; 2] = ["bloqueada:", "blocked:"];
+const BLOCKED: [&str; 3] = ["bloqueada:", "bloqueado:", "blocked:"];
 const NEXT_SHOWN: usize = 80;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

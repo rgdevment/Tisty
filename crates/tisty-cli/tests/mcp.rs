@@ -2680,13 +2680,15 @@ fn a_new_session_hears_what_moved_since_its_own_last_change_and_the_task_it_was_
     let said = back["result"]["content"][0]["text"].as_str().unwrap();
     assert!(
         said.starts_with(&format!(
-            "You last worked on \"renew the passport\" in the inbox [{id}], "
+            "Last open task an agent worked on here: \"renew the passport\" in the inbox [{id}], "
         )),
         "{said}"
     );
+    assert!(!said.contains("You last worked on"), "{said}");
+    assert!(!said.contains("`workspace_read` it."), "{said}");
     assert!(
         said.contains(
-            ": not started. `workspace_read` it. 2 task(s) and 0 document(s) moved since you were last here, "
+            ": not started. 2 task(s) and 0 document(s) moved since you were last here, "
         ),
         "{said}"
     );
@@ -2921,10 +2923,10 @@ fn a_task_said_done_is_not_offered_to_pick_up_and_no_older_one_stands_in() {
     let said = back["result"]["content"][0]["text"].as_str().unwrap();
     assert!(kept["last"].is_null(), "{kept}");
     assert!(
-        said.contains("The task you were last on, \"renew the passport\""),
+        said.contains("The task an agent here was last on, \"renew the passport\""),
         "{said}"
     );
-    assert!(said.contains("you said it is done"), "{said}");
+    assert!(said.contains("an agent said it is done"), "{said}");
 }
 
 #[test]

@@ -9,12 +9,12 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Modify or undo changes to an existing doc or task page. Prefer `patch` (`old` or `section`/`from`+`to`+`print`) over `rewrite`. `append` adds chronologically, under `under`, or to assistant notes (task ID) / Diary. `digest_task_notes` compacts assistant notes (<=6,000 chars).",
+  "description": "Change or undo an existing doc or task page; tables via `doc_edit_table`, task logs via `task_note`. Prefer `patch` (`old` or `section`/`from`+`to`+`print`) over `rewrite`. `append` adds at the end, under `under`, or to assistant notes (task ID)/Diary.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "content": {
-        "description": "New text for `patch` (\"\" deletes), `append`, `rewrite`, `compact`, `digest_task_notes`",
+        "description": "New text for every mode but `restore` (\"\" deletes in `patch`; <=6,000 for `digest_task_notes`)",
         "type": "string"
       },
       "doc": {
@@ -26,7 +26,7 @@ expression: tool
         "type": "boolean"
       },
       "even_if_more": {
-        "description": "For `restore`: revert past newer edits after inspecting them",
+        "description": "For `restore`: also undo newer edits, once read",
         "type": "boolean"
       },
       "from": {
@@ -38,7 +38,7 @@ expression: tool
         "type": "boolean"
       },
       "mode": {
-        "description": "Edit operation",
+        "description": "`digest_task_notes` compacts assistant notes",
         "enum": [
           "patch",
           "append",
@@ -54,7 +54,7 @@ expression: tool
         "type": "string"
       },
       "person_asked": {
-        "description": "For `compact`: user explicitly asked to compact a doc they began",
+        "description": "For `compact`: the person asked, on a doc they began",
         "type": "boolean"
       },
       "print": {

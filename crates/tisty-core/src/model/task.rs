@@ -240,6 +240,8 @@ pub struct Task {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stated_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stated_by: Option<crate::event::DeviceId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steps_moved_at: Option<Timestamp>,
 
     #[serde(default, skip_serializing_if = "Volume::is_empty")]
@@ -325,6 +327,7 @@ impl Task {
             for_person: false,
             created_via: None,
             stated_at: None,
+            stated_by: None,
             steps_moved_at: None,
             volume: Volume::default(),
         }

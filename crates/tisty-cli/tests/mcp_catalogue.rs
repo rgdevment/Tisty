@@ -221,6 +221,51 @@ fn the_handoff_keeps_the_brief_in_a_task_and_ends_with_a_line_to_paste() {
 }
 
 #[test]
+fn the_handoff_leaves_its_note_before_the_state() {
+    let said = rules(Some("handoff"));
+
+    let note = said.find("`task_note`").expect(&said);
+    let leave = said.find("Leave it").expect(&said);
+    assert!(note < leave, "{said}");
+    assert!(
+        said.contains("so the state stays the newest word"),
+        "{said}"
+    );
+    assert!(said.contains("«Bloqueado:»"), "{said}");
+}
+
+#[test]
+fn catching_up_says_the_last_task_may_be_another_session_s() {
+    let said = rules(Some("catch-up"));
+
+    assert!(said.contains("may be another session's"), "{said}");
+}
+
+#[test]
+fn the_instructions_name_the_plan_recipe() {
+    let said = ask(&[request("server/discover", &json!({}))]);
+    let text = said[0]["result"]["instructions"].as_str().unwrap();
+
+    assert!(text.contains("recipes `plan`"), "{text}");
+}
+
+#[test]
+fn the_guide_topic_names_the_plan_recipe() {
+    let said = ask(&[request("tools/list", &json!({}))]);
+    let guide = said[0]["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "workspace_guide")
+        .unwrap();
+    let topic = guide["inputSchema"]["properties"]["topic"]["description"]
+        .as_str()
+        .unwrap();
+
+    assert!(topic.contains("plan"), "{topic}");
+}
+
+#[test]
 fn catching_up_only_reads() {
     let said = rules(Some("catch-up"));
 
@@ -319,7 +364,6 @@ fn nothing_an_agent_is_handed_names_a_tool_that_moved() {
         "describe",
         "reschedule",
         "remind",
-        "plan",
         "unplan",
         "reword_step",
         "reword_note",
@@ -344,6 +388,14 @@ fn nothing_an_agent_is_handed_names_a_tool_that_moved() {
     assert!(
         named.is_empty(),
         "an agent is still pointed at {named:?}, which only answer that they moved"
+    );
+    let called: Vec<&str> = ["`plan` (", "`plan`(", "plan(", "call `plan`"]
+        .into_iter()
+        .filter(|form| said.contains(form))
+        .collect();
+    assert!(
+        called.is_empty(),
+        "an agent is still told to call the old plan tool: {called:?}"
     );
 }
 

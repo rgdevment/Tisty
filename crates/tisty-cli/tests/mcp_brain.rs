@@ -978,10 +978,9 @@ fn a_closed_task_has_no_stage_and_an_old_state_says_so() {
         "task_edit_steps",
         json!({ "action": "set_state", "task": task, "state": "Half written." }),
     );
-    talk.call(
-        "task_note",
-        json!({ "action": "add", "task": task, "body": "Decided: shorter." }),
-    );
+    served
+        .person()
+        .notes(task.parse().unwrap(), "Decided: shorter.");
 
     let open = talk.brain(json!({ "task": task }));
     served.person().closes(task.parse().unwrap());

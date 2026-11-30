@@ -385,10 +385,9 @@ fn what_tidying_reads_is_what_brain_answers() {
         "task_edit_steps",
         json!({ "action": "set_state", "task": task, "state": "Half bought." }),
     );
-    served.call(
-        "task_note",
-        json!({ "action": "add", "task": task, "body": "Decided: beans." }),
-    );
+    served
+        .person()
+        .notes(task.parse().unwrap(), "Decided: beans.");
 
     let listed = served.call("workspace_search", json!({ "folder": "Kitchen" }));
     let card = served.call("workspace_read", json!({ "doc": recipes, "view": "card" }));
