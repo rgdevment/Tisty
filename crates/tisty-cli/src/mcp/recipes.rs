@@ -8,8 +8,13 @@ reads: nothing is written, ticked or marked.
 it, `pressing` (overdue, due soon, today, late) and in `last` the open task you were on.
 2. Answer what was asked, from the parts that fit:
 - **What is pressing:** `pressing`, in its order, each with its `standing`.
-- **The latest:** `workspace_read` the task in `last`, or the one the person named: where it \
-stands, what was done last and what comes next.
+- **The latest:** `last` already says how far its task got and the first line of its state; \
+when that answers, say it and read nothing more. Otherwise `workspace_read` that task, or the one \
+the person named: where it stands, what was done last and what comes next.
+- **A document the task or the person names:** `workspace_read` with `view: \"card\"` first, \
+for its `gist`, its outline with each heading's `at` and its `print`; then only the `section` the \
+answer needs, or `workspace_search` with `mode: \"in_doc\"` and a `query` for a line. Reading one \
+again, send its `print`: unchanged, it says only so.
 - **What changed:** what moved, the person's apart from the agents'.
 - **Today or this week:** `workspace_search` with `scope: \"open\"`, `said_done: false` and \
 `date_to` today or six days on, worked out from today's date; what is late or overdue comes with \
@@ -88,7 +93,9 @@ proof.
 (`kind: \"rules\"`, `topic: \"documents\"`) says: dated, with its why, in the passage it belongs \
 to; one it replaces is struck through with the day it fell, never erased. If no document covers \
 the subject, keep the decision in the state and tell the person, rather than starting one. The \
-state says where.
+state says where. What you write there keeps its card an index: the passage you add sits under a \
+heading that names what it holds, so the next agent opens that one `section` rather than the \
+whole. The person's own headings and opening stay as they are.
 7. Change nothing else. Tell the person in a few lines what you left, and end with one line they \
 can paste in the other session: «Pick up the Tisty task \"its title\" in its list [its id]: \
 `workspace_read` it and go on from its state.» It is the one place an id goes, since the other \

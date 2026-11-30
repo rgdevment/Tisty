@@ -209,6 +209,11 @@ fn the_handoff_keeps_the_brief_in_a_task_and_ends_with_a_line_to_paste() {
     ] {
         assert!(said.contains(label), "{label}: {said}");
     }
+    assert!(said.contains("keeps its card an index"), "{said}");
+    assert!(
+        said.contains("The person's own headings and opening stay as they are"),
+        "{said}"
+    );
     assert!(!said.contains("```"), "{said}");
     assert!(said.contains("whole over the last"), "{said}");
     let last = said.lines().last().unwrap();
@@ -220,6 +225,9 @@ fn catching_up_only_reads() {
     let said = rules(Some("catch-up"));
 
     assert!(said.contains("It only reads"), "{said}");
+    for reads in ["view: \"card\"", "`print`", "in_doc"] {
+        assert!(said.contains(reads), "{reads}: {said}");
+    }
     for writes in ["task_edit_steps", "task_note", "task_resolve", "doc_edit"] {
         assert!(!said.contains(writes), "{writes}: {said}");
     }
