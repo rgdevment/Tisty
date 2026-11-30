@@ -45,6 +45,25 @@ fn sleeping() -> &'static str {
     }
 }
 
+fn warm_interpreter(dir: &std::path::Path) {
+    let ext = name().rsplit('.').next().unwrap();
+    let Ok((at, args)) = tisty_core::agents::hook_run::interpreter(ext) else {
+        panic!("no interpreter for {ext}");
+    };
+    let script = dir.join(format!("warm.{ext}"));
+    std::fs::write(&script, passing()).unwrap();
+    let out = Command::new(at)
+        .args(args)
+        .arg(&script)
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "warming the interpreter failed: {out:?}"
+    );
+}
+
 struct Home {
     home: TempDir,
 }
@@ -54,6 +73,7 @@ impl Home {
         let home = Self {
             home: tempfile::tempdir().unwrap(),
         };
+        warm_interpreter(home.home.path());
         home.person().begins("algo mio");
         home.person().lets_the_agent_in();
         home
@@ -142,9 +162,14 @@ fn silent(out: &Output) -> String {
     String::from_utf8_lossy(&out.stderr).to_string()
 }
 
+fn spoke(out: &Output) {
+    assert!(!out.stdout.is_empty(), "{out:?}");
+}
+
 fn denied(out: &Output) -> Value {
     assert!(out.status.success(), "{out:?}");
-    serde_json::from_slice(&out.stdout).unwrap()
+    serde_json::from_slice(&out.stdout)
+        .unwrap_or_else(|error| panic!("no JSON on stdout ({error}): {out:?}"))
 }
 
 #[test]
@@ -219,7 +244,7 @@ fn a_script_that_vanished_does_not_run_and_says_so() {
 fn with_the_door_closed_nothing_runs() {
     let home = Home::new();
     home.registers(denying(), Event::BeforeTool, &AGENTS, 30);
-    assert!(!home.hook("codex").stdout.is_empty());
+    spoke(&home.hook("codex"));
     home.person().shuts_the_agent_out();
     assert_eq!(silent(&home.hook("codex")), "");
 }
@@ -242,7 +267,7 @@ fn only_the_agents_a_hook_was_registered_with_hear_it() {
     let home = Home::new();
     home.registers(denying(), Event::BeforeTool, &["claude-code"], 30);
     assert_eq!(silent(&home.hook("codex")), "");
-    assert!(!home.hook("claude-code").stdout.is_empty());
+    spoke(&home.hook("claude-code"));
 }
 
 #[test]
@@ -255,7 +280,7 @@ fn a_claude_code_entry_inside_cursor_answers_as_cursor_unless_cursor_has_its_own
     home.registers(denying(), Event::BeforeTool, &["claude-code", "cursor"], 30);
     let said = silent(&home.hook_named(name(), "claude-code", in_cursor));
     assert_eq!(said, "");
-    assert!(!home.hook("cursor").stdout.is_empty());
+    spoke(&home.hook("cursor"));
 }
 
 #[test]
