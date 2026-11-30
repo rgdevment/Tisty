@@ -22,7 +22,7 @@ const lightViewer: Plugin = {
     if (process.env.VITEST || !httpServer) return;
     const own = await createServer({
       configFile: join(repository, "packages/tisty-light-viewer/vite.config.ts"),
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: "mpa",
     });
     server.middlewares.use((request, response, next) =>
