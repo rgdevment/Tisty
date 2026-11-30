@@ -68,6 +68,10 @@ impl Home {
     }
 
     fn registers(&self, script: &str, event: Event, agents: &[&str], timeout: u32) {
+        self.registers_as(name(), script, event, agents, timeout);
+    }
+
+    fn registers_as(&self, file: &str, script: &str, event: Event, agents: &[&str], timeout: u32) {
         let trigger = Trigger {
             event,
             tools: match event.on_tools() {
@@ -77,12 +81,12 @@ impl Home {
             timeout,
             agents: agents.iter().map(|one| (*one).to_string()).collect(),
         };
-        let body = hook_doc(name(), None, &trigger, script).unwrap();
+        let body = hook_doc(file, None, &trigger, script).unwrap();
         let (yes, bytes) = agents::yes_of(&body).unwrap();
         agents::keep_script(&self.data(), &yes, &bytes).unwrap();
         let here = tisty_core::machine::here().unwrap();
         let mut ledger = Ledger::open(&self.data(), &here);
-        ledger.register_hook("file-guard", yes);
+        ledger.register_hook(file, yes);
         ledger.keep(&self.data()).unwrap();
     }
 
@@ -305,6 +309,59 @@ fn a_script_that_outlasts_its_time_before_a_tool_is_let_through_and_says_so() {
             ),
             _ => assert_eq!(stdout, "", "{agent}"),
         }
+    }
+}
+
+fn late_in(home: &Home, hook: &str, session: Option<&str>) -> (String, String) {
+    let heard = match session {
+        Some(id) => json!({ "session_id": id }).to_string(),
+        None => "{}".to_string(),
+    };
+    let out = home.hook_named(hook, "claude-code", &heard);
+    assert!(out.status.success(), "{out:?}");
+    let stderr = String::from_utf8_lossy(&out.stderr).to_string();
+    assert!(stderr.contains(LATE_LINE), "{stderr}");
+    (String::from_utf8_lossy(&out.stdout).to_string(), stderr)
+}
+
+#[test]
+fn a_late_hook_tells_the_agent_once_per_session_and_hook_but_always_tells_stderr() {
+    let home = Home::new();
+    let other = format!("other-{}", name());
+    home.registers(sleeping(), Event::AfterTool, &["claude-code"], 1);
+    home.registers_as(&other, sleeping(), Event::AfterTool, &["claude-code"], 1);
+    let first = late_in(&home, name(), Some("s1"));
+    assert!(first.0.contains("did not finish within 1 s"), "{}", first.0);
+    let again = late_in(&home, name(), Some("s1"));
+    assert_eq!(again.0, "");
+    assert!(again.1.contains(name()), "{}", again.1);
+    let elsewhere = late_in(&home, name(), Some("s2"));
+    assert!(elsewhere.0.contains("did not finish"), "{}", elsewhere.0);
+    let another = late_in(&home, &other, Some("s1"));
+    assert!(another.0.contains(&other), "{}", another.0);
+    assert_eq!(late_in(&home, &other, Some("s1")).0, "");
+}
+
+#[test]
+fn a_late_hook_tells_the_agent_every_time_when_the_session_cannot_remember() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::AfterTool, &["claude-code"], 1);
+    let cache = home.home.path().join("cache");
+    std::fs::create_dir_all(&cache).unwrap();
+    std::fs::write(cache.join("turns"), "not a folder").unwrap();
+    for _ in 0..2 {
+        let said = late_in(&home, name(), Some("s1"));
+        assert!(said.0.contains("did not finish within 1 s"), "{}", said.0);
+    }
+}
+
+#[test]
+fn a_late_hook_without_a_session_tells_the_agent_every_time() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::AfterTool, &["claude-code"], 1);
+    for _ in 0..2 {
+        let said = late_in(&home, name(), None);
+        assert!(said.0.contains("did not finish within 1 s"), "{}", said.0);
     }
 }
 

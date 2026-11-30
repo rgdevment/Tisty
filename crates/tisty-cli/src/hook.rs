@@ -1,7 +1,7 @@
 mod asking;
 mod call;
 mod command;
-mod marks;
+pub(crate) mod marks;
 mod outside;
 mod places;
 pub(crate) mod said;

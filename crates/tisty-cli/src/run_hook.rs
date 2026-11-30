@@ -6,6 +6,7 @@ use tisty_core::Paths;
 use tisty_core::agents::{self, Event, HookYes, Ledger, hook_run};
 
 use crate::hook::Settings;
+use crate::hook::marks::Session;
 use crate::hook::said::{Client, Heard};
 
 const BEFORE_TOOL: &str = "before-tool";
@@ -71,7 +72,8 @@ fn answered(name: &str, agent: &str, heard: Vec<u8>) -> Option<String> {
         timeout: Duration::from_secs(u64::from(yes.timeout)),
     });
     match ran {
-        Ok(ran) if ran.timed_out => late(client, &yes.event, name, yes.timeout),
+        Ok(ran) if ran.timed_out => late(client, &yes.event, name, yes.timeout)
+            .filter(|_| first_late(&paths, &listened, name)),
         Ok(ran) if ran.blocks() && yes.event == BEFORE_TOOL => {
             Some(client.denied(&reason(name, &ran.said)))
         }
@@ -126,6 +128,15 @@ fn late(client: Client, event: &str, name: &str, seconds: u32) -> Option<String>
         Event::Start => Some(client.started(&stopped)),
         Event::Prompt | Event::Stop => None,
     }
+}
+
+fn first_late(paths: &Paths, heard: &Heard, name: &str) -> bool {
+    if heard.session().is_empty() {
+        return true;
+    }
+    let session = Session::of(paths.cache(), heard.session());
+    let key = format!("late-{name}");
+    session.claim(&key) || !session.claimed(&key)
 }
 
 fn told(name: &str, what: &str) {
