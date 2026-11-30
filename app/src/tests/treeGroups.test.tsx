@@ -134,7 +134,7 @@ describe("the groups of Global in the tree", () => {
     expect(screen.getByText("Reglas")).toBeTruthy();
     // The sub-heading of Global and the Claude folder inside this computer's; the root one is not drawn.
     expect(screen.getAllByText("Claude")).toHaveLength(2);
-    const global = screen.getByText("Global");
+    const global = screen.getByText("Todos tus equipos");
     const heading = screen.getByText("Reglas");
     const rule = screen.getByText("Horario");
     const follows = (a: Node, b: Node) =>
@@ -221,7 +221,7 @@ describe("the groups of Global in the tree", () => {
     expect(line.getAttribute("data-dot")).toBe("on");
     expect(container.querySelectorAll("[data-row=tisty-own]")).toHaveLength(1);
     fireEvent.click(line);
-    fireEvent.click(await screen.findByRole("button", { name: "Ajustar · Hooks" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ver en Agentes" }));
     expect(onHooks).toHaveBeenCalledTimes(1);
   });
 

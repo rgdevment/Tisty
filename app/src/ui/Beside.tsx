@@ -229,7 +229,7 @@ export default function Beside(props: Props) {
         { key: "all", label: t("everyPaper"), onPick: () => latest.current.onFolder?.(null) },
         ...trail.map((one) => ({
           key: one.id,
-          label: folderShown(one),
+          label: folderShown(one, trail),
           onPick: () => latest.current.onFolder?.(one.id),
         })),
       ],

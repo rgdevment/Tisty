@@ -37,6 +37,8 @@ export interface Place {
   readonly heldBy: readonly string[];
   readonly clash: boolean;
   readonly theirs: Theirs | null;
+  readonly readers: readonly string[];
+  readonly folder: string;
 }
 
 export interface Theirs {
@@ -107,6 +109,9 @@ export interface AgentDoc {
   readonly proposal: Proposal | null;
   readonly agreeing?: Agreeing | null;
   readonly own: OwnFront;
+  readonly missed: readonly string[];
+  readonly unasked: readonly string[];
+  readonly absent: readonly string[];
 }
 
 const LEVEL = /^[a-z0-9-]{1,40}$/;

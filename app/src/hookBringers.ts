@@ -1,7 +1,7 @@
 import type { Word } from "./locales";
 
 type Bringer = "plugin" | "extension";
-type Said = "pill" | "twice" | "ask" | "extras" | "mendGo" | "mendOut";
+type Said = "pill" | "twice" | "ask" | "extras" | "mendGo" | "mendOut" | "detail";
 
 const BY = new Map<string, Bringer>([
   ["claude-code", "plugin"],
@@ -16,6 +16,7 @@ const WORDS: Record<Bringer, Record<Said, Word>> = {
     extras: "extrasByPlugin",
     mendGo: "mendHooksGo",
     mendOut: "mendHooksOut",
+    detail: "wiredHooksBrought",
   },
   extension: {
     pill: "hooksPluggedExtension",
@@ -24,6 +25,7 @@ const WORDS: Record<Bringer, Record<Said, Word>> = {
     extras: "extrasByExtension",
     mendGo: "mendHooksGoExtension",
     mendOut: "mendHooksOutExtension",
+    detail: "wiredHooksBroughtExtension",
   },
 };
 
@@ -41,3 +43,6 @@ export const asksOf = (all: readonly { id: string }[]): Word[] => [
 export const BROUGHT_ELSEWHERE = ["hooksByPlugin", "hooksByExtension"];
 export const NOT_BROUGHT = ["hooksNotByPlugin", "hooksNotByExtension"];
 export const RECORDS_UNREAD = ["hooksRecordUnread", "hooksExtensionUnread"];
+
+export const connectedByPlugin = (e: unknown): boolean =>
+  (e as { code?: string } | null | undefined)?.code === "wiredByPlugin";

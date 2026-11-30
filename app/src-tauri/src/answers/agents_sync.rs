@@ -1122,10 +1122,36 @@ pub fn kept_side(
                 return Err(refused(agents::Refused::Unattributed));
             };
             let body = agents::bring(&ledger, &placed.target, 0).map_err(refused)?;
+            let twins = shared_skills::twins_of(&gated(session, &ledger), file);
             rewritten(session, file, &body)?;
+            rewritten_twins(session, &twins, file, &body, None)?;
         }
     }
     Ok(round_now(session, homes, &mut ledger))
+}
+
+pub(crate) fn rewritten_twins(
+    session: &mut Session,
+    twins: &BTreeSet<String>,
+    file: &str,
+    body: &str,
+    via: Option<String>,
+) -> Answer<()> {
+    let Ok(bytes) = agents::rendered(body) else {
+        return Ok(());
+    };
+    for twin in twins.iter().filter(|one| *one != file) {
+        let Ok(was) = tisty_core::docs::read(&session.paths.docs(), twin) else {
+            continue;
+        };
+        let Ok(now) = agents::brought(&was, &bytes) else {
+            continue;
+        };
+        if !tisty_core::docs::unchanged(&was, &now) {
+            rewritten_by(session, twin, &now, via.clone())?;
+        }
+    }
+    Ok(())
 }
 
 // The document's former words stay in its history, which is Tisty's side of the backup.

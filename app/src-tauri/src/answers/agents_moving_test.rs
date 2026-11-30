@@ -567,3 +567,64 @@ fn a_codex_skill_and_a_harness_skill_of_the_same_name_are_the_same_place() {
         &card_of("claude", "x/SKILL.md")
     ));
 }
+
+fn twin_skill_for_me(room: &mut Room, level: &str, said: &str) -> String {
+    let me = crate::answers::agents_homes::tests::me(room);
+    let body = agents::doc_of(level, Kind::Skill, "x/SKILL.md", said.as_bytes()).unwrap();
+    let mine = my_folder(room);
+    crate::answers::agents_homes::tests::mine_in(
+        room,
+        mine,
+        &agents::meant_for(&body, Some(&me)).unwrap(),
+    )
+}
+
+fn twins_room() -> Room {
+    let mut room = room();
+    std::fs::create_dir_all(room.home.join(".dsh")).unwrap();
+    room.bring(&[]);
+    room
+}
+
+#[test]
+fn a_skill_moved_beside_its_identical_twin_of_the_other_level_is_not_asked_about() {
+    for (mine_level, moved_level) in [("codex", "dsh"), ("dsh", "codex")] {
+        let mut room = twins_room();
+        twin_skill_for_me(&mut room, mine_level, "Body.\n");
+        let file = doc_here(&mut room, moved_level, Kind::Skill, "x/SKILL.md", "Body.\n");
+        let mine = my_folder(&room);
+
+        let moved = heres(&doc_moved(&room, &file, mine).unwrap());
+
+        assert!(
+            moved == [Here::Writes] || moved == [Here::Keeps],
+            "{mine_level}/{moved_level}: {moved:?}"
+        );
+    }
+}
+
+#[test]
+fn a_skill_moved_beside_a_twin_that_differs_in_a_byte_or_a_mark_still_asks() {
+    for (twin, moved) in [("Body.\n", "Bodz.\n"), ("Body.\n", "Body.")] {
+        let mut room = twins_room();
+        twin_skill_for_me(&mut room, "codex", twin);
+        let file = doc_here(&mut room, "dsh", Kind::Skill, "x/SKILL.md", moved);
+        let mine = my_folder(&room);
+
+        assert_eq!(
+            heres(&doc_moved(&room, &file, mine).unwrap()),
+            [Here::Asks],
+            "{moved:?}"
+        );
+    }
+}
+
+#[test]
+fn a_skill_moved_beside_a_document_of_the_same_level_still_asks() {
+    let mut room = twins_room();
+    twin_skill_for_me(&mut room, "codex", "Body.\n");
+    let file = doc_here(&mut room, "codex", Kind::Skill, "x/SKILL.md", "Body.\n");
+    let mine = my_folder(&room);
+
+    assert_eq!(heres(&doc_moved(&room, &file, mine).unwrap()), [Here::Asks]);
+}

@@ -137,7 +137,7 @@ export default function Folder({
   const pages = (id: string) => docs.filter((one) => one.pageOf === id).length;
   const folderName = (id: string | null) => {
     const one = folders.find((at) => at.id === id);
-    return one ? folderShown(one) : t("unfiled");
+    return one ? folderShown(one, folders) : t("unfiled");
   };
   const forgottenShown = allForgotten ? forgotten : forgotten.slice(0, FORGOTTEN_AT_A_GLANCE);
   const rolled = () => {
@@ -241,7 +241,7 @@ export default function Folder({
         />
       </span>
       <span className={`truncate font-medium ${ofAnother(one) ? "text-faint" : "text-ink"}`}>
-        {folderShown(one)}
+        {folderShown(one, folders)}
       </span>
       <span className="shrink-0 text-[11.5px] text-faint">
         {one.holds
@@ -307,7 +307,7 @@ export default function Folder({
                   onClick={() => onHere(up.id)}
                   className="cursor-pointer text-[11.5px] text-faint hover:text-soft"
                 >
-                  {folderShown(up)}
+                  {folderShown(up, folders)}
                 </button>
               </span>
             ))}
@@ -344,7 +344,7 @@ export default function Folder({
                   <Glyph name="inbox" className="h-[19px] w-[19px]" />
                 )}
               </span>
-              {folder ? folderShown(folder) : t("unfiled")}
+              {folder ? folderShown(folder, folders) : t("unfiled")}
             </button>
           </h1>
           {(stage === "brought" || stage === "syncs") && <AgentsRefresh />}
@@ -389,7 +389,10 @@ export default function Folder({
                 <button
                   type="button"
                   onClick={() => fold(one.id)}
-                  aria-label={fill(closed ? "openFolder" : "closeFolder", folderShown(one))}
+                  aria-label={fill(
+                    closed ? "openFolder" : "closeFolder",
+                    folderShown(one, folders),
+                  )}
                   aria-expanded={!closed}
                   aria-controls={`holds-${one.id}`}
                   className="grid h-5 w-3 shrink-0 cursor-pointer place-items-center rounded-md text-[9px] text-faint hover:text-ink"

@@ -29,6 +29,7 @@ import {
   KIND_GLYPH,
   type SkillGroup,
   useAgentRows,
+  whomOf,
 } from "./agentRows";
 import {
   type Carried,
@@ -685,7 +686,7 @@ export default function Tree({
           </span>
         </span>
         <span className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pl-1.5 text-[13px] text-faint">
-          <span className="truncate">{folderShown(folder)}</span>
+          <span className="truncate">{folderShown(folder, papers.folders)}</span>
           <span className="ml-auto shrink-0 pr-1 text-[10.5px] opacity-0 transition-opacity group-hover/row:opacity-100 motion-reduce:transition-none">
             {t("folderTrace")}
           </span>
@@ -871,6 +872,9 @@ export default function Tree({
             }`}
           >
             <span className="truncate">{worn.rest}</span>
+            {row?.kind === "skill" && !inGroup && whomOf(row) && (
+              <span className="ml-auto shrink-0 pl-2 text-[11.5px] text-faint">{whomOf(row)}</span>
+            )}
             {doc.gone && (
               <span title={t("goneDoc")} className="shrink-0 text-[9px] text-urgent">
                 ⚠
@@ -975,7 +979,8 @@ export default function Tree({
           >
             <span className="truncate">{group.label}</span>
             <span className="ml-auto shrink-0 pl-2 text-[11.5px] text-faint">
-              {fill("agentsSkillFiles", String(group.docs.length))}
+              {whomOf(agentRows.get(group.docs[0]?.file ?? "")) ??
+                fill("agentsSkillFiles", String(group.docs.length))}
             </span>
           </button>
         </div>
@@ -1136,13 +1141,18 @@ export default function Tree({
     const isRoot = folder.id === root;
     // Nothing brought yet: the row opens the first time instead of an empty folder.
     const dim = isRoot && stage === "unbrought";
-    const shown = folderShown(folder);
+    const shown = folderShown(folder, papers.folders);
     const kids = drawnUnder(folder.id);
     const papersIn = inside(folder.id);
     const global = holdsTistySkills(folder, papers.folders);
     const theirs = ofAnother(folder);
     return (
-      <li key={folder.id} className={folder.away || theirs ? "relative text-faint" : "relative"}>
+      <li
+        key={folder.id}
+        className={`relative${folder.away || theirs ? " text-faint" : ""}${
+          folder.agents?.computer && folder.agents.mine ? " mt-2 border-t border-hair pt-2" : ""
+        }`}
+      >
         <div
           data-drop={folder.away ? undefined : folder.id}
           data-drop-kind="folder"
@@ -1273,7 +1283,7 @@ export default function Tree({
 
   // The state the sidebar shows by colour alone is said in words to whoever cannot see it.
   const folderSaid = (folder: Folded) => {
-    const shown = folderShown(folder);
+    const shown = folderShown(folder, papers.folders);
     if (lifted?.id === folder.id) return fill("liftedIs", shown);
     if (folder.id !== root) return shown;
     if (stage === "unbrought") return `${shown} — ${t("agentsUnbroughtSaid")}`;

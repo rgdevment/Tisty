@@ -351,6 +351,8 @@ const KNOWN = [
   "hooksNotByPlugin",
   "hooksRecordUnread",
   "hooksByExtension",
+  "wiredByPlugin",
+  "wiredRecordUnread",
   "hooksNotByExtension",
   "hooksExtensionUnread",
   "hooksApart",

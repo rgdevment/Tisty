@@ -6,8 +6,8 @@ import { addExtras, mendOne } from "../agentsMending";
 import type { Agent, Wired } from "../core";
 import { adopt, fill, t } from "../locales";
 import { ownOf } from "../tistyOwn";
-import Hooking from "../ui/Hooking";
-import MendAsk, { ExtrasTicks, JoinAsk, PluginSaid } from "../ui/MendAsk";
+import { HooksNotes, HooksPart } from "../ui/Hooking";
+import MendAsk, { CompleteAsk, ExtrasTicks, JoinAsk, PluginSaid } from "../ui/MendAsk";
 import { TistyOwnCard } from "../ui/TistyOwn";
 import { knownFor, lostOne, skillsFor, strayHooks, wiredOne } from "./knownFor";
 
@@ -48,8 +48,15 @@ beforeEach(() => {
   ipc.answer = () => Promise.resolve(null);
 });
 
-const hooking = (one: Wired) =>
-  render(<Hooking one={one} held={false} onHook={() => {}} onFix={() => {}} />);
+const hooking = (one: Wired, onHook: (one: Wired, on: boolean) => void = () => {}) =>
+  render(
+    <>
+      <ul>
+        <HooksPart one={one} paused={false} />
+      </ul>
+      <HooksNotes one={one} held={false} onHook={onHook} />
+    </>,
+  );
 
 describe("the hooks row says who brings the hooks", () => {
   it.each([
@@ -58,6 +65,14 @@ describe("the hooks row says who brings the hooks", () => {
   ] as const)("shows the pill of %#", (one, word) => {
     hooking(one);
     expect(screen.getByText(t(word))).toBeTruthy();
+  });
+
+  it("says in the detail who brings them", () => {
+    const { unmount } = hooking(claude({ plugged: true }));
+    expect(screen.getByText(t("wiredHooksBrought"))).toBeTruthy();
+    unmount();
+    hooking(gemini({ plugged: true }));
+    expect(screen.getByText(t("wiredHooksBroughtExtension"))).toBeTruthy();
   });
 
   it("shows no pill when nothing brings them", () => {
@@ -77,37 +92,46 @@ describe("the hooks row says who brings the hooks", () => {
     expect(screen.queryByText(t("hooksTwice"))).toBeNull();
   });
 
+  it("offers to take Tisty's own out when they run twice", async () => {
+    const onHook = vi.fn();
+    const one = gemini({ plugged: true, on: true });
+    hooking(one, onHook);
+    await userEvent.click(screen.getByRole("button", { name: t("wiredHooksOut") }));
+    expect(onHook).toHaveBeenCalledWith(one, false);
+  });
+
   it("does not say twice when they are not on beside the extension's", () => {
     hooking(gemini({ plugged: true, on: false }));
     expect(screen.queryByText(t("hooksTwiceExtension"))).toBeNull();
+    expect(screen.queryByRole("button", { name: t("wiredHooksOut") })).toBeNull();
   });
 
   it("offers no knob while the extension brings them and none is on", () => {
     hooking(gemini({ plugged: true }));
     expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("tells before turning on that Gemini's extensions are read, and Claude's plugin records", async () => {
-    const { unmount } = hooking(gemini());
-    await userEvent.click(screen.getByRole("switch"));
-    const said = screen.getByText(new RegExp(t("hooksAskExtension").slice(0, 30)));
-    expect(said.textContent).toContain(fill("hooksAsk", GEMINI_AT));
-    expect(said.textContent).toContain(t("hooksAskExtension"));
-    expect(said.textContent).not.toContain(t("hooksAskPlugin"));
+  it("tells before completing that Gemini's extensions are read, and Claude's plugin records", () => {
+    const { unmount } = render(
+      <CompleteAsk one={gemini()} hooks held={false} onYes={() => {}} onNo={() => {}} />,
+    );
+    expect(screen.getByText(t("hooksAskExtension"))).toBeTruthy();
+    expect(screen.getByText(fill("hooksAsk", GEMINI_AT))).toBeTruthy();
+    expect(screen.queryByText(t("hooksAskPlugin"))).toBeNull();
     unmount();
 
-    hooking(claude());
-    await userEvent.click(screen.getByRole("switch"));
-    const plugin = screen.getByText(new RegExp(t("hooksAskPlugin").slice(0, 30)));
-    expect(plugin.textContent).toContain(t("hooksAskPlugin"));
-    expect(plugin.textContent).not.toContain(t("hooksAskExtension"));
+    render(<CompleteAsk one={claude()} hooks held={false} onYes={() => {}} onNo={() => {}} />);
+    expect(screen.getByText(t("hooksAskPlugin"))).toBeTruthy();
+    expect(screen.queryByText(t("hooksAskExtension"))).toBeNull();
   });
 
-  it("adds no line to an agent that has no plugin or extension", async () => {
-    hooking(wiredOne("cursor", { name: "Cursor", hooks: { on: false, at: "/c.json" } }));
-    await userEvent.click(screen.getByRole("switch"));
-    const said = screen.getByText(new RegExp(fill("hooksAsk", "/c.json").slice(0, 20)));
-    expect(said.textContent).toBe(fill("hooksAsk", "/c.json"));
+  it("adds no line to an agent that has no plugin or extension", () => {
+    const one = wiredOne("cursor", { name: "Cursor", hooks: { on: false, at: "/c.json" } });
+    render(<CompleteAsk one={one} hooks held={false} onYes={() => {}} onNo={() => {}} />);
+    expect(screen.getByText(fill("hooksAsk", "/c.json"))).toBeTruthy();
+    expect(screen.queryByText(t("hooksAskPlugin"))).toBeNull();
+    expect(screen.queryByText(t("hooksAskExtension"))).toBeNull();
   });
 
   it("says it in Spanish too", () => {
@@ -188,7 +212,7 @@ describe("the asks before a fix or a join", () => {
     expect(screen.queryByText(t("hooksAskPlugin"))).toBeNull();
   });
 
-  it("lists the lines of both in the join ask, and leaves out an agent whose hooks are brought", () => {
+  it("lists the lines of both in the join ask, also for an agent whose hooks are brought", () => {
     const { unmount } = render(
       <JoinAsk all={[claude(), gemini()]} held={false} onYes={() => {}} onNo={() => {}} />,
     );
@@ -205,7 +229,7 @@ describe("the asks before a fix or a join", () => {
       />,
     );
     expect(screen.getByText(t("hooksAskPlugin"))).toBeTruthy();
-    expect(screen.queryByText(t("hooksAskExtension"))).toBeNull();
+    expect(screen.getByText(t("hooksAskExtension"))).toBeTruthy();
   });
 });
 
@@ -218,7 +242,6 @@ const ownCard = (agents: Wired[]) => {
       own={ownOf({ agent: door, agents, skills })}
       skills={skills}
       known={knownFor({ agent: door, agents })}
-      onSkills={vi.fn()}
       onHooks={vi.fn()}
       onClose={vi.fn()}
     />,
@@ -226,20 +249,12 @@ const ownCard = (agents: Wired[]) => {
 };
 
 describe("the card of Tisty's own parts", () => {
-  it("tells, before it turns the hooks on, what it reads for Claude and for Gemini", async () => {
+  it("only summarises: it asks nothing about what it reads for Claude or Gemini", () => {
     ownCard([claude(), gemini()]);
-    await userEvent.click(screen.getByRole("button", { name: "Turn on what's missing" }));
-
-    expect(screen.getByText(t("hooksAskPlugin"))).toBeTruthy();
-    expect(screen.getByText(t("hooksAskExtension"))).toBeTruthy();
-  });
-
-  it("tells only Gemini's when only Gemini's hooks are missing", async () => {
-    ownCard([claude({ on: true }), gemini()]);
-    await userEvent.click(screen.getByRole("button", { name: "Turn on what's missing" }));
-
-    expect(screen.getByText(t("hooksAskExtension"))).toBeTruthy();
     expect(screen.queryByText(t("hooksAskPlugin"))).toBeNull();
+    expect(screen.queryByText(t("hooksAskExtension"))).toBeNull();
+    expect(screen.queryByRole("button", { name: /Turn on/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "See in Agents" })).toBeTruthy();
   });
 });
 
@@ -353,5 +368,18 @@ describe("adding the hooks of Gemini CLI", () => {
       wrote: true,
     });
     expect(within(document.body).queryByText("x")).toBeNull();
+  });
+});
+
+describe("the parts view of a join", () => {
+  it("shows what is read once, outside the ticks, and the hooks tick does not repeat it", async () => {
+    render(<JoinAsk all={[claude()]} held={false} onYes={() => {}} onNo={() => {}} />);
+    await userEvent.click(screen.getByRole("button", { name: "Choose by parts" }));
+
+    const lines = screen.getAllByText(t("hooksAskPlugin"));
+    expect(lines).toHaveLength(1);
+    expect(lines[0].closest("label")).toBeNull();
+    expect(lines[0].closest("[role=checkbox]")).toBeNull();
+    expect(screen.getByRole("checkbox")).toBeTruthy();
   });
 });

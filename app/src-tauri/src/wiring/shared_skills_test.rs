@@ -223,3 +223,50 @@ fn tistys_own_skills_are_never_taken_for_twins() {
     );
     assert!(alike(&gate).is_empty());
 }
+
+fn twin_ids(docs: &[(String, String)], of: &str) -> Vec<String> {
+    let ledger = consented();
+    let gated = gated(&ledger, docs);
+    let ids: Vec<String> = twins_of(&gated.gate, gated.id(of)).into_iter().collect();
+    let mut named: Vec<String> = gated.named(&ids).into_iter().map(str::to_string).collect();
+    named.sort();
+    named
+}
+
+#[test]
+fn the_twins_of_a_file_are_only_the_documents_of_its_name_in_both_levels() {
+    let docs = files(&[
+        ("ca", "codex", "x/SKILL.md", "Body\n"),
+        ("cb", "codex", "x/scripts/a.py", "print(1)\n"),
+        ("da", "dsh", "x/SKILL.md", "Body\n"),
+        ("db", "dsh", "x/scripts/a.py", "print(1)\n"),
+    ]);
+    assert_eq!(twin_ids(&docs, "ca"), ["ca", "da"]);
+    assert_eq!(twin_ids(&docs, "da"), ["ca", "da"]);
+    assert_eq!(twin_ids(&docs, "db"), ["cb", "db"]);
+}
+
+#[test]
+fn a_file_whose_twin_differs_has_no_twins() {
+    let docs = files(&[
+        ("ca", "codex", "x/SKILL.md", "Body\n"),
+        ("da", "dsh", "x/SKILL.md", "Other\n"),
+    ]);
+    assert!(twin_ids(&docs, "ca").is_empty());
+    assert!(twin_ids(&docs, "da").is_empty());
+}
+
+#[test]
+fn twins_lists_each_identical_group_once_and_leaves_out_the_different_ones() {
+    let ledger = consented();
+    let docs = files(&[
+        ("ca", "codex", "x/SKILL.md", "Body\n"),
+        ("da", "dsh", "x/SKILL.md", "Body\n"),
+        ("cb", "codex", "y/SKILL.md", "One\n"),
+        ("db", "dsh", "y/SKILL.md", "Two\n"),
+    ]);
+    let gated = gated(&ledger, &docs);
+    let groups = twins(&gated.gate);
+    assert_eq!(groups.len(), 1, "{groups:?}");
+    assert_eq!(groups[0].len(), 2);
+}

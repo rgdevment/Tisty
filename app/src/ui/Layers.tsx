@@ -236,7 +236,7 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
                   "newFolderIn",
                   papers.folders
                     .filter((one) => one.id === makingFolder.into)
-                    .map(folderShown)[0] ?? "",
+                    .map((one) => folderShown(one))[0] ?? "",
                 )
               : t("newFolder")
           }

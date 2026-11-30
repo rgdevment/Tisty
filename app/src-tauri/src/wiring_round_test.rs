@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::process::Command;
 
 use serde_json::{Value, json};
@@ -5,6 +6,8 @@ use serde_json::{Value, json};
 use super::*;
 
 const CHILD: &str = "wiring::round_tests::hooks_round_child";
+const ACTING: &str = "wiring::round_tests::acting_child";
+const ACT: &str = "TISTY_ROUND_ACT";
 const SANDBOX: &str = "TISTY_ROUND_SANDBOX";
 const PLUGIN_READ: &str = "TISTY_ROUND_PLUGIN_READ";
 const COMMAND: &str = "/opt/tisty";
@@ -16,6 +19,13 @@ const MOVED: [&str; 6] = [
     "DSH_HOME",
     "GEMINI_CLI_HOME",
 ];
+
+fn readable(on: bool) -> BTreeSet<&'static str> {
+    match on {
+        true => bringers().collect(),
+        false => BTreeSet::new(),
+    }
+}
 
 fn client(id: &str) -> Client {
     catalog::all().into_iter().find(|it| it.id == id).unwrap()
@@ -164,13 +174,13 @@ fn a_file_an_older_tisty_left_is_brought_up_to_date_and_its_agent_counted() {
     put(&at, &cursor_first_release(COMMAND));
     let was = read(&at);
 
-    assert!(refreshed_at(&cursor, &here, false));
+    assert!(refreshed_at(&cursor, &here, &readable(false)));
 
     let now = read(&at);
     assert_ne!(now, was);
     assert!(now.contains("afterShellExecution"), "{now}");
     assert!(now.contains("beforeShellExecution"), "{now}");
-    assert!(!refreshed_at(&cursor, &here, false));
+    assert!(!refreshed_at(&cursor, &here, &readable(false)));
     assert_eq!(read(&at), now);
 }
 
@@ -185,7 +195,7 @@ fn a_file_the_person_touched_is_left_exactly_as_it_is() {
     let text = serde_json::to_string_pretty(&touched).unwrap();
     put(&at, &text);
 
-    assert!(!refreshed_at(&gemini, &here, true));
+    assert!(!refreshed_at(&gemini, &here, &readable(true)));
 
     assert_eq!(read(&at), text);
 }
@@ -198,7 +208,7 @@ fn the_same_file_untouched_is_refreshed() {
     let at = hooks_file("gemini-cli", &here);
     put(&at, &gemini_first_release(COMMAND).to_string());
 
-    assert!(refreshed_at(&gemini, &here, true));
+    assert!(refreshed_at(&gemini, &here, &readable(true)));
 
     assert!(read(&at).contains("^(write_file|run_shell_command)$"));
 }
@@ -212,7 +222,7 @@ fn a_file_already_as_tisty_writes_it_now_is_not_written_again() {
     hook_at(&cursor, &here).unwrap();
     let written = read(&at);
 
-    assert!(!refreshed_at(&cursor, &here, true));
+    assert!(!refreshed_at(&cursor, &here, &readable(true)));
 
     assert_eq!(read(&at), written);
 }
@@ -223,7 +233,11 @@ fn an_agent_with_no_file_is_never_given_one() {
     let here = place(tmp.path(), None);
 
     for client in catalog::all() {
-        assert!(!refreshed_at(&client, &here, true), "{}", client.id);
+        assert!(
+            !refreshed_at(&client, &here, &readable(true)),
+            "{}",
+            client.id
+        );
     }
 
     for client in catalog::all() {
@@ -245,12 +259,12 @@ fn a_leftover_file_of_an_agent_that_is_not_installed_is_left_alone() {
     let hooks = hooks::kind("cursor").unwrap();
     assert!(hooks::refreshed(hooks, &was, &here).is_some());
 
-    assert!(!refreshed_at(&cursor, &here, true));
+    assert!(!refreshed_at(&cursor, &here, &readable(true)));
     assert_eq!(read(&at), was);
 
     installs(tmp.path(), &["cursor"], false);
     assert!(cursor.installed(&here));
-    assert!(refreshed_at(&cursor, &here, true));
+    assert!(refreshed_at(&cursor, &here, &readable(true)));
     assert!(read(&at).contains("afterShellExecution"));
 }
 
@@ -264,7 +278,7 @@ fn an_agent_counts_as_installed_through_another_client_that_runs_it() {
     installs(tmp.path(), &["cursor"], false);
     assert!(codex.installed(&here));
 
-    assert!(refreshed_at(&codex, &here, true));
+    assert!(refreshed_at(&codex, &here, &readable(true)));
 
     assert!(read(&at).contains("^Bash$"));
 }
@@ -277,7 +291,7 @@ fn a_file_with_no_hooks_of_tisty_in_it_is_never_counted() {
     let at = hooks_file("cursor", &here);
     put(&at, "{ \"version\": 1 }");
 
-    assert!(!refreshed_at(&cursor, &here, true));
+    assert!(!refreshed_at(&cursor, &here, &readable(true)));
 
     assert_eq!(read(&at), "{ \"version\": 1 }");
 }
@@ -291,7 +305,7 @@ fn a_file_that_cannot_be_read_is_left_alone() {
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
     std::fs::write(&at, [0xFF, 0xFE, 0x00, 0x7B]).unwrap();
 
-    assert!(!refreshed_at(&cursor, &here, true));
+    assert!(!refreshed_at(&cursor, &here, &readable(true)));
 
     assert_eq!(std::fs::read(&at).unwrap(), [0xFF, 0xFE, 0x00, 0x7B]);
 }
@@ -305,10 +319,10 @@ fn claudes_settings_are_left_alone_unless_the_plugin_records_were_read() {
     put(&at, &claude_first_release(COMMAND));
     let was = read(&at);
 
-    assert!(!refreshed_at(&claude, &here, false));
+    assert!(!refreshed_at(&claude, &here, &readable(false)));
     assert_eq!(read(&at), was);
 
-    assert!(refreshed_at(&claude, &here, true));
+    assert!(refreshed_at(&claude, &here, &readable(true)));
     let now = read(&at);
     assert!(now.contains("\"model\""), "{now}");
     assert!(now.contains("PreToolUse"), "{now}");
@@ -328,7 +342,7 @@ fn claudes_settings_are_left_alone_when_the_plugin_brings_the_hooks() {
         "{\"plugins\":{\"tisty@x\":[{\"scope\":\"user\"}]}}",
     );
 
-    assert!(!refreshed_at(&claude, &here, true));
+    assert!(!refreshed_at(&claude, &here, &readable(true)));
 
     assert_eq!(read(&at), was);
 }
@@ -346,7 +360,7 @@ fn claudes_settings_are_left_alone_when_the_plugin_records_cannot_be_read() {
         "{ not read",
     );
 
-    assert!(!refreshed_at(&claude, &here, true));
+    assert!(!refreshed_at(&claude, &here, &readable(true)));
 
     assert_eq!(read(&at), was);
 }
@@ -362,17 +376,40 @@ fn the_agents_that_are_not_claude_do_not_wait_for_the_plugin_records() {
     let cursor = client("cursor");
     put(&hooks_file("cursor", &here), &cursor_first_release(COMMAND));
 
-    assert!(refreshed_at(&cursor, &here, false));
+    assert!(refreshed_at(&cursor, &here, &readable(false)));
 }
 
 const ASK: &str = "TISTY_ROUND_ASK";
 
 fn in_a_child(home: &Path, plugin_read: bool, ask: bool) -> String {
+    let mut child = sandboxed(home, CHILD);
+    for named in MOVED {
+        child.env_remove(named);
+    }
+    if plugin_read {
+        child.env(PLUGIN_READ, "1");
+    }
+    if ask {
+        child.env(ASK, "1");
+    }
+    finished(child)
+}
+
+fn acting_in_a_child(home: &Path, act: &str) -> String {
+    let mut child = sandboxed(home, ACTING);
+    for named in MOVED {
+        child.env_remove(named);
+    }
+    child.env(ACT, act);
+    finished(child)
+}
+
+fn sandboxed(home: &Path, test: &str) -> Command {
     let mut child = Command::new(std::env::current_exe().unwrap());
     child
         .args([
             "--exact",
-            CHILD,
+            test,
             "--ignored",
             "--nocapture",
             "--test-threads=1",
@@ -384,15 +421,10 @@ fn in_a_child(home: &Path, plugin_read: bool, ask: bool) -> String {
         .env("APPDATA", home.join("AppData").join("Roaming"))
         .env("LOCALAPPDATA", home.join("AppData").join("Local"))
         .env("XDG_CONFIG_HOME", home.join(".config"));
-    for named in MOVED {
-        child.env_remove(named);
-    }
-    if plugin_read {
-        child.env(PLUGIN_READ, "1");
-    }
-    if ask {
-        child.env(ASK, "1");
-    }
+    child
+}
+
+fn finished(mut child: Command) -> String {
     let out = child.output().unwrap();
     let said = String::from_utf8_lossy(&out.stdout).into_owned();
     assert!(
@@ -458,12 +490,123 @@ fn hooks_round_child() {
         println!("\nCOMMAND:{}", command::calling());
         return;
     }
-    let all = hooks_round(std::env::var_os(PLUGIN_READ).is_some());
+    let all = hooks_round(&readable(std::env::var_os(PLUGIN_READ).is_some()));
     let said: Vec<String> = all
         .iter()
         .map(|one| format!("{}={}", one.id, one.name))
         .collect();
     println!("\nROUND:{}", said.join("|"));
+}
+
+#[test]
+#[ignore = "runs only inside a child process whose home is a sandbox"]
+fn acting_child() {
+    let Some(sandbox) = std::env::var_os(SANDBOX) else {
+        return;
+    };
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap();
+    assert_eq!(home, sandbox);
+    let done = match std::env::var(ACT).unwrap().as_str() {
+        "wire" => wire("claude-code"),
+        _ => leave_to_plugin("claude-code"),
+    };
+    let said = match done {
+        Ok(_) => "ok".to_string(),
+        Err(Stuck::Connected) => "connected".to_string(),
+        Err(Stuck::Unplugged(_)) => "unplugged".to_string(),
+        Err(_) => "other".to_string(),
+    };
+    println!(
+        "
+ACT:{said}"
+    );
+}
+
+fn a_claude_home(plugin: Option<&str>, settings: Option<&str>) -> tempfile::TempDir {
+    let tmp = tempfile::tempdir().unwrap();
+    let home = tmp.path();
+    installs(home, &["claude-code"], cfg!(windows));
+    if let Some(records) = plugin {
+        put(
+            &home.join(".claude/plugins/installed_plugins.json"),
+            records,
+        );
+    }
+    if let Some(settings) = settings {
+        put(&home.join(".claude/settings.json"), settings);
+    }
+    tmp
+}
+
+const PLUGIN_RECORD: &str = r#"{"plugins":{"tisty@x":[{"scope":"user"}]}}"#;
+
+fn claude_json(home: &Path) -> std::path::PathBuf {
+    home.join(".claude.json")
+}
+
+#[test]
+fn wiring_claude_code_is_refused_and_writes_nothing_while_the_tisty_plugin_is_on() {
+    let tmp = a_claude_home(Some(PLUGIN_RECORD), None);
+
+    let said = acting_in_a_child(tmp.path(), "wire");
+
+    assert_eq!(told_by(&said, "ACT:"), "connected");
+    assert!(!claude_json(tmp.path()).exists());
+}
+
+#[test]
+fn wiring_claude_code_writes_when_the_tisty_plugin_is_turned_off() {
+    let tmp = a_claude_home(
+        Some(PLUGIN_RECORD),
+        Some(r#"{"enabledPlugins":{"tisty@x":false}}"#),
+    );
+
+    let said = acting_in_a_child(tmp.path(), "wire");
+
+    assert_eq!(told_by(&said, "ACT:"), "ok");
+    assert!(read(&claude_json(tmp.path())).contains("tisty"));
+}
+
+#[test]
+fn wiring_claude_code_writes_when_there_is_no_plugin() {
+    let tmp = a_claude_home(None, None);
+
+    let said = acting_in_a_child(tmp.path(), "wire");
+
+    assert_eq!(told_by(&said, "ACT:"), "ok");
+    assert!(read(&claude_json(tmp.path())).contains("tisty"));
+}
+
+#[test]
+fn leaving_to_the_plugin_removes_only_tistys_server_and_keeps_the_hooks() {
+    let tmp = a_claude_home(Some(PLUGIN_RECORD), None);
+    let hooks =
+        r#"{"hooks":{"PreToolUse":[{"hooks":[{"type":"command","command":"/opt/tisty hook"}]}]}}"#;
+    put(&tmp.path().join(".claude/settings.json"), hooks);
+    put(
+        &claude_json(tmp.path()),
+        r#"{"mcpServers":{"tisty":{"command":"/opt/tisty","args":["mcp"]},"other":{"command":"/opt/other"}}}"#,
+    );
+
+    let said = acting_in_a_child(tmp.path(), "leave");
+
+    assert_eq!(told_by(&said, "ACT:"), "ok");
+    let now: Value = serde_json::from_str(&read(&claude_json(tmp.path()))).unwrap();
+    assert!(now["mcpServers"].get("tisty").is_none(), "{now}");
+    assert_eq!(now["mcpServers"]["other"]["command"], "/opt/other");
+    assert_eq!(read(&tmp.path().join(".claude/settings.json")), hooks);
+}
+
+#[test]
+fn leaving_to_the_plugin_is_refused_when_the_plugin_is_not_there() {
+    let tmp = a_claude_home(None, None);
+    let was = r#"{"mcpServers":{"tisty":{"command":"/opt/tisty","args":["mcp"]}}}"#;
+    put(&claude_json(tmp.path()), was);
+
+    let said = acting_in_a_child(tmp.path(), "leave");
+
+    assert_eq!(told_by(&said, "ACT:"), "unplugged");
+    assert_eq!(read(&claude_json(tmp.path())), was);
 }
 
 #[test]
@@ -523,10 +666,10 @@ fn geminis_settings_are_left_alone_unless_the_extension_records_were_read() {
     let (here, at, was) = gemini_behind(tmp.path());
     let gemini = client("gemini-cli");
 
-    assert!(!refreshed_at(&gemini, &here, false));
+    assert!(!refreshed_at(&gemini, &here, &readable(false)));
     assert_eq!(read(&at), was);
 
-    assert!(refreshed_at(&gemini, &here, true));
+    assert!(refreshed_at(&gemini, &here, &readable(true)));
     assert!(read(&at).contains("^(write_file|run_shell_command)$"));
 }
 
@@ -536,7 +679,7 @@ fn geminis_settings_are_left_alone_when_the_extension_brings_the_hooks() {
     let (here, at, was) = gemini_behind(tmp.path());
     extension_of_tisty(tmp.path(), true);
 
-    assert!(!refreshed_at(&client("gemini-cli"), &here, true));
+    assert!(!refreshed_at(&client("gemini-cli"), &here, &readable(true)));
 
     assert_eq!(read(&at), was);
 }
@@ -548,7 +691,7 @@ fn geminis_settings_are_left_alone_when_the_extension_records_cannot_be_read() {
     let folder = extension_of_tisty(tmp.path(), true);
     put(&folder.join("../extension-enablement.json"), "{ not read");
 
-    assert!(!refreshed_at(&client("gemini-cli"), &here, true));
+    assert!(!refreshed_at(&client("gemini-cli"), &here, &readable(true)));
 
     assert_eq!(read(&at), was);
 }
@@ -560,13 +703,13 @@ fn geminis_settings_are_brought_up_to_date_when_the_extension_is_off_or_has_no_h
     let gemini = client("gemini-cli");
     extension_of_tisty(tmp.path(), true);
     extension_off(tmp.path());
-    assert!(refreshed_at(&gemini, &here, true));
+    assert!(refreshed_at(&gemini, &here, &readable(true)));
     assert_ne!(read(&at), was);
 
     let other = tempfile::tempdir().unwrap();
     let (here, at, was) = gemini_behind(other.path());
     extension_of_tisty(other.path(), false);
-    assert!(refreshed_at(&gemini, &here, true));
+    assert!(refreshed_at(&gemini, &here, &readable(true)));
     assert_ne!(read(&at), was);
 }
 

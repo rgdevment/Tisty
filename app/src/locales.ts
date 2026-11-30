@@ -1,5 +1,6 @@
 import { agentsEn, agentsEs } from "./agentsWords";
 import { cloudOf } from "./clouds";
+import { connectedEn, connectedEs } from "./connectedWords";
 
 const en = {
   today: "Today",
@@ -3309,7 +3310,7 @@ const en = {
     "When it keeps working without writing on the task it opened, the next answer asks it once to tick what it did and, if it is finished, to say so with the proof",
   agentsHooks: "Remind it when a turn starts and ends",
   agentsHooksWhy:
-    "In the agents you give Tisty's hooks, under Connected: a session starts with the tasks it left open and what moved, a turn that edited files without writing in Tisty is handed back to it once, and it is asked once before it leaves a text file outside a repository",
+    "Pauses or resumes Tisty's hooks in every agent at once, without touching their files. With them, each session starts with what it left open and, at the end, it is reminded to note what it did",
   agentsCanTitle: "What it can do",
   agentsCan:
     "File a task with description, dates, priority, tags, steps and parts, into a list you already have · Add to the journal of any task, set it a reminder and keep a copy of a file with it · Move the day of what it filed · Work any task as it works a document: describe it, rename it, move it to another list, plan, reword and take off its open steps, correct its notes and rewrite its page · Say a step of yours is done, or a task done or not worth doing, as its word for you to take — closing stays yours · Write documents, add to them, correct them and their tables, give them pages and file them in folders · Archive a document when you ask, and mark one as old for you to delete · Jot ideas on the Ideas sheet and sort them out with you · Add to the end of today in your Diary, once you open it to agents · Make a folder, bring a Markdown file in or write a document out, write a document in another language, and leave a summary for the next agent · Search your lists, your archive and your documents",
@@ -3333,9 +3334,9 @@ const en = {
   wiringWhat:
     "Tisty found these installed. Connecting one writes a line into that agent's own settings and leaves everything else in that file where it was.",
   wiringNone: "None that Tisty knows its way around. The two ways below work for any of them.",
-  wiringOn: "Connected",
-  wiringJoin: "Connect",
-  wiringOut: "Remove",
+  wiringOn: "Connected to Tisty",
+  wiringJoin: "Connect to Tisty",
+  wiringOut: "Disconnect",
   wiringFresh: "Written. Quit it completely and open it again for it to see Tisty.",
   wiringGone: "Taken out. Quit it completely and open it again.",
   wiringMute: "Even so, they file nothing until you open the door.",
@@ -3424,24 +3425,22 @@ const en = {
   hooksPoint: "Its hooks point at {name}, which is not this Tisty",
   hooksPointGone: "Its hooks point at {name}, which is no longer there",
   hooksAskPlugin:
-    "For Claude Code, Tisty first reads its plugin's records (installed_plugins.json and settings.json) so as not to write hooks the plugin already brings.",
+    "For Claude Code, Tisty first reads its plugin's records (installed_plugins.json and settings.json) so as not to connect it twice or write hooks the plugin already brings, and from then on reads them each time it looks at Claude Code.",
   hooksAsk:
-    "Tisty will add its hooks to {name}. When a session starts, the agent gets the tasks it left open and what moved. After each edit and each call to Tisty, a mark is left, without reading the conversation. When a turn edited files and wrote nothing in Tisty, the turn is handed back to it once; so is a turn that pushed or merged, or left every step of its task ticked without saying it done. Before it leaves a text file outside a repository, or a task card of its own, it is asked once whether it belongs in Tisty, and goes through if it insists. The rest of that file stays as it is, and you can turn them off here.",
-  hooksYes: "Add them",
+    "Tisty will add its hooks to {name}. When a session starts, the agent gets the tasks it left open and what moved. After each edit and each call to Tisty, a mark is left, without reading the conversation. When a turn edited files and wrote nothing in Tisty, the turn is handed back to it once; so is a turn that pushed or merged, or left every step of its task ticked without saying it done. Before it keeps notes or a plan in a file of its own, or a task card of its own, it is asked once whether they belong in Tisty, and goes through if it insists. The rest of that file stays as it is, and you can pause them for every agent in Door.",
   hooksMissOne:
-    "They lack the newest ones, which ask before it leaves something outside a repository and after a push or a merge: turn them off and on to have them.",
+    "It lacks Tisty's newest hooks, which help it keep its progress up to date. Complete them to have them.",
   hooksCodexTrust: "Approve it in Codex with /hooks.",
   joinTitle: "Connect {name} to Tisty",
   joinTitleAll: "Connect {name} agents to Tisty",
   joinHooks: "With its hooks: {name}",
-  joinYes: "Yes, connect",
-  hooksNo: "Not now",
+  joinYes: "Connect",
   hooksFresh: "Added. It runs them from its next session.",
   hooksGone: "Removed. Its next session runs without them.",
   hooksGoneApart: "Tisty's own are removed. The ones written your own way stay.",
   hooksPlugged: "The Tisty plugin brings them",
   hooksTwice:
-    "The Tisty plugin brings them too, so they run twice. Turn these off to keep the plugin's.",
+    "The Tisty plugin brings them too, so they run twice. Remove these to keep the plugin's.",
   wslShut: "Windows programs are turned off in that distro, so nothing was written.",
   wslUnread: "{name} could not be read. Open it once in a terminal and look again.",
   wslHome:
@@ -3469,9 +3468,9 @@ const en = {
     "{name} could not be read, and it says whether the Tisty extension already brings Gemini CLI's hooks, so they were left as they were.",
   hooksPluggedExtension: "The Tisty extension brings them",
   hooksTwiceExtension:
-    "The Tisty extension brings them too, so they run twice. Turn these off to keep the extension's.",
+    "The Tisty extension brings them too, so they run twice. Remove these to keep the extension's.",
   hooksAskExtension:
-    "For Gemini CLI, Tisty first reads its extensions (the extensions folder and extension-enablement.json) so as not to write hooks the Tisty extension already brings.",
+    "For Gemini CLI, Tisty first reads its extensions (the extensions folder and extension-enablement.json) so as not to write hooks the Tisty extension already brings, and from then on reads them each time it looks at Gemini CLI.",
   extrasByExtension: "the Tisty extension already brings its hooks",
   mendHooksGoExtension:
     "The Tisty extension already brings its hooks, so these are removed. Tisty first reads its extensions (the extensions folder and extension-enablement.json) to make sure.",
@@ -3951,6 +3950,7 @@ const en = {
   twinsLooking: "Looking…",
   unvouchedWorking: "Verifying…",
   ...agentsEn,
+  ...connectedEn,
 };
 
 type Catalog = typeof en;
@@ -7294,7 +7294,7 @@ const es: Catalog = {
     "Cuando sigue trabajando sin escribir en la tarea que abrió, la siguiente respuesta le pide una vez que marque lo que hizo y, si terminó, que lo diga con la prueba",
   agentsHooks: "Recordarle al empezar y al terminar cada turno",
   agentsHooksWhy:
-    "En los agentes a los que les agregas los hooks de Tisty, en Conectados: cada sesión empieza con las tareas que dejó abiertas y lo que se movió, un turno en que editó archivos sin escribir en Tisty se le devuelve una vez, y se le pregunta una vez antes de dejar un archivo de texto fuera de un repo",
+    "Pausa o reanuda los hooks de Tisty en todos los agentes a la vez, sin tocar sus archivos. Con ellos, cada sesión empieza con lo que dejó abierto y, al terminar, se le recuerda anotar lo hecho",
   agentsCanTitle: "Lo que puede hacer",
   agentsCan:
     "Anotar una tarea con descripción, fechas, prioridad, etiquetas, pasos y partes, en una lista que ya tengas · Agregar a la bitácora de cualquier tarea, ponerle un recordatorio y guardarle una copia de un archivo · Cambiar el día de lo que anotó él · Trabajar cualquier tarea como trabaja un documento: describirla, renombrarla, llevarla a otra lista, planear, reescribir y quitar sus pasos abiertos, corregir sus notas y reescribir su página · Decir que un paso tuyo está hecho, o que una tarea está hecha o no vale la pena, como su palabra para que tú la aceptes; cerrarla sigue siendo tuyo · Escribir documentos, agregarles, corregirlos, también sus tablas, darles páginas y guardarlos en carpetas · Archivar un documento cuando se lo pidas, y marcar uno como viejo para que tú lo borres · Anotar ideas en la hoja Ideas y ordenarlas contigo · Agregar al final de hoy en tu Diario, una vez que lo abres a los agentes · Crear una carpeta, traer un archivo Markdown o sacar un documento, escribir un documento en otro idioma y dejar un resumen para el siguiente agente · Buscar en tus listas, tu archivo y tus documentos",
@@ -7319,9 +7319,9 @@ const es: Catalog = {
     "Tisty encontró estos instalados. Conectar uno escribe una línea en la configuración de ese agente —la suya, no la de Tisty— y deja el resto de ese archivo donde estaba.",
   wiringNone:
     "Ninguno que Tisty sepa dónde encontrar. Las dos formas de abajo sirven para cualquiera.",
-  wiringOn: "Conectado",
-  wiringJoin: "Conectar",
-  wiringOut: "Quitar",
+  wiringOn: "Conectado con Tisty",
+  wiringJoin: "Conectar con Tisty",
+  wiringOut: "Desconectar",
   wiringFresh: "Escrito. Sal de él del todo y ábrelo otra vez para que vea Tisty.",
   wiringGone: "Quitado. Sal de él del todo y ábrelo otra vez.",
   wiringMute: "Aun así no anotarán nada hasta que abras la puerta.",
@@ -7411,24 +7411,22 @@ const es: Catalog = {
   hooksPoint: "Sus hooks apuntan a {name}, que no es este Tisty",
   hooksPointGone: "Sus hooks apuntan a {name}, que ya no existe",
   hooksAskPlugin:
-    "En Claude Code, Tisty lee antes el registro de su plugin (installed_plugins.json y settings.json) para no escribir hooks que el plugin ya trae.",
+    "En Claude Code, Tisty lee antes el registro de su plugin (installed_plugins.json y settings.json) para no conectarlo dos veces ni escribir hooks que el plugin ya trae, y desde ahí lo lee cada vez que mira Claude Code.",
   hooksAsk:
-    "Tisty agregará sus hooks en {name}. Al empezar una sesión, el agente recibe las tareas que dejó abiertas y lo que se movió. Después de cada edición y de cada llamada a Tisty queda una marca, sin leer la conversación. Cuando un turno editó archivos y no escribió nada en Tisty, se le devuelve una vez; también uno que hizo push o merge, o que dejó todos los pasos de su tarea marcados sin decirla hecha. Antes de dejar un archivo de texto fuera de un repo, o una tarjeta de tarea por su cuenta, se le pregunta una vez si va en Tisty, y pasa si insiste. El resto de ese archivo queda como está, y puedes apagarlos aquí.",
-  hooksYes: "Agregarlos",
+    "Tisty agregará sus hooks en {name}. Al empezar una sesión, el agente recibe las tareas que dejó abiertas y lo que se movió. Después de cada edición y de cada llamada a Tisty queda una marca, sin leer la conversación. Cuando un turno editó archivos y no escribió nada en Tisty, se le devuelve una vez; también uno que hizo push o merge, o que dejó todos los pasos de su tarea marcados sin decirla hecha. Antes de guardar notas o un plan en un archivo propio, o una tarjeta de tarea por su cuenta, se le pregunta una vez si van en Tisty, y pasa si insiste. El resto de ese archivo queda como está, y puedes pausarlos para todos los agentes en Puerta.",
   hooksMissOne:
-    "Les faltan los más nuevos, el de antes de dejar algo fuera de un repo y el de después de un push o un merge: apágalos y enciéndelos para tenerlos.",
+    "Le faltan los hooks más nuevos de Tisty, que le ayudan a mantener su avance al día. Complétalos para tenerlos.",
   hooksCodexTrust: "Apruébalo en Codex con /hooks.",
   joinTitle: "Conectar {name} con Tisty",
   joinTitleAll: "Conectar {name} agentes con Tisty",
   joinHooks: "Con sus hooks: {name}",
-  joinYes: "Sí, conectar",
-  hooksNo: "Ahora no",
+  joinYes: "Conectar",
   hooksFresh: "Agregados. Los usa desde su próxima sesión.",
   hooksGone: "Quitados. Su próxima sesión corre sin ellos.",
   hooksGoneApart: "Quitados los de Tisty. Los escritos a tu manera quedan.",
   hooksPlugged: "Los trae el plugin de Tisty",
   hooksTwice:
-    "El plugin de Tisty también los trae, así que corren dos veces. Apaga estos para dejar los del plugin.",
+    "El plugin de Tisty también los trae, así que corren dos veces. Quita estos para dejar los del plugin.",
   wslShut: "En esa distro los programas de Windows están apagados, así que no se escribió nada.",
   wslUnread: "No se pudo leer {name}. Ábrela una vez en una terminal y vuelve a buscar.",
   wslHome:
@@ -7456,9 +7454,9 @@ const es: Catalog = {
     "{name} no se pudo leer, y dice si la extensión de Tisty ya trae los hooks de Gemini CLI, así que quedaron como estaban.",
   hooksPluggedExtension: "Los trae la extensión de Tisty",
   hooksTwiceExtension:
-    "La extensión de Tisty también los trae, así que corren dos veces. Apaga estos para dejar los de la extensión.",
+    "La extensión de Tisty también los trae, así que corren dos veces. Quita estos para dejar los de la extensión.",
   hooksAskExtension:
-    "En Gemini CLI, Tisty lee antes sus extensiones (la carpeta extensions y extension-enablement.json) para no escribir hooks que la extensión de Tisty ya trae.",
+    "En Gemini CLI, Tisty lee antes sus extensiones (la carpeta extensions y extension-enablement.json) para no escribir hooks que la extensión de Tisty ya trae, y desde ahí las lee cada vez que mira Gemini CLI.",
   extrasByExtension: "sus hooks ya los trae la extensión de Tisty",
   mendHooksGoExtension:
     "La extensión de Tisty ya trae sus hooks, así que estos se quitan. Tisty lee antes sus extensiones (la carpeta extensions y extension-enablement.json) para comprobarlo.",
@@ -7938,6 +7936,7 @@ const es: Catalog = {
   twinsLooking: "Buscando…",
   unvouchedWorking: "Verificando…",
   ...agentsEs,
+  ...connectedEs,
 };
 
 const catalogs: Record<string, Catalog> = { en, es };

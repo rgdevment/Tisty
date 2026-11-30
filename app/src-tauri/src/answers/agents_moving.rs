@@ -173,7 +173,11 @@ fn moving(
                 (Some((ledger, _)), true) if !read_here(around.homes, ledger, &card) => {
                     Here::Unread
                 }
-                (Some((_, gate)), true) if rivalled(gate, file, together, &card) => Here::Asks,
+                (Some((_, gate)), true)
+                    if rivalled(gate, file, together, (&card, &body), to.as_ref()) =>
+                {
+                    Here::Asks
+                }
                 (Some((_, gate)), true) if gate.seen(file) == Some(Seen::Admitted) => Here::Keeps,
                 (Some(_), true) => Here::Writes,
             };
@@ -198,11 +202,41 @@ fn foreign_memory(card: &Card, kept: &Kept, from: Option<&DeviceId>) -> bool {
 }
 
 // The same standing set the move itself weighs: what is declined here stands against nothing, and a document's own versions travel with it.
-fn rivalled(gate: &Gate, file: &str, together: &BTreeSet<String>, card: &Card) -> bool {
+fn rivalled(
+    gate: &Gate,
+    file: &str,
+    together: &BTreeSet<String>,
+    (card, body): (&Card, &str),
+    to: Option<&DeviceId>,
+) -> bool {
     gate.for_here()
         .filter(|(one, _)| *one != file && !together.contains(*one))
         .filter(|(one, _)| gate.seen(one) != Some(Seen::DeclinedHere))
-        .any(|(_, other)| same_place(card, other))
+        .any(|(one, other)| {
+            same_place(card, other) && !twin_once_moved(gate, one, (card, body), to)
+        })
+}
+
+fn twin_once_moved(
+    gate: &Gate,
+    other: &str,
+    (card, body): (&Card, &str),
+    to: Option<&DeviceId>,
+) -> bool {
+    let Some(other) = gate.admitted().iter().find(|one| one.file() == other) else {
+        return false;
+    };
+    let them = other.card();
+    let same_marks =
+        card.endings == them.endings && card.bom == them.bom && card.open_end == them.open_end;
+    shared_skills::shared(card)
+        && shared_skills::shared(them)
+        && card.level != them.level
+        && card.name == them.name
+        && them.computer.as_ref() == to
+        && same_marks
+        && agents::rendered(body)
+            .is_ok_and(|bytes| agents::rendered(other.body()).ok() == Some(bytes))
 }
 
 fn read_here(homes: Option<&Homes>, ledger: &Ledger, card: &Card) -> bool {

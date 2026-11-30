@@ -9,6 +9,7 @@ export type FactRow =
   | { readonly kind: "said"; readonly label: string; readonly value: string; readonly tone?: Tone }
   | { readonly kind: "path"; readonly label: string; readonly at: string; readonly note?: string }
   | { readonly kind: "backups"; readonly label: string; readonly place: Place }
+  | { readonly kind: "copy"; readonly place: Place }
   | { readonly kind: "own"; readonly label: string; readonly value: string }
   | { readonly kind: "raw"; readonly value: string };
 
@@ -82,7 +83,11 @@ export const backupsSaid = (place: Place): string => {
 const capped = (doc: AgentDoc, place: Place): boolean =>
   place.assistant === "codex" && doc.kind === "rule";
 
-const sizeSaid = (doc: AgentDoc, place: Place, bytes: number): { value: string; tone?: Tone } => {
+export const copySize = (
+  doc: AgentDoc,
+  place: Place,
+  bytes: number,
+): { value: string; tone?: Tone } => {
   const weighs = weigh(bytes);
   if (!capped(doc, place)) return { value: weighs };
   if (bytes > CODEX_CAP) return { value: fill("agentFileOverCap", weighs), tone: "red" };
@@ -103,7 +108,7 @@ const eachPlace = (doc: AgentDoc): FactRow[] => {
   return doc.places.flatMap((place): FactRow[] => {
     const label = named("agentFileSize", "agentFileSizeFor", place);
     const size: FactRow[] =
-      place.bytes === null ? [] : [{ kind: "said", label, ...sizeSaid(doc, place, place.bytes) }];
+      place.bytes === null ? [] : [{ kind: "said", label, ...copySize(doc, place, place.bytes) }];
     return [
       {
         kind: "path",
@@ -122,6 +127,38 @@ const ownRows = (doc: AgentDoc): FactRow[] => [
   ...(doc.own.raw === null ? [] : [{ kind: "raw" as const, value: doc.own.raw }]),
 ];
 
+const SHARED_LEVELS = new Set(["codex", "dsh"]);
+
+export const forWhom = (doc: Pick<AgentDoc, "level" | "named">): string => {
+  if (doc.level === "global") return t("agentForAll");
+  if (SHARED_LEVELS.has(doc.level)) return t("agentForShared");
+  return fill("agentForOnly", doc.named ?? doc.level);
+};
+
+export const readersOf = (places: readonly Place[]): string[] => [
+  ...new Set(places.flatMap((one) => (one.readers.length > 0 ? one.readers : [one.named]))),
+];
+
+const reachRows = (doc: AgentDoc): FactRow[] => {
+  const listed = (
+    label: Parameters<typeof t>[0],
+    names: readonly string[],
+    tone?: Tone,
+  ): FactRow[] =>
+    names.length === 0 ? [] : [{ kind: "said", label: t(label), value: names.join(", "), tone }];
+  return [
+    { kind: "said", label: t("agentForWhom"), value: forWhom(doc) },
+    ...listed("agentMissed", doc.missed, "amber"),
+    ...listed("agentUnasked", doc.unasked),
+    ...listed("agentAbsent", doc.absent),
+  ];
+};
+
+const skillRows = (doc: AgentDoc): FactRow[] => [
+  ...reachRows(doc),
+  ...doc.places.map((place): FactRow => ({ kind: "copy", place })),
+];
+
 export const agentRows = (doc: AgentDoc, body: string): FactRow[] => {
   const wrote = latest(doc.places);
   const said = (label: Parameters<typeof t>[0], value: string): FactRow => ({
@@ -129,9 +166,15 @@ export const agentRows = (doc: AgentDoc, body: string): FactRow[] => {
     label: t(label),
     value,
   });
+  const where =
+    doc.kind === "skill"
+      ? skillRows(doc)
+      : [
+          said("agentFileReads", readersOf(doc.places).join(", ") || t("agentFileNobody")),
+          ...eachPlace(doc),
+        ];
   return [
-    said("agentFileReads", doc.places.map((one) => one.named).join(", ") || t("agentFileNobody")),
-    ...eachPlace(doc),
+    ...where,
     said("agentFileFormat", formatOf(doc, body)),
     ...(wrote ? [said("agentFileWrote", stamped(wrote))] : []),
     said("agentFileSyncs", syncsOf(doc)),

@@ -18,7 +18,7 @@ import {
   syncState,
   wakeFor,
 } from "../core";
-import { adopt, fill, t } from "../locales";
+import { adopt, t } from "../locales";
 import { folderAhead, saidPlainly } from "../refusal";
 import { causeSaid, lasts } from "../syncSaid";
 import Apart, { type Door } from "./Apart";
@@ -26,14 +26,15 @@ import Bringing from "./Bringing";
 import Choosing from "./Choosing";
 import Modal from "./Modal";
 import Older from "./Older";
+import WelcomeAgents, { Dots } from "./WelcomeAgents";
 
 interface Props {
   onDone: (paper?: string) => void;
 }
 
-type Step = "tongue" | "copies" | "signing";
+type Step = "tongue" | "copies" | "signing" | "agents";
 
-const STEPS: Step[] = ["tongue", "copies", "signing"];
+const STEPS: Step[] = ["tongue", "copies", "signing", "agents"];
 
 const TONGUES = [
   { code: "es", name: "Español" },
@@ -106,6 +107,8 @@ export default function Welcome({ onDone }: Props) {
   const [another, setAnother] = useState(false);
   const [toCloud, setToCloud] = useState(false);
   const went = useRef(false);
+  const hid = useRef(false);
+  const [hidden, setHidden] = useState(false);
   const joined = useRef(false);
   const held = useRef<boolean | null>(false);
   const sowOwed = useRef(false);
@@ -153,12 +156,11 @@ export default function Welcome({ onDone }: Props) {
 
   const next = useCallback(
     (name?: string) => {
-      if (name ?? named) return finish();
       setCarrying(false);
-      setStep("signing");
+      setStep((name ?? named) ? "agents" : "signing");
       return Promise.resolve();
     },
-    [finish, named],
+    [named],
   );
 
   // A machine that held only what it starts with took the place's history, so nothing is sown on top of it.
@@ -213,7 +215,7 @@ export default function Welcome({ onDone }: Props) {
     return round()
       .then(async (how) => {
         await decided(how);
-        if (went.current) return afterHiding(how);
+        if (went.current || hid.current) return afterHiding(how);
         if (how?.carried === "busy") {
           setCarrying(false);
           setStuck({ said: t("syncBusy") });
@@ -227,12 +229,12 @@ export default function Welcome({ onDone }: Props) {
           return;
         }
         const signed = name ?? (joined.current ? await signedThere() : undefined);
-        if (went.current) return;
+        if (went.current || hid.current) return;
         if (signed) setNamed(signed);
         return next(signed);
       })
       .catch((e) => {
-        if (went.current) return;
+        if (went.current || hid.current) return;
         setCarrying(false);
         if (!stillApart(e)) return setStuck({ said: saidPlainly(e), by: e });
         void syncKin()
@@ -294,12 +296,19 @@ export default function Welcome({ onDone }: Props) {
         return round().then(() => next());
       })
       .catch((e) => {
-        if (went.current) return;
+        if (went.current || hid.current) return;
         setStuck({ said: saidPlainly(e), by: e });
       })
       .finally(() => {
-        if (!went.current) setCarrying(false);
+        if (!went.current && !hid.current) setCarrying(false);
       });
+  };
+
+  const hide = () => {
+    hid.current = true;
+    setHidden(true);
+    setCarrying(false);
+    setStep("agents");
   };
 
   const signAs = () => {
@@ -307,7 +316,7 @@ export default function Welcome({ onDone }: Props) {
     setBusy(true);
     setTrouble(undefined);
     (said ? sign(said) : Promise.resolve(null))
-      .then(() => finish())
+      .then(() => setStep("agents"))
       .catch((e) => setTrouble(saidPlainly(e)))
       .finally(() => setBusy(false));
   };
@@ -324,6 +333,17 @@ export default function Welcome({ onDone }: Props) {
     );
   }
 
+  if (step === "agents") {
+    return (
+      <WelcomeAgents
+        at={at}
+        steps={path}
+        onBack={named || hidden ? undefined : () => setStep("signing")}
+        onDone={() => void finish()}
+      />
+    );
+  }
+
   return (
     <Modal
       title={
@@ -335,23 +355,7 @@ export default function Welcome({ onDone }: Props) {
       }
       wide={step === "copies"}
     >
-      <div
-        role="progressbar"
-        aria-label={fill("welcomeStep", `${at + 1}`)}
-        aria-valuemin={1}
-        aria-valuemax={path.length}
-        aria-valuenow={at + 1}
-        className="mt-3 flex items-center gap-1.5"
-      >
-        {path.map((one, n) => (
-          <span
-            key={one}
-            className={`h-1.5 rounded-full ${
-              n === at ? "w-4 bg-accent" : "w-1.5 bg-line"
-            } motion-safe:transition-all`}
-          />
-        ))}
-      </div>
+      <Dots at={at} steps={path} />
 
       <p className="mt-3 text-[12.5px] leading-relaxed text-soft">
         {step === "tongue"
@@ -431,10 +435,7 @@ export default function Welcome({ onDone }: Props) {
             </button>
           </div>
         ) : carrying ? (
-          <Bringing
-            from={toCloud ? t("cloudChosen") : t("syncTheFolder")}
-            onHide={() => void finish()}
-          />
+          <Bringing from={toCloud ? t("cloudChosen") : t("syncTheFolder")} onHide={hide} />
         ) : (
           <Choosing
             busy={busy}
@@ -481,7 +482,7 @@ export default function Welcome({ onDone }: Props) {
             <button
               type="button"
               disabled={busy}
-              onClick={() => finish()}
+              onClick={() => setStep("agents")}
               className="ml-auto text-faint hover:text-ink disabled:opacity-60"
             >
               {t("welcomeNotNow")}

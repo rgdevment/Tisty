@@ -1,6 +1,9 @@
 use std::collections::BTreeSet;
 
-use super::{WakeOffer, brought_with, marked, reminded, stuck, unasked, wake_offer};
+use super::{
+    WakeOffer, brought_with, connect_stuck, marked, read_well, readable, reminded, stamped, stuck,
+    unasked, wake_offer,
+};
 use crate::waking::Waking;
 use crate::wiring::{Bringer, Manual, Seen, Stuck, hooks::Hooks};
 
@@ -103,6 +106,7 @@ fn row(id: &str, place: Option<&str>, hooked: bool) -> Seen {
         points: None,
         maybe: false,
         by_hand: false,
+        by_plugin: false,
         manual: Manual {
             file: String::new(),
             snippet: String::new(),
@@ -289,4 +293,213 @@ fn an_unread_record_carries_the_file_that_could_not_be_read() {
 
     assert_eq!(said.name.as_deref(), Some("/x/settings.json"));
     assert_eq!(stuck(Stuck::Plugged(Bringer::Extension)).name, None);
+}
+
+const STAMP: i128 = 1_700_000_000_000_000_000;
+
+fn ran_of(seen: Vec<Seen>, cache: &std::path::Path) -> Vec<Option<jiff::Timestamp>> {
+    stamped(seen, cache)
+        .into_iter()
+        .map(|one| one.hooks.and_then(|hooks| hooks.ran))
+        .collect()
+}
+
+#[test]
+fn a_local_row_says_when_its_hooks_last_ran() {
+    let cache = tempfile::tempdir().unwrap();
+    tisty_core::hook_ran::record(cache.path(), "claude-code", STAMP);
+    let ran = ran_of(vec![row("claude-code", None, true)], cache.path());
+    assert_eq!(
+        ran,
+        vec![Some(jiff::Timestamp::from_nanosecond(STAMP).unwrap())]
+    );
+}
+
+#[test]
+fn a_row_in_a_distro_never_says_when_its_hooks_ran_even_with_a_stamp_for_its_agent() {
+    let cache = tempfile::tempdir().unwrap();
+    tisty_core::hook_ran::record(cache.path(), "claude-code", STAMP);
+    let ran = ran_of(
+        vec![
+            row("claude-code", Some("Ubuntu"), true),
+            row("claude-code", None, true),
+        ],
+        cache.path(),
+    );
+    assert_eq!(ran[0], None);
+    assert!(ran[1].is_some());
+}
+
+#[test]
+fn a_row_with_no_stamp_says_nothing_of_when_its_hooks_ran() {
+    let cache = tempfile::tempdir().unwrap();
+    tisty_core::hook_ran::record(cache.path(), "cursor", STAMP);
+    let ran = ran_of(
+        vec![row("claude-code", None, true), row("cursor", None, true)],
+        cache.path(),
+    );
+    assert_eq!(ran[0], None);
+    assert!(ran[1].is_some());
+}
+
+#[test]
+fn each_row_takes_the_stamp_of_its_own_agent() {
+    let cache = tempfile::tempdir().unwrap();
+    tisty_core::hook_ran::record(cache.path(), "claude-code", STAMP);
+    tisty_core::hook_ran::record(cache.path(), "cursor", STAMP + 1_000_000_000);
+    let ran = ran_of(
+        vec![row("cursor", None, true), row("claude-code", None, true)],
+        cache.path(),
+    );
+    assert_eq!(
+        ran,
+        vec![
+            Some(jiff::Timestamp::from_nanosecond(STAMP + 1_000_000_000).unwrap()),
+            Some(jiff::Timestamp::from_nanosecond(STAMP).unwrap()),
+        ]
+    );
+}
+
+#[test]
+fn a_row_with_no_hooks_stays_without_them_whatever_the_stamp() {
+    let cache = tempfile::tempdir().unwrap();
+    tisty_core::hook_ran::record(cache.path(), "codex", STAMP);
+    let seen = stamped(vec![row("codex", None, false)], cache.path());
+    assert!(seen[0].hooks.is_none());
+}
+
+#[test]
+fn an_unreadable_stamp_is_no_stamp() {
+    let cache = tempfile::tempdir().unwrap();
+    let folder = cache.path().join("hooks-ran");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("claude-code"), "not a number").unwrap();
+    assert_eq!(
+        ran_of(vec![row("claude-code", None, true)], cache.path()),
+        vec![None]
+    );
+}
+
+#[test]
+fn every_bringer_is_readable_with_a_yes_and_only_the_recorded_ones_without() {
+    let mut ledger = tisty_core::agents::Ledger::fresh("machine-a");
+    assert!(readable(&ledger).is_empty());
+
+    ledger.read_records("claude-code", true);
+    assert_eq!(readable(&ledger), BTreeSet::from(["claude-code"]));
+
+    ledger.consent(true);
+    assert_eq!(
+        readable(&ledger),
+        BTreeSet::from(["claude-code", "gemini-cli"])
+    );
+
+    ledger.consent(false);
+    ledger.take_tisty_skills(true);
+    assert_eq!(
+        readable(&ledger),
+        BTreeSet::from(["claude-code", "gemini-cli"])
+    );
+}
+
+#[test]
+fn a_ledger_without_a_name_reads_nothing() {
+    let mut ledger = tisty_core::agents::Ledger::fresh("");
+    ledger.read_records("claude-code", true);
+    ledger.consent(true);
+
+    assert!(readable(&ledger).is_empty());
+}
+
+#[test]
+fn only_a_local_claude_code_row_is_connected_by_its_plugin() {
+    let mut elsewhere = row("claude-code", Some("Ubuntu"), true);
+    elsewhere.wired = false;
+    let mut local_claude = row("claude-code", None, true);
+    local_claude.wired = false;
+    let mut local_gemini = row("gemini-cli", None, true);
+    local_gemini.wired = false;
+    let seen = vec![
+        elsewhere,
+        local_claude,
+        local_gemini,
+        row("cursor", None, false),
+    ];
+
+    let by: Vec<bool> = marked(seen, &BTreeSet::from(["claude-code", "gemini-cli"]))
+        .into_iter()
+        .map(|one| one.by_plugin)
+        .collect();
+
+    assert_eq!(by, vec![false, true, false, false]);
+}
+
+#[test]
+fn a_claude_code_row_the_plugin_does_not_bring_is_not_marked() {
+    let by: Vec<bool> = marked(vec![row("claude-code", None, true)], &BTreeSet::new())
+        .into_iter()
+        .map(|one| one.by_plugin)
+        .collect();
+
+    assert_eq!(by, vec![false]);
+}
+
+#[test]
+fn a_refusal_for_a_connection_the_plugin_already_makes_has_its_own_code() {
+    assert_eq!(stuck(Stuck::Connected).code, "wiredByPlugin");
+}
+
+fn done(result: Result<(), Stuck>) -> bool {
+    read_well(&result)
+}
+
+#[test]
+fn an_action_that_went_well_counts_as_having_read_the_plugin_records() {
+    assert!(done(Ok(())));
+}
+
+#[test]
+fn a_plugin_or_extension_that_already_brings_it_counts_as_read() {
+    assert!(done(Err(Stuck::Plugged(Bringer::Plugin))));
+    assert!(done(Err(Stuck::Plugged(Bringer::Extension))));
+    assert!(done(Err(Stuck::Connected)));
+}
+
+#[test]
+fn unreadable_records_do_not_count_as_read() {
+    assert!(!done(Err(Stuck::PluginUnread(
+        Bringer::Plugin,
+        "x".to_string()
+    ))));
+    assert!(!done(Err(Stuck::Unread("x".to_string()))));
+}
+
+#[test]
+fn a_missing_or_moved_agent_does_not_count_as_read() {
+    assert!(!done(Err(Stuck::NoSuch)));
+    assert!(!done(Err(Stuck::Moved("x".to_string()))));
+}
+
+#[test]
+fn connecting_with_unreadable_plugin_records_says_so_and_names_the_file() {
+    let said = connect_stuck(Stuck::PluginUnread(
+        Bringer::Plugin,
+        "/x/plugins.json".into(),
+    ));
+
+    assert_eq!(said.code, "wiredRecordUnread");
+    assert_eq!(said.name.as_deref(), Some("/x/plugins.json"));
+}
+
+#[test]
+fn connecting_leaves_every_other_refusal_as_it_was() {
+    let extension = connect_stuck(Stuck::PluginUnread(Bringer::Extension, "/x/e.json".into()));
+    let expected = stuck(Stuck::PluginUnread(Bringer::Extension, "/x/e.json".into()));
+    assert_eq!(extension.code, "hooksExtensionUnread");
+    assert_eq!(extension.code, expected.code);
+    assert_eq!(extension.name, expected.name);
+
+    let connected = connect_stuck(Stuck::Connected);
+    assert_eq!(connected.code, "wiredByPlugin");
+    assert_eq!(connected.code, stuck(Stuck::Connected).code);
 }

@@ -40,38 +40,34 @@ beforeEach(() => {
   mending.addExtras.mockReset();
 });
 
-describe("when turning on is refused", () => {
-  it("shows the refusal in the card and leaves the button usable again", async () => {
-    mending.addExtras.mockRejectedValue({ code: "cannotWrite", about: "disk full" });
+describe("the card of Tisty's own skills and hooks", () => {
+  const drawn = (onHooks = vi.fn(), onClose = vi.fn()) => {
     render(
       <TistyOwnCard
         own={ownOf({ agent: door, agents: [claude], skills })}
         skills={skills}
         known={knownFor({ agent: door, agents: [claude] })}
-        onSkills={vi.fn()}
-        onClose={vi.fn()}
+        onHooks={onHooks}
+        onClose={onClose}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Turn on both" }));
-    await userEvent.click(screen.getByRole("button", { name: "Turn on" }));
-    await waitFor(() => expect(mending.addExtras).toHaveBeenCalledTimes(1));
-    const trouble = await waitFor(() => {
-      const found = document.querySelector(".text-urgent");
-      expect(found).not.toBeNull();
-      return found as HTMLElement;
-    });
-    expect(trouble.textContent?.length).toBeGreaterThan(0);
+    return { onHooks, onClose };
+  };
+
+  it("writes nothing when it opens, closes or sends the person to Agents", async () => {
+    const { onHooks, onClose } = drawn();
+    await userEvent.click(screen.getByRole("button", { name: "See in Agents" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onHooks).toHaveBeenCalledTimes(1);
+    expect(mending.addExtras).not.toHaveBeenCalled();
+  });
+
+  it("shows no refusal and no way to turn anything on", async () => {
+    drawn();
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
+    expect(document.querySelector(".text-urgent")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Turn on/ })).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
-    await waitFor(() =>
-      expect((screen.getByRole("button", { name: "Turn on" }) as HTMLButtonElement).disabled).toBe(
-        false,
-      ),
-    );
-    mending.addExtras.mockResolvedValue([
-      { id: "claude-code", name: "Claude Code", done: "hooks" },
-    ]);
-    await userEvent.click(screen.getByRole("button", { name: "Turn on" }));
-    expect(await screen.findByRole("status")).toBeTruthy();
-    expect(mending.addExtras).toHaveBeenCalledTimes(2);
+    expect(mending.addExtras).not.toHaveBeenCalled();
   });
 });

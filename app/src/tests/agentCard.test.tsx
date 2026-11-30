@@ -63,6 +63,8 @@ const place = (said: Said, more: Partial<Place> = {}): Place => ({
   heldBy: [],
   clash: false,
   theirs: null,
+  readers: [],
+  folder: "",
   ...more,
 });
 
@@ -81,6 +83,9 @@ const card = (places: Place[], more: Partial<AgentDoc> = {}): AgentDoc => ({
   rivals: [],
   places,
   own: { about: null, fields: [], raw: null },
+  missed: [],
+  unasked: [],
+  absent: [],
   ...more,
 });
 

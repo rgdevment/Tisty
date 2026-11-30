@@ -39,7 +39,7 @@ fn marks(card: &Card) -> String {
     format!("{:?}/{}/{}", card.endings, card.bom, card.open_end)
 }
 
-pub fn alike(gate: &Gate) -> BTreeSet<String> {
+pub fn twins(gate: &Gate) -> Vec<BTreeSet<String>> {
     let mut groups: BTreeMap<(Option<String>, String), Twins> = BTreeMap::new();
     let pieces = gate
         .admitted()
@@ -69,7 +69,33 @@ pub fn alike(gate: &Gate) -> BTreeSet<String> {
             all.next()
                 .is_some_and(|first| all.all(|other| other == first))
         })
-        .flat_map(|twins| twins.sides.into_values().flat_map(|side| side.docs))
+        .map(|twins| {
+            twins
+                .sides
+                .into_values()
+                .flat_map(|side| side.docs)
+                .collect()
+        })
+        .collect()
+}
+
+pub fn alike(gate: &Gate) -> BTreeSet<String> {
+    twins(gate).into_iter().flatten().collect()
+}
+
+pub fn twins_of(gate: &Gate, file: &str) -> BTreeSet<String> {
+    let Some(name) = gate.card_here(file).map(|card| card.name.to_lowercase()) else {
+        return BTreeSet::new();
+    };
+    twins(gate)
+        .into_iter()
+        .find(|group| group.contains(file))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|one| {
+            gate.card_here(one)
+                .is_some_and(|card| card.name.to_lowercase() == name)
+        })
         .collect()
 }
 

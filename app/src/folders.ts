@@ -21,7 +21,7 @@ export function trail(folders: Folded[], at: string): string {
     seen.add(up);
     const one = folders.find((each) => each.id === up);
     if (!one) break;
-    names.unshift(folderShown(one));
+    names.unshift(folderShown(one, folders));
     up = one.parent;
   }
   return names.join(" / ");

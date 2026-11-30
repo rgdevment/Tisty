@@ -34,6 +34,8 @@ const place = (said: Said, more: Partial<Place> = {}): Place => ({
   heldBy: [],
   clash: false,
   theirs: null,
+  readers: [],
+  folder: "",
   ...more,
 });
 
@@ -52,6 +54,9 @@ const agent = (places: Place[], more: Partial<AgentDoc> = {}): AgentDoc => ({
   proposal: null,
   places,
   own: { about: null, fields: [], raw: null },
+  missed: [],
+  unasked: [],
+  absent: [],
   ...more,
 });
 
@@ -61,6 +66,7 @@ const told = (row: FactRow): [string, string] => {
   if (row.kind === "path") return [row.label, row.at];
   if (row.kind === "backups") return [row.label, backupsSaid(row.place)];
   if (row.kind === "raw") return ["", row.value];
+  if (row.kind === "copy") return [`copy:${row.place.at}`, row.place.named];
   return [row.label, row.value];
 };
 

@@ -3,7 +3,7 @@ import { folderShown } from "../agentsSync";
 import { asLink } from "../copying";
 import type { Folded } from "../core";
 import { fill, t } from "../locales";
-import { Action, AgentFacts, FileModal, HereNote, Pill } from "./AgentCardParts";
+import { Action, AgentFacts, FileModal, HereNote, Pill, STATE } from "./AgentCardParts";
 import AgentProposal from "./AgentProposal";
 import { SharedFact, SharedWindows } from "./AgentShared";
 import { assistantPill } from "./AssistantMark";
@@ -17,23 +17,6 @@ const KIND = {
   memory: "agentMemory",
   hook: "agentHook",
 } as const;
-
-const STATE: Record<Said["state"], { word: Parameters<typeof t>[0]; tone: string; glyph: string }> =
-  {
-    synced: { word: "agentSynced", tone: "text-hue-green bg-hue-green/10", glyph: "done" },
-    pending: { word: "agentPending", tone: "text-soft bg-hover", glyph: "refresh" },
-    held: { word: "agentHeldPill", tone: "text-hue-amber bg-hue-amber/10", glyph: "pause" },
-    unled: { word: "agentPaused", tone: "text-hue-amber bg-hue-amber/10", glyph: "pause" },
-    unproven: { word: "agentUnproven", tone: "text-hue-amber bg-hue-amber/10", glyph: "alert" },
-    outside: { word: "agentOutside", tone: "text-hue-amber bg-hue-amber/10", glyph: "alert" },
-    both: { word: "agentBoth", tone: "text-hue-red bg-hue-red/10", glyph: "alert" },
-    off: { word: "agentPaused", tone: "text-soft bg-hover", glyph: "pause" },
-    noConsent: { word: "agentNotAllowed", tone: "text-soft bg-hover", glyph: "lock" },
-    empty: { word: "agentNothing", tone: "text-soft bg-hover", glyph: "alert" },
-    linked: { word: "agentLinkedFile", tone: "text-hue-red bg-hue-red/10", glyph: "alert" },
-    broken: { word: "agentBroken", tone: "text-hue-red bg-hue-red/10", glyph: "alert" },
-    unreadable: { word: "agentUnreadable", tone: "text-hue-red bg-hue-red/10", glyph: "alert" },
-  };
 
 const SAID_OF: Partial<Record<Said["state"], "agentBothSaid" | "agentUnprovenSaid">> = {
   both: "agentBothSaid",
@@ -196,7 +179,9 @@ export default function AgentCard({ card, shelf, body, onEarlier }: Props) {
     >
       <div className="flex flex-wrap items-center gap-2">
         <Pill tone="text-hue-purple bg-hue-purple/10">{t(KIND[doc.kind])}</Pill>
-        <Pill tone={assistantPill(doc.level)}>{doc.named ?? t("agentGlobal")}</Pill>
+        {doc.kind !== "skill" && (
+          <Pill tone={assistantPill(doc.level)}>{doc.named ?? t("agentGlobal")}</Pill>
+        )}
         {state && (
           <Pill tone={STATE[state].tone} glyph={STATE[state].glyph}>
             {t(STATE[state].word)}
@@ -211,7 +196,14 @@ export default function AgentCard({ card, shelf, body, onEarlier }: Props) {
       <h2 className="mt-2.5 text-[21px] font-medium text-ink">{doc.label}</h2>
       {doc.own.about && <p className="mt-0.5 text-[12.5px] text-soft">{doc.own.about}</p>}
       {hands.own && <p className="mt-1.5 text-[12.5px] text-soft">{t("agentMemoryOwn")}</p>}
-      <AgentFacts doc={doc} body={body} onEarlier={onEarlier} onError={hands.failed}>
+      <AgentFacts
+        doc={doc}
+        body={body}
+        onEarlier={onEarlier}
+        onError={hands.failed}
+        onTurn={hands.turnable}
+        turn={hands.turn}
+      >
         <SharedFact shared={shared} />
       </AgentFacts>
       <Notices hands={hands} />
@@ -232,7 +224,7 @@ export function AgentButtons({ card, shelf, onEarlier }: Buttons) {
   const hands = useAgentCard(card, shelf);
   const { doc, editing, locked, onEdit } = card;
   const single = hands.single;
-  const turnable = doc.places.filter(hands.turnable);
+  const turnable = doc.kind === "skill" ? [] : doc.places.filter(hands.turnable);
   const pauses = (place: Place) => place.said.state !== "off";
   return (
     <nav
@@ -287,7 +279,7 @@ export function AgentTrail({ trail, onFolder }: Trail) {
             onClick={() => onFolder?.(one.id)}
             className="truncate hover:text-ink hover:underline"
           >
-            {folderShown(one)}
+            {folderShown(one, trail)}
           </button>
         </span>
       ))}

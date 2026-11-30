@@ -1,4 +1,5 @@
 use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use tisty_core::agents::Ledger;
@@ -8,7 +9,7 @@ use crate::wiring::Bringer;
 use crate::wiring::agents::Homes;
 use crate::{Answer, Refusal, Session, held, waking, wiring};
 
-// The plugin's and the extension's records are agent files, so they are read only after this computer's yes to Agents or to Tisty's skills.
+// The plugin's and the extension's records are agent files, so they are read only after this computer's yes to Agents, to Tisty's skills or to that agent's records.
 fn brought_here(session: &Mutex<Session>) -> BTreeSet<&'static str> {
     brought_with(&ledger_here(session), Homes::here)
 }
@@ -17,20 +18,23 @@ pub(crate) fn brought_with(
     ledger: &Ledger,
     homes: impl FnOnce() -> Option<Homes>,
 ) -> BTreeSet<&'static str> {
-    match readable(ledger) {
-        true => homes()
-            .map(|homes| wiring::hooks_brought(&homes))
+    let readable = readable(ledger);
+    match readable.is_empty() {
+        true => BTreeSet::new(),
+        false => homes()
+            .map(|homes| wiring::hooks_brought(&homes, &readable))
             .unwrap_or_default(),
-        false => BTreeSet::new(),
     }
 }
 
 // Only this computer's own folders hold the plugin and the extension Tisty reads; a WSL distro has its own.
 pub(crate) fn marked(mut seen: Vec<wiring::Seen>, brought: &BTreeSet<&str>) -> Vec<wiring::Seen> {
     for one in seen.iter_mut().filter(|one| one.place.is_none()) {
+        let by = brought.contains(one.id.as_str());
         if let Some(hooks) = one.hooks.as_mut().filter(|_| wiring::brings(&one.id)) {
-            hooks.plugged = brought.contains(one.id.as_str());
+            hooks.plugged = by;
         }
+        one.by_plugin = by && wiring::plugin_connects(&one.id);
     }
     seen
 }
@@ -46,8 +50,21 @@ pub(crate) fn unasked(mut seen: Vec<wiring::Seen>) -> Vec<wiring::Seen> {
     seen
 }
 
+pub(crate) fn stamped(mut seen: Vec<wiring::Seen>, cache: &Path) -> Vec<wiring::Seen> {
+    for one in seen.iter_mut().filter(|one| one.place.is_none()) {
+        if let Some(hooks) = one.hooks.as_mut() {
+            hooks.ran = tisty_core::hook_ran::last(cache, &one.id);
+        }
+    }
+    seen
+}
+
+fn cache_here(session: &Mutex<Session>) -> PathBuf {
+    held(session).paths.cache().to_path_buf()
+}
+
 fn shown(session: &Mutex<Session>, seen: Vec<wiring::Seen>) -> Vec<wiring::Seen> {
-    marked(seen, &brought_here(session))
+    stamped(marked(seen, &brought_here(session)), &cache_here(session))
 }
 
 // It waits on the session while a round runs, so it never holds the window's thread.
@@ -66,20 +83,39 @@ pub struct Watched {
 #[tauri::command(async)]
 pub fn wiring_watched(session: tauri::State<'_, Mutex<Session>>) -> Watched {
     let agent = agent_apart(&session);
-    let seen = agent.on.then(|| unasked(wiring::seen()));
+    let seen = agent
+        .on
+        .then(|| stamped(unasked(wiring::seen()), &cache_here(&session)));
     Watched { agent, seen }
 }
 
 #[tauri::command(async)]
 pub fn hooks_round(session: tauri::State<'_, Mutex<Session>>) -> Vec<wiring::Refreshed> {
     match agent_apart(&session).on {
-        true => wiring::hooks_round(readable(&ledger_here(&session))),
+        true => wiring::hooks_round(&readable(&ledger_here(&session))),
         false => Vec::new(),
     }
 }
 
-fn readable(ledger: &Ledger) -> bool {
-    ledger.consented() || ledger.tisty_skills()
+fn readable(ledger: &Ledger) -> BTreeSet<&'static str> {
+    let all = ledger.consented() || ledger.tisty_skills();
+    wiring::bringers()
+        .filter(|id| all || ledger.reads_records(id))
+        .collect()
+}
+
+fn records_read(session: &Mutex<Session>, id: &str, allowed: bool) {
+    if !wiring::brings(id) {
+        return;
+    }
+    let data = held(session).paths.data().to_path_buf();
+    let machine = tisty_core::machine::here().unwrap_or_default();
+    let mut ledger = Ledger::open(&data, &machine);
+    if ledger.reads_records(id) == allowed || !ledger.named() {
+        return;
+    }
+    ledger.read_records(id, allowed);
+    let _ = ledger.keep(&data);
 }
 
 fn ledger_here(session: &Mutex<Session>) -> Ledger {
@@ -129,23 +165,62 @@ pub fn wsl_seen(name: String) -> Answer<InDistro> {
 
 #[tauri::command(async)]
 pub fn wire(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Vec<wiring::Seen>> {
-    wiring::wire(&id)
-        .map(|seen| shown(&session, seen))
-        .map_err(stuck)
+    let done = wiring::wire(&id);
+    if wiring::plugin_connects(&id) && read_well(&done) {
+        records_read(&session, &id, true);
+    }
+    done.map(|seen| shown(&session, seen))
+        .map_err(connect_stuck)
+}
+
+fn connect_stuck(why: wiring::Stuck) -> Refusal {
+    match why {
+        wiring::Stuck::PluginUnread(Bringer::Plugin, at) => Refusal::about("wiredRecordUnread", at),
+        other => stuck(other),
+    }
+}
+
+fn read_well<T>(done: &Result<T, wiring::Stuck>) -> bool {
+    matches!(
+        done,
+        Ok(_) | Err(wiring::Stuck::Plugged(_) | wiring::Stuck::Connected)
+    )
 }
 
 #[tauri::command(async)]
 pub fn unwire(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Vec<wiring::Seen>> {
-    wiring::unwire(&id)
-        .map(|seen| shown(&session, seen))
-        .map_err(stuck)
+    let done = wiring::unwire(&id);
+    if done.is_ok() {
+        records_read(&session, &id, false);
+    }
+    done.map(|seen| shown(&session, seen)).map_err(stuck)
+}
+
+#[tauri::command(async)]
+pub fn leave_to_plugin(
+    session: tauri::State<'_, Mutex<Session>>,
+    id: String,
+) -> Answer<Vec<wiring::Seen>> {
+    let done = wiring::leave_to_plugin(&id);
+    if done.is_ok() {
+        records_read(&session, &id, true);
+    }
+    done.map(|seen| shown(&session, seen)).map_err(stuck)
+}
+
+#[tauri::command(async)]
+pub fn records_forget(session: tauri::State<'_, Mutex<Session>>, id: String) -> Vec<wiring::Seen> {
+    records_read(&session, &id, false);
+    shown(&session, wiring::seen())
 }
 
 #[tauri::command(async)]
 pub fn hook(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Vec<wiring::Seen>> {
-    wiring::hook(&id)
-        .map(|seen| shown(&session, seen))
-        .map_err(stuck)
+    let done = wiring::hook(&id);
+    if read_well(&done) {
+        records_read(&session, &id, true);
+    }
+    done.map(|seen| shown(&session, seen)).map_err(stuck)
 }
 
 #[tauri::command(async)]
@@ -169,6 +244,9 @@ pub fn mend(
     ask: wiring::Mend,
 ) -> Answer<Mended> {
     let done = wiring::mend(&id, &ask).map_err(stuck)?;
+    if !matches!(done.hooks, Some(wiring::Stuck::PluginUnread(..))) {
+        records_read(&session, &id, true);
+    }
     Ok(Mended {
         seen: shown(&session, done.seen),
         connection: done.connection.map(stuck),
@@ -187,6 +265,7 @@ pub(crate) fn stuck(why: wiring::Stuck) -> Refusal {
         wiring::Stuck::Plugged(Bringer::Extension) => Refusal::of("hooksByExtension"),
         wiring::Stuck::Unplugged(Bringer::Plugin) => Refusal::of("hooksNotByPlugin"),
         wiring::Stuck::Unplugged(Bringer::Extension) => Refusal::of("hooksNotByExtension"),
+        wiring::Stuck::Connected => Refusal::of("wiredByPlugin"),
         wiring::Stuck::PluginUnread(Bringer::Plugin, at) => Refusal::about("hooksRecordUnread", at),
         wiring::Stuck::PluginUnread(Bringer::Extension, at) => {
             Refusal::about("hooksExtensionUnread", at)

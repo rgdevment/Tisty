@@ -48,6 +48,8 @@ pub struct Ledger {
     readers: BTreeMap<String, bool>,
     #[serde(default)]
     theirs: BTreeMap<String, bool>,
+    #[serde(default)]
+    records: BTreeSet<String>,
     /// Where it is kept: this computer's own file, or a WSL distro's beside it.
     #[serde(skip)]
     file: String,
@@ -169,6 +171,17 @@ impl Ledger {
 
     pub fn named(&self) -> bool {
         !self.machine.is_empty()
+    }
+
+    pub fn reads_records(&self, client: &str) -> bool {
+        self.records.contains(client) && self.named()
+    }
+
+    pub fn read_records(&mut self, client: &str, allowed: bool) {
+        match allowed {
+            true => self.records.insert(client.to_string()),
+            false => self.records.remove(client),
+        };
     }
 
     pub fn take_tisty_skills(&mut self, on: bool) {

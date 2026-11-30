@@ -49,7 +49,7 @@ export default function Review() {
   const openDoc = (one: Filed) => setChosen({ named: "docs", doc: one.file });
   const folderOf = (one: Filed) => {
     const at = papers.folders.find((each) => each.id === one.folder);
-    return at ? folderShown(at) : t("unfiled");
+    return at ? folderShown(at, papers.folders) : t("unfiled");
   };
 
   return (

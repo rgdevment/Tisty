@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import {
   type AgentDoc,
   type Agreeing,
@@ -6,16 +6,38 @@ import {
   type Here,
   type NamedDoc,
   type Place,
+  type Said,
 } from "../agentDocs";
 import { copied } from "../core";
 import { fill, t } from "../locales";
-import { agentRows, backupsSaid, type FactRow } from "./agentFile";
+import { agentRows, backupsSaid, copySize, type FactRow } from "./agentFile";
 import ComparedLines from "./ComparedLines";
 import Glyph from "./Glyph";
+import Menu from "./Menu";
 import Modal from "./Modal";
+import type { Anchor } from "./menuKeys";
 import Page from "./Page";
 
 export type Shown = { place: Place; text: string };
+
+export const STATE: Record<
+  Said["state"],
+  { word: Parameters<typeof t>[0]; tone: string; glyph: string }
+> = {
+  synced: { word: "agentSynced", tone: "text-hue-green bg-hue-green/10", glyph: "done" },
+  pending: { word: "agentPending", tone: "text-soft bg-hover", glyph: "refresh" },
+  held: { word: "agentHeldPill", tone: "text-hue-amber bg-hue-amber/10", glyph: "pause" },
+  unled: { word: "agentPaused", tone: "text-hue-amber bg-hue-amber/10", glyph: "pause" },
+  unproven: { word: "agentUnproven", tone: "text-hue-amber bg-hue-amber/10", glyph: "alert" },
+  outside: { word: "agentOutside", tone: "text-hue-amber bg-hue-amber/10", glyph: "alert" },
+  both: { word: "agentBoth", tone: "text-hue-red bg-hue-red/10", glyph: "alert" },
+  off: { word: "agentPaused", tone: "text-soft bg-hover", glyph: "pause" },
+  noConsent: { word: "agentNotAllowed", tone: "text-soft bg-hover", glyph: "lock" },
+  empty: { word: "agentNothing", tone: "text-soft bg-hover", glyph: "alert" },
+  linked: { word: "agentLinkedFile", tone: "text-hue-red bg-hue-red/10", glyph: "alert" },
+  broken: { word: "agentBroken", tone: "text-hue-red bg-hue-red/10", glyph: "alert" },
+  unreadable: { word: "agentUnreadable", tone: "text-hue-red bg-hue-red/10", glyph: "alert" },
+};
 
 export function Pill({
   tone,
@@ -198,6 +220,101 @@ function Copy({ at, onError }: { at: string; onError: (e: unknown) => void }) {
 
 const TONE = { amber: "text-hue-amber", red: "text-hue-red" } as const;
 
+interface Turning {
+  readonly onTurn?: (place: Place) => boolean;
+  readonly turn?: (place: Place) => void;
+}
+
+function CopyMore({ place, turn }: { place: Place; turn: (place: Place) => void }) {
+  const [at, setAt] = useState<Anchor | null>(null);
+  const paused = place.said.state === "off";
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={t("agentCopyMore")}
+        title={t("agentCopyMore")}
+        onClick={(e) => {
+          const box = e.currentTarget.getBoundingClientRect();
+          setAt((was) => (was ? null : { x: box.left, y: box.bottom + 4, top: box.top }));
+        }}
+        className="shrink-0 rounded-md p-0.5 text-faint hover:bg-hover hover:text-ink"
+      >
+        <Glyph name="more" className="h-[13px] w-[13px]" />
+      </button>
+      {at && (
+        <Menu
+          at={at}
+          label={t("agentCopyMore")}
+          choices={[
+            {
+              key: "turn",
+              label: fill(paused ? "agentResume" : "agentPause", place.named),
+              glyph: paused ? "refresh" : "pause",
+              onPick: () => turn(place),
+            },
+          ]}
+          onClose={() => setAt(null)}
+        />
+      )}
+    </>
+  );
+}
+
+function CopyFact({
+  doc,
+  place,
+  onEarlier,
+  onError,
+  onTurn,
+  turn,
+}: Turning & {
+  doc: AgentDoc;
+  place: Place;
+  onEarlier?: () => void;
+  onError: (e: unknown) => void;
+}) {
+  const state = STATE[place.said.state];
+  const size = place.bytes === null ? null : copySize(doc, place, place.bytes);
+  const folder = place.folder || place.at;
+  return (
+    <div className="border-b border-hair py-2 last:border-b-0">
+      <div className="flex items-center gap-1.5">
+        <code className="min-w-0 flex-1 truncate font-mono text-[11.5px]" title={place.at}>
+          {folder}
+        </code>
+        <Pill tone={state.tone} glyph={state.glyph}>
+          {t(state.word)}
+        </Pill>
+        <Copy at={place.at} onError={onError} />
+        {turn && onTurn?.(place) && <CopyMore place={place} turn={turn} />}
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-1">
+        {(place.readers.length > 0 ? place.readers : [place.named]).map((one) => (
+          <span key={one} className="rounded-md bg-hover px-1.5 py-0.5 text-[11.5px] text-ink">
+            {one}
+          </span>
+        ))}
+      </div>
+      <p className="mt-1 text-[11.5px] text-faint">
+        {[
+          place.readers.length > 1 ? t("agentTogether") : null,
+          size ? size.value : null,
+          backupsSaid(place),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        {place.kept.length > 0 && onEarlier && (
+          <>
+            {" · "}
+            <Link label={t("agentSee")} onClick={onEarlier} />
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
 function Fact({
   row,
   onEarlier,
@@ -207,6 +324,7 @@ function Fact({
   onEarlier?: () => void;
   onError: (e: unknown) => void;
 }) {
+  if (row.kind === "copy") return null;
   if (row.kind === "raw")
     return (
       <pre className="m-0 whitespace-pre-wrap break-words border-b border-hair py-1.5 font-mono text-[11.5px] text-soft last:border-b-0">
@@ -254,12 +372,13 @@ function Fact({
 
 const keyOf = (row: FactRow): string => {
   if (row.kind === "raw") return "raw";
+  if (row.kind === "copy") return `copy:${row.place.at}`;
   if (row.kind === "path") return `path:${row.at}`;
   if (row.kind === "backups") return `backups:${row.place.at}`;
   return `${row.kind}:${row.label}`;
 };
 
-interface Facts {
+interface Facts extends Turning {
   readonly doc: AgentDoc;
   readonly body: string;
   readonly children?: ReactNode;
@@ -268,15 +387,27 @@ interface Facts {
 }
 
 // The only place the file's facts are told: the page under it keeps only the words.
-export function AgentFacts({ doc, body, onEarlier, onError, children }: Facts) {
+export function AgentFacts({ doc, body, onEarlier, onError, onTurn, turn, children }: Facts) {
   return (
     <dl
       aria-label={t("agentFileTitle")}
       className="mt-3 rounded-[10px] bg-desk px-3.5 py-1 text-[12.5px]"
     >
-      {agentRows(doc, body).map((row) => (
-        <Fact key={keyOf(row)} row={row} onEarlier={onEarlier} onError={onError} />
-      ))}
+      {agentRows(doc, body).map((row) =>
+        row.kind === "copy" ? (
+          <CopyFact
+            key={keyOf(row)}
+            doc={doc}
+            place={row.place}
+            onEarlier={onEarlier}
+            onError={onError}
+            onTurn={onTurn}
+            turn={turn}
+          />
+        ) : (
+          <Fact key={keyOf(row)} row={row} onEarlier={onEarlier} onError={onError} />
+        ),
+      )}
       {children}
     </dl>
   );

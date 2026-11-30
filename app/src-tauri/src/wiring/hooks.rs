@@ -27,6 +27,7 @@ pub struct Hooks {
     pub lacks_before: bool,
     pub stray: Vec<Stray>,
     pub shadow: Option<Shadow>,
+    pub ran: Option<jiff::Timestamp>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
