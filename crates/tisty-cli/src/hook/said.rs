@@ -246,6 +246,29 @@ impl Client {
         .to_string()
     }
 
+    pub fn let_through(self, context: &str) -> Option<String> {
+        match self {
+            Client::ClaudeCode => Some(
+                json!({
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "additionalContext": context,
+                    }
+                })
+                .to_string(),
+            ),
+            Client::Cursor
+            | Client::GeminiCli
+            | Client::Copilot
+            | Client::Codex
+            | Client::Antigravity
+            | Client::Qwen
+            | Client::Factory
+            | Client::OpenCode
+            | Client::Devin => None,
+        }
+    }
+
     pub fn after_shell(self, context: &str) -> Option<String> {
         match self {
             Client::ClaudeCode | Client::Devin => Some(

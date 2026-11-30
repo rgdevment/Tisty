@@ -68,6 +68,10 @@ impl Home {
     }
 
     fn registers(&self, script: &str, event: Event, agents: &[&str], timeout: u32) {
+        self.registers_as(name(), script, event, agents, timeout);
+    }
+
+    fn registers_as(&self, file: &str, script: &str, event: Event, agents: &[&str], timeout: u32) {
         let trigger = Trigger {
             event,
             tools: match event.on_tools() {
@@ -77,12 +81,12 @@ impl Home {
             timeout,
             agents: agents.iter().map(|one| (*one).to_string()).collect(),
         };
-        let body = hook_doc(name(), None, &trigger, script).unwrap();
+        let body = hook_doc(file, None, &trigger, script).unwrap();
         let (yes, bytes) = agents::yes_of(&body).unwrap();
         agents::keep_script(&self.data(), &yes, &bytes).unwrap();
         let here = tisty_core::machine::here().unwrap();
         let mut ledger = Ledger::open(&self.data(), &here);
-        ledger.register_hook("file-guard", yes);
+        ledger.register_hook(file, yes);
         ledger.keep(&self.data()).unwrap();
     }
 
@@ -267,13 +271,169 @@ fn an_exit_two_on_any_event_but_before_a_tool_blocks_nothing() {
     }
 }
 
+const LATE_LINE: &str = "did not finish within 1 s";
+
+fn never_decides(stdout: &str) {
+    for word in ["permissionDecision", "\"block\"", "\"deny\"", "deny"] {
+        assert!(!stdout.contains(word), "{word}: {stdout}");
+    }
+}
+
+fn late_hook(home: &Home, agent: &str) -> (String, String) {
+    let out = home.hook(agent);
+    assert!(out.status.success(), "{out:?}");
+    (
+        String::from_utf8_lossy(&out.stdout).to_string(),
+        String::from_utf8_lossy(&out.stderr).to_string(),
+    )
+}
+
 #[test]
-fn a_script_that_outlasts_its_time_is_stopped_and_never_blocks() {
+fn a_script_that_outlasts_its_time_before_a_tool_is_let_through_and_says_so() {
     let home = Home::new();
     home.registers(sleeping(), Event::BeforeTool, &AGENTS, 1);
-    let began = std::time::Instant::now();
-    assert_eq!(silent(&home.hook("codex")), "");
-    assert!(began.elapsed().as_secs() < 6, "{:?}", began.elapsed());
+    for agent in AGENTS {
+        let (stdout, stderr) = late_hook(&home, agent);
+        never_decides(&stdout);
+        assert!(stderr.contains(LATE_LINE), "{agent}: {stderr}");
+        match agent {
+            "claude-code" => assert_eq!(
+                serde_json::from_str::<Value>(&stdout).unwrap(),
+                json!({ "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "additionalContext": format!(
+                        "The hook {} did not answer within 1 s and Tisty let this call through unchecked. Tell the person the hook is too slow or stuck.",
+                        name()
+                    ),
+                } })
+            ),
+            _ => assert_eq!(stdout, "", "{agent}"),
+        }
+    }
+}
+
+fn late_in(home: &Home, hook: &str, session: Option<&str>) -> (String, String) {
+    let heard = match session {
+        Some(id) => json!({ "session_id": id }).to_string(),
+        None => "{}".to_string(),
+    };
+    let out = home.hook_named(hook, "claude-code", &heard);
+    assert!(out.status.success(), "{out:?}");
+    let stderr = String::from_utf8_lossy(&out.stderr).to_string();
+    assert!(stderr.contains(LATE_LINE), "{stderr}");
+    (String::from_utf8_lossy(&out.stdout).to_string(), stderr)
+}
+
+#[test]
+fn a_late_hook_tells_the_agent_once_per_session_and_hook_but_always_tells_stderr() {
+    let home = Home::new();
+    let other = format!("other-{}", name());
+    home.registers(sleeping(), Event::AfterTool, &["claude-code"], 1);
+    home.registers_as(&other, sleeping(), Event::AfterTool, &["claude-code"], 1);
+    let first = late_in(&home, name(), Some("s1"));
+    assert!(first.0.contains("did not finish within 1 s"), "{}", first.0);
+    let again = late_in(&home, name(), Some("s1"));
+    assert_eq!(again.0, "");
+    assert!(again.1.contains(name()), "{}", again.1);
+    let elsewhere = late_in(&home, name(), Some("s2"));
+    assert!(elsewhere.0.contains("did not finish"), "{}", elsewhere.0);
+    let another = late_in(&home, &other, Some("s1"));
+    assert!(another.0.contains(&other), "{}", another.0);
+    assert_eq!(late_in(&home, &other, Some("s1")).0, "");
+}
+
+#[test]
+fn a_late_hook_tells_the_agent_every_time_when_the_session_cannot_remember() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::AfterTool, &["claude-code"], 1);
+    let cache = home.home.path().join("cache");
+    std::fs::create_dir_all(&cache).unwrap();
+    std::fs::write(cache.join("turns"), "not a folder").unwrap();
+    for _ in 0..2 {
+        let said = late_in(&home, name(), Some("s1"));
+        assert!(said.0.contains("did not finish within 1 s"), "{}", said.0);
+    }
+}
+
+#[test]
+fn a_late_hook_without_a_session_tells_the_agent_every_time() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::AfterTool, &["claude-code"], 1);
+    for _ in 0..2 {
+        let said = late_in(&home, name(), None);
+        assert!(said.0.contains("did not finish within 1 s"), "{}", said.0);
+    }
+}
+
+#[test]
+fn a_late_answer_leaves_the_client_its_margin_of_two_seconds() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::BeforeTool, &AGENTS, 1);
+    assert!(home.hook("cursor").status.success());
+    for agent in ["claude-code", "codex"] {
+        let began = std::time::Instant::now();
+        let out = home.hook(agent);
+        let took = began.elapsed();
+        assert!(out.status.success(), "{out:?}");
+        eprintln!("late answer of {agent} took {took:?}");
+        assert!(took.as_secs_f64() < 3.0, "{agent}: {took:?}");
+    }
+}
+
+#[test]
+fn a_script_that_outlasts_its_time_after_a_tool_tells_the_agents_that_can_hear_it() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::AfterTool, &AGENTS, 1);
+    let text = format!(
+        "The hook {} did not finish within 1 s and was stopped. Tell the person it is too slow or stuck.",
+        name()
+    );
+    for agent in ["claude-code", "devin"] {
+        let (stdout, stderr) = late_hook(&home, agent);
+        assert!(stderr.contains(LATE_LINE), "{agent}: {stderr}");
+        let said: Value = serde_json::from_str(&stdout).unwrap();
+        assert_eq!(said["hookSpecificOutput"]["hookEventName"], "PostToolUse");
+        assert_eq!(said["hookSpecificOutput"]["additionalContext"], text);
+    }
+    let (stdout, stderr) = late_hook(&home, "codex");
+    assert_eq!(stdout, "");
+    assert!(stderr.contains(LATE_LINE), "{stderr}");
+}
+
+#[test]
+fn a_script_that_outlasts_its_time_at_the_start_tells_the_agent_in_its_own_shape() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::Start, &AGENTS, 1);
+    let text = format!(
+        "The hook {} did not finish within 1 s and was stopped. Tell the person it is too slow or stuck.",
+        name()
+    );
+    let (stdout, stderr) = late_hook(&home, "claude-code");
+    assert!(stderr.contains(LATE_LINE), "{stderr}");
+    assert_eq!(
+        serde_json::from_str::<Value>(&stdout).unwrap(),
+        json!({ "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": text,
+        } })
+    );
+    let (stdout, stderr) = late_hook(&home, "cursor");
+    assert!(stderr.contains(LATE_LINE), "{stderr}");
+    assert_eq!(
+        serde_json::from_str::<Value>(&stdout).unwrap(),
+        json!({ "additional_context": text })
+    );
+}
+
+#[test]
+fn a_script_that_outlasts_its_time_at_a_prompt_or_a_stop_says_nothing_on_stdout() {
+    let home = Home::new();
+    for event in [Event::Prompt, Event::Stop] {
+        home.registers(sleeping(), event, &AGENTS, 1);
+        let (stdout, stderr) = late_hook(&home, "claude-code");
+        assert_eq!(stdout, "", "{event:?}");
+        assert!(stderr.contains(LATE_LINE), "{event:?}: {stderr}");
+    }
 }
 
 #[test]

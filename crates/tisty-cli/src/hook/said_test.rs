@@ -341,6 +341,34 @@ fn the_hand_of_codex_and_antigravity_is_their_own_id() {
 }
 
 #[test]
+fn only_claude_code_lets_a_slow_call_through_with_context_and_never_decides() {
+    let said = Client::ClaudeCode.let_through("too slow").unwrap();
+    assert_eq!(
+        parsed(&said),
+        json!({
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "additionalContext": "too slow",
+            }
+        })
+    );
+    assert!(!said.contains("permissionDecision"));
+    for silent in [
+        Client::Cursor,
+        Client::GeminiCli,
+        Client::Copilot,
+        Client::Codex,
+        Client::Antigravity,
+        Client::Qwen,
+        Client::Factory,
+        Client::OpenCode,
+        Client::Devin,
+    ] {
+        assert_eq!(silent.let_through("too slow"), None, "{silent:?}");
+    }
+}
+
+#[test]
 fn only_claude_code_is_given_context_right_after_a_shell_command() {
     let said = Client::ClaudeCode.after_shell("did you finish?").unwrap();
     assert_eq!(
