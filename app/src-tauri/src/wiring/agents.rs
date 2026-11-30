@@ -1286,6 +1286,7 @@ pub fn lead_of(rules: &Target) -> Option<Lead> {
     })
 }
 
+#[cfg(test)]
 pub fn lead_in_line() -> String {
     format!("@{GEMINI_RULES}")
 }
