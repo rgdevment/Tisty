@@ -2166,6 +2166,24 @@ fn a_gemini_memory_with_only_the_lead_in_line_says_nothing() {
     assert!(memory_said(&memory_found("claude", at)));
 }
 
+#[test]
+fn a_gemini_memory_with_only_tisty_shared_rule_lines_says_nothing_and_a_persons_line_does() {
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join("GEMINI.md");
+    let said = |text: &str| {
+        put(&at, text);
+        memory_said(&memory_found("gemini", at.clone()))
+    };
+
+    assert!(!said(&format!(
+        "\u{feff}\n  @shared-code-style.md  \n\n{}\n",
+        lead_in_line()
+    )));
+    assert!(said("@shared-code-style.md\n- a fact\n"));
+    assert!(said("@shared-code-style.md\n@my-notes.md\n"));
+    assert!(said("@shared-Bad Name.md\n"));
+}
+
 fn skill_card(level: &str) -> Card {
     card(level, Kind::Skill, "x/SKILL.md")
 }
