@@ -9,6 +9,7 @@ import AgentProposal from "./AgentProposal";
 import { SharedFact, SharedWindows } from "./AgentShared";
 import { assistantPill } from "./AssistantMark";
 import Glyph from "./Glyph";
+import RuleCopies from "./RuleCopies";
 import SkillWhomChange from "./SkillWhomChange";
 import { useSharedRow } from "./sharedRow";
 import { type AgentShelf, type CardHands, type CardProps, useAgentCard } from "./useAgentCard";
@@ -225,6 +226,7 @@ export default function AgentCard({ card, shelf, body, onEarlier }: Props) {
         <SharedFact shared={shared} />
       </AgentFacts>
       <Notices hands={hands} />
+      <RuleCopies doc={doc} file={card.file} body={body} failed={hands.failed} />
       <SharedWindows shared={shared} id={card.id} title={doc.label} onError={hands.failed} />
       {hands.shown && <FileModal shown={hands.shown} onClose={hands.closeFile} />}
       {whomAsked && (

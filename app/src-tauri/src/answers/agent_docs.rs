@@ -93,6 +93,8 @@ pub struct AgentDoc {
     missed: Vec<String>,
     unasked: Vec<String>,
     absent: Vec<String>,
+    copy_to: Vec<String>,
+    clipboard: bool,
 }
 
 #[derive(serde::Serialize, Debug)]
@@ -445,7 +447,14 @@ pub fn agent_rule_new(
     session: tauri::State<'_, Mutex<Session>>,
     level: String,
 ) -> Answer<tisty_core::docs::Doc> {
-    rule_made(&mut held(&session), &level)
+    let mut session = held(&session);
+    match level == agents::GLOBAL {
+        true => super::agent_rule_copy::global_rule_made(
+            &mut session,
+            &tisty_core::machine::here().unwrap_or_default(),
+        ),
+        false => rule_made(&mut session, &level),
+    }
 }
 
 /// The card of a document, or, given a file and something to do there, what doing it gives back.
@@ -675,6 +684,13 @@ pub(crate) fn card_of(
                 ..place(&opened.data, ledger, target, *piece)
             })
             .collect(),
+        copy_to: reach
+            .missed
+            .iter()
+            .filter(|id| super::agent_rule_copy::COPIED_TO.contains(id))
+            .map(|id| id.to_string())
+            .collect(),
+        clipboard: card.kind == agents::Kind::Rule && reach.missed.contains(&"cursor"),
         missed: names(&reach.missed),
         unasked: names(&reach.unasked),
         absent: names(&reach.absent),

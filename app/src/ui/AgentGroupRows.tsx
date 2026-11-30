@@ -85,7 +85,11 @@ function NewRuleButton({
   const [at, setAt] = useState<Anchor | null>(null);
   const shutAt = useRef(Number.NEGATIVE_INFINITY);
   const only = targets.length === 1 ? targets[0] : null;
-  const label = only ? fill("agentGroupNewRuleOf", only.named) : t("agentGroupNewRule");
+  const label = !only
+    ? t("agentGroupNewRule")
+    : only.level === "global"
+      ? t("agentGroupNewRuleForAll")
+      : fill("agentGroupNewRuleOf", only.named);
   const open = (button: HTMLElement) => {
     if (only) return onNewRule(only.level);
     if (performance.now() - shutAt.current < REOPENS_MS) return;

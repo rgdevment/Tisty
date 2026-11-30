@@ -8,6 +8,10 @@ const words = {
     "Nueva regla de {name}, para todos tus equipos",
   ],
   agentGroupNewRule: ["New rule, for all your computers", "Nueva regla, para todos tus equipos"],
+  agentGroupNewRuleForAll: [
+    "New rule for all your agents, on all your computers",
+    "Nueva regla para todos tus agentes, en todos tus equipos",
+  ],
   agentGroupTisty: ["From Tisty", "De Tisty"],
   skillReaderAsk: [
     "{name} reads skills too, in {other}. Write your skills for all your agents there as well?",
@@ -924,6 +928,22 @@ const words = {
   agentFileSizeFor: ["Size of {name}'s file", "Tamaño del archivo de {name}"],
   agentFileBackupsFor: ["Copies of {name}'s file", "Copias del archivo de {name}"],
   agentFronted: ["Not for this agent", "No va a este agente"],
+  agentCopyToRule: ["Copy to {name}'s rule", "Copiar a la regla de {name}"],
+  agentCopiedToRule: [
+    "Added to {name}'s rule, as an edit of yours.",
+    "Se sumó a la regla de {name}, como una edición tuya.",
+  ],
+  agentCopyForCursor: ["Copy for Cursor", "Copiar para Cursor"],
+  agentCopiedForCursor: [
+    "Copied. Paste it in Cursor, in Customize › Rules.",
+    "Copiada. Pégala en Cursor, en Customize › Rules.",
+  ],
+  agentCopyText: ["Copy its text", "Copiar su texto"],
+  agentCopiedText: ["Copied.", "Copiada."],
+  agentRuleCopied: [
+    "That rule already holds the text of {name}",
+    "Esa regla ya tiene el texto de {name}",
+  ],
   agentRuleNameUnfit: [
     "A rule for all your agents is written only with a name of lowercase letters, digits and dashes, such as code-style.md: rename it to reach them.",
     "Una regla para todos tus agentes se escribe solo con un nombre de minúsculas, números y guiones, como estilo-de-codigo.md: cámbiale el nombre para que les llegue.",

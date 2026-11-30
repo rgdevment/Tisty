@@ -124,7 +124,7 @@ const drawn = async (props: Partial<Parameters<typeof Tree>[0]> = {}) => {
   return view;
 };
 
-const asked = "Nueva regla de Claude, para todos tus equipos";
+const asked = "Nueva regla, para todos tus equipos";
 
 describe("the groups of Global in the tree", () => {
   it("draws a rule for all under Global > Reglas > Claude, once, and not the folder it is kept in", async () => {
@@ -164,6 +164,8 @@ describe("the groups of Global in the tree", () => {
     expect(plus.closest("[data-drop]")).toBeNull();
     expect(container.querySelector('[data-drop="rules:new"]')).toBeNull();
     fireEvent.click(plus);
+    expect(onNewRule).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Claude" }));
     expect(onNewRule).toHaveBeenCalledWith("claude");
     expect(onNewRule).toHaveBeenCalledTimes(1);
   });
@@ -195,7 +197,7 @@ describe("the groups of Global in the tree", () => {
   it("speaks English too", async () => {
     adopt("en");
     await drawn({ onNewRule: vi.fn() });
-    await screen.findByRole("button", { name: "New rule for Claude, for all your computers" });
+    await screen.findByRole("button", { name: "New rule, for all your computers" });
     expect(screen.getByText("Rules")).toBeTruthy();
   });
 

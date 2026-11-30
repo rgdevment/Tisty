@@ -113,6 +113,8 @@ export interface AgentDoc {
   readonly missed: readonly string[];
   readonly unasked: readonly string[];
   readonly absent: readonly string[];
+  readonly copyTo: readonly string[];
+  readonly clipboard: boolean;
 }
 
 const LEVEL = /^[a-z0-9-]{1,40}$/;

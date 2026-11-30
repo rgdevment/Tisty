@@ -33,6 +33,8 @@ const doc = (states: AgentDoc["places"][number]["said"][]): AgentDoc => ({
   missed: [],
   unasked: [],
   absent: [],
+  copyTo: [],
+  clipboard: false,
 });
 
 describe("agent documents", () => {

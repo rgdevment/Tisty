@@ -68,6 +68,7 @@ const NONE: AgentGroups = {
   emptied: new Set(),
 };
 
+const GLOBAL = target("global", "All your agents");
 const CLAUDE = target("claude", "Claude");
 const CODEX = target("codex", "Codex");
 
@@ -117,6 +118,41 @@ describe("the plus of Rules", () => {
     fireEvent.click(plus);
     expect(onNewRule).toHaveBeenCalledExactlyOnceWith("codex");
     expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("goes straight to a rule for all your agents, with its own label, when it is the only target", () => {
+    const onNewRule = vi.fn();
+    drawn({ ruleTargets: [GLOBAL] }, { onNewRule });
+    const plus = screen.getByRole("button", {
+      name: "New rule for all your agents, on all your computers",
+    });
+    fireEvent.click(plus);
+    expect(onNewRule).toHaveBeenCalledExactlyOnceWith("global");
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("says the rule for all your agents in Spanish when it is the only target", () => {
+    adopt("es");
+    drawn({ ruleTargets: [GLOBAL] }, { onNewRule: vi.fn() });
+    expect(
+      screen.getByRole("button", {
+        name: "Nueva regla para todos tus agentes, en todos tus equipos",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("offers All your agents first in the menu and makes a global rule from it", async () => {
+    const onNewRule = vi.fn();
+    drawn({ ruleTargets: [GLOBAL, CLAUDE, CODEX] }, { onNewRule });
+    fireEvent.click(screen.getByRole("button", { name: "New rule, for all your computers" }));
+    await screen.findByRole("menu");
+    expect(screen.getAllByRole("menuitem").map((one) => one.textContent)).toEqual([
+      "All your agents",
+      "Claude",
+      "Codex",
+    ]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "All your agents" }));
+    expect(onNewRule).toHaveBeenCalledExactlyOnceWith("global");
   });
 
   it("opens a menu of the agents by name when several can, and picking one makes its rule", async () => {

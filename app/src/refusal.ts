@@ -30,6 +30,7 @@ const KNOWN = [
   "agentBringSame",
   "agentNoPlace",
   "agentSkillName",
+  "agentRuleCopied",
   "agentSkillTaken",
   "agentHookNameBad",
   "agentHookNameTaken",

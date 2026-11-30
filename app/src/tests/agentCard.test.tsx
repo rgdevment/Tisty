@@ -86,6 +86,8 @@ const card = (places: Place[], more: Partial<AgentDoc> = {}): AgentDoc => ({
   missed: [],
   unasked: [],
   absent: [],
+  copyTo: [],
+  clipboard: false,
   ...more,
 });
 
