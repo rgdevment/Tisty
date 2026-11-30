@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
-use super::{InDistro, counted, round_in};
-use crate::answers::agents_sync::Rounded;
+use super::{InDistro, counted, gate_for, round_in};
 use crate::answers::agents_sync::gated;
 use crate::answers::agents_sync::tests::{HERE, Room, put, room};
+use crate::answers::agents_sync::{Rounded, rounded};
 use crate::wiring::agents::{self as places, Homes};
 use tisty_core::agents::{self, Bundled, Ledger};
 
@@ -412,4 +412,35 @@ fn with_the_skills_yes_gone_a_shipped_copy_edited_in_the_distro_stays() {
 "
     );
     assert!(ledger.written(&at).is_some());
+}
+
+#[test]
+fn a_round_in_a_distro_takes_away_a_skill_an_earlier_release_wrote_there() {
+    let room = approved_here();
+    let distro = distro();
+    let mut ledger = distro_ledger(&room);
+    ledger.take_tisty_skills(true);
+    let mine = Ledger::open(room.session.paths.data(), HERE);
+    let name = "no-longer-shipped/SKILL.md";
+    let said = "---\nname: no-longer-shipped\n---\n\nOld.\n";
+    let old = Bundled {
+        skill: "no-longer-shipped".into(),
+        name: name.into(),
+        body: agents::doc_of(agents::GLOBAL, agents::Kind::Skill, name, said.as_bytes()).unwrap(),
+    };
+    let current: Vec<Bundled> = shipped().into_iter().take(1).collect();
+    let gate = gate_for(&room.session, &mine, &ledger, &[old]);
+    let placed = places::targets(&distro.homes, &gate, &ledger);
+    rounded(room.session.paths.data(), &mut ledger, &placed);
+    let at = distro.at("home/mario/.claude/skills/no-longer-shipped/SKILL.md");
+    assert!(at.is_file());
+
+    round_in(&room.session, &distro.homes, &mine, &mut ledger, &current);
+
+    assert_eq!(distro.files(), ["home/mario/.claude/skills/tisty/SKILL.md"]);
+    assert_eq!(
+        agents::read_kept(room.session.paths.data(), &at, 1).unwrap(),
+        said.as_bytes()
+    );
+    assert!(!agents::shipped_copy(&ledger, &at));
 }

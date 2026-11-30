@@ -863,6 +863,13 @@ fn round_after(
         .partition(|one| one.lead_in.as_ref().is_some_and(|lead| unled(ledger, lead)));
     let mut out = rounded(data, ledger, &going);
     super::cursor_copies::retired(data, homes, &gate, ledger, &placing, &out.told);
+    super::tisty_skills::retired(
+        data,
+        homes,
+        ledger,
+        |_| going.iter().chain(&paused).cloned().collect(),
+        &super::tisty_skills::shipping(),
+    );
     out.told.extend(paused.iter().map(|one| Told {
         at: one.target.at.to_string_lossy().into_owned(),
         assistant: one.target.assistant.clone(),

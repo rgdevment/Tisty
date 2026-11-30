@@ -262,6 +262,16 @@ pub(crate) fn shipped_round(
         &placing,
         &out.told,
     );
+    retired(
+        session.paths.data(),
+        homes,
+        ledger,
+        |ledger| {
+            let documents = documents_placed(session, homes, ledger);
+            placed.into_iter().chain(documents).collect()
+        },
+        &shipping(),
+    );
     out
 }
 
@@ -278,18 +288,78 @@ fn skill_folder_of(at: &Path) -> PathBuf {
 
 // Turning them off goes skill by skill, as writing does: one with a copy changed, or that a document places, stays whole in the card.
 pub(crate) fn unwritten(session: &Session, homes: &Homes, ledger: &mut Ledger, placed: &[Placed]) {
-    let data = session.paths.data();
-    let mut skills: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
-    for (at, _) in ledger
+    let copies: Vec<PathBuf> = ledger
         .written_files()
         .filter(|(at, _)| agents::shipped_copy(ledger, at))
-    {
-        skills
-            .entry(skill_folder_of(at))
-            .or_default()
-            .push(at.to_path_buf());
+        .map(|(at, _)| at.to_path_buf())
+        .collect();
+    taken_away(session.paths.data(), homes, ledger, placed, copies);
+}
+
+pub(crate) fn shipping() -> BTreeSet<String> {
+    shipped_skills(LOCK)
+}
+
+pub(crate) fn shipped_skills(lock: &str) -> BTreeSet<String> {
+    agents::locked(lock)
+        .iter()
+        .map(|one| agents::skill_of(&one.name).to_string())
+        .collect()
+}
+
+fn no_longer_shipped(files: &BTreeSet<String>, shipping: &BTreeSet<String>) -> bool {
+    files.iter().all(|file| {
+        let name = file.strip_prefix(agents::BUILTIN).unwrap_or(file);
+        !shipping.contains(agents::skill_of(name))
+    })
+}
+
+// Only a copy still on disk counts, so an unreachable home never loses what Tisty knows it wrote there.
+pub(crate) fn retired(
+    data: &Path,
+    homes: &Homes,
+    ledger: &mut Ledger,
+    placed: impl FnOnce(&Ledger) -> Vec<Placed>,
+    shipping: &BTreeSet<String>,
+) {
+    if !ledger.tisty_skills() {
+        return;
     }
-    for copies in skills.into_values() {
+    let copies: Vec<PathBuf> = ledger
+        .written_files()
+        .filter(|(at, files)| {
+            agents::shipped_copy(ledger, at)
+                && no_longer_shipped(files, shipping)
+                && std::fs::symlink_metadata(at).is_ok()
+        })
+        .map(|(at, _)| at.to_path_buf())
+        .collect();
+    if copies.is_empty() {
+        return;
+    }
+    let placed = placed(ledger);
+    for folder in taken_away(data, homes, ledger, &placed, copies) {
+        tisty_core::witness::note(
+            tisty_core::witness::channel::AGENT,
+            "a skill an earlier release of Tisty shipped was taken away, with a backup",
+            &[("at", tisty_core::witness::Fact::Path(folder))],
+        );
+    }
+}
+
+fn taken_away(
+    data: &Path,
+    homes: &Homes,
+    ledger: &mut Ledger,
+    placed: &[Placed],
+    copies: Vec<PathBuf>,
+) -> Vec<PathBuf> {
+    let mut skills: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
+    for at in copies {
+        skills.entry(skill_folder_of(&at)).or_default().push(at);
+    }
+    let mut gone = Vec::new();
+    for (folder, copies) in skills {
         let kept = copies.iter().any(|at| {
             placed_over(placed, at)
                 || (std::fs::symlink_metadata(at).is_ok() && changed_now(ledger, at))
@@ -297,20 +367,31 @@ pub(crate) fn unwritten(session: &Session, homes: &Homes, ledger: &mut Ledger, p
         if kept {
             continue;
         }
+        let mut all_gone = true;
         for at in copies {
             let Some((assistant, root)) = places::owner_any(homes, &at) else {
+                all_gone = false;
                 continue;
             };
             let target = agents::Gate::default().target(ledger, root, at, assistant);
-            if let Err(why) = agents::unshipped(data, ledger, &target) {
-                tisty_core::witness::warn(
-                    tisty_core::witness::channel::AGENT,
-                    "a copy of Tisty's own skill could not be taken away, so its card lists it",
-                    &[("why", tisty_core::witness::Fact::Why(why.to_string()))],
-                );
+            match agents::unshipped(data, ledger, &target) {
+                Ok(true) => {}
+                Ok(false) => all_gone = false,
+                Err(why) => {
+                    all_gone = false;
+                    tisty_core::witness::warn(
+                        tisty_core::witness::channel::AGENT,
+                        "a copy of Tisty's own skill could not be taken away, so its card lists it",
+                        &[("why", tisty_core::witness::Fact::Why(why.to_string()))],
+                    );
+                }
             }
         }
+        if all_gone {
+            gone.push(folder);
+        }
     }
+    gone
 }
 
 // What documents place, read only with Agents' yes.
