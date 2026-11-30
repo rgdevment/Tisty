@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -34,7 +34,7 @@ describe("the rules a page carries as they are written, with no build to add Saf
   const sheets = rawSheets();
 
   it("are found where the page and its bar take them", () => {
-    const names = [...sheets.keys()].map((one) => one.split("/").pop());
+    const names = [...sheets.keys()].map((one) => basename(one));
     expect(names).toEqual(expect.arrayContaining(["page.css", "tables.css", "taskpage.css"]));
     expect(names).toContain("bar.css");
   });
