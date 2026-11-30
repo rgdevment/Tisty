@@ -82,7 +82,7 @@ Desde ahí, Tisty es su memoria entre sesiones. De un documento lee primero el �
 - **Puede** proponer tareas, escribir documentos, agregar o corregir en los que puede escribir, anotar y ordenar ideas contigo, y marcar lo que ya cumplió su vida, con el porqué.
 - **Puede decir** que una tarea o un paso está listo. Una tarea que hace por ti va en **Lo hace el agente**, aparte de **Te toca**, con las primeras líneas de su prueba, y espera en **Por confirmar** hasta que la confirmas (varias a la vez con **Confirmar las N hechas**) o la devuelves con **Sigue pendiente**; lo que solo tú puedes hacer, te lo pasa a una tarea tuya. Los pasos te esperan con **Marcarlos** o **Todavía no**.
 - **No puede** cerrar ni borrar una tarea, borrar un documento o una idea, marcar un paso tuyo ni mover un día que pusiste tú. En una tarea que escribiste tú puede cambiar la descripción, la página y los pasos abiertos, como en un documento.
-- **No ve tu diario** mientras no lo abras tú. Abierto, lo lee y solo añade al final de hoy.
+- **No ve tu diario** mientras no lo abras tú. Abierto, lo lee y solo agrega al final de hoy.
 
 Si escribiste en un documento mientras él lo leía, no escribe encima: se le pide que vuelva a leerlo. Y cuando algo escribe en el documento que tienes abierto, la ventana te avisa y te ofrece volver a lo que decía antes; lo que tu agente reemplazó queda además como una versión en su historial, que cuenta **Volver a lo que decía antes**, más abajo.
 
@@ -249,7 +249,7 @@ Hay cosas que no son para hacer ni para consultar después: simplemente pasaron.
 
 ### Solo tuyo
 
-El diario nunca se comparte: no tiene **Compartir…**. Y tu agente de IA no lo ve hasta que haces clic en **Solo tú**, arriba, y pasa a decir **Abierto a los agentes**. Abierto, lo lee y, solo cuando se lo pides, añade al final de hoy con su firma; nunca cambia lo que escribiste. Más en [documentos](https://www.tisty.app/es/ayuda/documentos/).
+El diario nunca se comparte: no tiene **Compartir…**. Y tu agente de IA no lo ve hasta que haces clic en **Solo tú**, arriba, y pasa a decir **Abierto a los agentes**. Abierto, lo lee y, solo cuando se lo pides, agrega al final de hoy con su firma; nunca cambia lo que escribiste. Más en [documentos](https://www.tisty.app/es/ayuda/documentos/).
 
 ---
 
@@ -261,7 +261,7 @@ Un documento es tuyo y se guarda en Markdown: texto plano con unas pocas marcas,
 
 **Pruébalo:** haz clic en este mismo párrafo y escribe. Escribes sobre la misma página que lees, sin marcas a la vista.
 
-**Para hacer uno**, pulsa **+ Nuevo** en el encabezado de la **Biblioteca**, en la barra lateral; dentro de una carpeta abierta lo crea ahí. La flecha de al lado trae **Carpeta nueva** y lo demás. Las carpetas aparecen plegadas; ábrelas con la flecha.
+**Para hacer uno**, presiona **+ Nuevo** en el encabezado de la **Biblioteca**, en la barra lateral; dentro de una carpeta abierta lo crea ahí. La flecha de al lado trae **Carpeta nueva** y lo demás. Las carpetas aparecen plegadas; ábrelas con la flecha.
 
 La primera línea del documento es su título: no hay que ponerle nombre en ninguna otra parte. Sus propiedades se ven en el panel de al lado: el papel en que se imprime, junto a **Hojas**; las etiquetas y las demás, en **Detalles**.
 

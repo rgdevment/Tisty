@@ -65,7 +65,7 @@ Después, en la barra lateral, Agentes tiene **Global**, que guarda lo de todos 
 
 ## Una regla: en Tisty y en `CLAUDE.md`
 
-Tu `CLAUDE.md` entra a Agentes como un documento. Arriba lleva sus propiedades; la línea `agent:` dice para quién es, qué es y dónde va: `nivel/tipo/nombre`, y una marca más, `on-` y el código de tu equipo, que pone Tisty. La carpeta y la línea tienen que estar de acuerdo; si no, ningún equipo lo escribe y la ficha ofrece **Según su carpeta**.
+Tu `CLAUDE.md` entra a Agentes como un documento. Arriba lleva sus propiedades; la línea `agent:` dice para quién es, qué es y dónde va: `nivel/tipo/nombre`, y una marca más, `on-` y el código de tu equipo, que pone Tisty. La carpeta y la línea tienen que estar de acuerdo; si no, ningún equipo lo escribe y la ficha ofrece **Según su carpeta**. Un nivel que este Tisty no conoce, como uno que escribió un Tisty más nuevo, tampoco se escribe en ningún lado, y la ficha lo dice.
 
 ```markdown title="El documento en Tisty, en Agentes / Casa / Claude"
 ---
@@ -87,11 +87,11 @@ En la barra se llama **Cómo trabajo**, por su primer título. Y esto es lo que 
 - Ramas con la forma tipo/nombre.
 ```
 
-Para cambiar una regla, abre el documento, pulsa **Editar** en su ficha, escribe y pulsa **Listo**. Si Agentes sincroniza, en un instante el archivo dice lo mismo.
+Para cambiar una regla, abre el documento, presiona **Editar** en su ficha, escribe y presiona **Listo**. Si Agentes sincroniza, en un instante el archivo dice lo mismo.
 
 ### Un documento es un archivo, y Global es para skills
 
-Un documento es un archivo, palabra por palabra: lo que dice el documento es lo que dice el archivo, y nada se junta con otra cosa. **Global** guarda lo de todos: reglas por agente, skills y hooks. Una regla de un agente puesta en Global se escribe en cada equipo cuando pulsas **Aplicar aquí** en él.
+Un documento es un archivo, palabra por palabra: lo que dice el documento es lo que dice el archivo, y nada se junta con otra cosa. **Global** guarda lo de todos: reglas por agente, skills y hooks. Una regla de un agente puesta en Global se escribe en cada equipo cuando presionas **Aplicar aquí** en él.
 
 Para sumar reglas a un agente, haz otro archivo que ese agente lea: Claude lee cada archivo de `rules/`, y Copilot cada uno de `instructions/`. Codex y Gemini leen un solo archivo de reglas.
 
@@ -108,7 +108,7 @@ Botón derecho sobre la carpeta de un agente de tu equipo, y **Regla nueva**: el
 - Codex y Gemini leen un solo archivo de reglas: cuando un documento ya lo tiene, **Regla nueva** en su carpeta abre ese mismo, para que sumes ahí lo nuevo.
 - En **Global**, en **Cursor**, que no tiene archivo de reglas, y en Agentes misma, **Regla nueva** crea un documento común, sin línea `agent:`.
 
-**Un ejemplo.** Marisol instala Gemini CLI, y en su barra aparece **Agentes › Casa (este equipo) › Gemini**, vacía. Botón derecho sobre **Gemini** y **Regla nueva**; en su ficha pulsa **Editar**, escribe «Responde en español.» y pulsa **Listo**. Como Agentes sincroniza, Tisty lo escribe en `~/.gemini/tisty-rules.md` y agrega la línea `@tisty-rules.md` a su `GEMINI.md`, para que Gemini lo lea.
+**Un ejemplo.** Marisol instala Gemini CLI, y en su barra aparece **Agentes › Casa (este equipo) › Gemini**, vacía. Botón derecho sobre **Gemini** y **Regla nueva**; en su ficha presiona **Editar**, escribe «Responde en español.» y presiona **Listo**. Como Agentes sincroniza, Tisty lo escribe en `~/.gemini/tisty-rules.md` y agrega la línea `@tisty-rules.md` a su `GEMINI.md`, para que Gemini lo lea.
 
 ## Una skill con su `SKILL.md`
 
@@ -143,7 +143,7 @@ gh pr create --fill
 ```
 ````
 
-Tisty escribe la skill en `~/.claude/skills/pr/`. En la barra lateral, la skill es **una sola fila**, **pr**, con **3 archivos** a la derecha: un clic la abre y muestra `SKILL.md`, `scripts/abrir-pr.sh` y el resto. Una skill de **Global** se escribe para todos: una sola copia en `~/.agents/skills/`, que leen Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y otra en `~/.claude/skills/`, porque Claude Code no lee esa carpeta. Una copia que un Tisty anterior escribió en `~/.cursor/skills/` se va sola, con respaldo, mientras siga como Tisty la escribió; si la cambiaste, Tisty te pregunta.
+Tisty escribe la skill en `~/.claude/skills/pr/`. En la barra lateral, la skill es **una sola fila**, **pr**, con **3 archivos** a la derecha: un clic la abre y muestra `SKILL.md`, `scripts/abrir-pr.sh` y el resto. Una skill de **Global** se escribe para todos: una sola copia en `~/.agents/skills/`, que leen Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y otra en `~/.claude/skills/`, porque Claude Code no lee esa carpeta. Una copia que un Tisty anterior escribió en `~/.cursor/skills/` se va sola, con respaldo, mientras siga como Tisty la escribió; si la cambiaste, Tisty te pregunta. Una skill de Codex o de DeepSeek Harness también va a `~/.agents/skills/`, así que se escribe siempre que haya en este equipo un agente que lea esa carpeta, aunque no esté Codex; la misma skill como de los dos aparece una vez en la lista y se trae una vez.
 
 **Las skills de Tisty.** Tisty trae tres skills propias, `tisty`, `consolidate` y `next-agent`, que no son documentos de Agentes: viven dentro de la app y se encienden con su propio sí, en **Configuración › Agentes › Conectados**, aunque nunca abras esta carpeta. En **Agentes › Global**, después de tus reglas, skills y hooks, van aparte en **De Tisty**, en una sola fila, **Skills y hooks**, con un punto que dice cómo están, que abre la misma ficha; aparece solo si este equipo tiene algún agente, si las skills están encendidas o si quedan copias suyas. **Traer** no las trae: sus copias salen como **propio de Tisty**. Una skill tuya con el mismo nombre deja fuera la de Tisty, y la pausa de un agente no las alcanza. Nunca se eliminan. Lo cuenta [Paso a paso con tu agente de IA](tisty:agent).
 
@@ -196,7 +196,7 @@ Antes de sobrescribir un archivo, Tisty guarda una copia de lo que tenía. La pr
 
 Las copias del archivo y las versiones del documento están juntas en **Historial**, en una sola lista de la más nueva a la más vieja. Una versión es el *documento* en Tisty, como la de cualquier otro, y lo cuenta [la portada de esta guía](tisty:guide), en **Volver a lo que decía antes**. Una copia es el *archivo* de tu agente, como estaba en el disco antes de que Tisty lo sobrescribiera. El original va siempre al final. **Vaciar el historial** borra las versiones; las copias se quedan. La comparación con lo **Aprobado** lee de esas versiones: si vacías el historial, la ficha te pide leer el texto entero antes de aprobarlo.
 
-1. Al pie de la ficha, pulsa **Historial**, o **Ver** en la fila **Copias del archivo** de su cuadro de datos, junto a «3 en este equipo, con el original».
+1. Al pie de la ficha, presiona **Historial**, o **Ver** en la fila **Copias del archivo** de su cuadro de datos, junto a «3 en este equipo, con el original».
 2. Elige una copia, como «Archivo de Claude en este equipo, antes de que Tisty lo escribiera». A la derecha ves el archivo entero.
 3. **Devolver al archivo** pregunta «¿Devolver esta copia a `~/.claude/CLAUDE.md`? Lo que tiene ahora el archivo queda como otra copia en el historial.» Di que sí.
 4. El archivo vuelve a decir lo de la copia, y la ficha pasa a **Cambiado por fuera**: tu documento no cambió. **Traer el cambio** lo deja igual a la copia; **Sobrescribir con Tisty**, si te arrepentiste.
@@ -221,7 +221,7 @@ En pausa, Tisty no abre ni escribe esos archivos, y tú sigues editando tus docu
 
 **Sincronizar otra vez.** El enlace **Sincronizar** de esa línea, **Sincronizar** en su botón derecho o en su tarjeta. Como este equipo ya te había dejado leer los archivos de tus agentes, sincroniza de una vez, sin el aviso de la primera vez. Escribe lo que cambiaste mientras tanto, salvo un archivo que cambió por fuera, que queda marcado para que decidas. Un archivo que solo habías traído y sigue tal cual se toma como está.
 
-**Un ejemplo.** Lucas quiere probar a mano unas reglas nuevas en su `CLAUDE.md` durante una semana. Elige **Dejar de sincronizar**, edita el archivo con su editor y sigue ordenando sus documentos en Agentes. Al final de la semana pulsa **Sincronizar**: la ficha de **Cómo trabajo** dice **Cambiado por fuera**, y elige **Traer el cambio** para quedarse con lo que probó, o **Sobrescribir con Tisty** para volver a lo de sus documentos.
+**Un ejemplo.** Lucas quiere probar a mano unas reglas nuevas en su `CLAUDE.md` durante una semana. Elige **Dejar de sincronizar**, edita el archivo con su editor y sigue ordenando sus documentos en Agentes. Al final de la semana presiona **Sincronizar**: la ficha de **Cómo trabajo** dice **Cambiado por fuera**, y elige **Traer el cambio** para quedarse con lo que probó, o **Sobrescribir con Tisty** para volver a lo de sus documentos.
 
 **Sacarla de la barra.** Botón derecho sobre **Agentes** y **Ocultar de la barra**, o **Ocultar** en su tarjeta de **Configuración › Agentes › Carpeta Agentes**, en cualquiera de sus tres estados. Agentes nunca queda oculta y sincronizando, escribiendo archivos que no ves: si sincroniza, antes te avisa «Para ocultar Agentes, primero deja de sincronizar. Tus archivos de agente no se tocan.», con **Dejar de sincronizar y ocultar** y **Cancelar**. **Cancelar** la deja como estaba, a la vista y sincronizando. Lo mismo vale para sus subcarpetas, como **Global**: ocultar una mientras Agentes sincroniza pasa por el mismo aviso y deja de sincronizar Agentes entera. Se va de la barra en este equipo sin dejar rastro, y la encuentras en **Configuración › Aspecto y ventana**, en **Carpetas ocultas**, con **Volver a mostrar**, que la devuelve a la barra en el estado que tenía. **Sincronizar**, en la tarjeta, la sincroniza y también la vuelve a mostrar: sincronizando, siempre se ve.
 
@@ -245,9 +245,9 @@ La primera vez no tiene que ser la única. Si instalas un agente nuevo o escribe
 
 1. En la barra, botón derecho sobre una subcarpeta de Agentes, como **Agentes › Casa (este equipo) › Claude**, y **Traer otro archivo**. Con Agentes o una de sus subcarpetas abierta, también está en el botón **+** junto a **Biblioteca** y en la paleta de comandos, en **Crear**; y siempre en **Configuración › Agentes › Carpeta Agentes**, en la tarjeta **Agentes**. No cambia si Agentes sincroniza: traída sin sincronizar, el archivo de tu agente sigue como está.
 2. El aviso dice «Estos son los archivos de agentes de este equipo que todavía no están en Agentes. Elige qué traer:». Esta vez **no viene nada marcado**, y lo que ya tiene documento dice **ya está en Agentes**. **Ahora no** lo cierra sin traer nada.
-3. Marca `rules/pruebas.md` y pulsa **Traer**. En **Agentes › Casa (este equipo) › Claude** aparece **Pruebas**, y desde ahí la lees y la cambias en Tisty.
+3. Marca `rules/pruebas.md` y presiona **Traer**. En **Agentes › Casa (este equipo) › Claude** aparece **Pruebas**, y desde ahí la lees y la cambias en Tisty.
 
-**Buscar de nuevo.** Si instalaste un agente o tu agente creó archivos nuevos, pulsa **⟳** junto al nombre, arriba en Agentes, o botón derecho sobre **Agentes** misma, traída o sincronizando, y **Buscar de nuevo**. Tisty vuelve a buscar tus agentes en este equipo, crea la subcarpeta del que falte y abre **Traer otro archivo** con **solo lo nuevo ya marcado**; la memoria, como siempre, sin marcar. Si no queda nada por traer, ni siquiera una memoria sin marcar, dice «No encontré nada nuevo. Esto es lo que hay en cada agente:» y una línea por agente, como «Claude · ya está en Agentes». En un equipo que todavía no te dio permiso, abre en cambio el aviso de la primera vez, con sus nombres y tamaños, y no abre ningún archivo ni crea ninguna carpeta antes de tu sí. Al abrir Agentes y cuando vuelves a la ventana de Tisty, como mucho una vez por minuto y solo si este equipo ya dio permiso, Tisty cuenta los nombres en las carpetas de reglas y skills de tus agentes sin abrir ningún archivo: si apareció algo desde la última vez que buscaste, el botón lo dice, como **⟳ 2 nuevos**. Nada entra solo.
+**Buscar de nuevo.** Si instalaste un agente o tu agente creó archivos nuevos, presiona **⟳** junto al nombre, arriba en Agentes, o botón derecho sobre **Agentes** misma, traída o sincronizando, y **Buscar de nuevo**. Tisty vuelve a buscar tus agentes en este equipo, crea la subcarpeta del que falte y abre **Traer otro archivo** con **solo lo nuevo ya marcado**; la memoria, como siempre, sin marcar. Si no queda nada por traer, ni siquiera una memoria sin marcar, dice «No encontré nada nuevo. Esto es lo que hay en cada agente:» y una línea por agente, como «Claude · ya está en Agentes». En un equipo que todavía no te dio permiso, abre en cambio el aviso de la primera vez, con sus nombres y tamaños, y no abre ningún archivo ni crea ninguna carpeta antes de tu sí. Al abrir Agentes y cuando vuelves a la ventana de Tisty, como mucho una vez por minuto y solo si este equipo ya dio permiso, Tisty cuenta los nombres en las carpetas de reglas y skills de tus agentes sin abrir ningún archivo: si apareció algo desde la última vez que buscaste, el botón lo dice, como **⟳ 2 nuevos**. Nada entra solo.
 
 **Traer no toca nada**, ni siquiera la cuenta de lo que Tisty escribió: un archivo que solo trajiste nunca se ofrece para quitar, aunque después saques su documento de Agentes.
 
@@ -294,7 +294,7 @@ Tus documentos de Agentes viajan con tu sincronización a tus otros equipos, per
 **Un ejemplo.** En el equipo de la casa elegiste **Traer y sincronizar**: tu `CLAUDE.md`, **Cómo trabajo**, quedó en **Agentes › Casa (este equipo) › Claude**. En el equipo del trabajo:
 
 1. En la barra, Agentes llega traída, sin sincronizar: el robot gris y, al final y en gris tenue, la carpeta **Casa** con sus documentos, que ya puedes leer. Arriba dice «No se sincroniza con tus agentes · Sincronizar».
-2. Pulsa **Sincronizar**. Como este equipo nunca te dejó leer los archivos de sus agentes, se abre el aviso de la primera vez: marca lo que quieras traer de este equipo y pulsa **Traer y sincronizar**. Se crea la carpeta de este equipo, con una subcarpeta por cada agente que encontró, y Agentes queda con su robot coral.
+2. Presiona **Sincronizar**. Como este equipo nunca te dejó leer los archivos de sus agentes, se abre el aviso de la primera vez: marca lo que quieras traer de este equipo y presiona **Traer y sincronizar**. Se crea la carpeta de este equipo, con una subcarpeta por cada agente que encontró, y Agentes queda con su robot coral.
 3. Abre **Cómo trabajo**, el de **Casa**. La ficha dice «Es de otro de tus equipos: en este solo se lee.», sin **Editar** ni **Aplicar aquí**: en el trabajo no se escribe en ningún archivo.
 4. Si quieres esa misma regla en los dos equipos, muévela a la raíz: botón derecho sobre el documento, **Mover a** y **Agentes**. En el equipo donde la mueves cuenta como aplicada; en el otro, la ficha dice «Este documento viene de otro equipo. ¿Lo aplicas a los agentes de este?». **Aplicar aquí** lo escribe en los archivos de ese equipo, con su respaldo antes, y **No en este equipo** lo deja fuera, con **Aplicar aquí** a mano si cambias de idea.
 
@@ -302,7 +302,7 @@ Desde ahí, lo que ya aplicas se pone al día solo cuando lo cambias en el otro 
 
 **Dos documentos al mismo archivo.** Si el documento de tu carpeta y uno de la raíz escriben el mismo archivo, o la misma skill, en este equipo no cambia nada hasta que elijas: la ficha dice «En este equipo «X» ya va al mismo archivo. ¿Cuál manda aquí?», en los dos documentos y sin importar cuál llegó primero, con un botón **Usar** por cada uno que dice su título y de quién es. Si el archivo ya existía, la etiqueta dice **En espera** y la ficha lo explica: «Este archivo queda como estaba hasta que elijas qué documento lo escribe en este equipo.». Una skill se elige entera, y se elige por archivo: si eliges para Claude, una skill de Global sigue funcionando en los demás agentes. El que no manda se queda en su carpeta, y puedes cambiar de idea con su botón **Usar**. Si el que mandaba se va, Tisty no escribe el otro por su cuenta: vuelve a preguntar.
 
-**Aprobar no es aplicar.** Si en el equipo del trabajo apruebas una propuesta, pulsas **Aprobar este texto** o vuelves a una versión anterior de un documento de la raíz que espera, cambias su texto en todos tus equipos, pero ahí sigue esperando. La ficha dice «Aprobaste su texto en este equipo, pero aplicarlo aquí es aparte. ¿Lo aplicas a los agentes de este?», con los mismos dos botones. Solo **Aplicar aquí** escribe sus archivos en ese equipo.
+**Aprobar no es aplicar.** Si en el equipo del trabajo apruebas una propuesta, presionas **Aprobar este texto** o vuelves a una versión anterior de un documento de la raíz que espera, cambias su texto en todos tus equipos, pero ahí sigue esperando. La ficha dice «Aprobaste su texto en este equipo, pero aplicarlo aquí es aparte. ¿Lo aplicas a los agentes de este?», con los mismos dos botones. Solo **Aplicar aquí** escribe sus archivos en ese equipo.
 
 **Dos carpetas Agentes.** Si la casa y el trabajo crearon Agentes antes de sincronizarse, al encontrarse aparecen dos por un momento. Tisty las une solo, en la más antigua: junta sus subcarpetas por nombre (Global, la de cada equipo…), pasa los documentos y borra la que quedó vacía. No toca ningún archivo de tus agentes, no te ofrece quitar ninguno ni pierde una aprobación. Si la segunda Agentes tiene algo que puso un agente, Tisty la deja como está hasta que muevas tú ese documento a una carpeta tuya.
 
