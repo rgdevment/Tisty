@@ -123,23 +123,28 @@ fn taken(session: &Session, name: &str, computer: Option<&DeviceId>) -> bool {
         })
 }
 
-fn described(about: &str) -> String {
-    let about = about.split_whitespace().collect::<Vec<_>>().join(" ");
-    let plain = !about.is_empty()
-        && !about.contains([
+const YAML_WORDS: [&str; 9] = ["y", "n", "yes", "no", "true", "false", "on", "off", "null"];
+
+fn scalar(said: &str) -> String {
+    let said = said.split_whitespace().collect::<Vec<_>>().join(" ");
+    let plain = said.starts_with(char::is_alphabetic)
+        && !YAML_WORDS
+            .iter()
+            .any(|word| said.eq_ignore_ascii_case(word))
+        && !said.contains([
             ':', '#', '"', '\'', '\\', '[', ']', '{', '}', '&', '*', '!', '|', '>', '%', '@', '`',
-        ])
-        && !about.starts_with(['-', '?', ',']);
+        ]);
     match plain {
-        true => about,
-        false => format!("\"{}\"", about.replace('\\', "\\\\").replace('"', "\\\"")),
+        true => said,
+        false => format!("'{}'", said.replace('\'', "''")),
     }
 }
 
 fn skeleton(name: &str, about: &str) -> String {
     format!(
-        "---\nname: {name}\ndescription: {}\n---\n",
-        described(about)
+        "---\nname: {}\ndescription: {}\n---\n",
+        scalar(name),
+        scalar(about)
     )
 }
 
@@ -236,6 +241,24 @@ fn id_of(session: &Session, file: &str) -> Option<DocId> {
         .map(|one| one.id)
 }
 
+fn reach_meets(one: &str, other: &str) -> bool {
+    one == GLOBAL || other == GLOBAL || same_whom(one, other)
+}
+
+fn clashes(session: &Session, card: &Card, moved: &[(String, String)], to: &str) -> bool {
+    let skill = agents::skill_of(&card.name);
+    bodies(session)
+        .iter()
+        .filter(|(file, _)| !moved.iter().any(|(one, _)| one == file))
+        .filter_map(|(_, body)| Card::of(body))
+        .any(|one| {
+            one.kind == Kind::Skill
+                && one.computer == card.computer
+                && agents::skill_of(&one.name).eq_ignore_ascii_case(skill)
+                && reach_meets(&one.level, to)
+        })
+}
+
 pub(crate) fn whom_changed(session: &mut Session, file: &str, to: &str) -> Answer<()> {
     if !whom_fits(to) {
         return Err(Refusal::of("agentSkillName"));
@@ -244,8 +267,16 @@ pub(crate) fn whom_changed(session: &mut Session, file: &str, to: &str) -> Answe
     if same_whom(&card.level, to) {
         return Ok(());
     }
-    for (one, body) in &docs {
-        let now = agents::leveled(body, to).ok_or_else(|| Refusal::of("agentSkillName"))?;
+    if clashes(session, &card, &docs, to) {
+        let skill = agents::skill_of(&card.name).to_string();
+        return Err(Refusal::about("agentSkillTaken", skill));
+    }
+    let rewrites = docs
+        .iter()
+        .map(|(one, body)| agents::leveled(body, to).map(|now| (one, now)))
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| Refusal::of("agentSkillName"))?;
+    for (one, now) in rewrites {
         rewritten_by(session, one, &now, None)?;
     }
     let me = session.store.device().clone();

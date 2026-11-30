@@ -217,14 +217,185 @@ fn description_of(about: &str) -> String {
 }
 
 #[test]
-fn a_description_with_special_characters_goes_in_double_quotes_with_escapes() {
+fn a_description_with_special_characters_goes_in_single_quotes_with_doubled_ones() {
     assert_eq!(description_of("Plain words"), "Plain words");
-    assert_eq!(description_of("Use when: forms"), "\"Use when: forms\"");
-    assert_eq!(description_of("About #1"), "\"About #1\"");
-    assert_eq!(description_of("It's \"it\""), "\"It's \\\"it\\\"\"");
-    assert_eq!(description_of("a\\b"), "\"a\\\\b\"");
-    assert_eq!(description_of("- list"), "\"- list\"");
-    assert_eq!(description_of("two\nlines  here"), "two lines here");
+    assert_eq!(description_of("Árbol de pasos"), "Árbol de pasos");
+    assert_eq!(description_of("Use when: forms"), "'Use when: forms'");
+    assert_eq!(description_of("About #1"), "'About #1'");
+    assert_eq!(description_of("It's \"it\""), "'It''s \"it\"'");
+    assert_eq!(description_of(r"a\b"), r"'a\b'");
+    assert_eq!(description_of("- list"), "'- list'");
+    assert_eq!(
+        description_of(
+            "two
+lines  here"
+        ),
+        "two lines here"
+    );
+}
+
+#[test]
+fn a_description_that_yaml_would_read_as_another_type_is_quoted() {
+    for about in [
+        "yes",
+        "No",
+        "null",
+        "~",
+        "123",
+        "1.5",
+        "0x1F",
+        ".inf",
+        "2026-11-30",
+        "",
+    ] {
+        assert_eq!(description_of(about), format!("'{about}'"), "{about}");
+    }
+    assert_eq!(description_of("it's done"), "'it''s done'");
+    assert_eq!(description_of("say \"hi\""), "'say \"hi\"'");
+    assert_eq!(description_of(r"back\slash"), r"'back\slash'");
+    assert_eq!(description_of("Yes please"), "Yes please");
+    assert_eq!(
+        description_of("Fills forms and checks them"),
+        "Fills forms and checks them"
+    );
+}
+
+fn name_line_of(name: &str) -> String {
+    let mut room = opened();
+    let made = skill_made(&mut room.session, name, "d", "global", false).unwrap();
+    skill_of(&room.session, &made.id)
+        .lines()
+        .find_map(|line| line.strip_prefix("name: "))
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn a_name_yaml_would_read_as_another_type_is_written_quoted() {
+    assert_eq!(name_line_of("yes"), "'yes'");
+    assert_eq!(name_line_of("null"), "'null'");
+    assert_eq!(name_line_of("123"), "'123'");
+    assert_eq!(name_line_of("review"), "review");
+}
+
+#[test]
+fn what_is_written_quoted_is_read_back_exactly() {
+    for about in ["it's done", "say \"hi\"", r"back\slash"] {
+        let mut room = opened();
+        let made = skill_made(&mut room.session, "yes", about, "global", false).unwrap();
+        let body = body_of(&room.session, &made.id);
+        assert_eq!(agents::own_front(&body).about.as_deref(), Some(about));
+        assert_eq!(agents::shown(&body).unwrap().label, "yes");
+    }
+}
+
+fn claude_x_and_global_x() -> (Room, String, String) {
+    let mut room = opened();
+    let claude = doc_here(
+        &mut room,
+        "claude",
+        Kind::Skill,
+        "x/SKILL.md",
+        "Mine.
+",
+    );
+    let global = doc_here(
+        &mut room,
+        "global",
+        Kind::Skill,
+        "x/SKILL.md",
+        "All.
+",
+    );
+    (room, claude, global)
+}
+
+#[test]
+fn a_skill_for_everyone_cannot_become_claudes_when_claude_has_one_of_that_name() {
+    let (mut room, claude, global) = claude_x_and_global_x();
+    let before = bodies(&room.session);
+    let refused = whom_changed(&mut room.session, &global, "claude").unwrap_err();
+    assert_eq!(refused.code, "agentSkillTaken");
+    assert_eq!(bodies(&room.session), before);
+    assert_eq!(card_of(&room.session, &claude).level, "claude");
+    assert_eq!(card_of(&room.session, &global).level, "global");
+}
+
+#[test]
+fn a_shared_skill_cannot_become_everyones_when_claude_has_one_of_that_name() {
+    let mut room = opened();
+    let shared = doc_here(
+        &mut room,
+        "codex",
+        Kind::Skill,
+        "x/SKILL.md",
+        "Shared.
+",
+    );
+    let claude = doc_here(
+        &mut room,
+        "claude",
+        Kind::Skill,
+        "X/SKILL.md",
+        "Mine.
+",
+    );
+    let before = bodies(&room.session);
+    let refused = whom_changed(&mut room.session, &shared, "global").unwrap_err();
+    assert_eq!(refused.code, "agentSkillTaken");
+    assert_eq!(bodies(&room.session), before);
+    assert_eq!(card_of(&room.session, &claude).level, "claude");
+}
+
+#[test]
+fn a_skill_for_everyone_can_become_shared_when_only_claude_has_one_of_that_name() {
+    let (mut room, claude, global) = claude_x_and_global_x();
+    whom_changed(&mut room.session, &global, "codex").unwrap();
+    assert_eq!(card_of(&room.session, &global).level, "codex");
+    assert_eq!(card_of(&room.session, &claude).level, "claude");
+}
+
+#[test]
+fn a_claude_skill_cannot_become_shared_when_the_shared_folder_has_one_of_that_name() {
+    let mut room = opened();
+    let claude = doc_here(
+        &mut room,
+        "claude",
+        Kind::Skill,
+        "x/SKILL.md",
+        "Mine.
+",
+    );
+    let codex = doc_here(
+        &mut room,
+        "codex",
+        Kind::Skill,
+        "x/SKILL.md",
+        "Shared.
+",
+    );
+    let before = bodies(&room.session);
+    let refused = whom_changed(&mut room.session, &claude, "dsh").unwrap_err();
+    assert_eq!(refused.code, "agentSkillTaken");
+    assert_eq!(bodies(&room.session), before);
+    assert_eq!(card_of(&room.session, &codex).level, "codex");
+}
+
+#[test]
+fn a_skill_of_the_same_name_for_another_scope_does_not_block_the_change() {
+    let mut room = opened();
+    let here = skill_made(&mut room.session, "x", "d", "claude", true).unwrap();
+    let global = doc_here(
+        &mut room,
+        "global",
+        Kind::Skill,
+        "x/SKILL.md",
+        "All.
+",
+    );
+    whom_changed(&mut room.session, &global, "claude").unwrap();
+    assert_eq!(card_of(&room.session, &global).level, "claude");
+    assert_eq!(card_of(&room.session, &here.id).level, "claude");
 }
 
 #[test]
@@ -242,7 +413,7 @@ fn the_round_after_making_a_skill_writes_it_for_claude() {
     let written = room.read(".claude/skills/pdf-forms/SKILL.md");
     assert!(written.contains("name: pdf-forms"), "{written}");
     assert!(
-        written.contains("description: \"Fills forms: all\""),
+        written.contains("description: 'Fills forms: all'"),
         "{written}"
     );
     assert!(Path::new(&room.at(".agents/skills/pdf-forms/SKILL.md")).exists());
