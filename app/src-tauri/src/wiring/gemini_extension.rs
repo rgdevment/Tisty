@@ -27,21 +27,41 @@ fn counts(rules: &[String], home: &Path) -> bool {
     let off_everywhere = rules
         .iter()
         .filter_map(|rule| rule.strip_prefix('!'))
-        .any(everywhere);
+        .any(|rule| everywhere(rule, home));
     enabled(rules, home) || enables_somewhere || !off_everywhere
 }
 
-fn everywhere(rule: &str) -> bool {
+fn everywhere(rule: &str, home: &Path) -> bool {
     let Some(base) = rule.strip_suffix('*') else {
         return false;
     };
-    let base = slashed(base);
-    let pieces: Vec<&str> = base.split('/').filter(|one| !one.is_empty()).collect();
-    match pieces.as_slice() {
+    match pieces(&slashed(base)).as_slice() {
         [] => true,
-        [drive] => drive.len() == 2 && drive.ends_with(':'),
+        [drive] => {
+            cfg!(windows)
+                && is_drive(drive)
+                && home_drive(home).is_some_and(|it| it.eq_ignore_ascii_case(drive))
+        }
         _ => false,
     }
+}
+
+fn home_drive(home: &Path) -> Option<String> {
+    let here = slashed(&home.to_string_lossy());
+    pieces(&here)
+        .first()
+        .filter(|it| is_drive(it))
+        .map(|it| it.to_string())
+}
+
+fn pieces(path: &str) -> Vec<&str> {
+    path.split('/').filter(|one| !one.is_empty()).collect()
+}
+
+fn is_drive(piece: &str) -> bool {
+    piece.len() == 2
+        && piece.ends_with(':')
+        && piece.starts_with(|it: char| it.is_ascii_alphabetic())
 }
 
 fn tisty_content(extensions: &Path) -> Result<Option<PathBuf>, PathBuf> {

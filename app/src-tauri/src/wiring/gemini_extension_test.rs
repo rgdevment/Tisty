@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::{brings_hooks, counts, enabled, tisty_content};
+use super::{brings_hooks, counts, enabled, home_drive, tisty_content};
 
 fn put(at: &Path, text: &str) {
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
@@ -719,15 +719,27 @@ fn it_counts_when_enabled_for_home_or_enabled_somewhere_or_not_off_everywhere() 
     let room = Room::new();
     let home = room.home();
     let h = slashed(&home);
+    let drive = home_drive(&home).unwrap_or_else(|| "C:".to_string());
+    let other = if drive.eq_ignore_ascii_case("D:") {
+        "C:"
+    } else {
+        "D:"
+    };
     let cases: Vec<(Vec<String>, bool)> = vec![
         (rules(&[]), true),
         (rules(&[&format!("!{h}/*")]), true),
         (rules(&["!/*"]), false),
         (rules(&["!/*", "/proj/*"]), true),
         (rules(&["/proj/*", "!/*"]), true),
-        (rules(&["!C:/*"]), false),
-        (rules(&["!c:\\*"]), false),
-        (rules(&["!C:/*", "D:/proj/*"]), true),
+        (rules(&[&format!("!{drive}/*")]), !cfg!(windows)),
+        (
+            rules(&[&format!("!{}\\*", drive.to_lowercase())]),
+            !cfg!(windows),
+        ),
+        (
+            rules(&[&format!("!{drive}/*"), &format!("{other}/proj/*")]),
+            true,
+        ),
         (rules(&["!C:/Users/me/*"]), true),
         (rules(&["!/home/*"]), true),
         (rules(&["!/home/me/"]), true),
@@ -735,5 +747,48 @@ fn it_counts_when_enabled_for_home_or_enabled_somewhere_or_not_off_everywhere() 
     ];
     for (all, expected) in cases {
         assert_eq!(counts(&all, &home), expected, "{all:?}");
+    }
+}
+
+#[test]
+fn a_drive_rule_for_another_drive_never_turns_the_home_off() {
+    let room = Room::new();
+    let home = room.home();
+    let h = slashed(&home);
+    let drive = home_drive(&home).unwrap_or_else(|| "C:".to_string());
+    let other = if drive.eq_ignore_ascii_case("D:") {
+        "C:"
+    } else {
+        "D:"
+    };
+
+    assert!(counts(&rules(&[&format!("!{other}/*")]), &home));
+    assert!(counts(
+        &rules(&[&format!("!{other}/*"), &format!("!{h}/*")]),
+        &home
+    ));
+}
+
+#[cfg(not(windows))]
+#[test]
+fn a_drive_rule_means_nothing_off_windows() {
+    let room = Room::new();
+    let home = room.home();
+    let h = slashed(&home);
+
+    assert_eq!(home_drive(&home), None);
+    assert_eq!(counts(&rules(&["!C:/*", &format!("!{h}/*")]), &home), true);
+}
+
+#[cfg(windows)]
+#[test]
+fn the_homes_drive_rule_turns_it_off_in_any_letter_case() {
+    let room = Room::new();
+    let home = room.home();
+    let drive = home_drive(&home).unwrap();
+
+    for letter in [drive.to_lowercase(), drive.to_uppercase()] {
+        assert!(!counts(&rules(&[&format!("!{letter}\\*")]), &home));
+        assert!(!counts(&rules(&[&format!("!{letter}/*")]), &home));
     }
 }
