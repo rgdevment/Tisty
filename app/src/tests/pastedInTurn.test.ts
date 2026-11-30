@@ -28,14 +28,25 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 const fileNamed = (name: string, size = 3) => {
-  const one = new File([new Uint8Array(size)], name, { type: "image/png" });
-  const whole = Uint8Array.from({ length: size }, (_, i) => (i * 7 + 3) % 251);
+  const one = new File([], name, { type: "image/png" });
+  Object.defineProperty(one, "size", { value: size, configurable: true });
   const read = vi.fn(() => Promise.resolve(new ArrayBuffer(size)));
-  const slice = vi.fn((from?: number, to?: number) => ({
-    arrayBuffer: () => read().then(() => whole.slice(from, to).buffer),
+  const slice = vi.fn((from = 0, to = size) => ({
+    arrayBuffer: () =>
+      read().then(() => {
+        const range = new DataView(new ArrayBuffer(8));
+        range.setUint32(0, from);
+        range.setUint32(4, Math.min(to, size));
+        return range.buffer;
+      }),
   }));
   Object.defineProperty(one, "slice", { value: slice });
-  return { one, read, slice, whole };
+  return { one, read, slice };
+};
+
+const rangeOf = (bytes: Uint8Array) => {
+  const range = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return [range.getUint32(0), range.getUint32(4)];
 };
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -180,10 +191,11 @@ describe("pasted files kept one at a time", () => {
     expect(ipc.calls.map((one) => one.headers["x-last"])).toEqual(["", "", "1"]);
     expect(new Set(ipc.calls.map((one) => one.headers["x-upload"])).size).toBe(1);
     expect(ipc.calls[0].headers["x-upload"]).toMatch(/^[0-9a-f]{32}$/);
-    ipc.calls.forEach((one, index) => {
-      const from = index * PASTED_PART;
-      expect(one.bytes).toEqual(big.whole.slice(from, from + PASTED_PART));
-    });
+    expect(ipc.calls.map((one) => rangeOf(one.bytes))).toEqual([
+      [0, PASTED_PART],
+      [PASTED_PART, 2 * PASTED_PART],
+      [2 * PASTED_PART, 2 * PASTED_PART + 1024 * 1024],
+    ]);
     expect(ipc.aborts).toEqual([]);
   });
 
@@ -196,7 +208,7 @@ describe("pasted files kept one at a time", () => {
     expect(ipc.calls).toHaveLength(1);
     expect(ipc.calls[0].headers["x-at"]).toBe("0");
     expect(ipc.calls[0].headers["x-last"]).toBe("1");
-    expect(ipc.calls[0].bytes).toHaveLength(0);
+    expect(rangeOf(ipc.calls[0].bytes)).toEqual([0, 0]);
   });
 
   it("aborts the upload and tells the error when a middle part fails", async () => {
