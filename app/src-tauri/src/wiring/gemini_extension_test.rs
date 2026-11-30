@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::{brings_hooks, counts, enabled, home_drive, tisty_content};
+use super::{brings_hooks, counts, enabled, tisty_content};
 
 fn put(at: &Path, text: &str) {
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
@@ -32,6 +32,18 @@ fn settings(root: &Path, text: &str) {
 
 fn slashed(home: &Path) -> String {
     home.to_string_lossy().replace('\\', "/")
+}
+
+fn home_drive(home: &Path) -> Option<String> {
+    let text = slashed(home);
+    let text = text.trim_start_matches('/');
+    let mut chars = text.chars();
+    let letter = chars.next().filter(|it| it.is_ascii_alphabetic())?;
+    (chars.next() == Some(':')).then(|| format!("{letter}:"))
+}
+
+fn gemini_rule(home: &Path) -> String {
+    format!("!/{}/*", slashed(home).trim_matches('/'))
 }
 
 fn off_for(home: &Path) -> String {
@@ -201,8 +213,8 @@ fn it_is_enabled_unless_the_enablement_file_turns_it_off_for_the_home_folder() {
     enablement(&room.root(), &off_for(&room.home()));
     assert_eq!(
         room.brings(),
-        Ok(true),
-        "off for the home folder but on elsewhere"
+        Ok(false),
+        "off for the home folder and below"
     );
 
     enablement(&room.root(), OFF_EVERYWHERE);
@@ -398,7 +410,11 @@ fn enablement_and_settings_with_comments_are_read_normally() {
             "\u{feff}{{ // mine\n \"tisty\": {{ /* off */ \"overrides\": [\"!{home}/*\"] }} }}"
         ),
     );
-    assert_eq!(room.brings(), Ok(true), "off for home only still counts");
+    assert_eq!(
+        room.brings(),
+        Ok(false),
+        "off for home and below is honored"
+    );
 
     enablement(
         &room.root(),
@@ -626,7 +642,7 @@ fn a_home_folder_with_letters_beyond_ascii_goes_through_the_whole_extension_chec
     assert_eq!(brings_hooks(&root, &home), Ok(true));
 
     enablement(&root, &off_for(&home));
-    assert_eq!(brings_hooks(&root, &home), Ok(true));
+    assert_eq!(brings_hooks(&root, &home), Ok(false));
 
     enablement(&root, OFF_EVERYWHERE);
     assert_eq!(brings_hooks(&root, &home), Ok(false));
@@ -715,7 +731,7 @@ fn only_a_broken_one_that_looks_like_tistys_is_an_error() {
 }
 
 #[test]
-fn it_counts_when_enabled_for_home_or_enabled_somewhere_or_not_off_everywhere() {
+fn it_counts_when_enabled_somewhere_or_when_nothing_turns_off_the_home_folder_and_below() {
     let room = Room::new();
     let home = room.home();
     let h = slashed(&home);
@@ -727,7 +743,7 @@ fn it_counts_when_enabled_for_home_or_enabled_somewhere_or_not_off_everywhere() 
     };
     let cases: Vec<(Vec<String>, bool)> = vec![
         (rules(&[]), true),
-        (rules(&[&format!("!{h}/*")]), true),
+        (rules(&[&format!("!{h}/*")]), false),
         (rules(&["!/*"]), false),
         (rules(&["!/*", "/proj/*"]), true),
         (rules(&["/proj/*", "!/*"]), true),
@@ -744,6 +760,21 @@ fn it_counts_when_enabled_for_home_or_enabled_somewhere_or_not_off_everywhere() 
         (rules(&["!/home/*"]), true),
         (rules(&["!/home/me/"]), true),
         (rules(&["!/"]), true),
+        (rules(&[&gemini_rule(&home)]), false),
+        (rules(&[&gemini_rule(&home).replace('/', "\\")]), false),
+        (rules(&[&gemini_rule(&home).to_uppercase()]), !cfg!(windows)),
+        (rules(&[&format!("!{h}/")]), true),
+        (rules(&[&format!("!{h}/proyecto/*")]), true),
+        (rules(&[&format!("!{h}/*"), "/otra/proj/*"]), true),
+        (rules(&[&format!("!{h}/*"), &format!("{h}/*")]), true),
+        (
+            rules(&[&format!("{h}/proyecto/*"), &format!("!{h}/*")]),
+            true,
+        ),
+        (
+            rules(&[&format!("!{h}/*"), &format!("{h}/proyecto/*")]),
+            true,
+        ),
     ];
     for (all, expected) in cases {
         assert_eq!(counts(&all, &home), expected, "{all:?}");
@@ -764,9 +795,68 @@ fn a_drive_rule_for_another_drive_never_turns_the_home_off() {
 
     assert!(counts(&rules(&[&format!("!{other}/*")]), &home));
     assert!(counts(
+        &rules(&[&format!("!{other}/*"), &format!("{h}/proyecto/*")]),
+        &home
+    ));
+    assert!(!counts(
         &rules(&[&format!("!{other}/*"), &format!("!{h}/*")]),
         &home
     ));
+}
+
+#[test]
+fn a_rule_of_a_parent_folder_with_a_star_turns_the_home_off() {
+    let room = Room::new();
+    let home = room.home();
+    let parent = slashed(home.parent().unwrap());
+
+    assert!(!counts(&rules(&[&format!("!{parent}*")]), &home));
+    assert!(!counts(
+        &rules(&[&format!("!/{}/*", parent.trim_matches('/'))]),
+        &home
+    ));
+    assert!(counts(&rules(&[&format!("!{parent}")]), &home));
+}
+
+#[test]
+fn what_gemini_writes_when_it_disables_the_extension_turns_the_home_off() {
+    let room = Room::new();
+    extension(&room.root(), "tisty", "tisty", true);
+    let home = room.home();
+    let written = gemini_rule(&home);
+    let said = |rule: &str| {
+        format!(
+            "{{\"tisty\":{{\"overrides\":[{}]}}}}",
+            serde_json::to_string(rule).unwrap()
+        )
+    };
+
+    enablement(&room.root(), &said(&written));
+    assert_eq!(room.brings(), Ok(false), "{written}");
+
+    enablement(&room.root(), &said(&written.replace('/', "\\")));
+    assert_eq!(room.brings(), Ok(false), "backslashes");
+
+    enablement(&room.root(), &said(&written.to_uppercase()));
+    assert_eq!(room.brings(), Ok(!cfg!(windows)), "other letter case");
+
+    enablement(&room.root(), &said(&format!("!{}/", slashed(&home))));
+    assert_eq!(room.brings(), Ok(true), "only the exact folder");
+
+    enablement(
+        &room.root(),
+        &said(&format!("!{}/proyecto/*", slashed(&home))),
+    );
+    assert_eq!(room.brings(), Ok(true), "a folder below");
+
+    enablement(
+        &room.root(),
+        &format!(
+            "{{\"tisty\":{{\"overrides\":[{},\"/otra/proj/*\"]}}}}",
+            serde_json::to_string(&written).unwrap()
+        ),
+    );
+    assert_eq!(room.brings(), Ok(true), "on for another path");
 }
 
 #[cfg(not(windows))]
@@ -777,7 +867,8 @@ fn a_drive_rule_means_nothing_off_windows() {
     let h = slashed(&home);
 
     assert_eq!(home_drive(&home), None);
-    assert_eq!(counts(&rules(&["!C:/*", &format!("!{h}/*")]), &home), true);
+    assert!(counts(&rules(&["!C:/*"]), &home));
+    assert!(!counts(&rules(&["!C:/*", &format!("!{h}/*")]), &home));
 }
 
 #[cfg(windows)]
@@ -791,4 +882,15 @@ fn the_homes_drive_rule_turns_it_off_in_any_letter_case() {
         assert!(!counts(&rules(&[&format!("!{letter}\\*")]), &home));
         assert!(!counts(&rules(&[&format!("!{letter}/*")]), &home));
     }
+}
+
+#[test]
+fn synthetic_linux_and_macos_home_folders_are_turned_off_by_their_own_star_rule() {
+    let linux = Path::new("/home/me");
+    let mac = Path::new("/Users/me");
+
+    assert!(!counts(&rules(&["!/home/me/*"]), linux));
+    assert!(!counts(&rules(&["!/Users/me/*"]), mac));
+    assert!(counts(&rules(&["!/home/me/proyecto/*"]), linux));
+    assert!(counts(&rules(&["!/home/me/*", "/srv/proj/*"]), linux));
 }

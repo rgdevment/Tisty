@@ -24,44 +24,15 @@ pub fn brings_hooks(root: &Path, home: &Path) -> Result<bool, PathBuf> {
 
 fn counts(rules: &[String], home: &Path) -> bool {
     let enables_somewhere = rules.iter().any(|rule| !rule.starts_with('!'));
-    let off_everywhere = rules
+    let off_below_home = rules
         .iter()
         .filter_map(|rule| rule.strip_prefix('!'))
-        .any(|rule| everywhere(rule, home));
-    enabled(rules, home) || enables_somewhere || !off_everywhere
+        .any(|rule| covers_home_and_below(rule, home));
+    enabled(rules, home) || enables_somewhere || !off_below_home
 }
 
-fn everywhere(rule: &str, home: &Path) -> bool {
-    let Some(base) = rule.strip_suffix('*') else {
-        return false;
-    };
-    match pieces(&slashed(base)).as_slice() {
-        [] => true,
-        [drive] => {
-            cfg!(windows)
-                && is_drive(drive)
-                && home_drive(home).is_some_and(|it| it.eq_ignore_ascii_case(drive))
-        }
-        _ => false,
-    }
-}
-
-fn home_drive(home: &Path) -> Option<String> {
-    let here = slashed(&home.to_string_lossy());
-    pieces(&here)
-        .first()
-        .filter(|it| is_drive(it))
-        .map(|it| it.to_string())
-}
-
-fn pieces(path: &str) -> Vec<&str> {
-    path.split('/').filter(|one| !one.is_empty()).collect()
-}
-
-fn is_drive(piece: &str) -> bool {
-    piece.len() == 2
-        && piece.ends_with(':')
-        && piece.starts_with(|it: char| it.is_ascii_alphabetic())
+fn covers_home_and_below(rule: &str, home: &Path) -> bool {
+    rule.ends_with('*') && matches(rule, &slashed(&home.to_string_lossy()))
 }
 
 fn tisty_content(extensions: &Path) -> Result<Option<PathBuf>, PathBuf> {
