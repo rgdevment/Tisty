@@ -280,3 +280,122 @@ fn an_example_card_is_drawn_by_the_words_it_was_written_with() {
     assert!(drawn.contains(r#"<span class="kind">Documento</span>"#));
     assert!(!drawn.contains("card-more"));
 }
+
+#[test]
+fn a_blurb_skips_the_properties_and_the_title_of_the_guide() {
+    let body = "---\nlang: es\n---\n# ¿Qué es Tisty?\n\nComencé a desarrollar Tisty para resolver un problema personal, y fui viendo que ese problema no era solo mío: a todos les pasaba, y cada uno lo resolvía a su manera.\n\nEsta es una guía básica. En ella encontrarás qué puedes hacer con Tisty.\n";
+    let said = blurb(body);
+    assert!(said.starts_with("Comencé a desarrollar Tisty"));
+    assert!(!said.contains("lang"));
+    assert!(!said.contains("¿Qué es Tisty?"));
+}
+
+#[test]
+fn a_blurb_drops_the_photo_of_the_page_and_goes_on_with_the_next_paragraph() {
+    let body = "# Rina\n\nEsta hoja es una página de la guía. No está aquí para contarte nada de Tisty: está para que veas por dentro lo que la sección anterior te explicaba.\n\n![Rina sentada en su silla, mirando a la cámara](rina.jpg)\n\nFíjate en tres cosas que solo se ven estando dentro de una.\n\nArriba tienes de qué documento es esta página y en qué lugar va, con flechas a sus hermanas.\n";
+    let said = blurb(body);
+    assert!(!said.contains("!["));
+    assert!(!said.contains("rina.jpg"));
+    assert_eq!(
+        said,
+        "Esta hoja es una página de la guía. No está aquí para contarte nada de Tisty: está para que veas por dentro lo que la sección anterior te explicaba. · Fíjate en"
+    );
+}
+
+#[test]
+fn a_blurb_skips_the_title_after_properties_and_a_blank_line() {
+    assert_eq!(blurb("---\nlang: es\n---\n\n# Título\n\nTexto"), "Texto");
+}
+
+#[test]
+fn a_blurb_keeps_the_first_line_when_the_properties_carry_the_title() {
+    assert_eq!(
+        blurb("---\ntitle: X\n---\nPrimera línea\n\nSegunda"),
+        "Primera línea · Segunda"
+    );
+}
+
+#[test]
+fn a_blurb_reads_links_as_their_words() {
+    assert_eq!(
+        blurb("t\nVe a [la guía](guia.md) y a [otra][ref] hoy"),
+        "Ve a la guía y a otra hoy"
+    );
+}
+
+#[test]
+fn a_blurb_drops_images_in_the_middle_of_a_sentence() {
+    assert_eq!(blurb("t\nMira ![foto](a.jpg) esto"), "Mira  esto");
+}
+
+#[test]
+fn a_blurb_drops_an_image_that_is_a_link() {
+    assert_eq!(blurb("t\nAntes [![a](b)](c) después"), "Antes  después");
+}
+
+#[test]
+fn a_blurb_keeps_an_escaped_bracket_literal() {
+    assert_eq!(blurb("t\n\\[x](y)"), "\\[x](y)");
+}
+
+#[test]
+fn a_blurb_keeps_task_boxes_footnotes_and_loose_brackets() {
+    assert_eq!(blurb("t\n- [ ] tarea"), "[ ] tarea");
+    assert_eq!(blurb("t\n- [x] hecha"), "[x] hecha");
+    assert_eq!(blurb("t\nDato[^1] aquí"), "Dato[^1] aquí");
+    assert_eq!(blurb("t\nabre [ sin cerrar"), "abre [ sin cerrar");
+    assert_eq!(blurb("t\nsolo [texto] suelto"), "solo [texto] suelto");
+}
+
+#[test]
+fn a_blurb_consumes_a_url_with_nested_parentheses() {
+    assert_eq!(blurb("t\nVer [a](https://x.org/A_(b)) fin"), "Ver a fin");
+}
+
+#[test]
+fn a_blurb_never_stops_inside_an_image() {
+    let long = format!("t\n{}![una foto](ruta/larga.jpg) fin", "a".repeat(150));
+    let said = blurb(&long);
+    assert!(!said.contains("!["));
+    assert_eq!(said, format!("{} fin", "a".repeat(150)));
+}
+
+#[test]
+fn a_blurb_reads_a_line_of_unclosed_brackets_without_slowing_down() {
+    let body = format!("t\n{}texto", "[".repeat(200_000));
+    assert_eq!(blurb(&body), "[".repeat(160));
+}
+
+#[test]
+fn a_blurb_reads_deeply_nested_links_without_slowing_down() {
+    let body = format!("t\n{}x{}", "[".repeat(100_000), "](x)".repeat(100_000));
+    assert_eq!(blurb(&body), "x");
+}
+
+#[test]
+fn a_blurb_reads_a_link_after_an_escaped_backslash() {
+    assert_eq!(blurb("t\nC:\\\\[doc](x) fin"), "C:\\\\doc fin");
+}
+
+#[test]
+fn a_blurb_keeps_the_backslash_and_the_bang_before_a_link() {
+    assert_eq!(blurb("t\nHola\\![sitio](u)"), "Hola\\!sitio");
+}
+
+#[test]
+fn a_blurb_ignores_a_byte_order_mark_and_a_blank_line_before_the_title() {
+    assert_eq!(blurb("\u{feff}\n# Huerta\nRiego"), "Riego");
+}
+
+#[test]
+fn a_blurb_skips_the_second_block_of_an_agent_card() {
+    let body = "---\nagent: claude/skill/pdf/SKILL.md\ntitle: claude · pdf/SKILL.md\n---\n---\nname: x\ndescription: y\n---\n# Título\nCuerpo";
+    assert_eq!(blurb(body), "Título · Cuerpo");
+    let plain = "---\nagent: claude/skill/pdf/SKILL.md\n---\n---\nname: x\ndescription: y\n---\n# Título\nCuerpo";
+    assert_eq!(blurb(plain), "Cuerpo");
+}
+
+#[test]
+fn a_blurb_reads_a_link_that_holds_an_image() {
+    assert_eq!(blurb("t\n[ver ![a](b) más](c) fin"), "ver  más fin");
+}
