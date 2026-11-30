@@ -47,7 +47,7 @@ An agent with Tisty in front of it sometimes leaves the work for another one in 
 
 **It looks at new text files**: `.md`, `.markdown`, `.txt`, `.rst`, `.adoc`, `.org`, and those named `HANDOFF`, `NOTES`, `TODO`, `PLAN`, `PROMPT` or `BRIEF`, with no extension. Editing one that is already there does not ask.
 
-**It does not ask** about code, nor about what goes in a repository or a project (a folder with `.git`, `package.json`, `Cargo.toml` and the like), a notes vault (`.obsidian`, `.logseq`), a temporary or settings folder, `node_modules`, nor a `README`, a `LICENSE`, an `AGENTS.md` or a `requirements.txt`. Nor about reminders, the turn's list of steps or subagents.
+**It does not ask** about code, nor about files inside a project folder (one with `.git`, `package.json`, `Cargo.toml` and the like), a notes vault (`.obsidian`, `.logseq`), a temporary or settings folder, `node_modules`, the notes sessions leave for each other (`side-session-notes`), nor a pull request body (`*.pr.md`), a `README`, a `LICENSE`, an `AGENTS.md` or a `requirements.txt`. Nor about reminders, the turn's list of steps or subagents.
 
 | Agent | New file | Terminal | Card |
 | :-- | :-- | :-- | :-- |

@@ -62,7 +62,7 @@ use looking::{NEWEST_SHOWN, gone, how_it_ended};
 
 pub(crate) use catalogue::{is_tool, writes};
 pub(crate) use open_task::{PUBLISHED_ASK, TURN_LEFT_UNWRITTEN, ready_to_say_done};
-pub(crate) use opening::opening;
+pub(crate) use opening::{Ours, opening};
 pub(crate) use outside::{CARD_LEFT_OUTSIDE, COMMAND_LEAVES_OUTSIDE, FILE_LEFT_OUTSIDE};
 
 use jsonrpc::{

@@ -111,6 +111,47 @@ struct Input {
     task: Option<Value>,
 }
 
+const ANSWERED: [&str; 6] = [
+    "tool_response",
+    "tool_output",
+    "toolResult",
+    "tool_result",
+    "response",
+    "result",
+];
+const NESTED: [&str; 4] = ["text", "content", "structuredContent", "result"];
+const NESTED_AT_MOST: u8 = 4;
+
+pub fn created(raw: &[u8]) -> Option<String> {
+    let all: Value = serde_json::from_slice(raw).ok()?;
+    ANSWERED
+        .iter()
+        .find_map(|key| all.get(*key))
+        .and_then(|said| id_in(said, 0))
+}
+
+fn id_in(said: &Value, depth: u8) -> Option<String> {
+    if depth > NESTED_AT_MOST {
+        return None;
+    }
+    match said {
+        Value::String(text) => serde_json::from_str::<Value>(text)
+            .ok()
+            .and_then(|inner| id_in(&inner, depth + 1)),
+        Value::Array(all) => all.iter().find_map(|one| id_in(one, depth + 1)),
+        Value::Object(map) => map
+            .get("id")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .or_else(|| {
+                NESTED
+                    .iter()
+                    .find_map(|key| map.get(*key).and_then(|it| id_in(it, depth + 1)))
+            }),
+        _ => None,
+    }
+}
+
 impl Call {
     pub fn read(raw: &[u8]) -> Self {
         let sent: Sent = serde_json::from_slice(raw).unwrap_or_default();

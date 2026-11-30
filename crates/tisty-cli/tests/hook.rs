@@ -272,7 +272,8 @@ fn what_the_person_moved_since_the_last_catch_up_comes_with_it() {
     let said = started(&home);
 
     assert!(said.contains("Since you were last here"), "{said}");
-    assert!(said.contains("Buy the new cable"), "{said}");
+    assert!(said.contains("1 task(s)"), "{said}");
+    assert!(!said.contains("Buy the new cable"), "{said}");
 }
 
 #[test]
@@ -1395,4 +1396,328 @@ fn a_patch_that_touches_only_the_agents_memory_ends_quietly_but_one_in_a_repo_ha
     home.hook_in(&place, "tool", &patch(&place.repo()));
 
     assert!(is_handed_back(&home, &place, "s-patch"));
+}
+
+const PICK_UP: &str = "Pick up first what this session or this folder was on";
+const IN_PROJECT: &str = "Also open in this project, from another folder:";
+const OTHERS: &str = "Your other open tasks here, newest first:";
+const LAST: &str = "Your last open tasks here, newest first:";
+
+struct Repo {
+    _tmp: TempDir,
+    main: std::path::PathBuf,
+    linked: std::path::PathBuf,
+    sub: std::path::PathBuf,
+}
+
+fn repo() -> Repo {
+    let tmp = tempfile::tempdir().unwrap();
+    let main = tmp.path().join("main");
+    let admin = main.join(".git").join("worktrees").join("wt");
+    std::fs::create_dir_all(&admin).unwrap();
+    std::fs::write(admin.join("commondir"), "../..\n").unwrap();
+    let linked = tmp.path().join("wt");
+    std::fs::create_dir_all(&linked).unwrap();
+    std::fs::write(
+        linked.join(".git"),
+        format!("gitdir: {}\n", admin.display()),
+    )
+    .unwrap();
+    let sub = main.join("src").join("deep");
+    std::fs::create_dir_all(&sub).unwrap();
+    Repo {
+        _tmp: tmp,
+        main,
+        linked,
+        sub,
+    }
+}
+
+fn made_in(home: &Home, session: &str, cwd: &std::path::Path, id: &str) {
+    let text = json!({ "id": id, "title": "x" }).to_string();
+    let heard = json!({
+        "session_id": session,
+        "cwd": cwd.display().to_string(),
+        "tool_name": "mcp__tisty__task_create",
+        "tool_input": { "for": "agent", "title": "x" },
+        "tool_response": [{ "type": "text", "text": text }],
+    });
+    assert!(home.hook("claude-code", "tool", &heard).status.success());
+}
+
+fn begun_in(home: &Home, session: &str, cwd: &std::path::Path) -> String {
+    context(&home.hook(
+        "claude-code",
+        "start",
+        &json!({ "session_id": session, "source": "startup", "cwd": cwd.display().to_string() }),
+    ))
+}
+
+fn under(said: &str, header: &str) -> Vec<String> {
+    said.lines()
+        .skip_while(|one| !one.contains(header))
+        .skip(1)
+        .take_while(|one| one.starts_with("- "))
+        .map(str::to_string)
+        .collect()
+}
+
+fn agent_with(home: &Home, titles: &[&str]) -> Connection {
+    home.person().lets_the_agent_in();
+    let mut agent = home.connect("claude-code");
+    for title in titles {
+        agent.call(
+            "task_create",
+            json!({ "for": "agent", "title": title, "list": "Personal", "steps": ["one", "two"] }),
+        );
+    }
+    agent
+}
+
+#[test]
+fn a_task_created_in_a_worktree_is_named_first_to_a_fresh_session_in_the_same_worktree() {
+    let home = Home::new();
+    let _agent = agent_with(
+        &home,
+        &["Ship the hooks", "Measure the hooks", "Third thing"],
+    );
+    let repo = repo();
+    let id = home.person().id_of("Measure the hooks").to_string();
+    made_in(&home, "s-a", &repo.main, &id);
+
+    let said = begun_in(&home, "s-fresh", &repo.sub);
+
+    let first = under(&said, PICK_UP);
+    assert_eq!(first.len(), 1, "{said}");
+    assert!(first[0].contains("Measure the hooks"), "{said}");
+    assert!(said.contains("read it before anything else"), "{said}");
+    assert!(!said.contains(IN_PROJECT), "{said}");
+    let others = under(&said, OTHERS);
+    assert!(
+        others.iter().all(|one| !one.contains("Measure the hooks")),
+        "{said}"
+    );
+    assert!(said.contains("Ship the hooks"), "{said}");
+    assert!(!said.contains(LAST), "{said}");
+}
+
+#[test]
+fn a_fresh_session_in_another_worktree_of_the_repo_gets_it_under_the_project_tier() {
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks", "Measure the hooks"]);
+    let repo = repo();
+    let id = home.person().id_of("Measure the hooks").to_string();
+    made_in(&home, "s-a", &repo.main, &id);
+
+    let said = begun_in(&home, "s-other", &repo.linked);
+
+    assert!(!said.contains(PICK_UP), "{said}");
+    let project = under(&said, IN_PROJECT);
+    assert_eq!(project.len(), 1, "{said}");
+    assert!(project[0].contains("Measure the hooks"), "{said}");
+    let others = under(&said, OTHERS);
+    assert!(
+        others.iter().all(|one| !one.contains("Measure the hooks")),
+        "{said}"
+    );
+    assert!(said.contains("Ship the hooks"), "{said}");
+}
+
+#[test]
+fn the_session_that_wrote_a_task_is_told_it_first_wherever_it_starts_again() {
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks", "Measure the hooks"]);
+    let repo = repo();
+    let id = home.person().id_of("Ship the hooks").to_string();
+    made_in(&home, "s-a", &repo.main, &id);
+
+    let said = begun_in(&home, "s-a", &repo.linked);
+
+    let first = under(&said, PICK_UP);
+    assert_eq!(first.len(), 1, "{said}");
+    assert!(first[0].contains("Ship the hooks"), "{said}");
+}
+
+#[test]
+fn a_write_naming_its_task_in_the_input_is_remembered_for_the_folder_and_project() {
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks", "Measure the hooks"]);
+    let repo = repo();
+    let id = home.person().id_of("Measure the hooks").to_string();
+    let heard = json!({
+        "session_id": "s-a",
+        "cwd": repo.main.display().to_string(),
+        "tool_name": "mcp__tisty__task_note",
+        "tool_input": { "task": id, "body": "x" },
+    });
+    assert!(home.hook("claude-code", "tool", &heard).status.success());
+
+    let here = begun_in(&home, "s-here", &repo.main);
+    let there = begun_in(&home, "s-there", &repo.linked);
+
+    assert!(
+        under(&here, PICK_UP)[0].contains("Measure the hooks"),
+        "{here}"
+    );
+    assert!(
+        under(&there, IN_PROJECT)[0].contains("Measure the hooks"),
+        "{there}"
+    );
+}
+
+#[test]
+fn a_task_created_without_a_readable_id_names_nothing() {
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks"]);
+    let repo = repo();
+    let heard = json!({
+        "session_id": "s-a",
+        "cwd": repo.main.display().to_string(),
+        "tool_name": "mcp__tisty__task_create",
+        "tool_response": "created",
+    });
+    assert!(home.hook("claude-code", "tool", &heard).status.success());
+
+    let said = begun_in(&home, "s-fresh", &repo.main);
+
+    assert!(!said.contains(PICK_UP), "{said}");
+    assert!(!said.contains(IN_PROJECT), "{said}");
+    assert!(said.contains(LAST), "{said}");
+}
+
+#[test]
+fn a_closed_task_is_not_named_by_any_tier() {
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks", "Measure the hooks"]);
+    let repo = repo();
+    let measure = home.person().id_of("Measure the hooks");
+    made_in(&home, "s-a", &repo.main, &measure.to_string());
+    home.person().closes(measure);
+
+    let here = begun_in(&home, "s-here", &repo.main);
+    let there = begun_in(&home, "s-there", &repo.linked);
+
+    for said in [&here, &there] {
+        assert!(!said.contains(PICK_UP), "{said}");
+        assert!(!said.contains(IN_PROJECT), "{said}");
+        assert!(!said.contains("Measure the hooks"), "{said}");
+        assert!(said.contains("Ship the hooks"), "{said}");
+    }
+}
+
+#[test]
+fn a_task_shown_in_the_first_tier_is_not_repeated_in_the_project_tier() {
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks", "Measure the hooks"]);
+    let repo = repo();
+    let ship = home.person().id_of("Ship the hooks").to_string();
+    let measure = home.person().id_of("Measure the hooks").to_string();
+    made_in(&home, "s-a", &repo.main, &measure);
+    made_in(&home, "s-b", &repo.linked, &ship);
+
+    let said = begun_in(&home, "s-c", &repo.main);
+
+    assert!(
+        under(&said, PICK_UP)[0].contains("Measure the hooks"),
+        "{said}"
+    );
+    assert_eq!(under(&said, IN_PROJECT).len(), 1, "{said}");
+    assert!(
+        under(&said, IN_PROJECT)[0].contains("Ship the hooks"),
+        "{said}"
+    );
+    assert_eq!(said.matches("Ship the hooks").count(), 1, "{said}");
+    assert_eq!(said.matches("Measure the hooks").count(), 1, "{said}");
+}
+
+#[test]
+fn a_folder_with_no_git_names_no_tier_but_the_agents_own_list() {
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks"]);
+    let plain = tempfile::tempdir().unwrap();
+
+    let said = begun_in(&home, "s-plain", plain.path());
+
+    assert!(!said.contains(PICK_UP), "{said}");
+    assert!(!said.contains(IN_PROJECT), "{said}");
+    assert!(said.contains(LAST), "{said}");
+}
+
+fn the_status_line(said: &str) -> Vec<&str> {
+    said.lines()
+        .filter(|one| {
+            one.contains("moved") || one.to_lowercase().contains("pressing for the person")
+        })
+        .collect()
+}
+
+#[test]
+fn what_moved_is_one_line_of_counts_without_naming_what_moved() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let mut agent = home.connect("claude-code");
+    agent.call("workspace_catch_up", json!({}));
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    home.person().captures("Buy the new cable");
+
+    let said = started(&home);
+
+    let line = the_status_line(&said);
+    assert_eq!(line.len(), 1, "{said}");
+    assert!(line[0].starts_with("Since you were last here"), "{said}");
+    assert!(
+        line[0].contains("task(s)") && line[0].contains("moved"),
+        "{said}"
+    );
+    assert!(line[0].ends_with('.'), "{said}");
+    assert!(!line[0].contains("pressing"), "{said}");
+    assert!(!said.contains("Buy the new cable"), "{said}");
+}
+
+#[test]
+fn what_is_pressing_alone_is_one_capitalised_line() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let late = home.person().captures("Pay the old bill");
+    home.person().dates(late, "2020-01-01");
+
+    let said = started(&home);
+
+    let line = the_status_line(&said);
+    assert_eq!(line.len(), 1, "{said}");
+    assert!(line[0].starts_with("Pressing for the person: "), "{said}");
+    assert!(line[0].contains("1 late"), "{said}");
+    assert!(line[0].ends_with('.'), "{said}");
+    assert!(!said.contains("Since you were last here"), "{said}");
+}
+
+#[test]
+fn what_moved_and_what_is_pressing_share_one_line_joined_by_a_semicolon() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let mut agent = home.connect("claude-code");
+    agent.call("workspace_catch_up", json!({}));
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    let late = home.person().captures("Pay the old bill");
+    home.person().dates(late, "2020-01-01");
+
+    let said = started(&home);
+
+    let line = the_status_line(&said);
+    assert_eq!(line.len(), 1, "{said}");
+    assert!(line[0].starts_with("Since you were last here"), "{said}");
+    assert!(line[0].contains("; pressing for the person: "), "{said}");
+    assert!(line[0].contains("1 late"), "{said}");
+    assert!(line[0].ends_with('.'), "{said}");
+    assert!(!said.contains("Pay the old bill"), "{said}");
+}
+
+#[test]
+fn nothing_moved_and_nothing_pressing_leaves_no_status_line() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+
+    let said = started(&home);
+
+    assert!(the_status_line(&said).is_empty(), "{said}");
 }
