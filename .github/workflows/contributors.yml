@@ -34,9 +34,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.pull_request.number }}
           WELCOME: >-
-            Thanks for your first pull request to Tisty! On a first pull request the checks wait
-            for a maintainer to start them, so they may show as waiting for a while; once one of your
-            pull requests is merged, the next ones run on their own. The SonarCloud check shows as
+            Thanks for your first pull request to Tisty! The checks wait for a maintainer to start
+            them, on this pull request and on every push to it, so they may show as waiting for a
+            while. If it changes `.github/`, `scripts/`, `app/scripts/` or a `package.json`, a
+            maintainer also reads those files and labels it `ci: read`. The SonarCloud check shows as
             passed on a pull request from a fork, because the analysis runs on main once the change
             is merged. Meanwhile,
             [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md) lists what
