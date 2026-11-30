@@ -1,5 +1,7 @@
 use super::*;
-use crate::answers::agents_sync::tests::{HERE, Room, opencode_only_room, put, room};
+use crate::answers::agents_sync::tests::{
+    HERE, Room, from_another_computer_for, gemini_only_room, opencode_only_room, put, room, sub_of,
+};
 
 fn takeable_now(room: &Room) -> Vec<String> {
     takeable(&room.session, &room.homes, HERE).unwrap_or_default()
@@ -95,4 +97,77 @@ fn with_only_opencode_here_a_hand_made_shared_skill_is_offered_once_as_a_codex_s
         crate::wiring::shared_skills::address_of("codex", agents::Kind::Skill, "x/SKILL.md"),
         "codex/skill/x/SKILL.md"
     );
+}
+
+fn waiting_names(room: &Room) -> Vec<String> {
+    memory_waiting(&room.session, &room.homes, HERE)
+        .into_iter()
+        .map(|id| room.session.state.folders[&id].name.clone())
+        .collect()
+}
+
+#[test]
+fn without_the_yes_of_this_computer_no_memory_is_waiting() {
+    let room = room();
+    put(&room.home.join(".gemini/GEMINI.md"), "- remembered\n");
+    assert!(memory_waiting(&room.session, &room.homes, HERE).is_empty());
+}
+
+#[test]
+fn a_gemini_memory_with_words_that_was_not_brought_leaves_its_folder_waiting() {
+    let room = gemini_only_room();
+    assert_eq!(waiting_names(&room), ["Gemini"]);
+    assert_eq!(
+        memory_waiting(&room.session, &room.homes, HERE),
+        [sub_of(&room, "Gemini")]
+    );
+}
+
+#[test]
+fn a_gemini_memory_once_brought_stops_waiting() {
+    let mut room = gemini_only_room();
+    room.bring(&[".gemini/GEMINI.md"]);
+    assert!(waiting_names(&room).is_empty());
+}
+
+#[test]
+fn a_gemini_memory_with_only_tistys_own_line_is_not_waiting() {
+    let room = gemini_only_room();
+    put(
+        &room.home.join(".gemini/GEMINI.md"),
+        "\n@tisty-rules.md\n\n  \n",
+    );
+    assert!(waiting_names(&room).is_empty());
+}
+
+#[test]
+fn an_agent_without_a_memory_file_is_never_waiting() {
+    let mut room = room();
+    room.bring(&[]);
+    assert!(waiting_names(&room).is_empty());
+}
+
+#[test]
+fn a_claude_memory_not_brought_leaves_the_claude_folder_waiting() {
+    let mut room = room();
+    room.bring(&[]);
+    put(
+        &room.home.join(".claude/projects/repo/memory/MEMORY.md"),
+        "- a fact\n",
+    );
+    assert_eq!(waiting_names(&room), ["Claude"]);
+}
+
+#[test]
+fn a_folder_of_another_computer_is_never_waiting() {
+    let mut room = room();
+    room.bring(&[]);
+    from_another_computer_for(
+        &mut room,
+        "gemini",
+        agents::Kind::Rule,
+        "GEMINI.md",
+        "Other.\n",
+    );
+    assert!(waiting_names(&room).is_empty());
 }

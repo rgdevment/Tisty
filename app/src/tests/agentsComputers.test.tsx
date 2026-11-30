@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AGENTS_CHANGED,
   AGENTS_ICON,
+  AGENTS_MORE,
   AGENTS_NAME,
   type AgentsState,
   agentsDrawn,
@@ -22,12 +23,14 @@ const ipc = vi.hoisted(() => ({
   state: null as unknown,
   skills: { on: false, leftover: [] as unknown[] },
   asked: [] as string[],
+  waiting: [] as string[],
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string) => {
     ipc.asked.push(cmd);
     if (cmd === "agents_state") return Promise.resolve(ipc.state);
+    if (cmd === "agents_memory_waiting") return Promise.resolve(ipc.waiting);
     if (cmd === "agents_tisty_skills") {
       return Promise.resolve({
         version: "1.50.0",
@@ -81,6 +84,8 @@ const MINE_CLAUDE = folder("MC", "Claude", "M", {
   holds: 2,
   agents: { mine: true, room: true },
 });
+const MINE_GEMINI = folder("MG", "Gemini", "M", { agents: { mine: true, room: true } });
+const MINE_CODEX = folder("MX", "Codex", "M", { agents: { mine: true, room: true } });
 const OTHER = folder("O", "laptop", "A", {
   agents: { computer: "Laptop", mine: false, room: false },
 });
@@ -112,6 +117,7 @@ beforeEach(() => {
   ipc.state = stateWith(CLAUDE_ON);
   ipc.skills = { on: false, leftover: [] };
   ipc.asked = [];
+  ipc.waiting = [];
 });
 
 describe("how a folder of a computer reads", () => {
@@ -308,6 +314,26 @@ describe("the sidebar with computers in Agents", () => {
     expect(screen.getByText("empty")).toBeTruthy();
   });
 
+  it("says an empty assistant folder of this computer holds a memory not brought in, with a link to bring it", async () => {
+    ipc.waiting = ["MG"];
+    const heard = vi.fn();
+    window.addEventListener(AGENTS_MORE, heard);
+    await drawnTree({ folders: [A, MINE, MINE_GEMINI, MINE_CODEX], docs: [] });
+    const link = await screen.findByRole("button", { name: "Bring another file" });
+    expect(screen.getByText("memory not brought in")).toBeTruthy();
+    expect(screen.getAllByText("empty")).toHaveLength(1);
+    fireEvent.click(link);
+    expect(heard).toHaveBeenCalledTimes(1);
+    window.removeEventListener(AGENTS_MORE, heard);
+  });
+
+  it("keeps saying empty when nothing is waiting", async () => {
+    await drawnTree({ folders: [A, MINE, MINE_GEMINI, MINE_CODEX], docs: [] });
+    await waitFor(() => expect(ipc.asked).toContain("agents_memory_waiting"));
+    expect(screen.queryByText("memory not brought in")).toBeNull();
+    expect(screen.getAllByText("empty")).toHaveLength(2);
+  });
+
   it("has the Tisty skills and hooks row under Global only where an agent is on this computer", async () => {
     const view = await drawnTree();
     await waitFor(() =>
@@ -332,6 +358,69 @@ describe("the folder view with computers in Agents", () => {
     const theirs = screen.getByRole("button", { name: /^Laptop/ });
     expect(screen.queryByRole("button", { name: /^Codex/ })).toBeNull();
     expect(mine.compareDocumentPosition(theirs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("says an empty assistant folder holds a memory not brought in, and the other one empty", async () => {
+    ipc.waiting = ["MG"];
+    const heard = vi.fn();
+    window.addEventListener(AGENTS_MORE, heard);
+    const all = [A, MINE, MINE_GEMINI, MINE_CODEX];
+    render(<Folder folder={MINE} folders={all} docs={[]} onOpen={vi.fn()} onHere={vi.fn()} />);
+    const link = await screen.findByRole("button", { name: "Bring another file" });
+    expect(screen.getByRole("button", { name: /^Gemini.*memory not brought in/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Codex.*empty/ })).toBeTruthy();
+    fireEvent.click(link);
+    expect(heard).toHaveBeenCalledTimes(1);
+    window.removeEventListener(AGENTS_MORE, heard);
+  });
+
+  it("says the waiting folder itself holds a memory not brought in, with the link to bring it", async () => {
+    ipc.waiting = ["MG"];
+    const heard = vi.fn();
+    window.addEventListener(AGENTS_MORE, heard);
+    const all = [A, MINE, MINE_GEMINI];
+    render(
+      <Folder folder={MINE_GEMINI} folders={all} docs={[]} onOpen={vi.fn()} onHere={vi.fn()} />,
+    );
+    const link = await screen.findByRole("button", { name: "Bring another file" });
+    expect(screen.getByText("memory not brought in")).toBeTruthy();
+    expect(screen.queryByText("nothing in here yet")).toBeNull();
+    fireEvent.click(link);
+    expect(heard).toHaveBeenCalledTimes(1);
+    window.removeEventListener(AGENTS_MORE, heard);
+  });
+
+  it("says the waiting folder itself in Spanish", async () => {
+    adopt("es");
+    ipc.waiting = ["MG"];
+    const all = [A, MINE, MINE_GEMINI];
+    render(
+      <Folder folder={MINE_GEMINI} folders={all} docs={[]} onOpen={vi.fn()} onHere={vi.fn()} />,
+    );
+    expect(await screen.findByRole("button", { name: "Traer otro archivo" })).toBeTruthy();
+    expect(screen.getByText("memoria sin traer")).toBeTruthy();
+    expect(screen.queryByText("todavía no hay nada aquí")).toBeNull();
+  });
+
+  it("keeps the plain empty line for an empty agent folder that is not waiting", async () => {
+    ipc.waiting = ["MG"];
+    const copilot = folder("MP", "Copilot", "M", { agents: { mine: true, room: true } });
+    const all = [A, MINE, MINE_GEMINI, copilot];
+    render(<Folder folder={copilot} folders={all} docs={[]} onOpen={vi.fn()} onHere={vi.fn()} />);
+    await waitFor(() => expect(ipc.asked).toContain("agents_memory_waiting"));
+    expect(await screen.findByText("nothing in here yet")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Bring another file" })).toBeNull();
+    expect(screen.queryByText("memory not brought in")).toBeNull();
+  });
+
+  it("says it in Spanish", async () => {
+    adopt("es");
+    ipc.waiting = ["MG"];
+    const all = [A, MINE, MINE_GEMINI, MINE_CODEX];
+    render(<Folder folder={MINE} folders={all} docs={[]} onOpen={vi.fn()} onHere={vi.fn()} />);
+    expect(await screen.findByRole("button", { name: "Traer otro archivo" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Gemini.*memoria sin traer/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Codex.*vacía/ })).toBeTruthy();
   });
 
   it("makes another computer's folder faint and its mark dim", async () => {

@@ -206,6 +206,7 @@ export const syncAgents = () => window.dispatchEvent(new Event(AGENTS_SYNC));
 export const agentsLook = (): Promise<AgentsLook> => invoke("agents_look");
 export const agentsRescan = (): Promise<AgentsLook> => invoke("agents_rescan");
 /// The rules and skills «look again» would tick, by path alone: null without this computer's yes.
+export const agentsMemoryWaiting = (): Promise<string[]> => invoke("agents_memory_waiting");
 export const agentsTakeable = (): Promise<string[] | null> => invoke("agents_takeable");
 export const agentsRows = (only?: string[]): Promise<AgentRow[]> =>
   invoke("agents_rows", { only: only ?? null });

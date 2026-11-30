@@ -4,6 +4,7 @@ import {
   agentsPaint,
   agentsRoot,
   agentsStage,
+  agentsTree,
   folderShown,
   holdsTistySkills,
   ofAnother,
@@ -21,6 +22,7 @@ import AgentsRefresh from "./AgentsRefresh";
 import { FolderMark } from "./AssistantMark";
 import Glyph from "./Glyph";
 import { painted } from "./Hue";
+import { BringMemory, memoryWaits, useMemoryWaiting } from "./MemoryWaiting";
 import { asksForMenu, menuAt } from "./menuKeys";
 import { TistyOwnEntry } from "./TistyOwn";
 
@@ -68,6 +70,7 @@ export default function Folder({
   const stance = useAgentsState(isAgents || global ? root : null);
   const stage = isAgents ? agentsStage(root, stance) : null;
   const skillsRow = useSkillsRow(stance);
+  const waiting = useMemoryWaiting(!!folder && agentsTree(folders).has(folder.id));
   const tistySkillsHere = global && skillsRow;
   const fold = (id: string) =>
     setShut((was) => {
@@ -202,7 +205,17 @@ export default function Folder({
     );
   };
 
-  const named = (one: Folded) => (
+  const named = (one: Folded) =>
+    memoryWaits(one, waiting) ? (
+      <span className="inline-flex max-w-full min-w-0 items-center gap-2">
+        {row(one)}
+        <BringMemory />
+      </span>
+    ) : (
+      row(one)
+    );
+
+  const row = (one: Folded) => (
     <button
       type="button"
       onClick={() => onHere(one.id)}
@@ -233,7 +246,8 @@ export default function Folder({
       <span className="shrink-0 text-[11.5px] text-faint">
         {one.holds
           ? countedAs(one.holds, "paperIsOne", "papersAre")
-          : !(skillsRow && holdsTistySkills(one, folders)) && t("folderEmpty")}
+          : !(skillsRow && holdsTistySkills(one, folders)) &&
+            t(memoryWaits(one, waiting) ? "folderMemoryWaiting" : "folderEmpty")}
       </span>
     </button>
   );
@@ -348,7 +362,16 @@ export default function Folder({
           </p>
         )}
         <p className="mt-1 text-[12.5px] text-faint">
-          {under.length + inside.length > 0 ? said : !tistySkillsHere && t("folderHoldsNothing")}
+          {under.length + inside.length > 0 ? (
+            said
+          ) : folder && memoryWaits(folder, waiting) ? (
+            <span className="inline-flex items-center gap-2">
+              {t("folderMemoryWaiting")}
+              <BringMemory />
+            </span>
+          ) : (
+            !tistySkillsHere && t("folderHoldsNothing")
+          )}
         </p>
 
         {under.map((one) => {

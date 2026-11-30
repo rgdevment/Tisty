@@ -355,6 +355,7 @@ const words = {
     "Tisty nunca trajo este archivo. Si lo traes a Agentes, queda como está, como un documento de este equipo.",
   ],
   agentsMoreTitle: ["Bring another file", "Traer otro archivo"],
+  folderMemoryWaiting: ["memory not brought in", "memoria sin traer"],
   agentsNewRule: ["New rule", "Regla nueva"],
   agentsNewRuleIn: ["New rule in {name}", "Regla nueva en {name}"],
   agentsKindRule: ["Rules", "Reglas"],
