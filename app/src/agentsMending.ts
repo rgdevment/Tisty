@@ -2,6 +2,7 @@ import { landingSaid, leftAsIs, type Parts, skillsBehind } from "./agentsAmiss";
 import { partsSaid } from "./agentsSaid";
 import { AGENTS_CHANGED, type TistySkills, tistySkillsRound, tistySkillsTake } from "./agentsSync";
 import { hooked, mendAgent, seenAgents, type Wired } from "./core";
+import { BROUGHT_ELSEWHERE, broughtSaid, NOT_BROUGHT, RECORDS_UNREAD } from "./hookBringers";
 import { t } from "./locales";
 import { saidPlainly } from "./refusal";
 
@@ -15,10 +16,10 @@ export interface Outcome {
   recordUnread?: boolean;
 }
 
-const coded = (e: unknown, code: string): boolean =>
-  (e as { code?: string } | null | undefined)?.code === code;
+const coded = (e: unknown, codes: readonly string[]): boolean =>
+  codes.includes((e as { code?: string } | null | undefined)?.code ?? "");
 
-const byPlugin = (e: unknown): boolean => coded(e, "hooksByPlugin");
+const byPlugin = (e: unknown): boolean => coded(e, BROUGHT_ELSEWHERE);
 
 export const bringing = (all: readonly Outcome[], brings: boolean): string[] =>
   all.filter((one) => one.brings === brings).map((one) => one.id);
@@ -35,7 +36,7 @@ const stillStray = (after: Wired | undefined, parts: Parts): boolean =>
 
 const doneSaid = (one: Wired, parts: Parts): string => {
   if (!hooksGo({ one, parts })) return partsSaid(parts);
-  const said = t("mendHooksOut");
+  const said = t(broughtSaid(one.id, "mendOut") ?? "mendHooksOut");
   return parts.connection === undefined ? said : `${t("mendConnection")} · ${said}`;
 };
 
@@ -63,7 +64,7 @@ export async function mendOne(asked: Asked): Promise<{ said: Outcome; seen: Wire
     }
     const any = fixed.connection !== undefined || fixed.hooks.length > 0;
     if (byPlugin(answer.hooks)) said.brings = true;
-    if (coded(answer.hooks, "hooksNotByPlugin")) said.brings = false;
+    if (coded(answer.hooks, NOT_BROUGHT)) said.brings = false;
     if (any) {
       said.done = doneSaid(one, fixed);
       said.wrote = true;
@@ -129,7 +130,7 @@ export async function addExtras(hooks: readonly Wired[], skills: boolean): Promi
   for (const one of hooks) {
     const said: Outcome = { id: one.id, name: one.name };
     if (now.find((it) => it.id === one.id)?.hooks?.plugged) {
-      told.push({ ...said, done: t("extrasByPlugin") });
+      told.push({ ...said, done: t(broughtSaid(one.id, "extras") ?? "extrasByPlugin") });
       continue;
     }
     await hooked(one.id, true)
@@ -137,11 +138,11 @@ export async function addExtras(hooks: readonly Wired[], skills: boolean): Promi
       .catch((e) =>
         told.push(
           byPlugin(e)
-            ? { ...said, done: t("extrasByPlugin"), brings: true }
+            ? { ...said, done: t(broughtSaid(one.id, "extras") ?? "extrasByPlugin"), brings: true }
             : {
                 ...said,
                 failed: [{ why: saidPlainly(e) }],
-                recordUnread: coded(e, "hooksRecordUnread"),
+                recordUnread: coded(e, RECORDS_UNREAD),
               },
         ),
       );

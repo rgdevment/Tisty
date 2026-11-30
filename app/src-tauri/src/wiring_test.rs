@@ -851,13 +851,16 @@ fn claude_codes_hooks_are_written_only_once_its_plugin_is_known_not_to_bring_the
         "{\"plugins\":{\"tisty@x\":[{\"scope\":\"user\"}]}}",
     )
     .unwrap();
-    assert!(matches!(unplugged(&claude, homes()), Err(Stuck::Plugged)));
+    assert!(matches!(
+        unplugged(&claude, homes()),
+        Err(Stuck::Plugged(Bringer::Plugin))
+    ));
     assert!(unplugged(&client("cursor"), homes()).is_ok());
 
     std::fs::write(&records, "{ not read").unwrap();
     assert!(matches!(
         unplugged(&claude, homes()),
-        Err(Stuck::PluginUnread(_))
+        Err(Stuck::PluginUnread(Bringer::Plugin, _))
     ));
     std::fs::remove_file(&records).unwrap();
     let settings = tmp.path().join(".claude").join("settings.json");
@@ -890,7 +893,7 @@ fn a_fix_leaves_claude_codes_hooks_alone_when_the_plugin_turns_out_to_bring_them
         mend_guarded(&claude, &here, &at, &both(), agents::Homes::of(tmp.path()));
 
     assert!(connection.is_none());
-    assert!(matches!(hooks, Some(Stuck::Plugged)));
+    assert!(matches!(hooks, Some(Stuck::Plugged(Bringer::Plugin))));
     assert_eq!(read_of(&settings), was);
     std::fs::remove_dir_all(&records).unwrap();
     let only_hooks = Mend {
@@ -1203,4 +1206,161 @@ fn a_store_copy_whose_alias_is_on_the_path_is_written() {
     wire_at(&claude, &place, &at).unwrap();
 
     assert!(at.exists());
+}
+
+fn extension_of_tisty(home: &Path, hooks: bool) -> PathBuf {
+    let folder = home.join(".gemini").join("extensions").join("tisty");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("gemini-extension.json"), r#"{"name":"tisty"}"#).unwrap();
+    if hooks {
+        std::fs::create_dir_all(folder.join("hooks")).unwrap();
+        std::fs::write(folder.join("hooks").join("hooks.json"), "{}").unwrap();
+    }
+    folder
+}
+
+fn extension_off_for(home: &Path) -> String {
+    let said = home.to_string_lossy().replace('\\', "/");
+    format!("{{\"tisty\":{{\"overrides\":[\"!{said}/*\"]}}}}")
+}
+
+#[test]
+fn geminis_hooks_are_written_only_once_its_extension_is_known_not_to_bring_them() {
+    let tmp = tempfile::tempdir().unwrap();
+    let gemini = client("gemini-cli");
+    let homes = || agents::Homes::of(tmp.path());
+    assert!(unplugged(&gemini, homes()).is_ok());
+    assert!(unplugged(&gemini, None).is_ok());
+
+    let folder = extension_of_tisty(tmp.path(), true);
+    assert!(matches!(
+        unplugged(&gemini, homes()),
+        Err(Stuck::Plugged(Bringer::Extension))
+    ));
+    assert!(unplugged(&client("cursor"), homes()).is_ok());
+    assert!(unplugged(&client("claude-code"), homes()).is_ok());
+
+    let enablement = folder.parent().unwrap().join("extension-enablement.json");
+    std::fs::write(&enablement, extension_off_for(tmp.path())).unwrap();
+    assert!(
+        unplugged(&gemini, homes()).is_ok(),
+        "turned off for the home folder"
+    );
+
+    std::fs::write(&enablement, "{ not read").unwrap();
+    let Err(Stuck::PluginUnread(Bringer::Extension, at)) = unplugged(&gemini, homes()) else {
+        panic!("an enablement file that cannot be read must stop the hooks");
+    };
+    assert!(at.ends_with("extension-enablement.json"), "{at}");
+    std::fs::remove_file(&enablement).unwrap();
+
+    let settings = tmp.path().join(".gemini").join("settings.json");
+    std::fs::write(&settings, b"Jos\xE9").unwrap();
+    let Err(Stuck::PluginUnread(Bringer::Extension, at)) = unplugged(&gemini, homes()) else {
+        panic!("settings that cannot be read must stop the hooks");
+    };
+    assert!(at.ends_with("settings.json"), "{at}");
+
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert!(
+        unplugged(&gemini, homes()).is_ok(),
+        "with no extension of Tisty's there is nothing to ask its settings"
+    );
+}
+
+#[test]
+fn claudes_plugin_and_geminis_extension_do_not_stand_in_for_each_other() {
+    let tmp = tempfile::tempdir().unwrap();
+    let homes = || agents::Homes::of(tmp.path());
+    let records = tmp.path().join(".claude").join("plugins");
+    std::fs::create_dir_all(&records).unwrap();
+    std::fs::write(
+        records.join("installed_plugins.json"),
+        r#"{"plugins":{"tisty@x":[{"scope":"user"}]}}"#,
+    )
+    .unwrap();
+
+    assert!(unplugged(&client("gemini-cli"), homes()).is_ok());
+    assert!(matches!(
+        unplugged(&client("claude-code"), homes()),
+        Err(Stuck::Plugged(Bringer::Plugin))
+    ));
+    std::fs::remove_dir_all(tmp.path().join(".claude")).unwrap();
+
+    extension_of_tisty(tmp.path(), true);
+    assert!(unplugged(&client("claude-code"), homes()).is_ok());
+    assert!(matches!(
+        unplugged(&client("gemini-cli"), homes()),
+        Err(Stuck::Plugged(Bringer::Extension))
+    ));
+}
+
+#[test]
+fn a_fix_leaves_geminis_hooks_alone_when_the_extension_turns_out_to_bring_them() {
+    let tmp = tempfile::tempdir().unwrap();
+    wired_here("gemini-cli", tmp.path(), "/old/tisty");
+    hooked_here("gemini-cli", tmp.path(), "/old/tisty");
+    let folder = extension_of_tisty(tmp.path(), true);
+    let gemini = client("gemini-cli");
+    let here = place(tmp.path(), "/opt/tisty");
+    let at = gemini.file(&here).unwrap();
+
+    let (connection, hooks) =
+        mend_guarded(&gemini, &here, &at, &both(), agents::Homes::of(tmp.path()));
+
+    assert!(connection.is_none());
+    assert!(matches!(hooks, Some(Stuck::Plugged(Bringer::Extension))));
+    let after = looked("gemini-cli", tmp.path(), "/opt/tisty");
+    let hooks = after.hooks.unwrap();
+    assert!(after.wired && !after.astray, "the connection was mended");
+    assert!(
+        hooks.on && hooks.stray.len() == 1,
+        "the hooks were not touched"
+    );
+    assert_eq!(hooks.stray[0].said, "/old/tisty");
+
+    std::fs::remove_dir_all(&folder).unwrap();
+    let only_hooks = Mend {
+        connection: None,
+        ..both()
+    };
+    let (_, hooks) = mend_guarded(
+        &gemini,
+        &here,
+        &at,
+        &only_hooks,
+        agents::Homes::of(tmp.path()),
+    );
+    assert!(hooks.is_none());
+    assert!(!read_of(&at).contains("/old/tisty"));
+}
+
+#[test]
+fn a_fix_leaves_geminis_hooks_alone_when_the_extension_records_cannot_be_read() {
+    let tmp = tempfile::tempdir().unwrap();
+    wired_here("gemini-cli", tmp.path(), "/old/tisty");
+    hooked_here("gemini-cli", tmp.path(), "/old/tisty");
+    let folder = extension_of_tisty(tmp.path(), true);
+    std::fs::write(
+        folder.parent().unwrap().join("extension-enablement.json"),
+        "{ not read",
+    )
+    .unwrap();
+    let gemini = client("gemini-cli");
+    let here = place(tmp.path(), "/opt/tisty");
+    let at = gemini.file(&here).unwrap();
+
+    let (connection, hooks) =
+        mend_guarded(&gemini, &here, &at, &both(), agents::Homes::of(tmp.path()));
+
+    assert!(connection.is_none());
+    assert!(matches!(
+        hooks,
+        Some(Stuck::PluginUnread(Bringer::Extension, _))
+    ));
+    let stray = looked("gemini-cli", tmp.path(), "/opt/tisty")
+        .hooks
+        .unwrap()
+        .stray;
+    assert_eq!(stray.len(), 1);
 }

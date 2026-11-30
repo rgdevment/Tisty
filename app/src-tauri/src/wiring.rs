@@ -1,6 +1,7 @@
 pub mod agents;
 mod catalog;
 mod files;
+mod gemini_extension;
 mod hook_clients;
 mod hooked;
 pub(crate) mod hooks;
@@ -83,15 +84,52 @@ pub enum Stuck {
     AliasOff,
     Unread(String),
     Moved(String),
-    Plugged,
-    Unplugged,
-    PluginUnread(String),
+    Plugged(Bringer),
+    Unplugged(Bringer),
+    PluginUnread(Bringer, String),
     Puzzling(String),
     Unfixable(String),
     HooksApart(String),
     HooksPuzzling(String),
     Unborn(String),
     Cannot(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Bringer {
+    Plugin,
+    Extension,
+}
+
+const BRINGERS: [(&str, Bringer); 2] = [
+    ("claude-code", Bringer::Plugin),
+    ("gemini-cli", Bringer::Extension),
+];
+
+fn bringer(client: &str) -> Option<Bringer> {
+    BRINGERS
+        .iter()
+        .find(|(id, _)| *id == client)
+        .map(|(_, by)| *by)
+}
+
+pub fn brings(client: &str) -> bool {
+    bringer(client).is_some()
+}
+
+pub fn hooks_brought(homes: &agents::Homes) -> std::collections::BTreeSet<&'static str> {
+    BRINGERS
+        .iter()
+        .filter(|(_, by)| brought_by(*by, homes).unwrap_or(false))
+        .map(|(id, _)| *id)
+        .collect()
+}
+
+fn brought_by(by: Bringer, homes: &agents::Homes) -> Result<bool, PathBuf> {
+    match by {
+        Bringer::Plugin => homes.plugin_brings_hooks(),
+        Bringer::Extension => homes.extension_brings_hooks(),
+    }
 }
 
 fn here() -> Option<Place> {
@@ -363,8 +401,7 @@ fn refreshed_at(client: &Client, place: &Place, plugin_read: bool) -> bool {
     if !client.installed(place) {
         return false;
     }
-    let claude = hooks::kind(&client.id) == Some(hooks::Kind::Claude);
-    if claude && (!plugin_read || unplugged(client, homes_of(place)).is_err()) {
+    if brings(&client.id) && (!plugin_read || unplugged(client, homes_of(place)).is_err()) {
         return false;
     }
     let Ok(was) = files::text(&at) else {
@@ -398,28 +435,28 @@ fn homes_of(place: &Place) -> Option<agents::Homes> {
     }
 }
 
-// The plugin's own hooks would run beside these, so without its records read none is written.
+// The plugin's or the extension's own hooks would run beside these, so without their records read none is written.
 fn unplugged(client: &Client, homes: Option<agents::Homes>) -> Result<(), Stuck> {
-    if hooks::kind(&client.id) != Some(hooks::Kind::Claude) {
+    let Some(by) = bringer(&client.id) else {
         return Ok(());
-    }
-    match brought(homes)? {
+    };
+    match brought(by, homes)? {
         false => Ok(()),
-        true => Err(Stuck::Plugged),
+        true => Err(Stuck::Plugged(by)),
     }
 }
 
-fn brought(homes: Option<agents::Homes>) -> Result<bool, Stuck> {
+fn brought(by: Bringer, homes: Option<agents::Homes>) -> Result<bool, Stuck> {
     homes
-        .map_or(Ok(false), |homes| homes.plugin_brings_hooks())
-        .map_err(|at| Stuck::PluginUnread(at.display().to_string()))
+        .map_or(Ok(false), |homes| brought_by(by, &homes))
+        .map_err(|at| Stuck::PluginUnread(by, at.display().to_string()))
 }
 
 fn still_plugged(client: &Client, homes: Option<agents::Homes>) -> Result<(), Stuck> {
-    let claude = hooks::kind(&client.id) == Some(hooks::Kind::Claude);
-    match claude && brought(homes)? {
+    let by = bringer(&client.id).unwrap_or(Bringer::Plugin);
+    match brings(&client.id) && brought(by, homes)? {
         true => Ok(()),
-        false => Err(Stuck::Unplugged),
+        false => Err(Stuck::Unplugged(by)),
     }
 }
 

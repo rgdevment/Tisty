@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { addExtras, bringing } from "../agentsMending";
 import { AGENTS_CHANGED, type TistySkills } from "../agentsSync";
 import type { Wired } from "../core";
+import { asksOf } from "../hookBringers";
 import type { KnownAgents } from "../knownAgents";
 import { fill, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
@@ -157,7 +158,9 @@ function Asked({
         </summary>
         <div className="mt-1.5 flex flex-col gap-1.5 leading-relaxed text-soft [overflow-wrap:anywhere]">
           {hooks.length > 0 && <p>{fill("hooksAsk", files.join(", "))}</p>}
-          {hooks.some((one) => one.id === "claude-code") && <p>{t("hooksAskPlugin")}</p>}
+          {asksOf(hooks).map((said) => (
+            <p key={said}>{t(said)}</p>
+          ))}
           {skills && <p>{t("tistySkillsLead")}</p>}
           {skills && <p>{t("tistySkillsAsk")}</p>}
         </div>

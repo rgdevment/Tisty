@@ -209,6 +209,13 @@ impl Homes {
         Ok(added.iter().any(|one| turned_on(&settings, one)))
     }
 
+    pub fn extension_brings_hooks(&self) -> Result<bool, PathBuf> {
+        match self.root("gemini") {
+            Some(root) => super::gemini_extension::brings_hooks(&root, &self.home),
+            None => Ok(false),
+        }
+    }
+
     pub fn of(home: &Path) -> Option<Self> {
         Self::told(home.to_path_buf(), [])
     }
