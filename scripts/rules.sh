@@ -198,13 +198,13 @@ every_spawn_pins_its_language() {
 
 spanish_a_person_reads_is_neutral() {
   local words=.github/not-this-spanish.txt emoji_search_synonyms=marks.ts
-  local guide_sealed_until_signed_again=./app/src-tauri/resources/guide docs=() one
+  local docs=() one
   if [ ! -r "$words" ]; then
     amiss "$words is not here, so nobody looked at the Spanish a person reads"
     return
   fi
   while IFS= read -r -d '' one; do docs+=("$one"); done < <(
-    find . \( \( -path './.*' ! -path ./.github ! -path './.github/*' \) -o -path "$guide_sealed_until_signed_again" \
+    find . \( \( -path './.*' ! -path ./.github ! -path './.github/*' \) \
       -o -name target -o -name node_modules -o -name mutants.out -o -name tests -o -name fixtures \) -prune \
       -o -name '*.md' -print0
   )

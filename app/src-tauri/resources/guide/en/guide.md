@@ -615,7 +615,7 @@ The rest is in [keyboard shortcuts](https://www.tisty.app/docs/keyboard-shortcut
 
 Everything Tisty does is explained in [the Tisty docs](https://www.tisty.app/docs/), with [frequently asked questions](https://www.tisty.app/docs/faq/), and every form a document can hold, in [the Markdown guide](https://markdown.tisty.app).
 
-Questions and ideas go to [Discussions](https://github.com/rgdevment/Tisty/discussions); a bug, to [Issues](https://github.com/rgdevment/Tisty/issues).
+Questions, ideas and bugs go to [Issues](https://github.com/rgdevment/Tisty/issues/new/choose).
 
 This guide is written and signed by rgdevment, who makes Tisty. [rgdevment's GitHub profile](https://github.com/rgdevment) holds two more tools, with the same idea: free, open, no ads, no telemetry, all on your computer.
 
