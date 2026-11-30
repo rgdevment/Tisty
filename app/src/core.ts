@@ -400,9 +400,26 @@ export const agentHooks = (on: boolean): Promise<Agent> => invoke("agent_hooks",
 
 export const attach = (path: string, label?: string, shape?: "full" | "light"): Promise<string> =>
   invoke("attach", { path, label, shape });
-export const attachPasted = (name: string, kind: string, bytes: Uint8Array): Promise<string> =>
-  invoke("attach_pasted", bytes, {
-    headers: { "x-name": encodeURIComponent(name), "x-kind": encodeURIComponent(kind) },
+export type PastedPart = {
+  upload: string;
+  name: string;
+  kind: string;
+  at: number;
+  last: boolean;
+};
+export const attachPastedPart = (part: PastedPart, bytes: Uint8Array): Promise<string> =>
+  invoke("attach_pasted_part", bytes, {
+    headers: {
+      "x-upload": part.upload,
+      "x-name": encodeURIComponent(part.name),
+      "x-kind": encodeURIComponent(part.kind),
+      "x-at": String(part.at),
+      "x-last": part.last ? "1" : "",
+    },
+  });
+export const attachPastedAbort = (upload: string): Promise<string> =>
+  invoke("attach_pasted_part", new Uint8Array(0), {
+    headers: { "x-upload": upload, "x-abort": "1" },
   });
 
 export const openLink = (url: string): Promise<void> => invoke("open_link", { url });

@@ -9,12 +9,12 @@ use crate::{Answer, Refusal, Session, Task, finding, held, herald, show, weighed
 pub struct Keeping(std::sync::Arc<Mutex<()>>);
 
 impl Keeping {
-    fn turn(&self) -> std::sync::Arc<Mutex<()>> {
+    pub(crate) fn turn(&self) -> std::sync::Arc<Mutex<()>> {
         self.0.clone()
     }
 }
 
-fn kept_alone(
+pub(crate) fn kept_alone(
     lock: &Mutex<()>,
     source: &std::path::Path,
     root: &std::path::Path,
@@ -119,66 +119,7 @@ pub(crate) fn pasted_name(raw: &str, kind: &str) -> String {
     format!("pasted.{ending}")
 }
 
-static PASTED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-// Raw bytes are written where they came in, with the worker's other work handed elsewhere, so a large screenshot never stalls the window.
-#[tauri::command]
-pub async fn attach_pasted(
-    session: tauri::State<'_, Mutex<Session>>,
-    keeping: tauri::State<'_, Keeping>,
-    request: tauri::ipc::Request<'_>,
-) -> Answer<String> {
-    let said = |key: &str| {
-        request
-            .headers()
-            .get(key)
-            .and_then(|one| one.to_str().ok())
-            .map(|one| {
-                percent_encoding::percent_decode_str(one)
-                    .decode_utf8_lossy()
-                    .into_owned()
-            })
-            .unwrap_or_default()
-    };
-    let name = pasted_name(&said("x-name"), &said("x-kind"));
-    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
-        return Err(Refusal::about("cannotRead", name));
-    };
-    let (root, ceiling) = room_for(&session);
-    let lock = keeping.turn();
-    let kept = tokio::task::block_in_place(|| {
-        crate::caught("attach_pasted", || {
-            parked(&lock, bytes, name, &root, ceiling)
-        })
-    })??;
-    noted(&session, &kept.0);
-    Ok(kept.0.written(&kept.1))
-}
-
-// A pasted file has no place on disk, so it waits in a folder of its own until it is kept.
-fn parked(
-    lock: &Mutex<()>,
-    bytes: &[u8],
-    name: String,
-    root: &std::path::Path,
-    ceiling: u64,
-) -> Answer<(tisty_core::attach::Kept, String)> {
-    let room = std::env::temp_dir().join(format!(
-        "tisty-pasted-{}-{}",
-        std::process::id(),
-        PASTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-    ));
-    let source = room.join(&name);
-    let kept = std::fs::create_dir_all(&room)
-        .and_then(|()| std::fs::write(&source, bytes))
-        .map_err(|_| Refusal::about("cannotRead", name.clone()))
-        .and_then(|()| kept_alone(lock, &source, root, ceiling, &name))
-        .map(|kept| (kept, name));
-    let _ = std::fs::remove_dir_all(&room);
-    kept
-}
-
-fn room_for(session: &tauri::State<'_, Mutex<Session>>) -> (std::path::PathBuf, u64) {
+pub(crate) fn room_for(session: &tauri::State<'_, Mutex<Session>>) -> (std::path::PathBuf, u64) {
     let session = held(session);
     (
         session.paths.data().to_path_buf(),
@@ -203,7 +144,7 @@ fn kept_at(
     })
 }
 
-fn noted(session: &tauri::State<'_, Mutex<Session>>, kept: &tisty_core::attach::Kept) {
+pub(crate) fn noted(session: &tauri::State<'_, Mutex<Session>>, kept: &tisty_core::attach::Kept) {
     if let Err(e) = held(session).commit(kept.told(tisty_core::attach::Via::Window)) {
         witness::warn(
             channel::ATTACH,

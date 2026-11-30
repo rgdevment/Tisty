@@ -14,8 +14,10 @@ const attach = vi.hoisted(() => ({
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, _args?: unknown, options?: { headers: Record<string, string> }) => {
-    if (cmd === "attach_pasted") {
+    if (cmd === "attach_pasted_part") {
+      if (options?.headers["x-abort"] === "1") return Promise.resolve("");
       const name = decodeURIComponent(options?.headers["x-name"] ?? "");
+      if (options?.headers["x-last"] !== "1") return Promise.resolve("");
       attach.calls.push(name);
       return attach.answer(name);
     }
