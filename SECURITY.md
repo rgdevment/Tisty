@@ -684,5 +684,11 @@ why closing the door is one click.
 
 ## Supported versions
 
-Until the first stable release, only the latest published version receives
-fixes.
+| Version                | Supported |
+| ---------------------- | --------- |
+| The latest 1.x release | Yes       |
+| Any earlier release    | No        |
+
+Fixes, security ones included, land on `main` and ship in the next release;
+an earlier release does not receive them. Always use the
+[latest version](https://github.com/rgdevment/Tisty/releases/latest).
