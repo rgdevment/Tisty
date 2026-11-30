@@ -31,7 +31,7 @@ pub use text::{
 };
 pub use writing::{
     Change, Rewrite, amend, amend_unkept, append, edit, rewrite, rewrite_for_good, write, write_by,
-    write_by_held, write_over, write_over_held,
+    write_over,
 };
 
 const EXTENSION: &str = "md";
@@ -199,8 +199,13 @@ pub enum Naming {
     Nothing,
 }
 
-pub fn name_at_end(root: &Path, by: &Writer, parent: &str, which: &[&str]) -> Result<Naming> {
-    alone(root, || {
+pub fn name_at_end(
+    door: &(impl Door + ?Sized),
+    by: &Writer,
+    parent: &str,
+    which: &[&str],
+) -> Result<Naming> {
+    alone(door, |root| {
         let body = read(root, parent)?;
         let told: Vec<String> = crate::refs::paper_lines(&body)
             .into_iter()
@@ -271,11 +276,59 @@ const TURN: &str = ".turn";
 pub const LOCK_WAIT: Duration = Duration::from_millis(2_000);
 const LOCK_POLL: Duration = Duration::from_millis(5);
 
-pub struct Alone(std::fs::File);
+pub struct Alone {
+    file: std::fs::File,
+    root: PathBuf,
+}
 
 impl Drop for Alone {
     fn drop(&mut self) {
-        let _ = self.0.unlock();
+        let _ = self.file.unlock();
+    }
+}
+
+pub trait Door {
+    fn root(&self) -> &Path;
+    fn taken(&self) -> Result<Option<Alone>>;
+}
+
+impl Door for Path {
+    fn root(&self) -> &Path {
+        self
+    }
+
+    fn taken(&self) -> Result<Option<Alone>> {
+        hold(self).map(Some).ok_or(Error::AlreadyRunning)
+    }
+}
+
+impl Door for PathBuf {
+    fn root(&self) -> &Path {
+        self
+    }
+
+    fn taken(&self) -> Result<Option<Alone>> {
+        self.as_path().taken()
+    }
+}
+
+impl Door for Alone {
+    fn root(&self) -> &Path {
+        &self.root
+    }
+
+    fn taken(&self) -> Result<Option<Alone>> {
+        Ok(None)
+    }
+}
+
+impl<D: Door + ?Sized> Door for &D {
+    fn root(&self) -> &Path {
+        (**self).root()
+    }
+
+    fn taken(&self) -> Result<Option<Alone>> {
+        (**self).taken()
     }
 }
 
@@ -301,9 +354,12 @@ pub fn a_lock(leaf: &str) -> bool {
 fn held_by(root: &Path, name: &str, until: Instant) -> Option<Alone> {
     std::fs::create_dir_all(root).ok()?;
     let turn = taken(&root.join(format!("{name}{TURN}")), until)?;
-    let alone = taken(&root.join(name), until);
+    let file = taken(&root.join(name), until);
     drop(turn);
-    alone.map(Alone)
+    file.map(|file| Alone {
+        file,
+        root: root.to_path_buf(),
+    })
 }
 
 fn taken(at: &Path, until: Instant) -> Option<std::fs::File> {
@@ -322,9 +378,9 @@ fn taken(at: &Path, until: Instant) -> Option<std::fs::File> {
     }
 }
 
-fn alone<T>(root: &Path, work: impl FnOnce() -> Result<T>) -> Result<T> {
-    let held = hold(root).ok_or(Error::AlreadyRunning)?;
-    let out = work();
+fn alone<T>(door: &(impl Door + ?Sized), work: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
+    let held = door.taken()?;
+    let out = work(door.root());
     drop(held);
     out
 }

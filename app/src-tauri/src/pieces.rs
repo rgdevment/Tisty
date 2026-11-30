@@ -99,15 +99,15 @@ pub fn piece_save(
     };
     let file = paper.file.clone();
     {
-        let mut session = held(&session);
+        let (mut session, alone) = crate::answers::papers::held_alone(&session)?;
         writable(&session.state, &file)?;
         let mut written = Err(Unwritten::Moved);
-        let body =
-            tisty_core::docs::amend(&session.paths.docs(), &session.writer(), &file, |was| {
-                written = diagrams::redrawn_in(was, kind, place, &source, &now);
-                written.as_ref().ok().map(|(body, _)| body.clone())
-            })
-            .map_err(unwritten)?;
+        let body = tisty_core::docs::amend(&alone, &session.writer(), &file, |was| {
+            written = diagrams::redrawn_in(was, kind, place, &source, &now);
+            written.as_ref().ok().map(|(body, _)| body.clone())
+        })
+        .map_err(unwritten)?;
+        drop(alone);
         let (body, place) = match (body, written) {
             (Some(body), Ok((_, place))) => (body, place),
             (_, Err(Unwritten::Unread)) => return Err(Refusal::about("pieceUnread", paper.title)),

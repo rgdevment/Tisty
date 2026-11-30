@@ -16,12 +16,28 @@ fn body(session: &Session, file: &str) -> String {
     tisty_core::docs::read(&session.paths.docs(), file).unwrap()
 }
 
+fn jotted_held(
+    session: &mut Session,
+    idea: &str,
+    title: &str,
+    at: jiff::civil::DateTime,
+    roll: u32,
+) -> Answer<Jotted> {
+    let alone = tisty_core::docs::hold(&session.paths.docs()).unwrap();
+    jotting(session, alone, idea, title, at, roll)
+}
+
+fn filed_held(session: &mut Session, file: &str, idea: &str, heading: &str) -> Answer<()> {
+    let alone = tisty_core::docs::hold(&session.paths.docs()).unwrap();
+    filing(session, alone, file, idea, heading)
+}
+
 #[test]
 fn the_first_idea_makes_the_brainstorm_and_every_later_one_lands_in_it() {
     let (_tmp, mut session) = session();
 
-    let first = jotting(&mut session, "llamar al vet", "Lluvia de ideas", at(7), 0).unwrap();
-    let second = jotting(&mut session, "probar el alias", "Lluvia de ideas", at(9), 0).unwrap();
+    let first = jotted_held(&mut session, "llamar al vet", "Lluvia de ideas", at(7), 0).unwrap();
+    let second = jotted_held(&mut session, "probar el alias", "Lluvia de ideas", at(9), 0).unwrap();
 
     assert!(first.made);
     assert!(!second.made);
@@ -49,7 +65,7 @@ fn the_first_idea_makes_the_brainstorm_and_every_later_one_lands_in_it() {
 fn an_idea_with_no_words_is_refused_and_makes_nothing() {
     let (_tmp, mut session) = session();
 
-    let refused = jotting(&mut session, "  \n ", "Lluvia de ideas", at(7), 0).unwrap_err();
+    let refused = jotted_held(&mut session, "  \n ", "Lluvia de ideas", at(7), 0).unwrap_err();
 
     assert_eq!(refused.code, "untitled");
     assert!(session.state.docs.is_empty());
@@ -58,7 +74,7 @@ fn an_idea_with_no_words_is_refused_and_makes_nothing() {
 #[test]
 fn an_archived_brainstorm_is_left_alone_and_a_new_one_takes_the_ideas() {
     let (_tmp, mut session) = session();
-    let old = jotting(&mut session, "una idea", "Lluvia de ideas", at(7), 0).unwrap();
+    let old = jotted_held(&mut session, "una idea", "Lluvia de ideas", at(7), 0).unwrap();
     let id = session
         .state
         .docs
@@ -68,7 +84,7 @@ fn an_archived_brainstorm_is_left_alone_and_a_new_one_takes_the_ideas() {
         .id;
     session.commit(Op::DocArchive { id }).unwrap();
 
-    let new = jotting(&mut session, "otra idea", "Lluvia de ideas", at(9), 0).unwrap();
+    let new = jotted_held(&mut session, "otra idea", "Lluvia de ideas", at(9), 0).unwrap();
 
     assert!(new.made);
     assert_ne!(new.file, old.file);
@@ -80,18 +96,18 @@ fn an_idea_past_its_length_is_refused_and_nothing_is_written() {
     let (_tmp, mut session) = session();
     let long = "a".repeat(tisty_core::brainstorm::IDEA_AT_MOST + 1);
 
-    let refused = jotting(&mut session, &long, "Lluvia de ideas", at(7), 0).unwrap_err();
+    let refused = jotted_held(&mut session, &long, "Lluvia de ideas", at(7), 0).unwrap_err();
 
     assert_eq!(refused.code, "ideaTooLong");
     assert!(session.state.docs.is_empty());
     let fits = "a".repeat(tisty_core::brainstorm::IDEA_AT_MOST);
-    assert!(jotting(&mut session, &fits, "Lluvia de ideas", at(7), 0).is_ok());
+    assert!(jotted_held(&mut session, &fits, "Lluvia de ideas", at(7), 0).is_ok());
 }
 
 #[test]
 fn a_locked_brainstorm_refuses_the_idea_rather_than_making_a_second() {
     let (_tmp, mut session) = session();
-    let first = jotting(&mut session, "una idea", "Lluvia de ideas", at(7), 0).unwrap();
+    let first = jotted_held(&mut session, "una idea", "Lluvia de ideas", at(7), 0).unwrap();
     let id = session
         .state
         .docs
@@ -101,7 +117,7 @@ fn a_locked_brainstorm_refuses_the_idea_rather_than_making_a_second() {
         .id;
     session.commit(Op::DocLock { id }).unwrap();
 
-    let refused = jotting(&mut session, "otra idea", "Lluvia de ideas", at(9), 0).unwrap_err();
+    let refused = jotted_held(&mut session, "otra idea", "Lluvia de ideas", at(9), 0).unwrap_err();
 
     assert_eq!(refused.code, "documentLocked");
     assert_eq!(session.state.docs.len(), 1, "no second brainstorm");
@@ -110,7 +126,7 @@ fn a_locked_brainstorm_refuses_the_idea_rather_than_making_a_second() {
 #[test]
 fn an_idea_filed_in_a_document_lands_at_its_end_and_leaves_the_rest_as_it_was() {
     let (_tmp, mut session) = session();
-    let brainstorm = jotting(&mut session, "una idea", "Lluvia de ideas", at(7), 0).unwrap();
+    let brainstorm = jotted_held(&mut session, "una idea", "Lluvia de ideas", at(7), 0).unwrap();
     let made = tisty_core::docs::create(
         &session.paths.docs(),
         &session.config.device_id,
@@ -137,7 +153,7 @@ fn an_idea_filed_in_a_document_lands_at_its_end_and_leaves_the_rest_as_it_was() 
         })
         .unwrap();
 
-    filing(
+    filed_held(
         &mut session,
         &made.id,
         "  Probar con harina integral  ",
@@ -159,7 +175,7 @@ fn an_idea_filed_in_a_document_lands_at_its_end_and_leaves_the_rest_as_it_was() 
 fn an_idea_is_not_filed_in_a_document_that_is_not_there() {
     let (_tmp, mut session) = session();
 
-    let refused = filing(
+    let refused = filed_held(
         &mut session,
         "nadie-0001",
         "una idea",
@@ -173,7 +189,7 @@ fn an_idea_is_not_filed_in_a_document_that_is_not_there() {
 #[test]
 fn the_person_takes_an_agents_mark_off_one_idea_and_leaves_the_rest() {
     let (_tmp, mut session) = session();
-    let made = jotting(
+    let made = jotted_held(
         &mut session,
         "entradas del concierto",
         "Lluvia de ideas",
@@ -181,7 +197,7 @@ fn the_person_takes_an_agents_mark_off_one_idea_and_leaves_the_rest() {
         0,
     )
     .unwrap();
-    jotting(
+    jotted_held(
         &mut session,
         "pan con masa madre",
         "Lluvia de ideas",
@@ -221,7 +237,7 @@ fn opening_ideas_before_any_idea_makes_the_sheet_once_and_the_first_idea_lands_i
 
     let made = beginning(&mut session, "Ideas").unwrap();
     let again = beginning(&mut session, "Ideas").unwrap();
-    let jotted = jotting(&mut session, "llamar al vet", "Ideas", at(7), 0).unwrap();
+    let jotted = jotted_held(&mut session, "llamar al vet", "Ideas", at(7), 0).unwrap();
 
     assert_eq!(made, again);
     assert_eq!(jotted.file, made);
@@ -293,7 +309,7 @@ fn an_idea_jotted_after_a_quick_look_lands_in_the_old_unmarked_sheet() {
     unmarked_sheet(&mut session, "mine-1");
     assert!(found(&mut session, false).is_none());
 
-    let jotted = jotting(&mut session, "llamar al vet", "Ideas", at(7), 0).unwrap();
+    let jotted = jotted_held(&mut session, "llamar al vet", "Ideas", at(7), 0).unwrap();
 
     assert_eq!(jotted.file, "mine-1");
     assert!(!jotted.made);

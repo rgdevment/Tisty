@@ -263,13 +263,13 @@ fn emptying_a_history_takes_its_versions_and_the_step_back_but_not_the_document(
         "the shelf holds what the list does not show"
     );
 
-    let gone = emptied(&session, &doc).unwrap();
+    let gone = emptied(&session, &session.paths.docs(), &doc).unwrap();
 
     assert_eq!(gone, kept);
     assert!(history::versions(session.paths.data(), &doc).is_empty());
     assert!(one_step_back(&session, &doc).is_none());
     assert_eq!(body_of(&session, &doc), UNO);
-    assert_eq!(emptied(&session, &doc).unwrap(), 0);
+    assert_eq!(emptied(&session, &session.paths.docs(), &doc).unwrap(), 0);
 }
 
 #[test]

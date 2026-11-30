@@ -476,3 +476,365 @@ fn a_save_that_changes_a_page_s_heading_relabels_its_book_without_meeting_its_ow
     );
     assert!(!book_now.contains("Old name"), "{book_now}");
 }
+
+fn quick_enough() -> Duration {
+    tisty_core::docs::LOCK_WAIT / 4
+}
+
+fn in_hand(session: &Session) -> tisty_core::docs::Alone {
+    tisty_core::docs::hold(&session.paths.docs()).unwrap()
+}
+
+fn through<T>(
+    session: &Mutex<Session>,
+    work: impl FnOnce(&mut Session, tisty_core::docs::Alone) -> Answer<T>,
+) -> Answer<T> {
+    let (mut now, alone) = held_alone(session)?;
+    work(&mut now, alone)
+}
+
+fn with_another_holding<T: Send>(
+    session: &Mutex<Session>,
+    command: impl FnOnce(&Mutex<Session>) -> T + Send,
+) -> (T, Duration) {
+    let root = held(session).paths.docs();
+    let (told, hears) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let theirs = tisty_core::docs::hold(&root).unwrap();
+            told.send(()).unwrap();
+            std::thread::sleep(Duration::from_millis(300));
+            drop(theirs);
+        });
+        hears.recv().unwrap();
+        let running = scope.spawn(|| command(session));
+        std::thread::sleep(Duration::from_millis(100));
+        let start = Instant::now();
+        drop(held(session));
+        let waited = start.elapsed();
+        (running.join().unwrap(), waited)
+    })
+}
+
+fn an_entry_is_quick_alone_and_frees_the_session_while_another_holds<R: Send>(
+    prepare: impl Fn(&mut Session) -> Vec<String>,
+    command: impl Fn(&Mutex<Session>, &[String]) -> Answer<R> + Sync,
+    effect: impl Fn(&Session, &[String]),
+) {
+    let (_tmp, mut alone) = session();
+    let ids = prepare(&mut alone);
+    let session = Mutex::new(alone);
+    let start = Instant::now();
+    let done = command(&session, &ids);
+    let took = start.elapsed();
+    assert!(done.is_ok(), "{:?}", done.err().map(|e| e.code));
+    assert!(
+        took < quick_enough(),
+        "the entry took {took:?} with nobody holding the lock"
+    );
+    effect(&held(&session), &ids);
+
+    let (_tmp, mut busy) = self::session();
+    let ids = prepare(&mut busy);
+    let session = Mutex::new(busy);
+    let (done, waited) = with_another_holding(&session, |m| command(m, &ids));
+    assert!(done.is_ok(), "{:?}", done.err().map(|e| e.code));
+    assert!(
+        waited < Duration::from_millis(50),
+        "the session was kept {waited:?} while the entry waited for the lock"
+    );
+    effect(&held(&session), &ids);
+}
+
+fn on_the_disk(session: &Session, id: &str) -> String {
+    tisty_core::docs::read(&session.paths.docs(), id).unwrap()
+}
+
+fn a_book_with_a_page_named_old(session: &mut Session) -> Vec<String> {
+    let (book_id, book) = filed_under(session, "# Book\n\nintro\n", None);
+    let (_, page) = filed_under(session, "# Old name\n\ntext\n", Some(book_id));
+    tisty_core::docs::write(
+        &session.paths.docs(),
+        &book,
+        &format!("# Book\n\nintro\n\n![Old name](tisty:doc/{page})\n"),
+    )
+    .unwrap();
+    vec![book, page]
+}
+
+fn the_book_calls_its_page_new(session: &Session, ids: &[String]) {
+    let book = on_the_disk(session, &ids[0]);
+    assert!(
+        book.contains(&format!("![New name](tisty:doc/{})", ids[1])),
+        "{book}"
+    );
+    assert!(!book.contains("Old name"), "{book}");
+}
+
+#[test]
+fn a_save_is_quick_and_leaves_the_session_free_while_another_holds_the_lock() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        |s| vec![filed(s, "# Page\n\nstart\n")],
+        |m, ids| saving(m, &ids[0], "# Page\n\nedited\n"),
+        |s, ids| assert_eq!(on_the_disk(s, &ids[0]), "# Page\n\nedited\n"),
+    );
+}
+
+#[test]
+fn a_save_over_a_body_is_quick_and_leaves_the_session_free_while_another_holds_the_lock() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        |s| vec![filed(s, "# Page\n\nstart\n")],
+        |m, ids| {
+            saved(
+                m,
+                ids[0].clone(),
+                "# Page\n\nedited\n".into(),
+                None,
+                Some(tisty_core::docs::print_of_text("# Page\n\nstart\n")),
+                None,
+            )
+        },
+        |s, ids| assert_eq!(on_the_disk(s, &ids[0]), "# Page\n\nedited\n"),
+    );
+}
+
+#[test]
+fn a_save_that_retitles_a_page_renames_its_book_line_quickly_with_the_same_witness() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        a_book_with_a_page_named_old,
+        |m, ids| saving(m, &ids[1], "# New name\n\ntext\n"),
+        the_book_calls_its_page_new,
+    );
+}
+
+#[test]
+fn a_weave_is_quick_and_leaves_the_session_free_while_another_holds_the_lock() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        |s| vec![filed(s, "# Mine\n\nstart\n")],
+        |m, ids| {
+            super::super::weaving::weaving(m, ids[0].clone(), None, "# Mine\n\nmerge\n", true, None)
+        },
+        |s, ids| assert!(on_the_disk(s, &ids[0]).contains("merge")),
+    );
+}
+
+#[test]
+fn a_weave_that_retitles_a_page_renames_its_book_line_quickly_with_the_same_witness() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        a_book_with_a_page_named_old,
+        |m, ids| {
+            super::super::weaving::weaving(
+                m,
+                ids[1].clone(),
+                None,
+                "# New name\n\ntext\n",
+                true,
+                None,
+            )
+        },
+        the_book_calls_its_page_new,
+    );
+}
+
+#[test]
+fn an_idea_filed_in_a_document_is_quick_and_frees_the_session_while_another_holds_the_lock() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        |s| vec![filed(s, "# Recetas\n\nPan.\n")],
+        |m, ids| {
+            through(m, |s, alone| {
+                super::super::brainstorming::filing(
+                    s,
+                    alone,
+                    &ids[0],
+                    "probar integral",
+                    "2026-11-12 09:40 · yellow",
+                )
+            })
+        },
+        |s, ids| assert!(on_the_disk(s, &ids[0]).contains("> probar integral")),
+    );
+}
+
+#[test]
+fn a_jotted_idea_is_quick_and_frees_the_session_while_another_holds_the_lock() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        |_| Vec::new(),
+        |m, _| {
+            through(m, |s, alone| {
+                super::super::brainstorming::jotting(
+                    s,
+                    alone,
+                    "llamar al vet",
+                    "Lluvia de ideas",
+                    jiff::civil::date(2026, 11, 11).at(9, 7, 0, 0),
+                    0,
+                )
+            })
+        },
+        |s, _| {
+            let file = s.brainstorm.clone().unwrap();
+            assert!(on_the_disk(s, &file).contains("> llamar al vet"));
+        },
+    );
+}
+
+#[test]
+fn a_history_emptied_is_quick_and_frees_the_session_while_another_holds_the_lock() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        |s| {
+            let id = filed(s, "# Acta\n\nuno\n");
+            tisty_core::docs::rewrite(
+                &s.paths.docs(),
+                &s.writer(),
+                &id,
+                "# Acta\n\ndos\n",
+                &tisty_core::docs::print_of_text("# Acta\n\nuno\n"),
+            )
+            .unwrap();
+            assert!(!tisty_core::history::versions(s.paths.data(), &id).is_empty());
+            vec![id]
+        },
+        |m, ids| {
+            through(m, |s, alone| {
+                super::super::earlier::emptied(s, &alone, &ids[0])
+            })
+        },
+        |s, ids| assert!(tisty_core::history::versions(s.paths.data(), &ids[0]).is_empty()),
+    );
+}
+
+#[test]
+fn a_redrawn_page_is_quick_and_frees_the_session_while_another_holds_the_lock() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        |s| vec![filed(s, "# Dibujo\n\nuno\n")],
+        |m, ids| {
+            through(m, |s, alone| {
+                writable(&s.state, &ids[0])?;
+                tisty_core::docs::amend(&alone, &s.writer(), &ids[0], |was| {
+                    Some(format!("{was}\ndos\n"))
+                })
+                .map_err(unwritten)?;
+                Ok(())
+            })
+        },
+        |s, ids| assert!(on_the_disk(s, &ids[0]).ends_with("dos\n")),
+    );
+}
+
+fn the_diary_in_spanish(session: &mut Session) {
+    session.locale = Some("es".to_string());
+}
+
+fn the_fifteenth() -> jiff::civil::Date {
+    jiff::civil::date(2026, 11, 15)
+}
+
+fn the_diary_page(session: &Session) -> String {
+    let kept = super::super::diary::kept(session, the_fifteenth());
+    kept.page.unwrap()
+}
+
+#[test]
+fn the_first_diary_write_of_a_month_names_its_page_in_the_book_quickly() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        |s| {
+            the_diary_in_spanish(s);
+            Vec::new()
+        },
+        |m, _| {
+            through(m, |s, alone| {
+                super::super::diary::writing(s, alone, "Lluvia.", the_fifteenth())
+            })
+        },
+        |s, _| {
+            let kept = super::super::diary::kept(s, the_fifteenth());
+            let page = kept.page.unwrap();
+            assert!(on_the_disk(s, &page).contains("Lluvia."));
+            let book = on_the_disk(s, &kept.book.unwrap());
+            assert!(
+                book.contains(&format!("![Noviembre](tisty:doc/{page})")),
+                "{book}"
+            );
+        },
+    );
+}
+
+#[test]
+fn a_diary_note_stuck_is_quick_and_frees_the_session_while_another_holds_the_lock() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        the_diary_with_a_day,
+        |m, _| {
+            through(m, |s, alone| {
+                super::super::diary::sticking(
+                    s,
+                    alone,
+                    "Comprar pan",
+                    the_fifteenth().at(14, 30, 0, 0),
+                    0,
+                )
+            })
+        },
+        |s, _| assert!(on_the_disk(s, &the_diary_page(s)).contains("> Comprar pan")),
+    );
+}
+
+#[test]
+fn an_idea_filed_in_the_diary_is_quick_and_frees_the_session_while_another_holds_the_lock() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        the_diary_with_a_day,
+        |m, _| {
+            through(m, |s, alone| {
+                super::super::diary::filing(
+                    s,
+                    alone,
+                    "probar integral",
+                    "2026-11-12 09:40 · yellow",
+                    the_fifteenth(),
+                )
+            })
+        },
+        |s, _| assert!(on_the_disk(s, &the_diary_page(s)).contains("> probar integral")),
+    );
+}
+
+fn the_diary_with_a_day(session: &mut Session) -> Vec<String> {
+    the_diary_in_spanish(session);
+    let alone = in_hand(session);
+    super::super::diary::writing(session, alone, "Lluvia.", the_fifteenth()).unwrap();
+    let alone = in_hand(session);
+    let today =
+        super::super::diary::sticking(session, alone, "Pan", the_fifteenth().at(10, 5, 0, 0), 0)
+            .unwrap();
+    vec![today.page]
+}
+
+const SUNDAY: tisty_core::diary_day::DayAt = tisty_core::diary_day::DayAt { day: 15, nth: 0 };
+
+#[test]
+fn a_diary_day_rewritten_is_quick_and_frees_the_session_while_another_holds_the_lock() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        the_diary_with_a_day,
+        |m, ids| {
+            let was =
+                tisty_core::diary_day::words(&on_the_disk(&held(m), &ids[0]), SUNDAY).unwrap();
+            through(m, |s, alone| {
+                super::super::diary::rewriting(s, alone, &ids[0], SUNDAY, &was, "Sol.")
+            })
+        },
+        |s, ids| assert!(on_the_disk(s, &ids[0]).contains("Sol.")),
+    );
+}
+
+#[test]
+fn a_diary_note_taken_off_is_quick_and_frees_the_session_while_another_holds_the_lock() {
+    an_entry_is_quick_alone_and_frees_the_session_while_another_holds(
+        the_diary_with_a_day,
+        |m, ids| {
+            let shown = on_the_disk(&held(m), &ids[0]);
+            through(m, |s, alone| {
+                super::super::diary::unsticking(s, alone, &ids[0], SUNDAY, 0, &shown)
+            })
+        },
+        |s, ids| assert!(!on_the_disk(s, &ids[0]).contains("> Pan")),
+    );
+}

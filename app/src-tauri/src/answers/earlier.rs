@@ -179,7 +179,8 @@ pub fn put_back(session: &mut Session, id: &str, was: &str) -> Answer<tisty_core
     let book = book_of(session, id, &title);
     let hand = signing(&session.state);
     session.retell_written(id, &whole, hand);
-    named_anew(session, book, id, &title);
+    let docs = session.paths.docs();
+    named_anew(session, &docs, book, id, &title);
     if let Some(task) = &task {
         let theirs = tisty_core::stages::ticked(task, &now);
         super::task_docs::reconciled_into(session, task, &theirs, &whole)?;
@@ -249,8 +250,12 @@ pub fn doc_back_to(
     })?
 }
 
-pub fn emptied(session: &Session, id: &str) -> Answer<usize> {
-    history::empty(session.paths.data(), id).map_err(|e| match e {
+pub fn emptied(
+    session: &Session,
+    door: &(impl tisty_core::docs::Door + ?Sized),
+    id: &str,
+) -> Answer<usize> {
+    history::empty(door, session.paths.data(), id).map_err(|e| match e {
         tisty_core::Error::AlreadyRunning => Refusal::of("documentBeingWritten"),
         _ => blamed(
             channel::WINDOW,
@@ -262,7 +267,8 @@ pub fn emptied(session: &Session, id: &str) -> Answer<usize> {
 
 #[tauri::command(async)]
 pub fn doc_history_empty(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<usize> {
-    emptied(&held(&session), &id)
+    let (session, alone) = super::papers::held_alone(&session)?;
+    emptied(&session, &alone, &id)
 }
 
 pub fn kept_days(session: &mut Session, days: u32) -> Answer<u32> {

@@ -11,6 +11,17 @@ fn session() -> (tempfile::TempDir, Session) {
     (tmp, session)
 }
 
+fn merged_held(
+    session: &mut Session,
+    id: String,
+    base: Option<&str>,
+    mine: &str,
+    mine_stands: bool,
+) -> Answer<Merge> {
+    let alone = tisty_core::docs::hold(&session.paths.docs()).unwrap();
+    merged(session, alone, id, base, mine, mine_stands)
+}
+
 fn filed(session: &mut Session, body: &str) -> String {
     let made =
         tisty_core::docs::create(&session.paths.docs(), &session.config.device_id, body).unwrap();
@@ -82,7 +93,7 @@ fn woven(session: &mut Session, id: &str, base: &str, mine: &str, by: Option<Tur
         session,
         id,
         by,
-        |session| merged(session, id.to_string(), Some(base), mine, false),
+        |session| merged_held(session, id.to_string(), Some(base), mine, false),
         |done| matches!(done, Merge::Woven(_)),
     )
     .is_ok_and(|done| matches!(done, Merge::Woven(_)))
@@ -258,7 +269,7 @@ fn a_weave_sent_by_a_save_the_window_gave_up_on_lands_nowhere_after_a_newer_one(
         &id,
         turn("a", 1),
         |session| {
-            merged(
+            merged_held(
                 session,
                 id.clone(),
                 Some(opened),

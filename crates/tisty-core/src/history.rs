@@ -459,19 +459,25 @@ fn listed(shelf: &Path, told: &Told) -> Vec<Version> {
 
 /// The last version the cut kept and the step back outlive any limit; it takes the documents' lock itself.
 pub fn pruned(data: &Path, days: u32, now: jiff::Timestamp) -> usize {
+    walked(data, days, now).0
+}
+
+fn walked(data: &Path, days: u32, now: jiff::Timestamp) -> (usize, bool) {
     adopted(data);
     let Ok(shelves) = std::fs::read_dir(data.join(FOLDER)) else {
-        return 0;
+        return (0, true);
     };
     let limit = jiff::SignedDuration::from_hours(24 * i64::from(days));
     let mut gone = 0;
+    let mut whole = true;
     for shelf in shelves.filter_map(|one| one.ok()).map(|one| one.path()) {
         let past = |one: &Version| now.duration_since(one.replaced) > limit;
         if !shelf.is_dir() || !listed(&shelf, &Told::default()).iter().any(past) {
             continue;
         }
         let Some(_held) = crate::docs::hold(&data.join("docs")) else {
-            continue;
+            whole = false;
+            break;
         };
         gone += pruned_in(&shelf, limit, now);
     }
@@ -482,7 +488,7 @@ pub fn pruned(data: &Path, days: u32, now: jiff::Timestamp) -> usize {
             &[("count", Fact::Count(gone))],
         );
     }
-    gone
+    (gone, whole)
 }
 
 /// A limit counted in days needs no more than a walk a day, and the walk is not free at every opening.
@@ -501,8 +507,10 @@ pub fn pruned_when_due(data: &Path, days: u32, now: jiff::Timestamp) -> usize {
     {
         return 0;
     }
-    let gone = pruned(data, days, now);
-    let _ = write_atomic(&stamp, now.to_string().as_bytes());
+    let (gone, whole) = walked(data, days, now);
+    if whole {
+        let _ = write_atomic(&stamp, now.to_string().as_bytes());
+    }
     gone
 }
 
@@ -527,10 +535,10 @@ fn pruned_in(shelf: &Path, limit: jiff::SignedDuration, now: jiff::Timestamp) ->
 }
 
 /// Who wrote last stays, so the next write is weighed as ever; it takes the documents' lock itself.
-pub fn empty(data: &Path, id: &str) -> Result<usize> {
-    adopted(data);
+pub fn empty(door: &(impl crate::docs::Door + ?Sized), data: &Path, id: &str) -> Result<usize> {
+    let _held = door.taken()?;
+    adopting(data);
     let shelf = shelf(data, id)?;
-    let _held = crate::docs::hold(&data.join("docs")).ok_or(Error::AlreadyRunning)?;
     let mut told = Told::read(&shelf);
     let mut gone = 0;
     for one in listed(&shelf, &told) {

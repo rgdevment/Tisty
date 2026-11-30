@@ -3657,10 +3657,9 @@ fn writing_with_the_lock_already_in_hand_does_not_wait_for_it() {
     let held = hold(room.path()).unwrap();
 
     let start = Instant::now();
-    write_by_held(&held, room.path(), &by, "mac0-0001", "# Acta\n\ndos\n").unwrap();
-    let kept = write_over_held(
+    write_by(&held, &by, "mac0-0001", "# Acta\n\ndos\n").unwrap();
+    let kept = write_over(
         &held,
-        room.path(),
         &by,
         "mac0-0001",
         "# Acta\n\ntres\n",
@@ -3680,9 +3679,8 @@ fn writing_over_with_the_lock_in_hand_refuses_a_body_that_moved_as_write_over_do
     write(room.path(), "mac0-0001", "# Acta\n\nuno\n").unwrap();
     let held = hold(room.path()).unwrap();
 
-    let kept = write_over_held(
+    let kept = write_over(
         &held,
-        room.path(),
         &by,
         "mac0-0001",
         "# Acta\n\nventana\n",
@@ -3710,9 +3708,8 @@ fn writing_over_with_the_lock_in_hand_writes_back_a_body_gone_from_the_disk() {
     let by = crate::history::Writer::now(room.path(), None);
     let held = hold(room.path()).unwrap();
 
-    let kept = write_over_held(
+    let kept = write_over(
         &held,
-        room.path(),
         &by,
         "mac0-0009",
         "# Nueva\n\nviene de la ventana\n",
@@ -3753,4 +3750,216 @@ fn a_writer_waiting_for_the_lock_holds_the_turn_so_nobody_cuts_in_front_of_it() 
     });
 
     assert!(hold_by(room.path(), Instant::now()).is_some());
+}
+
+fn quickly_in_hand<T>(room: &Path, work: impl FnOnce(&Alone) -> T) -> T {
+    let held = hold(room).unwrap();
+    let start = Instant::now();
+    let out = work(&held);
+    assert!(
+        start.elapsed() < LOCK_WAIT / 4,
+        "waited {:?} for a lock it already had",
+        start.elapsed()
+    );
+    assert!(
+        hold_by(room, Instant::now()).is_none(),
+        "the writer let go of a lock that was not its to release"
+    );
+    out
+}
+
+fn after_the_path_the_lock_is_free(room: &Path) {
+    let again = hold_by(room, Instant::now());
+    assert!(again.is_some(), "the path left the lock taken");
+}
+
+#[test]
+fn write_by_with_the_lock_in_hand_writes_at_once_and_keeps_the_lock() {
+    let room = root();
+    let by = crate::history::Writer::now(room.path(), None);
+    write(room.path(), "mac0-0001", "# Acta\n\nuno\n").unwrap();
+
+    quickly_in_hand(room.path(), |alone| {
+        write_by(alone, &by, "mac0-0001", "# Acta\n\ndos\n").unwrap()
+    });
+
+    assert_eq!(read(room.path(), "mac0-0001").unwrap(), "# Acta\n\ndos\n");
+    write_by(room.path(), &by, "mac0-0001", "# Acta\n\ntres\n").unwrap();
+    assert_eq!(read(room.path(), "mac0-0001").unwrap(), "# Acta\n\ntres\n");
+    after_the_path_the_lock_is_free(room.path());
+}
+
+#[test]
+fn write_over_with_the_lock_in_hand_writes_at_once_and_keeps_the_lock() {
+    let room = root();
+    let by = crate::history::Writer::now(room.path(), None);
+    write(room.path(), "mac0-0001", "# Acta\n\nuno\n").unwrap();
+
+    let kept = quickly_in_hand(room.path(), |alone| {
+        write_over(
+            alone,
+            &by,
+            "mac0-0001",
+            "# Acta\n\ndos\n",
+            &print_of_text("# Acta\n\nuno\n"),
+        )
+        .unwrap()
+    });
+
+    assert!(kept);
+    assert_eq!(read(room.path(), "mac0-0001").unwrap(), "# Acta\n\ndos\n");
+    let again = write_over(
+        room.path(),
+        &by,
+        "mac0-0001",
+        "# Acta\n\ntres\n",
+        &print_of_text("# Acta\n\ndos\n"),
+    )
+    .unwrap();
+    assert!(again);
+    after_the_path_the_lock_is_free(room.path());
+}
+
+#[test]
+fn rewrite_with_the_lock_in_hand_rewrites_at_once_and_keeps_the_lock() {
+    let room = root();
+    let by = crate::history::Writer::now(room.path(), None);
+    write(room.path(), "mac0-0001", "# Acta\n\nuno\n").unwrap();
+
+    let made = quickly_in_hand(room.path(), |alone| {
+        rewrite(
+            alone,
+            &by,
+            "mac0-0001",
+            "# Acta\n\ndos\n",
+            &print_of_text("# Acta\n\nuno\n"),
+        )
+        .unwrap()
+    });
+
+    assert_ne!(made, Rewrite::Moved);
+    assert_eq!(read(room.path(), "mac0-0001").unwrap(), "# Acta\n\ndos\n");
+    let again = rewrite(
+        room.path(),
+        &by,
+        "mac0-0001",
+        "# Acta\n\ntres\n",
+        &print_of_text("# Acta\n\ndos\n"),
+    )
+    .unwrap();
+    assert_ne!(again, Rewrite::Moved);
+    after_the_path_the_lock_is_free(room.path());
+}
+
+#[test]
+fn append_with_the_lock_in_hand_appends_at_once_and_keeps_the_lock() {
+    let room = root();
+    let by = crate::history::Writer::now(room.path(), None);
+    write(room.path(), "mac0-0001", "# Acta\n\nuno\n").unwrap();
+
+    quickly_in_hand(room.path(), |alone| {
+        append(alone, &by, "mac0-0001", "dos\n").unwrap()
+    });
+
+    assert!(
+        read(room.path(), "mac0-0001")
+            .unwrap()
+            .contains("uno\n\ndos")
+    );
+    append(room.path(), &by, "mac0-0001", "tres\n").unwrap();
+    assert!(read(room.path(), "mac0-0001").unwrap().contains("tres"));
+    after_the_path_the_lock_is_free(room.path());
+}
+
+#[test]
+fn amend_and_amend_unkept_with_the_lock_in_hand_write_at_once_and_keep_the_lock() {
+    let room = root();
+    let by = crate::history::Writer::now(room.path(), None);
+    write(room.path(), "mac0-0001", "# Acta\n\nuno\n").unwrap();
+
+    let first = quickly_in_hand(room.path(), |alone| {
+        amend(alone, &by, "mac0-0001", |was| Some(format!("{was}dos\n"))).unwrap()
+    });
+    let second = quickly_in_hand(room.path(), |alone| {
+        amend_unkept(alone, &by, "mac0-0001", |was| Some(format!("{was}tres\n"))).unwrap()
+    });
+
+    assert!(first.is_some() && second.is_some());
+    assert_eq!(
+        read(room.path(), "mac0-0001").unwrap(),
+        "# Acta\n\nuno\ndos\ntres\n"
+    );
+    amend(room.path(), &by, "mac0-0001", |was| {
+        Some(format!("{was}cuatro\n"))
+    })
+    .unwrap();
+    amend_unkept(room.path(), &by, "mac0-0001", |was| {
+        Some(format!("{was}cinco\n"))
+    })
+    .unwrap();
+    assert!(read(room.path(), "mac0-0001").unwrap().ends_with("cinco\n"));
+    after_the_path_the_lock_is_free(room.path());
+}
+
+const BOOK: &str = "# Libro\n\n![Vieja](tisty:doc/mac0-0011)\n";
+
+#[test]
+fn relabel_page_with_the_lock_in_hand_renames_at_once_and_keeps_the_lock() {
+    let room = root();
+    let by = crate::history::Writer::now(room.path(), None);
+    write(room.path(), "mac0-0010", BOOK).unwrap();
+
+    let whole = quickly_in_hand(room.path(), |alone| {
+        relabel_page(alone, &by, "mac0-0010", "mac0-0011", "Nueva").unwrap()
+    });
+
+    assert!(whole.is_some());
+    assert!(
+        read(room.path(), "mac0-0010")
+            .unwrap()
+            .contains("![Nueva](tisty:doc/mac0-0011)")
+    );
+    let back = relabel_page(room.path(), &by, "mac0-0010", "mac0-0011", "Vieja").unwrap();
+    assert!(back.is_some());
+    after_the_path_the_lock_is_free(room.path());
+}
+
+#[test]
+fn name_at_end_with_the_lock_in_hand_names_at_once_and_keeps_the_lock() {
+    let room = root();
+    let by = crate::history::Writer::now(room.path(), None);
+    write(room.path(), "mac0-0010", "# Libro\n").unwrap();
+    write(room.path(), "mac0-0011", "# Pagina uno\n").unwrap();
+    write(room.path(), "mac0-0012", "# Pagina dos\n").unwrap();
+
+    let first = quickly_in_hand(room.path(), |alone| {
+        name_at_end(alone, &by, "mac0-0010", &["mac0-0011"]).unwrap()
+    });
+
+    assert!(matches!(first, Naming::Wrote { .. }));
+    assert!(
+        read(room.path(), "mac0-0010")
+            .unwrap()
+            .contains("![Pagina uno](tisty:doc/mac0-0011)")
+    );
+    let second = name_at_end(room.path(), &by, "mac0-0010", &["mac0-0012"]).unwrap();
+    assert!(matches!(second, Naming::Wrote { .. }));
+    after_the_path_the_lock_is_free(room.path());
+}
+
+#[test]
+fn a_writer_given_a_path_still_waits_for_the_lock_and_gives_up_after_it() {
+    let room = root();
+    let by = crate::history::Writer::now(room.path(), None);
+    write(room.path(), "mac0-0001", "# Acta\n\nuno\n").unwrap();
+    let theirs = taken_by_someone_else(room.path(), ".lock");
+
+    let start = Instant::now();
+    let refused = write_by(room.path(), &by, "mac0-0001", "# Acta\n\ndos\n");
+
+    assert!(refused.is_err());
+    assert!(start.elapsed() >= LOCK_WAIT / 2, "{:?}", start.elapsed());
+    assert_eq!(read(room.path(), "mac0-0001").unwrap(), "# Acta\n\nuno\n");
+    theirs.unlock().unwrap();
+    write_by(room.path(), &by, "mac0-0001", "# Acta\n\ndos\n").unwrap();
 }

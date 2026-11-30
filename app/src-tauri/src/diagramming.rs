@@ -66,17 +66,17 @@ pub fn diagram_save(
     };
     let file = drawn.paper.file.clone();
     {
-        let mut session = held(&session);
+        let (mut session, alone) = crate::answers::papers::held_alone(&session)?;
         writable(&session.state, &file)?;
         let mut place = None;
-        let body =
-            tisty_core::docs::amend(&session.paths.docs(), &session.writer(), &file, |was| {
-                diagrams::redrawn(was, drawn.place, &drawn.was, &now).map(|(body, now_at)| {
-                    place = Some(now_at);
-                    body
-                })
+        let body = tisty_core::docs::amend(&alone, &session.writer(), &file, |was| {
+            diagrams::redrawn(was, drawn.place, &drawn.was, &now).map(|(body, now_at)| {
+                place = Some(now_at);
+                body
             })
-            .map_err(unwritten)?;
+        })
+        .map_err(unwritten)?;
+        drop(alone);
         let (Some(body), Some(place)) = (body, place) else {
             return Err(Refusal::about("diagramMoved", drawn.paper.title));
         };

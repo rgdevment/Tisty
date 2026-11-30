@@ -442,7 +442,7 @@ fn a_history_emptied_by_hand_holds_nothing_and_still_knows_who_wrote_last() {
     crate::docs::create_named_by(&docs, &person(data, 0), DOC, UNO).unwrap();
     crate::docs::rewrite(&docs, &assistant(data, 1), DOC, DOS, &print(UNO)).unwrap();
 
-    assert_eq!(empty(data, DOC).unwrap(), 1);
+    assert_eq!(empty(&data.join("docs"), data, DOC).unwrap(), 1);
 
     assert!(versions(data, DOC).is_empty() && back(data, DOC).is_none());
     crate::docs::write_by(&docs, &assistant(data, 2), DOC, TRES).unwrap();
@@ -522,7 +522,7 @@ fn a_history_can_never_be_named_outside_the_store() {
             "{id:?}"
         );
         assert!(versions(data, id).is_empty() && back(data, id).is_none());
-        assert!(empty(data, id).is_err());
+        assert!(empty(&data.join("docs"), data, id).is_err());
     }
     assert_eq!(read(data, DOC, "../../docs/mac0-0001"), None);
     assert!(!data.join("history").exists());
@@ -658,4 +658,107 @@ fn a_body_begun_with_nobody_answering_for_it_forgets_who_wrote_there_before() {
     crate::docs::write_by(&docs, &person(data, 1), DOC, DOS).unwrap();
 
     assert_eq!(cut_kept(data), vec![print(UNO)]);
+}
+
+const SHELVES: [&str; 4] = ["mac0-0001", "mac0-0002", "mac0-0003", "mac0-0004"];
+
+#[test]
+fn emptying_with_the_lock_in_hand_returns_at_once_and_keeps_the_lock() {
+    let (room, docs) = desk();
+    let data = room.path();
+    crate::docs::create_named_by(&docs, &person(data, 0), DOC, UNO).unwrap();
+    crate::docs::rewrite(&docs, &assistant(data, 1), DOC, DOS, &print(UNO)).unwrap();
+    let alone = crate::docs::hold(&docs).unwrap();
+
+    let start = std::time::Instant::now();
+    let gone = empty(&alone, data, DOC).unwrap();
+
+    assert!(start.elapsed() < crate::docs::LOCK_WAIT / 4);
+    assert_eq!(gone, 1);
+    assert!(versions(data, DOC).is_empty());
+    assert!(crate::docs::hold_by(&docs, std::time::Instant::now()).is_none());
+    drop(alone);
+    assert!(crate::docs::hold_by(&docs, std::time::Instant::now()).is_some());
+}
+
+#[test]
+fn emptying_with_a_path_takes_the_lock_and_lets_it_go() {
+    let (room, docs) = desk();
+    let data = room.path();
+    crate::docs::create_named_by(&docs, &person(data, 0), DOC, UNO).unwrap();
+    crate::docs::rewrite(&docs, &assistant(data, 1), DOC, DOS, &print(UNO)).unwrap();
+
+    assert_eq!(empty(&docs, data, DOC).unwrap(), 1);
+
+    assert!(crate::docs::hold_by(&docs, std::time::Instant::now()).is_some());
+}
+
+#[test]
+fn pruning_with_the_lock_taken_by_another_gives_up_at_the_first_busy_shelf() {
+    let (room, docs) = desk();
+    let data = room.path();
+    for id in SHELVES {
+        crate::docs::create_named_by(&docs, &person(data, 0), id, UNO).unwrap();
+        crate::docs::write_by(&docs, &person(data, 60), id, DOS).unwrap();
+        crate::docs::write_by(&docs, &person(data, 120), id, TRES).unwrap();
+        crate::docs::rewrite(&docs, &person(data, 125), id, CUATRO, &print(TRES)).unwrap();
+    }
+    let before: usize = SHELVES.iter().map(|id| versions(data, id).len()).sum();
+    let theirs = crate::docs::hold(&docs).unwrap();
+    let a_day = 24 * 60;
+
+    let start = std::time::Instant::now();
+    let gone = pruned(data, 30, at(400 * a_day));
+
+    assert!(
+        start.elapsed() < std::time::Duration::from_millis(2_500),
+        "{:?}",
+        start.elapsed()
+    );
+    assert_eq!(gone, 0);
+    drop(theirs);
+    let after: usize = SHELVES.iter().map(|id| versions(data, id).len()).sum();
+    assert_eq!(before, after);
+    assert!(pruned(data, 30, at(400 * a_day)) > 0);
+}
+
+#[test]
+fn a_walk_that_gave_up_on_a_busy_lock_leaves_no_mark_and_the_next_one_prunes() {
+    let (room, docs) = desk();
+    let data = room.path();
+    for id in SHELVES {
+        crate::docs::create_named_by(&docs, &person(data, 0), id, UNO).unwrap();
+        crate::docs::write_by(&docs, &person(data, 60), id, DOS).unwrap();
+        crate::docs::write_by(&docs, &person(data, 120), id, TRES).unwrap();
+        crate::docs::rewrite(&docs, &person(data, 125), id, CUATRO, &print(TRES)).unwrap();
+    }
+    let stamp = data.join(FOLDER).join(PRUNED);
+    let a_day = 24 * 60;
+    let theirs = crate::docs::hold(&docs).unwrap();
+
+    let start = std::time::Instant::now();
+    let gone = pruned_when_due(data, 30, at(400 * a_day));
+
+    assert!(start.elapsed() < std::time::Duration::from_millis(2_500));
+    assert_eq!(gone, 0);
+    assert!(!stamp.exists(), "a walk that did not finish left its mark");
+    drop(theirs);
+
+    let again = pruned_when_due(data, 30, at(400 * a_day + 1));
+
+    assert!(again > 0, "the next walk waited a day for nothing");
+    assert!(stamp.exists());
+}
+
+#[test]
+fn a_walk_that_finished_leaves_its_mark() {
+    let (room, docs) = desk();
+    let data = room.path();
+    crate::docs::create_named_by(&docs, &person(data, 0), DOC, UNO).unwrap();
+    crate::docs::write_by(&docs, &person(data, 60), DOC, DOS).unwrap();
+    let stamp = data.join(FOLDER).join(PRUNED);
+
+    pruned_when_due(data, 30, at(400 * 24 * 60));
+
+    assert!(stamp.exists());
 }
