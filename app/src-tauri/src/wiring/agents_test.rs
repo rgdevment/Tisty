@@ -1216,6 +1216,8 @@ fn every_shared_only_reader_alone_gets_the_shared_folder_and_names_itself() {
         (".qwen", "qwen"),
         (".roo", "roo"),
         (".codeium/windsurf", "windsurf"),
+        (".config/devin", "devin"),
+        ("AppData/Roaming/devin", "devin"),
     ] {
         let (tmp, homes, at) = shipped_in(&[folder]);
         let shared = tmp.path().join("home/.agents/skills/tisty/SKILL.md");
@@ -1603,6 +1605,7 @@ fn the_reader_ids_are_known_and_a_stranger_is_not() {
         "qwen",
         "roo",
         "windsurf",
+        "devin",
         "kiro",
         "cline",
         "antigravity",

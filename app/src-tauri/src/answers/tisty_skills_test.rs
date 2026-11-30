@@ -24,8 +24,11 @@ fn put(at: &Path, said: &str) {
 
 fn shipped() -> Vec<Bundled> {
     [
-        ("consolidate", "---\nname: consolidate\n---\n\nTidy up.\n"),
         ("tisty", "---\nname: tisty\n---\n\nWork with Tisty.\n"),
+        (
+            "tisty-catch-up",
+            "---\nname: tisty-catch-up\n---\n\nWhere things stand.\n",
+        ),
     ]
     .into_iter()
     .map(|(skill, said)| {
@@ -154,7 +157,7 @@ fn before_either_yes_the_card_names_where_they_go_and_reads_nothing_of_the_agent
         "only the folders found, never what they hold"
     );
     let names: Vec<&str> = said.skills.iter().map(|one| one.name.as_str()).collect();
-    assert_eq!(names, ["consolidate", "tisty"]);
+    assert_eq!(names, ["tisty", "tisty-catch-up"]);
     assert!(said.leftover.is_empty());
 
     let mut ledger = room.ledger();
@@ -178,7 +181,7 @@ fn their_own_yes_writes_them_with_agents_off_and_reads_the_plugin_then() {
         "Agents stays off"
     );
     assert!(!room.ledger().consented());
-    for folder in [".claude/skills/tisty", ".agents/skills/consolidate"] {
+    for folder in [".claude/skills/tisty", ".agents/skills/tisty-catch-up"] {
         assert_eq!(room.files_of(folder), ["SKILL.md"], "{folder}");
     }
     assert!(
@@ -198,7 +201,7 @@ fn their_own_yes_writes_them_with_agents_off_and_reads_the_plugin_then() {
             .to_string_lossy()
             .into_owned()
     };
-    assert_eq!(over, [claude("consolidate"), claude("tisty")]);
+    assert_eq!(over, [claude("tisty-catch-up"), claude("tisty")]);
     assert!(said.leftover.iter().all(|one| one.changed == Some(false)));
     assert!(
         room.at(".claude/skills/tisty/SKILL.md").is_file(),
@@ -251,7 +254,7 @@ fn turning_them_off_takes_the_intact_copies_away_and_keeps_the_changed_one_in_th
     let said = taken_from(&room.session, &room.homes, HERE, false, &shipped()).unwrap();
     assert!(!said.on);
     assert!(!intact.exists());
-    assert!(!room.at(".claude/skills/consolidate/SKILL.md").exists());
+    assert!(!room.at(".claude/skills/tisty-catch-up/SKILL.md").exists());
     assert_eq!(
         std::fs::read_to_string(&mine).unwrap(),
         "My own lines now.\n"
@@ -299,7 +302,7 @@ fn agents_turned_on_after_them_brings_none_of_tistys_copies_in_and_withdrawing_i
         room.session.state.docs.values().all(|kept| {
             let body =
                 tisty_core::docs::read(&room.session.paths.docs(), &kept.file).unwrap_or_default();
-            !body.contains("Work with Tisty.") && !body.contains("Tidy up.")
+            !body.contains("Work with Tisty.") && !body.contains("Where things stand.")
         }),
         "no document holds Tisty's words"
     );
@@ -575,7 +578,7 @@ fn with_the_ledger_begun_anew_their_own_copies_are_claimed_back_and_turned_off_a
     let room = room();
     room.skills_yes();
     let tisty = room.at(".claude/skills/tisty/SKILL.md");
-    let theirs = room.at(".cursor/skills/consolidate/SKILL.md");
+    let theirs = room.at(".cursor/skills/tisty-catch-up/SKILL.md");
     put(&theirs, "Mine, named alike.\n");
     std::fs::remove_file(agents::folder(room.session.paths.data()).join("ledger.json")).unwrap();
     let mut ledger = room.ledger();
@@ -609,7 +612,7 @@ fn a_new_release_reaches_the_copies_it_knows_on_opening_and_leaves_the_rest_said
     let room = room();
     room.skills_yes();
     let tisty = room.at(".claude/skills/tisty/SKILL.md");
-    let theirs = room.at(".cursor/skills/consolidate/SKILL.md");
+    let theirs = room.at(".cursor/skills/tisty-catch-up/SKILL.md");
     put(&theirs, "Mine, named alike.\n");
     let newer: Vec<Bundled> = shipped()
         .into_iter()
@@ -684,7 +687,7 @@ fn only_opencode_gets_tistys_skills_in_the_shared_folder_and_the_card_names_it()
     let before = room.summed();
     assert_eq!(landed(&before), twice("opencode", "write"));
     let said = room.skills_yes();
-    for skill in ["tisty", "consolidate"] {
+    for skill in ["tisty", "tisty-catch-up"] {
         assert_eq!(
             room.files_of(&format!(".agents/skills/{skill}")),
             ["SKILL.md"]
@@ -752,7 +755,7 @@ fn a_shared_folder_lists_every_reader_found_and_a_dedicated_one_only_itself() {
         assert!(readers.iter().any(|one| one == id), "{id}: {readers:?}");
     }
     assert_eq!(of(&own), ["kiro"]);
-    assert_eq!(room.files_of(".agents/skills"), ["consolidate", "tisty"]);
+    assert_eq!(room.files_of(".agents/skills"), ["tisty", "tisty-catch-up"]);
     assert!(
         said.landing
             .iter()
@@ -772,7 +775,11 @@ fn turning_them_off_takes_every_reader_copy_away_even_after_the_readers_folders_
         ".cline/skills",
         ".gemini/config/skills",
     ] {
-        assert_eq!(room.files_of(folder), ["consolidate", "tisty"], "{folder}");
+        assert_eq!(
+            room.files_of(folder),
+            ["tisty", "tisty-catch-up"],
+            "{folder}"
+        );
     }
     std::fs::remove_dir_all(room.at(".config/opencode")).unwrap();
 
@@ -807,5 +814,5 @@ fn a_persons_copy_in_a_readers_folder_is_never_taken_with_tistys() {
     assert!(room.at(".agents/skills/mine/SKILL.md").is_file());
     assert!(room.at(".kiro/skills/mine/SKILL.md").is_file());
     assert!(!room.at(".agents/skills/tisty").exists());
-    assert!(!room.at(".kiro/skills/consolidate").exists());
+    assert!(!room.at(".kiro/skills/tisty-catch-up").exists());
 }

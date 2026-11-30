@@ -775,7 +775,7 @@ fn shipped(name: &str, said: &str) -> crate::agents::Bundled {
 
 fn tistys_own() -> Vec<crate::agents::Bundled> {
     vec![
-        shipped("consolidate/SKILL.md", "Consolidate.\n"),
+        shipped("tisty-catch-up/SKILL.md", "Consolidate.\n"),
         shipped("tisty/SKILL.md", "Tisty.\n"),
     ]
 }
@@ -801,7 +801,7 @@ fn tistys_own_skills_come_in_with_their_own_yes_whatever_agents_says() {
     assert_eq!(
         admitted_files(&gate),
         [
-            "tisty:skill/consolidate/SKILL.md",
+            "tisty:skill/tisty-catch-up/SKILL.md",
             "tisty:skill/tisty/SKILL.md"
         ],
         "Agents' yes is not theirs"
@@ -839,7 +839,10 @@ fn a_skill_of_the_persons_named_alike_keeps_tistys_out_whatever_its_level_case_o
     assert_eq!(gate.seen(&file), Some(Seen::NotAgreed));
     gate.admit_builtins(&world.ledger, &tistys_own());
     assert!(gate.skill_named("tisty"));
-    assert_eq!(admitted_files(&gate), ["tisty:skill/consolidate/SKILL.md"]);
+    assert_eq!(
+        admitted_files(&gate),
+        ["tisty:skill/tisty-catch-up/SKILL.md"]
+    );
 }
 
 #[test]

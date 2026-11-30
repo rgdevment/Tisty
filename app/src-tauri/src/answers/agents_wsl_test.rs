@@ -92,8 +92,11 @@ fn round(room: &Room, distro: &Distro, ledger: &mut Ledger) -> Rounded {
 }
 
 const SKILLS: [(&str, &str); 2] = [
-    ("consolidate", "---\nname: consolidate\n---\n\nTidy up.\n"),
     ("tisty", "---\nname: tisty\n---\n\nWork with Tisty.\n"),
+    (
+        "tisty-catch-up",
+        "---\nname: tisty-catch-up\n---\n\nWhere things stand.\n",
+    ),
 ];
 
 fn shipped() -> Vec<Bundled> {
@@ -218,7 +221,7 @@ fn the_skills_yes_alone_writes_only_the_shipped_skills_with_their_exact_bytes() 
     assert_eq!(
         distro.files(),
         [
-            "home/mario/.claude/skills/consolidate/SKILL.md",
+            "home/mario/.claude/skills/tisty-catch-up/SKILL.md",
             "home/mario/.claude/skills/tisty/SKILL.md"
         ]
     );

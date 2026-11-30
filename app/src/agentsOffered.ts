@@ -15,6 +15,7 @@ export const SKILLED: Record<string, string> = {
   qwen: "qwen",
   roo: "roo",
   windsurf: "windsurf",
+  devin: "devin",
   kiro: "kiro",
   cline: "cline",
   antigravity: "antigravity",

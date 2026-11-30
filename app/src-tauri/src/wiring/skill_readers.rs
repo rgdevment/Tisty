@@ -23,7 +23,7 @@ impl SkillReader {
     }
 }
 
-pub const SHARED_ONLY_READERS: [SkillReader; 7] = [
+pub const SHARED_ONLY_READERS: [SkillReader; 8] = [
     SkillReader {
         id: "opencode",
         name: "OpenCode",
@@ -58,6 +58,11 @@ pub const SHARED_ONLY_READERS: [SkillReader; 7] = [
         id: "windsurf",
         name: "Windsurf",
         roots: &[&[".codeium", "windsurf"]],
+    },
+    SkillReader {
+        id: "devin",
+        name: "Devin Desktop",
+        roots: &[&[".config", "devin"], &["AppData", "Roaming", "devin"]],
     },
 ];
 

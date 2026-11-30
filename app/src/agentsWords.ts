@@ -990,16 +990,16 @@ const words = {
     "Tisty trae tres skills que les enseñan a tus agentes a trabajar con él. Vienen dentro de la app: no las escribe ningún agente y nadie puede cambiarlas por el MCP.",
   ],
   tistySkill_tisty: [
-    "Picking up where it left off, tasks, documents and ideas.",
-    "Retomar donde quedó, tareas, documentos e ideas.",
+    "Starting new work as one task with its steps, linked to its documents.",
+    "Empezar un trabajo nuevo como una tarea con sus pasos, enlazada a sus documentos.",
   ],
-  tistySkill_consolidate: [
-    "Tidying what is kept: it proposes and never deletes.",
-    "Ordenar lo guardado: propone y nunca borra.",
+  "tistySkill_tisty-catch-up": [
+    "Where things stand: what is pending, late or closed. It only reads.",
+    "Dónde quedó todo: lo pendiente, lo atrasado y lo cerrado. Solo lee.",
   ],
-  "tistySkill_next-agent": [
-    "Writing for the next agent. Adapted from mattpocock/skills, under the MIT licence, which travels with it.",
-    "Escribir para el próximo agente. Adaptada de mattpocock/skills, con su licencia MIT, que viaja con ella.",
+  "tistySkill_tisty-handoff": [
+    "Leaving work ready for the next session, in a task and never in a loose file.",
+    "Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto.",
   ],
   tistySkillsHow: ["How to use them", "Cómo se usan"],
   tistySkillsMore: ["More about them", "Más sobre ellas"],
@@ -1008,15 +1008,11 @@ const words = {
     "Escríbeselo a tu agente con tus palabras; no hay que llamarlas por su nombre.",
   ],
   tistySkillsQuote: ["“{name}”", "«{name}»"],
-  tistySkillSay_tisty_1: ["Pick up where we left off", "Retoma donde quedamos"],
-  tistySkillSay_tisty_2: [
+  tistySkillSay_tisty_1: ["Plan this", "Planifica esto"],
+  "tistySkillSay_tisty-catch-up_1": ["Where were we?", "¿En qué estábamos?"],
+  "tistySkillSay_tisty-handoff_1": [
     "Leave this ready for the next agent",
     "Deja esto listo para el próximo agente",
-  ],
-  tistySkillSay_consolidate_1: ["Tidy up my Tisty", "Ordena mi Tisty"],
-  "tistySkillSay_next-agent_1": [
-    "Make this page clear for the next agent",
-    "Deja esta página clara para el próximo agente",
   ],
   tistySkillsWhere: ["Where they go on this computer", "Dónde van en este equipo"],
   tistySkillsShared: [

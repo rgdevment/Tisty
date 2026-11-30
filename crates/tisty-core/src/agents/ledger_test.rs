@@ -176,7 +176,7 @@ fn tistys_own_skills_have_their_switch_and_never_count_as_a_document_taken() {
     ledger.take_tisty_skills(true);
     let at = Path::new("/home/rina/.claude/skills/tisty/SKILL.md");
     ledger.applied_to(at, ["tisty:skill/tisty/SKILL.md".to_string()]);
-    assert!(!ledger.taken_all(["tisty:skill/consolidate/SKILL.md"]));
+    assert!(!ledger.taken_all(["tisty:skill/tisty-catch-up/SKILL.md"]));
     assert!(ledger.taken_all(["dev_here-0001"]));
     assert!(!ledger.took("tisty:skill/tisty/SKILL.md"));
     assert!(ledger.took("dev_here-0001"));

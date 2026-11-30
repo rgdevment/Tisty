@@ -43,11 +43,11 @@ Tisty trae tres skills que le enseñan a tu agente a trabajar con él. No hace f
 
 | Skill | Qué le enseña | Pídele a tu agente |
 | --- | --- | --- |
-| `tisty` | Retomar donde quedó, trabajar tareas, documentos e ideas, y dejar la tarea lista para el próximo | «Retoma donde quedamos» · «Deja esto listo para el próximo agente» |
-| `consolidate` | Ordenar lo guardado: propone cada arreglo y nunca borra | «Ordena mi Tisty» |
-| `next-agent` | Escribir para que el próximo agente lo entienda sin la conversación | «Deja esta página clara para el próximo agente» |
+| `tisty` | Empezar un trabajo nuevo como una tarea con sus pasos, enlazada a sus documentos | «Planifica esto» |
+| `tisty-catch-up` | Dónde quedó todo: lo pendiente, lo atrasado y lo cerrado. Solo lee | «¿En qué estábamos?» |
+| `tisty-handoff` | Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
 
-Se encienden al conectar un agente o en **Configuración › Agentes › Conectados**, con el interruptor bajo cada agente o en la fila **Tisty en tus agentes**, al final de la lista: **Ver** abre una ficha con las skills y los hooks juntos, y **Encender los dos** los enciende a la vez, después de mostrarte qué va a escribir. **Ajustar**, en las skills, abre su ficha, que dice dónde van en este equipo y qué lee Tisty para escribirlas, y **Encender en este equipo** es su sí. Tienen su propio sí y no necesitan la carpeta Agentes: llegan a `~/.claude/skills`, para Claude Code; a `~/.agents/skills`, la carpeta del estándar Agent Skills que comparten Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y que también leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code y Windsurf; y a la carpeta `skills` de Kiro, Cline y Antigravity. Devin Desktop recibe los hooks, pero no las skills.
+Se encienden al conectar un agente o en **Configuración › Agentes › Conectados**, con el interruptor bajo cada agente o en la fila **Tisty en tus agentes**, al final de la lista: **Ver** abre una ficha con las skills y los hooks juntos, y **Encender los dos** los enciende a la vez, después de mostrarte qué va a escribir. **Ajustar**, en las skills, abre su ficha, que dice dónde van en este equipo y qué lee Tisty para escribirlas, y **Encender en este equipo** es su sí. Tienen su propio sí y no necesitan la carpeta Agentes: llegan a `~/.claude/skills`, para Claude Code; a `~/.agents/skills`, la carpeta del estándar Agent Skills que comparten Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y que también leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf y Devin Desktop; y a la carpeta `skills` de Kiro, Cline y Antigravity.
 
 - **Se actualizan solas** con cada versión de Tisty, y nunca pisan una skill tuya con el mismo nombre ni una copia que cambiaste.
 - **Valen solo en este equipo**: en otro lo decides allá. La pausa de Agentes no las alcanza: tienen su propio interruptor.

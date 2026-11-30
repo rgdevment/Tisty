@@ -43,11 +43,11 @@ Tisty brings three skills that teach your agent to work with it. There are no co
 
 | Skill | What it teaches | Ask your agent |
 | --- | --- | --- |
-| `tisty` | Picking up where it left off, working tasks, documents and ideas, and leaving the task ready for the next one | “Pick up where we left off” · “Leave this ready for the next agent” |
-| `consolidate` | Tidying what is kept: it proposes each fix and never deletes | “Tidy up my Tisty” |
-| `next-agent` | Writing so the next agent understands it without the conversation | “Make this page clear for the next agent” |
+| `tisty` | Starting new work as one task with its steps, linked to its documents | “Plan this” |
+| `tisty-catch-up` | Where things stand: what is pending, late or closed. It only reads | “Where were we?” |
+| `tisty-handoff` | Leaving work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
 
-You turn them on when you connect an agent or in **Settings › Agents › Connected**, with the switch under each agent or on the **Tisty in your agents** row, at the end of the list: **See** opens a card with the skills and the hooks together, and **Turn on both** turns them on at once, after showing you what it will write. **Adjust**, on the skills, opens their card, which says where they go on this computer and what Tisty reads to write them, and **Turn on here** is their yes. They have their own yes and need no Agents folder: they reach `~/.claude/skills`, for Claude Code; `~/.agents/skills`, the folder of the Agent Skills standard that Codex, Copilot, Gemini, DeepSeek Harness and Cursor share, and that OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code and Windsurf read too; and the `skills` folder of Kiro, Cline and Antigravity. Devin Desktop takes the hooks but not the skills.
+You turn them on when you connect an agent or in **Settings › Agents › Connected**, with the switch under each agent or on the **Tisty in your agents** row, at the end of the list: **See** opens a card with the skills and the hooks together, and **Turn on both** turns them on at once, after showing you what it will write. **Adjust**, on the skills, opens their card, which says where they go on this computer and what Tisty reads to write them, and **Turn on here** is their yes. They have their own yes and need no Agents folder: they reach `~/.claude/skills`, for Claude Code; `~/.agents/skills`, the folder of the Agent Skills standard that Codex, Copilot, Gemini, DeepSeek Harness and Cursor share, and that OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf and Devin Desktop read too; and the `skills` folder of Kiro, Cline and Antigravity.
 
 - **They update by themselves** with each Tisty version, and never write over a skill of yours with the same name or a copy you changed.
 - **They count only on this computer**: on another one you decide there. Pausing Agents does not reach them: they have their own switch.

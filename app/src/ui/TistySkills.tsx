@@ -33,6 +33,7 @@ const NAMES: Record<string, string> = {
   qwen: "Qwen Code",
   roo: "Roo Code",
   windsurf: "Windsurf",
+  devin: "Devin Desktop",
   kiro: "Kiro",
   cline: "Cline",
   antigravity: "Antigravity",
