@@ -33,7 +33,7 @@ const pillDress = (one: Wired): string => {
   return one.hooks?.plugged ? "border-hue-green/40 text-hue-green" : "border-line text-soft";
 };
 
-export const trustedByHand = (one: Wired) => one.id.endsWith("codex");
+export const trustedByHand = (one: Pick<Wired, "id">) => one.id.endsWith("codex");
 
 const asks = (one: Wired, at: string): string =>
   [fill("hooksAsk", at), ...(one.id.endsWith("claude-code") ? [t("hooksAskPlugin")] : [])].join(

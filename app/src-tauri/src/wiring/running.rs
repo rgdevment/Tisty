@@ -306,6 +306,13 @@ pub fn repointed(
     Some(now)
 }
 
+impl Run {
+    pub fn standing<'a>(&self, text: &'a str) -> Option<&'a str> {
+        let alone = list(text, self.root.as_deref(), self.event) == Some(self.list);
+        alone.then(|| text.get(self.span.0..self.span.1)).flatten()
+    }
+}
+
 pub fn taken_out(text: &str, run: &Run) -> Option<String> {
     match (run.only_in_list, &run.root) {
         (true, Some(root)) => json::unset(text, root, run.event),

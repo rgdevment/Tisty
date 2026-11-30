@@ -1016,6 +1016,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::freeing::free_space,
         answers::wired::wiring,
         answers::wired::wiring_watched,
+        answers::wired::hooks_round,
         answers::wired::wiring_known,
         answers::wired::wsl_distros,
         answers::wired::wsl_seen,

@@ -1,0 +1,1096 @@
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use serde_json::{Value, json};
+
+use super::*;
+use crate::wiring::hooks::with;
+use crate::wiring::places::Os;
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+enum Release {
+    V149,
+    V150,
+    Rc1,
+    V1510,
+    V1511,
+    V1512,
+}
+
+const OLDER: [Release; 5] = [
+    Release::V149,
+    Release::V150,
+    Release::Rc1,
+    Release::V1510,
+    Release::V1511,
+];
+
+const SIX_KINDS: [Kind; 6] = [
+    Kind::Claude,
+    Kind::Cursor,
+    Kind::Gemini,
+    Kind::Copilot,
+    Kind::Codex,
+    Kind::Antigravity,
+];
+
+const OLD_CURSOR_PROSE: &str = r"\.(md|markdown|txt|rst|adoc|org)";
+const NEW_CURSOR_PROSE: &str = concat!(
+    r"(\.([mM][dD]|[mM][aA][rR][kK][dD][oO][wW][nN]|[tT][xX][tT]|[rR][sS][tT]|[aA][dD][oO][cC]|[oO][rR][gG])",
+    r"|\b([hH][aA][nN][dD][oO][fF][fF]|[nN][oO][tT][eE][sS]|[tT][oO][dD][oO]|[pP][lL][aA][nN]|[pP][rR][oO][mM][pP][tT]|[bB][rR][iI][eE][fF])\b)"
+);
+
+const PERSON_GROUP: &str = r#"{ "hooks": [ { "type": "command", "command": "say done" } ] }"#;
+const PERSON_FLAT: &str = r#"{ "type": "command", "command": "say done" }"#;
+
+type Spec = (&'static str, Option<&'static str>, &'static str, bool);
+type Els = Vec<(String, String)>;
+
+struct Ground {
+    named: &'static str,
+    place: Place,
+}
+
+fn ground(named: &'static str, os: Os, distro: Option<&str>, command: &str) -> Ground {
+    Ground {
+        named,
+        place: Place {
+            distro: distro.map(str::to_string),
+            os,
+            home: Path::new("/h").to_path_buf(),
+            config: Path::new("/h/.config").to_path_buf(),
+            dsh: Path::new("/h/.dsh").to_path_buf(),
+            appdata: None,
+            local: None,
+            bins: Vec::new(),
+            command: command.to_string(),
+            open: true,
+            packaged: false,
+            mount: String::new(),
+        },
+    }
+}
+
+fn grounds() -> Vec<Ground> {
+    vec![
+        ground("posix", Os::Linux, None, "/opt/tisty/tisty"),
+        ground("posix apostrophe", Os::Macos, None, "/Users/o'neil/tisty"),
+        ground(
+            "windows",
+            Os::Windows,
+            None,
+            r"C:\Users\A B\AppData\Local\Programs\Tisty\tisty.exe",
+        ),
+        ground(
+            "windows apostrophe",
+            Os::Windows,
+            None,
+            r"C:\Users\O'Neil\tisty.exe",
+        ),
+        ground("wsl", Os::Windows, Some("Ubuntu"), "/usr/bin/tisty"),
+    ]
+}
+
+fn posix() -> Ground {
+    ground("posix", Os::Linux, None, "/opt/tisty/tisty")
+}
+
+fn windows_ground() -> Ground {
+    ground(
+        "windows",
+        Os::Windows,
+        None,
+        r"C:\Users\A B\AppData\Local\Programs\Tisty\tisty.exe",
+    )
+}
+
+fn kinds_of(release: Release) -> &'static [Kind] {
+    match release < Release::Rc1 {
+        true => &SIX_KINDS[..4],
+        false => &SIX_KINDS,
+    }
+}
+
+fn client(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Claude => "claude-code",
+        Kind::Cursor => "cursor",
+        Kind::Gemini => "gemini-cli",
+        Kind::Copilot => "copilot",
+        Kind::Codex => "codex",
+        Kind::Antigravity => "antigravity",
+        _ => unreachable!(),
+    }
+}
+
+fn root(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Antigravity => "tisty",
+        _ => "hooks",
+    }
+}
+
+fn specs(kind: Kind, release: Release) -> Vec<Spec> {
+    let prose = match release >= Release::V1512 {
+        true => NEW_CURSOR_PROSE,
+        false => OLD_CURSOR_PROSE,
+    };
+    let (gemini, copilot) = match release >= Release::V1512 {
+        true => (
+            "^(write_file|run_shell_command)$",
+            "create|bash|powershell|shell",
+        ),
+        false => ("^write_file$", "create"),
+    };
+    let (mut all, before, shell): (Vec<Spec>, Vec<Spec>, Spec) = match kind {
+        Kind::Claude => (
+            vec![
+                ("SessionStart", None, "start", true),
+                (
+                    "PostToolUse",
+                    Some("Edit|Write|MultiEdit|NotebookEdit"),
+                    "tool",
+                    true,
+                ),
+                (
+                    "PostToolUse",
+                    Some("^(mcp__(tisty|plugin_tisty_tisty)__|MCP:)"),
+                    "tool",
+                    true,
+                ),
+                ("Stop", None, "stop", true),
+            ],
+            vec![(
+                "PreToolUse",
+                Some("^(Write|Bash|PowerShell|mcp__ccd_session__start_session)$"),
+                "before",
+                true,
+            )],
+            ("PostToolUse", Some("^(Bash|PowerShell)$"), "shell", true),
+        ),
+        Kind::Cursor => (
+            vec![
+                ("sessionStart", None, "start", false),
+                ("afterFileEdit", None, "edit", false),
+                ("afterMCPExecution", None, "tool", false),
+                ("stop", None, "stop", false),
+            ],
+            vec![
+                ("preToolUse", Some("Write"), "before", false),
+                ("beforeShellExecution", Some(prose), "before", false),
+            ],
+            ("afterShellExecution", None, "shell", false),
+        ),
+        Kind::Gemini => (
+            vec![
+                ("SessionStart", Some("*"), "start", true),
+                ("AfterTool", Some("^(write_file|replace)$"), "tool", true),
+                ("AfterTool", Some("^mcp_tisty_"), "tool", true),
+                ("AfterAgent", None, "stop", true),
+            ],
+            vec![("BeforeTool", Some(gemini), "before", true)],
+            ("AfterTool", Some("^run_shell_command$"), "shell", true),
+        ),
+        Kind::Copilot => (
+            vec![
+                ("sessionStart", None, "start", false),
+                (
+                    "postToolUse",
+                    Some("create|edit|apply_patch|str_replace_editor"),
+                    "tool",
+                    false,
+                ),
+                ("postToolUse", Some("tisty-.*"), "tool", false),
+                ("agentStop", None, "stop", false),
+            ],
+            vec![("preToolUse", Some(copilot), "before", false)],
+            ("postToolUse", Some("bash|powershell|shell"), "shell", false),
+        ),
+        Kind::Codex => (
+            vec![
+                ("SessionStart", None, "start", true),
+                ("PostToolUse", Some("^apply_patch$"), "tool", true),
+                ("PostToolUse", Some("^mcp__tisty__"), "tool", true),
+                ("Stop", None, "stop", true),
+            ],
+            vec![("PreToolUse", Some("^(Bash|apply_patch)$"), "before", true)],
+            ("PostToolUse", Some("^Bash$"), "shell", true),
+        ),
+        Kind::Antigravity => (
+            vec![
+                ("SessionStart", None, "start", false),
+                (
+                    "PostToolUse",
+                    Some("^(write_to_file|replace_file_content|multi_replace_file_content)$"),
+                    "tool",
+                    true,
+                ),
+                ("PostToolUse", Some("^mcp_tisty_"), "tool", true),
+                ("Stop", None, "stop", false),
+            ],
+            vec![(
+                "PreToolUse",
+                Some("^(write_to_file|run_command)$"),
+                "before",
+                true,
+            )],
+            ("PostToolUse", Some("^run_command$"), "shell", true),
+        ),
+        _ => unreachable!(),
+    };
+    if release >= Release::V150 {
+        all.extend(before);
+    }
+    if release >= Release::V1510 {
+        all.push(shell);
+    }
+    all
+}
+
+fn seconds(moment: &str) -> u64 {
+    match moment {
+        "start" => 15,
+        "before" => 3,
+        _ => 5,
+    }
+}
+
+fn quoted(kind: Kind, command: &str, windows: bool, old_quote: bool) -> String {
+    match (windows, kind) {
+        (true, Kind::Codex) => format!("\"{command}\""),
+        (true, Kind::Antigravity) if !old_quote => format!("\"{command}\""),
+        (true, _) => format!("& '{}'", command.replace('\'', "''")),
+        (false, _) => format!("'{}'", command.replace('\'', "'\\''")),
+    }
+}
+
+fn run(kind: Kind, moment: &str, command: &str, windows: bool, old_quote: bool) -> Value {
+    let secs = seconds(moment);
+    let args = ["hook", client(kind), moment];
+    let said = format!(
+        "{} hook {} {moment}",
+        quoted(kind, command, windows, old_quote),
+        client(kind)
+    );
+    match kind {
+        Kind::Claude => json!({
+            "type": "command", "command": command, "args": args, "timeout": secs
+        }),
+        Kind::Cursor => json!({ "command": said, "timeout": secs }),
+        Kind::Gemini => json!({
+            "name": format!("tisty-{moment}"), "type": "command",
+            "command": said, "timeout": secs * 1_000
+        }),
+        Kind::Copilot if moment == "before" => {
+            let mut run = json!({ "type": "command", "timeoutSec": secs });
+            match windows {
+                true => run["powershell"] = json!(format!("{said}; exit 0")),
+                false => run["bash"] = json!(format!("{said} || true")),
+            }
+            run
+        }
+        Kind::Copilot => json!({
+            "type": "command", "exec": command, "args": args, "timeoutSec": secs
+        }),
+        _ => json!({ "type": "command", "command": said, "timeout": secs }),
+    }
+}
+
+fn element(kind: Kind, spec: Spec, command: &str, windows: bool, old_quote: bool) -> Value {
+    let (_, matcher, moment, grouped) = spec;
+    let mut said = run(kind, moment, command, windows, old_quote);
+    if kind == Kind::Cursor && moment == "stop" {
+        said["loop_limit"] = Value::Null;
+    }
+    match (grouped, matcher) {
+        (true, Some(matcher)) => json!({ "matcher": matcher, "hooks": [said] }),
+        (true, None) => json!({ "hooks": [said] }),
+        (false, Some(matcher)) => {
+            said["matcher"] = json!(matcher);
+            said
+        }
+        (false, None) => said,
+    }
+}
+
+fn written(kind: Kind, release: Release, command: &str, windows: bool) -> Els {
+    written_quoted(kind, release, command, windows, release < Release::V1511)
+}
+
+fn written_quoted(
+    kind: Kind,
+    release: Release,
+    command: &str,
+    windows: bool,
+    old_quote: bool,
+) -> Els {
+    specs(kind, release)
+        .into_iter()
+        .map(|spec| {
+            let said = element(kind, spec, command, windows, old_quote);
+            (spec.0.to_string(), said.to_string())
+        })
+        .collect()
+}
+
+fn written_in(kind: Kind, release: Release, ground: &Ground) -> Els {
+    written(kind, release, &ground.place.command, windows(&ground.place))
+}
+
+fn top_of(kind: Kind) -> String {
+    match kind {
+        Kind::Cursor | Kind::Copilot => "  \"version\": 1,\n".to_string(),
+        _ => String::new(),
+    }
+}
+
+fn render(kind: Kind, top: &str, els: &Els) -> String {
+    let mut events: Vec<(String, Vec<String>)> = Vec::new();
+    for (event, said) in els {
+        match events.iter_mut().find(|(name, _)| name == event) {
+            Some((_, list)) => list.push(said.clone()),
+            None => events.push((event.clone(), vec![said.clone()])),
+        }
+    }
+    let lists: Vec<String> = events
+        .iter()
+        .map(|(name, list)| format!("    \"{name}\": [\n      {}\n    ]", list.join(",\n      ")))
+        .collect();
+    format!(
+        "{{\n{top}  \"{}\": {{\n{}\n  }}\n}}\n",
+        root(kind),
+        lists.join(",\n")
+    )
+}
+
+fn file(kind: Kind, release: Release, ground: &Ground) -> String {
+    render(kind, &top_of(kind), &written_in(kind, release, ground))
+}
+
+fn laid_of(kind: Kind, text: &str) -> BTreeMap<String, Vec<String>> {
+    let doc: Value = serde_json::from_str(text).unwrap();
+    doc[root(kind)]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(event, list)| {
+            let mut all: Vec<String> = list
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(Value::to_string)
+                .collect();
+            all.sort();
+            (event.clone(), all)
+        })
+        .collect()
+}
+
+fn scratch(kind: Kind, ground: &Ground) -> String {
+    with(kind, "", &ground.place).unwrap()
+}
+
+fn tweak(els: &mut Els, at: usize, change: impl FnOnce(&mut Value)) {
+    let mut said: Value = serde_json::from_str(&els[at].1).unwrap();
+    change(&mut said);
+    els[at].1 = said.to_string();
+}
+
+fn the_run(said: &mut Value) -> &mut Value {
+    match said.get("hooks").is_some() {
+        true => &mut said["hooks"][0],
+        false => said,
+    }
+}
+
+#[test]
+fn what_the_builder_writes_for_the_current_release_is_what_tisty_writes_now() {
+    for ground in grounds() {
+        for kind in SIX_KINDS {
+            let built = file(kind, Release::V1512, &ground);
+            assert_eq!(
+                laid_of(kind, &built),
+                laid_of(kind, &scratch(kind, &ground)),
+                "{kind:?} {}",
+                ground.named
+            );
+        }
+    }
+}
+
+fn written_differs(kind: Kind, release: Release, ground: &Ground) -> bool {
+    let changed_matchers = matches!(kind, Kind::Cursor | Kind::Gemini | Kind::Copilot);
+    match release {
+        Release::V149 | Release::V150 | Release::Rc1 => true,
+        Release::V1510 => changed_matchers || (kind == Kind::Antigravity && windows(&ground.place)),
+        Release::V1511 => changed_matchers,
+        Release::V1512 => false,
+    }
+}
+
+#[test]
+fn every_older_release_that_differs_from_today_is_behind_and_comes_up_to_date() {
+    for release in OLDER {
+        for ground in grounds() {
+            for kind in kinds_of(release) {
+                let old = file(*kind, release, &ground);
+                let named = format!("{release:?} {kind:?} {}", ground.named);
+
+                if !written_differs(*kind, release, &ground) {
+                    assert!(!behind(*kind, &old, &ground.place), "{named}");
+                    assert_eq!(refreshed(*kind, &old, &ground.place), None, "{named}");
+                    continue;
+                }
+                assert!(behind(*kind, &old, &ground.place), "{named}");
+                let now = refreshed(*kind, &old, &ground.place).expect(&named);
+
+                assert_eq!(
+                    laid_of(*kind, &now),
+                    laid_of(*kind, &scratch(*kind, &ground)),
+                    "{named}"
+                );
+                assert!(!behind(*kind, &now, &ground.place), "{named}");
+                assert_eq!(refreshed(*kind, &now, &ground.place), None, "{named}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_current_table_exactly_as_written_is_not_behind() {
+    for ground in grounds() {
+        for kind in SIX_KINDS {
+            let named = format!("{kind:?} {}", ground.named);
+            let built = file(kind, Release::V1512, &ground);
+            let own = scratch(kind, &ground);
+
+            for text in [built, own] {
+                assert!(!behind(kind, &text, &ground.place), "{named}");
+                assert_eq!(refreshed(kind, &text, &ground.place), None, "{named}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_current_table_written_twice_is_behind_and_comes_back_as_one_copy() {
+    for ground in grounds() {
+        for kind in SIX_KINDS {
+            let mut twice = written_in(kind, Release::V1512, &ground);
+            twice.extend(written_in(kind, Release::V1512, &ground));
+            let text = render(kind, &top_of(kind), &twice);
+            let named = format!("{kind:?} {}", ground.named);
+
+            assert!(behind(kind, &text, &ground.place), "{named}");
+            let now = refreshed(kind, &text, &ground.place).expect(&named);
+
+            assert_eq!(
+                laid_of(kind, &now),
+                laid_of(kind, &scratch(kind, &ground)),
+                "{named}"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_older_release_written_twice_is_behind_and_comes_back_as_one_current_copy() {
+    let ground = posix();
+    for release in OLDER {
+        for kind in kinds_of(release) {
+            let mut twice = written_in(*kind, release, &ground);
+            twice.extend(written_in(*kind, release, &ground));
+            let text = render(*kind, &top_of(*kind), &twice);
+            let named = format!("{release:?} {kind:?}");
+
+            assert!(behind(*kind, &text, &ground.place), "{named}");
+            let now = refreshed(*kind, &text, &ground.place).expect(&named);
+
+            assert_eq!(
+                laid_of(*kind, &now),
+                laid_of(*kind, &scratch(*kind, &ground)),
+                "{named}"
+            );
+        }
+    }
+}
+
+#[test]
+fn one_entry_written_twice_among_the_rest_is_behind_but_not_an_extra_one_of_another_kind() {
+    let ground = posix();
+    for kind in SIX_KINDS {
+        let mut els = written_in(kind, Release::V1512, &ground);
+        let again = els[0].clone();
+        els.push(again);
+        let text = render(kind, &top_of(kind), &els);
+
+        assert!(behind(kind, &text, &ground.place), "{kind:?}");
+        assert_eq!(
+            laid_of(kind, &refreshed(kind, &text, &ground.place).unwrap()),
+            laid_of(kind, &scratch(kind, &ground)),
+            "{kind:?}"
+        );
+    }
+}
+
+fn person_in(kind: Kind) -> (String, Els, &'static str) {
+    if kind == Kind::Antigravity {
+        let top = "  \"mine\": { \"Stop\": [ { \"command\": \"say done\" } ] },\n".to_string();
+        return (top, Vec::new(), "{ \"command\": \"say done\" }");
+    }
+    let flat = matches!(kind, Kind::Cursor | Kind::Copilot);
+    let raw = match flat {
+        true => PERSON_FLAT,
+        false => PERSON_GROUP,
+    };
+    let event = specs(kind, Release::V150)
+        .into_iter()
+        .find(|spec| spec.2 == "stop")
+        .unwrap()
+        .0;
+    let top = format!("{}  \"model\": \"opus\",\n", top_of(kind));
+    (top, vec![(event.to_string(), raw.to_string())], raw)
+}
+
+#[test]
+fn what_the_person_had_stays_byte_for_byte_when_the_tisty_entries_are_refreshed() {
+    for release in [Release::V149, Release::Rc1] {
+        for ground in [posix(), windows_ground()] {
+            for kind in kinds_of(release) {
+                let (top, mut els, raw) = person_in(*kind);
+                els.extend(written_in(*kind, release, &ground));
+                let old = render(*kind, &top, &els);
+                let named = format!("{release:?} {kind:?} {}", ground.named);
+
+                assert!(behind(*kind, &old, &ground.place), "{named}");
+                let now = refreshed(*kind, &old, &ground.place).expect(&named);
+
+                assert!(now.starts_with(&format!("{{\n{top}")), "{named}\n{now}");
+                assert_eq!(now.matches("say done").count(), 1, "{named}\n{now}");
+                assert!(now.contains(raw), "{named}\n{now}");
+                let mut laid = laid_of(*kind, &now);
+                let person = serde_json::from_str::<Value>(raw).unwrap().to_string();
+                for list in laid.values_mut() {
+                    list.retain(|one| *one != person);
+                }
+                laid.retain(|_, list| !list.is_empty());
+                assert_eq!(laid, laid_of(*kind, &scratch(*kind, &ground)), "{named}");
+                assert!(!behind(*kind, &now, &ground.place), "{named}");
+            }
+        }
+    }
+}
+
+#[test]
+fn another_key_of_the_file_never_moves() {
+    let ground = posix();
+    let top = "  \"env\": {   \"A\":   1 },\n  \"model\":\"opus\",\n";
+    let old = render(
+        Kind::Claude,
+        top,
+        &written_in(Kind::Claude, Release::V150, &ground),
+    );
+
+    let now = refreshed(Kind::Claude, &old, &ground.place).unwrap();
+
+    assert!(now.starts_with(&format!("{{\n{top}")), "{now}");
+}
+
+#[test]
+fn a_file_with_no_tisty_entry_is_never_behind() {
+    let theirs = [
+        "",
+        "   ",
+        "not json",
+        "{}",
+        "[]",
+        "{ \"hooks\": {} }",
+        "{ \"hooks\": { \"Stop\": [] } }",
+        "{ \"tisty\": {} }",
+        "{ \"hooks\": { \"Stop\": [ { \"hooks\": [ { \"type\": \"command\", \"command\": \"say done\" } ] } ] } }",
+        "{ \"hooks\": { \"stop\": [ { \"command\": \"echo tisty hook cursor\" } ] } }",
+    ];
+    let ground = posix();
+    for kind in SIX_KINDS {
+        for text in theirs {
+            assert!(!behind(kind, text, &ground.place), "{kind:?} {text}");
+            assert_eq!(refreshed(kind, text, &ground.place), None, "{kind:?}");
+        }
+    }
+}
+
+#[test]
+fn entries_of_other_agents_in_the_same_file_are_not_taken_for_this_ones() {
+    let ground = posix();
+    let gemini = file(Kind::Gemini, Release::V1510, &ground);
+    for kind in [Kind::Claude, Kind::Cursor, Kind::Copilot, Kind::Codex] {
+        assert!(!behind(kind, &gemini, &ground.place), "{kind:?}");
+    }
+}
+
+#[test]
+fn antigravity_on_windows_counts_with_either_quoting_for_every_past_snapshot() {
+    let ground = windows_ground();
+    let command = &ground.place.command;
+    for (release, old_quote) in [
+        (Release::Rc1, true),
+        (Release::Rc1, false),
+        (Release::V1510, true),
+    ] {
+        {
+            let els = written_quoted(Kind::Antigravity, release, command, true, old_quote);
+            let text = render(Kind::Antigravity, "", &els);
+            let named = format!("{release:?} old_quote={old_quote}");
+
+            assert!(behind(Kind::Antigravity, &text, &ground.place), "{named}");
+            assert_eq!(
+                laid_of(
+                    Kind::Antigravity,
+                    &refreshed(Kind::Antigravity, &text, &ground.place).unwrap()
+                ),
+                laid_of(Kind::Antigravity, &scratch(Kind::Antigravity, &ground)),
+                "{named}"
+            );
+        }
+    }
+}
+
+#[test]
+fn antigravity_with_the_moments_of_today_is_behind_only_while_it_is_quoted_the_old_way() {
+    let ground = windows_ground();
+    let command = &ground.place.command;
+    for (old_quote, expected) in [(true, true), (false, false)] {
+        let els = written_quoted(Kind::Antigravity, Release::V1512, command, true, old_quote);
+        let text = render(Kind::Antigravity, "", &els);
+
+        assert_eq!(
+            behind(Kind::Antigravity, &text, &ground.place),
+            expected,
+            "old_quote={old_quote}"
+        );
+    }
+}
+
+#[test]
+fn antigravity_quoted_both_ways_in_one_file_is_not_behind() {
+    let ground = windows_ground();
+    let mut els = written(
+        Kind::Antigravity,
+        Release::V1511,
+        &ground.place.command,
+        true,
+    );
+    let old = written(
+        Kind::Antigravity,
+        Release::V1510,
+        &ground.place.command,
+        true,
+    );
+    els[0] = old[0].clone();
+    let text = render(Kind::Antigravity, "", &els);
+
+    assert!(!behind(Kind::Antigravity, &text, &ground.place));
+}
+
+fn kinds_with_groups(kind: Kind) -> bool {
+    !matches!(kind, Kind::Cursor | Kind::Copilot)
+}
+
+fn retouches(kind: Kind, ground: &Ground) -> Vec<(&'static str, Els)> {
+    let base = || written_in(kind, Release::Rc1, ground);
+    let other = |release| written(kind, release, "/other/tisty", false);
+    let mut all: Vec<(&'static str, Els)> = Vec::new();
+
+    let mut extra = base();
+    tweak(&mut extra, 0, |said| {
+        the_run(said)["note"] = json!(true);
+    });
+    all.push(("an extra field", extra));
+
+    let mut timeout = base();
+    tweak(&mut timeout, 0, |said| {
+        let one = the_run(said);
+        let key = ["timeout", "timeoutSec"]
+            .into_iter()
+            .find(|key| one.get(key).is_some())
+            .unwrap();
+        one[key] = json!(99);
+    });
+    all.push(("a changed timeout", timeout));
+
+    let mut matcher = base();
+    let at = matcher
+        .iter()
+        .position(|(_, said)| said.contains("\"matcher\""))
+        .unwrap();
+    tweak(&mut matcher, at, |said| {
+        let was = said["matcher"].as_str().unwrap().to_string();
+        said["matcher"] = json!(format!("{was}|Other"));
+    });
+    all.push(("a changed matcher", matcher));
+
+    let mut without_matcher = base();
+    let at = without_matcher
+        .iter()
+        .position(|(_, said)| said.contains("\"matcher\""))
+        .unwrap();
+    tweak(&mut without_matcher, at, |said| {
+        said.as_object_mut().unwrap().remove("matcher");
+    });
+    all.push(("a matcher taken out", without_matcher));
+
+    let mut commented = base();
+    commented[0].1 = commented[0].1.replacen('{', "{ /* mine */ ", 1);
+    all.push(("a comment inside the entry", commented));
+
+    let mut line_comment = base();
+    line_comment[1].1 = line_comment[1].1.replacen(',', ", /* mine */", 1);
+    all.push(("a comment between fields", line_comment));
+
+    if kinds_with_groups(kind) {
+        let mut shared = base();
+        let at = shared
+            .iter()
+            .position(|(_, said)| said.contains("\"hooks\""))
+            .unwrap();
+        tweak(&mut shared, at, |said| {
+            let mine = json!({ "type": "command", "command": "say done" });
+            said["hooks"].as_array_mut().unwrap().push(mine);
+        });
+        all.push(("a group shared with a hook of the person's", shared));
+
+        let mut before_theirs = base();
+        let at = before_theirs
+            .iter()
+            .position(|(_, said)| said.contains("\"hooks\""))
+            .unwrap();
+        tweak(&mut before_theirs, at, |said| {
+            let mine = json!({ "type": "command", "command": "say done" });
+            said["hooks"].as_array_mut().unwrap().insert(0, mine);
+        });
+        all.push(("a group with theirs ahead of ours", before_theirs));
+    }
+
+    let mut subset = base();
+    subset.remove(0);
+    all.push(("one entry fewer", subset));
+
+    let mut single = base();
+    single.truncate(1);
+    all.push(("a single entry of the snapshot", single));
+
+    all.push(("every entry of another Tisty", other(Release::Rc1)));
+
+    let mut mixed_tisty = base();
+    mixed_tisty[0] = other(Release::Rc1).remove(0);
+    all.push(("one entry of another Tisty", mixed_tisty));
+
+    let mut mixed_releases = written_in(kind, Release::V149, ground);
+    let shell = written_in(kind, Release::V1510, ground).pop().unwrap();
+    mixed_releases.push(shell);
+    all.push(("v1.49 entries with a v1.51 shell entry", mixed_releases));
+
+    let mut unknown = base();
+    let first = unknown[0].clone();
+    unknown.push(first);
+    tweak(&mut unknown, 0, |said| {
+        let one = the_run(said);
+        match one.get("args") {
+            Some(_) => one["args"] = json!(["hook", client(kind), "later"]),
+            None => {
+                let line = one["command"].as_str().unwrap().replace(" start", " later");
+                one["command"] = json!(line);
+            }
+        }
+    });
+    all.push(("a moment no release wrote", unknown));
+
+    all
+}
+
+#[test]
+fn a_file_retouched_in_any_way_is_left_alone() {
+    for ground in [posix(), windows_ground()] {
+        for kind in SIX_KINDS {
+            let control = file(kind, Release::Rc1, &ground);
+            assert!(behind(kind, &control, &ground.place), "control {kind:?}");
+
+            for (named, els) in retouches(kind, &ground) {
+                let text = render(kind, &top_of(kind), &els);
+                let said = format!("{named} / {kind:?} / {}", ground.named);
+
+                assert!(!behind(kind, &text, &ground.place), "{said}\n{text}");
+                assert_eq!(refreshed(kind, &text, &ground.place), None, "{said}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_retouch_in_the_current_table_is_left_alone_too() {
+    let ground = posix();
+    for kind in SIX_KINDS {
+        let mut els = written_in(kind, Release::V1512, &ground);
+        tweak(&mut els, 0, |said| {
+            the_run(said)["note"] = json!(true);
+        });
+        let text = render(kind, &top_of(kind), &els);
+
+        assert!(!behind(kind, &text, &ground.place), "{kind:?}");
+        assert_eq!(refreshed(kind, &text, &ground.place), None, "{kind:?}");
+    }
+}
+
+#[test]
+fn codex_and_antigravity_never_wrote_the_first_release_so_it_is_not_taken_for_theirs() {
+    let ground = windows_ground();
+    for kind in [Kind::Codex, Kind::Antigravity] {
+        let old = file(kind, Release::V149, &ground);
+
+        assert!(!behind(kind, &old, &ground.place), "{kind:?}");
+        assert_eq!(refreshed(kind, &old, &ground.place), None, "{kind:?}");
+    }
+}
+
+#[test]
+fn a_file_that_cannot_take_the_current_table_is_left_as_it_is() {
+    let ground = posix();
+    let mut els = written_in(Kind::Claude, Release::V1510, &ground);
+    els.push(("Stop".to_string(), "{ \"hooks\": [ ".to_string()));
+    let broken = render(Kind::Claude, "", &els);
+    assert_eq!(refreshed(Kind::Claude, &broken, &ground.place), None);
+
+    let not_list = "{ \"hooks\": { \"Stop\": 3 } }";
+    assert_eq!(refreshed(Kind::Claude, not_list, &ground.place), None);
+}
+
+fn ordered_of(kind: Kind, text: &str) -> BTreeMap<String, Vec<String>> {
+    let doc: Value = serde_json::from_str(text).unwrap();
+    doc[root(kind)]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(event, list)| {
+            let all = list.as_array().unwrap().iter().map(Value::to_string);
+            (event.clone(), all.collect())
+        })
+        .collect()
+}
+
+fn normal(said: &str) -> String {
+    serde_json::from_str::<Value>(said).unwrap().to_string()
+}
+
+fn current_texts(kind: Kind, ground: &Ground) -> Vec<String> {
+    written_in(kind, Release::V1512, ground)
+        .into_iter()
+        .map(|(_, said)| said)
+        .collect()
+}
+
+fn first_copies(all: &[String], current: &[String]) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::new();
+    for one in all.iter().filter(|one| current.contains(one)) {
+        if !kept.contains(one) {
+            kept.push(one.clone());
+        }
+    }
+    kept
+}
+
+fn with_a_root_after(text: &str, name: &str, said: &str) -> String {
+    let open = text.trim_end().strip_suffix('}').unwrap().trim_end();
+    format!("{open},\n  \"{name}\": {said}\n}}\n")
+}
+
+#[test]
+fn a_codex_install_without_shell_keeps_every_entry_in_its_place_and_only_the_shell_is_appended() {
+    for ground in [posix(), windows_ground()] {
+        let mut els: Els = vec![("SessionStart".to_string(), PERSON_GROUP.to_string())];
+        els.extend(written_in(Kind::Codex, Release::Rc1, &ground));
+        els.push(("PostToolUse".to_string(), PERSON_GROUP.to_string()));
+        let old = render(Kind::Codex, "", &els);
+        assert!(behind(Kind::Codex, &old, &ground.place), "{}", ground.named);
+
+        let now = refreshed(Kind::Codex, &old, &ground.place).unwrap();
+
+        let before = ordered_of(Kind::Codex, &old);
+        let after = ordered_of(Kind::Codex, &now);
+        for (event, list) in &before {
+            assert_eq!(&after[event][..list.len()], list.as_slice(), "{event}");
+        }
+        let added: Vec<(&String, &String)> = after
+            .iter()
+            .flat_map(|(event, list)| list.iter().map(move |one| (event, one)))
+            .filter(|(event, one)| !before[*event].contains(one))
+            .collect();
+        assert_eq!(added.len(), 1, "{added:?}");
+        assert_eq!(added[0].0, "PostToolUse");
+        assert!(added[0].1.contains("^Bash$"), "{}", added[0].1);
+        assert_eq!(after["PostToolUse"].last(), Some(added[0].1));
+        let kept = before["PostToolUse"].len();
+        assert_eq!(after["PostToolUse"].len(), kept + 1);
+        assert_eq!(after["PostToolUse"][kept - 1], normal(PERSON_GROUP));
+        assert!(!behind(Kind::Codex, &now, &ground.place));
+    }
+}
+
+#[test]
+fn entries_already_as_today_keep_their_text_and_order_and_the_rest_is_cut_and_appended() {
+    for release in OLDER {
+        for ground in grounds() {
+            for kind in kinds_of(release) {
+                if !written_differs(*kind, release, &ground) {
+                    continue;
+                }
+                let named = format!("{release:?} {kind:?} {}", ground.named);
+                let old = file(*kind, release, &ground);
+                let now = refreshed(*kind, &old, &ground.place).expect(&named);
+                let current = current_texts(*kind, &ground);
+                let from = ordered_of(*kind, &old);
+                let to = ordered_of(*kind, &now);
+
+                for (event, list) in &from {
+                    let kept = first_copies(list, &current);
+                    assert!(to[event].starts_with(&kept), "{named} {event}");
+                    for one in list.iter().filter(|one| !current.contains(one)) {
+                        assert!(!now.contains(one.as_str()), "{named} stale {one}");
+                    }
+                }
+                assert_eq!(
+                    laid_of(*kind, &now),
+                    laid_of(*kind, &scratch(*kind, &ground)),
+                    "{named}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn the_entries_that_were_stale_are_replaced_at_the_end_of_their_lists() {
+    let ground = posix();
+    for (kind, event) in [
+        (Kind::Cursor, "beforeShellExecution"),
+        (Kind::Gemini, "BeforeTool"),
+        (Kind::Copilot, "preToolUse"),
+    ] {
+        let old = file(kind, Release::V1511, &ground);
+        let stale = ordered_of(kind, &old)[event].clone();
+
+        let now = refreshed(kind, &old, &ground.place).unwrap();
+
+        let list = &ordered_of(kind, &now)[event];
+        let today = current_texts(kind, &ground);
+        assert!(
+            stale.iter().all(|one| !now.contains(one.as_str())),
+            "{kind:?}"
+        );
+        assert!(today.contains(list.last().unwrap()), "{kind:?}");
+        assert!(list.last().unwrap().contains("before"), "{kind:?}");
+    }
+}
+
+#[test]
+fn a_stale_entry_ahead_of_current_ones_is_cut_and_the_current_ones_stay() {
+    let ground = posix();
+    let mut els = written_in(Kind::Cursor, Release::V1511, &ground);
+    let at = els
+        .iter()
+        .position(|(event, _)| event == "beforeShellExecution")
+        .unwrap();
+    let stale = els[at].1.clone();
+    let kept: Vec<String> = els
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| *index != at)
+        .map(|(_, one)| one.1.clone())
+        .collect();
+    els.rotate_left(at);
+    let old = render(Kind::Cursor, &top_of(Kind::Cursor), &els);
+
+    let now = refreshed(Kind::Cursor, &old, &ground.place).unwrap();
+
+    for one in &kept {
+        assert!(now.contains(one.as_str()), "{one}");
+    }
+    assert!(!now.contains(&stale), "{now}");
+}
+
+#[test]
+fn copies_collapse_keeping_the_first_one_where_it_stands() {
+    let ground = posix();
+    for kind in SIX_KINDS {
+        let els = written_in(kind, Release::V1512, &ground);
+        let (event, compact) = els[0].clone();
+        let parsed = serde_json::from_str::<Value>(&compact).unwrap();
+        let pretty = serde_json::to_string_pretty(&parsed).unwrap();
+
+        let mut pretty_first = vec![(event.clone(), pretty.clone())];
+        pretty_first.extend(els.clone());
+        let old = render(kind, &top_of(kind), &pretty_first);
+        let now = refreshed(kind, &old, &ground.place).unwrap();
+        assert!(now.contains(&pretty), "{kind:?} first copy kept");
+        assert!(!now.contains(&compact), "{kind:?} second copy cut");
+        assert_eq!(ordered_of(kind, &now)[&event][0], normal(&compact));
+        assert_eq!(
+            laid_of(kind, &now),
+            laid_of(kind, &scratch(kind, &ground)),
+            "{kind:?}"
+        );
+
+        let mut compact_first = els.clone();
+        compact_first.push((event.clone(), pretty.clone()));
+        let old = render(kind, &top_of(kind), &compact_first);
+        let now = refreshed(kind, &old, &ground.place).unwrap();
+        assert!(now.contains(&compact), "{kind:?} first copy kept");
+        assert!(!now.contains(&pretty), "{kind:?} second copy cut");
+    }
+}
+
+#[test]
+fn the_antigravity_root_stays_where_it_was_in_the_file() {
+    let ground = windows_ground();
+    let theirs = "{ \"Stop\": [ { \"command\": \"say done\" } ] }";
+
+    let first = render(
+        Kind::Antigravity,
+        &format!("  \"mine\": {theirs},\n"),
+        &written_in(Kind::Antigravity, Release::Rc1, &ground),
+    );
+    let now = refreshed(Kind::Antigravity, &first, &ground.place).unwrap();
+    assert!(now.starts_with("{\n  \"mine\": "), "{now}");
+    assert!(
+        now.find("\"mine\"").unwrap() < now.find("\"tisty\"").unwrap(),
+        "{now}"
+    );
+
+    let rendered = render(
+        Kind::Antigravity,
+        "",
+        &written_in(Kind::Antigravity, Release::Rc1, &ground),
+    );
+    let last = with_a_root_after(&rendered, "mine", theirs);
+    let now = refreshed(Kind::Antigravity, &last, &ground.place).unwrap();
+    assert!(
+        now.find("\"tisty\"").unwrap() < now.find("\"mine\"").unwrap(),
+        "{now}"
+    );
+    assert!(now.contains(theirs), "{now}");
+}
+
+#[test]
+fn a_file_the_person_runs_in_a_way_of_their_own_is_never_refreshed() {
+    let ground = posix();
+    let old = render(
+        Kind::Antigravity,
+        "",
+        &written_in(Kind::Antigravity, Release::Rc1, &ground),
+    );
+    assert!(behind(Kind::Antigravity, &old, &ground.place));
+    let other = "{ \"Stop\": [ { \"command\": \"/x/tisty hook antigravity stop\" } ] }";
+    let apart = with_a_root_after(&old, "other", other);
+
+    assert!(behind(Kind::Antigravity, &apart, &ground.place));
+    assert_eq!(refreshed(Kind::Antigravity, &apart, &ground.place), None);
+}

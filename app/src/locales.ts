@@ -3869,6 +3869,10 @@ const en = {
   amissMixed: "{name} agents, or their hooks, can no longer find Tisty",
   amissWhy: "The Tisty they point to is no longer on this computer.",
   amissSee: "See and fix",
+  hooksRefreshedOne: "Tisty brought its hooks in {name} up to date",
+  hooksRefreshedMany: "Tisty brought its hooks in {name} agents up to date",
+  hooksRefreshedWhy:
+    "They were as an older Tisty left them. Any you changed by hand stay as they were.",
   amissDot: "Some agents need fixing",
   tileAgentsFix: "{name} to fix",
   tileSyncOff: "Off",
@@ -7837,6 +7841,10 @@ const es: Catalog = {
   amissMixed: "{name} agentes, o sus hooks, ya no encuentran Tisty",
   amissWhy: "El Tisty al que apuntan ya no está en este equipo.",
   amissSee: "Ver y corregir",
+  hooksRefreshedOne: "Tisty puso al día sus hooks en {name}",
+  hooksRefreshedMany: "Tisty puso al día sus hooks en {name} agentes",
+  hooksRefreshedWhy:
+    "Estaban como los dejó una versión anterior de Tisty. Los que cambiaste a mano siguen igual.",
   amissDot: "Hay agentes por corregir",
   tileAgentsFix: "{name} por corregir",
   tileSyncOff: "Desactivada",

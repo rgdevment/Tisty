@@ -257,3 +257,7 @@ impl Settings {
 #[cfg(test)]
 #[path = "hook_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "hook_twice_test.rs"]
+mod twice_tests;

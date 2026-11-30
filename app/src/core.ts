@@ -1009,6 +1009,11 @@ export const seenAgents = (): Promise<Wired[]> => invoke("wiring");
 export const watchedAgents = (): Promise<{ agent: Agent; seen: Wired[] | null } | null> =>
   invoke("wiring_watched");
 export const wiringKnown = (): Promise<Wired[]> => invoke("wiring_known");
+export interface Refreshed {
+  id: string;
+  name: string;
+}
+export const hooksRound = (): Promise<Refreshed[]> => invoke("hooks_round");
 export const wslDistros = (): Promise<string[]> => invoke("wsl_distros");
 export const wslSeen = (name: string): Promise<InDistro> => invoke("wsl_seen", { name });
 export const wslWatched = (names: string[]): Promise<Wired[]> => invoke("wsl_watched", { names });

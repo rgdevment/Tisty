@@ -10,6 +10,7 @@ import type { Chosen, Lean } from "../views";
 import AgentsAmiss, { useUnheeded } from "./AgentsAmiss";
 import Coming from "./Coming";
 import { findNow, useFindKey } from "./finding";
+import HooksRefreshed from "./HooksRefreshed";
 import Knocking, { KnockDot } from "./Knocking";
 import type { Choice } from "./Menu";
 import Mode from "./Mode";
@@ -196,6 +197,7 @@ export default function Sidebar({
         </>
       )}
 
+      <HooksRefreshed shown={!folded} />
       {!folded && (
         <>
           <Knocking />

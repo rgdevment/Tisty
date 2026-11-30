@@ -55,6 +55,13 @@ impl Hooked {
         }
     }
 
+    pub fn refreshed(self, text: &str, place: &Place) -> Option<String> {
+        match self {
+            Hooked::Json(kind) => hooks::refreshed(kind, text, place),
+            Hooked::Plugin => None,
+        }
+    }
+
     pub fn without(self, text: &str) -> Option<String> {
         match self {
             Hooked::Json(kind) => hooks::without(kind, text),

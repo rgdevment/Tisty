@@ -11,16 +11,14 @@ const PLUGGED_CLIENTS: [(&str, &str); 1] = [("claude-code", "claude")];
 
 // The plugin's records are agent files, so they are read only after this computer's yes to Agents or to Tisty's skills.
 fn plugged_here(session: &Mutex<Session>) -> BTreeSet<&'static str> {
-    let data = held(session).paths.data().to_path_buf();
-    let machine = tisty_core::machine::here().unwrap_or_default();
-    plugged_with(&Ledger::open(&data, &machine), Homes::here)
+    plugged_with(&ledger_here(session), Homes::here)
 }
 
 pub(crate) fn plugged_with(
     ledger: &Ledger,
     homes: impl FnOnce() -> Option<Homes>,
 ) -> BTreeSet<&'static str> {
-    match ledger.consented() || ledger.tisty_skills() {
+    match readable(ledger) {
         true => homes().map(|homes| homes.plugged()).unwrap_or_default(),
         false => BTreeSet::new(),
     }
@@ -73,6 +71,24 @@ pub fn wiring_watched(session: tauri::State<'_, Mutex<Session>>) -> Watched {
     let agent = agent_apart(&session);
     let seen = agent.on.then(|| unasked(wiring::seen()));
     Watched { agent, seen }
+}
+
+#[tauri::command(async)]
+pub fn hooks_round(session: tauri::State<'_, Mutex<Session>>) -> Vec<wiring::Refreshed> {
+    match agent_apart(&session).on {
+        true => wiring::hooks_round(readable(&ledger_here(&session))),
+        false => Vec::new(),
+    }
+}
+
+fn readable(ledger: &Ledger) -> bool {
+    ledger.consented() || ledger.tisty_skills()
+}
+
+fn ledger_here(session: &Mutex<Session>) -> Ledger {
+    let data = held(session).paths.data().to_path_buf();
+    let machine = tisty_core::machine::here().unwrap_or_default();
+    Ledger::open(&data, &machine)
 }
 
 // The distros the person already looked into, read only while the door is open.

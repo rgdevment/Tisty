@@ -336,6 +336,48 @@ fn hook_at(client: &Client, place: &Place) -> Result<(), Stuck> {
     Writes::default().change(&at, &was, &now, place.moved_aside(&at))
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Refreshed {
+    pub id: String,
+    pub name: String,
+}
+
+pub fn hooks_round(plugin_read: bool) -> Vec<Refreshed> {
+    let Some(place) = here().filter(|place| reachable(place).is_ok()) else {
+        return Vec::new();
+    };
+    catalog::all()
+        .into_iter()
+        .filter(|client| refreshed_at(client, &place, plugin_read))
+        .map(|client| Refreshed {
+            id: client.id,
+            name: client.name,
+        })
+        .collect()
+}
+
+fn refreshed_at(client: &Client, place: &Place, plugin_read: bool) -> bool {
+    let Ok((kind, at)) = hooks_of(client, place) else {
+        return false;
+    };
+    if !client.installed(place) {
+        return false;
+    }
+    let claude = hooks::kind(&client.id) == Some(hooks::Kind::Claude);
+    if claude && (!plugin_read || unplugged(client, homes_of(place)).is_err()) {
+        return false;
+    }
+    let Ok(was) = files::text(&at) else {
+        return false;
+    };
+    let Some(now) = kind.refreshed(&was, place) else {
+        return false;
+    };
+    Writes::default()
+        .change(&at, &was, &now, place.moved_aside(&at))
+        .is_ok()
+}
+
 fn reachable(place: &Place) -> Result<(), Stuck> {
     match (place.open, place.alias_off()) {
         (false, _) => Err(Stuck::Shut),
@@ -560,3 +602,7 @@ mod tests;
 #[cfg(test)]
 #[path = "wiring_shapes_test.rs"]
 mod shapes_tests;
+
+#[cfg(test)]
+#[path = "wiring_round_test.rs"]
+mod round_tests;

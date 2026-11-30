@@ -95,7 +95,7 @@ impl Wired for Kind {
     }
 }
 
-fn run(kind: Kind, place: &Place, entry: Entry) -> Value {
+pub(super) fn run(kind: Kind, place: &Place, entry: Entry) -> Value {
     let args = ["hook", kind.client(), entry.moment];
     let named = format!("tisty-{}", entry.moment);
     kind.run_with(
