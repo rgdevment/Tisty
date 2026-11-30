@@ -486,27 +486,70 @@ fn a_codex_skill_moved_here_where_only_gemini_reads_the_shared_folder_is_not_unr
     );
 }
 
-#[test]
-fn a_codex_skill_moved_here_with_no_reader_of_the_shared_folder_is_unread() {
-    let mut room = room();
-    std::fs::remove_dir_all(room.home.join(".claude")).unwrap();
-    std::fs::remove_dir_all(room.home.join(".codex")).unwrap();
-    std::fs::remove_dir_all(room.home.join(".copilot")).unwrap();
-    std::fs::create_dir_all(room.home.join(".qwen")).unwrap();
-    room.bring(&[]);
+fn moved_codex_skill(room: &mut Room) -> Vec<Here> {
     let file = doc_here(
-        &mut room,
+        room,
         "codex",
         Kind::Skill,
         "x/SKILL.md",
         "Body.
 ",
     );
+    let mine = my_folder(room);
+    heres(&doc_moved(room, &file, mine).unwrap())
+}
+
+#[test]
+fn a_codex_skill_moved_here_with_only_a_shared_only_reader_of_the_shared_folder_is_kept() {
+    let mut room = room();
+    for gone in [".claude", ".codex", ".copilot"] {
+        std::fs::remove_dir_all(room.home.join(gone)).unwrap();
+    }
+    std::fs::create_dir_all(room.home.join(".qwen")).unwrap();
+    room.bring(&[]);
+
+    assert_eq!(moved_codex_skill(&mut room), [Here::Keeps]);
+}
+
+#[test]
+fn a_codex_skill_moved_here_with_no_reader_of_the_shared_folder_is_unread() {
+    let mut room = room();
+    for gone in [".claude", ".codex", ".copilot"] {
+        std::fs::remove_dir_all(room.home.join(gone)).unwrap();
+    }
+    room.bring(&[]);
+    assert_eq!(moved_codex_skill(&mut room), [Here::Unread]);
+
+    let mut room = room_with_only(".kiro");
+    assert_eq!(moved_codex_skill(&mut room), [Here::Unread]);
+}
+
+#[test]
+fn a_global_skill_moved_here_is_kept_for_a_shared_only_reader_alone() {
+    let mut room = room_with_only(".config/opencode");
+    let file = doc_here(
+        &mut room,
+        "global",
+        Kind::Skill,
+        "x/SKILL.md",
+        "Body.
+",
+    );
     let mine = my_folder(&room);
+    assert_eq!(
+        heres(&doc_moved(&room, &file, mine).unwrap()),
+        [Here::Keeps]
+    );
+}
 
-    let moving = doc_moved(&room, &file, mine).unwrap();
-
-    assert_eq!(heres(&moving), [Here::Unread]);
+fn room_with_only(folder: &str) -> Room {
+    let mut room = room();
+    for gone in [".claude", ".codex", ".copilot"] {
+        std::fs::remove_dir_all(room.home.join(gone)).unwrap();
+    }
+    std::fs::create_dir_all(room.home.join(folder)).unwrap();
+    room.bring(&[]);
+    room
 }
 
 #[test]

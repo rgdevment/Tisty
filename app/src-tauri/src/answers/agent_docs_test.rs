@@ -378,3 +378,108 @@ fn a_new_rule_for_cursor_or_an_unknown_agent_has_no_place() {
     }
     assert_eq!(room.session.state.docs.len(), before);
 }
+
+#[test]
+fn an_agent_of_its_own_skills_folder_is_named_like_the_others() {
+    assert_eq!(named("kiro"), "Kiro");
+    assert_eq!(named("cline"), "Cline");
+    assert_eq!(named("antigravity"), "Antigravity");
+    assert_eq!(named("opencode"), "OpenCode");
+    assert_eq!(named("claude"), assistant("claude").unwrap().name);
+    assert_eq!(named("nobody"), "nobody");
+}
+
+fn kiro_clash_card(keep: Option<bool>) -> (serde_json::Value, String) {
+    use crate::answers::agents_sync::tests::{HERE, doc_here, put};
+    let mut room = session_room();
+    std::fs::create_dir_all(room.home.join(".kiro")).unwrap();
+    room.bring(&[]);
+    let file = doc_here(
+        &mut room,
+        "global",
+        Kind::Skill,
+        "x/SKILL.md",
+        "Body.
+",
+    );
+    doc_here(
+        &mut room,
+        "global",
+        Kind::Skill,
+        "x/scripts/a.py",
+        "print(1)
+",
+    );
+    put(
+        &room.home.join(".kiro/skills/x/SKILL.md"),
+        "By hand.
+",
+    );
+    let mut ledger = Ledger::open(room.session.paths.data(), HERE);
+    ledger.let_read("kiro", true);
+    if let Some(keep) = keep {
+        ledger.keep_theirs(&room.home.join(".kiro/skills/x"), keep);
+    }
+    ledger.keep(room.session.paths.data()).unwrap();
+    let card = card_of(&room.session, Some(&room.homes), HERE, &file)
+        .unwrap()
+        .unwrap();
+    let folder = room
+        .home
+        .join(".kiro/skills/x")
+        .to_string_lossy()
+        .into_owned();
+    (serde_json::to_value(&card).unwrap(), folder)
+}
+
+fn kiro_place(card: &serde_json::Value) -> &serde_json::Value {
+    card["places"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["assistant"] == "kiro")
+        .unwrap_or_else(|| panic!("{card}"))
+}
+
+#[test]
+fn the_card_of_a_skill_meeting_a_hand_made_folder_says_whose_it_is_and_where() {
+    let (card, folder) = kiro_clash_card(None);
+    let place = kiro_place(&card);
+    assert_eq!(place["named"], "Kiro");
+    assert_eq!(place["theirs"]["kept"], false);
+    assert_eq!(
+        place["theirs"]["unit"]
+            .as_str()
+            .unwrap()
+            .replace(std::path::MAIN_SEPARATOR, "/"),
+        folder.replace(std::path::MAIN_SEPARATOR, "/")
+    );
+    assert_eq!(place["clash"], false);
+    let others: Vec<_> = card["places"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|one| one["assistant"] != "kiro")
+        .collect();
+    assert!(others.iter().all(|one| one["theirs"].is_null()), "{card}");
+}
+
+#[test]
+fn the_card_says_kept_once_the_person_kept_theirs() {
+    let (card, folder) = kiro_clash_card(Some(true));
+    let place = kiro_place(&card);
+    assert_eq!(place["theirs"]["kept"], true);
+    assert_eq!(
+        place["theirs"]["unit"]
+            .as_str()
+            .unwrap()
+            .replace(std::path::MAIN_SEPARATOR, "/"),
+        folder.replace(std::path::MAIN_SEPARATOR, "/")
+    );
+}
+
+#[test]
+fn the_card_has_no_note_once_the_person_chose_to_write_tistys() {
+    let (card, _) = kiro_clash_card(Some(false));
+    assert!(kiro_place(&card)["theirs"].is_null(), "{card}");
+}

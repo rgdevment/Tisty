@@ -33,6 +33,7 @@ const place = (said: Said, more: Partial<Place> = {}): Place => ({
   kept: [],
   heldBy: [],
   clash: false,
+  theirs: null,
   ...more,
 });
 

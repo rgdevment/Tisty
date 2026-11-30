@@ -104,6 +104,35 @@ function Outside({ hands, outside }: { hands: CardHands; outside: Place }) {
   );
 }
 
+function TheirsNotes({ hands }: { hands: CardHands }) {
+  const units = new Map<string, Place>();
+  for (const one of hands.props.doc.places)
+    if (one.theirs && !units.has(one.theirs.unit)) units.set(one.theirs.unit, one);
+  return (
+    <>
+      {[...units.entries()].map(([unit, one]) => {
+        const choose = (keep: boolean) => void hands.theirs(one, keep);
+        return (
+          <div key={unit} className="mt-3 text-[12.5px] text-hue-amber">
+            <p>{fill(one.theirs?.kept ? "agentTheirsKept" : "agentTheirsAsks", one.named)}</p>
+            <p className="text-soft">{unit}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {!one.theirs?.kept && (
+                <Action
+                  glyph="done"
+                  label={fill("agentTheirsKeep", one.named)}
+                  onClick={() => choose(true)}
+                />
+              )}
+              <Action glyph="pencil" label={t("agentTheirsWrite")} onClick={() => choose(false)} />
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 function Notices({ hands }: { hands: CardHands }) {
   const { doc } = hands.props;
   const proposal = doc.proposal;
@@ -129,8 +158,9 @@ function Notices({ hands }: { hands: CardHands }) {
           onDiscard={() => hands.discard(proposal)}
         />
       )}
+      <TheirsNotes hands={hands} />
       {doc.places
-        .filter((one) => one.said.state === "held")
+        .filter((one) => one.said.state === "held" && !one.theirs)
         .map((one) => (
           <div key={one.at} className="mt-3 text-[12.5px] text-hue-amber">
             {(one.clash || one.heldBy.length === 0) && <p>{t("agentHeldClash")}</p>}

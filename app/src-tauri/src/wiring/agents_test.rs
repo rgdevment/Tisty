@@ -496,7 +496,7 @@ fn a_computer_without_the_assistant_writes_nothing_for_it() {
     let ledger = consented();
     let gated = gated(&ledger, &docs);
     let claude = gated.gate.card_here(gated.id("a")).unwrap();
-    assert!(!lands_here(&homes, claude));
+    assert!(!lands_here(&homes, &Readers::new(), claude));
     let placed = targets(&homes, &gated.gate, &ledger);
     let names: Vec<&str> = placed
         .iter()
@@ -1320,26 +1320,207 @@ fn readers_of_a_shared_copy_lists_every_shared_only_reader_found() {
 }
 
 #[test]
-fn a_persons_global_skill_lands_for_no_shared_only_or_dedicated_reader() {
-    for folders in [
-        &[".config/opencode"][..],
-        &[".kiro"],
-        &[".cline"],
-        &[".gemini/config"],
-        &[".roo", ".qwen", ".factory"],
+fn a_persons_global_skill_lands_for_a_shared_only_reader_alone_and_it_owns_the_copy() {
+    for (folders, owner) in [
+        (&[".config/opencode"][..], "opencode"),
+        (&[".qwen"], "qwen"),
+        (&[".roo", ".qwen", ".factory"], "factory"),
     ] {
         let (tmp, homes) = home_of(folders);
+        let shared = tmp.path().join("home/.agents/skills/pdf/SKILL.md");
+        assert_eq!(
+            landings_of(&homes, GLOBAL),
+            [(owner.to_string(), shared.clone())],
+            "{folders:?}"
+        );
+        assert_eq!(readers_of(&homes, &shared, owner)[0], owner, "{folders:?}");
+    }
+}
+
+#[test]
+fn a_persons_global_skill_lands_for_no_dedicated_reader() {
+    for folder in [".kiro", ".cline", ".gemini/antigravity"] {
+        let (tmp, homes) = home_of(&[folder]);
         let landed: Vec<(String, PathBuf)> = landings_of(&homes, GLOBAL)
             .into_iter()
             .filter(|(assistant, _)| assistant != "gemini")
             .collect();
-        assert!(landed.is_empty(), "{folders:?}: {landed:?}");
-        assert!(!tmp.path().join("home/.agents").exists(), "{folders:?}");
-        assert!(
-            !tmp.path().join("home/.kiro/skills").exists(),
-            "{folders:?}"
+        assert!(landed.is_empty(), "{folder}: {landed:?}");
+        assert!(!tmp.path().join("home/.kiro/skills").exists(), "{folder}");
+        assert!(!tmp.path().join("home/.cline/skills").exists(), "{folder}");
+    }
+}
+
+#[test]
+fn a_global_skill_beside_a_classic_reader_and_a_shared_only_one_lands_once_owned_by_the_classic() {
+    let (tmp, homes) = home_of(&[".config/opencode", ".kiro", ".codex"]);
+    assert_eq!(
+        landings_of(&homes, GLOBAL),
+        [(
+            "codex".to_string(),
+            tmp.path().join("home/.agents/skills/pdf/SKILL.md")
+        )]
+    );
+}
+
+#[test]
+fn a_skill_of_the_codex_or_harness_level_lands_in_the_shared_folder_for_a_shared_only_reader_alone()
+{
+    for level in ["codex", "dsh"] {
+        let (tmp, homes) = home_of(&[".config/opencode"]);
+        assert_eq!(
+            landings_of(&homes, level),
+            [(
+                "opencode".to_string(),
+                tmp.path().join("home/.agents/skills/pdf/SKILL.md")
+            )],
+            "{level}"
         );
     }
+}
+
+#[test]
+fn a_rule_of_the_codex_level_lands_nowhere_for_a_shared_only_reader_alone() {
+    let (tmp, homes) = home_of(&[".config/opencode"]);
+    let docs = vec![(
+        "a".to_string(),
+        doc("codex", Kind::Rule, "AGENTS.md", "Rules.\n"),
+    )];
+    let ledger = consented();
+    let gated = gated(&ledger, &docs);
+    assert!(targets(&homes, &gated.gate, &ledger).is_empty());
+    assert!(!tmp.path().join("home/.codex").exists());
+    assert!(!tmp.path().join("home/.agents").exists());
+}
+
+#[test]
+fn tistys_skills_beside_a_shared_only_reader_alone_land_once_in_the_shared_folder() {
+    let (tmp, _homes, at) = shipped_in(&[".config/opencode", ".kiro"]);
+    let home = tmp.path().join("home");
+    assert_eq!(
+        at,
+        [
+            ("kiro".to_string(), home.join(".kiro/skills/tisty/SKILL.md")),
+            (
+                "opencode".to_string(),
+                home.join(".agents/skills/tisty/SKILL.md")
+            ),
+        ]
+    );
+}
+
+#[test]
+fn tistys_skills_reach_every_dedicated_reader_and_the_shared_folder_once_beside_a_shared_only_one()
+{
+    let (tmp, _homes, at) = shipped_in(&[".config/opencode", ".kiro", ".cline", ".roo"]);
+    let home = tmp.path().join("home");
+    let shared = home.join(".agents/skills/tisty/SKILL.md");
+    let in_shared: Vec<&String> = at
+        .iter()
+        .filter(|(_, file)| *file == shared)
+        .map(|(who, _)| who)
+        .collect();
+    assert_eq!(in_shared, ["opencode"], "{at:?}");
+    for (who, folder) in [("kiro", ".kiro"), ("cline", ".cline")] {
+        let own = home.join(folder).join("skills/tisty/SKILL.md");
+        assert!(at.contains(&(who.to_string(), own)), "{at:?}");
+    }
+    assert_eq!(at.len(), 3, "{at:?}");
+}
+
+#[test]
+fn owner_and_card_of_a_file_in_the_shared_folder_are_the_shared_only_reader_here() {
+    let (tmp, homes) = home_of(&[".roo", ".qwen"]);
+    let home = tmp.path().join("home");
+    let shared = home.join(".agents/skills/lint/SKILL.md");
+    let (owner, root) = owner_of(&homes, &shared).unwrap();
+    assert_eq!(owner, "qwen");
+    assert_eq!(root, homes.shared());
+    assert_eq!(
+        card_at(&homes, &shared),
+        Some(("codex", Kind::Skill, "lint/SKILL.md".to_string()))
+    );
+    assert_eq!(
+        card_at(&homes, &home.join(".agents/skills/lint/notes.md")),
+        Some(("codex", Kind::Skill, "lint/notes.md".to_string()))
+    );
+    assert_eq!(
+        card_at(&homes, &home.join(".agents/other/lint/SKILL.md")),
+        None
+    );
+}
+
+#[test]
+fn owner_and_card_of_a_file_in_the_shared_folder_are_nothing_for_a_dedicated_reader_alone() {
+    let (tmp, homes) = home_of(&[".kiro"]);
+    let shared = tmp.path().join("home/.agents/skills/lint/SKILL.md");
+    assert_eq!(owner_of(&homes, &shared), None);
+    assert_eq!(card_at(&homes, &shared), None);
+}
+
+#[test]
+fn the_classic_reader_still_owns_a_shared_file_beside_a_shared_only_one() {
+    let (tmp, homes) = home_of(&[".config/opencode", ".codex"]);
+    let shared = tmp.path().join("home/.agents/skills/lint/SKILL.md");
+    assert_eq!(owner_of(&homes, &shared).unwrap().0, "codex");
+    assert_eq!(
+        card_at(&homes, &shared),
+        Some(("codex", Kind::Skill, "lint/SKILL.md".to_string()))
+    );
+}
+
+fn shared_skill_spots(homes: &Homes) -> Vec<Spot> {
+    spots_here(homes)
+        .into_iter()
+        .filter(|one| one.kind == Kind::Skill && one.at == homes.shared().join("skills"))
+        .collect()
+}
+
+#[test]
+fn spots_here_adds_the_shared_skills_folder_for_shared_only_readers_alone() {
+    let (tmp, homes) = home_of(&[".config/opencode"]);
+    let all = shared_skill_spots(&homes);
+    let [one] = all.as_slice() else {
+        panic!("{all:?}");
+    };
+    assert_eq!(one.assistant, "codex");
+    assert_eq!(one.at, tmp.path().join("home/.agents/skills"));
+    assert!(one.name.is_empty());
+}
+
+#[test]
+fn spots_here_does_not_repeat_the_shared_skills_folder_beside_a_classic_reader() {
+    for folders in [&[".codex"][..], &[".codex", ".config/opencode"]] {
+        let (_tmp, homes) = home_of(folders);
+        let all = shared_skill_spots(&homes);
+        let [one] = all.as_slice() else {
+            panic!("{folders:?}: {all:?}");
+        };
+        assert_eq!(one.assistant, "codex", "{folders:?}");
+    }
+}
+
+#[test]
+fn spots_here_is_empty_without_agents_and_has_no_shared_folder_for_a_dedicated_reader() {
+    let (_tmp, homes) = home_of(&[]);
+    assert!(spots_here(&homes).is_empty());
+    let (_tmp, homes) = home_of(&[".kiro"]);
+    assert!(shared_skill_spots(&homes).is_empty());
+}
+
+#[test]
+fn readers_here_lists_the_shared_only_owner_only_when_no_classic_reader_is_here() {
+    let (_tmp, homes) = home_of(&[".config/opencode"]);
+    assert_eq!(readers_here(&homes, &Readers::new()), ["opencode"]);
+
+    let (_tmp, homes) = home_of(&[".kiro"]);
+    assert!(readers_here(&homes, &Readers::new()).is_empty());
+
+    let (_tmp, homes) = home_of(&[".codex", ".config/opencode"]);
+    assert_eq!(readers_here(&homes, &Readers::new()), ["codex"]);
+
+    let (_tmp, homes) = home_of(&[]);
+    assert!(readers_here(&homes, &Readers::new()).is_empty());
 }
 
 #[test]
@@ -1636,10 +1817,11 @@ fn a_codex_skill_lands_in_the_shared_folder_for_the_first_reader_when_codex_is_a
 fn a_codex_rule_has_no_landing_while_codex_is_absent_and_a_skill_none_without_any_reader() {
     let (_tmp, homes) = home_of(&[".gemini"]);
     let rule = card("codex", Kind::Rule, "AGENTS.md");
-    assert!(!lands_here(&homes, &rule));
+    assert!(!lands_here(&homes, &Readers::new(), &rule));
     let (_tmp, bare) = home_of(&[".claude"]);
     assert!(!lands_here(
         &bare,
+        &Readers::new(),
         &card("codex", Kind::Skill, "pdf/SKILL.md")
     ));
     assert_eq!(
@@ -1666,4 +1848,292 @@ fn a_skill_of_codex_or_the_harness_is_own_to_any_target_and_a_rule_only_to_its_l
     assert!(!own(&card("claude", Kind::Skill, "a/SKILL.md"), "gemini"));
     assert!(!own(&card("codex", Kind::Rule, "AGENTS.md"), "gemini"));
     assert!(own(&card("codex", Kind::Rule, "AGENTS.md"), "codex"));
+}
+
+fn readers_said_yes(ids: &[&str]) -> Ledger {
+    let mut ledger = consented();
+    for id in ids {
+        ledger.let_read(id, true);
+    }
+    ledger
+}
+
+fn skill_files(files: &[&str]) -> Vec<(String, String)> {
+    files
+        .iter()
+        .enumerate()
+        .map(|(n, name)| {
+            (
+                format!("d{n}"),
+                doc(GLOBAL, Kind::Skill, name, &format!("{name}\n")),
+            )
+        })
+        .collect()
+}
+
+type Landed = (String, PathBuf, bool);
+
+fn placed_with(homes: &Homes, ledger: &Ledger, files: &[&str]) -> Vec<Landed> {
+    let docs = skill_files(files);
+    let gated = gated(ledger, &docs);
+    let mut all: Vec<Landed> = targets(homes, &gated.gate, ledger)
+        .into_iter()
+        .map(|one| {
+            (
+                one.target.assistant.clone(),
+                one.target.at.clone(),
+                one.target.held(),
+            )
+        })
+        .collect();
+    all.sort();
+    all
+}
+
+fn reached(all: &[Landed], who: &str, at: &Path) -> bool {
+    all.iter().any(|(one, to, _)| one == who && to == at)
+}
+
+#[test]
+fn a_global_skill_reaches_a_dedicated_reader_only_with_its_yes() {
+    for (folder, id, own) in [
+        (".kiro", "kiro", ".kiro/skills/x/SKILL.md"),
+        (".cline", "cline", ".cline/skills/x/SKILL.md"),
+        (
+            ".gemini/antigravity",
+            "antigravity",
+            ".gemini/antigravity/skills/x/SKILL.md",
+        ),
+    ] {
+        let (tmp, homes) = home_of(&[folder]);
+        let at = tmp.path().join("home").join(own);
+
+        let none = placed_with(&homes, &consented(), &["x/SKILL.md"]);
+        assert!(!reached(&none, id, &at), "{folder}: {none:?}");
+
+        let mut no = consented();
+        no.let_read(id, false);
+        let not_now = placed_with(&homes, &no, &["x/SKILL.md"]);
+        assert!(!reached(&not_now, id, &at), "{folder}: {not_now:?}");
+
+        let yes = placed_with(&homes, &readers_said_yes(&[id]), &["x/SKILL.md"]);
+        assert!(reached(&yes, id, &at), "{folder}: {yes:?}");
+    }
+}
+
+#[test]
+fn the_yes_of_one_reader_does_not_open_the_folder_of_another() {
+    let (tmp, homes) = home_of(&[".kiro", ".cline"]);
+    let all = placed_with(&homes, &readers_said_yes(&["kiro"]), &["x/SKILL.md"]);
+    let kiro = tmp.path().join("home/.kiro/skills/x/SKILL.md");
+    assert!(reached(&all, "kiro", &kiro), "{all:?}");
+    assert!(!all.iter().any(|(who, _, _)| who == "cline"), "{all:?}");
+}
+
+#[test]
+fn a_yes_without_the_computers_consent_opens_nothing() {
+    let (_tmp, homes) = home_of(&[".kiro"]);
+    let mut ledger = Ledger::fresh("machine-here");
+    ledger.let_read("kiro", true);
+    let docs = skill_files(&["x/SKILL.md"]);
+    let gated = gated(&ledger, &docs);
+    assert!(gated.gate.readers().is_empty());
+    let skill = card(GLOBAL, Kind::Skill, "x/SKILL.md");
+    assert!(!lands_here(&homes, gated.gate.readers(), &skill));
+}
+
+#[test]
+fn a_reader_that_is_not_installed_gets_nothing_even_with_a_yes() {
+    let (_tmp, homes) = home_of(&[".codex"]);
+    let ledger = readers_said_yes(&["kiro", "cline"]);
+    let all = placed_with(&homes, &ledger, &["x/SKILL.md"]);
+    assert!(all.iter().all(|(who, _, _)| who == "codex"), "{all:?}");
+}
+
+#[test]
+fn a_global_skill_lands_here_for_kiro_alone_only_with_its_yes() {
+    let (_tmp, homes) = home_of(&[".kiro"]);
+    let skill = card(GLOBAL, Kind::Skill, "x/SKILL.md");
+    let said: Readers = ["kiro".to_string()].into();
+    assert!(lands_here(&homes, &said, &skill));
+    assert!(!lands_here(&homes, &Readers::new(), &skill));
+    let other: Readers = ["cline".to_string()].into();
+    assert!(!lands_here(&homes, &other, &skill));
+    let rule = card(GLOBAL, Kind::Rule, "style.md");
+    assert!(!lands_here(&homes, &said, &rule));
+}
+
+#[test]
+fn readers_here_adds_a_dedicated_reader_only_with_its_yes() {
+    let (_tmp, homes) = home_of(&[".kiro", ".cline"]);
+    let said: Readers = ["kiro".to_string()].into();
+    assert_eq!(readers_here(&homes, &said), ["kiro"]);
+    assert!(readers_here(&homes, &Readers::new()).is_empty());
+    let (_tmp, homes) = home_of(&[".codex", ".kiro"]);
+    assert_eq!(readers_here(&homes, &said), ["codex", "kiro"]);
+}
+
+#[test]
+fn tistys_skills_do_not_double_for_a_reader_that_said_yes() {
+    let (tmp, homes) = home_of(&[".kiro"]);
+    let mut ledger = readers_said_yes(&["kiro"]);
+    let gate = tistys_own(&mut ledger);
+    let at = shipped_at(&homes, &gate, &ledger);
+    assert_eq!(
+        at,
+        [(
+            "kiro".to_string(),
+            tmp.path().join("home/.kiro/skills/tisty/SKILL.md")
+        )]
+    );
+}
+
+#[test]
+fn antigravity_beside_gemini_gets_the_persons_skill_in_its_own_folder_and_owns_it() {
+    for folder in [".gemini/config", ".gemini/antigravity"] {
+        let (tmp, homes) = home_of(&[folder]);
+        let home = tmp.path().join("home");
+        let ledger = readers_said_yes(&["antigravity"]);
+        let all = placed_with(&homes, &ledger, &["x/SKILL.md"]);
+        let own = home.join(folder).join("skills/x/SKILL.md");
+        let shared = home.join(".agents/skills/x/SKILL.md");
+        assert!(reached(&all, "antigravity", &own), "{folder}: {all:?}");
+        assert!(reached(&all, "gemini", &shared), "{folder}: {all:?}");
+        assert_eq!(owner_of(&homes, &own).unwrap().0, "antigravity", "{folder}");
+        assert_eq!(owner_of(&homes, &shared).unwrap().0, "gemini", "{folder}");
+    }
+}
+
+fn kiro_with_hand_made_x() -> (tempfile::TempDir, Homes, PathBuf) {
+    let (tmp, homes) = home_of(&[".kiro"]);
+    let folder = tmp.path().join("home/.kiro/skills/x");
+    put(&folder.join("SKILL.md"), "By hand.\n");
+    put(&folder.join("extra.sh"), "echo hand\n");
+    (tmp, homes, folder)
+}
+
+#[test]
+fn a_hand_made_skill_folder_holds_every_file_of_the_persons_skill_of_the_same_name() {
+    let (_tmp, homes, folder) = kiro_with_hand_made_x();
+    let ledger = readers_said_yes(&["kiro"]);
+    let all = placed_with(&homes, &ledger, &["x/SKILL.md", "x/scripts/a.py"]);
+    let kiro: Vec<&Landed> = all.iter().filter(|(who, _, _)| who == "kiro").collect();
+    assert_eq!(kiro.len(), 2, "{all:?}");
+    assert!(
+        kiro.iter()
+            .all(|(_, at, held)| *held && at.starts_with(&folder)),
+        "{kiro:?}"
+    );
+    assert!(
+        kiro.iter()
+            .any(|(_, at, _)| *at == folder.join("scripts/a.py"))
+    );
+}
+
+#[test]
+fn a_hand_made_folder_of_kiro_holds_nothing_for_claude() {
+    let (tmp, homes, _folder) = kiro_with_hand_made_x();
+    std::fs::create_dir_all(tmp.path().join("home/.claude")).unwrap();
+    let ledger = readers_said_yes(&["kiro"]);
+    let all = placed_with(&homes, &ledger, &["x/SKILL.md"]);
+    let claude: Vec<&Landed> = all.iter().filter(|(who, _, _)| who == "claude").collect();
+    assert_eq!(claude.len(), 1, "{all:?}");
+    assert!(claude.iter().all(|(_, _, held)| !*held), "{claude:?}");
+}
+
+#[test]
+fn a_hand_made_folder_asks_then_keeps_or_gives_way_to_what_the_person_chose() {
+    let (_tmp, _homes, folder) = kiro_with_hand_made_x();
+    let skill = card(GLOBAL, Kind::Skill, "x/SKILL.md");
+    let at = folder.join("SKILL.md");
+    let mut ledger = readers_said_yes(&["kiro"]);
+
+    assert_eq!(
+        theirs_of(&ledger, &skill, &at, "kiro"),
+        Some((folder.clone(), Theirs::Asks))
+    );
+    assert_eq!(theirs_of(&ledger, &skill, &at, "claude"), None);
+    let rule = card(GLOBAL, Kind::Rule, "a.md");
+    assert_eq!(theirs_of(&ledger, &rule, &at, "kiro"), None);
+
+    ledger.keep_theirs(&folder, true);
+    assert_eq!(
+        theirs_of(&ledger, &skill, &at, "kiro"),
+        Some((folder.clone(), Theirs::Kept))
+    );
+
+    ledger.keep_theirs(&folder, false);
+    assert_eq!(theirs_of(&ledger, &skill, &at, "kiro"), None);
+}
+
+#[test]
+fn an_empty_folder_or_one_tisty_already_wrote_is_no_clash_even_when_kept() {
+    let (tmp, _homes) = home_of(&[".kiro"]);
+    let folder = tmp.path().join("home/.kiro/skills/x");
+    let at = folder.join("SKILL.md");
+    let skill = card(GLOBAL, Kind::Skill, "x/SKILL.md");
+    let mut ledger = readers_said_yes(&["kiro"]);
+    assert_eq!(theirs_of(&ledger, &skill, &at, "kiro"), None);
+
+    std::fs::create_dir_all(&folder).unwrap();
+    assert_eq!(theirs_of(&ledger, &skill, &at, "kiro"), None);
+    ledger.keep_theirs(&folder, true);
+    assert_eq!(theirs_of(&ledger, &skill, &at, "kiro"), None);
+
+    put(&folder.join("extra.sh"), "echo hand\n");
+    assert_eq!(
+        theirs_of(&ledger, &skill, &at, "kiro"),
+        Some((folder.clone(), Theirs::Kept))
+    );
+
+    ledger.applied_to(&at, ["d0".to_string()]);
+    assert_eq!(theirs_of(&ledger, &skill, &at, "kiro"), None);
+}
+
+#[test]
+fn a_folder_kept_as_theirs_stops_being_held_once_the_person_deletes_it() {
+    let (_tmp, homes, folder) = kiro_with_hand_made_x();
+    let mut ledger = readers_said_yes(&["kiro"]);
+    ledger.keep_theirs(&folder, true);
+    let held = placed_with(&homes, &ledger, &["x/SKILL.md"]);
+    assert!(
+        held.iter().any(|(who, _, held)| who == "kiro" && *held),
+        "{held:?}"
+    );
+
+    std::fs::remove_dir_all(&folder).unwrap();
+    let free = placed_with(&homes, &ledger, &["x/SKILL.md"]);
+    assert!(
+        free.iter().any(|(who, _, held)| who == "kiro" && !*held),
+        "{free:?}"
+    );
+}
+
+#[test]
+fn only_the_dedicated_agents_meet_their_own_skills() {
+    let (tmp, _homes) = home_of(&[".kiro", ".codex"]);
+    let shared = tmp.path().join("home/.agents/skills/x/SKILL.md");
+    put(&shared, "hand\n");
+    let ledger = readers_said_yes(&["kiro"]);
+    let skill = card(GLOBAL, Kind::Skill, "x/SKILL.md");
+    assert_eq!(theirs_of(&ledger, &skill, &shared, "codex"), None);
+}
+
+#[test]
+fn theirs_in_names_the_persons_global_skills_that_meet_a_hand_made_folder() {
+    let (tmp, homes, folder) = kiro_with_hand_made_x();
+    put(
+        &tmp.path().join("home/.kiro/skills/z/SKILL.md"),
+        "z by hand\n",
+    );
+    let ledger = readers_said_yes(&["kiro"]);
+    let docs = skill_files(&["x/SKILL.md", "x/scripts/a.py", "w/SKILL.md"]);
+    let gated = gated(&ledger, &docs);
+    assert_eq!(theirs_in(&homes, &gated.gate, &ledger, "kiro"), ["x"]);
+    assert!(theirs_in(&homes, &gated.gate, &ledger, "cline").is_empty());
+    assert!(theirs_in(&homes, &gated.gate, &ledger, "claude").is_empty());
+
+    let mut kept = ledger.clone();
+    kept.keep_theirs(&folder, true);
+    assert!(theirs_in(&homes, &gated.gate, &kept, "kiro").is_empty());
 }

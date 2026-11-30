@@ -5,6 +5,7 @@ use super::agents::Homes;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SkillReader {
     pub id: &'static str,
+    pub name: &'static str,
     roots: &'static [&'static [&'static str]],
 }
 
@@ -25,30 +26,37 @@ impl SkillReader {
 pub const SHARED_ONLY_READERS: [SkillReader; 7] = [
     SkillReader {
         id: "opencode",
+        name: "OpenCode",
         roots: &[&[".config", "opencode"]],
     },
     SkillReader {
         id: "kilo",
+        name: "Kilo Code",
         roots: &[&[".config", "kilo"], &[".kilo"]],
     },
     SkillReader {
         id: "factory",
+        name: "Factory Droid",
         roots: &[&[".factory"]],
     },
     SkillReader {
         id: "amp",
+        name: "Amp",
         roots: &[&[".config", "amp"]],
     },
     SkillReader {
         id: "qwen",
+        name: "Qwen Code",
         roots: &[&[".qwen"]],
     },
     SkillReader {
         id: "roo",
+        name: "Roo Code",
         roots: &[&[".roo"]],
     },
     SkillReader {
         id: "windsurf",
+        name: "Windsurf",
         roots: &[&[".codeium", "windsurf"]],
     },
 ];
@@ -56,14 +64,17 @@ pub const SHARED_ONLY_READERS: [SkillReader; 7] = [
 pub const DEDICATED_SKILL_READERS: [SkillReader; 3] = [
     SkillReader {
         id: "kiro",
+        name: "Kiro",
         roots: &[&[".kiro"]],
     },
     SkillReader {
         id: "cline",
+        name: "Cline",
         roots: &[&[".cline"]],
     },
     SkillReader {
         id: "antigravity",
+        name: "Antigravity",
         roots: &[&[".gemini", "config"], &[".gemini", "antigravity"]],
     },
 ];
@@ -99,10 +110,24 @@ pub fn dedicated_owner(homes: &Homes, at: &Path) -> Option<(&'static str, PathBu
     })
 }
 
-pub fn reader_id(id: &str) -> Option<&'static str> {
+fn reader(id: &str) -> Option<&'static SkillReader> {
     SHARED_ONLY_READERS
         .iter()
         .chain(&DEDICATED_SKILL_READERS)
+        .find(|one| one.id == id)
+}
+
+pub fn reader_id(id: &str) -> Option<&'static str> {
+    reader(id).map(|one| one.id)
+}
+
+pub fn reader_name(id: &str) -> Option<&'static str> {
+    reader(id).map(|one| one.name)
+}
+
+pub fn dedicated_id(id: &str) -> Option<&'static str> {
+    DEDICATED_SKILL_READERS
+        .iter()
         .find(|one| one.id == id)
         .map(|one| one.id)
 }

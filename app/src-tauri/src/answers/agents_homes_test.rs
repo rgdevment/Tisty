@@ -2167,3 +2167,49 @@ fn a_document_of_a_known_level_is_written_by_hand_and_its_card_never_says_newer(
         .unwrap();
     assert_ne!(serde_json::to_value(card).unwrap()["here"], "newer");
 }
+
+fn shared_skills_of_this_computer(room: &Room) -> Vec<String> {
+    bodies(&room.session)
+        .into_iter()
+        .filter_map(|(file, body)| Card::of(&body).map(|card| (file, card)))
+        .filter(|(_, card)| card.level == "codex" && card.name == "x/SKILL.md")
+        .map(|(file, _)| file)
+        .collect()
+}
+
+#[test]
+fn a_file_in_the_shared_folder_of_a_document_that_left_is_taken_only_while_its_reader_is_on() {
+    use crate::answers::agents_sync::tests::opencode_only_room;
+    let mut room = opencode_only_room();
+    let file = doc_here(&mut room, "global", Kind::Skill, "x/SKILL.md", "Body.\n");
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    assert_eq!(room.read(".agents/skills/x/SKILL.md"), "Body.\n");
+
+    let mut paused = ledger(&room);
+    paused.turn("opencode", false);
+    paused.keep(room.session.paths.data()).unwrap();
+    let other = laptop();
+    let folder = laptops_folder(&mut room, &other);
+    let id = doc_of_file(&room, &file);
+    let op = Op::DocMove {
+        id,
+        d: Filed {
+            folder: Some(Some(folder)),
+            page_of: None,
+            order: None,
+        },
+    };
+    as_laptop(&mut room, &other, vec![op]);
+    assert_eq!(seen(&room, &file), Some(Seen::OtherComputer));
+
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    assert!(shared_skills_of_this_computer(&room).is_empty());
+    assert_eq!(room.read(".agents/skills/x/SKILL.md"), "Body.\n");
+
+    let mut resumed = ledger(&room);
+    resumed.turn("opencode", true);
+    resumed.keep(room.session.paths.data()).unwrap();
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    assert_eq!(shared_skills_of_this_computer(&room).len(), 1);
+    assert_eq!(room.read(".agents/skills/x/SKILL.md"), "Body.\n");
+}

@@ -62,6 +62,7 @@ const place = (said: Said, more: Partial<Place> = {}): Place => ({
   kept: [],
   heldBy: [],
   clash: false,
+  theirs: null,
   ...more,
 });
 
@@ -942,5 +943,60 @@ describe("the assistant's label on its card", () => {
   it("paints Global in blue", () => {
     shown(card([], { level: "global", named: null }));
     expect(screen.getByText("Global").className).toContain("text-hue-blue");
+  });
+});
+
+describe("a skill folder of an agent's own", () => {
+  const AT_KIRO = "/home/me/.kiro/skills/x/SKILL.md";
+  const UNIT = "/home/me/.kiro/skills/x";
+  const kiro = (at: string, kept: boolean) =>
+    place(
+      { state: "held" },
+      { assistant: "kiro", named: "Kiro", at, theirs: { unit: UNIT, kept } },
+    );
+  const skill = (places: Place[]) => card(places, { kind: "skill", level: "global" });
+
+  it("says it once for the folder however many files it holds back, with its two ways out", () => {
+    shown(skill([kiro(AT_KIRO, false), kiro(`${UNIT}/scripts/a.py`, false)]));
+    expect(screen.getAllByText(/already has a skill of its own/)).toHaveLength(1);
+    expect(screen.getAllByText(UNIT)).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Keep Kiro's" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Write Tisty's, with a backup" })).toHaveLength(1);
+  });
+
+  it("keeps theirs straight away, with the path of the file", async () => {
+    shown(skill([kiro(AT_KIRO, false)]));
+    await userEvent.click(screen.getByRole("button", { name: "Keep Kiro's" }));
+    await waitFor(() => expect(sent("agents_skill_theirs")).toHaveLength(1));
+    expect(sent("agents_skill_theirs")[0].args).toEqual({ at: AT_KIRO, keep: true });
+    expect(asking.said).toHaveLength(0);
+  });
+
+  it("offers no keeping once it was kept and says so", () => {
+    shown(skill([kiro(AT_KIRO, true)]));
+    expect(screen.queryByRole("button", { name: "Keep Kiro's" })).toBeNull();
+    expect(screen.getByText(/You kept Kiro's own skill here/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Write Tisty's, with a backup" })).toBeTruthy();
+  });
+
+  it("writes Tisty's over it only after the person says yes", async () => {
+    asking.answer = () => Promise.resolve(false);
+    shown(skill([kiro(AT_KIRO, false)]));
+    await userEvent.click(screen.getByRole("button", { name: "Write Tisty's, with a backup" }));
+    await waitFor(() => expect(asking.said).toHaveLength(1));
+    expect(asking.said[0]).toContain(UNIT);
+    expect(asking.said[0]).toContain("Kiro");
+    expect(sent("agents_skill_theirs")).toHaveLength(0);
+
+    asking.answer = () => Promise.resolve(true);
+    await userEvent.click(screen.getByRole("button", { name: "Write Tisty's, with a backup" }));
+    await waitFor(() => expect(sent("agents_skill_theirs")).toHaveLength(1));
+    expect(sent("agents_skill_theirs")[0].args).toEqual({ at: AT_KIRO, keep: false });
+  });
+
+  it("says nothing of it where no file is held by an agent's own skill", () => {
+    shown(card([place({ state: "synced" })]));
+    expect(screen.queryByText(/already has a skill of its own/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Write Tisty's/ })).toBeNull();
   });
 });

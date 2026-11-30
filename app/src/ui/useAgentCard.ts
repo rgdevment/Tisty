@@ -15,6 +15,7 @@ import { agentsKeep, agentsLead, agentsTurn } from "../agentsSync";
 import { useDesk } from "../desk";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
+import { keepTheirs } from "../skillReaders";
 import { sure } from "../sure";
 import type { Shown } from "./AgentCardParts";
 import { AGENTS_CHANGED } from "./AgentsKeeper";
@@ -136,6 +137,12 @@ export function useAgentCard(props: CardProps, shelf: AgentShelf) {
       asked(fill("agentOverwriteSure", place.at), () => agentsKeep(place.at, true).then(done)),
     keepFile: (place: Place) => asked(fill("agentKeepFileSure", place.at), () => bring(place)),
     take: (here: boolean) => agentTake(file, here).then(done).catch(failed),
+    theirs: (place: Place, keep: boolean) =>
+      keep
+        ? keepTheirs(place.at, true).catch(failed)
+        : asked(fill("agentTheirsWriteSure", place.named, place.theirs?.unit ?? ""), () =>
+            keepTheirs(place.at, false),
+          ),
     settle: () =>
       settled()
         .then(() => agentSettle(file))

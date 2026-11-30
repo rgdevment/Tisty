@@ -457,7 +457,9 @@ fn orphans(session: &Session, homes: &Homes, ledger: &Ledger, gate: &Gate) -> Ve
         .filter(|(at, _)| !places::agents_own(homes, at))
         .filter_map(|(at, files)| {
             let (level, kind, name) = places::card_at(homes, at)?;
-            let bytes = as_written(ledger, at).filter(|_| ledger.syncs(level))?;
+            let owner = places::owner_of(homes, at).map_or(level, |(id, _)| id);
+            let bytes =
+                as_written(ledger, at).filter(|_| ledger.syncs(level) && ledger.syncs(owner))?;
             Some(Orphan {
                 at: at.to_path_buf(),
                 bytes,

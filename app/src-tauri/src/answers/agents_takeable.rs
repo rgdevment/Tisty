@@ -28,10 +28,8 @@ pub(crate) fn takeable(session: &Session, homes: &Homes, here: &str) -> Option<V
 }
 
 fn rules_and_skills(homes: &Homes) -> Vec<Found> {
-    let spots: Vec<agents::Place> = homes
-        .detected()
+    let spots: Vec<agents::Place> = places::spots_here(homes)
         .into_iter()
-        .flat_map(|one| places::spots(homes, one))
         .filter(|one| one.kind != Kind::Memory)
         .collect();
     agents::found(&spots)

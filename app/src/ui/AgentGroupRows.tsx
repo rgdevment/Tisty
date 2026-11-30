@@ -8,6 +8,7 @@ import type { SkillGroup } from "./agentRows";
 import Glyph from "./Glyph";
 import Menu, { type Choice } from "./Menu";
 import type { Anchor } from "./menuKeys";
+import SkillReaders from "./SkillReaders";
 import { TistyOwnRow } from "./TistyOwn";
 import UserHookRows from "./UserHooks";
 
@@ -184,6 +185,7 @@ export default function AgentGroupRows({
       ))}
       {groups.skills.length > 0 && <Heading label="agentGroupSkills" depth={depth} step={step} />}
       {groups.skills.map((one) => ("doc" in one ? paper(one.doc, depth) : skill(one.skill, depth)))}
+      {groups.skills.length > 0 && <SkillReaders depth={depth} step={step} />}
       {showsHooks && (
         <Heading
           label="agentGroupHooks"

@@ -9,6 +9,30 @@ const words = {
   ],
   agentGroupNewRule: ["New rule, for all your computers", "Nueva regla, para todos tus equipos"],
   agentGroupTisty: ["From Tisty", "De Tisty"],
+  skillReaderAsk: [
+    "{name} reads skills too, in {other}. Write your skills for all your agents there as well?",
+    "{name} también lee skills, en {other}. ¿Le escribo ahí tus skills para todos tus agentes?",
+  ],
+  skillReaderClashes: [
+    "It already has skills of its own named {name}: those stay as they are until you choose.",
+    "Ya tiene skills propias con estos nombres: {name}. Esas quedan como están hasta que elijas.",
+  ],
+  skillReaderYes: ["Yes, write them", "Sí, escríbelas"],
+  skillReaderLater: ["Give your skills to {name}", "Dar tus skills a {name}"],
+  agentTheirsAsks: [
+    "{name} already has a skill of its own in this folder, which Tisty did not write. Nothing is written here until you choose.",
+    "{name} ya tiene una skill propia en esta carpeta, que Tisty no escribió. Aquí no se escribe nada hasta que elijas.",
+  ],
+  agentTheirsKept: [
+    "You kept {name}'s own skill here, so Tisty does not write this folder.",
+    "Te quedaste con la skill propia de {name}, así que Tisty no escribe esta carpeta.",
+  ],
+  agentTheirsKeep: ["Keep {name}'s", "Quedarme con la de {name}"],
+  agentTheirsWrite: ["Write Tisty's, with a backup", "Escribir la de Tisty, con respaldo"],
+  agentTheirsWriteSure: [
+    "Write Tisty's skill into {other}? {name}'s files there are kept as backups first.",
+    "¿Escribir la skill de Tisty en {other}? Antes se guarda un respaldo de los archivos de {name} que hay ahí.",
+  ],
   agentGroupHooksCodex: ["Approve it in Codex with /hooks", "Apruébalo en Codex con /hooks"],
   agentGroupHooksYours: ["Your hooks", "Tus hooks"],
   agentHookNew: ["New hook", "Nuevo hook"],

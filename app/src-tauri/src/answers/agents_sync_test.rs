@@ -2925,3 +2925,123 @@ fn skill_twins_differing_in_one_byte_of_the_second_file_write_nothing_and_ask() 
     assert!(!Path::new(&room.at(".agents/skills/x/extra.md")).exists());
     assert_eq!(bodies(&room.session), before);
 }
+
+pub(crate) fn opencode_only_room() -> Room {
+    let mut room = room();
+    for gone in [".claude", ".codex", ".copilot"] {
+        std::fs::remove_dir_all(room.home.join(gone)).unwrap();
+    }
+    std::fs::create_dir_all(room.home.join(".config/opencode")).unwrap();
+    let ids: Vec<&str> = room.homes.detected().iter().map(|one| one.id).collect();
+    assert!(ids.is_empty(), "{ids:?}");
+    room.bring(&[]);
+    room
+}
+
+#[test]
+fn a_global_codex_or_harness_skill_is_written_into_the_shared_folder_when_only_opencode_reads_it() {
+    for level in ["global", "codex", "dsh"] {
+        let mut room = opencode_only_room();
+        doc_here(
+            &mut room,
+            level,
+            agents::Kind::Skill,
+            "x/SKILL.md",
+            "Body.\n",
+        );
+
+        round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+        assert_eq!(room.read(SHARED_SKILL), "Body.\n", "{level}");
+        assert!(!room.home.join(".codex").exists(), "{level}");
+    }
+}
+
+#[test]
+fn a_codex_rule_is_still_not_written_while_only_opencode_is_here() {
+    let mut room = opencode_only_room();
+    doc_here(
+        &mut room,
+        "codex",
+        agents::Kind::Rule,
+        "AGENTS.md",
+        "Codex rules.\n",
+    );
+
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+    assert!(!room.home.join(".codex").exists());
+    assert!(!Path::new(&room.at(".codex/AGENTS.md")).exists());
+}
+
+#[test]
+fn pausing_opencode_stops_a_global_skill_from_being_written_into_the_shared_folder() {
+    let mut room = opencode_only_room();
+    turned(&room.session, &room.homes, HERE, Some("opencode"), false).unwrap();
+    doc_here(
+        &mut room,
+        "global",
+        agents::Kind::Skill,
+        "x/SKILL.md",
+        "Body.\n",
+    );
+
+    let told = round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+    assert!(!Path::new(&room.at(SHARED_SKILL)).exists(), "{told:?}");
+    assert!(
+        told.told.iter().any(|one| one.standing == "off"),
+        "{told:?}"
+    );
+
+    turned(&room.session, &room.homes, HERE, Some("opencode"), true).unwrap();
+    assert_eq!(room.read(SHARED_SKILL), "Body.\n");
+}
+
+#[test]
+fn a_hand_made_shared_skill_is_not_written_over_by_a_global_skill_of_the_same_name_with_only_opencode()
+ {
+    let mut room = opencode_only_room();
+    put(Path::new(&room.at(SHARED_SKILL)), "By hand.\n");
+    doc_here(
+        &mut room,
+        "global",
+        agents::Kind::Skill,
+        "x/SKILL.md",
+        "Body.\n",
+    );
+
+    let told = round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+    assert_eq!(room.read(SHARED_SKILL), "By hand.\n", "{told:?}");
+    let look = room.look();
+    let [both] = look.both.as_slice() else {
+        panic!("{look:?}");
+    };
+    assert!(both.at.ends_with("SKILL.md"), "{both:?}");
+}
+
+#[test]
+fn only_opencode_shows_a_hand_made_shared_skill_once_with_the_codex_address() {
+    let mut room = opencode_only_room();
+    put(Path::new(&room.at(SHARED_SKILL)), "By hand.\n");
+
+    let found = found_here(&room.homes);
+    let mine: Vec<&Found> = found
+        .iter()
+        .filter(|one| one.name == "x/SKILL.md")
+        .collect();
+    let [one] = mine.as_slice() else {
+        panic!("{found:?}");
+    };
+    assert_eq!(one.assistant, "codex");
+    assert_eq!(address_of(one), "codex/skill/x/SKILL.md");
+
+    let brought = room.bring(&[SHARED_SKILL]);
+    assert_eq!(brought.made, 1);
+    assert_eq!(skill_docs(&room), 1);
+    assert_eq!(room.read(SHARED_SKILL), "By hand.\n");
+}
+
+#[path = "agents_readers_test.rs"]
+mod readers_tests;

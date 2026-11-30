@@ -1339,3 +1339,41 @@ fn what_this_computer_applied_never_holds_a_distros_file() {
     let gate = world.holding(&world.distro_ledger());
     assert!(!gate.held(&file));
 }
+
+#[test]
+fn the_gate_carries_the_readers_the_person_let_and_none_before_the_yes_or_after_a_not_now() {
+    let mut world = world();
+    assert!(world.gate().readers().is_empty());
+
+    world.ledger.let_read("kiro", true);
+    world.ledger.let_read("cline", false);
+    assert_eq!(
+        world.gate().readers(),
+        &std::collections::BTreeSet::from(["kiro".to_string()])
+    );
+
+    world.ledger = Ledger::fresh("machine-here");
+    world.ledger.let_read("kiro", true);
+    assert!(world.gate().readers().is_empty());
+}
+
+#[test]
+fn a_distro_opens_its_readers_by_its_own_yes_and_never_by_the_one_of_this_computer() {
+    let mut world = world();
+    world.ledger.let_read("kiro", true);
+    assert!(world.gate().readers().contains("kiro"));
+
+    let mut distro = world.distro_ledger();
+    assert!(world.holding(&distro).readers().is_empty());
+
+    distro.let_read("cline", true);
+    assert!(world.holding(&distro).readers().is_empty());
+
+    distro.consent(true);
+    let gate = world.holding(&distro);
+    assert_eq!(
+        gate.readers(),
+        &std::collections::BTreeSet::from(["cline".to_string()])
+    );
+    assert!(!gate.readers().contains("kiro"));
+}
