@@ -511,6 +511,12 @@ fn shared_rule_landings(homes: &Homes, card: &Card) -> Vec<Landing> {
         .collect()
 }
 
+pub fn rule_lands_at(homes: &Homes, card: &Card, at: &Path) -> bool {
+    shared_rule_landings(homes, card)
+        .iter()
+        .any(|one| agents::same_file(&one.at, at))
+}
+
 fn landings(homes: &Homes, readers: &Readers, card: &Card) -> Vec<Landing> {
     let detected = homes.detected();
     if card.level == GLOBAL && card.kind == Kind::Rule {

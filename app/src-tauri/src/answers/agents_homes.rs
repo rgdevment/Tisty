@@ -453,7 +453,7 @@ fn orphans(session: &Session, homes: &Homes, ledger: &Ledger, gate: &Gate) -> Ve
     ledger
         .written_files()
         .filter(|(at, _)| !agents::shipped_copy(ledger, at) && !ledger.stays(at))
-        .filter(|(_, files)| stands_no_more(session, ledger, gate, files))
+        .filter(|(at, files)| stands_no_more(session, homes, ledger, gate, (at, files)))
         .filter(|(at, _)| !places::agents_own(homes, at))
         .filter_map(|(at, files)| {
             let (level, kind, name) = places::card_at(homes, at)?;
@@ -475,9 +475,10 @@ fn orphans(session: &Session, homes: &Homes, ledger: &Ledger, gate: &Gate) -> Ve
 // Joined files wait until what they are made of went home; another computer's document is gone at once.
 fn stands_no_more(
     session: &Session,
+    homes: &Homes,
     ledger: &Ledger,
     gate: &Gate,
-    files: &BTreeSet<String>,
+    (at, files): (&Path, &BTreeSet<String>),
 ) -> bool {
     let kept = |file: &&String| !ledger.left(file);
     if files.len() > 1 {
@@ -485,15 +486,19 @@ fn stands_no_more(
     }
     files.iter().filter(kept).any(|file| {
         gate.seen(file) == Some(Seen::OtherComputer)
-            || (ledger.homed() && global_rule(session, file))
+            || (ledger.homed() && global_rule(session, homes, file, at))
     })
 }
 
-fn global_rule(session: &Session, file: &str) -> bool {
+fn global_rule(session: &Session, homes: &Homes, file: &str, at: &Path) -> bool {
     read(session, file)
         .ok()
         .and_then(|body| Card::of(&body))
-        .is_some_and(|card| card.level == GLOBAL && card.kind == Kind::Rule)
+        .is_some_and(|card| {
+            card.level == GLOBAL
+                && card.kind == Kind::Rule
+                && !places::rule_lands_at(homes, &card, at)
+        })
 }
 
 fn as_written(ledger: &Ledger, at: &Path) -> Option<Vec<u8>> {

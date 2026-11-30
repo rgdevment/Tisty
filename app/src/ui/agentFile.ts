@@ -105,10 +105,12 @@ export const copySize = (
   return { value: weighs };
 };
 
-const noteOf = (doc: AgentDoc, place: Place): string | undefined =>
-  doc.level === "global" && doc.kind === "rule" && place.assistant === "copilot"
-    ? t("agentCopilotFiles")
-    : composedOf(place);
+const noteOf = (doc: AgentDoc, place: Place): string | undefined => {
+  if (place.said.state === "fronted") return t("agentFronted");
+  if (doc.level === "global" && doc.kind === "rule" && place.assistant === "copilot")
+    return t("agentCopilotFiles");
+  return composedOf(place);
+};
 
 const composedOf = (place: Place): string | undefined => {
   if (place.shared === 2) return t("agentComposedOne");

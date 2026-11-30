@@ -2213,3 +2213,27 @@ fn a_file_in_the_shared_folder_of_a_document_that_left_is_taken_only_while_its_r
     assert_eq!(shared_skills_of_this_computer(&room).len(), 1);
     assert_eq!(room.read(".agents/skills/x/SKILL.md"), "Body.\n");
 }
+
+#[test]
+fn a_file_of_a_global_rule_where_it_no_longer_lands_is_still_homed_after_the_fix_for_new_rules() {
+    let mut room = room();
+    room.bring(&[]);
+    let global_folder = sub_of(&room, "Global");
+    let global = old_mine_in(
+        &mut room,
+        global_folder,
+        &body_for(GLOBAL, "style.md", "Spanish.\n", None),
+    );
+    let at = PathBuf::from(room.at(".claude/CLAUDE.md"));
+    put(&at, "Spanish.\n");
+    written(&room, &at, &[&global]);
+    let before = every_agent_file(&room);
+
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+
+    let homed = bodies(&room.session).into_iter().find(|(_, body)| {
+        Card::of(body).is_some_and(|card| card.address() == "claude/rule/CLAUDE.md")
+    });
+    assert!(homed.is_some(), "a document for CLAUDE.md");
+    assert_eq!(every_agent_file(&room), before);
+}

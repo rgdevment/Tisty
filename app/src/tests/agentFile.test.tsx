@@ -239,3 +239,23 @@ describe("any other document's column", () => {
     expect(screen.queryByRole("region", { name: "Agent file" })).toBeNull();
   });
 });
+
+describe("the note of a copy a rule did not go to", () => {
+  it("says on the row of a fronted copy that the rule is not for that agent", () => {
+    const doc = agent(
+      [
+        place({ state: "synced" }),
+        place(
+          { state: "fronted" },
+          { assistant: "copilot", named: "Copilot", at: "/h/.copilot/x.instructions.md" },
+        ),
+      ],
+      { level: "global", named: null, name: "style.md" },
+    );
+    const notes = agentRows(doc, BODY).flatMap((row) =>
+      row.kind === "path" && row.note ? [[row.at, row.note]] : [],
+    );
+    expect(notes).toContainEqual(["/h/.copilot/x.instructions.md", "Not for this agent"]);
+    expect(notes.filter(([, note]) => note === "Not for this agent")).toHaveLength(1);
+  });
+});

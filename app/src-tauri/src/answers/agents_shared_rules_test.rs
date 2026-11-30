@@ -451,3 +451,77 @@ fn a_hand_made_copy_equal_to_what_tisty_would_write_is_taken_without_a_rewrite()
         assert!(room.look().both.is_empty(), "{name}");
     }
 }
+
+fn homed_room() -> Room {
+    let room = rules_room();
+    let mut ledger = Ledger::open(room.session.paths.data(), HERE);
+    ledger.home_all(std::collections::BTreeSet::new());
+    ledger.keep(room.session.paths.data()).unwrap();
+    assert!(Ledger::open(room.session.paths.data(), HERE).homed());
+    room
+}
+
+fn settled_rounds(room: &mut Room) {
+    for _ in 0..3 {
+        let mut ledger = Ledger::open(room.session.paths.data(), HERE);
+        crate::answers::agents_homes::settled_in(&mut room.session, &room.homes, &mut ledger);
+        round(room);
+    }
+}
+
+#[test]
+fn a_global_rule_already_written_is_never_made_a_new_document_by_later_rounds() {
+    let mut room = homed_room();
+    let file = applied(&mut room, "style.md", "Spanish.\n");
+    let docs = crate::answers::agents_sync::bodies(&room.session).len();
+
+    settled_rounds(&mut room);
+
+    assert_eq!(
+        crate::answers::agents_sync::bodies(&room.session).len(),
+        docs
+    );
+    for body in crate::answers::agents_sync::bodies(&room.session) {
+        let address = tisty_core::agents::Card::of(&body.1).unwrap().address();
+        assert!(
+            !address.contains("rule/rules/style.md")
+                && !address.contains("instructions/style.instructions.md"),
+            "{address}"
+        );
+    }
+    let ledger = Ledger::open(room.session.paths.data(), HERE);
+    for name in [CLAUDE, COPILOT] {
+        assert_eq!(ledger.chosen(&room.at(name)), None, "{name}");
+        assert_eq!(
+            ledger
+                .applied_at(Path::new(&room.at(name)))
+                .collect::<Vec<_>>(),
+            [file.as_str()],
+            "{name}"
+        );
+    }
+    assert_eq!(room.read(CLAUDE), "Spanish.\n");
+}
+
+#[test]
+fn an_edit_of_a_global_rule_after_those_rounds_reaches_all_four_copies() {
+    let mut room = homed_room();
+    let file = applied(&mut room, "style.md", "Spanish.\n");
+    settled_rounds(&mut room);
+
+    let body =
+        tisty_core::agents::doc_of(GLOBAL, Kind::Rule, "style.md", b"Spanish always.\n").unwrap();
+    crate::answers::agents_sync::rewritten(&mut room.session, &file, &body).unwrap();
+    settled_rounds(&mut room);
+
+    assert_eq!(bytes(&room, CLAUDE), b"Spanish always.\n");
+    assert_eq!(
+        bytes(&room, COPILOT),
+        format!("{COPILOT_HEAD}Spanish always.\n").into_bytes()
+    );
+    assert_eq!(bytes(&room, GEMINI), b"Spanish always.\n");
+    assert_eq!(
+        bytes(&room, ANTIGRAVITY),
+        format!("{ANTIGRAVITY_HEAD}Spanish always.\n").into_bytes()
+    );
+}
