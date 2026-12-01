@@ -607,7 +607,7 @@ fn tistys_own_skills_reach_every_agent_and_the_shared_folder_once() {
 }
 
 #[test]
-fn claude_codes_tisty_plugin_keeps_tistys_copies_out_of_its_folder_alone() {
+fn claude_codes_tisty_plugin_no_longer_keeps_tistys_copies_out_of_its_folder() {
     let (tmp, homes) = seeded();
     put(
         &tmp.path().join(".claude/plugins/installed_plugins.json"),
@@ -615,44 +615,50 @@ fn claude_codes_tisty_plugin_keeps_tistys_copies_out_of_its_folder_alone() {
     );
     let mut ledger = consented();
     let gate = tistys_own(&mut ledger);
-    assert_eq!(homes.plugged(), BTreeSet::from(["claude"]));
-    let reached = shipped_to(&homes, &gate, &ledger);
-    assert_eq!(reached.len(), 1, "{reached:?}");
-    assert!(!reached.contains(&"claude".to_string()));
+    assert_eq!(homes.plugin_brings_hooks(), Ok(true));
+    let mut reached = shipped_to(&homes, &gate, &ledger);
+    reached.sort();
+    assert_eq!(reached.len(), 2, "{reached:?}");
+    assert!(reached.contains(&"claude".to_string()));
 }
 
 #[test]
-fn a_plugin_turned_off_installed_for_one_project_or_unreadable_brings_nothing() {
+fn a_plugin_turned_off_installed_for_one_project_or_unreadable_brings_no_hooks() {
     let (tmp, homes) = seeded();
     let installed = tmp.path().join(".claude/plugins/installed_plugins.json");
     let settings = tmp.path().join(".claude/settings.json");
-    assert!(homes.plugged().is_empty(), "no records, no plugin");
+    assert_eq!(
+        homes.plugin_brings_hooks(),
+        Ok(false),
+        "no records, no plugin"
+    );
 
     put(&installed, TISTY_PLUGIN);
     put(&settings, r#"{"enabledPlugins":{"tisty@rgdevment":false}}"#);
-    assert!(homes.plugged().is_empty(), "turned off");
+    assert_eq!(homes.plugin_brings_hooks(), Ok(false), "turned off");
 
     put(&settings, r#"{"enabledPlugins":{"tisty@rgdevment":true}}"#);
-    assert_eq!(homes.plugged().len(), 1);
+    assert_eq!(homes.plugin_brings_hooks(), Ok(true));
 
     put(&installed, &TISTY_PLUGIN.replace("\"user\"", "\"project\""));
-    assert!(homes.plugged().is_empty(), "one project only");
+    assert_eq!(homes.plugin_brings_hooks(), Ok(false), "one project only");
 
     put(&installed, &TISTY_PLUGIN.replace("tisty@", "other@"));
-    assert!(homes.plugged().is_empty(), "another plugin");
+    assert_eq!(homes.plugin_brings_hooks(), Ok(false), "another plugin");
 
     put(
         &installed,
         &TISTY_PLUGIN.replace("tisty@rgdevment", "tisty@team/m~1"),
     );
     put(&settings, r#"{"enabledPlugins":{"tisty@team/m~1":false}}"#);
-    assert!(
-        homes.plugged().is_empty(),
+    assert_eq!(
+        homes.plugin_brings_hooks(),
+        Ok(false),
         "turned off, whatever its key holds"
     );
 
     put(&installed, "not json");
-    assert!(homes.plugged().is_empty());
+    assert_eq!(homes.plugin_brings_hooks(), Err(installed.clone()));
 }
 
 #[test]
@@ -668,10 +674,10 @@ fn without_their_own_yes_no_target_carries_them_and_with_it_agents_yes_is_not_ne
     ledger.consent(false);
     let skills_alone = tistys_own(&mut ledger);
     let reached = shipped_to(&homes, &skills_alone, &ledger);
-    assert_eq!(reached.len(), 1, "{reached:?}");
+    assert_eq!(reached.len(), 2, "{reached:?}");
     assert!(
-        !reached.contains(&"claude".to_string()),
-        "the plugin still counts"
+        reached.contains(&"claude".to_string()),
+        "the plugin does not count"
     );
 }
 
@@ -1175,7 +1181,7 @@ fn a_hook_reaches_no_distro() {
     ledger.register_hook(&file, yes);
     ledger.take(&file, true);
     let gated = gated(&ledger, &[("h".to_string(), body)]);
-    let landed = placed(&homes, &gated.gate, &ledger, &BTreeSet::new());
+    let landed = placed(&homes, &gated.gate, &ledger);
     assert!(landed.is_empty(), "{landed:?}");
 }
 

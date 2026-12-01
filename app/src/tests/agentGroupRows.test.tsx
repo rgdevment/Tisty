@@ -23,7 +23,6 @@ const ipc = vi.hoisted(() => ({
       leftover: [],
       skills: [ONE],
       landing: [],
-      plugged: [],
     }),
   readers: [] as unknown[],
 }));
@@ -126,7 +125,6 @@ beforeEach(() => {
       leftover: [],
       skills: [ONE],
       landing: [],
-      plugged: [],
     });
 });
 
@@ -314,7 +312,6 @@ describe("Skills, Hooks and From Tisty", () => {
       leftover: [],
       skills: [ONE],
       landing: [],
-      plugged: [],
     });
     const row = await screen.findByText("Skills and hooks");
     expect(follows(screen.getByText("From Tisty"), row)).toBe(true);

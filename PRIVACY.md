@@ -760,11 +760,12 @@ distro no longer gets, above. The help page
 
 ## Tisty's own skills
 
-Tisty ships three skills that teach your agents to work with it: `tisty`,
-`tisty-catch-up` and `tisty-handoff`. They live inside the app, not in
+Tisty ships six skills that teach your agents to work with it: `tisty-idea`,
+`tisty-plan`, `tisty-task`, `tisty-daily`, `tisty-handoff` and
+`tisty-consolidate`. They live inside the app, not in
 your store: they never sync, never go into a backup, a parcel or your cloud,
-and no agent can name or change them through the MCP. Only the bytes of the
-release, checked against a fingerprint built into the app, are written.
+and no agent can name or change them through the MCP. Only the text built into
+the release you installed is written.
 
 - **They have their own yes, on this computer.** Settings › Agents › Connected
   shows them in a row of their own, and **Turn on here** is that yes; so are
@@ -831,11 +832,10 @@ this computer and sending nothing:
   agents, Tisty looks at them when it opens and when you come back to its
   window, with the door open or closed, to know whether to offer it.
 - **With your yes to Agents or to Tisty's own skills**, Tisty also reads Claude
-  Code's plugin records, named below, when it opens, when something changes in
-  your data while it is open, and when it shows its own skills, even turned off,
-  to tell whether the plugin already brings the skills. For hooks, it uses them
-  only in Settings › Agents, or when you press the button. Nothing of them is
-  kept.
+  Code's plugin records, named below, when it opens and when it shows your
+  agents, to tell whether the plugin already brings its hooks. For hooks, it
+  uses them only in Settings › Agents, or when you press the button. Nothing of
+  them is kept.
 - **When you add or fix Claude Code's hooks**, even with neither of those two
   yeses, and without them only then — when you press **Yes, connect** with its
   hooks ticked, **Add them**, **Add hooks**, **Fix**, **Fix all** or

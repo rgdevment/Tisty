@@ -272,7 +272,6 @@ const ownCard = (agents: Wired[]) => {
   render(
     <TistyOwnCard
       own={ownOf({ agent: door, agents, skills })}
-      skills={skills}
       known={knownFor({ agent: door, agents })}
       onHooks={vi.fn()}
       onClose={vi.fn()}

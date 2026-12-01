@@ -715,8 +715,8 @@ fn only_a_record_that_names_tistys_plugin_is_asked_about_further() {
         assert_eq!(said, brings, "{named}");
         if let Some(brings) = brings {
             assert_eq!(
-                homes().unwrap().plugged().contains("claude"),
-                brings,
+                homes().unwrap().plugin_brings_hooks().ok(),
+                Some(brings),
                 "{named}"
             );
         }

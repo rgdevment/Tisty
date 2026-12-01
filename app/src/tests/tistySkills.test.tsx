@@ -12,7 +12,7 @@ import {
 import { agentsEn, agentsEs } from "../agentsWords";
 import type { Filed, Folded } from "../core";
 import { showAll } from "../hiding";
-import { adopt } from "../locales";
+import { adopt, t } from "../locales";
 import Folder from "../ui/Folder";
 import { TistyOwnRow } from "../ui/TistyOwn";
 import { sayings, TistySkillsPart, useTistySkills } from "../ui/TistySkills";
@@ -32,12 +32,18 @@ vi.mock("@tauri-apps/api/core", () => ({
 const sent = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd);
 
 const SKILLS = [
-  { name: "tisty", label: "tisty", about: null, files: ["tisty/SKILL.md"], yours: false },
   {
-    name: "tisty-catch-up",
-    label: "tisty-catch-up",
+    name: "tisty-consolidate",
+    label: "tisty-consolidate",
     about: null,
-    files: ["tisty-catch-up/SKILL.md"],
+    files: ["tisty-consolidate/SKILL.md"],
+    yours: false,
+  },
+  {
+    name: "tisty-daily",
+    label: "tisty-daily",
+    about: null,
+    files: ["tisty-daily/SKILL.md"],
     yours: false,
   },
   {
@@ -46,6 +52,27 @@ const SKILLS = [
     about: null,
     files: ["tisty-handoff/SKILL.md"],
     yours: true,
+  },
+  {
+    name: "tisty-idea",
+    label: "tisty-idea",
+    about: null,
+    files: ["tisty-idea/SKILL.md"],
+    yours: false,
+  },
+  {
+    name: "tisty-plan",
+    label: "tisty-plan",
+    about: null,
+    files: ["tisty-plan/SKILL.md"],
+    yours: false,
+  },
+  {
+    name: "tisty-task",
+    label: "tisty-task",
+    about: null,
+    files: ["tisty-task/SKILL.md"],
+    yours: false,
   },
 ];
 
@@ -74,7 +101,6 @@ const skills = (more: Partial<TistySkills> = {}): TistySkills => ({
       readers: ["codex", "gemini"],
     },
   ],
-  plugged: ["claude"],
   ...more,
 });
 
@@ -186,7 +212,7 @@ describe("Tisty's own skills", () => {
   });
 
   it("sits in the agent's row as a part with no pill, and Change opens the card", async () => {
-    answering(skills({ on: true, plugged: [], landing: [] }));
+    answering(skills({ on: true, landing: [] }));
     render(<SkillsHost />);
     const see = await screen.findByRole("button", { name: SEE });
     expect(see.textContent).toBe("Change");
@@ -220,10 +246,14 @@ describe("Tisty's own skills", () => {
     await openSkills();
 
     expect(
-      screen.getByText("Starting new work as one task with its steps, linked to its documents."),
+      screen.getByText(
+        "Saving an idea when you ask: a few notes on Ideas, and a document when it already has a body.",
+      ),
     ).toBeTruthy();
     expect(
-      screen.getByText("Where things stand: what is pending, late or closed. It only reads."),
+      screen.getByText(
+        "What you did today, in a few lines by project. It only reads, unless you ask for the diary.",
+      ),
     ).toBeTruthy();
     expect(
       screen.queryByText(
@@ -244,8 +274,8 @@ describe("Tisty's own skills", () => {
         "These agents share this folder: turning them on or off here does it for all of them.",
       ),
     ).toBeTruthy();
-    expect(screen.getByText(/Claude Code already has them through the Tisty plugin/)).toBeTruthy();
-    expect(screen.getByText(/installed the Tisty plugin in Cursor/)).toBeTruthy();
+    expect(screen.queryByText(/already has them through the Tisty plugin/)).toBeNull();
+    expect(screen.getByText(/A Tisty plugin older than 1.7.0/)).toBeTruthy();
     expect(screen.getByText("From Tisty 1.50.0")).toBeTruthy();
     expect(screen.queryByText(/Turning them off takes/)).toBeNull();
   });
@@ -253,11 +283,23 @@ describe("Tisty's own skills", () => {
   it("tells what to ask the agent for each skill, in the person's language", async () => {
     render(<SkillsHost />);
     await openSkills();
-    expect(screen.getByText("“Plan this”")).toBeTruthy();
-    expect(screen.getByText("“Where were we?”")).toBeTruthy();
+    expect(screen.getByText("“Save this idea”")).toBeTruthy();
+    expect(screen.getByText("“Grill me on this”")).toBeTruthy();
+    expect(screen.getByText("“Let's build it”")).toBeTruthy();
+    expect(screen.getByText("“What did I do today?”")).toBeTruthy();
+    expect(screen.getByText("“/tisty-consolidate Budget 2027”")).toBeTruthy();
     expect(screen.queryByText("“Leave this ready for the next agent”")).toBeNull();
     expect(screen.queryByText("“Pick up where we left off”")).toBeNull();
     expect(screen.getByText("How to use them").closest("details")?.open).toBe(false);
+  });
+
+  it("tells in the folded list that an older plugin brings skills of its own", async () => {
+    render(<SkillsHost />);
+    await openSkills();
+    const line = screen.getByText(t("tistySkillsOldPlugin"), { exact: false });
+    expect(line.textContent).toContain("older than 1.7.0");
+    expect(line.closest("details")).not.toBeNull();
+    expect(screen.queryByText(/The Tisty plugin brings/)).toBeNull();
   });
 
   it("shows the label and the saying of each skill that is Tisty's", async () => {
@@ -265,9 +307,11 @@ describe("Tisty's own skills", () => {
     render(<SkillsHost />);
     await openSkills();
     expect(
-      screen.getByText("Where things stand: what is pending, late or closed. It only reads."),
+      screen.getByText(
+        "What you did today, in a few lines by project. It only reads, unless you ask for the diary.",
+      ),
     ).toBeTruthy();
-    expect(screen.getByText("“Where were we?”")).toBeTruthy();
+    expect(screen.getByText("“What did I do today?”")).toBeTruthy();
     expect(
       screen.getByText(
         "Leaving work ready for the next session, in a task and never in a loose file.",
@@ -278,8 +322,11 @@ describe("Tisty's own skills", () => {
 
   it("says the lines in Spanish too", () => {
     adopt("es");
-    expect(sayings("tisty")).toEqual(["Planifica esto"]);
-    expect(sayings("tisty-catch-up")).toEqual(["¿En qué estábamos?"]);
+    expect(sayings("tisty-idea")).toEqual(["Guarda esta idea"]);
+    expect(sayings("tisty-plan")).toEqual(["Entrevístame sobre esto"]);
+    expect(sayings("tisty-task")).toEqual(["Construyámoslo"]);
+    expect(sayings("tisty-daily")).toEqual(["¿Qué hice hoy?"]);
+    expect(sayings("tisty-consolidate")).toEqual(["/tisty-consolidate Presupuesto 2027"]);
     expect(sayings("tisty-handoff")).toEqual(["Deja esto listo para el próximo agente"]);
     expect(sayings("someone-else")).toEqual([]);
   });
@@ -582,7 +629,7 @@ describe("an agent's row counts the folder it reads as its own", () => {
   );
 
   it("an OpenCode row counts the shared landing as its own and says it is behind", () => {
-    line("opencode", "OpenCode", skills({ on: true, plugged: [], landing: [shared] }));
+    line("opencode", "OpenCode", skills({ on: true, landing: [shared] }));
 
     expect(screen.getByText("To bring up to date")).toBeTruthy();
     expect(screen.queryByText("Not here")).toBeNull();
@@ -591,7 +638,6 @@ describe("an agent's row counts the folder it reads as its own", () => {
   it("an OpenCode row with the shared landing up to date says nothing is amiss", () => {
     const now = skills({
       on: true,
-      plugged: [],
       skills: [],
       landing: [{ ...shared, standing: "upToDate" }],
     });
@@ -603,14 +649,14 @@ describe("an agent's row counts the folder it reads as its own", () => {
   });
 
   it("an agent that the folder is not read by is told it is not there", () => {
-    line("roo", "Roo Code", skills({ on: true, plugged: [], landing: [shared] }));
+    line("roo", "Roo Code", skills({ on: true, landing: [shared] }));
 
     expect(screen.getByText("Not here")).toBeTruthy();
   });
 
   it("a dedicated folder is its agent's alone", () => {
     const own = landed("kiro", "/h/.kiro/skills/tisty/SKILL.md", ["kiro"], "write");
-    const now = skills({ on: true, plugged: [], landing: [own] });
+    const now = skills({ on: true, landing: [own] });
     const { unmount } = line("kiro", "Kiro", now);
     expect(screen.getByText("To bring up to date")).toBeTruthy();
     unmount();
@@ -621,13 +667,13 @@ describe("an agent's row counts the folder it reads as its own", () => {
 
   it("an agent that is not on the landing but names the folder's owner is still its own", () => {
     const owner = landed("opencode", "/h/.agents/skills/tisty/SKILL.md", [], "write");
-    line("opencode", "OpenCode", skills({ on: true, plugged: [], landing: [owner] }));
+    line("opencode", "OpenCode", skills({ on: true, landing: [owner] }));
 
     expect(screen.getByText("To bring up to date")).toBeTruthy();
   });
 
   it("with the switch off the row says nothing of the folder", () => {
-    line("opencode", "OpenCode", skills({ on: false, plugged: [], landing: [shared] }));
+    line("opencode", "OpenCode", skills({ on: false, landing: [shared] }));
 
     expect(screen.queryByText("To bring up to date")).toBeNull();
     expect(screen.queryByText("Not here")).toBeNull();
@@ -646,25 +692,21 @@ describe("the skills part of an agent's row", () => {
     landed("claude", "/h/.agents/skills/tisty/SKILL.md", ["claude", ...names], "upToDate");
 
   it("says on for every agent, or off for every agent", () => {
-    const { unmount } = line("claude", skills({ on: true, plugged: [], landing: [] }));
+    const { unmount } = line("claude", skills({ on: true, landing: [] }));
     expect(screen.getByText("On for every agent")).toBeTruthy();
     unmount();
-    line("claude", skills({ on: false, plugged: [], landing: [] }));
+    line("claude", skills({ on: false, landing: [] }));
     expect(screen.getByText("Off for every agent")).toBeTruthy();
   });
 
-  it("says the plugin brings them, and nothing of who else reads them", () => {
-    line("claude", skills({ on: false, plugged: ["claude"], landing: [readers(["codex"])] }));
-    expect(screen.getByText("The Tisty plugin brings them")).toBeTruthy();
-    expect(screen.queryByText(/Also read by/)).toBeNull();
-    expect(screen.queryByText("On for every agent")).toBeNull();
+  it("does not say the plugin brings them, and says they are off", () => {
+    line("claude", skills({ on: false, landing: [readers(["codex"])] }));
+    expect(screen.queryByText("The Tisty plugin brings them")).toBeNull();
+    expect(screen.getByText("Off for every agent")).toBeTruthy();
   });
 
   it("says who else reads the folder, up to three names", () => {
-    line(
-      "claude",
-      skills({ on: true, plugged: [], landing: [readers(["codex", "cursor", "gemini"])] }),
-    );
+    line("claude", skills({ on: true, landing: [readers(["codex", "cursor", "gemini"])] }));
     expect(screen.getByText("Also read by Codex, Cursor, Gemini")).toBeTruthy();
   });
 
@@ -673,7 +715,6 @@ describe("the skills part of an agent's row", () => {
       "claude",
       skills({
         on: true,
-        plugged: [],
         landing: [readers(["codex", "cursor", "gemini", "kiro", "roo"])],
       }),
     );
@@ -685,7 +726,6 @@ describe("the skills part of an agent's row", () => {
       "claude",
       skills({
         on: true,
-        plugged: [],
         landing: [readers(["codex", "cursor", "gemini", "kiro"])],
       }),
     );
@@ -700,12 +740,12 @@ describe("the skills part of an agent's row", () => {
       ["claude", "codex"],
       "upToDate",
     );
-    line("claude", skills({ on: true, plugged: [], landing: [readers(["codex"]), other] }));
+    line("claude", skills({ on: true, landing: [readers(["codex"]), other] }));
     expect(screen.getByText("Also read by Codex")).toBeTruthy();
   });
 
   it("says nothing of other readers when the folder is its own", () => {
-    line("claude", skills({ on: true, plugged: [], landing: [readers([])] }));
+    line("claude", skills({ on: true, landing: [readers([])] }));
     expect(screen.queryByText(/Also read by/)).toBeNull();
   });
 
@@ -715,7 +755,6 @@ describe("the skills part of an agent's row", () => {
       "claude",
       skills({
         on: true,
-        plugged: [],
         landing: [readers(["codex", "cursor", "gemini", "kiro", "roo"])],
       }),
     );
@@ -730,7 +769,14 @@ describe("the words of Tisty's own skills", () => {
     const names = Object.keys(agentsEn)
       .filter((key) => key.startsWith("tistySkill_"))
       .map((key) => key.slice("tistySkill_".length));
-    expect(names).toEqual(["tisty", "tisty-catch-up", "tisty-handoff"]);
+    expect(names).toEqual([
+      "tisty-idea",
+      "tisty-plan",
+      "tisty-task",
+      "tisty-daily",
+      "tisty-handoff",
+      "tisty-consolidate",
+    ]);
     for (const name of names) {
       for (const words of [agentsEn, agentsEs] as Record<string, string>[]) {
         expect(words[`tistySkillSay_${name}_1`], name).toBeTruthy();

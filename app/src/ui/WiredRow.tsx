@@ -75,7 +75,7 @@ const skillsAgent = (one: Wired, skills?: TistySkills | null) => {
 
 const taughtHere = (one: Wired, skills?: TistySkills | null): boolean => {
   const agent = skillsAgent(one, skills);
-  return !!agent && !!skills && (skills.on || skills.plugged.includes(agent));
+  return !!agent && !!skills && skills.on;
 };
 
 export function partsLine(one: Wired, skills: TistySkills | null | undefined): string {

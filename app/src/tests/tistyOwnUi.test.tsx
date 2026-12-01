@@ -459,11 +459,11 @@ describe("the card", () => {
     expect(screen.queryByText(/^Claude Code:/)).toBeNull();
   });
 
-  it("says that the skills are on through the plugin when the agents bring them", () => {
-    card([claude(true)], off({ plugged: ["claude"] }));
-    expect(screen.getByText("Skills", { selector: "span" }).closest("li")?.textContent).toContain(
-      "Skills",
-    );
+  it("shows the skills as off, with no plugin line, when only the switch is off", () => {
+    card([claude(true)], off());
+    const row = screen.getByText("Skills", { selector: "span" }).closest("li") as HTMLElement;
+    expect(row.querySelector("[data-dot=off]")).not.toBeNull();
+    expect(row.textContent).not.toMatch(/plugin/i);
   });
 
   it("says the hooks are paused when the door muted them", () => {

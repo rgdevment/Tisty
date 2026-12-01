@@ -2137,7 +2137,7 @@
       },
       {
         "title": "Las skills de Tisty, en 17 agentes",
-        "said": "ahora también las leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline y Antigravity. Son tres, y basta con decir «Planifica esto», «¿En qué estábamos?» o «Deja esto listo para el próximo agente». Las que Tisty había dejado antes en tus agentes se van solas, si no las cambiaste."
+        "said": "ahora también las leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline y Antigravity. Son seis, y basta con decir «Guarda esta idea», «Entrevístame sobre esto», «Construyámoslo», «¿Qué hice hoy?» o «Deja esto listo para el próximo agente»; la sexta, que ordena un documento, solo actúa cuando la llamas por su nombre. Con el plugin de Tisty en Claude Code, Tisty también las escribe. Las que Tisty había dejado antes en tus agentes se van solas, si no las cambiaste."
       },
       {
         "title": "Una fila por agente",
@@ -2176,8 +2176,8 @@
         "said": "después de subir sus cambios, Tisty le pregunta a tu agente una sola vez por turno si eso terminó un paso o la tarea, aunque suba varias veces."
       },
       {
-        "title": "Tu agente planea y deja el relevo claro",
-        "said": "un trabajo nuevo empieza como una sola tarea, enlazada a sus documentos, y al dejarlo anota dónde quedó tan corto que el próximo agente sabe qué sigue sin leerlo todo. El comando que ordena lo que guardas se llama ahora tidy. consolidate sigue funcionando en esta versión y se quita en la próxima."
+        "title": "Tu agente define, arranca y deja el relevo claro",
+        "said": "te entrevista con una pregunta a la vez y guarda cada respuesta en el plan; al arrancar escribe el documento y una tarea con sus partes, cada uno nombrando al otro, y al dejarlo anota dónde quedó tan corto que el próximo agente sabe qué sigue sin leerlo todo. El comando que ordena todo lo que guardas se llama ahora tidy; su nombre viejo, consolidate, sigue funcionando en esta versión y se quita en la próxima, y no es la skill tisty-consolidate, que ordena un solo documento."
       }
     ],
     "en": [
@@ -2191,7 +2191,7 @@
       },
       {
         "title": "Tisty's skills, in 17 agents",
-        "said": "OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline and Antigravity read them now too. There are three, and saying “Plan this”, “Where were we?” or “Leave this ready for the next agent” is enough. The ones Tisty left in your agents before go away by themselves, unless you changed them."
+        "said": "OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline and Antigravity read them now too. There are six, and saying “Save this idea”, “Grill me on this”, “Let's build it”, “What did I do today?” or “Leave this ready for the next agent” is enough; the sixth, which puts one document back in order, works only when you call it by its name. With the Tisty plugin in Claude Code, Tisty writes them too. The ones Tisty left in your agents before go away by themselves, unless you changed them."
       },
       {
         "title": "One row per agent",
@@ -2230,8 +2230,8 @@
         "said": "after it pushes its changes, Tisty asks your agent only once per turn whether that finished a step or the task, however many times it pushes."
       },
       {
-        "title": "Your agent plans and hands over clearly",
-        "said": "new work starts as one task, linked to its documents, and when it stops it notes where things stand so briefly that the next agent knows what comes next without reading it all. The command that tidies what you keep is now called tidy. consolidate still works in this version and goes away in the next."
+        "title": "Your agent defines, starts and hands over clearly",
+        "said": "it asks you one question at a time and keeps each answer in the plan; to start, it writes the document and a task with its parts, each naming the other, and when it stops it notes where things stand so briefly that the next agent knows what comes next without reading it all. The command that tidies everything you keep is now called tidy; its old name, consolidate, still works in this version and goes away in the next, and it is not the tisty-consolidate skill, which puts one document in order."
       }
     ]
   }

@@ -1,4 +1,4 @@
-import { SKILLED, takesHooks } from "./agentsOffered";
+import { takesHooks } from "./agentsOffered";
 import type { TistySkills } from "./agentsSync";
 import type { Agent, Wired } from "./core";
 import { type Need, needOf } from "./wiredHooks";
@@ -53,12 +53,9 @@ interface Seen {
 const here = (agents: readonly Wired[] | null) =>
   (agents ?? []).filter((one) => one.wired && !one.astray && !one.place);
 
-function skillsOf(agents: readonly Wired[], skills: TistySkills | null | undefined) {
+function skillsOf(skills: TistySkills | null | undefined) {
   if (!skills || skills.skills.length === 0) return null;
-  const wanted = agents.filter((one) => one.id in SKILLED);
-  const plugged =
-    wanted.length > 0 && wanted.every((one) => skills.plugged.includes(SKILLED[one.id]));
-  const on = skills.on || plugged;
+  const on = skills.on;
   if (!on && skills.landing.length === 0) return null;
   return { on, adds: !on && skills.landing.length > 0 };
 }
@@ -92,7 +89,7 @@ const dotOf = (skills: OwnSkills | null, hooks: OwnHooks | null, asking: Asking[
 
 export function ownOf({ agent, agents, skills }: Seen): Own {
   const joined = here(agents);
-  const taught = skillsOf(joined, skills);
+  const taught = skillsOf(skills);
   const hooks = hooksOf(joined, agent);
   const asking = askingOf(agents);
   return { skills: taught, hooks, asking, dot: dotOf(taught, hooks, asking) };

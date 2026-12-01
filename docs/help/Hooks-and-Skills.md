@@ -10,13 +10,13 @@ How to connect an agent is in [[Agents and MCP|Agents-and-MCP]]; a session call 
 
 | | Hooks | Tisty's skills |
 | :-- | :-- | :-- |
-| **What they are** | Commands your agent runs by itself at a few moments of a session | Three folders with a `SKILL.md` that your agent reads when what you ask fits them |
-| **What they do** | Bring it its open tasks when it starts, hand a turn back once when it worked without writing in Tisty, and ask once before it keeps notes in a file of its own | Teach it to see where things stand, to start new work as a task with its steps, and to leave it ready for the next session |
+| **What they are** | Commands your agent runs by itself at a few moments of a session | Six folders with a `SKILL.md` that your agent reads when what you ask fits them |
+| **What they do** | Bring it its open tasks when it starts, hand a turn back once when it worked without writing in Tisty, and ask once before it keeps notes in a file of its own | Teach it to save ideas, to define a project and turn it into a task with its parts, to tell you what you did today, to tidy a document, and to leave work ready for the next session |
 | **Which agents** | Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop and OpenCode | Claude Code, Cursor, Codex, GitHub Copilot, Gemini CLI, DeepSeek Harness, OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline and Antigravity |
 | **How they come** | With the agent, when you connect it: one yes for the connection, the hooks and the skills | The same yes. They count for the whole computer |
 | **Where you see them** | **Settings › Agents › Connected**, in the agent's row, which opens with one switch per part | The same, and their own card |
 | **How they stop** | **Remind it when a turn starts and ends**, in **Door**, pauses them in every agent. The **Hooks** switch, in the agent's row, takes them out of that agent | **Turn off on this computer**, on their card. They stay in Tisty |
-| **With the Tisty plugin** | Claude Code's plugin and Gemini CLI's extension bring their own, and Tisty writes none | Claude Code's plugin brings them |
+| **With the Tisty plugin** | Claude Code's plugin and Gemini CLI's extension bring their own, and Tisty writes none | Tisty writes them all the same: the plugin brings none since 1.7.0 |
 
 Both count only on the computer where you turn them on: on another computer you decide there.
 
@@ -203,17 +203,24 @@ No agent makes, changes or proposes a hook: through MCP it is always refused.
 
 ## Tisty's skills
 
-A skill is a folder with a `SKILL.md`: your agent always reads its description, and the rest only when what you ask fits it. Tisty brings three, inside the app:
+A skill is a folder with a `SKILL.md`: your agent always reads its description, and the rest only when what you ask fits it. Tisty brings six, inside the app:
 
 | Skill | What it teaches your agent | Ask your agent |
 | :-- | :-- | :-- |
-| `tisty` | Starting new work as one task with its steps, linked to its documents | “Plan this” |
-| `tisty-catch-up` | Where things stand: what is pending, late or closed. It only reads | “Where were we?” |
+| `tisty-idea` | Saving an idea when you ask: a few notes on Ideas, and a document when it already has a body | “Save this idea” |
+| `tisty-plan` | Defining a project one question at a time, with every answer kept in its plan (a folder with an index document and its pages Decisions, Open questions, Options and Notes) | “Grill me on this” |
+| `tisty-task` | Turning a defined project into a document and a task with its parts, each naming the other | “Let's build it” |
+| `tisty-daily` | What you did today, in a few lines by project. It only reads, unless you ask for the diary | “What did I do today?” |
 | `tisty-handoff` | Leaving work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
+| `tisty-consolidate` | Putting one document back in order: a diagnosis first, and nothing deleted. Only when you name it | “/tisty-consolidate Budget 2027” |
 
-The phrases need not be exact: “let's carry on with yesterday's” or “what's on today?” also lead to the `tisty-catch-up` skill. **Each agent picks up its own**: “Where were we?” takes an agent to the last thing it left, not another's; to carry on with what another left, name it by its title.
+The phrases need not be exact. You talk to your agent in your own words, except for `tisty-consolidate`, which you call by its name: in Claude Code it only runs when named, as `/tisty-consolidate`. `tisty-idea` acts only when you ask to save an idea, never on its own. The chain is idea → plan → task: one tag per project, shared by the idea, the plan, the document and the tasks, and when a task is filed from an idea, the idea leaves the Ideas sheet.
 
-**They are not the ready-made requests.** Tisty also hands your agent [eight requests](Agents-and-MCP#ready-made-requests-and--mentions) used as commands, like `/mcp__tisty__pick_up`. You type a request; your agent picks a skill when you talk to it in your own words. They do the same work.
+“Where were we?” has no skill of its own: the hook that runs when a session starts already hands the agent its open tasks, and Tisty's own instructions tell it to start with `workspace_catch_up`. **Each agent picks up its own**: it goes to the last thing it left, not another's; to carry on with what another left, name it by its title.
+
+`tisty` and `tisty-catch-up` are retired: Tisty removes the copies it left in your agents' folders by itself, unless you changed them.
+
+**They are not the ready-made requests.** Tisty also hands your agent [eight requests](Agents-and-MCP#ready-made-requests-and--mentions) used as commands, like `/mcp__tisty__pick_up`. You type a request; your agent picks a skill when you talk to it in your own words. They do the same work, except `tisty-consolidate`: the `tidy` request (and its old name `consolidate`) tidies what Tisty keeps, while the skill compacts one document you name.
 
 **They are not documents of yours.** They live inside the app, not in your store: they do not travel to your other computers, they do not show up in a search, in [[Brainsty|Brainsty-Network]], in the history or in an export, and no agent can name or change them through the MCP.
 
@@ -221,7 +228,7 @@ The phrases need not be exact: “let's carry on with yesterday's” or “what'
 
 | Agent | Folder |
 | :-- | :-- |
-| **Claude Code** | `~/.claude/skills/tisty/`, `~/.claude/skills/tisty-catch-up/`, `~/.claude/skills/tisty-handoff/` |
+| **Claude Code** | `~/.claude/skills/tisty-idea/`, `~/.claude/skills/tisty-plan/`, `~/.claude/skills/tisty-task/`, `~/.claude/skills/tisty-daily/`, `~/.claude/skills/tisty-handoff/`, `~/.claude/skills/tisty-consolidate/` |
 | **Codex**, **GitHub Copilot**, **Gemini CLI**, **DeepSeek Harness** and **Cursor** | `~/.agents/skills/…`, a single copy they all read |
 | **OpenCode**, **Kilo Code**, **Factory Droid**, **Amp**, **Qwen Code**, **Roo Code**, **Windsurf** and **Devin Desktop** | the same `~/.agents/skills/…`, which they read too |
 | **Kiro** | `~/.kiro/skills/…` |
@@ -230,7 +237,7 @@ The phrases need not be exact: “let's carry on with yesterday's” or “what'
 
 `~` is your user folder: `C:\Users\you` on Windows and `/Users/you` on macOS. The card shows only the folders of the agents you have on this computer, and the shared folder's row names every agent that reads it, such as «Codex · Copilot · OpenCode»: turning them on or off there does it for all of them.
 
-These are Tisty's three skills only. Your own skills in the [[Agents|AGENTS-Folder]] folder are written for Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor and DeepSeek Harness, as that page tells.
+These are Tisty's six skills only. Your own skills in the [[Agents|AGENTS-Folder]] folder are written for Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor and DeepSeek Harness, as that page tells.
 
 **Inside WSL.** Each distro listed in **Connected** has its own **Tisty's skills** row, with a yes of its own. Tisty writes only into that distro's default user's home, in LF, and never starts a stopped distro by itself.
 
@@ -238,7 +245,7 @@ These are Tisty's three skills only. Your own skills in the [[Agents|AGENTS-Fold
 
 They come with the yes that connects an agent, or with the one in the welcome. You can also turn them on from their card: **Change**, on **Skills**, when you open an agent's row, opens it.
 
-The card says what they are, **Where they go on this computer**, with one row per folder, and, folded, **How to use them**. Its yes says what Tisty writes and reads: one folder per skill, the files already in those folders so as never to write over one of yours, and in Claude Code its plugin's records so as not to copy them twice. **Turn on here** writes them; your agent sees them from its next session. At the foot, «From Tisty 1.50.0» says which version yours come from.
+The card says what they are, **Where they go on this computer**, with one row per folder, and, folded, **How to use them**. Its yes says what Tisty writes and reads: one folder per skill, the files already in those folders so as never to write over one of yours, and in Claude Code its plugin's records, to know whether the plugin brings its hooks. **Turn on here** writes them; your agent sees them from its next session. At the foot, «From Tisty 1.50.0» says which version yours come from.
 
 **They need no Agents folder.** If you never opened [[Agents|AGENTS-Folder]], or keep it unsynced, the skills still reach every agent on this computer: their yes is a different, smaller one.
 
@@ -253,7 +260,7 @@ The card says what they are, **Where they go on this computer**, with one row pe
 | **The folder is a link: left as it is** | The folder, one it sits in or a file of its own is a symbolic link or a junction. Tisty does not write through it |
 | **Cannot be read: left as it is** | Tisty could not read or write a file in that folder |
 
-When you open each agent's row, **Skills** sums it up: **On for every agent**, **Off for every agent** or **The Tisty plugin brings them**, which other agents read that folder and, when it is not all well, **To bring up to date**, **Not all up to date** or **Not here**, with a line saying why.
+When you open each agent's row, **Skills** sums it up: **On for every agent** or **Off for every agent**, which other agents read that folder and, when it is not all well, **To bring up to date**, **Not all up to date** or **Not here**, with a line saying why.
 
 If you have a skill of your own with the same name in the **Agents** folder, like your own `tisty-handoff`, yours wins, in every agent, once this computer gave its yes to Agents: «You already have a skill named tisty-handoff in Agents, so Tisty's is left out.».
 
@@ -278,9 +285,8 @@ If you use the [[Agents|AGENTS-Folder]] folder, **Agents › Global** shows a fi
 
 ### With the Tisty plugin
 
-- **Claude Code.** The Tisty plugin brings the same three skills. When it is installed for your user and you did not turn it off, Tisty does not copy them to `~/.claude/skills`, and the card says so: «Claude Code already has them through the Tisty plugin, so Tisty does not copy them there.». The other agents keep getting them.
-- **The plugin comes later.** The copies Tisty had left in `~/.claude/skills` show up on the card under «Copies left over: Tisty no longer writes them there. Removing one keeps a backup.», each path with **Take the file away**. They are never taken away on their own.
-- **Cursor.** Its plugin leaves no record Tisty can read, so the card always warns: «If you installed the Tisty plugin in Cursor, Cursor will list each skill twice: Tisty cannot tell.». If it happens to you, keep only one of the two.
+- **Claude Code.** Since its 1.7.0 the Tisty plugin brings no skills: Tisty writes them to `~/.claude/skills` whether the plugin is installed or not, so each one is there once and is always the one your Tisty serves.
+- **An older plugin.** A Tisty plugin older than 1.7.0, in Claude Code or Cursor, still brings skills of its own, and your agent lists those too, such as a second `tisty-handoff`. The card says so: «A Tisty plugin older than 1.7.0, in Claude Code or Cursor, brings skills of its own: update it so each one is listed once.». Updating the plugin takes them away.
 
 ## When you connect an agent
 
@@ -311,11 +317,11 @@ Yisset uses Codex, which she connected to Tisty months ago, without hooks. Today
 
 1. **She connects Claude Code.** In **Settings › Agents › Connected**, she presses **Connect to Tisty** on its row, reads the three parts and the files, and presses **Connect**. The row says «Listening · Hooks · Skills» and, when she opens it, **Hooks** says «No sessions yet». She quits Claude Code and opens it again.
 2. **She gives it a job.** Yisset asks it to plan the export of the monthly report. The agent files it as a task with four steps, and that afternoon it reads the format, ticks the first step and leaves the state.
-3. **“Where were we?”** The next day, when the session opens, the hook hands Claude Code the open tasks it wrote on this computer, and **Hooks**, in its row, now says «Last used: 09:12». The phrase fits the `tisty-catch-up` skill, which tells the agent to start with `workspace_catch_up` and open the task it was on; the state comes first, with what was decided the day before.
+3. **“Where were we?”** The next day, when the session opens, the hook hands Claude Code the open tasks it wrote on this computer, and **Hooks**, in its row, now says «Last used: 09:12». Tisty's own instructions tell the agent to start with `workspace_catch_up` and open the task it was on; the state comes first, with what was decided the day before.
 4. **It works and ticks.** Once the export is done, it ticks both steps and the state in a single `task_edit_steps`. Had it forgotten, the hook would have handed the turn back once, because it edited files without writing anything in Tisty.
 5. **“Leave this ready for the next agent.”** The `tisty-handoff` skill asks it to leave it on the task, not in the conversation: the state up to date, and a note with what it ruled out, the next step and the branch.
 6. **Codex carries on.** Codex's row says «Listening · Skills»: Yisset never gave it hooks, and keeps it that way; Codex reads Tisty's skills anyway, since they landed in the shared `~/.agents/skills`. She names the task by its title, and Codex reads Claude Code's state and note before carrying on.
-7. **Weeks later, the plugin.** Yisset installs the Tisty plugin in Claude Code. Its row warns «The Tisty plugin brings them too, so they run twice. Remove these to keep the plugin's.»; she presses **Remove them**, and the skills card lists under **Copies left over** what Tisty had left in `~/.claude/skills`.
+7. **Weeks later, the plugin.** Yisset installs the Tisty plugin in Claude Code. Its row warns «The Tisty plugin brings them too, so they run twice. Remove these to keep the plugin's.»; she presses **Remove them**. The skills stay where Tisty wrote them, in `~/.claude/skills`: the plugin brings none.
 
 What she sees in Tisty along the way, the task's row, its state and **To confirm**, is in [[How an agent works|How-an-Agent-Works]].
 
@@ -339,7 +345,7 @@ What she sees in Tisty along the way, the task's row, its state and **To confirm
 ## What they read and what travels
 
 - **The hooks** write only their entries in the file named. When Tisty opens and when Settings opens, with the door open, it reads those files and the connection's, to see whether they point at this Tisty and are up to date; it writes only its own untouched entries, and tells you. For Claude Code and Gemini CLI it also reads the plugin's or the extension's records, with the skills' or Agents' yes, or after your first press on that agent. Each hook's marks for a session, and the time of the last session start, stay in this computer's cache and do not sync. What they hand the agent when it starts, the titles of a few tasks, travels wherever that agent travels.
-- **The skills** write only one folder per skill. They read the files in those folders, so as not to write over one of yours, and in Claude Code its plugin's record. Nothing else of your agents is opened.
+- **The skills** write only one folder per skill. They read the files in those folders, so as not to write over one of yours, and in Claude Code its plugin's record, to know whether it brings its hooks. Nothing else of your agents is opened.
 - **The skills' yes** is kept in `data/agents/` inside Tisty's folder, on this computer. It does not travel with sync, backups or parcels. The hooks keep no separate yes: Tisty knows whether they are there by reading their file.
 
 All of it, file by file, is in [[Privacy]].

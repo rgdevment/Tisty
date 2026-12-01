@@ -37,7 +37,6 @@ vi.mock("@tauri-apps/api/core", () => ({
           { name: "tisty", label: "tisty", about: null, files: ["tisty/SKILL.md"], yours: false },
         ],
         landing: [],
-        plugged: [],
       });
     }
     return Promise.resolve([]);

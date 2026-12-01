@@ -491,7 +491,7 @@ Antes de crearla, **Qué cambia en este equipo** muestra cada carpeta donde se v
 
 ### Las skills de Tisty en Global
 
-Tisty trae tres skills propias, `tisty`, `tisty-catch-up` y `tisty-handoff`, que les enseñan a tus agentes a trabajar con él. No son documentos de Agentes: viven dentro de la app y tienen su propio sí, **Encender en este equipo**, que no necesita esta carpeta. Lo cuenta entero [[Hooks y skills|Hooks-y-skills]].
+Tisty trae seis skills propias, `tisty-idea`, `tisty-plan`, `tisty-task`, `tisty-daily`, `tisty-handoff` y `tisty-consolidate`, que les enseñan a tus agentes a trabajar con él. No son documentos de Agentes: viven dentro de la app y tienen su propio sí, **Encender en este equipo**, que no necesita esta carpeta. Lo cuenta entero [[Hooks y skills|Hooks-y-skills]].
 
 Aquí las ves junto con los hooks de Tisty, en una fila fija al final de **Agentes › Global**, bajo **De Tisty**: **Skills y hooks**, con un punto verde si alguno está encendido, gris hueco si están apagados y ámbar solo cuando un agente te pide algo, como aprobar sus hooks en Codex. La fila aparece si este equipo tiene algún agente, si las skills están encendidas o si quedan copias suyas. Un clic abre la ficha **Tisty en tus agentes**, un resumen de las dos partes con **Ver en Agentes**, que te lleva a **Configuración › Agentes › Conectados**. Lo que cambia por tener Agentes:
 
@@ -501,7 +501,7 @@ Aquí las ves junto con los hooks de Tisty, en una fila fija al final de **Agent
 - **Se ocultan, no se eliminan.** Al pasar el puntero sobre la fila aparece **Ocultar**, que la saca de Agentes en este equipo sin apagarlas. No tiene menú, ni **Eliminar**: **Mostrar en Agentes**, en Configuración, la devuelve.
 - **Los dos sí van aparte.** Dejar de sincronizar Agentes no apaga las skills, y encenderlas no trae nada a Agentes.
 
-**Un ejemplo.** Lucas encendió las skills de Tisty al conectar Claude Code, sin abrir nunca Agentes. Un mes después hace clic en **Agentes** y elige **Traer y sincronizar**: en la fila de Claude, la skill `tisty` aparece atenuada, como **propio de Tisty**, y sus propias skills, como **pr**, con su casilla. Al terminar, **Agentes › Global** muestra, bajo **De Tisty**, la fila **Skills y hooks**, **Encendidos**.
+**Un ejemplo.** Lucas encendió las skills de Tisty al conectar Claude Code, sin abrir nunca Agentes. Un mes después hace clic en **Agentes** y elige **Traer y sincronizar**: en la fila de Claude, la skill `tisty-idea` aparece atenuada, como **propio de Tisty**, y sus propias skills, como **pr**, con su casilla. Al terminar, **Agentes › Global** muestra, bajo **De Tisty**, la fila **Skills y hooks**, **Encendidos**.
 
 ## Qué archivo lee cada agente
 
@@ -1145,7 +1145,7 @@ Y editar el archivo en disco tampoco sirve: ese cambio queda como **Cambiado por
 
 **¿Qué pasa si cierro o desinstalo Tisty?** Tus agentes siguen leyendo sus archivos tal como Tisty los dejó. Nada depende de que Tisty esté abierto.
 
-**¿Agentes toca `settings.json`, los hooks o mi configuración MCP?** No los escribe, y solo lee el `settings.json` y `plugins/installed_plugins.json` de Claude Code, para saber si el plugin de Tisty ya trae sus skills. Conectar un agente es otra cosa: ahí Tisty agrega su servidor MCP a la configuración de ese agente, y sus hooks si los pides, como cuenta [[Agentes y MCP|Agentes-y-MCP]]; y, con la puerta abierta, lee esos archivos al abrir su ventana para ver si apuntan a este Tisty, [sin escribir nada](Privacidad#los-agentes-que-conectas). Salvo tus propios hooks: **Registrar**, en un hook de Agentes, agrega una línea que lo llama en el archivo de hooks de cada agente elegido, después de mostrarte el script.
+**¿Agentes toca `settings.json`, los hooks o mi configuración MCP?** No los escribe, y solo lee el `settings.json` y `plugins/installed_plugins.json` de Claude Code, para saber si el plugin de Tisty ya trae sus hooks. Conectar un agente es otra cosa: ahí Tisty agrega su servidor MCP a la configuración de ese agente, y sus hooks si los pides, como cuenta [[Agentes y MCP|Agentes-y-MCP]]; y, con la puerta abierta, lee esos archivos al abrir su ventana para ver si apuntan a este Tisty, [sin escribir nada](Privacidad#los-agentes-que-conectas). Salvo tus propios hooks: **Registrar**, en un hook de Agentes, agrega una línea que lo llama en el archivo de hooks de cada agente elegido, después de mostrarte el script.
 
 **¿Por qué la memoria del agente viene sin marcar?** Porque la escribe el agente, puede hablar de tus proyectos, y una vez en Tisty viaja con tu sincronización y tus respaldos como cualquier documento. La traes solo si quieres leerla en Tisty.
 

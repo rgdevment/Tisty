@@ -84,8 +84,7 @@ export const teaches = (all: readonly Wired[], skills: TistySkills | null | unde
   skills.skills.length > 0 &&
   skills.landing.length > 0 &&
   all.some((one) => {
-    const agent = one.place ? undefined : SKILLED[one.id];
-    return !!agent && !skills.plugged.includes(agent);
+    return !one.place && !!SKILLED[one.id];
   });
 
 export const agentsTaught = (skills: TistySkills): string[] => [
@@ -223,7 +222,6 @@ export function TistySkillsCard({
   return (
     <Modal title={t("tistySkills")} wide closable onClose={onClose}>
       <p className="text-[13px] leading-relaxed text-soft">{t("tistySkillsLead")}</p>
-      {none && <p className="mt-3 text-[12.5px] text-soft">{t("tistySkillsNone")}</p>}
       {!none && skills.landing.length > 0 && (
         <>
           <p className="mt-3 text-[12.5px] font-semibold">{t("tistySkillsWhere")}</p>
@@ -235,10 +233,7 @@ export function TistySkillsCard({
         <ul className="flex flex-col gap-1 text-[12.5px] text-soft">
           <li>↻ {t("tistySkillsUpdate")}</li>
           <li>🔒 {t("tistySkillsHere")}</li>
-          {skills.plugged.map((id) => (
-            <li key={id}>◇ {fill("tistySkillsPlugged", NAMES[id] ?? id)}</li>
-          ))}
-          <li>◇ {t("tistySkillsCursor")}</li>
+          <li>◇ {t("tistySkillsOldPlugin")}</li>
           {skills.on && <li>⧉ {t("tistySkillsRemoveSaid")}</li>}
         </ul>
       </Folded>
@@ -331,8 +326,7 @@ export function TistySkillsPart({
   const left = leftSaid(agent, skills, said);
   const own = skills.landing.filter(landsFor(agent)).map((one) => folderOf(one.at));
   const folders = own.length > 0 ? [...new Set(own)] : skillFolders(skills);
-  const plugged = said === "tistySkillsRowPlugged";
-  const also = plugged ? undefined : alsoReading(agent, skills);
+  const also = alsoReading(agent, skills);
   return (
     <>
       <WiredPart
@@ -352,15 +346,9 @@ export function TistySkillsPart({
       >
         {also && <span className="mt-px block text-[11.5px] text-soft">{also}</span>}
         <span className="mt-px block text-[11.5px] text-soft">
-          {t(
-            plugged
-              ? "tistySkillsRowPlugged"
-              : skills.on
-                ? "wiredSkillsAllOn"
-                : "wiredSkillsAllOff",
-          )}
+          {t(skills.on ? "wiredSkillsAllOn" : "wiredSkillsAllOff")}
         </span>
-        {said && !plugged && <span className="mt-px block text-[11.5px] text-soft">{t(said)}</span>}
+        {said && <span className="mt-px block text-[11.5px] text-soft">{t(said)}</span>}
         {left && <span className="mt-px block text-[11.5px] text-soft">{left}</span>}
       </WiredPart>
       {open &&
@@ -372,17 +360,12 @@ export function TistySkillsPart({
   );
 }
 
-type Line =
-  | "tistySkillsRowPlugged"
-  | "tistySkillsRowBehind"
-  | "tistySkillsRowPartly"
-  | "tistySkillsRowNone";
+type Line = "tistySkillsRowBehind" | "tistySkillsRowPartly" | "tistySkillsRowNone";
 
 const landsFor = (agent: string) => (one: TistyLanding) =>
   one.readers.includes(agent) || one.assistant === agent;
 
 function lineSaid(agent: string, skills: TistySkills): Line | undefined {
-  if (skills.plugged.includes(agent)) return "tistySkillsRowPlugged";
   if (!skills.on) return undefined;
   const here = skills.landing.filter(landsFor(agent));
   if (here.length === 0) return "tistySkillsRowNone";

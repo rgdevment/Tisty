@@ -197,7 +197,6 @@ describe("connecting assistants", () => {
 
   it("shows how to connect one Tisty cannot write to, and each agent's skills in its detail", async () => {
     shown([one("goose", { byHand: true }), one("claude-code", { wired: true, hooks: lostHooks })], {
-      skills: skillsFor({ plugged: ["claude"] }),
       setSkills: () => {},
     });
 
@@ -205,7 +204,7 @@ describe("connecting assistants", () => {
     expect(ways.map((way) => way.textContent)).toEqual(["How to connect it"]);
     expect(screen.queryByText("The Tisty plugin brings them")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /^claude-code/ }));
-    expect(screen.getByText("The Tisty plugin brings them")).toBeTruthy();
+    expect(screen.queryByText("The Tisty plugin brings them")).toBeNull();
     expect(screen.queryByRole("switch", { name: /^Hooks for/ })).toBeNull();
   });
 
@@ -666,7 +665,6 @@ const tistySkills = (more: Record<string, unknown> = {}) => ({
   leftover: [],
   skills: [{ name: "tisty", label: "tisty", about: null, files: ["tisty/SKILL.md"], yours: false }],
   landing: [],
-  plugged: [],
   ...more,
 });
 
@@ -889,7 +887,6 @@ describe("right after connecting an agent", () => {
 
   it.each([
     ["they are already on", on, "claude-code"],
-    ["the plugin brings them", { ...off, plugged: ["claude"] }, "claude-code"],
     ["it reads no skills", off, "claude-desktop"],
     ["they have nowhere to go", { ...off, landing: [] }, "claude-code"],
   ])("asks nothing of Tisty's skills when %s", async (_, taught, id) => {

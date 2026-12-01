@@ -1075,32 +1075,49 @@ const words = {
     "Ya tienes en Agentes skills con esos nombres, así que las de Tisty quedan fuera.",
   ],
   tistySkillsRowPartly: ["Not all up to date", "No todas al día"],
-  tistySkillsRowPlugged: ["The Tisty plugin brings them", "Las trae el plugin de Tisty"],
   tistySkillsLead: [
-    "Tisty comes with three skills that teach your agents to work with it. They ship inside the app: no agent writes them, and nothing can change them through the MCP.",
-    "Tisty trae tres skills que les enseñan a tus agentes a trabajar con él. Vienen dentro de la app: no las escribe ningún agente y nadie puede cambiarlas por el MCP.",
+    "Tisty comes with six skills that teach your agents to work with it. They ship inside the app: no agent writes them, and nothing can change them through the MCP.",
+    "Tisty trae seis skills que les enseñan a tus agentes a trabajar con él. Vienen dentro de la app: no las escribe ningún agente y nadie puede cambiarlas por el MCP.",
   ],
-  tistySkill_tisty: [
-    "Starting new work as one task with its steps, linked to its documents.",
-    "Empezar un trabajo nuevo como una tarea con sus pasos, enlazada a sus documentos.",
+  "tistySkill_tisty-idea": [
+    "Saving an idea when you ask: a few notes on Ideas, and a document when it already has a body.",
+    "Guardar una idea cuando lo pides: unas notas en Ideas, y un documento si ya tiene cuerpo.",
   ],
-  "tistySkill_tisty-catch-up": [
-    "Where things stand: what is pending, late or closed. It only reads.",
-    "Dónde quedó todo: lo pendiente, lo atrasado y lo cerrado. Solo lee.",
+  "tistySkill_tisty-plan": [
+    "Defining a project one question at a time, with every answer kept in its plan.",
+    "Definir un proyecto con una pregunta a la vez, y cada respuesta guardada en su plan.",
+  ],
+  "tistySkill_tisty-task": [
+    "Turning a defined project into a document and a task with its parts, each naming the other.",
+    "Convertir un proyecto definido en un documento y una tarea con sus partes, cada uno nombrando al otro.",
+  ],
+  "tistySkill_tisty-daily": [
+    "What you did today, in a few lines by project. It only reads, unless you ask for the diary.",
+    "Lo que hiciste hoy, en pocas líneas por proyecto. Solo lee, salvo que pidas el diario.",
   ],
   "tistySkill_tisty-handoff": [
     "Leaving work ready for the next session, in a task and never in a loose file.",
     "Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto.",
   ],
+  "tistySkill_tisty-consolidate": [
+    "Putting one document back in order: a diagnosis first, and nothing deleted. Only when you name it.",
+    "Ordenar un documento: primero un diagnóstico, y nada se borra. Solo cuando la nombras.",
+  ],
   tistySkillsHow: ["How to use them", "Cómo se usan"],
   tistySkillsMore: ["More about them", "Más sobre ellas"],
   tistySkillsHowLine: [
-    "Write it to your agent in your own words; there is no need to call them by name.",
-    "Escríbeselo a tu agente con tus palabras; no hay que llamarlas por su nombre.",
+    "Write it to your agent in your own words; only tisty-consolidate is called by its name, with the document; in Claude Code, as /tisty-consolidate.",
+    "Escríbeselo a tu agente con tus palabras; solo tisty-consolidate se llama por su nombre, con el documento; en Claude Code, como /tisty-consolidate.",
   ],
   tistySkillsQuote: ["“{name}”", "«{name}»"],
-  tistySkillSay_tisty_1: ["Plan this", "Planifica esto"],
-  "tistySkillSay_tisty-catch-up_1": ["Where were we?", "¿En qué estábamos?"],
+  "tistySkillSay_tisty-idea_1": ["Save this idea", "Guarda esta idea"],
+  "tistySkillSay_tisty-plan_1": ["Grill me on this", "Entrevístame sobre esto"],
+  "tistySkillSay_tisty-task_1": ["Let's build it", "Construyámoslo"],
+  "tistySkillSay_tisty-daily_1": ["What did I do today?", "¿Qué hice hoy?"],
+  "tistySkillSay_tisty-consolidate_1": [
+    "/tisty-consolidate Budget 2027",
+    "/tisty-consolidate Presupuesto 2027",
+  ],
   "tistySkillSay_tisty-handoff_1": [
     "Leave this ready for the next agent",
     "Deja esto listo para el próximo agente",
@@ -1118,21 +1135,13 @@ const words = {
     "Only on this computer: on another one, you decide there. Pausing Agents does not reach them: they have their own switch.",
     "Solo en este equipo: en otro equipo lo decides allí. La pausa de Agentes no las alcanza: tienen su propio interruptor.",
   ],
-  tistySkillsPlugged: [
-    "{name} already has them through the Tisty plugin, so Tisty does not copy them there.",
-    "{name} ya las tiene por el plugin de Tisty, así que Tisty no las copia ahí.",
-  ],
-  tistySkillsCursor: [
-    "If you installed the Tisty plugin in Cursor, Cursor will list each skill twice: Tisty cannot tell.",
-    "Si instalaste el plugin de Tisty en Cursor, Cursor mostrará cada skill dos veces: Tisty no puede saberlo.",
+  tistySkillsOldPlugin: [
+    "A Tisty plugin older than 1.7.0, in Claude Code or Cursor, brings skills of its own: update it so each one is listed once.",
+    "Un plugin de Tisty anterior a la 1.7.0, en Claude Code o Cursor, trae skills propias: actualízalo para que cada una salga una sola vez.",
   ],
   tistySkillsYours: [
     "You already have a skill named {name} in Agents, so Tisty's is left out.",
     "Ya tienes en Agentes una skill llamada {name}, así que la de Tisty queda fuera.",
-  ],
-  tistySkillsNone: [
-    "This build of Tisty carries no skills: only installed versions do.",
-    "Esta build de Tisty no trae skills: solo las versiones instaladas.",
   ],
   tistySkillsAdd: ["Turn on here", "Encender en este equipo"],
   tistySkillsRemove: ["Turn off on this computer", "Apagar en este equipo"],
@@ -1141,8 +1150,8 @@ const words = {
     "Apagarlas saca de las carpetas de tus agentes las copias intactas de Tisty, con respaldo, y las skills siguen en Tisty, listas para encenderlas otra vez. Una copia que cambiaste se queda en esta ficha.",
   ],
   tistySkillsAsk: [
-    "To turn them on, Tisty writes only one folder per skill in the folders above, and reads the files already in those skill folders so as never to write over one of yours. In Claude Code it also reads its plugin's records (installed_plugins.json and settings.json) so as not to copy them twice. It reads no rules, memory or other files of your agents, and needs no Agents folder.",
-    "Para encenderlas, Tisty escribe solo una carpeta por skill en las carpetas de arriba, y lee los archivos que ya hay en esas carpetas de skill para no escribir nunca sobre uno tuyo. En Claude Code lee además el registro de su plugin (installed_plugins.json y settings.json) para no copiarlas dos veces. No lee reglas, memoria ni otros archivos de tus agentes, y no necesita la carpeta Agentes.",
+    "To turn them on, Tisty writes only one folder per skill in the folders above, and reads the files already in those skill folders so as never to write over one of yours. In Claude Code it also reads its plugin's records (installed_plugins.json and settings.json), to know whether the plugin brings its hooks. It reads no rules, memory or other files of your agents, and needs no Agents folder.",
+    "Para encenderlas, Tisty escribe solo una carpeta por skill en las carpetas de arriba, y lee los archivos que ya hay en esas carpetas de skill para no escribir nunca sobre uno tuyo. En Claude Code lee además el registro de su plugin (installed_plugins.json y settings.json), para saber si el plugin trae sus hooks. No lee reglas, memoria ni otros archivos de tus agentes, y no necesita la carpeta Agentes.",
   ],
   tistySkillsLeftover: [
     "Copies left over: Tisty no longer writes them there. Removing one keeps a backup.",

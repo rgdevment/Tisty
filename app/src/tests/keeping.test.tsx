@@ -2803,7 +2803,6 @@ describe("the first-run assistant", () => {
           readers: [],
         },
       ],
-      plugged: [],
       leftover: [],
     });
     await toAgentsStep();

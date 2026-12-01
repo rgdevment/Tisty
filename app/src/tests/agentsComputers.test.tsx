@@ -40,7 +40,6 @@ vi.mock("@tauri-apps/api/core", () => ({
         landing: [
           { assistant: "codex", at: "/h/.agents/skills/tisty/SKILL.md", standing: "write" },
         ],
-        plugged: [],
         ...ipc.skills,
       });
     }

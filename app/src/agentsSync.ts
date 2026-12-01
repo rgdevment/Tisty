@@ -274,7 +274,6 @@ export interface TistySkills {
   on: boolean;
   skills: TistySkill[];
   landing: TistyLanding[];
-  plugged: string[];
   leftover: { assistant: string; at: string; changed: boolean | null }[];
 }
 

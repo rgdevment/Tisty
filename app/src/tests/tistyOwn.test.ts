@@ -107,21 +107,11 @@ describe("ownOf: the dot", () => {
     expect(own.dot).toBe("on");
   });
 
-  it("counts skills off as on when every skilled connected agent has them plugged", () => {
+  it("does not count skills off as on whatever plugin the agents have", () => {
     const own = ownOf({
       agent: door,
       agents: [agent("claude-code", hooksFor(true)), agent("codex", hooksFor(true))],
-      skills: skillsOff({ plugged: ["claude", "codex"] }),
-    });
-    expect(own.skills).toEqual({ on: true, adds: false });
-    expect(own.dot).toBe("on");
-  });
-
-  it("does not count them as on while one skilled agent lacks them", () => {
-    const own = ownOf({
-      agent: door,
-      agents: [agent("claude-code", hooksFor(true)), agent("codex", hooksFor(true))],
-      skills: skillsOff({ plugged: ["claude"] }),
+      skills: skillsOff(),
     });
     expect(own.skills).toEqual({ on: false, adds: true });
     expect(own.dot).toBe("on");
@@ -132,15 +122,9 @@ describe("ownOf: the dot", () => {
       const own = ownOf({
         agent: door,
         agents: [agent(id, hooksFor(true))],
-        skills: skillsOff({ plugged: [] }),
+        skills: skillsOff(),
       });
       expect(own.skills, id).toEqual({ on: false, adds: true });
-      const plugged = ownOf({
-        agent: door,
-        agents: [agent(id, hooksFor(true))],
-        skills: skillsOff({ plugged: [id] }),
-      });
-      expect(plugged.skills, id).toEqual({ on: true, adds: false });
     }
   });
 
@@ -309,16 +293,13 @@ describe("ownOf: which agents count", () => {
     expect(own.dot).toBe("on");
   });
 
-  it("ignores a place's agent when counting plugged skills", () => {
-    const own = ownOf({
-      agent: door,
-      agents: [
-        agent("claude-code", hooksFor(true)),
-        agent("codex", hooksFor(true), { place: "Ubuntu" }),
-      ],
-      skills: skillsOff({ plugged: ["claude"] }),
-    });
-    expect(own.skills?.on).toBe(true);
+  it("counts the skills as on only when the switch is on, whichever agents are connected", () => {
+    const agents = [
+      agent("claude-code", hooksFor(true)),
+      agent("codex", hooksFor(true), { place: "Ubuntu" }),
+    ];
+    expect(ownOf({ agent: door, agents, skills: skillsOff() }).skills?.on).toBe(false);
+    expect(ownOf({ agent: door, agents, skills: skillsOn() }).skills?.on).toBe(true);
   });
 
   it("has no hooks part when no connected agent has hooks", () => {

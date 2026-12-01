@@ -1,6 +1,0 @@
-repo https://github.com/rgdevment/mcp-plugins
-commit 9f45ec3d96c81fca1f4f458a8e5b9c95912454dc
-from plugins/tisty/skills
-file 05fab0afe0ec08c9280cb31d222b7d25b148a9727ac1a1357b78ae1132176e99 tisty-catch-up/SKILL.md
-file d94983c96bd9f5e0ca9ab0abdb4ca48fdf30c34ce7bec404bbe358b641babba3 tisty-handoff/SKILL.md
-file 7c94428151f67c04be5dbe3a093170663b85998d930553e36eaa434db0559b7a tisty/SKILL.md

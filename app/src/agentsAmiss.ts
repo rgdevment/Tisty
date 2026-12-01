@@ -89,9 +89,7 @@ export function extrasOf(all: Offering): Extras | null {
       !hooks.pluginUnknown &&
       !declined.includes(hooksToken(id)),
   );
-  const taught = joined.filter(
-    (one) => teaches && one.id in SKILLED && !skills.plugged.includes(SKILLED[one.id]),
-  );
+  const taught = joined.filter((one) => teaches && one.id in SKILLED);
   const extras = { hooks: agent.hooks === false ? [] : hooks, skills: taught };
   return extras.hooks.length + extras.skills.length > 0 ? extras : null;
 }

@@ -152,13 +152,14 @@ describe("what may be added", () => {
     expect(named({ skills: skillsHere({ on: true }) })).toEqual([["claude-code"], []]);
   });
 
-  it("leaves out what is there, what cannot be read, what the plugin brings and what was turned down", () => {
+  it("leaves out what is there, what cannot be read, the hooks the plugin brings and what was turned down", () => {
     const agents = (hooks: object) => [
       wiredOne("claude-code", { wired: true, hooks: { ...noHooks, ...hooks } }),
     ];
-    expect(
-      named({ agents: agents({ plugged: true }), skills: skillsHere({ plugged: ["claude"] }) }),
-    ).toBeNull();
+    expect(named({ agents: agents({ plugged: true }), skills: skillsHere() })).toEqual([
+      [],
+      ["claude-code"],
+    ]);
     expect(named({ agents: agents({ unread: true }), skills: null })).toBeNull();
     expect(named({ skills: skillsFor() })).toEqual([["claude-code"], []]);
     expect(named({ declined: [SKILLS_DECLINED] })).toEqual([["claude-code"], []]);
@@ -495,8 +496,7 @@ describe("the agents' page", () => {
 
   it("turns the skills on first, so hooks the plugin turns out to bring are never added", async () => {
     ipc.answer = (cmd) => {
-      if (cmd === "agents_tisty_skills_take")
-        return Promise.resolve(skillsFor({ on: true, plugged: ["claude"] }));
+      if (cmd === "agents_tisty_skills_take") return Promise.resolve(skillsFor({ on: true }));
       if (cmd === "wiring")
         return Promise.resolve([
           wiredOne("claude-code", { wired: true, hooks: { ...noHooks, plugged: true } }),

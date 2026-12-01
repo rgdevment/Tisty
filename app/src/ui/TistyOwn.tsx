@@ -1,6 +1,5 @@
 import { type ButtonHTMLAttributes, type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import type { TistySkills } from "../agentsSync";
 import type { Wired } from "../core";
 import type { KnownAgents } from "../knownAgents";
 import { fill, t, type Word } from "../locales";
@@ -99,7 +98,6 @@ const whatSaid = (own: Own): Word => {
 
 interface CardProps {
   own: Own;
-  skills: TistySkills | undefined;
   known?: KnownAgents;
   onHooks?: () => void;
   onClose: () => void;
@@ -112,7 +110,7 @@ function useLookOnOpen(known?: KnownAgents) {
   }, [look]);
 }
 
-function Overview({ own, skills }: Readonly<{ own: Own; skills: TistySkills | undefined }>) {
+function Overview({ own }: Readonly<{ own: Own }>) {
   return (
     <>
       <div className="flex flex-col gap-1.5 text-[13px] leading-relaxed text-soft">
@@ -125,7 +123,6 @@ function Overview({ own, skills }: Readonly<{ own: Own; skills: TistySkills | un
             glyph="puzzle"
             label={t("tistySkillsHooksPartSkills")}
             dot={own.skills.on ? "on" : "off"}
-            detail={own.skills.on && !skills?.on ? t("tistySkillsRowPlugged") : undefined}
           />
         )}
         {own.hooks && (
@@ -156,11 +153,11 @@ function Footer({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-export function TistyOwnCard({ own, skills, known, onHooks, onClose }: Readonly<CardProps>) {
+export function TistyOwnCard({ own, known, onHooks, onClose }: Readonly<CardProps>) {
   useLookOnOpen(known);
   return (
     <Modal title={t("tistySkillsHooksTitle")} wide closable onClose={onClose}>
-      <Overview own={own} skills={skills} />
+      <Overview own={own} />
       <Footer>
         <button type="button" onClick={onClose} className={button}>
           {t("close")}
@@ -183,13 +180,12 @@ export function TistyOwnCard({ own, skills, known, onHooks, onClose }: Readonly<
 }
 
 function useOwnOpener({ onHooks, ...seeing }: Readonly<Seeing & { onHooks?: () => void }>) {
-  const { own, skills } = useOwn(seeing);
+  const { own } = useOwn(seeing);
   const [open, setOpen] = useState(false);
   const card = open
     ? createPortal(
         <TistyOwnCard
           own={own}
-          skills={skills}
           known={seeing.known}
           onHooks={onHooks}
           onClose={() => setOpen(false)}

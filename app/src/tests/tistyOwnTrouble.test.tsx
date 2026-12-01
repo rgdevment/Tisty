@@ -45,7 +45,6 @@ describe("the card of Tisty's own skills and hooks", () => {
     render(
       <TistyOwnCard
         own={ownOf({ agent: door, agents: [claude], skills })}
-        skills={skills}
         known={knownFor({ agent: door, agents: [claude] })}
         onHooks={onHooks}
         onClose={onClose}
