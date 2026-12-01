@@ -39,23 +39,26 @@ Un agente concentrado en el código se olvida de Tisty. Hay dos ayudas, y las do
 
 ## Que sepa cómo trabajar: las skills de Tisty
 
-Tisty trae tres skills que le enseñan a tu agente a trabajar con él. No hace falta aprender comandos: tu agente las usa cuando le hablas con tus palabras.
+Tisty trae seis skills que le enseñan a tu agente a trabajar con él. No hace falta aprender comandos: tu agente las usa cuando le hablas con tus palabras, salvo `tisty-consolidate`, que llamas por su nombre.
 
 | Skill | Qué le enseña | Pídele a tu agente |
 | --- | --- | --- |
-| `tisty` | Empezar un trabajo nuevo como una tarea con sus pasos, enlazada a sus documentos | «Planifica esto» |
-| `tisty-catch-up` | Dónde quedó todo: lo pendiente, lo atrasado y lo cerrado. Solo lee | «¿En qué estábamos?» |
+| `tisty-idea` | Guardar una idea cuando lo pides: unas notas en Ideas, y un documento si ya tiene cuerpo | «Guarda esta idea» |
+| `tisty-plan` | Definir un proyecto con una pregunta a la vez, y cada respuesta guardada en su plan (una carpeta con un documento índice y sus páginas Decisiones, Preguntas abiertas, Opciones y Notas) | «Entrevístame sobre esto» |
+| `tisty-task` | Convertir un proyecto definido en un documento y una tarea con sus partes, cada uno nombrando al otro | «Construyámoslo» |
+| `tisty-daily` | Lo que hiciste hoy, en pocas líneas por proyecto. Solo lee, salvo que pidas el diario | «¿Qué hice hoy?» |
 | `tisty-handoff` | Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
+| `tisty-consolidate` | Ordenar un documento: primero un diagnóstico, y nada se borra. Solo cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
 
-Llegan con el sí que conecta un agente. En **Configuración › Agentes › Conectados**, **Ver**, en **Skills** dentro del **Detalle** de un agente, abre su ficha, que dice dónde van en este equipo y qué lee Tisty para escribirlas, y **Encender en este equipo** es su sí. Tienen su propio sí y no necesitan la carpeta Agentes: llegan a `~/.claude/skills`, para Claude Code; a `~/.agents/skills`, la carpeta del estándar Agent Skills que comparten Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y que también leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf y Devin Desktop; y a la carpeta `skills` de Kiro, Cline y Antigravity.
+Llegan con el sí que conecta un agente. En **Configuración › Agentes › Conectados**, **Cambiar**, en **Skills**, al abrir la fila de un agente, abre su ficha, que dice dónde van en este equipo y qué lee Tisty para escribirlas, y **Encender en este equipo** es su sí. Tienen su propio sí y no necesitan la carpeta Agentes: llegan a `~/.claude/skills`, para Claude Code; a `~/.agents/skills`, la carpeta del estándar Agent Skills que comparten Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y que también leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf y Devin Desktop; y a la carpeta `skills` de Kiro, Cline y Antigravity.
 
 - **Se actualizan solas** con cada versión de Tisty, y nunca pisan una skill tuya con el mismo nombre ni una copia que cambiaste.
 - **Valen solo en este equipo**: en otro lo decides allá. La pausa de Agentes no las alcanza: tienen su propio interruptor.
 - **En una distro de WSL**, Configuración › Agentes › Conectados muestra «Ubuntu · WSL» con **Reglas y skills de Agentes** y **Skills de Tisty**, cada una con su propio sí ahí. Tisty solo escribe en ella, en LF, nunca hooks ni la memoria de los agentes, y nada vuelve desde ella; una distro detenida espera a que esté en marcha.
 - **Apagar en este equipo** las saca de las carpetas de tus agentes, con respaldo, sin eliminarlas: siguen en Tisty, listas para encenderlas otra vez.
-- **Con el plugin de Tisty** en Claude Code, el plugin ya trae los hooks y las skills: la fila de hooks dice **Los trae el plugin de Tisty**, y Tisty no copia ahí sus skills.
+- **Con el plugin de Tisty** en Claude Code, el plugin ya trae los hooks: su fila dice **Los trae el plugin de Tisty**. Las skills son de Tisty, que las escribe ahí igual.
 
-**Un ejemplo.** Yisset conecta Claude Code y deja marcados sus hooks y las skills. Al otro día le escribe «¿En qué estábamos?»: el agente pide `workspace_catch_up`, abre la tarea en que estaba, «Exportar el reporte mensual a CSV», y sigue desde su **Estado**. Antes de irse, «Deja esto listo para el próximo agente» deja los pasos marcados, el estado al día y una nota con lo que descartó. Eso queda en la tarea: otro día, en Codex, nombra la tarea por su título y Codex lee ahí mismo el estado y la nota. «¿En qué estábamos?», en cambio, lleva a cada agente a lo último que dejó él.
+**Un ejemplo.** Yisset conecta Claude Code y deja marcados sus hooks y las skills. Al otro día el hook le entrega al agente sus tareas abiertas: pide `workspace_catch_up`, abre la tarea en que estaba, «Exportar el reporte mensual a CSV», y sigue desde su **Estado**. Antes de irse, «Deja esto listo para el próximo agente» deja los pasos marcados, el estado al día y una nota con lo que descartó. Eso queda en la tarea: otro día, en Codex, nombra la tarea por su título y Codex lee ahí mismo el estado y la nota. Cada agente, en cambio, va a lo último que dejó él.
 
 Todo, caso por caso y con las llamadas del agente, está en [hooks y skills](https://www.tisty.app/es/ayuda/hooks-y-skills/).
 
@@ -122,7 +125,7 @@ Háblale como a una persona: «anota esto como tarea para el viernes», «guarda
 
 Cada uno acepta una palabra detrás. `/mcp__tisty__tidy Cocina` revisa solo la carpeta Cocina: tu agente te muestra lo que encontró, numerado y con el arreglo que haría; contestas «1 y 2» y hace solo esos dos. Lo viejo nunca se borra: queda marcado, y lo borras tú. Una pasada entera, llamada por llamada, está en [agentes y MCP](https://www.tisty.app/es/ayuda/agentes-y-mcp/).
 
-Con las skills de Tisty encendidas, el comando no hace falta: «¿En qué estábamos?» hace lo de `pick_up`, y «Deja esto listo para el próximo agente», lo de `leave_off`. Para ordenar lo que guardas, escribe el pedido `tidy`.
+Con las skills de Tisty encendidas, el comando no hace falta: al empezar una sesión, el hook le entrega a tu agente sus tareas abiertas y este empieza con `workspace_catch_up`, que es lo que hace `pick_up`, y «Deja esto listo para el próximo agente» hace lo de `leave_off`. Para ordenar lo que guardas, escribe el pedido `tidy`.
 
 Y con `@` le pasas un documento por su título.
 
