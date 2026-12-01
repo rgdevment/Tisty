@@ -132,11 +132,31 @@ impl Progress {
     }
 
     pub(in crate::mcp) fn told(&self) -> String {
+        self.told_beside(None)
+    }
+
+    pub(in crate::mcp) fn told_beside(&self, edits: Option<&str>) -> String {
         let mut said = self.how_far();
-        if let Some(line) = &self.state {
-            said.push_str(&format!("; state: {line}"));
-            if self.old {
-                said.push_str(" (older than its steps or notes)");
+        match &self.state {
+            Some(line) => {
+                said.push_str(&format!("; state: {line}"));
+                match (self.old, edits) {
+                    (true, None) => said.push_str(" (older than its steps or notes)"),
+                    (true, Some(edits)) => said.push_str(&format!(
+                        " (older than its steps or notes, and than the last edits in this folder, {edits})"
+                    )),
+                    (false, Some(edits)) => said.push_str(&format!(
+                        " (older than the last edits in this folder, {edits})"
+                    )),
+                    (false, None) => {}
+                }
+            }
+            None => {
+                if let Some(edits) = edits {
+                    said.push_str(&format!(
+                        "; no state written, last edits in this folder {edits}"
+                    ));
+                }
             }
         }
         said
@@ -177,7 +197,7 @@ fn cut(step: &str) -> String {
     }
 }
 
-pub(super) fn last_moved(task: &Task) -> jiff::Timestamp {
+pub(in crate::mcp) fn last_moved(task: &Task) -> jiff::Timestamp {
     let made = jiff::Timestamp::from_millisecond(task.id.timestamp_ms() as i64)
         .unwrap_or(jiff::Timestamp::UNIX_EPOCH);
     task.log

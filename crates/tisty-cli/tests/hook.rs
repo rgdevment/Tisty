@@ -140,7 +140,7 @@ fn started(home: &Home) -> String {
 }
 
 #[test]
-fn a_session_starts_knowing_the_open_tasks_this_client_left() {
+fn a_session_starts_knowing_the_open_tasks_any_agent_left() {
     let home = Home::new();
     home.person().lets_the_agent_in();
     let mut agent = home.connect("claude-code");
@@ -164,19 +164,28 @@ fn a_session_starts_knowing_the_open_tasks_this_client_left() {
     let said = started(&home);
     let mine: Vec<&str> = said
         .lines()
-        .skip_while(|one| !one.starts_with("Your last open tasks"))
+        .skip_while(|one| !one.starts_with("Open tasks last written by any agent"))
         .skip(1)
         .take_while(|one| one.starts_with("- "))
         .collect();
 
-    assert_eq!(mine.len(), 2, "{said}");
-    assert!(mine[0].contains("Ship the hooks"), "{said}");
+    assert_eq!(mine.len(), 3, "{said}");
+    assert!(mine[0].contains("Codex's own work"), "{said}");
+    assert!(mine[0].contains("by Codex on this computer"), "{said}");
+    assert!(mine[1].contains("Ship the hooks"), "{said}");
     assert!(
-        mine[0].contains("1 of 2 steps ticked, next \"two\""),
+        mine[1].contains("1 of 2 steps ticked, next \"two\""),
         "{said}"
     );
-    assert!(mine[1].contains("Measure the hooks"), "{said}");
-    assert!(said.contains("by Codex"), "{said}");
+    assert!(
+        mine[1].contains("by Claude Code on this computer"),
+        "{said}"
+    );
+    assert!(mine[2].contains("Measure the hooks"), "{said}");
+    assert!(
+        mine[2].contains("by Claude Code on this computer"),
+        "{said}"
+    );
     assert!(said.chars().count() <= 2_000);
 }
 
@@ -1495,10 +1504,10 @@ fn the_same_versioned_dot_folder_without_claude_config_dir_hands_the_turn_back()
     assert!(handed["reason"].as_str().unwrap().contains(EDITED));
 }
 
-const PICK_UP: &str = "Pick up first what this session or this folder was on";
+const PICK_UP: &str = "The task last written from this session or this folder:";
 const IN_PROJECT: &str = "Also open in this project, from another folder:";
-const OTHERS: &str = "Your other open tasks here, newest first:";
-const LAST: &str = "Your last open tasks here, newest first:";
+const OTHERS: &str = "Other open tasks, last written by any agent on any computer, newest first:";
+const LAST: &str = "Open tasks last written by any agent on any computer, newest first:";
 
 struct Repo {
     _tmp: TempDir,
@@ -1587,7 +1596,6 @@ fn a_task_created_in_a_worktree_is_named_first_to_a_fresh_session_in_the_same_wo
     let first = under(&said, PICK_UP);
     assert_eq!(first.len(), 1, "{said}");
     assert!(first[0].contains("Measure the hooks"), "{said}");
-    assert!(said.contains("read it before anything else"), "{said}");
     assert!(!said.contains(IN_PROJECT), "{said}");
     let others = under(&said, OTHERS);
     assert!(
@@ -2390,4 +2398,411 @@ fn copilot_with_a_parent_agent_is_asked_as_a_subagent_and_without_one_as_the_mai
 
     assert!(as_sub.contains(FOR_ANOTHER_AGENT), "{as_sub}");
     assert!(!as_main.contains(FOR_ANOTHER_AGENT), "{as_main}");
+}
+fn dwelling_edit(home: &Home, session: &str, cwd: &std::path::Path) {
+    let heard =
+        json!({ "session_id": session, "cwd": cwd.display().to_string(), "tool_name": "Edit" });
+    assert!(home.hook("claude-code", "edit", &heard).status.success());
+}
+
+fn pause() {
+    std::thread::sleep(std::time::Duration::from_millis(40));
+}
+
+fn files_a_task(agent: &mut Connection, title: &str) {
+    agent.call(
+        "task_create",
+        json!({ "for": "agent", "title": title, "list": "Personal", "steps": ["one", "two"] }),
+    );
+}
+
+#[test]
+fn another_client_starting_in_the_folder_is_told_the_task_cut_off_mid_turn_and_that_its_state_is_stale()
+ {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let repo = repo();
+    let mut codex = home.connect("codex");
+    files_a_task(&mut codex, "Ship the hooks");
+    let id = home.person().id_of("Ship the hooks").to_string();
+    made_in(&home, "s-a", &repo.main, &id);
+    pause();
+    dwelling_edit(&home, "s-a", &repo.main);
+
+    let said = begun_in(&home, "s-b", &repo.main);
+
+    let here = under(&said, PICK_UP);
+    assert_eq!(here.len(), 1, "{said}");
+    assert!(here[0].contains("Ship the hooks"), "{said}");
+    assert!(here[0].contains(" by Codex on this computer"), "{said}");
+    assert!(
+        here[0].contains("; no state written, last edits in this folder "),
+        "{said}"
+    );
+    assert!(!said.contains("Not visible here"), "{said}");
+}
+
+#[test]
+fn a_state_older_than_the_last_edits_in_the_folder_says_so() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let repo = repo();
+    let mut codex = home.connect("codex");
+    files_a_task(&mut codex, "Ship the hooks");
+    let id = home.person().id_of("Ship the hooks").to_string();
+    codex.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": id, "step": "one", "state": "Waiting on the review." }),
+    );
+    made_in(&home, "s-a", &repo.main, &id);
+    pause();
+    dwelling_edit(&home, "s-a", &repo.main);
+
+    let said = begun_in(&home, "s-b", &repo.main);
+
+    let here = under(&said, PICK_UP);
+    assert_eq!(here.len(), 1, "{said}");
+    assert!(
+        here[0]
+            .contains("state: Waiting on the review. (older than the last edits in this folder, "),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_state_written_after_the_last_edits_carries_no_warning() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let repo = repo();
+    let mut codex = home.connect("codex");
+    files_a_task(&mut codex, "Ship the hooks");
+    let id = home.person().id_of("Ship the hooks").to_string();
+    made_in(&home, "s-a", &repo.main, &id);
+    pause();
+    dwelling_edit(&home, "s-a", &repo.main);
+    pause();
+    codex.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": id, "step": "one", "state": "Fresh after the edits." }),
+    );
+
+    let said = begun_in(&home, "s-b", &repo.main);
+
+    let here = under(&said, PICK_UP);
+    assert_eq!(here.len(), 1, "{said}");
+    assert!(here[0].contains("state: Fresh after the edits."), "{said}");
+    assert!(!here[0].contains("last edits in this folder"), "{said}");
+}
+
+#[test]
+fn a_folder_with_no_edits_adds_no_warning_to_the_task() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let repo = repo();
+    let mut codex = home.connect("codex");
+    files_a_task(&mut codex, "Ship the hooks");
+    let id = home.person().id_of("Ship the hooks").to_string();
+    made_in(&home, "s-a", &repo.main, &id);
+
+    let said = begun_in(&home, "s-b", &repo.main);
+
+    assert!(!said.contains("last edits in this folder"), "{said}");
+    assert!(!said.contains("older than"), "{said}");
+}
+
+fn another_machine(home: &Home, named: Option<&str>, task: &str) {
+    use tisty_core::event::{DeviceKind, LogAdd};
+    use tisty_core::{DeviceId, Op, Store};
+    let aside = home.home.path().join("aside");
+    let machine = DeviceId("dev_phone001".into());
+    let agent = DeviceId("dev_agent2xx".into());
+    let mut theirs = Store::open(&aside, machine.clone()).unwrap();
+    theirs
+        .append(Op::DeviceJoin {
+            d: machine.clone(),
+            k: Some(DeviceKind::Machine),
+            p: None,
+        })
+        .unwrap();
+    if let Some(name) = named {
+        theirs
+            .append(Op::DeviceNamed {
+                d: machine.clone(),
+                name: name.into(),
+                os: None,
+            })
+            .unwrap();
+    }
+    Store::open(&aside, agent.clone())
+        .unwrap()
+        .speaking_through(Some("codex".into()))
+        .append_batch(vec![
+            Op::DeviceJoin {
+                d: agent.clone(),
+                k: Some(DeviceKind::Agent),
+                p: None,
+            },
+            Op::DeviceHost {
+                d: agent.clone(),
+                of: machine.clone(),
+                p: None,
+            },
+            Op::TaskLog {
+                id: task.parse().unwrap(),
+                d: LogAdd::new(ulid::Ulid::generate(), "written over there"),
+            },
+        ])
+        .unwrap();
+    for device in [&machine, &agent] {
+        let into = home.home.path().join("data").join("store").join(&device.0);
+        std::fs::create_dir_all(&into).unwrap();
+        for one in std::fs::read_dir(aside.join(&device.0)).unwrap() {
+            let one = one.unwrap().path();
+            std::fs::copy(&one, into.join(one.file_name().unwrap())).unwrap();
+        }
+    }
+}
+
+#[test]
+fn a_task_an_agent_wrote_on_another_named_computer_is_told_with_that_name_and_the_caveat() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let mut agent = home.connect("claude-code");
+    files_a_task(&mut agent, "Ship the hooks");
+    let id = home.person().id_of("Ship the hooks").to_string();
+    pause();
+    another_machine(&home, Some("Portátil de Rina"), &id);
+
+    let said = started(&home);
+
+    let listed = under(&said, "Open tasks last written by any agent");
+    assert_eq!(listed.len(), 1, "{said}");
+    assert!(
+        listed[0].contains(" by Codex on Portátil de Rina: "),
+        "{said}"
+    );
+    assert!(
+        said.lines().any(|one| one
+            == "Not visible here: commits another computer has not pushed, and what it wrote in Tisty since its last sync."),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_task_an_agent_wrote_on_a_computer_with_no_published_name_is_told_as_another_computer() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let mut agent = home.connect("claude-code");
+    files_a_task(&mut agent, "Ship the hooks");
+    let id = home.person().id_of("Ship the hooks").to_string();
+    pause();
+    another_machine(&home, None, &id);
+
+    let said = started(&home);
+
+    let listed = under(&said, "Open tasks last written by any agent");
+    assert_eq!(listed.len(), 1, "{said}");
+    assert!(
+        listed[0].contains(" by Codex on another computer: "),
+        "{said}"
+    );
+    assert!(said.contains("Not visible here"), "{said}");
+}
+
+#[test]
+fn a_single_computer_never_says_what_is_not_visible_here() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let mut agent = home.connect("claude-code");
+    files_a_task(&mut agent, "Ship the hooks");
+
+    let said = started(&home);
+
+    assert!(!said.contains("Not visible here"), "{said}");
+    assert!(said.contains("on this computer"), "{said}");
+}
+
+fn git(at: &std::path::Path, args: &[&str]) {
+    let done = Command::new("git")
+        .args(["-c", "user.name=T", "-c", "user.email=t@example.com"])
+        .args([
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "init.defaultBranch=main",
+        ])
+        .args(args)
+        .current_dir(at)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .unwrap();
+    assert!(done.success(), "git {args:?}");
+}
+
+fn git_is_here() -> bool {
+    Command::new("git")
+        .arg("--version")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|one| one.success())
+}
+
+#[test]
+fn a_session_started_in_a_git_repo_is_told_its_branch_right_after_the_first_line() {
+    if !git_is_here() {
+        return;
+    }
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks"]);
+    let tmp = tempfile::tempdir().unwrap();
+    git(tmp.path(), &["init"]);
+    std::fs::write(tmp.path().join("a.txt"), "a").unwrap();
+    git(tmp.path(), &["add", "."]);
+    git(tmp.path(), &["commit", "-m", "first"]);
+    std::fs::write(tmp.path().join("b.txt"), "b").unwrap();
+
+    let said = begun_in(&home, "s-git", tmp.path());
+
+    let lines: Vec<&str> = said.lines().collect();
+    assert!(lines[0].starts_with("Tisty holds"), "{said}");
+    assert!(
+        lines[1].starts_with("Git in this folder now: main at "),
+        "{said}"
+    );
+    assert!(lines[1].contains("1 file uncommitted"), "{said}");
+    assert!(
+        lines[1].ends_with("no upstream set, so pushed or not is unknown."),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_session_started_in_a_folder_that_is_not_a_repo_gets_no_git_line() {
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks"]);
+    let plain = tempfile::tempdir().unwrap();
+
+    let said = begun_in(&home, "s-plain-git", plain.path());
+
+    assert!(!said.contains("Git in this folder"), "{said}");
+}
+
+#[test]
+fn a_session_with_no_folder_gets_no_git_line() {
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks"]);
+
+    let said = started(&home);
+
+    assert!(!said.contains("Git in this folder"), "{said}");
+}
+
+#[test]
+fn the_git_line_is_not_said_with_the_switch_off() {
+    if !git_is_here() {
+        return;
+    }
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks"]);
+    let tmp = tempfile::tempdir().unwrap();
+    git(tmp.path(), &["init"]);
+    let config = home.home.path().join("config").join("config.toml");
+    let kept = std::fs::read_to_string(&config).unwrap();
+    std::fs::write(&config, format!("turn_hooks = false\n{kept}")).unwrap();
+
+    let said = home.hook(
+        "claude-code",
+        "start",
+        &json!({ "session_id": "s-off-git", "cwd": tmp.path().display().to_string() }),
+    );
+
+    assert!(said.stdout.is_empty(), "{said:?}");
+}
+
+#[test]
+fn the_hook_lists_what_another_client_left_while_catch_up_last_keeps_to_this_client() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let mut claude = home.connect("claude-code");
+    files_a_task(&mut claude, "Ship the hooks");
+    pause();
+    let mut codex = home.connect("codex");
+    files_a_task(&mut codex, "Codex's own work");
+
+    let started = started(&home);
+    let caught = claude.ask(
+        "tools/call",
+        json!({ "name": "workspace_catch_up", "arguments": {} }),
+    );
+    let last = caught["result"]["structuredContent"]["last"].to_string();
+
+    assert!(started.contains("Codex's own work"), "{started}");
+    assert!(started.contains("Ship the hooks"), "{started}");
+    assert!(last.contains("Ship the hooks"), "{last}");
+    assert!(!last.contains("Codex's own work"), "{last}");
+}
+
+#[test]
+fn a_git_dir_in_the_hooks_environment_does_not_make_it_report_another_repo() {
+    if !git_is_here() {
+        return;
+    }
+    let home = Home::new();
+    let _agent = agent_with(&home, &["Ship the hooks"]);
+    let ours = tempfile::tempdir().unwrap();
+    git(ours.path(), &["init", "-b", "ours"]);
+    std::fs::write(ours.path().join("a.txt"), "a").unwrap();
+    git(ours.path(), &["add", "."]);
+    git(ours.path(), &["commit", "-m", "first"]);
+    let other = tempfile::tempdir().unwrap();
+    git(other.path(), &["init", "-b", "other"]);
+    std::fs::write(other.path().join("a.txt"), "a").unwrap();
+    git(other.path(), &["add", "."]);
+    git(other.path(), &["commit", "-m", "first"]);
+    let mut command = home.tisty(&["hook", "claude-code", "start"]);
+    command
+        .env("GIT_DIR", other.path().join(".git"))
+        .env("GIT_WORK_TREE", other.path());
+    let mut child = command.spawn().unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(
+            json!({ "session_id": "s-env", "cwd": ours.path().display().to_string() })
+                .to_string()
+                .as_bytes(),
+        )
+        .unwrap();
+
+    let said = context(&child.wait_with_output().unwrap());
+
+    assert!(said.contains("Git in this folder now: ours at "), "{said}");
+    assert!(!said.contains("other at "), "{said}");
+}
+
+#[test]
+fn an_edit_naming_only_its_file_leaves_the_folder_mark_of_the_repo_that_holds_it() {
+    let home = Home::new();
+    let mut agent = agent_with(&home, &[]);
+    files_a_task(&mut agent, "Ship the hooks");
+    let id = home.person().id_of("Ship the hooks").to_string();
+    let place = Place::new();
+    let file = place.repo();
+    let folder = std::path::Path::new(&file).parent().unwrap().to_path_buf();
+    made_in(&home, "s-a", &folder, &id);
+    pause();
+
+    let edited = home.hook_in(&place, "edit", &edit_of("s-a", &file));
+    assert!(edited.status.success(), "{edited:?}");
+    let said = begun_in(&home, "s-b", &folder);
+
+    let here = under(&said, PICK_UP);
+    assert_eq!(here.len(), 1, "{said}");
+    assert!(
+        here[0].contains("; no state written, last edits in this folder "),
+        "{said}"
+    );
 }

@@ -30,12 +30,13 @@ Mario trabaja con Claude Code en la tarea «Pagos con la pasarela nueva», de la
 
 ### 1. Empieza sabiendo dónde quedó
 
-Con los hooks, cada sesión empieza con las últimas tareas abiertas en que escribió ese mismo agente en este equipo, cuántos pasos llevan y el siguiente, sin que el agente tenga que pedirlo. Así empieza la sesión de mañana, después del trabajo que cuenta esta página:
+Con los hooks, cada sesión empieza con las tareas abiertas en que escribió por última vez cualquiera de tus agentes, en este equipo o en otro que ya sincronizó, quién escribió cada una y dónde, cuántos pasos llevan y el siguiente, sin que el agente tenga que pedirlo. También dice cómo está git en la carpeta de la sesión, y si el estado de la tarea de esa carpeta es más viejo que sus últimas ediciones. Así otro agente, u otra cuenta, sigue donde quedó el anterior, aunque su turno se haya cortado. Los commits que otro equipo no subió no se ven. Así empieza la sesión de mañana, después del trabajo que cuenta esta página:
 
 ```json
-"Your last open tasks here, newest first:
-- \"Webhook de confirmación\" in Trabajo […], last written 2026-11-18 22:22: under way, 1 of 3 steps ticked, next \"Reintentos\"; state: **Hecho:** la firma HMAC se verifica…
-- \"Reembolsos\" in Trabajo […], last written 2026-11-18 22:22: blocked, 0 of 2 steps ticked, next \"Reembolso total\"; state: Bloqueada: el proveedor…
+"Git in this folder now: feat/webhook-confirmacion at 4e1c9a2, 2 files uncommitted, 1 commit not pushed.
+Open tasks last written by any agent on any computer, newest first:
+- \"Webhook de confirmación\" in Trabajo […], last written 2026-11-18 22:22 by Claude Code on this computer: under way, 1 of 3 steps ticked, next \"Reintentos\"; state: **Hecho:** la firma HMAC se verifica…
+- \"Reembolsos\" in Trabajo […], last written 2026-11-18 22:22 by Claude Code on this computer: blocked, 0 of 2 steps ticked, next \"Reembolso total\"; state: Bloqueada: el proveedor…
 Pressing for the person: 1 today, 26 late."
 ```
 

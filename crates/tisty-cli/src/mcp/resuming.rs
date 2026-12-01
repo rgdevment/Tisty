@@ -154,20 +154,37 @@ pub(super) fn left_off<E: std::borrow::Borrow<Event>>(
     }
 }
 
+pub(super) fn agents_events_newest_first(paths: &Paths, state: &State) -> Vec<Event> {
+    let mut all: Vec<Event> = state
+        .assistants
+        .iter()
+        .flat_map(|agent| own_events_newest_first(paths, agent).take(LOOKED_BACK))
+        .collect();
+    all.sort_by(|a, b| b.sort_key().cmp(&a.sort_key()));
+    all.truncate(LOOKED_BACK);
+    all
+}
+
+pub(super) struct Left {
+    pub(super) task: TaskId,
+    pub(super) at: jiff::Timestamp,
+    pub(super) via: Option<String>,
+    pub(super) by: DeviceId,
+}
+
 pub(super) fn open_tasks_left<E: std::borrow::Borrow<Event>>(
     state: &State,
-    mine_newest_first: impl Iterator<Item = E>,
+    newest_first: impl Iterator<Item = E>,
     at_most: usize,
-) -> Vec<(TaskId, jiff::Timestamp)> {
-    let me = my_hand();
+) -> Vec<Left> {
     let owners = tisty_core::task_docs::behind(state);
-    let mut found: Vec<(TaskId, jiff::Timestamp)> = Vec::new();
-    for one in mine_newest_first.take(LOOKED_BACK) {
+    let mut found: Vec<Left> = Vec::new();
+    for one in newest_first.take(LOOKED_BACK) {
         let one = one.borrow();
         if found.len() == at_most {
             break;
         }
-        if hand(one.via.as_deref()) != me {
+        if !state.assistants.contains(&one.device) {
             continue;
         }
         let Some(task) =
@@ -178,8 +195,13 @@ pub(super) fn open_tasks_left<E: std::borrow::Borrow<Event>>(
         let open = state.tasks.get(&task).is_some_and(|kept| {
             kept.is_open() && !kept.folded() && kept.resolved.is_none() && !kept.for_person
         });
-        if open && found.iter().all(|(was, _)| *was != task) {
-            found.push((task, one.timestamp));
+        if open && found.iter().all(|was| was.task != task) {
+            found.push(Left {
+                task,
+                at: one.timestamp,
+                via: one.via.clone(),
+                by: one.device.clone(),
+            });
         }
     }
     found
