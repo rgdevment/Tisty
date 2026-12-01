@@ -381,3 +381,46 @@ describe("a broken highlight is looked for outside code and valid highlights", (
     expect(pressed(text, one, close)?.text).toBe(expected);
   });
 });
+
+describe("a colour over the words on the header line of a callout", () => {
+  const A = "> [!TIP] Lleva el rollo\n> y algo más";
+  const first = A.indexOf("\n");
+
+  it("highlights the words after the marker and leaves the marker alone", () => {
+    expect(pressed(A, { from: 0, to: first }, "=={green}")?.text).toBe(
+      "> [!TIP] ==Lleva el rollo=={green}\n> y algo más",
+    );
+  });
+
+  it("highlights both lines when everything is chosen", () => {
+    expect(pressed(A, { from: 0, to: A.length }, "=={green}")?.text).toBe(
+      "> [!TIP] ==Lleva el rollo=={green}\n> ==y algo más=={green}",
+    );
+  });
+
+  it("leaves a header that holds only the marker alone", () => {
+    const only = "> [!TIP]\n> algo";
+    expect(pressed(only, { from: 0, to: only.length }, "=={green}")?.text).toBe(
+      "> [!TIP]\n> ==algo=={green}",
+    );
+  });
+});
+
+describe("a broken highlight mended over several lines", () => {
+  const B = "uno ====texto{pink} dos\ntres cuatro";
+  const C = "x ==a=={pink} y\n====b{red} z";
+
+  it("mends it and highlights the other lines with a colour", () => {
+    expect(pressed(B, { from: 0, to: B.length }, "=={green}")?.text).toBe(
+      "uno ==texto=={green} dos\n==tres cuatro=={green}",
+    );
+  });
+
+  it("mends it and takes it off with nothing", () => {
+    expect(pressed(B, { from: 0, to: B.length }, "")?.text).toBe("uno texto dos\ntres cuatro");
+  });
+
+  it("takes off a valid highlight and a broken one together", () => {
+    expect(pressed(C, { from: 0, to: C.length }, "")?.text).toBe("x a y\nb z");
+  });
+});

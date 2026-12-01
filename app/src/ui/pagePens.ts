@@ -44,6 +44,7 @@ const piecesOf = (text: string, written: string, chosen: Span): Span[] => {
   for (let start = lineStart(text, chosen.from); start <= chosen.to; ) {
     const end = lineEnd(text, start);
     let from = Math.max(chosen.from, wordsFrom(text, end));
+    from += CALLED.exec(text.slice(from, end))?.[0].length ?? 0;
     let to = Math.max(from, Math.min(end, chosen.to));
     while (from < to && /\s/.test(written[from] ?? "")) from++;
     while (to > from && /\s/.test(written[to - 1] ?? "")) to--;
@@ -55,8 +56,8 @@ const piecesOf = (text: string, written: string, chosen: Span): Span[] => {
       end < text.length;
     if (broken) to--;
     while (to > from && /\s/.test(written[to - 1] ?? "")) to--;
-    const own = colonLine(text.slice(start, end)) || CALLED.test(text.slice(from, end));
-    if (!own && (to > from || chosen.from === chosen.to)) out.push({ from, to });
+    if (!colonLine(text.slice(start, end)) && (to > from || chosen.from === chosen.to))
+      out.push({ from, to });
     if (end >= text.length) break;
     start = end + 1;
   }
@@ -139,7 +140,17 @@ export const penned = (text: string, chosen: Span, close: string) => {
   const fixed = pieces.length === 1 && !pens.length ? mended(text, words, pieces[0], close) : null;
   if (fixed) return fixed;
   const kept = { from: pieces[0].from, to: pieces[pieces.length - 1].to };
-  if (close === "") return pens.length ? joined(text, pens.flatMap(wallsOff), kept) : null;
+  const repairs = pieces.flatMap((piece, at) => {
+    const broken =
+      touched[at].length || piece.from === piece.to ? null : brokenAt(text, words, piece);
+    return broken ? [broken] : [];
+  });
+  const repaired = (insert: (said: string) => string) =>
+    repairs.map((one) => ({ at: one.from, gone: one.to - one.from, insert: insert(one.said) }));
+  if (close === "") {
+    const changes = [...pens.flatMap(wallsOff), ...repaired((said) => said)];
+    return changes.length ? joined(text, changes, kept) : null;
+  }
   const hue = hueOf(close);
   const held = pieces.every((piece, at) =>
     touched[at].some((pen) => pen.from <= piece.from && piece.to <= pen.to),
@@ -151,9 +162,12 @@ export const penned = (text: string, chosen: Span, close: string) => {
     );
     return joined(text, changes, kept);
   }
+  const fixedAt = new Set(repairs.map((one) => one.from));
   const changes = pieces.flatMap((piece, at) => {
     if (piece.from === piece.to) return [];
     const own = touched[at];
+    const broken = own.length ? null : brokenAt(text, words, piece);
+    if (broken && fixedAt.has(broken.from)) return [];
     const from = Math.min(piece.from, ...own.map((pen) => pen.from));
     const to = Math.max(piece.to, ...own.map((pen) => pen.to));
     return [
@@ -162,5 +176,6 @@ export const penned = (text: string, chosen: Span, close: string) => {
       { at: to, gone: 0, insert: closeOf(hue) },
     ];
   });
-  return changes.length ? joined(text, changes, kept) : null;
+  const all = [...changes, ...repaired((said) => `==${said}${closeOf(hue)}`)];
+  return all.length ? joined(text, all, kept) : null;
 };

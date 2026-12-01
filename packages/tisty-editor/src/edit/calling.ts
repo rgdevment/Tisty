@@ -23,13 +23,16 @@ const colonAt = (state: EditorState, at: number) =>
     .filter((one) => one.from <= at && at <= one.to)
     .sort((a, b) => b.from - a.from)[0] ?? null;
 
+const calledIn = (state: EditorState, found: { from: number; to: number } | null) => {
+  if (!found) return null;
+  const from = state.doc.lineAt(found.from).from;
+  const kind = calloutOf(state.sliceDoc(from, found.to));
+  return kind ? { from, to: found.to, kind } : null;
+};
+
 export const calloutAt = (state: EditorState) => {
   const { head } = state.selection.main;
-  const quote = quoteAt(state, head) ?? colonAt(state, head);
-  if (!quote) return null;
-  const from = state.doc.lineAt(quote.from).from;
-  const kind = calloutOf(state.sliceDoc(from, quote.to));
-  return kind ? { from, to: quote.to, kind } : null;
+  return calledIn(state, quoteAt(state, head)) ?? calledIn(state, colonAt(state, head));
 };
 
 const dropped = (state: EditorState, from: number, to: number) => {

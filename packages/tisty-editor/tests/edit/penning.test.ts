@@ -352,3 +352,15 @@ describe("the block menu of the bar inside and outside a callout", () => {
     expect(barOf("uno\n\ndos", 1).group?.hidden).toBe(true);
   });
 });
+
+describe("a quote inside a colon callout", () => {
+  const DOC = "uno\n\n:::tip\n\n> una cita\n\n> [!NOTE]\n> aviso\n\n:::\n\ndos";
+
+  it("belongs to the colon callout when it is a plain quote", () => {
+    expect(calloutAt(viewOf(DOC, DOC.indexOf("una cita") + 2).state)?.kind).toBe("tip");
+  });
+
+  it("keeps its own kind when it is a callout itself", () => {
+    expect(calloutAt(viewOf(DOC, DOC.indexOf("aviso") + 2).state)?.kind).toBe("note");
+  });
+});
