@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { AGENTS_CHANGED } from "../agentsSync";
 import type { Filed } from "../core";
 import { fill, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
@@ -210,13 +211,17 @@ function HookActions({ doc, rowOf }: Readonly<{ doc: Filed; rowOf: RowOf }>) {
     looked();
   }, [looked]);
   const opened = (which: "register" | "verify") => looked().then(() => setOpen(which));
+  const settled = (now: HookLook) => {
+    setLook(now);
+    window.dispatchEvent(new Event(AGENTS_CHANGED));
+  };
   const register = (shown: HookLook) => {
     setOpen(null);
-    hookRegister(shown.file, shown.print).then(setLook).catch(failed);
+    hookRegister(shown.file, shown.print).then(settled).catch(failed);
   };
   const unregister = (shown: HookLook) => {
     setOpen(null);
-    hookUnregister(shown.file).then(setLook).catch(failed);
+    hookUnregister(shown.file).then(settled).catch(failed);
   };
   return (
     <div className="flex flex-wrap items-center gap-1.5 pb-1 pl-7 text-[11.5px] text-faint">

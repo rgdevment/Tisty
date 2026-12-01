@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentGroups } from "../agentGroups";
+import { AGENTS_CHANGED } from "../agentsSync";
 import type { Filed, Wired } from "../core";
 import { adopt } from "../locales";
 import AgentGroupRows from "../ui/AgentGroupRows";
@@ -101,10 +102,18 @@ const rows = (groups: Partial<AgentGroups>, onNewHook?: () => void) =>
     </ul>,
   );
 
+const synced = vi.fn();
+
 beforeEach(() => {
   adopt("en");
   ipc.calls.length = 0;
   ipc.answer = () => Promise.resolve(null);
+  synced.mockClear();
+  window.addEventListener(AGENTS_CHANGED, synced);
+});
+
+afterEach(() => {
+  window.removeEventListener(AGENTS_CHANGED, synced);
 });
 
 describe("Global's Hooks group", () => {
@@ -295,6 +304,62 @@ describe("Global's Hooks group", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yes, take it out" }));
     await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
     expect(sent("agent_hook_unregister")[0].args).toEqual({ file: "guard" });
+  });
+
+  it("tells the agents page once that a hook was registered", async () => {
+    ipc.answer = (cmd) =>
+      Promise.resolve(cmd === "agent_hook_register" ? look({ state: "registered" }) : look());
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() => expect(screen.getByText("Not registered here")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    await waitFor(() => screen.getByRole("button", { name: "Yes, register" }));
+    expect(synced).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, register" }));
+    await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
+    expect(synced).toHaveBeenCalledOnce();
+  });
+
+  it("tells the agents page once that a hook was taken out", async () => {
+    ipc.answer = (cmd) =>
+      Promise.resolve(
+        cmd === "agent_hook_unregister" ? look() : look({ state: "registered", kept: true }),
+      );
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    await waitFor(() => screen.getByRole("button", { name: "Take it out of the agents" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take it out of the agents" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, take it out" }));
+    await waitFor(() => expect(screen.getByText("Not registered here")).toBeTruthy());
+    expect(synced).toHaveBeenCalledOnce();
+  });
+
+  it("says nothing to the agents page when registering fails", async () => {
+    ipc.answer = (cmd) =>
+      cmd === "agent_hook_register" ? Promise.reject("the file moved") : Promise.resolve(look());
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() => expect(screen.getByText("Not registered here")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    await waitFor(() => screen.getByRole("button", { name: "Yes, register" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, register" }));
+    await waitFor(() => expect(screen.getByText(/the file moved/)).toBeTruthy());
+    expect(synced).not.toHaveBeenCalled();
+    expect(screen.getByText("Not registered here")).toBeTruthy();
+  });
+
+  it("says nothing to the agents page when taking it out fails", async () => {
+    ipc.answer = (cmd) =>
+      cmd === "agent_hook_unregister"
+        ? Promise.reject("the file moved")
+        : Promise.resolve(look({ state: "registered", kept: true }));
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    await waitFor(() => screen.getByRole("button", { name: "Take it out of the agents" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take it out of the agents" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, take it out" }));
+    await waitFor(() => expect(screen.getByText(/the file moved/)).toBeTruthy());
+    expect(synced).not.toHaveBeenCalled();
   });
 
   it("warns in verify when the door is shut or the kept script is gone", async () => {
