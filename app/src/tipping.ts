@@ -26,7 +26,7 @@ export interface Shown {
 
 const STEMS: Record<string, string> = {
   "skill-task": "SkillTask",
-  "skill-plan": "SkillPlan",
+  "skill-define": "SkillDefine",
   "skill-idea": "SkillIdea",
   "skill-daily": "SkillDaily",
   earlier: "Earlier",
@@ -91,7 +91,7 @@ export function shown(tip: Tip, quickKeys: string | null): Shown | null {
     const agent = tip.agent ?? t("tipsYourAgent");
     const say = word(stem, "Say");
     const step = stepOf(skill, tip.calling);
-    const next = stepOf("tisty-plan", tip.calling);
+    const next = stepOf("tisty-define", tip.calling);
     return {
       ...base,
       title: [{ text: word(stem, "Title") }],

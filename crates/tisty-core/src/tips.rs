@@ -9,7 +9,7 @@ pub const QUIET: &str = "tips";
 
 pub const CATALOG: [&str; 9] = [
     "skill-task",
-    "skill-plan",
+    "skill-define",
     "skill-idea",
     "skill-daily",
     "earlier",
@@ -115,7 +115,7 @@ fn wanted(id: &str, facts: &Facts, at_home: bool) -> bool {
     let agent_busy = facts.agent_task_days > 0 || facts.agent_doc_days > 0;
     match id {
         "skill-task" => facts.skills && facts.agent_task_days >= 3,
-        "skill-plan" => facts.skills && facts.agent_doc_days >= 3,
+        "skill-define" => facts.skills && facts.agent_doc_days >= 3,
         "skill-idea" => facts.skills && facts.ideas >= 5 && !facts.ideas_by_agent,
         "skill-daily" => facts.skills && agent_busy && facts.closed_days >= 5,
         "earlier" => facts.agent_docs_written >= 3,

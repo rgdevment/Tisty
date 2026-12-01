@@ -287,7 +287,7 @@ describe("the card of a tip", () => {
   });
 
   it("draws a mark for every kind of tip without failing", () => {
-    for (const id of ["skill-plan", "quick-capture", "palette", "brainsty", "natural", "other"]) {
+    for (const id of ["skill-define", "quick-capture", "palette", "brainsty", "natural", "other"]) {
       const view = render(<Tip apart="right-3" tip={{ ...bare, id }} {...calls()} />);
       expect(view.container.querySelector("svg path")).not.toBeNull();
       view.unmount();

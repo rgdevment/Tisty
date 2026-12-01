@@ -14,7 +14,7 @@ Before any write, read the whole conversation, not only its last hour: the reaso
 
 - Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
-- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.
+- When you tell the person about a task or a document in Tisty, made, changed or only read, give each as a link to open it: the `link_for_the_person` its answer brought, as it came, `[Its title](tisty://task?id=…)`; when the answer brought none, build it from the id it gave, `[Its title](tisty://task?id=<id>)` or `[Its title](tisty://doc?id=<id>)`. Never a bare id, nor a title with no link.
 - Keep the person's own words where they said it well.
 - Write nothing that did not happen. No estimate, promise or cause is filled in, and neither is a next step or a reason nobody gave: a decision with no reason said keeps «sin razón dicha» («no reason given»).
 - When you cannot tell which task this is, or whether something was decided, ask one question; never guess.
@@ -37,9 +37,9 @@ What to look for, for a handoff:
 
 ## Steps
 
-1. **Find the task.** `workspace_read` the task you are on; when it is not plain which, `workspace_search`, and ask the person if several fit. When the session worked on several, each one that had work gets its notes, its state and its line to paste; one that only got stuck gets its «Blocked:» first line. On your own, before you stop or compact, only when work under way is not in Tisty yet.
+1. **Find the task.** `workspace_read` the task you are on (`task`); when it is not plain which, `workspace_search`, and ask the person if several fit. When the session worked on several, each one that had work gets its notes, its state and its line to paste; one that only got stuck gets its «Blocked:» first line. On your own, before you stop or compact, only when work under way is not in Tisty yet.
 2. **Note what changes something.** `task_note` (`action: "add"`), one per decision, block or thing ruled out, each with the why that was given, never one you supply; things ruled out for the same reason share one. When it undoes an agent's earlier note, name that note in `replaces`. Notes go before the state, so the state stays the newest word on the task.
-3. **Hand over what is only theirs.** An open step of your task that only the person can do (paying, signing, publishing, trying it by hand, deciding) leaves it in a call of its own: `task_edit_steps` (`action: "remove"`, `to_person: true`) with those steps, word for word. Tisty keeps them in a task of theirs.
+3. **Hand over what is only theirs.** An open step of your task that only the person can do (paying, signing, publishing, trying it by hand, deciding) leaves it in a call of its own: `task_edit_steps` (`action: "remove"`, `to_person: true`) with those steps, word for word. Tisty keeps them in a task of theirs. A task you file for them yourself is theirs from the call that makes it, `for: "person"` in `task_create` or in its `parts`: Tisty changes no owner afterwards.
 4. **Write the state.** Leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. Write that `state` whole over the last, in the shape of template A; `"set_state"` is for when no step was finished.
 5. **Make it a brief.** Work for another session is a brief in a task: the one you are on when it is that work; else `task_create` with `for: "agent"` in its list, with what to read first, its steps and what done looks like (template B).
 6. **Resolve it when it is done.** If every step is ticked and the work holds, `task_resolve` (`outcome: "done"`) with the proof: branch, commit, how you checked.
@@ -120,7 +120,7 @@ Leer: "Despensa: diseño" § Arquitectura, antes de tocar la cola
 
 ## Named failures
 
-- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.
+- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.
 - **The diary.** The state tells the session in order. The tell: «first», «then», «after that».
 - **The copy.** A passage of a document or a note pasted into the state. The tell: the state is past 900 characters.
 - **The vague next.** «Continue the work», «keep going». The tell: the next step has no object.

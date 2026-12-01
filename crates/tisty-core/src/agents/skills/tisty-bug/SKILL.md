@@ -14,7 +14,7 @@ Before any write, read the whole conversation, not only its last message: the st
 
 - Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
-- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.
+- When you tell the person about a task or a document in Tisty, made, changed or only read, give each as a link to open it: the `link_for_the_person` its answer brought, as it came, `[Its title](tisty://task?id=…)`; when the answer brought none, build it from the id it gave, `[Its title](tisty://task?id=<id>)` or `[Its title](tisty://doc?id=<id>)`. Never a bare id, nor a title with no link.
 - Keep the person's own words where they said it well: quoted, or marked with a pen.
 - Write nothing they did not say: no number, owner, reason or date of something that happened is filled in. The one date you supply is today's, for the day you write a line: a history line, a dated row or note.
 - When something this skill needs is missing, ask one question; never guess.
@@ -50,10 +50,10 @@ What to look for, for a bug:
    - no `priority`: the severity goes in the description, and a priority only the person gives;
    - the four steps and the description of template A.
    Done when Tisty hands back its id.
-4. **Link it back** to the task it came from, when there is one and it is open:
-   - when the bug blocks it, a `task_note` that opens with «Bloqueado:» in Spanish, «Blocked:» in any other language, and links the bug;
-   - otherwise one line that links it in its state: `workspace_read` the task, then `task_edit_steps` (`action: "set_state"`) with what the state said, word for word, and that line last;
-   - on a task of the person's, a routine, one already said done, or when the state is refused, that line is a `task_note` instead;
+4. **Link it back** to the task it came from, when there is one and it is open. `workspace_read` it first (`task`), then one `task_edit_steps` (`action: "set_state"`) whose `state` keeps what the state said, word for word:
+   - when the bug blocks it, a new first line that opens with «Bloqueado:» in Spanish, «Blocked:» in any other language, says why and links the bug, and what the state said under it. Tisty reads a block only from that first line of the state, never from a note;
+   - otherwise one line that links the bug, last;
+   - on a task of the person's, a routine, one already said done, or when the state is refused, that line is a `task_note` instead (`action: "add"`), «Bloqueado:» or «Blocked:» first when it blocks. No note follows a state you just wrote;
    - a closed task takes no write: the bug's «Vino de» names it.
 5. **Tell the person** the bug by its link and what it says in one line. Done.
 
@@ -171,7 +171,7 @@ Then: «Registré [Bug: Tisty se cierra al soltar un PDF en Agregar una tarea](t
 
 ## Named failures
 
-- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.
+- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.
 - **The extra box.** A table, a callout or a fold where a line was enough. The tell: a table that compares nothing, or a box whose content fits in a line.
 - **The cause as the title.** «Bug: falta un null check». The tell: a fix could be read from the title.
 - **The second copy.** It was already filed. The tell: you skipped step 2.

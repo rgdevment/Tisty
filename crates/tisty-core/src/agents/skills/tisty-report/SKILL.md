@@ -14,7 +14,7 @@ Before any write, read the whole conversation, not only its last message: the fi
 
 - Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
-- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.
+- When you tell the person about a task or a document in Tisty, made, changed or only read, give each as a link to open it: the `link_for_the_person` its answer brought, as it came, `[Its title](tisty://task?id=…)`; when the answer brought none, build it from the id it gave, `[Its title](tisty://task?id=<id>)` or `[Its title](tisty://doc?id=<id>)`. Never a bare id, nor a title with no link.
 - Keep the person's own words where they said it well: quoted, or marked with a pen.
 - Write nothing they did not say: no number, owner, reason or date of something that happened is filled in. The one date you supply is today's, for the day you write a line: a history line, a dated row or note.
 - When something this skill needs is missing, ask one question; never guess.
@@ -41,12 +41,12 @@ Write only from this conversation and what Tisty holds: never read other agents'
 ## Steps
 
 1. **Wait for the ask.** Only a report the person asked for, once the work has its findings. «Report back» is an answer in the chat, and a single bug is `tisty-bug`. Done when they asked.
-2. **Search first.** `workspace_search` for a report on the same thing; it covers the archive too when `scope` is left out. One exists: update it in place with `doc_edit`, in its language and under its title, its old verdict moved to «Historia» with the day it held; never a second report.
+2. **Search first.** `workspace_search` for a report on the same thing; it covers the archive too when `scope` is left out. One exists: update it in place with `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`), in its language and under its title, its old verdict moved to «Historial» with the day it held; never a second report.
 3. **Write it** in the shape of template A, titled by what was examined and never by a date, after the word for what it was: «Auditoría: sincronización de adjuntos», «Incidente: cierre al abrir el Diario», «Investigación: lentitud de la búsqueda».
-   - A document of its own, by default: `doc_create` in the subject's folder, with the project's one tag in a properties block that opens `body`.
+   - A document of its own, by default: `doc_create` in the subject's `folder`, its `body` the whole text: the project's one tag in a properties block, then the title as its `#` line.
    - As a page, only when a document that already exists is about the very thing examined and needs the report as its annex, a point apart from its own reading: `doc_create` with `page_of` that document, or of its book when the document is itself a page. Its card lands at the end of that document; with `doc_edit` (`mode: "patch"`) put one line under the card saying what the report holds. The project's design document and its definition are never that document; in doubt, a document of its own.
    Done when Tisty hands back its id.
-4. **Link it both ways.** The report names the investigation's task and each task and document it leans on, each by its title: `workspace_read` one whose title you do not have. That task, when there is one and it is open, takes a `task_note` with the report's card alone in its paragraph and a line saying what the report holds (template B).
+4. **Link it both ways.** The report names the investigation's task and each task and document it leans on, each by its title: `workspace_read` (`task` or `doc`) one whose title you do not have. That task, when there is one and it is open, takes a `task_note` with the report's card alone in its paragraph and a line saying what the report holds (template B).
    - When it is an agent's and its steps are done, `task_resolve` it (`outcome: "done"`) with the report as its proof.
    - One already said done, or the person's, is not resolved. With no task, none is made for it; a closed one is only named.
 5. **Propose the follow-ups**, numbered, each with what it would do, and wait. What the person said they will do themselves is not proposed: it is written in «Qué se propone» as theirs. Create only what they pick: a bug as `tisty-bug` does, the rest as one task each. Each one created is linked in the row of its finding.
@@ -104,7 +104,7 @@ flowchart LR
 > [!WARNING]
 > <The risk that stops the work, and its sign.>
 
-## Historia
+## Historial
 
 - **<YYYY-MM-DD>:** <«Primera pasada», or on a later one what changed>. <Later only:> Antes: «<the verdict it replaces>».
 ````
@@ -114,9 +114,9 @@ flowchart LR
 - **The design.** `design:` is how the document looks, written once, when it is made. One that another document of the project (its folder or its tag) already carries is copied as it is. With none, `own/papel/petroleo/tinta/atkinson`, or another `own/<sheet>/<headings>/<text>/<font>` when it reads better, as a serif (`source_serif`, `lora`) for a long one: quiet, never showy or at random. Sheets `papel arena durazno rosa lavanda cielo menta salvia`; headings `grafito vino teja ocre pino petroleo anil ciruela`; text `tinta cafe noche musgo uva humo`; fonts `inter atkinson nunito grotesk source_serif lora fraunces caveat`; ready ones `bosque coral fiordo violeta`. No other name, and a document that has a design keeps it. A page copies its book's line, or writes none when the book has none.
 - A finding's title says what was seen, in the unit it was counted in: «212 líneas de fallo en el log», never «212 envíos perdidos» when nobody counted sendings.
 - «Severidad» is the person's weighing of that finding, never yours: «nos tiene parados» is «alta». You set one only where the evidence itself shows data lost or a secret exposed: «crítica». Every other finding is «sin evaluar», however it looks to you. One already fixed keeps its level and adds «, corregido».
-- «Método», «Vino de», «Decisiones y riesgos», the `> [!WARNING]` and the diagram are left out when the conversation holds none. The verdict, «Alcance», «Hallazgos» and «Historia» always stay, and «Historia» carries this pass, dated today.
+- «Método», «Vino de», «Decisiones y riesgos», the `> [!WARNING]` and the diagram are left out when the conversation holds none. The verdict, «Alcance», «Hallazgos» and «Historial» always stay, and «Historial» carries this pass, dated today.
 - A page of a book takes no `tags:` block; the book carries the tag.
-- A second pass rewrites the verdict and the rows, keeps the title, and adds its line to «Historia» with the verdict it replaces.
+- A second pass rewrites the verdict and the rows, keeps the title, and adds its line to «Historial» with the verdict it replaces.
 
 ### B. On the investigation's task
 
@@ -144,7 +144,7 @@ The person, after an afternoon on it: «Deja el informe de la auditoría de subi
 | Un adjunto de más de 25 MB se rechaza | alta | log: `413 Payload Too Large` | Subida por partes |
 | El mismo caso en macOS | sin evaluar | sin comprobar | Repetirlo en macOS |
 
-## Historia
+## Historial
 
 - **2026-12-01:** Primera pasada.
 ```
@@ -155,7 +155,7 @@ Then: «Dejé [Auditoría: subida de adjuntos a Drive](tisty://doc?id=…). Vere
 
 ## Named failures
 
-- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.
+- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.
 - **The spattered document.** A short text, a table, a text, a table, a note, a fold. The tell: read straight through it loses the thread, or two special blocks touch.
 - **The extra box.** A table, a callout, a fold or a note where a sentence was enough. The tell: a table that compares nothing, or a box whose content fits in a line.
 - **The buried verdict.** The first line tells the steps you took. The tell: the answer is only in the last paragraph.

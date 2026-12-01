@@ -767,7 +767,10 @@ your store: they never sync, never go into a backup, a parcel or your cloud,
 and no agent can name or change them through the MCP. Only the text built into
 the release you installed is written. `tisty-daily` asks your agent to read its
 own session records of today, on this computer, to tell you what you worked on:
-they stay where your agent keeps them, and Tisty never reads them.
+they stay where your agent keeps them, and Tisty never reads them. What your
+agent reads of them enters its conversation, like anything it reads, so it
+takes only your messages and its final answers, filtered and capped, never a
+whole record, and it goes on without them where it cannot read them.
 
 - **They have their own yes, on this computer.** Settings › Agents › Connected
   shows them in a row of their own, and **Turn on here** is that yes; so are

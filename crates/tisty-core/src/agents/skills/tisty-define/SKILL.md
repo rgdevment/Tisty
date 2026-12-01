@@ -14,7 +14,7 @@ Before the first question, read the whole conversation, not only its last messag
 
 - Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
-- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.
+- When you tell the person about a task or a document in Tisty, made, changed or only read, give each as a link to open it: the `link_for_the_person` its answer brought, as it came, `[Its title](tisty://task?id=…)`; when the answer brought none, build it from the id it gave, `[Its title](tisty://task?id=<id>)` or `[Its title](tisty://doc?id=<id>)`. Never a bare id, nor a title with no link.
 
 ## The interview
 
@@ -30,25 +30,25 @@ What they want to define is a tree: each decision opens the ones that hang on it
 
 **Ask about what they did not say.** Besides every branch they named, each of these gets a question of its own, unless the conversation already said what its line asks; an answer on another branch counts only when it says exactly that:
 
-- **Who it touches** («A quién toca»): which people use it or are affected, and which notice nothing. Before you recommend, read in the help and the code who has it turned on.
+- **Who it touches** («A quién toca»): which people use it or are affected, and which notice nothing. Before you recommend, look at what the project already has or says about it: its documents, and its code or its help when it has them.
 - **Order** («En qué orden»): what goes first and what can wait.
 - **When it fails** («Si falla»): what happens when the whole of it fails, not only when it stops half done, and how one goes back to what there was.
 - **Limits and cost** («Qué cuesta»): the ceiling it must hold; its cost in money, time or speed; what exists today and how it moves over.
 - **What stays out** («Qué queda fuera»): asked of the whole, not inside one branch: what is left out on purpose, for now or for good.
 - **Done** («Cómo sabremos que está listo»): something one can see or run.
 
-**Push back.** Question at least one thing they take for granted («das por hecho que…»), and say plainly any risk you see, or any contradiction between two of their answers, in the message where it shows, before that message's question, never inside the recommendation. One they did not answer in words of their own is open, not accepted: «tienes razón» or a decision on another point is no answer. It is asked again only when it blocks most; else it closes as an open question.
+**Push back.** Question at least one thing they take for granted («das por hecho que…», or its equivalent in the language being written), and say plainly any risk you see, or any contradiction between two of their answers, when it shows. It is the one question of a message of its own, numbered and counted like the rest: what you see in a line, the question, what you would do about it and why, and the alternatives. It never rides before another question nor inside a recommendation, where a «sí» to the rest would pass over it. Their «sí» to that message settles it; «tienes razón» with no decision, or a decision on another point, leaves it open. It is asked again only when it blocks most; else it closes as an open question.
 
-**Count, and check every five.** Number your questions. After the answers to questions 5, 10, 15 and 20, your next message is the check, which is not counted: «Llevamos <n>. ¿Seguimos con <the branches left, by name> o paramos aquí y armo el plan?», with your recommendation: go on while a branch of theirs or one of the six is unasked, stop when only details are left. Question 25 is the last: after its answer, say «Con lo que tengo armo el plan y te doy el resumen» and close. Never open with «¿por dónde empezamos?»: the tree picks question 1.
+**Count, and check every five.** Number your questions, «P<n> ·» before each, or its equivalent in the language being written. After the answers to questions 5, 10, 15 and 20, your next message is the check, which is not counted: «Llevamos <n>. ¿Seguimos con <the branches left, by name> o paramos aquí y armo el plan?», or its equivalent in the language being written, with your recommendation: go on while a branch of theirs or one of the six is unasked, stop when only details are left. Question 25 is the last: after its answer, say «Con lo que tengo armo el plan y te doy el resumen» and close. Never open with «¿por dónde empezamos?»: the tree picks question 1.
 
 ## The draft
 
 One working task, «Definir X», X the project's bare name: yours, with no steps. It keeps the interview through a cut or a compacted session, and is never what it leaves.
 
-- **Each answer, before your next question:** one `task_note` (`action: "add"`) that opens «P<n> · <the branch>:» with what they decided, their reason if they gave one and what they turned down, in their words. Then what is yours, marked: «Recomendado por el agente: <your why>», «Averiguado por el agente: <the fact> (<a file and line, or «de memoria, sin verificar»>)», «Riesgo dicho por el agente: <it>; <«respondido: …» in their words, or «sin respuesta»>».
+- **Each answer, before your next question:** one `task_note` (`action: "add"`) that opens «P<n> · <the branch>:» with what they decided, their reason if they gave one and what they turned down, in their words. Then what is yours, marked: «Recomendado por el agente: <your why>», «Averiguado por el agente: <the fact> (<a file and line, or «de memoria, sin verificar»>)», «Riesgo dicho por el agente: <it>; <«respondido: …» in their words, or «sin respuesta»>». «P<n> ·» and these three labels go as written, or as their equivalent in the language being written, which «The document» gives.
 - A doubt («no sé», «depende») is «P<n> · Abierto: <it, in their words>». Thinking aloud («quizá») is not decided: ask it straight. A change of mind is a new note with `replaces` naming the old one.
 - **The map, at every check and at the close:** `task_edit_steps` (`action: "set_state"`) with `state` written whole: the count, the branches settled, open and not yet asked, and the next question.
-- **After a cut,** `workspace_read` the task with `notes: 0`, which brings every note whole, before you ask: its state says where you were, its notes what was said. Never go on, or close, from memory.
+- **After a cut,** `workspace_read` the task (`task`) with `notes: 0`, which brings every note whole, before you ask: its state says where you were, its notes what was said. Never go on, or close, from memory.
 
 ## Steps
 
@@ -58,21 +58,24 @@ One working task, «Definir X», X the project's bare name: yours, with no steps
 2. **Open the draft**, one `task_create`: `title` «Definir X», `for: "agent"`, the project's `list`, `tags` only the tag the project already carries, and a one-line `description`. No document yet. The same message asks question 1.
 3. **Ask** one question, as «The interview» says, and wait.
 4. **Note the answer in the draft**, then go back to step 3; after 5, 10, 15 and 20, the check.
-5. **Close** when they say stop («paremos»), asking nothing more; after question 25; or when no branch is left.
+5. **Close** when they say stop («paremos»), asking no more of the tree; after question 25; or when no branch is left.
    - No branch is left: check first, one by one. List every branch they named and the six, each with the question of yours that asked it or the sentence of theirs that says what its line asks. A branch with neither is your next question; so is the assumption not yet questioned.
+   - **The folder, before any write.** The document goes in the project's folder. With none, ask once, in a message of its own that is not counted, suggesting a name of 40 characters at most, all Tisty takes: «No hay carpeta para esto. ¿La guardo en una nueva, «<name>»?». Only their yes makes it (`doc_organize`, `action: "create_folder"`, `name`); they may name another folder instead, or say to keep it outside every one. Until they answer, nothing is written: the draft holds it all.
    - Then, in this order, with no question between:
-     1. **Read the draft whole** (`workspace_read`, `notes: 0`) and sort it. Decided: what they said or accepted in an answer. Open: each doubt, each risk «sin respuesta», a question left unanswered, and every branch they named and each of the six not asked, «Qué queda fuera» too, each a box of its own, the most blocking first. Your recommendation is never written as their decision.
-     2. **Write the document**, one `doc_create` with the whole template but the plan's card: its `folder` the project's; with none, make one named X (`doc_organize`, `action: "create_folder"`, `name`) and say so. Write it for someone who was not in the interview, and check it first: each actor keeps one name, by what it does here («el equipo que pide»), with no «nuevo», «viejo» or synonym; a term of yours is explained where it first shows; each figure («30 días») is in the one section that decides it and only named elsewhere («el plazo»); each notice says who shows it, on which device, and who sees it.
+     1. **Read the draft whole** (`workspace_read`, `task`, `notes: 0`) and sort it. Decided: what they said or accepted in an answer. Open: each doubt, each risk «sin respuesta», a question left unanswered, and every branch they named and each of the six not asked, «Qué queda fuera» too, each a box of its own, the most blocking first. Your recommendation is never written as their decision.
+     2. **Write the document**, one `doc_create`: its `body` the whole template but the plan's card, the title its `#` line, and its `folder` the project's or the one they agreed to. Write it for someone who was not in the interview: each actor keeps one name, by what it does here («el equipo que pide»); a term of yours is explained where it first shows; a figure or a name they gave is written as they gave it («30 días») wherever a sentence needs it, never swapped for a vague word; a notice says who shows it and who sees it.
      3. **Make the plan**, one `task_create`, as «The plan» says.
-     4. **Tie them.** `doc_edit` (`mode: "patch"`) puts the plan's card under the TL;DR; the plan's description already names the document.
+     4. **Tie them.** `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`) puts the plan's card under the TL;DR; the plan's description already names the document.
      5. **Hand the draft in:** `task_resolve` (`outcome: "done"`) on «Definir X», naming the document and the plan.
-     6. **Tell the person**, in a summary with the document and the plan by their links: **Decidido**, five lines at most, one decision each; **Abierto**, the same; **Sigue**, the plan's first step. It ends «Dime si algo no quedó como lo quieres; si quieres seguir, la próxima tanda arma otro plan».
+     6. **Tell the person**, in a summary with the document and the plan by their links: **Decidido**, five lines at most, one decision each; **Abierto**, the same; **Sigue**, the plan's first step. It ends «Dime si algo no quedó como lo quieres; si quieres seguir, la próxima tanda arma otro plan», or its equivalent in the language being written.
 
-**Another round.** Going on after a close is a new interview with its own draft, «Definir X · 2», its questions the boxes left, its count from 1. At its close the document is neither made again nor made longer: `doc_edit` (`mode: "patch"`) rewrites it to what holds now, each answered box replaced by its sentence in its section, within the same length. This round's decisions make another plan, «Construir X · 2», whose description names the first by its title in quotes; a `task_note` on the first, while open, names the second.
+**Another round.** Going on after a close is a new interview with its own draft, «Definir X · 2», its questions the boxes left, its count from 1. At its close the document is neither made again nor made longer: `doc_edit` (`mode: "patch"`) rewrites it to what holds now, each answered box replaced by its sentence in its section, within the same length. This round's decisions make another plan, «Construir X · 2», whose description names the first by its title in quotes; a `task_note` on the first, while open, names the second. `tisty-task` files each stage under the plan whose steps name it.
 
 ## What it leaves
 
 ### The document, «X: definición»
+
+These are the Spanish words. In English: «X: definition»; TL;DR, «Next:», What it is about, Who it touches, What we will do, In what order, If it fails, What it costs, What stays out, How we will know it is done, Open questions, Notes; in the chat, the draft and the notes, «Q<n> ·», «Open:», «Recommended by the agent:», «Found by the agent:», «Risk said by the agent:», «answered: …», «no answer»; the tasks, «Define X», «Build X», «Decide …»; the summary, **Decided**, **Open**, **Next**.
 
 ````markdown
 ---
@@ -139,8 +142,8 @@ flowchart LR
 - **<YYYY-MM-DD>** · Averiguado por el agente: <one line> (<a file and line, or a name and its address>).
 ````
 
-- **Prose, short, and no table of decisions.** The whole document reads in a few minutes: some 5 KB at most. A section is one to three paragraphs of two or three sentences, each on one line, with one bold at most. The sections are these, in this order; one with nothing decided has no heading, and a branch of theirs that fits none gets its own («Cómo se cuenta»). Several answers on one branch make one paragraph of what holds, not a sentence each; the record of each answer, with what was turned down, stays in the draft's journal.
-- **Said once, to them.** A decision is told in one section only; the TL;DR names the one everything hangs on, and nothing else repeats it. The prose gives a reason only when they said it, and no sentence of yours. It speaks to the person as «tú», never by name nor as «la persona».
+- **Prose, short, and no table of decisions.** The whole document reads in a few minutes: some 5 KB at most. A section is one to three paragraphs of two or three sentences, each on one line. The sections are these, in this order; one with nothing decided has no heading, and a branch of theirs that fits none gets its own («Cómo se cuenta»). Several answers on one branch make one paragraph of what holds, not a sentence each; the record of each answer, with what was turned down, stays in the draft's journal.
+- **Said once, to them.** A decision is told, with its reason, in one section; another that needs it names it in a clause, its figure included. The prose gives a reason only when they said it, and no sentence of yours. It speaks to the person as «tú», never by name nor as «la persona».
 - «Preguntas abiertas» holds only what is open, each box a whole question; with none, «Ninguna por ahora.». «Notas» is one list of five lines at most, each under thirty words: a finding the prose stands on, or «Riesgo dicho por el agente:», one they answered and that still holds. With none, no heading.
 - **The diagram**, right after the first paragraph of the section it draws, once three or more pieces, stages or decisions hang on each other. Each node says what it brings; an arrow means one thing, «goes before» or «needs»; a dotted line only for what has a box. No callouts, folds or footnotes.
 - **The design.** `design:` is how the document looks, written once, when it is made. One that another document of the project (its folder or its tag) already carries is copied as it is; with none, `own/papel/petroleo/tinta/atkinson`. No other name, and a document that has a design keeps it.
@@ -148,12 +151,12 @@ flowchart LR
 
 ### The plan, «Construir X»
 
-One task, the one `tisty-task` goes on from: `for` whoever will do it, `"agent"` or `"person"`, never both; the project's `list` and tag; `steps` when it is done in one go, or `parts`, one per stage decided, when each is finished on its own.
+One task, the one `tisty-task` goes on from: `for` whoever will do it, `"agent"` or `"person"`, never both; the project's `list` and tag; its work as `steps`, always. A part per stage is `tisty-task`'s to make, never made here: the only `parts` of this plan are the person's «Decidir …».
 
 - **Defined.** Each step is one action one can check, 100 characters at most: what is done and how one knows it is. Never a theme («revisar el cifrado»).
 - **Ordered.** The order their answers gave: what unblocks the rest goes first.
-- **With its why.** The description says the goal in a line and names the document by its exact title in quotes and the heading it carries out; then one numbered line per step or part with the decision it comes from and its heading, so whoever takes it up needs no interview. A part's description is its line.
-- **From what was decided, only.** What is open is no step: it stays a box. One that blocks a step is a part of the person's, `for: "person"`, «Decidir <what>», first, saying what it blocks. A stage still vague is a line in the document, never a part. With no decision that makes a step, there is no plan yet: say so.
+- **With its why.** The description says the goal in a line and names the document by its exact title in quotes and the heading it carries out; then one numbered line per step with the decision it comes from and its heading, so whoever takes it up needs no interview.
+- **From what was decided, only.** What is open is no step: it stays a box. One that blocks a step is a part of the person's, «Decidir <what>», first, saying what it blocks: `for: "person"` inside `parts`, in the `task_create` that makes the plan, since Tisty changes no owner afterwards. A stage still vague is a line in the document, never a step. With no decision that makes a step, there is no plan yet: say so.
 
 ```markdown
 Lleva a cabo "Cifrado de notas: definición" § Qué vamos a hacer: tus notas cifradas con una contraseña al abrir.
@@ -172,7 +175,7 @@ And theirs, «Decidir cómo pasan las notas ya escritas»: `Bloquea el paso 3 de
 
 The person: «Quiero cifrar las notas de Bitácora y no logro definirlo. Pienso en una contraseña para todo.»
 
-You read `store.rs`, open the draft and ask: «Vi que todas las notas viven en un solo archivo SQLite (`store.rs`): «todo» es ese archivo. ¿De quién las protege? Recomiendo de quien se lleva el equipo apagado: es lo que resuelve una contraseña al abrir. La alternativa, también de quien lo usa desbloqueado, pide escribirla varias veces al día.»
+You read `store.rs`, open the draft and ask: «P1 · Vi que todas las notas viven en un solo archivo SQLite (`store.rs`): «todo» es ese archivo. ¿De quién las protege? Recomiendo de quien se lleva el equipo apagado: es lo que resuelve una contraseña al abrir. La alternativa, también de quien lo usa desbloqueado, pide escribirla varias veces al día.»
 
 «Sí, apagado.» Before anything else, the note:
 
@@ -185,15 +188,15 @@ After the fifth: «Llevamos 5. ¿Seguimos con qué queda fuera y cómo sabremos 
 
 ## Named failures
 
-- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.
+- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.
 - **The page of decisions.** The document written during the interview, or a row or a sentence per answer. The tell: a table of decisions, or more to read than a few minutes.
 - **The one-question interview.** The tell: a message of yours with no question, and nobody said stop.
 - **The endless interview.** The tell: a check skipped, a 26th question, or an edge case asked while one of the six waits.
 - **The invented step.** Options, stages or research of yours, or a theme. The tell: a step or a paragraph with no answer of theirs behind it, or no way to see it done.
-- **The unrecommended question.** The tell: no «recomiendo…» before the alternatives.
+- **The unrecommended question.** The tell: no «recomiendo…», or its equivalent in the language being written, before the alternatives.
 - **The unasked branch.** Who it touches, order, failure, cost, what stays out or done neither asked nor left as a box. The tell: a section filled from another question's answer.
 - **The minutes.** A document that narrates the interview or speaks for them. The tell: «respondiste», a quoted «sí», «lo aceptas», a reason they never said, a sentence read twice.
-- **The agreeable interviewer.** No «das por hecho» and no risk said in the whole interview.
+- **The agreeable interviewer.** No «das por hecho», or its equivalent, and no risk said in the whole interview.
 
 ## Never
 

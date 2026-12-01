@@ -14,7 +14,7 @@ Before any write, read the whole conversation, not only its last message: the na
 
 - Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
-- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.
+- When you tell the person about a task or a document in Tisty, made, changed or only read, give each as a link to open it: the `link_for_the_person` its answer brought, as it came, `[Its title](tisty://task?id=…)`; when the answer brought none, build it from the id it gave, `[Its title](tisty://task?id=<id>)` or `[Its title](tisty://doc?id=<id>)`. Never a bare id, nor a title with no link.
 - Keep the person's own words: the name is made of words they said, never of a summary of yours.
 - Write nothing they did not say: no number, owner, reason or date of something that happened is filled in. The one date you supply is today's, for the day you write a line: a history line, a dated row or note.
 - When you cannot tell which idea they mean, ask one question; never guess. The name itself needs no question: write it and say it, so they can change it.
@@ -49,7 +49,7 @@ This is an idea, and this is not:
    - In those cases nothing goes on the sheet: say where it went and why, that «help me define this» goes on with it, and stop.
 3. **Jot it.** One `doc_edit` (`mode: "append"`) on the sheet: one list item per idea, plain (template A). Under 80 characters as a rule, and never past 140, which Tisty refuses.
 4. **Tell the person** the note as you wrote it, so they can change the name, and the Ideas sheet by its link. When something was said around the idea, name in one line what stays out of the sheet, say that it lives only in this chat, and ask once whether to keep it: «Las cifras y lo del papá del Nico no van en la hoja y hoy quedan solo en este chat. ¿Te los guardo en un documento "Idea: …"?» Their no, or no answer, is the end of it: you asked, and it is their call. Say what comes next: «help me define this» defines it (`tisty-define`), «let's build it» files it (`tisty-task`).
-5. **Only on their yes, or when they ask to keep the detail too,** give it a document (template B): `workspace_read` the sheet for the date, minute and colour the note got, then `doc_create` «Idea: its name» in the folder of its subject (ask when none fits, and make it with `doc_organize`, `action: "create_folder"`, once they agree). Never without their yes.
+5. **Only on their yes, or when they ask to keep the detail too,** give it a document (template B): `workspace_read` the sheet (`doc`) for the date, minute and colour the note got, then `doc_create` «Idea: its name» (`body`, the title its `#` line) in the folder of its subject (ask when none fits, and make it with `doc_organize`, `action: "create_folder"`, once they agree). Never without their yes.
 
 ## What it leaves
 
@@ -114,7 +114,7 @@ Then: «Anoté "Ayuda al barrio: arreglemos tu bici" en [Ideas](tisty://doc?id=�
 
 ## Named failures
 
-- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.
+- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.
 - **The spattered document.** A short text, a table, a text, a table, a note, a fold. The tell: read straight through it loses the thread, or two special blocks touch.
 - **The extra box.** A table, a callout, a fold or a note where a sentence was enough. The tell: a table that compares nothing, or a box whose content fits in a line.
 - **The sentence.** The note explains the idea instead of naming it. The tell: it has a verb and reads like the first line of a document.

@@ -23,7 +23,7 @@ fn a_skill_tip_names_the_agent_and_how_it_calls_a_skill() {
 
 #[test]
 fn each_skill_tip_follows_the_client_that_wrote_most() {
-    for id in ["skill-task", "skill-plan", "skill-idea", "skill-daily"] {
+    for id in ["skill-task", "skill-define", "skill-idea", "skill-daily"] {
         let slash = said(id, &through(Some("claude-code")));
         let at = said(id, &through(Some("opencode")));
 
@@ -36,7 +36,7 @@ fn each_skill_tip_follows_the_client_that_wrote_most() {
 
 #[test]
 fn a_skill_tip_with_no_known_client_says_the_skill_in_words() {
-    let tip = said("skill-plan", &through(None));
+    let tip = said("skill-define", &through(None));
 
     assert_eq!(tip.agent, None);
     assert_eq!(tip.calling, Calling::Said);

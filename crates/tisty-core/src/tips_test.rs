@@ -149,7 +149,7 @@ fn a_tip_marked_never_is_skipped_for_the_next_wanted_one() {
 
     assert_eq!(
         due_with(&facts, &never, &ok, None, Some(ago(60))),
-        Some("skill-plan")
+        Some("skill-define")
     );
 }
 
@@ -226,7 +226,7 @@ fn an_okd_tip_gives_way_to_the_next_wanted_one() {
 
     assert_eq!(
         due_with(&facts, &never, &ok, None, Some(ago(90))),
-        Some("skill-plan")
+        Some("skill-define")
     );
 }
 
@@ -256,7 +256,7 @@ fn the_catalog_order_decides_between_two_wanted_tips() {
         order,
         vec![
             "skill-task",
-            "skill-plan",
+            "skill-define",
             "skill-daily",
             "earlier",
             "quick-capture",
@@ -367,9 +367,9 @@ fn skill_plan_wants_skills_and_three_agent_doc_days() {
         ..Facts::default()
     };
 
-    assert!(on("skill-plan", &base, false));
+    assert!(on("skill-define", &base, false));
     assert!(!on(
-        "skill-plan",
+        "skill-define",
         &Facts {
             agent_doc_days: 2,
             ..base.clone()
@@ -377,7 +377,7 @@ fn skill_plan_wants_skills_and_three_agent_doc_days() {
         false
     ));
     assert!(!on(
-        "skill-plan",
+        "skill-define",
         &Facts {
             skills: false,
             ..base
@@ -732,7 +732,12 @@ fn only_the_skill_tips_are_skills() {
 
     assert_eq!(
         skills,
-        vec![&"skill-task", &"skill-plan", &"skill-idea", &"skill-daily"]
+        vec![
+            &"skill-task",
+            &"skill-define",
+            &"skill-idea",
+            &"skill-daily"
+        ]
     );
     assert!(!is_skill("skill"));
     assert!(!is_skill(""));
