@@ -1210,6 +1210,12 @@ dos sistemas. En macOS hay dos imágenes: `aarch64` para Apple Silicon y
 `x86_64` para Intel — menú Apple › *Acerca de este Mac* dice cuál es la tuya.
 Homebrew elige sola.
 
+Necesita macOS 13.3 (Ventura) o más nuevo, en Apple Silicon o Intel, o
+Windows 10 versión 1809 o más nueva, o Windows 11, con un procesador Intel o
+AMD de 64 bits (x64). En Windows necesita además WebView2 111 o más nuevo, que
+viene con Windows y se actualiza solo. No hay versión para Linux: un agente en
+WSL usa el Tisty instalado en Windows.
+
 ## Qué hace
 
 **La primera vez que se abre**, Tisty te pregunta en qué idioma, dónde dejar tus

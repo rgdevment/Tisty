@@ -2,6 +2,14 @@
 
 Tisty funciona en **Windows** y **macOS**. Hoy no hay versión para Linux ni app móvil.
 
+## Requisitos del sistema
+
+- **macOS** 13.3 (Ventura) o más nuevo, en una Mac con Apple Silicon o Intel.
+- **Windows** 10, versión 1809 o más nueva, o Windows 11, con un procesador Intel o AMD de 64 bits (x64).
+- **WebView2** 111 o más nuevo, la pieza de Windows que dibuja la ventana de Tisty. Viene con Windows y se actualiza solo; si a un equipo le falta, el instalador `.exe` lo agrega.
+
+Un agente que corre en Linux dentro de Windows, con WSL, usa el Tisty instalado en Windows: [[Agentes y MCP|Agentes-y-MCP]] cuenta cómo se conecta.
+
 ## Windows
 
 **Microsoft Store**: [Tisty en la Microsoft Store](https://apps.microsoft.com/detail/9PGVWXD8X93N). La Store lo mantiene actualizado, y desde **Configuración › Ayuda y acerca de** puedes pedirle una actualización en el momento.
