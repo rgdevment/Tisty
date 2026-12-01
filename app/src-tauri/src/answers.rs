@@ -2,6 +2,7 @@ pub mod agent_docs;
 pub mod agent_history;
 pub mod agent_proposals;
 pub mod agent_rows;
+pub mod agent_rule_copy;
 pub mod agent_skills;
 pub mod agents;
 pub mod agents_drop;

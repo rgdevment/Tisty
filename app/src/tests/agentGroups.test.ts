@@ -200,6 +200,7 @@ describe("the agents a new rule for all can be written for", () => {
   it("lists each agent this computer has a folder for, and draws no empty rules entry", () => {
     const made = withRooms([room("l-gemini", "Gemini"), room("l-codex", "Codex")]);
     expect(targets(made)).toEqual([
+      ["global", "All your agents"],
       ["codex", "Codex"],
       ["gemini", "Gemini"],
     ]);
@@ -213,7 +214,7 @@ describe("the agents a new rule for all can be written for", () => {
       room("o-codex", "Codex", false, "other"),
       folder("l-bare", "Gemini", "laptop", { computer: "Laptop", mine: true, room: false }),
     ]);
-    expect(made.ruleTargets).toEqual([]);
+    expect(targets(made)).toEqual([["global", "All your agents"]]);
     expect(made.rules).toEqual([]);
   });
 
@@ -225,7 +226,7 @@ describe("the agents a new rule for all can be written for", () => {
     );
     expect(made.rules.map((one) => one.level)).toEqual(["claude"]);
     expect(files(made.rules[0].docs)).toEqual(["a"]);
-    expect(made.ruleTargets.map((one) => one.level)).toEqual(["claude", "codex"]);
+    expect(made.ruleTargets.map((one) => one.level)).toEqual(["global", "claude", "codex"]);
   });
 
   it("adds an agent that holds rules though this computer has no folder for it", () => {
@@ -235,6 +236,7 @@ describe("the agents a new rule for all can be written for", () => {
       [row("g", { level: "gemini" }), row("z", { level: "zed" })],
     );
     expect(targets(made)).toEqual([
+      ["global", "All your agents"],
       ["codex", "Codex"],
       ["gemini", "Gemini"],
       ["zed", "zed"],
@@ -248,13 +250,20 @@ describe("the agents a new rule for all can be written for", () => {
       [doc("c", "global")],
       [row("c", { level: "cursor" })],
     );
-    expect(made.ruleTargets.map((one) => one.level)).toEqual(["claude", "cursor"]);
+    expect(made.ruleTargets.map((one) => one.level)).toEqual(["global", "claude", "cursor"]);
   });
 
   it("has no targets and no rules when nothing is here", () => {
     const made = groups([], []);
-    expect(made.ruleTargets).toEqual([]);
+    expect(targets(made)).toEqual([["global", "All your agents"]]);
     expect(made.rules).toEqual([]);
+  });
+
+  it("offers the rule for all your agents first, in Spanish too", async () => {
+    const { adopt } = await import("../locales");
+    adopt("es");
+    expect(targets(groups([], []))).toEqual([["global", "Todos tus agentes"]]);
+    adopt("en");
   });
 });
 
@@ -288,14 +297,14 @@ describe("the rules for all your agents", () => {
     adopt("en");
   });
 
-  it("is never offered as the agent a new rule is made for", () => {
+  it("is offered once, first, as the target a new rule for all is made for", () => {
     const made = groups(
       [doc("a", "global"), doc("c", "global")],
       [row("a", { level: "global", name: "style.md" }), row("c", { level: "claude" })],
     );
-    expect(made.ruleTargets.map((one) => one.level)).toEqual(["claude"]);
+    expect(made.ruleTargets.map((one) => one.level)).toEqual(["global", "claude"]);
     const only = groups([doc("a", "global")], [row("a", { level: "global", name: "style.md" })]);
-    expect(only.ruleTargets).toEqual([]);
+    expect(only.ruleTargets.map((one) => one.level)).toEqual(["global"]);
   });
 
   it("keeps a rule for all in Rules, not left in the Global folder", () => {

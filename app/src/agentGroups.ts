@@ -135,8 +135,8 @@ export const agentGroups = (
     rules: [...rules]
       .sort(([one], [two]) => byRank(one, two))
       .map(([level, kept]) => ({ level, named: named(level), docs: kept })),
-    ruleTargets: [...new Set([...agentsHere(folders), ...rules.keys()])]
-      .filter((level) => level !== GLOBAL_LEVEL)
+    ruleTargets: [GLOBAL_LEVEL, ...new Set([...agentsHere(folders), ...rules.keys()])]
+      .filter((level, at, all) => all.indexOf(level) === at)
       .sort(byRank)
       .map((level) => ({ level, named: named(level) })),
     skills: grouped(skills, rows),

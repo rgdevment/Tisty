@@ -31,6 +31,8 @@ const rule: AgentDoc = {
   missed: [],
   unasked: [],
   absent: [],
+  copyTo: [],
+  clipboard: false,
 };
 
 describe("an agent document's hold", () => {

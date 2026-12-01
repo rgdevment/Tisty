@@ -3054,3 +3054,6 @@ mod skills_tests;
 
 #[path = "agents_shared_rules_test.rs"]
 mod shared_rules_tests;
+
+#[path = "agent_rule_copy_test.rs"]
+mod rule_copy_tests;

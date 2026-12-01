@@ -216,6 +216,24 @@ export const agentsRows = (only?: string[]): Promise<AgentRow[]> =>
 /// «New rule» under Global › Rules › an agent: made in Global for all computers, or the one rules file it already has.
 export const newRuleForAll = (level: string): Promise<{ id: string; title: string }> =>
   invoke("agent_rule_new", { level });
+export interface CopyPlan {
+  readonly path: string;
+  readonly adds: string;
+  readonly made: boolean;
+  readonly already: boolean;
+  readonly outside: boolean;
+}
+export const ruleCopyPlan = (file: string, to: string): Promise<CopyPlan> =>
+  invoke("agent_rule_copy_plan", { file, to });
+export const ruleCopy = async (
+  file: string,
+  to: string,
+  seen: string,
+): Promise<{ id: string; title: string }> => {
+  const made = await invoke<{ id: string; title: string }>("agent_rule_copy", { file, to, seen });
+  window.dispatchEvent(new Event(AGENTS_CHANGED));
+  return made;
+};
 /// `sync` is null to keep the switch as it is, as «Bring another file» does.
 export const agentsBring = (chosen: string[], sync: boolean | null): Promise<Brought> =>
   invoke("agents_bring", { chosen, sync });
