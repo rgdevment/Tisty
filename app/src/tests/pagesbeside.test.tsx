@@ -80,7 +80,7 @@ describe("the pages a document holds, seen from the column", () => {
   beforeEach(() => {
     store.heads = true;
     Object.defineProperty(window, "innerWidth", {
-      value: 1500,
+      value: 1700,
       configurable: true,
       writable: true,
     });

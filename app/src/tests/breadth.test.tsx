@@ -15,7 +15,7 @@ import {
   WIDEST,
 } from "../breadth";
 import { toldAside } from "../coming";
-import { DOC_ASIDE_FROM, layoutOf } from "../layout";
+import { ASIDE_ROOM, DOC_ASIDE_FROM, DOC_FROM, layoutOf } from "../layout";
 import { t } from "../locales";
 import Sidebar from "../ui/Sidebar";
 import type { Chosen } from "../views";
@@ -230,15 +230,15 @@ describe("what each view needs on its right", () => {
     expect(room({ named: "tasks" }, true)).toBe(1536);
     expect(room({ named: "docs", doc: "a.md" })).toBe(DOC_ASIDE_FROM);
     expect(room({ named: "docs" })).toBe(0);
-    const shut = layoutOf({
+    const asked = layoutOf({
       chosen: { named: "docs", doc: "a.md" },
       open: false,
       mode: "columns",
       tight: false,
       calm: true,
-      asideShut: true,
+      docRoom: 928,
     });
-    expect(shut.room).toBe(0);
+    expect(asked.room).toBe(928);
     expect(room({ named: "spread" })).toBe(0);
   });
 });
@@ -252,23 +252,57 @@ describe("the main window opens wide enough for the sidebar", () => {
     throw new Error("tauri.conf.json has no unlabeled main window");
   }
   const opens = main.width;
-  const tasksWithPulse = layoutOf({
-    chosen: { named: "tasks" },
-    open: true,
-    mode: "columns",
-    tight: false,
-    calm: false,
-  }).room;
 
-  it("keeps the widest sidebar open beside a document with its column", () => {
-    expect(givesWay(opens, DOC_ASIDE_FROM, WIDEST)).toBe(false);
+  it("keeps the widest sidebar open beside the text of a document", () => {
+    expect(givesWay(opens, DOC_FROM, WIDEST)).toBe(false);
+  });
+
+  it("keeps the shipped sidebar open beside the text of a document", () => {
+    expect(opens).toBe(1640);
+    expect(givesWay(opens, DOC_FROM, null)).toBe(false);
   });
 
   it("keeps the shipped sidebar open beside a document with its column", () => {
     expect(givesWay(opens, DOC_ASIDE_FROM, null)).toBe(false);
   });
 
-  it("stays under the width where the task and Pulse view folds the sidebar", () => {
-    expect(givesWay(opens, tasksWithPulse, null)).toBe(false);
+  it("opens wide enough for the shipped sidebar, the text and the panel", () => {
+    expect(opens - 350 - 8).toBeGreaterThanOrEqual(DOC_ASIDE_FROM);
+  });
+});
+
+describe("what a document asks of the window", () => {
+  const docs = (docRoom?: number) =>
+    layoutOf({
+      chosen: { named: "docs", doc: "a.md" },
+      open: false,
+      mode: "columns",
+      tight: false,
+      calm: true,
+      docRoom,
+    }).room;
+
+  it("adds up the text and the panel", () => {
+    expect(DOC_ASIDE_FROM).toBe(DOC_FROM + ASIDE_ROOM);
+    expect(DOC_FROM).toBe(928);
+    expect(DOC_ASIDE_FROM).toBe(1272);
+  });
+
+  it("returns the room the document reported, and the panel's room by default", () => {
+    expect(docs(DOC_FROM)).toBe(928);
+    expect(docs(1186)).toBe(1186);
+    expect(docs()).toBe(DOC_ASIDE_FROM);
+  });
+
+  it("asks nothing without a document, whatever was reported", () => {
+    const none = layoutOf({
+      chosen: { named: "docs" },
+      open: false,
+      mode: "columns",
+      tight: false,
+      calm: true,
+      docRoom: 1186,
+    });
+    expect(none.room).toBe(0);
   });
 });

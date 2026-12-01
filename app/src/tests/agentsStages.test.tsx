@@ -511,7 +511,7 @@ describe("the menu of an Agents with no folder", () => {
       mode: "side",
       chosen: { named: "docs" },
       found: null,
-      asideShut: false,
+      docRoom: 1272,
       afoot: false,
       carries: { current: null },
       papers: { folders: [], docs: [] },

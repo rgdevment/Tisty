@@ -1,12 +1,20 @@
 import { save as intoFile, open as pick } from "@tauri-apps/plugin-dialog";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { freshFence } from "tisty-diagrams/read";
 import type { Design } from "tisty-editor/read";
 import { acrossOf, type Head, laidIn, sheetFor, writtenAcrossOf } from "tisty-editor/read";
 import { agentHead, kindIn } from "../agentDocs";
 import { frontsFor } from "../agentFronts";
 import { agentsTree } from "../agentsSync";
-import { fold, measureFor, RAIL, sideWidth, useBreadth, useMeasure, WIDE_WINDOW } from "../breadth";
+import {
+  measureFor,
+  RAIL,
+  sideWidth,
+  useBreadth,
+  useChosenBreadth,
+  useMeasure,
+  WIDE_WINDOW,
+} from "../breadth";
 import type { Citing } from "../citing";
 import { asPlain } from "../copying";
 import {
@@ -37,7 +45,7 @@ import { keepDraftsOf } from "../drafts";
 import { viewDiagram } from "../drawing";
 import { brainstormIn, notedIn, withDesign, withLandscape, withPaper, withSheets } from "../front";
 import { setAside } from "../keptAside";
-import { DOC_ASIDE_FROM } from "../layout";
+import { ASIDE_ROOM, DOC_FROM } from "../layout";
 import { fill, t } from "../locales";
 import { widens } from "../measureMenu";
 import { filed, inTextOrder, type Moved, namesIn, pagesOf, under } from "../paging";
@@ -82,9 +90,7 @@ import { useWholeKeys } from "./wholeKeys";
 
 const GUTTER = 8;
 
-const ASIDE = 344;
 const READABLE = 520;
-const roomFor = (across: number) => Math.max(DOC_ASIDE_FROM, across + 48 + ASIDE);
 
 const NONE: string[] = [];
 
@@ -110,7 +116,7 @@ interface Props {
   /** Changes each time the window reloads its tasks, so a cited task's card is read again. */
   heard?: unknown;
   onBack?: (doc: Filed) => void;
-  onAsideShut?: (shut: boolean) => void;
+  onRoom?: (need: number) => void;
   fresh?: number;
   visit?: object;
 }
@@ -145,7 +151,7 @@ export default function Docs({
   onTaskStep,
   heard,
   onBack,
-  onAsideShut,
+  onRoom,
   fresh = 0,
   visit,
 }: Props) {
@@ -222,6 +228,7 @@ export default function Docs({
   const wide = room >= WIDE_WINDOW;
   const breadth = useBreadth();
   const spare = room - sideWidth(breadth, wide) - GUTTER;
+  const spareChosen = room - sideWidth(useChosenBreadth(), wide) - GUTTER;
   const [heads, setHeads] = useState<Head[]>([]);
   const sized = sizedPapers.use();
   const [making, setMaking] = useState(false);
@@ -233,7 +240,6 @@ export default function Docs({
   const paged = useRef(onPaging);
   paged.current = onPaging;
   const ordering = useRef<((file: string, before: string | null) => Moved) | null>(null);
-  useEffect(() => onAsideShut?.(shown === false), [shown, onAsideShut]);
 
   useEffect(() => {
     const look = () => setRoom(window.innerWidth);
@@ -665,26 +671,16 @@ export default function Docs({
   const sheets = Boolean(open) && laid.sheets;
   const landscape = Boolean(open) && laid.landscape;
   const across = acrossOf(leaf, landscape);
-  const need = sheets ? roomFor(across) : DOC_ASIDE_FROM;
-  const fits = spare >= need;
-  const reachable = room - RAIL - GUTTER >= need;
-  const windowed = room - RAIL - GUTTER >= DOC_ASIDE_FROM;
-  const crossed = useRef(windowed);
-  // Only the window decides when a closed column may come back: the sidebar moves with the column itself.
+  const least = sheets ? Math.max(DOC_FROM, across + 48) : DOC_FROM;
+  const fits = spareChosen >= least + ASIDE_ROOM;
   useEffect(() => {
-    if (crossed.current === windowed) return;
-    crossed.current = windowed;
-    setShown(null);
-  }, [windowed]);
+    if (fits && shown === true) setShown(null);
+  }, [fits, shown]);
 
-  // A sheet keeps its paper's width, so the column never covers it while folding the sidebar makes room.
-  const beside =
-    Boolean(open) &&
-    !onNotes &&
-    !inDiary &&
-    !agentShown &&
-    (shown ?? fits) &&
-    (fits || !sheets || !reachable);
+  const beside = Boolean(open) && !onNotes && !inDiary && !agentShown && (shown ?? fits);
+  const forced = Math.max(least, Math.min(least + ASIDE_ROOM, room - RAIL - GUTTER));
+  const need = !open ? 0 : beside ? (fits ? least + ASIDE_ROOM : forced) : least;
+  useLayoutEffect(() => onRoom?.(need), [need, onRoom]);
   const [markdownOf, setMarkdownOf] = useState<string | null>(null);
   const plain = agent.writing;
   const head = plain && kindIn(body) !== "hook" ? agentHead(body) : "";
@@ -865,22 +861,20 @@ export default function Docs({
   const dressIn =
     laidHere || above ? undefined : (one: Design) => reshape((now) => withDesign(now, one), one);
 
-  // Paper asked for from the column keeps the column, folding the sidebar when the paper needs its room.
-  const keptBeside = (paper: Paper, turned: boolean) => {
-    const wants = roomFor(acrossOf(paper, turned));
-    if (spare < wants && room - RAIL - GUTTER >= wants) fold(true);
+  const keptBeside = () => {
+    if (beside) setShown(true);
   };
 
   const resize = (paper: Paper) => {
     if (!open) return;
-    if (sheets) keptBeside(paper, landscape);
+    if (sheets) keptBeside();
     const { [open.file]: _, ...others } = sized;
     const now = laidHere ? { ...others, [open.file]: paper } : others;
     sizedPapers.put(now);
     reshape((latest) => withPaper(latest, paper));
   };
   const narrowest = sheets ? across + 48 : READABLE;
-  const reserve = beside && spare - ASIDE >= narrowest ? ASIDE : 0;
+  const reserve = beside && spare - ASIDE_ROOM >= narrowest ? ASIDE_ROOM : 0;
   const place = open
     ? trailed(folders, open.folder ?? null)
         .map((one) => one.name)
@@ -912,10 +906,7 @@ export default function Docs({
       {open && !beside && !onNotes && !inDiary && !agentShown && (
         <button
           type="button"
-          onClick={() => {
-            if (sheets) keptBeside(leaf, landscape);
-            setShown(true);
-          }}
+          onClick={() => setShown(true)}
           title={t("beside")}
           aria-label={t("beside")}
           className="absolute top-11 right-3 z-10 grid h-6 w-6 place-items-center rounded-md text-[13px] text-faint hover:bg-hover hover:text-ink"
@@ -1342,7 +1333,7 @@ export default function Docs({
             laidHere
               ? undefined
               : (on) => {
-                  if (on) keptBeside(leaf, false);
+                  if (on) keptBeside();
                   reshape((now) => withSheets(on ? now : withLandscape(now, false), on));
                 }
           }
@@ -1350,7 +1341,7 @@ export default function Docs({
             laidHere
               ? undefined
               : (turned) => {
-                  if (sheets) keptBeside(leaf, turned);
+                  if (sheets) keptBeside();
                   reshape((now) => withLandscape(now, turned));
                 }
           }
