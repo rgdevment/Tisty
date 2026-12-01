@@ -360,10 +360,7 @@ export function TistySkillsPart({
   );
 }
 
-type Line =
-  | "tistySkillsRowBehind"
-  | "tistySkillsRowPartly"
-  | "tistySkillsRowNone";
+type Line = "tistySkillsRowBehind" | "tistySkillsRowPartly" | "tistySkillsRowNone";
 
 const landsFor = (agent: string) => (one: TistyLanding) =>
   one.readers.includes(agent) || one.assistant === agent;
