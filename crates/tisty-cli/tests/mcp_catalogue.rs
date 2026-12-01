@@ -149,22 +149,33 @@ fn the_document_rules_an_agent_is_handed() {
     insta::assert_snapshot!(rules(Some("documents")));
 }
 
+const TAUGHT: [(&str, &str, &str); 8] = [
+    ("idea", "tisty-idea", "# Tisty idea"),
+    ("grill", "tisty-plan", "# Tisty plan"),
+    ("kickoff", "tisty-task", "# Tisty task"),
+    ("daily", "tisty-daily", "# Tisty daily"),
+    ("handoff", "tisty-handoff", "# Tisty handoff"),
+    ("compact", "tisty-consolidate", "# Tisty consolidate"),
+    ("bug", "tisty-bug", "# Tisty bug"),
+    ("report", "tisty-report", "# Tisty report"),
+];
+
 #[test]
 fn each_recipe_topic_brings_its_recipe_alone() {
     for (topic, heading) in [
         ("plan", "## Plan"),
         ("catch-up", "## Catch up"),
-        ("handoff", "## Hand off"),
         ("tidy", "## Tidy"),
-        ("idea", "## Idea"),
-        ("grill", "## Grill"),
-        ("kickoff", "## Kickoff"),
-        ("daily", "## Daily"),
-        ("compact", "## Compact"),
     ] {
         let said = rules(Some(topic));
         assert!(said.starts_with(heading), "{topic}: {said}");
         assert_eq!(said.matches("\n## ").count(), 0, "{topic}: {said}");
+    }
+    for (topic, skill, heading) in TAUGHT {
+        let said = rules(Some(topic));
+        assert!(said.starts_with(&format!("{heading}\n")), "{topic}: {said}");
+        assert_eq!(said, rules(Some(skill)), "{skill}");
+        assert!(!said.starts_with("---"), "{topic}: {said}");
     }
 }
 
@@ -175,17 +186,19 @@ fn no_recipe_is_part_of_all_the_rules() {
     for heading in [
         "## Plan",
         "## Catch up",
-        "## Hand off",
         "## Tidy",
-        "## Idea",
-        "## Grill",
-        "## Kickoff",
-        "## Daily",
-        "## Compact",
+        "# Tisty idea",
+        "# Tisty plan",
+        "# Tisty task",
+        "# Tisty daily",
+        "# Tisty handoff",
+        "# Tisty consolidate",
+        "# Tisty bug",
+        "# Tisty report",
     ] {
         assert!(
             all.lines().all(|line| line != heading),
-            "{heading} came with all"
+            "{heading} is part of all the rules"
         );
     }
 }
@@ -216,6 +229,8 @@ fn the_index_names_the_five_newer_recipe_topics() {
         assert!(said.contains("`\"kickoff\"`"), "{said}");
         assert!(said.contains("`\"daily\"`"), "{said}");
         assert!(said.contains("`\"compact\"`"), "{said}");
+        assert!(said.contains("`\"bug\"`"), "{said}");
+        assert!(said.contains("`\"report\"`"), "{said}");
     }
 }
 
@@ -225,8 +240,13 @@ fn each_newer_recipe_topic_brings_its_own_key_rule() {
         ("idea", "140 characters at most"),
         ("grill", "Ask one question per message"),
         ("kickoff", "`parts`"),
-        ("daily", "Never read other agents' transcripts"),
+        ("daily", "Read other agents' transcripts"),
         ("compact", "`person_asked: true`"),
+        ("bug", "no `priority`"),
+        (
+            "report",
+            "| Hallazgo | Severidad | Evidencia | Qué se propone |",
+        ),
     ] {
         let said = rules(Some(topic));
         assert!(said.contains(rule), "{topic}: {said}");
@@ -246,50 +266,49 @@ fn the_general_rules_name_the_link_for_the_person_and_say_where_each_address_bel
 }
 
 #[test]
-fn the_plan_and_handoff_recipes_say_to_name_by_title_linked() {
-    for topic in ["plan", "handoff"] {
-        let said = rules(Some(topic));
-        assert!(said.contains("by title, linked"), "{topic}: {said}");
-    }
+fn the_plan_recipe_says_to_name_by_title_linked() {
+    let said = rules(Some("plan"));
+    assert!(said.contains("by title, linked"), "{said}");
 }
 
 #[test]
 fn the_handoff_keeps_the_brief_in_a_task_and_ends_with_a_line_to_paste() {
     let said = rules(Some("handoff"));
 
-    assert!(said.contains("never in a loose `.md` file"), "{said}");
+    assert!(said.contains("Write the handoff in a loose file"), "{said}");
     assert!(said.contains("brief in a task"), "{said}");
     assert!(said.contains("`task_create`"), "{said}");
-    assert!(said.contains("end with one line they can paste"), "{said}");
+    assert!(
+        said.contains("end with the line to paste in the other session"),
+        "{said}"
+    );
     for label in [
-        "Now:",
-        "· Next:",
-        "Done:",
-        "Left:",
-        "Decided:",
-        "Ruled out:",
-        "Read:",
+        "`Now:`",
+        "`Next:`",
+        "`Done:`",
+        "`Left:`",
+        "`Decided:`",
+        "`Ruled out:`",
+        "`Read:`",
     ] {
         assert!(said.contains(label), "{label}: {said}");
     }
-    assert!(said.contains("keeps its card an index"), "{said}");
+    assert!(said.contains("never copies it"), "{said}");
     assert!(
-        said.contains("The person's own headings and opening stay as they are"),
+        said.contains("Change the person's own headings or opening lines"),
         "{said}"
     );
-    assert!(!said.contains("```"), "{said}");
     assert!(said.contains("whole over the last"), "{said}");
-    let last = said.lines().last().unwrap();
-    assert!(last.contains("Pick up the Tisty task"), "{last}");
+    assert!(said.contains("Retoma la tarea de Tisty"), "{said}");
 }
 
 #[test]
 fn the_handoff_leaves_its_note_before_the_state() {
     let said = rules(Some("handoff"));
 
-    let note = said.find("`task_note`").expect(&said);
-    let leave = said.find("Leave it").expect(&said);
-    assert!(note < leave, "{said}");
+    let note = said.find("**Note what changes something.**").expect(&said);
+    let state = said.find("**Write the state.**").expect(&said);
+    assert!(note < state, "{said}");
     assert!(
         said.contains("so the state stays the newest word"),
         "{said}"

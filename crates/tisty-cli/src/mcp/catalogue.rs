@@ -443,7 +443,7 @@ apart in a document — «a highlighted note», info, a tip, a warning — is a 
 opens with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, written in the \
 document where it belongs, and `[!IDEA]` is a sticky note; `task_note` is a task's journal and never that. Plain Markdown is \
 enough: it is turned into the Tisty language on the way in, and the answer says what changed \
-under `turned`. A document is tagged by writing #word in its own text, for what it is about, \
+under `turned`. A document is tagged by #word in its text or in `tags:` atop it, for what it is about, \
 reusing the tags `workspace_catch_up` shows: six is already a lot, and past 64 the rest are dropped. `workspace_guide` (`kind` «markdown») \
 lists what Tisty adds to Markdown and gives one topic at a time. When the person asks \
 how to write something, point them to https://markdown.tisty.app (Spanish under /es/). \
@@ -581,10 +581,14 @@ jotting them, turning them into tasks and documents, and marking the old ones.
 - `workspace_guide` (`kind: \"rules\"`, `topic: \"plan\"`, `\"catch-up\"`, `\"handoff\"` or \
 `\"tidy\"`): what to do when work of several steps starts, when the person asks where things \
 stand, to leave work ready for another session, or to tidy what Tisty keeps.
-- `workspace_guide` (`kind: \"rules\"`, `topic: \"idea\"`, `\"grill\"`, `\"kickoff\"`, `\"daily\"` \
-or `\"compact\"`): what to do when the person asks to save an idea, to be interviewed until \
-something is defined, to turn a defined project into its document and tasks, for an account of \
-the day, or to compact one document they name.
+- `workspace_guide` (`kind: \"rules\"`, `topic: \"idea\"`, `\"grill\"`, `\"kickoff\"`, `\"daily\"`, \
+`\"compact\"`, `\"bug\"` or `\"report\"`): what to do when the person asks to save an idea, to be \
+interviewed until something is defined, to turn a defined project into its document and tasks, \
+for an account of the day, to compact one document they name, to file a bug, or to write up the \
+report of something investigated. Each is one of Tisty's skills, also asked by its name, in the \
+same order: `\"tisty-idea\"`, `\"tisty-plan\"`, `\"tisty-task\"`, `\"tisty-daily\"`, \
+`\"tisty-consolidate\"`, `\"tisty-bug\"` and `\"tisty-report\"`; `\"handoff\"` is \
+`\"tisty-handoff\"`.
 - `workspace_guide` (`kind: \"rules\"`, `topic: \"all\"`): every rule at once.
 - `workspace_guide` (`kind: \"markdown\"`): what Tisty adds to Markdown, one topic at a time; \
 plain Markdown needs none of it.";

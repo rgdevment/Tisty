@@ -709,7 +709,7 @@ fn each_prompt_that_has_a_recipe_hands_it_whole() {
 
     for (prompt, heading) in [
         ("pick_up", "## Catch up"),
-        ("leave_off", "## Hand off"),
+        ("leave_off", "# Tisty handoff"),
         ("tidy", "## Tidy"),
     ] {
         let said = served.prompted(prompt, Value::Null);

@@ -925,18 +925,20 @@ fn the_helper_writes_an_earlier_releases_skills_in_both_folders_or_the_retiring_
 }
 
 #[test]
-fn shipping_is_the_six_skills_of_this_release_and_none_of_the_old_ones() {
-    let six: BTreeSet<String> = [
+fn shipping_is_the_eight_skills_of_this_release_and_none_of_the_old_ones() {
+    let eight: BTreeSet<String> = [
+        "tisty-bug",
         "tisty-consolidate",
         "tisty-daily",
         "tisty-handoff",
         "tisty-idea",
         "tisty-plan",
+        "tisty-report",
         "tisty-task",
     ]
     .map(String::from)
     .into();
-    assert_eq!(shipping(), six);
+    assert_eq!(shipping(), eight);
     assert!(!shipping().contains("tisty"));
     assert!(!shipping().contains("tisty-catch-up"));
 }
@@ -944,7 +946,7 @@ fn shipping_is_the_six_skills_of_this_release_and_none_of_the_old_ones() {
 #[test]
 fn bundled_here_is_what_the_release_embeds() {
     let names: Vec<String> = bundled_here().into_iter().map(|one| one.name).collect();
-    assert_eq!(names.len(), 6);
+    assert_eq!(names.len(), 8);
     assert!(names.iter().all(|one| one.ends_with("/SKILL.md")));
 }
 

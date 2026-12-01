@@ -2137,7 +2137,7 @@
       },
       {
         "title": "Las skills de Tisty, en 17 agentes",
-        "said": "ahora también las leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline y Antigravity. Son seis, y basta con decir «Guarda esta idea», «Entrevístame sobre esto», «Construyámoslo», «¿Qué hice hoy?» o «Deja esto listo para el próximo agente»; la sexta, que ordena un documento, solo actúa cuando la llamas por su nombre. Con el plugin de Tisty en Claude Code, Tisty también las escribe. Las que Tisty había dejado antes en tus agentes se van solas, si no las cambiaste."
+        "said": "ahora también las leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline y Antigravity. Son ocho, y basta con decir «Guarda esta idea», «Entrevístame sobre esto», «Construyámoslo», «Registra este bug», «Escribe el informe de la auditoría», «¿Qué hice hoy?» o «Deja esto listo para el próximo agente»; la que ordena un documento solo actúa cuando la llamas por su nombre. Con el plugin de Tisty en Claude Code, Tisty también las escribe. Las que Tisty había dejado antes en tus agentes se van solas, si no las cambiaste."
       },
       {
         "title": "Una fila por agente",
@@ -2191,7 +2191,7 @@
       },
       {
         "title": "Tisty's skills, in 17 agents",
-        "said": "OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline and Antigravity read them now too. There are six, and saying “Save this idea”, “Grill me on this”, “Let's build it”, “What did I do today?” or “Leave this ready for the next agent” is enough; the sixth, which puts one document back in order, works only when you call it by its name. With the Tisty plugin in Claude Code, Tisty writes them too. The ones Tisty left in your agents before go away by themselves, unless you changed them."
+        "said": "OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline and Antigravity read them now too. There are eight, and saying “Save this idea”, “Grill me on this”, “Let's build it”, “Log this bug”, “Write up the audit findings”, “What did I do today?” or “Leave this ready for the next agent” is enough; the one that puts a document back in order works only when you call it by its name. With the Tisty plugin in Claude Code, Tisty writes them too. The ones Tisty left in your agents before go away by themselves, unless you changed them."
       },
       {
         "title": "One row per agent",

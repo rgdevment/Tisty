@@ -41,6 +41,14 @@ They may also be used under Creative Commons Attribution 4.0, as
 docs/CONTENT-LICENCE.md says, with what it leaves out.
 
 
+Tisty's skills
+
+Some skill patterns are adapted from mattpocock/skills, MIT License,
+Copyright (c) 2026 Matt Pocock, https://github.com/mattpocock/skills. No text
+was copied: the skills in crates/tisty-core/src/agents/skills are written
+anew.
+
+
 How to give credit
 
    Based on Tisty, by Mario Hidalgo García (rgdevment)

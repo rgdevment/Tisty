@@ -325,6 +325,8 @@ describe("Tisty's own skills", () => {
     expect(sayings("tisty-idea")).toEqual(["Guarda esta idea"]);
     expect(sayings("tisty-plan")).toEqual(["Entrevístame sobre esto"]);
     expect(sayings("tisty-task")).toEqual(["Construyámoslo"]);
+    expect(sayings("tisty-bug")).toEqual(["Registra este bug"]);
+    expect(sayings("tisty-report")).toEqual(["Escribe el informe de la auditoría"]);
     expect(sayings("tisty-daily")).toEqual(["¿Qué hice hoy?"]);
     expect(sayings("tisty-consolidate")).toEqual(["/tisty-consolidate Presupuesto 2027"]);
     expect(sayings("tisty-handoff")).toEqual(["Deja esto listo para el próximo agente"]);
@@ -773,6 +775,8 @@ describe("the words of Tisty's own skills", () => {
       "tisty-idea",
       "tisty-plan",
       "tisty-task",
+      "tisty-bug",
+      "tisty-report",
       "tisty-daily",
       "tisty-handoff",
       "tisty-consolidate",
