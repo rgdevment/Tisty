@@ -47,6 +47,8 @@ pub struct Heard {
     #[serde(default)]
     stop_hook_active: Option<Value>,
     #[serde(default)]
+    agent_id: Option<Value>,
+    #[serde(default)]
     cursor_version: Option<serde::de::IgnoredAny>,
     #[serde(default)]
     transcript_path: Option<serde::de::IgnoredAny>,
@@ -120,6 +122,14 @@ impl Heard {
 
     pub fn again(&self) -> bool {
         self.stop_hook_active.as_ref().and_then(Value::as_bool) == Some(true)
+    }
+
+    pub fn subagent(&self) -> &str {
+        self.agent_id
+            .as_ref()
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or_default()
     }
 
     pub fn in_cursor(&self) -> bool {

@@ -1,6 +1,7 @@
 mod asking;
 mod call;
 mod command;
+mod left;
 pub(crate) mod marks;
 mod outside;
 mod places;
@@ -19,6 +20,7 @@ use said::{Client, Heard};
 const HEARD_AT_MOST: u64 = 32 * 1024 * 1024;
 const SAME_STOP_NANOS: i128 = 10_000_000_000;
 const CREATES_TASK: &str = "task_create";
+const TRANSFERS: &str = "file_transfer";
 
 // A hook never fails the assistant's turn: whatever goes wrong, it exits 0.
 pub fn run(args: &[String]) -> ExitCode {
@@ -108,7 +110,8 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
         // Cursor runs Claude Code's hooks too, and shows their reason to the person, not to its agent.
         "before" if settings.door_open() && !borrowed(client, &heard) => {
             let call = Call::read(raw);
-            asking::asked(&session, &Here::now(), &call, heard.tool(), at)
+            let by = helper(client, &heard);
+            asking::asked(&session, &Here::now(), &call, heard.tool(), by, at)
                 .map(|question| client.denied(question))
         }
         _ => None,
@@ -117,6 +120,13 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
 
 fn borrowed(client: Client, heard: &Heard) -> bool {
     client == Client::ClaudeCode && heard.in_cursor()
+}
+
+fn helper(client: Client, heard: &Heard) -> &str {
+    match client {
+        Client::ClaudeCode => heard.subagent(),
+        _ => "",
+    }
 }
 
 fn started(
@@ -167,6 +177,15 @@ fn folder_print(cwd: &str) -> String {
 fn used(paths: &Paths, heard: &Heard, raw: &[u8], session: &Session, at: i128) {
     if let Some(tool) = heard.tisty_tool() {
         session.mark(Mark::Called, at);
+        if tool == TRANSFERS && !call::refused(raw) {
+            let call = Call::read(raw);
+            if let Some(file) = call
+                .imported()
+                .and_then(|said| Here::now().at(said, call.cwd()))
+            {
+                left::brought_in(session, &file);
+            }
+        }
         if crate::mcp::writes(tool) {
             session.mark(Mark::Wrote, at);
             let call = Call::read(raw);
@@ -289,6 +308,11 @@ fn asked_at_the_end(paths: &Paths, session: &Session, marks: &Marks, at: i128) -
     {
         session.mark(Mark::AskedPublished, at);
         return Some(crate::mcp::PUBLISHED_ASK.to_string());
+    }
+    if let Some(said) = left::behind(session, |file| {
+        tisty_core::agent::may_reach(file, paths).is_ok()
+    }) {
+        return Some(said);
     }
     let wrote_this_turn = marks
         .wrote

@@ -678,3 +678,45 @@ fn an_id_nested_deeper_than_four_levels_is_not_followed() {
         json!({ "tool_response": { "content": { "content": { "content": { "id": "01N" } } } } });
     assert_eq!(made(near), Some("01N".to_string()));
 }
+
+#[test]
+fn an_import_names_its_path_and_nothing_else_does() {
+    let at = |action: Option<&str>| {
+        let mut input = json!({ "path": "a/one.md" });
+        if let Some(action) = action {
+            input["action"] = json!(action);
+        }
+        Call::read(json!({ "tool_input": input }).to_string().as_bytes())
+    };
+
+    assert_eq!(at(Some("import_doc")).imported(), Some("a/one.md"));
+    assert_eq!(at(Some("attach")).imported(), None);
+    assert_eq!(at(Some("export_doc")).imported(), None);
+    assert_eq!(at(None).imported(), None);
+    let without = json!({ "tool_input": { "action": "import_doc" } });
+    assert_eq!(Call::read(without.to_string().as_bytes()).imported(), None);
+}
+
+#[test]
+fn only_an_answer_that_says_it_is_an_error_is_a_refusal() {
+    let refused = |heard: Value| refused(heard.to_string().as_bytes());
+
+    for key in [
+        "tool_response",
+        "tool_output",
+        "toolResult",
+        "tool_result",
+        "response",
+        "result",
+    ] {
+        assert!(refused(json!({ key: { "isError": true } })), "{key}");
+        assert!(!refused(json!({ key: { "isError": false } })), "{key}");
+    }
+    assert!(!refused(json!({ "tool_response": {} })));
+    assert!(!refused(json!({ "tool_response": [{ "isError": true }] })));
+    assert!(!refused(json!({ "tool_response": "isError" })));
+    assert!(!refused(json!({ "tool_response": { "isError": "true" } })));
+    assert!(!refused(json!({})));
+    assert!(!super::refused(b"not json"));
+    assert!(!super::refused(b""));
+}

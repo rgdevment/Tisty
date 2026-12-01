@@ -14,55 +14,94 @@ pub fn asked(
     here: &Here,
     call: &Call,
     tool: Option<&str>,
+    by: &str,
     at: i128,
 ) -> Option<&'static str> {
     // Claimed before it speaks, so a mark that cannot be kept never asks twice.
-    let (first, said) = match call.leaving(tool) {
+    let (files, said) = match call.leaving(tool) {
         Leaving::Nothing => return None,
         Leaving::Card if session.marks().wrote.is_some() => return None,
-        Leaving::Card => (session.claim(CARDS), crate::mcp::CARD_LEFT_OUTSIDE),
+        Leaving::Card => {
+            return session.claim(CARDS).then(|| {
+                session.mark(Mark::Asked, at);
+                crate::mcp::CARD_LEFT_OUTSIDE
+            });
+        }
         Leaving::File(path) => {
-            let folder = here.outside(&path, call.cwd())?;
-            (first_there(session, &folder), crate::mcp::FILE_LEFT_OUTSIDE)
+            let file = here.left_outside(&path, call.cwd())?;
+            let said = told(
+                by,
+                crate::mcp::FILE_LEFT_OUTSIDE,
+                crate::mcp::FILE_LEFT_OUTSIDE_FOR_AN_AGENT,
+            );
+            (vec![file], said)
         }
         Leaving::Command(command) => {
-            let folder = by_command(here, &command, call.cwd())?;
-            let said = crate::mcp::COMMAND_LEAVES_OUTSIDE;
-            (first_there(session, &folder), said)
+            let said = told(
+                by,
+                crate::mcp::COMMAND_LEAVES_OUTSIDE,
+                crate::mcp::COMMAND_LEAVES_OUTSIDE_FOR_AN_AGENT,
+            );
+            (by_command(here, &command, call.cwd()), said)
         }
     };
-    if !first {
+    let folder = files.first()?.parent()?;
+    if !first_there(session, by, folder) {
+        files.iter().for_each(|file| session.left(file));
         return None;
     }
     session.mark(Mark::Asked, at);
     Some(said)
 }
 
-fn by_command(here: &Here, command: &str, cwd: &str) -> Option<PathBuf> {
+fn told(by: &str, to_the_agent: &'static str, to_a_helper: &'static str) -> &'static str {
+    match by.is_empty() {
+        true => to_the_agent,
+        false => to_a_helper,
+    }
+}
+
+fn by_command(here: &Here, command: &str, cwd: &str) -> Vec<PathBuf> {
     written(command)
         .into_iter()
         .filter(|one| !(one.moved && depends_on_where_it_runs(&one.path)))
-        .find_map(|one| here.outside_in_shell(&one.path, cwd))
+        .filter_map(|one| here.left_outside_in_shell(&one.path, cwd))
+        .collect()
 }
 
-fn first_there(session: &Session, folder: &Path) -> bool {
+fn first_there(session: &Session, by: &str, folder: &Path) -> bool {
     let asked_above = folder
         .ancestors()
         .skip(1)
-        .any(|one| session.claimed(&print(one)));
+        .any(|one| session.claimed(&print(by, one)));
     !asked_above
-        && session.claim(&print(folder))
-        && (0..FOLDERS_A_SESSION).any(|one| session.claim(&format!("outside-{one}")))
+        && session.claim(&print(by, folder))
+        && (0..FOLDERS_A_SESSION).any(|one| session.claim(&budget(by, one)))
 }
 
-fn print(folder: &Path) -> String {
-    let said = folder.to_string_lossy();
-    let mut hasher = DefaultHasher::new();
-    match cfg!(windows) {
-        true => said.to_lowercase().hash(&mut hasher),
-        false => said.hash(&mut hasher),
+fn budget(by: &str, one: usize) -> String {
+    match by.is_empty() {
+        true => format!("outside-{one}"),
+        false => format!("outside-{}-{one}", hashed(by)),
     }
-    format!("outside-{:016x}", hasher.finish())
+}
+
+fn print(by: &str, folder: &Path) -> String {
+    let said = folder.to_string_lossy();
+    let said = match cfg!(windows) {
+        true => said.to_lowercase(),
+        false => said.into_owned(),
+    };
+    match by.is_empty() {
+        true => format!("outside-{}", hashed(&said)),
+        false => format!("outside-{}", hashed(&format!("{by}\n{said}"))),
+    }
+}
+
+pub fn hashed(said: &str) -> String {
+    let mut hasher = DefaultHasher::new();
+    said.hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
 }
 
 #[cfg(test)]

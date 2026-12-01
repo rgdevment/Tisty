@@ -75,7 +75,7 @@ impl Here {
         }
     }
 
-    pub fn outside(&self, said: &str, cwd: &str) -> Option<PathBuf> {
+    pub fn left_outside(&self, said: &str, cwd: &str) -> Option<PathBuf> {
         let at = placed(said, cwd)?;
         if !is_prose(&at) || at.symlink_metadata().is_ok() {
             return None;
@@ -84,7 +84,7 @@ impl Here {
         let for_another_session = names(folder).any(|one| one == LEFT_BETWEEN_SESSIONS);
         let claimed =
             for_another_session || pr_body(&at) || self.set_apart(folder) || self.held(folder);
-        (!claimed).then(|| folder.to_path_buf())
+        (!claimed).then_some(at)
     }
 
     pub fn is_project_work(&self, said: &str, cwd: &str) -> bool {
@@ -112,13 +112,17 @@ impl Here {
         }
     }
 
-    pub fn outside_in_shell(&self, said: &str, cwd: &str) -> Option<PathBuf> {
+    pub fn left_outside_in_shell(&self, said: &str, cwd: &str) -> Option<PathBuf> {
         let cwd = match cwd {
             "~" => self.home.as_ref()?.to_string_lossy().into_owned(),
             _ if cwd.starts_with("~/") || cwd.starts_with("~\\") => self.filled(cwd)?,
             _ => cwd.to_string(),
         };
-        self.outside(&self.filled(said)?, &cwd)
+        self.left_outside(&self.filled(said)?, &cwd)
+    }
+
+    pub fn at(&self, said: &str, cwd: &str) -> Option<PathBuf> {
+        placed(&self.filled(said)?, cwd)
     }
 
     fn filled(&self, said: &str) -> Option<String> {

@@ -6,6 +6,7 @@ const NAME_AT_MOST: usize = 64;
 const KEPT_FOR_SECONDS: u64 = 7 * 24 * 60 * 60;
 const TOUCHED: &str = "task";
 const ASKED_LATELY_NANOS: i128 = 10 * 60 * 1_000_000_000;
+const LEFT: &str = "left";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mark {
@@ -71,6 +72,30 @@ impl Session {
         if std::fs::write(&aside, named(task)).is_err() || std::fs::rename(&aside, &file).is_err() {
             let _ = std::fs::remove_file(&aside);
         }
+    }
+
+    pub fn left(&self, file: &Path) {
+        if std::fs::create_dir_all(&self.at).is_err() {
+            return;
+        }
+        let line = format!("{}\n", file.display());
+        let _ = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(self.at.join(LEFT))
+            .and_then(|mut kept| kept.write_all(line.as_bytes()));
+    }
+
+    pub fn left_files(&self) -> Vec<PathBuf> {
+        let said = std::fs::read_to_string(self.at.join(LEFT)).unwrap_or_default();
+        let mut all: Vec<PathBuf> = Vec::new();
+        for line in said.lines().map(str::trim).filter(|one| !one.is_empty()) {
+            let one = PathBuf::from(line);
+            if !all.contains(&one) {
+                all.push(one);
+            }
+        }
+        all
     }
 
     pub fn last_touched(&self) -> Option<String> {

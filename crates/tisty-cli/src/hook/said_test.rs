@@ -612,3 +612,12 @@ fn devins_tool_names_and_its_mcp_tools_are_read() {
     assert!(!heard(json!({ "session_id": "d" })).kept_a_transcript());
     assert!(heard(json!({ "transcript_path": "x" })).kept_a_transcript());
 }
+
+#[test]
+fn a_subagent_is_known_by_its_trimmed_agent_id_and_the_main_agent_by_none() {
+    assert_eq!(heard(json!({ "agent_id": " a1b2 " })).subagent(), "a1b2");
+    assert_eq!(heard(json!({})).subagent(), "");
+    assert_eq!(heard(json!({ "agent_id": null })).subagent(), "");
+    assert_eq!(heard(json!({ "agent_id": 7 })).subagent(), "");
+    assert_eq!(heard(json!({ "agent_id": "  " })).subagent(), "");
+}

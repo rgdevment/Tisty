@@ -317,3 +317,40 @@ fn a_push_fifteen_minutes_after_an_ask_with_no_turn_end_between_is_unasked() {
 
     assert!(marks.published_unasked());
 }
+
+#[test]
+fn files_left_are_kept_once_each_in_the_order_they_came() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = Session::of(tmp.path(), "s1");
+    let one = tmp.path().join("one.md");
+    let two = tmp.path().join("two.md");
+
+    assert!(session.left_files().is_empty());
+    session.left(&one);
+    session.left(&two);
+    session.left(&one);
+
+    assert_eq!(session.left_files(), vec![one, two]);
+}
+
+#[test]
+fn files_left_belong_to_their_own_session() {
+    let tmp = tempfile::tempdir().unwrap();
+    let one = tmp.path().join("one.md");
+
+    Session::of(tmp.path(), "s1").left(&one);
+
+    assert!(Session::of(tmp.path(), "s2").left_files().is_empty());
+}
+
+#[test]
+fn a_session_whose_marks_cannot_be_kept_remembers_no_file_left() {
+    let tmp = tempfile::tempdir().unwrap();
+    let blocked = tmp.path().join("a-file");
+    std::fs::write(&blocked, "x").unwrap();
+    let session = Session::of(&blocked, "s1");
+
+    session.left(&tmp.path().join("one.md"));
+
+    assert!(session.left_files().is_empty());
+}

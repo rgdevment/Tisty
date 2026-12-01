@@ -32,6 +32,7 @@ const PATCHED: [&str; 4] = [
 ];
 const CARD: &str = "mcp__ccd_session__start_session";
 const OWN_INITIATIVE: &str = "own_initiative";
+const IMPORTS: &str = "import_doc";
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Leaving {
@@ -109,6 +110,8 @@ struct Input {
     patch: Option<Value>,
     #[serde(default)]
     task: Option<Value>,
+    #[serde(default)]
+    action: Option<Value>,
 }
 
 const ANSWERED: [&str; 6] = [
@@ -128,6 +131,16 @@ pub fn created(raw: &[u8]) -> Option<String> {
         .iter()
         .find_map(|key| all.get(*key))
         .and_then(|said| id_in(said, 0))
+}
+
+pub fn refused(raw: &[u8]) -> bool {
+    let Ok(all) = serde_json::from_slice::<Value>(raw) else {
+        return false;
+    };
+    ANSWERED
+        .iter()
+        .find_map(|key| all.get(*key))
+        .is_some_and(|said| said.get("isError").and_then(Value::as_bool) == Some(true))
 }
 
 fn id_in(said: &Value, depth: u8) -> Option<String> {
@@ -212,6 +225,12 @@ impl Call {
 
     pub fn task(&self) -> Option<&str> {
         text(&self.input.task)
+    }
+
+    pub fn imported(&self) -> Option<&str> {
+        (text(&self.input.action) == Some(IMPORTS))
+            .then(|| text(&self.input.path))
+            .flatten()
     }
 
     pub fn command(&self) -> Option<&str> {
