@@ -1568,6 +1568,25 @@ describe("an agent's document", () => {
     expect(screen.queryByRole("button", { name: t("beside") })).toBeNull();
   });
 
+  it("edits an agent document without its Tisty block and writes the block back in front", async () => {
+    render(
+      <Docs
+        open="a3f1-0009"
+        known={agentKnown}
+        folders={folders as never}
+        onKept={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Edit" }, { timeout: 3000 }));
+    const editor = (await screen.findByLabelText("editor")) as HTMLTextAreaElement;
+    expect(editor.value).toBe("# Reglas\n\nSé breve.\n");
+    fireEvent.change(editor, { target: { value: "# Reglas\n\nSé muy breve.\n" } });
+    await waitFor(() => expect(store.writes.length).toBeGreaterThan(0), { timeout: 3000 });
+    const last = store.writes[store.writes.length - 1];
+    expect(last?.body).toBe("---\nagent: claude/rule/CLAUDE.md\n---\n# Reglas\n\nSé muy breve.\n");
+  });
+
   it("draws a document with an agent line outside Agents as any other, even while it is asked about", async () => {
     store.agent = null;
     const outside: Filed[] = [{ ...agentKnown[0], folder: null }];

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { frontLines } from "tisty-editor/read";
 import type { Line } from "./agentsSync";
 import { valuesIn } from "./front";
 
@@ -40,6 +41,9 @@ export interface Place {
   readonly theirs: Theirs | null;
   readonly readers: readonly string[];
   readonly folder: string;
+  readonly lines?: readonly Line[];
+  readonly cut?: boolean;
+  readonly filePrint?: string | null;
 }
 
 export interface Theirs {
@@ -144,17 +148,36 @@ export const carded = (body: string): boolean => {
   );
 };
 
+export const kindIn = (body: string): string | null =>
+  carded(body) ? ((valuesIn(body, "agent") ?? [])[0]?.split("/")[1] ?? null) : null;
+
+export const agentHead = (body: string): string => {
+  const held = carded(body) ? frontLines(body) : null;
+  if (!held) return "";
+  let at = body.startsWith("\uFEFF") ? 1 : 0;
+  for (const _ of held) {
+    const next = body.indexOf("\n", at);
+    if (next < 0) return body;
+    at = next + 1;
+  }
+  return body.slice(0, at);
+};
+
 export const agentDoc = (file: string): Promise<AgentDoc | null> => invoke("agent_doc", { file });
 type Asked =
-  | { do: "bring"; print: string }
+  | { do: "bring"; print: string; file: string | null }
   | { do: "held"; backup: number | null }
   | { do: "restore"; backup: number };
 
 const agentDo = (file: string, at: string, asked: Asked): Promise<string | null> =>
   invoke("agent_doc", { file, at, asked });
 
-export const agentBring = (file: string, at: string, print: string): Promise<void> =>
-  agentDo(file, at, { do: "bring", print }).then(() => undefined);
+export const agentBring = (
+  file: string,
+  at: string,
+  print: string,
+  seen: string | null = null,
+): Promise<void> => agentDo(file, at, { do: "bring", print, file: seen }).then(() => undefined);
 export const agentHeld = (file: string, at: string, backup: number | null): Promise<string> =>
   agentDo(file, at, { do: "held", backup }).then((text) => text ?? "");
 export const agentRestore = (file: string, at: string, backup: number): Promise<void> =>

@@ -681,6 +681,13 @@ pub(crate) fn word(standing: &Standing) -> &'static str {
     }
 }
 
+pub fn too_long(bytes: &[u8]) -> bool {
+    String::from_utf8_lossy(bytes)
+        .lines()
+        .nth(LINES_AT_MOST)
+        .is_some()
+}
+
 fn lines_of(bytes: &[u8]) -> Vec<String> {
     String::from_utf8_lossy(bytes)
         .lines()

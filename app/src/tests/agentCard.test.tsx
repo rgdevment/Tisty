@@ -102,7 +102,7 @@ const hands = () => ({
   onError: vi.fn(),
 });
 
-type Shown = { editing?: boolean; locked?: boolean; earlier?: boolean };
+type Shown = { editing?: boolean; locked?: boolean; earlier?: boolean; body?: string };
 
 type Hands = ReturnType<typeof hands> & { onEarlier: () => void };
 
@@ -121,7 +121,7 @@ function Both({ doc, more, on }: { doc: AgentDoc; more: Shown; on: Hands }) {
       <AgentCard
         card={card}
         shelf={shelf}
-        body={BODY}
+        body={more.body ?? BODY}
         onEarlier={more.earlier ? on.onEarlier : undefined}
       />
       <AgentButtons card={card} shelf={shelf} onEarlier={more.earlier ? on.onEarlier : undefined} />
@@ -207,7 +207,7 @@ describe("an agent document's card", () => {
     expect(sent("agent_doc")[0].args).toEqual({
       file: "claude-rule.md",
       at: AT,
-      asked: { do: "bring", print: "p1" },
+      asked: { do: "bring", print: "p1", file: null },
     });
   });
 
@@ -251,11 +251,13 @@ describe("an agent document's card", () => {
     ipc.answer = (cmd) => Promise.resolve(cmd === "agent_doc" ? "Tests first.\n" : null);
     shown(card([place(OUTSIDE)]));
     await userEvent.click(screen.getByRole("button", { name: "See the file" }));
-    await screen.findByTestId("file");
-    expect(page.body).toContain("Tests first.");
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("The file as it is now")).toBeTruthy();
+    expect(within(dialog).getByText(AT)).toBeTruthy();
+    expect(dialog.querySelector("pre")?.textContent).toContain("Tests first.");
     expect(sent("agent_doc")[0].args).toMatchObject({ asked: { do: "held", backup: null } });
-    await userEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(screen.queryByTestId("file")).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("tells what is kept of the file on this computer, with the original, and opens the history from it", async () => {
@@ -365,10 +367,10 @@ describe("an agent document's card", () => {
     expect(screen.queryByRole("button", { name: /Pause sync/ })).toBeNull();
   });
 
-  it("never brings one assistant's file into a Global rule", () => {
+  it("offers to bring one assistant's file into a Global rule", () => {
     shown(card([place(OUTSIDE)], { level: "global", named: null }));
     expect(screen.getByText("All your agents")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Bring the change in" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Bring the change in" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Overwrite with Tisty" })).toBeTruthy();
   });
 
@@ -380,10 +382,16 @@ describe("an agent document's card", () => {
     expect(screen.getByRole("button", { name: "Bring the change in" })).toBeTruthy();
   });
 
-  it("takes nothing in while the page is written or locked", () => {
-    shown(card([place(OUTSIDE)]), { editing: true });
-    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+  it("takes nothing in while the card is locked", () => {
+    shown(card([place(OUTSIDE)]), { locked: true });
     expect(screen.queryByRole("button", { name: "Bring the change in" })).toBeNull();
+  });
+
+  it("ends the writing of the page before bringing a change in", async () => {
+    const on = shown(card([place(OUTSIDE)]), { editing: true });
+    await userEvent.click(screen.getByRole("button", { name: "Bring the change in" }));
+    await waitFor(() => expect(on.onTaken).toHaveBeenCalled());
+    expect(on.onEdit).toHaveBeenCalledWith(false);
   });
 
   it("offers no edit on a document of another computer", () => {
@@ -776,7 +784,35 @@ describe("an agent document's card", () => {
 });
 
 describe("an agent's proposal while the page is written", () => {
-  it("offers no approval until the page is no longer being written or locked", () => {
+  const PROPOSAL = {
+    print: "q1",
+    via: null,
+    at: "2026-11-19T10:42:00Z",
+    stale: false,
+    unfit: null,
+    lines: [],
+  };
+
+  it("still offers the approval while the page is written", () => {
+    shown(card([], { proposal: PROPOSAL }), { editing: true });
+    expect(screen.getByRole("button", { name: "Approve the change" })).toBeTruthy();
+    expect(screen.queryByText(/locked or archived/)).toBeNull();
+  });
+
+  it("says why nothing can be approved or brought while the card is locked", () => {
+    shown(card([], { proposal: PROPOSAL }), { locked: true });
+    expect(screen.getByText(/locked or archived/)).toBeTruthy();
+    cleanup();
+    shown(card([place(OUTSIDE)]), { locked: true });
+    expect(screen.getByText(/locked or archived/)).toBeTruthy();
+  });
+
+  it("says nothing of locking when there is nothing to act on", () => {
+    shown(card([place({ state: "synced" })]), { locked: true });
+    expect(screen.queryByText(/locked or archived/)).toBeNull();
+  });
+
+  it("offers no approval while the card is locked", () => {
     const proposal = {
       print: "q1",
       via: null,
@@ -785,7 +821,7 @@ describe("an agent's proposal while the page is written", () => {
       unfit: null,
       lines: [],
     };
-    shown(card([], { proposal }), { editing: true });
+    shown(card([], { proposal }), { locked: true });
     expect(screen.queryByRole("button", { name: "Approve the change" })).toBeNull();
     expect(screen.getByRole("button", { name: "Discard" })).toBeTruthy();
   });
@@ -1123,5 +1159,146 @@ describe("the card of a rule for all your agents", () => {
   it("gives the name warning to no rule of one agent", () => {
     shown(card([], { name: "Style Guide.md" }));
     expect(screen.queryByText(/lowercase letters, digits and dashes/)).toBeNull();
+  });
+});
+
+describe("bringing a change in when it reaches other copies", () => {
+  const GEMINI = "/home/me/.gemini/config/skills/x/SKILL.md";
+  const SHARED = "/home/me/.agents/skills/x/SKILL.md";
+  const lines = [
+    { side: "same", text: "Keep." },
+    { side: "tisty", text: "Old line." },
+    { side: "file", text: "New line." },
+  ] as const;
+  const outside = (more: Partial<Place> = {}) =>
+    place(OUTSIDE, { at: SHARED, lines: [...lines], cut: false, filePrint: "f9", ...more });
+  const globalSkill = (first: Place, more: Partial<AgentDoc> = {}) =>
+    card(
+      [
+        first,
+        place({ state: "synced" }, { assistant: "gemini", named: "Gemini", at: GEMINI }),
+        place({ state: "pending" }, { assistant: "claude", named: "Claude", at: "/c/SKILL.md" }),
+      ],
+      { kind: "skill", level: "global", named: null, ...more },
+    );
+
+  const brought = () =>
+    sent("agent_doc").filter((one) => (one.args.asked as { do: string })?.do === "bring");
+
+  it("opens a dialog with the lines and the other copies, and brings with the file's print", async () => {
+    ipc.answer = (cmd, args) =>
+      Promise.resolve(
+        cmd === "agent_doc" && (args.asked as { do: string })?.do === "held" ? "Whole text." : null,
+      );
+    const on = shown(globalSkill(outside()));
+    await userEvent.click(screen.getByRole("button", { name: "Bring the change in" }));
+    const modal = await screen.findByRole("dialog");
+    expect(brought()).toHaveLength(0);
+    expect(sent("agent_doc")[0].args).toMatchObject({
+      at: SHARED,
+      asked: { do: "held", backup: null },
+    });
+    expect(within(modal).getByText("− Old line.")).toBeTruthy();
+    expect(within(modal).getByText("+ New line.")).toBeTruthy();
+    expect(modal.textContent).toMatch(
+      /Then Tisty writes it to the other copies too: Gemini, Claude/,
+    );
+    await userEvent.click(within(modal).getByRole("button", { name: "The whole file" }));
+    expect(modal.querySelector("pre")?.textContent).toContain("Whole text.");
+    await userEvent.click(within(modal).getByRole("button", { name: "Bring the change in" }));
+    await waitFor(() => expect(on.onTaken).toHaveBeenCalled());
+    expect(brought()[0].args).toEqual({
+      file: "claude-rule.md",
+      at: SHARED,
+      asked: { do: "bring", print: "p1", file: "f9" },
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("names the copies that also changed outside and stay as they are", async () => {
+    const other = place({ state: "both" }, { assistant: "gemini", named: "Gemini", at: GEMINI });
+    shown(card([outside(), other], { kind: "skill", level: "global", named: null }));
+    await userEvent.click(screen.getByRole("button", { name: "Bring the change in" }));
+    const modal = await screen.findByRole("dialog");
+    expect(modal.textContent).toMatch(/Gemini also changed outside/);
+  });
+
+  it("closes the dialog without bringing anything on close", async () => {
+    shown(globalSkill(outside()));
+    await userEvent.click(screen.getByRole("button", { name: "Bring the change in" }));
+    const modal = await screen.findByRole("dialog");
+    await userEvent.click(within(modal).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(brought()).toHaveLength(0);
+  });
+
+  it("opens the modal for a document of one agent that has several copies", async () => {
+    const more = place({ state: "synced" }, { at: "/other/CLAUDE.md", named: "Claude" });
+    shown(card([outside({ at: AT }), more]));
+    await userEvent.click(screen.getByRole("button", { name: "Bring the change in" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("brings straight in, with no modal, a document of one agent with one copy", async () => {
+    const on = shown(card([outside({ at: AT })]));
+    await userEvent.click(screen.getByRole("button", { name: "Bring the change in" }));
+    await waitFor(() => expect(on.onTaken).toHaveBeenCalled());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(brought()[0].args).toMatchObject({ asked: { do: "bring", file: "f9" } });
+    expect(sent("agent_doc")).toHaveLength(1);
+  });
+
+  it("offers no confirm when the file is too long to show", async () => {
+    shown(globalSkill(outside({ cut: true })));
+    await userEvent.click(screen.getByRole("button", { name: "Bring the change in" }));
+    const modal = await screen.findByRole("dialog");
+    expect(modal.textContent).toMatch(/too long to show every line/);
+    expect(within(modal).queryByRole("button", { name: "Bring the change in" })).toBeNull();
+    expect(within(modal).getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(brought()).toHaveLength(0);
+  });
+
+  it("keeps the file's version through the dialog when both sides changed", async () => {
+    const both = place(
+      { state: "both" },
+      { at: SHARED, lines: [...lines], cut: false, filePrint: "f7" },
+    );
+    const on = shown(globalSkill(both));
+    await userEvent.click(screen.getByRole("button", { name: "Keep the file's version" }));
+    const modal = await screen.findByRole("dialog");
+    expect(asking.said).toHaveLength(0);
+    await userEvent.click(within(modal).getByRole("button", { name: "Keep the file's version" }));
+    await waitFor(() => expect(on.onTaken).toHaveBeenCalled());
+    expect(brought()[0].args).toMatchObject({ asked: { do: "bring", file: "f7" } });
+  });
+
+  it("says how many lines differ", () => {
+    shown(card([outside({ at: AT })]));
+    expect(screen.getByText("Lines that differ: 2")).toBeTruthy();
+  });
+
+  it("says nothing of lines when none differ", () => {
+    shown(card([outside({ at: AT, lines: [] })]));
+    expect(screen.queryByText(/Lines that differ/)).toBeNull();
+  });
+});
+
+describe("a skill whose own header lacks what agents find it by", () => {
+  const SKILL = "---\nagent: global/skill/pr/SKILL.md\n---\n";
+  const skill = () => card([place({ state: "synced" })], { kind: "skill", name: "pr/SKILL.md" });
+
+  it("says which of name and description are missing", () => {
+    shown(skill(), { body: `${SKILL}---\nname: pr\n---\nDo it.\n` });
+    expect(screen.getByText(/lacks description\./)).toBeTruthy();
+  });
+
+  it("says nothing when both are written", () => {
+    shown(skill(), { body: `${SKILL}---\nname: pr\ndescription: Opens PRs\n---\n` });
+    expect(screen.queryByText(/header lacks/)).toBeNull();
+  });
+
+  it("says nothing of a document that is not a skill", () => {
+    shown(card([place({ state: "synced" })]));
+    expect(screen.queryByText(/header lacks/)).toBeNull();
   });
 });

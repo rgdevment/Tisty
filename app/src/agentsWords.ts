@@ -178,6 +178,10 @@ const words = {
     "This document changed since its card was drawn. Read it again and try once more.",
     "Este documento cambió desde que se mostró su ficha. Léelo de nuevo y vuelve a intentarlo.",
   ],
+  agentFileChangedSince: [
+    "The file changed again after it was shown. Look at it once more and choose.",
+    "El archivo volvió a cambiar después de mostrarlo. Míralo de nuevo y vuelve a elegir.",
+  ],
   agentProposalChanged: [
     "The proposal changed since the card showed it. Look at it again before choosing.",
     "La propuesta cambió desde que la ficha la mostró. Revísala de nuevo antes de elegir.",
@@ -751,6 +755,47 @@ const words = {
     "{name} ya no dice lo mismo que este documento. Elige cuál conservar: lo que dejes queda en el historial.",
   ],
   agentBring: ["Bring the change in", "Traer el cambio"],
+  agentBringSays: [
+    "This document will read as {name} does now. What it says now stays in its history.",
+    "El documento pasa a decir lo que tiene ahora {name}. Lo que dice ahora queda en su historial.",
+  ],
+  agentBringAlso: [
+    "Then Tisty writes it to the other copies too: {name}. What they hold now is kept as a copy in the history.",
+    "Después Tisty lo escribe también en las demás copias: {name}. Lo que tienen ahora queda como copia en el historial.",
+  ],
+  agentBringWaits: [
+    "{name} also changed outside: it stays as it is until you choose.",
+    "{name} también cambió por fuera: queda como está hasta que elijas.",
+  ],
+  agentBringCut: [
+    "This file is too long to show every line, so it can't be brought in from here. Look at it with See the file.",
+    "Este archivo es demasiado largo para mostrar cada línea, así que no se puede traer desde aquí. Míralo con Ver el archivo.",
+  ],
+  agentOutsideLines: ["Lines that differ: {name}", "Líneas distintas: {name}"],
+  agentChoiceDiff: ["What changed", "Qué cambió"],
+  agentFrontName: [
+    "Lowercase letters, digits and hyphens, the same as its folder",
+    "Minúsculas, dígitos y guiones, igual que su carpeta",
+  ],
+  agentFrontAbout: [
+    "What it does and when to use it: your agent decides from this line",
+    "Qué hace y cuándo usarla: tu agente decide por esta línea",
+  ],
+  agentFrontRuleAbout: ["When this rule applies", "Cuándo se aplica esta regla"],
+  agentFrontGlobs: [
+    "The files it applies to, like src/**/*.ts",
+    "Los archivos a los que se aplica, como src/**/*.ts",
+  ],
+  agentFrontAlways: ["true to apply it always", "true para aplicarla siempre"],
+  agentSkillLacks: [
+    "This skill's header lacks {name}. Your agents find a skill by its name and use it by its description.",
+    "Al encabezado de esta skill le falta {name}. Tus agentes encuentran una skill por su name y la usan según su description.",
+  ],
+  agentLockedActs: [
+    "This document is locked or archived: unlock it or bring it back to approve, bring in or overwrite a change.",
+    "Este documento está bloqueado o archivado: desbloquéalo o sácalo del archivo para aprobar, traer o sobrescribir un cambio.",
+  ],
+  agentChoiceWhole: ["The whole file", "El archivo completo"],
   agentOverwrite: ["Overwrite with Tisty", "Sobrescribir con Tisty"],
   agentKeepFile: ["Keep the file's version", "Quedarse con el archivo"],
   agentKeepFileSure: [

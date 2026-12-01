@@ -566,7 +566,9 @@ Un documento de Agentes no se ve como un documento más. Se abre **para leer**, 
 
 **Los botones, al pie**, fijos abajo mientras la ficha entera se desplaza junto con el texto:
 
-- **Editar** abre el editor de Tisty sobre el texto, con su encabezado y la barra del editor de siempre para títulos y listas, y **Listo** lo vuelve a cerrar.
+- **Editar** abre el texto en Markdown plano, tal como lo recibe el agente: el encabezado de una skill (`name`, `description`) se ve y se edita, y el bloque interno de Tisty (`agent:`, `title:`) no aparece, salvo en un hook, donde guarda su evento y sus herramientas. **Listo** lo vuelve a cerrar, y fuera de la edición el texto se ve como siempre.
+
+Mientras editas el encabezado de una skill, Tisty sugiere las claves que faltan, `name` y `description`, con una pista de cómo escribirlas; en una regla `.mdc` de Cursor, `description`, `globs` y `alwaysApply`. Si a una skill le falta `name` o `description`, la ficha lo avisa en ámbar: «Al encabezado de esta skill le falta description…». No impide guardar: si pegas el archivo entero, el aviso se va solo.
 - **Historial**: en una sola lista, las versiones anteriores del documento y las copias que Tisty guardó del archivo, como cuenta [Un solo historial](#un-solo-historial). Las versiones son las de [[Versiones anteriores|Documentos#versiones-anteriores]]. La comparación con lo **Aprobado** lee de ahí: si vacías el historial, o la versión aprobada pasa el plazo, la ficha te pide leer el texto entero antes de aprobar.
 - **Copiar enlace** copia su [enlace](Documentos#el-enlace-de-un-documento).
 - **Pausar la sincronización con Claude**, cuando el documento se escribe en un solo archivo. Una skill de Global tiene un botón por agente: **Pausar Claude**, **Pausar Codex**…
@@ -606,19 +608,35 @@ Puedes seguir editando los archivos de tus agentes con tu editor, o dejar que el
 
 **Un ejemplo.** Abres `~/.claude/CLAUDE.md` en tu editor y agregas «- Corre los tests antes de cada commit.». Si Agentes sincroniza, la próxima vez que Tisty mira (al iniciar, al volver a la ventana o al abrir el documento), la ficha de **Cómo trabajo**, el documento de ese `CLAUDE.md`, dice **Cambiado por fuera**, con un aviso:
 
-- **Ver el archivo** muestra lo que el archivo tiene ahora.
+- **Ver el archivo** abre un diálogo a todo el ancho con la ruta y dos pestañas: **Qué cambió**, con las líneas que difieren (en rojo, con `−`, lo que hay **En Tisty**; en verde, con `+`, lo que hay **En el archivo**), y **El archivo completo**, con ajuste de línea. Al pie tiene los botones del aviso, para elegir ahí mismo.
 - **Traer el cambio** escribe en el documento lo que dice el archivo. Lo que decía antes el documento queda en sus [versiones anteriores](Documentos#versiones-anteriores). Si alguien cambió el documento después de que se dibujó la ficha, Tisty no lo pisa: te pide leerlo de nuevo y volver a elegir.
 - **Sobrescribir con Tisty** pregunta «¿Escribir este documento sobre `~/.claude/CLAUDE.md`? Lo que tiene ahora el archivo queda como copia en el historial.» y, si dices que sí, vuelve a escribir el archivo desde el documento.
 
 Mientras no eliges, Tisty no escribe ese archivo, aunque cambies el documento.
 
-**Traer el cambio** aparece cuando el documento es de un solo agente, no de Global, y no lo estás editando: como un documento es el archivo entero, lo que cambió en el archivo es lo que pasa al documento. Si estás editando, presiona **Listo** primero.
+**Traer el cambio** aparece cuando el archivo es de ese solo documento y no lo estás editando: como un documento es el archivo entero, lo que cambió en el archivo es lo que pasa al documento. Si estás editando, Tisty guarda lo que escribiste y cierra la edición antes de traerlo. Si un `CLAUDE.md` junta varias reglas, no aparece: eliges con **Sobrescribir con Tisty** o editas el documento. Bajo el aviso, «Líneas distintas: 3» dice cuánto cambió.
+
+### Un cambio que llega a todas las copias
+
+Una skill o una regla para **Todos tus agentes** se escribe en varias copias, una por carpeta. Si cambias una de ellas, por ejemplo `~/.agents/skills/app-test/SKILL.md`, a mano o con un agente, solo esa copia dice **Cambiado por fuera**, y las demás siguen **Al día**. **Traer el cambio** lleva ese cambio a todas:
+
+1. Se abre un aviso con las líneas que difieren: en rojo, con `−`, lo que hay **En Tisty**; en verde, con `+`, lo que hay **En el archivo**. Arriba dice «El documento pasa a decir lo que tiene ahora `~/.agents/skills/app-test/SKILL.md`…» y en qué otras copias se escribe después, como «Claude, Antigravity».
+2. **Traer el cambio**, en el aviso, deja el documento igual al archivo. Lo que decía queda en su historial.
+3. Tisty escribe el documento en las demás copias, con una copia de lo que tenían antes. Todas quedan **Al día**.
+
+**Nunca se trae solo.** Aunque las demás copias no hayan cambiado, Tisty espera a que elijas viendo cada línea: así una instrucción escondida que un agente haya escrito en su copia no llega a los demás sin que la veas.
+
+**Si el archivo cambia otra vez** mientras miras el aviso, Tisty no trae nada: dice «El archivo volvió a cambiar después de mostrarlo. Míralo de nuevo y vuelve a elegir.»
+
+**Si dos copias cambiaron por fuera, distintas**, el aviso lo dice, por ejemplo «Claude también cambió por fuera: queda como está hasta que elijas.». Traes una; la otra pasa a **Cambiado en los dos lados**, y ahí eliges **Quedarse con el archivo**, para traer también esa, o **Sobrescribir con Tisty**, para que diga lo mismo que la que trajiste.
+
+**Un archivo muy largo**, de más de 2000 líneas, no se puede traer desde el aviso, porque no cabe cada línea: lo dice, y puedes mirarlo con **Ver el archivo**.
 
 **Si borraron el archivo**, la ficha dice **Cambiado por fuera** sin **Ver el archivo**: **Sobrescribir con Tisty** lo vuelve a crear.
 
 ### Cambiado en los dos lados
 
-Si cambiaron el archivo y también el documento, la ficha dice **Cambiado en los dos lados**. Aparece **Quedarse con el archivo**, que pregunta «¿Dejar este documento como está ahora …? Lo que dice ahora queda en su historial.», junto a **Sobrescribir con Tisty**.
+Si cambiaron el archivo y también el documento, la ficha dice **Cambiado en los dos lados**. Aparece **Quedarse con el archivo**, que pregunta «¿Dejar este documento como está ahora …? Lo que dice ahora queda en su historial.», junto a **Sobrescribir con Tisty**. En una skill o una regla para todos tus agentes, **Quedarse con el archivo** abre el mismo aviso con las líneas que difieren y las copias que se escriben después.
 
 Lo mismo puede pasar la primera vez que sincronizas, cuando ya tenías en Agentes un documento de un archivo que entretanto cambió. Entonces aparece **Existe en los dos lados**, con las líneas que difieren: en rojo, con `−`, lo que hay **En Tisty**; en verde, con `+`, lo que hay **En el archivo**. Eliges **Conservar el de Tisty**, **Conservar el archivo** o **Decidir después**, y lo que no conservas queda guardado: el archivo en sus [copias](#copias-del-archivo), el documento en sus versiones anteriores; las dos cosas, en su **Historial**. Si Tisty nunca trajo ese archivo, el aviso suma **Traer a Agentes**, como cuenta [Un archivo que nunca trajiste](#un-archivo-que-nunca-trajiste). Desde **Configuración › Agentes › Carpeta Agentes**, «1 archivo dice algo distinto en Tisty y en el agente.» y **Revisar** te traen de vuelta a ese aviso.
 
@@ -1060,7 +1078,7 @@ Si Tisty está abierto mientras el agente propone, la propuesta aparece sola en 
 - **Aprobar el cambio** pregunta «¿Apruebas este cambio? Se escribe en el documento, y llega a los archivos de tus agentes en cada equipo donde Agentes sincroniza y lo aplicaste.». Con tu sí, el documento pasa a decir lo propuesto, con tu aprobación, y en cada equipo donde Agentes sincroniza y ese documento se aplica, Tisty lo escribe en `~/.claude/CLAUDE.md` como cualquier cambio tuyo, con su respaldo antes. Lo que decía antes queda en su historial.
 - **Descartar** pregunta «¿Descartas esta propuesta? El documento queda como lo aprobaste.». La propuesta se va y nada más cambia.
 
-Cada botón actúa solo sobre lo que la ficha te mostró. Si el agente volvió a escribir mientras mirabas, Tisty no elige por ti: «La propuesta cambió desde que la ficha la mostró. Revísala de nuevo antes de elegir.». Mientras editas el documento, **Aprobar el cambio** no aparece: presiona **Listo** primero.
+Cada botón actúa solo sobre lo que la ficha te mostró. Si el agente volvió a escribir mientras mirabas, Tisty no elige por ti: «La propuesta cambió desde que la ficha la mostró. Revísala de nuevo antes de elegir.». Mientras editas el documento, **Aprobar el cambio** sigue a mano: guarda lo que escribiste y cierra la edición antes de aprobar; si cambiaste el texto, la ficha se vuelve a dibujar y eliges de nuevo. Si el documento está bloqueado o archivado, la ficha lo dice y no ofrece aprobar, traer ni sobrescribir un cambio hasta que lo desbloquees o lo saques del archivo. Una propuesta y un archivo cambiado por fuera conviven: apruebas la propuesta, que llega a las copias al día, y la copia que cambió por fuera queda en **Cambiado en los dos lados**, con **Quedarse con el archivo** y **Sobrescribir con Tisty**.
 
 **Lo que conviene saber:**
 

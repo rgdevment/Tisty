@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { freshFence } from "tisty-diagrams/read";
 import type { Design } from "tisty-editor/read";
 import { acrossOf, type Head, laidIn, sheetFor, writtenAcrossOf } from "tisty-editor/read";
+import { agentHead, kindIn } from "../agentDocs";
+import { frontsFor } from "../agentFronts";
 import { agentsTree } from "../agentsSync";
 import { fold, measureFor, RAIL, sideWidth, useBreadth, useMeasure, WIDE_WINDOW } from "../breadth";
 import type { Citing } from "../citing";
@@ -495,7 +497,7 @@ export default function Docs({
   // An agent's file has its own card and no column: what the column told is on the card.
   const agentsHold = useMemo(() => agentsTree(folders), [folders]);
   const inAgents = agentsHold.has(own?.folder ?? "");
-  const agentShown = agent.doc !== null || (agent.held && inAgents);
+  const agentShown = agent.doc !== null || (agent.held && inAgents) || agent.writing;
   const shelf = useAgentShelf(open?.file ?? null);
   const shownTitle = agent.doc?.label || called;
 
@@ -684,11 +686,17 @@ export default function Docs({
     (shown ?? fits) &&
     (fits || !sheets || !reachable);
   const [markdownOf, setMarkdownOf] = useState<string | null>(null);
-  const viewing: Viewing = {
-    markdown: Boolean(open) && markdownOf === open?.file,
-    onTurn: (markdown) => setMarkdownOf(markdown ? (open?.file ?? null) : null),
-  };
-  const pageMore = bolted ? null : <PageMore {...viewing} />;
+  const plain = agent.writing;
+  const head = plain && kindIn(body) !== "hook" ? agentHead(body) : "";
+  const frontsOf = agent.doc ? frontsFor(agent.doc) : [];
+  const viewing: Viewing =
+    agentShown || plain
+      ? { markdown: plain, onTurn: () => undefined }
+      : {
+          markdown: Boolean(open) && markdownOf === open?.file,
+          onTurn: (markdown) => setMarkdownOf(markdown ? (open?.file ?? null) : null),
+        };
+  const pageMore = bolted || agentShown || plain ? null : <PageMore {...viewing} />;
   const ribboned = sheets || agentShown;
   const placed = above ? (
     <Ribbon
@@ -1007,7 +1015,7 @@ export default function Docs({
                   onTask={seeCited}
                   onTaskDone={onTaskDone}
                   onTaskStep={onTaskStep}
-                  value={body}
+                  value={body.slice(head.length)}
                   seek={seek}
                   anchor={anchor}
                   onSeen={(at) => {
@@ -1072,7 +1080,7 @@ export default function Docs({
                     )
                   }
                   onOpen={(reference) => opened(reference).catch((e) => onError(saidPlainly(e)))}
-                  onWrite={wrote}
+                  onWrite={head ? (text) => wrote(head + text) : wrote}
                   onAside={setAside}
                   onOutline={setHeads}
                   onInsert={(put) => {
@@ -1084,7 +1092,7 @@ export default function Docs({
                   onOrder={(move) => {
                     ordering.current = move;
                   }}
-                  asking={slashAsks}
+                  asking={plain && slashAsks ? { ...slashAsks, fronts: () => frontsOf } : slashAsks}
                   kept={!saving && !waiting}
                 />
               )

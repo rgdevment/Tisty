@@ -43,6 +43,7 @@ const KNOWN = [
   "agentOff",
   "agentHeld",
   "agentDocChanged",
+  "agentFileChangedSince",
   "agentProposalChanged",
   "agentProposalOverUnagreed",
   "agentProposalRetargeted",

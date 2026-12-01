@@ -566,7 +566,9 @@ A document in Agents does not look like one more document. It opens **for readin
 
 **The buttons, at the foot**, held at the bottom while the whole card scrolls with its text:
 
-- **Edit** opens Tisty's editor on the text, heading included, with the editor's usual bar for headings and lists, and **Done** closes it again.
+- **Edit** opens the text as plain Markdown, just as the agent gets it: a skill's header (`name`, `description`) is seen and edited, and Tisty's own block (`agent:`, `title:`) does not show, except on a hook, where it holds its event and its tools. **Done** closes it again, and outside editing the text looks as always.
+
+While you edit a skill's header, Tisty suggests the keys it lacks, `name` and `description`, with a hint of how to write them; on a Cursor `.mdc` rule, `description`, `globs` and `alwaysApply`. If a skill lacks `name` or `description`, the card says so in amber: «This skill's header lacks description…». It never stops a save: paste the whole file and the notice goes away by itself.
 - **History**: in one list, the document's earlier versions and the copies Tisty kept of the file, as [One history](#one-history) tells. The versions are those of [[Earlier versions|Documents#earlier-versions]]. The comparison with what is **Approved** reads from there: if you empty the history, or the approved version passes the limit, the card asks you to read the whole text before approving.
 - **Copy link** copies its [link](Documents#a-documents-link).
 - **Pause sync with Claude**, when the document is written to a single file. A Global skill has a button per agent: **Pause Claude**, **Pause Codex**…
@@ -606,19 +608,35 @@ You can keep editing your agents' files in your editor, or let the agent change 
 
 **An example.** You open `~/.claude/CLAUDE.md` in your editor and add «- Run the tests before every commit.». If Agents syncs, the next time Tisty looks (on start, when you come back to the window, or when you open the document), the card of **How I work**, the document of that `CLAUDE.md`, says **Changed outside**, with a notice:
 
-- **See the file** shows what the file holds now.
+- **See the file** opens a box across the window with the path and two tabs: **What changed**, with the lines that differ (in red, with `−`, what is **In Tisty**; in green, with `+`, what is **In the file**), and **The whole file**, with its lines wrapped. Its foot holds the notice's buttons, so you choose right there.
 - **Bring the change in** writes into the document what the file says. What the document said before stays in its [earlier versions](Documents#earlier-versions). If someone changed the document after the card was drawn, Tisty does not write over it: it asks you to read it again and choose again.
 - **Overwrite with Tisty** asks «Write this document over `~/.claude/CLAUDE.md`? What the file holds now is kept as a copy in the history.» and, if you say yes, writes the file again from the document.
 
 Until you choose, Tisty does not write that file, even if you change the document.
 
-**Bring the change in** shows when the document belongs to a single agent, not to Global, and you are not editing it: since a document is the whole file, what changed in the file is what passes into the document. If you are editing, press **Done** first.
+**Bring the change in** shows when the file belongs to that one document and you are not editing it: since a document is the whole file, what changed in the file is what passes into the document. If you are editing, Tisty saves what you wrote and closes the editing before bringing it in. If a `CLAUDE.md` joins several rules, it does not show: you choose with **Overwrite with Tisty** or edit the document. Under the notice, «Lines that differ: 3» says how much changed.
+
+### A change that reaches every copy
+
+A skill or a rule for **All your agents** is written into several copies, one per folder. If you change one of them, for example `~/.agents/skills/app-test/SKILL.md`, by hand or with an agent, only that copy says **Changed outside**, and the others stay **In sync**. **Bring the change in** takes that change to all of them:
+
+1. A box opens with the lines that differ: in red, with `−`, what is **In Tisty**; in green, with `+`, what is **In the file**. Above them it says «This document will read as `~/.agents/skills/app-test/SKILL.md` does now…» and which other copies it is written to next, such as «Claude, Antigravity».
+2. **Bring the change in**, in the box, makes the document read as the file does. What it said stays in its history.
+3. Tisty writes the document into the other copies, keeping a copy of what they held before. All of them are **In sync**.
+
+**It is never brought in on its own.** Even when the other copies did not change, Tisty waits for you to choose with every line in sight: that way a hidden instruction an agent wrote into its copy never reaches the others unseen.
+
+**If the file changes again** while you look at the box, Tisty brings nothing in: it says «The file changed again after it was shown. Look at it once more and choose.»
+
+**If two copies changed outside, differently**, the box says so, for example «Claude also changed outside: it stays as it is until you choose.». You bring one in; the other turns **Changed on both sides**, where you choose **Keep the file's version**, to bring that one in as well, or **Overwrite with Tisty**, so it says what the one you brought says.
+
+**A very long file**, over 2000 lines, cannot be brought in from the box, since not every line fits: it says so, and you can look at it with **See the file**.
 
 **If the file was deleted**, the card says **Changed outside** without **See the file**: **Overwrite with Tisty** makes it again.
 
 ### Changed on both sides
 
-If both the file and the document changed, the card says **Changed on both sides**. **Keep the file's version** shows, which asks «Make this document read as … does now? What it says now stays in its history.», next to **Overwrite with Tisty**.
+If both the file and the document changed, the card says **Changed on both sides**. **Keep the file's version** shows, which asks «Make this document read as … does now? What it says now stays in its history.», next to **Overwrite with Tisty**. In a skill or a rule for all your agents, **Keep the file's version** opens the same box, with the lines that differ and the copies written next.
 
 The same can happen the first time you sync, when you already had a document in Agents for a file that changed in between. Then **It exists on both sides** opens, with the lines that differ: in red, with `−`, what is **In Tisty**; in green, with `+`, what is **In the file**. You choose **Keep Tisty's**, **Keep the file** or **Decide later**, and what you do not keep is still kept: the file in its [copies](#file-copies), the document in its earlier versions; both, in its **History**. If Tisty never brought that file, the box adds **Bring it into Agents**, as [A file you never brought](#a-file-you-never-brought) tells. From **Settings › Agents › Agents folder**, «1 file says something different in Tisty and in the agent.» and **Review** bring you back to that box.
 
@@ -1060,7 +1078,7 @@ If Tisty is open while the agent proposes, the proposal shows by itself within a
 - **Approve the change** asks «Approve this change? It is written to the document, and reaches your agents' files on each computer where Agents syncs and you applied it.». With your yes, the document says what was proposed, with your approval, and on each computer where Agents syncs and that document applies, Tisty writes it to `~/.claude/CLAUDE.md` like any change of yours, with its backup first. What it said before stays in its history.
 - **Discard** asks «Discard this proposal? The document stays as you approved it.». The proposal goes and nothing else changes.
 
-Each button acts only on what the card showed you. If the agent wrote again while you were looking, Tisty does not choose for you: «The proposal changed since the card showed it. Look at it again before choosing.». While you edit the document, **Approve the change** does not show: press **Done** first.
+Each button acts only on what the card showed you. If the agent wrote again while you were looking, Tisty does not choose for you: «The proposal changed since the card showed it. Look at it again before choosing.». While you edit the document, **Approve the change** stays at hand: it saves what you wrote and closes the editing before approving; if you changed the text, the card is drawn again and you choose once more. If the document is locked or archived, the card says so and offers no approving, bringing in or overwriting until you unlock it or bring it back from the archive. A proposal and a file changed outside live together: you approve the proposal, which reaches the copies in sync, and the copy that changed outside stays at **Changed on both sides**, with **Keep the file's version** and **Overwrite with Tisty**.
 
 **Good to know:**
 
