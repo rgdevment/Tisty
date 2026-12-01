@@ -1,7 +1,7 @@
 {
   "author": "rgdevment",
   "files": {
-    "en/agent.md": "8d3bed9a2e756b3a9799dc1919ef9acfbd5090276c72c50110392d5f692279b9",
+    "en/agent.md": "1fb8884a0399532bd5c82083d5ef14534d81214eba6cec104fd0227b83d3eef9",
     "en/agents-card.png": "9762604cd26870aede82bbe11dc077b0395d1aa2079e59145f75981738a10ccb",
     "en/agents-folder.md": "d251db7d8ced3bb05970b997461afedff174bdac45c29279182bc79684af052b",
     "en/agents-sidebar.png": "7f370b7aad30cb30bd83a2299dd68e2847d21a87d6c20309164e555ca63ecc98",
@@ -27,7 +27,7 @@
     "en/walk.mp4": "b5520ec4438714b02a612d7e108333c74cf46a9ed785a282dd740c1b475d0565",
     "en/walks.csv": "a3ed6dec159496854234fbd70110fcde8831f637b0dff3a0b7de2504dda4195d",
     "en/walks.html": "7746e355057ffe4a703e184c14fbe4da15262031ba9f5927c103f10369e64eaf",
-    "es/agentes.md": "9b97f06933af983d8a84b6cd17ca3502dcca367bcb1388b45044ce64d8087887",
+    "es/agentes.md": "0ba429fa352a54bc57e1877d81cacf63d2cc357d8a871556cfbb08047093d7a5",
     "es/agents-barra.png": "68dd2c9ad3528f9ab4a2df7e24aab7f989da82d769620f6457b48df5ce184baa",
     "es/agents-ficha.png": "052f41f41066dc5cf9217e382f4ced846e08037e41d2c5e6a5f9b7f972bb4ab9",
     "es/archivo.png": "d04f0780bed5cb9abb666907b4eaf19eebc910a7b403d80133d8a69b3a9d1e19",
@@ -62,6 +62,6 @@
       "since": "2026-11-10T00:52:29Z",
       "sig": "HdUTmQ2TmV6_6AMUyB3IHv_ryzoPlDnBc7AFW1OnuKvbZ4cwp3pOe0WRwnII-W-kDgVSYOWKgiVKxEyrl2R8Bg"
     },
-    "sig": "DiTRnwB064GqpRS0YzWxqLg5x_IxahO_iS9UaOfBijydGZi4DvC1L-53ZG4WIPP9y-FqIHw2mk90jL6eG7u2Ag"
+    "sig": "1MsuKTocs2j8FwfIodMM4Ji9KZ6mAvmVXDUIALoh0DkG_uQ666uW9e2n12lV9e3Ywi0dDFF7FJYQ_a1HU54pCA"
   }
 }
