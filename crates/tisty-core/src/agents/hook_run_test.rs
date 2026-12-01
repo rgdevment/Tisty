@@ -38,12 +38,7 @@ fn run_named(name: &str, script: &str, heard: &[u8], timeout: Duration) -> Ran {
 }
 
 // PowerShell on Windows, and a POSIX shell wherever one is found, so Windows runs the Linux scripts too.
-fn each_shell(
-    windows: &str,
-    posix: &str,
-    heard: &[u8],
-    timeout: Duration,
-) -> Vec<(&'static str, Ran)> {
+fn shells<'a>(windows: &'a str, posix: &'a str) -> Vec<(&'static str, &'a str)> {
     let mut scripts = Vec::new();
     if cfg!(windows) {
         scripts.push(("t.ps1", windows));
@@ -53,6 +48,15 @@ fn each_shell(
     }
     assert!(!scripts.is_empty());
     scripts
+}
+
+fn each_shell(
+    windows: &str,
+    posix: &str,
+    heard: &[u8],
+    timeout: Duration,
+) -> Vec<(&'static str, Ran)> {
+    shells(windows, posix)
         .into_iter()
         .map(|(name, script)| (name, run_named(name, script, heard, timeout)))
         .collect()
@@ -195,6 +199,16 @@ fn on_path_finds_a_program_only_in_an_absolute_directory() {
 
 #[test]
 fn a_script_leaving_a_background_process_holding_stderr_neither_hangs_nor_loses_what_it_said() {
+    for (name, warm) in shells(
+        "Start-Process -NoNewWindow -FilePath powershell.exe -ArgumentList '-NoProfile','-Command','exit 0'; exit 0",
+        "exit 0",
+    ) {
+        assert_eq!(
+            run_named(name, warm, b"{}", LONG).code,
+            Some(0),
+            "warming {name}"
+        );
+    }
     for (name, ran) in each_shell(
         "Start-Process -NoNewWindow -FilePath powershell.exe -ArgumentList '-NoProfile','-Command','Start-Sleep -Seconds 8'; [Console]::Error.WriteLine('early'); exit 0",
         "sleep 8 &\necho early >&2\nexit 0",
