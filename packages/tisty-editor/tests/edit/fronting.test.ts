@@ -10,7 +10,7 @@ const FRONTS: readonly FrontKey[] = [
 
 const at = (doc: string, explicit = false) => {
   const pos = doc.indexOf("|");
-  const text = doc.replace("|", "");
+  const text = doc.replace(/\|/g, "");
   const state = EditorState.create({ doc: text });
   return { state, context: new CompletionContext(state, pos, explicit) };
 };
