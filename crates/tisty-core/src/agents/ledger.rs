@@ -50,6 +50,8 @@ pub struct Ledger {
     theirs: BTreeMap<String, bool>,
     #[serde(default)]
     records: BTreeSet<String>,
+    #[serde(default)]
+    rules: BTreeSet<String>,
     /// Where it is kept: this computer's own file, or a WSL distro's beside it.
     #[serde(skip)]
     file: String,
@@ -250,6 +252,17 @@ impl Ledger {
             .is_some_and(|over| over.contains(side))
     }
 
+    pub fn take_rule(&mut self, file: &str, here: bool) {
+        match here {
+            true => self.rules.insert(file.to_string()),
+            false => self.rules.remove(file),
+        };
+    }
+
+    pub fn rule_taken(&self, file: &str) -> bool {
+        self.rules.contains(file)
+    }
+
     pub fn let_read(&mut self, reader: &str, yes: bool) {
         self.readers.insert(reader.to_string(), yes);
     }
@@ -394,19 +407,25 @@ impl Ledger {
     }
 
     // Once Tisty put its line in a file, a line missing later is the person's doing, never put back alone.
-    pub fn lead(&mut self, at: &Path) {
-        self.led.insert(keyed(at));
+    pub fn lead(&mut self, at: &Path, line: Option<&str>) {
+        self.led.insert(led_key(at, line));
     }
 
-    pub fn led(&self, at: &Path) -> bool {
-        self.led.contains(&keyed(at))
+    pub fn unlead(&mut self, at: &Path, line: &str) {
+        self.led.remove(&led_key(at, Some(line)));
+    }
+
+    pub fn led(&self, at: &Path, line: Option<&str>) -> bool {
+        self.led.contains(&led_key(at, line))
     }
 
     pub fn forget(&mut self, at: &Path) {
         let key = keyed(at);
         self.wrote.remove(&key);
         self.applied.remove(&key);
-        self.led.remove(&key);
+        let lines = format!("{key}\n");
+        self.led
+            .retain(|one| *one != key && !one.starts_with(&lines));
         self.stayed.remove(&folded(at));
     }
 
@@ -425,6 +444,13 @@ fn documents<'a>(files: impl IntoIterator<Item = &'a str>) -> impl Iterator<Item
         .into_iter()
         .filter(|file| !super::builtin(file))
         .map(str::to_string)
+}
+
+fn led_key(at: &Path, line: Option<&str>) -> String {
+    match line {
+        Some(line) => format!("{}\n{line}", keyed(at)),
+        None => keyed(at),
+    }
 }
 
 fn keyed(at: &Path) -> String {

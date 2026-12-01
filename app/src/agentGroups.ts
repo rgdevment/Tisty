@@ -1,5 +1,6 @@
 import { type AgentRow, ASSISTANT_FOLDERS, ASSISTANTS } from "./agentsSync";
 import type { Filed, Folded } from "./core";
+import { t } from "./locales";
 import { type Drawn, grouped } from "./ui/agentRows";
 
 const GLOBAL_LEVEL = "global";
@@ -30,9 +31,13 @@ export interface AgentGroups {
   readonly emptied: ReadonlySet<string>;
 }
 
-const named = (level: string): string => ASSISTANTS.find(([id]) => id === level)?.[1] ?? level;
+const named = (level: string): string =>
+  level === GLOBAL_LEVEL
+    ? t("agentForAll")
+    : (ASSISTANTS.find(([id]) => id === level)?.[1] ?? level);
 
 const rank = (level: string): number => {
+  if (level === GLOBAL_LEVEL) return -1;
   const at = ASSISTANTS.findIndex(([id]) => id === level);
   return at === -1 ? ASSISTANTS.length : at;
 };
@@ -53,7 +58,7 @@ const agentsHere = (folders: readonly Folded[]): string[] =>
     .filter((level): level is string => !!level && !RULELESS.has(level));
 
 const isRule = (row: AgentRow | undefined): row is AgentRow =>
-  row?.everyone === true && row.kind === "rule" && row.level !== GLOBAL_LEVEL;
+  row?.everyone === true && row.kind === "rule";
 
 const isSkill = (row: AgentRow | undefined): row is AgentRow =>
   row?.everyone === true && row.kind === "skill";
@@ -131,6 +136,7 @@ export const agentGroups = (
       .sort(([one], [two]) => byRank(one, two))
       .map(([level, kept]) => ({ level, named: named(level), docs: kept })),
     ruleTargets: [...new Set([...agentsHere(folders), ...rules.keys()])]
+      .filter((level) => level !== GLOBAL_LEVEL)
       .sort(byRank)
       .map((level) => ({ level, named: named(level) })),
     skills: grouped(skills, rows),

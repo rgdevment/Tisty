@@ -2166,6 +2166,24 @@ fn a_gemini_memory_with_only_the_lead_in_line_says_nothing() {
     assert!(memory_said(&memory_found("claude", at)));
 }
 
+#[test]
+fn a_gemini_memory_with_only_tisty_shared_rule_lines_says_nothing_and_a_persons_line_does() {
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join("GEMINI.md");
+    let said = |text: &str| {
+        put(&at, text);
+        memory_said(&memory_found("gemini", at.clone()))
+    };
+
+    assert!(!said(&format!(
+        "\u{feff}\n  @shared-code-style.md  \n\n{}\n",
+        lead_in_line()
+    )));
+    assert!(said("@shared-code-style.md\n- a fact\n"));
+    assert!(said("@shared-code-style.md\n@my-notes.md\n"));
+    assert!(said("@shared-Bad Name.md\n"));
+}
+
 fn skill_card(level: &str) -> Card {
     card(level, Kind::Skill, "x/SKILL.md")
 }
@@ -2209,10 +2227,12 @@ fn only_a_global_skill_waits_for_a_yes_or_names_agents_that_are_not_here() {
 }
 
 #[test]
-fn a_rule_or_a_memory_reaches_nobody_and_misses_nobody() {
+fn a_memory_or_a_rule_of_one_agent_reaches_nobody_and_misses_nobody() {
     let (_tmp, homes) = home_of(&[".claude", ".kiro"]);
-    for kind in [Kind::Rule, Kind::Memory] {
-        let one = card(GLOBAL, kind, "AGENTS.md");
+    for one in [
+        card(GLOBAL, Kind::Memory, "AGENTS.md"),
+        card("claude", Kind::Rule, "style.md"),
+    ] {
         assert_eq!(reach(&homes, &Readers::new(), &one), Reach::default());
     }
 }
@@ -2292,9 +2312,9 @@ fn copies_name_the_folder_and_the_readers_of_each_landing_of_a_skill() {
 }
 
 #[test]
-fn a_rule_has_no_copies_as_a_skill_does() {
+fn a_rule_whose_name_fits_no_agent_has_no_copies_as_a_skill_does() {
     let (_tmp, homes) = seeded();
-    assert!(copies(&homes, &Readers::new(), &card(GLOBAL, Kind::Rule, "a.md")).is_empty());
+    assert!(copies(&homes, &Readers::new(), &card(GLOBAL, Kind::Rule, "A.md")).is_empty());
 }
 
 #[test]
@@ -2311,3 +2331,6 @@ fn shown_home_swaps_the_home_for_a_tilde_and_leaves_other_paths() {
         outside.to_string_lossy().into_owned()
     );
 }
+
+#[path = "agents_rules_test.rs"]
+mod rules_tests;

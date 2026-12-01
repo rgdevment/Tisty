@@ -106,11 +106,11 @@ fn a_file_forgotten_is_no_longer_answered_for_and_the_line_mark_reads_back() {
     ledger.consent(true);
     ledger.settle(at, b"Style.\n");
     ledger.applied_to(at, ["a-0001".to_string()]);
-    ledger.lead(gemini);
+    ledger.lead(gemini, None);
     ledger.keep(data.path()).unwrap();
 
     let mut again = Ledger::open(data.path(), "machine-a");
-    assert!(again.led(gemini));
+    assert!(again.led(gemini, None));
     assert_eq!(
         again.written_files().map(|(at, _)| at).collect::<Vec<_>>(),
         [at]
@@ -120,7 +120,7 @@ fn a_file_forgotten_is_no_longer_answered_for_and_the_line_mark_reads_back() {
     assert_eq!(again.applied_at(at).count(), 0);
     assert!(again.took("a-0001"));
     again.forget(gemini);
-    assert!(!again.led(gemini));
+    assert!(!again.led(gemini, None));
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn a_ledger_from_an_earlier_build_reads_without_the_line_mark() {
     .unwrap();
     let ledger = Ledger::open(data.path(), "machine-a");
     assert!(ledger.consented());
-    assert!(!ledger.led(Path::new("/home/rina/.gemini/GEMINI.md")));
+    assert!(!ledger.led(Path::new("/home/rina/.gemini/GEMINI.md"), None));
 }
 
 #[test]
@@ -608,3 +608,6 @@ fn the_records_an_agent_reads_survive_keeping_and_opening_on_the_same_computer_o
     assert!(Ledger::open(data.path(), "machine-a").reads_records("claude-code"));
     assert!(!Ledger::open(data.path(), "machine-b").reads_records("claude-code"));
 }
+
+#[path = "ledger_rules_test.rs"]
+mod rules_tests;

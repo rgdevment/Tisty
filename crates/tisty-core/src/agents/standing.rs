@@ -13,6 +13,7 @@ pub struct Target {
     pub(super) unproven: bool,
     /// In a WSL distro: written only, with LF and no BOM, which Linux needs to read front matter and shebangs.
     pub distro: bool,
+    pub envelope: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -109,6 +110,7 @@ fn alone(target: &Target) -> Option<&Admitted> {
 pub fn wanted(target: &Target) -> Result<Vec<u8>, (usize, Refused)> {
     match (alone(target), target.pieces.is_empty()) {
         (Some(one), _) => rendered(one.body())
+            .and_then(|bytes| enveloped(bytes, target.envelope))
             .map(|bytes| match target.distro {
                 true => for_linux(bytes),
                 false => bytes,
@@ -117,6 +119,50 @@ pub fn wanted(target: &Target) -> Result<Vec<u8>, (usize, Refused)> {
         (None, true) => Ok(Vec::new()),
         (None, false) => Err((0, Refused::Held)),
     }
+}
+
+const BOM: &[u8] = b"\xEF\xBB\xBF";
+
+fn envelope_in(envelope: &str, newline: &[u8]) -> Vec<u8> {
+    let newline = std::str::from_utf8(newline).unwrap_or("\n");
+    envelope.replace('\n', newline).into_bytes()
+}
+
+fn enveloped(bytes: Vec<u8>, envelope: Option<&str>) -> Result<Vec<u8>, Refused> {
+    let Some(envelope) = envelope else {
+        return Ok(bytes);
+    };
+    if blank(&bytes) {
+        return Ok(bytes);
+    }
+    let (bom, bare) = match bytes.strip_prefix(BOM) {
+        Some(bare) => (BOM, bare),
+        None => (&b""[..], bytes.as_slice()),
+    };
+    if bare.starts_with(b"---") {
+        return Err(Refused::Fronted);
+    }
+    let mut out = bom.to_vec();
+    out.extend(envelope_in(envelope, separator(bare)));
+    out.extend_from_slice(bare);
+    Ok(out)
+}
+
+fn unenveloped(now: Vec<u8>, envelope: Option<&str>) -> Result<Vec<u8>, Refused> {
+    let Some(envelope) = envelope else {
+        return Ok(now);
+    };
+    let (bom, bare) = match now.strip_prefix(BOM) {
+        Some(bare) => (BOM, bare),
+        None => (&b""[..], now.as_slice()),
+    };
+    let head = envelope_in(envelope, separator(bare));
+    let rest = bare
+        .strip_prefix(head.as_slice())
+        .ok_or(Refused::Unattributed)?;
+    let mut out = bom.to_vec();
+    out.extend_from_slice(rest);
+    Ok(out)
 }
 
 fn for_linux(bytes: Vec<u8>) -> Vec<u8> {
@@ -667,7 +713,10 @@ pub fn bring(ledger: &Ledger, target: &Target, piece: usize) -> Result<String, R
     if linked(target) {
         return Err(Refused::Linked);
     }
-    let now = on_disk(&target.at)?.ok_or(Refused::Unattributed)?;
+    let now = unenveloped(
+        on_disk(&target.at)?.ok_or(Refused::Unattributed)?,
+        target.envelope,
+    )?;
     let one = alone(target)
         .filter(|_| piece == 0)
         .ok_or(Refused::Unattributed)?;
@@ -727,7 +776,7 @@ fn led_over(
     let seen = read.as_deref().map(printed);
     let was = read.unwrap_or_default();
     let text = std::str::from_utf8(&was).map_err(|_| Refused::NotText)?;
-    if text.lines().any(|one| one.trim() == line) {
+    if holds_line(text, line) {
         return Ok(false);
     }
     let newline = separator(&was);
@@ -741,6 +790,22 @@ fn led_over(
     Ok(true)
 }
 
+fn fence(line: &str) -> bool {
+    let line = line.trim_start();
+    line.starts_with("```") || line.starts_with("~~~")
+}
+
+fn holds_line(text: &str, line: &str) -> bool {
+    let mut fenced = false;
+    text.lines().any(|one| {
+        if fence(one) {
+            fenced = !fenced;
+            return false;
+        }
+        !fenced && one.trim() == line
+    })
+}
+
 // A file Tisty cannot read is never taken for one the person emptied of the line.
 pub fn lacks(target: &Target, line: &str) -> bool {
     if linked(target) {
@@ -748,9 +813,7 @@ pub fn lacks(target: &Target, line: &str) -> bool {
     }
     match on_disk(&target.at) {
         Ok(None) => true,
-        Ok(Some(was)) => {
-            std::str::from_utf8(&was).is_ok_and(|text| !text.lines().any(|one| one.trim() == line))
-        }
+        Ok(Some(was)) => std::str::from_utf8(&was).is_ok_and(|text| !holds_line(text, line)),
         Err(_) => false,
     }
 }
@@ -776,9 +839,14 @@ pub fn lead_out(
 
 fn unled_over(data: &Path, target: &Target, line: &str, was: Vec<u8>) -> Result<bool, Refused> {
     let text = std::str::from_utf8(&was).map_err(|_| Refused::NotText)?;
+    let mut fenced = false;
     let left: String = text
         .split_inclusive('\n')
-        .filter(|one| one.trim() != line)
+        .filter(|one| {
+            let open = fenced;
+            fenced ^= fence(one);
+            open || fence(one) || one.trim() != line
+        })
         .collect();
     if left.len() == text.len() {
         return Ok(false);

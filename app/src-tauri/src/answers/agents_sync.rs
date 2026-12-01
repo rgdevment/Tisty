@@ -7,7 +7,7 @@ use tisty_core::model::{FolderId, Kept};
 use tisty_core::{Op, State};
 
 use super::agents_homes::{self, Rooms, subfolders_made};
-use crate::wiring::agents::{self as places, ASSISTANTS, GLOBAL_FOLDER, Homes, Placed};
+use crate::wiring::agents::{self as places, ASSISTANTS, GLOBAL_FOLDER, Homes, Lead, Placed};
 use crate::wiring::shared_skills;
 use crate::{Answer, Refusal, Session, held, signing};
 
@@ -530,7 +530,7 @@ pub(crate) fn loose_in(
                 || one
                     .lead_in
                     .as_ref()
-                    .is_some_and(|lead| agents::same_file(&lead.at, at))
+                    .is_some_and(|lead| agents::same_file(&lead.target.at, at))
         })
     };
     let awaited = places::awaited(homes, gate);
@@ -594,11 +594,11 @@ pub(crate) fn paused_readers(homes: &Homes, ledger: &Ledger, target: &Target) ->
 }
 
 // Once Tisty put its line in, a line gone is the person's word: the assistant waits until they put it back.
-pub(crate) fn unled(ledger: &Ledger, lead: &Target) -> bool {
+pub(crate) fn unled(ledger: &Ledger, lead: &Lead) -> bool {
     ledger.consented()
-        && ledger.syncs(&lead.assistant)
-        && ledger.led(&lead.at)
-        && agents::lacks(lead, &places::lead_in_line())
+        && ledger.syncs(&lead.target.assistant)
+        && ledger.led(&lead.target.at, lead.key())
+        && agents::lacks(&lead.target, &lead.line)
 }
 
 fn unled_in(ledger: &Ledger, placed: &[Placed]) -> Vec<String> {
@@ -756,24 +756,24 @@ pub fn rounded(data: &Path, ledger: &mut Ledger, placed: &[Placed]) -> Rounded {
 fn led_in(
     data: &Path,
     ledger: &mut Ledger,
-    lead: &Target,
+    lead: &Lead,
     placed: &[Placed],
     standings: &[Standing],
 ) {
     let quiet = placed
         .iter()
         .zip(standings)
-        .find(|(one, _)| one.target.at == lead.at)
+        .find(|(one, _)| one.target.at == lead.target.at)
         .is_none_or(|(_, standing)| matches!(standing, Standing::UpToDate | Standing::Wrote));
-    let fresh = !ledger.led(&lead.at);
-    match agents::lead_in(data, ledger, lead, &places::lead_in_line()) {
+    let fresh = !ledger.led(&lead.target.at, lead.key());
+    match agents::lead_in(data, ledger, &lead.target, &lead.line) {
         Ok(added) => {
-            ledger.lead(&lead.at);
+            ledger.lead(&lead.target.at, lead.key());
             if added
                 && quiet
-                && let Ok(now) = std::fs::read(&lead.at)
+                && let Ok(now) = std::fs::read(&lead.target.at)
             {
-                ledger.settle(&lead.at, &now);
+                ledger.settle(&lead.target.at, &now);
             }
             if fresh || added {
                 let _ = ledger.keep(data);
@@ -804,12 +804,17 @@ pub(crate) fn round_through(
 // An earlier build marked no line: a file it wrote nothing but its line into, or one still holding it, had it put there.
 fn marked_led(data: &Path, ledger: &mut Ledger, placed: &[Placed]) {
     let mut marked = false;
-    for lead in placed.iter().filter_map(|one| one.lead_in.as_ref()) {
-        let remembered = placed.iter().any(|one| one.target.at == lead.at);
-        let only_its_line = ledger.applied_at(&lead.at).next().is_none();
-        let put = only_its_line || !agents::lacks(lead, &places::lead_in_line());
-        if !ledger.led(&lead.at) && !remembered && put && ledger.written(&lead.at).is_some() {
-            ledger.lead(&lead.at);
+    let legacy = placed
+        .iter()
+        .filter_map(|one| one.lead_in.as_ref())
+        .filter(|lead| lead.key().is_none());
+    for lead in legacy {
+        let at = &lead.target.at;
+        let remembered = placed.iter().any(|one| one.target.at == *at);
+        let only_its_line = ledger.applied_at(at).next().is_none();
+        let put = only_its_line || !agents::lacks(&lead.target, &lead.line);
+        if !ledger.led(at, lead.key()) && !remembered && put && ledger.written(at).is_some() {
+            ledger.lead(at, lead.key());
             marked = true;
         }
     }
@@ -1257,8 +1262,11 @@ pub(crate) fn unlead(data: &Path, ledger: &mut Ledger, gone: &Target) {
         return;
     };
     // Only a line Tisty took out frees GEMINI.md; one the person took out keeps Gemini paused.
-    if agents::lead_out(data, ledger, &lead, &places::lead_in_line()) == Ok(true) {
-        ledger.forget(&lead.at);
+    if agents::lead_out(data, ledger, &lead.target, &lead.line) == Ok(true) {
+        match lead.key() {
+            Some(line) => ledger.unlead(&lead.target.at, line),
+            None => ledger.forget(&lead.target.at),
+        }
         let _ = ledger.keep(data);
     }
 }
@@ -1296,7 +1304,7 @@ pub fn led_again(session: &Session, homes: &Homes, here: &str) -> Answer<Rounded
     let placed = places::targets(homes, &gated(session, &ledger), &ledger);
     for lead in placed.iter().filter_map(|one| one.lead_in.as_ref()) {
         if unled(&ledger, lead) {
-            agents::lead_in(data, &ledger, lead, &places::lead_in_line()).map_err(refused)?;
+            agents::lead_in(data, &ledger, &lead.target, &lead.line).map_err(refused)?;
         }
     }
     Ok(round_now(session, homes, &mut ledger))

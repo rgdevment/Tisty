@@ -140,18 +140,14 @@ describe("the groups Global draws for what is for all computers", () => {
     expect("doc" in single && single.doc.file).toBe("one");
   });
 
-  it("leaves a memory, a global-level rule and a plain document where they are kept", () => {
+  it("leaves a memory and a plain document where they are kept", () => {
     const made = groups(
-      [doc("m", "global"), doc("g", "global"), doc("plain", "global"), doc("nocard", "claude")],
-      [
-        row("m", { kind: "memory", name: "MEMORY.md" }),
-        row("g", { level: "global" }),
-        row("plain", { everyone: false }),
-      ],
+      [doc("m", "global"), doc("plain", "global"), doc("nocard", "claude")],
+      [row("m", { kind: "memory", name: "MEMORY.md" }), row("plain", { everyone: false })],
     );
     expect(made.rules).toEqual([]);
     expect(made.skills).toEqual([]);
-    expect(files(made.left)).toEqual(["m", "g", "plain", "nocard"]);
+    expect(files(made.left)).toEqual(["m", "plain", "nocard"]);
   });
 
   it("keeps a rule that is not for everyone out of the groups", () => {
@@ -259,5 +255,52 @@ describe("the agents a new rule for all can be written for", () => {
     const made = groups([], []);
     expect(made.ruleTargets).toEqual([]);
     expect(made.rules).toEqual([]);
+  });
+});
+
+describe("the rules for all your agents", () => {
+  it("makes their own group in Rules, first, before every agent", () => {
+    const made = groups(
+      [doc("c", "global"), doc("a", "global"), doc("x", "global"), doc("b", "global")],
+      [
+        row("c", { level: "claude" }),
+        row("a", { level: "global", name: "style.md" }),
+        row("x", { level: "codex" }),
+        row("b", { level: "global", name: "tone.md" }),
+      ],
+    );
+    expect(made.rules.map((one) => one.level)).toEqual(["global", "claude", "codex"]);
+    expect(made.rules[0].named).toBe("All your agents");
+    expect(files(made.rules[0].docs)).toEqual(["a", "b"]);
+  });
+
+  it("is first even when it is the only group", () => {
+    const made = groups([doc("a", "global")], [row("a", { level: "global", name: "style.md" })]);
+    expect(made.rules.map((one) => one.level)).toEqual(["global"]);
+    expect(files(made.left)).toEqual([]);
+  });
+
+  it("is named in Spanish as Todos tus agentes", async () => {
+    const { adopt } = await import("../locales");
+    adopt("es");
+    const made = groups([doc("a", "global")], [row("a", { level: "global", name: "style.md" })]);
+    expect(made.rules[0].named).toBe("Todos tus agentes");
+    adopt("en");
+  });
+
+  it("is never offered as the agent a new rule is made for", () => {
+    const made = groups(
+      [doc("a", "global"), doc("c", "global")],
+      [row("a", { level: "global", name: "style.md" }), row("c", { level: "claude" })],
+    );
+    expect(made.ruleTargets.map((one) => one.level)).toEqual(["claude"]);
+    const only = groups([doc("a", "global")], [row("a", { level: "global", name: "style.md" })]);
+    expect(only.ruleTargets).toEqual([]);
+  });
+
+  it("keeps a rule for all in Rules, not left in the Global folder", () => {
+    const made = groups([doc("a", "global")], [row("a", { level: "global", name: "style.md" })]);
+    expect(files(made.left)).toEqual([]);
+    expect(files(made.rules[0].docs)).toEqual(["a"]);
   });
 });

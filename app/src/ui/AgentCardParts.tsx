@@ -36,6 +36,7 @@ export const STATE: Record<
   empty: { word: "agentNothing", tone: "text-soft bg-hover", glyph: "alert" },
   linked: { word: "agentLinkedFile", tone: "text-hue-red bg-hue-red/10", glyph: "alert" },
   broken: { word: "agentBroken", tone: "text-hue-red bg-hue-red/10", glyph: "alert" },
+  fronted: { word: "agentFronted", tone: "text-soft bg-hover", glyph: "alert" },
   unreadable: { word: "agentUnreadable", tone: "text-hue-red bg-hue-red/10", glyph: "alert" },
 };
 

@@ -374,7 +374,16 @@ Tisty escribe `~/.claude/CLAUDE.md` con esas líneas, y nada más. Si mañana ca
 Codex lee un solo archivo de reglas, `AGENTS.md`, y Gemini también, `tisty-rules.md`. Cursor no recibe reglas: las suyas viven en sus ajustes, no en un archivo.
 
 > [!IMPORTANT]
-> **Una regla con nivel `global` (`agent: global/rule/…`), de la 1.49 o la 1.50, se queda para que la leas.** No tiene archivo en ningún agente, así que no se escribe: puedes leerla, copiarla o borrarla. Si quieres que siga llegando a un agente, copia su texto a un documento de la carpeta de ese agente, que también puede estar en Global (por ejemplo, una regla de Claude en Global).
+> **Una regla para todos tus agentes (`agent: global/rule/<nombre>.md`)** aparece en Global, en **Reglas › Todos tus agentes**. Cada agente que lee reglas de una carpeta recibe su propio archivo, con el mismo texto:
+>
+> - Claude Code: `~/.claude/rules/<nombre>.md`.
+> - Copilot: `~/.copilot/instructions/<nombre>.instructions.md`. Copilot CLI la lee cuando trabaja con archivos, como casi siempre en una sesión de código; para tenerla en toda sesión, pega además su texto en la regla propia de Copilot, `copilot-instructions.md`.
+> - Gemini CLI: `~/.gemini/shared-<nombre>.md`, más una línea `@shared-<nombre>.md` que Tisty suma a `GEMINI.md`, una por regla.
+> - Antigravity: `~/.gemini/config/rules/<nombre>.md`, cuando esa carpeta ya existe. Antigravity también lee `~/.gemini/GEMINI.md`, así que puede ver la regla una segunda vez por la línea `@`, sin que eso haga daño.
+>
+> Copilot y Antigravity descartan una regla sin un encabezado propio, así que Tisty les escribe uno, siempre el mismo: `applyTo: "**"` para Copilot y `trigger: always_on` para Antigravity. Lo vuelve a quitar al leer el archivo de vuelta; si ese encabezado cambia por fuera, el archivo se pregunta como cualquier otro cambio. Una regla que empieza con su propio encabezado `---` no va a esos dos, y la ficha dice por qué. Codex, DeepSeek Harness y Cursor no leen una carpeta de reglas: la ficha los nombra en **No la reciben**. El nombre lleva minúsculas, números y guiones, como `estilo-de-codigo.md`. Antigravity lee hasta 24 000 bytes de cada regla, y la ficha avisa si una los pasa.
+>
+> **Una regla para todos tus agentes de la 1.49 o la 1.50**, que hasta ahora nadie escribía, espera en cada equipo **Aplicar aquí** antes de llegar a algún agente.
 
 ### Sumar reglas a un agente
 
@@ -456,7 +465,7 @@ Las skills que hiciste en esas carpetas siguen siendo suyas: Tisty no las trae c
 | **Cursor** | `~/.agents/skills/` | `~/.cursor/skills/` | Ninguna: sus reglas viven en sus ajustes |
 | **DeepSeek Harness** | `~/.agents/skills/` | `~/.agents/skills/` | su `AGENTS.md` |
 
-No hay carpeta compartida para reglas ni hooks: cada agente lee su propio archivo, así que Tisty escribe las reglas de Global y sus hooks en cada uno.
+No hay carpeta compartida para reglas ni hooks: cada agente lee su propio archivo, así que Tisty escribe las reglas de Global y sus hooks en cada uno. Antigravity lee `~/.gemini/GEMINI.md`, pero no la línea `@tisty-rules.md` que tiene adentro, así que las reglas propias de Gemini no le llegan; una regla para todos tus agentes sí, desde su propia carpeta.
 
 Las propiedades propias del `SKILL.md` no ocupan el texto: su `name` es el nombre de la ficha, su `description` va debajo en una línea discreta, y el resto, como `disable-model-invocation: true`, va en filas chicas del cuadro de datos. El script se guarda en un bloque de código y se escribe tal cual, sin el bloque: la fila **Formato** del cuadro de datos dice el tipo del script, como SH · LF, y en un documento Markdown, Markdown · LF.
 
@@ -917,7 +926,7 @@ Antes, un documento vivía en **Claude**, **Codex** o **Global** para todos los 
 - **Mientras otro equipo siga en una versión anterior**, nada se mueve y los archivos quedan como están.
 - **Si el archivo cambió por fuera**, se deja y se pregunta como siempre.
 - **En un equipo que todavía tiene la 1.50.1**, puedes editar un documento de otro equipo, pero ese texto espera tu aprobación en el equipo más nuevo.
-- **Una regla con nivel `global` (`agent: global/rule/…`) de esa época** se queda en Global para que la leas, la copies o la borres; ya no se escribe en ningún agente.
+- **Una regla con nivel `global` (`agent: global/rule/…`) de esa época** espera en cada equipo **Aplicar aquí**, y después llega a cada agente que lee reglas de una carpeta.
 
 ### Por aprobar
 

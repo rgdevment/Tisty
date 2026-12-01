@@ -26,6 +26,7 @@ pub enum Said {
     Empty,
     Linked,
     Broken { why: String },
+    Fronted,
     Unreadable { why: String },
 }
 
@@ -148,6 +149,10 @@ pub(crate) fn said(standing: Standing, piece: usize) -> Said {
         Standing::NoConsent => Said::NoConsent,
         Standing::Empty => Said::Empty,
         Standing::Linked => Said::Linked,
+        Standing::Broken {
+            why: agents::Refused::Fronted,
+            ..
+        } => Said::Fronted,
         Standing::Broken { why, .. } => Said::Broken {
             why: why.to_string(),
         },
@@ -520,6 +525,7 @@ pub(crate) fn take_here(
         }
         None => ledger.take(file, here),
     }
+    ledger.take_rule(file, here);
     ledger.keep(data).map_err(refused)?;
     if let Some(homes) = homes {
         super::agents_sync::round_now(session, homes, &mut ledger);

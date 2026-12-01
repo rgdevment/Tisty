@@ -17,6 +17,7 @@ export type Said =
   | { state: "empty" }
   | { state: "linked" }
   | { state: "broken"; why: string }
+  | { state: "fronted" }
   | { state: "unreadable"; why: string };
 
 export interface Backup {
