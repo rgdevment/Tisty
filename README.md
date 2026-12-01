@@ -1569,9 +1569,10 @@ the turn back once when it edited files without writing anything here, pushed
 or merged, or left every step of its task ticked without saying it done, and
 ask it once before it leaves a text file outside a repository. Its
 **own skills**,
-`tisty-idea`, `tisty-plan`, `tisty-task`, `tisty-daily`, `tisty-handoff` and
-`tisty-consolidate`, teach it what
-“Save this idea”, “Grill me on this” or “Leave this ready for the next agent” mean,
+`tisty-idea`, `tisty-plan`, `tisty-task`, `tisty-bug`, `tisty-report`,
+`tisty-daily`, `tisty-handoff` and `tisty-consolidate`, teach it what
+“Save this idea”, “Grill me on this”, “Log this bug” or “Leave this ready for the
+next agent” mean,
 in your own words, in seventeen agents, from Claude Code and Codex to
 OpenCode, Kiro and Devin Desktop. And when it says a step of yours is
 done, the list counts it apart, `1/3 ◆1`, until you take its word. Agents
