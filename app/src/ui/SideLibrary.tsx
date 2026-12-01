@@ -141,7 +141,10 @@ function Wide({
   const desk = useDeskIfAny();
   const newRule = (level: string) =>
     newRuleForAll(level)
-      .then((made) => onChoose({ named: "docs", doc: made.id }))
+      .then((made) => {
+        desk?.papersChanged();
+        onChoose({ named: "docs", doc: made.id });
+      })
       .catch((problem) => onTrouble?.(saidPlainly(problem)));
   const [sifting, setSifting] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -315,6 +318,7 @@ function Wide({
               .filter((id) => HOOK_AGENTS.some(([known]) => known === id))}
             onMade={(made) => {
               setHookAsked(false);
+              desk?.papersChanged();
               onChoose({ named: "docs", doc: made.id });
             }}
             onClose={() => setHookAsked(false)}
