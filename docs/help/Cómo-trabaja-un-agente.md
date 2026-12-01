@@ -11,7 +11,7 @@ Esta página sigue una sesión real de un agente, paso a paso, con las llamadas 
 - **Deja la tarea al día en una llamada.** `task_edit_steps` (`action: "tick"`) marca los pasos y escribe el estado de la tarea, una sección «Estado» de su página que se reemplaza entera cada vez. Al retomar, `workspace_read` le trae ese estado primero.
 - **Tisty le pregunta si se olvida.** En sus respuestas, a cualquier agente; y con los hooks, al empezar, al terminar cada turno, después de un push o un merge, y antes de dejar algo fuera.
 - **Lo que nombra queda enlazado.** Una tarea o un documento nombrado por su id o por su título exacto entre comillas se vuelve un enlace al guardar, igual que si lo hubieras hecho tú.
-- **Sabe qué hacer cuando se lo dices con tus palabras.** Con las skills de Tisty encendidas, «Retoma donde quedamos» o «Deja esto listo para el próximo agente» le bastan: la skill `tisty` le dice que empiece por `workspace_catch_up` y que deje la tarea al día con `task_edit_steps` y `task_note`. Lo cuenta [[Hooks y skills|Hooks-y-skills]].
+- **Sabe qué hacer cuando se lo dices con tus palabras.** Con las skills de Tisty encendidas, «¿En qué estábamos?» o «Deja esto listo para el próximo agente» le bastan: la skill `tisty-catch-up` le dice que empiece por `workspace_catch_up`, y `tisty-handoff`, que deje la tarea al día con `task_edit_steps` y `task_note`. Lo cuenta [[Hooks y skills|Hooks-y-skills]].
 
 ## Antes de empezar
 
@@ -232,7 +232,7 @@ Los 36 nombres anteriores de una sola función pasan a las 15 herramientas por d
 
 ## Lo que conviene saber
 
-- **Agentes sin hooks.** Claude Desktop, DeepSeek Harness y los agentes que solo leen las skills de Tisty, como Kiro o Roo Code, no corren hooks: les llega solo la pregunta en las respuestas, y solo cuando llaman a Tisty. A los que leen las skills de Tisty, «Retoma donde quedamos» los lleva igual a `workspace_catch_up`.
+- **Agentes sin hooks.** Claude Desktop, DeepSeek Harness y los agentes que solo leen las skills de Tisty, como Kiro o Roo Code, no corren hooks: les llega solo la pregunta en las respuestas, y solo cuando llaman a Tisty. A los que leen las skills de Tisty, «¿En qué estábamos?» los lleva igual a `workspace_catch_up`.
 - **Con el plugin de Tisty** en Claude Code, los hooks y las skills los trae el plugin: la fila de hooks dice **Los trae el plugin de Tisty** y Tisty no copia ahí sus skills. Mira [[Hooks y skills|Hooks-y-skills]].
 - **Trabajo que no edita archivos**, como planificar o investigar, no lo ve el hook del final del turno: ahí queda la pregunta en las respuestas.
 - **GitHub Copilot** puede gastar una solicitud premium en el turno que se le devuelve.

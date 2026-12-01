@@ -127,6 +127,23 @@ describe("ownOf: the dot", () => {
     expect(own.dot).toBe("partly");
   });
 
+  it("counts a connected Devin Desktop as skilled, like Windsurf", () => {
+    for (const id of ["devin", "windsurf"]) {
+      const own = ownOf({
+        agent: door,
+        agents: [agent(id, hooksFor(true))],
+        skills: skillsOff({ plugged: [] }),
+      });
+      expect(own.skills, id).toEqual({ on: false, adds: true });
+      const plugged = ownOf({
+        agent: door,
+        agents: [agent(id, hooksFor(true))],
+        skills: skillsOff({ plugged: [id] }),
+      });
+      expect(plugged.skills, id).toEqual({ on: true, adds: false });
+    }
+  });
+
   it("is on with no hooks to show when the skills alone are on", () => {
     const own = ownOf({ agent: door, agents: [], skills: skillsOn() });
     expect(own.hooks).toBeNull();

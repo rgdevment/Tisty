@@ -24,8 +24,11 @@ fn put(at: &Path, said: &str) {
 
 fn shipped() -> Vec<Bundled> {
     [
-        ("consolidate", "---\nname: consolidate\n---\n\nTidy up.\n"),
         ("tisty", "---\nname: tisty\n---\n\nWork with Tisty.\n"),
+        (
+            "tisty-catch-up",
+            "---\nname: tisty-catch-up\n---\n\nWhere things stand.\n",
+        ),
     ]
     .into_iter()
     .map(|(skill, said)| {
@@ -154,7 +157,7 @@ fn before_either_yes_the_card_names_where_they_go_and_reads_nothing_of_the_agent
         "only the folders found, never what they hold"
     );
     let names: Vec<&str> = said.skills.iter().map(|one| one.name.as_str()).collect();
-    assert_eq!(names, ["consolidate", "tisty"]);
+    assert_eq!(names, ["tisty", "tisty-catch-up"]);
     assert!(said.leftover.is_empty());
 
     let mut ledger = room.ledger();
@@ -178,7 +181,7 @@ fn their_own_yes_writes_them_with_agents_off_and_reads_the_plugin_then() {
         "Agents stays off"
     );
     assert!(!room.ledger().consented());
-    for folder in [".claude/skills/tisty", ".agents/skills/consolidate"] {
+    for folder in [".claude/skills/tisty", ".agents/skills/tisty-catch-up"] {
         assert_eq!(room.files_of(folder), ["SKILL.md"], "{folder}");
     }
     assert!(
@@ -198,7 +201,7 @@ fn their_own_yes_writes_them_with_agents_off_and_reads_the_plugin_then() {
             .to_string_lossy()
             .into_owned()
     };
-    assert_eq!(over, [claude("consolidate"), claude("tisty")]);
+    assert_eq!(over, [claude("tisty-catch-up"), claude("tisty")]);
     assert!(said.leftover.iter().all(|one| one.changed == Some(false)));
     assert!(
         room.at(".claude/skills/tisty/SKILL.md").is_file(),
@@ -251,7 +254,7 @@ fn turning_them_off_takes_the_intact_copies_away_and_keeps_the_changed_one_in_th
     let said = taken_from(&room.session, &room.homes, HERE, false, &shipped()).unwrap();
     assert!(!said.on);
     assert!(!intact.exists());
-    assert!(!room.at(".claude/skills/consolidate/SKILL.md").exists());
+    assert!(!room.at(".claude/skills/tisty-catch-up/SKILL.md").exists());
     assert_eq!(
         std::fs::read_to_string(&mine).unwrap(),
         "My own lines now.\n"
@@ -299,7 +302,7 @@ fn agents_turned_on_after_them_brings_none_of_tistys_copies_in_and_withdrawing_i
         room.session.state.docs.values().all(|kept| {
             let body =
                 tisty_core::docs::read(&room.session.paths.docs(), &kept.file).unwrap_or_default();
-            !body.contains("Work with Tisty.") && !body.contains("Tidy up.")
+            !body.contains("Work with Tisty.") && !body.contains("Where things stand.")
         }),
         "no document holds Tisty's words"
     );
@@ -575,7 +578,7 @@ fn with_the_ledger_begun_anew_their_own_copies_are_claimed_back_and_turned_off_a
     let room = room();
     room.skills_yes();
     let tisty = room.at(".claude/skills/tisty/SKILL.md");
-    let theirs = room.at(".cursor/skills/consolidate/SKILL.md");
+    let theirs = room.at(".cursor/skills/tisty-catch-up/SKILL.md");
     put(&theirs, "Mine, named alike.\n");
     std::fs::remove_file(agents::folder(room.session.paths.data()).join("ledger.json")).unwrap();
     let mut ledger = room.ledger();
@@ -609,7 +612,7 @@ fn a_new_release_reaches_the_copies_it_knows_on_opening_and_leaves_the_rest_said
     let room = room();
     room.skills_yes();
     let tisty = room.at(".claude/skills/tisty/SKILL.md");
-    let theirs = room.at(".cursor/skills/consolidate/SKILL.md");
+    let theirs = room.at(".cursor/skills/tisty-catch-up/SKILL.md");
     put(&theirs, "Mine, named alike.\n");
     let newer: Vec<Bundled> = shipped()
         .into_iter()
@@ -684,7 +687,7 @@ fn only_opencode_gets_tistys_skills_in_the_shared_folder_and_the_card_names_it()
     let before = room.summed();
     assert_eq!(landed(&before), twice("opencode", "write"));
     let said = room.skills_yes();
-    for skill in ["tisty", "consolidate"] {
+    for skill in ["tisty", "tisty-catch-up"] {
         assert_eq!(
             room.files_of(&format!(".agents/skills/{skill}")),
             ["SKILL.md"]
@@ -752,7 +755,7 @@ fn a_shared_folder_lists_every_reader_found_and_a_dedicated_one_only_itself() {
         assert!(readers.iter().any(|one| one == id), "{id}: {readers:?}");
     }
     assert_eq!(of(&own), ["kiro"]);
-    assert_eq!(room.files_of(".agents/skills"), ["consolidate", "tisty"]);
+    assert_eq!(room.files_of(".agents/skills"), ["tisty", "tisty-catch-up"]);
     assert!(
         said.landing
             .iter()
@@ -772,7 +775,11 @@ fn turning_them_off_takes_every_reader_copy_away_even_after_the_readers_folders_
         ".cline/skills",
         ".gemini/config/skills",
     ] {
-        assert_eq!(room.files_of(folder), ["consolidate", "tisty"], "{folder}");
+        assert_eq!(
+            room.files_of(folder),
+            ["tisty", "tisty-catch-up"],
+            "{folder}"
+        );
     }
     std::fs::remove_dir_all(room.at(".config/opencode")).unwrap();
 
@@ -807,5 +814,387 @@ fn a_persons_copy_in_a_readers_folder_is_never_taken_with_tistys() {
     assert!(room.at(".agents/skills/mine/SKILL.md").is_file());
     assert!(room.at(".kiro/skills/mine/SKILL.md").is_file());
     assert!(!room.at(".agents/skills/tisty").exists());
-    assert!(!room.at(".kiro/skills/consolidate").exists());
+    assert!(!room.at(".kiro/skills/tisty-catch-up").exists());
+}
+
+fn earlier_release() -> Vec<Bundled> {
+    let two = |name: &str, said: &str| {
+        let name = name.to_string();
+        Bundled {
+            skill: agents::skill_of(&name).to_string(),
+            body: doc_of(GLOBAL, Kind::Skill, &name, said.as_bytes()).unwrap(),
+            name,
+        }
+    };
+    let mut all = shipped();
+    all.extend([
+        two(
+            "consolidate/SKILL.md",
+            "---\nname: consolidate\n---\n\nOld.\n",
+        ),
+        two("next-agent/LICENSE", "MIT.\n"),
+        two(
+            "next-agent/SKILL.md",
+            "---\nname: next-agent\n---\n\nOld.\n",
+        ),
+    ]);
+    all
+}
+
+fn kept_shipping() -> BTreeSet<String> {
+    ["tisty", "tisty-catch-up"].map(String::from).into()
+}
+
+impl Room {
+    fn written_by_an_earlier_release(&self) -> Ledger {
+        let data = self.session.paths.data();
+        let mut ledger = self.ledger();
+        ledger.take_tisty_skills(true);
+        ledger.keep(data).unwrap();
+        let gate = gated_with(&self.session, &ledger, earlier_release);
+        let placed = places::targets(&self.homes, &gate, &ledger);
+        rounded(data, &mut ledger, &placed);
+        ledger
+    }
+
+    fn retire(&self, placed: &[Placed], shipping: &BTreeSet<String>) -> Ledger {
+        let mut ledger = self.ledger();
+        retired(
+            self.session.paths.data(),
+            &self.homes,
+            &mut ledger,
+            |_| placed.to_vec(),
+            shipping,
+        );
+        ledger
+    }
+}
+
+const RETIRED_FILES: [&str; 3] = [
+    "consolidate/SKILL.md",
+    "next-agent/LICENSE",
+    "next-agent/SKILL.md",
+];
+
+#[test]
+fn the_helper_writes_an_earlier_releases_skills_in_both_folders_or_the_retiring_tests_prove_nothing()
+ {
+    let room = room();
+    room.written_by_an_earlier_release();
+    for folder in [".claude/skills", ".agents/skills"] {
+        for file in RETIRED_FILES {
+            assert!(
+                room.at(&format!("{folder}/{file}")).is_file(),
+                "{folder}/{file}"
+            );
+        }
+    }
+}
+
+#[test]
+fn shipped_skills_names_each_skill_folder_of_a_lock_once() {
+    let lock = "repo x\nfile aa one/SKILL.md\nfile bb one/LICENSE\nfile cc two/SKILL.md\nnot a file line\n";
+    assert_eq!(
+        shipped_skills(lock),
+        BTreeSet::from(["one".to_string(), "two".to_string()])
+    );
+    assert!(shipped_skills("").is_empty());
+    assert!(shipping().contains("tisty"));
+}
+
+#[test]
+fn an_unchanged_retired_skill_goes_whole_with_a_backup_and_the_skills_folder_stays() {
+    let room = room();
+    room.written_by_an_earlier_release();
+    let consolidate = room.at(".claude/skills/consolidate/SKILL.md");
+    let licence = room.at(".agents/skills/next-agent/LICENSE");
+    let bytes = std::fs::read(&consolidate).unwrap();
+
+    let ledger = room.retire(&[], &kept_shipping());
+
+    for folder in [".claude/skills", ".agents/skills"] {
+        for skill in ["consolidate", "next-agent"] {
+            assert!(
+                !room.at(&format!("{folder}/{skill}")).exists(),
+                "{folder}/{skill}"
+            );
+        }
+        assert!(room.at(folder).is_dir(), "{folder} stays");
+        assert!(room.at(&format!("{folder}/tisty/SKILL.md")).is_file());
+    }
+    let data = room.session.paths.data();
+    assert_eq!(agents::read_kept(data, &consolidate, 1).unwrap(), bytes);
+    assert_eq!(agents::read_kept(data, &licence, 1).unwrap(), b"MIT.\n");
+    let reopened = room.ledger();
+    for folder in [".claude/skills", ".agents/skills"] {
+        for file in RETIRED_FILES {
+            let at = room.at(&format!("{folder}/{file}"));
+            assert!(ledger.written(&at).is_none(), "{folder}/{file}");
+            assert!(!agents::shipped_copy(&reopened, &at), "{folder}/{file}");
+        }
+    }
+    assert!(room.summed().leftover.is_empty());
+}
+
+#[test]
+fn one_changed_file_keeps_the_whole_retired_skill_and_the_card_lists_both_files() {
+    let room = room();
+    room.written_by_an_earlier_release();
+    let skill = room.at(".claude/skills/next-agent/SKILL.md");
+    let licence = room.at(".claude/skills/next-agent/LICENSE");
+    put(&skill, "Mine now.\n");
+
+    room.retire(&[], &kept_shipping());
+
+    assert_eq!(std::fs::read_to_string(&skill).unwrap(), "Mine now.\n");
+    assert_eq!(std::fs::read_to_string(&licence).unwrap(), "MIT.\n");
+    let over: Vec<String> = room
+        .summed()
+        .leftover
+        .into_iter()
+        .map(|one| one.at)
+        .collect();
+    for at in [&skill, &licence] {
+        assert!(
+            over.contains(&at.to_string_lossy().into_owned()),
+            "{over:?}"
+        );
+    }
+    assert!(!room.at(".claude/skills/consolidate").exists());
+    assert!(!room.at(".agents/skills/next-agent").exists());
+}
+
+#[test]
+fn a_persons_extra_file_in_a_retired_skills_folder_survives_and_so_does_the_folder() {
+    let room = room();
+    room.written_by_an_earlier_release();
+    let notes = room.at(".claude/skills/next-agent/NOTES.md");
+    put(&notes, "My notes.\n");
+
+    room.retire(&[], &kept_shipping());
+
+    assert_eq!(std::fs::read_to_string(&notes).unwrap(), "My notes.\n");
+    assert_eq!(room.files_of(".claude/skills/next-agent"), ["NOTES.md"]);
+    assert!(!room.at(".agents/skills/next-agent").exists());
+}
+
+#[test]
+fn a_skill_still_shipped_is_never_retired_even_when_nothing_places_it() {
+    let room = room();
+    room.written_by_an_earlier_release();
+    let mut ledger = room.ledger();
+    ledger.turn("codex", false);
+    ledger.keep(room.session.paths.data()).unwrap();
+
+    room.retire(&[], &kept_shipping());
+
+    for folder in [".claude/skills", ".agents/skills"] {
+        for skill in ["tisty", "tisty-catch-up"] {
+            assert!(
+                room.at(&format!("{folder}/{skill}/SKILL.md")).is_file(),
+                "{folder}/{skill}"
+            );
+        }
+    }
+    assert!(!room.at(".claude/skills/consolidate").exists());
+}
+
+#[test]
+fn nothing_is_retired_while_every_skill_the_ledger_names_is_still_shipped() {
+    let room = room();
+    room.written_by_an_earlier_release();
+    let all: BTreeSet<String> = ["tisty", "tisty-catch-up", "consolidate", "next-agent"]
+        .map(String::from)
+        .into();
+
+    room.retire(&[], &all);
+
+    for folder in [".claude/skills", ".agents/skills"] {
+        for file in RETIRED_FILES {
+            assert!(
+                room.at(&format!("{folder}/{file}")).is_file(),
+                "{folder}/{file}"
+            );
+        }
+    }
+}
+
+#[test]
+fn with_the_plugin_the_retired_copy_goes_and_the_shipped_one_stays_a_leftover() {
+    let room = room();
+    room.written_by_an_earlier_release();
+    put(&room.at(".claude/plugins/installed_plugins.json"), PLUGIN);
+    assert!(room.homes.plugged().contains("claude"));
+
+    room.retire(&[], &kept_shipping());
+
+    assert!(!room.at(".claude/skills/consolidate").exists());
+    assert!(!room.at(".claude/skills/next-agent").exists());
+    let tisty = room.at(".claude/skills/tisty/SKILL.md");
+    assert!(tisty.is_file());
+    let said = room.summed();
+    assert!(said.plugged.contains(&"claude".to_string()));
+    let over: Vec<String> = said.leftover.into_iter().map(|one| one.at).collect();
+    assert!(
+        over.contains(&tisty.to_string_lossy().into_owned()),
+        "{over:?}"
+    );
+    assert!(
+        over.iter()
+            .all(|at| !at.contains("consolidate") && !at.contains("next-agent")),
+        "{over:?}"
+    );
+}
+
+#[test]
+fn with_the_skills_switch_off_or_the_ledger_unnamed_nothing_is_retired() {
+    let room = room();
+    room.written_by_an_earlier_release();
+    let data = room.session.paths.data();
+
+    let mut off = room.ledger();
+    off.take_tisty_skills(false);
+    retired(
+        data,
+        &room.homes,
+        &mut off,
+        |_| Vec::new(),
+        &kept_shipping(),
+    );
+
+    let mut unnamed = Ledger::open(data, "");
+    unnamed.take_tisty_skills(true);
+    assert!(!unnamed.tisty_skills());
+    retired(
+        data,
+        &room.homes,
+        &mut unnamed,
+        |_| Vec::new(),
+        &kept_shipping(),
+    );
+
+    for folder in [".claude/skills", ".agents/skills"] {
+        for file in RETIRED_FILES {
+            assert!(
+                room.at(&format!("{folder}/{file}")).is_file(),
+                "{folder}/{file}"
+            );
+        }
+    }
+    let at = room.at(".claude/skills/consolidate/SKILL.md");
+    assert!(agents::shipped_copy(&room.ledger(), &at));
+}
+
+#[test]
+fn a_record_whose_file_is_missing_is_not_forgotten_by_the_ledger() {
+    let room = room();
+    room.written_by_an_earlier_release();
+    let missing = room.at(".claude/skills/consolidate/SKILL.md");
+    std::fs::remove_file(&missing).unwrap();
+    let there = room.at(".agents/skills/consolidate/SKILL.md");
+
+    let ledger = room.retire(&[], &kept_shipping());
+
+    assert!(agents::shipped_copy(&ledger, &missing));
+    assert!(agents::shipped_copy(&room.ledger(), &missing));
+    assert!(!there.exists());
+    assert!(!agents::shipped_copy(&room.ledger(), &there));
+}
+
+#[test]
+fn a_path_something_places_keeps_its_retired_skill_whole_where_it_is_placed() {
+    let room = room();
+    room.written_by_an_earlier_release();
+    let ledger = room.ledger();
+    let gate = gated_with(&room.session, &ledger, earlier_release);
+    let claude_next = room.at(".claude/skills/next-agent");
+    let placed: Vec<Placed> = places::targets(&room.homes, &gate, &ledger)
+        .into_iter()
+        .filter(|one| one.target.at.starts_with(&claude_next))
+        .collect();
+    assert_eq!(placed.len(), 2, "{placed:?}");
+
+    room.retire(&placed, &kept_shipping());
+
+    assert_eq!(
+        room.files_of(".claude/skills/next-agent"),
+        ["LICENSE", "SKILL.md"]
+    );
+    assert!(!room.at(".agents/skills/next-agent").exists());
+    assert!(!room.at(".claude/skills/consolidate").exists());
+}
+
+#[test]
+fn a_round_at_opening_writes_the_current_skills_and_takes_a_retired_copy_of_an_earlier_release() {
+    let room = room();
+    let name = "no-longer-shipped/SKILL.md";
+    let said = "---\nname: no-longer-shipped\n---\n\nOld.\n";
+    let old = Bundled {
+        skill: "no-longer-shipped".into(),
+        name: name.into(),
+        body: doc_of(GLOBAL, Kind::Skill, name, said.as_bytes()).unwrap(),
+    };
+    let mut ledger = room.ledger();
+    ledger.take_tisty_skills(true);
+    ledger.keep(room.session.paths.data()).unwrap();
+    let gate = gated_with(&room.session, &ledger, || vec![old]);
+    let placed = places::targets(&room.homes, &gate, &ledger);
+    rounded(room.session.paths.data(), &mut ledger, &placed);
+    let at = room.at(".claude/skills/no-longer-shipped/SKILL.md");
+    assert!(at.is_file());
+
+    let current: Vec<Bundled> = shipped().into_iter().take(1).collect();
+    shipped_round(&room.session, &room.homes, &mut ledger, &current);
+
+    assert!(!room.at(".claude/skills/no-longer-shipped").exists());
+    assert!(!room.at(".agents/skills/no-longer-shipped").exists());
+    assert_eq!(
+        agents::read_kept(room.session.paths.data(), &at, 1).unwrap(),
+        said.as_bytes()
+    );
+    assert!(room.at(".claude/skills/tisty/SKILL.md").is_file());
+    assert!(room.at(".agents/skills/tisty/SKILL.md").is_file());
+    assert!(!agents::shipped_copy(&room.ledger(), &at));
+}
+
+#[test]
+fn when_no_copy_is_retired_the_placed_documents_are_never_read() {
+    let room = room();
+    room.written_by_an_earlier_release();
+    let data = room.session.paths.data();
+    let read = std::cell::Cell::new(false);
+
+    let mut still_shipped = room.ledger();
+    let everything: BTreeSet<String> = ["tisty", "tisty-catch-up", "consolidate", "next-agent"]
+        .map(String::from)
+        .into();
+    retired(
+        data,
+        &room.homes,
+        &mut still_shipped,
+        |_| {
+            read.set(true);
+            Vec::new()
+        },
+        &everything,
+    );
+    assert!(!read.get());
+
+    for folder in [".claude/skills", ".agents/skills"] {
+        for skill in ["consolidate", "next-agent"] {
+            std::fs::remove_dir_all(room.at(&format!("{folder}/{skill}"))).unwrap();
+        }
+    }
+    let mut gone = room.ledger();
+    retired(
+        data,
+        &room.homes,
+        &mut gone,
+        |_| {
+            read.set(true);
+            Vec::new()
+        },
+        &kept_shipping(),
+    );
+    assert!(!read.get());
 }

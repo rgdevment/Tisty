@@ -1619,10 +1619,10 @@ abiertas al empezar una sesión, le devuelven el turno una vez cuando editó
 archivos sin escribir nada aquí, hizo push o merge, o dejó todos los pasos de su
 tarea marcados sin decirla hecha, y le preguntan una vez antes de dejar un
 archivo de texto fuera de un repo. Sus
-**skills propias**, `tisty`, `consolidate` y `next-agent`, le
-enseñan qué significa «Retoma donde quedamos», «Ordena mi Tisty» o «Deja esta
-página clara para el próximo agente», dicho con tus palabras, en dieciséis
-agentes, de Claude Code y Codex a OpenCode, Kiro y Cline. Y cuando dice que
+**skills propias**, `tisty`, `tisty-catch-up` y `tisty-handoff`, le
+enseñan qué significa «Planifica esto», «¿En qué estábamos?» o «Deja esto listo
+para el próximo agente», dicho con tus palabras, en diecisiete agentes, de
+Claude Code y Codex a OpenCode, Kiro y Devin Desktop. Y cuando dice que
 un paso tuyo está hecho, la lista lo cuenta aparte, `1/3 ◆1`, hasta que tomes
 su palabra. En Agentes también creas **hooks propios**: escribes el script en su
 página, lo ves antes de **Registrar**lo en este equipo, y después usas

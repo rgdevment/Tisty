@@ -34,18 +34,18 @@ const sent = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd);
 const SKILLS = [
   { name: "tisty", label: "tisty", about: null, files: ["tisty/SKILL.md"], yours: false },
   {
-    name: "consolidate",
-    label: "consolidate",
+    name: "tisty-catch-up",
+    label: "tisty-catch-up",
     about: null,
-    files: ["consolidate/SKILL.md"],
-    yours: true,
+    files: ["tisty-catch-up/SKILL.md"],
+    yours: false,
   },
   {
-    name: "next-agent",
-    label: "next-agent",
+    name: "tisty-handoff",
+    label: "tisty-handoff",
     about: null,
-    files: ["next-agent/LICENSE", "next-agent/SKILL.md"],
-    yours: false,
+    files: ["tisty-handoff/SKILL.md"],
+    yours: true,
   },
 ];
 
@@ -63,13 +63,13 @@ const skills = (more: Partial<TistySkills> = {}): TistySkills => ({
     },
     {
       assistant: "codex",
-      at: "/h/.agents/skills/next-agent/SKILL.md",
+      at: "/h/.agents/skills/tisty-handoff/SKILL.md",
       standing: "write",
       readers: ["codex", "gemini"],
     },
     {
       assistant: "codex",
-      at: "/h/.agents/skills/next-agent/LICENSE",
+      at: "/h/.agents/skills/tisty-catch-up/SKILL.md",
       standing: "write",
       readers: ["codex", "gemini"],
     },
@@ -219,11 +219,19 @@ describe("Tisty's own skills", () => {
     await openSkills();
 
     expect(
-      screen.getByText("Picking up where it left off, tasks, documents and ideas."),
+      screen.getByText("Starting new work as one task with its steps, linked to its documents."),
     ).toBeTruthy();
     expect(
+      screen.getByText("Where things stand: what is pending, late or closed. It only reads."),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText(
+        "Leaving work ready for the next session, in a task and never in a loose file.",
+      ),
+    ).toBeNull();
+    expect(
       screen.getByText(
-        "You already have a skill named consolidate in Agents, so Tisty's is left out.",
+        "You already have a skill named tisty-handoff in Agents, so Tisty's is left out.",
       ),
     ).toBeTruthy();
     expect(screen.getByText("Where they go on this computer")).toBeTruthy();
@@ -244,20 +252,34 @@ describe("Tisty's own skills", () => {
   it("tells what to ask the agent for each skill, in the person's language", async () => {
     render(<SkillsHost />);
     await openSkills();
-    expect(screen.getByText("“Pick up where we left off”")).toBeTruthy();
-    expect(screen.getByText("“Leave this ready for the next agent”")).toBeTruthy();
-    expect(screen.getByText("“Make this page clear for the next agent”")).toBeTruthy();
-    expect(screen.queryByText("“Tidy up my Tisty”")).toBeNull();
+    expect(screen.getByText("“Plan this”")).toBeTruthy();
+    expect(screen.getByText("“Where were we?”")).toBeTruthy();
+    expect(screen.queryByText("“Leave this ready for the next agent”")).toBeNull();
+    expect(screen.queryByText("“Pick up where we left off”")).toBeNull();
     expect(screen.getByText("How to use them").closest("details")?.open).toBe(false);
+  });
+
+  it("shows the label and the saying of each skill that is Tisty's", async () => {
+    answering(skills({ skills: SKILLS.map((one) => ({ ...one, yours: false })) }));
+    render(<SkillsHost />);
+    await openSkills();
+    expect(
+      screen.getByText("Where things stand: what is pending, late or closed. It only reads."),
+    ).toBeTruthy();
+    expect(screen.getByText("“Where were we?”")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Leaving work ready for the next session, in a task and never in a loose file.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("“Leave this ready for the next agent”")).toBeTruthy();
   });
 
   it("says the lines in Spanish too", () => {
     adopt("es");
-    expect(sayings("tisty")).toEqual([
-      "Retoma donde quedamos",
-      "Deja esto listo para el próximo agente",
-    ]);
-    expect(sayings("consolidate")).toEqual(["Ordena mi Tisty"]);
+    expect(sayings("tisty")).toEqual(["Planifica esto"]);
+    expect(sayings("tisty-catch-up")).toEqual(["¿En qué estábamos?"]);
+    expect(sayings("tisty-handoff")).toEqual(["Deja esto listo para el próximo agente"]);
     expect(sayings("someone-else")).toEqual([]);
   });
 
@@ -496,6 +518,18 @@ describe("the card names a folder by the agents that read it", () => {
     expect(screen.getByText(SHARED_LINE)).toBeTruthy();
   });
 
+  it("names Devin Desktop when it is one of the readers", async () => {
+    answering(
+      skills({
+        landing: [landed("codex", "/h/.agents/skills/tisty/SKILL.md", ["codex", "devin"])],
+      }),
+    );
+    render(<SkillsHost />);
+    await openSkills();
+
+    expect(screen.getByText("Codex · Devin Desktop")).toBeTruthy();
+  });
+
   it("names a folder of one reader by that reader alone and never says it is shared", async () => {
     answering(
       skills({
@@ -596,5 +630,19 @@ describe("an agent's row counts the folder it reads as its own", () => {
 
     expect(screen.queryByText("To bring up to date")).toBeNull();
     expect(screen.queryByText("Not here")).toBeNull();
+  });
+});
+
+describe("the words of Tisty's own skills", () => {
+  it("give every skill with a label at least its first saying, in both languages", () => {
+    const names = Object.keys(agentsEn)
+      .filter((key) => key.startsWith("tistySkill_"))
+      .map((key) => key.slice("tistySkill_".length));
+    expect(names).toEqual(["tisty", "tisty-catch-up", "tisty-handoff"]);
+    for (const name of names) {
+      for (const words of [agentsEn, agentsEs] as Record<string, string>[]) {
+        expect(words[`tistySkillSay_${name}_1`], name).toBeTruthy();
+      }
+    }
   });
 });

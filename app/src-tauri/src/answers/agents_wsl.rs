@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use tisty_core::agents::{self, Bundled, Gate, Ledger};
 
 use super::agents_sync::{Rounded, here, loose_in, refused, root_of, rounded};
-use super::tisty_skills::{bundled_here, unwritten};
+use super::tisty_skills::{bundled_here, retired, shipping, unwritten};
 use crate::wiring::agents::{self as places, Homes};
 use crate::{Answer, Refusal, Session, held, wiring};
 
@@ -76,6 +76,7 @@ pub(crate) fn round_in(
         unwritten(session, homes, ledger, &placed);
     }
     let mut round = rounded(data, ledger, &placed);
+    retired(data, homes, ledger, |_| placed.clone(), &shipping());
     round.loose = taken_away(session, homes, &gate, ledger, &placed);
     round
 }

@@ -86,7 +86,7 @@ Desde ahí, Tisty es su memoria entre sesiones. De un documento lee primero el �
 
 Si escribiste en un documento mientras él lo leía, no escribe encima: se le pide que vuelva a leerlo. Y cuando algo escribe en el documento que tienes abierto, la ventana te avisa y te ofrece volver a lo que decía antes; lo que tu agente reemplazó queda además como una versión en su historial, que cuenta **Volver a lo que decía antes**, más abajo.
 
-Al conectarlo, Tisty te da dos ayudas, que vienen marcadas y que una sola ficha, **Tisty en tus agentes**, enciende juntas: sus **hooks**, que le traen al empezar las tareas que dejó abiertas y le recuerdan anotar al terminar un turno, y las **skills de Tisty**, que le enseñan a retomar, ordenar y dejar el trabajo listo para el próximo agente cuando se lo pides con tus palabras, como «Retoma donde quedamos». Las dos son opcionales, y las enciendes o las quitas cuando quieras.
+Al conectarlo, Tisty te da dos ayudas, que vienen marcadas y que una sola ficha, **Tisty en tus agentes**, enciende juntas: sus **hooks**, que le traen al empezar las tareas que dejó abiertas y le recuerdan anotar al terminar un turno, y las **skills de Tisty**, que le enseñan a ver dónde quedó todo, a planificar un trabajo y a dejarlo listo para el próximo agente cuando se lo pides con tus palabras, como «¿En qué estábamos?». Las dos son opcionales, y las enciendes o las quitas cuando quieras.
 
 Cómo conectarlo, cómo darle o quitarle la entrada y cómo pedirle las cosas, paso a paso, está en esta página:
 
@@ -106,7 +106,7 @@ Cada agente lee sus reglas de su propio archivo: Claude Code de `CLAUDE.md`, Cod
 
 No hay formulario que llenar. Escribe la frase como se la dirías a alguien, en la barra de arriba, y Tisty va separando el día, la lista y la prioridad mientras escribes.
 
-![La barra de captura de Hoy, «Añadir para hoy», con las pistas de lo que entiende debajo: etiqueta, lista, prioridad, fechas tal como se dicen y cada martes](captura.png)
+![La barra de captura de Hoy, «Agregar para hoy», con las pistas de lo que entiende debajo: etiqueta, lista, prioridad, fechas tal como se dicen y cada martes](captura.png)
 
 Cada parte que entiende se colorea:
 
@@ -615,7 +615,7 @@ El resto está en [atajos de teclado](https://www.tisty.app/es/ayuda/atajos-de-t
 
 Todo lo que hace Tisty se explica en [la ayuda de Tisty](https://www.tisty.app/es/ayuda/), con [preguntas frecuentes](https://www.tisty.app/es/ayuda/preguntas-frecuentes/), y cada forma que cabe en un documento, en [la guía de Markdown](https://markdown.tisty.app/es/).
 
-Las preguntas y las ideas van a [Discussions](https://github.com/rgdevment/Tisty/discussions); un error, a [Issues](https://github.com/rgdevment/Tisty/issues).
+Las preguntas, las ideas y los errores van a [Issues](https://github.com/rgdevment/Tisty/issues/new/choose).
 
 Esta guía la escribe y la firma rgdevment, quien hace Tisty. En [su perfil de GitHub](https://github.com/rgdevment) hay dos herramientas más, con la misma idea: gratis, abiertas, sin anuncios, sin telemetría, todo en tu equipo.
 

@@ -40,15 +40,14 @@ const TWO_SKILLS: [(&str, &[u8]); 3] = [
 ];
 
 #[test]
-fn the_lock_names_the_four_files_of_the_three_skills() {
+fn the_lock_names_the_three_files_of_the_three_skills() {
     let lock = the_lock();
     let names: Vec<&str> = lock.iter().map(|one| one.name.as_str()).collect();
     assert_eq!(
         names,
         [
-            "consolidate/SKILL.md",
-            "next-agent/LICENSE",
-            "next-agent/SKILL.md",
+            "tisty-catch-up/SKILL.md",
+            "tisty-handoff/SKILL.md",
             "tisty/SKILL.md",
         ]
     );

@@ -11,7 +11,7 @@ This page follows a real agent session, step by step, with the calls it makes an
 - **It leaves the task up to date in one call.** `task_edit_steps` (`action: "tick"`) ticks the steps and writes the task's state, a «State» section of its page that is replaced whole each time. When it picks the task up, `workspace_read` brings that state first.
 - **Tisty asks it when it forgets.** In its answers, to any agent; and with the hooks, when it starts, when each turn ends, after a push or a merge, and before it leaves something outside.
 - **What it names gets linked.** A task or a document named by its id or by its exact title between quotes becomes a link when saved, just as if you had made it.
-- **It knows what to do when you say it in your own words.** With Tisty's skills on, “Pick up where we left off” or “Leave this ready for the next agent” is enough: the `tisty` skill tells it to start with `workspace_catch_up` and to leave the task up to date with `task_edit_steps` and a `task_note`. [[Hooks and skills|Hooks-and-Skills]] tells it.
+- **It knows what to do when you say it in your own words.** With Tisty's skills on, “Where were we?” or “Leave this ready for the next agent” is enough: the `tisty-catch-up` skill tells it to start with `workspace_catch_up`, and `tisty-handoff` to leave the task up to date with `task_edit_steps` and a `task_note`. [[Hooks and skills|Hooks-and-Skills]] tells it.
 
 ## Before you start
 
@@ -229,7 +229,7 @@ All 36 earlier single-purpose tool names map cleanly onto the 15 domain tools (`
 
 ## Good to know
 
-- **Agents without hooks.** Claude Desktop, DeepSeek Harness and the agents that only read Tisty's skills, like Kiro or Roo Code, run no hooks: they get only the question in the answers, and only when they call Tisty. Those that read Tisty's skills are still led by “Pick up where we left off” to `workspace_catch_up`.
+- **Agents without hooks.** Claude Desktop, DeepSeek Harness and the agents that only read Tisty's skills, like Kiro or Roo Code, run no hooks: they get only the question in the answers, and only when they call Tisty. Those that read Tisty's skills are still led by “Where were we?” to `workspace_catch_up`.
 - **With the Tisty plugin** in Claude Code, the plugin brings the hooks and the skills: the hooks row says **The Tisty plugin brings them** and Tisty does not copy its skills there. See [[Hooks and skills|Hooks-and-Skills]].
 - **Work that edits no files**, like planning or researching, is not seen by the end-of-turn hook: there the question in the answers remains.
 - **GitHub Copilot** may spend a premium request on the turn that is handed back.
