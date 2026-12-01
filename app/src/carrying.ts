@@ -17,6 +17,7 @@ import { lastingCause } from "./syncSaid";
 import { lookAgain } from "./syncSeen";
 
 const AFTER_A_CHANGE = 4_000;
+const AGENT_AT_MOST_EVERY = 30_000;
 const EVERY_SO_OFTEN = 15 * 60_000;
 const TAKING_LONG = 60_000;
 const A_GLANCE = 30_000;
@@ -52,6 +53,8 @@ export function carrying(
   let expire: ReturnType<typeof setTimeout> | undefined;
   let later: ReturnType<typeof setTimeout> | undefined;
   let astir: string | undefined;
+  let rungAt = 0;
+  let rungLater: ReturnType<typeof setTimeout> | undefined;
 
   const go = (way: Way): Promise<Carried | undefined> => {
     if (gone || folder === undefined) return Promise.resolve(undefined);
@@ -203,6 +206,15 @@ export function carrying(
       clearTimeout(soon);
       soon = setTimeout(() => go("push"), AFTER_A_CHANGE);
     },
+    rung() {
+      if (gone || rungLater !== undefined) return;
+      const wait = Math.max(AFTER_A_CHANGE, rungAt + AGENT_AT_MOST_EVERY - Date.now());
+      rungLater = setTimeout(() => {
+        rungLater = undefined;
+        rungAt = Date.now();
+        void go("push");
+      }, wait);
+    },
     recheck() {
       void lookAgain();
       void settings((was) => {
@@ -214,6 +226,7 @@ export function carrying(
       clearTimeout(soon);
       clearTimeout(expire);
       clearTimeout(later);
+      clearTimeout(rungLater);
       clearInterval(beat);
       clearInterval(glancing);
       void told.then((stop) => stop());

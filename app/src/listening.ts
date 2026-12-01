@@ -163,6 +163,7 @@ export function useListening({
     const stirred = listen("stirred", () =>
       round.current?.ask({ tasks: true, papers: true, fresh: true, seen: true }),
     );
+    const rung = listen("rung", () => carries.current?.rung());
     const landed = listen<string>("carried", (far) =>
       round.current?.ask({
         tasks: true,
@@ -183,11 +184,12 @@ export function useListening({
       caught.then((off) => off()).catch(() => {});
       jotted.then((off) => off()).catch(() => {});
       stirred.then((off) => off()).catch(() => {});
+      rung.then((off) => off()).catch(() => {});
       landed.then((off) => off()).catch(() => {});
       sound.then((off) => off()).catch(() => {});
       along.then((off) => off()).catch(() => {});
     };
-  }, [lookPapers, setLeaving, setAfoot, setOffering, setStarring, latest]);
+  }, [lookPapers, setLeaving, setAfoot, setOffering, setStarring, latest, carries]);
 
   const where = useRef(chosen);
   where.current = chosen;
