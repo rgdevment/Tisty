@@ -247,12 +247,12 @@ describe("Tisty's own skills", () => {
 
     expect(
       screen.getByText(
-        "Saving an idea when you ask: a few notes on Ideas, and a document when it already has a body.",
+        "Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its plan.",
       ),
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "What you did today, in a few lines by project. It only reads, unless you ask for the diary.",
+        "What you did today, in a few lines by project, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",
       ),
     ).toBeTruthy();
     expect(
@@ -308,7 +308,7 @@ describe("Tisty's own skills", () => {
     await openSkills();
     expect(
       screen.getByText(
-        "What you did today, in a few lines by project. It only reads, unless you ask for the diary.",
+        "What you did today, in a few lines by project, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",
       ),
     ).toBeTruthy();
     expect(screen.getByText("“What did I do today?”")).toBeTruthy();

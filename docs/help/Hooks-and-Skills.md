@@ -207,12 +207,12 @@ A skill is a folder with a `SKILL.md`: your agent always reads its description, 
 
 | Skill | What it teaches your agent | Ask your agent |
 | :-- | :-- | :-- |
-| `tisty-idea` | Saving an idea when you ask: a few notes on Ideas, and a document when it already has a body | “Save this idea” |
+| `tisty-idea` | Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its plan | “Save this idea” |
 | `tisty-plan` | Defining a project one question at a time, with every answer kept in its plan (a folder with an index document and its pages Decisions, Open questions, Options and Notes) | “Grill me on this” |
 | `tisty-task` | Turning a defined project into a document and a task with its parts, each naming the other | “Let's build it” |
 | `tisty-bug` | Filing a bug you ask for as a well-formed task, with what fails and how to see it. It never fixes it | “Log this bug” |
 | `tisty-report` | Writing up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
-| `tisty-daily` | What you did today, in a few lines by project. It only reads, unless you ask for the diary | “What did I do today?” |
+| `tisty-daily` | What you did today, in a few lines by project, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary | “What did I do today?” |
 | `tisty-handoff` | Leaving work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
 | `tisty-consolidate` | Putting one document back in order: a diagnosis first, and nothing deleted. Only when you name it | “/tisty-consolidate Budget 2027” |
 

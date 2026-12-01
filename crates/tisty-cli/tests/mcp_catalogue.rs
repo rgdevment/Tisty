@@ -237,10 +237,10 @@ fn the_index_names_the_five_newer_recipe_topics() {
 #[test]
 fn each_newer_recipe_topic_brings_its_own_key_rule() {
     for (topic, rule) in [
-        ("idea", "140 characters at most"),
+        ("idea", "never past 140"),
         ("grill", "Ask one question per message"),
         ("kickoff", "`parts`"),
-        ("daily", "Read other agents' transcripts"),
+        ("daily", "Read another harness's records"),
         ("compact", "`person_asked: true`"),
         ("bug", "no `priority`"),
         (
@@ -279,7 +279,7 @@ fn the_handoff_keeps_the_brief_in_a_task_and_ends_with_a_line_to_paste() {
     assert!(said.contains("brief in a task"), "{said}");
     assert!(said.contains("`task_create`"), "{said}");
     assert!(
-        said.contains("end with the line to paste in the other session"),
+        said.contains("last the line to paste in the other session"),
         "{said}"
     );
     for label in [

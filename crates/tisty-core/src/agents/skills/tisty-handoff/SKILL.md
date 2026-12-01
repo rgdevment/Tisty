@@ -12,9 +12,10 @@ It points at what exists and never copies it.
 
 Before any write, read the whole conversation, not only its last hour: the reason for a choice is often far back.
 
-- Write everything you leave in Tisty in the person's language, and quote what you rescue as it was said; the section names in the templates are shown in English and Spanish: use the person's.
+- Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
+- A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
 - Keep the person's own words where they said it well.
-- Write nothing that did not happen. No estimate, promise or cause is filled in.
+- Write nothing that did not happen. No estimate, promise or cause is filled in, and neither is a next step or a reason nobody gave: a decision with no reason said keeps «sin razón dicha» («no reason given»).
 - When you cannot tell which task this is, or whether something was decided, ask one question; never guess.
 - Leave out the story of the session, errors already solved and what is already written elsewhere.
 - You are done when the next agent can act from the first line of the state, and the person can tell in one minute what is done, what is left and what comes next.
@@ -23,34 +24,35 @@ What to look for, for a handoff:
 
 | Look for | Where it goes | It is noise when |
 | :-- | :-- | :-- |
-| Where it stands and the very next action | The state's first line | It needs two sentences: it is not one action yet |
+| Where it stands, and the next action when one was named or is the first unticked step | The state's first line | It needs two sentences: it is not one action yet. It is your idea of what to do next |
 | What holds now, with branch, commit and test result | `Done:` | It was undone later in the session |
 | What is still to do | `Left:`, and the unticked steps | It is already a step: do not say it twice |
 | A decision, and why | A `task_note`; one line under `Decided:` | It is already in a note or a document: point at it |
 | What was tried and failed, and why | A `task_note`; `Ruled out:` | It failed for a typo: nobody will try it again |
 | What blocks it | The first line, opening «Blocked:» | It was unblocked |
+| A step only the person can do | A task of theirs, by step 3 | You can do and check it yourself |
 | What the next agent must read before acting | `Read:`, by exact title and heading | It is nice to know, not needed for the next step |
 | A decision that will matter after this task closes | The document on its subject | It only matters to this task |
-| Keys, passwords, tokens, personal data | Nowhere | — |
 
 ## Steps
 
-1. **Find the task.** `workspace_read` the task you are on; when it is not plain which, `workspace_search`, and ask the person if several fit.
-2. **Note what changes something.** `task_note` (`action: "add"`), one per decision, thing ruled out or block, each with its why. When it undoes an agent's earlier note, name that note in `replaces`. Notes go before the state, so the state stays the newest word on the task.
-3. **Write the state.** Leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. Write that `state` whole over the last, in the shape of template A; `"set_state"` is for when no step was finished.
-4. **Make it a brief.** Work for another session is a brief in a task: the one you are on when it is that work; else `task_create` with `for: "agent"` in its list, with what to read first, its steps and what done looks like (template B).
-5. **Resolve it when it is done.** If every step is ticked and the work holds, `task_resolve` (`outcome: "done"`) with the proof: branch, commit, how you checked.
-6. **Keep the lasting decisions.** A decision that outlasts the task goes in the document on its subject with `doc_edit` (`mode: "patch"`): dated, with its why, under the heading it belongs to. When the project has a plan, it is a row of «Decisiones · X» first and then its line in the design document. One it replaces is struck through with the day it fell, never erased. With no document on the subject, keep it in the state and tell the person, rather than starting one.
-7. **Tell the person** in a few lines what you left, by title, and end with the line to paste in the other session (template C). Change nothing else.
+1. **Find the task.** `workspace_read` the task you are on; when it is not plain which, `workspace_search`, and ask the person if several fit. When the session worked on several, each one that had work gets its notes, its state and its line to paste; one that only got stuck gets its «Blocked:» first line. On your own, before you stop or compact, only when work under way is not in Tisty yet.
+2. **Note what changes something.** `task_note` (`action: "add"`), one per decision, block or thing ruled out, each with the why that was given, never one you supply; things ruled out for the same reason share one. When it undoes an agent's earlier note, name that note in `replaces`. Notes go before the state, so the state stays the newest word on the task.
+3. **Hand over what is only theirs.** An open step of your task that only the person can do (paying, signing, publishing, trying it by hand, deciding) leaves it in a call of its own: `task_edit_steps` (`action: "remove"`, `to_person: true`) with those steps, word for word. Tisty keeps them in a task of theirs.
+4. **Write the state.** Leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. Write that `state` whole over the last, in the shape of template A; `"set_state"` is for when no step was finished.
+5. **Make it a brief.** Work for another session is a brief in a task: the one you are on when it is that work; else `task_create` with `for: "agent"` in its list, with what to read first, its steps and what done looks like (template B).
+6. **Resolve it when it is done.** If every step is ticked and the work holds, `task_resolve` (`outcome: "done"`) with the proof: branch, commit, how you checked.
+7. **Keep the lasting decisions.** A decision that outlasts the task goes in the document on its subject: `doc_edit` (`mode: "patch"`, `old` the exact line it goes after, `content` that line and the new one), dated, with its why, under the heading it belongs to. When the project has a plan, it is a row of «Decisiones · X» first (`doc_edit_table`, `action: "add_row"`, `values` by column title) and then its line in the design document. One it replaces is struck through with the day it fell, never erased. With no document on the subject, keep it in the state and tell the person, rather than starting one.
+8. **Tell the person** in a few lines what you left, by title: the next step, what is now theirs to do, and last the line to paste in the other session (template C). Change nothing else.
 
 ## What it leaves
 
 ### A. The state
 
-Plain lines, one key each, about 800 characters in all. Only the first line shows on the task's card and in `workspace_catch_up`, cut at 200 characters. Labels go in the person's language; these are the Spanish ones.
+Plain lines, one key each, 900 characters at most in all. Only the first line shows on the task's card and in `workspace_catch_up`, cut at 200 characters. These are the Spanish labels.
 
 ```markdown
-Ahora: <where it stands, a few words> · Sigue: <the next step, one action>
+Ahora: <where it stands, a few words> · Sigue: <the step the person named, else the first unticked step that still holds, in its words>
 Hecho: <what holds now>; rama `<branch>`, commit `<hash>`; <the check and its result>
 Falta: <what is still to do>
 Decidido: <a decision in force, one line>; nota del <YYYY-MM-DD>
@@ -58,7 +60,13 @@ Descartado: <what was tried>, <why not>
 Leer: "<Document title>" § <heading>, <when to follow it: antes de …>
 ```
 
-English labels: `Now:` · `Next:`, `Done:`, `Left:`, `Decided:`, `Ruled out:`, `Read:`. A blocked task opens its first line with «Blocked:», «Bloqueada:» or «Bloqueado:» and why: that is how Tisty tells it is blocked. Order the lines as the next agent needs them and drop a key with nothing to say. When the person named a next step other than the first unticked one, theirs is `Next:`, and `Left:` names the step that waits and that they said so; the steps are neither reordered nor ticked to match. A document is named by its exact title in quotes, which Tisty links.
+English labels: `Now:` · `Next:`, `Done:`, `Left:`, `Decided:`, `Ruled out:`, `Read:`.
+
+- A blocked task opens its first line with «Blocked:», «Bloqueada:» or «Bloqueado:» and why. Tisty reads only those three, so in any other language it is «Blocked:».
+- Order the lines as the next agent needs them and drop a key with nothing to say.
+- `Next:` is what the next agent does, and it is never yours to make up: the step the person named, else the first unticked step that still holds, in the words it has; a step this session made obsolete is not it. With neither, the first line is `Now:` alone, and step 8 tells the person that no next step was said. What waits on the person goes in `Left:`. When the person named a next step other than the first unticked one, theirs is `Next:`, and `Left:` names the step that waits and that they said so. When they said two different next things, ask which.
+- A step a decision made false is named in `Left:` with what holds now. The steps are neither reordered nor ticked to match.
+- A document is named by its exact title in quotes, which Tisty links.
 
 ### B. A brief for another agent, when a new task is needed
 
@@ -84,10 +92,11 @@ Está hecha cuando <the check that proves it>.
 
 ### C. The line to paste
 
-The one place an id goes, since the other session needs it to find the task in one call.
+The one place an id goes, since the other session needs it to find the task in one call. It goes in the person's language; the tool's name and the id stay as they are.
 
 ```text
 Retoma la tarea de Tisty "<its title>", de la lista <its list>, id <task id>: léela con workspace_read y sigue desde su estado.
+Pick up the Tisty task "<its title>", in the list <its list>, id <task id>: read it with workspace_read and go on from its state.
 ```
 
 ## A short example
@@ -98,12 +107,12 @@ After a long session on «Etapa 1 · Inventario y escaneo», the note:
 Descartado: escanear con `BarcodeDetector`. El Safari del iPhone no lo trae y dos de los cuatro teléfonos son iPhone. Se escanea con ZXing.
 ```
 
-And the state:
+Its sixth step, «Probarlo en los cuatro teléfonos de la casa», is the person's: it left the task by step 3. And the state:
 
 ```markdown
 Ahora: escaneo y movimientos andan, 3 de 5 pasos · Sigue: hacer pasar el test `cola-offline`
 Hecho: API de movimientos; rama `feat/inventario`, commit `a41c9e2`; `npm test` pasa 18 de 20
-Falta: la cola sin señal y el alta sin código
+Falta: la cola sin señal y el alta sin código; la prueba en los teléfonos pasó a una tarea de la persona
 Decidido: se escanea con ZXing; nota del 2026-11-12
 Leer: "Despensa: diseño" § Arquitectura, antes de tocar la cola
 ```
@@ -111,10 +120,12 @@ Leer: "Despensa: diseño" § Arquitectura, antes de tocar la cola
 ## Named failures
 
 - **The diary.** The state tells the session in order. The tell: «first», «then», «after that».
-- **The copy.** A passage of a document or a note pasted into the state. The tell: the state is past 800 characters.
+- **The copy.** A passage of a document or a note pasted into the state. The tell: the state is past 900 characters.
 - **The vague next.** «Continue the work», «keep going». The tell: the next step has no object.
-- **The lost why.** A decision with no reason. The tell: `Decided:` with no note or document behind it.
+- **The invented next.** A next step, or the why of a block or a decision, that nobody said. The tell: it is neither a step of the task nor a sentence you can point to in the conversation.
+- **The lost why.** A decision whose reason was given and is not kept. The tell: `Decided:` with no note or document behind it.
 - **The stale state.** Something undone later still reads as done. The tell: `Done:` and `Left:` name the same thing.
+- **The stuck step.** A step only the person can do left on the agent's task. The tell: the task can never be resolved by an agent.
 - **The loose file.** A handoff written to disk. The tell: you are about to create a `.md`.
 
 ## Never

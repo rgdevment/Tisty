@@ -765,7 +765,9 @@ Tisty ships eight skills that teach your agents to work with it: `tisty-idea`,
 `tisty-handoff` and `tisty-consolidate`. They live inside the app, not in
 your store: they never sync, never go into a backup, a parcel or your cloud,
 and no agent can name or change them through the MCP. Only the text built into
-the release you installed is written.
+the release you installed is written. `tisty-daily` asks your agent to read its
+own session records of today, on this computer, to tell you what you worked on:
+they stay where your agent keeps them, and Tisty never reads them.
 
 - **They have their own yes, on this computer.** Settings › Agents › Connected
   shows them in a row of their own, and **Turn on here** is that yes; so are

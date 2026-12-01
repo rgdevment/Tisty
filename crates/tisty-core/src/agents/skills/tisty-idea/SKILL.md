@@ -5,137 +5,131 @@ description: 'Use only when the person explicitly asks to save an idea; never on
 
 # Tisty idea
 
-Saves an idea the person asked you to keep: its few defining phrases on Tisty's Ideas sheet and, when it already has a body, a short document on it.
-The value is in the choosing: what you keep is what they meant, in their words, and nothing they did not say.
+Saves an idea the person asked you to keep as one sticky note on Tisty's Ideas sheet: a short name that brings it back, and at most a few words after it.
+An idea carries no context yet: the sheet holds only what makes them remember it. What was said around it stays off the sheet, and it is the person who decides whether it is kept apart.
 
 ## Read the conversation first
 
-Before any write, read the whole conversation, not only its last message.
+Before any write, read the whole conversation, not only its last message: the name is often a phrase they let drop early.
 
-- Write everything you leave in Tisty in the person's language, and quote what you rescue as it was said; the section names in the templates are shown in English and Spanish: use the person's.
-- Keep the person's own words where they said it well: quoted, or marked with a pen.
-- Write nothing they did not say. No date, number, owner or reason is filled in.
-- When something this skill needs is missing, ask one question; never guess.
-- Leave out the chatter, what was repeated, and what was dropped without teaching anything.
-- You are done when the person can tell in one minute, without the chat, what it is, what is open and what comes next.
+- Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
+- A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
+- Keep the person's own words: the name is made of words they said, never of a summary of yours.
+- Write nothing they did not say: no number, owner, reason or date of something that happened is filled in. The one date you supply is today's, for the day you write a line: a history line, a dated row or note.
+- When you cannot tell which idea they mean, ask one question; never guess. The name itself needs no question: write it and say it, so they can change it.
+- Leave out everything else: the problem, for whom, the steps, the figures, the doubts. None of it goes on the sheet.
+- You are done when the person, reading the note in a month, knows at once which idea it was.
 
 What to look for, for an idea:
 
-| Look for | Keep it as | It is noise when |
+| Look for | Keep it as | It is not the idea when |
 | :-- | :-- | :-- |
-| The phrase that names the idea | The first note, «Its name: what it is» | It only restates the title |
-| The problem, as they lived it | One note, in their words | It is a complaint with no link to the idea |
-| For whom | One note | Nobody said it: ask, it shapes everything |
-| A first step they named | One note | You thought of it, not them |
-| Concrete numbers and cases | The document, folded | They are guesses |
-| A doubt they voiced | A note, and an open question | They answered it later in the chat |
-| A choice already made | The gist, marked with a pen | It was only one option among several |
+| The name they gave it, or the phrase of theirs that sticks | The note: two to six words that call it up | It explains instead of naming, or it opens with the kind of thing it is and for whom («Curso de…», «Junta de…», «App para…») |
+| The few words that say what it is about | After the name and a colon, only when the name alone would not bring it back | It is a sentence with a subject and a verb |
+| Several ideas they asked you to keep | One note each | They are parts of one idea |
+| Figures, cases, names, doubts, a first step | Nowhere on the sheet: step 4 names them and offers to keep them apart | Nothing was said around the idea: then nothing is offered |
+
+This is an idea, and this is not:
+
+| An idea | Not an idea, and why |
+| :-- | :-- |
+| «Ayuda al barrio: arreglemos tu bici» | «Curso de arreglo de bicicletas para mi barrio»: it describes a course, it names nothing |
+| «Pedalear juntos» | «Junta de aficionados a las bicicletas: pedalear juntos»: it files the idea under its kind, and the phrase that brings it back was left after the colon |
+| «Despensa a la vista» | «Una app para saber qué hay en la despensa sin abrirla, escaneando códigos»: a summary |
+| «Cobrar sin perseguir: recordatorios por WhatsApp» | «Idea: mejorar los cobros»: a label that would fit any idea |
 
 ## Steps
 
 1. **Find the sheet.** `workspace_catch_up` names Ideas. With no sheet yet, make it as `workspace_guide` (`kind: "rules"`, `topic: "ideas"`) says. Done when you hold the sheet's id.
 2. **See whether it already lives somewhere.** `workspace_search` its subject; it covers the archive too when `scope` is left out.
    - Already on the sheet: jot nothing; say so.
-   - Its subject has a plan: add it to that plan's «Notas · X» page as a dated line (`doc_edit`, `mode: "append"`), or to «Preguntas abiertas · X» when it is a doubt.
+   - Its subject has a plan: there it is context, so it goes whole. Read its «Notas · X» and «Preguntas abiertas · X», then add to «Notas · X» one dated line per fact, a sentence each, in the form its lines have (`doc_edit`, `mode: "append"`). Only a doubt the person voiced and the plan does not ask yet becomes a box in «Preguntas abiertas · X», in their words.
    - Its subject has a document: append it there as a sticky note of its own (template C).
-   - In those cases nothing goes on the sheet: say where it went and why, and stop.
-3. **Jot it.** One `doc_edit` (`mode: "append"`) on the sheet: 1 to 7 notes, one per list item, 140 characters at most each, plain (template A). One note when the idea is one thought; more only when each says something the others do not.
-4. **Give it a document only when it has a body:** a shape, several choices made, or more than seven notes would hold. `doc_create` «Idea: its name» in the folder of its subject (ask when none fits, and make it with `doc_organize`, `action: "create_folder"`, once they agree), in the shape of template B.
-5. **Tell the person** in a line or two what you jotted and where, each thing named by its title. Say what comes next: «help me define this» plans it (`tisty-plan`), «let's build it» files it (`tisty-task`).
+   - In those cases nothing goes on the sheet: say where it went and why, that «help me define this» goes on with it, and stop.
+3. **Jot it.** One `doc_edit` (`mode: "append"`) on the sheet: one list item per idea, plain (template A). Under 80 characters as a rule, and never past 140, which Tisty refuses.
+4. **Tell the person** the note as you wrote it, so they can change the name. When something was said around the idea, name in one line what stays out of the sheet, say that it lives only in this chat, and ask once whether to keep it: «Las cifras y lo del papá del Nico no van en la hoja y hoy quedan solo en este chat. ¿Te los guardo en un documento "Idea: …"?» Their no, or no answer, is the end of it: you asked, and it is their call. Say what comes next: «help me define this» plans it (`tisty-plan`), «let's build it» files it (`tisty-task`).
+5. **Only on their yes, or when they ask to keep the detail too,** give it a document (template B): `workspace_read` the sheet for the date, minute and colour the note got, then `doc_create` «Idea: its name» in the folder of its subject (ask when none fits, and make it with `doc_organize`, `action: "create_folder"`, once they agree). Never without their yes.
 
 ## What it leaves
 
 ### A. On the Ideas sheet
 
-Plain items. Tisty dates each one and gives it its colour; you write no heading, no `[!IDEA]` line, no pen and no link.
+One plain item per idea. Tisty dates it and gives it its colour; you write no heading, no `[!IDEA]` line, no pen, no link, no second line and no list under it.
 
 ```markdown
-- <Name>: <what it is, in their words>
-- <The problem, as they said it>
-- <For whom>
-- <A first step they named>
-- <A doubt they voiced>
+- <Name>
+- <Name>: <a few words on what it is about>
 ```
 
-### B. The document «Idea: <name>»
+### B. The document «Idea: <name>», only when asked
 
-Headings in the person's language; the Spanish names are given in «».
+It holds what they said around the idea, as they said it, and nothing else. The Spanish headings are given in «».
 
-````markdown
+```markdown
 ---
 tags: [<the project's one tag>]
 ---
 # Idea: <name>
 
 > [!IDEA] <YYYY-MM-DD HH:MM> · <colour>
-> <The idea in one line.>
+> <The note, as it is on the sheet.>
 
 ## The gist («Lo esencial»)
 
 <Two to four one-line paragraphs. Their two or three defining phrases marked ==like this==, and no more.>
 
-```mermaid
-flowchart LR
-  A[<only when a flow is easier seen than told>] --> B[<…>]
-```
-
-## Why it matters («Por qué importa»)
-
 - **For whom:** <…>
-- **What changes:** <…>
+- **A first step they named:** <…>
 
-:::details <What is long: a case, a transcript, a first sketch>
+:::details <The figures, a case, the names they weighed>
 
-<Their numbers and examples, as they gave them.>
+<Each as they gave it: «25 lucas en el extractor y el chequeador de cadena».>
 
 :::
 
 ## Open questions («Preguntas abiertas»)
 
-- [ ] <One question per box, the one that blocks most first>
-````
+- [ ] <One question per box, in their words, the one that blocks most first>
+```
 
-The `tags:` block is the first thing in `body`, before the title; it is the tag the plan and the tasks will carry. The sticky note takes the date, minute and colour its first note got on the sheet, so read the sheet back after step 3. Its colour is one of `pink`, `coral`, `orange`, `yellow`, `lime`, `green`, `teal`, `cyan`, `blue`, `lavender`, `violet`, `magenta`.
+The `tags:` block is the first thing in `body`, before the title; it is the tag the plan and the tasks will carry. A part with nothing to hold is left out. The colour is one of `pink`, `coral`, `orange`, `yellow`, `lime`, `green`, `teal`, `cyan`, `blue`, `lavender`, `violet`, `magenta`.
 
 ### C. A sticky note in a document that already covers the subject
 
-Appended alone, in its own paragraph:
+Appended alone, in its own paragraph, dated with the minute you write it:
 
 ```markdown
 > [!IDEA] <YYYY-MM-DD HH:MM> · <colour> · right
-> <The idea in one line.>
+> <Name>: <a few words on what it is about>
 ```
 
 ## A short example
 
-The person: «Anota esta idea: una app para saber qué hay en la despensa de la casa sin abrirla. Compramos repetido y se nos vence lo del fondo. Escanear el código de barras al guardar y al gastar. No sé qué hacer con lo que no tiene código, como la fruta.»
-
-You ask one thing, because it is missing and it matters: «¿Para quién es: solo tú o toda la casa?» — «Los cuatro de la casa, cada uno desde su teléfono.»
+The person, after a long talk about the bikes rusting in the neighbours' yards, the 25 lucas the tools cost, and whether Nico's father would teach: «Guarda la idea de la bici. Sería algo como ayudar al barrio, que la gente traiga su bici y la arreglemos juntos.»
 
 ```markdown
-- Despensa: saber qué hay en la despensa de la casa sin abrirla
-- El problema: compramos repetido y se nos vence lo del fondo
-- Para quién: los cuatro de la casa, cada uno desde su teléfono
-- Primer paso: escanear el código de barras al guardar y al gastar
-- Duda: ¿qué se hace con lo que no tiene código, como la fruta?
+- Ayuda al barrio: arreglemos tu bici
 ```
 
-Then: «Anoté "Despensa" en Ideas, en cinco notas. Cuando quieras definirla, dime "ayúdame a definir esto".»
+Then: «Anoté "Ayuda al barrio: arreglemos tu bici" en Ideas; cámbiale el nombre si quieres. Las 25 lucas y lo del papá del Nico no van en la hoja y hoy quedan solo en este chat. ¿Te los guardo en un documento "Idea: Ayuda al barrio"?» On «sí», step 5; on «no», nothing more is written.
 
 ## Named failures
 
-- **The helpful extra.** You add a benefit, a feature or a step they never said. The tell: a note you cannot point to in the conversation.
-- **The summary.** Their sharp phrase became your bland one. The tell: none of their words survive in the notes.
-- **The padded sheet.** Seven notes for a one-line thought. The tell: two notes say the same thing.
-- **The early answer.** A doubt they left open comes back answered. The tell: an open question with no question mark.
+- **The sentence.** The note explains the idea instead of naming it. The tell: it has a verb and reads like the first line of a document.
+- **The summary.** The talk came back condensed into notes. The tell: more than one note for one idea, or a note with a figure in it.
+- **The label.** A name so plain it fits any idea. The tell: it would not bring this one back in a month.
+- **The catalogue entry.** The note says what kind of thing it is and for whom, and the phrase that sticks comes last or not at all. The tell: its first word is «curso», «junta», «taller», «app» or «idea», or it has «de … para …» in it.
+- **The helpful extra.** A benefit, a feature or a step they never said. The tell: words in the note you cannot point to in the conversation.
+- **The silent loss.** Figures and cases left out and never mentioned, or mentioned and never offered a place. The tell: step 4 did not name them, or did not ask.
 - **The second copy.** The idea was already on the sheet or in its plan. The tell: you skipped step 2.
 
 ## Never
 
 - Jot an idea nobody asked you to keep.
-- Write a heading, a `[!IDEA]` line, a pen or a link on the sheet.
-- Go past 140 characters in a note: a longer thought belongs in the document.
-- Turn the idea into a task or a plan here: that is the person's next word.
+- Write a heading, a `[!IDEA]` line, a pen, a link or a list on the sheet.
+- Put context on the sheet: the problem, the figures, the steps.
+- Go past 140 characters in a note.
+- Start the «Idea: …» document, a task or a plan on your own: each is the person's next word, and the document needs their yes.
 - Leave the idea in a loose file or only in the chat.
 
 ## If Tisty's tools are missing
