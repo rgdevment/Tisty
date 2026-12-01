@@ -927,7 +927,10 @@ happens on its own:
   agent does and where; they do not read the conversation or keep what it does,
   and they only leave marks. After a terminal command, they look only at
   whether it was a `git push`, `gh pr create` or `gh pr merge`, to ask the agent
-  what it finished; of the command nothing is kept but that mark. The marks
+  what it finished; of the command nothing is kept but that mark. When a
+  session starts, they also look at the git state of the agent's folder: its
+  branch and how many files are uncommitted or commits not pushed, which they
+  tell the agent and do not keep. The marks
   are deleted once seven days have passed, when a session starts. What they
   hand the agent, such as the titles of your open tasks, goes where that agent
   goes.

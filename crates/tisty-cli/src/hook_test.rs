@@ -1183,3 +1183,118 @@ fn a_push_asked_about_asks_again_for_a_push_in_the_next_turn_after_a_stop() {
         json!({ "context": crate::mcp::PUBLISHED_ASK })
     );
 }
+
+fn a_repo() -> tempfile::TempDir {
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::create_dir(tmp.path().join(".git")).unwrap();
+    tmp
+}
+
+fn folder_marks(home: &Home, repo: &std::path::Path) -> crate::hook::marks::Marks {
+    let key = places::of(repo.to_str().unwrap()).folder.unwrap();
+    Session::of(home.paths.cache(), &key).marks()
+}
+
+#[test]
+fn an_edit_leaves_the_mark_under_the_folder_too() {
+    let home = home(LET_IN);
+    let repo = a_repo();
+    let heard = json!({ "session_id": "s1", "cwd": repo.path().to_str().unwrap() });
+
+    assert_eq!(said(&home, "edit", heard, 77), None);
+
+    assert_eq!(
+        Session::of(home.paths.cache(), "s1").marks().edited,
+        Some(77)
+    );
+    assert_eq!(folder_marks(&home, repo.path()).edited, Some(77));
+}
+
+#[test]
+fn an_edit_through_a_tool_leaves_the_mark_under_the_folder_too() {
+    let home = home(LET_IN);
+    let repo = a_repo();
+    let heard = json!({
+        "session_id": "s1",
+        "tool_name": "Edit",
+        "cwd": repo.path().to_str().unwrap(),
+    });
+
+    assert_eq!(said(&home, "tool", heard, 55), None);
+
+    assert_eq!(folder_marks(&home, repo.path()).edited, Some(55));
+}
+
+#[test]
+fn a_cwd_that_is_no_repo_leaves_the_mark_under_the_session_only() {
+    let home = home(LET_IN);
+    let plain = tempfile::tempdir().unwrap();
+    let heard = json!({ "session_id": "s1", "cwd": plain.path().to_str().unwrap() });
+
+    assert_eq!(said(&home, "edit", heard, 88), None);
+
+    assert_eq!(
+        Session::of(home.paths.cache(), "s1").marks().edited,
+        Some(88)
+    );
+    assert!(!home.paths.cache().join("turns").join("folder").exists());
+}
+
+#[test]
+fn another_session_in_the_same_folder_sees_the_edit_as_ours_here() {
+    let home = home(LET_IN);
+    let repo = a_repo();
+    let cwd = repo.path().to_str().unwrap();
+    let at = 1_700_000_000_000_000_000_i128;
+    assert_eq!(
+        said(&home, "edit", json!({ "session_id": "s1", "cwd": cwd }), at),
+        None
+    );
+
+    let other = ours(&home.paths, &Session::of(home.paths.cache(), "s2"), cwd);
+
+    assert_eq!(other.edited_here, jiff::Timestamp::from_nanosecond(at).ok());
+}
+
+#[test]
+fn a_session_with_no_edits_has_none_here() {
+    let home = home(LET_IN);
+    let repo = a_repo();
+
+    let none = ours(
+        &home.paths,
+        &Session::of(home.paths.cache(), "s9"),
+        repo.path().to_str().unwrap(),
+    );
+
+    assert_eq!(none.edited_here, None);
+    assert_eq!(none.git, None);
+}
+
+#[test]
+fn the_newer_of_the_session_and_the_folder_edit_wins() {
+    let home = home(LET_IN);
+    let repo = a_repo();
+    let cwd = repo.path().to_str().unwrap();
+    let older = 1_700_000_000_000_000_000_i128;
+    let newer = older + 5_000_000_000;
+    said(
+        &home,
+        "edit",
+        json!({ "session_id": "s2", "cwd": cwd }),
+        older,
+    );
+    said(
+        &home,
+        "edit",
+        json!({ "session_id": "s1", "cwd": cwd }),
+        newer,
+    );
+
+    let seen = ours(&home.paths, &Session::of(home.paths.cache(), "s2"), cwd);
+
+    assert_eq!(
+        seen.edited_here,
+        jiff::Timestamp::from_nanosecond(newer).ok()
+    );
+}

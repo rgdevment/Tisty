@@ -1,0 +1,289 @@
+use super::*;
+
+const OID: &str = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+
+fn header(branch: &str, upstream: Option<&str>, ab: Option<&str>) -> String {
+    let mut said = format!("# branch.oid {OID}\n# branch.head {branch}\n");
+    if let Some(upstream) = upstream {
+        said.push_str(&format!("# branch.upstream {upstream}\n"));
+    }
+    if let Some(ab) = ab {
+        said.push_str(&format!("# branch.ab {ab}\n"));
+    }
+    said
+}
+
+fn said_of(text: &str) -> String {
+    read(text).unwrap().said()
+}
+
+#[test]
+fn a_clean_branch_in_step_with_its_upstream_says_nothing_to_push() {
+    let text = header("feat/x", Some("origin/feat/x"), Some("+0 -0"));
+    assert_eq!(
+        said_of(&text),
+        "Git in this folder now: feat/x at a1b2c3d, nothing uncommitted, nothing to push."
+    );
+}
+
+#[test]
+fn the_commit_is_cut_to_seven_characters() {
+    let tree = read(&header("main", Some("origin/main"), Some("+0 -0"))).unwrap();
+    assert_eq!(tree.commit.as_deref(), Some("a1b2c3d"));
+    assert_eq!(tree.branch.as_deref(), Some("main"));
+    assert_eq!(tree.upstream.as_deref(), Some("origin/main"));
+    assert!(tree.tracked);
+}
+
+#[test]
+fn commits_not_pushed_and_commits_behind_are_counted() {
+    let text = header("feat/x", Some("origin/feat/x"), Some("+1 -3"));
+    assert_eq!(
+        said_of(&text),
+        "Git in this folder now: feat/x at a1b2c3d, nothing uncommitted, 1 commit not pushed, 3 behind upstream at last fetch."
+    );
+}
+
+#[test]
+fn several_commits_not_pushed_are_said_in_the_plural() {
+    let text = header("feat/x", Some("origin/feat/x"), Some("+4 -0"));
+    assert!(said_of(&text).ends_with("nothing uncommitted, 4 commits not pushed."));
+}
+
+#[test]
+fn only_behind_is_said_alone() {
+    let text = header("feat/x", Some("origin/feat/x"), Some("+0 -2"));
+    assert!(said_of(&text).ends_with("nothing uncommitted, 2 behind upstream at last fetch."));
+}
+
+#[test]
+fn a_branch_with_no_upstream_says_pushed_or_not_is_unknown() {
+    let text = header("feat/x", None, None);
+    assert_eq!(
+        said_of(&text),
+        "Git in this folder now: feat/x at a1b2c3d, nothing uncommitted, no upstream set, so pushed or not is unknown."
+    );
+}
+
+#[test]
+fn an_upstream_that_is_gone_says_so() {
+    let text = header("feat/x", Some("origin/feat/x"), None);
+    assert!(said_of(&text).ends_with("nothing uncommitted, its upstream is gone."));
+}
+
+#[test]
+fn a_detached_head_has_no_upstream_segment() {
+    let text = header("(detached)", None, None);
+    assert_eq!(
+        said_of(&text),
+        "Git in this folder now: detached at a1b2c3d, nothing uncommitted."
+    );
+}
+
+#[test]
+fn a_repo_with_no_commits_yet_has_no_upstream_segment() {
+    let text = "# branch.oid (initial)\n# branch.head main\n";
+    let tree = read(text).unwrap();
+    assert_eq!(tree.commit, None);
+    assert_eq!(
+        tree.said(),
+        "Git in this folder now: main, no commits yet, nothing uncommitted."
+    );
+}
+
+#[test]
+fn no_branch_and_no_commit_says_no_commits_yet() {
+    let text = "# branch.oid (initial)\n# branch.head (detached)\n";
+    assert_eq!(
+        said_of(text),
+        "Git in this folder now: no commits yet, nothing uncommitted."
+    );
+}
+
+#[test]
+fn changed_renamed_untracked_and_unmerged_files_are_all_counted() {
+    let mut text = header("feat/x", Some("origin/feat/x"), Some("+0 -0"));
+    text.push_str("1 .M N... 100644 100644 100644 aaa bbb src/a.rs\n");
+    text.push_str("2 R. N... 100644 100644 100644 aaa bbb R100 src/b.rs\tsrc/c.rs\n");
+    text.push_str("u UU N... 100644 100644 100644 100644 aaa bbb ccc src/d.rs\n");
+    text.push_str("? notes.txt\n");
+    text.push_str("! ignored.log\n");
+    let tree = read(&text).unwrap();
+    assert_eq!(tree.uncommitted, 4);
+    assert!(tree.said().contains("4 files uncommitted"));
+}
+
+#[test]
+fn one_file_uncommitted_is_said_in_the_singular() {
+    let mut text = header("feat/x", Some("origin/feat/x"), Some("+0 -0"));
+    text.push_str("? notes.txt\n");
+    assert!(said_of(&text).contains("1 file uncommitted"));
+}
+
+#[test]
+fn a_branch_name_over_forty_eight_characters_is_clipped_with_an_ellipsis() {
+    let long = "a".repeat(60);
+    let text = header(&long, Some("origin/x"), Some("+0 -0"));
+    let said = said_of(&text);
+    let clipped = format!("{}…", "a".repeat(48));
+    assert!(said.contains(&format!("{clipped} at a1b2c3d")), "{said}");
+    assert!(!said.contains(&"a".repeat(49)), "{said}");
+}
+
+#[test]
+fn a_branch_of_exactly_forty_eight_characters_is_not_clipped() {
+    let exact = "b".repeat(48);
+    let text = header(&exact, Some("origin/x"), Some("+0 -0"));
+    let said = said_of(&text);
+    assert!(said.contains(&format!("{exact} at ")), "{said}");
+    assert!(!said.contains('…'), "{said}");
+}
+
+#[test]
+fn a_branch_of_wide_characters_is_clipped_on_a_character_boundary() {
+    let long = "ñ".repeat(60);
+    let text = header(&long, None, None);
+    let said = said_of(&text);
+    assert!(said.contains(&format!("{}…", "ñ".repeat(48))), "{said}");
+}
+
+#[test]
+fn garbage_or_empty_input_reads_as_nothing() {
+    assert_eq!(read(""), None);
+    assert_eq!(read("fatal: not a git repository\n"), None);
+    assert_eq!(
+        read("1 .M N... 100644 100644 100644 aaa bbb src/a.rs\n"),
+        None
+    );
+    assert_eq!(read("# branch.head main\n"), None);
+}
+
+#[test]
+fn an_empty_folder_name_reads_as_nothing() {
+    assert_eq!(here(""), None);
+    assert_eq!(here("   "), None);
+}
+
+#[test]
+fn a_folder_that_does_not_exist_reads_as_nothing() {
+    let tmp = tempfile::tempdir().unwrap();
+    assert_eq!(here(tmp.path().join("nope").to_str().unwrap()), None);
+}
+
+fn git_exists() -> bool {
+    Command::new("git")
+        .arg("--version")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|one| one.success())
+}
+
+fn git(at: &Path, args: &[&str]) {
+    let done = Command::new("git")
+        .args(["-c", "user.name=T", "-c", "user.email=t@example.com"])
+        .args([
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "init.defaultBranch=main",
+        ])
+        .args(args)
+        .current_dir(at)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .unwrap();
+    assert!(done.success(), "git {args:?}");
+}
+
+fn committed(at: &Path) {
+    git(at, &["init"]);
+    std::fs::write(at.join("a.txt"), "a").unwrap();
+    git(at, &["add", "."]);
+    git(at, &["commit", "-m", "first"]);
+}
+
+#[test]
+fn a_folder_that_is_not_a_repo_reads_as_nothing() {
+    if !git_exists() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    assert_eq!(here(tmp.path().to_str().unwrap()), None);
+}
+
+#[test]
+fn a_fresh_repo_with_no_commits_reads_as_no_commits_yet() {
+    if !git_exists() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    git(tmp.path(), &["init"]);
+    let tree = here(tmp.path().to_str().unwrap()).unwrap();
+    assert_eq!(tree.commit, None);
+    assert_eq!(tree.branch.as_deref(), Some("main"));
+    assert_eq!(
+        tree.said(),
+        "Git in this folder now: main, no commits yet, nothing uncommitted."
+    );
+}
+
+#[test]
+fn a_clean_repo_with_a_commit_and_no_upstream_reads_so() {
+    if !git_exists() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    committed(tmp.path());
+    let said = here(tmp.path().to_str().unwrap()).unwrap().said();
+    assert!(
+        said.starts_with("Git in this folder now: main at "),
+        "{said}"
+    );
+    assert!(
+        said.ends_with("nothing uncommitted, no upstream set, so pushed or not is unknown."),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_dirty_repo_counts_its_changed_and_untracked_files() {
+    if !git_exists() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    committed(tmp.path());
+    std::fs::write(tmp.path().join("a.txt"), "changed").unwrap();
+    std::fs::write(tmp.path().join("b.txt"), "new").unwrap();
+    let tree = here(tmp.path().to_str().unwrap()).unwrap();
+    assert_eq!(tree.uncommitted, 2);
+    assert!(tree.said().contains("2 files uncommitted"));
+}
+
+#[test]
+fn a_repo_that_configures_an_fsmonitor_command_never_runs_it() {
+    if !git_exists() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path().join("repo");
+    std::fs::create_dir(&repo).unwrap();
+    committed(&repo);
+    let marker = tmp.path().join("ran.txt");
+    let command = format!(
+        "echo x > \"{}\"",
+        marker.display().to_string().replace('\\', "/")
+    );
+    git(&repo, &["config", "core.fsmonitor", &command]);
+    git(&repo, &["status"]);
+    if !marker.exists() {
+        return;
+    }
+    std::fs::remove_file(&marker).unwrap();
+
+    let tree = here(repo.to_str().unwrap());
+
+    assert!(tree.is_some());
+    assert!(!marker.exists());
+}

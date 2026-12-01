@@ -30,12 +30,13 @@ Mario works with Claude Code on the task «Payments through the new gateway», i
 
 ### 1. It starts knowing where things stand
 
-With the hooks, each session starts with the last open tasks that same agent wrote on this computer, how many steps they have and the next one, without the agent having to ask. This is how tomorrow's session starts, after the work this page tells:
+With the hooks, each session starts with the open tasks any of your agents last wrote in, on this computer or another one that synced, who wrote each one and where, how many steps they have and the next one, without the agent having to ask. It also says how git stands in the session's folder, and whether the state of the task that folder was on is older than its last edits. So another agent, or another account, picks up where the last one stopped, even if its turn was cut. Commits another computer has not pushed do not show. This is how tomorrow's session starts, after the work this page tells:
 
 ```json
-"Your last open tasks here, newest first:
-- \"Confirmation webhook\" in Work […], last written 2026-11-18 22:50: under way, 1 of 3 steps ticked, next \"Retries\"; state: **Done:** the HMAC signature is checked…
-- \"Refunds\" in Work […], last written 2026-11-18 22:50: blocked, 0 of 2 steps ticked, next \"Full refund\"; state: Blocked: the provider…
+"Git in this folder now: feat/confirmation-webhook at 4e1c9a2, 2 files uncommitted, 1 commit not pushed.
+Open tasks last written by any agent on any computer, newest first:
+- \"Confirmation webhook\" in Work […], last written 2026-11-18 22:50 by Claude Code on this computer: under way, 1 of 3 steps ticked, next \"Retries\"; state: **Done:** the HMAC signature is checked…
+- \"Refunds\" in Work […], last written 2026-11-18 22:50 by Claude Code on this computer: blocked, 0 of 2 steps ticked, next \"Full refund\"; state: Blocked: the provider…
 Pressing for the person: 1 today, 28 late."
 ```
 

@@ -1,21 +1,46 @@
 use tisty_core::{DeviceId, Paths, State, TaskId};
 
-use super::brain::project::progress;
+use super::brain::project::{last_moved, progress};
 use super::jsonrpc::speaking_as;
 use super::looking::named_task;
 use super::pressing::{pressed, pressing, tallied};
 use super::resuming::{
-    Asked, Since, left_off, moved_since, open_tasks_left, own_events_newest_first,
+    Asked, Left, Since, agents_events_newest_first, left_off, moved_since, open_tasks_left,
+    own_events_newest_first,
 };
 use super::{seen_by, when};
 
 pub(crate) const SAID_AT_MOST: usize = 2_000;
 const OPEN_TASKS_SHOWN: usize = 3;
+const NOT_SEEN_HERE: &str = "Not visible here: commits another computer has not pushed, and \
+                             what it wrote in Tisty since its last sync.";
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct Ours {
     pub here: Vec<String>,
     pub project: Vec<String>,
+    pub edited_here: Option<jiff::Timestamp>,
+    pub git: Option<String>,
+}
+
+struct Lines<'a> {
+    paths: &'a Paths,
+    state: &'a State,
+    here: Here<'a>,
+    found: &'a [Left],
+}
+
+#[derive(Clone, Copy)]
+struct Here<'a> {
+    agent: &'a DeviceId,
+    machine: Option<&'a DeviceId>,
+    host: Option<&'a DeviceId>,
+}
+
+impl Here<'_> {
+    fn is(&self, machine: &DeviceId) -> bool {
+        self.machine == Some(machine) || self.host == Some(machine)
+    }
 }
 
 // A door the person has not opened says nothing, as the MCP lets nothing through it.
@@ -23,54 +48,60 @@ pub(crate) fn opening(paths: &Paths, client: &str, ours: &Ours) -> Option<String
     speaking_as(client);
     let agent = registered(paths)?;
     let (state, agent) = seen_by(paths, agent).ok().flatten()?;
+    let machine = configured(paths, "device_id");
+    let here_now = Here {
+        agent: &agent,
+        machine: machine.as_ref(),
+        host: state.hosts.get(&agent),
+    };
     let today = jiff::ZonedDateTime::now().date();
     let mut lines = vec![
         "Tisty holds the person's tasks and documents; you reach them through its MCP tools."
             .to_string(),
     ];
+    lines.extend(ours.git.clone());
 
     let here = still_open(&state, &ours.here, &[]);
     let project = still_open(&state, &ours.project, &here);
     let shown = [here.as_slice(), project.as_slice()].concat();
+    let found = open_tasks_left(
+        &state,
+        agents_events_newest_first(paths, &state).iter(),
+        OPEN_TASKS_SHOWN + shown.len(),
+    );
+    let told = Lines {
+        paths,
+        state: &state,
+        here: here_now,
+        found: &found,
+    };
     if !here.is_empty() {
-        lines.push(
-            "Pick up first what this session or this folder was on; read it before anything else:"
-                .to_string(),
-        );
-        lines.extend(
-            here.iter()
-                .filter_map(|id| task_line(paths, &state, id, None)),
-        );
+        lines.push("The task last written from this session or this folder:".to_string());
+        lines.extend(here.iter().filter_map(|id| told.task(id, ours.edited_here)));
     }
     if !project.is_empty() {
         lines.push("Also open in this project, from another folder:".to_string());
-        lines.extend(
-            project
-                .iter()
-                .filter_map(|id| task_line(paths, &state, id, None)),
-        );
+        lines.extend(project.iter().filter_map(|id| told.task(id, None)));
     }
-    let left: Vec<_> = open_tasks_left(
-        &state,
-        own_events_newest_first(paths, &agent),
-        OPEN_TASKS_SHOWN + shown.len(),
-    )
-    .into_iter()
-    .filter(|(id, _)| !shown.contains(id))
-    .take(OPEN_TASKS_SHOWN)
-    .collect();
+    let left: Vec<&Left> = found
+        .iter()
+        .filter(|one| !shown.contains(&one.task))
+        .take(OPEN_TASKS_SHOWN)
+        .collect();
     if !left.is_empty() {
         lines.push(
             match shown.is_empty() {
-                true => "Your last open tasks here, newest first:",
-                false => "Your other open tasks here, newest first:",
+                true => "Open tasks last written by any agent on any computer, newest first:",
+                false => {
+                    "Other open tasks, last written by any agent on any computer, newest first:"
+                }
             }
             .to_string(),
         );
-        lines.extend(
-            left.iter()
-                .filter_map(|(id, at)| task_line(paths, &state, id, Some(*at))),
-        );
+        lines.extend(left.iter().filter_map(|one| told.task(&one.task, None)));
+    }
+    if another_computer(&state, here_now) {
+        lines.push(NOT_SEEN_HERE.to_string());
     }
     let tally = tallied(&pressing(&state, today));
     let pressed = pressed(&tally);
@@ -110,21 +141,61 @@ fn still_open(state: &State, said: &[String], shown: &[TaskId]) -> Vec<TaskId> {
     found
 }
 
-fn task_line(
-    paths: &Paths,
-    state: &State,
-    id: &TaskId,
-    at: Option<jiff::Timestamp>,
-) -> Option<String> {
-    let task = state.tasks.get(id)?;
-    let written = at
-        .map(|at| format!(", last written {}", when(at)))
-        .unwrap_or_default();
-    Some(format!(
-        "- {}{written}: {}",
-        named_task(state, task),
-        progress(paths, state, task).told()
-    ))
+impl Lines<'_> {
+    fn task(&self, id: &TaskId, edited: Option<jiff::Timestamp>) -> Option<String> {
+        let task = self.state.tasks.get(id)?;
+        let written = self
+            .found
+            .iter()
+            .find(|one| one.task == *id)
+            .map(|one| self.written(one))
+            .unwrap_or_default();
+        let since = task.stated_at.unwrap_or_else(|| last_moved(task));
+        let edits = edited.filter(|at| *at > since).map(when);
+        Some(format!(
+            "- {}{written}: {}",
+            named_task(self.state, task),
+            progress(self.paths, self.state, task).told_beside(edits.as_deref())
+        ))
+    }
+
+    fn written(&self, left: &Left) -> String {
+        let by = left
+            .via
+            .as_deref()
+            .map(|via| format!(" by {}", tisty_core::agent::client_named(via)))
+            .unwrap_or_default();
+        format!(
+            ", last written {}{by} on {}",
+            when(left.at),
+            self.computer(&left.by)
+        )
+    }
+
+    fn computer(&self, by: &DeviceId) -> String {
+        let host = self.state.hosts.get(by);
+        if by == self.here.agent || host.is_some_and(|host| self.here.is(host)) {
+            return "this computer".to_string();
+        }
+        host.and_then(|host| self.state.named.get(host))
+            .map_or_else(
+                || "another computer".to_string(),
+                |named| named.name.clone(),
+            )
+    }
+}
+
+fn another_computer(state: &State, here: Here) -> bool {
+    if here.machine.is_none() && here.host.is_none() {
+        return false;
+    }
+    state
+        .devices
+        .iter()
+        .chain(state.hosts.values())
+        .chain(state.named.keys())
+        .filter(|one| !state.assistants.contains(*one) && !state.dropped.contains(*one))
+        .any(|one| !here.is(one))
 }
 
 fn moved_and_pressing(moved: Option<String>, pressed: Option<String>) -> Option<String> {
@@ -137,10 +208,14 @@ fn moved_and_pressing(moved: Option<String>, pressed: Option<String>) -> Option<
 }
 
 fn registered(paths: &Paths) -> Option<DeviceId> {
+    configured(paths, "agent_id")
+}
+
+fn configured(paths: &Paths, key: &str) -> Option<DeviceId> {
     let text = std::fs::read_to_string(paths.config_file()).ok()?;
     let table = toml::from_str::<toml::Table>(&text).ok()?;
-    let agent = table.get("agent_id")?.as_str()?.trim();
-    (!agent.is_empty()).then(|| DeviceId(agent.to_string()))
+    let id = table.get(key)?.as_str()?.trim();
+    (!id.is_empty()).then(|| DeviceId(id.to_string()))
 }
 
 fn moved(
@@ -195,9 +270,20 @@ fn capped(mut lines: Vec<String>) -> String {
         match lines.iter().rposition(|one| one.starts_with("- ")) {
             Some(at) => {
                 lines.remove(at);
+                let above = at.checked_sub(1);
+                let orphan = above
+                    .and_then(|above| lines.get(above))
+                    .is_some_and(|one| !one.starts_with("- ") && one.ends_with(':'))
+                    && !lines.get(at).is_some_and(|one| one.starts_with("- "));
+                if let (true, Some(above)) = (orphan, above) {
+                    lines.remove(above);
+                }
             }
             None => break,
         }
+    }
+    if size(&lines) > SAID_AT_MOST {
+        lines.retain(|one| one != NOT_SEEN_HERE);
     }
     let mut said = lines.join("\n");
     if said.chars().count() > SAID_AT_MOST {

@@ -6,6 +6,7 @@ pub(crate) mod marks;
 mod outside;
 mod places;
 pub(crate) mod said;
+mod tree;
 
 use std::io::{Read, Write};
 use std::process::ExitCode;
@@ -99,9 +100,9 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
     let root = rooted_in(paths, &heard, &session);
     let home = root.as_ref().unwrap_or(&session);
     match moment {
-        "start" => started(paths, client, &heard, raw, &session, at),
+        "start" => started(paths, &settings, client, &heard, raw, &session, at),
         "edit" => {
-            edited(raw, &session, at);
+            edited(paths, raw, &session, at);
             None
         }
         "tool" => {
@@ -151,6 +152,7 @@ fn rooted_in(paths: &Paths, heard: &Heard, session: &Session) -> Option<Session>
 
 fn started(
     paths: &Paths,
+    settings: &Settings,
     client: Client,
     heard: &Heard,
     raw: &[u8],
@@ -170,21 +172,41 @@ fn started(
     if !first {
         return None;
     }
-    let ours = ours(paths, session, Call::read(raw).cwd());
+    let cwd = Call::read(raw).cwd().to_string();
+    let mut ours = ours(paths, session, &cwd);
+    if settings.door_open() {
+        ours.git = tree::here(&cwd).map(|tree| tree.said());
+    }
     let opening = crate::mcp::opening(paths, client.hand(heard), &ours)?;
     Some(client.started(&opening))
 }
 
 fn ours(paths: &Paths, session: &Session, cwd: &str) -> crate::mcp::Ours {
     let places = places::of(cwd);
-    let last =
-        |key: Option<String>| key.and_then(|key| Session::of(paths.cache(), &key).last_touched());
+    let folder = places.folder.map(|key| Session::of(paths.cache(), &key));
+    let project = places.project.map(|key| Session::of(paths.cache(), &key));
     crate::mcp::Ours {
-        here: [session.last_touched(), last(places.folder)]
+        here: [
+            session.last_touched(),
+            folder.as_ref().and_then(Session::last_touched),
+        ]
+        .into_iter()
+        .flatten()
+        .collect(),
+        project: project
+            .as_ref()
+            .and_then(Session::last_touched)
             .into_iter()
-            .flatten()
             .collect(),
-        project: last(places.project).into_iter().collect(),
+        edited_here: [
+            session.marks().edited,
+            folder.as_ref().and_then(|one| one.marks().edited),
+        ]
+        .into_iter()
+        .flatten()
+        .max()
+        .and_then(|at| jiff::Timestamp::from_nanosecond(at).ok()),
+        git: None,
     }
 }
 
@@ -219,7 +241,7 @@ fn used(paths: &Paths, heard: &Heard, raw: &[u8], session: &Session, home: &Sess
             }
         }
     } else if heard.edits() {
-        edited(raw, session, at);
+        edited(paths, raw, session, at);
     }
 }
 
@@ -231,16 +253,28 @@ fn remember(paths: &Paths, session: &Session, cwd: &str, task: &str) {
     }
 }
 
-fn edited(raw: &[u8], session: &Session, at: i128) {
+fn edited(paths: &Paths, raw: &[u8], session: &Session, at: i128) {
     let call = Call::read(raw);
     let files = call.edited();
     let here = Here::now();
-    if files.is_empty()
-        || files
+    if !files.is_empty()
+        && !files
             .iter()
             .any(|one| here.is_project_work(one, call.cwd()))
     {
-        session.mark(Mark::Edited, at);
+        return;
+    }
+    session.mark(Mark::Edited, at);
+    let at_hand = match call.cwd().trim() {
+        "" => files
+            .iter()
+            .copied()
+            .find(|one| here.is_project_work(one, ""))
+            .unwrap_or_default(),
+        cwd => cwd,
+    };
+    if let Some(folder) = places::of(at_hand).folder {
+        Session::of(paths.cache(), &folder).mark(Mark::Edited, at);
     }
 }
 
