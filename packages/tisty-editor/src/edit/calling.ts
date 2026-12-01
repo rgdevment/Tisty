@@ -2,10 +2,11 @@ import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { type CalloutKind, calloutOf, recalled, unquoted } from "../callouts";
+import { calledSections } from "./seeing";
 
 export type CalloutAct = CalloutKind | "unquote" | "drop";
 
-export const CALLOUT_ASKED = "tisty-callout";
+export { CALLOUT_ASKED } from "./seeing";
 
 const quoteAt = (state: EditorState, at: number) => {
   let found: { from: number; to: number } | null = null;
@@ -17,8 +18,14 @@ const quoteAt = (state: EditorState, at: number) => {
   return null;
 };
 
+const colonAt = (state: EditorState, at: number) =>
+  calledSections(state)
+    .filter((one) => one.from <= at && at <= one.to)
+    .sort((a, b) => b.from - a.from)[0] ?? null;
+
 export const calloutAt = (state: EditorState) => {
-  const quote = quoteAt(state, state.selection.main.head);
+  const { head } = state.selection.main;
+  const quote = quoteAt(state, head) ?? colonAt(state, head);
   if (!quote) return null;
   const from = state.doc.lineAt(quote.from).from;
   const kind = calloutOf(state.sliceDoc(from, quote.to));

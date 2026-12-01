@@ -12,7 +12,6 @@ import type { SyntaxNode } from "@lezer/common";
 import { ideaParts, isHue, saysAny } from "tisty-sheet";
 import { known, markup } from "tisty-sheet/glyphs";
 import { frontLines } from "../front";
-import { CALLOUT_ASKED } from "./calling";
 import { anchored, coded, owning, TAG_EDGE, TAG_WORD } from "./formatting";
 import { hosted } from "./hosted";
 import { waiting } from "./pending";
@@ -262,6 +261,17 @@ const sections = (state: EditorState): [Fence, Fence][] => {
     }
   }
   return found;
+};
+
+export const CALLOUT_ASKED = "tisty-callout";
+
+export const calledSections = (state: EditorState) => {
+  if (!state.sliceDoc().includes(":::")) return [];
+  return sections(state).flatMap(([head, end]) =>
+    head.called && head.called !== "idea"
+      ? [{ from: state.doc.line(head.at).from, to: state.doc.line(end.at).to }]
+      : [],
+  );
 };
 
 export const fencePairs = (state: EditorState): Pair[] => {

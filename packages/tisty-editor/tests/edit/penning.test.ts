@@ -277,3 +277,78 @@ describe("the label of a callout in the editor", () => {
     expect(label?.getAttribute("role")).not.toBe("button");
   });
 });
+
+describe("a callout written with colons", () => {
+  const DOC = "uno\n\n:::tip\n\nconsejo dentro\n\n:::\n\ndos";
+  const INSIDE = DOC.indexOf("dentro") + 2;
+
+  it("is found with its kind and the lines it spans", () => {
+    expect(calloutAt(viewOf(DOC, INSIDE).state)).toEqual({ from: 5, to: 32, kind: "tip" });
+  });
+
+  it.each([
+    ["warning", "uno\n\n:::warning\n\nconsejo dentro\n\n:::\n\ndos"],
+    ["unquote", "uno\n\nconsejo dentro\n\ndos"],
+    ["drop", "uno\n\ndos"],
+  ] as const)("acts with %s", (act, expected) => {
+    const view = viewOf(DOC, INSIDE);
+    expect(calloutActed(view, act)).toBe(true);
+    expect(view.state.doc.toString()).toBe(expected);
+  });
+
+  it("is not found in a fold or an idea", () => {
+    const fold = "uno\n\n:::details Título\n\ncontenido\n\n:::\n\ndos";
+    const idea = "uno\n\n:::idea\n\ncontenido\n\n:::\n\ndos";
+    expect(calloutAt(viewOf(fold, fold.indexOf("contenido") + 2).state)).toBeNull();
+    expect(calloutAt(viewOf(idea, idea.indexOf("contenido") + 2).state)).toBeNull();
+  });
+
+  it("shows the group of the bar with its kind marked", () => {
+    const one = barOf(DOC, INSIDE);
+    expect(one.group?.hidden).toBe(false);
+    expect(one.checked()).toEqual(["tip"]);
+    one.view.dispatch({ selection: { anchor: 1 } });
+    one.follow();
+    expect(one.group?.hidden).toBe(true);
+  });
+
+  it("opens the menu when its label is pressed", () => {
+    const one = barOf(DOC, 1, false);
+    const label = one.view.dom.querySelector<HTMLElement>(".cm-callout-said");
+    expect(label).not.toBeNull();
+    const menu = one.bar.querySelector<HTMLElement>(".cm-bar-menu");
+    expect(menu?.hidden).toBe(true);
+    label?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    expect(calloutAt(one.view.state)?.kind).toBe("tip");
+    expect(menu?.hidden).toBe(false);
+  });
+});
+
+describe("the block menu of the bar inside and outside a callout", () => {
+  const kindsOf = (bar: HTMLElement) =>
+    [...(bar.querySelector(".cm-bar-menu")?.children ?? [])].filter((one) =>
+      one.classList.contains("cm-bar-item"),
+    ) as HTMLElement[];
+
+  it.each([
+    ["a quoted callout", "uno\n\n> [!NOTE]\n> texto\n\ndos", "texto"],
+    ["a colon callout", "uno\n\n:::tip\n\nconsejo\n\n:::\n\ndos", "consejo"],
+  ])("hides the kinds of block and shows only the callout group in %s", (_, doc, word) => {
+    const one = barOf(doc, doc.indexOf(word) + 2);
+    const kinds = kindsOf(one.bar);
+    expect(kinds.length).toBeGreaterThan(0);
+    expect(kinds.every((item) => item.hidden)).toBe(true);
+    expect(one.group?.hidden).toBe(false);
+  });
+
+  it("shows the kinds of block and hides the callout group outside a callout", () => {
+    const doc = "uno\n\n> [!NOTE]\n> texto\n\ndos";
+    const one = barOf(doc, doc.indexOf("texto") + 2);
+    one.view.dispatch({ selection: { anchor: doc.indexOf("dos") + 1 } });
+    one.follow();
+    const kinds = kindsOf(one.bar);
+    expect(kinds.every((item) => !item.hidden)).toBe(true);
+    expect(one.group?.hidden).toBe(true);
+    expect(barOf("uno\n\ndos", 1).group?.hidden).toBe(true);
+  });
+});

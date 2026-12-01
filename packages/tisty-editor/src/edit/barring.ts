@@ -355,6 +355,7 @@ export const barred = (
   const menu = made("div", "cm-bar-menu");
   menu.setAttribute("role", "menu");
   menu.hidden = true;
+  const kindItems: HTMLElement[] = [];
   for (const [said, prefix] of KINDS) {
     const one = button(
       "cm-bar-item",
@@ -367,6 +368,7 @@ export const barred = (
     );
     one.setAttribute("role", "menuitem");
     menu.append(one);
+    kindItems.push(one);
   }
   const calling = made("div", "cm-bar-callouts");
   const calledItem = (label: string, act: CalloutAct) => {
@@ -595,6 +597,7 @@ export const barred = (
     if (tableIt) tableIt.hidden = tabled;
     const called = tabled ? null : calloutAt(current.state);
     calling.hidden = !called;
+    for (const one of kindItems) one.hidden = Boolean(called);
     for (const one of calling.querySelectorAll<HTMLElement>("[data-act]"))
       if (one.getAttribute("role") === "menuitemradio")
         one.setAttribute("aria-checked", String(one.dataset.act === called?.kind));
