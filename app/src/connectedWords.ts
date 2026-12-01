@@ -1,23 +1,27 @@
 const words = {
   wiredListen: ["Listening", "Escucha"],
-  wiredSkills: ["skills", "skills"],
-  wiredHooks: ["hooks", "hooks"],
   wiredRan: ["Last used: {name}", "Último uso: {name}"],
-  wiredNeverRan: ["Never ran", "Nunca corrió"],
-  wiredPaused: ["Hooks paused in Door", "Hooks en pausa en Puerta"],
-  wiredHooksWhat: [
-    "Its hooks help it keep its progress up to date in Tisty: at the start it gets what it left open and, at the end, it is reminded to note what it did.",
-    "Sus hooks le ayudan a mantener su avance al día en Tisty: al empezar recibe lo que dejó abierto y, al terminar, se le recuerda anotar lo hecho.",
+  wiredNeverRan: ["No sessions yet", "Aún sin sesiones"],
+  wiredPartsWhat: [
+    "Listening: the agent reads and writes your tasks and documents. Hooks: at the start it gets what it left open and, at the end, it is reminded to note what it did. Skills: they power it up to create tasks, documents, daily notes and ideas in Tisty. Open an agent to turn each part on or off.",
+    "Escucha: el agente lee y escribe tus tareas y documentos. Hooks: al empezar recibe lo que dejó abierto y, al terminar, se le recuerda anotar lo hecho. Skills: lo potencian para crear tareas, documentos, diarios e ideas en Tisty. Abre un agente para encender o apagar cada parte.",
   ],
-  wiredDetail: ["Detail", "Detalle"],
-  wiredComplete: ["Complete", "Completar"],
-  wiredCompleteTitle: ["Complete {name}", "Completar {name}"],
+  wiredUpdate: ["Update", "Actualizar"],
+  wiredUpdateTitle: ["Update the hooks of {name}", "Actualizar los hooks de {name}"],
+  wiredListenKnob: ["Listening for {name}", "Escucha de {name}"],
+  wiredListenOut: [
+    "Turning listening off disconnects {name} from Tisty: its hooks go too. Tisty's skills stay in their folder.",
+    "Apagar la Escucha desconecta a {name} de Tisty: se quitan también sus hooks. Las skills de Tisty quedan en su carpeta.",
+  ],
+  wiredHooksKnob: ["Hooks for {name}", "Hooks de {name}"],
+  wiredHooksAddTitle: ["Add Tisty's hooks to {name}", "Poner los hooks de Tisty en {name}"],
+  wiredHooksAdd: ["Add them", "Ponerlos"],
+  wiredHooksPausedAll: [
+    "Paused for every agent in Door",
+    "En pausa para todos los agentes en Puerta",
+  ],
   wiredListenSaid: ["Tisty as an MCP server · {name}", "Tisty como servidor MCP · {name}"],
-  wiredListenOn: ["Connected", "Conectada"],
   wiredHooksTitle: ["Hooks", "Hooks"],
-  wiredHooksOn: ["On", "Activos"],
-  wiredHooksOff: ["Not added", "Sin poner"],
-  wiredHooksPaused: ["Paused", "En pausa"],
   wiredHooksMine: ["Tisty wrote them in {name}.", "Tisty los escribió en {name}."],
   wiredHooksNone: ["Tisty's hooks are not in {name}.", "Los hooks de Tisty no están en {name}."],
   wiredHooksBrought: [
@@ -30,11 +34,44 @@ const words = {
   ],
   wiredSkillsTitle: ["Skills", "Skills"],
   wiredSkillsSaid: ["Tisty's, in {name}", "Las de Tisty, en {name}"],
-  wiredSkillsOn: ["Up to date", "Al día"],
-  wiredSkillsOff: ["Not added", "Sin poner"],
-  wiredDetailFoot: [
-    "To connect only one part, disconnect and choose by parts when you connect again.",
-    "Para conectar solo una parte, desconecta y elige por partes al volver a conectar.",
+  wiredSkillsAllOn: ["On for every agent", "Encendidas para todos los agentes"],
+  wiredSkillsAllOff: ["Off for every agent", "Apagadas para todos los agentes"],
+  wiredSkillsAlso: ["Also read by {name}", "También la leen {name}"],
+  wiredSkillsAlsoMore: [
+    "Also read by {name} and {other} more",
+    "También la leen {name} y {other} más",
+  ],
+  wiredSkillsChange: ["Change", "Cambiar"],
+  ownHooksSome: ["In {name} of {other} agents", "En {name} de {other} agentes"],
+  ownAsksSaid: ["Needs you: {name}", "Pide tu atención: {name}"],
+  ownNeedLine: ["{name}: {other}", "{name}: {other}"],
+  ownNeedAstray: [
+    "its connection points somewhere else. Fix it in Agents.",
+    "su conexión apunta a otro lado. Arréglala en Agentes.",
+  ],
+  ownNeedTwoServers: [
+    "it has two Tisty servers. Remove Tisty's entry in Agents.",
+    "tiene dos servidores de Tisty. Quita la entrada de Tisty en Agentes.",
+  ],
+  ownNeedHooksTwice: [
+    "it has Tisty's hooks twice. Remove them in Agents.",
+    "tiene los hooks de Tisty dos veces. Quítalos en Agentes.",
+  ],
+  ownNeedHooksStray: [
+    "its hooks point to a file that is not Tisty. Fix them in Agents.",
+    "sus hooks apuntan a un archivo que no es Tisty. Arréglalos en Agentes.",
+  ],
+  ownNeedHooksLeft: [
+    "it is not connected, but Tisty's hooks are still there. Remove them in Agents.",
+    "no está conectado, pero los hooks de Tisty siguen ahí. Quítalos en Agentes.",
+  ],
+  ownNeedHooksNewest: [
+    "it lacks Tisty's newest hooks. Update them in Agents.",
+    "le faltan los hooks más nuevos de Tisty. Actualízalos en Agentes.",
+  ],
+  ownNeedApprove: [
+    "approve its hooks in Codex with /hooks.",
+    "aprueba sus hooks en Codex con /hooks.",
   ],
   wiredLeftHooks: [
     "Tisty isn't connected, but its hooks are still in {name}.",
@@ -50,8 +87,8 @@ const words = {
     "Tisty les da a estos agentes su escucha: pueden leer y escribir en tu Tisty.",
   ],
   joinGivesSkills: [
-    "It adds Tisty's skills, which tell when and how to use Tisty.",
-    "Pone las skills de Tisty, que dicen cuándo y cómo usarlo.",
+    "It adds Tisty's skills, which power it up to create tasks, documents, daily notes and ideas in Tisty.",
+    "Pone las skills de Tisty, que lo potencian para crear tareas, documentos, diarios e ideas en Tisty.",
   ],
   joinGivesHooks: [
     "And its hooks, which help keep the progress up to date: at the start the agent gets what it left open and, at the end, it is reminded to note what it did. One of them can pause a call to ask whether some notes belong in Tisty.",
@@ -74,8 +111,8 @@ const words = {
     "Escucha: pueden leer y escribir tus tareas y documentos.",
   ],
   welcomeAgentsSkills: [
-    "Skills: they know when and how to use Tisty.",
-    "Skills: saben cuándo y cómo usar Tisty.",
+    "Skills: they power them up to create tasks, documents, daily notes and ideas.",
+    "Skills: los potencian para crear tareas, documentos, diarios e ideas.",
   ],
   welcomeAgentsHooks: [
     "Hooks: they keep their progress up to date. At the start they get what they left open and, at the end, they are reminded to note what they did.",

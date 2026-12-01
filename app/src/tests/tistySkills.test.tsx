@@ -135,7 +135,7 @@ function SkillsHost({ agent = "codex" }: Readonly<{ agent?: string }>) {
   );
 }
 
-const SEE = "See · Tisty's skills";
+const SEE = "Change · Tisty's skills";
 
 const openSkills = async (see: string = SEE) => {
   await userEvent.click(await screen.findByRole("button", { name: see }));
@@ -185,12 +185,13 @@ describe("Tisty's own skills", () => {
     ).toBe(false);
   });
 
-  it("sits in the agent's row as a part with its pill, and See opens the card", async () => {
+  it("sits in the agent's row as a part with no pill, and Change opens the card", async () => {
     answering(skills({ on: true, plugged: [], landing: [] }));
     render(<SkillsHost />);
     const see = await screen.findByRole("button", { name: SEE });
-    expect(see.textContent).toBe("See");
+    expect(see.textContent).toBe("Change");
     expect(screen.getByText("Skills")).toBeTruthy();
+    expect(screen.getByText("On for every agent")).toBeTruthy();
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.click(see);
@@ -426,7 +427,7 @@ describe("Tisty's own skills are turned off, never deleted", () => {
     adopt("es");
     answering(skills({ on: true }));
     render(<SkillsHost />);
-    await openSkills("Ver · Skills de Tisty");
+    await openSkills("Cambiar · Skills de Tisty");
     expect(screen.getByRole("button", { name: "Apagar en este equipo" })).toBeTruthy();
     expect(
       screen.getByText(/Apagarlas saca de las carpetas de tus agentes las copias intactas/),
@@ -630,6 +631,97 @@ describe("an agent's row counts the folder it reads as its own", () => {
 
     expect(screen.queryByText("To bring up to date")).toBeNull();
     expect(screen.queryByText("Not here")).toBeNull();
+  });
+});
+
+describe("the skills part of an agent's row", () => {
+  const line = (agent: string, now: TistySkills) =>
+    render(
+      <ul>
+        <TistySkillsPart agent={agent} skills={now} onTaken={() => {}} />
+      </ul>,
+    );
+
+  const readers = (names: string[]) =>
+    landed("claude", "/h/.agents/skills/tisty/SKILL.md", ["claude", ...names], "upToDate");
+
+  it("says on for every agent, or off for every agent", () => {
+    const { unmount } = line("claude", skills({ on: true, plugged: [], landing: [] }));
+    expect(screen.getByText("On for every agent")).toBeTruthy();
+    unmount();
+    line("claude", skills({ on: false, plugged: [], landing: [] }));
+    expect(screen.getByText("Off for every agent")).toBeTruthy();
+  });
+
+  it("says the plugin brings them, and nothing of who else reads them", () => {
+    line("claude", skills({ on: false, plugged: ["claude"], landing: [readers(["codex"])] }));
+    expect(screen.getByText("The Tisty plugin brings them")).toBeTruthy();
+    expect(screen.queryByText(/Also read by/)).toBeNull();
+    expect(screen.queryByText("On for every agent")).toBeNull();
+  });
+
+  it("says who else reads the folder, up to three names", () => {
+    line(
+      "claude",
+      skills({ on: true, plugged: [], landing: [readers(["codex", "cursor", "gemini"])] }),
+    );
+    expect(screen.getByText("Also read by Codex, Cursor, Gemini")).toBeTruthy();
+  });
+
+  it("says and N more when more than three read it", () => {
+    line(
+      "claude",
+      skills({
+        on: true,
+        plugged: [],
+        landing: [readers(["codex", "cursor", "gemini", "kiro", "roo"])],
+      }),
+    );
+    expect(screen.getByText("Also read by Codex, Cursor, Gemini and 2 more")).toBeTruthy();
+  });
+
+  it("says and 1 more with exactly four others, and leaves the agent itself out", () => {
+    line(
+      "claude",
+      skills({
+        on: true,
+        plugged: [],
+        landing: [readers(["codex", "cursor", "gemini", "kiro"])],
+      }),
+    );
+    expect(screen.getByText("Also read by Codex, Cursor, Gemini and 1 more")).toBeTruthy();
+    expect(screen.queryByText(/Claude Code/)).toBeNull();
+  });
+
+  it("counts each reader once across the folders", () => {
+    const other = landed(
+      "claude",
+      "/h/.claude/skills/tisty/SKILL.md",
+      ["claude", "codex"],
+      "upToDate",
+    );
+    line("claude", skills({ on: true, plugged: [], landing: [readers(["codex"]), other] }));
+    expect(screen.getByText("Also read by Codex")).toBeTruthy();
+  });
+
+  it("says nothing of other readers when the folder is its own", () => {
+    line("claude", skills({ on: true, plugged: [], landing: [readers([])] }));
+    expect(screen.queryByText(/Also read by/)).toBeNull();
+  });
+
+  it("says it in Spanish", () => {
+    adopt("es");
+    line(
+      "claude",
+      skills({
+        on: true,
+        plugged: [],
+        landing: [readers(["codex", "cursor", "gemini", "kiro", "roo"])],
+      }),
+    );
+    expect(screen.getByText("También la leen Codex, Cursor, Gemini y 2 más")).toBeTruthy();
+    expect(screen.getByText("Encendidas para todos los agentes")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cambiar · Skills de Tisty" })).toBeTruthy();
   });
 });
 

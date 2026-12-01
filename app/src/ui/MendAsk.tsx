@@ -140,9 +140,14 @@ function Ask({ title, yes, dress, more, children, held, onYes, onNo }: Readonly<
   );
 }
 
-export function OutAsk({ one, ...answered }: Readonly<Answered & { one: Wired }>) {
+export function OutAsk({
+  one,
+  lead,
+  ...answered
+}: Readonly<Answered & { one: Wired; lead?: string }>) {
   return (
     <Ask title={fill("outAsk", one.name)} yes="outYes" dress="border-line" {...answered}>
+      {lead && <p className="mt-1.5 leading-relaxed text-soft">{lead}</p>}
       <p className="mt-1.5 text-soft">{t("mendWrites")}</p>
       <Files files={filesOut(one)} />
     </Ask>
@@ -261,37 +266,31 @@ export function JoinAsk({
   );
 }
 
-export function CompleteAsk({
+export function HooksAsk({
   one,
-  hooks,
-  skills,
+  fresh = false,
   ...answered
-}: Readonly<Answered & { one: Wired; hooks: boolean; skills?: TistySkills }>) {
-  const files = [
-    ...(hooks && one.hooks ? [one.hooks.at] : []),
-    ...(skills ? skillFolders(skills) : []),
-  ];
+}: Readonly<Answered & { one: Wired; fresh?: boolean }>) {
+  const at = one.hooks?.at;
   return (
     <Ask
-      title={fill("wiredCompleteTitle", one.name)}
-      yes="wiredComplete"
+      title={fill(fresh ? "wiredHooksAddTitle" : "wiredUpdateTitle", one.name)}
+      yes={fresh ? "wiredHooksAdd" : "wiredUpdate"}
       dress="border-accent/40"
       {...answered}
     >
-      {skills && <p className="mt-1.5 leading-relaxed text-soft">{t("joinGivesSkills")}</p>}
-      {hooks && one.hooks && (
+      {at && (
         <p className="mt-1.5 leading-relaxed text-soft [overflow-wrap:anywhere]">
-          {fill("hooksAsk", one.hooks.at)}
+          {fill("hooksAsk", at)}
         </p>
       )}
-      {hooks &&
-        asksOf([one]).map((said) => (
-          <p key={said} className="mt-1 text-[11.5px] leading-relaxed text-faint">
-            {t(said)}
-          </p>
-        ))}
+      {asksOf([one]).map((said) => (
+        <p key={said} className="mt-1 text-[11.5px] leading-relaxed text-faint">
+          {t(said)}
+        </p>
+      ))}
       <p className="mt-1.5 text-soft">{t("mendWrites")}</p>
-      <Files files={files} />
+      <Files files={at ? [at] : []} />
     </Ask>
   );
 }

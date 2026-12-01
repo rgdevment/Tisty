@@ -7,7 +7,7 @@ import type { Agent, Wired } from "../core";
 import { adopt, fill, t } from "../locales";
 import { ownOf } from "../tistyOwn";
 import { HooksNotes, HooksPart } from "../ui/Hooking";
-import MendAsk, { CompleteAsk, ExtrasTicks, JoinAsk, PluginSaid } from "../ui/MendAsk";
+import MendAsk, { ExtrasTicks, HooksAsk, JoinAsk, PluginSaid } from "../ui/MendAsk";
 import { TistyOwnCard } from "../ui/TistyOwn";
 import { knownFor, lostOne, skillsFor, strayHooks, wiredOne } from "./knownFor";
 
@@ -52,7 +52,7 @@ const hooking = (one: Wired, onHook: (one: Wired, on: boolean) => void = () => {
   render(
     <>
       <ul>
-        <HooksPart one={one} paused={false} />
+        <HooksPart one={one} paused={false} held={false} onHook={onHook} />
       </ul>
       <HooksNotes one={one} held={false} onHook={onHook} />
     </>,
@@ -112,23 +112,55 @@ describe("the hooks row says who brings the hooks", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("tells before completing that Gemini's extensions are read, and Claude's plugin records", () => {
+  it("tells before updating that Gemini's extensions are read, and Claude's plugin records", () => {
     const { unmount } = render(
-      <CompleteAsk one={gemini()} hooks held={false} onYes={() => {}} onNo={() => {}} />,
+      <HooksAsk one={gemini()} held={false} onYes={() => {}} onNo={() => {}} />,
     );
     expect(screen.getByText(t("hooksAskExtension"))).toBeTruthy();
     expect(screen.getByText(fill("hooksAsk", GEMINI_AT))).toBeTruthy();
     expect(screen.queryByText(t("hooksAskPlugin"))).toBeNull();
     unmount();
 
-    render(<CompleteAsk one={claude()} hooks held={false} onYes={() => {}} onNo={() => {}} />);
+    render(<HooksAsk one={claude()} held={false} onYes={() => {}} onNo={() => {}} />);
     expect(screen.getByText(t("hooksAskPlugin"))).toBeTruthy();
     expect(screen.queryByText(t("hooksAskExtension"))).toBeNull();
   });
 
+  it("shows what the hooks do, the file, and the add title and button when fresh", () => {
+    const { unmount } = render(
+      <HooksAsk one={claude()} fresh held={false} onYes={() => {}} onNo={() => {}} />,
+    );
+    const asked = within(
+      screen.getByRole("region", { name: fill("wiredHooksAddTitle", "Claude Code") }),
+    );
+    expect(asked.getByText(fill("hooksAsk", CLAUDE_AT))).toBeTruthy();
+    expect(asked.getByText(t("hooksAskPlugin"))).toBeTruthy();
+    expect(asked.getByText(CLAUDE_AT)).toBeTruthy();
+    expect(asked.getByRole("button", { name: t("wiredHooksAdd") })).toBeTruthy();
+    expect(asked.queryByRole("button", { name: t("wiredUpdate") })).toBeNull();
+    unmount();
+
+    render(<HooksAsk one={claude()} held={false} onYes={() => {}} onNo={() => {}} />);
+    const updating = within(
+      screen.getByRole("region", { name: fill("wiredUpdateTitle", "Claude Code") }),
+    );
+    expect(updating.getByRole("button", { name: t("wiredUpdate") })).toBeTruthy();
+    expect(updating.queryByRole("button", { name: t("wiredHooksAdd") })).toBeNull();
+  });
+
+  it("calls yes and no from the fresh confirmation", async () => {
+    const onYes = vi.fn();
+    const onNo = vi.fn();
+    render(<HooksAsk one={gemini()} fresh held={false} onYes={onYes} onNo={onNo} />);
+    await userEvent.click(screen.getByRole("button", { name: t("wiredHooksAdd") }));
+    expect(onYes).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: t("agentsNotNow") }));
+    expect(onNo).toHaveBeenCalledTimes(1);
+  });
+
   it("adds no line to an agent that has no plugin or extension", () => {
     const one = wiredOne("cursor", { name: "Cursor", hooks: { on: false, at: "/c.json" } });
-    render(<CompleteAsk one={one} hooks held={false} onYes={() => {}} onNo={() => {}} />);
+    render(<HooksAsk one={one} held={false} onYes={() => {}} onNo={() => {}} />);
     expect(screen.getByText(fill("hooksAsk", "/c.json"))).toBeTruthy();
     expect(screen.queryByText(t("hooksAskPlugin"))).toBeNull();
     expect(screen.queryByText(t("hooksAskExtension"))).toBeNull();

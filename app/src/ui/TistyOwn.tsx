@@ -4,7 +4,8 @@ import type { TistySkills } from "../agentsSync";
 import type { Wired } from "../core";
 import type { KnownAgents } from "../knownAgents";
 import { fill, t, type Word } from "../locales";
-import { type Dot, type Own, ownOf, shown } from "../tistyOwn";
+import { type Dot, hooksOn, type Own, ownOf, shown } from "../tistyOwn";
+import type { Need } from "../wiredHooks";
 import { button, primary } from "./AgentsReview";
 import Glyph from "./Glyph";
 import Modal from "./Modal";
@@ -12,7 +13,7 @@ import { useTistySkills } from "./TistySkills";
 
 const DOT: Record<Dot, string> = {
   on: "border-hue-green bg-hue-green",
-  partly: "border-hue-amber bg-hue-amber",
+  asks: "border-hue-amber bg-hue-amber",
   off: "border-faint bg-transparent",
 };
 
@@ -28,35 +29,30 @@ export function OwnDot({ dot }: Readonly<{ dot: Dot }>) {
 
 const names = (all: readonly { name: string }[]) => all.map((one) => one.name).join(", ");
 
-const hooksDot = (own: Own): Dot => {
-  const hooks = own.hooks;
-  if (!hooks || hooks.muted) return "off";
-  const on = hooks.lines.filter((one) => one.on).length;
-  if (on === hooks.lines.length) return "on";
-  return on > 0 ? "partly" : "off";
+const NEED: Record<Need, Word> = {
+  astray: "ownNeedAstray",
+  twoServers: "ownNeedTwoServers",
+  hooksTwice: "ownNeedHooksTwice",
+  hooksStray: "ownNeedHooksStray",
+  hooksLeft: "ownNeedHooksLeft",
+  hooksNewest: "ownNeedHooksNewest",
+  approve: "ownNeedApprove",
 };
+
+const hooksDot = (own: Own): Dot => (hooksOn(own.hooks) > 0 ? "on" : "off");
 
 function hooksDetail(own: Own): string | undefined {
   const hooks = own.hooks;
   if (!hooks) return undefined;
   if (hooks.muted) return t("tistySkillsHooksMuted");
-  const on = hooks.lines.filter((one) => one.on);
-  if (on.length === hooks.lines.length) return undefined;
-  if (on.length > 0) return fill("tistySkillsHooksHooksIn", names(on));
-  return fill("tistySkillsHooksHooksOff", names(hooks.lines));
+  const on = hooksOn(hooks);
+  if (on === 0 || on === hooks.lines.length) return undefined;
+  return fill("ownHooksSome", String(on), String(hooks.lines.length));
 }
 
 export function ownSaid(own: Own): string {
-  if (own.dot === "on") return t("tistySkillsHooksOn");
-  if (own.dot === "off") return t("tistySkillsHooksOff");
-  const lacking: string[] = [];
-  if (own.skills && !own.skills.on) lacking.push(t("tistySkillsHooksLackSkills"));
-  const hooks = own.hooks;
-  if (hooks?.muted) lacking.push(t("tistySkillsHooksMuted"));
-  else if (hooks && hooksDot(own) === "off") lacking.push(t("tistySkillsHooksLackHooks"));
-  else if (hooks && hooksDot(own) === "partly")
-    lacking.push(fill("tistySkillsHooksOnlyIn", names(hooks.lines.filter((one) => one.on))));
-  return lacking.join(" · ");
+  if (own.dot === "asks") return fill("ownAsksSaid", names(own.asking));
+  return t(own.dot === "on" ? "tistySkillsHooksOn" : "tistySkillsHooksOff");
 }
 
 interface Seeing {
@@ -101,9 +97,6 @@ const whatSaid = (own: Own): Word => {
   return own.skills ? "tistySkillsHooksWhatSkills" : "tistySkillsHooksWhatHooks";
 };
 
-const codexTrusted = (own: Own) =>
-  !own.hooks?.muted && !!own.hooks?.lines.some((one) => one.on && one.id.endsWith("codex"));
-
 interface CardProps {
   own: Own;
   skills: TistySkills | undefined;
@@ -144,7 +137,13 @@ function Overview({ own, skills }: Readonly<{ own: Own; skills: TistySkills | un
           />
         )}
       </ul>
-      {codexTrusted(own) && <p className="mt-3 text-[12.5px] text-soft">{t("hooksCodexTrust")}</p>}
+      {own.asking.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1 text-[12.5px] text-hue-amber">
+          {own.asking.map((one) => (
+            <li key={one.id}>{fill("ownNeedLine", one.name, t(NEED[one.need]))}</li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

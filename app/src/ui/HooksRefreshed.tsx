@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { hooksRound, type Refreshed } from "../core";
 import { fill, t } from "../locales";
-import { trustedByHand } from "./Hooking";
+import { trustedByHand } from "../wiredHooks";
 
 let round: Promise<Refreshed[]> | null = null;
 let heard = false;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Wired } from "../core";
-import { adds, ownOf, shown, tistyHookLines } from "../tistyOwn";
+import { adds, hooksOn as hooksOnCount, ownOf, shown, tistyHookLines } from "../tistyOwn";
 import { skillsFor, wiredOne } from "./knownFor";
 
 const at = "/home/someone/hooks.json";
-const hooksOn = { on: true, at };
+const hooksOn = { on: true, at, ran: "2026-11-20T10:00:00Z" };
 const hooksOff = { on: false, at };
 const door = { on: true, called: "espino 3" };
 const landing = [
@@ -59,32 +59,32 @@ describe("ownOf: the dot", () => {
     expect(own.hooks?.lines).toEqual([{ id: "claude-code", name: "claude-code", on: false }]);
   });
 
-  it("is partly with skills on and hooks off", () => {
+  it("is on with skills on and hooks off", () => {
     const own = ownOf({
       agent: door,
       agents: [agent("claude-code", hooksFor(false))],
       skills: skillsOn(),
     });
-    expect(own.dot).toBe("partly");
+    expect(own.dot).toBe("on");
     expect(own.skills).toEqual({ on: true, adds: false });
   });
 
-  it("is partly with skills off and one hook on", () => {
+  it("is on with skills off and one hook on", () => {
     const own = ownOf({
       agent: door,
       agents: [agent("claude-code", hooksFor(true))],
       skills: skillsOff(),
     });
-    expect(own.dot).toBe("partly");
+    expect(own.dot).toBe("on");
   });
 
-  it("is partly when the hooks are only in some agents", () => {
+  it("is on when the hooks are only in some agents", () => {
     const own = ownOf({
       agent: door,
       agents: [agent("claude-code", hooksFor(true)), agent("codex", hooksFor(false))],
       skills: skillsOn(),
     });
-    expect(own.dot).toBe("partly");
+    expect(own.dot).toBe("on");
     expect(own.hooks?.adds.map((one) => one.id)).toEqual(["codex"]);
   });
 
@@ -124,7 +124,7 @@ describe("ownOf: the dot", () => {
       skills: skillsOff({ plugged: ["claude"] }),
     });
     expect(own.skills).toEqual({ on: false, adds: true });
-    expect(own.dot).toBe("partly");
+    expect(own.dot).toBe("on");
   });
 
   it("counts a connected Devin Desktop as skilled, like Windsurf", () => {
@@ -142,6 +142,29 @@ describe("ownOf: the dot", () => {
       });
       expect(plugged.skills, id).toEqual({ on: true, adds: false });
     }
+  });
+
+  it("is shown when only an agent asks, with no skills and no hooks to show", () => {
+    const own = ownOf({
+      agent: door,
+      agents: [wiredOne("cursor", { wired: false, hooks: hooksOn })],
+      skills: skillsOn({ skills: [] }),
+    });
+    expect(own.skills).toBeNull();
+    expect(own.hooks).toBeNull();
+    expect(own.asking).toEqual([{ id: "cursor", name: "cursor", need: "hooksLeft" }]);
+    expect(own.dot).toBe("asks");
+    expect(shown(own)).toBe(true);
+  });
+
+  it("is not shown when nothing asks and there is nothing to show", () => {
+    const own = ownOf({
+      agent: door,
+      agents: [wiredOne("cursor", { wired: false, hooks: hooksOff })],
+      skills: skillsOn({ skills: [] }),
+    });
+    expect(own.asking).toEqual([]);
+    expect(shown(own)).toBe(false);
   });
 
   it("is on with no hooks to show when the skills alone are on", () => {
@@ -163,7 +186,7 @@ describe("ownOf: the door muted the hooks", () => {
     });
     expect(own.hooks?.muted).toBe(true);
     expect(own.hooks?.adds).toEqual([]);
-    expect(own.dot).toBe("partly");
+    expect(own.dot).toBe("on");
     expect(adds(own)).toBe(false);
   });
 
@@ -224,7 +247,7 @@ describe("ownOf: what may be added", () => {
     expect(own.hooks?.adds).toEqual([]);
     expect(own.hooks?.muted).toBe(false);
     expect(adds(own)).toBe(false);
-    expect(own.dot).toBe("partly");
+    expect(own.dot).toBe("on");
   });
 
   it("still adds the skills while the door is closed", () => {
@@ -244,7 +267,7 @@ describe("ownOf: what may be added", () => {
       skills: skillsOn(),
     });
     expect(adds(blocked)).toBe(false);
-    expect(blocked.dot).toBe("partly");
+    expect(blocked.dot).toBe("on");
   });
 
   it("adds the skills only when they are off and have somewhere to land", () => {
@@ -268,6 +291,21 @@ describe("ownOf: which agents count", () => {
       skills: skillsOn(),
     });
     expect(own.hooks?.lines.map((one) => one.id)).toEqual(["claude-code"]);
+    expect(own.asking.map((one) => one.id)).toEqual(["cursor"]);
+    expect(own.dot).toBe("asks");
+  });
+
+  it("does not ask for an agent in a place, even if it would ask", () => {
+    const own = ownOf({
+      agent: door,
+      agents: [
+        agent("claude-code", hooksFor(true)),
+        agent("codex", { on: true, at }, { place: "Ubuntu" }),
+        agent("cursor", hooksFor(true), { astray: true, place: "Ubuntu" }),
+      ],
+      skills: skillsOn(),
+    });
+    expect(own.asking).toEqual([]);
     expect(own.dot).toBe("on");
   });
 
@@ -321,5 +359,124 @@ describe("ownOf: nothing to show", () => {
     });
     expect(own.hooks?.muted).toBe(false);
     expect(own.hooks?.adds).toHaveLength(1);
+  });
+});
+
+describe("ownOf: the dot asks", () => {
+  const waiting = { on: true, at };
+
+  it("asks when an agent asks for something, with its name and what", () => {
+    const own = ownOf({
+      agent: door,
+      agents: [agent("claude-code", hooksFor(true)), agent("codex", waiting)],
+      skills: skillsOn(),
+    });
+    expect(own.dot).toBe("asks");
+    expect(own.asking).toEqual([{ id: "codex", name: "codex", need: "approve" }]);
+  });
+
+  it("asks for an agent that is astray, though it does not count for the hook lines", () => {
+    const own = ownOf({
+      agent: door,
+      agents: [
+        agent("claude-code", hooksFor(true)),
+        agent("cursor", hooksFor(true), { astray: true }),
+      ],
+      skills: skillsOn(),
+    });
+    expect(own.dot).toBe("asks");
+    expect(own.asking).toEqual([{ id: "cursor", name: "cursor", need: "astray" }]);
+    expect(own.hooks?.lines.map((one) => one.id)).toEqual(["claude-code"]);
+  });
+
+  it("asks before it says on or off, even with skills and hooks off", () => {
+    const own = ownOf({
+      agent: door,
+      agents: [agent("claude-code", hooksFor(false), { astray: true })],
+      skills: skillsOff({ landing: [] }),
+    });
+    expect(own.dot).toBe("asks");
+  });
+
+  it("lists every agent that asks, in order", () => {
+    const own = ownOf({
+      agent: door,
+      agents: [
+        agent("claude-code", hooksFor(true, { lacksBefore: true })),
+        agent("cursor", hooksFor(true), { astray: true }),
+        agent("gemini-cli", hooksFor(true)),
+      ],
+      skills: skillsOn(),
+    });
+    expect(own.asking.map((one) => [one.id, one.need])).toEqual([
+      ["claude-code", "hooksNewest"],
+      ["cursor", "astray"],
+    ]);
+  });
+
+  it("asks while the door is muted too, since the agent's own state is what asks", () => {
+    const own = ownOf({
+      agent: { ...door, hooks: false },
+      agents: [agent("codex", waiting)],
+      skills: skillsOn(),
+    });
+    expect(own.dot).toBe("asks");
+  });
+
+  it("is not asking once the Codex hooks ran", () => {
+    const own = ownOf({
+      agent: door,
+      agents: [agent("codex", { ...waiting, ran: "2026-11-20T10:00:00Z" })],
+      skills: skillsOn(),
+    });
+    expect(own.asking).toEqual([]);
+    expect(own.dot).toBe("on");
+  });
+});
+
+describe("ownOf: the dot with hooks paused or off", () => {
+  it("is off when the door paused the hooks and the skills are off", () => {
+    const own = ownOf({
+      agent: { ...door, hooks: false },
+      agents: [agent("claude-code", hooksFor(true))],
+      skills: skillsOff(),
+    });
+    expect(own.dot).toBe("off");
+  });
+
+  it("is on when the door paused the hooks but the skills are on", () => {
+    const own = ownOf({
+      agent: { ...door, hooks: false },
+      agents: [agent("claude-code", hooksFor(true))],
+      skills: skillsOn(),
+    });
+    expect(own.dot).toBe("on");
+  });
+
+  it("is off with every hook off and the skills off", () => {
+    const own = ownOf({
+      agent: door,
+      agents: [agent("claude-code", hooksFor(false)), agent("gemini-cli", hooksFor(false))],
+      skills: skillsOff(),
+    });
+    expect(own.dot).toBe("off");
+  });
+});
+
+describe("hooksOn", () => {
+  it("counts the lines that are on, and none while paused or without hooks", () => {
+    const own = ownOf({
+      agent: door,
+      agents: [agent("claude-code", hooksFor(true)), agent("gemini-cli", hooksFor(false))],
+      skills: skillsOn(),
+    });
+    expect(hooksOnCount(own.hooks)).toBe(1);
+    expect(hooksOnCount(null)).toBe(0);
+    const muted = ownOf({
+      agent: { ...door, hooks: false },
+      agents: [agent("claude-code", hooksFor(true))],
+      skills: skillsOn(),
+    });
+    expect(hooksOnCount(muted.hooks)).toBe(0);
   });
 });

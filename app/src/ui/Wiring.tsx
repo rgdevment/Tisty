@@ -19,10 +19,11 @@ import {
 import { connectedByPlugin } from "../hookBringers";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
+import { trustedByHand } from "../wiredHooks";
 import { looked, remember } from "../wslLooked";
 import type { Run, Word } from "./Card";
 import DistroAgents from "./DistroAgents";
-import { type OnHook, trustedByHand } from "./Hooking";
+import type { OnHook } from "./Hooking";
 import { JoinAsk, type JoinWith } from "./MendAsk";
 import { foldersBehind, teaches } from "./TistySkills";
 import Rows from "./WiredRow";
@@ -306,6 +307,7 @@ export default function Wiring({
   return (
     <>
       <p className="text-[12.5px] leading-relaxed text-soft">{t("wiringWhat")}</p>
+      <p className="mt-1.5 text-[12.5px] leading-relaxed text-soft">{t("wiredPartsWhat")}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
