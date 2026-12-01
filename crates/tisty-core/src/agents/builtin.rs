@@ -19,16 +19,16 @@ const SHIPPED: [(&str, &str); 8] = [
         include_str!("skills/tisty-daily/SKILL.md"),
     ),
     (
+        "tisty-define/SKILL.md",
+        include_str!("skills/tisty-define/SKILL.md"),
+    ),
+    (
         "tisty-handoff/SKILL.md",
         include_str!("skills/tisty-handoff/SKILL.md"),
     ),
     (
         "tisty-idea/SKILL.md",
         include_str!("skills/tisty-idea/SKILL.md"),
-    ),
-    (
-        "tisty-plan/SKILL.md",
-        include_str!("skills/tisty-plan/SKILL.md"),
     ),
     (
         "tisty-report/SKILL.md",

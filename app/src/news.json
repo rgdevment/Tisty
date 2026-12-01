@@ -2177,7 +2177,7 @@
       },
       {
         "title": "Tu agente define, arranca y deja el relevo claro",
-        "said": "te entrevista con una pregunta a la vez y guarda cada respuesta en el plan; al arrancar escribe el documento y una tarea con sus partes, cada uno nombrando al otro, y al dejarlo anota dónde quedó tan corto que el próximo agente sabe qué sigue sin leerlo todo. El comando que ordena todo lo que guardas se llama ahora tidy; su nombre viejo, consolidate, sigue funcionando en esta versión y se quita en la próxima, y no es la skill tisty-consolidate, que ordena un solo documento."
+        "said": "te entrevista con una pregunta a la vez, cada una con su recomendación, cada cinco te pregunta si seguir, y al cerrar deja un documento legible y el plan armado con lo que decidiste; para construir, suma a ese plan el documento de diseño y las partes, cada uno nombrando al otro, y al dejarlo anota dónde quedó tan corto que el próximo agente sabe qué sigue sin leerlo todo. El comando que ordena todo lo que guardas se llama ahora tidy; su nombre viejo, consolidate, sigue funcionando en esta versión y se quita en la próxima, y no es la skill tisty-consolidate, que ordena un solo documento."
       }
     ],
     "en": [
@@ -2231,7 +2231,7 @@
       },
       {
         "title": "Your agent defines, starts and hands over clearly",
-        "said": "it asks you one question at a time and keeps each answer in the plan; to start, it writes the document and a task with its parts, each naming the other, and when it stops it notes where things stand so briefly that the next agent knows what comes next without reading it all. The command that tidies everything you keep is now called tidy; its old name, consolidate, still works in this version and goes away in the next, and it is not the tisty-consolidate skill, which puts one document in order."
+        "said": "it asks you one question at a time, each with its recommendation, checks every five whether to go on, and at the close leaves one readable document and the plan made from what you decided; to build, it adds the design document and the parts to that plan, each naming the other, and when it stops it notes where things stand so briefly that the next agent knows what comes next without reading it all. The command that tidies everything you keep is now called tidy; its old name, consolidate, still works in this version and goes away in the next, and it is not the tisty-consolidate skill, which puts one document in order."
       }
     ]
   }

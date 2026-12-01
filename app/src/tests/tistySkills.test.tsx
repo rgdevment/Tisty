@@ -61,10 +61,10 @@ const SKILLS = [
     yours: false,
   },
   {
-    name: "tisty-plan",
-    label: "tisty-plan",
+    name: "tisty-define",
+    label: "tisty-define",
     about: null,
-    files: ["tisty-plan/SKILL.md"],
+    files: ["tisty-define/SKILL.md"],
     yours: false,
   },
   {
@@ -247,7 +247,7 @@ describe("Tisty's own skills", () => {
 
     expect(
       screen.getByText(
-        "Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its plan.",
+        "Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its definition.",
       ),
     ).toBeTruthy();
     expect(
@@ -323,7 +323,7 @@ describe("Tisty's own skills", () => {
   it("says the lines in Spanish too", () => {
     adopt("es");
     expect(sayings("tisty-idea")).toEqual(["Guarda esta idea"]);
-    expect(sayings("tisty-plan")).toEqual(["Entrevístame sobre esto"]);
+    expect(sayings("tisty-define")).toEqual(["Entrevístame sobre esto"]);
     expect(sayings("tisty-task")).toEqual(["Construyámoslo"]);
     expect(sayings("tisty-bug")).toEqual(["Registra este bug"]);
     expect(sayings("tisty-report")).toEqual(["Escribe el informe de la auditoría"]);
@@ -773,7 +773,7 @@ describe("the words of Tisty's own skills", () => {
       .map((key) => key.slice("tistySkill_".length));
     expect(names).toEqual([
       "tisty-idea",
-      "tisty-plan",
+      "tisty-define",
       "tisty-task",
       "tisty-bug",
       "tisty-report",

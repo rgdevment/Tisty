@@ -115,7 +115,7 @@ so keep it word for word in what you tell them.";
 
 const TAUGHT_AS: [(&str, &str); 8] = [
     ("idea", "tisty-idea"),
-    ("grill", "tisty-plan"),
+    ("grill", "tisty-define"),
     ("kickoff", "tisty-task"),
     ("daily", "tisty-daily"),
     ("handoff", "tisty-handoff"),

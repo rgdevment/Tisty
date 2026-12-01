@@ -151,7 +151,7 @@ fn the_document_rules_an_agent_is_handed() {
 
 const TAUGHT: [(&str, &str, &str); 8] = [
     ("idea", "tisty-idea", "# Tisty idea"),
-    ("grill", "tisty-plan", "# Tisty plan"),
+    ("grill", "tisty-define", "# Tisty define"),
     ("kickoff", "tisty-task", "# Tisty task"),
     ("daily", "tisty-daily", "# Tisty daily"),
     ("handoff", "tisty-handoff", "# Tisty handoff"),
@@ -188,7 +188,7 @@ fn no_recipe_is_part_of_all_the_rules() {
         "## Catch up",
         "## Tidy",
         "# Tisty idea",
-        "# Tisty plan",
+        "# Tisty define",
         "# Tisty task",
         "# Tisty daily",
         "# Tisty handoff",
@@ -238,7 +238,7 @@ fn the_index_names_the_five_newer_recipe_topics() {
 fn each_newer_recipe_topic_brings_its_own_key_rule() {
     for (topic, rule) in [
         ("idea", "never past 140"),
-        ("grill", "Ask one question per message"),
+        ("grill", "One question per message"),
         ("kickoff", "`parts`"),
         ("daily", "Read another harness's records"),
         ("compact", "`person_asked: true`"),

@@ -1619,7 +1619,7 @@ abiertas al empezar una sesión, le devuelven el turno una vez cuando editó
 archivos sin escribir nada aquí, hizo push o merge, o dejó todos los pasos de su
 tarea marcados sin decirla hecha, y le preguntan una vez antes de dejar un
 archivo de texto fuera de un repo. Sus
-**skills propias**, `tisty-idea`, `tisty-plan`, `tisty-task`, `tisty-bug`,
+**skills propias**, `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`,
 `tisty-report`, `tisty-daily`, `tisty-handoff` y `tisty-consolidate`, le enseñan
 qué significa «Guarda esta idea», «Entrevístame sobre esto», «Registra este bug»
 o «Deja esto listo para el próximo agente»,

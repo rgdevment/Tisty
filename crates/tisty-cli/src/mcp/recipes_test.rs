@@ -46,6 +46,8 @@ fn any_other_topic_names_none() {
         "reporte",
         "tisty",
         "tisty-catch-up",
+        "tisty-plan",
+        "tisty-grill",
         "Tisty-bug",
     ] {
         assert_eq!(named(topic), None, "{topic}");
@@ -59,7 +61,7 @@ fn each_recipe_opens_with_its_own_heading() {
     assert!(TIDY.starts_with("## Tidy"));
     for (topic, heading) in [
         ("idea", "# Tisty idea"),
-        ("grill", "# Tisty plan"),
+        ("grill", "# Tisty define"),
         ("kickoff", "# Tisty task"),
         ("daily", "# Tisty daily"),
         ("handoff", "# Tisty handoff"),
@@ -100,19 +102,25 @@ fn the_idea_recipe_jots_only_when_asked_in_short_notes() {
     assert!(idea.contains("never past 140"));
     assert!(idea.contains("Under 80 characters"));
     assert!(idea.contains("one list item per idea"));
-    assert!(idea.contains("(`tisty-plan`)"));
+    assert!(idea.contains("(`tisty-define`)"));
     assert!(idea.contains("(`tisty-task`)"));
 }
 
 #[test]
-fn the_grill_recipe_keeps_the_plan_in_pages_and_asks_one_question_at_a_time() {
+fn the_grill_recipe_asks_one_question_notes_each_answer_in_a_draft_and_closes_with_a_document() {
     let grill = named("grill").unwrap();
-    assert!(grill.contains("`page_of`"));
-    assert!(grill.contains("| Fecha {date} | Decisión | Por qué | Qué se descartó |"));
-    assert!(grill.contains("`doc_edit_table`"));
-    assert!(grill.contains("Ask one question per message"));
+    assert!(grill.contains("One question per message"));
     assert!(grill.contains("Ask two questions at once"));
-    assert!(grill.contains("Keep the plan in a loose file or only in the chat"));
+    assert!(grill.contains("The one-question interview"));
+    assert!(grill.contains("The unrecommended question"));
+    assert!(grill.contains("Facts are yours; decisions are theirs."));
+    assert!(grill.contains("**Count, and check every five.**"));
+    assert!(grill.contains("### The plan, «Construir X»"));
+    assert!(grill.contains("`task_note`"));
+    assert!(!grill.contains("`doc_edit_table`"));
+    assert!(grill.contains("«X: definición»"));
+    assert!(grill.contains("`page_of`"));
+    assert!(grill.contains("keep it in a loose file or only in the chat"));
 }
 
 #[test]

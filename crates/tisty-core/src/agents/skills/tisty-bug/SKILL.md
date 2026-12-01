@@ -14,6 +14,7 @@ Before any write, read the whole conversation, not only its last message: the st
 
 - Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
+- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.
 - Keep the person's own words where they said it well: quoted, or marked with a pen.
 - Write nothing they did not say: no number, owner, reason or date of something that happened is filled in. The one date you supply is today's, for the day you write a line: a history line, a dated row or note.
 - When something this skill needs is missing, ask one question; never guess.
@@ -28,7 +29,7 @@ What to look for, for a bug:
 | The exact error lines | A code block under Evidence, as they appeared, column included | You retyped them from memory |
 | The `file:line` it points at | Under Evidence | You guessed the place |
 | The steps that led to it | A numbered list | A step nobody took |
-| What was expected and what came | The Expected / Got table | It repeats the symptom |
+| What was expected and what came | The «Esperado» and «Obtenido» lines | It repeats the symptom |
 | What was already tried, and what each showed | «Ya probado», one line each; a cause a try ruled out is said there | A try with no result, or what «Desde» already says |
 | Version or commit, system, data | Since and Environment: only what the person said or a log here showed | Nobody said it: «desconocido». Your own checkout's branch is not theirs |
 | Whether it ever worked | Since, in their words: «en la 1.51.2 no pasaba» | You turned it into «after» yourself |
@@ -54,7 +55,7 @@ What to look for, for a bug:
    - otherwise one line that links it in its state: `workspace_read` the task, then `task_edit_steps` (`action: "set_state"`) with what the state said, word for word, and that line last;
    - on a task of the person's, a routine, one already said done, or when the state is refused, that line is a `task_note` instead;
    - a closed task takes no write: the bug's «Vino de» names it.
-5. **Tell the person** the bug by its title and what it says in one line. Done.
+5. **Tell the person** the bug by its link and what it says in one line. Done.
 
 ## What it leaves
 
@@ -68,18 +69,19 @@ Title: `Bug: <what fails>, <where>`. Labels in **bold**, never headings; these a
 > [!WARNING]
 > <Only when it loses data, is a matter of security or blocks work: which one, in a line.>
 
-| Severidad | Frecuencia | Desde | Entorno | Visto |
-| :-- | :-- | :-- | :-- | :-- |
-| <crítica, alta, media, baja o «sin evaluar»> | <siempre, a veces, una vez, the condition they named, or «desconocida»> | <version or commit, or «desconocido»> | <system, device, data, or «desconocido»> | <the day it was seen, or «desconocido»> |
+**Severidad:** <crítica, alta, media, baja o «sin evaluar»>
+**Frecuencia:** <siempre, a veces, una vez, the condition they named, or «desconocida»>
+**Desde:** <version or commit, or «desconocido»>
+**Entorno:** <system, device, data, or «desconocido»>
+**Visto:** <the day it was seen, or «desconocido»>
 
 **Pasos para reproducir**
 
 1. <…>
 2. <…>
 
-| Esperado | Obtenido |
-| :-- | :-- |
-| <…> | <…> |
+**Esperado:** <…>
+**Obtenido:** <…>
 
 **Evidencia**
 
@@ -106,11 +108,12 @@ Title: `Bug: <what fails>, <where>`. Labels in **bold**, never headings; these a
 **Vino de:** [<its task>](tisty:task/<id>) · [<its document> › <heading>](tisty:doc/<id>#<heading>)
 ````
 
+- It reads from top to bottom with no table: a label and its value on a line, one line under the other. The `> [!WARNING]` and the fold of the whole log are its only boxes, each only when it applies.
 - The symptom is the first thing read: the `> [!WARNING]` comes after it, and is left out for any other bug.
 - «Pasos para reproducir» says «No reproducido» as it is when nobody could.
 - «Severidad» is what the person said. Else what the symptom itself shows: it loses data or is a matter of security, «crítica»; it blocks work, «alta»; it fails and there is a way around, «media»; it only looks wrong, «baja». When the conversation shows none of these, «sin evaluar».
 - «Ya probado» and «Causa probable» are left out when the conversation holds none.
-- Later sightings go in the journal, never in the Visto cell.
+- Later sightings go in the journal, never in the «Visto» line.
 - The `#<heading>` is the heading in lower case, a hyphen for each space. «Vino de» names a document only when the bug turned up in it; with no task or document behind it, it is left out.
 
 Its steps, in this order: «Reproducirlo», «Hallar la causa», «Un test que falla antes y pasa después», «Arreglarlo» (Reproduce it, Find the cause, A test that fails before and passes after, Fix it).
@@ -136,17 +139,18 @@ The person, after an hour on it with you: «Registra este bug: al soltar un PDF 
 ````markdown
 ==Al soltar un PDF en «Agregar una tarea», Tisty se cierra.==
 
-| Severidad | Frecuencia | Desde | Entorno | Visto |
-| :-- | :-- | :-- | :-- | :-- |
-| sin evaluar | siempre | en la 1.51.2 no pasaba | desconocido | 2026-12-01 |
+**Severidad:** sin evaluar
+**Frecuencia:** siempre
+**Desde:** en la 1.51.2 no pasaba
+**Entorno:** desconocido
+**Visto:** 2026-12-01
 
 **Pasos para reproducir**
 
 1. Soltar un PDF en «Agregar una tarea».
 
-| Esperado | Obtenido |
-| :-- | :-- |
-| Se adjunta, como un PNG | Tisty se cierra |
+**Esperado:** se adjunta, como un PNG
+**Obtenido:** Tisty se cierra
 
 **Evidencia**
 
@@ -161,12 +165,14 @@ thread 'main' panicked at attaching.rs:313
 - Con un PNG: funciona.
 ````
 
-It showed in this conversation, so «Visto» is today. Nobody weighed it, said what it blocks, named the system or guessed a cause: the cells say so, «Desde» keeps their words, and the warning and «Causa probable» are left out.
+It showed in this conversation, so «Visto» is today. Nobody weighed it, said what it blocks, named the system or guessed a cause: the lines say so, «Desde» keeps their words, and the warning and «Causa probable» are left out.
 
-Then: «Registré "Bug: Tisty se cierra al soltar un PDF en Agregar una tarea". No lo arreglé; dime si lo tomo.»
+Then: «Registré [Bug: Tisty se cierra al soltar un PDF en Agregar una tarea](tisty://task?id=…). No lo arreglé; dime si lo tomo.»
 
 ## Named failures
 
+- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.
+- **The extra box.** A table, a callout or a fold where a line was enough. The tell: a table that compares nothing, or a box whose content fits in a line.
 - **The cause as the title.** «Bug: falta un null check». The tell: a fix could be read from the title.
 - **The second copy.** It was already filed. The tell: you skipped step 2.
 - **The certain guess.** A cause written as fact. The tell: no «quizá» and no check that would confirm it.

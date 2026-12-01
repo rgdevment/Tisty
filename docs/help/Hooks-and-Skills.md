@@ -10,8 +10,8 @@ How to connect an agent is in [[Agents and MCP|Agents-and-MCP]]; a session call 
 
 | | Hooks | Tisty's skills |
 | :-- | :-- | :-- |
-| **What they are** | Commands your agent runs by itself at a few moments of a session | Six folders with a `SKILL.md` that your agent reads when what you ask fits them |
-| **What they do** | Bring it its open tasks when it starts, hand a turn back once when it worked without writing in Tisty, and ask once before it keeps notes in a file of its own | Teach it to save ideas, to define a project and turn it into a task with its parts, to tell you what you did today, to tidy a document, and to leave work ready for the next session |
+| **What they are** | Commands your agent runs by itself at a few moments of a session | Eight folders with a `SKILL.md` that your agent reads when what you ask fits them |
+| **What they do** | Bring it its open tasks when it starts, hand a turn back once when it worked without writing in Tisty, and ask once before it keeps notes in a file of its own | Teach it to save ideas, to define a project and leave its plan, to turn it into a task with its parts, to tell you what you did today, to tidy a document, and to leave work ready for the next session |
 | **Which agents** | Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop and OpenCode | Claude Code, Cursor, Codex, GitHub Copilot, Gemini CLI, DeepSeek Harness, OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline and Antigravity |
 | **How they come** | With the agent, when you connect it: one yes for the connection, the hooks and the skills | The same yes. They count for the whole computer |
 | **Where you see them** | **Settings › Agents › Connected**, in the agent's row, which opens with one switch per part | The same, and their own card |
@@ -207,22 +207,22 @@ A skill is a folder with a `SKILL.md`: your agent always reads its description, 
 
 | Skill | What it teaches your agent | Ask your agent |
 | :-- | :-- | :-- |
-| `tisty-idea` | Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its plan | “Save this idea” |
-| `tisty-plan` | Defining a project one question at a time, with every answer kept in its plan (a folder with an index document and its pages Decisions, Open questions, Options and Notes) | “Grill me on this” |
-| `tisty-task` | Turning a defined project into a document and a task with its parts, each naming the other | “Let's build it” |
+| `tisty-idea` | Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its definition | “Save this idea” |
+| `tisty-define` | Grilling you on what you want to define, one question at a time with its recommendation, the important branches first; at the close it leaves one readable definition document and the plan made from what you decided | “Grill me on this” |
+| `tisty-task` | Turning a defined project into its design document and a task with its parts, each naming the other; on a definition that has its plan, it goes on from that plan | “Let's build it” |
 | `tisty-bug` | Filing a bug you ask for as a well-formed task, with what fails and how to see it. It never fixes it | “Log this bug” |
 | `tisty-report` | Writing up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
 | `tisty-daily` | What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary | “What did I do today?” |
 | `tisty-handoff` | Leaving work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
 | `tisty-consolidate` | Putting one document back in order: a diagnosis first, and nothing deleted. Only when you name it | “/tisty-consolidate Budget 2027” |
 
-Each one reads the whole conversation before it writes, and keeps what matters in your own words: what was decided and why, what was ruled out, what is still open, the exact error or the evidence as it appeared. What nobody said, it asks rather than fills in. An agent that does not read skills gets the same text from Tisty when it asks.
+Each one reads the whole conversation before it writes, and keeps what matters in your own words: what was decided and why, what was ruled out, what is still open, the exact error or the evidence as it appeared. What nobody said, it asks rather than fills in, and what it left in Tisty it names with a link that opens it. An agent that does not read skills gets the same text from Tisty when it asks.
 
 The phrases need not be exact. You talk to your agent in your own words, except for `tisty-consolidate`, which you call by its name: in Claude Code it only runs when named, as `/tisty-consolidate`. `tisty-idea` acts only when you ask to save an idea, never on its own, and `tisty-bug` only when you ask to log a bug: when your agent comes across one, it offers it in a line and waits. `tisty-report` writes up something already investigated, never a status report. The chain is idea → plan → task: one tag per project, shared by the idea, the plan, the document and the tasks, and when a task is filed from an idea, the idea leaves the Ideas sheet.
 
 “Where were we?” has no skill of its own: the hook that runs when a session starts already hands the agent its open tasks, and Tisty's own instructions tell it to start with `workspace_catch_up`. **Each agent picks up its own**: it goes to the last thing it left, not another's; to carry on with what another left, name it by its title.
 
-`tisty` and `tisty-catch-up` are retired: Tisty removes the copies it left in your agents' folders by itself, unless you changed them.
+`tisty`, `tisty-catch-up` and `tisty-plan`, which became `tisty-define`, are retired: Tisty removes the copies it left in your agents' folders by itself, unless you changed them.
 
 **They are not the ready-made requests.** Tisty also hands your agent [eight requests](Agents-and-MCP#ready-made-requests-and--mentions) used as commands, like `/mcp__tisty__pick_up`. You type a request; your agent picks a skill when you talk to it in your own words. They do the same work, except `tisty-consolidate`: the `tidy` request (and its old name `consolidate`) tidies what Tisty keeps, while the skill compacts one document you name.
 
@@ -232,7 +232,7 @@ The phrases need not be exact. You talk to your agent in your own words, except 
 
 | Agent | Folder |
 | :-- | :-- |
-| **Claude Code** | `~/.claude/skills/tisty-idea/`, `~/.claude/skills/tisty-plan/`, `~/.claude/skills/tisty-task/`, `~/.claude/skills/tisty-bug/`, `~/.claude/skills/tisty-report/`, `~/.claude/skills/tisty-daily/`, `~/.claude/skills/tisty-handoff/`, `~/.claude/skills/tisty-consolidate/` |
+| **Claude Code** | `~/.claude/skills/tisty-idea/`, `~/.claude/skills/tisty-define/`, `~/.claude/skills/tisty-task/`, `~/.claude/skills/tisty-bug/`, `~/.claude/skills/tisty-report/`, `~/.claude/skills/tisty-daily/`, `~/.claude/skills/tisty-handoff/`, `~/.claude/skills/tisty-consolidate/` |
 | **Codex**, **GitHub Copilot**, **Gemini CLI**, **DeepSeek Harness** and **Cursor** | `~/.agents/skills/…`, a single copy they all read |
 | **OpenCode**, **Kilo Code**, **Factory Droid**, **Amp**, **Qwen Code**, **Roo Code**, **Windsurf** and **Devin Desktop** | the same `~/.agents/skills/…`, which they read too |
 | **Kiro** | `~/.kiro/skills/…` |

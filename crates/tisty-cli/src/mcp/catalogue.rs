@@ -586,7 +586,7 @@ stand, to leave work ready for another session, or to tidy what Tisty keeps.
 interviewed until something is defined, to turn a defined project into its document and tasks, \
 for an account of the day, to compact one document they name, to file a bug, or to write up the \
 report of something investigated. Each is one of Tisty's skills, also asked by its name, in the \
-same order: `\"tisty-idea\"`, `\"tisty-plan\"`, `\"tisty-task\"`, `\"tisty-daily\"`, \
+same order: `\"tisty-idea\"`, `\"tisty-define\"`, `\"tisty-task\"`, `\"tisty-daily\"`, \
 `\"tisty-consolidate\"`, `\"tisty-bug\"` and `\"tisty-report\"`; `\"handoff\"` is \
 `\"tisty-handoff\"`.
 - `workspace_guide` (`kind: \"rules\"`, `topic: \"all\"`): every rule at once.

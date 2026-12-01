@@ -61,6 +61,7 @@ Before any write, read the whole conversation, not only its last hour: the reaso
 
 - Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
+- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.
 - Keep the person's own words where they said it well.
 - Write nothing that did not happen. No estimate, promise or cause is filled in, and neither is a next step or a reason nobody gave: a decision with no reason said keeps «sin razón dicha» («no reason given»).
 - When you cannot tell which task this is, or whether something was decided, ask one question; never guess.
@@ -89,8 +90,8 @@ What to look for, for a handoff:
 4. **Write the state.** Leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. Write that `state` whole over the last, in the shape of template A; `"set_state"` is for when no step was finished.
 5. **Make it a brief.** Work for another session is a brief in a task: the one you are on when it is that work; else `task_create` with `for: "agent"` in its list, with what to read first, its steps and what done looks like (template B).
 6. **Resolve it when it is done.** If every step is ticked and the work holds, `task_resolve` (`outcome: "done"`) with the proof: branch, commit, how you checked.
-7. **Keep the lasting decisions.** A decision that outlasts the task goes in the document on its subject: `doc_edit` (`mode: "patch"`, `old` the exact line it goes after, `content` that line and the new one), dated, with its why, under the heading it belongs to. When the project has a plan, it is a row of «Decisiones · X» first (`doc_edit_table`, `action: "add_row"`, `values` by column title) and then its line in the design document. One it replaces is struck through with the day it fell, never erased. With no document on the subject, keep it in the state and tell the person, rather than starting one.
-8. **Tell the person** in a few lines what you left, by title: the next step, what is now theirs to do, and last the line to paste in the other session (template C). Change nothing else.
+7. **Keep the lasting decisions.** A decision that outlasts the task goes in the document on its subject: `doc_edit` (`mode: "patch"`, `old` the exact line it goes after, `content` that line and the new one), dated, with its why, under the heading it belongs to. When the project has a definition («X: definición»), it is first a sentence in the section it belongs to, rewritten to what holds now (an older one with a «Decisiones» table takes a row there instead, `doc_edit_table`, `action: "add_row"`), and then its line in the design document. One it replaces is struck through with the day it fell, never erased. With no document on the subject, keep it in the state and tell the person, rather than starting one.
+8. **Tell the person** in a few lines what you left, each task and document by its link: the next step, what is now theirs to do, and last the line to paste in the other session (template C). Change nothing else.
 
 ## What it leaves
 
@@ -166,6 +167,7 @@ Leer: "Despensa: diseño" § Arquitectura, antes de tocar la cola
 
 ## Named failures
 
+- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.
 - **The diary.** The state tells the session in order. The tell: «first», «then», «after that».
 - **The copy.** A passage of a document or a note pasted into the state. The tell: the state is past 900 characters.
 - **The vague next.** «Continue the work», «keep going». The tell: the next step has no object.
@@ -204,6 +206,7 @@ Before any write, read the whole conversation, not only its last hour: the reaso
 
 - Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
+- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.
 - Keep the person's own words where they said it well.
 - Write nothing that did not happen. No estimate, promise or cause is filled in, and neither is a next step or a reason nobody gave: a decision with no reason said keeps «sin razón dicha» («no reason given»).
 - When you cannot tell which task this is, or whether something was decided, ask one question; never guess.
@@ -232,8 +235,8 @@ What to look for, for a handoff:
 4. **Write the state.** Leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. Write that `state` whole over the last, in the shape of template A; `"set_state"` is for when no step was finished.
 5. **Make it a brief.** Work for another session is a brief in a task: the one you are on when it is that work; else `task_create` with `for: "agent"` in its list, with what to read first, its steps and what done looks like (template B).
 6. **Resolve it when it is done.** If every step is ticked and the work holds, `task_resolve` (`outcome: "done"`) with the proof: branch, commit, how you checked.
-7. **Keep the lasting decisions.** A decision that outlasts the task goes in the document on its subject: `doc_edit` (`mode: "patch"`, `old` the exact line it goes after, `content` that line and the new one), dated, with its why, under the heading it belongs to. When the project has a plan, it is a row of «Decisiones · X» first (`doc_edit_table`, `action: "add_row"`, `values` by column title) and then its line in the design document. One it replaces is struck through with the day it fell, never erased. With no document on the subject, keep it in the state and tell the person, rather than starting one.
-8. **Tell the person** in a few lines what you left, by title: the next step, what is now theirs to do, and last the line to paste in the other session (template C). Change nothing else.
+7. **Keep the lasting decisions.** A decision that outlasts the task goes in the document on its subject: `doc_edit` (`mode: "patch"`, `old` the exact line it goes after, `content` that line and the new one), dated, with its why, under the heading it belongs to. When the project has a definition («X: definición»), it is first a sentence in the section it belongs to, rewritten to what holds now (an older one with a «Decisiones» table takes a row there instead, `doc_edit_table`, `action: "add_row"`), and then its line in the design document. One it replaces is struck through with the day it fell, never erased. With no document on the subject, keep it in the state and tell the person, rather than starting one.
+8. **Tell the person** in a few lines what you left, each task and document by its link: the next step, what is now theirs to do, and last the line to paste in the other session (template C). Change nothing else.
 
 ## What it leaves
 
@@ -309,6 +312,7 @@ Leer: "Despensa: diseño" § Arquitectura, antes de tocar la cola
 
 ## Named failures
 
+- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.
 - **The diary.** The state tells the session in order. The tell: «first», «then», «after that».
 - **The copy.** A passage of a document or a note pasted into the state. The tell: the state is past 900 characters.
 - **The vague next.** «Continue the work», «keep going». The tell: the next step has no object.

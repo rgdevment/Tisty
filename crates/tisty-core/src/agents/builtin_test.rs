@@ -5,9 +5,9 @@ const EIGHT: [&str; 8] = [
     "tisty-bug",
     "tisty-consolidate",
     "tisty-daily",
+    "tisty-define",
     "tisty-handoff",
     "tisty-idea",
-    "tisty-plan",
     "tisty-report",
     "tisty-task",
 ];
@@ -82,13 +82,19 @@ const LANGUAGE_BULLET: &str = "- Write in the language of what you write on: wha
 
 const SECRETS_BULLET: &str = "- A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.";
 
+const LINK_BULLET: &str = "- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.";
+
+const UNLINKED_NOTICE: &str = "- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.";
+
 const OFFLINE_HELP: &str = "Tisty's help tells how with no network (F1, or Help in the sidebar, page \"Agents and MCP\", «Agentes y MCP»), the same page as <https://www.tisty.app/docs/agents-and-mcp/>, and Tisty connects this agent in Settings › Agents. If every call is refused, the person opens Tisty's door again there.";
 
 #[test]
-fn every_skill_carries_the_language_and_secrets_bullets_and_the_offline_help_once() {
+fn every_skill_carries_the_common_bullets_and_the_offline_help_once() {
     for (name, text) in SHIPPED {
         assert_eq!(text.matches(LANGUAGE_BULLET).count(), 1, "{name}");
         assert_eq!(text.matches(SECRETS_BULLET).count(), 1, "{name}");
+        assert_eq!(text.matches(LINK_BULLET).count(), 1, "{name}");
+        assert_eq!(text.matches(UNLINKED_NOTICE).count(), 1, "{name}");
         assert_eq!(text.matches(OFFLINE_HELP).count(), 1, "{name}");
     }
 }

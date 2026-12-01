@@ -14,6 +14,7 @@ Read the whole of this conversation as well as Tisty and your sessions: part of 
 
 - Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
+- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.
 - Keep the person's own words where they said it well.
 - Say nothing that Tisty, your sessions or this conversation do not show. No progress is rounded up.
 - When the day is partly out of sight, say from when the account runs; never guess the rest.
@@ -52,7 +53,7 @@ What to look for, for a day:
 
 ### A. The answer in the chat
 
-No heading and no table. The line is one of the person's lists, by its name in their Tisty. When a list holds several projects, the line may name each by its title or its tag, but it stays one line. Work whose list is not clear goes by its repo or folder, and so does a document no task names. When they asked for another grouping, the bold name is that group: a project, an hour, a repo. Each task and document goes by its title, never by its id. These are the Spanish words; in English: «Since HH:MM today:», closed, moved on, decided, waits for your confirmation, in sessions.
+No heading and no table. The line is one of the person's lists, by its name in their Tisty. When a list holds several projects, the line may name each by its title or its tag, but it stays one line. Work whose list is not clear goes by its repo or folder, and so does a document no task names. When they asked for another grouping, the bold name is that group: a project, an hour, a repo. Each task and document goes as a link to open it: what you only read brought no `link_for_the_person`, so build it from the id the answer gave, `[its title](tisty://task?id=<id>)` or `[its title](tisty://doc?id=<id>)`; the id never shows outside the link. These are the Spanish words; in English: «Since HH:MM today:», closed, moved on, decided, waits for your confirmation, in sessions.
 
 ```markdown
 <Desde las HH:MM de hoy:>
@@ -82,8 +83,8 @@ The person, at 19:40: «¿Qué hice hoy?»
 ```markdown
 Desde las 09:10 de hoy:
 
-**Personal**: cerrado «Despensa: lo que te toca»; avanzó «Etapa 1 · Inventario y escaneo», con 3 de 5 pasos; se decidió escanear con ZXing, en «Despensa: diseño»; en sesiones, la cola sin señal quedó a medias en `despensa-app`.
-**Casa**: cerrado «Pagar las contribuciones de noviembre»; en «Cotizar el arreglo de la gotera» llegó la segunda cotización.
+**Personal**: cerrado [Despensa: lo que te toca](tisty://task?id=…); avanzó [Etapa 1 · Inventario y escaneo](tisty://task?id=…), con 3 de 5 pasos; se decidió escanear con ZXing, en [Despensa: diseño](tisty://doc?id=…); en sesiones, la cola sin señal quedó a medias en `despensa-app`.
+**Casa**: cerrado [Pagar las contribuciones de noviembre](tisty://task?id=…); en [Cotizar el arreglo de la gotera](tisty://task?id=…) llegó la segunda cotización.
 **blog**: en sesiones, se corrigió el índice de entradas; sin tarea en Tisty.
 
 Conté `despensa-app` en Personal, por el nombre; `blog` no se deja ver en ninguna lista.
@@ -94,13 +95,14 @@ Asked «¿qué hice hoy? agrúpalo por proyecto», the same day comes in lines n
 ```markdown
 Desde las 09:10 de hoy:
 
-**Despensa**: cerrado «Despensa: lo que te toca»; avanzó «Etapa 1 · Inventario y escaneo», con 3 de 5 pasos; se decidió escanear con ZXing, en «Despensa: diseño»; en sesiones, la cola sin señal quedó a medias en `despensa-app`.
+**Despensa**: cerrado [Despensa: lo que te toca](tisty://task?id=…); avanzó [Etapa 1 · Inventario y escaneo](tisty://task?id=…), con 3 de 5 pasos; se decidió escanear con ZXing, en [Despensa: diseño](tisty://doc?id=…); en sesiones, la cola sin señal quedó a medias en `despensa-app`.
 ```
 
 The opening line already says where the account starts; nothing after it says so again.
 
 ## Named failures
 
+- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.
 - **The log.** Every read, search and tick listed. The tell: more than one line for a list.
 - **The split list.** One list in two lines, or its project's repo in a line of its own. The tell: a line named by a project or a tag, or a repo line whose name carries a project of a list above it.
 - **The doubled «desde».** The stretch said at the top and again at the bottom, «lo de antes no lo veo». The tell: two lines with the same hour.
