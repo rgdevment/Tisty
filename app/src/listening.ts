@@ -164,6 +164,9 @@ export function useListening({
       round.current?.ask({ tasks: true, papers: true, fresh: true, seen: true }),
     );
     const rung = listen("rung", () => carries.current?.rung());
+    const relayed = listen<string>("relayed", ({ payload }) => {
+      if (payload === "here") carries.current?.changed();
+    });
     const landed = listen<string>("carried", (far) =>
       round.current?.ask({
         tasks: true,
@@ -185,6 +188,7 @@ export function useListening({
       jotted.then((off) => off()).catch(() => {});
       stirred.then((off) => off()).catch(() => {});
       rung.then((off) => off()).catch(() => {});
+      relayed.then((off) => off()).catch(() => {});
       landed.then((off) => off()).catch(() => {});
       sound.then((off) => off()).catch(() => {});
       along.then((off) => off()).catch(() => {});

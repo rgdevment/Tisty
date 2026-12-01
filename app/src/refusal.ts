@@ -370,6 +370,8 @@ const KNOWN = [
   "tableRefused",
   "tableRefusedMoved",
   "tableRefusedLastColumn",
+  "relayNotLeft",
+  "relayNotCopied",
 ] as const;
 
 type Known = (typeof KNOWN)[number];

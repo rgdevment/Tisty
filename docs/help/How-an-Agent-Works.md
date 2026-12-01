@@ -221,6 +221,7 @@ At the end of the session, `workspace_search` with `part_of` already shows «Con
 - **Nothing closes without you.** When the agent says a task is done, it waits in **To confirm**.
 - **Two sections in each list.** **Yours to do** gathers yours, with its usual checkbox. **The agent does it** gathers the agent's: there you only confirm or keep it open, and the row shows the first lines of its proof, with the branch or pull request, so you need not open it. With two or more ready, **Confirm the N done** appears.
 - **Your part, linked.** Your companion task says **waits on «…»** while the agent works, and **your part of «…»** once it has finished.
+- **Pick up here, in Today.** The open tasks an agent wrote in last, on any of your computers, show at the top of **Today**, up to three, with who wrote, where, how far it got and its next step. **Copy for another agent** copies where that task stood, to paste in any agent, even one without Tisty. **Hand over** syncs at once, so another computer sees them, and reminds you to check git; Tisty never runs it. On a computer with no agent connected yet, **Connect and continue** takes you to Settings › Agents.
 
 ## Moving from the earlier 36-tool surface
 

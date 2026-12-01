@@ -32,7 +32,7 @@ export type Awry =
   | { why: "away"; said: string };
 
 // A cloud reached through its API has no folder to name, and is carried with all the same.
-const chosenPlace = (state: Carrying): string | undefined =>
+export const chosenPlace = (state: Carrying): string | undefined =>
   state.chosen ?? (state.mode === "cloud" ? `cloud:${state.cloud ?? ""}` : undefined);
 
 const owing = (held: Way | null, next: Way): Way =>
@@ -53,8 +53,6 @@ export function carrying(
   let expire: ReturnType<typeof setTimeout> | undefined;
   let later: ReturnType<typeof setTimeout> | undefined;
   let astir: string | undefined;
-  let rungAt = 0;
-  let rungLater: ReturnType<typeof setTimeout> | undefined;
 
   const go = (way: Way): Promise<Carried | undefined> => {
     if (gone || folder === undefined) return Promise.resolve(undefined);
@@ -138,6 +136,26 @@ export function carrying(
       });
   };
 
+  const paced = (every: number) => {
+    let at = 0;
+    let later: ReturnType<typeof setTimeout> | undefined;
+    return {
+      ask() {
+        if (gone || later !== undefined) return;
+        const wait = Math.max(AFTER_A_CHANGE, at + every - Date.now());
+        later = setTimeout(() => {
+          later = undefined;
+          at = Date.now();
+          void go("push");
+        }, wait);
+      },
+      stop() {
+        clearTimeout(later);
+      },
+    };
+  };
+  const rung = paced(AGENT_AT_MOST_EVERY);
+
   const pull = () => go("pull");
   const both = () => go(undefined);
 
@@ -206,15 +224,7 @@ export function carrying(
       clearTimeout(soon);
       soon = setTimeout(() => go("push"), AFTER_A_CHANGE);
     },
-    rung() {
-      if (gone || rungLater !== undefined) return;
-      const wait = Math.max(AFTER_A_CHANGE, rungAt + AGENT_AT_MOST_EVERY - Date.now());
-      rungLater = setTimeout(() => {
-        rungLater = undefined;
-        rungAt = Date.now();
-        void go("push");
-      }, wait);
-    },
+    rung: rung.ask,
     recheck() {
       void lookAgain();
       void settings((was) => {
@@ -226,7 +236,7 @@ export function carrying(
       clearTimeout(soon);
       clearTimeout(expire);
       clearTimeout(later);
-      clearTimeout(rungLater);
+      rung.stop();
       clearInterval(beat);
       clearInterval(glancing);
       void told.then((stop) => stop());

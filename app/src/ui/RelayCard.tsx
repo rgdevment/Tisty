@@ -1,0 +1,241 @@
+import { listen } from "@tauri-apps/api/event";
+import { useCallback, useEffect, useState } from "react";
+import { chosenPlace } from "../carrying";
+import { type Carried, type Carrying, copied, syncState, watchedAgents } from "../core";
+import { useDesk } from "../desk";
+import { stamped } from "../format";
+import { fill, t } from "../locales";
+import { saidPlainly } from "../refusal";
+import {
+  fromElsewhere,
+  handOverRecord,
+  hiddenUntil,
+  hide,
+  howFar,
+  type Reach,
+  type RelayRow,
+  reach,
+  relayCard,
+  relayCopy,
+  shown,
+  whoSaid,
+} from "../relaying";
+import { landedOn } from "../settingsRows";
+
+const COPIED_SHOWN = 1_500;
+const BUSY_AGAIN = 2_000;
+const BUSY_AT_MOST = 90_000;
+const WENT = "tisty.relayWent";
+const GIT_STATUS = "git status";
+
+type Handing = "idle" | "running" | "done" | "failed";
+
+const BUTTON =
+  "rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-accent hover:text-accent";
+
+export default function RelayCard() {
+  const { carries, setChosen, setError, setSelected } = useDesk();
+  const [rows, setRows] = useState<RelayRow[]>([]);
+  const [hidden, setHidden] = useState(hiddenUntil);
+  const [carrying, setCarrying] = useState<Carrying | null>(null);
+  const [agents, setAgents] = useState<Reach | null>(null);
+  const [went, setWent] = useState(() => {
+    try {
+      return sessionStorage.getItem(WENT) === "yes";
+    } catch {
+      return false;
+    }
+  });
+  const [copiedTask, setCopiedTask] = useState<string | null>(null);
+  const [handing, setHanding] = useState<Handing>("idle");
+
+  const look = useCallback(() => {
+    relayCard()
+      .then((got) => setRows(Array.isArray(got) ? got : []))
+      .catch(() => setRows([]));
+    syncState()
+      .then(setCarrying)
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    look();
+    const heard = ["stirred", "carried", "brought", "relayed"].map((name) => listen(name, look));
+    return () => {
+      for (const one of heard) void one.then((stop) => stop());
+    };
+  }, [look]);
+
+  const elsewhere = fromElsewhere(rows);
+  useEffect(() => {
+    if (!elsewhere) return;
+    watchedAgents()
+      .then((watched) => setAgents(reach(watched?.agent.on ? watched.seen : null)))
+      .catch(() => setAgents(null));
+  }, [elsewhere]);
+
+  if (!shown(rows, hidden)) return null;
+
+  const copy = (task: string) =>
+    relayCopy(task)
+      .then((block) =>
+        copied(block).catch(() => {
+          throw { code: "relayNotCopied" };
+        }),
+      )
+      .then(() => {
+        setCopiedTask(task);
+        window.setTimeout(() => setCopiedTask((was) => (was === task ? null : was)), COPIED_SHOWN);
+      })
+      .catch((problem) => {
+        setError(saidPlainly(problem));
+        look();
+      });
+
+  const handOver = () => {
+    setHanding("running");
+    const ask = (): Promise<Carried | undefined> =>
+      carries.current?.now() ?? Promise.resolve(undefined);
+    const until = Date.now() + BUSY_AT_MOST;
+    const settle = (carried: Carried | undefined) => {
+      if (carried === "busy" && Date.now() < until) {
+        window.setTimeout(() => void ask().then(settle), BUSY_AGAIN);
+        return;
+      }
+      setHanding(carried === undefined || carried === "busy" ? "failed" : "done");
+      look();
+    };
+    void handOverRecord()
+      .catch(() => undefined)
+      .then(ask)
+      .then(settle);
+  };
+
+  const syncing = carrying !== null && chosenPlace(carrying) !== undefined;
+
+  return (
+    <section
+      aria-labelledby="relay-title"
+      className="mx-4 mb-3 flex flex-col gap-2 rounded-[10px] border border-line bg-sheet px-3 py-2.5"
+    >
+      <header className="flex items-start gap-2">
+        <span className="min-w-0 flex-1">
+          <h2 id="relay-title" className="text-[13px] font-semibold">
+            {t("relayTitle")}
+          </h2>
+          <span className="text-[11.5px] leading-relaxed text-soft">{t("relayWhy")}</span>
+        </span>
+        <button
+          type="button"
+          onClick={handOver}
+          disabled={handing === "running"}
+          title={t("relayHandTitle")}
+          className="rounded-md bg-accent px-3 py-1 text-[12.5px] font-semibold text-bg disabled:opacity-60"
+        >
+          {handing === "running" ? t("relayHanding") : t("relayHand")}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            hide(rows);
+            setHidden(hiddenUntil());
+          }}
+          className="px-1.5 py-1 text-[12.5px] text-faint hover:text-ink"
+        >
+          {t("relayHide")}
+        </button>
+      </header>
+
+      <ul className="flex flex-col gap-2">
+        {rows.map((row) => {
+          const far = howFar(row);
+          return (
+            <li key={row.task} className="flex items-start gap-2 border-t border-hair pt-2">
+              <span className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setSelected(row.task)}
+                  className="text-left text-[13px] font-medium text-ink hover:underline"
+                >
+                  {row.title}
+                </button>
+                {row.list ? (
+                  <span className="ml-1.5 text-[11.5px] text-faint">{row.list}</span>
+                ) : null}
+                <span className="block text-[11.5px] text-soft">{whoSaid(row)}</span>
+                {far ? <span className="block text-[11.5px] text-soft">{far}</span> : null}
+                {row.stale ? (
+                  <span className="block text-[11.5px] text-hue-amber">{t("relayStale")}</span>
+                ) : null}
+              </span>
+              <button
+                type="button"
+                onClick={() => void copy(row.task)}
+                title={t("relayCopyTitle")}
+                className={BUTTON}
+              >
+                {copiedTask === row.task ? t("relayCopied") : t("relayCopy")}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      {handing === "done" || handing === "failed" ? (
+        <div role="status" className="flex flex-col gap-1 border-t border-hair pt-2 text-[12.5px]">
+          <span className={handing === "done" ? "text-ink" : "text-urgent"}>
+            {handing === "done" ? t("relayHanded") : t("relayHandFailed")}
+          </span>
+          <span className="text-soft">{t("relayGit")}</span>
+          <code className="w-fit rounded-md border border-hair px-2 py-0.5 font-mono text-[11.5px]">
+            {GIT_STATUS}
+          </code>
+          <span className="text-soft">{t("relayGitThen")}</span>
+        </div>
+      ) : null}
+
+      {elsewhere && agents?.kind === "connectable" && !went ? (
+        <div className="flex items-center gap-2 border-t border-hair pt-2">
+          <span className="min-w-0 flex-1 text-[12.5px] text-soft">{t("relayConnectWhy")}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setWent(true);
+              try {
+                sessionStorage.setItem(WENT, "yes");
+              } catch {}
+              setChosen(landedOn({ page: "agents", shelf: "wired" }));
+            }}
+            className={BUTTON}
+          >
+            {t("relayConnect")}
+          </button>
+        </div>
+      ) : null}
+      {went && agents?.kind === "connected" ? (
+        <span role="status" className="border-t border-hair pt-2 text-[12.5px] text-soft">
+          {fill("relayConnected", agents.name)}
+        </span>
+      ) : null}
+
+      <footer className="flex items-center gap-2 text-[11.5px] text-faint">
+        {syncing ? (
+          <span>
+            {carrying?.last ? fill("relaySynced", stamped(carrying.last)) : t("relayNeverSynced")}
+          </span>
+        ) : carrying ? (
+          <>
+            <span className="min-w-0 flex-1">{t("relayNoSync")}</span>
+            <button
+              type="button"
+              onClick={() => setChosen(landedOn({ page: "sync" }))}
+              className="text-accent hover:underline"
+            >
+              {t("relaySetUpSync")}
+            </button>
+          </>
+        ) : null}
+      </footer>
+    </section>
+  );
+}

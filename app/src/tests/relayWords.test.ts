@@ -1,0 +1,39 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { adopt, fill, t } from "../locales";
+import { relayEn, relayEs } from "../relayWords";
+
+const placeholders = (said: string) => (said.match(/\{\w+\}/g) ?? []).sort();
+
+beforeEach(() => adopt("en"));
+
+describe("the words of the continue card", () => {
+  it("has the same keys in English and in Spanish, none empty", () => {
+    expect(Object.keys(relayEs)).toEqual(Object.keys(relayEn));
+    for (const side of [relayEn, relayEs]) {
+      for (const [key, said] of Object.entries(side)) {
+        expect(said.trim().length, key).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("keeps the same placeholders in both languages", () => {
+    for (const key of Object.keys(relayEn) as (keyof typeof relayEn)[]) {
+      expect(placeholders(relayEs[key]), key).toEqual(placeholders(relayEn[key]));
+    }
+  });
+
+  it("differs between the two languages for every sentence", () => {
+    const same = Object.keys(relayEn).filter(
+      (key) => relayEn[key as keyof typeof relayEn] === relayEs[key as keyof typeof relayEs],
+    );
+    expect(same).toEqual([]);
+  });
+
+  it("reaches the app's dictionary in both languages", () => {
+    expect(t("relayTitle")).toBe("Pick up here");
+    expect(fill("relayOn", "Studio")).toBe("on Studio");
+    adopt("es");
+    expect(t("relayTitle")).toBe("Continúa aquí");
+    expect(fill("relayOn", "Studio")).toBe("en Studio");
+  });
+});
