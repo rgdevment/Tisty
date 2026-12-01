@@ -5,7 +5,11 @@ use super::{GLOBAL, Kind, doc_of};
 // A file key no document can have, so nothing in the store ever stands for Tisty's own skills.
 pub const BUILTIN: &str = "tisty:skill/";
 
-const SHIPPED: [(&str, &str); 6] = [
+const SHIPPED: [(&str, &str); 8] = [
+    (
+        "tisty-bug/SKILL.md",
+        include_str!("skills/tisty-bug/SKILL.md"),
+    ),
     (
         "tisty-consolidate/SKILL.md",
         include_str!("skills/tisty-consolidate/SKILL.md"),
@@ -25,6 +29,10 @@ const SHIPPED: [(&str, &str); 6] = [
     (
         "tisty-plan/SKILL.md",
         include_str!("skills/tisty-plan/SKILL.md"),
+    ),
+    (
+        "tisty-report/SKILL.md",
+        include_str!("skills/tisty-report/SKILL.md"),
     ),
     (
         "tisty-task/SKILL.md",
@@ -65,6 +73,14 @@ pub fn shipped() -> Vec<Bundled> {
             })
         })
         .collect()
+}
+
+pub fn taught(skill: &str) -> Option<&'static str> {
+    let name = format!("{skill}/SKILL.md");
+    let (_, text) = SHIPPED.iter().find(|(one, _)| *one == name)?;
+    let after = text.strip_prefix("---\n")?;
+    let (_, body) = after.split_once("\n---\n")?;
+    Some(body.trim_start_matches('\n'))
 }
 
 pub fn shipped_skills() -> BTreeSet<String> {

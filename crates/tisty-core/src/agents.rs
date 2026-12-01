@@ -17,7 +17,7 @@ mod subs;
 mod trigger;
 
 pub use agreeing::{Agreeing, Approved, Hand, agreeing};
-pub use builtin::{BUILTIN, Bundled, builtin, shipped, shipped_skills, skill_of};
+pub use builtin::{BUILTIN, Bundled, builtin, shipped, shipped_skills, skill_of, taught};
 pub use card::{
     Card, Endings, GLOBAL, KEY, Kind, brought, doc_of, hook_doc, leveled, meant_for, rendered,
 };
