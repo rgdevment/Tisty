@@ -14,7 +14,7 @@ It keeps everything the document said that still holds, and deletes nothing.
 This skill reads a document rather than a chat, with the same care, and reads this conversation for what the person said about it.
 
 - Write everything you leave in Tisty in the person's language, and quote what you rescue as it was said; the section names in the templates are shown in English and Spanish: use the person's.
-- Keep the document's own words: reorder and fold, never rephrase what the person wrote. It keeps the language it is written in; only a heading this pass adds follows it.
+- Keep the document's own words: reorder and fold, never rephrase what the person wrote. The document stays in the language it is written in, whatever the line above says: the headings this pass adds and its «Historial» line are written in that language too. Only the diagnosis and what you say in the chat go in the person's language.
 - Add no claim, number or decision the document did not have.
 - When a fact is only read and Tisty cannot confirm it, keep it marked unconfirmed, with the date the document gives it and none when it gives none, and ask.
 - Leave out of the body only what moved somewhere else first, by name.
@@ -62,7 +62,7 @@ Se queda como está: <what you leave, and why>. ¿Hago del 1 al 6?
 
 ### B. The compacted document
 
-It keeps the headings the document had; these six parts are the order they come in. Headings in the person's language.
+It keeps the headings the document had; these six parts are the order they come in. A heading this pass adds goes in the document's language; these are the Spanish ones.
 
 ````markdown
 ---
