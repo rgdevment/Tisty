@@ -1,4 +1,4 @@
-import type { formatButtons } from "tisty-editor/edit";
+import type { formatButtons, penLit } from "tisty-editor/edit";
 import { t } from "../locales";
 import { EMBED } from "./embeds";
 import { menuClick, onMac } from "./macKeys";
@@ -26,7 +26,11 @@ export type Menued = {
   readonly word: WordAt | null;
 };
 
-export type Bar = { readonly buttons: typeof formatButtons; readonly css: string };
+export type Bar = {
+  readonly buttons: typeof formatButtons;
+  readonly css: string;
+  readonly lit?: typeof penLit;
+};
 
 export type Quick = {
   readonly bar?: Bar;
@@ -74,7 +78,7 @@ export const picked = (page: Document): Omit<Formatting, "open" | "close"> | nul
 
 const barOf = (
   page: Document,
-  buttons: Bar["buttons"],
+  { buttons, lit }: Bar,
   pick: (open: string, close: string) => void,
 ) => {
   const bar = page.createElement("div");
@@ -82,23 +86,37 @@ const barOf = (
   bar.setAttribute("role", "toolbar");
   bar.setAttribute("aria-label", t("formatting"));
   bar.hidden = true;
-  const { formats, pens } = buttons(page, t, pick);
-  bar.append(...formats, ...pens);
+  const { formats, pens, unpen } = buttons(page, t, pick);
+  bar.append(...formats, ...pens, unpen);
   page.body.append(bar);
-  return bar;
+  return { bar, lit: (range: Range) => lit?.(pens, unpen, huesIn(range)) };
+};
+
+const huesIn = (range: Range): string[] => {
+  const marks = new Set<Element>();
+  for (const node of [range.startContainer, range.endContainer]) {
+    const own = (node.nodeType === 1 ? (node as Element) : node.parentElement)?.closest("mark");
+    if (own) marks.add(own);
+  }
+  const around = range.commonAncestorContainer;
+  const root = around.nodeType === 1 ? (around as Element) : around.parentElement;
+  for (const one of root?.querySelectorAll("mark") ?? [])
+    if (range.intersectsNode(one)) marks.add(one);
+  return [...new Set([...marks].map((one) => one.getAttribute("data-pen") ?? "yellow"))];
 };
 
 export const quickly = (page: Document, reach: () => Quick) => {
   let chosen: Omit<Formatting, "open" | "close"> | null = null;
   const brought = reach().bar;
-  const bar =
+  const made =
     brought &&
-    barOf(page, brought.buttons, (open, close) => {
+    barOf(page, brought, (open, close) => {
       const asked = chosen;
       hide();
       page.getSelection()?.removeAllRanges();
       if (asked) reach().onFormat?.({ ...asked, open, close });
     });
+  const bar = made ? made.bar : undefined;
   const hide = () => {
     if (bar) bar.hidden = true;
     chosen = null;
@@ -110,6 +128,8 @@ export const quickly = (page: Document, reach: () => Quick) => {
     const box = page.getSelection()?.getRangeAt(0).getBoundingClientRect();
     const view = page.defaultView;
     if (!box || !view) return hide();
+    const range = page.getSelection()?.getRangeAt(0);
+    if (made && range) made.lit(range);
     bar.hidden = false;
     // The page is zoomed as a whole, so what the selection measures is scaled once already.
     const zoom = Number.parseFloat(page.documentElement.style.zoom || "1") || 1;

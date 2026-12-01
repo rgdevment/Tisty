@@ -86,6 +86,13 @@ export {
   weighed,
 } from "tisty-sheet";
 export { known, markup } from "tisty-sheet/glyphs";
+export {
+  CALLOUT_KINDS,
+  type CalloutKind,
+  calloutOf,
+  recalled,
+  unquoted,
+} from "./callouts";
 export { begun, folded, matched, terms } from "./finding";
 export { type Finished, finished } from "./finishing";
 export { type Field, fields, frontLines, keyed, type Laid, laidIn, overgrown } from "./front";
@@ -101,6 +108,7 @@ export {
   TALL,
   writtenAcrossOf,
 } from "./paper";
+export { PEN } from "./pens";
 export { type Sheet, sheeting } from "./sheeting";
 export {
   type Act,

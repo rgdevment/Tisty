@@ -143,8 +143,23 @@ class Said extends WidgetType {
   toDOM(view: EditorView) {
     const one = view.dom.ownerDocument.createElement("span");
     one.className = "cm-callout-said";
-    one.textContent = view.state.facet(hosted).say(`said${this.kind}`);
+    const say = view.state.facet(hosted).say;
+    one.textContent = say(`said${this.kind}`);
+    if (this.kind === "idea") return one;
+    one.classList.add("asks");
+    one.setAttribute("role", "button");
+    one.setAttribute("aria-label", say("calloutMenu"));
+    one.title = say("calloutMenu");
+    one.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      const at = view.posAtDOM(one);
+      view.dispatch({ selection: { anchor: view.state.doc.lineAt(at).to } });
+      view.dom.dispatchEvent(new CustomEvent(CALLOUT_ASKED));
+    });
     return one;
+  }
+  ignoreEvent() {
+    return true;
   }
 }
 
@@ -246,6 +261,17 @@ const sections = (state: EditorState): [Fence, Fence][] => {
     }
   }
   return found;
+};
+
+export const CALLOUT_ASKED = "tisty-callout";
+
+export const calledSections = (state: EditorState) => {
+  if (!state.sliceDoc().includes(":::")) return [];
+  return sections(state).flatMap(([head, end]) =>
+    head.called && head.called !== "idea"
+      ? [{ from: state.doc.line(head.at).from, to: state.doc.line(end.at).to }]
+      : [],
+  );
 };
 
 export const fencePairs = (state: EditorState): Pair[] => {

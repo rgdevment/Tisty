@@ -655,7 +655,7 @@ const spansOut = (text: string, spans = codeSpansIn(text)) =>
 
 type Views = { readonly words: string; readonly written: string };
 
-const viewsOf = (text: string): Views => {
+export const viewsOf = (text: string): Views => {
   const shown = codeOut(text);
   const spans = codeSpansIn(shown);
   const words = spansOut(shown, spans);

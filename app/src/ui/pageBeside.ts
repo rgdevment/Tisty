@@ -4,6 +4,7 @@ import { t } from "../locales";
 import { unitFrom } from "../placing";
 import type { Begun } from "./pageBegun";
 import { blockPlaced, placed } from "./pageBlocks";
+import { calloutChipped } from "./pageCallouts";
 import type { Caret } from "./pageCaret";
 import { changeOf, type Edit, pastFeeds, type Span } from "./pageEdits";
 import type { Formats } from "./pageFormats";
@@ -313,6 +314,7 @@ export const besideOn = (
   };
 
   const gripping = gripped(page, { moved: movedOnto, asked: (top, at) => hands.acts(at, top) });
+  const chipping = calloutChipped(page, (top, at) => hands.acts(at, top));
 
   return {
     besideLine,
@@ -330,6 +332,7 @@ export const besideOn = (
       page.defaultView?.cancelAnimationFrame(pointing);
       plus.remove();
       gripping.stop();
+      chipping.stop();
     },
   };
 };

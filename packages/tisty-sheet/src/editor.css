@@ -78,6 +78,16 @@
   text-transform: uppercase;
   color: var(--said);
 }
+.cm-callout-said.asks {
+  cursor: pointer;
+  border-radius: 4px;
+}
+.cm-callout-said.asks::after {
+  content: " ▾";
+}
+.cm-callout-said.asks:hover {
+  background: var(--tisty-hover);
+}
 .cm-bullet {
   display: inline-block;
   width: 22px;

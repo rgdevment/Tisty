@@ -7,6 +7,7 @@ import type { Laying } from "./pageLaying";
 import { closing, opening } from "./pageLists";
 import { closedTokens, closeOf, openOf, pastClose, rejoined, trimmed, wornOver } from "./pageMarks";
 import { elementOf } from "./pageNodes";
+import { penned } from "./pagePens";
 import type { Writer } from "./pageWriter";
 import { unformattable } from "./quickly";
 
@@ -132,14 +133,25 @@ export const formatsOn = (writer: Writer, caret: Caret, laying: Laying) => {
     caret.focused();
   };
 
+  const pen = (text: string, one: Span | null, close: string) => {
+    const at = one ?? caret.caretSpan();
+    const done = at && penned(text, at, close);
+    if (!done) return one || close === "" ? undefined : waitFor("==", close);
+    writer.pending = null;
+    const { change, words } = done;
+    put(change, words.to);
+    if (one && writer.kept?.at === words.to)
+      writer.kept = { ...writer.kept, chosenFrom: words.from };
+  };
+
   const format = (open: string, close: string) => {
     if (unformattable(page)) return;
     const carry = writer.carried;
     writer.carried = null;
     const text = hands.text();
     const one = trimmed(text, caret.chosenNow());
-    if (!one && carry && carry.caret === caret.caretSpan()?.from && carry.close.startsWith(close))
-      return;
+    const kept = carry && carry.caret === caret.caretSpan()?.from && carry.close.startsWith(close);
+    if (!one && close !== "" && kept) return;
     if (close === "]()") {
       const span = one ?? caret.caretSpan();
       const written = span && writtenLink(text, span);
@@ -149,6 +161,7 @@ export const formatsOn = (writer: Writer, caret: Caret, laying: Laying) => {
       if (span) linked(span);
       return;
     }
+    if (open === "==") return pen(text, one, close);
     if (!one) return waitFor(open, close);
     writer.pending = null;
     const wrapped = wornOver(text, one, open, close);
