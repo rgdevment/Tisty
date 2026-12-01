@@ -5,6 +5,7 @@ import { type Desk, seeing } from "../desk";
 import { numbered } from "../format";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
+import { tipUsed } from "../tipCalls";
 import type { Escaping } from "./Brainsty";
 import { brainstyLoaded, type LoadedBrainsty } from "./brainstyLoaded";
 import Glyph from "./Glyph";
@@ -40,6 +41,10 @@ export default function BrainstyView({ near, groups, onOpen, onLeave }: Props) {
   const view = useRef<HTMLElement>(null);
   const leaving = useRef(onLeave);
   leaving.current = onLeave;
+
+  useEffect(() => {
+    tipUsed("brainsty").catch(() => {});
+  }, []);
 
   useEffect(() => {
     performance.mark(OPENED);

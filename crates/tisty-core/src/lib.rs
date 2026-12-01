@@ -79,6 +79,7 @@ pub mod task_front;
 pub mod task_state;
 pub mod text;
 pub mod tidy;
+pub mod tips;
 pub mod tongues;
 pub mod turned;
 pub mod undo;

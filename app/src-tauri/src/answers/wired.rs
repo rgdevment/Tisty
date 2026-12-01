@@ -118,7 +118,7 @@ fn records_read(session: &Mutex<Session>, id: &str, allowed: bool) {
     let _ = ledger.keep(&data);
 }
 
-fn ledger_here(session: &Mutex<Session>) -> Ledger {
+pub(crate) fn ledger_here(session: &Mutex<Session>) -> Ledger {
     let data = held(session).paths.data().to_path_buf();
     let machine = tisty_core::machine::here().unwrap_or_default();
     Ledger::open(&data, &machine)

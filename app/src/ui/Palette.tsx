@@ -5,6 +5,7 @@ import { type Found, sow, type Task } from "../core";
 import { seeing, useDesk } from "../desk";
 import { jumps } from "../jumping";
 import { t } from "../locales";
+import { tipUsed } from "../tipCalls";
 import { covered, findNow } from "./finding";
 import { useHeldFocus } from "./heldFocus";
 import { letterOf, modKey, onMac, shortcut } from "./macKeys";
@@ -46,6 +47,9 @@ function Opened({
   onAsked: (asked: string) => void;
   onClose: () => void;
 }) {
+  useEffect(() => {
+    tipUsed("palette").catch(() => {});
+  }, []);
   const desk = useDesk();
   const { chosen, choose, papers, data, hands, here, setHere, opening, openDoc, board } = desk;
   // Settings shows the sidebar unfolded whatever was kept, and the finder needs what was kept.

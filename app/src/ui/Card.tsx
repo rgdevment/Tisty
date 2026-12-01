@@ -47,6 +47,8 @@ export type Which =
   | "syncOff"
   | "screen"
   | "chime"
+  | "tips"
+  | "tipsAgain"
   | "urgent"
   | "door"
   | "asks"
@@ -114,6 +116,8 @@ export const NAMED: Record<Which, Parameters<typeof t>[0]> = {
   syncOff: "syncOffTitle",
   screen: "noticeScreen",
   chime: "noticeChime",
+  tips: "tipsSetting",
+  tipsAgain: "tipsAgain",
   urgent: "noticeUrgent",
   door: "agentsTitle",
   asks: "agentsAsk",

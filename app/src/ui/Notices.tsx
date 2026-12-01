@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { type CalendarChoice, keepCalendar, offered } from "../calendaring";
 import { type Settings, shortcut } from "../core";
 import { fill, t } from "../locales";
+import { tipsAgain } from "../tipCalls";
+import { QUIET } from "../tipOffer";
 import type { Run, Which, Word } from "./Card";
 import { onMac } from "./macKeys";
-import { Band, Knob, Line, off } from "./Rows";
+import { Band, Knob, Line, mild, off } from "./Rows";
 import ShortcutLine from "./ShortcutLine";
 import UrgentLine from "./UrgentLine";
 import { held, type Working } from "./working";
@@ -117,6 +119,44 @@ export default function Notices({ kept, amend, keys, setKeys, busy, run, tell, r
             </select>
           </Line>
         )}
+      </div>
+
+      <Band label={t("tipsSetting")} />
+      <div className="border-t border-hair">
+        {kept && (
+          <Line row="tips" why={t("tipsSettingWhy")} which="tips">
+            <Knob
+              on={!kept.quiet.includes(QUIET)}
+              label={t("tipsSetting")}
+              disabled={held(busy, "tips")}
+              onPress={() =>
+                remember(
+                  {
+                    ...kept,
+                    quiet: kept.quiet.includes(QUIET)
+                      ? kept.quiet.filter((one) => one !== QUIET)
+                      : [...kept.quiet, QUIET],
+                  },
+                  "tips",
+                )
+              }
+            />
+          </Line>
+        )}
+        <Line row="tipsAgain" why={t("tipsAgainWhy")} which="tipsAgain">
+          <button
+            type="button"
+            disabled={held(busy, "tipsAgain")}
+            onClick={() =>
+              run("tipsAgain", tipsAgain(), () =>
+                tell({ card: "tipsAgain", text: t("tipsAgainDone") }),
+              )
+            }
+            className={mild}
+          >
+            {t("tipsAgainGo")}
+          </button>
+        </Line>
       </div>
       <p className="mt-2 text-[11.5px] leading-relaxed text-faint">{t("noticesMore")}</p>
     </>
