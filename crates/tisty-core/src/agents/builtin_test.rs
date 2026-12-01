@@ -86,7 +86,7 @@ const LINK_BULLET: &str = "- When you tell the person what you made or changed i
 
 const UNLINKED_NOTICE: &str = "- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.";
 
-const OFFLINE_HELP: &str = "Tisty's help tells how with no network (F1, or Help in the sidebar, page \"Agents and MCP\", «Agentes y MCP»), the same page as <https://www.tisty.app/docs/agents-and-mcp/>, and Tisty connects this agent in Settings › Agents. If every call is refused, the person opens Tisty's door again there.";
+const OFFLINE_HELP: &str = "Tisty's help tells how with no network (F1, or Help in the sidebar, page \"Agents and MCP\", «Agentes y MCP»), and Tisty connects this agent in Settings › Agents. If every call is refused, the person opens Tisty's door again there.";
 
 #[test]
 fn every_skill_carries_the_common_bullets_and_the_offline_help_once() {

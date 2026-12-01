@@ -129,4 +129,4 @@ The opening line already says where the account starts; nothing after it says so
 
 ## If Tisty's tools are missing
 
-Say that Tisty is not connected to this agent, and do not answer from memory: what your sessions of today show may be told, said as sessions alone. Tisty's help tells how with no network (F1, or Help in the sidebar, page "Agents and MCP", «Agentes y MCP»), the same page as <https://www.tisty.app/docs/agents-and-mcp/>, and Tisty connects this agent in Settings › Agents. If every call is refused, the person opens Tisty's door again there.
+Say that Tisty is not connected to this agent, and do not answer from memory: what your sessions of today show may be told, said as sessions alone. Tisty's help tells how with no network (F1, or Help in the sidebar, page "Agents and MCP", «Agentes y MCP»), and Tisty connects this agent in Settings › Agents. If every call is refused, the person opens Tisty's door again there.
