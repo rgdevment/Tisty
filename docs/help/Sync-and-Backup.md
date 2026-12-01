@@ -49,7 +49,7 @@ A document's [earlier versions](Documents#earlier-versions) do not travel: each 
 
 ## An agent's work reaches your other computers
 
-With the window open, what an agent writes in Tisty syncs within a few seconds, instead of waiting for the next round. With the window closed nothing travels, so before you leave a computer mid-task, press **Hand over** on the **Pick up here** card in **Today**: it syncs at once and says when it is done ([Switching agents mid-task](Agents-and-MCP#switching-agents-mid-task)). Code you did not commit and push stays on that computer.
+While Tisty runs, even closed to the tray, what an agent writes in Tisty syncs within a few seconds, instead of waiting for the next round. With Tisty not running nothing travels, so before you leave a computer mid-task, press **Hand over** on the **Pick up here** card in **Today**: it syncs at once and says when it is done ([Switching agents mid-task](Agents-and-MCP#switching-agents-mid-task)). Code you did not commit and push stays on that computer.
 
 ## Large attachments
 

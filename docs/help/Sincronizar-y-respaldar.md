@@ -49,7 +49,7 @@ Las [versiones anteriores](Documentos#versiones-anteriores) de un documento no v
 
 ## El trabajo de un agente llega a tus otros equipos
 
-Con la ventana abierta, lo que un agente escribe en Tisty se sincroniza en pocos segundos, en vez de esperar la siguiente ronda. Con la ventana cerrada no viaja nada, así que antes de dejar un equipo a mitad de una tarea presiona **Pasar el relevo** en la tarjeta **Continúa aquí** de **Hoy**: sincroniza al momento y te dice cuándo terminó ([Cambiar de agente a mitad de la tarea](Agentes-y-MCP#cambiar-de-agente-a-mitad-de-la-tarea)). El código que no hayas commiteado y subido se queda en ese equipo.
+Mientras Tisty está abierto, aunque esté en la bandeja, lo que un agente escribe en Tisty se sincroniza en pocos segundos, en vez de esperar la siguiente ronda. Con Tisty sin abrir no viaja nada, así que antes de dejar un equipo a mitad de una tarea presiona **Pasar el relevo** en la tarjeta **Continúa aquí** de **Hoy**: sincroniza al momento y te dice cuándo terminó ([Cambiar de agente a mitad de la tarea](Agentes-y-MCP#cambiar-de-agente-a-mitad-de-la-tarea)). El código que no hayas commiteado y subido se queda en ese equipo.
 
 ## Adjuntos grandes
 
