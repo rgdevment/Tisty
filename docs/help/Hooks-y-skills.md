@@ -203,18 +203,22 @@ Ningún agente crea, cambia ni propone un hook: por el MCP se rechaza siempre.
 
 ## Las skills de Tisty
 
-Una skill es una carpeta con un `SKILL.md`: tu agente lee su descripción siempre, y el resto solo cuando lo que le pides calza con ella. Tisty trae seis, dentro de la app:
+Una skill es una carpeta con un `SKILL.md`: tu agente lee su descripción siempre, y el resto solo cuando lo que le pides calza con ella. Tisty trae ocho, dentro de la app:
 
 | Skill | Qué le enseña a tu agente | Pídele a tu agente |
 | :-- | :-- | :-- |
 | `tisty-idea` | Guardar una idea cuando lo pides: unas notas en Ideas, y un documento si ya tiene cuerpo | «Guarda esta idea» |
 | `tisty-plan` | Definir un proyecto con una pregunta a la vez, y cada respuesta guardada en su plan (una carpeta con un documento índice y sus páginas Decisiones, Preguntas abiertas, Opciones y Notas) | «Entrevístame sobre esto» |
 | `tisty-task` | Convertir un proyecto definido en un documento y una tarea con sus partes, cada uno nombrando al otro | «Construyámoslo» |
+| `tisty-bug` | Registrar un bug cuando lo pides como una tarea bien formada, con qué falla y cómo verlo. Nunca lo arregla | «Registra este bug» |
+| `tisty-report` | Dejar lo auditado o investigado como un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
 | `tisty-daily` | Lo que hiciste hoy, en pocas líneas por proyecto. Solo lee, salvo que pidas el diario | «¿Qué hice hoy?» |
 | `tisty-handoff` | Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
 | `tisty-consolidate` | Ordenar un documento: primero un diagnóstico, y nada se borra. Solo cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
 
-Las frases no tienen que ser exactas. Le hablas a tu agente con tus palabras, salvo con `tisty-consolidate`, que llamas por su nombre: en Claude Code solo corre cuando se la nombra, como `/tisty-consolidate`. `tisty-idea` actúa solo cuando le pides guardar una idea, nunca por su cuenta. La cadena es idea → plan → tarea: una etiqueta por proyecto, compartida por la idea, el plan, el documento y las tareas, y cuando se archiva una tarea desde una idea, la idea sale de la hoja Ideas.
+Cada una lee la conversación entera antes de escribir y guarda lo que importa con tus palabras: qué se decidió y por qué, qué se descartó, qué sigue abierto, el error exacto o la evidencia tal como apareció. Lo que nadie dijo, lo pregunta en vez de inventarlo. Un agente que no lee skills recibe el mismo texto de Tisty cuando lo pide.
+
+Las frases no tienen que ser exactas. Le hablas a tu agente con tus palabras, salvo con `tisty-consolidate`, que llamas por su nombre: en Claude Code solo corre cuando se la nombra, como `/tisty-consolidate`. `tisty-idea` actúa solo cuando le pides guardar una idea, nunca por su cuenta, y `tisty-bug` solo cuando le pides registrar un bug: si tu agente se topa con uno, te lo propone en una línea y espera. `tisty-report` deja el informe de algo ya investigado, nunca un informe de estado. La cadena es idea → plan → tarea: una etiqueta por proyecto, compartida por la idea, el plan, el documento y las tareas, y cuando se archiva una tarea desde una idea, la idea sale de la hoja Ideas.
 
 «¿En qué estábamos?» no tiene una skill propia: el hook que corre al empezar una sesión ya le entrega al agente sus tareas abiertas, y las instrucciones propias de Tisty le dicen que empiece con `workspace_catch_up`. **Cada agente retoma lo suyo**: va a lo último que dejó él, no otro; para seguir lo que dejó otro, nombra la tarea por su título.
 
@@ -228,7 +232,7 @@ Las frases no tienen que ser exactas. Le hablas a tu agente con tus palabras, sa
 
 | Agente | Carpeta |
 | :-- | :-- |
-| **Claude Code** | `~/.claude/skills/tisty-idea/`, `~/.claude/skills/tisty-plan/`, `~/.claude/skills/tisty-task/`, `~/.claude/skills/tisty-daily/`, `~/.claude/skills/tisty-handoff/`, `~/.claude/skills/tisty-consolidate/` |
+| **Claude Code** | `~/.claude/skills/tisty-idea/`, `~/.claude/skills/tisty-plan/`, `~/.claude/skills/tisty-task/`, `~/.claude/skills/tisty-bug/`, `~/.claude/skills/tisty-report/`, `~/.claude/skills/tisty-daily/`, `~/.claude/skills/tisty-handoff/`, `~/.claude/skills/tisty-consolidate/` |
 | **Codex**, **GitHub Copilot**, **Gemini CLI**, **DeepSeek Harness** y **Cursor** | `~/.agents/skills/…`, una sola copia que leen todos |
 | **OpenCode**, **Kilo Code**, **Factory Droid**, **Amp**, **Qwen Code**, **Roo Code**, **Windsurf** y **Devin Desktop** | la misma `~/.agents/skills/…`, que también leen |
 | **Kiro** | `~/.kiro/skills/…` |
@@ -237,7 +241,7 @@ Las frases no tienen que ser exactas. Le hablas a tu agente con tus palabras, sa
 
 `~` es tu carpeta de usuario: `C:\Users\tú` en Windows y `/Users/tú` en macOS. La ficha muestra solo las carpetas de los agentes que tienes en este equipo, y la fila de la carpeta compartida nombra a cada agente que la lee, como «Codex · Copilot · OpenCode»: encenderlas o apagarlas ahí vale para todos.
 
-Esto vale solo para las seis skills de Tisty. Tus propias skills de la carpeta [[Agentes|Carpeta-AGENTS]] se escriben para Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor y DeepSeek Harness, como cuenta esa página.
+Esto vale solo para las ocho skills de Tisty. Tus propias skills de la carpeta [[Agentes|Carpeta-AGENTS]] se escriben para Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor y DeepSeek Harness, como cuenta esa página.
 
 **Dentro de WSL.** Cada distro que aparece en **Conectados** tiene su propia fila **Skills de Tisty**, con su propio sí. Tisty escribe solo en la carpeta del usuario por defecto de esa distro, en LF, y nunca pone en marcha por su cuenta una distro detenida.
 
