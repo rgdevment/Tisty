@@ -2,7 +2,7 @@ import { type ButtonHTMLAttributes, type ReactNode, useRef, useState } from "rea
 import type { AgentGroups, RuleTarget } from "../agentGroups";
 import type { Filed, Wired } from "../core";
 import type { KnownAgents } from "../knownAgents";
-import { fill, t, type Word } from "../locales";
+import { fill, t } from "../locales";
 import { tistyHookLines } from "../tistyOwn";
 import type { SkillGroup } from "./agentRows";
 import Glyph from "./Glyph";
@@ -11,6 +11,7 @@ import type { Anchor } from "./menuKeys";
 import SkillReaders from "./SkillReaders";
 import SkillsShort from "./SkillsShort";
 import { TistyOwnRow } from "./TistyOwn";
+import TreeSection, { type Sections, sectionKey } from "./TreeSection";
 import UserHookRows from "./UserHooks";
 
 /// What makes a button one row of the tree: reached by the arrow keys, never a folder nor a place to drop.
@@ -18,6 +19,8 @@ export type RowOf = (key: string) => ButtonHTMLAttributes<HTMLButtonElement>;
 
 interface Props {
   groups: AgentGroups;
+  scope: string;
+  sections: Sections;
   depth: number;
   step: number;
   paper: (doc: Filed, depth: number) => ReactNode;
@@ -30,23 +33,6 @@ interface Props {
   onNewRule?: (level: string) => void;
   onNewHook?: () => void;
   onNewSkill?: () => void;
-}
-
-export function Heading({
-  label,
-  depth,
-  step,
-  add,
-}: Readonly<{ label: Word; depth: number; step: number; add?: ReactNode }>) {
-  return (
-    <li
-      className="flex items-center pt-1.5 pb-0.5 text-[10.5px] font-semibold tracking-[0.06em] text-faint uppercase"
-      style={{ paddingLeft: `${8 + depth * step + 4}px` }}
-    >
-      {t(label)}
-      {add}
-    </li>
-  );
 }
 
 export function AddButton({
@@ -151,6 +137,8 @@ export const groupsDrawn = (
 /// Global drawn from each document's `agent:` line: first what the person wrote, then what Tisty brings.
 export default function AgentGroupRows({
   groups,
+  scope,
+  sections,
   depth,
   step,
   paper,
@@ -167,13 +155,15 @@ export default function AgentGroupRows({
   const showsRules = groups.rules.length > 0 || (!!onNewRule && groups.ruleTargets.length > 0);
   const showsHooks = groups.hooks.length > 0 || !!onNewHook;
   const tistyHooks = tistyHookLines(agents).length > 0 && !!onHooks;
+  const inner = depth + 1;
+  const section = { depth, step, rowOf, sections };
   return (
     <>
       {(groups.skills.length > 0 || !!onNewSkill) && (
-        <Heading
+        <TreeSection
+          id={sectionKey(scope, "skills")}
           label="agentGroupSkills"
-          depth={depth}
-          step={step}
+          {...section}
           add={
             onNewSkill && (
               <AddButton
@@ -184,37 +174,41 @@ export default function AgentGroupRows({
               />
             )
           }
-        />
+        >
+          {groups.skills.map((one) =>
+            "doc" in one ? paper(one.doc, inner) : skill(one.skill, inner),
+          )}
+          {groups.skills.length > 0 && <SkillReaders depth={inner} step={step} />}
+          {groups.skills.length > 0 && <SkillsShort depth={inner} step={step} />}
+        </TreeSection>
       )}
-      {groups.skills.map((one) => ("doc" in one ? paper(one.doc, depth) : skill(one.skill, depth)))}
-      {groups.skills.length > 0 && <SkillReaders depth={depth} step={step} />}
-      {groups.skills.length > 0 && <SkillsShort depth={depth} step={step} />}
       {showsRules && (
-        <Heading
+        <TreeSection
+          id={sectionKey(scope, "rules")}
           label="agentGroupRules"
-          depth={depth}
-          step={step}
+          {...section}
           add={
             onNewRule &&
             groups.ruleTargets.length > 0 && (
               <NewRuleButton targets={groups.ruleTargets} rowOf={rowOf} onNewRule={onNewRule} />
             )
           }
-        />
+        >
+          {groups.rules.map((one) => (
+            <li key={`rules:${one.level}`}>
+              <ul>
+                <AgentHeading named={one.named} depth={inner} step={step} />
+                {one.docs.map((doc) => paper(doc, inner + 1))}
+              </ul>
+            </li>
+          ))}
+        </TreeSection>
       )}
-      {groups.rules.map((one) => (
-        <li key={`rules:${one.level}`}>
-          <ul>
-            <AgentHeading named={one.named} depth={depth} step={step} />
-            {one.docs.map((doc) => paper(doc, depth + 1))}
-          </ul>
-        </li>
-      ))}
       {showsHooks && (
-        <Heading
+        <TreeSection
+          id={sectionKey(scope, "hooks")}
           label="agentGroupHooks"
-          depth={depth}
-          step={step}
+          {...section}
           add={
             onNewHook && (
               <AddButton
@@ -225,19 +219,30 @@ export default function AgentGroupRows({
               />
             )
           }
-        />
+        >
+          <UserHookRows
+            hooks={groups.hooks}
+            depth={inner}
+            step={step}
+            paper={paper}
+            rowOf={rowOf}
+          />
+        </TreeSection>
       )}
-      <UserHookRows hooks={groups.hooks} depth={depth} paper={paper} rowOf={rowOf} />
       {(tistySkills || tistyHooks) && (
         <TistyOwnRow
-          depth={depth}
+          depth={inner}
           step={step}
           rowOf={rowOf}
           known={known}
           agents={agents}
           skillsShown={tistySkills}
           onHooks={onHooks}
-          lead={<Heading label="agentGroupTisty" depth={depth} step={step} />}
+          within={(rows) => (
+            <TreeSection id={sectionKey(scope, "tisty")} label="agentGroupTisty" {...section}>
+              {rows}
+            </TreeSection>
+          )}
         />
       )}
     </>

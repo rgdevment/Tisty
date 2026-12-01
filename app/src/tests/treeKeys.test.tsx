@@ -301,9 +301,9 @@ describe("the rows of an assistant's folder", () => {
   ];
 
   const headings = (container: HTMLElement) =>
-    Array.from(container.querySelectorAll("li"))
-      .filter((one) => !one.querySelector("button") && one.textContent)
-      .map((one) => one.textContent);
+    Array.from(container.querySelectorAll('button[aria-controls^="holds-section:"]')).map(
+      (one) => one.textContent,
+    );
 
   const drawn = async (given: Filed[], known: AgentRow[]) => {
     rows.answer = known;

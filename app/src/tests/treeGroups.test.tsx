@@ -149,7 +149,7 @@ describe("the groups of Global in the tree", () => {
     await waitFor(() => expect(screen.getByText("Horario")).toBeTruthy());
     for (const word of ["Reglas", "De Tisty"]) {
       const heading = screen.getByText(word);
-      expect(heading.closest("[data-row]")).toBeNull();
+      expect(heading.closest("[data-row]")?.getAttribute("data-row")).toMatch(/^section:G:/);
       expect(heading.closest("[data-drop]")).toBeNull();
     }
     expect(container.querySelector('[data-drop="r1"]')).toBeNull();
@@ -174,10 +174,17 @@ describe("the groups of Global in the tree", () => {
     const { container } = await drawn({ onNewRule: vi.fn() });
     const plus = await screen.findByRole("button", { name: asked });
     const global = container.querySelector<HTMLElement>('[data-row="G"]') as HTMLElement;
+    const heading = container.querySelector<HTMLElement>(
+      '[data-row="section:G:rules"]',
+    ) as HTMLElement;
     global.focus();
     fireEvent.keyDown(global, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(heading);
+    fireEvent.keyDown(heading, { key: "ArrowDown" });
     expect(document.activeElement).toBe(plus);
     fireEvent.keyDown(plus, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(heading);
+    fireEvent.keyDown(heading, { key: "ArrowUp" });
     expect(document.activeElement).toBe(global);
   });
 
@@ -238,7 +245,7 @@ describe("the groups of Global in the tree", () => {
     const from = await screen.findByText("De Tisty");
     const row = await screen.findByText("Skills y hooks");
     expect(from.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(from.closest("[data-row]")).toBeNull();
+    expect(from.closest("[data-row]")?.getAttribute("data-row")).toBe("section:G:tisty");
     expect(screen.queryByText("Skills")).toBeNull();
     expect(row.closest("button")?.getAttribute("data-dot")).toBe("on");
   });
@@ -250,7 +257,15 @@ describe("the groups of Global in the tree", () => {
       agents: [hooked()],
       onHooks: vi.fn(),
     });
-    const keys = ["rules:new", "r1", "hooks:new", "tisty-own"];
+    const keys = [
+      "section:G:rules",
+      "rules:new",
+      "r1",
+      "section:G:hooks",
+      "hooks:new",
+      "section:G:tisty",
+      "tisty-own",
+    ];
     const rowOf = (key: string) =>
       container.querySelector<HTMLElement>(`[data-row="${key}"]`) as HTMLElement;
     for (const key of keys) await waitFor(() => expect(rowOf(key)).not.toBeNull());

@@ -50,6 +50,8 @@ import { painted } from "./Hue";
 import { BringMemory, memoryWaits, useMemoryWaiting } from "./MemoryWaiting";
 import { letterOf, modKey, onMac, shortcut } from "./macKeys";
 import Grip from "./TreeGrip";
+import TreeSection, { type Sections, sectionKey } from "./TreeSection";
+import TraceRow, { type Shelf, shelvesOf } from "./TreeTrace";
 import { pagesIn, remembered, standingIn, treeIndex } from "./treeIndex";
 
 const STIRS = 4;
@@ -77,7 +79,8 @@ export const useFolds = () => {
   // Nothing arrives open: with two hundred documents a tree that unfolds itself is a wall.
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const [spread, setSpread] = useState<Set<string>>(new Set());
-  return { opened, setOpened, spread, setSpread };
+  const [shut, setShut] = useState<Set<string>>(new Set());
+  return { opened, setOpened, spread, setSpread, shut, setShut };
 };
 
 interface Props {
@@ -184,7 +187,7 @@ export default function Tree({
     [groups],
   );
   const own = useFolds();
-  const { opened, setOpened, spread, setSpread } = folds ?? own;
+  const { opened, setOpened, spread, setSpread, shut, setShut } = folds ?? own;
   const [over, setOver] = useState<string | null>(null);
   const [lifted, setLifted] = useState<{ id: string; kind: "doc" | "folder"; name: string } | null>(
     null,
@@ -601,6 +604,15 @@ export default function Tree({
     setOpened((were) => turned(were, id));
   };
 
+  const sections: Sections = {
+    shut: (key) => !unfolded && shut.has(key),
+    turn: (key) => {
+      if (picked?.size) onPicked?.([]);
+      if (!shut.has(key)) setReached(key);
+      setShut((were) => turned(were, key));
+    },
+  };
+
   // A document arrives shut: its pages are inside it, not a level of the tree standing open.
   const unfold = (id: string) => {
     if (!spread.has(id)) setReached(id);
@@ -677,79 +689,47 @@ export default function Tree({
     return again ? lineTo(again.id) : [];
   };
 
-  const trace = (folder: Folded, depth: number, key: string) => (
-    <li key={key} className="relative">
-      <div className="group/row flex items-center rounded-md" title={t("folderTraceWhy")}>
-        <span
-          aria-hidden="true"
-          className="grid h-5 w-[18px] shrink-0 place-items-center"
-          style={{ marginLeft: `${8 + depth * STEP}px` }}
-        >
-          <span className={`flex items-center ${painted(folder.color)}`}>
-            <FolderMark folder={folder} root={root} className="h-[15px] w-[15px]" />
-          </span>
-        </span>
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pl-1.5 text-[13px] text-faint">
-          <span className="truncate">{folderShown(folder, papers.folders)}</span>
-          <span className="ml-auto shrink-0 pr-1 text-[10.5px] opacity-0 transition-opacity group-hover/row:opacity-100 motion-reduce:transition-none">
-            {t("folderTrace")}
-          </span>
-        </span>
-      </div>
-    </li>
-  );
-
-  const lost = (name: string, depth: number, key: string) => (
-    <li key={key} className="relative">
-      <div className="group/row flex items-center rounded-md" title={t("folderTraceGone")}>
-        <span
-          aria-hidden="true"
-          className="grid h-5 w-[18px] shrink-0 place-items-center text-faint"
-          style={{ marginLeft: `${8 + depth * STEP}px` }}
-        >
-          <Glyph name="folder" className="h-[15px] w-[15px]" />
-        </span>
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pl-1.5 text-[13px] text-faint">
-          <span className="truncate">{name}</span>
-          <span className="ml-auto shrink-0 pr-1 text-[10.5px] opacity-0 transition-opacity group-hover/row:opacity-100 motion-reduce:transition-none">
-            {t("folderTrace")}
-          </span>
-        </span>
-      </div>
-    </li>
-  );
-
   const shelfOf = (doc: Filed) => {
     const path = pathOf(doc);
     const named = path.length ? namesOf(path[path.length - 1]) : (doc.folderWas ?? []);
     return [...named, "\u0000", ...path].join("/");
   };
 
+  const traced = (shelf: Shelf, depth: number): React.ReactNode => {
+    const key = `trace:${shelf.key}`;
+    const mark = shelf.folder ? (
+      <span className={`flex items-center ${painted(shelf.folder.color)}`}>
+        <FolderMark folder={shelf.folder} root={root} className="h-[15px] w-[15px]" />
+      </span>
+    ) : (
+      <Glyph name="folder" className="h-[15px] w-[15px]" />
+    );
+    return (
+      <TraceRow
+        key={key}
+        id={key}
+        name={shelf.name}
+        mark={mark}
+        why={t(shelf.folder ? "folderTraceWhy" : "folderTraceGone")}
+        depth={depth}
+        step={STEP}
+        spine={SPINE}
+        closed={!unfolded && !opened.has(key)}
+        onTurn={() => fold(key)}
+        rowOf={rowOf}
+      >
+        {shelf.docs.map((doc) => paper(doc, depth + 1))}
+        {shelf.nodes.map((one) => traced(one, depth + 1))}
+      </TraceRow>
+    );
+  };
+
   const pathed = () => {
-    const rows: React.ReactNode[] = [];
-    const drawn = new Set<string>();
     const sorted = [...away].sort((one, two) => shelfOf(one).localeCompare(shelfOf(two)));
-    for (const doc of sorted) {
-      const path = pathOf(doc);
-      path.forEach((id, at) => {
-        const key = path.slice(0, at + 1).join("/");
-        const folder = folderNamed(id);
-        if (drawn.has(key) || !folder) return;
-        drawn.add(key);
-        rows.push(trace(folder, at + 1, `trace-${key}`));
-      });
-      const was = doc.folderWas ?? [];
-      if (!path.length && was.length) {
-        was.forEach((name, at) => {
-          const key = `lost:${was.slice(0, at + 1).join("/")}`;
-          if (drawn.has(key)) return;
-          drawn.add(key);
-          rows.push(lost(name, at + 1, `trace-${key}`));
-        });
-      }
-      rows.push(paper(doc, (path.length || was.length) + 1));
-    }
-    return rows;
+    const top = shelvesOf(sorted, pathOf, folderNamed, (folder) =>
+      folderShown(folder, papers.folders),
+    );
+    return [...top.docs.map((doc) => paper(doc, 1)), ...top.nodes.map((one) => traced(one, 1))];
   };
 
   const takesPages = (doc: Filed) => !doc.pageOf && !doc.away && Boolean(onPage);
@@ -1005,29 +985,28 @@ export default function Tree({
   };
 
   // Inside an assistant's folder its rules, skills and memory stand apart, only as drawn: no file moves.
-  const byKind = (
-    drawn: Drawn[],
-    depth: number,
-  ): (Drawn | { kind: AgentKind; heading: React.ReactNode })[] => {
+  const drawOne = (one: Drawn, depth: number) =>
+    "doc" in one ? paper(one.doc, depth) : skill(one.skill, depth);
+
+  const byKind = (drawn: Drawn[], depth: number, scope: string): React.ReactNode[] => {
     const kindOf = (one: Drawn): AgentKind | undefined =>
       "skill" in one ? "skill" : agentRows.get(one.doc.file)?.kind;
     const kinds = KINDS.filter((kind) => drawn.some((one) => kindOf(one) === kind));
-    if (kinds.length < 2 || drawn.some((one) => !kindOf(one))) return drawn;
-    return kinds.flatMap((kind) => [
-      {
-        kind,
-        heading: (
-          <li
-            key={`kind-${kind}`}
-            className="pt-1.5 pb-0.5 text-[10.5px] font-semibold tracking-[0.06em] text-faint uppercase"
-            style={{ paddingLeft: `${8 + depth * STEP + 4}px` }}
-          >
-            {t(KIND_WORD[kind])}
-          </li>
-        ),
-      },
-      ...drawn.filter((one) => kindOf(one) === kind),
-    ]);
+    if (kinds.length < 2 || drawn.some((one) => !kindOf(one)))
+      return drawn.map((one) => drawOne(one, depth));
+    return kinds.map((kind) => (
+      <TreeSection
+        key={`kind-${kind}`}
+        id={sectionKey(scope, kind)}
+        label={KIND_WORD[kind]}
+        depth={depth}
+        step={STEP}
+        rowOf={rowOf}
+        sections={sections}
+      >
+        {drawn.filter((one) => kindOf(one) === kind).map((one) => drawOne(one, depth + 1))}
+      </TreeSection>
+    ));
   };
 
   // With no idea written yet, Ideas still stands in the library, and opening it makes the sheet.
@@ -1140,7 +1119,16 @@ export default function Tree({
     );
   };
 
-  const homeDraw = { step: STEP, papers, rows: agentRows, rowOf, paper, skill, onNewSkill };
+  const homeDraw = {
+    step: STEP,
+    papers,
+    rows: agentRows,
+    rowOf,
+    paper,
+    skill,
+    onNewSkill,
+    sections,
+  };
   const branch = (folder: Folded, depth: number) => {
     const closed = !unfolded && !opened.has(folder.id);
     const isRoot = folder.id === root;
@@ -1152,6 +1140,12 @@ export default function Tree({
     const global = holdsTistySkills(folder, papers.folders);
     const theirs = ofAnother(folder);
     const papersHere = outsideSkills(folder, papersIn, agentRows);
+    const home = isHome(folder);
+    const within = depth + (home && kids.length > 0 ? 2 : 1);
+    const rest = () => [
+      ...kids.map((child) => branch(child, within)),
+      ...byKind(grouped(papersHere, agentRows), within, folder.id),
+    ];
     return (
       <li key={folder.id} className={rowTone(folder, folder.away || theirs)}>
         <div
@@ -1235,25 +1229,22 @@ export default function Tree({
         )}
         {!closed && (
           <ul id={`holds-${folder.id}`}>
-            {isHome(folder) && (
+            {home ? (
               <HomeSkills
                 top={folder.id}
                 depth={depth + 1}
                 folders={kids.length > 0}
+                rest={rest()}
                 {...homeDraw}
               />
-            )}
-            {kids.flatMap((child) => [branch(child, depth + 1)])}
-            {byKind(grouped(papersHere, agentRows), depth + 1).map((one) =>
-              "kind" in one
-                ? one.heading
-                : "doc" in one
-                  ? paper(one.doc, depth + 1)
-                  : skill(one.skill, depth + 1),
+            ) : (
+              rest()
             )}
             {global && groups && (
               <AgentGroupRows
                 groups={groups}
+                scope={folder.id}
+                sections={sections}
                 depth={depth + 1}
                 step={STEP}
                 paper={paper}

@@ -54,7 +54,13 @@ describe("the tree reading its index", () => {
       const shelf = screen
         .queryAllByRole("button", { name: "Archived" })
         .filter((one) => one.getAttribute("aria-expanded") === "false");
-      for (const one of [...shut, ...shelf]) fireEvent.click(one);
+      const seen = new Set<string>();
+      for (const one of [...shut, ...shelf]) {
+        const holds = one.getAttribute("aria-controls");
+        if (holds && seen.has(holds)) continue;
+        if (holds) seen.add(holds);
+        fireEvent.click(one);
+      }
     }
   };
 

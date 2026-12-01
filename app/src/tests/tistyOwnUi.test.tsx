@@ -168,14 +168,26 @@ describe("the row of the tree", () => {
     expect(one.textContent).toBe("Skills y hooks");
   });
 
-  it("draws the lead heading with the row, and nothing when there is nothing to show", async () => {
+  it("draws the wrapper around the row, and nothing when there is nothing to show", async () => {
     answering(on());
-    const first = row([claude(true)], { lead: <li>De Tisty lead</li> });
+    const first = row([claude(true)], {
+      within: (rows) => (
+        <li>
+          De Tisty lead<ul>{rows}</ul>
+        </li>
+      ),
+    });
     await screen.findByText("De Tisty lead");
     first.unmount();
 
     answering(on({ skills: [] }));
-    const { container } = row([], { lead: <li>De Tisty lead</li> });
+    const { container } = row([], {
+      within: (rows) => (
+        <li>
+          De Tisty lead<ul>{rows}</ul>
+        </li>
+      ),
+    });
     await waitFor(() => expect(sent("agents_tisty_skills")).toHaveLength(2));
     await act(async () => undefined);
     expect(container.querySelectorAll("li")).toHaveLength(0);

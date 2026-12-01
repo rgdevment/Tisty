@@ -89,6 +89,8 @@ const rows = (groups: Partial<AgentGroups>, onNewHook?: () => void) =>
     <ul>
       <AgentGroupRows
         groups={{ ...GROUPS, ...groups }}
+        scope="here"
+        sections={{ shut: () => false, turn: () => {} }}
         depth={0}
         step={12}
         paper={(one) => <li key={one.id}>{one.title}</li>}
@@ -326,6 +328,8 @@ describe("the row of Tisty's own skills and hooks", () => {
       <ul>
         <AgentGroupRows
           groups={{ ...GROUPS, hooks: [doc("guard")] }}
+          scope="here"
+          sections={{ shut: () => false, turn: () => {} }}
           depth={0}
           step={12}
           paper={(one) => <li key={one.id}>{one.title}</li>}

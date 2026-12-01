@@ -3,8 +3,9 @@ import { below } from "../agentGroups";
 import type { AgentRow } from "../agentsSync";
 import type { Filed, Folded, Papers } from "../core";
 import { t } from "../locales";
-import { AddButton, Heading, type RowOf } from "./AgentGroupRows";
+import { AddButton, type RowOf } from "./AgentGroupRows";
 import { grouped, type SkillGroup } from "./agentRows";
+import TreeSection, { type Sections, sectionKey } from "./TreeSection";
 
 export interface HomeDraw {
   step: number;
@@ -14,12 +15,14 @@ export interface HomeDraw {
   paper: (doc: Filed, depth: number) => ReactNode;
   skill: (group: SkillGroup, depth: number) => ReactNode;
   onNewSkill?: (here: boolean) => void;
+  sections: Sections;
 }
 
 interface Props extends HomeDraw {
   top: string;
   depth: number;
   folders: boolean;
+  rest: ReactNode;
 }
 
 export const isHome = (folder: Folded): boolean => !!folder.agents?.computer && folder.agents.mine;
@@ -57,19 +60,22 @@ export default function HomeSkills({
   papers,
   rows,
   folders,
+  rest,
   rowOf,
   paper,
   skill,
   onNewSkill,
+  sections,
 }: Readonly<Props>) {
   const drawn = grouped(skillsUnder(papers, rows, top), rows);
+  const section = { depth, step, rowOf, sections };
   return (
     <>
       {(drawn.length > 0 || !!onNewSkill) && (
-        <Heading
+        <TreeSection
+          id={sectionKey(top, "skills")}
           label="agentGroupSkills"
-          depth={depth}
-          step={step}
+          {...section}
           add={
             onNewSkill && (
               <AddButton
@@ -80,10 +86,23 @@ export default function HomeSkills({
               />
             )
           }
-        />
+        >
+          {drawn.map((one) =>
+            "doc" in one ? paper(one.doc, depth + 1) : skill(one.skill, depth + 1),
+          )}
+        </TreeSection>
       )}
-      {drawn.map((one) => ("doc" in one ? paper(one.doc, depth) : skill(one.skill, depth)))}
-      {folders && <Heading label="agentGroupRulesMemory" depth={depth} step={step} />}
+      {folders ? (
+        <TreeSection
+          id={sectionKey(top, "rules-memory")}
+          label="agentGroupRulesMemory"
+          {...section}
+        >
+          {rest}
+        </TreeSection>
+      ) : (
+        rest
+      )}
     </>
   );
 }

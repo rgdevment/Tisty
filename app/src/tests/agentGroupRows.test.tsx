@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentGroups, RuleTarget } from "../agentGroups";
 import type { Filed, Wired } from "../core";
 import { adopt } from "../locales";
 import AgentGroupRows, { groupsDrawn } from "../ui/AgentGroupRows";
+import type { Sections } from "../ui/TreeSection";
 
 const ONE = vi.hoisted(() => ({
   name: "tisty",
@@ -72,14 +74,33 @@ const GLOBAL = target("global", "All your agents");
 const CLAUDE = target("claude", "Claude");
 const CODEX = target("codex", "Codex");
 
+function Held(
+  props: Readonly<
+    Parameters<typeof AgentGroupRows>[0] extends infer P ? Omit<P, "sections"> : never
+  >,
+) {
+  const [shut, setShut] = useState<Set<string>>(new Set());
+  const sections: Sections = {
+    shut: (key) => shut.has(key),
+    turn: (key) =>
+      setShut((were) => {
+        const next = new Set(were);
+        if (!next.delete(key)) next.add(key);
+        return next;
+      }),
+  };
+  return <AgentGroupRows {...props} sections={sections} />;
+}
+
 const drawn = (
   groups: Partial<AgentGroups>,
-  more: Partial<Parameters<typeof AgentGroupRows>[0]> = {},
+  more: Partial<Omit<Parameters<typeof AgentGroupRows>[0], "sections">> = {},
 ) =>
   render(
     <ul>
-      <AgentGroupRows
+      <Held
         groups={{ ...NONE, ...groups }}
+        scope="here"
         depth={0}
         step={12}
         paper={(one) => <li key={one.id}>{one.title}</li>}
@@ -191,7 +212,8 @@ describe("the plus of Rules", () => {
       rules: [{ level: "claude", named: "Claude", docs: [doc("a")] }],
     });
     expect(screen.getByText("Rules")).toBeTruthy();
-    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    const keys = screen.getAllByRole("button").map((one) => one.getAttribute("data-row"));
+    expect(keys).toEqual(["section:here:rules"]);
   });
 
   it("draws no Rules heading for agents that could take a rule but hold none", () => {
@@ -229,7 +251,7 @@ describe("the rules under the plus", () => {
       { onNewRule: vi.fn() },
     );
     const keys = screen.getAllByRole("button").map((one) => one.getAttribute("data-row"));
-    expect(keys).toEqual(["rules:new"]);
+    expect(keys).toEqual(["section:here:rules", "rules:new"]);
   });
 });
 
