@@ -194,7 +194,7 @@ export default function RelayCard() {
         </div>
       ) : null}
 
-      {elsewhere && agents?.kind === "connectable" && !went ? (
+      {elsewhere && agents?.kind === "connectable" ? (
         <div className="flex items-center gap-2 border-t border-hair pt-2">
           <span className="min-w-0 flex-1 text-[12.5px] text-soft">{t("relayConnectWhy")}</span>
           <button

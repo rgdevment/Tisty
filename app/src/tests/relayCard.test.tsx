@@ -503,13 +503,23 @@ describe("connecting an agent here", () => {
     expect(screen.queryByText(/is connected/)).toBeNull();
   });
 
-  it("stops offering it once followed, and says what to do when the agent is connected", async () => {
+  it("keeps offering it after the click while no agent is connected", async () => {
+    core.rows = [row({ place: far })];
+    core.watched = { agent: { on: true }, seen: [agent()] };
+    await mount();
+
+    await userEvent.click(screen.getByRole("button", { name: "Connect and continue" }));
+
+    expect(sessionStorage.getItem("tisty.relayWent")).toBe("yes");
+    expect(screen.getByRole("button", { name: "Connect and continue" })).toBeTruthy();
+    expect(screen.queryByText(/^Claude Code is connected:/)).toBeNull();
+  });
+
+  it("drops the button and says what to do once the agent is connected after the click", async () => {
     core.rows = [row({ place: far })];
     core.watched = { agent: { on: true }, seen: [agent()] };
     const { unmount } = await mount();
     await userEvent.click(screen.getByRole("button", { name: "Connect and continue" }));
-    expect(sessionStorage.getItem("tisty.relayWent")).toBe("yes");
-    expect(screen.queryByRole("button", { name: "Connect and continue" })).toBeNull();
     unmount();
 
     core.watched = { agent: { on: true }, seen: [agent({ wired: true })] };
