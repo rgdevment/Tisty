@@ -11,14 +11,14 @@ Esta página sigue una sesión real de un agente, paso a paso, con las llamadas 
 - **Deja la tarea al día en una llamada.** `task_edit_steps` (`action: "tick"`) marca los pasos y escribe el estado de la tarea, una sección «Estado» de su página que se reemplaza entera cada vez. Al retomar, `workspace_read` le trae ese estado primero.
 - **Tisty le pregunta si se olvida.** En sus respuestas, a cualquier agente; y con los hooks, al empezar, al terminar cada turno, después de un push o un merge, y antes de dejar algo fuera.
 - **Lo que nombra queda enlazado.** Una tarea o un documento nombrado por su id o por su título exacto entre comillas se vuelve un enlace al guardar, igual que si lo hubieras hecho tú.
-- **Sabe qué hacer cuando se lo dices con tus palabras.** Con las skills de Tisty encendidas, «¿En qué estábamos?» o «Deja esto listo para el próximo agente» le bastan: la skill `tisty-catch-up` le dice que empiece por `workspace_catch_up`, y `tisty-handoff`, que deje la tarea al día con `task_edit_steps` y `task_note`. Lo cuenta [[Hooks y skills|Hooks-y-skills]].
+- **Sabe qué hacer cuando se lo dices con tus palabras.** Con las skills de Tisty encendidas, «Guarda esta idea» o «Deja esto listo para el próximo agente» le bastan: `tisty-handoff` le dice que deje la tarea al día con `task_edit_steps` y `task_note`. Y al empezar una sesión, el hook le entrega las tareas abiertas y las instrucciones propias de Tisty le dicen que empiece por `workspace_catch_up`. Lo cuenta [[Hooks y skills|Hooks-y-skills]].
 
 ## Antes de empezar
 
 En **Configuración › Agentes**:
 
 1. En la pestaña **Conectados**, **Conectar** pone Tisty en la configuración del agente. Mira [[Agentes y MCP|Agentes-y-MCP]].
-2. Ese mismo **Conectar** trae los hooks (en Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop u OpenCode) y las tres skills de Tisty, con un solo sí; **Elegir por partes** te deja dejar uno fuera. Desde su próxima sesión, el agente los usa.
+2. Ese mismo **Conectar** trae los hooks (en Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop u OpenCode) y las skills de Tisty, con un solo sí; **Elegir por partes** te deja dejar uno fuera. Desde su próxima sesión, el agente los usa.
 3. En un agente que conectaste antes, sus hooks se encienden con el interruptor de **Hooks**, al abrir su fila. Sobre las pestañas, **Hooks y skills para tus agentes** lo hace con todos a la vez.
 4. En la pestaña **Puerta**, dos interruptores, encendidos de entrada:
    - **Pedirle que deje su tarea al día**: la pregunta en las respuestas.
@@ -230,8 +230,8 @@ Los 36 nombres anteriores de una sola función pasan a las 15 herramientas por d
 
 ## Lo que conviene saber
 
-- **Agentes sin hooks.** Claude Desktop, DeepSeek Harness y los agentes que solo leen las skills de Tisty, como Kiro o Roo Code, no corren hooks: les llega solo la pregunta en las respuestas, y solo cuando llaman a Tisty. A los que leen las skills de Tisty, «¿En qué estábamos?» los lleva igual a `workspace_catch_up`.
-- **Con el plugin de Tisty** en Claude Code, los hooks y las skills los trae el plugin: la fila de hooks dice **Los trae el plugin de Tisty** y Tisty no copia ahí sus skills. Mira [[Hooks y skills|Hooks-y-skills]].
+- **Agentes sin hooks.** Claude Desktop, DeepSeek Harness y los agentes que solo leen las skills de Tisty, como Kiro o Roo Code, no corren hooks: les llega solo la pregunta en las respuestas, y solo cuando llaman a Tisty. A los que leen las skills de Tisty, las instrucciones propias de Tisty les dicen igual que empiecen por `workspace_catch_up`.
+- **Con el plugin de Tisty** en Claude Code, los hooks los trae el plugin: su fila dice **Los trae el plugin de Tisty**. Las skills son de Tisty, que las escribe ahí igual. Mira [[Hooks y skills|Hooks-y-skills]].
 - **Trabajo que no edita archivos**, como planificar o investigar, no lo ve el hook del final del turno: ahí queda la pregunta en las respuestas.
 - **GitHub Copilot** puede gastar una solicitud premium en el turno que se le devuelve.
 - **Cursor** también corre los hooks de Claude Code; aunque se disparen los dos, el turno vuelve una sola vez. Cuando los corre Devin Desktop, Tisty los responde como de Devin, y el turno también vuelve una sola vez.

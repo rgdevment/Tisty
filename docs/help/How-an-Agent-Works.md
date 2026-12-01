@@ -11,14 +11,14 @@ This page follows a real agent session, step by step, with the calls it makes an
 - **It leaves the task up to date in one call.** `task_edit_steps` (`action: "tick"`) ticks the steps and writes the task's state, a «State» section of its page that is replaced whole each time. When it picks the task up, `workspace_read` brings that state first.
 - **Tisty asks it when it forgets.** In its answers, to any agent; and with the hooks, when it starts, when each turn ends, after a push or a merge, and before it leaves something outside.
 - **What it names gets linked.** A task or a document named by its id or by its exact title between quotes becomes a link when saved, just as if you had made it.
-- **It knows what to do when you say it in your own words.** With Tisty's skills on, “Where were we?” or “Leave this ready for the next agent” is enough: the `tisty-catch-up` skill tells it to start with `workspace_catch_up`, and `tisty-handoff` to leave the task up to date with `task_edit_steps` and a `task_note`. [[Hooks and skills|Hooks-and-Skills]] tells it.
+- **It knows what to do when you say it in your own words.** With Tisty's skills on, “Save this idea” or “Leave this ready for the next agent” is enough: `tisty-handoff` tells it to leave the task up to date with `task_edit_steps` and a `task_note`. And when a session starts, the hook hands it the open tasks and Tisty's own instructions tell it to start with `workspace_catch_up`. [[Hooks and skills|Hooks-and-Skills]] tells it.
 
 ## Before you start
 
 In **Settings › Agents**:
 
 1. On the **Connected** tab, **Connect** puts Tisty in the agent's settings. See [[Agents and MCP|Agents-and-MCP]].
-2. That same **Connect** brings the hooks (in Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop or OpenCode) and Tisty's three skills, with one yes; **Choose by parts** lets you leave one out. From its next session, the agent uses them.
+2. That same **Connect** brings the hooks (in Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop or OpenCode) and Tisty's skills, with one yes; **Choose by parts** lets you leave one out. From its next session, the agent uses them.
 3. On an agent you connected before, its hooks are turned on with the **Hooks** switch, when you open its row. Above the tabs, **Hooks and skills for your agents** does it for all of them at once.
 4. On the **Door** tab, two switches, on from the start:
    - **Ask it to keep its task up to date**: the question in the answers.
@@ -227,8 +227,8 @@ All 36 earlier single-purpose tool names map cleanly onto the 15 domain tools (`
 
 ## Good to know
 
-- **Agents without hooks.** Claude Desktop, DeepSeek Harness and the agents that only read Tisty's skills, like Kiro or Roo Code, run no hooks: they get only the question in the answers, and only when they call Tisty. Those that read Tisty's skills are still led by “Where were we?” to `workspace_catch_up`.
-- **With the Tisty plugin** in Claude Code, the plugin brings the hooks and the skills: the hooks row says **The Tisty plugin brings them** and Tisty does not copy its skills there. See [[Hooks and skills|Hooks-and-Skills]].
+- **Agents without hooks.** Claude Desktop, DeepSeek Harness and the agents that only read Tisty's skills, like Kiro or Roo Code, run no hooks: they get only the question in the answers, and only when they call Tisty. Those that read Tisty's skills are still told by Tisty's own instructions to start with `workspace_catch_up`.
+- **With the Tisty plugin** in Claude Code, the plugin brings the hooks: their row says **The Tisty plugin brings them**. The skills are Tisty's, which writes them there all the same. See [[Hooks and skills|Hooks-and-Skills]].
 - **Work that edits no files**, like planning or researching, is not seen by the end-of-turn hook: there the question in the answers remains.
 - **GitHub Copilot** may spend a premium request on the turn that is handed back.
 - **Cursor** also runs Claude Code's hooks; even if both fire, the turn goes back only once. When Devin Desktop runs them, Tisty answers them as Devin's, and the turn goes back only once too.

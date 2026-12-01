@@ -192,14 +192,6 @@ impl Homes {
             .or_else(|| super::skill_readers::detected_shared(self))
     }
 
-    /// The agents whose Tisty plugin already brings Tisty's skills.
-    pub fn plugged(&self) -> BTreeSet<&'static str> {
-        match self.claude_plugged() {
-            true => BTreeSet::from(["claude"]),
-            false => BTreeSet::new(),
-        }
-    }
-
     /// Whether the plugin brings Claude Code's hooks; the file that could not be read when nothing can tell.
     pub fn plugin_brings_hooks(&self) -> Result<bool, PathBuf> {
         let Some(root) = self.root("claude") else {
@@ -238,16 +230,6 @@ impl Homes {
 
     pub(crate) fn within(&self, at: &Path) -> bool {
         self.fence.as_ref().is_none_or(|root| at.starts_with(root))
-    }
-
-    // Claude Code lists a plugin's skills beside the person's, so the plugin's copy is the one it keeps.
-    fn claude_plugged(&self) -> bool {
-        let Some(root) = self.root("claude") else {
-            return false;
-        };
-        let added = plugins_added(&root).unwrap_or_default();
-        let settings = record(&root.join("settings.json")).unwrap_or_default();
-        added.iter().any(|one| turned_on(&settings, one))
     }
 
     fn skills_of(&self, id: &str) -> Option<(PathBuf, PathBuf)> {
@@ -652,17 +634,8 @@ pub fn wordless(piece: &agents::Admitted) -> bool {
         .is_ok_and(|bytes| String::from_utf8_lossy(&bytes).trim().is_empty())
 }
 
-// Tisty's own skills come in only with this computer's yes, so the plugin's records are never read before it.
 pub fn targets(homes: &Homes, gate: &Gate, ledger: &Ledger) -> Vec<Placed> {
-    let plugged = match gate
-        .admitted()
-        .iter()
-        .any(|one| agents::builtin(one.file()))
-    {
-        true => homes.plugged(),
-        false => BTreeSet::new(),
-    };
-    placed(homes, gate, ledger, &plugged)
+    placed(homes, gate, ledger)
 }
 
 pub fn folder_of<'a>(card: &Card, at: &'a Path) -> &'a Path {
@@ -952,12 +925,7 @@ impl Stands {
     }
 }
 
-pub fn placed(
-    homes: &Homes,
-    gate: &Gate,
-    ledger: &Ledger,
-    plugged: &BTreeSet<&'static str>,
-) -> Vec<Placed> {
+pub fn placed(homes: &Homes, gate: &Gate, ledger: &Ledger) -> Vec<Placed> {
     let applied = ledger.applied();
     let stands = stands(homes, gate, ledger);
     let spare = |one: &agents::Admitted| {
@@ -976,7 +944,7 @@ pub fn placed(
             false => landings(homes, &stands.readers, card),
         };
         for one in places {
-            if !homes.within(&one.at) || (shipped && plugged.contains(one.assistant)) {
+            if !homes.within(&one.at) {
                 continue;
             }
             let source = source_of(piece.file(), card, &stands.alike);

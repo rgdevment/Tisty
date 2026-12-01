@@ -581,6 +581,10 @@ jotting them, turning them into tasks and documents, and marking the old ones.
 - `workspace_guide` (`kind: \"rules\"`, `topic: \"plan\"`, `\"catch-up\"`, `\"handoff\"` or \
 `\"tidy\"`): what to do when work of several steps starts, when the person asks where things \
 stand, to leave work ready for another session, or to tidy what Tisty keeps.
+- `workspace_guide` (`kind: \"rules\"`, `topic: \"idea\"`, `\"grill\"`, `\"kickoff\"`, `\"daily\"` \
+or `\"compact\"`): what to do when the person asks to save an idea, to be interviewed until \
+something is defined, to turn a defined project into its document and tasks, for an account of \
+the day, or to compact one document they name.
 - `workspace_guide` (`kind: \"rules\"`, `topic: \"all\"`): every rule at once.
 - `workspace_guide` (`kind: \"markdown\"`): what Tisty adds to Markdown, one topic at a time; \
 plain Markdown needs none of it.";

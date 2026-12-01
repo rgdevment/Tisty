@@ -8,22 +8,8 @@ use super::agents_sync::{Rounded, gated_with, refused, rounded, word};
 use crate::wiring::agents::{self as places, Homes, Placed};
 use crate::{Answer, Refusal, Session, held};
 
-const SKILLS: &str = "resources/skills";
-const LOCK: &str = include_str!("../../skills.lock");
-
-fn skills_dir() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
-    let folder = exe.parent()?;
-    Some(match cfg!(target_os = "macos") {
-        true => folder.join("../Resources").join(SKILLS),
-        false => folder.join(SKILLS),
-    })
-}
-
 pub fn bundled_here() -> Vec<Bundled> {
-    skills_dir()
-        .map(|dir| agents::bundled(&dir, &agents::locked(LOCK)))
-        .unwrap_or_default()
+    agents::shipped()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -61,7 +47,6 @@ pub struct TistySkills {
     pub on: bool,
     pub skills: Vec<SkillSaid>,
     pub landing: Vec<Landing>,
-    pub plugged: Vec<String>,
     pub leftover: Vec<Leftover>,
 }
 
@@ -127,13 +112,6 @@ fn shipped_gate(session: &Session, ledger: &Ledger, bundled: &[Bundled]) -> agen
     gate
 }
 
-fn plugged_here(homes: &Homes, ledger: &Ledger) -> BTreeSet<&'static str> {
-    match ledger.tisty_skills() || ledger.consented() {
-        true => homes.plugged(),
-        false => BTreeSet::new(),
-    }
-}
-
 fn placed_over(placed: &[Placed], at: &Path) -> bool {
     placed
         .iter()
@@ -152,7 +130,7 @@ pub(crate) fn changed_now(ledger: &Ledger, at: &Path) -> bool {
         })
 }
 
-// Copies Tisty wrote that nothing places now: the plugin arrived, one changed stayed when they went off, or its agent left.
+// Copies Tisty wrote that nothing places now: one changed stayed when they went off, or its agent left.
 // Without either yes their words are never opened. A path a document places is never one.
 fn leftovers(
     homes: &Homes,
@@ -191,8 +169,7 @@ pub(crate) fn summed_from(
     let mut looked = ledger.clone();
     looked.take_tisty_skills(true);
     let gate = shipped_gate(session, &looked, bundled);
-    let plugged = plugged_here(homes, ledger);
-    let placed = places::placed(homes, &gate, &looked, &plugged);
+    let placed = places::placed(homes, &gate, &looked);
     let landing = placed
         .iter()
         .filter(|one| one.target.shipped())
@@ -219,7 +196,6 @@ pub(crate) fn summed_from(
         on,
         skills: skills_said(bundled, &gate),
         landing,
-        plugged: plugged.iter().map(|id| id.to_string()).collect(),
         leftover: leftovers(homes, ledger, &placing)
             .into_iter()
             .map(|(one, _, _)| one)
@@ -297,14 +273,7 @@ pub(crate) fn unwritten(session: &Session, homes: &Homes, ledger: &mut Ledger, p
 }
 
 pub(crate) fn shipping() -> BTreeSet<String> {
-    shipped_skills(LOCK)
-}
-
-pub(crate) fn shipped_skills(lock: &str) -> BTreeSet<String> {
-    agents::locked(lock)
-        .iter()
-        .map(|one| agents::skill_of(&one.name).to_string())
-        .collect()
+    agents::shipped_skills()
 }
 
 fn no_longer_shipped(files: &BTreeSet<String>, shipping: &BTreeSet<String>) -> bool {
@@ -322,7 +291,7 @@ pub(crate) fn retired(
     placed: impl FnOnce(&Ledger) -> Vec<Placed>,
     shipping: &BTreeSet<String>,
 ) {
-    if !ledger.tisty_skills() {
+    if !ledger.tisty_skills() || shipping.is_empty() {
         return;
     }
     let copies: Vec<PathBuf> = ledger
@@ -397,12 +366,7 @@ fn taken_away(
 // What documents place, read only with Agents' yes.
 fn documents_placed(session: &Session, homes: &Homes, ledger: &Ledger) -> Vec<Placed> {
     match ledger.consented() {
-        true => places::placed(
-            homes,
-            &gated_with(session, ledger, Vec::new),
-            ledger,
-            &BTreeSet::new(),
-        ),
+        true => places::placed(homes, &gated_with(session, ledger, Vec::new), ledger),
         false => Vec::new(),
     }
 }
@@ -446,7 +410,7 @@ pub fn left_out(
     let data = session.paths.data();
     let mut ledger = Ledger::open(data, here);
     let gate = shipped_gate(session, &ledger, bundled);
-    let placed = places::placed(homes, &gate, &ledger, &plugged_here(homes, &ledger));
+    let placed = places::placed(homes, &gate, &ledger);
     let Some((_, root, assistant)) = leftovers(homes, &ledger, &placed)
         .into_iter()
         .find(|(one, _, _)| one.at == at)

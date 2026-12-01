@@ -48,7 +48,6 @@ export const skillsFor = (more: Partial<TistySkills> = {}): TistySkills => ({
   on: false,
   skills: [{ name: "tisty", label: "tisty", about: null, files: ["tisty/SKILL.md"], yours: false }],
   landing: [],
-  plugged: [],
   leftover: [],
   ...more,
 });

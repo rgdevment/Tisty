@@ -491,7 +491,7 @@ Before you create it, **What changes on this computer** lists each folder it wil
 
 ### Tisty's skills in Global
 
-Tisty brings three skills of its own, `tisty`, `tisty-catch-up` and `tisty-handoff`, that teach your agents to work with it. They are not Agents documents: they live inside the app and have their own yes, **Turn on here**, which needs no Agents folder. [[Hooks and skills|Hooks-and-Skills]] tells it whole.
+Tisty brings six skills of its own, `tisty-idea`, `tisty-plan`, `tisty-task`, `tisty-daily`, `tisty-handoff` and `tisty-consolidate`, that teach your agents to work with it. They are not Agents documents: they live inside the app and have their own yes, **Turn on here**, which needs no Agents folder. [[Hooks and skills|Hooks-and-Skills]] tells it whole.
 
 Here you see them together with Tisty's hooks, in a fixed row at the end of **Agents › Global**, under **From Tisty**: **Skills and hooks**, with a dot that is green when either is on, hollow grey when they are off, and amber only when an agent asks you for something, such as approving its hooks in Codex. The row shows if this computer has some agent, if the skills are on, or if copies of them remain. A click opens the **Tisty in your agents** card, a summary of both parts with **See in Agents**, which takes you to **Settings › Agents › Connected**. What having Agents changes:
 
@@ -501,7 +501,7 @@ Here you see them together with Tisty's hooks, in a fixed row at the end of **Ag
 - **They hide, they are not deleted.** When you hover over the row, **Hide** appears and takes it out of Agents on this computer without turning them off. It has no menu and no **Delete**: **Show in Agents**, in Settings, brings it back.
 - **The two yeses stand apart.** Stopping sync for Agents does not turn the skills off, and turning them on brings nothing into Agents.
 
-**An example.** Lucas turned Tisty's skills on when he connected Claude Code, without ever opening Agents. A month later he clicks **Agents** and picks **Bring and sync**: in Claude's row, the `tisty` skill shows dimmed, as **Tisty's own**, and his own skills, like **pr**, with their box. Once done, **Agents › Global** shows, under **From Tisty**, the **Skills and hooks** row, **On**.
+**An example.** Lucas turned Tisty's skills on when he connected Claude Code, without ever opening Agents. A month later he clicks **Agents** and picks **Bring and sync**: in Claude's row, the `tisty-idea` skill shows dimmed, as **Tisty's own**, and his own skills, like **pr**, with their box. Once done, **Agents › Global** shows, under **From Tisty**, the **Skills and hooks** row, **On**.
 
 ## Which file each agent reads
 
@@ -1145,7 +1145,7 @@ And editing the file on disk does not help either: that change stands as **Chang
 
 **What if I close or uninstall Tisty?** Your agents keep reading their files as Tisty left them. Nothing depends on Tisty being open.
 
-**Does Agents touch `settings.json`, hooks or my MCP configuration?** It does not write them, and reads only Claude Code's `settings.json` and `plugins/installed_plugins.json`, to tell whether the Tisty plugin already brings its skills. Connecting an agent is something else: there Tisty adds its MCP server to that agent's configuration, and its hooks if you ask for them, as [[Agents and MCP|Agents-and-MCP]] tells; and, with the door open, it reads those files when its window opens to see whether they point at this Tisty, [writing nothing](Privacy#the-agents-you-connect). Except your own hooks: **Register**, on a hook in Agents, adds one line that calls it to each chosen agent's hook file, after showing you the script.
+**Does Agents touch `settings.json`, hooks or my MCP configuration?** It does not write them, and reads only Claude Code's `settings.json` and `plugins/installed_plugins.json`, to tell whether the Tisty plugin already brings its hooks. Connecting an agent is something else: there Tisty adds its MCP server to that agent's configuration, and its hooks if you ask for them, as [[Agents and MCP|Agents-and-MCP]] tells; and, with the door open, it reads those files when its window opens to see whether they point at this Tisty, [writing nothing](Privacy#the-agents-you-connect). Except your own hooks: **Register**, on a hook in Agents, adds one line that calls it to each chosen agent's hook file, after showing you the script.
 
 **Why does agent memory come unticked?** Because the agent writes it, it may talk about your projects, and once in Tisty it travels with your sync and your backups like any document. Bring it in only if you want to read it in Tisty.
 

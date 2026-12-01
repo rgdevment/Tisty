@@ -132,12 +132,12 @@ fn tistys_own_skill_reaches_the_reader_without_the_persons_yes() {
     let mut room = kiro_room();
     the_persons_skill(&mut room);
     let shipped = vec![agents::Bundled {
-        skill: "tisty".into(),
-        name: "tisty/SKILL.md".into(),
+        skill: "tisty-idea".into(),
+        name: "tisty-idea/SKILL.md".into(),
         body: agents::doc_of(
             "global",
             Kind::Skill,
-            "tisty/SKILL.md",
+            "tisty-idea/SKILL.md",
             b"Tisty.
 ",
         )
@@ -147,7 +147,7 @@ fn tistys_own_skill_reaches_the_reader_without_the_persons_yes() {
         .unwrap();
     round(&mut room);
 
-    assert!(exists(&room, ".kiro/skills/tisty/SKILL.md"));
+    assert!(exists(&room, ".kiro/skills/tisty-idea/SKILL.md"));
     assert!(!exists(&room, KIRO));
 }
 

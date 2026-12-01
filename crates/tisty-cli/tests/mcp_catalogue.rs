@@ -156,6 +156,11 @@ fn each_recipe_topic_brings_its_recipe_alone() {
         ("catch-up", "## Catch up"),
         ("handoff", "## Hand off"),
         ("tidy", "## Tidy"),
+        ("idea", "## Idea"),
+        ("grill", "## Grill"),
+        ("kickoff", "## Kickoff"),
+        ("daily", "## Daily"),
+        ("compact", "## Compact"),
     ] {
         let said = rules(Some(topic));
         assert!(said.starts_with(heading), "{topic}: {said}");
@@ -167,8 +172,21 @@ fn each_recipe_topic_brings_its_recipe_alone() {
 fn no_recipe_is_part_of_all_the_rules() {
     let all = rules(Some("all"));
 
-    for heading in ["## Plan", "## Catch up", "## Hand off", "## Tidy"] {
-        assert!(!all.contains(heading), "{heading} came with all");
+    for heading in [
+        "## Plan",
+        "## Catch up",
+        "## Hand off",
+        "## Tidy",
+        "## Idea",
+        "## Grill",
+        "## Kickoff",
+        "## Daily",
+        "## Compact",
+    ] {
+        assert!(
+            all.lines().all(|line| line != heading),
+            "{heading} came with all"
+        );
     }
 }
 
@@ -188,6 +206,31 @@ fn the_index_names_the_four_recipe_topics() {
     assert!(said.contains("`\"catch-up\"`"), "{said}");
     assert!(said.contains("`\"handoff\"`"), "{said}");
     assert!(said.contains("`\"tidy\"`"), "{said}");
+}
+
+#[test]
+fn the_index_names_the_five_newer_recipe_topics() {
+    for said in [rules(None), rules(Some("nothing-like-it"))] {
+        assert!(said.contains("`topic: \"idea\"`"), "{said}");
+        assert!(said.contains("`\"grill\"`"), "{said}");
+        assert!(said.contains("`\"kickoff\"`"), "{said}");
+        assert!(said.contains("`\"daily\"`"), "{said}");
+        assert!(said.contains("`\"compact\"`"), "{said}");
+    }
+}
+
+#[test]
+fn each_newer_recipe_topic_brings_its_own_key_rule() {
+    for (topic, rule) in [
+        ("idea", "140 characters at most"),
+        ("grill", "Ask one question per message"),
+        ("kickoff", "`parts`"),
+        ("daily", "Never read other agents' transcripts"),
+        ("compact", "`person_asked: true`"),
+    ] {
+        let said = rules(Some(topic));
+        assert!(said.contains(rule), "{topic}: {said}");
+    }
 }
 
 #[test]

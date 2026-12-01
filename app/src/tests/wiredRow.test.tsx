@@ -79,10 +79,10 @@ describe("the parts line of a joined row", () => {
     expect(screen.getByText("Listening")).toBeTruthy();
   });
 
-  it("counts the skills the plugin brings, and the hooks the plugin brings", () => {
-    const skills = skillsFor({ on: false, plugged: ["claude"], landing });
+  it("counts the hooks the plugin brings but not skills that are off", () => {
+    const skills = skillsFor({ on: false, landing });
     drawn([claude({}, { on: false, plugged: true })], { skills });
-    expect(screen.getByText("Listening · Hooks · Skills")).toBeTruthy();
+    expect(screen.getByText("Listening · Hooks")).toBeTruthy();
   });
 
   it("names only listening and hooks without skills", () => {

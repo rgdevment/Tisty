@@ -138,14 +138,12 @@ impl Room {
 fn before_either_yes_the_card_names_where_they_go_and_reads_nothing_of_the_agents() {
     let room = room();
     put(&room.at(".claude/plugins/installed_plugins.json"), PLUGIN);
-    // Had it looked, the plugin would keep Claude out and this skill would read as not Tisty's.
     put(
         &room.at(".claude/skills/tisty/SKILL.md"),
         "Someone else's.\n",
     );
     let said = room.summed();
     assert!(!said.on);
-    assert!(said.plugged.is_empty(), "the plugin's records are not read");
     assert_eq!(
         landed(&said),
         [
@@ -163,16 +161,11 @@ fn before_either_yes_the_card_names_where_they_go_and_reads_nothing_of_the_agent
     let mut ledger = room.ledger();
     ledger.take_tisty_skills(true);
     let looked = summed_from(&room.session, &room.homes, &ledger, &shipped());
-    assert_eq!(
-        looked.plugged,
-        ["claude"],
-        "with the yes it reads the plugin"
-    );
-    assert!(looked.landing.iter().all(|one| one.assistant != "claude"));
+    assert!(looked.landing.iter().any(|one| one.assistant == "claude"));
 }
 
 #[test]
-fn their_own_yes_writes_them_with_agents_off_and_reads_the_plugin_then() {
+fn their_own_yes_writes_them_with_agents_off_and_the_plugin_changes_nothing() {
     let room = room();
     let said = room.skills_yes();
     assert!(said.on);
@@ -191,30 +184,70 @@ fn their_own_yes_writes_them_with_agents_off_and_reads_the_plugin_then() {
     );
 
     put(&room.at(".claude/plugins/installed_plugins.json"), PLUGIN);
-    let said = room.summed();
-    assert_eq!(said.plugged, ["claude"]);
-    assert!(said.landing.iter().all(|one| one.assistant != "claude"));
-    let mut over: Vec<&str> = said.leftover.iter().map(|one| one.at.as_str()).collect();
-    over.sort();
-    let claude = |skill: &str| {
-        room.at(&format!(".claude/skills/{skill}/SKILL.md"))
-            .to_string_lossy()
-            .into_owned()
-    };
-    assert_eq!(over, [claude("tisty-catch-up"), claude("tisty")]);
-    assert!(said.leftover.iter().all(|one| one.changed == Some(false)));
-    assert!(
-        room.at(".claude/skills/tisty/SKILL.md").is_file(),
-        "never taken away alone"
+    put(
+        &room.at(".claude/settings.json"),
+        r#"{"enabledPlugins":{"tisty@rgdevment":true}}"#,
     );
+    let said = room.summed();
+    assert!(said.on);
+    assert!(said.leftover.is_empty());
+    assert_eq!(
+        said.landing
+            .iter()
+            .filter(|one| one.assistant == "claude")
+            .count(),
+        2
+    );
+    assert!(
+        landed(&said)
+            .iter()
+            .all(|(_, standing)| *standing == "upToDate")
+    );
+    for skill in ["tisty", "tisty-catch-up"] {
+        assert!(
+            room.at(&format!(".claude/skills/{skill}/SKILL.md"))
+                .is_file()
+        );
+    }
+}
+
+#[test]
+fn with_the_claude_plugin_installed_and_on_tistys_skills_still_land_in_its_folder() {
+    let room = room();
+    put(&room.at(".claude/plugins/installed_plugins.json"), PLUGIN);
+    put(
+        &room.at(".claude/settings.json"),
+        r#"{"enabledPlugins":{"tisty@rgdevment":true}}"#,
+    );
+    let said = room.skills_yes();
+    assert!(said.on);
+    assert_eq!(
+        landed(&said),
+        [
+            ("claude".to_string(), "upToDate"),
+            ("claude".to_string(), "upToDate"),
+            ("codex".to_string(), "upToDate"),
+            ("codex".to_string(), "upToDate"),
+        ]
+    );
+    for skill in ["tisty", "tisty-catch-up"] {
+        let at = room.at(&format!(".claude/skills/{skill}/SKILL.md"));
+        assert!(at.is_file(), "{skill}");
+        assert!(
+            std::fs::read_to_string(at)
+                .unwrap()
+                .starts_with(&format!("---\nname: {skill}\n"))
+        );
+    }
 }
 
 #[test]
 fn a_copy_left_over_goes_only_by_its_own_button_with_a_backup_and_only_one_the_ledger_names() {
     let room = room();
     room.skills_yes();
-    put(&room.at(".claude/plugins/installed_plugins.json"), PLUGIN);
     let tisty = room.at(".claude/skills/tisty/SKILL.md");
+    put(&tisty, "My own lines now.\n");
+    taken_from(&room.session, &room.homes, HERE, false, &shipped()).unwrap();
     let at = tisty.to_string_lossy().into_owned();
 
     let stranger = room.at(".claude/CLAUDE.md").to_string_lossy().into_owned();
@@ -223,10 +256,10 @@ fn a_copy_left_over_goes_only_by_its_own_button_with_a_backup_and_only_one_the_l
 
     let said = left_out(&room.session, &room.homes, HERE, &at, &shipped()).unwrap();
     assert!(!tisty.exists());
-    assert_eq!(said.leftover.len(), 1);
+    assert!(said.leftover.is_empty());
     assert_eq!(
         agents::read_kept(room.session.paths.data(), &tisty, 1).unwrap(),
-        std::fs::read(room.at(".agents/skills/tisty/SKILL.md")).unwrap()
+        b"My own lines now.\n"
     );
     assert!(left_out(&room.session, &room.homes, HERE, &at, &shipped()).is_err());
 }
@@ -342,7 +375,7 @@ fn a_ledger_copied_from_another_computer_turns_none_of_them_on() {
     let other = Ledger::open(room.session.paths.data(), "another-computer");
     assert!(!other.tisty_skills());
     let said = summed_from(&room.session, &room.homes, &other, &shipped());
-    assert!(!said.on && said.plugged.is_empty());
+    assert!(!said.on);
 }
 
 #[test]
@@ -892,14 +925,44 @@ fn the_helper_writes_an_earlier_releases_skills_in_both_folders_or_the_retiring_
 }
 
 #[test]
-fn shipped_skills_names_each_skill_folder_of_a_lock_once() {
-    let lock = "repo x\nfile aa one/SKILL.md\nfile bb one/LICENSE\nfile cc two/SKILL.md\nnot a file line\n";
-    assert_eq!(
-        shipped_skills(lock),
-        BTreeSet::from(["one".to_string(), "two".to_string()])
-    );
-    assert!(shipped_skills("").is_empty());
-    assert!(shipping().contains("tisty"));
+fn shipping_is_the_six_skills_of_this_release_and_none_of_the_old_ones() {
+    let six: BTreeSet<String> = [
+        "tisty-consolidate",
+        "tisty-daily",
+        "tisty-handoff",
+        "tisty-idea",
+        "tisty-plan",
+        "tisty-task",
+    ]
+    .map(String::from)
+    .into();
+    assert_eq!(shipping(), six);
+    assert!(!shipping().contains("tisty"));
+    assert!(!shipping().contains("tisty-catch-up"));
+}
+
+#[test]
+fn bundled_here_is_what_the_release_embeds() {
+    let names: Vec<String> = bundled_here().into_iter().map(|one| one.name).collect();
+    assert_eq!(names.len(), 6);
+    assert!(names.iter().all(|one| one.ends_with("/SKILL.md")));
+}
+
+#[test]
+fn with_nothing_shipping_nothing_is_retired() {
+    let room = room();
+    room.written_by_an_earlier_release();
+
+    room.retire(&[], &BTreeSet::new());
+
+    for folder in [".claude/skills", ".agents/skills"] {
+        for file in RETIRED_FILES {
+            assert!(
+                room.at(&format!("{folder}/{file}")).is_file(),
+                "{folder}/{file}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -1020,30 +1083,17 @@ fn nothing_is_retired_while_every_skill_the_ledger_names_is_still_shipped() {
 }
 
 #[test]
-fn with_the_plugin_the_retired_copy_goes_and_the_shipped_one_stays_a_leftover() {
+fn with_the_plugin_the_retired_copy_goes_and_the_shipped_one_stays_where_it_is() {
     let room = room();
     room.written_by_an_earlier_release();
     put(&room.at(".claude/plugins/installed_plugins.json"), PLUGIN);
-    assert!(room.homes.plugged().contains("claude"));
 
     room.retire(&[], &kept_shipping());
 
     assert!(!room.at(".claude/skills/consolidate").exists());
     assert!(!room.at(".claude/skills/next-agent").exists());
-    let tisty = room.at(".claude/skills/tisty/SKILL.md");
-    assert!(tisty.is_file());
-    let said = room.summed();
-    assert!(said.plugged.contains(&"claude".to_string()));
-    let over: Vec<String> = said.leftover.into_iter().map(|one| one.at).collect();
-    assert!(
-        over.contains(&tisty.to_string_lossy().into_owned()),
-        "{over:?}"
-    );
-    assert!(
-        over.iter()
-            .all(|at| !at.contains("consolidate") && !at.contains("next-agent")),
-        "{over:?}"
-    );
+    assert!(room.at(".claude/skills/tisty/SKILL.md").is_file());
+    assert!(room.summed().leftover.is_empty());
 }
 
 #[test]
