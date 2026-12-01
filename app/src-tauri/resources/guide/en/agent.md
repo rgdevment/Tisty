@@ -48,7 +48,7 @@ Tisty brings eight skills that teach your agent to work with it. There are no co
 | `tisty-task` | Turning a defined project into a document and a task with its parts, each naming the other | “Let's build it” |
 | `tisty-bug` | Filing a bug you ask for as a well-formed task, with what fails and how to see it. It never fixes it | “Log this bug” |
 | `tisty-report` | Writing up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
-| `tisty-daily` | What you did today, in a few lines by project, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary | “What did I do today?” |
+| `tisty-daily` | What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary | “What did I do today?” |
 | `tisty-handoff` | Leaving work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
 | `tisty-consolidate` | Putting one document back in order: a diagnosis first, and nothing deleted. Only when you name it | “/tisty-consolidate Budget 2027” |
 
