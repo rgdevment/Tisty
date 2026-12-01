@@ -42,7 +42,7 @@ written once with the crates that carry it.
 | `@fontsource-variable/space-grotesk` | 5.3.0 | OFL-1.1 |
 | `@iconify/types` | 2.0.0 | MIT |
 | `@iconify/utils` | 3.1.7 | MIT |
-| `@lezer/common` | 1.5.5 | MIT |
+| `@lezer/common` | 1.5.6 | MIT |
 | `@lezer/css` | 1.3.9 | MIT |
 | `@lezer/highlight` | 1.2.5 | MIT |
 | `@lezer/html` | 1.3.13 | MIT |
@@ -51,8 +51,8 @@ written once with the crates that carry it.
 | `@lezer/markdown` | 1.8.1 | MIT |
 | `@marijn/find-cluster-break` | 1.0.4 | MIT |
 | `@mermaid-js/parser` | 2.0.1 | MIT |
-| `@solidjs/signals` | 2.0.1 | MIT |
-| `@solidjs/web` | 2.0.1 | MIT |
+| `@solidjs/signals` | 2.0.3 | MIT |
+| `@solidjs/web` | 2.0.3 | MIT |
 | `@tauri-apps/api` | 2.12.5 | Apache-2.0 OR MIT |
 | `@tauri-apps/plugin-clipboard-manager` | 2.5.0 | MIT OR Apache-2.0 |
 | `@tauri-apps/plugin-dialog` | 2.8.4 | MIT OR Apache-2.0 |
@@ -93,8 +93,8 @@ written once with the crates that carry it.
 | `@types/trusted-types` | 2.0.7 | MIT |
 | `@types/unist` | 3.0.3 | MIT |
 | `@upsetjs/venn.js` | 2.0.0 | MIT |
-| `@xyflow/react` | 13.0.2 | MIT |
-| `@xyflow/system` | 1.0.0 | MIT |
+| `@xyflow/react` | 13.0.3 | MIT |
+| `@xyflow/system` | 1.0.1 | MIT |
 | `chevrotain` | 13.2.0 | Apache-2.0 |
 | `classcat` | 5.0.5 | MIT |
 | `commander` | 7.2.0 | MIT |
@@ -141,7 +141,7 @@ written once with the crates that carry it.
 | `delaunator` | 5.1.0 | ISC |
 | `dequal` | 2.0.3 | MIT |
 | `devlop` | 1.1.0 | MIT |
-| `dompurify` | 3.4.18 | (MPL-2.0 OR Apache-2.0) |
+| `dompurify` | 3.5.0 | (MPL-2.0 OR Apache-2.0) |
 | `elkjs` | 0.12.1 | EPL-2.0 OR GPL-3.0-or-later |
 | `es-toolkit` | 1.52.0 | MIT |
 | `events` | 3.3.0 | MIT |
@@ -176,7 +176,7 @@ written once with the crates that carry it.
 | `seroval` | 1.8.2 | MIT |
 | `seroval-plugins` | 1.8.0 | MIT |
 | `sigma` | 4.0.6 | MIT |
-| `solid-js` | 2.0.1 | MIT |
+| `solid-js` | 2.0.3 | MIT |
 | `style-mod` | 4.1.4 | MIT |
 | `stylis` | 4.4.0 | MIT |
 | `tinyexec` | 1.3.1 | MIT |
