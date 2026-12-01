@@ -2,7 +2,7 @@
 
 <!-- Written by `npm run notices`. Do not edit by hand. -->
 
-The licence texts of the 354 crates named in
+The licence texts of the 355 crates named in
 [THIRD-PARTY-BUNDLED.md](https://github.com/rgdevment/Tisty/blob/main/THIRD-PARTY-BUNDLED.md), each written once with
 the crates that carry it: 246 texts. A text is read in full from the
 crate as it is published, from its licence, copying and notice files and its
@@ -239,7 +239,7 @@ limitations under the License.
 
 ## Text 3
 
-Carried by `adler2` 2.0.1, `anyhow` 1.0.104, `atomic-waker` 1.1.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.17, `rustc-hash` 2.1.3, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde-untagged` 0.1.9, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3, `zmij` 1.0.23.
+Carried by `adler2` 2.0.1, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.17, `rustc-hash` 2.1.3, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde-untagged` 0.1.9, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3, `zmij` 1.0.23.
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -575,7 +575,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 8
 
-Carried by `aho-corasick` 1.1.5, `jiff` 1.0.1, `jiff-core` 1.0.1, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `same-file` 1.0.6, `walkdir` 2.5.0, `winapi-util` 0.1.11.
+Carried by `aho-corasick` 1.1.5, `jiff` 1.0.2, `jiff-core` 1.0.1, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `same-file` 1.0.6, `walkdir` 2.5.0, `winapi-util` 0.1.11.
 
 ```text
 This project is dual-licensed under the Unlicense and MIT licenses.
@@ -585,7 +585,7 @@ You may use this code under the terms of either license.
 
 ## Text 9
 
-Carried by `aho-corasick` 1.1.5, `byteorder-lite` 0.1.0, `jiff` 1.0.1, `jiff-core` 1.0.1, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `walkdir` 2.5.0.
+Carried by `aho-corasick` 1.1.5, `byteorder-lite` 0.1.0, `jiff` 1.0.2, `jiff-core` 1.0.1, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `walkdir` 2.5.0.
 
 ```text
 The MIT License (MIT)
@@ -901,7 +901,7 @@ SOFTWARE.
 
 ## Text 14
 
-Carried by `anyhow` 1.0.104, `constant_time_eq` 0.6.1, `dtoa` 1.0.11, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `rustc-hash` 2.1.3, `ryu` 1.0.23, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde_urlencoded` 0.7.1, `serde-untagged` 0.1.9, `stable-arena` 0.3.0, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3.
+Carried by `anyhow` 1.0.105, `constant_time_eq` 0.6.1, `dtoa` 1.0.11, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `rustc-hash` 2.1.3, `ryu` 1.0.23, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde_urlencoded` 0.7.1, `serde-untagged` 0.1.9, `stable-arena` 0.3.0, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3.
 
 ```text
 Apache License
@@ -1084,7 +1084,7 @@ END OF TERMS AND CONDITIONS
 
 ## Text 15
 
-Carried by `apple-native-keyring-store` 1.0.2, `keyring-core` 1.0.1.
+Carried by `apple-native-keyring-store` 1.0.3, `keyring-core` 1.1.0.
 
 ```text
 Apache License
@@ -1292,7 +1292,7 @@ limitations under the License.
 
 ## Text 16
 
-Carried by `apple-native-keyring-store` 1.0.2, `keyring-core` 1.0.1.
+Carried by `apple-native-keyring-store` 1.0.3, `keyring-core` 1.1.0.
 
 ```text
 Copyright (c) 2016 keyring Developers
@@ -2905,7 +2905,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Text 39
 
-Carried by `cmov` 0.5.4, `ctutils` 0.4.8, `embed_plist` 1.2.2, `emojis` 0.9.1, `encoding_rs` 0.8.44, `htmd` 0.6.0, `ntapi` 0.4.3, `rustls-platform-verifier` 0.7.1, `serialize-to-javascript` 0.1.2, `siphasher` 1.0.4, `static_assertions` 1.1.0, `sys-locale` 0.3.2, `tinyvec` 1.13.3, `utf_types` 1.0.0, `utf8_iter` 1.1.0, `zeroize` 1.9.2, `zune-core` 0.5.3, `zune-jpeg` 0.5.15.
+Carried by `cmov` 0.5.4, `ctutils` 0.4.8, `embed_plist` 1.2.2, `emojis` 0.9.1, `encoding_rs` 0.8.44, `htmd` 0.6.1, `ntapi` 0.4.3, `rustls-platform-verifier` 0.7.1, `serialize-to-javascript` 0.1.2, `siphasher` 1.0.4, `static_assertions` 1.1.0, `sys-locale` 0.3.2, `tinyvec` 1.13.3, `utf_types` 1.0.0, `utf8_iter` 1.1.0, `zeroize` 1.9.2, `zune-core` 0.5.3, `zune-jpeg` 0.5.15.
 
 ```text
 Apache License
@@ -8788,7 +8788,7 @@ THE SOFTWARE.
 
 ## Text 126
 
-Carried by `kstring` 2.0.5, `serde_spanned` 1.1.3, `toml` 1.2.1+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_edit` 0.25.19+spec-1.1.0, `toml_parser` 1.1.5+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
+Carried by `kstring` 2.0.5, `serde_spanned` 1.1.3, `toml` 1.2.2+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_edit` 0.25.20+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
 
 ```text
 Copyright (c) Individual contributors
@@ -12304,7 +12304,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Text 184
 
-Carried by `serde_spanned` 1.1.3, `toml` 1.2.1+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_edit` 0.25.19+spec-1.1.0, `toml_parser` 1.1.5+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
+Carried by `serde_spanned` 1.1.3, `toml` 1.2.2+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_edit` 0.25.20+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
 
 ```text
 Apache License
@@ -14603,7 +14603,7 @@ SOFTWARE.
 
 ## Text 233
 
-Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
+Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
 
 ```text
 Apache License
@@ -14811,7 +14811,7 @@ Apache License
 
 ## Text 234
 
-Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
+Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
 
 ```text
 MIT License
@@ -15221,7 +15221,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 242
 
-Carried by `zip` 9.7.3.
+Carried by `zip` 9.8.2.
 
 ```text
 The MIT License (MIT)

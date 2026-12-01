@@ -184,7 +184,7 @@ written once with the crates that carry it.
 | `w3c-keyname` | 2.2.8 | MIT |
 | `zustand` | 5.1.0 | MIT |
 
-## In the core (354 crates)
+## In the core (355 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -196,8 +196,8 @@ written once with the crates that carry it.
 | `alloc-no-stdlib` | 3.0.0 | BSD-3-Clause |
 | `alloc-stdlib` | 0.3.0 | BSD-3-Clause |
 | `ammonia` | 4.2.5 | MIT OR Apache-2.0 |
-| `anyhow` | 1.0.104 | MIT OR Apache-2.0 |
-| `apple-native-keyring-store` | 1.0.2 | MIT OR Apache-2.0 |
+| `anyhow` | 1.0.105 | MIT OR Apache-2.0 |
+| `apple-native-keyring-store` | 1.0.3 | MIT OR Apache-2.0 |
 | `arboard` | 3.7.0 | MIT OR Apache-2.0 |
 | `arrayvec` | 0.7.8 | MIT OR Apache-2.0 |
 | `atomic-waker` | 1.1.2 | Apache-2.0 OR MIT |
@@ -296,7 +296,7 @@ written once with the crates that carry it.
 | `hex-conservative` | 0.2.3 | CC0-1.0 |
 | `hkdf` | 0.13.0 | MIT OR Apache-2.0 |
 | `hmac` | 0.13.0 | MIT OR Apache-2.0 |
-| `htmd` | 0.6.0 | Apache-2.0 |
+| `htmd` | 0.6.1 | Apache-2.0 |
 | `html5ever` | 0.40.1 | MIT OR Apache-2.0 |
 | `http` | 1.5.0 | MIT OR Apache-2.0 |
 | `http-body` | 1.1.0 | MIT |
@@ -323,7 +323,7 @@ written once with the crates that carry it.
 | `inout` | 0.2.6 | MIT OR Apache-2.0 |
 | `ipnet` | 2.12.2 | MIT OR Apache-2.0 |
 | `itoa` | 1.0.19 | MIT OR Apache-2.0 |
-| `jiff` | 1.0.1 | Unlicense OR MIT |
+| `jiff` | 1.0.2 | Unlicense OR MIT |
 | `jiff-core` | 1.0.1 | Unlicense OR MIT |
 | `jiff-tzdb` | 1.0.0 | Unlicense OR MIT |
 | `jiff-tzdb-platform` | 1.0.0 | Unlicense OR MIT |
@@ -331,7 +331,7 @@ written once with the crates that carry it.
 | `jsonptr` | 0.7.1 | MIT OR Apache-2.0 |
 | `keyboard-types` | 0.7.0 | MIT OR Apache-2.0 |
 | `keyboard-types` | 0.8.3 | MIT OR Apache-2.0 |
-| `keyring-core` | 1.0.1 | MIT OR Apache-2.0 |
+| `keyring-core` | 1.1.0 | MIT OR Apache-2.0 |
 | `kstring` | 2.0.5 | MIT OR Apache-2.0 |
 | `libc` | 0.2.191 | MIT OR Apache-2.0 |
 | `libsqlite3-sys` | 0.40.0 | MIT |
@@ -473,10 +473,10 @@ written once with the crates that carry it.
 | `tokio` | 1.54.1 | MIT |
 | `tokio-rustls` | 0.26.6 | MIT OR Apache-2.0 |
 | `tokio-util` | 0.7.20 | MIT |
-| `toml` | 1.2.1+spec-1.1.0 | MIT OR Apache-2.0 |
+| `toml` | 1.2.2+spec-1.1.0 | MIT OR Apache-2.0 |
 | `toml_datetime` | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
-| `toml_edit` | 0.25.19+spec-1.1.0 | MIT OR Apache-2.0 |
-| `toml_parser` | 1.1.5+spec-1.1.0 | MIT OR Apache-2.0 |
+| `toml_edit` | 0.25.20+spec-1.1.0 | MIT OR Apache-2.0 |
+| `toml_parser` | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 |
 | `toml_writer` | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 |
 | `tower` | 0.5.3 | MIT |
 | `tower-http` | 0.6.11 | MIT |
@@ -520,6 +520,7 @@ written once with the crates that carry it.
 | `windows-registry` | 0.6.1 | MIT OR Apache-2.0 |
 | `windows-result` | 0.4.1 | MIT OR Apache-2.0 |
 | `windows-strings` | 0.5.1 | MIT OR Apache-2.0 |
+| `windows-sys` | 0.52.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.59.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.61.2 | MIT OR Apache-2.0 |
 | `windows-targets` | 0.52.6 | MIT OR Apache-2.0 |
@@ -536,7 +537,7 @@ written once with the crates that carry it.
 | `zeroize` | 1.9.2 | Apache-2.0 OR MIT |
 | `zerotrie` | 0.2.5 | Unicode-3.0 |
 | `zerovec` | 0.11.9 | Unicode-3.0 |
-| `zip` | 9.7.3 | MIT |
+| `zip` | 9.8.2 | MIT |
 | `zlib-rs` | 0.6.8 | Zlib |
 | `zmij` | 1.0.23 | MIT |
 | `zopfli` | 0.8.4 | Apache-2.0 |
