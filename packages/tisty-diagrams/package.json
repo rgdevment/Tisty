@@ -11,7 +11,7 @@
     "./studio": "./src/studio.ts"
   },
   "peerDependencies": {
-    "@xyflow/react": "*",
+    "@xyflow/react": "^13.0.3",
     "@xyflow/system": "*",
     "react": "*"
   },
