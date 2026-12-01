@@ -612,3 +612,62 @@ fn devins_tool_names_and_its_mcp_tools_are_read() {
     assert!(!heard(json!({ "session_id": "d" })).kept_a_transcript());
     assert!(heard(json!({ "transcript_path": "x" })).kept_a_transcript());
 }
+
+#[test]
+fn a_subagent_is_known_by_its_trimmed_agent_id_and_the_main_agent_by_none() {
+    assert_eq!(heard(json!({ "agent_id": " a1b2 " })).subagent(), "a1b2");
+    assert_eq!(heard(json!({})).subagent(), "");
+    assert_eq!(heard(json!({ "agent_id": null })).subagent(), "");
+    assert_eq!(heard(json!({ "agent_id": 7 })).subagent(), "");
+    assert_eq!(heard(json!({ "agent_id": "  " })).subagent(), "");
+}
+
+#[test]
+fn a_subagent_is_read_from_agent_id_in_snake_or_camel_case() {
+    assert_eq!(heard(json!({ "agentId": " c9 " })).subagent(), "c9");
+    assert_eq!(heard(json!({ "agent_id": "s1" })).subagent(), "s1");
+    assert_eq!(
+        heard(json!({ "agent_id": "s1", "agentId": "c1" })).subagent(),
+        "s1"
+    );
+    assert_eq!(
+        heard(json!({ "agent_id": "", "agentId": "c1" })).subagent(),
+        "c1"
+    );
+    assert_eq!(
+        heard(json!({ "agent_id": "  ", "agentId": " " })).subagent(),
+        ""
+    );
+    assert_eq!(heard(json!({ "agentId": 7 })).subagent(), "");
+}
+
+#[test]
+fn a_nested_agent_names_a_parent_agent_in_snake_or_camel_case() {
+    assert!(heard(json!({ "parent_agent_id": "p1" })).nested());
+    assert!(heard(json!({ "parentAgentId": "p1" })).nested());
+    assert!(heard(json!({ "parent_agent_id": "", "parentAgentId": "p1" })).nested());
+    assert!(!heard(json!({})).nested());
+    assert!(!heard(json!({ "parent_agent_id": "" })).nested());
+    assert!(!heard(json!({ "parentAgentId": "   " })).nested());
+    assert!(!heard(json!({ "parentAgentId": null })).nested());
+    assert!(!heard(json!({ "agentId": "a1" })).nested());
+}
+
+#[test]
+fn the_parent_session_is_read_from_parent_session_id_then_calling_session_id() {
+    assert_eq!(heard(json!({ "parent_session_id": " p1 " })).parent(), "p1");
+    assert_eq!(heard(json!({ "calling_session_id": "c1" })).parent(), "c1");
+    assert_eq!(
+        heard(json!({ "parent_session_id": "p1", "calling_session_id": "c1" })).parent(),
+        "p1"
+    );
+    assert_eq!(
+        heard(json!({ "parent_session_id": "", "calling_session_id": "c1" })).parent(),
+        "c1"
+    );
+    assert_eq!(
+        heard(json!({ "parent_session_id": " ", "calling_session_id": null })).parent(),
+        ""
+    );
+    assert_eq!(heard(json!({})).parent(), "");
+}

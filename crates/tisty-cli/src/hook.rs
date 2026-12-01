@@ -1,6 +1,7 @@
 mod asking;
 mod call;
 mod command;
+mod left;
 pub(crate) mod marks;
 mod outside;
 mod places;
@@ -11,6 +12,7 @@ use std::process::ExitCode;
 
 use tisty_core::Paths;
 
+use asking::Writer;
 use call::Call;
 use marks::{Mark, Marks, Session, Verdict, verdict};
 use outside::Here;
@@ -19,6 +21,7 @@ use said::{Client, Heard};
 const HEARD_AT_MOST: u64 = 32 * 1024 * 1024;
 const SAME_STOP_NANOS: i128 = 10_000_000_000;
 const CREATES_TASK: &str = "task_create";
+const TRANSFERS: &str = "file_transfer";
 
 // A hook never fails the assistant's turn: whatever goes wrong, it exits 0.
 pub fn run(args: &[String]) -> ExitCode {
@@ -93,6 +96,8 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
     if settings.turn_hooks == Some(false) {
         return None;
     }
+    let root = rooted_in(paths, &heard, &session);
+    let home = root.as_ref().unwrap_or(&session);
     match moment {
         "start" => started(paths, client, &heard, raw, &session, at),
         "edit" => {
@@ -100,7 +105,7 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
             None
         }
         "tool" => {
-            used(paths, &heard, raw, &session, at);
+            used(paths, &heard, raw, &session, home, at);
             None
         }
         "shell" => shelled(&settings, client, &heard, raw, &session, at),
@@ -108,7 +113,11 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
         // Cursor runs Claude Code's hooks too, and shows their reason to the person, not to its agent.
         "before" if settings.door_open() && !borrowed(client, &heard) => {
             let call = Call::read(raw);
-            asking::asked(&session, &Here::now(), &call, heard.tool(), at)
+            let writer = match root {
+                Some(_) => Writer::Known(heard.session()),
+                None => writer(client, &heard),
+            };
+            asking::asked(home, &Here::now(), &call, heard.tool(), writer, at)
                 .map(|question| client.denied(question))
         }
         _ => None,
@@ -117,6 +126,27 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
 
 fn borrowed(client: Client, heard: &Heard) -> bool {
     client == Client::ClaudeCode && heard.in_cursor()
+}
+
+fn writer(client: Client, heard: &Heard) -> Writer<'_> {
+    match client {
+        Client::ClaudeCode | Client::Codex | Client::Qwen => Writer::Known(heard.subagent()),
+        Client::Copilot if heard.nested() => Writer::Known(heard.subagent()),
+        Client::Copilot | Client::OpenCode | Client::Factory => Writer::Known(""),
+        Client::GeminiCli | Client::Cursor | Client::Antigravity | Client::Devin => Writer::Unseen,
+    }
+}
+
+fn rooted_in(paths: &Paths, heard: &Heard, session: &Session) -> Option<Session> {
+    let named = heard.parent();
+    if !named.is_empty() && named != heard.session() && session.parent().is_none() {
+        let above = Session::of(paths.cache(), named).parent();
+        session.link(above.as_deref().unwrap_or(named));
+    }
+    session
+        .parent()
+        .filter(|parent| parent != heard.session())
+        .map(|parent| Session::of(paths.cache(), &parent))
 }
 
 fn started(
@@ -164,9 +194,18 @@ fn folder_print(cwd: &str) -> String {
     format!("{:016x}", std::hash::Hasher::finish(&hasher))
 }
 
-fn used(paths: &Paths, heard: &Heard, raw: &[u8], session: &Session, at: i128) {
+fn used(paths: &Paths, heard: &Heard, raw: &[u8], session: &Session, home: &Session, at: i128) {
     if let Some(tool) = heard.tisty_tool() {
         session.mark(Mark::Called, at);
+        if tool == TRANSFERS && !call::refused(raw) {
+            let call = Call::read(raw);
+            if let Some(file) = call
+                .imported()
+                .and_then(|said| Here::now().at(said, call.cwd()))
+            {
+                left::brought_in(home, &file);
+            }
+        }
         if crate::mcp::writes(tool) {
             session.mark(Mark::Wrote, at);
             let call = Call::read(raw);
@@ -289,6 +328,11 @@ fn asked_at_the_end(paths: &Paths, session: &Session, marks: &Marks, at: i128) -
     {
         session.mark(Mark::AskedPublished, at);
         return Some(crate::mcp::PUBLISHED_ASK.to_string());
+    }
+    if let Some(said) = left::behind(session, |file| {
+        tisty_core::agent::may_reach(file, paths).is_ok()
+    }) {
+        return Some(said);
     }
     let wrote_this_turn = marks
         .wrote

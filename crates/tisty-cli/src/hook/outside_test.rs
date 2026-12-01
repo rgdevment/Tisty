@@ -22,6 +22,23 @@ fn here() -> Here {
     }
 }
 
+trait Folder {
+    fn outside(&self, said: &str, cwd: &str) -> Option<PathBuf>;
+    fn outside_in_shell(&self, said: &str, cwd: &str) -> Option<PathBuf>;
+}
+
+impl Folder for Here {
+    fn outside(&self, said: &str, cwd: &str) -> Option<PathBuf> {
+        let file = self.left_outside(said, cwd)?;
+        file.parent().map(Path::to_path_buf)
+    }
+
+    fn outside_in_shell(&self, said: &str, cwd: &str) -> Option<PathBuf> {
+        let file = self.left_outside_in_shell(said, cwd)?;
+        file.parent().map(Path::to_path_buf)
+    }
+}
+
 fn said(at: &Path) -> String {
     at.display().to_string()
 }
@@ -689,4 +706,35 @@ fn a_dot_folder_in_the_home_without_any_marker_is_not_project_work() {
     let dotfiles = world.folder(&world.home().join(".dotfiles"), None);
 
     assert!(!world.works(&dotfiles.join("a.sh")));
+}
+
+#[test]
+fn what_leaves_is_the_file_and_not_its_folder() {
+    let at = docs().join("a.md");
+    assert_eq!(here().left_outside(&said(&at), ""), Some(at.clone()));
+    assert_eq!(here().left_outside_in_shell(&said(&at), ""), Some(at));
+    assert_eq!(
+        here().left_outside("a.md", &said(&docs())),
+        Some(docs().join("a.md"))
+    );
+}
+
+#[test]
+fn a_word_for_the_persons_folder_is_expanded_where_an_import_names_a_path() {
+    for said in [
+        "~/Documents/a.md",
+        "$HOME/Documents/a.md",
+        "%USERPROFILE%/Documents/a.md",
+    ] {
+        assert_eq!(here().at(said, ""), Some(docs().join("a.md")), "{said}");
+    }
+}
+
+#[test]
+fn a_relative_import_path_joins_the_folder_it_runs_in_and_an_unknown_word_is_nothing() {
+    let cwd = said(&docs());
+
+    assert_eq!(here().at("a.md", &cwd), Some(docs().join("a.md")));
+    assert_eq!(here().at("$OTHER/a.md", &cwd), None);
+    assert_eq!(here().at("a.md", ""), None);
 }

@@ -1818,3 +1818,576 @@ fn nothing_moved_and_nothing_pressing_leaves_no_status_line() {
 
     assert!(the_status_line(&said).is_empty(), "{said}");
 }
+
+struct Handoff {
+    _kept: TempDir,
+    root: std::path::PathBuf,
+    folder: std::path::PathBuf,
+}
+
+fn handoff() -> Handoff {
+    let kept = tempfile::Builder::new()
+        .prefix("tisty-test-handoff-")
+        .tempdir_in(std::env::home_dir().unwrap())
+        .unwrap();
+    let folder = kept.path().join("_handoff").join("relevo");
+    std::fs::create_dir_all(&folder).unwrap();
+    Handoff {
+        root: kept.path().to_path_buf(),
+        _kept: kept,
+        folder,
+    }
+}
+
+fn subagent_writes(session: &str, agent: &str, file: &std::path::Path) -> Value {
+    json!({
+        "session_id": session,
+        "agent_id": agent,
+        "tool_name": "Write",
+        "tool_input": { "file_path": file.display().to_string(), "content": "x" },
+    })
+}
+
+fn denial(out: &Output) -> String {
+    assert!(out.status.success(), "{out:?}");
+    let denied: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(denied["hookSpecificOutput"]["permissionDecision"], "deny");
+    denied["hookSpecificOutput"]["permissionDecisionReason"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+fn handed_back(out: &Output) -> String {
+    assert!(out.status.success(), "{out:?}");
+    let handed: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(handed["decision"], "block", "{handed}");
+    handed["reason"].as_str().unwrap().to_string()
+}
+
+#[test]
+fn a_file_a_subagent_wrote_outside_is_named_once_when_the_main_agent_stops() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let handoff = handoff();
+    let file = handoff.folder.join("nota.md");
+    let call = subagent_writes("s-real", "agent-1", &file);
+
+    let first = home.hook_in(&place, "before", &call);
+    let second = home.hook_in(&place, "before", &call);
+    std::fs::write(&file, "x").unwrap();
+    let stop = home.hook_in(&place, "stop", &in_session("s-real"));
+    let again = home.hook_in(&place, "stop", &in_session("s-real"));
+
+    let denied = denial(&first);
+    assert!(denied.contains("working for another agent"), "{denied}");
+    assert!(
+        second.status.success() && second.stdout.is_empty(),
+        "{second:?}"
+    );
+    let reason = handed_back(&stop);
+    assert!(reason.contains(&file.display().to_string()), "{reason}");
+    assert!(reason.contains("doc_create"), "{reason}");
+    assert!(reason.contains("link_for_the_person"), "{reason}");
+    assert!(!reason.contains("import_doc"), "{reason}");
+    assert!(
+        again.status.success() && again.stdout.is_empty(),
+        "{again:?}"
+    );
+}
+
+#[test]
+fn a_stop_that_already_continued_names_no_file_left_outside() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let handoff = handoff();
+    let file = handoff.folder.join("nota.md");
+    let call = subagent_writes("s-active", "agent-1", &file);
+    home.hook_in(&place, "before", &call);
+    home.hook_in(&place, "before", &call);
+    std::fs::write(&file, "x").unwrap();
+
+    let active = home.hook_in(
+        &place,
+        "stop",
+        &json!({ "session_id": "s-active", "stop_hook_active": true }),
+    );
+    let later = home.hook_in(&place, "stop", &in_session("s-active"));
+
+    assert!(
+        active.status.success() && active.stdout.is_empty(),
+        "{active:?}"
+    );
+    assert!(handed_back(&later).contains(&file.display().to_string()));
+}
+
+#[test]
+fn a_file_the_agent_never_created_is_not_named_at_the_stop() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let handoff = handoff();
+    let file = handoff.folder.join("never.md");
+    let call = subagent_writes("s-never", "agent-1", &file);
+
+    home.hook_in(&place, "before", &call);
+    let passed = home.hook_in(&place, "before", &call);
+    let stop = home.hook_in(&place, "stop", &in_session("s-never"));
+
+    assert!(passed.stdout.is_empty(), "{passed:?}");
+    assert!(stop.status.success() && stop.stdout.is_empty(), "{stop:?}");
+}
+
+#[test]
+fn four_subagents_writing_into_the_same_folder_are_each_asked_once() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let handoff = handoff();
+    let folder = handoff.folder.clone();
+
+    for agent in ["agent-1", "agent-2", "agent-3", "agent-4"] {
+        let call = subagent_writes("s-four", agent, &folder.join(format!("{agent}.md")));
+        let asked = denial(&home.hook_in(&place, "before", &call));
+        let passed = home.hook_in(&place, "before", &call);
+        assert!(asked.contains("working for another agent"), "{agent}");
+        assert!(
+            passed.status.success() && passed.stdout.is_empty(),
+            "{agent}"
+        );
+    }
+}
+
+#[test]
+fn the_main_agent_is_asked_in_its_own_words_after_a_subagent_was_asked() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let handoff = handoff();
+    let file = handoff.folder.join("nota.md");
+    let by_helper = subagent_writes("s-both-ways", "agent-1", &file);
+    let mut by_main = by_helper.clone();
+    by_main.as_object_mut().unwrap().remove("agent_id");
+
+    let helper = denial(&home.hook_in(&place, "before", &by_helper));
+    let main = denial(&home.hook_in(&place, "before", &by_main));
+
+    assert!(helper.contains("working for another agent"), "{helper}");
+    assert!(!main.contains("working for another agent"), "{main}");
+}
+
+#[test]
+fn a_client_other_than_claude_code_ignores_the_agent_id() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let heard = json!({
+        "session_id": "s-factory-agent",
+        "agent_id": "agent-1",
+        "tool_name": "Create",
+        "tool_input": { "file_path": outside_file(), "content": "x" },
+    });
+
+    let first = home.hook("factory", "before", &heard);
+    let second = home.hook("factory", "before", &heard);
+
+    let denied: Value = serde_json::from_slice(&first.stdout).unwrap();
+    let reason = denied["hookSpecificOutput"]["permissionDecisionReason"]
+        .as_str()
+        .unwrap();
+    assert!(!reason.contains("working for another agent"), "{reason}");
+    assert!(
+        second.status.success() && second.stdout.is_empty(),
+        "{second:?}"
+    );
+}
+
+fn imports(session: &str, action: &str, file: &std::path::Path) -> Value {
+    json!({
+        "session_id": session,
+        "tool_name": "mcp__tisty__file_transfer",
+        "tool_input": { "action": action, "path": file.display().to_string() },
+    })
+}
+
+fn left_by_a_subagent(home: &Home, place: &Place, session: &str, file: &std::path::Path) {
+    let call = subagent_writes(session, "agent-1", file);
+    home.hook_in(place, "before", &call);
+    home.hook_in(place, "before", &call);
+    std::fs::write(file, "x").unwrap();
+}
+
+#[test]
+fn a_file_brought_in_with_import_doc_is_not_named_at_the_stop() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let handoff = handoff();
+    let file = handoff.folder.join("nota.md");
+    left_by_a_subagent(&home, &place, "s-import", &file);
+
+    let told = home.hook_in(&place, "tool", &imports("s-import", "import_doc", &file));
+    let stop = home.hook_in(&place, "stop", &in_session("s-import"));
+
+    assert!(told.status.success(), "{told:?}");
+    assert!(stop.status.success() && stop.stdout.is_empty(), "{stop:?}");
+}
+
+#[test]
+fn a_file_attached_and_not_imported_is_still_named_at_the_stop() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let handoff = handoff();
+    let file = handoff.folder.join("nota.md");
+    left_by_a_subagent(&home, &place, "s-attach", &file);
+
+    home.hook_in(&place, "tool", &imports("s-attach", "attach", &file));
+    let stop = home.hook_in(&place, "stop", &in_session("s-attach"));
+
+    assert!(handed_back(&stop).contains(&file.display().to_string()));
+}
+
+#[test]
+fn importing_one_file_leaves_the_other_named_at_the_stop() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let handoff = handoff();
+    let done = handoff.folder.join("done.md");
+    let left = handoff.folder.join("left.md");
+    left_by_a_subagent(&home, &place, "s-one-of-two", &done);
+    left_by_a_subagent(&home, &place, "s-one-of-two", &left);
+
+    home.hook_in(
+        &place,
+        "tool",
+        &imports("s-one-of-two", "import_doc", &done),
+    );
+    let reason = handed_back(&home.hook_in(&place, "stop", &in_session("s-one-of-two")));
+
+    assert!(reason.contains("left.md"), "{reason}");
+    assert!(!reason.contains("done.md"), "{reason}");
+}
+
+#[test]
+fn an_import_the_tool_refused_leaves_the_file_named_at_the_stop() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let handoff = handoff();
+    let file = handoff.folder.join("nota.md");
+    left_by_a_subagent(&home, &place, "s-refused", &file);
+    let mut refused = imports("s-refused", "import_doc", &file);
+    refused["tool_response"] =
+        json!({ "isError": true, "content": [{ "type": "text", "text": "no" }] });
+
+    home.hook_in(&place, "tool", &refused);
+    let stop = home.hook_in(&place, "stop", &in_session("s-refused"));
+
+    assert!(handed_back(&stop).contains(&file.display().to_string()));
+}
+
+#[test]
+fn an_import_the_tool_answered_without_error_is_honored() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let handoff = handoff();
+    let file = handoff.folder.join("nota.md");
+    left_by_a_subagent(&home, &place, "s-answered", &file);
+    let mut answered = imports("s-answered", "import_doc", &file);
+    answered["tool_response"] = json!({ "isError": false, "content": [] });
+
+    home.hook_in(&place, "tool", &answered);
+    let stop = home.hook_in(&place, "stop", &in_session("s-answered"));
+
+    assert!(stop.status.success() && stop.stdout.is_empty(), "{stop:?}");
+}
+
+#[test]
+fn an_import_written_from_the_home_folder_is_honored() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let place = Place::new();
+    let handoff = handoff();
+    let file = handoff.folder.join("nota.md");
+    let at = handoff.root.as_path();
+    let call = subagent_writes("s-tilde", "agent-1", &file);
+    hook_at_home(&home, &place, at, None, "before", &call);
+    hook_at_home(&home, &place, at, None, "before", &call);
+    std::fs::write(&file, "x").unwrap();
+    let said = json!({
+        "session_id": "s-tilde",
+        "tool_name": "mcp__tisty__file_transfer",
+        "tool_input": { "action": "import_doc", "path": "~/_handoff/relevo/nota.md" },
+    });
+
+    hook_at_home(&home, &place, at, None, "tool", &said);
+    let stop = hook_at_home(&home, &place, at, None, "stop", &in_session("s-tilde"));
+
+    assert!(stop.status.success() && stop.stdout.is_empty(), "{stop:?}");
+}
+
+const FOR_ANOTHER_AGENT: &str = "working for another agent";
+
+fn creates(session: &str, extra: Value, tool: &str, file: &std::path::Path) -> Value {
+    let mut call = json!({
+        "session_id": session,
+        "tool_name": tool,
+        "tool_input": { "file_path": file.display().to_string(), "content": "x" },
+    });
+    for (key, value) in extra.as_object().unwrap() {
+        call[key] = value.clone();
+    }
+    call
+}
+
+fn reason_of(out: &Output, field: &str) -> String {
+    assert!(out.status.success(), "{out:?}");
+    let said: Value = serde_json::from_slice(&out.stdout).unwrap();
+    said[field].as_str().unwrap().to_string()
+}
+
+fn passes(out: &Output) -> bool {
+    out.status.success() && out.stdout.is_empty()
+}
+
+#[test]
+fn codex_subagents_writing_into_one_folder_are_each_asked_once_and_the_stop_names_all() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let handoff = handoff();
+    let agents = ["agent-1", "agent-2", "agent-3", "agent-4"];
+    let mut first_reason = String::new();
+
+    for agent in agents {
+        let file = handoff.folder.join(format!("{agent}.md"));
+        let call = creates("s-codex", json!({ "agent_id": agent }), "Write", &file);
+        let asked = denial(&home.hook("codex", "before", &call));
+        let again = home.hook("codex", "before", &call);
+        std::fs::write(&file, "x").unwrap();
+        assert!(asked.contains(FOR_ANOTHER_AGENT), "{agent}: {asked}");
+        assert!(passes(&again), "{agent}: {again:?}");
+        if first_reason.is_empty() {
+            first_reason = asked;
+        }
+    }
+    let stop = home.hook("codex", "stop", &in_session("s-codex"));
+    let reason = handed_back(&stop);
+
+    for agent in agents {
+        assert!(reason.contains(&format!("{agent}.md")), "{agent}: {reason}");
+    }
+    assert!(passes(&home.hook("codex", "stop", &in_session("s-codex"))));
+}
+
+#[test]
+fn gemini_writers_into_one_folder_are_each_asked_per_file_and_the_stop_names_both() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let handoff = handoff();
+    let one = handoff.folder.join("uno.md");
+    let two = handoff.folder.join("dos.md");
+    let call_one = creates("s-gemini", json!({}), "write_file", &one);
+    let call_two = creates("s-gemini", json!({}), "write_file", &two);
+
+    let first = reason_of(&home.hook("gemini-cli", "before", &call_one), "reason");
+    let second = reason_of(&home.hook("gemini-cli", "before", &call_two), "reason");
+    let repeat_one = home.hook("gemini-cli", "before", &call_one);
+    let repeat_two = home.hook("gemini-cli", "before", &call_two);
+    std::fs::write(&one, "x").unwrap();
+    std::fs::write(&two, "x").unwrap();
+    let stop = home.hook("gemini-cli", "stop", &in_session("s-gemini"));
+    let reason = handed_back(&stop);
+
+    assert!(!first.contains(FOR_ANOTHER_AGENT), "{first}");
+    assert!(!second.contains(FOR_ANOTHER_AGENT), "{second}");
+    assert!(passes(&repeat_one) && passes(&repeat_two));
+    assert!(
+        reason.contains("uno.md") && reason.contains("dos.md"),
+        "{reason}"
+    );
+    assert!(passes(&home.hook(
+        "gemini-cli",
+        "stop",
+        &in_session("s-gemini")
+    )));
+}
+
+#[test]
+fn gemini_asks_about_one_file_once() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let handoff = handoff();
+    let one = handoff.folder.join("uno.md");
+    let call = creates("s-gemini-once", json!({}), "write_file", &one);
+
+    let first = home.hook("gemini-cli", "before", &call);
+    let second = home.hook("gemini-cli", "before", &call);
+
+    assert_eq!(
+        serde_json::from_slice::<Value>(&first.stdout).unwrap()["decision"],
+        "deny"
+    );
+    assert!(passes(&second), "{second:?}");
+}
+
+fn started_under(home: &Home, child: &str, parent: &str) {
+    let out = home.hook(
+        "factory",
+        "start",
+        &json!({ "session_id": child, "calling_session_id": parent, "source": "startup" }),
+    );
+    assert!(out.status.success(), "{out:?}");
+}
+
+#[test]
+fn factory_child_is_asked_as_a_subagent_and_its_file_is_named_at_the_parent_stop() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let handoff = handoff();
+    let file = handoff.folder.join("hijo.md");
+    started_under(&home, "child", "parent");
+    let call = creates("child", json!({}), "Create", &file);
+
+    let asked = denial(&home.hook("factory", "before", &call));
+    let again = home.hook("factory", "before", &call);
+    std::fs::write(&file, "x").unwrap();
+    let child_stop = home.hook("factory", "stop", &in_session("child"));
+    let parent_stop = home.hook("factory", "stop", &in_session("parent"));
+
+    assert!(asked.contains(FOR_ANOTHER_AGENT), "{asked}");
+    assert!(passes(&again), "{again:?}");
+    assert!(passes(&child_stop), "{child_stop:?}");
+    assert!(handed_back(&parent_stop).contains("hijo.md"));
+}
+
+#[test]
+fn factory_grandchild_is_linked_to_the_root_and_the_root_names_every_file() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let handoff = handoff();
+    let from_child = handoff.folder.join("hijo.md");
+    let from_grandchild = handoff.folder.join("nieto.md");
+    started_under(&home, "child", "root");
+    started_under(&home, "grandchild", "child");
+
+    for (session, file) in [("child", &from_child), ("grandchild", &from_grandchild)] {
+        let call = creates(session, json!({}), "Create", file);
+        let asked = denial(&home.hook("factory", "before", &call));
+        assert!(asked.contains(FOR_ANOTHER_AGENT), "{session}: {asked}");
+        assert!(passes(&home.hook("factory", "before", &call)), "{session}");
+        std::fs::write(file, "x").unwrap();
+    }
+    let middle = home.hook("factory", "stop", &in_session("child"));
+    let last = home.hook("factory", "stop", &in_session("grandchild"));
+    let root = handed_back(&home.hook("factory", "stop", &in_session("root")));
+
+    assert!(passes(&middle) && passes(&last));
+    assert!(
+        root.contains("hijo.md") && root.contains("nieto.md"),
+        "{root}"
+    );
+}
+
+fn opencode_denial(out: &Output) -> String {
+    reason_of(out, "deny")
+}
+
+#[test]
+fn opencode_grandchild_named_after_its_parent_is_recorded_in_the_root() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let handoff = handoff();
+    let file = handoff.folder.join("nieto.md");
+    started_under(&home, "child", "root");
+    let call = json!({
+        "session_id": "grandchild",
+        "parent_session_id": "child",
+        "tool_name": "write",
+        "tool_input": { "filePath": file.display().to_string(), "content": "x" },
+    });
+
+    opencode_denial(&home.hook("opencode", "before", &call));
+    home.hook("opencode", "before", &call);
+    std::fs::write(&file, "x").unwrap();
+    let root = home.hook("opencode", "stop", &in_session("root"));
+
+    assert!(reason_of(&root, "followup").contains("nieto.md"));
+}
+
+#[test]
+fn opencode_child_is_recorded_in_the_parent_and_the_parent_stop_names_the_file() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let handoff = handoff();
+    let file = handoff.folder.join("hijo.md");
+    let call = json!({
+        "session_id": "oc-child",
+        "parent_session_id": "oc-parent",
+        "tool_name": "write",
+        "tool_input": { "filePath": file.display().to_string(), "content": "x" },
+    });
+
+    let asked = opencode_denial(&home.hook("opencode", "before", &call));
+    let again = home.hook("opencode", "before", &call);
+    std::fs::write(&file, "x").unwrap();
+    let child_stop = home.hook("opencode", "stop", &in_session("oc-child"));
+    let parent_stop = home.hook("opencode", "stop", &in_session("oc-parent"));
+
+    assert!(asked.contains(FOR_ANOTHER_AGENT), "{asked}");
+    assert!(passes(&again), "{again:?}");
+    assert!(passes(&child_stop), "{child_stop:?}");
+    assert!(reason_of(&parent_stop, "followup").contains("hijo.md"));
+}
+
+#[test]
+fn opencode_without_a_parent_is_asked_in_the_words_for_the_main_agent() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let handoff = handoff();
+    let file = handoff.folder.join("solo.md");
+    let call = json!({
+        "session_id": "oc-main",
+        "tool_name": "write",
+        "tool_input": { "filePath": file.display().to_string(), "content": "x" },
+    });
+
+    let asked = opencode_denial(&home.hook("opencode", "before", &call));
+
+    assert!(!asked.contains(FOR_ANOTHER_AGENT), "{asked}");
+}
+
+fn copilot_creates(file: &std::path::Path, extra: Value) -> Value {
+    let mut call = json!({
+        "sessionId": "s-copilot",
+        "toolName": "create",
+        "toolArgs": json!({ "path": file.display().to_string(), "file_text": "x" }).to_string(),
+    });
+    for (key, value) in extra.as_object().unwrap() {
+        call[key] = value.clone();
+    }
+    call
+}
+
+#[test]
+fn copilot_with_a_parent_agent_is_asked_as_a_subagent_and_without_one_as_the_main_agent() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let handoff = handoff();
+    let nested = handoff.folder.join("anidado.md");
+    let other = handoff.root.join("_handoff").join("otro");
+    std::fs::create_dir_all(&other).unwrap();
+    let main = other.join("main.md");
+
+    let sub = copilot_creates(&nested, json!({ "agentId": "a1", "parentAgentId": "p0" }));
+    let alone = copilot_creates(&main, json!({ "agentId": "a1" }));
+    let field = "permissionDecisionReason";
+    let as_sub = reason_of(&home.hook("copilot", "before", &sub), field);
+    let as_main = reason_of(&home.hook("copilot", "before", &alone), field);
+
+    assert!(as_sub.contains(FOR_ANOTHER_AGENT), "{as_sub}");
+    assert!(!as_main.contains(FOR_ANOTHER_AGENT), "{as_main}");
+}

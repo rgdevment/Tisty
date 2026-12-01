@@ -7,62 +7,119 @@ use super::marks::{Mark, Session};
 use super::outside::{Here, depends_on_where_it_runs};
 
 const FOLDERS_A_SESSION: usize = 3;
+const FILES_A_SESSION: usize = 8;
 const CARDS: &str = "outside-cards";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Writer<'a> {
+    Known(&'a str),
+    Unseen,
+}
 
 pub fn asked(
     session: &Session,
     here: &Here,
     call: &Call,
     tool: Option<&str>,
+    writer: Writer,
     at: i128,
 ) -> Option<&'static str> {
     // Claimed before it speaks, so a mark that cannot be kept never asks twice.
-    let (first, said) = match call.leaving(tool) {
+    let helped = matches!(writer, Writer::Known(by) if !by.is_empty());
+    let (files, said) = match call.leaving(tool) {
         Leaving::Nothing => return None,
         Leaving::Card if session.marks().wrote.is_some() => return None,
-        Leaving::Card => (session.claim(CARDS), crate::mcp::CARD_LEFT_OUTSIDE),
+        Leaving::Card => {
+            return session.claim(CARDS).then(|| {
+                session.mark(Mark::Asked, at);
+                crate::mcp::CARD_LEFT_OUTSIDE
+            });
+        }
         Leaving::File(path) => {
-            let folder = here.outside(&path, call.cwd())?;
-            (first_there(session, &folder), crate::mcp::FILE_LEFT_OUTSIDE)
+            let file = here.left_outside(&path, call.cwd())?;
+            let said = match helped {
+                true => crate::mcp::FILE_LEFT_OUTSIDE_FOR_AN_AGENT,
+                false => crate::mcp::FILE_LEFT_OUTSIDE,
+            };
+            (vec![file], said)
         }
         Leaving::Command(command) => {
-            let folder = by_command(here, &command, call.cwd())?;
-            let said = crate::mcp::COMMAND_LEAVES_OUTSIDE;
-            (first_there(session, &folder), said)
+            let said = match helped {
+                true => crate::mcp::COMMAND_LEAVES_OUTSIDE_FOR_AN_AGENT,
+                false => crate::mcp::COMMAND_LEAVES_OUTSIDE,
+            };
+            (by_command(here, &command, call.cwd()), said)
         }
     };
+    let first = match writer {
+        Writer::Known(by) => first_there(session, by, files.first()?.parent()?),
+        Writer::Unseen => first_of(session, &files),
+    };
     if !first {
+        files.iter().for_each(|file| session.left(file));
         return None;
     }
     session.mark(Mark::Asked, at);
     Some(said)
 }
 
-fn by_command(here: &Here, command: &str, cwd: &str) -> Option<PathBuf> {
+fn by_command(here: &Here, command: &str, cwd: &str) -> Vec<PathBuf> {
     written(command)
         .into_iter()
         .filter(|one| !(one.moved && depends_on_where_it_runs(&one.path)))
-        .find_map(|one| here.outside_in_shell(&one.path, cwd))
+        .filter_map(|one| here.left_outside_in_shell(&one.path, cwd))
+        .collect()
 }
 
-fn first_there(session: &Session, folder: &Path) -> bool {
+fn first_there(session: &Session, by: &str, folder: &Path) -> bool {
     let asked_above = folder
         .ancestors()
         .skip(1)
-        .any(|one| session.claimed(&print(one)));
+        .any(|one| session.claimed(&print(by, one)));
     !asked_above
-        && session.claim(&print(folder))
-        && (0..FOLDERS_A_SESSION).any(|one| session.claim(&format!("outside-{one}")))
+        && session.claim(&print(by, folder))
+        && (0..FOLDERS_A_SESSION).any(|one| session.claim(&budget(by, one)))
 }
 
-fn print(folder: &Path) -> String {
-    let said = folder.to_string_lossy();
-    let mut hasher = DefaultHasher::new();
-    match cfg!(windows) {
-        true => said.to_lowercase().hash(&mut hasher),
-        false => said.hash(&mut hasher),
+fn first_of(session: &Session, files: &[PathBuf]) -> bool {
+    let fresh = files
+        .iter()
+        .filter(|file| session.claim(&format!("outside-file-{}", keyed(file))))
+        .count();
+    fresh > 0 && (0..FILES_A_SESSION).any(|one| session.claim(&format!("outside-file-{one}")))
+}
+
+fn budget(by: &str, one: usize) -> String {
+    match by.is_empty() {
+        true => format!("outside-{one}"),
+        false => format!("outside-{}-{one}", hashed(by)),
     }
-    format!("outside-{:016x}", hasher.finish())
+}
+
+fn print(by: &str, folder: &Path) -> String {
+    let said = keyed(folder);
+    match by.is_empty() {
+        true => format!("outside-{said}"),
+        false => format!("outside-{}", hashed(&format!("{by}\n{}", lowered(folder)))),
+    }
+}
+
+pub fn keyed(at: &Path) -> String {
+    hashed(&lowered(at))
+}
+
+fn lowered(at: &Path) -> String {
+    let said = at.to_string_lossy();
+    match cfg!(windows) {
+        true => said.to_lowercase(),
+        false => said.into_owned(),
+    }
+}
+
+fn hashed(said: &str) -> String {
+    let mut hasher = DefaultHasher::new();
+    said.hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
 }
 
 #[cfg(test)]
