@@ -796,6 +796,76 @@ const words = {
   agentsSkillHide: ["Hide the files of {name}", "Ocultar los archivos de {name}"],
   agentFileTitle: ["Agent file", "Archivo del agente"],
   agentFileReads: ["Read by", "Lo lee"],
+  agentGroupRulesMemory: ["Rules and memory", "Reglas y memoria"],
+  skillNew: ["New skill", "Skill nueva"],
+  skillNewAll: [
+    "For all your computers. It applies here as it is made; on the others it waits for «Apply here».",
+    "Para todos tus equipos. Aquí se aplica al crearla; en los demás espera «Aplicar aquí».",
+  ],
+  skillNewHere: ["Only on this computer.", "Solo en este equipo."],
+  skillName: ["Name", "Nombre"],
+  skillNameHint: [
+    "Lowercase letters, digits and dashes. It is its folder's name in each agent.",
+    "Minúsculas, números y guiones. Es el nombre de su carpeta en cada agente.",
+  ],
+  skillAbout: ["What it is for", "Para qué sirve"],
+  skillAboutHint: [
+    "Your agents read this line to decide when to use it.",
+    "Tus agentes leen esta línea para decidir cuándo usarla.",
+  ],
+  skillRecommended: ["Recommended", "Recomendado"],
+  skillWhomAllSaid: [
+    "A copy in each folder they read. An agent you install later gets it too.",
+    "Una copia en cada carpeta que leen. Si instalas otro agente, también la recibe.",
+  ],
+  skillWhomClaude: ["Only Claude Code", "Solo Claude Code"],
+  skillWhomClaudeSaid: [
+    "In ~/.claude/skills, Claude Code's skills folder.",
+    "En ~/.claude/skills, la carpeta de skills de Claude Code.",
+  ],
+  skillWhomShared: ["Only the shared folder", "Solo la carpeta compartida"],
+  skillWhomSharedSaid: [
+    "In ~/.agents/skills. They all read it together: it is one folder, so it cannot go to one and not another.",
+    "En ~/.agents/skills. La leen todos juntos: es una sola carpeta, así que no se puede dar a uno y a otro no.",
+  ],
+  skillWritten: ["What changes on this computer", "Qué cambia en este equipo"],
+  skillWrittenNone: [
+    "No agent on this computer reads it yet",
+    "Ningún agente de este equipo la lee todavía",
+  ],
+  "skillChange+": ["Written: a new copy", "Se escribe: copia nueva"],
+  "skillChange=": ["Stays as it is", "Se queda como está"],
+  "skillChange-": [
+    "No longer written. Tisty then asks whether to take the file away, with a backup.",
+    "Deja de escribirse. Después Tisty pregunta si quitas el archivo, con respaldo.",
+  ],
+  skillMake: ["Create skill", "Crear skill"],
+  skillWhomTitle: ["For whom is {name}", "Para quién es {name}"],
+  skillWhomNote: [
+    "Where it already applied, it updates by itself; where it waits for «Apply here», it keeps waiting.",
+    "Donde ya la aplicabas, se pone al día sola; donde espera «Aplicar aquí», sigue esperando.",
+  ],
+  skillChangeWhom: ["Change", "Cambiar"],
+  skillGiveAll: ["Give it to all", "Dársela a todos"],
+  skillSave: ["Save", "Guardar"],
+  skillsShortMany: [
+    "{name} skills do not reach Claude Code.",
+    "{name} skills no llegan a Claude Code.",
+  ],
+  skillsShortOne: ["1 skill does not reach Claude Code.", "1 skill no llega a Claude Code."],
+  skillsShortReview: ["Review", "Revisar"],
+  skillsShortTitle: ["Skills Claude Code does not get", "Skills que Claude Code no recibe"],
+  skillsShortWhy: [
+    "They are for all your computers, but go only to the shared folder.",
+    "Están en Todos tus equipos, pero van solo a la carpeta compartida.",
+  ],
+  skillsShortReads: ["Read today by {name}.", "Hoy la leen {name}."],
+  skillsShortGive: ["Give them to all", "Dárselas a todos"],
+  skillsShortLeave: ["Leave them as they are", "Dejarlas así"],
+  skillsShortLeaveSaid: [
+    "«Give them to all» writes a copy for Claude Code and for each agent. «Leave them as they are» does not ask again; each one changes later from its card.",
+    "«Dárselas a todos» escribe una copia para Claude Code y para cada agente. «Dejarlas así» no vuelve a preguntar; cada una se cambia después desde su ficha.",
+  ],
   agentForWhom: ["For whom", "Para quién"],
   agentForAll: ["All your agents", "Todos tus agentes"],
   agentForShared: ["The shared folder", "La carpeta compartida"],
@@ -868,6 +938,14 @@ const words = {
   agentNoCard: [
     "This document is not an agent document",
     "Este documento no es un documento de agente",
+  ],
+  agentSkillName: [
+    "A skill's name takes lowercase letters, digits and dashes",
+    "El nombre de una skill lleva minúsculas, números y guiones",
+  ],
+  agentSkillTaken: [
+    "There is already a skill named {name} here",
+    "Ya hay una skill llamada {name} aquí",
   ],
   agentNoPlace: [
     "No agent reads this document at that path any more",

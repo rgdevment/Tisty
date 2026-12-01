@@ -1013,6 +1013,26 @@ pub fn readers_of(homes: &Homes, at: &Path, owner: &str) -> Vec<&'static str> {
     ids
 }
 
+pub fn copies(homes: &Homes, readers: &Readers, card: &Card) -> Vec<(PathBuf, Vec<&'static str>)> {
+    landings(homes, readers, card)
+        .iter()
+        .map(|one| {
+            (
+                folder_of(card, &one.at).to_path_buf(),
+                readers_of(homes, &one.at, one.assistant),
+            )
+        })
+        .collect()
+}
+
+pub fn shown_home(homes: &Homes, at: &Path) -> String {
+    match at.strip_prefix(homes.home()) {
+        Ok(rest) if rest.as_os_str().is_empty() => "~".to_string(),
+        Ok(rest) => Path::new("~").join(rest).to_string_lossy().into_owned(),
+        Err(_) => at.to_string_lossy().into_owned(),
+    }
+}
+
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Reach {
     pub missed: Vec<&'static str>,

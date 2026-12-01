@@ -3048,3 +3048,6 @@ mod readers_tests;
 
 #[path = "agents_twins_test.rs"]
 mod twins_tests;
+
+#[path = "agent_skills_test.rs"]
+mod skills_tests;

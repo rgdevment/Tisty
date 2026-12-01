@@ -343,3 +343,24 @@ fn a_hook_script_without_a_final_newline_and_with_crlf_comes_back_byte_for_byte(
         assert_eq!(rendered(&body).unwrap(), script.as_bytes(), "{script:?}");
     }
 }
+
+#[test]
+fn leveled_changes_only_the_level_of_the_agent_line() {
+    let body = marked(&format!(", crlf, on-{ON}")).replace("claude/rule", "codex/skill");
+    let now = leveled(&body, "global").unwrap();
+    assert_eq!(
+        now,
+        marked(&format!(", crlf, on-{ON}")).replace("claude/rule", "global/skill")
+    );
+    assert_eq!(Card::of(&now).unwrap().level, "global");
+    assert_eq!(leveled(&now, "codex").unwrap(), body);
+}
+
+#[test]
+fn leveled_refuses_an_unknown_level_and_a_document_without_a_card() {
+    let body = marked("");
+    assert!(leveled(&body, "Bad Level").is_none());
+    assert!(leveled(&body, "a/b").is_none());
+    assert!(leveled(&body, "").is_none());
+    assert!(leveled("no card here\n", "global").is_none());
+}

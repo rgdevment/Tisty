@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { type Place, type Said, touched } from "../agentDocs";
 import { folderShown } from "../agentsSync";
 import { asLink } from "../copying";
@@ -8,6 +9,7 @@ import AgentProposal from "./AgentProposal";
 import { SharedFact, SharedWindows } from "./AgentShared";
 import { assistantPill } from "./AssistantMark";
 import Glyph from "./Glyph";
+import SkillWhomChange from "./SkillWhomChange";
 import { useSharedRow } from "./sharedRow";
 import { type AgentShelf, type CardHands, type CardProps, useAgentCard } from "./useAgentCard";
 
@@ -169,6 +171,7 @@ function Notices({ hands }: { hands: CardHands }) {
 
 export default function AgentCard({ card, shelf, body, onEarlier }: Props) {
   const hands = useAgentCard(card, shelf);
+  const [whomAsked, setWhomAsked] = useState<{ toAll: boolean } | null>(null);
   const shared = useSharedRow(card.id, hands.failed, card.onKeep);
   const { doc } = card;
   const state = worst(doc.places);
@@ -203,12 +206,26 @@ export default function AgentCard({ card, shelf, body, onEarlier }: Props) {
         onError={hands.failed}
         onTurn={hands.turnable}
         turn={hands.turn}
+        onWhom={
+          card.doc.kind === "skill" && card.doc.here !== "otherComputer" && !card.locked
+            ? (toAll) => setWhomAsked({ toAll })
+            : undefined
+        }
       >
         <SharedFact shared={shared} />
       </AgentFacts>
       <Notices hands={hands} />
       <SharedWindows shared={shared} id={card.id} title={doc.label} onError={hands.failed} />
       {hands.shown && <FileModal shown={hands.shown} onClose={hands.closeFile} />}
+      {whomAsked && (
+        <SkillWhomChange
+          file={card.file}
+          name={doc.name.split("/")[0] ?? doc.name}
+          level={doc.level}
+          start={whomAsked.toAll ? "global" : undefined}
+          onClose={() => setWhomAsked(null)}
+        />
+      )}
     </section>
   );
 }

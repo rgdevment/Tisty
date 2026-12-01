@@ -30,7 +30,7 @@ const isSkillFile = (row: AgentRow) =>
 const SHARED_LEVELS = new Set(["codex", "dsh"]);
 
 export const whomOf = (row: AgentRow | undefined): string | undefined => {
-  if (row?.kind !== "skill" || !row.everyone) return undefined;
+  if (row?.kind !== "skill") return undefined;
   if (row.level === "global") return t("agentWhomAll");
   if (SHARED_LEVELS.has(row.level)) return t("agentWhomShared");
   const named = ASSISTANTS.find(([id]) => id === row.level)?.[1] ?? row.level;

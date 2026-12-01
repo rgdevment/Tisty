@@ -223,6 +223,32 @@ const TONE = { amber: "text-hue-amber", red: "text-hue-red" } as const;
 interface Turning {
   readonly onTurn?: (place: Place) => boolean;
   readonly turn?: (place: Place) => void;
+  readonly onWhom?: (toAll: boolean) => void;
+}
+
+function WhomFact({
+  row,
+  onWhom,
+}: {
+  row: { label: string; value: string; level: string };
+  onWhom?: (toAll: boolean) => void;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-hair py-1.5 last:border-b-0">
+      <dt className="shrink-0 text-soft">{row.label}</dt>
+      <dd className="m-0 flex min-w-0 flex-wrap items-baseline justify-end gap-x-2 text-right text-ink">
+        <span>{row.value}</span>
+        {onWhom && (
+          <>
+            <Link label={t("skillChangeWhom")} onClick={() => onWhom(false)} />
+            {row.level !== "global" && (
+              <Link label={t("skillGiveAll")} onClick={() => onWhom(true)} />
+            )}
+          </>
+        )}
+      </dd>
+    </div>
+  );
 }
 
 function CopyMore({ place, turn }: { place: Place; turn: (place: Place) => void }) {
@@ -324,7 +350,7 @@ function Fact({
   onEarlier?: () => void;
   onError: (e: unknown) => void;
 }) {
-  if (row.kind === "copy") return null;
+  if (row.kind === "copy" || row.kind === "whom") return null;
   if (row.kind === "raw")
     return (
       <pre className="m-0 whitespace-pre-wrap break-words border-b border-hair py-1.5 font-mono text-[11.5px] text-soft last:border-b-0">
@@ -373,6 +399,7 @@ function Fact({
 const keyOf = (row: FactRow): string => {
   if (row.kind === "raw") return "raw";
   if (row.kind === "copy") return `copy:${row.place.at}`;
+  if (row.kind === "whom") return "whom";
   if (row.kind === "path") return `path:${row.at}`;
   if (row.kind === "backups") return `backups:${row.place.at}`;
   return `${row.kind}:${row.label}`;
@@ -387,14 +414,25 @@ interface Facts extends Turning {
 }
 
 // The only place the file's facts are told: the page under it keeps only the words.
-export function AgentFacts({ doc, body, onEarlier, onError, onTurn, turn, children }: Facts) {
+export function AgentFacts({
+  doc,
+  body,
+  onEarlier,
+  onError,
+  onTurn,
+  turn,
+  onWhom,
+  children,
+}: Facts) {
   return (
     <dl
       aria-label={t("agentFileTitle")}
       className="mt-3 rounded-[10px] bg-desk px-3.5 py-1 text-[12.5px]"
     >
       {agentRows(doc, body).map((row) =>
-        row.kind === "copy" ? (
+        row.kind === "whom" ? (
+          <WhomFact key={keyOf(row)} row={row} onWhom={onWhom} />
+        ) : row.kind === "copy" ? (
           <CopyFact
             key={keyOf(row)}
             doc={doc}

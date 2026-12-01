@@ -29,6 +29,7 @@ const ipc = vi.hoisted(() => ({
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string) => {
     if (cmd === "agents_skill_readers") return Promise.resolve(ipc.readers);
+    if (cmd === "agents_skills_short") return Promise.resolve([]);
     return cmd === "agents_tisty_skills" ? ipc.skills() : Promise.resolve(null);
   },
 }));

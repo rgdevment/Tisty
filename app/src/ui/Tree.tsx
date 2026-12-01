@@ -45,9 +45,11 @@ import {
   zoneIn,
 } from "./dragging";
 import Glyph from "./Glyph";
+import HomeSkills, { isHome, outsideSkills, rowTone } from "./HomeSkills";
 import { painted } from "./Hue";
 import { BringMemory, memoryWaits, useMemoryWaiting } from "./MemoryWaiting";
 import { letterOf, modKey, onMac, shortcut } from "./macKeys";
+import Grip from "./TreeGrip";
 import { pagesIn, remembered, standingIn, treeIndex } from "./treeIndex";
 
 const STIRS = 4;
@@ -114,6 +116,7 @@ interface Props {
   onHooks?: () => void;
   onNewRule?: (level: string) => void;
   onNewHook?: () => void;
+  onNewSkill?: (here: boolean) => void;
 }
 
 export default function Tree({
@@ -149,6 +152,7 @@ export default function Tree({
   onHooks,
   onNewRule,
   onNewHook,
+  onNewSkill,
 }: Props) {
   useRuling();
   const { root, stage, stance } = useAgentsStage(papers);
@@ -1136,6 +1140,7 @@ export default function Tree({
     );
   };
 
+  const homeDraw = { step: STEP, papers, rows: agentRows, rowOf, paper, skill, onNewSkill };
   const branch = (folder: Folded, depth: number) => {
     const closed = !unfolded && !opened.has(folder.id);
     const isRoot = folder.id === root;
@@ -1146,13 +1151,9 @@ export default function Tree({
     const papersIn = inside(folder.id);
     const global = holdsTistySkills(folder, papers.folders);
     const theirs = ofAnother(folder);
+    const papersHere = outsideSkills(folder, papersIn, agentRows);
     return (
-      <li
-        key={folder.id}
-        className={`relative${folder.away || theirs ? " text-faint" : ""}${
-          folder.agents?.computer && folder.agents.mine ? " mt-2 border-t border-hair pt-2" : ""
-        }`}
-      >
+      <li key={folder.id} className={rowTone(folder, folder.away || theirs)}>
         <div
           data-drop={folder.away ? undefined : folder.id}
           data-drop-kind="folder"
@@ -1234,8 +1235,16 @@ export default function Tree({
         )}
         {!closed && (
           <ul id={`holds-${folder.id}`}>
+            {isHome(folder) && (
+              <HomeSkills
+                top={folder.id}
+                depth={depth + 1}
+                folders={kids.length > 0}
+                {...homeDraw}
+              />
+            )}
             {kids.flatMap((child) => [branch(child, depth + 1)])}
-            {byKind(grouped(papersIn, agentRows), depth + 1).map((one) =>
+            {byKind(grouped(papersHere, agentRows), depth + 1).map((one) =>
               "kind" in one
                 ? one.heading
                 : "doc" in one
@@ -1256,6 +1265,7 @@ export default function Tree({
                 onHooks={onHooks}
                 onNewRule={onNewRule}
                 onNewHook={onNewHook}
+                onNewSkill={onNewSkill && (() => onNewSkill(false))}
               />
             )}
             {!agentsDrawn(under(folder.id), papers.folders, root).length &&
@@ -1452,46 +1462,5 @@ export default function Tree({
       {tree}
       {kept}
     </div>
-  );
-}
-
-/// The mark is the button: the icon gives way to the chevron under the pointer, so nothing appears
-/// out of thin air and every row keeps one column before the name.
-function Grip({
-  at,
-  open,
-  label,
-  controls,
-  onPress,
-  children,
-}: {
-  at: number;
-  open: boolean;
-  label: string;
-  controls: string;
-  onPress: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      tabIndex={-1}
-      onClick={onPress}
-      aria-label={label}
-      aria-expanded={open}
-      aria-controls={controls}
-      style={{ marginLeft: `${at}px` }}
-      className="grid h-5 w-[18px] shrink-0 place-items-center rounded-md text-faint hover:text-ink"
-    >
-      <span className="col-start-1 row-start-1 flex items-center transition-opacity group-hover/row:opacity-0 group-has-[:focus-visible]/row:opacity-0 motion-reduce:transition-none">
-        {children}
-      </span>
-      <Glyph
-        name="chevron"
-        className={`col-start-1 row-start-1 h-[13px] w-[13px] opacity-0 transition-[opacity,transform] group-hover/row:opacity-100 group-has-[:focus-visible]/row:opacity-100 motion-reduce:transition-none ${
-          open ? "" : "-rotate-90"
-        }`}
-      />
-    </button>
   );
 }

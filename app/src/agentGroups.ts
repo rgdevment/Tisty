@@ -63,7 +63,7 @@ const isHook = (row: AgentRow | undefined): boolean => row?.kind === "hook";
 // A folder under a computer's own one says so, and so does every folder below it.
 const forAll = (folder: Folded | undefined): boolean => !!folder && !folder.agents;
 
-const below = (folders: readonly Folded[], top: string): Set<string> => {
+export const below = (folders: readonly Folded[], top: string): Set<string> => {
   const all = new Set([top]);
   let grew = true;
   while (grew) {

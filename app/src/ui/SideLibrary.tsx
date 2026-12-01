@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { newRuleForAll } from "../agentsSync";
 import { useAttended } from "../attended";
 import type { Filed, Folded, Papers, Wired } from "../core";
+import { useDeskIfAny } from "../desk";
 import { useGoing, useHiddenGoing } from "../dropLater";
 import { capped, exactly } from "../format";
 import type { KnownAgents } from "../knownAgents";
@@ -20,6 +21,7 @@ import { onMac } from "./macKeys";
 import NewHookAsk from "./NewHookAsk";
 import { useFades } from "./room";
 import { Leaning } from "./SideTasks";
+import SkillNew from "./SkillNew";
 import Tree, { type useFolds } from "./Tree";
 
 export type Revealed = { folder: string; at: number };
@@ -135,6 +137,8 @@ function Wide({
   onTrouble,
 }: Props & { title: React.ReactNode; hidden: boolean }) {
   const [hookAsked, setHookAsked] = useState(false);
+  const [skillAsked, setSkillAsked] = useState<{ here: boolean } | null>(null);
+  const desk = useDeskIfAny();
   const newRule = (level: string) =>
     newRuleForAll(level)
       .then((made) => onChoose({ named: "docs", doc: made.id }))
@@ -288,9 +292,21 @@ function Wide({
               onHooks={() => onChoose(landedOn({ page: "agents", shelf: "wired" }))}
               onNewRule={newRule}
               onNewHook={() => setHookAsked(true)}
+              onNewSkill={(here) => setSkillAsked({ here })}
             />
           </div>
         </div>
+        {skillAsked && (
+          <SkillNew
+            here={skillAsked.here}
+            onMade={(made) => {
+              setSkillAsked(null);
+              desk?.papersChanged();
+              onChoose({ named: "docs", doc: made.id });
+            }}
+            onClose={() => setSkillAsked(null)}
+          />
+        )}
         {hookAsked && (
           <NewHookAsk
             connected={(agents ?? [])

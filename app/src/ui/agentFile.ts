@@ -10,6 +10,12 @@ export type FactRow =
   | { readonly kind: "path"; readonly label: string; readonly at: string; readonly note?: string }
   | { readonly kind: "backups"; readonly label: string; readonly place: Place }
   | { readonly kind: "copy"; readonly place: Place }
+  | {
+      readonly kind: "whom";
+      readonly label: string;
+      readonly value: string;
+      readonly level: string;
+    }
   | { readonly kind: "own"; readonly label: string; readonly value: string }
   | { readonly kind: "raw"; readonly value: string };
 
@@ -147,7 +153,7 @@ const reachRows = (doc: AgentDoc): FactRow[] => {
   ): FactRow[] =>
     names.length === 0 ? [] : [{ kind: "said", label: t(label), value: names.join(", "), tone }];
   return [
-    { kind: "said", label: t("agentForWhom"), value: forWhom(doc) },
+    { kind: "whom", label: t("agentForWhom"), value: forWhom(doc), level: doc.level },
     ...listed("agentMissed", doc.missed, "amber"),
     ...listed("agentUnasked", doc.unasked),
     ...listed("agentAbsent", doc.absent),

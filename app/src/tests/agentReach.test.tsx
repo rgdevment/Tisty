@@ -138,8 +138,10 @@ describe("whom a skill of all the computers is for", () => {
     expect(whomOf(row("claude"))).toBe("only Claude");
   });
 
-  it("says nothing of a skill of one computer, a rule or a row not yet known", () => {
-    expect(whomOf(row("global", false))).toBeUndefined();
+  it("says it as well of a skill of one computer, and nothing of a rule or a row not yet known", () => {
+    expect(whomOf(row("global", false))).toBe("all");
+    expect(whomOf(row("codex", false))).toBe("shared");
+    expect(whomOf(row("claude", false))).toBe("only Claude");
     expect(whomOf(row("claude", true, "rule"))).toBeUndefined();
     expect(whomOf(undefined)).toBeUndefined();
   });
