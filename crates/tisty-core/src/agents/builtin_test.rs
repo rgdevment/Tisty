@@ -78,14 +78,17 @@ fn no_key_of_tistys_own_skills_can_name_a_document() {
     assert!(!builtin("dev_here-0001"));
 }
 
-const LANGUAGE_BULLET: &str = "- Write everything you leave in Tisty in the person's language, and quote what you rescue as it was said; the section names in the templates are shown in English and Spanish: use the person's.";
+const LANGUAGE_BULLET: &str = "- Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.";
+
+const SECRETS_BULLET: &str = "- A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.";
 
 const OFFLINE_HELP: &str = "Tisty's help tells how with no network (F1, or Help in the sidebar, page \"Agents and MCP\", «Agentes y MCP»), the same page as <https://www.tisty.app/docs/agents-and-mcp/>, and Tisty connects this agent in Settings › Agents. If every call is refused, the person opens Tisty's door again there.";
 
 #[test]
-fn every_skill_carries_the_language_bullet_and_the_offline_help_once() {
+fn every_skill_carries_the_language_and_secrets_bullets_and_the_offline_help_once() {
     for (name, text) in SHIPPED {
         assert_eq!(text.matches(LANGUAGE_BULLET).count(), 1, "{name}");
+        assert_eq!(text.matches(SECRETS_BULLET).count(), 1, "{name}");
         assert_eq!(text.matches(OFFLINE_HELP).count(), 1, "{name}");
     }
 }

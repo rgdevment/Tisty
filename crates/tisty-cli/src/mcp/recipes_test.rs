@@ -97,8 +97,9 @@ fn the_handoff_says_the_first_line_shows_on_the_card_and_names_blocked() {
 fn the_idea_recipe_jots_only_when_asked_in_short_notes() {
     let idea = named("idea").unwrap();
     assert!(idea.contains("Jot an idea nobody asked you to keep"));
-    assert!(idea.contains("140 characters at most"));
-    assert!(idea.contains("1 to 7 notes"));
+    assert!(idea.contains("never past 140"));
+    assert!(idea.contains("Under 80 characters"));
+    assert!(idea.contains("one list item per idea"));
     assert!(idea.contains("(`tisty-plan`)"));
     assert!(idea.contains("(`tisty-task`)"));
 }
@@ -127,7 +128,7 @@ fn the_kickoff_recipe_files_parts_and_cites_each_task_card_in_the_whitepaper() {
 #[test]
 fn the_daily_recipe_never_reads_transcripts_and_writes_in_the_diary_only_when_asked() {
     let daily = named("daily").unwrap();
-    assert!(daily.contains("Read other agents' transcripts"));
+    assert!(daily.contains("Read another harness's records"));
     assert!(daily.contains("Write anything unless the person asks for the diary"));
     assert!(daily.contains("Only when they ask, keep it in the diary"));
     assert!(daily.contains("`since`"));
@@ -135,11 +136,20 @@ fn the_daily_recipe_never_reads_transcripts_and_writes_in_the_diary_only_when_as
 }
 
 #[test]
+fn the_daily_recipe_reads_tisty_and_its_own_sessions_of_today_and_no_other_records() {
+    let daily = named("daily").unwrap();
+    assert!(daily.contains("your own sessions of today"));
+    assert!(daily.contains("~/.claude/projects"));
+    assert!(daily.contains("~/.codex/sessions"));
+    assert!(daily.contains("another harness's records"));
+}
+
+#[test]
 fn the_compact_recipe_asks_the_person_diagnoses_first_and_deletes_nothing() {
     let compact = named("compact").unwrap();
     assert!(compact.contains("`person_asked: true`"));
     assert!(compact.contains("`mode: \"compact\"`"));
-    assert!(compact.contains("deletes nothing"));
+    assert!(compact.contains("marked as moved, not deleted"));
     assert!(compact.contains("Change anything before they answer the diagnosis"));
     assert!(compact.contains("Give the diagnosis and wait"));
     assert!(compact.contains("Delete: what leaves is moved and marked"));
@@ -153,7 +163,7 @@ fn the_bug_recipe_files_a_bug_unasked_never_and_never_fixes_it() {
     assert!(bug.contains(
         "`workspace_search` the symptom's words and the error line; it covers the archive too when `scope` is left out"
     ));
-    assert!(bug.contains("`again`"));
+    assert!(bug.contains("`again: true`"));
     assert!(bug.contains("no `bug` tag"));
     assert!(bug.contains("no `priority`"));
     assert!(bug.contains("`[redacted]`"));

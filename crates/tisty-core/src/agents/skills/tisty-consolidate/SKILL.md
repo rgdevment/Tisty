@@ -7,62 +7,74 @@ disable-model-invocation: true
 # Tisty consolidate
 
 Puts one document that grew by sessions back in order: a diagnosis first, the person's word, then one write that folds it into a shape they can read in a minute.
-It keeps everything the document said that still holds, and deletes nothing.
+It keeps everything the document said that still holds, and takes out only filler it names.
 
 ## Read the document first
 
-This skill reads a document rather than a chat, with the same care, and reads this conversation for what the person said about it.
+Here you read a document, and this conversation for what the person said about it.
 
-- Write everything you leave in Tisty in the person's language, and quote what you rescue as it was said; the section names in the templates are shown in English and Spanish: use the person's.
-- Keep the document's own words: reorder and fold, never rephrase what the person wrote. The document stays in the language it is written in, whatever the line above says: the headings this pass adds and its «Historial» line are written in that language too. Only the diagnosis and what you say in the chat go in the person's language.
-- Add no claim, number or decision the document did not have.
-- When a fact is only read and Tisty cannot confirm it, keep it marked unconfirmed, with the date the document gives it and none when it gives none, and ask.
-- Leave out of the body only what moved somewhere else first, by name.
+- Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
+- A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
+- Here the headings this pass adds, its fixed phrases and its «Historial» line go in the document's language; the diagnosis and the chat, in the person's.
+- Keep the document's own words: reorder, fold and cut, never rephrase a claim. Filler may be cut: a sentence that carries no fact, decision or reason («esto lo dije yo y quedó claro»), one that says again what another line says, or a lead-in that only announced a patch («Actualización del diseño:») once its content sits in its section. The diagnosis and the history count it.
+- Add no claim, number or decision the document did not have. Two fixed phrases are yours: «Según Tisty: "<task>" se cerró el <date>.» where Tisty corrects a line, and «Sin confirmar (dato del <date>): …» for a fact only read, «(sin fecha en el documento)» when it gives none. Ask about that fact too.
+- A secret the document already carries has its number in the diagnosis: where, never its value. Agreed, the body writes it `[redacted]` and the history says so; not agreed, you do not compact.
+- Leave out of the body only what moved somewhere else first, by name, and the filler the history counts.
 - You are done when the person can tell in one minute what holds today, what was decided and what moved where.
 
 What to look for, in the document and its pages:
 
 | Look for | What you propose | It is not a problem when |
 | :-- | :-- | :-- |
-| A line that Tisty contradicts (a task said open that is closed) | Put it right, from Tisty's state | The text is history, under a date |
+| A line that Tisty contradicts (a task said open that is closed) | Put it right, with the fixed phrase | The text is history, under a date |
 | A heading twice (`repeated`) | One section, the newer content on top | They are two different matters |
+| A section another one replaces | Fold it in `:::details Versión anterior · <its date, or «sin fecha»>` under the one that replaced it | It says the same word for word: take it out, named in the history |
 | Sections or pages named after a session or a date | Their content to the section it belongs to | It is a log or minutes kept by date on purpose |
 | A page of a few lines | Fold it into the body; mark the page `moved` | It is a real annex: a runbook, a contract |
+| A page's card that shows another name than the page's title (`mislabeled`) | Write that card line again with the title | — |
 | Decisions scattered in prose | One dated list; a replaced one struck | — |
-| Something to do, lost in the text | A note or step on its open task | Its task is closed: it goes to the history |
+| Something to do, lost in the text | A note on its open task | Its task is closed: it leaves, named in the history in a few words. No open task is plainly its own: it stays, in a list «Pendientes sueltos» |
 | Links that lead nowhere (`dead`) | Take out, named in the history | — |
 | A document titled like this one (`alike`) | Name it and ask, one question of its own | The titles are alike and the subjects are not |
+| Filler and sentences said twice | Cut, counted, one quoted as a sample | It holds a fact, a reason or how a decision was reached |
 | Long detail seldom read that still holds | Fold in `:::details` | It is what the document is for |
 
 ## Steps
 
 1. **Check it is yours to compact.** With no document named, ask which; with several alike, ask. A task's page, the diary, the Ideas sheet, a document in AGENTS and a log kept by date are left as they are: say so and stop. A plan's index and its four pages (Decisions, Open questions, Options, Notes) keep their shape and their tables: you compact inside each page, never merge them.
-2. **Read it all.** Its card (`workspace_read`, `view: "card"`), then every page you will touch. A page you did not read is left as it is, and you say so.
-3. **Give the diagnosis and wait.** Numbered, changing nothing (template A): what is stale, doubled or out of place, what `repeated`, `alike`, `dead` and `mislabeled` say, what you would move where, and what you would leave. Do only the numbers they agree to.
+2. **Read it all.** Its card first (`workspace_read`, `view: "card"`): the outline, its `print`, its `chars` and `lines`, and what `repeated`, `alike`, `dead` and `mislabeled` say. Then its content and every page you will touch. A page you did not read is left as it is, and you say so.
+3. **Give the diagnosis and wait.** Numbered, changing nothing (template A): what is stale, doubled, replaced, out of place or filler, what you would move where and leave. The question about a document alike goes apart, after the list: «¿Hago del 1 al N?» does not cover it. Do only the numbers they agree to.
 4. **Move before you fold.** What leaves the body goes first to where it belongs (`doc_edit` with `mode: "append"`, or `task_note`), and only then is its page marked: `doc_annotate` (`action: "flag"`), `moved` with `instead`, one call per reason and destination.
-5. **Compact in one write.** `doc_edit` (`mode: "compact"`, `person_asked: true`), whole, in the shape of template B, made with what the document already says.
-6. **Say what moved where,** by title, the size before and after, and how to undo it: one click in Tisty's window, or asking you to restore it. Until they keep or undo it, the document takes no other write from you.
+5. **Compact in one write.** `doc_edit` (`mode: "compact"`, `person_asked: true`, and the `print` step 2 gave), whole, in the shape of template B, made with what the document already says. If Tisty refuses it because the document changed, read it again before you write.
+6. **Measure, then say what moved where,** by title. The size is the card's `chars` and `lines`, read again now, against those of step 2: never a figure the document or anyone states. Folded text is still in the body and counts. Say «más corto» only when `chars` went down; else «no salió más corto», why, and what else could be folded. Then how to undo it: one click in Tisty's window, or asking you to restore it.
 
 ## What it leaves
 
 ### A. The diagnosis, in the chat
+
+This is the Spanish one. A number with nothing to say is left out.
 
 ```markdown
 Leí «<title>» y sus <n> páginas. Esto veo y esto haría:
 
 1. **Viejo:** <what, and what Tisty says instead>.
 2. **Doblado:** <what is twice, and which stays>.
-3. **Fuera de lugar:** <what, and where it would go>.
-4. **Página «<title>»:** <what moves where; marked as moved, not deleted>.
-5. **Enlace muerto:** <which; named in the history>.
-6. **Sin confirmar:** <the fact you only read>. ¿Sigue siendo así?
+3. **Reemplazado:** <what another section replaces; folded as «Versión anterior»>.
+4. **Fuera de lugar:** <what, and where it would go>.
+5. **Página «<title>»:** <what moves where; marked as moved, not deleted>.
+6. **Enlace muerto:** <which; named in the history>.
+7. **Relleno:** <n> frases que no dicen nada o repiten otra, como «<one of them>»; las quito.
+8. **Secreto a la vista:** <where, never its value>; queda como `[redacted]`.
+9. **Sin confirmar:** <the fact you only read>. ¿Sigue siendo así?
 
-Se queda como está: <what you leave, and why>. ¿Hago del 1 al 6?
+Se queda como está: <what you leave, and why>. ¿Hago del 1 al 9?
+
+Aparte: «<title>» se parece a este. ¿Es el mismo tema?
 ```
 
 ### B. The compacted document
 
-It keeps the headings the document had; these six parts are the order they come in. A heading this pass adds goes in the document's language; these are the Spanish ones.
+It keeps the headings the document had; these six parts are the order they come in. These are the Spanish forms.
 
 ````markdown
 ---
@@ -93,10 +105,20 @@ flowchart LR
 
 :::
 
+:::details Versión anterior · <YYYY-MM-DD, or «sin fecha»>
+
+<The section this one replaced, as it was.>
+
+:::
+
 ## Decisiones vigentes
 
-- <YYYY-MM-DD> · <A decision, one line, with its why.>
+- <YYYY-MM-DD> · <A decision, one line, with its why when the document gave one.>
 - ~~<YYYY-MM-DD> · <A replaced one.>~~ Cayó el <YYYY-MM-DD>.
+
+## Pendientes sueltos
+
+- <Something to do that no open task holds, as it was written.>
 
 ## Páginas
 
@@ -107,10 +129,12 @@ flowchart LR
 ## Historial
 
 - <YYYY-MM-DD> · <One line per change worth knowing.>
-- <Today> · Compactado a pedido de <the person>. <What moved where, by title; every link and file taken out, by name.>
+- <Today> · Compactado a pedido de <the person>: <n> secciones plegadas; fuera <each link and file, by name> y <n> muletillas.
 ````
 
-The task and document cards it had stay where they were. «Decisiones vigentes», «Páginas» and «Historial» are the only headings this pass may add, and «Historial» always carries this pass. A part with nothing to hold is left out: no front matter for a document that had no tag, no «Páginas» for one with no pages. The whole comes out shorter; when it does not, say why.
+- The task and document cards it had stay where they were.
+- «Decisiones vigentes», «Pendientes sueltos», «Páginas» and «Historial» are the only headings this pass may add; a heading the document already has for one of them keeps its name and takes the content. «Historial» always carries this pass, dated today: one line, 200 characters at most, with counts for what was folded, moved or filler and a name only for what left the document. The chat names each.
+- A part with nothing to hold is left out: no front matter for a document that had no tag, no «Páginas» for one with no pages.
 
 ## A short example
 
@@ -118,36 +142,38 @@ The diagnosis:
 
 ```markdown
 1. **Viejo:** el resumen dice que la etapa 1 está abierta; en Tisty está cerrada desde el 2026-11-16.
-2. **Doblado:** «Arquitectura» está dos veces; el segundo diagrama reemplaza al primero.
-3. **Sin confirmar:** «la lista se arma en 40 ms». ¿Sigue siendo así?
+2. **Reemplazado:** «Arquitectura» está dos veces; el segundo diagrama reemplaza al primero.
+3. **Relleno:** 4 frases que no dicen nada, como «Esto lo dije yo y quedó claro»; las quito.
+4. **Sin confirmar:** «la lista se arma en 40 ms». ¿Sigue siendo así?
 ```
 
-The person: «Dale con todo. Lo de los 40 ms no lo he medido de nuevo.» The fact stays, as it was told:
+The person: «Dale con todo. Lo de los 40 ms no lo he medido de nuevo.» The summary and the fact take the fixed phrases:
 
 ```markdown
-Dato del 2026-11-18, sin confirmar: «la lista se arma en 40 ms». No se ha vuelto a medir.
+Según Tisty: "Etapa 1 · Inventario y escaneo" se cerró el 2026-11-16.
+Sin confirmar (dato del 2026-11-18): «la lista se arma en 40 ms».
 ```
 
 And the history names the pass:
 
 ```markdown
-- 2026-12-01 · Compactado a pedido de Mario. «Sesión 2026-11-14» pasó a Arquitectura; la página «Notas de la sesión 14-11» pasó a Decisiones vigentes y quedó marcada como movida; se quitó el enlace a «Pruebas con boletas».
+- 2026-12-01 · Compactado a pedido de Mario: 1 sección plegada; fuera el enlace «Pruebas con boletas» y 4 muletillas.
 ```
 
 ## Named failures
 
-- **The rewrite.** The person's sentences came back as yours. The tell: a paragraph you cannot find in the old body.
-- **The silent cut.** Something left the body and is nowhere. The tell: the history does not name it.
-- **The fresh fact.** An old number stated as true today. The tell: no «sin confirmar» beside it.
+- **The rewrite.** The person's sentences came back as yours. The tell: a paragraph that is neither in the old body nor one of the two fixed phrases.
+- **The silent cut.** Something left the body and is nowhere. The tell: the history does not name it or count it.
+- **The fresh fact.** An old number stated as true today. The tell: no «Sin confirmar» beside it.
 - **The eager pass.** Writing before their word, or beyond the numbers they agreed to. The tell: a change with no number in the diagnosis.
 - **The flattened plan.** A plan's pages merged or its Decisions table turned into a list. The tell: fewer pages than before in a plan.
-- **The reorder.** Nothing folded, only moved. The tell: the size did not change; that is a plain rewrite, not a compaction.
+- **The reorder.** Nothing cut, only moved or folded, and called shorter. The tell: a size that is not the card's, or `chars` that did not go down.
 
 ## Never
 
 - Start without the person naming this skill and a document.
 - Change anything before they answer the diagnosis.
-- Delete: what leaves is moved and marked, and the person decides.
+- Delete: what leaves is moved and marked, a replaced section is folded, and only filler the history counts is cut.
 - Touch the diary, the Ideas sheet, a document in AGENTS, a task's page or a dated log.
 - Write on the document again until they keep or undo the compaction.
 

@@ -207,12 +207,12 @@ Una skill es una carpeta con un `SKILL.md`: tu agente lee su descripción siempr
 
 | Skill | Qué le enseña a tu agente | Pídele a tu agente |
 | :-- | :-- | :-- |
-| `tisty-idea` | Guardar una idea cuando lo pides: unas notas en Ideas, y un documento si ya tiene cuerpo | «Guarda esta idea» |
+| `tisty-idea` | Guardar una idea cuando lo pides, como un nombre corto en Ideas que la trae de vuelta; el detalle espera a su plan | «Guarda esta idea» |
 | `tisty-plan` | Definir un proyecto con una pregunta a la vez, y cada respuesta guardada en su plan (una carpeta con un documento índice y sus páginas Decisiones, Preguntas abiertas, Opciones y Notas) | «Entrevístame sobre esto» |
 | `tisty-task` | Convertir un proyecto definido en un documento y una tarea con sus partes, cada uno nombrando al otro | «Construyámoslo» |
 | `tisty-bug` | Registrar un bug cuando lo pides como una tarea bien formada, con qué falla y cómo verlo. Nunca lo arregla | «Registra este bug» |
 | `tisty-report` | Dejar lo auditado o investigado como un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
-| `tisty-daily` | Lo que hiciste hoy, en pocas líneas por proyecto. Solo lee, salvo que pidas el diario | «¿Qué hice hoy?» |
+| `tisty-daily` | Lo que hiciste hoy, en pocas líneas por proyecto, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que pidas el diario | «¿Qué hice hoy?» |
 | `tisty-handoff` | Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
 | `tisty-consolidate` | Ordenar un documento: primero un diagnóstico, y nada se borra. Solo cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
 

@@ -1080,8 +1080,8 @@ const words = {
     "Tisty trae ocho skills que les enseñan a tus agentes a trabajar con él. Vienen dentro de la app: no las escribe ningún agente y nadie puede cambiarlas por el MCP.",
   ],
   "tistySkill_tisty-idea": [
-    "Saving an idea when you ask: a few notes on Ideas, and a document when it already has a body.",
-    "Guardar una idea cuando lo pides: unas notas en Ideas, y un documento si ya tiene cuerpo.",
+    "Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its plan.",
+    "Guardar una idea cuando lo pides, como un nombre corto en Ideas que la trae de vuelta; el detalle espera a su plan.",
   ],
   "tistySkill_tisty-plan": [
     "Defining a project one question at a time, with every answer kept in its plan.",
@@ -1100,8 +1100,8 @@ const words = {
     "Dejar lo auditado o investigado como un documento que cualquiera puede leer, con cada hallazgo y su evidencia.",
   ],
   "tistySkill_tisty-daily": [
-    "What you did today, in a few lines by project. It only reads, unless you ask for the diary.",
-    "Lo que hiciste hoy, en pocas líneas por proyecto. Solo lee, salvo que pidas el diario.",
+    "What you did today, in a few lines by project, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",
+    "Lo que hiciste hoy, en pocas líneas por proyecto, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que pidas el diario.",
   ],
   "tistySkill_tisty-handoff": [
     "Leaving work ready for the next session, in a task and never in a loose file.",
