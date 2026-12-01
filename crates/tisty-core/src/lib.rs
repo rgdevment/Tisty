@@ -58,6 +58,7 @@ pub mod paths;
 pub mod person;
 pub mod places;
 pub mod refs;
+pub mod relay;
 mod repeating;
 pub mod review;
 pub mod round;
