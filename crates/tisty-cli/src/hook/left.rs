@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::asking::hashed;
+use super::asking::keyed;
 use super::marks::Session;
 
 const IMPORTED: [&str; 2] = ["md", "markdown"];
@@ -40,12 +40,7 @@ fn listed(file: &Path, reached: bool) -> String {
 }
 
 fn claim(file: &Path) -> String {
-    let said = file.to_string_lossy();
-    let said = match cfg!(windows) {
-        true => said.to_lowercase(),
-        false => said.into_owned(),
-    };
-    format!("left-{}", hashed(&said))
+    format!("left-{}", keyed(file))
 }
 
 #[cfg(test)]

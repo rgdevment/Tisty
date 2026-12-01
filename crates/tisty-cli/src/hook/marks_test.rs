@@ -354,3 +354,41 @@ fn a_session_whose_marks_cannot_be_kept_remembers_no_file_left() {
 
     assert!(session.left_files().is_empty());
 }
+
+#[test]
+fn a_session_remembers_its_parent_and_a_new_link_replaces_it() {
+    let home = kept();
+    let session = Session::of(home.path(), "child");
+    assert_eq!(session.parent(), None);
+
+    session.link("root-1");
+    assert_eq!(session.parent(), Some("root-1".to_string()));
+    assert_eq!(
+        Session::of(home.path(), "child").parent().as_deref(),
+        Some("root-1")
+    );
+
+    session.link("root-2");
+    assert_eq!(session.parent(), Some("root-2".to_string()));
+    assert_eq!(Session::of(home.path(), "other").parent(), None);
+}
+
+#[test]
+fn an_empty_parent_links_nothing() {
+    let home = kept();
+    let session = Session::of(home.path(), "child");
+
+    session.link("");
+
+    assert_eq!(session.parent(), None);
+}
+
+#[test]
+fn a_parent_file_with_only_blanks_is_no_parent() {
+    let home = kept();
+    let session = Session::of(home.path(), "child");
+    session.link("root");
+    std::fs::write(home.path().join(FOLDER).join("child").join(PARENT), " \n").unwrap();
+
+    assert_eq!(session.parent(), None);
+}

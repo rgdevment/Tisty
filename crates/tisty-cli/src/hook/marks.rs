@@ -7,6 +7,7 @@ const KEPT_FOR_SECONDS: u64 = 7 * 24 * 60 * 60;
 const TOUCHED: &str = "task";
 const ASKED_LATELY_NANOS: i128 = 10 * 60 * 1_000_000_000;
 const LEFT: &str = "left";
+const PARENT: &str = "parent";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mark {
@@ -84,6 +85,24 @@ impl Session {
             .append(true)
             .open(self.at.join(LEFT))
             .and_then(|mut kept| kept.write_all(line.as_bytes()));
+    }
+
+    pub fn link(&self, parent: &str) {
+        if parent.is_empty() || std::fs::create_dir_all(&self.at).is_err() {
+            return;
+        }
+        let file = self.at.join(PARENT);
+        let aside = self.at.join(format!("{PARENT}.{}.tmp", std::process::id()));
+        if std::fs::write(&aside, parent).is_err() || std::fs::rename(&aside, &file).is_err() {
+            let _ = std::fs::remove_file(&aside);
+        }
+    }
+
+    pub fn parent(&self) -> Option<String> {
+        std::fs::read_to_string(self.at.join(PARENT))
+            .ok()
+            .map(|said| said.trim().to_string())
+            .filter(|said| !said.is_empty())
     }
 
     pub fn left_files(&self) -> Vec<PathBuf> {

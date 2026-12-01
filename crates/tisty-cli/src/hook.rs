@@ -12,6 +12,7 @@ use std::process::ExitCode;
 
 use tisty_core::Paths;
 
+use asking::Writer;
 use call::Call;
 use marks::{Mark, Marks, Session, Verdict, verdict};
 use outside::Here;
@@ -95,6 +96,8 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
     if settings.turn_hooks == Some(false) {
         return None;
     }
+    let root = rooted_in(paths, &heard, &session);
+    let home = root.as_ref().unwrap_or(&session);
     match moment {
         "start" => started(paths, client, &heard, raw, &session, at),
         "edit" => {
@@ -102,7 +105,7 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
             None
         }
         "tool" => {
-            used(paths, &heard, raw, &session, at);
+            used(paths, &heard, raw, &session, home, at);
             None
         }
         "shell" => shelled(&settings, client, &heard, raw, &session, at),
@@ -110,8 +113,11 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
         // Cursor runs Claude Code's hooks too, and shows their reason to the person, not to its agent.
         "before" if settings.door_open() && !borrowed(client, &heard) => {
             let call = Call::read(raw);
-            let by = helper(client, &heard);
-            asking::asked(&session, &Here::now(), &call, heard.tool(), by, at)
+            let writer = match root {
+                Some(_) => Writer::Known(heard.session()),
+                None => writer(client, &heard),
+            };
+            asking::asked(home, &Here::now(), &call, heard.tool(), writer, at)
                 .map(|question| client.denied(question))
         }
         _ => None,
@@ -122,11 +128,25 @@ fn borrowed(client: Client, heard: &Heard) -> bool {
     client == Client::ClaudeCode && heard.in_cursor()
 }
 
-fn helper(client: Client, heard: &Heard) -> &str {
+fn writer(client: Client, heard: &Heard) -> Writer<'_> {
     match client {
-        Client::ClaudeCode => heard.subagent(),
-        _ => "",
+        Client::ClaudeCode | Client::Codex | Client::Qwen => Writer::Known(heard.subagent()),
+        Client::Copilot if heard.nested() => Writer::Known(heard.subagent()),
+        Client::Copilot | Client::OpenCode | Client::Factory => Writer::Known(""),
+        Client::GeminiCli | Client::Cursor | Client::Antigravity | Client::Devin => Writer::Unseen,
     }
+}
+
+fn rooted_in(paths: &Paths, heard: &Heard, session: &Session) -> Option<Session> {
+    let named = heard.parent();
+    if !named.is_empty() && named != heard.session() && session.parent().is_none() {
+        let above = Session::of(paths.cache(), named).parent();
+        session.link(above.as_deref().unwrap_or(named));
+    }
+    session
+        .parent()
+        .filter(|parent| parent != heard.session())
+        .map(|parent| Session::of(paths.cache(), &parent))
 }
 
 fn started(
@@ -174,7 +194,7 @@ fn folder_print(cwd: &str) -> String {
     format!("{:016x}", std::hash::Hasher::finish(&hasher))
 }
 
-fn used(paths: &Paths, heard: &Heard, raw: &[u8], session: &Session, at: i128) {
+fn used(paths: &Paths, heard: &Heard, raw: &[u8], session: &Session, home: &Session, at: i128) {
     if let Some(tool) = heard.tisty_tool() {
         session.mark(Mark::Called, at);
         if tool == TRANSFERS && !call::refused(raw) {
@@ -183,7 +203,7 @@ fn used(paths: &Paths, heard: &Heard, raw: &[u8], session: &Session, at: i128) {
                 .imported()
                 .and_then(|said| Here::now().at(said, call.cwd()))
             {
-                left::brought_in(session, &file);
+                left::brought_in(home, &file);
             }
         }
         if crate::mcp::writes(tool) {

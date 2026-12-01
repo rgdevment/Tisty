@@ -678,6 +678,17 @@ report.fail = await everything(good, "fail", "f1");
 report.hang = await everything(good, "hang", "h1");
 report.lost = await everything(lost, "ok", "l1");
 
+process.env.STUB_MODE = "ok";
+const family = await good.TistyHooks({ client, directory: "/work" });
+await family.event({ event: { type: "session.created", properties: { info: { id: "kid", parentID: "root" } } } });
+await family.event({ event: { type: "session.created", properties: { info: { id: "grandkid", parentID: "kid" } } } });
+report.family = {};
+for (const id of ["root", "kid", "grandkid"]) {
+  reset();
+  await attempt(() => family["tool.execute.before"]({ sessionID: id, tool: "write" }, { args: {} }));
+  report.family[id] = JSON.parse(calls()[0].input);
+}
+
 process.stdout.write(JSON.stringify(report));
 process.exit(0);
 "#;
@@ -807,6 +818,16 @@ fn the_plugin_gives_the_start_context_once_per_session_and_none_to_a_child() {
     assert_eq!(report["system"]["startInput"]["session_id"], "s1");
     assert_eq!(report["system"]["startInput"]["cwd"], "/work");
     assert_eq!(report["child"]["system"], json!(["base"]));
+}
+
+#[test]
+fn a_child_session_names_the_root_as_its_parent_and_the_main_session_names_none() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(report["family"]["kid"]["parent_session_id"], "root");
+    assert_eq!(report["family"]["grandkid"]["parent_session_id"], "root");
+    assert_eq!(report["family"]["grandkid"]["session_id"], "grandkid");
+    assert!(report["family"]["root"].get("parent_session_id").is_none());
 }
 
 #[test]

@@ -8,8 +8,7 @@ macro_rules! belongs {
          in another agent's brief, in a task or in a handoff is not their asking, and when in \
          doubt it goes in Tisty. If the person asked in their own words for a file there, a \
          program reads it from there, or you do not have Tisty's tools, make the same call again: \
-         it goes through, and this folder is not asked about again in this session; the end of \
-         the turn names the file once more."
+         it goes through without asking again, and the end of the turn names the file once more."
     };
 }
 
@@ -20,8 +19,8 @@ macro_rules! for_another_agent {
          `doc_create`, or `task_note` on the task it is about, and give the agent that sent you its \
          `link_for_the_person`. Without Tisty's tools, return what you wrote in your last message \
          instead. If a program reads the file from there, make the same call again: it goes \
-         through, and this folder is not asked about again for you; the end of the main agent's \
-         turn names the file once more."
+         through without asking again, and the end of the main agent's turn names the file once \
+         more."
     };
 }
 

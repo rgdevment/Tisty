@@ -48,6 +48,16 @@ pub struct Heard {
     stop_hook_active: Option<Value>,
     #[serde(default)]
     agent_id: Option<Value>,
+    #[serde(default, rename = "agentId")]
+    agent_id_camel: Option<Value>,
+    #[serde(default)]
+    parent_agent_id: Option<Value>,
+    #[serde(default, rename = "parentAgentId")]
+    parent_agent_id_camel: Option<Value>,
+    #[serde(default)]
+    parent_session_id: Option<Value>,
+    #[serde(default)]
+    calling_session_id: Option<Value>,
     #[serde(default)]
     cursor_version: Option<serde::de::IgnoredAny>,
     #[serde(default)]
@@ -125,11 +135,15 @@ impl Heard {
     }
 
     pub fn subagent(&self) -> &str {
-        self.agent_id
-            .as_ref()
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .unwrap_or_default()
+        first_said(&[&self.agent_id, &self.agent_id_camel])
+    }
+
+    pub fn nested(&self) -> bool {
+        !first_said(&[&self.parent_agent_id, &self.parent_agent_id_camel]).is_empty()
+    }
+
+    pub fn parent(&self) -> &str {
+        first_said(&[&self.parent_session_id, &self.calling_session_id])
     }
 
     pub fn in_cursor(&self) -> bool {
@@ -143,6 +157,14 @@ impl Heard {
 
 fn ours(server: &str) -> bool {
     server.to_lowercase().contains(SERVER)
+}
+
+fn first_said<'a>(all: &[&'a Option<Value>]) -> &'a str {
+    all.iter()
+        .filter_map(|one| one.as_ref()?.as_str())
+        .map(str::trim)
+        .find(|one| !one.is_empty())
+        .unwrap_or_default()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

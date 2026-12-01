@@ -49,13 +49,14 @@ const told = (said, key) => (typeof said?.[key] === "string" ? said[key] : null)
 
 export const TistyHooks = async ({ client, directory } = {}) => {
   const opened = new Map();
-  const children = new Set();
+  const children = new Map();
   const handed = new Set();
   const agents = new Map();
   const stopped = new Set();
 
   const heard = (input, args) => ({
     session_id: input?.sessionID,
+    parent_session_id: children.get(input?.sessionID),
     tool_name: input?.tool,
     tool_input: args ?? {},
     cwd: directory,
@@ -134,7 +135,7 @@ export const TistyHooks = async ({ client, directory } = {}) => {
       try {
         const info = event?.properties?.info;
         if (event?.type === "session.created" && info?.id && info?.parentID) {
-          children.add(info.id);
+          children.set(info.id, children.get(info.parentID) ?? info.parentID);
         }
         const cut =
           event?.type === "session.error"
