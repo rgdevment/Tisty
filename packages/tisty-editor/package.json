@@ -21,7 +21,7 @@
     "@codemirror/language": "*",
     "@codemirror/state": "*",
     "@codemirror/view": "*",
-    "@lezer/common": "^1.5.4",
+    "@lezer/common": "^1.5.6",
     "@lezer/highlight": "*",
     "@lezer/markdown": "*"
   },
