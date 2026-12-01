@@ -48,6 +48,7 @@ pub mod model;
 pub mod moved;
 pub mod moving;
 pub mod order;
+pub mod out_of_sight;
 pub mod pace;
 pub mod paged;
 pub mod parcel;

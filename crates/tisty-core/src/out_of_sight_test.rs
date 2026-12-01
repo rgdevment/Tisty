@@ -1,5 +1,5 @@
-use tisty_core::State;
-use tisty_core::model::{Task, TaskId};
+use crate::State;
+use crate::model::{Task, TaskId};
 use ulid::Ulid;
 
 use super::{OUT_OF_SIGHT, masked, unmasked};
