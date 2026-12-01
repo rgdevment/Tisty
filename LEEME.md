@@ -155,6 +155,10 @@ parte.
   tu agente un índice y una sección a la vez.
 - **Memoria que dura más que la sesión** — tu agente parte de lo que cambió, de
   la tarea en la que estaba y de lo que anotó ayer, no de un chat en blanco.
+- **Cambia de agente a mitad de la tarea** — cuando uno se queda sin plan,
+  **Hoy** muestra las tareas que dejó abiertas; copia una para cualquier otro
+  agente, aunque no tenga Tisty, o pasa el relevo con una sincronización y sigue
+  en otro equipo.
 - **Nada se cierra sin ti** — tu agente dice cuándo una tarea está lista, y
   espera en *Por confirmar* hasta que tú la terminas o la devuelves; un paso que
   da por listo espera en la página de su tarea hasta que lo marcas. No puede
