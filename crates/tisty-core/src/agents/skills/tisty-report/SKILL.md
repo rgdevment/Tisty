@@ -107,6 +107,7 @@ flowchart LR
 ````
 
 - Each finding gets its `:::details`, folded, under the table. The diagram goes only where a flow is easier seen than told.
+- «Método», «Vino de», «Decisiones y riesgos», the `> [!WARNING]` and the diagram are left out when the conversation holds none. The verdict, «Alcance», «Hallazgos» and «Historia» always stay, and «Historia» carries this pass.
 - A page of a book takes no `tags:` block; the book carries the tag.
 - A second pass rewrites the verdict and the rows, and adds its line to «Historia» with the verdict it replaces.
 
@@ -134,8 +135,14 @@ The person, after an afternoon on it: «Deja el informe de la auditoría de subi
 | Hallazgo | Severidad | Evidencia | Qué se propone |
 | :-- | :-- | :-- | :-- |
 | Un adjunto de más de 25 MB se rechaza | alta | log: `413 Payload Too Large` | Subida por partes |
-| El mismo caso en macOS | — | sin comprobar | Repetirlo en macOS |
+| El mismo caso en macOS | sin evaluar | sin comprobar | Repetirlo en macOS |
+
+## Historia
+
+- **2026-12-01:** primera pasada. Veredicto: primero.
 ```
+
+Nobody weighed the macOS case, named a method or took a decision: the cell says «sin evaluar» and those parts are left out. The `:::details` of each finding are not shown here.
 
 Then: «Dejé "Auditoría: subida de adjuntos a Drive". Veredicto: lo de más de 25 MB no sube. Propongo: 1. registrar el bug del 413; 2. probarlo en macOS. ¿Cuáles creo?»
 
