@@ -16,7 +16,12 @@ pub(super) fn spoken(
     let mut changed = Vec::new();
     turned(&mut sent, field, &mut changed);
     let referenced = super::referencing::link_all(paths, tool, &mut sent, field);
-    Ok(referenced.told(heard(write(&sent)?, &changed)))
+    let before = super::both_ways::before(paths, tool, &sent, field);
+    let answer = write(&sent)?;
+    let backs = before.map_or_else(Vec::new, |one| {
+        super::both_ways::after(paths, tool, &answer, one)
+    });
+    Ok(referenced.owing(backs).told(heard(answer, &changed)))
 }
 
 /// What turning changed rides back on the answer, so the next write comes in the Tisty language.
