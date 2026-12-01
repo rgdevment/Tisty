@@ -491,7 +491,7 @@ Antes de crearla, **Qué cambia en este equipo** muestra cada carpeta donde se v
 
 ### Las skills de Tisty en Global
 
-Tisty trae seis skills propias, `tisty-idea`, `tisty-plan`, `tisty-task`, `tisty-daily`, `tisty-handoff` y `tisty-consolidate`, que les enseñan a tus agentes a trabajar con él. No son documentos de Agentes: viven dentro de la app y tienen su propio sí, **Encender en este equipo**, que no necesita esta carpeta. Lo cuenta entero [[Hooks y skills|Hooks-y-skills]].
+Tisty trae ocho skills propias, `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`, `tisty-daily`, `tisty-handoff` y `tisty-consolidate`, que les enseñan a tus agentes a trabajar con él. No son documentos de Agentes: viven dentro de la app y tienen su propio sí, **Encender en este equipo**, que no necesita esta carpeta. Lo cuenta entero [[Hooks y skills|Hooks-y-skills]].
 
 Aquí las ves junto con los hooks de Tisty, en una fila fija al final de **Agentes › Global**, bajo **De Tisty**: **Skills y hooks**, con un punto verde si alguno está encendido, gris hueco si están apagados y ámbar solo cuando un agente te pide algo, como aprobar sus hooks en Codex. La fila aparece si este equipo tiene algún agente, si las skills están encendidas o si quedan copias suyas. Un clic abre la ficha **Tisty en tus agentes**, un resumen de las dos partes con **Ver en Agentes**, que te lleva a **Configuración › Agentes › Conectados**. Lo que cambia por tener Agentes:
 

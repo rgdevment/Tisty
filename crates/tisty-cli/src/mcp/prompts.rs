@@ -224,7 +224,7 @@ fn leaving_off(paths: &Paths, said: Option<&str>) -> String {
     };
     format!(
         "In Tisty, leave {which} where the next session can pick it up. {ME}\n\n{}",
-        recipes::HANDOFF
+        recipes::named("handoff").expect("the handoff skill ships with Tisty")
     )
 }
 

@@ -865,6 +865,10 @@ fn earlier_release() -> Vec<Bundled> {
             "consolidate/SKILL.md",
             "---\nname: consolidate\n---\n\nOld.\n",
         ),
+        two(
+            "tisty-plan/SKILL.md",
+            "---\nname: tisty-plan\n---\n\nOld plan.\n",
+        ),
         two("next-agent/LICENSE", "MIT.\n"),
         two(
             "next-agent/SKILL.md",
@@ -903,10 +907,11 @@ impl Room {
     }
 }
 
-const RETIRED_FILES: [&str; 3] = [
+const RETIRED_FILES: [&str; 4] = [
     "consolidate/SKILL.md",
     "next-agent/LICENSE",
     "next-agent/SKILL.md",
+    "tisty-plan/SKILL.md",
 ];
 
 #[test]
@@ -925,26 +930,29 @@ fn the_helper_writes_an_earlier_releases_skills_in_both_folders_or_the_retiring_
 }
 
 #[test]
-fn shipping_is_the_six_skills_of_this_release_and_none_of_the_old_ones() {
-    let six: BTreeSet<String> = [
+fn shipping_is_the_eight_skills_of_this_release_and_none_of_the_old_ones() {
+    let eight: BTreeSet<String> = [
+        "tisty-bug",
         "tisty-consolidate",
         "tisty-daily",
+        "tisty-define",
         "tisty-handoff",
         "tisty-idea",
-        "tisty-plan",
+        "tisty-report",
         "tisty-task",
     ]
     .map(String::from)
     .into();
-    assert_eq!(shipping(), six);
+    assert_eq!(shipping(), eight);
     assert!(!shipping().contains("tisty"));
     assert!(!shipping().contains("tisty-catch-up"));
+    assert!(!shipping().contains("tisty-plan"));
 }
 
 #[test]
 fn bundled_here_is_what_the_release_embeds() {
     let names: Vec<String> = bundled_here().into_iter().map(|one| one.name).collect();
-    assert_eq!(names.len(), 6);
+    assert_eq!(names.len(), 8);
     assert!(names.iter().all(|one| one.ends_with("/SKILL.md")));
 }
 
@@ -976,7 +984,7 @@ fn an_unchanged_retired_skill_goes_whole_with_a_backup_and_the_skills_folder_sta
     let ledger = room.retire(&[], &kept_shipping());
 
     for folder in [".claude/skills", ".agents/skills"] {
-        for skill in ["consolidate", "next-agent"] {
+        for skill in ["consolidate", "next-agent", "tisty-plan"] {
             assert!(
                 !room.at(&format!("{folder}/{skill}")).exists(),
                 "{folder}/{skill}"
@@ -1066,9 +1074,15 @@ fn a_skill_still_shipped_is_never_retired_even_when_nothing_places_it() {
 fn nothing_is_retired_while_every_skill_the_ledger_names_is_still_shipped() {
     let room = room();
     room.written_by_an_earlier_release();
-    let all: BTreeSet<String> = ["tisty", "tisty-catch-up", "consolidate", "next-agent"]
-        .map(String::from)
-        .into();
+    let all: BTreeSet<String> = [
+        "tisty",
+        "tisty-catch-up",
+        "consolidate",
+        "next-agent",
+        "tisty-plan",
+    ]
+    .map(String::from)
+    .into();
 
     room.retire(&[], &all);
 
@@ -1215,9 +1229,15 @@ fn when_no_copy_is_retired_the_placed_documents_are_never_read() {
     let read = std::cell::Cell::new(false);
 
     let mut still_shipped = room.ledger();
-    let everything: BTreeSet<String> = ["tisty", "tisty-catch-up", "consolidate", "next-agent"]
-        .map(String::from)
-        .into();
+    let everything: BTreeSet<String> = [
+        "tisty",
+        "tisty-catch-up",
+        "consolidate",
+        "next-agent",
+        "tisty-plan",
+    ]
+    .map(String::from)
+    .into();
     retired(
         data,
         &room.homes,
@@ -1231,7 +1251,7 @@ fn when_no_copy_is_retired_the_placed_documents_are_never_read() {
     assert!(!read.get());
 
     for folder in [".claude/skills", ".agents/skills"] {
-        for skill in ["consolidate", "next-agent"] {
+        for skill in ["consolidate", "next-agent", "tisty-plan"] {
             std::fs::remove_dir_all(room.at(&format!("{folder}/{skill}"))).unwrap();
         }
     }

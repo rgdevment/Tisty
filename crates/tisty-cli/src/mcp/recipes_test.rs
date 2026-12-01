@@ -1,17 +1,20 @@
 use super::super::open_task::{PUBLISHED_ASK, TURN_LEFT_UNWRITTEN};
-use super::{CATCH_UP, COMPACT, DAILY, GRILL, HANDOFF, IDEA, KICKOFF, PLAN, TIDY, named};
+use super::{CATCH_UP, PLAN, TAUGHT_AS, TIDY, named};
+use tisty_core::agents::taught;
 
 #[test]
 fn each_topic_names_its_recipe() {
     assert_eq!(named("plan"), Some(PLAN));
     assert_eq!(named("catch-up"), Some(CATCH_UP));
-    assert_eq!(named("handoff"), Some(HANDOFF));
     assert_eq!(named("tidy"), Some(TIDY));
-    assert_eq!(named("idea"), Some(IDEA));
-    assert_eq!(named("grill"), Some(GRILL));
-    assert_eq!(named("kickoff"), Some(KICKOFF));
-    assert_eq!(named("daily"), Some(DAILY));
-    assert_eq!(named("compact"), Some(COMPACT));
+    assert_eq!(TAUGHT_AS.len(), 8);
+    for (topic, skill) in TAUGHT_AS {
+        let text = taught(skill).unwrap_or_else(|| panic!("{skill} is not taught"));
+        assert!(!text.is_empty(), "{skill}");
+        assert!(text.starts_with("# Tisty "), "{skill}");
+        assert_eq!(named(topic), Some(text), "{topic}");
+        assert_eq!(named(skill), Some(text), "{skill}");
+    }
 }
 
 #[test]
@@ -36,6 +39,16 @@ fn any_other_topic_names_none() {
         "Compact",
         "compacting",
         "consolidate",
+        "Bug",
+        "bugs",
+        "Report",
+        "reports",
+        "reporte",
+        "tisty",
+        "tisty-catch-up",
+        "tisty-plan",
+        "tisty-grill",
+        "Tisty-bug",
     ] {
         assert_eq!(named(topic), None, "{topic}");
     }
@@ -45,13 +58,20 @@ fn any_other_topic_names_none() {
 fn each_recipe_opens_with_its_own_heading() {
     assert!(PLAN.starts_with("## Plan"));
     assert!(CATCH_UP.starts_with("## Catch up"));
-    assert!(HANDOFF.starts_with("## Hand off"));
     assert!(TIDY.starts_with("## Tidy"));
-    assert!(IDEA.starts_with("## Idea"));
-    assert!(GRILL.starts_with("## Grill"));
-    assert!(KICKOFF.starts_with("## Kickoff"));
-    assert!(DAILY.starts_with("## Daily"));
-    assert!(COMPACT.starts_with("## Compact"));
+    for (topic, heading) in [
+        ("idea", "# Tisty idea"),
+        ("grill", "# Tisty define"),
+        ("kickoff", "# Tisty task"),
+        ("daily", "# Tisty daily"),
+        ("handoff", "# Tisty handoff"),
+        ("compact", "# Tisty consolidate"),
+        ("bug", "# Tisty bug"),
+        ("report", "# Tisty report"),
+    ] {
+        let text = named(topic).unwrap();
+        assert!(text.starts_with(&format!("{heading}\n")), "{topic}");
+    }
 }
 
 #[test]
@@ -62,7 +82,7 @@ fn the_sentence_for_leaving_a_task_whole_lives_once_and_every_text_carries_it() 
         ("PUBLISHED_ASK", PUBLISHED_ASK),
         ("TURN_LEFT_UNWRITTEN", TURN_LEFT_UNWRITTEN),
         ("PLAN", PLAN),
-        ("HANDOFF", HANDOFF),
+        ("handoff", named("handoff").unwrap()),
     ] {
         assert_eq!(text.matches(sentence).count(), 1, "{name}: {text}");
     }
@@ -70,76 +90,136 @@ fn the_sentence_for_leaving_a_task_whole_lives_once_and_every_text_carries_it() 
 
 #[test]
 fn the_handoff_says_the_first_line_shows_on_the_card_and_names_blocked() {
-    assert!(HANDOFF.contains("Only the first line shows on the task's card"));
-    assert!(HANDOFF.contains("«Blocked:»"));
+    let handoff = named("handoff").unwrap();
+    assert!(handoff.contains("Only the first line shows on the task's card"));
+    assert!(handoff.contains("«Blocked:»"));
 }
 
 #[test]
 fn the_idea_recipe_jots_only_when_asked_in_short_notes() {
-    assert!(IDEA.contains("Only then"));
-    assert!(IDEA.contains("an idea is never jotted unasked"));
-    assert!(IDEA.contains("140 characters at most"));
-    assert!(IDEA.contains("3 to 7 notes"));
-    assert!(IDEA.contains("`topic: \"grill\"`"));
-    assert!(IDEA.contains("`topic: \"kickoff\"`"));
+    let idea = named("idea").unwrap();
+    assert!(idea.contains("Jot an idea nobody asked you to keep"));
+    assert!(idea.contains("never past 140"));
+    assert!(idea.contains("Under 80 characters"));
+    assert!(idea.contains("one list item per idea"));
+    assert!(idea.contains("(`tisty-define`)"));
+    assert!(idea.contains("(`tisty-task`)"));
 }
 
 #[test]
-fn the_grill_recipe_keeps_the_plan_in_pages_and_asks_one_question_at_a_time() {
-    assert!(GRILL.contains("`page_of`"));
-    assert!(GRILL.contains("`| Fecha {date} | Decisión | Por qué | Qué se descartó |`"));
-    assert!(GRILL.contains("`doc_edit_table`"));
-    assert!(GRILL.contains("Ask one question per message"));
-    assert!(GRILL.contains("Never two questions at once"));
-    assert!(GRILL.contains("never only into the chat"));
+fn the_grill_recipe_asks_one_question_notes_each_answer_in_a_draft_and_closes_with_a_document() {
+    let grill = named("grill").unwrap();
+    assert!(grill.contains("One question per message"));
+    assert!(grill.contains("Ask two questions at once"));
+    assert!(grill.contains("The one-question interview"));
+    assert!(grill.contains("The unrecommended question"));
+    assert!(grill.contains("Facts are yours; decisions are theirs."));
+    assert!(grill.contains("**Count, and check every five.**"));
+    assert!(grill.contains("### The plan, «Construir X»"));
+    assert!(grill.contains("`task_note`"));
+    assert!(!grill.contains("`doc_edit_table`"));
+    assert!(grill.contains("«X: definición»"));
+    assert!(grill.contains("`page_of`"));
+    assert!(grill.contains("keep it in a loose file or only in the chat"));
 }
 
 #[test]
 fn the_kickoff_recipe_files_parts_and_cites_each_task_card_in_the_whitepaper() {
-    assert!(KICKOFF.contains("`parts`"));
-    assert!(KICKOFF.contains("`![Its title](tisty:task/<id>)`"));
-    assert!(KICKOFF.contains("`mermaid`"));
-    assert!(KICKOFF.contains("`source`"));
-    assert!(KICKOFF.contains("`doc_annotate`"));
+    let kickoff = named("kickoff").unwrap();
+    assert!(kickoff.contains("`parts`"));
+    assert!(kickoff.contains("![<Its part's title>](tisty:task/<id>)"));
+    assert!(kickoff.contains("```mermaid"));
+    assert!(kickoff.contains("`source`"));
+    assert!(kickoff.contains("`doc_annotate`"));
 }
 
 #[test]
 fn the_daily_recipe_never_reads_transcripts_and_writes_in_the_diary_only_when_asked() {
-    assert!(DAILY.contains("Never read other agents' transcripts"));
-    assert!(DAILY.contains("nothing is written unless they ask"));
-    assert!(DAILY.contains("Only when they ask, keep it in the diary"));
-    assert!(DAILY.contains("`since`"));
-    assert!(DAILY.contains("`workspace_catch_up`"));
+    let daily = named("daily").unwrap();
+    assert!(daily.contains("Read another harness's records"));
+    assert!(daily.contains("Write anything unless the person asks for the diary"));
+    assert!(daily.contains("Only when they ask, keep it in the diary"));
+    assert!(daily.contains("`since`"));
+    assert!(daily.contains("`workspace_catch_up`"));
+}
+
+#[test]
+fn the_daily_recipe_groups_the_day_by_list_and_not_by_project() {
+    let daily = named("daily").unwrap();
+    assert!(daily.contains("One line per list"));
+    assert!(daily.contains("The split list"));
+    assert!(daily.contains("The invented list"));
+    assert!(daily.contains("The ignored grouping"));
+    assert!(!daily.contains("One line per project"));
+}
+
+#[test]
+fn the_daily_recipe_reads_tisty_and_its_own_sessions_of_today_and_no_other_records() {
+    let daily = named("daily").unwrap();
+    assert!(daily.contains("your own sessions of today"));
+    assert!(daily.contains("~/.claude/projects"));
+    assert!(daily.contains("~/.codex/sessions"));
+    assert!(daily.contains("another harness's records"));
 }
 
 #[test]
 fn the_compact_recipe_asks_the_person_diagnoses_first_and_deletes_nothing() {
-    assert!(COMPACT.contains("`person_asked: true`"));
-    assert!(COMPACT.contains("«Compacting»"));
-    assert!(COMPACT.contains("`topic: \"tidying\"`"));
-    assert!(COMPACT.contains("Nothing is deleted"));
-    assert!(COMPACT.contains("`mode: \"compact\"`"));
-    assert!(COMPACT.contains("Wait for their word"));
+    let compact = named("compact").unwrap();
+    assert!(compact.contains("`person_asked: true`"));
+    assert!(compact.contains("`mode: \"compact\"`"));
+    assert!(compact.contains("marked as moved, not deleted"));
+    assert!(compact.contains("Change anything before they answer the diagnosis"));
+    assert!(compact.contains("Give the diagnosis and wait"));
+    assert!(compact.contains("Delete: what leaves is moved and marked"));
 }
 
 #[test]
-fn every_shipped_skill_calls_a_topic_that_names_a_recipe() {
-    let skills = tisty_core::agents::shipped();
-    assert_eq!(skills.len(), 6);
-    let mut called = Vec::new();
-    for one in &skills {
-        let text = String::from_utf8(tisty_core::agents::rendered(&one.body).unwrap()).unwrap();
-        let topic = text
-            .split("topic: \"")
-            .nth(1)
-            .and_then(|rest| rest.split('"').next())
-            .unwrap_or_else(|| panic!("{} names no topic", one.skill));
-        assert!(named(topic).is_some(), "{}: {topic}", one.skill);
-        called.push(topic.to_string());
+fn the_bug_recipe_files_a_bug_unasked_never_and_never_fixes_it() {
+    let bug = named("bug").unwrap();
+    assert!(bug.contains("Wait for the ask"));
+    assert!(bug.contains("never fixes"));
+    assert!(bug.contains(
+        "`workspace_search` the symptom's words and the error line; it covers the archive too when `scope` is left out"
+    ));
+    assert!(bug.contains("`again: true`"));
+    assert!(bug.contains("no `bug` tag"));
+    assert!(bug.contains("no `priority`"));
+    assert!(bug.contains("`[redacted]`"));
+    assert!(bug.contains("a hypothesis"));
+    assert!(bug.contains("`> [!WARNING]`"));
+    assert!(bug.contains("«Blocked:»"));
+    assert!(bug.contains("four backticks"));
+    assert!(bug.contains("you publish nothing"));
+}
+
+#[test]
+fn the_report_recipe_is_written_on_ask_from_tisty_alone_and_titled_by_subject() {
+    let report = named("report").unwrap();
+    assert!(report.contains("«Report back» is an answer in the chat"));
+    assert!(report.contains("`page_of`"));
+    assert!(report.contains("never by a date"));
+    assert!(report.contains("| Hallazgo | Severidad | Evidencia | Qué se propone |"));
+    assert!(report.contains("`:::details`"));
+    assert!(report.contains("```mermaid"));
+    assert!(report.contains("`task_note` with the report's card"));
+    assert!(report.contains("`task_resolve`"));
+    assert!(report.contains("`tisty-bug`"));
+    assert!(report.contains("never read other agents' transcripts"));
+    assert!(report.contains("Claim what was not checked"));
+}
+
+#[test]
+fn every_taught_skill_is_a_shipped_skill_and_the_other_way_round() {
+    let shipped = tisty_core::agents::shipped_skills();
+    assert_eq!(shipped.len(), 8);
+    assert_eq!(TAUGHT_AS.len(), 8);
+    let taught_as: std::collections::BTreeSet<String> = TAUGHT_AS
+        .iter()
+        .map(|(_, skill)| skill.to_string())
+        .collect();
+    assert_eq!(taught_as, shipped);
+    for skill in &shipped {
+        assert_eq!(named(skill), taught(skill), "{skill}");
+        assert!(named(skill).is_some(), "{skill}");
     }
-    called.sort();
-    assert_eq!(
-        called,
-        ["compact", "daily", "grill", "handoff", "idea", "kickoff"]
-    );
 }

@@ -491,7 +491,7 @@ Before you create it, **What changes on this computer** lists each folder it wil
 
 ### Tisty's skills in Global
 
-Tisty brings six skills of its own, `tisty-idea`, `tisty-plan`, `tisty-task`, `tisty-daily`, `tisty-handoff` and `tisty-consolidate`, that teach your agents to work with it. They are not Agents documents: they live inside the app and have their own yes, **Turn on here**, which needs no Agents folder. [[Hooks and skills|Hooks-and-Skills]] tells it whole.
+Tisty brings eight skills of its own, `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`, `tisty-daily`, `tisty-handoff` and `tisty-consolidate`, that teach your agents to work with it. They are not Agents documents: they live inside the app and have their own yes, **Turn on here**, which needs no Agents folder. [[Hooks and skills|Hooks-and-Skills]] tells it whole.
 
 Here you see them together with Tisty's hooks, in a fixed row at the end of **Agents › Global**, under **From Tisty**: **Skills and hooks**, with a dot that is green when either is on, hollow grey when they are off, and amber only when an agent asks you for something, such as approving its hooks in Codex. The row shows if this computer has some agent, if the skills are on, or if copies of them remain. A click opens the **Tisty in your agents** card, a summary of both parts with **See in Agents**, which takes you to **Settings › Agents › Connected**. What having Agents changes:
 

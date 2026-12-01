@@ -1076,24 +1076,32 @@ const words = {
   ],
   tistySkillsRowPartly: ["Not all up to date", "No todas al día"],
   tistySkillsLead: [
-    "Tisty comes with six skills that teach your agents to work with it. They ship inside the app: no agent writes them, and nothing can change them through the MCP.",
-    "Tisty trae seis skills que les enseñan a tus agentes a trabajar con él. Vienen dentro de la app: no las escribe ningún agente y nadie puede cambiarlas por el MCP.",
+    "Tisty comes with eight skills that teach your agents to work with it. They ship inside the app: no agent writes them, and nothing can change them through the MCP.",
+    "Tisty trae ocho skills que les enseñan a tus agentes a trabajar con él. Vienen dentro de la app: no las escribe ningún agente y nadie puede cambiarlas por el MCP.",
   ],
   "tistySkill_tisty-idea": [
-    "Saving an idea when you ask: a few notes on Ideas, and a document when it already has a body.",
-    "Guardar una idea cuando lo pides: unas notas en Ideas, y un documento si ya tiene cuerpo.",
+    "Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its definition.",
+    "Guardar una idea cuando lo pides, como un nombre corto en Ideas que la trae de vuelta; el detalle espera a su definición.",
   ],
-  "tistySkill_tisty-plan": [
-    "Defining a project one question at a time, with every answer kept in its plan.",
-    "Definir un proyecto con una pregunta a la vez, y cada respuesta guardada en su plan.",
+  "tistySkill_tisty-define": [
+    "Grilling you on what you want to define, one question at a time with its recommendation, the important branches first; at the close it leaves one readable definition document and the plan made from what you decided.",
+    "Entrevistarte sobre lo que quieres definir, una pregunta a la vez con su recomendación, primero las ramas importantes; al cerrar deja un documento de definición legible y el plan armado con lo que decidiste.",
   ],
   "tistySkill_tisty-task": [
-    "Turning a defined project into a document and a task with its parts, each naming the other.",
-    "Convertir un proyecto definido en un documento y una tarea con sus partes, cada uno nombrando al otro.",
+    "Turning a defined project into its design document and a task with its parts, each naming the other; on a definition that has its plan, it goes on from that plan.",
+    "Convertir un proyecto definido en su documento de diseño y una tarea con sus partes, cada uno nombrando al otro; sobre una definición que ya tiene plan, sigue desde ese plan.",
+  ],
+  "tistySkill_tisty-bug": [
+    "Filing a bug you ask for as a well-formed task, with what fails and how to see it. It never fixes it.",
+    "Registrar un bug cuando lo pides como una tarea bien formada, con qué falla y cómo verlo. Nunca lo arregla.",
+  ],
+  "tistySkill_tisty-report": [
+    "Writing up what was audited or investigated as a document anyone can read, with each finding and its evidence.",
+    "Dejar lo auditado o investigado como un documento que cualquiera puede leer, con cada hallazgo y su evidencia.",
   ],
   "tistySkill_tisty-daily": [
-    "What you did today, in a few lines by project. It only reads, unless you ask for the diary.",
-    "Lo que hiciste hoy, en pocas líneas por proyecto. Solo lee, salvo que pidas el diario.",
+    "What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",
+    "Lo que hiciste hoy, en pocas líneas por lista, o como pidas, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que pidas el diario.",
   ],
   "tistySkill_tisty-handoff": [
     "Leaving work ready for the next session, in a task and never in a loose file.",
@@ -1111,8 +1119,13 @@ const words = {
   ],
   tistySkillsQuote: ["“{name}”", "«{name}»"],
   "tistySkillSay_tisty-idea_1": ["Save this idea", "Guarda esta idea"],
-  "tistySkillSay_tisty-plan_1": ["Grill me on this", "Entrevístame sobre esto"],
+  "tistySkillSay_tisty-define_1": ["Grill me on this", "Entrevístame sobre esto"],
   "tistySkillSay_tisty-task_1": ["Let's build it", "Construyámoslo"],
+  "tistySkillSay_tisty-bug_1": ["Log this bug", "Registra este bug"],
+  "tistySkillSay_tisty-report_1": [
+    "Write up the audit findings",
+    "Escribe el informe de la auditoría",
+  ],
   "tistySkillSay_tisty-daily_1": ["What did I do today?", "¿Qué hice hoy?"],
   "tistySkillSay_tisty-consolidate_1": [
     "/tisty-consolidate Budget 2027",

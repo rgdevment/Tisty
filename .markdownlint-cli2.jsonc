@@ -10,6 +10,7 @@
     "!THIRD-PARTY-LICENSES.md",
     "!crates/tisty-markdown/reference",
     "!crates/tisty-core/src/agents/fixtures",
+    "!crates/tisty-core/src/agents/skills",
     "!docs/help"
   ],
   "config": {

@@ -61,10 +61,10 @@ const SKILLS = [
     yours: false,
   },
   {
-    name: "tisty-plan",
-    label: "tisty-plan",
+    name: "tisty-define",
+    label: "tisty-define",
     about: null,
-    files: ["tisty-plan/SKILL.md"],
+    files: ["tisty-define/SKILL.md"],
     yours: false,
   },
   {
@@ -247,12 +247,12 @@ describe("Tisty's own skills", () => {
 
     expect(
       screen.getByText(
-        "Saving an idea when you ask: a few notes on Ideas, and a document when it already has a body.",
+        "Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its definition.",
       ),
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "What you did today, in a few lines by project. It only reads, unless you ask for the diary.",
+        "What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",
       ),
     ).toBeTruthy();
     expect(
@@ -308,7 +308,7 @@ describe("Tisty's own skills", () => {
     await openSkills();
     expect(
       screen.getByText(
-        "What you did today, in a few lines by project. It only reads, unless you ask for the diary.",
+        "What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",
       ),
     ).toBeTruthy();
     expect(screen.getByText("“What did I do today?”")).toBeTruthy();
@@ -323,8 +323,10 @@ describe("Tisty's own skills", () => {
   it("says the lines in Spanish too", () => {
     adopt("es");
     expect(sayings("tisty-idea")).toEqual(["Guarda esta idea"]);
-    expect(sayings("tisty-plan")).toEqual(["Entrevístame sobre esto"]);
+    expect(sayings("tisty-define")).toEqual(["Entrevístame sobre esto"]);
     expect(sayings("tisty-task")).toEqual(["Construyámoslo"]);
+    expect(sayings("tisty-bug")).toEqual(["Registra este bug"]);
+    expect(sayings("tisty-report")).toEqual(["Escribe el informe de la auditoría"]);
     expect(sayings("tisty-daily")).toEqual(["¿Qué hice hoy?"]);
     expect(sayings("tisty-consolidate")).toEqual(["/tisty-consolidate Presupuesto 2027"]);
     expect(sayings("tisty-handoff")).toEqual(["Deja esto listo para el próximo agente"]);
@@ -771,8 +773,10 @@ describe("the words of Tisty's own skills", () => {
       .map((key) => key.slice("tistySkill_".length));
     expect(names).toEqual([
       "tisty-idea",
-      "tisty-plan",
+      "tisty-define",
       "tisty-task",
+      "tisty-bug",
+      "tisty-report",
       "tisty-daily",
       "tisty-handoff",
       "tisty-consolidate",

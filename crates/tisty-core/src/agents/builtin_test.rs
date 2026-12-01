@@ -1,19 +1,21 @@
 use super::*;
 use crate::agents::rendered;
 
-const SIX: [&str; 6] = [
+const EIGHT: [&str; 8] = [
+    "tisty-bug",
     "tisty-consolidate",
     "tisty-daily",
+    "tisty-define",
     "tisty-handoff",
     "tisty-idea",
-    "tisty-plan",
+    "tisty-report",
     "tisty-task",
 ];
 
 #[test]
-fn the_release_ships_the_six_files_of_the_six_skills_in_order() {
+fn the_release_ships_the_eight_files_of_the_eight_skills_in_order() {
     let names: Vec<String> = shipped().into_iter().map(|one| one.name).collect();
-    let expected: Vec<String> = SIX.iter().map(|one| format!("{one}/SKILL.md")).collect();
+    let expected: Vec<String> = EIGHT.iter().map(|one| format!("{one}/SKILL.md")).collect();
     assert_eq!(names, expected);
 }
 
@@ -26,8 +28,8 @@ fn every_shipped_file_sits_in_the_folder_of_its_skill() {
 }
 
 #[test]
-fn the_shipped_skills_are_the_six_names() {
-    let expected: BTreeSet<String> = SIX.iter().map(|one| one.to_string()).collect();
+fn the_shipped_skills_are_the_eight_names() {
+    let expected: BTreeSet<String> = EIGHT.iter().map(|one| one.to_string()).collect();
     assert_eq!(shipped_skills(), expected);
     assert!(!shipped_skills().contains("tisty"));
     assert!(!shipped_skills().contains("tisty-catch-up"));
@@ -74,4 +76,35 @@ fn no_key_of_tistys_own_skills_can_name_a_document() {
     }
     assert!(!crate::docs::well_formed("tisty:skill/x-1"));
     assert!(!builtin("dev_here-0001"));
+}
+
+const LANGUAGE_BULLET: &str = "- Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.";
+
+const SECRETS_BULLET: &str = "- A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.";
+
+const LINK_BULLET: &str = "- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.";
+
+const UNLINKED_NOTICE: &str = "- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.";
+
+const OFFLINE_HELP: &str = "Tisty's help tells how with no network (F1, or Help in the sidebar, page \"Agents and MCP\", «Agentes y MCP»), and Tisty connects this agent in Settings › Agents. If every call is refused, the person opens Tisty's door again there.";
+
+#[test]
+fn every_skill_carries_the_common_bullets_and_the_offline_help_once() {
+    for (name, text) in SHIPPED {
+        assert_eq!(text.matches(LANGUAGE_BULLET).count(), 1, "{name}");
+        assert_eq!(text.matches(SECRETS_BULLET).count(), 1, "{name}");
+        assert_eq!(text.matches(LINK_BULLET).count(), 1, "{name}");
+        assert_eq!(text.matches(UNLINKED_NOTICE).count(), 1, "{name}");
+        assert_eq!(text.matches(OFFLINE_HELP).count(), 1, "{name}");
+    }
+}
+
+#[test]
+fn a_skill_is_taught_without_its_frontmatter() {
+    for skill in EIGHT {
+        let body = taught(skill).unwrap_or_else(|| panic!("{skill}"));
+        assert!(!body.starts_with("---"), "{skill}");
+        assert!(body.starts_with("# Tisty "), "{skill}");
+    }
+    assert_eq!(taught("nope"), None);
 }
