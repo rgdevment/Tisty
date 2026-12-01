@@ -63,31 +63,31 @@ const words = {
     "Lo ves porque tu agente creó tareas en Tisty en varios días.",
   ],
 
-  tipSkillPlanTitle: [
+  tipSkillDefineTitle: [
     "Half-baked idea? Let it interview you",
     "¿Idea a medio cocinar? Deja que te entreviste",
   ],
-  tipSkillPlanBody: [
-    "Your agent asks one thing at a time, with two or three options, and writes what you decide into a plan you can read again whenever you like.",
-    "Tu agente te pregunta una cosa a la vez, con dos o tres opciones, y anota lo que decides en un plan que puedes releer cuando quieras.",
+  tipSkillDefineBody: [
+    "Your agent asks one thing at a time, each with its recommendation, and at the close leaves a document you can read in a few minutes and the plan made from what you decided.",
+    "Tu agente te pregunta una cosa a la vez, cada una con su recomendación, y al cerrar te deja un documento que se lee en pocos minutos y el plan armado con lo que decidiste.",
   ],
-  tipSkillPlanSay: [
+  tipSkillDefineSay: [
     "Interview me about the trip to Chiloé",
     "Entrevístame sobre el viaje a Chiloé",
   ],
-  tipSkillPlanHow1: [
+  tipSkillDefineHow1: [
     "Start with {name} and the subject you want to pin down.",
     "Empieza con {name} y el tema que quieres aclarar.",
   ],
-  tipSkillPlanHow2: [
+  tipSkillDefineHow2: [
     "Answer one question at a time; say «let's stop here» whenever you like.",
     "Responde una pregunta a la vez; di «paremos aquí» cuando quieras.",
   ],
-  tipSkillPlanHow3: [
-    "Open the plan in Tisty: decisions, open questions, options and notes.",
-    "Abre el plan en Tisty: decisiones, preguntas abiertas, opciones y notas.",
+  tipSkillDefineHow3: [
+    "Open the definition and its plan in Tisty: what was decided, what is still open and what comes first.",
+    "Abre en Tisty la definición y su plan: lo que se decidió, lo que sigue abierto y lo que va primero.",
   ],
-  tipSkillPlanWhy: [
+  tipSkillDefineWhy: [
     "You see it because your agent wrote or edited documents in Tisty on several days.",
     "Lo ves porque tu agente escribió o editó documentos en Tisty en varios días.",
   ],
@@ -97,8 +97,8 @@ const words = {
     "Las buenas ideas no avisan: pídele que las guarde",
   ],
   tipSkillIdeaBody: [
-    "When you ask, your agent leaves it in your Ideas as short notes; if it already has a shape, it also makes it a document.",
-    "Cuando se lo pides, tu agente la deja en tus Ideas en notas cortas; si ya tiene forma, también le arma un documento.",
+    "When you ask, your agent keeps it in your Ideas as one short name that brings it back; the detail waits for when you define it.",
+    "Cuando se lo pides, tu agente la guarda en tus Ideas como un nombre corto que te la trae de vuelta; el detalle espera a cuando la definas.",
   ],
   tipSkillIdeaSay: [
     "Save this idea: a cookbook with grandma's recipes",
@@ -109,8 +109,8 @@ const words = {
     "Empieza con {name} y cuenta la idea con tus palabras.",
   ],
   tipSkillIdeaHow2: [
-    "Your agent writes it in Ideas, in a few short notes.",
-    "Tu agente la anota en Ideas, en unas pocas notas cortas.",
+    "Your agent writes it in Ideas as a short name, and you can change it.",
+    "Tu agente la anota en Ideas como un nombre corto, y puedes cambiárselo.",
   ],
   tipSkillIdeaHow3: [
     "When you want to give it shape, go on with {name}.",
@@ -126,8 +126,8 @@ const words = {
     "Antes de apagar, mira lo que avanzaste hoy",
   ],
   tipSkillDailyBody: [
-    "Your agent tells you in a few lines what moved today in Tisty, project by project, with a link to each task and document.",
-    "Tu agente te cuenta en pocas líneas qué se movió hoy en Tisty, proyecto por proyecto, con un enlace a cada tarea y documento.",
+    "Your agent tells you in a few lines what moved today in Tisty, list by list, with a link to each task and document.",
+    "Tu agente te cuenta en pocas líneas qué se movió hoy en Tisty, lista por lista, con un enlace a cada tarea y documento.",
   ],
   tipSkillDailySay: ["What did I move forward today?", "¿Qué avancé hoy?"],
   tipSkillDailyHow1: [
@@ -135,8 +135,8 @@ const words = {
     "Al terminar el día, escribe {name} y tu pregunta.",
   ],
   tipSkillDailyHow2: [
-    "Read the summary: one line per project.",
-    "Lee el resumen: una línea por proyecto.",
+    "Read the summary: a few lines per list, or grouped as you ask.",
+    "Lee el resumen: unas líneas por lista, o agrupado como pidas.",
   ],
   tipSkillDailyHow3: [
     "Want to keep it? Ask it to write it in your Diary, if you opened it to your agents.",

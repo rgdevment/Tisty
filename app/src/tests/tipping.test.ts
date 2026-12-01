@@ -7,7 +7,7 @@ import { shortcut } from "../ui/macKeys";
 
 const IDS = [
   "skill-task",
-  "skill-plan",
+  "skill-define",
   "skill-idea",
   "skill-daily",
   "earlier",
@@ -32,7 +32,7 @@ beforeEach(() => adopt("en"));
 describe("the pieces a tip is built from", () => {
   it("names the skill behind a skill tip and nothing else", () => {
     expect(skillOf("skill-task")).toBe("tisty-task");
-    expect(skillOf("skill-plan")).toBe("tisty-plan");
+    expect(skillOf("skill-define")).toBe("tisty-define");
     expect(skillOf("skill-idea")).toBe("tisty-idea");
     expect(skillOf("skill-daily")).toBe("tisty-daily");
     expect(skillOf("earlier")).toBeUndefined();
@@ -124,8 +124,8 @@ describe("a tip shown to the person", () => {
   });
 
   it("follows the way the agent calls a skill", () => {
-    expect(shown(tip("skill-plan", "dollar"), null)?.example?.line).toBe(
-      `$tisty-plan ${t("tipSkillPlanSay")}`,
+    expect(shown(tip("skill-define", "dollar"), null)?.example?.line).toBe(
+      `$tisty-define ${t("tipSkillDefineSay")}`,
     );
     expect(shown(tip("skill-daily", "at"), null)?.example?.command).toBe("@tisty-daily");
   });
@@ -151,22 +151,22 @@ describe("a tip shown to the person", () => {
     expect(made?.how).toHaveLength(3);
     expect(made?.how[0]).toEqual(parted(t("tipSkillIdeaHow1"), { code: "/tisty-idea" }));
     expect(made?.how[1]).toEqual(parted(t("tipSkillIdeaHow2"), { code: "/tisty-idea" }));
-    expect(made?.how[2]).toEqual(parted(t("tipSkillIdeaHow3"), { code: "/tisty-plan" }));
+    expect(made?.how[2]).toEqual(parted(t("tipSkillIdeaHow3"), { code: "/tisty-define" }));
   });
 
   it("sends the third step of the idea tip to the plan skill in the way of the agent", () => {
     expect(shown(tip("skill-idea", "dollar"), null)?.how[2]).toContainEqual({
-      code: "$tisty-plan",
+      code: "$tisty-define",
     });
     expect(shown(tip("skill-idea", "said"), null)?.how[2]).toContainEqual({
-      code: "«Use the tisty-plan skill»",
+      code: "«Use the tisty-define skill»",
     });
   });
 
   it("says the steps of every skill tip in words, with no full stop, when the agent has no shortcut", () => {
     for (const [id, skill] of [
       ["skill-task", "tisty-task"],
-      ["skill-plan", "tisty-plan"],
+      ["skill-define", "tisty-define"],
       ["skill-idea", "tisty-idea"],
       ["skill-daily", "tisty-daily"],
     ]) {
@@ -182,14 +182,14 @@ describe("a tip shown to the person", () => {
     const made = shown(tip("skill-idea", "said", null), null);
 
     expect(made?.how[0]).toContainEqual({ code: "«Usa la skill tisty-idea»" });
-    expect(made?.how[2]).toContainEqual({ code: "«Usa la skill tisty-plan»" });
+    expect(made?.how[2]).toContainEqual({ code: "«Usa la skill tisty-define»" });
     expect(made?.example?.command).toBe("Usa la skill tisty-idea.");
   });
 
   it("keeps every other skill tip on its own skill in the first step", () => {
     for (const [id, skill] of [
       ["skill-task", "tisty-task"],
-      ["skill-plan", "tisty-plan"],
+      ["skill-define", "tisty-define"],
       ["skill-daily", "tisty-daily"],
     ]) {
       const last = shown(tip(id), null)?.how[0];
