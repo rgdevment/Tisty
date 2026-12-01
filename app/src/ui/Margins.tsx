@@ -1,11 +1,14 @@
 import { useDesk } from "../desk";
 import { saidPlainly } from "../refusal";
+import { tipShown } from "../tipCalls";
+import { useTipOffer } from "../tipOffer";
 import { shown } from "../tongues";
 import Alone from "./Alone";
 import Detail from "./Detail";
 import Door from "./Door";
 import Pulse from "./Pulse";
 import Star from "./Star";
+import Tip from "./Tip";
 import Wake from "./Wake";
 
 export default function Margins() {
@@ -32,6 +35,10 @@ export default function Margins() {
     alone,
     settleAlone,
   } = useDesk();
+  const spot = aside || (chosen.named === "docs" && !chosen.doc);
+  const free = quiet && !offering && !waking && !alone && !starring;
+  const { tip, settle, silence } = useTipOffer(free && spot, chosen);
+  const told = (problem: unknown) => setError(saidPlainly(problem));
   return (
     <>
       {beside && task && (
@@ -125,6 +132,34 @@ export default function Margins() {
             onError={(problem) => setError(saidPlainly(problem))}
           />
         )}
+
+      {tip && free && spot && (
+        <Tip
+          apart={
+            aside ? "right-3 @min-[884px]:right-[324px]" : "right-3 @min-[1440px]:right-[344px]"
+          }
+          tip={tip}
+          onOk={() => {
+            settle(false).catch(told);
+          }}
+          onNever={() => {
+            settle(true).catch(told);
+          }}
+          onOff={() => {
+            silence().catch(told);
+          }}
+          onGo={(to) => {
+            settle(false).catch(told);
+            setChosen(
+              to === "brainsty" ? { named: "brainsty" } : { named: "keeping", tab: "notices" },
+            );
+          }}
+          onShown={() => {
+            tipShown().catch(told);
+          }}
+          onError={told}
+        />
+      )}
     </>
   );
 }

@@ -237,6 +237,9 @@ fn a_table_valued_field_does_not_swallow_what_follows_it() {
         asks_open_task: Some(false),
         turn_hooks: Some(false),
         history_days: Some(5),
+        tips_seen: None,
+        tip_shown_at: None,
+        tips_ok: std::collections::BTreeMap::new(),
         homes: std::collections::BTreeMap::new(),
         rest: toml::Table::new(),
     };
@@ -248,6 +251,57 @@ fn a_table_valued_field_does_not_swallow_what_follows_it() {
         "round trip lost something:
 {written}"
     );
+}
+
+#[test]
+fn the_tips_seen_and_okd_survive_a_round_trip_with_what_follows_the_table() {
+    let tmp = tempfile::tempdir().unwrap();
+    let p = paths(&tmp);
+    let mut config = Config::load_or_init(&p).unwrap();
+    config.tips_seen = Some(vec!["palette".into(), "natural".into()]);
+    config.tip_shown_at = Some("2026-11-20T10:00:00Z".parse().unwrap());
+    config.tips_ok = std::collections::BTreeMap::from([
+        (
+            "earlier".to_string(),
+            "2026-11-01T08:30:00Z".parse().unwrap(),
+        ),
+        (
+            "skill-task".to_string(),
+            "2026-11-10T09:15:00Z".parse().unwrap(),
+        ),
+    ]);
+    config.history_days = Some(9);
+    config.quick_keys = Some("Ctrl+Shift+T".into());
+    config.save(&p).unwrap();
+
+    let read = Config::load(&p.config_file()).unwrap().unwrap();
+    let written = std::fs::read_to_string(p.config_file()).unwrap();
+
+    assert_eq!(read, config, "{written}");
+    assert_eq!(read.tips_ok.len(), 2);
+    assert_eq!(
+        read.tips_seen,
+        Some(vec!["palette".to_string(), "natural".to_string()])
+    );
+    assert_eq!(read.tip_shown_at, config.tip_shown_at);
+    assert_eq!(read.history_days, Some(9));
+    assert!(
+        written.find("[tips_ok]").unwrap() > written.find("history_days").unwrap(),
+        "{written}"
+    );
+}
+
+#[test]
+fn a_config_without_tips_reads_back_with_none_of_them() {
+    let before: Config = toml::from_str(r#"device_id = "dev_a""#).unwrap();
+
+    assert_eq!(before.tips_seen, None);
+    assert_eq!(before.tip_shown_at, None);
+    assert!(before.tips_ok.is_empty());
+
+    let written = toml::to_string_pretty(&before).unwrap();
+    assert!(!written.contains("tips"), "{written}");
+    assert!(!written.contains("tip_shown_at"), "{written}");
 }
 
 /// A file from before the choice existed follows the computer, and the word in the file
@@ -315,6 +369,9 @@ fn bare() -> Config {
         asks_open_task: None,
         turn_hooks: None,
         history_days: None,
+        tips_seen: None,
+        tip_shown_at: None,
+        tips_ok: std::collections::BTreeMap::new(),
         homes: std::collections::BTreeMap::new(),
         rest: toml::Table::new(),
     }

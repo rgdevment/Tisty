@@ -134,6 +134,7 @@ Lo que se ve y se oye en el equipo que tienes delante.
 
 - **Captura rápida**: **Captura rápida** elige el atajo que abre un campo pequeño encima de lo que estés haciendo, `Ctrl` + `Shift` + `Space` por defecto. Lo que escribes va a Tareas, sin lista. **Idea rápida** elige otro atajo para anotar directo en [Ideas](Documentos#ideas); sin atajo, `Tab` en la captura rápida igual la cambia a idea.
 - **Avisos**: **Una notificación del sistema**, **Un tono corto**, **Recordatorios importantes** (que un recordatorio importante atraviese «No molestar», si lo permites en el sistema) y **Tu calendario**, dónde guarda «Guardar en mi calendario» una tarea con fecha.
+- **Consejos** («Solo este equipo»): **Consejos** enciende o apaga las tarjetas «¿Sabías que…?», que te enseñan algo que aún no pruebas cuando ya usas mucho Tisty, una por semana como máximo. **Consejos ya vistos** tiene **Mostrarlos otra vez**, para que vuelvan los que cerraste para siempre. Lo que mira cada consejo se calcula en este equipo y no sale de aquí.
 
 **Recordatorios importantes** depende de dos cosas. Con **Una notificación del sistema** apagada, su interruptor queda gris y la nota **Falta algo** dice «Primero enciende «Una notificación del sistema»: sin ella ningún recordatorio llega al sistema.», con **Encenderla**. Ya encendido, la nota **Lo tiene el sistema** te recuerda el paso que falta en Windows o macOS, con **Abrir la configuración del sistema**. Si tu sistema o tu copia de Tisty no lo permiten, la fila lo dice en vez de ofrecerlo.
 

@@ -16,6 +16,7 @@ import {
 import { weigh } from "../format";
 import { fill, t } from "../locales";
 import { sure } from "../sure";
+import { tipUsed } from "../tipCalls";
 import EarlierCompared from "./EarlierCompared";
 import { CopyBar, CopyListed, CopyShown } from "./EarlierCopies";
 import { useHeldFocus } from "./heldFocus";
@@ -167,6 +168,9 @@ export default function Earlier({
   failed.current = onError;
 
   const withCopies = agentFile !== undefined;
+  useEffect(() => {
+    if (!withCopies) tipUsed("earlier").catch(() => {});
+  }, [withCopies]);
   const look = useCallback(() => {
     let live = true;
     const load = (): Promise<Shelf & { copies?: Copy[] }> =>

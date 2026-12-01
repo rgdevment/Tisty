@@ -10,6 +10,7 @@ import { adopt, fill, t } from "./locales";
 import { IDEA_AT_MOST } from "./notes";
 import { said } from "./quadrants";
 import { saidPlainly } from "./refusal";
+import { tipUsed } from "./tipCalls";
 import CaptureField from "./ui/CaptureField";
 import QuickField from "./ui/QuickField";
 import { winksNow } from "./wink";
@@ -145,6 +146,7 @@ export default function Quick() {
             setError(null);
             const kept = mode === "idea" ? jot(text, t("brainstorm")) : diaryWrite(text);
             return kept.then(() => {
+              tipUsed("quick-capture").catch(() => {});
               void emit("jotted");
               done(text.trim());
             });
@@ -161,6 +163,7 @@ export default function Quick() {
             setError(null);
             const asked = where === "unset" ? edits : { ...edits, priority: where };
             return capture(written, {}, asked).then((task) => {
+              tipUsed("quick-capture").catch(() => {});
               void emit("captured");
               done(task.title);
               return task;

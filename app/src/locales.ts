@@ -1,6 +1,7 @@
 import { agentsEn, agentsEs } from "./agentsWords";
 import { cloudOf } from "./clouds";
 import { connectedEn, connectedEs } from "./connectedWords";
+import { tipsEn, tipsEs } from "./tipsWords";
 
 const en = {
   today: "Today",
@@ -3951,6 +3952,7 @@ const en = {
   unvouchedWorking: "Verifying…",
   ...agentsEn,
   ...connectedEn,
+  ...tipsEn,
 };
 
 type Catalog = typeof en;
@@ -7937,6 +7939,7 @@ const es: Catalog = {
   unvouchedWorking: "Verificando…",
   ...agentsEs,
   ...connectedEs,
+  ...tipsEs,
 };
 
 const catalogs: Record<string, Catalog> = { en, es };

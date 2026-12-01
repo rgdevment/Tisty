@@ -40,6 +40,8 @@ export const ROWS = {
   chime: row("notices", "noticeChime"),
   urgent: row("notices", "noticeUrgent"),
   calendar: row("notices", "calendarSetting", "calendarSettingWhy"),
+  tips: row("notices", "tipsSetting", "tipsSettingWhy"),
+  tipsAgain: row("notices", "tipsAgain", "tipsAgainWhy", ["tipsAgainGo"]),
   alias: row("writing", "alias", "aliasShort"),
   signName: row("writing", "signName", "signNameShort"),
   earlier: row("writing", "earlierLimit", undefined, ["earlierBand"]),

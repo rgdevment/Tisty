@@ -134,6 +134,7 @@ What you see and hear on the computer in front of you.
 
 - **Quick capture**: **Quick capture** picks the shortcut that opens a small field over whatever you are doing, `Ctrl` + `Shift` + `Space` by default. What you type goes to Tasks, with no list. **Quick idea** picks another shortcut to jot straight into [Ideas](Documents#ideas); with no shortcut, `Tab` in the quick capture still turns it into an idea.
 - **Notices**: **A notification from the system**, **A short tone**, **Important reminders** (a reminder may come through «Do not disturb» once you allow it in the system) and **Your calendar**, where «Save to my calendar» keeps a task with a date.
+- **Tips** («This computer only»): **Tips** turns on or off the «Did you know…?» cards, which teach something you have not tried yet once you use Tisty a lot, at most one a week. **Tips already seen** has **Show them again**, so the ones you closed for good can come back. What each tip looks at is worked out on this computer and never leaves it.
 
 **Important reminders** depends on two things. With **A notification from the system** off, its switch turns grey and the **Missing** note says «Turn on «A notification from the system» first: without it no reminder reaches the system.», with **Turn it on**. Once it is on, the **Held by the system** note reminds you of the step left in Windows or macOS, with **Open the system settings**. If your system or your copy of Tisty does not allow it, the row says so instead of offering it.
 
