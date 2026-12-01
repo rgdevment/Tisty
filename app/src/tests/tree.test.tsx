@@ -71,9 +71,17 @@ const unfoldAll = () => {
       .queryAllByRole("button", { name: "Archived" })
       .filter((one) => one.getAttribute("aria-expanded") === "false");
     if (shut.length === 0 && shelf.length === 0) return;
-    for (const one of [...shut, ...shelf]) fireEvent.click(one);
+    const seen = new Set<string>();
+    for (const one of [...shut, ...shelf]) {
+      const holds = one.getAttribute("aria-controls");
+      if (holds && seen.has(holds)) continue;
+      if (holds) seen.add(holds);
+      fireEvent.click(one);
+    }
   }
 };
+
+const docsList = () => within(screen.getByRole("list", { name: "Documents" }));
 
 const rail = (row: HTMLElement): HTMLElement => {
   const found = row.previousElementSibling as HTMLElement | null;
@@ -106,7 +114,7 @@ describe("the document tree", () => {
   it("arrives with every branch folded, however much it holds", () => {
     render(<Tree papers={papers} onOpen={vi.fn()} onFile={vi.fn()} onHere={vi.fn()} />);
 
-    expect(screen.getByRole("button", { name: "Open trabajo" })).toBeTruthy();
+    expect(docsList().getByRole("button", { name: "Open trabajo" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Compras" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Suelto" })).toBeNull();
     expect(screen.getByRole("button", { name: "Archived" }).getAttribute("aria-expanded")).toBe(
@@ -152,14 +160,14 @@ describe("the document tree", () => {
   it("hangs each folder from the one it belongs to", () => {
     show();
 
-    const work = screen.getByRole("button", { name: "Close trabajo" });
+    const work = docsList().getByRole("button", { name: "Close trabajo" });
     const inside = screen.getByRole("button", { name: "Close corporativo" });
     expect(inside.style.marginLeft).not.toBe(work.style.marginLeft);
   });
 
   it("starts a document to the right of the folder holding it", () => {
     show();
-    const work = screen.getByRole("button", { name: "Close trabajo" });
+    const work = docsList().getByRole("button", { name: "Close trabajo" });
     const inside = screen.getByRole("button", { name: "Compras" });
 
     const folderText = parseInt(work.style.marginLeft, 10) + 12 + 6 + 21;
@@ -177,14 +185,14 @@ describe("the document tree", () => {
   it("says whether a branch is open, for a reader that cannot see it", async () => {
     show();
     expect(
-      screen.getByRole("button", { name: "Close trabajo" }).getAttribute("aria-expanded"),
+      docsList().getByRole("button", { name: "Close trabajo" }).getAttribute("aria-expanded"),
     ).toBe("true");
 
-    await userEvent.click(screen.getByRole("button", { name: "Close trabajo" }));
+    await userEvent.click(docsList().getByRole("button", { name: "Close trabajo" }));
 
-    expect(screen.getByRole("button", { name: "Open trabajo" }).getAttribute("aria-expanded")).toBe(
-      "false",
-    );
+    expect(
+      docsList().getByRole("button", { name: "Open trabajo" }).getAttribute("aria-expanded"),
+    ).toBe("false");
   });
 
   it("picks a folder without folding it away", async () => {
@@ -199,19 +207,19 @@ describe("the document tree", () => {
   it("leaves the folding to the arrow beside the name", async () => {
     show();
 
-    await userEvent.click(screen.getByRole("button", { name: "Close trabajo" }));
+    await userEvent.click(docsList().getByRole("button", { name: "Close trabajo" }));
     expect(screen.queryByRole("button", { name: "corporativo" })).toBeNull();
 
-    await userEvent.click(screen.getByRole("button", { name: "Open trabajo" }));
+    await userEvent.click(docsList().getByRole("button", { name: "Open trabajo" }));
     expect(screen.getByRole("button", { name: "corporativo" })).toBeTruthy();
   });
 
   it("gives the icon back when the pointer leaves, not when the focus finally moves on", async () => {
     show();
 
-    await userEvent.click(screen.getByRole("button", { name: "Close trabajo" }));
+    await userEvent.click(docsList().getByRole("button", { name: "Close trabajo" }));
 
-    const chevron = screen.getByRole("button", { name: "Open trabajo" }).lastElementChild;
+    const chevron = docsList().getByRole("button", { name: "Open trabajo" }).lastElementChild;
     expect(chevron?.getAttribute("class")).toContain("group-has-[:focus-visible]/row:opacity-100");
     expect(chevron?.getAttribute("class")).not.toContain("group-focus-within");
   });
@@ -228,7 +236,7 @@ describe("the document tree", () => {
     );
     unfoldAll();
 
-    expect(container.querySelectorAll("li.relative > span[aria-hidden].w-px").length).toBe(4);
+    expect(container.querySelectorAll("li.relative > span[aria-hidden].w-px").length).toBe(5);
   });
 
   it("says whose a paper is with one guide down the branch, and no elbow reaching across", () => {
@@ -262,9 +270,9 @@ describe("the document tree", () => {
     );
     unfoldAll();
 
-    await userEvent.click(screen.getByRole("button", { name: "Close trabajo" }));
+    await userEvent.click(docsList().getByRole("button", { name: "Close trabajo" }));
 
-    expect(container.querySelectorAll("li.relative > span[aria-hidden].w-px").length).toBe(2);
+    expect(container.querySelectorAll("li.relative > span[aria-hidden].w-px").length).toBe(3);
   });
 
   it("steps six levels of folder in and keeps each one further along", () => {
@@ -361,11 +369,11 @@ describe("the document tree", () => {
     show();
     expect(screen.getByRole("button", { name: "corporativo" })).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Close trabajo" }));
+    await userEvent.click(docsList().getByRole("button", { name: "Close trabajo" }));
 
     expect(screen.queryByRole("button", { name: "corporativo" })).toBeNull();
 
-    await userEvent.click(screen.getByRole("button", { name: "Open trabajo" }));
+    await userEvent.click(docsList().getByRole("button", { name: "Open trabajo" }));
 
     expect(screen.getByRole("button", { name: "corporativo" })).toBeTruthy();
   });

@@ -124,6 +124,8 @@ const groupRows = (more: Partial<Parameters<typeof AgentGroupRows>[0]> = {}) =>
     <ul>
       <AgentGroupRows
         groups={NONE}
+        scope="here"
+        sections={{ shut: () => false, turn: () => {} }}
         depth={0}
         step={12}
         paper={(one) => <li key={one.id}>{one.title}</li>}

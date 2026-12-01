@@ -226,7 +226,7 @@ describe("AGENTS in the sidebar", () => {
     fireEvent.keyDown(skill, { key: "ArrowDown" });
     expect(document.activeElement?.getAttribute("aria-label")).toBe("SKILL.md");
     fireEvent.keyDown(skill, { key: "ArrowUp" });
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Horario laboral");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Close Skills");
     fireEvent.keyDown(skill, { key: "Enter" });
   });
 

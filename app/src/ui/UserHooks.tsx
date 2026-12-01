@@ -196,7 +196,11 @@ function VerifyPanel({
   );
 }
 
-function HookActions({ doc, rowOf }: Readonly<{ doc: Filed; rowOf: RowOf }>) {
+function HookActions({
+  doc,
+  rowOf,
+  indent,
+}: Readonly<{ doc: Filed; rowOf: RowOf; indent: number }>) {
   const [look, setLook] = useState<HookLook | null>(null);
   const [open, setOpen] = useState<"register" | "verify" | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
@@ -224,7 +228,10 @@ function HookActions({ doc, rowOf }: Readonly<{ doc: Filed; rowOf: RowOf }>) {
     hookUnregister(shown.file).then(settled).catch(failed);
   };
   return (
-    <div className="flex flex-wrap items-center gap-1.5 pb-1 pl-7 text-[11.5px] text-faint">
+    <div
+      className="flex flex-wrap items-center gap-1.5 pb-1 text-[11.5px] text-faint"
+      style={{ paddingLeft: `${indent}px` }}
+    >
       {look && <span className="truncate">{t(STATE_WORD[look.state])}</span>}
       <button
         type="button"
@@ -270,11 +277,13 @@ function HookActions({ doc, rowOf }: Readonly<{ doc: Filed; rowOf: RowOf }>) {
 export default function UserHookRows({
   hooks,
   depth,
+  step,
   paper,
   rowOf,
 }: Readonly<{
   hooks: readonly Filed[];
   depth: number;
+  step: number;
   paper: (doc: Filed, depth: number) => ReactNode;
   rowOf: RowOf;
 }>) {
@@ -285,7 +294,12 @@ export default function UserHookRows({
           <ul>
             {paper(doc, depth)}
             <li>
-              <HookActions key={`${doc.file}:${doc.wrote ?? ""}`} doc={doc} rowOf={rowOf} />
+              <HookActions
+                key={`${doc.file}:${doc.wrote ?? ""}`}
+                doc={doc}
+                rowOf={rowOf}
+                indent={8 + depth * step + 18 + 6}
+              />
             </li>
           </ul>
         </li>

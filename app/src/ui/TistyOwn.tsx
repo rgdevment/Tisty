@@ -241,14 +241,14 @@ export function TistyOwnRow({
   depth,
   step,
   rowOf,
-  lead,
+  within = (rows) => rows,
   ...rest
 }: Readonly<
   Seeing & {
     depth: number;
     step: number;
     rowOf?: (key: string) => ButtonHTMLAttributes<HTMLButtonElement>;
-    lead?: ReactNode;
+    within?: (rows: ReactNode) => ReactNode;
     onHooks?: () => void;
   }
 >) {
@@ -256,28 +256,29 @@ export function TistyOwnRow({
   if (!shown(opened.own)) return null;
   return (
     <>
-      {lead}
-      <li className="relative">
-        <div className="relative flex items-center rounded-md has-[:focus-visible]:bg-hover">
-          <span
-            aria-hidden="true"
-            className="grid h-5 w-[18px] shrink-0 place-items-center text-faint"
-            style={{ marginLeft: `${8 + depth * step}px` }}
-          >
-            <Glyph name="plug" className="h-[13px] w-[13px]" />
-          </span>
-          <OwnButton
-            opened={opened}
-            row={rowOf?.("tisty-own")}
-            className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 pl-1.5 pr-2 text-left text-[13px] text-soft hover:bg-hover"
-          >
-            <span className="truncate">{t("tistySkillsHooks")}</span>
-            <span className="ml-auto grid h-4 w-4 place-items-center">
-              <OwnDot dot={opened.own.dot} />
+      {within(
+        <li className="relative">
+          <div className="relative flex items-center rounded-md has-[:focus-visible]:bg-hover">
+            <span
+              aria-hidden="true"
+              className="grid h-5 w-[18px] shrink-0 place-items-center text-faint"
+              style={{ marginLeft: `${8 + depth * step}px` }}
+            >
+              <Glyph name="plug" className="h-[13px] w-[13px]" />
             </span>
-          </OwnButton>
-        </div>
-      </li>
+            <OwnButton
+              opened={opened}
+              row={rowOf?.("tisty-own")}
+              className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 pl-1.5 pr-2 text-left text-[13px] text-soft hover:bg-hover"
+            >
+              <span className="truncate">{t("tistySkillsHooks")}</span>
+              <span className="ml-auto grid h-4 w-4 place-items-center">
+                <OwnDot dot={opened.own.dot} />
+              </span>
+            </OwnButton>
+          </div>
+        </li>,
+      )}
       {opened.card}
     </>
   );
