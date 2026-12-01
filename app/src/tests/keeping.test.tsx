@@ -3429,12 +3429,12 @@ describe("letting an assistant file work here", () => {
     expect(await screen.findByText("Claude Code")).toBeTruthy();
     expect(screen.getByText("C:/Users/someone/.gemini/config/mcp_config.json")).toBeTruthy();
     expect(
-      within(document.getElementById("agents-shelf") as HTMLElement).getByText(
-        /^Connected to Tisty$/,
-      ),
-    ).toBeTruthy();
+      within(document.getElementById("agents-shelf") as HTMLElement).getAllByText(/^Listening/)
+        .length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText("C:/Users/someone/.gemini/config/mcp_config.json")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Connect to Tisty$/ })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: /^Detail$/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Claude Code/ }));
     expect(await screen.findByText(/C:\/Users\/someone\/\.claude\.json/)).toBeTruthy();
   });
 
@@ -3451,7 +3451,8 @@ describe("letting an assistant file work here", () => {
   it("one already connected is taken back out rather than written twice", async () => {
     await openTab(/^connected$/i);
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Disconnect$/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Claude Code/ }));
+    await userEvent.click(screen.getByRole("switch", { name: /^Listening for/ }));
     expect(sent("unwire").length).toBe(0);
     await userEvent.click(screen.getByRole("button", { name: "Yes, remove" }));
 
@@ -3567,7 +3568,7 @@ describe("letting an assistant file work here", () => {
       await openTab(/^connected$/i);
 
       const claude = await screen.findByText("Claude Code");
-      await userEvent.click(screen.getByRole("button", { name: /^Detail$/ }));
+      await userEvent.click(screen.getByRole("button", { name: /^Claude Code/ }));
       expect(claude.closest("div.border-t")?.textContent).toContain("27 filed");
       expect(claude.closest("div.border-t")?.textContent).toContain("the last");
       const unnamed = screen.getByText("An agent with no name");

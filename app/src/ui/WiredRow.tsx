@@ -1,22 +1,17 @@
 import { useEffect, useState } from "react";
 import { allParts, some } from "../agentsAmiss";
-import { hooksToken, offered, SKILLED, SKILLS_DECLINED, takesHooks } from "../agentsOffered";
+import { SKILLED, takesHooks } from "../agentsOffered";
 import type { TistySkills } from "../agentsSync";
 import { copied, type Wired } from "../core";
 import { broughtSaid } from "../hookBringers";
 import { fill, t, type Word } from "../locales";
-import {
-  HooksNotes,
-  HooksPart,
-  hooksRunning,
-  joinedHere,
-  missesNewest,
-  type OnHook,
-  ranSaid,
-} from "./Hooking";
-import MendAsk, { CompleteAsk, JoinAsk, type JoinWith, OutAsk } from "./MendAsk";
+import { hooksRunning, joinedHere, missesNewest, needOf } from "../wiredHooks";
+import Glyph from "./Glyph";
+import { HooksNotes, HooksPart, type OnHook } from "./Hooking";
+import MendAsk, { HooksAsk, JoinAsk, type JoinWith, OutAsk } from "./MendAsk";
+import { Knob } from "./Rows";
 import { TistySkillsPart, teaches } from "./TistySkills";
-import WiredPart, { GREEN, seeButton } from "./WiredPart";
+import WiredPart, { seeButton } from "./WiredPart";
 
 const small =
   "self-start rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-accent hover:text-accent";
@@ -83,26 +78,11 @@ const taughtHere = (one: Wired, skills?: TistySkills | null): boolean => {
   return !!agent && !!skills && (skills.on || skills.plugged.includes(agent));
 };
 
-const listed = (all: string[]): string =>
-  all.length < 2
-    ? (all[0] ?? "")
-    : `${all.slice(0, -1).join(", ")} ${t("agentsAnd")} ${all[all.length - 1]}`;
-
 export function partsLine(one: Wired, skills: TistySkills | null | undefined): string {
   const parts = [t("wiredListen")];
-  if (taughtHere(one, skills)) parts.push(t("wiredSkills"));
-  if (hooksRunning(one)) parts.push(t("wiredHooks"));
-  return listed(parts);
-}
-
-export function missing(one: Wired, skills: TistySkills | null | undefined): JoinWith {
-  if (one.byPlugin) return { hooks: false, skills: false };
-  const declined = offered();
-  const hooks =
-    (takesHooks(one) && !one.hooks?.pluginUnknown && !declined.includes(hooksToken(one.id))) ||
-    missesNewest(one);
-  const taught = !one.place && teaches([one], skills) && !declined.includes(SKILLS_DECLINED);
-  return { hooks, skills: taught };
+  if (hooksRunning(one)) parts.push(t("wiredHooksTitle"));
+  if (taughtHere(one, skills)) parts.push(t("wiredSkillsTitle"));
+  return parts.join(" · ");
 }
 
 const heldBack = (one: Wired): string | undefined => {
@@ -132,27 +112,17 @@ const actionOf = (one: Wired): Word => {
   return one.maybe ? "wiringAnyway" : "wiringJoin";
 };
 
-function JoinedLine({
+function Detail({
   one,
+  hand,
   paused,
   skills,
-}: Readonly<{ one: Wired; paused: boolean; skills?: TistySkills | null }>) {
-  const ran = ranSaid(one);
-  const tail = hooksRunning(one) && paused ? { said: t("wiredPaused"), never: false } : ran;
-  return (
-    <span className="block text-[12.5px] text-soft">
-      {partsLine(one, skills)}
-      {tail && (
-        <>
-          {" · "}
-          <span className={tail.never ? "text-hue-amber" : undefined}>{tail.said}</span>
-        </>
-      )}
-    </span>
-  );
-}
-
-function Detail({ one, hand, paused, skills, onSkills, onForget, held }: Readonly<RowProps>) {
+  onSkills,
+  onForget,
+  onHook,
+  held,
+  onOut,
+}: Readonly<RowProps & { onOut: () => void }>) {
   const plugged = !!one.byPlugin && !one.wired;
   const agent = skillsAgent(one, skills);
   return (
@@ -163,7 +133,7 @@ function Detail({ one, hand, paused, skills, onSkills, onForget, held }: Readonl
           title={t("wiredListen")}
           said={plugged ? t("wiredListenPlugin") : fill("wiredListenSaid", one.at)}
           act={
-            plugged && (
+            plugged ? (
               <button
                 type="button"
                 disabled={held}
@@ -172,24 +142,131 @@ function Detail({ one, hand, paused, skills, onSkills, onForget, held }: Readonl
               >
                 {t("wiredForget")}
               </button>
+            ) : (
+              <Knob on label={fill("wiredListenKnob", one.name)} disabled={held} onPress={onOut} />
             )
           }
-          pill={t("wiredListenOn")}
-          dress={GREEN}
         >
           {hand && <span className="mt-px block text-[11.5px] text-soft">{hand}</span>}
         </WiredPart>
-        <HooksPart one={one} paused={paused} />
+        <HooksPart one={one} paused={paused} held={held} onHook={onHook} />
         {agent && skills && onSkills && (
           <TistySkillsPart agent={agent} skills={skills} onTaken={onSkills} />
         )}
       </ul>
-      <p className="py-2 text-[11.5px] text-faint">{t("wiredDetailFoot")}</p>
     </div>
   );
 }
 
-type Open = "join" | "out" | "fix" | "complete" | "detail" | "hand" | undefined;
+function JoinedHead({
+  one,
+  open,
+  skills,
+  onOpen,
+}: Readonly<{
+  one: Wired;
+  open: boolean;
+  skills?: TistySkills | null;
+  onOpen: () => void;
+}>) {
+  const asks = !!needOf(one);
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onOpen}
+      className="flex w-full min-w-0 items-center gap-3 rounded-md text-left hover:bg-hover"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 text-[13px] font-semibold">
+          {asks && (
+            <span
+              aria-hidden="true"
+              className="inline-block h-2 w-2 shrink-0 rounded-full bg-hue-amber"
+            />
+          )}
+          <span className="truncate">{one.name}</span>
+          {one.also && (
+            <span className="truncate font-normal text-soft">· {fill("wiringAlso", one.also)}</span>
+          )}
+        </span>
+        <span className="block text-[12.5px] text-soft">{partsLine(one, skills)}</span>
+      </span>
+      <Glyph
+        name="chevron"
+        className={`h-3.5 w-3.5 shrink-0 text-faint ${open ? "" : "-rotate-90"}`}
+      />
+    </button>
+  );
+}
+
+type Open = "join" | "out" | "fix" | "complete" | "hooks" | "detail" | "hand" | undefined;
+
+function LooseHead({
+  one,
+  hand,
+  held,
+  open,
+  onPress,
+  onHow,
+}: Readonly<{
+  one: Wired;
+  hand?: string;
+  held: boolean;
+  open: { leads?: boolean; how: boolean };
+  onPress: () => void;
+  onHow: () => void;
+}>) {
+  const holds = (one.wired || !!one.apart) && !one.astray;
+  const detail = one.astray
+    ? fill(one.gone ? "wiringPointsGone" : "wiringPoints", one.points ?? "")
+    : (heldBack(one) ?? (one.maybe && !one.wired ? t("wiringMaybe") : hand));
+  return (
+    <div className="flex items-center gap-3">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-semibold">
+          {one.name}
+          {one.also && (
+            <span className="font-normal text-soft"> · {fill("wiringAlso", one.also)}</span>
+          )}
+        </span>
+        {detail && (
+          <span className="block text-[12.5px] text-soft [overflow-wrap:anywhere]">{detail}</span>
+        )}
+        <span className="block truncate font-mono text-[10.5px] text-faint">{one.at}</span>
+      </span>
+      <span
+        className={`shrink-0 rounded-full border px-2 py-0.5 text-[11.5px] whitespace-nowrap ${chipOf(one)}`}
+      >
+        {t(stateOf(one))}
+      </span>
+      {!one.byHand && !one.unread && !(one.byPlugin && !one.wired) && (
+        <button
+          type="button"
+          disabled={held}
+          aria-expanded={open.leads}
+          onClick={onPress}
+          className={`shrink-0 rounded-md border px-2.5 py-1 text-[12.5px] disabled:text-faint ${
+            holds
+              ? "border-line text-soft hover:border-urgent hover:text-urgent"
+              : "border-accent text-accent"
+          }`}
+        >
+          {t(actionOf(one))}
+        </button>
+      )}
+      <button
+        type="button"
+        aria-label={t("wiringHow")}
+        aria-expanded={open.how}
+        onClick={onHow}
+        className={side}
+      >
+        {t(one.byHand || one.unread || one.apart ? "wiringHowShort" : "wiringStateHand")}
+      </button>
+    </div>
+  );
+}
 
 export function Row(props: Readonly<RowProps>) {
   const { one, hand, held, onJoin, onFix, onComplete, skills } = props;
@@ -202,8 +279,6 @@ export function Row(props: Readonly<RowProps>) {
   const holds = (one.wired || !!one.apart) && !one.astray;
   const asks = takesHooks(one) || teaches([one], skills) || !!broughtSaid(one.id, "ask");
   const fixable = some(allParts(one));
-  const lacks = joined ? missing(one, skills) : { hooks: false, skills: false };
-  const completes = lacks.hooks || lacks.skills;
   const press = () => {
     if (one.astray) toggle("fix");
     else if (holds) toggle("out");
@@ -211,88 +286,26 @@ export function Row(props: Readonly<RowProps>) {
     else onJoin(one);
   };
   const leads = holds ? open === "out" : asks ? open === "join" : undefined;
-  const expanded = one.astray ? open === "fix" : leads;
-  const detail = one.astray
-    ? fill(one.gone ? "wiringPointsGone" : "wiringPoints", one.points ?? "")
-    : (heldBack(one) ?? (one.maybe && !one.wired ? t("wiringMaybe") : hand));
   const close = () => setOpen(undefined);
+  const seen = open === "detail" || (joined && (open === "out" || open === "hooks"));
   return (
     <div className="border-t border-hair px-3 py-2.5 first:border-t-0">
-      <div className="flex items-center gap-3">
-        <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-semibold">
-            {one.name}
-            {one.also && (
-              <span className="font-normal text-soft"> · {fill("wiringAlso", one.also)}</span>
-            )}
-          </span>
-          {joined ? (
-            <JoinedLine one={one} paused={props.paused} skills={skills} />
-          ) : (
-            detail && (
-              <span className="block text-[12.5px] text-soft [overflow-wrap:anywhere]">
-                {detail}
-              </span>
-            )
-          )}
-          {!joined && (
-            <span className="block truncate font-mono text-[10.5px] text-faint">{one.at}</span>
-          )}
-        </span>
-        <span
-          className={`shrink-0 rounded-full border px-2 py-0.5 text-[11.5px] whitespace-nowrap ${chipOf(one)}`}
-        >
-          {t(stateOf(one))}
-        </span>
-        {completes && (
-          <button
-            type="button"
-            disabled={held}
-            aria-expanded={open === "complete"}
-            onClick={() => toggle("complete")}
-            className="shrink-0 rounded-md border border-accent px-2.5 py-1 text-[12.5px] text-accent disabled:text-faint"
-          >
-            {t("wiredComplete")}
-          </button>
-        )}
-        {!one.byHand && !one.unread && !(one.byPlugin && !one.wired) && (
-          <button
-            type="button"
-            disabled={held}
-            aria-expanded={expanded}
-            onClick={press}
-            className={`shrink-0 rounded-md border px-2.5 py-1 text-[12.5px] disabled:text-faint ${
-              holds
-                ? "border-line text-soft hover:border-urgent hover:text-urgent"
-                : "border-accent text-accent"
-            }`}
-          >
-            {t(actionOf(one))}
-          </button>
-        )}
-        {joined ? (
-          <button
-            type="button"
-            aria-expanded={open === "detail"}
-            onClick={() => toggle("detail")}
-            className={side}
-          >
-            {t("wiredDetail")}
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-label={t("wiringHow")}
-            aria-expanded={open === "hand"}
-            onClick={() => toggle("hand")}
-            className={side}
-          >
-            {t(one.byHand || one.unread || one.apart ? "wiringHowShort" : "wiringStateHand")}
-          </button>
-        )}
-      </div>
-      {joined && hooksRunning(one) && (
-        <p className="mt-1 text-[11.5px] leading-relaxed text-soft">{t("wiredHooksWhat")}</p>
+      {joined ? (
+        <JoinedHead
+          one={one}
+          open={seen}
+          skills={skills}
+          onOpen={() => setOpen(seen ? undefined : "detail")}
+        />
+      ) : (
+        <LooseHead
+          one={one}
+          hand={hand}
+          held={held}
+          open={{ leads: one.astray ? open === "fix" : leads, how: open === "hand" }}
+          onPress={press}
+          onHow={() => toggle("hand")}
+        />
       )}
       {one.wired && one.byPlugin && (
         <>
@@ -314,8 +327,27 @@ export function Row(props: Readonly<RowProps>) {
         held={held}
         onHook={props.onHook}
         onFix={one.astray ? undefined : () => toggle("fix")}
+        onNewest={() => toggle("complete")}
       />
-      {open === "detail" && joined && <Detail {...props} />}
+      {seen && joined && (
+        <Detail
+          {...props}
+          onHook={(it, on) => (on ? setOpen("hooks") : props.onHook(it, false))}
+          onOut={() => setOpen("out")}
+        />
+      )}
+      {open === "hooks" && joined && (
+        <HooksAsk
+          one={one}
+          fresh
+          held={held}
+          onYes={() => {
+            setOpen("detail");
+            props.onHook(one, true);
+          }}
+          onNo={() => setOpen("detail")}
+        />
+      )}
       {open === "fix" && fixable && (
         <MendAsk
           one={one}
@@ -343,23 +375,22 @@ export function Row(props: Readonly<RowProps>) {
       {open === "out" && holds && (
         <OutAsk
           one={one}
+          lead={joined ? fill("wiredListenOut", one.name) : undefined}
           held={held}
           onYes={() => {
             close();
             onJoin(one);
           }}
-          onNo={close}
+          onNo={() => setOpen(joined ? "detail" : undefined)}
         />
       )}
-      {open === "complete" && completes && (
-        <CompleteAsk
+      {open === "complete" && missesNewest(one) && (
+        <HooksAsk
           one={one}
-          hooks={lacks.hooks}
-          skills={lacks.skills && skills ? skills : undefined}
           held={held}
           onYes={() => {
             close();
-            onComplete(one, lacks);
+            onComplete(one, { hooks: true, skills: false });
           }}
           onNo={close}
         />

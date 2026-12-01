@@ -17,7 +17,7 @@ import { button, primary } from "./AgentsReview";
 import { AssistantMark } from "./AssistantMark";
 import Glyph from "./Glyph";
 import Modal from "./Modal";
-import WiredPart, { AMBER, GREEN, PLAIN, seeButton } from "./WiredPart";
+import WiredPart, { seeButton } from "./WiredPart";
 
 const NAMES: Record<string, string> = {
   claude: "Claude Code",
@@ -297,6 +297,26 @@ export function TistySkillsCard({
   );
 }
 
+const ALSO_SHOWN = 3;
+
+function alsoReading(agent: string, skills: TistySkills): string | undefined {
+  const others = [
+    ...new Set(
+      skills.landing
+        .filter(landsFor(agent))
+        .flatMap((one) => one.readers)
+        .filter((id) => id !== agent),
+    ),
+  ].map((id) => NAMES[id] ?? id);
+  if (others.length === 0) return undefined;
+  if (others.length <= ALSO_SHOWN) return fill("wiredSkillsAlso", others.join(", "));
+  return fill(
+    "wiredSkillsAlsoMore",
+    others.slice(0, ALSO_SHOWN).join(", "),
+    String(others.length - ALSO_SHOWN),
+  );
+}
+
 export function TistySkillsPart({
   agent,
   skills,
@@ -311,28 +331,37 @@ export function TistySkillsPart({
   const left = leftSaid(agent, skills, said);
   const own = skills.landing.filter(landsFor(agent)).map((one) => folderOf(one.at));
   const folders = own.length > 0 ? [...new Set(own)] : skillFolders(skills);
-  const pill: Word = said ?? (skills.on ? "wiredSkillsOn" : "wiredSkillsOff");
-  const dress = said ? LINE[said] : skills.on ? GREEN : PLAIN;
+  const plugged = said === "tistySkillsRowPlugged";
+  const also = plugged ? undefined : alsoReading(agent, skills);
   return (
     <>
       <WiredPart
         glyph="puzzle"
         title={t("wiredSkillsTitle")}
         said={folders.length > 0 ? fill("wiredSkillsSaid", folders.join(", ")) : undefined}
-        pill={t(pill)}
-        dress={dress}
         act={
           <button
             type="button"
             onClick={() => setOpen(true)}
-            aria-label={`${t("agentSee")} · ${t("tistySkills")}`}
+            aria-label={`${t("wiredSkillsChange")} · ${t("tistySkills")}`}
             className={seeButton}
           >
-            {t("agentSee")}
+            {t("wiredSkillsChange")}
           </button>
         }
       >
-        {left && <span className="mt-1 block text-[11.5px] text-soft">{left}</span>}
+        {also && <span className="mt-px block text-[11.5px] text-soft">{also}</span>}
+        <span className="mt-px block text-[11.5px] text-soft">
+          {t(
+            plugged
+              ? "tistySkillsRowPlugged"
+              : skills.on
+                ? "wiredSkillsAllOn"
+                : "wiredSkillsAllOff",
+          )}
+        </span>
+        {said && !plugged && <span className="mt-px block text-[11.5px] text-soft">{t(said)}</span>}
+        {left && <span className="mt-px block text-[11.5px] text-soft">{left}</span>}
       </WiredPart>
       {open &&
         createPortal(
@@ -343,17 +372,16 @@ export function TistySkillsPart({
   );
 }
 
-const LINE = {
-  tistySkillsRowPlugged: GREEN,
-  tistySkillsRowBehind: AMBER,
-  tistySkillsRowPartly: PLAIN,
-  tistySkillsRowNone: PLAIN,
-} as const;
+type Line =
+  | "tistySkillsRowPlugged"
+  | "tistySkillsRowBehind"
+  | "tistySkillsRowPartly"
+  | "tistySkillsRowNone";
 
 const landsFor = (agent: string) => (one: TistyLanding) =>
   one.readers.includes(agent) || one.assistant === agent;
 
-function lineSaid(agent: string, skills: TistySkills): keyof typeof LINE | undefined {
+function lineSaid(agent: string, skills: TistySkills): Line | undefined {
   if (skills.plugged.includes(agent)) return "tistySkillsRowPlugged";
   if (!skills.on) return undefined;
   const here = skills.landing.filter(landsFor(agent));
@@ -365,7 +393,7 @@ function lineSaid(agent: string, skills: TistySkills): keyof typeof LINE | undef
 
 const yours = (skills: TistySkills) => skills.skills.some((one) => one.yours);
 
-function leftSaid(agent: string, skills: TistySkills, said: keyof typeof LINE | undefined) {
+function leftSaid(agent: string, skills: TistySkills, said: Line | undefined) {
   if (said === "tistySkillsRowNone" && !yours(skills)) return t("tistySkillsRowNoFolder");
   if (said !== "tistySkillsRowNone" && said !== "tistySkillsRowPartly") return undefined;
   const left = leftAsIs(skills, landsFor(agent));

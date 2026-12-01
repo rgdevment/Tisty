@@ -19,7 +19,7 @@ En **Configuración › Agentes**:
 
 1. En la pestaña **Conectados**, **Conectar** pone Tisty en la configuración del agente. Mira [[Agentes y MCP|Agentes-y-MCP]].
 2. Ese mismo **Conectar** trae los hooks (en Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop u OpenCode) y las tres skills de Tisty, con un solo sí; **Elegir por partes** te deja dejar uno fuera. Desde su próxima sesión, el agente los usa.
-3. En un agente que conectaste antes, **Completar**, en su fila, agrega lo que le falta después de mostrarte los archivos. Sobre las pestañas, **Hooks y skills para tus agentes** lo hace con todos a la vez.
+3. En un agente que conectaste antes, sus hooks se encienden con el interruptor de **Hooks**, al abrir su fila. Sobre las pestañas, **Hooks y skills para tus agentes** lo hace con todos a la vez.
 4. En la pestaña **Puerta**, dos interruptores, encendidos de entrada:
    - **Pedirle que deje su tarea al día**: la pregunta en las respuestas.
    - **Recordarle al empezar y al terminar cada turno**: los hooks de Tisty, sin quitarlos del archivo.

@@ -19,7 +19,7 @@ In **Settings › Agents**:
 
 1. On the **Connected** tab, **Connect** puts Tisty in the agent's settings. See [[Agents and MCP|Agents-and-MCP]].
 2. That same **Connect** brings the hooks (in Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop or OpenCode) and Tisty's three skills, with one yes; **Choose by parts** lets you leave one out. From its next session, the agent uses them.
-3. On an agent you connected before, **Complete**, in its row, adds what it lacks after showing you the files. Above the tabs, **Hooks and skills for your agents** does it for all of them at once.
+3. On an agent you connected before, its hooks are turned on with the **Hooks** switch, when you open its row. Above the tabs, **Hooks and skills for your agents** does it for all of them at once.
 4. On the **Door** tab, two switches, on from the start:
    - **Ask it to keep its task up to date**: the question in the answers.
    - **Remind it when a turn starts and ends**: Tisty's hooks, without taking them out of the file.

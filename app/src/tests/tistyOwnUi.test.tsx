@@ -93,7 +93,7 @@ beforeEach(() => {
 describe("the dot", () => {
   it.each([
     ["on", "bg-hue-green"],
-    ["partly", "bg-hue-amber"],
+    ["asks", "bg-hue-amber"],
     ["off", "bg-transparent"],
   ] as const)("draws %s as %s", (dot, colour) => {
     const { container } = render(<OwnDot dot={dot} />);
@@ -107,16 +107,20 @@ describe("the dot", () => {
       ownSaid(ownOf({ agent: door, agents: one, skills }));
     expect(all([claude(true)], on())).toBe("On");
     expect(all([claude(false)], off({ landing: [] }))).toBe("Off");
-    expect(all([claude(false)], on())).toBe("Hooks missing");
-    expect(all([claude(true)], off())).toBe("Skills missing");
-    expect(all([claude(true), codex(false)], on())).toBe("Hooks only in Claude Code");
-    expect(all([claude(false), codex(false)], on())).toBe("Hooks missing");
+    expect(all([claude(false)], on())).toBe("On");
+    expect(all([claude(true)], off())).toBe("On");
+    expect(all([claude(true), codex(false)], on())).toBe("On");
+    expect(all([claude(true), codex(true)], on())).toBe("Needs you: Codex");
+    expect(all([claude(true, { astray: true }), codex(true)], on())).toBe(
+      "Needs you: Claude Code, Codex",
+    );
     expect(
-      ownSaid(ownOf({ agent: { ...door, hooks: false }, agents: [claude(true)], skills: on() })),
-    ).toBe("Paused in Door");
+      ownSaid(ownOf({ agent: { ...door, hooks: false }, agents: [claude(true)], skills: off() })),
+    ).toBe("Off");
     adopt("es");
     expect(all([claude(true)], on())).toBe("Encendidos");
-    expect(all([claude(false)], on())).toBe("Faltan los hooks");
+    expect(all([claude(false)], off({ landing: [] }))).toBe("Apagados");
+    expect(all([claude(true), codex(true)], on())).toBe("Pide tu atención: Codex");
   });
 });
 
@@ -139,14 +143,8 @@ describe("the row of the tree", () => {
   });
 
   it.each([
-    ["on", [true, true], on(), "Tisty's skills and hooks: On", "bg-hue-green"],
-    [
-      "partly",
-      [true, false],
-      on(),
-      "Tisty's skills and hooks: Hooks only in Claude Code",
-      "bg-hue-amber",
-    ],
+    ["on", [true, false], on(), "Tisty's skills and hooks: On", "bg-hue-green"],
+    ["asks", [true, true], on(), "Tisty's skills and hooks: Needs you: Codex", "bg-hue-amber"],
     ["off", [false, false], off(), "Tisty's skills and hooks: Off", "bg-transparent"],
   ] as const)(
     "shows %s with a dot and says it in the label and the title",
@@ -217,7 +215,7 @@ describe("the row of the tree", () => {
       </ul>,
     );
     expect(
-      await screen.findByRole("button", { name: "Tisty's skills and hooks: Hooks missing" }),
+      await screen.findByRole("button", { name: "Tisty's skills and hooks: On" }),
     ).toBeTruthy();
   });
 
@@ -244,10 +242,10 @@ describe("the entry of the folder page", () => {
       </ul>,
     );
     const one = await screen.findByRole("button", {
-      name: "Tisty's skills and hooks: Hooks missing",
+      name: "Tisty's skills and hooks: On",
     });
     expect(one.className).toBe("entry");
-    expect(one.getAttribute("data-dot")).toBe("partly");
+    expect(one.getAttribute("data-dot")).toBe("on");
     expect(one.textContent?.trim()).toBe("Skills and hooks");
     await userEvent.click(one);
     expect(screen.getByText("Tisty in your agents")).toBeTruthy();
@@ -258,7 +256,9 @@ describe("the card", () => {
   it("says one What line and one Why line when both parts are there", () => {
     card([claude(false)], off());
     expect(
-      screen.getByText(/Skills teach your agent to use Tisty, and hooks remind it on their own/),
+      screen.getByText(
+        /Skills power your agent up to create tasks, documents, daily notes and ideas in Tisty, and hooks remind it on their own/,
+      ),
     ).toBeTruthy();
     expect(screen.getByText(/We recommend both: your agent picks up/)).toBeTruthy();
     expect(screen.queryByText(/We recommend it:/)).toBeNull();
@@ -267,7 +267,11 @@ describe("the card", () => {
 
   it("says the skills line and the one-part Why when only skills are there", () => {
     card([], off());
-    expect(screen.getByText("Skills teach your agent to use Tisty.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Skills power your agent up to create tasks, documents, daily notes and ideas in Tisty.",
+      ),
+    ).toBeTruthy();
     expect(screen.getByText(/We recommend it: your agent picks up/)).toBeTruthy();
     expect(screen.queryByText(/hooks remind it on their own/)).toBeNull();
     expect(screen.queryByText(/We recommend both/)).toBeNull();
@@ -279,14 +283,16 @@ describe("the card", () => {
       screen.getByText("Hooks remind your agent on their own where it left off and what to note."),
     ).toBeTruthy();
     expect(screen.getByText(/We recommend it: your agent picks up/)).toBeTruthy();
-    expect(screen.queryByText(/Skills teach your agent/)).toBeNull();
+    expect(screen.queryByText(/Skills power your agent/)).toBeNull();
   });
 
   it("says the lines in Spanish", () => {
     adopt("es");
     card([claude(false)], off());
     expect(
-      screen.getByText(/Las skills le enseñan a tu agente a usar Tisty, y los hooks/),
+      screen.getByText(
+        /Las skills potencian a tu agente para crear tareas, documentos, diarios e ideas en Tisty, y los hooks/,
+      ),
     ).toBeTruthy();
     expect(screen.getByText(/Te recomendamos los dos/)).toBeTruthy();
   });
@@ -343,15 +349,102 @@ describe("the card", () => {
   it("says the dot of each part and what is lacking", () => {
     card([claude(true), codex(false)], on());
     const hooks = screen.getByText("Hooks", { selector: "span" }).closest("li") as HTMLElement;
-    expect(hooks.querySelector("[data-dot=partly]")).not.toBeNull();
-    expect(within(hooks).getByText("Only in Claude Code")).toBeTruthy();
+    expect(hooks.querySelector("[data-dot=on]")).not.toBeNull();
+    expect(within(hooks).getByText("In 1 of 2 agents")).toBeTruthy();
     const skills = screen.getByText("Skills", { selector: "span" }).closest("li") as HTMLElement;
     expect(skills.querySelector("[data-dot=on]")).not.toBeNull();
   });
 
-  it("says Off in the hooks that are off, naming the agents", () => {
+  it("draws the hooks off, with no count, when none is on", () => {
     card([claude(false), codex(false)], on());
-    expect(screen.getByText("Off in Claude Code, Codex")).toBeTruthy();
+    const hooks = screen.getByText("Hooks", { selector: "span" }).closest("li") as HTMLElement;
+    expect(hooks.querySelector("[data-dot=off]")).not.toBeNull();
+    expect(within(hooks).queryByText(/agents$/)).toBeNull();
+  });
+
+  it("draws the hooks on with no count when they are in every agent", () => {
+    const ran = { hooks: { on: true, at: codexAt, ran: "2026-11-20T10:00:00Z" } };
+    card([claude(true), codex(true, ran)], on());
+    const hooks = screen.getByText("Hooks", { selector: "span" }).closest("li") as HTMLElement;
+    expect(hooks.querySelector("[data-dot=on]")).not.toBeNull();
+    expect(within(hooks).queryByText(/agents$/)).toBeNull();
+  });
+
+  const three = () => [
+    claude(true),
+    wiredOne("cursor", { name: "Cursor", wired: true, hooks: { on: true, at: "/c.json" } }),
+    wiredOne("gemini-cli", {
+      name: "Gemini CLI",
+      wired: true,
+      hooks: { on: false, at: "/g.json" },
+    }),
+  ];
+
+  it("says In 2 of 3 agents when the hooks are in some of them", () => {
+    card(three(), on());
+    expect(screen.getByText("In 2 of 3 agents")).toBeTruthy();
+  });
+
+  it("says En 2 de 3 agentes in Spanish", () => {
+    adopt("es");
+    card(three(), on());
+    expect(screen.getByText("En 2 de 3 agentes")).toBeTruthy();
+  });
+
+  it("lists in amber each agent that asks for something", () => {
+    card([claude(true, { astray: true }), codex(true)], on());
+    const first = screen.getByText(/^Claude Code: its connection points somewhere else/);
+    expect(first.closest("ul")?.className).toContain("text-hue-amber");
+    expect(screen.getByText("Codex: approve its hooks in Codex with /hooks.")).toBeTruthy();
+  });
+
+  it("lists each kind of need with its own line", () => {
+    const need = (id: string, more: Partial<Wired>, hooks: Partial<NonNullable<Wired["hooks"]>>) =>
+      claude(true, {
+        id,
+        name: id.toUpperCase(),
+        ...more,
+        hooks: { on: true, at: claudeAt, ...hooks },
+      });
+    card(
+      [
+        need("a", { byPlugin: true }, {}),
+        need("b", {}, { plugged: true }),
+        need("c", {}, { stray: [{ said: "/x", gone: true }] }),
+        need("d", {}, { lacksBefore: true }),
+      ],
+      on(),
+    );
+    expect(screen.getByText(/^A: it has two Tisty servers/)).toBeTruthy();
+    expect(screen.getByText(/^B: it has Tisty's hooks twice/)).toBeTruthy();
+    expect(screen.getByText(/^C: its hooks point to a file that is not Tisty/)).toBeTruthy();
+    expect(screen.getByText(/^D: it lacks Tisty's newest hooks/)).toBeTruthy();
+  });
+
+  it("lists the agent that is not connected but keeps Tisty's hooks, in amber", () => {
+    card(
+      [claude(true), wiredOne("cursor", { name: "Cursor", hooks: { on: true, at: "/c.json" } })],
+      on(),
+    );
+    const line = screen.getByText(
+      "Cursor: it is not connected, but Tisty's hooks are still there. Remove them in Agents.",
+    );
+    expect(line.closest("ul")?.className).toContain("text-hue-amber");
+  });
+
+  it("says the hooks left behind in Spanish", () => {
+    adopt("es");
+    card([wiredOne("cursor", { name: "Cursor", hooks: { on: true, at: "/c.json" } })], on());
+    expect(
+      screen.getByText(
+        "Cursor: no está conectado, pero los hooks de Tisty siguen ahí. Quítalos en Agentes.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("lists nothing when no agent asks", () => {
+    card([claude(true)], on());
+    expect(screen.queryByText(/^Claude Code:/)).toBeNull();
   });
 
   it("says that the skills are on through the plugin when the agents bring them", () => {
@@ -410,32 +503,34 @@ describe("the card looks at the agents when it opens", () => {
 });
 
 describe("the Codex approval line", () => {
-  it("shows it when its hooks were already on before opening the card", () => {
+  const ran = { hooks: { on: true, at: codexAt, ran: "2026-11-20T10:00:00Z" } };
+
+  it("lists it when its hooks are on and have not run yet", () => {
     card([claude(true), codex(true)], on());
-    expect(screen.getByText(/Approve it in Codex with \/hooks/)).toBeTruthy();
+    expect(screen.getByText(/Codex: approve its hooks in Codex with \/hooks/)).toBeTruthy();
   });
 
-  it("shows it when a plugged Codex hook counts as on", () => {
+  it("lists none when its hooks ran", () => {
+    card([codex(true, ran)], on());
+    expect(screen.queryByText(/\/hooks/)).toBeNull();
+  });
+
+  it("lists none when its hooks come from the plugin", () => {
     card([codex(false, { hooks: { on: false, plugged: true, at: codexAt } })], on());
-    expect(screen.getByText(/\/hooks/)).toBeTruthy();
+    expect(screen.queryByText(/\/hooks/)).toBeNull();
   });
 
-  it("shows none when Codex's hooks are off or Codex is not there", () => {
+  it("lists none when its hooks are off or Codex is not there", () => {
     card([claude(true), codex(false)], on());
     expect(screen.queryByText(/\/hooks/)).toBeNull();
   });
 
-  it("shows none when the door muted the hooks", () => {
-    card([codex(true)], on(), {}, { ...door, hooks: false });
-    expect(screen.queryByText(/\/hooks/)).toBeNull();
-  });
-
-  it("shows it in Spanish too", () => {
+  it("lists it in Spanish too", () => {
     adopt("es");
     card(
       [wiredOne("openai-codex", { name: "Codex", wired: true, hooks: { on: true, at: codexAt } })],
       on(),
     );
-    expect(screen.getByText(/Apruébalo en Codex con \/hooks/)).toBeTruthy();
+    expect(screen.getByText(/Codex: aprueba sus hooks en Codex con \/hooks/)).toBeTruthy();
   });
 });

@@ -2141,7 +2141,7 @@
       },
       {
         "title": "Una fila por agente",
-        "said": "en Configuración › Agentes, cada agente tiene una sola fila, «Conectado con Tisty», que dice qué tiene y cuándo corrieron sus hooks por última vez. La bienvenida te pregunta una vez si usas agentes y antes te muestra cada archivo que escribiría."
+        "said": "en Configuración › Agentes, cada agente es una línea con las partes que tiene. Al abrirla, enciendes o apagas su escucha y sus hooks por separado, y solo se marca en ámbar lo que te pide algo. La bienvenida te pregunta una vez si usas agentes y antes te muestra cada archivo que escribiría."
       },
       {
         "title": "Claude Code con el plugin, una sola vez",
@@ -2195,7 +2195,7 @@
       },
       {
         "title": "One row per agent",
-        "said": "in Settings › Agents, each agent has a single row, «Connected to Tisty», that says what it has and when its hooks last ran. The welcome asks you once whether you use agents, and first shows you every file it would write."
+        "said": "in Settings › Agents, each agent is one line with the parts it has. Open it to turn its listening and its hooks on or off separately, and only what asks something of you is marked in amber. The welcome asks you once whether you use agents, and first shows you every file it would write."
       },
       {
         "title": "Claude Code with the plugin, connected once",

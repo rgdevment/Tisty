@@ -6,8 +6,8 @@ import { offeredHere } from "../agentsOffered";
 import type { TistySkills } from "../agentsSync";
 import type { Wired } from "../core";
 import { adopt, fill, t } from "../locales";
-import { trustedByHand } from "../ui/Hooking";
 import Wiring from "../ui/Wiring";
+import { trustedByHand } from "../wiredHooks";
 import { skillsFor, strayHooks } from "./knownFor";
 
 const ipc = vi.hoisted(() => ({
@@ -161,7 +161,7 @@ describe("connecting assistants", () => {
     expect(
       screen.getByText("Its hooks point at /old/tisty, which is no longer there"),
     ).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Detail" }));
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
     expect(screen.getByText("They run a Tisty that is gone")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: /^Fix · Tisty.s hooks/ }));
     expect(screen.getByText(t("mendHooksGo"))).toBeTruthy();
@@ -190,7 +190,7 @@ describe("connecting assistants", () => {
     expect(
       screen.getByText("Its hooks point at /other/tisty, which is not this Tisty"),
     ).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Detail" }));
+    await userEvent.click(screen.getByRole("button", { name: /^kiro/ }));
     expect(screen.getByText("They run another Tisty")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Connect the 1 found" })).toBeTruthy();
   });
@@ -204,9 +204,9 @@ describe("connecting assistants", () => {
     const ways = screen.getAllByRole("button", { name: "How to connect it by hand" });
     expect(ways.map((way) => way.textContent)).toEqual(["How to connect it"]);
     expect(screen.queryByText("The Tisty plugin brings them")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Detail" }));
+    await userEvent.click(screen.getByRole("button", { name: /^claude-code/ }));
     expect(screen.getByText("The Tisty plugin brings them")).toBeTruthy();
-    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("switch", { name: /^Hooks for/ })).toBeNull();
   });
 
   it.each([
@@ -248,7 +248,7 @@ describe("connecting assistants", () => {
     ],
   ])("says how Tisty's skills stand on that agent", async (skills, id, said) => {
     shown([one(id, { wired: true })], { skills, setSkills: () => {} });
-    await userEvent.click(screen.getByRole("button", { name: "Detail" }));
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
     expect(screen.getAllByText(said).length).toBeGreaterThan(0);
   });
 
@@ -266,9 +266,9 @@ describe("connecting assistants", () => {
     ];
     const on = skillsFor({ on: true, landing });
     const { unmount } = shown([one("cursor", { wired: true })], { skills: on, setSkills });
-    await userEvent.click(screen.getByRole("button", { name: "Detail" }));
-    expect(screen.queryByRole("switch")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "See · Tisty's skills" }));
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
+    expect(screen.queryByRole("switch", { name: /^Hooks for/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Change · Tisty's skills" }));
     expect(sent("agents_tisty_skills_take")).toHaveLength(0);
     await userEvent.click(screen.getByRole("button", { name: "Turn off on this computer" }));
     await waitFor(() => expect(setSkills).toHaveBeenCalledWith(off));
@@ -276,8 +276,8 @@ describe("connecting assistants", () => {
     unmount();
 
     shown([one("cursor", { wired: true })], { skills: off, setSkills });
-    await userEvent.click(screen.getByRole("button", { name: "Detail" }));
-    await userEvent.click(screen.getByRole("button", { name: "See · Tisty's skills" }));
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Change · Tisty's skills" }));
     expect(sent("agents_tisty_skills_take")).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Turn on here" }));
     await waitFor(() => expect(sent("agents_tisty_skills_take")).toHaveLength(2));
@@ -291,8 +291,8 @@ describe("connecting assistants", () => {
       skills: skillsFor({ on: true }),
       setSkills: () => {},
     });
-    await userEvent.click(screen.getByRole("button", { name: "Detail" }));
-    await userEvent.click(screen.getByRole("button", { name: "See · Tisty's skills" }));
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
+    await userEvent.click(screen.getByRole("button", { name: "Change · Tisty's skills" }));
     await userEvent.click(screen.getByRole("button", { name: "Turn off on this computer" }));
     expect(await screen.findByText(/no luck/)).toBeTruthy();
   });
@@ -421,7 +421,7 @@ describe("connecting assistants", () => {
     expect(await screen.findByText("Zed")).toBeTruthy();
   });
 
-  it("completes an assistant's hooks only after the person reads where and agrees", async () => {
+  it("turns an assistant's hooks on from the switch in its detail, and off again", async () => {
     const hooks = { on: false, at: "/home/someone/.claude/settings.json" };
     ipc.answer = (cmd) => {
       if (cmd === "wsl_distros") return Promise.resolve([]);
@@ -429,24 +429,52 @@ describe("connecting assistants", () => {
         return Promise.resolve([
           one("claude-code", { wired: true, hooks: { ...hooks, on: true } }),
         ]);
+      if (cmd === "unhook") return Promise.resolve([one("claude-code", { wired: true, hooks })]);
       return Promise.resolve([]);
     };
-    shown([one("claude-code", { wired: true, hooks }), one("codex", { wired: true })]);
+    shown([one("claude-code", { wired: true, hooks })]);
 
+    expect(screen.queryByRole("button", { name: "Complete" })).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
-    expect(screen.getAllByRole("button", { name: "Complete" })).toHaveLength(1);
-    await userEvent.click(screen.getByRole("button", { name: "Complete" }));
+    await userEvent.click(screen.getByRole("button", { name: /^claude-code/ }));
+    await userEvent.click(screen.getByRole("switch", { name: "Hooks for claude-code" }));
     expect(sent("hook")).toHaveLength(0);
-    expect(
-      screen.getByText(/Tisty will add its hooks to \/home\/someone\/.claude\/settings.json/),
-    ).toBeTruthy();
-
-    const asked = within(screen.getByRole("region", { name: "Complete claude-code" }));
-    await userEvent.click(asked.getByRole("button", { name: "Complete" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add them" }));
 
     await waitFor(() => expect(sent("hook")).toHaveLength(1));
     expect(sent("hook")[0].args.id).toBe("claude-code");
     expect(sent("wire")).toHaveLength(0);
+  });
+
+  it("does not switch the hooks on until the confirmation is accepted, and not now sends nothing", async () => {
+    ipc.answer = () => Promise.resolve([]);
+    shown([one("claude-code", { wired: true, hooks: { on: false, at: "/c/settings.json" } })]);
+
+    await userEvent.click(screen.getByRole("button", { name: /^claude-code/ }));
+    await userEvent.click(screen.getByRole("switch", { name: "Hooks for claude-code" }));
+    const asked = within(screen.getByRole("region", { name: "Add Tisty's hooks to claude-code" }));
+    expect(asked.getByText("/c/settings.json")).toBeTruthy();
+    await userEvent.click(asked.getByRole("button", { name: "Not now" }));
+
+    expect(screen.queryByRole("region", { name: "Add Tisty's hooks to claude-code" })).toBeNull();
+    expect(screen.getByRole("switch", { name: "Hooks for claude-code" })).toBeTruthy();
+    expect(sent("hook")).toHaveLength(0);
+  });
+
+  it("says what the parts are once, above the list, however many agents are joined", () => {
+    shown([
+      one("claude-code", { wired: true, hooks: { on: true, at: "/c.json" } }),
+      one("gemini-cli", { wired: true, hooks: { on: true, at: "/g.json" } }),
+    ]);
+    expect(screen.getAllByText(t("wiredPartsWhat"))).toHaveLength(1);
+    expect(screen.queryAllByText(/^Listening: the agent reads/)).toHaveLength(1);
+  });
+
+  it("says it in Spanish", () => {
+    adopt("es");
+    shown([one("claude-code", { wired: true })]);
+    expect(screen.getByText(t("wiredPartsWhat"))).toBeTruthy();
+    expect(screen.getByText(/^Escucha: el agente lee y escribe/)).toBeTruthy();
   });
 
   it("never offers hooks to an assistant that is not connected, and none to turn off on one that is", async () => {
@@ -467,7 +495,7 @@ describe("connecting assistants", () => {
 
   const added = { on: true, at: "/home/someone/settings.json" };
 
-  it("says when the newest hooks are missing and offers to complete only that agent", () => {
+  it("says when the newest hooks are missing and offers to update only that agent", () => {
     shown([
       one("gemini-cli", { wired: true, hooks: added }),
       one("copilot", { wired: true, hooks: { ...added, lacksBefore: true } }),
@@ -476,7 +504,7 @@ describe("connecting assistants", () => {
     ]);
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.getAllByText(t("hooksMissOne"))).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Complete" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Update" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Remove this one" })).toBeNull();
   });
 
@@ -567,11 +595,11 @@ describe("connecting assistants", () => {
       }),
     ]);
 
-    await userEvent.click(screen.getByRole("button", { name: "Detail" }));
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
     expect(screen.getByText("The Tisty plugin brings them")).toBeTruthy();
     expect(screen.getByText(t("wiredHooksBrought"))).toBeTruthy();
-    expect(screen.queryByRole("switch")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Complete" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: /^Hooks for/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Update" })).toBeNull();
     expect(screen.queryByText(/run twice/)).toBeNull();
   });
 
@@ -644,7 +672,13 @@ const tistySkills = (more: Record<string, unknown> = {}) => ({
 
 describe("taking Tisty out of an agent", () => {
   const hooks = { on: true, at: "/home/someone/settings.json" };
-  const remove = () => userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+  const remove = async () => {
+    const listening = () => screen.queryByRole("switch", { name: /^Listening for/ });
+    const loose = screen.queryByRole("button", { name: "Disconnect" });
+    if (loose) return userEvent.click(loose);
+    if (!listening()) await userEvent.click(screen.getByRole("button", { expanded: false }));
+    return userEvent.click(screen.getByRole("switch", { name: /^Listening for/ }));
+  };
 
   it("asks first, naming both files it writes, also when it was set up the person's own way", async () => {
     for (const more of [{ wired: true }, { apart: true, points: "npx" }]) {
@@ -695,12 +729,12 @@ describe("hooks the person runs their own way", () => {
 
   it("are said, and neither taken out nor joined by Tisty's", async () => {
     shown([one("claude-code", { wired: true, hooks })]);
-    await userEvent.click(screen.getByRole("button", { name: "Detail" }));
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
     expect(screen.getByText("Set up your own way")).toBeTruthy();
     expect(screen.getByText(t("hooksOwnWayWhy"))).toBeTruthy();
-    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("switch", { name: /^Hooks for/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Remove them" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Complete" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Update" })).toBeNull();
   });
 
   it("are said as the shadow they cast when Factory would lose hooks, and not as the plain own way", async () => {
@@ -712,7 +746,7 @@ describe("hooks the person runs their own way", () => {
       const { unmount } = shown([
         one("factory", { wired: true, hooks: { ...hooks, shadow: { ...shadow } } }),
       ]);
-      await userEvent.click(screen.getByRole("button", { name: "Detail" }));
+      await userEvent.click(screen.getByRole("button", { expanded: false }));
       expect(screen.getByText(said)).toBeTruthy();
       expect(screen.queryByText(t("hooksOwnWayWhy"))).toBeNull();
       unmount();
@@ -817,7 +851,7 @@ describe("right after connecting an agent", () => {
     expect(sent("agents_tisty_skills_take")).toHaveLength(0);
     await userEvent.click(asked.getByRole("button", { name: "Connect" }));
 
-    expect(await parts(/^Listening, skills and hooks/)).toBeTruthy();
+    expect(await parts(/^Listening · Hooks · Skills$/)).toBeTruthy();
     expect(sent("agents_tisty_skills_take")[0].args).toEqual({ on: true });
     expect(sent("wire")).toHaveLength(1);
   });
@@ -830,7 +864,7 @@ describe("right after connecting an agent", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: /^Tisty's skills/ }));
     await userEvent.click(asking().getByRole("button", { name: "Connect" }));
 
-    expect(await parts(/^Listening and hooks/)).toBeTruthy();
+    expect(await parts(/^Listening · Hooks$/)).toBeTruthy();
     expect(sent("agents_tisty_skills_take")).toHaveLength(0);
   });
 
@@ -840,7 +874,7 @@ describe("right after connecting an agent", () => {
     await userEvent.click(screen.getByRole("button", { name: "Connect to Tisty" }));
     await userEvent.click(asking().getByRole("button", { name: "Connect" }));
 
-    expect(await parts(/^Listening and hooks/)).toBeTruthy();
+    expect(await parts(/^Listening · Hooks$/)).toBeTruthy();
     expect(said.join()).toContain("no luck");
   });
 
@@ -888,6 +922,21 @@ describe("the hooks of Codex, which the person approves by hand", () => {
     expect(trust()).toBeNull();
   });
 
+  it("says it only until they ran once", () => {
+    shown([one("codex", { wired: true, hooks: { ...hooks, ran: "2026-11-20T10:00:00Z" } })]);
+    expect(trust()).toBeNull();
+  });
+
+  it("lights the amber dot of the row while they wait, and not once they ran", () => {
+    const waiting = shown([one("codex", { wired: true, hooks })]);
+    expect(waiting.container.querySelector("span.bg-hue-amber")).not.toBeNull();
+    waiting.unmount();
+    const ran = shown([
+      one("codex", { wired: true, hooks: { ...hooks, ran: "2026-11-20T10:00:00Z" } }),
+    ]);
+    expect(ran.container.querySelector("span.bg-hue-amber")).toBeNull();
+  });
+
   it("says it for Codex in a WSL distro too, and for no other assistant", () => {
     shown([one("wsl:Ubuntu:codex", { wired: true, hooks })]);
     expect(trust()).not.toBeNull();
@@ -909,28 +958,59 @@ describe("the hooks of Codex, which the person approves by hand", () => {
     expect(trustedByHand(one("codex-extra"))).toBe(false);
   });
 
-  const completed = async (id: string) => {
+  const switched = async (id: string) => {
     const tell = vi.fn();
     const now = one(id, { wired: true, hooks: { ...hooks, on: true } });
     ipc.answer = (cmd) => Promise.resolve(["hook", "unhook"].includes(cmd) ? [now] : []);
     shown([one(id, { wired: true, hooks: { ...hooks, on: false } })], { tell });
-    await userEvent.click(screen.getByRole("button", { name: "Complete" }));
-    const asked = within(screen.getByRole("region", { name: `Complete ${id}` }));
-    await userEvent.click(asked.getByRole("button", { name: "Complete" }));
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${id}`) }));
+    await userEvent.click(screen.getByRole("switch", { name: `Hooks for ${id}` }));
+    await userEvent.click(screen.getByRole("button", { name: "Add them" }));
     await waitFor(() => expect(sent("hook")).toHaveLength(1));
     return tell;
   };
 
-  it("adds the sentence to the toast when Codex's hooks are completed", async () => {
-    const tell = await completed("codex");
+  const updated = async (id: string) => {
+    const tell = vi.fn();
+    const lacking = { ...hooks, lacksBefore: true };
+    ipc.answer = (cmd) => Promise.resolve(cmd === "hook" ? [one(id, { wired: true, hooks })] : []);
+    shown([one(id, { wired: true, hooks: lacking })], { tell });
+    await userEvent.click(screen.getByRole("button", { name: "Update" }));
+    const asked = within(screen.getByRole("region", { name: `Update the hooks of ${id}` }));
+    await userEvent.click(asked.getByRole("button", { name: "Update" }));
+    await waitFor(() => expect(sent("hook")).toHaveLength(1));
+    return tell;
+  };
+
+  it("adds the sentence to the toast when Codex's hooks are switched on", async () => {
+    const tell = await switched("codex");
+
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({
+        card: "wiring",
+        text: `${t("hooksFresh")} ${t("hooksCodexTrust")}`,
+      }),
+    );
+  });
+
+  it("leaves the sentence out when another assistant's hooks are switched on", async () => {
+    const tell = await switched("antigravity");
+
+    await waitFor(() =>
+      expect(tell).toHaveBeenCalledWith({ card: "wiring", text: t("hooksFresh") }),
+    );
+  });
+
+  it("adds the sentence to the toast when Codex's hooks are updated", async () => {
+    const tell = await updated("codex");
 
     await waitFor(() =>
       expect(tell).toHaveBeenCalledWith({ card: "wiring", text: t("hooksCodexTrust") }),
     );
   });
 
-  it("leaves the sentence out when another assistant's hooks are completed", async () => {
-    const tell = await completed("antigravity");
+  it("leaves the sentence out when another assistant's hooks are updated", async () => {
+    const tell = await updated("antigravity");
 
     await waitFor(() => expect(tell).toHaveBeenCalled());
     expect(tell).not.toHaveBeenCalledWith({ card: "wiring", text: t("hooksCodexTrust") });
@@ -987,7 +1067,7 @@ describe("the agents already running in a WSL distro", () => {
 
     const first = await section();
     expect(await first.findByText("Codex")).toBeTruthy();
-    expect(first.getByText("Connected to Tisty")).toBeTruthy();
+    expect(first.getByText("Listening")).toBeTruthy();
     expect(first.queryByRole("button", { name: /^Look in/ })).toBeNull();
     expect(sent("wsl_seen")).toHaveLength(0);
 
@@ -997,9 +1077,7 @@ describe("the agents already running in a WSL distro", () => {
       />,
     );
 
-    await waitFor(async () =>
-      expect((await section()).queryByText("Connected to Tisty")).toBeNull(),
-    );
+    await waitFor(async () => expect((await section()).queryByText("Listening")).toBeNull());
     expect((await section()).getByText("Points at another Tisty")).toBeTruthy();
   });
 
@@ -1022,7 +1100,7 @@ describe("the agents already running in a WSL distro", () => {
 
     await waitFor(() => expect(lookDistros).toHaveBeenCalledTimes(1));
     expect(sent("mend")[0].args.id).toBe("wsl:Ubuntu:codex");
-    expect((await section()).getByText("Connected to Tisty")).toBeTruthy();
+    expect((await section()).getByText("Listening")).toBeTruthy();
   });
 
   it("asks the startup look to read again after an explicit look into the distro", async () => {
@@ -1132,7 +1210,7 @@ describe("an agent the Tisty plugin already connects", () => {
       tell: (word) => void told.push(JSON.stringify(word)),
     });
 
-    await userEvent.click(screen.getByRole("button", { name: "Detail" }));
+    await userEvent.click(screen.getByRole("button", { expanded: false }));
     await userEvent.click(screen.getByRole("button", { name: t("wiredForget") }));
 
     await waitFor(() => expect(sent("records_forget")).toHaveLength(1));

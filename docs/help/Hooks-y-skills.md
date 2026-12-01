@@ -14,8 +14,8 @@ Cómo conectar un agente está en [[Agentes y MCP|Agentes-y-MCP]]; una sesión l
 | **Qué hacen** | Le traen sus tareas abiertas al empezar, le devuelven un turno una vez si trabajó sin escribir en Tisty, y le preguntan una vez antes de guardar notas en un archivo propio | Le enseñan a ver dónde quedó todo, a empezar un trabajo nuevo como una tarea con sus pasos y a dejarlo listo para la próxima sesión |
 | **Qué agentes** | Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop y OpenCode | Claude Code, Cursor, Codex, GitHub Copilot, Gemini CLI, DeepSeek Harness, OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf, Devin Desktop, Kiro, Cline y Antigravity |
 | **Cómo llegan** | Con el agente, al conectarlo: un solo sí para la conexión, los hooks y las skills | El mismo sí. Valen para todo el equipo |
-| **Dónde los ves** | **Configuración › Agentes › Conectados**, en la fila del agente y su **Detalle** | Lo mismo, y su propia ficha |
-| **Cómo se detienen** | **Recordarle al empezar y al terminar cada turno**, en **Puerta**, los pausa en todos los agentes. **Desconectar** los saca de ese agente | **Apagar en este equipo**, en su ficha. Siguen en Tisty |
+| **Dónde los ves** | **Configuración › Agentes › Conectados**, en la fila del agente, que se abre con un interruptor por parte | Lo mismo, y su propia ficha |
+| **Cómo se detienen** | **Recordarle al empezar y al terminar cada turno**, en **Puerta**, los pausa en todos los agentes. El interruptor de **Hooks**, en la fila del agente, los saca de ese agente | **Apagar en este equipo**, en su ficha. Siguen en Tisty |
 | **Con el plugin de Tisty** | El plugin de Claude Code y la extensión de Gemini CLI traen los suyos, y Tisty no escribe ninguno | El plugin de Claude Code las trae |
 
 Las dos valen solo en el equipo donde las enciendes: en otro equipo lo decides allá.
@@ -31,25 +31,33 @@ Si no encontró agentes, la pregunta sale igual: con un sí, Tisty queda listo, 
 
 ## La fila de cada agente
 
-En **Configuración › Agentes › Conectados**, cada agente tiene una fila. Conectado, dice **Conectado con Tisty** y, bajo su nombre, las partes que tiene y cuándo corrieron sus hooks por última vez:
+En **Configuración › Agentes › Conectados**, arriba de la lista, se dice una sola vez qué hace cada parte: la **Escucha**, los **hooks** y las **skills**. Cada agente conectado tiene una fila de una línea, con las partes que tiene encendidas:
 
-> **Claude Code** · Escucha, skills y hooks · Último uso: 18:40
+> **Claude Code** · Escucha · Hooks · Skills
+
+La fila solo tiene color cuando te pide algo: un punto ámbar junto al nombre y, debajo, qué hacer. Por ejemplo, «Apruébalo en Codex con /hooks.», unos hooks que apuntan a otro Tisty, con **Corregir**, o unos a los que les falta el más nuevo, con **Actualizar**. Dos servidores de Tisty, o hooks que corren dos veces, se avisan en rojo. Lo demás, como un agente recién conectado que aún no tuvo una sesión, no lleva color.
+
+Al presionar la fila se abren sus tres partes, cada una con su archivo:
+
+| Parte | Qué muestra | Cómo se apaga |
+| :-- | :-- | :-- |
+| **Escucha** | Tisty como servidor MCP, el archivo donde está escrito y lo que el agente ha escrito en Tisty | Su interruptor desconecta el agente, después de mostrarte los archivos. Se quitan también sus hooks; las skills quedan en su carpeta |
+| **Hooks** | Quién los escribió y dónde, y cuándo corrieron por última vez | Su interruptor los quita solo de ese agente. Al encenderlo, te dice qué archivo va a escribir y los pone cuando aceptas |
+| **Skills** | La carpeta donde están, qué otros agentes la leen y si están encendidas | **Cambiar** abre su ficha. Se encienden o se apagan para todos los agentes de este equipo, porque una carpeta como `~/.agents/skills` la leen muchos agentes a la vez |
+
+Así, para tener todo en Claude Code y en Codex solo las skills, abre Codex y apaga **Hooks**.
+
+Bajo **Hooks**, una línea dice cuándo corrieron:
 
 | La línea dice | Qué pasa |
 | :-- | :-- |
 | **Último uso** y una hora | La última sesión que empezó en este equipo corrió los hooks de Tisty |
-| **Nunca corrió** | Sus hooks están, pero ninguna sesión los ha corrido todavía. En Codex, corren cuando los apruebas con `/hooks` |
-| **Hooks en pausa en Puerta** | **Recordarle al empezar y al terminar cada turno** está apagado |
+| **Aún sin sesiones** | Sus hooks están, pero ninguna sesión los ha corrido todavía. En Codex, corren cuando los apruebas con `/hooks`, y hasta entonces la fila te lo pide |
+| **En pausa para todos los agentes en Puerta** | **Recordarle al empezar y al terminar cada turno** está apagado |
 
-Un agente dentro de WSL no muestra último uso: sus hooks guardan su registro dentro de la distro.
+Un agente dentro de WSL no muestra último uso: sus hooks guardan su registro dentro de la distro. Cuando los hooks los trae el plugin o la extensión de Tisty, **Hooks** no tiene interruptor y lo dice: «Los trae la extensión de Tisty, así que Tisty no escribe los suyos.».
 
-**Detalle** abre las tres partes, cada una con su archivo y su estado:
-
-- **Escucha**: Tisty como servidor MCP, con el archivo donde está escrito y lo que el agente ha escrito en Tisty.
-- **Hooks**: quién los escribió y dónde, como «Tisty los escribió en `~/.claude/settings.json`.» o «Los trae la extensión de Tisty, así que Tisty no escribe los suyos.».
-- **Skills**: las carpetas donde están, con **Ver**, que abre su ficha.
-
-La fila no tiene interruptores. **Completar** aparece cuando a un agente conectado le faltan sus hooks o las skills de Tisty, y agrega lo que falta después de mostrarte los archivos. Una parte que quitaste, o que rechazaste en [Hooks y skills para tus agentes](#al-conectar-un-agente), no se vuelve a ofrecer.
+Unos hooks que apagas, o que rechazaste en [Hooks y skills para tus agentes](#al-conectar-un-agente), no se vuelven a ofrecer: se encienden con su interruptor.
 
 ## Los hooks
 
@@ -111,7 +119,7 @@ No hace falta reiniciar el agente para los hooks: los toma en su próxima sesió
 
 Al abrirse con la puerta abierta, Tisty mira los hooks que escribió en tus agentes; en Claude Code y Gemini CLI, solo después del sí de las skills o el de Agentes. Los que siguen tal como los dejó una versión anterior se ponen al día en su lugar, y una tarjeta en la barra lateral lo dice: «Tisty puso al día sus hooks en Claude Code». «Los que cambiaste a mano siguen igual.» En Codex suma «Apruébalo en Codex con /hooks.», porque Codex vuelve a preguntar después de cada cambio.
 
-Si los cambiaste, la fila dice «Le faltan los hooks más nuevos de Tisty, que le ayudan a mantener su avance al día. Complétalos para tenerlos.», y **Completar** los escribe todos otra vez como los de Tisty: un tiempo o un filtro que les cambiaste vuelve al de Tisty.
+Si los cambiaste, la fila dice «Le faltan los hooks más nuevos de Tisty, que le ayudan a mantener su avance al día. Actualízalos para tenerlos.», en ámbar, y **Actualizar** los escribe todos otra vez como los de Tisty: un tiempo o un filtro que les cambiaste vuelve al de Tisty.
 
 ### Cuando apuntan a otro Tisty
 
@@ -128,20 +136,20 @@ Los hooks guardan la ruta del Tisty que los puso. Si mueves Tisty o cambias de i
 
 ### Pausarlos o quitarlos
 
-- **Recordarle al empezar y al terminar cada turno**, en **Configuración › Agentes › Puerta**, los pausa en todos los agentes sin tocar ningún archivo. Las filas dicen entonces **Hooks en pausa en Puerta**.
+- **Recordarle al empezar y al terminar cada turno**, en **Configuración › Agentes › Puerta**, los pausa en todos los agentes sin tocar ningún archivo. **Hooks**, al abrir la fila de cada agente, dice entonces «En pausa para todos los agentes en Puerta».
 - **Quitarle la voz**, en la misma **Puerta**, cierra la puerta: con ella cerrada, los hooks también callan.
-- **Desconectar** saca de ese agente la conexión y los hooks de Tisty. Para dejar un agente con menos partes, desconéctalo y vuelve a conectarlo con **Elegir por partes**.
+- El interruptor de **Hooks**, al abrir la fila de un agente, saca solo sus hooks; el de **Escucha** saca la conexión y los hooks de Tisty.
 - Una fila que no está conectada pero conserva los hooks de Tisty dice «Tisty no está conectado, pero sus hooks siguen en …», con **Quitarlos**.
 
 ### Cuando los trae el plugin o la extensión
 
-El plugin de Tisty para Claude Code y la extensión de Tisty para Gemini CLI traen sus propios hooks, en sus propios archivos. Cuando Tisty sabe que los traen, no escribe ninguno, para que no corran dos veces, y el **Detalle** dice «Los trae el plugin de Tisty, así que Tisty no escribe los suyos.». En Gemini CLI, la extensión cuenta mientras esté instalada, activa para tu carpeta de usuario en `extension-enablement.json` y con sus hooks sin apagar en los ajustes de Gemini.
+El plugin de Tisty para Claude Code y la extensión de Tisty para Gemini CLI traen sus propios hooks, en sus propios archivos. Cuando Tisty sabe que los traen, no escribe ninguno, para que no corran dos veces, y **Hooks**, al abrir la fila, dice «Los trae el plugin de Tisty, así que Tisty no escribe los suyos.». En Gemini CLI, la extensión cuenta mientras esté instalada, activa para tu carpeta de usuario en `extension-enablement.json` y con sus hooks sin apagar en los ajustes de Gemini.
 
 Si ya tenías los de Tisty antes de instalar el plugin o la extensión, la fila te avisa: «El plugin de Tisty también los trae, así que corren dos veces. Quita estos para dejar los del plugin.», con **Quitarlos**.
 
-El plugin de Claude Code también conecta Claude Code con Tisty. Mientras está encendido, Tisty no escribe su propia entrada en `~/.claude.json`: la fila dice **Conectado con Tisty**, y el **Detalle** dice «La trae el plugin de Tisty, así que Tisty no escribe la suya.». Si están las dos, de antes, la fila avisa que Claude Code tiene dos servidores de Tisty, nombra el archivo y ofrece **Quitar la entrada de Tisty**, que la saca y deja al lado una copia que termina en `.before-tisty-last`. Dentro de una distro de WSL, Tisty no marca a Claude Code como conectado por el plugin: **Conectar** avisa que el plugin ya lo conecta y no escribe nada.
+El plugin de Claude Code también conecta Claude Code con Tisty. Mientras está encendido, Tisty no escribe su propia entrada en `~/.claude.json`: la fila lo muestra conectado, y **Escucha**, al abrirla, dice «La trae el plugin de Tisty, así que Tisty no escribe la suya.». Si están las dos, de antes, la fila avisa que Claude Code tiene dos servidores de Tisty, nombra el archivo y ofrece **Quitar la entrada de Tisty**, que la saca y deja al lado una copia que termina en `.before-tisty-last`. Dentro de una distro de WSL, Tisty no marca a Claude Code como conectado por el plugin: **Conectar** avisa que el plugin ya lo conecta y no escribe nada.
 
-Los registros del plugin y de la extensión son archivos de tu agente, así que Tisty los lee solo con un sí tuyo: el de las [skills de Tisty](#las-skills-de-tisty), el de la carpeta [[Agentes|Carpeta-AGENTS]] o tu primer clic para conectar, completar o corregir ese agente, cuya pregunta los nombra. Desde ahí los lee cada vez que mira ese agente. **Desconectar**, o **Dejar de leer el plugin** en el **Detalle**, retira ese último sí.
+Los registros del plugin y de la extensión son archivos de tu agente, así que Tisty los lee solo con un sí tuyo: el de las [skills de Tisty](#las-skills-de-tisty), el de la carpeta [[Agentes|Carpeta-AGENTS]] o tu primer clic para conectar, completar o corregir ese agente, cuya pregunta los nombra. Desde ahí los lee cada vez que mira ese agente. Apagar su **Escucha**, o **Dejar de leer el plugin** al abrir su fila, retira ese último sí.
 
 ## Tus propios hooks
 
@@ -228,7 +236,7 @@ Esto vale solo para las tres skills de Tisty. Tus propias skills de la carpeta [
 
 ### Encenderlas
 
-Llegan con el sí que conecta un agente, o con el de la bienvenida. También puedes encenderlas desde su ficha: **Ver**, en **Skills** dentro del **Detalle** de un agente, la abre.
+Llegan con el sí que conecta un agente, o con el de la bienvenida. También puedes encenderlas desde su ficha: **Cambiar**, en **Skills**, al abrir la fila de un agente, la abre.
 
 La ficha dice qué son, **Dónde van en este equipo**, con una fila por carpeta, y, plegado, **Cómo se usan**. Su sí dice qué escribe y qué lee Tisty: una carpeta por skill, los archivos que ya hay en esas carpetas para no escribir nunca sobre uno tuyo, y en Claude Code el registro de su plugin para no copiarlas dos veces. **Encender en este equipo** las escribe; tu agente las ve desde su próxima sesión. Al pie, «De Tisty 1.50.0» dice de qué versión son las que tienes.
 
@@ -245,7 +253,7 @@ La ficha dice qué son, **Dónde van en este equipo**, con una fila por carpeta,
 | **La carpeta es un enlace: se deja como está** | La carpeta, alguna de las que la contienen o un archivo suyo es un enlace simbólico o un junction. Tisty no escribe a través de él |
 | **No se puede leer: se deja como está** | Tisty no pudo leer o escribir un archivo de esa carpeta |
 
-En el **Detalle** de cada agente, **Skills** lo resume: **Al día**, **Sin poner**, **Por poner al día**, **No todas al día**, **Aquí no** o **Las trae el plugin de Tisty**, con una línea que dice por qué cuando no está todo bien.
+Al abrir la fila de cada agente, **Skills** lo resume: **Encendidas para todos los agentes**, **Apagadas para todos los agentes** o **Las trae el plugin de Tisty**, qué otros agentes leen esa carpeta y, cuando no está todo bien, **Por poner al día**, **No todas al día** o **Aquí no**, con una línea que dice por qué.
 
 Si tienes en la carpeta **Agentes** una skill tuya con el mismo nombre, como tu propia `tisty-handoff`, la tuya gana, en todos los agentes, si este equipo ya dio su sí en Agentes: «Ya tienes en Agentes una skill llamada tisty-handoff, así que la de Tisty no se agrega.».
 
@@ -262,7 +270,7 @@ Cuando actualizas Tisty, la próxima vez que lo abres escribe la versión nueva 
 
 ### En la carpeta Agentes
 
-Si usas la carpeta [[Agentes|Carpeta-AGENTS]], **Agentes › Global** muestra una fila fija bajo **De Tisty**, **Skills y hooks**, con un punto: verde cuando las dos están encendidas, amarillo cuando falta una y gris hueco cuando están apagadas. Un clic abre **Tisty en tus agentes**, un resumen de las dos partes con **Ver en Agentes**, que te lleva a **Conectados**.
+Si usas la carpeta [[Agentes|Carpeta-AGENTS]], **Agentes › Global** muestra una fila fija bajo **De Tisty**, **Skills y hooks**, con un punto: verde cuando alguna está encendida, gris hueco cuando están apagadas, y ámbar solo cuando un agente te pide algo, como aprobar sus hooks en Codex. Unos hooks puestos en algunos agentes y no en otros no son un aviso. Un clic abre **Tisty en tus agentes**, un resumen de las dos partes, como «Hooks: en 4 de 6 agentes», con lo que te pide cada agente y **Ver en Agentes**, que te lleva a **Conectados**.
 
 - **No tiene menú.** No es un documento.
 - **Traer no las trae.** Si encendiste las skills antes de abrir Agentes, sus copias aparecen como **propio de Tisty**, y nunca entran como documentos tuyos.
@@ -281,7 +289,7 @@ Si usas la carpeta [[Agentes|Carpeta-AGENTS]], **Agentes › Global** muestra un
 > **Conectar Claude Code con Tisty**
 >
 > Tisty le da a Claude Code su escucha: puede leer y escribir en tu Tisty.
-> Pone las skills de Tisty, que dicen cuándo y cómo usarlo.
+> Pone las skills de Tisty, que lo potencian para crear tareas, documentos, diarios e ideas en Tisty.
 > Y sus hooks, que ayudan a mantener el avance al día: al empezar, el agente recibe lo que dejó abierto y, al terminar, se le recuerda anotar lo hecho. Uno de ellos puede frenar una llamada para preguntarle si unas notas van en Tisty.
 >
 > Escribe en: `~/.claude.json` · `~/.claude/settings.json` · `~/.claude/skills`
@@ -301,12 +309,12 @@ Si ya tienes agentes conectados y a alguno le faltan los hooks o las skills, **C
 
 Yisset usa Codex, que conectó a Tisty hace meses, sin hooks. Hoy instala Claude Code en el mismo equipo.
 
-1. **Conecta Claude Code.** En **Configuración › Agentes › Conectados**, presiona **Conectar con Tisty** en su fila, lee las tres partes y los archivos, y presiona **Conectar**. La fila dice **Conectado con Tisty** y «Escucha, skills y hooks · Nunca corrió». Sale de Claude Code y lo abre otra vez.
+1. **Conecta Claude Code.** En **Configuración › Agentes › Conectados**, presiona **Conectar con Tisty** en su fila, lee las tres partes y los archivos, y presiona **Conectar**. La fila dice «Escucha · Hooks · Skills» y, al abrirla, **Hooks** dice «Aún sin sesiones». Sale de Claude Code y lo abre otra vez.
 2. **Le da un encargo.** Yisset le pide planear la exportación del informe mensual. El agente la anota como una tarea con cuatro pasos, y esa tarde lee el formato, marca el primer paso y deja el estado.
-3. **«¿En qué estábamos?».** Al día siguiente, al abrir la sesión, el hook le entrega a Claude Code las tareas abiertas que escribió en este equipo, y la fila ya dice «Último uso: 09:12». La frase calza con la skill `tisty-catch-up`, que le dice al agente que empiece con `workspace_catch_up` y abra la tarea en que estaba; el estado va primero, con lo decidido el día anterior.
+3. **«¿En qué estábamos?».** Al día siguiente, al abrir la sesión, el hook le entrega a Claude Code las tareas abiertas que escribió en este equipo, y **Hooks**, en su fila, ya dice «Último uso: 09:12». La frase calza con la skill `tisty-catch-up`, que le dice al agente que empiece con `workspace_catch_up` y abra la tarea en que estaba; el estado va primero, con lo decidido el día anterior.
 4. **Trabaja y marca.** Con la exportación lista, marca los dos pasos y el estado en un solo `task_edit_steps`. Si se le hubiera olvidado, el hook le habría devuelto el turno una vez, porque editó archivos sin escribir nada en Tisty.
 5. **«Deja esto listo para el próximo agente».** La skill `tisty-handoff` le pide dejarlo en la tarea, no en la conversación: el estado al día y una nota con lo que descartó, el paso siguiente y la rama.
-6. **Codex sigue.** La fila de Codex muestra **Completar**, por sus hooks. Yisset lo deja para después; Codex lee igual las skills de Tisty, porque quedaron en la carpeta compartida `~/.agents/skills`. Nombra la tarea por su título, y Codex lee el estado y la nota de Claude Code antes de seguir.
+6. **Codex sigue.** La fila de Codex dice «Escucha · Skills»: Yisset nunca le puso hooks, y los deja así; Codex lee igual las skills de Tisty, porque quedaron en la carpeta compartida `~/.agents/skills`. Nombra la tarea por su título, y Codex lee el estado y la nota de Claude Code antes de seguir.
 7. **Semanas después, el plugin.** Yisset instala el plugin de Tisty en Claude Code. Su fila avisa «El plugin de Tisty también los trae, así que corren dos veces. Quita estos para dejar los del plugin.»; presiona **Quitarlos**, y la ficha de las skills muestra bajo **Copias que sobran** lo que Tisty había dejado en `~/.claude/skills`.
 
 Lo que ve en Tisty por el camino, la fila de la tarea, su estado y **Por confirmar**, está en [[Cómo trabaja un agente|Cómo-trabaja-un-agente]].

@@ -1,6 +1,7 @@
 import { SKILLED, takesHooks } from "./agentsOffered";
 import type { TistySkills } from "./agentsSync";
 import type { Agent, Wired } from "./core";
+import { type Need, needOf } from "./wiredHooks";
 
 export interface HookLine {
   readonly id: string;
@@ -17,7 +18,7 @@ export const tistyHookLines = (agents: readonly Wired[] | null): HookLine[] =>
       on: !!(one.hooks?.on || one.hooks?.plugged),
     }));
 
-export type Dot = "on" | "partly" | "off";
+export type Dot = "on" | "asks" | "off";
 
 export interface OwnSkills {
   readonly on: boolean;
@@ -30,9 +31,16 @@ export interface OwnHooks {
   readonly muted: boolean;
 }
 
+export interface Asking {
+  readonly id: string;
+  readonly name: string;
+  readonly need: Need;
+}
+
 export interface Own {
   readonly skills: OwnSkills | null;
   readonly hooks: OwnHooks | null;
+  readonly asking: Asking[];
   readonly dot: Dot;
 }
 
@@ -68,22 +76,30 @@ function hooksOf(agents: readonly Wired[], agent: Agent | null | undefined): Own
   return { lines, adds, muted };
 }
 
-const dotOf = (skills: OwnSkills | null, hooks: OwnHooks | null): Dot => {
-  const hooksOn = hooks && !hooks.muted ? hooks.lines.filter((one) => one.on).length : 0;
-  const whole =
-    (!skills || skills.on) && (!hooks || (!hooks.muted && hooksOn === hooks.lines.length));
-  if (whole) return "on";
-  return skills?.on || hooksOn > 0 ? "partly" : "off";
+const askingOf = (agents: readonly Wired[] | null): Asking[] =>
+  (agents ?? []).flatMap((one) => {
+    const need = one.place ? undefined : needOf(one);
+    return need ? [{ id: one.id, name: one.name, need }] : [];
+  });
+
+export const hooksOn = (hooks: OwnHooks | null): number =>
+  hooks && !hooks.muted ? hooks.lines.filter((one) => one.on).length : 0;
+
+const dotOf = (skills: OwnSkills | null, hooks: OwnHooks | null, asking: Asking[]): Dot => {
+  if (asking.length > 0) return "asks";
+  return skills?.on || hooksOn(hooks) > 0 ? "on" : "off";
 };
 
 export function ownOf({ agent, agents, skills }: Seen): Own {
   const joined = here(agents);
   const taught = skillsOf(joined, skills);
   const hooks = hooksOf(joined, agent);
-  return { skills: taught, hooks, dot: dotOf(taught, hooks) };
+  const asking = askingOf(agents);
+  return { skills: taught, hooks, asking, dot: dotOf(taught, hooks, asking) };
 }
 
-export const shown = (own: Own): boolean => own.skills !== null || own.hooks !== null;
+export const shown = (own: Own): boolean =>
+  own.skills !== null || own.hooks !== null || own.asking.length > 0;
 
 export const adds = (own: Own): boolean =>
   (own.skills?.adds ?? false) || (own.hooks?.adds.length ?? 0) > 0;

@@ -3429,7 +3429,7 @@ const en = {
   hooksAsk:
     "Tisty will add its hooks to {name}. When a session starts, the agent gets the tasks it left open and what moved. After each edit and each call to Tisty, a mark is left, without reading the conversation. When a turn edited files and wrote nothing in Tisty, the turn is handed back to it once; so is a turn that pushed or merged, or left every step of its task ticked without saying it done. Before it keeps notes or a plan in a file of its own, or a task card of its own, it is asked once whether they belong in Tisty, and goes through if it insists. The rest of that file stays as it is, and you can pause them for every agent in Door.",
   hooksMissOne:
-    "It lacks Tisty's newest hooks, which help it keep its progress up to date. Complete them to have them.",
+    "It lacks Tisty's newest hooks, which help it keep its progress up to date. Update them to have them.",
   hooksCodexTrust: "Approve it in Codex with /hooks.",
   joinTitle: "Connect {name} to Tisty",
   joinTitleAll: "Connect {name} agents to Tisty",
@@ -7415,7 +7415,7 @@ const es: Catalog = {
   hooksAsk:
     "Tisty agregará sus hooks en {name}. Al empezar una sesión, el agente recibe las tareas que dejó abiertas y lo que se movió. Después de cada edición y de cada llamada a Tisty queda una marca, sin leer la conversación. Cuando un turno editó archivos y no escribió nada en Tisty, se le devuelve una vez; también uno que hizo push o merge, o que dejó todos los pasos de su tarea marcados sin decirla hecha. Antes de guardar notas o un plan en un archivo propio, o una tarjeta de tarea por su cuenta, se le pregunta una vez si van en Tisty, y pasa si insiste. El resto de ese archivo queda como está, y puedes pausarlos para todos los agentes en Puerta.",
   hooksMissOne:
-    "Le faltan los hooks más nuevos de Tisty, que le ayudan a mantener su avance al día. Complétalos para tenerlos.",
+    "Le faltan los hooks más nuevos de Tisty, que le ayudan a mantener su avance al día. Actualízalos para tenerlos.",
   hooksCodexTrust: "Apruébalo en Codex con /hooks.",
   joinTitle: "Conectar {name} con Tisty",
   joinTitleAll: "Conectar {name} agentes con Tisty",
