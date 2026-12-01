@@ -1,3 +1,10 @@
+export {
+  CALLOUT_KINDS,
+  type CalloutKind,
+  calloutOf,
+  recalled,
+  unquoted,
+} from "./callouts";
 export { default as BAR_CSS } from "./edit/bar.css?raw";
 export {
   barred,
@@ -10,6 +17,7 @@ export {
   LEADS,
   PENS,
   paragraphKeys,
+  penLit,
   retyped,
 } from "./edit/barring";
 export { aimed, caretAt, type Editing, edited, shaped, worded } from "./edit/blocking";
@@ -83,3 +91,4 @@ export {
   type Widths,
   widened,
 } from "./edit/tabling";
+export { PEN } from "./pens";

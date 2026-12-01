@@ -1,6 +1,7 @@
 import { syntaxTree } from "@codemirror/language";
 import type { ChangeSpec, EditorState } from "@codemirror/state";
 import type { EditorView, KeyBinding } from "@codemirror/view";
+import { PEN } from "../pens";
 import { pend, pending, settled } from "./pending";
 
 const CODE = new Set(["InlineCode", "FencedCode", "CodeBlock"]);
@@ -32,7 +33,6 @@ export const formless = (state: EditorState): boolean => {
   return inFormula(state, head);
 };
 
-export const PEN = /==(?=\S)((?:(?!==).)+?)(?<=\S)==(?:\{([a-z]+)\})?/u;
 export const UNDER = /(?<![\p{L}\p{N}+])\+\+(?=\S)(.+?)(?<=\S)\+\+(?![\p{L}\p{N}+])/u;
 export const NAMED = /(?<![\p{L}\p{N}])::([a-z0-9-]+)(?: ([a-z]+))?::(?![\p{L}\p{N}])/u;
 export const TAG_EDGE = String.raw`(?<![\p{L}\p{N}#/\-_.:]\p{M}*)`;
@@ -176,7 +176,23 @@ const empty = (view: EditorView, mark: string, close: string): boolean => {
   return true;
 };
 
+const hueIn = (tail: string) => /^==\{([a-z]+)\}$/.exec(tail)?.[1] ?? "yellow";
+
+export const pensAt = (state: EditorState): string[] => {
+  const { from, to } = state.selection.main;
+  return [...new Set(spans(state, "==", from, to).map((one) => hueIn(one.tail)))];
+};
+
+const unpenned = (view: EditorView): boolean => {
+  const { from, to } = view.state.selection.main;
+  const found = spans(view.state, "==", from, to);
+  if (found.length)
+    view.dispatch({ changes: found.flatMap((one) => off(one)), userEvent: "input.format" });
+  return true;
+};
+
 export const wrapped = (view: EditorView, mark: string, close = mark): boolean => {
+  if (mark === "==" && close === "") return unpenned(view);
   const { state } = view;
   const main = state.selection.main;
   if (main.empty) return empty(view, mark, close);

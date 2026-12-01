@@ -1271,6 +1271,31 @@ html.lively:not(.sheeted) .page {
   -webkit-user-select: none;
   user-select: none;
 }
+.page-callout {
+  position: absolute;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--tisty-line);
+  border-radius: 6px;
+  background: var(--tisty-sheet);
+  color: var(--tisty-soft);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.page-callout:hover,
+.page-callout:focus-visible {
+  border-color: var(--tisty-accent);
+  color: var(--tisty-ink);
+}
+.page-callout[hidden],
 .page-plus[hidden],
 .page-grip[hidden] {
   display: none;
@@ -1347,6 +1372,7 @@ html.lively:not(.sheeted) .page {
   .tag-list,
   .page-plus,
   .page-grip,
+  .page-callout,
   .page-drop,
   .page-address {
     display: none;

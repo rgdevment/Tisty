@@ -280,3 +280,50 @@ describe("the partner of an odd mark in a format or a cut", () => {
     expect(balanced("a *b\nc* d\n", { from: 0, to: 4 })).toEqual({ from: 0, to: 7 });
   });
 });
+
+describe("a highlight taken off or recoloured on the written page", () => {
+  const TEXT = "Hola ==frase=={pink} fin\n";
+  const word = TEXT.indexOf("frase");
+  const tail = TEXT.indexOf("=={pink}");
+  const PLACED =
+    `<p data-at="0-${TEXT.length - 1}">` +
+    '<span data-src="0-5">Hola </span>' +
+    `<mark data-pen="pink"><span data-src="${word}-${word + 5}">frase</span></mark>` +
+    `<span data-src="${tail + 8}-${TEXT.length - 1}"> fin</span></p>`;
+
+  const pressedOn = async (selection: [number, number] | null, close: string) => {
+    const text = opened(TEXT, PLACED, { [TEXT]: PLACED });
+    const frase = wordsOf("frase");
+    if (selection) chose([frase, selection[0]], [frase, selection[1]]);
+    else chose([frase, 2], [frase, 2]);
+    writing?.format("==", close);
+    await settled();
+    return text();
+  };
+
+  it("leaves clean text when the colour of the highlight is pressed again", async () => {
+    expect(await pressedOn([0, 5], "=={pink}")).toBe("Hola frase fin\n");
+  });
+
+  it("leaves clean text when the unpen button is pressed", async () => {
+    expect(await pressedOn([0, 5], "")).toBe("Hola frase fin\n");
+  });
+
+  it("leaves clean text for a part of the words", async () => {
+    expect(await pressedOn([1, 4], "")).toBe("Hola frase fin\n");
+  });
+
+  it("leaves clean text with the caret inside the highlight", async () => {
+    expect(await pressedOn(null, "")).toBe("Hola frase fin\n");
+  });
+
+  it("changes pink to green without leaving a pink tail", async () => {
+    const written = await pressedOn([0, 5], "=={green}");
+    expect(written).toBe("Hola ==frase=={green} fin\n");
+    expect(written).not.toContain("{pink}");
+  });
+
+  it("changes pink to yellow", async () => {
+    expect(await pressedOn([0, 5], "==")).toBe("Hola ==frase== fin\n");
+  });
+});

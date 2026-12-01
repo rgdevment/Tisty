@@ -12,6 +12,7 @@ import type { SyntaxNode } from "@lezer/common";
 import { ideaParts, isHue, saysAny } from "tisty-sheet";
 import { known, markup } from "tisty-sheet/glyphs";
 import { frontLines } from "../front";
+import { CALLOUT_ASKED } from "./calling";
 import { anchored, coded, owning, TAG_EDGE, TAG_WORD } from "./formatting";
 import { hosted } from "./hosted";
 import { waiting } from "./pending";
@@ -143,8 +144,23 @@ class Said extends WidgetType {
   toDOM(view: EditorView) {
     const one = view.dom.ownerDocument.createElement("span");
     one.className = "cm-callout-said";
-    one.textContent = view.state.facet(hosted).say(`said${this.kind}`);
+    const say = view.state.facet(hosted).say;
+    one.textContent = say(`said${this.kind}`);
+    if (this.kind === "idea") return one;
+    one.classList.add("asks");
+    one.setAttribute("role", "button");
+    one.setAttribute("aria-label", say("calloutMenu"));
+    one.title = say("calloutMenu");
+    one.addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      const at = view.posAtDOM(one);
+      view.dispatch({ selection: { anchor: view.state.doc.lineAt(at).to } });
+      view.dom.dispatchEvent(new CustomEvent(CALLOUT_ASKED));
+    });
     return one;
+  }
+  ignoreEvent() {
+    return true;
   }
 }
 

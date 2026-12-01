@@ -1,4 +1,5 @@
 import { FORMATS, pressed } from "tisty-editor/edit";
+import { CALLOUT_KINDS, type CalloutKind } from "tisty-editor/read";
 import { fill, t } from "../locales";
 import type { Choice } from "./Menu";
 import { MOVE_KEYS, PASTE_PLAIN } from "./macKeys";
@@ -15,6 +16,7 @@ export type PageMenuAsked = {
   /** Agents' files take only what they read as: words in and out, no blocks or formats. */
   readonly limited: boolean;
   readonly block: boolean;
+  readonly callout?: CalloutKind | null;
   readonly pasting: boolean;
   /** A system whose window cannot paste for the page leaves the paste to the keys, and says which. */
   readonly pasteByKeys: boolean;
@@ -100,15 +102,44 @@ const formatsOf = (asked: PageMenuAsked, acts: PageMenuActs): Choice[] =>
       }))
     : [];
 
+export const calloutChoices = (kind: CalloutKind, acted: (act: Act) => () => void): Choice[] => [
+  {
+    key: "callout-kind",
+    label: t("calloutKind"),
+    apart: true,
+    into: {
+      label: t("calloutKind"),
+      choices: CALLOUT_KINDS.map((one) => ({
+        key: `callout-${one}`,
+        label: t(`said${one}`),
+        on: one === kind,
+        onPick: acted(`callout-${one}`),
+      })),
+    },
+  },
+  { key: "callout-unquote", label: t("calloutUnquote"), onPick: acted("unquote") },
+];
+
+export const blockChoices = (callout: CalloutKind | null, acted: (act: Act) => () => void) => [
+  { key: "block-up", label: t("blockUp"), keys: `${MOVE_KEYS} ↑`, onPick: acted("up") },
+  { key: "block-down", label: t("blockDown"), keys: `${MOVE_KEYS} ↓`, onPick: acted("down") },
+  { key: "block-double", label: t("blockDouble"), onPick: acted("double") },
+  ...(callout ? calloutChoices(callout, acted) : []),
+  {
+    key: "block-drop",
+    label: t(callout ? "calloutDrop" : "blockDrop"),
+    danger: true,
+    apart: true,
+    onPick: acted("drop"),
+  },
+];
+
 const blocksOf = (asked: PageMenuAsked, acts: PageMenuActs): Choice[] => {
   if (asked.words || !asked.block || asked.limited) return [];
   const acted = (act: Act) => () => acts.blockActed(act);
   return [
     { key: "insert", label: t("insertOf"), onPick: acts.insert },
-    { key: "block-up", label: t("blockUp"), keys: `${MOVE_KEYS} ↑`, onPick: acted("up") },
-    { key: "block-down", label: t("blockDown"), keys: `${MOVE_KEYS} ↓`, onPick: acted("down") },
-    { key: "block-double", label: t("blockDouble"), onPick: acted("double") },
-    { key: "block-drop", label: t("blockDrop"), danger: true, apart: true, onPick: acted("drop") },
+    ...blockChoices(asked.callout ?? null, acted),
   ];
 };
 

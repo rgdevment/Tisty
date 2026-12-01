@@ -1,0 +1,46 @@
+import { syntaxTree } from "@codemirror/language";
+import type { EditorState } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+import { type CalloutKind, calloutOf, recalled, unquoted } from "../callouts";
+
+export type CalloutAct = CalloutKind | "unquote" | "drop";
+
+export const CALLOUT_ASKED = "tisty-callout";
+
+const quoteAt = (state: EditorState, at: number) => {
+  let found: { from: number; to: number } | null = null;
+  for (const side of [1, -1] as const) {
+    for (let one = syntaxTree(state).resolveInner(at, side); one.parent; one = one.parent)
+      if (one.name === "Blockquote") found = { from: one.from, to: one.to };
+    if (found) return found;
+  }
+  return null;
+};
+
+export const calloutAt = (state: EditorState) => {
+  const quote = quoteAt(state, state.selection.main.head);
+  if (!quote) return null;
+  const from = state.doc.lineAt(quote.from).from;
+  const kind = calloutOf(state.sliceDoc(from, quote.to));
+  return kind ? { from, to: quote.to, kind } : null;
+};
+
+const dropped = (state: EditorState, from: number, to: number) => {
+  const after = /^\r?\n(?:[ \t]*\r?\n)?/.exec(state.sliceDoc(to, to + 4))?.[0] ?? "";
+  return { from, to: to + after.length, insert: "" };
+};
+
+export const calloutActed = (view: EditorView, act: CalloutAct): boolean => {
+  const here = calloutAt(view.state);
+  if (!here) return false;
+  const said = view.state.sliceDoc(here.from, here.to);
+  const next = act === "drop" ? "" : act === "unquote" ? unquoted(said) : recalled(said, act);
+  if (next === null || next === said) return false;
+  const changes =
+    act === "drop"
+      ? dropped(view.state, here.from, here.to)
+      : { from: here.from, to: here.to, insert: next };
+  view.dispatch({ changes, selection: { anchor: here.from }, userEvent: "input.callout" });
+  view.focus();
+  return true;
+};

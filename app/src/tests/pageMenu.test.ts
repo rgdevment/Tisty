@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { t } from "../locales";
-import { type PageMenuActs, type PageMenuAsked, pageChoices, pasteHeard } from "../ui/pageMenu";
+import {
+  blockChoices,
+  calloutChoices,
+  type PageMenuActs,
+  type PageMenuAsked,
+  pageChoices,
+  pasteHeard,
+} from "../ui/pageMenu";
 
 const asking = (more: Partial<PageMenuAsked> = {}): PageMenuAsked => ({
   words: null,
@@ -216,5 +223,89 @@ describe("a paste asked of the window", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("the block rows of the menu with a callout", () => {
+  const recorded = () => {
+    const calls: string[] = [];
+    return { calls, acted: (act: string) => () => calls.push(act) };
+  };
+
+  it("offers move, double and delete without a callout", () => {
+    const { acted } = recorded();
+    const rows = blockChoices(null, acted);
+    expect(rows.map((one) => one.key)).toEqual([
+      "block-up",
+      "block-down",
+      "block-double",
+      "block-drop",
+    ]);
+    expect(rows[3].label).toBe(t("blockDrop"));
+  });
+
+  it("adds the kind and the unquote rows and renames the delete row with one", () => {
+    const { acted } = recorded();
+    const rows = blockChoices("tip", acted);
+    expect(rows.map((one) => one.key)).toEqual([
+      "block-up",
+      "block-down",
+      "block-double",
+      "callout-kind",
+      "callout-unquote",
+      "block-drop",
+    ]);
+    expect(rows[5]).toMatchObject({ label: t("calloutDrop"), danger: true });
+  });
+
+  it("marks the kind the callout has in the submenu and acts for each", () => {
+    const { calls, acted } = recorded();
+    const rows = calloutChoices("warning", acted);
+    const kinds = rows[0].into?.choices ?? [];
+    expect(kinds.map((one) => one.key)).toEqual([
+      "callout-note",
+      "callout-tip",
+      "callout-important",
+      "callout-warning",
+      "callout-caution",
+    ]);
+    expect(kinds.filter((one) => one.on).map((one) => one.key)).toEqual(["callout-warning"]);
+    kinds[1].onPick?.();
+    rows[1].onPick?.();
+    expect(calls).toEqual(["callout-tip", "unquote"]);
+  });
+
+  it("puts them in the page menu only for a block with a callout", () => {
+    const plain = pageChoices(asking({ block: true }), acting()).map((one) => one.key);
+    expect(plain).toEqual(["insert", "block-up", "block-down", "block-double", "block-drop"]);
+    const called = pageChoices(asking({ block: true, callout: "note" }), acting());
+    expect(called.map((one) => one.key)).toEqual([
+      "insert",
+      "block-up",
+      "block-down",
+      "block-double",
+      "callout-kind",
+      "callout-unquote",
+      "block-drop",
+    ]);
+  });
+
+  it("sends the page menu callout rows through the block action", () => {
+    const acts = acting();
+    const asked = asking({ block: true, callout: "note" });
+    pick("callout-unquote", asked, acts);
+    pageChoices(asked, acts)
+      .find((one) => one.key === "callout-kind")
+      ?.into?.choices.find((one) => one.key === "callout-caution")
+      ?.onPick?.();
+    expect(acts.blockActed).toHaveBeenNthCalledWith(1, "unquote");
+    expect(acts.blockActed).toHaveBeenNthCalledWith(2, "callout-caution");
+  });
+
+  it("offers no block rows with a chosen word or on a limited page", () => {
+    expect(keysOf(asking({ block: true, callout: "note", words: "x" }))).not.toContain(
+      "callout-kind",
+    );
+    expect(keysOf(asking({ block: true, callout: "note", limited: true }))).toEqual([]);
   });
 });

@@ -17,6 +17,7 @@ import {
   formatButtons,
   MARKED_FOR,
   markLately,
+  penLit,
   pressed,
   putBlock,
   stagesIn,
@@ -59,11 +60,12 @@ import type { CardsShown } from "./liveCards";
 import { livelyChoices } from "./livelyMenu";
 import { LivelyBelow, TitleRow, useFrameScroll, type Viewing } from "./liveSheet";
 import Menu, { type Choice } from "./Menu";
-import { MOVE_KEYS, onMac, onWindows, PASTE_PLAIN } from "./macKeys";
+import { onMac, onWindows, PASTE_PLAIN } from "./macKeys";
 import { mended as mendedText } from "./mending";
 import Page from "./Page";
+import { calloutIn } from "./pageCallouts";
 import { seatedNow } from "./pageLate";
-import { pageChoices, pasteHeard } from "./pageMenu";
+import { blockChoices, pageChoices, pasteHeard } from "./pageMenu";
 import type { Act } from "./pageMoving";
 import { placedAt, placeOf } from "./pagePlaces";
 import type { Seat } from "./pageWriter";
@@ -92,7 +94,7 @@ import { useTables } from "./tableSheet";
 import { darkNow } from "./theming";
 import { usePictures } from "./usePictures";
 
-const BAR = { buttons: formatButtons, css: BAR_CSS };
+const BAR = { buttons: formatButtons, css: BAR_CSS, lit: penLit };
 
 type Props = {
   readonly file?: string;
@@ -775,12 +777,7 @@ export default function Sheet(props: Readonly<Props>) {
           if (!picked) stoodAgain(stood);
         }),
       label: t("blocksOf"),
-      choices: [
-        { key: "up", label: t("blockUp"), keys: `${MOVE_KEYS} ↑`, onPick: act("up") },
-        { key: "down", label: t("blockDown"), keys: `${MOVE_KEYS} ↓`, onPick: act("down") },
-        { key: "double", label: t("blockDouble"), onPick: act("double") },
-        { key: "drop", label: t("blockDrop"), danger: true, apart: true, onPick: act("drop") },
-      ],
+      choices: blockChoices(calloutIn(top), act),
     });
   };
 
@@ -830,6 +827,7 @@ export default function Sheet(props: Readonly<Props>) {
             formattable: writer.formattable(),
             limited: Boolean(props.agent),
             block: block !== null,
+            callout: block ? calloutIn(block.element) : null,
             pasting: true,
             pasteByKeys: !onMac && !onWindows,
           },

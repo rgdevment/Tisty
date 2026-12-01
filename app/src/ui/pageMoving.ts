@@ -1,4 +1,4 @@
-import { charsAt } from "tisty-editor/read";
+import { type CalloutKind, charsAt, recalled, unquoted } from "tisty-editor/read";
 import type { Anchor } from "./dressing";
 import { pastFeeds } from "./pageEdits";
 import { scrolledAround } from "./pageNodes";
@@ -13,7 +13,7 @@ export type Moved = {
   readonly was: number;
   readonly size: number;
 };
-export type Act = "up" | "down" | "double" | "drop";
+export type Act = "up" | "down" | "double" | "drop" | "unquote" | `callout-${CalloutKind}`;
 
 const spanOf = (one: Element) => placeOf(one);
 const level = (one: Element) => Number(/^H([1-6])$/.exec(one.tagName)?.[1] ?? 0);
@@ -121,6 +121,16 @@ export const acted = (
   }
   const said = body.slice(unit.from, unit.to).replace(/[\r\n]+$/, "");
   const end = unit.from + said.length;
+  if (act === "unquote" || act.startsWith("callout-")) {
+    const next = act === "unquote" ? unquoted(said) : recalled(said, act.slice(8) as CalloutKind);
+    if (next === null || next === said) return null;
+    return {
+      text: `${body.slice(0, unit.from)}${next}${body.slice(end)}`,
+      caret: unit.from,
+      was: unit.from,
+      size: act === "unquote" ? 0 : next.length,
+    };
+  }
   if (act === "double")
     return {
       text: `${body.slice(0, end)}\n\n${said}${body.slice(end)}`,

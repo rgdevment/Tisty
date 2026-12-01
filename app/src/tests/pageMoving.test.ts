@@ -182,3 +182,42 @@ describe("how fast a held block scrolls the page", () => {
     expect(edgeRoll(5000, 0, 600)).toBe(18);
   });
 });
+
+describe("a callout changed on the page written in place", () => {
+  const NOTE = "Intro.\n\n> [!NOTE]\n> hola\n\nFin.\n";
+  const start = NOTE.indexOf("> [!NOTE]");
+  const stop = start + "> [!NOTE]\n> hola".length;
+  const fin = NOTE.indexOf("Fin.");
+  const drawn = (kind = "note") => {
+    document.body.innerHTML =
+      `<article class="page"><p data-at="0-6">Intro.</p>` +
+      `<blockquote data-callout="${kind}" data-at="${start}-${stop}"><p>hola</p></blockquote>` +
+      `<p data-at="${fin}-${fin + 4}">Fin.</p></article>`;
+    return topsOf(document.querySelector(".page") as Element);
+  };
+
+  it("takes the callout off and leaves its text with the caret at its start", () => {
+    const moved = acted(NOTE, drawn(), 1, "unquote");
+    expect(moved?.text).toBe("Intro.\n\nhola\n\nFin.\n");
+    expect(moved).toMatchObject({ caret: start, was: start, size: 0 });
+  });
+
+  it("changes the kind and keeps the rest of the block", () => {
+    const moved = acted(NOTE, drawn(), 1, "callout-warning");
+    expect(moved?.text).toBe("Intro.\n\n> [!WARNING]\n> hola\n\nFin.\n");
+    expect(moved).toMatchObject({ caret: start, was: start, size: "> [!WARNING]\n> hola".length });
+  });
+
+  it("does nothing when the kind is the one it has", () => {
+    expect(acted(NOTE, drawn(), 1, "callout-note")).toBeNull();
+  });
+
+  it("does nothing on a block that is no callout", () => {
+    expect(acted(NOTE, drawn(), 0, "unquote")).toBeNull();
+    expect(acted(NOTE, drawn(), 0, "callout-tip")).toBeNull();
+  });
+
+  it("deletes the whole callout with drop", () => {
+    expect(acted(NOTE, drawn(), 1, "drop")?.text).toBe("Intro.\n\nFin.\n");
+  });
+});

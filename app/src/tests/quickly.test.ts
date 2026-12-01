@@ -1,4 +1,4 @@
-import { formatButtons } from "tisty-editor/edit";
+import { formatButtons, penLit } from "tisty-editor/edit";
 import { describe, expect, it, vi } from "vitest";
 import { picked, quickly } from "../ui/quickly";
 
@@ -104,5 +104,77 @@ describe("words picked on the drawn page", () => {
     expect(onMenu).toHaveBeenLastCalledWith(
       expect.objectContaining({ writing: true, block: null }),
     );
+  });
+});
+
+describe("the bar over words that are highlighted", () => {
+  const shown = async (html: string, pick: (drawn: Document) => void) => {
+    const drawn = page(html);
+    quickly(drawn, () => ({
+      bar: { buttons: formatButtons, css: "", lit: penLit },
+      onFormat: vi.fn(),
+    }));
+    pick(drawn);
+    drawn.dispatchEvent(new MouseEvent("mouseup"));
+    await new Promise((done) => setTimeout(done, 0));
+    const bar = drawn.querySelector<HTMLElement>(".quick-bar") as HTMLElement;
+    const pens = [...bar.querySelectorAll<HTMLElement>(".cm-bar-pen:not(.cm-pen-none)")].map(
+      (one) => (one.parentElement as HTMLElement).getAttribute("aria-pressed"),
+    );
+    return { bar, pens, unpen: bar.querySelector<HTMLElement>(".cm-bar-unpen") as HTMLElement };
+  };
+
+  const HTML = '<p data-at="0-30">Una <mark data-pen="green">frase verde</mark> y otra</p>';
+  const inMark = (drawn: Document) =>
+    choose(drawn, drawn.querySelector("mark")?.firstChild as Node, 0, 5);
+  const outside = (drawn: Document) =>
+    choose(drawn, drawn.querySelector("p")?.firstChild as Node, 0, 3);
+
+  it("presses the green button and shows the unpen button over a green mark", async () => {
+    const one = await shown(HTML, inMark);
+    expect(one.bar.hidden).toBe(false);
+    expect(one.pens).toEqual(["false", "true", "false", "false"]);
+    expect(one.unpen.hidden).toBe(false);
+  });
+
+  it("hides the unpen button and presses nothing outside a mark", async () => {
+    const one = await shown(HTML, outside);
+    expect(one.bar.hidden).toBe(false);
+    expect(one.pens).toEqual(["false", "false", "false", "false"]);
+    expect(one.unpen.hidden).toBe(true);
+  });
+
+  it("reads a mark with no colour as yellow", async () => {
+    const one = await shown('<p data-at="0-20">Una <mark>frase</mark> y</p>', (drawn) =>
+      choose(drawn, drawn.querySelector("mark")?.firstChild as Node, 0, 3),
+    );
+    expect(one.pens).toEqual(["true", "false", "false", "false"]);
+  });
+
+  it("presses no colour when the selection holds two", async () => {
+    const one = await shown(
+      '<p data-at="0-40"><mark data-pen="green">uno</mark> y <mark data-pen="pink">dos</mark></p>',
+      (drawn) => {
+        const [a, b] = Array.from(drawn.querySelectorAll("mark"));
+        const range = drawn.createRange();
+        range.setStart(a.firstChild as Node, 0);
+        range.setEnd(b.firstChild as Node, 3);
+        drawn.getSelection()?.removeAllRanges();
+        drawn.getSelection()?.addRange(range);
+      },
+    );
+    expect(one.pens).toEqual(["false", "false", "false", "false"]);
+    expect(one.unpen.hidden).toBe(false);
+  });
+
+  it("asks for the empty close when the unpen button is pressed", async () => {
+    const drawn = page(HTML);
+    const onFormat = vi.fn();
+    quickly(drawn, () => ({ bar: { buttons: formatButtons, css: "", lit: penLit }, onFormat }));
+    inMark(drawn);
+    drawn.dispatchEvent(new MouseEvent("mouseup"));
+    await new Promise((done) => setTimeout(done, 0));
+    drawn.querySelector<HTMLElement>(".cm-bar-unpen")?.click();
+    expect(onFormat).toHaveBeenCalledWith(expect.objectContaining({ open: "==", close: "" }));
   });
 });

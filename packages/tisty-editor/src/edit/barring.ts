@@ -3,8 +3,10 @@ import { syntaxTree } from "@codemirror/language";
 import { EditorSelection, type EditorState, type Line } from "@codemirror/state";
 import type { EditorView, KeyBinding } from "@codemirror/view";
 import { markup } from "tisty-sheet/glyphs";
+import { CALLOUT_KINDS } from "../callouts";
 import { frontLines } from "../front";
-import { coded, formless, wrapped } from "./formatting";
+import { CALLOUT_ASKED, type CalloutAct, calloutActed, calloutAt } from "./calling";
+import { coded, formless, pensAt, wrapped } from "./formatting";
 import { type EditWord, type Hosted, hosted } from "./hosted";
 import { outOfPairs } from "./pairing";
 import { pending } from "./pending";
@@ -300,10 +302,28 @@ export const formatButtons = (
   }),
   pens: PENS.map(([hue, said, close]) => {
     const one = buttonIn(page, "cm-bar-button", say(said), () => pick("==", close));
+    one.setAttribute("aria-pressed", "false");
     one.append(madeIn(page, "span", `cm-bar-pen cm-pen-${hue}`));
     return one;
   }),
+  unpen: (() => {
+    const one = buttonIn(page, "cm-bar-button cm-bar-unpen", say("penOff"), () => pick("==", ""));
+    one.append(madeIn(page, "span", "cm-bar-pen cm-pen-none"));
+    one.hidden = true;
+    return one;
+  })(),
 });
+
+export const penLit = (
+  pens: readonly HTMLElement[],
+  unpen: HTMLElement,
+  hues: readonly string[],
+) => {
+  pens.forEach((one, at) => {
+    one.setAttribute("aria-pressed", String(hues.length === 1 && hues[0] === PENS[at][0]));
+  });
+  unpen.hidden = hues.length === 0;
+};
 
 export const barred = (
   view: EditorView,
@@ -348,6 +368,37 @@ export const barred = (
     one.setAttribute("role", "menuitem");
     menu.append(one);
   }
+  const calling = made("div", "cm-bar-callouts");
+  const calledItem = (label: string, act: CalloutAct) => {
+    const one = button(
+      "cm-bar-item",
+      label,
+      () => {
+        menu.hidden = true;
+        calloutActed(view, act);
+      },
+      label,
+    );
+    one.setAttribute("role", act === "unquote" || act === "drop" ? "menuitem" : "menuitemradio");
+    one.dataset.act = act;
+    return one;
+  };
+  calling.append(
+    made("span", "cm-bar-menu-said", say("calloutKind")),
+    ...CALLOUT_KINDS.map((one) => calledItem(say(`said${one}`), one)),
+    calledItem(say("calloutUnquote"), "unquote"),
+    calledItem(say("calloutDrop"), "drop"),
+  );
+  calling.hidden = true;
+  menu.append(calling);
+  view.dom.addEventListener(CALLOUT_ASKED, () => {
+    closeCompletion(view);
+    keptOpen = true;
+    folding();
+    table.hidden = true;
+    types.hidden = true;
+    menu.hidden = false;
+  });
   // Inside a table the kind of block is fixed; what it offers instead is the table's own shape.
   const table = made("div", "cm-bar-menu");
   table.setAttribute("role", "menu");
@@ -410,7 +461,9 @@ export const barred = (
   const kinds = made("span", "cm-bar-kinds");
   kinds.append(kind, menu, table, types);
 
-  const { formats, pens } = formatButtons(page, say, (open, close) => wrapped(view, open, close));
+  const { formats, pens, unpen } = formatButtons(page, say, (open, close) =>
+    wrapped(view, open, close),
+  );
   const slash = button(
     "cm-bar-button cm-bar-more",
     `${say("insertLabel")} (${pressed("/")})`,
@@ -510,7 +563,7 @@ export const barred = (
     bar.append(grip);
   }
   bar.append(kinds, made("span", "cm-bar-sep"), ...formats);
-  bar.append(made("span", "cm-bar-sep"), ...pens, made("span", "cm-bar-sep"));
+  bar.append(made("span", "cm-bar-sep"), ...pens, unpen, made("span", "cm-bar-sep"));
   if (tableIt) bar.append(tableIt);
   if (wide) bar.append(wide);
   bar.append(marks, ...(diagram ? [diagram] : []), slash, fold);
@@ -540,8 +593,18 @@ export const barred = (
     if (!chosen && !tabled) shutOver = false;
     folding();
     if (tableIt) tableIt.hidden = tabled;
-    kindSaid.textContent = tabled ? say("table") : say(kindOf(current.state.doc.lineAt(head).text));
+    const called = tabled ? null : calloutAt(current.state);
+    calling.hidden = !called;
+    for (const one of calling.querySelectorAll<HTMLElement>("[data-act]"))
+      if (one.getAttribute("role") === "menuitemradio")
+        one.setAttribute("aria-checked", String(one.dataset.act === called?.kind));
+    kindSaid.textContent = tabled
+      ? say("table")
+      : called
+        ? say(`said${called.kind}`)
+        : say(kindOf(current.state.doc.lineAt(head).text));
     marking(current.state);
+    penLit(pens, unpen, pensAt(current.state));
     menu.hidden = true;
     table.hidden = true;
   };
