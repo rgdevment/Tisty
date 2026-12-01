@@ -78,9 +78,18 @@ pub fn shipped() -> Vec<Bundled> {
 pub fn taught(skill: &str) -> Option<&'static str> {
     let name = format!("{skill}/SKILL.md");
     let (_, text) = SHIPPED.iter().find(|(one, _)| *one == name)?;
-    let after = text.strip_prefix("---\n")?;
-    let (_, body) = after.split_once("\n---\n")?;
-    Some(body.trim_start_matches('\n'))
+    body_of(text)
+}
+
+fn body_of(text: &str) -> Option<&str> {
+    let rest = text
+        .strip_prefix("---")?
+        .trim_start_matches('\r')
+        .strip_prefix('\n')?;
+    let (close, _) = rest
+        .match_indices("\n---")
+        .find(|(at, _)| matches!(rest[at + 4..].chars().next(), Some('\n' | '\r')))?;
+    Some(rest[close + 4..].trim_start_matches(['\r', '\n']))
 }
 
 pub fn shipped_skills() -> BTreeSet<String> {

@@ -15,10 +15,10 @@ Here you read a document, and this conversation for what the person said about i
 
 - Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
-- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.
+- When you tell the person about a task or a document in Tisty, made, changed or only read, give each as a link to open it: the `link_for_the_person` its answer brought, as it came, `[Its title](tisty://task?id=…)`; when the answer brought none, build it from the id it gave, `[Its title](tisty://task?id=<id>)` or `[Its title](tisty://doc?id=<id>)`. Never a bare id, nor a title with no link.
 - Here the headings this pass adds, its fixed phrases and its «Historial» line go in the document's language; the diagnosis and the chat, in the person's.
 - Keep the document's own words: reorder, fold and cut, never rephrase a claim. Filler may be cut: a sentence that carries no fact, decision or reason («esto lo dije yo y quedó claro»), one that says again what another line says, or a lead-in that only announced a patch («Actualización del diseño:») once its content sits in its section. The diagnosis and the history count it.
-- Add no claim, number or decision the document did not have. Two fixed phrases are yours: «Según Tisty: "<task>" se cerró el <date>.» where Tisty corrects a line, and «Sin confirmar (dato del <date>): …» for a fact only read, «(sin fecha en el documento)» when it gives none. Ask about that fact too.
+- Add no claim, number or decision the document did not have. Two fixed phrases are yours, each in Spanish or its equivalent in the language being written: «Según Tisty: "<task>" se cerró el <date>.» where Tisty corrects a line, and «Sin confirmar (dato del <date>): …» for a fact only read, «(sin fecha en el documento)» when it gives none. In English: «According to Tisty: "<task>" was closed on <date>.», «Unconfirmed (as of <date>): …», «(no date in the document)». Ask about that fact too.
 - A secret the document already carries has its number in the diagnosis: where, never its value. Agreed, the body writes it `[redacted]` and the history says so; not agreed, you do not compact.
 - Leave out of the body only what moved somewhere else first, by name, and the filler the history counts.
 - You are done when the person can tell in one minute what holds today, what was decided and what moved where.
@@ -44,20 +44,20 @@ What to look for, in the document and its pages:
 ## Steps
 
 1. **Check it is yours to compact.** With no document named, ask which; with several alike, ask. A task's page, the diary, the Ideas sheet, a document in AGENTS and a log kept by date are left as they are: say so and stop. A definition («X: definición») keeps its TL;DR, its sections of prose, its Open questions and its Notes: you compact inside each. An older one that has a Decisions table keeps it, never as a list, and one without it gains none. An older one kept as an index and four pages stays in pages, and is gathered into one document only when the diagnosis proposed it and the person agreed to that number.
-2. **Read it all.** Its card first (`workspace_read`, `view: "card"`): the outline, its `print`, its `chars` and `lines`, and what `repeated`, `alike`, `dead` and `mislabeled` say. Then its content and every page you will touch. A page you did not read is left as it is, and you say so.
+2. **Read it all.** Its card first (`workspace_read`, `doc`, `view: "card"`): the outline, its `print`, its `chars` and `lines`, and what `repeated`, `alike`, `dead` and `mislabeled` say. Then its content and every page you will touch. A page you did not read is left as it is, and you say so.
 3. **Give the diagnosis and wait.** Numbered, changing nothing (template A): what is stale, doubled, replaced, out of place or filler, what you would move where and leave. The question about a document alike goes apart, after the list: «¿Hago del 1 al N?» does not cover it. Do only the numbers they agree to.
-4. **Move before you fold.** What leaves the body goes first to where it belongs (`doc_edit` with `mode: "append"`, or `task_note`), and only then is its page marked: `doc_annotate` (`action: "flag"`), `moved` with `instead`, one call per reason and destination.
-5. **Compact in one write.** `doc_edit` (`mode: "compact"`, `person_asked: true`, and the `print` step 2 gave), whole, in the shape of template B, made with what the document already says. If Tisty refuses it because the document changed, read it again before you write.
+4. **Move before you fold.** What leaves the body goes first to where it belongs (`doc_edit` with `doc`, `mode: "append"` and `content`, or `task_note`), and only then is its page marked: `doc_annotate` (`action: "flag"`), `moved` with `instead`, one call per reason and destination.
+5. **Compact in one write.** `doc_edit` (`doc`, `mode: "compact"`, `person_asked: true`, the `print` step 2 gave, and `content`), whole, in the shape of template B, made with what the document already says. If Tisty refuses it because the document changed, read it again before you write.
 6. **Measure, then say what moved where,** each document and task by its link. The size is the card's `chars` and `lines`, read again now, against those of step 2: never a figure the document or anyone states. Folded text is still in the body and counts. Say «más corto» only when `chars` went down; else «no salió más corto», why, and what else could be folded. Then how to undo it: one click in Tisty's window, or asking you to restore it.
 
 ## What it leaves
 
 ### A. The diagnosis, in the chat
 
-This is the Spanish one. A number with nothing to say is left out.
+This is the Spanish one. In English: Stale, Doubled, Replaced, Out of place, Page, Dead link, Filler, Spattered, Secret in sight, Unconfirmed; «Stays as it is: …. Shall I do 1 to 10?»; «Apart: …». A number with nothing to say is left out.
 
 ```markdown
-Leí «<title>» y sus <n> páginas. Esto veo y esto haría:
+Leí [<title>](tisty://doc?id=<id>) y sus <n> páginas. Esto veo y esto haría:
 
 1. **Viejo:** <what, and what Tisty says instead>.
 2. **Doblado:** <what is twice, and which stays>.
@@ -72,12 +72,12 @@ Leí «<title>» y sus <n> páginas. Esto veo y esto haría:
 
 Se queda como está: <what you leave, and why>. ¿Hago del 1 al 10?
 
-Aparte: «<title>» se parece a este. ¿Es el mismo tema?
+Aparte: [<title>](tisty://doc?id=<id>) se parece a este. ¿Es el mismo tema?
 ```
 
 ### B. The compacted document
 
-It keeps the headings the document had; these seven parts are the order they come in. It reads straight through: what holds today first, in the document's own paragraphs, and everything old or seldom read after it. These are the Spanish forms.
+It keeps the headings the document had; these seven parts are the order they come in. It reads straight through: what holds today first, in the document's own paragraphs, and everything old or seldom read after it. These are the Spanish forms. In English: Decisions in force, Loose ends, Pages, Earlier versions, History; «no date», «Fell on <date>.», «Compacted at <the person>'s request: …».
 
 ````markdown
 ---
@@ -159,12 +159,12 @@ And the history names the pass:
 
 ## Named failures
 
-- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.
+- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.
 - **The spattered document.** A short text, a table, a text, a table, a note, a fold. The tell: read straight through it loses the thread, or two special blocks touch.
 - **The extra box.** A table, a callout, a fold or a note where a sentence was enough. The tell: a table that compares nothing, or a box whose content fits in a line.
 - **The rewrite.** The person's sentences came back as yours. The tell: a paragraph that is neither in the old body nor one of the two fixed phrases.
 - **The silent cut.** Something left the body and is nowhere. The tell: the history does not name it or count it.
-- **The fresh fact.** An old number stated as true today. The tell: no «Sin confirmar» beside it.
+- **The fresh fact.** An old number stated as true today. The tell: no «Sin confirmar», or its equivalent in the language being written, beside it.
 - **The eager pass.** Writing before their word, or beyond the numbers they agreed to. The tell: a change with no number in the diagnosis.
 - **The flattened definition.** Its sections merged, an older one's Decisions table turned into a list, or an old plan's pages gathered without their word. The tell: a «Decisiones» table gone that was there, or fewer pages than before with no number for it in the diagnosis.
 - **The reorder.** Nothing cut, only moved or folded, and called shorter. The tell: a size that is not the card's, or `chars` that did not go down.

@@ -82,9 +82,9 @@ const LANGUAGE_BULLET: &str = "- Write in the language of what you write on: wha
 
 const SECRETS_BULLET: &str = "- A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.";
 
-const LINK_BULLET: &str = "- When you tell the person what you made or changed in Tisty, name each task and document by the `link_for_the_person` its answer brought, as it came: `[Its title](tisty://task?id=…)`. Never a bare id, nor a title with no link; when an answer brought none, its title and its list or folder.";
+const LINK_BULLET: &str = "- When you tell the person about a task or a document in Tisty, made, changed or only read, give each as a link to open it: the `link_for_the_person` its answer brought, as it came, `[Its title](tisty://task?id=…)`; when the answer brought none, build it from the id it gave, `[Its title](tisty://task?id=<id>)` or `[Its title](tisty://doc?id=<id>)`. Never a bare id, nor a title with no link.";
 
-const UNLINKED_NOTICE: &str = "- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title in quotes where an answer gave `link_for_the_person`.";
+const UNLINKED_NOTICE: &str = "- **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.";
 
 const OFFLINE_HELP: &str = "Tisty's help tells how with no network (F1, or Help in the sidebar, page \"Agents and MCP\", «Agentes y MCP»), and Tisty connects this agent in Settings › Agents. If every call is refused, the person opens Tisty's door again there.";
 
@@ -107,4 +107,43 @@ fn a_skill_is_taught_without_its_frontmatter() {
         assert!(body.starts_with("# Tisty "), "{skill}");
     }
     assert_eq!(taught("nope"), None);
+}
+
+const SAMPLE: &str =
+    "---\nname: tisty-x\ndescription: one\n---\n\n# Tisty x\n\nline one\nline two\n";
+
+#[test]
+fn the_body_is_the_same_with_lf_and_with_crlf() {
+    let crlf = SAMPLE.replace('\n', "\r\n");
+    let lf_body = body_of(SAMPLE).expect("lf");
+    let crlf_body = body_of(&crlf).expect("crlf");
+    assert!(lf_body.starts_with("# Tisty x"));
+    assert!(crlf_body.starts_with("# Tisty x"));
+    assert_eq!(crlf_body.replace('\r', ""), lf_body);
+}
+
+#[test]
+fn a_text_without_frontmatter_has_no_body() {
+    assert_eq!(body_of("# Tisty x\n\nline\n"), None);
+    assert_eq!(body_of("---\nname: x\nno closing line\n"), None);
+    assert_eq!(body_of(""), None);
+}
+
+#[test]
+fn a_dashed_line_inside_the_body_does_not_cut_it() {
+    for text in [
+        "---\nname: x\n---\n\n# Tisty x\n\nabove\n---\nbelow\n".to_string(),
+        "---\r\nname: x\r\n---\r\n\r\n# Tisty x\r\n\r\nabove\r\n---\r\nbelow\r\n".to_string(),
+    ] {
+        let body = body_of(&text).expect("body");
+        assert!(body.starts_with("# Tisty x"));
+        assert!(body.contains("above"));
+        assert!(body.contains("below"));
+    }
+}
+
+#[test]
+fn a_dashed_word_in_the_frontmatter_does_not_close_it() {
+    let text = "---\nname: x\n---not-a-close\n---\n\n# Tisty x\n";
+    assert_eq!(body_of(text), Some("# Tisty x\n"));
 }
