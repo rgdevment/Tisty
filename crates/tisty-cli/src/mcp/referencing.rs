@@ -7,6 +7,7 @@ use tisty_core::{Paths, State};
 use tisty_markdown::named::{Named, spots};
 use tisty_markdown::refs::{DOC, TASK, labelled, pictures};
 
+use super::both_ways::Back;
 use super::catalogue::Effect;
 use super::jsonrpc::{with_ask, with_said};
 
@@ -87,6 +88,13 @@ impl Known {
         self.ids.insert(target.id.clone(), target);
     }
 
+    pub(super) fn surely(&self, said: &str) -> Option<(bool, &str)> {
+        match titled(self, said) {
+            Found::Sure(one) => Some((one.task, one.id.as_str())),
+            _ => None,
+        }
+    }
+
     fn by_title(&self, words: &str) -> (Vec<&Target>, bool) {
         let exact = sorted(self.titles.get(words));
         match exact.is_empty() {
@@ -114,6 +122,7 @@ pub(super) struct Heard {
     linked: Vec<(String, Target)>,
     maybe: Vec<(String, Vec<Target>)>,
     unshown: Vec<String>,
+    backs: Vec<Back>,
 }
 
 enum Found<'a> {
@@ -260,6 +269,11 @@ fn alone(text: &str, at: &Range<usize>) -> bool {
 }
 
 impl Heard {
+    pub(super) fn owing(mut self, backs: Vec<Back>) -> Self {
+        self.backs = backs;
+        self
+    }
+
     pub(super) fn told(self, mut answer: Value) -> Value {
         if let Some(references) = self.references() {
             with_said(&mut answer, "references", references);
@@ -271,7 +285,7 @@ impl Heard {
     }
 
     fn references(&self) -> Option<Value> {
-        if self.linked.is_empty() && self.maybe.is_empty() {
+        if self.linked.is_empty() && self.maybe.is_empty() && self.backs.is_empty() {
             return None;
         }
         let mut sentences = Vec::new();
@@ -337,6 +351,10 @@ impl Heard {
                 })
                 .collect();
             shown["maybe"] = json!(maybe);
+        }
+        if let Some(said) = super::both_ways::sentence(&self.backs) {
+            sentences.push(said);
+            shown["link_back"] = super::both_ways::listed(&self.backs);
         }
         shown["said"] = json!(sentences.join(" "));
         Some(shown)
@@ -479,7 +497,7 @@ fn put_back(value: &mut Value, field: &str, link: &mut impl FnMut(&str) -> Strin
 }
 
 // The whole projection catches a stale cache up from the log's tail, and leaves it fresh for the write.
-fn seen(paths: &Paths) -> Option<State> {
+pub(super) fn seen(paths: &Paths) -> Option<State> {
     let mut state = tisty_core::cache::project(&paths.store(), paths.cache()).ok()?;
     tisty_core::diary::out_of_sight(&paths.docs(), &mut state);
     state.hung_out_of_sight();

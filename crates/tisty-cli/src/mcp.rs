@@ -8,6 +8,7 @@ macro_rules! left_whole {
 mod agents_kept;
 mod asked;
 mod attaching;
+mod both_ways;
 mod brain;
 mod catalogue;
 mod chores;
