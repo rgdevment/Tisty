@@ -5650,7 +5650,7 @@ fn what_would_speak_over_a_mark_is_refused_and_a_bell_still_rings() {
 
     let rang = served.call(
         "task_update",
-        serde_json::json!({ "task": &task, "add_reminders": ["2026-12-01T09:00"] }),
+        serde_json::json!({ "task": &task, "add_reminders": [soon(2, 9)] }),
     );
     assert_ne!(
         rang["result"]["isError"].as_bool(),
@@ -5788,7 +5788,7 @@ fn a_closed_task_is_history_and_takes_nothing_more() {
         ),
         (
             "task_update",
-            serde_json::json!({ "task": &id, "add_reminders": ["2026-12-01T09:00"] }),
+            serde_json::json!({ "task": &id, "add_reminders": [soon(2, 9)] }),
         ),
         (
             "file_transfer",
