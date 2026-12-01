@@ -1,5 +1,6 @@
 use super::*;
 use tisty_core::event::TaskAdd;
+use tisty_core::relay::{agents_events_newest_first, open_tasks_left};
 
 #[test]
 fn a_page_cut_between_events_stamped_alike_resumes_before_the_first_left_out() {
@@ -220,7 +221,7 @@ fn the_agents_events_are_the_newest_of_every_agent_merged() {
     let on_disk = tisty_core::store::read_all(paths.store()).unwrap();
     let state = State::replay(&on_disk);
 
-    let merged = agents_events_newest_first(&paths, &state);
+    let merged = agents_events_newest_first(&paths, &state.assistants);
 
     assert!(!merged.is_empty());
     assert!(merged.iter().all(|one| one.device.0.starts_with("agent_")));

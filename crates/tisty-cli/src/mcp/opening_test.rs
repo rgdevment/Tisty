@@ -1,6 +1,7 @@
 use super::*;
 use tisty_core::Op;
 use tisty_core::event::Event;
+use tisty_core::relay::Here;
 
 fn lines(count: usize, long: usize) -> Vec<String> {
     let mut all = vec!["head".to_string(), "Your last open tasks here:".to_string()];
@@ -161,12 +162,11 @@ fn another_computer_is_known_when_a_machine_other_than_ours_joined() {
     let agent = DeviceId("agent".into());
     let laptop = DeviceId("laptop".into());
     let here = Here {
-        agent: &agent,
+        agent: Some(&agent),
         machine: Some(&laptop),
-        host: None,
     };
 
-    assert!(another_computer(&state, here));
+    assert!(here.another_computer(&state));
 }
 
 #[test]
@@ -175,12 +175,11 @@ fn only_our_own_machine_is_no_other_computer() {
     let agent = DeviceId("agent".into());
     let laptop = DeviceId("laptop".into());
     let here = Here {
-        agent: &agent,
+        agent: Some(&agent),
         machine: Some(&laptop),
-        host: None,
     };
 
-    assert!(!another_computer(&state, here));
+    assert!(!here.another_computer(&state));
 }
 
 #[test]
@@ -188,26 +187,25 @@ fn with_no_machine_and_no_host_known_no_computer_is_said_to_be_another() {
     let state = joined_machines(&["laptop", "tower"]);
     let agent = DeviceId("agent".into());
     let here = Here {
-        agent: &agent,
+        agent: Some(&agent),
         machine: None,
-        host: None,
     };
 
-    assert!(!another_computer(&state, here));
+    assert!(!here.another_computer(&state));
 }
 
 #[test]
 fn a_known_host_alone_is_enough_to_tell_another_computer() {
-    let state = joined_machines(&["laptop", "tower"]);
+    let mut state = joined_machines(&["laptop", "tower"]);
     let agent = DeviceId("agent".into());
     let tower = DeviceId("tower".into());
+    state.hosts.insert(agent.clone(), tower);
     let here = Here {
-        agent: &agent,
+        agent: Some(&agent),
         machine: None,
-        host: Some(&tower),
     };
 
-    assert!(another_computer(&state, here));
+    assert!(here.another_computer(&state));
 }
 
 struct Home {

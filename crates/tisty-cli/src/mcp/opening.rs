@@ -1,13 +1,11 @@
+use tisty_core::relay::{Computer, Here, Left, agents_events_newest_first, open_tasks_left};
 use tisty_core::{DeviceId, Paths, State, TaskId};
 
 use super::brain::project::{last_moved, progress};
 use super::jsonrpc::speaking_as;
 use super::looking::named_task;
 use super::pressing::{pressed, pressing, tallied};
-use super::resuming::{
-    Asked, Left, Since, agents_events_newest_first, left_off, moved_since, open_tasks_left,
-    own_events_newest_first,
-};
+use super::resuming::{Asked, Since, left_off, moved_since, own_events_newest_first};
 use super::{seen_by, when};
 
 pub(crate) const SAID_AT_MOST: usize = 2_000;
@@ -30,19 +28,6 @@ struct Lines<'a> {
     found: &'a [Left],
 }
 
-#[derive(Clone, Copy)]
-struct Here<'a> {
-    agent: &'a DeviceId,
-    machine: Option<&'a DeviceId>,
-    host: Option<&'a DeviceId>,
-}
-
-impl Here<'_> {
-    fn is(&self, machine: &DeviceId) -> bool {
-        self.machine == Some(machine) || self.host == Some(machine)
-    }
-}
-
 // A door the person has not opened says nothing, as the MCP lets nothing through it.
 pub(crate) fn opening(paths: &Paths, client: &str, ours: &Ours) -> Option<String> {
     speaking_as(client);
@@ -50,9 +35,8 @@ pub(crate) fn opening(paths: &Paths, client: &str, ours: &Ours) -> Option<String
     let (state, agent) = seen_by(paths, agent).ok().flatten()?;
     let machine = configured(paths, "device_id");
     let here_now = Here {
-        agent: &agent,
+        agent: Some(&agent),
         machine: machine.as_ref(),
-        host: state.hosts.get(&agent),
     };
     let today = jiff::ZonedDateTime::now().date();
     let mut lines = vec![
@@ -66,7 +50,7 @@ pub(crate) fn opening(paths: &Paths, client: &str, ours: &Ours) -> Option<String
     let shown = [here.as_slice(), project.as_slice()].concat();
     let found = open_tasks_left(
         &state,
-        agents_events_newest_first(paths, &state).iter(),
+        agents_events_newest_first(paths, &state.assistants).iter(),
         OPEN_TASKS_SHOWN + shown.len(),
     );
     let told = Lines {
@@ -100,7 +84,7 @@ pub(crate) fn opening(paths: &Paths, client: &str, ours: &Ours) -> Option<String
         );
         lines.extend(left.iter().filter_map(|one| told.task(&one.task, None)));
     }
-    if another_computer(&state, here_now) {
+    if here_now.another_computer(&state) {
         lines.push(NOT_SEEN_HERE.to_string());
     }
     let tally = tallied(&pressing(&state, today));
@@ -173,29 +157,12 @@ impl Lines<'_> {
     }
 
     fn computer(&self, by: &DeviceId) -> String {
-        let host = self.state.hosts.get(by);
-        if by == self.here.agent || host.is_some_and(|host| self.here.is(host)) {
-            return "this computer".to_string();
+        match self.here.computer(self.state, by) {
+            Computer::Here => "this computer".to_string(),
+            Computer::Named(name) => name,
+            Computer::Unknown => "another computer".to_string(),
         }
-        host.and_then(|host| self.state.named.get(host))
-            .map_or_else(
-                || "another computer".to_string(),
-                |named| named.name.clone(),
-            )
     }
-}
-
-fn another_computer(state: &State, here: Here) -> bool {
-    if here.machine.is_none() && here.host.is_none() {
-        return false;
-    }
-    state
-        .devices
-        .iter()
-        .chain(state.hosts.values())
-        .chain(state.named.keys())
-        .filter(|one| !state.assistants.contains(*one) && !state.dropped.contains(*one))
-        .any(|one| !here.is(one))
 }
 
 fn moved_and_pressing(moved: Option<String>, pressed: Option<String>) -> Option<String> {
