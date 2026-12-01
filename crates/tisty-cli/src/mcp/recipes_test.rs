@@ -136,6 +136,16 @@ fn the_daily_recipe_never_reads_transcripts_and_writes_in_the_diary_only_when_as
 }
 
 #[test]
+fn the_daily_recipe_groups_the_day_by_list_and_not_by_project() {
+    let daily = named("daily").unwrap();
+    assert!(daily.contains("One line per list"));
+    assert!(daily.contains("The split list"));
+    assert!(daily.contains("The invented list"));
+    assert!(daily.contains("The ignored grouping"));
+    assert!(!daily.contains("One line per project"));
+}
+
+#[test]
 fn the_daily_recipe_reads_tisty_and_its_own_sessions_of_today_and_no_other_records() {
     let daily = named("daily").unwrap();
     assert!(daily.contains("your own sessions of today"));

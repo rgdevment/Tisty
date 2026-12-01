@@ -30,7 +30,7 @@ What to look for, for a day:
 | What advanced | Its title and the number that says how far: «3 de 5 pasos» | Only read, opened or created, with no step ticked and no note |
 | A decision made today | Its name, and where it was written | It is already in yesterday's notes |
 | Something ruled out or blocked | One clause, with the why | — |
-| What a session worked on and Tisty did not see: a subject, the repo and files touched, a decision, what was left half done | Added to its project's line; a line of its own, named by the repo, only when no project in Tisty is its own | Tisty already shows it: say it once |
+| What a session worked on and Tisty did not see: a subject, the repo and files touched, a decision, what was left half done | Added to the line of the list it belongs to, worked out as step 4 says; a line of its own, named by the repo, only when that is not clear | Tisty already shows it: say it once |
 
 ## Steps
 
@@ -40,35 +40,38 @@ What to look for, for a day:
    - Read them only to learn what was worked on: the person's messages and your closing ones, not every tool output.
    - They are read here and stay here: nothing of them is sent anywhere, and no long text is copied from them.
    - When you cannot find or read them, say so in one line and go on with Tisty alone.
-4. **Add this conversation,** and put the sources together: by project, in very few lines, nothing said twice. A repo or folder is its project's when a task or document of that project names it, or when its name carries the project's tag or list (`taller-facturas` and «Taller»): Tisty and the sessions then share one line. When only the name told you, say it in the closing line, so they can correct it.
+4. **Add this conversation,** and put the sources together, in very few lines, nothing said twice.
+   - **By the person's lists, unless they ask otherwise.** The lists are the ones `workspace_catch_up` names in their Tisty, by their names as they are; never a list they do not have. Each task goes under its list; a document, under the list of the tasks that name it, and with none, in a line named by its folder.
+   - **Work from a session goes under the list it belongs to,** worked out in this order: a project of that list with the repo's or folder's name or tag; then a task of that list that names the repo, the folder or a file touched; then the path and the repo, such as a GitHub organization or a work or personal folder. When none makes it clear, it takes a line of its own, named by the repo or folder.
+   - **Another grouping when they ask for one:** «agrúpalo por proyecto», «ordénalo por hora», «todo junto». Only the grouping changes; what comes first in a line, the numbers, the «desde» and what this skill never does stay the same.
 5. **Say from when.** The account starts where `since` starts or where the first session of today starts, whichever is earlier, not at midnight. When that is later today, open with it, «Desde las 10:40 de hoy:», and say it there only: no closing line says it again. `since` comes in UTC: say it in the person's local time when they or a record state it; with none, say the hour with «UTC».
-6. **Answer in the chat** (template A). One line per project, six at most: those where most was closed, advanced or decided. With more, a last line names the rest: «Y 2 más sin mostrar: Trabajo y Casa.»
-7. **Only when they ask, keep it in the diary** (template B): one `doc_edit` (`mode: "append"`) on the diary. When no diary turns up it is shut to agents or not begun: say so, and that they open it from Tisty's window.
+6. **Answer in the chat** (template A). One line per list, or per group of the grouping they asked for, six at most: those where most was closed, advanced or decided. With more, a last line names the rest: «Y 2 más sin mostrar: Trabajo y Casa.»
+7. **Only when they ask, keep it in the diary** (template B), in the same grouping as the chat: one `doc_edit` (`mode: "append"`) on the diary. When no diary turns up it is shut to agents or not begun: say so, and that they open it from Tisty's window.
 
 ## What it leaves
 
 ### A. The answer in the chat
 
-No heading and no table. The project is the project's one tag, else its list; work Tisty does not hold goes by its repo or folder. Each task and document goes by its title, never by its id. These are the Spanish words; in English: «Since HH:MM today:», closed, moved on, decided, waits for your confirmation, in sessions.
+No heading and no table. The line is one of the person's lists, by its name in their Tisty. When a list holds several projects, the line may name each by its title or its tag, but it stays one line. Work whose list is not clear goes by its repo or folder, and so does a document no task names. When they asked for another grouping, the bold name is that group: a project, an hour, a repo. Each task and document goes by its title, never by its id. These are the Spanish words; in English: «Since HH:MM today:», closed, moved on, decided, waits for your confirmation, in sessions.
 
 ```markdown
 <Desde las HH:MM de hoy:>
 
-**<Project>**: cerrado <title>; avanzó <title>, <how far>; se decidió <what>, en <title>.
-**<Project>**: cerrado <title>; <title> espera tu confirmación; en sesiones, <what was worked on that Tisty does not show>.
+**<List>**: cerrado <title>; avanzó <title>, <how far>; se decidió <what>, en <title>.
+**<List>**: cerrado <title>; <title> espera tu confirmación; en sesiones, <what was worked on that Tisty does not show>.
 **<Repo or folder>**: en sesiones, <what was worked on, and what was left half done>.
 
-<Only when there is one to say: the sessions you could not read, or the repo you counted inside a project by its name.>
+<Only when there is one to say: how you placed a repo in a list, or that you could not; the sessions you could not read.>
 ```
 
 ### B. The diary entry, only when asked
 
-It opens with the stretch it covers, always, so whoever reads it later knows what it leaves out: «Día completo.» when it starts before today. Then the same lines as a list, one item per project, each task and document a link in the sentence; an id goes only inside those links. No heading: Tisty writes the day's and the minute.
+It opens with the stretch it covers, always, so whoever reads it later knows what it leaves out: «Día completo.» when it starts before today. Then the same lines as a list, one item per list or per group of the grouping they asked for, each task and document a link in the sentence; an id goes only inside those links. No heading: Tisty writes the day's and the minute.
 
 ```markdown
 Desde las HH:MM; lo anterior no se ve.
 
-- **<Project>**: cerrada [<title>](tisty:task/<id>); avanzó [<title>](tisty:task/<id>), <how far>, y [<title>](tisty:doc/<id>) sumó <what>.
+- **<List>**: cerrada [<title>](tisty:task/<id>); avanzó [<title>](tisty:task/<id>), <how far>, y [<title>](tisty:doc/<id>) sumó <what>.
 - **<Repo or folder>**: en sesiones, <what was worked on>.
 ```
 
@@ -79,19 +82,27 @@ The person, at 19:40: «¿Qué hice hoy?»
 ```markdown
 Desde las 09:10 de hoy:
 
-**Despensa**: cerrado «Despensa: lo que te toca»; avanzó «Etapa 1 · Inventario y escaneo», con 3 de 5 pasos; se decidió escanear con ZXing, en «Despensa: diseño»; en sesiones, la cola sin señal quedó a medias en `despensa-app`.
+**Personal**: cerrado «Despensa: lo que te toca»; avanzó «Etapa 1 · Inventario y escaneo», con 3 de 5 pasos; se decidió escanear con ZXing, en «Despensa: diseño»; en sesiones, la cola sin señal quedó a medias en `despensa-app`.
 **Casa**: cerrado «Pagar las contribuciones de noviembre»; en «Cotizar el arreglo de la gotera» llegó la segunda cotización.
 **blog**: en sesiones, se corrigió el índice de entradas; sin tarea en Tisty.
 
-Conté `despensa-app` dentro de Despensa, por el nombre.
+Conté `despensa-app` en Personal, por el nombre; `blog` no se deja ver en ninguna lista.
+```
+
+Asked «¿qué hice hoy? agrúpalo por proyecto», the same day comes in lines named **Despensa**, **Casa** and **blog**, and nothing else changes.
+
+```markdown
+Desde las 09:10 de hoy:
+
+**Despensa**: cerrado «Despensa: lo que te toca»; avanzó «Etapa 1 · Inventario y escaneo», con 3 de 5 pasos; se decidió escanear con ZXing, en «Despensa: diseño»; en sesiones, la cola sin señal quedó a medias en `despensa-app`.
 ```
 
 The opening line already says where the account starts; nothing after it says so again.
 
 ## Named failures
 
-- **The log.** Every read, search and tick listed. The tell: more than one line for a project.
-- **The split project.** One project in two lines, one from Tisty and one from its repo. The tell: a repo line whose name carries the name of a project above it.
+- **The log.** Every read, search and tick listed. The tell: more than one line for a list.
+- **The split list.** One list in two lines, or its project's repo in a line of its own. The tell: a line named by a project or a tag, or a repo line whose name carries a project of a list above it.
 - **The doubled «desde».** The stretch said at the top and again at the bottom, «lo de antes no lo veo». The tell: two lines with the same hour.
 - **The one source.** An account from Tisty alone, with no word on the sessions. The tell: step 3 neither ran nor was said to fail.
 - **The pasted session.** Commands, output or whole messages copied from a record. The tell: a code block or a quote of more than a line.
@@ -99,7 +110,9 @@ The opening line already says where the account starts; nothing after it says so
 - **The rounded day.** «Almost done» where Tisty says 3 of 5. The tell: an adverb where a number exists.
 - **The midnight guess.** An account of the morning when nothing shows it. The tell: no «desde» line, in the chat or in the diary.
 - **The early close.** A task an agent said done counted as closed. The tell: Tisty still shows it waiting for the person.
-- **The silent seventh.** Projects left out and not named. The tell: six lines and no «más sin mostrar».
+- **The silent seventh.** Lists left out and not named. The tell: six lines and no «más sin mostrar».
+- **The invented list.** A line named by a list the person does not have, or a repo placed in a list on a hunch. The tell: a bold name `workspace_catch_up` never gave, or a repo moved into a list with no closing line saying why.
+- **The ignored grouping.** They asked for it by project or by hour, and it came by list. The tell: their words asked for a grouping the lines do not have.
 - **The forecast.** What is left or what comes tomorrow. The tell: a future tense; that is a catch-up, `workspace_guide` (`kind: "rules"`, `topic: "catch-up"`).
 - **The uninvited entry.** A diary write nobody asked for. The tell: step 7 ran on your own.
 
@@ -108,7 +121,7 @@ The opening line already says where the account starts; nothing after it says so
 - Write anything unless the person asks for the diary.
 - Read another harness's records, another person's, or anything else outside Tisty, your own sessions of today and this conversation.
 - Send a session record anywhere, or copy a secret, a long passage or personal data out of one.
-- Name a task or a document by its id.
+- Name a task or a document by its id, or a list the person does not have.
 - Add a heading to the diary, or start a diary: `diary: on` is the person's to write.
 - Answer from memory when Tisty's tools are missing.
 

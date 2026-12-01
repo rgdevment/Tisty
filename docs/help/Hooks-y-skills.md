@@ -212,7 +212,7 @@ Una skill es una carpeta con un `SKILL.md`: tu agente lee su descripción siempr
 | `tisty-task` | Convertir un proyecto definido en un documento y una tarea con sus partes, cada uno nombrando al otro | «Construyámoslo» |
 | `tisty-bug` | Registrar un bug cuando lo pides como una tarea bien formada, con qué falla y cómo verlo. Nunca lo arregla | «Registra este bug» |
 | `tisty-report` | Dejar lo auditado o investigado como un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
-| `tisty-daily` | Lo que hiciste hoy, en pocas líneas por proyecto, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que pidas el diario | «¿Qué hice hoy?» |
+| `tisty-daily` | Lo que hiciste hoy, en pocas líneas por lista, o como pidas, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que pidas el diario | «¿Qué hice hoy?» |
 | `tisty-handoff` | Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
 | `tisty-consolidate` | Ordenar un documento: primero un diagnóstico, y nada se borra. Solo cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
 

@@ -1100,8 +1100,8 @@ const words = {
     "Dejar lo auditado o investigado como un documento que cualquiera puede leer, con cada hallazgo y su evidencia.",
   ],
   "tistySkill_tisty-daily": [
-    "What you did today, in a few lines by project, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",
-    "Lo que hiciste hoy, en pocas líneas por proyecto, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que pidas el diario.",
+    "What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",
+    "Lo que hiciste hoy, en pocas líneas por lista, o como pidas, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que pidas el diario.",
   ],
   "tistySkill_tisty-handoff": [
     "Leaving work ready for the next session, in a task and never in a loose file.",
