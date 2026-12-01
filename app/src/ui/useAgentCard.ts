@@ -90,11 +90,10 @@ export function useAgentShelf(file: string | null) {
 export type AgentShelf = ReturnType<typeof useAgentShelf>;
 
 export function useAgentCard(props: CardProps, shelf: AgentShelf) {
-  const { doc, file, editing, locked, onSettle, onTaken, onError } = props;
+  const { doc, file, editing, locked, onEdit, onSettle, onTaken, onError } = props;
   const { shown, setShown } = shelf;
   const single = doc.places.length === 1 ? doc.places[0] : null;
-  // Taking the file's words in replaces the page's, so it waits until the page is no longer being written.
-  const takes = !locked && !editing;
+  const takes = !locked;
   const { papersChanged } = useDesk();
   const showing = useRef<string | null>(file);
   useEffect(() => {
@@ -109,11 +108,14 @@ export function useAgentCard(props: CardProps, shelf: AgentShelf) {
     agentHeld(file, place.at, null)
       .then((text) => setShown({ place, text }))
       .catch(failed);
-  const settled = () => Promise.resolve(onSettle());
+  const settled = () => {
+    if (editing) onEdit(false);
+    return Promise.resolve(onSettle());
+  };
   const reread = () => (showing.current === file ? onTaken() : undefined);
   const bring = (place: Place) =>
     settled()
-      .then(() => agentBring(file, place.at, doc.print))
+      .then(() => agentBring(file, place.at, doc.print, place.filePrint ?? null))
       .then(reread)
       .then(papersChanged)
       .catch(failed)
@@ -128,7 +130,6 @@ export function useAgentCard(props: CardProps, shelf: AgentShelf) {
     single,
     takes,
     shown,
-    owned: (place: Place) => takes && doc.level === place.assistant,
     turnable: (place: Place) => !doc.folderOff && place.said.state !== "noConsent",
     show,
     bring,

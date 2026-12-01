@@ -57,6 +57,9 @@ pub struct Place {
     theirs: Option<TheirsSaid>,
     readers: Vec<String>,
     folder: String,
+    lines: Vec<super::agents_sync::Line>,
+    cut: bool,
+    file_print: Option<String>,
 }
 
 #[derive(serde::Serialize, Debug)]
@@ -173,15 +176,48 @@ fn changed_at(at: &Path) -> Option<String> {
         .map(|one| one.to_string())
 }
 
+struct Against {
+    lines: Vec<super::agents_sync::Line>,
+    cut: bool,
+    file_print: Option<String>,
+}
+
+fn against(target: &Target, standing: Option<&Standing>) -> Against {
+    let none = || Against {
+        lines: Vec::new(),
+        cut: false,
+        file_print: None,
+    };
+    let now = match standing {
+        Some(Standing::Outside { now: Some(now), .. } | Standing::Both { now }) => now,
+        _ => return none(),
+    };
+    let Ok(wanted) = agents::wanted(target) else {
+        return none();
+    };
+    Against {
+        lines: super::agents_sync::compared(&wanted, now),
+        cut: super::agents_sync::too_long(&wanted) || super::agents_sync::too_long(now),
+        file_print: Some(tisty_core::attach::printed(now)),
+    }
+}
+
 pub(crate) fn place(data: &Path, ledger: &Ledger, target: &Target, piece: usize) -> Place {
+    let unled_here = lead_of(target).is_some_and(|lead| unled(ledger, &lead));
+    let standing = (!unled_here).then(|| agents::standing(ledger, target));
+    let Against {
+        lines,
+        cut,
+        file_print,
+    } = against(target, standing.as_ref());
     Place {
         assistant: target.assistant.clone(),
         named: named(&target.assistant),
         at: target.at.to_string_lossy().into_owned(),
-        said: match lead_of(target).is_some_and(|lead| unled(ledger, &lead)) {
-            true => Said::Unled,
-            false => said(agents::standing(ledger, target), piece),
-        },
+        lines,
+        cut,
+        file_print,
+        said: standing.map_or(Said::Unled, |standing| said(standing, piece)),
         shared: target.pieces.len(),
         changed: changed_at(&target.at),
         bytes: bytes_at(&target.at),
@@ -716,6 +752,8 @@ pub enum Asked {
     Bring {
         #[serde(default)]
         print: Option<String>,
+        #[serde(default)]
+        file: Option<String>,
     },
     /// What the file holds now, or one of its backups, as text to look at.
     Held {
@@ -778,6 +816,10 @@ fn now(at: &Path) -> Result<Vec<u8>, Refused> {
     Ok(std::fs::read(at)?)
 }
 
+fn still_reads(at: &Path, seen: &str) -> bool {
+    now(at).is_ok_and(|bytes| tisty_core::attach::printed(&bytes) == seen)
+}
+
 fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
@@ -787,12 +829,19 @@ fn done_at(session: &Mutex<Session>, file: &str, at: &str, asked: Asked) -> Answ
     // What writes waits for any sync round, which writes the same files under the lock.
     let mut writing =
         matches!(asked, Asked::Restore { .. } | Asked::Bring { .. }).then(|| held(session));
+    if let Asked::Bring {
+        file: Some(seen), ..
+    } = &asked
+        && !still_reads(&target.at, seen)
+    {
+        return Err(Refusal::of("agentFileChangedSince"));
+    }
     match (
         done(&data, &ledger(&data), &target, piece, &asked)?,
         writing.as_deref_mut(),
         &asked,
     ) {
-        (Some(body), Some(session), Asked::Bring { print }) => kept_in(
+        (Some(body), Some(session), Asked::Bring { print, .. }) => kept_in(
             session,
             Homes::here().as_ref(),
             Brought {

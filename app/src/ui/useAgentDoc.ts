@@ -23,6 +23,8 @@ export function useAgentDoc(file: string | null, body: string) {
     askedFor.current = null;
   }
   const seen = useRef<string | null>(null);
+  const writingOn = useRef<string | null>(null);
+  writingOn.current = editing;
   const stood = useRef("");
 
   const ask = useCallback(() => {
@@ -44,7 +46,7 @@ export function useAgentDoc(file: string | null, body: string) {
       })
       .catch(() => {
         if (turn !== asked.current) return;
-        setDoc(null);
+        if (writingOn.current !== file) setDoc(null);
         setAnswered(file);
       });
   }, [file]);
@@ -73,6 +75,7 @@ export function useAgentDoc(file: string | null, body: string) {
   return {
     doc: shown,
     editing: writing && written,
+    writing: isAgent && writing,
     // Held while the card is asked for; a document the core does not take for an agent's is let go.
     held: isAgent && !writing && (answered !== file || shown !== null),
     onEdit: (on: boolean) => setEditing(on && written ? file : null),

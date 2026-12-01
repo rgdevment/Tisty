@@ -1,22 +1,12 @@
 import { type ReactNode, useState } from "react";
-import {
-  type AgentDoc,
-  type Agreeing,
-  fencedFile,
-  type Here,
-  type NamedDoc,
-  type Place,
-  type Said,
-} from "../agentDocs";
+import type { AgentDoc, Agreeing, Here, NamedDoc, Place, Said } from "../agentDocs";
 import { copied } from "../core";
 import { fill, t } from "../locales";
 import { agentRows, backupsSaid, copySize, type FactRow } from "./agentFile";
 import ComparedLines from "./ComparedLines";
 import Glyph from "./Glyph";
 import Menu from "./Menu";
-import Modal from "./Modal";
 import type { Anchor } from "./menuKeys";
-import Page from "./Page";
 
 export type Shown = { place: Place; text: string };
 
@@ -449,27 +439,5 @@ export function AgentFacts({
       )}
       {children}
     </dl>
-  );
-}
-
-interface File {
-  readonly shown: Shown;
-  readonly onClose: () => void;
-}
-
-export function FileModal({ shown, onClose }: File) {
-  return (
-    <Modal wide title={t("agentFileNow")} onClose={onClose}>
-      <div className="flex h-[60vh] min-h-0 flex-col">
-        <Page
-          body={fencedFile(shown.text, shown.place.at)}
-          label={shown.place.at}
-          onDoc={() => undefined}
-        />
-      </div>
-      <div className="mt-3 flex justify-end gap-2">
-        <Action glyph="close" label={t("close")} onClick={onClose} />
-      </div>
-    </Modal>
   );
 }

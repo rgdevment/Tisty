@@ -394,14 +394,7 @@ fn kiro_clash_card(keep: Option<bool>) -> (serde_json::Value, String) {
     let mut room = session_room();
     std::fs::create_dir_all(room.home.join(".kiro")).unwrap();
     room.bring(&[]);
-    let file = doc_here(
-        &mut room,
-        "global",
-        Kind::Skill,
-        "x/SKILL.md",
-        "Body.
-",
-    );
+    let file = doc_here(&mut room, "global", Kind::Skill, "x/SKILL.md", "Body.\n");
     doc_here(
         &mut room,
         "global",
@@ -410,11 +403,7 @@ fn kiro_clash_card(keep: Option<bool>) -> (serde_json::Value, String) {
         "print(1)
 ",
     );
-    put(
-        &room.home.join(".kiro/skills/x/SKILL.md"),
-        "By hand.
-",
-    );
+    put(&room.home.join(".kiro/skills/x/SKILL.md"), "By hand.\n");
     let mut ledger = Ledger::open(room.session.paths.data(), HERE);
     ledger.let_read("kiro", true);
     if let Some(keep) = keep {
@@ -482,4 +471,42 @@ fn the_card_says_kept_once_the_person_kept_theirs() {
 fn the_card_has_no_note_once_the_person_chose_to_write_tistys() {
     let (card, _) = kiro_clash_card(Some(false));
     assert!(kiro_place(&card)["theirs"].is_null(), "{card}");
+}
+
+#[test]
+fn a_file_still_reads_as_seen_only_while_its_bytes_keep_the_same_print() {
+    let room = room();
+    let at = room.home.path().join("rules.md");
+    std::fs::write(&at, "Use Rust.\n").unwrap();
+    let seen = tisty_core::attach::printed(b"Use Rust.\n");
+    assert!(still_reads(&at, &seen));
+    std::fs::write(&at, "Use Go.\n").unwrap();
+    assert!(!still_reads(&at, &seen));
+    std::fs::remove_file(&at).unwrap();
+    assert!(!still_reads(&at, &seen));
+}
+
+#[test]
+fn a_place_changed_outside_shows_its_lines_and_print_and_one_up_to_date_shows_none() {
+    let mut room = room();
+    let codex = codex_of(&room);
+    room.written(std::slice::from_ref(&codex));
+    let synced = room.place(&codex, 0);
+    assert!(synced.lines.is_empty() && !synced.cut && synced.file_print.is_none());
+    std::fs::write(&codex.target.at, "Use Go.\n").unwrap();
+    let outside = room.place(&codex, 0);
+    assert!(outside.lines.iter().any(|one| one.text == "Use Go."));
+    assert!(!outside.cut);
+    assert_eq!(
+        outside.file_print,
+        Some(tisty_core::attach::printed(b"Use Go.\n"))
+    );
+}
+
+#[test]
+fn bring_asked_takes_the_file_print_and_defaults_it_to_none() {
+    let with: Asked = serde_json::from_str(r#"{"do":"bring","print":"p","file":"f"}"#).unwrap();
+    let without: Asked = serde_json::from_str(r#"{"do":"bring","print":"p"}"#).unwrap();
+    assert!(matches!(with, Asked::Bring { file: Some(one), .. } if one == "f"));
+    assert!(matches!(without, Asked::Bring { file: None, .. }));
 }

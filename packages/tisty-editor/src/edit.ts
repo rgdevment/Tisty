@@ -26,6 +26,7 @@ export {
   TAG_WORD,
   wrapped,
 } from "./edit/formatting";
+export { type FrontKey, fronting, frontSpan } from "./edit/fronting";
 export {
   type EditWord,
   type Hosted,

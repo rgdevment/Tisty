@@ -14,6 +14,7 @@ import { IDEA_HUES, ideaParts, ideaStamp, onMac } from "tisty-sheet";
 import { markup } from "tisty-sheet/glyphs";
 import { matched } from "../finding";
 import { anchored, coded, linking, TAG_EDGE, TAG_TAIL, TAG_WORD, wrapped } from "./formatting";
+import { type FrontKey, fronting } from "./fronting";
 import { type EditWord, type Hosted, hosted } from "./hosted";
 
 type Said = EditWord;
@@ -49,6 +50,7 @@ export type Asking = {
   readonly linkable?: (asked: string) => readonly Linkable[];
   /** A document's headings arrive later, and `ready` is called when they have. */
   readonly headsOf?: (asked: string, head: string, ready: () => void) => readonly Linkable[];
+  readonly fronts?: () => readonly FrontKey[];
   readonly ask: (
     kind: Asked,
     at: { x: number; y: number },
@@ -746,7 +748,13 @@ export const slashing = (
 ) => [
   autocompletion({
     override: [
-      together([offered(asking, oneLine), stepping(asking), naming(asking), tagging(asking)]),
+      together([
+        fronting(() => asking?.()?.fronts?.()),
+        offered(asking, oneLine),
+        stepping(asking),
+        naming(asking),
+        tagging(asking),
+      ]),
     ],
     icons: false,
     addToOptions: [{ render: drawn, position: 20 }],

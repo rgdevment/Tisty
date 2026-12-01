@@ -4,7 +4,9 @@ use tisty_core::agents::{self, Card, Kind, Ledger};
 
 use crate::answers::agent_docs::{Brought, card_of, kept_in};
 use crate::answers::agents_sync::tests::{HERE, Room, doc_here, put, room};
-use crate::answers::agents_sync::{bodies, gated, kept_side, round_here, round_now, turned};
+use crate::answers::agents_sync::{
+    bodies, gated, kept_side, rewritten_by, rewritten_twins, round_here, round_now, turned,
+};
 use crate::wiring::agents as places;
 use crate::wiring::shared_skills;
 
@@ -286,4 +288,157 @@ fn bringing_the_file_in_from_a_twin_of_a_multi_file_skill_leaves_its_other_files
     assert!(text_of(&room, &codex).contains("Changed outside."));
     assert!(text_of(&room, &dsh).contains("Changed outside."));
     assert_eq!((text_of(&room, &codex_py), text_of(&room, &dsh_py)), before);
+}
+
+const GLOBAL_SHARED: &str = ".agents/skills/x/SKILL.md";
+const GLOBAL_CLAUDE: &str = ".claude/skills/x/SKILL.md";
+
+fn global_room() -> (Room, String) {
+    let mut room = room();
+    room.bring(&[".claude/CLAUDE.md", ".codex/AGENTS.md"]);
+    let file = doc_here(&mut room, "global", Kind::Skill, "x/SKILL.md", "Body.\n");
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+    (room, file)
+}
+
+fn changed_outside(room: &mut Room, name: &str, said: &str) {
+    put(Path::new(&room.at(name)), said);
+    let mut ledger = Ledger::open(room.session.paths.data(), HERE);
+    round_now(&room.session, &room.homes, &mut ledger);
+}
+
+fn place_json(room: &Room, file: &str, name: &str) -> serde_json::Value {
+    let ends = name.to_string();
+    card_json(room, file)["places"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| {
+            one["at"]
+                .as_str()
+                .unwrap()
+                .replace('\\', "/")
+                .ends_with(&ends)
+        })
+        .unwrap_or_else(|| panic!("{name}"))
+        .clone()
+}
+
+fn bring_from(room: &mut Room, file: &str, name: &str) {
+    let ledger = Ledger::open(room.session.paths.data(), HERE);
+    let placed = places::targets(&room.homes, &gated(&room.session, &ledger), &ledger);
+    let one = placed
+        .iter()
+        .find(|one| one.target.at == Path::new(&room.at(name)))
+        .unwrap_or_else(|| panic!("{name}"));
+    let brought = agents::bring(&ledger, &one.target, 0).unwrap();
+    let by = one.target.assistant.clone();
+    let was = tisty_core::docs::read(&room.session.paths.docs(), file).unwrap();
+    let body = agents::rendered(&brought)
+        .and_then(|bytes| agents::brought(&was, &bytes))
+        .unwrap();
+    let twins = shared_skills::twins_of(&gated(&room.session, &ledger), file);
+    rewritten_by(&mut room.session, file, &body, Some(by.clone())).unwrap();
+    rewritten_twins(&mut room.session, &twins, file, &body, Some(by)).unwrap();
+    round_here(&mut room.session, &room.homes, HERE).unwrap();
+}
+
+fn said_state(room: &Room, file: &str, name: &str) -> String {
+    place_json(room, file, name)["said"]["state"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn a_copy_changed_outside_carries_its_differing_lines_and_the_print_of_the_file() {
+    let (mut room, file) = global_room();
+    changed_outside(
+        &mut room,
+        GLOBAL_SHARED,
+        "Body.
+Extra line.\n",
+    );
+
+    let changed = place_json(&room, &file, GLOBAL_SHARED);
+    let alike = place_json(&room, &file, GLOBAL_CLAUDE);
+
+    assert_eq!(changed["said"]["state"], "outside");
+    let lines: Vec<(String, String)> = changed["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| {
+            (
+                one["side"].as_str().unwrap().to_string(),
+                one["text"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect();
+    assert!(
+        lines.contains(&("file".to_string(), "Extra line.".to_string())),
+        "{lines:?}"
+    );
+    assert_eq!(changed["cut"], false);
+    assert_eq!(
+        changed["filePrint"],
+        tisty_core::attach::printed(&std::fs::read(room.at(GLOBAL_SHARED)).unwrap())
+    );
+    assert_eq!(alike["said"]["state"], "synced");
+    assert_eq!(alike["lines"].as_array().unwrap().len(), 0);
+    assert!(alike["filePrint"].is_null());
+    assert_eq!(alike["cut"], false);
+}
+
+#[test]
+fn a_copy_over_two_thousand_lines_is_marked_cut() {
+    let (mut room, file) = global_room();
+    let long: String = (0..2100).map(|n| format!("line {n}\n")).collect();
+    changed_outside(&mut room, GLOBAL_SHARED, &long);
+
+    let changed = place_json(&room, &file, GLOBAL_SHARED);
+
+    assert_eq!(changed["said"]["state"], "outside");
+    assert_eq!(changed["cut"], true);
+}
+
+#[test]
+fn bringing_a_global_skill_change_in_writes_it_to_every_copy_and_leaves_them_synced() {
+    let (mut room, file) = global_room();
+    changed_outside(&mut room, GLOBAL_SHARED, "Changed outside.\n");
+
+    bring_from(&mut room, &file, GLOBAL_SHARED);
+
+    assert!(text_of(&room, &file).contains("Changed outside."));
+    assert_eq!(room.read(GLOBAL_SHARED), room.read(GLOBAL_CLAUDE));
+    assert_eq!(room.read(GLOBAL_CLAUDE), "Changed outside.\n");
+    assert_eq!(said_state(&room, &file, GLOBAL_SHARED), "synced");
+    assert_eq!(said_state(&room, &file, GLOBAL_CLAUDE), "synced");
+}
+
+#[test]
+fn bringing_one_copy_in_leaves_another_that_changed_differently_waiting_as_both() {
+    let (mut room, file) = global_room();
+    changed_outside(&mut room, GLOBAL_SHARED, "From the shared folder.\n");
+    changed_outside(&mut room, GLOBAL_CLAUDE, "From Claude.\n");
+
+    bring_from(&mut room, &file, GLOBAL_SHARED);
+
+    assert!(text_of(&room, &file).contains("From the shared folder."));
+    assert_eq!(said_state(&room, &file, GLOBAL_CLAUDE), "both");
+    assert_eq!(room.read(GLOBAL_CLAUDE), "From Claude.\n");
+}
+
+#[test]
+fn bringing_one_copy_in_settles_another_that_changed_to_the_same_bytes() {
+    let (mut room, file) = global_room();
+    changed_outside(&mut room, GLOBAL_SHARED, "Same change.\n");
+    changed_outside(&mut room, GLOBAL_CLAUDE, "Same change.\n");
+
+    bring_from(&mut room, &file, GLOBAL_SHARED);
+
+    assert!(text_of(&room, &file).contains("Same change."));
+    assert_eq!(said_state(&room, &file, GLOBAL_SHARED), "synced");
+    assert_eq!(said_state(&room, &file, GLOBAL_CLAUDE), "synced");
+    assert_eq!(room.read(GLOBAL_CLAUDE), "Same change.\n");
 }

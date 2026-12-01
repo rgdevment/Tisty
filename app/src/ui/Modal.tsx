@@ -5,7 +5,7 @@ import { useHeldFocus } from "./heldFocus";
 
 interface Props {
   title: string;
-  wide?: boolean;
+  wide?: boolean | "page";
   art?: React.ReactNode;
   onClose?: () => void;
   /** The button Enter presses when the dialog opens; the first one when none is named. */
@@ -49,7 +49,7 @@ export default function Modal({
     >
       <div
         ref={box}
-        className={`scroller max-h-full w-full ${wide ? "max-w-lg" : "max-w-md"} rounded-[10px] border border-hair bg-bg p-6 shadow-lift-tall`}
+        className={`scroller max-h-full w-full ${wide === "page" ? "max-w-4xl" : wide ? "max-w-lg" : "max-w-md"} rounded-[10px] border border-hair bg-bg p-6 shadow-lift-tall`}
       >
         {art}
         <div className="mb-3.5 flex items-start gap-3">

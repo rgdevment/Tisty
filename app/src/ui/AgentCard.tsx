@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { type Place, type Said, touched } from "../agentDocs";
+import { skillLacks } from "../agentFronts";
 import { folderShown } from "../agentsSync";
 import { asLink } from "../copying";
 import type { Folded } from "../core";
 import { fill, t } from "../locales";
-import { Action, AgentFacts, FileModal, HereNote, Pill, STATE } from "./AgentCardParts";
+import { Action, AgentFacts, HereNote, Pill, STATE } from "./AgentCardParts";
 import AgentProposal from "./AgentProposal";
 import { SharedFact, SharedWindows } from "./AgentShared";
 import { assistantPill } from "./AssistantMark";
+import FileChoice, { bringWord, reachesOthers } from "./FileChoice";
 import Glyph from "./Glyph";
 import RuleCopies from "./RuleCopies";
 import SkillWhomChange from "./SkillWhomChange";
@@ -56,6 +58,13 @@ interface Props {
 
 function Outside({ hands, outside }: { hands: CardHands; outside: Place }) {
   const said = outside.said;
+  const differ = (outside.lines ?? []).filter((line) => line.side !== "same").length;
+  const word = bringWord(outside, hands.takes);
+  const chosen = () => {
+    if (reachesOthers(hands.props.doc)) void hands.show(outside);
+    else if (word === "agentKeepFile") void hands.keepFile(outside);
+    else void hands.bring(outside);
+  };
   return (
     <div
       role="alert"
@@ -65,18 +74,10 @@ function Outside({ hands, outside }: { hands: CardHands; outside: Place }) {
       <div className="min-w-0">
         <p className="font-medium">{t(SAID_OF[said.state] ?? "agentOutsideSaid")}</p>
         <p className="mt-0.5">{fill("agentOutsideWhere", outside.at)}</p>
+        {differ > 0 && <p className="mt-0.5">{fill("agentOutsideLines", String(differ))}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
-          {said.state === "outside" && said.mine && hands.owned(outside) && (
-            <Action glyph="download" label={t("agentBring")} onClick={() => hands.bring(outside)} />
-          )}
-          {said.state === "both" && hands.owned(outside) && outside.shared === 1 && (
-            <Action
-              glyph="download"
-              label={t("agentKeepFile")}
-              onClick={() => hands.keepFile(outside)}
-            />
-          )}
-          {!hands.own && (
+          {word && <Action glyph="download" label={t(word)} onClick={chosen} />}
+          {!hands.own && hands.takes && (
             <Action
               glyph="upload"
               label={t("agentOverwrite")}
@@ -121,9 +122,10 @@ function TheirsNotes({ hands }: { hands: CardHands }) {
   );
 }
 
-function Notices({ hands }: { hands: CardHands }) {
+function Notices({ hands, body }: { hands: CardHands; body: string }) {
   const { doc } = hands.props;
   const proposal = doc.proposal;
+  const lacks = skillLacks(doc, body);
   return (
     <>
       {doc.places.length === 0 && (doc.here === "applied" || doc.here === "away") && (
@@ -145,6 +147,14 @@ function Notices({ hands }: { hands: CardHands }) {
           onApprove={hands.takes ? () => hands.approve(proposal) : undefined}
           onDiscard={() => hands.discard(proposal)}
         />
+      )}
+      {!hands.takes && (proposal || doc.places.some(touched)) && (
+        <p className="mt-3 text-[12.5px] text-hue-amber">{t("agentLockedActs")}</p>
+      )}
+      {lacks.length > 0 && (
+        <p className="mt-3 text-[12.5px] text-hue-amber">
+          {fill("agentSkillLacks", lacks.join(", "))}
+        </p>
       )}
       <TheirsNotes hands={hands} />
       {doc.kind === "rule" && doc.level === "global" && !SHARED_RULE_NAME.test(doc.name) && (
@@ -175,6 +185,28 @@ function Notices({ hands }: { hands: CardHands }) {
         <Outside key={outside.at} hands={hands} outside={outside} />
       ))}
     </>
+  );
+}
+
+function Choice({ hands }: { hands: CardHands }) {
+  const shown = hands.shown;
+  if (!shown) return null;
+  const place = hands.props.doc.places.find((one) => one.at === shown.place.at) ?? shown.place;
+  const closing = (then: () => void) => () => {
+    hands.closeFile();
+    then();
+  };
+  return (
+    <FileChoice
+      doc={hands.props.doc}
+      place={place}
+      text={shown.text}
+      bring={bringWord(place, hands.takes)}
+      overwrite={!hands.own && hands.takes && touched(place)}
+      onBring={closing(() => hands.bring(place))}
+      onOverwrite={closing(() => hands.overwrite(place))}
+      onClose={hands.closeFile}
+    />
   );
 }
 
@@ -225,10 +257,10 @@ export default function AgentCard({ card, shelf, body, onEarlier }: Props) {
       >
         <SharedFact shared={shared} />
       </AgentFacts>
-      <Notices hands={hands} />
+      <Notices hands={hands} body={body} />
       <RuleCopies doc={doc} file={card.file} body={body} failed={hands.failed} />
       <SharedWindows shared={shared} id={card.id} title={doc.label} onError={hands.failed} />
-      {hands.shown && <FileModal shown={hands.shown} onClose={hands.closeFile} />}
+      {hands.shown && <Choice hands={hands} />}
       {whomAsked && (
         <SkillWhomChange
           file={card.file}
