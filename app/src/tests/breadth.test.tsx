@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   dragTo,
   fold,
+  givesWay,
   NARROWEST,
   nudge,
   RAIL,
@@ -238,5 +240,35 @@ describe("what each view needs on its right", () => {
     });
     expect(shut.room).toBe(0);
     expect(room({ named: "spread" })).toBe(0);
+  });
+});
+
+describe("the main window opens wide enough for the sidebar", () => {
+  const windows: { label?: string; width: number }[] = JSON.parse(
+    readFileSync("src-tauri/tauri.conf.json", "utf8"),
+  ).app.windows;
+  const main = windows.find((w) => !w.label);
+  if (!main) {
+    throw new Error("tauri.conf.json has no unlabeled main window");
+  }
+  const opens = main.width;
+  const tasksWithPulse = layoutOf({
+    chosen: { named: "tasks" },
+    open: true,
+    mode: "columns",
+    tight: false,
+    calm: false,
+  }).room;
+
+  it("keeps the widest sidebar open beside a document with its column", () => {
+    expect(givesWay(opens, DOC_ASIDE_FROM, WIDEST)).toBe(false);
+  });
+
+  it("keeps the shipped sidebar open beside a document with its column", () => {
+    expect(givesWay(opens, DOC_ASIDE_FROM, null)).toBe(false);
+  });
+
+  it("stays under the width where the task and Pulse view folds the sidebar", () => {
+    expect(givesWay(opens, tasksWithPulse, null)).toBe(false);
   });
 });
