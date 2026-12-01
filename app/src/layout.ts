@@ -1,6 +1,8 @@
 import type { Chosen } from "./views";
 
-export const DOC_ASIDE_FROM = 1082;
+export const DOC_FROM = 928;
+export const ASIDE_ROOM = 344;
+export const DOC_ASIDE_FROM = DOC_FROM + ASIDE_ROOM;
 const PULSE_FROM = 884;
 const TASK_BESIDE_FROM = 964;
 const BOTH_FROM = 1536;
@@ -11,10 +13,10 @@ interface Seen {
   mode: "columns" | "sheet";
   tight: boolean;
   calm: boolean;
-  asideShut?: boolean;
+  docRoom?: number;
 }
 
-export const layoutOf = ({ chosen, open, mode, tight, calm, asideShut }: Seen) => {
+export const layoutOf = ({ chosen, open, mode, tight, calm, docRoom = DOC_ASIDE_FROM }: Seen) => {
   const outside =
     chosen.named === "docs" ||
     chosen.named === "keeping" ||
@@ -45,8 +47,8 @@ export const layoutOf = ({ chosen, open, mode, tight, calm, asideShut }: Seen) =
           : "";
   const room =
     chosen.named === "docs"
-      ? chosen.doc && !asideShut
-        ? DOC_ASIDE_FROM
+      ? chosen.doc
+        ? docRoom
         : 0
       : beside && aside
         ? BOTH_FROM

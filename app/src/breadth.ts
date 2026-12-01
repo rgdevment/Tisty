@@ -67,6 +67,8 @@ const current = (): Breadth => seen(kept.current(), sway());
 
 export const useBreadth = (): Breadth => seen(kept.use(), useSyncExternalStore(watch, sway));
 
+export const useChosenBreadth = (): Breadth => kept.use();
+
 export const useRoomFor = (need: number) =>
   useLayoutEffect(() => {
     if (room.need === need) return;

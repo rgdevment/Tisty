@@ -22,7 +22,7 @@ const stand = () => {
     selected: undefined,
     mode: "side",
     found: null,
-    asideShut: false,
+    docRoom: 1272,
     afoot: false,
     showing: null,
     held: undefined,

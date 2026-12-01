@@ -13,6 +13,7 @@ import {
 import { decidesByBlock, decidesWhole } from "./deciding";
 import { freshness } from "./freshness";
 import { useNote } from "./glance";
+import { DOC_ASIDE_FROM } from "./layout";
 import { useListening } from "./listening";
 import { useMarking } from "./marking";
 import { useOnly, useOnlyAlive } from "./only";
@@ -78,7 +79,7 @@ export function useWindow() {
   const [makingDiagram, setMakingDiagram] = useState<{ into?: string } | null>(null);
   const [renaming, setRenaming] = useState<Folded | null>(null);
   const [editingList, setEditingList] = useState<List | null>(null);
-  const [asideShut, setAsideShut] = useState(false);
+  const [docRoom, setDocRoom] = useState(DOC_ASIDE_FROM);
   const { note, noted, said } = useNote();
   const [afoot, setAfoot] = useState<Afoot | null>(null);
   const [backing, setBacking] = useState<Filed | null>(null);
@@ -241,8 +242,8 @@ export function useWindow() {
     setRenaming,
     editingList,
     setEditingList,
-    asideShut,
-    setAsideShut,
+    docRoom,
+    setDocRoom,
     note,
     noted,
     said,

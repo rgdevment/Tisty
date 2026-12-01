@@ -62,7 +62,7 @@ export default function Stage() {
     parcels,
     ready,
     remember,
-    setAsideShut,
+    setDocRoom,
     setCameFrom,
     setChosen,
     setDealing,
@@ -194,7 +194,7 @@ export default function Stage() {
       onTaskStep={(id, step, done) => act(taskStepMarked(id, step, done))}
       heard={data.tasks}
       onBack={bringBack}
-      onAsideShut={setAsideShut}
+      onRoom={setDocRoom}
       fresh={rounds}
     />
   ) : chosen.named === "lists" && !chosen.list && !sheet ? (
