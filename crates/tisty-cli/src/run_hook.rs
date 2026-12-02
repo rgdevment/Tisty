@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use tisty_core::Paths;
 use tisty_core::agents::{self, Event, HookYes, Ledger, hook_run};
+use tisty_core::witness::{self, Fact, channel};
 
 use crate::hook::Settings;
 use crate::hook::marks::Session;
@@ -20,6 +21,37 @@ struct Asked {
     name: String,
     agent: String,
     distro: Option<String>,
+}
+
+struct Teller<'a> {
+    paths: &'a Paths,
+    asked: &'a Asked,
+    heard: &'a Heard,
+}
+
+impl Teller<'_> {
+    fn failed(&self, what: &str, why: &'static str, detail: Option<(&'static str, Fact)>) {
+        told(&self.asked.name, what);
+        let session = self.heard.session();
+        let key = format!("noted-{}-{why}", self.asked.name);
+        if !session.is_empty() && !Session::of(self.paths.cache(), session).claim(&key) {
+            return;
+        }
+        let mut facts = vec![
+            ("hook", Fact::Id(self.asked.name.clone())),
+            ("agent", Fact::Id(self.asked.agent.clone())),
+            ("why", Fact::Code(why)),
+        ];
+        if let Some(distro) = &self.asked.distro {
+            facts.push(("distro", Fact::Id(distro.clone())));
+        }
+        facts.extend(detail);
+        witness::warn(
+            channel::HOOK,
+            "a hook of the person's did not run as written",
+            &facts,
+        );
+    }
 }
 
 pub fn run(args: &[String]) -> ExitCode {
@@ -72,15 +104,24 @@ fn answered(asked: &Asked, heard: Vec<u8>) -> Option<String> {
         );
         return None;
     };
+    witness::opens(&paths, witness::mark::HOOK);
+    witness::catches(channel::HOOK);
     if !Settings::of(&paths).door_open() {
         return None;
     }
+    let listened = Heard::read(&heard);
+    let teller = Teller {
+        paths: &paths,
+        asked,
+        heard: &listened,
+    };
     let here = tisty_core::machine::here()?;
     let Some(ledger) = ledger_of(&paths, &here, asked.distro.as_deref()) else {
         if asked.distro.is_some() {
-            told(
-                name,
+            teller.failed(
                 "names a WSL distro Tisty cannot read, so it did not run",
+                "distro-unread",
+                None,
             );
         }
         return None;
@@ -90,18 +131,19 @@ fn answered(asked: &Asked, heard: Vec<u8>) -> Option<String> {
         .hook_named(name)
         .filter(|_| asked.distro.is_none() || reach.is_some())
     else {
-        told(
-            name,
+        teller.failed(
             "is not registered on this computer, so it did not run",
+            "unregistered",
+            None,
         );
         return None;
     };
-    let listened = Heard::read(&heard);
     let client = speaker(agent, &listened, yes)?.hosted(&listened, crate::hook::set);
     let Some(script) = agents::script_kept(&ledger.scripts(paths.data()), yes) else {
-        told(
-            name,
+        teller.failed(
             "changed since you registered it, so it did not run: register it again in Tisty",
+            "changed",
+            None,
         );
         return None;
     };
@@ -126,8 +168,18 @@ fn answered(asked: &Asked, heard: Vec<u8>) -> Option<String> {
             }),
     });
     match ran {
-        Ok(ran) if ran.timed_out => late(client, &yes.event, name, yes.timeout)
-            .filter(|_| first_late(&paths, &listened, name)),
+        Ok(ran) if ran.timed_out => {
+            teller.failed(
+                &format!("did not finish within {} s, so it was stopped", yes.timeout),
+                "timed-out",
+                Some((
+                    "seconds",
+                    Fact::Count(usize::try_from(yes.timeout).unwrap_or(usize::MAX)),
+                )),
+            );
+            late(client, &yes.event, name, yes.timeout)
+                .filter(|_| first_late(&paths, &listened, name))
+        }
         Ok(ran) if ran.blocks() && yes.event == BEFORE_TOOL => Some(client.denied(&reason(
             &ran.said,
             &format!("The hook {name} stopped this call."),
@@ -139,14 +191,19 @@ fn answered(asked: &Asked, heard: Vec<u8>) -> Option<String> {
                 Some(reach) => format!("in {}", reach.name),
                 None => "on this computer".to_string(),
             };
-            told(
-                name,
+            teller.failed(
                 &format!("found nothing {place} to run a .{ext} script"),
+                "no-interpreter",
+                Some(("script", Fact::Word(ext))),
             );
             None
         }
         Err(hook_run::NotRun::Io(why)) => {
-            told(name, &format!("could not start: {why}"));
+            teller.failed(
+                &format!("could not start: {why}"),
+                "not-started",
+                Some(("error", Fact::Why(why))),
+            );
             None
         }
     }
@@ -218,10 +275,6 @@ fn hands_back(paths: &Paths, heard: &Heard, name: &str) -> bool {
 }
 
 fn late(client: Client, event: &str, name: &str, seconds: u32) -> Option<String> {
-    told(
-        name,
-        &format!("did not finish within {seconds} s, so it was stopped"),
-    );
     let stopped = format!(
         "The hook {name} did not finish within {seconds} s and was stopped. Tell the person it is too slow or stuck."
     );

@@ -774,3 +774,151 @@ fn a_wsl_id_that_is_not_a_registry_key_says_so_and_runs_nothing() {
         );
     }
 }
+
+const WARNING: &str = "a hook of the person's did not run as written";
+
+impl Home {
+    fn log(&self) -> String {
+        std::fs::read_to_string(self.home.path().join("config/private/tisty.log"))
+            .unwrap_or_default()
+    }
+
+    fn hook_warnings(&self) -> Vec<String> {
+        self.log()
+            .lines()
+            .filter(|line| line.contains(WARNING))
+            .map(str::to_string)
+            .collect()
+    }
+}
+
+fn with_session(id: &str) -> String {
+    json!({ "session_id": id }).to_string()
+}
+
+fn chatty_sleeping() -> &'static str {
+    match cfg!(windows) {
+        true => {
+            "# CONTENTMARK
+[Console]::Error.WriteLine('STDERRMARK'); Start-Sleep -Seconds 10; exit 2
+"
+        }
+        false => {
+            "# CONTENTMARK
+echo STDERRMARK >&2
+sleep 10
+exit 2
+"
+        }
+    }
+}
+
+#[test]
+fn an_unregistered_hook_is_written_to_the_log_once_with_its_reason_and_name() {
+    let home = Home::new();
+    let said = silent(&home.hook("codex"));
+    assert!(
+        said.contains("is not registered on this computer"),
+        "{said}"
+    );
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    let line = &lines[0];
+    assert!(line.contains("WARN"), "{line}");
+    assert!(line.contains("  hook  "), "{line}");
+    assert!(line.contains("why=unregistered"), "{line}");
+    assert!(line.contains(&format!("hook={}", name())), "{line}");
+    assert!(line.contains("agent=codex"), "{line}");
+    assert!(!line.contains("distro="), "{line}");
+}
+
+#[test]
+fn the_same_session_hook_and_reason_are_written_once() {
+    let home = Home::new();
+    let heard = with_session("s1");
+    for _ in 0..2 {
+        let said = silent(&home.hook_named(name(), "codex", &heard));
+        assert!(said.contains("is not registered"), "{said}");
+    }
+    assert_eq!(home.hook_warnings().len(), 1, "{}", home.log());
+
+    silent(&home.hook_named(name(), "codex", &with_session("s2")));
+    assert_eq!(home.hook_warnings().len(), 2, "{}", home.log());
+
+    silent(&home.hook_named("other.ps1", "codex", &heard));
+    assert_eq!(home.hook_warnings().len(), 3, "{}", home.log());
+}
+
+#[test]
+fn without_a_session_every_failure_is_written() {
+    let home = Home::new();
+    for _ in 0..2 {
+        silent(&home.hook("codex"));
+    }
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 2, "{lines:?}");
+}
+
+#[test]
+fn a_changed_script_is_written_as_changed() {
+    let home = Home::new();
+    home.registers(denying(), Event::BeforeTool, &AGENTS, 30);
+    home.changes_the_script(passing());
+    let said = silent(&home.hook_named(name(), "codex", &with_session("s1")));
+    assert!(said.contains("changed since you registered it"), "{said}");
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains("why=changed"), "{}", lines[0]);
+    assert!(
+        lines[0].contains(&format!("hook={}", name())),
+        "{}",
+        lines[0]
+    );
+}
+
+#[test]
+fn a_timed_out_script_is_written_with_its_seconds_and_never_its_words() {
+    let home = Home::new();
+    home.registers(chatty_sleeping(), Event::BeforeTool, &AGENTS, 1);
+    let (_, stderr) = late_hook(&home, "codex");
+    assert!(stderr.contains(LATE_LINE), "{stderr}");
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains("why=timed-out"), "{}", lines[0]);
+    assert!(lines[0].contains("seconds=1"), "{}", lines[0]);
+    let log = home.log();
+    assert!(!log.contains("STDERRMARK"), "{log}");
+    assert!(!log.contains("CONTENTMARK"), "{log}");
+}
+
+#[test]
+fn a_distro_tisty_cannot_read_is_written_with_its_name() {
+    let home = Home::new();
+    let args = [
+        "run-hook",
+        "--name",
+        name(),
+        "--agent",
+        "claude-code",
+        "--wsl",
+        "Ubuntu",
+    ];
+    let said = silent(&home.run(&args, "{}"));
+    assert!(
+        said.contains("names a WSL distro Tisty cannot read, so it did not run"),
+        "{said}"
+    );
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains("why=distro-unread"), "{}", lines[0]);
+    assert!(lines[0].contains("distro=Ubuntu"), "{}", lines[0]);
+    assert!(lines[0].contains("agent=claude-code"), "{}", lines[0]);
+}
+
+#[test]
+fn with_the_door_closed_nothing_is_written_to_the_log() {
+    let home = Home::new();
+    home.person().shuts_the_agent_out();
+    assert_eq!(silent(&home.hook("codex")), "");
+    assert!(home.hook_warnings().is_empty(), "{}", home.log());
+}

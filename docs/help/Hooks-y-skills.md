@@ -194,6 +194,8 @@ El script recibe por su entrada lo mismo que manda el agente, más `TISTY_HOOK_E
 - **Se le vence el tiempo:** Tisty lo detiene, deja pasar y avisa: siempre con una línea en stderr, y, una vez por sesión para cada hook, con un aviso corto donde el agente puede leerlo. Antes de una herramienta lo lee Claude Code; después de una herramienta, Claude Code y Devin; al empezar una sesión, todos.
 - **Cualquier otra cosa**, un error o un intérprete que falta: deja pasar.
 
+Cuando un hook tuyo no corre como está escrito, porque no está registrado, cambió, le falta el intérprete, no arrancó o se le venció el tiempo, Tisty además lo anota en el registro de este equipo, una vez por sesión y motivo: el nombre del hook, el agente, la distro si la hay y el motivo, nunca el script ni lo que escribió. También anota cuando no logra sacar de sus agentes un hook que eliminaste.
+
 En Windows, `.ps1` corre con Windows PowerShell, `.sh` con el bash de Git (nunca con el de WSL), `.py` con `py -3` y `.js` con Node. Con la puerta de los agentes cerrada, no corre ninguno.
 
 ### En una distro de WSL

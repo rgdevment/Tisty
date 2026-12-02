@@ -416,3 +416,43 @@ fn a_distro_that_is_not_a_registry_id_has_no_ledger() {
         agents::hooks_folder(room.session.paths.data())
     );
 }
+
+static LOG_ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn warnings_after(run: impl FnOnce()) -> Vec<String> {
+    let _alone = LOG_ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    let kept = tempfile::tempdir().unwrap();
+    let paths = tisty_core::paths::Paths::new(kept.path().join("data"), kept.path().join("config"));
+    tisty_core::witness::keeps(tisty_core::witness::file(&paths), false);
+    run();
+    tisty_core::witness::recent(&paths, 50)
+        .into_iter()
+        .filter(|line| line.contains("could not be taken out of its agents"))
+        .collect()
+}
+
+#[test]
+fn a_hook_that_cannot_be_taken_out_of_its_agents_is_written_to_the_log() {
+    let lines = warnings_after(|| {
+        left_behind(
+            &yes_with("p1"),
+            None,
+            &wiring::Stuck::HooksPuzzling("settings.json".to_string()),
+        )
+    });
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    let line = &lines[0];
+    assert!(line.contains("WARN") && line.contains("  hook  "), "{line}");
+    assert!(line.contains("hook=guard.sh"), "{line}");
+    assert!(line.contains("HooksPuzzling"), "{line}");
+    assert!(!line.contains("distro="), "{line}");
+}
+
+#[test]
+fn a_hook_left_behind_in_a_distro_names_the_distro() {
+    let lines =
+        warnings_after(|| left_behind(&yes_with("p1"), Some("ab12-cd34"), &wiring::Stuck::NoSuch));
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains("distro=ab12-cd34"), "{}", lines[0]);
+    assert!(lines[0].contains("NoSuch"), "{}", lines[0]);
+}

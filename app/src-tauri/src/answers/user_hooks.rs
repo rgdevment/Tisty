@@ -6,6 +6,8 @@ use tisty_core::agents::{
     self, Card, Event, HookYes, Ledger, Reach, Seen, Tools, Trigger, hook_run,
 };
 
+use tisty_core::witness::{self, Fact, channel};
+
 use crate::wiring::user_hooks::{self, AgentHook, Hook};
 use crate::{Answer, Refusal, Session, held, wiring};
 
@@ -467,10 +469,14 @@ pub(crate) fn retired(session: &Session, gate: &agents::Gate, ledger: &mut Ledge
     let mut changed = false;
     for (file, yes) in hooks_of(ledger) {
         if gone_from(session, gate, &file) {
-            let out = place
-                .as_ref()
-                .is_some_and(|place| user_hooks::unregister(place, &yes.name, &yes.agents).is_ok());
-            if out {
+            let out = match &place {
+                Some(place) => user_hooks::unregister(place, &yes.name, &yes.agents),
+                None => Err(wiring::Stuck::NoSuch),
+            };
+            if let Err(why) = &out {
+                left_behind(&yes, None, why);
+            }
+            if out.is_ok() {
                 agents::drop_script(&scripts, &yes.name);
                 ledger.drop_hook(&file);
                 changed = true;
@@ -480,6 +486,21 @@ pub(crate) fn retired(session: &Session, gate: &agents::Gate, ledger: &mut Ledge
         }
     }
     changed
+}
+
+fn left_behind(yes: &HookYes, distro: Option<&str>, why: &wiring::Stuck) {
+    let mut facts = vec![
+        ("hook", Fact::Id(yes.name.clone())),
+        ("error", Fact::Why(format!("{why:?}"))),
+    ];
+    if let Some(distro) = distro {
+        facts.push(("distro", Fact::Id(distro.to_string())));
+    }
+    witness::warn(
+        channel::HOOK,
+        "a hook of the person's could not be taken out of its agents",
+        &facts,
+    );
 }
 
 fn hooks_of(ledger: &Ledger) -> Vec<(String, HookYes)> {
@@ -515,8 +536,10 @@ pub(crate) fn retired_in_distros(session: &Session, gate: &agents::Gate) {
         let mut changed = false;
         for (file, yes) in all {
             if gone_from(session, gate, &file) {
-                if let Ok(place) = wiring::hooks_place(Some(&name)) {
-                    let _ = user_hooks::unregister(&place, &yes.name, &yes.agents);
+                let out = wiring::hooks_place(Some(&name))
+                    .and_then(|place| user_hooks::unregister(&place, &yes.name, &yes.agents));
+                if let Err(why) = &out {
+                    left_behind(&yes, Some(&name), why);
                 }
                 agents::drop_script(&scripts, &yes.name);
                 ledger.drop_hook(&file);

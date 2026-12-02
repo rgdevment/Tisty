@@ -194,6 +194,8 @@ The script gets on its input the same the agent sends, plus `TISTY_HOOK_EVENT` a
 - **Its time runs out:** Tisty stops it and lets the call through, and says so: always in a line on stderr, and, once per session for each hook, in a short note where the agent can read one. Before a tool, Claude Code reads it; after a tool, Claude Code and Devin; at the start of a session, every agent.
 - **Anything else**, an error or a missing interpreter: it lets the call through.
 
+When a hook of yours does not run as written, because it is not registered, it changed, its interpreter is missing, it could not start or its time ran out, Tisty also notes it in this computer's log, once per session and reason: the hook's name, the agent, the distro if there is one and the reason, never the script or what it wrote. It also notes when it cannot take a hook you deleted out of its agents.
+
 On Windows, `.ps1` runs with Windows PowerShell, `.sh` with Git's bash (never WSL's), `.py` with `py -3` and `.js` with Node. With the agents' door closed, none runs.
 
 ### In a WSL distro

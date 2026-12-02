@@ -2806,3 +2806,16 @@ fn an_edit_naming_only_its_file_leaves_the_folder_mark_of_the_repo_that_holds_it
         "{said}"
     );
 }
+
+#[test]
+fn a_start_through_the_binary_leaves_no_error_in_the_log() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let told = started(&home);
+    assert!(!told.is_empty());
+    let log = std::fs::read_to_string(home.home.path().join("config/private/tisty.log"))
+        .unwrap_or_default();
+    for line in log.lines() {
+        assert!(!line.contains("ERROR") && !line.contains("FATAL"), "{line}");
+    }
+}
