@@ -260,6 +260,7 @@ fn linux_asked<'a>(name: &'a str, linux: Option<Linux<'a>>, scratch: &'a Path) -
     }
 }
 
+#[cfg(windows)]
 fn args_of(command: &Command) -> Vec<String> {
     command
         .get_args()
@@ -341,6 +342,7 @@ fn each_extension_has_its_linux_interpreter_and_powershell_runs_as_a_file() {
     );
 }
 
+#[cfg(windows)]
 fn linux_of<'a>(linux: &Linux<'a>) -> Linux<'a> {
     Linux {
         distro: linux.distro,
