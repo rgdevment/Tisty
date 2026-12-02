@@ -1139,7 +1139,11 @@ fn collect_timeouts(kind: Kind, value: &Value, found: &mut Vec<u64>) {
             for (key, inner) in map {
                 match (key.as_str(), inner.as_u64()) {
                     ("timeout" | "timeoutSec", Some(n)) => {
-                        let n = if kind == Kind::Gemini { n / 1_000 } else { n };
+                        let n = if matches!(kind, Kind::Gemini | Kind::Qwen) {
+                            n / 1_000
+                        } else {
+                            n
+                        };
                         found.push(n);
                     }
                     _ => collect_timeouts(kind, inner, found),
@@ -1229,4 +1233,120 @@ fn a_timeout_the_person_changed_by_hand_is_not_refreshed() {
         assert!(!behind(kind, &text, &ground.place), "{named}");
         assert_eq!(refreshed(kind, &text, &ground.place), None, "{named}");
     }
+}
+
+const RC_ONLY: [Kind; 3] = [Kind::Qwen, Kind::Factory, Kind::Devin];
+
+fn shorten(kind: Kind, value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            let said = map.get("command").and_then(Value::as_str).unwrap_or("");
+            let seconds = match said {
+                said if said.ends_with(" start") => 15,
+                said if said.ends_with(" before") => 3,
+                _ => 5,
+            };
+            let by = if kind == Kind::Qwen { 1_000 } else { 1 };
+            if map.get("timeout").is_some_and(Value::is_number) {
+                map.insert("timeout".to_string(), json!(seconds * by));
+            }
+            map.values_mut().for_each(|inner| shorten(kind, inner));
+        }
+        Value::Array(list) => list.iter_mut().for_each(|one| shorten(kind, one)),
+        _ => {}
+    }
+}
+
+fn hooks_of(kind: Kind, doc: &Value) -> Value {
+    match kind {
+        Kind::Factory => {
+            let mut flat = doc.clone();
+            flat.as_object_mut().unwrap().remove("mine");
+            flat
+        }
+        _ => doc["hooks"].clone(),
+    }
+}
+
+fn the_events_of(kind: Kind, doc: &mut Value) -> &mut Value {
+    match kind {
+        Kind::Factory => doc,
+        _ => &mut doc["hooks"],
+    }
+}
+
+#[test]
+fn qwen_factory_and_devin_with_the_short_seconds_of_the_release_candidate_come_up_to_ten_and_keep_what_is_not_tistys()
+ {
+    for ground in [posix(), windows_ground()] {
+        for kind in RC_ONLY {
+            let named = format!("{kind:?} {}", ground.named);
+            let fresh: Value = serde_json::from_str(&scratch(kind, &ground)).unwrap();
+            let foreign: Value = serde_json::from_str(PERSON_GROUP).unwrap();
+
+            let mut old = fresh.clone();
+            the_events_of(kind, &mut old)["Stop"]
+                .as_array_mut()
+                .unwrap()
+                .push(foreign.clone());
+            the_events_of(kind, &mut old)["Notification"] = json!([foreign.clone()]);
+            old["model"] = json!("opus");
+            old["mine"] = json!({ "keep": [1, 2, 3] });
+            shorten(kind, &mut old);
+            let text = serde_json::to_string_pretty(&old).unwrap();
+
+            let mut shorts = timeouts_of_value(kind, &old);
+            shorts.sort();
+            assert!(
+                shorts.contains(&3) && shorts.contains(&5),
+                "{named} {shorts:?}"
+            );
+            assert!(behind(kind, &text, &ground.place), "{named}");
+            let now_text = refreshed(kind, &text, &ground.place).expect(&named);
+            let now: Value = serde_json::from_str(&now_text).unwrap();
+
+            let mut seconds = timeouts_of_value(kind, &now);
+            seconds.sort();
+            assert_eq!(seconds.iter().filter(|n| **n == 15).count(), 1, "{named}");
+            assert!(
+                seconds.iter().all(|n| *n == 10 || *n == 15),
+                "{named} {seconds:?}"
+            );
+            assert_eq!(now["model"], "opus", "{named}");
+            assert_eq!(now["mine"], old["mine"], "{named}");
+            let mut left = now.clone();
+            let events = the_events_of(kind, &mut left);
+            assert_eq!(events["Notification"], json!([foreign.clone()]), "{named}");
+            assert_eq!(
+                events["Stop"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|one| **one == foreign)
+                    .count(),
+                1,
+                "{named}"
+            );
+            assert_eq!(now_text.matches("say done").count(), 2, "{named}");
+            assert!(!behind(kind, &now_text, &ground.place), "{named}");
+            assert_eq!(refreshed(kind, &now_text, &ground.place), None, "{named}");
+
+            let mut ours = now.clone();
+            let events = the_events_of(kind, &mut ours);
+            events.as_object_mut().unwrap().remove("Notification");
+            events["Stop"]
+                .as_array_mut()
+                .unwrap()
+                .retain(|one| *one != foreign);
+            ours.as_object_mut().unwrap().remove("model");
+            ours.as_object_mut().unwrap().remove("mine");
+            assert_eq!(hooks_of(kind, &ours), hooks_of(kind, &fresh), "{named}");
+        }
+    }
+}
+
+fn timeouts_of_value(kind: Kind, doc: &Value) -> Vec<u64> {
+    let mut found = Vec::new();
+    collect_timeouts(kind, &hooks_of(kind, doc), &mut found);
+    found
 }
