@@ -86,7 +86,12 @@ From then on Tisty is its memory between sessions. Of a document it reads the ou
 
 If you wrote in a document while it was reading it, it does not write over you: it is asked to read it again. And when something writes in the document you have open, the window tells you and offers to go back to what it said before; what your agent replaced is also kept as a version in its history, which **Going back to what it said before** tells, further down.
 
-When you connect it, Tisty gives you two helps, which come ticked and which one card, **Tisty in your agents**, turns on together: its **hooks**, which bring it the tasks it left open when it starts and remind it to write things down when a turn ends, and **Tisty's skills**, which teach it to save an idea, define a project, turn it into a task, tell you what you did today and leave work ready for the next agent when you ask in your own words, like “Grill me on this”. Both are optional, and you turn them on or take them out whenever you like.
+When you connect it, Tisty gives you two helps. They come ticked, and one card, **Tisty in your agents**, turns them on together:
+
+- **The hooks**: when it starts, they bring your agent the tasks it left open, and when a turn ends they remind it to write things down.
+- **Tisty's skills**: they teach it to save an idea, define a project, turn it into a task, tell you what you did today and leave work ready for the next agent. Asking in your own words is enough, like “Grill me on this”.
+
+Both are optional: you turn them on or take them out whenever you like.
 
 How to connect it, how to let it in or keep it out, and how to ask it for things, step by step, is on this page:
 
@@ -540,7 +545,12 @@ Tisty always works on this computer. To have the same on another one, tell it wh
 - **Straight to a cloud**: your Google Drive, your OneDrive or your own WebDAV server (Nextcloud, ownCloud, Synology and others), with nothing else installed.
 - **A folder**: Google Drive, OneDrive, iCloud or Dropbox if they are installed, or any folder both computers can see. There, whoever uploads and downloads is your provider's program, not Tisty.
 
-The other computer needs macOS 13.3 (Ventura) or newer, on Apple Silicon or Intel, or Windows 10 version 1809 or newer, or Windows 11, on x64. There is no Linux version; the rest is in [installation](https://www.tisty.app/docs/installation/).
+The other computer needs one of these:
+
+- macOS 13.3 (Ventura) or newer, on Apple Silicon or Intel;
+- Windows 10 version 1809 or newer, or Windows 11, on x64.
+
+There is no Linux version. The rest is in [installation](https://www.tisty.app/docs/installation/).
 
 > There is no server in between. Syncing gives you another copy, not time travel: if you delete a task, the deletion travels too.
 

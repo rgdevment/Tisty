@@ -86,7 +86,12 @@ Desde ahí, Tisty es su memoria entre sesiones. De un documento lee primero el �
 
 Si escribiste en un documento mientras él lo leía, no escribe encima: se le pide que vuelva a leerlo. Y cuando algo escribe en el documento que tienes abierto, la ventana te avisa y te ofrece volver a lo que decía antes; lo que tu agente reemplazó queda además como una versión en su historial, que cuenta **Volver a lo que decía antes**, más abajo.
 
-Al conectarlo, Tisty te da dos ayudas, que vienen marcadas y que una sola ficha, **Tisty en tus agentes**, enciende juntas: sus **hooks**, que le traen al empezar las tareas que dejó abiertas y le recuerdan anotar al terminar un turno, y las **skills de Tisty**, que le enseñan a guardar una idea, a definir un proyecto, a convertirlo en una tarea, a contarte lo que hiciste hoy y a dejar el trabajo listo para el próximo agente cuando se lo pides con tus palabras, como «Entrevístame sobre esto». Las dos son opcionales, y las enciendes o las quitas cuando quieras.
+Al conectarlo, Tisty te da dos ayudas. Vienen marcadas, y una sola ficha, **Tisty en tus agentes**, las enciende juntas:
+
+- **Los hooks**: al empezar, le traen a tu agente las tareas que dejó abiertas, y al terminar un turno le recuerdan anotar.
+- **Las skills de Tisty**: le enseñan a guardar una idea, definir un proyecto, convertirlo en una tarea, contarte lo que hiciste hoy y dejar el trabajo listo para el próximo agente. Basta con pedírselo con tus palabras, como «Entrevístame sobre esto».
+
+Las dos son opcionales: las enciendes o las quitas cuando quieras.
 
 Cómo conectarlo, cómo darle o quitarle la entrada y cómo pedirle las cosas, paso a paso, está en esta página:
 
@@ -540,7 +545,12 @@ Tisty trabaja siempre en este equipo. Para tener lo mismo en otro, dile dónde d
 - **Directo a una nube**: tu Google Drive, tu OneDrive o tu propio servidor WebDAV (Nextcloud, ownCloud, Synology y otros), sin instalar nada más.
 - **Una carpeta**: Google Drive, OneDrive, iCloud o Dropbox si están instalados, o cualquier carpeta que vean los dos equipos. Ahí quien sube y baja es el programa de tu proveedor, no Tisty.
 
-El otro equipo necesita macOS 13.3 (Ventura) o más nuevo, en Apple Silicon o Intel, o Windows 10 versión 1809 o más nueva, o Windows 11, en x64. No hay versión para Linux; el resto está en [la instalación](https://www.tisty.app/es/ayuda/instalacion/).
+El otro equipo necesita uno de estos:
+
+- macOS 13.3 (Ventura) o más nuevo, en Apple Silicon o Intel;
+- Windows 10 versión 1809 o más nueva, o Windows 11, en x64.
+
+No hay versión para Linux. El resto está en [la instalación](https://www.tisty.app/es/ayuda/instalacion/).
 
 > No hay ningún servidor por medio. Sincronizar te da otra copia, no un viaje al pasado: si borras una tarea, el borrado también viaja.
 
