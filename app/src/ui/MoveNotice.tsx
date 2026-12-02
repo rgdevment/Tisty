@@ -59,7 +59,7 @@ export default function MoveNotice({ onOpen }: { onOpen: () => void }) {
         <button
           type="button"
           onClick={() => (asksAboutCopies ? onOpen() : dismissMove())}
-          className="shrink-0 text-[11.5px] text-faint hover:text-soft"
+          className="shrink-0 rounded-md border border-hair px-1.5 py-0.5 text-[11.5px] text-ink hover:bg-hover"
         >
           {t("viewGotIt")}
         </button>

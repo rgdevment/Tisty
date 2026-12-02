@@ -108,7 +108,9 @@ describe("the notice that Tisty brought its hooks up to date", () => {
     const { testing, clicking, Notice, hooksRound } = await load(() => Promise.resolve([cursor]));
 
     const first = testing.render(<Notice />);
-    await clicking.click(await testing.screen.findByRole("button", { name: "Got it" }));
+    const gotIt = await testing.screen.findByRole("button", { name: "Got it" });
+    expect(gotIt.className).toContain("border-hair");
+    await clicking.click(gotIt);
 
     expect(testing.screen.queryByRole("status")).toBeNull();
     first.unmount();

@@ -13,6 +13,7 @@ const ipc = vi.hoisted(() => ({
   docs: [] as unknown[],
   forgotten: [] as unknown[],
   ideas: 0,
+  discardFails: false,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -35,6 +36,10 @@ vi.mock("@tauri-apps/api/core", () => ({
         return Promise.resolve(
           ipc.ideas ? { file: "hevp3wf9-0009", ideas: ipc.ideas, marked: 0 } : null,
         );
+      case "discard":
+        return ipc.discardFails
+          ? Promise.reject(new Error("no"))
+          : Promise.resolve(task("01T1", "Call Jaime", { status: "dropped" }));
       case "review_remind":
       case "complete":
         return Promise.resolve(task("01R1", "Weekly review"));
@@ -116,6 +121,7 @@ beforeEach(() => {
   ipc.review = reviewing();
   ipc.docs = [];
   ipc.forgotten = [];
+  ipc.discardFails = false;
   ipc.ideas = 0;
 });
 
@@ -166,6 +172,32 @@ describe("the weekly review", () => {
 
     await waitFor(() => expect(asked("doc_away")[0]?.args).toEqual({ id: "0001", away: true }));
     await waitFor(() => expect(asked("complete")[0]?.args).toMatchObject({ id: "01T1" }));
+  });
+
+  it("sets an unlisted task aside from the review and offers to undo it", async () => {
+    ipc.review = reviewing({ unlisted: [task("01T1", "Call Jaime")] });
+    await openReview();
+
+    const decide = screen.getByRole("region", { name: "To decide" });
+    await userEvent.click(within(decide).getByRole("button", { name: "Not doing it" }));
+
+    await waitFor(() => expect(asked("discard")[0]?.args).toMatchObject({ id: "01T1" }));
+    expect(await screen.findByText("Set aside")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reopen «Call Jaime»" })).toBeTruthy();
+  });
+
+  it("shows no notice when setting a task aside fails", async () => {
+    ipc.discardFails = true;
+    ipc.review = reviewing({ unlisted: [task("01T1", "Call Jaime")] });
+    await openReview();
+
+    const decide = screen.getByRole("region", { name: "To decide" });
+    await userEvent.click(within(decide).getByRole("button", { name: "Not doing it" }));
+
+    await waitFor(() => expect(asked("discard")).toHaveLength(1));
+    await new Promise((ready) => setTimeout(ready, 20));
+    expect(screen.queryByText("Set aside")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reopen «Call Jaime»" })).toBeNull();
   });
 
   it.each([

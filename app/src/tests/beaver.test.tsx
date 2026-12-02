@@ -1,7 +1,7 @@
 import { act, render, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Settings, Task } from "../core";
-import { fill } from "../locales";
+import { fill, t } from "../locales";
 
 const ipc = vi.hoisted(() => ({ quiet: [] as string[], fails: false }));
 
@@ -100,5 +100,39 @@ describe("the notice when a task is done", () => {
       vi.advanceTimersByTime(5100);
     });
     expect(left).toBe(1);
+  });
+});
+
+describe("the notice's wording by how the task ended", () => {
+  const shown = (one: Partial<Task>) =>
+    render(<Cheer task={{ ...task, ...one } as Task} onUndo={() => {}} onDismiss={() => {}} />);
+
+  it("says a done task is done, with a tick", () => {
+    const view = shown({ status: "done" });
+    expect(view.getByText(t("done"))).toBeTruthy();
+    expect(view.container.textContent).toContain("✓");
+    expect(view.container.textContent).not.toContain("⊘");
+  });
+
+  it("says a dropped task is set aside, with a crossed circle", () => {
+    const view = shown({ status: "dropped" });
+    expect(view.getByText(t("cheerDropped"))).toBeTruthy();
+    expect(view.container.textContent).toContain("⊘");
+    expect(view.queryByText(t("done"))).toBeNull();
+  });
+
+  it("says a dropped repeating task had its repeat ended", () => {
+    const view = shown({ status: "dropped", repeat: {} as Task["repeat"] });
+    expect(view.getByText(t("cheerEnded"))).toBeTruthy();
+    expect(view.queryByText(t("cheerDropped"))).toBeNull();
+  });
+
+  it("undoes a dropped task from its button", () => {
+    const undone = vi.fn();
+    const view = render(
+      <Cheer task={{ ...task, status: "dropped" } as Task} onUndo={undone} onDismiss={() => {}} />,
+    );
+    view.getByRole("button", { name: fill("cheerUndoWhich", "Vacuna de Rina") }).click();
+    expect(undone).toHaveBeenCalledTimes(1);
   });
 });

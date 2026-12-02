@@ -3,6 +3,7 @@ import type { carrying } from "./carrying";
 import {
   type Afoot,
   type DoorDue,
+  discard,
   type Filed,
   type Folded,
   type Found,
@@ -196,6 +197,12 @@ export function useWindow() {
       .catch((e) => setError(saidPlainly(e)));
   };
 
+  const dropping = (id: string) => {
+    const dropped = discard(id);
+    act(dropped);
+    dropped.then(setCheered).catch(() => {});
+  };
+
   return {
     ...overlays,
     ready,
@@ -298,6 +305,7 @@ export function useWindow() {
     stuck,
     setStuck,
     act,
+    dropping,
   };
 }
 

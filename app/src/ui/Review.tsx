@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { folderShown } from "../agentsSync";
-import { complete, discard, docAway, docUnflag, type Filed, type List, type Task } from "../core";
+import { complete, docAway, docUnflag, type Filed, type List, type Task } from "../core";
 import { useDesk } from "../desk";
 import { dayOf, daysFrom, longAgo, whenLabel } from "../format";
 import { fill, locale, t } from "../locales";
@@ -27,7 +27,8 @@ const weekdays = () =>
   });
 
 export default function Review() {
-  const { act, data, papers, setChosen, opening, dropDoc, lookPapers, setError, load } = useDesk();
+  const { act, dropping, data, papers, setChosen, opening, dropDoc, lookPapers, setError, load } =
+    useDesk();
   const [seen, setSeen] = useState<Reviewing | null>(null);
   useEffect(() => {
     let current = true;
@@ -69,7 +70,7 @@ export default function Review() {
             task={task}
             onOpen={() => opening(task)}
             onDone={() => act(complete(task.id))}
-            onDrop={() => act(discard(task.id))}
+            onDrop={() => dropping(task.id)}
           />
         ))}
         {pinned && ideas > 0 && (

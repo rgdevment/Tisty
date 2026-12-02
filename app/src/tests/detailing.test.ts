@@ -32,6 +32,7 @@ const hands = (): Hands & Record<string, ReturnType<typeof vi.fn>> =>
     paces: {},
     act: vi.fn((work: Promise<Task>) => void work.catch(() => {})),
     marking: vi.fn(),
+    dropping: vi.fn(),
     wipe: vi.fn(),
     shut: vi.fn(),
     close: vi.fn(),
@@ -108,6 +109,8 @@ describe("what the detail of a task is handed", () => {
     shown.onDiscard();
 
     expect(h.marking).toHaveBeenCalledWith("t1", "Llamar", undefined);
+    expect(h.dropping).toHaveBeenCalledWith("t1");
+    expect(h.act).not.toHaveBeenCalled();
     expect(h.close).toHaveBeenCalledTimes(2);
   });
 

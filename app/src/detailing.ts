@@ -3,7 +3,6 @@ import {
   addPart,
   type Change,
   complete,
-  discard,
   erase,
   type Filed,
   fold,
@@ -28,6 +27,7 @@ export interface Hands {
   paces: NonNullable<Snapshot["paces"]>;
   act: (work: Promise<Task>) => void;
   marking: (id: string, title: string, summary?: string) => void;
+  dropping: (id: string) => void;
   wipe: (task: Task) => void;
   shut: () => void;
   close: () => void;
@@ -51,7 +51,7 @@ export const detailOf = (one: Task, h: Hands) => ({
     h.close();
   },
   onDiscard: () => {
-    h.act(discard(one.id));
+    h.dropping(one.id);
     h.close();
   },
   onReopen: () => h.act(reopen(one.id)),
