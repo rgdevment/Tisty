@@ -96,7 +96,7 @@ design: own/papel/petroleo/tinta/atkinson
 
 The `tags:` block is the first thing in `body`, before the title; it is the tag the definition and the tasks will carry. A part with nothing to hold is left out. It is a page of plain paragraphs: the note is its only box, with no table, fold or other callout. The colour is one of `pink`, `coral`, `orange`, `yellow`, `lime`, `green`, `teal`, `cyan`, `blue`, `lavender`, `violet`, `magenta`.
 
-**The design.** `design:` is how the document looks, written once, when it is made. One that another document of the project (its folder or its tag) already carries is copied as it is; with none, `own/papel/petroleo/tinta/atkinson`. No other name, and a document that has a design keeps it.
+**The design.** `design:` is how the document looks, written once, when it is made. One that another document of the project (its folder or its tag) already carries is copied as it is; with none, `own/papel/petroleo/tinta/atkinson`. The person may ask for colors and a font of their own, and you may choose them when the document reads better: `own/<sheet>/<headings>/<text>/<font>`, sheet `papel|arena|durazno|rosa|lavanda|cielo|menta|salvia`, headings `grafito|vino|teja|ocre|pino|petroleo|anil|ciruela`, text `tinta|cafe|noche|musgo|uva|humo`, font `inter|atkinson|nunito|grotesk|source_serif|lora|fraunces|caveat`; quiet, never at random. No other name, and a document that has a design keeps it.
 
 ### C. A sticky note in a document that already covers the subject
 
