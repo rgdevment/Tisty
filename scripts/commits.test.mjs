@@ -69,6 +69,26 @@ test("a conventional subject passes", () => {
   passes(subject("feat(ui): add the archive view"));
 });
 
+test("a breaking subject with a scope passes", () => {
+  passes(subject("feat(ui)!: drop the old archive view"));
+});
+
+test("a breaking title with a scope passes", () => {
+  passes(title("feat(ui)!: drop the old archive view"));
+});
+
+test("a breaking subject without a scope passes", () => {
+  passes(subject("feat!: drop the old archive view"));
+});
+
+test("a subject with two breaking marks fails", () => {
+  fails(subject("feat(ui)!!: drop it"), /does not read type/);
+});
+
+test("a subject with the breaking mark before the scope fails", () => {
+  fails(subject("feat!(ui): drop it"), /does not read type/);
+});
+
 test("a subject without a type fails", () => {
   fails(subject("add the archive view"), /does not read type/);
 });

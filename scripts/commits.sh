@@ -3,7 +3,7 @@ set -uo pipefail
 # Bytes, whatever locale a GUI client spawns git with: the shape is ASCII, and a length is counted below from bytes.
 export LC_ALL=C
 
-shape='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._-]+\))?: .+'
+shape='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._-]+\))?!?: .+'
 undone='^(Revert|Reapply) ".+"( \(#[0-9]+\))?$'
 numbered=' \(#[0-9]+\)$'
 elsewhere='[Hh][Tt][Tt][Pp][Ss]?://[^[:space:]/]+\.|[[:alnum:]._-]+@[[:alnum:].-]+:|[[:alnum:]_.-]+/[[:alnum:]_.-]+#[0-9]+'
@@ -34,7 +34,7 @@ weighed() {
     esac
   fi
   if ! [[ $said =~ $shape || $said =~ $undone ]]; then
-    amiss "$who does not read type(optional scope): change"
+    amiss "$who does not read type(optional scope)(! when it breaks): change"
     printf '  %s\n' "$said"
     return
   fi
@@ -55,7 +55,7 @@ weighed() {
 said_so() {
   if [ "$status" -eq 1 ]; then
     echo ""
-    echo "Expected: type(optional scope): change, on one line with nothing under it"
+    echo "Expected: type(optional scope)(! when it breaks): change, on one line with nothing under it"
     echo "Types:    feat fix docs style refactor perf test build ci chore revert"
     echo "Example:  feat(parser): recognise weekday names in Spanish"
   fi
