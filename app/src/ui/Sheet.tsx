@@ -312,11 +312,7 @@ export default function Sheet(props: Readonly<Props>) {
   const shownFile = useRef<string | null | undefined>(null);
   const shownBody = useRef<string | null>(null);
   // Drawn another way, the same words are drawn again over the page, so the Markdown view waits for that page.
-  const drewWith = useRef(draw);
-  if (drewWith.current !== draw) {
-    drewWith.current = draw;
-    shownBody.current = null;
-  }
+  const shownDraw = useRef<((body: string) => Promise<string>) | undefined>(undefined);
   const dresser = useRef<((blocks: readonly Element[]) => void) | null>(null);
   const [turned, setTurned] = useState(0);
   const turnedNow = useRef(0);
@@ -570,11 +566,12 @@ export default function Sheet(props: Readonly<Props>) {
     if (!writable || !markdown || !ready || open.current || !framed() || tables.busy()) return;
     if (drawn !== latest.current) return;
     // A page drawn anew wipes whatever was laid in it, so the view waits for the drawing to land.
-    if (alreadyShown.current !== latest.current && shownBody.current !== latest.current) return;
+    const seen = shownBody.current === latest.current && shownDraw.current === draw;
+    if (alreadyShown.current !== latest.current && !seen) return;
     const at = pageWriter.current?.hands.caretAt() ?? null;
     wholly(at ?? 0);
     if (at !== null) requestAnimationFrame(() => cameTo(open.current?.view));
-  }, [writable, markdown, ready, turned, drawn]);
+  }, [writable, markdown, ready, turned, drawn, draw]);
 
   const startedOn = useRef<string | undefined>(undefined);
   const [viewedFile, setViewedFile] = useState(file);
@@ -1441,10 +1438,11 @@ export default function Sheet(props: Readonly<Props>) {
           onDiagramExport={fixed ? undefined : diagramOut}
           onPiece={piece}
           onOutline={(heads) => said.current.onOutline?.(heads)}
-          onShown={(page, body, failed) => {
+          onShown={(page, body, failed, drawnWith) => {
             shown.current = page;
             shownFile.current = file;
             shownBody.current = body ?? null;
+            shownDraw.current = drawnWith;
             undrawn.current = Boolean(failed);
             pageWritten(page?.document ?? null);
             said.current.onPage?.(page);
