@@ -135,12 +135,22 @@ beforeEach(() => {
   ipc.calls = [];
 });
 
+const settled = async () => {
+  for (let pass = 0; pass < 10; pass += 1) {
+    const sidebar = drawn.sidebar;
+    const calls = ipc.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(2500));
+    if (drawn.sidebar === sidebar && ipc.calls.length === calls) return;
+  }
+  throw new Error("the app did not settle after 10 passes of 2500 ms");
+};
+
 const opened = async () => {
   render(<App />);
   await screen.findByText("write the report");
   await act(async () => told("showdoc", DOC.file));
   await waitFor(() => expect(many("doc_opened")).toBeGreaterThan(0));
-  await act(() => vi.advanceTimersByTimeAsync(2000));
+  await settled();
   ipc.calls = [];
   drawn.sidebar = 0;
 };
