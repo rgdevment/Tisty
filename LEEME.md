@@ -156,8 +156,8 @@ parte.
 - **Memoria que dura más que la sesión** — tu agente parte de lo que cambió, de
   la tarea en la que estaba y de lo que anotó ayer, no de un chat en blanco.
 - **Cambia de agente a mitad de la tarea** — cuando uno se queda sin plan,
-  **Hoy** muestra las tareas que dejó abiertas; copia una para cualquier otro
-  agente, aunque no tenga Tisty, o pasa el relevo con una sincronización y sigue
+  **Hoy** muestra las tareas que dejó abiertas. Copia una para cualquier otro
+  agente, aunque no tenga Tisty. O pasa el relevo con una sincronización y sigue
   en otro equipo.
 - **Nada se cierra sin ti** — tu agente dice cuándo una tarea está lista, y
   espera en *Por confirmar* hasta que tú la terminas o la devuelves; un paso que
@@ -778,9 +778,9 @@ lo borres, lo archives o lo conserves. Cada herramienta se describe en
 
 Además de las herramientas, ofrece ocho pedidos listos que tu agente
 muestra como comandos (`pick_up`, `leave_off`, `plan_task`, `solved_before`,
-`keep_decision`, `brainstorm`, `sort_ideas`, `tidy`, que sigue respondiendo a
-su nombre viejo, `consolidate`), y tus documentos para mencionar con `@`, uno
-largo como su índice.
+`keep_decision`, `brainstorm`, `sort_ideas`, `tidy`), y tus documentos para
+mencionar con `@`, uno largo como su índice. `tidy` sigue respondiendo a su
+nombre anterior, `consolidate`.
 
 ## Por qué lo hice
 
@@ -1214,11 +1214,15 @@ dos sistemas. En macOS hay dos imágenes: `aarch64` para Apple Silicon y
 `x86_64` para Intel — menú Apple › *Acerca de este Mac* dice cuál es la tuya.
 Homebrew elige sola.
 
-Necesita macOS 13.3 (Ventura) o más nuevo, en Apple Silicon o Intel, o
-Windows 10 versión 1809 o más nueva, o Windows 11, con un procesador Intel o
-AMD de 64 bits (x64). En Windows necesita además WebView2 111 o más nuevo, que
-viene con Windows y se actualiza solo. No hay versión para Linux: un agente en
-WSL usa el Tisty instalado en Windows.
+Lo que necesita:
+
+- **macOS** 13.3 (Ventura) o más nuevo, en Apple Silicon o Intel.
+- **Windows** 10, versión 1809 o más nueva, o Windows 11, con un procesador
+  Intel o AMD de 64 bits (x64).
+- En Windows, además, **WebView2** 111 o más nuevo. Viene con Windows y se
+  actualiza solo.
+
+No hay versión para Linux. Un agente en WSL usa el Tisty instalado en Windows.
 
 ## Qué hace
 
@@ -1630,17 +1634,17 @@ archivos sin escribir nada aquí, hizo push o merge, o dejó todos los pasos de 
 tarea marcados sin decirla hecha, y le preguntan una vez antes de dejar un
 archivo de texto fuera de un repo. Con el **Relevo entre tus equipos**
 encendido, un agente en otro de tus equipos sabe cómo quedó git en este: la
-rama, el último commit y lo que faltó commitear o subir. Viene apagado, te
-pregunta antes de que viaje cada proyecto y nunca envía una ruta ni el nombre
-de un proyecto. Sus
+rama, el último commit y lo que faltó commitear o subir. Viene apagado. Te
+pregunta antes de que viaje cada proyecto y nunca envía una ruta ni
+el nombre de un proyecto. Sus
 **skills propias**, `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`,
 `tisty-report`, `tisty-daily`, `tisty-handoff` y `tisty-consolidate`, le enseñan
 qué significa «Guarda esta idea», «Entrevístame sobre esto», «Registra este bug»
-o «Deja esto listo para el próximo agente»,
-dicho con tus palabras, en diecisiete agentes, de
-Claude Code y Codex a OpenCode, Kiro y Devin Desktop. Y cuando dice que
-un paso tuyo está hecho, la lista lo cuenta aparte, `1/3 ◆1`, hasta que tomes
-su palabra. En Agentes también creas **hooks propios**: escribes el script en su
+o «Deja esto listo para el próximo agente», dicho con tus palabras. Funcionan
+en diecisiete agentes, de Claude Code y Codex a OpenCode, Kiro y Devin Desktop.
+Y cuando dice que un paso tuyo está hecho, la lista lo cuenta aparte, `1/3 ◆1`,
+hasta que tomes su palabra. En Agentes también creas **hooks propios**: escribes
+el script en su
 página, lo ves antes de **Registrar**lo en este equipo, y después usas
 **Verificar** o **Probarlo una vez**.
 

@@ -153,8 +153,8 @@ productivity tool** that lives on your machine and nowhere else.
 - **Memory that outlasts the session** — your agent starts from what moved, the
   task it was on and what it noted yesterday, not from a blank chat.
 - **Switch agents mid-task** — when one runs out of plan, **Today** shows the
-  tasks it left open; copy one for any other agent, even one without Tisty, or
-  hand over with a sync and pick up on another computer.
+  tasks it left open. Copy one for any other agent, even one without Tisty. Or
+  hand over with a sync and carry on from another computer.
 - **Nothing closes without you** — your agent says when a task is done, and it
   waits in *To confirm* until you finish it or send it back; a step it calls
   done waits on its task's page until you tick it. It cannot close or delete a
@@ -754,9 +754,9 @@ or keep. Each tool is described in
 
 Beside the tools, it offers eight ready-made requests your agent shows as
 commands (`pick_up`, `leave_off`, `plan_task`, `solved_before`,
-`keep_decision`, `brainstorm`, `sort_ideas`, `tidy`, which still answers to its
-old name, `consolidate`), and your documents to mention with `@`, a long one as
-its outline.
+`keep_decision`, `brainstorm`, `sort_ideas`, `tidy`), and your documents to
+mention with `@`, a long one as its outline. `tidy` still answers to its old
+name, `consolidate`.
 
 ## Why I Built This
 
@@ -1173,11 +1173,16 @@ On macOS there are two images: `aarch64` for Apple Silicon and `x86_64` for
 Intel — Apple menu › *About This Mac* says which one yours is. Homebrew picks
 by itself.
 
-It needs macOS 13.3 (Ventura) or newer, on Apple Silicon or Intel, or
-Windows 10 version 1809 or newer, or Windows 11, on a 64-bit Intel or AMD
-processor (x64). On Windows it also needs WebView2 111 or newer, which comes
-with Windows and keeps itself up to date. There is no Linux version: an agent
-under WSL uses the Tisty installed on Windows.
+What it needs:
+
+- **macOS** 13.3 (Ventura) or newer, on Apple Silicon or Intel.
+- **Windows** 10, version 1809 or newer, or Windows 11, on a 64-bit Intel or
+  AMD processor (x64).
+- On Windows, also **WebView2** 111 or newer. It comes with Windows and keeps
+  itself up to date.
+
+There is no Linux version. An agent under WSL uses the Tisty installed on
+Windows.
 
 ## What It Does
 
@@ -1578,16 +1583,16 @@ the turn back once when it edited files without writing anything here, pushed
 or merged, or left every step of its task ticked without saying it done, and
 ask it once before it leaves a text file outside a repository. With
 **Relay between your computers** on, an agent on another of your computers
-knows how git was left on this one: branch, last commit, what was not
-committed or pushed. It comes off, asks before each project travels, and never
-sends a path or a project's name. Its
+knows how git was left on this one: the branch, the last commit and what was
+not committed or pushed yet. It comes off. It asks before each project
+travels, and it never sends a path or a project's name. Its
 **own skills**,
 `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`,
 `tisty-daily`, `tisty-handoff` and `tisty-consolidate`, teach it what
 “Save this idea”, “Grill me on this”, “Log this bug” or “Leave this ready for the
-next agent” mean,
-in your own words, in seventeen agents, from Claude Code and Codex to
-OpenCode, Kiro and Devin Desktop. And when it says a step of yours is
+next agent” mean, in your own words. They work in seventeen agents, from
+Claude Code and Codex to OpenCode, Kiro and Devin Desktop. And when it says a
+step of yours is
 done, the list counts it apart, `1/3 ◆1`, until you take its word. Agents
 also makes **hooks of your own**: you write the script on its page, see it
 before you **Register** it on this computer, and **Verify** it or **Try it

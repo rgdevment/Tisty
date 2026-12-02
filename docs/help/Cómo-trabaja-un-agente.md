@@ -11,14 +11,14 @@ Esta página sigue una sesión real de un agente, paso a paso, con las llamadas 
 - **Deja la tarea al día en una llamada.** `task_edit_steps` (`action: "tick"`) marca los pasos y escribe el estado de la tarea, una sección «Estado» de su página que se reemplaza entera cada vez. Al retomar, `workspace_read` le trae ese estado primero.
 - **Tisty le pregunta si se olvida.** En sus respuestas, a cualquier agente; y con los hooks, al empezar, al terminar cada turno, después de un push o un merge, y antes de dejar algo fuera.
 - **Lo que nombra queda enlazado.** Una tarea o un documento nombrado por su id o por su título exacto entre comillas se vuelve un enlace al guardar, igual que si lo hubieras hecho tú.
-- **Sabe qué hacer cuando se lo dices con tus palabras.** Con las skills de Tisty encendidas, «Guarda esta idea» o «Deja esto listo para el próximo agente» le bastan: `tisty-handoff` le dice que deje la tarea al día con `task_edit_steps` y `task_note`. Y al empezar una sesión, el hook le entrega las tareas abiertas y las instrucciones propias de Tisty le dicen que empiece por `workspace_catch_up`. Lo cuenta [[Hooks y skills|Hooks-y-skills]].
+- **Sabe qué hacer cuando se lo dices con tus palabras.** Con las skills de Tisty encendidas, «Guarda esta idea» o «Deja esto listo para el próximo agente» le bastan. Para lo segundo, `tisty-handoff` le dice que deje la tarea al día con `task_edit_steps` y `task_note`. Al empezar una sesión, el hook le entrega las tareas abiertas, y las instrucciones propias de Tisty le dicen que empiece por `workspace_catch_up`. Lo cuenta [[Hooks y skills|Hooks-y-skills]].
 
 ## Antes de empezar
 
 En **Configuración › Agentes**:
 
 1. En la pestaña **Conectados**, **Conectar** pone Tisty en la configuración del agente. Mira [[Agentes y MCP|Agentes-y-MCP]].
-2. Ese mismo **Conectar** trae los hooks (en Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop u OpenCode) y las skills de Tisty, con un solo sí; **Elegir por partes** te deja dejar uno fuera. Desde su próxima sesión, el agente los usa.
+2. Ese mismo **Conectar** trae los hooks (en Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop u OpenCode) y las skills de Tisty, con un solo sí. **Elegir por partes** te permite dejar uno fuera. Desde su próxima sesión, el agente los usa.
 3. En un agente que conectaste antes, sus hooks se encienden con el interruptor de **Hooks**, al abrir su fila. Sobre las pestañas, **Hooks y skills para tus agentes** lo hace con todos a la vez.
 4. En la pestaña **Puerta**, dos interruptores, encendidos de entrada:
    - **Pedirle que deje su tarea al día**: la pregunta en las respuestas.
@@ -30,7 +30,18 @@ Mario trabaja con Claude Code en la tarea «Pagos con la pasarela nueva», de la
 
 ### 1. Empieza sabiendo dónde quedó
 
-Con los hooks, cada sesión empieza con las tareas abiertas en que escribió por última vez cualquiera de tus agentes, en este equipo o en otro que ya sincronizó, quién escribió cada una y dónde, cuántos pasos llevan y el siguiente, sin que el agente tenga que pedirlo. También dice cómo está git en la carpeta de la sesión, y si el estado de la tarea de esa carpeta es más viejo que sus últimas ediciones. Así otro agente, u otra cuenta, sigue donde quedó el anterior, aunque su turno se haya cortado. Los commits que otro equipo no subió no se ven. Con el **Relevo entre tus equipos** encendido en los dos, sí: en un proyecto que enviaste, el agente sabe también cómo quedó git en el otro equipo y si este ya tiene su último commit. Cómo encenderlo está en [[Agentes y MCP|Agentes-y-MCP]]. Así empieza la sesión de mañana, después del trabajo que cuenta esta página:
+Con los hooks, al empezar una sesión el agente recibe, sin tener que pedirlo:
+
+- las tareas abiertas en que escribió por última vez cualquiera de tus agentes, en este equipo o en otro que ya sincronizó;
+- quién escribió cada una y dónde, cuántos pasos llevan y el siguiente;
+- cómo está git en la carpeta de la sesión;
+- si el estado de la tarea de esa carpeta es más viejo que sus últimas ediciones.
+
+Así otro agente, u otra cuenta, sigue donde quedó el anterior, aunque su turno se haya cortado.
+
+Los commits que otro equipo no subió no se ven. Con el **Relevo entre tus equipos** encendido en los dos, sí: en un proyecto que enviaste, el agente sabe también cómo quedó git en el otro equipo y si este ya tiene su último commit. Cómo encenderlo está en [[Agentes y MCP|Agentes-y-MCP]].
+
+Así empieza la sesión de mañana, después del trabajo que cuenta esta página:
 
 ```json
 "Git in this folder now: feat/webhook-confirmacion at 4e1c9a2, 2 files uncommitted, 1 commit not pushed.
@@ -224,7 +235,10 @@ Al final de la sesión, `workspace_search` con `part_of` ya muestra «Webhook de
 - **Nada se cierra sin ti.** Cuando el agente dice que una tarea está hecha, espera en **Por confirmar**.
 - **Dos secciones en cada lista.** **Te toca** junta lo tuyo, con su casilla de siempre. **Lo hace el agente** junta lo suyo: ahí solo confirmas o lo dejas pendiente, y la fila muestra las primeras líneas de su prueba, con la rama o el PR, así que no hace falta abrirla. Con dos o más ya hechas aparece **Confirmar las N hechas**.
 - **Tu parte enlazada.** Tu tarea compañera dice **espera a «…»** mientras el agente trabaja, y **tu parte de «…»** cuando ya terminó.
-- **Continúa aquí, en Hoy.** Las tareas abiertas en las que un agente escribió último, en cualquiera de tus equipos, salen arriba de **Hoy**, hasta tres, con quién escribió, dónde, cuánto avanzó y su siguiente paso. **Copiar para otro agente** copia dónde quedó esa tarea, para pegarla en cualquier agente, aunque no tenga Tisty. **Pasar el relevo** sincroniza al momento, para que otro equipo las vea, y te recuerda revisar git; Tisty nunca lo ejecuta. En un equipo sin agente conectado, **Conectar y continuar** te lleva a Configuración › Agentes.
+- **Continúa aquí, en Hoy.** Las últimas tareas abiertas en que escribió un agente, en cualquiera de tus equipos, salen arriba de **Hoy**, hasta tres. Cada una dice quién escribió, dónde, cuánto avanzó y su siguiente paso.
+  - **Copiar para otro agente** copia dónde quedó esa tarea, para pegarla en cualquier agente, aunque no tenga Tisty.
+  - **Pasar el relevo** sincroniza al momento, para que otro equipo las vea, y te recuerda revisar git. Tisty nunca lo ejecuta.
+  - En un equipo sin agente conectado, **Conectar y continuar** te lleva a Configuración › Agentes.
 
 ## Paso desde las 36 herramientas anteriores
 

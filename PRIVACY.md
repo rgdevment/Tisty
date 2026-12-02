@@ -763,15 +763,18 @@ distro no longer gets, above. The help page
 Tisty ships eight skills that teach your agents to work with it: `tisty-idea`,
 `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`, `tisty-daily`,
 `tisty-handoff` and `tisty-consolidate`. They live inside the app, not in
-your store: they never sync, never go into a backup, a parcel or your cloud,
-and no agent can name or change them through the MCP. Only the text built into
-the release you installed is written. `tisty-daily` asks your agent to read its
-own session records of today, on this computer, to tell you what you worked on:
-they stay where your agent keeps them, and Tisty never reads them. What your
-agent reads of them enters its conversation, like anything it reads, so it
-takes only your messages and its final answers, filtered and capped, never a
-whole record, and it goes on without them where it cannot read them.
+your store.
 
+- **They stay in the app.** They never sync, and never go into a backup, a
+  parcel or your cloud. No agent can name or change them through the MCP. Only
+  the text built into the release you installed is written.
+- **`tisty-daily` asks your agent to read its own session records of today**,
+  on this computer, to tell you what you worked on.
+  - Those records stay where your agent keeps them, and Tisty never reads them.
+  - What your agent reads of them enters its conversation, like anything it
+    reads. So it takes only your messages and its final answers, filtered and
+    capped, never a whole record.
+  - Where it cannot read them, it goes on without them.
 - **They have their own yes, on this computer.** Settings › Agents › Connected
   shows them in a row of their own, and **Turn on here** is that yes; so are
   **Yes, connect**, when you connect an agent with their tick on, and **Turn on
@@ -926,20 +929,23 @@ happens on its own:
   at, so what you wrote while it was thinking cannot be taken. What it reads
   comes back without the paths of your disk.
 - **Tisty's hooks.** Tisty comes with hooks you can turn on and off whenever you
-  like and in the agent you choose. Each one helps your agents in its own way,
+  like, in the agent you choose. Each one helps your agents in its own way,
   like reminding them to finish tasks, update documents or leave in Tisty what
-  someone else will read. For that they look, on your computer, at what the
-  agent does and where; they do not read the conversation or keep what it does,
-  and they only leave marks. After a terminal command, they look only at
-  whether it was a `git push`, `gh pr create` or `gh pr merge`, to ask the agent
-  what it finished; of the command nothing is kept but that mark. When a
-  session starts, they also look at the git state of the agent's folder: its
-  branch and how many files are uncommitted or commits not pushed, which they
-  tell the agent and do not keep. The marks
-  are deleted once seven days have passed, when a session starts. What they
-  hand the agent, such as the titles of your open tasks, goes where that agent
-  goes. With Relay between your computers on, they also keep what that item,
-  below, says.
+  someone else will read.
+  - To do that, they look on your computer at what the agent does and where.
+    They do not read the conversation or keep what it does, and they only
+    leave marks.
+  - After a terminal command, they look only at whether it was a `git push`,
+    `gh pr create` or `gh pr merge`, to ask the agent what it finished. Of the
+    command nothing is kept but that mark.
+  - When a session starts, they also look at the git state of the agent's
+    folder: its branch, and how many files are uncommitted or commits not
+    pushed. They tell the agent and keep none of it.
+  - Once seven days have passed, the marks are deleted when a session starts.
+  - What they hand the agent, such as the titles of your open tasks, goes where
+    that agent goes.
+  - With Relay between your computers on, they also keep what that item, below,
+    says.
 - **Pick up here.** The card in Today shows the open tasks your agents wrote in
   last. It reads them on this computer and keeps nothing new.
   - Copy for another agent puts on your clipboard the task's title, list, steps
