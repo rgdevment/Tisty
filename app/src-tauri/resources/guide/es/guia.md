@@ -540,6 +540,8 @@ Tisty trabaja siempre en este equipo. Para tener lo mismo en otro, dile dónde d
 - **Directo a una nube**: tu Google Drive, tu OneDrive o tu propio servidor WebDAV (Nextcloud, ownCloud, Synology y otros), sin instalar nada más.
 - **Una carpeta**: Google Drive, OneDrive, iCloud o Dropbox si están instalados, o cualquier carpeta que vean los dos equipos. Ahí quien sube y baja es el programa de tu proveedor, no Tisty.
 
+El otro equipo necesita macOS 13.3 (Ventura) o más nuevo, en Apple Silicon o Intel, o Windows 10 versión 1809 o más nueva, o Windows 11, en x64. No hay versión para Linux; el resto está en [la instalación](https://www.tisty.app/es/ayuda/instalacion/).
+
 > No hay ningún servidor por medio. Sincronizar te da otra copia, no un viaje al pasado: si borras una tarea, el borrado también viaja.
 
 Cuando dos equipos escribieron la misma parte de un documento, Tisty no elige: te muestra las dos versiones y te quedas con **Esta**, **La otra** o **Las dos**.
