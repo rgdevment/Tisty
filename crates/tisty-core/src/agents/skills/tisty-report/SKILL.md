@@ -46,8 +46,8 @@ Write only from this conversation and what Tisty holds: never read other agents'
    - A document of its own, by default: `doc_create` in the subject's `folder`, its `body` the whole text: the project's one tag in a properties block, then the title as its `#` line.
    - As a page, only when a document that already exists is about the very thing examined and needs the report as its annex, a point apart from its own reading: `doc_create` with `page_of` that document, or of its book when the document is itself a page. Its card lands at the end of that document; with `doc_edit` (`mode: "patch"`) put one line under the card saying what the report holds. The project's design document and its definition are never that document; in doubt, a document of its own.
    Done when Tisty hands back its id.
-4. **Link it both ways.** The report names the investigation's task and each task and document it leans on, each by its title: `workspace_read` (`task` or `doc`) one whose title you do not have. That task, when there is one and it is open, takes a `task_note` with the report's card alone in its paragraph and a line saying what the report holds (template B).
-   - When it is an agent's and its steps are done, `task_resolve` it (`outcome: "done"`) with the report as its proof.
+4. **Link it both ways.** The report names the investigation's task and each task and document it leans on, each by its title: `workspace_read` (`task` or `doc`) one whose title you do not have. That task, when there is one and it is open, takes a `task_note` with the report's card alone in its paragraph and a line saying what the report holds (template B): `task`, `action: "add"`, `body`.
+   - When it is an agent's and its steps are done, `task_resolve` it (`task`, `outcome: "done"`, `body`) with the report as its proof.
    - One already said done, or the person's, is not resolved. With no task, none is made for it; a closed one is only named.
 5. **Propose the follow-ups**, numbered, each with what it would do, and wait. What the person said they will do themselves is not proposed: it is written in «Qué se propone» as theirs. Create only what they pick: a bug as `tisty-bug` does, the rest as one task each. Each one created is linked in the row of its finding.
 6. **Tell the person** the report by its link, its verdict in a line, and the follow-ups to pick from. Done.
@@ -60,7 +60,7 @@ Headings from the findings down; these are the Spanish ones. In English: Audit, 
 
 ````markdown
 ---
-tags: [<the project's one tag, when it is a document of its own>]
+tags: [<the project's one tag; with none, or on a page of a book, no `tags:` line>]
 design: own/papel/petroleo/tinta/atkinson
 ---
 # <Auditoría, Incidente or Investigación>: <what was examined>
@@ -111,11 +111,10 @@ flowchart LR
 
 - **It reads straight through:** short paragraphs of two or three sentences, each on one line. «Hallazgos» is its one table; a single finding is a paragraph instead. The diagram, the one `> [!WARNING]` and a `:::details` fold (only for evidence past twenty lines) go in only when a sentence cannot do it, with prose between any two.
 - A finding gets a `###` of its own under the table only when it has evidence to show whole or context its row cannot hold. One that is «sin comprobar» gets none: its row says how to check it.
-- **The design.** `design:` is how the document looks, written once, when it is made. One that another document of the project (its folder or its tag) already carries is copied as it is. With none, `own/papel/petroleo/tinta/atkinson`, or another `own/<sheet>/<headings>/<text>/<font>` when it reads better, as a serif (`source_serif`, `lora`) for a long one: quiet, never showy or at random. Sheets `papel arena durazno rosa lavanda cielo menta salvia`; headings `grafito vino teja ocre pino petroleo anil ciruela`; text `tinta cafe noche musgo uva humo`; fonts `inter atkinson nunito grotesk source_serif lora fraunces caveat`; ready ones `bosque coral fiordo violeta`. No other name, and a document that has a design keeps it. A page copies its book's line, or writes none when the book has none.
+- **The design.** `design:` is how the document looks, written once, when it is made. One that another document of the project (its folder or its tag) already carries is copied as it is; with none, `own/papel/petroleo/tinta/atkinson`. The person may ask for colors and a font of their own, and you may choose them when the document reads better: `own/<sheet>/<headings>/<text>/<font>`, sheet `papel|arena|durazno|rosa|lavanda|cielo|menta|salvia`, headings `grafito|vino|teja|ocre|pino|petroleo|anil|ciruela`, text `tinta|cafe|noche|musgo|uva|humo`, font `inter|atkinson|nunito|grotesk|source_serif|lora|fraunces|caveat`; quiet, never at random. No other name, and a document that has a design keeps it. A page copies its book's `design:` line, or writes none when the book has none; its tag is the book's.
 - A finding's title says what was seen, in the unit it was counted in: «212 líneas de fallo en el log», never «212 envíos perdidos» when nobody counted sendings.
 - «Severidad» is the person's weighing of that finding, never yours: «nos tiene parados» is «alta». You set one only where the evidence itself shows data lost or a secret exposed: «crítica». Every other finding is «sin evaluar», however it looks to you. One already fixed keeps its level and adds «, corregido».
 - «Método», «Vino de», «Decisiones y riesgos», the `> [!WARNING]` and the diagram are left out when the conversation holds none. The verdict, «Alcance», «Hallazgos» and «Historial» always stay, and «Historial» carries this pass, dated today.
-- A page of a book takes no `tags:` block; the book carries the tag.
 - A second pass rewrites the verdict and the rows, keeps the title, and adds its line to «Historial» with the verdict it replaces.
 
 ### B. On the investigation's task
@@ -156,22 +155,14 @@ Then: «Dejé [Auditoría: subida de adjuntos a Drive](tisty://doc?id=…). Vere
 ## Named failures
 
 - **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.
-- **The spattered document.** A short text, a table, a text, a table, a note, a fold. The tell: read straight through it loses the thread, or two special blocks touch.
-- **The extra box.** A table, a callout, a fold or a note where a sentence was enough. The tell: a table that compares nothing, or a box whose content fits in a line.
 - **The buried verdict.** The first line tells the steps you took. The tell: the answer is only in the last paragraph.
-- **The retold evidence.** «The test failed» instead of what it printed. The tell: an Evidence cell with no code and no number.
-- **The claim without proof.** Something reads as checked that nobody checked, a title counts what nobody counted, or a severity nobody gave. The tell: you cannot point to where in the conversation it was seen or said.
 - **The copied secret.** A password went in because the evidence carried it. The tell: a quoted line with a value after `pass`, `key` or `token`.
-- **The dated title.** «Informe del 1 de diciembre». The tell: two passes would need two documents.
 - **The report in pieces.** A page where a document of its own would do, or one report split across pages. The tell: the parent reads whole without it and nothing in it asks for an annex.
-- **The eager follow-ups.** Tasks filed before the person picked. The tell: a task created in the same turn as the report.
 
 ## Never
 
 - Write a status or a periodic report.
 - Create a task without the person's yes.
-- Title it by a date.
-- Read other agents' transcripts or anything outside Tisty to fill it.
 - Claim what was not checked.
 - Leave the report in a loose file or only in the chat.
 
