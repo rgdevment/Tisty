@@ -1,9 +1,13 @@
+import en from "@locales/en/app/tips.json";
+import es from "@locales/es/app/tips.json";
 import { beforeEach, describe, expect, it } from "vitest";
 import { adopt, fill, t } from "../locales";
 import type { Calling, Tip } from "../tipCalls";
 import { commandOf, keysOf, parted, shown, skillOf, stepOf } from "../tipping";
-import { tipsEn, tipsEs } from "../tipsWords";
 import { shortcut } from "../ui/macKeys";
+
+const tipsEn: Record<string, string> = en;
+const tipsEs: Record<string, string> = es;
 
 const IDS = [
   "skill-task",
@@ -59,7 +63,7 @@ describe("the pieces a tip is built from", () => {
   });
 
   it("splits a sentence around its name and keeps the pieces in order", () => {
-    expect(parted("Start with {name} now.", { code: "/x" })).toEqual([
+    expect(parted("Start with {{name}} now.", { code: "/x" })).toEqual([
       { text: "Start with " },
       { code: "/x" },
       { text: " now." },
@@ -68,10 +72,10 @@ describe("the pieces a tip is built from", () => {
 
   it("drops empty pieces and handles a missing, leading, trailing or repeated name", () => {
     expect(parted("plain", { code: "/x" })).toEqual([{ text: "plain" }]);
-    expect(parted("{name} first", { code: "/x" })).toEqual([{ code: "/x" }, { text: " first" }]);
-    expect(parted("last {name}", { code: "/x" })).toEqual([{ text: "last " }, { code: "/x" }]);
-    expect(parted("{name}", { code: "/x" })).toEqual([{ code: "/x" }]);
-    expect(parted("{name}{name}", { code: "/x" })).toEqual([{ code: "/x" }, { code: "/x" }]);
+    expect(parted("{{name}} first", { code: "/x" })).toEqual([{ code: "/x" }, { text: " first" }]);
+    expect(parted("last {{name}}", { code: "/x" })).toEqual([{ text: "last " }, { code: "/x" }]);
+    expect(parted("{{name}}", { code: "/x" })).toEqual([{ code: "/x" }]);
+    expect(parted("{{name}}{{name}}", { code: "/x" })).toEqual([{ code: "/x" }, { code: "/x" }]);
     expect(parted("", { code: "/x" })).toEqual([]);
   });
 
@@ -275,9 +279,9 @@ describe("the words of the tips", () => {
     }
   });
 
-  it("keep a {name} in both languages wherever one has it", () => {
+  it("keep a {{name}} in both languages wherever one has it", () => {
     for (const key of Object.keys(tipsEn) as (keyof typeof tipsEn)[]) {
-      expect(tipsEs[key].includes("{name}"), key).toBe(tipsEn[key].includes("{name}"));
+      expect(tipsEs[key].includes("{{name}}"), key).toBe(tipsEn[key].includes("{{name}}"));
     }
   });
 });

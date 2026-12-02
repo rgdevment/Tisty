@@ -9,6 +9,11 @@ import type { Place } from "../places";
 import { LivelyBelow } from "../ui/liveSheet";
 import { inTheRepo } from "./repo";
 
+const groups = import.meta.glob<Record<string, string>>("@locales/*/app/*.json", {
+  eager: true,
+  import: "default",
+});
+
 const KEY = "tisty.measure";
 const saved = () => JSON.parse(localStorage.getItem(KEY) ?? "{}");
 const filed = (id: string) => ({ id }) as unknown as Filed;
@@ -132,9 +137,13 @@ describe("the text width choice in the menu", () => {
       "measureFull",
       "measureNeedsNoSheets",
     ] as const;
-    const locales = readFileSync("src/locales.ts", "utf8");
     for (const name of labels) {
-      expect(locales.split(`\n  ${name}:`)).toHaveLength(3);
+      for (const code of ["en", "es"]) {
+        const holding = Object.entries(groups).filter(
+          ([path, group]) => path.includes(`/${code}/`) && name in group,
+        );
+        expect(holding, `${code} ${name}`).toHaveLength(1);
+      }
       expect(t(name)).not.toBe("");
     }
     expect(MEASURES).toHaveLength(4);

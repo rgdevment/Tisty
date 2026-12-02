@@ -18,7 +18,7 @@ import {
   syncState,
   wakeFor,
 } from "../core";
-import { adopt, t } from "../locales";
+import { adopt, spokenTongues, t } from "../locales";
 import { folderAhead, saidPlainly } from "../refusal";
 import { causeSaid, lasts } from "../syncSaid";
 import Apart, { type Door } from "./Apart";
@@ -35,11 +35,6 @@ interface Props {
 type Step = "tongue" | "copies" | "signing" | "agents";
 
 const STEPS: Step[] = ["tongue", "copies", "signing", "agents"];
-
-const TONGUES = [
-  { code: "es", name: "Español" },
-  { code: "en", name: "English" },
-];
 
 const TRIES = 3;
 
@@ -393,7 +388,7 @@ export default function Welcome({ onDone }: Props) {
             <p className="text-[11.5px] leading-relaxed text-faint">{t("welcomeSigningNote")}</p>
           </>
         ) : step === "tongue" ? (
-          TONGUES.map((one) => (
+          spokenTongues().map((one) => (
             <Choice
               key={one.code}
               said={one.name}

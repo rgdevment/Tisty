@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AGENTS_CHANGED, AGENTS_RESCAN } from "../agentsSync";
-import "../agentsWords";
 import { adopt } from "../locales";
 
 const ipc = vi.hoisted(() => ({

@@ -330,16 +330,16 @@ describe("the words of picking", () => {
     adopt("en");
     expect([t("pickRow"), t("pickedHow"), t("pickedMany")]).toEqual([
       "Select",
-      "{name}+click, Shift+click or Shift+↑↓ add more",
-      "{name} selected",
+      "{{name}}+click, Shift+click or Shift+↑↓ add more",
+      "{{name}} selected",
     ]);
 
     adopt("es");
 
     expect([t("pickRow"), t("pickedHow"), t("pickedMany")]).toEqual([
       "Elegir",
-      "{name}+clic, Shift+clic o Shift+↑↓ suman más",
-      "{name} elegidos",
+      "{{name}}+clic, Shift+clic o Shift+↑↓ suman más",
+      "{{name}} elegidos",
     ]);
   });
 });

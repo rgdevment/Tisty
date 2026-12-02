@@ -8,7 +8,7 @@ import {
   type Waking,
   wakeFor,
 } from "../core";
-import { adopt, t } from "../locales";
+import { adopt, spokenTongues, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { QUIET, switched, tell as tellBeaver } from "./Beaver";
 import type { Run, Which, Word } from "./Card";
@@ -69,8 +69,11 @@ export default function Window({
               className={`rounded-[10px] border border-line bg-bg px-2 py-1 text-[12.5px] ${off}`}
             >
               <option value="">{t("tongueTheirs")}</option>
-              <option value="es">Español</option>
-              <option value="en">English</option>
+              {spokenTongues().map((one) => (
+                <option key={one.code} value={one.code}>
+                  {one.name}
+                </option>
+              ))}
             </select>
           </Line>
         )}

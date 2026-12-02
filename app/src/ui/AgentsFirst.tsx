@@ -41,7 +41,7 @@ const SAID = new Set(["noConsent", "secret", "tooBig", "notText", "linked", "nam
 const reasonSaid = (one: Refused): string => {
   if (one.reason.startsWith("skip_")) return t(skipWord(one.reason.slice("skip_".length)));
   if (SAID.has(one.reason)) return t(`agentsRefused_${one.reason}` as Word);
-  return fill("agentsRefused_other", one.why);
+  return fill("agentsRefusedUnread", one.why);
 };
 
 const listed = (names: string[]) => names.join(", ");

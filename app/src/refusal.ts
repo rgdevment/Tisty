@@ -1,7 +1,7 @@
 import { Refused, sayIn } from "tisty-diagrams/read";
 import { noteTrouble } from "./core";
 import { budgetResets, weigh } from "./format";
-import { fill, locale, t } from "./locales";
+import { fill, locale, t, told } from "./locales";
 
 export interface Refusal {
   code: string;
@@ -431,10 +431,7 @@ const FIGURED = ["folioRoomFullOf", "folioOwnerRoomFullOf"];
 const figured = (code: Parameters<typeof t>[0], name: string): string | null => {
   const [held, arriving, most] = name.split(" ").map(Number);
   if (![held, arriving, most].every(Number.isFinite)) return null;
-  return t(code)
-    .replace("{held}", roomOf(held))
-    .replace("{arriving}", roomOf(arriving))
-    .replace("{most}", roomOf(most));
+  return told(code, { held: roomOf(held), arriving: roomOf(arriving), most: roomOf(most) });
 };
 
 // Folio says when, in milliseconds; a person reads how long, or at what time.

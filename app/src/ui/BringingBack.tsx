@@ -2,7 +2,7 @@ import { useState } from "react";
 import { movedOnceSure } from "../agentsMoving";
 import { docAway, docFile, type Filed, folderAdd, type Papers } from "../core";
 import { trail } from "../folders";
-import { fill, t } from "../locales";
+import { fill, hole, t } from "../locales";
 import Modal from "./Modal";
 
 interface Props {
@@ -89,7 +89,7 @@ export default function BringingBack({ doc, papers, onClose, onDone, fail }: Pro
           aria-describedby="back-why"
           className="scroller mt-4 flex max-h-[248px] flex-col gap-0.5"
         >
-          <legend className="sr-only">{t("backWhere").replace("{name}", "")}</legend>
+          <legend className="sr-only">{t("backWhere").replace(hole("name"), "")}</legend>
           <Where
             name="where-back"
             value="same"
