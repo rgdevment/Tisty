@@ -11,14 +11,14 @@ This page follows a real agent session, step by step, with the calls it makes an
 - **It leaves the task up to date in one call.** `task_edit_steps` (`action: "tick"`) ticks the steps and writes the task's state, a «State» section of its page that is replaced whole each time. When it picks the task up, `workspace_read` brings that state first.
 - **Tisty asks it when it forgets.** In its answers, to any agent; and with the hooks, when it starts, when each turn ends, after a push or a merge, and before it leaves something outside.
 - **What it names gets linked.** A task or a document named by its id or by its exact title between quotes becomes a link when saved, just as if you had made it.
-- **It knows what to do when you say it in your own words.** With Tisty's skills on, “Save this idea” or “Leave this ready for the next agent” is enough: `tisty-handoff` tells it to leave the task up to date with `task_edit_steps` and a `task_note`. And when a session starts, the hook hands it the open tasks and Tisty's own instructions tell it to start with `workspace_catch_up`. [[Hooks and skills|Hooks-and-Skills]] tells it.
+- **It knows what to do when you say it in your own words.** With Tisty's skills on, “Save this idea” or “Leave this ready for the next agent” is enough. For the second, `tisty-handoff` tells it to leave the task up to date with `task_edit_steps` and a `task_note`. When a session starts, the hook hands it the open tasks, and Tisty's own instructions tell it to start with `workspace_catch_up`. [[Hooks and skills|Hooks-and-Skills]] tells it.
 
 ## Before you start
 
 In **Settings › Agents**:
 
 1. On the **Connected** tab, **Connect** puts Tisty in the agent's settings. See [[Agents and MCP|Agents-and-MCP]].
-2. That same **Connect** brings the hooks (in Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop or OpenCode) and Tisty's skills, with one yes; **Choose by parts** lets you leave one out. From its next session, the agent uses them.
+2. That same **Connect** brings the hooks (in Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop or OpenCode) and Tisty's skills, with one yes. **Choose by parts** lets you leave one out. From its next session, the agent uses them.
 3. On an agent you connected before, its hooks are turned on with the **Hooks** switch, when you open its row. Above the tabs, **Hooks and skills for your agents** does it for all of them at once.
 4. On the **Door** tab, two switches, on from the start:
    - **Ask it to keep its task up to date**: the question in the answers.
@@ -30,7 +30,18 @@ Mario works with Claude Code on the task «Payments through the new gateway», i
 
 ### 1. It starts knowing where things stand
 
-With the hooks, each session starts with the open tasks any of your agents last wrote in, on this computer or another one that synced, who wrote each one and where, how many steps they have and the next one, without the agent having to ask. It also says how git stands in the session's folder, and whether the state of the task that folder was on is older than its last edits. So another agent, or another account, picks up where the last one stopped, even if its turn was cut. Commits another computer has not pushed do not show. With **Relay between your computers** on in both, they do: in a project you sent, the agent is also told how git was left on the other computer and whether this one has its last commit. How to turn it on is in [[Agents and MCP|Agents-and-MCP]]. This is how tomorrow's session starts, after the work this page tells:
+With the hooks, when a session starts the agent gets, without having to ask:
+
+- the open tasks any of your agents last wrote in, on this computer or another one that synced;
+- who wrote each one and where, how many steps they have and the next one;
+- how git stands in the session's folder;
+- whether the state of the task that folder was on is older than its last edits.
+
+So another agent, or another account, picks up where the last one stopped, even if its turn was cut.
+
+Commits another computer has not pushed do not show. With **Relay between your computers** on in both, they do: in a project you sent, the agent is also told how git was left on the other computer and whether this one has its last commit. How to turn it on is in [[Agents and MCP|Agents-and-MCP]].
+
+This is how tomorrow's session starts, after the work this page tells:
 
 ```json
 "Git in this folder now: feat/confirmation-webhook at 4e1c9a2, 2 files uncommitted, 1 commit not pushed.
@@ -221,7 +232,10 @@ At the end of the session, `workspace_search` with `part_of` already shows «Con
 - **Nothing closes without you.** When the agent says a task is done, it waits in **To confirm**.
 - **Two sections in each list.** **Yours to do** gathers yours, with its usual checkbox. **The agent does it** gathers the agent's: there you only confirm or keep it open, and the row shows the first lines of its proof, with the branch or pull request, so you need not open it. With two or more ready, **Confirm the N done** appears.
 - **Your part, linked.** Your companion task says **waits on «…»** while the agent works, and **your part of «…»** once it has finished.
-- **Pick up here, in Today.** The open tasks an agent wrote in last, on any of your computers, show at the top of **Today**, up to three, with who wrote, where, how far it got and its next step. **Copy for another agent** copies where that task stood, to paste in any agent, even one without Tisty. **Hand over** syncs at once, so another computer sees them, and reminds you to check git; Tisty never runs it. On a computer with no agent connected yet, **Connect and continue** takes you to Settings › Agents.
+- **Pick up here, in Today.** The open tasks an agent wrote in last, on any of your computers, show at the top of **Today**, up to three. Each one says who wrote, where, how far it got and its next step.
+  - **Copy for another agent** copies where that task stood, to paste in any agent, even one without Tisty.
+  - **Hand over** syncs at once, so another computer sees them, and reminds you to check git. Tisty never runs it.
+  - On a computer with no agent connected yet, **Connect and continue** takes you to Settings › Agents.
 
 ## Moving from the earlier 36-tool surface
 
