@@ -578,3 +578,182 @@ fn a_huge_title_and_list_name_are_cut_to_two_hundred_and_the_fixed_lines_stay() 
     assert!(said.contains(&format!("{}…", "T".repeat(199))), "{said}");
     assert!(said.contains(&format!("{}…", "L".repeat(199))), "{said}");
 }
+
+fn minutes_ago(minutes: i64) -> jiff::Timestamp {
+    jiff::Timestamp::now() - jiff::SignedDuration::from_mins(minutes)
+}
+
+fn recording(
+    world: &World,
+    task: Option<String>,
+    git: Option<(&str, &str)>,
+) -> crate::relay::record::Local {
+    let last = minutes_ago(5);
+    let mut one = crate::relay::record::Local::fresh("/work", last);
+    one.origin = Some("github.com/a/b".into());
+    one.client = Some("claude-code".into());
+    one.task = task.or_else(|| Some(world.task.to_string()));
+    one.git = Some(crate::relay::record::Git {
+        branch: git
+            .map(|(branch, _)| branch.to_string())
+            .filter(|b| !b.is_empty()),
+        commit: git
+            .map(|(_, commit)| commit.to_string())
+            .filter(|c| !c.is_empty()),
+        uncommitted: 0,
+        ahead: 0,
+        behind: 0,
+        upstream: Upstream::Set,
+    });
+    one.checked = Some(minutes_ago(4));
+    one.ended = Some(last);
+    one
+}
+
+fn kept_for(world: &World, local: &crate::relay::record::Local) {
+    std::fs::create_dir_all(world._room.path().join("config")).unwrap();
+    std::fs::write(
+        world.paths.config_file(),
+        format!(
+            "device_id = \"pc_here\"\n[relay]\nsince = \"{}\"\nsends = [\"github.com/a/b\"]\n",
+            minutes_ago(600)
+        ),
+    )
+    .unwrap();
+    assert!(crate::relay::record::keep(world.paths.cache(), "s1", local));
+}
+
+fn git_line_of(said: &str) -> String {
+    said.lines()
+        .find(|line| line.starts_with("Git:"))
+        .unwrap_or_else(|| panic!("no Git line in {said}"))
+        .to_string()
+}
+
+#[test]
+fn without_a_record_the_git_line_is_the_fixed_one() {
+    let world = world();
+    let said = world.handed("agent_far", None);
+    assert_eq!(git_line_of(&said), "Git: not known to Tisty.");
+    assert!(!said.contains("did not reach its end"), "{said}");
+}
+
+#[test]
+fn a_record_of_another_task_leaves_the_fixed_line() {
+    let world = world();
+    let other = TaskId::generate().to_string();
+    let local = recording(&world, Some(other), Some(("feat/x", "a1b2c3d")));
+    kept_for(&world, &local);
+    let said = world.handed("agent_far", None);
+    assert_eq!(git_line_of(&said), "Git: not known to Tisty.");
+}
+
+#[test]
+fn a_record_of_the_same_task_with_a_clean_set_upstream_says_nothing_to_push() {
+    let world = world();
+    let local = recording(&world, None, Some(("feat/x", "a1b2c3d")));
+    kept_for(&world, &local);
+    let said = world.handed("agent_far", None);
+    assert_eq!(
+        git_line_of(&said),
+        format!(
+            "Git: feat/x at a1b2c3d on Desk, nothing uncommitted, nothing to push; checked {}.",
+            when(local.checked.unwrap())
+        )
+    );
+    assert!(!said.contains("did not reach its end"), "{said}");
+}
+
+#[test]
+fn the_upstream_states_are_none_gone_and_set() {
+    let world = world();
+    for (upstream, ahead, words) in [
+        (Upstream::None, 0, "no upstream set"),
+        (Upstream::None, 4, "no upstream set"),
+        (Upstream::Gone, 0, "its upstream is gone"),
+        (Upstream::Set, 0, "nothing to push"),
+        (Upstream::Set, 1, "1 commit not pushed"),
+        (Upstream::Set, 7, "7 commits not pushed"),
+    ] {
+        let mut local = recording(&world, None, Some(("feat/x", "a1b2c3d")));
+        local.git.as_mut().unwrap().upstream = upstream;
+        local.git.as_mut().unwrap().ahead = ahead;
+        kept_for(&world, &local);
+        let line = git_line_of(&world.handed("agent_far", None));
+        assert!(line.contains(&format!(", {words}; checked ")), "{line}");
+    }
+}
+
+#[test]
+fn the_uncommitted_count_is_nothing_one_file_or_many() {
+    let world = world();
+    for (count, words) in [
+        (0, "nothing uncommitted"),
+        (1, "1 file uncommitted"),
+        (12, "12 files uncommitted"),
+    ] {
+        let mut local = recording(&world, None, Some(("feat/x", "a1b2c3d")));
+        local.git.as_mut().unwrap().uncommitted = count;
+        kept_for(&world, &local);
+        let line = git_line_of(&world.handed("agent_far", None));
+        assert!(line.contains(&format!("on Desk, {words}, ")), "{line}");
+    }
+}
+
+#[test]
+fn an_open_turn_adds_the_line_about_the_last_turn() {
+    let world = world();
+    let mut local = recording(&world, None, Some(("feat/x", "a1b2c3d")));
+    local.ended = None;
+    kept_for(&world, &local);
+    let said = world.handed("agent_far", None);
+    let lines: Vec<&str> = said.lines().collect();
+    let at = lines
+        .iter()
+        .position(|line| line.starts_with("Git:"))
+        .unwrap();
+    assert_eq!(
+        lines[at + 1],
+        format!(
+            "The last turn there did not reach its end; last heard {}.",
+            when(local.last)
+        )
+    );
+}
+
+#[test]
+fn a_closed_turn_adds_no_line_about_the_last_turn() {
+    let world = world();
+    let local = recording(&world, None, Some(("feat/x", "a1b2c3d")));
+    kept_for(&world, &local);
+    assert!(!world.handed("agent_far", None).contains("did not reach"));
+}
+
+#[test]
+fn a_record_without_a_branch_says_detached_and_without_a_commit_says_no_commits_yet() {
+    let world = world();
+    for (git, head) in [
+        (("", "a1b2c3d"), "detached at a1b2c3d on Desk"),
+        (("feat/x", ""), "feat/x, no commits yet on Desk"),
+        (("", ""), "no commits yet on Desk"),
+    ] {
+        let local = recording(&world, None, Some(git));
+        kept_for(&world, &local);
+        let line = git_line_of(&world.handed("agent_far", None));
+        assert!(line.starts_with(&format!("Git: {head}, ")), "{line}");
+    }
+}
+
+#[test]
+fn the_git_line_stays_inside_the_limit_and_the_link_stays_last() {
+    let mut world = world();
+    world.page(&"S".repeat(2_000));
+    world.note(200, &"N".repeat(900), None);
+    let mut local = recording(&world, None, Some(("feat/x", "a1b2c3d")));
+    local.ended = None;
+    kept_for(&world, &local);
+    let said = world.handed("agent_far", None);
+    assert!(said.chars().count() <= HANDED_AT_MOST);
+    assert!(said.contains("Git: feat/x at a1b2c3d"), "{said}");
+    assert!(said.trim_end().ends_with("workspace_read."), "{said}");
+}

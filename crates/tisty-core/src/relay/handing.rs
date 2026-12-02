@@ -1,6 +1,7 @@
 use crate::model::Task;
 use crate::{Paths, State};
 
+use super::record::{Recent, Upstream};
 use super::{Computer, Here, Left};
 
 pub const HANDED_AT_MOST: usize = 3_000;
@@ -45,13 +46,11 @@ pub fn handed(paths: &Paths, state: &State, here: Here, left: &Left) -> Option<S
     let task = state.tasks.get(&left.task)?;
     let stale = super::stale(task);
     let head = [OPENING.to_string(), task_line(state, here, task, left)];
-    let tail = [
-        GIT_UNKNOWN.to_string(),
-        format!(
-            "In Tisty this task is {}; an agent with Tisty's tools reads it with workspace_read.",
-            crate::address::of_task(&left.task.to_string())
-        ),
-    ];
+    let mut tail = git_lines(paths, state, here, left);
+    tail.push(format!(
+        "In Tisty this task is {}; an agent with Tisty's tools reads it with workspace_read.",
+        crate::address::of_task(&left.task.to_string())
+    ));
     let mut state_part = Part {
         head: state_head(task, stale),
         body: super::state_of(paths, state, task)
@@ -108,7 +107,16 @@ fn task_line(state: &State, here: Here, task: &Task, left: &Left) -> String {
         .as_deref()
         .map(|via| format!(" by {}", crate::agent::client_named(via)))
         .unwrap_or_default();
-    let on = match here.computer(state, &left.by) {
+    let on = computer_named(state, here, here.computer(state, &left.by));
+    format!(
+        "Task: {:?}{list}{steps}. Last written {}{by} on {on}.",
+        clipped(&shown(state, &task.title), NAME_AT_MOST),
+        when(left.at)
+    )
+}
+
+fn computer_named(state: &State, here: Here, computer: Computer) -> String {
+    match computer {
         Computer::Here => here
             .machine
             .and_then(|machine| state.named.get(machine))
@@ -118,11 +126,49 @@ fn task_line(state: &State, here: Here, task: &Task, left: &Left) -> String {
             ),
         Computer::Named(name) => name,
         Computer::Unknown => "another computer".to_string(),
+    }
+}
+
+fn git_lines(paths: &Paths, state: &State, here: Here, left: &Left) -> Vec<String> {
+    let Some(git) = super::record::recent(paths, state)
+        .into_iter()
+        .find(|one| one.task == Some(left.task))
+    else {
+        return vec![GIT_UNKNOWN.to_string()];
+    };
+    let mut lines = vec![git_line(state, here, &git)];
+    if git.open_turn {
+        lines.push(format!(
+            "The last turn there did not reach its end; last heard {}.",
+            when(git.last)
+        ));
+    }
+    lines
+}
+
+fn git_line(state: &State, here: Here, git: &Recent) -> String {
+    let head = match (&git.branch, &git.commit) {
+        (Some(branch), Some(commit)) => format!("{branch} at {commit}"),
+        (None, Some(commit)) => format!("detached at {commit}"),
+        (Some(branch), None) => format!("{branch}, no commits yet"),
+        (None, None) => "no commits yet".to_string(),
+    };
+    let uncommitted = match git.uncommitted {
+        0 => "nothing uncommitted".to_string(),
+        1 => "1 file uncommitted".to_string(),
+        many => format!("{many} files uncommitted"),
+    };
+    let pushed = match (git.upstream, git.ahead) {
+        (Upstream::None, _) => "no upstream set".to_string(),
+        (Upstream::Gone, _) => "its upstream is gone".to_string(),
+        (Upstream::Set, 0) => "nothing to push".to_string(),
+        (Upstream::Set, 1) => "1 commit not pushed".to_string(),
+        (Upstream::Set, many) => format!("{many} commits not pushed"),
     };
     format!(
-        "Task: {:?}{list}{steps}. Last written {}{by} on {on}.",
-        clipped(&shown(state, &task.title), NAME_AT_MOST),
-        when(left.at)
+        "Git: {head} on {}, {uncommitted}, {pushed}; checked {}.",
+        computer_named(state, here, git.computer.clone()),
+        when(git.checked)
     )
 }
 
