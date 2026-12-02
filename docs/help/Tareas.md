@@ -63,7 +63,11 @@ Prueba con:
 - `Sacar a Rina cada mañana`
 - `Revisar el informe el viernes @trabajo`
 
-**Un archivo también se anota.** Pega o suelta un archivo en la barra, como la foto de un recibo o el PDF de un presupuesto: espera debajo de ella, y `Enter` crea la tarea con él adjunto. Si escribiste algo, ese es su título; si no, el nombre del archivo, sin su extensión. Un archivo de calendario que sueltas ahí sigue trayendo sus citas, como cuenta [Desde un calendario](#desde-un-calendario).
+**Un archivo también se anota.** Pega o suelta un archivo en la barra, como la foto de un recibo o el PDF de un presupuesto.
+
+- Espera debajo de la barra, y `Enter` crea la tarea con él adjunto.
+- Si escribiste algo, ese es el título de la tarea. Si no, el título es el nombre del archivo, sin su extensión.
+- Un archivo de calendario que sueltas ahí sigue trayendo sus citas, como cuenta [Desde un calendario](#desde-un-calendario).
 
 ## Captura rápida desde cualquier parte
 

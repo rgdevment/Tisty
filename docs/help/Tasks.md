@@ -63,7 +63,11 @@ Try:
 - `Walk Rina every morning`
 - `Go through the report on friday @work`
 
-**A file can be noted down too.** Paste or drop a file on the bar, like the photo of a receipt or a quote's PDF: it waits under the bar, and `Enter` makes the task with it attached. If you typed something, that is its title; if not, the file's name, without its extension. A calendar file you drop there still brings its events in, as [From a calendar](#from-a-calendar) tells.
+**A file can be noted down too.** Paste or drop a file on the bar, like the photo of a receipt or a quote's PDF.
+
+- It waits under the bar, and `Enter` makes the task with it attached.
+- If you typed something, that is the task's title. If not, the title is the file's name, without its extension.
+- A calendar file you drop there still brings its events in, as [From a calendar](#from-a-calendar) tells.
 
 ## Quick capture from anywhere
 
