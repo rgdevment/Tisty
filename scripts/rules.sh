@@ -563,6 +563,33 @@ no_token_kept_in_the_tree() {
   looked_through     "a provider's token or secret is in the tree; fakes make their own, and real ones live in the keychain" $?     "the tree could not be looked through for tokens"     && went_well "no provider token or secret is kept in the tree"
 }
 
+# Pre-commit hands the index over through GIT_DIR and GIT_INDEX_FILE, so ls-files lists what is being committed.
+nothing_kept_for_the_tools_used() {
+  local listed
+  listed=$(git -c core.quotePath=false ls-files) || {
+    amiss "the tracked files could not be listed, so nobody looked for what a tool keeps"
+    return
+  }
+  if bash scripts/mentions.sh --paths <<< "$listed"; then
+    went_well "nothing a tool keeps for itself is tracked"
+  else
+    status=1
+    missed=$((missed + 1))
+  fi
+}
+
+the_mentions_check_holds() {
+  if ! command -v node > /dev/null; then
+    went_well "node is not here, so the mentions check was not looked at"
+    return
+  fi
+  if node --test scripts/mentions.test.mjs > /dev/null; then
+    went_well "the mentions check does what its tests say"
+  else
+    amiss "scripts/mentions.sh does not do what scripts/mentions.test.mjs says"
+  fi
+}
+
 # With --touched, only the rules that read a kind of path the commit touches run; a path of no kind runs them all, as CI does.
 touched=" other "
 everything=yes
@@ -575,6 +602,7 @@ case ${1:-} in
     while IFS= read -r path || [ -n "$path" ]; do
       case $path in
         scripts/commits.sh | scripts/commits.test.mjs | hooks/*) touched+="commits other " ;;
+        scripts/mentions.sh | scripts/mentions.test.mjs) touched+="mentions other " ;;
         crates/*/Cargo.toml) touched+="other " ;;
         crates/* | app/src-tauri/src/*) touched+="rust " ;;
         app/src/* | packages/*/src/* | packages/*/tests/*) touched+="front " ;;
@@ -615,6 +643,8 @@ when "rust front" spanish_a_person_reads_is_neutral
 when other few_earlier_releases_are_met
 when other the_posts_can_go_out
 only_when commits the_commit_check_holds
+only_when mentions the_mentions_check_holds
+nothing_kept_for_the_tools_used
 when other every_package_says_its_licence
 when other the_contracts_hold
 when other the_floating_promises_check_holds
