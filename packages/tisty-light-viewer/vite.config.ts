@@ -1,14 +1,23 @@
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig } from "vitest/config";
 
 const here = dirname(fileURLToPath(import.meta.url));
+// Found by walking up, so a copy in a mutation sandbox still reads the repository's languages.
+const locales = (function up(from: string): string {
+  const here = join(from, "locales");
+  if (existsSync(join(here, "en", "meta.json"))) return here;
+  const above = dirname(from);
+  return above === from ? join(from, "locales") : up(above);
+})(here);
 
 export default defineConfig(({ command }) => ({
   root: here,
   base: command === "serve" ? "/viewer/" : "./",
   plugins: [solid()],
+  resolve: { alias: { "@locales": locales } },
   build: {
     outDir: join(here, "../../app/dist/viewer"),
     emptyOutDir: true,

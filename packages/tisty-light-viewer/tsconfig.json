@@ -5,6 +5,8 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "types": ["vite/client"],
+    "resolveJsonModule": true,
+    "paths": { "@locales/*": ["../../locales/*"] },
     "skipLibCheck": true,
     "isolatedModules": true,
     "noEmit": true,

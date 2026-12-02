@@ -1,4 +1,4 @@
-import { Refused, sayIn } from "tisty-diagrams/read";
+import { dictionaryOf, Refused, sayIn } from "tisty-diagrams/read";
 import { noteTrouble } from "./core";
 import { budgetResets, weigh } from "./format";
 import { fill, locale, t, told } from "./locales";
@@ -447,7 +447,7 @@ const roomOf = (bytes: number) =>
   bytes > 0 && bytes % MEGABYTE === 0 ? `${bytes / MEGABYTE} MB` : weigh(bytes);
 
 export function plainly(problem: unknown): string {
-  if (problem instanceof Refused) return sayIn(locale())(problem.code);
+  if (problem instanceof Refused) return sayIn(dictionaryOf(locale()))(problem.code);
   const refusal = problem as Refusal | undefined;
   if (!refusal || typeof refusal.code !== "string") {
     return technical(String(problem));

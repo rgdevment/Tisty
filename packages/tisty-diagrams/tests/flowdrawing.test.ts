@@ -9,7 +9,7 @@ import { PALETTE, SHAPES, shapeName } from "../src/paletteshapes";
 import { PALETTES, svgOf } from "../src/picture";
 import { pictureOf } from "../src/pictures";
 import { flowLaid, flowScene } from "../src/scenes";
-import { sayIn } from "../src/words";
+import { dictionaryOf, sayIn } from "../src/words";
 
 const unfolded = (said: string) => said.trim().replace(/⏎/g, "\n");
 const lines = (table: string) => table.split("\n").filter((line) => line.trim());
@@ -120,8 +120,8 @@ describe("drawing a shape", () => {
   it("names every shape of the palette in both languages", () => {
     for (const locale of ["en", "es"])
       for (const shape of SHAPES)
-        expect(shapeName(shape, sayIn(locale)), shape).not.toMatch(/^flow/);
-    expect(shapeName("bolt", sayIn("es"))).toBe("Enlace de comunicación");
+        expect(shapeName(shape, sayIn(dictionaryOf(locale))), shape).not.toMatch(/^flow/);
+    expect(shapeName("bolt", sayIn(dictionaryOf("es")))).toBe("Enlace de comunicación");
     expect(PALETTE.map((one) => one.shapes.length)).toEqual([13, 12, 5, 9, 10, 4]);
   });
 

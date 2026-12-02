@@ -3,7 +3,7 @@ import Canvas from "./Canvas";
 import type { Draw } from "./exporting";
 import { HandsGiven, type Looks, useSay } from "./handing";
 import { useEditor } from "./useEditor";
-import { sayIn } from "./words";
+import { dictionaryOf, sayIn } from "./words";
 
 export interface StudioProps {
   readonly text: string;
@@ -56,7 +56,7 @@ export function DiagramStudio({
   looks,
 }: Readonly<StudioProps>) {
   const hands = useMemo(
-    () => ({ say: sayIn(locale), draw, copy, looks }),
+    () => ({ say: sayIn(dictionaryOf(locale)), draw, copy, looks }),
     [locale, draw, copy, looks],
   );
   return (

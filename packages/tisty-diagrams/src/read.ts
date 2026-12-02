@@ -20,4 +20,4 @@ export {
   startOf,
   titleOf,
 } from "./starting";
-export { type Say, sayIn, type Word } from "./words";
+export { type Dictionary, dictionaryOf, type Say, sayIn, type Word } from "./words";

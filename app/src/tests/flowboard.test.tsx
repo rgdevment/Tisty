@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ReactFlow } from "@xyflow/react";
-import { sayIn } from "tisty-diagrams/read";
+import { dictionaryOf, sayIn } from "tisty-diagrams/read";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import Diagramming from "../ui/drawing/Diagramming";
 
 // The studio says its own words; these tests read them as it does, in English.
-const say = sayIn("en");
+const say = sayIn(dictionaryOf("en"));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: () => Promise.resolve(null),
