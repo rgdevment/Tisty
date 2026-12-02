@@ -58,7 +58,7 @@ impl Hooked {
     pub fn refreshed(self, text: &str, place: &Place) -> Option<String> {
         match self {
             Hooked::Json(kind) => hooks::refreshed(kind, text, place),
-            Hooked::Plugin => None,
+            Hooked::Plugin => plugin::refreshed(text, place),
         }
     }
 

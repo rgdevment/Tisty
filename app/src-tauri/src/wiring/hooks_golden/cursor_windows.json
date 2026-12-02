@@ -4,39 +4,39 @@
       {
         "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook cursor before",
         "matcher": "(\\.([mM][dD]|[mM][aA][rR][kK][dD][oO][wW][nN]|[tT][xX][tT]|[rR][sS][tT]|[aA][dD][oO][cC]|[oO][rR][gG])|\\b([hH][aA][nN][dD][oO][fF][fF]|[nN][oO][tT][eE][sS]|[tT][oO][dD][oO]|[pP][lL][aA][nN]|[pP][rR][oO][mM][pP][tT]|[bB][rR][iI][eE][fF])\\b)",
-        "timeout": 3
+        "timeout": 10
       }
     ],
     "preToolUse": [
       {
         "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook cursor before",
         "matcher": "Write",
-        "timeout": 3
+        "timeout": 10
       }
     ],
     "stop": [
       {
         "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook cursor stop",
         "loop_limit": null,
-        "timeout": 5
+        "timeout": 10
       }
     ],
     "afterShellExecution": [
       {
         "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook cursor shell",
-        "timeout": 5
+        "timeout": 10
       }
     ],
     "afterMCPExecution": [
       {
         "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook cursor tool",
-        "timeout": 5
+        "timeout": 10
       }
     ],
     "afterFileEdit": [
       {
         "command": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook cursor edit",
-        "timeout": 5
+        "timeout": 10
       }
     ],
     "sessionStart": [

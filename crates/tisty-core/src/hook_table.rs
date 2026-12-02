@@ -10,8 +10,7 @@ pub const BEFORE: &str = "before";
 
 const ANTIGRAVITY_ROOT: &str = "tisty";
 const START_SECONDS: u64 = 15;
-const TURN_SECONDS: u64 = 5;
-const BEFORE_SECONDS: u64 = 3;
+const TURN_SECONDS: u64 = 10;
 
 pub const PROSE_WRITTEN: &str = concat!(
     r"(\.([mM][dD]|[mM][aA][rR][kK][dD][oO][wW][nN]|[tT][xX][tT]|[rR][sS][tT]|[aA][dD][oO][cC]|[oO][rR][gG])",
@@ -54,7 +53,6 @@ impl Entry {
 pub fn seconds(moment: &str) -> u64 {
     match moment {
         START => START_SECONDS,
-        BEFORE => BEFORE_SECONDS,
         _ => TURN_SECONDS,
     }
 }
@@ -191,7 +189,7 @@ const DEVIN: &[Entry] = &[
     grouped("PreToolUse", Some("^(write|exec|apply_patch)$"), BEFORE),
 ];
 
-const ALL: [Kind; 9] = [
+pub const ALL: [Kind; 9] = [
     Kind::Claude,
     Kind::Cursor,
     Kind::Gemini,

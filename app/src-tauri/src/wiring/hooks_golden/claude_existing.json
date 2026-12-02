@@ -11,7 +11,7 @@
               "before"
             ],
             "command": "/Users/a b/bin/tisty",
-            "timeout": 3,
+            "timeout": 10,
             "type": "command"
           }
         ],
@@ -28,7 +28,7 @@
               "tool"
             ],
             "command": "/Users/a b/bin/tisty",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ],
@@ -43,7 +43,7 @@
               "tool"
             ],
             "command": "/Users/a b/bin/tisty",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ],
@@ -58,7 +58,7 @@
               "shell"
             ],
             "command": "/Users/a b/bin/tisty",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ],
@@ -92,7 +92,7 @@
               "stop"
             ],
             "command": "/Users/a b/bin/tisty",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ]

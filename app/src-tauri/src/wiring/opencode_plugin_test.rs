@@ -87,10 +87,10 @@ fn what_is_written_leads_with_the_program_then_the_seconds_then_the_body() {
     )
     .unwrap();
     assert_eq!(said["start"], 15);
-    assert_eq!(said["before"], 3);
-    assert_eq!(said["tool"], 5);
-    assert_eq!(said["shell"], 5);
-    assert_eq!(said["stop"], 5);
+    assert_eq!(said["before"], 10);
+    assert_eq!(said["tool"], 10);
+    assert_eq!(said["shell"], 10);
+    assert_eq!(said["stop"], 10);
     assert_eq!(said.as_object().unwrap().len(), 5);
     assert!(text.ends_with(BODY));
     assert!(text.contains(MARK));
@@ -1067,4 +1067,46 @@ fn an_abort_without_a_session_or_from_a_user_message_marks_nothing() {
 
     assert_eq!(report["notAnAbort"]["stops"], json!([false]));
     assert_eq!(report["notAnAbort"]["prompts"], 1);
+}
+
+fn short_seconds(text: &str) -> String {
+    let now = text
+        .lines()
+        .find(|line| line.starts_with("const SECONDS = "))
+        .unwrap();
+    let old = format!(
+        "const SECONDS = {};",
+        json!({ "start": 15, "before": 3, "tool": 5, "shell": 5, "stop": 5 })
+    );
+    text.replace(now, &old)
+}
+
+#[test]
+fn a_plugin_with_the_short_seconds_is_written_again_with_ten() {
+    let place = place(Path::new("/h"), NEW);
+    let old = short_seconds(&written(NEW));
+
+    assert_ne!(old, written(NEW));
+    let now = refreshed(&old, &place).unwrap();
+
+    assert_eq!(now, written(NEW));
+    assert!(now.contains("\"before\":10"));
+    assert!(now.contains("\"start\":15"));
+    assert_eq!(refreshed(&now, &place), None);
+}
+
+#[test]
+fn a_plugin_that_is_already_current_is_left_alone() {
+    let place = place(Path::new("/h"), NEW);
+
+    assert_eq!(refreshed(&written(NEW), &place), None);
+}
+
+#[test]
+fn a_plugin_that_leads_to_another_program_or_is_not_ours_is_left_alone() {
+    let place = place(Path::new("/h"), NEW);
+
+    assert_eq!(refreshed(&short_seconds(&written(OLD)), &place), None);
+    assert_eq!(refreshed("export default {};\n", &place), None);
+    assert_eq!(refreshed("", &place), None);
 }

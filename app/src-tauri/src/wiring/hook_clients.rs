@@ -39,7 +39,7 @@ impl Wired for Kind {
     }
 
     fn entries(self, place: &Place) -> Vec<(&'static str, Value)> {
-        self.laid(|entry| run(self, place, entry))
+        self.laid(|entry| run(self, place, entry, entry.seconds()))
     }
 
     fn run_with(
@@ -95,14 +95,8 @@ impl Wired for Kind {
     }
 }
 
-pub(super) fn run(kind: Kind, place: &Place, entry: Entry) -> Value {
+pub(super) fn run(kind: Kind, place: &Place, entry: Entry, seconds: u64) -> Value {
     let args = ["hook", kind.client(), entry.moment];
     let named = format!("tisty-{}", entry.moment);
-    kind.run_with(
-        place,
-        &args,
-        entry.seconds(),
-        entry.moment == BEFORE,
-        &named,
-    )
+    kind.run_with(place, &args, seconds, entry.moment == BEFORE, &named)
 }

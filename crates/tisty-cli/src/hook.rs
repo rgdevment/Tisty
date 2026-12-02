@@ -83,8 +83,11 @@ fn now() -> i128 {
 }
 
 fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -> Option<String> {
-    let settings = Settings::of(paths);
     let heard = Heard::read(raw);
+    if moment == "before" && !asking::may_ask(&Here::now(), &Call::read(raw), heard.tool()) {
+        return None;
+    }
+    let settings = Settings::of(paths);
     // Without its session a mark would mix with other sessions', so only the start speaks.
     if heard.session().is_empty() && moment != "start" {
         return None;

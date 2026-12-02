@@ -9,7 +9,7 @@ expression: "json_of(\"gemini-extension\")"
         {
           "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli stop",
           "name": "tisty-stop",
-          "timeout": 5000,
+          "timeout": 10000,
           "type": "command"
         }
       ]
@@ -21,7 +21,7 @@ expression: "json_of(\"gemini-extension\")"
         {
           "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli tool",
           "name": "tisty-tool",
-          "timeout": 5000,
+          "timeout": 10000,
           "type": "command"
         }
       ],
@@ -32,7 +32,7 @@ expression: "json_of(\"gemini-extension\")"
         {
           "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli tool",
           "name": "tisty-tool",
-          "timeout": 5000,
+          "timeout": 10000,
           "type": "command"
         }
       ],
@@ -43,7 +43,7 @@ expression: "json_of(\"gemini-extension\")"
         {
           "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli shell",
           "name": "tisty-shell",
-          "timeout": 5000,
+          "timeout": 10000,
           "type": "command"
         }
       ],
@@ -56,7 +56,7 @@ expression: "json_of(\"gemini-extension\")"
         {
           "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli before",
           "name": "tisty-before",
-          "timeout": 3000,
+          "timeout": 10000,
           "type": "command"
         }
       ],

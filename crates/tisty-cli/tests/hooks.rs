@@ -56,7 +56,7 @@ fn the_gemini_before_hook_is_named_and_timed_in_milliseconds() {
     let hooks = json_of("gemini-extension");
     let run = &hooks["BeforeTool"][0]["hooks"][0];
     assert_eq!(run["name"], "tisty-before");
-    assert_eq!(run["timeout"], 3000);
+    assert_eq!(run["timeout"], 10000);
     assert_eq!(
         run["command"],
         "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli before"

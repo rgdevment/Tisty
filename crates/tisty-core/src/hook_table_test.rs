@@ -116,9 +116,9 @@ fn every_kind_has_before_start_stop_and_shell_entries() {
 #[test]
 fn seconds_follow_the_moment() {
     assert_eq!(entry(Shape::Flat, None, START).seconds(), 15);
-    assert_eq!(entry(Shape::Flat, None, BEFORE).seconds(), 3);
+    assert_eq!(entry(Shape::Flat, None, BEFORE).seconds(), 10);
     for moment in [TOOL, EDIT, SHELL, STOP] {
-        assert_eq!(entry(Shape::Flat, None, moment).seconds(), 5);
+        assert_eq!(entry(Shape::Flat, None, moment).seconds(), 10);
     }
 }
 

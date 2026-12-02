@@ -1298,3 +1298,17 @@ fn the_newer_of_the_session_and_the_folder_edit_wins() {
         jiff::Timestamp::from_nanosecond(newer).ok()
     );
 }
+
+#[test]
+fn a_shell_command_that_writes_nothing_leaves_at_once_without_touching_the_cache() {
+    let home = home(LET_IN);
+    let heard = json!({
+        "session_id": "s1",
+        "tool_name": "Bash",
+        "tool_input": { "command": "git status" },
+        "cwd": nowhere().display().to_string(),
+    });
+
+    assert_eq!(before(&home, heard, 1), None);
+    assert!(!home.paths.cache().join("turns").exists());
+}
