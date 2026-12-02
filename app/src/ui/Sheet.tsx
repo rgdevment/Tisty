@@ -311,6 +311,12 @@ export default function Sheet(props: Readonly<Props>) {
   const [redrawn, setRedrawn] = useState(0);
   const shownFile = useRef<string | null | undefined>(null);
   const shownBody = useRef<string | null>(null);
+  // Drawn another way, the same words are drawn again over the page, so the Markdown view waits for that page.
+  const drewWith = useRef(draw);
+  if (drewWith.current !== draw) {
+    drewWith.current = draw;
+    shownBody.current = null;
+  }
   const dresser = useRef<((blocks: readonly Element[]) => void) | null>(null);
   const [turned, setTurned] = useState(0);
   const turnedNow = useRef(0);
