@@ -540,6 +540,8 @@ Tisty always works on this computer. To have the same on another one, tell it wh
 - **Straight to a cloud**: your Google Drive, your OneDrive or your own WebDAV server (Nextcloud, ownCloud, Synology and others), with nothing else installed.
 - **A folder**: Google Drive, OneDrive, iCloud or Dropbox if they are installed, or any folder both computers can see. There, whoever uploads and downloads is your provider's program, not Tisty.
 
+The other computer needs macOS 13.3 (Ventura) or newer, on Apple Silicon or Intel, or Windows 10 version 1809 or newer, or Windows 11, on x64. There is no Linux version; the rest is in [installation](https://www.tisty.app/docs/installation/).
+
 > There is no server in between. Syncing gives you another copy, not time travel: if you delete a task, the deletion travels too.
 
 When two computers wrote the same part of a document, Tisty does not choose: it shows you both versions and you keep **This one**, **The other** or **Both**.
