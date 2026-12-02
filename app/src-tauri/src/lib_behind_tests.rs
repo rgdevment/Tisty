@@ -5,11 +5,11 @@ const STRANGER: &str = "dev_f0ztyvwj";
 
 #[test]
 fn what_a_machine_left_behind_is_told_says_what_to_do_not_what_broke() {
-    for spanish in [true, false] {
+    for lang in ["es", "en"] {
         for itself in [true, false] {
             for written_by in ["", STRANGER] {
                 let (said, yes, no) = behind_words(Behind {
-                    spanish,
+                    lang,
                     itself,
                     written_by,
                     from_the_store: false,
@@ -34,9 +34,9 @@ fn what_a_machine_left_behind_is_told_says_what_to_do_not_what_broke() {
 
 #[test]
 fn the_machine_that_wrote_ahead_is_named() {
-    for spanish in [true, false] {
+    for lang in ["es", "en"] {
         let (said, ..) = behind_words(Behind {
-            spanish,
+            lang,
             itself: true,
             written_by: STRANGER,
             from_the_store: false,
@@ -48,9 +48,9 @@ fn the_machine_that_wrote_ahead_is_named() {
 
 #[test]
 fn a_store_copy_is_told_another_install_on_this_computer_may_have_written_ahead() {
-    for spanish in [true, false] {
+    for lang in ["es", "en"] {
         let (said, ..) = behind_words(Behind {
-            spanish,
+            lang,
             itself: false,
             written_by: STRANGER,
             from_the_store: true,
@@ -59,7 +59,7 @@ fn a_store_copy_is_told_another_install_on_this_computer_may_have_written_ahead(
         assert!(said.contains(&format!("«{STRANGER}»")), "{said}");
 
         let (unnamed, ..) = behind_words(Behind {
-            spanish,
+            lang,
             itself: false,
             written_by: "",
             from_the_store: true,
@@ -73,8 +73,8 @@ fn a_store_copy_is_told_another_install_on_this_computer_may_have_written_ahead(
 
 #[test]
 fn a_move_that_did_not_go_through_is_told_in_the_persons_language_and_says_nothing_was_lost() {
-    let spanish = crate::refusing::not_moved_words(true, "access denied");
-    let english = crate::refusing::not_moved_words(false, "access denied");
+    let spanish = crate::refusing::not_moved_words("es", "access denied");
+    let english = crate::refusing::not_moved_words("en", "access denied");
 
     assert!(spanish.contains("Nada se perdió") && spanish.ends_with("access denied"));
     assert!(english.contains("Nothing was lost") && english.ends_with("access denied"));

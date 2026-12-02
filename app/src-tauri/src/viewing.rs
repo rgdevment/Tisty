@@ -613,15 +613,10 @@ pub fn heard_links(app: &AppHandle, links: &[url::Url]) {
     }
 }
 
-fn spanish(app: &AppHandle) -> bool {
+fn lang_of(app: &AppHandle) -> &'static str {
     app.try_state::<Mutex<Session>>()
-        .map(|session| held(&session).locale.clone())
-        .map(|locale| {
-            tisty_core::model::spoken(locale.as_deref())
-                .to_lowercase()
-                .starts_with("es")
-        })
-        .unwrap_or_else(crate::refusing::speaks_spanish)
+        .map(|session| crate::native::lang(held(&session).locale.as_deref()))
+        .unwrap_or_else(crate::native::own_lang)
 }
 
 // As tall as a fifth less than Tisty as it stands, and wide enough for the index beside the page.
@@ -673,13 +668,13 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
         Shown::Diagram(drawn) => drawn.paper.title.clone(),
         Shown::Piece { .. } => "Tisty".into(),
     };
-    let spanish = spanish(app);
+    let lang = lang_of(app);
     let light = light(&shown);
     let look = look_of(&shown);
     let page = if light {
-        crate::refusing::light_page(spanish)
+        crate::refusing::light_page(lang)
     } else {
-        crate::refusing::page(spanish)
+        crate::refusing::page(lang)
     };
     if let Ok(mut held) = views.shown.lock() {
         held.insert(label.clone(), shown);

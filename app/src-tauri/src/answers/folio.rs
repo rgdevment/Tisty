@@ -148,7 +148,7 @@ pub(super) fn said(stopped: &Stopped) -> Refusal {
 }
 
 pub(super) fn tongue_of(session: &Session) -> Tongue {
-    if crate::refusing::spanish(session.locale.as_deref()) {
+    if crate::native::is_es(crate::native::lang(session.locale.as_deref())) {
         Tongue::Es
     } else {
         Tongue::En

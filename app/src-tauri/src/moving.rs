@@ -14,7 +14,7 @@ pub fn begin(app: tauri::AppHandle, docs: Vec<String>) {
     let shown = crate::engine::window(
         &app,
         "moving",
-        tauri::WebviewUrl::App(crate::refusing::page(crate::refusing::speaks_spanish()).into()),
+        tauri::WebviewUrl::App(crate::refusing::page(crate::native::own_lang()).into()),
     )
     .title("Tisty")
     .inner_size(440.0, 170.0)

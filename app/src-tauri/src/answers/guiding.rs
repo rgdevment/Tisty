@@ -29,6 +29,13 @@ pub const SPOKEN: [Spoken; 2] = [
     },
 ];
 
+pub fn spoken_in(tongue: &str) -> &'static Spoken {
+    SPOKEN
+        .iter()
+        .find(|one| one.tongue == tongue)
+        .unwrap_or(&SPOKEN[1])
+}
+
 /// The guide in every language it ships in, held as one, the person's own first and answered.
 pub fn sown(
     session: &mut Session,
