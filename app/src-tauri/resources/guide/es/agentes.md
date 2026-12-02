@@ -39,16 +39,20 @@ Un agente concentrado en el código se olvida de Tisty. Hay dos ayudas, y las do
 
 ## Que sepa cómo trabajar: las skills de Tisty
 
-Tisty trae seis skills que le enseñan a tu agente a trabajar con él. No hace falta aprender comandos: tu agente las usa cuando le hablas con tus palabras, salvo `tisty-consolidate`, que llamas por su nombre.
+Tisty trae ocho skills que le enseñan a tu agente a trabajar con él. No hace falta aprender comandos: tu agente las usa cuando le hablas con tus palabras, salvo `tisty-consolidate`, que llamas por su nombre.
 
 | Skill | Qué le enseña | Pídele a tu agente |
 | --- | --- | --- |
-| `tisty-idea` | Guardar una idea cuando lo pides: unas notas en Ideas, y un documento si ya tiene cuerpo | «Guarda esta idea» |
-| `tisty-plan` | Definir un proyecto con una pregunta a la vez, y cada respuesta guardada en su plan (una carpeta con un documento índice y sus páginas Decisiones, Preguntas abiertas, Opciones y Notas) | «Entrevístame sobre esto» |
-| `tisty-task` | Convertir un proyecto definido en un documento y una tarea con sus partes, cada uno nombrando al otro | «Construyámoslo» |
-| `tisty-daily` | Lo que hiciste hoy, en pocas líneas por proyecto. Solo lee, salvo que pidas el diario | «¿Qué hice hoy?» |
+| `tisty-idea` | Guardar una idea cuando lo pides, como un nombre corto en Ideas que la trae de vuelta; el detalle espera a su definición | «Guarda esta idea» |
+| `tisty-define` | Entrevistarte sobre lo que quieres definir, una pregunta a la vez con su recomendación, primero las ramas importantes; al cerrar deja un documento de definición legible y el plan armado con lo que decidiste | «Entrevístame sobre esto» |
+| `tisty-task` | Convertir un proyecto definido en su documento de diseño y una tarea con sus partes, cada uno nombrando al otro; sobre una definición que ya tiene plan, sigue desde ese plan | «Construyámoslo» |
+| `tisty-bug` | Registrar un bug cuando lo pides como una tarea bien formada, con qué falla y cómo verlo; cuando bloquea una tarea, el estado de esa tarea lo dice. Nunca lo arregla | «Registra este bug» |
+| `tisty-report` | Dejar lo auditado o investigado como un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
+| `tisty-daily` | Lo que hiciste hoy, en pocas líneas por lista, o como pidas, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que pidas el diario | «¿Qué hice hoy?» |
 | `tisty-handoff` | Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
 | `tisty-consolidate` | Ordenar un documento: primero un diagnóstico, y nada se borra. Solo cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
+
+Cada una lee la conversación entera antes de escribir y guarda lo que importa con tus palabras: qué se decidió y por qué, qué se descartó, qué sigue abierto, el error exacto o la evidencia tal como apareció. Lo que nadie dijo, lo pregunta en vez de inventarlo. `tisty-define` pregunta antes de crear una carpeta para la definición, y `tisty-daily` lee de sus sesiones de hoy solo tus mensajes y sus respuestas finales, filtrados y con un tope.
 
 Llegan con el sí que conecta un agente. En **Configuración › Agentes › Conectados**, **Cambiar**, en **Skills**, al abrir la fila de un agente, abre su ficha, que dice dónde van en este equipo y qué lee Tisty para escribirlas, y **Encender en este equipo** es su sí. Tienen su propio sí y no necesitan la carpeta Agentes: llegan a `~/.claude/skills`, para Claude Code; a `~/.agents/skills`, la carpeta del estándar Agent Skills que comparten Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y que también leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf y Devin Desktop; y a la carpeta `skills` de Kiro, Cline y Antigravity.
 

@@ -39,16 +39,20 @@ An agent deep in code forgets about Tisty. Two things help, and you can turn bot
 
 ## So it knows how to work: Tisty's skills
 
-Tisty brings six skills that teach your agent to work with it. There are no commands to learn: your agent uses them when you talk to it in your own words, except `tisty-consolidate`, which you call by its name.
+Tisty brings eight skills that teach your agent to work with it. There are no commands to learn: your agent uses them when you talk to it in your own words, except `tisty-consolidate`, which you call by its name.
 
 | Skill | What it teaches | Ask your agent |
 | --- | --- | --- |
-| `tisty-idea` | Saving an idea when you ask: a few notes on Ideas, and a document when it already has a body | “Save this idea” |
-| `tisty-plan` | Defining a project one question at a time, with every answer kept in its plan (a folder with an index document and its pages Decisions, Open questions, Options and Notes) | “Grill me on this” |
-| `tisty-task` | Turning a defined project into a document and a task with its parts, each naming the other | “Let's build it” |
-| `tisty-daily` | What you did today, in a few lines by project. It only reads, unless you ask for the diary | “What did I do today?” |
+| `tisty-idea` | Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its definition | “Save this idea” |
+| `tisty-define` | Grilling you on what you want to define, one question at a time with its recommendation, the important branches first; at the close it leaves one readable definition document and the plan made from what you decided | “Grill me on this” |
+| `tisty-task` | Turning a defined project into its design document and a task with its parts, each naming the other; on a definition that has its plan, it goes on from that plan | “Let's build it” |
+| `tisty-bug` | Filing a bug you ask for as a well-formed task, with what fails and how to see it; when it blocks a task, that task's state says so. It never fixes it | “Log this bug” |
+| `tisty-report` | Writing up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
+| `tisty-daily` | What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary | “What did I do today?” |
 | `tisty-handoff` | Leaving work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
 | `tisty-consolidate` | Putting one document back in order: a diagnosis first, and nothing deleted. Only when you name it | “/tisty-consolidate Budget 2027” |
+
+Each one reads the whole conversation before it writes, and keeps what matters in your own words: what was decided and why, what was ruled out, what is still open, the exact error or the evidence as it appeared. What nobody said, it asks rather than fills in. `tisty-define` asks before it makes a folder for the definition, and `tisty-daily` reads only your messages and its final answers from its sessions of today, filtered and capped.
 
 They come with the yes that connects an agent. In **Settings › Agents › Connected**, **Change**, on **Skills**, when you open an agent's row, opens their card, which says where they go on this computer and what Tisty reads to write them, and **Turn on here** is their yes. They have their own yes and need no Agents folder: they reach `~/.claude/skills`, for Claude Code; `~/.agents/skills`, the folder of the Agent Skills standard that Codex, Copilot, Gemini, DeepSeek Harness and Cursor share, and that OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf and Devin Desktop read too; and the `skills` folder of Kiro, Cline and Antigravity.
 
