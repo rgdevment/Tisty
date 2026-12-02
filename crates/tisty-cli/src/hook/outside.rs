@@ -76,8 +76,8 @@ impl Here {
     }
 
     pub fn left_outside(&self, said: &str, cwd: &str) -> Option<PathBuf> {
-        let at = placed(said, cwd)?;
-        if !is_prose(&at) || at.symlink_metadata().is_ok() {
+        let at = prose_at(said, cwd)?;
+        if at.symlink_metadata().is_ok() {
             return None;
         }
         let folder = at.parent()?;
@@ -113,12 +113,26 @@ impl Here {
     }
 
     pub fn left_outside_in_shell(&self, said: &str, cwd: &str) -> Option<PathBuf> {
+        let (said, cwd) = self.in_shell(said, cwd)?;
+        self.left_outside(&said, &cwd)
+    }
+
+    pub fn may_leave(&self, said: &str, cwd: &str) -> bool {
+        prose_at(said, cwd).is_some()
+    }
+
+    pub fn may_leave_in_shell(&self, said: &str, cwd: &str) -> bool {
+        self.in_shell(said, cwd)
+            .is_some_and(|(said, cwd)| self.may_leave(&said, &cwd))
+    }
+
+    fn in_shell(&self, said: &str, cwd: &str) -> Option<(String, String)> {
         let cwd = match cwd {
             "~" => self.home.as_ref()?.to_string_lossy().into_owned(),
             _ if cwd.starts_with("~/") || cwd.starts_with("~\\") => self.filled(cwd)?,
             _ => cwd.to_string(),
         };
-        self.left_outside(&self.filled(said)?, &cwd)
+        Some((self.filled(said)?, cwd))
     }
 
     pub fn at(&self, said: &str, cwd: &str) -> Option<PathBuf> {
@@ -225,6 +239,10 @@ fn is_prose(at: &Path) -> bool {
         None => BARE.contains(&name.as_str()),
     };
     prose && !for_programs
+}
+
+fn prose_at(said: &str, cwd: &str) -> Option<PathBuf> {
+    placed(said, cwd).filter(|at| is_prose(at))
 }
 
 fn placed(said: &str, cwd: &str) -> Option<PathBuf> {

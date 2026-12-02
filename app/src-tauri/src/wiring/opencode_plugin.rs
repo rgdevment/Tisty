@@ -86,6 +86,11 @@ pub fn with(text: &str, place: &Place) -> Option<String> {
     (!apart(text)).then(|| written(&place.command))
 }
 
+pub fn refreshed(text: &str, place: &Place) -> Option<String> {
+    let now = written(&program(text).filter(|program| *program == place.command)?);
+    (text != now).then_some(now)
+}
+
 pub fn repointed(text: &str, place: &Place, said: &[String]) -> Option<String> {
     let program = program(text)?;
     (said.contains(&program) && leads(place, &program).astray()).then(|| written(&place.command))

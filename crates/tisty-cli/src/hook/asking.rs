@@ -2,7 +2,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 
 use super::call::{Call, Leaving};
-use super::command::written;
+use super::command::{Written, written};
 use super::marks::{Mark, Session};
 use super::outside::{Here, depends_on_where_it_runs};
 
@@ -63,12 +63,27 @@ pub fn asked(
     Some(said)
 }
 
+pub fn may_ask(here: &Here, call: &Call, tool: Option<&str>) -> bool {
+    match call.leaving(tool) {
+        Leaving::Nothing => false,
+        Leaving::Card => true,
+        Leaving::File(path) => here.may_leave(&path, call.cwd()),
+        Leaving::Command(command) => {
+            placeable(&command).any(|one| here.may_leave_in_shell(&one.path, call.cwd()))
+        }
+    }
+}
+
 fn by_command(here: &Here, command: &str, cwd: &str) -> Vec<PathBuf> {
+    placeable(command)
+        .filter_map(|one| here.left_outside_in_shell(&one.path, cwd))
+        .collect()
+}
+
+fn placeable(command: &str) -> impl Iterator<Item = Written> {
     written(command)
         .into_iter()
         .filter(|one| !(one.moved && depends_on_where_it_runs(&one.path)))
-        .filter_map(|one| here.left_outside_in_shell(&one.path, cwd))
-        .collect()
 }
 
 fn first_there(session: &Session, by: &str, folder: &Path) -> bool {

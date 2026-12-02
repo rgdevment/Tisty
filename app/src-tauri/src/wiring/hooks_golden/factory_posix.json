@@ -4,7 +4,7 @@
       "hooks": [
         {
           "command": "'/Users/a b/bin/tisty' hook factory before",
-          "timeout": 3,
+          "timeout": 10,
           "type": "command"
         }
       ],
@@ -16,7 +16,7 @@
       "hooks": [
         {
           "command": "'/Users/a b/bin/tisty' hook factory stop",
-          "timeout": 5,
+          "timeout": 10,
           "type": "command"
         }
       ]
@@ -27,7 +27,7 @@
       "hooks": [
         {
           "command": "'/Users/a b/bin/tisty' hook factory tool",
-          "timeout": 5,
+          "timeout": 10,
           "type": "command"
         }
       ],
@@ -37,7 +37,7 @@
       "hooks": [
         {
           "command": "'/Users/a b/bin/tisty' hook factory tool",
-          "timeout": 5,
+          "timeout": 10,
           "type": "command"
         }
       ],
@@ -47,7 +47,7 @@
       "hooks": [
         {
           "command": "'/Users/a b/bin/tisty' hook factory shell",
-          "timeout": 5,
+          "timeout": 10,
           "type": "command"
         }
       ],

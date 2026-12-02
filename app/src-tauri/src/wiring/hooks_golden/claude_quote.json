@@ -10,7 +10,7 @@
               "before"
             ],
             "command": "/Users/o'neil/tisty",
-            "timeout": 3,
+            "timeout": 10,
             "type": "command"
           }
         ],
@@ -27,7 +27,7 @@
               "stop"
             ],
             "command": "/Users/o'neil/tisty",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ]
@@ -43,7 +43,7 @@
               "tool"
             ],
             "command": "/Users/o'neil/tisty",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ],
@@ -58,7 +58,7 @@
               "tool"
             ],
             "command": "/Users/o'neil/tisty",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ],
@@ -73,7 +73,7 @@
               "shell"
             ],
             "command": "/Users/o'neil/tisty",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ],

@@ -578,7 +578,7 @@ fn every_assistant_is_written_the_hook_that_asks_first_in_its_own_way() {
     );
     assert_eq!(pre[0]["hooks"][0]["args"], args);
     assert_eq!(pre[0]["hooks"][0]["command"], "/opt/tisty");
-    assert_eq!(pre[0]["hooks"][0]["timeout"], 3);
+    assert_eq!(pre[0]["hooks"][0]["timeout"], 10);
 
     let cursor = read(&with(Kind::Cursor, "", &here).unwrap());
     assert_eq!(cursor["hooks"]["preToolUse"][0]["matcher"], "Write");
@@ -586,7 +586,7 @@ fn every_assistant_is_written_the_hook_that_asks_first_in_its_own_way() {
         cursor["hooks"]["preToolUse"][0]["command"],
         "'/opt/tisty' hook cursor before"
     );
-    assert_eq!(cursor["hooks"]["preToolUse"][0]["timeout"], 3);
+    assert_eq!(cursor["hooks"]["preToolUse"][0]["timeout"], 10);
     let shell = &cursor["hooks"]["beforeShellExecution"][0];
     let matcher = shell["matcher"].as_str().unwrap();
     assert_eq!(matcher, PROSE_WRITTEN);
@@ -609,7 +609,7 @@ fn every_assistant_is_written_the_hook_that_asks_first_in_its_own_way() {
     let gemini = read(&with(Kind::Gemini, "", &here).unwrap());
     let before = &gemini["hooks"]["BeforeTool"][0];
     assert_eq!(before["matcher"], "^(write_file|run_shell_command)$");
-    assert_eq!(before["hooks"][0]["timeout"], 3_000);
+    assert_eq!(before["hooks"][0]["timeout"], 10_000);
     assert_eq!(before["hooks"][0]["name"], "tisty-before");
     assert_eq!(
         before["hooks"][0]["command"],
@@ -626,7 +626,7 @@ fn copilot_runs_the_hook_that_asks_first_through_a_shell_that_never_fails() {
     let on_windows = read(&with(Kind::Copilot, "", &windows).unwrap());
     let before = &on_windows["hooks"]["preToolUse"][0];
     assert_eq!(before["matcher"], "create|bash|powershell|shell");
-    assert_eq!(before["timeoutSec"], 3);
+    assert_eq!(before["timeoutSec"], 10);
     assert_eq!(
         before["powershell"],
         format!("& '{WINDOWS}' hook copilot before; exit 0")
@@ -838,7 +838,7 @@ fn codex_reads_seconds_and_matches_the_tools_that_leave_something() {
         now["hooks"]["PreToolUse"][0]["matcher"],
         "^(Bash|apply_patch)$"
     );
-    assert_eq!(now["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 3);
+    assert_eq!(now["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"], 10);
     assert_eq!(
         now["hooks"]["PreToolUse"][0]["hooks"][0]["command"],
         "'/opt/tisty' hook codex before"
@@ -847,8 +847,8 @@ fn codex_reads_seconds_and_matches_the_tools_that_leave_something() {
     assert_eq!(tools.len(), 3);
     assert_eq!(tools[0]["matcher"], "^apply_patch$");
     assert_eq!(tools[1]["matcher"], "^mcp__tisty__");
-    assert_eq!(tools[1]["hooks"][0]["timeout"], 5);
-    assert_eq!(now["hooks"]["Stop"][0]["hooks"][0]["timeout"], 5);
+    assert_eq!(tools[1]["hooks"][0]["timeout"], 10);
+    assert_eq!(now["hooks"]["Stop"][0]["hooks"][0]["timeout"], 10);
 }
 
 #[test]
@@ -897,7 +897,7 @@ fn antigravity_matches_the_tools_that_leave_something_by_their_own_names() {
 
     let before = &now["tisty"]["PreToolUse"][0];
     assert_eq!(before["matcher"], "^(write_to_file|run_command)$");
-    assert_eq!(before["hooks"][0]["timeout"], 3);
+    assert_eq!(before["hooks"][0]["timeout"], 10);
     assert_eq!(
         before["hooks"][0]["command"],
         "'/opt/tisty' hook antigravity before"
@@ -1214,7 +1214,7 @@ fn claude_code_matches_the_shells_it_runs() {
         json!(["hook", "claude-code", "shell"])
     );
     assert_eq!(shell["hooks"][0]["command"], "/opt/tisty");
-    assert_eq!(shell["hooks"][0]["timeout"], 5);
+    assert_eq!(shell["hooks"][0]["timeout"], 10);
     let post = now["hooks"]["PostToolUse"].as_array().unwrap();
     assert_eq!(post.len(), 3);
     assert_eq!(post[0]["matcher"], "Edit|Write|MultiEdit|NotebookEdit");
@@ -1234,7 +1234,7 @@ fn cursor_runs_a_hook_after_each_shell_execution() {
 
     assert_eq!(after.len(), 1);
     assert_eq!(after[0]["command"], "'/opt/tisty' hook cursor shell");
-    assert_eq!(after[0]["timeout"], 5);
+    assert_eq!(after[0]["timeout"], 10);
     assert!(after[0].get("matcher").is_none());
     assert!(now["hooks"]["beforeShellExecution"].is_array());
 }
@@ -1251,7 +1251,7 @@ fn gemini_matches_its_shell_tool_and_reads_milliseconds() {
     assert_eq!(after[1]["matcher"], "^mcp_tisty_");
     assert_eq!(after[2], shell);
     assert_eq!(shell["matcher"], "^run_shell_command$");
-    assert_eq!(shell["hooks"][0]["timeout"], 5_000);
+    assert_eq!(shell["hooks"][0]["timeout"], 10_000);
     assert_eq!(
         shell["hooks"][0]["command"],
         "'/opt/tisty' hook gemini-cli shell"
@@ -1272,7 +1272,7 @@ fn copilot_matches_bash_powershell_and_shell_after_its_own_tools() {
     );
     assert_eq!(post[1]["matcher"], "tisty-.*");
     assert_eq!(post[2]["matcher"], "bash|powershell|shell");
-    assert_eq!(post[2]["timeoutSec"], 5);
+    assert_eq!(post[2]["timeoutSec"], 10);
     assert_eq!(post[2]["exec"], "/opt/tisty");
     assert_eq!(post[2]["args"], json!(["hook", "copilot", "shell"]));
 }
@@ -1302,7 +1302,7 @@ fn codex_matches_only_bash_for_its_shell() {
     assert_eq!(tools[0]["matcher"], "^apply_patch$");
     assert_eq!(tools[1]["matcher"], "^mcp__tisty__");
     assert_eq!(tools[2]["matcher"], "^Bash$");
-    assert_eq!(tools[2]["hooks"][0]["timeout"], 5);
+    assert_eq!(tools[2]["hooks"][0]["timeout"], 10);
     assert_eq!(
         tools[2]["hooks"][0]["command"],
         "'/opt/tisty' hook codex shell"

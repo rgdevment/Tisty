@@ -15,14 +15,16 @@ enum Release {
     V1510,
     V1511,
     V1512,
+    V152,
 }
 
-const OLDER: [Release; 5] = [
+const OLDER: [Release; 6] = [
     Release::V149,
     Release::V150,
     Release::Rc1,
     Release::V1510,
     Release::V1511,
+    Release::V1512,
 ];
 
 const SIX_KINDS: [Kind; 6] = [
@@ -247,10 +249,11 @@ fn specs(kind: Kind, release: Release) -> Vec<Spec> {
     all
 }
 
-fn seconds(moment: &str) -> u64 {
-    match moment {
-        "start" => 15,
-        "before" => 3,
+fn seconds(moment: &str, short: bool) -> u64 {
+    match (moment, short) {
+        ("start", _) => 15,
+        (_, false) => 10,
+        ("before", true) => 3,
         _ => 5,
     }
 }
@@ -264,8 +267,15 @@ fn quoted(kind: Kind, command: &str, windows: bool, old_quote: bool) -> String {
     }
 }
 
-fn run(kind: Kind, moment: &str, command: &str, windows: bool, old_quote: bool) -> Value {
-    let secs = seconds(moment);
+fn run(
+    kind: Kind,
+    moment: &str,
+    command: &str,
+    windows: bool,
+    old_quote: bool,
+    short: bool,
+) -> Value {
+    let secs = seconds(moment, short);
     let args = ["hook", client(kind), moment];
     let said = format!(
         "{} hook {} {moment}",
@@ -296,9 +306,16 @@ fn run(kind: Kind, moment: &str, command: &str, windows: bool, old_quote: bool) 
     }
 }
 
-fn element(kind: Kind, spec: Spec, command: &str, windows: bool, old_quote: bool) -> Value {
+fn element(
+    kind: Kind,
+    spec: Spec,
+    command: &str,
+    windows: bool,
+    old_quote: bool,
+    short: bool,
+) -> Value {
     let (_, matcher, moment, grouped) = spec;
-    let mut said = run(kind, moment, command, windows, old_quote);
+    let mut said = run(kind, moment, command, windows, old_quote, short);
     if kind == Kind::Cursor && moment == "stop" {
         said["loop_limit"] = Value::Null;
     }
@@ -324,10 +341,28 @@ fn written_quoted(
     windows: bool,
     old_quote: bool,
 ) -> Els {
+    written_seconds(
+        kind,
+        release,
+        command,
+        windows,
+        old_quote,
+        release < Release::V152,
+    )
+}
+
+fn written_seconds(
+    kind: Kind,
+    release: Release,
+    command: &str,
+    windows: bool,
+    old_quote: bool,
+    short: bool,
+) -> Els {
     specs(kind, release)
         .into_iter()
         .map(|spec| {
-            let said = element(kind, spec, command, windows, old_quote);
+            let said = element(kind, spec, command, windows, old_quote, short);
             (spec.0.to_string(), said.to_string())
         })
         .collect()
@@ -407,7 +442,7 @@ fn the_run(said: &mut Value) -> &mut Value {
 fn what_the_builder_writes_for_the_current_release_is_what_tisty_writes_now() {
     for ground in grounds() {
         for kind in SIX_KINDS {
-            let built = file(kind, Release::V1512, &ground);
+            let built = file(kind, Release::V152, &ground);
             assert_eq!(
                 laid_of(kind, &built),
                 laid_of(kind, &scratch(kind, &ground)),
@@ -415,16 +450,6 @@ fn what_the_builder_writes_for_the_current_release_is_what_tisty_writes_now() {
                 ground.named
             );
         }
-    }
-}
-
-fn written_differs(kind: Kind, release: Release, ground: &Ground) -> bool {
-    let changed_matchers = matches!(kind, Kind::Cursor | Kind::Gemini | Kind::Copilot);
-    match release {
-        Release::V149 | Release::V150 | Release::Rc1 => true,
-        Release::V1510 => changed_matchers || (kind == Kind::Antigravity && windows(&ground.place)),
-        Release::V1511 => changed_matchers,
-        Release::V1512 => false,
     }
 }
 
@@ -436,7 +461,7 @@ fn every_older_release_that_differs_from_today_is_behind_and_comes_up_to_date() 
                 let old = file(*kind, release, &ground);
                 let named = format!("{release:?} {kind:?} {}", ground.named);
 
-                if !written_differs(*kind, release, &ground) {
+                if release == Release::V152 {
                     assert!(!behind(*kind, &old, &ground.place), "{named}");
                     assert_eq!(refreshed(*kind, &old, &ground.place), None, "{named}");
                     continue;
@@ -461,7 +486,7 @@ fn the_current_table_exactly_as_written_is_not_behind() {
     for ground in grounds() {
         for kind in SIX_KINDS {
             let named = format!("{kind:?} {}", ground.named);
-            let built = file(kind, Release::V1512, &ground);
+            let built = file(kind, Release::V152, &ground);
             let own = scratch(kind, &ground);
 
             for text in [built, own] {
@@ -476,8 +501,8 @@ fn the_current_table_exactly_as_written_is_not_behind() {
 fn the_current_table_written_twice_is_behind_and_comes_back_as_one_copy() {
     for ground in grounds() {
         for kind in SIX_KINDS {
-            let mut twice = written_in(kind, Release::V1512, &ground);
-            twice.extend(written_in(kind, Release::V1512, &ground));
+            let mut twice = written_in(kind, Release::V152, &ground);
+            twice.extend(written_in(kind, Release::V152, &ground));
             let text = render(kind, &top_of(kind), &twice);
             let named = format!("{kind:?} {}", ground.named);
 
@@ -519,7 +544,7 @@ fn an_older_release_written_twice_is_behind_and_comes_back_as_one_current_copy()
 fn one_entry_written_twice_among_the_rest_is_behind_but_not_an_extra_one_of_another_kind() {
     let ground = posix();
     for kind in SIX_KINDS {
-        let mut els = written_in(kind, Release::V1512, &ground);
+        let mut els = written_in(kind, Release::V152, &ground);
         let again = els[0].clone();
         els.push(again);
         let text = render(kind, &top_of(kind), &els);
@@ -660,7 +685,14 @@ fn antigravity_with_the_moments_of_today_is_behind_only_while_it_is_quoted_the_o
     let ground = windows_ground();
     let command = &ground.place.command;
     for (old_quote, expected) in [(true, true), (false, false)] {
-        let els = written_quoted(Kind::Antigravity, Release::V1512, command, true, old_quote);
+        let els = written_seconds(
+            Kind::Antigravity,
+            Release::V152,
+            command,
+            true,
+            old_quote,
+            old_quote,
+        );
         let text = render(Kind::Antigravity, "", &els);
 
         assert_eq!(
@@ -830,7 +862,7 @@ fn a_file_retouched_in_any_way_is_left_alone() {
 fn a_retouch_in_the_current_table_is_left_alone_too() {
     let ground = posix();
     for kind in SIX_KINDS {
-        let mut els = written_in(kind, Release::V1512, &ground);
+        let mut els = written_in(kind, Release::V152, &ground);
         tweak(&mut els, 0, |said| {
             the_run(said)["note"] = json!(true);
         });
@@ -882,7 +914,7 @@ fn normal(said: &str) -> String {
 }
 
 fn current_texts(kind: Kind, ground: &Ground) -> Vec<String> {
-    written_in(kind, Release::V1512, ground)
+    written_in(kind, Release::V152, ground)
         .into_iter()
         .map(|(_, said)| said)
         .collect()
@@ -904,7 +936,7 @@ fn with_a_root_after(text: &str, name: &str, said: &str) -> String {
 }
 
 #[test]
-fn a_codex_install_without_shell_keeps_every_entry_in_its_place_and_only_the_shell_is_appended() {
+fn a_codex_install_without_shell_keeps_what_the_person_had_and_comes_up_to_date() {
     for ground in [posix(), windows_ground()] {
         let mut els: Els = vec![("SessionStart".to_string(), PERSON_GROUP.to_string())];
         els.extend(written_in(Kind::Codex, Release::Rc1, &ground));
@@ -914,23 +946,27 @@ fn a_codex_install_without_shell_keeps_every_entry_in_its_place_and_only_the_she
 
         let now = refreshed(Kind::Codex, &old, &ground.place).unwrap();
 
-        let before = ordered_of(Kind::Codex, &old);
         let after = ordered_of(Kind::Codex, &now);
-        for (event, list) in &before {
-            assert_eq!(&after[event][..list.len()], list.as_slice(), "{event}");
+        let person = normal(PERSON_GROUP);
+        assert_eq!(after["SessionStart"].first(), Some(&person));
+        assert_eq!(
+            after["PostToolUse"]
+                .iter()
+                .filter(|one| **one == person)
+                .count(),
+            1
+        );
+        assert!(
+            after["PostToolUse"]
+                .iter()
+                .any(|one| one.contains("^Bash$"))
+        );
+        let mut laid = laid_of(Kind::Codex, &now);
+        for list in laid.values_mut() {
+            list.retain(|one| *one != person);
         }
-        let added: Vec<(&String, &String)> = after
-            .iter()
-            .flat_map(|(event, list)| list.iter().map(move |one| (event, one)))
-            .filter(|(event, one)| !before[*event].contains(one))
-            .collect();
-        assert_eq!(added.len(), 1, "{added:?}");
-        assert_eq!(added[0].0, "PostToolUse");
-        assert!(added[0].1.contains("^Bash$"), "{}", added[0].1);
-        assert_eq!(after["PostToolUse"].last(), Some(added[0].1));
-        let kept = before["PostToolUse"].len();
-        assert_eq!(after["PostToolUse"].len(), kept + 1);
-        assert_eq!(after["PostToolUse"][kept - 1], normal(PERSON_GROUP));
+        laid.retain(|_, list| !list.is_empty());
+        assert_eq!(laid, laid_of(Kind::Codex, &scratch(Kind::Codex, &ground)));
         assert!(!behind(Kind::Codex, &now, &ground.place));
     }
 }
@@ -940,7 +976,7 @@ fn entries_already_as_today_keep_their_text_and_order_and_the_rest_is_cut_and_ap
     for release in OLDER {
         for ground in grounds() {
             for kind in kinds_of(release) {
-                if !written_differs(*kind, release, &ground) {
+                if release == Release::V152 {
                     continue;
                 }
                 let named = format!("{release:?} {kind:?} {}", ground.named);
@@ -1000,28 +1036,23 @@ fn a_stale_entry_ahead_of_current_ones_is_cut_and_the_current_ones_stay() {
         .position(|(event, _)| event == "beforeShellExecution")
         .unwrap();
     let stale = els[at].1.clone();
-    let kept: Vec<String> = els
-        .iter()
-        .enumerate()
-        .filter(|(index, _)| *index != at)
-        .map(|(_, one)| one.1.clone())
-        .collect();
     els.rotate_left(at);
     let old = render(Kind::Cursor, &top_of(Kind::Cursor), &els);
 
     let now = refreshed(Kind::Cursor, &old, &ground.place).unwrap();
 
-    for one in &kept {
-        assert!(now.contains(one.as_str()), "{one}");
-    }
     assert!(!now.contains(&stale), "{now}");
+    assert_eq!(
+        laid_of(Kind::Cursor, &now),
+        laid_of(Kind::Cursor, &scratch(Kind::Cursor, &ground))
+    );
 }
 
 #[test]
 fn copies_collapse_keeping_the_first_one_where_it_stands() {
     let ground = posix();
     for kind in SIX_KINDS {
-        let els = written_in(kind, Release::V1512, &ground);
+        let els = written_in(kind, Release::V152, &ground);
         let (event, compact) = els[0].clone();
         let parsed = serde_json::from_str::<Value>(&compact).unwrap();
         let pretty = serde_json::to_string_pretty(&parsed).unwrap();
@@ -1093,4 +1124,109 @@ fn a_file_the_person_runs_in_a_way_of_their_own_is_never_refreshed() {
 
     assert!(behind(Kind::Antigravity, &apart, &ground.place));
     assert_eq!(refreshed(Kind::Antigravity, &apart, &ground.place), None);
+}
+
+fn timeouts_of(kind: Kind, text: &str) -> Vec<u64> {
+    let doc: Value = serde_json::from_str(text).unwrap();
+    let mut found = Vec::new();
+    collect_timeouts(kind, &doc[root(kind)], &mut found);
+    found
+}
+
+fn collect_timeouts(kind: Kind, value: &Value, found: &mut Vec<u64>) {
+    match value {
+        Value::Object(map) => {
+            for (key, inner) in map {
+                match (key.as_str(), inner.as_u64()) {
+                    ("timeout" | "timeoutSec", Some(n)) => {
+                        let n = if kind == Kind::Gemini { n / 1_000 } else { n };
+                        found.push(n);
+                    }
+                    _ => collect_timeouts(kind, inner, found),
+                }
+            }
+        }
+        Value::Array(list) => list
+            .iter()
+            .for_each(|one| collect_timeouts(kind, one, found)),
+        _ => {}
+    }
+}
+
+#[test]
+fn the_short_timeouts_of_the_release_candidate_come_up_to_ten_seconds_and_start_stays_at_fifteen() {
+    for ground in grounds() {
+        for kind in SIX_KINDS {
+            let old = file(kind, Release::V1512, &ground);
+            let named = format!("{kind:?} {}", ground.named);
+
+            assert!(behind(kind, &old, &ground.place), "{named}");
+            let now = refreshed(kind, &old, &ground.place).expect(&named);
+
+            let mut seconds = timeouts_of(kind, &now);
+            seconds.sort();
+            assert_eq!(seconds.iter().filter(|n| **n == 15).count(), 1, "{named}");
+            assert!(
+                seconds.iter().all(|n| *n == 10 || *n == 15),
+                "{named} {seconds:?}"
+            );
+            assert_eq!(
+                laid_of(kind, &now),
+                laid_of(kind, &scratch(kind, &ground)),
+                "{named}"
+            );
+            assert_eq!(refreshed(kind, &now, &ground.place), None, "{named}");
+        }
+    }
+}
+
+#[test]
+fn the_release_candidate_with_a_hook_of_the_person_keeps_it_byte_for_byte_when_the_seconds_come_up()
+{
+    for ground in [posix(), windows_ground()] {
+        for kind in SIX_KINDS {
+            let (top, mut els, raw) = person_in(kind);
+            els.extend(written_in(kind, Release::V1512, &ground));
+            let old = render(kind, &top, &els);
+            let named = format!("{kind:?} {}", ground.named);
+
+            let now = refreshed(kind, &old, &ground.place).expect(&named);
+
+            assert!(now.starts_with(&format!("{{\n{top}")), "{named}\n{now}");
+            assert_eq!(now.matches("say done").count(), 1, "{named}\n{now}");
+            assert!(now.contains(raw), "{named}\n{now}");
+            assert!(
+                timeouts_of(kind, &now).iter().all(|n| *n == 10 || *n == 15),
+                "{named}"
+            );
+            assert!(!behind(kind, &now, &ground.place), "{named}");
+        }
+    }
+}
+
+#[test]
+fn a_timeout_the_person_changed_by_hand_is_not_refreshed() {
+    let ground = posix();
+    for kind in SIX_KINDS {
+        let mut els = written_in(kind, Release::V1512, &ground);
+        let at = els
+            .iter()
+            .position(|(_, said)| said.contains("before"))
+            .unwrap();
+        tweak(&mut els, at, |said| {
+            let run = the_run(said);
+            let key = if kind == Kind::Copilot {
+                "timeoutSec"
+            } else {
+                "timeout"
+            };
+            let by = if kind == Kind::Gemini { 1_000 } else { 1 };
+            run[key] = json!(7 * by);
+        });
+        let text = render(kind, &top_of(kind), &els);
+        let named = format!("{kind:?}");
+
+        assert!(!behind(kind, &text, &ground.place), "{named}");
+        assert_eq!(refreshed(kind, &text, &ground.place), None, "{named}");
+    }
 }

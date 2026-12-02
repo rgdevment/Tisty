@@ -882,3 +882,153 @@ fn keyed_is_stable_and_tells_two_files_apart() {
     assert_eq!(keyed(&one), keyed(&one));
     assert_ne!(keyed(&one), keyed(&two));
 }
+
+fn calling(tool: &str, input: Value, cwd: &str) -> Call {
+    let heard = json!({ "tool_name": tool, "tool_input": input, "cwd": cwd });
+    Call::read(heard.to_string().as_bytes())
+}
+
+fn may(tool: &str, input: Value) -> bool {
+    may_ask(
+        &here(),
+        &calling(tool, input, &folder("work").display().to_string()),
+        Some(tool),
+    )
+}
+
+fn may_run(tool: &str, command: &str) -> bool {
+    may(tool, json!({ "command": command }))
+}
+
+#[test]
+fn a_shell_command_that_writes_no_prose_cannot_ask() {
+    for command in [
+        "git status",
+        "cargo build --release",
+        "ls > out.log",
+        "echo x > a.rs",
+        "cat a.md",
+    ] {
+        assert!(!may_run("Bash", command), "{command}");
+    }
+    assert!(!may_run("PowerShell", "Get-ChildItem"));
+}
+
+#[test]
+fn a_file_that_is_not_prose_cannot_ask() {
+    assert!(!may(
+        "Write",
+        json!({ "file_path": folder("Docs").join("main.rs").display().to_string() })
+    ));
+}
+
+#[test]
+fn a_tool_nobody_knows_cannot_ask() {
+    assert!(!may(
+        "Read",
+        json!({ "file_path": folder("Docs").join("a.md").display().to_string() })
+    ));
+    assert!(!may("mcp__tisty__workspace_read", json!({})));
+}
+
+#[test]
+fn a_session_card_can_ask_only_when_it_starts_on_its_own() {
+    assert!(!may(
+        "mcp__ccd_session__start_session",
+        json!({ "initiation": "offer" })
+    ));
+    assert!(!may("mcp__ccd_session__start_session", json!({})));
+    assert!(may(
+        "mcp__ccd_session__start_session",
+        json!({ "initiation": "own_initiative" })
+    ));
+}
+
+#[test]
+fn a_shell_command_that_writes_prose_can_ask() {
+    assert!(may_run("Bash", "echo x > notes.md"));
+    assert!(may_run("PowerShell", "Set-Content -Path plan.md -Value x"));
+}
+
+#[test]
+fn a_prose_file_can_ask() {
+    let at = folder("Docs").join("plan.md").display().to_string();
+    assert!(may("Write", json!({ "file_path": at })));
+}
+
+#[test]
+fn a_command_with_no_tool_named_can_ask_when_it_writes_prose() {
+    let call = |command: &str| {
+        let heard = json!({ "command": command, "cwd": folder("work").display().to_string() });
+        Call::read(heard.to_string().as_bytes())
+    };
+
+    assert!(may_ask(&here(), &call("echo x > notes.md"), None));
+    assert!(!may_ask(&here(), &call("git status"), None));
+}
+
+#[test]
+fn whatever_may_not_ask_never_asks() {
+    let cwd = folder("work").display().to_string();
+    let commands = [
+        "git status",
+        "cargo build",
+        "ls > out.log",
+        "echo x > notes.md",
+        "echo x > ~/notas.md",
+        "cd sub && echo > a.md",
+        "echo > a.md/..",
+        "echo > x/notes.md/..",
+        "echo > ../notes.md",
+        "cat a.md | tee b.txt",
+        "cp a.rs b.md",
+        "mv a.md b.rs",
+        "echo hi > $HOME/plan.md",
+        r"echo hi > %USERPROFILE%\plan.md",
+        "touch todo",
+        "echo x >> handoff",
+        "printf x | tee -a brief.org",
+    ];
+    let paths = [
+        "a.md".to_string(),
+        "~/notas.md".to_string(),
+        "x/notes.md/..".to_string(),
+        "sub/..".to_string(),
+        "../plan.txt".to_string(),
+        "main.rs".to_string(),
+        "".to_string(),
+        folder("Docs").join("a.md").display().to_string(),
+        folder("Docs").join("a.rs").display().to_string(),
+        format!("{}/..", folder("Docs").join("notes.md").display()),
+    ];
+    let mut calls: Vec<(String, Call, &str)> = Vec::new();
+    for command in commands {
+        calls.push((command.to_string(), running(command, &cwd), "Bash"));
+        calls.push((command.to_string(), running(command, "~/sub"), "Bash"));
+    }
+    for path in &paths {
+        calls.push((
+            path.clone(),
+            calling("Write", json!({ "file_path": path }), &cwd),
+            "Write",
+        ));
+    }
+    let cache = cache();
+    let mut asking = 0;
+    for (n, (what, call, tool)) in calls.iter().enumerate() {
+        let session = cache.session(&format!("s{n}"));
+        let said = asked(&session, &here(), call, Some(tool), Writer::Unseen, 1);
+        if said.is_some() {
+            asking += 1;
+        }
+        if !may_ask(&here(), call, Some(tool)) {
+            assert_eq!(said, None, "{what}");
+        }
+    }
+    assert!(asking > 0);
+}
+
+#[test]
+fn a_write_after_a_cd_to_a_relative_path_cannot_ask_because_it_depends_on_where_it_runs() {
+    assert!(!may_run("Bash", "cd sub && echo > a.md"));
+}

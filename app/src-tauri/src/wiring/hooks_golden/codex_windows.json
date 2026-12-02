@@ -5,7 +5,7 @@
         "hooks": [
           {
             "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook codex before",
-            "timeout": 3,
+            "timeout": 10,
             "type": "command"
           }
         ],
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook codex stop",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook codex tool",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ],
@@ -38,7 +38,7 @@
         "hooks": [
           {
             "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook codex tool",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ],
@@ -48,7 +48,7 @@
         "hooks": [
           {
             "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook codex shell",
-            "timeout": 5,
+            "timeout": 10,
             "type": "command"
           }
         ],

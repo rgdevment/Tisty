@@ -53,7 +53,7 @@ fn qwen_writes_milliseconds_names_and_matchers_into_settings_json() {
     let pre = &now["hooks"]["PreToolUse"][0];
     assert_eq!(pre["matcher"], "^(write_file|run_shell_command)$");
     assert_eq!(pre["hooks"][0]["name"], "tisty-before");
-    assert_eq!(pre["hooks"][0]["timeout"], 3_000);
+    assert_eq!(pre["hooks"][0]["timeout"], 10_000);
     assert_eq!(pre["hooks"][0]["command"], "'/opt/tisty' hook qwen before");
 
     let post = now["hooks"]["PostToolUse"].as_array().unwrap();
@@ -61,11 +61,11 @@ fn qwen_writes_milliseconds_names_and_matchers_into_settings_json() {
     assert_eq!(post[0]["matcher"], "^(write_file|edit)$");
     assert_eq!(post[1]["matcher"], "^mcp__tisty__");
     assert_eq!(post[2]["matcher"], "^run_shell_command$");
-    assert_eq!(post[2]["hooks"][0]["timeout"], 5_000);
+    assert_eq!(post[2]["hooks"][0]["timeout"], 10_000);
     assert_eq!(post[2]["hooks"][0]["name"], "tisty-shell");
 
     assert_eq!(now["hooks"]["Stop"][0]["hooks"][0]["name"], "tisty-stop");
-    assert_eq!(now["hooks"]["Stop"][0]["hooks"][0]["timeout"], 5_000);
+    assert_eq!(now["hooks"]["Stop"][0]["hooks"][0]["timeout"], 10_000);
 }
 
 #[test]
@@ -146,7 +146,7 @@ fn qwen_is_repointed_in_place_with_its_names_and_milliseconds_kept() {
     assert_eq!(now, was.replace("/opt/old/tisty", "/opt/new/tisty"));
     assert_eq!(
         read(&now)["hooks"]["Stop"][0]["hooks"][0]["timeout"],
-        json!(5_000)
+        json!(10_000)
     );
 }
 

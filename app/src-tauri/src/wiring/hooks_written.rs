@@ -1,5 +1,5 @@
 use serde_json::Value;
-use tisty_core::hook_table::{BEFORE, Entry, SHELL};
+use tisty_core::hook_table::{ALL, BEFORE, Entry, SHELL, START};
 
 use super::running::{self, Run};
 use super::{Kind, apart_here, pushed, runs, sound, windows};
@@ -11,6 +11,7 @@ struct Written {
     left_out: &'static [&'static str],
     old_before: bool,
     powershell: bool,
+    short_seconds: bool,
 }
 
 const FIRST: &[Kind] = &[Kind::Claude, Kind::Cursor, Kind::Gemini, Kind::Copilot];
@@ -23,6 +24,9 @@ const SIX: &[Kind] = &[
     Kind::Antigravity,
 ];
 
+const SHORT_BEFORE_SECONDS: u64 = 3;
+const SHORT_TURN_SECONDS: u64 = 5;
+
 const OLD_BEFORE: [(Kind, &str, &str); 3] = [
     (
         Kind::Cursor,
@@ -33,36 +37,48 @@ const OLD_BEFORE: [(Kind, &str, &str); 3] = [
     (Kind::Copilot, "preToolUse", "create"),
 ];
 
-const PAST: [Written; 5] = [
+const PAST: [Written; 6] = [
     Written {
         kinds: FIRST,
         left_out: &[SHELL, BEFORE],
         old_before: false,
         powershell: false,
+        short_seconds: true,
     },
     Written {
         kinds: SIX,
         left_out: &[SHELL],
         old_before: true,
         powershell: true,
+        short_seconds: true,
     },
     Written {
         kinds: SIX,
         left_out: &[SHELL],
         old_before: true,
         powershell: false,
+        short_seconds: true,
     },
     Written {
         kinds: SIX,
         left_out: &[],
         old_before: true,
         powershell: true,
+        short_seconds: true,
     },
     Written {
         kinds: SIX,
         left_out: &[],
         old_before: true,
         powershell: false,
+        short_seconds: true,
+    },
+    Written {
+        kinds: &ALL,
+        left_out: &[],
+        old_before: false,
+        powershell: false,
+        short_seconds: true,
     },
 ];
 
@@ -71,6 +87,7 @@ const NOW: Written = Written {
     left_out: &[],
     old_before: false,
     powershell: false,
+    short_seconds: false,
 };
 
 type Laid = Vec<(&'static str, Value)>;
@@ -139,7 +156,13 @@ fn laid(kind: Kind, place: &Place, written: &Written) -> Laid {
                 matcher: matcher(kind, *entry, written),
                 ..*entry
             };
-            let run = spoken(kind, place, hook_clients::run(kind, place, entry), written);
+            let seconds = match (written.short_seconds, entry.moment) {
+                (false, _) | (_, START) => entry.seconds(),
+                (true, BEFORE) => SHORT_BEFORE_SECONDS,
+                (true, _) => SHORT_TURN_SECONDS,
+            };
+            let run = hook_clients::run(kind, place, entry, seconds);
+            let run = spoken(kind, place, run, written);
             (entry.event, kind.held(entry, run))
         })
         .collect()

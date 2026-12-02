@@ -99,7 +99,7 @@ fn devin_is_written_every_table_entry_with_its_matcher_command_and_seconds() {
     assert_eq!(pre[0]["matcher"], "^(write|exec|apply_patch)$");
     assert_eq!(
         pre[0]["hooks"][0],
-        json!({ "type": "command", "command": "'/opt/tisty' hook devin before", "timeout": 3 })
+        json!({ "type": "command", "command": "'/opt/tisty' hook devin before", "timeout": 10 })
     );
 
     let post = now["hooks"]["PostToolUse"].as_array().unwrap();
@@ -120,7 +120,7 @@ fn devin_is_written_every_table_entry_with_its_matcher_command_and_seconds() {
         "'/opt/tisty' hook devin shell"
     );
     for one in post {
-        assert_eq!(one["hooks"][0]["timeout"], 5);
+        assert_eq!(one["hooks"][0]["timeout"], 10);
         assert_eq!(one["hooks"][0]["type"], "command");
         assert!(one["hooks"][0].get("name").is_none());
     }
@@ -131,7 +131,7 @@ fn devin_is_written_every_table_entry_with_its_matcher_command_and_seconds() {
         stop[0]["hooks"][0]["command"],
         "'/opt/tisty' hook devin stop"
     );
-    assert_eq!(stop[0]["hooks"][0]["timeout"], 5);
+    assert_eq!(stop[0]["hooks"][0]["timeout"], 10);
     assert_eq!(now.as_object().unwrap().len(), 1);
 }
 
@@ -232,7 +232,7 @@ fn devin_is_repointed_in_place_when_the_program_moved() {
     assert_eq!(now, was.replace("/opt/old/tisty", "/opt/new/tisty"));
     let told = read(&now);
     assert_eq!(told["read_config_from"], json!({ "claude": true }));
-    assert_eq!(told["hooks"]["Stop"][0]["hooks"][0]["timeout"], 5);
+    assert_eq!(told["hooks"]["Stop"][0]["hooks"][0]["timeout"], 10);
 }
 
 #[test]

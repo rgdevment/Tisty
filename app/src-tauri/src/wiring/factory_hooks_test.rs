@@ -90,7 +90,7 @@ fn factory_writes_its_hooks_at_the_top_of_hooks_json_in_seconds() {
 
     let pre = &now["PreToolUse"][0];
     assert_eq!(pre["matcher"], "^(Create|Execute)$");
-    assert_eq!(pre["hooks"][0]["timeout"], 3);
+    assert_eq!(pre["hooks"][0]["timeout"], 10);
     assert_eq!(
         pre["hooks"][0]["command"],
         "'/opt/tisty' hook factory before"
@@ -101,9 +101,9 @@ fn factory_writes_its_hooks_at_the_top_of_hooks_json_in_seconds() {
     assert_eq!(post[0]["matcher"], "^(Create|Edit|ApplyPatch)$");
     assert_eq!(post[1]["matcher"], "^(tisty___|mcp__tisty__)");
     assert_eq!(post[2]["matcher"], "^Execute$");
-    assert_eq!(post[2]["hooks"][0]["timeout"], 5);
+    assert_eq!(post[2]["hooks"][0]["timeout"], 10);
 
-    assert_eq!(now["Stop"][0]["hooks"][0]["timeout"], 5);
+    assert_eq!(now["Stop"][0]["hooks"][0]["timeout"], 10);
 }
 
 #[test]
