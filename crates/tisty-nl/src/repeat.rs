@@ -74,7 +74,11 @@ fn opens(from: &[(usize, &str)], v: &Vocabulary) -> Option<usize> {
 
 fn weekly(rest: &[(usize, &str)], v: &Vocabulary) -> Option<(Repeat, usize)> {
     let (_, word) = rest.first()?;
-    let bare = word.strip_suffix('s').unwrap_or(word);
+    let bare = v
+        .plural_endings
+        .iter()
+        .find_map(|ending| word.strip_suffix(ending))
+        .unwrap_or(word);
     let which = v.weekdays.iter().position(|day| {
         day.iter()
             .any(|one| one.eq_ignore_ascii_case(word) || one.eq_ignore_ascii_case(bare))
