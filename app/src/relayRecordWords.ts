@@ -1,8 +1,8 @@
 const words = {
   relayRecordTitle: ["Relay between your computers", "Relevo entre tus equipos"],
   relayRecordWhy: [
-    "Your agents' hooks note the branch and git figures of each session, so another computer of yours can see where the work stood. Off until you turn it on.",
-    "Los hooks de tus agentes anotan la rama y las cifras de git de cada sesión, para que otro equipo tuyo vea dónde quedó el trabajo. Apagado hasta que lo enciendas.",
+    "For carrying on a project on another computer: its agent learns how git was left here. Off until you turn it on.",
+    "Para seguir un proyecto en otro equipo: su agente sabe cómo quedó git aquí. Apagado hasta que lo enciendas.",
   ],
   relayRecordHereOnly: [
     "Kept on this computer only. Nothing travels until you send a project.",
@@ -15,8 +15,8 @@ const words = {
   relayRecordPendingOne: ["1 new project not sent", "1 proyecto nuevo sin enviar"],
   relayRecordPendingMany: ["{name} new projects not sent", "{name} proyectos nuevos sin enviar"],
   relayRecordPendingWhat: [
-    "A project your agents worked in stays on this computer until you send it or leave it out.",
-    "Un proyecto en el que trabajaron tus agentes se queda en este equipo hasta que lo envíes o lo dejes fuera.",
+    "It stays on this computer until you send it or leave it out.",
+    "Se queda en este equipo hasta que lo envíes o lo dejes fuera.",
   ],
   relayRecordSend: ["Send to my other computers", "Enviar a mis otros equipos"],
   relayRecordKeepOut: ["Don't send", "No enviar"],
@@ -83,16 +83,16 @@ const words = {
     "¿Encender el relevo entre tus equipos?",
   ],
   relayRecordOnLead: [
-    "Tisty's hooks will keep on this computer, for 14 days, the folder, branch and git figures of each agent session and the times of its turns. They read no conversation.",
-    "Los hooks de Tisty guardarán en este equipo, durante 14 días, la carpeta, la rama y las cifras de git de cada sesión de tus agentes y las horas de sus turnos. No leen ninguna conversación.",
+    "While an agent works, Tisty notes on this computer its branch, last commit, files not committed and commits not pushed. It keeps this for 14 days and reads no conversation.",
+    "Mientras trabaja un agente, Tisty anota en este equipo su rama, su último commit, los archivos sin commitear y los commits sin subir. Lo guarda 14 días y no lee ninguna conversación.",
   ],
   relayRecordOnOne: [
-    "Nothing leaves this computer until you send a project. Then only branch names, short commits, figures, times, the agent and the task travel; never a file or folder path, nor a project's name or address.",
-    "Nada sale de este equipo hasta que envíes un proyecto. Entonces solo viajan nombres de rama, commits cortos, cifras, horas, el agente y la tarea; nunca una ruta de archivo o carpeta, ni el nombre o la dirección de un proyecto.",
+    "Nothing leaves this computer until you send a project. File paths and project names never travel.",
+    "Nada sale de este equipo hasta que envíes un proyecto. Nunca viajan rutas de archivos ni nombres de proyectos.",
   ],
   relayRecordOnTwo: [
-    "Your cloud may keep earlier versions of what it overwrites, and Tisty cannot delete those.",
-    "Tu nube puede guardar versiones anteriores de lo que sobrescribe, y Tisty no puede borrarlas.",
+    "Your cloud may keep earlier versions even after they are deleted. Tisty cannot delete those.",
+    "Tu nube puede guardar versiones anteriores aunque se borren. Tisty no puede borrarlas.",
   ],
   relayRecordOnGo: ["Turn on", "Encender"],
 } as const satisfies Record<string, readonly [string, string]>;

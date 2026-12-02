@@ -62,7 +62,7 @@ A local copy is only let go of after the one in the shared folder is found to ha
 
 ## Backups
 
-**Back up by hand, shared folder or not** — a shared folder is not a backup. In **Settings › Copies**, **Create backup…** writes one zip with your whole history, kept wherever you like, and in the **Handle with care** zone of that same page, **Restore from a file…** brings it back. Before restoring it shows you what is lost, and it goes no further until you tick **I understand this can't be undone**. A backup never carries the record of [Relay between your computers](Agents-and-MCP), and restoring one does not bring it back: before restoring, this computer replaces its record with an empty one and syncs, so the old one does not stay in your place.
+**Back up by hand, shared folder or not** — a shared folder is not a backup. In **Settings › Copies**, **Create backup…** writes one zip with your whole history, kept wherever you like, and in the **Handle with care** zone of that same page, **Restore from a file…** brings it back. Before restoring it shows you what is lost, and it goes no further until you tick **I understand this can't be undone**. A backup never carries what [Relay between your computers](Agents-and-MCP) notes, and restoring one does not bring it back. Before restoring, this computer empties its relay file and syncs, so the old one does not stay behind.
 
 The zip also carries the [earlier versions](Documents#earlier-versions) of your documents this machine keeps, and it is the only way to take them to another machine. Restoring it swaps this machine's for the ones it brings, and their limit in days counts again from that day.
 
@@ -84,7 +84,7 @@ Before you sign in, and before a move to Drive starts, Tisty checks that Google 
 
 ### What travels, and what stays
 
-Your history, your documents and their settings go up, and, if you turned on [Relay between your computers](Agents-and-MCP) and sent a project, one small file per computer with the branch and git figures its agents left; your cloud may keep earlier versions of it. Attachments stay on the computer they were added on; on another one each comes down the first time you open it there. **Free up space**, in Settings › Storage, lets go of the attachments you have not opened in a while; the next time you open one, it comes down again. Attachments are capped at 650 MB, on a task or in a document, as with a folder, and nothing over 750 MB is taken in from the cloud.
+Your history, your documents and their settings go up, and, if you use [Relay between your computers](Agents-and-MCP) and sent a project, one small file per computer with the branch and git figures its agents left. Your cloud may keep earlier versions of that file. Attachments stay on the computer they were added on; on another one each comes down the first time you open it there. **Free up space**, in Settings › Storage, lets go of the attachments you have not opened in a while; the next time you open one, it comes down again. Attachments are capped at 650 MB, on a task or in a document, as with a folder, and nothing over 750 MB is taken in from the cloud.
 
 ### What the card says
 

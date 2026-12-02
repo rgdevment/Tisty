@@ -940,40 +940,43 @@ happens on its own:
   hand the agent, such as the titles of your open tasks, goes where that agent
   goes. With Relay between your computers on, they also keep what that item,
   below, says.
-- **Pick up here.** The card in **Today** reads, on this computer, the open
-  tasks your agents wrote in last, and keeps nothing new. **Copy for another
-  agent** puts on your clipboard that task's title, list, steps left, state
-  and latest note, which agent wrote in it last, on which computer and when,
-  and its address in Tisty, with secrets and tasks out of an agent's sight
-  masked; they are your words as written, so they carry whatever you wrote in
-  them. Tisty sends it nowhere: where you paste it decides where it goes.
-  **Hand over** syncs at once and reminds you to check `git status`; Tisty
-  never runs git. While Tisty runs, even closed to the tray, what an agent
-  writes in Tisty syncs within seconds instead of waiting for the next round.
-- **Relay between your computers.** Off unless you turn it on, on each
-  computer, in Settings › Agents. When on, Tisty's hooks keep on this computer,
-  for 14 days, the folder, the branch and the git figures (short commit, files
-  uncommitted, commits not pushed) of each agent session, the task it last
-  wrote and the times of its turns. They read no conversation and keep no
-  file's content. Nothing leaves this computer until you send a project: each
-  new one waits for your Send to my other computers or Don't send, and you can
-  leave out an owner or a project before anything travels. What you send
-  travels with your sync, as one small file per computer, to your other
-  computers, whose agents are told when they start in the same project; it
-  holds only branch names, short commits, those figures, times, the agent's
-  name and the task's id, never a file or folder path, nor a project's name or
-  address. A project is named in it by a code made from its address and your
-  store, which hides the name at a glance but not from someone who has your
-  sync folder and guesses it. In a sealed cloud the file is encrypted like the
-  rest of your history; in a folder another program keeps, it is not. It never
-  goes into a backup, a parcel or Folio. Turning it off deletes it here and
-  replaces the travelling file with an empty one; Delete on all my computers
-  asks every computer to do the same when it next syncs, and one that is off
-  does it when it runs again. Before this computer restores a backup or joins
-  another place, it replaces its file with an empty one and syncs; if that sync
-  cannot run, the old file stays in the place it leaves. Your cloud may keep
-  earlier versions of a file it overwrites, and backups made by Tisty releases
-  before 1.52 include it; Tisty cannot delete those.
+- **Pick up here.** The card in Today shows the open tasks your agents wrote in
+  last. It reads them on this computer and keeps nothing new.
+  - Copy for another agent puts on your clipboard the task's title, list, steps
+    left, state and latest note; which agent wrote in it last, on which computer
+    and when; and its address in Tisty. Secrets and tasks out of an agent's
+    sight are masked. The rest are your words as written.
+  - Tisty sends that copy nowhere: it goes where you paste it.
+  - Hand over syncs at once and reminds you to check `git status`. Tisty never
+    runs git.
+  - While Tisty runs, even closed to the tray, what an agent writes in Tisty
+    syncs within seconds.
+- **Relay between your computers.** It comes off on each computer. You turn it
+  on in Settings › Agents › Door.
+  - What it keeps on this computer: for 14 days, for each agent session, the
+    folder, the branch, the last commit, how many files were left uncommitted,
+    how many commits are not pushed, the task it last wrote and the times of its
+    turns. It reads no conversation and no file's content.
+  - What leaves this computer: nothing, until you send a project. Each new
+    project waits for your Send to my other computers or Don't send, and you can
+    leave out every project of an owner.
+  - What travels: one small file per computer, with your sync. It holds branch
+    names, short commits, those figures, times, the agent's name and the task's
+    number. It never holds a path, nor a project's name or address.
+  - How a project is named: by a code made from its address and your store. It
+    hides the name at a glance, but someone with your sync folder could guess it
+    by trying names.
+  - Encryption: in a sealed cloud it is encrypted, like the rest of your
+    history. In a folder another program keeps, it is not.
+  - Where it never goes: into a backup, a parcel or Folio.
+  - How it is deleted: turning it off deletes it here and empties the travelling
+    file. Delete on all my computers asks every computer to delete its own when
+    it syncs; one that is off does it when it is used again.
+  - When you restore a backup or join another place: first this computer empties
+    its file and syncs. If it cannot sync, the old file stays in the place it
+    leaves.
+  - What Tisty cannot delete: earlier versions your cloud keeps, and backups
+    made by Tisty releases before 1.52.
 - **What it keeps for itself.** Where each assistant last caught up is kept
   in Tisty's private data, so the next session hears only what moved, and
   never leaves this computer. A summary it leaves on a long document is an
