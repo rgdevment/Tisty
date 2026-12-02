@@ -118,7 +118,7 @@ Lo que nadie dijo, lo preguntan en vez de inventarlo. `tisty-define` pregunta an
 2. En **Skills**, presiona **Cambiar**. Se abre su ficha, que dice dónde van en este equipo y qué lee Tisty para escribirlas.
 3. **Encender en este equipo** es su sí.
 
-Tienen su propio sí y no necesitan la [carpeta Agentes](tisty:agents). Tisty las escribe en la carpeta de skills de tus agentes:
+Tienen su propio sí y no necesitan la carpeta Agentes. Tisty las escribe en la carpeta de skills de tus agentes:
 
 - `~/.claude/skills`, para Claude Code;
 - `~/.agents/skills`, la carpeta del estándar Agent Skills. La comparten Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y también la leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf y Devin Desktop;

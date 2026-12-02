@@ -118,7 +118,7 @@ What nobody said, they ask rather than fill in. `tisty-define` asks before it ma
 2. On **Skills**, press **Change**. Their card opens, and says where they go on this computer and what Tisty reads to write them.
 3. **Turn on here** is their yes.
 
-They have their own yes and need no [Agents folder](tisty:agents). Tisty writes them into your agents' skills folders:
+They have their own yes and need no Agents folder. Tisty writes them into your agents' skills folders:
 
 - `~/.claude/skills`, for Claude Code;
 - `~/.agents/skills`, the folder of the Agent Skills standard. Codex, Copilot, Gemini, DeepSeek Harness and Cursor share it, and OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf and Devin Desktop read it too;
