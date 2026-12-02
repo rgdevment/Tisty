@@ -68,26 +68,3 @@ jobs:
           TITLE: ${{ needs.retitle.outputs.title || github.event.pull_request.title }}
           NUMBER: ${{ github.event.pull_request.number }}
         run: bash scripts/commits.sh --title "$TITLE (#$NUMBER)"
-
-  signed:
-    name: Every commit carries a verified signature
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - name: GitHub verified the signature of every commit in the pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          unsigned=$(gh api --paginate "repos/$GH_REPO/pulls/$NUMBER/commits" \
-            --jq '.[] | select(.commit.verification.verified | not) | "\(.sha[0:9]) \(.commit.verification.reason)"')
-          if [ -n "$unsigned" ]; then
-            echo "::error::every commit is signed with a key GitHub knows, and these are not"
-            printf '%s\n' "$unsigned" | sed 's/^/  /'
-            exit 1
-          fi
-          echo "every commit carries a verified signature"

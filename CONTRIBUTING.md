@@ -135,10 +135,8 @@ against this repository's `main`. Say what changes for the person using Tisty,
 how you checked it and on which system, and what you could not check: if you
 have only Windows or only macOS, say so, and CI covers the other.
 
-Check that every commit is [signed](#commits) before you push so GitHub
-shows it as **Verified** — unsigned commits cannot be merged. When you open
-the pull request, leave **Allow edits by maintainers** ticked so a
-maintainer can add a test or tidy small details with a new commit on top,
+When you open the pull request, leave **Allow edits by maintainers** ticked so
+a maintainer can add a test or tidy small details with a new commit on top,
 without rewriting your commits or touching your authorship, sparing you
 another round over minor things.
 
@@ -259,10 +257,12 @@ anything else you want to say goes in the pull request. Keep it to 112
 characters at most, so the number the squash adds still fits in 120: CI refuses
 a longer one, and a commit with lines under it.
 
-**Signed commits.** Every commit carries an SSH, GPG or S/MIME signature that
-GitHub shows as **Verified** — unsigned commits cannot be merged. This is a
-key signature (`-S`), not a `Signed-off-by` or `Co-authored-by` trailer; commits
-carry no trailers and nothing under the subject line.
+**Signing commits (optional).** Signing commits with an SSH, GPG or S/MIME
+key is optional on pull requests — GitHub signs the squash commit when it
+lands on `main`. If you like your commits to show as **Verified** on your
+profile, use a key signature (`-S`), never a `Signed-off-by` or
+`Co-authored-by` trailer (commits carry no trailers and nothing under the
+subject line).
 
 To sign with the SSH key you already push with, add it to GitHub once more as a
 **Signing key** (**Settings → SSH and GPG keys**) and tell git to use it, or
@@ -273,15 +273,6 @@ use GPG or S/MIME as described in
 git config --global gpg.format ssh
 git config --global user.signingkey ~/.ssh/id_ed25519.pub
 git config --global commit.gpgsign true
-```
-
-Commits made before that can be signed again without changing anything else,
-then pushed over the old ones (use `origin/main` if you have no `upstream`
-remote):
-
-```sh
-git rebase --exec 'git commit --amend --no-edit -S' upstream/main
-git push --force-with-lease
 ```
 
 Pull requests are squashed, and the squash keeps the pull request's title, so
