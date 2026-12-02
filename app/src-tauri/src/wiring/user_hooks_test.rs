@@ -25,6 +25,7 @@ const GUARD: Hook = Hook {
     event: Event::BeforeTool,
     tools: Tools::Shell,
     timeout: 5,
+    wsl: None,
 };
 
 #[test]
@@ -92,6 +93,7 @@ fn hook(name: &str, at: usize) -> Hook<'_> {
         event,
         tools,
         timeout: 5,
+        wsl: None,
     }
 }
 
@@ -199,6 +201,7 @@ fn a_changed_timeout_event_or_matcher_rewrites_the_hook() {
         let once = with(kind, "", &here, &hook("a.sh", 1)).unwrap();
         let slower = Hook {
             timeout: 50,
+            wsl: None,
             ..hook("a.sh", 1)
         };
         let later = with(kind, &once, &here, &slower).unwrap();
@@ -331,6 +334,7 @@ fn a_moment_an_agent_lacks_changes_nothing_in_its_file() {
         event: Event::Prompt,
         tools: Tools::Any,
         timeout: 5,
+        wsl: None,
     };
     assert_eq!(with(Kind::Antigravity, "{}", &here, &prompt), None);
     let mcp = Hook {
@@ -338,6 +342,7 @@ fn a_moment_an_agent_lacks_changes_nothing_in_its_file() {
         event: Event::BeforeTool,
         tools: Tools::Mcp,
         timeout: 5,
+        wsl: None,
     };
     assert_eq!(with(Kind::Copilot, "{}", &here, &mcp), None);
 }
@@ -574,6 +579,7 @@ fn fixing_moves_only_the_program_of_every_persons_hook_and_keeps_the_rest() {
         event: Event::Stop,
         tools: Tools::Any,
         timeout: 9,
+        wsl: None,
     };
     for kind in EIGHT {
         let tmp = tempfile::tempdir().unwrap();
@@ -635,6 +641,7 @@ const GUARD_FIRST: Hook = Hook {
     event: Event::BeforeTool,
     tools: Tools::Shell,
     timeout: 5,
+    wsl: None,
 };
 
 fn laid(home: &Path, rel: &str, text: &str) {
@@ -690,4 +697,128 @@ fn a_user_hook_written_by_hand_is_apart_without_a_shadow() {
     let status = factory_status(&here);
 
     assert!(status.shadow.is_none());
+}
+
+const DISTRO: &str = "ab12-cd34";
+
+const IN_DISTRO: Hook = Hook {
+    wsl: Some(DISTRO),
+    ..GUARD
+};
+
+#[test]
+fn a_distro_hook_adds_the_wsl_flag_after_the_agent_and_a_plain_one_never_does() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path());
+    let claude = parsed(&with(Kind::Claude, "", &here, &IN_DISTRO).unwrap());
+    let run = &claude["hooks"]["PreToolUse"][0]["hooks"][0];
+    assert_eq!(
+        run["args"],
+        json!([
+            "run-hook",
+            "--name",
+            "guard.sh",
+            "--agent",
+            "claude-code",
+            "--wsl",
+            DISTRO
+        ])
+    );
+    assert_eq!(run["command"], "/opt/tisty");
+    let codex = parsed(&with(Kind::Codex, "", &here, &IN_DISTRO).unwrap());
+    let command = codex["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+        .as_str()
+        .unwrap();
+    assert!(
+        command.ends_with("run-hook --name guard.sh --agent codex --wsl ab12-cd34"),
+        "{command}"
+    );
+    for kind in KINDS {
+        let plain = with(kind, "", &here, &GUARD).unwrap();
+        assert!(!plain.contains("--wsl"), "{kind:?}");
+        let distro = with(kind, "", &here, &IN_DISTRO).unwrap();
+        assert!(distro.contains("--wsl"), "{kind:?}");
+        assert!(distro.contains(DISTRO), "{kind:?}");
+    }
+}
+
+#[test]
+fn a_distro_hook_is_found_present_and_here_and_taken_out_again() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path());
+    for kind in KINDS {
+        let own = hooks::with(kind, "", &here).unwrap();
+        let text = with(kind, &own, &here, &IN_DISTRO).unwrap();
+        let seen = standing_in(kind, &text, &here, "guard.sh");
+        assert!(
+            seen.present && seen.here && !seen.apart,
+            "{kind:?} {seen:?}"
+        );
+        assert!(
+            hooks::hooked(kind, &text) && !hooks::apart(kind, &text),
+            "{kind:?}"
+        );
+        let left = without(kind, &text, "guard.sh").unwrap();
+        assert!(
+            !standing_in(kind, &left, &here, "guard.sh").present,
+            "{kind:?}"
+        );
+        assert!(!left.contains("--wsl"), "{kind:?}");
+        assert!(hooks::hooked(kind, &left), "{kind:?}");
+    }
+}
+
+#[test]
+fn a_hook_already_written_for_its_distro_comes_back_unchanged_and_a_new_distro_rewrites_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path());
+    let other = Hook {
+        wsl: Some("ff00-aa11"),
+        ..GUARD
+    };
+    for kind in KINDS {
+        let first = with(kind, "", &here, &IN_DISTRO).unwrap();
+        assert_eq!(
+            with(kind, &first, &here, &IN_DISTRO).unwrap(),
+            first,
+            "{kind:?}"
+        );
+        let moved = with(kind, &first, &here, &other).unwrap();
+        assert!(
+            moved.contains("ff00-aa11") && !moved.contains(DISTRO),
+            "{kind:?}"
+        );
+        let back = with(kind, &moved, &here, &GUARD).unwrap();
+        assert!(!back.contains("--wsl"), "{kind:?}");
+        assert_eq!(
+            back.matches("guard.sh").count(),
+            with(kind, "", &here, &GUARD)
+                .unwrap()
+                .matches("guard.sh")
+                .count(),
+            "{kind:?}"
+        );
+    }
+}
+
+#[test]
+fn fixing_a_distro_hook_moves_the_program_and_keeps_its_wsl_arguments() {
+    for kind in EIGHT {
+        let tmp = tempfile::tempdir().unwrap();
+        let old = moved(tmp.path(), "/opt/old/tisty");
+        let here = moved(tmp.path(), "/opt/new/tisty");
+        let was = with(kind, "", &old, &IN_DISTRO).unwrap();
+        let named = ["/opt/old/tisty".to_string()];
+
+        let now = repointed(kind, &was, &here, &named).unwrap();
+
+        assert_eq!(
+            now,
+            was.replace("/opt/old/tisty", "/opt/new/tisty"),
+            "{kind:?}"
+        );
+        assert!(now.contains("--wsl") && now.contains(DISTRO), "{kind:?}");
+        let one = standing_in(kind, &now, &here, "guard.sh");
+        assert!(one.present && one.here && !one.apart, "{kind:?}");
+    }
 }

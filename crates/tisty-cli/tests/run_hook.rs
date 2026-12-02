@@ -3,7 +3,7 @@ use std::process::{Command, Output, Stdio};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
-use tisty_core::agents::{self, Event, Ledger, Tools, Trigger, hook_doc};
+use tisty_core::agents::{self, Event, Ledger, Reach, Tools, Trigger, hook_doc};
 
 mod person;
 
@@ -103,7 +103,7 @@ impl Home {
         };
         let body = hook_doc(file, None, &trigger, script).unwrap();
         let (yes, bytes) = agents::yes_of(&body).unwrap();
-        agents::keep_script(&self.data(), &yes, &bytes).unwrap();
+        agents::keep_script(&agents::hooks_folder(&self.data()), &yes, &bytes).unwrap();
         let here = tisty_core::machine::here().unwrap();
         let mut ledger = Ledger::open(&self.data(), &here);
         ledger.register_hook(file, yes);
@@ -111,7 +111,11 @@ impl Home {
     }
 
     fn changes_the_script(&self, script: &str) {
-        std::fs::write(agents::script_at(&self.data(), name()), script).unwrap();
+        std::fs::write(
+            agents::script_at(&agents::hooks_folder(&self.data()), name()),
+            script,
+        )
+        .unwrap();
     }
 
     fn run(&self, args: &[&str], heard: &str) -> Output {
@@ -239,7 +243,11 @@ fn a_script_changed_after_it_was_registered_does_not_run_and_says_so() {
 fn a_script_that_vanished_does_not_run_and_says_so() {
     let home = Home::new();
     home.registers(denying(), Event::BeforeTool, &AGENTS, 30);
-    std::fs::remove_file(agents::script_at(&home.data(), name())).unwrap();
+    std::fs::remove_file(agents::script_at(
+        &agents::hooks_folder(&home.data()),
+        name(),
+    ))
+    .unwrap();
     let said = silent(&home.hook("codex"));
     assert!(said.contains("changed since you registered it"), "{said}");
 }
@@ -288,12 +296,128 @@ fn a_claude_code_entry_inside_cursor_answers_as_cursor_unless_cursor_has_its_own
 }
 
 #[test]
-fn an_exit_two_on_any_event_but_before_a_tool_blocks_nothing() {
+fn an_exit_two_at_the_start_a_prompt_or_after_a_tool_blocks_nothing() {
     let home = Home::new();
-    for event in [Event::Start, Event::Prompt, Event::AfterTool, Event::Stop] {
+    for event in [Event::Start, Event::Prompt, Event::AfterTool] {
         home.registers(denying(), event, &AGENTS, 30);
         assert_eq!(silent(&home.hook("codex")), "", "{event:?}");
     }
+}
+
+fn hands_back_shape(agent: &str, reason: &str) -> Value {
+    match agent {
+        "cursor" => json!({ "followup_message": reason }),
+        "antigravity" => json!({ "decision": "continue", "reason": reason }),
+        "opencode" => json!({ "followup": reason }),
+        _ => json!({ "decision": "block", "reason": reason }),
+    }
+}
+
+fn silent_denying() -> &'static str {
+    "exit 2
+"
+}
+
+fn heard_stop(active: Option<bool>, session: Option<&str>) -> String {
+    let mut said = json!({});
+    if let Some(active) = active {
+        said["stop_hook_active"] = json!(active);
+    }
+    if let Some(id) = session {
+        said["session_id"] = json!(id);
+    }
+    said.to_string()
+}
+
+#[test]
+fn an_exit_two_at_turn_end_hands_the_turn_back_in_each_agents_own_words() {
+    let home = Home::new();
+    home.registers(denying(), Event::Stop, &AGENTS, 30);
+    let heard = heard_stop(Some(false), None);
+    for agent in AGENTS {
+        let out = denied(&home.hook_named(name(), agent, &heard));
+        assert_eq!(out, hands_back_shape(agent, "no rm here"), "{agent}");
+    }
+}
+
+#[test]
+fn a_stop_hook_already_active_is_let_go_and_says_nothing() {
+    let home = Home::new();
+    home.registers(denying(), Event::Stop, &AGENTS, 30);
+    let heard = heard_stop(Some(true), Some("s1"));
+    for agent in AGENTS {
+        silent(&home.hook_named(name(), agent, &heard));
+    }
+}
+
+#[test]
+fn the_payload_flag_beats_the_session_memory() {
+    let home = Home::new();
+    home.registers(denying(), Event::Stop, &["claude-code"], 30);
+    let heard = heard_stop(Some(false), Some("s1"));
+    for _ in 0..3 {
+        let out = denied(&home.hook_named(name(), "claude-code", &heard));
+        assert_eq!(out["decision"], "block");
+    }
+}
+
+#[test]
+fn without_the_flag_a_session_is_handed_back_then_let_go_then_handed_back_again() {
+    let home = Home::new();
+    home.registers(denying(), Event::Stop, &["claude-code"], 30);
+    let heard = heard_stop(None, Some("s1"));
+    let first = denied(&home.hook_named(name(), "claude-code", &heard));
+    assert_eq!(first, hands_back_shape("claude-code", "no rm here"));
+    assert_eq!(silent(&home.hook_named(name(), "claude-code", &heard)), "");
+    let third = denied(&home.hook_named(name(), "claude-code", &heard));
+    assert_eq!(third, hands_back_shape("claude-code", "no rm here"));
+    let other = heard_stop(None, Some("s2"));
+    let elsewhere = denied(&home.hook_named(name(), "claude-code", &other));
+    assert_eq!(elsewhere["decision"], "block");
+}
+
+#[test]
+fn without_the_flag_or_a_session_a_stop_never_hands_back() {
+    let home = Home::new();
+    home.registers(denying(), Event::Stop, &AGENTS, 30);
+    for _ in 0..2 {
+        for agent in ["claude-code", "cursor"] {
+            let out = home.hook_named(name(), agent, "{}");
+            assert_eq!(silent(&out), "", "{agent}");
+        }
+    }
+}
+
+#[test]
+fn a_continuation_that_passes_lets_the_next_block_hand_back_again() {
+    let home = Home::new();
+    home.registers(denying(), Event::Stop, &["claude-code"], 30);
+    let heard = heard_stop(None, Some("s1"));
+    let ask = || home.hook_named(name(), "claude-code", &heard);
+    assert_eq!(denied(&ask())["decision"], "block");
+    home.registers(passing(), Event::Stop, &["claude-code"], 30);
+    assert_eq!(silent(&ask()), "");
+    home.registers(denying(), Event::Stop, &["claude-code"], 30);
+    assert_eq!(denied(&ask())["decision"], "block");
+    assert_eq!(silent(&ask()), "");
+}
+
+#[test]
+fn a_silent_exit_two_at_turn_end_names_the_hook_that_handed_the_turn_back() {
+    let home = Home::new();
+    home.registers(silent_denying(), Event::Stop, &AGENTS, 30);
+    let heard = heard_stop(Some(false), None);
+    let out = denied(&home.hook_named(name(), "claude-code", &heard));
+    let text = format!("The hook {} handed this turn back.", name());
+    assert_eq!(out, hands_back_shape("claude-code", &text));
+}
+
+#[test]
+fn an_exit_zero_at_turn_end_hands_nothing_back() {
+    let home = Home::new();
+    home.registers(passing(), Event::Stop, &AGENTS, 30);
+    let heard = heard_stop(Some(false), Some("s1"));
+    assert_eq!(silent(&home.hook_named(name(), "claude-code", &heard)), "");
 }
 
 const LATE_LINE: &str = "did not finish within 1 s";
@@ -491,4 +615,310 @@ fn claude_code_run_inside_devin_is_denied_in_devins_words_and_with_a_transcript_
     );
     let claude = in_devin(r#"{"tool_name":"Bash","transcript_path":"/t.jsonl"}"#);
     assert_eq!(claude["hookSpecificOutput"]["permissionDecision"], "deny");
+}
+
+const DISTRO_ID: &str = "ab12-cd34";
+
+fn live_distro() -> Option<Reach> {
+    let name = std::env::var("TISTY_WSL_DISTRO").ok()?;
+    let home = std::env::var("TISTY_WSL_HOME").ok()?;
+    Some(Reach { name, home })
+}
+
+impl Home {
+    fn registers_in_distro(&self, reach: &Reach, file: &str, script: &str, timeout: u32) {
+        let trigger = Trigger {
+            event: Event::BeforeTool,
+            tools: Tools::Shell,
+            timeout,
+            agents: vec!["claude-code".to_string()],
+        };
+        let body = hook_doc(file, None, &trigger, script).unwrap();
+        let (yes, bytes) = agents::yes_for_linux(&body).unwrap();
+        let here = tisty_core::machine::here().unwrap();
+        let mut ledger = Ledger::of_distro(&self.data(), &here, DISTRO_ID).unwrap();
+        agents::keep_script(&ledger.scripts(&self.data()), &yes, &bytes).unwrap();
+        ledger.reached_by(reach.clone());
+        ledger.register_hook(file, yes);
+        ledger.keep(&self.data()).unwrap();
+    }
+
+    fn in_distro(&self, file: &str, heard: &str) -> Output {
+        let args = [
+            "run-hook",
+            "--name",
+            file,
+            "--agent",
+            "claude-code",
+            "--wsl",
+            DISTRO_ID,
+        ];
+        self.run(&args, heard)
+    }
+}
+
+fn scratch_is_clean(reach: &Reach) {
+    let left = std::fs::read_dir(reach.scratch()).map(|all| all.count());
+    assert!(matches!(left, Ok(0) | Err(_)), "{left:?}");
+}
+
+#[test]
+fn a_wsl_distro_hook_runs_in_that_linux_and_leaves_no_copy_behind() {
+    let Some(reach) = live_distro() else {
+        return;
+    };
+    let home = Home::new();
+    let said_where = "echo \"$(uname -s) $TISTY_HOOK_EVENT $TISTY_HOOK_AGENT\" >&2
+exit 2
+";
+    home.registers_in_distro(&reach, "linux.sh", said_where, 30);
+    let out = denied(&home.in_distro("linux.sh", "{}"));
+    let why = out["hookSpecificOutput"]["permissionDecisionReason"]
+        .as_str()
+        .unwrap();
+    assert_eq!(out["hookSpecificOutput"]["permissionDecision"], "deny");
+    assert_eq!(why.trim(), "Linux before-tool claude-code");
+    scratch_is_clean(&reach);
+
+    home.registers_in_distro(
+        &reach,
+        "guard.ps1",
+        "exit 2
+",
+        30,
+    );
+    let said = silent(&home.in_distro("guard.ps1", "{}"));
+    assert!(
+        said.contains(&format!(
+            "found nothing in {} to run a .ps1 script",
+            reach.name
+        )),
+        "{said}"
+    );
+    scratch_is_clean(&reach);
+
+    home.registers_in_distro(
+        &reach,
+        "slow.sh",
+        "sleep 10
+exit 2
+",
+        1,
+    );
+    let began = std::time::Instant::now();
+    let out = home.in_distro("slow.sh", "{}");
+    assert!(out.status.success(), "{out:?}");
+    assert!(began.elapsed().as_secs() < 8, "{:?}", began.elapsed());
+    let stdout = String::from_utf8_lossy(&out.stdout).to_string();
+    let stderr = String::from_utf8_lossy(&out.stderr).to_string();
+    assert!(stderr.contains(LATE_LINE), "{stderr}");
+    never_decides(&stdout);
+    scratch_is_clean(&reach);
+}
+
+#[test]
+fn a_wsl_hook_that_is_not_registered_or_has_no_reach_runs_nothing() {
+    let home = Home::new();
+    let said = silent(&home.in_distro("linux.sh", "{}"));
+    assert!(
+        said.contains("is not registered on this computer"),
+        "{said}"
+    );
+    let trigger = Trigger {
+        event: Event::BeforeTool,
+        tools: Tools::Shell,
+        timeout: 30,
+        agents: vec!["claude-code".to_string()],
+    };
+    let body = hook_doc(
+        "bare.sh", None, &trigger, "exit 2
+",
+    )
+    .unwrap();
+    let (yes, bytes) = agents::yes_for_linux(&body).unwrap();
+    let here = tisty_core::machine::here().unwrap();
+    let mut ledger = Ledger::of_distro(&home.data(), &here, DISTRO_ID).unwrap();
+    agents::keep_script(&ledger.scripts(&home.data()), &yes, &bytes).unwrap();
+    ledger.register_hook("bare.sh", yes);
+    ledger.keep(&home.data()).unwrap();
+    let said = silent(&home.in_distro("bare.sh", "{}"));
+    assert!(
+        said.contains("is not registered on this computer"),
+        "{said}"
+    );
+    let hers = silent(&home.hook_named("bare.sh", "claude-code", "{}"));
+    assert!(
+        hers.contains("is not registered on this computer"),
+        "{hers}"
+    );
+}
+
+#[test]
+fn a_wsl_id_that_is_not_a_registry_key_says_so_and_runs_nothing() {
+    let home = Home::new();
+    home.registers(denying(), Event::BeforeTool, &AGENTS, 30);
+    for id in ["Ubuntu", "{}", "xyz"] {
+        let args = [
+            "run-hook",
+            "--name",
+            name(),
+            "--agent",
+            "claude-code",
+            "--wsl",
+            id,
+        ];
+        let said = silent(&home.run(&args, "{}"));
+        assert!(
+            said.contains("names a WSL distro Tisty cannot read, so it did not run"),
+            "{id}: {said}"
+        );
+    }
+}
+
+const WARNING: &str = "a hook of the person's did not run as written";
+
+impl Home {
+    fn log(&self) -> String {
+        std::fs::read_to_string(self.home.path().join("config/private/tisty.log"))
+            .unwrap_or_default()
+    }
+
+    fn hook_warnings(&self) -> Vec<String> {
+        self.log()
+            .lines()
+            .filter(|line| line.contains(WARNING))
+            .map(str::to_string)
+            .collect()
+    }
+}
+
+fn with_session(id: &str) -> String {
+    json!({ "session_id": id }).to_string()
+}
+
+fn chatty_sleeping() -> &'static str {
+    match cfg!(windows) {
+        true => {
+            "# CONTENTMARK
+[Console]::Error.WriteLine('STDERRMARK'); Start-Sleep -Seconds 10; exit 2
+"
+        }
+        false => {
+            "# CONTENTMARK
+echo STDERRMARK >&2
+sleep 10
+exit 2
+"
+        }
+    }
+}
+
+#[test]
+fn an_unregistered_hook_is_written_to_the_log_once_with_its_reason_and_name() {
+    let home = Home::new();
+    let said = silent(&home.hook("codex"));
+    assert!(
+        said.contains("is not registered on this computer"),
+        "{said}"
+    );
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    let line = &lines[0];
+    assert!(line.contains("WARN"), "{line}");
+    assert!(line.contains("  hook  "), "{line}");
+    assert!(line.contains("why=unregistered"), "{line}");
+    assert!(line.contains(&format!("hook={}", name())), "{line}");
+    assert!(line.contains("agent=codex"), "{line}");
+    assert!(!line.contains("distro="), "{line}");
+}
+
+#[test]
+fn the_same_session_hook_and_reason_are_written_once() {
+    let home = Home::new();
+    let heard = with_session("s1");
+    for _ in 0..2 {
+        let said = silent(&home.hook_named(name(), "codex", &heard));
+        assert!(said.contains("is not registered"), "{said}");
+    }
+    assert_eq!(home.hook_warnings().len(), 1, "{}", home.log());
+
+    silent(&home.hook_named(name(), "codex", &with_session("s2")));
+    assert_eq!(home.hook_warnings().len(), 2, "{}", home.log());
+
+    silent(&home.hook_named("other.ps1", "codex", &heard));
+    assert_eq!(home.hook_warnings().len(), 3, "{}", home.log());
+}
+
+#[test]
+fn without_a_session_every_failure_is_written() {
+    let home = Home::new();
+    for _ in 0..2 {
+        silent(&home.hook("codex"));
+    }
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 2, "{lines:?}");
+}
+
+#[test]
+fn a_changed_script_is_written_as_changed() {
+    let home = Home::new();
+    home.registers(denying(), Event::BeforeTool, &AGENTS, 30);
+    home.changes_the_script(passing());
+    let said = silent(&home.hook_named(name(), "codex", &with_session("s1")));
+    assert!(said.contains("changed since you registered it"), "{said}");
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains("why=changed"), "{}", lines[0]);
+    assert!(
+        lines[0].contains(&format!("hook={}", name())),
+        "{}",
+        lines[0]
+    );
+}
+
+#[test]
+fn a_timed_out_script_is_written_with_its_seconds_and_never_its_words() {
+    let home = Home::new();
+    home.registers(chatty_sleeping(), Event::BeforeTool, &AGENTS, 1);
+    let (_, stderr) = late_hook(&home, "codex");
+    assert!(stderr.contains(LATE_LINE), "{stderr}");
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains("why=timed-out"), "{}", lines[0]);
+    assert!(lines[0].contains("seconds=1"), "{}", lines[0]);
+    let log = home.log();
+    assert!(!log.contains("STDERRMARK"), "{log}");
+    assert!(!log.contains("CONTENTMARK"), "{log}");
+}
+
+#[test]
+fn a_distro_tisty_cannot_read_is_written_with_its_name() {
+    let home = Home::new();
+    let args = [
+        "run-hook",
+        "--name",
+        name(),
+        "--agent",
+        "claude-code",
+        "--wsl",
+        "Ubuntu",
+    ];
+    let said = silent(&home.run(&args, "{}"));
+    assert!(
+        said.contains("names a WSL distro Tisty cannot read, so it did not run"),
+        "{said}"
+    );
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains("why=distro-unread"), "{}", lines[0]);
+    assert!(lines[0].contains("distro=Ubuntu"), "{}", lines[0]);
+    assert!(lines[0].contains("agent=claude-code"), "{}", lines[0]);
+}
+
+#[test]
+fn with_the_door_closed_nothing_is_written_to_the_log() {
+    let home = Home::new();
+    home.person().shuts_the_agent_out();
+    assert_eq!(silent(&home.hook("codex")), "");
+    assert!(home.hook_warnings().is_empty(), "{}", home.log());
 }

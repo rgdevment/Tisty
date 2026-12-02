@@ -2,10 +2,14 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use serde_json::json;
-use tisty_core::agents::{self, Card, Event, HookYes, Ledger, Seen, Tools, Trigger, hook_run};
+use tisty_core::agents::{
+    self, Card, Event, HookYes, Ledger, Reach, Seen, Tools, Trigger, hook_run,
+};
+
+use tisty_core::witness::{self, Fact, channel};
 
 use crate::wiring::user_hooks::{self, AgentHook, Hook};
-use crate::{Answer, Refusal, Session, held};
+use crate::{Answer, Refusal, Session, held, wiring};
 
 const TRY_AS: &str = "tisty-try";
 
@@ -24,6 +28,14 @@ pub struct HookLook {
     pub door: bool,
     pub kept: bool,
     pub here: Vec<AgentHook>,
+    pub distros: Vec<DistroHook>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DistroHook {
+    pub name: String,
+    pub state: &'static str,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -71,13 +83,61 @@ fn opened(session: &Session, file: &str) -> Answer<Opened> {
     })
 }
 
-fn hook_of<'a>(card: &'a Card, trigger: &Trigger) -> Hook<'a> {
+fn hook_of<'a>(card: &'a Card, trigger: &Trigger, wsl: Option<&'a str>) -> Hook<'a> {
     Hook {
         name: &card.name,
         event: trigger.event,
         tools: trigger.tools,
         timeout: trigger.timeout,
+        wsl,
     }
+}
+
+fn ledger_at(session: &Session, distro: Option<&str>) -> Answer<(Ledger, Option<String>)> {
+    let machine = super::agents_sync::here();
+    let data = session.paths.data();
+    let Some(name) = distro else {
+        return Ok((Ledger::open(data, &machine), None));
+    };
+    let unread = || Refusal::about("wslUnread", name);
+    let id = wiring::distro_id(name)
+        .and_then(|id| Ledger::distro_key(&id))
+        .ok_or_else(unread)?;
+    let ledger = Ledger::of_distro(data, &machine, &id).ok_or_else(unread)?;
+    Ok((ledger, Some(id)))
+}
+
+fn reach_of(name: &str) -> Answer<Reach> {
+    let home = wiring::distro_home(name).ok_or_else(|| Refusal::about("wslHome", name))?;
+    Ok(Reach {
+        name: name.to_string(),
+        home: home.linux,
+    })
+}
+
+fn here_rows(hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
+    wiring::hooks_place(None)
+        .map(|place| user_hooks::verify(&place, hook, asked))
+        .unwrap_or_default()
+}
+
+fn distro_state(yes: Option<&HookYes>, print: &str) -> &'static str {
+    match yes {
+        Some(yes) if yes.print == print => "registered",
+        Some(_) => "changed",
+        None => "waiting",
+    }
+}
+
+fn distros_of(session: &Session, file: &str, print: &str) -> Vec<DistroHook> {
+    wiring::distros()
+        .into_iter()
+        .filter_map(|name| {
+            let (ledger, _) = ledger_at(session, Some(&name)).ok()?;
+            let state = distro_state(ledger.hook_yes(file), print);
+            Some(DistroHook { name, state })
+        })
+        .collect()
 }
 
 fn state_of(seen: Seen, yes: Option<&HookYes>) -> &'static str {
@@ -99,7 +159,8 @@ fn looked(session: &Session, file: &str) -> Answer<HookLook> {
         .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
         .unwrap_or_default();
     let yes = open.ledger.hook_yes(file);
-    let hook = hook_of(&open.card, &open.trigger);
+    let hook = hook_of(&open.card, &open.trigger, None);
+    let offered = matches!(open.seen, Seen::HookWaiting | Seen::HookRegistered);
     Ok(HookLook {
         file: file.to_string(),
         name: open.card.name.clone(),
@@ -111,8 +172,14 @@ fn looked(session: &Session, file: &str) -> Answer<HookLook> {
         print: open.print.clone(),
         state: state_of(open.seen, yes),
         door: session.config.agent_id.is_some(),
-        kept: yes.is_some_and(|yes| agents::script_kept(session.paths.data(), yes).is_some()),
-        here: user_hooks::verify(&hook, &open.trigger.agents),
+        kept: yes.is_some_and(|yes| {
+            agents::script_kept(&open.ledger.scripts(session.paths.data()), yes).is_some()
+        }),
+        here: here_rows(&hook, &open.trigger.agents),
+        distros: match offered {
+            true => distros_of(session, file, &open.print),
+            false => Vec::new(),
+        },
     })
 }
 
@@ -206,28 +273,40 @@ fn mine_made(
     Ok(at)
 }
 
-fn registered(session: &Session, file: &str, print: &str) -> Answer<HookLook> {
+fn registered(
+    session: &Session,
+    file: &str,
+    print: &str,
+    distro: Option<&str>,
+) -> Answer<HookLook> {
     let open = opened(session, file)?;
     let fits = matches!(open.seen, Seen::HookWaiting | Seen::HookRegistered);
     if !fits || open.print != print {
         return Err(Refusal::of("agentHookChangedSince"));
     }
-    let mut ledger = open.ledger;
+    let (mut ledger, wsl) = ledger_at(session, distro)?;
     if !ledger.named() {
         return Err(Refusal::of("agentHookNoMachine"));
     }
-    let (yes, bytes) = agents::yes_of(&open.body).map_err(super::agents_sync::refused)?;
+    let (yes, bytes) = match distro {
+        Some(_) => agents::yes_for_linux(&open.body),
+        None => agents::yes_of(&open.body),
+    }
+    .map_err(super::agents_sync::refused)?;
     if ledger
         .hook_named(&yes.name)
         .is_some_and(|(other, _)| other != file)
     {
         return Err(Refusal::of("agentHookNameTaken"));
     }
+    let place = wiring::hooks_place(distro).map_err(super::wired::stuck)?;
+    let reach = distro.map(reach_of).transpose()?;
     let was = ledger.hook_yes(file).cloned();
     let data = session.paths.data();
-    agents::keep_script(data, &yes, &bytes).map_err(super::agents_sync::refused)?;
-    let hook = hook_of(&open.card, &open.trigger);
-    user_hooks::register(&hook, &open.trigger.agents).map_err(super::wired::stuck)?;
+    let scripts = ledger.scripts(data);
+    agents::keep_script(&scripts, &yes, &bytes).map_err(super::agents_sync::refused)?;
+    let hook = hook_of(&open.card, &open.trigger, wsl.as_deref());
+    user_hooks::register(&place, &hook, &open.trigger.agents).map_err(super::wired::stuck)?;
     if let Some(was) = was {
         let renamed = was.name != yes.name;
         let left: Vec<String> = was
@@ -236,27 +315,38 @@ fn registered(session: &Session, file: &str, print: &str) -> Answer<HookLook> {
             .filter(|one| renamed || !yes.agents.contains(one))
             .cloned()
             .collect();
-        user_hooks::unregister(&was.name, &left).map_err(super::wired::stuck)?;
+        user_hooks::unregister(&place, &was.name, &left).map_err(super::wired::stuck)?;
         if renamed {
-            agents::drop_script(data, &was.name);
+            agents::drop_script(&scripts, &was.name);
         }
+    }
+    if let Some(reach) = reach {
+        ledger.reached_by(reach);
     }
     ledger.register_hook(file, yes);
     ledger.keep(data).map_err(super::agents_sync::refused)?;
     looked(session, file)
 }
 
-fn unregistered(session: &Session, file: &str) -> Answer<HookLook> {
-    let machine = super::agents_sync::here();
+fn unregistered(session: &Session, file: &str, distro: Option<&str>) -> Answer<HookLook> {
     let data = session.paths.data();
-    let mut ledger = Ledger::open(data, &machine);
+    let (mut ledger, _) = ledger_at(session, distro)?;
     if let Some(yes) = ledger.hook_yes(file).cloned() {
-        user_hooks::unregister(&yes.name, &yes.agents).map_err(super::wired::stuck)?;
-        agents::drop_script(data, &yes.name);
+        let place = wiring::hooks_place(distro).map_err(super::wired::stuck)?;
+        user_hooks::unregister(&place, &yes.name, &yes.agents).map_err(super::wired::stuck)?;
+        agents::drop_script(&ledger.scripts(data), &yes.name);
         ledger.drop_hook(file);
         ledger.keep(data).map_err(super::agents_sync::refused)?;
     }
     looked(session, file)
+}
+
+fn looked_in(session: &Session, file: &str, distro: &str) -> Answer<Vec<AgentHook>> {
+    let open = opened(session, file)?;
+    let (_, wsl) = ledger_at(session, Some(distro))?;
+    let place = wiring::hooks_place(Some(distro)).map_err(super::wired::stuck)?;
+    let hook = hook_of(&open.card, &open.trigger, wsl.as_deref());
+    Ok(user_hooks::verify(&place, &hook, &open.trigger.agents))
 }
 
 struct Trial {
@@ -267,20 +357,21 @@ struct Trial {
     event: &'static str,
     agent: String,
     timeout: Duration,
+    reach: Option<Reach>,
 }
 
 // A dry run executes for real, so it takes this computer's yes, or the print of the script just shown.
-fn trial(session: &Session, file: &str, print: &str) -> Answer<Trial> {
+fn trial(session: &Session, file: &str, print: &str, distro: Option<&str>) -> Answer<Trial> {
     let open = opened(session, file)?;
     if !matches!(open.seen, Seen::HookWaiting | Seen::HookRegistered) {
         return Err(Refusal::of("agentHookChangedSince"));
     }
-    let data = session.paths.data();
-    let kept = open
-        .ledger
+    let (ledger, _) = ledger_at(session, distro)?;
+    let scripts = ledger.scripts(session.paths.data());
+    let kept = ledger
         .hook_yes(file)
         .filter(|yes| yes.print == open.print)
-        .and_then(|yes| agents::script_kept(data, yes));
+        .and_then(|yes| agents::script_kept(&scripts, yes));
     let script = match kept {
         Some(bytes) => bytes,
         None if print == open.print => {
@@ -296,18 +387,32 @@ fn trial(session: &Session, file: &str, print: &str) -> Answer<Trial> {
         event: open.trigger.event.word(),
         agent: open.trigger.agents.first().cloned().unwrap_or_default(),
         timeout: Duration::from_secs(u64::from(open.trigger.timeout)),
+        reach: distro.map(reach_of).transpose()?,
     })
 }
 
 fn tried(trial: Trial) -> Answer<Tried> {
+    let folder = trial.reach.as_ref().map(Reach::folder);
+    let scratch = match &trial.reach {
+        Some(reach) => reach.scratch(),
+        None => trial.scratch.clone(),
+    };
     let ran = hook_run::run(hook_run::Asked {
         name: &trial.name,
         script: &trial.script,
-        scratch: &trial.scratch,
+        scratch: &scratch,
         heard: trial.heard,
         event: trial.event,
         agent: &trial.agent,
         timeout: trial.timeout,
+        linux: trial
+            .reach
+            .as_ref()
+            .zip(folder.as_deref())
+            .map(|(reach, folder)| hook_run::Linux {
+                distro: &reach.name,
+                folder,
+            }),
     });
     Ok(match ran {
         Ok(ran) => Tried {
@@ -359,28 +464,94 @@ fn sample(event: Event, tools: Tools) -> Vec<u8> {
 
 /// A hook goes from the agents only on proof its document is gone; changed words just stop its script.
 pub(crate) fn retired(session: &Session, gate: &agents::Gate, ledger: &mut Ledger) -> bool {
-    let data = session.paths.data();
+    let scripts = ledger.scripts(session.paths.data());
+    let place = wiring::hooks_place(None).ok();
     let mut changed = false;
-    let all: Vec<(String, HookYes)> = ledger
-        .hooks()
-        .map(|(file, yes)| (file.to_string(), yes.clone()))
-        .collect();
-    for (file, yes) in all {
-        let kept = session.state.docs.values().find(|one| one.file == file);
-        let gone = kept.is_none_or(|one| one.archived || !agents::holds(&session.state, one));
-        let seen = gate.seen(&file);
-        let elsewhere = matches!(seen, Some(Seen::OtherComputer | Seen::Apart));
-        if gone || elsewhere {
-            if user_hooks::unregister(&yes.name, &yes.agents).is_ok() {
-                agents::drop_script(data, &yes.name);
+    for (file, yes) in hooks_of(ledger) {
+        if gone_from(session, gate, &file) {
+            let out = match &place {
+                Some(place) => user_hooks::unregister(place, &yes.name, &yes.agents),
+                None => Err(wiring::Stuck::NoSuch),
+            };
+            if let Err(why) = &out {
+                left_behind(&yes, None, why);
+            }
+            if out.is_ok() {
+                agents::drop_script(&scripts, &yes.name);
                 ledger.drop_hook(&file);
                 changed = true;
             }
-        } else if seen == Some(Seen::HookWaiting) {
-            agents::drop_script(data, &yes.name);
+        } else if gate.seen(&file) == Some(Seen::HookWaiting) {
+            agents::drop_script(&scripts, &yes.name);
         }
     }
     changed
+}
+
+fn left_behind(yes: &HookYes, distro: Option<&str>, why: &wiring::Stuck) {
+    let mut facts = vec![
+        ("hook", Fact::Id(yes.name.clone())),
+        ("error", Fact::Why(format!("{why:?}"))),
+    ];
+    if let Some(distro) = distro {
+        facts.push(("distro", Fact::Id(distro.to_string())));
+    }
+    witness::warn(
+        channel::HOOK,
+        "a hook of the person's could not be taken out of its agents",
+        &facts,
+    );
+}
+
+fn hooks_of(ledger: &Ledger) -> Vec<(String, HookYes)> {
+    ledger
+        .hooks()
+        .map(|(file, yes)| (file.to_string(), yes.clone()))
+        .collect()
+}
+
+fn gone_from(session: &Session, gate: &agents::Gate, file: &str) -> bool {
+    let kept = session.state.docs.values().find(|one| one.file == file);
+    let gone = kept.is_none_or(|one| one.archived || !agents::holds(&session.state, one));
+    gone || matches!(gate.seen(file), Some(Seen::OtherComputer | Seen::Apart))
+}
+
+pub(crate) fn retired_in_distros(session: &Session, gate: &agents::Gate) {
+    let data = session.paths.data();
+    let docs = session.paths.docs();
+    let print_of = |file: &str| {
+        tisty_core::docs::read(&docs, file)
+            .ok()
+            .map(|body| tisty_core::docs::print_of_text(&body))
+    };
+    for name in wiring::distros() {
+        let Ok((mut ledger, _)) = ledger_at(session, Some(&name)) else {
+            continue;
+        };
+        let all = hooks_of(&ledger);
+        if all.is_empty() {
+            continue;
+        }
+        let scripts = ledger.scripts(data);
+        let mut changed = false;
+        for (file, yes) in all {
+            if gone_from(session, gate, &file) {
+                let out = wiring::hooks_place(Some(&name))
+                    .and_then(|place| user_hooks::unregister(&place, &yes.name, &yes.agents));
+                if let Err(why) = &out {
+                    left_behind(&yes, Some(&name), why);
+                }
+                agents::drop_script(&scripts, &yes.name);
+                ledger.drop_hook(&file);
+                changed = true;
+            } else if print_of(&file).as_deref() != Some(yes.print.as_str()) {
+                agents::drop_script(&scripts, &yes.name);
+            }
+        }
+        if changed {
+            let _ = ledger.keep(data);
+        }
+    }
 }
 
 #[tauri::command(async)]
@@ -404,16 +575,27 @@ pub fn agent_hook_register(
     session: tauri::State<'_, Mutex<Session>>,
     file: String,
     print: String,
+    distro: Option<String>,
 ) -> Answer<HookLook> {
-    registered(&held(&session), &file, &print)
+    registered(&held(&session), &file, &print, distro.as_deref())
 }
 
 #[tauri::command(async)]
 pub fn agent_hook_unregister(
     session: tauri::State<'_, Mutex<Session>>,
     file: String,
+    distro: Option<String>,
 ) -> Answer<HookLook> {
-    unregistered(&held(&session), &file)
+    unregistered(&held(&session), &file, distro.as_deref())
+}
+
+#[tauri::command(async)]
+pub fn agent_hook_look_wsl(
+    session: tauri::State<'_, Mutex<Session>>,
+    file: String,
+    distro: String,
+) -> Answer<Vec<AgentHook>> {
+    looked_in(&held(&session), &file, &distro)
 }
 
 #[tauri::command(async)]
@@ -421,8 +603,9 @@ pub fn agent_hook_try(
     session: tauri::State<'_, Mutex<Session>>,
     file: String,
     print: String,
+    distro: Option<String>,
 ) -> Answer<Tried> {
-    let trial = trial(&held(&session), &file, &print)?;
+    let trial = trial(&held(&session), &file, &print, distro.as_deref())?;
     tried(trial)
 }
 

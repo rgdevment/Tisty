@@ -82,6 +82,9 @@ const words = {
   ],
   agentHookAway: ["Not here", "No está aquí"],
   agentHookAskTitle: ["Register {name} on this computer", "Registrar {name} en este equipo"],
+  agentHookAskTitleWsl: ["Register {name} in {other} · WSL", "Registrar {name} en {other} · WSL"],
+  agentHookInDistro: ["{name} · WSL", "{name} · WSL"],
+  agentHookDistroWaiting: ["Not registered there", "Sin registrar ahí"],
   agentHookAskSaid: [
     "Each agent below runs this script {name}, on this computer only. If its words change, it stops and asks again, on every computer.",
     "Cada agente de abajo correrá este script {name}, solo en este equipo. Si su texto cambia, deja de correr y se vuelve a preguntar, en cada equipo.",
@@ -129,12 +132,24 @@ const words = {
     "This runs the script for real on this computer, with a sample of what the agent would send. Whatever it does, it does.",
     "Esto corre el script de verdad en este equipo, con una muestra de lo que mandaría el agente. Lo que haga, lo hace.",
   ],
+  agentHookTrySaidWsl: [
+    "This runs the script for real inside {name}, with its Linux and a sample of what the agent would send. Whatever it does, it does.",
+    "Esto corre el script de verdad dentro de {name}, con su Linux y una muestra de lo que mandaría el agente. Lo que haga, lo hace.",
+  ],
   agentHookTryYes: ["Run it", "Correrlo"],
   agentHookTriedPass: [
     "It ended with {name}: it lets the call through",
     "Terminó con {name}: deja pasar la llamada",
   ],
   agentHookTriedBlock: ["It ended with 2: it stops the call", "Terminó con 2: detiene la llamada"],
+  agentHookTriedHandBack: [
+    "It ended with 2: it hands the turn back once",
+    "Terminó con 2: devuelve el turno una vez",
+  ],
+  agentHookTriedEnds: [
+    "It ended with {name}: the turn ends",
+    "Terminó con {name}: el turno termina",
+  ],
   agentHookTriedLate: [
     "It ran out of time: it lets the call through",
     "Se le acabó el tiempo: deja pasar la llamada",
@@ -142,6 +157,10 @@ const words = {
   agentHookTriedMissing: [
     "Nothing on this computer runs a .{name} script, so it lets everything through",
     "Nada en este equipo corre un script .{name}, así que deja pasar todo",
+  ],
+  agentHookTriedMissingWsl: [
+    "Nothing in {other} runs a .{name} script, so it lets everything through",
+    "Nada en {other} corre un script .{name}, así que deja pasar todo",
   ],
   agentHookTriedPath: [
     "An agent may see another PATH than Tisty: a script that runs here may not run there.",

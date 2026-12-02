@@ -40,6 +40,8 @@ pub fn run(args: &[String]) -> ExitCode {
         eprintln!("Tisty: the hook could not find this account's home folder, so it did not run.");
         return ExitCode::SUCCESS;
     };
+    tisty_core::witness::opens(&paths, tisty_core::witness::mark::HOOK);
+    tisty_core::witness::catches(tisty_core::witness::channel::HOOK);
     if let Some(said) = answered(&paths, client, moment, &raw, now()) {
         let mut out = std::io::stdout().lock();
         let _ = out.write_all(said.as_bytes());

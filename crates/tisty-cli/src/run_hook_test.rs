@@ -14,12 +14,16 @@ fn yes(agents: &[&str]) -> HookYes {
 
 #[test]
 fn only_the_flagged_name_and_agent_are_asked() {
-    let said = |all: &[&str]| asked(&all.iter().map(|one| (*one).to_string()).collect::<Vec<_>>());
+    let said = |all: &[&str]| {
+        asked(&all.iter().map(|one| (*one).to_string()).collect::<Vec<_>>())
+            .map(|one| (one.name, one.agent, one.distro))
+    };
     assert_eq!(
         said(&["--name", "guard.sh", "--agent", "codex"]),
-        Some(("guard.sh".into(), "codex".into()))
+        Some(("guard.sh".into(), "codex".into(), None))
     );
     assert_eq!(said(&["guard.sh", "codex"]), None);
+    assert_eq!(said(&["--name", "guard.sh"]), None);
     assert_eq!(said(&["--agent", "codex", "--name", "guard.sh"]), None);
 }
 
@@ -54,8 +58,148 @@ fn inside_cursor_claude_codes_entry_answers_as_cursor_and_never_twice() {
 #[test]
 fn a_silent_block_still_says_which_hook_stopped_it() {
     assert_eq!(
-        reason("guard.sh", "  "),
+        reason("  ", "The hook guard.sh stopped this call."),
         "The hook guard.sh stopped this call."
     );
-    assert_eq!(reason("guard.sh", "no rm"), "no rm");
+    assert_eq!(
+        reason("no rm", "The hook guard.sh stopped this call."),
+        "no rm"
+    );
+}
+
+fn words(all: &[&str]) -> Vec<String> {
+    all.iter().map(|one| (*one).to_string()).collect()
+}
+
+#[test]
+fn a_wsl_distro_is_asked_only_with_all_six_arguments() {
+    let said = |all: &[&str]| asked(&words(all)).map(|one| (one.name, one.agent, one.distro));
+    assert_eq!(
+        said(&["--name", "g.sh", "--agent", "codex", "--wsl", "abc-12"]),
+        Some(("g.sh".into(), "codex".into(), Some("abc-12".into())))
+    );
+    assert_eq!(
+        said(&["--name", "g.sh", "--agent", "codex"]),
+        Some(("g.sh".into(), "codex".into(), None))
+    );
+    assert_eq!(said(&["--name", "g.sh", "--agent", "codex", "--wsl"]), None);
+    assert_eq!(
+        said(&["--name", "g.sh", "--agent", "codex", "--other", "abc-12"]),
+        None
+    );
+    assert_eq!(
+        said(&["--wsl", "abc-12", "--name", "g.sh", "--agent", "codex"]),
+        None
+    );
+    assert_eq!(
+        said(&[
+            "--name", "g.sh", "--agent", "codex", "--wsl", "abc-12", "--more"
+        ]),
+        None
+    );
+}
+
+fn at_cache() -> (tempfile::TempDir, Paths) {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    (tmp, paths)
+}
+
+fn cache_in(tmp: &tempfile::TempDir) -> Paths {
+    Paths::new(tmp.path().join("data"), tmp.path().join("config"))
+}
+
+#[test]
+fn the_payload_flag_alone_decides_when_the_agent_sends_it() {
+    let (_tmp, paths) = at_cache();
+    let active = Heard::read(br#"{"stop_hook_active":true,"session_id":"s1"}"#);
+    let fresh = Heard::read(br#"{"stop_hook_active":false,"session_id":"s1"}"#);
+    for _ in 0..3 {
+        assert!(!hands_back(&paths, &active, "g.sh"));
+        assert!(hands_back(&paths, &fresh, "g.sh"));
+    }
+}
+
+#[test]
+fn without_the_flag_a_session_alternates_per_hook_handing_back_then_letting_go() {
+    let (_tmp, paths) = at_cache();
+    let heard = Heard::read(br#"{"session_id":"s1"}"#);
+    let outcomes: Vec<bool> = (0..5).map(|_| hands_back(&paths, &heard, "g.sh")).collect();
+    assert_eq!(outcomes, [true, false, true, false, true]);
+}
+
+#[test]
+fn each_hook_and_each_session_alternates_on_its_own() {
+    let (_tmp, paths) = at_cache();
+    let one = Heard::read(br#"{"session_id":"s1"}"#);
+    let two = Heard::read(br#"{"session_id":"s2"}"#);
+    assert!(hands_back(&paths, &one, "a.sh"));
+    assert!(hands_back(&paths, &one, "b.sh"));
+    assert!(hands_back(&paths, &two, "a.sh"));
+    assert!(!hands_back(&paths, &one, "a.sh"));
+    assert!(!hands_back(&paths, &one, "b.sh"));
+    assert!(!hands_back(&paths, &two, "a.sh"));
+}
+
+#[test]
+fn with_neither_the_flag_nor_a_session_it_never_hands_back() {
+    let (_tmp, paths) = at_cache();
+    let heard = Heard::read(b"{}");
+    for _ in 0..3 {
+        assert!(!hands_back(&paths, &heard, "g.sh"));
+    }
+    assert!(!hands_back(&paths, &Heard::read(b"not json"), "g.sh"));
+}
+
+#[test]
+fn the_alternation_survives_between_runs_in_the_same_cache() {
+    let (tmp, paths) = at_cache();
+    let heard = Heard::read(br#"{"session_id":"s9"}"#);
+    assert!(hands_back(&paths, &heard, "g.sh"));
+    assert!(!hands_back(&cache_in(&tmp), &heard, "g.sh"));
+}
+
+#[test]
+fn a_silent_hand_back_says_which_hook_did_it() {
+    let silent = "The hook guard.sh handed this turn back.";
+    assert_eq!(reason("", silent), silent);
+    assert_eq!(reason("fix the tests", silent), "fix the tests");
+    let long = "x".repeat(REASON_AT_MOST + 50);
+    assert_eq!(reason(&long, silent).chars().count(), REASON_AT_MOST);
+}
+
+fn ran(code: i32) -> hook_run::Ran {
+    hook_run::Ran {
+        code: Some(code),
+        said: "again".to_string(),
+        timed_out: false,
+        took: Duration::ZERO,
+    }
+}
+
+#[test]
+fn a_continuation_that_passes_clears_the_hand_back_so_the_next_block_hands_back_again() {
+    let (_tmp, paths) = at_cache();
+    let heard = Heard::read(br#"{"session_id":"s1"}"#);
+    let said = |code| turn_ended(Client::ClaudeCode, &paths, &heard, "g.sh", &ran(code));
+    assert!(said(2).is_some());
+    assert_eq!(said(0), None);
+    assert!(said(2).is_some());
+    assert_eq!(said(2), None);
+    assert!(said(2).is_some());
+}
+
+#[test]
+fn a_pass_clears_nothing_when_the_agent_sends_the_flag_or_no_session() {
+    let (_tmp, paths) = at_cache();
+    let flagged = Heard::read(br#"{"session_id":"s1","stop_hook_active":false}"#);
+    assert!(handed_marker(&paths, &flagged, "g.sh").is_none());
+    let bare = Heard::read(b"{}");
+    assert!(handed_marker(&paths, &bare, "g.sh").is_none());
+    let plain = Heard::read(br#"{"session_id":"s1"}"#);
+    assert!(handed_marker(&paths, &plain, "g.sh").is_some());
+    assert_eq!(
+        turn_ended(Client::ClaudeCode, &paths, &flagged, "g.sh", &ran(0)),
+        None
+    );
 }

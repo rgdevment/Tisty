@@ -49,13 +49,14 @@ fn a_kept_script_is_read_only_while_its_bytes_still_match_and_dropping_removes_i
     let body = hook_doc("guard.sh", None, &trigger(), "exit 2\n").unwrap();
     let (yes, bytes) = yes_of(&body).unwrap();
     let tmp = tempfile::tempdir().unwrap();
-    assert_eq!(script_kept(tmp.path(), &yes), None);
-    keep_script(tmp.path(), &yes, &bytes).unwrap();
-    assert!(script_at(tmp.path(), "guard.sh").starts_with(hooks_folder(tmp.path())));
-    assert!(script_kept(tmp.path(), &yes).is_some());
-    drop_script(tmp.path(), "guard.sh");
-    assert_eq!(script_kept(tmp.path(), &yes), None);
-    drop_script(tmp.path(), "guard.sh");
+    let folder = hooks_folder(tmp.path());
+    assert_eq!(script_kept(&folder, &yes), None);
+    keep_script(&folder, &yes, &bytes).unwrap();
+    assert_eq!(script_at(&folder, "guard.sh"), folder.join("guard.sh"));
+    assert!(script_kept(&folder, &yes).is_some());
+    drop_script(&folder, "guard.sh");
+    assert_eq!(script_kept(&folder, &yes), None);
+    drop_script(&folder, "guard.sh");
 }
 
 #[test]
@@ -67,4 +68,34 @@ fn a_kept_script_over_the_size_limit_is_not_read() {
     let big = vec![b'a'; 1024 * 1024 + 1];
     std::fs::write(script_at(tmp.path(), "big.sh"), big).unwrap();
     assert_eq!(script_kept(tmp.path(), &yes), None);
+}
+
+#[test]
+fn a_script_for_linux_drops_the_bom_and_crlf_and_prints_as_the_lf_bytes() {
+    let body = hook_doc("guard.sh", None, &trigger(), "\u{feff}echo a\r\necho b\r\n").unwrap();
+    let (here, here_bytes) = yes_of(&body).unwrap();
+    let (yes, bytes) = yes_for_linux(&body).unwrap();
+    assert!(here_bytes.starts_with(b"\xEF\xBB\xBF"));
+    assert!(here_bytes.contains(&b'\r'));
+    assert!(!bytes.starts_with(b"\xEF\xBB\xBF"));
+    assert!(!bytes.contains(&b'\r'));
+    assert_eq!(bytes, b"echo a\necho b\n");
+    assert_eq!(yes.script, crate::attach::printed(&bytes));
+    assert_ne!(yes.script, here.script);
+    assert_eq!(yes.print, here.print);
+    assert_eq!(yes.name, here.name);
+}
+
+#[test]
+fn a_linux_script_kept_in_its_own_folder_is_read_back_by_its_lf_print() {
+    let body = hook_doc("guard.sh", None, &trigger(), "echo a\r\n").unwrap();
+    let (yes, bytes) = yes_for_linux(&body).unwrap();
+    let tmp = tempfile::tempdir().unwrap();
+    let folder = tmp.path().join("hooks.wsl.abc");
+    keep_script(&folder, &yes, &bytes).unwrap();
+    assert_eq!(
+        script_kept(&folder, &yes).as_deref(),
+        Some(&b"echo a\n"[..])
+    );
+    assert_eq!(script_kept(&hooks_folder(tmp.path()), &yes), None);
 }

@@ -70,6 +70,7 @@ pub mod channel {
     pub const AGENT: &str = "agent";
     pub const BACKUP: &str = "backup";
     pub const CLOUD: &str = "cloud";
+    pub const HOOK: &str = "hook";
 }
 
 struct Kept {
@@ -128,6 +129,7 @@ pub(crate) fn stops() {
 pub mod mark {
     pub const WINDOW: char = 'w';
     pub const DOOR: char = 'd';
+    pub const HOOK: char = 'h';
 }
 
 pub fn opens(paths: &crate::paths::Paths, mark: char) {

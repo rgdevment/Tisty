@@ -611,3 +611,89 @@ fn the_records_an_agent_reads_survive_keeping_and_opening_on_the_same_computer_o
 
 #[path = "ledger_rules_test.rs"]
 mod rules_tests;
+
+#[test]
+fn a_distro_keeps_its_scripts_in_a_folder_of_its_own_and_this_computer_in_hooks() {
+    let data = tempfile::tempdir().unwrap();
+    let mine = Ledger::open(data.path(), "machine-a");
+    assert_eq!(
+        mine.scripts(data.path()),
+        super::super::hooks_folder(data.path())
+    );
+    let distro = Ledger::of_distro(data.path(), "machine-a", "{ABC-12}").unwrap();
+    assert_eq!(
+        distro.scripts(data.path()),
+        super::super::folder(data.path()).join("hooks.wsl.abc-12")
+    );
+    let other = Ledger::of_distro(data.path(), "machine-a", "ff-01").unwrap();
+    assert_ne!(distro.scripts(data.path()), other.scripts(data.path()));
+    assert_ne!(distro.scripts(data.path()), mine.scripts(data.path()));
+}
+
+#[test]
+fn a_distro_key_is_lowercase_hex_without_braces_or_nothing() {
+    assert_eq!(Ledger::distro_key("{ABC-12}").as_deref(), Some("abc-12"));
+    assert_eq!(Ledger::distro_key("abc-12").as_deref(), Some("abc-12"));
+    for bad in ["", "{}", "xyz", "../a", "ab c"] {
+        assert_eq!(Ledger::distro_key(bad), None, "{bad:?}");
+    }
+}
+
+fn reach() -> Reach {
+    Reach {
+        name: "Ubuntu-26.04".into(),
+        home: "/home/mario".into(),
+    }
+}
+
+#[test]
+fn a_reach_says_where_the_distro_is_seen_from_windows_and_from_inside() {
+    let reach = reach();
+    assert_eq!(
+        reach.root().to_string_lossy(),
+        r"\\wsl.localhost\Ubuntu-26.04"
+    );
+    assert_eq!(
+        reach
+            .scratch()
+            .to_string_lossy()
+            .replace(char::from(92), "/"),
+        "//wsl.localhost/Ubuntu-26.04/home/mario/.cache/tisty/hooks"
+    );
+    assert_eq!(reach.folder(), "/home/mario/.cache/tisty/hooks");
+    let slashed = Reach {
+        home: "/root/".into(),
+        ..reach
+    };
+    assert_eq!(slashed.folder(), "/root/.cache/tisty/hooks");
+    assert_eq!(
+        slashed
+            .scratch()
+            .to_string_lossy()
+            .replace(char::from(92), "/"),
+        "//wsl.localhost/Ubuntu-26.04/root/.cache/tisty/hooks"
+    );
+}
+
+#[test]
+fn a_reach_is_kept_with_a_distro_ledger_and_a_ledger_without_one_still_loads() {
+    let data = tempfile::tempdir().unwrap();
+    let mut plain = Ledger::of_distro(data.path(), "machine-a", "abc-12").unwrap();
+    assert_eq!(plain.reach(), None);
+    plain.take_tisty_skills(true);
+    plain.keep(data.path()).unwrap();
+    let at = super::super::folder(data.path()).join("ledger.wsl.abc-12.json");
+    let text = std::fs::read_to_string(&at).unwrap();
+    assert!(!text.contains("reach"), "{text}");
+    let again = Ledger::of_distro(data.path(), "machine-a", "abc-12").unwrap();
+    assert!(again.tisty_skills());
+    assert_eq!(again.reach(), None);
+
+    let mut reached = again;
+    reached.reached_by(reach());
+    reached.keep(data.path()).unwrap();
+    assert!(std::fs::read_to_string(&at).unwrap().contains("reach"));
+    let back = Ledger::of_distro(data.path(), "machine-a", "abc-12").unwrap();
+    assert_eq!(back.reach(), Some(&reach()));
+    assert!(back.tisty_skills());
+}

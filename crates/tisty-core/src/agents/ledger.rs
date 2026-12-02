@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -52,6 +52,8 @@ pub struct Ledger {
     records: BTreeSet<String>,
     #[serde(default)]
     rules: BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reach: Option<Reach>,
     /// Where it is kept: this computer's own file, or a WSL distro's beside it.
     #[serde(skip)]
     file: String,
@@ -69,6 +71,36 @@ pub struct HookYes {
     pub agents: Vec<String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Reach {
+    pub name: String,
+    pub home: String,
+}
+
+const DISTRO_SCRATCH: [&str; 3] = [".cache", "tisty", "hooks"];
+
+impl Reach {
+    pub fn root(&self) -> PathBuf {
+        PathBuf::from(format!(r"\\wsl.localhost\{}", self.name))
+    }
+
+    pub fn scratch(&self) -> PathBuf {
+        self.home
+            .split('/')
+            .filter(|step| !step.is_empty())
+            .chain(DISTRO_SCRATCH)
+            .fold(self.root(), |at, step| at.join(step))
+    }
+
+    pub fn folder(&self) -> String {
+        format!(
+            "{}/{}",
+            self.home.trim_end_matches('/'),
+            DISTRO_SCRATCH.join("/")
+        )
+    }
+}
+
 impl Ledger {
     pub fn fresh(here: &str) -> Self {
         Self {
@@ -84,9 +116,8 @@ impl Ledger {
 
     /// A WSL distro counts as a computer of its own, kept by its registry id so one made again starts fresh.
     pub fn of_distro(data: &Path, here: &str, id: &str) -> Option<Self> {
-        let id = id.trim_matches(['{', '}']).to_ascii_lowercase();
-        let named = id.chars().all(|one| one.is_ascii_hexdigit() || one == '-');
-        if id.is_empty() || !named || here.is_empty() {
+        let id = Self::distro_key(id)?;
+        if here.is_empty() {
             return None;
         }
         let machine = format!("{here}/wsl:{id}");
@@ -95,6 +126,12 @@ impl Ledger {
             &machine,
             &format!("ledger.wsl.{id}.json"),
         ))
+    }
+
+    pub fn distro_key(id: &str) -> Option<String> {
+        let id = id.trim_matches(['{', '}']).to_ascii_lowercase();
+        let named = id.chars().all(|one| one.is_ascii_hexdigit() || one == '-');
+        (!id.is_empty() && named).then_some(id)
     }
 
     fn open_in(data: &Path, here: &str, file: &str) -> Self {
@@ -361,6 +398,26 @@ impl Ledger {
 
     pub fn drop_hook(&mut self, file: &str) -> Option<HookYes> {
         self.hooks.remove(file)
+    }
+
+    pub fn scripts(&self, data: &Path) -> PathBuf {
+        let distro = self
+            .file()
+            .strip_prefix("ledger.")
+            .and_then(|rest| rest.strip_suffix(".json"))
+            .filter(|_| self.of_a_distro());
+        match distro {
+            Some(named) => super::folder(data).join(format!("hooks.{named}")),
+            None => super::hooks_folder(data),
+        }
+    }
+
+    pub fn reach(&self) -> Option<&Reach> {
+        self.reach.as_ref()
+    }
+
+    pub fn reached_by(&mut self, reach: Reach) {
+        self.reach = Some(reach);
     }
 
     pub fn took(&self, file: &str) -> bool {

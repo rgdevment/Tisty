@@ -165,7 +165,7 @@ fn unenveloped(now: Vec<u8>, envelope: Option<&str>) -> Result<Vec<u8>, Refused>
     Ok(out)
 }
 
-fn for_linux(bytes: Vec<u8>) -> Vec<u8> {
+pub fn for_linux(bytes: Vec<u8>) -> Vec<u8> {
     let bare = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
     let mut out = Vec::with_capacity(bare.len());
     let mut all = bare.iter().copied().peekable();

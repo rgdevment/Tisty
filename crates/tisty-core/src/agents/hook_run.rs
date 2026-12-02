@@ -9,6 +9,10 @@ const SAID_AFTER: Duration = Duration::from_secs(1);
 pub const BLOCKS: i32 = 2;
 pub const EVENT_VAR: &str = "TISTY_HOOK_EVENT";
 pub const AGENT_VAR: &str = "TISTY_HOOK_AGENT";
+const TIMED_OUT_IN_LINUX: i32 = 124;
+const NOT_FOUND_IN_LINUX: i32 = 127;
+const NONE_IN_LINUX: &str = "tisty: nothing in this distro runs";
+const IN_LINUX: &str = "p=$1; shift; command -v \"$p\" >/dev/null 2>&1 || { echo \"tisty: nothing in this distro runs $p\" >&2; exit 127; }; exec timeout -k 1 \"$@\"";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ran {
@@ -32,6 +36,12 @@ pub struct Asked<'a> {
     pub event: &'a str,
     pub agent: &'a str,
     pub timeout: Duration,
+    pub linux: Option<Linux<'a>>,
+}
+
+pub struct Linux<'a> {
+    pub distro: &'a str,
+    pub folder: &'a str,
 }
 
 impl Ran {
@@ -42,24 +52,75 @@ impl Ran {
 
 pub fn run(asked: Asked) -> Result<Ran, NotRun> {
     let ext = super::extension(asked.name).ok_or(NotRun::NoInterpreter("none"))?;
-    let (program, args) = interpreter(ext)?;
+    let file = format!("{}-{}", ulid::Ulid::generate(), asked.name);
+    let (command, bytes) = match &asked.linux {
+        None => (
+            here_command(ext, &asked.scratch.join(&file), &asked)?,
+            asked.script.to_vec(),
+        ),
+        Some(linux) => (
+            linux_command(ext, linux, &file, &asked)?,
+            super::for_linux(asked.script.to_vec()),
+        ),
+    };
     std::fs::create_dir_all(asked.scratch).map_err(|e| NotRun::Io(e.to_string()))?;
-    let copy = asked
-        .scratch
-        .join(format!("{}-{}", ulid::Ulid::generate(), asked.name));
-    std::fs::write(&copy, asked.script).map_err(|e| NotRun::Io(e.to_string()))?;
-    let ran = started(&program, &args, &copy, &asked);
+    let copy = asked.scratch.join(&file);
+    std::fs::write(&copy, bytes).map_err(|e| NotRun::Io(e.to_string()))?;
+    let ran = started(command, &asked);
     let _ = std::fs::remove_file(&copy);
-    ran
+    let ran = ran?;
+    match &asked.linux {
+        Some(_) => in_linux(ran, ext, asked.timeout),
+        None => Ok(ran),
+    }
 }
 
-fn started(program: &Path, args: &[String], copy: &Path, asked: &Asked) -> Result<Ran, NotRun> {
+fn here_command(ext: &str, copy: &Path, asked: &Asked) -> Result<Command, NotRun> {
+    let (program, args) = interpreter(ext)?;
     let mut command = Command::new(program);
     command
         .args(args)
         .arg(copy)
         .env(EVENT_VAR, asked.event)
-        .env(AGENT_VAR, asked.agent)
+        .env(AGENT_VAR, asked.agent);
+    Ok(command)
+}
+
+fn linux_command(ext: &str, linux: &Linux, file: &str, asked: &Asked) -> Result<Command, NotRun> {
+    let wsl = wsl().ok_or(NotRun::NoInterpreter(ext_word(ext)))?;
+    let (program, args) = linux_interpreter(ext).ok_or(NotRun::NoInterpreter(ext_word(ext)))?;
+    let seconds = asked.timeout.as_secs().max(1).to_string();
+    let mut command = Command::new(wsl);
+    command
+        .args(["-d", linux.distro, "--exec", "/usr/bin/env"])
+        .arg(format!("{EVENT_VAR}={}", asked.event))
+        .arg(format!("{AGENT_VAR}={}", asked.agent))
+        .args(["/bin/sh", "-c", IN_LINUX, "sh", program, &seconds, program])
+        .args(args)
+        .arg(format!("{}/{file}", linux.folder.trim_end_matches('/')));
+    Ok(command)
+}
+
+fn in_linux(mut ran: Ran, ext: &str, timeout: Duration) -> Result<Ran, NotRun> {
+    if ran.code == Some(NOT_FOUND_IN_LINUX) && ran.said.starts_with(NONE_IN_LINUX) {
+        return Err(NotRun::NoInterpreter(ext_word(ext)));
+    }
+    ran.timed_out |= ran.code == Some(TIMED_OUT_IN_LINUX) && ran.took >= timeout;
+    Ok(ran)
+}
+
+fn linux_interpreter(ext: &str) -> Option<(&'static str, &'static [&'static str])> {
+    match ext {
+        "sh" => Some(("bash", &[])),
+        "py" => Some(("python3", &[])),
+        "js" => Some(("node", &[])),
+        "ps1" => Some(("pwsh", &["-NoProfile", "-NonInteractive", "-File"])),
+        _ => None,
+    }
+}
+
+fn started(mut command: Command, asked: &Asked) -> Result<Ran, NotRun> {
+    command
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
@@ -187,6 +248,17 @@ fn system32() -> Option<PathBuf> {
 fn powershell() -> Option<PathBuf> {
     let at = system32()?.join("WindowsPowerShell/v1.0/powershell.exe");
     at.is_file().then_some(at)
+}
+
+#[cfg(windows)]
+fn wsl() -> Option<PathBuf> {
+    let at = system32()?.join("wsl.exe");
+    at.is_file().then_some(at)
+}
+
+#[cfg(not(windows))]
+fn wsl() -> Option<PathBuf> {
+    None
 }
 
 #[cfg(not(windows))]
