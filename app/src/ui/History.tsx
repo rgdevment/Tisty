@@ -42,7 +42,7 @@ export function JournalLink({ task }: { task: Task }) {
   );
 }
 
-export default function History({ task, onError, onDoc, onTask }: Props) {
+export default function History({ task, onError, onDoc, onTask }: Readonly<Props>) {
   const signing = useSigning("inside");
   const kept = noted(task);
   if (kept.length === 0) return null;

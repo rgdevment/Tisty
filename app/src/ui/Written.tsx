@@ -53,13 +53,55 @@ export default function Written({ text, steps, hint, typing, ...rest }: Props) {
   return <Composed {...rest} html={shown} />;
 }
 
+const blank = (c: string): boolean => c.trim() === "";
+
+// One link or image at `open` (its "["): where it ends and its label, or null. A straight scan, no backtracking.
+const linkAt = (text: string, open: number): { end: number; label: string } | null => {
+  const close = text.indexOf("]", open + 1);
+  if (close < 0 || text[close + 1] !== "(") return null;
+  let i = close + 2;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === "(") {
+      i++;
+      while (i < text.length && !"()".includes(text[i]) && !blank(text[i])) i++;
+      if (text[i] !== ")") return null;
+      i++;
+    } else if (c === ")" || blank(c)) break;
+    else i++;
+  }
+  if (blank(text[i] ?? "x")) {
+    let j = i;
+    while (j < text.length && blank(text[j])) j++;
+    if (text[j] !== '"') return null;
+    const shut = text.indexOf('"', j + 1);
+    if (shut < 0) return null;
+    i = shut + 1;
+  }
+  if (text[i] !== ")") return null;
+  return { end: i + 1, label: text.slice(open + 1, close) };
+};
+
+// A link or an image reads as its title.
+const unlinked = (block: string): string => {
+  let out = "";
+  let i = 0;
+  while (i < block.length) {
+    const open = block[i] === "!" && block[i + 1] === "[" ? i + 1 : i;
+    const found = block[open] === "[" ? linkAt(block, open) : null;
+    if (found) {
+      out += found.label;
+      i = found.end;
+    } else out += block[i++];
+  }
+  return out;
+};
+
 // Until the core has drawn it, or if it cannot, the note still reads as the words it is, a link as its title.
 const plain = (text: string): string =>
   text
     .split(/\n{2,}/)
-    .map((block) =>
-      block.replace(/!?\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"]*")?\)/g, "$1"),
-    )
+    .map(unlinked)
     .map((block) => block.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`))
     .map((block) => `<p>${block.replace(/\n/g, "<br>")}</p>`)
     .join("");
