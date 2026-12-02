@@ -65,7 +65,9 @@ Después, en la barra lateral, Agentes tiene **Global**, que guarda lo de todos 
 
 ## Una regla: en Tisty y en `CLAUDE.md`
 
-Tu `CLAUDE.md` entra a Agentes como un documento. Arriba lleva sus propiedades; la línea `agent:` dice para quién es, qué es y dónde va: `nivel/tipo/nombre`, y una marca más, `on-` y el código de tu equipo, que pone Tisty. La carpeta y la línea tienen que estar de acuerdo; si no, ningún equipo lo escribe y la ficha ofrece **Según su carpeta**. Un nivel que este Tisty no conoce, como uno que escribió un Tisty más nuevo, tampoco se escribe en ningún lado, y la ficha lo dice.
+Tu `CLAUDE.md` entra a Agentes como un documento. Arriba lleva sus propiedades; la línea `agent:` dice para quién es, qué es y dónde va: `nivel/tipo/nombre`, y una marca más, `on-` y el código de tu equipo, que pone Tisty. La carpeta y la línea tienen que estar de acuerdo; si no, ningún equipo lo escribe y la ficha ofrece **Según su carpeta**.
+
+Si el nivel es uno que este Tisty no conoce, por ejemplo porque lo escribió un Tisty más nuevo, tampoco se escribe en ningún equipo, y la ficha te lo dice.
 
 ```markdown title="El documento en Tisty, en Agentes / Casa / Claude"
 ---
@@ -143,9 +145,20 @@ gh pr create --fill
 ```
 ````
 
-Tisty escribe la skill en `~/.claude/skills/pr/`. En la barra lateral, la skill es **una sola fila**, **pr**, con **3 archivos** a la derecha: un clic la abre y muestra `SKILL.md`, `scripts/abrir-pr.sh` y el resto. Una skill de **Global** se escribe para todos: una sola copia en `~/.agents/skills/`, que leen Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y otra en `~/.claude/skills/`, porque Claude Code no lee esa carpeta. Una copia que un Tisty anterior escribió en `~/.cursor/skills/` se va sola, con respaldo, mientras siga como Tisty la escribió; si la cambiaste, Tisty te pregunta. Una skill de Codex o de DeepSeek Harness también va a `~/.agents/skills/`, así que se escribe siempre que haya en este equipo un agente que lea esa carpeta, aunque no esté Codex; la misma skill como de los dos aparece una vez en la lista y se trae una vez.
+Tisty escribe la skill en `~/.claude/skills/pr/`. En la barra lateral, la skill es **una sola fila**, **pr**, con **3 archivos** a la derecha: un clic la abre y muestra `SKILL.md`, `scripts/abrir-pr.sh` y el resto. Una skill de **Global** se escribe para todos: una sola copia en `~/.agents/skills/`, que leen Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y otra en `~/.claude/skills/`, porque Claude Code no lee esa carpeta. Una copia que un Tisty anterior escribió en `~/.cursor/skills/` se va sola, con respaldo, mientras siga como Tisty la escribió; si la cambiaste, Tisty te pregunta.
 
-**Las skills de Tisty.** Tisty trae ocho skills propias, `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`, `tisty-daily`, `tisty-handoff` y `tisty-consolidate`, que no son documentos de Agentes: viven dentro de la app y se encienden con su propio sí, en **Configuración › Agentes › Conectados**, aunque nunca abras esta carpeta. En **Agentes › Global**, después de tus reglas, skills y hooks, van aparte en **De Tisty**, en una sola fila, **Skills y hooks**, con un punto que dice cómo están, que abre la misma ficha; aparece solo si este equipo tiene algún agente, si las skills están encendidas o si quedan copias suyas. **Traer** no las trae: sus copias salen como **propio de Tisty**. Una skill tuya con el mismo nombre deja fuera la de Tisty, y la pausa de un agente no las alcanza. Nunca se eliminan. Lo cuenta [Paso a paso con tu agente de IA](tisty:agent).
+Una skill de Codex o de DeepSeek Harness también va a `~/.agents/skills/`. Por eso se escribe siempre que este equipo tenga un agente que lea esa carpeta, aunque no tenga Codex. Si la misma skill está como de los dos, aparece una sola vez en la lista y se trae una sola vez.
+
+**Las skills de Tisty.** Tisty trae ocho skills propias: `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`, `tisty-daily`, `tisty-handoff` y `tisty-consolidate`. No son documentos de Agentes:
+
+- Viven dentro de la app y se encienden con su propio sí, en **Configuración › Agentes › Conectados**, aunque nunca abras esta carpeta.
+- En **Agentes › Global** van aparte, después de tus reglas, skills y hooks, en **De Tisty**. Ahí tienen una sola fila, **Skills y hooks**, con un punto que dice cómo están, y abre la misma ficha.
+- Esa fila aparece solo si este equipo tiene algún agente, si las skills están encendidas o si quedan copias suyas.
+- **Traer** no las trae: sus copias salen como **propio de Tisty**.
+- Una skill tuya con el mismo nombre deja fuera la de Tisty.
+- Pausar un agente no las alcanza, y nunca se eliminan.
+
+Lo cuenta [Paso a paso con tu agente de IA](tisty:agent).
 
 ## Gemini y la línea `@tisty-rules.md`
 

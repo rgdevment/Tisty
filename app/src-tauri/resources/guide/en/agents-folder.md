@@ -65,7 +65,9 @@ Afterwards, in the sidebar, Agents has **Global**, which keeps what is for all y
 
 ## A rule: in Tisty and in `CLAUDE.md`
 
-Your `CLAUDE.md` comes into Agents as a document. At the top it carries its properties; the `agent:` line says who it is for, what it is and where it goes: `level/kind/name`, plus one more mark, `on-` and your computer's code, which Tisty puts there. The folder and the line must agree; if they do not, no computer writes it and the card offers **Go by its folder**. A level this Tisty does not know, such as one a newer Tisty wrote, is written nowhere either, and the card says so.
+Your `CLAUDE.md` comes into Agents as a document. At the top it carries its properties; the `agent:` line says who it is for, what it is and where it goes: `level/kind/name`, plus one more mark, `on-` and your computer's code, which Tisty puts there. The folder and the line must agree; if they do not, no computer writes it and the card offers **Go by its folder**.
+
+If the level is one this Tisty does not know, for example because a newer Tisty wrote it, it is not written on any computer either, and the card tells you so.
 
 ```markdown title="The document in Tisty, in Agents / Home / Claude"
 ---
@@ -143,9 +145,20 @@ gh pr create --fill
 ```
 ````
 
-Tisty writes the skill to `~/.claude/skills/pr/`. In the sidebar, the skill is **one single row**, **pr**, with **3 files** on the right: a click opens it and shows `SKILL.md`, `scripts/open-pr.sh` and the rest. A **Global** skill is written for all: one single copy to `~/.agents/skills/`, which Codex, Copilot, Gemini, DeepSeek Harness and Cursor read, and another to `~/.claude/skills/`, since Claude Code does not read that folder. A copy an earlier Tisty wrote to `~/.cursor/skills/` goes by itself, with a backup, while it is still as Tisty wrote it; if you changed it, Tisty asks you. A skill of Codex or of DeepSeek Harness also goes to `~/.agents/skills/`, so it is written whenever an agent that reads that folder is on this computer, even without Codex; the same skill as both shows once in the list and comes in once.
+Tisty writes the skill to `~/.claude/skills/pr/`. In the sidebar, the skill is **one single row**, **pr**, with **3 files** on the right: a click opens it and shows `SKILL.md`, `scripts/open-pr.sh` and the rest. A **Global** skill is written for all: one single copy to `~/.agents/skills/`, which Codex, Copilot, Gemini, DeepSeek Harness and Cursor read, and another to `~/.claude/skills/`, since Claude Code does not read that folder. A copy an earlier Tisty wrote to `~/.cursor/skills/` goes by itself, with a backup, while it is still as Tisty wrote it; if you changed it, Tisty asks you.
 
-**Tisty's skills.** Tisty brings eight skills of its own, `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`, `tisty-daily`, `tisty-handoff` and `tisty-consolidate`, which are not Agents documents: they live inside the app and are turned on with their own yes, in **Settings › Agents › Connected**, even if you never open this folder. In **Agents › Global**, after your own rules, skills and hooks, they sit apart under **From Tisty**, in one row, **Skills and hooks**, with a dot for how they stand, which opens the same card; it shows only if this computer has some agent, if the skills are on, or if copies of them remain. **Bring** does not bring them: their copies show as **Tisty's own**. A skill of yours with the same name leaves Tisty's out, and pausing an agent does not reach them. They are never deleted. [Step by step with your AI agent](tisty:agent) tells it.
+A skill of Codex or of DeepSeek Harness also goes to `~/.agents/skills/`. So it is written whenever this computer has an agent that reads that folder, even without Codex. If the same skill is there as both, it shows only once in the list and comes in only once.
+
+**Tisty's skills.** Tisty brings eight skills of its own: `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`, `tisty-daily`, `tisty-handoff` and `tisty-consolidate`. They are not Agents documents:
+
+- They live inside the app and are turned on with their own yes, in **Settings › Agents › Connected**, even if you never open this folder.
+- In **Agents › Global** they sit apart, after your own rules, skills and hooks, under **From Tisty**. There they have one row, **Skills and hooks**, with a dot for how they stand, and it opens the same card.
+- That row shows only if this computer has some agent, if the skills are on, or if copies of them remain.
+- **Bring** does not bring them: their copies show as **Tisty's own**.
+- A skill of yours with the same name leaves Tisty's out.
+- Pausing an agent does not reach them, and they are never deleted.
+
+[Step by step with your AI agent](tisty:agent) tells it.
 
 ## Gemini and the `@tisty-rules.md` line
 

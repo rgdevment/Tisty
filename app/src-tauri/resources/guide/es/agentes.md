@@ -1,6 +1,14 @@
 # Paso a paso con tu agente de IA
 
-Esta hoja es una página de la guía. Cuenta cómo trabajar con un agente de IA en Tisty: cómo conectarlo, cómo darle o quitarle la voz, cómo hacer que no se le olvide anotar, cómo pasar el trabajo entre agentes y equipos, qué le enseñan las skills de Tisty, qué puede hacer y qué no, y cómo pedirle las cosas.
+Esta hoja es una página de la guía. Cuenta cómo trabajar con un agente de IA en Tisty:
+
+- cómo conectarlo;
+- cómo darle o quitarle la voz;
+- cómo hacer que no se le olvide anotar;
+- cómo pasar el trabajo entre agentes y equipos;
+- qué le enseñan las skills de Tisty;
+- qué puede hacer y qué no;
+- cómo pedirle las cosas.
 
 ## Conectarlo
 
@@ -17,7 +25,12 @@ Esta hoja es una página de la guía. Cuenta cómo trabajar con un agente de IA 
 
 **Conectar los 3 detectados**, con los que haya, conecta de una vez todos los que esperan. Si el tuyo no aparece, el buscador bajo la lista lo encuentra entre los que Tisty conoce.
 
-Al conectar un agente que los recibe, como Claude Code, Codex, Cursor, Qwen Code u OpenCode, sus hooks y las skills de Tisty, que cuenta esta página más abajo, van incluidos y quedan encendidos: Tisty te muestra antes los archivos, con una casilla para dejar fuera cada uno. Lo que desmarcas queda apagado, con su interruptor bajo la fila del agente. Codex corre los hooks solo después de que los apruebes en él con `/hooks`, y su fila te lo recuerda. En Factory Droid, Tisty no agrega hooks mientras dejarían sin efecto hooks tuyos, y la fila dice qué mover.
+Al conectar un agente, Tisty le pone también sus hooks y las skills de Tisty, si ese agente los usa, como Claude Code, Codex, Cursor, Qwen Code u OpenCode. Quedan encendidos, y esta página los cuenta más abajo.
+
+- Antes de escribir nada, Tisty te muestra los archivos, con una casilla para dejar fuera cada uno.
+- Lo que desmarcas queda apagado, con su interruptor bajo la fila del agente.
+- Codex corre los hooks solo después de que los apruebes en él con `/hooks`. Su fila te lo recuerda.
+- En Factory Droid, Tisty no agrega hooks si con eso dejaría sin efecto hooks tuyos. La fila te dice qué mover.
 
 Después, cierra el agente del todo y ábrelo de nuevo: lee su configuración al abrirse. Si prefieres hacerlo a mano, con un plugin o dentro de WSL, cada forma está en [agentes y MCP](https://www.tisty.app/es/ayuda/agentes-y-mcp/).
 
@@ -32,54 +45,108 @@ Nada escucha hasta que conectas uno: el agente arranca Tisty cuando lo necesita,
 
 ## Que no se le olvide anotar
 
-Un agente concentrado en el código se olvida de Tisty. Hay dos ayudas, y las dos se apagan en **Configuración › Agentes › Puerta**:
+Un agente concentrado en el código se olvida de Tisty. Hay dos ayudas, y las dos se apagan en **Configuración › Agentes › Puerta**.
 
-- **Pedirle que deje su tarea al día**: si sigue trabajando y la tarea que abrió lleva diez minutos sin una palabra suya, o mientras escribe otras tres cosas, la siguiente respuesta de Tisty le pide una vez que marque lo que hizo y, si terminó, que lo diga con la prueba. Llega a todos los agentes, aunque solo cuando llaman a Tisty.
-- **Los hooks**: en Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop y OpenCode, los hooks de Tisty llegan con el agente al conectarlo, y, en uno conectado antes, el interruptor de **Hooks**, al abrir su fila, te dice qué archivo va a escribir y los pone ahí. Desde su próxima sesión, y mientras la puerta esté abierta, cada una empieza con las últimas tareas abiertas en que escribió cualquiera de tus agentes, en este equipo o en otro que ya sincronizó, quién escribió cada una y dónde, cómo está git en la carpeta de la sesión, lo que se movió y lo que apremia, aunque el agente no llame a Tisty; y si un turno editó archivos sin escribir nada en Tisty, se lo devuelve una vez para que marque lo terminado. También se lo devuelve una vez cuando un turno dejó todos los pasos de su tarea marcados sin decirla hecha, nunca en una tarea tuya; y después de un `git push`, un `gh pr create` o un `gh pr merge` le pregunta si terminó un paso o la tarea: en Claude Code, Devin Desktop y OpenCode al momento, en los demás al terminar el turno. OpenCode los recibe como un plugin propio, `~/.config/opencode/plugins/tisty.js`. Los que dejó intactos una versión anterior se ponen al día al abrir Tisty. El mismo interruptor los saca de ese agente, y **Recordarle al empezar y al terminar cada turno** los pausa sin quitarlos.
+**Pedirle que deje su tarea al día.** Llega a todos los agentes, aunque solo cuando llaman a Tisty.
+
+- Si el agente sigue trabajando y la tarea que abrió lleva diez minutos sin una palabra suya, o mientras escribe otras tres cosas, la siguiente respuesta de Tisty le pide una vez que marque lo que hizo.
+- Si terminó, le pide que lo diga, con la prueba.
+
+**Los hooks.** Hacen que Tisty le hable a tu agente en ciertos momentos, aunque el agente nunca lo llame. Los corren Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop y OpenCode. Desde su próxima sesión, y mientras la puerta esté abierta:
+
+- Al empezar cada sesión, el agente recibe:
+  - las últimas tareas abiertas en que escribió cualquiera de tus agentes, en este equipo o en otro que ya sincronizó, con quién escribió cada una y dónde;
+  - cómo está git en la carpeta de la sesión;
+  - lo que se movió y lo que apremia.
+- Si un turno editó archivos sin anotar nada en Tisty, le devuelven el turno una vez para que marque lo que terminó.
+- Si un turno dejó marcados todos los pasos de su tarea sin decir que la terminó, también se lo devuelven una vez. Nunca pasa con una tarea tuya.
+- Después de un `git push`, un `gh pr create` o un `gh pr merge`, le preguntan si terminó un paso o la tarea. En Claude Code, Devin Desktop y OpenCode, al momento; en los demás, al terminar el turno.
+
+Para ponerlos, quitarlos o pausarlos:
+
+- Llegan con el agente al conectarlo.
+- En un agente que conectaste antes, abre su fila: el interruptor de **Hooks** te dice qué archivo va a escribir y los pone ahí. Ese mismo interruptor los saca.
+- **Recordarle al empezar y al terminar cada turno** los pausa sin quitarlos.
+- OpenCode los recibe como un plugin propio, `~/.config/opencode/plugins/tisty.js`.
+- Los que dejó una versión anterior de Tisty, si no los cambiaste, se ponen al día al abrir Tisty.
 
 **Relevo entre tus equipos.** Sirve para cuando empiezas un proyecto en un equipo y sigues en otro: el agente del segundo equipo sabe cómo quedó git en el primero.
 
 - Viene apagado. Lo enciendes en **Configuración › Agentes › Puerta**, en cada equipo donde lo quieras usar.
-- Encendido, mientras trabaja un agente, Tisty anota en este equipo en qué rama quedó y su último commit, cuántos archivos quedaron sin commitear, cuántos commits faltan por subir, en qué tarea trabajaba y si su último turno terminó. Lo guarda 14 días.
-- Nada sale de este equipo sin tu permiso. Cada proyecto nuevo aparece en esa fila con dos botones: **Enviar a mis otros equipos** o **No enviar**. También puedes dejar fuera de una vez todos los proyectos de un dueño, por ejemplo `github.com/acme`.
+- Encendido, mientras trabaja un agente, Tisty anota en este equipo:
+  - en qué rama quedó y su último commit;
+  - cuántos archivos quedaron sin commitear y cuántos commits faltan por subir;
+  - en qué tarea trabajaba y si su último turno terminó o quedó cortado.
+
+  Lo guarda 14 días.
+- Nada sale de este equipo sin tu permiso. Cada proyecto nuevo aparece en esa misma fila con dos botones: **Enviar a mis otros equipos** o **No enviar**. También puedes dejar fuera de una vez todos los proyectos de un dueño, por ejemplo `github.com/acme`.
 - Lo que apruebas viaja con tu sincronización. Cuando un agente abre ese proyecto en otro de tus equipos, con el relevo encendido allí también, ve cómo quedó en este y si ya tiene el último commit. Si todo está al día, no le dice nada.
 - Nunca viajan rutas de archivos ni nombres de proyectos: solo nombres de rama, cifras, horas, el nombre del agente y el número de la tarea.
 - **Ver lo guardado** te muestra todo lo anotado, de aquí y de tus otros equipos.
-- Al apagarlo se borra lo de este equipo. **Borrar en todos mis equipos** lo borra en cada uno la próxima vez que sincronice.
+- Para borrarlo:
+  - al apagarlo se borra lo de este equipo, y tus otros equipos dejan de verlo cuando sincronizan;
+  - **Borrar en todos mis equipos** lo borra en cada uno la próxima vez que sincronice. Un equipo apagado lo borra cuando vuelve a usarse.
 - Tu nube puede guardar versiones anteriores de los archivos aunque se borren. Eso depende de ella, no de Tisty. Más en [privacidad](https://www.tisty.app/es/ayuda/privacidad/).
 
 ## Que sepa cómo trabajar: las skills de Tisty
 
-Tisty trae ocho skills que le enseñan a tu agente a trabajar con él. No hace falta aprender comandos: tu agente las usa cuando le hablas con tus palabras, salvo `tisty-consolidate`, que llamas por su nombre.
+Tisty trae ocho skills que le enseñan a tu agente a trabajar con él. No hay comandos que aprender: le hablas con tus palabras y tu agente sabe qué hacer. La excepción es `tisty-consolidate`, que llamas por su nombre.
 
-| Skill | Qué le enseña | Pídele a tu agente |
+| Skill | Qué hace | Pídele a tu agente |
 | --- | --- | --- |
-| `tisty-idea` | Guardar una idea cuando lo pides, como un nombre corto en Ideas que la trae de vuelta; el detalle espera a su definición | «Guarda esta idea» |
-| `tisty-define` | Entrevistarte sobre lo que quieres definir, una pregunta a la vez con su recomendación, primero las ramas importantes; al cerrar deja un documento de definición legible y el plan armado con lo que decidiste | «Entrevístame sobre esto» |
-| `tisty-task` | Convertir un proyecto definido en su documento de diseño y una tarea con sus partes, cada uno nombrando al otro; sobre una definición que ya tiene plan, sigue desde ese plan | «Construyámoslo» |
-| `tisty-bug` | Registrar un bug cuando lo pides como una tarea bien formada, con qué falla y cómo verlo; cuando bloquea una tarea, el estado de esa tarea lo dice. Nunca lo arregla | «Registra este bug» |
-| `tisty-report` | Dejar lo auditado o investigado como un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
-| `tisty-daily` | Lo que hiciste hoy, en pocas líneas por lista, o como pidas, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que pidas el diario | «¿Qué hice hoy?» |
-| `tisty-handoff` | Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
-| `tisty-consolidate` | Ordenar un documento: primero un diagnóstico, y nada se borra. Solo cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
+| `tisty-idea` | Guarda una idea cuando se lo pides, con un nombre corto en Ideas que te la recuerda. El detalle espera a que la definas | «Guarda esta idea» |
+| `tisty-define` | Te entrevista sobre lo que quieres definir: una pregunta a la vez, con su recomendación, y primero lo importante. Al cerrar deja un documento claro con la definición y el plan que sale de lo que decidiste | «Entrevístame sobre esto» |
+| `tisty-task` | Convierte un proyecto ya definido en su documento de diseño y una tarea con sus partes, cada uno enlazado al otro. Si la definición ya tiene plan, sigue desde ese plan | «Construyámoslo» |
+| `tisty-bug` | Registra un bug cuando se lo pides, como una tarea con qué falla y cómo verlo. Si bloquea otra tarea, el estado de esa tarea lo dice. Nunca lo arregla | «Registra este bug» |
+| `tisty-report` | Deja lo que se auditó o investigó en un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
+| `tisty-daily` | Te cuenta lo que hiciste hoy en pocas líneas por lista, o como le pidas, a partir de Tisty y de las sesiones de hoy de tu agente. Solo lee, salvo que le pidas anotarlo en tu diario | «¿Qué hice hoy?» |
+| `tisty-handoff` | Deja el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
+| `tisty-consolidate` | Ordena un documento: primero te da un diagnóstico, y no borra nada. Solo actúa cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
 
-Cada una lee la conversación entera antes de escribir y guarda lo que importa con tus palabras: qué se decidió y por qué, qué se descartó, qué sigue abierto, el error exacto o la evidencia tal como apareció. Lo que nadie dijo, lo pregunta en vez de inventarlo. `tisty-define` pregunta antes de crear una carpeta para la definición, y `tisty-daily` lee de sus sesiones de hoy solo tus mensajes y sus respuestas finales, filtrados y con un tope.
+Todas leen la conversación entera antes de escribir, y guardan lo que importa con tus palabras:
 
-Llegan con el sí que conecta un agente. En **Configuración › Agentes › Conectados**, **Cambiar**, en **Skills**, al abrir la fila de un agente, abre su ficha, que dice dónde van en este equipo y qué lee Tisty para escribirlas, y **Encender en este equipo** es su sí. Tienen su propio sí y no necesitan la carpeta Agentes: llegan a `~/.claude/skills`, para Claude Code; a `~/.agents/skills`, la carpeta del estándar Agent Skills que comparten Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y que también leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf y Devin Desktop; y a la carpeta `skills` de Kiro, Cline y Antigravity.
+- qué se decidió y por qué;
+- qué se descartó;
+- qué sigue abierto;
+- el error exacto o la evidencia, tal como apareció.
 
-- **Se actualizan solas** con cada versión de Tisty, y nunca pisan una skill tuya con el mismo nombre ni una copia que cambiaste.
-- **Valen solo en este equipo**: en otro lo decides allá. La pausa de Agentes no las alcanza: tienen su propio interruptor.
-- **En una distro de WSL**, Configuración › Agentes › Conectados muestra «Ubuntu · WSL» con **Reglas y skills de Agentes** y **Skills de Tisty**, cada una con su propio sí ahí. Tisty solo escribe en ella, en LF, nunca sus hooks ni la memoria de los agentes, y nada vuelve desde ella; una distro detenida espera a que esté en marcha. Tus propios hooks, más abajo, se registran en ella con su propio sí.
-- **Apagar en este equipo** las saca de las carpetas de tus agentes, con respaldo, sin eliminarlas: siguen en Tisty, listas para encenderlas otra vez.
-- **Con el plugin de Tisty** en Claude Code, el plugin ya trae los hooks: su fila dice **Los trae el plugin de Tisty**. Las skills son de Tisty, que las escribe ahí igual.
+Lo que nadie dijo, lo preguntan en vez de inventarlo. `tisty-define` pregunta antes de crear una carpeta para la definición. `tisty-daily` lee de las sesiones de hoy solo tus mensajes y las respuestas finales del agente, filtrados y con un límite.
 
-**Un ejemplo.** Yisset conecta Claude Code y deja marcados sus hooks y las skills. Al otro día el hook le entrega al agente sus tareas abiertas: pide `workspace_catch_up`, abre la tarea en que estaba, «Exportar el reporte mensual a CSV», y sigue desde su **Estado**. Antes de irse, «Deja esto listo para el próximo agente» deja los pasos marcados, el estado al día y una nota con lo que descartó. Eso queda en la tarea: otro día, en Codex, nombra la tarea por su título y Codex lee ahí mismo el estado y la nota. Y si el plan se agota a mitad de un turno, Codex, abierto en la misma carpeta, ya recibe esa tarea, qué agente la escribió, cómo está git ahí y si su estado es más viejo que las últimas ediciones. Los commits sin subir de otro equipo no se ven, salvo que ese proyecto viaje con el relevo entre tus equipos, más arriba: entonces recibe cuántos son.
+**Cómo encenderlas.** Llegan con el sí que conecta un agente. Para revisarlas o encenderlas después:
 
-**Cambiar de agente a mitad de la tarea.** Cuando un agente se queda sin plan a medio camino, o te pasas a otra cuenta u otro equipo, **Hoy** muestra la tarjeta **Continúa aquí**. Tiene hasta tres tareas abiertas: las últimas en que escribieron tus agentes, en cualquiera de tus equipos. Cada una dice quién escribió, dónde, cuánto avanzó y cuál es su siguiente paso.
+1. En **Configuración › Agentes › Conectados**, abre la fila de un agente.
+2. En **Skills**, presiona **Cambiar**. Se abre su ficha, que dice dónde van en este equipo y qué lee Tisty para escribirlas.
+3. **Encender en este equipo** es su sí.
 
+Tienen su propio sí y no necesitan la [carpeta Agentes](tisty:agents). Tisty las escribe en la carpeta de skills de tus agentes:
+
+- `~/.claude/skills`, para Claude Code;
+- `~/.agents/skills`, la carpeta del estándar Agent Skills. La comparten Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y también la leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf y Devin Desktop;
+- la carpeta `skills` de Kiro, Cline y Antigravity.
+
+Algunas cosas que conviene saber:
+
+- **Se actualizan solas** con cada versión de Tisty. Nunca pisan una skill tuya con el mismo nombre ni una copia que cambiaste.
+- **Valen solo en este equipo.** En otro equipo lo decides allá. Si pausas Agentes, las skills siguen: tienen su propio interruptor.
+- **En WSL**, cada distro aparece en **Configuración › Agentes › Conectados**, por ejemplo «Ubuntu · WSL», con **Reglas y skills de Agentes** y **Skills de Tisty**, cada una con su propio sí. Tisty solo escribe hacia la distro y no trae nada de vuelta. Nunca toca sus hooks ni la memoria de los agentes. Si la distro está detenida, espera a que arranque. Tus propios hooks, más abajo, se registran en ella con su propio sí.
+- **Apagar en este equipo** las saca de las carpetas de tus agentes, con un respaldo. No se eliminan: siguen en Tisty, listas para encenderlas otra vez.
+- **Con el plugin de Tisty** en Claude Code, los hooks ya vienen en el plugin, y su fila dice **Los trae el plugin de Tisty**. Las skills, en cambio, las escribe Tisty igual.
+
+**Un ejemplo.** Yisset conecta Claude Code y deja marcados sus hooks y las skills.
+
+- Al otro día, al empezar la sesión, el agente recibe sus tareas abiertas. Abre la que estaba haciendo, «Exportar el reporte mensual a CSV», y sigue desde su **Estado**.
+- Antes de irse, Yisset le dice «Deja esto listo para el próximo agente». El agente marca los pasos, pone el estado al día y deja una nota con lo que descartó.
+- Eso queda en la tarea. Otro día, en Codex, Yisset nombra la tarea por su título, y Codex lee ahí mismo el estado y la nota.
+- Si el plan se agota a mitad de un turno, Yisset abre Codex en la misma carpeta. Codex ya recibe esa tarea, qué agente la escribió, cómo está git ahí y si su estado es más viejo que las últimas ediciones.
+- Los commits sin subir de otro equipo no se ven, salvo que ese proyecto viaje con el relevo entre tus equipos, más arriba. Entonces Codex sabe cuántos son.
+
+**Cambiar de agente a mitad de una tarea.** Cuando un agente se queda sin plan a medio camino, o te cambias de cuenta o de equipo, **Hoy** muestra la tarjeta **Continúa aquí**.
+
+- Trae hasta tres tareas abiertas: las últimas en que escribieron tus agentes, en cualquiera de tus equipos.
+- Cada una dice quién escribió, dónde, cuánto avanzó y cuál es su siguiente paso.
 - **Copiar para otro agente** deja en tu portapapeles dónde quedó esa tarea. Puedes pegarla en cualquier agente, aunque no tenga Tisty.
 - **Pasar el relevo** sincroniza al momento, para que tu otro equipo la vea, y te recuerda revisar `git status`. Tisty nunca ejecuta git.
-- En un equipo donde aún no hay un agente conectado, **Conectar y continuar** te lleva a **Configuración › Agentes** para conectar uno, como al comienzo de esta página.
+- En un equipo donde aún no hay un agente conectado, **Conectar y continuar** te lleva a **Configuración › Agentes** para conectar uno.
 
 Todo, caso por caso y con las llamadas del agente, está en [hooks y skills](https://www.tisty.app/es/ayuda/hooks-y-skills/).
 
@@ -89,10 +156,18 @@ Además de los de Tisty, puedes escribir los tuyos: un script que tu agente corr
 
 1. En la barra lateral, **Agentes › Global › Hooks**, presiona **+**. Le das un nombre, el tipo de script (`.ps1`, `.sh`, `.py` o `.js`), el momento (al empezar una sesión, al enviar un mensaje, antes o después de una herramienta, al terminar un turno), las herramientas y los agentes. Nace como **Solo este equipo**.
 2. Escribe el script en su página, como cualquier documento.
-3. **Registrar** te muestra el script entero y los archivos que va a tocar, y con **Sí, registrar** lo pone en cada agente elegido. Es un sí por hook y por equipo, y cualquier cambio en su texto vuelve a preguntarlo, en cada equipo. Cada distro de WSL tiene su propia fila bajo el hook, con su propio sí, y ahí el script corre dentro de la distro, con su Linux.
+3. **Registrar** te muestra el script entero y los archivos que va a tocar, y **Sí, registrar** lo pone en cada agente elegido.
+   - Es un sí por hook y por equipo. Si cambias su texto, vuelve a preguntarlo, en cada equipo.
+   - Cada distro de WSL tiene su propia fila bajo el hook, con su propio sí. Ahí el script corre dentro de la distro, con su Linux.
 4. **Verificar** dice, agente por agente, si está en su archivo y si corre este Tisty. **Probarlo una vez** corre el script de verdad, con una muestra de lo que mandaría el agente, y te dice cómo terminó.
 
-El script recibe lo que manda el agente, más `TISTY_HOOK_EVENT` y `TISTY_HOOK_AGENT`. Si termina con 0, deja pasar; si termina con 2 antes de una herramienta, la detiene y el agente lee lo que escribió en stderr; si termina con 2 al terminar un turno, le devuelve el turno una vez con eso mismo, nunca dos seguidas. Con la puerta cerrada, no corre. Ningún agente crea ni cambia un hook: solo tú, en Tisty. OpenCode corre solo los hooks de Tisty, así que los tuyos no se ofrecen ahí.
+El script recibe lo que manda el agente, más `TISTY_HOOK_EVENT` y `TISTY_HOOK_AGENT`. Lo que pasa depende de cómo termina:
+
+- con 0, deja pasar;
+- con 2 antes de una herramienta, la detiene, y el agente lee lo que el script escribió en stderr;
+- con 2 al terminar un turno, le devuelve el turno una vez con ese mismo texto, nunca dos veces seguidas.
+
+Con la puerta cerrada, no corre. Solo tú creas o cambias un hook, en Tisty; ningún agente puede. OpenCode corre solo los hooks de Tisty, así que los tuyos no se ofrecen ahí.
 
 ## Lo que lee: Brainsty
 
@@ -131,7 +206,7 @@ Para cerrar y borrar no hay herramienta: no es que esté escondida, es que no ex
 
 ## Cómo pedírselo
 
-Háblale como a una persona: «anota esto como tarea para el viernes», «guarda esta decisión en el documento del proyecto», «¿cómo lo resolvimos la otra vez?». Además, Tisty le entrega ocho pedidos listos que tu agente muestra como comandos, y `consolidate`, el nombre viejo de `tidy`, que hace lo mismo; en Claude Code están en el menú de `/`:
+Háblale como a una persona: «anota esto como tarea para el viernes», «guarda esta decisión en el documento del proyecto», «¿cómo lo resolvimos la otra vez?». Además, Tisty le entrega ocho pedidos listos, que tu agente muestra como comandos; en Claude Code están en el menú de `/`. `consolidate`, el nombre viejo de `tidy`, sigue funcionando igual.
 
 | Pedido | Qué hace |
 | --- | --- |
@@ -144,9 +219,20 @@ Háblale como a una persona: «anota esto como tarea para el viernes», «guarda
 | `sort_ideas` | Ordena las ideas que esperan, sin cambiar nada hasta que lo digas |
 | `tidy` | Revisa lo que guarda Tisty, una carpeta, una lista o un tema a la vez, y propone arreglos: resúmenes viejos, enlaces que no llevan a ninguna parte, documentos repetidos y estados que quedaron atrás. Hace solo lo que apruebas y nunca borra |
 
-Cada uno acepta una palabra detrás. `/mcp__tisty__tidy Cocina` revisa solo la carpeta Cocina: tu agente te muestra lo que encontró, numerado y con el arreglo que haría; contestas «1 y 2» y hace solo esos dos. Lo viejo nunca se borra: queda marcado, y lo borras tú. Una pasada entera, llamada por llamada, está en [agentes y MCP](https://www.tisty.app/es/ayuda/agentes-y-mcp/).
+Cada uno acepta una palabra detrás. Por ejemplo, `/mcp__tisty__tidy Cocina` revisa solo la carpeta Cocina:
 
-Con las skills de Tisty encendidas, el comando no hace falta: al empezar una sesión, el hook le entrega a tu agente sus tareas abiertas y este empieza con `workspace_catch_up`, que es lo que hace `pick_up`, y «Deja esto listo para el próximo agente» hace lo de `leave_off`. Para ordenar lo que guardas, escribe el pedido `tidy`.
+- tu agente te muestra lo que encontró, numerado y con el arreglo que haría;
+- contestas «1 y 2», y hace solo esos dos;
+- lo viejo nunca se borra: queda marcado, y lo borras tú.
+
+Una pasada entera, llamada por llamada, está en [agentes y MCP](https://www.tisty.app/es/ayuda/agentes-y-mcp/).
+
+Con las skills y los hooks de Tisty encendidos, casi no necesitas los comandos:
+
+- al empezar una sesión, tu agente ya recibe sus tareas abiertas y se pone al día, que es lo que hace `pick_up`;
+- «Deja esto listo para el próximo agente» hace lo de `leave_off`.
+
+Para ordenar lo que guardas, sí escribe el pedido `tidy`.
 
 Y con `@` le pasas un documento por su título.
 

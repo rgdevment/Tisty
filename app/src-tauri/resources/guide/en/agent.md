@@ -1,6 +1,14 @@
 # Step by step with your AI agent
 
-This sheet is a page of the guide. It tells you how to work with an AI agent in Tisty: how to connect it, how to let it file work or stop it, how to keep it from forgetting to write things down, how to pass work between agents and computers, what Tisty's skills teach it, what it can do and what it cannot, and how to ask it for things.
+This sheet is a page of the guide. It tells you how to work with an AI agent in Tisty:
+
+- how to connect it;
+- how to let it file work or stop it;
+- how to keep it from forgetting to write things down;
+- how to pass work between agents and computers;
+- what Tisty's skills teach it;
+- what it can do and what it cannot;
+- how to ask it for things.
 
 ## Connecting it
 
@@ -17,7 +25,12 @@ This sheet is a page of the guide. It tells you how to work with an AI agent in 
 
 **Connect the 3 found**, with however many wait, connects every one waiting in one go. If yours is not there, the search under the list finds it among the agents Tisty knows.
 
-When you connect an agent that takes them, such as Claude Code, Codex, Cursor, Qwen Code or OpenCode, its hooks and Tisty's skills, which this page tells further down, come with it and stay on: Tisty shows you the files first, with a tick to leave each one out. What you untick stays off, with its switch under the agent's row. Codex runs the hooks only once you approve them there with `/hooks`, and its row reminds you. In Factory Droid, Tisty adds no hooks while they would leave hooks of yours without effect, and the row says what to move.
+When you connect an agent, Tisty also gives it its hooks and Tisty's skills, if that agent uses them, as Claude Code, Codex, Cursor, Qwen Code and OpenCode do. They stay on, and this page tells them further down.
+
+- Before it writes anything, Tisty shows you the files, with a tick to leave each one out.
+- What you untick stays off, with its switch under the agent's row.
+- Codex runs the hooks only once you approve them there with `/hooks`. Its row reminds you.
+- In Factory Droid, Tisty adds no hooks if that would leave hooks of yours without effect. The row tells you what to move.
 
 Then quit the agent completely and open it again: it reads its settings when it starts. If you would rather do it by hand, with a plugin or inside WSL, every way is in [agents and MCP](https://www.tisty.app/docs/agents-and-mcp/).
 
@@ -32,54 +45,108 @@ Nothing listens until you connect one: the agent starts Tisty when it needs it, 
 
 ## So it does not forget to write things down
 
-An agent deep in code forgets about Tisty. Two things help, and you can turn both off in **Settings › Agents › Door**:
+An agent deep in code forgets about Tisty. Two things help, and you can turn both off in **Settings › Agents › Door**.
 
-- **Ask it to keep its task up to date**: if it keeps working and the task it opened has gone ten minutes without a word from it, or while it writes three other things, Tisty's next answer asks it once to tick what it did and, if it finished, to say so with the proof. It reaches every agent, though only when it calls Tisty.
-- **The hooks**: in Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop and OpenCode, Tisty's hooks come with the agent when you connect it, and, on one connected before, the **Hooks** switch, when you open its row, tells you which file it will write and puts them there. From its next session on, and while the door is open, every session starts with the last open tasks any of your agents wrote in, on this computer or another one that synced, who wrote each one and where, how git stands in the session's folder, what moved and what is pressing, even if the agent never calls Tisty; and if a turn edited files without writing anything in Tisty, it hands the turn back once so it ticks what it finished. It also hands it back once when a turn left every step of its task ticked without saying it done, never on a task of yours; and after a `git push`, a `gh pr create` or a `gh pr merge` it asks whether it finished a step or the task: in Claude Code, Devin Desktop and OpenCode at once, in the others when the turn ends. OpenCode gets them as a plugin of its own, `~/.config/opencode/plugins/tisty.js`. Hooks an older Tisty left untouched are brought up to date when Tisty opens. The same switch takes them out of that agent, and **Remind it when a turn starts and ends** pauses them without taking them out.
+**Ask it to keep its task up to date.** It reaches every agent, though only when it calls Tisty.
+
+- If the agent keeps working and the task it opened has gone ten minutes without a word from it, or while it writes three other things, Tisty's next answer asks it once to tick what it did.
+- If it finished, it asks it to say so, with the proof.
+
+**The hooks.** They let Tisty speak to your agent at certain moments, even if the agent never calls Tisty. Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop and OpenCode run them. From its next session on, and while the door is open:
+
+- When each session starts, the agent gets:
+  - the last open tasks any of your agents wrote in, on this computer or another one that synced, with who wrote each one and where;
+  - how git stands in the session's folder;
+  - what moved and what is pressing.
+- If a turn edited files without writing anything in Tisty, they hand the turn back once so it ticks what it finished.
+- If a turn left every step of its task ticked without saying it is done, they also hand it back once. That never happens on a task of yours.
+- After a `git push`, a `gh pr create` or a `gh pr merge`, they ask whether it finished a step or the task. In Claude Code, Devin Desktop and OpenCode, at once; in the others, when the turn ends.
+
+To add them, take them out or pause them:
+
+- They come with the agent when you connect it.
+- On an agent you connected before, open its row: the **Hooks** switch tells you which file it will write and puts them there. The same switch takes them out.
+- **Remind it when a turn starts and ends** pauses them without taking them out.
+- OpenCode gets them as a plugin of its own, `~/.config/opencode/plugins/tisty.js`.
+- Hooks an older Tisty left, if you did not change them, are brought up to date when Tisty opens.
 
 **Relay between your computers.** It is for when you start a project on one computer and carry on with it on another: the agent on the second computer knows how git was left on the first.
 
 - It comes off. You turn it on in **Settings › Agents › Door**, on each computer where you want it.
-- When on, while an agent works, Tisty notes on this computer which branch it was on and its last commit, how many files were left uncommitted, how many commits are not pushed yet, which task it was working on and whether its last turn ended. It keeps this for 14 days.
-- Nothing leaves this computer without your yes. Each new project shows up in that row with two buttons: **Send to my other computers** or **Don't send**. You can also leave out every project of an owner at once, like `github.com/acme`.
+- When on, while an agent works, Tisty notes on this computer:
+  - which branch it was on and its last commit;
+  - how many files were left uncommitted and how many commits are not pushed yet;
+  - which task it was working on, and whether its last turn ended or was cut.
+
+  It keeps this for 14 days.
+- Nothing leaves this computer without your yes. Each new project shows up in that same row with two buttons: **Send to my other computers** or **Don't send**. You can also leave out every project of an owner at once, like `github.com/acme`.
 - What you send travels with your sync. When an agent opens that project on another of your computers, with the relay on there too, it sees how this one left it and whether that computer already has the last commit. If everything is up to date, it says nothing.
 - File paths and project names never travel: only branch names, figures, times, the agent's name and the task's number.
 - **See what is kept** shows you everything noted, from here and from your other computers.
-- Turning it off deletes what is on this computer. **Delete on all my computers** deletes it on each one the next time it syncs.
+- To delete it:
+  - turning it off deletes what is on this computer, and your other computers stop seeing it when they sync;
+  - **Delete on all my computers** deletes it on each one the next time it syncs. A computer that is off deletes it when it is used again.
 - Your cloud may keep earlier versions of files even after they are deleted. That is up to your cloud, not to Tisty. More in [privacy](https://www.tisty.app/docs/privacy/).
 
 ## So it knows how to work: Tisty's skills
 
-Tisty brings eight skills that teach your agent to work with it. There are no commands to learn: your agent uses them when you talk to it in your own words, except `tisty-consolidate`, which you call by its name.
+Tisty brings eight skills that teach your agent to work with it. There are no commands to learn: you talk to it in your own words and your agent knows what to do. The exception is `tisty-consolidate`, which you call by its name.
 
-| Skill | What it teaches | Ask your agent |
+| Skill | What it does | Ask your agent |
 | --- | --- | --- |
-| `tisty-idea` | Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its definition | “Save this idea” |
-| `tisty-define` | Grilling you on what you want to define, one question at a time with its recommendation, the important branches first; at the close it leaves one readable definition document and the plan made from what you decided | “Grill me on this” |
-| `tisty-task` | Turning a defined project into its design document and a task with its parts, each naming the other; on a definition that has its plan, it goes on from that plan | “Let's build it” |
-| `tisty-bug` | Filing a bug you ask for as a well-formed task, with what fails and how to see it; when it blocks a task, that task's state says so. It never fixes it | “Log this bug” |
-| `tisty-report` | Writing up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
-| `tisty-daily` | What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary | “What did I do today?” |
-| `tisty-handoff` | Leaving work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
-| `tisty-consolidate` | Putting one document back in order: a diagnosis first, and nothing deleted. Only when you name it | “/tisty-consolidate Budget 2027” |
+| `tisty-idea` | Saves an idea when you ask, as a short name on Ideas that brings it back. The detail waits until you define it | “Save this idea” |
+| `tisty-define` | Grills you on what you want to define: one question at a time, with its recommendation, and what matters most first. At the close it leaves a clear document with the definition and the plan that comes from what you decided | “Grill me on this” |
+| `tisty-task` | Turns a defined project into its design document and a task with its parts, each linked to the other. If the definition already has its plan, it goes on from that plan | “Let's build it” |
+| `tisty-bug` | Files a bug when you ask, as a task with what fails and how to see it. If it blocks another task, that task's state says so. It never fixes it | “Log this bug” |
+| `tisty-report` | Writes up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
+| `tisty-daily` | Tells you what you did today in a few lines by list, or as you ask, from Tisty and your agent's sessions of today. It only reads, unless you ask it to note it in your diary | “What did I do today?” |
+| `tisty-handoff` | Leaves work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
+| `tisty-consolidate` | Puts one document back in order: a diagnosis first, and nothing deleted. It acts only when you name it | “/tisty-consolidate Budget 2027” |
 
-Each one reads the whole conversation before it writes, and keeps what matters in your own words: what was decided and why, what was ruled out, what is still open, the exact error or the evidence as it appeared. What nobody said, it asks rather than fills in. `tisty-define` asks before it makes a folder for the definition, and `tisty-daily` reads only your messages and its final answers from its sessions of today, filtered and capped.
+Each one reads the whole conversation before it writes, and keeps what matters in your own words:
 
-They come with the yes that connects an agent. In **Settings › Agents › Connected**, **Change**, on **Skills**, when you open an agent's row, opens their card, which says where they go on this computer and what Tisty reads to write them, and **Turn on here** is their yes. They have their own yes and need no Agents folder: they reach `~/.claude/skills`, for Claude Code; `~/.agents/skills`, the folder of the Agent Skills standard that Codex, Copilot, Gemini, DeepSeek Harness and Cursor share, and that OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf and Devin Desktop read too; and the `skills` folder of Kiro, Cline and Antigravity.
+- what was decided and why;
+- what was ruled out;
+- what is still open;
+- the exact error or the evidence, as it appeared.
 
-- **They update by themselves** with each Tisty version, and never write over a skill of yours with the same name or a copy you changed.
-- **They count only on this computer**: on another one you decide there. Pausing Agents does not reach them: they have their own switch.
-- **In a WSL distro**, Settings › Agents › Connected shows «Ubuntu · WSL» with **Agents' rules and skills** and **Tisty's skills**, each with its own yes there. Tisty only writes into it, in LF, never its hooks or agents' memory, and nothing comes back from it; a stopped distro waits until it runs. Your own hooks, below, are registered in it with a yes of their own.
-- **Turn off on this computer** takes them out of your agents' folders, with a backup, without deleting them: they stay in Tisty, ready to turn on again.
-- **With the Tisty plugin** in Claude Code, the plugin already brings the hooks: their row says **The Tisty plugin brings them**. The skills are Tisty's, which writes them there all the same.
+What nobody said, they ask rather than fill in. `tisty-define` asks before it makes a folder for the definition. `tisty-daily` reads from today's sessions only your messages and the agent's final answers, filtered and capped.
 
-**An example.** Yisset connects Claude Code and leaves its hooks and the skills ticked. The next day the hook hands the agent its open tasks: it asks for `workspace_catch_up`, opens the task it was on, «Export the monthly report to CSV», and carries on from its **State**. Before she goes, “Leave this ready for the next agent” leaves the steps ticked, the state up to date and a note with what it ruled out. That stays on the task: another day, in Codex, name the task by its title and Codex reads the state and the note right there. And if the plan runs out halfway through a turn, Codex, started in the same folder, already gets that task, which agent wrote it, how git stands there and whether its state is older than the last edits. Commits not pushed on another computer do not show, unless that project travels with the relay between your computers, above: then it is told how many.
+**Turning them on.** They come with the yes that connects an agent. To check them or turn them on later:
 
-**Switching agents mid-task.** When an agent runs out of plan halfway, or you move to another account or computer, **Today** shows the **Pick up here** card. It has up to three open tasks: the last ones your agents wrote in, on any of your computers. Each says who wrote, where, how far it got and its next step.
+1. In **Settings › Agents › Connected**, open an agent's row.
+2. On **Skills**, press **Change**. Their card opens, and says where they go on this computer and what Tisty reads to write them.
+3. **Turn on here** is their yes.
 
+They have their own yes and need no [Agents folder](tisty:agents). Tisty writes them into your agents' skills folders:
+
+- `~/.claude/skills`, for Claude Code;
+- `~/.agents/skills`, the folder of the Agent Skills standard. Codex, Copilot, Gemini, DeepSeek Harness and Cursor share it, and OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code, Windsurf and Devin Desktop read it too;
+- the `skills` folder of Kiro, Cline and Antigravity.
+
+A few things worth knowing:
+
+- **They update by themselves** with each Tisty version. They never write over a skill of yours with the same name or a copy you changed.
+- **They count only on this computer.** On another computer you decide there. If you pause Agents, the skills carry on: they have their own switch.
+- **In WSL**, each distro shows in **Settings › Agents › Connected**, such as «Ubuntu · WSL», with **Agents' rules and skills** and **Tisty's skills**, each with its own yes. Tisty only writes into the distro and brings nothing back. It never touches its hooks or agents' memory. If the distro is stopped, it waits until it runs. Your own hooks, below, are registered in it with a yes of their own.
+- **Turn off on this computer** takes them out of your agents' folders, with a backup. They are not deleted: they stay in Tisty, ready to turn on again.
+- **With the Tisty plugin** in Claude Code, the hooks already come in the plugin, and their row says **The Tisty plugin brings them**. The skills, instead, Tisty writes there all the same.
+
+**An example.** Yisset connects Claude Code and leaves its hooks and the skills ticked.
+
+- The next day, when the session starts, the agent gets its open tasks. It opens the one it was on, «Export the monthly report to CSV», and carries on from its **State**.
+- Before she goes, Yisset tells it “Leave this ready for the next agent”. The agent ticks the steps, brings the state up to date and leaves a note with what it ruled out.
+- That stays on the task. Another day, in Codex, Yisset names the task by its title, and Codex reads the state and the note right there.
+- If the plan runs out halfway through a turn, Yisset opens Codex in the same folder. Codex already gets that task, which agent wrote it, how git stands there and whether its state is older than the last edits.
+- Commits not pushed on another computer do not show, unless that project travels with the relay between your computers, above. Then Codex is told how many.
+
+**Switching agents mid-task.** When an agent runs out of plan halfway, or you move to another account or computer, **Today** shows the **Pick up here** card.
+
+- It has up to three open tasks: the last ones your agents wrote in, on any of your computers.
+- Each says who wrote, where, how far it got and its next step.
 - **Copy for another agent** puts where that task stood on your clipboard. You can paste it in any agent, even one without Tisty.
 - **Hand over** syncs at once, so your other computer sees it, and reminds you to check `git status`. Tisty never runs git.
-- On a computer with no agent connected yet, **Connect and continue** takes you to **Settings › Agents** to connect one, as at the start of this page.
+- On a computer with no agent connected yet, **Connect and continue** takes you to **Settings › Agents** to connect one.
 
 All of it, case by case and with the agent's calls, is in [hooks and skills](https://www.tisty.app/docs/hooks-and-skills/).
 
@@ -89,10 +156,18 @@ Besides Tisty's, you can write your own: a script your agent runs at a moment yo
 
 1. In the sidebar, **Agents › Global › Hooks**, press **+**. Give it a name, the kind of script (`.ps1`, `.sh`, `.py` or `.js`), the moment (when a session starts, when you send a message, before or after a tool, when a turn ends), the tools and the agents. It starts as **Only this computer**.
 2. Write the script on its page, like any document.
-3. **Register** shows you the whole script and the files it will touch, and **Yes, register** puts it in each chosen agent. It is one yes per hook and per computer, and any change to its words asks again, on every computer. Each WSL distro has a row of its own under the hook, with its own yes, and there the script runs inside the distro, with its Linux.
+3. **Register** shows you the whole script and the files it will touch, and **Yes, register** puts it in each chosen agent.
+   - It is one yes per hook and per computer. If you change its words, it asks again, on every computer.
+   - Each WSL distro has a row of its own under the hook, with its own yes. There the script runs inside the distro, with its Linux.
 4. **Verify** says, agent by agent, whether it is in its file and runs this Tisty. **Try it once** runs the script for real, with a sample of what the agent would send, and tells you how it ended.
 
-The script gets what the agent sends, plus `TISTY_HOOK_EVENT` and `TISTY_HOOK_AGENT`. If it ends with 0, it lets the call through; if it ends with 2 before a tool, it stops it and the agent reads what it wrote to stderr; if it ends with 2 when a turn ends, it hands the turn back once with that same text, never twice in a row. With the door closed, it does not run. No agent makes or changes a hook: only you, in Tisty. OpenCode runs only Tisty's hooks, so yours are not offered there.
+The script gets what the agent sends, plus `TISTY_HOOK_EVENT` and `TISTY_HOOK_AGENT`. What happens depends on how it ends:
+
+- with 0, it lets the call through;
+- with 2 before a tool, it stops it, and the agent reads what the script wrote to stderr;
+- with 2 when a turn ends, it hands the turn back once with that same text, never twice in a row.
+
+With the door closed, it does not run. Only you make or change a hook, in Tisty; no agent can. OpenCode runs only Tisty's hooks, so yours are not offered there.
 
 ## What it reads: Brainsty
 
@@ -131,7 +206,7 @@ For closing and deleting there is no tool: not hidden, absent. The rest is refus
 
 ## How to ask it
 
-Talk to it as you would to a person: "note this as a task for Friday", "keep this decision in the project's document", "how did we solve this last time?". Tisty also hands it eight ready-made requests your agent shows as commands, and `consolidate`, the old name of `tidy`, which does the same; in Claude Code they are in the `/` menu:
+Talk to it as you would to a person: "note this as a task for Friday", "keep this decision in the project's document", "how did we solve this last time?". Tisty also hands it eight ready-made requests, which your agent shows as commands; in Claude Code they are in the `/` menu. `consolidate`, the old name of `tidy`, still works the same.
 
 | Request | What it does |
 | --- | --- |
@@ -144,9 +219,20 @@ Talk to it as you would to a person: "note this as a task for Friday", "keep thi
 | `sort_ideas` | Sorts out the ideas waiting, changing nothing until you say |
 | `tidy` | Goes over what Tisty keeps, a folder, a list or a subject at a time, and proposes fixes: stale summaries, links that lead nowhere, doubled documents and states left behind. It makes only the ones you approve and never deletes |
 
-Each one takes a word after it. `/mcp__tisty__tidy Kitchen` goes over the Kitchen folder alone: your agent shows you what it found, numbered and with the fix it would make; you answer «1 and 2» and it makes only those two. Nothing old is ever deleted: it is marked, and you delete it. A whole pass, call by call, is in [agents and MCP](https://www.tisty.app/docs/agents-and-mcp/).
+Each one takes a word after it. For example, `/mcp__tisty__tidy Kitchen` goes over the Kitchen folder alone:
 
-With Tisty's skills on, the command is not needed: when a session starts, the hook hands your agent its open tasks and it starts with `workspace_catch_up`, which is what `pick_up` does, and “Leave this ready for the next agent” does what `leave_off` does. To tidy what you keep, type the `tidy` request.
+- your agent shows you what it found, numbered and with the fix it would make;
+- you answer «1 and 2», and it makes only those two;
+- nothing old is ever deleted: it is marked, and you delete it.
+
+A whole pass, call by call, is in [agents and MCP](https://www.tisty.app/docs/agents-and-mcp/).
+
+With Tisty's skills and hooks on, you hardly need the commands:
+
+- when a session starts, your agent already gets its open tasks and catches up, which is what `pick_up` does;
+- “Leave this ready for the next agent” does what `leave_off` does.
+
+To tidy what you keep, do type the `tidy` request.
 
 And with `@` you hand it a document by its title.
 
