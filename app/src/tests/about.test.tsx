@@ -67,16 +67,16 @@ describe("the other tools", () => {
     await screen.findByText("0.1.0");
 
     await userEvent.click(screen.getByRole("button", { name: /CoPanda/ }));
-    await userEvent.click(screen.getByRole("button", { name: /LinkUnbound/ }));
+    await userEvent.click(screen.getByRole("button", { name: /TaBear/ }));
 
-    expect(opened.urls).toEqual(["https://www.copanda.app/", "https://www.linkunbound.app/"]);
+    expect(opened.urls).toEqual(["https://www.copanda.app/", "https://www.tabear.app/"]);
   });
 
   it("draws an icon for each, not a bullet", async () => {
     render(<About ready={null} onError={() => {}} />);
     await screen.findByText("0.1.0");
 
-    for (const name of [/CoPanda/, /LinkUnbound/]) {
+    for (const name of [/CoPanda/, /TaBear/]) {
       expect(screen.getByRole("button", { name }).querySelector("img")).toBeTruthy();
     }
   });

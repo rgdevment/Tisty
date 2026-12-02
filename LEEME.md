@@ -2002,12 +2002,12 @@ telemetría, todo local.
   </tr>
   <tr>
     <td width="96" align="center">
-      <a href="https://www.linkunbound.app/"><img
-        src="app/src/assets/linkunbound.svg"
-        alt="El oso de LinkUnbound"
+      <a href="https://www.tabear.app/"><img
+        src="app/src/assets/tabear.svg"
+        alt="El oso de TaBear"
         width="72"/></a>
     </td>
-    <td><strong><a href="https://www.linkunbound.app/">LinkUnbound</a></strong>
+    <td><strong><a href="https://www.tabear.app/">TaBear</a></strong>
       — un selector de navegadores que pregunta cuál debe abrir un enlace
       en vez de suponerlo. Si está instalado, los enlaces web que abres
       desde Tisty pasan por él. Windows y macOS.</td>

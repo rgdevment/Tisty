@@ -1946,12 +1946,12 @@ local.
   </tr>
   <tr>
     <td width="96" align="center">
-      <a href="https://www.linkunbound.app/"><img
-        src="app/src/assets/linkunbound.svg"
-        alt="The LinkUnbound bear"
+      <a href="https://www.tabear.app/"><img
+        src="app/src/assets/tabear.svg"
+        alt="The TaBear bear"
         width="72"/></a>
     </td>
-    <td><strong><a href="https://www.linkunbound.app/">LinkUnbound</a></strong>
+    <td><strong><a href="https://www.tabear.app/">TaBear</a></strong>
       — a browser selector that asks which browser should open a link
       instead of assuming. If it is installed, the web links you open from
       Tisty go through it. Windows and macOS.</td>
