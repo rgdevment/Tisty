@@ -68,7 +68,7 @@ pub(super) fn unpathed(line: &str) -> String {
 /// The line attaching writes ends in the path it copied from, so all after its words goes.
 fn provenance(line: &str) -> Option<&'static str> {
     Lang::every()
-        .filter_map(|lang| lang.get("attached-from").strip_suffix("{path}"))
+        .filter_map(|lang| lang.get("attached-from").strip_suffix("{{path}}"))
         .find(|said| line.strip_prefix(said).is_some_and(opens_a_path))
 }
 

@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use crate::i18n;
 use crate::moved::Word;
 
 /// A note for whoever opens a folder this machine stopped syncing.
@@ -52,43 +53,60 @@ pub fn noticed_in(word: &Word, spoken: &str) -> String {
                 .to_string()
         })
         .unwrap_or_default();
-    let (es, en) = match crate::config::bound(&word.to) {
-        crate::config::Bound::Cloud { provider, email } => {
-            let shown = crate::config::shown_of(provider);
-            let whose = match email.is_empty() {
-                true => String::new(),
-                false => format!(" ({email})"),
-            };
-            (
-                format!("en el espacio de Tisty en {shown}{whose}"),
-                format!("in Tisty's space in {shown}{whose}"),
-            )
-        }
-        crate::config::Bound::Folder(folder) => (
-            format!("en otra carpeta ({folder})"),
-            format!("in another folder ({folder})"),
-        ),
-        crate::config::Bound::Alone => (
-            "solo en ese equipo".to_string(),
-            "only on that computer".to_string(),
-        ),
+    let said_in = |lang: &str| {
+        let place = match crate::config::bound(&word.to) {
+            crate::config::Bound::Cloud { provider, email } => {
+                let whose = match email.is_empty() {
+                    true => String::new(),
+                    false => i18n::t_with(lang, "core.leftBehind.whose", &[("email", email)]),
+                };
+                let shown = crate::config::shown_of(provider);
+                i18n::t_with(
+                    lang,
+                    "core.leftBehind.inCloud",
+                    &[("service", shown), ("whose", whose.as_str())],
+                )
+            }
+            crate::config::Bound::Folder(folder) => {
+                i18n::t_with(lang, "core.leftBehind.inFolder", &[("folder", folder)])
+            }
+            crate::config::Bound::Alone => i18n::t(lang, "core.leftBehind.alone").to_string(),
+        };
+        format!(
+            "{}
+{}
+{}
+{}
+",
+            i18n::t_with(
+                lang,
+                "core.leftBehind.stopped",
+                &[("name", name.as_str()), ("date", date.as_str())]
+            ),
+            i18n::t_with(lang, "core.leftBehind.nowAt", &[("where", place.as_str())]),
+            i18n::t(lang, "core.leftBehind.stale"),
+            i18n::t(lang, "core.leftBehind.back"),
+        )
     };
-    let spanish = format!(
-        "El equipo «{name}» dejó de sincronizar Tisty en esta carpeta el {date}.\n\
-         Sus tareas y documentos ahora están {es}.\n\
-         Lo que quedó aquí ya no se actualiza desde ese equipo.\n\
-         Para volver: abre Tisty en ese equipo, ve a Configuración › Sincronización y elige esta carpeta.\n"
-    );
-    let english = format!(
-        "The computer \"{name}\" stopped syncing Tisty in this folder on {date}.\n\
-         Its tasks and documents are now {en}.\n\
-         What stayed here is no longer kept up to date from that computer.\n\
-         To come back: open Tisty on that computer, go to Settings › Sync and choose this folder.\n"
-    );
-    match spoken.to_lowercase().starts_with("es") {
-        true => format!("{HEAD}\n\n{spanish}\n{english}"),
-        false => format!("{HEAD}\n\n{english}\n{spanish}"),
+    let first = i18n::lang_of(spoken);
+    let mut told: Vec<String> = Vec::new();
+    for said in std::iter::once(first)
+        .chain(i18n::languages().filter(|one| *one != first))
+        .map(said_in)
+    {
+        if !told.contains(&said) {
+            told.push(said);
+        }
     }
+    format!(
+        "{HEAD}
+
+{}",
+        told.join(
+            "
+"
+        )
+    )
 }
 
 #[cfg(test)]

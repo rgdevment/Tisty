@@ -58,7 +58,7 @@ fn home() -> (tempfile::TempDir, Paths) {
 const SECTIONS: &str = "---\ntask: x\n---\n\n## Pasos\n\n- [x] Sign\n- [ ] Upload\n\n## Notas\n";
 
 fn page_with(state: &str, long: bool) -> Page {
-    let mut body = tisty_core::task_state::stated(SECTIONS, state, true);
+    let mut body = tisty_core::task_state::stated(SECTIONS, state, "es");
     if long {
         body.push_str(&format!("\n## Análisis\n\n{}\n", "x".repeat(4_500)));
     }
@@ -159,7 +159,7 @@ fn a_page_read_apart_still_gives_its_state() {
     let mut task = task();
     task.stated_at = Some(at(10));
     let file = tisty_core::task_docs::file_at(task.id, 1);
-    let body = tisty_core::task_state::stated(SECTIONS, "Signed.", true);
+    let body = tisty_core::task_state::stated(SECTIONS, "Signed.", "es");
     tisty_core::docs::write(&paths.docs(), &file, &body).unwrap();
     let mut held = state();
     held.apply(&Event::new(
@@ -391,7 +391,7 @@ fn a_locked_page_takes_no_state() {
 fn the_persons_lines_in_a_state_are_refused_unless_carried_whole() {
     let (_room, paths) = home();
     let task = task();
-    let body = tisty_core::task_state::stated(SECTIONS, "Ask Rina first.\nOK", true);
+    let body = tisty_core::task_state::stated(SECTIONS, "Ask Rina first.\nOK", "es");
     let (held, file) = with_its_page(&paths, &task, &body, false);
 
     let said = refusal(writable(&paths, &held, &task, "OK so far: signed."));
@@ -400,13 +400,13 @@ fn the_persons_lines_in_a_state_are_refused_unless_carried_whole() {
         "{said}"
     );
 
-    let (spanish, page) = granted(writable(
+    let (lang, page) = granted(writable(
         &paths,
         &held,
         &task,
         "Signed.\nAsk Rina first.\nOK",
     ));
-    assert!(spanish, "the page already speaks Spanish");
+    assert_eq!(lang, "es", "the page already speaks Spanish");
     assert_eq!(page.as_deref(), Some(file.as_str()));
     assert!(left_out(&paths, &file, &body, "Ask Rina first.\nOK").is_empty());
 }
@@ -414,13 +414,13 @@ fn the_persons_lines_in_a_state_are_refused_unless_carried_whole() {
 #[test]
 fn what_the_assistant_wrote_in_the_state_is_its_own_and_the_persons_lines_stay_theirs() {
     let (_room, paths) = home();
-    let was = tisty_core::task_state::stated(SECTIONS, "Mine.\nTheirs.", true);
+    let was = tisty_core::task_state::stated(SECTIONS, "Mine.\nTheirs.", "es");
     left_as_assistant(&paths, "t_x-0001", SECTIONS, &was);
     assert!(left_out(&paths, "t_x-0001", &was, "Replaced whole.").is_empty());
 
     let edited = was.replace("Theirs.", "Theirs.\nA line of the person's.");
     let now =
-        tisty_core::task_state::stated(&edited, "Mine, mended.\nA line of the person's.", true);
+        tisty_core::task_state::stated(&edited, "Mine, mended.\nA line of the person's.", "es");
     left_as_assistant(&paths, "t_x-0001", &edited, &now);
 
     assert_eq!(
@@ -447,6 +447,6 @@ fn a_tick_answer_says_its_state_was_left_in_text_and_structure() {
         "Ticked 1 step(s). Left its state on its page."
     );
     assert_eq!(told["structuredContent"]["stated"], true);
-    assert_eq!(heading(true), "Estado");
-    assert_eq!(heading(false), "State");
+    assert_eq!(heading("es"), "Estado");
+    assert_eq!(heading("en"), "State");
 }

@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use ulid::Ulid;
 
 use crate::event::{Event, Look, Op};
-use crate::model::FIRST;
+use crate::model::a_first_list_named;
 use crate::state::State;
 use crate::untouched::{GUIDE_FOLDERS, GUIDE_HUE, GUIDE_ICON};
 
@@ -36,13 +36,9 @@ pub fn dressed(state: &State, events: &[Event]) -> Vec<Op> {
         .values()
         .filter(|one| one.color.is_none() && !looked.contains(&one.id))
         .filter_map(|one| {
-            FIRST
-                .iter()
-                .find(|(english, castilian, icon, _)| {
-                    (one.name == *english || one.name == *castilian)
-                        && one.icon.as_deref() == Some(*icon)
-                })
-                .map(|(_, _, icon, hue)| Op::ListLook {
+            a_first_list_named(&one.name)
+                .filter(|(icon, _)| one.icon.as_deref() == Some(*icon))
+                .map(|(icon, hue)| Op::ListLook {
                     id: one.id,
                     d: worn(icon, hue),
                 })

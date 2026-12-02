@@ -1,0 +1,70 @@
+{
+  "diary": {
+    "title": "Diario",
+    "months": {
+      "january": "Enero",
+      "february": "Febrero",
+      "march": "Marzo",
+      "april": "Abril",
+      "may": "Mayo",
+      "june": "Junio",
+      "july": "Julio",
+      "august": "Agosto",
+      "september": "Septiembre",
+      "october": "Octubre",
+      "november": "Noviembre",
+      "december": "Diciembre"
+    },
+    "weekdays": {
+      "monday": "Lunes",
+      "tuesday": "Martes",
+      "wednesday": "Miércoles",
+      "thursday": "Jueves",
+      "friday": "Viernes",
+      "saturday": "Sábado",
+      "sunday": "Domingo"
+    },
+    "bookTitle": "{{title}} {{year}}",
+    "dayTitle": "{{weekday}} {{day}}"
+  },
+  "lists": {
+    "work": "Trabajo",
+    "personal": "Personal",
+    "family": "Familia",
+    "money": "Finanzas",
+    "health": "Salud",
+    "learning": "Educación"
+  },
+  "leftBehind": {
+    "stopped": "El equipo «{{name}}» dejó de sincronizar Tisty en esta carpeta el {{date}}.",
+    "nowAt": "Sus tareas y documentos ahora están {{where}}.",
+    "stale": "Lo que quedó aquí ya no se actualiza desde ese equipo.",
+    "back": "Para volver: abre Tisty en ese equipo, ve a Configuración › Sincronización y elige esta carpeta.",
+    "inCloud": "en el espacio de Tisty en {{service}}{{whose}}",
+    "inFolder": "en otra carpeta ({{folder}})",
+    "alone": "solo en ese equipo",
+    "whose": " ({{email}})"
+  },
+  "taskPage": {
+    "description": "Descripción",
+    "descriptionHint": "¿Qué hay que lograr y por qué? Una o dos líneas bastan.",
+    "doneWhen": "Para estar lista",
+    "doneWhenHint": "Cómo vas a saber que está hecha.",
+    "steps": "Pasos",
+    "stepsHint": "- [ ] El primer paso",
+    "notes": "Notas",
+    "notesHint": "Lo que vayas averiguando mientras la haces.",
+    "whenItCloses": "Al cerrarla",
+    "whenItClosesHint": "¿Qué funcionó? ¿Qué harías distinto la próxima vez?",
+    "state": "Estado",
+    "assistantNotes": "Notas del asistente"
+  },
+  "routinePage": {
+    "whatFor": "Para qué",
+    "whatForHint": "Por qué vuelve, en una línea.",
+    "everyRound": "Cada vuelta",
+    "everyRoundHint": "- [ ] Lo que hay que hacer cada vez",
+    "thisTime": "Esta vez",
+    "thisTimeHint": "¿Algo distinto en esta vuelta?"
+  }
+}

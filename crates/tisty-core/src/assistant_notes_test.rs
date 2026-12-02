@@ -6,35 +6,35 @@ fn the_first_note_opens_the_assistant_s_own_section_at_the_end() {
         noted(
             "## Notas\n\nLo mío.\n",
             "**hoy** · Claude\nPrecio: 40.",
-            true
+            "es"
         ),
         "## Notas\n\nLo mío.\n\n## Notas del asistente\n\n**hoy** · Claude\nPrecio: 40.\n"
     );
     assert_eq!(
-        noted("", "Price: 40.", false),
+        noted("", "Price: 40.", "en"),
         "## Assistant notes\n\nPrice: 40.\n"
     );
 }
 
 #[test]
 fn a_note_s_own_headings_and_open_fence_stay_inside_the_section() {
-    let page = noted("## Notas\n", "## Hallazgos\nUno.\n```\ncode", true);
+    let page = noted("## Notas\n", "## Hallazgos\nUno.\n```\ncode", "es");
     assert_eq!(
         page,
         "## Notas\n\n## Notas del asistente\n\n### Hallazgos\nUno.\n```\ncode\n```\n"
     );
-    assert_eq!(noted(&page, "Dos.", true), format!("{}\nDos.\n", page));
+    assert_eq!(noted(&page, "Dos.", "es"), format!("{}\nDos.\n", page));
 }
 
 #[test]
 fn a_later_note_goes_at_the_end_of_that_section_and_before_the_next() {
     let body = "## Notas del asistente\n\nUna.\n\n## Al cerrarla\n\nBien.\n";
     assert_eq!(
-        noted(body, "Dos.", true),
+        noted(body, "Dos.", "es"),
         "## Notas del asistente\n\nUna.\n\nDos.\n\n## Al cerrarla\n\nBien.\n"
     );
     assert_eq!(
-        noted("## Assistant notes\n\nOne.\n", "Two.", true),
+        noted("## Assistant notes\n\nOne.\n", "Two.", "es"),
         "## Assistant notes\n\nOne.\n\nTwo.\n"
     );
 }
@@ -44,12 +44,12 @@ fn writing_the_notes_again_replaces_them_and_leaves_the_rest_of_the_page() {
     let body = "## Notas\n\nLo mío.\n\n## Notas del asistente\n\nUna.\n\nDos.\n\n## Al cerrarla\n\nBien.\n";
 
     assert_eq!(
-        rewritten(body, "Resumen.", true),
+        rewritten(body, "Resumen.", "es"),
         "## Notas\n\nLo mío.\n\n## Notas del asistente\n\nResumen.\n\n## Al cerrarla\n\nBien.\n"
     );
     assert_eq!(
-        rewritten("## Notas\n\nLo mío.\n", "Resumen.", true),
-        noted("## Notas\n\nLo mío.\n", "Resumen.", true),
+        rewritten("## Notas\n\nLo mío.\n", "Resumen.", "es"),
+        noted("## Notas\n\nLo mío.\n", "Resumen.", "es"),
         "a page with no notes yet gets them the usual way"
     );
 }
@@ -59,7 +59,7 @@ fn a_digest_never_carries_a_box_that_would_become_a_step() {
     let page = rewritten(
         "## Assistant notes\n\nOld.\n",
         "- [ ] still to do\n- [x] done",
-        false,
+        "en",
     );
 
     assert!(!page.contains("\n- [ ]"), "{page}");
@@ -77,7 +77,7 @@ fn what_lies_outside_the_notes_is_the_page_without_them() {
     );
     assert_eq!(
         outside(body),
-        outside(&rewritten(body, "Otra.", true)),
+        outside(&rewritten(body, "Otra.", "es")),
         "writing the notes again changes nothing outside them"
     );
 }
@@ -86,9 +86,9 @@ fn what_lies_outside_the_notes_is_the_page_without_them() {
 fn a_digest_swaps_back_and_what_came_after_it_stays() {
     let body = "## Notas\n\nLo mío.\n\n## Notas del asistente\n\nUna.\n\n## Al cerrarla\n\nBien.\n";
     let before = section(body).unwrap();
-    let digest = rewritten(body, "Resumen.", true);
+    let digest = rewritten(body, "Resumen.", "es");
     let after = section(&digest).unwrap().to_string();
-    let later = noted(&digest, "Dos.", true);
+    let later = noted(&digest, "Dos.", "es");
 
     let back = swapped(&later, &after, before).unwrap();
 
@@ -134,7 +134,7 @@ fn words_no_assistant_wrote_are_found_wherever_they_sit() {
 fn what_an_assistant_leaves_keeps_the_person_s_lines_out() {
     let left = "\n**2026-11-10 09:30** · Claude\nUna.\n";
     let was = "## Notas del asistente\n\n**2026-11-10 09:30** · Claude\nUna.\nLo mío.\n";
-    let now = noted(was, "**2026-11-11 10:00** · Claude\nDos.", true);
+    let now = noted(was, "**2026-11-11 10:00** · Claude\nDos.", "es");
 
     let kept = super::left_by_assistants(was, &now, Some(left)).unwrap();
 

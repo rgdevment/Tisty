@@ -29,20 +29,30 @@ impl List {
     }
 }
 
-pub const FIRST: [(&str, &str, &str, &str); 6] = [
-    ("Work", "Trabajo", "work", "blue"),
-    ("Personal", "Personal", "star", "amber"),
-    ("Family", "Familia", "family", "pink"),
-    ("Money", "Finanzas", "coin", "green"),
-    ("Health", "Salud", "health", "red"),
-    ("Learning", "Educación", "study", "purple"),
+pub const FIRST: [(&str, &str, &str); 6] = [
+    ("work", "work", "blue"),
+    ("personal", "star", "amber"),
+    ("family", "family", "pink"),
+    ("money", "coin", "green"),
+    ("health", "health", "red"),
+    ("learning", "study", "purple"),
 ];
 
 pub fn first_lists(code: &str) -> [(&'static str, &'static str, &'static str); 6] {
-    let spanish = code.to_lowercase().starts_with("es");
-    FIRST.map(|(english, castilian, icon, hue)| {
-        (if spanish { castilian } else { english }, icon, hue)
+    FIRST.map(|(key, icon, hue)| {
+        (
+            crate::i18n::t(code, &format!("core.lists.{key}")),
+            icon,
+            hue,
+        )
     })
+}
+
+pub fn a_first_list_named(name: &str) -> Option<(&'static str, &'static str)> {
+    FIRST
+        .iter()
+        .find(|(key, _, _)| crate::i18n::every(&format!("core.lists.{key}")).contains(&name))
+        .map(|(_, icon, hue)| (*icon, *hue))
 }
 
 pub fn spoken(configured: Option<&str>) -> String {

@@ -48,9 +48,9 @@ fn a_book_says_diary_on_and_its_year_and_each_page_and_day_are_said_in_the_app_s
     assert_eq!(day_title(day("2026-11-15"), &SPANISH), "Domingo 15");
     assert_eq!(day_title(day("2026-11-16"), &ENGLISH), "Monday 16");
     assert_eq!(day_title(day("2026-11-18"), &SPANISH), "Miércoles 18");
-    assert!(std::ptr::eq(words_for("es-CL"), &SPANISH));
-    assert!(std::ptr::eq(words_for("en-US"), &ENGLISH));
-    assert!(std::ptr::eq(words_for("pt-BR"), &ENGLISH));
+    assert!(std::ptr::eq(words_for("es-CL"), *SPANISH));
+    assert!(std::ptr::eq(words_for("en-US"), *ENGLISH));
+    assert!(std::ptr::eq(words_for("pt-BR"), *ENGLISH));
 }
 
 #[test]

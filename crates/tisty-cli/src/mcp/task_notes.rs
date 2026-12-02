@@ -45,14 +45,12 @@ pub(super) fn noted_on_page(
         )));
     }
     let config = tisty_core::Config::load_or_init(paths).map_err(hitch)?;
-    let spanish = tisty_core::model::spoken(config.locale.as_deref())
-        .to_lowercase()
-        .starts_with("es");
+    let lang = tisty_core::i18n::lang_of(&tisty_core::model::spoken(config.locale.as_deref()));
     let note =
         tisty_core::assistant_notes::signed_by(&assistant(), &jiff::ZonedDateTime::now(), body);
     let page = tisty_core::task_docs::of(state, owner).map(|kept| kept.file.clone());
     let folded = match replace {
-        true => folding(paths, page.as_deref(), &title, body, &note, spanish)?,
+        true => folding(paths, page.as_deref(), &title, body, &note, lang)?,
         false => None,
     };
     if let (Some(was), Some(file)) = (&folded, &page) {
@@ -70,8 +68,8 @@ pub(super) fn noted_on_page(
     let mut left = None;
     let written = tisty_core::task_docs::noted_beside(paths, store, id, |was, _| {
         let now = match replace {
-            true => tisty_core::assistant_notes::rewritten(was, &note, spanish),
-            false => tisty_core::assistant_notes::noted(was, &note, spanish),
+            true => tisty_core::assistant_notes::rewritten(was, &note, lang),
+            false => tisty_core::assistant_notes::noted(was, &note, lang),
         };
         left = tisty_core::assistant_notes::left_by_assistants(was, &now, known.as_deref());
         Some(now)
@@ -141,7 +139,7 @@ fn folding(
     title: &str,
     digest: &str,
     note: &str,
-    spanish: bool,
+    lang: &str,
 ) -> Result<Option<Folded>, Refused> {
     let length = digest.trim().chars().count();
     if length > DIGEST_AT_MOST {
@@ -175,7 +173,7 @@ fn folding(
             quoted(&theirs)
         )));
     }
-    let after = tisty_core::assistant_notes::rewritten(&body, note, spanish);
+    let after = tisty_core::assistant_notes::rewritten(&body, note, lang);
     Ok(Some(Folded {
         slot: tisty_core::docs::NotesBefore {
             before: words.to_string(),

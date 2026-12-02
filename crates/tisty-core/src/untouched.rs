@@ -148,16 +148,13 @@ fn a_guide_look(d: &Look) -> bool {
 }
 
 fn a_first_list(d: &ListAdd) -> bool {
-    d.color.is_none()
-        && FIRST
-            .iter()
-            .any(|(english, castilian, _, _)| d.name == *english || d.name == *castilian)
+    d.color.is_none() && crate::model::a_first_list_named(&d.name).is_some()
 }
 
 fn a_first_look(d: &Look) -> bool {
     let icon = d.icon.clone().flatten();
     let color = d.color.clone().flatten();
-    FIRST.iter().any(|(_, _, named, hue)| {
+    FIRST.iter().any(|(_, named, hue)| {
         icon.as_deref() == Some(*named) && (color.is_none() || color.as_deref() == Some(*hue))
     })
 }

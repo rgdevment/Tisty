@@ -673,7 +673,7 @@ impl Person {
         let kept =
             tisty_core::attach::keep(from, self.paths.data(), config.copies_up_to()).unwrap();
         let named = tisty_core::attach::called(from, None);
-        let body = tisty_core::attach::journalled(&kept, &named, from, "kept from {path}");
+        let body = tisty_core::attach::journalled(&kept, &named, from, "kept from {{path}}");
         self.wrote(vec![
             kept.told(tisty_core::attach::Via::Window),
             Op::TaskLog {

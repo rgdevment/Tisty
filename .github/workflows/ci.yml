@@ -483,7 +483,7 @@ jobs:
             -Dsonar.sources=crates,app/src,app/src-tauri/src,packages/tisty-diagrams/src,packages/tisty-editor/src,packages/tisty-sheet/src,packages/tisty-light-viewer/src
             -Dsonar.tests=crates,app/src,packages/tisty-diagrams/tests,packages/tisty-editor/tests,packages/tisty-sheet/tests,packages/tisty-light-viewer/tests
             -Dsonar.test.inclusions=crates/*/tests/**,app/src/tests/**,packages/*/tests/**
-            -Dsonar.exclusions=crates/*/tests/**,app/src/tests/**,packages/*/tests/**,crates/*/locales/**
+            -Dsonar.exclusions=crates/*/tests/**,app/src/tests/**,packages/*/tests/**,locales/**
             -Dsonar.rust.lcov.reportPaths=lcov-rust.info
             -Dsonar.javascript.lcov.reportPaths=app/coverage/lcov.info,packages/tisty-light-viewer/coverage/lcov.info
             -Dsonar.cpd.exclusions=locales/**,packages/tisty-diagrams/src/words.ts,packages/tisty-light-viewer/src/words.ts,packages/tisty-sheet/src/glyphs.ts,app/src/marks.ts,crates/tisty-core/src/model/icon.rs,crates/tisty-markdown/src/vocab.rs,crates/tisty-core/src/model/mark.rs,crates/tisty-cli/src/mcp/tool_list.rs

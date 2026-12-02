@@ -1,4 +1,6 @@
+use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::LazyLock;
 
 use ulid::Ulid;
 
@@ -164,7 +166,7 @@ pub fn opened(state: &State, task: TaskId, template: &str) -> String {
         let mut last = "";
         for line in template.lines() {
             // The journal stays in the task's history, so the notes' hint is never filled from it.
-            let notes_here = NOTES.contains(&last.trim());
+            let notes_here = notes().contains(&last.trim());
             last = line;
             if std::mem::take(&mut gap) && !line.trim().is_empty() {
                 out.push('\n');
@@ -254,17 +256,58 @@ fn unboxed(line: &str) -> String {
     }
 }
 
-pub(crate) const NOTES: [&str; 2] = ["## Notes", "## Notas"];
+pub(crate) fn notes() -> &'static [&'static str] {
+    crate::i18n::headings("core.taskPage.notes")
+}
 
-const TASK: [&str; 2] = [
-    "## Description\n<!-- What has to happen, and why? A line or two is enough. -->\n\n## Done when\n<!-- How you will know it is finished. -->\n\n## Steps\n<!-- - [ ] The first step -->\n\n## Notes\n<!-- What you find out along the way. -->\n\n## When it closes\n<!-- What worked? What would you do differently next time? -->\n",
-    "## Descripción\n<!-- ¿Qué hay que lograr y por qué? Una o dos líneas bastan. -->\n\n## Para estar lista\n<!-- Cómo vas a saber que está hecha. -->\n\n## Pasos\n<!-- - [ ] El primer paso -->\n\n## Notas\n<!-- Lo que vayas averiguando mientras la haces. -->\n\n## Al cerrarla\n<!-- ¿Qué funcionó? ¿Qué harías distinto la próxima vez? -->\n",
+const TASK: [&str; 5] = [
+    "core.taskPage.description",
+    "core.taskPage.doneWhen",
+    "core.taskPage.steps",
+    "core.taskPage.notes",
+    "core.taskPage.whenItCloses",
 ];
 
-const ROUTINE: [&str; 2] = [
-    "## What for\n<!-- Why this comes back, in a line. -->\n\n## Every round\n<!-- - [ ] What to do each round -->\n\n## This time\n<!-- Anything different this round? -->\n",
-    "## Para qué\n<!-- Por qué vuelve, en una línea. -->\n\n## Cada vuelta\n<!-- - [ ] Lo que hay que hacer cada vez -->\n\n## Esta vez\n<!-- ¿Algo distinto en esta vuelta? -->\n",
+const ROUTINE: [&str; 3] = [
+    "core.routinePage.whatFor",
+    "core.routinePage.everyRound",
+    "core.routinePage.thisTime",
 ];
+
+struct Templates {
+    task: String,
+    routine: String,
+}
+
+static TEMPLATES: LazyLock<BTreeMap<&'static str, Templates>> = LazyLock::new(|| {
+    crate::i18n::languages()
+        .map(|lang| {
+            let page = |sections: &[&str]| {
+                sections
+                    .iter()
+                    .map(|key| {
+                        format!(
+                            "## {}
+<!-- {} -->
+",
+                            crate::i18n::t(lang, key),
+                            crate::i18n::t(lang, &format!("{key}Hint"))
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(
+                        "
+",
+                    )
+            };
+            let made = Templates {
+                task: page(&TASK),
+                routine: page(&ROUTINE),
+            };
+            (lang, made)
+        })
+        .collect()
+});
 
 /// Whoever writes on a task writes on its page, made from its template the first time.
 pub fn wrote(
@@ -346,11 +389,16 @@ fn written_on(
 
 /// The page a task opens on, in the language Tisty speaks: one that comes back is a routine's.
 pub fn template(task: &crate::model::Task, configured: Option<&str>) -> &'static str {
-    let spoken = crate::model::spoken(configured).to_lowercase();
-    let at = usize::from(spoken.starts_with("es"));
+    let lang = crate::i18n::lang_of(&crate::model::spoken(configured));
+    let Some(made) = TEMPLATES
+        .get(lang)
+        .or_else(|| TEMPLATES.get(crate::i18n::FALLBACK))
+    else {
+        return "";
+    };
     match task.repeat.is_some() || task.after.is_some() {
-        true => ROUTINE[at],
-        false => TASK[at],
+        true => &made.routine,
+        false => &made.task,
     }
 }
 

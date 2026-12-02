@@ -120,7 +120,7 @@ fn every_kind_of_connection_also_comes_from_what_a_task_wrote() {
     let kept =
         crate::attach::keep(&receipt, world.paths.data(), crate::attach::HELD_UP_TO).unwrap();
     for body in [
-        crate::attach::journalled(&kept, "receipt", &receipt, "from {path}"),
+        crate::attach::journalled(&kept, "receipt", &receipt, "from {{path}}"),
         format!("Asked [the bank](tisty:task/{errand}) first."),
     ] {
         store

@@ -32,6 +32,8 @@ unicode-normalization.workspace = true
 tisty-markdown = { workspace = true, features = ["pens", "icons", "outline", "details", "tables"] }
 tisty-share-proto = { workspace = true, features = ["mint"] }
 sys-locale.workspace = true
+icu_plurals.workspace = true
+icu_locale_core.workspace = true
 machine-uid.workspace = true
 htmd.workspace = true
 roxmltree.workspace = true
@@ -43,6 +45,9 @@ sysinfo.workspace = true
 [target.'cfg(windows)'.dependencies]
 same-file.workspace = true
 winapi-util.workspace = true
+
+[build-dependencies]
+tisty-locales.workspace = true
 
 [dev-dependencies]
 insta.workspace = true

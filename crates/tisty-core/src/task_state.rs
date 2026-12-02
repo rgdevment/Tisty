@@ -3,7 +3,11 @@ use jiff::Timestamp;
 use crate::event::{DeviceId, Op, PageChange, Paged};
 use crate::model::{LogEntry, Task, TaskId};
 
-pub const STATE: [&str; 2] = ["## State", "## Estado"];
+pub const HEADING: &str = "core.taskPage.state";
+
+pub fn headings() -> &'static [&'static str] {
+    crate::i18n::headings(HEADING)
+}
 
 // Every pickup of the task reads it whole, so it says what stands and nothing of how it got there.
 pub const STATE_AT_MOST: usize = 3_000;
@@ -11,17 +15,17 @@ pub const STATE_AT_MOST: usize = 3_000;
 const WRITTEN_ALONGSIDE_SECONDS: i64 = 10 * 60;
 
 pub fn named(section: &str) -> bool {
-    STATE
+    headings()
         .iter()
         .any(|one| one.strip_prefix("## ") == Some(section.trim()))
 }
 
 pub fn section(body: &str) -> Option<&str> {
-    crate::closing::held(body, &STATE).map(|(_, words)| &body[words])
+    crate::closing::held(body, headings()).map(|(_, words)| &body[words])
 }
 
 pub fn heading_in(body: &str) -> Option<&'static str> {
-    STATE
+    headings()
         .iter()
         .find(|one| crate::closing::held(body, &[**one]).is_some())
         .map(|one| one.trim_start_matches("## "))
@@ -56,43 +60,49 @@ pub fn held_up(paths: &crate::Paths, state: &crate::State, task: &Task) -> bool 
     task.is_open() && first_line(paths, state, task).is_some_and(|line| blocked(&line))
 }
 
-const SPANISH: [&str; 5] = [
-    "## Descripción",
-    "## Pasos",
-    "## Notas",
-    "## Notas del asistente",
-    "## Cada vuelta",
-];
-const ENGLISH: [&str; 5] = [
-    "## Description",
-    "## Steps",
-    "## Notes",
-    "## Assistant notes",
-    "## Every round",
+const TELLING: [&str; 5] = [
+    "core.taskPage.description",
+    "core.taskPage.steps",
+    "core.taskPage.notes",
+    "core.taskPage.assistantNotes",
+    "core.routinePage.everyRound",
 ];
 
-fn spoken_in(body: &str) -> Option<bool> {
-    let holds = |heads: &[&str]| body.lines().any(|line| heads.contains(&line.trim_end()));
-    match (holds(&SPANISH), holds(&ENGLISH)) {
-        (true, false) => Some(true),
-        (false, true) => Some(false),
+fn spoken_in(body: &str) -> Option<&'static str> {
+    let heads: Vec<&str> = body.lines().map(str::trim_end).collect();
+    let said = |lang: &str| -> Vec<&'static str> {
+        TELLING
+            .iter()
+            .map(|key| crate::i18n::t(lang, key))
+            .collect()
+    };
+    let mut holding: Vec<&'static str> = crate::i18n::languages()
+        .filter(|lang| {
+            TELLING
+                .iter()
+                .any(|key| heads.contains(&crate::i18n::heading(lang, key).as_str()))
+        })
+        .collect();
+    holding.dedup_by(|later, earlier| said(later) == said(earlier));
+    match holding.as_slice() {
+        [only] => Some(*only),
         _ => None,
     }
 }
 
-pub fn stated(body: &str, state: &str, spanish: bool) -> String {
+pub fn stated(body: &str, state: &str, lang: &str) -> String {
     let line = if body.contains("\r\n") { "\r\n" } else { "\n" };
     let state =
         crate::assistant_notes::kept_inside(state.replace("\r\n", "\n").trim()).replace('\n', line);
-    if let Some((_, words)) = crate::closing::held(body, &STATE) {
+    if let Some((_, words)) = crate::closing::held(body, headings()) {
         let head = body[..words.start].trim_end_matches(['\n', '\r']);
         let rest = &body[words.end..];
         let tail = if rest.is_empty() { "" } else { line };
         return format!("{head}{line}{line}{state}{line}{tail}{rest}");
     }
-    let heading = STATE[usize::from(spoken_in(body).unwrap_or(spanish))];
-    let before = crate::closing::held(body, &crate::task_docs::NOTES)
-        .or_else(|| crate::closing::held(body, &crate::assistant_notes::ASSISTANT_NOTES))
+    let heading = crate::i18n::heading(spoken_in(body).unwrap_or(lang), HEADING);
+    let before = crate::closing::held(body, crate::task_docs::notes())
+        .or_else(|| crate::closing::held(body, crate::assistant_notes::headings()))
         .map(|(head, _)| head.start);
     match before {
         Some(at) => {
