@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { capture } from "../capturing";
-import { complete, discard, fold, stillOpen } from "../core";
+import { complete, fold, stillOpen } from "../core";
 import { useDesk } from "../desk";
 import { todayLong } from "../format";
 import { fill, t } from "../locales";
@@ -36,6 +36,7 @@ export default function Board() {
     further,
     load,
     marking,
+    dropping,
     openDoc,
     opening,
     query,
@@ -140,7 +141,7 @@ export default function Board() {
             chosen.named === "archive"
               ? undefined
               : (one) => {
-                  if (one.resolved?.drop) act(discard(one.id));
+                  if (one.resolved?.drop) dropping(one.id);
                   else marking(one.id, one.title);
                   if (one.id === selected) setSelected(undefined);
                 }
@@ -179,7 +180,7 @@ export default function Board() {
           above={
             chosen.named === "tasks" ? (
               <>
-                {chosen.slice === "today" && found === null ? <RelayCard /> : null}
+                {(chosen.slice ?? "today") === "today" && found === null ? <RelayCard /> : null}
                 <SliceBar
                   chosen={chosen}
                   counts={data.counts}

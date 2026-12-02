@@ -62,6 +62,8 @@ const bread: Task = {
 };
 
 let tasks: Task[];
+let dropFails = false;
+let relayRows: unknown[] = [];
 
 const shot = (view: { archive?: boolean } | undefined): Snapshot => ({
   tasks: tasks.filter((one) => (view?.archive ? one.status !== "open" : one.status === "open")),
@@ -71,7 +73,7 @@ const shot = (view: { archive?: boolean } | undefined): Snapshot => ({
   ahead: [],
   routines: [],
   lists: [],
-  tags: [],
+  tags: [{ tag: "home", tasks: 1, docs: 0 }],
   counts: {},
   locale: "en",
   agents: {},
@@ -82,6 +84,8 @@ beforeEach(() => {
   ipc.calls = [];
   bus.heard.clear();
   tasks = structuredClone([bread]);
+  dropFails = false;
+  relayRows = [];
   ipc.answer = (cmd, args) => {
     const held = tasks.find((one) => one.id === args.id);
     switch (cmd) {
@@ -105,6 +109,12 @@ beforeEach(() => {
       case "complete":
         if (held) held.status = "done";
         return Promise.resolve(held);
+      case "discard":
+        if (dropFails) return Promise.reject(new Error("no"));
+        if (held) held.status = "dropped";
+        return Promise.resolve(held);
+      case "relay_card":
+        return Promise.resolve(relayRows);
       case "reopen":
         if (held) held.status = "open";
         return Promise.resolve(held);
@@ -128,5 +138,79 @@ describe("the notice after closing a task", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Reopen «buy bread»" })).toBeNull(),
     );
+  });
+});
+
+const relayed = {
+  task: "01A",
+  title: "buy bread",
+  list: null,
+  at: "2026-06-10T08:00:00Z",
+  client: "Claude Code",
+  place: { kind: "here" },
+  done: 0,
+  all: 0,
+  next: null,
+  stale: false,
+  git: null,
+};
+
+describe("the notice after setting a task aside", () => {
+  const discardFromDetail = async () => {
+    render(<App />);
+    await userEvent.click(await screen.findByText("buy bread"));
+    await userEvent.click(await screen.findByRole("button", { name: "More" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Not doing it/ }));
+  };
+
+  it("shows up once the task is set aside, and its undo opens the task again", async () => {
+    await discardFromDetail();
+
+    expect(await screen.findByText("Set aside")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Reopen «buy bread»" }));
+
+    await waitFor(() =>
+      expect(ipc.calls.some((one) => one.cmd === "reopen" && one.args.id === "01A")).toBe(true),
+    );
+  });
+
+  it("stays away when setting the task aside fails", async () => {
+    dropFails = true;
+    await discardFromDetail();
+
+    await waitFor(() => expect(ipc.calls.some((one) => one.cmd === "discard")).toBe(true));
+    await new Promise((ready) => setTimeout(ready, 20));
+    expect(screen.queryByText("Set aside")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reopen «buy bread»" })).toBeNull();
+  });
+});
+
+describe("the pick up card on the tasks board", () => {
+  it("shows on the today slice", async () => {
+    relayRows = [relayed];
+    render(<App />);
+    await screen.findByText("buy bread");
+
+    expect(await screen.findByRole("heading", { name: "Pick up here" })).toBeTruthy();
+  });
+
+  it("stays away on another slice", async () => {
+    relayRows = [relayed];
+    localStorage.setItem("tisty.slice", "all");
+    render(<App />);
+    await screen.findByText("buy bread");
+    await new Promise((ready) => setTimeout(ready, 20));
+
+    expect(screen.queryByRole("heading", { name: "Pick up here" })).toBeNull();
+  });
+
+  it("shows when the board has no slice, as after leaving a tag", async () => {
+    relayRows = [relayed];
+    render(<App />);
+    await screen.findByText("buy bread");
+    await userEvent.click(await screen.findByRole("button", { name: "Tags" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Back" }));
+
+    expect(await screen.findByRole("heading", { name: "Pick up here" })).toBeTruthy();
   });
 });

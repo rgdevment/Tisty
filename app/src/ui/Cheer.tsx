@@ -11,6 +11,7 @@ interface Props {
 const LINGERS = 5000;
 
 export default function Cheer({ task, onUndo, onDismiss }: Props) {
+  const dropped = task.status === "dropped";
   const leave = useRef(onDismiss);
   leave.current = onDismiss;
   useEffect(() => {
@@ -23,12 +24,16 @@ export default function Cheer({ task, onUndo, onDismiss }: Props) {
       <output className="flex items-center gap-3 rounded-[10px] border border-line bg-bg p-[12px_14px] shadow-lift">
         <span
           aria-hidden="true"
-          className="grid size-[30px] flex-none place-items-center rounded-full bg-pen-green text-[13px] text-hue-green"
+          className={`grid size-[30px] flex-none place-items-center rounded-full text-[13px] ${
+            dropped ? "bg-hover text-soft" : "bg-pen-green text-hue-green"
+          }`}
         >
-          ✓
+          {dropped ? "⊘" : "✓"}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-semibold">{t("done")}</span>
+          <span className="block text-[13px] font-semibold">
+            {dropped ? t(task.repeat ? "cheerEnded" : "cheerDropped") : t("done")}
+          </span>
           <span title={task.title} className="block truncate text-[11.5px] text-faint">
             {fill("cheerKept", task.title)}
           </span>

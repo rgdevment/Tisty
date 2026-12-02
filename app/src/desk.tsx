@@ -64,6 +64,7 @@ export function deskOf(state: State, data: Snapshot) {
     marking,
     load,
     act,
+    dropping,
   } = state;
   const fresh =
     data.tasks.find((candidate) => candidate.id === selected) ??
@@ -217,6 +218,7 @@ export function deskOf(state: State, data: Snapshot) {
       paces,
       act,
       marking,
+      dropping,
       wipe,
       shut,
       close: () => setSelected(undefined),

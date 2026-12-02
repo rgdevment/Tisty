@@ -563,7 +563,9 @@ describe("a finished move told in the sidebar", () => {
     render(<MoveNotice onOpen={open} />);
     await act(async () => startMove({ kind: "alone" }));
 
-    await userEvent.click(await screen.findByRole("button", { name: t("viewGotIt") }));
+    const gotIt = await screen.findByRole("button", { name: t("viewGotIt") });
+    expect(gotIt.className).toContain("border-hair");
+    await userEvent.click(gotIt);
 
     expect(open).not.toHaveBeenCalled();
     expect(screen.queryByRole("status")).toBeNull();

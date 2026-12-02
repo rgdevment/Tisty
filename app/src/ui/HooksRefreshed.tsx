@@ -45,7 +45,7 @@ export default function HooksRefreshed({ shown = true }: Readonly<{ shown?: bool
           heard = true;
           setAll([]);
         }}
-        className="self-start text-[11.5px] text-faint hover:text-soft"
+        className="self-start rounded-md border border-hair px-1.5 py-0.5 text-[11.5px] text-ink hover:bg-hover"
       >
         {t("viewGotIt")}
       </button>
