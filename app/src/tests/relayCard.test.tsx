@@ -33,6 +33,7 @@ const core = vi.hoisted(() => ({
   copyFails: false as false | "left" | "plain",
   copiedFails: false,
   syncFails: false,
+  queue: [] as Promise<unknown>[],
   relayCard: vi.fn(),
   relayCopy: vi.fn(),
   copied: vi.fn(),
@@ -43,7 +44,7 @@ vi.mock("../relaying", async (real) => ({
   ...(await real<typeof import("../relaying")>()),
   relayCard: () => {
     core.relayCard();
-    return Promise.resolve(core.rows);
+    return core.queue.shift() ?? Promise.resolve(core.rows);
   },
   relayCopy: (task: string) => {
     core.relayCopy(task);
@@ -127,6 +128,7 @@ beforeEach(() => {
     one.mockClear();
   }
   core.rows = [];
+  core.queue = [];
   core.sync = syncing({ last: "2026-06-10T08:30:00Z" });
   core.watched = null;
   core.copyFails = false;
@@ -232,6 +234,26 @@ describe("the continue card", () => {
       await act(async () => bus.heard.get(name)?.());
       expect(core.relayCard.mock.calls.length, name).toBe(before + 1);
     }
+  });
+
+  it("shows the latest answer when an older refresh resolves after a newer one", async () => {
+    await mount();
+    let older: (rows: unknown[]) => void = () => {};
+    let newer: (rows: unknown[]) => void = () => {};
+    core.queue = [
+      new Promise<unknown>((done) => (older = done)),
+      new Promise<unknown>((done) => (newer = done)),
+    ];
+
+    await act(async () => bus.heard.get("stirred")?.());
+    await act(async () => bus.heard.get("stirred")?.());
+    await act(async () => newer([row({ task: "02", title: "Newer list" })]));
+    expect(screen.getByText("Newer list")).toBeTruthy();
+
+    await act(async () => older([row({ task: "01", title: "Older list" })]));
+
+    expect(screen.getByText("Newer list")).toBeTruthy();
+    expect(screen.queryByText("Older list")).toBeNull();
   });
 
   it("stops listening when it leaves", async () => {
@@ -401,6 +423,39 @@ describe("handing over", () => {
     expect(now.mock.calls.length).toBe(calls);
   });
 
+  it("does not ask again when the card is gone after the busy retry was scheduled", async () => {
+    core.rows = [row()];
+    const now = vi.fn(() => Promise.resolve("busy"));
+    desk.carries.current = { now };
+    const { unmount } = await mount();
+
+    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await settle();
+    expect(now).toHaveBeenCalledTimes(1);
+
+    unmount();
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+    expect(now).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not ask again when the card is gone before the busy answer arrives", async () => {
+    core.rows = [row()];
+    let answer: (said: string) => void = () => {};
+    const now = vi.fn(() => new Promise<unknown>((done) => (answer = done)));
+    desk.carries.current = { now };
+    const { unmount } = await mount();
+
+    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    expect(now).toHaveBeenCalledTimes(1);
+
+    unmount();
+    await act(async () => answer("busy"));
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+    expect(now).toHaveBeenCalledTimes(1);
+  });
+
   it("syncs now, shows it running, then the success and what to check in git", async () => {
     core.rows = [row()];
     let finish: (said: string) => void = () => {};
@@ -527,6 +582,24 @@ describe("connecting an agent here", () => {
 
     expect(screen.getByText(/^Claude Code is connected:/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Connect and continue" })).toBeNull();
+  });
+
+  it("shows the connected notice here, forgets the flag, and does not repeat it on a new card", async () => {
+    core.rows = [row({ place: far })];
+    core.watched = { agent: { on: true }, seen: [agent({ wired: true })] };
+    sessionStorage.setItem("tisty.relayWent", "yes");
+
+    const { unmount } = await mount();
+
+    expect(screen.getByText(/^Claude Code is connected:/)).toBeTruthy();
+    expect(sessionStorage.getItem("tisty.relayWent")).toBeNull();
+    await settle();
+    expect(screen.getByText(/^Claude Code is connected:/)).toBeTruthy();
+    unmount();
+
+    await mount();
+
+    expect(screen.queryByText(/is connected/)).toBeNull();
   });
 
   it("still offers it when the watch of agents is off", async () => {

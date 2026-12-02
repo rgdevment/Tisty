@@ -1,5 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { chosenPlace } from "../carrying";
 import { type Carried, type Carrying, copied, syncState, watchedAgents } from "../core";
 import { useDesk } from "../desk";
@@ -49,10 +49,23 @@ export default function RelayCard() {
   const [copiedTask, setCopiedTask] = useState<string | null>(null);
   const [handing, setHanding] = useState<Handing>("idle");
 
+  const asked = useRef(0);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
   const look = useCallback(() => {
+    const mine = ++asked.current;
+    const take = (got: RelayRow[]) => {
+      if (mine === asked.current) setRows(got);
+    };
     relayCard()
-      .then((got) => setRows(Array.isArray(got) ? got : []))
-      .catch(() => setRows([]));
+      .then((got) => take(Array.isArray(got) ? got : []))
+      .catch(() => take([]));
     syncState()
       .then(setCarrying)
       .catch(() => {});
@@ -73,6 +86,14 @@ export default function RelayCard() {
       .then((watched) => setAgents(reach(watched?.agent.on ? watched.seen : null)))
       .catch(() => setAgents(null));
   }, [elsewhere]);
+
+  const told = went && agents?.kind === "connected";
+  useEffect(() => {
+    if (!told) return;
+    try {
+      sessionStorage.removeItem(WENT);
+    } catch {}
+  }, [told]);
 
   if (!shown(rows, hidden)) return null;
 
@@ -98,8 +119,11 @@ export default function RelayCard() {
       carries.current?.now() ?? Promise.resolve(undefined);
     const until = Date.now() + BUSY_AT_MOST;
     const settle = (carried: Carried | undefined) => {
+      if (!here.current) return;
       if (carried === "busy" && Date.now() < until) {
-        window.setTimeout(() => void ask().then(settle), BUSY_AGAIN);
+        window.setTimeout(() => {
+          if (here.current) void ask().then(settle);
+        }, BUSY_AGAIN);
         return;
       }
       setHanding(carried === undefined || carried === "busy" ? "failed" : "done");
@@ -212,7 +236,7 @@ export default function RelayCard() {
           </button>
         </div>
       ) : null}
-      {went && agents?.kind === "connected" ? (
+      {told && agents?.kind === "connected" ? (
         <span role="status" className="border-t border-hair pt-2 text-[12.5px] text-soft">
           {fill("relayConnected", agents.name)}
         </span>
