@@ -1,5 +1,5 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
 import type { Snapshot } from "../core";
 
@@ -127,6 +127,13 @@ const told = (named: string, payload?: unknown) => {
 
 const many = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd).length;
 
+// The shared setup lets the fake clock follow the real one; a slow runner would then move it between
+// two steps of a test and fire a timer inside the window being counted. Here only the test moves it.
+beforeAll(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: false });
+  vi.setSystemTime(new Date(2026, 5, 10, 9, 0, 0));
+});
+
 beforeEach(() => {
   localStorage.clear();
   ipc.came = "same";
@@ -145,11 +152,19 @@ const settled = async () => {
   throw new Error("the app did not settle after 10 passes of 2500 ms");
 };
 
+const until = async (done: () => boolean) => {
+  for (let pass = 0; pass < 100 && !done(); pass += 1) {
+    await act(() => vi.advanceTimersByTimeAsync(50));
+  }
+  if (!done())
+    throw new Error("what the test waited for did not come in 5000 ms of the fake clock");
+};
+
 const opened = async () => {
   render(<App />);
-  await screen.findByText("write the report");
+  await until(() => screen.queryByText("write the report") !== null);
   await act(async () => told("showdoc", DOC.file));
-  await waitFor(() => expect(many("doc_opened")).toBeGreaterThan(0));
+  await until(() => many("doc_opened") > 0);
   await settled();
   ipc.calls = [];
   drawn.sidebar = 0;
