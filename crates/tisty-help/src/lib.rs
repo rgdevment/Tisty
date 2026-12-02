@@ -3,7 +3,6 @@ pub struct Page {
     pub label: &'static str,
     pub section: &'static str,
     pub order: usize,
-    pub twin: &'static str,
     pub body: &'static str,
 }
 
@@ -11,12 +10,16 @@ include!(concat!(env!("OUT_DIR"), "/pages.rs"));
 
 pub const SCHEME: &str = "help:";
 
-pub fn pages(spanish: bool) -> &'static [Page] {
-    if spanish { ES } else { EN }
+/// The pages of a language, by its code; a code with no pages reads as English.
+pub fn pages(lang: &str) -> &'static [Page] {
+    TONGUES
+        .iter()
+        .find(|(code, _)| *code == lang)
+        .map_or(TONGUES[0].1, |(_, pages)| pages)
 }
 
-pub fn found(spanish: bool, slug: &str) -> Option<&'static Page> {
-    pages(spanish)
+pub fn found(lang: &str, slug: &str) -> Option<&'static Page> {
+    pages(lang)
         .iter()
         .find(|one| one.slug().eq_ignore_ascii_case(slug.trim()))
 }
@@ -40,8 +43,8 @@ impl Page {
             .map_or(self.label, str::trim)
     }
 
-    pub fn readable(&self, spanish: bool) -> String {
-        readable(self.body, spanish)
+    pub fn readable(&self, lang: &str) -> String {
+        readable(self.body, lang)
     }
 }
 
@@ -68,16 +71,16 @@ pub fn slugify(text: &str) -> String {
     out.trim_matches('-').to_string()
 }
 
-fn target(spanish: bool, page: &str, anchor: Option<&str>) -> Option<String> {
+fn target(lang: &str, page: &str, anchor: Option<&str>) -> Option<String> {
     let page = page.trim().replace(' ', "-");
-    let known = pages(spanish).iter().find(|one| one.page == page)?;
+    let known = pages(lang).iter().find(|one| one.page == page)?;
     Some(match anchor {
         Some(anchor) => format!("{SCHEME}{}#{anchor}", known.slug()),
         None => format!("{SCHEME}{}", known.slug()),
     })
 }
 
-fn wiki_links(body: &str, spanish: bool) -> String {
+fn wiki_links(body: &str, lang: &str) -> String {
     let mut out = String::new();
     let mut rest = body;
     while let Some(at) = rest.find("[[") {
@@ -91,7 +94,7 @@ fn wiki_links(body: &str, spanish: bool) -> String {
         let (page, anchor) = aimed
             .split_once('#')
             .map_or((aimed, None), |(page, anchor)| (page, Some(anchor)));
-        match target(spanish, page, anchor) {
+        match target(lang, page, anchor) {
             Some(url) => out.push_str(&format!("[{}]({url})", label.trim())),
             None => out.push_str(label.trim()),
         }
@@ -101,7 +104,7 @@ fn wiki_links(body: &str, spanish: bool) -> String {
     out
 }
 
-fn page_links(body: &str, spanish: bool) -> String {
+fn page_links(body: &str, lang: &str) -> String {
     let mut out = String::new();
     let mut rest = body;
     while let Some(at) = rest.find("](") {
@@ -113,7 +116,7 @@ fn page_links(body: &str, spanish: bool) -> String {
             .split_once('#')
             .map_or((link, None), |(page, anchor)| (page, Some(anchor)));
         let local = !page.is_empty() && !page.contains([':', '/', ' ']);
-        match local.then(|| target(spanish, page, anchor)).flatten() {
+        match local.then(|| target(lang, page, anchor)).flatten() {
             Some(url) => out.push_str(&url),
             None => out.push_str(link),
         }
@@ -187,9 +190,9 @@ fn outside_code(body: &str, change: impl Fn(&str) -> String) -> String {
     out
 }
 
-pub fn readable(body: &str, spanish: bool) -> String {
+pub fn readable(body: &str, lang: &str) -> String {
     outside_code(unbannered(body), |piece| {
-        page_links(&wiki_links(&html_pictures(piece), spanish), spanish)
+        page_links(&wiki_links(&html_pictures(piece), lang), lang)
     })
 }
 
@@ -211,8 +214,8 @@ pub fn weight(url: &str) -> Option<u64> {
         .map(|(_, bytes)| *bytes)
 }
 
-pub fn pictures(spanish: bool) -> Vec<String> {
-    let mut all: Vec<String> = pages(spanish)
+pub fn pictures(lang: &str) -> Vec<String> {
+    let mut all: Vec<String> = pages(lang)
         .iter()
         .flat_map(|one| {
             let body = html_pictures(one.body);

@@ -410,7 +410,7 @@ fn a_guide_nobody_answers_for_is_not_taken_as_the_guide() {
     assert!(
         super::GUIDE
             .iter()
-            .all(|at| at.starts_with("https://markdown.tisty.app/"))
+            .all(|(_, at)| at.starts_with("https://markdown.tisty.app/"))
     );
 }
 

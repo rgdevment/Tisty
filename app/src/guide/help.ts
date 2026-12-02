@@ -13,7 +13,6 @@ export const marksOf = (topics: Topic[], section: string): HelpEntry[] =>
     title: one.heading ?? section,
     section,
     order: 1000 + at,
-    twin: "",
   }));
 
 export interface Suggested {

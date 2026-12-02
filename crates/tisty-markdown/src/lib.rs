@@ -97,13 +97,18 @@ pub struct Span {
 }
 
 /// The whole language, written for whoever asks: the window shows it and the assistant door hands it over.
-pub fn reference(spanish: bool) -> &'static str {
-    if spanish {
-        include_str!("../reference/es.md")
-    } else {
-        include_str!("../reference/en.md")
-    }
+/// A code with no reference reads as English.
+pub fn reference(lang: &str) -> &'static str {
+    REFERENCES
+        .iter()
+        .find(|(code, _)| *code == lang)
+        .map_or(REFERENCES[0].1, |(_, text)| text)
 }
+
+static REFERENCES: &[(&str, &str)] = &[
+    ("en", include_str!("../reference/en.md")),
+    ("es", include_str!("../reference/es.md")),
+];
 
 /// A link with nowhere to go yet reads as its words, never as a way back to its own page.
 pub(crate) fn nowhere(to: &str) -> bool {

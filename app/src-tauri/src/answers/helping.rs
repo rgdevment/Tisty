@@ -17,7 +17,6 @@ pub struct Entry {
     title: &'static str,
     section: &'static str,
     order: usize,
-    twin: String,
 }
 
 #[derive(Debug, Default, serde::Serialize)]
@@ -29,27 +28,21 @@ pub struct Pictures {
 }
 
 #[tauri::command]
-pub fn help_pages(spanish: bool) -> Vec<Entry> {
-    let others = tisty_help::pages(!spanish);
-    tisty_help::pages(spanish)
+pub fn help_pages(lang: String) -> Vec<Entry> {
+    tisty_help::pages(&lang)
         .iter()
         .map(|one| Entry {
             slug: one.slug(),
             title: one.title(),
             section: one.section,
             order: one.order,
-            twin: others
-                .iter()
-                .find(|other| other.page == one.twin)
-                .map(tisty_help::Page::slug)
-                .unwrap_or_default(),
         })
         .collect()
 }
 
 #[tauri::command]
-pub fn help_page(spanish: bool, slug: String) -> Option<String> {
-    tisty_help::found(spanish, &slug).map(|one| one.readable(spanish))
+pub fn help_page(lang: String, slug: String) -> Option<String> {
+    tisty_help::found(&lang, &slug).map(|one| one.readable(&lang))
 }
 
 pub fn folder(cache: &Path) -> PathBuf {
@@ -66,9 +59,9 @@ fn kept_at(folder: &Path, url: &str) -> PathBuf {
     folder.join(format!("{}.{kind}", &named[..16]))
 }
 
-fn standing(folder: &Path, spanish: bool) -> Pictures {
+fn standing(folder: &Path, lang: &str) -> Pictures {
     let mut said = Pictures::default();
-    for url in tisty_help::pictures(spanish) {
+    for url in tisty_help::pictures(lang) {
         let bytes = tisty_help::weight(&url).unwrap_or_default();
         said.weighs += bytes;
         let at = kept_at(folder, &url);
@@ -89,11 +82,11 @@ fn brought(client: &reqwest::blocking::Client, url: &str, to: &Path) -> Result<(
     tisty_core::store::write_atomic(to, &bytes).map_err(|why| why.to_string())
 }
 
-fn bring_all(folder: &Path, spanish: bool) -> (Pictures, usize) {
+fn bring_all(folder: &Path, lang: &str) -> (Pictures, usize) {
     let _ = std::fs::create_dir_all(folder);
-    let wanted = tisty_help::pictures(spanish);
+    let wanted = tisty_help::pictures(lang);
     let Some(client) = crate::bringing::client(PATIENCE) else {
-        return (standing(folder, spanish), wanted.len());
+        return (standing(folder, lang), wanted.len());
     };
     let mut failed = 0;
     for url in wanted {
@@ -102,7 +95,7 @@ fn bring_all(folder: &Path, spanish: bool) -> (Pictures, usize) {
             failed += 1;
         }
     }
-    (standing(folder, spanish), failed)
+    (standing(folder, lang), failed)
 }
 
 fn folder_of(session: &Mutex<Session>) -> PathBuf {
@@ -110,17 +103,17 @@ fn folder_of(session: &Mutex<Session>) -> PathBuf {
 }
 
 #[tauri::command(async)]
-pub fn help_pictures(session: tauri::State<'_, Mutex<Session>>, spanish: bool) -> Pictures {
-    standing(&folder_of(&session), spanish)
+pub fn help_pictures(session: tauri::State<'_, Mutex<Session>>, lang: String) -> Pictures {
+    standing(&folder_of(&session), &lang)
 }
 
 #[tauri::command]
 pub async fn help_pictures_fetch(
     session: tauri::State<'_, Mutex<Session>>,
-    spanish: bool,
+    lang: String,
 ) -> Answer<Pictures> {
     let at = folder_of(&session);
-    let (said, failed) = elsewhere(move || bring_all(&at, spanish)).await?;
+    let (said, failed) = elsewhere(move || bring_all(&at, &lang)).await?;
     witness::note(
         channel::WINDOW,
         "the help's pictures were brought on asking",

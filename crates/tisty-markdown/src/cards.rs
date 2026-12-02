@@ -72,12 +72,19 @@ pub static SPANISH: Words = Words {
     closed_on: "cerrada el {name}",
 };
 
+// By language code; the keys file takes this over. A locale reads by its code, so `es-CL` is `es`.
+static TONGUES: &[(&str, &Words)] = &[("en", &ENGLISH), ("es", &SPANISH)];
+
 pub fn words(spoken: &str) -> &'static Words {
-    if spoken.to_lowercase().starts_with("es") {
-        &SPANISH
-    } else {
-        &ENGLISH
-    }
+    let code: String = spoken
+        .chars()
+        .take_while(char::is_ascii_alphabetic)
+        .flat_map(char::to_lowercase)
+        .collect();
+    TONGUES
+        .iter()
+        .find(|(one, _)| *one == code)
+        .map_or(&ENGLISH, |(_, words)| words)
 }
 
 const PAGE: &str = r#"<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" />"#;

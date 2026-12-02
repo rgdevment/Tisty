@@ -66,14 +66,7 @@ fn sidebar(text: &str) -> ([String; 2], [Vec<Listed>; 2]) {
     ([english, spanish], lists)
 }
 
-fn entry(
-    out: &mut String,
-    help: &Path,
-    home: &str,
-    one: Option<&Listed>,
-    twin: &str,
-    order: usize,
-) {
+fn entry(out: &mut String, help: &Path, home: &str, one: Option<&Listed>, order: usize) {
     let page = one.map_or(home, |one| one.page.as_str());
     let file = help.join(format!("{page}.md"));
     assert!(
@@ -82,7 +75,7 @@ fn entry(
     );
     let _ = writeln!(
         out,
-        "    Page {{ page: {page:?}, label: {:?}, section: {:?}, order: {order}, twin: {twin:?}, body: include_str!({:?}) }},",
+        "    Page {{ page: {page:?}, label: {:?}, section: {:?}, order: {order}, body: include_str!({:?}) }},",
         one.map_or("", |one| one.label.as_str()),
         one.map_or("", |one| one.section.as_str()),
         file.display().to_string(),
@@ -126,21 +119,17 @@ fn main() {
     let (homes, lists) = sidebar(&text);
     let mut out = String::new();
     for (tongue, name) in [(0usize, "EN"), (1, "ES")] {
-        let other = 1 - tongue;
         let _ = writeln!(out, "pub static {name}: &[Page] = &[");
-        entry(&mut out, &help, &homes[tongue], None, &homes[other], 0);
+        entry(&mut out, &help, &homes[tongue], None, 0);
         for (at, one) in lists[tongue].iter().enumerate() {
-            entry(
-                &mut out,
-                &help,
-                &homes[tongue],
-                Some(one),
-                &lists[other][at].page,
-                at + 1,
-            );
+            entry(&mut out, &help, &homes[tongue], Some(one), at + 1);
         }
         let _ = writeln!(out, "];");
     }
+    let _ = writeln!(
+        out,
+        "pub static TONGUES: &[(&str, &[Page])] = &[(\"en\", EN), (\"es\", ES)];"
+    );
     weighed(&mut out, &help);
     let target = PathBuf::from(std::env::var("OUT_DIR").unwrap_or_default()).join("pages.rs");
     std::fs::write(&target, out).unwrap_or_else(|why| panic!("{}: {why}", target.display()));

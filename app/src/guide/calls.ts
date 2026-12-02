@@ -5,7 +5,6 @@ export interface HelpEntry {
   title: string;
   section: string;
   order: number;
-  twin: string;
 }
 
 export interface HelpPictures {
@@ -14,19 +13,19 @@ export interface HelpPictures {
   kept: Record<string, string>;
 }
 
-export const helpPages = (spanish: boolean): Promise<HelpEntry[]> =>
-  invoke("help_pages", { spanish });
-export const helpPage = (spanish: boolean, slug: string): Promise<string | null> =>
-  invoke("help_page", { spanish, slug });
-export const helpPictures = (spanish: boolean): Promise<HelpPictures> =>
-  invoke("help_pictures", { spanish });
-export const helpPicturesFetch = (spanish: boolean): Promise<HelpPictures> =>
-  invoke("help_pictures_fetch", { spanish });
+export const helpPages = (lang: string): Promise<HelpEntry[]> =>
+  invoke("help_pages", { lang });
+export const helpPage = (lang: string, slug: string): Promise<string | null> =>
+  invoke("help_page", { lang, slug });
+export const helpPictures = (lang: string): Promise<HelpPictures> =>
+  invoke("help_pictures", { lang });
+export const helpPicturesFetch = (lang: string): Promise<HelpPictures> =>
+  invoke("help_pictures_fetch", { lang });
 
-export const helpReferenceHere = (spanish: boolean): Promise<string> =>
-  invoke("help_reference_here", { spanish });
-export const helpReference = (spanish: boolean): Promise<string> =>
-  invoke("help_reference", { spanish });
+export const helpReferenceHere = (lang: string): Promise<string> =>
+  invoke("help_reference_here", { lang });
+export const helpReference = (lang: string): Promise<string> =>
+  invoke("help_reference", { lang });
 export const helpDrawn = (body: string): Promise<string> => invoke("help_drawn", { body });
 export const helpAnchors = (bodies: string[]): Promise<string[][]> =>
   invoke("help_anchors", { bodies });

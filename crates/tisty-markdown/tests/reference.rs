@@ -9,8 +9,8 @@ fn heads(text: &str) -> Vec<usize> {
 
 #[test]
 fn both_languages_tell_the_same_language_section_by_section() {
-    let english = reference(false);
-    let spanish = reference(true);
+    let english = reference("en");
+    let spanish = reference("es");
     assert!(english.starts_with("# "));
     assert!(spanish.starts_with("# "));
     assert_eq!(heads(english), heads(spanish));
@@ -19,7 +19,7 @@ fn both_languages_tell_the_same_language_section_by_section() {
 
 #[test]
 fn the_reference_reads_as_a_page_of_its_own() {
-    for text in [reference(false), reference(true)] {
+    for text in [reference("en"), reference("es")] {
         let drawn = html(&read(text));
         assert!(drawn.contains("<h1"));
         assert!(drawn.contains("<table"));
