@@ -1,6 +1,10 @@
+import en from "@locales/en/app/relay.json";
+import es from "@locales/es/app/relay.json";
 import { beforeEach, describe, expect, it } from "vitest";
 import { adopt, fill, t } from "../locales";
-import { relayEn, relayEs } from "../relayWords";
+
+const relayEn: Record<string, string> = en;
+const relayEs: Record<string, string> = es;
 
 const placeholders = (said: string) => (said.match(/\{\w+\}/g) ?? []).sort();
 

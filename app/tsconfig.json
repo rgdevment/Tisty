@@ -9,6 +9,7 @@
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
+    "paths": { "@locales/*": ["../locales/*"] },
     "isolatedModules": true,
     "types": ["node"],
     "noEmit": true,

@@ -517,3 +517,29 @@ describe("a look the window keeps", () => {
     );
   });
 });
+
+describe("the language the window offers", () => {
+  it("lists English and Español from the discovered files, after the default", () => {
+    render(
+      <Window
+        kept={kept()}
+        amend={() => {}}
+        wake={null}
+        setWake={() => {}}
+        busy={IDLE}
+        run={() => {}}
+        tell={() => {}}
+        fail={() => {}}
+        remember={() => {}}
+        onChanged={() => {}}
+      />,
+    );
+    const box = screen.getByRole("combobox", { name: t("tongue") }) as HTMLSelectElement;
+    const options = [...box.options].map((one) => [one.value, one.textContent]);
+    expect(options).toEqual([
+      ["", t("tongueTheirs")],
+      ["en", "English"],
+      ["es", "Español"],
+    ]);
+  });
+});

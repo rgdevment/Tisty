@@ -1955,6 +1955,17 @@ describe("the first-run assistant", () => {
     expect(await screen.findByRole("button", { name: /google drive/i })).toBeTruthy();
   });
 
+  it("offers English and Español, in that order, from the discovered files", async () => {
+    render(<Welcome onDone={vi.fn()} />);
+
+    const english = await screen.findByRole("button", { name: /^english$/i });
+    const spanish = screen.getByRole("button", { name: /^español$/i });
+
+    expect(
+      english.compareDocumentPosition(spanish) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("offers what it found and turns away what it did not", async () => {
     render(<Welcome onDone={vi.fn()} />);
     await spoken();

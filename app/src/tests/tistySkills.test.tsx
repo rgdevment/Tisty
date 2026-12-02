@@ -1,3 +1,5 @@
+import en from "@locales/en/app/agents.json";
+import es from "@locales/es/app/agents.json";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,13 +11,15 @@ import {
   type TistySkills,
   tistySkills,
 } from "../agentsSync";
-import { agentsEn, agentsEs } from "../agentsWords";
 import type { Filed, Folded } from "../core";
 import { showAll } from "../hiding";
 import { adopt, t } from "../locales";
 import Folder from "../ui/Folder";
 import { TistyOwnRow } from "../ui/TistyOwn";
 import { sayings, TistySkillsPart, useTistySkills } from "../ui/TistySkills";
+
+const agentsEn: Record<string, string> = en;
+const agentsEs: Record<string, string> = es;
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],

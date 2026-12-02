@@ -1,4 +1,4 @@
-import { fill, t, type Word } from "./locales";
+import { fill, hole, t, type Word } from "./locales";
 import type { Calling, Tip } from "./tipCalls";
 import { shortcut } from "./ui/macKeys";
 
@@ -61,7 +61,7 @@ export const stepOf = (skill: string, calling: Calling): string =>
 
 export const parted = (text: string, token: Part): Part[] =>
   text
-    .split("{name}")
+    .split(hole("name"))
     .flatMap((piece, at): Part[] => (at === 0 ? [{ text: piece }] : [token, { text: piece }]))
     .filter((part) => !("text" in part) || part.text !== "");
 

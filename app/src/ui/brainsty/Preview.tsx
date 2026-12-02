@@ -9,7 +9,7 @@ import {
 } from "../../brainsty";
 import { copied, docAddress } from "../../core";
 import { numbered } from "../../format";
-import { fill, t } from "../../locales";
+import { fill, hole, t } from "../../locales";
 import { CARDED, factsOf } from "./cardFacts";
 import { FileActions, FileLooks, fileFactsOf, useFileFacts } from "./FileCard";
 import { type Alike, wordsSaid } from "./guessing";
@@ -313,7 +313,7 @@ function Guesses({
 
 function Why({ words }: { readonly words: readonly string[] }) {
   if (words.length === 0) return null;
-  const [before, after = ""] = t("brainstyAlikeWords").split("{name}");
+  const [before, after = ""] = t("brainstyAlikeWords").split(hole("name"));
   return (
     <p className="text-[11.5px] text-faint">
       {before}

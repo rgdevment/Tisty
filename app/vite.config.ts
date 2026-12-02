@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer, type Plugin } from "vite";
@@ -10,6 +11,13 @@ const host = process.env.TAURI_DEV_HOST;
 
 const app = dirname(fileURLToPath(import.meta.url));
 const repository = dirname(app);
+// Found by walking up, so a copy of the app in a mutation sandbox still reads the repository's languages.
+const locales = (function up(from: string): string {
+  const here = join(from, "locales");
+  if (existsSync(join(here, "en", "meta.json"))) return here;
+  const above = dirname(from);
+  return above === from ? join(repository, "locales") : up(above);
+})(app);
 const EDITOR_PAGE = /[\\/]src[\\/]ui[\\/]Page\.tsx$/;
 
 // The viewer builds apart so no React meets its Solid; in development its own server answers under the same address.
@@ -33,6 +41,7 @@ const lightViewer: Plugin = {
 };
 
 export default defineConfig(async ({ command }) => ({
+  resolve: { alias: { "@locales": locales } },
   plugins: [react(), tailwindcss(), lightViewer, globeShaders({ mustSew: command === "build" })],
   optimizeDeps: { rolldownOptions: { plugins: [globeShaders()] } },
   build: {
@@ -69,7 +78,7 @@ export default defineConfig(async ({ command }) => ({
     host: host || false,
     hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
     fs: {
-      allow: [app, ...["packages", "node_modules", "contracts/dist/typescript"].map((one) => join(repository, one))],
+      allow: [app, locales, ...["packages", "node_modules", "contracts/dist/typescript"].map((one) => join(repository, one))],
     },
     watch: {
       ignored: ["**/src-tauri/**"],

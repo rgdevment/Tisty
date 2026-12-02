@@ -1,19 +1,23 @@
-import { readFileSync } from "node:fs";
+import en from "@locales/en/app/connected.json";
+import es from "@locales/es/app/connected.json";
 import { beforeEach, describe, expect, it } from "vitest";
-import { connectedEn, connectedEs } from "../connectedWords";
 import { adopt, fill, t } from "../locales";
+
+const connectedEn: Record<string, string> = en;
+const connectedEs: Record<string, string> = es;
 
 const REPO = /repositor(?:io|y)|\brepos?\b/i;
 
-const hookKeys = () => {
-  const source = readFileSync("src/locales.ts", "utf8");
-  const found = [
-    ...source.matchAll(
-      /^ {2}((?:hooks|join|extras|mendHooks|wired|tistySkillsHooks)\w*):\s*"((?:[^"\\]|\\.)*)"/gm,
-    ),
-  ];
-  return found.map(([, key, said]) => ({ key, said }));
-};
+const everyText = import.meta.glob<Record<string, string>>(
+  ["@locales/en/app/*.json", "@locales/es/app/*.json"],
+  { eager: true, import: "default" },
+);
+
+const hookKeys = () =>
+  Object.values(everyText)
+    .flatMap((group) => Object.entries(group))
+    .filter(([key]) => /^(?:hooks|join|extras|mendHooks|wired|tistySkillsHooks)\w*$/.test(key))
+    .map(([key, said]) => ({ key, said }));
 
 beforeEach(() => adopt("en"));
 

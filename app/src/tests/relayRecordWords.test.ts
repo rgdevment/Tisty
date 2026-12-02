@@ -1,6 +1,10 @@
+import en from "@locales/en/app/relayRecord.json";
+import es from "@locales/es/app/relayRecord.json";
 import { beforeEach, describe, expect, it } from "vitest";
 import { adopt, fill, t } from "../locales";
-import { relayRecordEn, relayRecordEs } from "../relayRecordWords";
+
+const relayRecordEn: Record<string, string> = en;
+const relayRecordEs: Record<string, string> = es;
 
 const holes = (said: string) => [...said.matchAll(/\{(\w+)\}/g)].map((one) => one[1]).sort();
 

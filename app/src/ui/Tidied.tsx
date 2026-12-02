@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useState } from "react";
 import { docUnflag, type Filed, type Marked, type Task, taskOf } from "../core";
 import { stamped } from "../format";
-import { fill, t, type Word } from "../locales";
+import { fill, hole, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
 import { sure } from "../sure";
 import {
@@ -88,7 +88,7 @@ export function Reason({
     const plain = plainOf(mark.reason);
     return plain ? t(plain) : null;
   }
-  const [before, after = ""] = t(pointed).split("{name}");
+  const [before, after = ""] = t(pointed).split(hole("name"));
   return (
     <>
       {before}

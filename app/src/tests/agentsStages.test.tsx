@@ -1,3 +1,5 @@
+import en from "@locales/en/app/agents.json";
+import es from "@locales/es/app/agents.json";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +14,6 @@ import {
   isAgentsFolder,
   onlySwitchedOff,
 } from "../agentsSync";
-import { agentsEn, agentsEs } from "../agentsWords";
 import type { Filed, Folded, Papers, Snapshot } from "../core";
 import { deskOf } from "../desk";
 import { AGENTS, hide, isHidden, showAll } from "../hiding";
@@ -22,6 +23,9 @@ import Folder from "../ui/Folder";
 import Modal from "../ui/Modal";
 import SideRail from "../ui/SideRail";
 import Tree from "../ui/Tree";
+
+const agentsEn: Record<string, string> = en;
+const agentsEs: Record<string, string> = es;
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
