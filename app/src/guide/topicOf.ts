@@ -1,29 +1,31 @@
+import { t, type Word } from "../locales";
+
 export const TOPICS = {
-  properties: ["properties", "propiedades"],
-  headings: ["headings", "titulos"],
-  bold: ["bold-italic-struck-through-and-code", "negrita-cursiva-tachado-y-codigo"],
-  underline: ["underline", "subrayado"],
-  pens: ["pens", "rotuladores"],
-  links: ["links", "enlaces"],
-  lists: ["lists", "listas"],
-  callouts: ["quotes-and-callouts", "citas-y-avisos"],
-  folds: ["collapsible-sections", "secciones-plegables"],
-  tags: ["tags", "etiquetas"],
-  icons: ["icons", "iconos"],
-  emoji: ["emoji", "emojis"],
-  docs: ["other-documents-and-pages", "otros-documentos-y-paginas"],
-  attachments: ["attachments", "adjuntos"],
-  references: ["references", "referencias"],
-  footnotes: ["footnotes", "notas-al-pie"],
-  code: ["code-blocks", "bloques-de-codigo"],
-  drawn: ["diagrams-formulas-and-widgets", "diagramas-formulas-y-widgets"],
-  tables: ["tables", "tablas"],
-  breaks: ["page-breaks", "saltos-de-pagina"],
-} as const;
+  properties: "topicProperties",
+  headings: "topicHeadings",
+  bold: "topicBold",
+  underline: "topicUnderline",
+  pens: "topicPens",
+  links: "topicLinks",
+  lists: "topicLists",
+  callouts: "topicCallouts",
+  folds: "topicFolds",
+  tags: "topicTags",
+  icons: "topicIcons",
+  emoji: "topicEmoji",
+  docs: "topicDocs",
+  attachments: "topicAttachments",
+  references: "topicReferences",
+  footnotes: "topicFootnotes",
+  code: "topicCode",
+  drawn: "topicDrawn",
+  tables: "topicTables",
+  breaks: "topicBreaks",
+} as const satisfies Record<string, Word>;
 
 export type Kind = keyof typeof TOPICS;
 
-export const slugOf = (kind: Kind, spanish: boolean): string => TOPICS[kind][spanish ? 1 : 0];
+export const slugOf = (kind: Kind): string => t(TOPICS[kind]);
 
 const DRAWN = ["mermaid", "mmd", "math", "widget"];
 

@@ -40,7 +40,8 @@ describe("what a new version tells", () => {
   it("tells only the versions asked for, in the window's language", () => {
     const [first] = news;
     expect(toldFor([first.version])[0].told).toEqual(first.es);
-    expect(toldFor([first.version], true)[0].told).toEqual(first.en);
+    adopt("en");
+    expect(toldFor([first.version])[0].told).toEqual(first.en);
     expect(toldFor(["0.0.1"])).toEqual([]);
   });
 

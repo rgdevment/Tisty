@@ -106,11 +106,13 @@ describe("the settings pages", () => {
   });
 
   it("links each page to its article in the language spoken", () => {
-    expect(articleOf("security", true)).toEqual({
+    adopt("es");
+    expect(articleOf("security")).toEqual({
       slug: "sincronizar-y-respaldar",
       heading: "Cifrar tu nube",
     });
-    expect(articleOf("agents", false)).toEqual({ slug: "agents-and-mcp" });
-    expect(articleOf("about", false)).toBeUndefined();
+    adopt("en");
+    expect(articleOf("agents")).toEqual({ slug: "agents-and-mcp" });
+    expect(articleOf("about")).toBeUndefined();
   });
 });

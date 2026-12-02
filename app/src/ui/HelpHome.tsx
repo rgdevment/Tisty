@@ -8,7 +8,6 @@ interface Props {
   readonly more: HelpEntry[];
   readonly bodies: Record<string, string>;
   readonly from?: string;
-  readonly spanish: boolean;
   readonly onOpen: (slug: string, heading?: string) => void;
   readonly onMarkdown: () => void;
 }
@@ -18,22 +17,14 @@ const card =
 
 const title = "text-[11.5px] font-semibold tracking-wide text-faint uppercase";
 
-export default function HelpHome({
-  entries,
-  more,
-  bodies,
-  from,
-  spanish,
-  onOpen,
-  onMarkdown,
-}: Props) {
+export default function HelpHome({ entries, more, bodies, from, onOpen, onMarkdown }: Props) {
   const [asked, setAsked] = useState("");
   const found = useMemo(
     () => searched([...entries, ...more], bodies, asked),
     [entries, more, bodies, asked],
   );
   const named = (slug: string) => entries.find((one) => one.slug === slug)?.title;
-  const here = suggestedFor(from, spanish).filter((one) => named(one.slug));
+  const here = suggestedFor(from).filter((one) => named(one.slug));
 
   return (
     <div className="scroller min-h-0 flex-1 overflow-y-auto px-8 pb-10">

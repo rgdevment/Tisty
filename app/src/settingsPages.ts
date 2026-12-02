@@ -1,7 +1,5 @@
-import type { t } from "./locales";
+import { t, type Word } from "./locales";
 import type { Tab } from "./views";
-
-type Word = Parameters<typeof t>[0];
 
 export interface Article {
   slug: string;
@@ -13,11 +11,8 @@ export interface Page {
   label: Word;
   icon: string;
   lead?: Word;
-  help?: { en: Article; es: Article };
+  help?: { slug: Word; heading?: Word };
 }
-
-const SYNC = { en: "sync-and-backup", es: "sincronizar-y-respaldar" };
-const SETTINGS = { en: "settings", es: "configuracion" };
 
 const PAGES: Record<Tab, Page> = {
   summary: { key: "summary", label: "tabSummary", icon: "home", lead: "summaryLead" },
@@ -26,75 +21,63 @@ const PAGES: Record<Tab, Page> = {
     label: "tabWindow",
     icon: "monitor",
     lead: "leadWindow",
-    help: {
-      en: { slug: SETTINGS.en, heading: "Look and window" },
-      es: { slug: SETTINGS.es, heading: "Aspecto y ventana" },
-    },
+    help: { slug: "helpSlugSettings", heading: "helpHeadLook" },
   },
   notices: {
     key: "notices",
     label: "tabNotices",
     icon: "bell",
     lead: "leadNotices",
-    help: { en: { slug: "spread-and-reminders" }, es: { slug: "reparto-y-recordatorios" } },
+    help: { slug: "helpSlugSpread" },
   },
   writing: {
     key: "writing",
     label: "tabWriting",
     icon: "signature",
     lead: "leadWriting",
-    help: { en: { slug: "documents" }, es: { slug: "documentos" } },
+    help: { slug: "helpSlugDocuments" },
   },
   sync: {
     key: "sync",
     label: "tabSync",
     icon: "cloud",
     lead: "leadSync",
-    help: { en: { slug: SYNC.en }, es: { slug: SYNC.es } },
+    help: { slug: "helpSlugSync" },
   },
   security: {
     key: "security",
     label: "tabSecurity",
     icon: "shield",
     lead: "leadSecurity",
-    help: {
-      en: { slug: SYNC.en, heading: "Encrypting your cloud" },
-      es: { slug: SYNC.es, heading: "Cifrar tu nube" },
-    },
+    help: { slug: "helpSlugSync", heading: "helpHeadEncrypt" },
   },
   copies: {
     key: "copies",
     label: "bandCopies",
     icon: "backup",
     lead: "leadCopies",
-    help: {
-      en: { slug: SYNC.en, heading: "Backups" },
-      es: { slug: SYNC.es, heading: "Respaldos" },
-    },
+    help: { slug: "helpSlugSync", heading: "helpHeadBackups" },
   },
   storage: {
     key: "storage",
     label: "tabStorage",
     icon: "drive",
     lead: "leadStorage",
-    help: { en: { slug: "privacy" }, es: { slug: "privacidad" } },
+    help: { slug: "helpSlugPrivacy" },
   },
   agents: {
     key: "agents",
     label: "tabAgents",
     icon: "wand",
     lead: "leadAgents",
-    help: { en: { slug: "agents-and-mcp" }, es: { slug: "agentes-y-mcp" } },
+    help: { slug: "helpSlugAgents" },
   },
   health: {
     key: "health",
     label: "tabUpkeep",
     icon: "health",
     lead: "leadHealth",
-    help: {
-      en: { slug: SETTINGS.en, heading: "Health" },
-      es: { slug: SETTINGS.es, heading: "Salud" },
-    },
+    help: { slug: "helpSlugSettings", heading: "helpHeadHealth" },
   },
   about: { key: "about", label: "aboutScreen", icon: "info", lead: "leadAbout" },
 };
@@ -108,9 +91,9 @@ export const GROUPS: { label?: Word; brand?: string; pages: Tab[] }[] = [
 
 export const pageOf = (tab: Tab): Page => PAGES[tab];
 
-export const articleOf = (tab: Tab, spanish: boolean): Article | undefined => {
+export const articleOf = (tab: Tab): Article | undefined => {
   const help = pageOf(tab).help;
-  return help && (spanish ? help.es : help.en);
+  return help && { slug: t(help.slug), heading: help.heading && t(help.heading) };
 };
 
 export const TABS = Object.keys(PAGES) as Tab[];

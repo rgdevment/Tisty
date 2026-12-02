@@ -1,6 +1,7 @@
 import type agents from "@locales/en/app/agents.json";
 import type app from "@locales/en/app/app.json";
 import type connected from "@locales/en/app/connected.json";
+import type help from "@locales/en/app/help.json";
 import type relay from "@locales/en/app/relay.json";
 import type relayRecord from "@locales/en/app/relayRecord.json";
 import type tips from "@locales/en/app/tips.json";
@@ -12,6 +13,7 @@ type Meta = { name?: string };
 export type Word = keyof (typeof app &
   typeof agents &
   typeof connected &
+  typeof help &
   typeof relay &
   typeof relayRecord &
   typeof tips) &
@@ -85,6 +87,22 @@ adopt();
 
 export const locale = (): string => code;
 
+/// The tags a choice is looked up by: the whole tag, then its language alone, then English.
+export const chainOf = (): string[] => {
+  const wanted = code.replace(/_/g, "-").split(".")[0].toLowerCase();
+  return [...new Set([wanted, wanted.split("-")[0], FALLBACK])];
+};
+
+/// Which published help the language reads: its words say it, so a language without help reads English's.
+export const docsInSpanish = (): boolean => t("helpDocsIn") === "es";
+
+/// What a language-keyed table holds for the spoken language, falling back through the chain.
+export const inTongue = <T>(options: Record<string, T>): T | undefined => {
+  const keyed = new Map(Object.entries(options).map(([tag, one]) => [tag.toLowerCase(), one]));
+  for (const tag of chainOf()) if (keyed.has(tag)) return keyed.get(tag);
+  return undefined;
+};
+
 let spokenOf = "google";
 
 export function speakOf(provider?: string | null) {
@@ -110,6 +128,13 @@ const say = (key: Word, provider: string, holes?: Group): string => {
 };
 
 export const said = (key: Word, provider: string): string => say(key, provider);
+
+/// The words that come in one form per amount: `key_one`, `key_other` and the rest the language has.
+export type Counted = Word extends infer K ? (K extends `${infer Base}_one` ? Base : never) : never;
+
+/// A text said for an amount, in the form the spoken language gives that amount; `{{count}}` carries it.
+export const counted = (key: Counted, count: number): string =>
+  String(words.t(key, { lng: spoken, count }));
 
 export const t = (key: Word): string => said(key, spokenOf);
 

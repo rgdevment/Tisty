@@ -14,7 +14,7 @@ import {
 } from "../guide/calls";
 import { forTheWindow, guideAt, MARKS, marksOf, outlined, sectionsOf } from "../guide/help";
 import { type Topic, topicsOf } from "../guide/reference";
-import { fill, locale, t } from "../locales";
+import { docsInSpanish, fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import HelpArticle from "./HelpArticle";
 import HelpHome from "./HelpHome";
@@ -41,7 +41,7 @@ const viewOf = ({ topic, article, heading }: Asked): View =>
       : { kind: "home" };
 
 export default function Help({ topic, article, heading, from }: Asked) {
-  const spanish = locale().toLowerCase().startsWith("es");
+  const spanish = docsInSpanish();
   const [view, setView] = useState<View>(viewOf({ topic, article, heading }));
   const [entries, setEntries] = useState<HelpEntry[]>([]);
   const [bodies, setBodies] = useState<Record<string, string>>({});
@@ -196,7 +196,6 @@ export default function Help({ topic, article, heading, from }: Asked) {
               more={marks}
               bodies={searchable}
               from={from}
-              spanish={spanish}
               onOpen={open}
               onMarkdown={() => open(`${MARKS}index`)}
             />

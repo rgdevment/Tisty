@@ -15,7 +15,7 @@ import {
   SHEETS,
   SYSTEM,
 } from "tisty-editor/read";
-import { locale, t, type Word } from "../locales";
+import { t, type Word } from "../locales";
 
 type Choosing = NonNullable<Extract<Panel, { kind: "paper" }>["design"]>;
 
@@ -30,7 +30,7 @@ const SAID: Record<(typeof DESIGNS)[number], Word> = {
 const tones = (own: Own, part: "sheet" | "heading" | "ink", list: typeof SHEETS) =>
   Object.entries(list).map(([name, tone]) => ({
     key: ownSaid({ ...own, [part]: name }),
-    label: locale().startsWith("es") ? tone.es : tone.en,
+    label: t(`tone${name[0].toUpperCase()}${name.slice(1)}` as Word),
     on: own[part] === name,
     light: tone.light,
     dark: tone.dark,

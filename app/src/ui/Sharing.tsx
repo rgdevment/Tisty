@@ -2,7 +2,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copied } from "../core";
 import { weigh } from "../format";
-import { fill, locale, t } from "../locales";
+import { fill, inTongue, t } from "../locales";
 import {
   docShared,
   noteParts,
@@ -21,10 +21,6 @@ import FirstIdentity from "./FirstIdentity";
 import Modal from "./Modal";
 
 const SECRETS_SHOWN = 3;
-const TERMS_ON_THE_WEB: Record<string, string> = {
-  es: "https://github.com/rgdevment/Folio-by-Tisty/blob/main/docs/TERMINOS.md",
-  en: "https://github.com/rgdevment/Folio-by-Tisty/blob/main/docs/TERMS.md",
-};
 
 const codeOf = (problem: unknown) => (problem as { code?: string } | null)?.code;
 
@@ -69,7 +65,7 @@ function CarriedRow({
   );
 }
 
-const onTheWeb = () => TERMS_ON_THE_WEB[locale()] ?? TERMS_ON_THE_WEB.en;
+const onTheWeb = () => t("sharingTermsUrl");
 
 function Terms({
   terms,
@@ -839,7 +835,11 @@ export default function Sharing({
         site.current = now.site;
         if (now.state === "open") termsOver();
         else if (now.state === "closed")
-          setStep({ at: "closed", note: now.note?.[locale()], site: now.site });
+          setStep({
+            at: "closed",
+            note: now.note ? inTongue(now.note) : undefined,
+            site: now.site,
+          });
         else setStep({ at: "unreached" });
       })
       .catch(failed);

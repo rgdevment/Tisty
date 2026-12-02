@@ -113,9 +113,12 @@ describe("the language folders", () => {
       "agents",
       "app",
       "connected",
+      "diagrams",
+      "help",
       "relay",
       "relayRecord",
       "tips",
+      "viewer",
     ]);
   });
 
