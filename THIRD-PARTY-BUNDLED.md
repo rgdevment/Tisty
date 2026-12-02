@@ -381,7 +381,7 @@ written once with the crates that carry it.
 | `phf` | 0.14.0 | MIT |
 | `phf_shared` | 0.13.1 | MIT |
 | `phf_shared` | 0.14.0 | MIT |
-| `pin-project-lite` | 0.2.17 | Apache-2.0 OR MIT |
+| `pin-project-lite` | 0.2.19 | Apache-2.0 OR MIT |
 | `plist` | 1.10.4 | MIT |
 | `png` | 0.18.1 | MIT OR Apache-2.0 |
 | `poly1305` | 0.9.1 | Apache-2.0 OR MIT |
