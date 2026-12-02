@@ -190,14 +190,24 @@ The script gets on its input the same the agent sends, plus `TISTY_HOOK_EVENT` a
 
 - **It ends with 0:** it lets the call through.
 - **It ends with 2 before a tool:** it stops it, and the agent reads what it wrote to stderr. Tisty turns that into what each agent understands.
+- **It ends with 2 when a turn ends:** it hands the turn back to the agent once, with what it wrote to stderr so it carries on, for example «Your reply came out in English: write it in Spanish». When the next turn ends, the hook runs all the same but does not hand it back, so it never goes round in circles. If the agent says neither whether it is already carrying on for a hook nor which session it is, Tisty lets the turn end.
 - **Its time runs out:** Tisty stops it and lets the call through, and says so: always in a line on stderr, and, once per session for each hook, in a short note where the agent can read one. Before a tool, Claude Code reads it; after a tool, Claude Code and Devin; at the start of a session, every agent.
 - **Anything else**, an error or a missing interpreter: it lets the call through.
 
-They are registered in this computer's agents, not in a WSL distro's. On Windows, `.ps1` runs with Windows PowerShell, `.sh` with Git's bash (never WSL's), `.py` with `py -3` and `.js` with Node. With the agents' door closed, none runs.
+On Windows, `.ps1` runs with Windows PowerShell, `.sh` with Git's bash (never WSL's), `.py` with `py -3` and `.js` with Node. With the agents' door closed, none runs.
+
+### In a WSL distro
+
+Under the hook, each WSL distro on this computer has a row of its own, «Ubuntu · WSL», with its own **Register** and **Verify**. It is another yes, apart from this computer's, and the row shows while the hook can be registered here. With **Yes, register**, Tisty keeps the script for that distro, in LF and without a BOM, and writes in the distro's agents the same line, with the distro at the end: `tisty.exe run-hook --name guard.sh --agent claude-code --wsl <id>`.
+
+- **It runs inside the distro**, with its Linux: `.sh` with `bash`, `.py` with `python3`, `.js` with `node` and `.ps1` with `pwsh`, in the folder the agent works in, so it sees `/home/...` paths and the distro's git. While it runs, a copy sits in `~/.cache/tisty/hooks`, and it goes when it ends.
+- **The interpreter is looked up on the distro's basic PATH**, without your profile or the agent's variables: a `node` installed with nvm is not found. If it is missing, it lets the call through and says so.
+- **It needs Windows programs turned on in the distro** (`[interop] enabled`), like Tisty's hooks, which also call `tisty.exe` through `/mnt/c`. Looking at the row does not start the distro; **Register** and **Verify** do.
+- **If you change its words**, it stops running in the distro until you register it there again. **If you delete or archive it**, Tisty takes it out of the distro's agents.
 
 ### Verify
 
-**Verify** says, agent by agent, what is in its file today: «Registered, runs this Tisty», «Not in its file», «Runs another Tisty», «Written your own way: left as it is» or «Has no such moment». **Try it once** runs the script for real, on this computer, with a sample of what the agent would send, and tells you how it ended: «It ended with 2: it stops the call», with what it wrote. Before you register it, it shows you the script and asks **Run it**. An agent may see another PATH than Tisty: what runs in the try may not run there.
+**Verify** says, agent by agent, what is in its file today: «Registered, runs this Tisty», «Not in its file», «Runs another Tisty», «Written your own way: left as it is» or «Has no such moment». **Try it once** runs the script for real, on this computer or, from a distro's row, inside it, with a sample of what the agent would send, and tells you how it ended: «It ended with 2: it stops the call» before a tool, or «It ended with 2: it hands the turn back once» when a turn ends, with what it wrote. Before you register it, it shows you the script and asks **Run it**. An agent may see another PATH than Tisty: what runs in the try may not run there.
 
 No agent makes, changes or proposes a hook: through MCP it is always refused.
 

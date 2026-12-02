@@ -10,17 +10,24 @@ use crate::hook::marks::Session;
 use crate::hook::said::{Client, Heard};
 
 const BEFORE_TOOL: &str = "before-tool";
+const STOP: &str = "stop";
 const CURSOR: &str = "cursor";
 const CLAUDE_CODE: &str = "claude-code";
 const REASON_AT_MOST: usize = 2_000;
+const WSL: &str = "--wsl";
 
-// Like Tisty's own hooks, this never fails the agent's turn: only a script's own 2 before a tool stops it.
+struct Asked {
+    name: String,
+    agent: String,
+    distro: Option<String>,
+}
+
 pub fn run(args: &[String]) -> ExitCode {
-    let Some((name, agent)) = asked(args) else {
+    let Some(asked) = asked(args) else {
         return ExitCode::SUCCESS;
     };
     let heard = crate::hook::heard();
-    if let Some(said) = answered(&name, &agent, heard) {
+    if let Some(said) = answered(&asked, heard) {
         let mut out = std::io::stdout().lock();
         let _ = out.write_all(said.as_bytes());
         let _ = out.flush();
@@ -28,18 +35,36 @@ pub fn run(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn asked(args: &[String]) -> Option<(String, String)> {
-    match args {
+fn asked(args: &[String]) -> Option<Asked> {
+    let (named, distro) = match args {
+        [named @ .., wsl_flag, distro] if args.len() == 6 && wsl_flag == WSL => {
+            (named, Some(distro.clone()))
+        }
+        named => (named, None),
+    };
+    match named {
         [name_flag, name, agent_flag, agent]
             if name_flag == "--name" && agent_flag == "--agent" =>
         {
-            Some((name.clone(), agent.clone()))
+            Some(Asked {
+                name: name.clone(),
+                agent: agent.clone(),
+                distro,
+            })
         }
         _ => None,
     }
 }
 
-fn answered(name: &str, agent: &str, heard: Vec<u8>) -> Option<String> {
+fn ledger_of(paths: &Paths, here: &str, distro: Option<&str>) -> Option<Ledger> {
+    match distro {
+        None => Ledger::mine(paths.data(), here),
+        Some(id) => Ledger::of_distro(paths.data(), here, id),
+    }
+}
+
+fn answered(asked: &Asked, heard: Vec<u8>) -> Option<String> {
+    let (name, agent) = (asked.name.as_str(), asked.agent.as_str());
     let Ok(paths) = Paths::resolve() else {
         told(
             name,
@@ -51,8 +76,20 @@ fn answered(name: &str, agent: &str, heard: Vec<u8>) -> Option<String> {
         return None;
     }
     let here = tisty_core::machine::here()?;
-    let ledger = Ledger::mine(paths.data(), &here)?;
-    let Some((_, yes)) = ledger.hook_named(name) else {
+    let Some(ledger) = ledger_of(&paths, &here, asked.distro.as_deref()) else {
+        if asked.distro.is_some() {
+            told(
+                name,
+                "names a WSL distro Tisty cannot read, so it did not run",
+            );
+        }
+        return None;
+    };
+    let reach = ledger.reach().filter(|_| asked.distro.is_some());
+    let Some((_, yes)) = ledger
+        .hook_named(name)
+        .filter(|_| asked.distro.is_none() || reach.is_some())
+    else {
         told(
             name,
             "is not registered on this computer, so it did not run",
@@ -61,33 +98,50 @@ fn answered(name: &str, agent: &str, heard: Vec<u8>) -> Option<String> {
     };
     let listened = Heard::read(&heard);
     let client = speaker(agent, &listened, yes)?.hosted(&listened, crate::hook::set);
-    let Some(script) = agents::script_kept(paths.data(), yes) else {
+    let Some(script) = agents::script_kept(&ledger.scripts(paths.data()), yes) else {
         told(
             name,
             "changed since you registered it, so it did not run: register it again in Tisty",
         );
         return None;
     };
+    let folder = reach.map(agents::Reach::folder);
+    let scratch = match reach {
+        Some(reach) => reach.scratch(),
+        None => paths.cache().join("hooks"),
+    };
     let ran = hook_run::run(hook_run::Asked {
         name,
         script: &script,
-        scratch: &paths.cache().join("hooks"),
+        scratch: &scratch,
         heard,
         event: &yes.event,
         agent,
         timeout: Duration::from_secs(u64::from(yes.timeout)),
+        linux: reach
+            .zip(folder.as_deref())
+            .map(|(reach, folder)| hook_run::Linux {
+                distro: &reach.name,
+                folder,
+            }),
     });
     match ran {
         Ok(ran) if ran.timed_out => late(client, &yes.event, name, yes.timeout)
             .filter(|_| first_late(&paths, &listened, name)),
-        Ok(ran) if ran.blocks() && yes.event == BEFORE_TOOL => {
-            Some(client.denied(&reason(name, &ran.said)))
-        }
+        Ok(ran) if ran.blocks() && yes.event == BEFORE_TOOL => Some(client.denied(&reason(
+            &ran.said,
+            &format!("The hook {name} stopped this call."),
+        ))),
+        Ok(ran) if yes.event == STOP => turn_ended(client, &paths, &listened, name, &ran),
         Ok(_) => None,
         Err(hook_run::NotRun::NoInterpreter(ext)) => {
+            let place = match reach {
+                Some(reach) => format!("in {}", reach.name),
+                None => "on this computer".to_string(),
+            };
             told(
                 name,
-                &format!("found nothing on this computer to run a .{ext} script"),
+                &format!("found nothing {place} to run a .{ext} script"),
             );
             None
         }
@@ -110,12 +164,57 @@ fn speaker(agent: &str, heard: &Heard, yes: &HookYes) -> Option<Client> {
     Client::named(agent)
 }
 
-fn reason(name: &str, said: &str) -> String {
+fn reason(said: &str, silent: &str) -> String {
     let said: String = said.chars().take(REASON_AT_MOST).collect();
     match said.trim().is_empty() {
-        true => format!("The hook {name} stopped this call."),
+        true => silent.to_string(),
         false => said,
     }
+}
+
+fn turn_ended(
+    client: Client,
+    paths: &Paths,
+    heard: &Heard,
+    name: &str,
+    ran: &hook_run::Ran,
+) -> Option<String> {
+    if !ran.blocks() {
+        if let Some((session, key)) = handed_marker(paths, heard, name) {
+            session.release(&key);
+        }
+        return None;
+    }
+    hands_back(paths, heard, name).then(|| {
+        client.handed_back(&reason(
+            &ran.said,
+            &format!("The hook {name} handed this turn back."),
+        ))
+    })
+}
+
+fn handed_marker(paths: &Paths, heard: &Heard, name: &str) -> Option<(Session, String)> {
+    let unasked = heard.stop_active().is_none() && !heard.session().is_empty();
+    unasked.then(|| {
+        (
+            Session::of(paths.cache(), heard.session()),
+            format!("handed-{name}"),
+        )
+    })
+}
+
+fn hands_back(paths: &Paths, heard: &Heard, name: &str) -> bool {
+    if let Some(again) = heard.stop_active() {
+        return !again;
+    }
+    let Some((session, key)) = handed_marker(paths, heard, name) else {
+        return false;
+    };
+    if session.claim(&key) {
+        return true;
+    }
+    session.release(&key);
+    false
 }
 
 fn late(client: Client, event: &str, name: &str, seconds: u32) -> Option<String> {

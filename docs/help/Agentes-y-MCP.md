@@ -102,7 +102,7 @@ $ claude mcp add --scope user tisty -- /mnt/c/Users/<tú>/AppData/Local/Programs
 
 Es el mismo Tisty y las mismas tareas y documentos que en Windows. Si una distro tiene apagados los programas de Windows (`[interop] enabled = false` en `/etc/wsl.conf`), Tisty lo dice y no escribe nada ahí. Lo mismo con una copia de la Microsoft Store que tiene apagado su alias `tisty.exe` en **Configuración › Aplicaciones › Configuración avanzada de aplicaciones › Alias de ejecución de aplicaciones**: ningún agente podría arrancarla, así que Tisty te pide encenderlo y no escribe nada.
 
-Bajo cada distro que buscaste, dos filas esperan su propio sí en esa distro: **Reglas y skills de Agentes**, que escribe en ella lo que Agentes escribe en este equipo, salvo los hooks y la memoria de los agentes, sin que nada vuelva desde ella, y **Skills de Tisty**. Tisty escribe solo en la carpeta del usuario por defecto de la distro, en LF, y nunca pone en marcha una distro detenida para escribir: la fila dice que espera, u ofrece **Poner Ubuntu en marcha y escribir**.
+Bajo cada distro que buscaste, dos filas esperan su propio sí en esa distro: **Reglas y skills de Agentes**, que escribe en ella lo que Agentes escribe en este equipo, salvo los hooks y la memoria de los agentes, sin que nada vuelva desde ella, y **Skills de Tisty**. Tisty escribe solo en la carpeta del usuario por defecto de la distro, en LF, y nunca pone en marcha una distro detenida para escribir: la fila dice que espera, u ofrece **Poner Ubuntu en marcha y escribir**. Tus propios hooks también llegan a una distro, cada uno con su propio sí ahí, y corren dentro de ella con su Linux: [En una distro de WSL](Hooks-y-skills#en-una-distro-de-wsl) cuenta cómo.
 
 ### A mano
 

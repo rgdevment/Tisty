@@ -190,14 +190,24 @@ El script recibe por su entrada lo mismo que manda el agente, más `TISTY_HOOK_E
 
 - **Termina con 0:** deja pasar.
 - **Termina con 2 antes de una herramienta:** la detiene, y el agente lee lo que escribió en stderr. Tisty lo traduce a lo que entiende cada agente.
+- **Termina con 2 al terminar un turno:** le devuelve el turno al agente una vez, con lo que escribió en stderr para que siga, por ejemplo «Tu respuesta salió en inglés: escríbela en español». Al terminar el turno que sigue, el hook corre igual pero ya no lo devuelve, así que nunca queda dando vueltas. Si el agente no dice si ya siguió por un hook ni nombra su sesión, Tisty deja terminar el turno.
 - **Se le vence el tiempo:** Tisty lo detiene, deja pasar y avisa: siempre con una línea en stderr, y, una vez por sesión para cada hook, con un aviso corto donde el agente puede leerlo. Antes de una herramienta lo lee Claude Code; después de una herramienta, Claude Code y Devin; al empezar una sesión, todos.
 - **Cualquier otra cosa**, un error o un intérprete que falta: deja pasar.
 
-Se registran en los agentes de este equipo, no en los de una distro de WSL. En Windows, `.ps1` corre con Windows PowerShell, `.sh` con el bash de Git (nunca con el de WSL), `.py` con `py -3` y `.js` con Node. Con la puerta de los agentes cerrada, no corre ninguno.
+En Windows, `.ps1` corre con Windows PowerShell, `.sh` con el bash de Git (nunca con el de WSL), `.py` con `py -3` y `.js` con Node. Con la puerta de los agentes cerrada, no corre ninguno.
+
+### En una distro de WSL
+
+Bajo el hook, cada distro de WSL de este equipo tiene su propia fila, «Ubuntu · WSL», con su **Registrar** y su **Verificar**. Es otro sí, aparte del de este equipo, y la fila aparece mientras el hook se puede registrar aquí. Con **Sí, registrar**, Tisty guarda el script para esa distro, en LF y sin BOM, y escribe en los agentes de la distro la misma línea, con la distro al final: `tisty.exe run-hook --name guard.sh --agent claude-code --wsl <id>`.
+
+- **Corre dentro de la distro**, con su Linux: `.sh` con `bash`, `.py` con `python3`, `.js` con `node` y `.ps1` con `pwsh`, en la carpeta en que trabaja el agente, así que ve las rutas `/home/...` y el git de la distro. Mientras corre, una copia queda en `~/.cache/tisty/hooks`, y se borra al terminar.
+- **El intérprete se busca en el PATH básico de la distro**, sin tu perfil ni las variables del agente: un `node` instalado con nvm no aparece. Si falta, deja pasar y lo dice.
+- **Pide los programas de Windows encendidos en la distro** (`[interop] enabled`), como los hooks de Tisty, que también llaman a `tisty.exe` por `/mnt/c`. Mirar la fila no pone en marcha la distro; **Registrar** y **Verificar** sí.
+- **Si cambias su texto**, deja de correr en la distro hasta que lo registres de nuevo ahí. **Si lo eliminas o lo archivas**, Tisty lo saca de los agentes de la distro.
 
 ### Verificar
 
-**Verificar** dice, agente por agente, lo que hay hoy en su archivo: «Registrado, corre este Tisty», «No está en su archivo», «Corre otro Tisty», «Escrito a tu manera: queda como está» o «No tiene ese momento». **Probarlo una vez** corre el script de verdad, en este equipo, con una muestra de lo que mandaría el agente, y te dice cómo terminó: «Terminó con 2: detiene la llamada», con lo que escribió. Antes de registrarlo te muestra el script y pide **Correrlo**. Un agente puede ver otro PATH que Tisty: lo que corre en la prueba puede no correr allá.
+**Verificar** dice, agente por agente, lo que hay hoy en su archivo: «Registrado, corre este Tisty», «No está en su archivo», «Corre otro Tisty», «Escrito a tu manera: queda como está» o «No tiene ese momento». **Probarlo una vez** corre el script de verdad, en este equipo o, desde la fila de una distro, dentro de ella, con una muestra de lo que mandaría el agente, y te dice cómo terminó: «Terminó con 2: detiene la llamada» antes de una herramienta, o «Terminó con 2: devuelve el turno una vez» al terminar un turno, con lo que escribió. Antes de registrarlo te muestra el script y pide **Correrlo**. Un agente puede ver otro PATH que Tisty: lo que corre en la prueba puede no correr allá.
 
 Ningún agente crea, cambia ni propone un hook: por el MCP se rechaza siempre.
 

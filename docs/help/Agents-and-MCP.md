@@ -102,7 +102,7 @@ $ claude mcp add --scope user tisty -- /mnt/c/Users/<you>/AppData/Local/Programs
 
 It is the same Tisty and the same tasks and documents as on Windows. If a distro has Windows programs turned off (`[interop] enabled = false` in `/etc/wsl.conf`), Tisty says so and writes nothing there. The same goes for a Microsoft Store copy whose `tisty.exe` alias is turned off in **Settings › Apps › Advanced app settings › App execution aliases**: no agent could start it, so Tisty asks you to turn it on and writes nothing.
 
-Below each distro you looked in, two rows wait for their own yes in that distro: **Agents' rules and skills**, which writes into it what Agents writes on this computer, except hooks and agents' memory, with nothing coming back from it, and **Tisty's skills**. Tisty writes only into the distro's default user's home, in LF, and never starts a stopped distro to write: the row says it is waiting, or offers **Start Ubuntu and write**.
+Below each distro you looked in, two rows wait for their own yes in that distro: **Agents' rules and skills**, which writes into it what Agents writes on this computer, except hooks and agents' memory, with nothing coming back from it, and **Tisty's skills**. Tisty writes only into the distro's default user's home, in LF, and never starts a stopped distro to write: the row says it is waiting, or offers **Start Ubuntu and write**. Your own hooks reach a distro too, each with a yes of its own there, and run inside it with its Linux: [In a WSL distro](Hooks-and-Skills#in-a-wsl-distro) tells how.
 
 ### By hand
 

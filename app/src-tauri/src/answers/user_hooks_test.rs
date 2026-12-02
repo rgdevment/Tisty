@@ -97,7 +97,7 @@ fn ledger(room: &Room) -> Ledger {
 
 fn registering(room: &Room, file: &str) -> Answer<HookLook> {
     let print = tisty_core::docs::print_of_text(&body_of(room, file));
-    registered(&room.session, file, &print)
+    registered(&room.session, file, &print, None)
 }
 
 fn new_hook(name: &str, everyone: bool) -> NewHook {
@@ -183,7 +183,7 @@ fn registering_needs_the_print_just_shown_and_a_hook_that_waits() {
     let file = hook_in_agents(&mut room, "guard.sh", "exit 2\n");
     assert_eq!(state(&room, &file), "waiting");
     assert_eq!(
-        code(registered(&room.session, &file, "not-the-print")),
+        code(registered(&room.session, &file, "not-the-print", None)),
         "agentHookChangedSince"
     );
     assert!(ledger(&room).hook_yes(&file).is_none());
@@ -194,7 +194,7 @@ fn registering_needs_the_print_just_shown_and_a_hook_that_waits() {
     let yes = ledger(&room).hook_yes(&file).cloned().unwrap();
     assert_eq!(yes.name, "guard.sh");
     assert_eq!(yes.agents, ["nobody"]);
-    assert!(agents::script_kept(room.session.paths.data(), &yes).is_some());
+    assert!(agents::script_kept(&agents::hooks_folder(room.session.paths.data()), &yes).is_some());
 }
 
 #[test]
@@ -209,7 +209,7 @@ fn editing_the_body_of_a_registered_hook_makes_it_changed_and_its_old_print_is_r
     rewritten(&mut room, &file, &edited);
     assert_eq!(state(&room, &file), "changed");
     assert_eq!(
-        code(registered(&room.session, &file, &old_print)),
+        code(registered(&room.session, &file, &old_print, None)),
         "agentHookChangedSince"
     );
     assert!(ledger(&room).hook_yes(&file).is_some());
@@ -218,7 +218,7 @@ fn editing_the_body_of_a_registered_hook_makes_it_changed_and_its_old_print_is_r
     let gate = gated(&room.session, &kept);
     assert!(!retired(&room.session, &gate, &mut kept));
     assert!(kept.hook_yes(&file).is_some());
-    assert!(agents::script_kept(room.session.paths.data(), &yes).is_none());
+    assert!(agents::script_kept(&agents::hooks_folder(room.session.paths.data()), &yes).is_none());
 }
 
 #[test]
@@ -230,7 +230,7 @@ fn registering_again_after_an_edit_replaces_the_yes_and_the_script() {
     rewritten(&mut room, &file, &edited);
     assert_eq!(registering(&room, &file).unwrap().state, "registered");
     let yes = ledger(&room).hook_yes(&file).cloned().unwrap();
-    let kept = agents::script_kept(room.session.paths.data(), &yes).unwrap();
+    let kept = agents::script_kept(&agents::hooks_folder(room.session.paths.data()), &yes).unwrap();
     assert_eq!(kept, b"exit 0\n");
 }
 
@@ -247,9 +247,13 @@ fn registering_after_the_name_changed_drops_the_old_names_script_and_yes() {
     let now = ledger(&room);
     assert_eq!(now.hooks().count(), 1);
     assert_eq!(now.hook_yes(&file).unwrap().name, "watch.sh");
-    assert!(!agents::script_at(room.session.paths.data(), "guard.sh").exists());
-    assert!(agents::script_at(room.session.paths.data(), "watch.sh").exists());
-    assert!(agents::script_kept(room.session.paths.data(), &old).is_none());
+    assert!(
+        !agents::script_at(&agents::hooks_folder(room.session.paths.data()), "guard.sh").exists()
+    );
+    assert!(
+        agents::script_at(&agents::hooks_folder(room.session.paths.data()), "watch.sh").exists()
+    );
+    assert!(agents::script_kept(&agents::hooks_folder(room.session.paths.data()), &old).is_none());
 }
 
 #[test]
@@ -289,7 +293,7 @@ fn a_hook_whose_document_is_deleted_is_unregistered_and_its_script_dropped() {
     let gate = gated(&room.session, &kept);
     assert!(retired(&room.session, &gate, &mut kept));
     assert!(kept.hook_yes(&file).is_none());
-    assert!(agents::script_kept(room.session.paths.data(), &yes).is_none());
+    assert!(agents::script_kept(&agents::hooks_folder(room.session.paths.data()), &yes).is_none());
 }
 
 #[test]
@@ -326,12 +330,17 @@ fn unregistering_drops_the_yes_and_the_script_and_the_hook_waits_again() {
     let mut room = opened_room();
     let file = hook_in_agents(&mut room, "guard.sh", "exit 2\n");
     registering(&room, &file).unwrap();
-    let look = unregistered(&room.session, &file).unwrap();
+    let look = unregistered(&room.session, &file, None).unwrap();
     assert_eq!(look.state, "waiting");
     assert!(!look.kept);
     assert!(ledger(&room).hook_yes(&file).is_none());
-    assert!(!agents::script_at(room.session.paths.data(), "guard.sh").exists());
-    assert_eq!(unregistered(&room.session, &file).unwrap().state, "waiting");
+    assert!(
+        !agents::script_at(&agents::hooks_folder(room.session.paths.data()), "guard.sh").exists()
+    );
+    assert_eq!(
+        unregistered(&room.session, &file, None).unwrap().state,
+        "waiting"
+    );
 }
 
 #[test]
@@ -343,11 +352,11 @@ fn a_dry_run_refuses_a_print_that_was_not_shown_and_runs_the_one_that_was() {
     };
     let file = hook_in_agents(&mut room, script_name(), script);
     assert_eq!(
-        code(trial(&room.session, &file, "not-the-print").map(|_| ())),
+        code(trial(&room.session, &file, "not-the-print", None).map(|_| ())),
         "agentHookChangedSince"
     );
     let print = tisty_core::docs::print_of_text(&body_of(&room, &file));
-    let ran = tried(trial(&room.session, &file, &print).unwrap()).unwrap();
+    let ran = tried(trial(&room.session, &file, &print, None).unwrap()).unwrap();
     assert_eq!(ran.code, Some(2));
     assert_eq!(ran.said, "seen");
     assert!(!ran.timed_out);
@@ -361,7 +370,7 @@ fn a_dry_run_of_a_registered_hook_uses_the_kept_script_not_the_edited_words() {
     let edited = body_of(&room, &file).replace("exit 2", "exit 0");
     rewritten(&mut room, &file, &edited);
     let print = tisty_core::docs::print_of_text(&edited);
-    let ran = tried(trial(&room.session, &file, &print).unwrap()).unwrap();
+    let ran = tried(trial(&room.session, &file, &print, None).unwrap()).unwrap();
     assert_eq!(ran.code, Some(0));
 }
 
@@ -371,4 +380,39 @@ fn looking_at_a_document_that_is_not_a_hook_or_not_there_is_refused() {
     assert_eq!(code(looked(&room.session, "nothing")), "noSuchDoc");
     let rule = crate::answers::agents_sync::tests::style_rule(&mut room, "Short.\n");
     assert_eq!(code(looked(&room.session, &rule)), "agentHookUnread");
+}
+
+fn yes_with(print: &str) -> HookYes {
+    HookYes {
+        print: print.to_string(),
+        name: "guard.sh".to_string(),
+        script: String::new(),
+        event: "before-tool".to_string(),
+        tools: "shell".to_string(),
+        timeout: 5,
+        agents: vec!["claude-code".to_string()],
+    }
+}
+
+#[test]
+fn a_distro_is_registered_changed_or_waiting_by_the_print_of_its_own_yes() {
+    let yes = yes_with("p1");
+    assert_eq!(distro_state(Some(&yes), "p1"), "registered");
+    assert_eq!(distro_state(Some(&yes), "p2"), "changed");
+    assert_eq!(distro_state(None, "p1"), "waiting");
+}
+
+#[test]
+fn a_distro_that_is_not_a_registry_id_has_no_ledger() {
+    let room = opened_room();
+    assert_eq!(
+        code(ledger_at(&room.session, Some("No-Such-Distro-Anywhere")).map(|_| ())),
+        "wslUnread"
+    );
+    let (own, wsl) = ledger_at(&room.session, None).unwrap();
+    assert_eq!(wsl, None);
+    assert_eq!(
+        own.scripts(room.session.paths.data()),
+        agents::hooks_folder(room.session.paths.data())
+    );
 }

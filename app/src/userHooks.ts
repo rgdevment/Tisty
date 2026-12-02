@@ -61,6 +61,14 @@ export interface HookLook {
   readonly door: boolean;
   readonly kept: boolean;
   readonly here: readonly AgentHook[];
+  readonly distros: readonly DistroHook[];
+}
+
+export type DistroState = "registered" | "waiting" | "changed";
+
+export interface DistroHook {
+  readonly name: string;
+  readonly state: DistroState;
 }
 
 export interface Tried {
@@ -92,11 +100,14 @@ export const hookNew = (asked: NewHook): Promise<{ id: string; title: string }> 
 
 export const hookLook = (file: string): Promise<HookLook> => invoke("agent_hook_look", { file });
 
-export const hookRegister = (file: string, print: string): Promise<HookLook> =>
-  invoke("agent_hook_register", { file, print });
+export const hookRegister = (file: string, print: string, distro?: string): Promise<HookLook> =>
+  invoke("agent_hook_register", { file, print, distro: distro ?? null });
 
-export const hookUnregister = (file: string): Promise<HookLook> =>
-  invoke("agent_hook_unregister", { file });
+export const hookUnregister = (file: string, distro?: string): Promise<HookLook> =>
+  invoke("agent_hook_unregister", { file, distro: distro ?? null });
 
-export const hookTry = (file: string, print: string): Promise<Tried> =>
-  invoke("agent_hook_try", { file, print });
+export const hookTry = (file: string, print: string, distro?: string): Promise<Tried> =>
+  invoke("agent_hook_try", { file, print, distro: distro ?? null });
+
+export const hookLookWsl = (file: string, distro: string): Promise<AgentHook[]> =>
+  invoke("agent_hook_look_wsl", { file, distro });

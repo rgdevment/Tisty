@@ -8,7 +8,7 @@ use super::hooks::{self, Kind, Marked};
 use super::leads::{Leads, leads};
 use super::places::Place;
 use super::user_hook_table::{events, placed};
-use super::{Stuck, here, json, running};
+use super::{Stuck, json, running};
 
 const SLACK_SECONDS: u64 = 2;
 const ANYTHING: &str = "*";
@@ -20,6 +20,7 @@ pub struct Hook<'a> {
     pub event: Event,
     pub tools: Tools,
     pub timeout: u32,
+    pub wsl: Option<&'a str>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
@@ -162,7 +163,10 @@ pub fn without(kind: Kind, text: &str, name: &str) -> Option<String> {
 }
 
 fn entry(kind: Kind, place: &Place, hook: &Hook, matcher: Option<&str>) -> Value {
-    let args = ["run-hook", "--name", hook.name, "--agent", kind.client()];
+    let mut args = vec!["run-hook", "--name", hook.name, "--agent", kind.client()];
+    if let Some(id) = hook.wsl {
+        args.extend(["--wsl", id]);
+    }
     let before = hook.event == Event::BeforeTool;
     let seconds = u64::from(hook.timeout) + SLACK_SECONDS;
     let named = format!("tisty-{}", hook.name);
@@ -221,15 +225,13 @@ fn standing_in(kind: Kind, text: &str, place: &Place, name: &str) -> AgentHook {
     }
 }
 
-fn agents_here(asked: &[String]) -> Option<(Place, Vec<(Client, Kind)>)> {
-    let place = here()?;
-    let all = catalog::all()
+fn agents_asked(asked: &[String]) -> Vec<(Client, Kind)> {
+    catalog::all()
         .into_iter()
         .filter(|client| asked.contains(&client.id))
         .filter_map(|client| Some((hooks::kind(&client.id)?, client)))
         .map(|(kind, client)| (client, kind))
-        .collect();
-    Some((place, all))
+        .collect()
 }
 
 fn looked(client: &Client, kind: Kind, place: &Place, hook: &Hook) -> (AgentHook, Option<String>) {
@@ -266,28 +268,26 @@ fn looked(client: &Client, kind: Kind, place: &Place, hook: &Hook) -> (AgentHook
     (seen, text)
 }
 
-pub fn verify(hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
-    let Some((place, all)) = agents_here(asked) else {
-        return Vec::new();
-    };
-    all.iter()
-        .map(|(client, kind)| looked(client, *kind, &place, hook).0)
+pub fn verify(place: &Place, hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
+    agents_asked(asked)
+        .iter()
+        .map(|(client, kind)| looked(client, *kind, place, hook).0)
         .collect()
 }
 
-pub fn register(hook: &Hook, asked: &[String]) -> Result<Vec<AgentHook>, Stuck> {
-    let (place, all) = agents_here(asked).ok_or(Stuck::NoSuch)?;
+pub fn register(place: &Place, hook: &Hook, asked: &[String]) -> Result<Vec<AgentHook>, Stuck> {
+    let all = agents_asked(asked);
     if !place.open {
         return Err(Stuck::Shut);
     }
     let mut writes = Writes::default();
     let mut seen = Vec::new();
     for (client, kind) in &all {
-        let (mut one, text) = looked(client, *kind, &place, hook);
-        one.stuck = match (text, kind.file(&place)) {
+        let (mut one, text) = looked(client, *kind, place, hook);
+        one.stuck = match (text, kind.file(place)) {
             _ if !one.takes => Some("unsupported".to_string()),
             _ if !one.installed => Some("notInstalled".to_string()),
-            (Some(was), Some(at)) => match with(*kind, &was, &place, hook) {
+            (Some(was), Some(at)) => match with(*kind, &was, place, hook) {
                 Some(now) => writes
                     .change(&at, &was, &now, place.moved_aside(&at))
                     .err()
@@ -299,7 +299,7 @@ pub fn register(hook: &Hook, asked: &[String]) -> Result<Vec<AgentHook>, Stuck> 
         };
         seen.push(one);
     }
-    Ok(verify(hook, asked)
+    Ok(verify(place, hook, asked)
         .into_iter()
         .zip(seen)
         .map(|(now, was)| AgentHook {
@@ -309,11 +309,10 @@ pub fn register(hook: &Hook, asked: &[String]) -> Result<Vec<AgentHook>, Stuck> 
         .collect())
 }
 
-pub fn unregister(name: &str, asked: &[String]) -> Result<(), Stuck> {
-    let (place, all) = agents_here(asked).ok_or(Stuck::NoSuch)?;
+pub fn unregister(place: &Place, name: &str, asked: &[String]) -> Result<(), Stuck> {
     let mut writes = Writes::default();
-    for (_, kind) in &all {
-        let Some(at) = kind.file(&place) else {
+    for (_, kind) in &agents_asked(asked) {
+        let Some(at) = kind.file(place) else {
             continue;
         };
         let was = files::text(&at)?;

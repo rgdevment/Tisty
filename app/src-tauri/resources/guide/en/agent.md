@@ -54,7 +54,7 @@ They come with the yes that connects an agent. In **Settings › Agents › Conn
 
 - **They update by themselves** with each Tisty version, and never write over a skill of yours with the same name or a copy you changed.
 - **They count only on this computer**: on another one you decide there. Pausing Agents does not reach them: they have their own switch.
-- **In a WSL distro**, Settings › Agents › Connected shows «Ubuntu · WSL» with **Agents' rules and skills** and **Tisty's skills**, each with its own yes there. Tisty only writes into it, in LF, never hooks or agents' memory, and nothing comes back from it; a stopped distro waits until it runs.
+- **In a WSL distro**, Settings › Agents › Connected shows «Ubuntu · WSL» with **Agents' rules and skills** and **Tisty's skills**, each with its own yes there. Tisty only writes into it, in LF, never its hooks or agents' memory, and nothing comes back from it; a stopped distro waits until it runs. Your own hooks, below, are registered in it with a yes of their own.
 - **Turn off on this computer** takes them out of your agents' folders, with a backup, without deleting them: they stay in Tisty, ready to turn on again.
 - **With the Tisty plugin** in Claude Code, the plugin already brings the hooks: their row says **The Tisty plugin brings them**. The skills are Tisty's, which writes them there all the same.
 
@@ -68,10 +68,10 @@ Besides Tisty's, you can write your own: a script your agent runs at a moment yo
 
 1. In the sidebar, **Agents › Global › Hooks**, press **+**. Give it a name, the kind of script (`.ps1`, `.sh`, `.py` or `.js`), the moment (when a session starts, when you send a message, before or after a tool, when a turn ends), the tools and the agents. It starts as **Only this computer**.
 2. Write the script on its page, like any document.
-3. **Register** shows you the whole script and the files it will touch, and **Yes, register** puts it in each chosen agent. It is one yes per hook and per computer, and any change to its words asks again, on every computer.
+3. **Register** shows you the whole script and the files it will touch, and **Yes, register** puts it in each chosen agent. It is one yes per hook and per computer, and any change to its words asks again, on every computer. Each WSL distro has a row of its own under the hook, with its own yes, and there the script runs inside the distro, with its Linux.
 4. **Verify** says, agent by agent, whether it is in its file and runs this Tisty. **Try it once** runs the script for real, with a sample of what the agent would send, and tells you how it ended.
 
-The script gets what the agent sends, plus `TISTY_HOOK_EVENT` and `TISTY_HOOK_AGENT`. If it ends with 0, it lets the call through; if it ends with 2 before a tool, it stops it and the agent reads what it wrote to stderr. With the door closed, it does not run. No agent makes or changes a hook: only you, in Tisty. OpenCode runs only Tisty's hooks, so yours are not offered there.
+The script gets what the agent sends, plus `TISTY_HOOK_EVENT` and `TISTY_HOOK_AGENT`. If it ends with 0, it lets the call through; if it ends with 2 before a tool, it stops it and the agent reads what it wrote to stderr; if it ends with 2 when a turn ends, it hands the turn back once with that same text, never twice in a row. With the door closed, it does not run. No agent makes or changes a hook: only you, in Tisty. OpenCode runs only Tisty's hooks, so yours are not offered there.
 
 ## What it reads: Brainsty
 

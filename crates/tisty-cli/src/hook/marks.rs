@@ -158,6 +158,10 @@ impl Session {
         self.claim_file(key).exists()
     }
 
+    pub fn release(&self, key: &str) {
+        let _ = std::fs::remove_file(self.claim_file(key));
+    }
+
     fn claim_file(&self, key: &str) -> PathBuf {
         self.at.join(format!("claim-{}", named(key)))
     }

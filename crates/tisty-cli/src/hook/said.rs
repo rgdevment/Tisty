@@ -131,7 +131,11 @@ impl Heard {
     }
 
     pub fn again(&self) -> bool {
-        self.stop_hook_active.as_ref().and_then(Value::as_bool) == Some(true)
+        self.stop_active() == Some(true)
+    }
+
+    pub fn stop_active(&self) -> Option<bool> {
+        self.stop_hook_active.as_ref().and_then(Value::as_bool)
     }
 
     pub fn subagent(&self) -> &str {

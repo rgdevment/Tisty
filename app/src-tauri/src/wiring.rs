@@ -224,6 +224,14 @@ pub fn running_distros() -> Vec<String> {
     places::running()
 }
 
+pub fn hooks_place(named: Option<&str>) -> Result<Place, Stuck> {
+    match named {
+        Some(_) if alias_off() => Err(Stuck::AliasOff),
+        Some(named) => distro(named).ok_or(Stuck::NoSuch),
+        None => here().ok_or(Stuck::NoSuch),
+    }
+}
+
 fn distro(name: &str) -> Option<Place> {
     let (_, uid) = places::distros().into_iter().find(|(one, _)| one == name)?;
     places::distro(name, uid, &command::calling())

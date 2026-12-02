@@ -191,6 +191,7 @@ describe("the sections of AgentGroupRows", () => {
       door: true,
       kept: false,
       here: [],
+      distros: [],
     };
     const first = render(<Groups depth={0} />);
     const register = await screen.findByRole("button", { name: "Register" });
