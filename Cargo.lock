@@ -5956,6 +5956,7 @@ dependencies = [
  "tisty-envelope",
  "tisty-google",
  "tisty-help",
+ "tisty-locales",
  "tisty-markdown",
  "tisty-nl",
  "tisty-onedrive",

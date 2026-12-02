@@ -31,7 +31,7 @@ impl Channel for Screen {
         use tauri_plugin_notification::NotificationExt;
 
         let body = match what {
-            Happening::Missed { count } => self.words.missed.replace("{n}", &count.to_string()),
+            Happening::Missed { count } => self.words.missed.replace("{{n}}", &count.to_string()),
             _ => what.title().unwrap_or_default().to_string(),
         };
         let notice = self

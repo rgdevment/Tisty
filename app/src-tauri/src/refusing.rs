@@ -61,7 +61,11 @@ pub fn behind_words(behind: Behind) -> (String, &'static str, &'static str) {
     let said = |key| native::text(behind.lang, key);
     let mut told = said("behindSaid").to_string();
     if !behind.written_by.is_empty() {
-        told.push_str(&said("behindBy").replace("{name}", behind.written_by));
+        told.push_str(&native::with(
+            behind.lang,
+            "behindBy",
+            &[("name", behind.written_by)],
+        ));
         if behind.from_the_store {
             // The sync guard turns a newer history from another computer away before it lands here.
             told.push_str(said("behindStore"));

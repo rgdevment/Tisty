@@ -19,6 +19,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { workspace = true }
+tisty-locales.workspace = true
 
 [target."cfg(windows)".dependencies]
 winreg = "0.56"

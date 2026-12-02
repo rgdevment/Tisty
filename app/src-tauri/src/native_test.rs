@@ -8,21 +8,24 @@ fn lang_takes_the_language_part() {
 
 #[test]
 fn lang_falls_back_to_english() {
-    assert_eq!(lang(Some("fr")), "en");
+    assert_eq!(lang(Some("xx")), "en");
 }
 
 #[test]
-fn tables_have_the_same_keys() {
-    for (key, _) in EN {
-        assert!(ES.iter().any(|(k, _)| k == key), "missing in ES: {key}");
-    }
-    for (key, _) in ES {
-        assert!(EN.iter().any(|(k, _)| k == key), "missing in EN: {key}");
+fn every_language_says_every_key_english_does() {
+    let english = said_in("en").expect("English is built in");
+    for (code, _, said) in LOCALES {
+        for (key, _, _) in english {
+            assert!(said.iter().any(|(one, _, _)| one == key), "{code}: {key}");
+        }
     }
 }
 
 #[test]
-fn text_falls_back_and_keeps_placeholders() {
-    assert_eq!(text("fr", "quit"), "Quit Tisty");
-    assert!(text("es", "missed").contains("{n}"));
+fn text_falls_back_and_fills_variables() {
+    assert_eq!(text("xx", "quit"), "Quit Tisty");
+    assert_eq!(
+        with("es", "missed", &[("n", "3")]),
+        "3 recordatorios mientras no estabas"
+    );
 }
