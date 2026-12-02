@@ -287,3 +287,49 @@ fn a_repo_that_configures_an_fsmonitor_command_never_runs_it() {
     assert!(tree.is_some());
     assert!(!marker.exists());
 }
+
+fn git_in(at: &std::path::Path, args: &[&str]) {
+    let out = std::process::Command::new("git")
+        .args([
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "-c",
+            "commit.gpgsign=false",
+        ])
+        .args(args)
+        .current_dir(at)
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{args:?}: {out:?}");
+}
+
+#[test]
+fn has_commit_says_yes_for_a_commit_here_no_for_one_that_is_not_and_nothing_for_junk() {
+    let dir = tempfile::tempdir().unwrap();
+    git_in(dir.path(), &["init", "-q"]);
+    std::fs::write(dir.path().join("a"), "a").unwrap();
+    git_in(dir.path(), &["add", "."]);
+    git_in(dir.path(), &["commit", "-q", "-m", "one"]);
+    let out = std::process::Command::new("git")
+        .args(["rev-parse", "--short=7", "HEAD"])
+        .current_dir(dir.path())
+        .output()
+        .unwrap();
+    let head = String::from_utf8(out.stdout).unwrap().trim().to_string();
+    let at = dir.path().to_string_lossy().to_string();
+
+    assert_eq!(has_commit(&at, &head), Some(true));
+    assert_eq!(has_commit(&at, "0000000"), Some(false));
+    assert_eq!(has_commit(&at, ""), None);
+    assert_eq!(has_commit(&at, "--all"), None);
+    assert_eq!(has_commit(&at, "zzzzzzz"), None);
+}
+
+#[test]
+fn has_commit_outside_a_repository_is_a_no() {
+    let dir = tempfile::tempdir().unwrap();
+    let at = dir.path().to_string_lossy().to_string();
+    assert_eq!(has_commit(&at, "abcdef0"), None);
+}

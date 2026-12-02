@@ -77,6 +77,54 @@ pub fn publishes(command: &str) -> bool {
         })
 }
 
+pub fn moves_git(command: &str) -> bool {
+    pieces(&without_what_is_written(command))
+        .split(|piece| *piece == Piece::End)
+        .any(|one| {
+            let (words, _) = apart(one);
+            let words: Vec<&str> = words
+                .into_iter()
+                .skip_while(|word| assigned(word))
+                .collect();
+            let Some(head) = words.first().map(|it| program(it)) else {
+                return false;
+            };
+            let said = bare(&words[1..]);
+            match head.as_str() {
+                "git" => said.first().is_some_and(|verb| MOVES_GIT.contains(verb)),
+                "gh" => matches!(said.as_slice(), ["pr", "merge" | "checkout", ..]),
+                _ => false,
+            }
+        })
+}
+
+fn assigned(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(name, _)| {
+        !name.is_empty()
+            && name
+                .bytes()
+                .all(|one| one.is_ascii_alphanumeric() || one == b'_')
+            && !name.as_bytes()[0].is_ascii_digit()
+    })
+}
+
+const MOVES_GIT: [&str; 14] = [
+    "commit",
+    "push",
+    "pull",
+    "checkout",
+    "switch",
+    "merge",
+    "rebase",
+    "reset",
+    "stash",
+    "cherry-pick",
+    "revert",
+    "am",
+    "restore",
+    "add",
+];
+
 fn bare<'a>(words: &[&'a str]) -> Vec<&'a str> {
     let mut kept = Vec::new();
     let mut valued = false;

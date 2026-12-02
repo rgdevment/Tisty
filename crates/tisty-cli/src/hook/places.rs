@@ -23,14 +23,14 @@ pub fn of(cwd: &str) -> Places {
     }
 }
 
-fn root_of(cwd: &Path) -> Option<PathBuf> {
+pub(crate) fn root_of(cwd: &Path) -> Option<PathBuf> {
     cwd.ancestors()
         .take(LOOKED_UP_AT_MOST)
         .find(|one| one.join(".git").exists())
         .map(Path::to_path_buf)
 }
 
-fn common(root: &Path) -> Option<PathBuf> {
+pub(crate) fn common(root: &Path) -> Option<PathBuf> {
     let dot = root.join(".git");
     if dot.is_dir() {
         return Some(dot);

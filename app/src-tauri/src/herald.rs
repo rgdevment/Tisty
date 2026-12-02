@@ -203,6 +203,7 @@ fn speaks(channel: &str, quiet: &[String]) -> bool {
 
 const EVERY: std::time::Duration = std::time::Duration::from_secs(30);
 // An agent's bell is a hint, so the round above still runs whether it rings or not.
+const RELAY_PUSHED_EVERY: std::time::Duration = std::time::Duration::from_secs(5 * 60);
 const LISTENS: std::time::Duration = std::time::Duration::from_secs(1);
 
 pub fn watch(app: tauri::AppHandle, paths: tisty_core::Paths, nudge: Nudge, moved: Nudge) {
@@ -252,6 +253,9 @@ pub fn watch(app: tauri::AppHandle, paths: tisty_core::Paths, nudge: Nudge, move
             if stirred {
                 let _ = app.emit("stirred", ());
             }
+            for said in watching.relayed(&paths) {
+                let _ = app.emit("relayed", said);
+            }
             let booking = app.try_state::<crate::booking::Booking>();
             let owed = unheld(owed, booking.as_deref(), now);
             let oldest = owed.iter().map(|one| one.at).min();
@@ -289,6 +293,10 @@ struct Watching {
     state: tisty_core::State,
     looked: bool,
     known: bool,
+    relayed: Option<std::time::SystemTime>,
+    relayed_far: u64,
+    relay_seen: bool,
+    relay_told: Option<std::time::Instant>,
 }
 
 impl Watching {
@@ -321,6 +329,30 @@ impl Watching {
         self.looked = true;
         let owed = tisty_core::herald::owed(&self.state, since, now, &jiff::tz::TimeZone::system());
         (owed, read, stirred)
+    }
+
+    fn relayed(&mut self, paths: &tisty_core::Paths) -> Vec<&'static str> {
+        let mark = tisty_core::relay::record::stirred(paths);
+        let far = tisty_core::relay::record::heard_far(paths);
+        if !std::mem::replace(&mut self.relay_seen, true) {
+            self.relayed = mark;
+            self.relayed_far = far;
+            return Vec::new();
+        }
+        let mut said = Vec::new();
+        if far != self.relayed_far {
+            self.relayed_far = far;
+            said.push("far");
+        }
+        let rested = self
+            .relay_told
+            .is_none_or(|at| at.elapsed() >= RELAY_PUSHED_EVERY);
+        if mark != self.relayed && rested {
+            self.relayed = mark;
+            self.relay_told = Some(std::time::Instant::now());
+            said.push("here");
+        }
+        said
     }
 
     // The window's own write may leave the print where it was, so its reminders are read again without waking the window.

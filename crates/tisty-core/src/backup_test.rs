@@ -1545,3 +1545,76 @@ fn a_copy_leaves_the_turn_files_out_of_the_zip() {
         "{inside:?}"
     );
 }
+
+fn names_in(file: &Path) -> Vec<String> {
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(file).unwrap()).unwrap();
+    (0..zip.len())
+        .map(|n| zip.by_index(n).unwrap().name().unwrap().to_string())
+        .collect()
+}
+
+fn with_relay_record(from: &Path, into: &Path, entry: &str) {
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(from).unwrap()).unwrap();
+    let mut writing = zip::ZipWriter::new(std::fs::File::create(into).unwrap());
+    for n in 0..zip.len() {
+        let mut one = zip.by_index(n).unwrap();
+        let named = one.name().unwrap().to_string();
+        let mut body = Vec::new();
+        std::io::Read::read_to_end(&mut one, &mut body).unwrap();
+        writing
+            .start_file(&named, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        writing.write_all(&body).unwrap();
+    }
+    writing
+        .start_file(entry, zip::write::SimpleFileOptions::default())
+        .unwrap();
+    writing.write_all(b"{\"relay\":1}").unwrap();
+    writing.finish().unwrap();
+}
+
+#[test]
+fn the_relay_record_of_this_computer_is_not_in_a_backup() {
+    let (_src, data) = filled("comprar pan");
+    let mine = data.join("store").join("dev_a");
+    std::fs::create_dir_all(&mine).unwrap();
+    std::fs::write(mine.join("active.relay"), b"{\"relay\":1}").unwrap();
+    let out = tempfile::tempdir().unwrap();
+    let file = out.path().join("tisty.zip");
+
+    write(&data, &file, tmp().path(), None).unwrap();
+
+    let names = names_in(&file);
+    assert!(
+        names.iter().all(|one| !one.ends_with("active.relay")),
+        "{names:?}"
+    );
+    assert!(
+        names.iter().any(|one| one.starts_with("store/")),
+        "{names:?}"
+    );
+}
+
+#[test]
+fn a_backup_that_carries_a_relay_record_does_not_restore_it_or_count_it() {
+    let (_src, data) = filled("comprar pan");
+    let dir = tempfile::tempdir().unwrap();
+    let paths = Paths::new(data.clone(), dir.path().join("config"));
+    let out = tempfile::tempdir().unwrap();
+    let clean = out.path().join("clean.zip");
+    let dirty = out.path().join("dirty.zip");
+    write(&data, &clean, tmp().path(), None).unwrap();
+    with_relay_record(&clean, &dirty, "store/dev_x/active.relay");
+    let plain = read(&paths, &clean).unwrap();
+
+    let restored = read(&paths, &dirty).unwrap();
+
+    assert!(
+        !data
+            .join("store")
+            .join("dev_x")
+            .join("active.relay")
+            .exists()
+    );
+    assert_eq!(restored.files, plain.files);
+}

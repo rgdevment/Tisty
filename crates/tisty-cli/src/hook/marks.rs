@@ -41,6 +41,10 @@ pub struct Session {
 }
 
 impl Session {
+    pub fn file_name(session: &str) -> String {
+        named(session)
+    }
+
     pub fn of(cache: &Path, session: &str) -> Self {
         Self {
             at: turns(cache).join(named(session)),

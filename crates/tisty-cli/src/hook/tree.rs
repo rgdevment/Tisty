@@ -124,17 +124,37 @@ fn counted(said: Option<&str>, sign: char) -> u64 {
         .unwrap_or(0)
 }
 
+pub fn has_commit(cwd: &str, commit: &str) -> Option<bool> {
+    if commit.is_empty() || !commit.bytes().all(|one| one.is_ascii_hexdigit()) {
+        return None;
+    }
+    let asked = format!("{commit}^{{commit}}");
+    match ran(cwd, &["rev-parse", "--verify", "--quiet", &asked])?.0 {
+        Some(0) => Some(true),
+        Some(1) => Some(false),
+        _ => None,
+    }
+}
+
 fn status(cwd: &str) -> Option<String> {
-    let mut command = Command::new("git");
-    command
-        .args([
+    let (code, said) = ran(
+        cwd,
+        &[
             "--no-optional-locks",
             "-c",
             "core.fsmonitor=false",
             "status",
             "--porcelain=v2",
             "--branch",
-        ])
+        ],
+    )?;
+    (code == Some(0)).then_some(said)
+}
+
+fn ran(cwd: &str, args: &[&str]) -> Option<(Option<i32>, String)> {
+    let mut command = Command::new("git");
+    command
+        .args(args)
         .current_dir(cwd)
         .env_remove("GIT_DIR")
         .env_remove("GIT_WORK_TREE")
@@ -163,10 +183,10 @@ fn status(cwd: &str) -> Option<String> {
             }
         }
     };
-    ended.filter(std::process::ExitStatus::success)?;
+    let code = ended?.code();
     let left = WAITED_AT_MOST.saturating_sub(started.elapsed()) + LOOKED_EVERY;
     let said = heard.recv_timeout(left).ok()??;
-    String::from_utf8(said).ok()
+    Some((code, String::from_utf8(said).ok()?))
 }
 
 #[cfg(test)]

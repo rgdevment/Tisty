@@ -9,6 +9,19 @@ export interface Danger {
 }
 
 export const DANGERS = {
+  relayOn: (): Danger => ({
+    title: t("relayRecordOnTitle"),
+    lead: t("relayRecordOnLead"),
+    points: [t("relayRecordOnOne"), t("relayRecordOnTwo")],
+    go: t("relayRecordOnGo"),
+  }),
+  relayWipe: (): Danger => ({
+    title: t("relayRecordWipe"),
+    lead: t("relayRecordWipeLead"),
+    points: [t("relayRecordWipeOne"), t("relayRecordWipeTwo")],
+    go: t("relayRecordWipeGo"),
+    undone: true,
+  }),
   restore: (): Danger => ({
     title: t("carefulRestoreTitle"),
     lead: t("carefulRestoreLead"),

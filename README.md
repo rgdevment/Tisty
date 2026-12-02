@@ -1576,7 +1576,11 @@ GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop and OpenCode, bring the
 agent its open tasks when a session starts, and hand
 the turn back once when it edited files without writing anything here, pushed
 or merged, or left every step of its task ticked without saying it done, and
-ask it once before it leaves a text file outside a repository. Its
+ask it once before it leaves a text file outside a repository. With
+**Relay between your computers** on, an agent on another of your computers
+knows how git was left on this one: branch, last commit, what was not
+committed or pushed. It comes off, asks before each project travels, and never
+sends a path or a project's name. Its
 **own skills**,
 `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`,
 `tisty-daily`, `tisty-handoff` and `tisty-consolidate`, teach it what

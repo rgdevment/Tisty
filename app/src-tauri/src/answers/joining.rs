@@ -7,6 +7,7 @@ use crate::{Answer, OneAtATime, Refusal, Session, blamed, elsewhere, held, said}
 
 #[tauri::command]
 pub async fn join_them(
+    app: tauri::AppHandle,
     session: tauri::State<'_, Mutex<Session>>,
     alone: tauri::State<'_, OneAtATime>,
     into: String,
@@ -14,6 +15,9 @@ pub async fn join_them(
     let _done = alone.inner().waited(crate::ROUND_WAITED_OUT).await?;
     if tisty_core::paths::profile().is_some() {
         return Err(Refusal::of("sandboxCannotJoin"));
+    }
+    if super::relaying_record::retire(&held(&session)) {
+        let _ = super::storing::carried_round(&app, &session, Some("push".to_string())).await;
     }
     let (paths, aside, let_in) = {
         let session = held(&session);

@@ -19,6 +19,7 @@ pub(crate) struct Ours {
     pub project: Vec<String>,
     pub edited_here: Option<jiff::Timestamp>,
     pub git: Option<String>,
+    pub relayed: Option<crate::hook::relay::Relayed>,
 }
 
 struct Lines<'a> {
@@ -44,6 +45,9 @@ pub(crate) fn opening(paths: &Paths, client: &str, ours: &Ours) -> Option<String
             .to_string(),
     ];
     lines.extend(ours.git.clone());
+    if let Some(relayed) = &ours.relayed {
+        lines.extend(super::relayed::said(&state, relayed));
+    }
 
     let here = still_open(&state, &ours.here, &[]);
     let project = still_open(&state, &ours.project, &here);

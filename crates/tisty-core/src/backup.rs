@@ -681,6 +681,9 @@ fn unpack<R: Read + Seek>(
             continue;
         }
         let named = held.name().map(|one| one.into_owned()).ok();
+        if named.as_deref().is_some_and(relay_record) {
+            continue;
+        }
         let Some(rest) = named.as_deref().and_then(safe) else {
             first.get_or_insert_with(|| {
                 named.unwrap_or_else(|| String::from_utf8_lossy(held.name_raw()).into_owned())
@@ -744,6 +747,7 @@ fn kept_out(parts: &[std::borrow::Cow<'_, str>]) -> bool {
         || crate::holes::marker(leaf)
         || (under == "attachments" && leaf.starts_with('.') && leaf.ends_with(".part"))
         || (under != "attachments" && (leaf.ends_with(".part") || leaf.ends_with(".tmp")))
+        || (under == "store" && leaf == crate::relay::record::FILE)
 }
 
 fn brought_back() -> impl Iterator<Item = &'static str> {
@@ -758,6 +762,11 @@ fn carried(at: &Path) -> bool {
         .first()
         .is_some_and(|under| brought_back().any(|one| one == under) && parts.len() > 1)
         && !kept_out(&parts)
+}
+
+fn relay_record(named: &str) -> bool {
+    let parts: Vec<&str> = named.split(['/', '\\']).collect();
+    matches!(parts[..], ["store", _, leaf] if leaf == crate::relay::record::FILE)
 }
 
 fn safe(named: &str) -> Option<PathBuf> {

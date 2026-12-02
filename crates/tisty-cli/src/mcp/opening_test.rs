@@ -416,6 +416,7 @@ fn this_session_the_project_the_old_state_and_the_git_line_are_told_together() {
             "Git in this folder now: main at a1b2c3d, nothing uncommitted, nothing to push."
                 .to_string(),
         ),
+        relayed: None,
     };
 
     insta::assert_snapshot!(opened(&home, &ours));

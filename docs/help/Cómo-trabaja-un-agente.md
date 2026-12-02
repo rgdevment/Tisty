@@ -30,7 +30,7 @@ Mario trabaja con Claude Code en la tarea «Pagos con la pasarela nueva», de la
 
 ### 1. Empieza sabiendo dónde quedó
 
-Con los hooks, cada sesión empieza con las tareas abiertas en que escribió por última vez cualquiera de tus agentes, en este equipo o en otro que ya sincronizó, quién escribió cada una y dónde, cuántos pasos llevan y el siguiente, sin que el agente tenga que pedirlo. También dice cómo está git en la carpeta de la sesión, y si el estado de la tarea de esa carpeta es más viejo que sus últimas ediciones. Así otro agente, u otra cuenta, sigue donde quedó el anterior, aunque su turno se haya cortado. Los commits que otro equipo no subió no se ven. Así empieza la sesión de mañana, después del trabajo que cuenta esta página:
+Con los hooks, cada sesión empieza con las tareas abiertas en que escribió por última vez cualquiera de tus agentes, en este equipo o en otro que ya sincronizó, quién escribió cada una y dónde, cuántos pasos llevan y el siguiente, sin que el agente tenga que pedirlo. También dice cómo está git en la carpeta de la sesión, y si el estado de la tarea de esa carpeta es más viejo que sus últimas ediciones. Así otro agente, u otra cuenta, sigue donde quedó el anterior, aunque su turno se haya cortado. Los commits que otro equipo no subió no se ven. Con el **Relevo entre tus equipos** encendido en los dos, sí: en un proyecto que enviaste, el agente sabe también cómo quedó git en el otro equipo y si este ya tiene su último commit. Cómo encenderlo está en [[Agentes y MCP|Agentes-y-MCP]]. Así empieza la sesión de mañana, después del trabajo que cuenta esta página:
 
 ```json
 "Git in this folder now: feat/webhook-confirmacion at 4e1c9a2, 2 files uncommitted, 1 commit not pushed.

@@ -7,6 +7,7 @@ use crate::model::{Task, TaskId};
 use crate::{DeviceId, Paths, State};
 
 mod handing;
+pub mod record;
 
 pub use handing::{HANDED_AT_MOST, handed};
 

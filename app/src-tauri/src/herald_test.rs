@@ -462,3 +462,94 @@ fn what_the_system_holds_leaves_the_window_before_it_is_gathered() {
     );
     assert_eq!(unheld(owed.clone(), None, now), owed);
 }
+
+fn relay_seat(room: &std::path::Path) -> tisty_core::Paths {
+    let paths = tisty_core::Paths::new(room.join("data"), room.join("config"));
+    std::fs::create_dir_all(paths.config()).unwrap();
+    std::fs::write(paths.config_file(), "device_id = \"dev-a\"\n").unwrap();
+    paths
+}
+
+fn lay(paths: &tisty_core::Paths, device: &str, minutes_ago: i64) {
+    let at = jiff::Timestamp::now() - jiff::SignedDuration::from_mins(minutes_ago);
+    let mut store =
+        tisty_core::Store::open(paths.store(), tisty_core::DeviceId(device.into())).unwrap();
+    store
+        .append(tisty_core::Op::TaskAdd {
+            id: ulid::Ulid::generate(),
+            d: tisty_core::event::TaskAdd::new("algo", "a0"),
+        })
+        .unwrap();
+    assert!(tisty_core::relay::record::lay_down(
+        paths,
+        device,
+        Some(at),
+        at
+    ));
+}
+
+fn pause() {
+    std::thread::sleep(std::time::Duration::from_millis(30));
+}
+
+#[test]
+fn the_relay_watch_takes_the_first_look_as_its_starting_point() {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = relay_seat(tmp.path());
+    lay(&paths, "dev-b", 10);
+    lay(&paths, "dev-a", 10);
+    let mut watching = Watching::default();
+    assert!(watching.relayed(&paths).is_empty());
+    assert!(watching.relayed(&paths).is_empty());
+}
+
+#[test]
+fn a_change_in_another_computers_file_is_told_as_far_at_once_and_every_time() {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = relay_seat(tmp.path());
+    lay(&paths, "dev-b", 10);
+    let mut watching = Watching::default();
+    watching.relayed(&paths);
+    pause();
+    lay(&paths, "dev-b", 9);
+    assert_eq!(watching.relayed(&paths), ["far"]);
+    assert!(watching.relayed(&paths).is_empty());
+    pause();
+    lay(&paths, "dev-b", 8);
+    assert_eq!(watching.relayed(&paths), ["far"]);
+}
+
+#[test]
+fn a_change_in_the_own_file_is_told_as_here_at_most_every_five_minutes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = relay_seat(tmp.path());
+    lay(&paths, "dev-a", 10);
+    let mut watching = Watching::default();
+    watching.relayed(&paths);
+    pause();
+    lay(&paths, "dev-a", 9);
+    assert_eq!(watching.relayed(&paths), ["here"]);
+    pause();
+    lay(&paths, "dev-a", 8);
+    assert!(watching.relayed(&paths).is_empty());
+    assert!(watching.relayed(&paths).is_empty());
+    watching.relay_told = Some(std::time::Instant::now() - RELAY_PUSHED_EVERY);
+    assert_eq!(watching.relayed(&paths), ["here"]);
+}
+
+#[test]
+fn far_is_not_held_back_by_the_here_floor() {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = relay_seat(tmp.path());
+    lay(&paths, "dev-a", 10);
+    lay(&paths, "dev-b", 10);
+    let mut watching = Watching::default();
+    watching.relayed(&paths);
+    pause();
+    lay(&paths, "dev-a", 9);
+    assert_eq!(watching.relayed(&paths), ["here"]);
+    pause();
+    lay(&paths, "dev-a", 8);
+    lay(&paths, "dev-b", 8);
+    assert_eq!(watching.relayed(&paths), ["far"]);
+}

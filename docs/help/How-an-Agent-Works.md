@@ -30,7 +30,7 @@ Mario works with Claude Code on the task «Payments through the new gateway», i
 
 ### 1. It starts knowing where things stand
 
-With the hooks, each session starts with the open tasks any of your agents last wrote in, on this computer or another one that synced, who wrote each one and where, how many steps they have and the next one, without the agent having to ask. It also says how git stands in the session's folder, and whether the state of the task that folder was on is older than its last edits. So another agent, or another account, picks up where the last one stopped, even if its turn was cut. Commits another computer has not pushed do not show. This is how tomorrow's session starts, after the work this page tells:
+With the hooks, each session starts with the open tasks any of your agents last wrote in, on this computer or another one that synced, who wrote each one and where, how many steps they have and the next one, without the agent having to ask. It also says how git stands in the session's folder, and whether the state of the task that folder was on is older than its last edits. So another agent, or another account, picks up where the last one stopped, even if its turn was cut. Commits another computer has not pushed do not show. With **Relay between your computers** on in both, they do: in a project you sent, the agent is also told how git was left on the other computer and whether this one has its last commit. How to turn it on is in [[Agents and MCP|Agents-and-MCP]]. This is how tomorrow's session starts, after the work this page tells:
 
 ```json
 "Git in this folder now: feat/confirmation-webhook at 4e1c9a2, 2 files uncommitted, 1 commit not pushed.
