@@ -446,6 +446,8 @@ export const keysOn = (
     if (named === "a") return choseAll(event);
     if (named === "z" || named === "shift z" || named === "y") {
       event.preventDefault();
+      // The caret moved by a step back or forward leaves no line behind, so a step it puts back empty stays.
+      writer.leftFrom = undefined;
       writer.pending = null;
       writer.carried = null;
       return named === "z" ? history.undo() : history.redo();
