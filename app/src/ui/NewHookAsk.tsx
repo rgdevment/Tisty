@@ -1,32 +1,19 @@
 import { useId, useState } from "react";
-import { t, type Word } from "../locales";
+import { t } from "../locales";
 import { saidPlainly } from "../refusal";
 import {
   HOOK_AGENTS,
-  HOOK_EVENTS,
   HOOK_EXTENSIONS,
-  HOOK_TOOLS,
-  type HookEvent,
-  type HookTools,
+  HOOK_TIMEOUT,
+  type HookTrigger,
   hookNameFits,
   hookNew,
   onTools,
+  triggerFits,
 } from "../userHooks";
+import HookTriggerFields, { hookField as field, hookLabel as label } from "./HookTriggerFields";
 import Modal from "./Modal";
 import { onWindows } from "./macKeys";
-import { EVENT_WORD } from "./UserHooks";
-
-const TOOLS_WORD: Record<HookTools, Word> = {
-  any: "agentHookToolsAny",
-  shell: "agentHookToolsShell",
-  write: "agentHookToolsWrite",
-  mcp: "agentHookToolsMcp",
-};
-
-const DEFAULT_TIMEOUT = 10;
-const TIMEOUT_AT_MOST = 600;
-const field = "w-full rounded-md border border-line bg-bg px-2 py-1 text-[13px]";
-const label = "mt-3 block text-[12.5px] font-medium";
 
 interface Props {
   connected: readonly string[];
@@ -39,29 +26,26 @@ export default function NewHookAsk({ connected, onMade, onClose }: Readonly<Prop
   const ids = useId();
   const [stem, setStem] = useState("");
   const [ext, setExt] = useState<string>(onWindows ? "ps1" : "sh");
-  const [event, setEvent] = useState<HookEvent>("before-tool");
-  const [tools, setTools] = useState<HookTools>("shell");
-  const [timeout, setTimeoutSeconds] = useState(DEFAULT_TIMEOUT);
-  const [agents, setAgents] = useState<string[]>(
-    connected.length > 0 ? [...connected] : [HOOK_AGENTS[0][0]],
-  );
+  const [trigger, setTrigger] = useState<HookTrigger>({
+    event: "before-tool",
+    tools: "shell",
+    timeout: HOOK_TIMEOUT,
+    agents: connected.length > 0 ? [...connected] : [HOOK_AGENTS[0][0]],
+  });
   const [hereOnly, setHereOnly] = useState(true);
   const [trouble, setTrouble] = useState<string | null>(null);
-  const fits =
-    hookNameFits(stem) && agents.length > 0 && timeout >= 1 && timeout <= TIMEOUT_AT_MOST;
+  const fits = hookNameFits(stem) && triggerFits(trigger);
   const make = () =>
     hookNew({
       name: `${stem}.${ext}`,
-      event,
-      tools: onTools(event) ? tools : "any",
-      timeout,
-      agents,
+      event: trigger.event,
+      tools: onTools(trigger.event) ? trigger.tools : "any",
+      timeout: trigger.timeout,
+      agents: trigger.agents,
       everyone: !hereOnly,
     })
       .then(onMade)
       .catch((problem) => setTrouble(saidPlainly(problem)));
-  const flip = (id: string) =>
-    setAgents((now) => (now.includes(id) ? now.filter((one) => one !== id) : [...now, id]));
   return (
     <Modal title={t("agentHookNew")} wide onClose={onClose}>
       <p className="text-[13px] leading-relaxed text-soft">{t("agentHookNewSaid")}</p>
@@ -92,61 +76,7 @@ export default function NewHookAsk({ connected, onMade, onClose }: Readonly<Prop
       {stem && !hookNameFits(stem) && (
         <p className="mt-1 text-[12.5px] text-urgent">{t("agentHookNameBad")}</p>
       )}
-      <label htmlFor={`${ids}-when`} className={label}>
-        {t("agentHookWhen")}
-      </label>
-      <select
-        id={`${ids}-when`}
-        value={event}
-        onChange={(e) => setEvent(e.target.value as HookEvent)}
-        className={field}
-      >
-        {HOOK_EVENTS.map((one) => (
-          <option key={one} value={one}>
-            {t(EVENT_WORD[one])}
-          </option>
-        ))}
-      </select>
-      {onTools(event) && (
-        <>
-          <label htmlFor={`${ids}-tools`} className={label}>
-            {t("agentHookTools")}
-          </label>
-          <select
-            id={`${ids}-tools`}
-            value={tools}
-            onChange={(e) => setTools(e.target.value as HookTools)}
-            className={field}
-          >
-            {HOOK_TOOLS.map((one) => (
-              <option key={one} value={one}>
-                {t(TOOLS_WORD[one])}
-              </option>
-            ))}
-          </select>
-        </>
-      )}
-      <label htmlFor={`${ids}-timeout`} className={label}>
-        {t("agentHookTimeout")}
-      </label>
-      <input
-        id={`${ids}-timeout`}
-        type="number"
-        min={1}
-        max={TIMEOUT_AT_MOST}
-        value={timeout}
-        onChange={(e) => setTimeoutSeconds(Number(e.target.value))}
-        className={field}
-      />
-      <fieldset className="mt-3">
-        <legend className="text-[12.5px] font-medium">{t("agentHookAgents")}</legend>
-        {HOOK_AGENTS.map(([id, name]) => (
-          <label key={id} className="mt-1 flex items-center gap-2 text-[13px]">
-            <input type="checkbox" checked={agents.includes(id)} onChange={() => flip(id)} />
-            {name}
-          </label>
-        ))}
-      </fieldset>
+      <HookTriggerFields trigger={trigger} onChange={setTrigger} />
       <label className="mt-3 flex items-center gap-2 text-[13px]">
         <input type="checkbox" checked={hereOnly} onChange={() => setHereOnly(!hereOnly)} />
         {t("agentHookHereOnly")}

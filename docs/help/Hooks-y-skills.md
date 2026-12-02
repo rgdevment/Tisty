@@ -235,7 +235,7 @@ Además de los de Tisty, puedes escribir los tuyos: un script que tu agente corr
    - los agentes.
 
    **Solo este equipo** viene marcado, y así el hook nace en la carpeta de tu equipo. Si lo desmarcas, nace en Global, que comparten todos tus equipos.
-3. **Crear** abre su página. El script va en el bloque de código, y cuándo corre lo dicen sus líneas `hook-`: `hook-event`, `hook-tools`, `hook-timeout` y `hook-agents`. Si una de esas líneas falta, se repite o no se entiende, el hook no se registra.
+3. **Crear** abre su página. **Editar** abre solo el script. La ficha dice cuándo corre, y **Cambiar**, a su lado, abre el mismo formulario para el momento, las herramientas, los segundos y los agentes. El nombre y el tipo de script no cambian. Si otra mano deja una línea `hook-` que falta, se repite o no se entiende, el hook no se registra.
 
 ### Registrar
 

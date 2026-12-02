@@ -235,7 +235,7 @@ Besides Tisty's, you can write your own: a script your agent runs at a moment yo
    - the agents.
 
    **Only this computer** comes ticked, so the hook is born in your computer's folder. Untick it and it is born in Global, which all your computers share.
-3. **Create** opens its page. The script goes in the code block, and its `hook-` lines say when it runs: `hook-event`, `hook-tools`, `hook-timeout` and `hook-agents`. If one of those lines is missing, repeated or unreadable, the hook is not registered.
+3. **Create** opens its page. **Edit** opens only the script. The card says when it runs, and **Change**, beside it, opens the same form for the moment, the tools, the seconds and the agents. The name and the kind of script do not change. If someone else leaves a `hook-` line missing, repeated or unreadable, the hook is not registered.
 
 ### Register
 

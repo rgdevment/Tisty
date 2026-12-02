@@ -148,9 +148,6 @@ export const carded = (body: string): boolean => {
   );
 };
 
-export const kindIn = (body: string): string | null =>
-  carded(body) ? ((valuesIn(body, "agent") ?? [])[0]?.split("/")[1] ?? null) : null;
-
 export const agentHead = (body: string): string => {
   const held = carded(body) ? frontLines(body) : null;
   if (!held) return "";

@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AGENTS_CHANGED } from "../agentsSync";
 import type { Filed } from "../core";
+import { EVENT_WORD } from "../hookWords";
 import { fill, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
 import {
@@ -36,14 +37,6 @@ const DISTRO_WORD: Record<DistroState, Word> = {
   registered: "agentHookRegistered",
   waiting: "agentHookDistroWaiting",
   changed: "agentHookChanged",
-};
-
-export const EVENT_WORD: Record<HookEvent, Word> = {
-  start: "agentHookEventStart",
-  prompt: "agentHookEventPrompt",
-  "before-tool": "agentHookEventBeforeTool",
-  "after-tool": "agentHookEventAfterTool",
-  stop: "agentHookEventStop",
 };
 
 const button =

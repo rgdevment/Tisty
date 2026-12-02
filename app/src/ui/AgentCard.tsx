@@ -11,6 +11,7 @@ import { SharedFact, SharedWindows } from "./AgentShared";
 import { assistantPill } from "./AssistantMark";
 import FileChoice, { bringWord, reachesOthers } from "./FileChoice";
 import Glyph from "./Glyph";
+import HookWhenAsk from "./HookWhenAsk";
 import RuleCopies from "./RuleCopies";
 import SkillWhomChange from "./SkillWhomChange";
 import { useSharedRow } from "./sharedRow";
@@ -54,6 +55,8 @@ interface Props {
   readonly shelf: AgentShelf;
   readonly body: string;
   readonly onEarlier?: () => void;
+  /** Writes the whole document: a hook's moment is changed apart from its script. */
+  readonly onRewrite?: (body: string) => void;
 }
 
 function Outside({ hands, outside }: { hands: CardHands; outside: Place }) {
@@ -210,9 +213,16 @@ function Choice({ hands }: { hands: CardHands }) {
   );
 }
 
-export default function AgentCard({ card, shelf, body, onEarlier }: Props) {
+export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: Props) {
   const hands = useAgentCard(card, shelf);
   const [whomAsked, setWhomAsked] = useState<{ toAll: boolean } | null>(null);
+  const [whenAsked, setWhenAsked] = useState(false);
+  const timed =
+    card.doc.kind === "hook" &&
+    !card.locked &&
+    !hands.own &&
+    card.doc.here !== "otherComputer" &&
+    onRewrite !== undefined;
   const shared = useSharedRow(card.id, hands.failed, card.onKeep);
   const { doc } = card;
   const state = worst(doc.places);
@@ -254,6 +264,7 @@ export default function AgentCard({ card, shelf, body, onEarlier }: Props) {
             ? (toAll) => setWhomAsked({ toAll })
             : undefined
         }
+        onWhen={timed ? () => setWhenAsked(true) : undefined}
       >
         <SharedFact shared={shared} />
       </AgentFacts>
@@ -268,6 +279,17 @@ export default function AgentCard({ card, shelf, body, onEarlier }: Props) {
           level={doc.level}
           start={whomAsked.toAll ? "global" : undefined}
           onClose={() => setWhomAsked(null)}
+        />
+      )}
+      {timed && whenAsked && (
+        <HookWhenAsk
+          name={doc.label}
+          body={body}
+          onKeep={(next) => {
+            setWhenAsked(false);
+            onRewrite?.(next);
+          }}
+          onClose={() => setWhenAsked(false)}
         />
       )}
     </section>
