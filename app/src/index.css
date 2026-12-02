@@ -375,6 +375,15 @@ label[for] {
   width: 100%;
   height: auto;
 }
+.prose figure.diagram .diagram-sheet {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.prose figure.diagram .diagram-sheet > svg {
+  width: var(--diagram-wide, 100%);
+  max-width: none;
+}
 .prose figure.diagram:not(.drawn, .unreadable) pre {
   opacity: 0.5;
 }
@@ -1437,6 +1446,12 @@ label[for] {
   }
   main > div > div {
     max-width: none !important;
+  }
+  .prose figure.diagram .diagram-sheet {
+    overflow: visible;
+  }
+  .prose figure.diagram .diagram-sheet > svg {
+    max-width: 100%;
   }
   #root > div {
     display: block !important;
