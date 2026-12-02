@@ -15,7 +15,7 @@ jiff.workspace = true
 serde.workspace = true
 
 [build-dependencies]
-serde_json.workspace = true
+tisty-locales.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

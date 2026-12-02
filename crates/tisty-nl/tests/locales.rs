@@ -1,43 +1,34 @@
-use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use jiff::{ZonedDateTime, civil::Time};
 use serde_json::Value;
 
-fn languages() -> Vec<(String, Value)> {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("locales");
-    let mut found: Vec<(String, Value)> = std::fs::read_dir(&dir)
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
-        .map(|path| {
-            let name = path.file_name().unwrap().to_string_lossy().into_owned();
-            let text = std::fs::read_to_string(&path).unwrap();
-            (name, serde_json::from_str(&text).unwrap())
-        })
-        .collect();
-    found.sort_by(|a, b| a.0.cmp(&b.0));
-    found
-}
-
-fn keys(value: &Value, prefix: &str, out: &mut BTreeSet<String>) {
-    if let Value::Object(map) = value {
-        for (key, inner) in map {
-            let path = if prefix.is_empty() {
-                key.clone()
-            } else {
-                format!("{prefix}.{key}")
-            };
-            out.insert(path.clone());
-            keys(inner, &path, out);
-        }
+fn texts(value: &Value, at: &str, out: &mut Vec<(String, String)>) {
+    match value {
+        Value::Object(map) => map
+            .iter()
+            .for_each(|(key, inner)| texts(inner, &format!("{at}.{key}"), out)),
+        Value::String(text) => out.push((at.to_string(), text.clone())),
+        _ => panic!("{at} must be text in quotes"),
     }
 }
 
-fn fields(value: &Value) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    keys(value, "", &mut out);
-    out
+fn vocabularies() -> Vec<(String, Vec<(String, String)>)> {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../locales");
+    let mut found: Vec<(String, Vec<(String, String)>)> = std::fs::read_dir(&dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.join("shell/nl.json").is_file())
+        .map(|path| {
+            let code = path.file_name().unwrap().to_string_lossy().into_owned();
+            let raw = std::fs::read_to_string(path.join("shell/nl.json")).unwrap();
+            let mut out = Vec::new();
+            texts(&serde_json::from_str(&raw).unwrap(), "nl", &mut out);
+            (code, out)
+        })
+        .collect();
+    found.sort();
+    found
 }
 
 fn now() -> ZonedDateTime {
@@ -45,26 +36,57 @@ fn now() -> ZonedDateTime {
 }
 
 #[test]
-fn english_and_spanish_files_exist() {
-    let names: Vec<String> = languages().into_iter().map(|(name, _)| name).collect();
-    assert!(names.contains(&"en.json".to_string()), "en.json is missing");
-    assert!(names.contains(&"es.json".to_string()), "es.json is missing");
+fn english_and_spanish_carry_a_vocabulary() {
+    let codes: Vec<String> = vocabularies().into_iter().map(|(code, _)| code).collect();
+    assert!(
+        codes.contains(&"en".to_string()),
+        "locales/en/shell/nl.json is missing"
+    );
+    assert!(
+        codes.contains(&"es".to_string()),
+        "locales/es/shell/nl.json is missing"
+    );
+}
+
+const PHRASES: [&str; 6] = [
+    "every",
+    "this_week",
+    "next_week",
+    "next_month",
+    "weekend",
+    "end_of_month",
+];
+
+#[test]
+fn every_entry_is_lowercase_and_only_phrase_fields_hold_several_words() {
+    for (code, fields) in vocabularies() {
+        for (key, text) in fields {
+            let phrase = PHRASES.iter().any(|name| key == format!("nl.{name}"));
+            let at = format!("locales/{code}/shell/nl.json «{key}»");
+            let entries: Vec<&str> = text.split(',').map(str::trim).collect();
+            for entry in &entries {
+                assert_eq!(
+                    *entry,
+                    entry.to_lowercase(),
+                    "{at}: «{entry}» must be lowercase"
+                );
+                assert!(
+                    !entry.contains("  ") && (phrase || !entry.contains(' ')),
+                    "{at}: «{entry}» holds several words in a one-word field"
+                );
+            }
+            assert!(
+                text.is_empty() || entries.iter().all(|entry| !entry.is_empty()),
+                "{at}: has an empty entry, from a doubled or trailing comma"
+            );
+        }
+    }
 }
 
 #[test]
-fn every_language_file_has_the_fields_of_english() {
-    let all = languages();
-    let english = all
-        .iter()
-        .find(|(name, _)| name == "en.json")
-        .map(|(_, value)| fields(value))
-        .expect("en.json is missing");
-    for (name, value) in &all {
-        let own = fields(value);
-        let missing: Vec<_> = english.difference(&own).collect();
-        let extra: Vec<_> = own.difference(&english).collect();
-        assert!(missing.is_empty(), "{name} is missing fields: {missing:?}");
-        assert!(extra.is_empty(), "{name} has extra fields: {extra:?}");
+fn every_language_builds_its_vocabulary() {
+    for (code, _) in vocabularies() {
+        tisty_nl::parse("call tomorrow", &now(), &code);
     }
 }
 

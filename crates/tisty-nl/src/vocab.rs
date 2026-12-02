@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use tisty_core::Priority;
 use tisty_core::model::Unit;
 
@@ -49,16 +51,150 @@ pub struct Vocabulary {
 
 include!(concat!(env!("OUT_DIR"), "/locales.rs"));
 
-pub fn for_locale(code: &str) -> &'static Vocabulary {
-    let tag = code.split(['_', '-', '.']).next().unwrap_or_default();
-    let tag = tag.to_lowercase();
-    LANGUAGES
+const WEEKDAYS: [&str; 7] = [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+];
+
+const MONTHS: [&str; 12] = [
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+];
+
+const PRIORITIES: [&str; 5] = ["do", "decide", "delegate", "minor", "unset"];
+
+const CADENCES: [(&str, Unit); 4] = [
+    ("day", Unit::Day),
+    ("week", Unit::Week),
+    ("month", Unit::Month),
+    ("year", Unit::Year),
+];
+
+static VOCABULARIES: LazyLock<Vec<(&'static str, Vocabulary)>> = LazyLock::new(|| {
+    LOCALES
         .iter()
-        .find(|(known, _)| *known == tag)
-        .map_or(&EN, |(_, words)| words)
+        .map(|(code, _, texts)| (*code, Vocabulary::from_texts(texts)))
+        .collect()
+});
+
+pub fn for_locale(code: &str) -> &'static Vocabulary {
+    let wanted = tisty_core::i18n::lang_of(code);
+    VOCABULARIES
+        .iter()
+        .find(|(known, _)| *known == wanted)
+        .map_or(&VOCABULARIES[0].1, |(_, words)| words)
+}
+
+struct Said(Texts);
+
+impl Said {
+    fn text(&self, key: &str) -> &'static str {
+        let key = format!("nl.{key}");
+        match self
+            .0
+            .binary_search_by_key(&key.as_str(), |(one, _, _)| one)
+        {
+            Ok(at) => self.0[at].1,
+            Err(_) => panic!("locales/en/shell/nl.json: «{key}» is missing"),
+        }
+    }
+
+    fn words(&self, key: &str) -> &'static [&'static str] {
+        let words = self
+            .text(key)
+            .split(',')
+            .map(str::trim)
+            .filter(|word| !word.is_empty())
+            .collect();
+        Box::leak::<'static>(Vec::into_boxed_slice(words))
+    }
+
+    fn phrases(&self, key: &str) -> &'static [&'static [&'static str]] {
+        let phrases = self
+            .words(key)
+            .iter()
+            .map(|phrase| {
+                let words: Vec<&'static str> = phrase.split_whitespace().collect();
+                &*Box::leak(words.into_boxed_slice())
+            })
+            .collect();
+        Box::leak(Vec::into_boxed_slice(phrases))
+    }
+
+    fn each<const N: usize>(&self, group: &str, keys: [&str; N]) -> [&'static [&'static str]; N] {
+        keys.map(|key| self.words(&format!("{group}.{key}")))
+    }
 }
 
 impl Vocabulary {
+    fn from_texts(texts: Texts) -> Self {
+        let said = Said(texts);
+        let w = |key: &str| said.words(key);
+        let p = |key: &str| said.phrases(key);
+        Self {
+            today: w("today"),
+            tomorrow: w("tomorrow"),
+            day_after: w("day_after"),
+            spelled_day: w("spelled_day"),
+            weekdays: said.each("weekdays", WEEKDAYS),
+            months: said.each("months", MONTHS),
+            next: w("next"),
+            article: w("article"),
+            date_prep: w("date_prep"),
+            deadline_prep: w("deadline_prep"),
+            ends_prep: w("ends_prep"),
+            time_prep: w("time_prep"),
+            clock_prep: w("clock_prep"),
+            past_prep: w("past_prep"),
+            day_part: w("day_part"),
+            pm_part: w("pm_part"),
+            night_part: w("night_part"),
+            part_prep: w("part_prep"),
+            linker: w("linker"),
+            genitive: w("genitive"),
+            loose_ends: w("loose_ends"),
+            idioms: w("idioms"),
+            noon: w("noon"),
+            in_prep: w("in_prep"),
+            spans_prep: w("spans_prep"),
+            days_unit: w("days_unit"),
+            weeks_unit: w("weeks_unit"),
+            months_unit: w("months_unit"),
+            years_unit: w("years_unit"),
+            every: p("every"),
+            cadences: Box::leak(Box::new(
+                CADENCES.map(|(key, unit)| (w(&format!("cadences.{key}")), unit)),
+            )),
+            one: w("one"),
+            this_week: p("this_week"),
+            next_week: p("next_week"),
+            next_month: p("next_month"),
+            first: w("first"),
+            end_of_month: p("end_of_month"),
+            weekend: p("weekend"),
+            priorities: said.each("priorities", PRIORITIES),
+            plural_endings: w("plural_endings"),
+            ordinal_endings: w("ordinal_endings"),
+            am: w("am"),
+            pm: w("pm"),
+        }
+    }
+
     pub fn weekday_index(&self, word: &str) -> Option<usize> {
         self.weekdays.iter().position(|w| w.contains(&word))
     }
