@@ -50,7 +50,7 @@ What they want to define is a tree: each decision opens the ones that hang on it
 
 One working task, «Definir X», X the project's bare name: yours, with no steps. It keeps the interview through a cut or a compacted session, and is never what it leaves.
 
-- **Each answer, before your next question:** one `task_note` (`action: "add"`) that opens «P<n> · <the branch>:» with what they decided, their reason if they gave one and what they turned down, in their words. Then what is yours, marked: «Recomendado por el agente: <your why>», «Averiguado por el agente: <the fact> (<a file and line, or «de memoria, sin verificar»>)», «Riesgo dicho por el agente: <it>; <«respondido: …» in their words, or «sin respuesta»>». «P<n> ·» and these three labels go as written, or as their equivalent in the language being written, which «The document» gives.
+- **Each answer, before your next question:** one `task_note` (`task`, `action: "add"`, `body`) that opens «P<n> · <the branch>:» with what they decided, their reason if they gave one and what they turned down, in their words. Then what is yours, marked: «Recomendado por el agente: <your why>», «Averiguado por el agente: <the fact> (<a file and line, or «de memoria, sin verificar»>)», «Riesgo dicho por el agente: <it>; <«respondido: …» in their words, or «sin respuesta»>». «P<n> ·» and these three labels go as written, or as their equivalent in the language being written, which «The document» gives.
 - A doubt («no sé», «depende») is «P<n> · Abierto: <it, in their words>». A change of mind is a new note with `replaces` naming the old one.
 - **Not decided yet: each is asked straight, as your next question.**
   - If they were thinking aloud («quizá») → nothing is decided.
@@ -63,7 +63,7 @@ One working task, «Definir X», X the project's bare name: yours, with no steps
 
 1. **Search first.** `workspace_search` the subject, the Ideas sheet included, the archive too.
    - If an open «Definir X» is not said done → it is an interview cut short: read it and go on from its state.
-   - If a definition already exists → no second one is made: `workspace_read` it, its open boxes are your first branches, and this is another round (below).
+   - If a definition already exists → no second one is made: `workspace_read` it (`doc`), its open boxes are your first branches, and this is another round (below).
    - If an idea is on the subject → start from it.
    - If it is a small, clear job → no interview: say so and file one task (`task_create`).
 2. **Open the draft**, one `task_create`: `title` «Definir X», `for: "agent"`, the project's `list`, `tags` only the tag the project already carries, and a one-line `description`. No document yet. The same message asks question 1.
@@ -80,7 +80,7 @@ One working task, «Definir X», X the project's bare name: yours, with no steps
      2. **Write the document**, one `doc_create`: its `body` the whole template but the plan's card, the title its `#` line, and its `folder` the one «The folder» gave. Write it for someone who was not in the interview: each actor keeps one name, by what it does here («el equipo que pide»); a term of yours is explained where it first shows; a figure or a name they gave is written as they gave it («30 días») wherever a sentence needs it, never swapped for a vague word; a notice says who shows it and who sees it.
      3. **Make the plan**, one `task_create`, as «The plan» says.
      4. **Tie them.** `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`) puts the plan's card under the TL;DR; the plan's description already names the document.
-     5. **Hand the draft in:** `task_resolve` (`outcome: "done"`) on «Definir X», naming the document and the plan.
+     5. **Hand the draft in:** `task_resolve` (`task`, `outcome: "done"`, `body`) on «Definir X», its `body` naming the document and the plan.
      6. **Tell the person**, in a summary with the document and the plan by their links: **Decidido**, five lines at most, one decision each; **Abierto**, the same; **Sigue**, the plan's first step. It ends «Dime si algo no quedó como lo quieres; si quieres seguir, la próxima tanda arma otro plan», or its equivalent in the language being written.
 
 **Another round.** Going on after a close is a new interview with its own draft, «Definir X · 2», its questions the boxes left, its count from 1. At its close:

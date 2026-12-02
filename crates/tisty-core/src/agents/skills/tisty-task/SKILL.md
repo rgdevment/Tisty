@@ -40,7 +40,7 @@ What to look for, in the definition and in the conversation:
 
 1. **Search first.** `workspace_search` the project: its definition («X: definición»), its idea on the Ideas sheet, its tag, and any open task that already covers it.
    - The plan «Construir X» («Build X» in an English one), and «Construir X · 2» when another round left one, take the new parts: no second parent is made.
-   - Read the definition whole: its TL;DR, its sections, its «Preguntas abiertas» and, in an older one, its «Decisiones» table. Read the plan too: its description and its steps.
+   - Read the definition whole: its TL;DR, its sections, its «Preguntas abiertas» and, in an older one, its «Decisiones» table. Read the plan too: its description, its steps and its «Decidir …» parts.
    - If much is still undecided → say so and offer `tisty-define`.
    - If it is a small, clear job → one task is enough.
 2. **Show the stages before writing.** List the stages you will file, one line each with what done looks like, what is theirs to do, and what you leave as a line because it is still vague. With no definition behind it, the same message gives the name and the tag you would use, taken from their words, for them to correct. Wait for their word.
@@ -48,12 +48,13 @@ What to look for, in the definition and in the conversation:
 4. **File the tasks.** One `task_create`: the parent in its list, `for` whoever does it, `tags` the project's one tag, and `parts`, one per clear stage, each with the same tag and with steps you can check (template B).
    - If the project came from an idea → the parent's `source` is the name of the note that names it: the sheet's id, `#` and its heading whole, as the sheet shows it, date and colour: `<sheet id>#2026-12-01 09:26 · lime`.
    - What only the person can do (trying it by hand, signing, publishing, deciding) goes in a part of their own, never as a step of yours, also when it serves a stage still vague: `for: "person"` in the call that makes it, in `parts` or `task_create`, since Tisty changes no owner afterwards.
-   - If a plan is already there → no parent is made. Each stage goes in with `task_create` and `part_of` the plan; the plan's open steps that a part now carries are handed to it (`task_edit_steps`, `action: "remove"`, `to`); its «Decidir …» parts stay as they are.
+   - If a plan is already there → no parent is made. Each stage goes in with `task_create` and `part_of` the plan, its `steps` only the ones the plan lacks. Then each open step of the plan that a stage carries goes to it as it is written, never said again in other words: `task_edit_steps` on the plan (`task`, `action: "remove"`, `steps`, `to` the stage's id).
+   - A «Decidir …» part that names a step by its number («Bloquea el paso 3») now points at nothing: `task_update` (`task`, `description`) rewrites that reference to the stage the step went to, by its exact title. `description` replaces the whole, so read the part first and change only those words.
    - If «Construir X · 2» is there too → each plan is the parent of the stages its own steps name, and a stage neither names goes under the latest one open. The two stay tied as `tisty-define` left them, and both cite the one design document.
 5. **Tie them together**, each with `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`):
    - The design document: the parent's card under Summary (with two plans, the first's and then the second's) and each part's card under its stage, each alone in its paragraph.
-   - The definition's TL;DR: its «Sigue:» line rewritten to say it is being built and where, and the design document's card right under the TL;DR's lines, with a line that mentions the parent task. The plan's card, when the definition already carries it, stays.
-   - A plan that was there gains in its description (`task_update`, read first) the line that names the design document.
+   - The definition's TL;DR: its «Sigue:» line rewritten to say it is being built and where, and the design document's card right under the TL;DR's lines. There the two cards never touch: between that card and the plan's, which stays where `tisty-define` left it, goes one line of prose, «Las etapas se siguen en este plan:»; with no plan's card there, that line names the parent task by a link.
+   - A plan that was there gains in its description (`task_update`, `task`, `description`, read first) the line that names the design document.
 6. **Clear the idea.** `source` took one note off the sheet.
    - Mark the idea's other notes `moved` in one `doc_annotate` (`action: "flag"`), each named in `docs` the same way, `instead` the parent task.
    - If the design document now holds what an «Idea: X» document said → first change the links that point at it to the design document (drop the definition's «Nació de la idea» line), then mark it `moved`, `instead` the design document.
@@ -187,7 +188,7 @@ And theirs, «Probar el escaneo en los cuatro teléfonos»: `Es lo tuyo de "Desp
 - **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.
 - **The designer.** A component, a stage, a step, a name or a risk nobody agreed to. The tell: you cannot point to it in the definition or the chat.
 - **The copied definition.** The definition's sections pasted into the document. The tell: the same reason reads in two places.
-- **The broken pointer.** A description says «§ Stages» and the heading reads «Etapas». The tell: the words after § are not a heading of the document.
+- **The broken pointer.** A description says «§ Stages» and the heading reads «Etapas», or «el paso 3» of a plan whose steps moved. The tell: the words after § are not a heading of the document, or the step named is no longer there.
 
 ## Never
 

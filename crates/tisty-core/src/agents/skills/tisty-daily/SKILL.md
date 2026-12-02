@@ -35,7 +35,7 @@ What to look for, for a day:
 
 ## Steps
 
-1. **Read the day in Tisty.** `workspace_catch_up` without `since`, then again with `since` set to the `since` it handed back: the same stretch, this time with what you and your other sessions moved. If this session already called it, use the `since` that answer gave. When it says it shows only the first that moved, ask again as it says.
+1. **Read the day in Tisty.** One `workspace_catch_up` with `since` set to the start of today: the local midnight as an instant with this computer's offset, such as `2026-12-01T00:00:00-03:00`. Never the last visit, which may be hours old, nor a time with no offset, which is refused. With `since` it brings what you and your other sessions moved too. When it says it shows only the first that moved, ask again as it says.
 2. **Keep today.** Keep what moved today, by today's date. `workspace_read` each of those tasks, by `task`, for its notes and ticks of today.
 3. **Read your own sessions of today, as far as you can.** Look in the folder where your own harness keeps its session records on this machine, for the ones written today: Claude Code keeps them in `~/.claude/projects/<folder>/*.jsonl`, Codex in `~/.codex/sessions/`; another harness, in its own.
    - **Filtered, never whole.** A day's record runs to megabytes of tool output: never open one with your reading tool. Pass it through a script or a filter that keeps only the person's messages and your final answer of each turn, each cut to some 500 characters, 20 KB for the whole day at most, the latest first. A binary or SQLite store is not opened.
@@ -45,7 +45,7 @@ What to look for, for a day:
    - **By the person's lists, unless they ask otherwise.** The lists are the ones `workspace_catch_up` names in their Tisty, by their names as they are; never a list they do not have. Each task goes under its list; a document, under the list of the tasks that name it, and with none, in a line named by its folder.
    - **Work from a session goes under the list it belongs to,** worked out in this order: a project of that list with the repo's or folder's name or tag; then a task of that list that names the repo, the folder or a file touched; then the path and the repo, such as a GitHub organization or a work or personal folder. When none makes it clear, it takes a line of its own, named by the repo or folder.
    - **Another grouping when they ask for one:** «agrúpalo por proyecto», «ordénalo por hora», «todo junto». Only the grouping changes; what comes first in a line, the numbers, the «desde» and what this skill never does stay the same.
-5. **Say from when.** The account starts where `since` starts or where the first session of today starts, whichever is earlier, not at midnight. When that is later today, open with it, «Desde las 10:40 de hoy:», and say it there only: no closing line says it again. `since` comes in UTC: say it in the person's local time when they or a record state it; with none, say the hour with «UTC».
+5. **Say from when, only when it is not the whole day.** With `since` at midnight the account covers the day and no line in the chat says so. If Tisty could only be read from a later hour, open with it, in the person's local time, «Desde las 10:40 de hoy:», and say it there only: no closing line says it again.
 6. **Answer in the chat** (template A). One line per list, or per group of the grouping they asked for, six at most: those where most was closed, advanced or decided. With more, a last line names the rest: «Y 2 más sin mostrar: Trabajo y Casa.»
 7. **Only when they ask, keep it in the diary** (template B), in the same grouping as the chat: one `doc_edit` (`doc`, `mode: "append"`, `content`) on the diary. When no diary turns up it is shut to agents or not begun: say so, and that they open it from Tisty's window.
 
@@ -56,7 +56,7 @@ What to look for, for a day:
 No heading and no table. The line is one of the person's lists, by its name in their Tisty. When a list holds several projects, the line may name each by its title or its tag, but it stays one line. Work whose list is not clear goes by its repo or folder, and so does a document no task names. When they asked for another grouping, the bold name is that group: a project, an hour, a repo. These are the Spanish words; in English: «Since HH:MM today:», closed, moved on, decided, waits for your confirmation, in sessions.
 
 ```markdown
-<Desde las HH:MM de hoy:>
+<Only when it starts after midnight: Desde las HH:MM de hoy:>
 
 **<List>**: cerrado <title>; avanzó <title>, <how far>; se decidió <what>, en <title>.
 **<List>**: cerrado <title>; <title> espera tu confirmación; en sesiones, <what was worked on that Tisty does not show>.
@@ -67,10 +67,10 @@ No heading and no table. The line is one of the person's lists, by its name in t
 
 ### B. The diary entry, only when asked
 
-It opens with the stretch it covers, always, so whoever reads it later knows what it leaves out: «Día completo.» when it starts before today. Then the same lines as a list, one item per list or per group of the grouping they asked for, each task and document a link in the sentence; an id goes only inside those links. No heading: Tisty writes the day's and the minute.
+It opens with the stretch it covers, always, so whoever reads it later knows what it leaves out: «Día completo.», or «Desde las HH:MM; lo anterior no se ve.» when it starts after midnight. Then the same lines as a list, one item per list or per group of the grouping they asked for, each task and document a link in the sentence; an id goes only inside those links. `tisty://…` is for the person, in the chat; inside the diary, a document, each link is `tisty:task/<id>` or `tisty:doc/<id>`. No heading: Tisty writes the day's and the minute.
 
 ```markdown
-Desde las HH:MM; lo anterior no se ve.
+Día completo.
 
 - **<List>**: cerrada [<title>](tisty:task/<id>); avanzó [<title>](tisty:task/<id>), <how far>, y [<title>](tisty:doc/<id>) sumó <what>.
 - **<Repo or folder>**: en sesiones, <what was worked on>.
@@ -81,8 +81,6 @@ Desde las HH:MM; lo anterior no se ve.
 The person, at 19:40: «¿Qué hice hoy?»
 
 ```markdown
-Desde las 09:10 de hoy:
-
 **Personal**: cerrado [Despensa: lo que te toca](tisty://task?id=…); avanzó [Etapa 1 · Inventario y escaneo](tisty://task?id=…), con 3 de 5 pasos; se decidió escanear con ZXing, en [Despensa: diseño](tisty://doc?id=…); en sesiones, la cola sin señal quedó a medias en `despensa-app`.
 **Casa**: cerrado [Pagar las contribuciones de noviembre](tisty://task?id=…); en [Cotizar el arreglo de la gotera](tisty://task?id=…) llegó la segunda cotización.
 **blog**: en sesiones, se corrigió el índice de entradas; sin tarea en Tisty.
@@ -93,12 +91,8 @@ Conté `despensa-app` en Personal, por el nombre; `blog` no se deja ver en ningu
 Asked «¿qué hice hoy? agrúpalo por proyecto», the same day comes in lines named **Despensa**, **Casa** and **blog**, and nothing else changes.
 
 ```markdown
-Desde las 09:10 de hoy:
-
 **Despensa**: cerrado [Despensa: lo que te toca](tisty://task?id=…); avanzó [Etapa 1 · Inventario y escaneo](tisty://task?id=…), con 3 de 5 pasos; se decidió escanear con ZXing, en [Despensa: diseño](tisty://doc?id=…); en sesiones, la cola sin señal quedó a medias en `despensa-app`.
 ```
-
-The opening line already says where the account starts; nothing after it says so again.
 
 ## Named failures
 

@@ -41,7 +41,7 @@ What to look for, for a bug:
 
 1. **Wait for the ask.** A bug you came across on your own: say it in one line, «I found a bug: X. Shall I log it?», and wait. Several findings of one review are a report: offer `tisty-report` rather than a task each. Done when the person asked.
 2. **Search first.** `workspace_search` the symptom's words and the error line; it covers the archive too when `scope` is left out.
-   - Still open: file nothing. Add this sighting with `task_note` (`action: "add"`): what was seen this time, where, and the task it came from by title. Its description stays as it is. Tell the person in one line that it was already filed and what you added. Stop.
+   - Still open: file nothing. Add this sighting with `task_note` (`task`, `action: "add"`, `body`): what was seen this time, where, and the task it came from by title. Its description stays as it is. Tell the person in one line that it was already filed and what you added. Stop.
    - Closed: it is a regression. The new task's description names the closed one by its title, linked, and the day it closed. `source` and `again: true` go in only when this bug has an origin of its own that the closed one carried too; with none, neither, and the link is enough.
 3. **File it.** One `task_create`:
    - title «Bug: what fails, where», the symptom and never the cause;
