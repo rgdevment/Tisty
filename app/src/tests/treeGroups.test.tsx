@@ -9,6 +9,7 @@ import Tree from "../ui/Tree";
 const ipc = vi.hoisted(() => ({
   rows: [] as unknown[],
   skillsOn: true,
+  hookLook: null as unknown,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -19,6 +20,7 @@ vi.mock("@tauri-apps/api/core", () => ({
       return Promise.resolve({ plain: open, agents: open, ideas: shut, diary: shut });
     }
     if (cmd === "agents_rows") return Promise.resolve(ipc.rows);
+    if (cmd === "agent_hook_look") return Promise.resolve(ipc.hookLook);
     if (cmd === "agents_state") {
       return Promise.resolve({
         folder: "A",
@@ -108,6 +110,7 @@ beforeEach(() => {
   document.elementFromPoint = () => null;
   ipc.rows = [ruleRow];
   ipc.skillsOn = true;
+  ipc.hookLook = null;
 });
 
 const drawn = async (props: Partial<Parameters<typeof Tree>[0]> = {}) => {
@@ -237,6 +240,43 @@ describe("the groups of Global in the tree", () => {
     await drawn({ agents: [hooked()], onHooks: vi.fn() });
     await screen.findByRole("button", { name: /^Skills y hooks de Tisty/ });
     expect(screen.queryByText("Hooks")).toBeNull();
+  });
+
+  it("draws a person's hook with its dot on its own row, and no Register or Verify", async () => {
+    const hook = doc("h1", "guard.sh", "G");
+    ipc.rows = [
+      ruleRow,
+      {
+        file: hook.file,
+        everyone: true,
+        kind: "hook",
+        level: "global",
+        name: "guard.sh",
+        label: "guard.sh",
+        skill: null,
+      },
+    ];
+    ipc.hookLook = {
+      file: hook.file,
+      name: "guard.sh",
+      script: "exit 0\n",
+      event: "before-tool",
+      tools: "any",
+      timeout: 10,
+      agents: ["claude-code"],
+      print: "p",
+      state: "registered",
+      door: true,
+      kept: true,
+      here: [],
+      distros: [],
+    };
+    const { container } = await drawn({ papers: { folders: FOLDERS, docs: [RULE, hook] } });
+    const dot = await screen.findByRole("img", { name: "Registrado donde corre" });
+    expect(dot.parentElement?.querySelector('[data-row="h1"]')).not.toBeNull();
+    expect(container.querySelectorAll('[data-row="h1"]')).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Registrar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Verificar" })).toBeNull();
   });
 
   it("puts the Tisty skills row under From Tisty, with no Skills heading of its own", async () => {

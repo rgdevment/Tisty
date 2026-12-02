@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentGroups } from "../agentGroups";
 import type { AgentRow } from "../agentsSync";
@@ -78,9 +78,10 @@ const useHeld = () => {
   return { sections, shut };
 };
 
-const rowed = (one: Filed, depth: number) => (
+const rowed = (one: Filed, depth: number, trail?: ReactNode) => (
   <li key={one.id} style={{ paddingLeft: `${8 + depth * STEP}px` }}>
     {one.title}
+    {trail}
   </li>
 );
 
@@ -177,7 +178,7 @@ describe("the sections of AgentGroupRows", () => {
     expect(pad(screen.getByText("rule-a"))).toBe(8 + 3 * STEP);
   });
 
-  it("puts Register and Verify under a hook at the depth of the hook's row", async () => {
+  it("puts a hook's dot on the hook's own row, with no Register or Verify in the sidebar", async () => {
     ipc.look = {
       file: "hook-a",
       name: "hook-a.sh",
@@ -193,14 +194,12 @@ describe("the sections of AgentGroupRows", () => {
       here: [],
       distros: [],
     };
-    const first = render(<Groups depth={0} />);
-    const register = await screen.findByRole("button", { name: "Register" });
-    expect(pad(register.parentElement as HTMLElement)).toBe(8 + STEP + 24);
-    first.unmount();
-
-    render(<Groups depth={3} />);
-    const deeper = await screen.findByRole("button", { name: "Register" });
-    expect(pad(deeper.parentElement as HTMLElement)).toBe(8 + 4 * STEP + 24);
+    render(<Groups depth={0} />);
+    const dot = await screen.findByRole("img", { name: "Waits to be registered" });
+    expect(dot.closest("li")?.textContent).toBe("hook-a");
+    expect(pad(dot.closest("li") as HTMLElement)).toBe(8 + STEP);
+    expect(screen.queryByRole("button", { name: "Register" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Verify" })).toBeNull();
   });
 });
 

@@ -58,7 +58,7 @@ const NOT_HERE = {
   newer: "agentFileSyncsNewer",
 } as const;
 
-const syncsOf = (doc: AgentDoc): string => {
+export const syncsOf = (doc: AgentDoc): string => {
   const said = standsOf(doc);
   return doc.proposal ? fill("agentFileSyncsProposal", said) : said;
 };
@@ -223,7 +223,8 @@ export const agentRows = (doc: AgentDoc, body: string): FactRow[] => {
     ...where,
     said("agentFileFormat", formatOf(doc, body)),
     ...(wrote ? [said("agentFileWrote", stamped(wrote))] : []),
-    said("agentFileSyncs", syncsOf(doc)),
+    // A hook's card tells it per computer and per WSL distro, with its Register and Verify beside.
+    ...(doc.kind === "hook" ? [] : [said("agentFileSyncs", syncsOf(doc))]),
     ...ownRows(doc),
   ];
 };

@@ -187,7 +187,7 @@ export function HereNote({
   );
 }
 
-function Link({ label, onClick }: { label: string; onClick: () => void }) {
+export function Link({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" className="text-accent hover:underline" onClick={onClick}>
       {label}
@@ -218,16 +218,36 @@ interface Turning {
   readonly onWhen?: () => void;
 }
 
+/** A fact with its quiet links beside the value, and what went wrong with them under it. */
+export function LinkedFact({
+  label,
+  value,
+  note,
+  children,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-hair py-1.5 last:border-b-0">
+      <dt className="shrink-0 text-soft">{label}</dt>
+      <dd className="m-0 flex min-w-0 flex-wrap items-baseline justify-end gap-x-2 text-right text-ink">
+        <span>{value}</span>
+        {children}
+        {note && <span className="basis-full text-urgent">{note}</span>}
+      </dd>
+    </div>
+  );
+}
+
 // When a hook runs, with a quiet way to change it beside: its script is edited apart.
 function WhenFact({ row, onWhen }: { row: { label: string; value: string }; onWhen?: () => void }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-hair py-1.5 last:border-b-0">
-      <dt className="shrink-0 text-soft">{row.label}</dt>
-      <dd className="m-0 flex min-w-0 flex-wrap items-baseline justify-end gap-x-2 text-right text-ink">
-        <span>{row.value}</span>
-        {onWhen && <Link label={t("agentHookRunsChange")} onClick={onWhen} />}
-      </dd>
-    </div>
+    <LinkedFact label={row.label} value={row.value}>
+      {onWhen && <Link label={t("agentHookRunsChange")} onClick={onWhen} />}
+    </LinkedFact>
   );
 }
 
@@ -239,20 +259,16 @@ function WhomFact({
   onWhom?: (toAll: boolean) => void;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-hair py-1.5 last:border-b-0">
-      <dt className="shrink-0 text-soft">{row.label}</dt>
-      <dd className="m-0 flex min-w-0 flex-wrap items-baseline justify-end gap-x-2 text-right text-ink">
-        <span>{row.value}</span>
-        {onWhom && (
-          <>
-            <Link label={t("skillChangeWhom")} onClick={() => onWhom(false)} />
-            {row.level !== "global" && (
-              <Link label={t("skillGiveAll")} onClick={() => onWhom(true)} />
-            )}
-          </>
-        )}
-      </dd>
-    </div>
+    <LinkedFact label={row.label} value={row.value}>
+      {onWhom && (
+        <>
+          <Link label={t("skillChangeWhom")} onClick={() => onWhom(false)} />
+          {row.level !== "global" && (
+            <Link label={t("skillGiveAll")} onClick={() => onWhom(true)} />
+          )}
+        </>
+      )}
+    </LinkedFact>
   );
 }
 

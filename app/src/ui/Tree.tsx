@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { AgentKind } from "../agentDocs";
 import { agentGroups } from "../agentGroups";
 import {
@@ -739,7 +739,13 @@ export default function Tree({
     return at < 0 ? undefined : all[at + 1]?.id;
   };
 
-  const paper = (doc: Filed, depth: number, page = false, inGroup = false) => {
+  const paper = (
+    doc: Filed,
+    depth: number,
+    page = false,
+    inGroup = false,
+    trail: ReactNode = null,
+  ) => {
     const rules = rulesOf(placeOf(doc, papers, pinned));
     const row = page ? undefined : agentRows.get(doc.file);
     const name = row
@@ -910,6 +916,7 @@ export default function Tree({
               </span>
             )}
           </button>
+          {trail}
         </div>
         {pages.length > 0 && !closed && (
           <span
@@ -1247,7 +1254,7 @@ export default function Tree({
                 sections={sections}
                 depth={depth + 1}
                 step={STEP}
-                paper={paper}
+                paper={(doc, depth, trail) => paper(doc, depth, false, false, trail)}
                 skill={skill}
                 rowOf={rowOf}
                 tistySkills={skillsRow}

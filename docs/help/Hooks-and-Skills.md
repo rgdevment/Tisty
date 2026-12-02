@@ -241,15 +241,22 @@ Besides Tisty's, you can write your own: a script your agent runs at a moment yo
 
 A hook of yours runs only once you register it.
 
-**Register**, under the hook, shows you the whole script and the files it will touch: «Register guard.ps1 on this computer». With **Yes, register**:
+**Register** and **Verify** are on the hook's page, in the «This computer» row. Once it runs as it should, only **Verify** stays. **Register** shows you the whole script and the files it will touch: «Register guard.ps1 on this computer». With **Yes, register**:
 
 - Tisty keeps the script on this computer, in its data folder;
 - in each chosen agent, it puts a single line that calls it, such as `tisty run-hook --name guard.ps1 --agent codex`.
 
+In the sidebar, a dot beside each hook tells you how it stands:
+
+- **Green**: it is registered wherever it runs.
+- **Yellow**: it still needs registering here or in a WSL distro on this computer.
+- **Red**: something failed. For example, it changed since you registered it.
+- **Grey**: it does not run here. For example, it is another computer's or the agents' door is closed.
+
 Worth knowing:
 
 - **It is one yes per hook and per computer.** **Apply here** never registers a hook, and another computer asks again.
-- **If its words change**, it stops running until you register it again, on every computer. The row says «Changed since you registered it: it does not run until you register it again».
+- **If its words change**, it stops running until you register it again, on every computer. Its page says «Changed since you registered it: it does not run until you register it again».
 - **If you delete or archive it**, Tisty takes it out of every agent.
 - **Codex** runs it only once you approve it there: «Approve it in Codex with /hooks».
 
@@ -299,7 +306,7 @@ With the agents' door closed, none runs.
 
 Your hooks can also run inside a WSL distro, with its Linux.
 
-Under the hook, each WSL distro on this computer has a row of its own, such as «Ubuntu · WSL», with its own **Register** and **Verify**:
+On the hook's page, each WSL distro on this computer has a row of its own, such as «Ubuntu · WSL», with its own **Register** and **Verify**:
 
 - It is another yes, apart from this computer's.
 - The row shows while the hook can be registered here.
@@ -312,7 +319,7 @@ How it runs there:
 - **While it runs**, a copy sits in `~/.cache/tisty/hooks`, and it goes when it ends.
 - **The interpreter is looked up on the distro's basic PATH**, without your profile or the agent's variables. So a `node` installed with nvm is not found. If it is missing, it lets the call through and says so.
 - **It needs Windows programs turned on in the distro** (`[interop] enabled`), like Tisty's hooks, which call `tisty.exe` through `/mnt/c`.
-- **Looking at the row does not start the distro.** **Register** and **Verify** do.
+- **Opening the hook's page does not start the distro.** **Register** and **Verify** do.
 - **If you change its words**, it stops running in the distro until you register it there again.
 - **If you delete or archive it**, Tisty takes it out of the distro's agents.
 

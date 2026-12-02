@@ -94,6 +94,11 @@ const words = {
   agentHookAskTitleWsl: ["Register {name} in {other} · WSL", "Registrar {name} en {other} · WSL"],
   agentHookInDistro: ["{name} · WSL", "{name} · WSL"],
   agentHookDistroWaiting: ["Not registered there", "Sin registrar ahí"],
+  agentHookSeatHere: ["This computer", "Este equipo"],
+  agentHookDotOn: ["Registered wherever it runs", "Registrado donde corre"],
+  agentHookDotWaits: ["Waits to be registered", "Falta registrarlo"],
+  agentHookDotFailed: ["Something failed: open it to see", "Algo falló: ábrelo para verlo"],
+  agentHookDotOff: ["Does not run here", "No corre aquí"],
   agentHookAskSaid: [
     "Each agent below runs this script {name}, on this computer only. If its words change, it stops and asks again, on every computer.",
     "Cada agente de abajo correrá este script {name}, solo en este equipo. Si su texto cambia, deja de correr y se vuelve a preguntar, en cada equipo.",
