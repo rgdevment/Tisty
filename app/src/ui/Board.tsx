@@ -187,6 +187,7 @@ export default function Board() {
                   chosen={chosen}
                   counts={data.counts}
                   lists={byList ? [] : data.lists}
+                  tasks={data.tasks}
                   setChosen={setChosen}
                   setSelected={setSelected}
                 />

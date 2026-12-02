@@ -481,6 +481,28 @@ fn a_list_that_is_not_an_id_is_refused_rather_than_ignored() {
 }
 
 #[test]
+fn a_view_asks_for_one_project_by_its_whole() {
+    let whole = ulid::Ulid::generate();
+    let view = View {
+        whole: Some(whole.to_string()),
+        ..bare()
+    };
+
+    assert_eq!(view.resolve().unwrap().whole, Some(whole));
+    assert_eq!(bare().resolve().unwrap().whole, None);
+}
+
+#[test]
+fn a_project_that_is_not_an_id_is_refused_rather_than_ignored() {
+    let view = View {
+        whole: Some("not an id".into()),
+        ..bare()
+    };
+
+    assert_eq!(view.resolve().unwrap_err().code, "notATaskId");
+}
+
+#[test]
 fn a_view_asks_for_the_overdue_and_the_late_apart() {
     let asked = |window: &str| {
         View {
@@ -524,6 +546,7 @@ fn bare() -> View {
         repeating: false,
         reading: None,
         said: false,
+        whole: None,
     }
 }
 

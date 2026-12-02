@@ -1,6 +1,6 @@
 use jiff::civil::Date;
 
-use crate::model::{ListId, Priority, Reading, Tag, Task};
+use crate::model::{ListId, Priority, Reading, Tag, Task, TaskId};
 use crate::standing::{Standing, standing};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -44,6 +44,8 @@ pub struct Filter {
     pub repeating: bool,
     pub reading: Option<Reading>,
     pub said: bool,
+    /// A project: the whole task and its parts, nothing else.
+    pub whole: Option<TaskId>,
 }
 
 impl Filter {
@@ -84,6 +86,13 @@ impl Filter {
         }
 
         if self.reading.is_some_and(|how| task.reading() != how) {
+            return false;
+        }
+
+        if self
+            .whole
+            .is_some_and(|whole| task.id != whole && task.part_of != Some(whole))
+        {
             return false;
         }
 

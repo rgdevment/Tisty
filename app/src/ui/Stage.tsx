@@ -183,7 +183,8 @@ export default function Stage() {
       onDrop={dropDoc}
       onDropAll={(all) => void dropDocs(all)}
       onTask={(one) => {
-        if (one.list) setChosen({ named: "lists", list: one.list });
+        if (one.part_of) setChosen(seeing(one));
+        else if (one.list) setChosen({ named: "lists", list: one.list });
         opening(one);
       }}
       onSeeTask={(one) => {

@@ -39,6 +39,8 @@ pub(crate) struct View {
     pub(crate) reading: Option<String>,
     #[serde(default)]
     pub(crate) said: bool,
+    #[serde(default)]
+    pub(crate) whole: Option<String>,
 }
 
 pub(crate) fn ahead(
@@ -209,6 +211,11 @@ impl View {
                 Some("undated") => Some(Window::Undated),
                 _ => None,
             },
+            whole: self
+                .whole
+                .as_deref()
+                .map(answers::parts::task_id)
+                .transpose()?,
         })
     }
 }

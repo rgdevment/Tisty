@@ -80,6 +80,8 @@ export interface Chosen {
   movedAt?: number;
   list?: string;
   lists?: string[];
+  /** A project: its whole task and the parts under it. */
+  whole?: string;
   tags?: string[];
   folded?: boolean;
   slice?: Slice;
@@ -99,9 +101,12 @@ export function asView(chosen: Chosen, reach: number = A_COLUMN): View {
 
   switch (chosen.named) {
     case "tasks":
-      return chosen.lists?.length
-        ? { ...sliced(chosen.slice), lists: chosen.lists, most: reach }
-        : { ...sliced(chosen.slice), most: reach };
+      return {
+        ...sliced(chosen.slice),
+        ...(chosen.lists?.length ? { lists: chosen.lists } : {}),
+        ...(chosen.whole ? { whole: chosen.whole } : {}),
+        most: reach,
+      };
     case "archive":
       return chosen.folded
         ? { archive: true, hidden: true, most: reach }

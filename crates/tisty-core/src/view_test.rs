@@ -492,3 +492,53 @@ fn the_said_filter_narrows_to_the_lists_asked() {
     assert!(f.matches(&here, today()));
     assert!(!f.matches(&there, today()));
 }
+
+#[test]
+fn a_project_keeps_its_whole_and_its_parts_and_nothing_else() {
+    let whole = task("Mudanza");
+    let mut part = task("Cajas");
+    part.part_of = Some(whole.id);
+    let other = task("Dentista");
+    let mut stranger = task("Pintar");
+    stranger.part_of = Some(Ulid::generate());
+
+    let project = filter(|f| f.whole = Some(whole.id));
+
+    assert!(project.matches(&whole, today()), "el todo pasa");
+    assert!(project.matches(&part, today()), "su parte pasa");
+    assert!(!project.matches(&other, today()), "otra tarea no");
+    assert!(
+        !project.matches(&stranger, today()),
+        "la parte de otro todo no"
+    );
+    assert!(
+        filter(|_| {}).matches(&other, today()),
+        "sin proyecto todo pasa"
+    );
+}
+
+#[test]
+fn a_project_still_narrows_with_the_other_fields() {
+    let whole = task("Mudanza");
+    let here = Ulid::generate();
+    let mut inside = task("Cajas");
+    inside.part_of = Some(whole.id);
+    inside.list = Some(here);
+    let mut outside = task("Mantas");
+    outside.part_of = Some(whole.id);
+
+    let project = filter(|f| {
+        f.whole = Some(whole.id);
+        f.lists = vec![here];
+    });
+
+    assert!(project.matches(&inside, today()));
+    assert!(
+        !project.matches(&outside, today()),
+        "la lista también cuenta"
+    );
+    assert!(
+        !project.matches(&whole, today()),
+        "el todo está fuera de la lista"
+    );
+}

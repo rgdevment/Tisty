@@ -818,6 +818,8 @@
   "exportIt": "Export",
   "leafBreak": "Page break",
   "onlyClear": "Every list",
+  "projectOnly": "Project",
+  "projectClear": "Show every task, not only {{name}}",
   "beside": "About the document",
   "besideShut": "Close this column",
   "besideDetails": "Details",

@@ -1,4 +1,4 @@
-import type { Found, List, Snapshot } from "../core";
+import type { Found, List, Snapshot, Task } from "../core";
 import { t } from "../locales";
 import { keepOnly } from "../only";
 import {
@@ -13,6 +13,7 @@ import {
 import Axis from "./Axis";
 import Cover from "./Cover";
 import Only from "./Only";
+import Project from "./Project";
 import Tally from "./Tally";
 
 const sliceWord = (slice: Slice) =>
@@ -46,9 +47,10 @@ export function SliceBar({
   chosen,
   counts,
   lists,
+  tasks = [],
   setChosen,
   setSelected,
-}: Steering & { lists: List[] }) {
+}: Steering & { lists: List[]; tasks?: Task[] }) {
   const standing = STANDINGS.find((one) => one === chosen.slice);
   const waiting = chosen.slice === "said" || Boolean(counted(counts, "said", chosen.lists));
   const shown = [...(standing ? [standing] : []), ...SLICES, ...(waiting ? ["said" as const] : [])];
@@ -56,7 +58,10 @@ export function SliceBar({
     <div className="flex gap-1 px-2.5 pb-1">
       {shown.map((slice) => {
         const on = (chosen.slice ?? "today") === slice;
-        const many = counted(counts, slice === "today" ? "tasks" : slice, chosen.lists);
+        // The counts are kept by list, not by project, so a project shows none rather than wrong ones.
+        const many = chosen.whole
+          ? undefined
+          : counted(counts, slice === "today" ? "tasks" : slice, chosen.lists);
         const spoken = slice === "said";
         return (
           <button
@@ -66,7 +71,7 @@ export function SliceBar({
             onClick={() => {
               setSelected(undefined);
               if (SLICES.includes(slice)) window.localStorage.setItem("tisty.slice", slice);
-              setChosen({ named: "tasks", slice, lists: chosen.lists });
+              setChosen({ named: "tasks", slice, lists: chosen.lists, whole: chosen.whole });
             }}
             className={`rounded-full border px-2.5 py-0.5 text-[11.5px] ${
               on ? "border-ink bg-ink text-bg" : "border-line text-faint hover:text-soft"
@@ -82,6 +87,16 @@ export function SliceBar({
           </button>
         );
       })}
+      {chosen.whole && (
+        <Project
+          whole={chosen.whole}
+          tasks={tasks}
+          onClear={() => {
+            setSelected(undefined);
+            setChosen({ ...chosen, named: "tasks", whole: undefined });
+          }}
+        />
+      )}
       <Only
         lists={lists}
         chosen={chosen.lists ?? []}

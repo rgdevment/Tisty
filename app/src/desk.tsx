@@ -298,8 +298,13 @@ export function deskOf(state: State, data: Snapshot) {
   };
 }
 
+// A part is seen inside its project, whatever lists the whole and its parts sit in.
 export const seeing = (one: Task): Chosen =>
-  one.list ? { named: "lists", list: one.list } : { named: "tasks", slice: "all" };
+  one.part_of
+    ? { named: "tasks", slice: "all", whole: one.part_of }
+    : one.list
+      ? { named: "lists", list: one.list }
+      : { named: "tasks", slice: "all" };
 
 export type Desk = ReturnType<typeof deskOf>;
 

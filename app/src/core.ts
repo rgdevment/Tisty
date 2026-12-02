@@ -268,6 +268,7 @@ export interface View {
   board?: boolean;
   spread?: boolean;
   soonest?: boolean;
+  whole?: string;
 }
 
 export const snapshot = (view?: View): Promise<Snapshot> =>
