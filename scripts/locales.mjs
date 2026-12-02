@@ -25,10 +25,11 @@ const pluralOf = (key) => {
   return cut > 0 && PLURAL_FORMS.includes(form) ? { base: key.slice(0, cut), form } : null;
 };
 
-const lineOfKey = (raw, key) => {
+const lineOfKey = (raw, key, from = 1) => {
   const needle = JSON.stringify(key);
   const lines = raw.split(/\r?\n/);
-  const found = lines.findIndex((line) => {
+  const found = lines.findIndex((line, index) => {
+    if (index + 1 < from) return false;
     const at = line.indexOf(needle);
     return at !== -1 && /^\s*:/.test(line.slice(at + needle.length));
   });
@@ -44,8 +45,7 @@ const lineOfParseError = (raw, error) => {
 
 const describe = (value) => {
   if (Array.isArray(value)) return "a list";
-  if (value === null) return "empty";
-  return isObject(value) ? "a group of keys" : `a ${typeof value}`;
+  return value === null ? "empty" : `a ${typeof value}`;
 };
 
 export const check = (localesDir, { lang = null, label = "locales" } = {}) => {
@@ -75,11 +75,21 @@ export const check = (localesDir, { lang = null, label = "locales" } = {}) => {
       return null;
     }
     const texts = Object.create(null);
-    for (const [key, value] of Object.entries(file.data)) {
-      if (typeof value === "string") texts[key] = value;
-      else note(folder, "errors", shown, lineOfKey(file.raw, key), `"${key}" must be plain text between double quotes, not ${describe(value)}.`);
-    }
-    return { raw: file.raw, texts };
+    const lines = Object.create(null);
+    const walk = (group, prefix, start) => {
+      let cursor = start;
+      for (const [name, value] of Object.entries(group)) {
+        const key = prefix + name;
+        cursor = lineOfKey(file.raw, name, cursor) ?? cursor;
+        if (typeof value === "string") {
+          texts[key] = value;
+          lines[key] = cursor;
+        } else if (isObject(value)) walk(value, `${key}.`, cursor);
+        else note(folder, "errors", shown, cursor, `"${key}" must be plain text between double quotes, not ${describe(value)}.`);
+      }
+    };
+    walk(file.data, "", 1);
+    return { raw: file.raw, texts, lines };
   };
 
   const checkMeta = (folder) => {
@@ -139,7 +149,7 @@ export const check = (localesDir, { lang = null, label = "locales" } = {}) => {
     if (!read || !refTexts(file)) return;
     const english = refTexts(file);
     for (const [key, text] of Object.entries(read.texts)) {
-      const line = lineOfKey(read.raw, key);
+      const line = read.lines[key];
       const plural = pluralOf(key);
       const known = english[key] !== undefined || (plural && english[`${plural.base}_other`] !== undefined);
       if (!known) {

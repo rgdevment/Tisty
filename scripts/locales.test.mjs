@@ -87,10 +87,11 @@ test("a wrong variable in a plural key is an error", () => {
 
 test("values that are not text are errors", () => {
   const { errors } = run("non-string");
-  assert.equal(errors.length, 3);
+  assert.equal(errors.length, 4);
   assert.match(errors[0], /line 2: "title" must be plain text between double quotes, not a number/);
-  assert.match(errors[1], /line 3: "greet" must be plain text between double quotes, not a group of keys/);
-  assert.match(errors[2], /line 6: "tasks_one" must be plain text between double quotes, not empty/);
+  assert.match(errors[1], /line 3: "list" must be plain text between double quotes, not a list/);
+  assert.match(errors[2], /line 5: "group.count" must be plain text between double quotes, not a number/);
+  assert.match(errors[3], /line 7: "tasks_one" must be plain text between double quotes, not empty/);
 });
 
 test("folder names that are not language codes are errors", () => {
@@ -212,4 +213,39 @@ test("--root without a value exits 2", () => {
 test("a language folder named like an object member does not crash", () => {
   const dir = tmpRoot({ ...metas, "en/app/x.json": '{"a":"x"}', "constructor/meta.json": '{"name":"C"}', "constructor/app/x.json": "{}" });
   assert.ok(check(dir).errors.some((line) => line.includes("locales/constructor")));
+});
+
+test("a nested file mixed with flat keys is valid", () => {
+  assert.deepEqual(run("nested-valid").errors, []);
+});
+
+test("a nested key English does not have is named by its dotted path and its line", () => {
+  const { errors } = run("nested-unknown-key");
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /^locales\/fr\/app\/x\.json line 5: "diary\.extra" does not exist in English/);
+});
+
+test("a nested variable mismatch is reported on the leaf's line", () => {
+  const { errors } = run("nested-var");
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /^locales\/fr\/app\/x\.json line 4: the text uses \{\{dya\}\}, but English uses \{\{day\}\}/);
+});
+
+test("a nested plural suffix compares against the other form", () => {
+  assert.deepEqual(run("nested-plural").errors, []);
+});
+
+test("missing nested keys are a warning counted by leaves", () => {
+  const { errors, warnings, coverage } = run("nested-missing");
+  assert.deepEqual(errors, []);
+  assert.equal(coverage.fr.total, 5);
+  assert.equal(coverage.fr.done, 3);
+  assert.equal(coverage.fr.percent, 60);
+  assert.match(warnings[0], /^locales\/fr\/app\/x\.json: 50% translated \(2 of 4\)\. Not translated yet: diary\.tasks_one, diary\.tasks_other\./);
+});
+
+test("the same leaf name in two groups reports the line of the right one", () => {
+  const { errors } = run("nested-same-leaf");
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /^locales\/fr\/app\/x\.json line 6: the text uses \{\{m\}\}, but English uses \{\{n\}\}/);
 });

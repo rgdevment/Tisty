@@ -1,7 +1,8 @@
 {
   "title": 5,
-  "greet": {
-    "a": "b"
+  "list": ["a"],
+  "group": {
+    "count": 3
   },
   "tasks_one": null
 }
