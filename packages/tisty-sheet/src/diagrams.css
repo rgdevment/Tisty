@@ -65,6 +65,23 @@ figure.diagram svg {
   height: auto;
   cursor: zoom-in;
 }
+figure.diagram .diagram-sheet {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+figure.diagram .diagram-sheet > svg {
+  width: var(--diagram-wide, 100%);
+  max-width: none;
+}
+@media print {
+  figure.diagram .diagram-sheet {
+    overflow: visible;
+  }
+  figure.diagram .diagram-sheet > svg {
+    max-width: 100%;
+  }
+}
 figure.diagram > svg[data-theme] {
   display: none;
   width: auto;

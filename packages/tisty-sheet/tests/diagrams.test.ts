@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DARK_PIE, diagramShot, diagrams, drawing } from "../src/diagrams";
+import { DARK_PIE, diagramShot, diagrams, drawing, readable } from "../src/diagrams";
+import { source } from "./source";
 
 const drawn = vi.hoisted(() => ({
   themes: [] as string[],
@@ -22,6 +23,11 @@ vi.mock("mermaid", () => ({
       await new Promise((done) => setTimeout(done, 1));
       drawn.busy = false;
       if (source.includes("broken")) throw new Error("Parse error");
+      if (source.includes("wide")) {
+        return {
+          svg: `<svg xmlns="http://www.w3.org/2000/svg" style="max-width: 800px;" viewBox="0 0 800 400"><text>${source}</text></svg>`,
+        };
+      }
       return { svg: `<svg xmlns="http://www.w3.org/2000/svg"><text>${source}</text></svg>` };
     },
   },
@@ -133,7 +139,8 @@ describe("a diagram on a page", () => {
     );
 
     expect(svg).toContain(">Nube<");
-    expect(svg).toMatch(/^<svg style="max-width:[\d.]+px" /);
+    expect(svg).toMatch(/^<svg style="--diagram-wide:[\d.]+em" /);
+    expect(svg?.match(/^<svg\b[^>]*>/)?.[0] ?? "").not.toContain("max-width");
     expect(drawn.sources).toEqual([]);
   });
 
@@ -198,5 +205,80 @@ describe("a diagram on a page", () => {
     );
     expect(shot).toContain("<rect");
     expect(shot).toContain("Night--&gt;Owl");
+  });
+});
+
+const FLOW = [
+  "flowchart LR",
+  '  A["Cuaderno de préstamos: quién tiene qué"] --> B["Depósito de $5.000: se devuelve al entregar"]',
+  '  B --> C["Reponer o pagar la reparación si vuelve rota o no vuelve"]',
+  '  C -.-> D["Herramientas caras como el extractor?"]',
+].join("\n");
+
+const wideOf = (svg: string | null | undefined) =>
+  Number(svg?.match(/^<svg\b[^>]*--diagram-wide:([\d.]+)em/)?.[1]);
+
+describe("a drawing that is never shrunk to its room", () => {
+  it("is as wide as its words at one em for each thirteen units, light or dark", async () => {
+    const light = await drawing(FLOW, false);
+    const dark = await drawing(FLOW, true);
+
+    const box = Number(
+      light?.match(/^<svg\b[^>]*\sviewBox="[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)/)?.[1],
+    );
+    expect(box).toBeGreaterThan(0);
+    expect(wideOf(light)).toBeGreaterThan(0);
+    expect(wideOf(light)).toBe(wideOf(dark));
+    expect(wideOf(light)).toBeCloseTo(box / 13, 2);
+    expect(drawn.sources).toEqual([]);
+  });
+
+  it("is Mermaid's, read at sixteen units for an em, without its old style", async () => {
+    const svg = await drawing('pie\n  "wide" : 1', false);
+
+    const opening = svg?.match(/^<svg\b[^>]*>/)?.[0] ?? "";
+    expect(opening).toContain("--diagram-wide:50em");
+    expect(opening).not.toContain("max-width");
+    expect(opening.match(/\sstyle=/g)).toHaveLength(1);
+  });
+
+  it("replaces a style and rounds to two places", () => {
+    expect(readable('<svg style="max-width: 5px;" viewBox="0 0 100 50"><g/></svg>', 3)).toBe(
+      '<svg style="--diagram-wide:33.33em" viewBox="0 0 100 50"><g/></svg>',
+    );
+  });
+
+  it("is left as it is without a width to read", () => {
+    const noBox = '<svg style="max-width: 5px;"><g/></svg>';
+    const empty = '<svg viewBox="0 0 0 40"><g/></svg>';
+    const text = 'text <svg viewBox="0 0 100 50"></svg>';
+    expect(readable(noBox, 13)).toBe(noBox);
+    expect(readable(empty, 13)).toBe(empty);
+    expect(readable(text, 13)).toBe(text);
+  });
+});
+
+describe("the sheet's style for a diagram", () => {
+  const css = source("diagrams.css");
+  const rule = (selector: string, from = css) => {
+    const at = from.indexOf(`${selector} {`);
+    return at < 0 ? "" : from.slice(at, from.indexOf("}", at));
+  };
+  const at = css.lastIndexOf("@media print");
+  const end = css.indexOf("\n}\n", at) + 3;
+  const print = css.slice(at, end);
+  const plain = css.slice(0, at) + css.slice(end);
+
+  it("lets a drawing keep its width, and the sheet scroll what does not fit", () => {
+    expect(rule("figure.diagram .diagram-sheet > svg", plain)).toMatch(
+      /width:\s*var\(--diagram-wide/,
+    );
+    expect(rule("figure.diagram .diagram-sheet > svg", plain)).toMatch(/max-width:\s*none/);
+    expect(rule("figure.diagram .diagram-sheet", plain)).toMatch(/overflow-x:\s*auto/);
+  });
+
+  it("fits a drawing to the paper when printed", () => {
+    expect(rule("figure.diagram .diagram-sheet > svg", print)).toMatch(/max-width:\s*100%/);
+    expect(rule("figure.diagram .diagram-sheet", print)).toMatch(/overflow:\s*visible/);
   });
 });

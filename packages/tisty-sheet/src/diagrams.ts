@@ -57,6 +57,22 @@ const parts = (source: string) =>
 
 const fontNow = () => getComputedStyle(document.body).fontFamily || "sans-serif";
 
+const OWN_WORDS = 13;
+const MERMAID_WORDS = 16;
+
+// A drawing is never shrunk to its room, so its words read as the page's; what does not fit scrolls.
+export const readable = (svg: string, words: number): string => {
+  const opening = svg.match(/^<svg\b[^>]*>/)?.[0];
+  if (!opening) return svg;
+  const wide = Number(opening.match(/\bviewBox="[-+\d.eE]+[\s,]+[-+\d.eE]+[\s,]+([+\d.eE]+)/)?.[1]);
+  if (!(wide > 0)) return svg;
+  const em = Math.round((wide / words) * 100) / 100;
+  const own = opening
+    .replace(/\sstyle="[^"]*"/, "")
+    .replace(/^<svg\b/, `<svg style="--diagram-wide:${em}em"`);
+  return own + svg.slice(opening.length);
+};
+
 // Mermaid darkens a pie's slices from its own dark greys, so on a dark sheet they would all read as one.
 export const DARK_PIE = [
   "#7cb4ff",
@@ -125,13 +141,10 @@ export const drawing = (
       .then(({ PALETTES, pictureOf, svgOf }) => {
         const picture = pictureOf(source);
         if (!picture) return undefined;
-        return svgOf(
-          picture,
-          PALETTES[dark ? "dark" : "light"],
-          null,
-          fontNow(),
-          `${named}-`,
-        ).replace("<svg ", `<svg style="max-width:${picture.size.wide}px" `);
+        return readable(
+          svgOf(picture, PALETTES[dark ? "dark" : "light"], null, fontNow(), `${named}-`),
+          OWN_WORDS,
+        );
       })
       .catch(() => undefined);
     if (own !== undefined) {
@@ -143,7 +156,7 @@ export const drawing = (
     mermaid.initialize(settings(dark));
     const drawn = await mermaid
       .render(named, source)
-      .then((one) => one.svg)
+      .then((one) => readable(one.svg, MERMAID_WORDS))
       .catch(() => null);
     keep(key, drawn);
     return drawn;
