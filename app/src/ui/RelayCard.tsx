@@ -7,16 +7,22 @@ import { stamped } from "../format";
 import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import {
+  commandsOf,
   fromElsewhere,
+  gitSaid,
+  type HandLine,
   handOverRecord,
   hiddenUntil,
   hide,
   howFar,
+  type Plan,
+  plan,
   type Reach,
   type RelayRow,
   reach,
   relayCard,
   relayCopy,
+  relayHandLines,
   shown,
   whoSaid,
 } from "../relaying";
@@ -27,6 +33,9 @@ const BUSY_AGAIN = 2_000;
 const BUSY_AT_MOST = 90_000;
 const WENT = "tisty.relayWent";
 const GIT_STATUS = "git status";
+const LINE = "\n";
+const COMMANDS =
+  "w-fit max-w-full overflow-x-auto rounded-md border border-hair px-2 py-0.5 font-mono text-[11.5px]";
 
 type Handing = "idle" | "running" | "done" | "failed";
 
@@ -48,6 +57,7 @@ export default function RelayCard() {
   });
   const [copiedTask, setCopiedTask] = useState<string | null>(null);
   const [handing, setHanding] = useState<Handing>("idle");
+  const [lines, setLines] = useState<HandLine[] | null>(null);
 
   const asked = useRef(0);
   const here = useRef(true);
@@ -128,6 +138,13 @@ export default function RelayCard() {
       }
       setHanding(carried === undefined || carried === "busy" ? "failed" : "done");
       look();
+      relayHandLines()
+        .then((got) => {
+          if (here.current) setLines(got);
+        })
+        .catch(() => {
+          if (here.current) setLines(null);
+        });
     };
     void handOverRecord()
       .catch(() => undefined)
@@ -191,6 +208,16 @@ export default function RelayCard() {
                 {row.stale ? (
                   <span className="block text-[11.5px] text-hue-amber">{t("relayStale")}</span>
                 ) : null}
+                {row.git ? (
+                  <span className="block font-mono text-[11.5px] text-soft">
+                    {gitSaid(row.git)}
+                  </span>
+                ) : null}
+                {row.git?.cut ? (
+                  <span className="block text-[11.5px] text-hue-amber">
+                    {fill("relayCut", stamped(row.git.cut))}
+                  </span>
+                ) : null}
               </span>
               <button
                 type="button"
@@ -210,11 +237,7 @@ export default function RelayCard() {
           <span className={handing === "done" ? "text-ink" : "text-urgent"}>
             {handing === "done" ? t("relayHanded") : t("relayHandFailed")}
           </span>
-          <span className="text-soft">{t("relayGit")}</span>
-          <code className="w-fit rounded-md border border-hair px-2 py-0.5 font-mono text-[11.5px]">
-            {GIT_STATUS}
-          </code>
-          <span className="text-soft">{t("relayGitThen")}</span>
+          <Steps plan={plan(lines)} />
         </div>
       ) : null}
 
@@ -261,5 +284,45 @@ export default function RelayCard() {
         ) : null}
       </footer>
     </section>
+  );
+}
+
+function Steps({ plan }: Readonly<{ plan: Plan }>) {
+  const [took, setTook] = useState(false);
+  if (plan.kind === "clean") return <span className="text-soft">{t("relayClean")}</span>;
+  if (plan.kind === "unknown") {
+    return (
+      <>
+        <span className="text-soft">{t("relayGit")}</span>
+        <pre className={COMMANDS}>{GIT_STATUS}</pre>
+        <span className="text-soft">{t("relayGitThen")}</span>
+      </>
+    );
+  }
+  return (
+    <>
+      <span className="text-soft">{t("relayRun")}</span>
+      {plan.lines.map((one) => (
+        <div key={one.folder} className="flex flex-col gap-1">
+          {one.main ? <span className="text-soft">{t("relayMain")}</span> : null}
+          <pre className={COMMANDS}>{one.commands.join(LINE)}</pre>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() =>
+          void copied(commandsOf(plan.lines))
+            .then(() => {
+              setTook(true);
+              window.setTimeout(() => setTook(false), COPIED_SHOWN);
+            })
+            .catch(() => {})
+        }
+        className={`w-fit ${BUTTON}`}
+      >
+        {took ? t("relayCopied") : t("relayCopyCommands")}
+      </button>
+      <span className="text-soft">{t("relayNeverRuns")}</span>
+    </>
   );
 }

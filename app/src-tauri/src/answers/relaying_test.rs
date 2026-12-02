@@ -94,7 +94,7 @@ fn a_row_maps_the_task_its_list_the_client_the_steps_and_the_next_one() {
     let world = world();
     let events = [touched("agent_far", 40, world.task, Some("claude-code"))];
 
-    let all = rows(&world.state, world.here(), &events);
+    let all = rows(&world.state, world.here(), &events, &[]);
 
     assert_eq!(all.len(), 1, "{all:?}");
     let row = &all[0];
@@ -126,7 +126,7 @@ fn the_place_is_here_named_or_unknown() {
         touched("agent_far", 10, far, None),
     ];
 
-    let all = rows(&world.state, world.here(), &events);
+    let all = rows(&world.state, world.here(), &events, &[]);
 
     let places: Vec<&Place> = all.iter().map(|one| &one.place).collect();
     assert_eq!(
@@ -148,7 +148,7 @@ fn a_list_less_task_has_no_list_and_no_steps_has_no_next() {
     let bare = world.add_task("Bare");
     let events = [touched("agent_far", 5, bare, None)];
 
-    let all = rows(&world.state, world.here(), &events);
+    let all = rows(&world.state, world.here(), &events, &[]);
 
     assert_eq!(all[0].list, None);
     assert_eq!((all[0].done, all[0].all), (0, 0));
@@ -166,7 +166,7 @@ fn at_most_three_rows_are_shown_newest_first() {
         .map(|(n, task)| touched("agent_far", n as i64, *task, None))
         .collect();
 
-    let all = rows(&world.state, world.here(), &events);
+    let all = rows(&world.state, world.here(), &events, &[]);
 
     let titles: Vec<&str> = all.iter().map(|one| one.title.as_str()).collect();
     assert_eq!(titles, vec!["T4", "T3", "T2"]);
@@ -183,15 +183,15 @@ fn a_row_is_stale_only_when_a_state_was_written_and_the_steps_moved_after_it() {
         .get_mut(&world.task)
         .unwrap()
         .steps_moved_at = Some(at(50));
-    assert!(!rows(&world.state, world.here(), &events)[0].stale);
+    assert!(!rows(&world.state, world.here(), &events, &[])[0].stale);
 
     let task = world.state.tasks.get_mut(&world.task).unwrap();
     task.stated_at = Some(at(10));
-    assert!(rows(&world.state, world.here(), &events)[0].stale);
+    assert!(rows(&world.state, world.here(), &events, &[])[0].stale);
 
     let task = world.state.tasks.get_mut(&world.task).unwrap();
     task.steps_moved_at = Some(at(5));
-    assert!(!rows(&world.state, world.here(), &events)[0].stale);
+    assert!(!rows(&world.state, world.here(), &events, &[])[0].stale);
 }
 
 #[test]
@@ -199,15 +199,15 @@ fn nothing_an_agent_wrote_means_no_rows() {
     let world = world();
     let events = [touched("pc_here", 5, world.task, None)];
 
-    assert!(rows(&world.state, world.here(), &events).is_empty());
-    assert!(rows(&world.state, world.here(), &[]).is_empty());
+    assert!(rows(&world.state, world.here(), &events, &[]).is_empty());
+    assert!(rows(&world.state, world.here(), &[], &[]).is_empty());
 }
 
 #[test]
 fn the_wire_form_of_a_row_is_camel_case_with_a_tagged_place() {
     let world = world();
     let events = [touched("agent_far", 40, world.task, Some("codex"))];
-    let all = rows(&world.state, world.here(), &events);
+    let all = rows(&world.state, world.here(), &events, &[]);
 
     let wire = serde_json::to_value(&all[0]).unwrap();
 
@@ -270,7 +270,7 @@ fn handing_a_task_works_past_the_three_that_the_card_shows() {
     let room = tempfile::tempdir().unwrap();
     let paths = Paths::new(room.path().join("data"), room.path().join("config"));
 
-    assert_eq!(rows(&world.state, world.here(), &events).len(), 3);
+    assert_eq!(rows(&world.state, world.here(), &events, &[]).len(), 3);
     let block = handed(&paths, &world.state, world.here(), &events, old).unwrap();
 
     assert!(block.contains("Task: \"Old one\""), "{block}");
@@ -290,4 +290,108 @@ fn the_ids_hand_over_the_agent_and_the_machine_of_this_install() {
     assert_eq!(ids.here().agent, Some(&id("agent_here")));
     assert_eq!(ids.here().machine, Some(&id("pc_here")));
     assert_eq!(none.here().agent, None);
+}
+
+fn recent(task: Option<TaskId>, computer: Computer) -> Recent {
+    Recent {
+        computer,
+        repo: None,
+        client: None,
+        task,
+        branch: Some("feat/x".into()),
+        commit: Some("a1b2c3d".into()),
+        uncommitted: 2,
+        ahead: 1,
+        behind: 0,
+        upstream: Upstream::Set,
+        checked: at(30),
+        last: at(35),
+        open_turn: false,
+        folder: Some("/work".into()),
+        repo_name: None,
+        travels: true,
+    }
+}
+
+#[test]
+fn git_carries_the_record_and_cut_only_for_an_open_turn() {
+    let closed = git(&recent(None, Computer::Here));
+    assert_eq!(closed.branch.as_deref(), Some("feat/x"));
+    assert_eq!((closed.uncommitted, closed.ahead), (2, 1));
+    assert_eq!(closed.upstream, Upstream::Set);
+    assert_eq!(closed.checked, at(30).to_string());
+    assert_eq!(closed.cut, None);
+
+    let mut open = recent(None, Computer::Here);
+    open.open_turn = true;
+    assert_eq!(git(&open).cut, Some(at(35).to_string()));
+}
+
+#[test]
+fn the_wire_form_of_git_is_camel_case_without_commands() {
+    let wire = serde_json::to_value(git(&recent(None, Computer::Here))).unwrap();
+    assert_eq!(wire["upstream"], "set");
+    assert_eq!(wire["checked"], at(30).to_string());
+    assert!(wire["cut"].is_null());
+    assert!(wire.get("commands").is_none());
+    assert!(wire.get("main").is_none());
+}
+
+#[test]
+fn a_row_joins_the_record_of_its_task_on_its_own_computer() {
+    let world = world();
+    let events = [touched("agent_here", 40, world.task, None)];
+    let records = [
+        recent(Some(world.task), Computer::Named("Studio".into())),
+        recent(Some(world.task), Computer::Here),
+    ];
+
+    let all = rows(&world.state, world.here(), &events, &records);
+
+    assert_eq!(
+        all[0].git.as_ref().unwrap().branch.as_deref(),
+        Some("feat/x")
+    );
+    let wire = serde_json::to_value(&all[0]).unwrap();
+    assert_eq!(wire["git"]["ahead"], 1);
+}
+
+#[test]
+fn a_record_of_another_task_or_another_computer_gives_no_git() {
+    let mut world = world();
+    let other = world.add_task("Other");
+    let events = [touched("agent_far", 40, world.task, None)];
+
+    let wrong_task = [recent(Some(other), Computer::Named("Studio".into()))];
+    assert!(
+        rows(&world.state, world.here(), &events, &wrong_task)[0]
+            .git
+            .is_none()
+    );
+
+    let wrong_computer = [recent(Some(world.task), Computer::Here)];
+    assert!(
+        rows(&world.state, world.here(), &events, &wrong_computer)[0]
+            .git
+            .is_none()
+    );
+
+    let no_task = [recent(None, Computer::Named("Studio".into()))];
+    assert!(
+        rows(&world.state, world.here(), &events, &no_task)[0]
+            .git
+            .is_none()
+    );
+
+    let joined = [recent(Some(world.task), Computer::Named("Studio".into()))];
+    assert!(
+        rows(&world.state, world.here(), &events, &joined)[0]
+            .git
+            .is_some()
+    );
+    assert!(
+        rows(&world.state, world.here(), &events, &[])[0]
+            .git
+            .is_none()
+    );
 }

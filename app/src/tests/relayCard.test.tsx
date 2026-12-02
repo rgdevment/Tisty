@@ -28,6 +28,8 @@ const order = vi.hoisted(() => ({
 }));
 const core = vi.hoisted(() => ({
   rows: [] as unknown[],
+  hand: null as unknown,
+  handFails: false,
   sync: {} as unknown,
   watched: null as unknown,
   copyFails: false as false | "left" | "plain",
@@ -54,6 +56,8 @@ vi.mock("../relaying", async (real) => ({
         ? Promise.reject(new Error("nope"))
         : Promise.resolve(`BLOCK ${task}`);
   },
+  relayHandLines: () =>
+    core.handFails ? Promise.reject(new Error("nope")) : Promise.resolve(core.hand),
   handOverRecord: () => {
     order.seen.push("relay_hand_over");
     return order.handOverFails ? Promise.reject(new Error("other branch")) : Promise.resolve();
@@ -93,6 +97,7 @@ const row = (more: Partial<RelayRow> = {}): RelayRow => ({
   all: 3,
   next: "Open the PR",
   stale: false,
+  git: null,
   ...more,
 });
 
@@ -128,6 +133,8 @@ beforeEach(() => {
     one.mockClear();
   }
   core.rows = [];
+  core.hand = null;
+  core.handFails = false;
   core.queue = [];
   core.sync = syncing({ last: "2026-06-10T08:30:00Z" });
   core.watched = null;
@@ -682,5 +689,122 @@ describe("in Spanish", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Copiar para otro agente" })).toBeTruthy(),
     );
+  });
+});
+
+const gitRow = (more: Partial<NonNullable<RelayRow["git"]>> = {}): RelayRow["git"] => ({
+  branch: "feat/x",
+  uncommitted: 0,
+  ahead: 0,
+  upstream: "set",
+  checked: "2026-06-10T08:00:00Z",
+  cut: null,
+  ...more,
+});
+
+describe("the git line of a row", () => {
+  it("shows what the record says under the row", async () => {
+    core.rows = [row({ git: gitRow({ uncommitted: 2, ahead: 1 }) })];
+
+    await mount();
+
+    expect(screen.getByText("feat/x · Not committed: 2 · Not pushed: 1")).toBeTruthy();
+    expect(screen.queryByText(/The turn was cut at/)).toBeNull();
+  });
+
+  it("shows all pushed for a clean branch and nothing for a row with no record", async () => {
+    core.rows = [row({ git: gitRow() }), row({ task: "02", title: "Other", git: null })];
+
+    await mount();
+
+    expect(screen.getAllByText("feat/x · All pushed")).toHaveLength(1);
+    expect(
+      screen.getAllByText(/ · /).filter((one) => one.className.includes("font-mono")),
+    ).toHaveLength(1);
+  });
+
+  it("says when the turn was cut", async () => {
+    core.rows = [row({ git: gitRow({ cut: "2026-06-10T08:05:00Z" }) })];
+
+    await mount();
+
+    expect(screen.getByText(/^The turn was cut at .+\.$/)).toBeTruthy();
+  });
+});
+
+describe("the steps after handing over", () => {
+  const handOver = async () => {
+    core.rows = [row()];
+    await mount();
+    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await settle();
+    await settle();
+  };
+
+  it("falls back to git status when the lines are unknown", async () => {
+    core.hand = null;
+    await handOver();
+
+    expect(screen.getByText("git status")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Copy the commands" })).toBeNull();
+  });
+
+  it("falls back to git status when asking for the lines fails", async () => {
+    core.handFails = true;
+    await handOver();
+
+    expect(screen.getByText("git status")).toBeTruthy();
+  });
+
+  it("says nothing was left when the lines are empty", async () => {
+    core.hand = [];
+    await handOver();
+
+    expect(screen.getByText("Nothing was left in git.")).toBeTruthy();
+    expect(screen.queryByText("git status")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Copy the commands" })).toBeNull();
+  });
+
+  it("lists each repo with its commands and marks the main branch", async () => {
+    core.hand = [
+      { folder: "/a", branch: "feat/x", main: false, commands: ["git -C '/a' push"] },
+      { folder: "/b", branch: "main", main: true, commands: ["git -C '/b' status"] },
+    ];
+    await handOver();
+
+    expect(screen.getByText("Before you leave, run this in a terminal:")).toBeTruthy();
+    expect(screen.getByText("git -C '/a' push")).toBeTruthy();
+    expect(screen.getByText("git -C '/b' status")).toBeTruthy();
+    expect(screen.getAllByText(/^This is the main branch/)).toHaveLength(1);
+    expect(screen.getByText("Tisty never runs them.")).toBeTruthy();
+  });
+
+  it("copies the exact commands joined by new lines and says Copied", async () => {
+    core.hand = [
+      {
+        folder: "/a",
+        branch: "feat/x",
+        main: false,
+        commands: ["git -C '/a' add -A", "git -C '/a' commit -m 'wip: relay'"],
+      },
+      { folder: "/b", branch: "feat/y", main: false, commands: ["git -C '/b' push"] },
+    ];
+    await handOver();
+
+    await userEvent.click(screen.getByRole("button", { name: "Copy the commands" }));
+    await settle();
+
+    expect(core.copied).toHaveBeenCalledWith(
+      ["git -C '/a' add -A", "git -C '/a' commit -m 'wip: relay'", "git -C '/b' push"].join("\n"),
+    );
+    expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
+  });
+
+  it("shows no steps before handing over", async () => {
+    core.hand = [];
+    core.rows = [row()];
+    await mount();
+
+    expect(screen.queryByText("Nothing was left in git.")).toBeNull();
   });
 });

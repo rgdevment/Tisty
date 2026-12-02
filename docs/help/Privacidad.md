@@ -125,7 +125,8 @@ Con **Traer y sincronizar** o **Sincronizar**, la sincronización queda activa e
 - **Continúa aquí.** La tarjeta de **Hoy** muestra las tareas abiertas en las que tus agentes escribieron último. Las lee en tu equipo y no guarda nada nuevo.
   - **Copiar para otro agente** pone en tu portapapeles el título de la tarea, su lista, los pasos que faltan, su estado y su última nota; qué agente escribió último, en qué equipo y cuándo; y su dirección en Tisty. Los secretos y las tareas que un agente no ve van enmascarados. El resto son tus palabras tal cual.
   - Tisty no envía esa copia a ningún lado: va adonde la pegues.
-  - **Pasar el relevo** sincroniza al momento y te recuerda revisar `git status`. Tisty nunca ejecuta git.
+  - **Pasar el relevo** sincroniza al momento. También te muestra los comandos de git para no dejar nada en este equipo, con la carpeta y la rama de cada repo. Tisty nunca los ejecuta.
+  - Con el **Relevo entre tus equipos** encendido, cada fila muestra además su rama, lo que falta commitear o subir y si el último turno se cortó. El bloque copiado también lleva esa línea de git.
   - Mientras Tisty está abierto, aunque esté en la bandeja, lo que un agente escribe en Tisty se sincroniza en segundos.
 - **Relevo entre tus equipos.** Viene apagado en cada equipo. Lo enciendes en **Configuración › Agentes › Puerta**.
   - **Qué guarda en este equipo:** durante 14 días, de cada sesión de tus agentes, la carpeta, la rama, el último commit, cuántos archivos quedaron sin commitear, cuántos commits faltan por subir, la última tarea que escribió y la hora de sus turnos. No lee ninguna conversación ni el contenido de ningún archivo.

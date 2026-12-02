@@ -16,10 +16,26 @@ export interface RelayRow {
   all: number;
   next: string | null;
   stale: boolean;
+  git: RowGit | null;
+}
+export interface RowGit {
+  branch: string | null;
+  uncommitted: number;
+  ahead: number;
+  upstream: "set" | "gone" | "none";
+  checked: string;
+  cut: string | null;
+}
+export interface HandLine {
+  folder: string;
+  branch: string | null;
+  main: boolean;
+  commands: string[];
 }
 export const relayCard = (): Promise<RelayRow[]> => invoke("relay_card");
 export const relayCopy = (task: string): Promise<string> => invoke("relay_copy", { task });
 export const handOverRecord = (): Promise<unknown> => invoke("relay_hand_over");
+export const relayHandLines = (): Promise<HandLine[] | null> => invoke("relay_hand_lines");
 
 export interface RecordRow {
   computer: RelayPlace;
@@ -123,3 +139,26 @@ export const reach = (seen: Wired[] | null): Reach => {
   if (wired) return { kind: "connected", name: wired.name };
   return seen?.some(ready) || seen === null ? { kind: "connectable" } : { kind: "none" };
 };
+
+export const gitSaid = (git: RowGit): string => {
+  const parts = [
+    git.branch ?? t("relayDetached"),
+    git.uncommitted > 0 ? fill("relayUncommitted", String(git.uncommitted)) : null,
+    git.upstream === "none" ? t("relayNeverPushed") : null,
+    git.upstream === "gone" ? t("relayRemoteGone") : null,
+    git.upstream === "set" && git.ahead > 0 ? fill("relayNotPushed", String(git.ahead)) : null,
+  ].filter((one): one is string => one !== null);
+  return parts.length > 1 ? parts.join(" · ") : `${parts[0]} · ${t("relayAllPushed")}`;
+};
+
+export type Plan = { kind: "unknown" } | { kind: "clean" } | { kind: "run"; lines: HandLine[] };
+
+export const plan = (lines: HandLine[] | null | undefined): Plan =>
+  !Array.isArray(lines)
+    ? { kind: "unknown" }
+    : lines.length === 0
+      ? { kind: "clean" }
+      : { kind: "run", lines };
+
+export const commandsOf = (lines: HandLine[]): string =>
+  lines.flatMap((one) => one.commands).join("\n");
