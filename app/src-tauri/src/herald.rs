@@ -225,6 +225,9 @@ pub fn watch(app: tauri::AppHandle, paths: tisty_core::Paths, nudge: Nudge, move
                 }
                 continue;
             }
+            if bell != heard {
+                let _ = app.emit("rung", ());
+            }
             heard = bell;
             round = std::time::Instant::now();
             let now = jiff::Timestamp::now();

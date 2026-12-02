@@ -939,6 +939,16 @@ happens on its own:
   are deleted once seven days have passed, when a session starts. What they
   hand the agent, such as the titles of your open tasks, goes where that agent
   goes.
+- **Pick up here.** The card in **Today** reads, on this computer, the open
+  tasks your agents wrote in last, and keeps nothing new. **Copy for another
+  agent** puts on your clipboard that task's title, list, steps left, state
+  and latest note, which agent wrote in it last, on which computer and when,
+  and its address in Tisty, with secrets and tasks out of an agent's sight
+  masked; they are your words as written, so they carry whatever you wrote in
+  them. Tisty sends it nowhere: where you paste it decides where it goes.
+  **Hand over** syncs at once and reminds you to check `git status`; Tisty
+  never runs git. While Tisty runs, even closed to the tray, what an agent
+  writes in Tisty syncs within seconds instead of waiting for the next round.
 - **What it keeps for itself.** Where each assistant last caught up is kept
   in Tisty's private data, so the next session hears only what moved, and
   never leaves this computer. A summary it leaves on a long document is an

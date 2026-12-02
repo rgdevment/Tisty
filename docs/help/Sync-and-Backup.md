@@ -47,6 +47,10 @@ Tisty merges **block by block**: you edit the introduction on one machine, someo
 
 A document's [earlier versions](Documents#earlier-versions) do not travel: each machine keeps what was replaced on it, what a change from another machine replaced included, and prunes them on its own. A new machine starts without them, even once it holds all your documents. For example, you wrote «Rina's walks» on Mario's laptop in the morning and corrected it in the afternoon, with your desktop off. The morning's text never reached the desktop, so there the list shows it as **Not on this computer; Mario's laptop keeps it**: it is read and gone back to on the laptop.
 
+## An agent's work reaches your other computers
+
+While Tisty runs, even closed to the tray, what an agent writes in Tisty syncs within a few seconds, instead of waiting for the next round. With Tisty not running nothing travels, so before you leave a computer mid-task, press **Hand over** on the **Pick up here** card in **Today**: it syncs at once and says when it is done ([Switching agents mid-task](Agents-and-MCP#switching-agents-mid-task)). Code you did not commit and push stays on that computer.
+
 ## Large attachments
 
 By default every machine carries every attachment, so any of them opens anything with the network off. For files above **25 MB**, **Settings › Storage › Where large attachments stay** offers two other ways:

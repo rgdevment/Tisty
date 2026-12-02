@@ -203,6 +203,16 @@ What an agent connected to Tisty does on a real piece of work:
 
 Who owns what stays clear. What your agent files is its own to keep true: it describes it, plans the steps, ticks them and notes what it learns. On what you wrote it works as in a document — the description, the page, the open steps, the title and the list — but a step it calls done waits for you to tick it, the day stays yours and closing is always yours. What only you can do — trying it in the real app, signing, deciding — it does not write as a step of its own task, which it could never tick: it files it as your task (`task_create` with `for: "person"`), or hands those steps to your one companion task for it (`task_edit_steps` with `action: "remove"`, `to_person: true`), made as its part, so it never holds its own open. Each list then shows **Yours to do** and **The agent does it** apart.
 
+## Switching agents mid-task
+
+When an agent runs out of plan halfway, or you move to another account or computer, **Today** shows a **Pick up here** card: the open tasks any of your agents wrote in last, on any of your computers, up to three, with who wrote, where, how far it got and its next step. It lists the same tasks the hooks hand an agent when a session starts.
+
+- **Copy for another agent** puts on your clipboard where that task stood: its state, the steps left and its latest note, with a link to the task. It is plain text that reads alone, so you can paste it in any agent, even one without Tisty or its hooks.
+- **Hand over** syncs at once, so your other computer sees the tasks, and reminds you to check `git status` before you leave. Tisty never runs git for you.
+- **Connect and continue** shows on a computer that gets tasks from another one and has no agent connected yet, and takes you to **Settings › Agents** to connect one. Its hooks then start each session with those tasks.
+
+**Hide** puts the card away until an agent writes again. What the card reads and what the copy carries is in [Privacy](Privacy#your-agents-in-the-agents-folder); how a session starts from there is in [[How an agent works|How-an-Agent-Works]].
+
 ## Signed by name
 
 What an agent writes is signed with the name of the program it spoke through. In a row it reads «by an agent», and the name shows when you hover over it; inside a task — the side panel, the whole page and the journal — it names the program: «by Claude Code», «by Codex». **Settings › Agents › Connected** counts what each one wrote, and in **How its signature looks** you choose how it shows in each place, **In the task list** and **Inside a task** (the side panel, its history, the full page and its versions): **Its name**, **«by an agent»** or **Only ◆**, a small diamond in the agents' colour. Under each place, a preview changes at once. Wherever the name does not show, it waits on hover. What was written before programs said their name reads «by an agent».

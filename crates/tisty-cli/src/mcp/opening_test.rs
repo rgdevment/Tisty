@@ -1,4 +1,7 @@
 use super::*;
+use tisty_core::Op;
+use tisty_core::event::Event;
+use tisty_core::relay::Here;
 
 fn lines(count: usize, long: usize) -> Vec<String> {
     let mut all = vec!["head".to_string(), "Your last open tasks here:".to_string()];
@@ -159,12 +162,11 @@ fn another_computer_is_known_when_a_machine_other_than_ours_joined() {
     let agent = DeviceId("agent".into());
     let laptop = DeviceId("laptop".into());
     let here = Here {
-        agent: &agent,
+        agent: Some(&agent),
         machine: Some(&laptop),
-        host: None,
     };
 
-    assert!(another_computer(&state, here));
+    assert!(here.another_computer(&state));
 }
 
 #[test]
@@ -173,12 +175,11 @@ fn only_our_own_machine_is_no_other_computer() {
     let agent = DeviceId("agent".into());
     let laptop = DeviceId("laptop".into());
     let here = Here {
-        agent: &agent,
+        agent: Some(&agent),
         machine: Some(&laptop),
-        host: None,
     };
 
-    assert!(!another_computer(&state, here));
+    assert!(!here.another_computer(&state));
 }
 
 #[test]
@@ -186,24 +187,261 @@ fn with_no_machine_and_no_host_known_no_computer_is_said_to_be_another() {
     let state = joined_machines(&["laptop", "tower"]);
     let agent = DeviceId("agent".into());
     let here = Here {
-        agent: &agent,
+        agent: Some(&agent),
         machine: None,
-        host: None,
     };
 
-    assert!(!another_computer(&state, here));
+    assert!(!here.another_computer(&state));
 }
 
 #[test]
 fn a_known_host_alone_is_enough_to_tell_another_computer() {
-    let state = joined_machines(&["laptop", "tower"]);
+    let mut state = joined_machines(&["laptop", "tower"]);
     let agent = DeviceId("agent".into());
     let tower = DeviceId("tower".into());
+    state.hosts.insert(agent.clone(), tower);
     let here = Here {
-        agent: &agent,
+        agent: Some(&agent),
         machine: None,
-        host: Some(&tower),
     };
 
-    assert!(another_computer(&state, here));
+    assert!(here.another_computer(&state));
+}
+
+struct Home {
+    _tmp: tempfile::TempDir,
+    paths: Paths,
+}
+
+fn home() -> Home {
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    std::fs::create_dir_all(paths.config_file().parent().unwrap()).unwrap();
+    std::fs::write(
+        paths.config_file(),
+        "agent_id = \"agent_here\"\ndevice_id = \"laptop\"\n",
+    )
+    .unwrap();
+    Home { _tmp: tmp, paths }
+}
+
+fn at(hour: u32, minute: u32) -> jiff::Timestamp {
+    format!("2026-11-11T{hour:02}:{minute:02}:00Z")
+        .parse()
+        .unwrap()
+}
+
+fn put(home: &Home, event: Event) {
+    tisty_core::Store::open(home.paths.store(), event.device.clone())
+        .unwrap()
+        .append_event(&event)
+        .unwrap();
+}
+
+fn joins(home: &Home, device: &str, kind: tisty_core::event::DeviceKind) {
+    let d = DeviceId(device.into());
+    let join = Op::DeviceJoin {
+        d: d.clone(),
+        k: Some(kind),
+        p: None,
+    };
+    put(home, Event::new(d, at(7, 0), join));
+}
+
+fn hosts(home: &Home, agent: &str, machine: &str) {
+    let d = DeviceId(agent.into());
+    let host = Op::DeviceHost {
+        d: d.clone(),
+        of: DeviceId(machine.into()),
+        p: None,
+    };
+    put(home, Event::new(d, at(7, 1), host));
+}
+
+fn names(home: &Home, machine: &str, name: &str) {
+    let d = DeviceId(machine.into());
+    let named = Op::DeviceNamed {
+        d: d.clone(),
+        name: name.into(),
+        os: None,
+    };
+    put(home, Event::new(d, at(7, 2), named));
+}
+
+fn task_id(n: u128) -> TaskId {
+    ulid::Ulid(n)
+}
+
+fn files(home: &Home, id: TaskId, title: &str) {
+    let add = tisty_core::event::TaskAdd::new(title, "a0");
+    put(
+        home,
+        Event::new(
+            DeviceId("laptop".into()),
+            at(8, id.0 as u32),
+            Op::TaskAdd { id, d: add },
+        ),
+    );
+}
+
+fn writes(home: &Home, agent: &str, client: &str, when: (u32, u32), id: TaskId) {
+    let log = tisty_core::event::LogAdd::new(ulid::Ulid(900 + id.0), "a note");
+    let mut one = Event::new(
+        DeviceId(agent.into()),
+        at(when.0, when.1),
+        Op::TaskLog { id, d: log },
+    );
+    one.via = Some(client.to_string());
+    put(home, one);
+}
+
+fn world() -> Home {
+    let home = home();
+    joins(&home, "laptop", tisty_core::event::DeviceKind::Machine);
+    joins(&home, "tower", tisty_core::event::DeviceKind::Machine);
+    joins(&home, "desk", tisty_core::event::DeviceKind::Machine);
+    names(&home, "tower", "Studio");
+    for (agent, machine) in [
+        ("agent_here", "laptop"),
+        ("agent_claude", "laptop"),
+        ("agent_codex", "laptop"),
+        ("agent_studio", "tower"),
+        ("agent_desk", "desk"),
+    ] {
+        joins(&home, agent, tisty_core::event::DeviceKind::Agent);
+        hosts(&home, agent, machine);
+    }
+    home
+}
+
+fn redacted(said: &str) -> String {
+    let shape = b"dddd-dd-dd dd:dd";
+    let chars: Vec<char> = said.chars().collect();
+    let mut out = String::new();
+    let mut at = 0;
+    while at < chars.len() {
+        let fits = at + shape.len() <= chars.len()
+            && shape.iter().enumerate().all(|(n, kind)| {
+                let one = chars[at + n];
+                match kind {
+                    b'd' => one.is_ascii_digit(),
+                    other => one == *other as char,
+                }
+            });
+        match fits {
+            true => {
+                out.push_str("[when]");
+                at += shape.len();
+            }
+            false => {
+                out.push(chars[at]);
+                at += 1;
+            }
+        }
+    }
+    out
+}
+
+fn opened(home: &Home, ours: &Ours) -> String {
+    redacted(&opening(&home.paths, "claude-code", ours).unwrap())
+}
+
+fn four_tasks(home: &Home) {
+    files(home, task_id(1), "Ship the export");
+    files(home, task_id(2), "Fix the sync lag");
+    files(home, task_id(3), "Rename the folders");
+    files(home, task_id(4), "Review the report");
+    writes(home, "agent_claude", "claude-code", (10, 0), task_id(1));
+    writes(home, "agent_codex", "codex", (10, 30), task_id(2));
+    writes(home, "agent_studio", "claude-code", (11, 0), task_id(3));
+    writes(home, "agent_desk", "codex", (12, 0), task_id(4));
+}
+
+#[test]
+fn the_newest_three_open_tasks_name_the_client_and_the_computer_each_was_written_on() {
+    let home = world();
+    four_tasks(&home);
+
+    insta::assert_snapshot!(opened(&home, &Ours::default()));
+}
+
+#[test]
+fn a_task_from_each_client_and_each_computer_is_told_with_the_not_visible_line() {
+    let home = world();
+    four_tasks(&home);
+    let ours = Ours {
+        project: vec![task_id(1).to_string()],
+        ..Ours::default()
+    };
+
+    insta::assert_snapshot!(opened(&home, &ours));
+}
+
+#[test]
+fn this_session_the_project_the_old_state_and_the_git_line_are_told_together() {
+    let home = world();
+    four_tasks(&home);
+    let mut store = tisty_core::Store::open(home.paths.store(), DeviceId("agent_claude".into()))
+        .unwrap()
+        .speaking_through(Some("claude-code".to_string()));
+    let mut before = String::new();
+    tisty_core::task_docs::wrote(&home.paths, &mut store, task_id(1), |body, _| {
+        before = body.to_string();
+        Some(tisty_core::task_state::stated(
+            body,
+            "Export built; upload is next.",
+            false,
+        ))
+    })
+    .unwrap();
+    let after = tisty_core::task_state::stated(&before, "Export built; upload is next.", false);
+    store
+        .append_batch(tisty_core::paged::paged(task_id(1), &before, &after))
+        .unwrap();
+    let mut later = Event::new(
+        DeviceId("agent_claude".into()),
+        "2090-01-01T00:00:00Z".parse().unwrap(),
+        Op::TaskLog {
+            id: task_id(1),
+            d: tisty_core::event::LogAdd::new(ulid::Ulid(999), "A later note"),
+        },
+    );
+    later.via = Some("claude-code".to_string());
+    store.append_event(&later).unwrap();
+    let ours = Ours {
+        here: vec![task_id(1).to_string()],
+        project: vec![task_id(2).to_string()],
+        edited_here: Some("2099-01-01T00:00:00Z".parse().unwrap()),
+        git: Some(
+            "Git in this folder now: main at a1b2c3d, nothing uncommitted, nothing to push."
+                .to_string(),
+        ),
+    };
+
+    insta::assert_snapshot!(opened(&home, &ours));
+}
+
+#[test]
+fn a_long_block_loses_task_lines_from_the_last_up_and_keeps_its_frame() {
+    let home = world();
+    let ids: Vec<TaskId> = (1..=7).map(task_id).collect();
+    for (n, id) in ids.iter().enumerate() {
+        let title = format!("Task {n} {}", "word ".repeat(40).trim_end());
+        files(&home, *id, &title);
+        let (agent, client) = match n % 2 {
+            0 => ("agent_claude", "claude-code"),
+            _ => ("agent_codex", "codex"),
+        };
+        writes(&home, agent, client, (10, n as u32), *id);
+    }
+    let ours = Ours {
+        here: vec![ids[0].to_string(), ids[1].to_string()],
+        project: vec![ids[2].to_string(), ids[3].to_string()],
+        ..Ours::default()
+    };
+
+    let said = opened(&home, &ours);
+
+    assert!(said.chars().count() <= SAID_AT_MOST);
+    insta::assert_snapshot!(said);
 }

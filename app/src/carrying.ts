@@ -17,6 +17,7 @@ import { lastingCause } from "./syncSaid";
 import { lookAgain } from "./syncSeen";
 
 const AFTER_A_CHANGE = 4_000;
+const AGENT_AT_MOST_EVERY = 30_000;
 const EVERY_SO_OFTEN = 15 * 60_000;
 const TAKING_LONG = 60_000;
 const A_GLANCE = 30_000;
@@ -31,7 +32,7 @@ export type Awry =
   | { why: "away"; said: string };
 
 // A cloud reached through its API has no folder to name, and is carried with all the same.
-const chosenPlace = (state: Carrying): string | undefined =>
+export const chosenPlace = (state: Carrying): string | undefined =>
   state.chosen ?? (state.mode === "cloud" ? `cloud:${state.cloud ?? ""}` : undefined);
 
 const owing = (held: Way | null, next: Way): Way =>
@@ -135,6 +136,26 @@ export function carrying(
       });
   };
 
+  const paced = (every: number) => {
+    let at = 0;
+    let later: ReturnType<typeof setTimeout> | undefined;
+    return {
+      ask() {
+        if (gone || later !== undefined) return;
+        const wait = Math.max(AFTER_A_CHANGE, at + every - Date.now());
+        later = setTimeout(() => {
+          later = undefined;
+          at = Date.now();
+          void go("push");
+        }, wait);
+      },
+      stop() {
+        clearTimeout(later);
+      },
+    };
+  };
+  const rung = paced(AGENT_AT_MOST_EVERY);
+
   const pull = () => go("pull");
   const both = () => go(undefined);
 
@@ -203,6 +224,7 @@ export function carrying(
       clearTimeout(soon);
       soon = setTimeout(() => go("push"), AFTER_A_CHANGE);
     },
+    rung: rung.ask,
     recheck() {
       void lookAgain();
       void settings((was) => {
@@ -214,6 +236,7 @@ export function carrying(
       clearTimeout(soon);
       clearTimeout(expire);
       clearTimeout(later);
+      rung.stop();
       clearInterval(beat);
       clearInterval(glancing);
       void told.then((stop) => stop());

@@ -13,7 +13,6 @@ pub(super) const MOVED_SHOWN: usize = 20;
 const LOOKED: &str = "looked";
 /// A retry, a subagent or a second window asking within this long hears the same news again.
 const SAID_AGAIN_WITHIN: i64 = 60;
-const LOOKED_BACK: usize = 5_000;
 
 pub(super) type Seen = BTreeMap<String, (jiff::Timestamp, u64)>;
 
@@ -152,59 +151,6 @@ pub(super) fn left_off<E: std::borrow::Borrow<Event>>(
         task_at,
         ended,
     }
-}
-
-pub(super) fn agents_events_newest_first(paths: &Paths, state: &State) -> Vec<Event> {
-    let mut all: Vec<Event> = state
-        .assistants
-        .iter()
-        .flat_map(|agent| own_events_newest_first(paths, agent).take(LOOKED_BACK))
-        .collect();
-    all.sort_by(|a, b| b.sort_key().cmp(&a.sort_key()));
-    all.truncate(LOOKED_BACK);
-    all
-}
-
-pub(super) struct Left {
-    pub(super) task: TaskId,
-    pub(super) at: jiff::Timestamp,
-    pub(super) via: Option<String>,
-    pub(super) by: DeviceId,
-}
-
-pub(super) fn open_tasks_left<E: std::borrow::Borrow<Event>>(
-    state: &State,
-    newest_first: impl Iterator<Item = E>,
-    at_most: usize,
-) -> Vec<Left> {
-    let owners = tisty_core::task_docs::behind(state);
-    let mut found: Vec<Left> = Vec::new();
-    for one in newest_first.take(LOOKED_BACK) {
-        let one = one.borrow();
-        if found.len() == at_most {
-            break;
-        }
-        if !state.assistants.contains(&one.device) {
-            continue;
-        }
-        let Some(task) =
-            what_it_touched(one).and_then(|(named, id)| touched_task(state, &owners, &named, &id))
-        else {
-            continue;
-        };
-        let open = state.tasks.get(&task).is_some_and(|kept| {
-            kept.is_open() && !kept.folded() && kept.resolved.is_none() && !kept.for_person
-        });
-        if open && found.iter().all(|was| was.task != task) {
-            found.push(Left {
-                task,
-                at: one.timestamp,
-                via: one.via.clone(),
-                by: one.device.clone(),
-            });
-        }
-    }
-    found
 }
 
 pub(super) fn last_task<'a>(state: &'a State, left: &LeftOff) -> Option<&'a Task> {

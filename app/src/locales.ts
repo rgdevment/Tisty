@@ -1,6 +1,7 @@
 import { agentsEn, agentsEs } from "./agentsWords";
 import { cloudOf } from "./clouds";
 import { connectedEn, connectedEs } from "./connectedWords";
+import { relayEn, relayEs } from "./relayWords";
 import { tipsEn, tipsEs } from "./tipsWords";
 
 const en = {
@@ -3957,6 +3958,7 @@ const en = {
   unvouchedWorking: "Verifying…",
   ...agentsEn,
   ...connectedEn,
+  ...relayEn,
   ...tipsEn,
 };
 
@@ -7949,6 +7951,7 @@ const es: Catalog = {
   unvouchedWorking: "Verificando…",
   ...agentsEs,
   ...connectedEs,
+  ...relayEs,
   ...tipsEs,
 };
 

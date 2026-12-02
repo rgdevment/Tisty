@@ -51,6 +51,7 @@ pub mod parts;
 pub mod pasting;
 pub mod placing;
 pub mod printing;
+pub mod relaying;
 pub mod relocating;
 pub mod reporting;
 pub mod reviewing;

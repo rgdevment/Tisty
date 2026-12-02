@@ -152,6 +152,9 @@ productivity tool** that lives on your machine and nowhere else.
   your agent an outline and one section at a time.
 - **Memory that outlasts the session** — your agent starts from what moved, the
   task it was on and what it noted yesterday, not from a blank chat.
+- **Switch agents mid-task** — when one runs out of plan, **Today** shows the
+  tasks it left open; copy one for any other agent, even one without Tisty, or
+  hand over with a sync and pick up on another computer.
 - **Nothing closes without you** — your agent says when a task is done, and it
   waits in *To confirm* until you finish it or send it back; a step it calls
   done waits on its task's page until you tick it. It cannot close or delete a

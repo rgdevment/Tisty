@@ -47,6 +47,10 @@ Tisty une los cambios **bloque a bloque**: editas la introducción en un equipo,
 
 Las [versiones anteriores](Documentos#versiones-anteriores) de un documento no viajan: cada equipo guarda lo que se reemplazó en él, también lo que reemplazó un cambio llegado de otro equipo, y las poda por su cuenta. Un equipo nuevo empieza sin ellas, aunque reciba todos tus documentos. Por ejemplo, escribiste «Paseos de Rina» en el Portátil de Mario en la mañana y lo corregiste en la tarde, con tu escritorio apagado. El texto de la mañana nunca llegó al escritorio, así que ahí la lista lo muestra como **No está en este equipo; lo guarda Portátil de Mario**: se lee y se recupera en el portátil.
 
+## El trabajo de un agente llega a tus otros equipos
+
+Mientras Tisty está abierto, aunque esté en la bandeja, lo que un agente escribe en Tisty se sincroniza en pocos segundos, en vez de esperar la siguiente ronda. Con Tisty sin abrir no viaja nada, así que antes de dejar un equipo a mitad de una tarea presiona **Pasar el relevo** en la tarjeta **Continúa aquí** de **Hoy**: sincroniza al momento y te dice cuándo terminó ([Cambiar de agente a mitad de la tarea](Agentes-y-MCP#cambiar-de-agente-a-mitad-de-la-tarea)). El código que no hayas commiteado y subido se queda en ese equipo.
+
 ## Adjuntos grandes
 
 Por defecto cada equipo lleva todos los adjuntos, así que cualquiera abre cualquier cosa sin red. Para archivos de más de **25 MB**, **Configuración › Almacenamiento › Dónde se quedan los adjuntos grandes** ofrece otras dos formas:

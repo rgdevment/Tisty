@@ -1,0 +1,83 @@
+import { invoke } from "@tauri-apps/api/core";
+import { ready } from "./agentsWelcome";
+import type { Wired } from "./core";
+import { stamped } from "./format";
+import { fill, t } from "./locales";
+
+export type RelayPlace = { kind: "here" } | { kind: "named"; name: string } | { kind: "unknown" };
+export interface RelayRow {
+  task: string;
+  title: string;
+  list: string | null;
+  at: string;
+  client: string | null;
+  place: RelayPlace;
+  done: number;
+  all: number;
+  next: string | null;
+  stale: boolean;
+}
+export const relayCard = (): Promise<RelayRow[]> => invoke("relay_card");
+export const relayCopy = (task: string): Promise<string> => invoke("relay_copy", { task });
+export const handOverRecord = (): Promise<unknown> => invoke("relay_hand_over");
+
+const HIDDEN = "tisty.relayHidden";
+
+export const newest = (rows: RelayRow[]): string | undefined =>
+  rows.reduce<string | undefined>(
+    (was, one) => (was === undefined || Date.parse(one.at) > Date.parse(was) ? one.at : was),
+    undefined,
+  );
+
+export const hiddenUntil = (): string | null => {
+  try {
+    return localStorage.getItem(HIDDEN);
+  } catch {
+    return null;
+  }
+};
+
+export const hide = (rows: RelayRow[]): void => {
+  const at = newest(rows);
+  if (at === undefined) return;
+  try {
+    localStorage.setItem(HIDDEN, at);
+  } catch {}
+};
+
+export const shown = (rows: RelayRow[], hidden: string | null): boolean => {
+  const at = newest(rows);
+  return at !== undefined && (hidden === null || Date.parse(at) > Date.parse(hidden));
+};
+
+export const placeSaid = (place: RelayPlace): string =>
+  place.kind === "here"
+    ? t("relayHere")
+    : place.kind === "named"
+      ? fill("relayOn", place.name)
+      : t("relayElsewhere");
+
+export const whoSaid = (row: RelayRow, now = new Date()): string =>
+  `${row.client ?? t("relayAgent")} ${placeSaid(row.place)} · ${stamped(row.at, now)}`;
+
+export const howFar = (row: RelayRow): string | null => {
+  const parts = [
+    row.all > 0 ? fill("relaySteps", String(row.done), String(row.all)) : null,
+    row.next ? fill("relayNext", `«${row.next}»`) : null,
+  ].filter((one): one is string => one !== null);
+  return parts.length ? parts.join(" · ") : null;
+};
+
+export const fromElsewhere = (rows: RelayRow[]): boolean =>
+  rows.some((one) => one.place.kind !== "here");
+
+export type Reach =
+  | { kind: "connected"; name: string }
+  | { kind: "connectable" }
+  | { kind: "none" };
+
+export const reach = (seen: Wired[] | null): Reach => {
+  const wired = seen?.find((one) => one.wired);
+  if (wired) return { kind: "connected", name: wired.name };
+  return seen?.some(ready) || seen === null ? { kind: "connectable" } : { kind: "none" };
+};

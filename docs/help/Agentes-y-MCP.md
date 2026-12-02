@@ -203,6 +203,16 @@ Lo que hace un agente conectado a Tisty en un trabajo real:
 
 Quién es dueño de qué queda claro. Lo que anota tu agente es suyo para mantenerlo al día: lo describe, planifica los pasos, los marca y anota lo que aprende. En lo que escribiste tú trabaja como en un documento (la descripción, la página, los pasos abiertos, el título y la lista), pero un paso que da por listo espera a que lo marques, el día sigue siendo tuyo y cerrar siempre es tuyo. Lo que solo puedes hacer tú (probarlo en la app real, firmar, decidir) no lo escribe como paso de su tarea, que nunca podría marcar: lo anota como tarea tuya (`task_create` con `for: "person"`), o pasa esos pasos a tu única tarea compañera de esa tarea (`task_edit_steps` con `action: "remove"`, `to_person: true`), creada como su parte, así nunca deja abierta la suya. Cada lista muestra después **Te toca** y **Lo hace el agente** por separado.
 
+## Cambiar de agente a mitad de la tarea
+
+Cuando un agente se queda sin plan a medio camino, o te pasas a otra cuenta u otro equipo, **Hoy** muestra una tarjeta **Continúa aquí**: las tareas abiertas en las que tus agentes escribieron último, en cualquiera de tus equipos, hasta tres, con quién escribió, dónde, cuánto avanzó y su siguiente paso. Son las mismas tareas que los hooks le entregan a un agente al empezar una sesión.
+
+- **Copiar para otro agente** deja en tu portapapeles dónde quedó esa tarea: su estado, los pasos que faltan y su última nota, con un enlace a la tarea. Es texto plano que se entiende solo, así que puedes pegarlo en cualquier agente, aunque no tenga Tisty ni sus hooks.
+- **Pasar el relevo** sincroniza al momento, para que tu otro equipo vea las tareas, y te recuerda revisar `git status` antes de irte. Tisty nunca ejecuta git por ti.
+- **Conectar y continuar** aparece en un equipo que recibe tareas de otro y aún no tiene un agente conectado, y te lleva a **Configuración › Agentes** para conectar uno. Sus hooks empiezan entonces cada sesión con esas tareas.
+
+**Ocultar** guarda la tarjeta hasta que un agente vuelva a escribir. Qué lee la tarjeta y qué lleva la copia está en [Privacidad](Privacidad#tus-agentes-en-la-carpeta-agentes); cómo arranca una sesión desde ahí, en [[Cómo trabaja un agente|Cómo-trabaja-un-agente]].
+
 ## Firmado con su nombre
 
 Lo que escribe un agente va firmado con el nombre del programa por el que habló. En la fila dice «por un agente», y el nombre aparece al pasar el puntero; dentro de una tarea (el panel lateral, la página completa y la bitácora) se nombra el programa: «por Claude Code», «por Codex». **Configuración › Agentes › Conectados** cuenta lo que escribió cada uno, y en **Cómo se ve su firma** eliges cómo se ve en cada lugar, **En la lista de tareas** y **Dentro de una tarea** (el panel lateral, su historial, la página completa y sus versiones): **Su nombre**, **«por un agente»** o **Solo ◆**, un pequeño rombo del color de los agentes. Debajo de cada lugar, una vista previa cambia al momento. Donde no se ve el nombre, aparece al pasar el puntero. Lo que se escribió antes de que los programas dijeran su nombre se lee «por un agente».
