@@ -11,4 +11,5 @@ export interface Paced {
 export interface Dated {
   standings?: Record<string, Standing>;
   paces?: Record<string, Paced>;
+  held_up?: Record<string, boolean>;
 }

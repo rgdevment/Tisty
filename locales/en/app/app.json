@@ -384,6 +384,7 @@
   "lateBand": "Late",
   "todayBand": "For today",
   "underwayBand": "Underway",
+  "heldUp": "Blocked",
   "dueIn": "due in {{name}} days",
   "dueTomorrow": "due tomorrow",
   "dueToday": "due today",

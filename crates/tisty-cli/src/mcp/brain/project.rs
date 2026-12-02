@@ -10,7 +10,6 @@ use super::SIFTS;
 
 const PARTS_BY_DEFAULT: u64 = 50;
 const PARTS_AT_MOST: u64 = 100;
-const BLOCKED: [&str; 3] = ["bloqueada:", "bloqueado:", "blocked:"];
 const NEXT_SHOWN: usize = 80;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -53,7 +52,7 @@ pub(super) fn asked(args: &Value) -> bool {
 }
 
 pub(super) fn stage(task: &Task, state_line: Option<&str>) -> Stage {
-    if state_line.is_some_and(blocked) {
+    if state_line.is_some_and(tisty_core::task_state::blocked) {
         return Stage::Blocked;
     }
     if task.resolved.is_some() {
@@ -66,22 +65,8 @@ pub(super) fn stage(task: &Task, state_line: Option<&str>) -> Stage {
     }
 }
 
-fn blocked(line: &str) -> bool {
-    let bare = tisty_core::text::folded(line.trim_start_matches(['*', '_', ' ', '>', '-']));
-    BLOCKED.iter().any(|one| bare.starts_with(one))
-}
-
 pub(super) fn state_line(paths: &Paths, state: &State, task: &Task) -> Option<String> {
-    task.stated_at?;
-    let owner = tisty_core::task_docs::owner(state, task.id);
-    let kept = tisty_core::task_docs::of(state, owner)?;
-    let body = tisty_core::docs::read(&paths.docs(), &kept.file).ok()?;
-    let said = tisty_core::task_state::said(&body)?;
-    let first = said
-        .lines()
-        .map(str::trim)
-        .find(|one| !one.is_empty() && tisty_core::assistant_notes::signed(one).is_empty())?;
-    Some(tisty_core::view::clipped(first))
+    tisty_core::task_state::first_line(paths, state, task)
 }
 
 pub(in crate::mcp) struct Progress {

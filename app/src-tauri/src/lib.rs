@@ -89,6 +89,7 @@ struct Snapshot {
     wholes: std::collections::BTreeMap<String, answers::parts::Whole>,
     standings: std::collections::BTreeMap<String, tisty_core::standing::Standing>,
     paces: std::collections::BTreeMap<String, tisty_core::pace::Paced>,
+    held_up: std::collections::BTreeMap<String, bool>,
 }
 
 impl From<tisty_core::capture::Rejected> for Refusal {

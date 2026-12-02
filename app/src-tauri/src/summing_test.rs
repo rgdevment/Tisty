@@ -1,0 +1,115 @@
+use super::held_up;
+use tisty_core::event::DocAdd;
+use tisty_core::model::TaskId;
+use tisty_core::{DeviceId, Event, Op, Paths, State, Task};
+use ulid::Ulid;
+
+fn at(second: i64) -> jiff::Timestamp {
+    jiff::Timestamp::from_second(1_800_000_000 + second).unwrap()
+}
+
+fn home() -> (tempfile::TempDir, Paths) {
+    let room = tempfile::tempdir().unwrap();
+    let paths = Paths::new(room.path().join("data"), room.path().join("config"));
+    (room, paths)
+}
+
+fn page(said: &str) -> String {
+    let body = "---\ntask: x\n---\n\n## Pasos\n\n- [ ] Firmar\n\n## Notas\n";
+    tisty_core::task_state::stated(body, said, true)
+}
+
+fn kept(
+    paths: &Paths,
+    state: &mut State,
+    title: &str,
+    said: Option<&str>,
+    whole: Option<TaskId>,
+) -> TaskId {
+    let mut task = Task::new(Ulid::generate(), title, "a0");
+    task.part_of = whole;
+    if let Some(said) = said {
+        task.stated_at = Some(at(10));
+        let file = tisty_core::task_docs::file_at(task.id, 1);
+        tisty_core::docs::write(&paths.docs(), &file, &page(said)).unwrap();
+        state.apply(&Event::new(
+            DeviceId("dev_person".into()),
+            at(0),
+            Op::DocAdd {
+                id: tisty_core::task_docs::id_at(task.id, 1),
+                d: DocAdd {
+                    file,
+                    order: "a0".into(),
+                    task_of: Some(task.id),
+                    ..DocAdd::default()
+                },
+            },
+        ));
+    }
+    let id = task.id;
+    state.tasks.insert(id, task);
+    id
+}
+
+fn shown<'a>(state: &'a State, ids: &[TaskId]) -> Vec<&'a Task> {
+    ids.iter().map(|id| &state.tasks[id]).collect()
+}
+
+#[test]
+fn a_shown_task_that_is_blocked_is_marked_and_one_that_is_not_is_left_out() {
+    let (_room, paths) = home();
+    let mut state = State::default();
+    let stuck = kept(
+        &paths,
+        &mut state,
+        "Stuck",
+        Some("Bloqueado: falta la clave."),
+        None,
+    );
+    let moving = kept(&paths, &mut state, "Moving", Some("Falta subir."), None);
+    let bare = kept(&paths, &mut state, "Bare", None, None);
+
+    let marks = held_up(&paths, &state, shown(&state, &[stuck, moving, bare]));
+
+    assert_eq!(marks.len(), 1, "{marks:?}");
+    assert_eq!(marks.get(&stuck.to_string()), Some(&true));
+}
+
+#[test]
+fn a_blocked_part_of_a_shown_whole_is_marked_though_only_the_whole_is_shown() {
+    let (_room, paths) = home();
+    let mut state = State::default();
+    let whole = kept(&paths, &mut state, "Whole", None, None);
+    let stuck = kept(
+        &paths,
+        &mut state,
+        "Part",
+        Some("Blocked: on review."),
+        Some(whole),
+    );
+    let free = kept(
+        &paths,
+        &mut state,
+        "Free part",
+        Some("Going fine."),
+        Some(whole),
+    );
+
+    let marks = held_up(&paths, &state, shown(&state, &[whole]));
+
+    assert_eq!(marks.get(&stuck.to_string()), Some(&true));
+    assert!(!marks.contains_key(&free.to_string()));
+    assert!(!marks.contains_key(&whole.to_string()));
+}
+
+#[test]
+fn a_blocked_task_nobody_shows_is_not_marked() {
+    let (_room, paths) = home();
+    let mut state = State::default();
+    let other = kept(&paths, &mut state, "Other", Some("Blocked: waiting."), None);
+    let here = kept(&paths, &mut state, "Here", None, None);
+
+    let marks = held_up(&paths, &state, shown(&state, &[here]));
+
+    assert!(!marks.contains_key(&other.to_string()), "{marks:?}");
+}
