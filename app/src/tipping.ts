@@ -29,6 +29,8 @@ const STEMS: Record<string, string> = {
   "skill-define": "SkillDefine",
   "skill-idea": "SkillIdea",
   "skill-daily": "SkillDaily",
+  "skill-bug": "SkillBug",
+  "skill-report": "SkillReport",
   earlier: "Earlier",
   "quick-capture": "Quick",
   natural: "Natural",

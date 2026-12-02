@@ -23,7 +23,14 @@ fn a_skill_tip_names_the_agent_and_how_it_calls_a_skill() {
 
 #[test]
 fn each_skill_tip_follows_the_client_that_wrote_most() {
-    for id in ["skill-task", "skill-define", "skill-idea", "skill-daily"] {
+    for id in [
+        "skill-task",
+        "skill-define",
+        "skill-idea",
+        "skill-daily",
+        "skill-bug",
+        "skill-report",
+    ] {
         let slash = said(id, &through(Some("claude-code")));
         let at = said(id, &through(Some("opencode")));
 

@@ -14,6 +14,8 @@ const IDS = [
   "skill-define",
   "skill-idea",
   "skill-daily",
+  "skill-bug",
+  "skill-report",
   "earlier",
   "quick-capture",
   "natural",
@@ -39,6 +41,8 @@ describe("the pieces a tip is built from", () => {
     expect(skillOf("skill-define")).toBe("tisty-define");
     expect(skillOf("skill-idea")).toBe("tisty-idea");
     expect(skillOf("skill-daily")).toBe("tisty-daily");
+    expect(skillOf("skill-bug")).toBe("tisty-bug");
+    expect(skillOf("skill-report")).toBe("tisty-report");
     expect(skillOf("earlier")).toBeUndefined();
     expect(skillOf("palette")).toBeUndefined();
   });
@@ -173,6 +177,8 @@ describe("a tip shown to the person", () => {
       ["skill-define", "tisty-define"],
       ["skill-idea", "tisty-idea"],
       ["skill-daily", "tisty-daily"],
+      ["skill-bug", "tisty-bug"],
+      ["skill-report", "tisty-report"],
     ]) {
       const made = shown(tip(id, "said", null), null);
       expect(made?.how[0], id).toContainEqual({ code: `«Use the ${skill} skill»` });
