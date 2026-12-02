@@ -315,6 +315,11 @@ pub fn tally(state: &State) -> std::collections::BTreeMap<String, usize> {
     let mut tray = 0;
     let mut in_list: std::collections::BTreeMap<tisty_core::model::ListId, usize> =
         Default::default();
+    let wholes: std::collections::BTreeSet<tisty_core::model::TaskId> = state
+        .tasks
+        .values()
+        .filter_map(|task| task.part_of)
+        .collect();
 
     for task in state.tasks.values() {
         let open = task.is_open();
@@ -330,6 +335,13 @@ pub fn tally(state: &State) -> std::collections::BTreeMap<String, usize> {
                     && SLICED.contains(key)
                 {
                     *counts.entry(format!("{key}@{list}")).or_default() += 1;
+                }
+                if SLICED.contains(key) {
+                    // A whole counts in its own project beside its parts, as the filter shows it.
+                    let own = wholes.contains(&task.id).then_some(task.id);
+                    for whole in task.part_of.into_iter().chain(own) {
+                        *counts.entry(format!("{key}^{whole}")).or_default() += 1;
+                    }
                 }
             }
         }

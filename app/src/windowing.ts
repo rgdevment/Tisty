@@ -17,7 +17,7 @@ import { useNote } from "./glance";
 import { DOC_ASIDE_FROM } from "./layout";
 import { useListening } from "./listening";
 import { useMarking } from "./marking";
-import { useOnly, useOnlyAlive } from "./only";
+import { onlyKept, useOnly, useOnlyAlive, useWholesAlive } from "./only";
 import { saidPlainly } from "./refusal";
 import { useCalledTasks, useWakeOffer } from "./reminding";
 import { asksShape, type ShapeChoice } from "./reshaping";
@@ -32,15 +32,6 @@ import { type Chosen, type Slice, useReach } from "./views";
 import { useAloneOffer, useAloud, useTight, useUpdates } from "./watching";
 
 export type Mode = "columns" | "sheet";
-
-export const kept = (key: string): string[] => {
-  try {
-    const said: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
-    return Array.isArray(said) ? said.filter((one) => typeof one === "string") : [];
-  } catch {
-    return [];
-  }
-};
 
 export function useWindow() {
   const { ready, lookAgain, underway, setUnderway, behind, setBehind } = useUpdates();
@@ -65,7 +56,7 @@ export function useWindow() {
   const [chosen, setChosen] = useState<Chosen>(() => ({
     named: "tasks",
     slice: (localStorage.getItem("tisty.slice") as Slice) ?? "today",
-    lists: kept("tisty.only"),
+    lists: onlyKept(),
   }));
   const [found, setFound] = useState<Found | null>(null);
   const [query, setQuery] = useState("");
@@ -159,6 +150,7 @@ export function useWindow() {
   const { waking, settleWaking } = useWakeOffer(data);
   const { alone, settleAlone } = useAloneOffer(data);
   useOnlyAlive(data?.lists, chosen, setChosen);
+  useWholesAlive(data?.wholes, setChosen);
 
   useListening({
     latest,

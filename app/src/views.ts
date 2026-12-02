@@ -80,6 +80,8 @@ export interface Chosen {
   movedAt?: number;
   list?: string;
   lists?: string[];
+  /// Projects: each whole with its parts, whatever list each one sits in.
+  wholes?: string[];
   tags?: string[];
   folded?: boolean;
   slice?: Slice;
@@ -99,6 +101,8 @@ export function asView(chosen: Chosen, reach: number = A_COLUMN): View {
 
   switch (chosen.named) {
     case "tasks":
+      if (chosen.wholes?.length)
+        return { ...sliced(chosen.slice), wholes: chosen.wholes, most: reach };
       return chosen.lists?.length
         ? { ...sliced(chosen.slice), lists: chosen.lists, most: reach }
         : { ...sliced(chosen.slice), most: reach };
@@ -197,7 +201,9 @@ export function nothing(chosen: Chosen, searching: boolean, tracesHidden = 0, at
   if (chosen.slice === "late") return t("lateEmpty");
   if (chosen.slice === "said") return t("saidEmpty");
   if (chosen.slice === "repeating") return fill("repeatingEmpty", offered(repeating(), at));
-  if (chosen.lists?.length) return fill("listEmpty", offered(every(), at));
+  if (chosen.lists?.length || chosen.wholes?.length) {
+    return fill("listEmpty", offered(every(), at));
+  }
   if (chosen.slice === "all") return t("allEmpty");
   return fill("todayEmpty", offered(every(), at));
 }

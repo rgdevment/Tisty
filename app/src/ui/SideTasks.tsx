@@ -56,7 +56,8 @@ export default function SideTasks({
   const wide = leaning === "tasks";
   const plain = !chosen.list && !chosen.tags?.length;
   const on = (key: Named) => plain && chosen.named === key;
-  const everything = on("tasks") && chosen.slice === "all" && !chosen.lists?.length;
+  const everything =
+    on("tasks") && chosen.slice === "all" && !chosen.lists?.length && !chosen.wholes?.length;
   const allSaid = counts.all ? `${t("allTasks")} · ${counts.all}` : t("allTasks");
 
   return (

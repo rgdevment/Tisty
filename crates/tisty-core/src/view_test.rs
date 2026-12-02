@@ -248,6 +248,74 @@ fn several_lists_mean_any_of_them() {
 }
 
 #[test]
+fn a_whole_keeps_itself_and_its_parts_and_nothing_else() {
+    let whole = task("project");
+    let mut part = task("a part");
+    part.part_of = Some(whole.id);
+    let mut other_part = task("part of another");
+    other_part.part_of = Some(Ulid::generate());
+
+    let f = filter(|f| f.wholes = vec![whole.id]);
+
+    assert!(f.matches(&whole, today()));
+    assert!(f.matches(&part, today()));
+    assert!(!f.matches(&other_part, today()));
+    assert!(!f.matches(&task("loose"), today()));
+}
+
+#[test]
+fn several_wholes_mean_any_of_them() {
+    let (a, b) = (task("a"), task("b"));
+    let mut in_b = task("in b");
+    in_b.part_of = Some(b.id);
+
+    let f = filter(|f| f.wholes = vec![a.id, b.id]);
+
+    assert!(f.matches(&a, today()));
+    assert!(f.matches(&in_b, today()));
+    assert!(!f.matches(&task("loose"), today()));
+}
+
+#[test]
+fn a_whole_narrows_beside_the_window_and_the_scope() {
+    let whole = task("project");
+    let mut late = dated("part, later", "2026-08-20");
+    late.part_of = Some(whole.id);
+    let mut now = dated("part, today", "2026-08-05");
+    now.part_of = Some(whole.id);
+    let mut closed = task("part, done");
+    closed.part_of = Some(whole.id);
+    closed.status = Status::Done;
+
+    let f = filter(|f| {
+        f.wholes = vec![whole.id];
+        f.window = Some(Window::Today);
+    });
+    assert!(f.matches(&now, today()));
+    assert!(!f.matches(&late, today()));
+    assert!(!f.matches(&closed, today()));
+
+    let archive = filter(|f| {
+        f.wholes = vec![whole.id];
+        f.scope = Scope::Archived;
+    });
+    assert!(archive.matches(&closed, today()));
+    assert!(!archive.matches(&now, today()));
+}
+
+#[test]
+fn no_wholes_asked_keeps_every_task() {
+    let mut part = task("a part");
+    part.part_of = Some(Ulid::generate());
+
+    let f = filter(|_| {});
+
+    assert!(f.wholes.is_empty());
+    assert!(f.matches(&part, today()));
+    assert!(f.matches(&task("loose"), today()));
+}
+
+#[test]
 fn the_archive_and_the_open_work_never_mix() {
     let mut done = task("finished");
     done.status = Status::Done;

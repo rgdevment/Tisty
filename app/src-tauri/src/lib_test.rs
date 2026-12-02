@@ -460,6 +460,28 @@ fn the_list_being_read_joins_the_ones_being_filtered() {
 }
 
 #[test]
+fn a_view_can_ask_for_a_project_by_its_whole() {
+    let whole = ulid::Ulid::generate();
+    let view = View {
+        wholes: vec![whole.to_string()],
+        ..bare()
+    };
+
+    assert_eq!(view.resolve().unwrap().wholes, vec![whole]);
+    assert!(bare().resolve().unwrap().wholes.is_empty());
+}
+
+#[test]
+fn a_whole_that_is_not_an_id_is_refused_rather_than_ignored() {
+    let view = View {
+        wholes: vec!["not an id".into()],
+        ..bare()
+    };
+
+    assert!(view.resolve().is_err());
+}
+
+#[test]
 fn a_view_asks_for_what_an_agent_said_apart() {
     let said = View {
         said: true,
@@ -513,6 +535,7 @@ fn bare() -> View {
         inbox: false,
         list: None,
         lists: Vec::new(),
+        wholes: Vec::new(),
         most: None,
         board: false,
         spread: false,
@@ -1442,6 +1465,26 @@ fn counted_one_by_one(state: &State) -> std::collections::BTreeMap<String, usize
             );
         }
     }
+    let wholes: std::collections::BTreeSet<_> = state
+        .tasks
+        .values()
+        .filter_map(|task| task.part_of)
+        .collect();
+    for whole in wholes {
+        for (key, filter) in asked
+            .iter()
+            .filter(|(key, _)| crate::summing::SLICED.contains(key))
+        {
+            let narrowed = Filter {
+                wholes: vec![whole],
+                ..filter.clone()
+            };
+            let many = state.matching(&narrowed, today()).len();
+            if many > 0 {
+                counts.insert(format!("{key}^{whole}"), many);
+            }
+        }
+    }
     counts
 }
 
@@ -1549,8 +1592,46 @@ fn counting_in_one_pass_says_what_counting_one_by_one_said() {
         }
         kept(&mut state, task);
     }
+    let whole = held("a project");
+    let whole_id = whole.id;
+    kept(&mut state, whole);
+    for n in 0..3 {
+        let mut part = held(&format!("a part {n}"));
+        part.part_of = Some(whole_id);
+        part.list = Some(list.id);
+        if n == 1 {
+            part.status = tisty_core::model::Status::Done;
+        }
+        kept(&mut state, part);
+    }
 
     assert_eq!(crate::summing::tally(&state), counted_one_by_one(&state));
+}
+
+#[test]
+fn a_whole_counts_under_its_own_id_and_its_parts_under_it() {
+    let mut state = State::default();
+    let whole = held("project");
+    let mut part = held("a part");
+    part.part_of = Some(whole.id);
+    let mut done = held("a finished part");
+    done.part_of = Some(whole.id);
+    done.status = tisty_core::model::Status::Done;
+    let loose = held("loose");
+    for task in [whole.clone(), part, done, loose] {
+        kept(&mut state, task);
+    }
+
+    let counts = crate::summing::tally(&state);
+
+    assert_eq!(counts["tasks"], 3);
+    assert_eq!(counts[&format!("tasks^{}", whole.id)], 2);
+    assert_eq!(counts[&format!("all^{}", whole.id)], 2);
+    assert!(
+        !counts
+            .keys()
+            .any(|key| key.starts_with("tasks^") && !key.ends_with(&whole.id.to_string()))
+    );
 }
 
 fn a3(from: jiff::civil::Date) -> tisty_core::model::Task {

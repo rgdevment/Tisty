@@ -1,26 +1,42 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { List } from "../core";
-import { fill, t } from "../locales";
+import { fill, t, type Word } from "../locales";
 import Glyph from "./Glyph";
 
+export interface Choice {
+  id: string;
+  name: string;
+  icon?: string;
+}
+
+/// What the chip calls itself: lists by default, and projects for the filter by whole.
+export interface OnlyWords {
+  none: Word;
+  many: Word;
+  clear: Word;
+  drop?: Word;
+}
+
+const LISTS: OnlyWords = { none: "onlyIn", many: "listsAre", clear: "onlyClear" };
+
 interface Props {
-  lists: List[];
+  lists: Choice[];
   chosen: string[];
   onChange: (lists: string[]) => void;
+  words?: OnlyWords;
 }
 
 const WIDE = 224;
 
-export const said = (lists: List[], chosen: string[]): string => {
-  if (chosen.length === 0) return t("onlyIn");
+export const said = (lists: Choice[], chosen: string[], words: OnlyWords = LISTS): string => {
+  if (chosen.length === 0) return t(words.none);
   if (chosen.length === 1) {
-    return lists.find((one) => one.id === chosen[0])?.name ?? t("onlyIn");
+    return lists.find((one) => one.id === chosen[0])?.name ?? t(words.none);
   }
-  return fill("listsAre", String(chosen.length));
+  return fill(words.many, String(chosen.length));
 };
 
-export default function Only({ lists, chosen, onChange }: Props) {
+export default function Only({ lists, chosen, onChange, words = LISTS }: Props) {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number; room: number }>({
     left: 0,
@@ -98,11 +114,22 @@ export default function Only({ lists, chosen, onChange }: Props) {
           some ? "border-ink bg-ink text-bg" : "border-line text-faint hover:text-soft"
         }`}
       >
-        {said(lists, chosen)}
+        <span className="max-w-[16rem] truncate">{said(lists, chosen, words)}</span>
         <span aria-hidden="true" className="opacity-70">
           ▾
         </span>
       </button>
+      {some && words.drop && (
+        <button
+          type="button"
+          aria-label={t(words.drop)}
+          title={t(words.drop)}
+          onClick={() => onChange([])}
+          className="absolute -top-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-line bg-bg text-[9px] text-faint leading-none hover:text-ink"
+        >
+          ×
+        </button>
+      )}
 
       {open &&
         createPortal(
@@ -117,7 +144,7 @@ export default function Only({ lists, chosen, onChange }: Props) {
             }}
             className="fixed z-[70] flex flex-col rounded-[10px] border border-hair bg-bg p-1.5 shadow-lift"
           >
-            <legend className="sr-only">{t("onlyIn")}</legend>
+            <legend className="sr-only">{t(words.none)}</legend>
             <div className="scroller min-h-0 flex-1">
               {lists.map((list) => (
                 <label
@@ -142,7 +169,7 @@ export default function Only({ lists, chosen, onChange }: Props) {
                 onClick={() => onChange([])}
                 className="mt-1 w-full border-hair border-t px-2 pt-1.5 pb-0.5 text-left text-[11.5px] text-faint hover:text-ink"
               >
-                {t("onlyClear")}
+                {t(words.clear)}
               </button>
             )}
           </fieldset>,

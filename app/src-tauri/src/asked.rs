@@ -18,6 +18,8 @@ pub(crate) struct View {
     #[serde(default)]
     pub(crate) lists: Vec<String>,
     #[serde(default)]
+    pub(crate) wholes: Vec<String>,
+    #[serde(default)]
     pub(crate) tags: Vec<String>,
     #[serde(default)]
     pub(crate) tagged: bool,
@@ -184,6 +186,11 @@ impl View {
                 .into_iter()
                 .chain(self.lists)
                 .map(|id| id.parse().map_err(|_| Refusal::of("notAListId")))
+                .collect::<Result<_, _>>()?,
+            wholes: self
+                .wholes
+                .iter()
+                .map(|id| answers::parts::task_id(id))
                 .collect::<Result<_, _>>()?,
             tags: self
                 .tags
