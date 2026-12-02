@@ -235,21 +235,28 @@ Además de los de Tisty, puedes escribir los tuyos: un script que tu agente corr
    - los agentes.
 
    **Solo este equipo** viene marcado, y así el hook nace en la carpeta de tu equipo. Si lo desmarcas, nace en Global, que comparten todos tus equipos.
-3. **Crear** abre su página. El script va en el bloque de código, y cuándo corre lo dicen sus líneas `hook-`: `hook-event`, `hook-tools`, `hook-timeout` y `hook-agents`. Si una de esas líneas falta, se repite o no se entiende, el hook no se registra.
+3. **Crear** abre su página. **Editar** abre solo el script. La ficha dice cuándo corre, y **Cambiar**, a su lado, abre el mismo formulario para el momento, las herramientas, los segundos y los agentes. El nombre y el tipo de script no cambian. Si otra mano deja una línea `hook-` que falta, se repite o no se entiende, el hook no se registra.
 
 ### Registrar
 
 Un hook tuyo corre solo después de que lo registras.
 
-**Registrar**, bajo el hook, te muestra el script entero y los archivos que va a tocar: «Registrar guard.ps1 en este equipo». Con **Sí, registrar**:
+**Registrar** y **Verificar** están en la página del hook, en la fila «Este equipo». Cuando ya corre bien, queda solo **Verificar**. **Registrar** te muestra el script entero y los archivos que va a tocar: «Registrar guard.ps1 en este equipo». Con **Sí, registrar**:
 
 - Tisty guarda el script en este equipo, en su carpeta de datos;
 - en cada agente elegido pone una sola línea que lo llama, como `tisty run-hook --name guard.ps1 --agent codex`.
 
+En la barra lateral, un punto al lado de cada hook te dice cómo está:
+
+- **Verde**: está registrado donde corre.
+- **Amarillo**: falta registrarlo aquí o en una distro de WSL de este equipo.
+- **Rojo**: algo falló. Por ejemplo, cambió desde que lo registraste.
+- **Gris**: no corre aquí. Por ejemplo, es de otro equipo o la puerta de los agentes está cerrada.
+
 Lo que conviene saber:
 
 - **Es un sí por hook y por equipo.** **Aplicar aquí** nunca registra un hook, y en otro equipo se te pregunta de nuevo.
-- **Si su texto cambia**, deja de correr hasta que lo registres otra vez, en cada equipo. La fila dice «Cambió desde que lo registraste: no corre hasta que lo registres de nuevo».
+- **Si su texto cambia**, deja de correr hasta que lo registres otra vez, en cada equipo. Su página dice «Cambió desde que lo registraste: no corre hasta que lo registres de nuevo».
 - **Si lo eliminas o lo archivas**, Tisty lo saca de cada agente.
 - **Codex** lo corre solo después de que lo apruebes ahí: «Apruébalo en Codex con /hooks».
 
@@ -299,7 +306,7 @@ Con la puerta de los agentes cerrada, no corre ninguno.
 
 Tus hooks también pueden correr dentro de una distro de WSL, con su Linux.
 
-Bajo el hook, cada distro de este equipo tiene su propia fila, como «Ubuntu · WSL», con su **Registrar** y su **Verificar**:
+En la página del hook, cada distro de este equipo tiene su propia fila, como «Ubuntu · WSL», con su **Registrar** y su **Verificar**:
 
 - Es otro sí, aparte del de este equipo.
 - La fila aparece mientras el hook se pueda registrar aquí.
@@ -312,7 +319,7 @@ Cómo corre ahí:
 - **Mientras corre**, una copia queda en `~/.cache/tisty/hooks`, y se borra al terminar.
 - **El intérprete se busca en el PATH básico de la distro**, sin tu perfil ni las variables del agente. Por eso un `node` instalado con nvm no aparece. Si falta, deja pasar la llamada y lo dice.
 - **Necesita los programas de Windows encendidos en la distro** (`[interop] enabled`), igual que los hooks de Tisty, que llaman a `tisty.exe` por `/mnt/c`.
-- **Mirar la fila no pone en marcha la distro.** **Registrar** y **Verificar** sí.
+- **Abrir la página del hook no pone en marcha la distro.** **Registrar** y **Verificar** sí.
 - **Si cambias su texto**, deja de correr en la distro hasta que lo registres de nuevo ahí.
 - **Si lo eliminas o lo archivas**, Tisty lo saca de los agentes de la distro.
 

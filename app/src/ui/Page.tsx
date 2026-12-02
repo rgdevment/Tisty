@@ -32,7 +32,13 @@ type Props = Reaching & {
   readonly wide?: number;
   readonly zoom?: number;
   readonly onOutline?: (heads: Head[]) => void;
-  readonly onShown?: (page: Window | null, body?: string, undrawn?: boolean) => void;
+  /** `drawnWith` is the `draw` the shown page was drawn with, so the page can tell an older drawing from the one asked for. */
+  readonly onShown?: (
+    page: Window | null,
+    body?: string,
+    undrawn?: boolean,
+    drawnWith?: (body: string) => Promise<string>,
+  ) => void;
   readonly sheet?: Sheet;
   readonly design?: Design;
   readonly again?: string;
@@ -50,6 +56,7 @@ type Drawn = {
   mends: Promise<readonly Mend[]>;
   tried: number;
   why: string | null;
+  by: ((body: string) => Promise<string>) | undefined;
 };
 
 const drawnBy = (props: Readonly<Props>, asked: readonly CardAsked[]) =>
@@ -157,7 +164,7 @@ function Drawing(props: Readonly<Props>) {
       if (!live) return;
       turns.current += 1;
       undrawn.current = why !== null;
-      setDrawing({ html, turn: turns.current, body, mends, tried, why });
+      setDrawing({ html, turn: turns.current, body, mends, tried, why, by: draw });
     };
     const mends: Promise<readonly Mend[]> = reach.current.onMend
       ? mendsIn(body)
@@ -185,7 +192,7 @@ function Drawing(props: Readonly<Props>) {
 
   useEffect(() => () => reach.current.onShown?.(null), []);
 
-  const ready = ({ turn, body: said, mends, why }: Drawn, frame: HTMLIFrameElement) => {
+  const ready = ({ turn, body: said, mends, why, by }: Drawn, frame: HTMLIFrameElement) => {
     held.current = frame;
     showing.current = turn;
     setSeen(true);
@@ -197,7 +204,7 @@ function Drawing(props: Readonly<Props>) {
         if (showing.current === turn) lay();
       })
       .catch(() => {});
-    reach.current.onShown?.(frame.contentWindow, said, why !== null);
+    reach.current.onShown?.(frame.contentWindow, said, why !== null, by);
   };
 
   const current = <K extends keyof Reaching>(asked: K): Reaching[K] | undefined =>

@@ -171,6 +171,12 @@ describe("what the agent file panel says", () => {
     expect(syncs({ here: "away" })).toBe("No");
   });
 
+  it("leaves a hook's state to its card, which tells it per computer and per distro", () => {
+    expect(
+      rows(agent([], { kind: "hook", here: "hookRegistered" })).has("Syncs on this computer"),
+    ).toBe(false);
+  });
+
   it("still syncs the approved text while an agent's proposal waits, and says so", () => {
     const proposal = {
       print: "q1",

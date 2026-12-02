@@ -187,7 +187,7 @@ export function HereNote({
   );
 }
 
-function Link({ label, onClick }: { label: string; onClick: () => void }) {
+export function Link({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" className="text-accent hover:underline" onClick={onClick}>
       {label}
@@ -215,6 +215,40 @@ interface Turning {
   readonly onTurn?: (place: Place) => boolean;
   readonly turn?: (place: Place) => void;
   readonly onWhom?: (toAll: boolean) => void;
+  readonly onWhen?: () => void;
+}
+
+/** A fact with its quiet links beside the value, and what went wrong with them under it. */
+export function LinkedFact({
+  label,
+  value,
+  note,
+  children,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-hair py-1.5 last:border-b-0">
+      <dt className="shrink-0 text-soft">{label}</dt>
+      <dd className="m-0 flex min-w-0 flex-wrap items-baseline justify-end gap-x-2 text-right text-ink">
+        <span>{value}</span>
+        {children}
+        {note && <span className="basis-full text-urgent">{note}</span>}
+      </dd>
+    </div>
+  );
+}
+
+// When a hook runs, with a quiet way to change it beside: its script is edited apart.
+function WhenFact({ row, onWhen }: { row: { label: string; value: string }; onWhen?: () => void }) {
+  return (
+    <LinkedFact label={row.label} value={row.value}>
+      {onWhen && <Link label={t("agentHookRunsChange")} onClick={onWhen} />}
+    </LinkedFact>
+  );
 }
 
 function WhomFact({
@@ -225,20 +259,16 @@ function WhomFact({
   onWhom?: (toAll: boolean) => void;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-hair py-1.5 last:border-b-0">
-      <dt className="shrink-0 text-soft">{row.label}</dt>
-      <dd className="m-0 flex min-w-0 flex-wrap items-baseline justify-end gap-x-2 text-right text-ink">
-        <span>{row.value}</span>
-        {onWhom && (
-          <>
-            <Link label={t("skillChangeWhom")} onClick={() => onWhom(false)} />
-            {row.level !== "global" && (
-              <Link label={t("skillGiveAll")} onClick={() => onWhom(true)} />
-            )}
-          </>
-        )}
-      </dd>
-    </div>
+    <LinkedFact label={row.label} value={row.value}>
+      {onWhom && (
+        <>
+          <Link label={t("skillChangeWhom")} onClick={() => onWhom(false)} />
+          {row.level !== "global" && (
+            <Link label={t("skillGiveAll")} onClick={() => onWhom(true)} />
+          )}
+        </>
+      )}
+    </LinkedFact>
   );
 }
 
@@ -341,7 +371,7 @@ function Fact({
   onEarlier?: () => void;
   onError: (e: unknown) => void;
 }) {
-  if (row.kind === "copy" || row.kind === "whom") return null;
+  if (row.kind === "copy" || row.kind === "whom" || row.kind === "when") return null;
   if (row.kind === "raw")
     return (
       <pre className="m-0 whitespace-pre-wrap break-words border-b border-hair py-1.5 font-mono text-[11.5px] text-soft last:border-b-0">
@@ -391,6 +421,7 @@ const keyOf = (row: FactRow): string => {
   if (row.kind === "raw") return "raw";
   if (row.kind === "copy") return `copy:${row.place.at}`;
   if (row.kind === "whom") return "whom";
+  if (row.kind === "when") return "when";
   if (row.kind === "path") return `path:${row.at}`;
   if (row.kind === "backups") return `backups:${row.place.at}`;
   return `${row.kind}:${row.label}`;
@@ -413,6 +444,7 @@ export function AgentFacts({
   onTurn,
   turn,
   onWhom,
+  onWhen,
   children,
 }: Facts) {
   return (
@@ -423,6 +455,8 @@ export function AgentFacts({
       {agentRows(doc, body).map((row) =>
         row.kind === "whom" ? (
           <WhomFact key={keyOf(row)} row={row} onWhom={onWhom} />
+        ) : row.kind === "when" ? (
+          <WhenFact key={keyOf(row)} row={row} onWhen={onWhen} />
         ) : row.kind === "copy" ? (
           <CopyFact
             key={keyOf(row)}

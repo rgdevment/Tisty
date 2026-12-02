@@ -1,0 +1,94 @@
+import { useId } from "react";
+import { EVENT_WORD, TOOLS_WORD } from "../hookWords";
+import { t } from "../locales";
+import {
+  HOOK_AGENTS,
+  HOOK_EVENTS,
+  HOOK_TIMEOUT_AT_MOST,
+  HOOK_TOOLS,
+  type HookEvent,
+  type HookTools,
+  type HookTrigger,
+  onTools,
+} from "../userHooks";
+
+export const hookField = "w-full rounded-md border border-line bg-bg px-2 py-1 text-[13px]";
+export const hookLabel = "mt-3 block text-[12.5px] font-medium";
+
+/// When a hook runs, asked the same way for a new hook and for one already written.
+export default function HookTriggerFields({
+  trigger,
+  onChange,
+}: Readonly<{ trigger: HookTrigger; onChange: (next: HookTrigger) => void }>) {
+  const ids = useId();
+  const set = (part: Partial<HookTrigger>) => onChange({ ...trigger, ...part });
+  const flip = (id: string) =>
+    set({
+      agents: trigger.agents.includes(id)
+        ? trigger.agents.filter((one) => one !== id)
+        : [...trigger.agents, id],
+    });
+  return (
+    <>
+      <label htmlFor={`${ids}-when`} className={hookLabel}>
+        {t("agentHookWhen")}
+      </label>
+      <select
+        id={`${ids}-when`}
+        value={trigger.event}
+        onChange={(e) => set({ event: e.target.value as HookEvent })}
+        className={hookField}
+      >
+        {HOOK_EVENTS.map((one) => (
+          <option key={one} value={one}>
+            {t(EVENT_WORD[one])}
+          </option>
+        ))}
+      </select>
+      {onTools(trigger.event) && (
+        <>
+          <label htmlFor={`${ids}-tools`} className={hookLabel}>
+            {t("agentHookTools")}
+          </label>
+          <select
+            id={`${ids}-tools`}
+            value={trigger.tools}
+            onChange={(e) => set({ tools: e.target.value as HookTools })}
+            className={hookField}
+          >
+            {HOOK_TOOLS.map((one) => (
+              <option key={one} value={one}>
+                {t(TOOLS_WORD[one])}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
+      <label htmlFor={`${ids}-timeout`} className={hookLabel}>
+        {t("agentHookTimeout")}
+      </label>
+      <input
+        id={`${ids}-timeout`}
+        type="number"
+        min={1}
+        max={HOOK_TIMEOUT_AT_MOST}
+        value={trigger.timeout}
+        onChange={(e) => set({ timeout: Number(e.target.value) })}
+        className={hookField}
+      />
+      <fieldset className="mt-3">
+        <legend className="text-[12.5px] font-medium">{t("agentHookAgents")}</legend>
+        {HOOK_AGENTS.map(([id, name]) => (
+          <label key={id} className="mt-1 flex items-center gap-2 text-[13px]">
+            <input
+              type="checkbox"
+              checked={trigger.agents.includes(id)}
+              onChange={() => flip(id)}
+            />
+            {name}
+          </label>
+        ))}
+      </fieldset>
+    </>
+  );
+}

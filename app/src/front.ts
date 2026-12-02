@@ -54,6 +54,10 @@ const withProperty = (body: string, key: string, value: string | null): string =
   return lead + made.split("\n").join(line);
 };
 
+/** A front matter line set, or taken out with `null`, leaving every other line as it was written. */
+export const withField = (body: string, key: string, value: string | null): string =>
+  withProperty(body, key, value);
+
 export const withPaper = (body: string, paper: Paper): string =>
   withProperty(body, "paper", paper === "a4" ? null : paper);
 

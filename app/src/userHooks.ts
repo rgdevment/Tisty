@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { valuesIn, withField } from "./front";
 import type { Shadow } from "./wiredHooks";
 
 export type HookEvent = "start" | "prompt" | "before-tool" | "after-tool" | "stop";
@@ -78,6 +79,50 @@ export interface Tried {
   readonly tookMs: number;
   readonly missing: string | null;
 }
+
+export const HOOK_TIMEOUT = 10;
+export const HOOK_TIMEOUT_AT_MOST = 600;
+
+/** When a hook runs: what its `hook-` lines say, and what the new-hook ask and the hook's page set. */
+export interface HookTrigger {
+  readonly event: HookEvent;
+  readonly tools: HookTools;
+  readonly timeout: number;
+  readonly agents: readonly string[];
+}
+
+// A whole number of seconds, and at least one agent the form can show: the core reads nothing else.
+export const triggerFits = (trigger: HookTrigger): boolean =>
+  trigger.agents.some((id) => HOOK_AGENTS.some(([known]) => known === id)) &&
+  Number.isInteger(trigger.timeout) &&
+  trigger.timeout >= 1 &&
+  trigger.timeout <= HOOK_TIMEOUT_AT_MOST;
+
+const firstIn = (body: string, key: string): string | undefined => valuesIn(body, key)?.[0]?.trim();
+
+/** A hook's moment as its `hook-` lines say; a line it cannot read falls back to the new-hook defaults. */
+export const triggerIn = (body: string): HookTrigger => {
+  const event = HOOK_EVENTS.find((one) => one === firstIn(body, "hook-event")) ?? "before-tool";
+  const tools = HOOK_TOOLS.find((one) => one === firstIn(body, "hook-tools")) ?? "any";
+  const timeout = Number(firstIn(body, "hook-timeout"));
+  return {
+    event,
+    tools,
+    timeout: Number.isInteger(timeout) && timeout > 0 ? timeout : HOOK_TIMEOUT,
+    agents: (valuesIn(body, "hook-agents") ?? []).map((one) => one.trim()).filter(Boolean),
+  };
+};
+
+/** The hook's `hook-` lines rewritten to `trigger`; its card line, its title and its script stay as they are. */
+export const withTrigger = (body: string, trigger: HookTrigger): string =>
+  (
+    [
+      ["hook-event", trigger.event],
+      ["hook-tools", onTools(trigger.event) ? trigger.tools : "any"],
+      ["hook-timeout", String(trigger.timeout)],
+      ["hook-agents", `[${trigger.agents.join(", ")}]`],
+    ] as const
+  ).reduce((now, [key, value]) => withField(now, key, value), body);
 
 export interface NewHook {
   readonly name: string;

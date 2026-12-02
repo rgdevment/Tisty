@@ -23,7 +23,7 @@ interface Props {
   sections: Sections;
   depth: number;
   step: number;
-  paper: (doc: Filed, depth: number) => ReactNode;
+  paper: (doc: Filed, depth: number, trail?: ReactNode) => ReactNode;
   skill: (group: SkillGroup, depth: number) => ReactNode;
   rowOf: RowOf;
   tistySkills: boolean;
@@ -220,13 +220,7 @@ export default function AgentGroupRows({
             )
           }
         >
-          <UserHookRows
-            hooks={groups.hooks}
-            depth={inner}
-            step={step}
-            paper={paper}
-            rowOf={rowOf}
-          />
+          <UserHookRows hooks={groups.hooks} depth={inner} paper={paper} />
         </TreeSection>
       )}
       {(tistySkills || tistyHooks) && (

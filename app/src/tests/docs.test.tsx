@@ -40,6 +40,7 @@ const store = vi.hoisted(() => ({
   viewed: [] as Record<string, unknown>[],
   captured: [] as Record<string, unknown>[],
   agent: null as unknown,
+  hookLook: null as unknown,
 }));
 
 vi.mock("../desk", async (real) => ({
@@ -127,6 +128,10 @@ vi.mock("@tauri-apps/api/core", async () => ({
           return Promise.resolve({ id: "01T", title: "Comprar pan", status: "open" });
         case "agent_doc":
           return Promise.resolve(store.agent);
+        case "agent_hook_look":
+          return Promise.resolve(store.hookLook);
+        case "agent_hook_look_wsl":
+          return Promise.resolve([]);
         case "doc_merge":
           if (args?.prefer === "mine") {
             if (store.barred) return Promise.reject({ code: store.barred });
@@ -1585,6 +1590,146 @@ describe("an agent's document", () => {
     await waitFor(() => expect(store.writes.length).toBeGreaterThan(0), { timeout: 3000 });
     const last = store.writes[store.writes.length - 1];
     expect(last?.body).toBe("---\nagent: claude/rule/CLAUDE.md\n---\n# Reglas\n\nSé muy breve.\n");
+  });
+
+  describe("a hook", () => {
+    const front =
+      "---\nagent: global/hook/guardian.sh\ntitle: guardian.sh\nhook-event: before-tool\nhook-tools: shell\nhook-timeout: 10\nhook-agents: [claude-code]\n---\n";
+    const script = "```sh\n#!/bin/sh\nexit 0\n```\n";
+
+    beforeEach(() => {
+      store.bodies = { "a3f1-0009": `${front}${script}` };
+      store.agent = {
+        ...(store.agent as object),
+        kind: "hook",
+        level: "global",
+        named: "Global",
+        name: "guardian.sh",
+        label: "guardian.sh",
+        code: true,
+        here: "hookWaiting",
+      };
+      store.hookLook = null;
+    });
+
+    const opened = () =>
+      render(
+        <Docs
+          open="a3f1-0009"
+          known={agentKnown}
+          folders={folders as never}
+          onKept={vi.fn()}
+          onError={vi.fn()}
+        />,
+      );
+
+    it("edits its script alone, so pasting over all of it leaves its lines above whole", async () => {
+      opened();
+      await userEvent.click(await screen.findByRole("button", { name: "Edit" }, { timeout: 3000 }));
+      const editor = (await screen.findByLabelText("editor")) as HTMLTextAreaElement;
+      expect(editor.value).toBe(script);
+      const pasted = "---\nagent: global/hook/other.sh\nhook-event: stop\n---\necho hi\n";
+      fireEvent.change(editor, { target: { value: pasted } });
+      await waitFor(() => expect(store.writes.length).toBeGreaterThan(0), { timeout: 3000 });
+      expect(store.writes[store.writes.length - 1]?.body).toBe(`${front}${pasted}`);
+      fireEvent.change(editor, { target: { value: "" } });
+      await waitFor(() => expect(store.writes[store.writes.length - 1]?.body).toBe(front), {
+        timeout: 3000,
+      });
+    });
+
+    it("changes when it runs in its own form, leaving its card line, title and script as they were", async () => {
+      opened();
+      const facts = await screen.findByLabelText("Agent file", {}, { timeout: 3000 });
+      expect(facts.textContent).toContain(
+        "RunsBefore a tool · Terminal · 10 s at most · Claude Code",
+      );
+      expect(facts.textContent).not.toContain("No agent here");
+      expect(screen.queryByRole("button", { name: "When it runs" })).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Change" }));
+      fireEvent.change(screen.getByLabelText("When"), { target: { value: "stop" } });
+      fireEvent.change(screen.getByLabelText("Seconds at most"), { target: { value: "30" } });
+      fireEvent.click(screen.getByLabelText("Codex"));
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(store.writes.length).toBeGreaterThan(0), { timeout: 3000 });
+      expect(store.writes[store.writes.length - 1]?.body).toBe(
+        `---\nagent: global/hook/guardian.sh\ntitle: guardian.sh\nhook-event: stop\nhook-tools: any\nhook-timeout: 30\nhook-agents: [claude-code, codex]\n---\n${script}`,
+      );
+    });
+
+    const seen = (more: Record<string, unknown> = {}) => ({
+      file: "a3f1-0009",
+      name: "guardian.sh",
+      script: "#!/bin/sh\nexit 0\n",
+      event: "before-tool",
+      tools: "shell",
+      timeout: 10,
+      agents: ["claude-code"],
+      print: "p1",
+      state: "registered",
+      door: true,
+      kept: true,
+      here: [],
+      distros: [],
+      ...more,
+    });
+
+    const factsOf = async (here: string) => {
+      store.agent = { ...(store.agent as object), here, rivals: [] };
+      store.hookLook = seen({ state: "elsewhere" });
+      opened();
+      const facts = await screen.findByLabelText("Agent file", {}, { timeout: 3000 });
+      await waitFor(() => expect(facts.textContent).toContain("This computer"));
+      await new Promise((done) => setTimeout(done, 50));
+      return facts;
+    };
+
+    it("offers no Register or Verify on another computer's hook, and says it as before", async () => {
+      const facts = await factsOf("otherComputer");
+      expect(facts.textContent).toContain("This computerNo: another computer's");
+      expect(within(facts).queryByRole("button", { name: "Register" })).toBeNull();
+      expect(within(facts).queryByRole("button", { name: "Verify" })).toBeNull();
+    });
+
+    it("offers Register and Verify on a locked hook, since registering leaves its text alone", async () => {
+      store.hookLook = seen({ state: "waiting" });
+      render(
+        <Docs
+          open="a3f1-0009"
+          known={[{ ...agentKnown[0], locked: true }]}
+          folders={folders as never}
+          onKept={vi.fn()}
+          onError={vi.fn()}
+        />,
+      );
+      const facts = await screen.findByLabelText("Agent file", {}, { timeout: 3000 });
+      await waitFor(() =>
+        expect(within(facts).getByRole("button", { name: "Register" })).toBeTruthy(),
+      );
+      expect(within(facts).getByRole("button", { name: "Verify" })).toBeTruthy();
+      expect(within(facts).queryByRole("button", { name: "Change" })).toBeNull();
+    });
+
+    it("keeps the words of a hook whose folder and text say different computers", async () => {
+      const facts = await factsOf("apart");
+      expect(facts.textContent).toContain(
+        "This computerNo: its folder and its text say different computers",
+      );
+      expect(facts.textContent).not.toContain("For another computer");
+    });
+
+    it("says on its card where it is registered, with Verify beside, and Register asks first", async () => {
+      store.hookLook = seen({ distros: [{ name: "Ubuntu-26.04", state: "waiting" }] });
+      opened();
+      const facts = await screen.findByLabelText("Agent file", {}, { timeout: 3000 });
+      await waitFor(() => expect(facts.textContent).toContain("This computerRegistered"));
+      expect(facts.textContent).toContain("Ubuntu-26.04 · WSLNot registered there");
+      expect(facts.textContent).not.toContain("Syncs on this computer");
+      expect(within(facts).getAllByRole("button", { name: "Verify" })).toHaveLength(2);
+      await userEvent.click(within(facts).getByRole("button", { name: "Register" }));
+      expect(await screen.findByText("Register guardian.sh in Ubuntu-26.04 · WSL")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Yes, register" })).toBeTruthy();
+    });
   });
 
   it("draws a document with an agent line outside Agents as any other, even while it is asked about", async () => {

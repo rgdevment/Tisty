@@ -1,7 +1,9 @@
 import { type AgentDoc, extensionOf, type Place } from "../agentDocs";
 import { stamped, weigh } from "../format";
 import { valuesIn } from "../front";
+import { triggerSaid } from "../hookWords";
 import { fill, t } from "../locales";
+import { triggerIn } from "../userHooks";
 
 export type Tone = "amber" | "red";
 
@@ -17,6 +19,7 @@ export type FactRow =
       readonly level: string;
     }
   | { readonly kind: "own"; readonly label: string; readonly value: string }
+  | { readonly kind: "when"; readonly label: string; readonly value: string }
   | { readonly kind: "raw"; readonly value: string };
 
 // Codex reads AGENTS.md only up to this many bytes and leaves the rest unread.
@@ -55,7 +58,7 @@ const NOT_HERE = {
   newer: "agentFileSyncsNewer",
 } as const;
 
-const syncsOf = (doc: AgentDoc): string => {
+export const syncsOf = (doc: AgentDoc): string => {
   const said = standsOf(doc);
   return doc.proposal ? fill("agentFileSyncsProposal", said) : said;
 };
@@ -191,6 +194,15 @@ export const agentRows = (doc: AgentDoc, body: string): FactRow[] => {
     doc.kind === "skill"
       ? skillRows(doc)
       : [
+          ...(doc.kind === "hook"
+            ? [
+                {
+                  kind: "when" as const,
+                  label: t("agentHookRuns"),
+                  value: triggerSaid(triggerIn(body)),
+                },
+              ]
+            : []),
           ...(doc.missed.length > 0
             ? [
                 {
@@ -201,14 +213,18 @@ export const agentRows = (doc: AgentDoc, body: string): FactRow[] => {
                 },
               ]
             : []),
-          said("agentFileReads", readersOf(doc.places).join(", ") || t("agentFileNobody")),
+          // A hook is not read but run, by the agents its own row names.
+          ...(doc.kind === "hook"
+            ? []
+            : [said("agentFileReads", readersOf(doc.places).join(", ") || t("agentFileNobody"))]),
           ...eachPlace(doc),
         ];
   return [
     ...where,
     said("agentFileFormat", formatOf(doc, body)),
     ...(wrote ? [said("agentFileWrote", stamped(wrote))] : []),
-    said("agentFileSyncs", syncsOf(doc)),
+    // A hook's card tells it per computer and per WSL distro, with its Register and Verify beside.
+    ...(doc.kind === "hook" ? [] : [said("agentFileSyncs", syncsOf(doc))]),
     ...ownRows(doc),
   ];
 };

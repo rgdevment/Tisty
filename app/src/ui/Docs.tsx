@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { freshFence } from "tisty-diagrams/read";
 import type { Design } from "tisty-editor/read";
 import { acrossOf, type Head, laidIn, sheetFor, writtenAcrossOf } from "tisty-editor/read";
-import { agentHead, kindIn } from "../agentDocs";
+import { agentHead } from "../agentDocs";
 import { frontsFor } from "../agentFronts";
 import { agentsTree } from "../agentsSync";
 import {
@@ -683,7 +683,8 @@ export default function Docs({
   useLayoutEffect(() => onRoom?.(need), [need, onRoom]);
   const [markdownOf, setMarkdownOf] = useState<string | null>(null);
   const plain = agent.writing;
-  const head = plain && kindIn(body) !== "hook" ? agentHead(body) : "";
+  // A hook's `hook-` lines decide when and where it runs, so they stay out of reach like any card's.
+  const head = plain ? agentHead(body) : "";
   const frontsOf = agent.doc ? frontsFor(agent.doc) : [];
   const viewing: Viewing =
     agentShown || plain
@@ -1027,6 +1028,7 @@ export default function Docs({
                           shelf={shelf}
                           body={body}
                           onEarlier={past.show}
+                          onRewrite={wrote}
                         />
                       </>
                     ) : (
