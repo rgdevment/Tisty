@@ -353,6 +353,18 @@ open it, and CI refuses a change to it. Nothing has been shared for real yet, so
 the major version stays at 1 and CI refuses another; the first real share ends
 that check. For every new version, Folio deploys first and Tisty after it.
 
+## Code of Conduct
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Security
 
 Do not open a public issue for a vulnerability. See [SECURITY.md](SECURITY.md).
+
+## Questions?
+
+- **[Issues](https://github.com/rgdevment/Tisty/issues/new/choose)** — For
+  questions, ideas and bugs alike; the project keeps no Discussions.
+- **Email** — <rgdevment@tisty.app> for sensitive matters.
+
+There are no stupid questions. If you have doubts, ask. We're here to help.

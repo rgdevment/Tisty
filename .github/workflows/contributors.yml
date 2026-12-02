@@ -38,12 +38,14 @@ jobs:
           WELCOME: >-
             Thanks for your first pull request to Tisty! The checks wait for a maintainer to start
             them, on this pull request and on every push to it, so they may show as waiting for a
-            while. If it changes `.github/`, `scripts/`, `app/scripts/` or a `package.json`, a
-            maintainer also reads those files and labels it `ci: read`. The SonarCloud check shows as
-            passed on a pull request from a fork, because the analysis runs on main once the change
-            is merged. Meanwhile,
+            while. If it changes `.github/`, `scripts/`, `app/scripts/`, a `package.json` or a
+            `package-lock.json`, a maintainer also reads those files and labels it `ci: read`. The
+            SonarCloud check shows as passed on a pull request from a fork, because the analysis
+            runs on main once the change is merged. Meanwhile, please make sure every commit shows
+            as **Verified** and leave **Allow edits by maintainers** ticked in the sidebar so a
+            maintainer can add a test or minor fix on top without rewriting your history.
             [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md) lists what
-            CI runs and how to run it on your machine, and the CLA check asks you to sign.
+            CI runs and how to run it on your machine, and the CLA check asks you to sign once.
         run: |
           set -euo pipefail
           opened=$(gh api --paginate "repos/$GH_REPO/pulls?state=all&per_page=100" \
