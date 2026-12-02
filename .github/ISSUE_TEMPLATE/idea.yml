@@ -1,6 +1,6 @@
 name: "💡 Idea"
 description: Something Tisty could do, or do better.
-labels: ["enhancement"]
+labels: ["idea"]
 body:
   - type: markdown
     attributes:
