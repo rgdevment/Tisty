@@ -1,0 +1,5 @@
+---
+source: crates/tisty-cli/src/mcp/outside_test.rs
+expression: HAND_IT_OVER
+---
+it reads as work for another session, so `task_create` it with `for: "agent"`, what it says as its description and its steps, or `task_note` it on the task it is about

@@ -4,6 +4,8 @@ use tisty_core::agents::{Told, guarded_folders, told_here};
 
 const PROSE: [&str; 6] = ["md", "markdown", "txt", "rst", "adoc", "org"];
 const BARE: [&str; 6] = ["handoff", "notes", "todo", "plan", "prompt", "brief"];
+const PROSE_WHEN_HANDED_OVER: [&str; 3] = ["html", "htm", "csv"];
+const HANDED_OVER: [&str; 3] = ["handoff", "brief", "prompt"];
 const READ_BY_PROGRAMS: [&str; 9] = [
     "agents.md",
     "claude.md",
@@ -135,6 +137,16 @@ impl Here {
         Some((self.filled(said)?, cwd))
     }
 
+    pub fn is_folder_in_shell(&self, said: &str, cwd: &str) -> bool {
+        let homed = HOMES.iter().any(|one| said.eq_ignore_ascii_case(one));
+        homed
+            || said.ends_with(['/', '\\'])
+            || self
+                .in_shell(said, cwd)
+                .and_then(|(said, cwd)| placed(&said, &cwd))
+                .is_some_and(|at| at.is_dir())
+    }
+
     pub fn at(&self, said: &str, cwd: &str) -> Option<PathBuf> {
         placed(&self.filled(said)?, cwd)
     }
@@ -235,10 +247,22 @@ fn is_prose(at: &Path) -> bool {
             .iter()
             .any(|one| name.starts_with(one));
     let prose = match at.extension().map(lower) {
+        Some(extension) if PROSE_WHEN_HANDED_OVER.contains(&extension.as_str()) => {
+            is_handed_over(at)
+        }
         Some(extension) => PROSE.contains(&extension.as_str()),
         None => BARE.contains(&name.as_str()),
     };
     prose && !for_programs
+}
+
+pub fn is_handed_over(at: &Path) -> bool {
+    let Some(stem) = at.file_stem().map(|it| it.to_string_lossy().to_lowercase()) else {
+        return false;
+    };
+    stem.split(|it: char| !it.is_alphabetic())
+        .map(|word| word.strip_suffix('s').unwrap_or(word))
+        .any(|word| HANDED_OVER.contains(&word))
 }
 
 fn prose_at(said: &str, cwd: &str) -> Option<PathBuf> {

@@ -57,15 +57,26 @@ impl Cache {
     }
 }
 
+fn stop(text: &'static str) -> Option<Asked> {
+    Some(Asked::Stopped(text))
+}
+
+fn stopped(said: Option<Asked>) -> Option<&'static str> {
+    match said {
+        Some(Asked::Stopped(text)) => Some(text),
+        _ => None,
+    }
+}
+
 fn ask_file(session: &Session, name: &str, at: i128) -> Option<&'static str> {
-    asked(
+    stopped(asked(
         session,
         &here(),
         &writing(&folder(name).join("a.md")),
         Some("Write"),
         Writer::Known(""),
         at,
-    )
+    ))
 }
 
 #[test]
@@ -83,7 +94,7 @@ fn the_first_file_in_a_folder_asks_and_leaves_its_mark_and_the_same_call_again_d
             Writer::Known(""),
             7
         ),
-        Some(FILE_LEFT_OUTSIDE)
+        stop(FILE_LEFT_OUTSIDE)
     );
     assert_eq!(session.marks().asked, Some(7));
     assert_eq!(
@@ -197,11 +208,11 @@ fn a_card_the_agent_started_on_its_own_asks_once_a_session() {
         3,
     );
 
-    assert_eq!(first, Some(CARD_LEFT_OUTSIDE));
+    assert_eq!(first, stop(CARD_LEFT_OUTSIDE));
     assert_eq!(session.marks().asked, Some(1));
     assert_eq!(again, None);
     assert_eq!(session.marks().asked, Some(1));
-    assert_eq!(other, Some(CARD_LEFT_OUTSIDE));
+    assert_eq!(other, stop(CARD_LEFT_OUTSIDE));
 }
 
 #[test]
@@ -257,7 +268,7 @@ fn a_command_that_writes_a_text_file_outside_asks_with_its_own_words() {
 
     let said = asked(&session, &here(), &call, Some("Bash"), Writer::Known(""), 1);
 
-    assert_eq!(said, Some(COMMAND_LEAVES_OUTSIDE));
+    assert_eq!(said, stop(COMMAND_LEAVES_OUTSIDE));
     assert_eq!(
         asked(&session, &here(), &call, Some("Bash"), Writer::Known(""), 2),
         None
@@ -274,7 +285,7 @@ fn a_command_with_no_tool_named_asks_too() {
 
     assert_eq!(
         asked(&session, &here(), &call, None, Writer::Known(""), 1),
-        Some(COMMAND_LEAVES_OUTSIDE)
+        stop(COMMAND_LEAVES_OUTSIDE)
     );
 }
 
@@ -317,7 +328,7 @@ fn a_relative_path_in_a_command_is_placed_from_where_it_runs() {
             Writer::Known(""),
             1
         ),
-        Some(COMMAND_LEAVES_OUTSIDE)
+        stop(COMMAND_LEAVES_OUTSIDE)
     );
 
     let session = cache.session("s2");
@@ -363,7 +374,7 @@ fn a_relative_path_after_a_move_cannot_be_placed_but_an_absolute_one_can() {
             Writer::Known(""),
             2
         ),
-        Some(COMMAND_LEAVES_OUTSIDE)
+        stop(COMMAND_LEAVES_OUTSIDE)
     );
 
     let home = running("cd /somewhere && echo y > ~/Notes/a.md", &cwd);
@@ -376,7 +387,7 @@ fn a_relative_path_after_a_move_cannot_be_placed_but_an_absolute_one_can() {
             Writer::Known(""),
             3
         ),
-        Some(COMMAND_LEAVES_OUTSIDE)
+        stop(COMMAND_LEAVES_OUTSIDE)
     );
 }
 
@@ -515,20 +526,20 @@ fn a_card_asked_about_before_the_session_wrote_is_not_asked_again_after_it_does(
         3,
     );
 
-    assert_eq!(first, Some(CARD_LEFT_OUTSIDE));
+    assert_eq!(first, stop(CARD_LEFT_OUTSIDE));
     assert_eq!(later, None);
     assert_eq!(session.marks().asked, Some(1));
 }
 
 fn ask_by(session: &Session, name: &str, by: &str, at: i128) -> Option<&'static str> {
-    asked(
+    stopped(asked(
         session,
         &here(),
         &writing(&folder(name).join("a.md")),
         Some("Write"),
         Writer::Known(by),
         at,
-    )
+    ))
 }
 
 #[test]
@@ -604,8 +615,8 @@ fn a_subagent_asked_about_a_command_is_told_in_the_words_for_an_agent() {
         1,
     );
 
-    assert_eq!(helper, Some(COMMAND_LEAVES_OUTSIDE_FOR_AN_AGENT));
-    assert_eq!(main, Some(COMMAND_LEAVES_OUTSIDE));
+    assert_eq!(helper, stop(COMMAND_LEAVES_OUTSIDE_FOR_AN_AGENT));
+    assert_eq!(main, stop(COMMAND_LEAVES_OUTSIDE));
 }
 
 #[test]
@@ -618,7 +629,7 @@ fn a_card_asks_once_whoever_makes_it() {
     let first = asked(&session, &here(), &call, tool, Writer::Known("agent-a"), 1);
     let again = asked(&session, &here(), &call, tool, Writer::Known(""), 2);
 
-    assert_eq!(first, Some(CARD_LEFT_OUTSIDE));
+    assert_eq!(first, stop(CARD_LEFT_OUTSIDE));
     assert_eq!(again, None);
 }
 
@@ -672,7 +683,7 @@ fn a_command_writing_two_files_outside_records_both_on_a_repeat() {
 
     assert_eq!(
         asked(&session, &here(), &call, Some("Bash"), Writer::Known(""), 1),
-        Some(COMMAND_LEAVES_OUTSIDE)
+        stop(COMMAND_LEAVES_OUTSIDE)
     );
     assert!(session.left_files().is_empty());
     assert_eq!(
@@ -704,14 +715,14 @@ fn a_file_that_would_not_ask_is_never_recorded() {
 }
 
 fn ask_unseen(session: &Session, folder_name: &str, file: &str, at: i128) -> Option<&'static str> {
-    asked(
+    stopped(asked(
         session,
         &here(),
         &writing(&folder(folder_name).join(file)),
         Some("Write"),
         Writer::Unseen,
         at,
-    )
+    ))
 }
 
 #[test]
@@ -766,7 +777,7 @@ fn an_unseen_writer_is_told_in_the_words_for_the_main_agent() {
         1,
     );
 
-    assert_eq!(said, Some(COMMAND_LEAVES_OUTSIDE));
+    assert_eq!(said, stop(COMMAND_LEAVES_OUTSIDE));
 }
 
 #[test]
@@ -779,7 +790,7 @@ fn one_ask_of_an_unseen_writer_claims_every_file_of_the_command() {
     let call = running(&command, "");
     let again = |at| asked(&session, &here(), &call, Some("Bash"), Writer::Unseen, at);
 
-    assert_eq!(again(1), Some(COMMAND_LEAVES_OUTSIDE));
+    assert_eq!(again(1), stop(COMMAND_LEAVES_OUTSIDE));
     assert!(session.left_files().is_empty());
     assert_eq!(again(2), None);
 
@@ -801,7 +812,7 @@ fn a_command_with_one_new_file_among_claimed_ones_asks_for_the_unseen_writer() {
 
     let said = asked(&session, &here(), &call, Some("Bash"), Writer::Unseen, 2);
 
-    assert_eq!(said, Some(COMMAND_LEAVES_OUTSIDE));
+    assert_eq!(said, stop(COMMAND_LEAVES_OUTSIDE));
 }
 
 #[test]
@@ -844,7 +855,7 @@ fn a_known_writer_is_still_asked_once_per_folder_not_per_file() {
     };
 
     assert!(ask("a.md", 1).is_some());
-    assert_eq!(ask("b.md", 2), None);
+    assert!(matches!(ask("b.md", 2), Some(Asked::Told(_))));
     assert_eq!(session.left_files(), vec![folder("Documents").join("b.md")]);
 }
 
@@ -870,8 +881,8 @@ fn a_known_subagent_is_told_in_the_words_for_an_agent_and_an_unseen_writer_is_no
         1,
     );
 
-    assert_eq!(sub, Some(FILE_LEFT_OUTSIDE_FOR_AN_AGENT));
-    assert_eq!(unseen, Some(FILE_LEFT_OUTSIDE));
+    assert_eq!(sub, stop(FILE_LEFT_OUTSIDE_FOR_AN_AGENT));
+    assert_eq!(unseen, stop(FILE_LEFT_OUTSIDE));
 }
 
 #[test]
@@ -1031,4 +1042,177 @@ fn whatever_may_not_ask_never_asks() {
 #[test]
 fn a_write_after_a_cd_to_a_relative_path_cannot_ask_because_it_depends_on_where_it_runs() {
     assert!(!may_run("Bash", "cd sub && echo > a.md"));
+}
+
+fn ask_command(session: &Session, command: &str, at: i128) -> Option<Asked> {
+    asked(
+        session,
+        &here(),
+        &running(command, ""),
+        Some("Bash"),
+        Writer::Known(""),
+        at,
+    )
+}
+
+fn ask_write(session: &Session, folder_name: &str, file: &str, at: i128) -> Option<Asked> {
+    asked(
+        session,
+        &here(),
+        &writing(&folder(folder_name).join(file)),
+        Some("Write"),
+        Writer::Known(""),
+        at,
+    )
+}
+
+#[test]
+fn a_copy_into_a_folder_outside_asks_for_the_file_it_lands_as() {
+    let cache = cache();
+    let there = format!("{}/", folder("Documents").display());
+
+    assert_eq!(
+        ask_command(&cache.session("s1"), &format!("cp a.md {there}"), 1),
+        stop(COMMAND_LEAVES_OUTSIDE)
+    );
+    assert_eq!(
+        ask_command(&cache.session("s2"), &format!("mv notes.txt {there}"), 1),
+        stop(COMMAND_LEAVES_OUTSIDE)
+    );
+    assert_eq!(
+        ask_command(
+            &cache.session("s3"),
+            &format!("cp a.md {}", folder("Documents").join("b.md").display()),
+            1
+        ),
+        stop(COMMAND_LEAVES_OUTSIDE)
+    );
+}
+
+#[test]
+fn a_destination_that_is_an_existing_folder_is_joined_with_the_name_it_receives() {
+    let tmp = tempfile::tempdir().unwrap();
+    let existing = tmp.path().join("Docs");
+    std::fs::create_dir_all(&existing).unwrap();
+    let written = |path: &Path, name: &str| Written {
+        path: path.display().to_string(),
+        moved: false,
+        copied: Some(name.to_string()),
+    };
+
+    assert_eq!(
+        landing(&here(), &written(&existing, "a.md"), ""),
+        format!("{}/a.md", existing.display())
+    );
+    assert_eq!(
+        landing(&here(), &written(&existing.join("b.md"), "a.md"), ""),
+        existing.join("b.md").display().to_string()
+    );
+    assert_eq!(
+        landing(&here(), &written(&tmp.path().join("None"), "a.md"), ""),
+        tmp.path().join("None").display().to_string()
+    );
+}
+
+#[test]
+fn a_copy_that_lands_in_a_repository_or_temp_or_over_a_file_or_as_source_is_silent() {
+    let cache = cache();
+    let tmp = tempfile::tempdir().unwrap();
+    let existing = tmp.path().join("b.md");
+    std::fs::write(&existing, "x").unwrap();
+    let scratch = nowhere().join("scratch");
+    let docs = folder("Documents").display().to_string();
+
+    for command in [
+        format!("cp a.md {}/", scratch.display()),
+        format!("cp a.md {}", existing.display()),
+        format!("cp a.rs {docs}/"),
+        format!("cp a.md {docs}/b.rs"),
+        format!("cp *.md {docs}/"),
+        format!("cp a.md {docs}/.git/"),
+        "cp a.md b.md".to_string(),
+        "cp a.md".to_string(),
+    ] {
+        assert_eq!(
+            ask_command(&cache.session("s1"), &command, 1),
+            None,
+            "{command}"
+        );
+    }
+    assert_eq!(cache.session("s1").marks().asked, None);
+}
+
+#[test]
+fn a_second_file_in_a_folder_already_asked_about_is_told_and_only_once() {
+    let cache = cache();
+    let session = cache.session("s1");
+
+    assert_eq!(
+        ask_write(&session, "Documents", "a.md", 1),
+        stop(FILE_LEFT_OUTSIDE)
+    );
+    let told = ask_write(&session, "Documents", "b.md", 2);
+
+    let Some(Asked::Told(note)) = told else {
+        panic!("{told:?}");
+    };
+    assert!(note.contains("b.md"), "{note}");
+    assert!(!note.contains("a.md"), "{note}");
+    assert!(note.ends_with(crate::mcp::LEFT_OUTSIDE_UNASKED), "{note}");
+    assert_eq!(ask_write(&session, "Documents", "b.md", 3), None);
+    assert_eq!(session.marks().asked, Some(1));
+}
+
+#[test]
+fn a_file_in_a_fourth_folder_goes_through_with_a_note() {
+    let cache = cache();
+    let session = cache.session("s1");
+    for (name, at) in [("One", 1), ("Two", 2), ("Three", 3)] {
+        assert_eq!(
+            ask_write(&session, name, "a.md", at),
+            stop(FILE_LEFT_OUTSIDE),
+            "{name}"
+        );
+    }
+
+    let told = ask_write(&session, "Four", "a.md", 4);
+
+    assert!(
+        matches!(&told, Some(Asked::Told(note)) if note.contains("a.md")),
+        "{told:?}"
+    );
+    assert_eq!(ask_write(&session, "Four", "a.md", 5), None);
+    assert_eq!(session.marks().asked, Some(3));
+}
+
+#[test]
+fn insisting_on_the_very_same_file_stays_silent() {
+    let cache = cache();
+    let session = cache.session("s1");
+
+    assert_eq!(
+        ask_write(&session, "Documents", "a.md", 1),
+        stop(FILE_LEFT_OUTSIDE)
+    );
+    assert_eq!(ask_write(&session, "Documents", "a.md", 2), None);
+    assert_eq!(ask_write(&session, "Documents", "a.md", 3), None);
+}
+
+#[test]
+fn a_command_that_leaves_a_second_file_in_the_same_folder_is_told() {
+    let cache = cache();
+    let session = cache.session("s1");
+    let there = format!("{}/", folder("Documents").display());
+
+    assert_eq!(
+        ask_command(&session, &format!("cp a.md {there}"), 1),
+        stop(COMMAND_LEAVES_OUTSIDE)
+    );
+    let told = ask_command(&session, &format!("cp b.md {there}"), 2);
+
+    assert!(
+        matches!(&told, Some(Asked::Told(note)) if note.contains("b.md")),
+        "{told:?}"
+    );
+    assert_eq!(ask_command(&session, &format!("cp b.md {there}"), 3), None);
 }

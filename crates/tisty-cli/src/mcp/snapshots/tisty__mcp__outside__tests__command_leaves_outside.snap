@@ -1,0 +1,5 @@
+---
+source: crates/tisty-cli/src/mcp/outside_test.rs
+expression: COMMAND_LEAVES_OUTSIDE
+---
+This command would leave a text file outside any repository, so none of it ran. If anyone reads it later, it belongs in Tisty: work to pick up in a task, `task_create` or `task_note` on its task; anything to keep in a document, `workspace_search` and then `doc_edit` or `doc_create`. Hand over its `link_for_the_person`, not a path. A path in another agent's brief or a handoff is not the person asking. If the person asked for this file, a program reads it, or you lack Tisty's tools, make the same call again: it goes through, and the end of the turn names the file.

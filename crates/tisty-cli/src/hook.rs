@@ -14,7 +14,7 @@ use std::process::ExitCode;
 
 use tisty_core::Paths;
 
-use asking::Writer;
+use asking::{Asked, Writer};
 use call::Call;
 use marks::{Mark, Marks, Session, Verdict, verdict};
 use outside::Here;
@@ -177,8 +177,10 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
                 Some(_) => Writer::Known(heard.session()),
                 None => writer(client, &heard),
             };
-            asking::asked(home, &Here::now(), &call, heard.tool(), writer, at)
-                .map(|question| client.denied(question))
+            match asking::asked(home, &Here::now(), &call, heard.tool(), writer, at)? {
+                Asked::Stopped(question) => Some(client.denied(question)),
+                Asked::Told(note) => client.let_through(&note),
+            }
         }
         _ => None,
     }

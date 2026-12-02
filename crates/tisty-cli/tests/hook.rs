@@ -2819,3 +2819,87 @@ fn a_start_through_the_binary_leaves_no_error_in_the_log() {
         assert!(!line.contains("ERROR") && !line.contains("FATAL"), "{line}");
     }
 }
+
+fn outside_folder() -> String {
+    let file = outside_file();
+    let at = std::path::Path::new(&file).parent().unwrap();
+    format!("{}/", at.display())
+}
+
+fn bash_in(session: &str, command: String) -> Value {
+    json!({
+        "session_id": session,
+        "tool_name": "Bash",
+        "tool_input": { "command": command },
+    })
+}
+
+fn writes_outside(session: &str, name: &str) -> Value {
+    let file = std::path::Path::new(&outside_file())
+        .parent()
+        .unwrap()
+        .join(name);
+    json!({
+        "session_id": session,
+        "tool_name": "Write",
+        "tool_input": { "file_path": file.display().to_string(), "content": "x" },
+    })
+}
+
+#[test]
+fn a_bash_copy_into_an_outside_folder_is_denied_once_through_the_binary() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let heard = bash_in("s-cp", format!("cp notes.md {}", outside_folder()));
+
+    let first = home.hook("claude-code", "before", &heard);
+    let second = home.hook("claude-code", "before", &heard);
+
+    assert!(first.status.success(), "{first:?}");
+    let denied: Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert_eq!(denied["hookSpecificOutput"]["permissionDecision"], "deny");
+    assert!(
+        second.status.success() && second.stdout.is_empty(),
+        "{second:?}"
+    );
+}
+
+#[test]
+fn a_second_new_file_in_the_same_outside_folder_is_told_not_denied_through_the_binary() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+
+    let first = home.hook("claude-code", "before", &writes_outside("s-told", "a.md"));
+    let second = home.hook("claude-code", "before", &writes_outside("s-told", "b.md"));
+
+    let denied: Value = serde_json::from_slice(&first.stdout).unwrap();
+    assert_eq!(denied["hookSpecificOutput"]["permissionDecision"], "deny");
+    assert!(second.status.success(), "{second:?}");
+    let told: Value = serde_json::from_slice(&second.stdout).unwrap();
+    assert_eq!(told["hookSpecificOutput"]["hookEventName"], "PreToolUse");
+    assert!(
+        told["hookSpecificOutput"]
+            .get("permissionDecision")
+            .is_none()
+    );
+    let note = told["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap();
+    assert!(note.contains("b.md"), "{note}");
+}
+
+#[test]
+fn insisting_on_the_same_outside_file_is_silent_through_the_binary() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let heard = writes_outside("s-insist", "a.md");
+
+    let first = home.hook("claude-code", "before", &heard);
+    let again = home.hook("claude-code", "before", &heard);
+    let last = home.hook("claude-code", "before", &heard);
+
+    assert!(!first.stdout.is_empty(), "{first:?}");
+    for out in [again, last] {
+        assert!(out.status.success() && out.stdout.is_empty(), "{out:?}");
+    }
+}

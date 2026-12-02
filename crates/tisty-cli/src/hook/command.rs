@@ -14,6 +14,30 @@ const WRITING: [&str; 7] = [
 const NAMING: [&str; 4] = ["-path", "-filepath", "-literalpath", "-pspath"];
 const MOVING: [&str; 6] = ["cd", "pushd", "chdir", "set-location", "sl", "popd"];
 const HERE_STRING: &str = "@";
+const COPYING: [&str; 8] = [
+    "cp",
+    "mv",
+    "copy",
+    "move",
+    "copy-item",
+    "move-item",
+    "cpi",
+    "mi",
+];
+const SENT_TO: [&str; 2] = ["-t", "--target-directory"];
+const TAKEN_FROM: [&str; 3] = ["-path", "-literalpath", "-lp"];
+const VALUED_IN_COPIES: [&str; 4] = ["-filter", "-include", "-exclude", "-credential"];
+const INTERPRETERS: [&str; 4] = ["python", "python3", "python2", "py"];
+const OPENING: [&str; 3] = ["open(", "io.open(", "codecs.open("];
+const WRITING_MODES: [char; 4] = ['w', 'a', 'x', '+'];
+const DOTNET_WRITES: [&str; 6] = [
+    "file]::writealltext",
+    "file]::writealllines",
+    "file]::appendalltext",
+    "file]::appendalllines",
+    "file]::createtext",
+    "file]::appendtext",
+];
 const VALUED: [&str; 6] = ["-C", "-c", "-R", "--repo", "--git-dir", "--work-tree"];
 
 #[derive(Debug, PartialEq, Eq)]
@@ -21,6 +45,7 @@ pub struct Written {
     pub path: String,
     /// The command moved somewhere first, so a path that depends on where it runs cannot be placed.
     pub moved: bool,
+    pub copied: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,12 +61,48 @@ pub fn written(command: &str) -> Vec<Written> {
     let pieces = pieces(&without_what_is_written(command));
     let mut all = Vec::new();
     let mut moved = false;
+    let mut called = false;
     for one in pieces.split(|piece| *piece == Piece::End) {
         let (words, into) = apart(one);
+        // A .NET call puts its path after `(`, which ends the piece.
+        if std::mem::take(&mut called)
+            && let Some(first) = words.first()
+        {
+            all.push(Written {
+                path: first.split(',').next().unwrap_or_default().to_string(),
+                moved,
+                copied: None,
+            });
+        }
+        called = words.last().is_some_and(|it| {
+            let it = it.to_lowercase();
+            DOTNET_WRITES.iter().any(|one| it.ends_with(one))
+        });
         let Some(head) = words.first().map(|it| program(it)) else {
             continue;
         };
         moved |= MOVING.contains(&head.as_str());
+        if COPYING.contains(&head.as_str()) {
+            let in_cmd = head == "copy" || head == "move";
+            let landed = copies(&words[1..], in_cmd).into_iter();
+            all.extend(landed.map(|(path, copied)| Written {
+                path: path.to_string(),
+                moved,
+                copied,
+            }));
+        }
+        if INTERPRETERS.contains(&head.as_str())
+            && let Some(code) = words
+                .iter()
+                .position(|it| *it == "-c")
+                .and_then(|at| words.get(at + 1))
+        {
+            all.extend(opened(code).into_iter().map(|path| Written {
+                path,
+                moved,
+                copied: None,
+            }));
+        }
         let mut named: Vec<&str> = Vec::new();
         if SAYING.contains(&head.as_str()) || head == HERE_STRING {
             named.extend(into);
@@ -55,6 +116,7 @@ pub fn written(command: &str) -> Vec<Written> {
         all.extend(named.into_iter().map(|path| Written {
             path: path.to_string(),
             moved,
+            copied: None,
         }));
     }
     all
@@ -175,6 +237,111 @@ fn target<'a>(words: &[&'a str]) -> Option<&'a str> {
                 .map(|(_, it)| *it)
         }
     }
+}
+
+fn copies<'a>(words: &[&'a str], in_cmd: bool) -> Vec<(&'a str, Option<String>)> {
+    let mut to = None;
+    let mut from = Vec::new();
+    let mut plain = Vec::new();
+    let mut left = words.iter().copied();
+    while let Some(word) = left.next() {
+        let lower = word.to_lowercase();
+        let joined = lower
+            .starts_with("-dest")
+            .then(|| word.split_once(':'))
+            .flatten();
+        if let Some(folder) = word.strip_prefix("--target-directory=") {
+            to = Some(folder);
+        } else if let Some((_, value)) = joined {
+            to = Some(value);
+        } else if SENT_TO.contains(&word) || lower.starts_with("-dest") {
+            to = left.next();
+        } else if TAKEN_FROM.contains(&lower.as_str()) {
+            from.extend(left.next());
+        } else if VALUED_IN_COPIES.contains(&lower.as_str()) {
+            left.next();
+        } else if !word.starts_with('-') && !(in_cmd && switch(word)) {
+            plain.push(word);
+        }
+    }
+    let to = match to {
+        Some(to) => to,
+        None if from.is_empty() && plain.len() < 2 => return Vec::new(),
+        None => match plain.pop() {
+            Some(last) => last,
+            None => return Vec::new(),
+        },
+    };
+    from.extend(plain);
+    from.iter()
+        .map(|one| (to, one.rsplit(['/', '\\']).next().map(str::to_string)))
+        .collect()
+}
+
+// `copy a.md b.md /Y` hands cmd a switch where another shell would see a path.
+fn switch(word: &str) -> bool {
+    word.strip_prefix('/').is_some_and(|rest| {
+        (1..=2).contains(&rest.len()) && rest.chars().all(|it| it.is_ascii_alphabetic())
+    })
+}
+
+fn opened(code: &str) -> Vec<String> {
+    let mut all = Vec::new();
+    for call in OPENING {
+        for (at, _) in code.match_indices(call) {
+            let bound = code[..at]
+                .chars()
+                .next_back()
+                .is_none_or(|it| !(it.is_alphanumeric() || it == '_' || it == '.'));
+            let Some((path, rest)) = bound.then(|| literal(&code[at + call.len()..])).flatten()
+            else {
+                continue;
+            };
+            let Some(rest) = rest.trim_start().strip_prefix(',') else {
+                continue;
+            };
+            let rest = rest.trim_start();
+            let rest = rest
+                .strip_prefix("mode")
+                .map_or(rest, |it| it.trim_start().trim_start_matches('='));
+            if literal(rest).is_some_and(|(mode, _)| mode.contains(WRITING_MODES)) {
+                all.push(path);
+            }
+        }
+    }
+    for (at, _) in code.match_indices("Path(") {
+        if let Some((path, rest)) = literal(&code[at + "Path(".len()..])
+            && rest.trim_start().starts_with(").write_text(")
+        {
+            all.push(path);
+        }
+    }
+    all
+}
+
+fn literal(said: &str) -> Option<(String, &str)> {
+    let said = said.trim_start();
+    let raw = said.starts_with(['r', 'R']);
+    let said = said.strip_prefix(['r', 'R', 'u', 'U']).unwrap_or(said);
+    let quote = said.chars().next().filter(|it| matches!(it, '\'' | '"'))?;
+    let body = &said[1..];
+    let mut kept = String::new();
+    let mut left = body.char_indices();
+    while let Some((at, one)) = left.next() {
+        match one {
+            '\\' if !raw => match left.next()?.1 {
+                '\\' => kept.push('\\'),
+                next if next == quote => kept.push(next),
+                next => {
+                    kept.push('\\');
+                    kept.push(next);
+                }
+            },
+            one if one == quote => return Some((kept, &body[at + 1..])),
+            one => kept.push(one),
+        }
+    }
+    None
 }
 
 // A here-document and a here-string hold what is written, which is never read.
