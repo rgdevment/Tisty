@@ -1,0 +1,8 @@
+{
+  "title": "Bonjour",
+  "diary": {
+    "dayTitle": "Jour {{day}}",
+    "tasks_one": "{{count}} tâche",
+    "tasks_other": "{{count}} tâches"
+  }
+}

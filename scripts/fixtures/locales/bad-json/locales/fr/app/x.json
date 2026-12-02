@@ -1,0 +1,5 @@
+{
+  "title": "Bonjour",
+  "greet": "Salut {{name}}"
+  "tasks_one": "x"
+}

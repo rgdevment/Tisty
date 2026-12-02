@@ -1,0 +1,35 @@
+name: Locales
+
+on:
+  pull_request:
+    paths:
+      - "locales/**"
+      - "scripts/locales.mjs"
+      - "scripts/locales.test.mjs"
+      - "scripts/fixtures/locales/**"
+      - ".github/workflows/locales.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  locales:
+    name: the translations follow the standard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: The validator's own tests
+        run: node --test scripts/locales.test.mjs
+      - name: Every language against English
+        run: node scripts/locales.mjs

@@ -1,0 +1,5 @@
+{
+  "tasks_one": "одна задача",
+  "tasks_few": "{{count}} задачи",
+  "tasks_other": "{{count}} задач"
+}

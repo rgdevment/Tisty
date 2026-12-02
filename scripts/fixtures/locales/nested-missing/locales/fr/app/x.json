@@ -1,0 +1,6 @@
+{
+  "title": "Bonjour",
+  "diary": {
+    "dayTitle": "Jour {{day}}"
+  }
+}

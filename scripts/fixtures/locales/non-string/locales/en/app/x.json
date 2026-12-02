@@ -1,0 +1,9 @@
+{
+  "title": "Hello",
+  "list": "Items",
+  "group": {
+    "count": "Count"
+  },
+  "tasks_one": "{{count}} task",
+  "tasks_other": "{{count}} tasks"
+}

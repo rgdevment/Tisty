@@ -1,0 +1,6 @@
+{
+  "title": "Hello",
+  "greet": "Hi {{name}}",
+  "tasks_one": "{{count}} task",
+  "tasks_other": "{{count}} tasks"
+}
