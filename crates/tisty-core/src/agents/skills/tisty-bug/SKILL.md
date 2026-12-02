@@ -172,22 +172,14 @@ Then: «Registré [Bug: Tisty se cierra al soltar un PDF en Agregar una tarea](t
 ## Named failures
 
 - **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.
-- **The extra box.** A table, a callout or a fold where a line was enough. The tell: a table that compares nothing, or a box whose content fits in a line.
 - **The cause as the title.** «Bug: falta un null check». The tell: a fix could be read from the title.
-- **The second copy.** It was already filed. The tell: you skipped step 2.
-- **The certain guess.** A cause written as fact. The tell: no «quizá» and no check that would confirm it.
-- **The retold error.** «It crashed with some panic». The tell: no code block with the lines as they appeared.
+- **The certain guess.** A cause written as fact. The tell: it does not read as a hypothesis, or no «Lo confirmaría:» follows it.
 - **The leaked log.** A token or an email went in whole. The tell: a long string in the log you did not read.
-- **The borrowed fact.** A branch, a system or a «since» nobody said. The tell: you read it off your own machine.
-- **The fix slipped in.** You started changing code while filing. The tell: a diff in the same turn.
 
 ## Never
 
 - Fix it without being asked, nor resolve or close it.
-- Turn its severity into `priority`.
 - File a bug that already exists.
-- Take the cause for certain.
-- Write a secret or personal data from a log.
 - Publish anything outside Tisty, nor leave the bug in a loose file or only in the chat.
 
 ## If Tisty's tools are missing

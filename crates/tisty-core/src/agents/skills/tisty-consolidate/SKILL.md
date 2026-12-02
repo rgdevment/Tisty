@@ -43,7 +43,11 @@ What to look for, in the document and its pages:
 
 ## Steps
 
-1. **Check it is yours to compact.** With no document named, ask which; with several alike, ask. A task's page, the diary, the Ideas sheet, a document in AGENTS and a log kept by date are left as they are: say so and stop. A definition («X: definición») keeps its TL;DR, its sections of prose, its Open questions and its Notes: you compact inside each. An older one that has a Decisions table keeps it, never as a list, and one without it gains none. An older one kept as an index and four pages stays in pages, and is gathered into one document only when the diagnosis proposed it and the person agreed to that number.
+1. **Check it is yours to compact.** With no document named, ask which; with several alike, ask.
+   - A task's page, the diary, the Ideas sheet, a document in AGENTS and a log kept by date are left as they are: say so and stop.
+   - A definition («X: definición») keeps its TL;DR, its sections of prose, its Open questions and its Notes: you compact inside each.
+   - An older definition that has a Decisions table keeps it, never as a list; one without it gains none.
+   - An older definition kept as an index and four pages stays in pages. Only if the diagnosis proposed gathering it into one document and the person agreed to that number → gather it.
 2. **Read it all.** Its card first (`workspace_read`, `doc`, `view: "card"`): the outline, its `print`, its `chars` and `lines`, and what `repeated`, `alike`, `dead` and `mislabeled` say. Then its content and every page you will touch. A page you did not read is left as it is, and you say so.
 3. **Give the diagnosis and wait.** Numbered, changing nothing (template A): what is stale, doubled, replaced, out of place or filler, what you would move where and leave. The question about a document alike goes apart, after the list: «¿Hago del 1 al N?» does not cover it. Do only the numbers they agree to.
 4. **Move before you fold.** What leaves the body goes first to where it belongs (`doc_edit` with `doc`, `mode: "append"` and `content`, or `task_note`), and only then is its page marked: `doc_annotate` (`action: "flag"`), `moved` with `instead`, one call per reason and destination.
@@ -160,13 +164,7 @@ And the history names the pass:
 ## Named failures
 
 - **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.
-- **The spattered document.** A short text, a table, a text, a table, a note, a fold. The tell: read straight through it loses the thread, or two special blocks touch.
-- **The extra box.** A table, a callout, a fold or a note where a sentence was enough. The tell: a table that compares nothing, or a box whose content fits in a line.
 - **The rewrite.** The person's sentences came back as yours. The tell: a paragraph that is neither in the old body nor one of the two fixed phrases.
-- **The silent cut.** Something left the body and is nowhere. The tell: the history does not name it or count it.
-- **The fresh fact.** An old number stated as true today. The tell: no «Sin confirmar», or its equivalent in the language being written, beside it.
-- **The eager pass.** Writing before their word, or beyond the numbers they agreed to. The tell: a change with no number in the diagnosis.
-- **The flattened definition.** Its sections merged, an older one's Decisions table turned into a list, or an old plan's pages gathered without their word. The tell: a «Decisiones» table gone that was there, or fewer pages than before with no number for it in the diagnosis.
 - **The reorder.** Nothing cut, only moved or folded, and called shorter. The tell: a size that is not the card's, or `chars` that did not go down.
 
 ## Never
@@ -174,7 +172,6 @@ And the history names the pass:
 - Start without the person naming this skill and a document.
 - Change anything before they answer the diagnosis.
 - Delete: what leaves is moved and marked, a replaced section is folded, and only filler the history counts is cut.
-- Touch the diary, the Ideas sheet, a document in AGENTS, a task's page or a dated log.
 - Write on the document again until they keep or undo the compaction.
 
 ## If Tisty's tools are missing
