@@ -239,7 +239,7 @@ limitations under the License.
 
 ## Text 3
 
-Carried by `adler2` 2.0.1, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.17, `rustc-hash` 2.1.3, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde-untagged` 0.1.9, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3, `zmij` 1.0.23.
+Carried by `adler2` 2.0.1, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.19, `rustc-hash` 2.1.3, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde-untagged` 0.1.9, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3, `zmij` 1.0.23.
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -1324,7 +1324,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 17
 
-Carried by `arboard` 3.7.0, `fdeflate` 0.3.7, `half` 2.7.1, `image` 0.25.10, `image-webp` 0.2.4, `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1, `num-conv` 0.2.2, `pin-project-lite` 0.2.17, `raw-window-handle` 0.6.2, `simdutf8` 0.1.5, `sync_wrapper` 1.0.2, `tauri` 2.12.7, `tauri-plugin-clipboard-manager` 2.5.0, `tauri-plugin-dialog` 2.8.4, `tauri-plugin-fs` 2.7.1, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-notification` 2.8.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-single-instance` 2.5.5, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.12.4, `tauri-runtime-wry` 2.12.5, `tauri-utils` 2.10.4, `tauri-winrt-notification` 0.8.1, `time` 0.3.55, `time-core` 0.1.9.
+Carried by `arboard` 3.7.0, `fdeflate` 0.3.7, `half` 2.7.1, `image` 0.25.10, `image-webp` 0.2.4, `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1, `num-conv` 0.2.2, `pin-project-lite` 0.2.19, `raw-window-handle` 0.6.2, `simdutf8` 0.1.5, `sync_wrapper` 1.0.2, `tauri` 2.12.7, `tauri-plugin-clipboard-manager` 2.5.0, `tauri-plugin-dialog` 2.8.4, `tauri-plugin-fs` 2.7.1, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-notification` 2.8.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-single-instance` 2.5.5, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.12.4, `tauri-runtime-wry` 2.12.5, `tauri-utils` 2.10.4, `tauri-winrt-notification` 0.8.1, `time` 0.3.55, `time-core` 0.1.9.
 
 ```text
 Apache License
