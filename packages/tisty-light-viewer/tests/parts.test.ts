@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { keyHeard } from "../src/keys";
 import { blockAt, remember, remembered } from "../src/place";
-import { wordsFor } from "../src/words";
+import { dictionaryFor, wordsFor } from "../src/words";
 
 const host = vi.hoisted(() => ({
   openLink: vi.fn(),
@@ -36,6 +36,9 @@ const press = (init: KeyboardEventInit) => {
   keyHeard(acts)(event);
   return { acts, event };
 };
+
+const ENGLISH = await dictionaryFor("en");
+const SPANISH = await dictionaryFor("es");
 
 describe("the keys", () => {
   it("takes what it answers and leaves the rest alone", () => {
@@ -269,14 +272,14 @@ describe("a link in the document", () => {
 
 describe("the words", () => {
   it("fill in a value wherever it is named", () => {
-    expect(wordsFor("es").say("editTooBig", "500 KB")).toContain("500 KB");
-    expect(wordsFor("en").say("editTooBig", "500 KB")).toContain("500 KB");
+    expect(wordsFor("es", SPANISH).say("editTooBig", "500 KB")).toContain("500 KB");
+    expect(wordsFor("en", ENGLISH).say("editTooBig", "500 KB")).toContain("500 KB");
   });
 
   it("speak to the sheet in the same language", () => {
-    expect(wordsFor("es").sayToSheet("saidnote")).toBe("Nota");
-    expect(wordsFor("en").sayToSheet("saidnote")).toBe("Note");
-    expect(wordsFor(null).locale).toBe("en");
+    expect(wordsFor("es", SPANISH).sayToSheet("saidnote")).toBe("Nota");
+    expect(wordsFor("en", ENGLISH).sayToSheet("saidnote")).toBe("Note");
+    expect(wordsFor(null, ENGLISH).locale).toBe("en");
   });
 });
 

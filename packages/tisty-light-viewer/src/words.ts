@@ -6,8 +6,8 @@ type Stripped<K> = K extends `viewer${infer Rest}` ? Uncapitalize<Rest> : never;
 type Own = Stripped<keyof typeof en>;
 export type Dictionary = Record<Own, string>;
 
+// Every language, English too, is fetched only when asked for, so the first paint carries none of them.
 const files = import.meta.glob<Record<string, string>>("@locales/*/app/viewer.json", {
-  eager: true,
   import: "default",
 });
 
@@ -19,24 +19,33 @@ const bare = (file: Record<string, string>): Record<string, string> =>
     ]),
   );
 
-const byCode = new Map(
-  Object.entries(files).map(([path, file]) => [
+type Loader = () => Promise<Record<string, string>>;
+
+const loaders = new Map<string, Loader>(
+  Object.entries(files).map(([path, load]) => [
     path.split("/locales/")[1].split("/")[0].toLowerCase(),
-    bare(file),
+    load,
   ]),
 );
 
+const wantedOf = (asked: string | null): string => (asked ?? "en").replace(/_/g, "-").toLowerCase();
+
 /** The language a request is answered in: its whole tag, then its language alone, then English. */
 export const tongueOf = (asked: string | null): string => {
-  const wanted = (asked ?? "en").replace(/_/g, "-").toLowerCase();
-  return [wanted, wanted.split("-")[0]].find((code) => byCode.has(code)) ?? "en";
+  const wanted = wantedOf(asked);
+  return [wanted, wanted.split("-")[0]].find((code) => loaders.has(code)) ?? "en";
 };
 
 /** Its words, each one falling from the whole tag to the language alone and then to English. */
-export const dictionaryOf = (asked: string | null): Dictionary => {
-  const wanted = (asked ?? "en").replace(/_/g, "-").toLowerCase();
-  const chain = [...new Set(["en", wanted.split("-")[0], wanted])];
-  return Object.assign({}, ...chain.map((code) => byCode.get(code))) as Dictionary;
+export const dictionaryFor = async (asked: string | null): Promise<Dictionary> => {
+  const wanted = wantedOf(asked);
+  const chain = [...new Set(["en", wanted.split("-")[0], wanted])].filter((code) =>
+    loaders.has(code),
+  );
+  const found = await Promise.all(
+    chain.map(async (code) => bare(await (loaders.get(code) as Loader)())),
+  );
+  return Object.assign({}, ...found) as Dictionary;
 };
 
 export type Words = {
@@ -49,10 +58,7 @@ export type Words = {
 export const filled = (text: string, name = "", other = ""): string =>
   text.replaceAll("{{name}}", () => name).replaceAll("{{other}}", () => other);
 
-export const wordsFor = (
-  asked: string | null,
-  dictionary: Dictionary = dictionaryOf(asked),
-): Words => {
+export const wordsFor = (asked: string | null, dictionary: Dictionary): Words => {
   const own = dictionary as Record<string, string>;
   return {
     locale: tongueOf(asked),

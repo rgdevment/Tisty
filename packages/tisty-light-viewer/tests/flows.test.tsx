@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@solidjs/testing-library";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
 import type { Opened } from "../src/host";
+import { dictionaryFor } from "../src/words";
 
 const host = vi.hoisted(() => ({
   opened: vi.fn(),
@@ -56,7 +57,7 @@ const pressed = (init: KeyboardEventInit) =>
 const open = async (one: Opened = drawn()) => {
   host.opened.mockResolvedValue(one);
   const close = vi.fn();
-  render(() => <App asked="es" close={close} />);
+  render(() => <App asked="es" dictionary={SPANISH} close={close} />);
   await waitFor(() => expect(host.shown).toHaveBeenCalled());
   return close;
 };
@@ -94,6 +95,8 @@ afterEach(() => {
   delete document.documentElement.dataset.theme;
   vi.unstubAllGlobals();
 });
+
+const SPANISH = await dictionaryFor("es");
 
 describe("the menu", () => {
   it("sizes the text each way and back, within its limits", async () => {

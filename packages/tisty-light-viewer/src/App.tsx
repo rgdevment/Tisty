@@ -24,7 +24,7 @@ import { bringFar, bringNearPictures, farPictures } from "./pictures";
 import { blockAt, remember, remembered } from "./place";
 import { dress, isDark, laidIn, printed, redraw, settled, turnTheme } from "./sheet";
 import { styledFor } from "./styles";
-import { type Words, wordsFor } from "./words";
+import { type Dictionary, type Words, wordsFor } from "./words";
 
 const ZOOMS = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
 const PLAIN = ZOOMS.indexOf(1);
@@ -54,8 +54,12 @@ const fieldsIn = (page: HTMLElement): (readonly [string, string])[] =>
       ] as const,
   );
 
-export default function App(props: { readonly asked: string | null; readonly close: () => void }) {
-  const words = wordsFor(props.asked);
+export default function App(props: {
+  readonly asked: string | null;
+  readonly dictionary: Dictionary;
+  readonly close: () => void;
+}) {
+  const words = wordsFor(props.asked, props.dictionary);
   const [one, setOne] = createSignal<Opened | null>(null);
   const [about, setAbout] = createSignal<Facts | null>(null);
   const [whole, setWhole] = createSignal(false);
