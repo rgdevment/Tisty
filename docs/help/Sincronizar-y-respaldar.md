@@ -62,7 +62,7 @@ Una copia local solo se suelta después de comprobar que la de la carpeta compar
 
 ## Respaldos
 
-**Respalda a mano, sincronices o no**: una carpeta compartida no es un respaldo. En **Configuración › Copias**, **Crear respaldo…** escribe un zip con toda tu historia, que guardas donde quieras, y en la **Zona delicada** de esa misma página, **Restaurar desde un archivo…** lo devuelve. Antes de restaurar te muestra lo que se pierde, y no sigue hasta que marcas **Entiendo que no se puede deshacer**.
+**Respalda a mano, sincronices o no**: una carpeta compartida no es un respaldo. En **Configuración › Copias**, **Crear respaldo…** escribe un zip con toda tu historia, que guardas donde quieras, y en la **Zona delicada** de esa misma página, **Restaurar desde un archivo…** lo devuelve. Antes de restaurar te muestra lo que se pierde, y no sigue hasta que marcas **Entiendo que no se puede deshacer**. Un respaldo nunca lleva el registro del [Relevo entre tus equipos](Agentes-y-MCP), y restaurar uno no lo trae de vuelta: antes de restaurar, este equipo reemplaza su registro por uno vacío y sincroniza, para que el viejo no quede en tu lugar.
 
 El zip lleva también las [versiones anteriores](Documentos#versiones-anteriores) de tus documentos que guarda este equipo, y es la única forma de llevarlas a otra máquina. Restaurarlo cambia las de este equipo por las que trae, y su plazo de días vuelve a contar desde ese día.
 
@@ -84,7 +84,7 @@ Antes de que entres en tu cuenta, y antes de que empiece un movimiento a Drive, 
 
 ### Lo que viaja y lo que se queda
 
-Suben tu historia, tus documentos y su configuración. Los adjuntos se quedan en el equipo donde se agregaron; en otro, cada uno baja la primera vez que lo abres ahí. **Liberar espacio**, en Configuración › Almacenamiento, suelta los adjuntos que no abres hace tiempo; la próxima vez que abras uno, vuelve a bajar. Los adjuntos tienen un tope de 650 MB, en una tarea o en un documento, igual que con una carpeta, y nada de más de 750 MB se trae desde la nube.
+Suben tu historia, tus documentos y su configuración y, si encendiste el [Relevo entre tus equipos](Agentes-y-MCP) y enviaste un proyecto, un archivo pequeño por equipo con la rama y las cifras de git que dejaron sus agentes; tu nube puede guardar versiones anteriores de él. Los adjuntos se quedan en el equipo donde se agregaron; en otro, cada uno baja la primera vez que lo abres ahí. **Liberar espacio**, en Configuración › Almacenamiento, suelta los adjuntos que no abres hace tiempo; la próxima vez que abras uno, vuelve a bajar. Los adjuntos tienen un tope de 650 MB, en una tarea o en un documento, igual que con una carpeta, y nada de más de 750 MB se trae desde la nube.
 
 ### Lo que dice la tarjeta
 

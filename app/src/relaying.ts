@@ -21,6 +21,48 @@ export const relayCard = (): Promise<RelayRow[]> => invoke("relay_card");
 export const relayCopy = (task: string): Promise<string> => invoke("relay_copy", { task });
 export const handOverRecord = (): Promise<unknown> => invoke("relay_hand_over");
 
+export interface RecordRow {
+  computer: RelayPlace;
+  repo: string | null;
+  client: string | null;
+  task: string | null;
+  branch: string | null;
+  commit: string | null;
+  uncommitted: number;
+  ahead: number;
+  behind: number;
+  upstream: "set" | "gone" | "none";
+  checked: string;
+  last: string;
+  openTurn: boolean;
+  folder: string | null;
+  repoName: string | null;
+  travels: boolean;
+}
+
+export interface Relaying {
+  kept: {
+    on: boolean;
+    since: string | null;
+    here: RecordRow[];
+    elsewhere: RecordRow[];
+    pending: string[];
+    sends: string[];
+    leftOut: string[];
+  };
+  wipedBy: string | null;
+  wipeSent?: boolean;
+}
+
+export const relayKept = (): Promise<Relaying> => invoke("relay_kept");
+export const relayTurn = (on: boolean): Promise<Relaying> => invoke("relay_turn", { on });
+export const relaySend = (origins: string[]): Promise<Relaying> =>
+  invoke("relay_send", { origins });
+export const relayLeaveOut = (rule: string): Promise<Relaying> =>
+  invoke("relay_leave_out", { rule });
+export const relayLetIn = (rule: string): Promise<Relaying> => invoke("relay_let_in", { rule });
+export const relayWipeAll = (): Promise<Relaying> => invoke("relay_wipe_all");
+
 const HIDDEN = "tisty.relayHidden";
 
 export const newest = (rows: RelayRow[]): string | undefined =>

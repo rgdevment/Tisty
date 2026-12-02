@@ -714,6 +714,7 @@ pub(crate) fn opened(
     }
 
     answers::agents::opened_by_default(&mut session);
+    answers::relaying_record::tend(&mut session, tisty_core::relay::record::Pace::Hooks);
     let paths = session.paths.clone();
     std::thread::spawn(move || pathing::keep(paths));
     news::raise(
@@ -996,6 +997,13 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::agents::agent_turn,
         answers::agents::agent_asks,
         answers::agents::agent_hooks,
+        answers::relaying_record::relay_kept,
+        answers::relaying_record::relay_turn,
+        answers::relaying_record::relay_send,
+        answers::relaying_record::relay_leave_out,
+        answers::relaying_record::relay_let_in,
+        answers::relaying_record::relay_wipe_all,
+        answers::relaying_record::relay_hand_over,
         answers::tasks::archive_shape,
         answers::settings::close_window,
         quick_keys::shortcut,

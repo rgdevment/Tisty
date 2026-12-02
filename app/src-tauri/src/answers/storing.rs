@@ -909,7 +909,7 @@ fn setting_out(session: &Mutex<Session>) -> Answer<Setting> {
     }
 }
 
-async fn carried_round(
+pub(crate) async fn carried_round(
     app: &tauri::AppHandle,
     session: &tauri::State<'_, Mutex<Session>>,
     way: Option<String>,
@@ -986,6 +986,7 @@ async fn carried_round(
         )
         .await?;
     }
+    super::relaying_record::tend(&mut held(session), tisty_core::relay::record::Pace::Hooks);
     let (job, was_swept) = {
         let session = held(session);
         let job = session.sweeping(false);
@@ -1276,6 +1277,7 @@ pub fn retire_attachments(
 
 #[tauri::command]
 pub async fn restore(
+    app: tauri::AppHandle,
     session: tauri::State<'_, Mutex<Session>>,
     alone: tauri::State<'_, OneAtATime>,
     from: String,
@@ -1292,6 +1294,9 @@ pub async fn restore(
         }
         session.paths.clone()
     };
+    if super::relaying_record::retire(&held(&session)) {
+        let _ = carried_round(&app, &session, Some("push".to_string())).await;
+    }
 
     let at = std::path::PathBuf::from(&from);
     let done = tauri::async_runtime::spawn_blocking(move || tisty_core::backup::read(&paths, &at))

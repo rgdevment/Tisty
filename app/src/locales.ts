@@ -1,6 +1,7 @@
 import { agentsEn, agentsEs } from "./agentsWords";
 import { cloudOf } from "./clouds";
 import { connectedEn, connectedEs } from "./connectedWords";
+import { relayRecordEn, relayRecordEs } from "./relayRecordWords";
 import { relayEn, relayEs } from "./relayWords";
 import { tipsEn, tipsEs } from "./tipsWords";
 
@@ -3959,6 +3960,7 @@ const en = {
   ...agentsEn,
   ...connectedEn,
   ...relayEn,
+  ...relayRecordEn,
   ...tipsEn,
 };
 
@@ -7952,6 +7954,7 @@ const es: Catalog = {
   ...agentsEs,
   ...connectedEs,
   ...relayEs,
+  ...relayRecordEs,
   ...tipsEs,
 };
 

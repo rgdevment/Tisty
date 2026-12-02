@@ -310,3 +310,64 @@ fn a_push_after_a_here_document_is_still_run() {
 fn a_push_written_into_a_here_string_is_not_run() {
     assert!(!publishes("cat <<< \"git push\""));
 }
+
+#[test]
+fn a_command_that_changes_git_is_said_to_move_it() {
+    for command in [
+        "git commit -m x",
+        "git push origin main",
+        "git pull --rebase",
+        "git checkout -b feat/x",
+        "git switch main",
+        "git merge main",
+        "git rebase main",
+        "git reset --hard HEAD~1",
+        "git stash",
+        "git cherry-pick abc",
+        "git revert abc",
+        "git am patch",
+        "git restore a.txt",
+        "git add .",
+        "git -C sub commit -m x",
+        "ls && git commit -m x",
+        "cd x; git push",
+        "gh pr merge 3",
+        "gh pr checkout 3",
+    ] {
+        assert!(moves_git(command), "{command}");
+    }
+}
+
+#[test]
+fn a_command_that_only_reads_or_is_not_git_does_not_move_it() {
+    for command in [
+        "git status",
+        "git log --oneline",
+        "git diff",
+        "git fetch",
+        "git branch",
+        "git show HEAD",
+        "ls -la",
+        "cargo test",
+        "echo git commit",
+        "gh pr view 3",
+        "gh pr list",
+        "",
+    ] {
+        assert!(!moves_git(command), "{command}");
+    }
+}
+
+#[test]
+fn leading_variable_assignments_do_not_hide_a_git_that_moves() {
+    for command in [
+        "FOO=1 git add a",
+        "A=1 B_2=x git commit -m m",
+        "ls && FOO=1 git push",
+    ] {
+        assert!(moves_git(command), "{command}");
+    }
+    for command in ["FOO=1 ls", "A=1 B_2=x git status", "FOO=1"] {
+        assert!(!moves_git(command), "{command}");
+    }
+}

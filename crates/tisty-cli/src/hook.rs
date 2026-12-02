@@ -5,6 +5,7 @@ mod left;
 pub(crate) mod marks;
 mod outside;
 mod places;
+pub(crate) mod relay;
 pub(crate) mod said;
 mod tree;
 
@@ -105,15 +106,68 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
     match moment {
         "start" => started(paths, &settings, client, &heard, raw, &session, at),
         "edit" => {
-            edited(paths, raw, &session, at);
+            if let Some(at_hand) = edited(paths, raw, &session, at) {
+                relayed(
+                    paths,
+                    &settings,
+                    client,
+                    &heard,
+                    &at_hand,
+                    relay::Moment::Edit,
+                );
+            }
             None
         }
         "tool" => {
-            used(paths, &heard, raw, &session, home, at);
+            match used(paths, &heard, raw, &session, home, at) {
+                Some(Did::Edited(at_hand)) => {
+                    relayed(
+                        paths,
+                        &settings,
+                        client,
+                        &heard,
+                        &at_hand,
+                        relay::Moment::Edit,
+                    );
+                }
+                Some(Did::Wrote { task, cwd }) => {
+                    relayed(
+                        paths,
+                        &settings,
+                        client,
+                        &heard,
+                        &cwd,
+                        relay::Moment::Wrote(task),
+                    );
+                }
+                None => {}
+            }
             None
         }
-        "shell" => shelled(&settings, client, &heard, raw, &session, at),
-        "stop" => ended(paths, &settings, client, &heard, &session, at),
+        "shell" => {
+            let call = Call::read(raw);
+            let moves = call.command().is_some_and(command::moves_git);
+            relayed(
+                paths,
+                &settings,
+                client,
+                &heard,
+                call.cwd(),
+                relay::Moment::Shell(moves),
+            );
+            shelled(&settings, client, &heard, raw, &session, at)
+        }
+        "stop" => {
+            relayed(
+                paths,
+                &settings,
+                client,
+                &heard,
+                Call::read(raw).cwd(),
+                relay::Moment::Stop,
+            );
+            ended(paths, &settings, client, &heard, &session, at)
+        }
         // Cursor runs Claude Code's hooks too, and shows their reason to the person, not to its agent.
         "before" if settings.door_open() && !borrowed(client, &heard) => {
             let call = Call::read(raw);
@@ -177,8 +231,21 @@ fn started(
     }
     let cwd = Call::read(raw).cwd().to_string();
     let mut ours = ours(paths, session, &cwd);
-    if settings.door_open() {
-        ours.git = tree::here(&cwd).map(|tree| tree.said());
+    let live = settings.door_open().then(|| tree::here(&cwd)).flatten();
+    ours.git = live.as_ref().map(tree::Tree::said);
+    if let Some(seat) = settings.seat()
+        && !heard.session().is_empty()
+        && let Some(root) = relay::root(&cwd)
+    {
+        relay::noted(
+            paths,
+            &seat,
+            heard.session(),
+            client.id(),
+            &root,
+            relay::Moment::Start(live.as_ref()),
+        );
+        ours.relayed = relay::elsewhere(paths, &seat, &root, live.as_ref());
     }
     let opening = crate::mcp::opening(paths, client.hand(heard), &ours)?;
     Some(client.started(&opening))
@@ -210,6 +277,7 @@ fn ours(paths: &Paths, session: &Session, cwd: &str) -> crate::mcp::Ours {
         .max()
         .and_then(|at| jiff::Timestamp::from_nanosecond(at).ok()),
         git: None,
+        relayed: None,
     }
 }
 
@@ -219,7 +287,40 @@ fn folder_print(cwd: &str) -> String {
     format!("{:016x}", std::hash::Hasher::finish(&hasher))
 }
 
-fn used(paths: &Paths, heard: &Heard, raw: &[u8], session: &Session, home: &Session, at: i128) {
+enum Did {
+    Edited(String),
+    Wrote { task: String, cwd: String },
+}
+
+fn relayed(
+    paths: &Paths,
+    settings: &Settings,
+    client: Client,
+    heard: &Heard,
+    at_hand: &str,
+    moment: relay::Moment,
+) {
+    let Some(seat) = settings.seat() else {
+        return;
+    };
+    if heard.session().is_empty() {
+        return;
+    }
+    let Some(root) = relay::root(at_hand).or_else(|| relay::last_folder(paths, heard.session()))
+    else {
+        return;
+    };
+    relay::noted(paths, &seat, heard.session(), client.id(), &root, moment);
+}
+
+fn used(
+    paths: &Paths,
+    heard: &Heard,
+    raw: &[u8],
+    session: &Session,
+    home: &Session,
+    at: i128,
+) -> Option<Did> {
     if let Some(tool) = heard.tisty_tool() {
         session.mark(Mark::Called, at);
         if tool == TRANSFERS && !call::refused(raw) {
@@ -241,10 +342,17 @@ fn used(paths: &Paths, heard: &Heard, raw: &[u8], session: &Session, home: &Sess
             };
             if let Some(task) = task {
                 remember(paths, session, call.cwd(), &task);
+                return Some(Did::Wrote {
+                    task,
+                    cwd: call.cwd().to_string(),
+                });
             }
         }
+        None
     } else if heard.edits() {
-        edited(paths, raw, session, at);
+        edited(paths, raw, session, at).map(Did::Edited)
+    } else {
+        None
     }
 }
 
@@ -256,7 +364,7 @@ fn remember(paths: &Paths, session: &Session, cwd: &str, task: &str) {
     }
 }
 
-fn edited(paths: &Paths, raw: &[u8], session: &Session, at: i128) {
+fn edited(paths: &Paths, raw: &[u8], session: &Session, at: i128) -> Option<String> {
     let call = Call::read(raw);
     let files = call.edited();
     let here = Here::now();
@@ -265,7 +373,7 @@ fn edited(paths: &Paths, raw: &[u8], session: &Session, at: i128) {
             .iter()
             .any(|one| here.is_project_work(one, call.cwd()))
     {
-        return;
+        return None;
     }
     session.mark(Mark::Edited, at);
     let at_hand = match call.cwd().trim() {
@@ -279,6 +387,17 @@ fn edited(paths: &Paths, raw: &[u8], session: &Session, at: i128) {
     if let Some(folder) = places::of(at_hand).folder {
         Session::of(paths.cache(), &folder).mark(Mark::Edited, at);
     }
+    let in_repo = files
+        .iter()
+        .copied()
+        .find(|one| here.is_project_work(one, call.cwd()) && relay::root(one).is_some());
+    Some(
+        match relay::root(at_hand) {
+            Some(_) => at_hand,
+            None => in_repo.unwrap_or(at_hand),
+        }
+        .to_string(),
+    )
 }
 
 fn shelled(
@@ -388,6 +507,18 @@ pub(crate) struct Settings {
     turn_hooks: Option<bool>,
     #[serde(default)]
     agent_id: Option<String>,
+    #[serde(default, deserialize_with = "leniently")]
+    relay: Option<tisty_core::relay::record::Consent>,
+    #[serde(default)]
+    device_id: Option<String>,
+}
+
+fn leniently<'de, D>(said: D) -> Result<Option<tisty_core::relay::record::Consent>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = <toml::Value as serde::Deserialize>::deserialize(said)?;
+    Ok(value.try_into().ok())
 }
 
 impl Settings {
@@ -401,6 +532,16 @@ impl Settings {
     pub(crate) fn door_open(&self) -> bool {
         let agent = self.agent_id.as_deref().unwrap_or_default();
         !agent.trim().is_empty()
+    }
+
+    fn seat(&self) -> Option<relay::Seat<'_>> {
+        if !self.door_open() {
+            return None;
+        }
+        Some(relay::Seat {
+            consent: self.relay.as_ref()?,
+            device: self.device_id.as_deref()?,
+        })
     }
 }
 

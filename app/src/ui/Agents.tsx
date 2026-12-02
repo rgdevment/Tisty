@@ -7,6 +7,7 @@ import { fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { type Shelf, settingAt } from "../settingsRows";
 import AgentsMending from "./AgentsMending";
+import AgentsRelay from "./AgentsRelay";
 import AgentsSettings from "./AgentsSettings";
 import Card, { type Run, type Word } from "./Card";
 import { useCareful } from "./Careful";
@@ -192,6 +193,8 @@ function Door({ busy, quietly, tell, known }: Props) {
           onPress={() => habit("hooks", () => agentHooks(agent?.hooks === false))}
         />
       </Line>
+
+      <AgentsRelay busy={busy} quietly={quietly} tell={tell} open={open} />
     </Card>
   );
 }

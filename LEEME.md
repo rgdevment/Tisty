@@ -1628,7 +1628,11 @@ Code, Factory Droid, Devin Desktop y OpenCode, le traen al agente sus tareas
 abiertas al empezar una sesión, le devuelven el turno una vez cuando editó
 archivos sin escribir nada aquí, hizo push o merge, o dejó todos los pasos de su
 tarea marcados sin decirla hecha, y le preguntan una vez antes de dejar un
-archivo de texto fuera de un repo. Sus
+archivo de texto fuera de un repo. Con el **Relevo entre tus equipos**,
+apagado hasta que lo enciendas y con un sí propio para cada proyecto, dejan
+además un registro pequeño con la rama y las cifras de git de cada sesión, que
+viaja con tu sincronización, para que un agente en otro de tus equipos sepa
+cómo dejó este el trabajo; nunca una ruta ni el nombre de un proyecto. Sus
 **skills propias**, `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`,
 `tisty-report`, `tisty-daily`, `tisty-handoff` y `tisty-consolidate`, le enseñan
 qué significa «Guarda esta idea», «Entrevístame sobre esto», «Registra este bug»

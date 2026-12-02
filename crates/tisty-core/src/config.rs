@@ -483,6 +483,10 @@ pub struct Config {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn_hooks: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relay: Option<crate::relay::record::Consent>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relay_wiped_by: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history_days: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tips_seen: Option<Vec<String>>,
@@ -559,6 +563,8 @@ impl Config {
             key_handed: None,
             asks_open_task: None,
             turn_hooks: None,
+            relay: None,
+            relay_wiped_by: None,
             history_days: None,
             tips_seen: None,
             tip_shown_at: None,

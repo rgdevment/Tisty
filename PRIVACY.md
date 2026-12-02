@@ -938,7 +938,8 @@ happens on its own:
   tell the agent and do not keep. The marks
   are deleted once seven days have passed, when a session starts. What they
   hand the agent, such as the titles of your open tasks, goes where that agent
-  goes.
+  goes. With Relay between your computers on, they also keep what that item,
+  below, says.
 - **Pick up here.** The card in **Today** reads, on this computer, the open
   tasks your agents wrote in last, and keeps nothing new. **Copy for another
   agent** puts on your clipboard that task's title, list, steps left, state
@@ -949,6 +950,30 @@ happens on its own:
   **Hand over** syncs at once and reminds you to check `git status`; Tisty
   never runs git. While Tisty runs, even closed to the tray, what an agent
   writes in Tisty syncs within seconds instead of waiting for the next round.
+- **Relay between your computers.** Off unless you turn it on, on each
+  computer, in Settings › Agents. When on, Tisty's hooks keep on this computer,
+  for 14 days, the folder, the branch and the git figures (short commit, files
+  uncommitted, commits not pushed) of each agent session, the task it last
+  wrote and the times of its turns. They read no conversation and keep no
+  file's content. Nothing leaves this computer until you send a project: each
+  new one waits for your Send to my other computers or Don't send, and you can
+  leave out an owner or a project before anything travels. What you send
+  travels with your sync, as one small file per computer, to your other
+  computers, whose agents are told when they start in the same project; it
+  holds only branch names, short commits, those figures, times, the agent's
+  name and the task's id, never a file or folder path, nor a project's name or
+  address. A project is named in it by a code made from its address and your
+  store, which hides the name at a glance but not from someone who has your
+  sync folder and guesses it. In a sealed cloud the file is encrypted like the
+  rest of your history; in a folder another program keeps, it is not. It never
+  goes into a backup, a parcel or Folio. Turning it off deletes it here and
+  replaces the travelling file with an empty one; Delete on all my computers
+  asks every computer to do the same when it next syncs, and one that is off
+  does it when it runs again. Before this computer restores a backup or joins
+  another place, it replaces its file with an empty one and syncs; if that sync
+  cannot run, the old file stays in the place it leaves. Your cloud may keep
+  earlier versions of a file it overwrites, and backups made by Tisty releases
+  before 1.52 include it; Tisty cannot delete those.
 - **What it keeps for itself.** Where each assistant last caught up is kept
   in Tisty's private data, so the next session hears only what moved, and
   never leaves this computer. A summary it leaves on a long document is an

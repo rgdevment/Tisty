@@ -76,6 +76,7 @@ export const ROWS = {
   door: agents("door", "agentsTitle"),
   asks: agents("door", "agentsAsk", "agentsAskWhy"),
   hooks: agents("door", "agentsHooks", "agentsHooksWhy"),
+  relay: agents("door", "relayRecordTitle", "relayRecordWhy"),
   wired: agents("wired", "wiringTitle"),
   agentsFolder: agents("folder", "agentsTabFolder", undefined, ["agentsSettingsTitle"]),
   credit: agents("credit", "creditTitle"),

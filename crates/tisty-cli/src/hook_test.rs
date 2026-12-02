@@ -1312,3 +1312,31 @@ fn a_shell_command_that_writes_nothing_leaves_at_once_without_touching_the_cache
     assert_eq!(before(&home, heard, 1), None);
     assert!(!home.paths.cache().join("turns").exists());
 }
+
+#[test]
+fn a_relay_table_that_cannot_be_read_leaves_the_rest_of_the_settings_alone() {
+    let home = home("agent_id = \"dev_agent01\"\ndevice_id = \"dev_a\"\n[relay]\nsince = \"x\"\n");
+    let settings = Settings::of(&home.paths);
+    assert!(settings.door_open());
+    assert!(settings.seat().is_none());
+    assert_eq!(settings.device_id.as_deref(), Some("dev_a"));
+}
+
+#[test]
+fn a_relay_table_that_reads_gives_a_seat() {
+    let home = home(
+        "agent_id = \"dev_agent01\"\ndevice_id = \"dev_a\"\n[relay]\nsince = \"2026-12-01T00:00:00Z\"\nsends = [\"github.com/a/b\"]\n",
+    );
+    let settings = Settings::of(&home.paths);
+    let seat = settings.seat().unwrap();
+    assert_eq!(seat.device, "dev_a");
+    assert!(seat.consent.travels("github.com/a/b"));
+}
+
+#[test]
+fn a_relay_with_a_wrong_kind_of_value_is_also_no_relay() {
+    let home = home("agent_id = \"dev_agent01\"\nrelay = 3\n");
+    let settings = Settings::of(&home.paths);
+    assert!(settings.door_open());
+    assert!(settings.seat().is_none());
+}

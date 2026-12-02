@@ -53,6 +53,7 @@ export type Which =
   | "door"
   | "asks"
   | "hooks"
+  | "relay"
   | "cloudForget"
   | "cloudRevoke"
   | "cloudAbandon"
@@ -122,6 +123,7 @@ export const NAMED: Record<Which, Parameters<typeof t>[0]> = {
   door: "agentsTitle",
   asks: "agentsAsk",
   hooks: "agentsHooks",
+  relay: "relayRecordTitle",
   cloudForget: "cloudForgetHere",
   cloudRevoke: "cloudRevokeAll",
   cloudAbandon: "cloudAbandon",
