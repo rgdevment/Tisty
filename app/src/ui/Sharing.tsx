@@ -2,7 +2,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { copied } from "../core";
 import { weigh } from "../format";
-import { fill, inTongue, t } from "../locales";
+import { fill, inTongue, perCount, t } from "../locales";
 import {
   docShared,
   noteParts,
@@ -24,13 +24,11 @@ const SECRETS_SHOWN = 3;
 
 const codeOf = (problem: unknown) => (problem as { code?: string } | null)?.code;
 
-const endsAfter = (days: number) =>
-  days === 1 ? t("shareEndsDay") : fill("shareEndsDays", String(days));
+const endsAfter = (days: number) => perCount("shareEndsDays", days);
 
 const wholeSaid = (pages: number) => {
   if (pages === 0) return t("shareCarriesWhole");
-  if (pages === 1) return t("shareCarriesWholeAndPage");
-  return fill("shareCarriesWholeAndPages", String(pages));
+  return perCount("shareCarriesWholeAndPages", pages);
 };
 
 const roomSaid = (carried: number, most?: number, mostBytes?: number) => {

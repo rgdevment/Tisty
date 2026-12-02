@@ -16,7 +16,7 @@ import { partsSaid, pathsSaid, pendingSaid, placeNamed } from "../agentsSaid";
 import type { TistySkills } from "../agentsSync";
 import type { Wired } from "../core";
 import type { KnownAgents } from "../knownAgents";
-import { fill, t, type Word } from "../locales";
+import { fill, perCount, t, type Word } from "../locales";
 import type { Run } from "./Card";
 import { ExtrasTicks, Files, PluginSaid } from "./MendAsk";
 import { mild, strong } from "./Rows";
@@ -120,7 +120,7 @@ function Broken({
   held,
   onFix,
 }: Readonly<{ lost: Wired[]; behind: TistySkills | null; held: boolean; onFix: () => void }>) {
-  const some = lost.length === 1 ? t("mendOne") : fill("mendMany", String(lost.length));
+  const some = perCount("mendMany", lost.length);
   const title = lost.length > 0 ? some : t("mendSkillsTitle");
   return (
     <section

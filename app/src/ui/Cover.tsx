@@ -1,6 +1,6 @@
 import { useAsked } from "../asked";
 import { archiveShape } from "../core";
-import { fill, locale, t } from "../locales";
+import { fill, locale, perCount, t } from "../locales";
 
 interface Props {
   onError?: (problem: unknown) => void;
@@ -27,9 +27,8 @@ export default function Cover({ onError }: Props) {
             {" · "}
           </>
         )}
-        {shape.told === 1 ? t("coverToldOne") : fill("coverTold", String(shape.told))}
-        {shape.dropped > 0 &&
-          ` · ${shape.dropped === 1 ? t("coverDroppedOne") : fill("coverDropped", String(shape.dropped))}`}
+        {perCount("coverTold", shape.told)}
+        {shape.dropped > 0 && ` · ${perCount("coverDropped", shape.dropped)}`}
       </p>
 
       {shape.months.length > 1 && (

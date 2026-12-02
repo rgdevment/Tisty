@@ -17,7 +17,7 @@ import {
   syncAgents,
 } from "../agentsSync";
 import { agentsHidden, agentsKeys, show, useHidden } from "../hiding";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { AgentsFound } from "./AgentsFound";
 import { AssistantMark } from "./AssistantMark";
@@ -156,12 +156,10 @@ export default function AgentsSettings({
 function Vanished({ many, onWrite }: Readonly<{ many: number; onWrite: () => void }>) {
   return (
     <>
-      <p className="mt-2 text-[12.5px] text-soft">
-        {many === 1 ? t("agentsVanishedOne") : fill("agentsVanished", String(many))}
-      </p>
+      <p className="mt-2 text-[12.5px] text-soft">{perCount("agentsVanished", many)}</p>
       <p className="mt-0.5 text-[11.5px] text-faint">{t("agentsVanishedWhy")}</p>
       <button type="button" onClick={onWrite} className={small}>
-        {many === 1 ? t("agentsVanishedDoOne") : t("agentsVanishedDo")}
+        {perCount("agentsVanishedDo", many)}
       </button>
     </>
   );
@@ -173,9 +171,7 @@ function Stayed({ look }: Readonly<{ look: AgentsLook }>) {
   if (stayed === 0) return null;
   return (
     <>
-      <p className="mt-2 text-[12.5px] text-soft">
-        {stayed === 1 ? t("agentsSettingsStayedOne") : fill("agentsSettingsStayed", String(stayed))}
-      </p>
+      <p className="mt-2 text-[12.5px] text-soft">{perCount("agentsSettingsStayed", stayed)}</p>
       <button type="button" onClick={askAgentsStayed} className={small}>
         {t("agentsSettingsReview")}
       </button>
@@ -209,9 +205,7 @@ function Syncing({
       )}
       {loose > 0 && (
         <>
-          <p className="mt-2 text-[12.5px] text-soft">
-            {loose === 1 ? t("agentsSettingsLooseOne") : fill("agentsSettingsLoose", String(loose))}
-          </p>
+          <p className="mt-2 text-[12.5px] text-soft">{perCount("agentsSettingsLoose", loose)}</p>
           <button type="button" onClick={askAgents} className={small}>
             {t("agentsSettingsReview")}
           </button>

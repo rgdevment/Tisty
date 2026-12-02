@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { heard } from "../coming";
 import type { Carrying } from "../core";
 import { goesOnAt, weigh } from "../format";
-import { adopt, fill, filled, said, t } from "../locales";
+import { adopt, fill, filled, perCount, said, t } from "../locales";
 import { endMove, RETRY_IN, type Run, startMove } from "../relocation";
 import Coming, { SHOWN_AFTER } from "../ui/Coming";
 import MoveNotice from "../ui/MoveNotice";
@@ -562,10 +562,10 @@ describe("the last small files of a move", () => {
     const said = alongSaid(run(315, 553)) ?? "";
 
     expect(said).toContain(fill("moveFiles", "315", "553"));
-    expect(said).toContain(fill("moveFilesLeft", "238"));
-    expect(alongSaid(run(552, 553))).toContain(t("moveFileLeft"));
-    expect(alongSaid(run(553, 553))).not.toContain(t("moveFileLeft"));
-    expect(alongSaid(run(315, 553, 5_000_000_000))).not.toContain(fill("moveFilesLeft", "238"));
+    expect(said).toContain(perCount("moveFilesLeft", 238));
+    expect(alongSaid(run(552, 553))).toContain(perCount("moveFilesLeft", 1));
+    expect(alongSaid(run(553, 553))).not.toContain(perCount("moveFilesLeft", 1));
+    expect(alongSaid(run(315, 553, 5_000_000_000))).not.toContain(perCount("moveFilesLeft", 238));
   });
 });
 

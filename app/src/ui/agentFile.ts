@@ -2,7 +2,7 @@ import { type AgentDoc, extensionOf, type Place } from "../agentDocs";
 import { stamped, weigh } from "../format";
 import { valuesIn } from "../front";
 import { triggerSaid } from "../hookWords";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { triggerIn } from "../userHooks";
 
 export type Tone = "amber" | "red";
@@ -85,7 +85,7 @@ const latest = (places: readonly Place[]): string | undefined =>
 export const backupsSaid = (place: Place): string => {
   const count = place.kept.length;
   if (count === 0) return t("agentFileNone");
-  const said = count === 1 ? t("agentBackupsOne") : fill("agentBackups", String(count));
+  const said = perCount("agentBackups", count);
   return place.kept.some((one) => one.pinned) ? fill("agentCopiesWithOriginal", said) : said;
 };
 

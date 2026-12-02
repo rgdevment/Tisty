@@ -1,6 +1,6 @@
 import type { DateSpec, Repeat } from "./core";
 import type { Standing } from "./deadlines";
-import { fill, filled, locale, t, type Word } from "./locales";
+import { type Counted, fill, filled, locale, perCount, t, type Word } from "./locales";
 
 type Formats = {
   day: Intl.DateTimeFormat;
@@ -124,8 +124,8 @@ export function dueLabel(spec: DateSpec, now = new Date()): string {
   return away === 1 ? t("dueTomorrow") : fill("dueIn", String(away));
 }
 
-export const countedAs = (many: number, one: Word, more: Word): string =>
-  many === 0 ? "" : many === 1 ? t(one) : fill(more, String(many));
+export const countedAs = (many: number, key: Counted): string =>
+  many === 0 ? "" : perCount(key, many);
 
 export const percentOf = (whole: number): string => formats().percent.format(whole / 100);
 

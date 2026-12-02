@@ -1,6 +1,6 @@
 import type { Settings } from "../core";
 import { HISTORY_DAYS, keepHistoryDays } from "../earlier";
-import { fill, t } from "../locales";
+import { perCount, t } from "../locales";
 import type { Run, Word } from "./Card";
 import { Band, Line, off } from "./Rows";
 import { More, Scope } from "./Zone";
@@ -43,7 +43,7 @@ export default function EarlierLimit({ kept, amend, held, run, tell }: Props) {
           >
             {HISTORY_DAYS.map((days) => (
               <option key={days} value={days}>
-                {days === 1 ? t("earlierOneDay") : fill("earlierDays", String(days))}
+                {perCount("earlierDays", days)}
               </option>
             ))}
           </select>

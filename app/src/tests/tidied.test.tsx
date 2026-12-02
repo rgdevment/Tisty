@@ -5,7 +5,7 @@ import type { Filed, Marked, Task } from "../core";
 import { fireAll, useHiddenGoing } from "../dropLater";
 import { dayOf } from "../format";
 import { asideWords, letAsideGo, setAside } from "../keptAside";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { cut, kept, unansweredWords } from "../saving";
 import { asksSure } from "../sure";
@@ -193,7 +193,9 @@ describe("a mark that says why", () => {
       doc({ id: "D1", file: "d-1", flagged: marked({ reason: "scratch" }) }),
     ]);
 
-    await userEvent.click(await screen.findByRole("button", { name: t("unflagIt") }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: perCount("flagUnmarkAll", 1) }),
+    );
     await waitFor(() => expect(onKept).toHaveBeenCalled());
     expect(called("doc_unflag").map((one) => one.args.id)).toEqual(["D1"]);
   });
@@ -223,7 +225,9 @@ describe("a set marked in one go", () => {
     });
     const { onKept } = show(set());
 
-    await userEvent.click(await screen.findByRole("button", { name: fill("flagUnmarkAll", "3") }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: perCount("flagUnmarkAll", 3) }),
+    );
     await waitFor(() => expect(onKept).toHaveBeenCalled());
     expect(asked[0]).toContain("· Draft A\n· Draft B\n· Draft C");
     expect(called("doc_unflag").map((one) => one.args.id)).toEqual(["D1", "D2", "D3"]);
@@ -233,7 +237,9 @@ describe("a set marked in one go", () => {
     asksSure(() => Promise.resolve(false));
     show(set());
 
-    await userEvent.click(await screen.findByRole("button", { name: fill("flagUnmarkAll", "3") }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: perCount("flagUnmarkAll", 3) }),
+    );
     await new Promise((settle) => setTimeout(settle, 0));
     expect(called("doc_unflag")).toEqual([]);
   });

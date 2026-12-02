@@ -1,6 +1,6 @@
 import type { Filed, IdeaMarked, Marked, Task } from "../core";
 import { stamped } from "../format";
-import { fill, t, type Word } from "../locales";
+import { fill, perCount, t, type Word } from "../locales";
 import type { Note } from "../notes";
 import { clientNamed } from "../who";
 import { Reason, reasoned } from "./Tidied";
@@ -30,8 +30,9 @@ const sharedClient = (marks: IdeaMarked[]): string | null => {
 const countSaid = (marks: IdeaMarked[]): string => {
   const named = sharedClient(marks);
   if (marks.length === 1) return named ? fill("ideaMarkedBy", named) : t("ideaMarked");
-  const many = String(marks.length);
-  return named ? fill("ideasMarkedBy", named, many) : fill("ideasMarked", many);
+  return named
+    ? fill("ideasMarkedBy", named, String(marks.length))
+    : perCount("ideasMarked", marks.length);
 };
 
 interface BarProps {
@@ -42,7 +43,6 @@ interface BarProps {
 }
 
 export function IdeaMarkBar({ marks, reading, onDropAll, onUnmarkAll }: Readonly<BarProps>) {
-  const many = String(marks.length);
   const latest = marks.map((one) => one.mark.at).sort((one, other) => one.localeCompare(other))[
     marks.length - 1
   ];
@@ -56,10 +56,10 @@ export function IdeaMarkBar({ marks, reading, onDropAll, onUnmarkAll }: Readonly
       {!reading && (
         <>
           <button type="button" onClick={onDropAll} className={RISKY}>
-            {marks.length === 1 ? t("ideaDropIt") : fill("ideasDropAll", many)}
+            {perCount("ideasDropAll", marks.length)}
           </button>
           <button type="button" onClick={onUnmarkAll} className={MILD}>
-            {marks.length === 1 ? t("unflagIt") : fill("flagUnmarkAll", many)}
+            {perCount("flagUnmarkAll", marks.length)}
           </button>
         </>
       )}
@@ -114,10 +114,10 @@ export function IdeaMarkStrip({
       {!reading && (
         <span className="sticky-mark-tools">
           <button type="button" onClick={onDrop} className="text-urgent">
-            {t("ideaDropIt")}
+            {perCount("ideasDropAll", 1)}
           </button>
           <button type="button" onClick={onUnmark}>
-            {t("unflagIt")}
+            {perCount("flagUnmarkAll", 1)}
           </button>
         </span>
       )}

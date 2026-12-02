@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
 import { keepDraft, letDraftGo } from "../drafts";
 import { setAside } from "../keptAside";
-import { fill, t } from "../locales";
+import { perCount, t } from "../locales";
 import { cut } from "../saving";
 import Docs from "../ui/Docs";
 
@@ -122,14 +122,14 @@ describe("the bar over a clash", () => {
     store.torn = 3;
     await clash();
 
-    expect(await screen.findByText(fill("clashTorn", "3"))).toBeTruthy();
+    expect(await screen.findByText(perCount("clashTorn", 3))).toBeTruthy();
   });
 
   it("says it is one place when it is one", async () => {
     store.torn = 1;
     await clash();
 
-    expect(await screen.findByText(t("clashTornOne"))).toBeTruthy();
+    expect(await screen.findByText(perCount("clashTorn", 1))).toBeTruthy();
   });
 
   it("says the whole page will be put back when nothing finer can stand", async () => {
@@ -141,7 +141,7 @@ describe("the bar over a clash", () => {
 
   it("weaves against what it read first, and keeps no words written over the disk", async () => {
     await clash();
-    await screen.findByText(t("clashTornOne"));
+    await screen.findByText(perCount("clashTorn", 1));
 
     expect(store.merges[0]).toEqual({ base: OPENED, mine: MINE, prefer: undefined });
     expect(store.disk).toBe(OPENED);
@@ -151,7 +151,7 @@ describe("the bar over a clash", () => {
 describe("saving mine anyway", () => {
   it("asks the merge to prefer mine over the base it read, never a plain write", async () => {
     await clash();
-    await screen.findByText(t("clashTornOne"));
+    await screen.findByText(perCount("clashTorn", 1));
     store.writes = [];
     store.merges = [];
 
@@ -160,12 +160,12 @@ describe("saving mine anyway", () => {
     await waitFor(() => expect(store.merges).toHaveLength(1));
     expect(store.merges[0]).toEqual({ base: OPENED, mine: MINE, prefer: "mine" });
     expect(store.writes).toHaveLength(0);
-    await waitFor(() => expect(screen.queryByText(t("clashTornOne"))).toBeNull());
+    await waitFor(() => expect(screen.queryByText(perCount("clashTorn", 1))).toBeNull());
   });
 
   it("loses no words typed while the merge is out", async () => {
     await clash();
-    await screen.findByText(t("clashTornOne"));
+    await screen.findByText(perCount("clashTorn", 1));
     let land: (answer: Answer) => void = () => {};
     store.weave = () =>
       new Promise((done) => {
@@ -196,14 +196,14 @@ describe("saving mine anyway", () => {
 describe("the draft a clash keeps", () => {
   it("is stored with the words and the body they were typed over", async () => {
     await clash();
-    await screen.findByText(t("clashTornOne"));
+    await screen.findByText(perCount("clashTorn", 1));
 
     expect(draftStored()).toEqual({ words: MINE, base: OPENED });
   });
 
   it("goes once a save lands", async () => {
     await clash();
-    await screen.findByText(t("clashTornOne"));
+    await screen.findByText(perCount("clashTorn", 1));
 
     await userEvent.click(screen.getByRole("button", { name: t("clashSave") }));
 
@@ -212,7 +212,7 @@ describe("the draft a clash keeps", () => {
 
   it("goes when the person reads the page again", async () => {
     await clash();
-    await screen.findByText(t("clashTornOne"));
+    await screen.findByText(perCount("clashTorn", 1));
     expect(draftStored()).toBeDefined();
 
     await userEvent.click(screen.getByRole("button", { name: t("clashLook") }));
@@ -239,7 +239,7 @@ describe("the draft a clash keeps", () => {
     store.torn = 2;
     open();
 
-    expect(await screen.findByText(fill("clashTorn", "2"), {}, { timeout: 4000 })).toBeTruthy();
+    expect(await screen.findByText(perCount("clashTorn", 2), {}, { timeout: 4000 })).toBeTruthy();
 
     expect(store.writes.every((one) => one.since === "")).toBe(true);
     expect(store.disk).toBe(`${OPENED}\n\nagente`);
@@ -258,19 +258,19 @@ describe("the bars during a clash", () => {
     type(MINE);
     await act(() => vi.advanceTimersByTimeAsync(800));
 
-    await screen.findByText(t("clashTornOne"));
+    await screen.findByText(perCount("clashTorn", 1));
     expect(screen.queryByText(t("asideKept"))).toBeNull();
   });
 
   it("keeps the very same bar while refused autosaves tell the same clash again", async () => {
     await clash();
-    const bar = (await screen.findByText(t("clashTornOne"))).closest("[role=status]");
+    const bar = (await screen.findByText(perCount("clashTorn", 1))).closest("[role=status]");
     expect(bar).not.toBeNull();
 
     for (const more of ["a", "b", "c"]) {
       type(`${MINE} ${more}`);
       await act(() => vi.advanceTimersByTimeAsync(800));
-      expect(screen.getByText(t("clashTornOne")).closest("[role=status]")).toBe(bar);
+      expect(screen.getByText(perCount("clashTorn", 1)).closest("[role=status]")).toBe(bar);
     }
 
     expect(store.merges.length).toBeGreaterThanOrEqual(4);
@@ -279,14 +279,14 @@ describe("the bars during a clash", () => {
 
   it("only changes the count when the count changes", async () => {
     await clash();
-    const bar = (await screen.findByText(t("clashTornOne"))).closest("[role=status]");
+    const bar = (await screen.findByText(perCount("clashTorn", 1))).closest("[role=status]");
 
     store.torn = 2;
     type(`${MINE} otra`);
     await act(() => vi.advanceTimersByTimeAsync(800));
 
-    expect(await screen.findByText(fill("clashTorn", "2"))).toBeTruthy();
-    expect(screen.queryByText(t("clashTornOne"))).toBeNull();
+    expect(await screen.findByText(perCount("clashTorn", 2))).toBeTruthy();
+    expect(screen.queryByText(perCount("clashTorn", 1))).toBeNull();
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(bar).not.toBeNull();
   });

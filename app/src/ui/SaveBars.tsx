@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { fill, t } from "../locales";
+import { perCount, t } from "../locales";
 import { MILD } from "./Tidied";
 
 export const BAR =
@@ -40,8 +40,7 @@ export function StuckBar({
 // How many places clashed, or `null` when only the whole page could stand; unknown says only that it moved.
 const wordsSaid = (torn?: number | null): string | null => {
   if (torn === null) return t("clashWhole");
-  if (torn === 1) return t("clashTornOne");
-  if (torn !== undefined && torn > 1) return fill("clashTorn", String(torn));
+  if (torn !== undefined && torn > 0) return perCount("clashTorn", torn);
   return null;
 };
 

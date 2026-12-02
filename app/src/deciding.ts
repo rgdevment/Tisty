@@ -9,7 +9,7 @@ import {
   taskOf,
   weavePaper,
 } from "./core";
-import { fill, t } from "./locales";
+import { fill, perCount, t } from "./locales";
 import { type Refusal, saidPlainly } from "./refusal";
 import { sure } from "./sure";
 
@@ -81,8 +81,7 @@ const taskTitled = (id: string): Promise<string | undefined> => {
   );
 };
 
-export const putOffSaid = (count: number): string =>
-  count === 1 ? t("putOffDocIsOne") : fill("putOffDocs", String(count));
+export const putOffSaid = (count: number): string => perCount("putOffDocs", count);
 
 export interface Decided {
   shut: string[];

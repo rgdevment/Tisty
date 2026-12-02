@@ -4,7 +4,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Item } from "../attention";
 import type { Settings } from "../core";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import type { Which } from "../ui/Card";
 import Card from "../ui/Card";
 import { Careful, useCareful } from "../ui/Careful";
@@ -400,7 +400,7 @@ describe("asking before what cannot be undone", () => {
     expect(DANGERS.wipe("Google Drive").lead).toContain("Google Drive");
     expect(DANGERS.missing("Receta").title).toContain("Receta");
     expect(DANGERS.loose(5).title).toContain("5");
-    expect(DANGERS.loose(1).title).toBe(t("carefulLooseTitleOne"));
+    expect(DANGERS.loose(1).title).toBe(perCount("carefulLooseTitle", 1));
   });
 });
 

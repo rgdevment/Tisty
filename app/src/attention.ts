@@ -4,7 +4,7 @@ import type { TistySkills } from "./agentsSync";
 import type { About, Carrying, CloudStatus, Ready, Settings, Wired } from "./core";
 import { type Footing, synced } from "./footing";
 import { daysFrom, stamped } from "./format";
-import { fill, t } from "./locales";
+import { fill, perCount, t } from "./locales";
 import type { Spot } from "./settingsRows";
 import type { Tab } from "./views";
 
@@ -118,7 +118,7 @@ export function attention(known: Known, now = new Date()): Item[] | null {
     items.push({
       key: "health",
       spot: { page: "health", row: "review" },
-      said: checked.many === 1 ? t("attHealthOne") : fill("attHealthMany", String(checked.many)),
+      said: perCount("attHealthMany", checked.many),
       act: t("attHealthAct"),
     });
   if (known.keys === null && kept && kept.quickKeys !== "off")

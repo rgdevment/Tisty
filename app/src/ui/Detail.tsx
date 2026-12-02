@@ -12,7 +12,7 @@ import { useSigning } from "../crediting";
 import type { Paced } from "../deadlines";
 import { WROTE } from "../detailing";
 import { cadence, daysFrom, stamped, whenLabel, wroteAt } from "../format";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { placed, said } from "../quadrants";
 import { agentNamed, clientNamed } from "../who";
 import Belongs from "./Belongs";
@@ -807,7 +807,7 @@ function Vouched({
     <div className="mt-3 mb-4 rounded-md border border-hue-teal/40 bg-hue-teal/10 px-2.5 py-2 text-[12.5px] text-hue-teal">
       <p className="flex items-center gap-2 font-medium">
         <span aria-hidden="true">◆</span>
-        {t(said.length === 1 ? "stepsSaidOne" : "stepsSaidMany")}
+        {perCount("stepsSaidMany", said.length)}
       </p>
       <ul className="mt-1 ml-6 list-disc text-soft">
         {said.map((one) => (

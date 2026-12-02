@@ -46,7 +46,7 @@ import { viewDiagram } from "../drawing";
 import { brainstormIn, notedIn, withDesign, withLandscape, withPaper, withSheets } from "../front";
 import { setAside } from "../keptAside";
 import { ASIDE_ROOM, DOC_FROM } from "../layout";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { widens } from "../measureMenu";
 import { filed, inTextOrder, type Moved, namesIn, pagesOf, under } from "../paging";
 import { placeOf } from "../places";
@@ -1367,13 +1367,9 @@ export default function Docs({
               .then((took) => {
                 if (took === null) return;
                 if (took.missed > 0) {
-                  onError(
-                    took.missed === 1 ? t("takenShort") : fill("takenShorter", String(took.missed)),
-                  );
+                  onError(perCount("takenShorter", took.missed));
                 } else if (took.left > 0) {
-                  onError(
-                    took.left === 1 ? t("takenLess") : fill("takenLesser", String(took.left)),
-                  );
+                  onError(perCount("takenLesser", took.left));
                 }
               })
               .catch((e) => onError(saidPlainly(e)));

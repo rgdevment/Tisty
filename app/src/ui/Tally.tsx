@@ -1,6 +1,6 @@
 import { useAsked } from "../asked";
 import { allRoutines } from "../core";
-import { fill, t } from "../locales";
+import { perCount, t } from "../locales";
 
 interface Props {
   counts: Record<string, number>;
@@ -28,10 +28,7 @@ export default function Tally({ counts, onError }: Props) {
     <dl className="flex flex-wrap gap-1.5 px-2.5 pb-2">
       <Fact said={String(closed)} small={t("tallyClosed")} />
       <Fact said={String(stories)} small={t("layerStories")} />
-      <Fact
-        said={String(turns)}
-        small={series === 1 ? t("tallyTurnsOne") : fill("tallyTurns", String(series))}
-      />
+      <Fact said={String(turns)} small={perCount("tallyTurns", series)} />
       <Fact said={String(traces)} small={t("layerTrace")} />
       {owed > 0 && <Fact said={`${kept}/${owed}`} small={t("tallyKept")} />}
       {best > 0 && <Fact said={String(best)} small={t("tallyBest")} />}

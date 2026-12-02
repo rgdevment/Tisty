@@ -133,8 +133,8 @@ export const said = (key: Word, provider: string): string => say(key, provider);
 export type Counted = Word extends infer K ? (K extends `${infer Base}_one` ? Base : never) : never;
 
 /// A text said for an amount, in the form the spoken language gives that amount; `{{count}}` carries it.
-export const counted = (key: Counted, count: number): string =>
-  String(words.t(key, { lng: spoken, count }));
+export const perCount = (key: Counted, count: number, holes?: Group): string =>
+  String(words.t(key, { lng: spoken, count, replace: { count, ...holes } }));
 
 export const t = (key: Word): string => said(key, spokenOf);
 

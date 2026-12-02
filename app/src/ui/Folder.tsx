@@ -14,7 +14,7 @@ import type { Filed, Folded } from "../core";
 import { countedAs, dateOf, longAgo, shortStamp } from "../format";
 import type { KnownAgents } from "../knownAgents";
 import { led } from "../leading";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { weighed } from "../previews";
 import { atRandom, type Recalled, useForgotten } from "../useForgotten";
 import { useAgentsState, useSkillsRow } from "./AgentsMark";
@@ -124,12 +124,12 @@ export default function Folder({
   const deeper = folder ? below(folder.id) - inside.length : 0;
   const missing = inside.filter((one) => one.gone).length;
   const said = [
-    countedAs(under.length, "folderIsOne", "foldersAre"),
+    countedAs(under.length, "foldersAre"),
     deeper > 0
-      ? countedAs(inside.length + deeper, "paperInAllIsOne", "papersInAll")
-      : countedAs(inside.length, "paperIsOne", "papersAre"),
-    deeper > 0 ? countedAs(inside.length, "paperRightHereIsOne", "papersRightHere") : "",
-    countedAs(missing, "paperMissingIsOne", "papersMissing"),
+      ? countedAs(inside.length + deeper, "papersInAll")
+      : countedAs(inside.length, "papersAre"),
+    deeper > 0 ? countedAs(inside.length, "papersRightHere") : "",
+    countedAs(missing, "papersMissing"),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -184,7 +184,7 @@ export default function Folder({
           <span className="truncate text-ink">{worn.rest}</span>
           {pages(one.id) > 0 && (
             <span className="shrink-0 text-[11.5px] text-faint">
-              {pages(one.id) === 1 ? t("pageHeld") : fill("pagesHeld", String(pages(one.id)))}
+              {perCount("pagesHeld", pages(one.id))}
             </span>
           )}
           {one.gone && <span className="shrink-0 text-[11.5px] text-urgent">{t("goneDoc")}</span>}
@@ -245,7 +245,7 @@ export default function Folder({
       </span>
       <span className="shrink-0 text-[11.5px] text-faint">
         {one.holds
-          ? countedAs(one.holds, "paperIsOne", "papersAre")
+          ? countedAs(one.holds, "papersAre")
           : !(skillsRow && holdsTistySkills(one, folders)) &&
             t(memoryWaits(one, waiting) ? "folderMemoryWaiting" : "folderEmpty")}
       </span>

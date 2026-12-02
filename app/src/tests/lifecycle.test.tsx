@@ -5,7 +5,7 @@ import App from "../App";
 import type { Papers } from "../core";
 import { fireAll } from "../dropLater";
 import { AT_A_GLANCE, SHOWN } from "../glance";
-import { fill, filled, t } from "../locales";
+import { fill, filled, perCount, t } from "../locales";
 import { sure } from "../sure";
 import Docs from "../ui/Docs";
 import { SETTLING_MS } from "../ui/Sure";
@@ -641,7 +641,7 @@ describe("what an agent says about a document", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Handover/ }));
     expect(await screen.findByText("The beta channel was retired.")).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: t("unflagIt") }));
+    await userEvent.click(screen.getByRole("button", { name: perCount("flagUnmarkAll", 1) }));
 
     await waitFor(() =>
       expect(store.docs.find((one) => one.id === doc.id)?.flagged).toBeUndefined(),
@@ -1350,7 +1350,7 @@ describe("what the menus reach for outside the tree", () => {
 
     await waitFor(() => expect(parcel.packed).toHaveLength(1));
     expect(parcel.packed[0].which).toEqual([]);
-    await waitFor(() => expect(screen.getByText(fill("packed", "2"))).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(perCount("packed", 2))).toBeTruthy());
   });
 
   it("locks what is going to another machine of its own, and hands over what is not", async () => {
@@ -1499,7 +1499,7 @@ describe("what the menus reach for outside the tree", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: t("packAll") }));
     await userEvent.click(await screen.findByRole("button", { name: t("packToShare") }));
 
-    await waitFor(() => expect(screen.getByText(fill("packed", "11"))).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(perCount("packed", 11))).toBeTruthy());
   });
 
   it("still says how many went out when something was left behind", async () => {
@@ -1585,7 +1585,7 @@ describe("what the menus reach for outside the tree", () => {
 
     await chooseFor("Acta", t("exportAs"), t("takeOut"));
 
-    await waitFor(() => expect(screen.getByText(fill("takenLesser", "3"))).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(perCount("takenLesser", 3))).toBeTruthy());
   });
 
   it("says nothing at all when the export was called off", async () => {

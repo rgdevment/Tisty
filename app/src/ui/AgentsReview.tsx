@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { DropAnswer } from "../agentsDropping";
 import type { Both, Loose, Reach, Rounded } from "../agentsSync";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import ComparedLines from "./ComparedLines";
 import Modal from "./Modal";
 
@@ -153,7 +153,6 @@ export function DropReview({
   onAnswer: (answer: DropAnswer) => void;
 }>) {
   const away = reach.agents.length > 0;
-  const paused = reach.paused.length > 1 ? "agentsDropPausedMany" : "agentsDropPaused";
   return (
     <Modal title={t("sureTitle")} wide onClose={() => onAnswer(null)}>
       <p className="text-[13px] leading-relaxed whitespace-pre-line text-soft">{said}</p>
@@ -168,7 +167,9 @@ export function DropReview({
         </p>
       )}
       {reach.paused.length > 0 && (
-        <p className="mt-2.5 text-[12.5px] text-soft">{fill(paused, namesJoined(reach.paused))}</p>
+        <p className="mt-2.5 text-[12.5px] text-soft">
+          {perCount("agentsDropPaused", reach.paused.length, { name: namesJoined(reach.paused) })}
+        </p>
       )}
       {reach.rewritten.length > 0 && (
         <p className="mt-2.5 text-[12.5px] text-soft">
