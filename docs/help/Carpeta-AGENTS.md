@@ -68,7 +68,7 @@ Agentes está en tu barra lateral aunque nunca la hayas usado, en gris. Así sab
    - ↻ Si sincronizas, a quién llega, con los agentes que encontró: «Si sincronizas, llega solo a Claude, Codex, Gemini.».
    - ⧉ «Antes de cambiar un archivo de un agente, Tisty guarda un respaldo en este equipo.»
 3. Debajo, **Encontré esto. Elige qué traer:**, una fila por agente, con lo que tiene para traer, como **Claude · 2 reglas · 1 skill · 1 memoria**. Ábrela con un clic: cada regla y cada memoria es una fila con su casilla, y cada skill es **una sola fila**, entera, como **pr · Skill · 3 archivos**. Pasa el puntero sobre una fila para ver su ruta completa.
-4. Marca lo que quieres traer. Una skill entra entera con su casilla: su `SKILL.md`, sus scripts y sus referencias. Las reglas y las skills vienen marcadas; **la memoria del agente viene sin marcar**, porque una vez en Tisty viaja con tu sincronización, y la marcas tú si la quieres. La carpeta de un agente en este equipo que todavía no tiene nada, cuando ese agente guarda una memoria que no trajiste, como el `GEMINI.md` de Gemini, dice **memoria sin traer** en vez de **vacía**, con **Traer otro archivo** al lado.
+4. Marca lo que quieres traer. Una skill entra entera con su casilla: su `SKILL.md`, sus scripts y sus referencias. Las reglas y las skills vienen marcadas; **la memoria del agente viene sin marcar**, porque una vez en Tisty viaja con tu sincronización, y la marcas tú si la quieres. Puede que la carpeta de un agente en este equipo todavía no tenga nada, pero que ese agente guarde una memoria que no trajiste, como el `GEMINI.md` de Gemini. Entonces la carpeta dice **memoria sin traer** en vez de **vacía**, con **Traer otro archivo** al lado.
 5. Elige uno de los dos botones:
    - **Traer** copia lo que marcaste y nada más. Los archivos de tus agentes quedan como están, y Agentes queda en el [estado 2](#tres-estados-en-la-barra): traída, sin sincronizar. El aviso dice, por ejemplo, «Entraron 7 documentos a Agentes. Los archivos de tus agentes quedan como están hasta que elijas Sincronizar.». No se activa hasta que marcas algo.
    - **Traer y sincronizar**, el destacado, copia lo que marcaste y además sincroniza: desde ahora, lo que cambias en Agentes llega a los archivos de tus agentes. Agentes queda en el estado 3, con su robot coral, y el aviso dice «Entraron 7 documentos a Agentes, y desde ahora Tisty los mantiene al día.».
@@ -259,7 +259,7 @@ Agentes
 ```
 
 - **Una carpeta por equipo.** Cada equipo lee y sincroniza solo la suya. Lo que traes (**Traer**, **Traer otro archivo**, **Buscar de nuevo**) va a la carpeta de este equipo, y cada agente que Tisty encuentra aquí tiene su subcarpeta en ella, aunque esté vacía. Se llama como el equipo se llama en la sincronización, con «Este equipo ·» delante cuando es el tuyo de ahora, separada del resto por una línea; los demás van por su nombre, al final y en gris tenue. Si dos equipos se llaman igual, un código corto los distingue.
-- **Global es Todos tus equipos.** La barra muestra **Global** como **Todos tus equipos**; la carpeta conserva su nombre, así que un Tisty anterior la sigue encontrando. Primero van sus **Skills**, después **Reglas** y **Hooks**, y cada skill dice a su derecha para quién es: **todos**, para todos tus agentes; **compartida**, para la carpeta compartida `~/.agents/skills`; o **solo Claude**, para un solo agente.
+- **Global es Todos tus equipos.** La barra muestra **Global** como **Todos tus equipos**. La carpeta conserva su nombre, así que un Tisty anterior la sigue encontrando. Primero van sus **Skills**, después **Reglas** y **Hooks**. Cada skill dice a su derecha para quién es: **todos**, para todos tus agentes; **compartida**, para la carpeta compartida `~/.agents/skills`; o **solo Claude**, para un solo agente.
 - **La raíz es para todos los equipos.** Una carpeta de agente suelta en **Agentes**, como **Codex** en el dibujo, solo existe si tú moviste algo ahí o creaste algo ahí; no la crea Tisty. Si no tiene nada adentro, no se ve. Qué significa tener un documento en la raíz lo cuenta [En varios equipos](#en-varios-equipos).
 - **Global guarda lo de todos: reglas por agente, skills y hooks.** Las skills, las de Tisty y las tuyas, llegan a todos los agentes. Dentro, **Global** muestra primero lo tuyo, en tres grupos, **Reglas**, **Skills** y **Hooks** (con **+** para **Nuevo hook**), y lo propio de Tisty aparte al final, bajo **De Tisty**, con su estado en palabras. Lo cuenta [Global y la carpeta de tu equipo](#global-y-la-carpeta-de-tu-equipo).
 - **El icono de cada agente**: **Global** lleva un globo azul, y cada agente un símbolo propio, que no imita su logo, en el mismo color de su etiqueta en la ficha: un globo de conversación naranja para Claude, una terminal verde azulado para Codex, unas llaves de código índigo para Copilot, una brújula verde para Gemini y un puntero café para Cursor. Los mismos iconos aparecen en la lista de la primera vez y en **Configuración › Agentes › Carpeta Agentes**. Una subcarpeta a la que le pusiste un icono tuyo lo conserva.
@@ -338,7 +338,7 @@ title: claude · CLAUDE.md
 
 El primer valor tiene tres partes, separadas por `/`:
 
-- **El nivel**: `global`, o un agente: `claude`, `codex`, `copilot`, `gemini`, `cursor` o `dsh`, para DeepSeek Harness. Un nivel que este Tisty no conoce, como uno que escribió un Tisty más nuevo, no se escribe en ningún lado: el documento queda donde está, y su ficha dice «Su línea agent: nombra un agente que este Tisty no conoce, así que aquí no se escribe en ningún lado. Revisa la línea, o actualiza Tisty si lo escribió uno más nuevo.».
+- **El nivel**: `global`, o un agente: `claude`, `codex`, `copilot`, `gemini`, `cursor` o `dsh`, para DeepSeek Harness. Un nivel que este Tisty no conoce, como uno que escribió un Tisty más nuevo, no se escribe en ningún lado. El documento queda donde está, y su ficha dice «Su línea agent: nombra un agente que este Tisty no conoce, así que aquí no se escribe en ningún lado. Revisa la línea, o actualiza Tisty si lo escribió uno más nuevo.».
 - **El tipo**: `rule`, `skill`, `memory` o `hook`. Un `hook` es siempre de nivel `global` y lleva además sus líneas `hook-`, como cuenta [[Hooks y skills|Hooks-y-skills]].
 - **El nombre**: la ruta del archivo dentro de la carpeta del agente, como `CLAUDE.md`, `rules/estilo.md` o `pr/SKILL.md`.
 
@@ -374,16 +374,32 @@ Tisty escribe `~/.claude/CLAUDE.md` con esas líneas, y nada más. Si mañana ca
 Codex lee un solo archivo de reglas, `AGENTS.md`, y Gemini también, `tisty-rules.md`. Cursor no recibe reglas: las suyas viven en sus ajustes, no en un archivo.
 
 > [!IMPORTANT]
-> **Una regla para todos tus agentes (`agent: global/rule/<nombre>.md`)** aparece en Global, en **Reglas › Todos tus agentes**. Cada agente que lee reglas de una carpeta recibe su propio archivo, con el mismo texto:
+> **Una regla para todos tus agentes (`agent: global/rule/<nombre>.md`)** aparece en Global, en **Reglas › Todos tus agentes**. Su nombre lleva minúsculas, números y guiones, como `estilo-de-codigo.md`. Cada agente que lee reglas de una carpeta recibe su propio archivo, con el mismo texto:
 >
 > - Claude Code: `~/.claude/rules/<nombre>.md`.
-> - Copilot: `~/.copilot/instructions/<nombre>.instructions.md`. Copilot CLI la lee cuando trabaja con archivos, como casi siempre en una sesión de código; para tenerla en toda sesión, la ficha ofrece además **Copiar a la regla de Copilot**, que la suma a `copilot-instructions.md`.
-> - Gemini CLI: `~/.gemini/shared-<nombre>.md`, más una línea `@shared-<nombre>.md` que Tisty suma a `GEMINI.md`, una por regla.
-> - Antigravity: `~/.gemini/config/rules/<nombre>.md`, cuando esa carpeta ya existe. Antigravity también lee `~/.gemini/GEMINI.md`, así que puede ver la regla una segunda vez por la línea `@`, sin que eso haga daño.
+> - Copilot: `~/.copilot/instructions/<nombre>.instructions.md`. Copilot CLI la lee cuando trabaja con archivos, como casi siempre en una sesión de código. Para tenerla en toda sesión, la ficha ofrece además **Copiar a la regla de Copilot**, que la suma a `copilot-instructions.md`.
+> - Gemini CLI: `~/.gemini/shared-<nombre>.md`. Tisty además suma a `GEMINI.md` una línea `@shared-<nombre>.md`, una por regla.
+> - Antigravity: `~/.gemini/config/rules/<nombre>.md`, cuando esa carpeta ya existe. Lee hasta 24 000 bytes de cada regla, y la ficha avisa si una los pasa. Antigravity también lee `~/.gemini/GEMINI.md`, así que puede ver la regla dos veces por la línea `@`. Eso no hace daño.
 >
-> Copilot y Antigravity descartan una regla sin un encabezado propio, así que Tisty les escribe uno, siempre el mismo: `applyTo: "**"` para Copilot y `trigger: always_on` para Antigravity. Lo vuelve a quitar al leer el archivo de vuelta; si ese encabezado cambia por fuera, el archivo se pregunta como cualquier otro cambio. Una regla que empieza con su propio encabezado `---` no va a esos dos: la ficha dice por qué y ofrece **Copiar su texto**. Codex, DeepSeek Harness y Cursor no leen una carpeta de reglas, así que la ficha los nombra en **No la reciben** y ofrece un camino para cada uno. **Copiar a la regla de Codex**, o a la de DeepSeek Harness o la de Copilot, primero muestra el archivo y el texto que suma al final, y su botón **Agregar a la regla de …** lo escribe en la regla propia de ese agente, la de este equipo o, si no hay, la de Global, como una edición tuya. Si ese archivo ya existe y Tisty todavía no lo trae, la vista previa lo dice y no agrega nada: tráelo con **Traer otro archivo** y vuelve a copiarla. Tisty no le pone marcas: cuenta como ya copiada solo si el mismo texto está entero, como un bloque entre líneas en blanco, así que después de cambiar la regla una copia nueva suma el texto nuevo debajo del anterior, y la vista previa lo dice. Es solo un botón de la ventana: un agente no puede hacerlo por el MCP. **Copiar para Cursor** deja el texto en el portapapeles, para pegarlo en Cursor, en Customize › Rules. El nombre lleva minúsculas, números y guiones, como `estilo-de-codigo.md`. Antigravity lee hasta 24 000 bytes de cada regla, y la ficha avisa si una los pasa.
+> Copilot y Antigravity descartan una regla que no trae un encabezado propio, así que Tisty les escribe uno en su copia, siempre el mismo:
 >
-> **Una nueva** sale del **+** junto a **Reglas** en **Todos tus equipos**, eligiendo **Todos tus agentes**: Tisty crea `rule.md` (o `rule-2.md`, y así) para todos tus equipos, aplicada en este al crearla; en los demás espera **Aplicar aquí**.
+> - `applyTo: "**"` para Copilot;
+> - `trigger: always_on` para Antigravity.
+>
+> Tisty lo quita al leer el archivo de vuelta. Si ese encabezado cambia por fuera, Tisty te pregunta por el archivo como con cualquier otro cambio. Una regla que empieza con su propio encabezado `---` no va a esos dos: la ficha dice por qué y ofrece **Copiar su texto**.
+>
+> Codex, DeepSeek Harness y Cursor no leen una carpeta de reglas. La ficha los nombra en **No la reciben** y ofrece un camino para cada uno:
+>
+> - **Copiar a la regla de Codex**, o a la de DeepSeek Harness o la de Copilot, primero muestra el archivo y el texto que va a sumar al final. Su botón **Agregar a la regla de …** lo escribe en la regla propia de ese agente: la de este equipo o, si no hay, la de Global. Cuenta como una edición tuya.
+> - **Copiar para Cursor** deja el texto en el portapapeles, para pegarlo en Cursor, en Customize › Rules.
+>
+> Al copiar a la regla de otro agente:
+>
+> - Si ese archivo ya existe y Tisty todavía no lo trae, la vista previa lo dice y no agrega nada. Tráelo con **Traer otro archivo** y vuelve a copiar la regla.
+> - Tisty no le pone marcas al texto. Cuenta como ya copiada solo si el mismo texto está entero, como un bloque entre líneas en blanco. Por eso, si cambias la regla, una copia nueva suma el texto nuevo debajo del anterior, y la vista previa lo dice.
+> - Es solo un botón de la ventana: un agente no puede hacerlo por el MCP.
+>
+> **Una nueva** sale del **+** junto a **Reglas** en **Todos tus equipos**, eligiendo **Todos tus agentes**. Tisty crea `rule.md` (o `rule-2.md`, y así) para todos tus equipos. En este se aplica al crearla; en los demás espera **Aplicar aquí**.
 >
 > **Una regla para todos tus agentes de la 1.49 o la 1.50**, que hasta ahora nadie escribía, espera en cada equipo **Aplicar aquí** antes de llegar a algún agente.
 
@@ -440,19 +456,30 @@ agent: global/skill/pdf/scripts/extraer.py
 
 Una skill de Global se escribe una sola vez donde la leen varios a la vez:
 
-- en `~/.agents/skills/pdf/`, una sola copia que leen Codex, Copilot, Gemini, DeepSeek Harness y Cursor, y también OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code y Windsurf, así que se escribe aunque uno de estos últimos sea el único agente del equipo;
+- en `~/.agents/skills/pdf/`, una sola copia que leen Codex, Copilot, Gemini, DeepSeek Harness y Cursor. También la leen OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code y Windsurf, así que se escribe aunque uno de ellos sea el único agente del equipo;
 - en `~/.claude/skills/pdf/`, para Claude Code, el único agente que no lee esa carpeta.
 
 `~/.agents/skills` es la carpeta del estándar [Agent Skills](https://agentskills.io), que ya leen la mayoría de los agentes. Tisty no escribe enlaces: cada agente recibe una copia real, así que un cambio en uno nunca llega a otro.
 
 **Si un Tisty anterior también la escribió en `~/.cursor/skills/`,** Cursor la veía dos veces. Ahora Tisty retira esa copia solo, con respaldo, una vez escrita la de `~/.agents/skills`, y solo si sigue como Tisty la escribió. Si la cambiaste, Tisty no la toca: te pregunta, como con cualquier [archivo que dejaste en tus agentes](#archivos-que-dejaste-en-tus-agentes).
 
-**Kiro, Cline y Antigravity** leen skills de una carpeta propia cada uno: `~/.kiro/skills`, `~/.cline/skills`, y `~/.gemini/config/skills` o `~/.gemini/antigravity/skills`. Tisty escribe ahí tus skills de Global solo después de que dices que sí para ese agente en este equipo. La primera vez que uno de ellos está aquí, **Skills** de Global pregunta «Kiro también lee skills, en ~/.kiro/skills. ¿Le escribo ahí tus skills para todos tus agentes?», con **Sí, escríbelas** y **Ahora no**. **Ahora no** no vuelve a preguntar solo: en el mismo lugar queda un botón **Dar tus skills a Kiro** por si cambias de idea. Una vez encendido, a Kiro lo pausas desde la ficha de la skill, como a cualquier agente.
+**Kiro, Cline y Antigravity** leen skills de una carpeta propia cada uno:
 
-Si esa carpeta ya tiene una skill propia del agente con el mismo nombre, que Tisty no escribió, Tisty no escribe ahí ninguno de sus archivos. La pregunta ya te avisa: «Ya tiene skills propias con estos nombres: commit, pr. Esas quedan como están hasta que elijas.». La ficha de la skill dice «Kiro ya tiene una skill propia en esta carpeta, que Tisty no escribió. Aquí no se escribe nada hasta que elijas.», con dos salidas:
+- Kiro, de `~/.kiro/skills`;
+- Cline, de `~/.cline/skills`;
+- Antigravity, de `~/.gemini/config/skills` o `~/.gemini/antigravity/skills`.
+
+Tisty escribe ahí tus skills de Global solo después de que dices que sí para ese agente en este equipo. La primera vez que uno de ellos está aquí, **Skills** de Global pregunta «Kiro también lee skills, en ~/.kiro/skills. ¿Le escribo ahí tus skills para todos tus agentes?»:
+
+- **Sí, escríbelas** es ese sí.
+- **Ahora no** no vuelve a preguntar solo. En el mismo lugar queda un botón **Dar tus skills a Kiro**, por si cambias de idea.
+
+Una vez encendido, a Kiro lo pausas desde la ficha de la skill, como a cualquier agente.
+
+Puede que esa carpeta ya tenga una skill propia del agente con el mismo nombre, que Tisty no escribió. Entonces Tisty no escribe ahí ninguno de sus archivos. La pregunta ya te avisa: «Ya tiene skills propias con estos nombres: commit, pr. Esas quedan como están hasta que elijas.». La ficha de la skill dice «Kiro ya tiene una skill propia en esta carpeta, que Tisty no escribió. Aquí no se escribe nada hasta que elijas.», con dos salidas:
 
 - **Quedarme con la de Kiro**: Tisty no toca esa carpeta, y la ficha lo dice.
-- **Escribir la de Tisty, con respaldo**: Tisty guarda un respaldo de cada archivo de esa carpeta, quita los que tu skill no tiene y escribe la tuya, para que las dos skills nunca se mezclen.
+- **Escribir la de Tisty, con respaldo**: Tisty guarda un respaldo de cada archivo de esa carpeta, quita los que tu skill no tiene y escribe la tuya. Así las dos skills nunca se mezclan.
 
 Las skills que hiciste en esas carpetas siguen siendo suyas: Tisty no las trae como documentos.
 
@@ -467,33 +494,71 @@ Las skills que hiciste en esas carpetas siguen siendo suyas: Tisty no las trae c
 | **Cursor** | `~/.agents/skills/` | `~/.cursor/skills/` | Ninguna: sus reglas viven en sus ajustes |
 | **DeepSeek Harness** | `~/.agents/skills/` | `~/.agents/skills/` | su `AGENTS.md` |
 
-No hay carpeta compartida para reglas ni hooks: cada agente lee su propio archivo, así que Tisty escribe las reglas de Global y sus hooks en cada uno. Antigravity lee `~/.gemini/GEMINI.md`, pero no la línea `@tisty-rules.md` que tiene adentro, así que las reglas propias de Gemini no le llegan; una regla para todos tus agentes sí, desde su propia carpeta.
+No hay carpeta compartida para reglas ni hooks: cada agente lee su propio archivo, así que Tisty escribe las reglas de Global y sus hooks en cada uno. Antigravity lee `~/.gemini/GEMINI.md`, pero no la línea `@tisty-rules.md` que tiene adentro, así que las reglas propias de Gemini no le llegan. Una regla para todos tus agentes sí le llega, desde su propia carpeta.
 
 Las propiedades propias del `SKILL.md` no ocupan el texto: su `name` es el nombre de la ficha, su `description` va debajo en una línea discreta, y el resto, como `disable-model-invocation: true`, va en filas chicas del cuadro de datos. El script se guarda en un bloque de código y se escribe tal cual, sin el bloque: la fila **Formato** del cuadro de datos dice el tipo del script, como SH · LF, y en un documento Markdown, Markdown · LF.
 
 **Una skill de un agente** va en la carpeta de ese agente, y se escribe solo en su carpeta de skills.
 
-**Una skill de Codex o de DeepSeek Harness** va en `~/.agents/skills`, la carpeta que leen los dos, así que se escribe siempre que haya en este equipo un agente que lea esa carpeta, aunque no esté Codex: Copilot, Gemini, DeepSeek Harness o Cursor o, si no hay ninguno de ellos, OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code o Windsurf. La escribe su propio agente si está aquí, Codex para una skill de Codex y DeepSeek Harness para una suya; si no, el primero de ellos que está aquí, y poner en pausa al que la escribe la detiene. Cuando solo están esos últimos, las skills que ya hay en esa carpeta también se ofrecen para traer, como de Codex. Una regla de Codex sigue esperando a Codex. La misma skill como de Codex y como de DeepSeek Harness es una sola skill: en la lista aparece una vez, bajo Codex si Codex está, y se trae una vez; dos documentos de ella que dicen lo mismo, archivo por archivo, se escriben una vez y no preguntan nada, y si difieren en un solo byte, Tisty pregunta cuál manda, como cuenta [Si dos documentos van al mismo archivo](#si-dos-documentos-van-al-mismo-archivo).
+**Una skill de Codex o de DeepSeek Harness** va en `~/.agents/skills`, la carpeta que leen los dos.
+
+- Se escribe aunque no esté Codex, siempre que haya en este equipo un agente que lea esa carpeta:
+  - Copilot, Gemini, DeepSeek Harness o Cursor;
+  - o, si no hay ninguno de ellos, OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code o Windsurf.
+- La escribe su propio agente si está aquí: Codex en una skill de Codex, DeepSeek Harness en una suya. Si no, la escribe el primero de esa lista que esté aquí. Si pausas al que la escribe, se detiene.
+- Cuando solo hay agentes del segundo grupo, también se ofrecen para traer las skills que ya hay en esa carpeta, como de Codex.
+- Una regla de Codex sigue esperando a Codex.
+- La misma skill como de Codex y como de DeepSeek Harness es una sola skill. Aparece una vez en la lista, bajo Codex si Codex está, y se trae una vez.
+- Si dos documentos de esa skill dicen lo mismo, archivo por archivo, se escriben una vez y no se pregunta nada. Si difieren en un solo byte, Tisty pregunta cuál manda, como cuenta [Si dos documentos van al mismo archivo](#si-dos-documentos-van-al-mismo-archivo).
 
 ### Crear una skill y elegir para quién es
 
-**Una skill nueva.** El **+** junto a **Skills** en **Todos tus equipos** crea una skill para todos tus equipos: aquí se aplica al crearla y en los demás espera «Aplicar aquí». El **+** junto a **Skills** en **Este equipo · Casa** crea una solo para este equipo. El cuadro pide tres cosas:
+**Una skill nueva.** Presiona el **+** junto a **Skills**:
+
+- en **Todos tus equipos**, para una skill de todos tus equipos. Aquí se aplica al crearla; en los demás espera «Aplicar aquí».
+- en **Este equipo · Casa**, para una skill solo de este equipo.
+
+El cuadro te pide tres cosas:
 
 - **Nombre**: minúsculas, números y guiones, como `informe-semanal`. Es el nombre de su carpeta en cada agente.
 - **Para qué sirve**: una línea que tus agentes leen para decidir cuándo usarla. Queda como la `description` de su `SKILL.md`.
-- **Para quién**: **Todos tus agentes**, la recomendada, escribe una copia en cada carpeta que leen, y un agente que instales después también la recibe; **Solo Claude Code** la escribe en `~/.claude/skills`; **Solo la carpeta compartida** la escribe en `~/.agents/skills`, la única carpeta que leen juntos Codex, Copilot, Gemini, Cursor, DeepSeek Harness y OpenCode, así que no se puede dar a uno de ellos y a otro no.
+- **Para quién**:
+  - **Todos tus agentes**, la recomendada: una copia en cada carpeta que leen. Un agente que instales después también la recibe.
+  - **Solo Claude Code**: se escribe en `~/.claude/skills`.
+  - **Solo la carpeta compartida**: se escribe en `~/.agents/skills`. Codex, Copilot, Gemini, Cursor, DeepSeek Harness y OpenCode leen juntos esa única carpeta, así que no se puede dar a uno de ellos y a otro no.
 
-Antes de crearla, **Qué cambia en este equipo** muestra cada carpeta donde se va a escribir y quién la lee ahí. **Crear skill** hace el documento con su `SKILL.md` ya con su `name` y su `description`, y abre su ficha; con **Editar** escribes el resto. Del lado de este equipo, las skills de todos los agentes se ven juntas en **Skills**, y **Reglas y memoria** deja debajo la carpeta de cada agente.
+Antes de crearla, **Qué cambia en este equipo** muestra cada carpeta donde se va a escribir y quién la lee ahí. **Crear skill** hace el documento y abre su ficha: su `SKILL.md` ya trae su `name` y su `description`, y el resto lo escribes con **Editar**.
 
-**Cambiar para quién es.** En la ficha de una skill, **Cambiar**, junto a **Para quién**, abre las mismas tres opciones y, antes de guardar, lo que pasa en este equipo: **+** se escribe una copia nueva, **=** una copia se queda como está, **−** una copia deja de escribirse. La copia que deja de escribirse queda donde está hasta que Tisty pregunta si quitas el archivo, con respaldo, como con cualquier [archivo que dejaste en tus agentes](#archivos-que-dejaste-en-tus-agentes). El cambio alcanza todos los archivos de la skill, en todos tus equipos: donde ya la aplicabas, se pone al día sola; donde espera «Aplicar aquí», sigue esperando. Si otra skill con ese nombre ya va a una de esas carpetas, Tisty deja las dos como están y te lo dice. Una skill que no es para todos tus agentes tiene además **Dársela a todos**, que abre el cuadro con **Todos tus agentes** elegido.
+Del lado de este equipo, las skills de todos los agentes se ven juntas en **Skills**, y **Reglas y memoria** deja debajo la carpeta de cada agente.
 
-**Skills que Claude Code no recibe.** Cuando Claude Code está en este equipo y algunas skills de todos tus equipos van solo a la carpeta compartida, **Skills** lo dice una vez: «2 skills no llegan a Claude Code.», con **Revisar**. El cuadro nombra cada una y quién la lee hoy. **Dárselas a todos** las deja para todos tus agentes; **Dejarlas así** no vuelve a preguntar en este equipo, y cada una se puede cambiar después desde su ficha. No cuenta una skill para la que Claude Code ya tiene una propia con el mismo nombre: se queda en la carpeta compartida para que las dos nunca choquen.
+**Cambiar para quién es.** En la ficha de una skill, presiona **Cambiar**, junto a **Para quién**. Se abren las mismas tres opciones y, antes de guardar, ves lo que pasa en este equipo:
+
+- **+** se escribe una copia nueva;
+- **=** una copia se queda como está;
+- **−** una copia deja de escribirse. Queda donde está hasta que Tisty te pregunta si quitas el archivo, con respaldo, como con cualquier [archivo que dejaste en tus agentes](#archivos-que-dejaste-en-tus-agentes).
+
+El cambio alcanza todos los archivos de la skill, en todos tus equipos. Donde ya se aplicaba, se pone al día sola; donde espera «Aplicar aquí», sigue esperando. Si otra skill con ese nombre ya va a una de esas carpetas, Tisty deja las dos como están y te lo dice.
+
+Una skill que no es para todos tus agentes tiene además **Dársela a todos**, que abre el cuadro con **Todos tus agentes** elegido.
+
+**Skills que Claude Code no recibe.** Algunas skills de todos tus equipos pueden ir solo a la carpeta compartida, que Claude Code no lee. Cuando Claude Code está en este equipo, **Skills** te lo dice una vez: «2 skills no llegan a Claude Code.», con **Revisar**. El cuadro nombra cada una y quién la lee hoy:
+
+- **Dárselas a todos** las deja para todos tus agentes.
+- **Dejarlas así** no vuelve a preguntar en este equipo. De todos modos, puedes cambiar cada una después desde su ficha.
+
+No se cuenta una skill si Claude Code ya tiene una propia con ese nombre: se queda en la carpeta compartida para que las dos nunca choquen.
 
 ### Las skills de Tisty en Global
 
 Tisty trae ocho skills propias, `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`, `tisty-daily`, `tisty-handoff` y `tisty-consolidate`, que les enseñan a tus agentes a trabajar con él. No son documentos de Agentes: viven dentro de la app y tienen su propio sí, **Encender en este equipo**, que no necesita esta carpeta. Lo cuenta entero [[Hooks y skills|Hooks-y-skills]].
 
-Aquí las ves junto con los hooks de Tisty, en una fila fija al final de **Agentes › Global**, bajo **De Tisty**: **Skills y hooks**, con un punto verde si alguno está encendido, gris hueco si están apagados y ámbar solo cuando un agente te pide algo, como aprobar sus hooks en Codex. La fila aparece si este equipo tiene algún agente, si las skills están encendidas o si quedan copias suyas. Un clic abre la ficha **Tisty en tus agentes**, un resumen de las dos partes con **Ver en Agentes**, que te lleva a **Configuración › Agentes › Conectados**. Lo que cambia por tener Agentes:
+Aquí las ves junto con los hooks de Tisty, en una fila fija al final de **Agentes › Global**, bajo **De Tisty**: **Skills y hooks**. Su punto es:
+
+- verde si alguno está encendido;
+- gris hueco si están apagados;
+- ámbar solo cuando un agente te pide algo, como aprobar sus hooks en Codex.
+
+La fila aparece si este equipo tiene algún agente, si las skills están encendidas o si quedan copias suyas. Un clic abre la ficha **Tisty en tus agentes**, un resumen de las dos partes. Desde ahí, **Ver en Agentes** te lleva a **Configuración › Agentes › Conectados**. Lo que cambia por tener Agentes:
 
 - **No se traen.** En la lista de la primera vez, en **Traer otro archivo** y en **Buscar de nuevo**, sus copias en las carpetas de tus agentes salen como **propio de Tisty**, y no entran como documentos.
 - **Una skill tuya con el mismo nombre gana.** Si en Agentes tienes tu propia `tisty-handoff`, en cualquier nivel, la de Tisty no se escribe en ningún agente, y su ficha dice «Ya tienes en Agentes una skill llamada tisty-handoff, así que la de Tisty no se agrega.».
@@ -558,7 +623,13 @@ Un documento de Agentes no se ve como un documento más. Se abre **para leer**, 
 | **Compartido** | Solo si el documento tiene un enlace compartido activo: si se puede leer o editar, y **Ver** muestra los enlaces con su botón para copiarlos y las acciones de siempre, como **Dejar de compartir**. Lo cuenta [Compartir](Documentos#compartir) | Solo leer · Ver |
 | **Las propiedades del archivo** | Las otras claves de su encabezado, en filas chicas de clave y valor. Si son demasiadas o muy largas para leerlas como campos, van tal como están escritas | `disable-model-invocation` true; `applyTo` `**/*.rs` |
 
-**Las copias de una skill.** En una skill, un bloque por copia reemplaza a **Lo lee**, **Se escribe en**, **Tamaño** y **Copias del archivo**: la carpeta de la copia, como `~/.agents/skills/pr-review`, su estado, todos los agentes que la leen, su tamaño y sus copias del archivo con **Ver**. En la carpeta compartida agrega «Una sola copia que leen juntos», porque un solo archivo les sirve a todos. El **⋯** de cada copia pausa o reanuda al agente que la escribe, así que el pie de la ficha de una skill queda con **Editar**, **Historial** y **Copiar enlace**.
+**Las copias de una skill.** Una skill muestra un bloque por cada copia, en lugar de **Lo lee**, **Se escribe en**, **Tamaño** y **Copias del archivo**. Cada bloque tiene:
+
+- la carpeta de la copia, como `~/.agents/skills/pr-review`, y su estado;
+- todos los agentes que la leen; en la carpeta compartida agrega «Una sola copia que leen juntos», porque un solo archivo les sirve a todos;
+- su tamaño, y sus copias del archivo con **Ver**.
+
+El **⋯** de cada copia pausa o reanuda al agente que la escribe, así que el pie de la ficha de una skill queda con **Editar**, **Historial** y **Copiar enlace**.
 
 **El tope de Codex.** Codex lee su `AGENTS.md` hasta 32 KiB y deja sin leer lo que sigue. Cuando el archivo se acerca a ese tope, la fila **Tamaño** lo dice en ámbar: «29 kB · cerca de los 32 KiB que lee Codex». Si lo pasa, lo dice en rojo: «33,8 kB · pasa los 32 KiB que lee Codex: lo demás no lo lee». Es buen momento para pasar las reglas largas a una skill.
 
@@ -566,9 +637,11 @@ Un documento de Agentes no se ve como un documento más. Se abre **para leer**, 
 
 **Los botones, al pie**, fijos abajo mientras la ficha entera se desplaza junto con el texto:
 
-- **Editar** abre el texto en Markdown plano, tal como lo recibe el agente: el encabezado de una skill (`name`, `description`) se ve y se edita, y el bloque interno de Tisty (`agent:`, `title:`) no aparece, salvo en un hook, donde guarda su evento y sus herramientas. **Listo** lo vuelve a cerrar, y fuera de la edición el texto se ve como siempre.
-
-Mientras editas el encabezado de una skill, Tisty sugiere las claves que faltan, `name` y `description`, con una pista de cómo escribirlas; en una regla `.mdc` de Cursor, `description`, `globs` y `alwaysApply`. Si a una skill le falta `name` o `description`, la ficha lo avisa en ámbar: «Al encabezado de esta skill le falta description…». No impide guardar: si pegas el archivo entero, el aviso se va solo.
+- **Editar** abre el texto en Markdown plano, tal como lo recibe el agente. **Listo** lo vuelve a cerrar, y fuera de la edición el texto se ve como siempre.
+  - El encabezado de una skill (`name`, `description`) se ve, y lo editas ahí mismo.
+  - El bloque interno de Tisty (`agent:`, `title:`) no aparece, salvo en un hook, donde guarda su evento y sus herramientas.
+  - Mientras editas el encabezado de una skill, Tisty te sugiere las claves que le faltan, `name` y `description`, con una pista de cómo escribirlas. En una regla `.mdc` de Cursor, te sugiere `description`, `globs` y `alwaysApply`.
+  - Si a una skill le falta `name` o `description`, la ficha lo avisa en ámbar: «Al encabezado de esta skill le falta description…». Nunca te impide guardar: si pegas el archivo entero, el aviso se va solo.
 - **Historial**: en una sola lista, las versiones anteriores del documento y las copias que Tisty guardó del archivo, como cuenta [Un solo historial](#un-solo-historial). Las versiones son las de [[Versiones anteriores|Documentos#versiones-anteriores]]. La comparación con lo **Aprobado** lee de ahí: si vacías el historial, o la versión aprobada pasa el plazo, la ficha te pide leer el texto entero antes de aprobar.
 - **Copiar enlace** copia su [enlace](Documentos#el-enlace-de-un-documento).
 - **Pausar la sincronización con Claude**, cuando el documento se escribe en un solo archivo. Una skill de Global tiene un botón por agente: **Pausar Claude**, **Pausar Codex**…
@@ -608,13 +681,21 @@ Puedes seguir editando los archivos de tus agentes con tu editor, o dejar que el
 
 **Un ejemplo.** Abres `~/.claude/CLAUDE.md` en tu editor y agregas «- Corre los tests antes de cada commit.». Si Agentes sincroniza, la próxima vez que Tisty mira (al iniciar, al volver a la ventana o al abrir el documento), la ficha de **Cómo trabajo**, el documento de ese `CLAUDE.md`, dice **Cambiado por fuera**, con un aviso:
 
-- **Ver el archivo** abre un diálogo a todo el ancho con la ruta y dos pestañas: **Qué cambió**, con las líneas que difieren (en rojo, con `−`, lo que hay **En Tisty**; en verde, con `+`, lo que hay **En el archivo**), y **El archivo completo**, con ajuste de línea. Al pie tiene los botones del aviso, para elegir ahí mismo.
+- **Ver el archivo** abre un diálogo a todo el ancho, con la ruta del archivo y dos pestañas:
+  - **Qué cambió**: las líneas que difieren. En rojo, con `−`, lo que hay **En Tisty**; en verde, con `+`, lo que hay **En el archivo**.
+  - **El archivo completo**, con ajuste de línea.
+
+  Al pie están los botones del aviso, para que elijas ahí mismo.
 - **Traer el cambio** escribe en el documento lo que dice el archivo. Lo que decía antes el documento queda en sus [versiones anteriores](Documentos#versiones-anteriores). Si alguien cambió el documento después de que se dibujó la ficha, Tisty no lo pisa: te pide leerlo de nuevo y volver a elegir.
 - **Sobrescribir con Tisty** pregunta «¿Escribir este documento sobre `~/.claude/CLAUDE.md`? Lo que tiene ahora el archivo queda como copia en el historial.» y, si dices que sí, vuelve a escribir el archivo desde el documento.
 
 Mientras no eliges, Tisty no escribe ese archivo, aunque cambies el documento.
 
-**Traer el cambio** aparece cuando el archivo es de ese solo documento y no lo estás editando: como un documento es el archivo entero, lo que cambió en el archivo es lo que pasa al documento. Si estás editando, Tisty guarda lo que escribiste y cierra la edición antes de traerlo. Si un `CLAUDE.md` junta varias reglas, no aparece: eliges con **Sobrescribir con Tisty** o editas el documento. Bajo el aviso, «Líneas distintas: 3» dice cuánto cambió.
+**Traer el cambio** aparece cuando el archivo es de ese solo documento. Un documento es el archivo entero, así que lo que cambió en el archivo pasa tal cual al documento.
+
+- Si estás editando, Tisty guarda lo que escribiste y cierra la edición antes de traerlo.
+- Si un `CLAUDE.md` junta varias reglas, no aparece. Eliges con **Sobrescribir con Tisty**, o editas el documento.
+- Bajo el aviso, «Líneas distintas: 3» dice cuánto cambió.
 
 ### Un cambio que llega a todas las copias
 
@@ -1078,7 +1159,12 @@ Si Tisty está abierto mientras el agente propone, la propuesta aparece sola en 
 - **Aprobar el cambio** pregunta «¿Apruebas este cambio? Se escribe en el documento, y llega a los archivos de tus agentes en cada equipo donde Agentes sincroniza y lo aplicaste.». Con tu sí, el documento pasa a decir lo propuesto, con tu aprobación, y en cada equipo donde Agentes sincroniza y ese documento se aplica, Tisty lo escribe en `~/.claude/CLAUDE.md` como cualquier cambio tuyo, con su respaldo antes. Lo que decía antes queda en su historial.
 - **Descartar** pregunta «¿Descartas esta propuesta? El documento queda como lo aprobaste.». La propuesta se va y nada más cambia.
 
-Cada botón actúa solo sobre lo que la ficha te mostró. Si el agente volvió a escribir mientras mirabas, Tisty no elige por ti: «La propuesta cambió desde que la ficha la mostró. Revísala de nuevo antes de elegir.». Mientras editas el documento, **Aprobar el cambio** sigue a mano: guarda lo que escribiste y cierra la edición antes de aprobar; si cambiaste el texto, la ficha se vuelve a dibujar y eliges de nuevo. Si el documento está bloqueado o archivado, la ficha lo dice y no ofrece aprobar, traer ni sobrescribir un cambio hasta que lo desbloquees o lo saques del archivo. Una propuesta y un archivo cambiado por fuera conviven: apruebas la propuesta, que llega a las copias al día, y la copia que cambió por fuera queda en **Cambiado en los dos lados**, con **Quedarse con el archivo** y **Sobrescribir con Tisty**.
+Cada botón actúa solo sobre lo que la ficha te mostró:
+
+- Si el agente volvió a escribir mientras mirabas, Tisty no elige por ti: «La propuesta cambió desde que la ficha la mostró. Revísala de nuevo antes de elegir.».
+- Mientras editas el documento, **Aprobar el cambio** sigue disponible. Antes de aprobar, guarda lo que escribiste y cierra la edición. Si cambiaste el texto, la ficha se vuelve a dibujar y eliges de nuevo.
+- Si el documento está bloqueado o archivado, la ficha te lo dice. No puedes aprobar, traer ni sobrescribir hasta que lo desbloquees o lo saques del archivo.
+- Una propuesta y un cambio por fuera pueden esperar al mismo tiempo. Apruebas la propuesta, y llega a las copias que están al día. La copia que cambió por fuera queda en **Cambiado en los dos lados**, con **Quedarse con el archivo** y **Sobrescribir con Tisty**.
 
 **Lo que conviene saber:**
 

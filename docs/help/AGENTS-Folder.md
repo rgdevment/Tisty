@@ -68,7 +68,7 @@ Agents is in your sidebar even if you never used it, in grey. That way you know 
    - ↻ If you sync, whom it reaches, with the agents it found: «If you sync, it reaches Claude, Codex, Gemini by itself.».
    - ⧉ «Before changing an agent's file, Tisty keeps a backup on this computer.»
 3. Below, **This is what I found. Choose what to bring:**, one row per agent, with what it has to bring, such as **Claude · 2 rules · 1 skill · 1 memory**. Open it with a click: each rule and each memory is a row with its box, and each skill is **one single row**, whole, such as **pr · Skill · 3 files**. Hover over a row to see its full path.
-4. Tick what you want to bring. A skill comes in whole with its box: its `SKILL.md`, its scripts and its references. Rules and skills come ticked; **agent memory comes unticked**, because once in Tisty it travels with your sync, so you tick it yourself if you want it. An agent's folder on this computer that holds nothing yet, while that agent keeps a memory you have not brought, such as Gemini's `GEMINI.md`, says **memory not brought in** instead of **empty**, with **Bring another file** beside it.
+4. Tick what you want to bring. A skill comes in whole with its box: its `SKILL.md`, its scripts and its references. Rules and skills come ticked; **agent memory comes unticked**, because once in Tisty it travels with your sync, so you tick it yourself if you want it. An agent's folder on this computer may hold nothing yet while that agent keeps a memory you have not brought, such as Gemini's `GEMINI.md`. Then the folder says **memory not brought in** instead of **empty**, with **Bring another file** beside it.
 5. Choose one of the two buttons:
    - **Bring** copies what you ticked and nothing else. Your agents' files stay as they are, and Agents is left in [state 2](#three-states-in-the-sidebar): brought, not synced. The box says, for example, «7 documents came into Agents. Your agents' files stay as they are until you choose Sync.». It stays greyed out until you tick something.
    - **Bring and sync**, the highlighted one, copies what you ticked and also syncs: from now on, what you change in Agents reaches your agents' files. Agents is left in state 3, with its coral robot, and the box says «7 documents came into Agents, and Tisty keeps them in sync from now on.».
@@ -259,7 +259,7 @@ Agents
 ```
 
 - **One folder per computer.** Each computer reads and syncs only its own. What you bring (**Bring**, **Bring another file**, **Look again**) goes to this computer's folder, and each agent Tisty finds here has its subfolder in it, even an empty one. It is named as the computer is named in Sync, with «This computer ·» before it when it is the one you are on, set apart from the rest by a line; the others go by name, last and faint. If two computers have the same name, a short code tells them apart.
-- **Global is All your computers.** The sidebar shows **Global** as **All your computers**; the folder keeps its name, so an earlier Tisty still finds it. Its **Skills** come first, then **Rules** and **Hooks**, and each skill says on its right for whom it is: **all**, for every agent; **shared**, for the shared folder `~/.agents/skills`; or **only Claude**, for one agent.
+- **Global is All your computers.** The sidebar shows **Global** as **All your computers**. The folder keeps its name, so an earlier Tisty still finds it. Its **Skills** come first, then **Rules** and **Hooks**. Each skill says on its right for whom it is: **all**, for every agent; **shared**, for the shared folder `~/.agents/skills`; or **only Claude**, for one agent.
 - **The root is for all computers.** A loose agent folder in **Agents**, like **Codex** in the drawing, exists only if you moved something there or made something there; Tisty does not make it. With nothing inside, it is not shown. What having a document at the root means is told in [On several computers](#on-several-computers).
 - **Global keeps what is for all your computers: rules per agent, skills and hooks.** Skills, Tisty's and your own, reach all agents. Inside, **Global** shows yours first, in three groups, **Rules**, **Skills** and **Hooks** (with **+** for **New hook**), and Tisty's own apart at the end, under **From Tisty**, with their state in words. [Global and your computer's folder](#global-and-your-computers-folder) tells it.
 - **Each agent's icon**: **Global** has a blue globe, and each agent a symbol of its own, which does not copy its logo, in the same colour as its label on the card: an orange chat bubble for Claude, a teal terminal for Codex, indigo code braces for Copilot, a green compass for Gemini and a brown pointer for Cursor. The same icons show in the first-time list and in **Settings › Agents › Agents folder**. A subfolder you gave an icon of your own keeps it.
@@ -338,7 +338,7 @@ title: claude · CLAUDE.md
 
 The first value has three parts, separated by `/`:
 
-- **The level**: `global`, or an agent: `claude`, `codex`, `copilot`, `gemini`, `cursor` or `dsh`, for DeepSeek Harness. A level this Tisty does not know, such as one a newer Tisty wrote, is written nowhere: the document stays where it is, and its card says «Its agent: line names an agent this Tisty does not know, so nothing writes it here. Check the line, or update Tisty if a newer one wrote it.».
+- **The level**: `global`, or an agent: `claude`, `codex`, `copilot`, `gemini`, `cursor` or `dsh`, for DeepSeek Harness. A level this Tisty does not know, such as one a newer Tisty wrote, is written nowhere. The document stays where it is, and its card says «Its agent: line names an agent this Tisty does not know, so nothing writes it here. Check the line, or update Tisty if a newer one wrote it.».
 - **The kind**: `rule`, `skill`, `memory` or `hook`. A `hook` is always of level `global` and also carries its `hook-` lines, as [[Hooks and skills|Hooks-and-Skills]] tells.
 - **The name**: the file's path inside the agent's folder, such as `CLAUDE.md`, `rules/style.md` or `pr/SKILL.md`.
 
@@ -374,16 +374,32 @@ Tisty writes `~/.claude/CLAUDE.md` with those lines, and nothing more. If you ch
 Codex reads one rules file, `AGENTS.md`, and so does Gemini, `tisty-rules.md`. Cursor receives no rules: its own live in its settings, not in a file.
 
 > [!IMPORTANT]
-> **A rule for all your agents (`agent: global/rule/<name>.md`)** shows in Global under **Rules › All your agents**. Each agent that reads rules from a folder gets its own file, with the same text:
+> **A rule for all your agents (`agent: global/rule/<name>.md`)** shows in Global under **Rules › All your agents**. Its name takes lowercase letters, digits and dashes, such as `code-style.md`. Each agent that reads rules from a folder gets its own file, with the same text:
 >
 > - Claude Code: `~/.claude/rules/<name>.md`.
-> - Copilot: `~/.copilot/instructions/<name>.instructions.md`. Copilot CLI reads it when it works with files, as it almost always does in a coding session; to have it in every session, the card also offers **Copy to Copilot's rule**, which adds it to `copilot-instructions.md`.
-> - Gemini CLI: `~/.gemini/shared-<name>.md`, plus a line `@shared-<name>.md` that Tisty adds to `GEMINI.md`, one per rule.
-> - Antigravity: `~/.gemini/config/rules/<name>.md`, when that folder is already there. Antigravity also reads `~/.gemini/GEMINI.md`, so it may see the rule a second time through the `@` line, which does no harm.
+> - Copilot: `~/.copilot/instructions/<name>.instructions.md`. Copilot CLI reads it when it works with files, as it almost always does in a coding session. To have it in every session, the card also offers **Copy to Copilot's rule**, which adds it to `copilot-instructions.md`.
+> - Gemini CLI: `~/.gemini/shared-<name>.md`. Tisty also adds a line `@shared-<name>.md` to `GEMINI.md`, one per rule.
+> - Antigravity: `~/.gemini/config/rules/<name>.md`, when that folder is already there. It reads up to 24,000 bytes of each rule, and the card warns past that. Antigravity also reads `~/.gemini/GEMINI.md`, so it may see the rule a second time through the `@` line. That does no harm.
 >
-> Copilot and Antigravity drop a rule with no heading of their own, so Tisty writes one there, always the same: `applyTo: "**"` for Copilot and `trigger: always_on` for Antigravity. It takes it away again when it reads the file back; if that heading changes outside, the file is asked about like any other change. A rule that starts with a `---` heading of its own does not go to those two: the card says why and offers **Copy its text**. Codex, DeepSeek Harness and Cursor read no folder of rules, so the card names them under **Not given to** and offers a way to each. **Copy to Codex's rule**, or to DeepSeek Harness's or Copilot's, first shows the file and the text it adds at its end, and its **Add to …'s rule** button writes it into that agent's own rule, this computer's or else the one in Global, as an edit of yours. If that file already exists and Tisty does not bring it yet, the preview says so and adds nothing: bring it in with **Bring another file** and copy the rule again. Tisty puts no mark around it: it counts as already copied only when the same text is there whole, as a block between blank lines, so after you change the rule a new copy adds the new text below the old one, and the preview says so. It is only a button of the window: an agent cannot do it through the MCP. **Copy for Cursor** puts the text on the clipboard, to paste in Cursor, in Customize › Rules. The name takes lowercase letters, digits and dashes, such as `code-style.md`. Antigravity reads up to 24,000 bytes of each rule, and the card warns past that.
+> Copilot and Antigravity drop a rule without a heading of their own, so Tisty writes one in their copy, always the same:
 >
-> **A new one** comes from **+** beside **Rules** in **All your computers**, choosing **All your agents**: Tisty makes `rule.md` (or `rule-2.md`, and so on) for all your computers, applied on this one as it is made; on the others it waits for **Apply here**.
+> - `applyTo: "**"` for Copilot;
+> - `trigger: always_on` for Antigravity.
+>
+> Tisty takes it away again when it reads the file back. If that heading changes outside, Tisty asks about the file like any other change. A rule that starts with a `---` heading of its own does not go to those two: the card says why and offers **Copy its text**.
+>
+> Codex, DeepSeek Harness and Cursor read no folder of rules. The card names them under **Not given to** and offers a way to each:
+>
+> - **Copy to Codex's rule**, or to DeepSeek Harness's or Copilot's, first shows the file and the text it will add at its end. Its **Add to …'s rule** button writes it into that agent's own rule: this computer's, or else the one in Global. It counts as an edit of yours.
+> - **Copy for Cursor** puts the text on the clipboard, to paste in Cursor, in Customize › Rules.
+>
+> When you copy into another agent's rule:
+>
+> - If that file already exists and Tisty does not bring it yet, the preview says so and adds nothing. Bring it in with **Bring another file** and copy the rule again.
+> - Tisty puts no mark around the text. It counts as already copied only when the same text is there whole, as a block between blank lines. So after you change the rule, a new copy adds the new text below the old one, and the preview says so.
+> - It is only a button of the window: an agent cannot do it through the MCP.
+>
+> **A new one** comes from **+** beside **Rules** in **All your computers**, choosing **All your agents**. Tisty makes `rule.md` (or `rule-2.md`, and so on) for all your computers. It applies on this one as it is made; on the others it waits for **Apply here**.
 >
 > **A rule for all your agents from 1.49 or 1.50**, which nothing wrote until now, waits on each computer for **Apply here** before it reaches any agent.
 
@@ -440,19 +456,30 @@ agent: global/skill/pdf/scripts/extract.py
 
 A Global skill is written once where several read it at a time:
 
-- in `~/.agents/skills/pdf/`, one copy that Codex, Copilot, Gemini, DeepSeek Harness and Cursor all read, and OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code and Windsurf too, so it is written even when one of these last ones is the only agent on this computer;
+- in `~/.agents/skills/pdf/`, one copy that Codex, Copilot, Gemini, DeepSeek Harness and Cursor all read. OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code and Windsurf read it too, so it is written even when one of these is the only agent on this computer;
 - in `~/.claude/skills/pdf/`, for Claude Code, the one agent that does not read that folder.
 
 `~/.agents/skills` is the folder of the [Agent Skills](https://agentskills.io) standard, which most agents already read. Tisty writes no links: each agent gets a real copy, so a change in one never reaches another.
 
 **If an earlier Tisty also wrote it to `~/.cursor/skills/`,** Cursor saw it twice. Now Tisty takes that copy away by itself, with a backup, once the one in `~/.agents/skills` is written, and only if it is still as Tisty wrote it. If you changed it, Tisty does not touch it: it asks you, like any [file you left with your agents](#files-you-left-with-your-agents).
 
-**Kiro, Cline and Antigravity** each read skills from a folder of their own: `~/.kiro/skills`, `~/.cline/skills`, and `~/.gemini/config/skills` or `~/.gemini/antigravity/skills`. Tisty writes your Global skills there only once you say yes for that agent on this computer. The first time one of them is here, Global's **Skills** asks «Kiro reads skills too, in ~/.kiro/skills. Write your skills for all your agents there as well?», with **Yes, write them** and **Not now**. **Not now** does not ask again by itself: a **Give your skills to Kiro** button stays in the same place for when you change your mind. Once it is on, you pause Kiro from the skill's card, as any agent.
+**Kiro, Cline and Antigravity** each read skills from a folder of their own:
 
-If that folder already holds a skill of the agent's own with the same name, one Tisty did not write, Tisty writes none of its files there. The question already warns you: «It already has skills of its own named commit, pr: those stay as they are until you choose.». The skill's card says «Kiro already has a skill of its own in this folder, which Tisty did not write. Nothing is written here until you choose.», with two ways out:
+- Kiro, from `~/.kiro/skills`;
+- Cline, from `~/.cline/skills`;
+- Antigravity, from `~/.gemini/config/skills` or `~/.gemini/antigravity/skills`.
+
+Tisty writes your Global skills there only once you say yes for that agent on this computer. The first time one of them is here, Global's **Skills** asks «Kiro reads skills too, in ~/.kiro/skills. Write your skills for all your agents there as well?»:
+
+- **Yes, write them** is that yes.
+- **Not now** does not ask again by itself. A **Give your skills to Kiro** button stays in the same place for when you change your mind.
+
+Once it is on, you pause Kiro from the skill's card, as any agent.
+
+That folder may already hold a skill of the agent's own with the same name, one Tisty did not write. Then Tisty writes none of its files there. The question already warns you: «It already has skills of its own named commit, pr: those stay as they are until you choose.». The skill's card says «Kiro already has a skill of its own in this folder, which Tisty did not write. Nothing is written here until you choose.», with two ways out:
 
 - **Keep Kiro's**: Tisty leaves that folder alone, and the card says so.
-- **Write Tisty's, with a backup**: Tisty keeps a backup of every file in that folder, takes out the ones your skill does not have and writes yours, so the two skills never mix.
+- **Write Tisty's, with a backup**: Tisty keeps a backup of every file in that folder, takes out the ones your skill does not have and writes yours. That way the two skills never mix.
 
 The skills you made in those folders stay theirs: Tisty does not bring them in as documents.
 
@@ -467,33 +494,71 @@ The skills you made in those folders stay theirs: Tisty does not bring them in a
 | **Cursor** | `~/.agents/skills/` | `~/.cursor/skills/` | None: its rules live in its settings |
 | **DeepSeek Harness** | `~/.agents/skills/` | `~/.agents/skills/` | its `AGENTS.md` |
 
-There is no shared folder for rules or hooks: each agent reads its own file, so Tisty writes Global's rules and its hooks into each one. Antigravity reads `~/.gemini/GEMINI.md` but not the line `@tisty-rules.md` in it, so Gemini's own rules do not reach it; a rule for all your agents does, from its own folder.
+There is no shared folder for rules or hooks: each agent reads its own file, so Tisty writes Global's rules and its hooks into each one. Antigravity reads `~/.gemini/GEMINI.md` but not the line `@tisty-rules.md` in it, so Gemini's own rules do not reach it. A rule for all your agents does reach it, from its own folder.
 
 The `SKILL.md`'s own properties stay out of the text: its `name` is the card's name, its `description` sits under it in a quiet line, and the rest, such as `disable-model-invocation: true`, go in small rows of the facts box. The script is kept in a code block and written as is, without the block: the card's **Format** row names the script's kind, such as SH · LF, and a Markdown document says Markdown · LF.
 
 **One agent's skill** goes in that agent's folder, and is written only to its skills folder.
 
-**A skill of Codex or of DeepSeek Harness** goes in `~/.agents/skills`, the folder both read, so it is written whenever an agent that reads that folder is on this computer, even without Codex: Copilot, Gemini, DeepSeek Harness or Cursor, or, with none of them, OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code or Windsurf. Its own agent writes it when it is here, Codex for a Codex skill and DeepSeek Harness for its own; if not, the first of them that is here does, and pausing the one that writes it holds it. When only those last agents are here, the skills already in that folder are offered to bring in too, as Codex's. A Codex rule still waits for Codex. The same skill as Codex's and as DeepSeek Harness's is one skill: in the list it shows once, under Codex when Codex is here, and comes in once; two documents of it that say the same, file for file, are written once and ask nothing, and if they differ in a single byte, Tisty asks which one rules, as [If two documents go to the same file](#if-two-documents-go-to-the-same-file) tells.
+**A skill of Codex or of DeepSeek Harness** goes in `~/.agents/skills`, the folder both read.
+
+- It is written even without Codex, whenever an agent that reads that folder is on this computer:
+  - Copilot, Gemini, DeepSeek Harness or Cursor;
+  - or, with none of them, OpenCode, Kilo Code, Factory Droid, Amp, Qwen Code, Roo Code or Windsurf.
+- Its own agent writes it when it is here: Codex for a Codex skill, DeepSeek Harness for its own. If not, the first agent of that list that is here writes it. Pausing the one that writes it holds it.
+- When only agents of the second group are here, the skills already in that folder are offered to bring in too, as Codex's.
+- A Codex rule still waits for Codex.
+- The same skill as Codex's and as DeepSeek Harness's is one skill. It shows once in the list, under Codex when Codex is here, and comes in once.
+- If two documents of that skill say the same, file for file, they are written once and nothing is asked. If they differ in a single byte, Tisty asks which one rules, as [If two documents go to the same file](#if-two-documents-go-to-the-same-file) tells.
 
 ### Making a skill and choosing for whom it is
 
-**A new skill.** The **+** beside **Skills** in **All your computers** makes a skill for all your computers: it applies here as it is made, and on the others it waits for «Apply here». The **+** beside **Skills** in **This computer · Home** makes one for this computer alone. The box asks three things:
+**A new skill.** Press the **+** beside **Skills**:
+
+- in **All your computers**, for a skill for all your computers. It applies here as it is made; on the others it waits for «Apply here».
+- in **This computer · Home**, for a skill for this computer alone.
+
+The box asks three things:
 
 - **Name**: lowercase letters, digits and dashes, such as `weekly-report`. It is the name of its folder in each agent.
 - **What it is for**: one line your agents read to decide when to use it. It becomes the `description` of its `SKILL.md`.
-- **For whom**: **All your agents**, recommended, writes a copy in each folder they read, and an agent you install later gets it too; **Only Claude Code** writes it in `~/.claude/skills`; **Only the shared folder** writes it in `~/.agents/skills`, the one folder Codex, Copilot, Gemini, Cursor, DeepSeek Harness and OpenCode read together, so it cannot go to one of them and not another.
+- **For whom**:
+  - **All your agents**, recommended: a copy in each folder they read. An agent you install later gets it too.
+  - **Only Claude Code**: it is written in `~/.claude/skills`.
+  - **Only the shared folder**: it is written in `~/.agents/skills`. Codex, Copilot, Gemini, Cursor, DeepSeek Harness and OpenCode read that one folder together, so it cannot go to one of them and not another.
 
-Before you create it, **What changes on this computer** lists each folder it will be written to and who reads it there. **Create skill** makes the document with its `SKILL.md` already holding its `name` and `description`, and opens its card; **Edit** adds the rest. On this computer's side, the skills of every agent show together under **Skills**, and **Rules and memory** keeps each agent's folder below.
+Before you create it, **What changes on this computer** lists each folder it will be written to and who reads it there. **Create skill** makes the document and opens its card: its `SKILL.md` already holds its `name` and `description`, and you write the rest with **Edit**.
 
-**Changing for whom.** On a skill's card, **Change**, beside **For whom**, opens the same three choices and, before saving, what happens on this computer: **+** a new copy is written, **=** a copy stays as it is, **−** a copy is no longer written. A copy no longer written stays where it is until Tisty asks whether to take the file away, with a backup, as for any [file you left with your agents](#files-you-left-with-your-agents). The change reaches every file of the skill, on all your computers: where it already applied, it updates by itself; where it waits for «Apply here», it keeps waiting. If another skill with that name already goes to one of those folders, Tisty leaves both as they are and says so. A skill that is not for all your agents also has **Give it to all**, which opens the box with **All your agents** chosen.
+On this computer's side, the skills of every agent show together under **Skills**, and **Rules and memory** keeps each agent's folder below.
 
-**Skills Claude Code does not get.** When Claude Code is on this computer and some skills for all your computers go only to the shared folder, **Skills** says so once: «2 skills do not reach Claude Code.», with **Review**. The box names each one and who reads it today. **Give them to all** makes them for all your agents; **Leave them as they are** does not ask again on this computer, and each one can still change later from its card. A skill Claude Code already has a skill of its own with the same name for is not counted: it stays in the shared folder so the two never clash.
+**Changing for whom.** On a skill's card, press **Change**, beside **For whom**. It opens the same three choices and, before saving, shows what happens on this computer:
+
+- **+** a new copy is written;
+- **=** a copy stays as it is;
+- **−** a copy is no longer written. It stays where it is until Tisty asks whether to take the file away, with a backup, as for any [file you left with your agents](#files-you-left-with-your-agents).
+
+The change reaches every file of the skill, on all your computers. Where it already applied, it updates by itself; where it waits for «Apply here», it keeps waiting. If another skill with that name already goes to one of those folders, Tisty leaves both as they are and says so.
+
+A skill that is not for all your agents also has **Give it to all**, which opens the box with **All your agents** chosen.
+
+**Skills Claude Code does not get.** Some skills for all your computers may go only to the shared folder, which Claude Code does not read. When Claude Code is on this computer, **Skills** tells you once: «2 skills do not reach Claude Code.», with **Review**. The box names each one and who reads it today:
+
+- **Give them to all** makes them for all your agents.
+- **Leave them as they are** does not ask again on this computer. You can still change each one later from its card.
+
+A skill is not counted when Claude Code already has a skill of its own with that name: it stays in the shared folder so the two never clash.
 
 ### Tisty's skills in Global
 
 Tisty brings eight skills of its own, `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`, `tisty-daily`, `tisty-handoff` and `tisty-consolidate`, that teach your agents to work with it. They are not Agents documents: they live inside the app and have their own yes, **Turn on here**, which needs no Agents folder. [[Hooks and skills|Hooks-and-Skills]] tells it whole.
 
-Here you see them together with Tisty's hooks, in a fixed row at the end of **Agents › Global**, under **From Tisty**: **Skills and hooks**, with a dot that is green when either is on, hollow grey when they are off, and amber only when an agent asks you for something, such as approving its hooks in Codex. The row shows if this computer has some agent, if the skills are on, or if copies of them remain. A click opens the **Tisty in your agents** card, a summary of both parts with **See in Agents**, which takes you to **Settings › Agents › Connected**. What having Agents changes:
+Here you see them together with Tisty's hooks, in a fixed row at the end of **Agents › Global**, under **From Tisty**: **Skills and hooks**. Its dot is:
+
+- green when either is on;
+- hollow grey when they are off;
+- amber only when an agent asks you for something, such as approving its hooks in Codex.
+
+The row shows if this computer has some agent, if the skills are on, or if copies of them remain. A click opens the **Tisty in your agents** card, a summary of both parts. From there, **See in Agents** takes you to **Settings › Agents › Connected**. What having Agents changes:
 
 - **They are not brought in.** In the first-time list, in **Bring another file** and in **Look again**, their copies in your agents' folders show as **Tisty's own**, and do not come in as documents.
 - **A skill of yours with the same name wins.** If you have your own `tisty-handoff` in Agents, at any level, Tisty's is written to no agent, and its card says «You already have a skill named tisty-handoff in Agents, so Tisty's is left out.».
@@ -558,7 +623,13 @@ A document in Agents does not look like one more document. It opens **for readin
 | **Shared** | Only when the document has a live shared link: whether it can be read or edited, and **See** shows the links with their copy button and the usual actions, such as **Stop sharing**. See [Sharing](Documents#sharing) | Read only · See |
 | **The file's properties** | The other keys of its heading, in small key and value rows. When there are too many, or they are too long to read as fields, they show as written | `disable-model-invocation` true; `applyTo` `**/*.rs` |
 
-**A skill's copies.** On a skill, one block per copy takes the place of **Read by**, **Written to**, **Size** and **File copies**: the copy's folder, such as `~/.agents/skills/pr-review`, its standing, every agent that reads it, its size and its file copies with **See**. In the shared folder it adds «One copy they read together», since one file serves them all. The **⋯** of each copy pauses or resumes the agent that writes it, so the foot of a skill's card keeps **Edit**, **History** and **Copy link**.
+**A skill's copies.** A skill shows one block per copy, in place of **Read by**, **Written to**, **Size** and **File copies**. Each block has:
+
+- the copy's folder, such as `~/.agents/skills/pr-review`, and its standing;
+- every agent that reads it; in the shared folder it adds «One copy they read together», since one file serves them all;
+- its size, and its file copies with **See**.
+
+The **⋯** of each copy pauses or resumes the agent that writes it, so the foot of a skill's card keeps **Edit**, **History** and **Copy link**.
 
 **Codex's cap.** Codex reads its `AGENTS.md` up to 32 KiB and leaves the rest unread. When the file nears that cap, the **Size** row says so in amber: «29 kB · close to the 32 KiB Codex reads». Past it, it says so in red: «33.8 kB · past the 32 KiB Codex reads: it leaves the rest unread». It is a good moment to move long rules into a skill.
 
@@ -566,9 +637,11 @@ A document in Agents does not look like one more document. It opens **for readin
 
 **The buttons, at the foot**, held at the bottom while the whole card scrolls with its text:
 
-- **Edit** opens the text as plain Markdown, just as the agent gets it: a skill's header (`name`, `description`) is seen and edited, and Tisty's own block (`agent:`, `title:`) does not show, except on a hook, where it holds its event and its tools. **Done** closes it again, and outside editing the text looks as always.
-
-While you edit a skill's header, Tisty suggests the keys it lacks, `name` and `description`, with a hint of how to write them; on a Cursor `.mdc` rule, `description`, `globs` and `alwaysApply`. If a skill lacks `name` or `description`, the card says so in amber: «This skill's header lacks description…». It never stops a save: paste the whole file and the notice goes away by itself.
+- **Edit** opens the text as plain Markdown, just as the agent gets it. **Done** closes it again, and outside editing the text looks as always.
+  - A skill's header (`name`, `description`) shows, and you edit it right there.
+  - Tisty's own block (`agent:`, `title:`) does not show, except on a hook, where it holds its event and its tools.
+  - While you edit a skill's header, Tisty suggests the keys it lacks, `name` and `description`, with a hint of how to write them. On a Cursor `.mdc` rule, it suggests `description`, `globs` and `alwaysApply`.
+  - If a skill lacks `name` or `description`, the card says so in amber: «This skill's header lacks description…». It never stops a save: paste the whole file and the notice goes away by itself.
 - **History**: in one list, the document's earlier versions and the copies Tisty kept of the file, as [One history](#one-history) tells. The versions are those of [[Earlier versions|Documents#earlier-versions]]. The comparison with what is **Approved** reads from there: if you empty the history, or the approved version passes the limit, the card asks you to read the whole text before approving.
 - **Copy link** copies its [link](Documents#a-documents-link).
 - **Pause sync with Claude**, when the document is written to a single file. A Global skill has a button per agent: **Pause Claude**, **Pause Codex**…
@@ -608,13 +681,21 @@ You can keep editing your agents' files in your editor, or let the agent change 
 
 **An example.** You open `~/.claude/CLAUDE.md` in your editor and add «- Run the tests before every commit.». If Agents syncs, the next time Tisty looks (on start, when you come back to the window, or when you open the document), the card of **How I work**, the document of that `CLAUDE.md`, says **Changed outside**, with a notice:
 
-- **See the file** opens a box across the window with the path and two tabs: **What changed**, with the lines that differ (in red, with `−`, what is **In Tisty**; in green, with `+`, what is **In the file**), and **The whole file**, with its lines wrapped. Its foot holds the notice's buttons, so you choose right there.
+- **See the file** opens a box across the window, with the file's path and two tabs:
+  - **What changed**: the lines that differ. In red, with `−`, what is **In Tisty**; in green, with `+`, what is **In the file**.
+  - **The whole file**, with its lines wrapped.
+
+  The notice's buttons sit at its foot, so you choose right there.
 - **Bring the change in** writes into the document what the file says. What the document said before stays in its [earlier versions](Documents#earlier-versions). If someone changed the document after the card was drawn, Tisty does not write over it: it asks you to read it again and choose again.
 - **Overwrite with Tisty** asks «Write this document over `~/.claude/CLAUDE.md`? What the file holds now is kept as a copy in the history.» and, if you say yes, writes the file again from the document.
 
 Until you choose, Tisty does not write that file, even if you change the document.
 
-**Bring the change in** shows when the file belongs to that one document and you are not editing it: since a document is the whole file, what changed in the file is what passes into the document. If you are editing, Tisty saves what you wrote and closes the editing before bringing it in. If a `CLAUDE.md` joins several rules, it does not show: you choose with **Overwrite with Tisty** or edit the document. Under the notice, «Lines that differ: 3» says how much changed.
+**Bring the change in** shows when the file belongs to that one document. A document is the whole file, so what changed in the file passes into the document as it is.
+
+- If you are editing, Tisty saves what you wrote and closes the editing before bringing it in.
+- If a `CLAUDE.md` joins several rules, it does not show. You choose with **Overwrite with Tisty**, or you edit the document.
+- Under the notice, «Lines that differ: 3» says how much changed.
 
 ### A change that reaches every copy
 
@@ -1078,7 +1159,12 @@ If Tisty is open while the agent proposes, the proposal shows by itself within a
 - **Approve the change** asks «Approve this change? It is written to the document, and reaches your agents' files on each computer where Agents syncs and you applied it.». With your yes, the document says what was proposed, with your approval, and on each computer where Agents syncs and that document applies, Tisty writes it to `~/.claude/CLAUDE.md` like any change of yours, with its backup first. What it said before stays in its history.
 - **Discard** asks «Discard this proposal? The document stays as you approved it.». The proposal goes and nothing else changes.
 
-Each button acts only on what the card showed you. If the agent wrote again while you were looking, Tisty does not choose for you: «The proposal changed since the card showed it. Look at it again before choosing.». While you edit the document, **Approve the change** stays at hand: it saves what you wrote and closes the editing before approving; if you changed the text, the card is drawn again and you choose once more. If the document is locked or archived, the card says so and offers no approving, bringing in or overwriting until you unlock it or bring it back from the archive. A proposal and a file changed outside live together: you approve the proposal, which reaches the copies in sync, and the copy that changed outside stays at **Changed on both sides**, with **Keep the file's version** and **Overwrite with Tisty**.
+Each button acts only on what the card showed you:
+
+- If the agent wrote again while you were looking, Tisty does not choose for you: «The proposal changed since the card showed it. Look at it again before choosing.».
+- While you edit the document, **Approve the change** is still there. Before approving, it saves what you wrote and closes the editing. If you changed the text, the card is drawn again and you choose once more.
+- If the document is locked or archived, the card says so. You cannot approve, bring in or overwrite until you unlock it or bring it back from the archive.
+- A proposal and a change made outside can wait at the same time. You approve the proposal, and it reaches the copies that are in sync. The copy that changed outside stays at **Changed on both sides**, with **Keep the file's version** and **Overwrite with Tisty**.
 
 **Good to know:**
 
