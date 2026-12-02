@@ -193,4 +193,4 @@ Más en [Un día con tu agente](Agentes-y-MCP#un-día-con-tu-agente).
 
 Tisto es el castor de Tisty, el del lápiz detrás de la oreja. Cuando llevas unos cuantos caracteres en la barra para escribir una tarea, se asoma sobre ella y mira lo que escribes. Nunca tapa nada y se va solo. Para trabajar sin él, apaga **Que Tisto se asome** en **Configuración › Aspecto y ventana**.
 
-Al terminar una tarea, un aviso dice que queda en el archivo y ofrece **Deshacer**, que la reabre. Sale con las tareas principales que terminas tú, no con sus partes ni con las que se repiten, solo para la última que terminaste, y aunque Tisto no se asome.
+Al terminar una tarea, o al apartarla con **No lo haré**, un aviso dice que queda en el archivo y ofrece **Deshacer**, que la reabre. Sale con las tareas principales que cierras tú, no con sus partes ni con las que se repiten, solo para la última que terminaste, y aunque Tisto no se asome.

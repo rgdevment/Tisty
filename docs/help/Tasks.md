@@ -193,4 +193,4 @@ More in [A day with your agent](Agents-and-MCP#a-day-with-your-agent).
 
 Tisto is Tisty's beaver, the one with a pencil behind its ear. Once you have typed a few characters in the bar to write a task, it peeks over it and looks at what you write. It never covers anything, and it leaves on its own. To work without it, turn off **Let Tisto peek in** in **Settings › Look and window**.
 
-When you finish a task, a notice says it is kept in the archive and offers **Undo**, which reopens it. It shows for whole tasks you finish yourself, not for parts or tasks that repeat, only for the last one you finished, and whether Tisto peeks in or not.
+When you finish a task, or put it aside with **Not doing it**, a notice says it is kept in the archive and offers **Undo**, which reopens it. It shows for whole tasks you close yourself, not for parts or tasks that repeat, only for the last one you finished, and whether Tisto peeks in or not.
