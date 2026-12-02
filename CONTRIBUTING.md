@@ -133,14 +133,20 @@ once the change is merged, which is where a finding is read.
 track yet (`git push -u origin fix/what-it-fixes`), and open the pull request
 against this repository's `main`. Say what changes for the person using Tisty,
 how you checked it and on which system, and what you could not check: if you
-have only Windows or only macOS, say so, and CI covers the other. The checks of
-a pull request from a fork wait for a maintainer to start them, after every
-push, so they show as waiting until then. A pull request that changes
-`.github/`, `scripts/`, `app/scripts/` or a `package.json` or
+have only Windows or only macOS, say so, and CI covers the other.
+
+When you open the pull request, leave **Allow edits by maintainers** ticked so
+a maintainer can add a test or tidy small details with a new commit on top,
+without rewriting your commits or touching your authorship, sparing you
+another round over minor things.
+
+The checks of a pull request from a fork wait for a maintainer to start them,
+after every push, so they show as waiting until then. A pull request that
+changes `.github/`, `scripts/`, `app/scripts/` or a `package.json` or
 `package-lock.json` also waits for a maintainer to read those files and label it
-`ci: read`, again after every push.
-The lines you change go through mutation testing, and a mutant that survives on
-one of them is reported in the Mutants check rather than refused.
+`ci: read`, again after every push. The lines you change go through mutation
+testing, and a mutant that survives on one of them is reported in the Mutants
+check rather than refused.
 
 Building an **installer** needs nothing more than `npm run tauri build`: the
 updater's signature is made later, in the release pipeline, over what ships.
@@ -159,6 +165,12 @@ peninsular: *presiona* for a button, *agregar*, *archivo*, *computadora*.
 `scripts/rules.sh` refuses the words `.github/not-this-spanish.txt` lists. The
 guide inside the app is left out of it until it is next read and signed for a
 release.
+
+**Translations live inside the application.** See
+[Localization](README.md#localization) if you want to help bring Tisty to
+another language. Repository documentation stays in English and Spanish
+(`README.md` and `LEEME.md` only), without adding `README.<lang>.md` files in
+other languages.
 
 **Comments default to none.** Write one only for a non-obvious *why* that would
 surprise a future reader: a hidden constraint, a workaround, a subtle
@@ -245,12 +257,23 @@ anything else you want to say goes in the pull request. Keep it to 112
 characters at most, so the number the squash adds still fits in 120: CI refuses
 a longer one, and a commit with lines under it.
 
-Every commit is signed with an SSH or GPG key that your GitHub account lists as
-a signing key, so GitHub shows it as *Verified*. For an SSH key, that is
-`git config commit.gpgsign true`, `git config gpg.format ssh` and
-`git config user.signingkey ~/.ssh/id_ed25519.pub`. CI refuses a pull request
-with a commit GitHub could not verify; sign the ones already made with
-`git rebase --exec 'git commit --amend --no-edit -S' main` and push again.
+**Signing commits (optional).** Signing commits with an SSH, GPG or S/MIME
+key is optional on pull requests — GitHub signs the squash commit when it
+lands on `main`. If you like your commits to show as **Verified** on your
+profile, use a key signature (`-S`), never a `Signed-off-by` or
+`Co-authored-by` trailer (commits carry no trailers and nothing under the
+subject line).
+
+To sign with the SSH key you already push with, add it to GitHub once more as a
+**Signing key** (**Settings → SSH and GPG keys**) and tell git to use it, or
+use GPG or S/MIME as described in
+[GitHub's guide](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits):
+
+```sh
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+git config --global commit.gpgsign true
+```
 
 Pull requests are squashed, and the squash keeps the pull request's title, so
 that title — with the number GitHub adds after it, `(#123)` — is the subject
@@ -321,6 +344,18 @@ open it, and CI refuses a change to it. Nothing has been shared for real yet, so
 the major version stays at 1 and CI refuses another; the first real share ends
 that check. For every new version, Folio deploys first and Tisty after it.
 
+## Code of Conduct
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Security
 
 Do not open a public issue for a vulnerability. See [SECURITY.md](SECURITY.md).
+
+## Questions?
+
+- **[Issues](https://github.com/rgdevment/Tisty/issues/new/choose)** — For
+  questions, ideas and bugs alike; the project keeps no Discussions.
+- **Email** — <rgdevment@tisty.app> for sensitive matters.
+
+There are no stupid questions. If you have doubts, ask. We're here to help.
