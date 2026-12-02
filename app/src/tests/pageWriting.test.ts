@@ -1723,6 +1723,113 @@ describe("an empty step left behind", () => {
       ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(said[said.length - 1]).toBe("- [ ] uno\n\nFin\n");
   });
+
+  const left = (body: string, html: string, leave: () => void) => {
+    const said = writer(body);
+    pageOf(html);
+    writing?.drawn();
+    document.getSelection()?.collapse(document.querySelectorAll("li")[1], 0);
+    leave();
+    return said;
+  };
+  const walking = () => {
+    document
+      .querySelector(".page")
+      ?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    caretIn("Fin", 1);
+    document.dispatchEvent(new Event("selectionchange"));
+  };
+  const FLAT =
+    '<ul data-at="0-17"><li class="task" data-at="0-10"><span data-src="6-9">uno</span></li><li class="task" data-at="10-17"></li></ul>' +
+    '<p data-at="18-21"><span data-src="18-21">Fin</span></p>';
+
+  it("is taken away with ArrowDown, and Ctrl+Z brings it back", () => {
+    const said = left("- [ ] uno\n- [ ] \n\nFin\n", FLAT, walking);
+    expect(said[said.length - 1]).toBe("- [ ] uno\n\nFin\n");
+    document
+      .querySelector(".page")
+      ?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }),
+      );
+    expect(said[said.length - 1]).toBe("- [ ] uno\n- [ ] \n\nFin\n");
+  });
+
+  it("is taken away when it is nested in another step", () => {
+    const said = left(
+      "- [ ] uno\n  - [ ] \n\nFin\n",
+      '<ul data-at="0-18"><li class="task" data-at="0-10"><span data-src="6-9">uno</span></li><li class="task" data-at="10-18"></li></ul>' +
+        '<p data-at="19-22"><span data-src="19-22">Fin</span></p>',
+      walking,
+    );
+    expect(said[said.length - 1]).toBe("- [ ] uno\n\nFin\n");
+  });
+
+  it("is taken away when it is inside a quote", () => {
+    const said = left(
+      "> - [ ] uno\n> - [ ] \n\nFin\n",
+      '<blockquote data-at="0-20"><ul data-at="2-20"><li class="task" data-at="2-12"><span data-src="8-11">uno</span></li><li class="task" data-at="12-20"></li></ul></blockquote>' +
+        '<p data-at="22-25"><span data-src="22-25">Fin</span></p>',
+      walking,
+    );
+    expect(said[said.length - 1]).toBe("> - [ ] uno\n\nFin\n");
+  });
+
+  it("is taken away when it is the last line, with no newline after it", () => {
+    const said = left(
+      "- [ ] uno\n- [ ] ",
+      '<ul data-at="0-16"><li class="task" data-at="0-10"><span data-src="6-9">uno</span></li><li class="task" data-at="10-16"></li></ul>',
+      () => {
+        document
+          .querySelector(".page")
+          ?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+        caretIn("uno", 1);
+        document.dispatchEvent(new Event("selectionchange"));
+      },
+    );
+    expect(said[said.length - 1]).toBe("- [ ] uno\n");
+  });
+});
+
+describe("Ctrl+Y after a step written and walked back", () => {
+  const key = (name: string) =>
+    document
+      .querySelector(".page")
+      ?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: name, ctrlKey: true, bubbles: true, cancelable: true }),
+      );
+  const BASE = "- [ ] Casilla dos\nFin\n";
+  const BASE_HTML =
+    '<ul data-at="0-17"><li class="task" data-at="0-17"><span data-src="6-17">Casilla dos</span></li></ul>' +
+    '<p data-at="18-21"><span data-src="18-21">Fin</span></p>';
+  const STEP_HTML =
+    '<ul data-at="0-24"><li class="task" data-at="0-17"><span data-src="6-17">Casilla dos</span></li><li class="task" data-at="18-24"></li></ul>' +
+    '<p data-at="25-28"><span data-src="25-28">Fin</span></p>';
+
+  it("puts the step back even after a click on the line below that moved nothing", () => {
+    const said = writer(BASE);
+    pageOf(BASE_HTML);
+    writing?.drawn();
+    caretIn("Casilla dos", 11);
+    asked("insertParagraph");
+    asked("insertText", "z");
+    expect(said[said.length - 1]).toBe("- [ ] Casilla dos\n- [ ] z\nFin\n");
+    key("z");
+    key("z");
+    expect(said[said.length - 1]).toBe(BASE);
+    pageOf(BASE_HTML);
+    writing?.drawn();
+    caretIn("Fin", 1);
+    document.querySelector(".page")?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    key("y");
+    pageOf(STEP_HTML);
+    writing?.drawn();
+    // The redo's selectionchange can come while the caret still stands where it was, before it reaches the step.
+    caretIn("Casilla dos", 11);
+    document.dispatchEvent(new Event("selectionchange"));
+    key("y");
+    document.dispatchEvent(new Event("selectionchange"));
+    expect(said[said.length - 1]).toBe("- [ ] Casilla dos\n- [ ] z\nFin\n");
+  });
 });
 
 describe("a key at the edge of a block drawn whole", () => {
