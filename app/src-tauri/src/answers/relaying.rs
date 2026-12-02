@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 use std::sync::Mutex;
 
+use tisty_core::relay::record::{Recent, Upstream};
 use tisty_core::relay::{self, Computer, Here, Left};
 use tisty_core::{Config, DeviceId, Event, Paths, State, TaskId};
 
@@ -29,6 +30,18 @@ pub struct Row {
     pub all: usize,
     pub next: Option<String>,
     pub stale: bool,
+    pub git: Option<Git>,
+}
+
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Git {
+    pub branch: Option<String>,
+    pub uncommitted: u32,
+    pub ahead: u32,
+    pub upstream: Upstream,
+    pub checked: String,
+    pub cut: Option<String>,
 }
 
 #[tauri::command(async)]
@@ -37,7 +50,8 @@ pub fn relay_card(session: tauri::State<'_, Mutex<Session>>) -> Answer<Vec<Row>>
     let events = relay::agents_events_newest_first(&paths, &agents);
     let session = held(&session);
     let ids = Ids::of(&session.config);
-    Ok(rows(&session.state, ids.here(), &events))
+    let records = relay::record::recent(&paths, &session.state);
+    Ok(rows(&session.state, ids.here(), &events, &records))
 }
 
 #[tauri::command(async)]
@@ -78,10 +92,10 @@ impl Ids {
     }
 }
 
-pub fn rows(state: &State, here: Here, events: &[Event]) -> Vec<Row> {
+pub fn rows(state: &State, here: Here, events: &[Event], records: &[Recent]) -> Vec<Row> {
     relay::open_tasks_left(state, events.iter(), SHOWN)
         .iter()
-        .filter_map(|left| row(state, here, left))
+        .filter_map(|left| row(state, here, left, records))
         .collect()
 }
 
@@ -98,7 +112,7 @@ pub fn handed(
     relay::handed(paths, state, here, &left)
 }
 
-fn row(state: &State, here: Here, left: &Left) -> Option<Row> {
+fn row(state: &State, here: Here, left: &Left, records: &[Recent]) -> Option<Row> {
     let task = state.tasks.get(&left.task)?;
     let count = task.step_count();
     Some(Row {
@@ -119,7 +133,25 @@ fn row(state: &State, here: Here, left: &Left) -> Option<Row> {
         all: count.all,
         next: relay::next_step(task).map(str::to_string),
         stale: task.stated_at.is_some() && relay::stale(task),
+        git: {
+            let on = here.computer(state, &left.by);
+            records
+                .iter()
+                .find(|one| one.task == Some(left.task) && one.computer == on)
+                .map(git)
+        },
     })
+}
+
+pub fn git(record: &Recent) -> Git {
+    Git {
+        branch: record.branch.clone(),
+        uncommitted: record.uncommitted,
+        ahead: record.ahead,
+        upstream: record.upstream,
+        checked: record.checked.to_string(),
+        cut: record.open_turn.then(|| record.last.to_string()),
+    }
 }
 
 #[cfg(test)]

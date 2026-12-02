@@ -1045,6 +1045,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::agents::assistants,
         answers::relaying::relay_card,
         answers::relaying::relay_copy,
+        answers::relaying_hand::relay_hand_lines,
         answers::wired::wire,
         answers::wired::unwire,
         answers::wired::hook,

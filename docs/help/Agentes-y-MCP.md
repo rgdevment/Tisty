@@ -228,7 +228,11 @@ Quién es dueño de qué queda claro. Lo que anota tu agente es suyo para manten
 Cuando un agente se queda sin plan a medio camino, o te pasas a otra cuenta u otro equipo, **Hoy** muestra la tarjeta **Continúa aquí**. Tiene hasta tres tareas abiertas: las últimas en que escribieron tus agentes, en cualquiera de tus equipos. Cada una dice quién escribió, dónde, cuánto avanzó y cuál es su siguiente paso. Son las mismas tareas que los hooks le entregan a un agente al empezar una sesión.
 
 - **Copiar para otro agente** deja en tu portapapeles dónde quedó esa tarea: su estado, los pasos que faltan y su última nota, con un enlace a la tarea. Es texto plano que se entiende solo, así que puedes pegarlo en cualquier agente, aunque no tenga Tisty ni sus hooks.
-- **Pasar el relevo** sincroniza al momento, para que tu otro equipo vea las tareas, y te recuerda revisar `git status` antes de irte. Tisty nunca ejecuta git por ti.
+- **Pasar el relevo** sincroniza al momento, para que tu otro equipo vea las tareas. También te muestra los comandos de git para correr antes de irte:
+  - en la rama principal, solo `git status`;
+  - en otra rama, un commit con el mensaje `wip: relay` y un push.
+  - Tisty nunca ejecuta git por ti.
+- **Con el relevo encendido**, cada fila muestra además su rama, lo que falta commitear o subir y si el último turno se cortó.
 - **Conectar y continuar** aparece en un equipo que recibe tareas de otro y aún no tiene un agente conectado, y te lleva a **Configuración › Agentes** para conectar uno. Sus hooks empiezan entonces cada sesión con esas tareas.
 
 **Ocultar** guarda la tarjeta hasta que un agente vuelva a escribir. Qué lee la tarjeta y qué lleva la copia está en [Privacidad](Privacidad#tus-agentes-en-la-carpeta-agentes); cómo arranca una sesión desde ahí, en [[Cómo trabaja un agente|Cómo-trabaja-un-agente]].

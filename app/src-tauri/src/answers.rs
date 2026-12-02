@@ -52,6 +52,7 @@ pub mod pasting;
 pub mod placing;
 pub mod printing;
 pub mod relaying;
+pub mod relaying_hand;
 pub mod relaying_record;
 pub mod relocating;
 pub mod reporting;

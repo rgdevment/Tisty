@@ -2,13 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Wired } from "../core";
 import { adopt } from "../locales";
 import {
+  commandsOf,
   fromElsewhere,
+  gitSaid,
+  type HandLine,
   hiddenUntil,
   hide,
   howFar,
   newest,
   placeSaid,
+  plan,
   type RelayRow,
+  type RowGit,
   reach,
   shown,
   whoSaid,
@@ -25,6 +30,7 @@ const row = (more: Partial<RelayRow> = {}): RelayRow => ({
   all: 0,
   next: null,
   stale: false,
+  git: null,
   ...more,
 });
 
@@ -180,5 +186,90 @@ describe("what an agent can do on this computer", () => {
       reach([agent({ byHand: true }), agent({ maybe: true }), agent({ astray: true })]),
     ).toEqual({ kind: "none" });
     expect(reach([agent({ byPlugin: true })])).toEqual({ kind: "none" });
+  });
+});
+
+const rowGit = (more: Partial<RowGit> = {}): RowGit => ({
+  branch: "feat/x",
+  uncommitted: 0,
+  ahead: 0,
+  upstream: "set",
+  checked: "2026-06-10T08:00:00Z",
+  cut: null,
+  ...more,
+});
+
+describe("gitSaid", () => {
+  beforeEach(() => adopt("en"));
+
+  it("says all pushed for a clean branch with an upstream", () => {
+    expect(gitSaid(rowGit())).toBe("feat/x · All pushed");
+  });
+
+  it("names a missing branch", () => {
+    expect(gitSaid(rowGit({ branch: null }))).toBe("No branch · All pushed");
+  });
+
+  it("says what is not committed", () => {
+    expect(gitSaid(rowGit({ uncommitted: 3 }))).toBe("feat/x · Not committed: 3");
+  });
+
+  it("says never pushed and a gone remote, whatever is ahead", () => {
+    expect(gitSaid(rowGit({ upstream: "none", ahead: 4 }))).toBe("feat/x · Never pushed");
+    expect(gitSaid(rowGit({ upstream: "gone", ahead: 4 }))).toBe(
+      "feat/x · Its remote branch is gone",
+    );
+  });
+
+  it("says what is not pushed only with an upstream", () => {
+    expect(gitSaid(rowGit({ ahead: 2 }))).toBe("feat/x · Not pushed: 2");
+  });
+
+  it("joins every part in order", () => {
+    expect(gitSaid(rowGit({ uncommitted: 1, ahead: 2 }))).toBe(
+      "feat/x · Not committed: 1 · Not pushed: 2",
+    );
+    expect(gitSaid(rowGit({ branch: null, uncommitted: 1, upstream: "none" }))).toBe(
+      "No branch · Not committed: 1 · Never pushed",
+    );
+  });
+
+  it("speaks Spanish too", () => {
+    adopt("es");
+    expect(gitSaid(rowGit({ uncommitted: 2, ahead: 1 }))).toBe(
+      "feat/x · Sin commit: 2 · Sin subir: 1",
+    );
+    expect(gitSaid(rowGit())).toBe("feat/x · Todo subido");
+  });
+});
+
+describe("plan", () => {
+  const line = (folder: string, commands: string[], main = false): HandLine => ({
+    folder,
+    branch: "feat/x",
+    main,
+    commands,
+  });
+
+  it("is unknown when the lines are not an array", () => {
+    for (const lines of [null, undefined, "x", {}] as unknown[]) {
+      expect(plan(lines as never)).toEqual({ kind: "unknown" });
+    }
+  });
+
+  it("is clean for an empty array", () => {
+    expect(plan([])).toEqual({ kind: "clean" });
+  });
+
+  it("runs the lines it is given", () => {
+    const lines = [line("/a", ["x"]), line("/b", ["y"], true)];
+    expect(plan(lines)).toEqual({ kind: "run", lines });
+  });
+
+  it("commandsOf joins every command with a new line, in order", () => {
+    expect(commandsOf([line("/a", ["one", "two"]), line("/b", ["three"])])).toBe(
+      ["one", "two", "three"].join("\n"),
+    );
+    expect(commandsOf([])).toBe("");
   });
 });

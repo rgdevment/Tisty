@@ -228,7 +228,11 @@ Who owns what stays clear. What your agent files is its own to keep true: it des
 When an agent runs out of plan halfway, or you move to another account or computer, **Today** shows the **Pick up here** card. It has up to three open tasks: the last ones your agents wrote in, on any of your computers. Each says who wrote, where, how far it got and its next step. They are the same tasks the hooks hand an agent when a session starts.
 
 - **Copy for another agent** puts on your clipboard where that task stood: its state, the steps left and its latest note, with a link to the task. It is plain text that reads alone, so you can paste it in any agent, even one without Tisty or its hooks.
-- **Hand over** syncs at once, so your other computer sees the tasks, and reminds you to check `git status` before you leave. Tisty never runs git for you.
+- **Hand over** syncs at once, so your other computer sees the tasks. It also shows the git commands to run before you leave:
+  - on the main branch, only `git status`;
+  - on another branch, a commit with the message `wip: relay` and a push.
+  - Tisty never runs git for you.
+- **With the relay on**, each row also shows its branch, what is not committed or pushed, and whether the last turn was cut.
 - **Connect and continue** shows on a computer that gets tasks from another one and has no agent connected yet, and takes you to **Settings › Agents** to connect one. Its hooks then start each session with those tasks.
 
 **Hide** puts the card away until an agent writes again. What the card reads and what the copy carries is in [Privacy](Privacy#your-agents-in-the-agents-folder); how a session starts from there is in [[How an agent works|How-an-Agent-Works]].

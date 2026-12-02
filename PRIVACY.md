@@ -947,8 +947,12 @@ happens on its own:
     and when; and its address in Tisty. Secrets and tasks out of an agent's
     sight are masked. The rest are your words as written.
   - Tisty sends that copy nowhere: it goes where you paste it.
-  - Hand over syncs at once and reminds you to check `git status`. Tisty never
-    runs git.
+  - Hand over syncs at once. It also shows the git commands that leave nothing
+    behind on this computer, with each repository's folder and branch. Tisty
+    never runs them.
+  - With Relay between your computers on, each row also shows its branch, what
+    is not committed or pushed, and whether the last turn was cut. The copied
+    block carries that git line too.
   - While Tisty runs, even closed to the tray, what an agent writes in Tisty
     syncs within seconds.
 - **Relay between your computers.** It comes off on each computer. You turn it
