@@ -30,7 +30,7 @@ fn cited(task: Option<Task>, acting: bool) -> String {
         task,
         acting,
     };
-    task_card(&card, &SPANISH)
+    task_card(&card, words("es"))
 }
 
 #[test]
@@ -39,7 +39,7 @@ fn a_document_card_opens_its_document_and_says_what_it_holds() {
         &doc(Paper::Doc {
             title: "Huerta".into(),
         }),
-        &ENGLISH,
+        words("en"),
     );
     assert!(drawn.starts_with(
         r#"<span class="doc-card is-doc" contenteditable="false" tabindex="0" role="link" data-doc="f2"><span class="card-tile"><svg class="glyph""#
@@ -60,7 +60,7 @@ fn a_page_card_says_where_it_stands_among_the_pages() {
             at: 2,
             of: 5,
         }),
-        &SPANISH,
+        words("es"),
     );
     assert!(drawn.contains(r#"class="doc-card is-page""#));
     assert!(drawn.contains(BOOK));
@@ -73,7 +73,7 @@ fn an_archived_card_still_opens_and_says_so() {
         &doc(Paper::Away {
             title: "Huerta".into(),
         }),
-        &SPANISH,
+        words("es"),
     );
     assert!(drawn.contains(r#"data-doc="f2""#));
     assert!(drawn.contains(ARCHIVE));
@@ -82,11 +82,11 @@ fn an_archived_card_still_opens_and_says_so() {
 
 #[test]
 fn a_card_to_its_own_document_and_a_gone_one_open_nothing() {
-    let itself = doc_card(&doc(Paper::Itself { title: " ".into() }), &ENGLISH);
+    let itself = doc_card(&doc(Paper::Itself { title: " ".into() }), words("en"));
     assert!(itself.starts_with(r#"<span class="doc-card is-self" contenteditable="false"><span"#));
     assert!(itself.contains(r#"<span class="card-name">Untitled</span><span class="card-blurb">This very document</span>"#));
     assert!(!itself.contains("card-go"));
-    let gone = doc_card(&doc(Paper::Gone), &SPANISH);
+    let gone = doc_card(&doc(Paper::Gone), words("es"));
     assert!(gone.starts_with(r#"<span class="doc-card is-gone" contenteditable="false"><span"#));
     assert!(gone.contains(r#"<span class="card-name">Huerta</span><span class="card-blurb">Ese documento no está en esta máquina</span>"#));
     assert!(gone.contains(r#"<span class="chip gone">Ya no está</span>"#));
@@ -100,7 +100,7 @@ fn a_page_being_written_gives_each_card_its_more_button() {
             title: "<Huerta>".into(),
         })
     };
-    let drawn = doc_card(&card, &SPANISH);
+    let drawn = doc_card(&card, words("es"));
     assert!(drawn.contains(r#"<span class="card-name">&lt;Huerta&gt;</span>"#));
     assert!(drawn.contains(
         r#"<button type="button" class="card-more" data-asked="more" data-target="tisty:doc/f2" aria-label="Más sobre esta tarjeta" title="Más sobre esta tarjeta">⋯</button><span class="card-go">›</span>"#
@@ -272,7 +272,7 @@ fn a_blurb_stops_where_the_window_cut_it() {
 
 #[test]
 fn an_example_card_is_drawn_by_the_words_it_was_written_with() {
-    let drawn = doc_card(&DocCard::example("ab12-0001", "Viajes & más"), &SPANISH);
+    let drawn = doc_card(&DocCard::example("ab12-0001", "Viajes & más"), words("es"));
     assert!(drawn.contains(r#"data-doc="ab12-0001""#));
     assert!(drawn.contains(
         r#"<span class="card-name">Viajes &amp; más</span><span class="card-blurb"></span>"#
@@ -447,4 +447,36 @@ fn a_blurb_closes_a_highlight_that_spans_the_cut() {
     let said = blurb(&body);
     assert!(!said.contains('='), "{said}");
     assert_eq!(said, format!("{} {}", "a".repeat(150), "b".repeat(9)));
+}
+
+#[test]
+fn every_language_has_every_word_and_one_nearest_when_it_has_none() {
+    for (code, _, _) in LOCALES {
+        let one = words(code);
+        for said in [
+            one.kind_doc,
+            one.untitled,
+            one.itself,
+            one.gone_doc,
+            one.here,
+            one.away,
+            one.gone,
+            one.page_of,
+            one.more,
+            one.kind_task,
+            one.task_away,
+            one.finish,
+            one.parts,
+            one.steps,
+            one.waiting,
+            one.done,
+            one.dropped,
+            one.due,
+            one.closed_on,
+        ] {
+            assert!(!said.is_empty(), "{code} lacks a word");
+        }
+    }
+    assert_eq!(words("es-CL").kind_doc, "Documento");
+    assert_eq!(words("xx").kind_doc, "Document");
 }

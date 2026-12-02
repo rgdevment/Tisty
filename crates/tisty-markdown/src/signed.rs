@@ -3,7 +3,27 @@ use std::ops::Range;
 
 use crate::{Doc, Kind};
 
-pub const ASSISTANT_NOTES: [&str; 2] = ["## Assistant notes", "## Notas del asistente"];
+include!(concat!(env!("OUT_DIR"), "/locales.rs"));
+
+/// The heading an assistant's notes go under, as every language writes it.
+pub fn assistant_notes() -> &'static [&'static str] {
+    static MADE: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
+    MADE.get_or_init(|| {
+        let mut all: Vec<&'static str> = Vec::new();
+        for (_, _, table) in LOCALES {
+            if let Ok(at) =
+                table.binary_search_by_key(&"markdown.assistantNotes", |(one, _, _)| one)
+            {
+                let heading: &'static str =
+                    Box::leak(format!("## {}", table[at].1).into_boxed_str());
+                if !all.contains(&heading) {
+                    all.push(heading);
+                }
+            }
+        }
+        all
+    })
+}
 
 pub fn signer(line: &str) -> Option<&str> {
     let rest = line.trim().strip_prefix("**")?;
@@ -26,7 +46,7 @@ pub(crate) fn signers(doc: &Doc) -> HashMap<usize, Range<usize>> {
                 if under.is_some_and(|own| level <= own) {
                     under = None;
                 }
-                if under.is_none() && ASSISTANT_NOTES.contains(&text[block.at.clone()].trim()) {
+                if under.is_none() && assistant_notes().contains(&text[block.at.clone()].trim()) {
                     under = Some(level);
                 }
             }

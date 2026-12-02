@@ -61,18 +61,9 @@ fn sections(reference: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-// Where each language draws the guide; the keys file takes this over.
-const GUIDES: &[(&str, &str)] = &[
-    ("en", "https://markdown.tisty.app/"),
-    ("es", "https://markdown.tisty.app/es/"),
-];
-
 pub(super) fn language(args: &Value) -> Value {
     let lang = args["lang"].as_str().unwrap_or("en");
-    let drawn = GUIDES
-        .iter()
-        .find(|(code, _)| *code == lang)
-        .map_or(GUIDES[0].1, |(_, url)| url);
+    let drawn = tisty_core::i18n::t(lang, "guide.url");
     let reference = tisty_markdown::reference(lang).trim_end();
     let found = sections(reference);
     let asked = args["topic"].as_str();

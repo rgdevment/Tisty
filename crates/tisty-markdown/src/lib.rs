@@ -65,7 +65,7 @@ pub use reading::read;
 #[doc(hidden)]
 pub use reading::read_old;
 pub use rereading::{reread, reread_edit};
-pub use signed::{ASSISTANT_NOTES, signer};
+pub use signed::{assistant_notes, signer};
 pub use standard::{Toward, to_standard};
 pub use transform::to_tisty;
 pub use writing::on_disk;
@@ -99,16 +99,21 @@ pub struct Span {
 /// The whole language, written for whoever asks: the window shows it and the assistant door hands it over.
 /// A code with no reference reads as English.
 pub fn reference(lang: &str) -> &'static str {
-    REFERENCES
-        .iter()
-        .find(|(code, _)| *code == lang)
-        .map_or(REFERENCES[0].1, |(_, text)| text)
+    nearest(REFERENCES, lang).unwrap_or(REFERENCES[0].1)
 }
 
-static REFERENCES: &[(&str, &str)] = &[
-    ("en", include_str!("../reference/en.md")),
-    ("es", include_str!("../reference/es.md")),
-];
+/// What a table keeps for a language code, or for the nearest shorter one (`es-CL`, then `es`).
+pub(crate) fn nearest<T: Copy>(table: &[(&str, T)], code: &str) -> Option<T> {
+    let mut at = code.trim().replace('_', "-");
+    loop {
+        if let Some((_, found)) = table.iter().find(|(one, _)| one.eq_ignore_ascii_case(&at)) {
+            return Some(*found);
+        }
+        at.truncate(at.rfind('-')?);
+    }
+}
+
+include!(concat!(env!("OUT_DIR"), "/references.rs"));
 
 /// A link with nowhere to go yet reads as its words, never as a way back to its own page.
 pub(crate) fn nowhere(to: &str) -> bool {

@@ -7,7 +7,10 @@ use crate::event::{DeviceKind, DocAdd, Event, FolderAdd, ListAdd, Look, Op, Said
 use crate::model::{DocId, FIRST, FolderId, ListId};
 
 pub const SOWN_BY: &str = "Tisty";
-pub const GUIDE_FOLDERS: [&str; 2] = ["Guide", "Guía"];
+/// What the guide's folder is called, in every language.
+pub fn guide_folders() -> Vec<&'static str> {
+    crate::i18n::every("core.guideFolder")
+}
 pub const GUIDE_ICON: &str = "guide";
 pub const GUIDE_HUE: &str = "blue";
 // Every title the guide's cover has shipped with, so a guide still meets the one sown before its title changed.
@@ -139,7 +142,7 @@ fn agents_in(events: &[Event]) -> BTreeSet<String> {
 fn a_guide_folder(d: &FolderAdd) -> bool {
     let bare = d.icon.is_none() && d.color.is_none();
     let dressed = d.icon.as_deref() == Some(GUIDE_ICON) && d.color.as_deref() == Some(GUIDE_HUE);
-    GUIDE_FOLDERS.contains(&d.name.as_str()) && d.parent.is_none() && (bare || dressed)
+    guide_folders().contains(&d.name.as_str()) && d.parent.is_none() && (bare || dressed)
 }
 
 fn a_guide_look(d: &Look) -> bool {

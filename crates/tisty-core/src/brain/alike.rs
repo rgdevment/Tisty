@@ -83,11 +83,7 @@ pub(super) fn counted(
                 kin.push(format!("{KIN_TONGUE}{}", state.anchor_of(kept)));
             }
             let lang = kept.lang.as_deref().and_then(primary);
-            let declared = match lang.as_deref() {
-                Some(spoken::SPANISH) => Some(spoken::SPANISH),
-                Some(spoken::ENGLISH) => Some(spoken::ENGLISH),
-                _ => None,
-            };
+            let declared = lang.as_deref().and_then(spoken::known);
             Some(Counted {
                 guess: declared.or_else(|| spoken::guessed(&[text])),
                 lang,

@@ -253,8 +253,7 @@ pub fn guide(
     let mut session = held(&session);
     let code = tisty_core::model::spoken(session.locale.as_deref());
     let tongue = if code.starts_with("es") { "es" } else { "en" };
-    let [english, castilian] = tisty_core::untouched::GUIDE_FOLDERS;
-    let called = if tongue == "es" { castilian } else { english };
+    let called = tisty_core::i18n::t(&code, "core.guideFolder");
     let told = if tongue == "es" { GUIDE_ES } else { GUIDE_EN };
 
     let standing = session

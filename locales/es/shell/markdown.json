@@ -1,0 +1,24 @@
+{
+  "cards": {
+    "kindDoc": "Documento",
+    "untitled": "Sin título",
+    "itself": "Este mismo documento",
+    "goneDoc": "Ese documento no está en esta máquina",
+    "here": "Estás aquí",
+    "away": "Archivado",
+    "gone": "Ya no está",
+    "pageOf": "Página {{name}} de {{other}}",
+    "more": "Más sobre esta tarjeta",
+    "kindTask": "Tarea",
+    "taskAway": "Esa tarea no está en esta máquina",
+    "finish": "Marcarla hecha",
+    "parts": "{{name}} de {{other}} partes",
+    "steps": "{{name}} de {{other}} pasos",
+    "waiting": "{{name}} por confirmar",
+    "done": "Hecha",
+    "dropped": "No se hará",
+    "due": "vence {{name}}",
+    "closedOn": "cerrada el {{name}}"
+  },
+  "assistantNotes": "Notas del asistente"
+}

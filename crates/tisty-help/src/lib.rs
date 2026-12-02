@@ -10,12 +10,22 @@ include!(concat!(env!("OUT_DIR"), "/pages.rs"));
 
 pub const SCHEME: &str = "help:";
 
-/// The pages of a language, by its code; a code with no pages reads as English.
+/// The pages of a language by its code, or of the nearest shorter one (`es-CL`, then `es`); a language
+/// with no pages of its own reads English.
 pub fn pages(lang: &str) -> &'static [Page] {
-    TONGUES
-        .iter()
-        .find(|(code, _)| *code == lang)
-        .map_or(TONGUES[0].1, |(_, pages)| pages)
+    let mut at = lang.trim().replace('_', "-");
+    loop {
+        if let Some((_, pages)) = TONGUES
+            .iter()
+            .find(|(code, _)| code.eq_ignore_ascii_case(&at))
+        {
+            return pages;
+        }
+        match at.rfind('-') {
+            Some(cut) => at.truncate(cut),
+            None => return TONGUES[0].1,
+        }
+    }
 }
 
 pub fn found(lang: &str, slug: &str) -> Option<&'static Page> {

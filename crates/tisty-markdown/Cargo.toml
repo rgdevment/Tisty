@@ -23,6 +23,9 @@ tags = []
 math = ["dep:math-core"]
 mermaid = []
 
+[build-dependencies]
+tisty-locales.workspace = true
+
 [dependencies]
 pulldown-cmark.workspace = true
 unicase.workspace = true

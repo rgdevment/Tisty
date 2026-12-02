@@ -137,7 +137,7 @@ fn a_documents_cards_say_what_each_names_as_the_main_window_does() {
             },
         ]
     );
-    let drawn = said(known, room.path(), &Glimpses::default(), &cards::SPANISH);
+    let drawn = said(known, room.path(), &Glimpses::default(), cards::words("es"));
     assert!(
         drawn[6].starts_with(r#"<span class="doc-card is-gone" contenteditable="false">"#),
         "{}",
@@ -157,7 +157,7 @@ fn an_open_card_brings_its_blurb_read_once_for_each_version() {
     ];
     let drawn = |state: &State| {
         let known = known(state, &all, &Seen::default());
-        said(known, room.path(), &glimpses, &cards::SPANISH)
+        said(known, room.path(), &glimpses, cards::words("es"))
     };
 
     let first = drawn(&state);
@@ -295,7 +295,7 @@ fn a_help_page_draws_its_examples_by_their_words_and_reads_no_store() {
             title: "Viajes".into()
         }]
     );
-    let drawn = said(known, room.path(), &Glimpses::default(), &cards::ENGLISH);
+    let drawn = said(known, room.path(), &Glimpses::default(), cards::words("en"));
     assert!(drawn[0].contains(r#"<span class="card-blurb"></span>"#));
     assert!(drawn[1].contains("is-gone"));
 }

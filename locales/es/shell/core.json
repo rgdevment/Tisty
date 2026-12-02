@@ -56,8 +56,7 @@
     "notesHint": "Lo que vayas averiguando mientras la haces.",
     "whenItCloses": "Al cerrarla",
     "whenItClosesHint": "¿Qué funcionó? ¿Qué harías distinto la próxima vez?",
-    "state": "Estado",
-    "assistantNotes": "Notas del asistente"
+    "state": "Estado"
   },
   "routinePage": {
     "whatFor": "Para qué",
@@ -66,5 +65,6 @@
     "everyRoundHint": "- [ ] Lo que hay que hacer cada vez",
     "thisTime": "Esta vez",
     "thisTimeHint": "¿Algo distinto en esta vuelta?"
-  }
+  },
+  "guideFolder": "Guía"
 }

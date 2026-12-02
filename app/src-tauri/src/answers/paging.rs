@@ -192,11 +192,6 @@ pub fn mends_in(body: String) -> Answer<Vec<tisty_core::mending::Mend>> {
     caught("mends_in", || tisty_core::mending::mends(&body))
 }
 
-// Where each language publishes its guide; the keys file takes this over.
-const GUIDE: &[(&str, &str)] = &[
-    ("en", "https://markdown.tisty.app/llms-full.txt"),
-    ("es", "https://markdown.tisty.app/es/llms-full.txt"),
-];
 const PATIENCE: std::time::Duration = std::time::Duration::from_secs(4);
 /// The guide weighs about 45 KB.
 const GUIDE_AT_MOST: u64 = 1024 * 1024;
@@ -204,10 +199,7 @@ const GUIDE_AT_MOST: u64 = 1024 * 1024;
 // The guide is read where it is published, so a change to it reaches the window without a release.
 #[tauri::command]
 pub async fn help_reference(lang: String) -> String {
-    let at = GUIDE
-        .iter()
-        .find(|(code, _)| *code == lang)
-        .map_or(GUIDE[0].1, |(_, url)| *url);
+    let at = tisty_core::i18n::t(&lang, "guide.fullUrl");
     tauri::async_runtime::spawn_blocking(move || published(at))
         .await
         .ok()
