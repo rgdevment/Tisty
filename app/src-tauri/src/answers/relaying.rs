@@ -7,8 +7,6 @@ use tisty_core::{Config, DeviceId, Event, Paths, State, TaskId};
 
 use crate::{Answer, Refusal, Session, held};
 
-const SHOWN: usize = 3;
-
 #[derive(Debug, PartialEq, Eq, serde::Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Place {
@@ -93,7 +91,7 @@ impl Ids {
 }
 
 pub fn rows(state: &State, here: Here, events: &[Event], records: &[Recent]) -> Vec<Row> {
-    relay::open_tasks_left(state, events.iter(), SHOWN)
+    relay::open_tasks_left(state, events.iter(), usize::MAX)
         .iter()
         .filter_map(|left| row(state, here, left, records))
         .collect()

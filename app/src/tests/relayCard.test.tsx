@@ -188,6 +188,17 @@ describe("the continue card", () => {
     expect(screen.getAllByRole("button", { name: "Copy for another agent" })).toHaveLength(2);
   });
 
+  it("shows every row the agents left, not only a few", async () => {
+    core.rows = [1, 2, 3, 4, 5].map((n) => row({ task: `0${n}`, title: `Task ${n}` }));
+
+    await mount();
+
+    for (const n of [1, 2, 3, 4, 5]) {
+      expect(screen.getByText(`Task ${n}`)).toBeTruthy();
+    }
+    expect(screen.getAllByRole("button", { name: "Copy for another agent" })).toHaveLength(5);
+  });
+
   it("says when a state is older than its steps", async () => {
     core.rows = [row({ stale: true })];
 

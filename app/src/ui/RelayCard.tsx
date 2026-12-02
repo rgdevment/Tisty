@@ -187,7 +187,7 @@ export default function RelayCard() {
         </button>
       </header>
 
-      <ul className="flex flex-col gap-2">
+      <ul className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
         {rows.map((row) => {
           const far = howFar(row);
           return (

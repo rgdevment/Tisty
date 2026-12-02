@@ -156,7 +156,7 @@ fn a_list_less_task_has_no_list_and_no_steps_has_no_next() {
 }
 
 #[test]
-fn at_most_three_rows_are_shown_newest_first() {
+fn every_task_left_is_a_row_newest_first() {
     let mut world = world();
     let tasks: Vec<TaskId> = (0..5).map(|n| world.add_task(&format!("T{n}"))).collect();
     let events: Vec<Event> = tasks
@@ -169,7 +169,41 @@ fn at_most_three_rows_are_shown_newest_first() {
     let all = rows(&world.state, world.here(), &events, &[]);
 
     let titles: Vec<&str> = all.iter().map(|one| one.title.as_str()).collect();
-    assert_eq!(titles, vec!["T4", "T3", "T2"]);
+    assert_eq!(titles, vec!["T4", "T3", "T2", "T1", "T0"]);
+}
+
+#[test]
+fn a_task_touched_twice_is_one_row_at_its_newest_touch() {
+    let mut world = world();
+    let other = world.add_task("Other");
+    let events = [
+        touched("agent_far", 30, world.task, None),
+        touched("agent_far", 20, other, None),
+        touched("agent_far", 10, world.task, None),
+    ];
+
+    let all = rows(&world.state, world.here(), &events, &[]);
+
+    let titles: Vec<&str> = all.iter().map(|one| one.title.as_str()).collect();
+    assert_eq!(titles, vec!["Ship the relay", "Other"]);
+    assert_eq!(all[0].at, at(30).to_string());
+}
+
+#[test]
+fn two_agents_at_the_same_second_come_in_device_order_once_sorted_newest_first() {
+    let mut world = world();
+    let by_far = world.add_task("By far");
+    let by_here = world.add_task("By here");
+    let mut events = vec![
+        touched("agent_here", 50, by_here, None),
+        touched("agent_far", 50, by_far, None),
+    ];
+    events.sort_by(|a, b| b.sort_key().cmp(&a.sort_key()));
+
+    let all = rows(&world.state, world.here(), &events, &[]);
+
+    let titles: Vec<&str> = all.iter().map(|one| one.title.as_str()).collect();
+    assert_eq!(titles, vec!["By here", "By far"]);
 }
 
 #[test]
@@ -256,7 +290,7 @@ fn handing_a_task_gives_its_block_and_only_for_a_task_that_was_left() {
 }
 
 #[test]
-fn handing_a_task_works_past_the_three_that_the_card_shows() {
+fn handing_a_task_works_for_the_oldest_row_too() {
     let mut world = world();
     let old = world.add_task("Old one");
     let newer: Vec<Event> = (0..5)
@@ -270,7 +304,7 @@ fn handing_a_task_works_past_the_three_that_the_card_shows() {
     let room = tempfile::tempdir().unwrap();
     let paths = Paths::new(room.path().join("data"), room.path().join("config"));
 
-    assert_eq!(rows(&world.state, world.here(), &events, &[]).len(), 3);
+    assert_eq!(rows(&world.state, world.here(), &events, &[]).len(), 6);
     let block = handed(&paths, &world.state, world.here(), &events, old).unwrap();
 
     assert!(block.contains("Task: \"Old one\""), "{block}");
