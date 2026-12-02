@@ -4,7 +4,7 @@ import { diagrams, ending, iconed, markup, saidKinds } from "tisty-editor/read";
 import { opened, openLink, revealed } from "../core";
 import { serve, showing } from "../inUse";
 import { t } from "../locales";
-import { addressed, docOf, INSIDE } from "../markdown";
+import { addressed, docOf, INSIDE, TASK } from "../markdown";
 import { named, pictured } from "../previews";
 import { darkNow, followTheme } from "./theming";
 
@@ -15,6 +15,7 @@ interface Props {
   onError?: (problem: unknown) => void;
   onWhole?: () => void;
   onDoc?: (id: string) => void;
+  onTask?: (id: string) => void;
   className: string;
   tabIndex?: number;
 }
@@ -28,6 +29,7 @@ export default function Composed({
   onError,
   onWhole,
   onDoc,
+  onTask,
   className,
   tabIndex,
 }: Props) {
@@ -114,6 +116,9 @@ export default function Composed({
               : revealed(decodeURI(target));
 
           if (paper) return onDoc?.(paper);
+          // A task is opened by the window, never revealed as a file it is not.
+          if (target.startsWith(TASK) && target.length > TASK.length)
+            return onTask?.(target.slice(TASK.length));
           (inside ? opened(inside) : away()).catch((problem) => onError?.(problem));
         }}
         className={`${className} ${cut ? "clamped" : ""}`}

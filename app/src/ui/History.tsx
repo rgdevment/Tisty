@@ -9,6 +9,7 @@ interface Props {
   task: Task;
   onError?: (problem: unknown) => void;
   onDoc?: (id: string) => void;
+  onTask?: (id: string) => void;
 }
 
 const noted = (task: Task) => (task.log ?? []).filter((entry) => entry.body.trim());
@@ -41,7 +42,7 @@ export function JournalLink({ task }: { task: Task }) {
   );
 }
 
-export default function History({ task, onError, onDoc }: Props) {
+export default function History({ task, onError, onDoc, onTask }: Props) {
   const signing = useSigning("inside");
   const kept = noted(task);
   if (kept.length === 0) return null;
@@ -63,6 +64,7 @@ export default function History({ task, onError, onDoc }: Props) {
               label={t("history")}
               onError={onError}
               onDoc={onDoc}
+              onTask={onTask}
               text={entry.body}
               steps={task.steps?.map((one) => one.text)}
               className="prose text-[13px] leading-relaxed"

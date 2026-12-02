@@ -278,8 +278,8 @@ export default function Detail({
         onWentBack={onWentBack}
         ticked={ticked}
       />
-      <History task={task} onError={onError} onDoc={onDoc} />
-      <Rounds task={task} onError={onError} onDoc={onDoc} />
+      <History task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
+      <Rounds task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
     </>
   );
 
@@ -291,8 +291,8 @@ export default function Detail({
       <JournalLink task={task} />
       <TaskWords task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
 
-      <History task={task} onError={onError} onDoc={onDoc} />
-      <Rounds task={task} onError={onError} onDoc={onDoc} />
+      <History task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
+      <Rounds task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
 
       {(task.repeat || task.after) && (
         <Routine task={task.id} onError={onError} heading={<Section label={t("routine")} />} />

@@ -53,10 +53,13 @@ export default function Written({ text, steps, hint, typing, ...rest }: Props) {
   return <Composed {...rest} html={shown} />;
 }
 
-// Until the core has drawn it, or if it cannot, the note still reads as the words it is.
+// Until the core has drawn it, or if it cannot, the note still reads as the words it is, a link as its title.
 const plain = (text: string): string =>
   text
     .split(/\n{2,}/)
+    .map((block) =>
+      block.replace(/!?\[([^\]]*)\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"]*")?\)/g, "$1"),
+    )
     .map((block) => block.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`))
     .map((block) => `<p>${block.replace(/\n/g, "<br>")}</p>`)
     .join("");
