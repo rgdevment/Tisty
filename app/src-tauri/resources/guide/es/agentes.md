@@ -54,7 +54,7 @@ Llegan con el sí que conecta un agente. En **Configuración › Agentes › Con
 
 - **Se actualizan solas** con cada versión de Tisty, y nunca pisan una skill tuya con el mismo nombre ni una copia que cambiaste.
 - **Valen solo en este equipo**: en otro lo decides allá. La pausa de Agentes no las alcanza: tienen su propio interruptor.
-- **En una distro de WSL**, Configuración › Agentes › Conectados muestra «Ubuntu · WSL» con **Reglas y skills de Agentes** y **Skills de Tisty**, cada una con su propio sí ahí. Tisty solo escribe en ella, en LF, nunca hooks ni la memoria de los agentes, y nada vuelve desde ella; una distro detenida espera a que esté en marcha.
+- **En una distro de WSL**, Configuración › Agentes › Conectados muestra «Ubuntu · WSL» con **Reglas y skills de Agentes** y **Skills de Tisty**, cada una con su propio sí ahí. Tisty solo escribe en ella, en LF, nunca sus hooks ni la memoria de los agentes, y nada vuelve desde ella; una distro detenida espera a que esté en marcha. Tus propios hooks, más abajo, se registran en ella con su propio sí.
 - **Apagar en este equipo** las saca de las carpetas de tus agentes, con respaldo, sin eliminarlas: siguen en Tisty, listas para encenderlas otra vez.
 - **Con el plugin de Tisty** en Claude Code, el plugin ya trae los hooks: su fila dice **Los trae el plugin de Tisty**. Las skills son de Tisty, que las escribe ahí igual.
 
@@ -68,10 +68,10 @@ Además de los de Tisty, puedes escribir los tuyos: un script que tu agente corr
 
 1. En la barra lateral, **Agentes › Global › Hooks**, presiona **+**. Le das un nombre, el tipo de script (`.ps1`, `.sh`, `.py` o `.js`), el momento (al empezar una sesión, al enviar un mensaje, antes o después de una herramienta, al terminar un turno), las herramientas y los agentes. Nace como **Solo este equipo**.
 2. Escribe el script en su página, como cualquier documento.
-3. **Registrar** te muestra el script entero y los archivos que va a tocar, y con **Sí, registrar** lo pone en cada agente elegido. Es un sí por hook y por equipo, y cualquier cambio en su texto vuelve a preguntarlo, en cada equipo.
+3. **Registrar** te muestra el script entero y los archivos que va a tocar, y con **Sí, registrar** lo pone en cada agente elegido. Es un sí por hook y por equipo, y cualquier cambio en su texto vuelve a preguntarlo, en cada equipo. Cada distro de WSL tiene su propia fila bajo el hook, con su propio sí, y ahí el script corre dentro de la distro, con su Linux.
 4. **Verificar** dice, agente por agente, si está en su archivo y si corre este Tisty. **Probarlo una vez** corre el script de verdad, con una muestra de lo que mandaría el agente, y te dice cómo terminó.
 
-El script recibe lo que manda el agente, más `TISTY_HOOK_EVENT` y `TISTY_HOOK_AGENT`. Si termina con 0, deja pasar; si termina con 2 antes de una herramienta, la detiene y el agente lee lo que escribió en stderr. Con la puerta cerrada, no corre. Ningún agente crea ni cambia un hook: solo tú, en Tisty. OpenCode corre solo los hooks de Tisty, así que los tuyos no se ofrecen ahí.
+El script recibe lo que manda el agente, más `TISTY_HOOK_EVENT` y `TISTY_HOOK_AGENT`. Si termina con 0, deja pasar; si termina con 2 antes de una herramienta, la detiene y el agente lee lo que escribió en stderr; si termina con 2 al terminar un turno, le devuelve el turno una vez con eso mismo, nunca dos seguidas. Con la puerta cerrada, no corre. Ningún agente crea ni cambia un hook: solo tú, en Tisty. OpenCode corre solo los hooks de Tisty, así que los tuyos no se ofrecen ahí.
 
 ## Lo que lee: Brainsty
 

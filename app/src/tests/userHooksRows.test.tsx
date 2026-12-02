@@ -82,6 +82,7 @@ const look = (more: Partial<HookLook> = {}): HookLook => ({
   door: true,
   kept: false,
   here: [inHere("claude-code", "Claude Code"), inHere("codex", "Codex")],
+  distros: [],
   ...more,
 });
 
@@ -165,7 +166,11 @@ describe("Global's Hooks group", () => {
     expect(sent("agent_hook_register")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Yes, register" }));
     await waitFor(() => expect(sent("agent_hook_register")).toHaveLength(1));
-    expect(sent("agent_hook_register")[0].args).toEqual({ file: "guard", print: "print-1" });
+    expect(sent("agent_hook_register")[0].args).toEqual({
+      file: "guard",
+      print: "print-1",
+      distro: null,
+    });
     await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
   });
 
@@ -258,7 +263,11 @@ describe("Global's Hooks group", () => {
     await waitFor(() =>
       expect(screen.getByText(/It ended with 2: it stops the call/)).toBeTruthy(),
     );
-    expect(sent("agent_hook_try")[0].args).toEqual({ file: "guard", print: "print-1" });
+    expect(sent("agent_hook_try")[0].args).toEqual({
+      file: "guard",
+      print: "print-1",
+      distro: null,
+    });
     expect(screen.getByText(/41 ms/)).toBeTruthy();
     expect(screen.getByText("no rm here")).toBeTruthy();
   });
@@ -305,7 +314,7 @@ describe("Global's Hooks group", () => {
     expect(sent("agent_hook_unregister")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Yes, take it out" }));
     await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
-    expect(sent("agent_hook_unregister")[0].args).toEqual({ file: "guard" });
+    expect(sent("agent_hook_unregister")[0].args).toEqual({ file: "guard", distro: null });
   });
 
   it("tells the agents page once that a hook was registered", async () => {
@@ -371,6 +380,176 @@ describe("Global's Hooks group", () => {
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
     await waitFor(() => expect(screen.getByText(/The agents' door is closed/)).toBeTruthy());
     expect(screen.getByText("Its script is no longer here: register it again")).toBeTruthy();
+  });
+});
+
+const inDistro = (name: string, state: "registered" | "waiting" | "changed") => ({ name, state });
+
+const openVerify = async (index: number) => {
+  await waitFor(() =>
+    expect(screen.getAllByRole("button", { name: "Verify" }).length).toBeGreaterThan(index),
+  );
+  fireEvent.click(screen.getAllByRole("button", { name: "Verify" })[index]);
+};
+
+describe("a hook in a WSL distro", () => {
+  const withDistros = (more: Partial<HookLook> = {}) =>
+    look({
+      state: "registered",
+      kept: true,
+      distros: [inDistro("Ubuntu", "waiting"), inDistro("Debian", "registered")],
+      ...more,
+    });
+
+  it("draws one row per distro with its own state and its own buttons", async () => {
+    ipc.answer = () => Promise.resolve(withDistros());
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() =>
+      expect(screen.getByText("Ubuntu · WSL · Not registered there")).toBeTruthy(),
+    );
+    expect(screen.getByText("Debian · WSL · Registered")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Register" })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: "Verify" })).toHaveLength(3);
+  });
+
+  it("draws no distro row when the look has none", async () => {
+    ipc.answer = () => Promise.resolve(look({ state: "registered", kept: true }));
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
+    expect(screen.queryByText(/WSL/)).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Register" })).toHaveLength(1);
+  });
+
+  it("asks in the distro's name and registers there with its name", async () => {
+    ipc.answer = (cmd) =>
+      Promise.resolve(
+        cmd === "agent_hook_look_wsl" ? [inHere("claude-code", "Claude Code")] : withDistros(),
+      );
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() => screen.getByText(/Ubuntu · WSL/));
+    fireEvent.click(screen.getAllByRole("button", { name: "Register" })[1]);
+    await waitFor(() => expect(screen.getByText("Register guard.sh in Ubuntu · WSL")).toBeTruthy());
+    expect(sent("agent_hook_look_wsl")[0].args).toEqual({ file: "guard", distro: "Ubuntu" });
+    expect(sent("agent_hook_register")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Yes, register" }));
+    await waitFor(() => expect(sent("agent_hook_register")).toHaveLength(1));
+    expect(sent("agent_hook_register")[0].args).toEqual({
+      file: "guard",
+      print: "print-1",
+      distro: "Ubuntu",
+    });
+  });
+
+  it("verifies, tries and takes a hook out in that distro only", async () => {
+    const tried: Tried = { code: 0, said: "", timedOut: false, tookMs: 12, missing: null };
+    ipc.answer = (cmd) => {
+      if (cmd === "agent_hook_look_wsl") {
+        return Promise.resolve([
+          inHere("claude-code", "Claude Code", { present: true, here: true }),
+        ]);
+      }
+      if (cmd === "agent_hook_try") return Promise.resolve(tried);
+      return Promise.resolve(withDistros());
+    };
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() => screen.getByText(/Debian · WSL/));
+    await openVerify(2);
+    await waitFor(() => expect(screen.getByText(/Verify · guard.sh · Debian · WSL/)).toBeTruthy());
+    expect(sent("agent_hook_look_wsl")[0].args).toEqual({ file: "guard", distro: "Debian" });
+    fireEvent.click(screen.getByRole("button", { name: "Try it once" }));
+    expect(screen.getByText(/inside Debian/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Run it" }));
+    await waitFor(() => expect(sent("agent_hook_try")).toHaveLength(1));
+    expect(sent("agent_hook_try")[0].args).toEqual({
+      file: "guard",
+      print: "print-1",
+      distro: "Debian",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Take it out of the agents" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, take it out" }));
+    await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
+    expect(sent("agent_hook_unregister")[0].args).toEqual({ file: "guard", distro: "Debian" });
+  });
+
+  it("says a missing interpreter by the distro and not by this computer", async () => {
+    const tried: Tried = { code: null, said: "", timedOut: false, tookMs: 5, missing: "ps1" };
+    ipc.answer = (cmd) => {
+      if (cmd === "agent_hook_look_wsl") {
+        return Promise.resolve([inHere("claude-code", "Claude Code")]);
+      }
+      if (cmd === "agent_hook_try") return Promise.resolve(tried);
+      return Promise.resolve(withDistros());
+    };
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() => screen.getByText(/Debian · WSL/));
+    await openVerify(2);
+    await waitFor(() => screen.getByRole("button", { name: "Try it once" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try it once" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run it" }));
+    await waitFor(() =>
+      expect(screen.getByText(/Nothing in Debian runs a \.ps1 script/)).toBeTruthy(),
+    );
+    expect(screen.queryByText(/Nothing on this computer runs/)).toBeNull();
+  });
+
+  it("keeps the failure of a distro look on the row and opens nothing", async () => {
+    ipc.answer = (cmd) =>
+      cmd === "agent_hook_look_wsl"
+        ? Promise.reject("the distro is off")
+        : Promise.resolve(withDistros());
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() => screen.getByText(/Ubuntu · WSL/));
+    fireEvent.click(screen.getAllByRole("button", { name: "Register" })[1]);
+    await waitFor(() => expect(screen.getByText(/the distro is off/)).toBeTruthy());
+    expect(screen.queryByText("Yes, register")).toBeNull();
+  });
+});
+
+describe("what a hook tried once says by its moment", () => {
+  const triedAt = async (event: HookLook["event"], tried: Tried) => {
+    ipc.answer = (cmd) =>
+      Promise.resolve(
+        cmd === "agent_hook_try" ? tried : look({ event, state: "registered", kept: true }),
+      );
+    rows({ hooks: [doc("guard")] });
+    await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Verify" }));
+    await waitFor(() => screen.getByRole("button", { name: "Try it once" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try it once" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run it" }));
+  };
+  const ended = (code: number | null): Tried => ({
+    code,
+    said: "",
+    timedOut: false,
+    tookMs: 3,
+    missing: null,
+  });
+
+  it("hands the turn back once for a 2 at turn end", async () => {
+    await triedAt("stop", ended(2));
+    await waitFor(() =>
+      expect(screen.getByText(/It ended with 2: it hands the turn back once/)).toBeTruthy(),
+    );
+  });
+
+  it("says the turn ends for any other code at turn end", async () => {
+    await triedAt("stop", ended(0));
+    await waitFor(() => expect(screen.getByText(/It ended with 0: the turn ends/)).toBeTruthy());
+  });
+
+  it("stops the call for a 2 before a tool", async () => {
+    await triedAt("before-tool", ended(2));
+    await waitFor(() =>
+      expect(screen.getByText(/It ended with 2: it stops the call/)).toBeTruthy(),
+    );
+  });
+
+  it("lets the call through for a 2 at any other moment", async () => {
+    await triedAt("after-tool", ended(2));
+    await waitFor(() =>
+      expect(screen.getByText(/It ended with 2: it lets the call through/)).toBeTruthy(),
+    );
   });
 });
 

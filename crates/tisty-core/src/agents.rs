@@ -27,10 +27,12 @@ pub use homes::{
     KNOWN, Told, assistant_folders, assistant_root, guarded_folders, home_here,
     inside_an_assistant, told_here,
 };
-pub use hook_yes::{drop_script, hooks_folder, keep_script, script_at, script_kept, yes_of};
+pub use hook_yes::{
+    drop_script, hooks_folder, keep_script, script_at, script_kept, yes_for_linux, yes_of,
+};
 pub use joined::joined;
 pub use kept::{KEPT_AT_MOST, Kept, kept, read_kept};
-pub use ledger::{HookYes, Ledger};
+pub use ledger::{HookYes, Ledger, Reach};
 pub use proposal::{PROPOSAL_AT_MOST, PROPOSAL_LINES_AT_MOST, Unfit, proposable};
 pub use rooted::{
     FOLDER, ICON, computer_of, holding, holds, holds_folder, of_computer, root_of, roots, tree,
@@ -38,9 +40,9 @@ pub use rooted::{
 };
 pub use shown::{OwnFront, Shown, own_front, shown};
 pub use standing::{
-    Standing, Target, adopted, bring, lacks, lead_in, lead_out, overwrite, reclaimed, removed,
-    removed_as_written, restore, restored, round, shipped_copy, standing, unshipped, vanished,
-    wanted,
+    Standing, Target, adopted, bring, for_linux, lacks, lead_in, lead_out, overwrite, reclaimed,
+    removed, removed_as_written, restore, restored, round, shipped_copy, standing, unshipped,
+    vanished, wanted,
 };
 pub use subs::{computer_folder, room, sub_folders, sub_id};
 pub use trigger::{EXTENSIONS, Event, TIMEOUT_AT_MOST, Tools, Trigger, extension, hook_name};

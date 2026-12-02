@@ -1075,6 +1075,7 @@ fn persons_hook_here(id: &str, home: &Path, command: &str) {
         event: tisty_core::agents::Event::BeforeTool,
         tools: tisty_core::agents::Tools::Shell,
         timeout: 5,
+        wsl: None,
     };
     let now = user_hooks::with(kind, &was, &here, &hook).unwrap();
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();

@@ -42,6 +42,7 @@ const GUARD: Hook = Hook {
     event: Event::BeforeTool,
     tools: Tools::Shell,
     timeout: 5,
+    wsl: None,
 };
 
 #[test]

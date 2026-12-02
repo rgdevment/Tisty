@@ -31,6 +31,7 @@ fn run_named(name: &str, script: &str, heard: &[u8], timeout: Duration) -> Ran {
         event: "before-tool",
         agent: "codex",
         timeout,
+        linux: None,
     })
     .unwrap();
     assert_eq!(std::fs::read_dir(scratch.path()).unwrap().count(), 0);
@@ -186,6 +187,7 @@ fn a_name_with_no_known_extension_is_not_run() {
         event: "stop",
         agent: "codex",
         timeout: LONG,
+        linux: None,
     };
     assert_eq!(run(asked), Err(NotRun::NoInterpreter("none")));
 }
@@ -243,4 +245,204 @@ fn a_shell_script_runs_with_gits_own_bash_and_never_with_wsls() {
     } else {
         assert!(!installed);
     }
+}
+
+fn linux_asked<'a>(name: &'a str, linux: Option<Linux<'a>>, scratch: &'a Path) -> Asked<'a> {
+    Asked {
+        name,
+        script: b"exit 0\n",
+        scratch,
+        heard: Vec::new(),
+        event: "before-tool",
+        agent: "codex",
+        timeout: Duration::from_secs(30),
+        linux,
+    }
+}
+
+#[cfg(windows)]
+fn args_of(command: &Command) -> Vec<String> {
+    command
+        .get_args()
+        .map(|one| one.to_string_lossy().into_owned())
+        .collect()
+}
+
+#[cfg(windows)]
+#[test]
+fn a_linux_command_runs_the_interpreter_in_the_distro_under_a_timeout_with_the_event_and_agent() {
+    let linux = Linux {
+        distro: "Ubuntu-26.04",
+        folder: "/home/mario/.cache/tisty/hooks/",
+    };
+    let scratch = Path::new("scratch");
+    let asked = linux_asked("guard.sh", Some(linux), scratch);
+    let command =
+        linux_command("sh", asked.linux.as_ref().unwrap(), "01-guard.sh", &asked).unwrap();
+    assert!(
+        command
+            .get_program()
+            .to_string_lossy()
+            .to_lowercase()
+            .ends_with("wsl.exe")
+    );
+    let args = args_of(&command);
+    assert_eq!(
+        args[..9],
+        [
+            "-d",
+            "Ubuntu-26.04",
+            "--exec",
+            "/usr/bin/env",
+            "TISTY_HOOK_EVENT=before-tool",
+            "TISTY_HOOK_AGENT=codex",
+            "/bin/sh",
+            "-c",
+            IN_LINUX,
+        ]
+    );
+    assert_eq!(
+        args[9..],
+        [
+            "sh",
+            "bash",
+            "30",
+            "bash",
+            "/home/mario/.cache/tisty/hooks/01-guard.sh"
+        ]
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn each_extension_has_its_linux_interpreter_and_powershell_runs_as_a_file() {
+    let linux = Linux {
+        distro: "d",
+        folder: "/h",
+    };
+    let scratch = Path::new("scratch");
+    let tail = |ext: &str| {
+        let asked = linux_asked("x", Some(linux_of(&linux)), scratch);
+        let command = linux_command(ext, asked.linux.as_ref().unwrap(), "f", &asked).unwrap();
+        args_of(&command)[10..].to_vec()
+    };
+    assert_eq!(tail("py"), ["python3", "30", "python3", "/h/f"]);
+    assert_eq!(tail("js"), ["node", "30", "node", "/h/f"]);
+    assert_eq!(
+        tail("ps1"),
+        [
+            "pwsh",
+            "30",
+            "pwsh",
+            "-NoProfile",
+            "-NonInteractive",
+            "-File",
+            "/h/f"
+        ]
+    );
+}
+
+#[cfg(windows)]
+fn linux_of<'a>(linux: &Linux<'a>) -> Linux<'a> {
+    Linux {
+        distro: linux.distro,
+        folder: linux.folder,
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn a_linux_timeout_is_at_least_one_second() {
+    let linux = Linux {
+        distro: "d",
+        folder: "/h",
+    };
+    let scratch = Path::new("scratch");
+    let mut asked = linux_asked("x.sh", Some(linux_of(&linux)), scratch);
+    asked.timeout = Duration::from_millis(200);
+    let command = linux_command("sh", asked.linux.as_ref().unwrap(), "f", &asked).unwrap();
+    assert_eq!(args_of(&command)[11], "1");
+}
+
+#[test]
+fn an_unknown_extension_has_no_linux_interpreter() {
+    assert_eq!(linux_interpreter("exe"), None);
+    assert_eq!(linux_interpreter("sh").map(|one| one.0), Some("bash"));
+}
+
+fn left_after(code: Option<i32>, said: &str, took: Duration) -> Ran {
+    Ran {
+        code,
+        said: said.into(),
+        timed_out: false,
+        took,
+    }
+}
+
+fn left(code: Option<i32>, said: &str) -> Ran {
+    left_after(code, said, Duration::ZERO)
+}
+
+#[test]
+fn a_127_with_the_marker_means_nothing_in_the_distro_runs_that_extension() {
+    let none = "tisty: nothing in this distro runs pwsh";
+    assert_eq!(
+        in_linux(left(Some(127), none), "ps1", LONG),
+        Err(NotRun::NoInterpreter("ps1"))
+    );
+    let other = in_linux(left(Some(127), "my own: not found"), "sh", LONG).unwrap();
+    assert_eq!(other.code, Some(127));
+    assert!(!other.timed_out);
+    let marker_with_other_code = in_linux(left(Some(1), none), "sh", LONG).unwrap();
+    assert_eq!(marker_with_other_code.code, Some(1));
+}
+
+#[test]
+fn a_124_in_the_distro_is_a_timeout_and_never_a_block() {
+    let ran = in_linux(left_after(Some(124), "", LONG), "sh", LONG).unwrap();
+    assert!(ran.timed_out);
+    assert!(!ran.blocks());
+    let two = in_linux(left(Some(2), "no"), "sh", LONG).unwrap();
+    assert!(!two.timed_out);
+    assert!(two.blocks());
+}
+
+#[cfg(not(windows))]
+#[test]
+fn off_windows_a_linux_run_reports_no_interpreter() {
+    let scratch = tempfile::tempdir().unwrap();
+    let linux = Linux {
+        distro: "d",
+        folder: "/h",
+    };
+    let asked = linux_asked("x.sh", Some(linux), scratch.path());
+    assert_eq!(run(asked), Err(NotRun::NoInterpreter("sh")));
+}
+
+#[test]
+fn a_124_the_script_exited_with_on_its_own_is_not_a_timeout() {
+    let quick = in_linux(
+        left_after(Some(124), "", Duration::from_secs(1)),
+        "sh",
+        LONG,
+    )
+    .unwrap();
+    assert!(!quick.timed_out);
+    assert_eq!(quick.code, Some(124));
+}
+
+#[test]
+fn a_124_after_the_whole_time_is_a_timeout_and_the_exact_time_counts() {
+    let limit = Duration::from_secs(5);
+    for took in [limit, limit + Duration::from_secs(2)] {
+        let ran = in_linux(left_after(Some(124), "", took), "sh", limit).unwrap();
+        assert!(ran.timed_out, "{took:?}");
+    }
+    let early = in_linux(
+        left_after(Some(124), "", limit - Duration::from_millis(1)),
+        "sh",
+        limit,
+    )
+    .unwrap();
+    assert!(!early.timed_out);
 }
