@@ -384,6 +384,7 @@
   "lateBand": "Atrasadas",
   "todayBand": "Para hoy",
   "underwayBand": "En curso",
+  "heldUp": "Bloqueada",
   "dueIn": "vence en {{name}} días",
   "dueTomorrow": "vence mañana",
   "dueToday": "vence hoy",

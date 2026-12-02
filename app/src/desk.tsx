@@ -211,6 +211,7 @@ export function deskOf(state: State, data: Snapshot) {
   const wholes = { ...found?.wholes, ...data.wholes };
   const standings = { ...found?.standings, ...data.standings };
   const paces = { ...found?.paces, ...data.paces };
+  const heldUp = { ...found?.held_up, ...data.held_up };
   const detailing = (one: Task) =>
     detailOf(one, {
       data,
@@ -288,6 +289,7 @@ export function deskOf(state: State, data: Snapshot) {
     wholes,
     standings,
     paces,
+    heldUp,
     detailing,
     opening,
     choose,

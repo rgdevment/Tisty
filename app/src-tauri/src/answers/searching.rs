@@ -63,6 +63,7 @@ fn sought(session: &mut Session, query: &str, scope: Option<&str>) -> Found {
     Found {
         standings: summing::standings(&session.state, today(), &tasks),
         paces: summing::paces(&wholes, today(), &tasks),
+        held_up: summing::held_up(&session.paths, &session.state, &tasks),
         tasks,
         total,
         papers,
@@ -89,6 +90,7 @@ pub struct Found {
     wholes: std::collections::BTreeMap<String, answers::parts::Whole>,
     standings: std::collections::BTreeMap<String, tisty_core::standing::Standing>,
     paces: std::collections::BTreeMap<String, tisty_core::pace::Paced>,
+    held_up: std::collections::BTreeMap<String, bool>,
 }
 
 #[cfg(test)]

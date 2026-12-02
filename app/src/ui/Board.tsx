@@ -57,6 +57,7 @@ export default function Board() {
     wholes,
     standings,
     paces,
+    heldUp,
   } = useDesk();
   const confirming = found === null && chosen.named === "tasks" && chosen.slice === "said";
   const view = JSON.stringify(seen);
@@ -71,6 +72,7 @@ export default function Board() {
           wholes={wholes}
           standings={standings}
           paces={paces}
+          heldUp={heldUp}
           title={title(chosen, data.lists)}
           when={chosen.named === "tasks" ? todayLong() : undefined}
           count={headerCount(chosen, found, data.counts, data.total)}

@@ -34,6 +34,7 @@ interface Props {
   wholes?: Record<string, Whole>;
   standings?: Record<string, Standing>;
   paces?: Record<string, Paced>;
+  heldUp?: Record<string, boolean>;
   selected?: string;
   fresh?: string;
   reveal?: string;
@@ -70,6 +71,7 @@ export default function TaskList({
   wholes,
   standings,
   paces,
+  heldUp,
   selected,
   fresh,
   reveal,
@@ -344,11 +346,13 @@ export default function TaskList({
           data-whole={nested ? task.part_of : undefined}
           role="listitem"
           tabIndex={stops(at) ? 0 : -1}
-          aria-label={
-            paces?.[task.id]
-              ? `${spokenLabel(task)} — ${paceSaid(paces[task.id])}`
-              : spokenLabel(task)
-          }
+          aria-label={[
+            spokenLabel(task),
+            heldUp?.[task.id] && t("heldUp"),
+            paces?.[task.id] && paceSaid(paces[task.id]),
+          ]
+            .filter(Boolean)
+            .join(" — ")}
           aria-keyshortcuts={
             [
               (agents
@@ -413,6 +417,7 @@ export default function TaskList({
               whole={nested || !task.part_of ? undefined : wholes?.[task.part_of]?.title}
               companion={companionOf(task, wholes)}
               stands={standings?.[task.id]}
+              held={task.status === "open" && Boolean(heldUp?.[task.id])}
               signing={signing}
             />
             {onConfirm && onKeepOpen && (confirming || agents) && (
@@ -690,6 +695,7 @@ function Meta({
   whole,
   companion,
   stands,
+  held,
   signing,
 }: {
   task: Task;
@@ -697,9 +703,19 @@ function Meta({
   whole?: string;
   companion?: Companion;
   stands?: Standing;
+  held?: boolean;
   signing: Signing;
 }) {
-  const bits = dated(task, stands);
+  const bits: React.ReactNode[] = [];
+  if (held) {
+    bits.push(
+      <span key="held" className="text-urgent">
+        <span aria-hidden="true">■ </span>
+        {t("heldUp")}
+      </span>,
+    );
+  }
+  bits.push(...dated(task, stands));
   if (task.repeat) {
     bits.push(
       <span key="repeat" title={cadence(task.repeat)}>

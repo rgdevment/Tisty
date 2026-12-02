@@ -267,6 +267,25 @@ pub fn standings<'a>(
         .collect()
 }
 
+pub fn held_up<'a>(
+    paths: &tisty_core::Paths,
+    state: &State,
+    shown: impl IntoIterator<Item = &'a Task>,
+) -> std::collections::BTreeMap<String, bool> {
+    let asked: std::collections::HashSet<tisty_core::model::TaskId> =
+        shown.into_iter().map(|task| task.id).collect();
+    state
+        .tasks
+        .values()
+        .filter(|task| task.stated_at.is_some())
+        .filter(|task| {
+            asked.contains(&task.id) || task.part_of.is_some_and(|whole| asked.contains(&whole))
+        })
+        .filter(|task| tisty_core::task_state::held_up(paths, state, task))
+        .map(|task| (task.id.to_string(), true))
+        .collect()
+}
+
 /// Read from the part counts the snapshot already made, so the store is walked once and not per task.
 pub fn paces<'a>(
     wholes: &std::collections::BTreeMap<String, crate::answers::parts::Whole>,
@@ -480,3 +499,7 @@ pub fn recurring(state: &State, from: jiff::civil::Date) -> Vec<Habit> {
         })
         .collect()
 }
+
+#[cfg(test)]
+#[path = "summing_test.rs"]
+mod tests;

@@ -33,6 +33,29 @@ pub fn said(body: &str) -> Option<&str> {
         .filter(|words| !words.is_empty())
 }
 
+const BLOCKED: [&str; 3] = ["bloqueada:", "bloqueado:", "blocked:"];
+
+pub fn first_line(paths: &crate::Paths, state: &crate::State, task: &Task) -> Option<String> {
+    task.stated_at?;
+    let owner = crate::task_docs::owner(state, task.id);
+    let kept = crate::task_docs::of(state, owner)?;
+    let body = crate::docs::read(&paths.docs(), &kept.file).ok()?;
+    let first = said(&body)?
+        .lines()
+        .map(str::trim)
+        .find(|one| !one.is_empty() && crate::assistant_notes::signed(one).is_empty())?;
+    Some(crate::view::clipped(first))
+}
+
+pub fn blocked(line: &str) -> bool {
+    let bare = crate::text::folded(line.trim_start_matches(['*', '_', ' ', '>', '-']));
+    BLOCKED.iter().any(|one| bare.starts_with(one))
+}
+
+pub fn held_up(paths: &crate::Paths, state: &crate::State, task: &Task) -> bool {
+    task.is_open() && first_line(paths, state, task).is_some_and(|line| blocked(&line))
+}
+
 const SPANISH: [&str; 5] = [
     "## Descripción",
     "## Pasos",

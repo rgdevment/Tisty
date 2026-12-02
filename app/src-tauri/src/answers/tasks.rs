@@ -204,6 +204,11 @@ pub async fn snapshot(
         today(),
         tasks.iter().chain(soonest.values().flatten()),
     );
+    let held_up = crate::summing::held_up(
+        &session.paths,
+        &session.state,
+        tasks.iter().chain(soonest.values().flatten()),
+    );
     let wholes = crate::answers::parts::wholes(&session.state);
     let paces = crate::summing::paces(&wholes, today(), &tasks);
 
@@ -238,6 +243,7 @@ pub async fn snapshot(
         wholes,
         standings,
         paces,
+        held_up,
     })
 }
 

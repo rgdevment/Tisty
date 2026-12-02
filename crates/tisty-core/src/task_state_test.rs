@@ -1,9 +1,11 @@
 use jiff::Timestamp;
 use ulid::Ulid;
 
-use super::{Since, heading_in, named, paged, said, since, stated};
-use crate::event::{DeviceId, PageChange, Paged};
-use crate::model::{LogEntry, Task};
+use super::{Since, blocked, first_line, heading_in, held_up, named, paged, said, since, stated};
+use crate::Paths;
+use crate::event::{DeviceId, DocAdd, Event, Op, PageChange, Paged};
+use crate::model::{LogEntry, Status, Task};
+use crate::state::State;
 
 const PAGE: &str = "---\ntask: x\n---\n\n## Descripción\n\nMover pagos.\n\n## Pasos\n\n- [ ] Firmar\n\n## Notas\n<!-- Lo que vayas averiguando mientras la haces. -->\n\n## Al cerrarla\n";
 
@@ -249,4 +251,125 @@ fn a_note_without_a_device_after_the_state_makes_it_old() {
     let mut task = stated_task("a1");
     task.log = vec![note(1000 + 60)];
     assert_eq!(since(&task).unwrap().notes, 1);
+}
+
+#[test]
+fn a_line_that_starts_with_blocked_in_either_language_is_blocked() {
+    for line in [
+        "Blocked: waiting for the key.",
+        "Bloqueado: falta la clave.",
+        "Bloqueada: falta la clave.",
+        "**Bloqueado:** sin acceso",
+        "__Blocked:__ on review",
+        "> BLOQUEADA: sin acceso",
+        "- blocked: on review",
+        "> - **Blocked:** on review",
+        "  BLOQUEADO: sin acceso",
+    ] {
+        assert!(blocked(line), "{line}");
+    }
+}
+
+#[test]
+fn a_line_that_only_mentions_blocking_is_not_blocked() {
+    for line in [
+        "No bloqueado: sigue.",
+        "Not blocked: it moves.",
+        "Sigue bloqueado: falta la clave.",
+        "Was blocked: now free.",
+        "Blocked by the key.",
+        "Bloqueado sin dos puntos",
+        "Unblocked: moving.",
+        "",
+    ] {
+        assert!(!blocked(line), "{line}");
+    }
+}
+
+fn kept(body: &str, shut: bool) -> (tempfile::TempDir, Paths, State, Task) {
+    let room = tempfile::tempdir().unwrap();
+    let paths = Paths::new(room.path().join("data"), room.path().join("config"));
+    let mut task = Task::new(Ulid::generate(), "Move payments", "a0");
+    task.stated_at = Some(at(10));
+    if shut {
+        task.status = Status::Done;
+    }
+    let file = crate::task_docs::file_at(task.id, 1);
+    crate::docs::write(&paths.docs(), &file, body).unwrap();
+    let mut state = State::default();
+    state.apply(&Event::new(
+        device("dev_person"),
+        at(0),
+        Op::DocAdd {
+            id: crate::task_docs::id_at(task.id, 1),
+            d: DocAdd {
+                file,
+                order: "a0".into(),
+                task_of: Some(task.id),
+                ..DocAdd::default()
+            },
+        },
+    ));
+    (room, paths, state, task)
+}
+
+fn page_saying(state: &str) -> String {
+    stated(PAGE, state, true)
+}
+
+#[test]
+fn the_first_line_of_a_state_skips_the_signature() {
+    let (_room, paths, state, task) = kept(
+        &page_saying(
+            "**2026-12-01 20:29** · Seed
+
+Bloqueado: falta la clave.
+Otra.",
+        ),
+        false,
+    );
+    assert_eq!(
+        first_line(&paths, &state, &task).as_deref(),
+        Some("Bloqueado: falta la clave.")
+    );
+}
+
+#[test]
+fn a_blocked_line_after_a_signature_holds_the_task_up() {
+    let (_room, paths, state, task) = kept(
+        &page_saying(
+            "**2026-12-01 20:29** · Seed
+Bloqueado: falta la clave.",
+        ),
+        false,
+    );
+    assert!(held_up(&paths, &state, &task));
+}
+
+#[test]
+fn a_plain_state_does_not_hold_the_task_up() {
+    let (_room, paths, state, task) = kept(
+        &page_saying(
+            "**2026-12-01 20:29** · Seed
+Falta subir. Bloqueado: no.",
+        ),
+        false,
+    );
+    assert!(!held_up(&paths, &state, &task));
+}
+
+#[test]
+fn a_closed_task_is_never_held_up() {
+    let (_room, paths, state, task) = kept(&page_saying("Blocked: waiting."), true);
+    assert!(!held_up(&paths, &state, &task));
+}
+
+#[test]
+fn a_task_never_stated_or_without_a_page_is_not_held_up() {
+    let (_room, paths, state, mut task) = kept(&page_saying("Blocked: waiting."), false);
+    task.stated_at = None;
+    assert!(!held_up(&paths, &state, &task));
+    assert_eq!(first_line(&paths, &state, &task), None);
+    let other = Task::new(Ulid::generate(), "Other", "a1");
+    assert!(!held_up(&paths, &state, &other));
 }
