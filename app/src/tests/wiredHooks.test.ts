@@ -118,4 +118,13 @@ describe("needOf", () => {
   it("does not say two servers for an agent only the plugin connects", () => {
     expect(needOf(agent("a", null, { wired: false, byPlugin: true }))).toBeUndefined();
   });
+
+  it("asks nothing of a Copilot home that is reached through a link", () => {
+    const hooks = { lacksBefore: true };
+    expect(needOf(agent("copilot@work", hooks, { linked: "sharesUsual" }))).toBeUndefined();
+    expect(needOf(agent("copilot@work", hooks, { linked: "away", astray: true }))).toBeUndefined();
+    expect(needOf(agent("copilot@work", {}, { linked: "away", wired: false }))).toBeUndefined();
+    expect(needOf(agent("copilot@work", broken, { linked: "away" }))).toBeUndefined();
+    expect(needOf(agent("copilot@work", {}, { linked: null, wired: false }))).toBe("hooksLeft");
+  });
 });
