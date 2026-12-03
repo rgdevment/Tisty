@@ -433,7 +433,7 @@ Tisty trae ocho, dentro de la app:
 | :-- | :-- | :-- |
 | `tisty-idea` | Guardar una idea cuando se lo pides, como un nombre corto en Ideas que te la trae de vuelta. El detalle queda para cuando la definas | «Guarda esta idea» |
 | `tisty-define` | Entrevistarte sobre algo que quieres definir: una pregunta a la vez, cada una con su recomendación, y primero lo importante. Al cerrar, deja un documento de definición fácil de leer y el plan que sale de lo que decidiste | «Entrevístame sobre esto» |
-| `tisty-task` | Convertir un proyecto definido en su documento de diseño y una tarea con sus partes, cada uno enlazado al otro. Si la definición ya tiene plan, sigue desde ese plan | «Construyámoslo» |
+| `tisty-task` | Convertir un proyecto definido en una tarea con sus partes y sumar su diseño a la definición, su único documento, cada uno enlazado al otro. Si la definición ya tiene plan, sigue desde ese plan | «Construyámoslo» |
 | `tisty-bug` | Registrar un bug, cuando se lo pides, como una tarea bien armada: qué falla y cómo verlo. Si bloquea otra tarea, el estado de esa tarea lo dice. Nunca lo arregla | «Registra este bug» |
 | `tisty-report` | Dejar lo auditado o investigado en un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
 | `tisty-daily` | Contarte lo que hiciste hoy, en pocas líneas por lista o como pidas, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que le pidas el diario | «¿Qué hice hoy?» |

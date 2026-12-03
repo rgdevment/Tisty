@@ -120,6 +120,7 @@ fn the_handoff_says_the_first_line_shows_on_the_card_and_names_blocked() {
     let handoff = named("handoff").unwrap();
     assert!(handoff.contains("Only the first line shows on the task's card"));
     assert!(handoff.contains("«Blocked:»"));
+    assert!(handoff.contains("flag nothing"));
 }
 
 #[test]
@@ -147,6 +148,7 @@ fn the_grill_recipe_asks_one_question_notes_each_answer_in_a_draft_and_closes_wi
     assert!(!grill.contains("`doc_edit_table`"));
     assert!(grill.contains("«X: definición»"));
     assert!(grill.contains("`page_of`"));
+    assert!(grill.contains("is no page (`page_of`) of this one"));
     assert!(grill.contains("keep it in a loose file or only in the chat"));
 }
 
@@ -158,6 +160,7 @@ fn the_kickoff_recipe_files_parts_and_cites_each_task_card_in_the_whitepaper() {
     assert!(kickoff.contains("```mermaid"));
     assert!(kickoff.contains("`source`"));
     assert!(kickoff.contains("`doc_annotate`"));
+    assert!(kickoff.contains("never a second document"));
 }
 
 #[test]
@@ -233,6 +236,7 @@ fn the_report_recipe_is_written_on_ask_from_tisty_alone_and_titled_by_subject() 
     assert!(report.contains("`tisty-bug`"));
     assert!(report.contains("never read other agents' transcripts"));
     assert!(report.contains("Claim what was not checked"));
+    assert!(report.contains("never «Auditoría: sincronización de adjuntos»"));
 }
 
 #[test]

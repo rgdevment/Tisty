@@ -5,7 +5,7 @@ description: 'Use when the person asks to leave work ready for another session o
 
 # Tisty handoff
 
-Leaves the work so a session that knows nothing can go on from it: the task's state, the notes that change something, and the decisions that outlast the task in the document on its subject.
+Leaves the work so a session that knows nothing can go on from it: the task's state, the notes that change something, and the decisions that outlast the task in its parent's document, or its subject's living one.
 It points at what exists and never copies it.
 
 ## Read the conversation first
@@ -33,7 +33,7 @@ What to look for, for a handoff:
 | What blocks it | The first line, opening «Blocked:» | It was unblocked |
 | A step only the person can do | A task of theirs, by step 3 | You can do and check it yourself |
 | What the next agent must read before acting | `Read:`, by exact title and heading | It is nice to know, not needed for the next step |
-| A decision that will matter after this task closes | The document on its subject | It only matters to this task |
+| A decision that will matter after this task closes | Its parent's document, or its subject's living one | It only matters to this task |
 
 ## Steps
 
@@ -42,9 +42,10 @@ What to look for, for a handoff:
 3. **Hand over what is only theirs.** An open step of your task that only the person can do (paying, signing, publishing, trying it by hand, deciding) leaves it in a call of its own: `task_edit_steps` (`action: "remove"`, `to_person: true`) with those steps, word for word. Tisty keeps them in a task of theirs. A task you file for them yourself is theirs from the call that makes it, `for: "person"` in `task_create` or in its `parts`: Tisty changes no owner afterwards.
 4. **Write the state.** Leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. Write that `state` whole over the last, in the shape of template A; `"set_state"` is for when no step was finished.
 5. **Make it a brief.** Work for another session is a brief in a task: the one you are on when it is that work; else `task_create` with `for: "agent"` in its list, with what to read first, its steps and what done looks like (template B).
-6. **Resolve it when it is done.** If every step is ticked and the work holds, `task_resolve` (`task`, `outcome: "done"`, `body`), its `body` the proof: branch, commit, how you checked.
-7. **Keep the lasting decisions.** A decision that outlasts the task goes in the document on its subject: `doc_edit` (`doc`, `mode: "patch"`, `old` the exact line it goes after, `content` that line and the new one), dated, with its why, under the heading it belongs to.
-   - If the project has a definition («X: definición») → it is first a sentence in the section it belongs to, rewritten to what holds now, and then its line in the design document. An older definition with a «Decisiones» table takes a row there instead (`doc_edit_table`, `action: "add_row"`).
+6. **Resolve it when it is done.** If every step is ticked and the work holds: when the task is a parent with a document of its own, first fold what outlasts it into its subject's living document, then flag its document with `doc_annotate` (`action: "flag"`, `reason: "moved"`, `instead` the living document, or `"obsolete"` when nothing outlasts it). With something that outlasts it and no living document, flag nothing: keep it in the state and tell the person. Then `task_resolve` (`task`, `outcome: "done"`, `body`), its `body` the proof: branch, commit, how you checked.
+7. **Keep the lasting decisions.** A decision that outlasts the task goes, dated and with its why, under the heading it belongs to: `doc_edit` (`doc`, `mode: "patch"`, `old` the exact line it goes after, `content` that line and the new one).
+   - If the task is a part → in the document of its parent: with a definition («X: definición»), a sentence in the section it belongs to, rewritten to what holds now. An older definition with a «Decisiones» table takes a row there instead (`doc_edit_table`, `action: "add_row"`).
+   - If the task is the parent, or the decision outlasts the whole project → in its subject's living document, one no task owns.
    - One it replaces is struck through with the day it fell, never erased.
    - If no document is on the subject → keep it in the state and tell the person; start none for it.
 8. **Tell the person** in a few lines what you left, each task and document by its link: the next step, what is now theirs to do, and last the line to paste in the other session (template C). Change nothing else.
@@ -123,7 +124,7 @@ Ahora: escaneo y movimientos andan, 3 de 5 pasos · Sigue: hacer pasar el test `
 Hecho: API de movimientos; rama `feat/inventario`, commit `a41c9e2`; `npm test` pasa 18 de 20
 Falta: la cola sin señal y el alta sin código; la prueba en los teléfonos pasó a una tarea de la persona
 Decidido: se escanea con ZXing; nota del 2026-11-12
-Leer: "Despensa: diseño" § Arquitectura, antes de tocar la cola
+Leer: "Despensa: definición" § Arquitectura, antes de tocar la cola
 ```
 
 ## Named failures

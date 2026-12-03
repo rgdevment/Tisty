@@ -433,7 +433,7 @@ Tisty brings eight, inside the app:
 | :-- | :-- | :-- |
 | `tisty-idea` | Saving an idea when you ask, as one short name on Ideas that brings it back to you. The detail waits until you define it | “Save this idea” |
 | `tisty-define` | Grilling you on something you want to define: one question at a time, each with its recommendation, the important things first. At the close, it leaves an easy-to-read definition document and the plan that comes from what you decided | “Grill me on this” |
-| `tisty-task` | Turning a defined project into its design document and a task with its parts, each linked to the other. If the definition already has its plan, it goes on from that plan | “Let's build it” |
+| `tisty-task` | Turning a defined project into a task with its parts and adding its design to the definition, its one document, each linked to the other. If the definition already has its plan, it goes on from that plan | “Let's build it” |
 | `tisty-bug` | Filing a bug, when you ask, as a well-formed task: what fails and how to see it. If it blocks another task, that task's state says so. It never fixes it | “Log this bug” |
 | `tisty-report` | Writing up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
 | `tisty-daily` | Telling you what you did today, in a few lines by list or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary | “What did I do today?” |

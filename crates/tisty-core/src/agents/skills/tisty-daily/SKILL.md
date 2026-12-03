@@ -141,7 +141,7 @@ The person, at 19:40: «¿Qué hice hoy?»
 ```markdown
 Día de cocina y casa: quedó decidido cómo escanear la despensa.
 
-- **Personal**: el inventario de la despensa va en 3 de 5 pasos. Se decidió escanear con ZXing, en [Despensa: diseño](tisty://doc?id=…). 1 cerrada.
+- **Personal**: el inventario de la despensa va en 3 de 5 pasos. Se decidió escanear con ZXing, en [Despensa: definición](tisty://doc?id=…). 1 cerrada.
 - **Casa**: llegó la segunda cotización de la gotera. 1 cerrada.
 - **blog**: en sesiones, se corrigió el índice de entradas, sin tarea en Tisty.
 
