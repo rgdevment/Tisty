@@ -13,8 +13,7 @@ export interface HelpPictures {
   kept: Record<string, string>;
 }
 
-export const helpPages = (lang: string): Promise<HelpEntry[]> =>
-  invoke("help_pages", { lang });
+export const helpPages = (lang: string): Promise<HelpEntry[]> => invoke("help_pages", { lang });
 export const helpPage = (lang: string, slug: string): Promise<string | null> =>
   invoke("help_page", { lang, slug });
 export const helpPictures = (lang: string): Promise<HelpPictures> =>
@@ -24,8 +23,7 @@ export const helpPicturesFetch = (lang: string): Promise<HelpPictures> =>
 
 export const helpReferenceHere = (lang: string): Promise<string> =>
   invoke("help_reference_here", { lang });
-export const helpReference = (lang: string): Promise<string> =>
-  invoke("help_reference", { lang });
+export const helpReference = (lang: string): Promise<string> => invoke("help_reference", { lang });
 export const helpDrawn = (body: string): Promise<string> => invoke("help_drawn", { body });
 export const helpAnchors = (bodies: string[]): Promise<string[][]> =>
   invoke("help_anchors", { bodies });
