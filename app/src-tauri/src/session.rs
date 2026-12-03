@@ -693,9 +693,11 @@ impl Session {
     pub fn copy_doc(&mut self, id: &str) -> Answer<tisty_core::docs::Doc> {
         let copy = worded(crate::native::lang(self.locale.as_deref()), "copy");
         self.copy_doc_as(id, &|body| {
-            // A copy is no translation, so it takes no key that would join it to the other languages.
+            // A copy is no translation, so it takes no key that would join it to the other languages,
+            // nor the task the first goes with.
             let body =
                 tisty_markdown::front::without_field(body, tisty_core::tongues::TRANSLATION_KEY);
+            let body = tisty_markdown::front::without_field(&body, tisty_core::task_docs::WITH_KEY);
             match body.trim().is_empty() {
                 true => body,
                 false => tisty_core::docs::marked(&body, &copy),

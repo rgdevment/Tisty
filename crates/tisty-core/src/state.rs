@@ -171,7 +171,9 @@ impl State {
             || kept.folder.is_some_and(|at| self.folder_away(at))
             || kept.page_of.is_some_and(|up| {
                 self.docs.get(&up).is_some_and(|doc| {
-                    doc.archived || doc.folder.is_some_and(|at| self.folder_away(at))
+                    doc.archived
+                        || doc.folder.is_some_and(|at| self.folder_away(at))
+                        || self.gone_with_its_mother(doc)
                 })
             })
     }

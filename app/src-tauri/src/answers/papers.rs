@@ -1058,16 +1058,8 @@ pub fn docs_catch_up(session: tauri::State<'_, Mutex<Session>>) -> Answer<Vec<Fi
                 let said = said
                     .unwrap_or_else(|| tisty_core::event::Said {
                         title: one.title.clone(),
-                        bytes: None,
                         tags: Some(kept.tags.clone()),
-                        by: None,
-                        print: None,
-                        lang: None,
-                        key: None,
-                        brainstorm: false,
-                        diary: false,
-                        agreed: false,
-                        knows_computers: false,
+                        ..tisty_core::event::Said::default()
                     })
                     .by(None);
                 said.news_for(kept).then_some(Op::DocSaid {

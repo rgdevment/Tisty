@@ -10,7 +10,7 @@ use crate::{
 };
 
 /// Tied to the event schema: an older build then misses the cache and meets the version guard.
-const SCHEMA: i64 = crate::event::SCHEMA_VERSION as i64 + 38;
+const SCHEMA: i64 = crate::event::SCHEMA_VERSION as i64 + 39;
 
 pub struct Cache {
     db: Connection,
@@ -961,6 +961,9 @@ fn reached(
                 // Joining brings the anchor's own languages along.
                 | crate::Op::DocTongue { .. }
         ) || matches!(&e.op, crate::Op::DocMove { id, d } if reaches_pages(state, id, d))
+            // Deleting a task leaves what it put away in the archive, on rows it never names.
+            || (matches!(e.op, crate::Op::TaskDelete { .. })
+                && state.docs.values().any(|one| one.with_task.is_some()))
     }) {
         cache.invalidate();
         return print;

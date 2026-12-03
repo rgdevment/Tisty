@@ -195,6 +195,15 @@ pub struct Kept {
     pub lifted_from: Option<(FolderId, Vec<String>)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub task_of: Option<crate::model::TaskId>,
+    /// The task its `with_task:` line names, which it is put away with once that task is closed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub with_task: Option<crate::model::TaskId>,
+    /// When that line last changed what it names, not when a body saying the same was read again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub with_task_at: Option<jiff::Timestamp>,
+    /// The task the person's own hand confirmed it goes with, so a line put back later is not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub with_task_agreed: Option<crate::model::TaskId>,
     /// The language its body says it is in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lang: Option<String>,

@@ -165,6 +165,9 @@ pub struct Paper {
     pub by_folder: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub away_alone: Option<bool>,
+    /// Set when only its closed task put it away, so it comes back where that task is reopened.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_task: bool,
     /// What an assistant said had had its day, so the person still has it to answer wherever the
     /// parcel lands. Without the device that said it: a parcel goes to other people.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -575,6 +578,7 @@ fn filled(
                     archived: state.held_away(one),
                     by_folder: !one.archived && state.held_away(one),
                     away_alone: one.archived.then_some(true),
+                    by_task: !one.archived && state.gone_with_its_mother(one),
                     flagged: one.flagged.as_ref().map(|said| Marked {
                         at: said.at,
                         body: said.body.clone(),
@@ -1054,6 +1058,22 @@ fn taken_in(
         );
         ordered.push((folder, order.clone()));
 
+        // Where its task is known, the task puts it away again, and brings it back on reopening;
+        // the person's word on it, or its stamp after that closing would leave it out.
+        let said = Said {
+            title: made.title.clone(),
+            ..Said::of(&body)
+        };
+        let by_task = paper.by_task
+            && !state.assistants.contains(device)
+            && said
+                .with_task
+                .flatten()
+                .is_some_and(|task| state.tasks.contains_key(&task));
+        let said = match by_task {
+            true => said.with_task_agreed(),
+            false => said,
+        };
         let at = ops.len();
         ops.push(Op::DocAdd {
             id,
@@ -1069,10 +1089,7 @@ fn taken_in(
                     .filter(|one| !one.is_empty()),
                 guest: elsewhere || paper.guest,
                 sown: false,
-                said: Some(Said {
-                    title: made.title.clone(),
-                    ..Said::of(&body)
-                }),
+                said: Some(said),
                 folder,
                 page_of: up,
                 task_of: None,
@@ -1089,7 +1106,7 @@ fn taken_in(
         let alone = paper
             .away_alone
             .unwrap_or(paper.archived && paper.page_of.is_none());
-        if alone && !by_folder {
+        if alone && !by_folder && !by_task {
             ops.push(Op::DocArchive { id });
         }
         if let Some(said) = paper.flagged.clone() {

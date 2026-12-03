@@ -146,7 +146,7 @@ pub fn put_back(session: &mut Session, id: &str, was: &str) -> Answer<tisty_core
         .map_err(|e| blamed(channel::WINDOW, "a document could not be read", e))?;
     let was = match &task {
         Some(task) => tisty_core::stages::ticked(task, was),
-        None => was.to_string(),
+        None => tisty_core::task_docs::with_task_kept(&now, was),
     };
     if tisty_core::docs::unchanged(&now, &was) {
         return Err(Refusal::of("versionSame"));

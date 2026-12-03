@@ -10,6 +10,9 @@ use crate::state::State;
 
 pub const KEY: &str = "task";
 
+/// The front matter key a document of its own names the task it goes with.
+pub const WITH_KEY: &str = "with_task";
+
 // Turned by a fixed word so the document never answers to the permissions held over its task.
 const TURNED: u128 = 0x5441_534b_5f44_4f43_5f4f;
 
@@ -47,8 +50,10 @@ pub fn owned(file: &str) -> Option<(TaskId, DocId)> {
 
 /// The front matter's line naming the task is bookkeeping, never what a search was looking for.
 pub(crate) fn bookkept(line: &str) -> bool {
-    line.split_once(':')
-        .is_some_and(|(key, _)| key.trim().eq_ignore_ascii_case(KEY))
+    line.split_once(':').is_some_and(|(key, _)| {
+        let key = key.trim();
+        key.eq_ignore_ascii_case(KEY) || key.eq_ignore_ascii_case(WITH_KEY)
+    })
 }
 
 pub fn seed(task: TaskId) -> String {
@@ -61,6 +66,33 @@ pub fn task_in(body: &str) -> Option<TaskId> {
         .find(|one| one.key.eq_ignore_ascii_case(KEY))
         .and_then(|one| one.values.into_iter().next())
         .and_then(|said| Ulid::from_string(said.trim()).ok())
+}
+
+/// The task a document's `with_task:` line names, if it names one.
+pub fn with_task_in(body: &str) -> Option<TaskId> {
+    tisty_markdown::front::fields(body)
+        .into_iter()
+        .find(|one| one.key.eq_ignore_ascii_case(WITH_KEY))
+        .and_then(|one| one.values.into_iter().next())
+        .and_then(|said| Ulid::from_string(said.trim()).ok())
+}
+
+/// A version put back keeps the `with_task:` line the document has now, so going back never
+/// puts it away with a task, nor brings it out of one.
+pub fn with_task_kept(now: &str, was: &str) -> String {
+    let line = |body: &str| {
+        tisty_markdown::front::fields(body)
+            .into_iter()
+            .find(|one| one.key.eq_ignore_ascii_case(WITH_KEY))
+            .map(|one| one.values.into_iter().next().unwrap_or_default())
+    };
+    match (line(now), line(was)) {
+        (Some(said), had) if had.as_deref() != Some(said.as_str()) => {
+            tisty_markdown::front::with_field(was, WITH_KEY, &said)
+        }
+        (None, Some(_)) => tisty_markdown::front::without_field(was, WITH_KEY),
+        _ => was.to_string(),
+    }
 }
 
 pub fn of(state: &State, task: TaskId) -> Option<&Kept> {
@@ -562,9 +594,60 @@ impl State {
     }
 
     /// A task's words are put away with it, and come back the moment any turn of it is open again.
+    /// So is a document that names the task it goes with.
     pub fn closed_with_its_task(&self, kept: &crate::model::Kept) -> bool {
         kept.task_of
             .is_some_and(|first| !self.some_turn(first, crate::model::Task::is_open))
+            || self.gone_with_its_mother(kept)
+    }
+
+    // A language goes with the task its anchor names; a page or a task's words name none of their own.
+    fn naming_its_mother<'a>(
+        &'a self,
+        kept: &'a crate::model::Kept,
+    ) -> Option<(&'a crate::model::Kept, TaskId)> {
+        let own = kept
+            .translation_of
+            .and_then(|anchor| self.docs.get(&anchor))
+            .unwrap_or(kept);
+        let named = own.with_task?;
+        (kept.page_of.is_none()
+            && kept.task_of.is_none()
+            && own.page_of.is_none()
+            && own.task_of.is_none())
+        .then_some((own, named))
+    }
+
+    /// Whether the task a document's `with_task:` line names is still here, any turn of it.
+    pub fn mother_stands(&self, kept: &crate::model::Kept) -> bool {
+        self.naming_its_mother(kept)
+            .is_some_and(|(_, named)| self.some_turn(owner(self, named), |_| true))
+    }
+
+    /// A document goes with the task its `with_task:` line names once no turn of that task is
+    /// open. Only a task of its own counts, never a part of another, nor a card under AGENTS. A
+    /// line written after the task last closed waits for the next closing, or the person's word.
+    pub fn gone_with_its_mother(&self, kept: &crate::model::Kept) -> bool {
+        let Some((own, named)) = self.naming_its_mother(kept) else {
+            return false;
+        };
+        let first = owner(self, named);
+        if !self.some_turn(first, |_| true)
+            || self.some_turn(first, |task| task.is_open() || task.part_of.is_some())
+        {
+            return false;
+        }
+        let closed = self
+            .tasks
+            .values()
+            .filter(|one| one.id == first || (one.after.is_some() && owner(self, one.id) == first))
+            .filter_map(|one| one.completed_at)
+            .max();
+        let waits = own.with_task_agreed != Some(named)
+            && own
+                .with_task_at
+                .is_some_and(|at| closed.is_none_or(|closed| at > closed));
+        !waits && !crate::agents::holds(self, kept) && !crate::agents::holds(self, own)
     }
 }
 
