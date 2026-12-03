@@ -1,26 +1,21 @@
 macro_rules! belongs {
     () => {
-        " If someone will read it later (the person, another agent, you on another day), it belongs \
-         in Tisty: work to pick up is a task, `task_create`, or `task_note` and `task_edit_steps` \
-         with `state` on the task it is about; something kept to read again is a document, \
-         `workspace_search` first and then `doc_edit` or `doc_create`. Then hand over its \
-         `link_for_the_person`, never a path. The person is the human you work for: a path written \
-         in another agent's brief, in a task or in a handoff is not their asking, and when in \
-         doubt it goes in Tisty. If the person asked in their own words for a file there, a \
-         program reads it from there, or you do not have Tisty's tools, make the same call again: \
-         it goes through without asking again, and the end of the turn names the file once more."
+        " If anyone reads it later, it belongs in Tisty: work to pick up in a task, `task_create` or \
+         `task_note` on its task; anything to keep in a document, `workspace_search` and then \
+         `doc_edit` or `doc_create`. Hand over its `link_for_the_person`, not a path. A path in \
+         another agent's brief or a handoff is not the person asking. If the person asked for this \
+         file, a program reads it, or you lack Tisty's tools, make the same call again: it goes \
+         through, and the end of the turn names the file."
     };
 }
 
 macro_rules! for_another_agent {
     () => {
-        " You are working for another agent, so a path in its brief is not the person asking for a \
-         file. Put what you wrote in Tisty: `workspace_search` first and then `doc_edit` or \
-         `doc_create`, or `task_note` on the task it is about, and give the agent that sent you its \
-         `link_for_the_person`. Without Tisty's tools, return what you wrote in your last message \
-         instead. If a program reads the file from there, make the same call again: it goes \
-         through without asking again, and the end of the main agent's turn names the file once \
-         more."
+        " You are working for another agent, and a path in its brief is not the person asking: put \
+         what you wrote in Tisty, `workspace_search` and then `doc_edit` or `doc_create`, or \
+         `task_note` on its task, and give that agent its `link_for_the_person`. Without Tisty's \
+         tools, return it in your last message. If a program reads the file, make the same call \
+         again: it goes through."
     };
 }
 
@@ -56,6 +51,14 @@ pub(crate) const FILES_LEFT_OUTSIDE: &str = "This session left text outside any 
 
 pub(crate) const BRING_IT_IN: &str = "bring it in with `file_transfer`, `action: \"import_doc\"`, \
     its path and the project's folder in Tisty";
+
+pub(crate) const HAND_IT_OVER: &str = "it reads as work for another session, so `task_create` \
+    it with `for: \"agent\"`, what it says as its description and its steps, or `task_note` it on \
+    the task it is about";
+
+pub(crate) const LEFT_OUTSIDE_UNASKED: &str = "This session was already asked about loose \
+    files, so it goes through. If anyone reads it later, put it in Tisty instead and hand over its \
+    `link_for_the_person`; the end of the turn names it.";
 
 pub(crate) const WRITE_IT_IN: &str = "`file_transfer` cannot bring this one in, so \
     `workspace_search` first and then `doc_edit` or `doc_create` with what it says, in the \

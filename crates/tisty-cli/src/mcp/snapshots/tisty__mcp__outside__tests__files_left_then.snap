@@ -1,0 +1,5 @@
+---
+source: crates/tisty-cli/src/mcp/outside_test.rs
+expression: FILES_LEFT_THEN
+---
+Then give the person each one's `link_for_the_person` instead of its path, and leave the file where it is. If it is already in Tisty, the person asked in their own words for that file, or a program reads it from there, end without doing anything: these files are not asked about again.

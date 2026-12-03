@@ -1,0 +1,5 @@
+---
+source: crates/tisty-cli/src/mcp/outside_test.rs
+expression: WRITE_IT_IN
+---
+`file_transfer` cannot bring this one in, so `workspace_search` first and then `doc_edit` or `doc_create` with what it says, in the project's folder in Tisty

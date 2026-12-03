@@ -371,3 +371,130 @@ fn leading_variable_assignments_do_not_hide_a_git_that_moves() {
         assert!(!moves_git(command), "{command}");
     }
 }
+
+fn copies_of(command: &str) -> Vec<(String, Option<String>)> {
+    written(command)
+        .into_iter()
+        .map(|one| (one.path, one.copied))
+        .collect()
+}
+
+fn into(path: &str, name: &str) -> (String, Option<String>) {
+    (path.to_string(), Some(name.to_string()))
+}
+
+#[test]
+fn a_copy_or_a_move_names_where_it_lands_and_what_it_brings() {
+    for (command, expected) in [
+        ("cp a.md /out/", vec![into("/out/", "a.md")]),
+        ("mv a.md /out/b.md", vec![into("/out/b.md", "a.md")]),
+        ("cp -r src/a.md /out", vec![into("/out", "a.md")]),
+        (
+            "cp a.md b.md dir/",
+            vec![into("dir/", "a.md"), into("dir/", "b.md")],
+        ),
+        ("cp -t dir a.md", vec![into("dir", "a.md")]),
+        (
+            "cp --target-directory=dir a.md b.md",
+            vec![into("dir", "a.md"), into("dir", "b.md")],
+        ),
+        (
+            "Copy-Item -Path a.md -Destination X",
+            vec![into("X", "a.md")],
+        ),
+        (
+            "Copy-Item -LiteralPath a.md -Dest X",
+            vec![into("X", "a.md")],
+        ),
+        ("Copy-Item a.md X", vec![into("X", "a.md")]),
+        ("cpi a.md X", vec![into("X", "a.md")]),
+        ("Move-Item a.md X", vec![into("X", "a.md")]),
+        ("mi a.md X", vec![into("X", "a.md")]),
+        ("copy a.md b.md /Y", vec![into("b.md", "a.md")]),
+        ("copy a.md C:\\out\\", vec![into("C:\\out", "a.md")]),
+        (
+            "move a.md C:\\out\\b.md",
+            vec![into("C:\\out\\b.md", "a.md")],
+        ),
+        ("ls && cp a.md /out/", vec![into("/out/", "a.md")]),
+    ] {
+        assert_eq!(copies_of(command), expected, "{command}");
+    }
+}
+
+#[test]
+fn a_copy_with_one_word_or_none_writes_nothing() {
+    for command in ["cp a.md", "cp", "mv", "cp -r", "Copy-Item", "copy /Y a.md"] {
+        assert_eq!(copies_of(command), [], "{command}");
+    }
+}
+
+#[test]
+fn python_names_the_file_it_opens_to_write() {
+    for (command, expected) in [
+        ("python -c \"open('a.md','w').write('x')\"", "a.md"),
+        ("python3 -c \"open('a.md', 'a').write('x')\"", "a.md"),
+        ("python -c \"open('a.md','x').write('x')\"", "a.md"),
+        ("python -c \"open('a.md','r+').write('x')\"", "a.md"),
+        ("python -c \"open('a.md', mode='w').write('x')\"", "a.md"),
+        ("python2 -c \"open(\\\"a.md\\\", 'wb')\"", "a.md"),
+        ("py -c \"open(r'C:\\x\\a.md','w')\"", "C:\\x\\a.md"),
+        ("python -c \"import io; io.open('a.md','w')\"", "a.md"),
+        (
+            "python -c \"import codecs; codecs.open('a.md','w')\"",
+            "a.md",
+        ),
+        (
+            "python -c \"from pathlib import Path; Path('a.md').write_text('x')\"",
+            "a.md",
+        ),
+    ] {
+        assert_eq!(paths(command), [expected], "{command}");
+    }
+}
+
+#[test]
+fn python_that_only_reads_or_prints_names_nothing() {
+    for command in [
+        "python -c \"open('a.md').read()\"",
+        "python -c \"open('a.md','r').read()\"",
+        "python -c \"print(1)\"",
+        "python -c \"reopen('a.md','w')\"",
+        "python x.py \"open('a.md','w')\"",
+        "echo \"open('a.md','w')\"",
+    ] {
+        assert!(paths(command).is_empty(), "{command}");
+    }
+}
+
+#[test]
+fn a_dotnet_file_call_names_the_path_it_is_given() {
+    for (command, expected) in [
+        ("[IO.File]::WriteAllText(\"C:\\x.md\", \"y\")", "C:\\x.md"),
+        ("[System.IO.File]::AppendAllText('x.md', 'y')", "x.md"),
+        ("$null = [IO.File]::WriteAllText('x.md', 'y')", "x.md"),
+        ("[IO.File]::WriteAllLines('x.md', $lines)", "x.md"),
+        ("[IO.File]::AppendAllLines('x.md', $lines)", "x.md"),
+        ("[IO.File]::CreateText('x.md')", "x.md"),
+        ("[IO.File]::AppendText('x.md')", "x.md"),
+        ("[io.file]::writealltext('x.md', 'y')", "x.md"),
+        ("[IO.File]::WriteAllText('x.md','y')", "x.md"),
+        ("Copy-Item a.md -Destination:C:\\x.md", "C:\\x.md"),
+        ("[IO.File]::WriteAllText(\"x.md\",\"y\")", "x.md"),
+    ] {
+        assert_eq!(paths(command), [expected], "{command}");
+    }
+}
+
+#[test]
+fn what_only_mentions_a_write_names_nothing() {
+    for command in [
+        "git commit -m \"[IO.File]::WriteAllText(x.md, y)\"",
+        "grep \"open('a.md','w')\" f",
+        "echo \"cp a.md b.md\"",
+        "echo \"[IO.File]::WriteAllText('x.md','y')\"",
+        "[IO.File]::ReadAllText('x.md')",
+    ] {
+        assert!(paths(command).is_empty(), "{command}");
+    }
+}

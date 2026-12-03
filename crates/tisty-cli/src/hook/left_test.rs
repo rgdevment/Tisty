@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use super::*;
-use crate::mcp::{BRING_IT_IN, FILES_LEFT_OUTSIDE, FILES_LEFT_THEN, WRITE_IT_IN};
+use crate::mcp::{BRING_IT_IN, FILES_LEFT_OUTSIDE, FILES_LEFT_THEN, HAND_IT_OVER, WRITE_IT_IN};
 
 struct Folder {
     tmp: tempfile::TempDir,
@@ -202,4 +202,21 @@ fn bringing_a_file_in_in_one_session_leaves_another_listing_it() {
     brought_in(&folder.session("s1"), &at);
 
     assert!(behind(&other, reaching).is_some());
+}
+
+#[test]
+fn a_file_named_as_a_handoff_is_handed_over_as_a_task_not_brought_in() {
+    let folder = folder();
+    let session = folder.session("s1");
+    session.left(&folder.file("handoff.md"));
+    session.left(&folder.file("my-brief.html"));
+    session.left(&folder.file("notes.md"));
+
+    let said = behind(&session, reaching).unwrap();
+    let lines: Vec<&str> = said.lines().filter(|one| one.starts_with("- ")).collect();
+
+    assert_eq!(lines.len(), 3, "{said}");
+    assert!(lines[0].ends_with(&format!("{HAND_IT_OVER}.")), "{said}");
+    assert!(lines[1].ends_with(&format!("{HAND_IT_OVER}.")), "{said}");
+    assert!(lines[2].ends_with(&format!("{BRING_IT_IN}.")), "{said}");
 }

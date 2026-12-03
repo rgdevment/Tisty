@@ -1,0 +1,5 @@
+---
+source: crates/tisty-cli/src/mcp/outside_test.rs
+expression: FILES_LEFT_OUTSIDE
+---
+This session left text outside any repository, where only someone who knows the path will find it:

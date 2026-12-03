@@ -1,0 +1,5 @@
+---
+source: crates/tisty-cli/src/mcp/outside_test.rs
+expression: LEFT_OUTSIDE_UNASKED
+---
+This session was already asked about loose files, so it goes through. If anyone reads it later, put it in Tisty instead and hand over its `link_for_the_person`; the end of the turn names it.

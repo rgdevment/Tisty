@@ -738,3 +738,50 @@ fn a_relative_import_path_joins_the_folder_it_runs_in_and_an_unknown_word_is_not
     assert_eq!(here().at("$OTHER/a.md", &cwd), None);
     assert_eq!(here().at("a.md", ""), None);
 }
+
+#[test]
+fn a_page_or_a_table_asks_only_when_its_name_says_it_is_handed_over() {
+    for name in [
+        "handoff.html",
+        "brief.htm",
+        "prompt.csv",
+        "Handoff.HTML",
+        "task-brief.html",
+        "session_handoff_2.csv",
+        "prompts.html",
+        "briefs.csv",
+        "HANDOFF-final.htm",
+    ] {
+        assert_eq!(asks(name), Some(docs()), "{name}");
+    }
+}
+
+#[test]
+fn a_page_or_a_table_with_any_other_name_never_asks() {
+    for name in [
+        "informe.html",
+        "data.csv",
+        "debrief.html",
+        "briefcase.csv",
+        "handoffs-and.json",
+        "index.html",
+        "page.htm",
+        "promptly.csv",
+        "handoff.html.bak",
+    ] {
+        assert_eq!(asks(name), None, "{name}");
+    }
+}
+
+#[test]
+fn only_a_name_with_the_word_is_handed_over() {
+    for (name, expected) in [
+        ("handoff.md", true),
+        ("my-brief.txt", true),
+        ("prompts", true),
+        ("notes.md", false),
+        ("debrief.md", false),
+    ] {
+        assert_eq!(is_handed_over(Path::new(name)), expected, "{name}");
+    }
+}

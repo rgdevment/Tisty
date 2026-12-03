@@ -10,6 +10,12 @@ const FOLDERS_A_SESSION: usize = 3;
 const FILES_A_SESSION: usize = 8;
 const CARDS: &str = "outside-cards";
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Asked {
+    Stopped(&'static str),
+    Told(String),
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Writer<'a> {
     Known(&'a str),
@@ -23,7 +29,7 @@ pub fn asked(
     tool: Option<&str>,
     writer: Writer,
     at: i128,
-) -> Option<&'static str> {
+) -> Option<Asked> {
     // Claimed before it speaks, so a mark that cannot be kept never asks twice.
     let helped = matches!(writer, Writer::Known(by) if !by.is_empty());
     let (files, said) = match call.leaving(tool) {
@@ -32,7 +38,7 @@ pub fn asked(
         Leaving::Card => {
             return session.claim(CARDS).then(|| {
                 session.mark(Mark::Asked, at);
-                crate::mcp::CARD_LEFT_OUTSIDE
+                Asked::Stopped(crate::mcp::CARD_LEFT_OUTSIDE)
             });
         }
         Leaving::File(path) => {
@@ -57,10 +63,33 @@ pub fn asked(
     };
     if !first {
         files.iter().for_each(|file| session.left(file));
-        return None;
+        return told(session, &files);
     }
+    files.iter().for_each(|file| {
+        session.claim(&told_key(file));
+    });
     session.mark(Mark::Asked, at);
-    Some(said)
+    Some(Asked::Stopped(said))
+}
+
+// A file the agent was asked about and wrote anyway is its answer, so only one never asked about is told.
+fn told(session: &Session, files: &[PathBuf]) -> Option<Asked> {
+    let unasked: Vec<String> = files
+        .iter()
+        .filter(|file| session.claim(&told_key(file)))
+        .map(|file| file.display().to_string())
+        .collect();
+    (!unasked.is_empty()).then(|| {
+        Asked::Told(format!(
+            "This leaves {} outside any repository. {}",
+            unasked.join(", "),
+            crate::mcp::LEFT_OUTSIDE_UNASKED
+        ))
+    })
+}
+
+fn told_key(file: &Path) -> String {
+    format!("told-{}", keyed(file))
 }
 
 pub fn may_ask(here: &Here, call: &Call, tool: Option<&str>) -> bool {
@@ -68,16 +97,24 @@ pub fn may_ask(here: &Here, call: &Call, tool: Option<&str>) -> bool {
         Leaving::Nothing => false,
         Leaving::Card => true,
         Leaving::File(path) => here.may_leave(&path, call.cwd()),
-        Leaving::Command(command) => {
-            placeable(&command).any(|one| here.may_leave_in_shell(&one.path, call.cwd()))
-        }
+        Leaving::Command(command) => placeable(&command)
+            .any(|one| here.may_leave_in_shell(&landing(here, &one, call.cwd()), call.cwd())),
     }
 }
 
 fn by_command(here: &Here, command: &str, cwd: &str) -> Vec<PathBuf> {
     placeable(command)
-        .filter_map(|one| here.left_outside_in_shell(&one.path, cwd))
+        .filter_map(|one| here.left_outside_in_shell(&landing(here, &one, cwd), cwd))
         .collect()
+}
+
+fn landing(here: &Here, one: &Written, cwd: &str) -> String {
+    match &one.copied {
+        Some(name) if here.is_folder_in_shell(&one.path, cwd) => {
+            format!("{}/{name}", one.path.trim_end_matches(['/', '\\']))
+        }
+        _ => one.path.clone(),
+    }
 }
 
 fn placeable(command: &str) -> impl Iterator<Item = Written> {

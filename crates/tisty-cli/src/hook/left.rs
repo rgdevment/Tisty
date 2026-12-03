@@ -2,6 +2,7 @@ use std::path::Path;
 
 use super::asking::keyed;
 use super::marks::Session;
+use super::outside::is_handed_over;
 
 const IMPORTED: [&str; 2] = ["md", "markdown"];
 
@@ -32,9 +33,10 @@ fn listed(file: &Path, reached: bool) -> String {
     let markdown = file
         .extension()
         .is_some_and(|one| IMPORTED.contains(&one.to_string_lossy().to_lowercase().as_str()));
-    let how = match reached && markdown {
-        true => crate::mcp::BRING_IT_IN,
-        false => crate::mcp::WRITE_IT_IN,
+    let how = match (is_handed_over(file), reached && markdown) {
+        (true, _) => crate::mcp::HAND_IT_OVER,
+        (false, true) => crate::mcp::BRING_IT_IN,
+        (false, false) => crate::mcp::WRITE_IT_IN,
     };
     format!("- {}: {how}.", file.display())
 }

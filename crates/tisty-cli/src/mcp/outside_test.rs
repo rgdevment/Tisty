@@ -1,10 +1,15 @@
 use crate::mcp::{
     BRING_IT_IN, CARD_LEFT_OUTSIDE, COMMAND_LEAVES_OUTSIDE, COMMAND_LEAVES_OUTSIDE_FOR_AN_AGENT,
     FILE_LEFT_OUTSIDE, FILE_LEFT_OUTSIDE_FOR_AN_AGENT, FILES_LEFT_OUTSIDE, FILES_LEFT_THEN,
-    WRITE_IT_IN,
+    HAND_IT_OVER, LEFT_OUTSIDE_UNASKED, WRITE_IT_IN,
 };
 
-const NOT_TOOLS: [&str; 3] = ["state", "link_for_the_person", "action: \"import_doc\""];
+const NOT_TOOLS: [&str; 4] = [
+    "state",
+    "link_for_the_person",
+    "action: \"import_doc\"",
+    "for: \"agent\"",
+];
 
 fn named(said: &str) -> Vec<&str> {
     said.split('`').skip(1).step_by(2).collect()
@@ -22,6 +27,8 @@ fn every_call_it_names_is_one_tisty_answers() {
         BRING_IT_IN,
         WRITE_IT_IN,
         FILES_LEFT_THEN,
+        HAND_IT_OVER,
+        LEFT_OUTSIDE_UNASKED,
     ] {
         for one in named(said) {
             assert!(
@@ -97,4 +104,42 @@ fn an_agent_is_told_it_works_for_another_agent_and_the_main_agent_is_not() {
 fn the_end_of_the_turn_names_how_to_get_a_file_in_and_what_to_hand_over() {
     assert!(BRING_IT_IN.contains("import_doc"));
     assert!(FILES_LEFT_THEN.contains("link_for_the_person"));
+}
+
+#[test]
+fn the_file_left_outside_text_stays_short() {
+    assert!(FILE_LEFT_OUTSIDE.len() < 600, "{}", FILE_LEFT_OUTSIDE.len());
+}
+
+#[test]
+fn the_hand_over_text_asks_for_a_task_for_an_agent() {
+    assert!(HAND_IT_OVER.contains("`task_create`"));
+    assert!(HAND_IT_OVER.contains("for: \"agent\""));
+}
+
+#[test]
+fn the_unasked_note_says_the_file_goes_through() {
+    assert!(LEFT_OUTSIDE_UNASKED.contains("goes through"));
+    assert!(LEFT_OUTSIDE_UNASKED.contains("link_for_the_person"));
+}
+
+#[test]
+fn every_text_the_hook_says_is_kept_as_it_reads() {
+    insta::assert_snapshot!("file_left_outside", FILE_LEFT_OUTSIDE);
+    insta::assert_snapshot!("command_leaves_outside", COMMAND_LEAVES_OUTSIDE);
+    insta::assert_snapshot!(
+        "file_left_outside_for_an_agent",
+        FILE_LEFT_OUTSIDE_FOR_AN_AGENT
+    );
+    insta::assert_snapshot!(
+        "command_leaves_outside_for_an_agent",
+        COMMAND_LEAVES_OUTSIDE_FOR_AN_AGENT
+    );
+    insta::assert_snapshot!("card_left_outside", CARD_LEFT_OUTSIDE);
+    insta::assert_snapshot!("files_left_outside", FILES_LEFT_OUTSIDE);
+    insta::assert_snapshot!("bring_it_in", BRING_IT_IN);
+    insta::assert_snapshot!("write_it_in", WRITE_IT_IN);
+    insta::assert_snapshot!("hand_it_over", HAND_IT_OVER);
+    insta::assert_snapshot!("left_outside_unasked", LEFT_OUTSIDE_UNASKED);
+    insta::assert_snapshot!("files_left_then", FILES_LEFT_THEN);
 }
