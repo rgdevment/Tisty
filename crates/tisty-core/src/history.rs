@@ -377,6 +377,18 @@ pub fn keep_back(data: &Path, id: &str, body: &str, left: &str) -> Result<()> {
     told.save_stepping(&shelf, from)
 }
 
+/// A version that lost to another is kept beside the body, which it never replaced: the step back, the last cut and who wrote last stay.
+/// Called under the documents' lock, like `replaces`.
+pub fn keep_aside(data: &Path, id: &str, body: &[u8]) -> Result<()> {
+    adopting(data);
+    let shelf = shelf(data, id)?;
+    let print = crate::docs::print_of_bytes(body);
+    match stands(&shelf, &print) {
+        true => Ok(()),
+        false => kept(&shelf, &print, body, jiff::Timestamp::now()),
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct RestorePoint {
     back: Back,

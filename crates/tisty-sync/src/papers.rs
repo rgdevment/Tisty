@@ -54,6 +54,7 @@ pub fn carry_papers(data: &Path, dest: &Path, alive: &[String]) -> Result<Moved,
         false,
         false,
         true,
+        false,
         &mut |_| {},
     )
 }
@@ -76,6 +77,7 @@ pub fn carry_papers_holding(
         false,
         false,
         true,
+        false,
         &mut |_| {},
     )
 }
@@ -93,6 +95,7 @@ pub(crate) fn carry_papers_leaning_on(
     again: bool,
     been_here: bool,
     taking: bool,
+    flowing: bool,
     saying: &mut dyn FnMut(Reached),
 ) -> Result<Moved, Trouble> {
     use tisty_core::docs::{Carried, Move, Prints, moved};
@@ -159,7 +162,8 @@ pub(crate) fn carry_papers_leaning_on(
                 },
                 _ => Answer::Yes,
             };
-            let landing = landing(&mut awaited, id, how, answer, shut.contains(id), now);
+            let locked = shut.contains(id);
+            let landing = landing(&mut awaited, id, how, answer, locked, now, flowing);
             let how = match how {
                 Move::Bring | Move::TheyDecide if !taking => continue,
                 // Only a body nobody here touched waits: one edited on both sides is put to the person as ever.
@@ -314,6 +318,7 @@ pub(crate) fn carry_papers_leaning_on(
                             settled_text(data, id, text.as_deref());
                             said.keep(id, checked);
                         }
+                        // This side never went up and the log cannot say the other saw it: no side writes over the other.
                         None => done.undecided.push(Undecided {
                             id: id.clone(),
                             theirs: yours.unwrap_or_default(),
@@ -537,11 +542,15 @@ fn landing(
     answer: Answer,
     shut: bool,
     now: u64,
+    flowing: bool,
 ) -> Option<bool> {
     if how != tisty_core::docs::Move::Bring || !matches!(answer, Answer::No | Answer::Waits) {
         return None;
     }
     let first_sight = !awaited.knows(id);
+    if flowing && !first_sight {
+        awaited.rearm(id, now);
+    }
     let waits = awaited.still_landing(id, now);
     (waits && answer == Answer::No && !shut).then_some(first_sight)
 }

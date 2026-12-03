@@ -126,3 +126,63 @@ fn a_ledger_that_cannot_be_read_is_never_written_over() {
 
     assert!(room.path().join("awaited").is_dir());
 }
+
+#[test]
+fn a_rearmed_body_waits_another_hour() {
+    let mut awaited = Awaited::default();
+    awaited.still_landing("doc-0001", 1_000);
+
+    awaited.rearm("doc-0001", 1_000 + LANDING - 10);
+
+    assert!(awaited.still_landing("doc-0001", 1_000 + LANDING + 100));
+    assert!(awaited.still_landing("doc-0001", 1_000 + LANDING * 2 - 11));
+    assert!(!awaited.still_landing("doc-0001", 1_000 + LANDING * 2 - 10));
+}
+
+#[test]
+fn rearming_never_holds_a_body_past_the_most_from_its_first_sight() {
+    let mut awaited = Awaited::default();
+    awaited.still_landing("doc-0001", 1_000);
+
+    for hour in 1..=30 {
+        let at = 1_000 + LANDING * hour;
+        awaited.rearm("doc-0001", at);
+        awaited.still_landing("doc-0001", at);
+    }
+
+    assert!(!awaited.still_landing("doc-0001", 1_000 + AT_MOST));
+    assert!(!awaited.still_landing("doc-0001", 1_000 + AT_MOST + LANDING * 3));
+}
+
+#[test]
+fn rearming_a_document_never_seen_starts_nothing() {
+    let mut awaited = Awaited::default();
+
+    awaited.rearm("doc-0001", 1_000);
+
+    assert!(!awaited.knows("doc-0001"));
+}
+
+#[test]
+fn a_three_field_ledger_line_still_reads_and_arms_at_the_first_sight() {
+    let (id, at) = seen("doc-0001 1000 1500").unwrap();
+
+    assert_eq!(id, "doc-0001");
+    assert_eq!((at.first, at.last, at.armed), (1_000, 1_500, 1_000));
+    let (_, old) = seen("doc-0001 1000").unwrap();
+    assert_eq!((old.first, old.last, old.armed), (1_000, 1_000, 1_000));
+}
+
+#[test]
+fn the_armed_time_survives_a_round_through_the_ledger() {
+    let room = tempfile::tempdir().unwrap();
+    let mut awaited = Awaited::default();
+    awaited.still_landing("doc-0001", 1_000);
+    awaited.rearm("doc-0001", 2_000);
+    awaited.still_landing("doc-0001", 2_000);
+    awaited.save(room.path());
+
+    let read = Awaited::read(room.path());
+
+    assert_eq!(read.since.get("doc-0001").map(|at| at.armed), Some(2_000));
+}

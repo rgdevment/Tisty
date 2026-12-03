@@ -762,3 +762,39 @@ fn a_walk_that_finished_leaves_its_mark() {
 
     assert!(stamp.exists());
 }
+
+#[test]
+fn a_version_kept_aside_is_listed_and_readable_and_leaves_the_step_back_alone() {
+    let (room, docs) = desk();
+    let data = room.path();
+    crate::docs::create_named_by(&docs, &assistant(data, 0), DOC, UNO).unwrap();
+    crate::docs::rewrite(&docs, &assistant(data, 1), DOC, DOS, &print(UNO)).unwrap();
+    let before = back(data, DOC);
+
+    keep_aside(data, DOC, CUATRO.as_bytes()).unwrap();
+
+    assert!(on_disk(data).contains(&print(CUATRO)));
+    assert_eq!(
+        read(data, DOC, &print(CUATRO)).as_deref(),
+        Some(CUATRO),
+        "the kept body reads back as it was"
+    );
+    assert_eq!(back(data, DOC), before, "the step back moved");
+}
+
+#[test]
+fn keeping_the_same_body_aside_twice_keeps_one_version() {
+    let (room, docs) = desk();
+    let data = room.path();
+    crate::docs::create_named_by(&docs, &assistant(data, 0), DOC, UNO).unwrap();
+
+    keep_aside(data, DOC, DOS.as_bytes()).unwrap();
+    keep_aside(data, DOC, DOS.as_bytes()).unwrap();
+
+    let all = on_disk(data);
+    assert_eq!(
+        all.iter().filter(|one| **one == print(DOS)).count(),
+        1,
+        "{all:?}"
+    );
+}

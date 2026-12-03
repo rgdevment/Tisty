@@ -13,7 +13,26 @@ import { fill, perCount, t } from "./locales";
 import { type Refusal, saidPlainly } from "./refusal";
 import { sure } from "./sure";
 
-const later = new Set<string>();
+const PUT_OFF = "tisty.putOff";
+
+// Read before any round can ask, so a document put off is not asked about again on the next start.
+const keptLater = (): string[] => {
+  try {
+    const said: unknown = JSON.parse(localStorage.getItem(PUT_OFF) ?? "[]");
+    return Array.isArray(said) ? said.filter((one): one is string => typeof one === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+const later = new Set<string>(keptLater());
+
+const keepLater = () => {
+  try {
+    if (later.size) localStorage.setItem(PUT_OFF, JSON.stringify([...later]));
+    else localStorage.removeItem(PUT_OFF);
+  } catch {}
+};
 const reminded = new Set<string>();
 const decidedAt = new Map<string, number>();
 let decisions = 0;
@@ -67,7 +86,7 @@ export const decide = async (id: string, called?: string): Promise<boolean> => {
 };
 
 const letGo = (id: string) => {
-  later.delete(id);
+  if (later.delete(id)) keepLater();
   reminded.delete(id);
 };
 
@@ -131,6 +150,7 @@ const decideInTurn = async (ids: string[], byHand: boolean, since: number): Prom
         letGo(id);
       } else {
         later.add(id);
+        keepLater();
         putOff.push(id);
       }
     } catch (problem) {

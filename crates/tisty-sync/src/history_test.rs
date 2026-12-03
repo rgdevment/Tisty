@@ -27,6 +27,7 @@ fn arrived(
         false,
         false,
         true,
+        false,
         &mut |_| {},
     )
     .unwrap()
@@ -153,4 +154,133 @@ fn a_body_landing_where_none_stood_tells_its_writer_to_the_next_arrival() {
         vec![tisty_core::docs::print_of_text("# uno y dos\n")],
         "another hand wrote, and what stood here was not kept"
     );
+}
+
+const ID_BOTH: &str = "dev_a-0001";
+const MINE_BOTH: &str = "# Minuta\n\nlo mio\n";
+const THEIRS_BOTH: &str = "# Minuta\n\nlo suyo\n";
+
+/// Both machines changed the same line since the last round, so no join exists.
+fn at_odds_under(
+    shut: &[String],
+    says: impl FnOnce(&str, &str) -> Option<super::papers::Answers>,
+) -> (Machine, tempfile::TempDir, Moved) {
+    let one = machine("dev_a");
+    let shared = tempfile::tempdir().unwrap();
+    let alive = [ID_BOTH.to_string()];
+    paper(&one, ID_BOTH, "# Minuta");
+    carry_papers(&one.data, shared.path(), &alive).unwrap();
+    let person = tisty_core::history::Writer::now(&one.data, None);
+    tisty_core::docs::write_by(&one.data.join(PAPERS), &person, ID_BOTH, MINE_BOTH).unwrap();
+    theirs(shared.path(), ID_BOTH, THEIRS_BOTH);
+    let printed = says(
+        &tisty_core::docs::print_of_text(MINE_BOTH),
+        &tisty_core::docs::print_of_text(THEIRS_BOTH),
+    )
+    .map(|answers| std::collections::BTreeMap::from([(ID_BOTH.to_string(), answers)]));
+    let done = super::papers::carry_papers_leaning_on(
+        &one.data,
+        shared.path(),
+        &alive,
+        shut,
+        None,
+        printed.as_ref(),
+        &|_, _| false,
+        &|_| false,
+        false,
+        false,
+        true,
+        false,
+        &mut |_| {},
+    )
+    .unwrap();
+    (one, shared, done)
+}
+
+fn newest_is(
+    newest: &str,
+    own: Option<&str>,
+    others: &[&str],
+) -> Option<super::papers::Answers> {
+    Some(super::papers::Answers {
+        newest: Some(newest.to_string()),
+        own: own.map(str::to_string),
+        others: others.iter().map(|one| one.to_string()).collect(),
+        behind: false,
+        wrote: None,
+    })
+}
+
+type Says = fn(&str, &str) -> Option<super::papers::Answers>;
+
+// This side never went up, and the log keeps only each machine's last print: it cannot say the other saw it.
+#[test]
+fn two_versions_that_cannot_be_joined_are_put_to_the_person_whichever_the_log_names_newer() {
+    let cases: [(&str, Says); 4] = [
+        ("theirs newer", |mine, theirs| newest_is(theirs, Some(mine), &[])),
+        ("ours newer", |mine, theirs| newest_is(mine, Some(mine), &[theirs])),
+        ("no log", |_, _| None),
+        ("a third print", |mine, theirs| {
+            newest_is("una-tercera", Some(mine), &[theirs])
+        }),
+    ];
+    for (why, says) in cases {
+        let (one, shared, done) = at_odds_under(&[], says);
+
+        assert_eq!(done.undecided.len(), 1, "{why}");
+        assert!(done.arrived.is_empty(), "{why}");
+        assert_eq!(body(&one.data, ID_BOTH), MINE_BOTH, "{why}");
+        assert_eq!(body(shared.path(), ID_BOTH), THEIRS_BOTH, "{why}");
+    }
+}
+
+#[test]
+fn a_locked_document_is_put_to_the_person_even_when_the_log_names_the_newer() {
+    let (one, _shared, done) = at_odds_under(&[ID_BOTH.to_string()], |mine, theirs| {
+        newest_is(theirs, Some(mine), &[])
+    });
+
+    assert_eq!(done.undecided.len(), 1);
+    assert_eq!(body(&one.data, ID_BOTH), MINE_BOTH);
+}
+
+#[test]
+fn keeping_mine_leaves_theirs_in_the_history_and_the_folder_holding_mine() {
+    let one = machine("dev_a");
+    let shared = tempfile::tempdir().unwrap();
+    at_odds(&one, shared.path());
+
+    settle(&one.data, shared.path(), "dev_a-0001", Keep::Mine, None).unwrap();
+
+    let kept = tisty_core::history::versions(&one.data, "dev_a-0001");
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].print, tisty_core::docs::print_of_text("# Minuta
+
+lo suyo"));
+    assert_eq!(
+        tisty_core::history::read(&one.data, "dev_a-0001", &kept[0].print).as_deref(),
+        Some("# Minuta
+
+lo suyo")
+    );
+    assert_eq!(body(shared.path(), "dev_a-0001"), "# Minuta
+
+lo mio");
+}
+
+#[test]
+fn keeping_mine_when_both_are_identical_keeps_no_new_version() {
+    let one = machine("dev_a");
+    let shared = tempfile::tempdir().unwrap();
+    at_odds(&one, shared.path());
+    theirs(shared.path(), "dev_a-0001", "# Minuta
+
+lo mio");
+
+    settle(&one.data, shared.path(), "dev_a-0001", Keep::Mine, None).unwrap();
+
+    assert!(tisty_core::history::versions(&one.data, "dev_a-0001").is_empty());
+    assert_eq!(body(shared.path(), "dev_a-0001"), "# Minuta
+
+lo mio");
 }

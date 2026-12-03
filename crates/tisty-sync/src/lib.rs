@@ -499,6 +499,8 @@ pub fn carry_through(
         (moved.freed, moved.let_go) = (given.freed, given.let_go);
         moved.deferred = given.unsent;
     }
+    // Signed history taken in this round means the machines are still landing theirs, so a body waiting on it waits on.
+    let flowing = moved.brought > 0;
     if !alive.is_empty() {
         let papers = carry_papers_leaning_on(
             data,
@@ -519,6 +521,7 @@ pub fn carry_through(
             again,
             been_here,
             taking,
+            flowing,
             saying,
         )?;
         moved.sent += papers.sent;
@@ -1019,9 +1022,14 @@ pub fn settle(
     let _alone = match keep {
         Keep::Theirs => Some(theirs_over_mine(data, dest, id, &mine, seen)?),
         _ => {
+            let alone = tisty_core::docs::hold(&data.join(PAPERS))
+                .ok_or_else(|| Trouble::Moved(id.to_string()))?;
+            if let Some(body) = tisty_core::docs::whole_of(&theirs).map_err(io)? {
+                keep_losing(data, id, &mine, &body)?;
+            }
             std::fs::create_dir_all(dest.join(PAPERS)).map_err(io)?;
             copy_onto(&mine, &theirs)?;
-            None
+            Some(alone)
         }
     };
 
@@ -1064,6 +1072,33 @@ pub fn settle(
         ],
     );
     Ok(None)
+}
+
+/// The version that loses is not lost: it is kept in this document's history, and `staying` stays its body.
+pub(crate) fn keep_losing(
+    data: &Path,
+    id: &str,
+    staying: &Path,
+    losing: &[u8],
+) -> Result<(), Trouble> {
+    let same = tisty_core::docs::whole_of(staying)
+        .ok()
+        .flatten()
+        .is_some_and(|body| body == losing);
+    if same {
+        return Ok(());
+    }
+    tisty_core::history::keep_aside(data, id, losing).map_err(|e| {
+        witness::warn(
+            channel::SYNC,
+            "the version that lost could not be kept in the history, so neither was written over",
+            &[
+                ("at", Fact::Id(id.to_string())),
+                ("why", Fact::Why(e.to_string())),
+            ],
+        );
+        Trouble::Unreadable(e.to_string())
+    })
 }
 
 fn theirs_over_mine(
