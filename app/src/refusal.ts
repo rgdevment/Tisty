@@ -375,6 +375,7 @@ const KNOWN = [
   "tableRefusedLastColumn",
   "relayNotLeft",
   "relayNotCopied",
+  "relayPassGone",
 ] as const;
 
 type Known = (typeof KNOWN)[number];

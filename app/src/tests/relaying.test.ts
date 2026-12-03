@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Wired } from "../core";
 import { adopt } from "../locales";
 import {
+  cardOf,
   commandsOf,
   fromElsewhere,
   gitSaid,
@@ -31,6 +32,9 @@ const row = (more: Partial<RelayRow> = {}): RelayRow => ({
   next: null,
   stale: false,
   git: null,
+  pending: false,
+  old: false,
+  passed: false,
   ...more,
 });
 
@@ -240,10 +244,14 @@ describe("gitSaid", () => {
     expect(gitSaid(rowGit({ uncommitted: 3 }))).toBe("feat/x · Not committed: 3");
   });
 
-  it("says never pushed and a gone remote, whatever is ahead", () => {
-    expect(gitSaid(rowGit({ upstream: "none", ahead: 4 }))).toBe("feat/x · Never pushed");
-    expect(gitSaid(rowGit({ upstream: "gone", ahead: 4 }))).toBe(
-      "feat/x · Its remote branch is gone",
+  it("says never pushed and a gone remote, with the commits not on the main branch", () => {
+    expect(gitSaid(rowGit({ upstream: "none" }))).toBe("feat/x · Never pushed");
+    expect(gitSaid(rowGit({ upstream: "gone" }))).toBe("feat/x · Its remote branch is gone");
+    expect(gitSaid(rowGit({ upstream: "none", ahead: 4 }))).toBe(
+      "feat/x · Never pushed · Not on the main branch: 4",
+    );
+    expect(gitSaid(rowGit({ upstream: "gone", ahead: 2 }))).toBe(
+      "feat/x · Its remote branch is gone · Not on the main branch: 2",
     );
   });
 
@@ -297,5 +305,19 @@ describe("plan", () => {
       ["one", "two", "three"].join("\n"),
     );
     expect(commandsOf([])).toBe("");
+  });
+});
+
+describe("reading the card Pick up gets", () => {
+  it("keeps the rows and the number of older ones", () => {
+    const rows = [row(), row({ task: "02" })];
+
+    expect(cardOf({ rows, older: 4 })).toEqual({ rows, older: 4 });
+  });
+
+  it("reads anything that is not a card as an empty one", () => {
+    for (const got of [null, undefined, [], "x", 3, {}, { rows: "no", older: "many" }]) {
+      expect(cardOf(got), String(got)).toEqual({ rows: [], older: 0 });
+    }
   });
 });

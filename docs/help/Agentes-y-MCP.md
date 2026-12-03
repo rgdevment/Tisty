@@ -572,10 +572,17 @@ El agente puede nombrar una tarea o un documento en lo que escribe: una nota, un
 A veces un agente se queda sin plan a medio camino, o te pasas a otra cuenta u otro equipo.
 Para eso, abre **Retomar**, el reloj de arena en la fila de vistas de la barra lateral. Su número cuenta las tareas nuevas y se apaga al abrir la vista.
 
-- Trae todas las tareas abiertas en que un agente escribió último, en cualquiera de tus equipos, la más nueva primero.
+- Trae las tareas abiertas que un agente dejó a medias, en cualquiera de tus equipos.
+  A medias quiere decir con pasos hechos, algo pendiente en git o un estado escrito en el último día.
+- Muestra lo que un agente tocó en las últimas 8 horas.
+  Si tiene algo pendiente en git, una tarea se queda hasta 7 días.
+- Una tarea con todos sus pasos hechos no entra, salvo que git aún tenga algo pendiente para ella.
+- Una tarea con partes no entra, porque sus partes salen solas.
+- Primero van las de este equipo, después las de otro con algo pendiente en git y al final el resto. En cada grupo, la más nueva primero.
+- Las más antiguas esperan abajo, tras **Ver más antiguas**.
 - Cada una dice quién escribió, dónde, cuánto avanzó y cuál es su siguiente paso.
 - Al hacer clic en una, se abre su ficha.
-- Son las mismas tareas que los hooks le entregan a un agente al empezar una sesión.
+- Al empezar una sesión, los hooks le siguen entregando a un agente todas las tareas abiertas en que un agente escribió último.
 
 **Lo que puedes hacer desde la vista**
 
@@ -586,7 +593,9 @@ Para eso, abre **Retomar**, el reloj de arena en la fila de vistas de la barra l
   - Tisty nunca ejecuta git por ti.
 - **Con el relevo encendido**, cada fila muestra además su rama, lo que falta commitear o subir y si el último turno se cortó.
 - **Conectar y continuar**: aparece en un equipo que recibe tareas de otro y aún no tiene un agente conectado. Te lleva a **Configuración › Agentes** para conectar uno. Sus hooks empiezan entonces cada sesión con esas tareas.
-- **Ocultar**: guarda la tarjeta hasta que un agente vuelva a escribir.
+- **Quitar de Retomar**: saca la tarea de la vista en todos tus equipos, sin cerrarla.
+  Vuelve cuando un agente escribe otra vez en ella.
+  Las quitadas esperan al final de **Ver más antiguas**, donde **Volver a mostrar** trae una de vuelta.
 
 Qué lee la tarjeta y qué lleva la copia está en [Privacidad](Privacidad#tus-agentes-en-la-carpeta-agentes). Cómo arranca una sesión desde ahí, en [[Cómo trabaja un agente|Cómo-trabaja-un-agente]].
 

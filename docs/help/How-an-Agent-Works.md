@@ -352,7 +352,10 @@ At the end of the session, `workspace_search` with `part_of` already shows «Con
   - The row shows the first lines of its proof, with the branch or pull request, so you need not open it.
   - With two or more ready, **Confirm the N done** appears.
 - **Your part, linked.** Your companion task says **waits on «…»** while the agent works, and **your part of «…»** once it has finished.
-- **Pick up, in the sidebar's row of views.** Every open task an agent wrote in last, on any of your computers, shows in its own view, with a number that goes out when you open it. Each one says who wrote, where, how far it got and its next step.
+- **Pick up, in the sidebar's row of views.** The open tasks an agent left half done, on any of your computers, show in their own view, with a number that goes out when you open it. Each one says who wrote, where, how far it got and its next step.
+  - Half done means steps done, something left in git, or a state written in the last day. A task with every step done stays out unless git still holds something, and so does a task that holds parts; its parts show on their own.
+  - It shows what an agent touched in the last 8 hours; with something left in git, a task stays up to 7 days. The rest wait behind **Show older**.
+  - **Remove from Pick up** takes a task out on every computer, without closing it, until an agent writes in it again. **Show again**, at the end of **Show older**, brings it back.
   - **Copy for another agent** copies where that task stood, to paste in any agent, even one without Tisty.
   - **Get it ready for another computer** syncs at once, so another computer sees them, and reminds you to check git. Tisty never runs it.
   - On a computer with no agent connected yet, **Connect and continue** takes you to Settings › Agents.

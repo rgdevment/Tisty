@@ -355,7 +355,8 @@ Short of those answers Tisty never empties or deletes an agent's file, apart fro
   - They leave only marks. Once seven days have passed, those are deleted when a session starts.
   - What they hand the agent, such as the titles of your open tasks, goes where that agent goes.
   - With **Relay between your computers** on, they also keep what **Relay between your computers**, below, says.
-- **Pick up.** This view shows the open tasks your agents wrote in last. It reads them on this computer and keeps nothing new.
+- **Pick up.** This view shows the open tasks your agents left half done. It reads them on this computer and keeps nothing new.
+  - **Remove from Pick up** keeps one mark in your workspace: which task you took out, and the agent write it had then. **Show again** clears it. It syncs like the rest, so your other computers leave it out too.
   - **Copy for another agent** puts on your clipboard the task's title, list, steps left, state and latest note; which agent wrote in it last, on which computer and when; and its address in Tisty. Secrets and tasks out of an agent's sight are masked. The rest are your words as written.
   - Tisty sends that copy nowhere: it goes where you paste it.
   - **Get it ready for another computer** syncs at once. It also shows the git commands that leave nothing behind on this computer, with each repository's folder and branch. Tisty never runs them.

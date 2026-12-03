@@ -355,7 +355,8 @@ Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo 
   - Solo dejan marcas. Pasados siete días, se borran al empezar una sesión.
   - Lo que le entregan al agente, como los títulos de tus tareas abiertas, va adonde va ese agente.
   - Con el **Relevo entre tus equipos** encendido, guardan además lo que dice **Relevo entre tus equipos**, más abajo.
-- **Retomar.** Esta vista muestra las últimas tareas abiertas en que escribieron tus agentes. Las lee en tu equipo y no guarda nada nuevo.
+- **Retomar.** Esta vista muestra las tareas abiertas que tus agentes dejaron a medias. Las lee en tu equipo y no guarda nada nuevo.
+  - **Quitar de Retomar** guarda una marca en tu espacio: qué tarea quitaste y la escritura del agente que tenía entonces. **Volver a mostrar** la borra. Se sincroniza como lo demás, así que tus otros equipos tampoco la muestran.
   - **Copiar para otro agente** pone en tu portapapeles el título de la tarea, su lista, los pasos que faltan, su estado y su última nota; qué agente escribió en ella por última vez, en qué equipo y cuándo; y su dirección en Tisty. Los secretos y las tareas que un agente no ve van enmascarados. El resto son tus palabras tal cual.
   - Tisty no envía esa copia a ningún lado: va adonde la pegues.
   - **Dejar listo para otro equipo** sincroniza al momento. También te muestra los comandos de git para no dejar nada en este equipo, con la carpeta y la rama de cada repo. Tisty nunca los ejecuta.

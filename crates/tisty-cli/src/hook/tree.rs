@@ -7,6 +7,12 @@ const WAITED_AT_MOST: Duration = Duration::from_millis(1_500);
 const LOOKED_EVERY: Duration = Duration::from_millis(10);
 const SHORT_COMMIT: usize = 7;
 const BRANCH_AT_MOST: usize = 48;
+/// Where a branch with no upstream, or a gone one, is measured from: the remote's own main line.
+const BASES: [&str; 3] = [
+    "refs/remotes/origin/HEAD",
+    "refs/remotes/origin/main",
+    "refs/remotes/origin/master",
+];
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Tree {
@@ -24,7 +30,22 @@ pub fn here(cwd: &str) -> Option<Tree> {
     if cwd.is_empty() || !Path::new(cwd).is_dir() {
         return None;
     }
-    read(&status(cwd)?)
+    let mut tree = read(&status(cwd)?)?;
+    if !tree.tracked && tree.commit.is_some() {
+        tree.ahead = off_base(cwd).unwrap_or(0);
+    }
+    Some(tree)
+}
+
+/// Commits on HEAD that the remote's main line does not hold: work that lives only here.
+fn off_base(cwd: &str) -> Option<u64> {
+    BASES.iter().find_map(|base| {
+        let range = format!("{base}..HEAD");
+        match ran(cwd, &["rev-list", "--count", &range])? {
+            (Some(0), said) => said.trim().parse().ok(),
+            _ => None,
+        }
+    })
 }
 
 pub fn read(said: &str) -> Option<Tree> {
@@ -89,11 +110,22 @@ impl Tree {
     }
 
     fn upstream_said(&self) -> String {
+        let off = match self.ahead {
+            0 => None,
+            1 => Some("1 commit not on the remote's main branch".to_string()),
+            many => Some(format!("{many} commits not on the remote's main branch")),
+        };
         if self.upstream.is_none() {
-            return "no upstream set, so pushed or not is unknown".to_string();
+            return match off {
+                Some(off) => format!("no upstream set, {off}"),
+                None => "no upstream set, so pushed or not is unknown".to_string(),
+            };
         }
         if !self.tracked {
-            return "its upstream is gone".to_string();
+            return match off {
+                Some(off) => format!("its upstream is gone, {off}"),
+                None => "its upstream is gone".to_string(),
+            };
         }
         let ahead = match self.ahead {
             0 => None,

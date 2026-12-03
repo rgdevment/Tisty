@@ -168,7 +168,9 @@ impl Event {
             | Op::ShareRoot { .. }
             | Op::ShareCertified { .. }
             | Op::ShareRevoked { .. }
-            | Op::DiaryAgents { .. } => None,
+            | Op::DiaryAgents { .. }
+            | Op::RelayPass { .. }
+            | Op::RelayShow { .. } => None,
         }
     }
 }

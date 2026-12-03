@@ -7,6 +7,7 @@ import { stamped } from "../format";
 import { fill, perCount, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import {
+  cardOf,
   commandsOf,
   fromElsewhere,
   gitSaid,
@@ -22,6 +23,8 @@ import {
   relayCard,
   relayCopy,
   relayHandLines,
+  relayPass,
+  relayShow,
   whoSaid,
 } from "../relaying";
 import { landedOn } from "../settingsRows";
@@ -46,6 +49,8 @@ const BUTTON =
 export default function PickUp() {
   const { carries, opening, setChosen, setError } = useDesk();
   const [rows, setRows] = useState<RelayRow[] | null>(null);
+  const [older, setOlder] = useState(0);
+  const [olderShown, setOlderShown] = useState(false);
   const [carrying, setCarrying] = useState<Carrying | null>(null);
   const [agents, setAgents] = useState<Reach | null>(null);
   const [went, setWent] = useState(() => {
@@ -70,16 +75,21 @@ export default function PickUp() {
 
   const look = useCallback(() => {
     const mine = ++asked.current;
-    const take = (got: RelayRow[]) => {
-      if (mine === asked.current) setRows(got);
+    const take = (got: RelayRow[], waiting: number) => {
+      if (mine !== asked.current) return;
+      setRows(got);
+      setOlder(waiting);
     };
-    relayCard()
-      .then((got) => take(Array.isArray(got) ? got : []))
-      .catch(() => take([]));
+    relayCard(olderShown)
+      .then((got) => {
+        const card = cardOf(got);
+        take(card.rows, card.older);
+      })
+      .catch(() => take([], 0));
     syncState()
       .then(setCarrying)
       .catch(() => {});
-  }, []);
+  }, [olderShown]);
 
   useEffect(() => {
     look();
@@ -128,6 +138,12 @@ export default function PickUp() {
         setError(saidPlainly(problem));
         look();
       });
+
+  const pass = (row: RelayRow) =>
+    (row.passed ? relayShow(row.task) : relayPass(row.task, row.at)).then(look).catch((problem) => {
+      setError(saidPlainly(problem));
+      look();
+    });
 
   const handOver = () => {
     setHanding("running");
@@ -186,6 +202,10 @@ export default function PickUp() {
           </dt>
           <dd>{t("pickupCopyDoes")}</dd>
           <dt>
+            <span className={CHIP}>{t("relayPass")}</span>
+          </dt>
+          <dd>{t("pickupPassDoes")}</dd>
+          <dt>
             <span className={CHIP}>{t("relayConnect")}</span>
           </dt>
           <dd>{t("pickupConnectDoes")}</dd>
@@ -220,49 +240,83 @@ export default function PickUp() {
       ) : null}
 
       <ul className="mt-1.5 flex flex-col">
-        {(rows ?? []).map((row) => {
+        {(rows ?? []).map((row, at, all) => {
           const far = howFar(row);
+          const firstOld = row.old && !row.passed && (at === 0 || !all[at - 1].old);
+          const firstPassed = row.passed && (at === 0 || !all[at - 1].passed);
           return (
-            <li key={row.task} className="flex items-start gap-2 border-t border-hair py-2">
-              <span className="min-w-0 flex-1">
+            <li key={row.task} className="flex flex-col border-t border-hair py-2">
+              {firstOld ? (
+                <span className="pb-1.5 text-[11.5px] font-semibold text-faint">
+                  {t("pickupOlderIs")}
+                </span>
+              ) : null}
+              {firstPassed ? (
+                <span className="pb-1.5 text-[11.5px] font-semibold text-faint">
+                  {t("pickupPassedIs")}
+                </span>
+              ) : null}
+              <div className="flex items-start gap-2">
+                <span className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => void open(row.task)}
+                    className="text-left text-[13px] font-medium text-ink hover:underline"
+                  >
+                    {row.title}
+                  </button>
+                  {row.list ? (
+                    <span className="ml-1.5 text-[11.5px] text-faint">{row.list}</span>
+                  ) : null}
+                  <span className="block text-[11.5px] text-soft">{whoSaid(row)}</span>
+                  {far ? <span className="block text-[11.5px] text-soft">{far}</span> : null}
+                  {row.stale ? (
+                    <span className="block text-[11.5px] text-hue-amber">{t("relayStale")}</span>
+                  ) : null}
+                  {row.git ? (
+                    <span className="block font-mono text-[11.5px] text-soft">
+                      {gitSaid(row.git)}
+                    </span>
+                  ) : null}
+                  {row.git?.cut ? (
+                    <span className="block text-[11.5px] text-hue-amber">
+                      {fill("relayCut", stamped(row.git.cut))}
+                    </span>
+                  ) : null}
+                </span>
                 <button
                   type="button"
-                  onClick={() => void open(row.task)}
-                  className="text-left text-[13px] font-medium text-ink hover:underline"
+                  onClick={() => void copy(row.task)}
+                  title={t("relayCopyTitle")}
+                  className={BUTTON}
                 >
-                  {row.title}
+                  {copiedTask === row.task ? t("relayCopied") : t("relayCopy")}
                 </button>
-                {row.list ? (
-                  <span className="ml-1.5 text-[11.5px] text-faint">{row.list}</span>
-                ) : null}
-                <span className="block text-[11.5px] text-soft">{whoSaid(row)}</span>
-                {far ? <span className="block text-[11.5px] text-soft">{far}</span> : null}
-                {row.stale ? (
-                  <span className="block text-[11.5px] text-hue-amber">{t("relayStale")}</span>
-                ) : null}
-                {row.git ? (
-                  <span className="block font-mono text-[11.5px] text-soft">
-                    {gitSaid(row.git)}
-                  </span>
-                ) : null}
-                {row.git?.cut ? (
-                  <span className="block text-[11.5px] text-hue-amber">
-                    {fill("relayCut", stamped(row.git.cut))}
-                  </span>
-                ) : null}
-              </span>
-              <button
-                type="button"
-                onClick={() => void copy(row.task)}
-                title={t("relayCopyTitle")}
-                className={BUTTON}
-              >
-                {copiedTask === row.task ? t("relayCopied") : t("relayCopy")}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => void pass(row)}
+                  title={row.passed ? t("relayShowTitle") : t("relayPassTitle")}
+                  className={BUTTON}
+                >
+                  {row.passed ? t("relayShow") : t("relayPass")}
+                </button>
+              </div>
             </li>
           );
         })}
       </ul>
+
+      {!olderShown && older > 0 ? (
+        <div className="border-t border-hair pt-2">
+          <button
+            type="button"
+            onClick={() => setOlderShown(true)}
+            className="text-[12.5px] text-accent hover:underline"
+          >
+            {perCount("pickupOlder", older)}
+          </button>
+        </div>
+      ) : null}
 
       {handing === "done" || handing === "failed" ? (
         <div role="status" className="flex flex-col gap-1 border-t border-hair pt-2 text-[12.5px]">

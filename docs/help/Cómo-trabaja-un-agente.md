@@ -355,7 +355,10 @@ Al final de la sesión, `workspace_search` con `part_of` ya muestra «Webhook de
   - La fila muestra las primeras líneas de su prueba, con la rama o el PR, así que no hace falta abrirla.
   - Con dos o más ya hechas aparece **Confirmar las N hechas**.
 - **Tu parte enlazada.** Tu tarea compañera dice **espera a «…»** mientras el agente trabaja, y **tu parte de «…»** cuando ya terminó.
-- **Retomar, en la fila de vistas de la barra lateral.** Todas las tareas abiertas en que un agente escribió último, en cualquiera de tus equipos, salen en su propia vista, con un número que se apaga al abrirla. Cada una dice quién escribió, dónde, cuánto avanzó y su siguiente paso.
+- **Retomar, en la fila de vistas de la barra lateral.** Las tareas abiertas que un agente dejó a medias, en cualquiera de tus equipos, salen en su propia vista, con un número que se apaga al abrirla. Cada una dice quién escribió, dónde, cuánto avanzó y su siguiente paso.
+  - A medias quiere decir con pasos hechos, algo pendiente en git o un estado escrito en el último día. Tampoco entra una tarea con todos sus pasos hechos, salvo que git tenga algo pendiente, ni una con partes; sus partes salen solas.
+  - Muestra lo que un agente tocó en las últimas 8 horas; si tiene algo pendiente en git, una tarea se queda hasta 7 días. El resto espera tras **Ver más antiguas**.
+  - **Quitar de Retomar** saca una tarea en todos tus equipos, sin cerrarla, hasta que un agente vuelva a escribir en ella. **Volver a mostrar**, al final de **Ver más antiguas**, la trae de vuelta.
   - **Copiar para otro agente** copia dónde quedó esa tarea, para pegarla en cualquier agente, aunque no tenga Tisty.
   - **Dejar listo para otro equipo** sincroniza al momento, para que otro equipo las vea, y te recuerda revisar git. Tisty nunca lo ejecuta.
   - En un equipo sin agente conectado, **Conectar y continuar** te lleva a Configuración › Agentes.

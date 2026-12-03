@@ -114,7 +114,7 @@ beforeEach(() => {
         if (held) held.status = "dropped";
         return Promise.resolve(held);
       case "relay_card":
-        return Promise.resolve(relayRows);
+        return Promise.resolve({ rows: relayRows, older: 0 });
       case "reopen":
         if (held) held.status = "open";
         return Promise.resolve(held);

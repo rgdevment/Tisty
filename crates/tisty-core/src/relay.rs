@@ -12,6 +12,12 @@ pub mod record;
 pub use handing::{HANDED_AT_MOST, handed};
 
 const LOOKED_BACK: usize = 5_000;
+/// Pick up shows first a task with something left in git that an agent touched in this many days.
+pub const RECENT_DAYS: i64 = 7;
+/// Without git left, a task an agent has not touched in this many hours waits behind «Show older».
+pub const QUIET_HOURS: i64 = 8;
+/// A state an agent left this lately keeps a task with nothing done and nothing in git.
+pub const STATED_LATELY_HOURS: i64 = 24;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Left {
@@ -122,6 +128,80 @@ pub fn open_tasks_left<E: std::borrow::Borrow<Event>>(
         }
     }
     found
+}
+
+/// What Pick up shows of the tasks agents left: recent first, then older, newest first in each.
+/// Recent is what an agent touched in the last 8 hours, or in the last 7 days with git left.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Sifted {
+    pub recent: Vec<Left>,
+    pub older: Vec<Left>,
+    /// Taken out by the person: shown last, after the older ones, to be brought back.
+    pub passed: Vec<Left>,
+}
+
+/// Keeps only work left half done: no task with open parts (they show on their own), none with
+/// every step done and nothing in git, and none with nothing done, nothing in git and no state
+/// said lately. What the person took out since an agent last wrote goes apart, in `passed`.
+/// `pending` tells whether git has something left for that task.
+pub fn sift(
+    state: &State,
+    left: Vec<Left>,
+    now: jiff::Timestamp,
+    pending: impl Fn(&Left) -> bool,
+) -> Sifted {
+    let week = now - jiff::SignedDuration::from_hours(RECENT_DAYS * 24);
+    let lately = now - jiff::SignedDuration::from_hours(QUIET_HOURS);
+    let mut sifted = Sifted::default();
+    for one in left {
+        if !worth(state, &one, now, &pending) {
+            continue;
+        }
+        if passed(state, &one) {
+            sifted.passed.push(one);
+            continue;
+        }
+        match one.at >= lately || (one.at >= week && pending(&one)) {
+            true => sifted.recent.push(one),
+            false => sifted.older.push(one),
+        }
+    }
+    sifted
+}
+
+fn worth(
+    state: &State,
+    left: &Left,
+    now: jiff::Timestamp,
+    pending: impl Fn(&Left) -> bool,
+) -> bool {
+    let Some(task) = state.tasks.get(&left.task) else {
+        return false;
+    };
+    let open_parts = state.parts_of(left.task).any(still_left);
+    if open_parts {
+        return false;
+    }
+    let count = task.step_count();
+    let finished = count.done + count.said;
+    if count.all > 0 && finished >= count.all {
+        return pending(left);
+    }
+    finished > 0 || pending(left) || stated_lately(task, now)
+}
+
+/// Taken out of Pick up by the person while the agent's last write on it was this one or newer.
+pub fn passed(state: &State, left: &Left) -> bool {
+    state
+        .relay_passed
+        .get(&left.task)
+        .is_some_and(|at| *at >= left.at)
+}
+
+fn stated_lately(task: &Task, now: jiff::Timestamp) -> bool {
+    task.stated_at.is_some_and(|at| {
+        now.duration_since(at) <= jiff::SignedDuration::from_hours(STATED_LATELY_HOURS)
+    })
 }
 
 fn still_left(task: &Task) -> bool {

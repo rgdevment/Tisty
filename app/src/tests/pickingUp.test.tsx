@@ -23,7 +23,9 @@ vi.mock("../relaying", async (real) => ({
     core.relayCard();
     return (
       core.queue.shift() ??
-      (core.fails ? Promise.reject(new Error("nope")) : Promise.resolve(core.rows))
+      (core.fails
+        ? Promise.reject(new Error("nope"))
+        : Promise.resolve(Array.isArray(core.rows) ? { rows: core.rows, older: 0 } : core.rows))
     );
   },
 }));
@@ -40,6 +42,9 @@ const row = (at: string, task = at): RelayRow => ({
   next: null,
   stale: false,
   git: null,
+  pending: false,
+  old: false,
+  passed: false,
 });
 
 const OLD = "2026-06-10T08:00:00Z";
@@ -226,9 +231,9 @@ describe("the number waiting in Pick up", () => {
 
     await heard();
     await heard();
-    await act(async () => newer([row(OLD, "1"), row(NEW, "2")]));
+    await act(async () => newer({ rows: [row(OLD, "1"), row(NEW, "2")], older: 0 }));
     expect(result.current).toBe(2);
-    await act(async () => older([]));
+    await act(async () => older({ rows: [], older: 0 }));
 
     expect(result.current).toBe(2);
   });
@@ -241,9 +246,57 @@ describe("the number waiting in Pick up", () => {
 
     unmount();
     await settle();
-    await act(async () => late([row(OLD)]));
+    await act(async () => late({ rows: [row(OLD)], older: 0 }));
 
     expect(result.current).toBe(0);
     expect(bus.heard.size).toBe(0);
+  });
+});
+
+describe("what the sidebar number counts", () => {
+  it("counts the rows of the card and not the older ones waiting behind the button", async () => {
+    core.rows = { rows: [row(OLD, "1"), row(NEW, "2")], older: 7 };
+
+    const { result } = await mount();
+
+    expect(result.current).toBe(2);
+  });
+
+  it("asks for the recent card only", async () => {
+    await mount();
+
+    expect(core.relayCard).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts nothing when the card has no rows", async () => {
+    core.rows = { older: 2 };
+
+    const { result } = await mount();
+
+    expect(result.current).toBe(0);
+  });
+});
+
+describe("looking again on its own", () => {
+  it("reads the card every ten minutes and stops after unmounting", async () => {
+    vi.useFakeTimers();
+    try {
+      const view = renderHook(() => useRelayWaiting(false));
+      await act(async () => {});
+      const first = core.relayCard.mock.calls.length;
+
+      await act(async () => {
+        vi.advanceTimersByTime(10 * 60_000);
+      });
+      expect(core.relayCard.mock.calls.length).toBe(first + 1);
+
+      view.unmount();
+      await act(async () => {
+        vi.advanceTimersByTime(30 * 60_000);
+      });
+      expect(core.relayCard.mock.calls.length).toBe(first + 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
