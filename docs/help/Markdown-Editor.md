@@ -1,79 +1,359 @@
 # The Markdown editor
 
-A document in Tisty is text of yours, kept as a plain `.md` file, that you write here and can read with anything else. Delete Tisty tomorrow and your documents still open in any text editor, on GitHub, or in another notes app.
+A document in Tisty is text of yours.
+It is kept as a plain `.md` file: you write it here and can read it with anything else.
+Delete Tisty tomorrow and your documents still open in any text editor, on GitHub, or in another notes app.
 
 ## Writing where you read
 
-You write on the same page you read, the one Tisty draws. There is no separate editing mode and no block to open: you click and type.
+You write on the same page you read, the one Tisty draws.
+There is no separate editing mode and no block to open.
 
-- **Click wherever you like and type.** The caret lands where you clicked, and the page is drawn again as you write, the same as it reads, prints and is shared. What you write is saved as you go.
-- **The marks stay out of sight.** Bold looks bold and a heading looks like a heading. The Markdown is still underneath, and the **Markdown** view shows it as it is.
-- **If you know Markdown, you can type it too.** The marks you type become what they say: `#` and a space at the start of a line make it a heading, and `[ ]` and a space, a box. On a task's page the `#` stays as text, since every heading there is a section.
-- **The first line is the title.** There is no name to fill in anywhere: whatever you write at the top is what the document is called.
-- **Enter starts a new paragraph, and `Shift` + `Enter` only breaks the line.** In a list, Enter starts another item of the same kind; in a quote, the quote goes on; in code, it breaks the line. A heading holds no line break, so there `Shift` + `Enter` starts a paragraph, as Enter does. Enter on an empty item leaves the list, or goes up a level when it sat inside another; on an empty quote line it leaves the quote. Enter at the start of a block opens a line above it.
-- **`Tab` puts a list item under the one above, and `Shift` + `Tab` takes it back out.** In code, `Tab` indents with two spaces.
-- **`Backspace` at the start of an item** takes its box away first, then its bullet or its number, and the line is left as text. The items under it go up a level and stay a list under that text. At the start of a heading or a quote it takes the `#` or the `>` away, and the line is left as text too; the first line stays the title.
-- **Tick a box with a click**, a sticky note's too. A sticky note is written inside and dragged by its paper, its tape or its pin.
-- **A click on a picture or a diagram opens it large**, to zoom in, move it around and go to the next one. A picture or a file shown on the page, such as a PDF, an audio or a video, is taken away with `Delete` right before it or `Backspace` right after it, or from its right-click: **Delete picture** or **Remove from the page**. One alone on its line takes the line with it. A diagram brings its own bar when the pointer is over it: **Export** and **Open in the diagram window**; a double click also opens it in the [[diagram window|Diagrams]]. Its text is changed in the Markdown view. A widget brings **Show code**, which opens it in its [[window|Widgets]] with the code beside what it draws, and **Open apart**. A formula opens in that same window: one in a block of its own from its **Show code**, and one inside a line with a click. What you write is drawn beside it and saved in its place. **Edit**, on the properties in the panel, opens them the same way.
-- **Code is written as it is.** Inside a code block there are no formats and no spell checker, and `/` is just a slash. Its lines are numbered beside the text rather than in it, so copying takes the code and nothing else. The label in its corner, like «rust» or «yaml», opens the list of languages to choose the colours it is drawn with. Typing `` ``` `` at the start of a line opens a code block that closes itself, and a language's name written on its first line, like `rust`, becomes its language with Enter.
-- **A page break is neither written in nor moved.** `Backspace` at the start of the block after it, or `Delete` at the end of the block before it, takes it away, and the rest stays as it was. What you type right after it starts on a new line under it.
-- **A table, a diagram, a widget, a formula, a collapsible section, a sticky note or a card alone on its line goes whole.** `Backspace` at the start of the block after it, or `Delete` at the end of the block before it, takes it away, and **Undo** brings it back. A code block and a callout keep words of their own, so those keys leave them alone; **Delete block**, on its handle, takes them. Inside a list, `Delete` at the end of an item's line leaves alone a table, a code block, a diagram or a callout that follows inside the item. A picture or a file alone on its line goes with those same keys too.
-- **`Ctrl`/`⌘` + `Z` undoes** and `Ctrl`/`⌘` + `Shift` + `Z`, or `Ctrl`/`⌘` + `Y`, redoes, only in the document in front of you. What you type in a row is undone in one go; a pause or an Enter starts another step. What you wrote in the Markdown view is undone in one go when you come back.
-- **`Ctrl`/`⌘` + `C` and `Ctrl`/`⌘` + `X` copy and cut the words selected**, as the right-click does: another app gets them with their formatting, or as plain words, and pasted into a Tisty document they come out the same, marks and all.
-- **Spaces and blank lines stay as you type them**, several in a row included.
-- **Drag the words selected** to another place on the page: a line shows where they land, and letting go moves them. `Ctrl`/`⌘` + `Z` brings them back.
+**Click wherever you like and type**
+
+1. Click anywhere on the page. The caret lands where you clicked.
+2. Type.
+
+The page is drawn again as you write, the same as it reads, prints and is shared.
+What you write is saved as you go.
+
+**The marks stay out of sight**
+
+Bold looks bold and a heading looks like a heading.
+The Markdown is still underneath. The **Markdown** view shows it as it is.
+
+**If you know Markdown, you can type it too**
+
+The marks you type become what they say:
+
+- `#` and a space at the start of a line make it a heading.
+- `[ ]` and a space make it a box.
+
+On a task's page the `#` stays as text, since every heading there is a section.
+
+**The first line is the title**
+
+There is no name to fill in anywhere.
+Whatever you write at the top is what the document is called.
+
+**Enter and `Shift` + `Enter`**
+
+- Enter starts a new paragraph.
+- `Shift` + `Enter` only breaks the line.
+- In a list, Enter starts another item of the same kind.
+- In a quote, with Enter the quote goes on.
+- In code, Enter breaks the line.
+- A heading holds no line break. There `Shift` + `Enter` starts a paragraph, as Enter does.
+- Enter on an empty item leaves the list. When it sat inside another, it goes up a level.
+- Enter on an empty quote line leaves the quote.
+- Enter at the start of a block opens a line above it.
+
+**`Tab` and `Shift` + `Tab` in a list**
+
+- `Tab` puts a list item under the one above.
+- `Shift` + `Tab` takes it back out.
+- In code, `Tab` indents with two spaces.
+
+**`Backspace` at the start of an item**
+
+1. The first time, it takes its box away.
+2. Then it takes its bullet or its number away, and the line is left as text.
+
+The items under it go up a level and stay a list under that text.
+At the start of a heading or a quote, `Backspace` takes the `#` or the `>` away. The line is left as text too.
+The first line stays the title.
+
+**Tick a box with a click**
+
+A sticky note's too.
+A sticky note is written inside and dragged by its paper, its tape or its pin.
+
+**A click on a picture or a diagram opens it large**
+
+There you can zoom in, move it around and go to the next one.
+
+**To remove a picture or a file from the page**
+
+A file shown on the page is, for example, a PDF, an audio or a video.
+
+- Press `Delete` right before it, or `Backspace` right after it.
+- Or right-click it and choose **Delete picture** or **Remove from the page**.
+
+One alone on its line takes the line with it.
+
+**A diagram**
+
+- When the pointer is over it, it brings its own bar: **Export** and **Open in the diagram window**.
+- A double click also opens it in the [[diagram window|Diagrams]].
+- Its text is changed in the Markdown view.
+
+**A widget**
+
+- **Show code** opens it in its [[window|Widgets]], with the code beside what it draws.
+- It also brings **Open apart**.
+
+**A formula**
+
+It opens in that same window:
+
+- One in a block of its own, from its **Show code**.
+- One inside a line, with a click.
+
+What you write is drawn beside it and saved in its place.
+**Edit**, on the properties in the panel, opens them the same way.
+
+**Code is written as it is**
+
+- Inside a code block there are no formats and no spell checker.
+- `/` is just a slash.
+- Its lines are numbered beside the text, not in it. So copying takes the code and nothing else.
+- The label in its corner, like «rust» or «yaml», opens the list of languages. There you choose the colours it is drawn with.
+
+**To open a code block by typing**
+
+1. Type `` ``` `` at the start of a line. A code block opens that closes itself.
+2. On its first line, write a language's name, like `rust`.
+3. Press Enter. That becomes its language.
+
+**A page break is neither written in nor moved**
+
+- To remove it, press `Backspace` at the start of the block after it, or `Delete` at the end of the block before it. The rest stays as it was.
+- What you type right after it starts on a new line under it.
+
+**A table, a diagram, a widget, a formula, a collapsible section, a sticky note or a card alone on its line goes whole**
+
+- To remove it, press `Backspace` at the start of the block after it, or `Delete` at the end of the block before it.
+- **Undo** brings it back.
+- A picture or a file alone on its line goes with those same keys too.
+
+**A code block and a callout**
+
+They keep words of their own, so those keys leave them alone.
+To remove them, use **Delete block**, on its handle.
+Inside a list, `Delete` at the end of an item's line leaves alone a table, a code block, a diagram or a callout that follows inside the item.
+
+**Undo and redo**
+
+- `Ctrl`/`⌘` + `Z` undoes.
+- `Ctrl`/`⌘` + `Shift` + `Z`, or `Ctrl`/`⌘` + `Y`, redoes.
+- They work only in the document in front of you.
+- What you type in a row is undone in one go. A pause or an Enter starts another step.
+- What you wrote in the Markdown view is undone in one go when you come back.
+
+**Copy and cut**
+
+`Ctrl`/`⌘` + `C` and `Ctrl`/`⌘` + `X` copy and cut the words selected, as the right-click does.
+
+- Another app gets them with their formatting, or as plain words.
+- Pasted into a Tisty document they come out the same, marks and all.
+
+**Spaces and blank lines stay as you type them**
+
+Several in a row included.
+
+**Drag the words selected**
+
+1. Select a few words.
+2. Drag them to another place on the page. A line shows where they land.
+3. Let go. They move there.
+
+`Ctrl`/`⌘` + `Z` brings them back.
 
 ## The format bar
 
-Select a few words and a small bar comes up above them:
+1. Select a few words.
+2. A small bar comes up above them, with:
+   - **Bold**, **italic**, **underline**, **strikethrough**, **code** and **link**.
+   - **Four pens**: yellow, green, blue and pink.
+3. Click a format. It wraps the words selected.
 
-- **Bold**, **italic**, **underline**, **strikethrough**, **code** and **link**.
-- **Four pens**: yellow, green, blue and pink.
+- When the words cross several lines, each line gets its own.
+- Pressed on words that already have it, it takes it away.
+- Inside code the bar does not come up.
 
-A format wraps the words selected, and when they cross several lines, each line gets its own; pressed on words that already have it, it takes it away. **Link** asks for the address in a field, and `Esc` cancels it; on a link already written, `Ctrl`/`⌘` + `K` shows its address to change it, leaving its words alone; an address like `tisty.app` gets its `https://`, and with no words selected, the address stands for its words. A click on a link puts the caret in its words, and `Ctrl`/`⌘` + click opens it. Inside code the bar does not come up.
+**To add a link**
 
-With nothing selected, a format pressed with its shortcut starts at the next key, and what you type already comes out bold or italic. Press it again to step out of it; a space at the end of the words stays outside it too.
+1. Click **Link**.
+2. Type the address in the field that shows. `Esc` cancels it.
 
-`Ctrl`/`⌘` + `B`, `I` and `U` put on bold, italic and underline; `Ctrl`/`⌘` + `Shift` + `X`, strikethrough; `Ctrl`/`⌘` + `Shift` + `C`, code, and `Ctrl`/`⌘` + `K`, a link. Right-click on the page offers the system speller's words for a misspelt one, with **Add “…” to the dictionary**, and **Paste** and **Paste as plain text**; on selected words, also **Cut**, **Copy** and the same formats; with nothing selected, **Insert** and the actions of the block it is on.
+- An address like `tisty.app` gets its `https://`.
+- With no words selected, the address stands for its words.
+- On a link already written, `Ctrl`/`⌘` + `K` shows its address to change it, leaving its words alone.
+- A click on a link puts the caret in its words. `Ctrl`/`⌘` + click opens it.
+
+**With nothing selected**
+
+1. Press a format's shortcut.
+2. The format starts at the next key: what you type already comes out bold or italic.
+3. Press it again to step out of it.
+
+A space at the end of the words stays outside it too.
+
+**The shortcuts**
+
+- `Ctrl`/`⌘` + `B`, `I` and `U`: bold, italic and underline.
+- `Ctrl`/`⌘` + `Shift` + `X`: strikethrough.
+- `Ctrl`/`⌘` + `Shift` + `C`: code.
+- `Ctrl`/`⌘` + `K`: a link.
+
+**Right-click on the page**
+
+- On a misspelt word, it offers the system speller's words, with **Add “…” to the dictionary**.
+- It also offers **Paste** and **Paste as plain text**.
+- On selected words, also: **Cut**, **Copy** and the same formats.
+- With nothing selected: **Insert** and the actions of the block it is on.
 
 ## The `/` menu
 
-Type `/` at the start of a line, on a blank line or after a space, and the menu of what fits comes up; inside a word or in code it is just a slash. `Ctrl`/`⌘` + `/` opens it anywhere, and so does the **+** that waits beside a block. Keep typing to narrow it down, ↑ ↓ to move, Enter to add it, Esc to close it; closed without a choice, the `/` stays written.
+**To open it**
 
-It comes in four groups, with a search on top and the most used blocks as tiles. A row with a list of its own opens it with →.
+1. Type `/` at the start of a line, on a blank line or after a space.
+2. The menu of what fits comes up.
 
-- **Text**: paragraph, headings, quote and **Callout**, with the five callouts, Note, Tip, Important, Warning and Caution, and the Idea sticky note.
+Inside a word or in code, the `/` is just a slash.
+`Ctrl`/`⌘` + `/` opens it anywhere. So does the **+** that waits beside a block.
+
+**To choose**
+
+1. Keep typing to narrow it down.
+2. Move with ↑ ↓.
+3. Press Enter to add it.
+
+Esc closes it. Closed without a choice, the `/` stays written.
+
+**What it holds**
+
+On top it has a search and the most used blocks as tiles.
+A row with a list of its own opens it with →.
+It comes in four groups:
+
+- **Text**: paragraph, headings, quote and **Callout**. **Callout** holds the five callouts: Note, Tip, Important, Warning and Caution, and the Idea sticky note.
 - **Lists**: bullets, numbers and stages.
-- **Insert**: a table, which opens on its first title; **Image or file**; a code block; **Diagram**, with a new diagram, which opens the [[diagram window|Diagrams]], a copy of an existing diagram, or a Mermaid block as text; a formula; a widget; a **collapsible section**, a title that folds what is under it; and a page break. The formula, the widget and the Mermaid block come with a sample already drawn, and what you type next goes on a line under it.
-- **Link**: a new page; **Page or document**, with another document, a new document or a page that already exists, drawn as a card; **Task**; **Step of the task**; and an icon, looked up by what it draws. Type part of a document's name, and Enter takes the first one that shows.
+- **Insert**:
+  - a table, which opens on its first title;
+  - **Image or file**;
+  - a code block;
+  - **Diagram**: a new diagram, which opens the [[diagram window|Diagrams]], a copy of an existing diagram, or a Mermaid block as text;
+  - a formula;
+  - a widget;
+  - a **collapsible section**, a title that folds what is under it;
+  - a page break.
+
+  The formula, the widget and the Mermaid block come with a sample already drawn. What you type next goes on a line under it.
+
+- **Link**:
+  - a new page;
+  - **Page or document**: another document, a new document or a page that already exists, drawn as a card;
+  - **Task**;
+  - **Step of the task**;
+  - an icon, looked up by what it draws.
+
+  Type part of a document's name, and Enter takes the first one that shows.
 
 ## Moving blocks
 
-- **The handle.** With the pointer beside a block, a handle shows to its left. Drag it to take the block somewhere else; a heading takes its whole section with it. Near the top or the bottom edge, the page scrolls by itself. On a sheet too narrow to leave a margin, the handle and the **+** do not show; `Ctrl`/`⌘` + `/` and `Alt` + ↑ ↓ (`Ctrl` + `Alt` on a Mac) still work.
-- **Its menu.** A click on the handle offers **Move block up**, **Move block down**, **Duplicate block** and **Delete block**. On a heading, all four act on its whole section, as dragging does: **Delete block** takes everything under it up to the next heading of its level or higher. To remove the heading alone, choose it with `Esc` and press `Delete`.
-- **The keyboard.** `Alt` + ↑ ↓ (`Ctrl` + `Alt` on a Mac) moves the block the caret is in up or down, or the list item it is in.
-- **Choosing whole blocks.** `Esc` chooses the block the caret is in, and `Shift` + ↑ ↓ takes in the ones above or below. Once chosen, `Delete` or `Backspace` removes them, `Alt` + ↑ ↓ (`Ctrl` + `Alt` on a Mac) moves them together and `Ctrl`/`⌘` + `C` or `X` copies or cuts them. `Esc` again, a click or any other key lets them go.
+**The handle**
+
+1. Move the pointer beside a block. A handle shows to its left.
+2. Drag it to take the block somewhere else.
+
+- A heading takes its whole section with it.
+- Near the top or the bottom edge, the page scrolls by itself.
+- On a sheet too narrow to leave a margin, the handle and the **+** do not show. `Ctrl`/`⌘` + `/` and `Alt` + ↑ ↓ (`Ctrl` + `Alt` on a Mac) still work.
+
+**Its menu**
+
+Click the handle. It offers **Move block up**, **Move block down**, **Duplicate block** and **Delete block**.
+On a heading, all four act on its whole section, as dragging does.
+**Delete block** takes everything under it, up to the next heading of its level or higher.
+
+To remove the heading alone:
+
+1. Choose it with `Esc`.
+2. Press `Delete`.
+
+**The keyboard**
+
+`Alt` + ↑ ↓ (`Ctrl` + `Alt` on a Mac) moves the block the caret is in up or down, or the list item it is in.
+
+**Choosing whole blocks**
+
+1. `Esc` chooses the block the caret is in.
+2. `Shift` + ↑ ↓ takes in the ones above or below.
+
+Once they are chosen:
+
+- `Delete` or `Backspace` removes them.
+- `Alt` + ↑ ↓ (`Ctrl` + `Alt` on a Mac) moves them together.
+- `Ctrl`/`⌘` + `C` or `X` copies or cuts them.
+
+`Esc` again, a click or any other key lets them go.
 
 ## Rich text and Markdown
 
-A document can be seen two ways, and both write the same file:
+A document can be seen two ways. Both write the same file.
 
 - **Rich text** is the page as drawn, the one that is read, printed and shared. Almost everything is written there.
-- **Markdown** shows the text as it is kept, with every mark in view: the `**`, the `#`, the `>`, a table's rules. It is there for changes that run across blocks, for writing a diagram as text, and for changing the letters of inline code or a tag, which on the page are one whole piece the caret does not go into.
+- **Markdown** shows the text as it is kept, with every mark in view: the `**`, the `#`, the `>`, a table's rules.
 
-The **⋯** to the right of the title switches between them, and so does `Ctrl`/`⌘` + `E`; it scrolls away with the text. With **Sheets** on, or in an Agents document, it is in the bar at the top. On a task, **Show Markdown** in its column does the same, and **Show rich text** goes back.
+The Markdown view is there for:
 
-In the Markdown view:
+- changes that run across blocks;
+- writing a diagram as text;
+- changing the letters of inline code or a tag. On the page they are one whole piece the caret does not go into.
 
-- **The `/` menu, the shortcuts and the tags** work as they do on the page, except that a block moves with `Alt` + ↑ ↓ on a Mac too, as a line does in a code editor. The bar also holds the kind of line, **Table** and **Diagram**, and the right-click offers **Choose block**, **Duplicate block**, moving it up or down and deleting it.
+**To switch between them**
+
+- Use the **⋯** to the right of the title, or `Ctrl`/`⌘` + `E`.
+- The **⋯** scrolls away with the text.
+- With **Sheets** on, or in an Agents document, it is in the bar at the top.
+- On a task, **Show Markdown** in its column does the same. **Show rich text** goes back.
+
+**In the Markdown view**
+
+- **The `/` menu, the shortcuts and the tags** work as they do on the page. The difference: a block moves with `Alt` + ↑ ↓ on a Mac too, as a line does in a code editor.
+- The bar also holds the kind of line, **Table** and **Diagram**.
+- The right-click offers **Choose block**, **Duplicate block**, moving it up or down and deleting it.
 - **An empty item ends a list.** Enter on an empty bullet, number or box leaves the list with a blank line.
 - **Backspace right after a line's mark** (a heading's `#`, a bullet, a quote's `>`) turns the line back into words.
 
 ## While you type
 
-- **Tags are offered after `#`.** The tags you already use come up under the caret, so one tag is never spelled two ways. ↑ ↓ picks one and Tab or Enter writes it; Esc puts the list away, and Enter with none picked still starts a paragraph.
-- **Attach a file** by dragging it onto the page, pasting it (a screenshot on the clipboard works too) or picking **Image or file** in the `/` menu. It lands after the block you drop it on, or after the one the caret is in, on a line of its own, and it is kept inside Tisty with the document, not linked to a place on your disk that breaks when the file moves.
-- **Paste with its formatting.** Text copied from a web page, an email or a word processor keeps its headings, lists, bold, links, tables and coloured words, written in Tisty Markdown: a colour becomes the nearest pen of the palette. A pasted block, like a list or a heading, starts on its own line, and inside a quote it stays in the quote. Plain text keeps its shape too: a table a terminal drew with box lines (`┌ │ ├`) becomes a table, and lines that read like code — from a code editor or a terminal — come in as a code block, unless the caret is already inside one.
+**Tags are offered after `#`**
+
+The tags you already use come up under the caret. So one tag is never spelled two ways.
+
+1. Type `#`.
+2. Pick one with ↑ ↓.
+3. Press Tab or Enter to write it.
+
+Esc puts the list away. Enter with none picked still starts a paragraph.
+
+**Attach a file**
+
+Do one of these:
+
+- Drag it onto the page.
+- Paste it. A screenshot on the clipboard works too.
+- Pick **Image or file** in the `/` menu.
+
+It lands on a line of its own, after the block you drop it on or after the one the caret is in.
+It is kept inside Tisty with the document.
+It is not linked to a place on your disk, which breaks when the file moves.
+
+**Paste with its formatting**
+
+Text copied from a web page, an email or a word processor keeps its headings, lists, bold, links, tables and coloured words.
+It is written in Tisty Markdown. A colour becomes the nearest pen of the palette.
+
+- A pasted block, like a list or a heading, starts on its own line.
+- Inside a quote, it stays in the quote.
+
+**Plain text keeps its shape too**
+
+- A table a terminal drew with box lines (`┌ │ ├`) becomes a table.
+- Lines that read like code, from a code editor or a terminal, come in as a code block.
+- That last one does not happen when the caret is already inside a code block.
 
 | Shortcut | What it does |
 | :-- | :-- |
@@ -90,46 +370,148 @@ In the Markdown view:
 | `Ctrl`/`⌘` + `Shift` + `X` · `Shift` + `C` · `K` | Strikethrough · code · link |
 | `Ctrl`/`⌘` + `Enter` | Page break |
 
-The page follows the window's width up to the document's own, set with **Text width** in its **⋯** menu (**Narrow**, **Normal**, **Wide**, **Full**); the paper look is for Sheets and print. When the window is wide enough, a column opens beside it with what the document is, its tags, its outline and the way to its PDF.
+**The page's width**
+
+The page follows the window's width, up to the document's own width.
+You set that width with **Text width**, in its **⋯** menu: **Narrow**, **Normal**, **Wide** or **Full**.
+The paper look is for Sheets and print.
+When the window is wide enough, a column opens beside it. It shows what the document is, its tags, its outline and the way to its PDF.
 
 ## Tables
 
-A table is written on the page itself:
+A table is written on the page itself.
 
-- **Click a cell** to write in it; Enter or a click outside keeps it, Esc leaves it as it was; Enter on the last row leaves the table for a new line under it, and in a table inside a list or a quote it only closes the cell. Its title is written the same way. The cell shows its words without marks; choose words in it and a bar comes up above the cell that puts bold, italic, underline, strikethrough, code or a pen on the whole cell, or takes it off. A table made from the `/` menu opens this way at once, on its first title.
-- **A row's and a column's `⋯` menu** move it, duplicate or remove a row, insert a column on either side, rename it, and give it a **type**: number, money, percent, date, duration, yes or no, choice, tags, rating, document, web address, email or phone. Money takes its currency, and a column can sum itself up at the foot: sum, average, minimum or maximum for numbers, minimum and maximum for dates, and count for any. **Edit as Markdown** opens it as text in a window of its own, with the table drawn beside it.
-- **Drag a row or a column** by its handle to put it somewhere else, and **New row** under the table adds one at the end.
-- **A typed cell is written as its type asks**: a calendar for a date, where you can also type «next Friday»; the column's own options for a choice, each with its colour; stars for a rating; a click for yes or no; a finder for a document.
-- **Sort and filter from a column's head.** That order and those filters are on screen only and leave the file alone; **Save this order** writes the rows in that order.
-- **A value not written as its type asks**, like «soon» in a date column, keeps what you wrote and shows a wavy line under it.
-- **Tab and Shift + Tab walk a table's cells**, and Tab past the last one starts a new row.
-- **Drag the edge of a table's column** on the page to make it wider or narrower. The width is written as the dashes of its rule, ten pixels each.
-- **`Alt` + ↑ ↓ with a cell open** (`Ctrl` + `Alt` on a Mac) moves its row up or down.
-- **In the Markdown view**, `Alt` + ↑ ↓ moves the row the caret is on and `Alt` + ← → its column (`Ctrl` + `Alt` on a Mac), and the bar's **Table** menu sorts it and gives a column its type.
-- **Rows copied from Excel, Numbers or Google Sheets** — or a CSV — come in as a table when you paste them.
+**Click a cell**
 
-A table wider than the page scrolls sideways, and its PDF and Word copies keep every column. How a type is written in the file is in the guide's [column types](https://markdown.tisty.app/tables#column-types).
+1. Click the cell and write.
+2. Enter or a click outside keeps it. Esc leaves it as it was.
+
+- Enter on the last row leaves the table for a new line under it.
+- In a table inside a list or a quote, Enter only closes the cell.
+- Its title is written the same way.
+- A table made from the `/` menu opens this way at once, on its first title.
+
+The cell shows its words without marks.
+Choose words in it and a bar comes up above the cell. It puts bold, italic, underline, strikethrough, code or a pen on the whole cell, or takes it off.
+
+**A row's and a column's `⋯` menu**
+
+From there you can:
+
+- move it;
+- duplicate or remove a row;
+- insert a column on either side;
+- rename it;
+- give it a **type**: number, money, percent, date, duration, yes or no, choice, tags, rating, document, web address, email or phone;
+- open it with **Edit as Markdown**, as text in a window of its own, with the table drawn beside it.
+
+Money takes its currency.
+A column can sum itself up at the foot:
+
+- for numbers: sum, average, minimum or maximum;
+- for dates: minimum and maximum;
+- for any: count.
+
+**Drag a row or a column**
+
+- Drag it by its handle to put it somewhere else.
+- **New row**, under the table, adds one at the end.
+
+**A typed cell is written as its type asks**
+
+- A date: a calendar. You can also type «next Friday».
+- A choice: the column's own options, each with its colour.
+- A rating: stars.
+- Yes or no: a click.
+- A document: a finder.
+
+**A value not written as its type asks**
+
+For example, «soon» in a date column.
+It keeps what you wrote and shows a wavy line under it.
+
+**Sort and filter from a column's head**
+
+That order and those filters are on screen only and leave the file alone.
+**Save this order** writes the rows in that order.
+
+**With the keyboard**
+
+- Tab and Shift + Tab walk a table's cells. Tab past the last one starts a new row.
+- `Alt` + ↑ ↓ with a cell open (`Ctrl` + `Alt` on a Mac) moves its row up or down.
+
+**Drag the edge of a column**
+
+In the table on the page, drag the edge of a column to make it wider or narrower.
+The width is written as the dashes of its rule, ten pixels each.
+
+**In the Markdown view**
+
+- `Alt` + ↑ ↓ moves the row the caret is on.
+- `Alt` + ← → moves its column.
+- On a Mac, it is `Ctrl` + `Alt`.
+- The bar's **Table** menu sorts it and gives a column its type.
+
+**Rows copied from Excel, Numbers or Google Sheets**
+
+When you paste them, they come in as a table. A CSV does too.
+
+A table wider than the page scrolls sideways.
+Its PDF and Word copies keep every column.
+How a type is written in the file is in the guide's [column types](https://markdown.tisty.app/tables#column-types).
 
 ## What a document can hold
 
-Everything a document holds, from bold and lists to callouts, pens, icons, tables, diagrams, formulas, widgets, code and pages, is plain Markdown with a few short words of Tisty's own, so the file survives without Tisty. How each one is written, with its examples drawn, is in the [Tisty Markdown guide](https://markdown.tisty.app), which is also in Tisty's help; in the Markdown view, `F1` on a mark opens its part. You never need it to write: the `/` menu and the bar write it all for you.
+Everything a document holds is plain Markdown, with a few short words of Tisty's own.
+That goes from bold and lists to callouts, pens, icons, tables, diagrams, formulas, widgets, code and pages.
+So the file survives without Tisty.
 
-A web link on a line of its own is drawn as a card, made from the address itself: the site's name and the words you wrote. Nothing is fetched to draw it. Press **Bring the preview** and Tisty asks that page once for its title, its description and the picture it offers, keeps the answer on this computer so it never asks again, and reads no more of the page than it needs: a page cannot decide how much of your machine it takes.
+You never need to know how it is written: the `/` menu and the bar write it all for you.
+If you want to see it, it is in the [Tisty Markdown guide](https://markdown.tisty.app), with its examples drawn. It is also in Tisty's help.
+In the Markdown view, `F1` on a mark opens its part.
+
+**A web link on a line of its own**
+
+It is drawn as a card, made from the address itself: the site's name and the words you wrote.
+Nothing is fetched to draw it.
+
+1. Press **Bring the preview**.
+2. Tisty asks that page once for its title, its description and the picture it offers.
+3. It keeps the answer on this computer, so it never asks again.
+
+Tisty reads no more of the page than it needs: a page cannot decide how much of your machine it takes.
 
 ## Markup Tisty has no words for
 
-Some Markdown from elsewhere — HTML tags — has no word in Tisty. A document that holds it still opens, edits and saves whole: nothing is cut out. Under that block the page says which part is not in the Tisty language, with **Fix** to change it in one click. The full list is in the Tisty Markdown guide, under [what is outside the language](https://markdown.tisty.app/what-is-outside-the-language).
+Some Markdown from elsewhere has no word in Tisty. These are HTML tags.
+A document that holds it still opens, edits and saves whole. Nothing is cut out.
+
+1. Under that block, the page says which part is not in the Tisty language.
+2. Press **Fix** to change it in one click.
+
+The full list is in the Tisty Markdown guide, under [what is outside the language](https://markdown.tisty.app/what-is-outside-the-language).
 
 ## When a document opens read-only
 
 The bar at the foot of the document says why.
 
-**It is in the archive.** Archiving a document, or the folder it sits in, closes it to writing — from the window and from an agent alike. Bring it back and it writes again.
+**It is in the archive**
 
-**You locked it.** **Lock it**, in the document's menu, closes it to writing, an agent's too; **Unlock it**, in that menu or on the bar at the foot, opens it again.
+Archiving a document, or the folder it sits in, closes it to writing.
+That holds from the window and from an agent alike.
+Bring it back and it writes again.
 
-**A page of it is archived, or the document that holds it is.** See [Pages and PDF](Pages-and-PDF).
+**You locked it**
+
+**Lock it**, in the document's menu, closes it to writing. An agent's too.
+To open it again, use **Unlock it**, in that menu or on the bar at the foot.
+
+**A page of it is archived, or the document that holds it is**
+
+See [Pages and PDF](Pages-and-PDF).
 
 ## Offline, always
 
-Diagrams, formulas, code colouring and widgets are all drawn by code that ships inside Tisty. Nothing is fetched, no font is loaded from anywhere, and it all works with the network unplugged.
+Diagrams, formulas, code colouring and widgets are all drawn by code that ships inside Tisty.
+Nothing is fetched and no font is loaded from anywhere.
+It all works with the network unplugged.
