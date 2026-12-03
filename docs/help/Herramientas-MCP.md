@@ -1,8 +1,19 @@
 # Herramientas MCP
 
-Las herramientas que `tisty mcp` le ofrece a un agente. El agente las elige por su cuenta; esta lista es para que sepas qué puede alcanzar. Todas funcionan solo en este equipo. La puerta viene abierta sola hasta que elijas —en una instalación nueva, y al actualizar si nunca la cerraste—, y mientras la mantengas cerrada desde **Configuración › Agentes › Puerta**, todo se rechaza.
+Estas son las herramientas que `tisty mcp` le ofrece a un agente.
+El agente las elige por su cuenta. Esta lista es para que sepas qué puede alcanzar.
 
-Cada herramienta le dice además a la app donde corre el agente qué hace con tus cosas: si solo lee, si puede escribir encima o quitar algo que ya está, y si hacerla dos veces cambia algo más. Una app puede usarlo para preguntarte antes de las que escriben.
+- Todas funcionan solo en este equipo.
+- La puerta viene abierta hasta que tú elijas. Así pasa en una instalación nueva, y al actualizar si nunca la cerraste.
+- Mientras la mantengas cerrada desde **Configuración › Agentes › Puerta**, todo se rechaza.
+
+Cada herramienta le dice además a la app donde corre el agente qué hace con tus cosas:
+
+- si solo lee;
+- si puede escribir encima o quitar algo que ya está;
+- si hacerla dos veces cambia algo más.
+
+Una app puede usarlo para preguntarte antes de las que escriben.
 
 Las reglas detrás están en [[Qué puede hacer un agente|Qué-puede-hacer-un-agente]].
 
@@ -15,7 +26,13 @@ Las reglas detrás están en [[Qué puede hacer un agente|Qué-puede-hacer-un-ag
 | `workspace_read` | Leer una `task` o un `doc` (nunca ambos), con `view`: `content` (por defecto), `card`, `links`, `marks`, `table`, `versions` o `markdown`. En una tarea, `content` trae primero su estado, luego su página (esquema si pasa de 4000 caracteres), pasos (`[~]` si un agente dio por hecho uno tuyo) y notas posteriores al estado (`notes: 0` trae toda la bitácora); `fields` pide un subconjunto de campos. En un documento, `content` lee una sección (`section`), líneas (`from`/`to`) o un tramo (`chars`), devolviendo el esquema si pasa de 12 000 caracteres; **Ideas** llega idea por idea. `view: "card"` da títulos, páginas, enlaces entrantes, señales de orden y parecidos `guessed` (mira [[Parecidos|Red-de-Brainsty#parecidos]]), o el estado, pasos y partes de una tarea; `view: "links"` trae vecinos de un tipo (`cite`, `mention`, `structure`, `tag`, `uses`, `all`); `view: "marks"` trae solo resaltados o negritas; `view: "table"` lee filas, columnas y tipos de una tabla; `view: "markdown"` entrega el documento completo en Markdown estándar para Confluence, Jira, Notion, Linear o GitHub (mira abajo); `view: "versions"` lista sus [versiones anteriores](Documentos#versiones-anteriores) en este equipo y `version` lee una bajo aviso (las versiones `elsewhere` de otro equipo no se leen ni recuperan). Con `print` evita releer si nada cambió |
 | `workspace_guide` | Leer las guías de Tisty de forma progresiva (`kind`: `rules`, `markdown` o `help`). Omite `topic` para traer el índice compacto y luego pide solo el tema necesario (`rules`: `tasks`, `documents`, `tidying`, `ideas`, las recetas `catch-up`, `handoff` y `tidy` que también usan los pedidos listos, o `all`; `markdown` y `help` aceptan `lang`: `en` o `es`) |
 
-Los 36 nombres anteriores de una sola función (como `brain`, `catch_up`, `read`, `propose`, `write_doc`, `edit_doc`, `append_doc`, `flag_doc`, `say_done`, además de `find`, `docs`, `outline_doc`, `lists`, `tags` y `read_doc`) ahora pasan a estas 15 herramientas. Si un agente todavía llama a un nombre anterior, recibe la herramienta y parámetros exactos de reemplazo, y no pasa nada más. Cuando todas las filas de una lista comparten un campo, llega una sola vez junto a las filas. Cómo las usa un agente en una sesión real está en [[Cómo trabaja un agente|Cómo-trabaja-un-agente]].
+**Los nombres anteriores**
+Los 36 nombres anteriores de una sola función ahora pasan a estas 15 herramientas. Por ejemplo: `brain`, `catch_up`, `read`, `propose`, `write_doc`, `edit_doc`, `append_doc`, `flag_doc`, `say_done`, además de `find`, `docs`, `outline_doc`, `lists`, `tags` y `read_doc`.
+
+- Si un agente todavía llama a un nombre anterior, recibe la herramienta y parámetros exactos de reemplazo, y no pasa nada más.
+- Cuando todas las filas de una lista comparten un campo, llega una sola vez junto a las filas.
+
+Cómo las usa un agente en una sesión real está en [[Cómo trabaja un agente|Cómo-trabaja-un-agente]].
 
 ## Tareas
 
@@ -43,27 +60,58 @@ Los 36 nombres anteriores de una sola función (como `brain`, `catch_up`, `read`
 | :-- | :-- |
 | `file_transfer` | Transferir archivos locales entre carpetas permitidas y Tisty (`action`: `attach` copia un archivo de hasta 650 MB en una tarea o documento; `import_doc` trae un archivo Markdown local como documento; `export_doc` saca un documento y sus adjuntos a una carpeta de este equipo) |
 
-Al traer un archivo Markdown se copia lo que su texto señala, pero solo lo que está en la carpeta de ese archivo o más abajo, así que lo que se toma lo limita el archivo que nombraste y no lo que su texto pida. Las respuestas vuelven sin las rutas de tu disco, y un agente nombra lo que tocó por su título y su lista o carpeta, nunca por un identificador.
+- Al traer un archivo Markdown se copia lo que su texto señala, pero solo lo que está en la carpeta de ese archivo o más abajo.
+- Así, lo que se toma lo limita el archivo que nombraste, no lo que su texto pida.
+- Las respuestas vuelven sin las rutas de tu disco.
+- Un agente nombra lo que tocó por su título y su lista o carpeta, nunca por un identificador.
 
 ## El Diario
 
-Tu [Diario](Documentos#diario) queda fuera de todas las herramientas hasta que lo abres a los agentes desde el propio Diario: `workspace_search`, `workspace_catch_up` y los documentos que se ofrecen con `@` lo dejan fuera, y una herramienta que recibe una de sus páginas responde como ante un documento que no existe. Abierto, las herramientas de lectura lo leen y `doc_edit` (`mode: "append"`) agrega al final de hoy; toda herramienta que cambiaría, movería, marcaría o archivaría lo que escribiste ahí se rechaza, y ninguna puede empezar un diario. Sus versiones anteriores no se leen nunca, ni con el Diario abierto.
+Tu [Diario](Documentos#diario) queda fuera de todas las herramientas hasta que lo abres a los agentes desde el propio Diario.
+
+**Mientras está cerrado**
+
+- `workspace_search`, `workspace_catch_up` y los documentos que se ofrecen con `@` lo dejan fuera.
+- Una herramienta que recibe una de sus páginas responde como ante un documento que no existe.
+
+**Abierto**
+
+- Las herramientas de lectura lo leen.
+- `doc_edit` (`mode: "append"`) agrega al final de hoy.
+- Toda herramienta que cambiaría, movería, marcaría o archivaría lo que escribiste ahí se rechaza.
+- Ninguna puede empezar un diario.
+
+Sus versiones anteriores no se leen nunca, ni con el Diario abierto.
 
 ## La carpeta Agentes
 
-Los documentos de la carpeta [[Agentes|Carpeta-AGENTS]] son las reglas, skills y memorias de tus agentes. Por MCP la carpeta se llama `AGENTS`, en cualquier idioma. Un agente los lee como cualquier documento, con `workspace_search`, `workspace_read` y `file_transfer` (`action: "export_doc"`), pero no los cambia por su cuenta:
+Los documentos de la carpeta [[Agentes|Carpeta-AGENTS]] son las reglas, skills y memorias de tus agentes.
+Por MCP la carpeta se llama `AGENTS`, en cualquier idioma.
+Un agente los lee como cualquier documento, con `workspace_search`, `workspace_read` y `file_transfer` (`action: "export_doc"`). Pero no los cambia por su cuenta:
 
-- **`doc_edit` (`rewrite`, `patch` y `append`)** sobre uno de ellos no lo escribe: guarda el cambio aparte, como una propuesta, y la respuesta lo dice. Tú la apruebas o la descartas en su ficha ([[Una propuesta de tu agente|Carpeta-AGENTS#una-propuesta-de-tu-agente]]). Sobre una memoria, ni eso: se rechaza.
+- **`doc_edit` (`rewrite`, `patch` y `append`)** sobre uno de ellos no lo escribe.
+  - Guarda el cambio aparte, como una propuesta, y la respuesta lo dice.
+  - Tú la apruebas o la descartas en su ficha ([[Una propuesta de tu agente|Carpeta-AGENTS#una-propuesta-de-tu-agente]]).
+  - Sobre una memoria, ni eso: se rechaza.
 - **`workspace_read`** de un documento con una propuesta trae `proposal`, con `approved: false`, para que el agente sepa que lo que lee no es lo que llega a tus agentes.
-- **Toda otra herramienta que los nombre se rechaza**, sin tocar nada: `doc_create` dentro de `AGENTS`, `doc_edit` (`compact`, `restore`), `doc_edit_table`, `doc_organize` (incluido `create_folder` dentro de `AGENTS` o con ese nombre), `doc_annotate` (`archive`, `unarchive`, `flag`, `summarize`) y `file_transfer` (`attach`, `import_doc`). Vale igual cuando el documento llega por `doc`, `docs`, `parent`, `page_of`, `translation_of`, `after`, `before`, `order`, `instead` o `folder`.
+- **Toda otra herramienta que los nombre se rechaza**, sin tocar nada. Son estas: `doc_create` dentro de `AGENTS`, `doc_edit` (`compact`, `restore`), `doc_edit_table`, `doc_organize` (incluido `create_folder` dentro de `AGENTS` o con ese nombre), `doc_annotate` (`archive`, `unarchive`, `flag`, `summarize`) y `file_transfer` (`attach`, `import_doc`). Vale igual cuando el documento llega por `doc`, `docs`, `parent`, `page_of`, `translation_of`, `after`, `before`, `order`, `instead` o `folder`.
 - **La línea `agent:`**, la que dice a qué archivo va una regla, no la pone ni la cambia ningún agente, en ningún documento de ninguna carpeta.
-- **Un documento de otro de tus equipos** el agente lo lee como datos: la respuesta de `workspace_read` trae `of_computer`, de qué equipo es, y `read_as`, que le dice que no es una regla suya para este equipo, y no puede proponer sobre él. Sobre los documentos de este equipo propone como siempre. No hay ninguna herramienta nueva.
+- **Un documento de otro de tus equipos** el agente lo lee como datos.
+  - La respuesta de `workspace_read` trae `of_computer`, de qué equipo es.
+  - También trae `read_as`, que le dice que no es una regla suya para este equipo.
+  - No puede proponer sobre él. Sobre los documentos de este equipo propone como siempre.
+  - No hay ninguna herramienta nueva.
 
 El rechazo le dice qué puede hacer en su lugar: proponer el cambio o contarte qué cambiaría.
 
 ## Versiones anteriores de un documento
 
-Un agente ve y recupera las mismas [versiones anteriores](Documentos#versiones-anteriores) que tú, con dos herramientas que ya usa, y solo las que guarda este equipo, porque las versiones no se sincronizan. Vaciarlas no tiene herramienta: eso es tuyo. Le pediste, por ejemplo, «vuelve “Paseos de Rina” a como estaba antes de tu cambio de esta mañana»; esto es lo que hace.
+Un agente ve y recupera las mismas [versiones anteriores](Documentos#versiones-anteriores) que tú, con dos herramientas que ya usa.
+
+- Solo ve las que guarda este equipo, porque las versiones no se sincronizan.
+- Vaciarlas no tiene herramienta: eso es tuyo.
+
+Por ejemplo, le pediste «vuelve “Paseos de Rina” a como estaba antes de tu cambio de esta mañana». Esto es lo que hace.
 
 **1. Lista las versiones,** con `workspace_read` y `view: "versions"`:
 
@@ -97,7 +145,10 @@ La respuesta trae la más nueva primero, cuántas guarda este equipo y su plazo 
 }
 ```
 
-`written` es cuándo se escribió ese texto y `until`, hasta cuándo lo dijo el documento. `version` es el comienzo de su huella, que basta para nombrarla. Con el id de una tarea lista las versiones de su página. Llegan de a 40, y `next` dice desde dónde pedir las más viejas con `cursor`.
+- `written` es cuándo se escribió ese texto, y `until`, hasta cuándo lo dijo el documento.
+- `version` es el comienzo de su huella, que basta para nombrarla.
+- Con el id de una tarea, lista las versiones de su página.
+- Llegan de a 40. `next` dice desde dónde pedir las más viejas con `cursor`.
 
 **2. Lee la que busca,** con `workspace_read` y `version`:
 
@@ -105,7 +156,9 @@ La respuesta trae la más nueva primero, cuántas guarda este equipo y su plazo 
 { "doc": "k7w2pq9d-0003", "version": "7d21e8b0c9aa" }
 ```
 
-Vuelve su texto bajo un aviso, para que no la confunda con lo que el documento dice ahora: «This is a past version of "Paseos de Rina" …, not what it says now». No trae `print`, así que no sirve para escribir encima con `doc_edit`. Una versión larga se lee por partes, como cualquier documento.
+- Vuelve su texto bajo un aviso, para que no la confunda con lo que el documento dice ahora: «This is a past version of "Paseos de Rina" …, not what it says now».
+- No trae `print`, así que no sirve para escribir encima con `doc_edit`.
+- Una versión larga se lee por partes, como cualquier documento.
 
 **3. Vuelve a ella,** con `doc_edit` (`mode: "restore"`) y `version`:
 
@@ -113,7 +166,10 @@ Vuelve su texto bajo un aviso, para que no la confunda con lo que el documento d
 { "doc": "k7w2pq9d-0003", "mode": "restore", "version": "7d21e8b0c9aa" }
 ```
 
-El documento vuelve a decir lo de esa versión, por encima de todo lo escrito después, sin pedir `even_if_more`, porque la versión se nombró a propósito. Lo que reemplaza queda guardado, la respuesta lo cuenta en `went_back_to`, y `doc_edit` (`mode: "restore"`) sin `version` deshace la vuelta.
+- El documento vuelve a decir lo de esa versión, por encima de todo lo escrito después.
+- No pide `even_if_more`, porque la versión se nombró a propósito.
+- Lo que reemplaza queda guardado, y la respuesta lo cuenta en `went_back_to`.
+- `doc_edit` (`mode: "restore"`) sin `version` deshace la vuelta.
 
 **Una versión que guarda otro equipo** sale en la lista con `elsewhere` y el nombre de ese equipo:
 
@@ -128,15 +184,21 @@ El documento vuelve a decir lo de esa versión, por encima de todo lo escrito de
 }
 ```
 
-Leerla o volver a ella se rechaza sin cambiar nada: «that version … was written over on Portátil de Mario, not on this machine». El agente te dice en qué equipo está, para que la abras allá.
+Leerla o volver a ella se rechaza sin cambiar nada: «that version … was written over on Portátil de Mario, not on this machine».
+El agente te dice en qué equipo está, para que la abras allá.
 
 ## Llevar un documento a otra herramienta
 
-Si tu agente también llega a Confluence, Jira, Notion, Linear o GitHub, puede leer un documento de Tisty con `workspace_read` (`view: "markdown"`) y entregárselo: el Markdown estándar le sirve a casi todas, y sus propias herramientas lo convierten a su formato.
+Tu agente puede llegar también a Confluence, Jira, Notion, Linear o GitHub.
 
-No todo hace el viaje, y Tisty lo dice en cada respuesta, para que el agente te avise antes de publicar:
+1. Lee un documento de Tisty con `workspace_read` (`view: "markdown"`).
+2. Se lo entrega a esa herramienta. El Markdown estándar le sirve a casi todas, y sus propias herramientas lo convierten a su formato.
 
-- **Los archivos adjuntos** se quedan en Tisty. `file_transfer` (`action: "export_doc"`) escribe el documento con ellos en una carpeta, y desde ahí la otra herramienta puede subirlos. Nunca los deja dentro de la carpeta de un agente, como `~/.claude` o la que nombra `CLAUDE_CONFIG_DIR`, aunque esté en Documentos: esa carpeta solo la escribe [[Agentes|Carpeta-AGENTS]].
+No todo hace el viaje. Tisty lo dice en cada respuesta, para que el agente te avise antes de publicar:
+
+- **Los archivos adjuntos** se quedan en Tisty.
+  - `file_transfer` (`action: "export_doc"`) escribe el documento con ellos en una carpeta, y desde ahí la otra herramienta puede subirlos.
+  - Nunca los deja dentro de la carpeta de un agente, como `~/.claude` o la que nombra `CLAUDE_CONFIG_DIR`, aunque esté en Documentos. Esa carpeta solo la escribe [[Agentes|Carpeta-AGENTS]].
 - **Los diagramas** quedan como código Mermaid: GitHub, GitLab y Notion los dibujan; Confluence y Jira los muestran como código, salvo con una macro de Mermaid.
 - **Los enlaces a otros documentos y tareas** quedan como texto.
 - **Las páginas** van por separado: cada una se lee por su cuenta.
@@ -146,11 +208,21 @@ No todo hace el viaje, y Tisty lo dice en cada respuesta, para que el agente te 
 
 ## Ordenar lo que creció
 
-Un agente actualiza lo que existe en vez de acumular páginas nuevas. Cuando un documento creció por sesiones (una página por revisión, planes de trabajo ya terminado, copias), puede compactarlo: lee todas las páginas, lleva lo que vale la pena a donde corresponde, marca con su motivo las páginas que salen y reescribe el documento de una vez, con lo que vale hoy primero, las decisiones con su fecha y una historia de qué se movió adónde. Nunca afirma como hecho lo que solo pudo leer en un texto viejo: eso queda con su fecha y marcado como sin confirmar.
+Un agente actualiza lo que existe en vez de acumular páginas nuevas.
+A veces un documento creció por sesiones: una página por revisión, planes de trabajo ya terminado, copias. Entonces puede compactarlo:
+
+1. Lee todas las páginas.
+2. Lleva lo que vale la pena a donde corresponde.
+3. Marca con su motivo las páginas que salen.
+4. Reescribe el documento de una vez: lo que vale hoy primero, las decisiones con su fecha y una historia de qué se movió adónde.
+
+Nunca afirma como hecho lo que solo pudo leer en un texto viejo. Eso queda con su fecha y marcado como sin confirmar.
 
 Tú decides sobre cada compactación:
 
-- La ventana muestra **Compactado por … el …** en el documento, con **Deshacer** y **Conservar**. Deshacer deja el documento exactamente como estaba; también puedes pedirle al agente que lo restaure.
+- La ventana muestra **Compactado por … el …** en el documento, con **Deshacer** y **Conservar**.
+- Deshacer deja el documento exactamente como estaba. También puedes pedirle al agente que lo restaure.
 - Hasta que lo conserves o lo deshagas, el agente no escribe nada más en ese documento, salvo una compactación más para corregir la suya.
 - Un documento que empezaste tú solo se compacta si lo pides en la conversación.
-- Las páginas y copias que marcó siguen donde están, con su motivo, hasta que las borres, las archives o les quites la marca. Borrar o quitar la marca se hace una por una, o para todas las de un grupo con un clic.
+- Las páginas y copias que marcó siguen donde están, con su motivo, hasta que las borres, las archives o les quites la marca.
+- Borrar o quitar la marca se hace una por una, o para todas las de un grupo con un clic.

@@ -1,8 +1,19 @@
 # MCP tools reference
 
-The tools `tisty mcp` offers an agent. The agent picks them on its own; this list is so you know what it can reach. Every tool works on this machine only. The door comes open on its own until you choose — on a new install, and on an update if you never closed it — and while you keep it closed from **Settings › Agents › Door**, everything is refused.
+These are the tools `tisty mcp` offers an agent.
+The agent picks them on its own. This list is so you know what it can reach.
 
-Each tool also tells the app the agent runs in what it does to your things: whether it only reads, whether it can write over or take away something already there, and whether doing it twice changes anything more. An app can use this to ask you before the ones that write.
+- Every tool works on this machine only.
+- The door comes open on its own until you choose. That happens on a new install, and on an update if you never closed it.
+- While you keep it closed from **Settings › Agents › Door**, everything is refused.
+
+Each tool also tells the app the agent runs in what it does to your things:
+
+- whether it only reads;
+- whether it can write over or take away something already there;
+- whether doing it twice changes anything more.
+
+An app can use this to ask you before the ones that write.
 
 See [[What an agent may do|MCP-Permissions]] for the rules behind them.
 
@@ -15,7 +26,13 @@ See [[What an agent may do|MCP-Permissions]] for the rules behind them.
 | `workspace_read` | Read one `task` or one `doc` (never both), with `view`: `content` (default), `card`, `links`, `marks`, `table`, `versions`, or `markdown`. On a task, `content` returns its state first, then its page (outlined past 4,000 characters), steps (`[~]` when an agent vouched for your step), and notes after the state (`notes: 0` for the whole log); `fields` picks a subset of keys. On a document, `content` reads a section (`section`), lines (`from`/`to`), or a chunk (`chars`), returning an outline past 12,000 characters; **Ideas** comes idea by idea. `view: "card"` gives headings, pages, backlinks, tidy signs and `guessed` alike pairs (see [[Alike|Brainsty-Network#alike]]) — or a task's state, steps and parts; `view: "links"` returns neighbours of one kind (`cite`, `mention`, `structure`, `tag`, `uses`, `all`); `view: "marks"` returns only highlighted or bold passages; `view: "table"` reads a Markdown table's rows, columns and types; `view: "markdown"` gives the document whole in standard Markdown for Confluence, Jira, Notion, Linear or GitHub (see below); `view: "versions"` lists its [earlier versions](Documents#earlier-versions) on this computer, and `version` reads one under a notice (`elsewhere` versions on another computer are neither read nor restored). Pass `print` to skip unchanged reads |
 | `workspace_guide` | Read Tisty's own guides progressively (`kind`: `rules`, `markdown`, or `help`). Omit `topic` for the compact index, then ask only for the topic needed (`rules`: `tasks`, `documents`, `tidying`, `ideas`, the recipes `catch-up`, `handoff` and `tidy` that the ready-made requests also use, or `all`; `markdown` and `help` take `lang`: `en` or `es`) |
 
-All 36 earlier single-purpose tool names (such as `brain`, `catch_up`, `read`, `propose`, `write_doc`, `edit_doc`, `append_doc`, `flag_doc`, `say_done`, plus `find`, `docs`, `outline_doc`, `lists`, `tags`, `read_doc`) now map cleanly onto these 15 tools. An agent that still calls an older name is told the exact replacement tool and parameters, and nothing else happens. When every row of a list in an answer shares a field, it comes once, beside the rows. How an agent uses them in a real session is in [[How an agent works|How-an-Agent-Works]].
+**The earlier names**
+All 36 earlier single-purpose tool names now map cleanly onto these 15 tools. For example: `brain`, `catch_up`, `read`, `propose`, `write_doc`, `edit_doc`, `append_doc`, `flag_doc`, `say_done`, plus `find`, `docs`, `outline_doc`, `lists`, `tags`, `read_doc`.
+
+- An agent that still calls an older name is told the exact replacement tool and parameters, and nothing else happens.
+- When every row of a list in an answer shares a field, it comes once, beside the rows.
+
+How an agent uses them in a real session is in [[How an agent works|How-an-Agent-Works]].
 
 ## Tasks
 
@@ -43,27 +60,58 @@ All 36 earlier single-purpose tool names (such as `brain`, `catch_up`, `read`, `
 | :-- | :-- |
 | `file_transfer` | Transfer local files between permitted folders and Tisty (`action`: `attach` copies a file up to 650 MB into a task or document; `import_doc` brings a local Markdown file in as a document; `export_doc` writes a document and its attachments out to a folder on this machine) |
 
-Bringing a Markdown file in copies what its text points at, but only what sits in that file's own folder or below it, so what is taken is bounded by the file you named rather than by what its text asks for. Answers come back without the paths of your disk, and an agent names what it touched by its title and its list or folder, never by an id.
+- Bringing a Markdown file in copies what its text points at, but only what sits in that file's own folder or below it.
+- So what is taken is bounded by the file you named, not by what its text asks for.
+- Answers come back without the paths of your disk.
+- An agent names what it touched by its title and its list or folder, never by an id.
 
 ## The Diary
 
-Your [Diary](Documents#diary) is outside every tool until you open it to agents from the Diary itself: `workspace_search`, `workspace_catch_up` and the documents offered for `@` leave it out, and a tool given one of its pages answers as for a document that does not exist. Open, the reading tools read it and `doc_edit` (`mode: "append"`) adds to the end of today; every tool that would change, move, mark or put away what you wrote there is refused, and none can start a diary. Its earlier versions are never read, not even with the Diary open.
+Your [Diary](Documents#diary) is outside every tool until you open it to agents from the Diary itself.
+
+**While it is closed**
+
+- `workspace_search`, `workspace_catch_up` and the documents offered for `@` leave it out.
+- A tool given one of its pages answers as for a document that does not exist.
+
+**Open**
+
+- The reading tools read it.
+- `doc_edit` (`mode: "append"`) adds to the end of today.
+- Every tool that would change, move, mark or put away what you wrote there is refused.
+- None can start a diary.
+
+Its earlier versions are never read, not even with the Diary open.
 
 ## The Agents folder
 
-The documents in the [[Agents|AGENTS-Folder]] folder are your agents' rules, skills and memories. Through MCP the folder is called `AGENTS`, in any language. An agent reads them like any document, with `workspace_search`, `workspace_read` and `file_transfer` (`action: "export_doc"`), but does not change them on its own:
+The documents in the [[Agents|AGENTS-Folder]] folder are your agents' rules, skills and memories.
+Through MCP the folder is called `AGENTS`, in any language.
+An agent reads them like any document, with `workspace_search`, `workspace_read` and `file_transfer` (`action: "export_doc"`). But it does not change them on its own:
 
-- **`doc_edit` (`rewrite`, `patch` and `append`)** on one of them does not write it: it keeps the change apart, as a proposal, and the answer says so. You approve or discard it on its card ([[A proposal from your agent|AGENTS-Folder#a-proposal-from-your-agent]]). On a memory, not even that: it is refused.
+- **`doc_edit` (`rewrite`, `patch` and `append`)** on one of them does not write it.
+  - It keeps the change apart, as a proposal, and the answer says so.
+  - You approve or discard it on its card ([[A proposal from your agent|AGENTS-Folder#a-proposal-from-your-agent]]).
+  - On a memory, not even that: it is refused.
 - **`workspace_read`** of a document with a proposal brings `proposal`, with `approved: false`, so the agent knows what it reads is not what reaches your agents.
-- **Every other tool that names them is refused**, touching nothing: `doc_create` inside `AGENTS`, `doc_edit` (`compact`, `restore`), `doc_edit_table`, `doc_organize` (including `create_folder` inside `AGENTS` or named `AGENTS`), `doc_annotate` (`archive`, `unarchive`, `flag`, `summarize`), and `file_transfer` (`attach`, `import_doc`). It holds the same when the document comes through `doc`, `docs`, `parent`, `page_of`, `translation_of`, `after`, `before`, `order`, `instead`, or `folder`.
+- **Every other tool that names them is refused**, touching nothing. These are the ones: `doc_create` inside `AGENTS`, `doc_edit` (`compact`, `restore`), `doc_edit_table`, `doc_organize` (including `create_folder` inside `AGENTS` or named `AGENTS`), `doc_annotate` (`archive`, `unarchive`, `flag`, `summarize`), and `file_transfer` (`attach`, `import_doc`). It holds the same when the document comes through `doc`, `docs`, `parent`, `page_of`, `translation_of`, `after`, `before`, `order`, `instead`, or `folder`.
 - **The `agent:` line**, the one that says which file a rule goes to, is never set or changed by an agent, in any document of any folder.
-- **A document of another of your computers** the agent reads as data: the `workspace_read` answer carries `of_computer`, which computer it belongs to, and `read_as`, which tells it that it is not a rule of its own for this computer, and it cannot propose on it. On this computer's documents it proposes as always. There is no new tool.
+- **A document of another of your computers** the agent reads as data.
+  - The `workspace_read` answer carries `of_computer`, which computer it belongs to.
+  - It also carries `read_as`, which tells it that it is not a rule of its own for this computer.
+  - It cannot propose on it. On this computer's documents it proposes as always.
+  - There is no new tool.
 
 The refusal tells it what it can do instead: propose the change or tell you what it would change.
 
 ## A document's earlier versions
 
-An agent sees and goes back to the same [earlier versions](Documents#earlier-versions) you do, through two tools it already uses, and only those this computer keeps, since versions are not synced. Emptying them has no tool: that is yours. Say you asked «put "Rina's walks" back the way it was before your change this morning»; this is what it does.
+An agent sees and goes back to the same [earlier versions](Documents#earlier-versions) you do, through two tools it already uses.
+
+- It sees only those this computer keeps, since versions are not synced.
+- Emptying them has no tool: that is yours.
+
+Say you asked «put "Rina's walks" back the way it was before your change this morning». This is what it does.
 
 **1. It lists the versions,** with `workspace_read` and `view: "versions"`:
 
@@ -97,7 +145,10 @@ The answer brings the newest first, how many this computer keeps and its limit i
 }
 ```
 
-`written` is when that text was written and `until`, how long the document said it. `version` is the start of its print, enough to name it. A task's id lists its page's versions. They come 40 at a time, and `next` says where to ask for older ones with `cursor`.
+- `written` is when that text was written, and `until`, how long the document said it.
+- `version` is the start of its print, enough to name it.
+- A task's id lists its page's versions.
+- They come 40 at a time. `next` says where to ask for older ones with `cursor`.
 
 **2. It reads the one it wants,** with `workspace_read` and `version`:
 
@@ -105,7 +156,9 @@ The answer brings the newest first, how many this computer keeps and its limit i
 { "doc": "k7w2pq9d-0003", "version": "7d21e8b0c9aa" }
 ```
 
-Its text comes back under a notice, so it is not taken for what the document says now: «This is a past version of "Rina's walks" …, not what it says now». It carries no `print`, so it cannot be used to write over with `doc_edit`. A long version reads in parts, like any document.
+- Its text comes back under a notice, so it is not taken for what the document says now: «This is a past version of "Rina's walks" …, not what it says now».
+- It carries no `print`, so it cannot be used to write over with `doc_edit`.
+- A long version reads in parts, like any document.
 
 **3. It goes back to it,** with `doc_edit` (`mode: "restore"`) and `version`:
 
@@ -113,7 +166,10 @@ Its text comes back under a notice, so it is not taken for what the document say
 { "doc": "k7w2pq9d-0003", "mode": "restore", "version": "7d21e8b0c9aa" }
 ```
 
-The document goes back to saying what that version said, over everything written since, without asking for `even_if_more`, because the version was named on purpose. What it replaces is kept, the answer tells it in `went_back_to`, and `doc_edit` (`mode: "restore"`) without `version` undoes the go-back.
+- The document goes back to saying what that version said, over everything written since.
+- It does not ask for `even_if_more`, because the version was named on purpose.
+- What it replaces is kept, and the answer tells it in `went_back_to`.
+- `doc_edit` (`mode: "restore"`) without `version` undoes the go-back.
 
 **A version another computer keeps** comes in the list with `elsewhere` and that computer's name:
 
@@ -128,15 +184,21 @@ The document goes back to saying what that version said, over everything written
 }
 ```
 
-Reading it or going back to it is refused and changes nothing: «that version … was written over on Mario's laptop, not on this machine». The agent tells you which computer has it, so you open it there.
+Reading it or going back to it is refused and changes nothing: «that version … was written over on Mario's laptop, not on this machine».
+The agent tells you which computer has it, so you open it there.
 
 ## Taking a document to another tool
 
-If your agent also reaches Confluence, Jira, Notion, Linear or GitHub, it can read a Tisty document with `workspace_read` (`view: "markdown"`) and hand it over: standard Markdown suits almost all of them, and their own tools turn it into their format.
+Your agent may also reach Confluence, Jira, Notion, Linear or GitHub.
 
-Not everything makes the journey, and Tisty says so in each answer, so the agent tells you before it publishes:
+1. It reads a Tisty document with `workspace_read` (`view: "markdown"`).
+2. It hands it over to that tool. Standard Markdown suits almost all of them, and their own tools turn it into their format.
 
-- **Attached files** stay in Tisty. `file_transfer` (`action: "export_doc"`) writes the document out with them into a folder, and from there the other tool can upload them. It never leaves them inside an agent's folder, such as `~/.claude` or the one `CLAUDE_CONFIG_DIR` names, even when it sits in Documents: only [[Agents|AGENTS-Folder]] writes there.
+Not everything makes the journey. Tisty says so in each answer, so the agent tells you before it publishes:
+
+- **Attached files** stay in Tisty.
+  - `file_transfer` (`action: "export_doc"`) writes the document out with them into a folder, and from there the other tool can upload them.
+  - It never leaves them inside an agent's folder, such as `~/.claude` or the one `CLAUDE_CONFIG_DIR` names, even when it sits in Documents. Only [[Agents|AGENTS-Folder]] writes there.
 - **Diagrams** stay as Mermaid code: GitHub, GitLab and Notion draw them; Confluence and Jira show them as code unless a Mermaid macro is used.
 - **Links to other documents and tasks** become plain words.
 - **Pages** come apart: each one is read on its own.
@@ -146,11 +208,21 @@ Not everything makes the journey, and Tisty says so in each answer, so the agent
 
 ## Tidying what grew
 
-An agent updates what exists instead of piling up new pages. When a document grew by sessions — a page per review, plans of finished work, copies — it can compact it: it reads every page, moves what is worth keeping to where it belongs, marks the pages that leave with their reason, and writes the document again in one go, with what holds today first, the decisions with their dates and a history of what moved where. It never states as fact what it could only read in old text; that stays dated and marked unconfirmed.
+An agent updates what exists instead of piling up new pages.
+Sometimes a document grew by sessions: a page per review, plans of finished work, copies. Then it can compact it:
+
+1. It reads every page.
+2. It moves what is worth keeping to where it belongs.
+3. It marks the pages that leave with their reason.
+4. It writes the document again in one go: what holds today first, the decisions with their dates and a history of what moved where.
+
+It never states as fact what it could only read in old text. That stays dated and marked unconfirmed.
 
 You stay in charge of a compaction:
 
-- The window shows **Compacted by … on …** on the document, with **Undo** and **Keep**. Undo puts the document back exactly as it was; you can also ask the agent to restore it.
+- The window shows **Compacted by … on …** on the document, with **Undo** and **Keep**.
+- Undo puts the document back exactly as it was. You can also ask the agent to restore it.
 - Until you keep or undo it, the agent writes nothing else in that document, except one more compaction to correct its own.
 - A document you began is compacted only when you ask for it in the conversation.
-- Pages and copies it marked stay where they are, with the reason, until you delete them, put them away or take the mark off. Deleting or taking the mark off works one by one, or for all of a set in one click.
+- Pages and copies it marked stay where they are, with the reason, until you delete them, put them away or take the mark off.
+- Deleting or taking the mark off works one by one, or for all of a set in one click.

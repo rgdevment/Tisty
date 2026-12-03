@@ -1,32 +1,64 @@
 # How an agent works
 
-What tired me most about working with agents was not explaining the problem: it was reminding them, answer after answer, to tick what they did and note what they ruled out. Instructions alone were not enough. So now Tisty asks the agent when it forgets, gives it a cheap way to leave the task up to date, links what it names and serves it everything you keep as an index it can walk without reading it whole.
+What tired me most about working with agents was not explaining the problem.
+It was reminding them, answer after answer, to tick what they did and note what they ruled out.
+Instructions alone were not enough. So now Tisty:
 
-This page follows a real agent session, step by step, with the calls it makes and an excerpt of what Tisty answers. Connecting one is in [[Agents and MCP|Agents-and-MCP]]; every tool, in [[Tools reference|MCP-Tools]]; what it may and may not do, in [[What an agent may do|MCP-Permissions]].
+- asks the agent when it forgets;
+- gives it a cheap way to leave the task up to date;
+- links what it names;
+- serves it everything you keep as an index it can walk without reading it whole.
+
+This page follows a real agent session, step by step.
+You will see the calls it makes and an excerpt of what Tisty answers.
+
+- Connecting one is in [[Agents and MCP|Agents-and-MCP]].
+- Every tool, in [[Tools reference|MCP-Tools]].
+- What it may and may not do, in [[What an agent may do|MCP-Permissions]].
 
 ## What changed with Brainsty
 
-- **It finds and walks with a single tool, `workspace_search`.** It finds tasks and documents by their words, with the archive beside the rest; lists folders and taxonomy; and shows a whole project grouped as blocked, under way, waiting for you and not started.
-- **It reads with a single tool, `workspace_read`.** A task or a document, whole or in parts, its card and neighbours, a table, only what is highlighted, or an earlier version; and if nothing changed since its last read, only that.
-- **It leaves the task up to date in one call.** `task_edit_steps` (`action: "tick"`) ticks the steps and writes the task's state, a «State» section of its page that is replaced whole each time. When it picks the task up, `workspace_read` brings that state first.
-- **Tisty asks it when it forgets.** In its answers, to any agent; and with the hooks, when it starts, when each turn ends, after a push or a merge, and before it leaves something outside.
+- **It finds and walks with a single tool, `workspace_search`.**
+  - It finds tasks and documents by their words, with the archive beside the rest.
+  - It lists folders and taxonomy.
+  - It shows a whole project grouped as blocked, under way, waiting for you and not started.
+- **It reads with a single tool, `workspace_read`.**
+  - A task or a document, whole or in parts, its card and neighbours, a table, only what is highlighted, or an earlier version.
+  - If nothing changed since its last read, only that.
+- **It leaves the task up to date in one call.**
+  - `task_edit_steps` (`action: "tick"`) ticks the steps and writes the task's state.
+  - The state is a «State» section of its page, replaced whole each time.
+  - When it picks the task up, `workspace_read` brings that state first.
+- **Tisty asks it when it forgets.**
+  - In its answers, to any agent.
+  - With the hooks, when it starts, when each turn ends, after a push or a merge, and before it leaves something outside.
 - **What it names gets linked.** A task or a document named by its id or by its exact title between quotes becomes a link when saved, just as if you had made it.
-- **It knows what to do when you say it in your own words.** With Tisty's skills on, “Save this idea” or “Leave this ready for the next agent” is enough. For the second, `tisty-handoff` tells it to leave the task up to date with `task_edit_steps` and a `task_note`. When a session starts, the hook hands it the open tasks, and Tisty's own instructions tell it to start with `workspace_catch_up`. [[Hooks and skills|Hooks-and-Skills]] tells it.
+- **It knows what to do when you say it in your own words.**
+  - With Tisty's skills on, “Save this idea” or “Leave this ready for the next agent” is enough.
+  - For the second, `tisty-handoff` tells it to leave the task up to date with `task_edit_steps` and a `task_note`.
+  - When a session starts, the hook hands it the open tasks. Tisty's own instructions tell it to start with `workspace_catch_up`.
+  - [[Hooks and skills|Hooks-and-Skills]] tells it.
 
 ## Before you start
 
 In **Settings › Agents**:
 
 1. On the **Connected** tab, **Connect** puts Tisty in the agent's settings. See [[Agents and MCP|Agents-and-MCP]].
-2. That same **Connect** brings the hooks (in Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop or OpenCode) and Tisty's skills, with one yes. **Choose by parts** lets you leave one out. From its next session, the agent uses them.
+2. That same **Connect** brings the hooks and Tisty's skills, with one yes.
+   - The hooks come in Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop or OpenCode.
+   - **Choose by parts** lets you leave one out.
+   - From its next session, the agent uses them.
 3. On an agent you connected before, its hooks are turned on with the **Hooks** switch, when you open its row. Above the tabs, **Hooks and skills for your agents** does it for all of them at once.
-4. On the **Door** tab, two switches, on from the start:
+4. On the **Door** tab, there are two switches, on from the start:
    - **Ask it to keep its task up to date**: the question in the answers.
    - **Remind it when a turn starts and ends**: Tisty's hooks, without taking them out of the file.
 
 ## A session, step by step
 
-Mario works with Claude Code on the task «Payments through the new gateway», in the **Work** list, which has four parts. Today it is «Confirmation webhook»'s turn, not started yet, and the «Refunds» part was left blocked waiting on the provider.
+Mario works with Claude Code on the task «Payments through the new gateway», in the **Work** list. It has four parts.
+
+- Today it is «Confirmation webhook»'s turn, not started yet.
+- The «Refunds» part was left blocked, waiting on the provider.
 
 ### 1. It starts knowing where things stand
 
@@ -39,7 +71,9 @@ With the hooks, when a session starts the agent gets, without having to ask:
 
 So another agent, or another account, picks up where the last one stopped, even if its turn was cut.
 
-Commits another computer has not pushed do not show. With **Relay between your computers** on in both, they do: in a project you sent, the agent is also told how git was left on the other computer and whether this one has its last commit. How to turn it on is in [[Agents and MCP|Agents-and-MCP]].
+Commits another computer has not pushed do not show.
+With **Relay between your computers** on in both, they do: in a project you sent, the agent is also told how git was left on the other computer and whether this one has its last commit.
+How to turn it on is in [[Agents and MCP|Agents-and-MCP]].
 
 This is how tomorrow's session starts, after the work this page tells:
 
@@ -51,7 +85,15 @@ Open tasks last written by any agent on any computer, newest first:
 Pressing for the person: 1 today, 28 late."
 ```
 
-Without hooks, or to see everything, the agent calls `workspace_catch_up`: the lists, the folders, the most used tags, what is pressing and `last`, the task it was on, with how far it got: its stage, its steps and the first line of its state. The start with hooks says the same in words. (The stage and state, here and in the start with hooks above, came after this session, and take the shape the code gives them.)
+**Without hooks, or to see everything**
+The agent calls `workspace_catch_up`. It brings:
+
+- the lists, the folders and the most used tags;
+- what is pressing;
+- `last`, the task it was on, with how far it got: its stage, its steps and the first line of its state.
+
+The start with hooks says the same in words.
+(The stage and state, here and in the start with hooks above, came after this session, and take the shape the code gives them.)
 
 ```json
 { "last": { "title": "Refunds", "list": "Work", "at": "2026-11-18 22:50",
@@ -62,7 +104,11 @@ Without hooks, or to see everything, the agent calls `workspace_catch_up`: the l
 
 ### 2. It searches with `workspace_search`
 
-`workspace_search` with a few words searches the open tasks, the archive and the documents at once. First what holds the words in its title, and a title saying exactly those words ahead of the rest; then what moved more recently. Each one comes with the line that says them: here the task matched in one of its steps.
+`workspace_search` with a few words searches the open tasks, the archive and the documents at once.
+
+- First comes what holds the words in its title, and a title saying exactly those words goes ahead of the rest.
+- Then, what moved more recently.
+- Each one comes with the line that says them. Here the task matched in one of its steps.
 
 ```json
 > workspace_search {"query": "webhook signature"}
@@ -70,11 +116,13 @@ Without hooks, or to see everything, the agent calls `workspace_catch_up`: the l
   "docs": [ { "title": "Payments: decisions", "line": "The signature is checked before the body is read." } ] }
 ```
 
-When nothing holds every word, it brings what holds the most and says so (`every_word: false`), instead of bringing nothing. `workspace_search` with nothing shows your lists, folders and tags with their counts.
+When nothing holds every word, it brings what holds the most and says so (`every_word: false`), instead of bringing nothing.
+`workspace_search` with nothing shows your lists, folders and tags with their counts.
 
 ### 3. It looks at the whole project
 
-With `part_of`, `workspace_search` groups a task's open parts by how they are going. A part whose state starts with «Blocked:» counts as blocked.
+With `part_of`, `workspace_search` groups a task's open parts by how they are going.
+A part whose state starts with «Blocked:» counts as blocked.
 
 ```json
 > workspace_search {"part_of": "…Payments through the new gateway…"}
@@ -87,7 +135,9 @@ With `part_of`, `workspace_search` groups a task's open parts by how they are go
 
 ### 4. It reads the task, and of the document only what matters
 
-`workspace_read` brings a task with its state first. A task that has none yet comes with one built from it:
+**The task**
+`workspace_read` brings a task with its state first.
+A task that has none yet comes with one built from it:
 
 ```json
 > workspace_read {"task": "…Confirmation webhook…"}
@@ -95,7 +145,12 @@ With `part_of`, `workspace_search` groups a task's open parts by how they are go
   "steps": [ { "text": "Check the signature", "done": false }, { "text": "Retries", "done": false }, … ] }
 ```
 
-A document's card says what it holds and where, without reading it: its sections with their lines, who mentions it and, in a decisions section, the ones in force first and the struck one last, marked as replaced.
+**A document's card**
+It says what the document holds and where, without reading it:
+
+- its sections with their lines;
+- who mentions it;
+- in a decisions section, the ones in force first and the struck one last, marked as replaced.
 
 ```json
 > workspace_read {"doc": "…Payments: decisions…", "view": "card"}
@@ -107,7 +162,9 @@ A document's card says what it holds and where, without reading it: its sections
   "outline": [ { "title": "Decisions", "line": 3, "to": 8 }, { "title": "Out of scope", "line": 10, "to": 14 } ] }
 ```
 
-A document's or a task's card also brings what Tisty thinks is alike, apart, under `guessed`: nobody linked it, so the agent reads both before joining or merging anything.
+**What looks alike**
+A document's or a task's card also brings what Tisty thinks is alike, apart, under `guessed`.
+Nobody linked it. So the agent reads both before joining or merging anything.
 
 ```json
 > workspace_read {"task": "…Ask for a quote on the roof…", "view": "card"}
@@ -115,7 +172,17 @@ A document's or a task's card also brings what Tisty thinks is alike, apart, und
 "Guessed alike by Tisty, linked by no one: \"House repairs\" […] (open) (shares quote, roof)."
 ```
 
-In `shared`, a word alone is one both of them wrote. An `a≈b` pair is a word each side wrote differently, and `method` says which of the three clues tied them: `words`, shared words; `typo`, a typo or a plural, like `impresora≈imrpesora` or `vacuna≈vacunas`, and `dictionary`, a translation from Tisty's Spanish–English dictionary, like `pagar≈pay`. The sentence below says the same in words: «shares», «spelled almost the same:» or «alike by translation:». That way the agent knows «Pay the water bill» and «Pagar la cuenta del agua» are alike by language, not because someone tied them, and reads both before deciding whether they are the same task:
+How to read `shared` and `method`:
+
+- In `shared`, a word alone is one both of them wrote.
+- An `a≈b` pair is a word each side wrote differently.
+- `method` says which of the three clues tied them:
+  - `words`, shared words;
+  - `typo`, a typo or a plural, like `impresora≈imrpesora` or `vacuna≈vacunas`;
+  - `dictionary`, a translation from Tisty's Spanish–English dictionary, like `pagar≈pay`.
+- The sentence below says the same in words: «shares», «spelled almost the same:» or «alike by translation:».
+
+That way the agent knows «Pay the water bill» and «Pagar la cuenta del agua» are alike by language, not because someone tied them. It reads both before deciding whether they are the same task:
 
 ```json
 > workspace_read {"task": "…Pay the water bill…", "view": "card"}
@@ -123,11 +190,34 @@ In `shared`, a word alone is one both of them wrote. An `a≈b` pair is a word e
 "Guessed alike by Tisty, linked by no one: \"Pagar la cuenta del agua\" […] (open) (alike by translation: pagar≈pay, agua≈water)."
 ```
 
-Alike pairs come from prose only: code, HTML, paths, a task's progress notes and the documents in Agents do not count. [[Alike|Brainsty-Network#alike]] tells it.
+Alike pairs come from prose only. Code, HTML, paths, a task's progress notes and the documents in Agents do not count.
+[[Alike|Brainsty-Network#alike]] tells it.
 
-With each section's lines, the agent reads only the one it needs, with the same tool that reads a task: `workspace_read` with `doc` brings the whole document, one section (`section`), some lines (`from`, `to`) or a piece at a time (`chars`). With `view: "marks"`, it brings only what the document highlights or sets in bold, grouped by section: on a 24 KB document, about 2,300 bytes. With `view: "versions"`, in place of the text, it lists its earlier versions on this computer, and `version` reads one, under a notice that it is not what it says now; `doc_edit` (`mode: "restore"`) with that `version` goes back to it. It never empties the history or reads your Diary's versions. [[Earlier versions|Documents#earlier-versions]] and [[MCP tools|MCP-Tools]] tell it.
+**Reading only a part**
+With each section's lines, the agent reads only the one it needs, with the same tool that reads a task.
+`workspace_read` with `doc` brings:
 
-**Reading again costs almost nothing.** Every read comes with a `print`. If the agent reads again with that `print` and nothing changed, Tisty answers only that, with the time of its earlier read. The answer takes this shape (this excerpt does not come from the session above, but from Tisty's code):
+- the whole document;
+- one section (`section`);
+- some lines (`from`, `to`);
+- or a piece at a time (`chars`).
+
+Other views:
+
+- With `view: "marks"`, it brings only what the document highlights or sets in bold, grouped by section. On a 24 KB document, about 2,300 bytes.
+- With `view: "versions"`, in place of the text, it lists its earlier versions on this computer.
+  - `version` reads one, under a notice that it is not what it says now.
+  - `doc_edit` (`mode: "restore"`) with that `version` goes back to it.
+  - It never empties the history or reads your Diary's versions.
+
+[[Earlier versions|Documents#earlier-versions]] and [[MCP tools|MCP-Tools]] tell it.
+
+**Reading again costs almost nothing.**
+
+1. Every read comes with a `print`.
+2. If the agent reads again with that `print` and nothing changed, Tisty answers only that, with the time of its earlier read.
+
+The answer takes this shape (this excerpt does not come from the session above, but from Tisty's code):
 
 ```json
 > workspace_read {"task": "…", "print": "…"}
@@ -135,11 +225,14 @@ With each section's lines, the agent reads only the one it needs, with the same 
 "Nothing on \"Confirmation webhook\" in Work […] changed since you read it, 2026-11-18 22:50: what you hold still stands. Without `print`, `workspace_read` brings it whole again."
 ```
 
-Measured on a store of 5,000 tasks, reading a task again this way costs 336 bytes instead of 4,360, and a whole document 332 instead of 9,321. If something changed, a ticked step or a new line, it brings everything again. A section always comes with its text.
+- Measured on a store of 5,000 tasks, reading a task again this way costs 336 bytes instead of 4,360, and a whole document 332 instead of 9,321.
+- If something changed, a ticked step or a new line, it brings everything again.
+- A section always comes with its text.
 
 ### 5. It ticks and leaves the state in one call
 
-When it finishes a step, the agent ticks it and writes the task's state in the same call: what is done, what is left, the decisions in force and what was ruled out.
+When it finishes a step, the agent ticks it and writes the task's state in the same call.
+The state says what is done, what is left, the decisions in force and what was ruled out.
 
 ```json
 > task_edit_steps {"task": "…", "action": "tick", "steps": ["Check the signature"],
@@ -148,15 +241,23 @@ When it finishes a step, the agent ticks it and writes the task's state in the s
   "said": "Ticked 1 step(s) on \"Confirmation webhook\". 2 still unticked; next: \"Retries\". Left its state on its page, under «State»." }
 ```
 
-The task's page shows the **State** section, between the steps and the notes, with the date and the agent's name. You read it just as it does. Each write replaces it whole, so it never grows.
+The task's page shows the **State** section, between the steps and the notes, with the date and the agent's name.
+You read it just as it does. Each write replaces it whole, so it never grows.
 
-- If you wrote a line of your own under **State**, the agent has to keep it: a state that leaves it out is refused and ticks nothing.
+- If you wrote a line of your own under **State**, the agent has to keep it. A state that leaves it out is refused and ticks nothing.
 - If the steps change or notes arrive afterwards, `workspace_read` says the state is old: «older than 3 later note(s)».
 - The state has room for about 3,000 characters.
 
 ### 6. It notes only what changes something
 
-The journal is for what changes something: a decision, something ruled out or a block. Tisty never asks it to «note your progress»: that is in the state already. When a note undoes an earlier one of the agent's, the new one says so with `replaces`, and the old one stays in the history, dimmed and marked as replaced, and stops coming first.
+The journal is for what changes something: a decision, something ruled out or a block.
+Tisty never asks it to «note your progress». That is in the state already.
+
+When a note undoes an earlier one of the agent's:
+
+1. The new one says so with `replaces`.
+2. The old one stays in the history, dimmed and marked as replaced.
+3. The old one stops coming first.
 
 ### 7. What it names gets linked
 
@@ -167,13 +268,17 @@ The journal is for what changes something: a decision, something ruled out or a 
     { "said": "01M7RJAQKHGE785QFPK3NHK1CV", "task": "…", "title": "Daily reconciliation" } ] } }
 ```
 
-The note ends up with two links, the same you would make with `[[` and a task's. What is doubtful is not linked: it goes back to the agent to decide. A one-word title, like «Car», can sit in a sentence without meaning to name anything:
+The note ends up with two links, the same you would make with `[[` and a task's.
+
+What is doubtful is not linked: it goes back to the agent to decide.
+A one-word title, like «Car», can sit in a sentence without meaning to name anything:
 
 ```json
 { "references": { "maybe": [ { "said": "Car", "could_be": [ { "doc": "…", "title": "Car" } ] } ] } }
 ```
 
-A task id alone in its paragraph, in a document, becomes that task's card. Headings, tables, code and lines that were already there are never touched.
+- A task id alone in its paragraph, in a document, becomes that task's card.
+- Headings, tables, code and lines that were already there are never touched.
 
 ### 8. A picture without words gets a question
 
@@ -182,11 +287,13 @@ A task id alone in its paragraph, in a document, becomes that task's card. Headi
 { "ask": { "said": "What does \"rina-ce960510.jpg\" show? The words in a picture's brackets are all an agent or a screen reader knows of it, and a file's name says nothing: write it between the brackets with `task_note` (`action: \"reword\"`)…" } }
 ```
 
-A file's name does not count as a description. What the agent writes between the brackets is all another agent, or a screen reader, will know of that picture.
+A file's name does not count as a description.
+What the agent writes between the brackets is all another agent, or a screen reader, will know of that picture.
 
 ### 9. If it forgets, Tisty asks
 
-The agent went on with other things: it added to a document and made two folders, without going back to the task. The third answer brings the question:
+The agent went on with other things: it added to a document and made two folders, without going back to the task.
+The third answer brings the question:
 
 ```json
 > doc_organize {"action": "create_folder", "name": "Tests", "folder": "Work"}
@@ -194,7 +301,8 @@ The agent went on with other things: it added to a document and made two folders
   "said": "Is \"Confirmation webhook\" up to date? You wrote 3 other things without writing on it, and 2 of 3 steps are still unticked, the next \"Retries\". Leave it in one `task_edit_steps`…" } }
 ```
 
-It asks once per stretch: after ten minutes without a word on the task, or at the third write elsewhere. It asks again only after the agent writes on that task.
+- It asks once per stretch: after ten minutes without a word on the task, or at the third write elsewhere.
+- It asks again only after the agent writes on that task.
 
 ### 10. When the turn ends
 
@@ -205,13 +313,19 @@ With the hooks, when a turn edited files and wrote nothing in Tisty, the turn go
   "reason": "You edited files this turn and wrote nothing in Tisty. If this was work on a Tisty task, leave it in one `task_edit_steps` (`action: \"tick\"` or `\"set_state\"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. If it was not work on a task, end your turn without writing anything." }
 ```
 
-If the agent lets it pass, the hook stays quiet until it calls Tisty again: a turn outside a task costs one extra turn at most.
+If the agent lets it pass, the hook stays quiet until it calls Tisty again. A turn outside a task costs one extra turn at most.
 
-It also hands the turn back once when every step of its task is ticked and it is not said done, for a `task_resolve` (`outcome: "done"`) with the proof; and after a `git push`, `gh pr create` or `gh pr merge` it asks whether that finished a step or the task: in Claude Code at once, in the others when the turn ends.
+It also hands the turn back in two other cases:
+
+- Once, when every step of its task is ticked and it is not said done. This is for a `task_resolve` (`outcome: "done"`) with the proof.
+- After a `git push`, `gh pr create` or `gh pr merge`, it asks whether that finished a step or the task. In Claude Code at once; in the others, when the turn ends.
 
 ### 11. What only you can do goes in your task
 
-A task is the agent's or yours, never both: mixed, it never ends. So `task_create` asks for `for`, «agent» or «person». When a step of the agent's turns out to be yours, like trying it by hand, publishing or merging, it hands it to your task:
+A task is the agent's or yours, never both. Mixed, it never ends.
+So `task_create` asks for `for`, «agent» or «person».
+
+When a step of the agent's turns out to be yours, like trying it by hand, publishing or merging, it hands it to your task:
 
 ```json
 > task_edit_steps {"task": "…", "action": "remove", "step": "Try the payment on the phone", "to_person": true}
@@ -219,18 +333,24 @@ A task is the agent's or yours, never both: mixed, it never ends. So `task_creat
   "said": "Handed 1 step(s) from \"Confirmation webhook\" to the person, in a new task of theirs, \"Confirmation webhook: your part\", filed as its part: it never holds yours open. 2 left on \"Confirmation webhook\"; call `task_resolve` (`outcome: \"done\"`) when they are done." }
 ```
 
-Each task has one companion of yours, so your tasks stay few. Your part never holds the agent's open, and confirming the agent's leaves yours in place. When it is done, the agent calls `task_resolve` (`outcome: "done"`) with the branch or the pull request and how it checked it, without waiting for the merge, which is yours.
+- Each task has one companion of yours, so your tasks stay few.
+- Your part never holds the agent's open. Confirming the agent's leaves yours in place.
+- When it is done, the agent calls `task_resolve` (`outcome: "done"`) with the branch or the pull request and how it checked it. It does not wait for the merge, which is yours.
 
 At the end of the session, `workspace_search` with `part_of` already shows «Confirmation webhook» **under way**, with 1 of 3 steps and the first line of its state.
 
 ## What you see
 
-- **On the task's page**, the **State** section with the date and the agent, and in the notes the links to «Payments: decisions» and «Daily reconciliation».
+- **On the task's page**, the **State** section with the date and the agent. In the notes, the links to «Payments: decisions» and «Daily reconciliation».
 - **In the document**, «Gateway: integration notes» shows the card of the part the agent cited.
 - **In Linked from**, «Payments: decisions» now names the task.
-- **In the Brainsty network**, the new lines reach the base a few seconds later, and you see them the next time you open the network.
+- **In the Brainsty network**, the new lines reach the base a few seconds later. You see them the next time you open the network.
 - **Nothing closes without you.** When the agent says a task is done, it waits in **To confirm**.
-- **Two sections in each list.** **Yours to do** gathers yours, with its usual checkbox. **The agent does it** gathers the agent's: there you only confirm or keep it open, and the row shows the first lines of its proof, with the branch or pull request, so you need not open it. With two or more ready, **Confirm the N done** appears.
+- **Two sections in each list.**
+  - **Yours to do** gathers yours, with its usual checkbox.
+  - **The agent does it** gathers the agent's. There you only confirm or keep it open.
+  - The row shows the first lines of its proof, with the branch or pull request, so you need not open it.
+  - With two or more ready, **Confirm the N done** appears.
 - **Your part, linked.** Your companion task says **waits on «…»** while the agent works, and **your part of «…»** once it has finished.
 - **Pick up, in the sidebar's row of views.** Every open task an agent wrote in last, on any of your computers, shows in its own view, with a number that goes out when you open it. Each one says who wrote, where, how far it got and its next step.
   - **Copy for another agent** copies where that task stood, to paste in any agent, even one without Tisty.
@@ -239,21 +359,36 @@ At the end of the session, `workspace_search` with `part_of` already shows «Con
 
 ## Moving from the earlier 36-tool surface
 
-All 36 earlier single-purpose tool names map cleanly onto the 15 domain tools (`workspace_*`, `task_*`, `doc_*`, `file_transfer`). An agent that still calls an earlier name is told the exact replacement tool and parameters, and nothing else happens. When every row of a list shares a field, like the list or the task they are parts of, it comes once, in `each`.
+All 36 earlier single-purpose tool names map cleanly onto the 15 domain tools (`workspace_*`, `task_*`, `doc_*`, `file_transfer`).
+
+- An agent that still calls an earlier name is told the exact replacement tool and parameters, and nothing else happens.
+- When every row of a list shares a field, like the list or the task they are parts of, it comes once, in `each`.
 
 ## Good to know
 
-- **Agents without hooks.** Claude Desktop, DeepSeek Harness and the agents that only read Tisty's skills, like Kiro or Roo Code, run no hooks: they get only the question in the answers, and only when they call Tisty. Those that read Tisty's skills are still told by Tisty's own instructions to start with `workspace_catch_up`.
-- **With the Tisty plugin** in Claude Code, the plugin brings the hooks: their row says **The Tisty plugin brings them**. The skills are Tisty's, which writes them there all the same. See [[Hooks and skills|Hooks-and-Skills]].
-- **Work that edits no files**, like planning or researching, is not seen by the end-of-turn hook: there the question in the answers remains.
+- **Agents without hooks.** Claude Desktop, DeepSeek Harness and the agents that only read Tisty's skills, like Kiro or Roo Code, run no hooks.
+  - They get only the question in the answers, and only when they call Tisty.
+  - Those that read Tisty's skills are still told by Tisty's own instructions to start with `workspace_catch_up`.
+- **With the Tisty plugin** in Claude Code, the plugin brings the hooks. Their row says **The Tisty plugin brings them**. The skills are Tisty's, which writes them there all the same. See [[Hooks and skills|Hooks-and-Skills]].
+- **Work that edits no files**, like planning or researching, is not seen by the end-of-turn hook. There the question in the answers remains.
 - **GitHub Copilot** may spend a premium request on the turn that is handed back.
-- **Cursor** also runs Claude Code's hooks; even if both fire, the turn goes back only once. When Devin Desktop runs them, Tisty answers them as Devin's, and the turn goes back only once too.
+- **Cursor** also runs Claude Code's hooks. Even if both fire, the turn goes back only once.
+  When Devin Desktop runs them, Tisty answers them as Devin's, and the turn goes back only once too.
 - **Gemini CLI** runs hooks only in the folders you trusted.
-- **What is hidden stays out.** A task you hid is never named: not in a search, not as a neighbour on a card, not as an alike pair, not at the start of a session. One you dropped reaches it only as decided not to do: a search by its words lists it apart, at most three, with its title, its day and the reason noted, and proposing the same work again is held back unless it sets `again`. Your Diary, while you do not open it to agents, is never named either.
-- **Where you linked it, it reads «a task out of sight».** If a document cites or mentions one of those tasks, the agent reads it with those words in place of the link, with no title or id. If it later rewrites the document, Tisty puts your link back as it was, byte for byte: what is hidden is not lost because the agent did not see it.
+- **What is hidden stays out.**
+  - A task you hid is never named: not in a search, not as a neighbour on a card, not as an alike pair, not at the start of a session.
+  - One you dropped reaches it only as decided not to do. A search by its words lists it apart, at most three, with its title, its day and the reason noted.
+  - Proposing the same work again is held back unless it sets `again`.
+  - Your Diary, while you do not open it to agents, is never named either.
+- **Where you linked it, it reads «a task out of sight».**
+  - If a document cites or mentions one of those tasks, the agent reads it with those words in place of the link, with no title or id.
+  - If it later rewrites the document, Tisty puts your link back as it was, byte for byte. What is hidden is not lost because the agent did not see it.
 - **In the Agents folder it only proposes.** It reads your rules and skills like any document, but a change of its own stays as a proposal until you approve it on the card. [[A proposal from your agent|AGENTS-Folder#a-proposal-from-your-agent]] tells it.
 - **With the door closed**, the tools refuse everything and the hooks stay quiet.
-- **What it costs.** A note has room for 4,000 characters and the state for about 3,000; if the links would push it past that, it stays unlinked instead of being refused. The start with hooks weighs about 2,000 characters.
+- **What it costs.**
+  - A note has room for 4,000 characters and the state for about 3,000.
+  - If the links would push it past that, it stays unlinked instead of being refused.
+  - The start with hooks weighs about 2,000 characters.
 
 ## Where next
 
