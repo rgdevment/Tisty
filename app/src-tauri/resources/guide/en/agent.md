@@ -140,12 +140,12 @@ A few things worth knowing:
 - If the plan runs out halfway through a turn, Yisset opens Codex in the same folder. Codex already gets that task, which agent wrote it, how git stands there and whether its state is older than the last edits.
 - Commits not pushed on another computer do not show, unless that project travels with the relay between your computers, above. Then Codex is told how many.
 
-**Switching agents mid-task.** When an agent runs out of plan halfway, or you move to another account or computer, **Today** shows the **Pick up here** card.
+**Switching agents mid-task.** When an agent runs out of plan halfway, or you move to another account or computer, open **Pick up**, the hourglass in the sidebar's row of views. Its number counts what is new and goes out when you open the view.
 
-- It has up to three open tasks: the last ones your agents wrote in, on any of your computers.
+- It has every open task an agent wrote in last, on any of your computers.
 - Each says who wrote, where, how far it got and its next step.
 - **Copy for another agent** puts where that task stood on your clipboard. You can paste it in any agent, even one without Tisty.
-- **Hand over** syncs at once, so your other computer sees it, and reminds you to check `git status`. Tisty never runs git.
+- **Get it ready for another computer** syncs at once, so your other computer sees it, and reminds you to check `git status`. Tisty never runs git.
 - On a computer with no agent connected yet, **Connect and continue** takes you to **Settings › Agents** to connect one.
 
 All of it, case by case and with the agent's calls, is in [hooks and skills](https://www.tisty.app/docs/hooks-and-skills/).

@@ -140,12 +140,12 @@ Algunas cosas que conviene saber:
 - Si el plan se agota a mitad de un turno, Yisset abre Codex en la misma carpeta. Codex ya recibe esa tarea, qué agente la escribió, cómo está git ahí y si su estado es más viejo que las últimas ediciones.
 - Los commits sin subir de otro equipo no se ven, salvo que ese proyecto viaje con el relevo entre tus equipos, más arriba. Entonces Codex sabe cuántos son.
 
-**Cambiar de agente a mitad de una tarea.** Cuando un agente se queda sin plan a medio camino, o te cambias de cuenta o de equipo, **Hoy** muestra la tarjeta **Continúa aquí**.
+**Cambiar de agente a mitad de una tarea.** Cuando un agente se queda sin plan a medio camino, o te cambias de cuenta o de equipo, abre **Retomar**, el reloj de arena en la fila de vistas de la barra lateral. Su número cuenta lo nuevo y se apaga al abrir la vista.
 
-- Trae hasta tres tareas abiertas: las últimas en que escribieron tus agentes, en cualquiera de tus equipos.
+- Trae todas las tareas abiertas en que un agente escribió último, en cualquiera de tus equipos.
 - Cada una dice quién escribió, dónde, cuánto avanzó y cuál es su siguiente paso.
 - **Copiar para otro agente** deja en tu portapapeles dónde quedó esa tarea. Puedes pegarla en cualquier agente, aunque no tenga Tisty.
-- **Pasar el relevo** sincroniza al momento, para que tu otro equipo la vea, y te recuerda revisar `git status`. Tisty nunca ejecuta git.
+- **Dejar listo para otro equipo** sincroniza al momento, para que tu otro equipo la vea, y te recuerda revisar `git status`. Tisty nunca ejecuta git.
 - En un equipo donde aún no hay un agente conectado, **Conectar y continuar** te lleva a **Configuración › Agentes** para conectar uno.
 
 Todo, caso por caso y con las llamadas del agente, está en [hooks y skills](https://www.tisty.app/es/ayuda/hooks-y-skills/).
