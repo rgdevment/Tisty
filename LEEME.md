@@ -1975,10 +1975,11 @@ ventana* lo cambia cuando quieras.
 | Inglés | en | Completo |
 | Español | es | Completo |
 
-¿Quieres el tuyo ahí?
-[Abre una incidencia](https://github.com/rgdevment/Tisty/issues) y dilo: los
-textos de la ventana viven en un solo archivo, `app/src/locales.ts`, y el resto
-sale de ahí.
+¿Quieres el tuyo ahí? Traduce Tisty: no hace falta programar, solo una copia
+de la carpeta `locales/en` con tu idioma dentro.
+[Traducir Tisty](docs/help/Traducir-Tisty.md), en la ayuda, te lleva paso a
+paso desde el navegador, y [locales/README.md](locales/README.md), en inglés,
+tiene las reglas.
 
 ## Otras herramientas del mismo autor
 

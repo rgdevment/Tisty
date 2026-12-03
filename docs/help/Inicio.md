@@ -99,6 +99,10 @@ Lo que guardas ya estaba unido: un documento cita otro, una tarea nació de un a
 - [[Línea de comandos|Línea-de-comandos]]: se retiró en la 1.31; solo queda lo que usan los agentes: `tisty mcp`, su puerta, `tisty hook` y `tisty run-hook`, para tus hooks propios.
 - [[Preguntas frecuentes|Preguntas-frecuentes]]
 
+## Participa
+
+- [[Traducir Tisty|Traducir-Tisty]]: lleva Tisty a tu idioma editando archivos de texto en el navegador, sin programar.
+
 ---
 
 Tisty es libre y de código abierto bajo la AGPL-3.0. El código, los reportes y las versiones están en el [repositorio principal](https://github.com/rgdevment/Tisty), y su sitio es [www.tisty.app/es](https://www.tisty.app/es/). Quien participe —en reportes o pull requests— sigue el [código de conducta](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md), que está en inglés.

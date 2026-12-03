@@ -166,11 +166,10 @@ peninsular: *presiona* for a button, *agregar*, *archivo*, *computadora*.
 guide inside the app is left out of it until it is next read and signed for a
 release.
 
-**Translations live inside the application.** See
-[Localization](README.md#localization) if you want to help bring Tisty to
-another language. Repository documentation stays in English and Spanish
-(`README.md` and `LEEME.md` only), without adding `README.<lang>.md` files in
-other languages.
+**Repository documentation stays in English and Spanish** (`README.md` and
+`LEEME.md` only), without adding `README.<lang>.md` files in other languages.
+The application itself is translated from plain files, as
+[Translations](#translations) explains.
 
 **Comments default to none.** Write one only for a non-obvious *why* that would
 surprise a future reader: a hidden constraint, a workaround, a subtle
@@ -185,6 +184,50 @@ and anything the core prints leaks into the GUI as garbage.
 was retired: `tisty mcp` and `tisty --version` are all it answers, and every
 other command says so and sends the person to the window. A feature is done
 when the core and the window have it; no command comes back to carry it.
+
+## Translations
+
+You can translate Tisty without writing code, from GitHub's web editor, with
+nothing to install. Every text lives in `locales/`, one folder per language,
+and [locales/README.md](locales/README.md) explains the files and the rules. If
+you have never used git, [Translate Tisty](docs/help/Translate-Tisty.md) walks
+you through it in the browser, step by step.
+
+**Starting a language.** Copy `locales/en/` to `locales/<code>/`: `fr`, `pt`,
+or with a region, such as `es-CL` or `pt-BR`. Write the language's name in its
+`meta.json`, then translate as much as you want:
+
+- Leave the names on the left as they are, and anything in double braces, such
+  as `{{name}}`: Tisty puts a value there. Keep `\n` too.
+- `_one` and `_other` at the end of a name are the forms of a plural; add
+  `_few` or `_many` if your language has them.
+- What you leave out falls back line by line: `es-CL` to `es`, then to `en`.
+- Every file in `en/` must exist in your folder. A regional variant can leave
+  one it does not change as `{}`.
+
+Tisty builds every folder in when it compiles, and Settings › *Look and
+window* lists the language under its name. Nothing else needs to change.
+
+**Checking it.** CI checks the folder on every pull request and says in plain
+words what is missing or extra, with the file and the line. `npm run locales`
+does the same before you push, if you want it, and says how much is
+translated.
+
+**Trying it.** Seeing your language in the window needs the
+[development setup](#development-setup). Once the sidecar is in place,
+`npm ci` at the root and then `npm run tauri dev` inside `app/` open Tisty
+with your files; choose your language in Settings. If you would rather not set
+that up, say so in the pull request and a maintainer tries it for you.
+
+**What stays in English and Spanish.** The help pages in `docs/help` and the
+guide inside the app are in English and Spanish only for now.
+
+**Opening the pull request.** One pull request per language is enough. The
+commit and its title follow [Commits](#commits), as in
+`feat(i18n): translate Tisty into French`. Say what you translated, what you
+left out and whether you tried it in the app. The first time, sign the
+[CLA](#the-cla) with the comment the bot asks for. A native speaker reviewing
+your words is welcome: mention them in the pull request.
 
 ## What stays out of the repository
 

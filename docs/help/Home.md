@@ -99,6 +99,10 @@ What you keep was already joined: a document cites another, a task was born in s
 - [[Command line|Command-Line]] — retired in 1.31; only what agents use remains: `tisty mcp`, their door, `tisty hook` and `tisty run-hook`, for your own hooks.
 - [[FAQ]]
 
+## Take part
+
+- [[Translate Tisty|Translate-Tisty]] — bring Tisty to your language by editing plain files in your browser, with no code.
+
 ---
 
 Tisty is free and open source under the AGPL-3.0. The source, the issues and the releases are in the [main repository](https://github.com/rgdevment/Tisty), and its site is [www.tisty.app](https://www.tisty.app/). Everyone taking part — in issues or pull requests — follows the [Code of Conduct](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md).

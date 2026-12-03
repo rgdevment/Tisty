@@ -1919,9 +1919,11 @@ window* changes it whenever you like.
 | English | en | Complete |
 | Spanish | es | Complete |
 
-Want yours in there? [Open an issue](https://github.com/rgdevment/Tisty/issues)
-and say so — the window's strings live in one file, `app/src/locales.ts`, and
-the rest follows from it.
+Want yours in there? Translate Tisty: you need no code, only a copy of the
+`locales/en` folder with your language in it.
+[Translate Tisty](docs/help/Translate-Tisty.md), in the help, walks you through
+it in the browser, step by step, and [locales/README.md](locales/README.md)
+has the rules.
 
 ## Other Tools by the Same Author
 

@@ -42,6 +42,9 @@
 - [[Command line|Command-Line]]
 - [[FAQ]]
 
+**Take part**
+- [[Translate Tisty|Translate-Tisty]]
+
 </details>
 
 <details open>
@@ -85,5 +88,8 @@
 - [[Privacidad]]
 - [[Línea de comandos|Línea-de-comandos]]
 - [[Preguntas frecuentes|Preguntas-frecuentes]]
+
+**Participa**
+- [[Traducir Tisty|Traducir-Tisty]]
 
 </details>
