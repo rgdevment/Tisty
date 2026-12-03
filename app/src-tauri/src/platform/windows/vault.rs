@@ -1,24 +1,44 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use tisty_carrier::{Hitch, Secrets};
 
+use crate::platform::{Current, Vault};
+use crate::reaching::Shelf;
+
+impl Vault for Current {
+    fn secrets(&self, shelf: Shelf, scope: &str) -> Result<Arc<dyn Secrets>, Hitch> {
+        let home = match shelf {
+            Shelf::Tokens => home(),
+            Shelf::Seed => seed_home(),
+        }
+        .ok_or_else(|| Hitch::Broke("Windows named no local folder for this person".into()))?;
+        Ok(Arc::new(Sealed::under(&home, scope)))
+    }
+
+    fn emptied(&self) {
+        if let Some(sealed) = home() {
+            let _ = std::fs::remove_dir_all(sealed);
+        }
+    }
+}
+
 /// A Store install writes here inside its own package and the installer's uninstaller removes it, so a token leaves with the app.
-pub fn home() -> Option<PathBuf> {
+fn home() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA").map(|local| PathBuf::from(local).join("Tisty").join("secrets"))
 }
 
-#[cfg(not(test))]
-pub fn seed_home() -> Option<PathBuf> {
+fn seed_home() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA")
         .map(|local| PathBuf::from(local).join("Tisty").join("identity"))
 }
 
-pub struct Sealed {
+struct Sealed {
     at: PathBuf,
 }
 
 impl Sealed {
-    pub fn under(home: &Path, scope: &str) -> Self {
+    fn under(home: &Path, scope: &str) -> Self {
         Self {
             at: home.join(plain(scope)),
         }
@@ -131,5 +151,5 @@ mod dpapi {
 }
 
 #[cfg(test)]
-#[path = "sealed_test.rs"]
+#[path = "vault_test.rs"]
 mod tests;

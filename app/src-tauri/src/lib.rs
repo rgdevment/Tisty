@@ -33,8 +33,6 @@ mod quick_keys;
 mod reaching;
 mod refusing;
 mod report;
-#[cfg(windows)]
-mod sealed;
 mod sealing;
 mod session;
 mod shop;

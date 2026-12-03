@@ -9,3 +9,4 @@ mod pictures;
 mod shop;
 mod spelling;
 mod updates;
+mod vault;
