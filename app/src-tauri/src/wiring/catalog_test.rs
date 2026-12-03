@@ -40,6 +40,7 @@ fn only_its_program_says_an_assistant_is_still_here() {
         open: true,
         packaged: false,
         mount: String::new(),
+        copilot: None,
     };
     let cursor = all().into_iter().find(|it| it.id == "cursor").unwrap();
     let left = tmp.path().join(".cursor").join("mcp.json");
@@ -70,6 +71,7 @@ fn antigravity_is_found_by_its_agy_program_as_well_as_by_its_own_name() {
             open: true,
             packaged: false,
             mount: String::new(),
+            copilot: None,
         };
         let antigravity = all().into_iter().find(|it| it.id == "antigravity").unwrap();
 
@@ -107,6 +109,7 @@ fn a_store_package_still_here_says_so_by_its_own_folder() {
         open: true,
         packaged: false,
         mount: String::new(),
+        copilot: None,
     };
     let claude = all()
         .into_iter()
@@ -134,6 +137,7 @@ fn a_file_another_program_reads_still_matters_while_that_program_is_here() {
         open: true,
         packaged: false,
         mount: String::new(),
+        copilot: None,
     };
     let named = |id: &str| all().into_iter().find(|it| it.id == id).unwrap();
 

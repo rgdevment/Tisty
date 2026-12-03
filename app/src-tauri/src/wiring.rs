@@ -1,5 +1,6 @@
 pub mod agents;
 mod catalog;
+mod copilot_homes;
 mod files;
 mod gemini_extension;
 mod hook_clients;
@@ -30,6 +31,7 @@ use crate::command;
 
 const NAME: &str = "tisty";
 const WSL: &str = "wsl:";
+const COPILOT: &str = "copilot";
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -66,6 +68,8 @@ pub struct Seen {
     pub manual: Manual,
     /// Only the assistants that run hooks have them.
     pub hooks: Option<hooks::Hooks>,
+    /// Another Copilot home that reaches its files through a link, so Tisty leaves it as it is.
+    pub linked: Option<copilot_homes::Linked>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -95,6 +99,7 @@ pub enum Stuck {
     HooksPuzzling(String),
     Unborn(String),
     Cannot(String),
+    Linked(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -238,13 +243,73 @@ fn distro(name: &str) -> Option<Place> {
 }
 
 fn seen_in(place: &Place) -> Vec<Seen> {
-    catalog::all()
+    let place = &Place {
+        copilot: None,
+        ..place.clone()
+    };
+    let all = catalog::all();
+    let mut seen: Vec<Seen> = all
         .iter()
         .filter_map(|client| {
             let found = client.found(place)?;
             told(client, place, Some(found))
         })
+        .collect();
+    if let Some(copilot) = all.iter().find(|client| client.id == COPILOT) {
+        seen.extend(copilot_places(place).iter().filter_map(|other| {
+            let found = copilot.found(other).unwrap_or(Found::Maybe);
+            told(copilot, other, Some(found))
+        }));
+    }
+    seen
+}
+
+fn copilot_told(place: &Place) -> Option<PathBuf> {
+    place
+        .distro
+        .is_none()
+        .then(copilot_homes::here_told)
+        .flatten()
+}
+
+fn copilot_places(place: &Place) -> Vec<Place> {
+    copilot_homes::homes(place, copilot_told(place).as_deref())
+        .into_iter()
+        .map(|home| place.with_copilot(home))
         .collect()
+}
+
+fn copilot_linked(place: &Place) -> Option<copilot_homes::Linked> {
+    place
+        .copilot
+        .as_ref()
+        .and_then(|home| copilot_homes::linked(place, home))
+}
+
+/// The place an agent id names: `copilot@work` is Copilot with its files in `~/.copilot-work`.
+pub(crate) fn agent_place(place: &Place, id: &str) -> Option<(String, Place)> {
+    let Some((client, suffix)) = id.split_once('@') else {
+        return Some((id.to_string(), place.clone()));
+    };
+    if client != COPILOT {
+        return None;
+    }
+    let home = copilot_homes::home_named(place, copilot_told(place).as_deref(), suffix)?;
+    Some((client.to_string(), place.with_copilot(home)))
+}
+
+pub(crate) fn writable(place: &Place) -> Result<(), Stuck> {
+    match (&place.copilot, copilot_linked(place)) {
+        (Some(home), Some(_)) => Err(Stuck::Linked(place.shown(&home.root))),
+        _ => Ok(()),
+    }
+}
+
+fn row_id(client: &Client, place: &Place) -> String {
+    match &place.copilot {
+        Some(home) if client.id == COPILOT => format!("{}@{}", client.id, home.suffix),
+        _ => client.id.clone(),
+    }
 }
 
 fn told(client: &Client, place: &Place, found: Option<Found>) -> Option<Seen> {
@@ -258,14 +323,19 @@ fn told(client: &Client, place: &Place, found: Option<Found>) -> Option<Seen> {
     let leads = points.as_deref().map(|one| leads(place, one));
     let wired = leads == Some(Leads::Here);
     let astray = leads.is_some_and(Leads::astray);
+    let row = row_id(client, place);
     let id = match &place.distro {
-        Some(named) => format!("{WSL}{named}:{}", client.id),
-        None => client.id.clone(),
+        Some(named) => format!("{WSL}{named}:{row}"),
+        None => row,
+    };
+    let also = match &place.copilot {
+        Some(home) => Some(place.shown(&home.root)),
+        None => client.also.clone(),
     };
     Some(Seen {
         id,
         name: client.name.clone(),
-        also: client.also.clone(),
+        also,
         place: place.distro.clone(),
         at: at.display().to_string(),
         wired,
@@ -287,6 +357,7 @@ fn told(client: &Client, place: &Place, found: Option<Found>) -> Option<Seen> {
                 .map(|said| said.replace("{command}", &shown(&place.command))),
         },
         hooks: Hooked::of(&client.id).and_then(|kind| kind.seen(place)),
+        linked: copilot_linked(place),
     })
 }
 
@@ -426,14 +497,35 @@ pub fn hooks_round(readable: &std::collections::BTreeSet<&str>) -> Vec<Refreshed
     let Some(place) = here().filter(|place| reachable(place).is_ok()) else {
         return Vec::new();
     };
-    catalog::all()
-        .into_iter()
+    let all = catalog::all();
+    let mut done: Vec<Refreshed> = all
+        .iter()
         .filter(|client| refreshed_at(client, &place, readable))
         .map(|client| Refreshed {
-            id: client.id,
-            name: client.name,
+            id: client.id.clone(),
+            name: client.name.clone(),
         })
-        .collect()
+        .collect();
+    if let Some(copilot) = all.iter().find(|client| client.id == COPILOT) {
+        done.extend(
+            copilot_places(&place)
+                .iter()
+                .filter(|other| writable(other).is_ok())
+                .filter(|other| refreshed_at(copilot, other, readable))
+                .map(|other| Refreshed {
+                    id: row_id(copilot, other),
+                    name: copilot_named(copilot, other),
+                }),
+        );
+    }
+    done
+}
+
+fn copilot_named(client: &Client, place: &Place) -> String {
+    match &place.copilot {
+        Some(home) => format!("{} · {}", client.name, place.shown(&home.root)),
+        None => client.name.clone(),
+    }
 }
 
 fn refreshed_at(
@@ -666,11 +758,13 @@ fn hooks_repointed(
 }
 
 fn asked(id: &str) -> Result<(Client, Place, PathBuf), Stuck> {
-    let (place, client_id) = match id.strip_prefix(WSL).and_then(|rest| rest.rsplit_once(':')) {
+    let (place, row) = match id.strip_prefix(WSL).and_then(|rest| rest.rsplit_once(':')) {
         Some(_) if alias_off() => return Err(Stuck::AliasOff),
         Some((named, client)) => (distro(named).ok_or(Stuck::NoSuch)?, client),
         None => (here().ok_or(Stuck::NoSuch)?, id),
     };
+    let (client_id, place) = agent_place(&place, row).ok_or(Stuck::NoSuch)?;
+    writable(&place)?;
     let client = catalog::all()
         .into_iter()
         .find(|it| it.id == client_id)

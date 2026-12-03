@@ -69,6 +69,7 @@ fn ground(named: &'static str, os: Os, distro: Option<&str>, command: &str) -> G
             open: true,
             packaged: false,
             mount: String::new(),
+            copilot: None,
         },
     }
 }

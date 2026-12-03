@@ -57,6 +57,7 @@ fn roots_resolve_only_where_they_exist() {
         open: true,
         packaged: false,
         mount: "/mnt/".into(),
+        copilot: None,
     };
     assert_eq!(
         place.resolve("~/.claude.json"),
@@ -109,6 +110,7 @@ fn a_command_in_a_distro_is_reached_where_windows_keeps_it() {
         open: true,
         packaged: false,
         mount: "/mnt/".into(),
+        copilot: None,
     };
 
     assert_eq!(
@@ -161,6 +163,7 @@ fn distro_with_bins_under(root: &Path) -> Place {
         open: true,
         packaged: false,
         mount: "/mnt/".into(),
+        copilot: None,
     }
 }
 
@@ -247,6 +250,7 @@ fn store_copy(bins: Vec<PathBuf>, command: &str) -> Place {
         open: true,
         packaged: true,
         mount: String::new(),
+        copilot: None,
     }
 }
 

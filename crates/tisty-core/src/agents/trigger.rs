@@ -98,12 +98,19 @@ pub fn extension(name: &str) -> Option<&'static str> {
         .flatten()
 }
 
+// `copilot@work` names Copilot with its files in `~/.copilot-work`.
 fn agent_word(word: &str) -> bool {
-    !word.is_empty()
-        && word.len() <= AGENT_AT_MOST
-        && word
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    let plain = |part: &str| {
+        !part.is_empty()
+            && part
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    };
+    let fits = match word.split_once('@') {
+        Some((agent, home)) => plain(agent) && plain(home),
+        None => plain(word),
+    };
+    fits && word.len() <= AGENT_AT_MOST
 }
 
 // A hook half read never runs: every field once and readable, or no trigger at all.

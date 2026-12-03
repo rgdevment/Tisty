@@ -17,6 +17,7 @@ fn place(home: &Path) -> Place {
         open: true,
         packaged: false,
         mount: String::new(),
+        copilot: None,
     }
 }
 
@@ -633,7 +634,13 @@ fn factory_status(here: &Place) -> AgentHook {
         .into_iter()
         .find(|one| one.id == "factory")
         .unwrap();
-    looked(&client, Kind::Factory, here, &GUARD_FIRST).0
+    let asked = Asked {
+        id: client.id.clone(),
+        client,
+        kind: Kind::Factory,
+        place: here.clone(),
+    };
+    looked(&asked, &GUARD_FIRST).0
 }
 
 const GUARD_FIRST: Hook = Hook {
