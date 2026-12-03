@@ -158,6 +158,9 @@ pub(crate) fn skill_made(
     if !WHOM.contains(&level) || !name_fits(name) {
         return Err(Refusal::of("agentSkillName"));
     }
+    if about.trim().is_empty() {
+        return Err(Refusal::of("agentSkillAbout"));
+    }
     let me = session.store.device().clone();
     let computer = here.then_some(&me);
     if taken(session, name, computer) {
