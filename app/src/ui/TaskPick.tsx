@@ -35,21 +35,25 @@ const useFound = (word: string, onError?: (problem: unknown) => void): Task[] | 
 };
 
 export default function TaskPick({
+  except,
   onPick,
   onError,
 }: {
+  except?: string;
   onPick: (task: Task) => void;
   onError?: (problem: unknown) => void;
 }) {
   const [word, setWord] = useState("");
   const found = useFound(word, onError);
-  const rows = (found ?? []).map((task) => ({
-    key: task.id,
-    glyph: task.status === "open" ? "○" : "✓",
-    label: task.title,
-    detail: task.status === "open" ? undefined : t("paletteArchived"),
-    onPick: () => onPick(task),
-  }));
+  const rows = (found ?? [])
+    .filter((task) => task.id !== except)
+    .map((task) => ({
+      key: task.id,
+      glyph: task.status === "open" ? "○" : "✓",
+      label: task.title,
+      detail: task.status === "open" ? undefined : t("paletteArchived"),
+      onPick: () => onPick(task),
+    }));
   const { on, setAt, keyed } = usePicker(rows, word, leftOpen);
   const list = useId();
   const held = useAttended<HTMLInputElement>();
@@ -76,7 +80,7 @@ export default function TaskPick({
         {word.trim() && found === null && (
           <p className="px-2.5 py-1.5 text-faint">{t("opening")}</p>
         )}
-        {word.trim() && found?.length === 0 && (
+        {word.trim() && found !== null && rows.length === 0 && (
           <p className="px-2.5 py-1.5 text-faint">{t("noneHere")}</p>
         )}
         {rows.length > 0 && (

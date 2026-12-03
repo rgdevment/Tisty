@@ -16,6 +16,10 @@ pub fn task_left(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answe
     let id: tisty_core::TaskId = id.parse().map_err(|_| Refusal::of("notATaskId"))?;
     let mut session = held(&session);
     session.reload()?;
+    left_by(&session, id)
+}
+
+pub(crate) fn left_by(session: &Session, id: tisty_core::TaskId) -> Answer<Vec<Left>> {
     let Some(task) = session.state.tasks.get(&id) else {
         return Err(Refusal::of("notATaskId"));
     };
@@ -35,12 +39,7 @@ pub fn task_left(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answe
             _ if one.target.starts_with("tisty:doc/") => {
                 // A reference names the document by its file or by its id, depending on who wrote it.
                 let named = tisty_core::refs::doc_aimed(&one.target).map(|(file, _)| file);
-                let held = named.and_then(|raw| {
-                    raw.parse()
-                        .ok()
-                        .and_then(|id| session.state.docs.get(&id))
-                        .or_else(|| session.state.docs.values().find(|doc| doc.file == raw))
-                });
+                let held = named.and_then(|raw| named_doc(&session.state, raw));
                 let on_paper = held.and_then(|doc| tisty_core::docs::title_of(&docs, &doc.file));
                 Left {
                     kind: "doc",
@@ -51,6 +50,20 @@ pub fn task_left(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answe
                         .or_else(|| one.label.clone()),
                     away: held.is_some_and(|doc| session.state.held_away(doc)),
                     gone: held.is_none() || on_paper.is_none(),
+                    target: one.target,
+                    bytes: None,
+                }
+            }
+            // A task is named by its id, so it reads with the title it has now and opens in place.
+            _ if one.target.starts_with(tisty_markdown::refs::TASK) => {
+                let held = aimed_task(&one.target).and_then(|id| session.state.tasks.get(&id));
+                Left {
+                    kind: "task",
+                    label: held
+                        .map(|task| task.title.clone())
+                        .or_else(|| one.label.clone()),
+                    away: false,
+                    gone: held.is_none(),
                     target: one.target,
                     bytes: None,
                 }
@@ -97,6 +110,119 @@ pub fn task_left(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answe
         })
         .collect();
     Ok(left)
+}
+
+fn aimed_task(target: &str) -> Option<tisty_core::TaskId> {
+    let named = target.strip_prefix(tisty_markdown::refs::TASK)?;
+    named.split('#').next()?.trim().parse().ok()
+}
+
+fn named_doc<'a>(state: &'a tisty_core::State, raw: &str) -> Option<&'a tisty_core::model::Kept> {
+    raw.parse()
+        .ok()
+        .and_then(|id| state.docs.get(&id))
+        .or_else(|| state.docs.values().find(|doc| doc.file == raw))
+}
+
+#[tauri::command]
+pub fn task_refer(
+    session: tauri::State<'_, Mutex<Session>>,
+    id: String,
+    target: String,
+    label: Option<String>,
+) -> Answer<()> {
+    let id: tisty_core::TaskId = id.parse().map_err(|_| Refusal::of("notATaskId"))?;
+    let mut session = held(&session);
+    session.reload()?;
+    referred(&mut session, id, &target, label.as_deref())
+}
+
+pub(crate) fn referred(
+    session: &mut Session,
+    id: tisty_core::TaskId,
+    target: &str,
+    label: Option<&str>,
+) -> Answer<()> {
+    let task = session
+        .state
+        .tasks
+        .get(&id)
+        .ok_or_else(|| Refusal::of("notATaskId"))?;
+    if !task.is_open() {
+        return Err(Refusal::of("taskClosed"));
+    }
+    let target = target.trim();
+    let label = label
+        .map(str::trim)
+        .filter(|one| !one.is_empty())
+        .map(str::to_string);
+    let held_refs = task.references();
+
+    let (target, label, already) = if let Some(raw) = target.strip_prefix(tisty_core::refs::DOC) {
+        let raw = raw.split('#').next().unwrap_or_default().trim();
+        let doc = named_doc(&session.state, raw).ok_or_else(|| Refusal::of("noSuchDoc"))?;
+        let label = label
+            .or_else(|| tisty_core::docs::title_of(&session.paths.docs(), &doc.file))
+            .filter(|one| !one.is_empty());
+        // A document can be named by its id or by its file, so the same one is found either way.
+        let already = held_refs.iter().any(|one| {
+            tisty_core::refs::doc_aimed(&one.target)
+                .and_then(|(file, _)| named_doc(&session.state, file))
+                .is_some_and(|held| held.id == doc.id)
+        });
+        (
+            format!("{}{}", tisty_core::refs::DOC, doc.file),
+            label,
+            already,
+        )
+    } else if target.starts_with(tisty_markdown::refs::TASK) {
+        let other = aimed_task(target).ok_or_else(|| Refusal::of("notATaskId"))?;
+        if other == id {
+            return Err(Refusal::of("referItself"));
+        }
+        let held = session
+            .state
+            .tasks
+            .get(&other)
+            .ok_or_else(|| Refusal::of("notATaskId"))?;
+        let already = held_refs
+            .iter()
+            .any(|one| aimed_task(&one.target) == Some(other));
+        (
+            format!("{}{other}", tisty_markdown::refs::TASK),
+            label.or_else(|| Some(held.title.clone())),
+            already,
+        )
+    } else {
+        let web = url::Url::parse(target).map_err(|_| Refusal::of("referNotALink"))?;
+        if !matches!(web.scheme(), "http" | "https") || web.host_str().is_none() {
+            return Err(Refusal::of("referNotALink"));
+        }
+        let already = held_refs.iter().any(|one| one.target == target);
+        (target.to_string(), label, already)
+    };
+    if already {
+        return Ok(());
+    }
+
+    let reads_back = |body: &str| matches!(tisty_core::refs::extract(body).as_slice(), [one] if one.target == target);
+    let bare = format!("<{target}>");
+    let body = match &label {
+        None if reads_back(&bare) => bare,
+        _ => format!(
+            "[{}](<{target}>)",
+            tisty_markdown::refs::labelled(label.as_deref().unwrap_or(&target))
+        ),
+    };
+    if !reads_back(&body) {
+        return Err(Refusal::of("referNotALink"));
+    }
+    short_enough(&body)?;
+
+    let zone = jiff::tz::TimeZone::system().iana_name().map(str::to_string);
+    let d = tisty_core::event::LogAdd::new(ulid::Ulid::generate(), body).in_zone(zone);
+    session.commit(Op::TaskLog { id, d })?;
+    Ok(())
 }
 
 #[tauri::command(async)]

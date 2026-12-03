@@ -8,10 +8,13 @@ const ipc = vi.hoisted(() => ({
   left: [] as Trace[],
   opened: [] as string[],
   shown: [] as string[],
+  sent: [] as { name: string; args: Record<string, unknown> }[],
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (name: string, args: { path?: string; url?: string }) => {
+    ipc.sent.push({ name, args });
+    if (name === "task_refer") return Promise.resolve();
     if (name === "revealed") {
       ipc.shown.push(args.path ?? "");
       return Promise.resolve();
@@ -36,6 +39,7 @@ beforeEach(() => {
   ipc.left = [];
   ipc.opened = [];
   ipc.shown = [];
+  ipc.sent = [];
 });
 
 describe("what a closed task left behind", () => {
@@ -126,5 +130,82 @@ describe("what a closed task left behind", () => {
     await shown([{ kind: "named", target: "CUSLEG-3465" }]);
 
     expect(screen.getByText("CUSLEG-3465")).toBeTruthy();
+  });
+
+  it("opens a task reference in place by its id", async () => {
+    const user = userEvent.setup();
+    const onTask = vi.fn();
+    ipc.left = [{ kind: "task", target: "tisty:task/01T#top", label: "Review the contract" }];
+    render(<Left task="01A" onTask={onTask} />);
+    await screen.findByRole("list");
+
+    await user.click(screen.getByRole("button"));
+
+    expect(onTask).toHaveBeenCalledWith("01T");
+  });
+
+  it("refuses to open a task that is no longer there", async () => {
+    const user = userEvent.setup();
+    const onTask = vi.fn();
+    ipc.left = [{ kind: "task", target: "tisty:task/01T", gone: true }];
+    render(<Left task="01A" onTask={onTask} />);
+    await screen.findByRole("list");
+
+    await user.click(screen.getByRole("button"));
+
+    expect(onTask).not.toHaveBeenCalled();
+  });
+});
+
+describe("adding a reference to a task that is still open", () => {
+  it("shows the heading and the add button even when nothing is referenced yet", async () => {
+    ipc.left = [];
+    render(<Left task="01A" refers heading={<h3>What it left</h3>} />);
+
+    expect(await screen.findByRole("button", { name: /add a reference/i })).toBeTruthy();
+    expect(screen.getByText("What it left")).toBeTruthy();
+    expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("does not offer to add a reference unless it is asked to", async () => {
+    ipc.left = [{ kind: "link", target: "https://gl.example/mr/7" }];
+    render(<Left task="01A" />);
+    await screen.findByRole("list");
+
+    expect(screen.queryByRole("button", { name: /add a reference/i })).toBeNull();
+  });
+
+  it("sends a web link with its title and asks for the list again", async () => {
+    const user = userEvent.setup();
+    ipc.left = [];
+    render(<Left task="01A" refers />);
+    await user.click(await screen.findByRole("button", { name: /add a reference/i }));
+
+    await user.type(screen.getByLabelText(/web address/i), "https://gl.example/mr/7");
+    await user.type(screen.getByPlaceholderText(/title/i), "MR 7");
+    const asked = ipc.sent.filter((one) => one.name === "task_left").length;
+    await user.click(screen.getByRole("button", { name: "Add" }));
+
+    await vi.waitFor(() =>
+      expect(ipc.sent.filter((one) => one.name === "task_left").length).toBeGreaterThan(asked),
+    );
+    expect(ipc.sent.filter((one) => one.name === "task_refer")).toEqual([
+      {
+        name: "task_refer",
+        args: { id: "01A", target: "https://gl.example/mr/7", label: "MR 7" },
+      },
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not send an address that is not a web link", async () => {
+    const user = userEvent.setup();
+    render(<Left task="01A" refers />);
+    await user.click(await screen.findByRole("button", { name: /add a reference/i }));
+
+    await user.type(screen.getByLabelText(/web address/i), "not a link");
+
+    expect(screen.getByRole("button", { name: "Add" }).hasAttribute("disabled")).toBe(true);
+    expect(ipc.sent.filter((one) => one.name === "task_refer")).toEqual([]);
   });
 });

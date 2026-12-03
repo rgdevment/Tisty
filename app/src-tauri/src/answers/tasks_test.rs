@@ -136,3 +136,226 @@ fn a_blank_description_adds_none() {
 
     assert_eq!(task.description, None);
 }
+
+fn paged(session: &mut Session, title: &str) -> tisty_core::TaskId {
+    filing(
+        session,
+        title,
+        None,
+        carried(serde_json::json!({ "described": "la pagina" })),
+    )
+    .unwrap()
+    .id
+}
+
+fn documented(session: &mut Session, body: &str) -> (ulid::Ulid, String) {
+    let device = session.store.device().clone();
+    let made = tisty_core::docs::create(&session.paths.docs(), &device, body).unwrap();
+    let id = ulid::Ulid::generate();
+    let d = tisty_core::event::DocAdd {
+        file: made.id.clone(),
+        order: "a".to_string(),
+        ..Default::default()
+    };
+    session.commit(Op::DocAdd { id, d }).unwrap();
+    (id, made.id)
+}
+
+fn left_of(session: &Session, id: tisty_core::TaskId) -> Vec<serde_json::Value> {
+    serde_json::from_value(serde_json::to_value(left_by(session, id).unwrap()).unwrap()).unwrap()
+}
+
+fn notes_of(session: &Session, id: tisty_core::TaskId) -> usize {
+    session.state.tasks[&id].log.len()
+}
+
+#[test]
+fn a_web_link_is_kept_as_a_journal_note_and_comes_back_as_a_link() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+
+    referred(&mut session, id, "https://gl.example/mr/7", Some("MR 7")).unwrap();
+
+    let left = left_of(&session, id);
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0]["kind"], "link");
+    assert_eq!(left[0]["target"], "https://gl.example/mr/7");
+    assert_eq!(left[0]["label"], "MR 7");
+    assert_eq!(notes_of(&session, id), 1);
+}
+
+#[test]
+fn a_link_without_a_title_is_written_bare() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+
+    referred(&mut session, id, "  https://gl.example/mr/7  ", Some("  ")).unwrap();
+
+    let left = left_of(&session, id);
+    assert_eq!(left[0]["kind"], "link");
+    assert_eq!(left[0]["target"], "https://gl.example/mr/7");
+    assert!(left[0].get("label").is_none());
+}
+
+#[test]
+fn a_link_with_parentheses_reads_back_whole() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+    let wiki = "https://en.wikipedia.org/wiki/Rust_(programming_language)";
+
+    referred(&mut session, id, wiki, Some("Rust [lang]")).unwrap();
+    referred(&mut session, id, "https://gl.example/a_(b)", None).unwrap();
+
+    let left = left_of(&session, id);
+    assert_eq!(left.len(), 2);
+    assert_eq!(left[0]["target"], wiki);
+    assert_eq!(left[1]["target"], "https://gl.example/a_(b)");
+}
+
+#[test]
+fn the_same_link_twice_writes_one_note() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+
+    referred(&mut session, id, "https://gl.example/mr/7", None).unwrap();
+    referred(&mut session, id, "https://gl.example/mr/7", Some("otra")).unwrap();
+
+    assert_eq!(notes_of(&session, id), 1);
+    assert_eq!(left_of(&session, id).len(), 1);
+}
+
+#[test]
+fn a_document_named_by_id_is_written_by_file_and_not_repeated_when_named_by_file() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+    let (doc, file) = documented(&mut session, "# Notas de firma\n\ncuerpo");
+
+    referred(&mut session, id, &format!("tisty:doc/{doc}"), None).unwrap();
+    referred(&mut session, id, &format!("tisty:doc/{file}"), None).unwrap();
+    referred(&mut session, id, &format!("tisty:doc/{doc}"), None).unwrap();
+
+    let left = left_of(&session, id);
+    assert_eq!(notes_of(&session, id), 1);
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0]["kind"], "doc");
+    assert_eq!(left[0]["target"], format!("tisty:doc/{file}"));
+    assert_eq!(left[0]["label"], "Notas de firma");
+    assert!(left[0].get("gone").is_none());
+}
+
+#[test]
+fn a_task_reference_reads_with_the_current_title_of_the_other_task() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+    let other = paged(&mut session, "revisar contrato");
+
+    referred(&mut session, id, &format!("tisty:task/{other}"), None).unwrap();
+    referred(
+        &mut session,
+        id,
+        &format!("tisty:task/{other}"),
+        Some("otra"),
+    )
+    .unwrap();
+
+    let left = left_of(&session, id);
+    assert_eq!(notes_of(&session, id), 1);
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0]["kind"], "task");
+    assert_eq!(left[0]["target"], format!("tisty:task/{other}"));
+    assert_eq!(left[0]["label"], "revisar contrato");
+    assert!(left[0].get("gone").is_none());
+}
+
+#[test]
+fn a_reference_leaves_the_page_of_the_task_untouched() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+    let other = paged(&mut session, "revisar contrato");
+
+    referred(&mut session, id, "https://gl.example/mr/7", None).unwrap();
+    referred(&mut session, id, &format!("tisty:task/{other}"), None).unwrap();
+
+    assert_eq!(
+        session.state.tasks[&id].description.as_deref(),
+        Some("la pagina")
+    );
+}
+
+#[test]
+fn a_task_cannot_point_at_itself() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+
+    let refused = referred(&mut session, id, &format!("tisty:task/{id}"), None).unwrap_err();
+
+    assert_eq!(refused.code, "referItself");
+    assert_eq!(notes_of(&session, id), 0);
+}
+
+#[test]
+fn a_task_that_does_not_exist_is_refused() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+    let nowhere = ulid::Ulid::generate();
+
+    let unknown = referred(&mut session, id, &format!("tisty:task/{nowhere}"), None).unwrap_err();
+    let garbled = referred(&mut session, id, "tisty:task/nope", None).unwrap_err();
+    let lost = referred(&mut session, nowhere, "https://gl.example", None).unwrap_err();
+
+    assert_eq!(unknown.code, "notATaskId");
+    assert_eq!(garbled.code, "notATaskId");
+    assert_eq!(lost.code, "notATaskId");
+    assert_eq!(notes_of(&session, id), 0);
+}
+
+#[test]
+fn a_document_that_does_not_exist_is_refused() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+
+    let refused = referred(&mut session, id, "tisty:doc/missing.md", None).unwrap_err();
+
+    assert_eq!(refused.code, "noSuchDoc");
+    assert_eq!(notes_of(&session, id), 0);
+}
+
+#[test]
+fn only_web_addresses_are_taken_as_links() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+
+    for bad in [
+        "ftp://files.example/a",
+        "not a url",
+        "file:///etc/passwd",
+        "https://",
+    ] {
+        let refused = referred(&mut session, id, bad, None).unwrap_err();
+        assert_eq!(refused.code, "referNotALink", "{bad}");
+    }
+    assert_eq!(notes_of(&session, id), 0);
+}
+
+#[test]
+fn a_closed_task_takes_no_more_references() {
+    let room = tempfile::tempdir().unwrap();
+    let mut session = opened(room.path());
+    let id = paged(&mut session, "informe");
+    session.commit(Op::TaskDone { id, filled: false }).unwrap();
+
+    let refused = referred(&mut session, id, "https://gl.example", None).unwrap_err();
+
+    assert_eq!(refused.code, "taskClosed");
+}
