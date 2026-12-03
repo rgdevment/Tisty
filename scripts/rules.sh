@@ -302,6 +302,142 @@ the_rule_on_the_way_of_syncing_can_fail() {
   fi
 }
 
+# A cfg_attr is judged by its condition alone, so windows_subsystem in main.rs asks nothing.
+system_asked_in() {
+  find "$@" \( -name target -o -name node_modules \) -prune -o -name '*.rs' -print0 \
+    | xargs -0r awk '
+        function names(expr) {
+          gsub(/"[^"]*"/, "", expr)
+          return expr ~ /(^|[^A-Za-z0-9_])(windows|unix|target_os|target_family|target_vendor)([^A-Za-z0-9_]|$)/
+        }
+        function asks(expr, attr,   i, c, d, cut, body) {
+          if (attr) {
+            d = 0; cut = length(expr)
+            for (i = 1; i <= length(expr); i++) {
+              c = substr(expr, i, 1)
+              if (c == "(") d++
+              else if (c == ")") d--
+              else if (c == "," && d == 0) { cut = i - 1; break }
+            }
+            body = substr(expr, cut + 2)
+            if (body ~ /(^|[^A-Za-z0-9_])cfg[[:space:]]*\(/ && names(body)) return 1
+            expr = substr(expr, 1, cut)
+          }
+          return names(expr)
+        }
+        function settle() { if (file != "" && count > 0) print count, file }
+        function walk(text,   i, c) {
+          for (i = 1; i <= length(text); i++) {
+            c = substr(text, i, 1)
+            if (quoted) { if (c == "\\") i++; else if (c == "\"") quoted = 0; buf = buf c; continue }
+            if (c == "\"") quoted = 1
+            else if (c == "(") depth++
+            else if (c == ")" && --depth == 0) {
+              if (asks(buf, attr) && !(began in counted)) { counted[began] = 1; count++ }
+              collecting = 0
+              return substr(text, i + 1)
+            }
+            buf = buf c
+          }
+          buf = buf " "
+          return ""
+        }
+        FNR == 1 { settle(); file = FILENAME; count = 0; collecting = 0; split("", counted) }
+        {
+          rest = $0
+          if (collecting) rest = walk(rest)
+          else if (rest ~ /^[[:space:]]*\/\//) next
+          while (!collecting && match(rest, /(^|[^A-Za-z0-9_])cfg(_attr|!)?[[:space:]]*\(/)) {
+            attr = index(substr(rest, RSTART, RLENGTH), "cfg_attr") > 0
+            rest = substr(rest, RSTART + RLENGTH)
+            collecting = 1; depth = 1; quoted = 0; buf = ""; began = FNR
+            rest = walk(rest)
+          }
+        }
+        END { settle() }'
+}
+
+system_asked_against() {
+  awk '
+    function lines(n) { return n (n == 1 ? " line" : " lines") }
+    FILENAME == ARGV[1] { if ($0 !~ /^#/ && NF >= 2) was[$2] = $1; next }
+    {
+      seen[$2] = 1
+      if (!($2 in was))
+        print $2 " asks which system it runs on in " lines($1) "; that is asked only behind platform::Current, and a test keeps its count in .github/system-cfg.txt"
+      else if ($1 + 0 > was[$2] + 0)
+        print $2 " asked which system it runs on in " lines(was[$2]) " and now in " $1 ". That count only comes down"
+      else if ($1 + 0 < was[$2] + 0)
+        print $2 " is down to " lines($1) " that ask which system it runs on, from " was[$2] ". Write that into .github/system-cfg.txt so it cannot grow back"
+    }
+    END {
+      for (at in was) {
+        if (at in seen) continue
+        if ((getline line < at) < 0) print at " is in .github/system-cfg.txt and no longer exists; take the line out"
+        else print at " no longer asks which system it runs on; take its line out of .github/system-cfg.txt"
+        close(at)
+      }
+    }' "$1" "$2"
+}
+
+the_system_is_asked_only_where_kept() {
+  local kept measured before
+  measured=$(mktemp)
+  kept=$(mktemp)
+  if [ ! -r .github/system-cfg.txt ]; then
+    rm -f "$measured" "$kept"
+    amiss ".github/system-cfg.txt is not here, so no file was held to its cap on asking which system it runs on"
+    return
+  fi
+  system_asked_in crates app/src-tauri fuzz > "$measured"
+  if [ ! -s "$measured" ]; then
+    rm -f "$measured" "$kept"
+    amiss "no Rust file was found asking which system it runs on, so the list of caps was never looked at"
+    return
+  fi
+  tr -d '\015' < .github/system-cfg.txt > "$kept"
+  before=$missed
+  while IFS= read -r said; do
+    amiss "$said"
+  done < <(system_asked_against "$kept" "$measured" | sort)
+  rm -f "$measured" "$kept"
+  [ "$missed" != "$before" ] || went_well "no file asks which system it runs on more than it did"
+}
+
+the_rule_on_asking_the_system_can_fail() {
+  local room out want said
+  room=$(mktemp -d)
+  mkdir -p "$room/crates/x/src"
+  printf '%s\n' '#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]' '#[cfg(test)]' \
+    '#[cfg(feature = "testing")]' '#[cfg(debug_assertions)]' '#[cfg(windows)]' 'let x = cfg!(target_os = "macos");' \
+    '#[cfg(any(windows, test))]' '#[cfg_attr(' '    windows,' '    ignore = "a link (or two)"' ')]' '// #[cfg(unix)]' \
+    '#[cfg_attr(test, doc = "unix")]' '#[cfg_attr(feature = "x", cfg(unix))]' '#[cfg(all(unix, not(target_os = "macos")))] #[cfg(windows)]' \
+    'let windows = my_cfg(unix);' > "$room/crates/x/src/lib.rs"
+  printf '%s\n' '#[cfg(unix)]' > "$room/crates/x/src/lib_test.rs"
+  printf '%s\n' '#[cfg(unix)]' > "$room/crates/x/src/other.rs"
+  printf '%s\n' '#[cfg(test)]' > "$room/crates/x/src/quiet.rs"
+  out=$(cd "$room" && system_asked_in crates | sort)
+  want=$(printf '%s\n' '1 crates/x/src/lib_test.rs' '1 crates/x/src/other.rs' '6 crates/x/src/lib.rs' | sort)
+  if [ "$out" != "$want" ]; then
+    rm -rf "$room"
+    amiss "the rule on asking the system no longer counts what asks it, and only that"
+    return
+  fi
+  printf '%s\n' '# a note' '5 crates/x/src/lib.rs' '2 crates/x/src/other.rs' '1 crates/x/src/quiet.rs' \
+    '1 crates/x/src/gone.rs' > "$room/kept"
+  printf '%s\n' "$out" > "$room/measured"
+  said=$(cd "$room" && system_asked_against kept measured)
+  rm -rf "$room"
+  if [ "$(grep -c . <<< "$said")" != 5 ] \
+    || ! grep -q 'lib_test.rs asks' <<< "$said" || ! grep -q 'lib.rs asked .* in 5 lines and now in 6' <<< "$said" \
+    || ! grep -q 'other.rs is down to 1' <<< "$said" || ! grep -q 'quiet.rs no longer asks' <<< "$said" \
+    || ! grep -q 'gone.rs is in .* no longer exists' <<< "$said"; then
+    amiss "the rule on asking the system no longer fails on a new, grown, shrunk, quiet or gone file"
+  else
+    went_well "the rule on asking the system fails on a new, grown, shrunk, quiet or gone file"
+  fi
+}
+
 # Each module a file names, after `from`, a bare `import` or `import(`, as: file line module.
 named_modules() {
   grep -rnoE "(from|import)[[:space:]]*\(?[[:space:]]*['\"][^'\"]+['\"]" "$@" \
@@ -623,6 +759,8 @@ when rust nothing_that_takes_the_window_down
 when rust every_spawn_pins_its_language
 when rust the_way_of_syncing_is_named_once
 when other the_rule_on_the_way_of_syncing_can_fail
+when rust the_system_is_asked_only_where_kept
+when other the_rule_on_asking_the_system_can_fail
 when other both_languages_carry_the_same_documents
 when "rust front" spanish_a_person_reads_is_neutral
 when other few_earlier_releases_are_met
