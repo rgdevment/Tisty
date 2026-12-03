@@ -1,7 +1,6 @@
 use serde_json::Value;
 
 use super::jsonrpc::said_alone;
-use super::looking::GUIDE;
 
 // The reference's sections in reading order, named the same in both languages so one topic reads either.
 const TOPICS: [&str; 25] = [
@@ -63,12 +62,9 @@ fn sections(reference: &str) -> Vec<(String, String)> {
 }
 
 pub(super) fn language(args: &Value) -> Value {
-    let spanish = args["lang"].as_str() == Some("es");
-    let drawn = match spanish {
-        true => format!("{GUIDE}es/"),
-        false => GUIDE.to_string(),
-    };
-    let reference = tisty_markdown::reference(spanish).trim_end();
+    let lang = args["lang"].as_str().unwrap_or("en");
+    let drawn = tisty_core::i18n::t(lang, "guide.url");
+    let reference = tisty_markdown::reference(lang).trim_end();
     let found = sections(reference);
     let asked = args["topic"].as_str();
     let said = match asked {

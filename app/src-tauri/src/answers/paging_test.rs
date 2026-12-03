@@ -407,11 +407,9 @@ fn the_shelf_keeps_only_so_many_pages() {
 #[test]
 fn a_guide_nobody_answers_for_is_not_taken_as_the_guide() {
     assert_eq!(super::published("http://127.0.0.1:9/llms-full.txt"), None);
-    assert!(
-        super::GUIDE
-            .iter()
-            .all(|at| at.starts_with("https://markdown.tisty.app/"))
-    );
+    assert!(tisty_core::i18n::languages().all(|lang| {
+        tisty_core::i18n::t(lang, "guide.fullUrl").starts_with("https://markdown.tisty.app/")
+    }));
 }
 
 fn serving_guide(said: usize, body: &[u8]) -> String {

@@ -14,7 +14,7 @@ import {
 } from "../guide/calls";
 import { forTheWindow, guideAt, MARKS, marksOf, outlined, sectionsOf } from "../guide/help";
 import { type Topic, topicsOf } from "../guide/reference";
-import { docsInSpanish, fill, t } from "../locales";
+import { chainOf, docsInSpanish, fill, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import HelpArticle from "./HelpArticle";
 import HelpHome from "./HelpHome";
@@ -42,6 +42,8 @@ const viewOf = ({ topic, article, heading }: Asked): View =>
 
 export default function Help({ topic, article, heading, from }: Asked) {
   const spanish = docsInSpanish();
+  // The Rust help commands read the language code and fall back through its chain themselves.
+  const lang = chainOf()[0];
   const [view, setView] = useState<View>(viewOf({ topic, article, heading }));
   const [entries, setEntries] = useState<HelpEntry[]>([]);
   const [bodies, setBodies] = useState<Record<string, string>>({});
@@ -60,35 +62,35 @@ export default function Help({ topic, article, heading, from }: Asked) {
 
   useEffect(() => {
     let live = true;
-    helpPages(spanish)
+    helpPages(lang)
       .then(async (found) => {
         if (!live) return;
         setEntries(forTheWindow(found));
         const read = await Promise.all(
-          found.map((one) => helpPage(spanish, one.slug).then((body) => [one.slug, body ?? ""])),
+          found.map((one) => helpPage(lang, one.slug).then((body) => [one.slug, body ?? ""])),
         );
         if (live) setBodies(Object.fromEntries(read));
       })
       .catch(() => undefined);
-    helpPictures(spanish)
+    helpPictures(lang)
       .then((said) => live && setPictures(said))
       .catch(() => undefined);
-    helpReferenceHere(spanish)
+    helpReferenceHere(lang)
       .then((text) => live && setTopics((was) => (was.length > 0 ? was : topicsOf(text))))
       .catch(() => live && setGone(true));
     return () => {
       live = false;
     };
-  }, [spanish]);
+  }, [lang]);
 
   const reading = view.kind === "page" && view.slug.startsWith(MARKS);
   useEffect(() => {
     if (!reading || fresh.current) return;
     fresh.current = true;
-    helpReference(spanish)
+    helpReference(lang)
       .then((text) => setTopics(topicsOf(text)))
       .catch(() => undefined);
-  }, [reading, spanish]);
+  }, [reading, lang]);
 
   const marks = useMemo(() => marksOf(topics, t("helpMarkdown")), [topics]);
   const sections = sectionsOf(entries);
@@ -123,7 +125,7 @@ export default function Help({ topic, article, heading, from }: Asked) {
   const bring = () => {
     setBringing(true);
     setTrouble(null);
-    helpPicturesFetch(spanish)
+    helpPicturesFetch(lang)
       .then((said) => {
         setPictures(said);
         if (said.missing > 0) setTrouble(t("helpPicturesSome"));

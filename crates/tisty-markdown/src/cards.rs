@@ -28,56 +28,53 @@ pub struct Words {
     pub closed_on: &'static str,
 }
 
-pub static ENGLISH: Words = Words {
-    kind_doc: "Document",
-    untitled: "Untitled",
-    itself: "This very document",
-    gone_doc: "That document is not on this machine",
-    here: "You are here",
-    away: "Archived",
-    gone: "Gone",
-    page_of: "Page {name} of {other}",
-    more: "More on this card",
-    kind_task: "Task",
-    task_away: "That task is not on this machine",
-    finish: "Mark it done",
-    parts: "{name} of {other} parts",
-    steps: "{name} of {other} steps",
-    waiting: "{name} to confirm",
-    done: "Done",
-    dropped: "Not doing",
-    due: "due {name}",
-    closed_on: "closed on {name}",
-};
+include!(concat!(env!("OUT_DIR"), "/locales.rs"));
 
-pub static SPANISH: Words = Words {
-    kind_doc: "Documento",
-    untitled: "Sin título",
-    itself: "Este mismo documento",
-    gone_doc: "Ese documento no está en esta máquina",
-    here: "Estás aquí",
-    away: "Archivado",
-    gone: "Ya no está",
-    page_of: "Página {name} de {other}",
-    more: "Más sobre esta tarjeta",
-    kind_task: "Tarea",
-    task_away: "Esa tarea no está en esta máquina",
-    finish: "Marcarla hecha",
-    parts: "{name} de {other} partes",
-    steps: "{name} de {other} pasos",
-    waiting: "{name} por confirmar",
-    done: "Hecha",
-    dropped: "No se hará",
-    due: "vence {name}",
-    closed_on: "cerrada el {name}",
-};
+type Said = &'static [(&'static str, &'static str, &'static str)];
 
-pub fn words(spoken: &str) -> &'static Words {
-    if spoken.to_lowercase().starts_with("es") {
-        &SPANISH
-    } else {
-        &ENGLISH
+fn said(table: Said, key: &str) -> &'static str {
+    table
+        .binary_search_by_key(&key, |(one, _, _)| one)
+        .map_or("", |at| table[at].1)
+}
+
+fn words_of(table: Said) -> Words {
+    let say = |key: &str| said(table, &format!("markdown.cards.{key}"));
+    Words {
+        kind_doc: say("kindDoc"),
+        untitled: say("untitled"),
+        itself: say("itself"),
+        gone_doc: say("goneDoc"),
+        here: say("here"),
+        away: say("away"),
+        gone: say("gone"),
+        page_of: say("pageOf"),
+        more: say("more"),
+        kind_task: say("kindTask"),
+        task_away: say("taskAway"),
+        finish: say("finish"),
+        parts: say("parts"),
+        steps: say("steps"),
+        waiting: say("waiting"),
+        done: say("done"),
+        dropped: say("dropped"),
+        due: say("due"),
+        closed_on: say("closedOn"),
     }
+}
+
+/// The words of a language, or of the nearest one that has them: `es-CL` reads as `es`, and a language
+/// with none reads as English. Each language's table is already resolved along that chain by the build.
+pub fn words(spoken: &str) -> &'static Words {
+    static MADE: std::sync::OnceLock<Vec<(&'static str, &'static Words)>> =
+        std::sync::OnceLock::new();
+    let made = MADE.get_or_init(|| {
+        LOCALES
+            .iter()
+            .map(|(code, _, table)| (*code, &*Box::leak(Box::new(words_of(table)))))
+            .collect()
+    });
+    crate::nearest(made, spoken).map_or(made[0].1, |one| one)
 }
 
 const PAGE: &str = r#"<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" />"#;
@@ -91,7 +88,7 @@ fn glyph(paths: &str) -> String {
 }
 
 fn filled(said: &str, name: &str, other: &str) -> String {
-    said.replace("{name}", name).replace("{other}", other)
+    said.replace("{{name}}", name).replace("{{other}}", other)
 }
 
 fn piece(kind: &str, said: &str) -> String {

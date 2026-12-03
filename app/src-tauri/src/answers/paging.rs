@@ -192,28 +192,24 @@ pub fn mends_in(body: String) -> Answer<Vec<tisty_core::mending::Mend>> {
     caught("mends_in", || tisty_core::mending::mends(&body))
 }
 
-const GUIDE: [&str; 2] = [
-    "https://markdown.tisty.app/llms-full.txt",
-    "https://markdown.tisty.app/es/llms-full.txt",
-];
 const PATIENCE: std::time::Duration = std::time::Duration::from_secs(4);
 /// The guide weighs about 45 KB.
 const GUIDE_AT_MOST: u64 = 1024 * 1024;
 
 // The guide is read where it is published, so a change to it reaches the window without a release.
 #[tauri::command]
-pub async fn help_reference(spanish: bool) -> String {
-    let at = GUIDE[usize::from(spanish)];
+pub async fn help_reference(lang: String) -> String {
+    let at = tisty_core::i18n::t(&lang, "guide.fullUrl");
     tauri::async_runtime::spawn_blocking(move || published(at))
         .await
         .ok()
         .flatten()
-        .unwrap_or_else(|| tisty_markdown::reference(spanish).to_string())
+        .unwrap_or_else(|| tisty_markdown::reference(&lang).to_string())
 }
 
 #[tauri::command]
-pub fn help_reference_here(spanish: bool) -> String {
-    tisty_markdown::reference(spanish).to_string()
+pub fn help_reference_here(lang: String) -> String {
+    tisty_markdown::reference(&lang).to_string()
 }
 
 pub(crate) fn published(at: &str) -> Option<String> {

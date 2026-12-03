@@ -19,9 +19,9 @@ import { articleOf, TABS } from "../settingsPages";
 import { inTheRepo } from "./repo";
 
 const ENTRIES: HelpEntry[] = [
-  { slug: "", title: "Tisty's help", section: "", order: 0, twin: "" },
-  { slug: "tasks", title: "Tasks", section: "Tasks", order: 1, twin: "tareas" },
-  { slug: "sync-and-backup", title: "Sync and backup", section: "Your data", order: 2, twin: "x" },
+  { slug: "", title: "Tisty's help", section: "", order: 0 },
+  { slug: "tasks", title: "Tasks", section: "Tasks", order: 1 },
+  { slug: "sync-and-backup", title: "Sync and backup", section: "Your data", order: 2 },
 ];
 
 const BODIES: Record<string, string> = {
@@ -246,7 +246,6 @@ describe("reading the help", () => {
         title: "Installation",
         section: "Getting started",
         order: 3,
-        twin: "instalacion",
       },
     ];
     expect(forTheWindow(both).map((one) => one.slug)).not.toContain("installation");

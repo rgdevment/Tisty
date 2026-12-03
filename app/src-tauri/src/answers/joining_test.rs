@@ -1,5 +1,5 @@
 use tisty_core::event::{DocAdd, FolderAdd, Said, TaskAdd};
-use tisty_core::untouched::{GUIDE_FOLDERS, SOWN_BY};
+use tisty_core::untouched::SOWN_BY;
 use tisty_core::{DeviceId, Op, Paths, Store};
 
 use super::*;
@@ -15,7 +15,7 @@ fn opened_once() -> (tempfile::TempDir, Paths, Store) {
         .append(Op::FolderAdd {
             id: folder,
             d: FolderAdd {
-                name: GUIDE_FOLDERS[1].into(),
+                name: tisty_core::untouched::guide_folders()[1].into(),
                 order: "a0".into(),
                 parent: None,
                 icon: None,

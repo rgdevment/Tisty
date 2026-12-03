@@ -1,6 +1,4 @@
-pub use tisty_markdown::ASSISTANT_NOTES;
-
-const HEADING: &str = "core.taskPage.assistantNotes";
+const HEADING: &str = "markdown.assistantNotes";
 
 pub fn headings() -> &'static [&'static str] {
     crate::i18n::headings(HEADING)

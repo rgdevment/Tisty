@@ -5978,6 +5978,9 @@ dependencies = [
 [[package]]
 name = "tisty-help"
 version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "tisty-locales"
@@ -5999,6 +6002,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tisty-contracts",
+ "tisty-locales",
  "unicase",
  "unicode-normalization",
 ]

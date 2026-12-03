@@ -1,0 +1,24 @@
+{
+  "cards": {
+    "kindDoc": "Document",
+    "untitled": "Untitled",
+    "itself": "This very document",
+    "goneDoc": "That document is not on this machine",
+    "here": "You are here",
+    "away": "Archived",
+    "gone": "Gone",
+    "pageOf": "Page {{name}} of {{other}}",
+    "more": "More on this card",
+    "kindTask": "Task",
+    "taskAway": "That task is not on this machine",
+    "finish": "Mark it done",
+    "parts": "{{name}} of {{other}} parts",
+    "steps": "{{name}} of {{other}} steps",
+    "waiting": "{{name}} to confirm",
+    "done": "Done",
+    "dropped": "Not doing",
+    "due": "due {{name}}",
+    "closedOn": "closed on {{name}}"
+  },
+  "assistantNotes": "Assistant notes"
+}

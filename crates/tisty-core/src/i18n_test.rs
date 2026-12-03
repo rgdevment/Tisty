@@ -171,8 +171,8 @@ fn a_word_said_in_each_language_is_listed_in_the_order_of_the_files() {
 #[test]
 fn the_assistant_notes_heading_markdown_keeps_is_the_one_the_files_write() {
     assert_eq!(
-        tisty_markdown::ASSISTANT_NOTES.as_slice(),
-        crate::i18n::headings("core.taskPage.assistantNotes")
+        tisty_markdown::assistant_notes(),
+        crate::i18n::headings("markdown.assistantNotes")
     );
 }
 

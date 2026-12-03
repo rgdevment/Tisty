@@ -18,7 +18,9 @@ fn linked(raw: &str) -> (String, String) {
     (label.trim().to_string(), page)
 }
 
-fn sidebar(text: &str) -> ([String; 2], [Vec<Listed>; 2]) {
+// One block per language in the sidebar, named as the language names itself in `locales/<code>/meta.json`,
+// and one home link per block in the same order.
+fn sidebar(text: &str) -> (Vec<String>, Vec<(String, Vec<Listed>)>) {
     let homes: Vec<String> = text
         .lines()
         .next()
@@ -28,11 +30,18 @@ fn sidebar(text: &str) -> ([String; 2], [Vec<Listed>; 2]) {
         .filter_map(|one| one.split_once("]]"))
         .map(|(raw, _)| linked(raw).1)
         .collect();
-    let english = homes.iter().find(|one| *one == "Home").cloned();
-    let spanish = homes.iter().find(|one| *one != "Home").cloned();
-    let mut lists: [Vec<Listed>; 2] = [Vec::new(), Vec::new()];
+    let mut blocks: Vec<(String, Vec<Listed>)> = Vec::new();
     for block in text.split("<summary>").skip(1) {
-        let tongue = usize::from(block.lines().next().unwrap_or_default().contains("Español"));
+        let name = block
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .replace("<strong>", "")
+            .replace("</strong>", "")
+            .replace("</summary>", "")
+            .trim()
+            .to_string();
+        let mut list = Vec::new();
         let mut section = String::new();
         for line in block.lines().skip(1) {
             let line = line.trim_end();
@@ -47,33 +56,47 @@ fn sidebar(text: &str) -> ([String; 2], [Vec<Listed>; 2]) {
                 .map(|(raw, _)| raw)
             {
                 let (label, page) = linked(raw);
-                lists[tongue].push(Listed {
+                list.push(Listed {
                     page,
                     label,
                     section: section.clone(),
                 });
             }
         }
+        blocks.push((name, list));
     }
-    let (Some(english), Some(spanish)) = (english, spanish) else {
-        panic!("docs/help/_Sidebar.md names no English and Spanish home");
-    };
     assert_eq!(
-        lists[0].len(),
-        lists[1].len(),
-        "docs/help/_Sidebar.md lists a different number of pages in each language"
+        homes.len(),
+        blocks.len(),
+        "docs/help/_Sidebar.md names a different number of homes and languages"
     );
-    ([english, spanish], lists)
+    for (_, list) in &blocks {
+        assert_eq!(
+            list.len(),
+            blocks[0].1.len(),
+            "docs/help/_Sidebar.md lists a different number of pages in each language"
+        );
+    }
+    (homes, blocks)
 }
 
-fn entry(
-    out: &mut String,
-    help: &Path,
-    home: &str,
-    one: Option<&Listed>,
-    twin: &str,
-    order: usize,
-) {
+// The code of the language that calls itself `name`.
+fn code_of(locales: &Path, name: &str) -> String {
+    for one in std::fs::read_dir(locales).into_iter().flatten().flatten() {
+        let Ok(meta) = std::fs::read_to_string(one.path().join("meta.json")) else {
+            continue;
+        };
+        let meta: serde_json::Value = serde_json::from_str(&meta).unwrap_or_default();
+        if meta["name"].as_str() == Some(name) {
+            return one.file_name().to_string_lossy().to_string();
+        }
+    }
+    panic!(
+        "docs/help/_Sidebar.md names the language {name:?}, which no locales/<code>/meta.json does"
+    );
+}
+
+fn entry(out: &mut String, help: &Path, home: &str, one: Option<&Listed>, order: usize) {
     let page = one.map_or(home, |one| one.page.as_str());
     let file = help.join(format!("{page}.md"));
     assert!(
@@ -82,7 +105,7 @@ fn entry(
     );
     let _ = writeln!(
         out,
-        "    Page {{ page: {page:?}, label: {:?}, section: {:?}, order: {order}, twin: {twin:?}, body: include_str!({:?}) }},",
+        "    Page {{ page: {page:?}, label: {:?}, section: {:?}, order: {order}, body: include_str!({:?}) }},",
         one.map_or("", |one| one.label.as_str()),
         one.map_or("", |one| one.section.as_str()),
         file.display().to_string(),
@@ -120,27 +143,36 @@ fn weighed(out: &mut String, help: &Path) {
 fn main() {
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
     let help = manifest.join("../../docs/help");
+    let locales = manifest.join("../../locales");
     println!("cargo::rerun-if-changed={}", help.display());
+    println!("cargo::rerun-if-changed={}", locales.display());
     let text = std::fs::read_to_string(help.join("_Sidebar.md"))
         .unwrap_or_else(|why| panic!("docs/help/_Sidebar.md: {why}"));
-    let (homes, lists) = sidebar(&text);
+    let (homes, blocks) = sidebar(&text);
+    let mut tongues: Vec<(String, usize)> = blocks
+        .iter()
+        .enumerate()
+        .map(|(at, (name, _))| (code_of(&locales, name), at))
+        .collect();
+    // English first: it is what a language with no pages of its own reads.
+    tongues.sort_by_key(|(code, _)| (code != "en", code.clone()));
+    assert_eq!(
+        tongues[0].0, "en",
+        "docs/help/_Sidebar.md has no English block"
+    );
     let mut out = String::new();
-    for (tongue, name) in [(0usize, "EN"), (1, "ES")] {
-        let other = 1 - tongue;
+    let mut table = String::new();
+    for (code, at) in &tongues {
+        let name = code.to_ascii_uppercase().replace('-', "_");
         let _ = writeln!(out, "pub static {name}: &[Page] = &[");
-        entry(&mut out, &help, &homes[tongue], None, &homes[other], 0);
-        for (at, one) in lists[tongue].iter().enumerate() {
-            entry(
-                &mut out,
-                &help,
-                &homes[tongue],
-                Some(one),
-                &lists[other][at].page,
-                at + 1,
-            );
+        entry(&mut out, &help, &homes[*at], None, 0);
+        for (n, one) in blocks[*at].1.iter().enumerate() {
+            entry(&mut out, &help, &homes[*at], Some(one), n + 1);
         }
         let _ = writeln!(out, "];");
+        let _ = write!(table, "({code:?}, {name}), ");
     }
+    let _ = writeln!(out, "pub static TONGUES: &[(&str, &[Page])] = &[{table}];");
     weighed(&mut out, &help);
     let target = PathBuf::from(std::env::var("OUT_DIR").unwrap_or_default()).join("pages.rs");
     std::fs::write(&target, out).unwrap_or_else(|why| panic!("{}: {why}", target.display()));

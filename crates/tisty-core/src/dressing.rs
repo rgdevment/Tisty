@@ -5,7 +5,7 @@ use ulid::Ulid;
 use crate::event::{Event, Look, Op};
 use crate::model::a_first_list_named;
 use crate::state::State;
-use crate::untouched::{GUIDE_FOLDERS, GUIDE_HUE, GUIDE_ICON};
+use crate::untouched::{GUIDE_HUE, GUIDE_ICON, guide_folders};
 
 pub const DIAGRAM_FOLDERS: [&str; 2] = ["Diagrams", "Diagramas"];
 pub const DIAGRAMS_ICON: &str = "shapes";
@@ -54,7 +54,7 @@ pub fn dressed(state: &State, events: &[Event]) -> Vec<Op> {
         })
         .filter_map(|one| {
             let name = one.name.as_str();
-            let (icon, hue) = if GUIDE_FOLDERS.contains(&name) {
+            let (icon, hue) = if guide_folders().contains(&name) {
                 (GUIDE_ICON, GUIDE_HUE)
             } else if DIAGRAM_FOLDERS.contains(&name) {
                 (DIAGRAMS_ICON, DIAGRAMS_HUE)
