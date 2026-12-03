@@ -16,6 +16,7 @@ import { elementOf, FIELDS, sectioned } from "./pageNodes";
 import { placeOf } from "./pagePlaces";
 import { GHOST } from "./pageSpots";
 import type { Writer } from "./pageWriter";
+import { unbroken } from "./tails";
 
 export type Beside = ReturnType<typeof besideOn>;
 
@@ -100,9 +101,7 @@ export const besideOn = (
     // An empty item holds no words for the caret to stand in, so it is put right after its marker,
     // never at the block's end, which the page would read as the start of the next block.
     const marked = !words && said.trim() !== "";
-    const end = marked
-      ? from + said.replace(/[\r\n]+$/, "").length
-      : unitFrom(writer.reckoned, text, span[1]);
+    const end = marked ? from + unbroken(said).length : unitFrom(writer.reckoned, text, span[1]);
     under = { block, at, end, words };
     const box = block.getBoundingClientRect();
     // A block whose end is out of sight is answered from the line the + stands beside.
@@ -215,7 +214,7 @@ export const besideOn = (
     const laidTo =
       writer.kept && writer.kept.offset < 0
         ? writer.kept.at
-        : Math.min(text.length, laid.from + laid.insert.replace(/\s+$/, "").length);
+        : Math.min(text.length, laid.from + laid.insert.trimEnd().length);
     const at = pastFeeds(text, laidTo, true);
     writer.kept = {
       node: page.body,

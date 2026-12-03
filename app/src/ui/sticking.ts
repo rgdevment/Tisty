@@ -2,6 +2,7 @@ import { carrying } from "./carrying";
 import { moveKey } from "./macKeys";
 import { pastFeeds } from "./pageEdits";
 import { placeOf } from "./pagePlaces";
+import { unbroken } from "./tails";
 
 const NOTE = '.page > blockquote[data-callout="idea"][data-at]';
 const FLOATED = 'blockquote[data-callout="idea"][data-side]';
@@ -89,10 +90,10 @@ export const movedBlock = (text: string, [from, end]: [number, number], to: numb
   const home = to <= from ? /^[\r\n]*$/.test(text.slice(to, from)) : to <= cut;
   if (home) return text;
   const ending = text.includes("\r\n") ? "\r\n" : "\n";
-  const block = text.slice(from, end).replace(/[\r\n]+$/, "");
+  const block = unbroken(text.slice(from, end));
   const rest = `${text.slice(0, from)}${text.slice(cut)}`;
   const at = to > end ? to - (cut - from) : to;
-  const before = rest.slice(0, at).replace(/[\r\n]+$/, "");
+  const before = unbroken(rest.slice(0, at));
   const after = rest.slice(at).replace(/^[\r\n]+/, "");
   const gap = `${ending}${ending}`;
   return `${before}${before ? gap : ""}${block}${after ? `${gap}${after}` : ending}`;

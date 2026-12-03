@@ -1,0 +1,7 @@
+# Tests hold fixed keys and print secrets on purpose to prove they never leak; none of it ships.
+paths-ignore:
+  - "**/*_test.rs"
+  - "**/tests/**"
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "app/src/tests/**"

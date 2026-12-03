@@ -1,4 +1,5 @@
 import type { Edit } from "./pageEdits";
+import { feedsFrom } from "./tails";
 
 type Moved = { readonly edit: Edit; readonly caret: number };
 
@@ -64,9 +65,9 @@ export const opening = (text: string, at: number, seed: string) => {
   const shut = text.slice(at).trim() ? "" : (openUpTo(text, at)?.open.shut ?? "");
   const nl = breakOf(text);
   if (shut) return `${before.endsWith("\n") ? "" : nl}${shut}${nl}${nl}`;
-  const lines = before.replace(/\s+$/, "").split("\n");
+  const lines = before.trimEnd().split("\n");
   const joins = isItem(seed) && isItem(lines[lines.length - 1] ?? "");
-  const have = newlines(/(?:\r?\n)*$/.exec(before)?.[0]);
+  const have = newlines(before.slice(feedsFrom(before)));
   return "\n".repeat(Math.max(0, (joins ? 1 : 2) - have));
 };
 

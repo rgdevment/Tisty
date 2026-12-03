@@ -258,7 +258,7 @@ const drawnAlike = (old: Element, fresh: Element, nested: boolean, last: boolean
   // A blank typed at a line's end is written, but the core draws the line without it.
   const words = (one: Element) => {
     const said = evenWords(one.textContent);
-    return last ? said.replace(/\s+$/, "") : said;
+    return last ? said.trimEnd() : said;
   };
   return words(old) === words(fresh);
 };

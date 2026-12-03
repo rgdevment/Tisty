@@ -39,9 +39,15 @@ export const TAG_EDGE = String.raw`(?<![\p{L}\p{N}#/\-_.:]\p{M}*)`;
 export const TAG_TAIL = String.raw`(?:[\p{L}\p{N}\p{M}_-]|[\u200C\u200D](?=[\p{L}\p{N}]))`;
 export const TAG_WORD = String.raw`[\p{L}\p{N}]${TAG_TAIL}*`;
 
+const addressOpen = (line: string) => {
+  let at = line.length;
+  while (at > 0 && line[at - 1] !== ")" && !/\s/.test(line[at - 1])) at--;
+  return line.includes("](", at);
+};
+
 // A # in a link's address is an anchor, never a tag, even while the link is still being typed.
 export const anchored = (state: EditorState, at: number): boolean => {
-  if (/\]\([^)\s]*$/.test(state.sliceDoc(state.doc.lineAt(at).from, at))) return true;
+  if (addressOpen(state.sliceDoc(state.doc.lineAt(at).from, at))) return true;
   for (let node = syntaxTree(state).resolveInner(at, 1); node.parent; node = node.parent) {
     if (node.name === "URL" || node.name === "Link") return true;
   }

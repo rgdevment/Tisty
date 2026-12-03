@@ -51,6 +51,7 @@ import {
   startOf,
 } from "./pageSpots";
 import { composingKey, keptUnlaid, type Writer } from "./pageWriter";
+import { blanksFrom } from "./tails";
 
 const KEYED: Record<string, readonly [string, string]> = {
   b: ["**", "**"],
@@ -482,10 +483,10 @@ export const keysOn = (
   // Blank lines kept at a page's end hold nothing until words follow them, so they go once the caret leaves.
   const blanksLeft = () => {
     const text = hands.text();
-    const tail = /(?:\r?\n\r?\n&nbsp;)+\s*$/.exec(text);
+    const from = blanksFrom(text);
     const at = caret.caretSpan()?.from;
-    if (!tail || at === undefined || at > tail.index) return;
-    put({ from: tail.index, to: text.length, insert: text.endsWith("\n") ? "\n" : "" }, at);
+    if (from === null || at === undefined || at > from) return;
+    put({ from, to: text.length, insert: text.endsWith("\n") ? "\n" : "" }, at);
   };
 
   const leftBehind = (from: string | null) => {

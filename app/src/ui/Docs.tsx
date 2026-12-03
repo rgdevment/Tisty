@@ -78,6 +78,7 @@ import { sizedPapers } from "./sizedPapers";
 import { useSlashAsks } from "./slashAsks";
 import { CompactBar, MarkBar, StirredBar } from "./Tidied";
 import Tongues, { standingHead } from "./Tongues";
+import { runFrom } from "./tails";
 import { cardFor, useAgentShelf } from "./useAgentCard";
 import { useAgentDoc } from "./useAgentDoc";
 import { useEarlier } from "./useEarlier";
@@ -121,7 +122,10 @@ interface Props {
   visit?: object;
 }
 
-const tailless = (said: string): string => said.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+const tailless = (said: string): string => {
+  const even = said.replace(/\r\n/g, "\n");
+  return even.slice(0, runFrom(even, "\n"));
+};
 
 const NO_TAGS: readonly string[] = [];
 

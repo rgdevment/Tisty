@@ -4,6 +4,7 @@ import { pastFeeds } from "./pageEdits";
 import { scrolledAround } from "./pageNodes";
 import { placeOf } from "./pagePlaces";
 import { movedBlock } from "./sticking";
+import { oneFeedLeft, oneFeedOf, unbroken } from "./tails";
 
 export type Unit = { readonly from: number; readonly to: number; readonly last: number };
 /** `caret` is where the moved words now start; `was` and `size` are where they stood before. */
@@ -46,7 +47,7 @@ const nearest = (text: string, said: string, near: number) => {
 export const movedTo = (text: string, unit: Unit, target: number): Moved | null => {
   const next = movedBlock(text, [unit.from, unit.to], target);
   if (next === text) return null;
-  const block = text.slice(unit.from, unit.to).replace(/[\r\n]+$/, "");
+  const block = unbroken(text.slice(unit.from, unit.to));
   const guess = target > unit.to ? target - (unit.to - unit.from) : target;
   return { text: next, caret: nearest(next, block, guess), was: unit.from, size: block.length };
 };
@@ -61,8 +62,8 @@ export const swappedItem = (body: string, item: Element, way: -1 | 1): Moved | n
   if (!up || !low) return null;
   const [a0, wideA, b0, wideB] = [up[0], up[1], low[0], low[1]].map((one) => charsAt(body, one));
   // An item's place runs over the blank lines after it, which stay where they are when it moves.
-  const a1 = a0 + body.slice(a0, wideA).replace(/[\r\n]+$/, "").length;
-  const b1 = b0 + body.slice(b0, wideB).replace(/[\r\n]+$/, "").length;
+  const a1 = a0 + unbroken(body.slice(a0, wideA)).length;
+  const b1 = b0 + unbroken(body.slice(b0, wideB)).length;
   const said = body.slice(a0, a1);
   const other = body.slice(b0, b1);
   const markA = LIST_MARK.exec(said)?.[1] ?? "";
@@ -103,8 +104,7 @@ export const acted = (
 ): Moved | null => {
   const unit = unitOf(body, tops, at);
   if (!unit) return null;
-  const ended = (moved: Moved | null) =>
-    moved && { ...moved, text: moved.text.replace(/(\r?\n)(?:\r?\n)+$/, "$1") };
+  const ended = (moved: Moved | null) => moved && { ...moved, text: oneFeedLeft(moved.text) };
   // A task's page keeps each block in its own section, so a block never goes past a section's title.
   const walled = (beside: Element | undefined) =>
     sections && levelOf(tops[at]) === null && levelOf(beside) !== null;
@@ -119,7 +119,7 @@ export const acted = (
     const below = unitOf(body, tops, unit.last + 1);
     return below ? ended(movedTo(body, unit, below.to)) : null;
   }
-  const said = body.slice(unit.from, unit.to).replace(/[\r\n]+$/, "");
+  const said = unbroken(body.slice(unit.from, unit.to));
   const end = unit.from + said.length;
   if (act === "unquote" || act.startsWith("callout-")) {
     const next = act === "unquote" ? unquoted(said) : recalled(said, act.slice(8) as CalloutKind);
@@ -140,7 +140,7 @@ export const acted = (
     };
   const cut = pastFeeds(body, unit.to, false);
   const kept = body.slice(0, unit.from);
-  const before = cut < body.length ? kept : kept.replace(/(?:\r?\n)+$/, "\n");
+  const before = cut < body.length ? kept : oneFeedOf(kept);
   return {
     text: `${before}${body.slice(cut)}`,
     caret: Math.min(unit.from, before.length),
