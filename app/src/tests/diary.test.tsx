@@ -218,29 +218,21 @@ describe("today's box", () => {
 });
 
 describe("the diary's head", () => {
-  it("says only you see it, turns the door when asked, and offers the month as a document", async () => {
+  it("says only you see it, turns the door when asked, and has no pencil to edit the month", async () => {
     const onTurn = vi.fn();
-    const onEdit = vi.fn();
     const { rerender } = render(
-      <DiaryHead
-        over="Noviembre 2026"
-        big="Domingo 15"
-        open={false}
-        onTurn={onTurn}
-        onEdit={onEdit}
-      />,
+      <DiaryHead over="Noviembre 2026" big="Domingo 15" open={false} onTurn={onTurn} />,
     );
 
     expect(screen.getByRole("heading", { name: "Domingo 15" })).toBeTruthy();
     const door = screen.getByRole("button", { name: t("diaryHidden") });
     expect(door.getAttribute("aria-pressed")).toBe("false");
     await userEvent.click(door);
-    await userEvent.click(screen.getByRole("button", { name: t("diaryEditMonth") }));
+    expect(screen.getAllByRole("button"), "the door is the only button").toHaveLength(1);
     expect(onTurn).toHaveBeenCalledOnce();
-    expect(onEdit).toHaveBeenCalledOnce();
 
     rerender(<DiaryHead over="" big="Diario 2026" open onTurn={onTurn} />);
     expect(screen.getByRole("button", { name: t("diaryOpen") })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: t("diaryEditMonth") })).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 });

@@ -6,10 +6,9 @@ interface Props {
   big: string;
   open: boolean | null;
   onTurn: () => void;
-  onEdit?: () => void;
 }
 
-export default function DiaryHead({ over, big, open, onTurn, onEdit }: Props) {
+export default function DiaryHead({ over, big, open, onTurn }: Props) {
   return (
     <header className="flex items-end justify-between gap-4">
       <div className="min-w-0">
@@ -29,17 +28,6 @@ export default function DiaryHead({ over, big, open, onTurn, onEdit }: Props) {
           >
             <Glyph name={open ? "unlocked" : "lock"} className="h-[13px] w-[13px]" />
             {t(open ? "diaryOpen" : "diaryHidden")}
-          </button>
-        )}
-        {onEdit && (
-          <button
-            type="button"
-            onClick={onEdit}
-            aria-label={t("diaryEditMonth")}
-            title={t("diaryEditMonth")}
-            className="grid size-7 place-items-center rounded-md text-faint hover:bg-hover hover:text-ink"
-          >
-            <Glyph name="pencil" className="h-[14px] w-[14px]" />
           </button>
         )}
       </div>

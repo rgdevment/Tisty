@@ -521,8 +521,6 @@ export default function Docs({
     taskOf(id)
       .then((one) => (onSeeTask ?? onTask)?.(one))
       .catch(() => {});
-  const [writtenOn, setWrittenOn] = useState<{ visit?: object; file: string } | null>(null);
-  const onDiary = inDiary && !(writtenOn?.visit === visit && writtenOn?.file === open?.file);
   useEffect(() => {
     if (inDiary && !Diary) void diaryLoaded().then((ready) => setDiary(() => ready));
   }, [inDiary, Diary]);
@@ -900,7 +898,7 @@ export default function Docs({
   };
   const measure = useMeasure(open?.id);
   const widensHere =
-    !onNotes && !onDiary && !agentShown && !!own && widens(placeOf(own, { docs: known, folders }));
+    !onNotes && !inDiary && !agentShown && !!own && widens(placeOf(own, { docs: known, folders }));
   return (
     <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-desk">
       <div data-tauri-drag-region className="h-9 shrink-0" />
@@ -922,7 +920,7 @@ export default function Docs({
         {open ? (
           <div
             data-measure={measure}
-            style={onNotes || onDiary ? NOTES_ROOM : sheetRoom}
+            style={onNotes || inDiary ? NOTES_ROOM : sheetRoom}
             className="relative mx-auto flex min-h-0 w-full flex-1 flex-col"
           >
             <div
@@ -957,7 +955,7 @@ export default function Docs({
                   onMarks={() => onKept({ id: open.id, title: called })}
                 />
               </div>
-            ) : onDiary ? (
+            ) : inDiary ? (
               Diary && (
                 <Diary
                   file={open.file}
@@ -973,7 +971,6 @@ export default function Docs({
                     return busy(open.file) ?? Promise.resolve();
                   }}
                   onWritten={diaryWritten}
-                  onEdit={() => setWrittenOn({ visit, file: open.file })}
                   onError={(e) => onError(saidPlainly(e))}
                 />
               )

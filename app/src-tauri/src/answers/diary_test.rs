@@ -63,6 +63,17 @@ fn unsticking_held(
     unsticking(session, alone, file, at, note, shown)
 }
 
+fn striking_held(
+    session: &mut Session,
+    file: &str,
+    at: DayAt,
+    entry: usize,
+    shown: &str,
+) -> Answer<Today> {
+    let alone = hold_of(session);
+    striking(session, alone, file, at, entry, shown)
+}
+
 #[test]
 fn opening_the_diary_makes_the_year_and_the_month_but_no_empty_day() {
     let (_tmp, mut session) = session("es-CL");
@@ -304,4 +315,27 @@ fn a_locked_book_or_a_page_outside_the_diary_keeps_its_days() {
         body(&session, &today.page),
         "# Noviembre\n\n## Domingo 15\n\nLluvia.\n"
     );
+}
+
+#[test]
+fn an_entry_comes_off_its_day_only_while_it_is_the_one_the_page_showed() {
+    let (_tmp, mut session) = session("es");
+    writing_held(&mut session, "Lluvia.", day("2026-11-15")).unwrap();
+    let today = writing_held(
+        &mut session,
+        "**2026-11-15 04:37** · claude\nResumen.",
+        day("2026-11-15"),
+    )
+    .unwrap();
+    let shown = body(&session, &today.page);
+
+    let moved = striking_held(&mut session, &today.page, SUNDAY, 1, &shown).unwrap_err();
+    assert_eq!(moved.code, "diaryDayChanged");
+    let stale = striking_held(&mut session, &today.page, SUNDAY, 0, "otra cosa").unwrap_err();
+    assert_eq!(stale.code, "diaryDayChanged");
+    striking_held(&mut session, &today.page, SUNDAY, 0, &shown).unwrap();
+
+    let now = body(&session, &today.page);
+    assert!(!now.contains("Resumen."), "{now}");
+    assert!(now.contains("Lluvia."), "{now}");
 }

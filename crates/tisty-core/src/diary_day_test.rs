@@ -210,3 +210,90 @@ fn a_note_that_is_not_the_one_the_page_showed_stays() {
     assert_eq!(unstuck(&shown, MONDAY, &shown, 2), None);
     assert_eq!(unstuck(&shown, SUNDAY, &shown, 0), None);
 }
+
+const SIGNED: &str = "**2026-11-16 04:37** · claude\nResumen del día.\n\n- Rina\n- Marisol";
+const SIGNED_LATE: &str = "**2026-11-16 21:10** · codex\nOtro resumen.";
+
+fn signed_day() -> String {
+    format!(
+        "# Noviembre\n\n## Lunes 16\n\nPaseo con Rina.\n\n{SIGNED}\n\n{NOTE}\n\nCena con Marisol.\n\n## Domingo 15\n\nLluvia todo el día.\n"
+    )
+}
+
+#[test]
+fn an_entry_struck_leaves_the_words_before_it_and_the_notes() {
+    let body = format!(
+        "# Noviembre\n\n## Lunes 16\n\nPaseo con Rina.\n\n{SIGNED}\n\n{NOTE}\n\n## Domingo 15\n\nLluvia todo el día.\n"
+    );
+
+    let after = struck(&body, MONDAY, &body, 0).unwrap();
+
+    assert_eq!(day_texts(&after)[0].1, format!("Paseo con Rina.\n\n{NOTE}"));
+    assert_eq!(day_texts(&after)[1..], day_texts(&body)[1..]);
+    assert!(!after.contains("\n\n\n"), "{after}");
+}
+
+#[test]
+fn with_two_entries_the_second_index_takes_out_only_the_second() {
+    let body = format!(
+        "# Noviembre\n\n## Lunes 16\n\nPaseo con Rina.\n\n{SIGNED}\n\n{SIGNED_LATE}\n\n## Domingo 15\n\nLluvia.\n"
+    );
+
+    let after = struck(&body, MONDAY, &body, 1).unwrap();
+
+    assert_eq!(
+        day_texts(&after)[0].1,
+        format!("Paseo con Rina.\n\n{SIGNED}")
+    );
+    let first = struck(&body, MONDAY, &body, 0).unwrap();
+    assert_eq!(
+        day_texts(&first)[0].1,
+        format!("Paseo con Rina.\n\n{SIGNED_LATE}")
+    );
+}
+
+#[test]
+fn an_entry_stops_at_the_idea_note_that_follows_it() {
+    let body = signed_day();
+
+    let after = struck(&body, MONDAY, &body, 0).unwrap();
+
+    let monday = &day_texts(&after)[0].1;
+    assert!(monday.contains(NOTE), "{after}");
+    assert!(!monday.contains("Resumen del día"), "{after}");
+    assert!(!monday.contains("- Rina"), "{after}");
+    assert!(monday.contains("Cena con Marisol."), "{after}");
+}
+
+#[test]
+fn a_day_holding_only_the_entry_disappears_with_its_heading() {
+    let body = format!("# Noviembre\n\n## Lunes 16\n\n{SIGNED}\n\n## Domingo 15\n\nLluvia.\n");
+
+    let after = struck(&body, MONDAY, &body, 0).unwrap();
+
+    assert_eq!(after, "# Noviembre\n\n## Domingo 15\n\nLluvia.\n");
+}
+
+#[test]
+fn an_entry_that_is_not_the_one_the_page_showed_stays() {
+    let shown = signed_day();
+    let moved = shown.replace("Resumen del día", "Otro resumen");
+
+    assert_eq!(struck(&moved, MONDAY, &shown, 0), None);
+    assert_eq!(struck(&shown, MONDAY, &shown, 1), None);
+    assert_eq!(struck(&shown, SUNDAY, &shown, 0), None);
+}
+
+#[test]
+fn a_paragraph_of_the_person_written_after_an_entry_goes_with_it_as_the_entry_has_no_end() {
+    let body = format!(
+        "# Noviembre\n\n## Lunes 16\n\n{SIGNED}\n\nMis palabras después.\n\n## Domingo 15\n\nLluvia.\n"
+    );
+
+    let after = struck(&body, MONDAY, &body, 0);
+
+    assert_eq!(
+        after.as_deref(),
+        Some("# Noviembre\n\n## Domingo 15\n\nLluvia.\n")
+    );
+}

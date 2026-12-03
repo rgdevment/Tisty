@@ -249,7 +249,7 @@ Some things are neither to do nor to look up later: they simply happened. The vi
 **Try it:** open **Diary** and say in one line how your day is going. Or without leaving this guide: open the quick capture, press `Tab` twice and write it there.
 
 - **Stick a note**, the button beside the box, turns it into a short sticky note, 140 characters at most: `Enter` keeps it, with the minute it came.
-- The pencil opens the month as a document, to correct any day.
+- A click on what you wrote corrects that day, and the × of an entry an agent signed deletes it.
 - Inside it is not 365 loose notes: it is a book per year, with a page per month and a section per day, in Markdown like everything else.
 
 ### Only yours

@@ -56,8 +56,8 @@ fn found(body: &str, at: DayAt) -> Option<Cut> {
         .nth(at.nth)
 }
 
-// Only the notes the translator draws at the day's own level count, so the window numbers them alike.
-fn noted(lines: &[&str]) -> Vec<Range<usize>> {
+// Each block is told by the line it starts on and the line it ends on, so the window and this count alike.
+fn blocks_by_line(lines: &[&str]) -> Vec<(Kind, Range<usize>, String)> {
     let mut starts = Vec::with_capacity(lines.len());
     let mut at = 0;
     for line in lines {
@@ -65,13 +65,59 @@ fn noted(lines: &[&str]) -> Vec<Range<usize>> {
         at += line.len() + 1;
     }
     let line_of = |byte: usize| starts.partition_point(|one| *one <= byte).saturating_sub(1);
-    tisty_markdown::read(&lines.join("\n"))
+    let text = lines.join("\n");
+    tisty_markdown::read(&text)
         .blocks()
         .iter()
-        .filter(|block| matches!(block.kind, Kind::Callout(Callout::Idea)))
         .map(|block| {
             let last = block.at.end.saturating_sub(1).max(block.at.start);
-            line_of(block.at.start)..line_of(last) + 1
+            let first = text[block.at.clone()]
+                .lines()
+                .next()
+                .unwrap_or("")
+                .to_string();
+            (
+                block.kind.clone(),
+                line_of(block.at.start)..line_of(last) + 1,
+                first,
+            )
+        })
+        .collect()
+}
+
+// Only the notes the translator draws at the day's own level count, so the window numbers them alike.
+fn noted(lines: &[&str]) -> Vec<Range<usize>> {
+    blocks_by_line(lines)
+        .into_iter()
+        .filter(|(kind, _, _)| matches!(kind, Kind::Callout(Callout::Idea)))
+        .map(|(_, lines, _)| lines)
+        .collect()
+}
+
+// An entry is what an agent signed, `**2026-12-02 04:37** · name`: it runs from its signature to the
+// next signature, the next note or the end of the day, since nothing else marks where it stops.
+fn entered(lines: &[&str]) -> Vec<Range<usize>> {
+    let blocks = blocks_by_line(lines);
+    let signed = |kind: &Kind, first: &str| {
+        matches!(kind, Kind::Paragraph) && tisty_markdown::signer(first).is_some()
+    };
+    let stops: Vec<usize> = blocks
+        .iter()
+        .filter(|(kind, _, first)| {
+            signed(kind, first) || matches!(kind, Kind::Callout(Callout::Idea))
+        })
+        .map(|(_, lines, _)| lines.start)
+        .collect();
+    blocks
+        .iter()
+        .filter(|(kind, _, first)| signed(kind, first))
+        .map(|(_, at, _)| {
+            let end = stops
+                .iter()
+                .copied()
+                .find(|stop| *stop > at.start)
+                .unwrap_or(lines.len());
+            at.start..at.start + trailed(&lines[at.start..end]).len()
         })
         .collect()
 }
@@ -152,15 +198,30 @@ fn kept_in_the_day(said: &str) -> String {
 }
 
 pub fn unstuck(body: &str, at: DayAt, shown: &str, note: usize) -> Option<String> {
+    taken_out(body, at, shown, note, noted)
+}
+
+/// Takes one signed entry out of a day, only while it is still the one the page showed.
+pub fn struck(body: &str, at: DayAt, shown: &str, entry: usize) -> Option<String> {
+    taken_out(body, at, shown, entry, entered)
+}
+
+fn taken_out(
+    body: &str,
+    at: DayAt,
+    shown: &str,
+    nth: usize,
+    pieces: fn(&[&str]) -> Vec<Range<usize>>,
+) -> Option<String> {
     let lines: Vec<&str> = body.lines().collect();
     let cut = found(body, at)?;
     let day = &lines[cut.heading + 1..cut.end];
-    let gone = noted(day).get(note)?.clone();
+    let gone = pieces(day).get(nth)?.clone();
     let seen: Vec<&str> = shown.lines().collect();
     let seen_cut = found(shown, at)?;
     let seen_day = &seen[seen_cut.heading + 1..seen_cut.end];
-    let seen_note = noted(seen_day).get(note)?.clone();
-    if day[gone.clone()] != seen_day[seen_note] {
+    let seen_piece = pieces(seen_day).get(nth)?.clone();
+    if day[gone.clone()] != seen_day[seen_piece] {
         return None;
     }
     let before = trailed(&day[..gone.start]);

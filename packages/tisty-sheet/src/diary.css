@@ -173,3 +173,44 @@ html:not(.tall) .page:has(> .diary-month) {
   background: var(--tisty-hover);
   color: var(--tisty-ink);
 }
+.diary-words > p:has(> .entry-off) {
+  position: relative;
+  padding-right: 24px;
+}
+.diary-words > p > .entry-off {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tisty-faint);
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+}
+.diary-words > p > .entry-off::before {
+  content: "×";
+}
+.diary-words > p.entry-near > .entry-off,
+.diary-words > p:hover > .entry-off,
+.diary-words > p > .entry-off:focus-visible {
+  opacity: 1;
+}
+.diary-words > p > .entry-off:hover {
+  background: var(--tisty-hover);
+  color: var(--tisty-ink);
+}
+.diary-words > .entry-going {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--tisty-hue-red) 10%, transparent);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--tisty-hue-red) 55%, transparent);
+}

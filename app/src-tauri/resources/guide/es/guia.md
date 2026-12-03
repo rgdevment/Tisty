@@ -249,7 +249,7 @@ Hay cosas que no son para hacer ni para consultar después: simplemente pasaron.
 **Pruébalo:** abre **Diario** y cuenta en una línea cómo va tu día. O sin salir de esta guía: abre la captura rápida, presiona `Tab` dos veces y escríbela ahí.
 
 - **Pegar nota**, el botón junto al cuadro, lo vuelve una nota adhesiva corta, de 140 caracteres como máximo: `Enter` la guarda, con el minuto en que llegó.
-- El lápiz abre el mes como un documento, para corregir cualquier día.
+- Un clic en lo que escribiste corrige ese día, y la × de una entrada que firmó un agente la borra.
 - Por dentro no son 365 notas sueltas: es un libro por año, con una página por mes y una sección por día, en Markdown como todo lo demás.
 
 ### Solo tuyo

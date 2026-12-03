@@ -1283,6 +1283,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::diary::diary_day_words,
         answers::diary::diary_rewrite,
         answers::diary::diary_unstick,
+        answers::diary::diary_strike,
         answers::diary::diary_closed,
         answers::papers::doc_page,
         answers::placing::doc_place,
