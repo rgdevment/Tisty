@@ -1686,10 +1686,8 @@ mod with_task {
             },
         );
         let line = serde_json::to_string(&event).unwrap();
-        match serde_json::from_str::<Event>(&line).unwrap().op {
-            Op::DocSaid { d, .. } => d,
-            _ => unreachable!(),
-        }
+        let mut wire: serde_json::Value = serde_json::from_str(&line).unwrap();
+        serde_json::from_value(wire["d"].take()).unwrap()
     }
 
     #[test]
@@ -1739,86 +1737,6 @@ Words, edited.
         assert_eq!(state.docs[&doc].with_task, None);
     }
 
-    fn crowd(routines: bool, all_closed: bool) -> (State, Vec<DocId>) {
-        let mut state = State::default();
-        let mut ids: Vec<Ulid> = Vec::new();
-        let mut turns: Vec<Ulid> = Vec::new();
-        let mut prev: Option<Ulid> = None;
-        for n in 0..5000usize {
-            let id = Ulid::generate();
-            let mut d = TaskAdd::new(format!("Task {n}"), "a0");
-            if routines && n < 1000 {
-                if n % 10 != 0 {
-                    d.after = prev;
-                }
-                prev = Some(id);
-                turns.push(id);
-            }
-            tell(&mut state, 1, "dev_a", Op::TaskAdd { id, d });
-            ids.push(id);
-        }
-        // Close what documents will name (plain ones and every turn of the routines).
-        for (n, id) in ids.iter().enumerate() {
-            if all_closed || n % 2 == 0 || (routines && n < 1000) {
-                done(&mut state, 2, *id);
-            }
-        }
-        let docs = (0..2000usize)
-            .map(|n| {
-                let named = if routines && n % 2 == 0 {
-                    turns[(n / 2) % turns.len()]
-                } else {
-                    ids[1000 + (n * 7) % 4000]
-                };
-                add(
-                    &mut state,
-                    1,
-                    "dev_a",
-                    Some(named),
-                    &format!("d-{n:04}"),
-                    None,
-                    None,
-                )
-            })
-            .collect();
-        (state, docs)
-    }
-
-    #[test]
-    #[ignore = "timing, run by hand with --release; it fails to show the figures"]
-    fn timing_of_the_three_questions_over_every_document() {
-        let mut figures = Vec::new();
-        for (shape, routines, all_closed) in [
-            ("no routines", false, false),
-            ("routines of 10", true, false),
-            ("routines, all closed", true, true),
-        ] {
-            let (state, docs) = crowd(routines, all_closed);
-            let mut hits = 0;
-            let started = std::time::Instant::now();
-            for id in &docs {
-                let kept = &state.docs[id];
-                hits += usize::from(state.gone_with_its_mother(kept))
-                    + usize::from(state.waits_for_its_mother(kept))
-                    + usize::from(state.closed_with_its_task(kept));
-            }
-            let took = started.elapsed();
-            figures.push(format!(
-                "{shape}: {:.2} ms per pass over {} docs ({hits} hits)",
-                took.as_secs_f64() * 1000.0,
-                docs.len()
-            ));
-        }
-        // The core must not print, so the figures come out as the failure they are read from.
-        panic!(
-            "{}",
-            figures.join(
-                "
-"
-            )
-        );
-    }
-
     #[test]
     fn a_cycle_in_after_neither_hangs_nor_disagrees_with_owner() {
         let mut state = State::default();
@@ -1839,6 +1757,25 @@ Words, edited.
         assert_eq!(state.gone_with_its_mother(kept), gone, "stable");
         assert_eq!(state.waits_for_its_mother(kept), waits, "stable");
         let _ = crate::task_docs::behind(&state);
+    }
+
+    #[test]
+    fn a_document_waits_for_nothing_while_its_mother_is_still_held() {
+        let mut state = State::default();
+        let open = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", Some(open), "d-0001", None, None);
+        assert!(!state.waits_for_its_mother(&state.docs[&doc]));
+        assert!(!state.gone_with_its_mother(&state.docs[&doc]));
+
+        let first = task(&mut state, 3, "Weekly");
+        let mut d = TaskAdd::new("Weekly", "a0");
+        d.after = Some(first);
+        let later = Ulid::generate();
+        tell(&mut state, 3, "dev_a", Op::TaskAdd { id: later, d });
+        done(&mut state, 4, later);
+        let turn = add(&mut state, 5, "dev_a", Some(later), "d-0002", None, None);
+        assert!(!state.waits_for_its_mother(&state.docs[&turn]));
+        assert!(!state.gone_with_its_mother(&state.docs[&turn]));
     }
 
     #[test]
