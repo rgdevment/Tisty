@@ -1549,3 +1549,106 @@ fn what_the_person_passed_in_pick_up_survives_the_cache_whether_built_whole_or_a
     }
     assert_eq!(state.relay_passed.len(), 2);
 }
+
+#[test]
+fn a_document_put_away_with_its_task_reads_back_from_the_cache_as_the_log_has_it() {
+    let f = loaded();
+    let mut store = Store::open(&f.store_root, DeviceId("dev_a".into())).unwrap();
+    let doc = Ulid::generate();
+    let page = Ulid::generate();
+    let twin = Ulid::generate();
+    let anchor_body = format!("---\nlang: en\nwith_task: {}\n---\n# Plan\n", f.task);
+    let twin_body = "---\nlang: es\n---\n# Plan\n";
+    for (id, file, page_of, said) in [
+        (doc, "a3f1-0001", None, anchor_body.as_str()),
+        (page, "a3f1-0002", Some(doc), "# Page\n"),
+        (twin, "a3f1-0003", None, twin_body),
+    ] {
+        store
+            .append(Op::DocAdd {
+                id,
+                d: crate::event::DocAdd {
+                    file: file.into(),
+                    order: "a0".into(),
+                    page_of,
+                    said: Some(crate::event::Said::of(said)),
+                    ..Default::default()
+                },
+            })
+            .unwrap();
+    }
+    store
+        .append(Op::DocTongue {
+            id: twin,
+            d: crate::event::Tongue { of: Some(doc) },
+        })
+        .unwrap();
+
+    let mut state = project(&f.store_root, &f.cache_dir).unwrap();
+    let mut cache = Cache::open(&f.cache_dir).unwrap();
+    assert_eq!(state.docs[&doc].with_task, Some(f.task));
+    assert_eq!(state.docs[&twin].translation_of, Some(doc));
+
+    let steps = [
+        (
+            Op::TaskDone {
+                id: f.task,
+                filled: false,
+            },
+            true,
+            true,
+        ),
+        (Op::TaskReopen { id: f.task }, false, true),
+        (
+            Op::TaskDone {
+                id: f.task,
+                filled: false,
+            },
+            true,
+            true,
+        ),
+        // Deleting the task leaves the cache behind, so the log is read again.
+        (Op::TaskDelete { id: f.task }, true, false),
+    ];
+    for (op, away, served) in steps {
+        let step = format!("{op:?}");
+        let event = store.append(op).unwrap();
+        state.apply(&event);
+        advance(cache.as_mut(), &state, &[event], &f.store_root, false);
+
+        // Agreeing with the log proves nothing about the rows unless they were the ones read.
+        let held = Cache::open(&f.cache_dir).unwrap().unwrap();
+        assert_eq!(
+            held.load(&fingerprint(&f.store_root), true).is_some(),
+            served,
+            "the cache was not where it should be after {step}"
+        );
+
+        let cached = project(&f.store_root, &f.cache_dir).unwrap();
+        let replayed = State::replay(&store::read_all(&f.store_root).unwrap());
+
+        assert_eq!(
+            cached, replayed,
+            "the cache disagrees with the log after {step}"
+        );
+        for one in [doc, page, twin] {
+            assert!(
+                cached.docs.contains_key(&one),
+                "a document was lost after {step}"
+            );
+        }
+        assert_eq!(cached.docs[&doc].with_task, Some(f.task));
+        assert_eq!(cached.docs[&page].page_of, Some(doc));
+        assert_eq!(cached.docs[&twin].translation_of, Some(doc));
+        assert_eq!(
+            cached.gone_with_its_mother(&cached.docs[&doc]) || cached.docs[&doc].archived,
+            away,
+            "the document is not where the log has it after {step}"
+        );
+    }
+    let last = project(&f.store_root, &f.cache_dir).unwrap();
+    assert!(
+        last.docs[&doc].archived,
+        "deleting the task left its document out of the archive"
+    );
+}

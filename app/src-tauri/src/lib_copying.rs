@@ -333,3 +333,43 @@ fn a_copy_takes_no_key_that_would_join_it_to_other_languages() {
     );
     assert_eq!(session.state.docs[&twin_of(&session, &copy)].key, None);
 }
+
+#[test]
+fn a_copy_takes_no_line_that_would_put_it_away_with_the_task_of_the_original() {
+    let desk = desk();
+    let mut session = Session::at(desk.paths.clone()).unwrap();
+    session.locale = Some("en".into());
+    let root = session.paths.docs();
+    let task = ulid::Ulid::generate();
+    let body = format!(
+        "---
+with_task: {task}
+---
+# Paseos
+"
+    );
+    let made = tisty_core::docs::create(&root, &session.config.device_id, &body).unwrap();
+    let id = ulid::Ulid::generate();
+    session
+        .commit(Op::DocAdd {
+            id,
+            d: tisty_core::event::DocAdd {
+                file: made.id,
+                order: "a0".into(),
+                said: Some(tisty_core::event::Said::of(&body)),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+    assert_eq!(session.state.docs[&id].with_task, Some(task));
+
+    let copy = session.copy_doc(&id.to_string()).unwrap();
+
+    let copied = tisty_core::docs::read(&root, &copy.id).unwrap();
+    assert!(!copied.contains("with_task"), "{copied}");
+    assert_eq!(
+        session.state.docs[&twin_of(&session, &copy)].with_task,
+        None
+    );
+    assert_eq!(session.state.docs[&id].with_task, Some(task));
+}

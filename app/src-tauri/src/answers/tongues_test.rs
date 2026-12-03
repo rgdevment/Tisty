@@ -384,3 +384,22 @@ fn a_refused_join_leaves_both_documents_as_they_were() {
     assert_eq!(body_of(&session, es), "# Red\n");
     assert_eq!(body_of(&session, other), "# Network\n");
 }
+
+#[test]
+fn a_translation_does_not_go_with_a_task_of_its_own() {
+    let Desk { _tmp, mut session } = desk();
+    let task = ulid::Ulid::generate();
+    let es = wrote(
+        &mut session,
+        &format!("---\nlang: es\nwith_task: {task}\n---\n# Paseos\n"),
+        None,
+    );
+    assert_eq!(session.state.docs[&es].with_task, Some(task));
+
+    let made = translated(&mut session, &es.to_string(), "en", None).unwrap();
+    let en = id_of(&session, &made.id);
+
+    assert!(!body_of(&session, en).contains("with_task"));
+    assert_eq!(session.state.docs[&en].with_task, None);
+    assert_eq!(session.state.docs[&es].with_task, Some(task));
+}
