@@ -81,7 +81,7 @@ No heading and no table. The bold name is one of the person's lists, by its name
 ```markdown
 <Only when it starts after midnight: Desde las HH:MM:> <The day in one sentence.>
 
-- **<List>**: <what advanced, and how far>. Se decidió <what>, en [<doc>](tisty://doc?id=…). <N> cerradas.
+- **<List>**: <what advanced, and how far>. Se decidió <what>, en [<doc>](tisty://doc?id=<id>). <N> cerradas.
 - **<List>**: <what advanced>. <N> esperan tu confirmación.
 - **<Repo or folder>**: en sesiones, <what was worked on, and what was left half done>.
 - Y <N> más: <List> y <List>.
