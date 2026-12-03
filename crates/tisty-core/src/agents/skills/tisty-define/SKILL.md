@@ -26,7 +26,7 @@ What they want to define is a tree: each decision opens the ones that hang on it
 2. The answer you recommend and why, in a line or two, worded so that «sí» accepts it, and holding no second decision inside.
 3. One or two real alternatives, each with its cost in a line, never a strawman.
 
-**Facts are yours; decisions are theirs.** Before you ask, check whether the answer is a fact: what the code does today, what the repo holds, what Tisty already says, what a library supports. If so, look it up (read the files, `workspace_search`, `workspace_read`) and use it inside the question, in one clause: «vi que…». A finding is kept only when a question of yours stands on it, in one line with its source, never as a write-up. Whatever you bring on your own, a finding, a reason or a risk, is marked as yours, in the draft and in the document, never told in the prose.
+**Facts are yours; decisions are theirs.** Before you ask, check whether the answer is a fact: what the code does today, what the repo holds, what Tisty already says, what a library supports. If so, look it up (read the files, `workspace_search` with `query`, `workspace_read` with `doc` or `task`) and use it inside the question, in one clause: «vi que…». A finding is kept only when a question of yours stands on it, in one line with its source, never as a write-up. Whatever you bring on your own, a finding, a reason or a risk, is marked as yours, in the draft and in the document, never told in the prose.
 
 **Ask about what they did not say.** Besides every branch they named, each of these gets a question of its own, unless the conversation already said what its line asks; an answer on another branch counts only when it says exactly that:
 
@@ -56,12 +56,12 @@ One working task, «Definir X», X the project's bare name: yours, with no steps
   - If they were thinking aloud («quizá») → nothing is decided.
   - If an answer does not say which option it takes («ya, que convivan») → nothing is decided.
   - If a «sí» met a recommendation that held a second decision → it settles only what the question asked. The rest is asked on its own, or closes as a box.
-- **The map, at every check and at the close:** `task_edit_steps` (`action: "set_state"`) with `state` written whole: the count, the branches settled, open and not yet asked, and the next question.
+- **The map, at every check and at the close:** `task_edit_steps` (`task`, `action: "set_state"`, `state`) written whole: the count, the branches settled, open and not yet asked, and the next question.
 - **After a cut,** `workspace_read` the task (`task`) with `notes: 0`, which brings every note whole, before you ask: its state says where you were, its notes what was said. Never go on, or close, from memory.
 
 ## Steps
 
-1. **Search first.** `workspace_search` the subject, the Ideas sheet included, the archive too.
+1. **Search first.** `workspace_search` (`query`) the subject, the Ideas sheet included, the archive too.
    - If an open «Definir X» is not said done → it is an interview cut short: read it and go on from its state.
    - If a definition already exists → no second one is made: `workspace_read` it (`doc`), its open boxes are your first branches, and this is another round (below).
    - If an idea is on the subject → start from it.
@@ -85,8 +85,8 @@ One working task, «Definir X», X the project's bare name: yours, with no steps
 
 **Another round.** Going on after a close is a new interview with its own draft, «Definir X · 2», its questions the boxes left, its count from 1. At its close:
 
-- The document is not made again and does not grow: `doc_edit` (`mode: "patch"`) rewrites it to what holds now, each answered box replaced by its sentence in its section, within the same length.
-- This round's decisions make another plan, «Construir X · 2», whose description names the first by its title in quotes; a `task_note` on the first, while open, names the second.
+- The document is not made again and does not grow: `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`) rewrites it to what holds now, each answered box replaced by its sentence in its section, within the same length.
+- This round's decisions make another plan, «Construir X · 2», whose description names the first by its title in quotes; a `task_note` (`task`, `action: "add"`, `body`) on the first, while open, names the second.
 - `tisty-task` files each stage under the plan whose steps name it.
 
 ## What it leaves

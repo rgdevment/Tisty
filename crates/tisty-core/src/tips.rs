@@ -7,11 +7,13 @@ use crate::state::State;
 
 pub const QUIET: &str = "tips";
 
-pub const CATALOG: [&str; 9] = [
+pub const CATALOG: [&str; 11] = [
     "skill-task",
     "skill-define",
     "skill-idea",
     "skill-daily",
+    "skill-bug",
+    "skill-report",
     "earlier",
     "quick-capture",
     "natural",
@@ -48,6 +50,8 @@ pub struct Facts {
     pub person_task_days: usize,
     pub person_tasks: usize,
     pub person_dated: usize,
+    pub person_bugs: usize,
+    pub person_reports: usize,
     pub closed_days: usize,
     pub papers: usize,
     pub ideas: usize,
@@ -85,6 +89,18 @@ pub fn reads_skills(client: &str) -> bool {
     SKILL_READERS.contains(&client)
 }
 
+const BUG_WORDS: [&str; 5] = ["bug", "error", "fallo", "falla", "crash"];
+const REPORT_WORDS: [&str; 5] = ["informe", "report", "auditoría", "auditoria", "audit"];
+
+fn titled(title: &str, words: &[&str]) -> bool {
+    let title = title.to_lowercase();
+    words.iter().any(|word| {
+        title
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|one| one.starts_with(word))
+    })
+}
+
 pub fn is_skill(id: &str) -> bool {
     id.starts_with("skill-")
 }
@@ -118,6 +134,8 @@ fn wanted(id: &str, facts: &Facts, at_home: bool) -> bool {
         "skill-define" => facts.skills && facts.agent_doc_days >= 3,
         "skill-idea" => facts.skills && facts.ideas >= 5 && !facts.ideas_by_agent,
         "skill-daily" => facts.skills && agent_busy && facts.closed_days >= 5,
+        "skill-bug" => facts.skills && facts.person_bugs >= 3,
+        "skill-report" => facts.skills && facts.person_reports >= 2,
         "earlier" => facts.agent_docs_written >= 3,
         "quick-capture" => !facts.quick_off && facts.person_task_days >= 4,
         "natural" => facts.person_tasks >= 10 && facts.person_dated < 2,
@@ -162,6 +180,8 @@ pub fn facts(state: &State, now: Timestamp, tz: &TimeZone) -> Facts {
     let mut via = BTreeMap::<String, usize>::new();
     let mut person_tasks = 0;
     let mut person_dated = 0;
+    let mut person_bugs = 0;
+    let mut person_reports = 0;
     let mut agent_docs_written = 0;
 
     for task in state.tasks.values() {
@@ -189,6 +209,9 @@ pub fn facts(state: &State, now: Timestamp, tz: &TimeZone) -> Facts {
             if let Some(made) = made.filter(|at| within(*at, 14)) {
                 person_task_days.insert(day(made));
             }
+            if made.is_some_and(|at| within(at, 30)) && titled(&task.title, &BUG_WORDS) {
+                person_bugs += 1;
+            }
         }
         if let Some(done) = task.completed_at.filter(|at| within(*at, 14)) {
             closed_days.insert(day(done));
@@ -200,6 +223,16 @@ pub fn facts(state: &State, now: Timestamp, tz: &TimeZone) -> Facts {
             && let Some(made) = doc.made.filter(|at| within(*at, 30))
         {
             agent_doc_days.insert(day(made));
+        }
+        if by_person(&doc.made_by)
+            && doc.page_of.is_none()
+            && doc.made.is_some_and(|at| within(at, 30))
+            && doc
+                .title
+                .as_deref()
+                .is_some_and(|one| titled(one, &REPORT_WORDS))
+        {
+            person_reports += 1;
         }
         if by_agent(&doc.wrote_by)
             && let Some(wrote) = doc.wrote.filter(|at| within(*at, 30))
@@ -228,6 +261,8 @@ pub fn facts(state: &State, now: Timestamp, tz: &TimeZone) -> Facts {
         person_task_days: person_task_days.len(),
         person_tasks,
         person_dated,
+        person_bugs,
+        person_reports,
         closed_days: closed_days.len(),
         papers: state
             .docs

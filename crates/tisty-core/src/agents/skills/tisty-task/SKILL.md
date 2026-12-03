@@ -38,17 +38,17 @@ What to look for, in the definition and in the conversation:
 
 ## Steps
 
-1. **Search first.** `workspace_search` the project: its definition («X: definición»), its idea on the Ideas sheet, its tag, and any open task that already covers it.
+1. **Search first.** `workspace_search` (`query`) the project: its definition («X: definición»), its idea on the Ideas sheet, its tag, and any open task that already covers it.
    - The plan «Construir X» («Build X» in an English one), and «Construir X · 2» when another round left one, take the new parts: no second parent is made.
-   - Read the definition whole: its TL;DR, its sections, its «Preguntas abiertas» and, in an older one, its «Decisiones» table. Read the plan too: its description, its steps and its «Decidir …» parts.
+   - `workspace_read` (`doc` or `task`) the definition whole: its TL;DR, its sections, its «Preguntas abiertas» and, in an older one, its «Decisiones» table. Read the plan too: its description, its steps and its «Decidir …» parts.
    - If much is still undecided → say so and offer `tisty-define`.
    - If it is a small, clear job → one task is enough.
-2. **Show the stages before writing.** List the stages you will file, one line each with what done looks like, what is theirs to do, and what you leave as a line because it is still vague. With no definition behind it, the same message gives the name and the tag you would use, taken from their words, for them to correct. Wait for their word.
-3. **Write the design document.** `doc_create` (`body`, the title its `#` line) in the project's `folder` (with none, ask, and make it with `doc_organize`, `action: "create_folder"`, once they agree), titled by what it is, never by a date, a ticket or a round: «X: diseño», «X: design» (template A). Technical for software; visual for anything else: what one sees, the flow, how the stages follow. One that exists, as after another round, is patched with the new stages, never made twice.
+2. **Show the stages before writing anything.** The design document is a write too. List the stages you will file, one line each with what done looks like, what is theirs to do, and what you leave as a line because it is still vague. With no definition behind it, the same message gives the name and the tag you would use, taken from their words, for them to correct. Wait for their word.
+3. **Write the design document**, only after their word on the stages. `doc_create` (`body`, the title its `#` line) in the project's `folder` (with none, ask, and make it with `doc_organize`, `action: "create_folder"`, once they agree), titled by what it is, never by a date, a ticket or a round: «X: diseño», «X: design» (template A). Technical for software; visual for anything else: what one sees, the flow, how the stages follow. One that exists, as after another round, is patched with the new stages, never made twice.
 4. **File the tasks.** One `task_create`: the parent in its list, `for` whoever does it, `tags` the project's one tag, and `parts`, one per clear stage, each with the same tag and with steps you can check (template B).
    - If the project came from an idea → the parent's `source` is the name of the note that names it: the sheet's id, `#` and its heading whole, as the sheet shows it, date and colour: `<sheet id>#2026-12-01 09:26 · lime`.
    - What only the person can do (trying it by hand, signing, publishing, deciding) goes in a part of their own, never as a step of yours, also when it serves a stage still vague: `for: "person"` in the call that makes it, in `parts` or `task_create`, since Tisty changes no owner afterwards.
-   - If a plan is already there → no parent is made. Each stage goes in with `task_create` and `part_of` the plan, its `steps` only the ones the plan lacks. Then each open step of the plan that a stage carries goes to it as it is written, never said again in other words: `task_edit_steps` on the plan (`task`, `action: "remove"`, `steps`, `to` the stage's id).
+   - If a plan is already there → no parent is made. Each stage goes in with `task_create` and `part_of` the plan, its `steps` only the ones the plan lacks. Then each open step of the plan that a stage carries goes to it as it is written, never said again in other words: `task_edit_steps` on the plan (`task`, `action: "remove"`, `steps`, `to` the stage's id), or a part of the person's (made first), when the step is theirs. A step of a stage still vague stays in the plan.
    - A «Decidir …» part that names a step by its number («Bloquea el paso 3») now points at nothing: `task_update` (`task`, `description`) rewrites that reference to the stage the step went to, by its exact title. `description` replaces the whole, so read the part first and change only those words.
    - If «Construir X · 2» is there too → each plan is the parent of the stages its own steps name, and a stage neither names goes under the latest one open. The two stay tied as `tisty-define` left them, and both cite the one design document.
 5. **Tie them together**, each with `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`):
@@ -132,7 +132,7 @@ No pen, callout or heading where a plain line says it, and no line of yours in t
 - **A special block earns its place**, with prose between any two: the diagram only with three or more pieces that talk; the one `> [!IMPORTANT]` only for a rule they gave; a table under Risks («Riesgo», «Señal», «Qué se hace») only with four or more; a `:::details` fold only for a long schema or sample; an outside source is a link in its sentence.
 - **The design.** `design:` is how the document looks, written once, when it is made. One that another document of the project (its folder or its tag) already carries is copied as it is; with none, `own/papel/petroleo/tinta/atkinson`. The person may ask for colors and a font of their own, and you may choose them when the document reads better: `own/<sheet>/<headings>/<text>/<font>`, sheet `papel|arena|durazno|rosa|lavanda|cielo|menta|salvia`, headings `grafito|vino|teja|ocre|pino|petroleo|anil|ciruela`, text `tinta|cafe|noche|musgo|uva|humo`, font `inter|atkinson|nunito|grotesk|source_serif|lora|fraunces|caveat`; quiet, never at random. No other name, and a document that has a design keeps it.
 
-Decisions: one made in this conversation or later is first a sentence in the definition's section it belongs to (`doc_edit`, `mode: "patch"`), rewritten to what holds now and within its length, and then its line here. A reason is written only if they gave one.
+Decisions: one made in this conversation or later is first a sentence in the definition's section it belongs to (`doc_edit`, `doc`, `mode: "patch"`, `old`, `content`), rewritten to what holds now and within its length, and then its line here. A reason is written only if they gave one.
 
 ### B. The tasks
 
@@ -192,7 +192,7 @@ And theirs, «Probar el escaneo en los cuatro teléfonos»: `Es lo tuyo de "Desp
 
 ## Never
 
-- File tasks before the person agreed to the stages.
+- Write the design document or file tasks before the person agreed to the stages.
 - Erase the idea or the definition: they are marked, and the person decides.
 - Keep any of it in a loose file.
 

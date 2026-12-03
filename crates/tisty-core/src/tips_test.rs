@@ -283,10 +283,10 @@ fn nothing_wanted_means_nothing_due() {
 }
 
 #[test]
-fn the_catalog_has_nine_distinct_ids_and_a_quiet_word() {
-    assert_eq!(CATALOG.len(), 9);
+fn the_catalog_has_eleven_distinct_ids_and_a_quiet_word() {
+    assert_eq!(CATALOG.len(), 11);
     let distinct: BTreeSet<_> = CATALOG.iter().collect();
-    assert_eq!(distinct.len(), 9);
+    assert_eq!(distinct.len(), 11);
     assert_eq!(QUIET, "tips");
 }
 
@@ -459,6 +459,60 @@ fn skill_daily_wants_five_closed_days_and_an_agent_at_work() {
         &Facts {
             skills: false,
             ..by_task
+        },
+        false
+    ));
+}
+
+#[test]
+fn skill_bug_wants_three_bug_tasks_of_the_person_and_skills() {
+    let base = Facts {
+        skills: true,
+        person_bugs: 3,
+        ..Facts::default()
+    };
+
+    assert!(on("skill-bug", &base, false));
+    assert!(!on(
+        "skill-bug",
+        &Facts {
+            person_bugs: 2,
+            ..base.clone()
+        },
+        false
+    ));
+    assert!(!on(
+        "skill-bug",
+        &Facts {
+            skills: false,
+            ..base
+        },
+        false
+    ));
+}
+
+#[test]
+fn skill_report_wants_two_reports_of_the_person_and_skills() {
+    let base = Facts {
+        skills: true,
+        person_reports: 2,
+        ..Facts::default()
+    };
+
+    assert!(on("skill-report", &base, false));
+    assert!(!on(
+        "skill-report",
+        &Facts {
+            person_reports: 1,
+            ..base.clone()
+        },
+        false
+    ));
+    assert!(!on(
+        "skill-report",
+        &Facts {
+            skills: false,
+            ..base
         },
         false
     ));
@@ -736,7 +790,9 @@ fn only_the_skill_tips_are_skills() {
             &"skill-task",
             &"skill-define",
             &"skill-idea",
-            &"skill-daily"
+            &"skill-daily",
+            &"skill-bug",
+            &"skill-report"
         ]
     );
     assert!(!is_skill("skill"));
@@ -947,6 +1003,47 @@ fn a_task_dated_or_with_a_deadline_counts_as_dated() {
 
     assert_eq!(facts.person_tasks, 3);
     assert_eq!(facts.person_dated, 2);
+}
+
+#[test]
+fn a_bug_task_counts_by_a_word_of_its_title_within_thirty_days_and_only_the_persons() {
+    let mut desk = Desk::new();
+    let by = desk.person.clone();
+    for title in [
+        "Bug: photo import",
+        "El error al guardar",
+        "Falla el sync",
+        "Debugging notes",
+    ] {
+        desk.task(&by, None, 5, |d| d.title = title.into());
+    }
+    desk.task(&by, None, 40, |d| d.title = "Old bug".into());
+    let agent = desk.agent.clone();
+    desk.task(&agent, None, 5, |d| d.title = "Bug of the agent".into());
+
+    assert_eq!(desk.facts().person_bugs, 3);
+}
+
+#[test]
+fn a_report_counts_by_a_word_of_its_title_when_the_person_made_it_and_it_is_no_page() {
+    let mut desk = Desk::new();
+    let by = desk.person.clone();
+    let agent = desk.agent.clone();
+    let titled = |desk: &mut Desk, by: &DeviceId, made: i64, title: &str, page: bool| {
+        let id = desk.doc(by, None, made, made, |_| {});
+        let doc = desk.state.docs.get_mut(&id).unwrap();
+        doc.title = Some(title.into());
+        if page {
+            doc.page_of = Some(ulid::Ulid::generate());
+        }
+    };
+    titled(&mut desk, &by, 3, "Informe: importación", false);
+    titled(&mut desk, &by, 3, "Audit of the sync", false);
+    titled(&mut desk, &by, 3, "Report page", true);
+    titled(&mut desk, &by, 40, "Old report", false);
+    titled(&mut desk, &agent, 3, "Informe del agente", false);
+
+    assert_eq!(desk.facts().person_reports, 2);
 }
 
 #[test]
