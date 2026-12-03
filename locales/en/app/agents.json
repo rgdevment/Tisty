@@ -77,6 +77,7 @@
   "agentHookAgentNoMoment": "Has no such moment",
   "agentHookAgentNotInstalled": "Not installed here",
   "agentHookAgentPuzzling": "Its file is written in a way Tisty would spoil",
+  "agentHookAgentLinked": "Its folder reaches its hooks through a link, so Tisty leaves it as it is",
   "agentHookDoorShut": "The agents' door is closed, so the hook lets everything through without running",
   "agentHookScriptGone": "Its script is no longer here: register it again",
   "agentHookTry": "Try it once",

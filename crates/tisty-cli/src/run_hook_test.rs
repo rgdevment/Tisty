@@ -203,3 +203,31 @@ fn a_pass_clears_nothing_when_the_agent_sends_the_flag_or_no_session() {
         None
     );
 }
+
+#[test]
+fn a_yes_to_a_copilot_home_lets_copilot_run_the_hook() {
+    assert!(said_yes(&yes(&["copilot@work"]), "copilot"));
+    assert!(said_yes(&yes(&["codex", "copilot@work"]), "copilot"));
+    assert!(said_yes(&yes(&["copilot"]), "copilot"));
+    assert!(said_yes(&yes(&["copilot@work"]), "copilot@work"));
+}
+
+#[test]
+fn a_yes_to_another_agent_or_home_never_lets_copilot_run_it() {
+    assert!(!said_yes(&yes(&[]), "copilot"));
+    assert!(!said_yes(&yes(&["codex"]), "copilot"));
+    assert!(!said_yes(&yes(&["codex@work"]), "copilot"));
+    assert!(!said_yes(&yes(&["copilot-x@work"]), "copilot"));
+    assert!(!said_yes(&yes(&["copilot@work"]), "copilot@home"));
+    assert!(!said_yes(&yes(&["copilot@work"]), "codex"));
+}
+
+#[test]
+fn copilot_speaks_for_a_hook_registered_only_in_an_extra_home() {
+    let heard = Heard::read(b"{}");
+    assert_eq!(
+        speaker("copilot", &heard, &yes(&["copilot@work"])),
+        Some(Client::Copilot)
+    );
+    assert_eq!(speaker("copilot", &heard, &yes(&["codex@work"])), None);
+}

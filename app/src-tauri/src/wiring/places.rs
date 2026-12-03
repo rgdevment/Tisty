@@ -23,9 +23,31 @@ pub struct Place {
     pub packaged: bool,
     /// Where the distro mounts Windows drives, `/mnt/` by default; empty on this computer.
     pub mount: String,
+    /// Another Copilot home, such as `~/.copilot-work`, that every `~/.copilot` path resolves under.
+    pub copilot: Option<CopilotHome>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CopilotHome {
+    pub suffix: String,
+    pub root: PathBuf,
 }
 
 impl Place {
+    pub fn with_copilot(&self, home: CopilotHome) -> Self {
+        Self {
+            copilot: Some(home),
+            ..self.clone()
+        }
+    }
+
+    pub fn shown(&self, at: &Path) -> String {
+        match at.strip_prefix(&self.home) {
+            Ok(rest) => format!("~/{}", rest.to_string_lossy().replace('\\', "/")),
+            Err(_) => at.display().to_string(),
+        }
+    }
+
     pub fn here(command: String) -> Option<Self> {
         let os = match () {
             _ if cfg!(windows) => Os::Windows,
@@ -56,10 +78,21 @@ impl Place {
             open: true,
             packaged: tisty_core::paths::from_the_store(),
             mount: String::new(),
+            copilot: None,
         })
     }
 
     pub fn resolve(&self, said: &str) -> Option<PathBuf> {
+        if let Some(home) = &self.copilot {
+            let rest = match said {
+                "~/.copilot" => Some(""),
+                _ => said.strip_prefix("~/.copilot/"),
+            };
+            if let Some(rest) = rest {
+                let steps: Vec<&str> = rest.split('/').filter(|one| !one.is_empty()).collect();
+                return walked(home.root.clone(), &steps);
+            }
+        }
         let (base, rest) = if let Some(rest) = said.strip_prefix("~/") {
             (Some(self.home.clone()), rest)
         } else if let Some(rest) = said.strip_prefix("appdata:") {
@@ -548,6 +581,7 @@ pub fn distro(name: &str, uid: u32, windows_command: &str) -> Option<Place> {
         open,
         packaged: false,
         mount,
+        copilot: None,
     })
 }
 

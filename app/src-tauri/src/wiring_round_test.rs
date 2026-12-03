@@ -67,6 +67,7 @@ fn place_with(home: &Path, distro: Option<&str>, ids: &[&str]) -> Place {
         open: true,
         packaged: false,
         mount: String::new(),
+        copilot: None,
     }
 }
 

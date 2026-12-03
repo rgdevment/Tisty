@@ -1,9 +1,9 @@
 import { fill, t, type Word } from "./locales";
 import {
-  HOOK_AGENTS,
   type HookEvent,
   type HookTools,
   type HookTrigger,
+  hookAgentNamed,
   onTools,
 } from "./userHooks";
 
@@ -22,15 +22,13 @@ export const TOOLS_WORD: Record<HookTools, Word> = {
   mcp: "agentHookToolsMcp",
 };
 
-const agentNamed = (id: string): string => HOOK_AGENTS.find(([known]) => known === id)?.[1] ?? id;
-
 /** When a hook runs, in one line: its moment, its tools when it is around one, its seconds and its agents. */
 export const triggerSaid = (trigger: HookTrigger): string =>
   [
     t(EVENT_WORD[trigger.event]),
     onTools(trigger.event) ? t(TOOLS_WORD[trigger.tools]) : null,
     fill("agentHookSeconds", String(trigger.timeout)),
-    trigger.agents.map(agentNamed).join(", "),
+    trigger.agents.map((id) => hookAgentNamed(id)).join(", "),
   ]
     .filter(Boolean)
     .join(" · ");

@@ -728,3 +728,45 @@ describe("a Claude Code row the Tisty plugin connects", () => {
     expect(screen.queryByText(/two Tisty servers/)).toBeNull();
   });
 });
+
+describe("the row of a Copilot home reached through a link", () => {
+  const home = (linked: "sharesUsual" | "away", more: Partial<Wired> = {}) =>
+    wiredOne("copilot@work", {
+      name: "GitHub Copilot CLI · ~/.copilot-work",
+      at: "/home/someone/.copilot-work/mcp-config.json",
+      wired: true,
+      astray: true,
+      hooks: { on: true, at: "/home/someone/.copilot-work/hooks/tisty.json", lacksBefore: true },
+      linked,
+      ...more,
+    });
+
+  it("shows its name, why Tisty leaves it, and its file, with nothing to press", () => {
+    drawn([home("sharesUsual")]);
+    expect(screen.getByText("GitHub Copilot CLI · ~/.copilot-work")).toBeTruthy();
+    expect(screen.getByText(t("wiringCopilotShares"))).toBeTruthy();
+    expect(screen.getByText("/home/someone/.copilot-work/mcp-config.json")).toBeTruthy();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("says it reaches its files away from the user folder for the other link", () => {
+    drawn([home("away")]);
+    expect(screen.getByText(t("wiringCopilotAway"))).toBeTruthy();
+    expect(screen.queryByText(t("wiringCopilotShares"))).toBeNull();
+  });
+
+  it("never asks to join, fix or complete it, whatever it holds", () => {
+    const on = drawn([home("away", { wired: false, astray: false })]);
+    expect(screen.queryByText("Fix")).toBeNull();
+    expect(on.onJoin).not.toHaveBeenCalled();
+    expect(on.onFix).not.toHaveBeenCalled();
+    expect(on.onComplete).not.toHaveBeenCalled();
+  });
+
+  it("leaves an ordinary Copilot home as a row of its own", () => {
+    drawn([home("away", { linked: null, astray: false })]);
+    expect(screen.queryByText(t("wiringCopilotAway"))).toBeNull();
+    expect(screen.getAllByRole("button").length).toBeGreaterThan(0);
+  });
+});

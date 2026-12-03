@@ -1,7 +1,9 @@
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
+import { seenAgents } from "../core";
 import { EVENT_WORD, TOOLS_WORD } from "../hookWords";
 import { t } from "../locales";
 import {
+  copilotHomes,
   HOOK_AGENTS,
   HOOK_EVENTS,
   HOOK_TIMEOUT_AT_MOST,
@@ -9,6 +11,8 @@ import {
   type HookEvent,
   type HookTools,
   type HookTrigger,
+  hookAgentKnown,
+  hookAgentNamed,
   onTools,
 } from "../userHooks";
 
@@ -19,8 +23,19 @@ export const hookLabel = "mt-3 block text-[12.5px] font-medium";
 export default function HookTriggerFields({
   trigger,
   onChange,
-}: Readonly<{ trigger: HookTrigger; onChange: (next: HookTrigger) => void }>) {
+  homes: given,
+}: Readonly<{
+  trigger: HookTrigger;
+  onChange: (next: HookTrigger) => void;
+  homes?: readonly (readonly [string, string])[];
+}>) {
   const ids = useId();
+  const homes = useCopilotHomes(given);
+  const listed = [...HOOK_AGENTS, ...homes];
+  // A home no longer found stays here, so its yes can still be taken back.
+  const gone = trigger.agents
+    .filter((id) => hookAgentKnown(id) && !listed.some(([known]) => known === id))
+    .map((id) => [id, hookAgentNamed(id)] as const);
   const set = (part: Partial<HookTrigger>) => onChange({ ...trigger, ...part });
   const flip = (id: string) =>
     set({
@@ -78,7 +93,7 @@ export default function HookTriggerFields({
       />
       <fieldset className="mt-3">
         <legend className="text-[12.5px] font-medium">{t("agentHookAgents")}</legend>
-        {HOOK_AGENTS.map(([id, name]) => (
+        {[...listed, ...gone].map(([id, name]) => (
           <label key={id} className="mt-1 flex items-center gap-2 text-[13px]">
             <input
               type="checkbox"
@@ -91,4 +106,23 @@ export default function HookTriggerFields({
       </fieldset>
     </>
   );
+}
+
+// Copilot's other homes, such as `~/.copilot-work`: the ones given, or as the connections list finds them.
+function useCopilotHomes(
+  given: readonly (readonly [string, string])[] | undefined,
+): readonly (readonly [string, string])[] {
+  const [homes, setHomes] = useState<readonly (readonly [string, string])[]>([]);
+  const asks = given === undefined;
+  useEffect(() => {
+    if (!asks) return;
+    let live = true;
+    seenAgents()
+      .then((seen) => live && setHomes(copilotHomes(seen)))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [asks]);
+  return given ?? homes;
 }

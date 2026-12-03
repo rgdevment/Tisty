@@ -16,6 +16,7 @@ fn place(os: Os, command: &str) -> Place {
         open: true,
         packaged: false,
         mount: String::new(),
+        copilot: None,
     }
 }
 
@@ -102,6 +103,7 @@ fn inside_a_distro_what_it_mounts_of_windows_is_looked_for_on_its_drive() {
     let distro = Place {
         distro: Some("Ubuntu".into()),
         mount: "/mnt/".into(),
+        copilot: None,
         ..place(Os::Linux, "/mnt/c/New/tisty.exe")
     };
 

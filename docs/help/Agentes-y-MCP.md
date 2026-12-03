@@ -150,6 +150,7 @@ Algunos agentes también corren hooks. Son comandos que el agente llama al empez
   - Factory Droid: puede que tengas hooks tuyos en `~/.factory/settings.json` o en el archivo viejo `~/.factory/hooks/hooks.json`, y que los de Tisty los dejarían sin efecto. En ese caso Tisty no agrega ninguno, y la fila te dice qué mover.
   - Codex: los corre solo después de que los apruebas en él. La fila dice «Apruébalo en Codex con /hooks.». Hay que aprobarlos otra vez cada vez que Tisty los cambia, como al corregir a qué Tisty apuntan.
   - Cursor: también corre los hooks de la configuración de Claude Code. Aunque se disparen los dos, Tisty devuelve un turno una sola vez.
+  - GitHub Copilot en otra carpeta: si abres Copilot con `COPILOT_HOME`, como `~/.copilot-work` para una cuenta de trabajo, esa carpeta tiene su propia fila, «GitHub Copilot CLI · ~/.copilot-work», con su conexión y sus hooks, y su propio sí. [[Hooks y skills|Hooks-y-skills#más-de-una-carpeta-de-copilot]] cuenta cuáles reconoce.
   - Devin Desktop: cuando corre los hooks de la configuración de Claude Code, Tisty los responde como de Devin.
   - Gemini CLI: los corre solo en las carpetas en que confiaste.
 - En Claude Code y Gemini CLI, puede que ya los traiga el plugin o la extensión de Tisty.

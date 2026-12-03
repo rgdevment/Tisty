@@ -209,9 +209,16 @@ fn answered(asked: &Asked, heard: Vec<u8>) -> Option<String> {
     }
 }
 
+// A yes to `copilot@work` lets Copilot run it: the entry sits only in `~/.copilot-work`, and says `--agent copilot`.
+fn said_yes(yes: &HookYes, agent: &str) -> bool {
+    yes.agents
+        .iter()
+        .any(|one| one == agent || one.split_once('@').is_some_and(|(base, _)| base == agent))
+}
+
 // Cursor runs Claude Code's hooks too: there the hook answers as Cursor, and only once.
 fn speaker(agent: &str, heard: &Heard, yes: &HookYes) -> Option<Client> {
-    if !yes.agents.iter().any(|one| one == agent) {
+    if !said_yes(yes, agent) {
         return None;
     }
     if agent == CLAUDE_CODE && heard.in_cursor() {

@@ -69,6 +69,7 @@ fn a_client_is_one_row_whatever_it_called_itself_and_a_join_is_not_writing() {
             cli: None,
         },
         hooks: None,
+        linked: None,
     }];
 
     let rows = hands(&events, &[agent].into_iter().collect(), &seen);

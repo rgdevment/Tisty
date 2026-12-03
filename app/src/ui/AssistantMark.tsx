@@ -50,11 +50,15 @@ interface Props {
   readonly className?: string;
 }
 
+// `wsl:Ubuntu:copilot@work` is Copilot all the same: in a distro, in another of its homes.
+const markOf = (id: string): string => id.slice(id.lastIndexOf(":") + 1).split("@")[0];
+
 export function AssistantMark({ id, className = "h-4 w-4" }: Props) {
   const global = id === GLOBAL;
+  const key = markOf(id);
   return (
-    <span data-mark={id} className={`flex items-center ${(HUES[id] ?? UNKNOWN).ink}`}>
-      <Glyph name={global ? "globe-earth" : (MARKS[id] ?? "terminal")} className={className} />
+    <span data-mark={id} className={`flex items-center ${(HUES[key] ?? UNKNOWN).ink}`}>
+      <Glyph name={global ? "globe-earth" : (MARKS[key] ?? "terminal")} className={className} />
     </span>
   );
 }

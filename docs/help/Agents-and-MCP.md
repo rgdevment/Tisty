@@ -150,6 +150,7 @@ Some agents also run hooks. They are commands the agent calls when a session sta
   - Factory Droid: you may have hooks of your own in `~/.factory/settings.json` or in the old `~/.factory/hooks/hooks.json` that Tisty's would leave without effect. Then Tisty adds none, and the row tells you what to move.
   - Codex: it runs them only once you approve them there. The row says «Approve it in Codex with /hooks.». You approve them again each time Tisty changes them, as when it fixes which Tisty they point at.
   - Cursor: it also runs the hooks in Claude Code's settings. Even when both fire, Tisty hands a turn back only once.
+  - GitHub Copilot in another folder: if you open Copilot with `COPILOT_HOME`, such as `~/.copilot-work` for a work account, that folder gets a row of its own, «GitHub Copilot CLI · ~/.copilot-work», with its connection, its hooks and its own yes. [[Hooks and Skills|Hooks-and-Skills#more-than-one-copilot-folder]] tells which ones it recognizes.
   - Devin Desktop: when it runs the hooks in Claude Code's settings, Tisty answers them as Devin's.
   - Gemini CLI: it runs them only in folders you trusted.
 - In Claude Code and Gemini CLI, the Tisty plugin or extension may already bring them.

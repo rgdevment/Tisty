@@ -355,6 +355,7 @@ const KNOWN = [
   "settingsMoved",
   "settingsUnfixable",
   "hooksPuzzling",
+  "copilotLinked",
   "hooksByPlugin",
   "hooksNotByPlugin",
   "hooksRecordUnread",

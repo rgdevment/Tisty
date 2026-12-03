@@ -118,3 +118,38 @@ fn a_hook_name_stops_at_sixty_four_and_the_extension_is_the_last_dot() {
     assert_eq!(extension(".sh"), None);
     assert_eq!(extension("noext"), None);
 }
+
+#[test]
+fn an_agent_word_may_name_a_home_after_an_at_sign() {
+    for good in ["copilot@work", "copilot@a-1", "claude-code@x", "a@b"] {
+        assert!(agent_word(good), "{good}");
+    }
+    for bad in [
+        "copilot@",
+        "@work",
+        "@",
+        "Copilot@work",
+        "copilot@Work",
+        "a@b@c",
+        "copilot@wo rk",
+        "copilot@wo_rk",
+        "copilot@caf\u{e9}",
+    ] {
+        assert!(!agent_word(bad), "{bad}");
+    }
+    let most = format!("copilot@{}", "a".repeat(AGENT_AT_MOST - "copilot@".len()));
+    assert!(agent_word(&most));
+    assert!(!agent_word(&format!("{most}a")));
+}
+
+#[test]
+fn a_trigger_reads_and_writes_back_an_agent_with_its_home() {
+    let lines = WHOLE.replace("[claude-code, codex]", "[copilot@work, codex]");
+    let trigger = read(&fields(&lines)).unwrap();
+    assert_eq!(trigger.agents, ["copilot@work", "codex"]);
+    assert_eq!(read(&fields(&trigger.lines())), Some(trigger));
+    for bad in ["[copilot@]", "[@work]", "[a@b@c]", "[Copilot@work]"] {
+        let lines = WHOLE.replace("[claude-code, codex]", bad);
+        assert_eq!(read(&fields(&lines)), None, "{bad}");
+    }
+}

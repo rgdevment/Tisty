@@ -225,16 +225,39 @@ fn standing_in(kind: Kind, text: &str, place: &Place, name: &str) -> AgentHook {
     }
 }
 
-fn agents_asked(asked: &[String]) -> Vec<(Client, Kind)> {
-    catalog::all()
-        .into_iter()
-        .filter(|client| asked.contains(&client.id))
-        .filter_map(|client| Some((hooks::kind(&client.id)?, client)))
-        .map(|(kind, client)| (client, kind))
+struct Asked {
+    id: String,
+    client: Client,
+    kind: Kind,
+    place: Place,
+}
+
+fn agents_asked(place: &Place, asked: &[String]) -> Vec<Asked> {
+    agents_by(place, asked, super::agent_place)
+}
+
+type Placer = fn(&Place, &str) -> Option<(String, Place)>;
+
+fn agents_by(place: &Place, asked: &[String], placed: Placer) -> Vec<Asked> {
+    let all = catalog::all();
+    asked
+        .iter()
+        .filter_map(|id| {
+            let (client_id, place) = placed(place, id)?;
+            let client = all.iter().find(|one| one.id == client_id)?.clone();
+            let kind = hooks::kind(&client.id)?;
+            Some(Asked {
+                id: id.clone(),
+                client,
+                kind,
+                place,
+            })
+        })
         .collect()
 }
 
-fn looked(client: &Client, kind: Kind, place: &Place, hook: &Hook) -> (AgentHook, Option<String>) {
+fn looked(one: &Asked, hook: &Hook) -> (AgentHook, Option<String>) {
+    let (client, kind, place) = (&one.client, one.kind, &one.place);
     let at = kind.file(place);
     let shown = at
         .as_ref()
@@ -258,8 +281,8 @@ fn looked(client: &Client, kind: Kind, place: &Place, hook: &Hook) -> (AgentHook
         }
         None => AgentHook::default(),
     };
-    seen.agent = client.id.clone();
-    seen.name = client.name.clone();
+    seen.agent = one.id.clone();
+    seen.name = super::copilot_named(client, place);
     seen.at = shown;
     seen.takes = takes(kind, hook.event, hook.tools);
     seen.installed = client.installed(place);
@@ -269,25 +292,27 @@ fn looked(client: &Client, kind: Kind, place: &Place, hook: &Hook) -> (AgentHook
 }
 
 pub fn verify(place: &Place, hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
-    agents_asked(asked)
+    agents_asked(place, asked)
         .iter()
-        .map(|(client, kind)| looked(client, *kind, place, hook).0)
+        .map(|one| looked(one, hook).0)
         .collect()
 }
 
 pub fn register(place: &Place, hook: &Hook, asked: &[String]) -> Result<Vec<AgentHook>, Stuck> {
-    let all = agents_asked(asked);
+    let all = agents_asked(place, asked);
     if !place.open {
         return Err(Stuck::Shut);
     }
     let mut writes = Writes::default();
     let mut seen = Vec::new();
-    for (client, kind) in &all {
-        let (mut one, text) = looked(client, *kind, place, hook);
+    for asked_one in &all {
+        let (kind, place) = (asked_one.kind, &asked_one.place);
+        let (mut one, text) = looked(asked_one, hook);
         one.stuck = match (text, kind.file(place)) {
             _ if !one.takes => Some("unsupported".to_string()),
             _ if !one.installed => Some("notInstalled".to_string()),
-            (Some(was), Some(at)) => match with(*kind, &was, place, hook) {
+            _ if super::writable(place).is_err() => Some("linked".to_string()),
+            (Some(was), Some(at)) => match with(kind, &was, place, hook) {
                 Some(now) => writes
                     .change(&at, &was, &now, place.moved_aside(&at))
                     .err()
@@ -311,7 +336,11 @@ pub fn register(place: &Place, hook: &Hook, asked: &[String]) -> Result<Vec<Agen
 
 pub fn unregister(place: &Place, name: &str, asked: &[String]) -> Result<(), Stuck> {
     let mut writes = Writes::default();
-    for (_, kind) in &agents_asked(asked) {
+    for one in &agents_by(place, asked, super::agent_place_left) {
+        let (kind, place) = (&one.kind, &one.place);
+        if super::writable(place).is_err() {
+            continue;
+        }
         let Some(at) = kind.file(place) else {
             continue;
         };

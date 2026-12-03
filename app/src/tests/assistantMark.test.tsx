@@ -90,6 +90,18 @@ describe("an assistant's mark", () => {
     expect(assistantPill("windsurf")).toBe("text-soft bg-hover");
   });
 
+  it("is Copilot's whatever its home or distro, and keeps the id it was given", () => {
+    for (const id of ["copilot@work", "wsl:Ubuntu:copilot", "wsl:Ubuntu:copilot@work"]) {
+      expect(drawn(id), id).toBe(drawn("copilot"));
+      const { container, unmount } = render(<AssistantMark id={id} />);
+      const mark = container.querySelector(`[data-mark="${id}"]`);
+      expect(mark?.className).toContain("text-hue-indigo");
+      unmount();
+    }
+    expect(drawn("wsl:Ubuntu:codex")).toBe(drawn("codex"));
+    expect(drawn("wsl:Ubuntu:windsurf@work")).toBe(glyphOf("terminal"));
+  });
+
   it("falls back to the terminal for an assistant it does not know yet", () => {
     expect(drawn("windsurf")).toBe(glyphOf("terminal"));
   });

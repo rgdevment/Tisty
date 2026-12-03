@@ -87,6 +87,7 @@ const agentSaid = (one: AgentHook): Word => {
   if (one.unread) return "agentHookAgentUnread";
   if (one.apart) return "agentHookAgentApart";
   if (one.stuck === "puzzling") return "agentHookAgentPuzzling";
+  if (one.stuck === "linked") return "agentHookAgentLinked";
   if (one.present && !one.here) return "agentHookAgentAstray";
   if (one.present) return "agentHookAgentOk";
   return one.installed ? "agentHookAgentMissing" : "agentHookAgentNotInstalled";

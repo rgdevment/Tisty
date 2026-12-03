@@ -268,6 +268,19 @@ function LooseHead({
   );
 }
 
+// Another Copilot home that reaches its files through a link: shown, and left as it is.
+function LinkedRow({ one }: Readonly<{ one: Wired }>) {
+  return (
+    <div className="border-t border-hair px-3 py-2.5 first:border-t-0">
+      <span className="block text-[13px] font-semibold">{one.name}</span>
+      <span className="block text-[12.5px] text-soft [overflow-wrap:anywhere]">
+        {t(one.linked === "sharesUsual" ? "wiringCopilotShares" : "wiringCopilotAway")}
+      </span>
+      <span className="block truncate font-mono text-[10.5px] text-faint">{one.at}</span>
+    </div>
+  );
+}
+
 export function Row(props: Readonly<RowProps>) {
   const { one, hand, held, onJoin, onFix, onComplete, skills } = props;
   const [open, setOpen] = useState<Open>();
@@ -275,6 +288,7 @@ export function Row(props: Readonly<RowProps>) {
   useEffect(() => {
     if (one.wired) setOpen((was) => (was === "join" ? undefined : was));
   }, [one.wired]);
+  if (one.linked) return <LinkedRow one={one} />;
   const joined = joinedHere(one);
   const holds = (one.wired || !!one.apart) && !one.astray;
   const asks = takesHooks(one) || teaches([one], skills) || !!broughtSaid(one.id, "ask");

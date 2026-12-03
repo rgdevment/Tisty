@@ -26,7 +26,7 @@ beforeEach(() => {
 
 describe("the ask that makes a new hook", () => {
   it("keeps Create off until the name fits and says why when it does not", () => {
-    render(<NewHookAsk connected={["codex"]} onMade={vi.fn()} onClose={vi.fn()} />);
+    render(<NewHookAsk homes={[]} connected={["codex"]} onMade={vi.fn()} onClose={vi.fn()} />);
     expect(create().disabled).toBe(true);
     fireEvent.change(nameField(), { target: { value: "bad name" } });
     expect(create().disabled).toBe(true);
@@ -38,7 +38,7 @@ describe("the ask that makes a new hook", () => {
   });
 
   it("keeps Create off with no agent chosen or a timeout out of range", () => {
-    render(<NewHookAsk connected={["codex"]} onMade={vi.fn()} onClose={vi.fn()} />);
+    render(<NewHookAsk homes={[]} connected={["codex"]} onMade={vi.fn()} onClose={vi.fn()} />);
     fireEvent.change(nameField(), { target: { value: "guard" } });
     expect(create().disabled).toBe(false);
     fireEvent.click(screen.getByLabelText("Codex"));
@@ -54,7 +54,7 @@ describe("the ask that makes a new hook", () => {
   });
 
   it("shows Tools only on a moment around a tool", () => {
-    render(<NewHookAsk connected={[]} onMade={vi.fn()} onClose={vi.fn()} />);
+    render(<NewHookAsk homes={[]} connected={[]} onMade={vi.fn()} onClose={vi.fn()} />);
     const when = screen.getByLabelText("When");
     expect(screen.queryByLabelText("Tools")).not.toBeNull();
     fireEvent.change(when, { target: { value: "after-tool" } });
@@ -67,7 +67,14 @@ describe("the ask that makes a new hook", () => {
 
   it("sends the name with its extension for this computer only by default", async () => {
     const onMade = vi.fn();
-    render(<NewHookAsk connected={["claude-code", "codex"]} onMade={onMade} onClose={vi.fn()} />);
+    render(
+      <NewHookAsk
+        homes={[]}
+        connected={["claude-code", "codex"]}
+        onMade={onMade}
+        onClose={vi.fn()}
+      />,
+    );
     fireEvent.change(nameField(), { target: { value: "guard" } });
     fireEvent.change(screen.getByLabelText("Script"), { target: { value: "sh" } });
     fireEvent.click(create());
@@ -90,7 +97,7 @@ describe("the ask that makes a new hook", () => {
   });
 
   it("sends tools any for a moment that has none and everyone when this computer only is off", async () => {
-    render(<NewHookAsk connected={["cursor"]} onMade={vi.fn()} onClose={vi.fn()} />);
+    render(<NewHookAsk homes={[]} connected={["cursor"]} onMade={vi.fn()} onClose={vi.fn()} />);
     fireEvent.change(nameField(), { target: { value: "done" } });
     fireEvent.change(screen.getByLabelText("Script"), { target: { value: "py" } });
     fireEvent.change(screen.getByLabelText("When"), { target: { value: "stop" } });
@@ -112,7 +119,7 @@ describe("the ask that makes a new hook", () => {
   it("says what was refused and stays open", async () => {
     ipc.answer = () => Promise.reject({ code: "agentHookNameTaken" });
     const onMade = vi.fn();
-    render(<NewHookAsk connected={["codex"]} onMade={onMade} onClose={vi.fn()} />);
+    render(<NewHookAsk homes={[]} connected={["codex"]} onMade={onMade} onClose={vi.fn()} />);
     fireEvent.change(nameField(), { target: { value: "guard" } });
     fireEvent.click(create());
     await waitFor(() => expect(screen.getByText("A hook already has that name")).toBeTruthy());

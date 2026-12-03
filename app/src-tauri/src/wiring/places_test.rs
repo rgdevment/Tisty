@@ -57,6 +57,7 @@ fn roots_resolve_only_where_they_exist() {
         open: true,
         packaged: false,
         mount: "/mnt/".into(),
+        copilot: None,
     };
     assert_eq!(
         place.resolve("~/.claude.json"),
@@ -109,6 +110,7 @@ fn a_command_in_a_distro_is_reached_where_windows_keeps_it() {
         open: true,
         packaged: false,
         mount: "/mnt/".into(),
+        copilot: None,
     };
 
     assert_eq!(
@@ -161,6 +163,7 @@ fn distro_with_bins_under(root: &Path) -> Place {
         open: true,
         packaged: false,
         mount: "/mnt/".into(),
+        copilot: None,
     }
 }
 
@@ -247,6 +250,7 @@ fn store_copy(bins: Vec<PathBuf>, command: &str) -> Place {
         open: true,
         packaged: true,
         mount: String::new(),
+        copilot: None,
     }
 }
 
@@ -442,4 +446,47 @@ fn a_users_home_is_theirs_and_carries_the_uid_and_both_spellings() {
     assert_eq!(found.home, root().join("home").join("mario"));
     assert_eq!(found.linux, "/home/mario");
     assert_eq!(found.uid, 1000);
+}
+
+#[test]
+fn an_extra_copilot_home_takes_every_copilot_path_and_leaves_the_rest() {
+    let home = PathBuf::from("/home/mario");
+    let place = Place {
+        distro: None,
+        os: Os::Linux,
+        home: home.clone(),
+        config: home.join(".config"),
+        dsh: home.join(".dsh"),
+        appdata: None,
+        local: None,
+        bins: Vec::new(),
+        command: "/opt/tisty".into(),
+        open: true,
+        packaged: false,
+        mount: String::new(),
+        copilot: None,
+    };
+    assert_eq!(
+        place.resolve("~/.copilot/hooks/tisty.json"),
+        Some(home.join(".copilot/hooks/tisty.json"))
+    );
+    let work = place.with_copilot(CopilotHome {
+        suffix: "work".into(),
+        root: home.join(".copilot-work"),
+    });
+    assert_eq!(work.resolve("~/.copilot"), Some(home.join(".copilot-work")));
+    assert_eq!(
+        work.resolve("~/.copilot/hooks/tisty.json"),
+        Some(home.join(".copilot-work/hooks/tisty.json"))
+    );
+    assert_eq!(
+        work.resolve("~/.copilot/mcp-config.json"),
+        Some(home.join(".copilot-work/mcp-config.json"))
+    );
+    assert_eq!(
+        work.resolve("~/.codex/hooks.json"),
+        Some(home.join(".codex/hooks.json"))
+    );
+    assert_eq!(work.shown(&home.join(".copilot-work")), "~/.copilot-work");
+    assert_eq!(work.shown(Path::new("/srv/x")), "/srv/x");
 }

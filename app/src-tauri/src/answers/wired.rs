@@ -276,6 +276,7 @@ pub(crate) fn stuck(why: wiring::Stuck) -> Refusal {
         wiring::Stuck::Unfixable(at) => Refusal::about("settingsUnfixable", at),
         wiring::Stuck::Unborn(at) => Refusal::about("settingsUnborn", at),
         wiring::Stuck::Cannot(why) => Refusal::about("cannotWrite", why),
+        wiring::Stuck::Linked(at) => Refusal::about("copilotLinked", at),
     }
 }
 

@@ -35,6 +35,7 @@ fn place(home: &Path, os: Os, command: &str) -> Place {
         open: true,
         packaged: false,
         mount: String::new(),
+        copilot: None,
     }
 }
 

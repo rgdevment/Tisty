@@ -827,7 +827,9 @@ this computer and sending nothing:
   `~/.copilot/mcp-config.json` or `~/.cursor/mcp.json`, and, in those that run
   hooks, the file that holds them: `~/.claude/settings.json`,
   `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `~/.gemini/config/hooks.json`,
-  `~/.gemini/settings.json` and `~/.copilot/hooks/tisty.json`. It looks only for
+  `~/.gemini/settings.json` and `~/.copilot/hooks/tisty.json`. To find other
+  Copilot folders, such as `~/.copilot-work`, it lists the names in your user
+  folder and reads the same two files in each one. It looks only for
   Tisty's own entry and Tisty's own hooks, and at whether the program they
   name is there and is this Tisty, to tell you when one of them can no longer
   find it. **It writes

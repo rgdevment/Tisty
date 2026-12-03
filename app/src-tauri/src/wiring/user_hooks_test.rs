@@ -17,6 +17,7 @@ fn place(home: &Path) -> Place {
         open: true,
         packaged: false,
         mount: String::new(),
+        copilot: None,
     }
 }
 
@@ -633,7 +634,13 @@ fn factory_status(here: &Place) -> AgentHook {
         .into_iter()
         .find(|one| one.id == "factory")
         .unwrap();
-    looked(&client, Kind::Factory, here, &GUARD_FIRST).0
+    let asked = Asked {
+        id: client.id.clone(),
+        client,
+        kind: Kind::Factory,
+        place: here.clone(),
+    };
+    looked(&asked, &GUARD_FIRST).0
 }
 
 const GUARD_FIRST: Hook = Hook {
@@ -821,4 +828,131 @@ fn fixing_a_distro_hook_moves_the_program_and_keeps_its_wsl_arguments() {
         let one = standing_in(kind, &now, &here, "guard.sh");
         assert!(one.present && one.here && !one.apart, "{kind:?}");
     }
+}
+
+fn extra_home(home: &Path) -> Place {
+    let bins = home.join("bin");
+    std::fs::create_dir_all(&bins).unwrap();
+    std::fs::write(bins.join("copilot"), b"").unwrap();
+    std::fs::create_dir_all(home.join(".copilot-work")).unwrap();
+    std::fs::write(home.join(".copilot-work/config.json"), "{}").unwrap();
+    Place {
+        bins: vec![bins],
+        ..place(home)
+    }
+}
+
+fn work_file(home: &Path) -> std::path::PathBuf {
+    home.join(".copilot-work").join("hooks").join("tisty.json")
+}
+
+fn link_dir(target: &Path, at: &Path) -> bool {
+    #[cfg(unix)]
+    return std::os::unix::fs::symlink(target, at).is_ok();
+    #[cfg(windows)]
+    return std::os::windows::fs::symlink_dir(target, at).is_ok()
+        || std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(at)
+            .arg(target)
+            .output()
+            .is_ok_and(|out| out.status.success());
+}
+
+#[test]
+fn a_hook_is_verified_registered_and_taken_out_in_an_extra_copilot_home() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = extra_home(tmp.path());
+    let ids = vec!["copilot@work".to_string()];
+    let at = work_file(tmp.path());
+
+    let before = verify(&here, &GUARD, &ids);
+    assert_eq!(before.len(), 1);
+    assert_eq!(before[0].agent, "copilot@work");
+    assert_eq!(before[0].name, "GitHub Copilot CLI \u{b7} ~/.copilot-work");
+    assert!(before[0].installed && before[0].takes && !before[0].present);
+    assert_eq!(before[0].at, at.display().to_string());
+
+    let own = hooks::with(
+        Kind::Copilot,
+        "",
+        &here.with_copilot(copilot_of(tmp.path())),
+    )
+    .unwrap();
+    std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+    std::fs::write(&at, &own).unwrap();
+
+    let done = register(&here, &GUARD, &ids).unwrap();
+    assert_eq!(done[0].stuck, None);
+    assert!(done[0].present && done[0].here);
+    let text = std::fs::read_to_string(&at).unwrap();
+    assert!(text.contains("run-hook --name guard.sh") || text.contains("guard.sh"));
+    assert_eq!(
+        std::fs::read_to_string(at.with_file_name("tisty.json.before-tisty")).unwrap(),
+        own
+    );
+    assert!(!tmp.path().join(".copilot").exists());
+    assert!(verify(&here, &GUARD, &ids)[0].present);
+
+    unregister(&here, GUARD.name, &ids).unwrap();
+    let left = std::fs::read_to_string(&at).unwrap();
+    assert!(!left.contains("guard.sh"));
+    assert!(hooks::hooked(Kind::Copilot, &left));
+}
+
+fn copilot_of(home: &Path) -> crate::wiring::places::CopilotHome {
+    crate::wiring::places::CopilotHome {
+        suffix: "work".to_string(),
+        root: home.join(".copilot-work"),
+    }
+}
+
+#[test]
+fn an_extra_home_the_agent_id_does_not_name_is_never_looked_at_or_written() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = extra_home(tmp.path());
+    let ids = vec!["copilot@nope".to_string(), "claude-code@work".to_string()];
+    assert!(verify(&here, &GUARD, &ids).is_empty());
+    assert!(register(&here, &GUARD, &ids).unwrap().is_empty());
+    unregister(&here, GUARD.name, &ids).unwrap();
+    assert!(!work_file(tmp.path()).exists());
+}
+
+#[test]
+fn a_hook_for_an_extra_home_leaves_the_usual_copilot_file_alone() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = extra_home(tmp.path());
+    let usual = Kind::Copilot.file(&here).unwrap();
+    std::fs::create_dir_all(usual.parent().unwrap()).unwrap();
+    let own = hooks::with(Kind::Copilot, "", &here).unwrap();
+    std::fs::write(&usual, &own).unwrap();
+    let ids = vec!["copilot@work".to_string()];
+    let done = register(&here, &GUARD, &ids).unwrap();
+    assert_eq!(done[0].stuck, None);
+    assert_eq!(std::fs::read_to_string(&usual).unwrap(), own);
+    assert!(work_file(tmp.path()).exists());
+}
+
+#[test]
+fn a_linked_extra_home_is_told_so_and_never_written_or_unwritten() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = extra_home(tmp.path());
+    let usual = Kind::Copilot.file(&here).unwrap();
+    std::fs::create_dir_all(usual.parent().unwrap()).unwrap();
+    let own = hooks::with(Kind::Copilot, "", &here).unwrap();
+    std::fs::write(&usual, &own).unwrap();
+    if !link_dir(
+        usual.parent().unwrap(),
+        &tmp.path().join(".copilot-work").join("hooks"),
+    ) {
+        eprintln!("links are not allowed here");
+        return;
+    }
+    let ids = vec!["copilot@work".to_string()];
+    let done = register(&here, &GUARD, &ids).unwrap();
+    assert_eq!(done[0].stuck.as_deref(), Some("linked"));
+    assert_eq!(std::fs::read_to_string(&usual).unwrap(), own);
+    assert!(!usual.with_file_name("tisty.json.before-tisty").exists());
+    unregister(&here, GUARD.name, &ids).unwrap();
+    assert_eq!(std::fs::read_to_string(&usual).unwrap(), own);
 }

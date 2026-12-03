@@ -117,6 +117,7 @@ fn row(id: &str, place: Option<&str>, hooked: bool) -> Seen {
             at: "~/.claude/settings.json".into(),
             ..Hooks::default()
         }),
+        linked: None,
     }
 }
 
