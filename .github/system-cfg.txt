@@ -105,3 +105,4 @@
 1 crates/tisty-core/src/store.rs
 2 crates/tisty-core/src/store/identity.rs
 2 crates/tisty-core/src/witness.rs
+4 crates/tisty-platform/src/lib.rs
