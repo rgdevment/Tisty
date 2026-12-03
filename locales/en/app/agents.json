@@ -514,7 +514,7 @@
   "tistySkillsLead": "Tisty comes with eight skills that teach your agents to work with it. They ship inside the app: no agent writes them, and nothing can change them through the MCP.",
   "tistySkill_tisty-idea": "Saving an idea when you ask, as one short name on Ideas that brings it back; the detail waits for its definition.",
   "tistySkill_tisty-define": "Grilling you on what you want to define, one question at a time with its recommendation, the important branches first; at the close it leaves one readable definition document and the plan made from what you decided.",
-  "tistySkill_tisty-task": "Turning a defined project into its design document and a task with its parts, each naming the other; on a definition that has its plan, it goes on from that plan.",
+  "tistySkill_tisty-task": "Turning a defined project into a task with its parts and adding its design to the definition, its one document, each naming the other; on a definition that has its plan, it goes on from that plan.",
   "tistySkill_tisty-bug": "Filing a bug you ask for as a well-formed task, with what fails and how to see it. It never fixes it.",
   "tistySkill_tisty-report": "Writing up what was audited or investigated as a document anyone can read, with each finding and its evidence.",
   "tistySkill_tisty-daily": "What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",

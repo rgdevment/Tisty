@@ -5,9 +5,9 @@ description: 'Use when the person decides to build a project already defined and
 
 # Tisty task
 
-Turns a defined project into a design document and one parent task with a part per clear stage, each naming the other, so the next session finds the whole of it from either.
+Turns a defined project into one parent task with a part per clear stage, and adds its design to the definition, the parent's one document, each naming the other, so the next session finds the whole of it from either.
 It writes down what was agreed, never what you would have designed.
-A definition that `tisty-define` closed already has its plan, «Construir X»: that task is the parent, and this skill adds the design document and the parts to it, never a second plan. The stages are made here only: the plan arrives with steps and, at most, the person's «Decidir …» parts.
+A definition that `tisty-define` closed already has its plan, «Construir X»: that task is the parent, and this skill adds the design to the definition's document and the parts to the plan, never a second plan nor a second document. The stages are made here only: the plan arrives with steps and, at most, the person's «Decidir …» parts.
 
 ## Read the conversation first
 
@@ -29,8 +29,8 @@ What to look for, in the definition and in the conversation:
 | The one sentence that says what it is | Summary, marked with a pen | You wrote it, not them |
 | The pieces and how they talk | Architecture: told in a paragraph, then one line per piece; the diagram with three or more | A piece nobody mentioned |
 | What must not be broken | The one `> [!IMPORTANT]`, under Architecture | It is a preference, not a rule |
-| The decisions in force | A list, each naming the definition's section that tells it | It is still a box under «Preguntas abiertas» |
-| A decision made in this conversation that the definition lacks | A sentence in the definition's section first, then its line | They were thinking aloud |
+| The decisions in force | A sentence in the definition's section that tells it; with no definition, a line under «Decisiones vigentes» | It is still a box under «Preguntas abiertas» |
+| A decision made in this conversation that the definition lacks | A sentence in the definition's section; with no definition, its line under «Decisiones vigentes» | They were thinking aloud |
 | The stages, and how each is known to be done | Stages, and each part's steps | «It works» is not a check |
 | Names, ports, paths, limits, numbers | Where they belong, in `code` | They are your guess |
 | The risk they fear most | The first paragraph of Risks, in their words | A generic risk |
@@ -43,28 +43,30 @@ What to look for, in the definition and in the conversation:
    - `workspace_read` (`doc` or `task`) the definition whole: its TL;DR, its sections, its «Preguntas abiertas» and, in an older one, its «Decisiones» table. Read the plan too: its description, its steps and its «Decidir …» parts.
    - If much is still undecided → say so and offer `tisty-define`.
    - If it is a small, clear job → one task is enough.
-2. **Show the stages before writing anything.** The design document is a write too. List the stages you will file, one line each with what done looks like, what is theirs to do, and what you leave as a line because it is still vague. With no definition behind it, the same message gives the name and the tag you would use, taken from their words, for them to correct. Wait for their word.
-3. **Write the design document**, only after their word on the stages. `doc_create` (`body`, the title its `#` line) in the project's `folder` (with none, ask, and make it with `doc_organize`, `action: "create_folder"`, once they agree), titled by what it is, never by a date, a ticket or a round: «X: diseño», «X: design» (template A). Technical for software; visual for anything else: what one sees, the flow, how the stages follow. One that exists, as after another round, is patched with the new stages, never made twice.
+2. **Show the stages before writing anything.** The design is a write too. List the stages you will file, one line each with what done looks like, what is theirs to do, and what you leave as a line because it is still vague. With no definition behind it, the same message gives the name and the tag you would use, taken from their words, for them to correct. Wait for their word.
+3. **Add the design to the definition**, only after their word on the stages: one `doc_edit` (`doc` the definition, `mode: "patch"`, `old`, `content`) puts «Arquitectura», «Etapas» and «Riesgos» before «Preguntas abiertas», and «Historial» last (template A). It is the parent's one document: no «X: diseño», and a part gets a page of it (`doc_create` with `page_of`) only when a complex audit needs one. With no definition, `doc_create` the whole of template A in the project's `folder` (with none, ask, and make it with `doc_organize`, `action: "create_folder"`, once they agree), titled by what it is, never by a date, a ticket or a round: «X: diseño», «X: design». Technical for software; visual for anything else. A later round patches the new stages in, never a second document.
 4. **File the tasks.** One `task_create`: the parent in its list, `for` whoever does it, `tags` the project's one tag, and `parts`, one per clear stage, each with the same tag and with steps you can check (template B).
    - If the project came from an idea → the parent's `source` is the name of the note that names it: the sheet's id, `#` and its heading whole, as the sheet shows it, date and colour: `<sheet id>#2026-12-01 09:26 · lime`.
    - What only the person can do (trying it by hand, signing, publishing, deciding) goes in a part of their own, never as a step of yours, also when it serves a stage still vague: `for: "person"` in the call that makes it, in `parts` or `task_create`, since Tisty changes no owner afterwards.
    - If a plan is already there → no parent is made. Each stage goes in with `task_create` and `part_of` the plan, its `steps` only the ones the plan lacks. Then each open step of the plan that a stage carries goes to it as it is written, never said again in other words: `task_edit_steps` on the plan (`task`, `action: "remove"`, `steps`, `to` the stage's id), or a part of the person's (made first), when the step is theirs. A step of a stage still vague stays in the plan.
    - A «Decidir …» part that names a step by its number («Bloquea el paso 3») now points at nothing: `task_update` (`task`, `description`) rewrites that reference to the stage the step went to, by its exact title. `description` replaces the whole, so read the part first and change only those words.
-   - If «Construir X · 2» is there too → each plan is the parent of the stages its own steps name, and a stage neither names goes under the latest one open. The two stay tied as `tisty-define` left them, and both cite the one design document.
+   - If «Construir X · 2» is there too → each plan is the parent of the stages its own steps name, and a stage neither names goes under the latest one open. The two stay tied as `tisty-define` left them, and both cite the one document.
 5. **Tie them together**, each with `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`):
-   - The design document: the parent's card under Summary (with two plans, the first's and then the second's) and each part's card under its stage, each alone in its paragraph.
-   - The definition's TL;DR: its «Sigue:» line rewritten to say it is being built and where, and the design document's card right under the TL;DR's lines. There the two cards never touch: between that card and the plan's, which stays where `tisty-define` left it, goes one line of prose, «Las etapas se siguen en este plan:»; with no plan's card there, that line names the parent task by a link.
-   - A plan that was there gains in its description (`task_update`, `task`, `description`, read first) the line that names the design document.
+   - Each part's card under its stage in «Etapas», alone in its paragraph; the plan's card stays under the TL;DR where `tisty-define` left it, with a second plan's right after it; with no plan's card there, the parent's card goes under the TL;DR.
+   - The TL;DR's «Sigue:» line, rewritten to say it is being built and where: the first stage, by its heading in «Etapas».
+   - With no definition, the parent's card goes under «Resumen» instead, alone in its paragraph (with two plans, the first's and then the second's).
 6. **Clear the idea.** `source` took one note off the sheet.
    - Mark the idea's other notes `moved` in one `doc_annotate` (`action: "flag"`), each named in `docs` the same way, `instead` the parent task.
-   - If the design document now holds what an «Idea: X» document said → first change the links that point at it to the design document (drop the definition's «Nació de la idea» line), then mark it `moved`, `instead` the design document.
+   - If the definition now holds what an «Idea: X» document said → first change the links that point at it to the definition (drop the definition's «Nació de la idea» line), then mark it `moved`, `instead` the definition.
 7. **Tell the person** the document and the parent task by their links, the parts in order by theirs, what is theirs to do, what waits for their click, and what only came up in passing.
 
 With no definition, steps 5 and 6 touch only what exists, and «Decisiones vigentes» lists what was decided in this conversation, dated today, with no link.
 
 ## What it leaves
 
-### A. The design document, «X: diseño»
+### A. The design
+
+In the definition's document only «Arquitectura», «Etapas», «Riesgos» and «Historial» go in: its TL;DR is the summary and its sections are the decisions in force. The whole template is a document of its own, «X: diseño», only when there is no definition.
 
 These are the Spanish headings. In English: Summary, with «Next:» for «Sigue:», Architecture, Decisions in force, Stages, Risks, History.
 
@@ -99,7 +101,7 @@ flowchart LR
 
 ## Decisiones vigentes
 
-- <YYYY-MM-DD> · <The decision, one line> ([<X>: definición](tisty:doc/<the definition's id>) § <its heading>).
+- <YYYY-MM-DD> · <The decision, one line>.
 
 ## Etapas
 
@@ -132,7 +134,7 @@ No pen, callout or heading where a plain line says it, and no line of yours in t
 - **A special block earns its place**, with prose between any two: the diagram only with three or more pieces that talk; the one `> [!IMPORTANT]` only for a rule they gave; a table under Risks («Riesgo», «Señal», «Qué se hace») only with four or more; a `:::details` fold only for a long schema or sample; an outside source is a link in its sentence.
 - **The design.** `design:` is how the document looks, written once, when it is made. One that another document of the project (its folder or its tag) already carries is copied as it is; with none, `own/papel/petroleo/tinta/atkinson`. The person may ask for colors and a font of their own, and you may choose them when the document reads better: `own/<sheet>/<headings>/<text>/<font>`, sheet `papel|arena|durazno|rosa|lavanda|cielo|menta|salvia`, headings `grafito|vino|teja|ocre|pino|petroleo|anil|ciruela`, text `tinta|cafe|noche|musgo|uva|humo`, font `inter|atkinson|nunito|grotesk|source_serif|lora|fraunces|caveat`; quiet, never at random. No other name, and a document that has a design keeps it.
 
-Decisions: one made in this conversation or later is first a sentence in the definition's section it belongs to (`doc_edit`, `doc`, `mode: "patch"`, `old`, `content`), rewritten to what holds now and within its length, and then its line here. A reason is written only if they gave one.
+Decisions: one made in this conversation or later is first a sentence in the definition's section it belongs to (`doc_edit`, `doc`, `mode: "patch"`, `old`, `content`), rewritten to what holds now and within its length; with no definition, its line under «Decisiones vigentes». A reason is written only if they gave one.
 
 ### B. The tasks
 
@@ -145,15 +147,15 @@ Decisions: one made in this conversation or later is first a sentence in the def
 | `source` | the idea's note, when there is one | omit | omit |
 | `date`, `deadline`, `priority` | only when the person gave them | the same | the same |
 
-Each description, two lines at most, names the design document by its exact title in quotes and the heading it carries out, written as the heading is written. A part of the person's names the stage it serves:
+Each description, two lines at most, names the project's document by its exact title in quotes and the heading it carries out, written as the heading is written. A part of the person's names the stage it serves:
 
 ```markdown
-Lleva a cabo "<X>: diseño" § <Etapa N · its name>.
-Antes de <the risky thing>, lee "<X>: diseño" § Arquitectura.
+Lleva a cabo "<the document's title>" § <Etapa N · its name>.
+Antes de <the risky thing>, lee "<the document's title>" § Arquitectura.
 ```
 
 ```markdown
-Es lo tuyo de "<X>: diseño" § <Etapa N · its name>.
+Es lo tuyo de "<the document's title>" § <Etapa N · its name>.
 ```
 
 - Steps and parts cover only the stages they agreed to in step 2. What merely came up in passing (rotating a pasted key) is no step and no part of anyone's: step 7 reminds them of it.
@@ -172,8 +174,8 @@ Es lo tuyo de "<X>: diseño" § <Etapa N · its name>.
 The person: «Construyámoslo.» You: «Archivo dos etapas: 1. Inventario y escaneo, hecha cuando `npm test` pasa y un escaneo sin señal llega al volver; 2. Lista del sábado, hecha cuando `GET /lista` devuelve solo lo que falta. Tuyo: probarlo en los cuatro teléfonos. Los avisos de vencimiento quedan como una línea: aún no se sabe cómo se captura la fecha. ¿Va así?» — «Va.»
 
 ```markdown
-Lleva a cabo "Despensa: diseño" § Etapa 1 · Inventario y escaneo.
-Antes de tocar los datos, lee "Despensa: diseño" § Arquitectura.
+Lleva a cabo "Despensa: definición" § Etapa 1 · Inventario y escaneo.
+Antes de tocar los datos, lee "Despensa: definición" § Arquitectura.
 ```
 
 ```markdown
@@ -181,18 +183,18 @@ Antes de tocar los datos, lee "Despensa: diseño" § Arquitectura.
 - [ ] El test `cola-offline` pasa: un escaneo sin señal se envía al volver
 ```
 
-And theirs, «Probar el escaneo en los cuatro teléfonos»: `Es lo tuyo de "Despensa: diseño" § Etapa 1 · Inventario y escaneo.`
+And theirs, «Probar el escaneo en los cuatro teléfonos»: `Es lo tuyo de "Despensa: definición" § Etapa 1 · Inventario y escaneo.`
 
 ## Named failures
 
 - **The unlinked notice.** Telling the person something was left in Tisty with no way to open it. The tell: a title with no link, or an id outside one.
 - **The designer.** A component, a stage, a step, a name or a risk nobody agreed to. The tell: you cannot point to it in the definition or the chat.
-- **The copied definition.** The definition's sections pasted into the document. The tell: the same reason reads in two places.
+- **The copied definition.** A definition's section said again under «Arquitectura» or «Etapas». The tell: the same reason reads in two places.
 - **The broken pointer.** A description says «§ Stages» and the heading reads «Etapas», or «el paso 3» of a plan whose steps moved. The tell: the words after § are not a heading of the document, or the step named is no longer there.
 
 ## Never
 
-- Write the design document or file tasks before the person agreed to the stages.
+- Write the design or file tasks before the person agreed to the stages.
 - Erase the idea or the definition: they are marked, and the person decides.
 - Keep any of it in a loose file.
 

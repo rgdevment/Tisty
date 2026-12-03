@@ -514,7 +514,7 @@
   "tistySkillsLead": "Tisty trae ocho skills que les enseñan a tus agentes a trabajar con él. Vienen dentro de la app: no las escribe ningún agente y nadie puede cambiarlas por el MCP.",
   "tistySkill_tisty-idea": "Guardar una idea cuando lo pides, como un nombre corto en Ideas que la trae de vuelta; el detalle espera a su definición.",
   "tistySkill_tisty-define": "Entrevistarte sobre lo que quieres definir, una pregunta a la vez con su recomendación, primero las ramas importantes; al cerrar deja un documento de definición legible y el plan armado con lo que decidiste.",
-  "tistySkill_tisty-task": "Convertir un proyecto definido en su documento de diseño y una tarea con sus partes, cada uno nombrando al otro; sobre una definición que ya tiene plan, sigue desde ese plan.",
+  "tistySkill_tisty-task": "Convertir un proyecto definido en una tarea con sus partes y sumar su diseño a la definición, su único documento, cada uno nombrando al otro; sobre una definición que ya tiene plan, sigue desde ese plan.",
   "tistySkill_tisty-bug": "Registrar un bug cuando lo pides como una tarea bien formada, con qué falla y cómo verlo. Nunca lo arregla.",
   "tistySkill_tisty-report": "Dejar lo auditado o investigado como un documento que cualquiera puede leer, con cada hallazgo y su evidencia.",
   "tistySkill_tisty-daily": "Lo que hiciste hoy, en pocas líneas por lista, o como pidas, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que pidas el diario.",
