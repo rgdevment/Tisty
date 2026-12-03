@@ -2,6 +2,7 @@
 
 mod autostart;
 mod command_reach;
+mod distros;
 mod links;
 mod notices;
 mod pdf;
