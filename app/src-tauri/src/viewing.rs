@@ -10,6 +10,7 @@ use tisty_markdown::diagrams::Held;
 
 use crate::answers::carrying::Left;
 use crate::answers::papers::{cannot_read, unreadable};
+use crate::platform::{Current, Sight};
 use crate::{Answer, Refusal, Session, held};
 
 const OPENS: [&str; 5] = ["md", "markdown", "txt", "ics", "ical"];
@@ -695,7 +696,7 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
     match made {
         Ok(window) => {
             shown_late(&window);
-            crate::tray::docked(app, true);
+            Current.docked(app, true);
             let gone = app.clone();
             let named = label.clone();
             window.on_window_event(move |event| {
@@ -710,7 +711,7 @@ pub(crate) fn open(app: &AppHandle, shown: Shown) {
                 if let Ok(mut held) = views.waiting_pieces.lock() {
                     held.remove(&named);
                 }
-                crate::tray::undock_unless_seen(&gone, &named);
+                Current.undock_unless_seen(&gone, &named);
             });
         }
         Err(why) => {

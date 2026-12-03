@@ -61,7 +61,7 @@
 1 app/src-tauri/src/quick_keys.rs
 3 app/src-tauri/src/report.rs
 1 app/src-tauri/src/shop.rs
-29 app/src-tauri/src/tray.rs
+2 app/src-tauri/src/tray.rs
 1 app/src-tauri/src/viewing.rs
 3 app/src-tauri/src/vouching.rs
 2 app/src-tauri/src/wiring/places.rs
