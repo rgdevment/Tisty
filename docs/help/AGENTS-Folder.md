@@ -1032,10 +1032,12 @@ It sits inside the same card, with no separate sheet. It is what you wrote, as i
 They are held at the bottom while the whole card scrolls with its text.
 
 - **Edit** opens the text as plain Markdown, just as the agent gets it. **Done** closes it again. Outside editing, the text looks as always.
-  - A skill's header (`name`, `description`) shows, and you edit it right there.
-  - Tisty's own block (`agent:`, `title:`) does not show, except on a hook, where it holds its event and its tools.
-  - While you edit a skill's header, Tisty suggests the keys it lacks, `name` and `description`, with a hint of how to write them. On a Cursor `.mdc` rule, it suggests `description`, `globs` and `alwaysApply`.
-  - If a skill lacks `name` or `description`, the card says so in amber: «This skill's header lacks description…». It never stops a save. Paste the whole file and the notice goes away by itself.
+  - Only the words show. A skill's header (`name`, `description`) stays out of the editor, so it can't break while you write.
+  - To change the header, use **Change** beside **Header**, in the facts box. Only those two lines change: every other line of the header stays as it is.
+  - Tisty's own block (`agent:`, `title:`) does not show either. A hook's `hook-` lines change with **Change** beside **Runs**.
+  - On a Cursor `.mdc` rule, Tisty suggests the keys it lacks, `description`, `globs` and `alwaysApply`, with a hint of how to write them.
+  - If a skill's header lacks `name` or `description`, can't be read, or has no closing `---`, the card says so in amber. The header then shows with the words, so nothing is hidden.
+  - **Repair header** asks for the name and the description. On a header it can read, Tisty changes only those lines. On one it can't, it puts a new header before it and keeps every line.
 - **History** shows in one list the document's earlier versions and the copies Tisty kept of the file, as [One history](#one-history) tells.
   - The versions are those of [[Earlier versions|Documents#earlier-versions]].
   - The comparison with what is **Approved** reads from there. If you empty the history, or the approved version passes the limit, the card asks you to read the whole text before approving.
