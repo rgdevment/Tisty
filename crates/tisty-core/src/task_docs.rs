@@ -121,15 +121,21 @@ fn owned_by(
 ) -> TaskId {
     let mut path = vec![task];
     let mut at = task;
+    // A walk that loops is answered from where it started, so only a plain chain is remembered.
+    let mut plain = true;
     let root = loop {
         if let Some(root) = known.get(&at) {
             break *root;
         }
         if path.len() > state.tasks.len() {
+            plain = false;
             break at;
         }
         match state.tasks.get(&at).and_then(|one| one.after) {
-            Some(before) if before == task => break at,
+            Some(before) if before == task => {
+                plain = false;
+                break at;
+            }
             Some(before) if state.tasks.contains_key(&before) => {
                 at = before;
                 path.push(at);
@@ -140,8 +146,10 @@ fn owned_by(
             _ => break at,
         }
     };
-    for one in path {
-        known.insert(one, root);
+    if plain {
+        for one in path {
+            known.insert(one, root);
+        }
     }
     root
 }
@@ -558,13 +566,66 @@ fn planned(state: &State, task: TaskId) -> (DocId, String) {
     }
 }
 
+// What all the turns of a task say at once, read in one walk over the tasks.
+struct Turns {
+    any: bool,
+    held: bool,
+    closed: Option<jiff::Timestamp>,
+}
+
+// Still open, or a part of another: either keeps the documents that name it in sight.
+fn holding(task: &crate::model::Task) -> bool {
+    task.is_open() || task.part_of.is_some()
+}
+
 impl State {
+    // Every turn of a task, its first included; the walk back is remembered across them.
+    fn each_turn(&self, first: TaskId) -> impl Iterator<Item = &crate::model::Task> {
+        let mut known = std::collections::HashMap::new();
+        self.tasks
+            .get(&first)
+            .into_iter()
+            .chain(self.tasks.values().filter(move |one| {
+                one.id != first
+                    && one.after.is_some()
+                    && owned_by(self, one.id, &mut known) == first
+            }))
+    }
+
     fn some_turn(&self, first: TaskId, is: impl Fn(&crate::model::Task) -> bool) -> bool {
-        self.tasks.get(&first).is_some_and(&is)
-            || self
-                .tasks
-                .values()
-                .any(|one| one.after.is_some() && is(one) && owner(self, one.id) == first)
+        self.each_turn(first).any(is)
+    }
+
+    fn turns(&self, first: TaskId) -> Turns {
+        let mut turns = Turns {
+            any: false,
+            held: false,
+            closed: None,
+        };
+        for one in self.each_turn(first) {
+            turns.any = true;
+            turns.held |= holding(one);
+            turns.closed = turns.closed.max(one.completed_at);
+            if turns.held {
+                break;
+            }
+        }
+        turns
+    }
+
+    // The mother's closed turns, or nothing when none is closed for good: an open turn, or one
+    // part of another, keeps the document out, and so does a task that is not here at all.
+    fn closed_mother(&self, named: TaskId) -> Option<Option<jiff::Timestamp>> {
+        let first = owner(self, named);
+        // Cut short where the task named or its first turn holds already, before walking every task.
+        if [named, first]
+            .iter()
+            .any(|id| self.tasks.get(id).is_some_and(holding))
+        {
+            return None;
+        }
+        let turns = self.turns(first);
+        (turns.any && !turns.held).then_some(turns.closed)
     }
 
     /// A task's words, and any page hung under them, are seen while one of its turns is in sight.
@@ -666,13 +727,10 @@ impl State {
         let Some((own, named)) = self.naming_its_mother(kept) else {
             return false;
         };
-        let first = owner(self, named);
-        if !self.some_turn(first, |_| true)
-            || self.some_turn(first, |task| task.is_open() || task.part_of.is_some())
-        {
+        let Some(closed) = self.closed_mother(named) else {
             return false;
-        }
-        !self.line_waits(own, named, first)
+        };
+        !line_waits(own, named, closed)
             && !crate::agents::holds(self, kept)
             && !crate::agents::holds(self, own)
     }
@@ -682,26 +740,21 @@ impl State {
         let Some((own, named)) = self.naming_its_mother(kept) else {
             return false;
         };
-        let first = owner(self, named);
-        self.some_turn(first, |_| true)
-            && !self.some_turn(first, |task| task.is_open() || task.part_of.is_some())
-            && self.line_waits(own, named, first)
+        let Some(closed) = self.closed_mother(named) else {
+            return false;
+        };
+        line_waits(own, named, closed)
             && !crate::agents::holds(self, kept)
             && !crate::agents::holds(self, own)
     }
+}
 
-    fn line_waits(&self, own: &crate::model::Kept, named: TaskId, first: TaskId) -> bool {
-        let closed = self
-            .tasks
-            .values()
-            .filter(|one| one.id == first || (one.after.is_some() && owner(self, one.id) == first))
-            .filter_map(|one| one.completed_at)
-            .max();
-        own.with_task_agreed != Some(named)
-            && own
-                .with_task_at
-                .is_some_and(|at| closed.is_none_or(|closed| at > closed))
-    }
+// A line written after its task last closed waits, unless the person gave their word for it.
+fn line_waits(own: &crate::model::Kept, named: TaskId, closed: Option<jiff::Timestamp>) -> bool {
+    own.with_task_agreed != Some(named)
+        && own
+            .with_task_at
+            .is_some_and(|at| closed.is_none_or(|closed| at > closed))
 }
 
 #[cfg(test)]

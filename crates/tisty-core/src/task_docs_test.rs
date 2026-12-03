@@ -1671,4 +1671,211 @@ mod with_task {
         assert!(!state.names_its_mother(&state.docs[&page]));
         assert!(!state.names_its_mother(&state.docs[&words]));
     }
+
+    fn through_the_wire(said: &Said) -> serde_json::Value {
+        serde_json::to_value(said).unwrap()
+    }
+
+    fn said_from(value: serde_json::Value) -> Said {
+        let event = Event::new(
+            DeviceId("dev_old".into()),
+            at(10),
+            Op::DocSaid {
+                id: Ulid::generate(),
+                d: serde_json::from_value(value).unwrap(),
+            },
+        );
+        let line = serde_json::to_string(&event).unwrap();
+        match serde_json::from_str::<Event>(&line).unwrap().op {
+            Op::DocSaid { d, .. } => d,
+            _ => unreachable!(),
+        }
+    }
+
+    #[test]
+    fn a_said_without_the_key_keeps_the_task_and_one_with_null_clears_it() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+        assert_eq!(state.docs[&doc].with_task, Some(mother));
+        assert_eq!(state.docs[&doc].with_task_at, Some(at(2)));
+
+        let mut quiet = Said::of(
+            "# Plan
+
+Words, edited.
+",
+        );
+        quiet.with_task = None;
+        let wire = through_the_wire(&quiet);
+        assert!(!wire.as_object().unwrap().contains_key("with_task"));
+        tell(
+            &mut state,
+            5,
+            "dev_old",
+            Op::DocSaid {
+                id: doc,
+                d: said_from(wire),
+            },
+        );
+        assert_eq!(state.docs[&doc].with_task, Some(mother));
+        assert_eq!(state.docs[&doc].with_task_at, Some(at(2)));
+
+        let mut wire = through_the_wire(&quiet);
+        wire.as_object_mut()
+            .unwrap()
+            .insert("with_task".into(), serde_json::Value::Null);
+        let cleared = said_from(wire);
+        assert_eq!(cleared.with_task, Some(None));
+        tell(
+            &mut state,
+            6,
+            "dev_a",
+            Op::DocSaid {
+                id: doc,
+                d: cleared,
+            },
+        );
+        assert_eq!(state.docs[&doc].with_task, None);
+    }
+
+    fn crowd(routines: bool, all_closed: bool) -> (State, Vec<DocId>) {
+        let mut state = State::default();
+        let mut ids: Vec<Ulid> = Vec::new();
+        let mut turns: Vec<Ulid> = Vec::new();
+        let mut prev: Option<Ulid> = None;
+        for n in 0..5000usize {
+            let id = Ulid::generate();
+            let mut d = TaskAdd::new(format!("Task {n}"), "a0");
+            if routines && n < 1000 {
+                if n % 10 != 0 {
+                    d.after = prev;
+                }
+                prev = Some(id);
+                turns.push(id);
+            }
+            tell(&mut state, 1, "dev_a", Op::TaskAdd { id, d });
+            ids.push(id);
+        }
+        // Close what documents will name (plain ones and every turn of the routines).
+        for (n, id) in ids.iter().enumerate() {
+            if all_closed || n % 2 == 0 || (routines && n < 1000) {
+                done(&mut state, 2, *id);
+            }
+        }
+        let docs = (0..2000usize)
+            .map(|n| {
+                let named = if routines && n % 2 == 0 {
+                    turns[(n / 2) % turns.len()]
+                } else {
+                    ids[1000 + (n * 7) % 4000]
+                };
+                add(
+                    &mut state,
+                    1,
+                    "dev_a",
+                    Some(named),
+                    &format!("d-{n:04}"),
+                    None,
+                    None,
+                )
+            })
+            .collect();
+        (state, docs)
+    }
+
+    #[test]
+    #[ignore = "timing, run by hand with --release; it fails to show the figures"]
+    fn timing_of_the_three_questions_over_every_document() {
+        let mut figures = Vec::new();
+        for (shape, routines, all_closed) in [
+            ("no routines", false, false),
+            ("routines of 10", true, false),
+            ("routines, all closed", true, true),
+        ] {
+            let (state, docs) = crowd(routines, all_closed);
+            let mut hits = 0;
+            let started = std::time::Instant::now();
+            for id in &docs {
+                let kept = &state.docs[id];
+                hits += usize::from(state.gone_with_its_mother(kept))
+                    + usize::from(state.waits_for_its_mother(kept))
+                    + usize::from(state.closed_with_its_task(kept));
+            }
+            let took = started.elapsed();
+            figures.push(format!(
+                "{shape}: {:.2} ms per pass over {} docs ({hits} hits)",
+                took.as_secs_f64() * 1000.0,
+                docs.len()
+            ));
+        }
+        // The core must not print, so the figures come out as the failure they are read from.
+        panic!(
+            "{}",
+            figures.join(
+                "
+"
+            )
+        );
+    }
+
+    #[test]
+    fn a_cycle_in_after_neither_hangs_nor_disagrees_with_owner() {
+        let mut state = State::default();
+        let a = task(&mut state, 1, "A");
+        let b = task(&mut state, 1, "B");
+        for (id, after) in [(a, b), (b, a)] {
+            state.tasks.get_mut(&id).unwrap().after = Some(after);
+        }
+        done(&mut state, 2, a);
+        done(&mut state, 2, b);
+        let doc = add(&mut state, 1, "dev_a", Some(a), "d-0001", None, None);
+        let kept = &state.docs[&doc];
+        let first = crate::task_docs::owner(&state, a);
+        assert!(first == a || first == b);
+        let gone = state.gone_with_its_mother(kept);
+        let waits = state.waits_for_its_mother(kept);
+        assert!(!(gone && waits), "never both");
+        assert_eq!(state.gone_with_its_mother(kept), gone, "stable");
+        assert_eq!(state.waits_for_its_mother(kept), waits, "stable");
+        let _ = crate::task_docs::behind(&state);
+    }
+
+    #[test]
+    fn a_routine_takes_its_document_only_once_every_turn_is_closed() {
+        let mut state = State::default();
+        let first = task(&mut state, 1, "Weekly");
+        let mut d = TaskAdd::new("Weekly", "a0");
+        d.after = Some(first);
+        let later = Ulid::generate();
+        tell(&mut state, 1, "dev_a", Op::TaskAdd { id: later, d });
+        let doc = add(&mut state, 1, "dev_a", Some(first), "d-0001", None, None);
+        done(&mut state, 2, first);
+        assert!(!state.gone_with_its_mother(&state.docs[&doc]));
+        assert!(!away(&state, doc));
+
+        done(&mut state, 3, later);
+        assert!(state.gone_with_its_mother(&state.docs[&doc]));
+        assert!(!state.waits_for_its_mother(&state.docs[&doc]));
+
+        // A line written after the last turn closed waits for the next closing.
+        tell(
+            &mut state,
+            4,
+            "dev_a",
+            Op::DocSaid {
+                id: doc,
+                d: Said::of(
+                    "# Plan
+",
+                ),
+            },
+        );
+        let said = Said::of(&body(first));
+        tell(&mut state, 5, "dev_a", Op::DocSaid { id: doc, d: said });
+        let kept = &state.docs[&doc];
+        assert!(kept.with_task_at.unwrap() > state.tasks[&later].completed_at.unwrap());
+        assert!(state.waits_for_its_mother(kept));
+        assert!(!state.gone_with_its_mother(kept));
+    }
 }
