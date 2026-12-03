@@ -4,17 +4,25 @@ fuente: la guía de Tisty
 ---
 # Uno de cada cosa
 
-Esta hoja es el muestrario de la guía: uno de todo lo que cabe en un documento, con su ejemplo vivo, cómo se escribe y con qué se combina. Está para mirarla, editarla e imprimirla. Si algo en esta hoja se ve mal, cuéntalo en [Issues](https://github.com/rgdevment/Tisty/issues).
+Esta hoja es el muestrario de la guía.
+Tiene uno de todo lo que cabe en un documento: su ejemplo vivo, cómo se escribe y con qué se combina.
+Está para que la mires, la edites y la imprimas.
+Si algo en esta hoja se ve mal, cuéntalo en [Issues](https://github.com/rgdevment/Tisty/issues).
 
-Tres maneras de leerla:
+Puedes leerla de tres maneras:
 
 - Escribe sobre la hoja misma: un clic en cualquier parte y escribes ahí, sin marcas a la vista.
-- El **⋯** de arriba, o `Ctrl`/`⌘` + `E`, la muestra en **Markdown**: así está escrito cada ejemplo.
-- La tecla `/` lo inserta todo sin aprender ninguna marca. Cada sección dice cómo se llama en ese menú.
+- Abre el **⋯** de arriba, o presiona `Ctrl`/`⌘` + `E`, para verla en **Markdown**.
+  Así está escrito cada ejemplo.
+- Presiona la tecla `/` para insertarlo todo sin aprender ninguna marca.
+  Cada sección te dice cómo se llama en ese menú.
 
 ## Propiedades
 
-Esta hoja empieza con un bloque de propiedades entre dos líneas `---`, antes del título. La página no lo dibuja: está en el panel de al lado, en **Detalles**, donde **Editar**, junto a **Propiedades**, lo abre en su propia ventana, tal como está escrito.
+Esta hoja empieza con un bloque de propiedades entre dos líneas `---`, antes del título.
+La página no lo dibuja.
+Lo encuentras en el panel de al lado, en **Detalles**.
+Ahí, **Editar**, junto a **Propiedades**, lo abre en su propia ventana, tal como está escrito.
 
 ```yaml title="Las primeras líneas de esta hoja"
 ---
@@ -23,11 +31,19 @@ fuente: la guía de Tisty
 ---
 ```
 
-`tags:` archiva el documento bajo cada etiqueta, igual que una escrita con `#` en una frase. `title:` le da otro título; `paper:`, `sheets:` y `orientation:` dicen en qué hoja se imprime; `design:`, con qué diseño se ve, y `lang:`, en qué idioma está escrito. Cualquier otra, como `fuente:`, se guarda tal cual.
+`tags:` archiva el documento bajo cada etiqueta, igual que una etiqueta escrita con `#` en una frase.
+`title:` le da otro título.
+`paper:`, `sheets:` y `orientation:` dicen en qué hoja se imprime.
+`design:` dice con qué diseño se ve, y `lang:`, en qué idioma está escrito.
+Cualquier otra, como `fuente:`, se guarda tal cual.
 
 ### El diseño de la hoja
 
-Un diseño cambia cómo se ve un documento, con todas sus páginas, sin tocar una palabra. Esta hoja es una página de la guía, así que lleva el de ella: presiona una de las líneas de color del panel de su portada, o presiona un nombre en su sección **Diseños de documento**, y vuelve a mirar esta hoja. En un documento tuyo, un enlace así le pone ese diseño al presionarlo.
+Un diseño cambia cómo se ve un documento, con todas sus páginas, sin tocar una palabra.
+Esta hoja es una página de la guía, así que lleva el diseño de la guía.
+Para probar otro, presiona una de las líneas de color del panel de su portada, o presiona un nombre en su sección **Diseños de documento**.
+Luego vuelve a mirar esta hoja.
+En un documento tuyo, un enlace como este le pone ese diseño cuando lo presionas.
 
 ```markdown title="Un nombre que se presiona"
 [Coral](tisty:design/coral)
@@ -35,14 +51,29 @@ Un diseño cambia cómo se ve un documento, con todas sus páginas, sin tocar un
 
 ### Un documento de agente
 
-`agent:` convierte la hoja en un documento de agente: Tisty escribe su cuerpo, tal cual, en el archivo que lee un agente de IA. El valor dice para quién es, qué es y dónde va: `nivel/tipo/nombre`. Solo vale dentro de la carpeta **Agentes**, y solo se escribe mientras sincroniza; en esta hoja, como en cualquier otra, es una propiedad más y nada se escribe. Dentro de Agentes:
+`agent:` convierte la hoja en un documento de agente.
+Tisty escribe su cuerpo, tal cual, en el archivo que lee un agente de IA.
+El valor dice para quién es, qué es y dónde va: `nivel/tipo/nombre`.
+Solo vale dentro de la carpeta **Agentes**, y solo se escribe mientras sincroniza.
+En esta hoja, como en cualquier otra, es una propiedad más, y nada se escribe.
+Dentro de Agentes:
 
-- **En la barra lateral**, el documento se llama por su primer título, o por el `name` de su skill, con un icono: un libro para una regla, una pieza para una skill y un cerebro para la memoria. Los archivos de una skill van juntos en una sola fila.
-- **Al crearlo** con **Documento nuevo** dentro de la carpeta de un agente de tu equipo, ya empieza con su línea `agent:` puesta: tú solo escribes la regla. En **Global**, que no es la carpeta de un solo agente, crea un documento común, sin línea `agent:`.
-- **Al abrirlo**, el documento no se ve como esta hoja: se abre en su propia ficha, sin nada al lado. Arriba, las etiquetas del tipo, el nivel y el estado, como **Regla**, **Claude** y **Al día**, y el nombre en grande. Debajo, el cuadro de datos del archivo: **Lo lee**, una fila **Se escribe en** por cada archivo, con su ruta, y su **Tamaño**, **Copias del archivo**, **Formato** y **Sincroniza en este equipo**. Las propiedades del archivo mismo, como `name` y `description`, se ven como campos.
-- **Dentro de la misma ficha** aparecen los avisos, como un archivo **Cambiado por fuera** o un texto que espera tu aprobación, y la propuesta de un agente, con **Aprobar el cambio** y **Descartar**. Después va el texto del agente, tal cual, y al pie los botones **Editar**, **Historial**, **Copiar enlace** y **Pausar la sincronización con Claude**.
+- **En la barra lateral**, el documento se llama por su primer título, o por el `name` de su skill, con un icono: un libro para una regla, una pieza para una skill y un cerebro para la memoria.
+  Los archivos de una skill van juntos en una sola fila.
+- **Al crearlo** con **Documento nuevo** dentro de la carpeta de un agente de tu equipo, ya empieza con su línea `agent:` puesta.
+  Tú solo escribes la regla.
+  En **Global**, que no es la carpeta de un solo agente, crea un documento común, sin línea `agent:`.
+- **Al abrirlo**, el documento no se ve como esta hoja.
+  Se abre en su propia ficha, sin nada al lado.
+  Arriba: las etiquetas del tipo, el nivel y el estado, como **Regla**, **Claude** y **Al día**, y el nombre en grande.
+  Debajo: el cuadro de datos del archivo, con **Lo lee**, una fila **Se escribe en** por cada archivo, con su ruta, y su **Tamaño**, **Copias del archivo**, **Formato** y **Sincroniza en este equipo**.
+  Las propiedades del archivo mismo, como `name` y `description`, se ven como campos.
+- **Dentro de la misma ficha** aparecen los avisos, como un archivo **Cambiado por fuera** o un texto que espera tu aprobación.
+  Ahí también aparece la propuesta de un agente, con **Aprobar el cambio** y **Descartar**.
+  Después va el texto del agente, tal cual.
+  Al pie, los botones **Editar**, **Historial**, **Copiar enlace** y **Pausar la sincronización con Claude**.
 
-Todo, con ejemplos, en [Agentes: las reglas de tus agentes](tisty:agents).
+Encuentras todo, con ejemplos, en [Agentes: las reglas de tus agentes](tisty:agents).
 
 ```yaml title="Una regla de Claude: en la barra se llama Cómo trabajo"
 ---
@@ -74,7 +105,9 @@ description: Anota la próxima vacuna de Rina o de Roger cuando Mario la pide.
 
 ## Palabras
 
-Lo que marca unas palabras dentro de una frase. Elige las palabras y una barra pequeña te ofrece lo más usado, igual que el botón derecho; el menú `/` tiene el resto.
+Estas marcas cambian unas palabras dentro de una frase.
+Elige las palabras y una barra pequeña te ofrece lo que más usas, igual que el botón derecho.
+El menú `/` tiene el resto.
 
 | Qué | Se escribe | Se ve | Atajo |
 | :--- | :--- | :--- | :--- |
@@ -97,19 +130,23 @@ Lo que marca unas palabras dentro de una frase. Elige las palabras y una barra p
 
 Una marca cabe dentro de otra: ***negrita y cursiva a la vez***, **negrita con ==rotulador== dentro**, ==un rotulador con *cursiva* y `código`=={green}, ~~tachado con **negrita**~~, ++subrayado con *cursiva*++, un [enlace con **negrita** y `código`](https://www.tisty.app), **un icono ::star amber:: en negrita**, un :dog: dentro de ==un rotulador=={pink} y una etiqueta en cursiva, *#veterinario*.
 
-Lo único que no se cruza: un rotulador o un subrayado empiezan y terminan dentro de la misma negrita o del mismo enlace.
+Solo una cosa no se cruza.
+Un rotulador o un subrayado empiezan y terminan dentro de la misma negrita o del mismo enlace.
 
 ### Rotuladores
 
-**Destacar** pinta en amarillo, que no lleva nombre. Los demás colores van entre llaves, pegados al cierre y en inglés:
+**Destacar** pinta en amarillo, y el amarillo no lleva nombre.
+Los demás colores van entre llaves, pegados al cierre y en inglés:
 
 ==amarillo== ==rojo=={red} ==naranja=={orange} ==ámbar=={amber} ==verde=={green} ==turquesa=={teal} ==azul=={blue} ==índigo=={indigo} ==morado=={purple} ==rosa=={pink} ==café=={brown} ==gris=={gray}
 
-La barra trae cuatro: amarillo, verde, azul y rosa. Los otros ocho se escriben, como `==palabras=={teal}`.
+La barra trae cuatro: amarillo, verde, azul y rosa.
+Los otros ocho los escribes tú, como `==palabras=={teal}`.
 
 ### Iconos
 
-**Un icono**, en el menú `/`, abre un buscador: escribe lo que dibuja, en español. Queda entre dos pares de dos puntos, con su nombre en inglés y, si quieres, un color:
+**Un icono**, en el menú `/`, abre un buscador: escribe lo que dibuja, en español.
+El icono queda entre dos pares de dos puntos, con su nombre en inglés y, si quieres, un color:
 
 ::dog:: ::dog red:: ::dog orange:: ::dog amber:: ::dog green:: ::dog teal:: ::dog blue:: ::dog indigo:: ::dog purple:: ::dog pink:: ::dog brown:: ::dog gray::
 
@@ -121,7 +158,8 @@ Un emoji va tal cual, 🎉 🐕 🦴, o por su código entre dos puntos, como lo
 
 ### Etiquetas
 
-Una palabra después de `#` archiva el documento bajo ella, y **Etiquetas**, en la barra lateral, lo junta con todo lo demás que la lleva: el refuerzo de marzo de #rina y #roger, con su #veterinario. Al escribir `#` se te ofrecen las que ya usas.
+Una palabra después de `#` archiva el documento bajo ella, y **Etiquetas**, en la barra lateral, lo junta con todo lo demás que la lleva: el refuerzo de marzo de #rina y #roger, con su #veterinario.
+Cuando escribes `#`, Tisty te ofrece las etiquetas que ya usas.
 
 ### Enlaces
 
@@ -130,22 +168,35 @@ Una palabra después de `#` archiva el documento bajo ella, y **Etiquetas**, en 
 - Entre ángulos: <https://www.tisty.app>
 - Un correo: <rina@example.com>
 
-Por referencia, la dirección se dice una sola vez, en una línea propia: el [mapa del paseo][parque] y la [veterinaria][vet]. La página muestra cada definición donde está escrita; para cambiarla, pasa la hoja a **Markdown**.
+Por referencia, la dirección se dice una sola vez, en una línea propia: el [mapa del paseo][parque] y la [veterinaria][vet].
+La página muestra cada definición donde está escrita.
+Para cambiar una, pasa la hoja a **Markdown**.
 
 [parque]: https://example.com/parque
 [vet]: https://example.com/vet "Abre los sábados"
 
-Un enlace solo en su párrafo se dibuja como una tarjeta; está más abajo, en **Tarjetas**.
+Un enlace solo en su párrafo se dibuja como una tarjeta.
+Lo encuentras más abajo, en **Tarjetas**.
 
 ### Menciones y referencias
 
-Dos corchetes dobles nombran algo sin enlazarlo: [[La cartilla de Rina]] queda como una ficha con ese nombre. Con un número, [[#2]] trae las palabras de la segunda etapa de esta hoja, que está más abajo, en **Listas**, y un clic te lleva a ella. En la página de una tarea, ese número es el de uno de sus pasos.
+Dos corchetes dobles nombran algo sin enlazarlo: [[La cartilla de Rina]] queda como una ficha con ese nombre.
+Con un número, [[#2]] trae las palabras de la segunda etapa de esta hoja, que está más abajo, en **Listas**, y un clic te lleva a ella.
+En la página de una tarea, ese número es el de uno de sus pasos.
 
-Otro documento también se menciona dentro de una frase: aquí está [la página de Rina](tisty:page), y `Ctrl` (`⌘` en un Mac) + clic la abre. Se escribe con `[[` y unas palabras de su título; con `#` después del título, el enlace va a una de sus secciones: `[[qué es#tareas` lleva a **Las tareas**, en [la portada de esta guía](tisty:guide). Al dejar el puntero encima se ve su vista previa, y la página enlazada lo cuenta en **Enlazado desde**. Todo lo que une estas formas está en [Brainsty](tisty:brainsty).
+También puedes mencionar otro documento dentro de una frase: aquí está [la página de Rina](tisty:page).
+`Ctrl` (`⌘` en un Mac) + clic la abre.
+Lo escribes con `[[` y unas palabras de su título.
+Con `#` después del título, el enlace va a una de sus secciones: `[[qué es#tareas` lleva a **Las tareas**, en [la portada de esta guía](tisty:guide).
+Deja el puntero encima para ver su vista previa.
+La página enlazada lo muestra en **Enlazado desde**.
+Todo lo que une estas formas está en [Brainsty](tisty:brainsty).
 
 ### Notas al pie
 
-Una palabra lleva su nota sin cortar la frase: a Rina le pusieron el refuerzo en marzo[^marzo], y a Roger, una semana después[^2]. Un clic en la llamada te lleva a la nota, que queda donde la escribiste.
+Una palabra lleva su nota sin cortar la frase: a Rina le pusieron el refuerzo en marzo[^marzo], y a Roger, una semana después[^2].
+Haz clic en la llamada y llegas a la nota.
+La nota queda donde la escribiste.
 
 [^1]: La nota de la tabla de arriba. La etiqueta es un número o una palabra corta.
 
@@ -155,7 +206,8 @@ Una palabra lleva su nota sin cortar la frase: a Rina le pusieron el refuerzo en
 
 ### Fórmulas en una frase
 
-Entre signos de dólar: Rina pesa 14 kilos, así que su dosis es $\frac{14 \times 0.5}{2} = 3.5$ mililitros, y el parque redondo mide $\pi r^2$. Un dólar seguido de una cifra es un precio, así que $5 siguen siendo cinco dólares.
+Entre signos de dólar: Rina pesa 14 kilos, así que su dosis es $\frac{14 \times 0.5}{2} = 3.5$ mililitros, y el parque redondo mide $\pi r^2$.
+Un dólar seguido de una cifra es un precio, así que $5 siguen siendo cinco dólares.
 
 ### Líneas y párrafos
 
@@ -164,15 +216,18 @@ Esta es del mismo párrafo, una línea más abajo.
 Y esta se cortó con `Shift` + `Enter`, que escribe una barra invertida al final,\
 y esa corta la línea en cualquier lector de Markdown.
 
-Una línea en blanco empieza otro párrafo: `Enter`. Varios espacios seguidos, y varias líneas en blanco, se quedan como los escribes.
+Una línea en blanco empieza otro párrafo: `Enter`.
+Varios espacios seguidos, y varias líneas en blanco, se quedan como los escribes.
 
 ### Comentarios, entidades y barras
 
-Una nota para ti que la página no muestra va entre `<!--` y `-->`. En este párrafo hay una: pasa la hoja a **Markdown** con el **⋯** de arriba y la ves. <!-- preguntar por la pastilla de las garrapatas -->
+Una nota para ti que la página no muestra va entre `<!--` y `-->`.
+En este párrafo hay una: pasa la hoja a **Markdown** con el **⋯** de arriba para verla. <!-- preguntar por la pastilla de las garrapatas -->
 
 Una entidad nombra un carácter difícil de escribir: &copy; 2026 la veterinaria de Rina &amp; Roger, 14&nbsp;kg, 2&nbsp;&times;&nbsp;7&nbsp;=&nbsp;14, &hearts; y &rarr;.
 
-Una barra invertida deja un signo tal cual, sin lo que marcaría: \*sin cursiva\*, \`sin código\` y \[sin enlace\]. Al principio de una línea, lo mismo:
+Una barra invertida deja un signo tal cual, sin lo que marcaría: \*sin cursiva\*, \`sin código\` y \[sin enlace\].
+Al principio de una línea funciona igual:
 
 \# No es un título.
 \- No es una lista.
@@ -183,7 +238,10 @@ Una barra invertida deja un signo tal cual, sin lo que marcaría: \*sin cursiva\
 
 ## Títulos
 
-Seis niveles, de `#` a `######`, siempre con un espacio detrás. El menú `/` ofrece los tres primeros: **Título**, **Subtítulo** y **Título pequeño**. La primera línea con palabras es el título del documento, y los demás arman el índice del panel de al lado.
+Seis niveles, de `#` a `######`, siempre con un espacio detrás.
+El menú `/` ofrece los tres primeros: **Título**, **Subtítulo** y **Título pequeño**.
+La primera línea con palabras es el título del documento.
+Los demás arman el índice del panel de al lado.
 
 ### Tercer nivel
 
@@ -199,7 +257,8 @@ Seis niveles, de `#` a `######`, siempre con un espacio detrás. El menú `/` of
 
 ## Listas
 
-**Lista con viñetas**: un guion y un espacio; también sirven `*` y `+`. Sangra dos espacios y queda una dentro de otra.
+**Lista con viñetas**: un guion y un espacio; también sirven `*` y `+`.
+Sangra dos espacios y queda una dentro de otra.
 
 - Correa
 - Bolsas
@@ -207,7 +266,8 @@ Seis niveles, de `#` a `######`, siempre con un espacio detrás. El menú `/` of
     - El rollo de repuesto
 - Agua
 
-**Lista numerada**: un número con su punto, o con un paréntesis, como `1)`. Se anida igual, y se mezcla con viñetas.
+**Lista numerada**: un número con su punto, o con un paréntesis, como `1)`.
+Se anida igual, y se mezcla con viñetas.
 
 1. Ponerle la correa
 2. Caminar hasta el parque
@@ -221,7 +281,9 @@ Una lista numerada conserva el número con que empieza:
 4. Volver a casa
 5. Secarles las patas
 
-**Etapas**: casillas que se marcan con un clic, en la página y mientras escribes. En un documento no son tareas: no tienen fecha ni salen en Hoy. En la página de una tarea, en cambio, cada casilla es uno de sus pasos.
+**Etapas**: casillas que se marcan con un clic, en la página y mientras escribes.
+En un documento no son tareas: no tienen fecha ni salen en Hoy.
+En la página de una tarea, en cambio, cada casilla es uno de sus pasos.
 
 - [x] Llevar la cartilla de Rina
 - [x] Pesarla antes de la hora
@@ -229,7 +291,8 @@ Una lista numerada conserva el número con que empieza:
   - [ ] Y por la de Roger
 - [ ] Pedir la próxima hora
 
-Un elemento lleva sus marcas y, debajo, otros bloques sangrados a su altura: una cita, código, una imagen.
+Un elemento lleva sus marcas.
+Debajo van otros bloques, sangrados a su altura: una cita, código, una imagen.
 
 - **Mañana** ::sun amber:: el paseo largo, con ==agua=={blue} y la `correa` larga.
 
@@ -245,7 +308,8 @@ Un elemento lleva sus marcas y, debajo, otros bloques sangrados a su altura: una
 
 ## Citas y avisos
 
-**Cita**: una línea que empieza con `>`. Dentro cabe otra cita, y una lista.
+**Cita**: una línea que empieza con `>`.
+Dentro cabe otra cita, y también una lista.
 
 > Lo que no se escribe, no pasó.
 >
@@ -254,7 +318,9 @@ Un elemento lleva sus marcas y, debajo, otros bloques sangrados a su altura: una
 > - Por eso esta hoja
 > - lo escribe todo
 
-Un aviso es una cita cuya primera línea dice su tipo entre corchetes, en inglés. Son cinco, cada uno con su color; en el menú `/`, en **Aviso**, se llaman **Nota**, **Consejo**, **Importante**, **Aviso** y **Cuidado**.
+Un aviso es una cita cuya primera línea dice su tipo entre corchetes, en inglés.
+Son cinco, cada uno con su color.
+En el menú `/`, en **Aviso**, se llaman **Nota**, **Consejo**, **Importante**, **Aviso** y **Cuidado**.
 
 > [!NOTE]
 > Para lo que vale la pena saber, sin ninguna urgencia.
@@ -275,7 +341,8 @@ Las palabras también pueden ir en la misma línea que el tipo:
 
 > [!TIP] Lleva siempre el rollo de repuesto.
 
-Otras herramientas escriben el mismo aviso entre `:::tip` y un `:::` solo, y Tisty lo dibuja igual:
+Otras herramientas escriben el mismo aviso entre `:::tip` y un `:::` solo.
+Tisty lo dibuja igual:
 
 :::warning
 
@@ -316,7 +383,11 @@ Dentro de un aviso cabe casi todo, siempre que cada línea lleve su `>`:
 
 ## Notas adhesivas
 
-Un sexto tipo, **Idea** en **Aviso**, del menú `/`, es una nota pegada en la hoja, con letra de mano, un poco torcida y sujeta con cinta o chinche. Su primera línea dice cuándo se escribió, su color y su lado, en cualquier orden y separados por un punto medio; ninguno es obligatorio. Así escribe **Ideas** cada idea.
+Un sexto tipo, **Idea** en **Aviso**, del menú `/`, es una nota pegada en la hoja.
+Tiene letra de mano, está un poco torcida y la sujeta una cinta o un chinche.
+Su primera línea dice cuándo se escribió, su color y su lado, en cualquier orden, separados por un punto medio.
+Ninguno es obligatorio.
+Así escribe **Ideas** cada idea.
 
 > [!IDEA] 2026-11-12 09:12 · yellow
 > Probar el parque nuevo, el de la laguna.
@@ -388,7 +459,9 @@ Los doce colores, uno junto a otro:
 
 ## Secciones plegables
 
-**Sección plegable**, en el menú `/`: un título en el que haces clic para abrir o plegar lo que hay debajo. Empieza plegada, y dentro cabe cualquier bloque, también otra sección.
+**Sección plegable**, en el menú `/`: un título en el que haces clic para abrir o plegar lo que hay debajo.
+Empieza plegada.
+Dentro cabe cualquier bloque, también otra sección.
 
 :::details La cartilla completa de Rina
 
@@ -418,9 +491,14 @@ Roger llegó un año después y pesa dos kilos más.
 
 ## Tablas
 
-**Tabla**, en el menú `/`, y se escribe en la misma página: haz clic en una celda y escribe; `Tab` pasa a la siguiente. El menú `⋯` de una fila o de una columna la mueve, la duplica o la quita. Desde el título de una columna ordenas y filtras sin tocar el archivo.
+**Tabla**, en el menú `/`.
+Se escribe en la misma página: haz clic en una celda y escribe; `Tab` pasa a la siguiente.
+El menú `⋯` de una fila o de una columna la mueve, la duplica o la quita.
+Desde el título de una columna ordenas y filtras sin tocar el archivo.
 
-Los dos puntos de la raya bajo el encabezado alinean cada columna: a la izquierda, al centro y a la derecha. Y la primera es más ancha porque su raya es más larga: diez píxeles por guion, que es lo que queda escrito cuando arrastras el borde.
+Los dos puntos de la raya bajo el encabezado alinean cada columna: a la izquierda, al centro y a la derecha.
+La primera columna es más ancha porque su raya es más larga: diez píxeles por guion.
+Eso es lo que queda escrito cuando arrastras el borde.
 
 | Vacuna | Puesta | Otra vez en |
 | :------------------ | :---: | ---: |
@@ -428,7 +506,8 @@ Los dos puntos de la raya bajo el encabezado alinean cada columna: a la izquierd
 | Antirrábica | marzo | 12 meses |
 | Desparasitación | agosto | 3 meses |
 
-Una celda lleva una línea de palabras con sus marcas, como en la tabla de **Palabras**, y una barra vertical dentro de ella se escribe con una barra invertida delante:
+Una celda lleva una línea de palabras con sus marcas, como en la tabla de **Palabras**.
+Una barra vertical dentro de una celda se escribe con una barra invertida delante:
 
 | Se escribe | Se ve |
 | :--- | :--- |
@@ -439,7 +518,11 @@ Una celda lleva una línea de palabras con sus marcas, como en la tabla de **Pal
 
 ### Tipos de columna
 
-Una palabra entre llaves al final del encabezado dice qué guarda la columna, y Tisty muestra, ordena y suma sus celdas según eso. Se elige en el menú `⋯` de la columna, en **Tipo**: **Opción**, **Dinero**, **Porcentaje**, **Fecha**, **Valoración** y **Sí o no**. Cada columna elige además su **Total**: **Suma**, **Promedio**, **Mínimo**, **Máximo** o **Contar**. El pie se dibuja y nunca se escribe en el archivo.
+Una palabra entre llaves al final del encabezado dice qué guarda la columna.
+Tisty muestra, ordena y suma sus celdas según eso.
+Se elige en el menú `⋯` de la columna, en **Tipo**: **Opción**, **Dinero**, **Porcentaje**, **Fecha**, **Valoración** y **Sí o no**.
+Cada columna elige además su **Total**: **Suma**, **Promedio**, **Mínimo**, **Máximo** o **Contar**.
+El pie se dibuja y nunca se escribe en el archivo.
 
 | Gasto | Tipo {select} | Precio {money CLP sum} | Del mes {percent sum} | Próximo cobro {date min} | Vale la pena {rating avg} | Pagado {check count} |
 | :--- | :--- | ---: | ---: | :--- | :--- | :---: |
@@ -448,7 +531,8 @@ Una palabra entre llaves al final del encabezado dice qué guarda la columna, y 
 | Peluquería de Roger | Aseo | 12000 | 16 | pronto | 3 | [ ] |
 | Pelota que suena | Juego | 6500 | 9 | 2027-01-05 | 5 | [ ] |
 
-Un valor que no está escrito como pide su tipo, como ese «pronto» entre las fechas, se muestra tal cual con una línea ondulada debajo: nada se rechaza.
+Un valor que no está escrito como pide su tipo, como ese «pronto» entre las fechas, se muestra tal cual, con una línea ondulada debajo.
+Nada se rechaza.
 
 **Texto**, **Número**, **Duración** y **Etiquetas**:
 
@@ -470,7 +554,8 @@ Un valor que no está escrito como pide su tipo, como ese «pronto» entre las f
 
 ## Código
 
-**Bloque de código**, en el menú `/`: una valla de tres acentos graves, el lenguaje detrás y, si quieres, un nombre con `title="…"`. Cada lenguaje se colorea a su manera, y el color llega también al PDF.
+**Bloque de código**, en el menú `/`: una valla de tres acentos graves, el lenguaje detrás y, si quieres, un nombre con `title="…"`.
+Cada lenguaje se colorea a su manera, y el color llega también al PDF.
 
 ```rust title="src/paseo.rs"
 fn paseos_de_hoy(hechos: u8) -> &'static str {
@@ -530,17 +615,24 @@ print("guau")
 ```
 ````
 
-Dentro de una frase, el código va entre acentos graves y no se colorea: `cargo build --release`, `~/Fotos/Rina`. Nada de lo que hay en el código es etiqueta, rotulador, icono ni emoji: `#rina ==no== ::dog:: :tada:`.
+Dentro de una frase, el código va entre acentos graves y no se colorea: `cargo build --release`, `~/Fotos/Rina`.
+Nada de lo que hay en el código es etiqueta, rotulador, icono ni emoji: `#rina ==no== ::dog:: :tada:`.
 
-Una valla de virgulillas, `~~~`, y un bloque sangrado cuatro espacios también son código. Del código hay más en [su propia página](tisty:code).
+Una valla de virgulillas, `~~~`, y un bloque sangrado cuatro espacios también son código.
+Del código hay más en [su propia página](tisty:code).
 
 ---
 
 ## Diagramas
 
-Un bloque cuyo lenguaje es `mermaid` se dibuja. En **Diagrama**, en el menú `/`, **Diagrama nuevo** abre la ventana de diagramas; **Diagrama existente…** copia uno de otro documento, y **Bloque Mermaid como texto** deja uno de muestra, ya dibujado. Un clic lo abre en grande; un doble clic, en la ventana.
+Un bloque cuyo lenguaje es `mermaid` se dibuja.
+En **Diagrama**, en el menú `/`, **Diagrama nuevo** abre la ventana de diagramas.
+**Diagrama existente…** copia uno de otro documento.
+**Bloque Mermaid como texto** deja uno de muestra, ya dibujado.
+Un clic lo abre en grande; un doble clic lo abre en la ventana.
 
-Cuatro tipos se dibujan también a mano en esa ventana, y quedan tal como los dejas. El diagrama libre, con sus carriles y un `<br/>` que corta la línea dentro de una forma:
+Cuatro tipos también se pueden dibujar a mano en esa ventana, y quedan tal como los dejas.
+El diagrama libre, con sus carriles y un `<br/>` que corta la línea dentro de una forma:
 
 ```mermaid
 flowchart LR
@@ -601,7 +693,8 @@ classDiagram
   Perro <|-- Roger
 ```
 
-Los demás se escriben en el texto, con el dibujo al lado. De secuencia:
+Los demás se escriben en el texto, con el dibujo al lado.
+De secuencia:
 
 ```mermaid
 sequenceDiagram
@@ -722,7 +815,9 @@ kanban
 
 ## Fórmulas
 
-**Fórmula**, en el menú `/`: un bloque cuyo lenguaje es `math` compone la fórmula, sin conexión. **Ver código**, sobre ella, la abre en su ventana, con el código a un lado y lo que dibuja al otro; una fórmula dentro de una frase se abre igual con un clic.
+**Fórmula**, en el menú `/`: un bloque cuyo lenguaje es `math` compone la fórmula, sin conexión.
+**Ver código**, sobre ella, la abre en su ventana, con el código a un lado y lo que dibuja al otro.
+Una fórmula dentro de una frase se abre igual con un clic.
 
 ```math
 dosis = \frac{peso \times 0.5}{2}
@@ -746,7 +841,10 @@ $$
 
 ## Widgets
 
-**Widget**, en el menú `/`: un bloque cuyo lenguaje es `widget` se dibuja como una vista fija, hecha solo de HTML y CSS. No ejecuta nada, así que se ve igual donde se lea el documento. Toma los colores de Tisty y trae estilos listos. El código no se ve en la página: **Ver código**, en su barra, lo abre en su ventana, con el código a un lado y lo que dibuja al otro.
+**Widget**, en el menú `/`: un bloque cuyo lenguaje es `widget` se dibuja como una vista fija, hecha solo de HTML y CSS.
+No ejecuta nada, así que se ve igual donde se lea el documento.
+Toma los colores de Tisty y trae estilos listos.
+El código no se ve en la página: **Ver código**, en su barra, lo abre en su ventana, con el código a un lado y lo que dibuja al otro.
 
 Cifras en una cuadrícula, y una tarjeta con su lista:
 
@@ -802,7 +900,9 @@ Dos columnas, una tabla, un dibujo, un plegable y su propio estilo:
 
 ## Adjuntos
 
-**Imagen o archivo**, en el menú `/`, o arrástralo dentro de la hoja. Queda guardado en Tisty y se dibuja como lo que es. Cada tarjeta tiene un **⋯** para guardar una copia, mostrarla como enlace o quitarla de la página.
+**Imagen o archivo**, en el menú `/`, o arrástralo dentro de la hoja.
+Queda guardado en Tisty y se dibuja como lo que es.
+Cada tarjeta tiene un **⋯** para guardar una copia, mostrarla como enlace o quitarla de la página.
 
 Una imagen, que un clic abre en grande:
 
@@ -834,25 +934,36 @@ Y el mismo archivo dentro de una frase es un enlace: [la cartilla de Rina](carti
 
 ## Tarjetas
 
-Lo que ocupa un párrafo entero se dibuja como una tarjeta; lo mismo dentro de una frase es una palabra en la que haces clic.
+Lo que ocupa un párrafo entero se dibuja como una tarjeta.
+Lo mismo dentro de una frase es una palabra en la que haces clic.
 
-Otro documento: **Un documento** o **Un documento nuevo**, en **Página o documento**, del menú `/`. La tarjeta lleva su título de ahora y sus primeras palabras.
+Otro documento: **Un documento** o **Un documento nuevo**, en **Página o documento**, del menú `/`.
+La tarjeta lleva su título de ahora y sus primeras palabras.
 
 ![¿Qué es Tisty?: la guía de la que esta hoja es una página](tisty:guide)
 
-Una página: **Una página nueva** o **Una página que ya existe**. Su tarjeta dice además qué lugar tiene en el libro.
+Una página: **Una página nueva** o **Una página que ya existe**.
+Su tarjeta dice además qué lugar tiene en el libro.
 
 ![Rina: la página de ejemplo de esta guía](tisty:page)
 
-Una tarea: **Una tarea**, en **Tarea**, del menú `/`, busca entre las abiertas y las archivadas. Su tarjeta lee la tarea cada vez que se dibuja: su lista, sus fechas, cuántos pasos lleva hechos, cuántos esperan que confirmes si un agente dice que los hizo («1 de 3 pasos · 1 por confirmar») y si ya se cerró. Un clic la abre, su círculo la marca hecha y su contador despliega los pasos para tacharlos ahí. Esta cita una tarea que no está en tu máquina, así que muestra sus palabras y un aviso; cita una tuya para verla viva.
+Una tarea: **Una tarea**, en **Tarea**, del menú `/`, busca entre las abiertas y las archivadas.
+Su tarjeta lee la tarea cada vez que se dibuja: su lista, sus fechas, cuántos pasos lleva hechos, cuántos esperan que confirmes si un agente dice que los hizo («1 de 3 pasos · 1 por confirmar») y si ya se cerró.
+Un clic la abre. Su círculo la marca hecha, y su contador despliega los pasos para que los taches ahí.
+Esta cita una tarea que no está en tu máquina, así que muestra sus palabras y un aviso.
+Cita una tuya para verla viva.
 
 ![Llevar a Rina al veterinario](tisty:task/01JC4M7Q3B8YH2A9K6TN5VXZRE)
 
-**Una tarea nueva**, en el mismo menú, la crea ahí mismo: la escribes como en la captura rápida, `Llamar al vet el lunes #Rina !hacer`, y en su lugar queda una tarjeta como esta. La tarea recuerda el documento donde nació, y en la página de una tarea se vuelve una parte de ella.
+**Una tarea nueva**, en el mismo menú, la crea ahí mismo.
+La escribes como en la captura rápida, `Llamar al vet el lunes #Rina !hacer`, y en su lugar queda una tarjeta como esta.
+La tarea recuerda el documento donde nació, y en la página de una tarea se vuelve una parte de ella.
 
-Una tarjeta también avisa cuando su documento está archivado o ya no está. Y en la página de una tarea, cada parte es una tarjeta igual, con sus pasos hechos y su fecha.
+Una tarjeta también avisa cuando su documento está archivado o ya no está.
+Y en la página de una tarea, cada parte es una tarjeta igual, con sus pasos hechos y su fecha.
 
-Un enlace solo en su párrafo, con la letra y el color de su sitio. **Traer la vista previa** le pone el título y la imagen que el sitio ofrece.
+Un enlace solo en su párrafo se ve con la letra y el color de su sitio.
+**Traer la vista previa** le pone el título y la imagen que el sitio ofrece.
 
 [Tisty en GitHub](https://github.com/rgdevment/Tisty)
 
@@ -864,7 +975,10 @@ https://www.tisty.app
 
 ## Hojas y saltos de página
 
-**Salto de página**, en el menú `/`, o `Ctrl`/`⌘` + `Enter`: una línea con solo `---`. En pantalla se ve como un corte, y al imprimir o en el PDF lo que sigue empieza en la hoja siguiente. Esta hoja tiene uno entre cada parte, y aquí va otro. Enciende **Hojas**, en el panel de al lado, y mira dónde cae la última línea.
+**Salto de página**, en el menú `/`, o `Ctrl`/`⌘` + `Enter`: una línea con solo `---`.
+En pantalla se ve como un corte. Al imprimir o en el PDF, lo que sigue empieza en la hoja siguiente.
+Esta hoja tiene uno entre cada parte, y aquí va otro.
+Enciende **Hojas**, en el panel de al lado, y mira dónde cae la última línea.
 
 ---
 
