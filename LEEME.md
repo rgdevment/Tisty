@@ -760,10 +760,9 @@ O usa la forma propia de tu agente, de esta tabla:
 | Gemini CLI | `gemini extensions install https://github.com/rgdevment/mcp-plugins` |
 | Codex | `codex mcp add tisty -- npx -y tisty-mcp` |
 
-Después reinicia el agente.
-
 Conéctalo de una sola forma, no de las dos. Si no, el agente arranca Tisty dos
-veces. Más en [Agentes y MCP](https://www.tisty.app/es/ayuda/agentes-y-mcp/).
+veces. De cualquiera de las dos formas, reinicia el agente después.
+Más en [Agentes y MCP](https://www.tisty.app/es/ayuda/agentes-y-mcp/).
 
 Cosas que puedes pedirle una vez conectado:
 
