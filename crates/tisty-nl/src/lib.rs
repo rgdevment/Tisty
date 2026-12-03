@@ -169,7 +169,7 @@ pub fn priority_word(p: Priority, locale: &str) -> &'static str {
 pub fn parse_priority(raw: &str, locale: &str) -> Option<Priority> {
     vocab::for_locale(locale)
         .priority(raw)
-        .or_else(|| vocab::EN.priority(raw))
+        .or_else(|| vocab::for_locale("en").priority(raw))
 }
 
 pub fn parse_date(input: &str, now: &ZonedDateTime, locale: &str) -> Option<DateSpec> {
@@ -397,7 +397,10 @@ fn take_markers(input: &str, v: &vocab::Vocabulary) -> Taken {
                 _ => continue,
             }
         } else if let Some(raw) = word.strip_prefix('!') {
-            match v.priority(raw).or_else(|| vocab::EN.priority(raw)) {
+            match v
+                .priority(raw)
+                .or_else(|| vocab::for_locale("en").priority(raw))
+            {
                 Some(p) => {
                     taken.priority = Some(p);
                     Mark::Priority

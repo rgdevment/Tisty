@@ -52,3 +52,48 @@ build when:
 - a folder with `meta.json` is not named by a code like `es`, `es-CL`, `es-419`,
   `pt-BR` or `zh-Hant`;
 - a group a crate asks for is not in English.
+
+## nl: the words Tisty reads in a sentence
+
+`locales/<code>/shell/nl.json` holds the words `tisty-nl` looks for when you
+type «llamar al banco mañana a las 9» or «walk Roger every day at 8»: days,
+months, «tomorrow», «every», times, units and the small words around a date.
+Copy `en/shell/nl.json`, translate the words, and keep the names before the
+colon.
+
+How to write a field:
+
+- A field is one text. Several ways to say the same thing go in the same text,
+  separated by commas: `"wednesday": "miércoles, miercoles"`.
+- Write every word in lowercase. A phrase is several words with single spaces:
+  `"next_week": "próxima semana, semana que viene"`.
+- The usual word goes first. For `priorities`, Tisty writes the first word back
+  to the person.
+- Put a longer phrase before a shorter one that starts the same way:
+  `"weekend": "this weekend, weekend"`.
+- A field with no word in your language is an empty text, `""`. A field you
+  leave out reads as English.
+
+| Field | What goes in it |
+| :-- | :-- |
+| `today`, `tomorrow` | The words for today and tomorrow |
+| `day_after`, `spelled_day` | The word right before «tomorrow» that makes it the day after tomorrow (*pasado* mañana, day *after* tomorrow), and the words that may come before it (*the day*) |
+| `weekdays`, `months` | Each day and month with its short forms, in the keys' order |
+| `plural_endings` | The ending of a plural weekday after `every`: «todos los sábados» |
+| `next` | Words that point to the coming day: «next friday» |
+| `this_week`, `next_week`, `next_month`, `weekend`, `end_of_month` | Phrases for those moments |
+| `first`, `ordinal_endings` | «first» of the month in words, and the endings after a day number (`st`, `nd`, `rd`, `th`) |
+| `noon`, `am`, `pm` | Midday and the marks after an hour: «9pm» |
+| `day_part`, `pm_part`, `night_part`, `part_prep` | Parts of the day after an hour, the ones that mean afternoon hours, the ones where 12 means midnight, and the small words between them |
+| `time_prep`, `clock_prep` | Small words before an hour, and the one that turns a bare number into an hour: «at 9» |
+| `date_prep`, `deadline_prep`, `ends_prep` | Before a planned date, a due date and the date a repeat stops |
+| `past_prep`, `in_prep`, `spans_prep` | «ago», «in 3 days» and «for 2 days», which are not dates |
+| `article`, `genitive` | Articles that stand before a date, and «of» between day and month |
+| `one`, `days_unit`, `weeks_unit`, `months_unit`, `years_unit` | «a» and the unit words, singular and plural |
+| `every`, `cadences` | What opens a repeat («every», «cada», «todos los»), and the single words that mean one («daily») by `day`, `week`, `month` and `year` |
+| `priorities` | The words after `!` for `do`, `decide`, `delegate`, `minor` and `unset` |
+| `linker`, `loose_ends`, `idioms` | Words that join two ideas and end a date's reach, words dropped when left hanging at the end of a title, and expressions that look like dates but are not (`24/7`) |
+
+The rules for how these words combine are the same for every language and
+live in `crates/tisty-nl/src/scan.rs` and `repeat.rs`. A language that orders
+these pieces very differently needs those rules extended, not a new branch.

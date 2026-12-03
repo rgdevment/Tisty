@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use tisty_core::Priority;
 use tisty_core::model::Unit;
 
@@ -41,200 +43,158 @@ pub struct Vocabulary {
     pub end_of_month: &'static [&'static [&'static str]],
     pub weekend: &'static [&'static [&'static str]],
     pub priorities: [&'static [&'static str]; 5],
+    pub plural_endings: &'static [&'static str],
+    pub ordinal_endings: &'static [&'static str],
+    pub am: &'static [&'static str],
+    pub pm: &'static [&'static str],
 }
 
-pub const ES: Vocabulary = Vocabulary {
-    today: &["hoy"],
-    tomorrow: &["mañana"],
-    day_after: &["pasado"],
-    spelled_day: &[],
-    weekdays: [
-        &["lunes"],
-        &["martes"],
-        &["miércoles", "miercoles"],
-        &["jueves"],
-        &["viernes"],
-        &["sábado", "sabado"],
-        &["domingo"],
-    ],
-    months: [
-        &["enero", "ene"],
-        &["febrero", "feb"],
-        &["marzo", "mar"],
-        &["abril", "abr"],
-        &["mayo"],
-        &["junio", "jun"],
-        &["julio", "jul"],
-        &["agosto", "ago"],
-        &["septiembre", "setiembre", "sep"],
-        &["octubre", "oct"],
-        &["noviembre", "nov"],
-        &["diciembre", "dic"],
-    ],
-    next: &[
-        "próximo",
-        "proximo",
-        "próxima",
-        "proxima",
-        "siguiente",
-        "este",
-        "esta",
-    ],
-    article: &["el", "la", "los", "las", "de", "del"],
-    date_prep: &["para"],
-    deadline_prep: &["antes", "hasta", "vence"],
-    ends_prep: &["hasta"],
-    time_prep: &["a", "al", "las", "la"],
-    clock_prep: &["las"],
-    past_prep: &["hace"],
-    day_part: &["mañana", "tarde", "noche", "madrugada"],
-    pm_part: &["tarde", "noche"],
-    night_part: &["noche", "madrugada"],
-    part_prep: &["de", "del", "por"],
-    linker: &[
-        "y", "e", "o", "u", "pero", "sobre", "con", "sin", "desde", "hacia", "según", "segun",
-        "que",
-    ],
-    genitive: &["de", "del"],
-    loose_ends: &[
-        "y", "e", "o", "u", "ni", "al", "a", "el", "la", "los", "las", "por",
-    ],
-    idioms: &["24/7"],
-    noon: &["mediodía", "mediodia"],
-    in_prep: &["en", "dentro"],
-    spans_prep: &["por", "durante"],
-    days_unit: &["día", "dia", "días", "dias"],
-    weeks_unit: &["semana", "semanas"],
-    months_unit: &["mes", "meses"],
-    years_unit: &["año", "ano", "años", "anos"],
-    every: &[&["cada"], &["todos", "los"], &["todas", "las"]],
-    cadences: &[
-        (&["diariamente"], Unit::Day),
-        (&["semanalmente"], Unit::Week),
-        (&["mensualmente"], Unit::Month),
-        (&["anualmente"], Unit::Year),
-    ],
-    one: &["un", "una"],
-    this_week: &[&["esta", "semana"]],
-    next_week: &[
-        &["próxima", "semana"],
-        &["proxima", "semana"],
-        &["semana", "que", "viene"],
-        &["siguiente", "semana"],
-    ],
-    next_month: &[
-        &["próximo", "mes"],
-        &["proximo", "mes"],
-        &["mes", "que", "viene"],
-        &["siguiente", "mes"],
-    ],
-    first: &["primero", "primer", "1º", "1o"],
-    end_of_month: &[&["fin", "de", "mes"], &["fin", "mes"]],
-    weekend: &[&["finde"], &["fin", "de", "semana"]],
-    priorities: [
-        &["hacer", "ahora"],
-        &["planificar", "decidir", "importante"],
-        &["delegar", "delega"],
-        &["prescindible", "descartable"],
-        &["sinclasificar", "ninguna"],
-    ],
-};
+include!(concat!(env!("OUT_DIR"), "/locales.rs"));
 
-pub const EN: Vocabulary = Vocabulary {
-    today: &["today"],
-    tomorrow: &["tomorrow"],
-    day_after: &["after"],
-    spelled_day: &["day"],
-    weekdays: [
-        &["monday", "mon"],
-        &["tuesday", "tue"],
-        &["wednesday", "wed"],
-        &["thursday", "thu"],
-        &["friday", "fri"],
-        &["saturday", "sat"],
-        &["sunday", "sun"],
-    ],
-    months: [
-        &["january", "jan"],
-        &["february", "feb"],
-        &["march", "mar"],
-        &["april", "apr"],
-        &["may"],
-        &["june", "jun"],
-        &["july", "jul"],
-        &["august", "aug"],
-        &["september", "sep"],
-        &["october", "oct"],
-        &["november", "nov"],
-        &["december", "dec"],
-    ],
-    next: &["next", "this"],
-    article: &["the", "on"],
-    date_prep: &["on"],
-    deadline_prep: &["by", "due", "before", "until"],
-    ends_prep: &["until"],
-    time_prep: &["at"],
-    clock_prep: &["at"],
-    past_prep: &["ago"],
-    day_part: &["morning", "afternoon", "evening", "night"],
-    pm_part: &["afternoon", "evening", "night"],
-    night_part: &["night"],
-    part_prep: &["in", "at", "of"],
-    linker: &[
-        "and",
-        "or",
-        "to",
-        "but",
-        "about",
-        "with",
-        "without",
-        "from",
-        "into",
-        "regarding",
-        "that",
-    ],
-    genitive: &["of"],
-    loose_ends: &["and", "or", "nor", "to", "for", "a"],
-    idioms: &["24/7"],
-    noon: &["noon", "midday"],
-    in_prep: &["in", "within"],
-    spans_prep: &["for", "during"],
-    days_unit: &["day", "days"],
-    weeks_unit: &["week", "weeks"],
-    months_unit: &["month", "months"],
-    years_unit: &["year", "years"],
-    every: &[&["every"], &["each"]],
-    cadences: &[
-        (&["daily"], Unit::Day),
-        (&["weekly"], Unit::Week),
-        (&["monthly"], Unit::Month),
-        (&["yearly", "annually"], Unit::Year),
-    ],
-    one: &["a", "an", "one"],
-    this_week: &[&["this", "week"]],
-    next_week: &[&["next", "week"]],
-    next_month: &[&["next", "month"]],
-    first: &["first"],
-    end_of_month: &[&["end", "of", "month"], &["end", "of", "the", "month"]],
-    weekend: &[&["this", "weekend"], &["weekend"]],
-    priorities: [
-        &["do", "now"],
-        &["schedule", "decide", "important"],
-        &["delegate"],
-        &["minor", "wont"],
-        &["unclassified", "none"],
-    ],
-};
+const WEEKDAYS: [&str; 7] = [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+];
+
+const MONTHS: [&str; 12] = [
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+];
+
+const PRIORITIES: [&str; 5] = ["do", "decide", "delegate", "minor", "unset"];
+
+const CADENCES: [(&str, Unit); 4] = [
+    ("day", Unit::Day),
+    ("week", Unit::Week),
+    ("month", Unit::Month),
+    ("year", Unit::Year),
+];
+
+static VOCABULARIES: LazyLock<Vec<(&'static str, Vocabulary)>> = LazyLock::new(|| {
+    LOCALES
+        .iter()
+        .map(|(code, _, texts)| (*code, Vocabulary::from_texts(texts)))
+        .collect()
+});
 
 pub fn for_locale(code: &str) -> &'static Vocabulary {
-    let tag = code.split(['_', '-', '.']).next().unwrap_or_default();
-    match tag.to_lowercase().as_str() {
-        "es" => &ES,
-        _ => &EN,
+    let wanted = tisty_core::i18n::lang_of(code);
+    VOCABULARIES
+        .iter()
+        .find(|(known, _)| *known == wanted)
+        .map_or(&VOCABULARIES[0].1, |(_, words)| words)
+}
+
+struct Said(Texts);
+
+impl Said {
+    fn text(&self, key: &str) -> &'static str {
+        let key = format!("nl.{key}");
+        match self
+            .0
+            .binary_search_by_key(&key.as_str(), |(one, _, _)| one)
+        {
+            Ok(at) => self.0[at].1,
+            Err(_) => panic!("locales/en/shell/nl.json: «{key}» is missing"),
+        }
+    }
+
+    fn words(&self, key: &str) -> &'static [&'static str] {
+        let words = self
+            .text(key)
+            .split(',')
+            .map(str::trim)
+            .filter(|word| !word.is_empty())
+            .collect();
+        Box::leak::<'static>(Vec::into_boxed_slice(words))
+    }
+
+    fn phrases(&self, key: &str) -> &'static [&'static [&'static str]] {
+        let phrases = self
+            .words(key)
+            .iter()
+            .map(|phrase| {
+                let words: Vec<&'static str> = phrase.split_whitespace().collect();
+                &*Box::leak(words.into_boxed_slice())
+            })
+            .collect();
+        Box::leak(Vec::into_boxed_slice(phrases))
+    }
+
+    fn each<const N: usize>(&self, group: &str, keys: [&str; N]) -> [&'static [&'static str]; N] {
+        keys.map(|key| self.words(&format!("{group}.{key}")))
     }
 }
 
 impl Vocabulary {
+    fn from_texts(texts: Texts) -> Self {
+        let said = Said(texts);
+        let w = |key: &str| said.words(key);
+        let p = |key: &str| said.phrases(key);
+        Self {
+            today: w("today"),
+            tomorrow: w("tomorrow"),
+            day_after: w("day_after"),
+            spelled_day: w("spelled_day"),
+            weekdays: said.each("weekdays", WEEKDAYS),
+            months: said.each("months", MONTHS),
+            next: w("next"),
+            article: w("article"),
+            date_prep: w("date_prep"),
+            deadline_prep: w("deadline_prep"),
+            ends_prep: w("ends_prep"),
+            time_prep: w("time_prep"),
+            clock_prep: w("clock_prep"),
+            past_prep: w("past_prep"),
+            day_part: w("day_part"),
+            pm_part: w("pm_part"),
+            night_part: w("night_part"),
+            part_prep: w("part_prep"),
+            linker: w("linker"),
+            genitive: w("genitive"),
+            loose_ends: w("loose_ends"),
+            idioms: w("idioms"),
+            noon: w("noon"),
+            in_prep: w("in_prep"),
+            spans_prep: w("spans_prep"),
+            days_unit: w("days_unit"),
+            weeks_unit: w("weeks_unit"),
+            months_unit: w("months_unit"),
+            years_unit: w("years_unit"),
+            every: p("every"),
+            cadences: Box::leak(Box::new(
+                CADENCES.map(|(key, unit)| (w(&format!("cadences.{key}")), unit)),
+            )),
+            one: w("one"),
+            this_week: p("this_week"),
+            next_week: p("next_week"),
+            next_month: p("next_month"),
+            first: w("first"),
+            end_of_month: p("end_of_month"),
+            weekend: p("weekend"),
+            priorities: said.each("priorities", PRIORITIES),
+            plural_endings: w("plural_endings"),
+            ordinal_endings: w("ordinal_endings"),
+            am: w("am"),
+            pm: w("pm"),
+        }
+    }
+
     pub fn weekday_index(&self, word: &str) -> Option<usize> {
         self.weekdays.iter().position(|w| w.contains(&word))
     }

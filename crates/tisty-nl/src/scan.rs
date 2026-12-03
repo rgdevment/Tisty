@@ -295,7 +295,7 @@ fn told_apart(tokens: &[Token], end: usize, v: &Vocabulary) -> Option<(Time, usi
         return None;
     }
 
-    let (digits, suffix) = split_suffix(&tokens[i - 1].word);
+    let (digits, suffix) = split_suffix(&tokens[i - 1].word, v);
     if suffix.is_some() {
         return None;
     }
@@ -326,16 +326,16 @@ fn match_time(tokens: &[Token], end: usize, v: &Vocabulary) -> Option<(Time, usi
         ));
     }
 
-    if matches!(last.as_str(), "am" | "pm") && end >= 2 {
+    if (v.am.contains(&last.as_str()) || v.pm.contains(&last.as_str())) && end >= 2 {
         let joined = format!("{}{last}", tokens[end - 2].word);
         let preceded = end >= 3 && v.clock_prep.contains(&tokens[end - 3].word.as_str());
-        if let Some((t, guessed)) = parse_clock(&joined, preceded) {
+        if let Some((t, guessed)) = parse_clock(&joined, preceded, v) {
             return Some((t, skip_time_preps(tokens, end - 2, v), guessed));
         }
     }
 
     let preceded = end >= 2 && v.clock_prep.contains(&tokens[end - 2].word.as_str());
-    let (t, guessed) = parse_clock(last, preceded)?;
+    let (t, guessed) = parse_clock(last, preceded, v)?;
     Some((t, skip_time_preps(tokens, end - 1, v), guessed))
 }
 
@@ -346,8 +346,8 @@ fn skip_time_preps(tokens: &[Token], mut from: usize, v: &Vocabulary) -> usize {
     from
 }
 
-fn parse_clock(word: &str, preceded: bool) -> Option<(Time, bool)> {
-    let (digits, suffix) = split_suffix(word);
+fn parse_clock(word: &str, preceded: bool, v: &Vocabulary) -> Option<(Time, bool)> {
+    let (digits, suffix) = split_suffix(word, v);
 
     if let Some((h, m)) = digits.split_once(':') {
         let hour: i8 = h.parse().ok()?;
@@ -364,7 +364,13 @@ fn parse_clock(word: &str, preceded: bool) -> Option<(Time, bool)> {
     None
 }
 
-fn afternoon(hour: i8, suffix: Option<&str>, padded: bool) -> (i8, bool) {
+#[derive(Clone, Copy)]
+enum Meridiem {
+    Am,
+    Pm,
+}
+
+fn afternoon(hour: i8, suffix: Option<Meridiem>, padded: bool) -> (i8, bool) {
     match apply_suffix(hour, suffix) {
         Some(h) if suffix.is_none() && !padded && (1..=6).contains(&h) => (h + 12, true),
         Some(h) => (h, false),
@@ -372,19 +378,20 @@ fn afternoon(hour: i8, suffix: Option<&str>, padded: bool) -> (i8, bool) {
     }
 }
 
-fn split_suffix(word: &str) -> (&str, Option<&str>) {
-    for s in ["am", "pm"] {
+fn split_suffix<'w>(word: &'w str, v: &Vocabulary) -> (&'w str, Option<Meridiem>) {
+    let said = v.am.iter().map(|s| (s, Meridiem::Am));
+    for (s, meridiem) in said.chain(v.pm.iter().map(|s| (s, Meridiem::Pm))) {
         if let Some(rest) = word.strip_suffix(s) {
-            return (rest, Some(s));
+            return (rest, Some(meridiem));
         }
     }
     (word, None)
 }
 
-fn apply_suffix(hour: i8, suffix: Option<&str>) -> Option<i8> {
+fn apply_suffix(hour: i8, suffix: Option<Meridiem>) -> Option<i8> {
     match suffix {
-        Some("pm") if hour < 12 => Some(hour + 12),
-        Some("am") if hour == 12 => Some(0),
+        Some(Meridiem::Pm) if hour < 12 => Some(hour + 12),
+        Some(Meridiem::Am) if hour == 12 => Some(0),
         _ if (0..=23).contains(&hour) => Some(hour),
         _ => None,
     }
@@ -538,7 +545,8 @@ fn as_day(word: &str, v: &Vocabulary) -> Option<u8> {
     if v.first.contains(&word) {
         return Some(1);
     }
-    let bare = ["st", "nd", "rd", "th"]
+    let bare = v
+        .ordinal_endings
         .iter()
         .find_map(|suffix| word.strip_suffix(suffix))
         .unwrap_or(word);
