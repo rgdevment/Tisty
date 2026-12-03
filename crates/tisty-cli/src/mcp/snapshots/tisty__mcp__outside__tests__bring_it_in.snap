@@ -2,4 +2,4 @@
 source: crates/tisty-cli/src/mcp/outside_test.rs
 expression: BRING_IT_IN
 ---
-bring it in with `file_transfer`, `action: "import_doc"`, its path and the project's folder in Tisty
+when it is a task's work, `doc_edit` what it says into the parent's document; else bring it in with `file_transfer`, `action: "import_doc"`, its path and the project's folder in Tisty

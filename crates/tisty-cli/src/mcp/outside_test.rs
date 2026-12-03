@@ -51,7 +51,7 @@ fn the_tools_the_texts_send_the_agent_to_are_real_ones() {
             FILE_LEFT_OUTSIDE_FOR_AN_AGENT,
             &["doc_edit", "doc_create", "task_note"],
         ),
-        (BRING_IT_IN, &["file_transfer"]),
+        (BRING_IT_IN, &["file_transfer", "doc_edit"]),
         (WRITE_IT_IN, &["file_transfer", "doc_edit", "doc_create"]),
     ] {
         for tool in tools {
