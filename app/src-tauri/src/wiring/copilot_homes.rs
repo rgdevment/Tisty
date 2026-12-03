@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use super::places::{CopilotHome, Place};
 
-const PREFIX: &str = ".copilot-";
+const PREFIXES: [&str; 2] = [".copilot-", ".copilot_"];
 const SHAPE: [&str; 3] = ["config.json", "session-state", "mcp-config.json"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
@@ -13,16 +13,13 @@ pub enum Linked {
 }
 
 pub fn homes(place: &Place, told: Option<&Path>) -> Vec<CopilotHome> {
-    let mut found: Vec<CopilotHome> = std::fs::read_dir(&place.home)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|entry| {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let suffix = name.strip_prefix(PREFIX)?;
-            home_at(suffix, entry.path())
-        })
-        .collect();
+    let mut found: Vec<CopilotHome> = Vec::new();
+    for (suffix, root) in siblings(place) {
+        let taken = found.iter().any(|one| one.suffix == suffix);
+        if let Some(home) = home_at(&suffix, root).filter(|_| !taken) {
+            found.push(home);
+        }
+    }
     if let Some(home) = told.and_then(|at| named_home(place, at, &found)) {
         found.push(home);
     }
@@ -34,10 +31,43 @@ pub fn here_told() -> Option<PathBuf> {
     super::places::var("COPILOT_HOME")
 }
 
+// A folder that lost its shape still holds the hooks written there, so taking them away still finds it.
 pub fn home_named(place: &Place, told: Option<&Path>, suffix: &str) -> Option<CopilotHome> {
     homes(place, told)
         .into_iter()
         .find(|one| one.suffix == suffix)
+        .or_else(|| {
+            siblings(place)
+                .into_iter()
+                .find(|(one, root)| one == suffix && root.is_dir())
+                .map(|(suffix, root)| CopilotHome { suffix, root })
+        })
+}
+
+// `~/.copilot-Work` and `~/.copilot_work` both name `copilot@work`, sorted so the first one keeps it.
+fn siblings(place: &Place) -> Vec<(String, PathBuf)> {
+    let mut all: Vec<(String, PathBuf)> = std::fs::read_dir(&place.home)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let rest = PREFIXES.iter().find_map(|one| name.strip_prefix(one))?;
+            let suffix = suffix_of(rest);
+            fit(&suffix).then(|| (suffix, entry.path()))
+        })
+        .collect();
+    all.sort_by(|a, b| a.1.cmp(&b.1));
+    all
+}
+
+fn suffix_of(rest: &str) -> String {
+    rest.chars()
+        .map(|one| match one {
+            '_' | '.' | ' ' => '-',
+            other => other.to_ascii_lowercase(),
+        })
+        .collect()
 }
 
 fn home_at(suffix: &str, root: PathBuf) -> Option<CopilotHome> {
@@ -55,13 +85,15 @@ fn named_home(place: &Place, at: &Path, found: &[CopilotHome]) -> Option<Copilot
     }
     let name = at.file_name()?.to_string_lossy();
     let bare = name.trim_start_matches('.');
-    let suffix = bare
-        .strip_prefix("copilot-")
+    let rest = ["copilot-", "copilot_"]
+        .iter()
+        .find_map(|one| bare.strip_prefix(one))
         .filter(|rest| !rest.is_empty())
         .unwrap_or(bare);
+    let suffix = suffix_of(rest);
     match found.iter().any(|one| one.suffix == suffix) {
         true => None,
-        false => home_at(suffix, at.to_path_buf()),
+        false => home_at(&suffix, at.to_path_buf()),
     }
 }
 
@@ -92,8 +124,10 @@ pub fn linked(place: &Place, home: &CopilotHome) -> Option<Linked> {
     ]
     .iter()
     .any(|at| is_link(at));
+    // A distro's files, seen through `\\wsl.localhost`, may not resolve: then the links above are what tells.
     let within = match (home.root.canonicalize(), place.home.canonicalize()) {
         (Ok(root), Ok(base)) => root.starts_with(base),
+        _ if place.distro.is_some() => home.root.starts_with(&place.home),
         _ => false,
     };
     (through_link || !within).then_some(Linked::Away)

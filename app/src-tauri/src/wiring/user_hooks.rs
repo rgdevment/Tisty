@@ -276,7 +276,7 @@ fn looked(one: &Asked, hook: &Hook) -> (AgentHook, Option<String>) {
         None => AgentHook::default(),
     };
     seen.agent = one.id.clone();
-    seen.name = client.name.clone();
+    seen.name = super::copilot_named(client, place);
     seen.at = shown;
     seen.takes = takes(kind, hook.event, hook.tools);
     seen.installed = client.installed(place);

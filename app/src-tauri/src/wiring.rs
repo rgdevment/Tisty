@@ -328,14 +328,10 @@ fn told(client: &Client, place: &Place, found: Option<Found>) -> Option<Seen> {
         Some(named) => format!("{WSL}{named}:{row}"),
         None => row,
     };
-    let also = match &place.copilot {
-        Some(home) => Some(place.shown(&home.root)),
-        None => client.also.clone(),
-    };
     Some(Seen {
         id,
-        name: client.name.clone(),
-        also,
+        name: copilot_named(client, place),
+        also: client.also.clone(),
         place: place.distro.clone(),
         at: at.display().to_string(),
         wired,
@@ -521,7 +517,7 @@ pub fn hooks_round(readable: &std::collections::BTreeSet<&str>) -> Vec<Refreshed
     done
 }
 
-fn copilot_named(client: &Client, place: &Place) -> String {
+pub(crate) fn copilot_named(client: &Client, place: &Place) -> String {
     match &place.copilot {
         Some(home) => format!("{} · {}", client.name, place.shown(&home.root)),
         None => client.name.clone(),
