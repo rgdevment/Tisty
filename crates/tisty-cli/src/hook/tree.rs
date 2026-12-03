@@ -7,7 +7,9 @@ const WAITED_AT_MOST: Duration = Duration::from_millis(1_500);
 const LOOKED_EVERY: Duration = Duration::from_millis(10);
 const SHORT_COMMIT: usize = 7;
 const BRANCH_AT_MOST: usize = 48;
-/// Where a branch with no upstream, or a gone one, is measured from: the remote's own main line.
+/// Where a branch that never had an upstream is measured from: the remote's own main line. A gone
+/// upstream is not measured: that branch was pushed and merged, maybe squashed, so its commits
+/// never reach the main line and would stay pending forever.
 const BASES: [&str; 3] = [
     "refs/remotes/origin/HEAD",
     "refs/remotes/origin/main",
@@ -31,7 +33,7 @@ pub fn here(cwd: &str) -> Option<Tree> {
         return None;
     }
     let mut tree = read(&status(cwd)?)?;
-    if !tree.tracked && tree.commit.is_some() {
+    if tree.upstream.is_none() && tree.commit.is_some() {
         tree.ahead = off_base(cwd).unwrap_or(0);
     }
     Some(tree)
@@ -122,10 +124,7 @@ impl Tree {
             };
         }
         if !self.tracked {
-            return match off {
-                Some(off) => format!("its upstream is gone, {off}"),
-                None => "its upstream is gone".to_string(),
-            };
+            return "its upstream is gone".to_string();
         }
         let ahead = match self.ahead {
             0 => None,

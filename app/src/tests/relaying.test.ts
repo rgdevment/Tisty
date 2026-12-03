@@ -251,7 +251,7 @@ describe("gitSaid", () => {
       "feat/x · Never pushed · Not on the main branch: 4",
     );
     expect(gitSaid(rowGit({ upstream: "gone", ahead: 2 }))).toBe(
-      "feat/x · Its remote branch is gone · Not on the main branch: 2",
+      "feat/x · Its remote branch is gone",
     );
   });
 

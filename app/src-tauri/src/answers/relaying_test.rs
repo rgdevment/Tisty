@@ -482,10 +482,24 @@ fn git_is_pending_for_uncommitted_changes_or_commits_not_safe_on_the_remote() {
 
     one.uncommitted = 0;
     one.ahead = 3;
-    for upstream in [Upstream::Set, Upstream::None, Upstream::Gone] {
+    for upstream in [Upstream::Set, Upstream::None] {
         one.upstream = upstream;
-        assert!(pending(&one), "commits ahead count whatever the upstream");
+        assert!(
+            pending(&one),
+            "commits ahead count with an upstream or none"
+        );
     }
+    one.upstream = Upstream::Gone;
+    assert!(
+        !pending(&one),
+        "commits behind a gone upstream were pushed and merged, maybe squashed"
+    );
+    one.uncommitted = 1;
+    assert!(
+        pending(&one),
+        "uncommitted changes count with a gone upstream"
+    );
+    one.uncommitted = 0;
 
     one.ahead = 0;
     for upstream in [Upstream::Set, Upstream::None, Upstream::Gone] {
@@ -635,6 +649,36 @@ fn with_git_pending_a_row_stays_recent_for_a_week() {
         .map(|one| (one.title.as_str(), one.old))
         .collect();
     assert_eq!(seen, vec![("Pending", false), ("Pending long ago", true)]);
+    assert_eq!(card.older, 1);
+}
+
+#[test]
+fn a_gone_upstream_with_commits_ahead_is_not_kept_recent_but_with_uncommitted_files_it_is() {
+    let mut world = world();
+    let merged = world.add_started("Merged away", 1, 2);
+    let dirty = world.add_started("Dirty too", 1, 2);
+    let events = [
+        touched("agent_far", 100 - 2 * DAY, merged, None),
+        touched("agent_far", 100 - 2 * DAY, dirty, None),
+    ];
+    let studio = || Computer::Named("Studio".into());
+    let mut gone = recent(Some(merged), studio());
+    gone.upstream = Upstream::Gone;
+    gone.ahead = 3;
+    gone.uncommitted = 0;
+    let mut left = recent(Some(dirty), studio());
+    left.upstream = Upstream::Gone;
+    left.ahead = 3;
+    left.uncommitted = 1;
+
+    let card = rows(&world.state, world.here(), &events, &[gone, left], now());
+
+    let seen: Vec<(&str, bool)> = card
+        .rows
+        .iter()
+        .map(|one| (one.title.as_str(), one.old))
+        .collect();
+    assert_eq!(seen, vec![("Dirty too", false), ("Merged away", true)]);
     assert_eq!(card.older, 1);
 }
 

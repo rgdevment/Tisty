@@ -177,7 +177,7 @@ export const gitSaid = (git: RowGit): string => {
     git.uncommitted > 0 ? fill("relayUncommitted", String(git.uncommitted)) : null,
     git.upstream === "none" ? t("relayNeverPushed") : null,
     git.upstream === "gone" ? t("relayRemoteGone") : null,
-    git.upstream !== "set" && git.ahead > 0 ? fill("relayOffMain", String(git.ahead)) : null,
+    git.upstream === "none" && git.ahead > 0 ? fill("relayOffMain", String(git.ahead)) : null,
     git.upstream === "set" && git.ahead > 0 ? fill("relayNotPushed", String(git.ahead)) : null,
   ].filter((one): one is string => one !== null);
   return parts.length > 1 ? parts.join(" · ") : `${parts[0]} · ${t("relayAllPushed")}`;

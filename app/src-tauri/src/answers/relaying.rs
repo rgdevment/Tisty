@@ -182,10 +182,11 @@ fn ordered(state: &State, here: Here, left: &[Left], records: &[Recent], old: bo
     rows
 }
 
-/// Something in git not yet safe on the remote: uncommitted changes, commits not pushed, or,
-/// on a branch with no upstream or a gone one, commits the remote's main branch does not hold.
+/// Something in git not yet safe on the remote: uncommitted changes, commits ahead of an upstream
+/// that exists, or, on a branch that never had one, commits the remote's main branch does not hold.
+/// A gone upstream was pushed and merged, so only its uncommitted changes count.
 pub fn pending(record: &Recent) -> bool {
-    record.uncommitted > 0 || record.ahead > 0
+    record.uncommitted > 0 || (record.ahead > 0 && record.upstream != Upstream::Gone)
 }
 
 fn records_of<'r>(
