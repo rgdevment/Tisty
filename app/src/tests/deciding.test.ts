@@ -72,6 +72,7 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
 }));
 
 beforeEach(async () => {
+  localStorage.clear();
   vi.resetModules();
   ({ decideAll, decidesByBlock, decidesWhole } = await import("../deciding"));
   torn.said = { rifts: [], print: "" };
@@ -354,5 +355,69 @@ describe("a document that comes back at odds after it was decided", () => {
     const { putOff } = await decideAll(["dev_a-0007"], true);
 
     expect(putOff).toEqual(["dev_a-0007"]);
+  });
+});
+
+describe("what was put off survives a restart", () => {
+  const restart = async () => {
+    vi.resetModules();
+    ({ decideAll, decidesByBlock, decidesWhole } = await import("../deciding"));
+  };
+  const stored = () => localStorage.getItem("tisty.putOff");
+
+  it("does not ask again about a document put off before the restart, and reports it once", async () => {
+    decidesWhole(async () => null);
+    await decideAll(["dev_a-0003"]);
+    expect(JSON.parse(stored() ?? "[]")).toEqual(["dev_a-0003"]);
+
+    await restart();
+    const whole = vi.fn(async (): Promise<Pick | null> => "mine");
+    decidesWhole(whole);
+
+    expect((await decideAll(["dev_a-0003"])).putOff).toEqual(["dev_a-0003"]);
+    expect(whole).not.toHaveBeenCalled();
+    expect(settled()).toEqual([]);
+  });
+
+  it("asks it again by hand after the restart, and forgets it once settled", async () => {
+    decidesWhole(async () => null);
+    await decideAll(["dev_a-0003"]);
+    await restart();
+    decidesWhole(async () => "theirs");
+
+    await decideAll(["dev_a-0003"], true);
+
+    expect(settled()[0].args.keep).toBe("theirs");
+    expect(stored()).toBeNull();
+  });
+
+  it("forgets a document that was settled elsewhere", async () => {
+    decidesWhole(async () => null);
+    await decideAll(["dev_a-0012"]);
+    torn.still = [];
+    const { settledElsewhere, leftForLater } = await import("../deciding");
+
+    await settledElsewhere();
+
+    expect(leftForLater()).toEqual([]);
+    expect(stored()).toBeNull();
+  });
+
+  it("ignores what storage holds when it is not a list of ids", async () => {
+    for (const bad of ["{not json", '{"a":1}', "7", '[1,null,{"x":2}]']) {
+      localStorage.setItem("tisty.putOff", bad);
+      await restart();
+      const { leftForLater } = await import("../deciding");
+
+      expect(leftForLater(), bad).toEqual([]);
+    }
+  });
+
+  it("keeps only the ids among what storage holds", async () => {
+    localStorage.setItem("tisty.putOff", JSON.stringify(["dev_a-0001", 3, null]));
+    await restart();
+    const { leftForLater } = await import("../deciding");
+
+    expect(leftForLater()).toEqual(["dev_a-0001"]);
   });
 });
