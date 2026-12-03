@@ -12,7 +12,7 @@ import { landedOn } from "../settingsRows";
 import { sifted } from "../sifting";
 import { shown } from "../tongues";
 import { usePinned } from "../usePinned";
-import { hookAgentKnown } from "../userHooks";
+import { copilotHomes, hookAgentKnown } from "../userHooks";
 import type { Chosen, Lean } from "../views";
 import Glyph from "./Glyph";
 import LibraryGlance from "./LibraryGlance";
@@ -316,6 +316,7 @@ function Wide({
               .filter((one) => one.wired && !!one.hooks)
               .map((one) => one.id)
               .filter(hookAgentKnown)}
+            homes={copilotHomes(agents ?? [])}
             onMade={(made) => {
               setHookAsked(false);
               desk?.papersChanged();

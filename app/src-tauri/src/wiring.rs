@@ -288,13 +288,24 @@ fn copilot_linked(place: &Place) -> Option<copilot_homes::Linked> {
 
 /// The place an agent id names: `copilot@work` is Copilot with its files in `~/.copilot-work`.
 pub(crate) fn agent_place(place: &Place, id: &str) -> Option<(String, Place)> {
+    placed_by(place, id, copilot_homes::home_named)
+}
+
+/// The same, also finding a home that lost Copilot's shape: only to take away what was written there.
+pub(crate) fn agent_place_left(place: &Place, id: &str) -> Option<(String, Place)> {
+    placed_by(place, id, copilot_homes::home_left)
+}
+
+type HomeFinder = fn(&Place, Option<&Path>, &str) -> Option<places::CopilotHome>;
+
+fn placed_by(place: &Place, id: &str, find: HomeFinder) -> Option<(String, Place)> {
     let Some((client, suffix)) = id.split_once('@') else {
         return Some((id.to_string(), place.clone()));
     };
     if client != COPILOT {
         return None;
     }
-    let home = copilot_homes::home_named(place, copilot_told(place).as_deref(), suffix)?;
+    let home = find(place, copilot_told(place).as_deref(), suffix)?;
     Some((client.to_string(), place.with_copilot(home)))
 }
 

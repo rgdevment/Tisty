@@ -31,17 +31,20 @@ pub fn here_told() -> Option<PathBuf> {
     super::places::var("COPILOT_HOME")
 }
 
-// A folder that lost its shape still holds the hooks written there, so taking them away still finds it.
 pub fn home_named(place: &Place, told: Option<&Path>, suffix: &str) -> Option<CopilotHome> {
     homes(place, told)
         .into_iter()
         .find(|one| one.suffix == suffix)
-        .or_else(|| {
-            siblings(place)
-                .into_iter()
-                .find(|(one, root)| one == suffix && root.is_dir())
-                .map(|(suffix, root)| CopilotHome { suffix, root })
-        })
+}
+
+// A folder that lost its shape still holds the hooks written there: taking them away finds it, writing never does.
+pub fn home_left(place: &Place, told: Option<&Path>, suffix: &str) -> Option<CopilotHome> {
+    home_named(place, told, suffix).or_else(|| {
+        siblings(place)
+            .into_iter()
+            .find(|(one, root)| one == suffix && root.is_dir())
+            .map(|(suffix, root)| CopilotHome { suffix, root })
+    })
 }
 
 // `~/.copilot-Work` and `~/.copilot_work` both name `copilot@work`, sorted so the first one keeps it.

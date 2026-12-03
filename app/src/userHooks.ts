@@ -50,21 +50,19 @@ export const copilotHomes = (
   for (const one of seen) {
     const id = one.id.slice(one.id.lastIndexOf(":") + 1);
     if (COPILOT_HOME.test(id) && !found.has(id))
-      found.set(id, one.name || `${COPILOT_NAME} · ${copilotFolder(id)}`);
+      found.set(id, one.name || `${COPILOT_NAME} · ${id}`);
   }
   return [...found];
 };
 
-const copilotFolder = (id: string): string => `~/.copilot-${id.slice(id.indexOf("@") + 1)}`;
-
-/** The name a hook's agent shows: Copilot's other homes name their folder. */
+/** The name a hook's agent shows: Copilot's other homes name their folder, or their id when it is not known. */
 export const hookAgentNamed = (
   id: string,
   homes: readonly (readonly [string, string])[] = [],
 ): string =>
   HOOK_AGENTS.find(([known]) => known === id)?.[1] ??
   homes.find(([known]) => known === id)?.[1] ??
-  (COPILOT_HOME.test(id) ? `${COPILOT_NAME} · ${copilotFolder(id)}` : id);
+  (COPILOT_HOME.test(id) ? `${COPILOT_NAME} · ${id}` : id);
 
 export interface AgentHook {
   readonly agent: string;

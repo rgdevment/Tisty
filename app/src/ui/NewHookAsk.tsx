@@ -17,12 +17,13 @@ import { onWindows } from "./macKeys";
 
 interface Props {
   connected: readonly string[];
+  homes: readonly (readonly [string, string])[];
   onMade: (doc: { id: string; title: string }) => void;
   onClose: () => void;
 }
 
 /// A new hook's name and moment: its script is written afterwards on its own page.
-export default function NewHookAsk({ connected, onMade, onClose }: Readonly<Props>) {
+export default function NewHookAsk({ connected, homes, onMade, onClose }: Readonly<Props>) {
   const ids = useId();
   const [stem, setStem] = useState("");
   const [ext, setExt] = useState<string>(onWindows ? "ps1" : "sh");
@@ -76,7 +77,7 @@ export default function NewHookAsk({ connected, onMade, onClose }: Readonly<Prop
       {stem && !hookNameFits(stem) && (
         <p className="mt-1 text-[12.5px] text-urgent">{t("agentHookNameBad")}</p>
       )}
-      <HookTriggerFields trigger={trigger} onChange={setTrigger} />
+      <HookTriggerFields trigger={trigger} onChange={setTrigger} homes={homes} />
       <label className="mt-3 flex items-center gap-2 text-[13px]">
         <input type="checkbox" checked={hereOnly} onChange={() => setHereOnly(!hereOnly)} />
         {t("agentHookHereOnly")}

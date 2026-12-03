@@ -23,9 +23,14 @@ export const hookLabel = "mt-3 block text-[12.5px] font-medium";
 export default function HookTriggerFields({
   trigger,
   onChange,
-}: Readonly<{ trigger: HookTrigger; onChange: (next: HookTrigger) => void }>) {
+  homes: given,
+}: Readonly<{
+  trigger: HookTrigger;
+  onChange: (next: HookTrigger) => void;
+  homes?: readonly (readonly [string, string])[];
+}>) {
   const ids = useId();
-  const homes = useCopilotHomes();
+  const homes = useCopilotHomes(given);
   const listed = [...HOOK_AGENTS, ...homes];
   // A home no longer found stays here, so its yes can still be taken back.
   const gone = trigger.agents
@@ -103,10 +108,14 @@ export default function HookTriggerFields({
   );
 }
 
-// Copilot's other homes, such as `~/.copilot-work`, as the connections list finds them.
-function useCopilotHomes(): readonly (readonly [string, string])[] {
+// Copilot's other homes, such as `~/.copilot-work`: the ones given, or as the connections list finds them.
+function useCopilotHomes(
+  given: readonly (readonly [string, string])[] | undefined,
+): readonly (readonly [string, string])[] {
   const [homes, setHomes] = useState<readonly (readonly [string, string])[]>([]);
+  const asks = given === undefined;
   useEffect(() => {
+    if (!asks) return;
     let live = true;
     seenAgents()
       .then((seen) => live && setHomes(copilotHomes(seen)))
@@ -114,6 +123,6 @@ function useCopilotHomes(): readonly (readonly [string, string])[] {
     return () => {
       live = false;
     };
-  }, []);
-  return homes;
+  }, [asks]);
+  return given ?? homes;
 }

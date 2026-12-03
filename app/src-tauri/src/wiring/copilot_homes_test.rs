@@ -208,14 +208,15 @@ fn a_told_home_with_a_suffix_that_does_not_fit_is_ignored() {
 }
 
 #[test]
-fn a_home_that_lost_its_shape_is_still_found_by_name() {
+fn a_home_that_lost_its_shape_is_found_only_to_take_away() {
     let tmp = tempfile::tempdir().unwrap();
     let here = place(tmp.path());
     let bare = folder(tmp.path(), ".copilot-work");
     assert!(homes(&here, None).is_empty());
-    let found = home_named(&here, None, "work").unwrap();
+    assert!(home_named(&here, None, "work").is_none());
+    let found = home_left(&here, None, "work").unwrap();
     assert_eq!((found.suffix.as_str(), found.root), ("work", bare));
-    assert!(home_named(&here, None, "other").is_none());
+    assert!(home_left(&here, None, "other").is_none());
 }
 
 #[test]

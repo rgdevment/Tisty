@@ -13,6 +13,7 @@ import {
 } from "../userHooks";
 
 const HOME = "GitHub Copilot CLI · ~/.copilot-work";
+const BY_ID = "GitHub Copilot CLI · copilot@work";
 
 const trigger = (agents: string[], timeout = 10): HookTrigger => ({
   event: "before-tool",
@@ -82,8 +83,8 @@ describe("copilotHomes", () => {
     ]);
   });
 
-  it("falls back to the folder when a row has no name, and is empty with no extra home", () => {
-    expect(copilotHomes([one("copilot@work", "")])).toEqual([["copilot@work", HOME]]);
+  it("falls back to the id when a row has no name, and is empty with no extra home", () => {
+    expect(copilotHomes([one("copilot@work", "")])).toEqual([["copilot@work", BY_ID]]);
     expect(copilotHomes([])).toEqual([]);
     expect(copilotHomes([one("copilot"), one("wsl:Ubuntu:copilot")])).toEqual([]);
     expect(copilotHomes([one("copilot@Work"), one("codex@work")])).toEqual([]);
@@ -95,10 +96,10 @@ describe("hookAgentNamed", () => {
     for (const [id, name] of HOOK_AGENTS) expect(hookAgentNamed(id)).toBe(name);
   });
 
-  it("names Copilot's other home by its folder, or by the name a row gave it", () => {
-    expect(hookAgentNamed("copilot@work")).toBe(HOME);
+  it("names Copilot's other home by the name a row gave it, or by its id", () => {
+    expect(hookAgentNamed("copilot@work")).toBe(BY_ID);
     expect(hookAgentNamed("copilot@work", [["copilot@work", "Work Copilot"]])).toBe("Work Copilot");
-    expect(hookAgentNamed("copilot@work", [["copilot@lab", "Lab"]])).toBe(HOME);
+    expect(hookAgentNamed("copilot@work", [["copilot@lab", "Lab"]])).toBe(BY_ID);
   });
 
   it("keeps the id of an agent it does not know", () => {
@@ -123,7 +124,7 @@ describe("a trigger naming Copilot's other home", () => {
     expect(triggerIn(next)?.agents).toEqual(["codex", "copilot@work"]);
   });
 
-  it("is told in one line with the home's folder", () => {
-    expect(triggerSaid(trigger(["copilot@work", "codex"]))).toContain(`${HOME}, Codex`);
+  it("is told in one line with the home's id", () => {
+    expect(triggerSaid(trigger(["copilot@work", "codex"]))).toContain(`${BY_ID}, Codex`);
   });
 });

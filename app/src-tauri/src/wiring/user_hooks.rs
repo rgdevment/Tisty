@@ -233,11 +233,17 @@ struct Asked {
 }
 
 fn agents_asked(place: &Place, asked: &[String]) -> Vec<Asked> {
+    agents_by(place, asked, super::agent_place)
+}
+
+type Placer = fn(&Place, &str) -> Option<(String, Place)>;
+
+fn agents_by(place: &Place, asked: &[String], placed: Placer) -> Vec<Asked> {
     let all = catalog::all();
     asked
         .iter()
         .filter_map(|id| {
-            let (client_id, place) = super::agent_place(place, id)?;
+            let (client_id, place) = placed(place, id)?;
             let client = all.iter().find(|one| one.id == client_id)?.clone();
             let kind = hooks::kind(&client.id)?;
             Some(Asked {
@@ -330,7 +336,7 @@ pub fn register(place: &Place, hook: &Hook, asked: &[String]) -> Result<Vec<Agen
 
 pub fn unregister(place: &Place, name: &str, asked: &[String]) -> Result<(), Stuck> {
     let mut writes = Writes::default();
-    for one in &agents_asked(place, asked) {
+    for one in &agents_by(place, asked, super::agent_place_left) {
         let (kind, place) = (&one.kind, &one.place);
         if super::writable(place).is_err() {
             continue;
