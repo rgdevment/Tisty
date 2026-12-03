@@ -102,7 +102,13 @@ const hands = () => ({
   onError: vi.fn(),
 });
 
-type Shown = { editing?: boolean; locked?: boolean; earlier?: boolean; body?: string };
+type Shown = {
+  editing?: boolean;
+  locked?: boolean;
+  earlier?: boolean;
+  body?: string;
+  onRewrite?: (body: string) => void;
+};
 
 type Hands = ReturnType<typeof hands> & { onEarlier: () => void };
 
@@ -123,6 +129,7 @@ function Both({ doc, more, on }: { doc: AgentDoc; more: Shown; on: Hands }) {
         shelf={shelf}
         body={more.body ?? BODY}
         onEarlier={more.earlier ? on.onEarlier : undefined}
+        onRewrite={more.onRewrite}
       />
       <AgentButtons card={card} shelf={shelf} onEarlier={more.earlier ? on.onEarlier : undefined} />
     </>
@@ -1300,5 +1307,89 @@ describe("a skill whose own header lacks what agents find it by", () => {
   it("says nothing of a document that is not a skill", () => {
     shown(card([place({ state: "synced" })]));
     expect(screen.queryByText(/header lacks/)).toBeNull();
+  });
+});
+
+describe("a skill's header on its card", () => {
+  const SKILL = "---\nagent: global/skill/pr/SKILL.md\n---\n";
+  const skillCard = () =>
+    card([place({ state: "synced" })], { kind: "skill", name: "pr/SKILL.md", label: "pr" });
+  const headerRow = () => screen.getByText("Header").parentElement as HTMLElement;
+  const soundBody = `${SKILL}---\nname: pr\ndescription: Opens PRs\nlicense: MIT\n---\nDo it.\n`;
+
+  it("shows the header row with the skill's name and a Change link that opens the form", async () => {
+    const onRewrite = vi.fn();
+    shown(skillCard(), { body: soundBody, onRewrite });
+    const facts = screen.getByLabelText("Agent file");
+    expect(within(facts).getByText("Header")).toBeTruthy();
+    expect(within(facts).getByText("pr")).toBeTruthy();
+    await userEvent.click(within(headerRow()).getByRole("button", { name: "Change" }));
+    const dialog = await screen.findByRole("dialog");
+    expect((within(dialog).getByLabelText("Name") as HTMLInputElement).value).toBe("pr");
+    expect((within(dialog).getByLabelText("What it is for") as HTMLTextAreaElement).value).toBe(
+      "Opens PRs",
+    );
+  });
+
+  it("saves the new name and description into the document and keeps the rest", async () => {
+    const onRewrite = vi.fn();
+    shown(skillCard(), { body: soundBody, onRewrite });
+    await userEvent.click(within(headerRow()).getByRole("button", { name: "Change" }));
+    const dialog = await screen.findByRole("dialog");
+    const about = within(dialog).getByLabelText("What it is for");
+    await userEvent.clear(about);
+    await userEvent.type(about, "Ships it");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save header" }));
+    expect(onRewrite).toHaveBeenCalledWith(
+      `${SKILL}---\nname: pr\ndescription: Ships it\nlicense: MIT\n---\nDo it.\n`,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not save a blank description", async () => {
+    const onRewrite = vi.fn();
+    shown(skillCard(), { body: soundBody, onRewrite });
+    await userEvent.click(within(headerRow()).getByRole("button", { name: "Change" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.clear(within(dialog).getByLabelText("What it is for"));
+    expect(
+      (within(dialog).getByRole("button", { name: "Save header" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(onRewrite).not.toHaveBeenCalled();
+  });
+
+  it("offers no Change link where the card cannot write the document", () => {
+    shown(skillCard(), { body: soundBody });
+    expect(screen.getByText("Header")).toBeTruthy();
+    expect(within(headerRow()).queryByRole("button", { name: "Change" })).toBeNull();
+  });
+
+  it("shows an amber note with Repair for a header YAML cannot read, and repairs it", async () => {
+    const onRewrite = vi.fn();
+    const broken = `${SKILL}---\nname: pr\ndescription: a: b\n---\nDo it.\n`;
+    shown(skillCard(), { body: broken, onRewrite });
+    expect(screen.getByText(/header can't be read/).parentElement?.className).toContain(
+      "text-hue-amber",
+    );
+    expect(screen.queryByText("Header")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Repair header" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save header" }));
+    expect(onRewrite).toHaveBeenCalledWith(
+      `${SKILL}---\nname: pr\ndescription: 'a: b'\n---\n---\nname: pr\ndescription: a: b\n---\nDo it.\n`,
+    );
+  });
+
+  it("says what a header lacks, with Repair, when the name is missing", async () => {
+    const lacking = `${SKILL}---\ndescription: Opens PRs\n---\nDo it.\n`;
+    shown(skillCard(), { body: lacking, onRewrite: vi.fn() });
+    expect(screen.getByText(/name/).parentElement?.className).toContain("text-hue-amber");
+    expect(screen.getByRole("button", { name: "Repair header" })).toBeTruthy();
+  });
+
+  it("says nothing of a header on a card that is not a skill", () => {
+    shown(card([place({ state: "synced" })]), { onRewrite: vi.fn() });
+    expect(screen.queryByText("Header")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Repair header" })).toBeNull();
   });
 });

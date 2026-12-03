@@ -206,6 +206,16 @@ fn a_name_taken_for_everyone_is_still_free_for_this_computer() {
     assert_eq!(again.code, "agentSkillTaken");
 }
 
+#[test]
+fn a_skill_made_with_a_blank_description_is_refused() {
+    let mut room = opened();
+    for about in ["", "   ", "\n\t "] {
+        let refused = skill_made(&mut room.session, "blank", about, "global", false).unwrap_err();
+        assert_eq!(refused.code, "agentSkillAbout", "{about:?}");
+    }
+    assert!(skill_made(&mut room.session, "blank", "d", "global", false).is_ok());
+}
+
 fn description_of(about: &str) -> String {
     let mut room = opened();
     let made = skill_made(&mut room.session, "d", about, "global", false).unwrap();

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { type AgentDoc, agentHead } from "../agentDocs";
-import { frontsFor, skillLacks } from "../agentFronts";
+import { frontsFor, keptApart, skillLacks, skillOf, withHeaderIn } from "../agentFronts";
+import { skillSplit } from "../skillFront";
+import { withTrigger } from "../userHooks";
 
 const doc = (more: Partial<AgentDoc> = {}, at = "/home/me/.claude/CLAUDE.md"): AgentDoc =>
   ({
@@ -99,6 +101,21 @@ describe("what a skill lacks in its own header", () => {
     expect(lacking(body)).toEqual([]);
   });
 
+  it("does not cap a long description", () => {
+    const long = "word ".repeat(200).trim();
+    expect(lacking(`${SKILL_CARD}---\nname: pr\ndescription: ${long}\n---\n`)).toEqual([]);
+    const header = `---\nname: pr\ndescription: Opens PRs\nnotes: ${"x".repeat(5000)}\n---\n`;
+    expect(lacking(`${SKILL_CARD}${header}`)).toEqual([]);
+  });
+
+  it("lists nothing for a header YAML would not read, which the card offers to repair", () => {
+    expect(lacking(`${SKILL_CARD}---\nname: pr\ndescription: a: b\n---\nDo it.\n`)).toEqual([]);
+  });
+
+  it("lists both for a header that never closes", () => {
+    expect(lacking(`${SKILL_CARD}---\nname: pr\nDo it.\n`)).toEqual(["name", "description"]);
+  });
+
   it("does not take the Tisty block's keys for the file's own", () => {
     expect(lacking(`${SKILL_CARD}Do it.\n`)).toContain("name");
   });
@@ -106,5 +123,113 @@ describe("what a skill lacks in its own header", () => {
   it("lists nothing for a document that is not a SKILL.md", () => {
     expect(lacking(`${CARD}Rules.\n`, doc())).toEqual([]);
     expect(lacking(`${SKILL_CARD}x\n`, skill("pr/scripts/a.py"))).toEqual([]);
+  });
+});
+
+const SKILL_HEAD = "---\nname: pr\ndescription: Opens PRs\nlicense: MIT\n---\n";
+const HOOK_CARD =
+  "---\nagent: global/hook/lint.sh\nhook-event: before-tool\nhook-tools: any\n---\n";
+
+describe("what is kept out of the editor of an agent document", () => {
+  const hook = () => doc({ kind: "hook", name: "lint.sh" }, "/home/me/.claude/hooks/lint.sh");
+
+  it("is the Tisty block and the skill's own header for a sound SKILL.md", () => {
+    const body = `${SKILL_CARD}${SKILL_HEAD}Do it.\n`;
+    expect(keptApart(skill(), body)).toBe(`${SKILL_CARD}${SKILL_HEAD}`);
+    expect(body.slice(keptApart(skill(), body).length)).toBe("Do it.\n");
+  });
+
+  it("is the Tisty block alone when the skill's header is not sound", () => {
+    for (const rest of [
+      "Do it.\n",
+      "---\nname: pr\ndescription: a: b\n---\nDo it.\n",
+      "---\nname: pr\n---\nDo it.\n",
+      "---\nname: pr\nDo it.\n",
+    ])
+      expect(keptApart(skill(), `${SKILL_CARD}${rest}`), rest).toBe(SKILL_CARD);
+  });
+
+  it("is the Tisty block alone when the header has no line break after it", () => {
+    expect(keptApart(skill(), `${SKILL_CARD}---\nname: pr\ndescription: x\n---`)).toBe(SKILL_CARD);
+  });
+
+  it("leaves a skill's other files and a skill file with no Tisty block as they are", () => {
+    const body = `${SKILL_CARD}${SKILL_HEAD}Do it.\n`;
+    expect(keptApart(skill("pr/scripts/a.py"), body)).toBe(SKILL_CARD);
+    expect(keptApart(skill(), SKILL_HEAD)).toBe(SKILL_HEAD);
+  });
+
+  it("is only the Tisty block for a rule, and nothing without a document", () => {
+    const body = `${CARD}---\nname: pr\ndescription: x\n---\nRules.\n`;
+    expect(keptApart(doc(), body)).toBe(CARD);
+    expect(keptApart(null, body)).toBe(CARD);
+    expect(keptApart(null, "# Rules\n")).toBe("");
+  });
+
+  it("keeps a hook's own lines out of the editor, as the Tisty block does", () => {
+    const body = `${HOOK_CARD}echo hi\n`;
+    expect(keptApart(hook(), body)).toBe(agentHead(body));
+    expect(keptApart(hook(), body)).toBe(HOOK_CARD);
+  });
+
+  it("keeps a hook's script when its moment changes", () => {
+    const body = `${HOOK_CARD}echo hi\n`;
+    const changed = withTrigger(body, {
+      event: "after-tool",
+      tools: "any",
+      timeout: 30,
+      agents: ["claude"],
+    });
+    expect(changed).not.toBe(body);
+    expect(changed.slice(keptApart(hook(), changed).length)).toBe("echo hi\n");
+    expect(agentHead(changed)).toContain("hook-event: after-tool");
+  });
+});
+
+describe("a skill's header read from a whole agent document", () => {
+  it("is the split of what follows the Tisty block", () => {
+    const body = `${SKILL_CARD}${SKILL_HEAD}Do it.\n`;
+    expect(skillOf(skill(), body)).toEqual(skillSplit(`${SKILL_HEAD}Do it.\n`));
+    expect(skillOf(skill(), body)?.header).toEqual({ name: "pr", description: "Opens PRs" });
+  });
+
+  it("is nothing for a document that is not a SKILL.md", () => {
+    expect(skillOf(doc(), `${CARD}${SKILL_HEAD}`)).toBeNull();
+    expect(skillOf(skill("pr/scripts/a.py"), `${SKILL_CARD}${SKILL_HEAD}`)).toBeNull();
+  });
+});
+
+describe("writing a skill's header back into an agent document", () => {
+  it("changes name and description and leaves the Tisty block, other lines and words alone", () => {
+    const body = `${SKILL_CARD}${SKILL_HEAD}Do it.\n`;
+    const made = withHeaderIn(body, { name: "ship", description: "Ships it: now" });
+    expect(made).toBe(
+      `${SKILL_CARD}---\nname: ship\ndescription: 'Ships it: now'\nlicense: MIT\n---\nDo it.\n`,
+    );
+  });
+
+  it("is the same text when the header does not change", () => {
+    const body = `${SKILL_CARD}${SKILL_HEAD}Do it.\n`;
+    expect(withHeaderIn(body, { name: "pr", description: "Opens PRs" })).toBe(body);
+  });
+
+  it("puts a header after the Tisty block when the file has none, keeping the words", () => {
+    const body = `${SKILL_CARD}Do it.\n`;
+    expect(withHeaderIn(body, { name: "pr", description: "Opens PRs" })).toBe(
+      `${SKILL_CARD}---\nname: pr\ndescription: Opens PRs\n---\nDo it.\n`,
+    );
+  });
+
+  it("repairs an unread header by keeping every old line after the new one", () => {
+    const old = "---\nname: pr\ndescription: a: b\n---\nDo it.\n";
+    expect(withHeaderIn(`${SKILL_CARD}${old}`, { name: "pr", description: "Opens PRs" })).toBe(
+      `${SKILL_CARD}---\nname: pr\ndescription: Opens PRs\n---\n${old}`,
+    );
+  });
+
+  it("works on a body with no Tisty block", () => {
+    expect(withHeaderIn("Do it.\n", { name: "pr", description: "Opens PRs" })).toBe(
+      "---\nname: pr\ndescription: Opens PRs\n---\nDo it.\n",
+    );
   });
 });
