@@ -143,7 +143,7 @@ Todas las formas que acepta:
 
 ## Cuándo deja las palabras tranquilas
 
-Tisty se cuida de no comerse tu título. Estas frases se quedan como las escribiste:
+Tisty se cuida de no comerse tu título. Lo que explica la columna «Por qué» se queda en tu título:
 
 | Escribes | Por qué |
 | :-- | :-- |

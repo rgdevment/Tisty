@@ -102,7 +102,7 @@ Si usas uno, nos ayudaría muchísimo un [reporte](https://github.com/rgdevment/
 **¿Cómo le doy a mi agente de IA una memoria entre sesiones?**
 Conecta Tisty por MCP, como muestra [[Agentes y MCP|Agentes-y-MCP]].
 1. Abre Configuración › Agentes.
-2. Conecta GitHub Copilot, Claude Code, Codex, Cursor… o [[cada uno de los otros que conoce|Agentes-y-MCP#conectar-un-agente]].
+2. Conecta GitHub Copilot, Claude Code, Codex, Cursor… y [[cada uno de los otros que conoce|Agentes-y-MCP#conectar-un-agente]].
 
 Desde ahí, tu agente hace esto:
 - Empieza cada sesión preguntando qué cambió desde la anterior.

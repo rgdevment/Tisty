@@ -13,7 +13,7 @@ Hoy no hay versión para Linux ni app móvil.
 
 ## Windows
 
-Elige una de estas dos formas.
+Elige una de estas formas. También puedes usar la [descarga directa](#descarga-directa).
 
 **Microsoft Store**
 1. Abre [Tisty en la Microsoft Store](https://apps.microsoft.com/detail/9PGVWXD8X93N) e instálalo.

@@ -13,7 +13,7 @@ Do you use an agent that runs on Linux inside Windows, under WSL? It uses the Ti
 
 ## Windows
 
-Pick one of these two ways.
+Pick one of these ways. You can also use the [direct download](#direct-download).
 
 **Microsoft Store**
 1. Open [Tisty in the Microsoft Store](https://apps.microsoft.com/detail/9PGVWXD8X93N) and install it.

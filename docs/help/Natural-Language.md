@@ -132,7 +132,7 @@ A duration is not a date:
 
 ## When it leaves words alone
 
-Tisty is careful not to eat your title. These stay as you wrote them:
+Tisty is careful not to eat your title. What the «Why» column explains stays in your title:
 
 | You write | Why |
 | :-- | :-- |

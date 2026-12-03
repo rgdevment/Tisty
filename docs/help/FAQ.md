@@ -102,7 +102,7 @@ If you use one, an [issue](https://github.com/rgdevment/Tisty/issues) saying whe
 **How do I give my AI agent a memory between sessions?**
 Connect Tisty over MCP, as [[Agents and MCP|Agents-and-MCP]] shows.
 1. Open Settings › Agents.
-2. Connect GitHub Copilot, Claude Code, Codex, Cursor… or [[every other one it knows|Agents-and-MCP#connecting-an-agent]].
+2. Connect GitHub Copilot, Claude Code, Codex, Cursor… and [[every other one it knows|Agents-and-MCP#connecting-an-agent]].
 
 From then on, your agent does this:
 - It starts each session by asking what moved since the last one.
