@@ -2928,7 +2928,7 @@ fn with_its_mother(room: &mut Room, mother: Ulid) -> DocId {
 }
 
 #[test]
-fn a_document_saved_by_its_task_travels_and_comes_back_when_the_task_is_reopened_there() {
+fn a_task_line_that_comes_in_a_parcel_waits_for_the_person_before_it_puts_the_document_away() {
     let room = tmp();
     let mother = Ulid::generate();
     let mut here = Room::new(room.path(), "mine");
@@ -2943,7 +2943,8 @@ fn a_document_saved_by_its_task_travels_and_comes_back_when_the_task_is_reopened
     let box_at = room.path().join("viaje.tistybox");
     parcel::write(&here.paths, &here.state, &[], &box_at, &Along::default()).unwrap();
 
-    // Where the task is known and closed, the task keeps it, even though the stamp is newer.
+    // A line that came in a parcel is no word of the person's: it waits, in the library, and
+    // a parcel cannot hide a document by itself.
     let mut there = Room::new(room.path(), "theirs");
     mother_in(&mut there, mother);
     there.tell(Op::TaskDone {
@@ -2952,16 +2953,28 @@ fn a_document_saved_by_its_task_travels_and_comes_back_when_the_task_is_reopened
     });
     there.take_in(&box_at);
     let landed = there.titled("Viaje").id;
-    assert!(there.state.stowed(landed), "it landed with its task");
-    assert!(
-        !there.state.docs[&landed].archived,
-        "no mark of its own: the task brings it back"
-    );
+    assert_eq!(there.state.docs[&landed].with_task, Some(mother));
+    assert!(!there.state.stowed(landed), "the line waits for the person");
+    assert_eq!(there.state.docs[&landed].with_task_agreed, None);
+
+    // The person's own word, or the next closing of the task, puts it away with the task.
+    let body = there.body(&there.state.docs[&landed].file.clone());
+    there.tell(Op::DocSaid {
+        id: landed,
+        d: Said::of(&body).with_task_agreed(),
+    });
+    assert!(there.state.stowed(landed));
+    assert!(!there.state.docs[&landed].archived);
     there.tell(Op::TaskReopen { id: mother });
     assert!(
         !there.state.stowed(landed),
         "reopening the task returned it"
     );
+    there.tell(Op::TaskDone {
+        id: mother,
+        filled: false,
+    });
+    assert!(there.state.stowed(landed));
 
     // Where the task is not known, it lands in the archive, as any archived document does.
     let mut apart = Room::new(room.path(), "apart");

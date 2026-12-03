@@ -1058,8 +1058,9 @@ fn taken_in(
         );
         ordered.push((folder, order.clone()));
 
-        // Where its task is known, the task puts it away again, and brings it back on reopening;
-        // the person's word on it, or its stamp after that closing would leave it out.
+        // A line that comes in a parcel is no word of the person's: it waits for their confirmation or
+        // the task's next closing, as an agent's does, so a parcel cannot hide a document by itself.
+        // Where its task is known it is not archived meanwhile, since the task will take it.
         let said = Said {
             title: made.title.clone(),
             ..Said::of(&body)
@@ -1070,10 +1071,6 @@ fn taken_in(
                 .with_task
                 .flatten()
                 .is_some_and(|task| state.tasks.contains_key(&task));
-        let said = match by_task {
-            true => said.with_task_agreed(),
-            false => said,
-        };
         let at = ops.len();
         ops.push(Op::DocAdd {
             id,
