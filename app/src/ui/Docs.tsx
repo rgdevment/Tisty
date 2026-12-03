@@ -43,7 +43,15 @@ import {
 import type { Today } from "../diary";
 import { keepDraftsOf } from "../drafts";
 import { viewDiagram } from "../drawing";
-import { brainstormIn, notedIn, withDesign, withLandscape, withPaper, withSheets } from "../front";
+import {
+  brainstormIn,
+  notedIn,
+  withDesign,
+  withField,
+  withLandscape,
+  withPaper,
+  withSheets,
+} from "../front";
 import { setAside } from "../keptAside";
 import { ASIDE_ROOM, DOC_FROM } from "../layout";
 import { fill, perCount, t } from "../locales";
@@ -1316,6 +1324,10 @@ export default function Docs({
           onError={onError}
           onKeep={flush}
           onEarlier={past.show}
+          withTask={known.find((one) => one.file === open.file)?.withTask}
+          namesTask={!laidHere && known.find((one) => one.file === open.file)?.namesTask}
+          onTask={seeTask}
+          onMother={(task) => reshape((now) => withField(now, "with_task", task))}
           body={body}
           tags={known.find((one) => one.file === open.file)?.tags ?? NO_TAGS}
           kept={saved}

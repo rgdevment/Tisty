@@ -1540,4 +1540,135 @@ mod with_task {
         assert_eq!(super::super::with_task_in(&swapped), Some(other));
         assert_eq!(super::super::with_task_kept(&with, &with), with);
     }
+
+    fn turn_of(state: &mut State, ms: i64, first: Ulid) -> Ulid {
+        let id = Ulid::from_parts(4_000_000_000_000 + ms as u64, 1);
+        let mut turn = TaskAdd::new("Water the plants", "a1");
+        turn.after = Some(first);
+        tell(state, ms, "dev_a", Op::TaskAdd { id, d: turn });
+        id
+    }
+
+    fn tongue(state: &mut State, ms: i64, id: DocId, of: DocId) {
+        tell(
+            state,
+            ms,
+            "dev_a",
+            Op::DocTongue {
+                id,
+                d: crate::event::Tongue { of: Some(of) },
+            },
+        );
+    }
+
+    #[test]
+    fn its_mother_is_the_open_turn_else_the_latest_and_says_which() {
+        let mut state = State::default();
+        let first = task(&mut state, 1, "Water the plants");
+        let doc = add(&mut state, 2, "dev_a", Some(first), "d-0001", None, None);
+        let kept = |state: &State| state.docs[&doc].clone();
+
+        let (shown, open) = state.its_mother(&kept(&state)).unwrap();
+        assert_eq!((shown.id, open), (first, true));
+
+        done(&mut state, 3, first);
+        let (shown, open) = state.its_mother(&kept(&state)).unwrap();
+        assert_eq!((shown.id, open), (first, false));
+
+        let second = turn_of(&mut state, 4, first);
+        let (shown, open) = state.its_mother(&kept(&state)).unwrap();
+        assert_eq!((shown.id, open), (second, true));
+
+        let third = turn_of(&mut state, 5, second);
+        done(&mut state, 6, second);
+        done(&mut state, 7, third);
+        let (shown, open) = state.its_mother(&kept(&state)).unwrap();
+        assert_eq!(
+            (shown.id, open),
+            (third, false),
+            "the latest turn when none is open"
+        );
+
+        tell(&mut state, 8, "dev_a", Op::TaskReopen { id: first });
+        let (shown, open) = state.its_mother(&kept(&state)).unwrap();
+        assert_eq!(
+            (shown.id, open),
+            (first, true),
+            "an open turn beats a later one"
+        );
+    }
+
+    #[test]
+    fn a_document_naming_no_task_or_a_part_has_no_mother() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let free = add(&mut state, 2, "dev_a", None, "d-0001", None, None);
+        assert!(state.its_mother(&state.docs[&free]).is_none());
+
+        let with = add(&mut state, 3, "dev_a", Some(mother), "d-0002", None, None);
+        let page = add(
+            &mut state,
+            4,
+            "dev_a",
+            Some(mother),
+            "d-0003",
+            None,
+            Some(with),
+        );
+        assert!(state.its_mother(&state.docs[&page]).is_none());
+        assert!(state.its_mother(&state.docs[&with]).is_some());
+    }
+
+    #[test]
+    fn going_with_lists_the_anchors_once_in_the_order_they_were_made() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let other = task(&mut state, 1, "Cook");
+        let late = add(&mut state, 9, "dev_a", Some(mother), "d-0003", None, None);
+        let early = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+        let spanish = add(&mut state, 3, "dev_a", Some(mother), "d-0002", None, None);
+        tongue(&mut state, 4, spanish, early);
+        add(&mut state, 5, "dev_a", Some(other), "d-0004", None, None);
+        add(&mut state, 6, "dev_a", None, "d-0005", None, None);
+
+        let files: Vec<_> = state
+            .going_with(mother)
+            .iter()
+            .map(|kept| kept.file.clone())
+            .collect();
+        assert_eq!(files, ["d-0001", "d-0003"]);
+        assert_eq!(state.going_with(mother)[1].id, late);
+        assert!(state.going_with(Ulid::generate()).is_empty());
+    }
+
+    #[test]
+    fn every_turn_of_a_routine_lists_the_same_documents() {
+        let mut state = State::default();
+        let first = task(&mut state, 1, "Water the plants");
+        let doc = add(&mut state, 2, "dev_a", Some(first), "d-0001", None, None);
+        let second = turn_of(&mut state, 3, first);
+        let other = add(&mut state, 4, "dev_a", Some(second), "d-0002", None, None);
+
+        for turn in [first, second] {
+            let ids: Vec<_> = state.going_with(turn).iter().map(|kept| kept.id).collect();
+            assert_eq!(ids, [doc, other]);
+        }
+    }
+
+    #[test]
+    fn only_a_plain_document_or_its_translation_can_name_a_mother() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let plain = add(&mut state, 2, "dev_a", None, "d-0001", None, None);
+        let other = add(&mut state, 3, "dev_a", None, "d-0002", None, None);
+        tongue(&mut state, 4, other, plain);
+        let page = add(&mut state, 5, "dev_a", None, "d-0003", None, Some(plain));
+        let words = add(&mut state, 6, "dev_a", None, "d-0004", None, None);
+        state.docs.get_mut(&words).unwrap().task_of = Some(mother);
+
+        assert!(state.names_its_mother(&state.docs[&plain]));
+        assert!(state.names_its_mother(&state.docs[&other]));
+        assert!(!state.names_its_mother(&state.docs[&page]));
+        assert!(!state.names_its_mother(&state.docs[&words]));
+    }
 }

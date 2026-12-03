@@ -3399,5 +3399,22 @@
   "reportPrepare": "Preparar…",
   "workingFor": "{{name}} ({{other}} min)",
   "twinsLooking": "Buscando…",
-  "unvouchedWorking": "Verificando…"
+  "unvouchedWorking": "Verificando…",
+  "goneWithTask": "Este se fue al archivo con su tarea. Reabre la tarea para traerlo de vuelta",
+  "motherTask": "Tarea madre",
+  "motherNone": "Aún sin tarea. Nombra una y este documento se archiva cuando la tarea se cierre",
+  "motherOpen": "Abierta. Este documento se archiva cuando la tarea se cierre",
+  "motherWaits": "Se cerró antes de que este documento la nombrara, así que el documento se queda hasta el próximo cierre",
+  "motherGone": "Cerrada. Este documento se fue al archivo con ella",
+  "motherSee": "Abrir la tarea",
+  "motherName": "Nombrar una tarea",
+  "motherChange": "Cambiar",
+  "motherLetGo": "Quitar",
+  "motherFind": "Busca una tarea abierta",
+  "motherNoMatch": "Ninguna tarea abierta dice eso",
+  "motherHoldsFoot": "▤ ya tiene un documento; nombrarla le da a la tarea un segundo",
+  "motherHolds": "Ya tiene «{{name}}»",
+  "withTaskMark": "Con su tarea «{{name}}»",
+  "taskDocument": "Documento",
+  "taskDocumentAway": "En el archivo con esta tarea"
 }

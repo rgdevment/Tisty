@@ -75,6 +75,8 @@ beforeEach(() => {
         return Promise.resolve({ title: String(args.text ?? ""), tags: [], spans: [], offers: [] });
       case "owed":
         return Promise.resolve([yesterday]);
+      case "docs_with_task":
+        return Promise.resolve([]);
       default:
         return Promise.resolve(held);
     }

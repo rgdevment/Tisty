@@ -318,6 +318,7 @@ const KNOWN = [
   "agentProposalInFolder",
   "agentsRootStays",
   "folderIsAway",
+  "goneWithTask",
   "pageIsAway",
   "pageOfLocked",
   "lockedStaysPut",

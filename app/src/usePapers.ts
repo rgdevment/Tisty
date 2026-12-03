@@ -213,6 +213,7 @@ export function usePapers({
   // As its menu: a locked document, one its archived folder holds, or Ideas says why instead of going.
   const stays = (doc: Filed): string | null => {
     if (doc.locked) return t("lockedSaid");
+    if (doc.goneWithTask) return t("goneWithTask");
     if (doc.away && !doc.archived) return t("folderIsAway");
     return doc.file === board ? t("ideasStay") : null;
   };

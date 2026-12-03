@@ -885,6 +885,9 @@ impl Session {
         }
         crate::answers::placing::may_go(self, id)?;
         // Deleting has no undo, and the archive is meant to keep what it holds.
+        if crate::answers::mothers::gone_with_task(&self.state, kept) {
+            return Err(Refusal::of("goneWithTask"));
+        }
         if self.state.held_by_another(kept) {
             return Err(Refusal::of(match kept.page_of.is_some() {
                 true => "pageIsAway",

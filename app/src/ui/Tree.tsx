@@ -870,6 +870,14 @@ export default function Tree({
                 ⚠
               </span>
             )}
+            {doc.goneWithTask && doc.withTask && (
+              <span
+                title={fill("withTaskMark", doc.withTask.title)}
+                className="max-w-[45%] shrink-0 truncate text-[10.5px] text-faint"
+              >
+                ⌂ {doc.withTask.title}
+              </span>
+            )}
             {doc.flagged && !doc.away && (
               <span
                 title={

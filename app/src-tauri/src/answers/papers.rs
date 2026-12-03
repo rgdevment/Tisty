@@ -972,6 +972,8 @@ pub struct Filed {
     tongue_apart: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     diary: bool,
+    #[serde(flatten)]
+    mothered: super::mothers::Mothered,
 }
 
 #[derive(serde::Serialize)]
@@ -1136,6 +1138,7 @@ fn gathered(session: &Session) -> Vec<Filed> {
             tongue: tongues.get(&kept.id).cloned(),
             tongue_apart: apart.contains(&kept.id),
             diary: tisty_core::diary::within(&diaries, kept),
+            mothered: super::mothers::mothered(&session.state, kept),
         })
         .collect()
 }

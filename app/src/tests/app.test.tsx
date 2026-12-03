@@ -117,6 +117,8 @@ beforeEach(() => {
         return Promise.resolve({ asked: true });
       case "snapshot":
         return Promise.resolve(shot(args.view as { archive?: boolean } | undefined));
+      case "docs_with_task":
+        return Promise.resolve([]);
       case "task_story":
         return Promise.resolve({ id: String(args.id ?? ""), pages: [] });
       case "read":

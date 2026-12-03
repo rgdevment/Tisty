@@ -32,6 +32,7 @@ import Section from "./Section";
 import Signature from "./Signature";
 import { saidBy } from "./Spoke";
 import StepCount from "./StepCount";
+import TaskDocs from "./TaskDocs";
 import TaskWords from "./TaskWords";
 import Trail from "./Trail";
 import { typing } from "./typing";
@@ -196,6 +197,7 @@ export default function Detail({
         onCompletePart={onCompletePart}
         onError={onError}
       />
+      <TaskDocs task={task.id} papers={papers} onDoc={onDoc} onError={onError} />
       <Origin source={task.source} papers={papers} onDoc={onDoc} />
       <Trail
         task={task.id}

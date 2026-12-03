@@ -3399,5 +3399,22 @@
   "reportPrepare": "Prepare…",
   "workingFor": "{{name}} ({{other}} min)",
   "twinsLooking": "Looking…",
-  "unvouchedWorking": "Verifying…"
+  "unvouchedWorking": "Verifying…",
+  "goneWithTask": "This one went to the archive with its task. Reopen the task to bring it back",
+  "motherTask": "Parent task",
+  "motherNone": "No task yet. Name one and this document goes to the archive when the task is closed",
+  "motherOpen": "Open. This document goes to the archive when the task is closed",
+  "motherWaits": "Closed before this document named it, so the document stays until the task closes again",
+  "motherGone": "Closed. This document went to the archive with it",
+  "motherSee": "Open task",
+  "motherName": "Name a task",
+  "motherChange": "Change",
+  "motherLetGo": "Let go",
+  "motherFind": "Find an open task",
+  "motherNoMatch": "No open task says that",
+  "motherHoldsFoot": "▤ already has a document; naming it gives the task a second one",
+  "motherHolds": "Already has «{{name}}»",
+  "withTaskMark": "With its task «{{name}}»",
+  "taskDocument": "Document",
+  "taskDocumentAway": "In the archive with this task"
 }

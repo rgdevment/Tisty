@@ -22,6 +22,7 @@ import { brainstormIn } from "../front";
 import { waysOut } from "../leaving";
 import { fill, t } from "../locales";
 import { MEASURE_WORDS } from "../measureMenu";
+import { type Mother, mothersOffered, type WithTask } from "../mothers";
 import { tongueName } from "../tongues";
 import { designing } from "./designing";
 import LanguageReview from "./LanguageReview";
@@ -111,7 +112,53 @@ interface Props {
   onError?: (problem: unknown) => void;
   onKeep?: () => Promise<unknown> | undefined;
   onEarlier?: () => void;
+  withTask?: WithTask | null;
+  namesTask?: boolean;
+  onTask?: (id: string) => void;
+  /** Names the task the document goes with, or lets it go with `null`. */
+  onMother?: (task: string | null) => void;
 }
+
+const motherSaid = (task: WithTask): string => {
+  if (task.open) return t("motherOpen");
+  return task.waits ? t("motherWaits") : t("motherGone");
+};
+
+const motherPanel = (
+  task: WithTask | null | undefined,
+  names: boolean,
+  onSee: (id: string) => void,
+  onPick: (at: HTMLElement) => void,
+  onLetGo: () => void,
+): Panel | null => {
+  if (!task && !names) return null;
+  const changes = names && (!task || task.open || task.waits);
+  const naming = changes
+    ? [{ key: "name", label: task ? t("motherChange") : t("motherName"), onPick }]
+    : [];
+  if (!task) {
+    return {
+      kind: "held",
+      key: "mother",
+      label: t("motherTask"),
+      gist: t("motherNone"),
+      acts: naming,
+    };
+  }
+  return {
+    kind: "held",
+    key: "mother",
+    label: t("motherTask"),
+    gist: task.title,
+    tone: task.waits ? "warn" : undefined,
+    said: [motherSaid(task)],
+    acts: [
+      { key: "see", label: t("motherSee"), main: true, onPick: () => onSee(task.id) },
+      ...naming,
+      ...(changes ? [{ key: "letGo", label: t("motherLetGo"), onPick: onLetGo }] : []),
+    ],
+  };
+};
 
 const leafOf = (one: Filed, paper: string, onPage?: (doc: Filed) => void): Leaf => ({
   key: one.id,
@@ -163,6 +210,7 @@ export default function Beside(props: Props) {
   const [facts, setFacts] = useState<DocFacts | null>(null);
   const citing = useCited(paper);
   const [out, setOut] = useState<{ x: number; y: number } | null>(null);
+  const [mothers, setMothers] = useState<{ x: number; y: number; offered: Mother[] } | null>(null);
   // Pressing the button closes the open menu as a press outside it; the click that follows must not open it again.
   const shutAt = useRef(0);
 
@@ -219,6 +267,10 @@ export default function Beside(props: Props) {
   const trailSaid = trail.map((one) => `${one.id}:${one.name}`).join("|");
   const pagesSaid = pages.map((one) => `${one.id}:${one.file}:${one.title}`).join("|");
   const tonguesSaid = (props.tongues ?? []).map((one) => `${one.id}:${one.lang}`).join("|");
+  const motherSaidAll = [
+    props.withTask ? JSON.stringify(props.withTask) : "",
+    props.namesTask && props.onMother ? "names" : "",
+  ].join("|");
   // biome-ignore lint/correctness/useExhaustiveDependencies: the presses read the window's latest through `latest`, and arrays by what they say
   const panels = useMemo((): Panel[] => {
     const titled: Panel = {
@@ -246,8 +298,21 @@ export default function Beside(props: Props) {
     };
     const cited = citedPanel(citing, (one) => latest.current.onCited?.(one));
     const facts: Panel = { kind: "details", facts: details, open: short };
+    const mother = motherPanel(
+      props.withTask,
+      Boolean(props.namesTask && props.onMother),
+      (id) => latest.current.onTask?.(id),
+      (at) => {
+        const box = at.getBoundingClientRect();
+        mothersOffered(paper)
+          .then((offered) => setMothers({ x: box.left, y: box.bottom + 4, offered }))
+          .catch((problem) => latest.current.onError?.(problem));
+      },
+      () => latest.current.onMother?.(null),
+    );
     return [
       titled,
+      ...(mother ? [mother] : []),
       {
         kind: "paper",
         leaf: props.leaf,
@@ -325,6 +390,7 @@ export default function Beside(props: Props) {
     citing,
     hasEarlier,
     shared.panel,
+    motherSaidAll,
   ]);
 
   return (
@@ -352,6 +418,24 @@ export default function Beside(props: Props) {
           onDone={shared.onReviewed}
           onClose={shared.onReviewClosed}
           onError={props.onError}
+        />
+      )}
+      {mothers && (
+        <Menu
+          at={{ x: mothers.x, y: mothers.y }}
+          label={t("motherTask")}
+          find={t("motherFind")}
+          none={() => t("motherNoMatch")}
+          tallest={320}
+          foot={mothers.offered.some((one) => one.holds) ? t("motherHoldsFoot") : undefined}
+          choices={mothers.offered.map((one) => ({
+            key: one.id,
+            label: one.title,
+            icon: one.holds ? "▤" : undefined,
+            hint: one.holds ? fill("motherHolds", one.holds) : undefined,
+            onPick: () => latest.current.onMother?.(one.id),
+          }))}
+          onClose={() => setMothers(null)}
         />
       )}
       {out && (

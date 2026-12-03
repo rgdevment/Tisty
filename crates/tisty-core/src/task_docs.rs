@@ -611,17 +611,52 @@ impl State {
             .and_then(|anchor| self.docs.get(&anchor))
             .unwrap_or(kept);
         let named = own.with_task?;
-        (kept.page_of.is_none()
-            && kept.task_of.is_none()
-            && own.page_of.is_none()
-            && own.task_of.is_none())
-        .then_some((own, named))
+        self.names_its_mother(kept).then_some((own, named))
     }
 
     /// Whether the task a document's `with_task:` line names is still here, any turn of it.
     pub fn mother_stands(&self, kept: &crate::model::Kept) -> bool {
         self.naming_its_mother(kept)
             .is_some_and(|(_, named)| self.some_turn(owner(self, named), |_| true))
+    }
+
+    /// The open turn of the task a document goes with, else its latest, and whether it is open.
+    pub fn its_mother(&self, kept: &crate::model::Kept) -> Option<(&crate::model::Task, bool)> {
+        let (_, named) = self.naming_its_mother(kept)?;
+        let first = owner(self, named);
+        let shown = self
+            .tasks
+            .values()
+            .filter(|one| one.id == first || (one.after.is_some() && owner(self, one.id) == first))
+            .max_by_key(|one| (one.is_open(), one.id))?;
+        Some((shown, shown.is_open()))
+    }
+
+    /// The documents that go with a task, any turn of it, one for all its languages.
+    pub fn going_with(&self, task: TaskId) -> Vec<&crate::model::Kept> {
+        let first = owner(self, task);
+        let mut all: Vec<&crate::model::Kept> = self
+            .docs
+            .values()
+            .filter(|kept| kept.translation_of.is_none())
+            .filter(|kept| {
+                self.naming_its_mother(kept)
+                    .is_some_and(|(_, named)| owner(self, named) == first)
+            })
+            .collect();
+        all.sort_by_key(|kept| (kept.made, kept.id));
+        all
+    }
+
+    pub fn names_its_mother(&self, kept: &crate::model::Kept) -> bool {
+        let own = kept
+            .translation_of
+            .and_then(|anchor| self.docs.get(&anchor))
+            .unwrap_or(kept);
+        kept.page_of.is_none()
+            && kept.task_of.is_none()
+            && own.page_of.is_none()
+            && own.task_of.is_none()
     }
 
     /// A document goes with the task its `with_task:` line names once no turn of that task is
@@ -637,17 +672,35 @@ impl State {
         {
             return false;
         }
+        !self.line_waits(own, named, first)
+            && !crate::agents::holds(self, kept)
+            && !crate::agents::holds(self, own)
+    }
+
+    /// Whether a document stays only because its line was written after its closed task last closed.
+    pub fn waits_for_its_mother(&self, kept: &crate::model::Kept) -> bool {
+        let Some((own, named)) = self.naming_its_mother(kept) else {
+            return false;
+        };
+        let first = owner(self, named);
+        self.some_turn(first, |_| true)
+            && !self.some_turn(first, |task| task.is_open() || task.part_of.is_some())
+            && self.line_waits(own, named, first)
+            && !crate::agents::holds(self, kept)
+            && !crate::agents::holds(self, own)
+    }
+
+    fn line_waits(&self, own: &crate::model::Kept, named: TaskId, first: TaskId) -> bool {
         let closed = self
             .tasks
             .values()
             .filter(|one| one.id == first || (one.after.is_some() && owner(self, one.id) == first))
             .filter_map(|one| one.completed_at)
             .max();
-        let waits = own.with_task_agreed != Some(named)
+        own.with_task_agreed != Some(named)
             && own
                 .with_task_at
-                .is_some_and(|at| closed.is_none_or(|closed| at > closed));
-        !waits && !crate::agents::holds(self, kept) && !crate::agents::holds(self, own)
+                .is_some_and(|at| closed.is_none_or(|closed| at > closed))
     }
 }
 
