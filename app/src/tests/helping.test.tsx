@@ -2,11 +2,14 @@ import { readFileSync } from "node:fs";
 import { EditorView } from "@codemirror/view";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { askedHere } from "../guide/asked";
 import { topicsOf } from "../guide/reference";
 import { kindOf, slugOf, TOPICS } from "../guide/topicOf";
+import { adopt, t } from "../locales";
 import { inTheRepo } from "./repo";
+
+afterEach(() => adopt());
 
 const reference = (lang: string) =>
   readFileSync(inTheRepo("crates/tisty-markdown/reference", `${lang}.md`), "utf8");
@@ -47,9 +50,11 @@ describe("the topic a block of writing asks about", () => {
   it("names topics both references have, in both languages", () => {
     const english = new Set(topicsOf(reference("en")).map((one) => one.slug));
     const spanish = new Set(topicsOf(reference("es")).map((one) => one.slug));
-    for (const [en, es] of Object.values(TOPICS)) {
-      expect(english.has(en), en).toBe(true);
-      expect(spanish.has(es), es).toBe(true);
+    for (const key of Object.values(TOPICS)) {
+      adopt("en");
+      expect(english.has(t(key)), key).toBe(true);
+      adopt("es");
+      expect(spanish.has(t(key)), key).toBe(true);
     }
   });
 
@@ -73,8 +78,10 @@ describe("the topic a block of writing asks about", () => {
     expect(kindOf("a las 10:30:00 en punto")).toBeNull();
     expect(kindOf("listo :tada:")).toBe("emoji");
     expect(kindOf(":::tip\nojo\n:::")).toBe("callouts");
-    expect(slugOf("tables", true)).toBe("tablas");
-    expect(slugOf("tables", false)).toBe("tables");
+    adopt("es");
+    expect(slugOf("tables")).toBe("tablas");
+    adopt("en");
+    expect(slugOf("tables")).toBe("tables");
   });
 });
 

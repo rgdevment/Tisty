@@ -33,7 +33,7 @@ import {
 import { deep, destinations } from "./folders";
 import { agentsKeys, BRAINSTORM, hideChoice } from "./hiding";
 import { waysOut } from "./leaving";
-import { fill, t, type Word } from "./locales";
+import { fill, perCount, t, type Word } from "./locales";
 import { measureChoice, widens } from "./measureMenu";
 import { folderPlace, type Place, placeOf, rulesOf } from "./places";
 import { tongueChoices } from "./tongueMenus";
@@ -474,11 +474,11 @@ const takenOut = (doc: Filed, h: Hands) => () =>
     .then((took) => {
       if (took === null) return;
       if (took.missed > 0) {
-        h.failWith(took.missed === 1 ? t("takenShort") : fill("takenShorter", String(took.missed)));
+        h.failWith(perCount("takenShorter", took.missed));
         return;
       }
       if (took.left > 0) {
-        h.failWith(took.left === 1 ? t("takenLess") : fill("takenLesser", String(took.left)));
+        h.failWith(perCount("takenLesser", took.left));
         return;
       }
       h.noted(took.files ? fill("takenOut", String(took.files)) : t("takenOutAlone"));

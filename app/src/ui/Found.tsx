@@ -1,4 +1,4 @@
-import { fill, t } from "../locales";
+import { perCount, t } from "../locales";
 import { found, type Spot } from "../settingsRows";
 
 interface Props {
@@ -12,7 +12,7 @@ export default function Found({ asked, onLand }: Props) {
     <>
       <h2 className="text-[21px] font-semibold">«{asked.trim()}»</h2>
       <p role="status" className="mt-1 text-[13px] text-soft">
-        {hits.length === 1 ? t("findOne") : fill("findMany", String(hits.length))}
+        {perCount("findMany", hits.length)}
       </p>
       {hits.length > 0 ? (
         <div className="mt-2.5 overflow-hidden rounded-[10px] border border-hair">

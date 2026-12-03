@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Carrying, Cause, MovePlan, Moving, Toward, Weight } from "../core";
 import type { Erased } from "../erasing";
 import { goesOnAt, weigh } from "../format";
-import { cloudNamed, fill, filled, said, t, type Word } from "../locales";
+import { cloudNamed, fill, filled, perCount, said, t, type Word } from "../locales";
 import type { Run, Waited } from "../relocation";
 import { causeSaid, type Failing, lasts, offlineNow, waitSaid } from "../syncSaid";
 
@@ -114,7 +114,7 @@ export const alongSaid = (run: Run): string | undefined => {
   const left = along.whole - along.done;
   // Once the bytes are all up, the small files still to go would hide behind a size that rounds away.
   if (along.sent < along.weighs || left <= 0) return said;
-  return `${said} · ${left === 1 ? t("moveFileLeft") : fill("moveFilesLeft", String(left))}`;
+  return `${said} · ${perCount("moveFilesLeft", left)}`;
 };
 
 const shareOf = (run: Run): number => {

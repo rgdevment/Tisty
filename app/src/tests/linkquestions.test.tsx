@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { adopt, fill, t } from "../locales";
+import { adopt, fill, perCount, t } from "../locales";
 import LinkQuestions from "../ui/LinkQuestions";
 
 const invoked = vi.hoisted(() => vi.fn());
@@ -157,7 +157,7 @@ describe("what a link asks in the window", () => {
     const signer = within(group(fill("linkKeepSigned", "Ana")));
     expect(signer.getByText(t("linkKeepPrint"))).toBeTruthy();
     expect(signer.getByText("48210 93755 12880 63349")).toBeTruthy();
-    expect(screen.getByText(t("linkKeepCompareEach"))).toBeTruthy();
+    expect(screen.getByText(perCount("linkKeepCompareEach", 2))).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     read();
 
@@ -180,7 +180,7 @@ describe("what a link asks in the window", () => {
     expect(await screen.findByText("70686 67560 35161 46791")).toBeTruthy();
     expect(screen.getAllByText(t("linkKeepPrint"))).toHaveLength(1);
     expect(screen.queryByText(t("linkKeepOwnerPrint"))).toBeNull();
-    expect(screen.getByText(t("linkKeepCompare"))).toBeTruthy();
+    expect(screen.getByText(perCount("linkKeepCompareEach", 1))).toBeTruthy();
   });
 
   it("still tells whose fingerprint is whose when the owner has no name", async () => {
@@ -207,7 +207,7 @@ describe("what a link asks in the window", () => {
 
     expect(await screen.findByText(fill("linkKeepSigned", "Mario"))).toBeTruthy();
     expect(screen.queryByText(t("linkKeepPrint"))).toBeNull();
-    expect(screen.queryByText(t("linkKeepCompare"))).toBeNull();
+    expect(screen.queryByText(perCount("linkKeepCompareEach", 1))).toBeNull();
     expect(screen.getByRole("alert").textContent).toBe(t("linkKeepDoubt"));
   });
 
@@ -221,8 +221,8 @@ describe("what a link asks in the window", () => {
     render(<LinkQuestions />);
 
     expect(await screen.findByText("48210 93755 12880 63349")).toBeTruthy();
-    expect(screen.getByText(t("linkKeepCompare"))).toBeTruthy();
-    expect(screen.queryByText(t("linkKeepCompareEach"))).toBeNull();
+    expect(screen.getByText(perCount("linkKeepCompareEach", 1))).toBeTruthy();
+    expect(screen.queryByText(perCount("linkKeepCompareEach", 2))).toBeNull();
   });
 
   it("names the maker by Folio's word, verified, with the domain beneath and no link", async () => {

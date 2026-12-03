@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed, Settings, Task } from "../core";
 import { awayOf, saidOf, type Earlier as Version, whenOf, writerOf, writerWhy } from "../earlier";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { cut, unsettled } from "../saving";
 import { asksSure } from "../sure";
 import Beside from "../ui/Beside";
@@ -819,8 +819,8 @@ describe("the limit of the history in the settings", () => {
 
     expect(limit.value).toBe("30");
     expect(Array.from(limit.options, (one) => one.value)).toEqual(["1", "5", "15", "30"]);
-    expect(limit.options[0].textContent).toBe(t("earlierOneDay"));
-    expect(limit.options[1].textContent).toBe(fill("earlierDays", "5"));
+    expect(limit.options[0].textContent).toBe(perCount("earlierDays", 1));
+    expect(limit.options[1].textContent).toBe(perCount("earlierDays", 5));
     expect(screen.getByText(t("earlierLimitWhy"))).toBeTruthy();
   });
 

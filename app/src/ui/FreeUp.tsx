@@ -18,7 +18,7 @@ import {
   type Unused,
 } from "../core";
 import { weigh } from "../format";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { sure } from "../sure";
 import { cameWords } from "./arrived";
@@ -128,13 +128,9 @@ export default function FreeUp({
     });
     void asked.finally(() => setJoining(false)).catch(() => undefined);
     run("twins", asked, (done: Joined) => {
-      const joined = fill(
-        done.relinked === 1 ? "twinsJoinedOne" : "twinsJoined",
-        weigh(done.freed),
-        String(done.relinked),
-      );
+      const joined = perCount("twinsJoined", done.relinked, { name: weigh(done.freed) });
       const many = done.left.length;
-      const left = many === 1 ? t("twinsLeftOne") : fill("twinsLeft", String(many));
+      const left = perCount("twinsLeft", many);
       tell({ card: "twins", text: many > 0 ? `${joined} ${left}` : joined });
       void checked().then(setAudit, () => undefined);
     });

@@ -2,7 +2,7 @@ import { useAsked } from "../asked";
 import type { List } from "../core";
 import { allRoutines } from "../core";
 import { cadence } from "../format";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import Glyph from "./Glyph";
 
 interface Props {
@@ -59,9 +59,7 @@ export default function Shelf({ lists, onOpen, onError }: Props) {
                   {one.kept}/{one.owed}
                 </span>
                 {missing > 0 && (
-                  <span className="ml-2 text-faint">
-                    {missing === 1 ? t("shelfMissedOne") : fill("shelfMissed", String(missing))}
-                  </span>
+                  <span className="ml-2 text-faint">{perCount("shelfMissed", missing)}</span>
                 )}
               </div>
             </button>

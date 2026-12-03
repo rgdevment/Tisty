@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { sayIn } from "tisty-diagrams/read";
+import { dictionaryOf, sayIn } from "tisty-diagrams/read";
 import type { Asking } from "tisty-editor/edit";
 import { MARKED_FOR } from "tisty-editor/edit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +11,7 @@ import { cut, leftUnsaved, PATIENCE, type SaveTurn, settled, unansweredWords } f
 import Docs from "../ui/Docs";
 
 // The studio says its own words; these tests read them as it does, in English.
-const say = sayIn("en");
+const say = sayIn(dictionaryOf("en"));
 
 const store = vi.hoisted(() => ({
   bodies: {} as Record<string, string>,

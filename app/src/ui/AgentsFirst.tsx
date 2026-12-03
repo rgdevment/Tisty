@@ -13,7 +13,7 @@ import {
   type Refused,
   type Rounded,
 } from "../agentsSync";
-import { fill, t, type Word } from "../locales";
+import { type Counted, fill, perCount, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
 import { skillDirs, skillOf } from "../skillFolders";
 import {
@@ -97,11 +97,11 @@ export const offeredOf = (files: readonly FileSeen[]): Offered[] => {
 
 const takeableIn = (row: Offered) => row.files.filter(takeable);
 
-const COUNT_WORDS: Record<FileSeen["kind"], [Word, Word]> = {
-  rule: ["agentsCountRule", "agentsCountRules"],
-  skill: ["agentsCountSkill", "agentsCountSkills"],
-  memory: ["agentsCountMemory", "agentsCountMemories"],
-  hook: ["agentsCountHook", "agentsCountHooks"],
+const COUNT_WORDS: Record<FileSeen["kind"], Counted> = {
+  rule: "agentsCountRules",
+  skill: "agentsCountSkills",
+  memory: "agentsCountMemories",
+  hook: "agentsCountHooks",
 };
 
 const counted = (one: AssistantSeen, rows: Offered[]): string => {
@@ -111,15 +111,12 @@ const counted = (one: AssistantSeen, rows: Offered[]): string => {
   const parts = (["rule", "skill", "memory"] as const)
     .map((kind) => [kind, ready.filter((row) => row.kind === kind).length] as const)
     .filter(([, many]) => many > 0)
-    .map(([kind, many]) =>
-      many === 1 ? t(COUNT_WORDS[kind][0]) : fill(COUNT_WORDS[kind][1], String(many)),
-    );
+    .map(([kind, many]) => perCount(COUNT_WORDS[kind], many));
   if (parts.length === 0) return fill("agentsFirstNothing", one.name);
   return `${one.name} · ${parts.join(" · ")}`;
 };
 
-const filesSaid = (count: number) =>
-  count === 1 ? t("agentsSkillFile") : fill("agentsSkillFiles", String(count));
+const filesSaid = (count: number) => perCount("agentsSkillFiles", count);
 
 const rowSaid = (row: Offered): string => {
   if (row.files.every((file) => file.held)) return t("agentsFirstHeld");

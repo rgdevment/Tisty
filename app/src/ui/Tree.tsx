@@ -15,7 +15,7 @@ import { wallFor } from "../folders";
 import { AGENTS, agentsHidden, BRAINSTORM, DIARY, useHidden } from "../hiding";
 import type { KnownAgents } from "../knownAgents";
 import { led } from "../leading";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { placeOf, rulesOf, useRuling } from "../places";
 import { compactedBy } from "../tidying";
 import { clientNamed } from "../who";
@@ -884,9 +884,7 @@ export default function Tree({
             )}
             {doc === pin && ideasMarked !== undefined && ideasMarked > 0 && (
               <span
-                title={
-                  ideasMarked === 1 ? t("ideaMarked") : fill("ideasMarked", String(ideasMarked))
-                }
+                title={perCount("ideasMarked", ideasMarked)}
                 className="shrink-0 text-[9px] text-hue-teal"
               >
                 ◆
@@ -912,7 +910,7 @@ export default function Tree({
             )}
             {pages.length > 0 && (
               <span className="ml-auto shrink-0 pl-2 text-[11.5px] text-faint">
-                {pages.length === 1 ? t("pageHeld") : fill("pagesHeld", String(pages.length))}
+                {perCount("pagesHeld", pages.length)}
               </span>
             )}
           </button>
@@ -965,13 +963,13 @@ export default function Tree({
             onClick={() => unfold(group.key)}
             aria-expanded={!closed}
             aria-controls={`files-${group.key}`}
-            aria-label={`${group.label}, ${fill("agentsSkillFiles", String(group.docs.length))}`}
+            aria-label={`${group.label}, ${perCount("agentsSkillFiles", group.docs.length)}`}
             className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-1 pl-1.5 pr-2 text-left text-[13px] text-soft hover:bg-hover"
           >
             <span className="truncate">{group.label}</span>
             <span className="ml-auto shrink-0 pl-2 text-[11.5px] text-faint">
               {whomOf(agentRows.get(group.docs[0]?.file ?? "")) ??
-                fill("agentsSkillFiles", String(group.docs.length))}
+                perCount("agentsSkillFiles", group.docs.length)}
             </span>
           </button>
         </div>

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Task } from "../core";
-import { fill, t } from "../locales";
+import { perCount, t } from "../locales";
 import History, { JournalLink } from "../ui/History";
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -75,7 +75,7 @@ describe("the link beside a task's page to its journal", () => {
     const fold = screen.getByText(`${t("history")} · 2`).closest("details") as HTMLDetailsElement;
     fold.open = false;
 
-    fireEvent.click(screen.getByRole("button", { name: fill("journalMany", "2") }));
+    fireEvent.click(screen.getByRole("button", { name: perCount("journalMany", 2) }));
 
     expect(fold.open).toBe(true);
     expect(reached).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
@@ -84,7 +84,7 @@ describe("the link beside a task's page to its journal", () => {
   it("says one note in the singular", () => {
     render(<JournalLink task={task([{ id: "1", body: "spoke to accounting" }])} />);
 
-    expect(screen.getByRole("button", { name: t("journalOne") })).toBeTruthy();
+    expect(screen.getByRole("button", { name: perCount("journalMany", 1) })).toBeTruthy();
   });
 
   it("is not drawn without a note, nor fails without the journal beneath it", () => {
@@ -92,7 +92,7 @@ describe("the link beside a task's page to its journal", () => {
     expect(container.firstChild).toBeNull();
 
     render(<JournalLink task={task([{ id: "1", body: "alone" }])} />);
-    fireEvent.click(screen.getByRole("button", { name: t("journalOne") }));
+    fireEvent.click(screen.getByRole("button", { name: perCount("journalMany", 1) }));
   });
 });
 
@@ -115,7 +115,7 @@ describe("two panels open on the same task", () => {
     const folds = Array.from(document.querySelectorAll<HTMLDetailsElement>("details"));
     for (const one of folds) one.open = false;
 
-    fireEvent.click(screen.getAllByRole("button", { name: t("journalOne") })[1]);
+    fireEvent.click(screen.getAllByRole("button", { name: perCount("journalMany", 1) })[1]);
 
     expect(folds.map((one) => one.open)).toEqual([false, true]);
   });

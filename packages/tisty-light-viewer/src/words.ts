@@ -1,218 +1,69 @@
-import type { ReadWord, Say } from "tisty-sheet";
+// The viewer's own words: one file per language in locales/<code>/app/viewer.json, read at build time.
+import type en from "@locales/en/app/viewer.json";
+import type { Say } from "tisty-sheet";
 
-const EN = {
-  editOne: "Edit",
-  editNote: "You edit a copy; this file stays as it is.",
-  sourceOn: "See Markdown",
-  sourceOff: "See the document",
-  index: "Contents",
-  details: "Details",
-  folder: "Folder",
-  weight: "Size",
-  wrote: "Modified",
-  find: "Find in the text",
-  findNext: "Next",
-  findBack: "Previous",
-  findNone: "Nothing found",
-  more: "More",
-  theme: "Change the theme",
-  bigger: "Larger text",
-  smaller: "Smaller text",
-  plain: "Normal size",
-  copy: "Copy Markdown",
-  copyLink: "Copy link",
-  print: "Print",
-  revealIt: "Show in folder",
-  close: "Close",
-  sidePanel: "Contents and details",
-  empty: "This file is empty.",
-  emptyDoc: "This document is empty.",
-  tooBig:
-    "This document is too heavy to be only text: it is over 1 MB, about a million characters. Split it in two or try another editor.",
-  editTooBig:
-    "It can be read here, but to edit it in Tisty it cannot go past {name}. Split it in two or try another editor.",
-  failed: "That could not be done. Try again.",
-  farFailed: "Pictures from the internet that could not be brought: {name}.",
-  editAfterWelcome:
-    "Finish setting up Tisty in its window first. Your copy is made as soon as you do.",
-  unreadable: "This file could not be read. It may have been moved or be in use.",
-  unreadableDoc: "This document could not be read.",
-  noSuchDoc: "That document is not on this machine.",
-  retry: "Try again",
-  back: "Back",
-  farPictures: "There are pictures from the internet not shown ({name}). Show them",
-  importMissed:
-    "The document came in, but {name} file(s) beside it could not: their links now read as plain words.",
-  importNotes:
-    "{name} other note(s) it links to stayed as plain words: import each one on its own.",
+type Stripped<K> = K extends `viewer${infer Rest}` ? Uncapitalize<Rest> : never;
+type Own = Stripped<keyof typeof en>;
+export type Dictionary = Record<Own, string>;
+
+// Every language, English too, is fetched only when asked for, so the first paint carries none of them.
+const files = import.meta.glob<Record<string, string>>("@locales/*/app/viewer.json", {
+  import: "default",
+});
+
+const bare = (file: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(file).map(([key, text]) => [
+      key.slice("viewer".length).replace(/^./, (one) => one.toLowerCase()),
+      text,
+    ]),
+  );
+
+type Loader = () => Promise<Record<string, string>>;
+
+const loaders = new Map<string, Loader>(
+  Object.entries(files).map(([path, load]) => [
+    path.split("/locales/")[1].split("/")[0].toLowerCase(),
+    load,
+  ]),
+);
+
+const wantedOf = (asked: string | null): string => (asked ?? "en").replace(/_/g, "-").toLowerCase();
+
+/** The language a request is answered in: its whole tag, then its language alone, then English. */
+export const tongueOf = (asked: string | null): string => {
+  const wanted = wantedOf(asked);
+  return [wanted, wanted.split("-")[0]].find((code) => loaders.has(code)) ?? "en";
 };
 
-type Own = keyof typeof EN;
-
-const ES: Record<Own, string> = {
-  editOne: "Editar",
-  editNote: "Editas una copia; este archivo sigue igual.",
-  sourceOn: "Ver Markdown",
-  sourceOff: "Ver el documento",
-  index: "Índice",
-  details: "Detalles",
-  folder: "Carpeta",
-  weight: "Peso",
-  wrote: "Modificado",
-  find: "Buscar en el texto",
-  findNext: "Siguiente",
-  findBack: "Anterior",
-  findNone: "Sin resultados",
-  more: "Más",
-  theme: "Cambiar el tema",
-  bigger: "Texto más grande",
-  smaller: "Texto más pequeño",
-  plain: "Tamaño normal",
-  copy: "Copiar el Markdown",
-  copyLink: "Copiar enlace",
-  print: "Imprimir",
-  revealIt: "Mostrar en la carpeta",
-  close: "Cerrar",
-  sidePanel: "Índice y detalles",
-  empty: "Este archivo está vacío.",
-  emptyDoc: "Este documento está vacío.",
-  tooBig:
-    "Este documento pesa demasiado para ser solo texto: son más de 1 MB, cerca de un millón de caracteres. Divídelo en dos o intenta con otro editor.",
-  editTooBig:
-    "Se puede leer aquí, pero para editarlo en Tisty no puede pasar de {name}. Divídelo en dos o intenta con otro editor.",
-  failed: "No se pudo hacer. Intenta de nuevo.",
-  farFailed: "Imágenes de internet que no se pudieron traer: {name}.",
-  editAfterWelcome:
-    "Primero termina de configurar Tisty en su ventana. Tu copia se crea en cuanto termines.",
-  unreadable: "No se pudo leer este archivo. Puede que se haya movido o esté en uso.",
-  unreadableDoc: "No se pudo leer este documento.",
-  noSuchDoc: "Ese documento no está en esta máquina.",
-  retry: "Intentar de nuevo",
-  back: "Volver",
-  farPictures: "Hay imágenes de internet sin mostrar ({name}). Mostrarlas",
-  importMissed:
-    "El documento entró, pero {name} archivo(s) de al lado no se pudieron traer: sus enlaces quedaron como texto.",
-  importNotes: "{name} nota(s) que enlaza quedaron como texto: impórtalas una por una.",
-};
-
-const SHEET_EN: Record<ReadWord, string> = {
-  besideDetails: "Details",
-  besidePageOf: "A page of",
-  besideShut: "Close this column",
-  docFlagged: "An agent says this has had its day",
-  exportIt: "Export",
-  frontEdit: "Edit",
-  frontNamed: "Properties",
-  frontOvergrown: "Too long to read here; it is kept as written.",
-  isArchived: "in the archive",
-  leafA4: "A4",
-  leafFolio: "Folio",
-  leafIs: "Paper",
-  leafLetter: "Letter",
-  leafTabloid: "Tabloid",
-  linkGlimpse: "Bring the preview",
-  makingPdf: "Making the PDF…",
-  outline: "Outline",
-  outlineNone: "No headings yet",
-  paperAuthor: "Author",
-  paperBorn: "Signed before as",
-  paperEditor: "Edited by",
-  paperEmpty: "Nothing written yet",
-  paperHolds: "Holds",
-  paperLong: "Length",
-  paperMade: "Created",
-  paperWeighs: "Takes up",
-  paperWords: "{name} words",
-  paperWrote: "Edited",
-  saidcaution: "Caution",
-  saididea: "Idea",
-  saidimportant: "Important",
-  saidnote: "Note",
-  saidtip: "Tip",
-  saidwarning: "Warning",
-  sheetsAcross: "Landscape",
-  leafNeedsSheets: "Turn on Sheets to choose the paper",
-  sheetsBreak: "Page break",
-  sheetsShown: "Sheets",
-  table: "Table",
-  tableStars: "{name} of 5",
-  tableTypeCheck: "Yes or no",
-  tagTimes: "{name} times in this document",
-  tags: "Tags",
-  tonguesOf: "Its languages",
-  tonguesFind: "Find a language",
-  untitledDoc: "Untitled",
-  viewDocApart: "Open in a window of its own",
-  viewSource: "Markdown",
-};
-
-const SHEET_ES: Record<ReadWord, string> = {
-  besideDetails: "Detalles",
-  besidePageOf: "Es página de",
-  besideShut: "Cerrar esta columna",
-  docFlagged: "Un agente lo da por viejo",
-  exportIt: "Exportar",
-  frontEdit: "Editar",
-  frontNamed: "Propiedades",
-  frontOvergrown: "Demasiado largas para leerlas aquí; se guardan tal como están.",
-  isArchived: "en el archivo",
-  leafA4: "A4",
-  leafFolio: "Oficio",
-  leafIs: "Papel",
-  leafLetter: "Carta",
-  leafTabloid: "Tabloide",
-  linkGlimpse: "Traer la vista previa",
-  makingPdf: "Generando el PDF…",
-  outline: "Índice",
-  outlineNone: "Sin encabezados todavía",
-  paperAuthor: "Autor",
-  paperBorn: "Antes firmado como",
-  paperEditor: "Editado por",
-  paperEmpty: "Todavía sin escribir",
-  paperHolds: "Lleva dentro",
-  paperLong: "Extensión",
-  paperMade: "Creado",
-  paperWeighs: "Ocupa",
-  paperWords: "{name} palabras",
-  paperWrote: "Editado",
-  saidcaution: "Cuidado",
-  saididea: "Idea",
-  saidimportant: "Importante",
-  saidnote: "Nota",
-  saidtip: "Consejo",
-  saidwarning: "Aviso",
-  sheetsAcross: "Horizontal",
-  leafNeedsSheets: "Enciende Hojas para elegir el papel",
-  sheetsBreak: "Salto de página",
-  sheetsShown: "Hojas",
-  table: "Tabla",
-  tableStars: "{name} de 5",
-  tableTypeCheck: "Sí o no",
-  tagTimes: "{name} veces en este documento",
-  tags: "Etiquetas",
-  tonguesOf: "Sus idiomas",
-  tonguesFind: "Buscar idioma",
-  untitledDoc: "Sin título",
-  viewDocApart: "Abrir en una ventana aparte",
-  viewSource: "Markdown",
+/** Its words, each one falling from the whole tag to the language alone and then to English. */
+export const dictionaryFor = async (asked: string | null): Promise<Dictionary> => {
+  const wanted = wantedOf(asked);
+  const chain = [...new Set(["en", wanted.split("-")[0], wanted])].filter((code) =>
+    loaders.has(code),
+  );
+  const found = await Promise.all(
+    chain.map(async (code) => bare(await (loaders.get(code) as Loader)())),
+  );
+  return Object.assign({}, ...found) as Dictionary;
 };
 
 export type Words = {
   readonly locale: string;
   readonly say: (word: Own, name?: string) => string;
+  readonly tell: (word: string, name?: string) => string;
   readonly sayToSheet: Say;
 };
 
 export const filled = (text: string, name = "", other = ""): string =>
-  text.replaceAll("{name}", () => name).replaceAll("{other}", () => other);
+  text.replaceAll("{{name}}", () => name).replaceAll("{{other}}", () => other);
 
-export const wordsFor = (asked: string | null): Words => {
-  const spanish = asked === "es";
-  const own = spanish ? ES : EN;
-  const sheet = spanish ? SHEET_ES : SHEET_EN;
+export const wordsFor = (asked: string | null, dictionary: Dictionary): Words => {
+  const own = dictionary as Record<string, string>;
   return {
-    locale: spanish ? "es" : "en",
+    locale: tongueOf(asked),
     say: (word, name) => filled(own[word], name),
-    sayToSheet: (word, ...named) => filled(sheet[word], named[0], named[1]),
+    tell: (word, name) => filled(own[word] ?? word, name),
+    sayToSheet: (word, ...named) => filled(own[word], named[0], named[1]),
   };
 };

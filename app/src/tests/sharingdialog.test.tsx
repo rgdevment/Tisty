@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { weigh } from "../format";
-import { adopt, fill, t } from "../locales";
+import { adopt, fill, perCount, t } from "../locales";
 import { noteParts } from "../sharing";
 import Sharing from "../ui/Sharing";
 
@@ -178,7 +178,7 @@ describe("what travels with a document", () => {
       },
     );
 
-    expect(screen.getByText(fill("shareCarriesWholeAndPages", "2"))).toBeTruthy();
+    expect(screen.getByText(perCount("shareCarriesWholeAndPages", 2))).toBeTruthy();
     expect(screen.getByText(`4 · ${weigh(1_200_000)}`, { exact: false })).toBeTruthy();
     expect(screen.getByText(fill("shareRoomOf", "10", weigh(5_000_000)))).toBeTruthy();
     expect(screen.getByText(`1 · ${weigh(2_400_000)}`, { exact: false })).toBeTruthy();
@@ -266,7 +266,7 @@ describe("what travels with a document", () => {
   it("names one page apart, and says no room it was not told of", async () => {
     await opened({ pages: 1 }, {});
 
-    expect(screen.getByText(t("shareCarriesWholeAndPage"))).toBeTruthy();
+    expect(screen.getByText(perCount("shareCarriesWholeAndPages", 1))).toBeTruthy();
     expect(screen.queryByText(fill("shareRoomUpTo", "10", weigh(5_000_000)))).toBeNull();
   });
 });

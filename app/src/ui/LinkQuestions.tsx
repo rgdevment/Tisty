@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fill, t, type Word } from "../locales";
+import { fill, perCount, t, type Word } from "../locales";
 import { tongueName } from "../tongues";
 import Modal from "./Modal";
 
@@ -128,9 +128,7 @@ function Keeping({
           <Print party={asked.signer} said="linkKeepPrint" />
         </section>
         {prints > 0 && (
-          <span className="text-[11.5px] text-soft">
-            {t(prints > 1 ? "linkKeepCompareEach" : "linkKeepCompare")}
-          </span>
+          <span className="text-[11.5px] text-soft">{perCount("linkKeepCompareEach", prints)}</span>
         )}
         {asked.doubtful && (
           <p

@@ -1,4 +1,5 @@
 import { folded } from "../folding";
+import { t, type Word } from "../locales";
 import type { Chosen, Tab } from "../views";
 import type { HelpEntry, HelpPictures } from "./calls";
 import type { Topic } from "./reference";
@@ -20,64 +21,54 @@ export interface Suggested {
   heading?: string;
 }
 
-type Twice = { en: Suggested; es: Suggested };
+type Twice = { slug: Word; heading?: Word };
 
-const twice = (en: string, es: string, enHead?: string, esHead?: string): Twice => ({
-  en: { slug: en, heading: enHead },
-  es: { slug: es, heading: esHead },
-});
+const twice = (slug: Word, heading?: Word): Twice => ({ slug, heading });
 
-const SYNC = ["sync-and-backup", "sincronizar-y-respaldar"] as const;
-
-const SHORTCUTS = twice("keyboard-shortcuts", "atajos-de-teclado");
-const FAQ = twice("faq", "preguntas-frecuentes");
-const SETTINGS = ["settings", "configuracion"] as const;
+const SHORTCUTS = twice("helpSlugShortcuts");
+const FAQ = twice("helpSlugFaq");
 
 const KEEPING: Record<Tab, Twice[]> = {
   summary: [
-    twice(...SETTINGS, "Overview", "Resumen"),
-    twice(...SETTINGS, "Search a setting", "Buscar un ajuste"),
+    twice("helpSlugSettings", "helpHeadOverview"),
+    twice("helpSlugSettings", "helpHeadSearch"),
     FAQ,
   ],
-  window: [twice(...SETTINGS, "Look and window", "Aspecto y ventana"), SHORTCUTS],
-  notices: [SHORTCUTS, twice("spread-and-reminders", "reparto-y-recordatorios")],
-  writing: [twice("documents", "documentos"), twice("privacy", "privacidad")],
+  window: [twice("helpSlugSettings", "helpHeadLook"), SHORTCUTS],
+  notices: [SHORTCUTS, twice("helpSlugSpread")],
+  writing: [twice("helpSlugDocuments"), twice("helpSlugPrivacy")],
   sync: [
-    twice(...SYNC, "A place that already holds a Tisty", "Un lugar que ya guarda un Tisty"),
-    twice(...SYNC, "Confirming your machines", "Confirmar tus equipos"),
-    twice(...SYNC),
+    twice("helpSlugSync", "helpHeadHolds"),
+    twice("helpSlugSync", "helpHeadConfirm"),
+    twice("helpSlugSync"),
   ],
   security: [
-    twice(...SYNC, "Encrypting your cloud", "Cifrar tu nube"),
-    twice(...SYNC, "Your other computers", "Tus otros equipos"),
-    twice(...SYNC, "Keep the phrase safe", "Guarda bien la frase"),
+    twice("helpSlugSync", "helpHeadEncrypt"),
+    twice("helpSlugSync", "helpHeadOthers"),
+    twice("helpSlugSync", "helpHeadPhrase"),
   ],
-  copies: [twice(...SYNC, "Backups", "Respaldos"), twice("privacy", "privacidad")],
-  storage: [twice("privacy", "privacidad"), FAQ],
+  copies: [twice("helpSlugSync", "helpHeadBackups"), twice("helpSlugPrivacy")],
+  storage: [twice("helpSlugPrivacy"), FAQ],
   agents: [
-    twice("agents-and-mcp", "agentes-y-mcp"),
-    twice("mcp-permissions", "que-puede-hacer-un-agente"),
-    twice("mcp-tools", "herramientas-mcp"),
-    twice("agents-folder", "carpeta-agents"),
+    twice("helpSlugAgents"),
+    twice("helpSlugPermissions"),
+    twice("helpSlugTools"),
+    twice("helpSlugAgentsFolder"),
   ],
-  health: [twice(...SETTINGS, "Health", "Salud"), FAQ],
-  about: [twice(...SETTINGS), FAQ, twice("privacy", "privacidad")],
+  health: [twice("helpSlugSettings", "helpHeadHealth"), FAQ],
+  about: [twice("helpSlugSettings"), FAQ, twice("helpSlugPrivacy")],
 };
 
 const SUGGESTED: Record<string, Twice[]> = {
   ...Object.fromEntries(Object.entries(KEEPING).map(([tab, all]) => [`keeping:${tab}`, all])),
   docs: [
-    twice("documents", "documentos"),
-    twice("markdown-editor", "editor-markdown"),
-    twice("pages-and-pdf", "paginas-y-pdf"),
-    twice("diagrams", "diagramas"),
+    twice("helpSlugDocuments"),
+    twice("helpSlugEditor"),
+    twice("helpSlugPages"),
+    twice("helpSlugDiagrams"),
   ],
-  tasks: [
-    twice("tasks", "tareas"),
-    twice("natural-language", "lenguaje-natural"),
-    twice("spread-and-reminders", "reparto-y-recordatorios"),
-  ],
-  archive: [twice("archive", "el-archivo")],
+  tasks: [twice("helpSlugTasks"), twice("helpSlugNatural"), twice("helpSlugSpread")],
+  archive: [twice("helpSlugArchive")],
 };
 
 export const cameFrom = (chosen: Chosen): string =>
@@ -87,8 +78,11 @@ export const cameFrom = (chosen: Chosen): string =>
       ? `keeping:${chosen.tab ?? "summary"}`
       : (chosen.named ?? "tasks");
 
-export const suggestedFor = (from: string | undefined, spanish: boolean): Suggested[] =>
-  (SUGGESTED[from ?? ""] ?? SUGGESTED.tasks).map((one) => (spanish ? one.es : one.en));
+export const suggestedFor = (from: string | undefined): Suggested[] =>
+  (SUGGESTED[from ?? ""] ?? SUGGESTED.tasks).map((one) => ({
+    slug: t(one.slug),
+    heading: one.heading && t(one.heading),
+  }));
 
 export const outlined = <T extends { level: number }>(heads: T[]): T[] => {
   const rest = heads.filter((one) => one.level > 0).slice(1);

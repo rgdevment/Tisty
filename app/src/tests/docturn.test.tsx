@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
 import { keepDraft, letDraftGo } from "../drafts";
-import { t } from "../locales";
+import { perCount, t } from "../locales";
 import { cut } from "../saving";
 import Docs from "../ui/Docs";
 
@@ -248,7 +248,9 @@ describe("the bar over a clash that reaches the properties", () => {
     type(MINE);
     await settle();
 
-    expect(await screen.findByText(`${t("clashTornOne")} ${t("clashFrontToo")}`)).toBeTruthy();
+    expect(
+      await screen.findByText(`${perCount("clashTorn", 1)} ${t("clashFrontToo")}`),
+    ).toBeTruthy();
   });
 });
 
@@ -259,13 +261,13 @@ describe("mine chosen while the file is held open", () => {
     store.moved = true;
     type(MINE);
     await settle();
-    await screen.findByText(t("clashTornOne"));
+    await screen.findByText(perCount("clashTorn", 1));
     store.heldFor[A] = 1;
 
     await userEvent.click(screen.getByRole("button", { name: t("clashSave") }));
 
     expect(await screen.findByText(t("documentHeldOpen"))).toBeTruthy();
-    expect(screen.queryByText(t("clashTornOne"))).toBeNull();
+    expect(screen.queryByText(perCount("clashTorn", 1))).toBeNull();
     await settle(2000);
     const merges = called("doc_merge");
     expect(merges[merges.length - 1]?.args.prefer).toBe("mine");

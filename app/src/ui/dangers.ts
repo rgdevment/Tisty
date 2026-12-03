@@ -1,4 +1,4 @@
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 
 export interface Danger {
   title: string;
@@ -88,7 +88,7 @@ export const DANGERS = {
     undone: true,
   }),
   loose: (many: number): Danger => ({
-    title: many === 1 ? t("carefulLooseTitleOne") : fill("carefulLooseTitle", String(many)),
+    title: perCount("carefulLooseTitle", many),
     lead: t("carefulLooseLead"),
     points: [t("carefulLooseOne")],
     go: t("carefulLooseGo"),

@@ -3,6 +3,7 @@ import pageCss from "tisty-sheet/page.css?raw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
 import type { Opened } from "../src/host";
+import { type Dictionary, dictionaryFor } from "../src/words";
 
 const host = vi.hoisted(() => ({
   opened: vi.fn(),
@@ -37,9 +38,14 @@ const drawn = (first: string, more = false): Opened => ({
   heads: [{ level: 2, said: "One", id: "one" }],
 });
 
+const dictionaries = { en: await dictionaryFor("en"), es: await dictionaryFor("es") } as Record<
+  string,
+  Dictionary
+>;
+
 const open = (asked: string | null = "es") => {
   const close = vi.fn();
-  render(() => <App asked={asked} close={close} />);
+  render(() => <App asked={asked} dictionary={dictionaries[asked ?? "en"]} close={close} />);
   return close;
 };
 

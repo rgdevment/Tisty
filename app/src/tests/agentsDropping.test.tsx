@@ -5,7 +5,7 @@ import { dropAsked } from "../agentsDropping";
 import type { Reach } from "../agentsSync";
 import type { Filed, Folded } from "../core";
 import { fireAll } from "../dropLater";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { asksSure } from "../sure";
 import { dropPickedAsked, goingWith } from "../tidying";
 import { tonguesNamed } from "../tongues";
@@ -209,7 +209,9 @@ describe("deleting a skill or rule of Agents", () => {
     });
     expect(await screen.findByText(fill("agentsDropAsk", "Claude"))).toBeTruthy();
     expect(screen.getByText(fill("agentsDropChanged", "Codex"))).toBeTruthy();
-    expect(screen.getByText(fill("agentsDropPausedMany", "Copilot and Gemini"))).toBeTruthy();
+    expect(
+      screen.getByText(perCount("agentsDropPaused", 2, { name: "Copilot and Gemini" })),
+    ).toBeTruthy();
     expect(screen.getByText(fill("agentsDropRewritten", "Codex"))).toBeTruthy();
   });
 
@@ -220,7 +222,9 @@ describe("deleting a skill or rule of Agents", () => {
     act(() => {
       void hook.result.current.dropDoc(SKILL);
     });
-    expect(await screen.findByText(fill("agentsDropPaused", "Codex"))).toBeTruthy();
+    expect(
+      await screen.findByText(perCount("agentsDropPaused", 1, { name: "Codex" })),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: t("agentsDropAway") })).toBeNull();
     expect(screen.queryByText(t("agentsDropBackup"))).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: t("agentsDropOnlyTisty") }));

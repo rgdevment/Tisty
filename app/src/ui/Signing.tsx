@@ -8,7 +8,7 @@ import {
   signName,
   signTheRest,
 } from "../core";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import type { Run, Word } from "./Card";
 import Modal from "./Modal";
 import { Band, Line, off } from "./Rows";
@@ -91,7 +91,7 @@ export default function Signing({ busy, run, tell, signs }: Props) {
       {asking && (
         <Modal title={fill("aliasNow", asking)} onClose={() => setAsking(null)}>
           <p className="mt-3 text-[12.5px] leading-relaxed text-soft">
-            {mine === 1 ? t("aliasRestAskOne") : fill("aliasRestAsk", String(mine))}
+            {perCount("aliasRestAsk", mine)}
           </p>
           <p className="mt-2 text-[11.5px] leading-relaxed text-faint">{t("aliasRestNever")}</p>
           <div className="mt-5 flex flex-wrap items-center justify-end gap-2 text-[12.5px]">
@@ -111,7 +111,7 @@ export default function Signing({ busy, run, tell, signs }: Props) {
                   setMine(0);
                   tell({
                     card: "signing",
-                    text: many === 1 ? t("aliasRestDoneOne") : fill("aliasRestDone", String(many)),
+                    text: perCount("aliasRestDone", many),
                   });
                 });
               }}

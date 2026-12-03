@@ -1,7 +1,7 @@
 import type { Task } from "../core";
 import { useSigning } from "../crediting";
 import { wroteAt } from "../format";
-import { fill, t } from "../locales";
+import { perCount, t } from "../locales";
 import Signature from "./Signature";
 import Written from "./Written";
 
@@ -36,7 +36,7 @@ export function JournalLink({ task }: { task: Task }) {
         className="flex items-center gap-1 rounded-md px-1 text-[11.5px] text-faint hover:text-accent"
       >
         <span aria-hidden="true">↓</span>
-        {count === 1 ? t("journalOne") : fill("journalMany", String(count))}
+        {perCount("journalMany", count)}
       </button>
     </div>
   );

@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Draw } from "./exporting";
-import { type Say, sayIn } from "./words";
+import { dictionaryOf, type Say, sayIn } from "./words";
 
 /** What the app the studio lives in hands it: its words, Mermaid's drawing, the clipboard and its looks. */
 export interface Hands {
@@ -16,7 +16,7 @@ export interface Looks {
 }
 
 const Handed = createContext<Hands>({
-  say: sayIn("en"),
+  say: sayIn(dictionaryOf("en")),
   draw: () => Promise.resolve(null),
   copy: () => Promise.resolve(),
   looks: { button: "" },

@@ -1,4 +1,3 @@
-import { locale } from "../locales";
 import { kindOf, slugOf } from "./topicOf";
 
 // The block being written lives inside the page's frame, not in the window that heard the key.
@@ -17,7 +16,7 @@ export const askedHere = async (): Promise<string | undefined> => {
     if (!view) continue;
     const { state } = view;
     const kind = kindOf(state.doc.toString(), state.doc.lineAt(state.selection.main.head).text);
-    return kind ? slugOf(kind, locale().toLowerCase().startsWith("es")) : undefined;
+    return kind ? slugOf(kind) : undefined;
   }
   return undefined;
 };

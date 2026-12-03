@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { locale, t } from "../locales";
+import { t } from "../locales";
 import { type Article, articleOf, pageOf } from "../settingsPages";
 import type { RowId } from "../settingsRows";
 import type { Tab } from "../views";
@@ -8,7 +8,7 @@ import { Line, risky } from "./Rows";
 
 export function PageHead({ tab, onHelp }: { tab: Tab; onHelp?: (article?: Article) => void }) {
   const page = pageOf(tab);
-  const article = articleOf(tab, locale().toLowerCase().startsWith("es"));
+  const article = articleOf(tab);
   return (
     <div className="mb-1.5 flex items-start gap-3">
       <div className="min-w-0 flex-1">

@@ -17,11 +17,11 @@ export function PaceTally({ paces }: { paces: (Paced | undefined)[] }) {
   const told = [
     {
       tone: "bg-urgent/10 text-urgent",
-      said: countedAs(many("behind"), "paceBehindOne", "paceBehindMany"),
+      said: countedAs(many("behind"), "paceBehindMany"),
     },
     {
       tone: "bg-hue-amber/10 text-hue-amber",
-      said: countedAs(many("slow"), "paceSlowOne", "paceSlowMany"),
+      said: countedAs(many("slow"), "paceSlowMany"),
     },
   ].filter((one) => one.said);
   return told.map(({ tone, said }) => (

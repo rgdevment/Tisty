@@ -4,7 +4,7 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { heard, toldAside } from "../coming";
 import { credit } from "../crediting";
-import { adopt, fill, t } from "../locales";
+import { adopt, fill, perCount, t } from "../locales";
 import { ROW_IDS, ROWS, type Row, type RowId, type Shelf } from "../settingsRows";
 import About from "../ui/About";
 import Coming from "../ui/Coming";
@@ -3799,7 +3799,7 @@ describe("taking every loose attachment out at once", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: /move 3 to the bin/i }));
     const asking = await screen.findByRole("dialog");
-    expect(asking.textContent).toContain(fill("carefulLooseTitle", "3"));
+    expect(asking.textContent).toContain(perCount("carefulLooseTitle", 3));
     expect(asking.textContent).toContain(t("carefulLooseLead"));
     expect(asking.textContent).toContain(t("carefulLooseOne"));
     await careful(t("cancel"));

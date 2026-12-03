@@ -80,7 +80,7 @@ export default function AgentsRefresh() {
     });
   };
 
-  const said = countedAs(fresh, "agentsNewOne", "agentsNewMany");
+  const said = countedAs(fresh, "agentsNewMany");
   return (
     <button
       type="button"

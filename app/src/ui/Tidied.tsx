@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useState } from "react";
 import { docUnflag, type Filed, type Marked, type Task, taskOf } from "../core";
 import { stamped } from "../format";
-import { fill, hole, t, type Word } from "../locales";
+import { fill, hole, perCount, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
 import { sure } from "../sure";
 import {
@@ -163,7 +163,7 @@ export function MarkBar({
         }
         className={MILD}
       >
-        {t("unflagIt")}
+        {perCount("flagUnmarkAll", 1)}
       </button>
       <span className="w-full text-soft">{mark.said}</span>
       {set.length > 1 && (
@@ -174,7 +174,7 @@ export function MarkBar({
             </button>
           )}
           <button type="button" onClick={() => void unmarkAll()} className={MILD}>
-            {fill("flagUnmarkAll", many)}
+            {perCount("flagUnmarkAll", Number(many))}
           </button>
         </span>
       )}

@@ -1,7 +1,7 @@
 import { save as intoFile, open as pick } from "@tauri-apps/plugin-dialog";
 import { useState } from "react";
 import { type Afoot, docsPack, docsUnpack, type ParcelAnswer, spelled } from "../core";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { type Refusal, saidPlainly } from "../refusal";
 import { HOW_MANY } from "./Digits";
 import ParcelAsks, { type Question } from "./ParcelAsks";
@@ -59,10 +59,7 @@ export function useParcels({ afoot, setAfoot, setError, said, papersChanged }: H
           );
           return;
         }
-        said(
-          many === 1 ? t("packedOne") : many ? fill("packed", String(many)) : t("packedAlone"),
-          since,
-        );
+        said(many ? perCount("packed", many) : t("packedAlone"), since);
       })
       .catch((e) => {
         setAfoot(null);

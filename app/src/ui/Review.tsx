@@ -3,7 +3,7 @@ import { folderShown } from "../agentsSync";
 import { complete, docAway, docUnflag, type Filed, type List, type Task } from "../core";
 import { useDesk } from "../desk";
 import { dayOf, daysFrom, longAgo, whenLabel } from "../format";
-import { fill, locale, t } from "../locales";
+import { fill, locale, perCount, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { NUDGE_AT, NUDGE_WEEKDAY, type Reviewing, reviewOf, reviewRemind } from "../reviewing";
 import { dropWord } from "../tidying";
@@ -107,7 +107,7 @@ export default function Review() {
                 onClick={() => docUnflag(one.id).then(lookPapers).catch(failed)}
                 className={MILD}
               >
-                {t("unflagIt")}
+                {perCount("flagUnmarkAll", 1)}
               </button>
             </span>
           </div>

@@ -1,4 +1,4 @@
-import { PALETTES, Refused, sayIn, scaleFor, svgFor } from "tisty-diagrams/read";
+import { dictionaryOf, PALETTES, Refused, sayIn, scaleFor, svgFor } from "tisty-diagrams/read";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "../locales";
 import { plainly } from "../refusal";
@@ -214,6 +214,8 @@ describe("copying a diagram as an image", () => {
 
 describe("a failure the studio names", () => {
   it("is said in the studio's own words, in the person's language", () => {
-    expect(plainly(new Refused("diagramUnpainted"))).toBe(sayIn("en")("diagramUnpainted"));
+    expect(plainly(new Refused("diagramUnpainted"))).toBe(
+      sayIn(dictionaryOf("en"))("diagramUnpainted"),
+    );
   });
 });

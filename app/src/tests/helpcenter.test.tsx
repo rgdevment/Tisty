@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HelpEntry, HelpPictures } from "../guide/calls";
 import {
   aimedAt,
@@ -14,6 +14,7 @@ import {
   sectionsOf,
   suggestedFor,
 } from "../guide/help";
+import { adopt } from "../locales";
 import { articleOf, TABS } from "../settingsPages";
 import { inTheRepo } from "./repo";
 
@@ -104,8 +105,9 @@ describe("what the help offers for where you were", () => {
 
   it("points only at pages and sections the help really has, in both languages", () => {
     for (const from of [...TABS.map((tab) => `keeping:${tab}`), "docs", "tasks", "archive"]) {
-      for (const spanish of [false, true]) {
-        for (const one of suggestedFor(from, spanish)) {
+      for (const tongue of ["en", "es"]) {
+        adopt(tongue);
+        for (const one of suggestedFor(from)) {
           const file = fileOf(one.slug);
           expect(file, `${from} → ${one.slug}`).toBeTruthy();
           if (!one.heading || !file) continue;
@@ -120,8 +122,9 @@ describe("what the help offers for where you were", () => {
 
   it("links every settings page to an article and section the help really has", () => {
     for (const tab of TABS) {
-      for (const spanish of [false, true]) {
-        const one = articleOf(tab, spanish);
+      for (const tongue of ["en", "es"]) {
+        adopt(tongue);
+        const one = articleOf(tab);
         if (!one) continue;
         const file = fileOf(one.slug);
         expect(file, `${tab} → ${one.slug}`).toBeTruthy();
@@ -135,9 +138,12 @@ describe("what the help offers for where you were", () => {
   });
 
   it("falls back to the tasks when the screen has nothing of its own", () => {
-    expect(suggestedFor("nowhere", false)).toEqual(suggestedFor("tasks", false));
+    adopt("en");
+    expect(suggestedFor("nowhere")).toEqual(suggestedFor("tasks"));
   });
 });
+
+afterEach(() => adopt());
 
 describe("reading the help", () => {
   it("groups pages by section and leaves the home out", () => {

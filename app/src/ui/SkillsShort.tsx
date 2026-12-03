@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AGENTS_CHANGED } from "../agentsSync";
 import { useDeskIfAny } from "../desk";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import { type Short, shortLeft, skillsShort, skillsToAll } from "../skillMaking";
 import Modal from "./Modal";
@@ -93,7 +93,7 @@ export default function SkillsShort({ depth, step }: Readonly<Props>) {
         className="flex items-center gap-2 rounded-[10px] border border-hue-amber/40 bg-sheet px-3 py-2"
       >
         <span className="min-w-0 flex-1 text-[12.5px]">
-          {short.length === 1 ? t("skillsShortOne") : fill("skillsShortMany", String(short.length))}
+          {perCount("skillsShortMany", short.length)}
         </span>
         <button
           type="button"
