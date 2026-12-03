@@ -57,13 +57,15 @@ En francés, esas dos líneas quedan así:
 - **Los plurales tienen una línea por forma.** `items_one` es para uno e `items_other` para varios. Si tu idioma tiene más formas, agrega `items_few` o `items_many` al lado.
 - **Usa `\"` para las comillas dentro de un texto,** o usa las comillas de tu idioma, como « ».
 
-Las palabras de la barra de captura van en listas entre corchetes, y cada lista puede tener varias formas de decir lo mismo: `["miércoles", "miercoles"]` acepta la palabra con tilde y sin ella. Escríbelas en minúsculas.
+Las palabras de la barra de captura van en listas, entre corchetes.
+Cada lista puede tener varias formas de decir lo mismo. Por ejemplo, `["miércoles", "miercoles"]` acepta la palabra con tilde y sin ella.
+Escríbelas en minúsculas.
 
 ## Paso a paso, en el navegador
 
 ### 1. Haz tu copia de Tisty
 
-1. Inicia sesión en [github.com](https://github.com). Si no tienes cuenta, crea una; es gratis.
+1. Inicia sesión en [github.com](https://github.com). Si no tienes cuenta, crea una. Es gratis.
 2. Abre [Tisty en GitHub](https://github.com/rgdevment/Tisty) y elige **Fork**, arriba a la derecha.
 3. Elige **Create fork**. Es tu copia, y no cambia nada en Tisty.
 
@@ -87,7 +89,8 @@ Las palabras de la barra de captura van en listas entre corchetes, y cada lista 
 
 Si no sabes el código de tu idioma, búscalo como «ISO 639» con el nombre de tu idioma.
 
-Una variante regional, como `es-CL`, solo necesita lo que cambia respecto de `es`. Cada archivo tiene que estar igual, pero puedes dejar uno que no cambias solo con `{}` dentro.
+Una variante regional, como `es-CL`, solo necesita lo que cambia respecto de `es`.
+Cada archivo tiene que estar igual. Pero un archivo que no cambias puede quedar solo con `{}` dentro.
 
 ### 4. Traduce
 
@@ -124,7 +127,14 @@ Lo haces una sola vez. Qué significa está en [CONTRIBUTING](https://github.com
 
 ## Si las revisiones encuentran algo
 
-Cuando abres el pull request, GitHub revisa tu carpeta. En tu primer pull request, las revisiones pueden esperar a que quien mantiene Tisty las deje correr; es normal. Si algo falta o sobra, la revisión lo dice en palabras simples, con el archivo y la línea: un archivo que falta, un nombre de la izquierda que el inglés no tiene o un `{{name}}` que se perdió.
+Cuando abres el pull request, GitHub revisa tu carpeta.
+En tu primer pull request, las revisiones pueden esperar a que quien mantiene Tisty las deje correr. Es normal.
+Si algo falta o sobra, la revisión te lo dice en palabras simples, con el archivo y la línea. Por ejemplo:
+- Un archivo que falta.
+- Un nombre de la izquierda que el inglés no tiene.
+- Un `{{name}}` que se perdió.
+
+Para corregirlo:
 
 1. Abre otra vez tu copia en el editor web, con la tecla `.`.
 2. Corrige la línea y envíala como en el paso 5.
@@ -133,7 +143,7 @@ El pull request recoge el cambio solo.
 
 ## Verlo en Tisty
 
-Tus archivos entran a Tisty cuando se compila, así que no los ves en el Tisty que instalaste.
+Tus archivos entran a Tisty cuando se compila. Por eso no los ves en el Tisty que instalaste.
 
 - **Si no programas:** dilo en el pull request. Quien mantiene Tisty lo compila y te cuenta lo que vio.
 - **Si programas:** [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md#translations), en inglés, dice cómo compilarlo y verlo.
@@ -148,4 +158,4 @@ Las páginas de ayuda, como esta, y la guía dentro de la app están solo en ing
 
 Pregunta en un [reporte](https://github.com/rgdevment/Tisty/issues), en inglés o en español. Di qué idioma estás traduciendo.
 
-Quien participe sigue el [código de conducta](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md), que está en inglés.
+Si participas, sigues el [código de conducta](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md). Está en inglés.

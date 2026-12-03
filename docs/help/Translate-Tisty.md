@@ -57,13 +57,15 @@ In French, those two lines become:
 - **Plurals have one line per form.** `items_one` is for one, `items_other` for several. If your language has more forms, add `items_few` or `items_many` beside them.
 - **Use `\"` for quotes inside a text,** or use your language's own quotes, such as « ».
 
-The capture bar's words go in lists between brackets, and each list can hold several ways to say the same thing: in Spanish, `["miércoles", "miercoles"]` accepts the word with and without the accent. Write them in lowercase.
+The capture bar's words go in lists, between brackets.
+Each list can hold several ways to say the same thing. For example, in Spanish, `["miércoles", "miercoles"]` accepts the word with and without the accent.
+Write them in lowercase.
 
 ## Step by step, in your browser
 
 ### 1. Make your copy of Tisty
 
-1. Sign in on [github.com](https://github.com). If you do not have an account, create one; it is free.
+1. Sign in on [github.com](https://github.com). If you do not have an account, create one. It is free.
 2. Open [Tisty on GitHub](https://github.com/rgdevment/Tisty) and choose **Fork**, at the top right.
 3. Choose **Create fork**. It is your copy, and it changes nothing in Tisty.
 
@@ -87,7 +89,8 @@ The capture bar's words go in lists between brackets, and each list can hold sev
 
 If you do not know your language's code, look it up as «ISO 639» with your language's name.
 
-A regional variant, such as `es-CL`, only needs what differs from `es`. Every file must still be there, but you can leave one you do not change with only `{}` inside.
+A regional variant, such as `es-CL`, only needs what differs from `es`.
+Every file must still be there. But a file you do not change can hold only `{}` inside.
 
 ### 4. Translate
 
@@ -124,7 +127,14 @@ You only do it once. What it means is in [CONTRIBUTING](https://github.com/rgdev
 
 ## If the checks find something
 
-When you open the pull request, GitHub checks your folder. On your first pull request, the checks may wait until a maintainer lets them run; that is normal. If something is missing or extra, the check says it in plain words, with the file and the line: a missing file, a name on the left that English does not have, or a `{{name}}` that went missing.
+When you open the pull request, GitHub checks your folder.
+On your first pull request, the checks may wait until a maintainer lets them run. That is normal.
+If something is missing or extra, the check tells you in plain words, with the file and the line. For example:
+- A missing file.
+- A name on the left that English does not have.
+- A `{{name}}` that went missing.
+
+To fix it:
 
 1. Open your copy in the web editor again, with the `.` key.
 2. Fix the line, and send it as in step 5.
@@ -133,7 +143,7 @@ The pull request picks up the change by itself.
 
 ## Seeing it in Tisty
 
-Your files go inside Tisty when it is built, so you cannot see them in the Tisty you installed.
+Your files go inside Tisty when it is built. So you cannot see them in the Tisty you installed.
 
 - **If you do not program:** say so in the pull request. A maintainer builds it and tells you what they saw.
 - **If you program:** [CONTRIBUTING](https://github.com/rgdevment/Tisty/blob/main/CONTRIBUTING.md#translations) says how to build it and see it.
@@ -148,4 +158,4 @@ The help pages, like this one, and the guide inside the app are in English and S
 
 Ask in an [issue](https://github.com/rgdevment/Tisty/issues), in English or Spanish. Say which language you are translating.
 
-Everyone taking part follows the [Code of Conduct](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md).
+If you take part, you follow the [Code of Conduct](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md).
