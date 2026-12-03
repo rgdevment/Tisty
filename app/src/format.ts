@@ -64,6 +64,9 @@ const SHOWN_UP_TO = 99;
 export const capped = (many: number): string =>
   many > SHOWN_UP_TO ? `+${SHOWN_UP_TO}` : String(many);
 
+export const pill = (many: number): string =>
+  many > SHOWN_UP_TO ? `${SHOWN_UP_TO}+` : String(many);
+
 export const exactly = (many: number): string | undefined =>
   many > SHOWN_UP_TO ? numbered(many) : undefined;
 
@@ -77,6 +80,15 @@ export const todayLong = (now = new Date()): string =>
     day: "numeric",
     month: "long",
   }).format(now);
+
+// «jue 3 dic», «Thu Dec 3»: the short day without the commas Intl puts between its parts.
+export const todayShort = (now = new Date()): string =>
+  new Intl.DateTimeFormat(locale(), { weekday: "short", day: "numeric", month: "short" })
+    .formatToParts(now)
+    .map((part) => (part.type === "literal" ? part.value.replace(/,/g, "") : part.value))
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
 
 const DAYS_IN_A_MONTH = 30;
 const DAYS_IN_A_YEAR = 365;

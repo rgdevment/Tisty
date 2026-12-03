@@ -86,6 +86,12 @@ describe("the New button of the library", () => {
     expect(button.getAttribute("title")).toBe("New document here");
   });
 
+  it("is joined to the chevron with a rounded left side", () => {
+    draw(acts());
+
+    expect(screen.getByRole("button", { name: t("newShort") }).className).toContain("rounded-l-md");
+  });
+
   it("opens the rest of the actions from its chevron, not from New", () => {
     const given = acts();
     const hands = draw(given);

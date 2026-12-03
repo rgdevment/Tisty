@@ -100,6 +100,17 @@ For example, the photo of a receipt or a quote's PDF.
 - If not, the title is the file's name, without its extension.
 - A calendar file you drop there still brings its events in, as [From a calendar](#from-a-calendar) tells.
 
+**From the sidebar too.**
+
+Under **Tasks**, in the sidebar, there is a line: «Type and press Enter».
+
+1. Type the sentence, as in the bar at the top.
+2. The day and time it understood show below, before anything is saved.
+3. Press `Enter`. The task is made.
+
+- `Esc` clears what you typed.
+- The **+ New** button, beside **Tasks**, opens the quick capture.
+
 ## Quick capture from anywhere
 
 1. Press `Ctrl` + `Shift` + `Space`, wherever you are.

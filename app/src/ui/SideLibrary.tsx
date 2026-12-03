@@ -18,6 +18,7 @@ import Glyph from "./Glyph";
 import LibraryGlance from "./LibraryGlance";
 import type { Choice } from "./Menu";
 import { onMac } from "./macKeys";
+import NewButton from "./NewButton";
 import NewHookAsk from "./NewHookAsk";
 import { useFades } from "./room";
 import { Leaning } from "./SideTasks";
@@ -222,15 +223,7 @@ function Wide({
               <Glyph name="filter" className="h-[13px] w-[13px]" />
             </button>
             {acts && (
-              <button
-                type="button"
-                onClick={acts.newDoc}
-                title={acts.newTitle}
-                className="flex h-6 items-center gap-1 rounded-l-md bg-accent-soft pr-1.5 pl-1.5 text-[11.5px] font-semibold text-accent hover:bg-active"
-              >
-                <Glyph name="plus" className="h-[11px] w-[11px]" />
-                {t("newShort")}
-              </button>
+              <NewButton joined label={t("newShort")} title={acts.newTitle} onClick={acts.newDoc} />
             )}
             <button
               type="button"

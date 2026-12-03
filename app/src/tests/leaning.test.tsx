@@ -186,8 +186,9 @@ describe("the sidebar gives its room to tasks or to the library, never losing th
   it("says no more than +99, the whole number on hover", () => {
     bar({ named: "tasks" }, vi.fn(), vi.fn(), vi.fn(), "", { tasks: 1000, overdue: 100, L1: 99 });
     grow();
+    expect(screen.getByText("99+").getAttribute("title")).toBe(numbered(1000));
     expect(screen.getAllByText("+99").map((one) => one.getAttribute("title"))).toEqual(
-      expect.arrayContaining([numbered(1000), "100"]),
+      expect.arrayContaining(["100"]),
     );
     expect(screen.queryByText("1000")).toBeNull();
     expect(screen.getByText("99").getAttribute("title")).toBeNull();
@@ -237,7 +238,7 @@ describe("the sidebar gives its room to tasks or to the library, never losing th
     bar({ named: "tasks" });
     ipc.sent = [];
 
-    fireEvent.click(screen.getByRole("button", { name: t("captureNew") }));
+    fireEvent.click(screen.getByRole("button", { name: t("newTaskShort") }));
 
     expect(ipc.sent).toContain("sow");
   });

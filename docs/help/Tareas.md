@@ -100,6 +100,17 @@ Por ejemplo, la foto de un recibo o el PDF de un presupuesto.
 - Si no, el título es el nombre del archivo, sin su extensión.
 - Un archivo de calendario que sueltas ahí sigue trayendo sus citas, como cuenta [Desde un calendario](#desde-un-calendario).
 
+**También desde la barra lateral.**
+
+Bajo **Tareas**, en la barra lateral, hay una línea: «Escribe y presiona Enter».
+
+1. Escribe la frase, como en la barra de arriba.
+2. Debajo aparece el día y la hora que entendió, antes de guardar nada.
+3. Presiona `Enter`. La tarea se crea.
+
+- `Esc` borra lo escrito.
+- El botón **+ Nueva**, al lado de **Tareas**, abre la captura rápida.
+
 ## Captura rápida desde cualquier parte
 
 1. Presiona `Ctrl` + `Shift` + `Space`, estés donde estés.
