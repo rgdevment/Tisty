@@ -20,7 +20,7 @@ import type { Held, PiecePlace } from "../pieceWindow";
 import { pictured } from "../previews";
 import { plainly } from "../refusal";
 import { type Attaching, attachedAs, pressed } from "./attached";
-import { boxKey, NOTE } from "./diaryPaging";
+import { boxKey, entryBlocks, NOTE, signedEntries } from "./diaryPaging";
 import { glancing } from "./glancing";
 import { letterOf, modKey } from "./macKeys";
 import {
@@ -88,6 +88,7 @@ export type Reaching = {
   readonly onDayKeep?: () => void;
   readonly onDayCancel?: () => void;
   readonly onUnstick?: (at: DayAt, note: number) => void;
+  readonly onStrike?: (at: DayAt, entry: number) => void;
 };
 
 // Each code block on a page written in place says its language, and a press on it offers the others.
@@ -278,6 +279,7 @@ export const worn = (page: Document, live: () => boolean, reach?: Reaching): Wor
     diagramBars(page, { open: Boolean(reach.onDiagram), out: Boolean(reach.onDiagramExport) });
   if (reach?.onPiece) mathBars(page);
   if (reach?.onUnstick) unstickable(page);
+  if (reach?.onStrike) strikable(page);
   if (reach) glancing(page);
   let held: (() => void)[] = [];
   let lent: Lending[] = [];
@@ -347,6 +349,33 @@ const unstickable = (page: Document) => {
   }
 };
 
+// An entry an agent signed can be taken out whole, from the quiet cross beside its signature.
+// Over any of its blocks the cross shows, and over the cross every block it would take is marked.
+const strikable = (page: Document) => {
+  for (const words of page.querySelectorAll(".diary-words")) {
+    for (const entry of signedEntries(words)) {
+      if (entry.querySelector(":scope > .entry-off")) continue;
+      const off = asking(page, "strike", "");
+      off.className = "entry-off";
+      off.setAttribute("aria-label", t("diaryStrike"));
+      off.title = t("diaryStrike");
+      entry.append(off);
+      const blocks = entryBlocks(entry);
+      const mark = (name: string, on: boolean) => {
+        for (const one of blocks) one.classList.toggle(name, on);
+      };
+      for (const one of blocks) {
+        one.addEventListener("mouseenter", () => mark("entry-near", true));
+        one.addEventListener("mouseleave", () => mark("entry-near", false));
+      }
+      for (const kind of ["mouseenter", "focus"])
+        off.addEventListener(kind, () => mark("entry-going", true));
+      for (const kind of ["mouseleave", "blur"])
+        off.addEventListener(kind, () => mark("entry-going", false));
+    }
+  }
+};
+
 export const diagramBars = (page: Document, ways: BarWays = { open: true, out: false }) => {
   for (const figure of page.querySelectorAll<HTMLElement>("figure.diagram[data-at]"))
     diagramBar(figure, ways);
@@ -387,6 +416,7 @@ export const answered = (page: Document, asked: Went, reach: Reaching) => {
   if (asked.kind === "dayKeep") reach.onDayKeep?.();
   if (asked.kind === "dayCancel") reach.onDayCancel?.();
   if (asked.kind === "unstick") reach.onUnstick?.(asked.at, asked.note);
+  if (asked.kind === "strike") reach.onStrike?.(asked.at, asked.entry);
   if (asked.kind === "part")
     reach.onPart?.([charsAt(reach.body, asked.at[0]), charsAt(reach.body, asked.at[1])]);
   if (asked.kind === "web") openLink(asked.href).catch(() => {});

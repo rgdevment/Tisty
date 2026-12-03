@@ -147,3 +147,23 @@ fn a_dashed_word_in_the_frontmatter_does_not_close_it() {
     let text = "---\nname: x\n---not-a-close\n---\n\n# Tisty x\n";
     assert_eq!(body_of(text), Some("# Tisty x\n"));
 }
+
+#[test]
+fn the_daily_skill_keeps_its_limits() {
+    let text = SHIPPED
+        .iter()
+        .find(|(name, _)| skill_of(name) == "tisty-daily")
+        .expect("the daily skill ships")
+        .1;
+    for kept in [
+        "10 lines",
+        "The echo",
+        "The jargon",
+        "The wall",
+        "The wrong day",
+        "Only one part when they ask for one",
+    ] {
+        assert!(text.contains(kept), "{kept}");
+    }
+    assert!(!text.contains("cerrada ["), "a closed task is not linked");
+}

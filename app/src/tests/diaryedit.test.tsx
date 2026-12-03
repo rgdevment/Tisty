@@ -1,5 +1,4 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
 import { t } from "../locales";
@@ -55,22 +54,16 @@ describe("a diary month written as a document", () => {
     expect(await screen.findByText("Lunes 16")).toBeTruthy();
   });
 
-  it("lasts only while it is the visit that asked for it", async () => {
-    const { rerender } = render(shown({ named: "docs", doc: MONTH }));
+  it("shows the days of the month and offers no way to edit it as a document", async () => {
+    render(shown({ named: "docs", doc: MONTH }));
 
-    await userEvent.click(await screen.findByRole("button", { name: t("diaryEditMonth") }));
-
-    expect(await screen.findByTestId("sheet")).toBeTruthy();
-    expect(screen.queryByTestId("days")).toBeNull();
+    expect(await screen.findByTestId("days")).toBeTruthy();
+    expect(screen.queryByTestId("sheet")).toBeNull();
+    expect(screen.queryByRole("button", { name: /editar|edit/i })).toBeNull();
     expect(
       screen.queryByRole("button", { name: t("beside") }),
       "the diary has no side column",
     ).toBeNull();
-
-    rerender(shown({ named: "docs", doc: MONTH }));
-
-    expect(await screen.findByTestId("days")).toBeTruthy();
-    expect(screen.queryByTestId("sheet")).toBeNull();
   });
 });
 

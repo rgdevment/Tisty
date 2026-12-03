@@ -2,6 +2,7 @@ import { act, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "../locales";
 import DiaryView from "../ui/DiaryView";
+import { entryBlocks, signedEntries } from "../ui/diaryPaging";
 import { type Reaching, wired, worn } from "../ui/dressing";
 import { framed } from "../ui/framed";
 
@@ -20,7 +21,8 @@ vi.mock("@tauri-apps/api/core", () => ({
     ipc.calls.push({ cmd, args: args ?? {} });
     if (cmd === "diary_day_words") return Promise.resolve("Lluvia.");
     if (cmd === "diary_rewrite" && ipc.stale) return Promise.reject({ code: "diaryDayChanged" });
-    if (cmd === "diary_rewrite" || cmd === "diary_unstick") return Promise.resolve(TODAY);
+    if (cmd === "diary_rewrite" || cmd === "diary_unstick" || cmd === "diary_strike")
+      return Promise.resolve(TODAY);
     if (cmd === "diary_laid") return Promise.resolve(new ArrayBuffer(0));
     if (cmd === "diary_closed") return Promise.resolve("");
     return Promise.resolve(null);
@@ -69,10 +71,23 @@ const MONTH =
   NOTE("Junto a la caja") +
   "</div></section></div>";
 
+const SIGNED = (at: string, said: string) =>
+  `<p data-at="0-9"><strong>2026-12-02 ${at}</strong> · claude
+${said}</p>`;
+
+const SIGNED_DAY =
+  '<div class="diary-month"><section class="diary-entry" data-day="16" data-nth="0">' +
+  '<div class="diary-words"><p data-at="0-20">Paseo con Rina.</p>' +
+  SIGNED("04:37", "Resumen.") +
+  NOTE("Comprar pan") +
+  SIGNED("21:10", "Otro resumen.") +
+  "</div></section></div>";
+
 const reaching = () => {
   const heard = {
     days: [] as unknown[],
     notes: [] as unknown[],
+    entries: [] as unknown[],
     tasks: [] as string[],
     keeps: 0,
     cancels: 0,
@@ -93,6 +108,7 @@ const reaching = () => {
       heard.cancels += 1;
     },
     onUnstick: (at, note) => heard.notes.push([at, note]),
+    onStrike: (at, entry) => heard.entries.push([at, entry]),
   };
   return { heard, reach };
 };
@@ -202,6 +218,105 @@ describe("a day of the diary on the page", () => {
     expect(heard.days).toEqual([]);
   });
 
+  it("gives a signed paragraph a way off, numbered among the signed ones, and an unsigned one none", () => {
+    const own = page(SIGNED_DAY);
+    const { heard, reach } = reaching();
+    worn(own, () => true, reach);
+    worn(own, () => true, reach);
+    wired(own, () => reach);
+
+    const offs = Array.from(own.querySelectorAll<HTMLElement>(".entry-off"));
+    expect(offs.map((one) => one.getAttribute("aria-label"))).toEqual([
+      t("diaryStrike"),
+      t("diaryStrike"),
+    ]);
+    expect(
+      own.querySelector('p[data-at="0-20"] .entry-off'),
+      "a plain paragraph is words",
+    ).toBeNull();
+    for (const one of offs) click(one);
+
+    expect(heard.entries).toEqual([
+      [{ day: 16, nth: 0 }, 0],
+      [{ day: 16, nth: 0 }, 1],
+    ]);
+    expect(heard.days).toEqual([]);
+  });
+
+  it("numbers entries whose name opens with markdown or extra spaces as the core does", () => {
+    const own = page(
+      '<div class="diary-month"><section class="diary-entry" data-day="16" data-nth="0"><div class="diary-words">' +
+        '<p data-at="0-9"><strong>2026-12-01 10:00</strong> · <em>Claude</em>\nResumen.</p>' +
+        '<p data-at="9-20"><strong>2026-12-01 11:00</strong> ·  Codex\nOtro.</p>' +
+        "</div></section></div>",
+    );
+    const { heard, reach } = reaching();
+    worn(own, () => true, reach);
+    wired(own, () => reach);
+
+    const offs = Array.from(own.querySelectorAll<HTMLElement>(".entry-off"));
+    expect(offs).toHaveLength(2);
+    click(offs[1]);
+
+    expect(heard.entries).toEqual([[{ day: 16, nth: 0 }, 1]]);
+  });
+
+  it("tells the blocks of an entry from its signature to the next signature, note or closed fold", () => {
+    const own = page(
+      '<div class="diary-words">' +
+        '<p id="a"><strong>2026-12-02 04:37</strong> · claude\nResumen.</p>' +
+        '<ul id="l"><li>uno</li></ul>' +
+        NOTE("Comprar pan") +
+        '<p id="b"><strong>2026-12-02 21:10</strong> · codex\nOtro.</p>' +
+        '<p id="c">Sigue.</p>' +
+        '<details class="diary-closed"><summary>1</summary></details>' +
+        "</div>",
+    );
+    const words = own.querySelector(".diary-words") as Element;
+    const [a, b] = signedEntries(words);
+
+    expect(entryBlocks(a).map((one) => one.id)).toEqual(["a", "l"]);
+    expect(entryBlocks(b).map((one) => one.id)).toEqual(["b", "c"]);
+  });
+
+  it("marks every block of an entry as near under the pointer and as going from its cross", () => {
+    const own = page(
+      '<div class="diary-month"><section class="diary-entry" data-day="16" data-nth="0"><div class="diary-words">' +
+        '<p id="a"><strong>2026-12-02 04:37</strong> · claude\nResumen.</p>' +
+        '<ul id="l"><li>uno</li></ul>' +
+        NOTE("Comprar pan") +
+        "</div></section></div>",
+    );
+    const { reach } = reaching();
+    worn(own, () => true, reach);
+    const fire = (on: Element | null, type: string) =>
+      on?.dispatchEvent(new MouseEvent(type, { bubbles: false }));
+    const has = (id: string, name: string) => own.getElementById(id)?.classList.contains(name);
+
+    fire(own.getElementById("l"), "mouseenter");
+    expect([has("a", "entry-near"), has("l", "entry-near")]).toEqual([true, true]);
+    expect(own.querySelector("blockquote")?.classList.contains("entry-near")).toBe(false);
+    fire(own.getElementById("l"), "mouseleave");
+    expect([has("a", "entry-near"), has("l", "entry-near")]).toEqual([false, false]);
+
+    const off = own.querySelector(".entry-off");
+    fire(off, "mouseenter");
+    expect([has("a", "entry-going"), has("l", "entry-going")]).toEqual([true, true]);
+    fire(off, "mouseleave");
+    expect([has("a", "entry-going"), has("l", "entry-going")]).toEqual([false, false]);
+    off?.dispatchEvent(new FocusEvent("focus"));
+    expect(has("l", "entry-going")).toBe(true);
+    off?.dispatchEvent(new FocusEvent("blur"));
+    expect(has("l", "entry-going")).toBe(false);
+  });
+
+  it("offers no way off an entry where the diary cannot be written", () => {
+    const own = page(SIGNED_DAY);
+    worn(own, () => true, { body: "", onDoc: () => {} });
+
+    expect(own.querySelector(".entry-off")).toBeNull();
+  });
+
   it("offers no way off a note where the diary cannot be written", () => {
     const own = page(MONTH);
     worn(own, () => true, { body: "", onDoc: () => {} });
@@ -225,7 +340,6 @@ const view = (writable = true) => {
       onTask={vi.fn()}
       onBefore={() => Promise.resolve()}
       onWritten={onWritten}
-      onEdit={vi.fn()}
       onError={onError}
     />
   );
@@ -245,6 +359,7 @@ type Held = {
   onDayCancel?: () => void;
   onAway?: () => void;
   onUnstick?: (at: { day: number; nth: number }, note: number) => void;
+  onStrike?: (at: { day: number; nth: number }, entry: number) => void;
   onShown: (page: Window | null, body?: string) => void;
 };
 
@@ -380,6 +495,26 @@ describe("a day of the diary written in place", () => {
       file: FILE,
       at: { day: 16, nth: 0 },
       note: 1,
+      shown: "lo que se vio",
+    });
+  });
+
+  it("takes an entry out only once the person says so, naming the index and the page that was shown", async () => {
+    const { onWritten } = view();
+    const { frame } = framedBox();
+    act(() => now().onShown(frame.contentWindow, "lo que se vio"));
+
+    asking.yes = false;
+    await act(async () => now().onStrike?.({ day: 16, nth: 0 }, 1));
+    expect(asked("diary_strike")).toHaveLength(0);
+
+    asking.yes = true;
+    await act(async () => now().onStrike?.({ day: 16, nth: 0 }, 1));
+    await waitFor(() => expect(onWritten).toHaveBeenCalledWith(TODAY));
+    expect(asked("diary_strike")[0]?.args).toEqual({
+      file: FILE,
+      at: { day: 16, nth: 0 },
+      entry: 1,
       shown: "lo que se vio",
     });
   });

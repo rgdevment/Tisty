@@ -8,6 +8,7 @@ import {
   diaryNewest,
   diaryOf,
   diaryRewrite,
+  diaryStrike,
   diaryUnstick,
   type Today,
 } from "../diary";
@@ -29,7 +30,6 @@ interface Props {
   onTask: (id: string) => void;
   onBefore: () => Promise<unknown>;
   onWritten: (today: Today) => void;
-  onEdit: () => void;
   onError: (problem: unknown) => void;
 }
 
@@ -174,12 +174,23 @@ export default function DiaryView(props: Readonly<Props>) {
       })
       .catch(onError);
   };
+  const strike = (day: DayAt, entry: number) => {
+    const seen = shown.current.body;
+    sure(t("diaryStrikeSure"))
+      .then(async (yes) => {
+        if (!yes) return;
+        await props.onBefore().catch(() => {});
+        props.onWritten(await diaryStrike(file, day, entry, seen));
+      })
+      .catch(onError);
+  };
   const ways = writable
     ? {
         onDay: openDay,
         onDayKeep: keepDay,
         onDayCancel: close,
         onUnstick: unstick,
+        onStrike: strike,
         onAway: () => {
           if (opened && !changed()) close();
         },
@@ -194,7 +205,6 @@ export default function DiaryView(props: Readonly<Props>) {
           big={thisMonth && kept ? kept.day : title}
           open={kept ? kept.open : null}
           onTurn={turn}
-          onEdit={paged ? props.onEdit : undefined}
         />
         <DiaryComposer onBefore={props.onBefore} onWritten={props.onWritten} onError={onError} />
       </div>

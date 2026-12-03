@@ -320,6 +320,33 @@ pub fn unsticking(
     })
 }
 
+#[tauri::command(async)]
+pub fn diary_strike(
+    session: tauri::State<'_, Mutex<Session>>,
+    file: String,
+    at: Opened,
+    entry: usize,
+    shown: String,
+) -> Answer<Today> {
+    caught("diary_strike", || {
+        let (mut session, alone) = super::papers::held_alone(&session)?;
+        striking(&mut session, alone, &file, at.into(), entry, &shown)
+    })?
+}
+
+pub fn striking(
+    session: &mut Session,
+    alone: tisty_core::docs::Alone,
+    file: &str,
+    at: DayAt,
+    entry: usize,
+    shown: &str,
+) -> Answer<Today> {
+    day_amended(session, alone, file, |body| {
+        diary_day::struck(body, at, shown, entry)
+    })
+}
+
 fn day_amended(
     session: &mut Session,
     alone: tisty_core::docs::Alone,

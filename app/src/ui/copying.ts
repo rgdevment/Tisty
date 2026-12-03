@@ -80,6 +80,7 @@ const FURNITURE = [
   ".math-bar",
   ".picture-away",
   ".note-off",
+  ".entry-off",
   ".to-part",
 ].join(", ");
 

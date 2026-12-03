@@ -71,3 +71,10 @@ export const diaryUnstick = (
   note: number,
   shown: string,
 ): Promise<Today> => invoke("diary_unstick", { file, at, note, shown });
+
+export const diaryStrike = (
+  file: string,
+  at: DayAt,
+  entry: number,
+  shown: string,
+): Promise<Today> => invoke("diary_strike", { file, at, entry, shown });
