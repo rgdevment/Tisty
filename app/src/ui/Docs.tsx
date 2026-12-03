@@ -1329,13 +1329,21 @@ export default function Docs({
           namesTask={!laidHere && known.find((one) => one.file === open.file)?.namesTask}
           onTask={seeTask}
           onMother={(task) => reshape((now) => withField(now, "with_task", task))}
-          onBack={() => {
-            const file = open.file;
-            docBackToLibrary(file)
-              .then(() => reread(file))
-              .then(() => onKept({ id: file, title: shownTitle }))
-              .catch(onError);
-          }}
+          onBack={
+            // Held by an agent's folder, a closed task's document is not gone and has nothing to give back.
+            (() => {
+              const here = known.find((one) => one.file === open.file);
+              return here?.goneWithTask || here?.withTask?.waits
+                ? () => {
+                    const file = open.file;
+                    docBackToLibrary(file)
+                      .then(() => reread(file))
+                      .then(() => onKept({ id: file, title: shownTitle }))
+                      .catch(onError);
+                  }
+                : undefined;
+            })()
+          }
           onAgree={() => {
             docWithTaskAgreed(open.file)
               .then(() => onKept({ id: open.file, title: shownTitle }))

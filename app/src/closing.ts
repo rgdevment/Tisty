@@ -24,6 +24,14 @@ interface Waiting {
   fail: (problem: unknown) => void;
 }
 
+// One question at a time: a second asked while the first shows waits for its answer.
+let line: Promise<unknown> = Promise.resolve();
+const inTurn = (leaving: Leaving[], one: Asker): Promise<string[] | null> => {
+  const turn = line.then(() => one(leaving));
+  line = turn.catch(() => {});
+  return turn;
+};
+
 const batches: Record<"done" | "dropped", Waiting[]> = { done: [], dropped: [] };
 
 // Closings that arrive in the same turn, as a whole board closing at once, are asked once.
@@ -35,7 +43,12 @@ const asked = async (drop: boolean, waiting: Waiting[]): Promise<void> => {
     });
     // A window without the answer, as a test's stand-in, asks nothing.
     const leaving: Leaving[] = Array.isArray(raw) ? raw : [];
-    const staying = leaving.length && asker ? await asker(leaving) : [];
+    // With no one to ask, nothing is taken from the library.
+    const staying = !leaving.length
+      ? []
+      : asker
+        ? await inTurn(leaving, asker)
+        : leaving.map((doc) => doc.file);
     for (const one of waiting) {
       if (staying === null) one.answer(null);
       else {

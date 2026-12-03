@@ -58,6 +58,37 @@ describe("asking what stays in the library on closing", () => {
     expect(c).toEqual([]);
   });
 
+  it("keeps everything in the library when there is no one to ask", async () => {
+    ipc.leaving = [{ task: "a", file: "d-1", title: "One" }];
+    askWith(null);
+    expect(await stayingFor("a", false)).toEqual(["d-1"]);
+  });
+
+  it("puts a second question after the first instead of over it", async () => {
+    ipc.leaving = [{ task: "a", file: "d-1", title: "One" }];
+    const open: string[] = [];
+    let release = () => {};
+    askWith(async () => {
+      open.push("in");
+      await new Promise<void>((done) => {
+        release = done;
+      });
+      open.push("out");
+      return [];
+    });
+
+    const first = stayingFor("a", false);
+    await vi.waitFor(() => expect(open).toEqual(["in"]));
+    const second = stayingFor("a", true);
+    await new Promise((done) => setTimeout(done, 10));
+    expect(open).toEqual(["in"]);
+    release();
+    await first;
+    await vi.waitFor(() => expect(open).toEqual(["in", "out", "in"]));
+    release();
+    await second;
+  });
+
   it("asks closings and discards apart", async () => {
     await Promise.all([stayingFor("a", false), stayingFor("b", true)]);
     expect(ipc.calls.map((one) => (one.args as { drop: boolean }).drop).sort()).toEqual([

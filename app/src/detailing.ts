@@ -74,8 +74,12 @@ export const detailOf = (one: Task, h: Hands) => ({
   onAddPart: (title: string) => h.act(addPart(one.id, title).then(() => taskOf(one.id))),
   onOpenPart: (id: string) => taskOf(id).then(h.opening, h.fail),
   onCompletePart: (id: string, title: string) => {
-    h.say(fill("saidDone", title));
-    h.act(complete(id).then(() => taskOf(one.id)));
+    h.act(
+      complete(id).then((part) => {
+        if (part.status !== "open") h.say(fill("saidDone", title));
+        return taskOf(one.id);
+      }),
+    );
   },
   onTaskStep: (id: string, step: string, done: boolean) =>
     h.act(taskStepMarked(id, step, done).then(() => taskOf(one.id))),
