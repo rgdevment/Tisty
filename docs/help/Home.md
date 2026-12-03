@@ -10,7 +10,10 @@
 
 ---
 
-This is the help for Tisty: how to use each thing, with examples, whether you work with an AI agent or on your own. What Tisty is and why it exists is on [tisty.app](https://www.tisty.app/); here you go straight to what you want to do.
+Hi. Here you learn to use Tisty, step by step and with examples.
+It works the same whether you work on your own or with an AI agent.
+If you want to know what Tisty is and why it exists, go to [tisty.app](https://www.tisty.app/).
+Here we go straight to what you want to do.
 
 ## Start with what you want to do
 
@@ -42,7 +45,13 @@ This is the help for Tisty: how to use each thing, with examples, whether you wo
 
 ## A task or a document?
 
-**Something you will do is a task. Something you will come back to is a document.** A task ends and stays in the archive, where a search tells you months later how you solved it. A document is read again, corrected and extended for years. And an idea is a thought caught on the fly, which later becomes a task, goes into a document or is set aside. [[The whole idea, with an example|Tasks#a-task-or-a-document]].
+**Something you will do is a task. Something you will come back to is a document.**
+
+- **A task** ends and stays in the archive. Months later, a search tells you how you solved it.
+- **A document** is something you read again, correct and extend for years.
+- **An idea** is a thought you catch on the fly. Later it becomes a task, goes into a document or you set it aside.
+
+[[The whole idea, with an example|Tasks#a-task-or-a-document]].
 
 ## Start here
 
@@ -60,17 +69,27 @@ This is the help for Tisty: how to use each thing, with examples, whether you wo
 
 ## Memory for your AI agent, through MCP
 
-Tisty is not AI and has none inside, and that is not going to change. But it speaks [MCP](https://modelcontextprotocol.io), so the agent you already use — GitHub Copilot, Claude Code, Codex, Cursor, any MCP client — keeps its memory here: it files tasks with steps and a journal, writes documents, and picks up where it left off, on this machine, with no account and nothing over the network.
+Tisty is not AI and has none inside. That is not going to change.
+But it speaks [MCP](https://modelcontextprotocol.io). So the agent you already use keeps its memory here: GitHub Copilot, Claude Code, Codex, Cursor or any MCP client.
+Your agent files tasks with steps and a journal, writes documents and picks up where it left off.
+It all stays on this machine, with no account and nothing over the network.
 
 - [[Agents and MCP|Agents-and-MCP]] — connecting one, letting it in, a day with your agent and what it costs.
-- [[Hooks and skills|Hooks-and-Skills]] — the hooks that help your agent when it starts, when a turn ends, after a push or a merge, and before it leaves something outside, and Tisty's eight skills that teach your agent to save ideas, define projects, turn them into tasks, log bugs, write up reports, tell you what you did today, tidy a document and leave work ready for the next one.
+- [[Hooks and skills|Hooks-and-Skills]] — two things that help your agent.
+  - The hooks help it when it starts, when a turn ends, after a push or a merge, and before it leaves something outside.
+  - Tisty's eight skills teach it to save ideas, define projects, turn them into tasks, log bugs, write up reports, tell you what you did today, tidy a document and leave work ready for the next one.
 - [[What an agent may do|MCP-Permissions]] — the limits, its word on your own tasks, and **To confirm**.
 - [[MCP tools reference|MCP-Tools]] — every tool the server offers.
-- [[Agents: your agents' rules, skills and memory|AGENTS-Folder]] — one folder for the files Claude Code, Codex, Copilot, Gemini and Cursor read. Bring copies them to read and arrange; Sync has Tisty write them, with backups.
+- [[Agents: your agents' rules, skills and memory|AGENTS-Folder]] — one folder for the files Claude Code, Codex, Copilot, Gemini and Cursor read.
+  - **Bring** copies them so you can read and arrange them.
+  - **Sync** has Tisty write them, with backups.
 
 ## Documents
 
-Documents are a Markdown notebook beside the tasks: callouts, tables, diagrams, formulas, widgets, code and pages, all kept as plain `.md` files any other editor reads. How each one is written is in the Tisty Markdown guide; the pages here are about the app.
+Documents are a Markdown notebook beside your tasks.
+They hold callouts, tables, diagrams, formulas, widgets, code and pages.
+It is all kept as plain `.md` files, which any other editor reads.
+How each one is written is in the Tisty Markdown guide. The pages here are about the app.
 
 - [[Documents]] — folders, tags, several languages, attachments, import and export, and reading a Markdown file from outside.
 - [Ideas](Documents#ideas) — ideas of the moment as sticky notes, sorted out later into a task or a document.
@@ -79,24 +98,29 @@ Documents are a Markdown notebook beside the tasks: callouts, tables, diagrams, 
 - [A document's link](Documents#a-documents-link) — reaching it from a chat, your browser or your agent.
 - [[The editor|Markdown-Editor]] — writing where you read, the bar, the `/` menu, tables and shortcuts.
 - [[Pages and PDF|Pages-and-PDF]] — a document in chapters, page breaks, and Tisty's own PDF.
-- [[Diagrams]] — the diagram window: a mind map, a schema, a freeform diagram or a class diagram drawn by hand, and exported as an image.
+- [[Diagrams]] — the diagram window. You draw a mind map, a schema, a freeform diagram or a class diagram by hand, and export it as an image.
 - [[Widgets]] — a fixed view of HTML and CSS inside a document, and opening it apart.
 - [Tisty Markdown guide ↗](https://markdown.tisty.app) — every mark a document can hold, with its examples drawn.
 
 ## Brainsty: everything joined
 
-What you keep was already joined: a document cites another, a task was born in some minutes, a book has pages. Brainsty makes those ties a single gesture to write, shows them as one network and serves them to your agent as an index it walks without reading everything.
+What you keep was already joined. A document cites another, a task was born in some minutes, a book has pages.
+Brainsty helps you with those ties:
+
+- You write them in a single gesture.
+- You see them as one network.
+- They serve your agent as an index it walks without reading everything.
 
 - [[Linking documents|Linking-Documents]]: `[[` to link a document or one of its sections, the preview and **Linked from**.
 - [[Tasks in documents|Tasks-in-Documents]]: citing a task as a live card, creating one with `/` without leaving the document, and **Born in**.
 - [[The Brainsty network|Brainsty-Network]]: everything you keep drawn as a network, from afar and up close, with its search, its filters and the keyboard.
-- [[How an agent works|How-an-Agent-Works]]: a real session, call by call: `workspace_search`, `workspace_read`, a task's state, Tisty's questions and the hooks.
+- [[How an agent works|How-an-Agent-Works]]: a real session, call by call. You see `workspace_search`, `workspace_read`, a task's state, Tisty's questions and the hooks.
 
 ## Your data
 
-- [[Sync and backup|Sync-and-Backup]] — two machines through a folder you already sync, or your Google Drive, OneDrive or WebDAV server directly, with what you keep there encrypted if you want.
+- [[Sync and backup|Sync-and-Backup]] — the same on two machines. You use a folder you already sync, or your Google Drive, OneDrive or WebDAV server directly. If you want, what you keep there is encrypted.
 - [[Privacy]] — what is stored, and the few requests Tisty ever makes.
-- [[Command line|Command-Line]] — retired in 1.31; only what agents use remains: `tisty mcp`, their door, `tisty hook` and `tisty run-hook`, for your own hooks.
+- [[Command line|Command-Line]] — retired in 1.31. Only what agents use remains: `tisty mcp`, their door, and `tisty hook` and `tisty run-hook`, for your own hooks.
 - [[FAQ]]
 
 ## Take part
@@ -105,4 +129,6 @@ What you keep was already joined: a document cites another, a task was born in s
 
 ---
 
-Tisty is free and open source under the AGPL-3.0. The source, the issues and the releases are in the [main repository](https://github.com/rgdevment/Tisty), and its site is [www.tisty.app](https://www.tisty.app/). Everyone taking part — in issues or pull requests — follows the [Code of Conduct](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md).
+Tisty is free and open source, under the AGPL-3.0.
+The source, the issues and the releases are in the [main repository](https://github.com/rgdevment/Tisty). Its site is [www.tisty.app](https://www.tisty.app/).
+If you take part, in issues or pull requests, you follow the [Code of Conduct](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md).

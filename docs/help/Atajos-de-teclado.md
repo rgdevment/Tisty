@@ -1,49 +1,78 @@
 # Atajos de teclado
 
 Toda la ventana funciona con el teclado.
+Aquí están los atajos, agrupados según lo que estás haciendo.
+
+## Capturar desde cualquier parte
+
+Funcionan sin abrir la ventana de Tisty.
+Si otro programa ya usa el atajo de captura, Tisty toma otro y te dice cuál en **Configuración › Tareas y avisos**.
 
 | Atajo | Qué hace |
 | :-- | :-- |
 | `Ctrl` + `Shift` + `Space` | Capturar una tarea desde cualquier parte, sin abrir la ventana |
 | `Enter` (en la captura rápida) | Guardar la tarea |
 | `Ctrl` + `Alt` + `I` (si lo eliges en **Configuración › Tareas y avisos**) | Anotar una idea para [Ideas](Documentos#ideas) desde cualquier parte |
-| `Tab` (en la captura rápida) | Cambiar entre una tarea, una idea para [Ideas](Documentos#ideas) y hoy en el [Diario](Documentos#diario); `Shift` + `Tab` vuelve atrás |
-| `Ctrl`/`⌘` + `Enter` | Sobre la fila de una tarea en la lista, terminarla; escribiendo en un documento o en la página de una tarea, un salto de página |
+| `Tab` (en la captura rápida) | Cambiar entre una tarea, una idea para [Ideas](Documentos#ideas) y hoy en el [Diario](Documentos#diario). `Shift` + `Tab` vuelve atrás |
+
+## Moverte por la ventana
+
+| Atajo | Qué hace |
+| :-- | :-- |
+| `Ctrl`/`⌘` + `P` | Abrir la [paleta](#la-paleta) para saltar a un documento, una tarea o una carpeta |
+| `Ctrl`/`⌘` + `Shift` + `P` | Abrir la [paleta](#la-paleta) en sus acciones |
+| `Ctrl`/`⌘` + `K` (fuera de lo que escribes) | Ir al buscador de arriba de la barra lateral. Si está plegada, primero la despliega |
+| `Ctrl`/`⌘` + `B` (fuera de lo que escribes) | Plegar la barra lateral a sus iconos, o desplegarla. Para cambiar el ancho, arrastra su borde. Si la columna de la derecha no cabe a su lado, la barra lateral se pliega sola a sus iconos. Si la abres a mano, queda abierta hasta que cambias de vista o de tamaño de ventana |
+| `F1` | Abrir la ayuda de Tisty, también sin conexión. En la vista Markdown, sobre una tabla, un enlace u otra marca, abre esa parte de la guía de Markdown |
+| `Enter` · `Esc` (en una pregunta) | Seguir · cancelar |
+| `Esc` | Cerrar lo que esté abierto. Escribiendo un documento, elige el bloque |
+
+## Con `Ctrl`/`⌘` + `Enter`
+
+| Atajo | Qué hace |
+| :-- | :-- |
+| `Ctrl`/`⌘` + `Enter` | Sobre la fila de una tarea en la lista: terminarla. Escribiendo en un documento o en la página de una tarea: un salto de página |
 | `Ctrl`/`⌘` + `Enter` (en el cuadro del Diario) | Guardar lo que escribiste en hoy |
+
+## Escribiendo un documento
+
+| Atajo | Qué hace |
+| :-- | :-- |
 | `/` | Insertar algo dentro de un documento |
 | `Shift` + `Enter` (escribiendo un documento) | Saltar de línea sin empezar un párrafo |
 | `Ctrl`/`⌘` + `/` (escribiendo un documento) | Abrir el menú de bloques donde está el cursor |
-| `Alt` + ↑ ↓ (escribiendo un documento; `Ctrl` + `Alt` en un Mac) | Subir o bajar el bloque o el elemento donde está el cursor; en una tarea, sin salir de su sección |
-| `Esc` · `Shift` + ↑ ↓ (escribiendo un documento) | Elegir el bloque entero, o en una lista el elemento y con otro `Esc` la lista entera · sumar los de al lado |
+| `Alt` + ↑ ↓ (escribiendo un documento; `Ctrl` + `Alt` en un Mac) | Subir o bajar el bloque o el elemento donde está el cursor. En una tarea, no sale de su sección |
+| `Esc` · `Shift` + ↑ ↓ (escribiendo un documento) | `Esc` elige el bloque entero. En una lista elige el elemento, y con otro `Esc` la lista entera · `Shift` + ↑ ↓ suma los de al lado |
 | `Ctrl`/`⌘` + `B` · `I` · `U` (escribiendo un documento) | Negrita · cursiva · subrayado |
 | `Ctrl`/`⌘` + `Shift` + `X` · `Shift` + `C` (escribiendo un documento) | Tachado · código |
 | `Ctrl`/`⌘` + `K` (escribiendo un documento) | Poner un enlace, o cambiar la dirección de uno ya escrito |
-| `Ctrl`/`⌘` + clic en un enlace (escribiendo un documento) | Abrir el enlace; un clic solo pone el cursor en sus palabras |
+| `Ctrl`/`⌘` + clic en un enlace (escribiendo un documento) | Abrir el enlace. Un clic solo pone el cursor en sus palabras |
 | `Ctrl`/`⌘` + `Z` · `Ctrl`/`⌘` + `Shift` + `Z` o `Ctrl`/`⌘` + `Y` (escribiendo un documento) | Deshacer · rehacer |
 | `Ctrl`/`⌘` + `C` · `X` (escribiendo un documento) | Copiar · cortar como Markdown las palabras o los bloques elegidos |
 | `Tab` · `Shift` + `Tab` (escribiendo una lista) | Meter un elemento bajo el de arriba o sacarlo |
 | `Ctrl`/`⌘` + `E` (en un documento) | Cambiar entre Enriquecido y Markdown |
-| `F1` | Abrir la ayuda de Tisty, también sin conexión; en la vista Markdown, sobre una tabla, un enlace u otra marca, abre esa parte de la guía de Markdown |
-| `Ctrl`/`⌘` + `P` | Abrir la [paleta](#la-paleta) para saltar a un documento, una tarea o una carpeta |
-| `Ctrl`/`⌘` + `Shift` + `P` | Abrir la [paleta](#la-paleta) en sus acciones |
-| `Ctrl`/`⌘` + `K` (fuera de lo que escribes) | Ir al buscador de arriba de la barra lateral, desplegándola antes si está plegada |
-| `Ctrl`/`⌘` + `B` (fuera de lo que escribes) | Plegar la barra lateral a sus iconos, o desplegarla; arrastra su borde para cambiar el ancho. Cuando la columna de la derecha no cabe a su lado, la barra lateral se pliega sola a sus iconos; si la abres a mano, queda abierta hasta que cambias de vista o de tamaño de ventana |
-| `Ctrl`/`⌘` + clic · `Shift` + clic · `Shift` + `↑`/`↓` (en la Biblioteca) | Elegir varios documentos. Clic derecho sobre cualquiera de ellos, o la barra de abajo, los mueve, archiva o elimina todos; un clic normal o `Esc` los suelta |
+| `Alt` + flecha (en una tabla: ↑ ↓ con una celda abierta, y las cuatro en la vista Markdown) | Mover la fila o la columna donde está el cursor. En un Mac: `Ctrl` + `Alt` + ↑ ↓ con una celda abierta, y `Ctrl` + `Alt` + ← → en la vista Markdown |
+
+## En la Biblioteca
+
+| Atajo | Qué hace |
+| :-- | :-- |
+| `Ctrl`/`⌘` + clic · `Shift` + clic · `Shift` + `↑`/`↓` (en la Biblioteca) | Elegir varios documentos. Para moverlos, archivarlos o eliminarlos todos, usa el clic derecho sobre cualquiera de ellos o la barra de abajo. Un clic normal o `Esc` los suelta |
 | `↑` `↓` · `Inicio` `Fin` (en la Biblioteca) | Pasar de fila en fila, o ir a la primera o a la última |
-| `Supr` (en la Biblioteca) | Eliminar la fila, o todas las elegidas. Un documento solo se va sin preguntar: **Deshacer** lo trae de vuelta durante 10 segundos, y también `Ctrl`/`⌘` + `Z` fuera de lo que escribes. Varios documentos, o uno con páginas o idiomas, preguntan antes |
-| `Enter` · `Esc` (en una pregunta) | Seguir · cancelar |
+| `Supr` (en la Biblioteca) | Eliminar la fila, o todas las elegidas. Un documento solo se va sin preguntar. Durante 10 segundos lo traes de vuelta con **Deshacer**, o con `Ctrl`/`⌘` + `Z` fuera de lo que escribes. Si son varios documentos, o uno con páginas o idiomas, te pregunta antes |
+| `Ctrl`/`⌘` + `X` · `V` (sobre un documento en la Biblioteca) | Mover un documento entre carpetas |
+| `Alt` + flecha (sobre la fila de una página) | Subir o bajar una página dentro de su documento |
+
+## En la ventana de diagramas
+
+| Atajo | Qué hace |
+| :-- | :-- |
 | `Ctrl`/`⌘` + `S` (en la ventana de diagramas) | Guardar el diagrama en su documento |
 | `Enter` · `Tab` · `Supr` · `F2` (en un mapa mental) | Agregar una hermana, agregar una hija, borrar la idea, renombrarla |
 | `Supr` (en un esquema, un diagrama libre o un diagrama de clases) | Borrar lo elegido |
 | `Ctrl`/`⌘` + `Z` · `Ctrl`/`⌘` + `Shift` + `Z` o `Ctrl`/`⌘` + `Y` (en la ventana de diagramas) | Deshacer y rehacer lo que cambió la ventana |
 | `Ctrl`/`⌘` + `D` (en un diagrama libre) | Duplicar la forma elegida |
 | `Ctrl`/`⌘` + clic · `Shift` + arrastrar (en la ventana de diagramas) | Elegir varias formas, clases o tablas |
-| `Ctrl`/`⌘` + `X` · `V` (sobre un documento en la Biblioteca) | Mover un documento entre carpetas |
-| `Alt` + flecha (sobre la fila de una página) | Subir o bajar una página dentro de su documento |
-| `Alt` + flecha (en una tabla: ↑ ↓ con una celda abierta, y las cuatro en la vista Markdown) | Mover la fila o la columna donde está el cursor; en un Mac, `Ctrl` + `Alt` + ↑ ↓ con una celda abierta y `Ctrl` + `Alt` + ← → en la vista Markdown |
-| `Esc` | Cerrar lo que esté abierto; escribiendo un documento, elegir el bloque |
-
-Si otro programa ya usa el atajo de captura, Tisty toma otro y te dice cuál en **Configuración › Tareas y avisos**.
 
 ## En Configuración
 
@@ -53,15 +82,34 @@ Si otro programa ya usa el atajo de captura, Tisty toma otro y te dice cuál en 
 | `Enter` (en la columna) | Abrir la página marcada |
 | `←` `→` (en las pestañas de **Agentes**) | Cambiar de pestaña |
 | `Inicio` / `Fin` (en la columna o en las pestañas) | Ir a la primera o a la última |
-| `Esc` | Salir de Configuración; en **Buscar un ajuste**, primero borra lo que escribiste |
+| `Esc` | Salir de Configuración. En **Buscar un ajuste**, primero borra lo que escribiste |
 
 Más en [Configuración](Configuración#abrir-la-configuración).
 
 ## La paleta
 
-`Ctrl`/`⌘` + `P` abre un cuadro arriba de la ventana. Escribe parte de un título y salta: primero van los documentos cuyo título coincide, después las carpetas, las tareas, también las del archivo, y los documentos que dicen esas palabras en el texto. Sin escribir nada, muestra los documentos que escribiste hace poco. ↑ ↓ eligen, `Enter` abre y `Esc` cierra.
+La paleta te lleva rápido a lo que buscas.
 
-Si empiezas con `>`, la paleta muestra las acciones de la ventana: ir a una vista, crear un documento o una carpeta, plegar la barra lateral y, con un documento abierto, cambiarlo entre Enriquecido y Markdown o exportarlo. Cada acción muestra su atajo, si lo tiene. `Ctrl`/`⌘` + `Shift` + `P` abre la paleta con el `>` ya puesto.
+**Para saltar a algo**
+1. Presiona `Ctrl`/`⌘` + `P`. Se abre un cuadro arriba de la ventana.
+2. Escribe parte de un título. Sin escribir nada, ves los documentos que escribiste hace poco.
+3. Elige con ↑ ↓ y abre con `Enter`. `Esc` cierra.
+
+Los resultados van en este orden:
+1. Los documentos cuyo título coincide.
+2. Las carpetas.
+3. Las tareas, también las del archivo.
+4. Los documentos que dicen esas palabras en el texto.
+
+**Para hacer algo**
+Si empiezas con `>`, la paleta muestra las acciones de la ventana:
+- Ir a una vista.
+- Crear un documento o una carpeta.
+- Plegar la barra lateral.
+- Con un documento abierto, cambiarlo entre Enriquecido y Markdown, o exportarlo.
+
+Cada acción muestra su atajo, si lo tiene.
+`Ctrl`/`⌘` + `Shift` + `P` abre la paleta con el `>` ya puesto.
 
 ## En el visor liviano
 

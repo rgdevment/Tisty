@@ -1,10 +1,18 @@
 # Lenguaje natural
 
-Escribes una frase; Tisty saca la fecha, deja la frase legible y te muestra lo que entendió **antes** de guardar nada, como etiquetas que corriges con un clic.
+Escribes una tarea como la dirías. Tisty hace el resto:
+1. Saca la fecha de la frase.
+2. Deja la frase legible.
+3. Te muestra lo que entendió **antes** de guardar nada, como etiquetas.
+4. Si algo no está bien, lo corriges con un clic.
 
-Son **reglas que corren en tu equipo**: sin modelo, sin petición y sin nube. Lee español e inglés, según el idioma que elegiste. Lo que no sabe leer lo deja tranquilo en vez de adivinar, y cuando lee algo de lo que no está seguro, le pone la fecha y lo dice en voz alta, para que lo corrijas.
+Son **reglas que corren en tu equipo**: sin modelo, sin petición y sin nube.
+Lee español e inglés, según el idioma que elegiste.
+Lo que no sabe leer lo deja tranquilo, en vez de adivinar.
+Si lee algo de lo que no está seguro, le pone la fecha y te lo dice en voz alta, para que lo corrijas.
 
-Los ejemplos salen de las pruebas del propio parser, que definen exactamente hasta dónde llega. Suponen que hoy es **miércoles 5 de agosto de 2026, 09:00**.
+Los ejemplos salen de las pruebas del propio parser, que definen exactamente hasta dónde llega.
+Suponen que hoy es **miércoles 5 de agosto de 2026, 09:00**.
 
 ![Las tareas de hoy, en el tema oscuro: la barra Agregar una tarea con sus pistas, etiqueta, lista, prioridad, fechas tal como se dicen, cada martes y / para elegir; Vencidas, Por vencer y Atrasadas, cada tarea con su fecha, prioridad, lista y etiquetas; e Instalador: probar la actualización desde la versión anterior abierta al lado de la lista](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/es-tareas-hoy-dark.webp)
 
@@ -64,13 +72,22 @@ Los ejemplos salen de las pruebas del propio parser, que definen exactamente has
 | `llamar a las 9 de la noche` | 21:00 |
 | `llamar a las 12 de la noche` · `reunión a las 12 am` | 00:00 |
 
-Un número suelto solo es hora detrás de «a las»: `subir el volumen a 12` se queda en el título, igual que `actualizar a 10.2 mañana` (10.2 es una versión).
+Un número suelto solo es hora si va detrás de «a las».
+Por eso `subir el volumen a 12` se queda en el título. Igual que `actualizar a 10.2 mañana`: 10.2 es una versión.
 
 ## Fecha o fecha límite
 
-Una **fecha** es cuándo piensas hacerlo. Una **fecha límite** es cuándo deja de ser posible. Tres palabras abren un límite: **antes de**, **hasta** y **vence**.
+- Una **fecha** es cuándo piensas hacerlo.
+- Una **fecha límite** es cuándo deja de ser posible.
 
-Con las dos, la fecha es desde cuándo y el límite hasta cuándo: entre ambas la tarea está **en curso**, y solo **vence** cuando pasa el límite. Una fecha sola que ya pasó deja la tarea **atrasada**, nunca vencida.
+Tres palabras abren un límite: **antes de**, **hasta** y **vence**.
+
+¿Y si pones las dos?
+- La fecha dice desde cuándo, y el límite, hasta cuándo.
+- Entre ambas, la tarea está **en curso**.
+- Solo **vence** cuando pasa el límite.
+
+Una fecha sola que ya pasó deja la tarea **atrasada**, nunca vencida.
 
 | Escribes | Se lee como |
 | :-- | :-- |
@@ -82,7 +99,9 @@ Con las dos, la fecha es desde cuándo y el límite hasta cuándo: entre ambas l
 
 ## Repetir
 
-Nombrar un día fija la serie a ese día; un intervalo cuenta desde la última vez que lo hiciste, que es lo que quiere un hábito.
+Hay dos formas de repetir:
+- **Si nombras un día**, la serie queda fija en ese día.
+- **Si pones un intervalo**, cuenta desde la última vez que lo hiciste. Es lo que quiere un hábito.
 
 | Escribes | Se repite |
 | :-- | :-- |
@@ -97,7 +116,10 @@ Nombrar un día fija la serie a ese día; un intervalo cuenta desde la última v
 | `tomar la pastilla cada día hasta el 30 de septiembre` | a diario, hasta el 30 sep: «hasta» en una serie dice cuándo termina |
 | `tomar las pastillas todos los días a las 10` | a diario a las 10:00 |
 
-Una duración no es una fecha: en `tomar las pastillas todos los dias por 30 dias` se lee la frecuencia y «por 30 días» se queda escrito. `contrato de 6 meses` o `curso de 3 meses con Ana` no se tocan. Y `escribir en el diario` o `comprar el diario del domingo` no repiten nada.
+Una duración no es una fecha:
+- En `tomar las pastillas todos los dias por 30 dias` se lee la frecuencia, y «por 30 días» se queda escrito.
+- `contrato de 6 meses` o `curso de 3 meses con Ana` no se tocan.
+- `escribir en el diario` o `comprar el diario del domingo` no repiten nada.
 
 ## Marcadores
 
@@ -117,11 +139,11 @@ Todas las formas que acepta:
 | Delegar | `!delegar`, `!delega` | `!delegate` |
 | Prescindible | `!prescindible`, `!descartable` | `!minor`, `!wont` |
 
-`!1` y `!urgente` no ponen nada: los cuadrantes no son una escala, y «urgente» sirve para dos de ellos.
+`!1` y `!urgente` no ponen nada. Los cuadrantes no son una escala, y «urgente» sirve para dos de ellos.
 
 ## Cuándo deja las palabras tranquilas
 
-El parser se cuida de no comerse tu título:
+Tisty se cuida de no comerse tu título. Lo que explica la columna «Por qué» se queda en tu título:
 
 | Escribes | Por qué |
 | :-- | :-- |
@@ -135,14 +157,15 @@ El parser se cuida de no comerse tu título:
 
 ### Escápalo con comillas
 
-Encierra la frase entera entre comillas y no se interpreta nada:
+Si no quieres que Tisty lea una frase, enciérrala entera entre comillas. Así no se interpreta nada:
 
 ```text
 "reunión el lunes"
 ```
 
-También sirve para un trozo: en `llamar sobre "el informe de mañana" el viernes`, solo se lee el viernes.
+También sirve para un trozo. En `llamar sobre "el informe de mañana" el viernes`, solo se lee el viernes.
 
 ## En inglés
 
-Las mismas reglas, en inglés: `tomorrow at 10`, `on friday`, `the day after tomorrow`, `in 3 days`, `by friday`, `every tuesday`, `every monday at 9`, `every 3 days`, `daily`. Las prioridades en inglés están en la tabla de [Marcadores](#marcadores).
+Son las mismas reglas, en inglés: `tomorrow at 10`, `on friday`, `the day after tomorrow`, `in 3 days`, `by friday`, `every tuesday`, `every monday at 9`, `every 3 days`, `daily`.
+Las prioridades en inglés están en la tabla de [Marcadores](#marcadores).
