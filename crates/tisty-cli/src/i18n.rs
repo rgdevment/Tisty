@@ -1,20 +1,4 @@
-use std::collections::BTreeMap;
-use std::sync::OnceLock;
-
-use serde::Deserialize;
-
-const LOCALES: &[(&str, &str)] = &[
-    ("en", include_str!("../locales/en.toml")),
-    ("es", include_str!("../locales/es.toml")),
-];
-
-const FALLBACK: &str = "en";
-
-#[derive(Debug, Deserialize)]
-struct Catalog {
-    #[serde(flatten)]
-    messages: BTreeMap<String, String>,
-}
+use tisty_core::i18n::{FALLBACK, languages};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Lang(&'static str);
@@ -37,42 +21,23 @@ impl Lang {
     }
 
     pub fn from_code(code: &str) -> Self {
-        let code = code.to_lowercase();
-        let tag = code.split(['_', '-', '.']).next().unwrap_or_default();
-        Self(
-            LOCALES
-                .iter()
-                .find(|(name, _)| *name == tag)
-                .map_or(FALLBACK, |(name, _)| name),
-        )
+        Self(tisty_core::i18n::lang_of(code))
     }
 
     pub fn known(code: &str) -> Option<Self> {
-        let code = code.to_lowercase();
-        let tag = code.split(['_', '-', '.']).next().unwrap_or_default();
-        LOCALES
-            .iter()
-            .find(|(name, _)| *name == tag)
-            .map(|(name, _)| Self(name))
+        tisty_core::i18n::known(code).map(Self)
     }
 
     pub fn every() -> impl Iterator<Item = Self> {
-        LOCALES.iter().map(|(name, _)| Self(name))
+        languages().map(Self)
     }
 
     pub fn get(self, key: &str) -> &'static str {
-        catalog(self.0)
-            .and_then(|c| c.messages.get(key))
-            .or_else(|| catalog(FALLBACK).and_then(|c| c.messages.get(key)))
-            .map_or("⟨?⟩", |s| s.as_str())
+        tisty_core::i18n::found(self.0, &format!("cli.{key}")).unwrap_or("⟨?⟩")
     }
 
     pub fn fill(self, key: &str, args: &[(&str, &str)]) -> String {
-        let mut out = self.get(key).to_string();
-        for (name, value) in args {
-            out = out.replace(&format!("{{{name}}}"), value);
-        }
-        out
+        tisty_core::i18n::filled(self.get(key), args)
     }
 }
 
@@ -101,18 +66,6 @@ fn preferred_languages() -> Vec<String> {
 #[cfg(not(any(windows, target_os = "macos")))]
 fn preferred_languages() -> Vec<String> {
     Vec::new()
-}
-
-fn catalog(code: &str) -> Option<&'static Catalog> {
-    static LOADED: OnceLock<BTreeMap<&'static str, Catalog>> = OnceLock::new();
-    LOADED
-        .get_or_init(|| {
-            LOCALES
-                .iter()
-                .filter_map(|(name, raw)| toml::from_str(raw).ok().map(|c| (*name, c)))
-                .collect()
-        })
-        .get(code)
 }
 
 #[cfg(test)]

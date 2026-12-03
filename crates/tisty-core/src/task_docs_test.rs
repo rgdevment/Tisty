@@ -932,3 +932,49 @@ fn what_an_agent_sees_leaves_out_a_page_hung_under_a_hidden_task_s_page() {
     );
     assert!(!state.docs.contains_key(&page.id));
 }
+
+fn page_for(routine: bool, lang: &str) -> &'static str {
+    let mut task = crate::model::Task::new(Ulid::generate(), "x", "a0");
+    if routine {
+        task.after = Some(Ulid::generate());
+    }
+    super::template(&task, Some(lang))
+}
+
+#[test]
+fn a_task_opens_on_the_same_page_in_english_as_before_the_texts_moved_to_files() {
+    assert_eq!(
+        page_for(false, "en"),
+        "## Description\n<!-- What has to happen, and why? A line or two is enough. -->\n\n## Done when\n<!-- How you will know it is finished. -->\n\n## Steps\n<!-- - [ ] The first step -->\n\n## Notes\n<!-- What you find out along the way. -->\n\n## When it closes\n<!-- What worked? What would you do differently next time? -->\n"
+    );
+}
+
+#[test]
+fn a_task_opens_on_the_same_page_in_spanish_as_before_the_texts_moved_to_files() {
+    assert_eq!(
+        page_for(false, "es"),
+        "## Descripción\n<!-- ¿Qué hay que lograr y por qué? Una o dos líneas bastan. -->\n\n## Para estar lista\n<!-- Cómo vas a saber que está hecha. -->\n\n## Pasos\n<!-- - [ ] El primer paso -->\n\n## Notas\n<!-- Lo que vayas averiguando mientras la haces. -->\n\n## Al cerrarla\n<!-- ¿Qué funcionó? ¿Qué harías distinto la próxima vez? -->\n"
+    );
+}
+
+#[test]
+fn a_routine_opens_on_the_same_page_in_english_as_before_the_texts_moved_to_files() {
+    assert_eq!(
+        page_for(true, "en"),
+        "## What for\n<!-- Why this comes back, in a line. -->\n\n## Every round\n<!-- - [ ] What to do each round -->\n\n## This time\n<!-- Anything different this round? -->\n"
+    );
+}
+
+#[test]
+fn a_routine_opens_on_the_same_page_in_spanish_as_before_the_texts_moved_to_files() {
+    assert_eq!(
+        page_for(true, "es"),
+        "## Para qué\n<!-- Por qué vuelve, en una línea. -->\n\n## Cada vuelta\n<!-- - [ ] Lo que hay que hacer cada vez -->\n\n## Esta vez\n<!-- ¿Algo distinto en esta vuelta? -->\n"
+    );
+}
+
+#[test]
+fn a_language_with_no_page_opens_on_the_english_one() {
+    assert_eq!(page_for(false, "fr"), page_for(false, "en"));
+    assert_eq!(page_for(true, "pt-BR"), page_for(true, "en"));
+}

@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use tisty_core::model::{LogEntry, LogId, StepCount, Task, TaskId};
-use tisty_core::task_state::{STATE, STATE_AT_MOST, Since};
+use tisty_core::task_state::{STATE_AT_MOST, Since};
 use tisty_core::{Op, Paths, State};
 
 use super::asked::{strings, text};
@@ -24,13 +24,13 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let (held, _) = opened(paths)?;
     let (id, task) = reaching(&held, &said)?;
     let title = task.title.clone();
-    let (spanish, page) = writable(paths, &held, task, &words)?;
+    let (lang, page) = writable(paths, &held, task, &words)?;
     let named_steps = text(args, "step").is_some() || !strings(args, "steps")?.is_empty();
     let ticked = match named_steps {
         true => Some(super::chores::tick(paths, args)?),
         false => None,
     };
-    let named = match written(paths, id, &words, spanish, page) {
+    let named = match written(paths, id, &words, lang, page) {
         Ok(named) => named,
         Err(why) => {
             return Err(Refused::Tool(match ticked {
@@ -68,8 +68,8 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     })
 }
 
-fn heading(spanish: bool) -> &'static str {
-    STATE[usize::from(spanish)].trim_start_matches("## ")
+fn heading(lang: &str) -> &'static str {
+    tisty_core::i18n::t(lang, tisty_core::task_state::HEADING)
 }
 
 fn stated_too(mut answer: Value, said: &str) -> Value {
@@ -89,7 +89,7 @@ fn writable(
     state: &State,
     task: &Task,
     words: &str,
-) -> Result<(bool, Option<String>), Refused> {
+) -> Result<(&'static str, Option<String>), Refused> {
     let title = &task.title;
     if let Some(refusal) = already_said_done(task, "leaving its state") {
         return Err(refusal);
@@ -143,21 +143,21 @@ fn writable(
         .as_ref()
         .and_then(|(_, body)| tisty_core::task_state::heading_in(body));
     let file = body.map(|(file, _)| file);
-    if let Some(named) = named {
-        return Ok((named == heading(true), file));
+    if let Some(lang) =
+        named.and_then(|one| tisty_core::i18n::lang_saying(tisty_core::task_state::HEADING, one))
+    {
+        return Ok((lang, file));
     }
     let config = tisty_core::Config::load_or_init(paths).map_err(hitch)?;
-    let spanish = tisty_core::model::spoken(config.locale.as_deref())
-        .to_lowercase()
-        .starts_with("es");
-    Ok((spanish, file))
+    let lang = tisty_core::i18n::lang_of(&tisty_core::model::spoken(config.locale.as_deref()));
+    Ok((lang, file))
 }
 
 fn written(
     paths: &Paths,
     id: TaskId,
     words: &str,
-    spanish: bool,
+    lang: &str,
     page: Option<String>,
 ) -> Result<&'static str, String> {
     let (_, mut store) = opened(paths).map_err(|_| "the store could not be opened".to_string())?;
@@ -173,7 +173,7 @@ fn written(
         if written_over {
             return None;
         }
-        let now = tisty_core::task_state::stated(was, &signed, spanish);
+        let now = tisty_core::task_state::stated(was, &signed, lang);
         sides = Some((was.to_string(), now.clone()));
         Some(now)
     })
@@ -186,7 +186,7 @@ fn written(
     let Some((before, after)) = sides else {
         return Err("the task has no page to write on".into());
     };
-    let named = tisty_core::task_state::heading_in(&after).unwrap_or(heading(spanish));
+    let named = tisty_core::task_state::heading_in(&after).unwrap_or(heading(lang));
     let mut ops: Vec<Op> = tisty_core::paged::paged(id, &before, &after)
         .into_iter()
         .filter(

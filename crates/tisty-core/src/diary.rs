@@ -1,9 +1,11 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::LazyLock;
 
 use jiff::civil::Date;
 
 use crate::event::{DeviceId, DocAdd, Said};
+use crate::i18n;
 use crate::model::{DocId, Kept, Task};
 use crate::{Op, Result, State};
 
@@ -12,71 +14,62 @@ pub const SINCE: &str = "1.48.0";
 
 pub struct Words {
     pub diary: &'static str,
+    pub book_title: &'static str,
+    pub day_title: &'static str,
     pub months: [&'static str; 12],
     pub weekdays: [&'static str; 7],
 }
 
-pub static ENGLISH: Words = Words {
-    diary: "Diary",
-    months: [
-        "January",
-        "February",
-        "March",
-        "April",
-        "May",
-        "June",
-        "July",
-        "August",
-        "September",
-        "October",
-        "November",
-        "December",
-    ],
-    weekdays: [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday",
-    ],
-};
+const MONTHS: [&str; 12] = [
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+];
 
-pub static SPANISH: Words = Words {
-    diary: "Diario",
-    months: [
-        "Enero",
-        "Febrero",
-        "Marzo",
-        "Abril",
-        "Mayo",
-        "Junio",
-        "Julio",
-        "Agosto",
-        "Septiembre",
-        "Octubre",
-        "Noviembre",
-        "Diciembre",
-    ],
-    weekdays: [
-        "Lunes",
-        "Martes",
-        "Miércoles",
-        "Jueves",
-        "Viernes",
-        "Sábado",
-        "Domingo",
-    ],
-};
+const WEEKDAYS: [&str; 7] = [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+];
 
-static SPOKEN: [&Words; 2] = [&ENGLISH, &SPANISH];
+impl Words {
+    fn in_language(lang: &str) -> Self {
+        Self {
+            diary: i18n::t(lang, "core.diary.title"),
+            book_title: i18n::t(lang, "core.diary.bookTitle"),
+            day_title: i18n::t(lang, "core.diary.dayTitle"),
+            months: MONTHS.map(|one| i18n::t(lang, &format!("core.diary.months.{one}"))),
+            weekdays: WEEKDAYS.map(|one| i18n::t(lang, &format!("core.diary.weekdays.{one}"))),
+        }
+    }
+}
+
+static SPOKEN: LazyLock<BTreeMap<&'static str, Words>> = LazyLock::new(|| {
+    i18n::languages()
+        .map(|lang| (lang, Words::in_language(lang)))
+        .collect()
+});
+
+pub static ENGLISH: LazyLock<&'static Words> = LazyLock::new(|| words_for("en"));
+pub static SPANISH: LazyLock<&'static Words> = LazyLock::new(|| words_for("es"));
 
 pub fn words_for(locale: &str) -> &'static Words {
-    match locale.trim().to_lowercase().starts_with("es") {
-        true => &SPANISH,
-        false => &ENGLISH,
-    }
+    let lang = i18n::lang_of(locale);
+    static UNSPOKEN: LazyLock<Words> = LazyLock::new(|| Words::in_language(i18n::FALLBACK));
+    SPOKEN.get(lang).unwrap_or(&UNSPOKEN)
 }
 
 pub fn book(year: i16, words: &Words) -> String {
@@ -93,7 +86,13 @@ fn month_index(month: i8) -> usize {
 
 pub fn day_title(date: Date, words: &Words) -> String {
     let weekday = usize::from(date.weekday().to_monday_zero_offset().unsigned_abs());
-    format!("{} {}", words.weekdays[weekday], date.day())
+    i18n::filled(
+        words.day_title,
+        &[
+            ("weekday", words.weekdays[weekday]),
+            ("day", &date.day().to_string()),
+        ],
+    )
 }
 
 // Titles are read in every language Tisty speaks, so a switch of language never starts a second month.
@@ -107,7 +106,7 @@ pub fn year_named(title: &str) -> Option<i16> {
 pub fn month_named(title: &str) -> Option<i8> {
     let lower = title.to_lowercase();
     let said: Vec<&str> = lower.split(|one: char| !one.is_alphabetic()).collect();
-    SPOKEN.iter().find_map(|words| {
+    SPOKEN.values().find_map(|words| {
         let at = words
             .months
             .iter()

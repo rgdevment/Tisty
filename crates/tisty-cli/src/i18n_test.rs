@@ -1,56 +1,6 @@
 use super::*;
 
 #[test]
-fn every_locale_parses() {
-    for (name, _) in LOCALES {
-        assert!(catalog(name).is_some(), "{name} failed to parse");
-    }
-}
-
-#[test]
-fn every_locale_defines_the_same_keys() {
-    let reference = catalog(FALLBACK).unwrap();
-
-    for (name, _) in LOCALES {
-        let c = catalog(name).unwrap();
-        for key in reference.messages.keys() {
-            assert!(c.messages.contains_key(key), "{name} is missing «{key}»");
-        }
-        for key in c.messages.keys() {
-            assert!(
-                reference.messages.contains_key(key),
-                "{name} defines «{key}», which {FALLBACK} does not"
-            );
-        }
-    }
-}
-
-#[test]
-fn placeholders_match_the_reference() {
-    let reference = catalog(FALLBACK).unwrap();
-
-    for (name, _) in LOCALES {
-        let c = catalog(name).unwrap();
-        for (key, text) in &reference.messages {
-            let expected = placeholders(text);
-            let actual = placeholders(&c.messages[key]);
-            assert_eq!(expected, actual, "{name}: «{key}» has wrong placeholders");
-        }
-    }
-}
-
-fn placeholders(text: &str) -> Vec<String> {
-    let mut found: Vec<String> = text
-        .split('{')
-        .skip(1)
-        .filter_map(|s| s.split('}').next())
-        .map(str::to_string)
-        .collect();
-    found.sort();
-    found
-}
-
-#[test]
 fn english_is_the_fallback() {
     assert_eq!(Lang::choose(None, None).0, "en");
     assert_eq!(Lang::choose(None, Some("fr_FR.UTF-8")).0, "en");

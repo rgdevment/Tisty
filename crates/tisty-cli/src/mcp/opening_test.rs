@@ -390,11 +390,11 @@ fn this_session_the_project_the_old_state_and_the_git_line_are_told_together() {
         Some(tisty_core::task_state::stated(
             body,
             "Export built; upload is next.",
-            false,
+            "en",
         ))
     })
     .unwrap();
-    let after = tisty_core::task_state::stated(&before, "Export built; upload is next.", false);
+    let after = tisty_core::task_state::stated(&before, "Export built; upload is next.", "en");
     store
         .append_batch(tisty_core::paged::paged(task_id(1), &before, &after))
         .unwrap();

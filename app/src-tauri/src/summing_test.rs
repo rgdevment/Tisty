@@ -16,7 +16,7 @@ fn home() -> (tempfile::TempDir, Paths) {
 
 fn page(said: &str) -> String {
     let body = "---\ntask: x\n---\n\n## Pasos\n\n- [ ] Firmar\n\n## Notas\n";
-    tisty_core::task_state::stated(body, said, true)
+    tisty_core::task_state::stated(body, said, "es")
 }
 
 fn kept(

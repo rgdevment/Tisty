@@ -185,7 +185,7 @@ written once with the crates that carry it.
 | `w3c-keyname` | 2.2.8 | MIT |
 | `zustand` | 5.1.0 | MIT |
 
-## In the core (355 crates)
+## In the core (359 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -270,6 +270,7 @@ written once with the crates that carry it.
 | `fax` | 0.2.7 | MIT |
 | `fdeflate` | 0.3.7 | MIT OR Apache-2.0 |
 | `filetime` | 0.2.30 | MIT/Apache-2.0 |
+| `fixed_decimal` | 0.7.3 | Unicode-3.0 |
 | `flate2` | 1.1.11 | MIT OR Apache-2.0 |
 | `fnv` | 1.0.7 | Apache-2.0 / MIT |
 | `foldhash` | 0.2.0 | Zlib |
@@ -310,8 +311,12 @@ written once with the crates that carry it.
 | `hyper-util` | 0.1.21 | MIT |
 | `icu_collections` | 2.4.0 | Unicode-3.0 |
 | `icu_locale_core` | 2.4.0 | Unicode-3.0 |
+| `icu_locale_fallback` | 2.4.0 | Unicode-3.0 |
+| `icu_locale_fallback_data` | 2.4.0 | Unicode-3.0 |
 | `icu_normalizer` | 2.4.0 | Unicode-3.0 |
 | `icu_normalizer_data` | 2.4.0 | Unicode-3.0 |
+| `icu_plurals` | 2.4.0 | Unicode-3.0 |
+| `icu_plurals_data` | 2.4.0 | Unicode-3.0 |
 | `icu_properties` | 2.4.0 | Unicode-3.0 |
 | `icu_properties_data` | 2.4.0 | Unicode-3.0 |
 | `icu_provider` | 2.4.0 | Unicode-3.0 |
@@ -521,7 +526,6 @@ written once with the crates that carry it.
 | `windows-registry` | 0.6.1 | MIT OR Apache-2.0 |
 | `windows-result` | 0.4.1 | MIT OR Apache-2.0 |
 | `windows-strings` | 0.5.1 | MIT OR Apache-2.0 |
-| `windows-sys` | 0.52.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.59.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.61.2 | MIT OR Apache-2.0 |
 | `windows-targets` | 0.52.6 | MIT OR Apache-2.0 |

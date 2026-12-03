@@ -1,13 +1,19 @@
 pub use tisty_markdown::ASSISTANT_NOTES;
 
+const HEADING: &str = "core.taskPage.assistantNotes";
+
+pub fn headings() -> &'static [&'static str] {
+    crate::i18n::headings(HEADING)
+}
+
 // An assistant's words go under their own heading, so they never mix with what the person wrote.
-pub fn noted(body: &str, note: &str, spanish: bool) -> String {
+pub fn noted(body: &str, note: &str, lang: &str) -> String {
     let line = if body.contains("\r\n") { "\r\n" } else { "\n" };
     let note = kept_inside(note.trim());
     let note = note.as_str();
-    let Some((_, words)) = crate::closing::held(body, &ASSISTANT_NOTES) else {
+    let Some((_, words)) = crate::closing::held(body, headings()) else {
         let kept = body.trim_end_matches(['\n', '\r']);
-        let heading = ASSISTANT_NOTES[usize::from(spanish)];
+        let heading = crate::i18n::heading(lang, HEADING);
         let gap = if kept.is_empty() {
             String::new()
         } else {
@@ -29,9 +35,9 @@ pub fn signed_by(who: &str, at: &jiff::ZonedDateTime, words: &str) -> String {
     )
 }
 
-pub fn rewritten(body: &str, note: &str, spanish: bool) -> String {
-    let Some((_, words)) = crate::closing::held(body, &ASSISTANT_NOTES) else {
-        return noted(body, note, spanish);
+pub fn rewritten(body: &str, note: &str, lang: &str) -> String {
+    let Some((_, words)) = crate::closing::held(body, headings()) else {
+        return noted(body, note, lang);
     };
     let line = if body.contains("\r\n") { "\r\n" } else { "\n" };
     let note = kept_inside(note.trim()).replace('\n', line);
@@ -42,12 +48,12 @@ pub fn rewritten(body: &str, note: &str, spanish: bool) -> String {
 }
 
 pub fn section(body: &str) -> Option<&str> {
-    crate::closing::held(body, &ASSISTANT_NOTES).map(|(_, words)| &body[words])
+    crate::closing::held(body, headings()).map(|(_, words)| &body[words])
 }
 
 // What came after the digest stays where it is, so ticks and notes since are never undone with it.
 pub fn swapped(body: &str, heading: &str, put: &str) -> Option<String> {
-    let (_, span) = crate::closing::held(body, &ASSISTANT_NOTES)?;
+    let (_, span) = crate::closing::held(body, headings())?;
     let words = &body[span.clone()];
     let opened = words.trim_start();
     let lead = &words[..words.len() - opened.len()];
@@ -121,7 +127,7 @@ pub fn kept_by_assistants(was: Option<&str>, now: &str, left: Option<&str>) -> S
 }
 
 pub fn outside(body: &str) -> String {
-    match crate::closing::held(body, &ASSISTANT_NOTES) {
+    match crate::closing::held(body, headings()) {
         Some((head, words)) => format!("{}{}", &body[..head.start], &body[words.end..]),
         None => body.to_string(),
     }

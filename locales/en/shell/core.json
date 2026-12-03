@@ -1,0 +1,70 @@
+{
+  "diary": {
+    "title": "Diary",
+    "months": {
+      "january": "January",
+      "february": "February",
+      "march": "March",
+      "april": "April",
+      "may": "May",
+      "june": "June",
+      "july": "July",
+      "august": "August",
+      "september": "September",
+      "october": "October",
+      "november": "November",
+      "december": "December"
+    },
+    "weekdays": {
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday"
+    },
+    "bookTitle": "{{title}} {{year}}",
+    "dayTitle": "{{weekday}} {{day}}"
+  },
+  "lists": {
+    "work": "Work",
+    "personal": "Personal",
+    "family": "Family",
+    "money": "Money",
+    "health": "Health",
+    "learning": "Learning"
+  },
+  "leftBehind": {
+    "stopped": "The computer \"{{name}}\" stopped syncing Tisty in this folder on {{date}}.",
+    "nowAt": "Its tasks and documents are now {{where}}.",
+    "stale": "What stayed here is no longer kept up to date from that computer.",
+    "back": "To come back: open Tisty on that computer, go to Settings › Sync and choose this folder.",
+    "inCloud": "in Tisty's space in {{service}}{{whose}}",
+    "inFolder": "in another folder ({{folder}})",
+    "alone": "only on that computer",
+    "whose": " ({{email}})"
+  },
+  "taskPage": {
+    "description": "Description",
+    "descriptionHint": "What has to happen, and why? A line or two is enough.",
+    "doneWhen": "Done when",
+    "doneWhenHint": "How you will know it is finished.",
+    "steps": "Steps",
+    "stepsHint": "- [ ] The first step",
+    "notes": "Notes",
+    "notesHint": "What you find out along the way.",
+    "whenItCloses": "When it closes",
+    "whenItClosesHint": "What worked? What would you do differently next time?",
+    "state": "State",
+    "assistantNotes": "Assistant notes"
+  },
+  "routinePage": {
+    "whatFor": "What for",
+    "whatForHint": "Why this comes back, in a line.",
+    "everyRound": "Every round",
+    "everyRoundHint": "- [ ] What to do each round",
+    "thisTime": "This time",
+    "thisTimeHint": "Anything different this round?"
+  }
+}

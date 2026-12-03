@@ -11,7 +11,7 @@ const PAGE: &str = "---\ntask: x\n---\n\n## Descripción\n\nMover pagos.\n\n## P
 
 #[test]
 fn a_first_state_goes_between_the_steps_and_the_notes() {
-    let page = stated(PAGE, "**hoy** · Claude\nFalta subir.", true);
+    let page = stated(PAGE, "**hoy** · Claude\nFalta subir.", "es");
     assert!(
         page.contains("- [ ] Firmar\n\n## Estado\n\n**hoy** · Claude\nFalta subir.\n\n## Notas\n"),
         "{page}"
@@ -21,8 +21,8 @@ fn a_first_state_goes_between_the_steps_and_the_notes() {
 
 #[test]
 fn a_new_state_replaces_the_last_whole_and_leaves_the_rest_as_it_was() {
-    let once = stated(PAGE, "Uno.\nDos.", true);
-    let twice = stated(&once, "Tres.", true);
+    let once = stated(PAGE, "Uno.\nDos.", "es");
+    let twice = stated(&once, "Tres.", "es");
     assert_eq!(
         twice,
         PAGE.replace("## Notas", "## Estado\n\nTres.\n\n## Notas")
@@ -31,20 +31,20 @@ fn a_new_state_replaces_the_last_whole_and_leaves_the_rest_as_it_was() {
 
 #[test]
 fn without_notes_it_goes_before_the_assistants_or_at_the_end() {
-    let page = stated("## Steps\n\n## Assistant notes\n\nOld.\n", "Now.", false);
+    let page = stated("## Steps\n\n## Assistant notes\n\nOld.\n", "Now.", "en");
     assert_eq!(
         page,
         "## Steps\n\n## State\n\nNow.\n\n## Assistant notes\n\nOld.\n"
     );
     assert_eq!(
-        stated("## Steps\n", "Now.", false),
+        stated("## Steps\n", "Now.", "en"),
         "## Steps\n\n## State\n\nNow.\n"
     );
 }
 
 #[test]
 fn a_box_or_a_heading_in_a_state_never_becomes_a_step_or_a_section() {
-    let page = stated(PAGE, "## Hecho\n- [x] Firmar\n```\nabierto", true);
+    let page = stated(PAGE, "## Hecho\n- [x] Firmar\n```\nabierto", "es");
     let state = said(&page).unwrap();
     assert!(
         state.starts_with("### Hecho\n- \\[x] Firmar\n```\nabierto\n```"),
@@ -55,15 +55,15 @@ fn a_box_or_a_heading_in_a_state_never_becomes_a_step_or_a_section() {
 
 #[test]
 fn a_first_state_speaks_the_page_s_language_before_the_settings() {
-    assert!(stated(PAGE, "Uno.", false).contains("## Estado\n"));
+    assert!(stated(PAGE, "Uno.", "en").contains("## Estado\n"));
     let english = "## Steps\n\n## Notes\n";
-    assert!(stated(english, "One.", true).contains("## State\n"));
-    assert!(stated("## Mine\n", "Uno.", true).contains("## Estado\n"));
+    assert!(stated(english, "One.", "es").contains("## State\n"));
+    assert!(stated("## Mine\n", "Uno.", "es").contains("## Estado\n"));
 }
 
 #[test]
 fn a_page_in_windows_lines_keeps_them() {
-    let page = stated("## Steps\r\n\r\n## Notes\r\n", "One.\r\nTwo.", false);
+    let page = stated("## Steps\r\n\r\n## Notes\r\n", "One.\r\nTwo.", "en");
     assert_eq!(
         page,
         "## Steps\r\n\r\n## State\r\n\r\nOne.\r\nTwo.\r\n\r\n## Notes\r\n"
@@ -74,7 +74,7 @@ fn a_page_in_windows_lines_keeps_them() {
 fn both_languages_name_the_section() {
     assert!(named("Estado") && named("State"));
     assert!(!named("Estados") && !named("Notas"));
-    assert_eq!(heading_in(&stated(PAGE, "Uno.", true)), Some("Estado"));
+    assert_eq!(heading_in(&stated(PAGE, "Uno.", "es")), Some("Estado"));
     assert_eq!(heading_in("## Estados\n\nUno.\n"), None);
     assert_eq!(heading_in("## State\n\nOne.\n"), Some("State"));
 }
@@ -314,7 +314,7 @@ fn kept(body: &str, shut: bool) -> (tempfile::TempDir, Paths, State, Task) {
 }
 
 fn page_saying(state: &str) -> String {
-    stated(PAGE, state, true)
+    stated(PAGE, state, "es")
 }
 
 #[test]
