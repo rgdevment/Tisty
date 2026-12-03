@@ -57,6 +57,7 @@ export default function Board() {
     standings,
     paces,
     heldUp,
+    taskMenu,
   } = useDesk();
   const confirming = found === null && chosen.named === "tasks" && chosen.slice === "said";
   const view = JSON.stringify(seen);
@@ -136,6 +137,7 @@ export default function Board() {
                 }
           }
           onError={(e) => setError(saidPlainly(e))}
+          onMenu={taskMenu}
           onFold={chosen.named === "archive" ? (id, away) => act(fold(id, away)) : undefined}
           confirming={confirming}
           onConfirm={

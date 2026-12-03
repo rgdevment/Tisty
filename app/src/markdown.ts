@@ -14,6 +14,9 @@ export const docLink = (id: string, title: string): string =>
 
 export const docCard = (id: string, title: string): string => `!${docLink(id, title)}`;
 
+export const taskLink = (id: string, title: string): string =>
+  `[${title.replace(/([[\]\\])/g, "\\$1")}](${TASK}${id})`;
+
 export const docAimed = (target: string): { file: string; heading?: string } | null => {
   if (!target.startsWith(DOC)) return null;
   const [file, heading] = target.slice(DOC.length).split("#");

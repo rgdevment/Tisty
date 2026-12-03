@@ -21,6 +21,7 @@ import { agentNamed, agentTag } from "../who";
 import AgentWord from "./AgentWord";
 import Grouping from "./Axis";
 import { modKey, onMac } from "./macKeys";
+import { asksForMenu, menuAt } from "./menuKeys";
 import PaceBar, { PaceTally, paceSaid } from "./PaceBar";
 import Signature from "./Signature";
 import { Lozenge, Pip, saidWhen, spokenLabel } from "./Spoke";
@@ -55,6 +56,7 @@ interface Props {
   onFold?: (id: string, away: boolean) => void;
   onConfirm?: (task: Task) => void;
   onKeepOpen?: (task: Task) => void;
+  onMenu?: (task: Task, at: { x: number; y: number }) => void;
   onConfirmAll?: (tasks: Task[]) => void;
   confirming?: boolean;
   above?: React.ReactNode;
@@ -92,6 +94,7 @@ export default function TaskList({
   onFold,
   onConfirm,
   onKeepOpen,
+  onMenu,
   onConfirmAll,
   confirming,
   above,
@@ -239,7 +242,18 @@ export default function TaskList({
     next.focus();
   };
 
+  const menued = (event: React.MouseEvent, task: Task) => {
+    if (!onMenu) return;
+    event.preventDefault();
+    onMenu(task, { x: event.clientX, y: event.clientY });
+  };
+
   const typed = (event: React.KeyboardEvent, task: Task, at: string) => {
+    if (onMenu && asksForMenu(event)) {
+      event.preventDefault();
+      onMenu(task, menuAt(event));
+      return;
+    }
     if (modKey(event) && event.key === "Enter") {
       event.preventDefault();
       if (owned && ownerOf(task) === "agent") {
@@ -297,6 +311,7 @@ export default function TaskList({
           aria-label={spokenLabel(task)}
           onFocus={() => setReached(at)}
           onKeyDown={(event) => typed(event, task, at)}
+          onContextMenu={(event) => menued(event, task)}
           onClick={() => onSelect(task.id, task)}
           className={`group grid cursor-pointer grid-cols-[14px_minmax(0,1fr)_auto_auto] items-baseline gap-2.5 rounded-md px-2.5 py-1 outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent ${
             selected === task.id ? "bg-active" : ""
@@ -367,6 +382,7 @@ export default function TaskList({
           }
           onFocus={() => setReached(at)}
           onKeyDown={(event) => typed(event, task, at)}
+          onContextMenu={(event) => menued(event, task)}
           onClick={() => onSelect(task.id, task)}
           className={`group grid cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent ${columns} items-start gap-2.5 rounded-[10px] px-2.5 py-2 hover:bg-hover ${
             selected === task.id ? "bg-active" : ""
