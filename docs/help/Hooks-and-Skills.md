@@ -215,6 +215,18 @@ OpenCode's file is Tisty's alone. If one of that name is already there and Tisty
 
 There is no need to restart the agent: it picks up the hooks in its next session.
 
+### More than one Copilot folder
+
+Copilot reads its hooks from `COPILOT_HOME`, which is `~/.copilot` by default. If you use another one, such as `~/.copilot-work` for your work account, Tisty looks after it too:
+
+1. Tisty finds it on its own when it sits in your user folder, its name starts with `.copilot-` and it already holds Copilot's files (`config.json`, `mcp-config.json` or `session-state`). It also takes the one in `COPILOT_HOME`, if you opened Tisty with that variable.
+2. In **Settings › Agents › Connected** it shows up with a row of its own, «GitHub Copilot CLI · ~/.copilot-work». There you connect it and its hooks are written to `~/.copilot-work/hooks/tisty.json`.
+3. Each folder has its own yes.
+
+**If the folder or its `hooks/` lead somewhere else through a link**, Tisty does not write there. If the link leads to the hooks in `~/.copilot`, the row tells you it already gets Tisty's.
+
+The same goes inside each running WSL distro.
+
 ### They stay up to date
 
 Each time it opens with the door open, Tisty checks the hooks it wrote in your agents.
@@ -342,6 +354,7 @@ Worth knowing:
 | **Devin Desktop** | its `config.json` | |
 
 - OpenCode runs only Tisty's hooks. Yours are not offered there.
+- Copilot in another folder, such as `~/.copilot-work`, shows up as one more agent, «GitHub Copilot CLI · ~/.copilot-work», and its yes is apart from the one for `~/.copilot`.
 - In Factory Droid, a hook of yours is held back for the same reasons as Tisty's, which [Cases worth knowing](#cases-worth-knowing) tells. **Verify** tells you what to move.
 
 ### What it gets and what it gives back

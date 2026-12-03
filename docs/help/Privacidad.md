@@ -415,6 +415,7 @@ Para eso Tisty lee archivos de ajustes de tus agentes, en este equipo y sin envi
   - el archivo donde se conecta, como `~/.claude.json`, `~/.codex/config.toml`, `~/.copilot/mcp-config.json` o `~/.cursor/mcp.json`;
   - en los agentes que tienen hooks, el archivo donde están: `~/.claude/settings.json`, `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `~/.gemini/config/hooks.json`, `~/.gemini/settings.json`, `~/.copilot/hooks/tisty.json`, `~/.qwen/settings.json`, `~/.factory/hooks.json`, el `config.json` de Devin Desktop y `~/.config/opencode/plugins/tisty.js`;
   - en Factory Droid, también `~/.factory/settings.json` y el archivo viejo `~/.factory/hooks/hooks.json`, para saber si sus hooks dejarían sin efecto los tuyos.
+  - para encontrar otras carpetas de Copilot, como `~/.copilot-work`, la lista de nombres de tu carpeta de usuario, y los mismos dos archivos dentro de cada una.
 
   Busca solo su propia entrada y sus propios hooks, y mira si el programa que nombran existe y es este Tisty. **No escribe nada en ellos hasta que haces clic.**
 

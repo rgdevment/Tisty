@@ -415,6 +415,7 @@ For that Tisty reads settings files of your agents, on this computer and sending
   - the file where it connects, such as `~/.claude.json`, `~/.codex/config.toml`, `~/.copilot/mcp-config.json` or `~/.cursor/mcp.json`;
   - in the agents that have hooks, the file that holds them: `~/.claude/settings.json`, `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `~/.gemini/config/hooks.json`, `~/.gemini/settings.json`, `~/.copilot/hooks/tisty.json`, `~/.qwen/settings.json`, `~/.factory/hooks.json`, Devin Desktop's `config.json` and `~/.config/opencode/plugins/tisty.js`;
   - for Factory Droid, also `~/.factory/settings.json` and the old `~/.factory/hooks/hooks.json`, to tell whether its hooks would leave yours without effect.
+  - to find other Copilot folders, such as `~/.copilot-work`, the list of names in your user folder, and the same two files inside each one.
 
   It looks only for its own entry and its own hooks, and at whether the program they name is there and is this Tisty. **It writes nothing in them until you click.**
 
