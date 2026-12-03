@@ -89,7 +89,8 @@ fn a_body_held_by_a_machine_later_removed_is_asked_about_at_once() {
             Move::Bring,
             Answer::Waits,
             false,
-            1_000
+            1_000,
+            false
         ),
         None
     );
@@ -100,7 +101,8 @@ fn a_body_held_by_a_machine_later_removed_is_asked_about_at_once() {
             Move::Bring,
             Answer::No,
             false,
-            1_000 + hour
+            1_000 + hour,
+            false
         ),
         None,
         "removing the machine hid the document for another hour"
@@ -120,7 +122,8 @@ fn a_locked_body_is_timed_while_it_is_put_to_the_person() {
             Move::Bring,
             Answer::No,
             true,
-            1_000
+            1_000,
+            false
         ),
         None
     );
@@ -131,7 +134,8 @@ fn a_locked_body_is_timed_while_it_is_put_to_the_person() {
             Move::Bring,
             Answer::No,
             false,
-            1_000 + hour
+            1_000 + hour,
+            false
         ),
         None,
         "unlocking it hid the document for another hour"
@@ -150,7 +154,8 @@ fn only_the_first_sight_of_a_waiting_body_is_told() {
             Move::Bring,
             Answer::No,
             false,
-            1_000
+            1_000,
+            false
         ),
         Some(true)
     );
@@ -161,7 +166,8 @@ fn only_the_first_sight_of_a_waiting_body_is_told() {
             Move::Bring,
             Answer::No,
             false,
-            1_060
+            1_060,
+            false
         ),
         Some(false)
     );
@@ -172,7 +178,8 @@ fn only_the_first_sight_of_a_waiting_body_is_told() {
             Move::TheyDecide,
             Answer::No,
             false,
-            1_000
+            1_000,
+            false
         ),
         None
     );
@@ -258,4 +265,100 @@ fn a_body_that_turned_into_a_link_is_left_astray_instead_of_stopping_the_round()
 
     assert_eq!(got, None);
     assert_eq!(done.astray, vec!["dev_a-0001".to_string()]);
+}
+
+#[test]
+fn a_known_body_in_a_round_that_took_in_history_waits_another_hour() {
+    use tisty_core::docs::Move;
+    let mut awaited = Awaited::default();
+    let hour = crate::awaited::LANDING;
+    let first = landing(
+        &mut awaited,
+        "doc-0001",
+        Move::Bring,
+        Answer::No,
+        false,
+        1_000,
+        false,
+    );
+    assert_eq!(first, Some(true));
+
+    let flowing = landing(
+        &mut awaited,
+        "doc-0001",
+        Move::Bring,
+        Answer::No,
+        false,
+        1_000 + hour - 10,
+        true,
+    );
+    let still = landing(
+        &mut awaited,
+        "doc-0001",
+        Move::Bring,
+        Answer::No,
+        false,
+        1_000 + hour + 100,
+        false,
+    );
+
+    assert_eq!(flowing, Some(false));
+    assert_eq!(still, Some(false), "the hour was not started again");
+}
+
+#[test]
+fn a_round_that_took_in_nothing_never_extends_the_wait() {
+    use tisty_core::docs::Move;
+    let mut awaited = Awaited::default();
+    let hour = crate::awaited::LANDING;
+    landing(
+        &mut awaited,
+        "doc-0001",
+        Move::Bring,
+        Answer::No,
+        false,
+        1_000,
+        false,
+    );
+
+    let after = landing(
+        &mut awaited,
+        "doc-0001",
+        Move::Bring,
+        Answer::No,
+        false,
+        1_000 + hour,
+        false,
+    );
+
+    assert_eq!(after, None);
+}
+
+#[test]
+fn the_first_sight_of_a_body_in_a_flowing_round_does_not_extend_the_wait() {
+    use tisty_core::docs::Move;
+    let mut awaited = Awaited::default();
+    let hour = crate::awaited::LANDING;
+
+    let first = landing(
+        &mut awaited,
+        "doc-0001",
+        Move::Bring,
+        Answer::No,
+        false,
+        1_000,
+        true,
+    );
+    let after = landing(
+        &mut awaited,
+        "doc-0001",
+        Move::Bring,
+        Answer::No,
+        false,
+        1_000 + hour,
+        false,
+    );
+
+    assert_eq!(first, Some(true));
+    assert_eq!(after, None);
 }

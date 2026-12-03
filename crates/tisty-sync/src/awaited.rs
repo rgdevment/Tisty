@@ -5,11 +5,15 @@ use tisty_core::witness::{self, Fact, channel};
 
 pub(crate) const LANDING: u64 = 60 * 60;
 const REMEMBERED: u64 = 24 * 60 * 60;
+/// However long the signed log keeps arriving, a body waits no longer than this from its first sight.
+pub(crate) const AT_MOST: u64 = 24 * 60 * 60;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Seen {
     first: u64,
     last: u64,
+    /// When the hour last started: its first sight, or the last round the signed log was still arriving.
+    armed: u64,
 }
 
 /// When this machine first and last saw each document's body with no history answering for it.
@@ -28,9 +32,11 @@ fn ledger(data: &Path) -> PathBuf {
 fn seen(line: &str) -> Option<(String, Seen)> {
     let mut parts = line.split_whitespace();
     let id = parts.next()?.to_string();
-    let first = parts.next()?.parse().ok()?;
+    let first: u64 = parts.next()?.parse().ok()?;
     let last = parts.next().and_then(|at| at.parse().ok()).unwrap_or(first);
-    Some((id, Seen { first, last }))
+    let armed: u64 = parts.next().and_then(|at| at.parse().ok()).unwrap_or(first);
+    let armed = armed.max(first);
+    Some((id, Seen { first, last, armed }))
 }
 
 impl Awaited {
@@ -63,7 +69,7 @@ impl Awaited {
                 let said: String = self
                     .since
                     .iter()
-                    .map(|(id, at)| format!("{id} {} {}\n", at.first, at.last))
+                    .map(|(id, at)| format!("{id} {} {} {}\n", at.first, at.last, at.armed))
                     .collect();
                 tisty_core::store::write_atomic(&ledger(data), said.as_bytes())
                     .map_err(|e| std::io::Error::other(e.to_string()))
@@ -88,10 +94,19 @@ impl Awaited {
         let at = self.since.entry(id.to_string()).or_insert(Seen {
             first: now,
             last: now,
+            armed: now,
         });
         at.first = at.first.min(now);
+        at.armed = at.armed.min(now).max(at.first);
         at.last = now;
-        now - at.first < LANDING
+        now - at.armed < LANDING && now - at.first < AT_MOST
+    }
+
+    // Only a round that took in signed history starts the hour again: writing the folder alone never does.
+    pub(crate) fn rearm(&mut self, id: &str, now: u64) {
+        if let Some(at) = self.since.get_mut(id) {
+            at.armed = at.armed.max(now.min(at.first.saturating_add(AT_MOST)));
+        }
     }
 
     pub(crate) fn arrived(&mut self, ids: &[String]) {
