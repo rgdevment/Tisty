@@ -53,16 +53,15 @@
 12 crates/tisty-sync/src/lib_test.rs
 2 crates/tisty-sync/src/papers_test.rs
 # Code: each comes down to nothing as its capability moves behind platform::Current.
-17 app/src-tauri/src/command.rs
+1 app/src-tauri/src/command.rs
 20 app/src-tauri/src/desktop.rs
 1 app/src-tauri/src/leaving.rs
 5 app/src-tauri/src/lib.rs
-5 app/src-tauri/src/pathing.rs
+1 app/src-tauri/src/pathing.rs
 3 app/src-tauri/src/platform/mod.rs
 1 app/src-tauri/src/quick_keys.rs
 2 app/src-tauri/src/reaching.rs
 3 app/src-tauri/src/report.rs
-2 app/src-tauri/src/session/brain.rs
 1 app/src-tauri/src/shop.rs
 29 app/src-tauri/src/tray.rs
 1 app/src-tauri/src/viewing.rs
