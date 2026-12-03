@@ -16,6 +16,7 @@ export type Named =
   | "archive"
   | "keeping"
   | "weekly"
+  | "pickup"
   | "help"
   | "brainsty";
 
@@ -157,6 +158,7 @@ export function accepts(chosen: Chosen): boolean {
   if (chosen.named === "quadrants") return false;
   if (chosen.named === "keeping") return false;
   if (chosen.named === "weekly") return false;
+  if (chosen.named === "pickup") return false;
   if (chosen.named === "help") return false;
   if (chosen.named === "brainsty") return false;
 

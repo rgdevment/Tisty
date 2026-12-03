@@ -68,6 +68,7 @@ const SUGGESTED: Record<string, Twice[]> = {
   ],
   tasks: [twice("helpSlugTasks"), twice("helpSlugNatural"), twice("helpSlugSpread")],
   archive: [twice("helpSlugArchive")],
+  pickup: [twice("helpSlugAgents"), twice("helpSlugSync")],
 };
 
 export const cameFrom = (chosen: Chosen): string =>

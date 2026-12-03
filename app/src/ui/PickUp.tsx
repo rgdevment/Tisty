@@ -1,10 +1,10 @@
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chosenPlace } from "../carrying";
-import { type Carried, type Carrying, copied, syncState, watchedAgents } from "../core";
+import { type Carried, type Carrying, copied, syncState, taskOf, watchedAgents } from "../core";
 import { useDesk } from "../desk";
 import { stamped } from "../format";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import { saidPlainly } from "../refusal";
 import {
   commandsOf,
@@ -12,9 +12,8 @@ import {
   gitSaid,
   type HandLine,
   handOverRecord,
-  hiddenUntil,
-  hide,
   howFar,
+  newest,
   type Plan,
   plan,
   type Reach,
@@ -23,10 +22,10 @@ import {
   relayCard,
   relayCopy,
   relayHandLines,
-  shown,
   whoSaid,
 } from "../relaying";
 import { landedOn } from "../settingsRows";
+import { RELAY_HEARD } from "./pickingUp";
 
 const COPIED_SHOWN = 1_500;
 const BUSY_AGAIN = 2_000;
@@ -39,13 +38,14 @@ const COMMANDS =
 
 type Handing = "idle" | "running" | "done" | "failed";
 
+const CHIP = "inline-block rounded-md border border-line px-2 text-[11.5px] whitespace-nowrap";
+
 const BUTTON =
   "rounded-md border border-line px-2.5 py-0.5 text-[12.5px] text-soft hover:border-accent hover:text-accent";
 
-export default function RelayCard() {
-  const { carries, setChosen, setError, setSelected } = useDesk();
-  const [rows, setRows] = useState<RelayRow[]>([]);
-  const [hidden, setHidden] = useState(hiddenUntil);
+export default function PickUp() {
+  const { carries, opening, setChosen, setError } = useDesk();
+  const [rows, setRows] = useState<RelayRow[] | null>(null);
   const [carrying, setCarrying] = useState<Carrying | null>(null);
   const [agents, setAgents] = useState<Reach | null>(null);
   const [went, setWent] = useState(() => {
@@ -83,13 +83,13 @@ export default function RelayCard() {
 
   useEffect(() => {
     look();
-    const heard = ["stirred", "carried", "brought", "relayed"].map((name) => listen(name, look));
+    const heard = RELAY_HEARD.map((name) => listen(name, look));
     return () => {
       for (const one of heard) void one.then((stop) => stop());
     };
   }, [look]);
 
-  const elsewhere = fromElsewhere(rows);
+  const elsewhere = fromElsewhere(rows ?? []);
   useEffect(() => {
     if (!elsewhere) return;
     watchedAgents()
@@ -105,7 +105,13 @@ export default function RelayCard() {
     } catch {}
   }, [told]);
 
-  if (!shown(rows, hidden)) return null;
+  const open = (task: string) =>
+    taskOf(task)
+      .then(opening)
+      .catch((problem) => {
+        setError(saidPlainly(problem));
+        look();
+      });
 
   const copy = (task: string) =>
     relayCopy(task)
@@ -154,17 +160,47 @@ export default function RelayCard() {
 
   const syncing = carrying !== null && chosenPlace(carrying) !== undefined;
 
+  const at = rows ? newest(rows) : undefined;
+
   return (
-    <section
-      aria-labelledby="relay-title"
-      className="mx-4 mb-3 flex flex-col gap-2 rounded-[10px] border border-line bg-sheet px-3 py-2.5"
-    >
-      <header className="flex items-start gap-2">
-        <span className="min-w-0 flex-1">
-          <h2 id="relay-title" className="text-[13px] font-semibold">
-            {t("relayTitle")}
-          </h2>
-          <span className="text-[11.5px] leading-relaxed text-soft">{t("relayWhy")}</span>
+    <main className="scroller min-w-0 flex-1 px-7 pt-5 pb-8">
+      <h1 className="text-[21px] font-semibold">{t("pickup")}</h1>
+      <p className="mt-1 text-[12.5px] text-faint">{t("pickupLead")}</p>
+
+      <section className="mt-3 flex flex-col gap-2 rounded-[10px] border border-line bg-sheet px-3.5 py-3 text-[12.5px] text-soft">
+        <p className="max-w-[64ch]">
+          <b className="text-ink">{t("pickupWhatIs")}</b> {t("pickupWhat")}
+        </p>
+        <p className="max-w-[64ch]">
+          <b className="text-ink">{t("pickupWhenIs")}</b> {t("pickupWhen")}
+        </p>
+        <dl className="grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1.5">
+          <dt>
+            <span className={`${CHIP} border-accent bg-accent font-semibold text-bg`}>
+              {t("relayHand")}
+            </span>
+          </dt>
+          <dd>{t("pickupHandDoes")}</dd>
+          <dt>
+            <span className={CHIP}>{t("relayCopy")}</span>
+          </dt>
+          <dd>{t("pickupCopyDoes")}</dd>
+          <dt>
+            <span className={CHIP}>{t("relayConnect")}</span>
+          </dt>
+          <dd>{t("pickupConnectDoes")}</dd>
+          <dt>
+            <span className="text-[11.5px] whitespace-nowrap text-accent">
+              {t("relaySetUpSync")}
+            </span>
+          </dt>
+          <dd>{t("pickupSyncDoes")}</dd>
+        </dl>
+      </section>
+
+      <div className="mt-3.5 flex items-center gap-2">
+        <span className="mr-auto text-[12.5px] text-faint">
+          {rows && at ? perCount("pickupCount", rows.length, { when: stamped(at) }) : null}
         </span>
         <button
           type="button"
@@ -175,27 +211,23 @@ export default function RelayCard() {
         >
           {handing === "running" ? t("relayHanding") : t("relayHand")}
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            hide(rows);
-            setHidden(hiddenUntil());
-          }}
-          className="px-1.5 py-1 text-[12.5px] text-faint hover:text-ink"
-        >
-          {t("relayHide")}
-        </button>
-      </header>
+      </div>
 
-      <ul className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
-        {rows.map((row) => {
+      {rows && rows.length === 0 ? (
+        <p className="mt-3 border-t border-hair pt-3 text-[12.5px] text-faint">
+          {t("pickupEmpty")}
+        </p>
+      ) : null}
+
+      <ul className="mt-1.5 flex flex-col">
+        {(rows ?? []).map((row) => {
           const far = howFar(row);
           return (
-            <li key={row.task} className="flex items-start gap-2 border-t border-hair pt-2">
+            <li key={row.task} className="flex items-start gap-2 border-t border-hair py-2">
               <span className="min-w-0 flex-1">
                 <button
                   type="button"
-                  onClick={() => setSelected(row.task)}
+                  onClick={() => void open(row.task)}
                   className="text-left text-[13px] font-medium text-ink hover:underline"
                 >
                   {row.title}
@@ -283,7 +315,7 @@ export default function RelayCard() {
           </>
         ) : null}
       </footer>
-    </section>
+    </main>
   );
 }
 

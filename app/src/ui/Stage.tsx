@@ -27,6 +27,7 @@ import HiddenFolders from "./HiddenFolders";
 import Keeping from "./Keeping";
 import Lists from "./Lists";
 import Matrix from "./Matrix";
+import PickUp from "./PickUp";
 import Review from "./Review";
 import Spread from "./Spread";
 import { PageHead } from "./Zone";
@@ -247,6 +248,8 @@ export default function Stage() {
     </div>
   ) : chosen.named === "weekly" && !sheet ? (
     <Review />
+  ) : chosen.named === "pickup" && !sheet ? (
+    <PickUp />
   ) : chosen.named === "keeping" ? (
     <Keeping
       greeted={greeted}

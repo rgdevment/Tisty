@@ -79,6 +79,8 @@ export const relayLeaveOut = (rule: string): Promise<Relaying> =>
 export const relayLetIn = (rule: string): Promise<Relaying> => invoke("relay_let_in", { rule });
 export const relayWipeAll = (): Promise<Relaying> => invoke("relay_wipe_all");
 
+const SEEN = "tisty.relaySeen";
+/// 1.52's «Hide» mark; it stands for «seen» once, then goes.
 const HIDDEN = "tisty.relayHidden";
 
 export const newest = (rows: RelayRow[]): string | undefined =>
@@ -87,26 +89,31 @@ export const newest = (rows: RelayRow[]): string | undefined =>
     undefined,
   );
 
-export const hiddenUntil = (): string | null => {
+/// When the newest row was last seen in Pick up; the rail's number counts what came after it.
+export const seenUntil = (): string | null => {
   try {
-    return localStorage.getItem(HIDDEN);
+    const seen = localStorage.getItem(SEEN);
+    const hidden = localStorage.getItem(HIDDEN);
+    if (hidden === null) return seen;
+    localStorage.removeItem(HIDDEN);
+    if (seen !== null) return seen;
+    localStorage.setItem(SEEN, hidden);
+    return hidden;
   } catch {
     return null;
   }
 };
 
-export const hide = (rows: RelayRow[]): void => {
+export const markSeen = (rows: RelayRow[]): void => {
   const at = newest(rows);
   if (at === undefined) return;
   try {
-    localStorage.setItem(HIDDEN, at);
+    localStorage.setItem(SEEN, at);
   } catch {}
 };
 
-export const shown = (rows: RelayRow[], hidden: string | null): boolean => {
-  const at = newest(rows);
-  return at !== undefined && (hidden === null || Date.parse(at) > Date.parse(hidden));
-};
+export const unseen = (rows: RelayRow[], seen: string | null): number =>
+  seen === null ? rows.length : rows.filter((one) => Date.parse(one.at) > Date.parse(seen)).length;
 
 export const placeSaid = (place: RelayPlace): string =>
   place.kind === "here"

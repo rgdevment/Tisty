@@ -52,7 +52,7 @@ Las [versiones anteriores](Documentos#versiones-anteriores) de un documento no v
 Mientras Tisty está abierto, aunque esté en la bandeja, lo que un agente escribe en Tisty se sincroniza en pocos segundos. No espera la siguiente ronda.
 
 - Si Tisty no está abierto, no viaja nada.
-- Antes de dejar un equipo a mitad de una tarea, presiona **Pasar el relevo** en la tarjeta **Continúa aquí** de **Hoy**. Sincroniza al momento y te avisa cuando termina. Más en [Cambiar de agente a mitad de la tarea](Agentes-y-MCP#cambiar-de-agente-a-mitad-de-la-tarea).
+- Antes de dejar un equipo a mitad de una tarea, presiona **Dejar listo para otro equipo** en **Retomar**, el reloj de arena en la fila de vistas de la barra lateral. Sincroniza al momento y te avisa cuando termina. Más en [Cambiar de agente a mitad de la tarea](Agentes-y-MCP#cambiar-de-agente-a-mitad-de-la-tarea).
 - El código que no hayas commiteado y subido se queda en ese equipo.
 
 ## Adjuntos grandes

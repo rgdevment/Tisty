@@ -104,7 +104,13 @@ describe("what the help offers for where you were", () => {
   });
 
   it("points only at pages and sections the help really has, in both languages", () => {
-    for (const from of [...TABS.map((tab) => `keeping:${tab}`), "docs", "tasks", "archive"]) {
+    for (const from of [
+      ...TABS.map((tab) => `keeping:${tab}`),
+      "docs",
+      "tasks",
+      "archive",
+      "pickup",
+    ]) {
       for (const tongue of ["en", "es"]) {
         adopt(tongue);
         for (const one of suggestedFor(from)) {
@@ -135,6 +141,16 @@ describe("what the help offers for where you were", () => {
         );
       }
     }
+  });
+
+  it("suggests the agents and the sync articles from Pick up", () => {
+    adopt("en");
+    expect(suggestedFor("pickup").map((one) => one.slug)).toEqual([
+      "agents-and-mcp",
+      "sync-and-backup",
+    ]);
+    expect(suggestedFor("pickup")).not.toEqual(suggestedFor("tasks"));
+    expect(cameFrom({ named: "pickup" })).toBe("pickup");
   });
 
   it("falls back to the tasks when the screen has nothing of its own", () => {

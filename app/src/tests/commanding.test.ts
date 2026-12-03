@@ -40,7 +40,7 @@ describe("the window's own actions", () => {
     const all = actions(acting());
 
     expect(all.length).toBeGreaterThanOrEqual(18);
-    expect(all.length).toBeLessThanOrEqual(24);
+    expect(all.length).toBeLessThanOrEqual(25);
     expect(new Set(all.map((one) => one.key)).size).toBe(all.length);
   });
 
@@ -60,11 +60,13 @@ describe("the window's own actions", () => {
     named(all, "Upcoming").onPick();
     named(all, "Ideas").onPick();
     named(all, "Weekly review").onPick();
+    named(all, "Pick up").onPick();
 
     expect(a.choose).toHaveBeenCalledWith({ named: "quadrants" });
     expect(a.choose).toHaveBeenCalledWith({ named: "tasks", slice: "upcoming" });
     expect(a.choose).toHaveBeenCalledWith({ named: "docs", doc: "board-file" });
     expect(a.choose).toHaveBeenCalledWith({ named: "weekly" });
+    expect(a.choose).toHaveBeenCalledWith({ named: "pickup" });
   });
 
   it("make things with the same hands as the library's menu", () => {

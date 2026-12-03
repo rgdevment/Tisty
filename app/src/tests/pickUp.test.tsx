@@ -2,9 +2,9 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Carrying, Wired } from "../core";
-import { adopt } from "../locales";
+import { adopt, t } from "../locales";
 import type { RelayRow } from "../relaying";
-import RelayCard from "../ui/RelayCard";
+import PickUp from "../ui/PickUp";
 
 const bus = vi.hoisted(() => ({
   heard: new Map<string, () => void>(),
@@ -40,6 +40,8 @@ const core = vi.hoisted(() => ({
   relayCopy: vi.fn(),
   copied: vi.fn(),
   watchedAgents: vi.fn(),
+  taskOf: vi.fn(),
+  taskFails: false,
 }));
 
 vi.mock("../relaying", async (real) => ({
@@ -76,12 +78,17 @@ vi.mock("../core", async (real) => ({
     core.watchedAgents();
     return Promise.resolve(core.watched);
   },
+  taskOf: (id: string) => {
+    core.taskOf(id);
+    return core.taskFails ? Promise.reject({ code: "gone" }) : Promise.resolve({ id });
+  },
 }));
 
 const desk = vi.hoisted(() => ({
   carries: { current: { now: vi.fn() } as { now: () => Promise<unknown> } | undefined },
   setChosen: vi.fn(),
   setSelected: vi.fn(),
+  opening: vi.fn(),
   setError: vi.fn(),
 }));
 vi.mock("../desk", () => ({ useDesk: () => desk }));
@@ -143,31 +150,108 @@ beforeEach(() => {
   core.syncFails = false;
   desk.setChosen.mockClear();
   desk.setSelected.mockClear();
+  desk.opening.mockClear();
+  core.taskOf.mockClear();
+  core.taskFails = false;
   desk.carries.current = { now: vi.fn(() => Promise.resolve("came")) };
 });
 
 const mount = async () => {
-  const view = render(<RelayCard />);
+  const view = render(<PickUp />);
   await settle();
   await settle();
   return view;
 };
 
-describe("the continue card", () => {
-  it("draws nothing when no agent left an open task", async () => {
-    const { container } = await mount();
+describe("the Pick up view", () => {
+  it("is a page of its own: title, lead and what it is for", async () => {
+    core.rows = [row()];
+    await mount();
 
-    expect(container.innerHTML).toBe("");
+    expect(screen.getByRole("heading", { level: 1, name: "Pick up" })).toBeTruthy();
+    expect(screen.getByText(t("pickupLead"))).toBeTruthy();
+    expect(screen.getByText(t("pickupWhat"))).toBeTruthy();
+    expect(screen.getByText(t("pickupWhen"))).toBeTruthy();
+    for (const key of ["pickupHandDoes", "pickupCopyDoes", "pickupConnectDoes", "pickupSyncDoes"]) {
+      expect(screen.getByText(t(key as "pickupHandDoes")), key).toBeTruthy();
+    }
   });
 
-  it("draws nothing and throws nothing when the rows come back null or undefined", async () => {
+  it("says what each of the four buttons does even with nothing to pick up", async () => {
+    core.rows = [];
+    await mount();
+
+    expect(screen.getByText(t("pickupHandDoes"))).toBeTruthy();
+    expect(screen.getByText(t("pickupSyncDoes"))).toBeTruthy();
+  });
+
+  it("says nothing is waiting when no agent left an open task", async () => {
+    core.rows = [];
+    await mount();
+
+    expect(screen.getByText(t("pickupEmpty"))).toBeTruthy();
+    expect(screen.queryByRole("list")?.children.length ?? 0).toBe(0);
+    expect(screen.queryByText(/ tasks? · /)).toBeNull();
+  });
+
+  it("does not say it is empty while the rows are still loading", async () => {
+    core.queue = [new Promise<unknown>(() => {})];
+    render(<PickUp />);
+    await settle();
+
+    expect(screen.queryByText(t("pickupEmpty"))).toBeNull();
+    expect(screen.queryByText(/ tasks? · /)).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Pick up" })).toBeTruthy();
+  });
+
+  it("says empty, not a crash, when the rows come back null or undefined", async () => {
     for (const got of [null, undefined]) {
       core.rows = got as unknown as unknown[];
-      const { container, unmount } = await mount();
+      const { unmount } = await mount();
 
-      expect(container.innerHTML).toBe("");
+      expect(screen.getByText(t("pickupEmpty"))).toBeTruthy();
       unmount();
     }
+  });
+
+  it("says empty when asking for the rows fails", async () => {
+    core.queue = [Promise.reject(new Error("nope"))];
+    await mount();
+
+    expect(screen.getByText(t("pickupEmpty"))).toBeTruthy();
+  });
+
+  it("counts one task in the singular with the time of the newest", async () => {
+    core.rows = [row()];
+    await mount();
+
+    expect(screen.getByText(/^1 task · /)).toBeTruthy();
+    expect(screen.queryByText(/^1 tasks/)).toBeNull();
+  });
+
+  it("counts many tasks in the plural, naming the newest time", async () => {
+    core.rows = [row(), row({ task: "02", title: "Other", at: "2026-06-10T09:00:00Z" })];
+    await mount();
+
+    expect(screen.getByText(/^2 tasks · the newest, /)).toBeTruthy();
+  });
+
+  it("has no Hide button, and nothing to hide in the storage", async () => {
+    core.rows = [row()];
+    await mount();
+
+    expect(screen.queryByRole("button", { name: "Hide" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ocultar" })).toBeNull();
+    expect(localStorage.getItem("tisty.relayHidden")).toBeNull();
+  });
+
+  it("keeps showing the rows after an agent writes nothing newer", async () => {
+    core.rows = [row()];
+    localStorage.setItem("tisty.relaySeen", "2026-06-10T08:00:00Z");
+
+    await mount();
+
+    expect(screen.getByText("Ship the relay")).toBeTruthy();
   });
 
   it("shows each row with its list, who left it, how far it got and what is next", async () => {
@@ -178,7 +262,7 @@ describe("the continue card", () => {
 
     await mount();
 
-    expect(screen.getByRole("heading", { name: "Pick up here" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Pick up" })).toBeTruthy();
     expect(screen.getByText("Ship the relay")).toBeTruthy();
     expect(screen.getByText("Launch")).toBeTruthy();
     expect(screen.getByText(/^Claude Code on this computer · /)).toBeTruthy();
@@ -207,39 +291,30 @@ describe("the continue card", () => {
     expect(screen.getByText("Its state is older than its steps or notes.")).toBeTruthy();
   });
 
-  it("opens the task when its title is clicked", async () => {
+  it("asks for the task and opens it when its title is clicked", async () => {
     core.rows = [row()];
     await mount();
 
     await userEvent.click(screen.getByRole("button", { name: "Ship the relay" }));
+    await settle();
 
-    expect(desk.setSelected).toHaveBeenCalledWith("01TASK");
+    expect(core.taskOf).toHaveBeenCalledWith("01TASK");
+    expect(desk.opening).toHaveBeenCalledWith({ id: "01TASK" });
+    expect(desk.setError).not.toHaveBeenCalled();
   });
 
-  it("hides until an agent writes something newer", async () => {
+  it("says why and reads the rows again when the task cannot be opened", async () => {
     core.rows = [row()];
+    core.taskFails = true;
     await mount();
+    const before = core.relayCard.mock.calls.length;
 
-    await userEvent.click(screen.getByRole("button", { name: "Hide" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ship the relay" }));
+    await settle();
 
-    expect(screen.queryByRole("heading", { name: "Pick up here" })).toBeNull();
-    expect(localStorage.getItem("tisty.relayHidden")).toBe("2026-06-10T08:00:00Z");
-
-    await act(async () => bus.heard.get("stirred")?.());
-    expect(screen.queryByRole("heading", { name: "Pick up here" })).toBeNull();
-
-    core.rows = [row({ at: "2026-06-10T08:45:00Z" })];
-    await act(async () => bus.heard.get("stirred")?.());
-    expect(screen.getByRole("heading", { name: "Pick up here" })).toBeTruthy();
-  });
-
-  it("stays hidden on a later mount while nothing newer was written", async () => {
-    core.rows = [row()];
-    localStorage.setItem("tisty.relayHidden", "2026-06-10T08:00:00Z");
-
-    const { container } = await mount();
-
-    expect(container.innerHTML).toBe("");
+    expect(desk.opening).not.toHaveBeenCalled();
+    expect(desk.setError).toHaveBeenCalledTimes(1);
+    expect(core.relayCard.mock.calls.length).toBeGreaterThan(before);
   });
 
   it("refreshes when something stirred, was carried, was brought or was relayed", async () => {
@@ -371,7 +446,9 @@ describe("handing over, in order", () => {
     desk.carries.current = { now };
     await mount();
 
-    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get it ready for another computer" }),
+    );
     await settle();
 
     expect(order.seen).toEqual(["relay_hand_over", "now"]);
@@ -388,7 +465,9 @@ describe("handing over, in order", () => {
     desk.carries.current = { now };
     await mount();
 
-    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get it ready for another computer" }),
+    );
     await settle();
 
     expect(order.seen).toEqual(["relay_hand_over", "now"]);
@@ -407,7 +486,9 @@ describe("handing over", () => {
     desk.carries.current = { now };
     await mount();
 
-    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get it ready for another computer" }),
+    );
     await settle();
     expect(now).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "Syncing…" })).toBeTruthy();
@@ -429,7 +510,9 @@ describe("handing over", () => {
     desk.carries.current = { now };
     await mount();
 
-    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get it ready for another computer" }),
+    );
     await act(() => vi.advanceTimersByTimeAsync(80_000));
     expect(screen.getByRole("button", { name: "Syncing…" })).toBeTruthy();
 
@@ -447,7 +530,9 @@ describe("handing over", () => {
     desk.carries.current = { now };
     const { unmount } = await mount();
 
-    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get it ready for another computer" }),
+    );
     await settle();
     expect(now).toHaveBeenCalledTimes(1);
 
@@ -464,7 +549,9 @@ describe("handing over", () => {
     desk.carries.current = { now };
     const { unmount } = await mount();
 
-    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get it ready for another computer" }),
+    );
     expect(now).toHaveBeenCalledTimes(1);
 
     unmount();
@@ -481,7 +568,9 @@ describe("handing over", () => {
     desk.carries.current = { now };
     await mount();
 
-    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get it ready for another computer" }),
+    );
 
     expect(now).toHaveBeenCalledTimes(1);
     expect((screen.getByRole("button", { name: "Syncing…" }) as HTMLButtonElement).disabled).toBe(
@@ -492,9 +581,13 @@ describe("handing over", () => {
 
     expect(screen.getByText("Done: your tasks travel now.")).toBeTruthy();
     expect(screen.getByText("git status")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Hand over" }) as HTMLButtonElement).disabled).toBe(
-      false,
-    );
+    expect(
+      (
+        screen.getByRole("button", {
+          name: "Get it ready for another computer",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
   });
 
   it("says it did not sync, and still shows git status, when the round gave nothing", async () => {
@@ -502,7 +595,9 @@ describe("handing over", () => {
     desk.carries.current = { now: vi.fn(() => Promise.resolve(undefined)) };
     await mount();
 
-    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get it ready for another computer" }),
+    );
     await settle();
 
     expect(screen.getByText(/^It did not sync;/)).toBeTruthy();
@@ -515,7 +610,9 @@ describe("handing over", () => {
     await mount();
     const before = core.relayCard.mock.calls.length;
 
-    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get it ready for another computer" }),
+    );
     await settle();
 
     expect(core.relayCard.mock.calls.length).toBeGreaterThan(before);
@@ -526,7 +623,9 @@ describe("handing over", () => {
     desk.carries.current = undefined;
     await mount();
 
-    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get it ready for another computer" }),
+    );
     await settle();
 
     expect(screen.getByText(/^It did not sync;/)).toBeTruthy();
@@ -573,7 +672,7 @@ describe("connecting an agent here", () => {
     await mount();
 
     expect(screen.queryByRole("button", { name: "Connect and continue" })).toBeNull();
-    expect(screen.queryByText(/is connected/)).toBeNull();
+    expect(screen.queryByText(/is connected:/)).toBeNull();
   });
 
   it("keeps offering it after the click while no agent is connected", async () => {
@@ -617,7 +716,7 @@ describe("connecting an agent here", () => {
 
     await mount();
 
-    expect(screen.queryByText(/is connected/)).toBeNull();
+    expect(screen.queryByText(/is connected:/)).toBeNull();
   });
 
   it("still offers it when the watch of agents is off", async () => {
@@ -687,15 +786,15 @@ describe("the foot of the card", () => {
 });
 
 describe("in Spanish", () => {
-  it("speaks the whole card", async () => {
+  it("speaks the whole view", async () => {
     adopt("es");
     core.rows = [row({ stale: true })];
 
     await mount();
 
-    expect(screen.getByRole("heading", { name: "Continúa aquí" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Pasar el relevo" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Ocultar" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Retomar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Dejar listo para otro equipo" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ocultar" })).toBeNull();
     expect(screen.getByText("Su estado es anterior a sus pasos o notas.")).toBeTruthy();
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Copiar para otro agente" })).toBeTruthy(),
@@ -747,7 +846,9 @@ describe("the steps after handing over", () => {
   const handOver = async () => {
     core.rows = [row()];
     await mount();
-    await userEvent.click(screen.getByRole("button", { name: "Hand over" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Get it ready for another computer" }),
+    );
     await settle();
     await settle();
   };

@@ -6,16 +6,16 @@ import {
   fromElsewhere,
   gitSaid,
   type HandLine,
-  hiddenUntil,
-  hide,
   howFar,
+  markSeen,
   newest,
   placeSaid,
   plan,
   type RelayRow,
   type RowGit,
   reach,
-  shown,
+  seenUntil,
+  unseen,
   whoSaid,
 } from "../relaying";
 
@@ -64,25 +64,51 @@ describe("which row is newest", () => {
   });
 });
 
-describe("hiding the card", () => {
-  it("remembers the newest write and shows again only for a newer one", () => {
-    const rows = [row({ at: "2026-06-10T08:00:00Z" })];
-    expect(hiddenUntil()).toBeNull();
-    expect(shown(rows, hiddenUntil())).toBe(true);
+describe("the last look at Pick up", () => {
+  it("remembers the newest write and counts only what came after it", () => {
+    const rows = [row({ at: "2026-06-10T08:00:00Z" }), row({ at: "2026-06-09T08:00:00Z" })];
+    expect(seenUntil()).toBeNull();
+    expect(unseen(rows, seenUntil())).toBe(2);
 
-    hide(rows);
+    markSeen(rows);
 
-    expect(hiddenUntil()).toBe("2026-06-10T08:00:00Z");
-    expect(shown(rows, hiddenUntil())).toBe(false);
-    expect(shown([row({ at: "2026-06-10T08:00:01Z" })], hiddenUntil())).toBe(true);
-    expect(shown([row({ at: "2026-06-09T08:00:00Z" })], hiddenUntil())).toBe(false);
+    expect(seenUntil()).toBe("2026-06-10T08:00:00Z");
+    expect(localStorage.getItem("tisty.relaySeen")).toBe("2026-06-10T08:00:00Z");
+    expect(unseen(rows, seenUntil())).toBe(0);
+    expect(unseen([...rows, row({ at: "2026-06-10T08:00:01Z" })], seenUntil())).toBe(1);
+    expect(unseen([row({ at: "2026-06-09T08:00:00Z" })], seenUntil())).toBe(0);
   });
 
-  it("is never shown with no rows, and hiding no rows writes nothing", () => {
-    hide([]);
-    expect(hiddenUntil()).toBeNull();
-    expect(shown([], null)).toBe(false);
-    expect(shown([], "2026-06-10T08:00:00Z")).toBe(false);
+  it("moves the old hidden mark over when nothing was seen yet, and drops the old key", () => {
+    localStorage.setItem("tisty.relayHidden", "2026-06-10T08:00:00Z");
+
+    expect(seenUntil()).toBe("2026-06-10T08:00:00Z");
+    expect(localStorage.getItem("tisty.relaySeen")).toBe("2026-06-10T08:00:00Z");
+    expect(localStorage.getItem("tisty.relayHidden")).toBeNull();
+    expect(seenUntil()).toBe("2026-06-10T08:00:00Z");
+  });
+
+  it("keeps the seen mark over the old hidden one, and still drops the old key", () => {
+    localStorage.setItem("tisty.relayHidden", "2026-06-09T08:00:00Z");
+    localStorage.setItem("tisty.relaySeen", "2026-06-10T08:00:00Z");
+
+    expect(seenUntil()).toBe("2026-06-10T08:00:00Z");
+    expect(localStorage.getItem("tisty.relaySeen")).toBe("2026-06-10T08:00:00Z");
+    expect(localStorage.getItem("tisty.relayHidden")).toBeNull();
+  });
+
+  it("leaves everything alone when there is no old key", () => {
+    localStorage.setItem("tisty.relaySeen", "2026-06-10T08:00:00Z");
+
+    expect(seenUntil()).toBe("2026-06-10T08:00:00Z");
+    expect(localStorage.length).toBe(1);
+  });
+
+  it("counts nothing for no rows, and marking no rows writes nothing", () => {
+    markSeen([]);
+    expect(seenUntil()).toBeNull();
+    expect(unseen([], null)).toBe(0);
+    expect(unseen([], "2026-06-10T08:00:00Z")).toBe(0);
   });
 
   it("survives a browser that refuses storage", () => {
@@ -93,8 +119,8 @@ describe("hiding the card", () => {
       throw new Error("blocked");
     });
 
-    expect(hiddenUntil()).toBeNull();
-    expect(() => hide([row()])).not.toThrow();
+    expect(seenUntil()).toBeNull();
+    expect(() => markSeen([row()])).not.toThrow();
 
     refuse.mockRestore();
     set.mockRestore();

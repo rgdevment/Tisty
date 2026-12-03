@@ -296,10 +296,10 @@ Who owns what stays clear. What your agent files is its own to keep true: it des
 
 ## Switching agents mid-task
 
-When an agent runs out of plan halfway, or you move to another account or computer, **Today** shows the **Pick up here** card. It has up to three open tasks: the last ones your agents wrote in, on any of your computers. Each says who wrote, where, how far it got and its next step. They are the same tasks the hooks hand an agent when a session starts.
+When an agent runs out of plan halfway, or you move to another account or computer, open **Pick up**, the hourglass in the sidebar's row of views. Its number counts the new tasks and goes out when you open the view. It has every open task an agent wrote in last, on any of your computers, the newest first. Each says who wrote, where, how far it got and its next step. Clicking one opens its card.
 
 - **Copy for another agent** puts on your clipboard where that task stood: its state, the steps left and its latest note, with a link to the task. It is plain text that reads alone, so you can paste it in any agent, even one without Tisty or its hooks.
-- **Hand over** syncs at once, so your other computer sees the tasks. It also shows the git commands to run before you leave:
+- **Get it ready for another computer** syncs at once, so your other computer sees the tasks. It also shows the git commands to run before you leave:
   - on the main branch, only `git status`;
   - on another branch, a commit with the message `wip: relay` and a push.
   - Tisty never runs git for you.

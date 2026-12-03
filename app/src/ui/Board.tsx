@@ -9,7 +9,6 @@ import { accepts, asView, headerCount, invite, nothing, offers, title } from "..
 import { ArchiveBar, SliceBar } from "./Bars";
 import { Head, Paws, useBeaver } from "./Beaver";
 import CaptureField, { type CaptureHandle } from "./CaptureField";
-import RelayCard from "./RelayCard";
 import Search from "./Search";
 import Shelf from "./Shelf";
 import Sightings from "./Sightings";
@@ -181,17 +180,14 @@ export default function Board() {
           }
           above={
             chosen.named === "tasks" ? (
-              <>
-                {(chosen.slice ?? "today") === "today" && found === null ? <RelayCard /> : null}
-                <SliceBar
-                  chosen={chosen}
-                  counts={data.counts}
-                  lists={byList ? [] : data.lists}
-                  wholes={data.wholes}
-                  setChosen={setChosen}
-                  setSelected={setSelected}
-                />
-              </>
+              <SliceBar
+                chosen={chosen}
+                counts={data.counts}
+                lists={byList ? [] : data.lists}
+                wholes={data.wholes}
+                setChosen={setChosen}
+                setSelected={setSelected}
+              />
             ) : chosen.named === "archive" ? (
               <ArchiveBar
                 chosen={chosen}

@@ -22,6 +22,7 @@ const NAMED: { key: Named; icon: string }[] = [
   { key: "tags", icon: "tag" },
   { key: "archive", icon: "archive" },
   { key: "weekly", icon: "review" },
+  { key: "pickup", icon: "history" },
 ];
 
 const STEP = 40;
@@ -44,6 +45,8 @@ interface Props {
   onChoose: (chosen: Chosen) => void;
   onReveal: (folder?: string) => void;
   onBrainsty?: () => void;
+  /// Pick up rows that came after its last look.
+  pickup?: number;
 }
 
 const railSaid = (folder: Shelved): string => {
@@ -60,6 +63,7 @@ export default function SideRail({
   onChoose,
   onReveal,
   onBrainsty,
+  pickup = 0,
 }: Props) {
   const shelf = useRef<HTMLDivElement>(null);
   const room = useRoom(shelf, "height");
@@ -84,10 +88,12 @@ export default function SideRail({
     <div className="flex min-h-0 flex-1 flex-col items-center gap-1 pb-1.5">
       <FoldButton folded />
       {NAMED.map(({ key, icon }) => {
-        const many = key === "lists" ? lists.length || undefined : counts[key];
+        const many =
+          key === "lists" ? lists.length || undefined : key === "pickup" ? pickup : counts[key];
         const said = many ? `${t(key)} · ${many}` : t(key);
         const on = plain && chosen.named === key;
         const late = key === "tasks" ? counts.overdue : 0;
+        const fresh = key === "pickup" ? pickup : 0;
         return (
           <button
             key={key}
@@ -107,6 +113,14 @@ export default function SideRail({
                 className="absolute top-1 right-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-urgent px-1 text-[9px] leading-none font-semibold text-bg"
               >
                 {capped(late)}
+              </span>
+            ) : null}
+            {fresh ? (
+              <span
+                aria-hidden="true"
+                className="absolute top-1 right-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-accent px-1 text-[9px] leading-none font-semibold text-bg"
+              >
+                {capped(fresh)}
               </span>
             ) : null}
           </button>
