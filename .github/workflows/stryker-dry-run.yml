@@ -1,0 +1,66 @@
+name: Stryker dry run
+
+# Runs only the initial test run of Stryker, as many times as asked, to show whether it fails by chance.
+on:
+  workflow_dispatch:
+    inputs:
+      times:
+        description: How many dry runs to start side by side (1 to 100)
+        type: string
+        default: "20"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stryker-dry-run
+  cancel-in-progress: false
+
+jobs:
+  count:
+    name: how many dry runs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      runs: ${{ steps.deal.outputs.runs }}
+    steps:
+      - name: The runs are numbered from 1 to the number asked
+        id: deal
+        env:
+          TIMES: ${{ inputs.times }}
+        run: |
+          case "$TIMES" in
+            ''|*[!0-9]*) echo "::error::times must be a whole number, not '$TIMES'"; exit 1 ;;
+          esac
+          if [ "$TIMES" -lt 1 ] || [ "$TIMES" -gt 100 ]; then
+            echo "::error::times must be from 1 to 100, not $TIMES"
+            exit 1
+          fi
+          echo "runs=$(seq -s, 1 "$TIMES" | sed 's/^/[/; s/$/]/')" >> "$GITHUB_OUTPUT"
+
+  dry-run:
+    name: dry run ${{ matrix.run }} of ${{ inputs.times }}
+    needs: count
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run: ${{ fromJSON(needs.count.outputs.runs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      # The same config Mutants uses; `--dryRunOnly` stops after the initial test run, before any mutant.
+      - name: The initial test run of Stryker passes
+        working-directory: app
+        run: npx stryker run --dryRunOnly
