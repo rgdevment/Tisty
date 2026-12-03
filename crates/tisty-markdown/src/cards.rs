@@ -1,7 +1,10 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
+use std::ops::Range;
 
+use crate::Block;
 use crate::inline::escaped;
+use crate::ranges::{Nearby, outside};
 
 pub struct Words {
     pub kind_doc: &'static str,
@@ -250,6 +253,45 @@ fn link(
     Some((close, end + 1))
 }
 
+// Only the marks the page reads as marks leave: a bold, a pen or a strike drops its walls, so a cut never splits one.
+fn shown(line: &str) -> String {
+    let doc = crate::read(line);
+    let text = doc.text();
+    let mut marks = Vec::new();
+    walled(doc.blocks(), text, &mut marks);
+    if marks.is_empty() {
+        return text.to_string();
+    }
+    let whole = 0..text.len();
+    let marks = Nearby::merged(marks);
+    outside(whole.clone(), marks.near(&whole))
+        .into_iter()
+        .map(|piece| &text[piece])
+        .collect()
+}
+
+fn walled(blocks: &[Block], text: &str, marks: &mut Vec<Range<usize>>) {
+    for block in blocks {
+        let held = Nearby::merged(
+            block
+                .spans
+                .iter()
+                .filter(|one| !crate::inline::holds(&one.mark))
+                .map(|one| one.at.clone())
+                .collect(),
+        );
+        for span in block
+            .spans
+            .iter()
+            .filter(|one| crate::inline::holds(&one.mark))
+        {
+            marks.extend(outside(span.at.clone(), held.near(&span.at)));
+        }
+        marks.extend(crate::inline::walls(&block.spans, text));
+        walled(&block.inner, text, marks);
+    }
+}
+
 pub fn blurb(body: &str) -> String {
     let body = body.trim_start_matches('\u{feff}');
     let mut past = crate::front::span(body).map_or(0, |at| at.end);
@@ -267,7 +309,7 @@ pub fn blurb(body: &str) -> String {
         if gathered > BLURB_UNITS {
             break;
         }
-        let flat = spanless(&unlinked(line))
+        let flat = spanless(&shown(&unlinked(line)))
             .trim_start_matches(|c: char| "#>*+-".contains(c) || c.is_whitespace())
             .trim()
             .to_string();

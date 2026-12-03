@@ -399,3 +399,52 @@ fn a_blurb_skips_the_second_block_of_an_agent_card() {
 fn a_blurb_reads_a_link_that_holds_an_image() {
     assert_eq!(blurb("t\n[ver ![a](b) más](c) fin"), "ver  más fin");
 }
+
+#[test]
+fn a_blurb_reads_bold_and_highlight_without_their_marks() {
+    let diary = "# Diciembre\n\n### Martes 1\n\n**2026-12-01 20:37** · Seed\n\n- **Family**: [Vista de cocina](tisty:task/01A) quedó `recetario-familiar` bloqueada";
+    assert_eq!(
+        blurb(diary),
+        "Martes 1 · 2026-12-01 20:37 · Seed · Family: Vista de cocina quedó `recetario-familiar` bloqueada"
+    );
+    let cut = format!(
+        "t\n{} ==No quiero responder por el trabajo de otros.== fin",
+        "a".repeat(120)
+    );
+    let said = blurb(&cut);
+    assert!(!said.contains("=="), "{said}");
+    assert!(
+        said.ends_with("No quiero responder por el trabajo de o"),
+        "{said}"
+    );
+    assert_eq!(
+        blurb("t\n==verde=={green} y ++bajo++ y ~~no~~"),
+        "verde y bajo y no"
+    );
+}
+
+#[test]
+fn a_blurb_reads_a_line_that_starts_with_bold() {
+    assert_eq!(
+        blurb("t\n**Importante** revisar el riego"),
+        "Importante revisar el riego"
+    );
+}
+
+#[test]
+fn a_blurb_reads_bold_and_emphasis_nested() {
+    assert_eq!(blurb("t\n***todo*** el huerto"), "todo el huerto");
+}
+
+#[test]
+fn a_blurb_keeps_an_unpaired_highlight_mark_as_written() {
+    assert_eq!(blurb("t\nx == y no es resaltado"), "x == y no es resaltado");
+}
+
+#[test]
+fn a_blurb_closes_a_highlight_that_spans_the_cut() {
+    let body = format!("t\n{} =={}== fin", "a".repeat(150), "b".repeat(30));
+    let said = blurb(&body);
+    assert!(!said.contains('='), "{said}");
+    assert_eq!(said, format!("{} {}", "a".repeat(150), "b".repeat(9)));
+}

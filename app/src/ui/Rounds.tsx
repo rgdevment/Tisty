@@ -8,10 +8,11 @@ interface Props {
   task: Task;
   onError?: (problem: unknown) => void;
   onDoc?: (id: string) => void;
+  onTask?: (id: string) => void;
 }
 
 // A routine keeps one page for every round, so what each round left is read here, round by round.
-export default function Rounds({ task, onError, onDoc }: Props) {
+export default function Rounds({ task, onError, onDoc, onTask }: Readonly<Props>) {
   const routine = Boolean(task.repeat || task.after);
   const told = useAsked(
     () => (routine ? taskSeries(task.id) : Promise.resolve(null)),
@@ -42,6 +43,7 @@ export default function Rounds({ task, onError, onDoc }: Props) {
                 label={t("rounds")}
                 onError={onError}
                 onDoc={onDoc}
+                onTask={onTask}
                 text={said}
                 className="prose text-[13px] leading-relaxed"
               />
