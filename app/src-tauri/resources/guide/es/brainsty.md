@@ -227,12 +227,12 @@ Con **Girar** encendido, como viene, las zonas no se ven, ni siquiera mientras e
   Una imagen o un archivo se abre con el programa de tu sistema, y **Mostrar en la carpeta** te lleva a él.
 - **Buscar en la red**, arriba, o `/`: escribe parte de un título, y `Enter` centra la red en él.
 - **Filtros**, el embudo junto al buscador. Ahí eliges:
-  qué tipos mostrar;
-  **Parecidos**, para las curvas ámbar;
-  **Mostrar AGENTS**, si tienes archivos de tus agentes;
-  el estado (**En curso**, **Terminadas** y **Archivadas**, que vale para tareas, documentos y páginas);
-  una etiqueta;
-  y **Tocado**, para ver solo lo que cambió en los últimos días.
+  - qué tipos mostrar
+  - **Parecidos**, para las curvas ámbar
+  - **Mostrar AGENTS**, si tienes archivos de tus agentes
+  - el estado (**En curso**, **Terminadas** y **Archivadas**, que vale para tareas, documentos y páginas)
+  - una etiqueta
+  - **Tocado**, para ver solo lo que cambió en los últimos días
 - **Con el teclado**:
   `Tab` recorre el buscador, los filtros y la red.
   Las flechas caminan de un punto a su vecino; la primera sale del documento o la tarea en que estabas.

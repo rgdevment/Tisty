@@ -225,12 +225,12 @@ With **Turning** on, as it comes, the zones stay hidden, even while the globe re
   A picture or a file opens with your system's program, and **Show in folder** takes you to it.
 - **Search the network**, at the top, or `/`: type part of a title, and `Enter` centres the network on it.
 - **Filters**, the funnel beside the search box. You choose:
-  which kinds to show;
-  **Alike**, for the amber curves;
-  **Show AGENTS**, if you have files of your agents;
-  the state (**Under way**, **Done** and **Archived**, which holds for tasks, documents and pages);
-  a tag;
-  and **Touched**, to see only what changed in the last days.
+  - which kinds to show
+  - **Alike**, for the amber curves
+  - **Show AGENTS**, if you have files of your agents
+  - the state (**Under way**, **Done** and **Archived**, which holds for tasks, documents and pages)
+  - a tag
+  - **Touched**, to see only what changed in the last days
 - **With the keyboard**:
   `Tab` goes round the search box, the filters and the network.
   The arrows walk from a dot to its neighbour; the first one sets out from the document or the task you were on.
