@@ -9,73 +9,6 @@ use crate::worded;
 /// The window answers in milliseconds; this is only for the window that never does.
 const WINDOW_ANSWERS_WITHIN: std::time::Duration = std::time::Duration::from_millis(1500);
 
-/// Whether this process runs translated by Rosetta. Only an Apple Silicon Mac carries the key, so
-/// an Intel one answers with an error, which reads as no.
-#[cfg(target_os = "macos")]
-#[allow(unsafe_code)]
-pub(crate) fn translated() -> bool {
-    unsafe extern "C" {
-        fn sysctlbyname(
-            name: *const std::ffi::c_char,
-            oldp: *mut std::ffi::c_void,
-            oldlenp: *mut usize,
-            newp: *mut std::ffi::c_void,
-            newlen: usize,
-        ) -> std::ffi::c_int;
-    }
-    let mut yes: std::ffi::c_int = 0;
-    let mut len = size_of::<std::ffi::c_int>();
-    let rc = unsafe {
-        sysctlbyname(
-            c"sysctl.proc_translated".as_ptr(),
-            (&raw mut yes).cast(),
-            &raw mut len,
-            std::ptr::null_mut(),
-            0,
-        )
-    };
-    rc == 0 && yes == 1
-}
-
-/// A crash, a hang and a reboot are left out: only being closed to be replaced reopens it.
-#[cfg(windows)]
-#[allow(unsafe_code)]
-pub(crate) fn reopened_with(line: &str) -> windows::core::Result<()> {
-    use windows::Win32::System::Recovery::{
-        RESTART_NO_CRASH, RESTART_NO_HANG, RESTART_NO_REBOOT, RegisterApplicationRestart,
-    };
-
-    // Windows keeps its own copy of the line, so it need not outlive the call.
-    unsafe {
-        RegisterApplicationRestart(
-            &windows::core::HSTRING::from(line),
-            RESTART_NO_CRASH | RESTART_NO_HANG | RESTART_NO_REBOOT,
-        )
-    }
-}
-
-#[cfg(all(test, windows))]
-#[allow(unsafe_code)]
-pub(crate) fn reopens_with() -> (String, u32) {
-    use windows::Win32::System::Recovery::GetApplicationRestartSettings;
-    use windows::Win32::System::Threading::GetCurrentProcess;
-
-    let mut line = [0u16; 1024];
-    let mut size = line.len() as u32;
-    let mut flags = 0;
-    unsafe {
-        GetApplicationRestartSettings(
-            GetCurrentProcess(),
-            Some(windows::core::PWSTR(line.as_mut_ptr())),
-            &raw mut size,
-            Some(&raw mut flags),
-        )
-    }
-    .expect("this process is registered");
-    let said = String::from_utf16_lossy(&line[..size as usize]);
-    (said.trim_end_matches('\0').to_string(), flags)
-}
-
 /// Blocks until anything under `key` is written or made; false once it can no longer be watched.
 #[cfg(windows)]
 #[allow(unsafe_code)]
@@ -165,11 +98,6 @@ pub(crate) fn lowered() {
 
 #[cfg(not(windows))]
 pub(crate) fn lowered() {}
-
-#[cfg(not(target_os = "macos"))]
-pub(crate) fn translated() -> bool {
-    false
-}
 
 pub(crate) fn fitted(window: &tauri::WebviewWindow, seen: bool) {
     let (Ok(Some(screen)), Ok(asked), Ok(at)) = (

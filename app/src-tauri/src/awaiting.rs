@@ -4,6 +4,7 @@ use std::sync::Mutex;
 use tauri::Manager;
 use tisty_core::witness::{self, Fact, channel};
 
+use crate::platform::{Current, Updates};
 use crate::{Fetching, HERE, Session, held, update};
 
 const KEPT: &str = "update";
@@ -158,7 +159,7 @@ pub fn installs<R: tauri::Runtime>(
         forget(&session.paths);
         return false;
     }
-    if !replaceable() {
+    if !Current.replaceable() {
         return false;
     }
     let Ok(bytes) = std::fs::read(at.join(PACKAGE)) else {
@@ -202,8 +203,7 @@ fn installed<R: tauri::Runtime>(
         None => update,
         Some(spare) => restored(app, &said.version, said.raw, Some(spare))?,
     };
-    #[cfg(windows)]
-    let update = update.restart_after_install(when == When::Opening);
+    let update = Current.readied(update, when == When::Opening);
     if when == When::Leaving {
         let _ = app.remove_tray_by_id("tisty");
     }
@@ -224,7 +224,7 @@ fn restored<R: tauri::Runtime>(
 
     let asked = version.to_string();
     let mut building = app.updater_builder();
-    if let Some(platform) = update::platform(crate::desktop::translated()) {
+    if let Some(platform) = update::platform(Current.translated()) {
         building = building.target(platform);
     }
     if let Some(key) = key {
@@ -236,25 +236,6 @@ fn restored<R: tauri::Runtime>(
         .and_then(|updater| updater.restore_update(raw))
         .map_err(|why| why.to_string())?
         .ok_or_else(|| "what was kept no longer names this version".to_string())
-}
-
-#[cfg(target_os = "macos")]
-fn replaceable() -> bool {
-    std::env::current_exe()
-        .ok()
-        .and_then(|exe| crate::waking::bundle_of(&exe))
-        .and_then(|bundle| bundle.parent().map(Path::to_path_buf))
-        .is_some_and(|folder| {
-            let probe = folder.join(format!(".tisty-{}", std::process::id()));
-            let wrote = std::fs::write(&probe, b"").is_ok();
-            let _ = std::fs::remove_file(&probe);
-            wrote
-        })
-}
-
-#[cfg(not(target_os = "macos"))]
-const fn replaceable() -> bool {
-    true
 }
 
 #[cfg(test)]

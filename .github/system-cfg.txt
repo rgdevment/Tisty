@@ -11,8 +11,6 @@
 2 app/src-tauri/src/answers/user_hooks_test.rs
 3 app/src-tauri/src/command_finding.rs
 3 app/src-tauri/src/lib_test.rs
-1 app/src-tauri/src/shop_test.rs
-3 app/src-tauri/src/update_test.rs
 3 app/src-tauri/src/wiring/copilot_homes_test.rs
 5 app/src-tauri/src/wiring/files_test.rs
 8 app/src-tauri/src/wiring/gemini_extension_test.rs
@@ -55,10 +53,8 @@
 12 crates/tisty-sync/src/lib_test.rs
 2 crates/tisty-sync/src/papers_test.rs
 # Code: each comes down to nothing as its capability moves behind platform::Current.
-3 app/src-tauri/src/answers/updating.rs
-3 app/src-tauri/src/awaiting.rs
 17 app/src-tauri/src/command.rs
-24 app/src-tauri/src/desktop.rs
+20 app/src-tauri/src/desktop.rs
 1 app/src-tauri/src/leaving.rs
 5 app/src-tauri/src/lib.rs
 5 app/src-tauri/src/pathing.rs
@@ -67,12 +63,10 @@
 2 app/src-tauri/src/reaching.rs
 3 app/src-tauri/src/report.rs
 2 app/src-tauri/src/session/brain.rs
-3 app/src-tauri/src/shop.rs
+1 app/src-tauri/src/shop.rs
 29 app/src-tauri/src/tray.rs
-1 app/src-tauri/src/update.rs
 1 app/src-tauri/src/viewing.rs
 3 app/src-tauri/src/vouching.rs
-6 app/src-tauri/src/waking.rs
 2 app/src-tauri/src/wiring/files.rs
 1 app/src-tauri/src/wiring/gemini_extension.rs
 10 app/src-tauri/src/wiring/places.rs

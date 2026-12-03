@@ -53,7 +53,7 @@ mod center {
     pub fn urgent() -> bool {
         std::env::current_exe()
             .ok()
-            .and_then(|exe| crate::waking::bundle_of(&exe))
+            .and_then(|exe| crate::platform::system::autostart::bundle_of(&exe))
             .is_some_and(|bundle| provisioned(&bundle))
     }
 
@@ -67,7 +67,7 @@ mod center {
     // Outside a bundle the centre throws instead of answering.
     pub fn book() -> Option<Box<dyn Book>> {
         let exe = std::env::current_exe().ok()?;
-        crate::waking::bundle_of(&exe)?;
+        crate::platform::system::autostart::bundle_of(&exe)?;
         Some(Box::new(Center {
             asked: AtomicBool::new(false),
         }))

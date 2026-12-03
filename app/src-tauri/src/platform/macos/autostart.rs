@@ -42,7 +42,13 @@ fn wake_at(app: &Path, at: &Path, wanted: bool) -> std::io::Result<()> {
 }
 
 fn bundle() -> Option<PathBuf> {
-    crate::waking::bundle_of(&std::env::current_exe().ok()?)
+    bundle_of(&std::env::current_exe().ok()?)
+}
+
+pub(super) fn bundle_of(exe: &Path) -> Option<PathBuf> {
+    exe.ancestors()
+        .find(|at| at.extension().is_some_and(|kind| kind == "app"))
+        .map(Path::to_path_buf)
 }
 
 fn plist() -> Option<PathBuf> {
