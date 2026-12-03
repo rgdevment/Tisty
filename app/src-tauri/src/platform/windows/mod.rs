@@ -2,4 +2,5 @@
 
 mod links;
 mod pdf;
+mod pictures;
 mod spelling;

@@ -61,7 +61,6 @@
 4 app/src-tauri/src/booking.rs
 17 app/src-tauri/src/command.rs
 24 app/src-tauri/src/desktop.rs
-11 app/src-tauri/src/drawn.rs
 1 app/src-tauri/src/herald.rs
 1 app/src-tauri/src/leaving.rs
 5 app/src-tauri/src/lib.rs
