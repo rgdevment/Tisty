@@ -9,6 +9,7 @@ import { layoutOf } from "./layout";
 import { type ListHands, listChoices } from "./listMenus";
 import { t } from "./locales";
 import { saidPlainly } from "./refusal";
+import { taskChoices } from "./taskMenus";
 import type { Choice } from "./ui/Menu";
 import type { Chosen } from "./views";
 import type { Mode, useWindow } from "./windowing";
@@ -201,6 +202,14 @@ export function deskOf(state: State, data: Snapshot) {
       choices: listChoices(list, data.counts[list.id] ?? 0, listHands),
     });
 
+  const taskMenu = (task: Task, at: { x: number; y: number }) =>
+    setMenu({
+      at,
+      on: task.id,
+      label: t("taskDoings"),
+      choices: taskChoices(task, { noted, fail: (e) => setError(saidPlainly(e)) }),
+    });
+
   const shown = found?.tasks ?? (chosen.named === "search" ? [] : data.tasks);
 
   const shut = () => {
@@ -226,6 +235,7 @@ export function deskOf(state: State, data: Snapshot) {
       openDoc,
       opening,
       say,
+      noted,
       fail: (e) => setError(saidPlainly(e)),
       papers: papers.docs,
     });
@@ -278,6 +288,7 @@ export function deskOf(state: State, data: Snapshot) {
     hands,
     listHands,
     listMenu,
+    taskMenu,
     hereMenu,
     folderMenu,
     diaryMenu,

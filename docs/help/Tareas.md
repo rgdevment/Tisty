@@ -250,6 +250,18 @@ Debajo de la página se pliega el **Historial**. Guarda lo que la tarea traía e
 
 Abierta a página completa, la tarea gana una columna con su propio trayecto: cuánto lleva abierta, cuánto está hecho y cada cambio por el que pasó.
 
+**El enlace de una tarea**
+
+Cada tarea tiene un enlace, para llegar a ella desde un documento, un chat u otra app.
+
+1. Abre la tarea y presiona **⋯** al pie, o haz clic derecho en su fila de una lista o de la búsqueda.
+2. Elige **Copiar enlace**. Tisty dice **Enlace copiado**.
+3. Pégalo donde lo necesites.
+
+- Pegado en un documento o en la página de una tarea de Tisty, queda como un enlace con el título de la tarea.
+- Pegado en cualquier otro lugar, es la dirección: `tisty://task?id=01KA7B3VJ9RZ0Q8M5N2X4Y6W1T`. Abre Tisty en esa tarea.
+- Con el teclado, `Shift` + `F10` o la tecla de menú sobre una fila abre el mismo menú.
+
 **Fecha o fecha límite**
 
 Una **fecha límite** no es lo mismo que un plan. `antes de` y `hasta` abren una. Mira [Lenguaje natural](Lenguaje-natural#fecha-o-fecha-límite).

@@ -20,6 +20,7 @@ import {
 import { fill } from "./locales";
 import { queued } from "./saving";
 import { sure } from "./sure";
+import { copyTaskLink } from "./taskMenus";
 
 export interface Hands {
   data: Snapshot;
@@ -34,6 +35,7 @@ export interface Hands {
   openDoc: (paper: string) => void;
   opening: (one: Task) => void;
   say: (words: string) => void;
+  noted: (text: string) => void;
   fail: (problem: unknown) => void;
   papers?: readonly Filed[];
 }
@@ -81,6 +83,7 @@ export const detailOf = (one: Task, h: Hands) => ({
     h.act(taskStepMarked(id, step, done).then(() => taskOf(one.id))),
   onHang: (whole: string | null) => h.act(hang(one.id, whole)),
   onWentBack: () => h.act(taskOf(one.id)),
+  onCopyLink: () => void copyTaskLink(one, h),
   onSettle: (before: string, now: string, renamed?: readonly [string, string][]) =>
     queued(`settle:${one.id}`, () => taskDocSettled(one.id, before, now, renamed)).then(
       (changed): string | null => {

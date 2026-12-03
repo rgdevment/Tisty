@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Snapshot, Task } from "../core";
 import { detailOf, erasing, type Hands, WROTE } from "../detailing";
-import { fill } from "../locales";
+import { fill, t } from "../locales";
 
 const calls: { cmd: string; args: Record<string, unknown> }[] = [];
 let asked = true;
@@ -11,6 +11,15 @@ vi.mock("@tauri-apps/api/core", () => ({
     calls.push({ cmd, args });
     if (cmd === "task_doc_settled" && args.now === args.before) return Promise.resolve(null);
     return Promise.resolve({ id: String(args?.id ?? "t1"), title: "Hecha" });
+  },
+}));
+
+const linked: [string, string][] = [];
+let linkRefused = false;
+vi.mock("../copying", () => ({
+  asTaskLink: (id: string, title: string) => {
+    linked.push([id, title]);
+    return linkRefused ? Promise.reject({ code: "noClipboard" }) : Promise.resolve();
   },
 }));
 
@@ -39,6 +48,7 @@ const hands = (): Hands & Record<string, ReturnType<typeof vi.fn>> =>
     openDoc: vi.fn(),
     opening: vi.fn(),
     say: vi.fn(),
+    noted: vi.fn(),
     fail: vi.fn(),
   }) as unknown as Hands & Record<string, ReturnType<typeof vi.fn>>;
 
@@ -48,6 +58,8 @@ const flush = () => new Promise((ready) => setTimeout(ready, 0));
 beforeEach(() => {
   calls.length = 0;
   asked = true;
+  linked.length = 0;
+  linkRefused = false;
 });
 
 describe("what the detail of a task is handed", () => {
@@ -169,5 +181,29 @@ describe("a task document left as it was", () => {
     const h = hands();
     await expect(detailOf(task, h).onSettle("igual", "igual")).resolves.toBeNull();
     await expect(detailOf(task, h).onSettle("antes", "ahora")).resolves.toBe(WROTE);
+  });
+});
+
+describe("copying the link of the task from its detail", () => {
+  it("copies that task's link and notes that it was copied", async () => {
+    const h = hands();
+
+    detailOf(task, h).onCopyLink();
+    await flush();
+
+    expect(linked).toEqual([["t1", "Llamar"]]);
+    expect(h.noted).toHaveBeenCalledWith(t("linkCopied"));
+    expect(h.fail).not.toHaveBeenCalled();
+  });
+
+  it("hands the problem to fail when the clipboard refuses", async () => {
+    linkRefused = true;
+    const h = hands();
+
+    detailOf(task, h).onCopyLink();
+    await flush();
+
+    expect(h.fail).toHaveBeenCalledWith({ code: "noClipboard" });
+    expect(h.noted).not.toHaveBeenCalled();
   });
 });

@@ -481,13 +481,15 @@ const rewritten = (page: Document, copied: Copied): boolean => {
   return filled;
 };
 
-/** The menu's copy: every face through a copy event, or html and words alone when the page cannot raise one. */
+/** Every face through a copy event, or html and words alone when the page cannot raise one. */
+export const copiedFaces = async (copied: Copied, page: Document = document): Promise<void> => {
+  if (rewritten(page, copied)) return;
+  await copiedHtml(copied.html, copied.plain);
+};
+
+/** The menu's copy of the words chosen on a page. */
 export const copiedWords = async (
   words: string,
   shown: DocumentFragment,
   page: Document = document,
-): Promise<void> => {
-  const copied = copiedAs(words, shown);
-  if (rewritten(page, copied)) return;
-  await copiedHtml(copied.html, copied.plain);
-};
+): Promise<void> => copiedFaces(copiedAs(words, shown), page);

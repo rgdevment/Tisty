@@ -250,6 +250,18 @@ Under the page, **History** folds away. It keeps what the task had written from 
 
 Opened to the whole page, the task gains a column with its own trail: how long it has been open, how much is done, and every change it has been through.
 
+**A task's link**
+
+Every task has a link, to reach it from a document, a chat or another app.
+
+1. Open the task and press **⋯** at its foot, or right-click its row in a list or in the search results.
+2. Choose **Copy link**. Tisty says **Link copied**.
+3. Paste it where you need it.
+
+- Pasted in a document or on a task's page in Tisty, it lands as a link with the task's title.
+- Pasted anywhere else, it is the address: `tisty://task?id=01KA7B3VJ9RZ0Q8M5N2X4Y6W1T`. It opens Tisty on that task.
+- With the keyboard, `Shift` + `F10` or the menu key on a row opens the same menu.
+
 **Date or deadline**
 
 A **deadline** is different from a plan. `before`, `due`, `by` and `until` open one. See [Natural language](Natural-Language#date-versus-deadline).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressed, docLink, docOf, dressed } from "../markdown";
+import { addressed, docLink, docOf, dressed, taskLink } from "../markdown";
 
 describe("an address that names a document of the store", () => {
   it("is known by its scheme and its document path, in any case, with or without folders", () => {
@@ -148,5 +148,18 @@ describe("a link the core would not follow", () => {
   it("reads as its words, with nothing to click", () => {
     const html = dressed('<p><a href="#">press me</a> after</p>');
     expect(html).toBe("<p>press me after</p>");
+  });
+});
+
+describe("the link a task is copied as", () => {
+  it("names the task by its title and points at its id", () => {
+    expect(taskLink("01ABC", "Llamar al banco")).toBe("[Llamar al banco](tisty:task/01ABC)");
+  });
+
+  it("escapes brackets and backslashes in the title", () => {
+    expect(taskLink("01ABC", "Revisar [borrador] v2")).toBe(
+      String.raw`[Revisar \[borrador\] v2](tisty:task/01ABC)`,
+    );
+    expect(taskLink("01ABC", String.raw`a\b`)).toBe(String.raw`[a\\b](tisty:task/01ABC)`);
   });
 });

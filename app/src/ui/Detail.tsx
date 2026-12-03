@@ -14,6 +14,7 @@ import { WROTE } from "../detailing";
 import { cadence, daysFrom, stamped, whenLabel, wroteAt } from "../format";
 import { fill, perCount, t } from "../locales";
 import { placed, said } from "../quadrants";
+import { taskLinkChoice } from "../taskMenus";
 import { agentNamed, clientNamed } from "../who";
 import Belongs from "./Belongs";
 import CitedBy from "./CitedBy";
@@ -72,6 +73,7 @@ interface Props {
     renamed?: readonly [string, string][],
   ) => Promise<string | null>;
   onWentBack?: () => void;
+  onCopyLink?: () => void;
 }
 
 // Keys from the page reach the window from the window itself, so what holds them is found through its frames.
@@ -113,6 +115,7 @@ export default function Detail({
   onHang,
   onSettle,
   onWentBack,
+  onCopyLink,
 }: Props) {
   const opened = useRef<HTMLElement>(null);
   const [shaping, setShaping] = useState(false);
@@ -318,6 +321,7 @@ export default function Detail({
       onErase={onErase}
       onFold={onFold}
       onReadAs={onReadAs}
+      onCopyLink={onCopyLink}
       shaping={shaping}
       onShape={held ? undefined : setShaping}
       left={left}
@@ -388,6 +392,7 @@ function Settled({
   onErase,
   onFold,
   onReadAs,
+  onCopyLink,
   shaping,
   onShape,
   left,
@@ -403,6 +408,7 @@ function Settled({
   onErase: () => void;
   onFold: (away: boolean) => void;
   onReadAs: (how: "story" | "trace") => void;
+  onCopyLink?: () => void;
   shaping: boolean;
   onShape?: (shaping: boolean) => void;
 }) {
@@ -498,7 +504,11 @@ function Settled({
           : []),
       ]
     : [];
-  const offered = [...tucked, ...choices];
+  const asked = [...tucked, ...choices];
+  // Copying the link changes nothing, so it waits below whatever acts on the task.
+  const offered = onCopyLink
+    ? [...asked, { ...taskLinkChoice(onCopyLink), apart: asked.length > 0 }]
+    : asked;
 
   return (
     <>
