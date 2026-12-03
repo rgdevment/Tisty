@@ -417,7 +417,7 @@ Nunca te muestra un identificador.
 - **Nunca** puede cerrar ni borrar una tarea, borrar un documento ni mover un día que pusiste tú.
 - Un documento que ya cumplió su vida, lo marca. Tú lo borras, lo archivas o le quitas la marca.
 - Una idea sale de Ideas solo cuando la anexa a un documento o la convierte en tarea, como lo harías tú. A una vieja, la marca igual.
-- Tu [Diario](Documentos#diario) queda fuera de su vista hasta que lo abres desde el propio Diario. Aun así, solo agrega al final de hoy, con su firma, cuando se lo pides.
+- Tu [Diario](Documentos#diario) queda fuera de su vista hasta que lo abres desde el propio Diario. Aun así, solo agrega al final de hoy, o de un día pasado que nombres, con su firma, cuando se lo pides.
 - En una tarea que escribiste tú trabaja como en un documento: la descripción, la página, los pasos abiertos, el título y la lista.
 - Que un paso o la tarea entera están hechos es solo su palabra. Tú la tomas o no.
 

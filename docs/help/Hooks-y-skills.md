@@ -436,7 +436,7 @@ Tisty trae ocho, dentro de la app:
 | `tisty-task` | Convertir un proyecto definido en su documento de diseño y una tarea con sus partes, cada uno enlazado al otro. Si la definición ya tiene plan, sigue desde ese plan | «Construyámoslo» |
 | `tisty-bug` | Registrar un bug, cuando se lo pides, como una tarea bien armada: qué falla y cómo verlo. Si bloquea otra tarea, el estado de esa tarea lo dice. Nunca lo arregla | «Registra este bug» |
 | `tisty-report` | Dejar lo auditado o investigado en un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
-| `tisty-daily` | Contarte lo que hiciste hoy, en pocas líneas por lista o como pidas, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que le pidas el diario | «¿Qué hice hoy?» |
+| `tisty-daily` | Contarte lo que hiciste hoy, o el día que nombres, en pocas líneas por lista o como pidas, desde Tisty y las sesiones de ese día de tu agente. Solo lee, salvo que le pidas el diario | «¿Qué hice hoy?» |
 | `tisty-handoff` | Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
 | `tisty-consolidate` | Ordenar un documento: primero un diagnóstico, y nada se borra. Solo corre cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
 

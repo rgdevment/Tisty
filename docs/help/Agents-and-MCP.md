@@ -416,7 +416,7 @@ It never shows you an id.
 - It can **never** close or delete a task, delete a document, or move a day you set.
 - A document that had its day, it marks. You delete it, put it away or take the mark off.
 - An idea leaves Ideas only when it files the idea in a document or turns it into a task, as you would. An old one it marks the same way.
-- Your [Diary](Documents#diary) is out of its sight until you open it from the Diary itself. Even then, it only adds to the end of today, signed, when you ask.
+- Your [Diary](Documents#diary) is out of its sight until you open it from the Diary itself. Even then, it only adds to the end of today, or of a day gone by you name, signed, when you ask.
 - On a task you wrote it works as in a document: the description, the page, the open steps, the title and the list.
 - A step or the whole task done is only its word. You take it or not.
 

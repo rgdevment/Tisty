@@ -88,7 +88,7 @@ Not until you open it up:
 1. At the top of the Diary, press **Only you**.
 2. Now it reads **Open to agents**.
 
-Even then, your agent only adds to the end of today, and only when you ask.
+Even then, your agent only adds to the end of today, or of a day gone by you name, and only when you ask.
 **Diary** does not start your diary while any computer of yours runs a Tisty older than 1.48.
 And once it exists, a computer on an older version stops syncing before it receives it.
 

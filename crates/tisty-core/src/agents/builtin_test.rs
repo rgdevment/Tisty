@@ -215,3 +215,23 @@ fn the_daily_skill_reads_the_day_from_its_midnight() {
         assert!(text.contains(kept), "{kept}");
     }
 }
+
+#[test]
+fn the_daily_skill_writes_a_named_past_day_into_that_day() {
+    let text = the_daily_text();
+    for kept in [
+        "`under` set to it",
+        "¿Ayer o hoy? Te recomiendo ayer.",
+        "When the diary refuses the day",
+        "The wrong day",
+    ] {
+        assert!(text.contains(kept), "{kept}");
+    }
+    for gone in [
+        "only under today",
+        "A past day written under today",
+        "before the person chooses how",
+    ] {
+        assert!(!text.contains(gone), "{gone}");
+    }
+}

@@ -1,6 +1,6 @@
 ---
 name: tisty-daily
-description: 'Use when the person asks what was done today or to close the day. Not for what is pending, late or where things stand. Examples: "what did I do today?", "wrap up the day", «¿qué hice hoy?», «cierra el día».'
+description: 'Use when the person asks what was done today or on a day they name, or to close the day. Not for what is pending, late or where things stand. Examples: "what did I do today?", "wrap up the day", «¿qué hice hoy?», «¿qué hice ayer?», «cierra el día».'
 ---
 
 # Tisty daily
@@ -53,7 +53,8 @@ What to look for, for a day:
 
 ## Steps
 
-1. **Find the day.** It is today unless the person names another: «¿qué hice ayer?», «el martes 01-12». When it is not today, everything below reads that day, and step 7 asks before writing.
+1. **Find the day.** It is today unless the person names another: «¿qué hice ayer?», «el martes 01-12». A day they name is that day, with no question: everything below reads it, and step 7 writes in it.
+   - **Early in the morning, ask once.** «Cierra el día» or «¿qué hice hoy?» before 12:00 by this computer's clock, with today nearly empty and yesterday busy, is most often yesterday. Run step 2 from yesterday's midnight to tell, then ask once, «¿Ayer o hoy? Te recomiendo ayer.», and go on with the day they choose.
 2. **Read the day in Tisty.** One `workspace_catch_up` with `since` set to the start of that day: its local midnight as an instant with this computer's offset, such as `2026-12-01T00:00:00-03:00`. Never the last visit, which may be hours old, nor a time with no offset, which is refused. With `since` it brings what you and your other sessions moved too. When it says it shows only the first that moved, ask again as it says. For a past day, `since` brings everything until now: keep only what moved before the next midnight. What waits on the person is told as it stands now: «Te espera» and «esperan tu confirmación» name only what still waits, never what they confirmed since.
 3. **Keep that day.** Keep what moved that day, by its date. `workspace_read` each of those tasks, by `task`, for its notes and ticks of that day.
 4. **Read your own sessions of that day, as far as you can.** Look in the folder where your own harness keeps its session records on this machine, for the ones written that day: Claude Code keeps them in `~/.claude/projects/<folder>/*.jsonl`, Codex in `~/.codex/sessions/`; another harness, in its own.
@@ -65,9 +66,9 @@ What to look for, for a day:
    - **Work from a session goes under the list it belongs to,** worked out in this order: a project of that list with the repo's or folder's name or tag; then a task of that list that names the repo, the folder or a file touched; then the path and the repo, such as a GitHub organization or a work or personal folder. When none makes it clear, it takes a line of its own, named by the repo or folder.
    - **Another grouping when they ask for one:** «agrúpalo por proyecto», «ordénalo por hora», «todo junto». Only the grouping changes; the summary, the limits, the «desde» and what this skill never does stay the same.
    - **Only one part when they ask for one:** «¿qué hice hoy en el trabajo?», «solo lo personal». Answer only that list's line, or up to three short lines on it, with no summary of the rest and no other list. When their words match no list of theirs, or two, ask which.
-6. **Answer in the chat** (template A). One line per list, or per group of the grouping they asked for, six at most: those where most was closed, advanced or decided. With more, a last line names the rest: «Y 2 más: Trabajo y Casa.» Say from when only when it is not the whole day: if Tisty could only be read from a later hour, the summary opens with it, in the person's local time, «Desde las 10:40:».
-7. **Only when they ask, keep it in the diary** (template B), in the same grouping as the chat, with `doc_edit` (`doc`, `mode: "append"`, `content`) on the diary. It always writes at the end of today's section of the diary, signed with the minute.
-   - **When the day is not today, ask first.** Before writing, say that the diary takes it only under today, and offer two ways: under today, opening with the real day, «Resumen del martes 01-12», or only in the chat. Write only after they choose. Under today, the folded list of closed tasks below is today's, not that day's: say so in the same question.
+6. **Answer in the chat** (template A). One line per list, or per group of the grouping they asked for, six at most: those where most was closed, advanced or decided. With more, a last line names the rest: «Y 2 más: Trabajo y Casa.» For a day that is not today, the summary opens with it: «Ayer, martes 02-12:». Say from when only when it is not the whole day: if Tisty could only be read from a later hour, the summary opens with it, in the person's local time, «Desde las 10:40:».
+7. **Only when they ask, keep it in the diary** (template B), in the same grouping as the chat, with `doc_edit` (`doc`, `mode: "append"`, `content`) on the diary. It writes at the end of that day's section, signed with the minute: a day that is not today goes with `under` set to it, `YYYY-MM-DD`, and its section is made if missing.
+   - **When the diary refuses the day.** A month gone by with no page is the person's to add, and `doc_edit` refuses it: say so, and offer it under today, opening with the real day, «Resumen del martes 01-12», or only in the chat; under today, the closed tasks folded below are today's. Write only after they choose.
    - **A light day, one entry:** three lists or fewer moved. One append with the summary and the lines.
    - **A full day, one entry per list:** four lists or more moved. A first append with the summary and «Te espera», then one append per list, each opening with the list's name in bold, so each part is found at a glance and can be read alone.
    - When no diary turns up it is shut to agents or not begun: say so, and that they open it from Tisty's window.
@@ -126,14 +127,6 @@ Día completo: <the day in one sentence>.
 - <N> cerradas.
 ```
 
-A past day written under today, after the person chose it: only the first append opens with the real day.
-
-```markdown
-**Resumen del martes 01-12.** Día completo: <the day in one sentence>.
-
-- **<List>**: <what advanced>.
-```
-
 ## A short example
 
 The person, at 19:40: «¿Qué hice hoy?»
@@ -169,13 +162,13 @@ Asked «¿qué hice hoy? agrúpalo por proyecto», the same day comes in lines n
 - **The invented list.** A line named by a list the person does not have, or a repo placed in a list on a hunch. The tell: a bold name `workspace_catch_up` never gave, or a repo moved into a list with no closing line saying why.
 - **The ignored grouping.** They asked for it by project or by hour, and it came by list. The tell: their words asked for a grouping the lines do not have.
 - **The whole day for one part.** They asked for one list and got the day. The tell: a summary, or a line of a list they did not name.
-- **The wrong day.** Another day written under today without asking. The tell: a diary append for a day that is not today, with no question before it, or one that does not open with the real day.
+- **The wrong day.** A day the person named written under today, or a morning close written in today without asking. The tell: a named day written with no `under` though the diary did not refuse it, or no «¿ayer o hoy?» before 12:00 with today nearly empty.
 - **The forecast.** What is left or what comes tomorrow. The tell: a future tense; that is a catch-up, `workspace_guide` (`kind: "rules"`, `topic: "catch-up"`). «Te espera» names only what waits on the person now.
 
 ## Never
 
 - Write anything unless the person asks for the diary.
-- Write a day that is not today in the diary before the person chooses how.
+- Write a day the person named under today, unless the diary refused that day and they chose it.
 - Read another harness's records, another person's, or anything else outside Tisty, your own sessions of today, or of the day asked, and this conversation.
 - Open a session record whole or a binary store, or copy a secret, a long passage or personal data out of one.
 - Add a heading to the diary, or start a diary: `diary: on` is the person's to write.
