@@ -5960,6 +5960,7 @@ dependencies = [
  "tisty-markdown",
  "tisty-nl",
  "tisty-onedrive",
+ "tisty-platform",
  "tisty-share-proto",
  "tisty-sharing",
  "tisty-webdav",

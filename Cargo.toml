@@ -24,6 +24,7 @@ tisty-core = { path = "crates/tisty-core" }
 tisty-markdown = { path = "crates/tisty-markdown", default-features = false }
 tisty-locales = { path = "crates/tisty-locales" }
 tisty-nl = { path = "crates/tisty-nl" }
+tisty-platform = { path = "crates/tisty-platform" }
 tisty-share-proto = { path = "crates/tisty-share-proto", default-features = false }
 tisty-sharing = { path = "crates/tisty-sharing" }
 tisty-sync = { path = "crates/tisty-sync" }
