@@ -73,6 +73,17 @@ fn an_upstream_that_is_gone_or_never_set_is_said() {
     let mut one = row();
     one.upstream = Upstream::None;
     assert!(first(&relayed(one.clone())).contains("no upstream set"));
+    one.ahead = 1;
+    assert!(
+        first(&relayed(one.clone()))
+            .contains("no upstream set, 1 commit not on the remote's main branch")
+    );
+    one.ahead = 3;
+    assert!(
+        first(&relayed(one.clone()))
+            .contains("no upstream set, 3 commits not on the remote's main branch")
+    );
+    one.ahead = 0;
     one.upstream = Upstream::Gone;
     assert!(first(&relayed(one)).contains("its upstream was gone"));
 }

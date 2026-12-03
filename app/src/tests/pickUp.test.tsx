@@ -28,6 +28,10 @@ const order = vi.hoisted(() => ({
 }));
 const core = vi.hoisted(() => ({
   rows: [] as unknown[],
+  older: 0,
+  passFails: false,
+  relayPass: vi.fn(),
+  relayShow: vi.fn(),
   hand: null as unknown,
   handFails: false,
   sync: {} as unknown,
@@ -46,9 +50,20 @@ const core = vi.hoisted(() => ({
 
 vi.mock("../relaying", async (real) => ({
   ...(await real<typeof import("../relaying")>()),
-  relayCard: () => {
-    core.relayCard();
-    return core.queue.shift() ?? Promise.resolve(core.rows);
+  relayCard: (older?: boolean) => {
+    core.relayCard(older);
+    return (
+      core.queue.shift() ??
+      Promise.resolve(core.rows == null ? core.rows : { rows: core.rows, older: core.older })
+    );
+  },
+  relayPass: (task: string, seen: string) => {
+    core.relayPass(task, seen);
+    return core.passFails ? Promise.reject({ code: "relayPassGone" }) : Promise.resolve();
+  },
+  relayShow: (task: string) => {
+    core.relayShow(task);
+    return Promise.resolve();
   },
   relayCopy: (task: string) => {
     core.relayCopy(task);
@@ -105,6 +120,9 @@ const row = (more: Partial<RelayRow> = {}): RelayRow => ({
   next: "Open the PR",
   stale: false,
   git: null,
+  pending: false,
+  old: false,
+  passed: false,
   ...more,
 });
 
@@ -136,10 +154,18 @@ beforeEach(() => {
   order.seen = [];
   order.handOverFails = false;
   desk.setError.mockClear();
-  for (const one of [core.relayCard, core.relayCopy, core.copied, core.watchedAgents]) {
+  for (const one of [
+    core.relayCard,
+    core.relayPass,
+    core.relayCopy,
+    core.copied,
+    core.watchedAgents,
+  ]) {
     one.mockClear();
   }
   core.rows = [];
+  core.older = 0;
+  core.passFails = false;
   core.hand = null;
   core.handFails = false;
   core.queue = [];
@@ -331,8 +357,8 @@ describe("the Pick up view", () => {
 
   it("shows the latest answer when an older refresh resolves after a newer one", async () => {
     await mount();
-    let older: (rows: unknown[]) => void = () => {};
-    let newer: (rows: unknown[]) => void = () => {};
+    let older: (rows: unknown) => void = () => {};
+    let newer: (rows: unknown) => void = () => {};
     core.queue = [
       new Promise<unknown>((done) => (older = done)),
       new Promise<unknown>((done) => (newer = done)),
@@ -340,10 +366,10 @@ describe("the Pick up view", () => {
 
     await act(async () => bus.heard.get("stirred")?.());
     await act(async () => bus.heard.get("stirred")?.());
-    await act(async () => newer([row({ task: "02", title: "Newer list" })]));
+    await act(async () => newer({ rows: [row({ task: "02", title: "Newer list" })], older: 0 }));
     expect(screen.getByText("Newer list")).toBeTruthy();
 
-    await act(async () => older([row({ task: "01", title: "Older list" })]));
+    await act(async () => older({ rows: [row({ task: "01", title: "Older list" })], older: 0 }));
 
     expect(screen.getByText("Newer list")).toBeTruthy();
     expect(screen.queryByText("Older list")).toBeNull();
@@ -918,5 +944,131 @@ describe("the steps after handing over", () => {
     await mount();
 
     expect(screen.queryByText("Nothing was left in git.")).toBeNull();
+  });
+});
+
+describe("taking a task out of Pick up", () => {
+  it("calls relay_pass with the task of its row and what it saw, and reads the card again", async () => {
+    core.rows = [row(), row({ task: "02", title: "Other", at: "2026-06-10T09:00:00Z" })];
+    await mount();
+    const before = core.relayCard.mock.calls.length;
+
+    const buttons = screen.getAllByRole("button", { name: t("relayPass") });
+    expect(buttons.length).toBe(2);
+    await userEvent.click(buttons[1]);
+    await settle();
+
+    expect(core.relayPass).toHaveBeenCalledTimes(1);
+    expect(core.relayPass).toHaveBeenCalledWith("02", "2026-06-10T09:00:00Z");
+    expect(core.relayCard.mock.calls.length).toBeGreaterThan(before);
+  });
+
+  it("says what went wrong and still reads the card again when the pass is refused", async () => {
+    core.rows = [row()];
+    core.passFails = true;
+    await mount();
+    const before = core.relayCard.mock.calls.length;
+
+    await userEvent.click(screen.getByRole("button", { name: t("relayPass") }));
+    await settle();
+
+    expect(desk.setError).toHaveBeenCalled();
+    expect(core.relayCard.mock.calls.length).toBeGreaterThan(before);
+  });
+
+  it("explains the button in the legend", async () => {
+    core.rows = [];
+    await mount();
+
+    expect(screen.getByText(t("pickupPassDoes"))).toBeTruthy();
+  });
+});
+
+describe("showing a removed task again", () => {
+  const passed = (more: Partial<RelayRow> = {}) =>
+    row({ task: "09", title: "Removed one", old: true, passed: true, ...more });
+
+  it("heads the removed rows and offers Show again instead of Remove", async () => {
+    core.rows = [row(), passed()];
+    core.older = 1;
+    await mount();
+    await userEvent.click(screen.getByRole("button", { name: "Show 1 older" }));
+    await settle();
+
+    expect(screen.getAllByText(t("pickupPassedIs")).length).toBe(1);
+    expect(screen.getAllByRole("button", { name: t("relayShow") }).length).toBe(1);
+    expect(screen.getAllByRole("button", { name: t("relayPass") }).length).toBe(1);
+  });
+
+  it("calls relay_show with the task and reads the card again, never relay_pass", async () => {
+    core.rows = [passed()];
+    await mount();
+    const before = core.relayCard.mock.calls.length;
+
+    await userEvent.click(screen.getByRole("button", { name: t("relayShow") }));
+    await settle();
+
+    expect(core.relayShow).toHaveBeenCalledWith("09");
+    expect(core.relayPass).not.toHaveBeenCalled();
+    expect(core.relayCard.mock.calls.length).toBeGreaterThan(before);
+  });
+
+  it("heads the older rows and the removed ones apart", async () => {
+    core.rows = [row(), row({ task: "05", title: "Quiet", old: true }), passed()];
+    await mount();
+
+    expect(screen.getAllByText(t("pickupOlderIs")).length).toBe(1);
+    expect(screen.getAllByText(t("pickupPassedIs")).length).toBe(1);
+  });
+});
+
+describe("the older rows of Pick up", () => {
+  it("asks for the recent rows first and offers to show the older ones", async () => {
+    core.rows = [row()];
+    core.older = 3;
+    await mount();
+
+    expect(core.relayCard).toHaveBeenLastCalledWith(false);
+    expect(screen.getByRole("button", { name: "Show 3 older" })).toBeTruthy();
+  });
+
+  it("offers the singular for one older row", async () => {
+    core.rows = [row()];
+    core.older = 1;
+    await mount();
+
+    expect(screen.getByRole("button", { name: "Show 1 older" })).toBeTruthy();
+  });
+
+  it("offers nothing when no older row waits", async () => {
+    core.rows = [row()];
+    await mount();
+
+    expect(screen.queryByRole("button", { name: /older/ })).toBeNull();
+  });
+
+  it("reads the card again asking for the older ones, heads them and drops the button", async () => {
+    core.rows = [row()];
+    core.older = 1;
+    await mount();
+    core.rows = [row(), row({ task: "02", title: "Weeks ago", old: true })];
+
+    await userEvent.click(screen.getByRole("button", { name: "Show 1 older" }));
+    await settle();
+    await settle();
+
+    expect(core.relayCard).toHaveBeenLastCalledWith(true);
+    expect(screen.getByText("Weeks ago")).toBeTruthy();
+    expect(screen.getAllByText(t("pickupOlderIs")).length).toBe(1);
+    expect(screen.queryByRole("button", { name: /older/ })).toBeNull();
+  });
+
+  it("counts in the header only the rows shown, not the older ones waiting", async () => {
+    core.rows = [row(), row({ task: "02", title: "Other" })];
+    core.older = 5;
+    await mount();
+
+    expect(screen.getByText(/^2 tasks · /)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: t("relayPass") }).length).toBe(2);
   });
 });

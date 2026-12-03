@@ -1,14 +1,16 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
-import { markSeen, type RelayRow, relayCard, seenUntil, unseen } from "../relaying";
+import { cardOf, markSeen, type RelayRow, relayCard, seenUntil, unseen } from "../relaying";
 
 export const RELAY_HEARD = ["stirred", "carried", "brought", "relayed"];
+/// Rows leave by the clock too (8 hours, a day, a week), so the number is read again now and then.
+const LOOKED_AGAIN = 10 * 60_000;
 
 const alike = (was: RelayRow[], got: RelayRow[]): boolean =>
   was.length === got.length &&
   was.every((one, at) => one.task === got[at].task && one.at === got[at].at);
 
-/// How many rows came after the last look at Pick up; with the view open, each new row counts as seen.
+/// How many of the rows Pick up shows came after the last look at it; with the view open, each new row counts as seen.
 export function useRelayWaiting(open: boolean): number {
   const [rows, setRows] = useState<RelayRow[]>([]);
   const [seen, setSeen] = useState(seenUntil);
@@ -21,12 +23,14 @@ export function useRelayWaiting(open: boolean): number {
         if (mine === asked.current) setRows((was) => (alike(was, got) ? was : got));
       };
       relayCard()
-        .then((got) => take(Array.isArray(got) ? got : []))
+        .then((got) => take(cardOf(got).rows))
         .catch(() => take([]));
     };
     look();
     const heard = RELAY_HEARD.map((name) => listen(name, look));
+    const again = window.setInterval(look, LOOKED_AGAIN);
     return () => {
+      window.clearInterval(again);
       asked.current += 1;
       for (const one of heard) void one.then((stop) => stop()).catch(() => {});
     };

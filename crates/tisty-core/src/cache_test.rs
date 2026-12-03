@@ -1511,3 +1511,41 @@ fn asking_for_documents_with_no_words_never_hands_sqlite_a_query_without_a_condi
     assert_eq!(cache.holding(&[]), Some(Vec::new()));
     assert_eq!(cache.holding(&["report".to_string()]), Some(Vec::new()));
 }
+
+#[test]
+fn what_the_person_passed_in_pick_up_survives_the_cache_whether_built_whole_or_advanced_by_a_write()
+{
+    let f = loaded();
+    project(&f.store_root, &f.cache_dir).unwrap();
+    let mut cache = Cache::open(&f.cache_dir).unwrap();
+    let mut store = Store::open(&f.store_root, DeviceId("dev_a".into())).unwrap();
+    let mut state = State::replay(&store.read_all().unwrap());
+    let (first, second) = (crate::TaskId::generate(), crate::TaskId::generate());
+    for (task, second_seen) in [(first, 1_760_000_100), (second, 1_760_000_200)] {
+        let seen = jiff::Timestamp::from_second(second_seen).unwrap();
+        let pass = store.append(Op::RelayPass { task, seen }).unwrap();
+        let beside = store
+            .append(Op::TaskAdd {
+                id: Ulid::generate(),
+                d: TaskAdd::new("written in the same round", "a1"),
+            })
+            .unwrap();
+        state.apply(&pass);
+        state.apply(&beside);
+        advance(
+            cache.as_mut(),
+            &state,
+            &[pass, beside],
+            &f.store_root,
+            false,
+        );
+        let opened = project(&f.store_root, &f.cache_dir).unwrap();
+        assert!(
+            opened.relay_passed.contains_key(&task),
+            "the cache lost a pass"
+        );
+        assert_eq!(opened.relay_passed.get(&task), Some(&seen));
+        assert_eq!(opened.relay_passed, state.relay_passed);
+    }
+    assert_eq!(state.relay_passed.len(), 2);
+}

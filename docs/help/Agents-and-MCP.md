@@ -571,10 +571,17 @@ The agent may name a task or a document in what it writes: a note, a description
 Sometimes an agent runs out of plan halfway, or you move to another account or computer.
 For that, open **Pick up**, the hourglass in the sidebar's row of views. Its number counts the new tasks and goes out when you open the view.
 
-- It has every open task an agent wrote in last, on any of your computers, the newest first.
+- It has the open tasks an agent left half done, on any of your computers.
+  Half done means steps done, something left in git, or a state written in the last day.
+- It shows what an agent touched in the last 8 hours.
+  With something left in git, a task stays up to 7 days.
+- A task with every step done stays out, unless git still holds something for it.
+- A task that holds parts stays out, since its parts show on their own.
+- This computer's come first, then those from another with something left in git, then the rest. The newest first in each.
+- Older ones wait at the bottom, behind **Show older**.
 - Each says who wrote, where, how far it got and its next step.
 - Clicking one opens its card.
-- They are the same tasks the hooks hand an agent when a session starts.
+- The hooks still hand an agent every open task an agent wrote in last, when a session starts.
 
 **What you can do from the view**
 
@@ -585,7 +592,9 @@ For that, open **Pick up**, the hourglass in the sidebar's row of views. Its num
   - Tisty never runs git for you.
 - **With the relay on**, each row also shows its branch, what is not committed or pushed, and whether the last turn was cut.
 - **Connect and continue**: it shows on a computer that gets tasks from another one and has no agent connected yet. It takes you to **Settings › Agents** to connect one. Its hooks then start each session with those tasks.
-- **Hide**: it puts the card away until an agent writes again.
+- **Remove from Pick up**: it takes the task out of the view on every computer, without closing it.
+  It comes back when an agent writes in it again.
+  Removed ones wait at the end of **Show older**, where **Show again** brings one back.
 
 What the card reads and what the copy carries is in [Privacy](Privacy#your-agents-in-the-agents-folder). How a session starts from there is in [[How an agent works|How-an-Agent-Works]].
 

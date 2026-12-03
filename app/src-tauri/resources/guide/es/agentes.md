@@ -207,8 +207,18 @@ Yisset conecta Claude Code y deja marcados sus hooks y las skills.
 Cuando un agente se queda sin plan a medio camino, o te cambias de cuenta o de equipo, abre **Retomar**: el reloj de arena en la fila de vistas de la barra lateral.
 Su número cuenta lo nuevo, y se apaga al abrir la vista.
 
-- Trae todas las tareas abiertas en que un agente escribió último, en cualquiera de tus equipos.
+- Trae las tareas abiertas que un agente dejó a medias, en cualquiera de tus equipos.
+  A medias quiere decir con pasos hechos, algo pendiente en git o un estado escrito en el último día.
+- Muestra lo que un agente tocó en las últimas 8 horas.
+  Si tiene algo pendiente en git, una tarea se queda hasta 7 días.
+- Una tarea con todos sus pasos hechos no entra, salvo que git aún tenga algo pendiente para ella.
+- Una tarea con partes no entra, porque sus partes salen solas.
+- Las más antiguas esperan abajo, tras **Ver más antiguas**.
 - Cada una dice quién escribió, dónde, cuánto avanzó y cuál es su siguiente paso.
+  Primero van las de este equipo, y después las de otro con algo pendiente en git.
+- **Quitar de Retomar** la saca en todos tus equipos, sin cerrarla.
+  Vuelve cuando un agente escribe otra vez en ella.
+  Las quitadas esperan al final de **Ver más antiguas**, donde **Volver a mostrar** trae una de vuelta.
 - **Copiar para otro agente** deja en tu portapapeles dónde quedó esa tarea.
   Puedes pegarla en cualquier agente, aunque no tenga Tisty.
 - **Dejar listo para otro equipo** sincroniza al momento, para que tu otro equipo la vea. También te recuerda revisar `git status`.

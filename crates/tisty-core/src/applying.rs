@@ -556,6 +556,20 @@ impl State {
         }
     }
 
+    pub(crate) fn relay_pass(&mut self, event: &Event, task: TaskId, seen: jiff::Timestamp) {
+        if self.assistants.contains(&event.device) {
+            return;
+        }
+        let was = self.relay_passed.entry(task).or_insert(seen);
+        *was = (*was).max(seen);
+    }
+
+    pub(crate) fn relay_show(&mut self, event: &Event, task: TaskId) {
+        if !self.assistants.contains(&event.device) {
+            self.relay_passed.remove(&task);
+        }
+    }
+
     pub(crate) fn doc_flagged(&mut self, event: &Event, id: &DocId, d: &crate::event::Flag) {
         let said = flagged_by(event, d);
         self.doc_marked(id, |doc| doc.flagged = Some(said));

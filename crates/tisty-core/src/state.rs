@@ -49,6 +49,8 @@ pub struct State {
     pub forebears: BTreeSet<String>,
     pub persons: crate::person::Persons,
     pub diary_open: bool,
+    // The agent's last write each task had when the person took it out of Pick up; a newer one brings it back.
+    pub relay_passed: BTreeMap<TaskId, jiff::Timestamp>,
     pub agent_notes: BTreeMap<DocId, crate::model::AgentNote>,
     pub proposals: BTreeMap<DocId, crate::model::Proposed>,
     pub(crate) fill: Fill,
@@ -472,6 +474,8 @@ impl State {
                 self.shelve(*id, true, by_person)
             }
             Op::DiaryAgents { open } => self.diary_let(event, *open),
+            Op::RelayPass { task, seen } => self.relay_pass(event, *task, *seen),
+            Op::RelayShow { task } => self.relay_show(event, *task),
             Op::DocLock { id } => self.bolt(*id, true),
             Op::DocUnlock { id } => self.bolt(*id, false),
             Op::DocUnarchive { id } => self.shelve(*id, false, true),

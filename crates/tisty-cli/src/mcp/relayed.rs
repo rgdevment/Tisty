@@ -109,7 +109,11 @@ fn uncommitted(count: u32) -> String {
 
 fn upstream(upstream: Upstream, ahead: u32, behind: u32) -> String {
     match upstream {
-        Upstream::None => "no upstream set".to_string(),
+        Upstream::None => match ahead {
+            0 => "no upstream set".to_string(),
+            1 => "no upstream set, 1 commit not on the remote's main branch".to_string(),
+            many => format!("no upstream set, {many} commits not on the remote's main branch"),
+        },
         Upstream::Gone => "its upstream was gone".to_string(),
         Upstream::Set => {
             let ahead = match ahead {

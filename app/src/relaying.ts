@@ -17,6 +17,16 @@ export interface RelayRow {
   next: string | null;
   stale: boolean;
   git: RowGit | null;
+  /// Git holds changes not committed, or commits not pushed, for this task.
+  pending: boolean;
+  /// Touched more than a week ago: shown only after «Show older».
+  old: boolean;
+  /// Taken out by the person: shown last behind «Show older», with «Show again».
+  passed: boolean;
+}
+export interface RelayCard {
+  rows: RelayRow[];
+  older: number;
 }
 export interface RowGit {
   branch: string | null;
@@ -32,7 +42,21 @@ export interface HandLine {
   main: boolean;
   commands: string[];
 }
-export const relayCard = (): Promise<RelayRow[]> => invoke("relay_card");
+export const relayCard = (older = false): Promise<RelayCard> => invoke("relay_card", { older });
+/// Takes a task out of Pick up on every computer, until an agent writes in it again.
+/// `seen` is the row's `at`: an agent writing after it brings the task back.
+export const relayPass = (task: string, seen: string): Promise<void> =>
+  invoke("relay_pass", { task, seen });
+/// Brings a task taken out of Pick up back, on every computer.
+export const relayShow = (task: string): Promise<void> => invoke("relay_show", { task });
+/// What an answer from `relay_card` holds, read safely.
+export const cardOf = (got: unknown): RelayCard => {
+  const card = got as Partial<RelayCard> | null;
+  return {
+    rows: Array.isArray(card?.rows) ? card.rows : [],
+    older: typeof card?.older === "number" ? card.older : 0,
+  };
+};
 export const relayCopy = (task: string): Promise<string> => invoke("relay_copy", { task });
 export const handOverRecord = (): Promise<unknown> => invoke("relay_hand_over");
 export const relayHandLines = (): Promise<HandLine[] | null> => invoke("relay_hand_lines");
@@ -153,6 +177,7 @@ export const gitSaid = (git: RowGit): string => {
     git.uncommitted > 0 ? fill("relayUncommitted", String(git.uncommitted)) : null,
     git.upstream === "none" ? t("relayNeverPushed") : null,
     git.upstream === "gone" ? t("relayRemoteGone") : null,
+    git.upstream === "none" && git.ahead > 0 ? fill("relayOffMain", String(git.ahead)) : null,
     git.upstream === "set" && git.ahead > 0 ? fill("relayNotPushed", String(git.ahead)) : null,
   ].filter((one): one is string => one !== null);
   return parts.length > 1 ? parts.join(" · ") : `${parts[0]} · ${t("relayAllPushed")}`;

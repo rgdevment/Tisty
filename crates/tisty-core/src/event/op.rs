@@ -100,6 +100,8 @@ pub const KNOWN_OPS: &[&str] = &[
     "doc.idea.flag",
     "doc.idea.unflag",
     "diary.agents",
+    "relay.pass",
+    "relay.show",
     "doc.gist",
     "doc.proposal",
 ];
@@ -298,6 +300,13 @@ pub enum Op {
     /// The person lets agents into the diary, or shuts them out again.
     #[serde(rename = "diary.agents")]
     DiaryAgents { open: bool },
+    /// The person takes a task out of Pick up until an agent writes on it again. `seen` is when
+    /// the agent last wrote on it as the row showed, so another computer's clock cannot move it.
+    #[serde(rename = "relay.pass")]
+    RelayPass { task: TaskId, seen: jiff::Timestamp },
+    /// The person brings a task they took out back into Pick up.
+    #[serde(rename = "relay.show")]
+    RelayShow { task: TaskId },
 
     #[serde(rename = "device.join")]
     DeviceJoin {
@@ -481,6 +490,8 @@ impl Op {
                 | Op::DocGist { .. }
                 | Op::DocProposal { .. }
                 | Op::DiaryAgents { .. }
+                | Op::RelayPass { .. }
+                | Op::RelayShow { .. }
                 | Op::Signed { .. }
                 | Op::SharingKept { .. }
                 | Op::SharingForgotten { .. }
@@ -530,6 +541,8 @@ impl Op {
                 | Op::DocProposal { .. }
                 | Op::DocTongue { .. }
                 | Op::DiaryAgents { .. }
+                | Op::RelayPass { .. }
+                | Op::RelayShow { .. }
                 | Op::TaskPaged { .. }
                 | Op::StepSaid { .. }
                 | Op::StepUnsaid { .. }
@@ -611,7 +624,9 @@ impl Op {
             | Op::ShareRoot { .. }
             | Op::ShareCertified { .. }
             | Op::ShareRevoked { .. }
-            | Op::DiaryAgents { .. } => self,
+            | Op::DiaryAgents { .. }
+            | Op::RelayPass { .. }
+            | Op::RelayShow { .. } => self,
         }
     }
 
@@ -766,7 +781,9 @@ impl Op {
             | Op::ShareRoot { .. }
             | Op::ShareCertified { .. }
             | Op::ShareRevoked { .. }
-            | Op::DiaryAgents { .. } => None,
+            | Op::DiaryAgents { .. }
+            | Op::RelayPass { .. }
+            | Op::RelayShow { .. } => None,
         }
     }
 }

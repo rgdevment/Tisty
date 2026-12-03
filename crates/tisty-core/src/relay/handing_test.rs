@@ -669,8 +669,22 @@ fn the_upstream_states_are_none_gone_and_set() {
     let world = world();
     for (upstream, ahead, words) in [
         (Upstream::None, 0, "no upstream set"),
-        (Upstream::None, 4, "no upstream set"),
+        (
+            Upstream::None,
+            1,
+            "no upstream set, 1 commit not on the main branch",
+        ),
+        (
+            Upstream::None,
+            4,
+            "no upstream set, 4 commits not on the main branch",
+        ),
         (Upstream::Gone, 0, "its upstream is gone"),
+        (
+            Upstream::Gone,
+            2,
+            "its upstream is gone, 2 commits not on the main branch",
+        ),
         (Upstream::Set, 0, "nothing to push"),
         (Upstream::Set, 1, "1 commit not pushed"),
         (Upstream::Set, 7, "7 commits not pushed"),

@@ -500,3 +500,383 @@ fn the_next_step_is_the_first_one_neither_ticked_nor_said_done() {
     task.steps[3].done = true;
     assert_eq!(next_step(&task), None);
 }
+
+const HOUR: i64 = 3_600;
+const DAY: i64 = 24 * HOUR;
+
+fn started(state: &mut State, title: &str, done: usize, said: usize) -> TaskId {
+    let task = open_task(state, title);
+    let one = state.tasks.get_mut(&task).unwrap();
+    one.volume.steps = done + said + 1;
+    one.volume.steps_done = done;
+    one.volume.steps_said = said;
+    task
+}
+
+fn lefts(state: &State, events: &[Event]) -> Vec<Left> {
+    open_tasks_left(state, events.iter(), usize::MAX)
+}
+
+fn kept_tasks(sifted: &Sifted) -> Vec<TaskId> {
+    sifted
+        .recent
+        .iter()
+        .chain(&sifted.older)
+        .map(|one| one.task)
+        .collect()
+}
+
+#[test]
+fn a_task_that_holds_parts_is_dropped_and_its_part_is_kept() {
+    let mut state = two_agents_on_two_computers();
+    let parent = started(&mut state, "Parent", 2, 0);
+    let part = started(&mut state, "Part", 1, 0);
+    state.tasks.get_mut(&part).unwrap().part_of = Some(parent);
+    let events = [touched("agent_a", 20, part), touched("agent_a", 10, parent)];
+
+    let sifted = sift(&state, lefts(&state, &events), at(30), |_| false);
+
+    assert_eq!(kept_tasks(&sifted), vec![part]);
+}
+
+#[test]
+fn a_task_with_nothing_done_and_nothing_pending_is_dropped() {
+    let mut state = two_agents_on_two_computers();
+    let bare = open_task(&mut state, "Bare");
+    let events = [touched("agent_a", 10, bare)];
+
+    let sifted = sift(&state, lefts(&state, &events), at(30), |_| false);
+
+    assert_eq!(sifted, Sifted::default());
+}
+
+#[test]
+fn a_ticked_step_or_a_step_said_done_keeps_a_task() {
+    let mut state = two_agents_on_two_computers();
+    let ticked = started(&mut state, "Ticked", 1, 0);
+    let said = started(&mut state, "Said", 0, 2);
+    let events = [touched("agent_a", 20, said), touched("agent_a", 10, ticked)];
+
+    let sifted = sift(&state, lefts(&state, &events), at(30), |_| false);
+
+    assert_eq!(kept_tasks(&sifted), vec![said, ticked]);
+}
+
+#[test]
+fn git_left_pending_keeps_a_task_with_nothing_done() {
+    let mut state = two_agents_on_two_computers();
+    let bare = open_task(&mut state, "Bare");
+    let other = open_task(&mut state, "Other bare");
+    let events = [touched("agent_a", 20, other), touched("agent_a", 10, bare)];
+
+    let sifted = sift(&state, lefts(&state, &events), at(30), |one| {
+        one.task == bare
+    });
+
+    assert_eq!(kept_tasks(&sifted), vec![bare]);
+}
+
+#[test]
+fn a_state_said_within_a_day_keeps_a_task_and_an_older_one_does_not() {
+    let mut state = two_agents_on_two_computers();
+    let lately = open_task(&mut state, "Said 2h ago");
+    let long_ago = open_task(&mut state, "Said 30h ago");
+    let edge = open_task(&mut state, "Said 24h ago");
+    let now = at(DAY * 2);
+    state.tasks.get_mut(&lately).unwrap().stated_at =
+        Some(now - jiff::SignedDuration::from_hours(2));
+    state.tasks.get_mut(&long_ago).unwrap().stated_at =
+        Some(now - jiff::SignedDuration::from_hours(30));
+    state.tasks.get_mut(&edge).unwrap().stated_at =
+        Some(now - jiff::SignedDuration::from_hours(24));
+    let events = [
+        touched("agent_a", DAY * 2 - 30, lately),
+        touched("agent_a", DAY * 2 - 40, long_ago),
+        touched("agent_a", DAY * 2 - 50, edge),
+    ];
+
+    let sifted = sift(&state, lefts(&state, &events), now, |_| false);
+
+    assert_eq!(kept_tasks(&sifted), vec![lately, edge]);
+}
+
+#[test]
+fn only_what_an_agent_touched_in_the_last_eight_hours_is_recent_without_git() {
+    let mut state = two_agents_on_two_computers();
+    let fresh = started(&mut state, "Fresh", 1, 0);
+    let edge = started(&mut state, "Eight hours", 1, 0);
+    let quiet = started(&mut state, "Nine hours", 1, 0);
+    let now = at(30 * DAY);
+    let events = [
+        touched("agent_a", 30 * DAY - HOUR, fresh),
+        touched("agent_a", 30 * DAY - 8 * HOUR, edge),
+        touched("agent_a", 30 * DAY - 9 * HOUR, quiet),
+    ];
+
+    let sifted = sift(&state, lefts(&state, &events), now, |_| false);
+
+    let recent: Vec<TaskId> = sifted.recent.iter().map(|one| one.task).collect();
+    let older: Vec<TaskId> = sifted.older.iter().map(|one| one.task).collect();
+    assert_eq!(
+        recent,
+        vec![fresh, edge],
+        "eight hours exactly is still recent"
+    );
+    assert_eq!(older, vec![quiet]);
+}
+
+#[test]
+fn git_left_keeps_a_task_recent_for_a_week_and_older_after_it() {
+    let mut state = two_agents_on_two_computers();
+    let day = started(&mut state, "A day ago", 1, 0);
+    let edge = started(&mut state, "Seven days", 1, 0);
+    let stale = started(&mut state, "Eight days", 1, 0);
+    let now = at(30 * DAY);
+    let events = [
+        touched("agent_a", 29 * DAY, day),
+        touched("agent_a", 23 * DAY, edge),
+        touched("agent_a", 22 * DAY, stale),
+    ];
+
+    let sifted = sift(&state, lefts(&state, &events), now, |_| true);
+
+    let recent: Vec<TaskId> = sifted.recent.iter().map(|one| one.task).collect();
+    let older: Vec<TaskId> = sifted.older.iter().map(|one| one.task).collect();
+    assert_eq!(recent, vec![day, edge]);
+    assert_eq!(older, vec![stale]);
+}
+
+#[test]
+fn a_task_the_person_passed_goes_apart_until_an_agent_writes_after_what_was_seen() {
+    let mut state = two_agents_on_two_computers();
+    let task = started(&mut state, "Passed", 1, 0);
+    state.relay_passed.insert(task, at(50));
+    let now = at(100);
+
+    let before = lefts(&state, &[touched("agent_a", 40, task)]);
+    assert!(passed(&state, &before[0]));
+    let sifted = sift(&state, before, now, |_| true);
+    assert!(sifted.recent.is_empty() && sifted.older.is_empty());
+    assert_eq!(sifted.passed.len(), 1);
+
+    let same_second = lefts(&state, &[touched("agent_a", 50, task)]);
+    assert!(
+        passed(&state, &same_second[0]),
+        "a write at the pass is passed too"
+    );
+
+    let after = lefts(&state, &[touched("agent_a", 51, task)]);
+    assert!(!passed(&state, &after[0]));
+    let sifted = sift(&state, after, now, |_| false);
+    assert_eq!(kept_tasks(&sifted), vec![task]);
+    assert!(sifted.passed.is_empty());
+}
+
+#[test]
+fn a_passed_task_that_is_not_worth_picking_up_is_not_listed_as_passed() {
+    let mut state = two_agents_on_two_computers();
+    let bare = open_task(&mut state, "Bare");
+    state.relay_passed.insert(bare, at(50));
+    let events = [touched("agent_a", 40, bare)];
+
+    let sifted = sift(&state, lefts(&state, &events), at(100 * DAY), |_| false);
+
+    assert_eq!(sifted, Sifted::default());
+}
+
+#[test]
+fn a_parent_is_dropped_only_while_a_part_of_it_is_still_open() {
+    let mut state = two_agents_on_two_computers();
+    let parent = started(&mut state, "Parent", 2, 0);
+    let part = started(&mut state, "Part", 1, 0);
+    state.tasks.get_mut(&part).unwrap().part_of = Some(parent);
+    let events = [touched("agent_a", 10, parent)];
+
+    assert_eq!(
+        sift(&state, lefts(&state, &events), at(30), |_| false),
+        Sifted::default()
+    );
+
+    state.tasks.get_mut(&part).unwrap().status = crate::model::Status::Done;
+    let sifted = sift(&state, lefts(&state, &events), at(30), |_| false);
+    assert_eq!(kept_tasks(&sifted), vec![parent], "judged like any task");
+}
+
+#[test]
+fn a_left_task_that_no_longer_exists_is_dropped() {
+    let mut state = two_agents_on_two_computers();
+    let task = started(&mut state, "Gone soon", 1, 0);
+    let left = lefts(&state, &[touched("agent_a", 10, task)]);
+    state.tasks.remove(&task);
+
+    assert_eq!(sift(&state, left, at(30), |_| true), Sifted::default());
+}
+
+#[test]
+fn a_busy_agent_leaves_only_the_few_tasks_worth_picking_up() {
+    let mut state = two_agents_on_two_computers();
+    let now = at(20 * DAY);
+    let mut events = Vec::new();
+    let mut worth = BTreeSet::new();
+    for n in 0..60 {
+        let task = open_task(&mut state, &format!("Bare {n}"));
+        events.push(touched("agent_a", n * (20 * DAY / 60), task));
+    }
+    for n in 0..8 {
+        let parent = started(&mut state, &format!("Parent {n}"), 3, 0);
+        let part = started(&mut state, &format!("Part {n}"), 1, 0);
+        state.tasks.get_mut(&part).unwrap().part_of = Some(parent);
+        events.push(touched("agent_b", 20 * DAY - n * HOUR, parent));
+        events.push(touched("agent_b", 20 * DAY - n * HOUR - 5, part));
+        worth.insert(part);
+    }
+    for n in 0..4 {
+        let task = started(&mut state, &format!("Started {n}"), 2, n as usize);
+        events.push(touched("agent_a", 20 * DAY - n * 3 * DAY, task));
+        worth.insert(task);
+    }
+    events.sort_by(|a, b| b.sort_key().cmp(&a.sort_key()));
+    assert_eq!(lefts(&state, &events).len(), 60 + 16 + 4);
+
+    let sifted = sift(&state, lefts(&state, &events), now, |_| false);
+
+    assert_eq!(
+        kept_tasks(&sifted).into_iter().collect::<BTreeSet<_>>(),
+        worth
+    );
+    assert_eq!(sifted.recent.len() + sifted.older.len(), 12);
+    assert!(
+        sifted
+            .recent
+            .windows(2)
+            .all(|pair| pair[0].at >= pair[1].at)
+    );
+}
+
+#[test]
+fn a_pass_by_the_person_keeps_the_latest_write_it_saw_whatever_order_they_arrive_in() {
+    let mut state = State::default();
+    let task = TaskId::generate();
+    let pass = |who: &str, when: i64, seen: i64| {
+        Event::new(
+            id(who),
+            at(when),
+            Op::RelayPass {
+                task,
+                seen: at(seen),
+            },
+        )
+    };
+
+    state.apply(&pass("dev_person", 100, 10));
+    assert_eq!(state.relay_passed.get(&task), Some(&at(10)));
+
+    state.apply(&pass("dev_person", 101, 30));
+    state.apply(&pass("dev_other", 99, 20));
+    assert_eq!(
+        state.relay_passed.get(&task),
+        Some(&at(30)),
+        "the later write seen wins, not the later clock of the pass"
+    );
+}
+
+#[test]
+fn a_pass_from_an_assistant_device_is_ignored() {
+    let mut state = two_agents_on_two_computers();
+    let task = TaskId::generate();
+
+    state.apply(&Event::new(
+        id("agent_a"),
+        at(10),
+        Op::RelayPass { task, seen: at(5) },
+    ));
+
+    assert!(state.relay_passed.is_empty());
+}
+
+fn finished(state: &mut State, title: &str, done: usize, said: usize) -> TaskId {
+    let task = open_task(state, title);
+    let one = state.tasks.get_mut(&task).unwrap();
+    one.volume.steps = done + said;
+    one.volume.steps_done = done;
+    one.volume.steps_said = said;
+    task
+}
+
+#[test]
+fn a_task_with_every_step_finished_is_dropped_unless_git_is_pending() {
+    let mut state = two_agents_on_two_computers();
+    let ticked = finished(&mut state, "All ticked", 3, 0);
+    let mixed = finished(&mut state, "Ticked and said", 1, 2);
+    let events = [
+        touched("agent_a", 20, mixed),
+        touched("agent_a", 10, ticked),
+    ];
+
+    let sifted = sift(&state, lefts(&state, &events), at(30), |_| false);
+    assert_eq!(sifted, Sifted::default());
+
+    let sifted = sift(&state, lefts(&state, &events), at(30), |one| {
+        one.task == ticked
+    });
+    assert_eq!(kept_tasks(&sifted), vec![ticked]);
+}
+
+#[test]
+fn a_state_said_an_hour_ago_does_not_keep_a_task_whose_steps_are_all_finished() {
+    let mut state = two_agents_on_two_computers();
+    let task = finished(&mut state, "All done", 2, 0);
+    let now = at(DAY);
+    state.tasks.get_mut(&task).unwrap().stated_at = Some(now - jiff::SignedDuration::from_hours(1));
+    let events = [touched("agent_a", DAY - 60, task)];
+
+    let sifted = sift(&state, lefts(&state, &events), now, |_| false);
+
+    assert_eq!(sifted, Sifted::default());
+}
+
+#[test]
+fn a_task_with_steps_left_is_kept_while_the_finished_ones_are_not_all() {
+    let mut state = two_agents_on_two_computers();
+    let task = finished(&mut state, "Almost", 2, 0);
+    state.tasks.get_mut(&task).unwrap().volume.steps = 3;
+    let events = [touched("agent_a", 10, task)];
+
+    let sifted = sift(&state, lefts(&state, &events), at(30), |_| false);
+
+    assert_eq!(kept_tasks(&sifted), vec![task]);
+}
+
+#[test]
+fn showing_a_task_again_forgets_the_pass_unless_an_assistant_asks() {
+    let mut state = two_agents_on_two_computers();
+    let task = TaskId::generate();
+    state.apply(&Event::new(
+        id("dev_person"),
+        at(10),
+        Op::RelayPass { task, seen: at(5) },
+    ));
+
+    state.apply(&Event::new(id("agent_a"), at(20), Op::RelayShow { task }));
+    assert!(
+        state.relay_passed.contains_key(&task),
+        "an agent cannot bring it back"
+    );
+
+    state.apply(&Event::new(
+        id("dev_person"),
+        at(30),
+        Op::RelayShow { task },
+    ));
+    assert!(state.relay_passed.is_empty());
+
+    state.apply(&Event::new(
+        id("dev_person"),
+        at(40),
+        Op::RelayShow { task },
+    ));
+    assert!(
+        state.relay_passed.is_empty(),
+        "showing what was not passed changes nothing"
+    );
+}

@@ -333,3 +333,147 @@ fn has_commit_outside_a_repository_is_a_no() {
     let at = dir.path().to_string_lossy().to_string();
     assert_eq!(has_commit(&at, "abcdef0"), None);
 }
+
+#[test]
+fn commits_off_the_remote_main_branch_are_said_for_no_upstream_but_never_for_a_gone_one() {
+    let mut none = read(&header("feat/x", None, None)).unwrap();
+    assert!(
+        none.said()
+            .ends_with("no upstream set, so pushed or not is unknown.")
+    );
+    none.ahead = 1;
+    assert!(
+        none.said().ends_with(
+            "nothing uncommitted, no upstream set, 1 commit not on the remote's main branch."
+        ),
+        "{}",
+        none.said()
+    );
+    none.ahead = 3;
+    assert!(
+        none.said()
+            .ends_with("no upstream set, 3 commits not on the remote's main branch."),
+        "{}",
+        none.said()
+    );
+
+    let mut gone = read(&header("feat/x", Some("origin/feat/x"), None)).unwrap();
+    assert!(
+        gone.said()
+            .ends_with("nothing uncommitted, its upstream is gone.")
+    );
+    gone.ahead = 2;
+    assert!(
+        gone.said()
+            .ends_with("nothing uncommitted, its upstream is gone."),
+        "{}",
+        gone.said()
+    );
+}
+
+#[test]
+fn a_squashed_branch_with_a_gone_upstream_counts_no_commits_off_the_remote_main_branch() {
+    if !git_exists() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    committed(tmp.path());
+    git(
+        tmp.path(),
+        &["update-ref", "refs/remotes/origin/main", "HEAD"],
+    );
+    git(tmp.path(), &["switch", "-c", "feat/x"]);
+    std::fs::write(tmp.path().join("b.txt"), "b").unwrap();
+    git(tmp.path(), &["add", "."]);
+    git(tmp.path(), &["commit", "-m", "b"]);
+    git(
+        tmp.path(),
+        &[
+            "config",
+            "remote.origin.url",
+            "https://example.invalid/r.git",
+        ],
+    );
+    git(
+        tmp.path(),
+        &[
+            "config",
+            "remote.origin.fetch",
+            "+refs/heads/*:refs/remotes/origin/*",
+        ],
+    );
+    git(tmp.path(), &["config", "branch.feat/x.remote", "origin"]);
+    git(
+        tmp.path(),
+        &["config", "branch.feat/x.merge", "refs/heads/feat/x"],
+    );
+    let folder = tmp.path().to_str().unwrap();
+
+    let tree = here(folder).unwrap();
+    assert_eq!(tree.ahead, 0);
+    assert!(!tree.tracked);
+    assert!(tree.upstream.is_some());
+    assert!(
+        tree.said()
+            .ends_with("nothing uncommitted, its upstream is gone."),
+        "{}",
+        tree.said()
+    );
+
+    std::fs::write(tmp.path().join("d.txt"), "d").unwrap();
+    let dirty = here(folder).unwrap();
+    assert_eq!(dirty.uncommitted, 1);
+    assert_eq!(dirty.ahead, 0);
+}
+
+#[test]
+fn a_branch_with_no_upstream_counts_its_commits_off_the_remote_main_branch() {
+    if !git_exists() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    committed(tmp.path());
+    git(
+        tmp.path(),
+        &["update-ref", "refs/remotes/origin/main", "HEAD"],
+    );
+    let folder = tmp.path().to_str().unwrap();
+    assert_eq!(
+        here(folder).unwrap().ahead,
+        0,
+        "level with the remote's main"
+    );
+
+    git(tmp.path(), &["switch", "-c", "feat/x"]);
+    for name in ["b.txt", "c.txt"] {
+        std::fs::write(tmp.path().join(name), name).unwrap();
+        git(tmp.path(), &["add", "."]);
+        git(tmp.path(), &["commit", "-m", name]);
+    }
+
+    let tree = here(folder).unwrap();
+    assert_eq!(tree.ahead, 2);
+    assert!(
+        tree.said()
+            .ends_with("no upstream set, 2 commits not on the remote's main branch."),
+        "{}",
+        tree.said()
+    );
+}
+
+#[test]
+fn with_no_remote_main_branch_to_measure_from_nothing_is_counted() {
+    if !git_exists() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    committed(tmp.path());
+
+    let tree = here(tmp.path().to_str().unwrap()).unwrap();
+
+    assert_eq!(tree.ahead, 0);
+    assert!(
+        tree.said()
+            .ends_with("no upstream set, so pushed or not is unknown.")
+    );
+}

@@ -159,8 +159,15 @@ fn git_line(state: &State, here: Here, git: &Recent) -> String {
         many => format!("{many} files uncommitted"),
     };
     let pushed = match (git.upstream, git.ahead) {
-        (Upstream::None, _) => "no upstream set".to_string(),
-        (Upstream::Gone, _) => "its upstream is gone".to_string(),
+        (Upstream::None, 0) => "no upstream set".to_string(),
+        (Upstream::Gone, 0) => "its upstream is gone".to_string(),
+        (Upstream::None, many) => {
+            format!("no upstream set, {} not on the main branch", commits(many))
+        }
+        (Upstream::Gone, many) => format!(
+            "its upstream is gone, {} not on the main branch",
+            commits(many)
+        ),
         (Upstream::Set, 0) => "nothing to push".to_string(),
         (Upstream::Set, 1) => "1 commit not pushed".to_string(),
         (Upstream::Set, many) => format!("{many} commits not pushed"),
@@ -241,6 +248,13 @@ fn clipped(text: &str, at_most: usize) -> String {
             format!("{}…", kept.trim_end())
         }
         None => text.to_string(),
+    }
+}
+
+fn commits(many: u32) -> String {
+    match many {
+        1 => "1 commit".to_string(),
+        many => format!("{many} commits"),
     }
 }
 

@@ -505,3 +505,36 @@ fn an_event_written_before_the_deeper_schema_is_held_to_four_levels_and_a_newer_
     assert_eq!(deepest_for(SCHEMA_VERSION), 6);
     assert_eq!(deepest_for(1), 4);
 }
+
+#[test]
+fn a_pass_out_of_pick_up_is_skipped_by_older_builds_and_never_stops_an_undo() {
+    let task = crate::TaskId::generate();
+    let op = Op::RelayPass { task, seen: at(5) };
+    assert!(op.is_optional());
+    assert!(op.settles());
+    assert!(!op.destroys());
+    assert!(KNOWN_OPS.contains(&"relay.pass"));
+    let ev = Event::new(DeviceId("dev_a3f1".into()), at(1), op);
+    assert_eq!(ev.entity_id(), None);
+    let said = serde_json::to_value(&ev).unwrap();
+    assert_eq!(said["op"], "relay.pass");
+    assert_eq!(said["task"], task.to_string());
+    let back: Event = serde_json::from_value(said).unwrap();
+    assert_eq!(back.op, ev.op);
+}
+
+#[test]
+fn showing_a_task_again_is_skipped_by_older_builds_and_never_stops_an_undo() {
+    let task = crate::TaskId::generate();
+    let op = Op::RelayShow { task };
+    assert!(op.is_optional());
+    assert!(op.settles());
+    assert!(!op.destroys());
+    assert!(KNOWN_OPS.contains(&"relay.show"));
+    let ev = Event::new(DeviceId("dev_a3f1".into()), at(1), op);
+    assert_eq!(ev.entity_id(), None);
+    let said = serde_json::to_value(&ev).unwrap();
+    assert_eq!(said["op"], "relay.show");
+    let back: Event = serde_json::from_value(said).unwrap();
+    assert_eq!(back.op, ev.op);
+}

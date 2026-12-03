@@ -10,7 +10,7 @@ use crate::{
 };
 
 /// Tied to the event schema: an older build then misses the cache and meets the version guard.
-const SCHEMA: i64 = crate::event::SCHEMA_VERSION as i64 + 38;
+const SCHEMA: i64 = crate::event::SCHEMA_VERSION as i64 + 39;
 
 pub struct Cache {
     db: Connection,
@@ -290,6 +290,10 @@ impl Cache {
         state.sharing_stopped = serde_json::from_str(&self.meta("sharing_stopped")?).ok()?;
         state.sharing_editors = serde_json::from_str(&self.meta("sharing_editors")?).ok()?;
         state.diary_open = self.meta("diary_open").as_deref() == Some("true");
+        state.relay_passed = self
+            .meta("relay_passed")
+            .and_then(|said| serde_json::from_str(&said).ok())
+            .unwrap_or_default();
         state.fill = if bodies {
             crate::state::Fill::Whole
         } else {
@@ -466,7 +470,7 @@ impl Cache {
                 }
             }
             tx.execute(
-                "INSERT OR REPLACE INTO meta VALUES ('schema', ?), ('fingerprint', ?), ('signed', ?), ('signed_before', ?), ('devices', ?), ('keys', ?), ('dropped', ?), ('retired', ?), ('shed', ?), ('agents', ?), ('assistants', ?), ('forebears', ?), ('hosts', ?), ('named', ?), ('runs', ?), ('heard', ?), ('sealed_at', ?), ('sealed', ?), ('persons', ?), ('sharing', ?), ('sharing_stopped', ?), ('sharing_editors', ?), ('diary_open', ?)",
+                "INSERT OR REPLACE INTO meta VALUES ('schema', ?), ('fingerprint', ?), ('signed', ?), ('signed_before', ?), ('devices', ?), ('keys', ?), ('dropped', ?), ('retired', ?), ('shed', ?), ('agents', ?), ('assistants', ?), ('forebears', ?), ('hosts', ?), ('named', ?), ('runs', ?), ('heard', ?), ('sealed_at', ?), ('sealed', ?), ('persons', ?), ('sharing', ?), ('sharing_stopped', ?), ('sharing_editors', ?), ('diary_open', ?), ('relay_passed', ?)",
                 rusqlite::params![
                     SCHEMA.to_string(),
                     fingerprint,
@@ -491,6 +495,7 @@ impl Cache {
                     serde_json::to_string(&state.sharing_stopped).unwrap_or_default(),
                     serde_json::to_string(&state.sharing_editors).unwrap_or_default(),
                     state.diary_open.to_string(),
+                    serde_json::to_string(&state.relay_passed).unwrap_or_default(),
                 ],
             )?;
             tx.commit()
@@ -510,6 +515,14 @@ impl Cache {
         self.db.execute(
             "INSERT OR REPLACE INTO meta VALUES ('heard', ?)",
             [serde_json::to_string(&state.heard).unwrap_or_default()],
+        )
+    }
+
+    // What the person took out of Pick up: small, and kept up on every step like `heard`.
+    fn passed_up(&self, state: &State) -> rusqlite::Result<usize> {
+        self.db.execute(
+            "INSERT OR REPLACE INTO meta VALUES ('relay_passed', ?)",
+            [serde_json::to_string(&state.relay_passed).unwrap_or_default()],
         )
     }
 
@@ -974,7 +987,8 @@ fn reached(
         .iter()
         .filter_map(|event| event.entity_id())
         .all(|id| cache.touch(state, id, &print).is_ok())
-        && cache.heard_up(state).is_ok();
+        && cache.heard_up(state).is_ok()
+        && cache.passed_up(state).is_ok();
     if !carried || cache.db.execute_batch("COMMIT").is_err() {
         let _ = cache.db.execute_batch("ROLLBACK");
         cache.invalidate();

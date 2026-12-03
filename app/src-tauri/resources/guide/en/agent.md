@@ -207,8 +207,18 @@ Yisset connects Claude Code and leaves its hooks and the skills ticked.
 When an agent runs out of plan halfway, or you move to another account or computer, open **Pick up**: the hourglass in the sidebar's row of views.
 Its number counts what is new, and it goes out when you open the view.
 
-- It has every open task an agent wrote in last, on any of your computers.
+- It has the open tasks an agent left half done, on any of your computers.
+  Half done means steps done, something left in git, or a state written in the last day.
+- It shows what an agent touched in the last 8 hours.
+  With something left in git, a task stays up to 7 days.
+- A task with every step done stays out, unless git still holds something for it.
+- A task that holds parts stays out, since its parts show on their own.
+- Older ones wait at the bottom, behind **Show older**.
 - Each says who wrote, where, how far it got and its next step.
+  This computer's come first, then those from another with something left in git.
+- **Remove from Pick up** takes a task out on every computer, without closing it.
+  It comes back when an agent writes in it again.
+  Removed ones wait at the end of **Show older**, where **Show again** brings one back.
 - **Copy for another agent** puts where that task stood on your clipboard.
   You can paste it in any agent, even one without Tisty.
 - **Get it ready for another computer** syncs at once, so your other computer sees it. It also reminds you to check `git status`.
