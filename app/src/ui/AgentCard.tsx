@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { type Place, type Said, touched } from "../agentDocs";
-import { skillLacks } from "../agentFronts";
+import { skillLacks, skillOf, withHeaderIn } from "../agentFronts";
 import { folderShown } from "../agentsSync";
 import { asLink } from "../copying";
 import type { Folded } from "../core";
 import { fill, t } from "../locales";
-import { Action, AgentFacts, HereNote, Pill, STATE } from "./AgentCardParts";
+import { Action, AgentFacts, HereNote, Link, LinkedFact, Pill, STATE } from "./AgentCardParts";
 import AgentProposal from "./AgentProposal";
 import { SharedFact, SharedWindows } from "./AgentShared";
 import { assistantPill } from "./AssistantMark";
@@ -15,6 +15,7 @@ import Glyph from "./Glyph";
 import { HookSeatFacts } from "./HookSeats";
 import HookWhenAsk from "./HookWhenAsk";
 import RuleCopies from "./RuleCopies";
+import SkillHeadAsk from "./SkillHeadAsk";
 import SkillWhomChange from "./SkillWhomChange";
 import { useSharedRow } from "./sharedRow";
 import { type AgentShelf, type CardHands, type CardProps, useAgentCard } from "./useAgentCard";
@@ -57,7 +58,7 @@ interface Props {
   readonly shelf: AgentShelf;
   readonly body: string;
   readonly onEarlier?: () => void;
-  /** Writes the whole document: a hook's moment is changed apart from its script. */
+  /** Writes the whole document: a hook's moment and a skill's header change apart from the words. */
   readonly onRewrite?: (body: string) => void;
 }
 
@@ -127,10 +128,48 @@ function TheirsNotes({ hands }: { hands: CardHands }) {
   );
 }
 
-function Notices({ hands, body }: { hands: CardHands; body: string }) {
+const HEAD_SAID = { unread: "skillHeadUnread", unclosed: "skillHeadUnclosed" } as const;
+
+function HeadNote({
+  body,
+  hands,
+  onRepair,
+}: {
+  body: string;
+  hands: CardHands;
+  onRepair?: () => void;
+}) {
+  const split = skillOf(hands.props.doc, body);
+  const trouble = split?.trouble;
+  if (!trouble) return null;
+  const lacks = skillLacks(hands.props.doc, body);
+  return (
+    <div className="mt-3 text-[12.5px] text-hue-amber">
+      {trouble === "unread" || trouble === "unclosed" ? (
+        <p>{t(HEAD_SAID[trouble])}</p>
+      ) : (
+        <p>{fill("agentSkillLacks", lacks.join(", "))}</p>
+      )}
+      {onRepair && (
+        <div className="mt-2 flex">
+          <Action glyph="pencil" label={t("skillHeadRepair")} onClick={onRepair} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Notices({
+  hands,
+  body,
+  onRepair,
+}: {
+  hands: CardHands;
+  body: string;
+  onRepair?: () => void;
+}) {
   const { doc } = hands.props;
   const proposal = doc.proposal;
-  const lacks = skillLacks(doc, body);
   return (
     <>
       {doc.places.length === 0 && (doc.here === "applied" || doc.here === "away") && (
@@ -156,11 +195,7 @@ function Notices({ hands, body }: { hands: CardHands; body: string }) {
       {!hands.takes && (proposal || doc.places.some(touched)) && (
         <p className="mt-3 text-[12.5px] text-hue-amber">{t("agentLockedActs")}</p>
       )}
-      {lacks.length > 0 && (
-        <p className="mt-3 text-[12.5px] text-hue-amber">
-          {fill("agentSkillLacks", lacks.join(", "))}
-        </p>
-      )}
+      <HeadNote body={body} hands={hands} onRepair={onRepair} />
       <TheirsNotes hands={hands} />
       {doc.kind === "rule" && doc.level === "global" && !SHARED_RULE_NAME.test(doc.name) && (
         <p className="mt-3 text-[12.5px] text-hue-amber">{t("agentRuleNameUnfit")}</p>
@@ -219,8 +254,12 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
   const hands = useAgentCard(card, shelf);
   const [whomAsked, setWhomAsked] = useState<{ toAll: boolean } | null>(null);
   const [whenAsked, setWhenAsked] = useState(false);
+  const [headAsked, setHeadAsked] = useState(false);
   const seated = !hands.own && card.doc.here !== "otherComputer";
-  const timed = card.doc.kind === "hook" && seated && !card.locked && onRewrite !== undefined;
+  const writable = seated && !card.locked && onRewrite !== undefined;
+  const timed = card.doc.kind === "hook" && writable;
+  const skill = skillOf(card.doc, body);
+  const headed = skill !== null && writable;
   const shared = useSharedRow(card.id, hands.failed, card.onKeep);
   const { doc } = card;
   const state = worst(doc.places);
@@ -273,9 +312,14 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
             fallback={syncsOf(doc)}
           />
         )}
+        {skill && skill.trouble === null && (
+          <LinkedFact label={t("skillHead")} value={skill.header.name}>
+            {headed && <Link label={t("skillHeadChange")} onClick={() => setHeadAsked(true)} />}
+          </LinkedFact>
+        )}
         <SharedFact shared={shared} />
       </AgentFacts>
-      <Notices hands={hands} body={body} />
+      <Notices hands={hands} body={body} onRepair={headed ? () => setHeadAsked(true) : undefined} />
       <RuleCopies doc={doc} file={card.file} body={body} failed={hands.failed} />
       <SharedWindows shared={shared} id={card.id} title={doc.label} onError={hands.failed} />
       {hands.shown && <Choice hands={hands} />}
@@ -286,6 +330,18 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
           level={doc.level}
           start={whomAsked.toAll ? "global" : undefined}
           onClose={() => setWhomAsked(null)}
+        />
+      )}
+      {headed && headAsked && (
+        <SkillHeadAsk
+          title={doc.label}
+          folder={doc.name.split("/")[0] ?? doc.name}
+          header={skill.header}
+          onKeep={(header) => {
+            setHeadAsked(false);
+            onRewrite?.(withHeaderIn(body, header));
+          }}
+          onClose={() => setHeadAsked(false)}
         />
       )}
       {timed && whenAsked && (

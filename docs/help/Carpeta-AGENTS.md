@@ -1032,10 +1032,12 @@ Está dentro de la misma ficha, sin hoja aparte. Es lo que escribiste, tal cual,
 Quedan fijos abajo mientras la ficha entera se desplaza junto con el texto.
 
 - **Editar** abre el texto en Markdown plano, tal como lo recibe el agente. **Listo** lo vuelve a cerrar. Fuera de la edición, el texto se ve como siempre.
-  - El encabezado de una skill (`name`, `description`) se ve, y lo editas ahí mismo.
-  - El bloque interno de Tisty (`agent:`, `title:`) no aparece, salvo en un hook, donde guarda su evento y sus herramientas.
-  - Mientras editas el encabezado de una skill, Tisty te sugiere las claves que le faltan, `name` y `description`, con una pista de cómo escribirlas. En una regla `.mdc` de Cursor, te sugiere `description`, `globs` y `alwaysApply`.
-  - Si a una skill le falta `name` o `description`, la ficha lo avisa en ámbar: «Al encabezado de esta skill le falta description…». Nunca te impide guardar. Si pegas el archivo entero, el aviso se va solo.
+  - Solo se ve el texto. El encabezado de una skill (`name`, `description`) queda fuera del editor, así que no se rompe mientras escribes.
+  - Para cambiar el encabezado, usa **Cambiar** junto a **Encabezado**, en el cuadro de datos. Cambian solo esas dos líneas: cada otra línea del encabezado queda como está.
+  - El bloque interno de Tisty (`agent:`, `title:`) tampoco aparece. Las líneas `hook-` de un hook cambian con **Cambiar** junto a **Corre**.
+  - En una regla `.mdc` de Cursor, Tisty te sugiere las claves que le faltan, `description`, `globs` y `alwaysApply`, con una pista de cómo escribirlas.
+  - Si al encabezado de una skill le falta `name` o `description`, no se puede leer o le falta la línea `---` que lo cierra, la ficha lo avisa en ámbar. El encabezado se ve entonces junto al texto, así que nada queda oculto.
+  - **Reparar el encabezado** te pide el nombre y la descripción. En un encabezado que puede leer, Tisty cambia solo esas líneas. En uno que no, pone un encabezado nuevo antes y conserva cada línea.
 - **Historial** muestra en una sola lista las versiones anteriores del documento y las copias que Tisty guardó del archivo, como cuenta [Un solo historial](#un-solo-historial).
   - Las versiones son las de [[Versiones anteriores|Documentos#versiones-anteriores]].
   - La comparación con lo **Aprobado** lee de ahí. Si vacías el historial, o la versión aprobada pasa el plazo, la ficha te pide leer el texto entero antes de aprobar.

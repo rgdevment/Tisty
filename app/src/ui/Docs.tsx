@@ -4,7 +4,7 @@ import { freshFence } from "tisty-diagrams/read";
 import type { Design } from "tisty-editor/read";
 import { acrossOf, type Head, laidIn, sheetFor, writtenAcrossOf } from "tisty-editor/read";
 import { agentHead } from "../agentDocs";
-import { frontsFor } from "../agentFronts";
+import { frontsFor, keptApart } from "../agentFronts";
 import { agentsTree } from "../agentsSync";
 import {
   measureFor,
@@ -690,8 +690,17 @@ export default function Docs({
   useLayoutEffect(() => onRoom?.(need), [need, onRoom]);
   const [markdownOf, setMarkdownOf] = useState<string | null>(null);
   const plain = agent.writing;
-  // A hook's `hook-` lines decide when and where it runs, so they stay out of reach like any card's.
-  const head = plain ? agentHead(body) : "";
+  // A hook's `hook-` lines and a skill's header change in forms of their own, so they stay out of reach.
+  // Whether the header is apart is settled once per edit, so one mended by typing never leaves under the cursor.
+  const apart = useRef<{ file: string; apart: boolean } | null>(null);
+  if (!plain || !open || !agent.doc) apart.current = null;
+  else if (apart.current?.file !== open.file)
+    apart.current = { file: open.file, apart: keptApart(agent.doc, body) !== agentHead(body) };
+  const head = plain ? (apart.current?.apart ? keptApart(agent.doc, body) : agentHead(body)) : "";
+  const rewrote = (next: string) => {
+    if (apart.current) apart.current = { ...apart.current, apart: true };
+    wrote(next);
+  };
   const frontsOf = agent.doc ? frontsFor(agent.doc) : [];
   const viewing: Viewing =
     agentShown || plain
@@ -1034,7 +1043,7 @@ export default function Docs({
                           shelf={shelf}
                           body={body}
                           onEarlier={past.show}
-                          onRewrite={wrote}
+                          onRewrite={rewrote}
                         />
                       </>
                     ) : (
