@@ -219,7 +219,10 @@ function plainly(body: string): string {
       // The log is never rewritten, so what was written before Tisty had its own words still says it the old way.
       .replace(/<span[^>]*data-ico="([a-z0-9-]+)"[^>]*>[\s\S]*?<\/span>/g, ":$1:")
       .replace(/::([a-z0-9-]+)(?: [a-z]+)?::/g, ":$1:")
-      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/!?\[((?:\\.|[^\]\\])*)\]\((?:<[^>]*>|[^)]*)\)/g, (_, label: string) =>
+        label.replace(/\\([[\]\\])/g, "$1"),
+      )
+      .replace(/<(https?:\/\/[^>\s]+)>/g, "$1")
       .replace(/<[^>]+>/g, "")
       .trim()
   );

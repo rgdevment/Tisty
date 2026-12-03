@@ -206,17 +206,16 @@ pub(crate) fn referred(
     }
 
     let reads_back = |body: &str| matches!(tisty_core::refs::extract(body).as_slice(), [one] if one.target == target);
-    let bare = format!("<{target}>");
-    let body = match &label {
-        None if reads_back(&bare) => bare,
-        _ => format!(
-            "[{}](<{target}>)",
-            tisty_markdown::refs::labelled(label.as_deref().unwrap_or(&target))
-        ),
-    };
-    if !reads_back(&body) {
-        return Err(Refusal::of("referNotALink"));
-    }
+    let words = tisty_markdown::refs::labelled(label.as_deref().unwrap_or(&target));
+    let body = [
+        label.is_none().then(|| format!("<{target}>")),
+        Some(format!("[{words}]({target})")),
+        Some(format!("[{words}](<{target}>)")),
+    ]
+    .into_iter()
+    .flatten()
+    .find(|body| reads_back(body))
+    .ok_or_else(|| Refusal::of("referNotALink"))?;
     short_enough(&body)?;
 
     let zone = jiff::tz::TimeZone::system().iana_name().map(str::to_string);
