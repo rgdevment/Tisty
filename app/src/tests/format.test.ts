@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DateSpec } from "../core";
-import { daysFrom, dueLabel, lateLabel, monthOf, whenLabel } from "../format";
+import { daysFrom, dueLabel, lateLabel, monthOf, pill, todayShort, whenLabel } from "../format";
+import { adopt } from "../locales";
 
 const spec = (at: string, has_time = false): DateSpec => ({
   at,
@@ -69,5 +70,32 @@ describe("whenLabel", () => {
     const now = noon("2026-08-10");
     expect(whenLabel(spec("2026-08-10 09:00:00", true), now)).toMatch(/^today 09:00/);
     expect(whenLabel(spec("2026-08-10 09:00:00", false), now)).toBe("today");
+  });
+});
+
+describe("pill", () => {
+  it("says the count up to 99 and 99+ past it", () => {
+    expect([pill(0), pill(1), pill(99), pill(100), pill(5000)]).toEqual([
+      "0",
+      "1",
+      "99",
+      "99+",
+      "99+",
+    ]);
+  });
+});
+
+describe("todayShort", () => {
+  const thursday = new Date(2026, 11, 3, 12, 0, 0);
+
+  it("writes the short day without commas, in English", () => {
+    adopt("en");
+    expect(todayShort(thursday)).toBe("Thu Dec 3");
+  });
+
+  it("writes the short day without commas, in Spanish", () => {
+    adopt("es");
+    expect(todayShort(thursday)).toBe("jue 3 dic");
+    adopt("en");
   });
 });

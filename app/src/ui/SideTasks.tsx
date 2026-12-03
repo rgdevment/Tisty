@@ -1,5 +1,5 @@
 import { type Counted, type List, sow } from "../core";
-import { capped, exactly, todayLong } from "../format";
+import { capped, exactly, pill, todayLong, todayShort } from "../format";
 import { fill, t } from "../locales";
 import { keepOnly } from "../only";
 import type { Chosen, Lean, Named } from "../views";
@@ -8,6 +8,8 @@ import { FIND_KEY, FINDER } from "./finding";
 import Glyph from "./Glyph";
 import { painted } from "./Hue";
 import { asksForMenu, menuAt } from "./menuKeys";
+import NewButton from "./NewButton";
+import QuickLine from "./QuickLine";
 import { useFades } from "./room";
 
 const TAGS_SHOWN = 14;
@@ -79,27 +81,23 @@ export default function SideTasks({
           {wide && <Glyph name="sun" className="h-4 w-4 text-accent" />}
           {t("tasks")}
         </button>
-        <span className="truncate text-[11.5px] text-faint">{todayLong()}</span>
         {counts.tasks ? (
           <span
             title={exactly(counts.tasks)}
-            className="ml-auto shrink-0 text-[11.5px] text-faint tabular-nums"
+            className="shrink-0 rounded-full bg-hover px-1.5 text-[10.5px] leading-[18px] font-semibold text-soft tabular-nums"
           >
-            {capped(counts.tasks)}
+            {pill(counts.tasks)}
           </span>
         ) : null}
-        <button
-          type="button"
-          onClick={() => void sow().catch(() => {})}
-          aria-label={t("captureNew")}
-          title={t("captureNew")}
-          className={`grid size-6 shrink-0 place-items-center rounded-md text-accent transition-colors duration-150 hover:bg-hover ${
-            counts.tasks ? "" : "ml-auto"
-          }`}
-        >
-          <Glyph name="plus" className="h-[14px] w-[14px]" />
-        </button>
-        <span className="shrink-0">
+        <span title={todayLong()} className="min-w-0 truncate text-[11.5px] text-faint">
+          {todayShort()}
+        </span>
+        <span className="ml-auto flex shrink-0 items-center gap-0.5">
+          <NewButton
+            label={t("newTaskShort")}
+            title={t("captureNew")}
+            onClick={() => void sow().catch(() => {})}
+          />
           <Leaning
             toward={wide ? "docs" : "tasks"}
             label={t(wide ? "shrinkTasks" : "growTasks")}
@@ -107,6 +105,7 @@ export default function SideTasks({
           />
         </span>
       </div>
+      <QuickLine />
       <div className="mt-1.5">
         <DayCounts
           counts={counts}

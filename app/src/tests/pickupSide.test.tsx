@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { numbered, todayLong, todayShort } from "../format";
 import { adopt, t } from "../locales";
 import SideRail from "../ui/SideRail";
 import SideTasks from "../ui/SideTasks";
@@ -46,23 +47,23 @@ describe("the views nav of the tasks", () => {
 
     expect(nav().className).toContain("grid-cols-8");
     expect(within(nav()).getAllByRole("button")).toHaveLength(8);
-    expect(within(nav()).queryByRole("button", { name: t("captureNew") })).toBeNull();
+    expect(within(nav()).queryByRole("button", { name: t("newTaskShort") })).toBeNull();
   });
 
   it("puts the capture button in the header row, before the chevron", () => {
     tasks();
-    const plus = screen.getByRole("button", { name: t("captureNew") });
+    const plus = screen.getByRole("button", { name: t("newTaskShort") });
     const chevron = screen.getByRole("button", { name: t("growTasks") });
 
     expect(nav().contains(plus)).toBe(false);
-    expect(plus.parentElement).toBe(chevron.parentElement?.parentElement);
+    expect(plus.parentElement).toBe(chevron.parentElement);
     expect(plus.compareDocumentPosition(chevron) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("opens the quick capture from the header button", () => {
     tasks();
 
-    fireEvent.click(screen.getByRole("button", { name: t("captureNew") }));
+    fireEvent.click(screen.getByRole("button", { name: t("newTaskShort") }));
 
     expect(core.sow).toHaveBeenCalledTimes(1);
   });
@@ -71,22 +72,40 @@ describe("the views nav of the tasks", () => {
     core.sow.mockRejectedValue(new Error("no window"));
     tasks();
 
-    fireEvent.click(screen.getByRole("button", { name: t("captureNew") }));
+    fireEvent.click(screen.getByRole("button", { name: t("newTaskShort") }));
     await Promise.resolve();
 
     expect(core.sow).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the capture button at the right when no task count is shown", () => {
+  it("keeps the capture button and the chevron pushed to the right", () => {
     tasks({ counts: {} });
-    expect(screen.getByRole("button", { name: t("captureNew") }).className).toContain("ml-auto");
+    const group = screen.getByRole("button", { name: t("newTaskShort") }).parentElement;
+
+    expect(group?.className).toContain("ml-auto");
+    expect(group?.contains(screen.getByRole("button", { name: t("growTasks") }))).toBe(true);
   });
 
-  it("does not push the capture button when a task count already does", () => {
+  it("shows the capture button with its hover title and visible label", () => {
     tasks({ counts: { tasks: 3 } });
-    expect(screen.getByRole("button", { name: t("captureNew") }).className).not.toContain(
-      "ml-auto",
-    );
+    const button = screen.getByRole("button", { name: t("newTaskShort") });
+
+    expect(button.getAttribute("title")).toBe(t("captureNew"));
+    expect(button.textContent?.trim()).toBe(t("newTaskShort"));
+  });
+});
+
+describe("the header of the tasks", () => {
+  it("shows the count as a pill and the short date", () => {
+    tasks({ counts: { tasks: 1000 } });
+
+    expect(screen.getByText("99+").getAttribute("title")).toBe(numbered(1000));
+    expect(screen.getByText(todayShort()).getAttribute("title")).toBe(todayLong());
+  });
+
+  it("has a single New button that opens the capture", () => {
+    tasks();
+    expect(screen.getAllByRole("button", { name: t("newTaskShort") })).toHaveLength(1);
   });
 });
 
