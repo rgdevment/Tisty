@@ -698,9 +698,14 @@ pub fn patch(
 }
 
 #[tauri::command]
-pub fn discard(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Task> {
+pub fn discard(
+    session: tauri::State<'_, Mutex<Session>>,
+    id: String,
+    staying: Option<Vec<String>>,
+) -> Answer<Task> {
     let id = id.parse().map_err(|_| Refusal::of("notATaskId"))?;
     let mut session = held(&session);
+    super::mothers::kept_back(&mut session, id, staying)?;
     session.commit(Op::TaskDrop { id })?;
     session
         .state

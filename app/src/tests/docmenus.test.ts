@@ -816,3 +816,29 @@ describe("the one shape of the menus", () => {
     expect(back.hint).toBeUndefined();
   });
 });
+
+describe("a document that went to the archive with its task", () => {
+  const gone = { ...doc, away: true, goneWithTask: true } as Filed;
+
+  it("says it went with its task, not that a folder is away, for what it cannot do", () => {
+    const h = hands();
+    const choices = docChoices(gone, h);
+
+    for (const key of ["move", "lock", "drop"]) {
+      const one = pick(choices, key);
+      expect(one.hint).toBe(t("goneWithTask"));
+      one.onPick?.();
+    }
+    expect(h.failWith).toHaveBeenCalledTimes(3);
+    expect(h.failWith).toHaveBeenCalledWith(t("goneWithTask"));
+    expect(h.failWith).not.toHaveBeenCalledWith(t("folderIsAway"));
+    expect(h.dropDoc).not.toHaveBeenCalled();
+  });
+
+  it("still says a folder is away for a document its folder holds", () => {
+    const h = hands();
+    expect(pick(docChoices({ ...doc, away: true } as Filed, h), "drop").hint).toBe(
+      t("folderIsAway"),
+    );
+  });
+});

@@ -177,6 +177,7 @@ pub fn complete(
     id: String,
     also: Option<Vec<String>>,
     summary: Option<String>,
+    staying: Option<Vec<String>>,
 ) -> Answer<Task> {
     let id = id.parse().map_err(|_| Refusal::of("notATaskId"))?;
     let also = also
@@ -188,6 +189,7 @@ pub fn complete(
         })
         .collect::<Result<Vec<_>, _>>()?;
     let mut session = held(&session);
+    super::mothers::kept_back(&mut session, id, staying)?;
     let closing = super::task_docs::closing_words(&mut session, id, summary.as_deref());
     if !closing.ops.is_empty() {
         session.commit_all(closing.ops)?;

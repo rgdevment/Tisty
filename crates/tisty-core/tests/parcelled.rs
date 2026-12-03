@@ -120,6 +120,8 @@ impl Room {
                 file: made.id.clone(),
                 order,
                 said: Some(Said {
+                    with_task: None,
+                    with_task_agreed: false,
                     knows_computers: false,
                     key: None,
                     brainstorm: false,
@@ -750,6 +752,8 @@ fn taking_in_and_then_writing_says_who_wrote_last_without_taking_the_name_away()
     there.tell(Op::DocSaid {
         id: acta,
         d: Said {
+            with_task: None,
+            with_task_agreed: false,
             knows_computers: false,
             key: None,
             brainstorm: false,
@@ -1512,6 +1516,8 @@ lo suyo",
     here.tell(Op::DocSaid {
         id: acta,
         d: Said {
+            with_task: None,
+            with_task_agreed: false,
             knows_computers: false,
             key: None,
             brainstorm: false,
@@ -1566,6 +1572,8 @@ lo mio",
     here.tell(Op::DocSaid {
         id: acta,
         d: Said {
+            with_task: None,
+            with_task_agreed: false,
             knows_computers: false,
             key: None,
             brainstorm: false,
@@ -1951,6 +1959,8 @@ soy el largo",
                 file: file.into(),
                 order: order::last_of(here.state.docs.values().map(|one| one.order.as_str())),
                 said: Some(Said {
+                    with_task: None,
+                    with_task_agreed: false,
                     knows_computers: false,
                     key: None,
                     brainstorm: false,
@@ -2898,4 +2908,96 @@ fn a_parcel_never_carries_a_note_an_older_build_kept_on_this_machine() {
             one.name().unwrap()
         );
     }
+}
+
+fn mother_in(room: &mut Room, id: Ulid) {
+    room.tell(Op::TaskAdd {
+        id,
+        d: tisty_core::event::TaskAdd::new("Plan the trip", "a0"),
+    });
+}
+
+fn with_its_mother(room: &mut Room, mother: Ulid) -> DocId {
+    let body = format!("---\nwith_task: {mother}\n---\n# Viaje\n\nreservas\n");
+    let (id, _) = room.doc(&body, None, None);
+    room.tell(Op::DocSaid {
+        id,
+        d: Said::of(&body),
+    });
+    id
+}
+
+#[test]
+fn a_task_line_that_comes_in_a_parcel_waits_for_the_person_before_it_puts_the_document_away() {
+    let room = tmp();
+    let mother = Ulid::generate();
+    let mut here = Room::new(room.path(), "mine");
+    mother_in(&mut here, mother);
+    let doc = with_its_mother(&mut here, mother);
+    here.tell(Op::TaskDone {
+        id: mother,
+        filled: false,
+    });
+    assert!(here.state.stowed(doc));
+
+    let box_at = room.path().join("viaje.tistybox");
+    parcel::write(&here.paths, &here.state, &[], &box_at, &Along::default()).unwrap();
+
+    // A line that came in a parcel is no word of the person's: it waits, in the library, and
+    // a parcel cannot hide a document by itself.
+    let mut there = Room::new(room.path(), "theirs");
+    mother_in(&mut there, mother);
+    there.tell(Op::TaskDone {
+        id: mother,
+        filled: false,
+    });
+    there.take_in(&box_at);
+    let landed = there.titled("Viaje").id;
+    assert_eq!(there.state.docs[&landed].with_task, Some(mother));
+    assert!(!there.state.stowed(landed), "the line waits for the person");
+    assert_eq!(there.state.docs[&landed].with_task_agreed, None);
+
+    // The person's own word, or the next closing of the task, puts it away with the task.
+    let body = there.body(&there.state.docs[&landed].file.clone());
+    there.tell(Op::DocSaid {
+        id: landed,
+        d: Said::of(&body).with_task_agreed(),
+    });
+    assert!(there.state.stowed(landed));
+    assert!(!there.state.docs[&landed].archived);
+    there.tell(Op::TaskReopen { id: mother });
+    assert!(
+        !there.state.stowed(landed),
+        "reopening the task returned it"
+    );
+    there.tell(Op::TaskDone {
+        id: mother,
+        filled: false,
+    });
+    assert!(there.state.stowed(landed));
+
+    // Where the task is not known, it lands in the archive, as any archived document does.
+    let mut apart = Room::new(room.path(), "apart");
+    apart.take_in(&box_at);
+    let alone = apart.titled("Viaje").id;
+    assert!(apart.state.stowed(alone));
+    assert!(apart.state.docs[&alone].archived);
+}
+
+#[test]
+fn a_document_whose_task_is_open_travels_as_one_of_the_library() {
+    let room = tmp();
+    let mother = Ulid::generate();
+    let mut here = Room::new(room.path(), "mine");
+    mother_in(&mut here, mother);
+    with_its_mother(&mut here, mother);
+
+    let box_at = room.path().join("viaje.tistybox");
+    parcel::write(&here.paths, &here.state, &[], &box_at, &Along::default()).unwrap();
+    let mut there = Room::new(room.path(), "theirs");
+    mother_in(&mut there, mother);
+    there.take_in(&box_at);
+
+    let landed = there.titled("Viaje").id;
+    assert!(!there.state.stowed(landed));
 }

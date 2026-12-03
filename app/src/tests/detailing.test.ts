@@ -133,7 +133,7 @@ describe("what the detail of a task is handed", () => {
     shown.onCompletePart("p1", "La caja");
     await shown.onOpenPart("p2");
 
-    expect(h.say).toHaveBeenCalledWith(fill("saidDone", "La caja"));
+    await vi.waitFor(() => expect(h.say).toHaveBeenCalledWith(fill("saidDone", "La caja")));
     expect(h.opening).toHaveBeenCalled();
   });
 

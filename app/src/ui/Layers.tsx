@@ -23,6 +23,7 @@ import BringingBack from "./BringingBack";
 import Cheer from "./Cheer";
 import Closing from "./Closing";
 import DiagramMaking from "./DiagramMaking";
+import GoingWith from "./GoingWith";
 import ListNaming from "./ListNaming";
 import Menu, { type Choice } from "./Menu";
 import Naming from "./Naming";
@@ -137,6 +138,8 @@ export default function Layers({ parcels }: { parcels: ReactNode }) {
       <p role="status" aria-live="polite" className="sr-only">
         {aloud}
       </p>
+
+      <GoingWith />
 
       {asked && (
         <Sure

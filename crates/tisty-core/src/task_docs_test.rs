@@ -978,3 +978,697 @@ fn a_language_with_no_page_opens_on_the_english_one() {
     assert_eq!(page_for(false, "fr"), page_for(false, "en"));
     assert_eq!(page_for(true, "pt-BR"), page_for(true, "en"));
 }
+
+// A document that names the task it goes with, and what closing, reopening or deleting that task does to it.
+mod with_task {
+    use super::*;
+    use crate::event::{DocAdd, FolderAdd, Said};
+    use crate::model::{DocId, FolderId};
+    use crate::view::Scope;
+
+    fn at(ms: i64) -> jiff::Timestamp {
+        jiff::Timestamp::from_millisecond(ms).unwrap()
+    }
+
+    fn tell(state: &mut State, ms: i64, device: &str, op: Op) {
+        state.apply(&Event::new(DeviceId(device.into()), at(ms), op));
+    }
+
+    fn task(state: &mut State, ms: i64, title: &str) -> Ulid {
+        let id = Ulid::generate();
+        tell(
+            state,
+            ms,
+            "dev_a",
+            Op::TaskAdd {
+                id,
+                d: TaskAdd::new(title, "a0"),
+            },
+        );
+        id
+    }
+
+    fn body(mother: Ulid) -> String {
+        format!("---\nwith_task: {mother}\n---\n# Plan\n\nWords.\n")
+    }
+
+    fn add(
+        state: &mut State,
+        ms: i64,
+        device: &str,
+        mother: Option<Ulid>,
+        file: &str,
+        folder: Option<FolderId>,
+        page_of: Option<DocId>,
+    ) -> DocId {
+        let id = Ulid::generate();
+        let text = match mother {
+            Some(mother) => body(mother),
+            None => "# Plan\n\nWords.\n".to_string(),
+        };
+        tell(
+            state,
+            ms,
+            device,
+            Op::DocAdd {
+                id,
+                d: DocAdd {
+                    file: file.into(),
+                    order: "a0".into(),
+                    made: None,
+                    wrote: None,
+                    by: None,
+                    guest: false,
+                    sown: false,
+                    said: Some(Said::of(&text)),
+                    folder,
+                    page_of,
+                    task_of: None,
+                    edited: None,
+                },
+            },
+        );
+        id
+    }
+
+    fn join_agent(state: &mut State) {
+        tell(
+            state,
+            0,
+            "dev_agent",
+            Op::DeviceJoin {
+                d: DeviceId("dev_agent".into()),
+                k: Some(crate::event::DeviceKind::Agent),
+                p: None,
+            },
+        );
+    }
+
+    fn away(state: &State, id: DocId) -> bool {
+        state.held_away(&state.docs[&id])
+    }
+
+    fn done(state: &mut State, ms: i64, id: Ulid) {
+        tell(state, ms, "dev_a", Op::TaskDone { id, filled: false });
+    }
+
+    #[test]
+    fn closing_the_mother_puts_the_document_away_and_reopening_it_brings_it_back() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+        assert!(!away(&state, doc));
+        assert_eq!(state.docs[&doc].with_task, Some(mother));
+
+        done(&mut state, 3, mother);
+        assert!(away(&state, doc));
+        assert!(
+            !state.docs[&doc].archived,
+            "the task holds it, not a mark of its own"
+        );
+        assert!(state.gone_with_its_mother(&state.docs[&doc]));
+
+        tell(&mut state, 4, "dev_a", Op::TaskReopen { id: mother });
+        assert!(!away(&state, doc));
+
+        tell(&mut state, 5, "dev_a", Op::TaskDrop { id: mother });
+        assert!(away(&state, doc), "dropping closes it as well");
+    }
+
+    #[test]
+    fn a_document_naming_no_task_is_never_put_away_by_one() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", None, "d-0001", None, None);
+        done(&mut state, 3, mother);
+        assert!(!away(&state, doc));
+    }
+
+    #[test]
+    fn the_archive_and_the_library_each_hold_what_the_scope_asks_for() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let with = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+        let free = add(&mut state, 2, "dev_a", None, "d-0002", None, None);
+        let kept_by = |state: &State, scope, id: DocId| state.doc_kept_by(scope, &state.docs[&id]);
+
+        assert!(kept_by(&state, Scope::Open, with));
+        assert!(!kept_by(&state, Scope::Archived, with));
+
+        done(&mut state, 3, mother);
+        assert!(!kept_by(&state, Scope::Open, with));
+        assert!(kept_by(&state, Scope::Archived, with));
+        assert!(kept_by(&state, Scope::Either, with));
+        assert!(kept_by(&state, Scope::Open, free));
+        assert!(!kept_by(&state, Scope::Archived, free));
+    }
+
+    #[test]
+    fn a_routine_takes_the_document_once_no_turn_is_open_and_the_latest_closing_decides() {
+        let mut state = State::default();
+        let first = task(&mut state, 1, "Water the plants");
+        let doc = add(&mut state, 2, "dev_a", Some(first), "d-0001", None, None);
+        done(&mut state, 3, first);
+        assert!(away(&state, doc));
+
+        let second = Ulid::generate();
+        let mut turn = TaskAdd::new("Water the plants", "a1");
+        turn.after = Some(first);
+        tell(
+            &mut state,
+            4,
+            "dev_a",
+            Op::TaskAdd {
+                id: second,
+                d: turn,
+            },
+        );
+        assert!(!away(&state, doc), "a turn is open again");
+
+        done(&mut state, 5, second);
+        assert!(away(&state, doc));
+
+        // Written after the first closing but before the last one: the last one counts.
+        let late = add(&mut state, 4, "dev_a", Some(first), "d-0002", None, None);
+        assert!(
+            away(&state, late),
+            "the routine's latest closing is after its line"
+        );
+
+        tell(&mut state, 6, "dev_a", Op::TaskReopen { id: second });
+        assert!(!away(&state, doc));
+    }
+
+    #[test]
+    fn naming_a_task_that_is_a_part_of_another_goes_nowhere() {
+        let mut state = State::default();
+        let parent = task(&mut state, 1, "Move house");
+        let part = Ulid::generate();
+        let mut d = TaskAdd::new("Pack the books", "a0");
+        d.part_of = Some(parent);
+        tell(&mut state, 2, "dev_a", Op::TaskAdd { id: part, d });
+        let doc = add(&mut state, 3, "dev_a", Some(part), "d-0001", None, None);
+
+        done(&mut state, 4, part);
+        assert!(!away(&state, doc), "only a task of its own is a mother");
+    }
+
+    #[test]
+    fn deleting_the_mother_leaves_what_it_had_put_away_in_the_archive() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+        done(&mut state, 3, mother);
+
+        tell(&mut state, 4, "dev_a", Op::TaskDelete { id: mother });
+        assert!(
+            state.docs[&doc].archived,
+            "the mother is gone and will never reopen"
+        );
+        assert!(away(&state, doc));
+        assert!(!state.mother_stands(&state.docs[&doc]));
+        assert!(!state.gone_with_its_mother(&state.docs[&doc]));
+    }
+
+    #[test]
+    fn deleting_a_mother_that_is_still_open_leaves_the_document_in_the_library() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+
+        tell(&mut state, 3, "dev_a", Op::TaskDelete { id: mother });
+        assert!(!state.docs[&doc].archived);
+        assert!(!away(&state, doc));
+    }
+
+    #[test]
+    fn deleting_one_turn_of_a_closed_routine_keeps_the_document_with_what_is_left() {
+        let mut state = State::default();
+        let first = task(&mut state, 1, "Water the plants");
+        let doc = add(&mut state, 2, "dev_a", Some(first), "d-0001", None, None);
+        done(&mut state, 3, first);
+        let second = Ulid::generate();
+        let mut turn = TaskAdd::new("Water the plants", "a1");
+        turn.after = Some(first);
+        tell(
+            &mut state,
+            4,
+            "dev_a",
+            Op::TaskAdd {
+                id: second,
+                d: turn,
+            },
+        );
+        done(&mut state, 5, second);
+
+        tell(&mut state, 6, "dev_a", Op::TaskDelete { id: second });
+        assert!(
+            state.mother_stands(&state.docs[&doc]),
+            "its first turn is still here"
+        );
+        assert!(!state.docs[&doc].archived);
+        assert!(away(&state, doc));
+    }
+
+    #[test]
+    fn an_agent_naming_a_mother_already_closed_waits_for_the_persons_word() {
+        let mut state = State::default();
+        join_agent(&mut state);
+        let mother = task(&mut state, 1, "Plan the trip");
+        done(&mut state, 3, mother);
+
+        let doc = add(
+            &mut state,
+            5,
+            "dev_agent",
+            Some(mother),
+            "dev_agent-0001",
+            None,
+            None,
+        );
+        assert!(
+            !away(&state, doc),
+            "a line written after the closing hides nothing by itself"
+        );
+
+        // An agent cannot give that word either.
+        let said = Said::of(&body(mother)).with_task_agreed();
+        tell(
+            &mut state,
+            6,
+            "dev_agent",
+            Op::DocSaid {
+                id: doc,
+                d: said.clone(),
+            },
+        );
+        assert!(!away(&state, doc));
+        assert_eq!(state.docs[&doc].with_task_agreed, None);
+
+        tell(&mut state, 7, "dev_a", Op::DocSaid { id: doc, d: said });
+        assert!(away(&state, doc), "the person confirmed it");
+        assert_eq!(state.docs[&doc].with_task_agreed, Some(mother));
+
+        // The word goes with the value: an agent putting the line back later does not inherit it.
+        let other = task(&mut state, 8, "Another trip");
+        done(&mut state, 9, other);
+        tell(
+            &mut state,
+            10,
+            "dev_agent",
+            Op::DocSaid {
+                id: doc,
+                d: Said::of(&body(other)),
+            },
+        );
+        assert!(!away(&state, doc));
+        assert_eq!(state.docs[&doc].with_task_agreed, None);
+        tell(
+            &mut state,
+            11,
+            "dev_agent",
+            Op::DocSaid {
+                id: doc,
+                d: Said::of(&body(mother)),
+            },
+        );
+        assert!(
+            !away(&state, doc),
+            "the old word does not come back with the old value"
+        );
+
+        // The next closing of the mother does take it.
+        tell(&mut state, 12, "dev_a", Op::TaskReopen { id: mother });
+        done(&mut state, 13, mother);
+        assert!(away(&state, doc));
+    }
+
+    #[test]
+    fn reading_the_same_line_again_does_not_move_its_stamp() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+        done(&mut state, 3, mother);
+
+        tell(
+            &mut state,
+            9,
+            "dev_agent",
+            Op::DocSaid {
+                id: doc,
+                d: Said::of(&body(mother)),
+            },
+        );
+        assert_eq!(state.docs[&doc].with_task_at, Some(at(2)));
+        assert!(
+            away(&state, doc),
+            "an agent saving the body again changes nothing"
+        );
+    }
+
+    #[test]
+    fn removing_the_line_lets_the_document_go_back_to_the_library() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+        done(&mut state, 3, mother);
+        assert!(away(&state, doc));
+
+        tell(
+            &mut state,
+            4,
+            "dev_a",
+            Op::DocSaid {
+                id: doc,
+                d: Said::of("# Plan\n\nWords.\n"),
+            },
+        );
+        assert_eq!(state.docs[&doc].with_task, None);
+        assert!(!away(&state, doc));
+    }
+
+    #[test]
+    fn a_page_follows_the_document_it_hangs_from() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+        let page = add(&mut state, 2, "dev_a", None, "d-0002", None, Some(doc));
+        assert!(!away(&state, page));
+
+        done(&mut state, 3, mother);
+        assert!(away(&state, page));
+        assert!(state.held_by_another(&state.docs[&page]));
+
+        tell(&mut state, 4, "dev_a", Op::TaskReopen { id: mother });
+        assert!(!away(&state, page));
+    }
+
+    #[test]
+    fn deleting_the_folder_of_a_document_put_away_keeps_where_it_was_and_not_the_archive() {
+        let mut state = State::default();
+        let folder = Ulid::generate();
+        tell(
+            &mut state,
+            1,
+            "dev_a",
+            Op::FolderAdd {
+                id: folder,
+                d: FolderAdd {
+                    name: "Trips".into(),
+                    order: "a0".into(),
+                    parent: None,
+                    icon: None,
+                    color: None,
+                    computer: None,
+                },
+            },
+        );
+        let mother = task(&mut state, 2, "Plan the trip");
+        let doc = add(
+            &mut state,
+            3,
+            "dev_a",
+            Some(mother),
+            "d-0001",
+            Some(folder),
+            None,
+        );
+        done(&mut state, 4, mother);
+
+        tell(&mut state, 5, "dev_a", Op::FolderDelete { id: folder });
+        let kept = &state.docs[&doc];
+        assert_eq!(kept.folder, None);
+        assert!(kept.folder_was.is_some(), "it remembers the folder it left");
+        assert!(!kept.archived, "only its task holds it");
+        assert!(away(&state, doc));
+
+        tell(&mut state, 6, "dev_a", Op::TaskReopen { id: mother });
+        assert!(
+            !away(&state, doc),
+            "reopening brings it back to the library"
+        );
+        assert!(state.docs[&doc].folder_was.is_some());
+    }
+
+    #[test]
+    fn two_machines_applying_the_events_in_another_order_end_alike() {
+        let mother = Ulid::generate();
+        let doc = Ulid::generate();
+        let text = body(mother);
+        let events = [
+            Event::new(
+                DeviceId("dev_a".into()),
+                at(1),
+                Op::TaskAdd {
+                    id: mother,
+                    d: TaskAdd::new("Plan the trip", "a0"),
+                },
+            ),
+            Event::new(
+                DeviceId("dev_a".into()),
+                at(2),
+                Op::DocAdd {
+                    id: doc,
+                    d: DocAdd {
+                        file: "d-0001".into(),
+                        order: "a0".into(),
+                        made: None,
+                        wrote: None,
+                        by: None,
+                        guest: false,
+                        sown: false,
+                        said: Some(Said::of(&text)),
+                        folder: None,
+                        page_of: None,
+                        task_of: None,
+                        edited: None,
+                    },
+                },
+            ),
+            Event::new(
+                DeviceId("dev_b".into()),
+                at(3),
+                Op::TaskDone {
+                    id: mother,
+                    filled: false,
+                },
+            ),
+        ];
+        // The task is always added before it is closed; the document can arrive at any point.
+        let orders: [[usize; 3]; 3] = [[0, 1, 2], [0, 2, 1], [1, 0, 2]];
+        let settled: Vec<_> = orders
+            .iter()
+            .map(|order| {
+                let mut state = State::default();
+                for at in order {
+                    state.apply(&events[*at]);
+                }
+                let kept = &state.docs[&doc];
+                (
+                    kept.with_task,
+                    kept.with_task_at,
+                    state.held_away(kept),
+                    state.gone_with_its_mother(kept),
+                )
+            })
+            .collect();
+        assert_eq!(settled[0].0, Some(mother));
+        assert!(settled[0].2, "closed after the line was written");
+        for one in &settled {
+            assert_eq!(one, &settled[0]);
+        }
+    }
+
+    #[test]
+    fn an_event_from_a_build_that_never_read_the_line_changes_nothing_of_it() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+        done(&mut state, 3, mother);
+
+        let mut old = serde_json::to_value(Said::of("# Plan\n\nWords, edited.\n")).unwrap();
+        old.as_object_mut().unwrap().remove("with_task");
+        old.as_object_mut().unwrap().remove("with_task_agreed");
+        let said: Said = serde_json::from_value(old).unwrap();
+        assert_eq!(said.with_task, None, "absent is not the same as null");
+        assert!(!said.with_task_agreed);
+
+        tell(&mut state, 4, "dev_old", Op::DocSaid { id: doc, d: said });
+        assert_eq!(state.docs[&doc].with_task, Some(mother));
+        assert!(away(&state, doc));
+    }
+
+    #[test]
+    fn a_said_that_names_a_task_says_so_and_one_that_names_none_clears_it() {
+        let mother = Ulid::generate();
+        let named = serde_json::to_value(Said::of(&body(mother))).unwrap();
+        assert_eq!(named["with_task"], serde_json::json!(mother.to_string()));
+        let none = serde_json::to_value(Said::of("# Plan\n")).unwrap();
+        assert!(none["with_task"].is_null());
+        assert!(none.as_object().unwrap().contains_key("with_task"));
+    }
+
+    #[test]
+    fn the_line_naming_the_mother_is_bookkeeping_and_never_what_a_search_found() {
+        assert!(super::super::bookkept("task: 01M563T6T541A3Q2PP5YQW5XK1"));
+        assert!(super::super::bookkept(
+            "with_task: 01M563T6T541A3Q2PP5YQW5XK1"
+        ));
+        assert!(super::super::bookkept(
+            "  With_Task : 01M563T6T541A3Q2PP5YQW5XK1"
+        ));
+        assert!(!super::super::bookkept("tasks: pack"));
+        assert!(!super::super::bookkept("with_tasks: pack"));
+        assert!(!super::super::bookkept("title: with_task: a"));
+        assert!(!super::super::bookkept("with task"));
+    }
+
+    #[test]
+    fn going_back_to_a_version_keeps_the_line_the_document_has_now() {
+        let mother = Ulid::generate();
+        let other = Ulid::generate();
+        let with = body(mother);
+        let plain = "# Plan\n\nWords.\n";
+
+        assert_eq!(
+            super::super::with_task_kept(plain, &with),
+            plain.to_string()
+        );
+        let added = super::super::with_task_kept(&with, plain);
+        assert_eq!(super::super::with_task_in(&added), Some(mother));
+        let swapped = super::super::with_task_kept(&body(other), &with);
+        assert_eq!(super::super::with_task_in(&swapped), Some(other));
+        assert_eq!(super::super::with_task_kept(&with, &with), with);
+    }
+
+    fn turn_of(state: &mut State, ms: i64, first: Ulid) -> Ulid {
+        let id = Ulid::from_parts(4_000_000_000_000 + ms as u64, 1);
+        let mut turn = TaskAdd::new("Water the plants", "a1");
+        turn.after = Some(first);
+        tell(state, ms, "dev_a", Op::TaskAdd { id, d: turn });
+        id
+    }
+
+    fn tongue(state: &mut State, ms: i64, id: DocId, of: DocId) {
+        tell(
+            state,
+            ms,
+            "dev_a",
+            Op::DocTongue {
+                id,
+                d: crate::event::Tongue { of: Some(of) },
+            },
+        );
+    }
+
+    #[test]
+    fn its_mother_is_the_open_turn_else_the_latest_and_says_which() {
+        let mut state = State::default();
+        let first = task(&mut state, 1, "Water the plants");
+        let doc = add(&mut state, 2, "dev_a", Some(first), "d-0001", None, None);
+        let kept = |state: &State| state.docs[&doc].clone();
+
+        let (shown, open) = state.its_mother(&kept(&state)).unwrap();
+        assert_eq!((shown.id, open), (first, true));
+
+        done(&mut state, 3, first);
+        let (shown, open) = state.its_mother(&kept(&state)).unwrap();
+        assert_eq!((shown.id, open), (first, false));
+
+        let second = turn_of(&mut state, 4, first);
+        let (shown, open) = state.its_mother(&kept(&state)).unwrap();
+        assert_eq!((shown.id, open), (second, true));
+
+        let third = turn_of(&mut state, 5, second);
+        done(&mut state, 6, second);
+        done(&mut state, 7, third);
+        let (shown, open) = state.its_mother(&kept(&state)).unwrap();
+        assert_eq!(
+            (shown.id, open),
+            (third, false),
+            "the latest turn when none is open"
+        );
+
+        tell(&mut state, 8, "dev_a", Op::TaskReopen { id: first });
+        let (shown, open) = state.its_mother(&kept(&state)).unwrap();
+        assert_eq!(
+            (shown.id, open),
+            (first, true),
+            "an open turn beats a later one"
+        );
+    }
+
+    #[test]
+    fn a_document_naming_no_task_or_a_part_has_no_mother() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let free = add(&mut state, 2, "dev_a", None, "d-0001", None, None);
+        assert!(state.its_mother(&state.docs[&free]).is_none());
+
+        let with = add(&mut state, 3, "dev_a", Some(mother), "d-0002", None, None);
+        let page = add(
+            &mut state,
+            4,
+            "dev_a",
+            Some(mother),
+            "d-0003",
+            None,
+            Some(with),
+        );
+        assert!(state.its_mother(&state.docs[&page]).is_none());
+        assert!(state.its_mother(&state.docs[&with]).is_some());
+    }
+
+    #[test]
+    fn going_with_lists_the_anchors_once_in_the_order_they_were_made() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let other = task(&mut state, 1, "Cook");
+        let late = add(&mut state, 9, "dev_a", Some(mother), "d-0003", None, None);
+        let early = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+        let spanish = add(&mut state, 3, "dev_a", Some(mother), "d-0002", None, None);
+        tongue(&mut state, 4, spanish, early);
+        add(&mut state, 5, "dev_a", Some(other), "d-0004", None, None);
+        add(&mut state, 6, "dev_a", None, "d-0005", None, None);
+
+        let files: Vec<_> = state
+            .going_with(mother)
+            .iter()
+            .map(|kept| kept.file.clone())
+            .collect();
+        assert_eq!(files, ["d-0001", "d-0003"]);
+        assert_eq!(state.going_with(mother)[1].id, late);
+        assert!(state.going_with(Ulid::generate()).is_empty());
+    }
+
+    #[test]
+    fn every_turn_of_a_routine_lists_the_same_documents() {
+        let mut state = State::default();
+        let first = task(&mut state, 1, "Water the plants");
+        let doc = add(&mut state, 2, "dev_a", Some(first), "d-0001", None, None);
+        let second = turn_of(&mut state, 3, first);
+        let other = add(&mut state, 4, "dev_a", Some(second), "d-0002", None, None);
+
+        for turn in [first, second] {
+            let ids: Vec<_> = state.going_with(turn).iter().map(|kept| kept.id).collect();
+            assert_eq!(ids, [doc, other]);
+        }
+    }
+
+    #[test]
+    fn only_a_plain_document_or_its_translation_can_name_a_mother() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let plain = add(&mut state, 2, "dev_a", None, "d-0001", None, None);
+        let other = add(&mut state, 3, "dev_a", None, "d-0002", None, None);
+        tongue(&mut state, 4, other, plain);
+        let page = add(&mut state, 5, "dev_a", None, "d-0003", None, Some(plain));
+        let words = add(&mut state, 6, "dev_a", None, "d-0004", None, None);
+        state.docs.get_mut(&words).unwrap().task_of = Some(mother);
+
+        assert!(state.names_its_mother(&state.docs[&plain]));
+        assert!(state.names_its_mother(&state.docs[&other]));
+        assert!(!state.names_its_mother(&state.docs[&page]));
+        assert!(!state.names_its_mother(&state.docs[&words]));
+    }
+}

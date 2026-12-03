@@ -1148,6 +1148,12 @@ pub struct Said {
     // Said of an agent's document by a build that reads which computer it is for: an older one rewrites such words as a plain page.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub knows_computers: bool,
+    /// The task its `with_task:` line names; absent from a build that never read it, null when none.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "null_clears")]
+    pub with_task: Option<Option<TaskId>>,
+    // Only the person's hand confirms that line, apart from `agreed`: going back to a version says that too.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub with_task_agreed: bool,
 }
 
 impl Said {
@@ -1173,6 +1179,8 @@ impl Said {
             diary: tisty_markdown::front::diary(body),
             agreed: false,
             knows_computers: card.is_some(),
+            with_task: Some(crate::task_docs::with_task_in(body)),
+            with_task_agreed: false,
         }
     }
 
@@ -1183,6 +1191,12 @@ impl Said {
 
     pub fn agreed(mut self) -> Self {
         self.agreed = true;
+        self
+    }
+
+    /// The person's own word that the document goes with the task its line names.
+    pub fn with_task_agreed(mut self) -> Self {
+        self.with_task_agreed = true;
         self
     }
 
@@ -1197,6 +1211,12 @@ impl Said {
             || (self.diary && !kept.diary)
             || (self.agreed && self.print.is_some() && self.print != kept.agreed)
             || (self.agreed && self.knows_computers && !kept.agreed_knowing)
+            || self
+                .with_task
+                .as_ref()
+                .is_some_and(|one| *one != kept.with_task)
+            || (self.with_task_agreed
+                && self.with_task.flatten().or(kept.with_task) != kept.with_task_agreed)
     }
 }
 

@@ -276,6 +276,11 @@ pub(in crate::mcp) fn restore_doc(paths: &Paths, args: &Value) -> Result<Value, 
         },
     };
     let now = tisty_core::docs::read(&paths.docs(), &which).map_err(hitch)?;
+    // Going back keeps the task the document goes with today.
+    let was = match a_task_s {
+        true => was,
+        false => tisty_core::task_docs::with_task_kept(&now, &was),
+    };
     let toggling =
         past.is_none() && super::versions::undoes_a_going_back(paths, &which, &now).is_some();
     if a_task_s {

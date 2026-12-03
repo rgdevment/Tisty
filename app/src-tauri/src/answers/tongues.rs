@@ -38,6 +38,8 @@ pub fn translated(
     let anchor = session.state.anchor_of(&kept);
     let made = session.copy_doc_as(id, &|body| {
         let body = tisty_markdown::front::without_field(body, tisty_core::tongues::TRANSLATION_KEY);
+        // A language goes with the task its anchor names, so it names none of its own.
+        let body = tisty_markdown::front::without_field(&body, tisty_core::task_docs::WITH_KEY);
         tisty_markdown::front::with_field(&body, "lang", &lang)
     })?;
     let twin = session

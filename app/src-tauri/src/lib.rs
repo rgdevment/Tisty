@@ -238,6 +238,9 @@ fn doc_out(state: &State, id: tisty_core::model::DocId) -> Answer<()> {
     let Some(kept) = state.docs.get(&id) else {
         return Ok(());
     };
+    if answers::mothers::gone_with_task(state, kept) {
+        return Err(Refusal::of("goneWithTask"));
+    }
     match (state.held_by_another(kept), kept.page_of.is_some()) {
         (true, true) => Err(Refusal::of("pageIsAway")),
         (true, false) => Err(Refusal::of("folderIsAway")),
@@ -1056,6 +1059,11 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::parts::add_part,
         answers::parts::hang,
         answers::parts::wholes_offered,
+        answers::mothers::mothers_offered,
+        answers::mothers::docs_with_task,
+        answers::mothers::docs_leaving,
+        answers::mothers::doc_back_to_library,
+        answers::mothers::doc_with_task_agreed,
         answers::tasks::fold,
         answers::tasks::still_open,
         answers::tasks::steps_said,

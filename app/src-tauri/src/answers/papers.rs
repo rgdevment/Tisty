@@ -972,6 +972,8 @@ pub struct Filed {
     tongue_apart: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     diary: bool,
+    #[serde(flatten)]
+    mothered: super::mothers::Mothered,
 }
 
 #[derive(serde::Serialize)]
@@ -1058,16 +1060,8 @@ pub fn docs_catch_up(session: tauri::State<'_, Mutex<Session>>) -> Answer<Vec<Fi
                 let said = said
                     .unwrap_or_else(|| tisty_core::event::Said {
                         title: one.title.clone(),
-                        bytes: None,
                         tags: Some(kept.tags.clone()),
-                        by: None,
-                        print: None,
-                        lang: None,
-                        key: None,
-                        brainstorm: false,
-                        diary: false,
-                        agreed: false,
-                        knows_computers: false,
+                        ..tisty_core::event::Said::default()
                     })
                     .by(None);
                 said.news_for(kept).then_some(Op::DocSaid {
@@ -1144,6 +1138,7 @@ fn gathered(session: &Session) -> Vec<Filed> {
             tongue: tongues.get(&kept.id).cloned(),
             tongue_apart: apart.contains(&kept.id),
             diary: tisty_core::diary::within(&diaries, kept),
+            mothered: super::mothers::mothered(&session.state, kept),
         })
         .collect()
 }
@@ -1237,7 +1232,10 @@ pub(crate) fn saved(
         &mut now,
         &file,
         turn,
-        |session| written_holding(session, alone, id, body, anyway, since),
+        |session| {
+            writable(&session.state, &id)?;
+            written_open(session, alone, id, body, anyway, since)
+        },
         |_| true,
     )
 }
@@ -1272,10 +1270,12 @@ pub(crate) fn written_by_hand(
 ) -> Answer<Kept> {
     let alone = tisty_core::docs::hold(&session.paths.docs())
         .ok_or_else(|| unwritten(tisty_core::Error::AlreadyRunning))?;
-    written_holding(session, alone, id, body, anyway, since)
+    writable(&session.state, &id)?;
+    written_open(session, alone, id, body, anyway, since)
 }
 
-fn written_holding(
+/// Written past a lock or an archive: only for a line Tisty itself takes out of a document.
+pub(crate) fn written_open(
     session: &mut Session,
     alone: tisty_core::docs::Alone,
     id: String,
@@ -1283,7 +1283,6 @@ fn written_holding(
     anyway: Option<bool>,
     since: Option<String>,
 ) -> Answer<Kept> {
-    writable(&session.state, &id)?;
     super::agents_homes::read_here(session, &id)?;
     // Written anyway, the words came from what the page was opened on, not from what the disk holds now.
     let built_on = since.clone();

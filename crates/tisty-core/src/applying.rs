@@ -315,6 +315,13 @@ impl State {
         let away = self.folder_away(*id);
         let gone = self.named_trail(*id);
         let agents = self.agents_trail(*id);
+        // Put away with its task, it comes back when the task is reopened, so it keeps where it was.
+        let with_tasks: std::collections::HashSet<DocId> = self
+            .docs
+            .values()
+            .filter(|one| one.folder == Some(*id) && self.gone_with_its_mother(one))
+            .map(|one| one.id)
+            .collect();
         self.folders.remove(id);
         self.tombstones.insert(*id);
         let orphaned: Vec<FolderId> = self
@@ -334,7 +341,7 @@ impl State {
                 doc.folder = None;
                 doc.lifted_from = agents.clone();
                 doc.archived = doc.archived || (away && doc.page_of.is_none());
-                if doc.archived && doc.page_of.is_none() {
+                if (doc.archived || with_tasks.contains(&doc.id)) && doc.page_of.is_none() {
                     doc.folder_was = gone.clone();
                 }
             }
@@ -380,10 +387,30 @@ impl State {
             return;
         }
         let root = crate::task_docs::owner(self, *id);
+        // What its closing put away stays in the archive, as a folder's delete leaves what it held.
+        let with_it: Vec<DocId> = self
+            .docs
+            .values()
+            .filter(|one| self.gone_with_its_mother(one))
+            .map(|one| one.id)
+            .collect();
         self.tasks.remove(id);
         self.tombstones.insert(*id);
         for part in self.tasks.values_mut().filter(|t| t.part_of == Some(*id)) {
             part.part_of = None;
+        }
+        let orphaned: Vec<DocId> = with_it
+            .into_iter()
+            .filter(|one| {
+                self.docs
+                    .get(one)
+                    .is_some_and(|kept| !self.mother_stands(kept))
+            })
+            .collect();
+        for one in orphaned {
+            if let Some(kept) = self.docs.get_mut(&one) {
+                kept.archived = true;
+            }
         }
         // A delete that never named the task's words takes them, unless another turn of its routine writes there.
         let kept = self.tasks.contains_key(&root)
@@ -504,7 +531,20 @@ impl State {
 
     pub(crate) fn doc_said(&mut self, event: &Event, id: &DocId, d: &Said) {
         let agreed = self.agreed(event, d);
+        let with_task_agreed = d.with_task_agreed && !self.assistants.contains(&event.device);
         if let Some(kept) = self.docs.get_mut(id) {
+            // Stamped only when what it names changes, so reading the same body again moves nothing.
+            if let Some(named) = d.with_task
+                && kept.with_task != named
+            {
+                kept.with_task = named;
+                kept.with_task_at = named.map(|_| event.timestamp);
+                // A word given for what it named before says nothing about what it names now.
+                kept.with_task_agreed = None;
+            }
+            if with_task_agreed {
+                kept.with_task_agreed = kept.with_task;
+            }
             if let Some(print) = agreed {
                 kept.agreed = Some(print);
                 kept.agreed_by = Some(event.device.clone());
@@ -619,6 +659,9 @@ impl State {
         let under = page_of.and_then(|up| self.docs.get(&up));
         let sown = d.sown && crate::untouched::written_as_sown(d) && under.is_none_or(|up| up.sown);
         let agreed = d.said.as_ref().and_then(|said| self.agreed(event, said));
+        let with_task = d.said.as_ref().and_then(|one| one.with_task).flatten();
+        let with_task_agreed = d.said.as_ref().is_some_and(|one| one.with_task_agreed)
+            && !self.assistants.contains(&event.device);
         self.docs.insert(
             *id,
             Kept {
@@ -668,6 +711,9 @@ impl State {
                 folder_was: None,
                 lifted_from: None,
                 task_of: d.task_of,
+                with_task,
+                with_task_at: with_task.map(|_| event.timestamp),
+                with_task_agreed: with_task.filter(|_| with_task_agreed),
                 lang: d.said.as_ref().and_then(|one| one.lang.clone()).flatten(),
                 translation_of: None,
                 joined: None,

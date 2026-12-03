@@ -5,7 +5,8 @@ import type { Task } from "../core";
 import Detail from "../ui/Detail";
 
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: () => Promise.resolve({ id: "01A", pages: [] }),
+  invoke: (cmd: string) =>
+    Promise.resolve(cmd === "docs_with_task" ? [] : { id: "01A", pages: [] }),
 }));
 
 const closed: Task = {

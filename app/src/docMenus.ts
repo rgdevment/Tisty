@@ -15,6 +15,7 @@ import {
   rescanAgents,
   syncAgents,
 } from "./agentsSync";
+import { docBackToLibrary } from "./closing";
 import { asLink, asPlain } from "./copying";
 import {
   DEEPEST,
@@ -67,6 +68,11 @@ export const NEW_DOC_KEY = shortcut("N");
 export const deleteKey = (): string => t("keyDelete");
 
 const byAnother = (doc: Filed) => doc.away && !doc.archived;
+
+const anotherWhy = (doc: Filed): string | null => {
+  if (doc.goneWithTask) return t("goneWithTask");
+  return byAnother(doc) ? t("folderIsAway") : null;
+};
 
 // A choice that does not apply stays in its place and says why, so a menu keeps one shape.
 const unless = (h: Hands, choice: Choice, why: string | null): Choice =>
@@ -414,7 +420,7 @@ const moveChoice = (doc: Filed, h: Hands, place: Place): Choice => {
   return unless(
     h,
     { key: "move", icon: "⇢", label: t("moveTo"), into: { label: t("moveHere"), choices: into } },
-    byAnother(doc) ? t("folderIsAway") : placeWhy(place, "moves"),
+    anotherWhy(doc) ?? placeWhy(place, "moves"),
   );
 };
 
@@ -527,14 +533,14 @@ const languagesChoice = (doc: Filed, h: Hands, place: Place): Choice => {
 };
 
 const awayWhy = (doc: Filed, place: Place): string | null => {
-  if (byAnother(doc)) return t("folderIsAway");
+  const why = anotherWhy(doc);
+  if (why) return why;
   return doc.archived ? null : placeWhy(place, "goes");
 };
 
 const dropWhy = (doc: Filed, place: Place): string | null => {
   if (doc.locked) return t("lockedSaid");
-  if (byAnother(doc)) return t("folderIsAway");
-  return placeWhy(place, "goes");
+  return anotherWhy(doc) ?? placeWhy(place, "goes");
 };
 
 const everyChoice = (doc: Filed, h: Hands, place: Place): Choice[] => [
@@ -561,21 +567,22 @@ const everyChoice = (doc: Filed, h: Hands, place: Place): Choice[] => [
       apart: true,
       onPick: () => docLock(doc.id, !doc.locked).then(h.changed).catch(h.fail),
     },
-    byAnother(doc) ? t("folderIsAway") : doc.pageOf ? t("pageOfPage") : null,
+    anotherWhy(doc) ?? (doc.pageOf ? t("pageOfPage") : null),
   ),
   unless(
     h,
     {
       // Only the folder comes back for what it put away, and its own mark is what it recovers.
       key: "away",
-      icon: doc.archived ? "▢" : "▣",
-      label: doc.archived ? t("bringBack") : t("putAway"),
+      icon: doc.archived || doc.goneWithTask ? "▢" : "▣",
+      label: doc.goneWithTask ? t("backToLibrary") : doc.archived ? t("bringBack") : t("putAway"),
       onPick: () => {
+        if (doc.goneWithTask) return docBackToLibrary(doc.file).then(h.changed).catch(h.fail);
         if (doc.archived) return h.bringBack(doc);
         docAway(doc.id, true).then(h.changed).catch(h.fail);
       },
     },
-    awayWhy(doc, place),
+    doc.goneWithTask ? null : awayWhy(doc, place),
   ),
   unless(
     h,
