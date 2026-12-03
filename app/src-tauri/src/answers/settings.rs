@@ -251,10 +251,9 @@ pub fn guide(
     own: Option<bool>,
 ) -> Answer<tisty_core::docs::Doc> {
     let mut session = held(&session);
-    let code = tisty_core::model::spoken(session.locale.as_deref());
-    let tongue = if code.starts_with("es") { "es" } else { "en" };
-    let called = tisty_core::i18n::t(&code, "core.guideFolder");
-    let told = if tongue == "es" { GUIDE_ES } else { GUIDE_EN };
+    let tongue = crate::native::lang(session.locale.as_deref());
+    let called = tisty_core::i18n::t(tongue, "core.guideFolder");
+    let told = super::guiding::spoken_in(tongue).told;
 
     let standing = session
         .config

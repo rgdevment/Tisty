@@ -691,7 +691,7 @@ impl Session {
     }
 
     pub fn copy_doc(&mut self, id: &str) -> Answer<tisty_core::docs::Doc> {
-        let copy = worded(&self.locale, "copy");
+        let copy = worded(crate::native::lang(self.locale.as_deref()), "copy");
         self.copy_doc_as(id, &|body| {
             // A copy is no translation, so it takes no key that would join it to the other languages.
             let body =

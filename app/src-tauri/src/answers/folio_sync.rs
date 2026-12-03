@@ -840,11 +840,10 @@ async fn other_version_brought(
     };
     let mut session = held(session);
     session.commit_all(told)?;
-    let marked = if crate::refusing::spanish(session.locale.as_deref()) {
-        "otra versión"
-    } else {
-        "other version"
-    };
+    let marked = crate::native::text(
+        crate::native::lang(session.locale.as_deref()),
+        "otherVersion",
+    );
     let by = received.signed_as.clone().or(received.owner_name.clone());
     let kept = other_version_kept(
         &mut session,

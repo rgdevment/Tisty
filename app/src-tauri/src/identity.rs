@@ -437,7 +437,7 @@ pub struct Machine {
 }
 
 fn words(session: &Session) -> Words {
-    match crate::refusing::spanish(session.locale.as_deref()) {
+    match crate::native::is_es(crate::native::lang(session.locale.as_deref())) {
         true => Words::Spanish,
         false => Words::English,
     }

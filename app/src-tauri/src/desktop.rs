@@ -333,6 +333,7 @@ pub(crate) fn menued(
 ) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{AboutMetadata, MenuItem, PredefinedMenuItem, Submenu};
 
+    let locale = crate::native::lang(locale.as_deref());
     let leave = MenuItem::with_id(app, "leave", worded(locale, "quit"), true, Some("Cmd+Q"))?;
     let whole = MenuItem::with_id(
         app,

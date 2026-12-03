@@ -1,0 +1,22 @@
+{
+  "quit": "Quit Tisty",
+  "edit": "Edit",
+  "windowMenu": "Window",
+  "help": "Help",
+  "pastePlain": "Paste and Match Style",
+  "wholeDoc": "Edit the whole document",
+  "helpGuide": "Tisty Markdown guide",
+  "copy": "copy",
+  "show": "Open Tisty",
+  "capture": "Capture…",
+  "due": "Reminder",
+  "missed": "{{n}} reminders while you were away",
+  "otherVersion": "other version",
+  "behindSaid": "A newer Tisty updated your data.\n\nUpdate this one so the two agree again: opening it with this version would lose work.",
+  "behindBy": "\n\nThe machine «{{name}}» wrote it.",
+  "behindStore": " This Tisty came from the Microsoft Store: if another Tisty installed some other way runs on this computer, that one did. Update this one from the Store, or keep using the other.",
+  "behindHow": "\n\nThis copy is updated by whoever installed it, not by Tisty.",
+  "behindYes": "Update",
+  "behindNo": "Close",
+  "notMoved": "Tisty could not move your data out of AppData, so it stayed closed rather than risk the copy you already had. Nothing was lost.\n\nClose any other Tisty that is open and start it again. If it keeps happening, this is what the computer answered: "
+}

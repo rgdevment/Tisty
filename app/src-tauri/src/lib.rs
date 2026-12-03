@@ -23,6 +23,7 @@ mod leaving;
 mod light_view;
 mod linking;
 mod moving;
+mod native;
 mod news;
 mod pathing;
 mod pdf;
@@ -182,6 +183,7 @@ struct Logs {
 }
 
 fn language<R: tauri::Runtime>(app: &tauri::AppHandle<R>, locale: &Option<String>) {
+    let locale = native::lang(locale.as_deref());
     tray::reword(
         app,
         &tray::Words {
@@ -394,40 +396,8 @@ fn reading_as(session: &mut Session, id: tisty_core::TaskId, how: Reading) -> An
 
 struct Perched(bool);
 
-fn worded(locale: &Option<String>, key: &str) -> String {
-    let spanish = locale
-        .as_deref()
-        .or(sys_locale::get_locale().as_deref())
-        .is_some_and(|code| code.to_lowercase().starts_with("es"));
-
-    match (key, spanish) {
-        ("quit", true) => "Salir de Tisty".into(),
-        ("quit", false) => "Quit Tisty".into(),
-        ("edit", true) => "Edición".into(),
-        ("edit", false) => "Edit".into(),
-        ("windowMenu", true) => "Ventana".into(),
-        ("windowMenu", false) => "Window".into(),
-        ("help", true) => "Ayuda".into(),
-        ("help", false) => "Help".into(),
-        ("pastePlain", true) => "Pegar sin formato".into(),
-        ("pastePlain", false) => "Paste and Match Style".into(),
-        ("wholeDoc", true) => "Editar todo el documento".into(),
-        ("wholeDoc", false) => "Edit the whole document".into(),
-        ("helpGuide", true) => "Guía de Tisty Markdown".into(),
-        ("helpGuide", false) => "Tisty Markdown guide".into(),
-        ("copy", true) => "copia".into(),
-        ("copy", false) => "copy".into(),
-        ("show", true) => "Abrir Tisty".into(),
-        ("show", false) => "Open Tisty".into(),
-        ("capture", true) => "Capturar…".into(),
-        ("capture", false) => "Capture…".into(),
-        ("due", true) => "Recordatorio".into(),
-        ("due", false) => "Reminder".into(),
-        ("missed", true) => "{n} recordatorios mientras no estabas".into(),
-        ("missed", false) => "{n} reminders while you were away".into(),
-        (_, true) => "Salir de Tisty".into(),
-        (_, false) => "Quit Tisty".into(),
-    }
+fn worded(lang: &str, key: &str) -> String {
+    native::text(lang, key).to_string()
 }
 
 #[derive(Default)]
@@ -680,7 +650,7 @@ pub(crate) fn opened(
                 .message(match (&behind, &why) {
                     (Some((told, ..)), _) => told.clone(),
                     (None, tisty_core::Error::StoreNotMoved(said)) => {
-                        refusing::not_moved_words(refusing::speaks_spanish(), said)
+                        refusing::not_moved_words(native::own_lang(), said)
                     }
                     (None, _) => why.to_string(),
                 })
@@ -750,14 +720,15 @@ pub(crate) fn opened(
     let _ = std::fs::create_dir_all(&reviewed_at);
     app.asset_protocol_scope()
         .allow_directory(as_asked_for(&reviewed_at), true)?;
+    let lang = native::lang(session.locale.as_deref());
     let words = tray::Words {
-        show: worded(&session.locale, "show"),
-        capture: worded(&session.locale, "capture"),
-        quit: worded(&session.locale, "quit"),
+        show: worded(lang, "show"),
+        capture: worded(lang, "capture"),
+        quit: worded(lang, "quit"),
     };
     let telling = herald::Words {
-        due: worded(&session.locale, "due"),
-        missed: worded(&session.locale, "missed"),
+        due: worded(lang, "due"),
+        missed: worded(lang, "missed"),
     };
     let watched = session.paths.clone();
     let nudge = session.nudge.clone();

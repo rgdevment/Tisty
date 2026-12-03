@@ -1,6 +1,6 @@
 use tisty_core::witness::{self, Fact, channel};
 
-use crate::update;
+use crate::{native, update};
 
 /// A refusal the person could not have caused by asking for something ordinary: it says the store
 /// and the window disagree, and that is worth a line in a log somebody will send us.
@@ -42,107 +42,52 @@ pub fn where_it_comes_from() -> &'static str {
     }
 }
 
-pub fn page(spanish: bool) -> &'static str {
-    match spanish {
-        true => "index.html?locale=es",
-        false => "index.html?locale=en",
-    }
+pub fn page(lang: &str) -> String {
+    format!("index.html?locale={lang}")
 }
 
-pub fn light_page(spanish: bool) -> &'static str {
-    match spanish {
-        true => "viewer/index.html?locale=es",
-        false => "viewer/index.html?locale=en",
-    }
-}
-
-pub fn speaks_spanish() -> bool {
-    let chosen = tisty_core::Paths::resolve()
-        .ok()
-        .and_then(|paths| tisty_core::config::Config::load_or_init(&paths).ok())
-        .and_then(|config| config.locale);
-    spanish(chosen.as_deref())
-}
-
-pub fn spanish(locale: Option<&str>) -> bool {
-    tisty_core::model::spoken(locale)
-        .to_lowercase()
-        .starts_with("es")
+pub fn light_page(lang: &str) -> String {
+    format!("viewer/index.html?locale={lang}")
 }
 
 pub struct Behind<'a> {
-    pub spanish: bool,
+    pub lang: &'a str,
     pub itself: bool,
     pub written_by: &'a str,
     pub from_the_store: bool,
 }
 
 pub fn behind_words(behind: Behind) -> (String, &'static str, &'static str) {
-    let (said, by, store, how, yes, no) = if behind.spanish {
-        (
-            "Una versión más nueva de Tisty actualizó tus datos.
-
-Actualiza este Tisty para que los dos vuelvan a entenderse: abrirlos con esta versión perdería trabajo.",
-            "
-
-La escribió la máquina «{name}».",
-            " Este Tisty es el de Microsoft Store: si en este equipo hay otro Tisty instalado de otra forma, fue ese. Actualiza este desde la Store, o sigue con el otro.",
-            "
-
-Esta copia la actualiza quien la instaló, no Tisty.",
-            "Actualizar",
-            "Cerrar",
-        )
-    } else {
-        (
-            "A newer Tisty updated your data.
-
-Update this one so the two agree again: opening it with this version would lose work.",
-            "
-
-The machine «{name}» wrote it.",
-            " This Tisty came from the Microsoft Store: if another Tisty installed some other way runs on this computer, that one did. Update this one from the Store, or keep using the other.",
-            "
-
-This copy is updated by whoever installed it, not by Tisty.",
-            "Update",
-            "Close",
-        )
-    };
-    let mut told = said.to_string();
+    let said = |key| native::text(behind.lang, key);
+    let mut told = said("behindSaid").to_string();
     if !behind.written_by.is_empty() {
-        told.push_str(&by.replace("{name}", behind.written_by));
+        told.push_str(&native::with(
+            behind.lang,
+            "behindBy",
+            &[("name", behind.written_by)],
+        ));
         if behind.from_the_store {
             // The sync guard turns a newer history from another computer away before it lands here.
-            told.push_str(store);
+            told.push_str(said("behindStore"));
         }
     }
     if !behind.itself {
-        told.push_str(how);
+        told.push_str(said("behindHow"));
     }
-    (told, yes, no)
+    (told, said("behindYes"), said("behindNo"))
 }
 
 pub fn takes_itself_there() -> bool {
     update::self_installs(update::route().route) && !update::from_a_mount()
 }
 
-pub fn not_moved_words(spanish: bool, why: &str) -> String {
-    let said = if spanish {
-        "Tisty no pudo mover tus datos fuera de AppData, así que no abrió para no arriesgar la copia que ya tenías. Nada se perdió.
-
-Cierra cualquier otro Tisty que esté abierto y vuelve a abrirlo. Si sigue pasando, esto es lo que respondió el equipo: "
-    } else {
-        "Tisty could not move your data out of AppData, so it stayed closed rather than risk the copy you already had. Nothing was lost.
-
-Close any other Tisty that is open and start it again. If it keeps happening, this is what the computer answered: "
-    };
-    format!("{said}{why}")
+pub fn not_moved_words(lang: &str, why: &str) -> String {
+    format!("{}{why}", native::text(lang, "notMoved"))
 }
 
 pub fn behind_here(written_by: &str) -> (String, &'static str, &'static str) {
     behind_words(Behind {
-        spanish: speaks_spanish(),
+        lang: native::own_lang(),
         itself: takes_itself_there(),
         written_by,
         from_the_store: tisty_core::paths::from_the_store(),
