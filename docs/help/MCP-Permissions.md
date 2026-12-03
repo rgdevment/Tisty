@@ -41,7 +41,7 @@ Finishing, dropping and deleting are always yours.
 
 - **Jot ideas in Ideas** when you ask, and sort them out with you. An idea it files in a document or turns into a task leaves the sheet, as it does when you do it.
 - **Keep a copy of a file** you point it at, on a task or inside a document.
-- **Add to today in your Diary**, once you open it to agents and only when you ask. Its words go at the end of today, under a line with the minute and its name.
+- **Add to your Diary**, once you open it to agents and only when you ask. Its words go at the end of today, or of a day gone by you name, under a line with the minute and its name.
 - **Read and search** what is already there, including the archive.
 - **Propose a change to your rules and skills in [Agents](AGENTS-Folder#a-proposal-from-your-agent)**: it stays apart, on the document's card, until you approve or discard it.
 
@@ -170,7 +170,7 @@ The [Diary](Documents#diary) is out of every agent's sight until you open it.
 **While it is open**
 
 - An agent reads it.
-- Only when you ask, it adds to the end of today, under a line with the minute and its name.
+- Only when you ask, it adds to the end of today, or of a day gone by you name, under a line with the minute and its name.
 - Whatever would change, move, mark or put away what you wrote there is refused.
 
 **Tisty versions**

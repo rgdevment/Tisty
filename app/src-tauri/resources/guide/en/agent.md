@@ -293,7 +293,7 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   In each list, its tasks sit under **The agent does it**, apart from **Yours to do**, with the first lines of its proof and the branch or pull request.
   With two or more ready, **Confirm the N done** confirms them at once.
 - Search and read what is there, the Archive included.
-- Read your Diary and add to the end of today, signed.
+- Read your Diary and add to the end of today, or of a day gone by you name, signed.
   Only if you open the Diary to agents from the Diary itself, and ask it to.
 
 Everything it writes is signed with the name of the program it spoke through: "by Claude Code", "by Codex".

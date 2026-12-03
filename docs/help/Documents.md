@@ -256,7 +256,7 @@ No agent sees your diary until you open it to agents.
 3. To keep it to yourself again, click it once more.
 
 Open, an agent reads it.
-Only when you ask, it adds to the end of today, under a line with the minute and its name.
+Only when you ask, it adds to the end of today, or of a day gone by you name, under a line with the minute and its name.
 It never changes what you wrote.
 
 **If you have several computers**

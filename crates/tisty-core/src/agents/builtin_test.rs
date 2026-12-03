@@ -150,11 +150,7 @@ fn a_dashed_word_in_the_frontmatter_does_not_close_it() {
 
 #[test]
 fn the_daily_skill_keeps_its_limits() {
-    let text = SHIPPED
-        .iter()
-        .find(|(name, _)| skill_of(name) == "tisty-daily")
-        .expect("the daily skill ships")
-        .1;
+    let text = the_daily_text();
     for kept in [
         "10 lines",
         "The echo",
@@ -166,4 +162,76 @@ fn the_daily_skill_keeps_its_limits() {
         assert!(text.contains(kept), "{kept}");
     }
     assert!(!text.contains("cerrada ["), "a closed task is not linked");
+}
+
+fn the_daily_text() -> &'static str {
+    SHIPPED
+        .iter()
+        .find(|(name, _)| skill_of(name) == "tisty-daily")
+        .expect("the daily skill ships")
+        .1
+}
+
+#[test]
+fn the_daily_templates_use_one_link_form() {
+    let text = the_daily_text();
+    let leaves = text
+        .split("## What it leaves")
+        .nth(1)
+        .expect("the section it leaves")
+        .split("## A short example")
+        .next()
+        .expect("the section ends");
+    let (chat, diary) = leaves.split_once("### B.").expect("the diary part");
+    for (part, forms, label) in [
+        (
+            chat,
+            ["](tisty://task?id=<id>)", "](tisty://doc?id=<id>)"],
+            "chat",
+        ),
+        (diary, ["](tisty:task/<id>)", "](tisty:doc/<id>)"], "diary"),
+    ] {
+        let links: Vec<&str> = part.split("](tisty").skip(1).collect();
+        assert!(!links.is_empty(), "{label} has links");
+        for link in links {
+            let link = format!("](tisty{link}");
+            assert!(
+                forms.iter().any(|form| link.starts_with(form)),
+                "{label}: {}",
+                link.lines().next().unwrap_or_default()
+            );
+        }
+        assert!(!part.contains("?id=…"), "{label} keeps a placeholder");
+    }
+}
+
+#[test]
+fn the_daily_skill_reads_the_day_from_its_midnight() {
+    let text = the_daily_text();
+    for kept in [
+        "`since` set to the start of that day",
+        "Never the last visit",
+    ] {
+        assert!(text.contains(kept), "{kept}");
+    }
+}
+
+#[test]
+fn the_daily_skill_writes_a_named_past_day_into_that_day() {
+    let text = the_daily_text();
+    for kept in [
+        "`under` set to it",
+        "¿Ayer o hoy? Te recomiendo ayer.",
+        "When the diary refuses the day",
+        "The wrong day",
+    ] {
+        assert!(text.contains(kept), "{kept}");
+    }
+    for gone in [
+        "only under today",
+        "A past day written under today",
+        "before the person chooses how",
+    ] {
+        assert!(!text.contains(gone), "{gone}");
+    }
 }

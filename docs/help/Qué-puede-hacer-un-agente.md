@@ -41,7 +41,7 @@ Terminar, descartar y borrar siempre es tuyo.
 
 - **Anotar ideas en Ideas** cuando se lo pides, y ordenarlas contigo. Una idea que anexa a un documento o convierte en tarea sale de la hoja, como cuando lo haces tú.
 - **Guardar una copia de un archivo** que le indiques, en una tarea o dentro de un documento.
-- **Agregar a hoy en tu Diario**, una vez que lo abres a los agentes y solo cuando se lo pides. Sus palabras van al final de hoy, bajo una línea con el minuto y su nombre.
+- **Agregar a tu Diario**, una vez que lo abres a los agentes y solo cuando se lo pides. Sus palabras van al final de hoy, o de un día pasado que nombres, bajo una línea con el minuto y su nombre.
 - **Leer y buscar** lo que ya hay, incluido el archivo.
 - **Proponer un cambio a tus reglas y skills de [Agentes](Carpeta-AGENTS#una-propuesta-de-tu-agente)**: queda aparte, en la ficha del documento, hasta que lo apruebas o lo descartas.
 
@@ -170,7 +170,7 @@ El [Diario](Documentos#diario) queda fuera de la vista de todo agente hasta que 
 **Mientras está abierto**
 
 - Un agente lo lee.
-- Solo cuando se lo pides, agrega al final de hoy, bajo una línea con el minuto y su nombre.
+- Solo cuando se lo pides, agrega al final de hoy, o de un día pasado que nombres, bajo una línea con el minuto y su nombre.
 - Lo que cambiaría, movería, marcaría o archivaría lo que escribiste ahí se rechaza.
 
 **Versiones de Tisty**
