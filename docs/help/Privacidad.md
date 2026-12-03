@@ -1,40 +1,135 @@
 # Privacidad
 
-Tisty no recoge nada y no guarda nada tuyo en un servidor. La única excepción la decides tú: un documento que compartes por link va, sellado, a [Folio](https://github.com/rgdevment/Folio-by-Tisty), un servicio aparte. Sin cuenta, sin telemetría, sin analítica, sin reportes de fallos. No es una promesa que tengas que creer: es una propiedad del código, que es [público](https://github.com/rgdevment/Tisty). Si quieres, pásale un monitor de red.
+Tisty no recoge nada. Tampoco guarda nada tuyo en un servidor.
 
-Esta página es un resumen. La política completa, incluidas las partes que no tranquilizan, está en [PRIVACY.md](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md) (en inglés), y el razonamiento de seguridad en [SECURITY.md](https://github.com/rgdevment/Tisty/blob/main/SECURITY.md).
+Hay una sola excepción, y la decides tú: un documento que compartes por link va, sellado, a [Folio](https://github.com/rgdevment/Folio-by-Tisty), un servicio aparte.
+
+- Sin cuenta.
+- Sin telemetría.
+- Sin analítica.
+- Sin reportes de fallos.
+
+No es una promesa que tengas que creer: es una propiedad del código, que es [público](https://github.com/rgdevment/Tisty). Si quieres, pásale un monitor de red.
+
+Esta página es un resumen. La política completa, incluidas las partes que no tranquilizan, está en [PRIVACY.md](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md) (en inglés). El razonamiento de seguridad está en [SECURITY.md](https://github.com/rgdevment/Tisty/blob/main/SECURITY.md).
 
 ![Software por convicción, no por suscripción: sin cuenta, sin suscripción, sin telemetría, y tus archivos se quedan en tu equipo](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/web/es-10-cierre.png)
 
 ## Qué se guarda
 
-Casi todo vive en una carpeta de tu disco:
+Casi todo vive en una carpeta de tu disco. Nada está ofuscado, y nada está en un formato que solo Tisty sepa leer.
 
-- **Tareas y eventos**: JSONL en texto plano, un registro que solo crece. Se lee con `cat`, se busca con `grep` y se procesa con `jq`.
-- **Documentos**: archivos Markdown normales.
-- **Agentes, si la usas**: las reglas, skills y memoria de tus agentes, como documentos. Si la sincronizas, Tisty escribe además, fuera de esta carpeta, los archivos que lee cada agente ([qué lee y cuándo](#tus-agentes-en-la-carpeta-agentes)).
-- **Versiones anteriores de tus documentos**: Markdown como los documentos, en la carpeta `history`. Cada una se guarda 30 días desde que fue reemplazada, o lo que elijas en **Configuración › Documentos y firma › Guardar las versiones anteriores**; la más reciente de cada documento, y lo que te devolvería **Volver a lo que decía antes**, no vencen. Se quedan en este equipo: nunca se sincronizan ni van en un paquete, pero sí en tus respaldos. [Cómo funcionan](Documentos#versiones-anteriores).
-- **Lo que un guardado rechazó**: si un documento se bloqueó o quedó demasiado largo mientras escribías, o el cambio de una tabla llegó cuando ya habías dejado su página o mientras cambiaba ese mismo lugar, lo que no se pudo guardar queda en el almacenamiento de la propia ventana, en este equipo, hasta que lo vuelvas a poner, lo descartes o elimines el documento en esta ventana. No se sincroniza, ni va en un respaldo, un paquete o un link.
-- **Tu diario**: Markdown como cualquier documento, un libro por año. Ningún agente lo ve hasta que lo abres desde el propio Diario, en Tisty 1.48 o más nuevo; nunca se comparte por link, y viaja con tu sincronización y tus respaldos como lo demás, y dentro de un paquete `.tistyx` cuando exportas todo.
-- **Adjuntos**: los archivos tal cual, sin modificar.
-- **La base de Brainsty**: cómo se unen tus cosas, las palabras de peso de cada documento y tarea y qué cosas se parecen, en la caché de este equipo. Se rehace sola con lo que guardas, así que no se sincroniza ni va en un paquete, a Folio o a una exportación. Tampoco va en tus respaldos. Las tareas ocultas y las descartadas, tu Diario y los documentos de Agentes no dejan ahí palabras, y de lo demás solo cuenta la prosa: ni el código, ni las rutas, ni las notas de avance de una tarea. [Cómo funciona](Red-de-Brainsty#parecidos).
-- **La nota de un agente sobre un documento**, la que deja con `doc_annotate` (`action: "summarize"`) para el siguiente que lo lea: un evento más del registro, así que viaja a tus otros equipos con la sincronización, a tu nube y a tus respaldos. Nunca sale por Folio ni en un `.tistyx`, y la ventana no la muestra. [Qué hace cada herramienta](Herramientas-MCP#documentos).
-- **Configuración local**: incluye el identificador de este equipo y su clave de firma. La mitad privada de la clave nunca sale del equipo.
-- **Tu frase, si creas una**: las 24 palabras que cifran tu nube, guardadas en el equipo donde la creaste, en el llavero del sistema en macOS o en un archivo sellado para tu usuario en Windows. Nunca se sincroniza, se respalda ni va en un paquete. Nadie de Tisty ni de Folio te la pedirá; si alguien te la pide, es un engaño.
-- **Lo que compartes por link**: la llave de cada link y los tokens que lo administran o editan viven en el registro, para que tus otros equipos puedan manejarlo. Viajan con tu sincronización, así que quien pueda leer una copia sin cifrar puede abrir esos links. Cuando dejas de compartir un documento, los nombres de quienes lo editaron también se quedan en el registro, para que al volver a compartirlo se te recuerde quiénes fueron. Cuánto pidió esperar Folio a este equipo, y qué documentos compartió hoy por primera vez, se quedan en este equipo.
-- **Recordatorios agendados en el sistema**: la hora, el título de la tarea y su identificador, por cada recordatorio del próximo mes, se entregan a Windows o macOS para que suenen con Tisty cerrado. Se quedan en este equipo.
-- **Una carpeta `private/`**: lo que pongas ahí nunca sale del equipo, por ningún camino.
+Esto es lo que hay, cosa por cosa.
 
-Nada está ofuscado, y nada está en un formato que solo Tisty sepa leer.
+**Tareas y eventos**
 
-**Nada de tu equipo está cifrado en reposo.** La protección son los permisos de tu sistema operativo. Es una decisión, no un descuido: el cifrado rompería la unión bloque a bloque de documentos de la que depende la sincronización. Lo que Tisty guarda en una nube con la que habla directo es otra cosa: desde la 1.36 lo puedes cifrar con tu frase ([cómo funciona](Sincronizar-y-respaldar#cifrar-tu-nube)). Una carpeta que otro programa mantiene al día nunca se cifra.
+Se guardan en JSONL, en texto plano: un registro que solo crece. Se lee con `cat`, se busca con `grep` y se procesa con `jq`.
+
+**Documentos**
+
+Archivos Markdown normales.
+
+**Agentes, si la usas**
+
+Las reglas, skills y memoria de tus agentes, guardadas como documentos.
+
+Si la sincronizas, Tisty escribe además los archivos que lee cada agente. Esos quedan fuera de esta carpeta ([qué lee y cuándo](#tus-agentes-en-la-carpeta-agentes)).
+
+**Versiones anteriores de tus documentos**
+
+- Son Markdown, como los documentos, y están en la carpeta `history`.
+- Cada una se guarda 30 días desde que fue reemplazada, o lo que elijas en **Configuración › Documentos y firma › Guardar las versiones anteriores**.
+- La más reciente de cada documento no vence. Tampoco vence lo que te devolvería **Volver a lo que decía antes**.
+- Se quedan en este equipo: nunca se sincronizan ni van en un paquete.
+- Sí van en tus respaldos.
+
+[Cómo funcionan](Documentos#versiones-anteriores).
+
+**Lo que un guardado rechazó**
+
+A veces un guardado no se puede hacer:
+
+- un documento se bloqueó o quedó demasiado largo mientras escribías;
+- o el cambio de una tabla llegó cuando ya habías dejado su página, o mientras cambiaba ese mismo lugar.
+
+Lo que no se pudo guardar queda en el almacenamiento de la propia ventana, en este equipo. Ahí sigue hasta que lo vuelvas a poner, lo descartes o elimines el documento en esta ventana.
+
+No se sincroniza, ni va en un respaldo, un paquete o un link.
+
+**Tu diario**
+
+- Es Markdown, como cualquier documento: un libro por año.
+- Ningún agente lo ve hasta que lo abres desde el propio Diario, en Tisty 1.48 o más nuevo.
+- Nunca se comparte por link.
+- Viaja con tu sincronización y tus respaldos, como lo demás, y dentro de un paquete `.tistyx` cuando exportas todo.
+
+**Adjuntos**
+
+Los archivos tal cual, sin modificar.
+
+**La base de Brainsty**
+
+Es cómo se unen tus cosas, las palabras de peso de cada documento y tarea y qué cosas se parecen. Vive en la caché de este equipo.
+
+- Se rehace sola con lo que guardas. Por eso no se sincroniza ni va en un paquete, a Folio o a una exportación.
+- Tampoco va en tus respaldos.
+- Las tareas ocultas y las descartadas, tu Diario y los documentos de Agentes no dejan ahí palabras.
+- De lo demás solo cuenta la prosa: ni el código, ni las rutas, ni las notas de avance de una tarea.
+
+[Cómo funciona](Red-de-Brainsty#parecidos).
+
+**La nota de un agente sobre un documento**
+
+Es la que deja un agente con `doc_annotate` (`action: "summarize"`) para el siguiente que lo lea.
+
+- Es un evento más del registro. Por eso viaja a tus otros equipos con la sincronización, a tu nube y a tus respaldos.
+- Nunca sale por Folio ni en un `.tistyx`.
+- La ventana no la muestra.
+
+[Qué hace cada herramienta](Herramientas-MCP#documentos).
+
+**Configuración local**
+
+Incluye el identificador de este equipo y su clave de firma. La mitad privada de la clave nunca sale del equipo.
+
+**Tu frase, si creas una**
+
+Son las 24 palabras que cifran tu nube.
+
+- Se guardan en el equipo donde la creaste: en el llavero del sistema en macOS, o en un archivo sellado para tu usuario en Windows.
+- Nunca se sincroniza, se respalda ni va en un paquete.
+- Nadie de Tisty ni de Folio te la pedirá. Si alguien te la pide, es un engaño.
+
+**Lo que compartes por link**
+
+- La llave de cada link y los tokens que lo administran o editan viven en el registro. Así tus otros equipos pueden manejarlo.
+- Viajan con tu sincronización. Por eso, quien pueda leer una copia sin cifrar puede abrir esos links.
+- Cuando dejas de compartir un documento, los nombres de quienes lo editaron también se quedan en el registro. Así, al volver a compartirlo, se te recuerda quiénes fueron.
+- Cuánto pidió esperar Folio a este equipo, y qué documentos compartió hoy por primera vez, se quedan en este equipo.
+
+**Recordatorios agendados en el sistema**
+
+Por cada recordatorio del próximo mes, Tisty le entrega a Windows o macOS la hora, el título de la tarea y su identificador. Así suenan con Tisty cerrado. Se quedan en este equipo.
+
+**Una carpeta `private/`**
+
+Lo que pongas ahí nunca sale del equipo, por ningún camino.
+
+**Nada de tu equipo está cifrado en reposo.**
+
+- La protección son los permisos de tu sistema operativo.
+- Es una decisión, no un descuido: el cifrado rompería la unión bloque a bloque de documentos de la que depende la sincronización.
+- Lo que Tisty guarda en una nube con la que habla directo es otra cosa: desde la 1.36 lo puedes cifrar con tu frase ([cómo funciona](Sincronizar-y-respaldar#cifrar-tu-nube)).
+- Una carpeta que otro programa mantiene al día nunca se cifra.
 
 > [!WARNING]
-> **Un registro que solo crece no olvida.** Si una contraseña termina en una tarea, borrar la tarea la quita de lo que ves, no de la historia que hay debajo; y si ya llegó a la carpeta compartida, está en cada equipo que la bajó, más el historial de versiones de tu proveedor. Deja los secretos fuera, o en `private/`.
+> **Un registro que solo crece no olvida.** Si una contraseña termina en una tarea, borrar la tarea la quita de lo que ves, no de la historia que hay debajo. Y si ya llegó a la carpeta compartida, está en cada equipo que la bajó, más el historial de versiones de tu proveedor. Deja los secretos fuera, o en `private/`.
 >
-> Un documento tampoco olvida enseguida: un texto que borras a propósito sigue en sus [versiones anteriores](Documentos#versiones-anteriores), en cada equipo que lo tenía cuando se reemplazó. Sale de ahí cuando la versión que lo tiene pasa su plazo y no es la más reciente ni lo que te devolvería **Volver a lo que decía antes**, o cuando vacías su historial o borras el documento. Los respaldos hechos entretanto lo conservan: los tuyos, y los últimos que Tisty escribe por su cuenta dentro de su carpeta privada antes de un cambio, como cambiar cómo sincronizas.
+> Un documento tampoco olvida enseguida. Un texto que borras a propósito sigue en sus [versiones anteriores](Documentos#versiones-anteriores), en cada equipo que lo tenía cuando se reemplazó. Sale de ahí cuando la versión que lo tiene pasa su plazo y no es la más reciente ni lo que te devolvería **Volver a lo que decía antes**. También sale cuando vacías su historial o borras el documento. Los respaldos hechos entretanto lo conservan: los tuyos, y los últimos que Tisty escribe por su cuenta dentro de su carpeta privada antes de un cambio, como cambiar cómo sincronizas.
 
 ## Quién puede alcanzar tus datos
+
+Depende de dónde dejes tus cosas:
 
 | Eliges | Quién más puede alcanzarlos |
 | :-- | :-- |
@@ -55,72 +150,203 @@ Nada está ofuscado, y nada está en un formato que solo Tisty sepa leer.
 
 ## Las peticiones de red que hace Tisty
 
-**Por su cuenta:** al abrirse y una vez al día después, descarga un archivo pequeño para ver si hay una versión más nueva. No envía nada: ni identificador, ni tareas, ni nombre. Una copia de la Microsoft Store le pregunta a Windows qué tiene la Store, y lee el catálogo público de la Store para ver qué versión es: al abrirse, cada seis horas y cuando tú lo pides. Descarga ese mismo archivo solo si el catálogo no responde. Mientras sincronizas con Google Drive, OneDrive o un servidor WebDAV, además lee, como mucho una vez por hora, un archivo pequeño y firmado en GitHub que puede pausar la sincronización o bajar sus límites; no lleva nada tuyo. Y cuando abres un documento que compartiste y que tiene un idioma que conservaste de otra persona, le pregunta a Folio si ese idioma cambió, como mucho cada cuarto de hora. Si activas **Instalar actualizaciones automáticamente**, además descarga sola el archivo de la versión y el instalador cuando los hay, los comprueba con la clave de tu copia, los guarda en su caché y los instala al salir o al abrir Tisty.
+**Por su cuenta:**
+
+Sin que se lo pidas, Tisty hace esto:
+
+- Al abrirse, y una vez al día después, descarga un archivo pequeño para ver si hay una versión más nueva. No envía nada: ni identificador, ni tareas, ni nombre.
+- Una copia de la Microsoft Store le pregunta a Windows qué tiene la Store, y lee el catálogo público de la Store para ver qué versión es. Lo hace al abrirse, cada seis horas y cuando tú lo pides. Descarga ese mismo archivo solo si el catálogo no responde.
+- Mientras sincronizas con Google Drive, OneDrive o un servidor WebDAV, además lee, como mucho una vez por hora, un archivo pequeño y firmado en GitHub. Ese archivo puede pausar la sincronización o bajar sus límites. No lleva nada tuyo.
+- Cuando abres un documento que compartiste y que tiene un idioma que conservaste de otra persona, le pregunta a Folio si ese idioma cambió. Lo hace como mucho cada cuarto de hora.
+- Si activas **Instalar actualizaciones automáticamente**, además descarga sola el archivo de la versión y el instalador cuando los hay. Los comprueba con la clave de tu copia, los guarda en su caché y los instala al salir o al abrir Tisty.
 
 **Solo cuando tú lo pides:**
 
-- **Actualizar**, en **Configuración › Ayuda y acerca de**, descarga el archivo de la versión y el instalador, y Tisty rechaza cualquier cosa que no esté firmada con la clave que lleva tu copia.
-- **Traer la vista previa** en una [tarjeta de enlace](https://markdown.tisty.app/es/enlaces) le pregunta a esa página una vez por su título y su imagen.
-- **La ayuda** dentro de Tisty (el `?` al pie de la barra lateral) viene con tu versión y no pide nada. Su guía **Markdown de Tisty** (también `F1` mientras escribes) la lee desde [markdown.tisty.app](https://markdown.tisty.app/es/), así que siempre es la última; sin conexión, muestra la copia que trae tu versión. Sus imágenes se descargan desde GitHub solo cuando presionas **Descargar** sobre la ayuda.
-- **Mostrarlas**, en la línea sobre un archivo Markdown abierto desde afuera, le pide a cada dirección que nombra el archivo su imagen, una petición por imagen. No se trae nada hasta que lo presionas, vuelve a preguntar cada vez que abres el archivo y rechaza una dirección de este equipo o de tu propia red. Es solo del visor: un documento de tu almacén no dibuja imágenes de internet.
+- **Actualizar**, en **Configuración › Ayuda y acerca de**, descarga el archivo de la versión y el instalador. Tisty rechaza cualquier cosa que no esté firmada con la clave que lleva tu copia.
+- **Traer la vista previa** en una [tarjeta de enlace](https://markdown.tisty.app/es/enlaces) le pregunta a esa página, una vez, por su título y su imagen.
+- **La ayuda** dentro de Tisty (el `?` al pie de la barra lateral) viene con tu versión y no pide nada.
+  - Su guía **Markdown de Tisty** (también `F1` mientras escribes) la lee desde [markdown.tisty.app](https://markdown.tisty.app/es/), así que siempre es la última. Sin conexión, muestra la copia que trae tu versión.
+  - Sus imágenes se descargan desde GitHub solo cuando presionas **Descargar** sobre la ayuda.
+- **Mostrarlas**, en la línea sobre un archivo Markdown abierto desde afuera, le pide a cada dirección que nombra el archivo su imagen: una petición por imagen.
+  - No se trae nada hasta que lo presionas.
+  - Vuelve a preguntar cada vez que abres el archivo.
+  - Rechaza una dirección de este equipo o de tu propia red.
+  - Es solo del visor: un documento de tu almacén no dibuja imágenes de internet.
 - **Abrir un enlace**, con `Ctrl`/`⌘` + clic mientras escribes o con un clic mientras lees, abre tu navegador.
-- **Guardar en mi calendario**, en una tarea, abre en tu navegador la página de Google Calendar u Outlook con el título, el día y la hora, y el enlace de la tarea en la dirección, y el evento queda en tu calendario solo si presionas **Guardar** ahí. Tisty no hace esa petición: la hace tu navegador, y la dirección queda en su historial. Con el Calendario de Apple, Tisty deja un archivo `.ics` en su caché y lo abre la app Calendario. La descripción y las notas de la tarea nunca van.
-- **Compartir**, en un documento, lee un archivo firmado pequeño en GitHub para saber si [Folio](https://github.com/rgdevment/Folio-by-Tisty) está abierto. Lo que confirmes después va a Folio, cifrado en este equipo, igual que Sincronizar, Pausar, Dejar de compartir y abrir un link compartido. No se pide nada hasta que lo presionas.
+- **Guardar en mi calendario**, en una tarea, abre en tu navegador la página de Google Calendar u Outlook con el título, el día y la hora, y el enlace de la tarea en la dirección.
+  - El evento queda en tu calendario solo si presionas **Guardar** ahí.
+  - Tisty no hace esa petición: la hace tu navegador, y la dirección queda en su historial.
+  - Con el Calendario de Apple, Tisty deja un archivo `.ics` en su caché y lo abre la app Calendario.
+  - La descripción y las notas de la tarea nunca van.
+- **Compartir**, en un documento, lee un archivo firmado pequeño en GitHub para saber si [Folio](https://github.com/rgdevment/Folio-by-Tisty) está abierto.
+  - Lo que confirmes después va a Folio, cifrado en este equipo. Igual que Sincronizar, Pausar, Dejar de compartir y abrir un link compartido.
+  - No se pide nada hasta que lo presionas.
 - **Google Drive**, **OneDrive** o **tu servidor WebDAV**, una vez que lo conectas desde la ventana, es adonde Tisty manda tus copias y de donde las trae. Los agentes nunca tocan la red.
-- **Revisar un servidor WebDAV**: solo cuando lo conectas, Tisty entra con lo que escribiste y mira su propia carpeta ahí, nada más. Solo se acepta `https://`, salvo hacia este mismo equipo, y la contraseña nunca viaja a otra dirección.
+- **Revisar un servidor WebDAV**: pasa solo cuando lo conectas. Tisty entra con lo que escribiste y mira su propia carpeta ahí, nada más.
+  - Solo se acepta `https://`, salvo hacia este mismo equipo.
+  - La contraseña nunca viaja a otra dirección.
 - **Revisar el camino a OneDrive** funciona igual que la revisión para Google Drive, más abajo, con una petición a `graph.microsoft.com` que no lleva nada tuyo.
-- **Revisar el camino a Google Drive**: solo mientras conectas Google Drive o te mueves a él, Tisty manda una petición al servidor de la API de Google, `www.googleapis.com`, sin cuenta, sin token y sin nada tuyo. Espera como mucho 10 segundos y pasa por el proxy de tu sistema, nunca por fuera de él. Solo le sirve a Tisty para decirte si un proxy, un filtro de tu trabajo o un antivirus se interpone, o si Google mismo tiene problemas. Nunca corre mientras sincroniza. Cuando una ronda de sincronización no logra llegar a Google, Tisty lee la falla de la misma forma, sin mandar nada más, y guarda en este equipo solo una palabra para lo que se interpuso, cuántas rondas seguidas fallaron y desde cuándo, para avisarte cuando dura. Una conexión que se corta a medio traspaso no deja ninguna palabra.
+- **Revisar el camino a Google Drive**: pasa solo mientras conectas Google Drive o te mueves a él.
+  - Tisty manda una petición al servidor de la API de Google, `www.googleapis.com`, sin cuenta, sin token y sin nada tuyo.
+  - Espera como mucho 10 segundos y pasa por el proxy de tu sistema, nunca por fuera de él.
+  - Solo le sirve a Tisty para decirte si un proxy, un filtro de tu trabajo o un antivirus se interpone, o si Google mismo tiene problemas.
+  - Nunca corre mientras sincroniza.
+  - Cuando una ronda de sincronización no logra llegar a Google, Tisty lee la falla de la misma forma, sin mandar nada más. Guarda en este equipo solo una palabra para lo que se interpuso, cuántas rondas seguidas fallaron y desde cuándo, para avisarte cuando dura.
+  - Una conexión que se corta a medio traspaso no deja ninguna palabra.
+
+**Widgets y archivos `.html`**
 
 Un [widget](Widgets-en-documentos) no ejecuta nada ni nombra nada fuera de sí mismo. Un archivo `.html` adjunto es solo un archivo: Tisty nunca lo ejecuta.
 
 ## Tu identidad al compartir
 
-**Qué es.** Un par de llaves que Tisty crea en este computador. Una es secreta y nunca sale de tus computadores; la otra es pública y solo sirve para comprobar tu firma.
+**Qué es.**
 
-**Para qué sirve.** Tisty firma con ella cada documento que compartes. Quien lo abre ve una huella, una serie de números que siempre es la misma para ti: así sabe que dos documentos vienen de la misma persona y que nadie los alteró. Puedes firmar con un alias; no tiene que ser tu nombre.
+Un par de llaves que Tisty crea en este equipo.
 
-**Qué ve Folio.** Tu documento se cifra en este computador antes de salir. La llave que lo abre viaja dentro del link, después del #, y esa parte nunca llega a Folio, así que Folio no puede leer el título ni lo que escribiste. Ve tu llave pública, para saber que dos documentos vienen de la misma persona, y nunca tu nombre ni tu correo.
+- Una es secreta y nunca sale de tus equipos.
+- La otra es pública y solo sirve para comprobar tu firma.
 
-**Tu frase de 24 palabras.** Es el respaldo de tu identidad: con ella, tus otros computadores firman como tú. Guárdala fuera de Tisty, en papel o en un PDF aparte. Si pierdes la frase y todos tus computadores, la identidad no se puede recuperar. Nadie de Tisty ni de Folio te la pedirá nunca.
+**Para qué sirve.**
 
-**Si pierdes un computador.** Quítalo en **Configuración › Seguridad**, en **Tus equipos**, con **Quitar**. Su llave deja de valer, y Folio avisa a quien lea lo que firmó después de eso.
+Tisty firma con ella cada documento que compartes.
+
+Quien lo abre ve una huella, una serie de números que siempre es la misma para ti. Así sabe que dos documentos vienen de la misma persona y que nadie los alteró.
+
+Puedes firmar con un alias; no tiene que ser tu nombre.
+
+**Qué ve Folio.**
+
+- Tu documento se cifra en este equipo antes de salir.
+- La llave que lo abre viaja dentro del link, después del #. Esa parte nunca llega a Folio.
+- Así, Folio no puede leer el título ni lo que escribiste.
+- Ve tu llave pública, para saber que dos documentos vienen de la misma persona.
+- Nunca ve tu nombre ni tu correo.
+
+**Tu frase de 24 palabras.**
+
+Es el respaldo de tu identidad: con ella, tus otros equipos firman como tú.
+
+- Guárdala fuera de Tisty, en papel o en un PDF aparte.
+- Si pierdes la frase y todos tus equipos, la identidad no se puede recuperar.
+- Nadie de Tisty ni de Folio te la pedirá nunca.
+
+**Si pierdes un equipo.**
+
+1. Abre **Configuración › Seguridad**.
+2. En **Tus equipos**, quítalo con **Quitar**.
+
+Su llave deja de valer, y Folio avisa a quien lea lo que firmó después de eso.
 
 ## Tus agentes en la carpeta Agentes
 
-En la carpeta **Agentes** guardas como documentos las reglas, las skills y la memoria de tus agentes (Claude Code, Codex, GitHub Copilot, Gemini CLI y Cursor). Con **Traer** solo los copias a Tisty; con **Sincronizar**, Tisty escribe además por debajo los archivos que lee cada uno. Cómo se usa, archivo por archivo y agente por agente, está en [[Agentes|Carpeta-AGENTS]].
+En la carpeta **Agentes** guardas como documentos las reglas, las skills y la memoria de tus agentes (Claude Code, Codex, GitHub Copilot, Gemini CLI y Cursor).
+
+- Con **Traer**, solo los copias a Tisty.
+- Con **Sincronizar**, Tisty escribe además, por debajo, los archivos que lee cada uno.
+
+Cómo se usa, archivo por archivo y agente por agente, está en [[Agentes|Carpeta-AGENTS]].
 
 **Qué lee y cuándo**
 
 - **Agentes en gris en la barra, y su tarjeta en Configuración › Agentes › Carpeta Agentes** antes de traer nada, solo miran si existe la carpeta de cada agente, como `~/.claude` o `~/.codex`, para decirte cuáles encontró. No miran nada de adentro.
-- **Cuando haces clic en Agentes y se abre el aviso de la primera vez**, Tisty solo mira qué archivos hay en las carpetas de tus agentes, con su nombre y su tamaño, para mostrarte la lista. No abre ninguno, y los que empiezan con un punto ni siquiera los lista. Cerrar el aviso con la X o `Esc` no lee nada más.
-- **Al entrar en Agentes, también en un equipo que todavía no te dio permiso**, por ejemplo uno al que Agentes llegó traída desde otro equipo, Tisty hace esa misma lista, para saber si hay algo que preguntarte: solo nombres y tamaños, sin abrir ningún archivo. **Buscar de nuevo** en ese equipo hace la misma lista para mostrarte el aviso de la primera vez, y tampoco abre nada antes de tu **Traer** o tu **Traer y sincronizar**.
+- **Cuando haces clic en Agentes y se abre el aviso de la primera vez**, Tisty solo mira qué archivos hay en las carpetas de tus agentes, con su nombre y su tamaño, para mostrarte la lista.
+  - No abre ninguno.
+  - Los que empiezan con un punto ni siquiera los lista.
+  - Cerrar el aviso con la X o `Esc` no lee nada más.
+- **Al entrar en Agentes, también en un equipo que todavía no te dio permiso**, por ejemplo uno al que Agentes llegó traída desde otro equipo, Tisty hace esa misma lista, para saber si hay algo que preguntarte: solo nombres y tamaños, sin abrir ningún archivo.
+  - **Buscar de nuevo** en ese equipo hace la misma lista para mostrarte el aviso de la primera vez.
+  - Tampoco abre nada antes de tu **Traer** o tu **Traer y sincronizar**.
 - **Con Traer o Traer y sincronizar**, abre solo los archivos que marcaste en esa lista y los trae como documentos. Ese permiso vale para este equipo: cada equipo tuyo pide el suyo.
-- **Con Traer, Tisty no escribe en los archivos de tus agentes**, ni anota ninguno como escrito por él: quedan como están hasta que elijas Sincronizar. Para mostrarte qué hay para traer, como en **Traer otro archivo** o **Buscar de nuevo**, vuelve a mirar qué archivos hay, con su nombre y su tamaño. Crear en Agentes la subcarpeta de cada agente que encuentra tampoco toca ningún archivo.
-- **Después**, abre solo los archivos que corresponden a un documento de Agentes, para ver si cambiaron por fuera y, si sincroniza, para escribirlos; y, mientras sincroniza, los que escribió para uno que ya no está, también los que elegiste dejar, para ver si cambiaron. Una skill de **Global** se escribe en cada agente que Tisty encuentra en este equipo, aunque no hayas marcado sus archivos; una regla con nivel `global` (`agent: global/rule/…`) no se escribe en ninguno, porque no tiene archivo en ningún agente, y la regla de un agente puesta en Global se escribe en cada equipo cuando presionas **Aplicar aquí** en él. Cada equipo lee y escribe solo su propia carpeta: un documento de la carpeta de otro de tus equipos solo se lee aquí, y uno de la raíz, que es para todos, no se escribe hasta que presionas **Aplicar aquí** en este. Un documento es un archivo, palabra por palabra, y solo llegan a un archivo las palabras que escribiste o aprobaste tú. Un cambio por fuera nunca se pisa: queda marcado hasta que tú decides. En `GEMINI.md` solo agrega una línea, `@tisty-rules.md`; el resto del archivo es de Gemini.
+- **Con Traer, Tisty no escribe en los archivos de tus agentes**, ni anota ninguno como escrito por él: quedan como están hasta que elijas Sincronizar.
+  - Para mostrarte qué hay para traer, como en **Traer otro archivo** o **Buscar de nuevo**, vuelve a mirar qué archivos hay, con su nombre y su tamaño.
+  - Crear en Agentes la subcarpeta de cada agente que encuentra tampoco toca ningún archivo.
+- **Después**, abre solo los archivos que corresponden a un documento de Agentes, para ver si cambiaron por fuera y, si sincroniza, para escribirlos. Mientras sincroniza, abre también los que escribió para uno que ya no está, también los que elegiste dejar, para ver si cambiaron.
+  - Una skill de **Global** se escribe en cada agente que Tisty encuentra en este equipo, aunque no hayas marcado sus archivos.
+  - Una regla con nivel `global` (`agent: global/rule/…`) no se escribe en ninguno, porque no tiene archivo en ningún agente.
+  - La regla de un agente puesta en Global se escribe en cada equipo cuando presionas **Aplicar aquí** en él.
+  - Cada equipo lee y escribe solo su propia carpeta. Un documento de la carpeta de otro de tus equipos solo se lee aquí. Uno de la raíz, que es para todos, no se escribe hasta que presionas **Aplicar aquí** en este.
+  - Un documento es un archivo, palabra por palabra. Solo llegan a un archivo las palabras que escribiste o aprobaste tú.
+  - Un cambio por fuera nunca se pisa: queda marcado hasta que tú decides.
+  - En `GEMINI.md` solo agrega una línea, `@tisty-rules.md`; el resto del archivo es de Gemini.
 - **La memoria que escribe el propio agente** se trae y se muestra, pero Tisty nunca la sobrescribe.
-- **Dentro de una distro de WSL**, con un sí propio dado ahí en Configuración › Agentes › Conectados, Tisty escribe en esa distro lo que Agentes escribe en este equipo (nunca los hooks ni la memoria de tus agentes) y, con otro sí, sus propias skills. Escribe solo en la carpeta del usuario por defecto de la distro, nunca en la de root ni en una que esté en una unidad de Windows, en LF, y nada vuelve desde ella. Ahí lee solo los archivos que escribió, para ver si cambiaron. **Buscar en** pone en marcha una distro detenida para leerla; escribir nunca lo hace por su cuenta. Lo que escribió y tu sí se guardan en `data/agents/`, un registro por distro, junto con el resto del registro propio de este equipo.
+- **Dentro de una distro de WSL**, con un sí propio dado ahí en Configuración › Agentes › Conectados, Tisty escribe en esa distro lo que Agentes escribe en este equipo (nunca los hooks ni la memoria de tus agentes). Con otro sí, escribe también sus propias skills.
+  - Escribe solo en la carpeta del usuario por defecto de la distro, nunca en la de root ni en una que esté en una unidad de Windows. Escribe en LF, y nada vuelve desde ella.
+  - Ahí lee solo los archivos que escribió, para ver si cambiaron.
+  - **Buscar en** pone en marcha una distro detenida para leerla; escribir nunca lo hace por su cuenta.
+  - Lo que escribió y tu sí se guardan en `data/agents/`, un registro por distro, junto con el resto del registro propio de este equipo.
 
 **Lo que Agentes nunca trae**
 
-- `settings.json` y los demás archivos de ajustes de tus agentes (`config.toml`, `hooks.json`, `mcp.json`…), salvo el que trae una skill dentro de su carpeta, y ningún archivo de credenciales (`.credentials.json`, `auth.json`, `.env`, llaves `.pem`, `.key` o `id_rsa`…). Los salta por su nombre y nunca los trae. Para Agentes y las skills, solo abre el `settings.json` de Claude Code, con tu sí a Agentes o a las skills de Tisty, para ver si el plugin de Tisty está apagado, y no guarda nada de él. Conectar un agente y ponerle sus hooks es otra cosa, con su propia lectura, y la cuenta [Los agentes que conectas](#los-agentes-que-conectas). Y un documento de Agentes solo se escribe donde van las reglas, las skills y la memoria de cada agente, nunca en sus archivos de ajustes o de credenciales.
+- `settings.json` y los demás archivos de ajustes de tus agentes (`config.toml`, `hooks.json`, `mcp.json`…), salvo el que trae una skill dentro de su carpeta, y ningún archivo de credenciales (`.credentials.json`, `auth.json`, `.env`, llaves `.pem`, `.key` o `id_rsa`…). Los salta por su nombre y nunca los trae.
+  - Para Agentes y las skills, solo abre el `settings.json` de Claude Code, con tu sí a Agentes o a las skills de Tisty, para ver si el plugin de Tisty está apagado. No guarda nada de él.
+  - Conectar un agente y ponerle sus hooks es otra cosa, con su propia lectura, y la cuenta [Los agentes que conectas](#los-agentes-que-conectas).
+  - Un documento de Agentes solo se escribe donde van las reglas, las skills y la memoria de cada agente, nunca en sus archivos de ajustes o de credenciales.
 - Un archivo que parece tener un token, una contraseña o una llave privada se revisa en este equipo y queda fuera, con un aviso. La revisión busca formas conocidas y puede no reconocerlas todas: deja los secretos fuera de las reglas de tus agentes.
 - Tampoco sigue enlaces simbólicos ni trae archivos de más de 512 kB.
 
 **Qué viaja y qué se queda**
 
-- **Tus documentos de Agentes viajan como los demás**: con tu sincronización, tu nube (cifrada, si la cifraste), tus respaldos y un paquete `.tistyx` que lo lleva todo. Un agente que dejas entrar por MCP los lee como cualquier documento, pero no los cambia, no los mueve ni crea uno, ni le pone una línea `agent:` a ningún documento tuyo: solo puede proponerte un cambio, que espera aparte hasta que lo apruebas en la ficha ([cómo](Carpeta-AGENTS#una-propuesta-de-tu-agente)). La propuesta viaja con tus documentos, y nada de ella llega a tus agentes antes de tu aprobación. Si el documento es de la carpeta de otro de tus equipos, el agente lo lee como datos y no como una regla suya para este equipo, y no puede proponer sobre él. La línea `agent:` de un documento de un equipo lleva además el código de ese equipo, que viaja con él.
+- **Tus documentos de Agentes viajan como los demás**: con tu sincronización, tu nube (cifrada, si la cifraste), tus respaldos y un paquete `.tistyx` que lo lleva todo.
+  - Un agente que dejas entrar por MCP los lee como cualquier documento. Pero no los cambia, no los mueve ni crea uno, ni le pone una línea `agent:` a ningún documento tuyo.
+  - Solo puede proponerte un cambio, que espera aparte hasta que lo apruebas en la ficha ([cómo](Carpeta-AGENTS#una-propuesta-de-tu-agente)).
+  - La propuesta viaja con tus documentos, y nada de ella llega a tus agentes antes de tu aprobación.
+  - Si el documento es de la carpeta de otro de tus equipos, el agente lo lee como datos y no como una regla suya para este equipo, y no puede proponer sobre él.
+  - La línea `agent:` de un documento de un equipo lleva además el código de ese equipo, que viaja con él.
 - **Sincronizando, lo que escribes en Agentes llega a tus agentes**: cada uno lee su archivo y lo envía al servicio con que trabaja, aunque nunca lo conectes a Tisty. Que sincronice o no es de cada equipo, y no viaja.
-- **Se queda en este equipo**, en `data/agents/` dentro de la carpeta de Tisty: el permiso de este equipo para Agentes y el de las skills de Tisty, si sincroniza, qué agentes pausaste, qué documentos aplicaste o dejaste fuera en este equipo, cuál de dos documentos manda aquí cuando van al mismo archivo, lo que pasó solo a la carpeta de este equipo al actualizar, una huella de cada archivo que escribió, qué archivos de esos dejaste en tus agentes al eliminar lo que los escribía y los respaldos. Nada de eso viaja con la sincronización, los respaldos ni los paquetes.
-- **Antes de sobrescribir** un archivo de tus agentes, Tisty guarda la versión anterior. De cada archivo conserva el original, el respaldo n.º 1, que nunca se borra, y además las últimas 20, y no deja copias en las carpetas de tus agentes.
+- **Se queda en este equipo**, en `data/agents/` dentro de la carpeta de Tisty:
+  - el permiso de este equipo para Agentes y el de las skills de Tisty;
+  - si sincroniza;
+  - qué agentes pausaste;
+  - qué documentos aplicaste o dejaste fuera en este equipo;
+  - cuál de dos documentos manda aquí cuando van al mismo archivo;
+  - lo que pasó solo a la carpeta de este equipo al actualizar;
+  - una huella de cada archivo que escribió;
+  - qué archivos de esos dejaste en tus agentes al eliminar lo que los escribía;
+  - y los respaldos.
+
+  Nada de eso viaja con la sincronización, los respaldos ni los paquetes.
+- **Antes de sobrescribir** un archivo de tus agentes, Tisty guarda la versión anterior. De cada archivo conserva el original, el respaldo n.º 1, que nunca se borra, y además las últimas 20. No deja copias en las carpetas de tus agentes.
 
 **Dejar de sincronizar sin perder nada**
 
-Con **Traer y sincronizar** o **Sincronizar**, la sincronización queda activa en este equipo, y puedes pausarla para un agente o dejar de sincronizar toda la carpeta, con **Dejar de sincronizar** en su botón derecho o en Configuración › Agentes › Carpeta Agentes: ningún archivo de tus agentes se toca y ningún documento se borra. Sin sincronizar u oculta de la barra, Agentes no escribe ningún archivo de tus agentes. En pausa, Tisty no abre ni escribe esos archivos por su cuenta: quedan como los dejó la última escritura, y tus documentos siguen en Tisty. La pausa es de este equipo. Eliminar una regla o una skill de Agentes pregunta una vez, en ese momento, si la quitas también de los agentes para los que Tisty la escribió: **Quitar también** borra cada archivo después de un respaldo, y **Solo de Tisty** los deja y los anota en este equipo, listados con **Revisar** en Configuración › Agentes › Carpeta Agentes. Una copia que cambió por fuera, o que lee un agente en pausa, se queda y se pregunta aparte. Cuando una regla sale de Agentes de otra forma, o se elimina en otro equipo, Tisty te pregunta en este antes de borrar su archivo. Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo las copias de sus propias skills, abajo.
+Con **Traer y sincronizar** o **Sincronizar**, la sincronización queda activa en este equipo.
+
+**Si quieres pausar o dejar de sincronizar**
+
+- Puedes pausarla para un agente o dejar de sincronizar toda la carpeta, con **Dejar de sincronizar** en su botón derecho o en Configuración › Agentes › Carpeta Agentes.
+- Ningún archivo de tus agentes se toca y ningún documento se borra.
+- Sin sincronizar u oculta de la barra, Agentes no escribe ningún archivo de tus agentes.
+- En pausa, Tisty no abre ni escribe esos archivos por su cuenta: quedan como los dejó la última escritura, y tus documentos siguen en Tisty.
+- La pausa es de este equipo.
+
+**Si eliminas una regla o una skill**
+
+Eliminar una regla o una skill de Agentes pregunta una vez, en ese momento, si la quitas también de los agentes para los que Tisty la escribió:
+
+- **Quitar también** borra cada archivo después de un respaldo.
+- **Solo de Tisty** los deja y los anota en este equipo, listados con **Revisar** en Configuración › Agentes › Carpeta Agentes.
+
+Una copia que cambió por fuera, o que lee un agente en pausa, se queda y se pregunta aparte.
+
+Cuando una regla sale de Agentes de otra forma, o se elimina en otro equipo, Tisty te pregunta en este antes de borrar su archivo.
+
+Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo las copias de sus propias skills, abajo.
 
 **Los hooks de tus agentes**
 
-- Agentes nunca toca los archivos de ajustes de tus agentes. Los hooks sí, y solo cuando tú los pides: en **Configuración › Agentes › Conectados**, encender **Hooks de Tisty** te dice qué archivo va a escribir y, con tu sí, pone ahí los hooks de Tisty, sin tocar el resto de ese archivo; **Corregir** cambia el Tisty al que llaman, y apagarlos los saca. Cuándo se leen está en [Los agentes que conectas](#los-agentes-que-conectas).
-- **Tus propios hooks.** Un hook que escribes en Agentes llega a un agente solo cuando presionas **Registrar** en este equipo y dices **Sí, registrar**, después de ver el script entero. Tisty guarda una copia del script en su carpeta de datos de este equipo, que no se sincroniza ni va en un respaldo o un paquete, y en el archivo del agente pone solo la línea que lo llama. El script corre cuando el agente llega a ese momento, o cuando presionas **Probarlo una vez**, y lo que haga, lo hace con tus permisos. Tisty no guarda lo que entra ni lo que sale.
+- Agentes nunca toca los archivos de ajustes de tus agentes. Los hooks sí, y solo cuando tú los pides.
+  - En **Configuración › Agentes › Conectados**, encender **Hooks de Tisty** te dice qué archivo va a escribir.
+  - Con tu sí, pone ahí los hooks de Tisty, sin tocar el resto de ese archivo.
+  - **Corregir** cambia el Tisty al que llaman, y apagarlos los saca.
+  - Cuándo se leen está en [Los agentes que conectas](#los-agentes-que-conectas).
+- **Tus propios hooks.** Un hook que escribes en Agentes llega a un agente solo así:
+  1. Presionas **Registrar** en este equipo.
+  2. Dices **Sí, registrar**, después de ver el script entero.
+
+  Tisty guarda una copia del script en su carpeta de datos de este equipo, que no se sincroniza ni va en un respaldo o un paquete. En el archivo del agente pone solo la línea que lo llama.
+
+  El script corre cuando el agente llega a ese momento, o cuando presionas **Probarlo una vez**. Lo que haga, lo hace con tus permisos. Tisty no guarda lo que entra ni lo que sale.
 - **Los hooks de Tisty.** Tisty trae hooks que puedes encender y apagar cuando quieras, en el agente que elijas. Cada uno ayuda a tus agentes de otra forma, como recordarles completar tareas, actualizar documentos o dejar en Tisty lo que otro va a leer.
   - Para eso miran, en tu equipo, qué hace el agente y dónde.
   - Después de un comando de terminal, miran solo si fue un `git push`, un `gh pr create` o un `gh pr merge`, y guardan solo esa marca.
@@ -155,7 +381,12 @@ Tisty trae ocho skills: `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`,
   - Esos registros se quedan donde tu agente los guarda, y Tisty nunca los lee.
   - Lo que tu agente lee de ellos entra a su conversación, como cualquier cosa que lea. Por eso toma solo tus mensajes y sus respuestas finales, filtrados y con un tope, nunca un registro entero.
   - Donde no puede leerlos, sigue sin ellos.
-- **Tienen su propio sí, en este equipo.** **Encender en este equipo**, en su ficha de **Configuración › Agentes › Conectados**, es ese sí, y también **Sí, conectar** con su casilla marcada, que dice lo mismo antes de pulsarlo, **Encender skills**, o **Agregar hooks y encender skills**, en el recuadro **Hooks y skills para tus agentes**, y **Encender**, en la ficha **Tisty en tus agentes**, que dicen lo mismo antes de pulsarlos. No necesita la carpeta Agentes, y un registro copiado de otro equipo no cuenta.
+- **Tienen su propio sí, en este equipo.** **Encender en este equipo**, en su ficha de **Configuración › Agentes › Conectados**, es ese sí. También lo son estos botones, que dicen lo mismo antes de pulsarlos:
+  - **Sí, conectar** con su casilla marcada;
+  - **Encender skills**, o **Agregar hooks y encender skills**, en el recuadro **Hooks y skills para tus agentes**;
+  - **Encender**, en la ficha **Tisty en tus agentes**.
+
+  No necesita la carpeta Agentes, y un registro copiado de otro equipo no cuenta.
 - **Antes de ese sí, y sin el de Agentes, su ficha no abre nada** dentro de las carpetas de tus agentes: solo mira qué carpetas de agentes existen y si siguen ahí las copias que Tisty escribió antes. Con el sí de Agentes solo, lee el registro del plugin, el de abajo, y las copias que Tisty escribió antes, para ver si cambiaron.
 - **Con él, Tisty lee y escribe solo esto:**
   - una carpeta por skill en la carpeta de skills de cada agente de este equipo, como `~/.claude/skills/tisty`, la compartida `~/.agents/skills/tisty` (que también leen Cursor, OpenCode y otros) y `~/.kiro/skills/tisty`;
@@ -165,21 +396,32 @@ Tisty trae ocho skills: `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`,
 
   Nada más de esos archivos se guarda, se copia ni se muestra, y no abre ninguna regla, memoria ni otro archivo de tus agentes.
 - **La pausa de Agentes no las alcanza.** Una pausa, de un agente o de toda la carpeta, detiene solo tus documentos; las skills siguen su propio interruptor.
-- **Nunca escriben sobre lo tuyo.** Una carpeta de skill con un archivo que Tisty no escribió, o una copia que cambiaste, queda como está. La única excepción: una carpeta con exactamente los archivos de esta versión, byte por byte y nada más, cuenta como copia de Tisty: se actualiza y sale al apagarlas. Se actualizan solas cuando abres un Tisty más nuevo.
-- **Apagarlas** saca de las carpetas de tus agentes solo las copias que siguen como Tisty las escribió, después de guardar un respaldo en `data/agents/`; las skills siguen en Tisty, listas para encenderlas otra vez, y nunca se eliminan. Una copia que cambiaste queda para que la quites tú desde la misma ficha. Ningún archivo se quita solo ni por el MCP.
+- **Nunca escriben sobre lo tuyo.** Una carpeta de skill con un archivo que Tisty no escribió, o una copia que cambiaste, queda como está.
+  - La única excepción: una carpeta con exactamente los archivos de esta versión, byte por byte y nada más, cuenta como copia de Tisty. Se actualiza y sale al apagarlas.
+  - Se actualizan solas cuando abres un Tisty más nuevo.
+- **Apagarlas** saca de las carpetas de tus agentes solo las copias que siguen como Tisty las escribió, después de guardar un respaldo en `data/agents/`.
+  - Las skills siguen en Tisty, listas para encenderlas otra vez, y nunca se eliminan.
+  - Una copia que cambiaste queda para que la quites tú desde la misma ficha.
+  - Ningún archivo se quita solo ni por el MCP.
 - **Dentro de una distro de WSL**, las skills se escriben solo con un sí propio dado para esa distro en **Configuración › Agentes › Conectados**, solo en la carpeta de su usuario por defecto, en LF, y nada vuelve desde ella.
 
 ## Los agentes que conectas
 
-**Configuración › Agentes › Conectados** escribe Tisty en la configuración de tus agentes, y sus hooks si los pides. Para eso Tisty lee archivos de ajustes de tus agentes, en este equipo y sin enviar nada. Cuáles, cuándo y para qué:
+**Configuración › Agentes › Conectados** escribe Tisty en la configuración de tus agentes, y sus hooks si los pides.
+
+Para eso Tisty lee archivos de ajustes de tus agentes, en este equipo y sin enviar nada. Cuáles, cuándo y para qué:
 
 - **Al abrir la ventana de Tisty y al abrir Configuración, con la puerta abierta**, lee de cada agente que encuentra en este equipo:
   - el archivo donde se conecta, como `~/.claude.json`, `~/.codex/config.toml`, `~/.copilot/mcp-config.json` o `~/.cursor/mcp.json`;
   - en los agentes que tienen hooks, el archivo donde están: `~/.claude/settings.json`, `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `~/.gemini/config/hooks.json`, `~/.gemini/settings.json`, `~/.copilot/hooks/tisty.json`, `~/.qwen/settings.json`, `~/.factory/hooks.json`, el `config.json` de Devin Desktop y `~/.config/opencode/plugins/tisty.js`;
   - en Factory Droid, también `~/.factory/settings.json` y el archivo viejo `~/.factory/hooks/hooks.json`, para saber si sus hooks dejarían sin efecto los tuyos.
 
-  Busca solo su propia entrada y sus propios hooks, y mira si el programa que nombran existe y es este Tisty. **No escribe nada en ellos hasta que haces clic.** Nunca lee así los de una distro de WSL: esos, solo al presionar **Buscar en…** o, si ya la buscaste, la pestaña **Conectados**.
-- **Con la puerta cerrada**, esa lectura no se hace. Las que ya existían siguen: **Configuración › Agentes** lee los mismos archivos cada vez que la abres, para mostrarte cómo está cada uno, y, mientras no respondas la oferta de conectar tus agentes, Tisty los mira al abrir y al volver a su ventana, con la puerta abierta o cerrada, para saber si ofrecértela.
+  Busca solo su propia entrada y sus propios hooks, y mira si el programa que nombran existe y es este Tisty. **No escribe nada en ellos hasta que haces clic.**
+
+  Nunca lee así los de una distro de WSL: esos, solo al presionar **Buscar en…** o, si ya la buscaste, la pestaña **Conectados**.
+- **Con la puerta cerrada**, esa lectura no se hace. Las que ya existían siguen:
+  - **Configuración › Agentes** lee los mismos archivos cada vez que la abres, para mostrarte cómo está cada uno.
+  - Mientras no respondas la oferta de conectar tus agentes, Tisty los mira al abrir y al volver a su ventana, con la puerta abierta o cerrada, para saber si ofrecértela.
 - **Con tu sí a Agentes o a las skills de Tisty**, lee además el registro de plugins de Claude Code, el de abajo, al abrir la app y al mostrar tus agentes, para saber si el plugin ya trae sus hooks. Para los hooks solo lo usa en **Configuración › Agentes** o cuando presionas el botón. De él no guarda nada.
 - **Al conectar Claude Code, o al agregar o corregir sus hooks**, Tisty mira antes si el plugin de Tisty ya los trae, aunque no hayas dado ninguno de esos dos sí.
   - Pasa al presionar **Conectar** con sus hooks, el interruptor de **Hooks**, **Actualizar**, **Agregar hooks**, **Corregir**, **Corregir todo** o **Sí, corregir** cuando eso los escribe, o los quita porque el plugin de Tisty ya los trae.
@@ -188,13 +430,28 @@ Tisty trae ocho skills: `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`,
   - De esos dos archivos no guarda nada por esta vía. Que el plugin los trae lo recuerda en memoria hasta cerrar la ventana, o hasta ver que ya no.
   - Ese primer clic es un sí propio, guardado con los demás en `data/agents/` de este equipo. Desde ahí lee esos registros cada vez que mira ese agente, hasta que lo desconectes o presiones **Dejar de leer el plugin**.
   - En Gemini CLI hace lo mismo con la extensión de Tisty: lee la carpeta `extensions` de Gemini, `extensions/extension-enablement.json` y `settings.json`.
-- **Al presionar Conectar, Agregar, Corregir o Quitar**, vuelve a leer el archivo y cambia solo su propia entrada o sus propios hooks. Si cambió desde que te lo mostró para corregirlo, no se pudo leer o no sabría cambiarlo sin estropearlo, no escribe.
-- **Lo que queda.** Junto a cada archivo que cambia, dos copias: la primera que vio, que termina en `.before-tisty`, y la de justo antes, que termina en `.before-tisty-last`. Y en el almacenamiento de la propia ventana, en este equipo: qué agentes ya viste ofrecidos y, si presionas **Ahora no** en un aviso, de qué agente era y la ruta a la que apuntaba, para no repetírtelo, hasta que vuelve a encontrar Tisty. Nada de eso se sincroniza ni va en un respaldo, un paquete o un link.
+- **Al presionar Conectar, Agregar, Corregir o Quitar**, vuelve a leer el archivo y cambia solo su propia entrada o sus propios hooks. No escribe si el archivo cambió desde que te lo mostró para corregirlo, si no se pudo leer o si no sabría cambiarlo sin estropearlo.
+- **Lo que queda.**
+  - Junto a cada archivo que cambia, dos copias: la primera que vio, que termina en `.before-tisty`, y la de justo antes, que termina en `.before-tisty-last`.
+  - En el almacenamiento de la propia ventana, en este equipo: qué agentes ya viste ofrecidos y, si presionas **Ahora no** en un aviso, de qué agente era y la ruta a la que apuntaba, para no repetírtelo, hasta que vuelve a encontrar Tisty.
+  - Nada de eso se sincroniza ni va en un respaldo, un paquete o un link.
 
 ## Sin IA
 
 Tisty no usa IA ni aprendizaje automático sobre tus datos, y no le envía nada a ningún modelo. El lenguaje natural son reglas fijas en tu equipo.
 
-Lo mismo vale para los parecidos de [Brainsty](Red-de-Brainsty#parecidos). Cuando une «Pagar la cuenta del agua» con «Pay the water bill», no entiende ni traduce nada: busca cada palabra en una lista fija de parejas español–inglés, *pagar ≈ pay*, *agua ≈ water*, y cuenta las que coinciden. Esa lista sale del [Open Multilingual Wordnet 2.0](https://github.com/omwn/omw-data), hecho por lingüistas, viene dentro del instalador y nunca sale de tu equipo ni se busca en internet. No aprende de lo que escribes: es la misma para todos y solo cambia con una versión nueva de Tisty. Sus autores y su licencia están en **Configuración › Ayuda y acerca de › Avisos de terceros**.
+Lo mismo vale para los parecidos de [Brainsty](Red-de-Brainsty#parecidos). Cuando une «Pagar la cuenta del agua» con «Pay the water bill», no entiende ni traduce nada:
 
-Si conectas un agente tuyo por [[MCP|Agentes-y-MCP]], lo que lea se va adonde vaya ese agente. Esa puerta viene abierta en una instalación nueva, y **Quitarle la voz**, en Configuración › Agentes › Puerta, la cierra.
+1. Busca cada palabra en una lista fija de parejas español–inglés: *pagar ≈ pay*, *agua ≈ water*.
+2. Cuenta las que coinciden.
+
+**Sobre esa lista**
+
+- Sale del [Open Multilingual Wordnet 2.0](https://github.com/omwn/omw-data), hecho por lingüistas.
+- Viene dentro del instalador, y nunca sale de tu equipo ni se busca en internet.
+- No aprende de lo que escribes: es la misma para todos y solo cambia con una versión nueva de Tisty.
+- Sus autores y su licencia están en **Configuración › Ayuda y acerca de › Avisos de terceros**.
+
+**Si conectas un agente**
+
+Si conectas un agente tuyo por [[MCP|Agentes-y-MCP]], lo que lea se va adonde vaya ese agente. Esa puerta viene abierta en una instalación nueva. **Quitarle la voz**, en Configuración › Agentes › Puerta, la cierra.

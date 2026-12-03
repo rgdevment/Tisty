@@ -1,12 +1,37 @@
 # Settings
 
-Settings is where Tisty fits itself to you: how it looks, how it tells you things, where it leaves your copies, who writes in it and how everything stands. I laid it out so that what needs something from you comes first, in **Overview**, and so that any setting turns up when you type its name, without going page by page. It works the same whether you work with your agent or on your own: nothing here asks you to connect an agent.
+Settings is where Tisty fits itself to you:
+
+- how it looks;
+- how it tells you things;
+- where it leaves your copies;
+- who writes in it;
+- and how everything stands.
+
+I laid it out so that what needs something from you comes first, in **Overview**. And so that any setting turns up when you type its name, without going page by page.
+
+It works the same whether you work with your agent or on your own: nothing here asks you to connect an agent.
 
 ## Opening Settings
 
-- **The gear** at the foot of the sidebar. **Back**, at the top left, or `Esc` take you back to where you were.
-- **The command palette**: type «settings» and choose **Settings** (the shortcuts are in [Keyboard shortcuts](Keyboard-Shortcuts)).
-- **From a notice**: the foot of the sidebar, when sync needs something, takes you to the page that sorts it out. When an agent can no longer find Tisty, the notice at the foot of the sidebar has **See and fix**, which opens **Agents**.
+You have three ways in.
+
+**From the sidebar**
+
+1. Click the gear, at the foot of the sidebar.
+2. To go back to where you were, click **Back**, at the top left, or press `Esc`.
+
+**From the command palette**
+
+- Open the command palette, type «settings» and choose **Settings**.
+- The shortcuts are in [Keyboard shortcuts](Keyboard-Shortcuts).
+
+**From a notice**
+
+- The foot of the sidebar, when sync needs something, takes you to the page that sorts it out.
+- When an agent can no longer find Tisty, the notice at the foot of the sidebar has **See and fix**, which opens **Agents**.
+
+**What you see when you come in**
 
 The gear and the palette always open it on **Overview**. On the left you have, in this order, **Back**, **Search a setting**, **Overview** and the ten pages in four groups:
 
@@ -17,19 +42,33 @@ The gear and the palette always open it on **Overview**. On the left you have, i
 | **Connections** | [Agents](#agents) | The door for your agent and the agents connected on this computer |
 | **Tisty** | [Health](#health), [Help and about](#help-and-about) | The check of your history, the version you have and where to ask for help |
 
-A page with something to attend to carries a number to the right of its name, the same one **Overview** counts: with **Security 1** and **Copies 1** you know, without opening anything, that there is one thing in each.
+**The numbers next to each page**
 
-With the keyboard, `↑` and `↓` walk the column, `Home` and `End` jump to the first and the last page, and `Enter` opens the one you have marked: the arrows only move the focus, so passing over **Health** does not start its review until you open it.
+A page with something to attend to carries a number to the right of its name. It is the same one **Overview** counts.
 
-Each page starts with its name and a line saying what it is for, for example **Copies**: «A backup is a file of yours, outside Tisty. Syncing does not replace it: the cloud also copies a mistake or a deletion to all your computers.».
+With **Security 1** and **Copies 1** you know, without opening anything, that there is one thing in each.
+
+**With the keyboard**
+
+- `↑` and `↓` walk the column.
+- `Home` and `End` jump to the first and the last page.
+- `Enter` opens the one you have marked.
+
+The arrows only move the focus. So passing over **Health** does not start its review until you open it.
+
+**How each page starts**
+
+Each page starts with its name and a line saying what it is for. For example, **Copies**: «A backup is a file of yours, outside Tisty. Syncing does not replace it: the cloud also copies a mistake or a deletion to all your computers.».
 
 ## Overview
 
-**Overview** tells you how your Tisty is doing at a glance: «How your Tisty is doing, at a glance. What needs something from you comes first.». It has up to three parts, top to bottom.
+**Overview** tells you how your Tisty is doing at a glance: «How your Tisty is doing, at a glance. What needs something from you comes first.».
+
+It has up to three parts, top to bottom.
 
 ### Make Tisty yours
 
-After you install, **Overview** offers five steps, each with **Go ›**, which takes you to the exact row:
+After you install, **Overview** offers five steps. Each one has **Go ›**, which takes you to the exact row:
 
 1. **Choose where your copies go** — or stay on this computer only. Takes you to [Sync](#sync).
 2. **Create your 24-word phrase** — your identity on all your computers. Takes you to **Your identity**, in [Security](#security).
@@ -37,13 +76,23 @@ After you install, **Overview** offers five steps, each with **Go ›**, which t
 4. **Put your alias on what you write** — what you sign your documents with. Takes you to **Alias**, in [Documents and signature](#documents-and-signature).
 5. **Connect an agent** — optional. Takes you to the **Connected** tab of [Agents](#agents).
 
-The title counts what is done, **Make Tisty yours · 1 of 5**, and each finished step is struck through with a ✓. Once the first four are done, the list goes by itself: the fifth is optional and does not hold it back.
+**How it moves along**
 
-**Example.** Marisol installs Tisty on a new laptop and, in the welcome, chooses **Only on this machine**. Settings opens on **Make Tisty yours · 1 of 5**: step 1 is already struck through, because staying on this computer is a choice too. **Go ›** on step 2 leads to **Security**, where Marisol creates the phrase and comes back: now it says **2 of 5**. A backup and the alias «Marisol» later, the list goes away, even with no agent connected yet.
+- The title counts what is done: **Make Tisty yours · 1 of 5**.
+- Each finished step is struck through with a ✓.
+- Once the first four are done, the list goes by itself. The fifth is optional and does not hold it back.
+
+**Example: Marisol**
+
+1. Marisol installs Tisty on a new laptop. In the welcome, Marisol chooses **Only on this machine**.
+2. Settings opens on **Make Tisty yours · 1 of 5**. Step 1 is already struck through, because staying on this computer is a choice too.
+3. **Go ›** on step 2 leads to **Security**, where Marisol creates the phrase and comes back. Now it says **2 of 5**.
+4. Marisol makes a backup and types «Marisol» as the alias.
+5. The list goes away, even with no agent connected yet.
 
 ### To attend to
 
-Below, **To attend to · 2** gathers what needs something from you, each with an amber dot and its button, which takes you to the row where it is sorted out:
+Below, **To attend to · 2** gathers what needs something from you. Each thing carries an amber dot and its button, which takes you to the row where it is sorted out:
 
 | What it says | Button | Takes you to |
 |---|---|---|
@@ -60,24 +109,57 @@ Below, **To attend to · 2** gathers what needs something from you, each with an
 | **Claude Code points to a Tisty that no longer exists**, itself or its hooks; with several, a single line: **3 agents point to a Tisty that no longer exists** | **Fix** | Agents › Connected, in the box above the tabs |
 | **Tisty's skills are to be brought up to date in your agents** | **Fix** | Agents › Connected, in the box above the tabs |
 
-When nothing is left, it says **Nothing needs your attention.** with a green dot. That line only shows if Tisty could read everything it checks on opening: if a read failed or is still on its way, it does not say it, because it cannot promise it. While the steps of **Make Tisty yours** are showing, it does not either.
+**When nothing is left**
 
-Below there may be a line that asks for nothing: **Your agents can use Tisty's hooks and skills · Optional**, or just the hooks, or just the skills, with **See** and **Not now**. It shows with the door open, when an agent you already had connected lacks them and was not offered them when you connected it, and none has lost Tisty. It counts in no number and sits well with **Nothing needs your attention.** **See** takes you to the box in **Agents** where they are added; **Not now** takes it away from here and from there.
+It says **Nothing needs your attention.** with a green dot.
 
-**Example.** Jaime comes back from holiday and opens Settings. **To attend to · 2** says **Your phrase is not confirmed yet** and **Your last backup is from Mon, Oct 5 11:47**, and in the column **Security** and **Copies** carry a 1. **Create backup ›** lands on **Save a copy**, with the row highlighted for a moment; Jaime presses **Create backup…**, keeps the file on an external drive and, back in **Overview**, one thing is left.
+That line only shows if Tisty could read everything it checks on opening. If a read failed or is still on its way, it does not say it, because it cannot promise it. While the steps of **Make Tisty yours** are showing, it does not either.
 
-Each of these also shows on its row, as an amber **Attention** note (your agents', in the box in [Agents](#agents)): it is the same one, not another, and sorting it out clears it from both places and from the column's number at once. More in [Attention, on its row](#attention-on-its-row).
+**An optional line for your agents**
 
-Some things are only known after a look: the computers waiting for your confirmation show once you have opened **Security** or **Health**, and what to look at in your history once you have opened **Health**. **Overview** does not start those checks on its own. Your agents do not wait for that: with the door open, Tisty looks at whether they point at this Tisty when its window opens and when Settings opens, writing nothing. What it reads is in [Privacy](Privacy#the-agents-you-connect).
+Below there may be a line that asks for nothing: **Your agents can use Tisty's hooks and skills · Optional**, or just the hooks, or just the skills. It comes with **See** and **Not now**.
+
+- It shows with the door open, when an agent you already had connected lacks them and was not offered them when you connected it, and none has lost Tisty.
+- It counts in no number and sits well with **Nothing needs your attention.**
+- **See** takes you to the box in **Agents** where they are added.
+- **Not now** takes it away from here and from there.
+
+**Example: Jaime**
+
+1. Jaime comes back from holiday and opens Settings.
+2. **To attend to · 2** says **Your phrase is not confirmed yet** and **Your last backup is from Mon, Oct 5 11:47**. In the column, **Security** and **Copies** carry a 1.
+3. **Create backup ›** lands on **Save a copy**, with the row highlighted for a moment.
+4. Jaime presses **Create backup…** and keeps the file on an external drive.
+5. Back in **Overview**, one thing is left.
+
+**The same thing, on its row**
+
+Each of these also shows on its row, as an amber **Attention** note. Your agents' show in the box in [Agents](#agents).
+
+It is the same one, not another. Sorting it out clears it from both places and from the column's number at once. More in [Attention, on its row](#attention-on-its-row).
+
+**What is only known after a look**
+
+- The computers waiting for your confirmation show once you have opened **Security** or **Health**.
+- What to look at in your history shows once you have opened **Health**.
+- **Overview** does not start those checks on its own.
+
+Your agents do not wait for that. With the door open, Tisty looks at whether they point at this Tisty when its window opens and when Settings opens, writing nothing. What it reads is in [Privacy](Privacy#the-agents-you-connect).
 
 ### Status
 
-**Status** has six tiles, one per page: **Sync**, **Copies**, **Security**, **Agents**, **Health** and **Help and about**. Each one says what matters with a coloured dot, and pressing it opens its page.
+**Status** has six tiles, one per page: **Sync**, **Copies**, **Security**, **Agents**, **Health** and **Help and about**.
+
+Each one says what matters with a coloured dot. Pressing it opens its page.
+
+**What each colour says**
 
 - **Green dot**: it is fine and Tisty knows it first-hand.
 - **Amber dot**: something still works, but it is worth a look.
 - **Grey dot**: it is off, there is nothing yet, or Tisty cannot vouch that it is fine.
 - **«…» with a grey dot**: the fact has not arrived yet. A value Tisty did not read is never drawn.
+
+**Each tile, colour by colour**
 
 | Tile | Green | Amber | Grey |
 |---|---|---|---|
@@ -88,19 +170,32 @@ Some things are only known after a look: the computers waiting for your confirma
 | **Health** | **Everything in order** · checked 10:42 | **3 things to look at**, or **Some checks could not run** | **Not checked yet** · checked when you open Health |
 | **Help and about** | **Tisty 1.49.0** · up to date, if Tisty checked for versions today and got an answer | **1.50.0 is out** · you have 1.49.0 | **no check for updates yet**, or **last checked …** when the last answer is not from today |
 
-**Health** is the only one not checked when Settings opens: it shows the last check you made in this window, with its time, so you see how old it is.
+**Health** is the only one not checked when Settings opens. It shows the last check you made in this window, with its time, so you see how old it is.
 
-**On another computer**, **Overview** speaks for that computer: each one keeps its own backups, its **Health** check and its agents, so on your desktop it may say **No backup** even though the laptop made one yesterday. Your phrase, though, is yours on all of them: on a computer that does not keep it, because you created it on another or because you reinstalled Tisty there, **Security** says **Phrase on another computer** · type it here to recognise this one.
+**On another computer**
+
+**Overview** speaks for the computer in front of you. Each computer keeps its own backups, its **Health** check and its agents. So on your desktop it may say **No backup** even though the laptop made one yesterday.
+
+Your phrase, though, is yours on all of them. On a computer that does not keep it, because you created it on another or because you reinstalled Tisty there, **Security** says **Phrase on another computer** · type it here to recognise this one.
 
 ## Search a setting
 
-**Search a setting**, at the top of the column, finds any setting by its name, its description or words people use for it. You need not type it whole or with accents, and capitals do not matter: every word you type has to appear in the setting.
+**Search a setting**, at the top of the column, finds any setting by its name, its description or words people use for it.
+
+- You need not type it whole or with accents.
+- Capitals do not matter.
+- Every word you type has to appear in the setting.
+
+**How to use it**
 
 1. Click **Search a setting** and type, for example, «shortcut».
-2. The page shows «shortcut» as its title, how many it found, **2 settings**, and one row for each with its page on the right: **Quick capture** · Tasks and reminders and **Quick idea** · Tasks and reminders.
-3. Press a row: its page opens and the row is highlighted for a moment in the middle.
+2. The page shows «shortcut» as its title and how many it found, **2 settings**.
+3. You see one row for each with its page on the right: **Quick capture** · Tasks and reminders and **Quick idea** · Tasks and reminders.
+4. Press a row: its page opens and the row is highlighted for a moment in the middle.
 
-Results come in the order of the column, from **Look and window** to **Help and about**. Some examples:
+**Some examples**
+
+Results come in the order of the column, from **Look and window** to **Help and about**.
 
 | You type | It finds |
 |---|---|
@@ -110,11 +205,21 @@ Results come in the order of the column, from **Look and window** to **Help and 
 | keyboard | **Quick capture** and **Quick idea**, in Tasks and reminders |
 | folder | **Hidden folders**, **Where it syncs** and **Turn syncing off**, among others |
 
-When nothing matches, it says «Nothing with those words. Try «backup», «shortcut» or «language».». A setting that exists but is not showing right now, such as **Your computers** in Sync while you do not sync, opens its page from the top, with nothing highlighted.
+**When nothing matches**
 
-`Esc` inside the search box clears what you typed; with the box empty, it leaves Settings.
+It says «Nothing with those words. Try «backup», «shortcut» or «language».».
 
-Search a setting searches Settings. To search this help, use the help's own search; for your tasks and documents, the window's.
+**If the setting is not showing right now**
+
+A setting that exists but is not showing right now opens its page from the top, with nothing highlighted. For example, **Your computers** in Sync while you do not sync.
+
+**To leave**
+
+`Esc` inside the search box clears what you typed. With the box empty, it leaves Settings.
+
+**Other searches**
+
+Search a setting searches Settings. To search this help, use the help's own search. For your tasks and documents, the window's.
 
 ## This computer
 
@@ -124,42 +229,136 @@ What you see and hear on the computer in front of you.
 
 «How Tisty looks and what its window does on this computer.»
 
-- **Look**: **Language** (English or Spanish; if you do not choose, Tisty speaks your computer's language), **Look** (**Light**, **Dark** or **Follow the computer**) and **Let Tisto peek in**, the beaver that peeks over the bar while you type a task.
-- **This window**: **When you close the window**, for example **Leave it in the tray**, and **Start with the computer**, which opens Tisty tucked away, with no window, when you sign in. If Windows took Tisty's startup away, from Task Manager or from Settings → Apps → Startup, the row says «Tisty opens only when you open it.», the switch turns grey and the **Held by the system** note tells you where to turn it back on, with **Open Windows Settings**. While Windows keeps it off, Tisty does not ask **Open Tisty when you sign in?** either.
-- **Hidden folders** («This computer only»): the folders you took out of the sidebar on this computer, each with **Show again**. They still keep everything, and search, the palette and «Move to» find them. If you hid none, it says «No folder is hidden.».
+**Look**
+
+- **Language**: the language Tisty speaks to you, English or Spanish. If you do not choose, Tisty speaks your computer's language.
+- **Look**: light or dark. You choose **Light**, **Dark** or **Follow the computer**.
+- **Let Tisto peek in**: the beaver that peeks over the bar while you type a task.
+
+**This window**
+
+- **When you close the window**: what Tisty does when you close its window. For example, **Leave it in the tray**.
+- **Start with the computer**: Tisty opens tucked away, with no window, when you sign in.
+
+**If Windows took Tisty's startup away**
+
+Windows can take it away from Task Manager or from Settings → Apps → Startup.
+
+- The row says «Tisty opens only when you open it.».
+- The switch turns grey.
+- The **Held by the system** note tells you where to turn it back on, with **Open Windows Settings**.
+- While Windows keeps it off, Tisty does not ask **Open Tisty when you sign in?** either.
+
+**Hidden folders** («This computer only»)
+
+The folders you took out of the sidebar on this computer.
+
+- To bring one back, click **Show again** on its row.
+- They still keep everything. Search, the palette and «Move to» find them.
+- If you hid none, it says «No folder is hidden.».
 
 ### Tasks and reminders
 
 «How you jot things down without opening Tisty, and how it tells you a reminder is due.»
 
-- **Quick capture**: **Quick capture** picks the shortcut that opens a small field over whatever you are doing, `Ctrl` + `Shift` + `Space` by default. What you type goes to Tasks, with no list. **Quick idea** picks another shortcut to jot straight into [Ideas](Documents#ideas); with no shortcut, `Tab` in the quick capture still turns it into an idea.
-- **Notices**: **A notification from the system**, **A short tone**, **Important reminders** (a reminder may come through «Do not disturb» once you allow it in the system) and **Your calendar**, where «Save to my calendar» keeps a task with a date.
-- **Tips** («This computer only»): **Tips** turns the «Did you know…?» cards on or off. Once you use Tisty a lot, they teach you something you have not tried yet, at most one a week. To bring back the ones you closed for good, press **Show them again** in **Tips already seen**. What each tip looks at is worked out on this computer and never leaves it.
+**Quick capture**
 
-**Important reminders** depends on two things. With **A notification from the system** off, its switch turns grey and the **Missing** note says «Turn on «A notification from the system» first: without it no reminder reaches the system.», with **Turn it on**. Once it is on, the **Held by the system** note reminds you of the step left in Windows or macOS, with **Open the system settings**. If your system or your copy of Tisty does not allow it, the row says so instead of offering it.
+- **Quick capture**: a shortcut that opens a small field over whatever you are doing. By default it is `Ctrl` + `Shift` + `Space`; here you pick another. What you type goes to Tasks, with no list.
+- **Quick idea**: another shortcut, to jot straight into [Ideas](Documents#ideas). With no shortcut, `Tab` in the quick capture still turns it into an idea.
 
-If another program already uses your shortcut, Tisty takes another one and says so on that same row; if it is left with none, **Overview** asks you with **Quick capture was left without a shortcut**. Notices are prepared and shown on this same computer: none of this goes out to the internet. More in [Spread and reminders](Spread-and-Reminders).
+If another program already uses your shortcut, Tisty takes another one and says so on that same row. If it is left with none, **Overview** asks you with **Quick capture was left without a shortcut**.
+
+**Notices**
+
+- **A notification from the system**: the reminder shows as a notice from your system.
+- **A short tone**: it sounds when it is due.
+- **Important reminders**: a reminder may come through «Do not disturb» once you allow it in the system.
+- **Your calendar**: where «Save to my calendar» keeps a task with a date.
+
+**When Important reminders turns grey**
+
+**Important reminders** depends on two things.
+
+1. With **A notification from the system** off, its switch turns grey. The **Missing** note says «Turn on «A notification from the system» first: without it no reminder reaches the system.», with **Turn it on**.
+2. Once it is on, the **Held by the system** note reminds you of the step left in Windows or macOS, with **Open the system settings**.
+
+If your system or your copy of Tisty does not allow it, the row says so instead of offering it.
+
+**Tips** («This computer only»)
+
+- **Tips** turns the «Did you know…?» cards on or off.
+- Once you use Tisty a lot, they teach you something you have not tried yet, at most one a week.
+- To bring back the ones you closed for good, press **Show them again** in **Tips already seen**.
+- What each tip looks at is worked out on this computer and never leaves it.
+
+**If you want the detail**
+
+Notices are prepared and shown on this same computer: none of this goes out to the internet. More in [Spread and reminders](Spread-and-Reminders).
 
 ### Documents and signature
 
 «The name you sign what you write with, and how much of its past each document keeps.»
 
-- **Who writes here**: **Alias** («Travels to your computers»), the name you sign what you write with, with **Sign the older ones** to put it on what you wrote before; and **Name to sign with**, how you appear in your PDFs. Each has **Learn more** with the long explanation.
-- **Document history**: **Keep earlier versions for** («This computer only»), 1, 5, 15 or 30 days. More in [Earlier versions](Documents#earlier-versions).
+**Who writes here**
 
-**Example.** Lucas types «Lucas» as the alias on the desktop. Once it syncs, the laptop signs «Lucas» too, because the alias travels. If **Keep earlier versions for** is set to 5 days on the laptop, the desktop stays at 30: each computer keeps its own history.
+- **Alias** («Travels to your computers»): the name you sign what you write with. To put it on what you wrote before too, click **Sign the older ones**.
+- **Name to sign with**: how you appear in your PDFs.
+
+Each has **Learn more** with the long explanation.
+
+**Document history**
+
+- **Keep earlier versions for** («This computer only»): how long each document keeps what it said before. You choose 1, 5, 15 or 30 days.
+- More in [Earlier versions](Documents#earlier-versions).
+
+**Example: Lucas**
+
+1. Lucas types «Lucas» as the alias on the desktop.
+2. Once it syncs, the laptop signs «Lucas» too, because the alias travels.
+3. On the laptop, **Keep earlier versions for** is set to 5 days. The desktop stays at 30: each computer keeps its own history.
 
 ## Your data
 
-Your copies, your identity and your room. The three pages with something that cannot be undone, **Sync**, **Security** and **Copies**, keep it in their [Handle with care](#handle-with-care) zone.
+Your copies, your identity and your room.
+
+Three pages have something that cannot be undone: **Sync**, **Security** and **Copies**. They keep it in their [Handle with care](#handle-with-care) zone.
 
 ### Sync
 
 «Where Tisty leaves copies for your other computers to pick up.»
 
-- **Where it syncs**: the state, for example «Off. Your tasks live only on this computer.», and **Turn on…**, which lets you choose **Your cloud service** (Google Drive, OneDrive or WebDAV, directly) or **Cloud through a folder or NAS**. Syncing with a folder: **Sync now**, **Open the folder**, when your last round was and the last thing that came from another computer; and under **Set-up:**, **Change folder** and, when this copy can connect a cloud, **Move to another place…**, with **Send everything again** inside **More options**. With a direct cloud, your cloud's card with what it says and what you can do.
-- **Your computers**: while syncing, a row with **See in Security**, because the list of your computers lives in Security.
-- **Handle with care**: with a folder, **Turn syncing off** (**Turn off**): this computer stops leaving copies and what is already in the folder stays there. With a direct cloud, **Disconnect this computer**, which lets go of your cloud here only; if your cloud no longer lets Tisty in, **Leave without Google Drive** (or without the cloud you use); and with Google Drive or OneDrive, **Remove Tisty's access on every computer**. Each one asks you first: see [What it asks you first](#what-it-asks-you-first).
+**Where it syncs**
+
+At the top you see the state. For example: «Off. Your tasks live only on this computer.».
+
+To start syncing, click **Turn on…** and choose:
+
+- **Your cloud service**: Google Drive, OneDrive or WebDAV, directly.
+- **Cloud through a folder or NAS**.
+
+**If you sync with a folder**
+
+- **Sync now** and **Open the folder**.
+- When your last round was and the last thing that came from another computer.
+- Under **Set-up:**, **Change folder**.
+- When this copy can connect a cloud, also **Move to another place…**, with **Send everything again** inside **More options**.
+
+**If you sync with a direct cloud**
+
+You see your cloud's card, with what it says and what you can do.
+
+**Your computers**
+
+While syncing, you see a row with **See in Security**, because the list of your computers lives in Security.
+
+**Handle with care**
+
+- With a folder: **Turn syncing off** (**Turn off**). This computer stops leaving copies, and what is already in the folder stays there.
+- With a direct cloud: **Disconnect this computer**, which lets go of your cloud here only.
+- With a direct cloud, if your cloud no longer lets Tisty in: **Leave without Google Drive** (or without the cloud you use).
+- With a direct cloud on Google Drive or OneDrive: **Remove Tisty's access on every computer**.
+
+Each one asks you first: see [What it asks you first](#what-it-asks-you-first).
 
 Everything that happens on this page is in [Sync and backup](Sync-and-Backup).
 
@@ -167,9 +366,31 @@ Everything that happens on this page is in [Sync and backup](Sync-and-Backup).
 
 «Your identity, the computers you recognise as yours, and your cloud's encryption.»
 
-- **Your identity**: it is born with your 24-word phrase. **Create my phrase** creates it; **Keep my phrase on this computer** takes it and leaves it kept here, if you created it on another computer or reinstalled Tisty on this one. **See the phrase** shows it again on each computer that keeps it. If you only want to open your encrypted cloud, use **Open my cloud with the phrase**, further down, which does not keep the phrase.
-- **Your computers**: one single list with every computer that writes where you sync, this one marked **This computer**. Each with its code and **See the code**; the others, with **Remove**. While syncing, below, **Rename** and **Show large** for this computer.
-- **Encrypt my data in the cloud**: **Encrypt my cloud…**; with the cloud encrypted, **Let a new computer in**. On a computer that cannot open your encrypted cloud yet, the steps it is missing, with **Reconnect** and **Open my cloud with the phrase** ([how](Sync-and-Backup#syncing-again-on-a-computer)). Without a direct cloud, the row carries the **Missing** note: «Connect a cloud in Sync to encrypt what Tisty keeps there.», with **Go to Sync**. With the cloud encrypted, the **Handle with care** zone keeps **Delete the unencrypted copy** and **Decrypt my cloud**.
+**Your identity**
+
+Your identity is born with your 24-word phrase.
+
+- **Create my phrase**: creates it.
+- **Keep my phrase on this computer**: takes it and leaves it kept here. Use it if you created it on another computer or reinstalled Tisty on this one.
+- **See the phrase**: shows it again, on each computer that keeps it.
+
+If you only want to open your encrypted cloud, use **Open my cloud with the phrase**, further down. That one does not keep the phrase.
+
+**Your computers**
+
+One single list with every computer that writes where you sync. The one in front of you is marked **This computer**.
+
+- Each one has its code and **See the code**.
+- The others have **Remove**.
+- While syncing, below, you have **Rename** and **Show large** for this computer.
+
+**Encrypt my data in the cloud**
+
+- To encrypt, click **Encrypt my cloud…**.
+- With the cloud encrypted, **Let a new computer in** shows up.
+- On a computer that cannot open your encrypted cloud yet, you see the steps it is missing, with **Reconnect** and **Open my cloud with the phrase** ([how](Sync-and-Backup#syncing-again-on-a-computer)).
+- Without a direct cloud, the row carries the **Missing** note: «Connect a cloud in Sync to encrypt what Tisty keeps there.», with **Go to Sync**.
+- With the cloud encrypted, the **Handle with care** zone keeps **Delete the unencrypted copy** and **Decrypt my cloud**.
 
 Step by step in [Confirming your machines](Sync-and-Backup#confirming-your-machines) and [Encrypting your cloud](Sync-and-Backup#encrypting-your-cloud).
 
@@ -177,9 +398,21 @@ Step by step in [Confirming your machines](Sync-and-Backup#confirming-your-machi
 
 «A backup is a file of yours, outside Tisty. Syncing does not replace it: the cloud also copies a mistake or a deletion to all your computers.»
 
-- **Save a copy**: **Create backup…** writes one file with your whole history, from every computer, with what it carries and when the last one was.
-- **Documents from another Tisty**: **Export…** takes your documents to another Tisty and **Import…** brings in the ones somebody handed you. It is not a backup: importing a file twice makes a second copy.
-- **Handle with care**: **Restore** (**Restore from a file…**) replaces everything on this computer with whatever the file carries, and does not show if you sync with Google Drive or OneDrive; **Leave Tisty** (**Leave…**) guides you to back up, disconnect the cloud and leave this computer clean, with your tasks and documents in their folder.
+**Save a copy**
+
+Click **Create backup…**. It writes one file with your whole history, from every computer. The row tells you what it carries and when the last one was.
+
+**Documents from another Tisty**
+
+- **Export…** takes your documents to another Tisty.
+- **Import…** brings in the ones somebody handed you.
+
+It is not a backup: importing a file twice makes a second copy.
+
+**Handle with care**
+
+- **Restore** (**Restore from a file…**): replaces everything on this computer with whatever the file carries. It does not show if you sync with Google Drive or OneDrive.
+- **Leave Tisty** (**Leave…**): guides you to back up, disconnect the cloud and leave this computer clean, with your tasks and documents in their folder.
 
 More in [Backups](Sync-and-Backup#backups).
 
@@ -187,10 +420,26 @@ More in [Backups](Sync-and-Backup#backups).
 
 «Where your files live on this computer and how much room they take.»
 
-- **Where it lives**: **Your files**, with its path and **Show folder**. It cannot be changed: always knowing where your files are is part of them being yours.
-- **How much room it takes**: tasks, lists and events in your history, and how much the history, the documents and the attachments weigh.
-- **Attachments**: **Where large attachments stay**, for those over 25 MB. With no shared folder, the picker turns grey and the **Missing** note says «There is no shared folder yet, so everything stays on this computer.», with **Go to Sync**.
-- **Free up space**: **Attachments not opened in a while**, **Attachments nothing uses** and **The same file kept twice**, with **See which**. With a direct cloud, also **Cloud use today**. If there is nothing to let go of, it says «Nothing to free up right now».
+**Where it lives**
+
+**Your files**, with its path. To see it, click **Show folder**.
+
+It cannot be changed: always knowing where your files are is part of them being yours.
+
+**How much room it takes**
+
+How many tasks, lists and events your history has, and how much the history, the documents and the attachments weigh.
+
+**Attachments**
+
+- **Where large attachments stay**: where those over 25 MB go.
+- With no shared folder, the picker turns grey. The **Missing** note says «There is no shared folder yet, so everything stays on this computer.», with **Go to Sync**.
+
+**Free up space**
+
+- Three groups: **Attachments not opened in a while**, **Attachments nothing uses** and **The same file kept twice**. To see what is in each, click **See which**.
+- With a direct cloud, you also see **Cloud use today**.
+- If there is nothing to let go of, it says «Nothing to free up right now».
 
 More in [Large attachments](Sync-and-Backup#large-attachments) and [Privacy](Privacy).
 
@@ -198,34 +447,102 @@ More in [Large attachments](Sync-and-Backup#large-attachments) and [Privacy](Pri
 
 ### Agents
 
-«Tisty has no AI inside. Your agent brings it; Tisty is the memory you share.» The page has five tabs. With the door open you come in on **Connected**; with the door closed, on **Door**:
+«Tisty has no AI inside. Your agent brings it; Tisty is the memory you share.»
 
-- **Door**: **An agent can file work here**, with **Stop it** to close it (and **Let an agent file here** to open it again), **Ask it to keep its task up to date** and **Remind it when a turn starts and ends**.
-- **Connected**: **Agents on this computer**, with **Look again**, a search box for the ones Tisty knows and did not find, **Wrote in Tisty from elsewhere**, the **Tisty in your agents** row, with its dot and **See**, and **How to connect one**, folded, to connect it by hand. At the top, Tisty says once what listening, hooks and skills do.
-  - A connected agent has a one-line row with the parts it has on, such as «Listening · Hooks · Skills». The row turns amber only when it asks you for something.
-  - Pressing that row opens **Listening** and **Hooks**, with one switch each, and **Skills**, with **Change**.
-  - The other agents say how they stand: **Not connected**, **Points at another Tisty**, **Uses your other Tisty install**, **May be here**, **Set up your own way**, **Could not be read** or **By hand**.
+The page has five tabs: **Door**, **Connected**, **Agents folder**, **How its signature looks** and **What it can and cannot do**. With the door open you come in on **Connected**; with the door closed, on **Door**.
 
-  When you connect one, its hooks and the skills come with it, with a tick to leave each one out. [Hooks and skills](Hooks-and-Skills) tells it. On Windows, each WSL distro has its row, «Ubuntu · WSL», with **Look in Ubuntu** and, once looked in, **Agents' rules and skills** and **Tisty's skills**, each with its own yes.
-- **Agents folder**: the **Agents** card, to bring and sync your agents' rules, skills and memory. More in [Agents: rules, skills and memory](AGENTS-Folder).
-- **How its signature looks**: **Who signs what an agent writes**, with one choice for **In the task list** and another for **Inside a task**: **Its name**, **«by an agent»** or **Only ◆**. Under each one, **How a row looks** and **How a task's history looks** change at once.
-- **What it can and cannot do**: **What it can do** and **What it can never do**, side by side.
+**Door**
 
-**The box above the tabs.** With the door open, what happens with your agents shows on top, whichever tab you are on:
+- **An agent can file work here**: lets your agent write in Tisty. To close it, click **Stop it**; to open it again, **Let an agent file here**.
+- **Ask it to keep its task up to date**.
+- **Remind it when a turn starts and ends**.
 
-- **2 agents to fix**: the ones that point, themselves or their hooks, to a Tisty that is no longer on this computer. Each one says what is fixed (**connection**, **hooks** or **connection and hooks**), what it points at today and, under **It writes in:**, the files that will be touched. If Tisty's skills are to be brought up to date, they go right there with their folders. **Fix all**, or **Fix** if there is a single thing, does it, and in its place it leaves **Fixed**, with a ✓ for each one, or **Some could not be fixed**, with the reason.
-- **Codex uses your other Tisty install**: «Both installs work, so nothing is changed on its own. To use this one instead, press Fix on its row.». **Fix all** does not touch it, **Overview** says nothing of it, and **Not now** takes away the box.
-- **Hooks and skills for your agents**: the optional part, in one step. **Add hooks and turn on skills** first shows you two ticks, with the files and folders that will be written, and only writes what you left ticked when you press it again. What you untick is not offered again; with **Not now**, nothing is. The usual rows are still there.
+**Connected**
 
-**Example.** Lucas had Tisty from the installer and now installs it from Microsoft Store and uninstalls the other one. On opening it, the foot of the sidebar says **2 agents can no longer find Tisty** · «The Tisty they point to is no longer on this computer.». Lucas presses **See and fix** and lands on the box: **Claude Code · connection and hooks**, with `~/.claude.json` and `~/.claude/settings.json`, and **Codex · connection**, with `~/.codex/config.toml`. After **Fix all**, the box reads **Fixed**, and what is left is to quit both agents completely and open them again. One by one, it is in [When an agent can no longer find Tisty](Agents-and-MCP#when-an-agent-can-no-longer-find-tisty).
+At the top, Tisty says once what listening, hooks and skills do. Below you have:
 
-With the keyboard, `←` and `→` change tabs, and `Home` and `End` jump to the first and the last.
+- **Agents on this computer**, with **Look again**.
+- A search box for the ones Tisty knows and did not find.
+- **Wrote in Tisty from elsewhere**.
+- The **Tisty in your agents** row, with its dot and **See**.
+- **How to connect one**, folded, to connect it by hand.
 
-With the door closed, the page reminds you where it matters. In **Door**, **Ask it to keep its task up to date** and **Remind it when a turn starts and ends** turn grey with the **Missing** note: «These two settings act while the door is open.». And in **Connected**, if you have agents connected, **Agents on this computer** says «Even so, they file nothing until you open the door.», with **Go to Door**.
+This is how each agent looks:
 
-**Stop it** asks you before closing: «No agent will be able to file in Tisty.», everything it wrote stays where it is, and connected agents stay connected, but whatever they ask is refused. It needs no tick, because **Let an agent file here** opens it again.
+- A connected agent has a one-line row with the parts it has on, such as «Listening · Hooks · Skills». The row turns amber only when it asks you for something.
+- Pressing that row opens **Listening** and **Hooks**, with one switch each, and **Skills**, with **Change**.
+- The other agents say how they stand: **Not connected**, **Points at another Tisty**, **Uses your other Tisty install**, **May be here**, **Set up your own way**, **Could not be read** or **By hand**.
 
-If you work without an agent, this page can wait: the open door does nothing while no agent calls. Everything else in [Agents and MCP](Agents-and-MCP).
+When you connect one, its hooks and the skills come with it, with a tick to leave each one out. [Hooks and skills](Hooks-and-Skills) tells it.
+
+On Windows, each WSL distro has its row, «Ubuntu · WSL», with **Look in Ubuntu**. Once looked in, **Agents' rules and skills** and **Tisty's skills** show up, each with its own yes.
+
+**Agents folder**
+
+The **Agents** card, to bring and sync your agents' rules, skills and memory. More in [Agents: rules, skills and memory](AGENTS-Folder).
+
+**How its signature looks**
+
+**Who signs what an agent writes**: you choose how what your agent writes shows up.
+
+- There is one choice for **In the task list** and another for **Inside a task**.
+- In each: **Its name**, **«by an agent»** or **Only ◆**.
+- Under each one, **How a row looks** and **How a task's history looks** change at once.
+
+**What it can and cannot do**
+
+**What it can do** and **What it can never do**, side by side.
+
+**The box above the tabs.**
+
+With the door open, what happens with your agents shows on top, whichever tab you are on.
+
+- **2 agents to fix**: the ones that point, themselves or their hooks, to a Tisty that is no longer on this computer.
+  - Each one says what is fixed (**connection**, **hooks** or **connection and hooks**) and what it points at today.
+  - Under **It writes in:**, you see the files that will be touched.
+  - If Tisty's skills are to be brought up to date, they go right there with their folders.
+  - **Fix all**, or **Fix** if there is a single thing, does it. In its place it leaves **Fixed**, with a ✓ for each one, or **Some could not be fixed**, with the reason.
+- **Codex uses your other Tisty install**: «Both installs work, so nothing is changed on its own. To use this one instead, press Fix on its row.».
+  - **Fix all** does not touch it and **Overview** says nothing of it.
+  - **Not now** takes away the box.
+- **Hooks and skills for your agents**: the optional part, in one step.
+  - **Add hooks and turn on skills** first shows you two ticks, with the files and folders that will be written.
+  - Only when you press it again does it write what you left ticked.
+  - What you untick is not offered again; with **Not now**, nothing is.
+  - The usual rows are still there.
+
+**Example: Lucas changes installs**
+
+1. Lucas had Tisty from the installer. Now Lucas installs it from Microsoft Store and uninstalls the other one.
+2. On opening it, the foot of the sidebar says **2 agents can no longer find Tisty** · «The Tisty they point to is no longer on this computer.».
+3. Lucas presses **See and fix** and lands on the box: **Claude Code · connection and hooks**, with `~/.claude.json` and `~/.claude/settings.json`, and **Codex · connection**, with `~/.codex/config.toml`.
+4. After **Fix all**, the box reads **Fixed**.
+5. What is left is to quit both agents completely and open them again.
+
+One by one, it is in [When an agent can no longer find Tisty](Agents-and-MCP#when-an-agent-can-no-longer-find-tisty).
+
+**With the keyboard**
+
+`←` and `→` change tabs, and `Home` and `End` jump to the first and the last.
+
+**With the door closed**
+
+The page reminds you where it matters.
+
+- In **Door**, **Ask it to keep its task up to date** and **Remind it when a turn starts and ends** turn grey with the **Missing** note: «These two settings act while the door is open.».
+- In **Connected**, if you have agents connected, **Agents on this computer** says «Even so, they file nothing until you open the door.», with **Go to Door**.
+
+**When you close the door**
+
+**Stop it** asks you before closing: «No agent will be able to file in Tisty.».
+
+- Everything it wrote stays where it is.
+- Connected agents stay connected, but whatever they ask is refused.
+- It needs no tick, because **Let an agent file here** opens it again.
+
+**If you work without an agent**
+
+This page can wait: the open door does nothing while no agent calls. Everything else in [Agents and MCP](Agents-and-MCP).
 
 ## Tisty
 
@@ -233,21 +550,54 @@ If you work without an agent, this page can wait: the open door does nothing whi
 
 «Tisty checks your history, your documents and your attachments when you open this page.»
 
-- At the top, the result, for example **Everything in order · checked 10:42**, with **Check again**. If it finds something, **To look at** lists it with what you can do in each case, such as documents missing here or a computer signing with another key.
-- **Tools**: **Quick index**, with **Rebuild the quick index**, which reads your history again; nothing you wrote changes.
-- **If something goes wrong**: **Report a problem**, with **Prepare…**, puts together a file with what it takes to understand a fault, which you read before you share it. Nothing is sent.
+**The result**
+
+- At the top you see the result, for example **Everything in order · checked 10:42**. To check again, click **Check again**.
+- If it finds something, **To look at** lists it with what you can do in each case. For example, documents missing here or a computer signing with another key.
+
+**Tools**
+
+**Quick index**, with **Rebuild the quick index**: reads your history again. Nothing you wrote changes.
+
+**If something goes wrong**
+
+**Report a problem**, with **Prepare…**: puts together a file with what it takes to understand a fault. You read it before you share it. Nothing is sent.
 
 ### Help and about
 
 «The version you have, how it updates, and where to ask for help.»
 
-- The version, the licence and what Tisty is. **Check for updates**, and **Update** when there is a new version; **Take release candidates**, to try versions before they are finished; **Install updates automatically** («They download in the background and install when you quit or open Tisty, never while you work.»), not on the Store's copy.
-- **Help**: **The welcome**, with **Show it again** (it asks again about language, where your copies go, whether it starts with the computer and what closing the window does, without touching what you wrote) and **Open the guide**; and **Help on tisty.app**, with **Open ↗**.
-- **Support Tisty**, with **Star on GitHub**, and **Other tools**.
+**Your version and updates**
 
-If **Check for updates**, **Update** or **Take release candidates** fail, the error shows on that same row, with its cause. With no connection, for example, **Check for updates** tells you Tisty could not reach its list of versions. The row says «You are on the newest version» only after an answer from today; otherwise it says «No check for updates has been answered yet» or the day of the last one. When an update fails, or an automatic one did not finish, the row also offers **Download from the website**.
+At the top you see the version, the licence and what Tisty is.
 
-On the Microsoft Store copy, the Store keeps Tisty up to date: when it offers a version, **Update** asks it for it; when the Store is already bringing it on its own, **Overview** lets you **See** how it goes. There, **Take release candidates** carries the **Doesn't apply here** note: «The Microsoft Store keeps this copy up to date and offers no release candidates.».
+- **Check for updates**: looks for a new version. When there is one, **Update** shows up.
+- **Take release candidates**: to try versions before they are finished.
+- **Install updates automatically**: «They download in the background and install when you quit or open Tisty, never while you work.». Not on the Store's copy.
+
+**Help**
+
+- **The welcome**, with **Show it again** and **Open the guide**. **Show it again** asks again about language, where your copies go, whether it starts with the computer and what closing the window does, without touching what you wrote.
+- **Help on tisty.app**, with **Open ↗**.
+
+**Support Tisty**
+
+**Support Tisty**, with **Star on GitHub**, and **Other tools**.
+
+**If something fails while updating**
+
+- If **Check for updates**, **Update** or **Take release candidates** fail, the error shows on that same row, with its cause.
+- With no connection, for example, **Check for updates** tells you Tisty could not reach its list of versions.
+- The row says «You are on the newest version» only after an answer from today. Otherwise it says «No check for updates has been answered yet» or the day of the last one.
+- When an update fails, or an automatic one did not finish, the row also offers **Download from the website**.
+
+**On the Microsoft Store copy**
+
+The Store keeps Tisty up to date.
+
+- When it offers a version, **Update** asks it for it.
+- When the Store is already bringing it on its own, **Overview** lets you **See** how it goes.
+- **Take release candidates** carries the **Doesn't apply here** note: «The Microsoft Store keeps this copy up to date and offers no release candidates.».
 
 ## Handle with care
 
@@ -259,13 +609,24 @@ What cannot be undone, or changes a lot at once, lives in a red box at the end o
 | **Security** | **Delete the unencrypted copy**, while that copy is left, and **Decrypt my cloud**, with the cloud encrypted |
 | **Copies** | **Restore**, unless you sync with Google Drive or OneDrive, and **Leave Tisty** |
 
-Its buttons are red, and each row says in one line what its button does. If the page has nothing delicate at the moment, for example **Sync** with syncing off, it does not show the zone.
+- Its buttons are red.
+- Each row says in one line what its button does.
+- If the page has nothing delicate at the moment, it does not show the zone. For example, **Sync** with syncing off.
 
-**Example.** Yisset stops using an old laptop. Before wiping it, Yisset opens **Copies**, makes a backup with **Create backup…** and only then goes down to **Handle with care** and presses **Leave…**: Tisty guides the way to back up, disconnect the cloud and leave that computer clean, and the tasks and documents stay in their folder.
+**Example: Yisset leaves an old laptop**
+
+1. Before wiping it, Yisset opens **Copies** and makes a backup with **Create backup…**.
+2. Only then does Yisset go down to **Handle with care** and press **Leave…**.
+3. Tisty guides the way to back up, disconnect the cloud and leave that computer clean.
+4. The tasks and documents stay in their folder.
 
 ### What it asks you first
 
-No red button does anything on the first click. It opens a window with its name, what will happen in a short list, **Cancel** and the button that does it. When there is no way back, that button stays grey until you tick **I understand this can't be undone**, and the box starts unticked every time the window opens.
+No red button does anything on the first click.
+
+1. It opens a window with its name, what will happen in a short list, **Cancel** and the button that does it.
+2. When there is no way back, that button stays grey until you tick **I understand this can't be undone**.
+3. The box starts unticked every time the window opens.
 
 | You press | The window says | Button | Tick |
 |---|---|---|---|
@@ -278,22 +639,41 @@ No red button does anything on the first click. It opens a window with its name,
 | **Restore from a file…**, after choosing the zip | **Restore from a file**: «Restore goes back to that moment, and everything after it is lost.» It replaces everything on this computer, and this computer stops sharing its folder: choosing it again asks you which side wins. | **Restore** | Yes |
 | **Leave…** | The usual guided dialog, step by step: the backup, the cloud, what Tisty left on this computer and what is left in your hands. | **Close Tisty** | No |
 
-Four buttons outside the zone ask the same way, on their own row:
+**Four buttons outside the zone that ask the same way**
+
+Each one asks on its own row:
 
 - **Remove**, on a computer in **Security › Your computers**: **Remove this computer?** For example, «Jaime's laptop can no longer write in the shared folder.»; what it already wrote stays there and every computer still sees it; if it comes back, it joins as a new computer, backed up and emptied first; and when it last wrote. Button **Remove the computer**, with a tick.
 - **Stop it**, in **Agents › Door**: see [Agents](#agents). No tick.
 - **Move 5 to the bin · 41 MB**, in **Storage › Attachments nothing uses**: **Move 5 attachments nothing uses to the bin?**, with «Those on this computer stay there for 30 days.» and the note that those kept only in the folder you share are deleted from it, and your cloud keeps them in its own bin. No tick.
 - **Delete for good**, in **Health › To look at**: **Delete «Recipes» for good?**, with «No copy is left here.» for a loose document, or «The document and what it holds go for good, on every computer.» for a missing one. With a tick.
 
-What can be undone, or is a step inside a guided dialog, keeps a simple question: sending everything again, cancelling a half-done encryption, moving a single attachment to the trash and deleting the old cloud's copies when you move.
+**What only takes a simple question**
+
+What can be undone, or is a step inside a guided dialog, keeps a simple question:
+
+- sending everything again;
+- cancelling a half-done encryption;
+- moving a single attachment to the trash;
+- and deleting the old cloud's copies when you move.
 
 ![The Restore from a file window, with its three lines, the I understand this can't be undone box unticked and the Restore button still grey](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/settings/en-02-restore.png)
 
-**Example.** Lucas deleted a whole list by mistake and wants to go back to Friday's backup. In **Copies**, Lucas presses **Restore from a file…** and picks the zip. Tisty shows **Restore from a file** and the **Restore** button stays grey: what was written since Friday is lost and, since this computer syncs with a folder, it stops sharing it until the folder is chosen again. After thinking it over, Lucas ticks **I understand this can't be undone** and restores. Pressing **Cancel** would have changed nothing.
+**Example: Lucas wants Friday back**
+
+1. Lucas deleted a whole list by mistake and wants to go back to Friday's backup.
+2. In **Copies**, Lucas presses **Restore from a file…** and picks the zip.
+3. Tisty shows **Restore from a file**, and the **Restore** button stays grey.
+4. What was written since Friday is lost. And since this computer syncs with a folder, it stops sharing it until the folder is chosen again.
+5. After thinking it over, Lucas ticks **I understand this can't be undone** and restores.
+
+Pressing **Cancel** would have changed nothing.
 
 ## What each row tells you
 
-What happens when you touch something shows right below the row that caused it, never at the top of the page, so you always know what it refers to. If you use a screen reader, it announces it as soon as it appears.
+What happens when you touch something shows right below the row that caused it, never at the top of the page. So you always know what it refers to.
+
+If you use a screen reader, it announces it as soon as it appears.
 
 | What you see | What it means |
 |---|---|
@@ -306,9 +686,13 @@ What happens when you touch something shows right below the row that caused it, 
 | **Doesn't apply here**, with a dotted border | On this copy of Tisty that setting makes no sense, and the note says why. |
 | **Attention**, in amber | The same thing **To attend to** counts, here on the row where it is sorted out. |
 
-A grey switch is never broken: it always has the note below that says why and, when it can, the button that frees it.
+**A grey switch is never broken**
+
+It always has the note below that says why and, when it can, the button that frees it.
 
 ![The Tasks and reminders page, with Important reminders grey and below it the Missing note asking to turn on A notification from the system, with the Turn it on button](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/help/settings/en-01-notes.png)
+
+**Each note, row by row**
 
 | Page › row | Note | When | What it says | Button |
 |---|---|---|---|---|
@@ -323,15 +707,29 @@ A grey switch is never broken: it always has the note below that says why and, w
 
 ### One thing at a time with your data
 
-Everything that reads or rewrites your history, the shared folder or your cloud goes one thing at a time: syncing, backing up and restoring, encrypting and decrypting, your phrase and your computers, taking and bringing documents, the **Health** review, rebuilding the quick index, freeing space, large attachments, the **Handle with care** buttons and **Leave Tisty**. While one works, the others say **Waiting for «…» to finish.** with the name of the one at work, and their buttons wait in grey.
+Everything that reads or rewrites your history, the shared folder or your cloud goes one thing at a time.
 
-The everyday things stay free: language, look, Tisto, what closing the window does, starting with the computer, the shortcuts, the notices, your calendar, your alias, your name for signing, document history, the door and your agent's signature, the guide and the help.
+**What goes one at a time**
 
-**Example.** Jaime presses **Create backup…** and picks an external drive. After a moment, **Saving the backup… 4 s** shows under **Save a copy**, and in **Handle with care** **Restore** says «Waiting for «Backup» to finish.», with its button grey. Meanwhile Jaime goes to **Look and window** and picks **Dark**: **Saved** shows at once, because the look does not touch the data. If the drive comes loose halfway, the backup row shows **Error** with the cause and **Try again**; with the drive plugged back in, Jaime tries again from there.
+Syncing, backing up and restoring, encrypting and decrypting, your phrase and your computers, taking and bringing documents, the **Health** review, rebuilding the quick index, freeing space, large attachments, the **Handle with care** buttons and **Leave Tisty**.
+
+While one works, the others say **Waiting for «…» to finish.** with the name of the one at work, and their buttons wait in grey.
+
+**What stays free**
+
+The everyday things: language, look, Tisto, what closing the window does, starting with the computer, the shortcuts, the notices, your calendar, your alias, your name for signing, document history, the door and your agent's signature, the guide and the help.
+
+**Example: Jaime backs up and changes the look**
+
+1. Jaime presses **Create backup…** and picks an external drive.
+2. After a moment, **Saving the backup… 4 s** shows under **Save a copy**.
+3. In **Handle with care**, **Restore** says «Waiting for «Backup» to finish.», with its button grey.
+4. Meanwhile Jaime goes to **Look and window** and picks **Dark**. **Saved** shows at once, because the look does not touch the data.
+5. If the drive comes loose halfway, the backup row shows **Error** with the cause and **Try again**. With the drive plugged back in, Jaime tries again from there.
 
 ### Attention, on its row
 
-What **To attend to** gathers in **Overview** also shows on the row where it is sorted out, in amber, with the title in bold and, when needed, the why below:
+What **To attend to** gathers in **Overview** also shows on the row where it is sorted out. It is amber, with the title in bold and, when needed, the why below:
 
 | Page › row | Title | The why |
 |---|---|---|
@@ -342,24 +740,50 @@ What **To attend to** gathers in **Overview** also shows on the row where it is 
 | Copies › **Save a copy** | **Your last backup is from Mon, Oct 5 11:47** | — |
 | **Health**, at the top | **3 things to look at in your history** | — |
 
-With a folder, **Where it syncs** also shows there whether your cloud asks you to sign in, whether there is something to look at or whether syncing is paused; with a direct cloud, your cloud's card says so, with its button. The update does not repeat its notice: its row already is the offer. Your agents' do not go on a row either: they show in the [box above the tabs](#agents) of **Agents**.
+**What is not in this table**
 
-**Example.** Marisol presses **Confirm it ›** in **Overview** and lands on **Your identity**, with the amber note **Your phrase is not confirmed yet** and, below it, «Type it once to check you kept it right. Without that you can't encrypt your cloud.». Once the words are typed, the note leaves the row, **To attend to** and the 1 next to **Security** at once.
+- With a folder, **Where it syncs** also shows there whether your cloud asks you to sign in, whether there is something to look at or whether syncing is paused.
+- With a direct cloud, your cloud's card says so, with its button.
+- The update does not repeat its notice: its row already is the offer.
+- Your agents' do not go on a row either: they show in the [box above the tabs](#agents) of **Agents**.
+
+**Example: Marisol confirms the phrase**
+
+1. Marisol presses **Confirm it ›** in **Overview**.
+2. It lands on **Your identity**, with the amber note **Your phrase is not confirmed yet**. Below it says «Type it once to check you kept it right. Without that you can't encrypt your cloud.».
+3. Marisol types the words.
+4. The note leaves the row, **To attend to** and the 1 next to **Security** at once.
 
 ## This computer only and Travels to your computers
 
-Some settings carry a grey label beside their name, so you know what happens on your other computers without trying it:
+Some settings carry a grey label beside their name. That way you know what happens on your other computers without trying it.
 
-- **This computer only**: the setting applies here and nowhere else. **Hidden folders** and **Keep earlier versions for** carry it: hiding a folder on the laptop does not hide it on the desktop.
-- **Travels to your computers**: the setting reaches your other computers when you sync. **Alias** carries it: you type it once and they all sign the same.
+**This computer only**
+
+The setting applies here and nowhere else. **Hidden folders** and **Keep earlier versions for** carry it: hiding a folder on the laptop does not hide it on the desktop.
+
+**Travels to your computers**
+
+The setting reaches your other computers when you sync. **Alias** carries it: you type it once and they all sign the same.
 
 The labels go where the answer is not obvious. What travels with your copies and what stays, in full, is in [Sync and backup](Sync-and-Backup).
 
 ## How it works
 
-Every page but **Overview** has **How it works ↗** at the top right. It opens this help on that page's article, and sometimes on the exact section: in **Security**, for example, it opens [Encrypting your cloud](Sync-and-Backup#encrypting-your-cloud); in **Copies**, [Backups](Sync-and-Backup#backups); in **Look and window** and in **Health**, their section of this article. In **Help and about** it opens the start of the help. The help comes inside Tisty, so it opens offline too, and it suggests other articles for that same page.
+**How it works ↗**
 
-**Learn more**, under some rows, is something else: it unfolds the setting's long explanation right there, without leaving the page.
+Every page but **Overview** has it at the top right. It opens this help on that page's article, and sometimes on the exact section:
+
+- in **Security**, for example, it opens [Encrypting your cloud](Sync-and-Backup#encrypting-your-cloud);
+- in **Copies**, [Backups](Sync-and-Backup#backups);
+- in **Look and window** and in **Health**, their section of this article;
+- in **Help and about**, the start of the help.
+
+The help comes inside Tisty, so it opens offline too. And it suggests other articles for that same page.
+
+**Learn more**
+
+Under some rows, it is something else: it unfolds the setting's long explanation right there, without leaving the page.
 
 ## Where each thing went
 
@@ -387,9 +811,26 @@ If you came from an earlier version, when Settings had the pages General, Sync, 
 
 ## When something does not look like this
 
-- **Just installed**: **Overview** starts with **Make Tisty yours** and nearly every tile grey. That is expected: grey means «nothing yet», not «something is wrong».
-- **Not syncing**: **Sync** shows only **Where it syncs** with **Turn on…**; **Your computers** and its **Handle with care** zone show up once you sync.
-- **A read that fails**: the tile stays on «…» or grey, and **Overview** does not say **Nothing needs your attention.** until it can read everything. Going back to **Overview** reads it again.
-- **Another computer**: each computer has its own **Overview**, backups and check; what carries **Travels to your computers** arrives when you sync.
-- **The Microsoft Store copy**: updates come from the Store. While it has not said which number it brings, **Overview** says **The Store has a new version**.
-- **An agent**: no agent can touch Settings. **What it can and cannot do** says so: «Touch syncing, settings or machines» is among what it can never do.
+**Just installed**
+
+**Overview** starts with **Make Tisty yours** and nearly every tile grey. That is expected: grey means «nothing yet», not «something is wrong».
+
+**Not syncing**
+
+**Sync** shows only **Where it syncs** with **Turn on…**. **Your computers** and its **Handle with care** zone show up once you sync.
+
+**A read that fails**
+
+The tile stays on «…» or grey, and **Overview** does not say **Nothing needs your attention.** until it can read everything. Going back to **Overview** reads it again.
+
+**Another computer**
+
+Each computer has its own **Overview**, backups and check. What carries **Travels to your computers** arrives when you sync.
+
+**The Microsoft Store copy**
+
+Updates come from the Store. While it has not said which number it brings, **Overview** says **The Store has a new version**.
+
+**An agent**
+
+No agent can touch Settings. **What it can and cannot do** says so: «Touch syncing, settings or machines» is among what it can never do.
