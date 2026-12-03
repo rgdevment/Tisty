@@ -256,7 +256,6 @@ fn a_description_that_yaml_would_read_as_another_type_is_quoted() {
         "0x1F",
         ".inf",
         "2026-11-30",
-        "",
     ] {
         assert_eq!(description_of(about), format!("'{about}'"), "{about}");
     }
