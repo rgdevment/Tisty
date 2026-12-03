@@ -414,7 +414,7 @@ opens your browser, the way any Markdown reader does. Tisty does not follow it
 on its own, and never opens anything without a click. Worth knowing if a
 document reached you from a shared folder someone else can write to — the words
 of a link and where it goes are not obliged to agree, in Tisty or anywhere else.
-If LinkUnbound is installed, a web link is handed to it instead, so it can ask
+If TaBear is installed, a web link is handed to it instead, so it can ask
 which browser to use; nothing else changes, and nothing leaves through Tisty.
 
 A widget in a document is HTML and CSS and nothing else: it runs nothing, names
@@ -446,7 +446,7 @@ draws no picture from the internet.
 
 Tisty's own screens carry a few links of their own: the repository, the pages
 for sponsorship and for a coffee, the AlternativeTo listing, the pages of the
-author's two other tools, CoPanda and LinkUnbound, and — on a copy the
+author's two other tools, CoPanda and TaBear, and — on a copy the
 Microsoft Store keeps — the Store's own rating window. Where each one leads is
 fixed in the program, not fetched from anywhere, and they behave like any link
 above: nothing is requested, nothing is sent, and your browser opens only when

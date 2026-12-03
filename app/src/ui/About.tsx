@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import copanda from "../assets/copanda.svg";
-import linkunbound from "../assets/linkunbound.svg";
+import tabear from "../assets/tabear.svg";
 import mark from "../assets/tisty-light.svg";
 import { heardToday } from "../attention";
 import {
@@ -42,10 +42,10 @@ const TOOLS = [
     at: "https://www.copanda.app/",
   },
   {
-    icon: linkunbound,
-    name: "LinkUnbound",
-    said: "toolLinkUnbound",
-    at: "https://www.linkunbound.app/",
+    icon: tabear,
+    name: "TaBear",
+    said: "toolTaBear",
+    at: "https://www.tabear.app/",
   },
 ] as const;
 

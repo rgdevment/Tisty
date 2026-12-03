@@ -632,4 +632,4 @@ Questions, ideas and bugs go to [Issues](https://github.com/rgdevment/Tisty/issu
 This guide is written and signed by rgdevment, who makes Tisty. [rgdevment's GitHub profile](https://github.com/rgdevment) holds two more tools, with the same idea: free, open, no ads, no telemetry, all on your computer.
 
 - [**CoPanda**](https://copanda.app) — a clipboard manager for Windows and macOS.
-- [**LinkUnbound**](https://github.com/rgdevment/LinkUnbound) — a browser picker for Windows and macOS: it asks which one should open a link instead of assuming. If it is installed, the links you open from Tisty go through it.
+- [**TaBear**](https://www.tabear.app/) — a browser picker for Windows and macOS: it asks which one should open a link instead of assuming. If it is installed, the links you open from Tisty go through it.
