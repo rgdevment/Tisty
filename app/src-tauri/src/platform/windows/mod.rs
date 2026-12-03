@@ -3,6 +3,7 @@
 mod autostart;
 mod command_reach;
 mod distros;
+mod file_stamp;
 mod global_shortcut;
 mod lifecycle;
 mod links;
