@@ -314,7 +314,7 @@ fn kept(body: &str, shut: bool) -> (tempfile::TempDir, Paths, State, Task) {
 }
 
 fn page_saying(state: &str) -> String {
-    stated(PAGE, state, true)
+    stated(PAGE, state, "es")
 }
 
 #[test]
