@@ -413,6 +413,202 @@ fn an_agent_adds_only_at_the_end_of_today_signed_once_the_diary_is_open() {
     assert!(!written.contains("Algo."));
 }
 
+// The seeded days are the person's, in Spanish; the agent writes in the config's language.
+fn heading(date: jiff::civil::Date) -> String {
+    format!(
+        "## {}",
+        tisty_core::diary::day_title(date, &tisty_core::diary::SPANISH)
+    )
+}
+
+fn heading_in_english(date: jiff::civil::Date) -> String {
+    format!(
+        "## {}",
+        tisty_core::diary::day_title(date, tisty_core::diary::words_for("en"))
+    )
+}
+
+fn replied(result: &Value) -> String {
+    result["content"][0]["text"].as_str().unwrap().to_string()
+}
+
+fn adds_under(served: &Served, page: &str, under: Option<&str>, words: &str) -> Value {
+    let mut args = json!({ "doc": page, "mode": "append", "content": words });
+    if let Some(day) = under {
+        args["under"] = json!(day);
+    }
+    served.call("doc_edit", args)
+}
+
+#[test]
+fn a_day_gone_by_this_month_without_a_section_gets_one_in_date_order() {
+    let today = santiago_today();
+    if today.day() < 3 {
+        eprintln!("skipped: needs a day strictly between the 1st and today");
+        return;
+    }
+    let served = Served::new();
+    let first = today.first_of_month();
+    let asked = first.tomorrow().unwrap();
+    served.person().writes_in_the_diary(first, "Primero.");
+    let (_, page) = served.person().writes_in_the_diary(today, "Hoy.");
+    served.person().opens_the_diary_to_agents(true);
+
+    let added = adds_under(&served, &page, Some(&asked.to_string()), "Jaime llamo.");
+
+    assert!(!refused(&added), "{added}");
+    let said = replied(&added);
+    let title = tisty_core::diary::day_title(asked, tisty_core::diary::words_for("en"));
+    assert!(
+        said.contains(&format!("Added to the end of «{title}»")),
+        "{said}"
+    );
+    let written = served.body(&page);
+    let (now, between, old) = (
+        written.find(&heading(today)).unwrap(),
+        written.find(&heading_in_english(asked)).unwrap(),
+        written.find(&heading(first)).unwrap(),
+    );
+    assert!(now < between && between < old, "{written}");
+    let words = written.find("Jaime llamo.").unwrap();
+    assert!(between < words && words < old, "{written}");
+    assert!(written.contains("Hoy.") && written.contains("Primero."));
+}
+
+#[test]
+fn a_day_gone_by_with_a_section_is_added_to_at_its_end() {
+    let today = santiago_today();
+    if today.day() < 3 {
+        eprintln!("skipped: needs a day strictly between the 1st and today");
+        return;
+    }
+    let served = Served::new();
+    let first = today.first_of_month();
+    let asked = first.tomorrow().unwrap();
+    served.person().writes_in_the_diary(first, "Primero.");
+    served.person().writes_in_the_diary(asked, "Antes.");
+    let (_, page) = served.person().writes_in_the_diary(today, "Hoy.");
+    served.person().opens_the_diary_to_agents(true);
+
+    let added = adds_under(&served, &page, Some(&asked.to_string()), "Jaime llamo.");
+
+    assert!(!refused(&added), "{added}");
+    let written = served.body(&page);
+    let (now, mid, old) = (
+        written.find(&heading(today)).unwrap(),
+        written.find(&heading(asked)).unwrap(),
+        written.find(&heading(first)).unwrap(),
+    );
+    assert_eq!(written.matches(&heading(asked)).count(), 1, "{written}");
+    assert!(!written.contains(&heading_in_english(asked)), "{written}");
+    let before = written.find("Antes.").unwrap();
+    let words = written.find("Jaime llamo.").unwrap();
+    assert!(
+        now < mid && mid < before && before < words && words < old,
+        "{written}"
+    );
+    assert!(written.contains("assistant\nJaime llamo."), "{written}");
+}
+
+#[test]
+fn a_day_that_has_not_come_and_a_word_that_is_no_day_are_refused_with_nothing_written() {
+    let served = Served::new();
+    let today = santiago_today();
+    let (book, page) = served.person().writes_in_the_diary(today, "Hoy.");
+    served.person().opens_the_diary_to_agents(true);
+    let was = served.body(&page);
+    let tomorrow = today.tomorrow().unwrap().to_string();
+    let far = today
+        .checked_add(jiff::Span::new().years(1))
+        .unwrap()
+        .to_string();
+
+    for (under, why) in [
+        (tomorrow.as_str(), "has not come yet"),
+        (far.as_str(), "has not come yet"),
+        ("Notas", "is not a day"),
+        ("2026-13-45", "is not a day"),
+        ("ayer", "is not a day"),
+        ("", "is not a day"),
+        ("   ", "is not a day"),
+    ] {
+        for file in [&page, &book] {
+            let added = adds_under(&served, file, Some(under), "Jaime llamo.");
+            assert!(refused(&added), "{under}: {added}");
+            let said = added.to_string();
+            assert!(said.contains(why), "{under}: {said}");
+            assert!(said.contains("Nothing was written"), "{under}: {said}");
+        }
+    }
+    assert_eq!(served.body(&page), was);
+}
+
+#[test]
+fn a_month_gone_by_is_written_only_when_its_page_exists() {
+    let today = santiago_today();
+    let served = Served::new();
+    let (_, page) = served.person().writes_in_the_diary(today, "Hoy.");
+    served.person().opens_the_diary_to_agents(true);
+    let was = served.body(&page);
+    let last_month = today.first_of_month().yesterday().unwrap();
+
+    let no_page = adds_under(
+        &served,
+        &page,
+        Some(&last_month.to_string()),
+        "Jaime llamo.",
+    );
+
+    assert!(refused(&no_page), "{no_page}");
+    assert!(
+        no_page.to_string().contains("has no page for the month of"),
+        "{no_page}"
+    );
+    assert_eq!(served.body(&page), was);
+
+    // Once the person has that month's page, the same day is written there.
+    let (_, old_page) = served.person().writes_in_the_diary(last_month, "Antes.");
+    let added = adds_under(
+        &served,
+        &old_page,
+        Some(&last_month.to_string()),
+        "Jaime llamo.",
+    );
+
+    assert!(!refused(&added), "{added}");
+    assert_eq!(
+        added["structuredContent"]["doc"],
+        json!(old_page),
+        "{added}"
+    );
+    let written = served.body(&old_page);
+    assert!(
+        written.find("Antes.").unwrap() < written.find("Jaime llamo.").unwrap(),
+        "{written}"
+    );
+    assert!(!served.body(&page).contains("Jaime llamo."));
+}
+
+#[test]
+fn without_under_the_words_go_to_the_end_of_today() {
+    let served = Served::new();
+    let today = santiago_today();
+    let (_, page) = served.person().writes_in_the_diary(today, "Hoy.");
+    served.person().opens_the_diary_to_agents(true);
+
+    let added = adds_under(&served, &page, None, "Jaime llamo.");
+
+    assert!(!refused(&added), "{added}");
+    let title = tisty_core::diary::day_title(today, tisty_core::diary::words_for("en"));
+    assert!(replied(&added).contains(&format!("«{title}»")), "{added}");
+    let written = served.body(&page);
+    assert!(
+        written.find("Hoy.").unwrap() < written.find("Jaime llamo.").unwrap(),
+        "{written}"
+    );
+    assert!(written.trim_end().ends_with("Jaime llamo."), "{written}");
+}
+
 #[test]
 fn what_an_open_diary_said_before_is_never_listed_nor_read() {
     let served = Served::new();
