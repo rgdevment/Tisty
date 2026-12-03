@@ -34,6 +34,38 @@ export const HOOK_AGENTS: readonly (readonly [string, string])[] = [
   ["devin", "Devin Desktop"],
 ];
 
+// Copilot in another of its homes: `copilot@work` writes to `~/.copilot-work`.
+const COPILOT_HOME = /^copilot@[a-z0-9-]+$/;
+const COPILOT_NAME = "GitHub Copilot CLI";
+
+/** An agent a hook can name: one of the list, or Copilot in another of its homes. */
+export const hookAgentKnown = (id: string): boolean =>
+  HOOK_AGENTS.some(([known]) => known === id) || COPILOT_HOME.test(id);
+
+/** Copilot's other homes the connections list shows, in this computer or a distro, each once. */
+export const copilotHomes = (
+  seen: readonly { readonly id: string; readonly also?: string | null }[],
+): (readonly [string, string])[] => {
+  const found = new Map<string, string>();
+  for (const one of seen) {
+    const id = one.id.slice(one.id.lastIndexOf(":") + 1);
+    if (COPILOT_HOME.test(id) && !found.has(id))
+      found.set(id, `${COPILOT_NAME} · ${one.also ?? copilotFolder(id)}`);
+  }
+  return [...found];
+};
+
+const copilotFolder = (id: string): string => `~/.copilot-${id.slice(id.indexOf("@") + 1)}`;
+
+/** The name a hook's agent shows: Copilot's other homes name their folder. */
+export const hookAgentNamed = (
+  id: string,
+  homes: readonly (readonly [string, string])[] = [],
+): string =>
+  HOOK_AGENTS.find(([known]) => known === id)?.[1] ??
+  homes.find(([known]) => known === id)?.[1] ??
+  (COPILOT_HOME.test(id) ? `${COPILOT_NAME} · ${copilotFolder(id)}` : id);
+
 export interface AgentHook {
   readonly agent: string;
   readonly name: string;
@@ -93,7 +125,7 @@ export interface HookTrigger {
 
 // A whole number of seconds, and at least one agent the form can show: the core reads nothing else.
 export const triggerFits = (trigger: HookTrigger): boolean =>
-  trigger.agents.some((id) => HOOK_AGENTS.some(([known]) => known === id)) &&
+  trigger.agents.some(hookAgentKnown) &&
   Number.isInteger(trigger.timeout) &&
   trigger.timeout >= 1 &&
   trigger.timeout <= HOOK_TIMEOUT_AT_MOST;

@@ -27,7 +27,8 @@ const SHADOW_SAID: Record<Shadow["why"], Word> = {
 
 export const shadowSaid = (shadow: Shadow): string => fill(SHADOW_SAID[shadow.why], shadow.event);
 
-type Seen = Pick<Wired, "id" | "wired" | "byPlugin" | "astray" | "apart" | "hooks">;
+type Seen = Pick<Wired, "id" | "wired" | "byPlugin" | "astray" | "apart" | "hooks"> &
+  Partial<Pick<Wired, "linked">>;
 
 const strayOf = (one: Seen) => one.hooks?.stray ?? [];
 
@@ -77,6 +78,8 @@ const leftBehind = (one: Seen): boolean =>
   strayOf(one).length === 0;
 
 export function needOf(one: Seen): Need | undefined {
+  // A Copilot home reached through a link is left as it is, so it asks for nothing.
+  if (one.linked) return undefined;
   if (one.astray) return "astray";
   if (one.wired && one.byPlugin) return "twoServers";
   if (one.hooks?.plugged && one.hooks.on) return "hooksTwice";

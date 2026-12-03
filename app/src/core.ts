@@ -1019,6 +1019,8 @@ export interface Wired {
   byPlugin?: boolean;
   manual: { file: string; snippet: string; cli?: string | null };
   hooks?: WiredHooks | null;
+  /** Another Copilot home that reaches its files through a link: Tisty leaves it as it is. */
+  linked?: "sharesUsual" | "away" | null;
 }
 
 export interface InDistro {
@@ -1030,10 +1032,7 @@ export const seenAgents = (): Promise<Wired[]> => invoke("wiring");
 export const watchedAgents = (): Promise<{ agent: Agent; seen: Wired[] | null } | null> =>
   invoke("wiring_watched");
 export const wiringKnown = (): Promise<Wired[]> => invoke("wiring_known");
-export interface Refreshed {
-  id: string;
-  name: string;
-}
+export type Refreshed = { id: string; name: string };
 export const hooksRound = (): Promise<Refreshed[]> => invoke("hooks_round");
 export const wslDistros = (): Promise<string[]> => invoke("wsl_distros");
 export const wslSeen = (name: string): Promise<InDistro> => invoke("wsl_seen", { name });
