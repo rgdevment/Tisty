@@ -951,6 +951,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::tasks::task_story,
         answers::tasks::task_series,
         answers::tasks::task_left,
+        answers::tasks::task_refer,
         answers::tasks::routines,
         answers::agents::agent,
         answers::agents_sync::agents_look,

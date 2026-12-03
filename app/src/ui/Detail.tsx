@@ -221,7 +221,10 @@ export default function Detail({
       <Left
         task={task.id}
         onDoc={onDoc}
+        onTask={onOpenPart}
         onError={onError}
+        refers={task.status === "open"}
+        moved={`${task.volume?.journal ?? 0}|${task.description ?? ""}`}
         heading={<Section label={t("left")} />}
       />
       <CitedBy task={task.id} whole={task.part_of} onDoc={onDoc} onTask={onOpenPart} />

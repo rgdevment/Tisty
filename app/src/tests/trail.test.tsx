@@ -154,6 +154,26 @@ describe("the trail", () => {
     expect(screen.queryByText(/tisty:doc/)).toBeNull();
   });
 
+  it("quotes a reference by its title, whichever way its address was written", async () => {
+    await shown([
+      {
+        at: "2026-08-27T01:24:00Z",
+        by: "dev_a",
+        chapter: "wrote",
+        body: "[Rust \\[lang\\]](<https://en.wikipedia.org/wiki/Rust_(programming_language)>)",
+      } as Draft,
+      {
+        at: "2026-08-27T01:25:00Z",
+        by: "dev_a",
+        chapter: "wrote",
+        body: "<https://gl.example/mr/7>",
+      } as Draft,
+    ]);
+
+    expect(screen.getByText("Rust [lang]")).toBeTruthy();
+    expect(screen.getByText("https://gl.example/mr/7")).toBeTruthy();
+  });
+
   it("names an icon written into the entry rather than showing its markup", async () => {
     await shown([
       {

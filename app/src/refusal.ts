@@ -74,6 +74,8 @@ const KNOWN = [
   "wholeIsNoPart",
   "wholeClosed",
   "taskClosed",
+  "referItself",
+  "referNotALink",
   "icsNotACalendar",
   "icsTooBig",
   "icsTooMany",
