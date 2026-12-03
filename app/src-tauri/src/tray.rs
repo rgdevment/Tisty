@@ -126,17 +126,6 @@ pub fn tuck<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-#[cfg(windows)]
-#[derive(Default)]
-pub struct Unseen(std::sync::atomic::AtomicBool);
-
-#[cfg(windows)]
-impl Unseen {
-    pub(crate) fn turns(&self, seen: bool) -> bool {
-        self.0.swap(!seen, std::sync::atomic::Ordering::SeqCst) == seen
-    }
-}
-
 pub fn withdraw<R: Runtime>(window: &tauri::Window<R>) {
     let _ = window.emit("withdrawn", ());
     let _ = window.hide();

@@ -66,8 +66,8 @@ pub struct Views {
     kept: Mutex<HashMap<PathBuf, Imported>>,
     importing: Mutex<()>,
     made: AtomicU64,
-    ready: std::sync::atomic::AtomicBool,
-    early: Mutex<Vec<PathBuf>>,
+    pub(crate) ready: std::sync::atomic::AtomicBool,
+    pub(crate) early: Mutex<Vec<PathBuf>>,
     calendars: Mutex<Vec<PathBuf>>,
     task_owed: Mutex<Option<String>>,
     unsaved: Mutex<std::collections::HashSet<String>>,
@@ -586,32 +586,6 @@ pub fn heard(app: &AppHandle, argv: &[String], cwd: Option<&Path>) -> bool {
     let any = !found.is_empty();
     show(app, found);
     any || tasked || papers
-}
-
-#[cfg(target_os = "macos")]
-pub fn heard_links(app: &AppHandle, links: &[url::Url]) {
-    let said: Vec<String> = std::iter::once(String::new())
-        .chain(links.iter().map(|one| one.to_string()))
-        .collect();
-    let edits =
-        told_of_edits(app, &said) | told_of_tasks(app, &said) | to_docs(app, docs_named(&said));
-    let views = app.state::<Views>();
-    let found = wanted(&said, None);
-    if let Ok(mut held) = views.early.lock()
-        && !views.ready.load(Ordering::SeqCst)
-    {
-        held.extend(found);
-        return;
-    }
-    let any = !found.is_empty();
-    show(app, found);
-    if !any && !edits {
-        witness::warn(
-            channel::WINDOW,
-            "a link Tisty was asked to open was not one it opens",
-            &[],
-        );
-    }
 }
 
 fn lang_of(app: &AppHandle) -> &'static str {

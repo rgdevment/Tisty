@@ -5,7 +5,7 @@ use tisty_core::brain::{self, Refreshed, Round};
 use tisty_core::witness::{self, channel};
 
 use crate::herald::Nudge;
-use crate::platform::{CommandReach, Current};
+use crate::platform::{CommandReach, Current, Lifecycle};
 
 const EVERY: Duration = Duration::from_secs(30);
 const LISTENS: Duration = Duration::from_secs(1);
@@ -56,7 +56,7 @@ fn kept(paths: &Paths, round: Round, moved: &Nudge) {
 }
 
 fn weigh(paths: &Paths) {
-    crate::desktop::lowered();
+    Current.lowered();
     let mut weighing = brain::Weighing::default();
     let dictionary = std::env::current_exe()
         .ok()

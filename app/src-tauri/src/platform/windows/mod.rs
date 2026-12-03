@@ -4,6 +4,7 @@ mod autostart;
 mod command_reach;
 mod distros;
 mod global_shortcut;
+mod lifecycle;
 mod links;
 mod notices;
 mod pasting;
