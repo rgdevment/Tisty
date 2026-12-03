@@ -44,13 +44,13 @@ export const hookAgentKnown = (id: string): boolean =>
 
 /** Copilot's other homes the connections list shows, in this computer or a distro, each once. */
 export const copilotHomes = (
-  seen: readonly { readonly id: string; readonly also?: string | null }[],
+  seen: readonly { readonly id: string; readonly name: string }[],
 ): (readonly [string, string])[] => {
   const found = new Map<string, string>();
   for (const one of seen) {
     const id = one.id.slice(one.id.lastIndexOf(":") + 1);
     if (COPILOT_HOME.test(id) && !found.has(id))
-      found.set(id, `${COPILOT_NAME} · ${one.also ?? copilotFolder(id)}`);
+      found.set(id, one.name || `${COPILOT_NAME} · ${copilotFolder(id)}`);
   }
   return [...found];
 };
