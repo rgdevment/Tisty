@@ -144,9 +144,10 @@ The checks of a pull request from a fork wait for a maintainer to start them,
 after every push, so they show as waiting until then. A pull request that
 changes `.github/`, `scripts/`, `app/scripts/` or a `package.json` or
 `package-lock.json` also waits for a maintainer to read those files and label it
-`ci: read`, again after every push. The lines you change go through mutation
-testing, and a mutant that survives on one of them is reported in the Mutants
-check rather than refused.
+`ci: read`, again after every push. A maintainer can put the `mutants` label on
+a pull request to run mutation testing on the lines it changes, and a mutant
+that survives on one of them is reported in the Mutants check rather than
+refused. The whole code goes through it every Sunday.
 
 Building an **installer** needs nothing more than `npm run tauri build`: the
 updater's signature is made later, in the release pipeline, over what ships.
