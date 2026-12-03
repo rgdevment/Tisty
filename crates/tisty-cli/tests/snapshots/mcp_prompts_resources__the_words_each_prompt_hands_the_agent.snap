@@ -13,8 +13,8 @@ What the person asks with «plan this», «let's start on…», and any work of 
 1. Ask `workspace_search` whether a task already covers the work, the archive included: an open one takes the new steps with `task_edit_steps` (`action: "add"`) instead of a second task, and a closed one is read for how it went and named in the new one by its title and the day it closed.
 2. Otherwise `task_create` one task with `for` — `"agent"` for what you do and check, `"person"` for what only they can — its steps in order, each one you can check, parts only for pieces finished on their own, in the list it belongs in (`workspace_catch_up` names them; ask the person when none fits), a date only if they gave one, and `source` when the work came from somewhere stable.
 3. Name in its description each document the work reads or will change, by its exact title in quotes, or by its id when two share the title: Tisty links it, and the next agent reads that document's card rather than searching.
-4. When the first step is done, leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. Its first line says where it stands and what comes next, as `topic: "handoff"` lays out.
-5. Tell the person its title, its list and its steps, naming tasks and documents by title, linked, never by id. Work it as `workspace_guide` (`kind: "rules"`, `topic: "tasks"`) says, and when you stop, as `topic: "handoff"` says.
+4. When the first step is done, leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. Its first line says where it stands and what comes next, as `topic: "tisty-handoff"` lays out.
+5. Tell the person its title, its list and its steps, naming tasks and documents by title, linked, never by id. Work it as `workspace_guide` (`kind: "rules"`, `topic: "tasks"`) says, and when you stop, as `topic: "tisty-handoff"` says.
 
 ## plan_task
 
@@ -27,8 +27,8 @@ What the person asks with «plan this», «let's start on…», and any work of 
 1. Ask `workspace_search` whether a task already covers the work, the archive included: an open one takes the new steps with `task_edit_steps` (`action: "add"`) instead of a second task, and a closed one is read for how it went and named in the new one by its title and the day it closed.
 2. Otherwise `task_create` one task with `for` — `"agent"` for what you do and check, `"person"` for what only they can — its steps in order, each one you can check, parts only for pieces finished on their own, in the list it belongs in (`workspace_catch_up` names them; ask the person when none fits), a date only if they gave one, and `source` when the work came from somewhere stable.
 3. Name in its description each document the work reads or will change, by its exact title in quotes, or by its id when two share the title: Tisty links it, and the next agent reads that document's card rather than searching.
-4. When the first step is done, leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. Its first line says where it stands and what comes next, as `topic: "handoff"` lays out.
-5. Tell the person its title, its list and its steps, naming tasks and documents by title, linked, never by id. Work it as `workspace_guide` (`kind: "rules"`, `topic: "tasks"`) says, and when you stop, as `topic: "handoff"` says.
+4. When the first step is done, leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. Its first line says where it stands and what comes next, as `topic: "tisty-handoff"` lays out.
+5. Tell the person its title, its list and its steps, naming tasks and documents by title, linked, never by id. Work it as `workspace_guide` (`kind: "rules"`, `topic: "tasks"`) says, and when you stop, as `topic: "tisty-handoff"` says.
 
 ## solved_before «the passport»
 

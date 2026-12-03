@@ -51,11 +51,11 @@ quotes, or by its id when two share the title: Tisty links it, and the next agen
 document's card rather than searching.
 4. When the first step is done, leave it ",
     left_whole!(),
-    " Its first line says where it stands and what comes next, as `topic: \"handoff\"` lays out.
+    " Its first line says where it stands and what comes next, as `topic: \"tisty-handoff\"` lays out.
 5. Tell the person its title, its list and its steps, naming tasks and documents by title, \
 linked, never \
 by id. Work it as `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks\"`) says, and when you \
-stop, as `topic: \"handoff\"` says."
+stop, as `topic: \"tisty-handoff\"` says."
 );
 
 pub(super) const TIDY: &str = "\

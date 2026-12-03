@@ -124,8 +124,8 @@ fn workspace_tools() -> Vec<Value> {
             "description": "Load Tisty reference guides progressively. Omit `topic` to fetch the index first, then request only the specific topic needed.",
             "inputSchema": shaped(json!({
                 "properties": {
-                    "kind": { "type": "string", "enum": ["rules", "markdown", "help"], "description": "Guide family: workflow rules, Markdown extensions, or app help" },
-                    "topic": { "type": "string", "description": "Topic or \"all\"; omit for index. Rules: tasks|documents|tidying|ideas; recipes: plan|catch-up|handoff|tidy" },
+                    "kind": { "type": "string", "enum": ["rules", "markdown", "help"], "description": "Workflow rules, Markdown extensions, or app help" },
+                    "topic": { "type": "string", "description": "Topic or \"all\". Rules: tasks|documents|tidying|ideas; recipes: plan|catch-up|handoff|tidy; skills: tisty-* (see index)" },
                     "lang": { "type": "string", "enum": ["en", "es"], "description": "Language for `markdown` and `help` (default \"en\")" }
                 },
                 "required": ["kind"]

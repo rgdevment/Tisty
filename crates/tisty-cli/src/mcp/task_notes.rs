@@ -146,8 +146,9 @@ fn folding(
         return Err(Refused::Tool(format!(
             "a digest is the state, the decisions, what was ruled out and the references, in at \
              most {DIGEST_AT_MOST} characters, and this one has {length}. Nothing was written. \
-             Fold only what still matters; a long analysis worth keeping goes in a document of \
-             its own."
+             Fold only what still matters; a long analysis goes in the document of the task's \
+             parent: one document per parent task, and a page of it for a part only when a \
+             complex audit needs one."
         )));
     }
     let Some(file) = page else {

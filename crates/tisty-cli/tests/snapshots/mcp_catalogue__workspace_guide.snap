@@ -14,7 +14,7 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "kind": {
-        "description": "Guide family: workflow rules, Markdown extensions, or app help",
+        "description": "Workflow rules, Markdown extensions, or app help",
         "enum": [
           "rules",
           "markdown",
@@ -31,7 +31,7 @@ expression: tool
         "type": "string"
       },
       "topic": {
-        "description": "Topic or \"all\"; omit for index. Rules: tasks|documents|tidying|ideas; recipes: plan|catch-up|handoff|tidy",
+        "description": "Topic or \"all\". Rules: tasks|documents|tidying|ideas; recipes: plan|catch-up|handoff|tidy; skills: tisty-* (see index)",
         "type": "string"
       }
     },
