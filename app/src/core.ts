@@ -258,6 +258,7 @@ export interface View {
   inbox?: boolean;
   list?: string;
   lists?: string[];
+  wholes?: string[];
   tags?: string[];
   tagged?: boolean;
   hidden?: boolean;
