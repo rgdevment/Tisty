@@ -211,92 +211,27 @@ fn newest_is(
     })
 }
 
-fn kept_prints(one: &Machine) -> Vec<String> {
-    tisty_core::history::versions(&one.data, ID_BOTH)
-        .into_iter()
-        .map(|one| one.print)
-        .collect()
-}
+type Says = fn(&str, &str) -> Option<super::papers::Answers>;
 
+// This side never went up, and the log keeps only each machine's last print: it cannot say the other saw it.
 #[test]
-fn two_versions_that_cannot_be_joined_go_to_the_newer_one_the_log_names_as_theirs() {
-    let (one, _shared, done) =
-        at_odds_under(&[], |mine, theirs| newest_is(theirs, Some(mine), &[]));
+fn two_versions_that_cannot_be_joined_are_put_to_the_person_whichever_the_log_names_newer() {
+    let cases: [(&str, Says); 4] = [
+        ("theirs newer", |mine, theirs| newest_is(theirs, Some(mine), &[])),
+        ("ours newer", |mine, theirs| newest_is(mine, Some(mine), &[theirs])),
+        ("no log", |_, _| None),
+        ("a third print", |mine, theirs| {
+            newest_is("una-tercera", Some(mine), &[theirs])
+        }),
+    ];
+    for (why, says) in cases {
+        let (one, shared, done) = at_odds_under(&[], says);
 
-    assert_eq!(body(&one.data, ID_BOTH), THEIRS_BOTH);
-    assert!(done.undecided.is_empty(), "it asked about a settled one");
-    assert_eq!(done.arrived, vec![ID_BOTH.to_string()]);
-    assert_eq!(done.brought, 1);
-    assert!(
-        kept_prints(&one).contains(&tisty_core::docs::print_of_text(MINE_BOTH)),
-        "the version that lost was not kept, even within the quiet half hour"
-    );
-}
-
-#[test]
-fn ours_known_only_among_the_others_still_lets_the_newer_theirs_decide() {
-    let (one, _shared, done) =
-        at_odds_under(&[], |mine, theirs| newest_is(theirs, None, &[mine]));
-
-    assert_eq!(body(&one.data, ID_BOTH), THEIRS_BOTH);
-    assert!(done.undecided.is_empty());
-    assert_eq!(done.arrived, vec![ID_BOTH.to_string()]);
-    assert!(kept_prints(&one).contains(&tisty_core::docs::print_of_text(MINE_BOTH)));
-}
-
-#[test]
-fn two_versions_that_cannot_be_joined_stay_ours_when_the_log_names_ours_the_newer() {
-    let (one, shared, done) =
-        at_odds_under(&[], |mine, theirs| newest_is(mine, None, &[theirs]));
-
-    assert_eq!(body(&one.data, ID_BOTH), MINE_BOTH);
-    assert!(done.undecided.is_empty());
-    assert!(done.arrived.is_empty());
-    assert!(
-        kept_prints(&one).contains(&tisty_core::docs::print_of_text(THEIRS_BOTH)),
-        "theirs, which lost, was not kept"
-    );
-    assert_eq!(
-        tisty_core::docs::read_carried(&one.data, ID_BOTH).as_deref(),
-        Some(THEIRS_BOTH),
-        "their side is not the base this one grew from"
-    );
-
-    let next = carry_papers(&one.data, shared.path(), &[ID_BOTH.to_string()]).unwrap();
-
-    assert!(next.undecided.is_empty());
-    assert_eq!(next.sent, 1, "ours was not sent on the next round");
-    assert_eq!(body(shared.path(), ID_BOTH), MINE_BOTH);
-}
-
-#[test]
-fn without_a_log_two_versions_that_cannot_be_joined_are_still_put_to_the_person() {
-    let (one, _shared, done) = at_odds_under(&[], |_, _| None);
-
-    assert_eq!(done.undecided.len(), 1);
-    assert_eq!(body(&one.data, ID_BOTH), MINE_BOTH);
-    assert!(done.arrived.is_empty());
-}
-
-#[test]
-fn a_log_missing_one_of_the_two_prints_leaves_the_question_to_the_person() {
-    let (one, _shared, done) = at_odds_under(&[], |_, theirs| newest_is(theirs, None, &[]));
-    assert_eq!(done.undecided.len(), 1, "ours unknown to the log");
-    assert_eq!(body(&one.data, ID_BOTH), MINE_BOTH);
-
-    let (one, _shared, done) = at_odds_under(&[], |mine, _| newest_is(mine, None, &[]));
-    assert_eq!(done.undecided.len(), 1, "theirs unknown to the log");
-    assert_eq!(body(&one.data, ID_BOTH), MINE_BOTH);
-}
-
-#[test]
-fn a_log_whose_newest_is_a_third_print_leaves_the_question_to_the_person() {
-    let (one, _shared, done) = at_odds_under(&[], |mine, theirs| {
-        newest_is("una-tercera", Some(mine), &[theirs])
-    });
-
-    assert_eq!(done.undecided.len(), 1);
-    assert_eq!(body(&one.data, ID_BOTH), MINE_BOTH);
+        assert_eq!(done.undecided.len(), 1, "{why}");
+        assert!(done.arrived.is_empty(), "{why}");
+        assert_eq!(body(&one.data, ID_BOTH), MINE_BOTH, "{why}");
+        assert_eq!(body(shared.path(), ID_BOTH), THEIRS_BOTH, "{why}");
+    }
 }
 
 #[test]

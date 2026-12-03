@@ -162,15 +162,8 @@ pub(crate) fn carry_papers_leaning_on(
                 },
                 _ => Answer::Yes,
             };
-            let landing = landing(
-                &mut awaited,
-                id,
-                how,
-                answer,
-                shut.contains(id),
-                now,
-                flowing,
-            );
+            let locked = shut.contains(id);
+            let landing = landing(&mut awaited, id, how, answer, locked, now, flowing);
             let how = match how {
                 Move::Bring | Move::TheyDecide if !taking => continue,
                 // Only a body nobody here touched waits: one edited on both sides is put to the person as ever.
@@ -306,29 +299,32 @@ pub(crate) fn carry_papers_leaning_on(
                     said.keep(id, checked);
                 }
                 Move::TheyDecide => {
-                    let held = docs_lock(&here, id);
+                    let _held = docs_lock(&here, id);
                     let checked = yours.as_deref().unwrap_or_default();
                     let Some(bytes) = taken(&mut prints, &theirs, checked, id, &mut done) else {
                         continue;
                     };
                     let text = String::from_utf8(bytes).ok();
-                    they_decide(
-                        Losing {
-                            data,
-                            id,
-                            mine: &mine,
-                            theirs: &theirs,
-                            ours: ours.as_deref(),
-                            checked,
-                            text: text.as_deref(),
-                            says: printed.and_then(|told| told.get(id)),
-                            answer,
-                            held: held.is_some(),
-                        },
-                        reaches,
-                        &mut said,
-                        &mut done,
-                    )?;
+                    let whole = joined(data, id, &mine, text.as_deref(), said.of(id), reaches);
+                    match whole {
+                        Some(whole) => {
+                            // Nobody wrote the joined body and no line of the log answers for it yet.
+                            let by = tisty_core::history::Writer::unanswered(data);
+                            set_aside(&by, id, &mine, whole.as_bytes(), answer);
+                            write(&mine, whole.as_bytes())?;
+                            done.brought += 1;
+                            done.joined.push(id.clone());
+                            done.arrived.push(id.clone());
+                            settled_text(data, id, text.as_deref());
+                            said.keep(id, checked);
+                        }
+                        // This side never went up and the log cannot say the other saw it: no side writes over the other.
+                        None => done.undecided.push(Undecided {
+                            id: id.clone(),
+                            theirs: yours.unwrap_or_default(),
+                            mine: ours,
+                        }),
+                    }
                 }
             }
         }
@@ -505,141 +501,6 @@ enum Answer {
     Doubtful,
     Waits,
     No,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Newest {
-    Mine,
-    Theirs,
-}
-
-// Only a log that holds both prints and names one of them as its newest decides; any other doubt is the person's.
-fn newest_of(says: Option<&Answers>, ours: Option<&str>, theirs: &str) -> Option<Newest> {
-    let says = says?;
-    let ours = ours.filter(|ours| *ours != theirs)?;
-    let newest = says.newest.as_deref()?;
-    let knows = |print: &str| says.own.as_deref() == Some(print) || says.others.contains(print);
-    if newest == theirs && knows(ours) {
-        return Some(Newest::Theirs);
-    }
-    if newest == ours && knows(theirs) {
-        return Some(Newest::Mine);
-    }
-    None
-}
-
-struct Losing<'a> {
-    data: &'a Path,
-    id: &'a str,
-    mine: &'a Path,
-    theirs: &'a Path,
-    ours: Option<&'a str>,
-    checked: &'a str,
-    text: Option<&'a str>,
-    says: Option<&'a Answers>,
-    answer: Answer,
-    held: bool,
-}
-
-// Both sides wrote it: a join that holds is written, and one that fails falls to the newer version in the log.
-fn they_decide(
-    at: Losing,
-    reaches: &dyn Fn(&str) -> bool,
-    said: &mut tisty_core::docs::Carried,
-    done: &mut Moved,
-) -> Result<(), Trouble> {
-    let stood = said.of(at.id).map(str::to_string);
-    let Some(whole) = joined(at.data, at.id, at.mine, at.text, stood.as_deref(), reaches) else {
-        return unjoined(at, said, done);
-    };
-    // Nobody wrote the joined body and no line of the log answers for it yet.
-    let by = tisty_core::history::Writer::unanswered(at.data);
-    set_aside(&by, at.id, at.mine, whole.as_bytes(), at.answer);
-    write(at.mine, whole.as_bytes())?;
-    done.brought += 1;
-    done.joined.push(at.id.to_string());
-    done.arrived.push(at.id.to_string());
-    settled_text(at.data, at.id, at.text);
-    said.keep(at.id, at.checked);
-    Ok(())
-}
-
-// The newer version in the log stays the body and the other is kept in the history; only the next round touches what moved.
-fn unjoined(
-    at: Losing,
-    said: &mut tisty_core::docs::Carried,
-    done: &mut Moved,
-) -> Result<(), Trouble> {
-    let Losing {
-        data,
-        id,
-        mine,
-        theirs,
-        ours,
-        checked,
-        text,
-        says,
-        answer,
-        held,
-    } = at;
-    let Some(newest) = newest_of(says, ours, checked) else {
-        done.undecided.push(Undecided {
-            id: id.to_string(),
-            theirs: checked.to_string(),
-            mine: ours.map(str::to_string),
-        });
-        return Ok(());
-    };
-    let wait = |done: &mut Moved| done.coming.push(id.to_string());
-    if !held || !untouched(mine, ours, id) {
-        wait(done);
-        return Ok(());
-    }
-    let Some(arrived) = text.map(str::as_bytes) else {
-        wait(done);
-        return Ok(());
-    };
-    match newest {
-        Newest::Theirs => {
-            let Ok(Some(was)) = tisty_core::docs::whole_of(mine) else {
-                wait(done);
-                return Ok(());
-            };
-            if crate::keep_losing(data, id, theirs, &was).is_err() {
-                wait(done);
-                return Ok(());
-            }
-            let by = arriving(data, says, checked);
-            set_aside(&by, id, mine, arrived, answer);
-            write(mine, arrived)?;
-            done.brought += 1;
-            done.arrived.push(id.to_string());
-        }
-        Newest::Mine => {
-            if crate::keep_losing(data, id, mine, arrived).is_err() {
-                wait(done);
-                return Ok(());
-            }
-        }
-    }
-    witness::note(
-        channel::SYNC,
-        "two versions could not be joined, so the newer one in the log was kept and the other went to the history",
-        &[
-            ("at", Fact::Id(id.to_string())),
-            (
-                "kept",
-                Fact::Word(match newest {
-                    Newest::Mine => "mine",
-                    Newest::Theirs => "theirs",
-                }),
-            ),
-        ],
-    );
-    // Kept as the base both sides share: a side that stays is sent by the next round as any change.
-    settled_text(data, id, text);
-    said.keep(id, checked);
-    Ok(())
 }
 
 // A body the log answers for is written by whoever the log says, at the hour it says.
