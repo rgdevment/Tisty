@@ -52,7 +52,7 @@ A document's [earlier versions](Documents#earlier-versions) do not travel: each 
 While Tisty is running, even closed to the tray, what an agent writes in Tisty syncs within a few seconds. It does not wait for the next round.
 
 - When Tisty is not running, nothing travels.
-- Before you leave a computer mid-task, press **Hand over** on the **Pick up here** card in **Today**. It syncs at once and tells you when it is done. More in [Switching agents mid-task](Agents-and-MCP#switching-agents-mid-task).
+- Before you leave a computer mid-task, press **Get it ready for another computer** in **Pick up**, the hourglass in the sidebar's row of views. It syncs at once and tells you when it is done. More in [Switching agents mid-task](Agents-and-MCP#switching-agents-mid-task).
 - Code you did not commit and push stays on that computer.
 
 ## Large attachments

@@ -185,32 +185,26 @@ describe("the notice after setting a task aside", () => {
   });
 });
 
-describe("the pick up card on the tasks board", () => {
-  it("shows on the today slice", async () => {
+describe("the pick up view", () => {
+  it("is not drawn on the tasks board any more", async () => {
     relayRows = [relayed];
-    render(<App />);
-    await screen.findByText("buy bread");
-
-    expect(await screen.findByRole("heading", { name: "Pick up here" })).toBeTruthy();
-  });
-
-  it("stays away on another slice", async () => {
-    relayRows = [relayed];
-    localStorage.setItem("tisty.slice", "all");
     render(<App />);
     await screen.findByText("buy bread");
     await new Promise((ready) => setTimeout(ready, 20));
 
+    expect(screen.queryByRole("heading", { name: "Pick up" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Pick up here" })).toBeNull();
   });
 
-  it("shows when the board has no slice, as after leaving a tag", async () => {
+  it("opens from the views nav, with the number waiting on its button", async () => {
     relayRows = [relayed];
     render(<App />);
     await screen.findByText("buy bread");
-    await userEvent.click(await screen.findByRole("button", { name: "Tags" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Back" }));
 
-    expect(await screen.findByRole("heading", { name: "Pick up here" })).toBeTruthy();
+    await userEvent.click(await screen.findByRole("button", { name: "Pick up · 1" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Pick up" })).toBeTruthy();
+    expect(await screen.findByText("1 task · ", { exact: false })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Pick up" })).toBeTruthy();
   });
 });

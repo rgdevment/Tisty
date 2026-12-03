@@ -235,9 +235,9 @@ Al final de la sesión, `workspace_search` con `part_of` ya muestra «Webhook de
 - **Nada se cierra sin ti.** Cuando el agente dice que una tarea está hecha, espera en **Por confirmar**.
 - **Dos secciones en cada lista.** **Te toca** junta lo tuyo, con su casilla de siempre. **Lo hace el agente** junta lo suyo: ahí solo confirmas o lo dejas pendiente, y la fila muestra las primeras líneas de su prueba, con la rama o el PR, así que no hace falta abrirla. Con dos o más ya hechas aparece **Confirmar las N hechas**.
 - **Tu parte enlazada.** Tu tarea compañera dice **espera a «…»** mientras el agente trabaja, y **tu parte de «…»** cuando ya terminó.
-- **Continúa aquí, en Hoy.** Las últimas tareas abiertas en que escribió un agente, en cualquiera de tus equipos, salen arriba de **Hoy**, hasta tres. Cada una dice quién escribió, dónde, cuánto avanzó y su siguiente paso.
+- **Retomar, en la fila de vistas de la barra lateral.** Todas las tareas abiertas en que un agente escribió último, en cualquiera de tus equipos, salen en su propia vista, con un número que se apaga al abrirla. Cada una dice quién escribió, dónde, cuánto avanzó y su siguiente paso.
   - **Copiar para otro agente** copia dónde quedó esa tarea, para pegarla en cualquier agente, aunque no tenga Tisty.
-  - **Pasar el relevo** sincroniza al momento, para que otro equipo las vea, y te recuerda revisar git. Tisty nunca lo ejecuta.
+  - **Dejar listo para otro equipo** sincroniza al momento, para que otro equipo las vea, y te recuerda revisar git. Tisty nunca lo ejecuta.
   - En un equipo sin agente conectado, **Conectar y continuar** te lleva a Configuración › Agentes.
 
 ## Paso desde las 36 herramientas anteriores

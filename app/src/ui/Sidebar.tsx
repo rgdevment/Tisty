@@ -15,6 +15,7 @@ import Knocking, { KnockDot } from "./Knocking";
 import type { Choice } from "./Menu";
 import Mode from "./Mode";
 import MoveNotice from "./MoveNotice";
+import { useRelayWaiting } from "./pickingUp";
 import RailNotices from "./RailNotices";
 import SettingsNav, { type Finding } from "./SettingsNav";
 import SideBrainsty from "./SideBrainsty";
@@ -119,6 +120,7 @@ export default function Sidebar({
   };
   useFoldKey(!keeping);
   const find = useCallback(() => findNow(folded), [folded]);
+  const pickup = useRelayWaiting(chosen.named === "pickup");
   useFindKey(!keeping, find);
 
   return (
@@ -149,6 +151,7 @@ export default function Sidebar({
           onChoose={onChoose}
           onReveal={reveal}
           onBrainsty={onBrainsty}
+          pickup={pickup}
         />
       ) : (
         <>
@@ -164,6 +167,7 @@ export default function Sidebar({
             onListMenu={onListMenu}
             query={query}
             onSearch={onSearch ?? (() => onChoose({ named: "search" }))}
+            pickup={pickup}
           />
           {onBrainsty && <SideBrainsty on={chosen.named === "brainsty"} onOpen={onBrainsty} />}
           <SideLibrary

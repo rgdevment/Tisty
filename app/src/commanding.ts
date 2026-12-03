@@ -62,6 +62,7 @@ export function actions(a: Acting): Pickable[] {
       go("tags", t("tags"), () => a.choose({ named: "tags" })),
       go("archive", t("archive"), () => a.choose({ named: "archive" })),
       go("weekly", t("weekly"), () => a.choose({ named: "weekly" })),
+      go("pickup", t("pickup"), () => a.choose({ named: "pickup" })),
       go("library", t("library"), a.library),
       ...(board
         ? [go("brainstorm", t("brainstorm"), () => a.choose({ named: "docs", doc: board }))]

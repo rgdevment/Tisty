@@ -34,10 +34,12 @@ describe("the words of the continue card", () => {
   });
 
   it("reaches the app's dictionary in both languages", () => {
-    expect(t("relayTitle")).toBe("Pick up here");
+    expect(t("pickup")).toBe("Pick up");
+    expect(t("relayHand")).toBe("Get it ready for another computer");
     expect(fill("relayOn", "Studio")).toBe("on Studio");
     adopt("es");
-    expect(t("relayTitle")).toBe("Continúa aquí");
+    expect(t("pickup")).toBe("Retomar");
+    expect(t("relayHand")).toBe("Dejar listo para otro equipo");
     expect(fill("relayOn", "Studio")).toBe("en Studio");
   });
 });

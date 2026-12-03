@@ -19,6 +19,7 @@ const VIEWS: { key: Named; icon: string }[] = [
   { key: "tags", icon: "tag" },
   { key: "archive", icon: "archive" },
   { key: "weekly", icon: "review" },
+  { key: "pickup", icon: "history" },
 ];
 
 const viewTab = (on: boolean) =>
@@ -38,6 +39,8 @@ interface Props {
   onChoose: (chosen: Chosen) => void;
   query: string;
   onSearch: (query: string) => void;
+  /// Pick up rows that came after its last look.
+  pickup?: number;
 }
 
 export default function SideTasks({
@@ -52,6 +55,7 @@ export default function SideTasks({
   onChoose,
   query,
   onSearch,
+  pickup = 0,
 }: Props) {
   const wide = leaning === "tasks";
   const plain = !chosen.list && !chosen.tags?.length;
@@ -84,7 +88,18 @@ export default function SideTasks({
             {capped(counts.tasks)}
           </span>
         ) : null}
-        <span className={counts.tasks ? "" : "ml-auto"}>
+        <button
+          type="button"
+          onClick={() => void sow().catch(() => {})}
+          aria-label={t("captureNew")}
+          title={t("captureNew")}
+          className={`grid size-6 shrink-0 place-items-center rounded-md text-accent transition-colors duration-150 hover:bg-hover ${
+            counts.tasks ? "" : "ml-auto"
+          }`}
+        >
+          <Glyph name="plus" className="h-[14px] w-[14px]" />
+        </button>
+        <span className="shrink-0">
           <Leaning
             toward={wide ? "docs" : "tasks"}
             label={t(wide ? "shrinkTasks" : "growTasks")}
@@ -119,12 +134,9 @@ export default function SideTasks({
           <Glyph name="inbox" />
         </button>
         {VIEWS.map(({ key, icon }) => {
+          const many = key === "pickup" ? pickup : counts[key];
           const said =
-            key === "lists"
-              ? `${t(key)} · ${lists.length}`
-              : counts[key]
-                ? `${t(key)} · ${counts[key]}`
-                : t(key);
+            key === "lists" ? `${t(key)} · ${lists.length}` : many ? `${t(key)} · ${many}` : t(key);
           return (
             <button
               key={key}
@@ -133,21 +145,20 @@ export default function SideTasks({
               aria-label={said}
               aria-current={on(key) ? "page" : undefined}
               title={said}
-              className={viewTab(on(key))}
+              className={`relative ${viewTab(on(key))}`}
             >
               <Glyph name={icon} />
+              {key === "pickup" && pickup ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0.5 right-1 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-accent px-1 text-[9px] leading-none font-semibold text-bg"
+                >
+                  {capped(pickup)}
+                </span>
+              ) : null}
             </button>
           );
         })}
-        <button
-          type="button"
-          onClick={() => void sow().catch(() => {})}
-          aria-label={t("captureNew")}
-          title={t("captureNew")}
-          className="grid h-7 place-items-center rounded-md text-accent transition-colors duration-150 hover:bg-sheet"
-        >
-          <Glyph name="plus" />
-        </button>
       </nav>
       {wide && (
         <Wide

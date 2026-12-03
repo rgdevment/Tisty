@@ -296,10 +296,10 @@ Quién es dueño de qué queda claro. Lo que anota tu agente es suyo para manten
 
 ## Cambiar de agente a mitad de la tarea
 
-Cuando un agente se queda sin plan a medio camino, o te pasas a otra cuenta u otro equipo, **Hoy** muestra la tarjeta **Continúa aquí**. Tiene hasta tres tareas abiertas: las últimas en que escribieron tus agentes, en cualquiera de tus equipos. Cada una dice quién escribió, dónde, cuánto avanzó y cuál es su siguiente paso. Son las mismas tareas que los hooks le entregan a un agente al empezar una sesión.
+Cuando un agente se queda sin plan a medio camino, o te pasas a otra cuenta u otro equipo, abre **Retomar**, el reloj de arena en la fila de vistas de la barra lateral. Su número cuenta las tareas nuevas y se apaga al abrir la vista. Trae todas las tareas abiertas en que un agente escribió último, en cualquiera de tus equipos, la más nueva primero. Cada una dice quién escribió, dónde, cuánto avanzó y cuál es su siguiente paso. Al hacer clic en una, se abre su ficha.
 
 - **Copiar para otro agente** deja en tu portapapeles dónde quedó esa tarea: su estado, los pasos que faltan y su última nota, con un enlace a la tarea. Es texto plano que se entiende solo, así que puedes pegarlo en cualquier agente, aunque no tenga Tisty ni sus hooks.
-- **Pasar el relevo** sincroniza al momento, para que tu otro equipo vea las tareas. También te muestra los comandos de git para correr antes de irte:
+- **Dejar listo para otro equipo** sincroniza al momento, para que tu otro equipo vea las tareas. También te muestra los comandos de git para correr antes de irte:
   - en la rama principal, solo `git status`;
   - en otra rama, un commit con el mensaje `wip: relay` y un push.
   - Tisty nunca ejecuta git por ti.

@@ -88,6 +88,7 @@ describe("accepts", () => {
     expect(accepts({ named: "archive" })).toBe(false);
     expect(accepts({ named: "search" })).toBe(false);
     expect(accepts({ named: "keeping" })).toBe(false);
+    expect(accepts({ named: "pickup" })).toBe(false);
   });
 
   it("allows tags only once one is picked, because the task inherits it", () => {

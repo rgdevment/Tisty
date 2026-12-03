@@ -129,10 +129,10 @@ With **Bring and sync** or **Sync**, sync stays on for this computer, and you ca
   - They leave only marks. Once seven days have passed, those are deleted when a session starts.
   - What they hand the agent, such as the titles of your open tasks, goes where that agent goes.
   - With **Relay between your computers** on, they also keep what **Relay between your computers**, below, says.
-- **Pick up here.** The card in **Today** shows the open tasks your agents wrote in last. It reads them on this computer and keeps nothing new.
+- **Pick up.** This view shows the open tasks your agents wrote in last. It reads them on this computer and keeps nothing new.
   - **Copy for another agent** puts on your clipboard the task's title, list, steps left, state and latest note; which agent wrote in it last, on which computer and when; and its address in Tisty. Secrets and tasks out of an agent's sight are masked. The rest are your words as written.
   - Tisty sends that copy nowhere: it goes where you paste it.
-  - **Hand over** syncs at once. It also shows the git commands that leave nothing behind on this computer, with each repository's folder and branch. Tisty never runs them.
+  - **Get it ready for another computer** syncs at once. It also shows the git commands that leave nothing behind on this computer, with each repository's folder and branch. Tisty never runs them.
   - With **Relay between your computers** on, each row also shows its branch, what is not committed or pushed, and whether the last turn was cut. The copied block carries that git line too.
   - While Tisty runs, even closed to the tray, what an agent writes in Tisty syncs within seconds.
 - **Relay between your computers.** It comes off on each computer. You turn it on in **Settings › Agents › Door**.
