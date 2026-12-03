@@ -31,11 +31,13 @@ export function useMarking({ chosen, act, say, setError, lookForAStar, cheer }: 
   }, [chosen]);
 
   const finished = (id: string, title: string, summary?: string) => {
-    say(fill("saidDone", title));
     const done = complete(id, undefined, summary);
     act(done);
     done
       .then((task) => {
+        // Called off at the question, the task is still open and nothing is said.
+        if (task.status === "open") return;
+        say(fill("saidDone", title));
         if (!task.part_of && !task.repeat) cheer?.(task);
       })
       .catch(() => {});
@@ -69,8 +71,10 @@ export function useMarking({ chosen, act, say, setError, lookForAStar, cheer }: 
     <Owed
       days={asking.days}
       onConfirm={(days) => {
-        say(fill("saidDone", asking.title));
-        act(complete(asking.id, days, asking.summary));
+        const title = asking.title;
+        const done = complete(asking.id, days, asking.summary);
+        act(done);
+        done.then((task) => task.status !== "open" && say(fill("saidDone", title))).catch(() => {});
         setAsking(null);
         lookForAStar();
       }}

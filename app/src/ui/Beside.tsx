@@ -117,6 +117,8 @@ interface Props {
   onTask?: (id: string) => void;
   /** Names the task the document goes with, or lets it go with `null`. */
   onMother?: (task: string | null) => void;
+  onBack?: () => void;
+  onAgree?: () => void;
 }
 
 const motherSaid = (task: WithTask): string => {
@@ -130,6 +132,8 @@ const motherPanel = (
   onSee: (id: string) => void,
   onPick: (at: HTMLElement) => void,
   onLetGo: () => void,
+  onBack?: () => void,
+  onAgree?: () => void,
 ): Panel | null => {
   if (!task && !names) return null;
   const changes = names && (!task || task.open || task.waits);
@@ -156,6 +160,11 @@ const motherPanel = (
       { key: "see", label: t("motherSee"), main: true, onPick: () => onSee(task.id) },
       ...naming,
       ...(changes ? [{ key: "letGo", label: t("motherLetGo"), onPick: onLetGo }] : []),
+      // Closed, the editor no longer writes the line away, so Tisty takes it out itself.
+      ...(onBack && !task.open ? [{ key: "back", label: t("backToLibrary"), onPick: onBack }] : []),
+      ...(onAgree && task.waits
+        ? [{ key: "agree", label: t("motherAgree"), onPick: onAgree }]
+        : []),
     ],
   };
 };
@@ -309,6 +318,8 @@ export default function Beside(props: Props) {
           .catch((problem) => latest.current.onError?.(problem));
       },
       () => latest.current.onMother?.(null),
+      props.onBack && (() => latest.current.onBack?.()),
+      props.onAgree && (() => latest.current.onAgree?.()),
     );
     return [
       titled,

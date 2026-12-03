@@ -192,7 +192,7 @@ export function useWindow() {
   const dropping = (id: string) => {
     const dropped = discard(id);
     act(dropped);
-    dropped.then(setCheered).catch(() => {});
+    dropped.then((one) => one.status !== "open" && setCheered(one)).catch(() => {});
   };
 
   return {

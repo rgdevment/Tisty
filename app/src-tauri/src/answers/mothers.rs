@@ -1,9 +1,10 @@
 use std::sync::Mutex;
 
-use tisty_core::State;
-use tisty_core::model::{Kept, Status, TaskId};
+use tisty_core::event::{DeviceId, Event, Said};
+use tisty_core::model::{DocId, Kept, Status, TaskId};
+use tisty_core::{Op, State};
 
-use tisty_core::task_docs::owner;
+use tisty_core::task_docs::{WITH_KEY, owner};
 
 use super::agents_homes::kept_of;
 use super::parts::task_id;
@@ -125,6 +126,140 @@ pub fn docs_with_task(
     let id = task_id(&id)?;
     let session = held(&session);
     Ok(going_with(&session.state, id))
+}
+
+/// A document that would leave the library with its task, as the closing would leave it.
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Leaving {
+    pub task: String,
+    pub file: String,
+    pub title: String,
+}
+
+/// Tried on a copy of the state, so a routine that comes back and a line that waits ask nothing.
+pub fn leaving(state: &State, ids: &[TaskId], drop: bool) -> Vec<Leaving> {
+    let mut all = Vec::new();
+    for &id in ids {
+        let before = state.going_with(id);
+        if before.is_empty() {
+            continue;
+        }
+        let staying: Vec<DocId> = before
+            .iter()
+            .filter(|kept| !state.gone_with_its_mother(kept))
+            .map(|kept| kept.id)
+            .collect();
+        let mut after = state.clone();
+        let ops = match drop {
+            true => vec![Op::TaskDrop { id }],
+            false => state.completing(id, jiff::ZonedDateTime::now()),
+        };
+        let at = jiff::Timestamp::now();
+        for op in ops {
+            after.apply(&Event::new(DeviceId("closing".into()), at, op));
+        }
+        for doc in staying {
+            let Some(kept) = after.docs.get(&doc) else {
+                continue;
+            };
+            if after.gone_with_its_mother(kept) {
+                all.push(Leaving {
+                    task: id.to_string(),
+                    file: kept.file.clone(),
+                    title: kept.title.clone().unwrap_or_else(|| kept.file.clone()),
+                });
+            }
+        }
+    }
+    all
+}
+
+/// Each document the person keeps in the library loses its line before the task closes; a
+/// refusal closes nothing.
+pub(crate) fn kept_back(
+    session: &mut Session,
+    id: TaskId,
+    staying: Option<Vec<String>>,
+) -> Answer<()> {
+    let Some(staying) = staying else {
+        return Ok(());
+    };
+    let going = going_with(&session.state, id);
+    if let Some(stray) = staying.iter().find(|file| !going.contains(file)) {
+        return Err(Refusal::about("notWithTask", stray.clone()));
+    }
+    for file in staying {
+        line_taken_out(session, file)?;
+    }
+    Ok(())
+}
+
+fn line_taken_out(session: &mut Session, file: String) -> Answer<()> {
+    let body = super::agents_homes::read(session, &file)?;
+    let body = tisty_markdown::front::without_field(&body, WITH_KEY);
+    let alone = tisty_core::docs::hold(&session.paths.docs())
+        .ok_or_else(|| super::papers::unwritten(tisty_core::Error::AlreadyRunning))?;
+    super::papers::written_open(session, alone, file, body, Some(true), None)?;
+    Ok(())
+}
+
+// A page or a translation goes back with the document that holds the line.
+fn holding_line<'a>(state: &'a State, kept: &'a Kept) -> &'a Kept {
+    let up = kept
+        .page_of
+        .and_then(|up| state.docs.get(&up))
+        .unwrap_or(kept);
+    anchor(state, up)
+}
+
+#[tauri::command(async)]
+pub fn docs_leaving(
+    session: tauri::State<'_, Mutex<Session>>,
+    ids: Vec<String>,
+    drop: bool,
+) -> Answer<Vec<Leaving>> {
+    let ids = ids
+        .iter()
+        .map(|id| task_id(id))
+        .collect::<Result<Vec<_>, _>>()?;
+    let session = held(&session);
+    Ok(leaving(&session.state, &ids, drop))
+}
+
+/// Written even when locked, and the lock kept: a locked document gone with its task has no other way back.
+#[tauri::command(async)]
+pub fn doc_back_to_library(session: tauri::State<'_, Mutex<Session>>, doc: String) -> Answer<()> {
+    let mut session = held(&session);
+    let kept = kept_of(&session, &doc).ok_or_else(|| Refusal::of("noSuchDoc"))?;
+    let target = holding_line(&session.state, kept);
+    if !session.state.gone_with_its_mother(target) && !session.state.waits_for_its_mother(target) {
+        return Err(Refusal::about("notWithTask", doc));
+    }
+    let file = target.file.clone();
+    line_taken_out(&mut session, file)
+}
+
+/// The person's word on a line that waits: the document goes with its closed task at once.
+#[tauri::command(async)]
+pub fn doc_with_task_agreed(session: tauri::State<'_, Mutex<Session>>, doc: String) -> Answer<()> {
+    let mut session = held(&session);
+    let kept = kept_of(&session, &doc).ok_or_else(|| Refusal::of("noSuchDoc"))?;
+    let target = holding_line(&session.state, kept);
+    if !session.state.waits_for_its_mother(target) {
+        return Err(Refusal::about("notWithTask", doc));
+    }
+    let id = target.id;
+    let d = Said {
+        title: target.title.clone().unwrap_or_default(),
+        bytes: target.bytes,
+        tags: Some(target.tags.clone()),
+        by: None,
+        ..Said::default()
+    }
+    .with_task_agreed();
+    session.commit(Op::DocSaid { id, d })?;
+    Ok(())
 }
 
 #[cfg(test)]

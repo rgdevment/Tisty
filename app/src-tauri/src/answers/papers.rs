@@ -1232,7 +1232,10 @@ pub(crate) fn saved(
         &mut now,
         &file,
         turn,
-        |session| written_holding(session, alone, id, body, anyway, since),
+        |session| {
+            writable(&session.state, &id)?;
+            written_open(session, alone, id, body, anyway, since)
+        },
         |_| true,
     )
 }
@@ -1267,10 +1270,12 @@ pub(crate) fn written_by_hand(
 ) -> Answer<Kept> {
     let alone = tisty_core::docs::hold(&session.paths.docs())
         .ok_or_else(|| unwritten(tisty_core::Error::AlreadyRunning))?;
-    written_holding(session, alone, id, body, anyway, since)
+    writable(&session.state, &id)?;
+    written_open(session, alone, id, body, anyway, since)
 }
 
-fn written_holding(
+/// Written past a lock or an archive: only for a line Tisty itself takes out of a document.
+pub(crate) fn written_open(
     session: &mut Session,
     alone: tisty_core::docs::Alone,
     id: String,
@@ -1278,7 +1283,6 @@ fn written_holding(
     anyway: Option<bool>,
     since: Option<String>,
 ) -> Answer<Kept> {
-    writable(&session.state, &id)?;
     super::agents_homes::read_here(session, &id)?;
     // Written anyway, the words came from what the page was opened on, not from what the disk holds now.
     let built_on = since.clone();

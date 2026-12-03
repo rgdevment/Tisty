@@ -1,9 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { writeHtml, writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { closed } from "./closing";
 import type { Dated } from "./deadlines";
 import { speakOf } from "./locales";
 import type { PieceShowing } from "./pieceWindow";
-import { type SaveTurn, settled } from "./saving";
+import type { SaveTurn } from "./saving";
 import type { Named } from "./sharing";
 import type { Spelled } from "./ui/pageMenu";
 import { invokedText } from "./unpacked";
@@ -348,10 +349,8 @@ export const stillOpen = (id: string): Promise<Task> => invoke("still_open", { i
 export const stepsSaid = (id: string, keep: boolean, steps: string[]): Promise<Task> =>
   invoke("steps_said", { id, steps, keep });
 // What this round wrote has to reach the page before closing reads it.
-export const complete = async (id: string, also?: string[], summary?: string): Promise<Task> => {
-  await settled();
-  return invoke("complete", { id, also, summary });
-};
+export const complete = (id: string, also?: string[], summary?: string): Promise<Task> =>
+  closed(id, false, (staying) => invoke("complete", { id, also, summary, staying }));
 export const owed = (id: string): Promise<string[]> => invoke("owed", { id });
 
 export interface Trace {
@@ -1163,10 +1162,8 @@ export const weighs = (reference: string): Promise<number> => invoke("weighs", {
 export const roomy = (): Promise<number> => invoke("roomy");
 export const reopen = (id: string): Promise<Task> => invoke("reopen", { id });
 // The last words typed on its page have to land before letting it go puts the page away.
-export const discard = async (id: string): Promise<Task> => {
-  await settled();
-  return invoke("discard", { id });
-};
+export const discard = (id: string): Promise<Task> =>
+  closed(id, true, (staying) => invoke("discard", { id, staying }));
 export const erase = (id: string): Promise<void> => invoke("erase", { id });
 
 export interface Doc {

@@ -15,6 +15,7 @@ import {
   rescanAgents,
   syncAgents,
 } from "./agentsSync";
+import { docBackToLibrary } from "./closing";
 import { asLink, asPlain } from "./copying";
 import {
   DEEPEST,
@@ -573,14 +574,15 @@ const everyChoice = (doc: Filed, h: Hands, place: Place): Choice[] => [
     {
       // Only the folder comes back for what it put away, and its own mark is what it recovers.
       key: "away",
-      icon: doc.archived ? "▢" : "▣",
-      label: doc.archived ? t("bringBack") : t("putAway"),
+      icon: doc.archived || doc.goneWithTask ? "▢" : "▣",
+      label: doc.goneWithTask ? t("backToLibrary") : doc.archived ? t("bringBack") : t("putAway"),
       onPick: () => {
+        if (doc.goneWithTask) return docBackToLibrary(doc.file).then(h.changed).catch(h.fail);
         if (doc.archived) return h.bringBack(doc);
         docAway(doc.id, true).then(h.changed).catch(h.fail);
       },
     },
-    awayWhy(doc, place),
+    doc.goneWithTask ? null : awayWhy(doc, place),
   ),
   unless(
     h,

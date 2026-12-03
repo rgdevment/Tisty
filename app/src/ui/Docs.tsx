@@ -16,6 +16,7 @@ import {
   WIDE_WINDOW,
 } from "../breadth";
 import type { Citing } from "../citing";
+import { docBackToLibrary, docWithTaskAgreed } from "../closing";
 import { asPlain } from "../copying";
 import {
   docAway,
@@ -1328,6 +1329,18 @@ export default function Docs({
           namesTask={!laidHere && known.find((one) => one.file === open.file)?.namesTask}
           onTask={seeTask}
           onMother={(task) => reshape((now) => withField(now, "with_task", task))}
+          onBack={() => {
+            const file = open.file;
+            docBackToLibrary(file)
+              .then(() => reread(file))
+              .then(() => onKept({ id: file, title: shownTitle }))
+              .catch(onError);
+          }}
+          onAgree={() => {
+            docWithTaskAgreed(open.file)
+              .then(() => onKept({ id: open.file, title: shownTitle }))
+              .catch(onError);
+          }}
           body={body}
           tags={known.find((one) => one.file === open.file)?.tags ?? NO_TAGS}
           kept={saved}

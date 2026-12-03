@@ -184,6 +184,7 @@ const REFUSALS: &[&str] = &[
     "folderAwayHolds",
     "folderIsAway",
     "goneWithTask",
+    "notWithTask",
     "notAParcel",
     "parcelNewer",
     "parcelLocked",

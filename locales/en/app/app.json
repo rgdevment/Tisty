@@ -3416,5 +3416,14 @@
   "motherHolds": "Already has «{{name}}»",
   "withTaskMark": "With its task «{{name}}»",
   "taskDocument": "Document",
-  "taskDocumentAway": "In the archive with this task"
+  "taskDocumentAway": "In the archive with this task",
+  "notWithTask": "This document is not going with that task",
+  "backToLibrary": "Back to the library",
+  "motherAgree": "Confirm",
+  "closingOne": "«{{name}}» goes with this task. Send it to the archive with it?",
+  "closingYes": "Yes, with the task",
+  "closingNo": "No, keep it in the library",
+  "closingMany": "These documents go with the tasks you are closing. The ticked ones go to the archive with them",
+  "closingTitle": "Its document",
+  "closingClose": "Close"
 }

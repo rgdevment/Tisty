@@ -3416,5 +3416,14 @@
   "motherHolds": "Ya tiene «{{name}}»",
   "withTaskMark": "Con su tarea «{{name}}»",
   "taskDocument": "Documento",
-  "taskDocumentAway": "En el archivo con esta tarea"
+  "taskDocumentAway": "En el archivo con esta tarea",
+  "notWithTask": "Este documento no va con esa tarea",
+  "backToLibrary": "Devolver a la biblioteca",
+  "motherAgree": "Confirmar",
+  "closingOne": "«{{name}}» va con esta tarea. ¿Lo mandas al archivo con ella?",
+  "closingYes": "Sí, con la tarea",
+  "closingNo": "No, que siga en la biblioteca",
+  "closingMany": "Estos documentos van con las tareas que cierras. Los marcados se van al archivo con ellas",
+  "closingTitle": "Su documento",
+  "closingClose": "Cerrar"
 }
