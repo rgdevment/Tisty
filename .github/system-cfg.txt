@@ -69,7 +69,6 @@
 5 app/src-tauri/src/lib.rs
 4 app/src-tauri/src/linking.rs
 5 app/src-tauri/src/pathing.rs
-4 app/src-tauri/src/pdf.rs
 3 app/src-tauri/src/platform/mod.rs
 1 app/src-tauri/src/quick_keys.rs
 2 app/src-tauri/src/reaching.rs
