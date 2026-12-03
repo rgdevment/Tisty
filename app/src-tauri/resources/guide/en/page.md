@@ -1,18 +1,29 @@
 # Rina
 
-This sheet is a page of the guide. It is not here to tell you anything about Tisty: it is here so you can see from the inside what the section before it described.
+This sheet is a page of the guide.
+It doesn't explain anything about Tisty. It's here so you can see from the inside what the section before it told you.
 
 ![Rina sitting on her chair, looking at the camera](rina.jpg)
 
-Notice three things you can only see from within one.
+Look at three things. You can only see them from inside a page.
 
-At the top you have which document this page belongs to and where it sits in it, with arrows to its sibling pages. It is a document like any other — the same file on disk, the same output when exported — and the only thing that sets it apart is that line: it says whose it is.
+**1. The line at the top**
+It says which document this page belongs to and where it sits in it.
+Its arrows take you to its sibling pages.
+Apart from that line, it's a document like any other: the same file on disk, the same result when you export it.
+That line is the only difference: it says whose page it is.
 
-In the guide's text, this sheet is not stuck at the end. It is named exactly where naming it made sense, and that is where it goes. Move that block somewhere else and the page moves with it: in the tree, when printing and when exporting.
+**2. Its place in the text**
+This sheet isn't stuck at the end of the guide.
+It's named right where it made sense to name it, and that's where it goes.
+Move that block somewhere else and the page moves with it: in the tree, when you print and when you export.
 
-And the photograph above travels with the document. It is not a link to a folder on your disk that breaks the day you move the file: the picture is kept inside Tisty, and it comes out with the page when you export it.
+**3. The photo**
+The photo above travels with the document.
+It isn't a link to a folder on your disk that breaks the day you move the file.
+The picture is kept inside Tisty, and it goes out with the page when you export it.
 
 > [!TIP]
-> Try deleting the line that names this page in the guide. The page does not disappear: it loses its place in the text and drops to the **Pages** row, under the guide's sheet, where **Put it in the text** brings it back.
+> Try deleting the line that names this page in the guide. The page doesn't disappear: it loses its place in the text and drops to the **Pages** row, under the guide's sheet. **Put it in the text** brings it back.
 
 A year of minutes, a book by chapters, a dog's life told year by year: each chapter can be a page like this one.

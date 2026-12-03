@@ -1,8 +1,12 @@
 # When what you write down is code
 
-This is a page of the guide, and it is for what pages do best: keeping the fix you found at eleven at night and will not remember six months from now.
+This is a page of the guide.
+It's for what pages do best: keeping the fix you found at eleven at night.
+Six months from now you won't remember it.
 
-A code block is coloured by its language, and `title=` gives it the file's name. Type `/` and pick **Code block**.
+A code block takes the colours of its language.
+`title=` gives it the file's name.
+To add one, type `/` and pick **Code block**.
 
 ```rust title="src/walk.rs"
 fn time_to_take_her_out(hour: u8, been_out: bool) -> bool {
@@ -14,7 +18,8 @@ fn time_to_take_her_out(hour: u8, been_out: bool) -> bool {
 }
 ```
 
-That is Rust, which is what Tisty is made of. And this is the same thing told as a flow, which sometimes lands faster:
+That's Rust, the language Tisty is made in.
+Here is the same thing told as a flow. Sometimes it's quicker to understand:
 
 ```mermaid
 flowchart TD
@@ -62,8 +67,11 @@ And what changed between the version that worked and the one that did not:
 ```
 
 > [!TIP]
-> The file's name shows in the block's header, and it reaches the PDF too. Print this page and the colours come with it.
+> The file's name shows in the block's header, and in the PDF too. Print this page and the colours come with it.
 
-When code sits inside a sentence it goes between backticks: `cargo build --release`, `Ctrl` + `C`, `~/Photos/Rina`. That is inline code, and it is not coloured because it does not need to be.
+When code sits inside a sentence, it goes between backticks: `cargo build --release`, `Ctrl` + `C`, `~/Photos/Rina`.
+That's inline code. It has no colours because it doesn't need them.
 
-One note worth more than the code itself: write **why** it was like that underneath. The block tells you what you did; the line after it tells you why, and that is the part you forget.
+One last tip, worth more than the code itself: write underneath **why** it was like that.
+The block tells you what you did.
+The line after it tells you why, and that's the part you forget.

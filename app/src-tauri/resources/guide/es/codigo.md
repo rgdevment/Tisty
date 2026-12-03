@@ -1,8 +1,12 @@
 # Cuando lo que anotas es código
 
-Esta es una página de la guía, y sirve para lo que mejor hacen las páginas: guardar el arreglo que encontraste a las once de la noche y que dentro de seis meses no vas a recordar.
+Esta es una página de la guía.
+Sirve para lo que mejor hacen las páginas: guardar el arreglo que encontraste a las once de la noche.
+Dentro de seis meses no lo vas a recordar.
 
-Un bloque de código se colorea según su lenguaje, y con `title=` le pones el nombre del archivo. Escribe `/` y elige **Bloque de código**.
+Un bloque de código toma los colores de su lenguaje.
+Con `title=` le pones el nombre del archivo.
+Para crear uno, escribe `/` y elige **Bloque de código**.
 
 ```rust title="src/walk.rs"
 fn time_to_take_her_out(hour: u8, been_out: bool) -> bool {
@@ -14,7 +18,8 @@ fn time_to_take_her_out(hour: u8, been_out: bool) -> bool {
 }
 ```
 
-Eso de arriba es Rust, que es de lo que está hecho Tisty. Y esto es lo mismo contado como un flujo, que a veces se entiende antes de un vistazo:
+Eso es Rust, el lenguaje en el que está hecho Tisty.
+Aquí va lo mismo contado como un flujo. A veces se entiende más rápido:
 
 ```mermaid
 flowchart TD
@@ -62,8 +67,11 @@ Y lo que cambió entre lo que funcionaba y lo que no:
 ```
 
 > [!TIP]
-> El nombre del archivo se ve en la cabecera del bloque y llega también al PDF. Si imprimes esta página, los colores van con ella.
+> El nombre del archivo se ve en la cabecera del bloque, y también en el PDF. Si imprimes esta página, los colores van con ella.
 
-Cuando el código va dentro de una frase, va entre acentos graves: `cargo build --release`, `Ctrl` + `C`, `~/Fotos/Rina`. Eso es código en línea, y no se colorea porque no hace falta.
+Cuando el código va dentro de una frase, va entre acentos graves: `cargo build --release`, `Ctrl` + `C`, `~/Fotos/Rina`.
+Eso es código en línea. No lleva colores porque no los necesita.
 
-Un apunte que vale más que el código: escribe debajo **por qué** era así. El bloque te dice qué hiciste; la línea de después te dice por qué, que es lo que de verdad se olvida.
+Un último consejo, que vale más que el código: escribe debajo **por qué** era así.
+El bloque te dice qué hiciste.
+La línea de después te dice por qué, y eso es lo que de verdad se olvida.
