@@ -1,10 +1,18 @@
 # Natural language
 
-You type a sentence; Tisty takes the date out of it, leaves the sentence readable, and shows you what it understood **before** anything is saved — as chips you can correct with one click.
+You type a task the way you would say it. Tisty does the rest:
+1. It takes the date out of the sentence.
+2. It leaves the sentence readable.
+3. It shows you what it understood **before** anything is saved, as chips.
+4. If something is off, you correct it with one click.
 
-It is **rules running on your machine**: no model, no request, no cloud. It reads English and Spanish, following the language you chose. What it cannot read it leaves alone rather than guess, and when it reads something it was not sure of, it dates it and says so out loud, so you can correct it.
+It is **rules running on your machine**: no model, no request, no cloud.
+It reads English and Spanish, following the language you chose.
+What it cannot read it leaves alone, rather than guess.
+If it reads something it was not sure of, it dates it and tells you out loud, so you can correct it.
 
-The examples below come from the parser's own test cases, which define exactly how far it goes. They assume today is **Wednesday 5 August 2026, 09:00**.
+The examples below come from the parser's own test cases, which define exactly how far it goes.
+They assume today is **Wednesday 5 August 2026, 09:00**.
 
 ![Tasks for today, in the dark theme: the Add a task bar with its hints, tag, list, priority, dates as you say them, every tuesday and / to pick; Overdue, Due soon and Late, each task with its date, priority, list and tags; and Installer: test the update from the previous version open beside the list](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-tasks-today-dark.webp)
 
@@ -36,7 +44,7 @@ The examples below come from the parser's own test cases, which define exactly h
 | `deliver on 24/12/26` | 24 Dec 2026 — a two-digit year belongs to this century |
 
 > [!WARNING]
-> Slash dates are read **day/month**. `pay on 8/15` (the US order) is not read: month 15 does not exist, so nothing is invented — and nothing is read either.
+> Slash dates are read **day/month**. `pay on 8/15` (the US order) is not read. Month 15 does not exist, so nothing is invented, and nothing is read either.
 
 ## Periods
 
@@ -63,13 +71,22 @@ The examples below come from the parser's own test cases, which define exactly h
 | `call at 5 in the morning` | 05:00 |
 | `call at 12 at night` / `meeting at 12 am` | 00:00 |
 
-A bare number is only a time behind «at»: `turn the volume to 12` stays a title, and so does `upgrade to 10.2 tomorrow` (10.2 is a version).
+A bare number is only a time if it comes after «at».
+So `turn the volume to 12` stays a title. So does `upgrade to 10.2 tomorrow`: 10.2 is a version.
 
 ## Date versus deadline
 
-A **date** is when you plan to do it. A **deadline** is when it stops being possible. Four words open a deadline: **before**, **by**, **due** and **until**.
+- A **date** is when you plan to do it.
+- A **deadline** is when it stops being possible.
 
-With both, the date is when the work starts and the deadline when it runs out: between the two the task is **underway**, and only once the deadline passes is it **overdue**. A date alone that passed leaves the task **late**, never overdue.
+Four words open a deadline: **before**, **by**, **due** and **until**.
+
+What if you give both?
+- The date says when the work starts, and the deadline, when it runs out.
+- Between the two, the task is **underway**.
+- Only once the deadline passes is it **overdue**.
+
+A date alone that passed leaves the task **late**, never overdue.
 
 | You write | Reads as |
 | :-- | :-- |
@@ -81,7 +98,9 @@ With both, the date is when the work starts and the deadline when it runs out: b
 
 ## Repeating
 
-Naming a day fixes the series to that day; an interval counts from when you last did it — which is what a habit wants.
+There are two ways to repeat:
+- **If you name a day**, the series stays fixed to that day.
+- **If you give an interval**, it counts from when you last did it. That is what a habit wants.
 
 | You write | Repeats |
 | :-- | :-- |
@@ -95,7 +114,9 @@ Naming a day fixes the series to that day; an interval counts from when you last
 | `take the pill every day until september 30` | daily, ending 30 Sep — «until» on a series says when it ends |
 | `take the pills every day at 10 for 30 days` | daily at 10:00; «for 30 days» stays in the title |
 
-A duration is not a date: `run the tests for 30 days` and `a course of 3 months` stay as written. And «daily», «weekly», «monthly» in the middle of a phrase are adjectives: `write the daily report` or `cancel my monthly subscription` repeat nothing.
+A duration is not a date:
+- `run the tests for 30 days` and `a course of 3 months` stay as written.
+- «daily», «weekly», «monthly» in the middle of a phrase are adjectives. `write the daily report` or `cancel my monthly subscription` repeat nothing.
 
 ## Markers
 
@@ -107,11 +128,11 @@ A duration is not a date: `run the tests for 30 days` and `a course of 3 months`
 | `!important` | *schedule* — important without urgency |
 | `!DO` | the same as `!do` |
 
-`!1` and `!urgent` set nothing: the quadrants are not a scale, and «urgent» fits two of them.
+`!1` and `!urgent` set nothing. The quadrants are not a scale, and «urgent» fits two of them.
 
 ## When it leaves words alone
 
-The parser is careful not to eat your title:
+Tisty is careful not to eat your title. These stay as you wrote them:
 
 | You write | Why |
 | :-- | :-- |
@@ -125,17 +146,17 @@ The parser is careful not to eat your title:
 
 ### Escape it with quotes
 
-Wrap the whole sentence in quotes and nothing is interpreted:
+If you do not want Tisty to read a sentence, wrap the whole of it in quotes. Then nothing is interpreted:
 
 ```text
 "standup on monday"
 ```
 
-It works for a piece too: in `call about "the report tomorrow" on friday`, only Friday is read.
+It works for a piece too. In `call about "the report tomorrow" on friday`, only Friday is read.
 
 ## In Spanish
 
-The same rules, in Spanish: `mañana a las 10`, `el viernes`, `pasado mañana`, `en 3 días`, `antes del viernes`, `hasta el 30 de agosto`, `cada martes`, `todos los lunes a las 9`, `cada 3 días`, `diariamente`.
+They are the same rules, in Spanish: `mañana a las 10`, `el viernes`, `pasado mañana`, `en 3 días`, `antes del viernes`, `hasta el 30 de agosto`, `cada martes`, `todos los lunes a las 9`, `cada 3 días`, `diariamente`.
 
 | Quadrant | English | Spanish |
 | :-- | :-- | :-- |
