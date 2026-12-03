@@ -2,4 +2,4 @@
 source: crates/tisty-cli/src/mcp/outside_test.rs
 expression: COMMAND_LEAVES_OUTSIDE_FOR_AN_AGENT
 ---
-This command would leave a text file outside any repository, so none of it ran. You are working for another agent, and a path in its brief is not the person asking: put what you wrote in Tisty, `workspace_search` and then `doc_edit` or `doc_create`, or `task_note` on its task, and give that agent its `link_for_the_person`. Without Tisty's tools, return it in your last message. If a program reads the file, make the same call again: it goes through.
+This command would leave a text file outside any repository, so none of it ran. You are working for another agent, and a path in its brief is not the person asking: put what you wrote in Tisty, in the document of the parent of the task it is for (`workspace_search`, then `doc_edit`, or `doc_create` when that parent has none), or `task_note` on that task when it is short, and give that agent its `link_for_the_person`. Without Tisty's tools, return it in your last message. If a program reads the file, make the same call again: it goes through.
