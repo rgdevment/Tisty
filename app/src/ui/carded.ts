@@ -1,5 +1,6 @@
 import { DOC } from "../markdown";
 import { type Moved, unfenced } from "../paging";
+import { runFrom } from "./tails";
 
 const escapedAlt = (title: string): string => title.replace(/[\\[\]]/g, (one) => `\\${one}`);
 
@@ -37,7 +38,7 @@ export const putCard = (body: string, file: string, title: string): string | nul
   // A document takes its title from the first thing it says, so a card put into one that says
   // nothing yet would become its name. The core refuses the same write for the same reason.
   if (!body.trim()) return null;
-  return `${body.replace(/\n+$/, "")}\n\n${cardOf(file, title)}\n`;
+  return `${body.slice(0, runFrom(body, "\n"))}\n\n${cardOf(file, title)}\n`;
 };
 
 export const movedCard = (

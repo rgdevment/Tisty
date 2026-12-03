@@ -1,3 +1,5 @@
+import { wordRunFrom } from "./tails";
+
 export type Span = { from: number; to: number };
 export type Edit = { readonly from: number; readonly to: number; readonly insert: string };
 
@@ -112,7 +114,8 @@ const CLOSE_WRITTEN =
 const STOPS = /^\p{P}+$/u;
 
 const wordBefore = (text: string, at: number) => {
-  const run = /\S*\s*$/.exec(text.slice(lineStart(text, at), at))?.[0] ?? "";
+  const line = text.slice(lineStart(text, at), at);
+  const run = line.slice(wordRunFrom(line));
   const chunk = run.trimEnd();
   if (!WORDS || !CLOSE_WRITTEN.test(chunk)) return at - run.length;
   const pieces = WORDS.segment(chunk);

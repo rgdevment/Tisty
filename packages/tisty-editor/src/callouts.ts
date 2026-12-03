@@ -28,7 +28,26 @@ export const recalled = (block: string, kind: CalloutKind): string | null => {
   return null;
 };
 
-const linesOf = (block: string) => block.match(/[^\r\n]*(?:\r?\n|$)/g)?.filter(Boolean) ?? [];
+const breaksFrom = (text: string) => {
+  let at = text.length;
+  while (at > 0 && (text[at - 1] === "\n" || text[at - 1] === "\r")) at--;
+  return at;
+};
+
+// Walked by hand, as a regex backtracks over long runs; a line cut by a lone `\r` stays out, as it always did.
+const linesOf = (block: string) => {
+  const lines: string[] = [];
+  let start = 0;
+  while (start < block.length) {
+    let at = start;
+    while (at < block.length && block[at] !== "\n" && block[at] !== "\r") at++;
+    if (at === block.length) lines.push(block.slice(start));
+    else if (block[at] === "\n") lines.push(block.slice(start, at + 1));
+    else if (block[at + 1] === "\n") lines.push(block.slice(start, at + 2));
+    start = block[at] === "\r" && block[at + 1] === "\n" ? at + 2 : at + 1;
+  }
+  return lines;
+};
 
 const blankLead = (lines: string[]) => {
   while (lines.length && !lines[0].trim()) lines.shift();
@@ -52,8 +71,9 @@ const uncoloned = (lines: string[]) => {
 };
 
 export const unquoted = (block: string): string | null => {
-  const tail = /[\r\n]*$/.exec(block)?.[0] ?? "";
-  const lines = linesOf(block.slice(0, block.length - tail.length));
+  const cut = breaksFrom(block);
+  const tail = block.slice(cut);
+  const lines = linesOf(block.slice(0, cut));
   const head = lines[0] ?? "";
   const quoted = QUOTED.exec(head);
   if (quoted && known(quoted[2])) return `${unquotedLines(lines, quoted[3].trim(), head)}${tail}`;

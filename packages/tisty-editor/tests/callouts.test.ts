@@ -113,3 +113,30 @@ describe("a callout taken out and its text left", () => {
     expect(unquoted("text")).toBeNull();
   });
 });
+
+describe("the tail of a block walked from its end", () => {
+  it("keeps dropping a line cut by a lone carriage return", () => {
+    expect(unquoted("> [!NOTE]\n> a\r> b")).toBe("b");
+    expect(unquoted("> [!NOTE]\n> a\r> b\n")).toBe("b\n");
+    expect(unquoted(":::tip\na\rb\n:::")).toBe("b");
+    expect(unquoted("> [!NOTE]\r> a")).toBeNull();
+  });
+
+  it("keeps a trailing lone carriage return as part of the tail", () => {
+    expect(unquoted("> [!NOTE]\n> a\r")).toBe("a\r");
+    expect(unquoted("> [!NOTE]\n> a\r\r\n")).toBe("a\r\r\n");
+  });
+
+  it("mixes line endings inside one block", () => {
+    expect(unquoted("> [!NOTE] t\n> a\n> b\r\n\r\n")).toBe("t\na\nb\r\n\r\n");
+  });
+
+  it("stays fast on a long run of blank lines", () => {
+    const blocks = [`> [!NOTE] hi\n${"\n".repeat(100_000)}x`, `${"\n".repeat(100_000)}x`];
+    for (const block of blocks) {
+      const started = performance.now();
+      unquoted(block);
+      expect(performance.now() - started).toBeLessThan(200);
+    }
+  });
+});

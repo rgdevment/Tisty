@@ -1,5 +1,6 @@
 import { ideaOpened, type Slashed } from "tisty-editor/edit";
 import { type Edit, pastFeeds } from "./pageEdits";
+import { runFrom, unbroken } from "./tails";
 
 export type Placing =
   | { readonly edit: Edit; readonly caret: number }
@@ -36,7 +37,7 @@ export const blockPlaced = (
     };
   }
   const from = pastFeeds(text, end, true);
-  const body = /^\r?\n/.test(text.slice(from)) ? block.replace(/\n+$/, "") : block;
+  const body = /^\r?\n/.test(text.slice(from)) ? block.slice(0, runFrom(block, "\n")) : block;
   return {
     edit: { from, to: from, insert: `\n\n${body}` },
     caret: from + 2 + Math.min(inside, body.length),
@@ -60,7 +61,7 @@ export const placed = (
     const lead = LEAD.exec(text.slice(start))?.[0] ?? "";
     const quoted = first !== null && how.line.startsWith(">");
     const body = quoted ? text.slice(start + lead.length, Math.max(start, end)) : "";
-    const lines = body.replace(/[\r\n]+$/, "");
+    const lines = unbroken(body);
     const spread = quoted && /\n/.test(lines);
     const insert = spread
       ? `${how.line}${lines.replace(/\r?\n/g, (eol) => `${eol}${how.line}`)}`
@@ -83,7 +84,7 @@ const MARK_ONLY = /^[ \t>]*(?:#{1,6} |[-*+] (?:\[[ xX]\] )?|\d{1,9}[.)] )$/;
 
 /** Where a paste lands on a line that holds only its mark, the mark kept or given up as `begunOpening` says. */
 export const markedLanding = (text: string, from: number, to: number, said: string) => {
-  const head = /[^\n]*$/.exec(text.slice(0, from))?.[0] ?? "";
+  const head = text.slice(text.lastIndexOf("\n", from - 1) + 1, from);
   const end = text.indexOf("\n", to);
   const rest = text.slice(to, end < 0 ? text.length : end);
   if (rest.trim() || !MARK_ONLY.test(head)) return null;
@@ -118,5 +119,5 @@ export const pastedAround = (text: string, from: number, to: number, said: strin
   const listed = ITEM_START.test(before) && ITEM_START.test(said);
   const lead = before.slice(quote.length).trim() ? (listed ? "\n" : "\n\n") : "";
   const tail = after.trim() ? "\n\n" : "";
-  return quoted(`${lead}${tail ? said.replace(/\s+$/, "") : said}${tail}`);
+  return quoted(`${lead}${tail ? said.trimEnd() : said}${tail}`);
 };

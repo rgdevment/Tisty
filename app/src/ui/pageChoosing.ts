@@ -9,6 +9,7 @@ import { sectioned, WRITABLE } from "./pageNodes";
 import { placeOf } from "./pagePlaces";
 import { endIn } from "./pageSpots";
 import type { Writer } from "./pageWriter";
+import { unbroken } from "./tails";
 
 export const CHOSEN = "chosen-block";
 
@@ -44,7 +45,7 @@ export const choosingOn = (writer: Writer, caret: Caret, laying: Laying, beside:
     if (!at) return null;
     const text = hands.text();
     const from = text.lastIndexOf("\n", charsAt(text, at[0]) - 1) + 1;
-    const to = from + text.slice(from, charsAt(text, at[1])).replace(/[\r\n]+$/, "").length;
+    const to = from + unbroken(text.slice(from, charsAt(text, at[1]))).length;
     return { from, to };
   };
 

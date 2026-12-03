@@ -144,7 +144,7 @@ export const pastingOn = (writer: Writer, caret: Caret, laying: Laying, begun: B
         const placed = late(asked, laid, ({ edit }) => {
           // The words typed next go under the file just laid, never into its line.
           const after = hands.text();
-          const under = edit.from + edit.insert.replace(/\s+$/, "").length;
+          const under = edit.from + edit.insert.trimEnd().length;
           writer.kept = {
             node: page.body,
             offset: -1,

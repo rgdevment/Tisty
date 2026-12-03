@@ -91,6 +91,7 @@ import { carried, firstInSight } from "./sighted";
 import { spelledAgain } from "./spelledAgain";
 import { movedBlock } from "./sticking";
 import { useTables } from "./tableSheet";
+import { feedsFrom } from "./tails";
 import { darkNow } from "./theming";
 import { usePictures } from "./usePictures";
 
@@ -469,7 +470,7 @@ export default function Sheet(props: Readonly<Props>) {
   const markdownOpened = (element: HTMLElement, caret: number, all: boolean) => {
     if (open.current) return left();
     if (reading || showing.current !== latest.current) return;
-    const tail = /(\r?\n)+$/.exec(latest.current)?.[0] ?? "";
+    const tail = latest.current.slice(feedsFrom(latest.current));
     const home = onFile.current;
     let end = latest.current.length;
     let mine = latest.current;
@@ -1019,7 +1020,8 @@ export default function Sheet(props: Readonly<Props>) {
     // Only a label goes: bytes from a page drawn before the last cut would name something else.
     if (!/^#{1,6}[ \t]/.test(now.slice(from, end))) return;
     const line = now.includes("\r\n") ? "\r\n" : "\n";
-    const before = now.slice(0, from).replace(/(\r?\n)+$/, "");
+    const head = now.slice(0, from);
+    const before = head.slice(0, feedsFrom(head));
     const after = now.slice(end).replace(/^(\r?\n)+/, "");
     whole(`${before}${before && after ? line + line : before ? line : ""}${after}`);
   };
