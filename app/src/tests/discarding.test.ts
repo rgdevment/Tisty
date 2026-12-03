@@ -32,7 +32,7 @@ describe("letting a task go", () => {
     land();
     await going;
 
-    expect(ipc.calls).toEqual(["doc_write", "discard"]);
+    expect(ipc.calls).toEqual(["doc_write", "docs_leaving", "discard"]);
     release();
   });
 });
