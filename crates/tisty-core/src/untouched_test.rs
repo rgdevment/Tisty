@@ -86,6 +86,8 @@ const SHIPPED_PAGE: &str = include_str!("../../../fixtures/guide-1.24.4/pagina.m
 
 fn as_in_1_24_4(body: &str) -> Said {
     Said {
+        with_task: None,
+        with_task_agreed: false,
         knows_computers: false,
         key: None,
         brainstorm: false,

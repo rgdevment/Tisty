@@ -146,6 +146,9 @@ fn what_a_document_says_of_itself_carries_them() {
 #[test]
 fn a_tag_that_changed_is_news_even_where_the_title_did_not() {
     let kept = crate::model::Kept {
+        with_task: None,
+        with_task_at: None,
+        with_task_agreed: None,
         key: None,
         joined: None,
         lang: None,
@@ -189,6 +192,8 @@ fn a_tag_that_changed_is_news_even_where_the_title_did_not() {
     };
 
     let same = crate::event::Said {
+        with_task: None,
+        with_task_agreed: false,
         knows_computers: false,
         key: None,
         brainstorm: false,
