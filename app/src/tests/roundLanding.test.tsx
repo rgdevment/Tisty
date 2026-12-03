@@ -24,6 +24,14 @@ vi.mock("../ui/Sidebar", async (real) => {
   };
 });
 
+// The editor comes in by a real import the fake clock cannot hurry: on a slow runner it would land, and
+// with it the first showing of the document and a redraw of the whole window, inside the window being
+// counted. A sheet already at hand lets the document show before the counting starts.
+vi.mock("../ui/sheetLoaded", () => {
+  const Sheet = ({ file }: { file: string }) => <div data-testid="sheet">{file}</div>;
+  return { sheetLoaded: () => Promise.resolve(Sheet) };
+});
+
 const bus = vi.hoisted(() => ({
   heard: new Map<string, ((said: { payload: unknown }) => void)[]>(),
 }));
@@ -164,7 +172,7 @@ const opened = async () => {
   render(<App />);
   await until(() => screen.queryByText("write the report") !== null);
   await act(async () => told("showdoc", DOC.file));
-  await until(() => many("doc_opened") > 0);
+  await until(() => screen.queryByTestId("sheet") !== null);
   await settled();
   ipc.calls = [];
   drawn.sidebar = 0;
