@@ -106,7 +106,7 @@ fn writable(
             "a state says what stands now — what is done, what is left, the decisions in force, \
              what was ruled out — in at most {STATE_AT_MOST} characters, and this one has \
              {length}. Nothing was ticked or written. Put the long part on the task's page with \
-             `doc_edit` (`mode: \"append\"`), or in a document of its own, and say in the state \
+             `doc_edit` (`mode: \"append\"`), or in the document of the task's parent, and say in the state \
              where it is."
         )));
     }

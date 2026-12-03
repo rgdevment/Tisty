@@ -531,7 +531,7 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
         return super::super::ideas::jotted_on(paths, &state, &mut store, kept, &said, args);
     }
     if super::super::diary::in_the_diary(paths, &state, &which) {
-        return super::super::diary::written_today(paths, &state, &mut store, kept, &body, args);
+        return super::super::diary::written_on_day(paths, &state, &mut store, kept, &body, args);
     }
     keeps(&body)?;
 

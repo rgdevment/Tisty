@@ -57,7 +57,7 @@ const LEFT_ALONE: [&str; 6] = [
     "file_transfer",
 ];
 
-// One door for every change but adding to today, so no tool can rewrite what the person wrote.
+// One door for every change but adding to a day, so no tool can rewrite what the person wrote.
 pub(super) fn left_alone(paths: &Paths, name: &str, args: &Value) -> Result<(), Refused> {
     let allowed = (name == "doc_edit" && text(args, "mode").as_deref() == Some("append"))
         || (name == "file_transfer" && text(args, "action").as_deref() == Some("export_doc"));
@@ -75,8 +75,8 @@ pub(super) fn left_alone(paths: &Paths, name: &str, args: &Value) -> Result<(), 
     match named.iter().find(|file| in_the_diary(paths, &state, file)) {
         Some(file) => Err(Refused::Tool(format!(
             "{} is the person's diary, and its words are theirs: nothing in it is rewritten, \
-             moved, marked, summed up or put away. Add to today with `doc_edit` (`mode: \"append\"`), \
-             and only when they ask. Nothing was written.",
+             moved, marked, summed up or put away. Add to a day with `doc_edit` (`mode: \"append\"`, \
+             `under` that day as YYYY-MM-DD, or none for today), and only when they ask. Nothing was written.",
             doc_named(&state, file)
         ))),
         None => Ok(()),
@@ -107,7 +107,43 @@ pub(super) fn in_the_diary(paths: &Paths, state: &State, file: &str) -> bool {
         .is_some_and(|kept| diary::holds(&paths.docs(), state, kept))
 }
 
-pub(super) fn written_today(
+// `under` names the day to add to, today or one gone by; without it, today.
+fn day_asked(
+    paths: &Paths,
+    state: &State,
+    named: &str,
+    under: Option<&str>,
+    today: jiff::civil::Date,
+) -> Result<jiff::civil::Date, Refused> {
+    let Some(asked) = under else {
+        return Ok(today);
+    };
+    let Ok(day) = asked.parse::<jiff::civil::Date>() else {
+        return Err(Refused::Tool(format!(
+            "{named} is the person's diary, where you only ever add at the end of a day, signed. \
+             `under` takes only that day, as YYYY-MM-DD, today or one gone by; leave it out for \
+             today. {asked:?} is not a day. Nothing was written."
+        )));
+    };
+    if day > today {
+        return Err(Refused::Tool(format!(
+            "{day} has not come yet: the diary takes today or a day gone by. Nothing was written."
+        )));
+    }
+    let this_month = (day.year(), day.month()) == (today.year(), today.month());
+    let paged = diary::book_of(&paths.docs(), state, day.year())
+        .and_then(|book| diary::page_of(state, book.id, day.month()))
+        .is_some();
+    if !this_month && !paged {
+        return Err(Refused::Tool(format!(
+            "{named} has no page for the month of {day}, and only the person adds one for a month \
+             gone by. Add it to today instead, saying which day it tells of. Nothing was written."
+        )));
+    }
+    Ok(day)
+}
+
+pub(super) fn written_on_day(
     paths: &Paths,
     state: &State,
     store: &mut Store,
@@ -116,12 +152,10 @@ pub(super) fn written_today(
     args: &Value,
 ) -> Result<Value, Refused> {
     let named = doc_named(state, &kept.file);
-    if text(args, "under").is_some() {
-        return Err(Refused::Tool(format!(
-            "{named} is the person's diary, where you only ever add at the end of today, signed. \
-             Send it without `under`. Nothing was written."
-        )));
-    }
+    let now = jiff::ZonedDateTime::now();
+    // An empty `under` is a day left out by mistake, not a wish for today.
+    let under = args.get("under").and_then(Value::as_str).map(str::trim);
+    let on = day_asked(paths, state, &named, under, now.date())?;
     let said = said.trim();
     if said.is_empty() {
         return Err(Refused::Tool("adding needs words in `content`.".into()));
@@ -129,8 +163,6 @@ pub(super) fn written_today(
     super::papers::writing::keeps(said)?;
     let config = tisty_core::Config::load_or_init(paths).map_err(hitch)?;
     let words = diary::words_for(&tisty_core::model::spoken(config.locale.as_deref()));
-    let now = jiff::ZonedDateTime::now();
-    let today = now.date();
     let who = super::task_notes::assistant();
     let signed = tisty_core::assistant_notes::signed_by(&who, &now, said);
 
@@ -143,7 +175,7 @@ pub(super) fn written_today(
         by: None,
         writer: &writer,
     };
-    let opening = match diary::opened(&maker, state, today, words).map_err(hitch)? {
+    let opening = match diary::opened(&maker, state, on, words).map_err(hitch)? {
         diary::Opened::Ready(opening) if !state.bolted(&opening.page) => opening,
         diary::Opened::Ready(Opening { book, .. }) | diary::Opened::Locked { book } => {
             return Err(Refused::Tool(format!(
@@ -171,12 +203,12 @@ pub(super) fn written_today(
         settled &= retold(&state, store, &opening.book, &whole).is_ok();
     }
     let whole = tisty_core::docs::amend(&root, &crate::mcp::writing(paths), &opening.page, |was| {
-        Some(diary::written_on(was, today, words, &signed))
+        Some(diary::written_on(was, on, words, &signed))
     })
     .map_err(hitch)?
     .unwrap_or_default();
     settled &= retold(&state, store, &opening.page, &whole).is_ok();
-    let day = diary::day_title(today, words);
+    let day = diary::day_title(on, words);
     Ok(told(
         format!(
             "Added to the end of «{day}» in {}, signed as {who}. Nothing the person wrote \

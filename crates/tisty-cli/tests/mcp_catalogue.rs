@@ -204,11 +204,105 @@ fn no_recipe_is_part_of_all_the_rules() {
 }
 
 #[test]
-fn an_unknown_topic_still_brings_the_general_rules_and_the_index() {
-    let said = rules(Some("nothing-like-it"));
+fn an_unknown_topic_says_so_and_brings_the_index() {
+    let index = rules(None);
+    let index = index.split_once("## What else to ask for").unwrap().1;
+    for topic in ["tisty-plan", "nothing-like-it"] {
+        let said = rules(Some(topic));
 
-    assert_eq!(said, rules(None));
-    assert!(said.contains("`topic: \"all\"`"), "{said}");
+        assert!(
+            said.starts_with(&format!("No topic is called {topic:?}.")),
+            "{said}"
+        );
+        assert!(said.contains("## What else to ask for"), "{said}");
+        assert!(said.contains(index), "{said}");
+        assert!(said.contains("`topic: \"all\"`"), "{said}");
+        assert!(
+            !said.contains("## What Tisty is, and your place in it"),
+            "an unknown topic does not hand the general rules over: {said}"
+        );
+    }
+}
+
+#[test]
+fn no_topic_still_brings_the_general_rules_and_the_index() {
+    assert_eq!(rules(Some("")), rules(None), "an empty topic reads as none");
+    assert_eq!(
+        rules(Some("  ")),
+        rules(None),
+        "a blank topic reads as none"
+    );
+    let said = rules(None);
+
+    assert!(
+        said.starts_with("## What Tisty is, and your place in it"),
+        "{said}"
+    );
+    assert!(said.contains("## What else to ask for"), "{said}");
+    assert!(!said.contains("No topic is called"), "{said}");
+}
+
+// What the index advertises in backticked quotes after `after`, up to the end of that bullet.
+fn advertised(index: &str, after: &str) -> Vec<String> {
+    let bullet = index.split_once(after).unwrap().1;
+    let bullet = bullet.lines().next().unwrap();
+    bullet
+        .split('`')
+        .filter_map(|piece| piece.strip_prefix('"')?.strip_suffix('"'))
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn every_skill_the_index_advertises_answers_its_recipe_by_name_and_by_short_name() {
+    let index = rules(None);
+    let index_only = index.split_once("## What else to ask for").unwrap().1;
+    let names: Vec<String> = advertised(&index, "`topic` a skill's name:")
+        .into_iter()
+        .filter(|one| one.starts_with("tisty-"))
+        .collect();
+    let (_, aliases) = index.split_once("its short name answers too").unwrap();
+    let aliases = advertised(&format!("x{aliases}"), "x");
+
+    assert_eq!(names.len(), 8, "{names:?}");
+    assert_eq!(aliases.len(), 8, "{aliases:?}");
+    for (name, alias) in names.iter().zip(&aliases) {
+        let by_name = rules(Some(name));
+        let by_alias = rules(Some(alias));
+
+        assert!(by_name.starts_with("# Tisty "), "{name}: {by_name}");
+        assert!(!by_name.contains("No topic is called"), "{name}");
+        assert!(!by_name.contains(index_only), "{name} answered the index");
+        assert_eq!(by_name, by_alias, "{name} / {alias}");
+    }
+}
+
+#[test]
+fn every_recipe_the_topic_description_lists_answers_its_recipe() {
+    let said = ask(&[request("tools/list", &json!({}))]);
+    let guide = said[0]["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "workspace_guide")
+        .unwrap();
+    let topic = guide["inputSchema"]["properties"]["topic"]["description"]
+        .as_str()
+        .unwrap();
+    let (_, listed) = topic.split_once("recipes: ").unwrap();
+    let listed: Vec<&str> = listed.split(';').next().unwrap().split('|').collect();
+
+    assert_eq!(listed, ["plan", "catch-up", "handoff", "tidy"], "{topic}");
+    assert!(topic.contains("skills: tisty-*"), "{topic}");
+    for recipe in listed {
+        let said = rules(Some(recipe));
+        assert!(!said.contains("No topic is called"), "{recipe}: {said}");
+        assert!(
+            !said.contains("## What else to ask for"),
+            "{recipe}: {said}"
+        );
+        assert!(!said.is_empty(), "{recipe}");
+    }
 }
 
 #[test]
@@ -222,15 +316,28 @@ fn the_index_names_the_four_recipe_topics() {
 }
 
 #[test]
-fn the_index_names_the_five_newer_recipe_topics() {
+fn the_index_names_the_skills_by_their_tisty_names_and_short_names() {
     for said in [rules(None), rules(Some("nothing-like-it"))] {
-        assert!(said.contains("`topic: \"idea\"`"), "{said}");
-        assert!(said.contains("`\"grill\"`"), "{said}");
-        assert!(said.contains("`\"kickoff\"`"), "{said}");
-        assert!(said.contains("`\"daily\"`"), "{said}");
-        assert!(said.contains("`\"compact\"`"), "{said}");
-        assert!(said.contains("`\"bug\"`"), "{said}");
-        assert!(said.contains("`\"report\"`"), "{said}");
+        for name in [
+            "tisty-idea",
+            "tisty-define",
+            "tisty-task",
+            "tisty-daily",
+            "tisty-handoff",
+            "tisty-consolidate",
+            "tisty-bug",
+            "tisty-report",
+            "idea",
+            "grill",
+            "kickoff",
+            "daily",
+            "handoff",
+            "compact",
+            "bug",
+            "report",
+        ] {
+            assert!(said.contains(&format!("`\"{name}\"`")), "{name}: {said}");
+        }
     }
 }
 
