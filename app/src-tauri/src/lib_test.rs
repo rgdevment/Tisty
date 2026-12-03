@@ -1634,6 +1634,60 @@ fn a_whole_counts_under_its_own_id_and_its_parts_under_it() {
     );
 }
 
+#[test]
+fn a_closed_whole_leaves_only_its_open_part_counted_under_it() {
+    let mut state = State::default();
+    let mut whole = held("project");
+    whole.status = tisty_core::model::Status::Done;
+    let mut part = held("a part");
+    part.part_of = Some(whole.id);
+    for task in [whole.clone(), part] {
+        kept(&mut state, task);
+    }
+
+    let counts = crate::summing::tally(&state);
+
+    assert_eq!(counts["tasks"], 1);
+    assert_eq!(counts[&format!("tasks^{}", whole.id)], 1);
+    assert_eq!(counts[&format!("all^{}", whole.id)], 1);
+}
+
+#[test]
+fn a_part_in_another_list_counts_under_its_list_and_under_its_whole() {
+    let mut state = State::default();
+    let work = tisty_core::model::List::new(tisty_core::model::ListId::generate(), "trabajo", "a0");
+    let home = tisty_core::model::List::new(tisty_core::model::ListId::generate(), "casa", "a1");
+    state.lists.insert(work.id, work.clone());
+    state.lists.insert(home.id, home.clone());
+    let mut whole = held("project");
+    whole.list = Some(work.id);
+    let mut part = held("a part");
+    part.part_of = Some(whole.id);
+    part.list = Some(home.id);
+    for task in [whole.clone(), part] {
+        kept(&mut state, task);
+    }
+
+    let counts = crate::summing::tally(&state);
+
+    assert_eq!(counts[&format!("tasks@{}", work.id)], 1);
+    assert_eq!(counts[&format!("tasks@{}", home.id)], 1);
+    assert_eq!(counts[&format!("tasks^{}", whole.id)], 2);
+}
+
+#[test]
+fn a_task_with_no_parts_has_no_project_key_of_its_own() {
+    let mut state = State::default();
+    let alone = held("alone");
+    kept(&mut state, alone.clone());
+
+    let counts = crate::summing::tally(&state);
+
+    assert_eq!(counts["tasks"], 1);
+    assert!(!counts.contains_key(&format!("tasks^{}", alone.id)));
+    assert!(!counts.keys().any(|key| key.contains('^')));
+}
+
 fn a3(from: jiff::civil::Date) -> tisty_core::model::Task {
     let mut a3 = held("A3 · Migración de Sodimac Uruguay");
     a3.date = Some(dated(from, -21));

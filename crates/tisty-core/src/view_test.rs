@@ -560,3 +560,19 @@ fn the_said_filter_narrows_to_the_lists_asked() {
     assert!(f.matches(&here, today()));
     assert!(!f.matches(&there, today()));
 }
+
+#[test]
+fn a_loose_task_reads_only_under_its_own_project() {
+    let loose = task("loose");
+
+    assert_eq!(projects(&loose).collect::<Vec<_>>(), vec![loose.id]);
+}
+
+#[test]
+fn a_part_reads_under_its_whole_then_under_its_own_project() {
+    let whole = task("whole");
+    let mut part = task("part");
+    part.part_of = Some(whole.id);
+
+    assert_eq!(projects(&part).collect::<Vec<_>>(), vec![whole.id, part.id]);
+}

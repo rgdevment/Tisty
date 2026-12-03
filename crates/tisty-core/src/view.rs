@@ -67,10 +67,7 @@ impl Filter {
         if !self.lists.is_empty() && !task.list.is_some_and(|l| self.lists.contains(&l)) {
             return false;
         }
-        if !self.wholes.is_empty()
-            && !(self.wholes.contains(&task.id)
-                || task.part_of.is_some_and(|w| self.wholes.contains(&w)))
-        {
+        if !self.wholes.is_empty() && !projects(task).any(|w| self.wholes.contains(&w)) {
             return false;
         }
         if self.tagged && task.tags.is_empty() {
@@ -106,6 +103,13 @@ impl Filter {
             Some(Window::Undated) => on.is_none(),
         }
     }
+}
+
+/// The projects a task reads under: its whole's, and its own, since a whole shows beside its parts.
+/// Every task yields its own id, whether it holds parts or not: a caller listing real projects keeps
+/// only the ids that hold parts. The filter by project and the counts beside it both ask here.
+pub fn projects(task: &Task) -> impl Iterator<Item = TaskId> {
+    task.part_of.into_iter().chain(std::iter::once(task.id))
 }
 
 // A deadline that is close or passed claims today whatever day the work starts, so it is never ahead too.

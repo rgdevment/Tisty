@@ -337,9 +337,8 @@ pub fn tally(state: &State) -> std::collections::BTreeMap<String, usize> {
                     *counts.entry(format!("{key}@{list}")).or_default() += 1;
                 }
                 if SLICED.contains(key) {
-                    // A whole counts in its own project beside its parts, as the filter shows it.
-                    let own = wholes.contains(&task.id).then_some(task.id);
-                    for whole in task.part_of.into_iter().chain(own) {
+                    // Keyed only under the tasks that hold parts, the projects the window offers.
+                    for whole in tisty_core::view::projects(task).filter(|w| wholes.contains(w)) {
                         *counts.entry(format!("{key}^{whole}")).or_default() += 1;
                     }
                 }
