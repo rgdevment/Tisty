@@ -194,3 +194,325 @@ fn a_document_gone_with_its_task_and_a_page_of_it_are_refused_as_gone_with_the_t
 fn answers_gone(session: &Session, id: DocId) -> bool {
     crate::answers::mothers::gone_with_task(&session.state, &session.state.docs[&id])
 }
+
+// A document that is on the disk too, because taking its line out reads and writes the file.
+fn written(session: &mut Session, mother: Option<TaskId>) -> (DocId, String) {
+    let body = match mother {
+        Some(mother) => format!("---\nwith_task: {mother}\n---\n# Plan notes\n\nWords.\n"),
+        None => "# Plan notes\n\nWords.\n".to_string(),
+    };
+    let made =
+        tisty_core::docs::create(&session.paths.docs(), &session.config.device_id, &body).unwrap();
+    let id = Ulid::generate();
+    session
+        .commit(Op::DocAdd {
+            id,
+            d: DocAdd {
+                file: made.id.clone(),
+                order: made.id.clone(),
+                made: None,
+                wrote: None,
+                by: None,
+                guest: false,
+                sown: false,
+                said: Some(Said::of(&body)),
+                folder: None,
+                page_of: None,
+                task_of: None,
+                edited: None,
+            },
+        })
+        .unwrap();
+    (id, made.id)
+}
+
+fn on_disk(session: &Session, file: &str) -> String {
+    tisty_core::docs::read(&session.paths.docs(), file).unwrap()
+}
+
+/// What `complete` does around the ask, without the window.
+fn completed(session: &mut Session, id: TaskId, staying: Option<Vec<String>>) -> Answer<()> {
+    kept_back(session, id, staying)?;
+    let ops = session.state.completing(id, jiff::ZonedDateTime::now());
+    session.commit_all(ops)?;
+    Ok(())
+}
+
+#[test]
+fn closing_a_task_with_a_document_asks_and_without_one_does_not() {
+    let (_tmp, mut session) = session();
+    let plan = task(&mut session, "Plan", None);
+    let bare = task(&mut session, "Bare", None);
+    let (_, file) = written(&mut session, Some(plan));
+
+    assert_eq!(
+        leaving(&session.state, &[plan, bare], false),
+        [Leaving {
+            task: plan.to_string(),
+            file,
+            title: "Plan notes".into()
+        }]
+    );
+    assert!(leaving(&session.state, &[bare], false).is_empty());
+    assert_eq!(
+        leaving(&session.state, &[plan], true).len(),
+        1,
+        "a discard asks too"
+    );
+}
+
+#[test]
+fn a_task_that_comes_back_or_a_document_already_gone_ask_nothing() {
+    let (_tmp, mut session) = session();
+    let plan = task(&mut session, "Plan", None);
+    let (_, file) = written(&mut session, Some(plan));
+    let mut routine = TaskAdd::new("Water", "a1");
+    routine.date = Some(tisty_core::model::DateSpec::all_day(
+        jiff::civil::date(2026, 12, 1),
+        "UTC".to_string(),
+    ));
+    routine.repeat = Some(tisty_core::model::Repeat::due(tisty_core::model::Cadence {
+        every: 1,
+        unit: tisty_core::model::Unit::Day,
+    }));
+    let water = Ulid::generate();
+    session
+        .commit(Op::TaskAdd {
+            id: water,
+            d: routine,
+        })
+        .unwrap();
+    let (_, tied) = written(&mut session, Some(water));
+
+    assert!(
+        leaving(&session.state, &[water], false).is_empty(),
+        "a routine opens another round: {tied}"
+    );
+
+    // What already went with its task is not asked about again.
+    close(&mut session, plan);
+    assert!(leaving(&session.state, &[plan], false).is_empty());
+    let _ = file;
+}
+
+#[test]
+fn yes_closes_with_the_document_gone_and_no_leaves_it_in_the_library() {
+    let (_tmp, mut session) = session();
+    let plan = task(&mut session, "Plan", None);
+    let (kept, file) = written(&mut session, Some(plan));
+    let (stays, stays_file) = written(&mut session, Some(plan));
+
+    completed(&mut session, plan, Some(vec![stays_file.clone()])).unwrap();
+
+    assert!(answers_gone(&session, kept));
+    assert!(on_disk(&session, &file).contains("with_task"));
+    assert!(!answers_gone(&session, stays));
+    assert!(!on_disk(&session, &stays_file).contains("with_task"));
+    assert!(session.state.docs[&stays].with_task.is_none());
+    assert!(going_with(&session.state, plan).contains(&file));
+    assert!(!going_with(&session.state, plan).contains(&stays_file));
+}
+
+#[test]
+fn an_answer_with_no_staying_list_touches_nothing() {
+    let (_tmp, mut session) = session();
+    let plan = task(&mut session, "Plan", None);
+    let (kept, file) = written(&mut session, Some(plan));
+
+    completed(&mut session, plan, None).unwrap();
+    assert!(answers_gone(&session, kept));
+    assert!(on_disk(&session, &file).contains("with_task"));
+}
+
+#[test]
+fn a_file_that_is_not_with_the_task_is_refused_and_closes_nothing() {
+    let (_tmp, mut session) = session();
+    let plan = task(&mut session, "Plan", None);
+    written(&mut session, Some(plan));
+    let (_, alien) = written(&mut session, None);
+
+    let refusal = completed(&mut session, plan, Some(vec![alien])).unwrap_err();
+    assert_eq!(refusal.code, "notWithTask");
+    assert!(session.state.tasks[&plan].is_open());
+}
+
+#[test]
+fn undoing_the_close_brings_the_document_back_but_not_a_line_the_person_took_out() {
+    let (_tmp, mut session) = session();
+    let plan = task(&mut session, "Plan", None);
+    let (kept, file) = written(&mut session, Some(plan));
+    let (stays, stays_file) = written(&mut session, Some(plan));
+
+    completed(&mut session, plan, Some(vec![stays_file.clone()])).unwrap();
+    assert!(answers_gone(&session, kept));
+
+    let ops = session.state.reopening(plan);
+    session.commit_all(ops).unwrap();
+    assert!(session.state.tasks[&plan].is_open());
+    assert!(!answers_gone(&session, kept));
+    assert!(on_disk(&session, &file).contains("with_task"));
+    assert!(
+        !on_disk(&session, &stays_file).contains("with_task"),
+        "the no stays"
+    );
+    assert!(session.state.docs[&stays].with_task.is_none());
+}
+
+#[test]
+fn a_batch_asks_once_for_every_task_and_keeps_each_answer_apart() {
+    let (_tmp, mut session) = session();
+    let one = task(&mut session, "One", None);
+    let two = task(&mut session, "Two", None);
+    let (_, first) = written(&mut session, Some(one));
+    let (_, second) = written(&mut session, Some(two));
+
+    let all = leaving(&session.state, &[one, two], false);
+    assert_eq!(all.len(), 2);
+    assert_eq!(all[0].task, one.to_string());
+    assert_eq!(all[1].task, two.to_string());
+
+    completed(&mut session, one, Some(vec![first.clone()])).unwrap();
+    completed(&mut session, two, Some(vec![])).unwrap();
+    assert!(!on_disk(&session, &first).contains("with_task"));
+    assert!(on_disk(&session, &second).contains("with_task"));
+}
+
+#[test]
+fn a_discard_with_no_keeps_the_document_in_the_library() {
+    let (_tmp, mut session) = session();
+    let plan = task(&mut session, "Plan", None);
+    let (kept, file) = written(&mut session, Some(plan));
+
+    kept_back(&mut session, plan, Some(vec![file.clone()])).unwrap();
+    session.commit(Op::TaskDrop { id: plan }).unwrap();
+    assert!(!answers_gone(&session, kept));
+    assert!(!on_disk(&session, &file).contains("with_task"));
+}
+
+#[test]
+fn back_to_the_library_takes_the_line_out_of_a_document_in_the_archive() {
+    let (_tmp, mut session) = session();
+    let plan = task(&mut session, "Plan", None);
+    let (kept, file) = written(&mut session, Some(plan));
+    close(&mut session, plan);
+    assert!(answers_gone(&session, kept));
+
+    line_taken_out(&mut session, file.clone()).unwrap();
+    assert!(!answers_gone(&session, kept));
+    assert!(!on_disk(&session, &file).contains("with_task"));
+}
+
+#[test]
+fn back_to_the_library_writes_a_locked_document_and_keeps_its_lock() {
+    let (_tmp, mut session) = session();
+    let plan = task(&mut session, "Plan", None);
+    let (kept, file) = written(&mut session, Some(plan));
+    session.commit(Op::DocLock { id: kept }).unwrap();
+    close(&mut session, plan);
+    assert!(
+        session.state.written_shut(kept),
+        "the lock would stop an ordinary write"
+    );
+
+    line_taken_out(&mut session, file.clone()).unwrap();
+    assert!(!on_disk(&session, &file).contains("with_task"));
+    assert!(session.state.written_shut(kept), "the lock stays");
+    assert!(!answers_gone(&session, kept));
+}
+
+#[test]
+fn a_page_resolves_to_the_document_that_holds_the_line() {
+    let (_tmp, mut session) = session();
+    let plan = task(&mut session, "Plan", None);
+    let (book, _) = written(&mut session, Some(plan));
+    let page = doc(&mut session, "p-0001", None, Some(book));
+    close(&mut session, plan);
+
+    let held = holding_line(&session.state, &session.state.docs[&page]);
+    assert_eq!(held.id, book);
+}
+
+#[test]
+fn agreeing_to_a_waiting_line_sends_the_document_away_at_once() {
+    let (_tmp, mut session) = session();
+    let plan = task(&mut session, "Plan", None);
+    let (_, file) = written(&mut session, None);
+    close(&mut session, plan);
+    let body = format!("---\nwith_task: {plan}\n---\n# Plan notes\n\nWords.\n");
+    crate::answers::papers::written_by_hand(&mut session, file.clone(), body, Some(true), None)
+        .unwrap();
+    let id = kept_of(&session, &file).unwrap().id;
+    assert!(session.state.waits_for_its_mother(&session.state.docs[&id]));
+
+    let d = Said {
+        title: "Plan notes".into(),
+        bytes: session.state.docs[&id].bytes,
+        tags: Some(session.state.docs[&id].tags.clone()),
+        by: None,
+        ..Said::default()
+    }
+    .with_task_agreed();
+    session.commit(Op::DocSaid { id, d }).unwrap();
+    assert!(answers_gone(&session, id));
+}
+
+#[test]
+fn the_line_an_agent_wrote_after_the_closing_waits_until_the_person_confirms_it() {
+    use tisty_core::event::{DeviceId, DeviceKind, Event};
+    let (_tmp, mut session) = session();
+    let at = |ms: i64| jiff::Timestamp::from_millisecond(1_800_000_000_000 + ms).unwrap();
+    let agent = DeviceId("dev_agent".into());
+    session.state.apply(&Event::new(
+        agent.clone(),
+        at(0),
+        Op::DeviceJoin {
+            d: agent.clone(),
+            k: Some(DeviceKind::Agent),
+            p: None,
+        },
+    ));
+    let plan = task(&mut session, "Plan", None);
+    close(&mut session, plan);
+    let id = Ulid::generate();
+    let text = format!("---\nwith_task: {plan}\n---\n# Plan notes\n\nWords.\n");
+    session.state.apply(&Event::new(
+        agent,
+        jiff::Timestamp::now() + std::time::Duration::from_secs(60),
+        Op::DocAdd {
+            id,
+            d: DocAdd {
+                file: "dev_agent-0001".into(),
+                order: "a0".into(),
+                made: None,
+                wrote: None,
+                by: None,
+                guest: false,
+                sown: false,
+                said: Some(Said::of(&text)),
+                folder: None,
+                page_of: None,
+                task_of: None,
+                edited: None,
+            },
+        },
+    ));
+
+    assert!(session.state.waits_for_its_mother(&session.state.docs[&id]));
+    assert!(!answers_gone(&session, id));
+
+    let kept = &session.state.docs[&id];
+    let d = Said {
+        title: kept.title.clone().unwrap_or_default(),
+        bytes: kept.bytes,
+        tags: Some(kept.tags.clone()),
+        by: None,
+        ..Said::default()
+    }
+    .with_task_agreed();
+    session.commit(Op::DocSaid { id, d }).unwrap();
+    assert!(
+        answers_gone(&session, id),
+        "the person's word sends it away"
+    );
+    assert!(!session.state.waits_for_its_mother(&session.state.docs[&id]));
+}
