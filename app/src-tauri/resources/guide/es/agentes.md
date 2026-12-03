@@ -293,7 +293,7 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   En cada lista sus tareas van en **Lo hace el agente**, aparte de **Te toca**, con las primeras líneas de su prueba y la rama o el pull request.
   Con dos o más ya hechas, **Confirmar las N hechas** las confirma a la vez.
 - Buscar y leer lo que hay, incluido el Archivo.
-- Leer tu Diario y agregar al final de hoy, con su firma.
+- Leer tu Diario y agregar al final de hoy, o de un día pasado que nombres, con su firma.
   Solo si abres el Diario a los agentes desde el propio Diario, y se lo pides.
 
 Todo lo que escribe va firmado con el nombre del programa por el que habló: «por Claude Code», «por Codex».
