@@ -1,8 +1,8 @@
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { platform } from "tisty-platform";
 import { t } from "../locales";
 import Menu from "./Menu";
-import { onMac } from "./macKeys";
 
 type Framing = {
   readonly lively: boolean;
@@ -179,7 +179,7 @@ export function PageMore({ markdown, onTurn }: Viewing) {
               glyph: "hash",
               label: t("viewMarkdown"),
               on: markdown,
-              keys: markdown ? undefined : `${onMac ? "⌘" : "Ctrl"} E`,
+              keys: markdown ? undefined : `${platform.keys.command} E`,
               onPick: seen(true),
             },
           ]}

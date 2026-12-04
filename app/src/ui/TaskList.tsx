@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { platform } from "tisty-platform";
 import { type Axis, banded, monthly, regrouped, shelved } from "../archive";
 import { useAsked } from "../asked";
 import { useComing } from "../coming";
@@ -20,14 +21,14 @@ import { edge, placed, said, tint } from "../quadrants";
 import { agentNamed, agentTag } from "../who";
 import AgentWord from "./AgentWord";
 import Grouping from "./Axis";
-import { modKey, onMac } from "./macKeys";
+import { modKey } from "./macKeys";
 import { asksForMenu, menuAt } from "./menuKeys";
 import PaceBar, { PaceTally, paceSaid } from "./PaceBar";
 import Signature from "./Signature";
 import { Lozenge, Pip, saidWhen, spokenLabel } from "./Spoke";
 import StepCount from "./StepCount";
 
-const KEEP_SHORTCUT = onMac ? "Meta+Enter" : "Control+Enter";
+const KEEP_SHORTCUT = `${platform.keys.commandAria}+Enter`;
 
 interface Props {
   tasks: Task[];

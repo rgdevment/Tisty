@@ -12,6 +12,7 @@
     "./side.css": "./src/side.css"
   },
   "dependencies": {
+    "tisty-platform": "file:../tisty-platform",
     "tisty-sheet": "file:../tisty-sheet"
   },
   "peerDependencies": {

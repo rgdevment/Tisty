@@ -47,6 +47,22 @@ describe("every system fulfils the whole Platform", () => {
   );
 });
 
+const LABELS = [
+  "command",
+  "option",
+  "commandAria",
+  "pastePlain",
+  "moveKeys",
+  "moveShortcuts",
+] as const;
+
+describe("every system labels its keys", () => {
+  it.each(Object.entries(SYSTEMS))("%s gives every label some words", (_, system) => {
+    for (const label of LABELS) expect(system.keys[label].trim(), label).not.toBe("");
+    expect(system.keys.shiftedShortcut("P").endsWith("P")).toBe(true);
+  });
+});
+
 describe("the keys of each system", () => {
   it("command with ⌘ alone on a Mac", () => {
     expect(macos.keys.modKey(held(false, true))).toBe(true);

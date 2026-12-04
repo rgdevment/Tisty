@@ -1,6 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
-import { letterOf, modKey, onMac } from "./macKeys";
+import { platform } from "tisty-platform";
+import { letterOf, modKey } from "./macKeys";
 
 export const WHOLE_ASKED = "tisty:whole";
 
@@ -19,7 +20,7 @@ export function useWholeKeys(shown: boolean, wholeable: boolean) {
         "input, textarea, [contenteditable]",
       );
       if (event.repeat || field) {
-        if (onMac && key === "e") event.preventDefault();
+        if (platform.keys.hushedInFields.includes(key)) event.preventDefault();
         return;
       }
       if (key === "e" && wholeable) {

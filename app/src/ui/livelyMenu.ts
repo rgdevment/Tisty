@@ -8,12 +8,12 @@ import {
   pressed,
   wrapped,
 } from "tisty-editor/edit";
+import { platform } from "tisty-platform";
 import { copied } from "../core";
 import { t } from "../locales";
 import type { Choice } from "./Menu";
-import { onMac } from "./macKeys";
 
-export const ALT = onMac ? "⌥" : "Alt";
+export const ALT = platform.keys.option;
 
 export const livelyChoices = (editing: EditorView): Choice[] => {
   const { from, to } = editing.state.selection.main;
