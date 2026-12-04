@@ -51,39 +51,37 @@ class ClassifyTest(unittest.TestCase):
             self.assertFalse(scope["window_native"])
             self.assertFalse(scope["installer"])
 
-    def test_locales_json_runs_locales_data_and_guide_static_only(self) -> None:
+    def test_locales_json_feeds_crates_and_window_so_it_runs_os_native_and_installer(self) -> None:
         scope, unclassified = ci_scope.classify(["locales/es/app.json"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["locales_data"])
         self.assertTrue(scope["guide_static"])
-        self.assertFalse(scope["rust"])
-        self.assertFalse(scope["rust_os"])
-        self.assertFalse(scope["engines"])
-        self.assertFalse(scope["window_native"])
-        self.assertFalse(scope["installer"])
+        self.assertTrue(scope["rust"])
+        self.assertTrue(scope["rust_os"])
+        self.assertTrue(scope["window"])
+        self.assertTrue(scope["engines"])
+        self.assertTrue(scope["window_native"])
+        self.assertTrue(scope["installer"])
 
-    def test_isolated_crate_pr_stays_on_linux_and_promotes_on_push(self) -> None:
-        pr_scope, unclassified = ci_scope.classify(["crates/tisty-nl/src/lib.rs"], "pull_request")
-        self.assertEqual(unclassified, [])
-        self.assertTrue(pr_scope["rust"])
-        self.assertTrue(pr_scope["rust_fmt"])
-        self.assertFalse(pr_scope["rust_os"])
-        self.assertFalse(pr_scope["installer"])
-        self.assertFalse(pr_scope["window"])
+    def test_isolated_crate_promotes_to_os_matrix_and_installer_on_every_event(self) -> None:
+        for crate in ("tisty-nl", "tisty-locales"):
+            for event in ("pull_request", "push"):
+                scope, unclassified = ci_scope.classify([f"crates/{crate}/src/lib.rs"], event)
+                self.assertEqual(unclassified, [])
+                self.assertTrue(scope["rust"], (crate, event))
+                self.assertTrue(scope["rust_fmt"], (crate, event))
+                self.assertTrue(scope["rust_os"], (crate, event))
+                self.assertTrue(scope["installer"], (crate, event))
+                self.assertFalse(scope["window"], (crate, event))
 
-        push_scope, _ = ci_scope.classify(["crates/tisty-nl/src/lib.rs"], "push")
-        self.assertTrue(push_scope["rust"])
-        self.assertTrue(push_scope["rust_os"])
-        self.assertTrue(push_scope["installer"])
-
-    def test_core_crate_runs_os_matrix_and_journey_without_installer_on_pr(self) -> None:
+    def test_core_crate_runs_os_matrix_journey_and_installer_on_pr(self) -> None:
         scope, unclassified = ci_scope.classify(["crates/tisty-core/src/lib.rs"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["rust"])
         self.assertTrue(scope["rust_fmt"])
         self.assertTrue(scope["rust_os"])
         self.assertTrue(scope["guide_journey"])
-        self.assertFalse(scope["installer"])
+        self.assertTrue(scope["installer"])
         self.assertFalse(scope["window"])
 
     def test_tauri_host_triggers_installer_and_native(self) -> None:
@@ -96,7 +94,7 @@ class ClassifyTest(unittest.TestCase):
         self.assertTrue(scope["engines"])
         self.assertTrue(scope["window_native"])
 
-    def test_npm_lockfile_runs_linux_engines_and_notices_without_macos_on_pr(self) -> None:
+    def test_npm_lockfile_runs_engines_native_notices_and_installer_on_pr(self) -> None:
         scope, unclassified = ci_scope.classify(["package-lock.json"], "pull_request")
         self.assertEqual(unclassified, [])
         self.assertTrue(scope["deps_npm"])
@@ -104,9 +102,9 @@ class ClassifyTest(unittest.TestCase):
         self.assertTrue(scope["window"])
         self.assertTrue(scope["engines"])
         self.assertTrue(scope["markdown"])
-        self.assertFalse(scope["window_native"])
+        self.assertTrue(scope["window_native"])
+        self.assertTrue(scope["installer"])
         self.assertFalse(scope["rust"])
-        self.assertFalse(scope["installer"])
 
     def test_compile_embedded_markdown_triggers_rust_and_guide(self) -> None:
         ref_scope, unclassified = ci_scope.classify(
@@ -141,17 +139,14 @@ class ClassifyTest(unittest.TestCase):
             self.assertTrue(scope["engines"], path)
             self.assertTrue(scope["window_native"], path)
 
-    def test_pure_js_logic_skips_window_native_on_pr_and_promotes_on_push(self) -> None:
-        pr_scope, unclassified = ci_scope.classify(["app/src/state.ts"], "pull_request")
-        self.assertEqual(unclassified, [])
-        self.assertTrue(pr_scope["window"])
-        self.assertTrue(pr_scope["engines"])
-        self.assertFalse(pr_scope["window_native"])
-        self.assertFalse(pr_scope["installer"])
-
-        push_scope, _ = ci_scope.classify(["app/src/state.ts"], "push")
-        self.assertTrue(push_scope["window_native"])
-        self.assertTrue(push_scope["installer"])
+    def test_pure_js_logic_runs_window_native_and_installer_on_every_event(self) -> None:
+        for event in ("pull_request", "push"):
+            scope, unclassified = ci_scope.classify(["app/src/state.ts"], event)
+            self.assertEqual(unclassified, [])
+            self.assertTrue(scope["window"], event)
+            self.assertTrue(scope["engines"], event)
+            self.assertTrue(scope["window_native"], event)
+            self.assertTrue(scope["installer"], event)
 
     def test_non_ci_workflow_only_sets_workflows(self) -> None:
         scope, unclassified = ci_scope.classify([".github/workflows/release.yml"], "pull_request")

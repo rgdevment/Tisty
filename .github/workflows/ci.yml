@@ -238,12 +238,19 @@ jobs:
     name: the page in WebKit and Chromium / ${{ matrix.part }}
     needs: changes
     if: needs.changes.outputs.engines == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        part: [same, paced]
+        include:
+          # engines.mjs asks WebKit for Mac keys (Option and Cmd with Backspace, Control+A/E), which only WebKit on macOS honours.
+          - part: same
+            os: macos-latest
+            cache: workspace-macOS
+          - part: paced
+            os: ubuntu-24.04
+            cache: crates-on-linux
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
@@ -254,7 +261,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: v1-rust
-          shared-key: crates-on-linux
+          shared-key: ${{ matrix.cache }}
           save-if: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -262,7 +269,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps webkit chromium
+      - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} webkit chromium
         working-directory: app
       - run: cargo build -q -p tisty-markdown --example placing
       - if: matrix.part == 'same'

@@ -193,7 +193,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         if path.endswith(".md"):
             _mark(scope, "markdown")
             return True
-        _mark(scope, "locales_data", "guide_static")
+        # The crates (tisty-locales, tisty-nl, tisty-help) and the window both read these at build time.
+        _mark(scope, "rust", "window", "engines", "locales_data", "guide_static")
         return True
 
     if path in ("Cargo.toml", "Cargo.lock"):
@@ -387,14 +388,15 @@ def classify(paths: list[str], event: str) -> tuple[dict[str, bool], list[str]]:
             unclassified.append(path)
             _enable_all(scope)
 
-    if event == "push":
-        if scope["rust"]:
-            scope["rust_os"] = True
-            scope["installer"] = True
-        if scope["engines"]:
-            scope["window_native"] = True
-        if scope["window"]:
-            scope["installer"] = True
+    # Every crate ends up in tisty-gui, which only builds on Windows and macOS, and the installer
+    # packs the window: a change to either is only tested once the app is built and installed.
+    if scope["rust"]:
+        scope["rust_os"] = True
+        scope["installer"] = True
+    if scope["engines"]:
+        scope["window_native"] = True
+    if scope["window"]:
+        scope["installer"] = True
 
     return scope, unclassified
 
