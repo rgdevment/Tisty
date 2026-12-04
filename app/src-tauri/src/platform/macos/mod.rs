@@ -18,3 +18,7 @@ mod spelling;
 mod tray;
 mod updates;
 mod vault;
+
+#[cfg(test)]
+#[path = "conformance_test.rs"]
+mod conformance_test;
