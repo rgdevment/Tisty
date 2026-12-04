@@ -62,6 +62,8 @@ const shipped = () => {
   const seen = new Map();
   for (const [at, one] of Object.entries(lock.packages ?? {})) {
     if (!at.includes("node_modules/") || one.link || one.dev || one.devOptional || one.extraneous) continue;
+    // Pinned to an os or a cpu is a native binary, which a web bundle never carries.
+    if (one.os || one.cpu) continue;
     const name = one.name ?? at.slice(at.lastIndexOf("node_modules/") + 13);
     if (!name || seen.has(name)) continue;
     seen.set(name, {
