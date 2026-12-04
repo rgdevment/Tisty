@@ -1,5 +1,6 @@
 //! What macOS and Linux, and later Android and iOS, do alike, written once for whichever of them runs.
 
+mod file_identity;
 mod permissions;
 
 #[cfg(test)]

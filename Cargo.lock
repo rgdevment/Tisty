@@ -5863,7 +5863,6 @@ dependencies = [
  "jiff 1.0.2",
  "roxmltree",
  "rusqlite",
- "same-file",
  "scrypt",
  "serde",
  "serde_json",
@@ -5879,7 +5878,6 @@ dependencies = [
  "toml 1.2.2+spec-1.1.0",
  "ulid",
  "unicode-normalization",
- "winapi-util",
  "zeroize",
  "zip",
 ]
@@ -6040,9 +6038,11 @@ version = "0.1.0"
 dependencies = [
  "directories",
  "machine-uid",
+ "same-file",
  "sys-locale",
  "sysinfo",
  "tempfile",
+ "winapi-util",
  "winreg",
 ]
 
