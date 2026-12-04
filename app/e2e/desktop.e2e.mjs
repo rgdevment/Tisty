@@ -1,6 +1,7 @@
 // The real window, driven by WebDriver on a store of its own: the person's Tisty is never touched.
 import assert from "node:assert/strict";
-import { after, before, describe, it } from "node:test";
+import { join } from "node:path";
+import { after, afterEach, before, describe, it } from "node:test";
 import { profile, starting } from "./session.mjs";
 
 const SLOW = 20_000;
@@ -52,6 +53,11 @@ const close = async () => {
 
 describe("the desktop app, as a person uses it", { concurrency: false }, () => {
   before(open);
+  afterEach(async (test) => {
+    const into = process.env.TVM_OUT ?? process.env.E2E_SHOTS;
+    if (test.passed || !into || !app) return;
+    await app.browser.saveScreenshot(join(into, `${test.name.replaceAll(" ", "-")}.png`)).catch(() => {});
+  });
   after(async () => {
     await close();
     home.drop();
@@ -83,9 +89,10 @@ describe("the desktop app, as a person uses it", { concurrency: false }, () => {
 
   it("creates a document and writes in it", async () => {
     await app.browser.keys(["Control", "n"]);
-    await app.browser.pause(1000);
+    await (await app.browser.$("iframe")).waitForDisplayed({ timeout: SLOW });
+    await app.browser.pause(2000);
     await app.browser.keys([..."Notas de prueba", "Enter", ..."Primer parrafo escrito"]);
-    await seen("Notas de prueba");
+    await written("Notas de prueba");
     await written("Primer parrafo escrito");
     await app.browser.pause(2500);
   });

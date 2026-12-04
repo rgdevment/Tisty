@@ -4,7 +4,6 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { download } from "edgedriver";
 import { remote } from "webdriverio";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -37,6 +36,8 @@ export const webview2Version = async () => {
 };
 
 const driverFor = async (version) => {
+  if (process.env.TISTY_E2E_DRIVER) return process.env.TISTY_E2E_DRIVER;
+  const { download } = await import("edgedriver");
   const cache = join(process.env.LOCALAPPDATA ?? tmpdir(), "tisty-e2e", `msedgedriver-${version}`);
   mkdirSync(cache, { recursive: true });
   const binary = join(cache, "msedgedriver.exe");
@@ -62,15 +63,15 @@ export const profile = () => {
     TISTY_CACHE: join(home, "cache"),
     WEBVIEW2_USER_DATA_FOLDER: join(home, "webview"),
   };
-  return { home, env, drop: () => rmSync(home, { recursive: true, force: true }) };
+  return { home, env, drop: () => process.env.TISTY_E2E_KEEP || rmSync(home, { recursive: true, force: true }) };
 };
 
 export const starting = async (env) => {
   if (!existsSync(APP)) throw new Error(`there is no debug build at ${APP}: run npx tauri build --debug --no-bundle`);
   const edge = await driverFor(await webview2Version());
-  const driver = spawn("tauri-driver", ["--port", String(PORT), "--native-port", String(NATIVE_PORT), "--native-driver", edge], {
+  const driver = spawn(process.env.TISTY_E2E_TAURI_DRIVER ?? "tauri-driver", ["--port", String(PORT), "--native-port", String(NATIVE_PORT), "--native-driver", edge], {
     env: { ...process.env, ...env },
-    stdio: "inherit",
+    stdio: "ignore",
   });
   await listening(`http://127.0.0.1:${PORT}/status`);
   const browser = await remote({
@@ -83,7 +84,8 @@ export const starting = async (env) => {
     browser,
     stop: async () => {
       await browser.deleteSession().catch(() => {});
-      driver.kill();
+      await run("taskkill", ["/pid", String(driver.pid), "/T", "/F"]);
+      await new Promise((wait) => setTimeout(wait, 3000));
     },
   };
 };
