@@ -37,8 +37,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+          package-manager-cache: false
       - run: npm ci
       - run: npm run lint:md
       # The registry has rules of its own — a description over 100 characters is the one
@@ -252,8 +251,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+          package-manager-cache: false
       - name: Install dependencies
         run: npm ci
       # The committed copy trails Dependabot's bumps; the one that ships is written from these lockfiles.
@@ -309,7 +307,7 @@ jobs:
         with:
           prefix-key: v1-rust
           shared-key: release-windows
-          save-if: false
+          save-if: false # zizmor: ignore[cache-poisoning] only warm-release-cache.yml on main writes this key, and a tag reads only main's caches and its own
           workspaces: '. -> ../dev-drive/target'
 
       - uses: ./.github/actions/prepare
@@ -320,8 +318,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+          package-manager-cache: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -655,7 +652,7 @@ jobs:
         with:
           prefix-key: v1-rust
           shared-key: release-macos-${{ matrix.arch }}
-          save-if: false
+          save-if: false # zizmor: ignore[cache-poisoning] only warm-release-cache.yml on main writes this key, and a tag reads only main's caches and its own
 
       - uses: ./.github/actions/prepare
         with:
@@ -665,8 +662,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+          package-manager-cache: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -1131,12 +1127,6 @@ jobs:
           done
           exit $status
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: minisign-cache
-        with:
-          path: ~/.local/bin/minisign
-          key: minisign-linux-x86_64-${{ env.MINISIGN_VERSION }}-${{ env.MINISIGN_SHA256 }}
-
       - name: Install pinned minisign
         run: |
           mkdir -p "$HOME/.local/bin"
@@ -1478,12 +1468,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: minisign-cache
-        with:
-          path: ~/.local/bin/minisign
-          key: minisign-linux-x86_64-${{ env.MINISIGN_VERSION }}-${{ env.MINISIGN_SHA256 }}
 
       - name: Install pinned minisign
         run: |
@@ -2002,4 +1986,7 @@ jobs:
     uses: ./.github/workflows/guide.yml
     with:
       publish: true
-    secrets: inherit
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}

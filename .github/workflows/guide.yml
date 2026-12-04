@@ -9,6 +9,14 @@ on:
         description: "Publish to Cloudflare Pages and purge edge cache"
         type: boolean
         default: false
+    # The guide environment holds these too, and its values win inside the job.
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      CLOUDFLARE_ACCOUNT_ID:
+        required: false
+      CLOUDFLARE_PURGE_TOKEN:
+        required: false
   workflow_dispatch:
 
 permissions:
@@ -36,16 +44,10 @@ jobs:
           # A page's date is read from the history of its topic.
           fetch-depth: 0
       - uses: ./.github/actions/toolchain
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          prefix-key: v1-rust
-          shared-key: crates-on-linux
-          save-if: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
+          package-manager-cache: false
       - name: Frontend
         run: npm ci
       - name: Draw the guide
