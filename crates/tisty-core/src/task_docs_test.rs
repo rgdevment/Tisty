@@ -1671,4 +1671,148 @@ mod with_task {
         assert!(!state.names_its_mother(&state.docs[&page]));
         assert!(!state.names_its_mother(&state.docs[&words]));
     }
+
+    fn through_the_wire(said: &Said) -> serde_json::Value {
+        serde_json::to_value(said).unwrap()
+    }
+
+    fn said_from(value: serde_json::Value) -> Said {
+        let event = Event::new(
+            DeviceId("dev_old".into()),
+            at(10),
+            Op::DocSaid {
+                id: Ulid::generate(),
+                d: serde_json::from_value(value).unwrap(),
+            },
+        );
+        let line = serde_json::to_string(&event).unwrap();
+        let mut wire: serde_json::Value = serde_json::from_str(&line).unwrap();
+        serde_json::from_value(wire["d"].take()).unwrap()
+    }
+
+    #[test]
+    fn a_said_without_the_key_keeps_the_task_and_one_with_null_clears_it() {
+        let mut state = State::default();
+        let mother = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", Some(mother), "d-0001", None, None);
+        assert_eq!(state.docs[&doc].with_task, Some(mother));
+        assert_eq!(state.docs[&doc].with_task_at, Some(at(2)));
+
+        let mut quiet = Said::of(
+            "# Plan
+
+Words, edited.
+",
+        );
+        quiet.with_task = None;
+        let wire = through_the_wire(&quiet);
+        assert!(!wire.as_object().unwrap().contains_key("with_task"));
+        tell(
+            &mut state,
+            5,
+            "dev_old",
+            Op::DocSaid {
+                id: doc,
+                d: said_from(wire),
+            },
+        );
+        assert_eq!(state.docs[&doc].with_task, Some(mother));
+        assert_eq!(state.docs[&doc].with_task_at, Some(at(2)));
+
+        let mut wire = through_the_wire(&quiet);
+        wire.as_object_mut()
+            .unwrap()
+            .insert("with_task".into(), serde_json::Value::Null);
+        let cleared = said_from(wire);
+        assert_eq!(cleared.with_task, Some(None));
+        tell(
+            &mut state,
+            6,
+            "dev_a",
+            Op::DocSaid {
+                id: doc,
+                d: cleared,
+            },
+        );
+        assert_eq!(state.docs[&doc].with_task, None);
+    }
+
+    #[test]
+    fn a_cycle_in_after_neither_hangs_nor_disagrees_with_owner() {
+        let mut state = State::default();
+        let a = task(&mut state, 1, "A");
+        let b = task(&mut state, 1, "B");
+        for (id, after) in [(a, b), (b, a)] {
+            state.tasks.get_mut(&id).unwrap().after = Some(after);
+        }
+        done(&mut state, 2, a);
+        done(&mut state, 2, b);
+        let doc = add(&mut state, 1, "dev_a", Some(a), "d-0001", None, None);
+        let kept = &state.docs[&doc];
+        let first = crate::task_docs::owner(&state, a);
+        assert!(first == a || first == b);
+        let gone = state.gone_with_its_mother(kept);
+        let waits = state.waits_for_its_mother(kept);
+        assert!(!(gone && waits), "never both");
+        assert_eq!(state.gone_with_its_mother(kept), gone, "stable");
+        assert_eq!(state.waits_for_its_mother(kept), waits, "stable");
+        let _ = crate::task_docs::behind(&state);
+    }
+
+    #[test]
+    fn a_document_waits_for_nothing_while_its_mother_is_still_held() {
+        let mut state = State::default();
+        let open = task(&mut state, 1, "Plan the trip");
+        let doc = add(&mut state, 2, "dev_a", Some(open), "d-0001", None, None);
+        assert!(!state.waits_for_its_mother(&state.docs[&doc]));
+        assert!(!state.gone_with_its_mother(&state.docs[&doc]));
+
+        let first = task(&mut state, 3, "Weekly");
+        let mut d = TaskAdd::new("Weekly", "a0");
+        d.after = Some(first);
+        let later = Ulid::generate();
+        tell(&mut state, 3, "dev_a", Op::TaskAdd { id: later, d });
+        done(&mut state, 4, later);
+        let turn = add(&mut state, 5, "dev_a", Some(later), "d-0002", None, None);
+        assert!(!state.waits_for_its_mother(&state.docs[&turn]));
+        assert!(!state.gone_with_its_mother(&state.docs[&turn]));
+    }
+
+    #[test]
+    fn a_routine_takes_its_document_only_once_every_turn_is_closed() {
+        let mut state = State::default();
+        let first = task(&mut state, 1, "Weekly");
+        let mut d = TaskAdd::new("Weekly", "a0");
+        d.after = Some(first);
+        let later = Ulid::generate();
+        tell(&mut state, 1, "dev_a", Op::TaskAdd { id: later, d });
+        let doc = add(&mut state, 1, "dev_a", Some(first), "d-0001", None, None);
+        done(&mut state, 2, first);
+        assert!(!state.gone_with_its_mother(&state.docs[&doc]));
+        assert!(!away(&state, doc));
+
+        done(&mut state, 3, later);
+        assert!(state.gone_with_its_mother(&state.docs[&doc]));
+        assert!(!state.waits_for_its_mother(&state.docs[&doc]));
+
+        // A line written after the last turn closed waits for the next closing.
+        tell(
+            &mut state,
+            4,
+            "dev_a",
+            Op::DocSaid {
+                id: doc,
+                d: Said::of(
+                    "# Plan
+",
+                ),
+            },
+        );
+        let said = Said::of(&body(first));
+        tell(&mut state, 5, "dev_a", Op::DocSaid { id: doc, d: said });
+        let kept = &state.docs[&doc];
+        assert!(kept.with_task_at.unwrap() > state.tasks[&later].completed_at.unwrap());
+        assert!(state.waits_for_its_mother(kept));
+        assert!(!state.gone_with_its_mother(kept));
+    }
 }
