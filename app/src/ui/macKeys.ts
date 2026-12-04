@@ -2,7 +2,7 @@ import { letterOf, modKey } from "tisty-diagrams/macKeys";
 import type { Edge, Pressed, Walk } from "tisty-platform";
 import { platform } from "tisty-platform";
 
-export { keyOf, letterOf, modKey, onMac, onWindows, shortcut } from "tisty-diagrams/macKeys";
+export { keyOf, letterOf, modKey, shortcut } from "tisty-diagrams/macKeys";
 export type { Edge, LineKey } from "tisty-platform";
 
 const keys = platform.keys;

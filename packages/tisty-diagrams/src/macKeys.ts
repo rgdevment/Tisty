@@ -1,7 +1,5 @@
 import { platform } from "tisty-platform";
 
-export { onMac, onWindows } from "tisty-platform";
-
 type Typed = { readonly key: string; readonly code: string; readonly altKey: boolean };
 
 export const { modKey, shortcut } = platform.keys;
