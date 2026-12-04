@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use super::{brings_hooks, counts, enabled, tisty_content};
+use crate::platform::{Current, Facts};
 
 fn put(at: &Path, text: &str) {
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
@@ -612,8 +613,14 @@ fn a_rule_with_only_a_bang_or_nothing_reaches_no_real_folder() {
 fn the_case_of_a_folder_matters_only_on_windows() {
     let home = Path::new("/home/me");
 
-    assert_eq!(enabled(&rules(&["!/HOME/ME/*"]), home), !cfg!(windows));
-    assert_eq!(enabled(&rules(&["!/Home/Me"]), home), !cfg!(windows));
+    assert_eq!(
+        enabled(&rules(&["!/HOME/ME/*"]), home),
+        !<Current as Facts>::PATHS_FOLD_CASE
+    );
+    assert_eq!(
+        enabled(&rules(&["!/Home/Me"]), home),
+        !<Current as Facts>::PATHS_FOLD_CASE
+    );
 }
 
 #[test]
@@ -747,10 +754,13 @@ fn it_counts_when_enabled_somewhere_or_when_nothing_turns_off_the_home_folder_an
         (rules(&["!/*"]), false),
         (rules(&["!/*", "/proj/*"]), true),
         (rules(&["/proj/*", "!/*"]), true),
-        (rules(&[&format!("!{drive}/*")]), !cfg!(windows)),
+        (
+            rules(&[&format!("!{drive}/*")]),
+            !<Current as Facts>::PATHS_FOLD_CASE,
+        ),
         (
             rules(&[&format!("!{}\\*", drive.to_lowercase())]),
-            !cfg!(windows),
+            !<Current as Facts>::PATHS_FOLD_CASE,
         ),
         (
             rules(&[&format!("!{drive}/*"), &format!("{other}/proj/*")]),
@@ -762,7 +772,10 @@ fn it_counts_when_enabled_somewhere_or_when_nothing_turns_off_the_home_folder_an
         (rules(&["!/"]), true),
         (rules(&[&gemini_rule(&home)]), false),
         (rules(&[&gemini_rule(&home).replace('/', "\\")]), false),
-        (rules(&[&gemini_rule(&home).to_uppercase()]), !cfg!(windows)),
+        (
+            rules(&[&gemini_rule(&home).to_uppercase()]),
+            !<Current as Facts>::PATHS_FOLD_CASE,
+        ),
         (rules(&[&format!("!{h}/")]), true),
         (rules(&[&format!("!{h}/proyecto/*")]), true),
         (rules(&[&format!("!{h}/*"), "/otra/proj/*"]), true),
@@ -838,7 +851,11 @@ fn what_gemini_writes_when_it_disables_the_extension_turns_the_home_off() {
     assert_eq!(room.brings(), Ok(false), "backslashes");
 
     enablement(&room.root(), &said(&written.to_uppercase()));
-    assert_eq!(room.brings(), Ok(!cfg!(windows)), "other letter case");
+    assert_eq!(
+        room.brings(),
+        Ok(!<Current as Facts>::PATHS_FOLD_CASE),
+        "other letter case"
+    );
 
     enablement(&room.root(), &said(&format!("!{}/", slashed(&home))));
     assert_eq!(room.brings(), Ok(true), "only the exact folder");

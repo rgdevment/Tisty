@@ -6,6 +6,8 @@ on:
       - "locales/**"
       - "scripts/locales.mjs"
       - "scripts/locales.test.mjs"
+      - "scripts/translate.mjs"
+      - "scripts/translate.test.mjs"
       - "scripts/fixtures/locales/**"
       - ".github/workflows/locales.yml"
 
@@ -30,6 +32,6 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - name: The validator's own tests
-        run: node --test scripts/locales.test.mjs
+        run: node --test scripts/locales.test.mjs scripts/translate.test.mjs
       - name: Every language against English
         run: node scripts/locales.mjs

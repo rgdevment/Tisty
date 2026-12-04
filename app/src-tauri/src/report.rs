@@ -275,62 +275,6 @@ pub fn devices(store: &Path) -> usize {
         .unwrap_or(0)
 }
 
-#[cfg(windows)]
-pub fn os() -> String {
-    use winreg::RegKey;
-    use winreg::enums::HKEY_LOCAL_MACHINE;
-
-    let Ok(key) = RegKey::predef(HKEY_LOCAL_MACHINE)
-        .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
-    else {
-        return "Windows".into();
-    };
-
-    let name: String = key
-        .get_value("ProductName")
-        .unwrap_or_else(|_| "Windows".into());
-    let build: String = key.get_value("CurrentBuild").unwrap_or_default();
-    let display: String = key.get_value("DisplayVersion").unwrap_or_default();
-    let revision: u32 = key.get_value("UBR").unwrap_or(0);
-
-    let eleven = build.parse::<u32>().map(|n| n >= 22000).unwrap_or(false);
-    let name = if eleven {
-        name.replace("Windows 10", "Windows 11")
-    } else {
-        name
-    };
-
-    let mut said = name;
-    if !display.is_empty() {
-        said.push_str(&format!(" {display}"));
-    }
-    if !build.is_empty() {
-        said.push_str(&format!(" (10.0.{build}.{revision})"));
-    }
-    said
-}
-
-#[cfg(target_os = "macos")]
-pub fn os() -> String {
-    let plist = std::fs::read_to_string("/System/Library/CoreServices/SystemVersion.plist")
-        .unwrap_or_default();
-    match after(&plist, "<key>ProductVersion</key>") {
-        Some(version) => format!("macOS {version}"),
-        None => "macOS".into(),
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn after(plist: &str, key: &str) -> Option<String> {
-    let rest = plist.split_once(key)?.1;
-    let open = rest.find("<string>")? + "<string>".len();
-    let shut = rest[open..].find("</string>")? + open;
-    Some(rest[open..shut].trim().to_string())
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-compile_error!("Tisty builds for macOS and Windows only");
-
 // The computer a person knows: an assistant writes as a device of its own, so it is named by where it runs.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

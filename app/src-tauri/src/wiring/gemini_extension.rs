@@ -2,6 +2,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+use crate::platform::{Current, Facts};
+
 const NAME: &str = "tisty";
 const MANIFEST: &str = "gemini-extension.json";
 const INSTALLED: &str = ".gemini-extension-install.json";
@@ -127,7 +129,7 @@ fn matches(rule: &str, here: &str) -> bool {
         Some(base) => (slashed(base), true),
         None => (slashed(rule), false),
     };
-    let same = |one: &str, other: &str| match cfg!(windows) {
+    let same = |one: &str, other: &str| match <Current as Facts>::PATHS_FOLD_CASE {
         true => one.eq_ignore_ascii_case(other),
         false => one == other,
     };

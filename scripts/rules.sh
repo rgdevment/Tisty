@@ -302,6 +302,276 @@ the_rule_on_the_way_of_syncing_can_fail() {
   fi
 }
 
+# Each line of a Rust file that asks which system it runs on, as: file line.
+# A cfg_attr is judged by its condition alone, so windows_subsystem in main.rs asks nothing.
+system_asked_in() {
+  find "$@" \( -name target -o -name node_modules \) -prune -o -name '*.rs' -print0 \
+    | xargs -0r awk '
+        function names(expr) {
+          gsub(/"[^"]*"/, "", expr)
+          return expr ~ /(^|[^A-Za-z0-9_])(windows|unix|target_os|target_family|target_vendor)([^A-Za-z0-9_]|$)/
+        }
+        function asks(expr, attr,   i, c, d, cut, body) {
+          if (attr) {
+            d = 0; cut = length(expr)
+            for (i = 1; i <= length(expr); i++) {
+              c = substr(expr, i, 1)
+              if (c == "(") d++
+              else if (c == ")") d--
+              else if (c == "," && d == 0) { cut = i - 1; break }
+            }
+            body = substr(expr, cut + 2)
+            if (body ~ /(^|[^A-Za-z0-9_])cfg[[:space:]]*\(/ && names(body)) return 1
+            expr = substr(expr, 1, cut)
+          }
+          return names(expr)
+        }
+        function walk(text,   i, c) {
+          for (i = 1; i <= length(text); i++) {
+            c = substr(text, i, 1)
+            if (quoted) { if (c == "\\") i++; else if (c == "\"") quoted = 0; buf = buf c; continue }
+            if (c == "\"") quoted = 1
+            else if (c == "(") depth++
+            else if (c == ")" && --depth == 0) {
+              if (asks(buf, attr) && !(began in counted)) { counted[began] = 1; print FILENAME, began }
+              collecting = 0
+              return substr(text, i + 1)
+            }
+            buf = buf c
+          }
+          buf = buf " "
+          return ""
+        }
+        FNR == 1 { collecting = 0; split("", counted) }
+        {
+          rest = $0
+          if (collecting) rest = walk(rest)
+          else if (rest ~ /^[[:space:]]*\/\//) next
+          while (!collecting && match(rest, /(^|[^A-Za-z0-9_])cfg(_attr|!)?[[:space:]]*\(/)) {
+            attr = index(substr(rest, RSTART, RLENGTH), "cfg_attr") > 0
+            rest = substr(rest, RSTART + RLENGTH)
+            collecting = 1; depth = 1; quoted = 0; buf = ""; began = FNR
+            rest = walk(rest)
+          }
+        }'
+}
+
+# Each module or include! a Rust file reads from another file, as: file read tested, where tested says it sits under `#[cfg(test)]`.
+modules_read_in() {
+  find "$@" \( -name target -o -name node_modules \) -prune -o -name '*.rs' -print0     | xargs -0r awk '
+        function plain(at,   n, i, part, kept, out) {
+          n = split(at, part, "/"); kept = 0
+          for (i = 1; i <= n; i++) {
+            if (part[i] == "." || part[i] == "") continue
+            if (part[i] == ".." && kept > 0 && stack[kept] != "..") kept--
+            else stack[++kept] = part[i]
+          }
+          out = stack[1]
+          for (i = 2; i <= kept; i++) out = out "/" stack[i]
+          return out
+        }
+        FNR == 1 {
+          tested = 0; pathed = ""
+          dir = FILENAME; sub(/[^\/]*$/, "", dir)
+          own = dir
+          if (FILENAME !~ /(^|\/)(mod|lib|main)\.rs$/) { stem = FILENAME; sub(/^.*\//, "", stem); sub(/\.rs$/, "", stem); own = dir stem "/" }
+        }
+        /^[[:space:]]*#\[cfg\((all\([[:space:]]*)?test[[:space:]]*[,)]/ { tested = 1; next }
+        match($0, /^[[:space:]]*include!\([[:space:]]*"[^"]+"/) {
+          at = substr($0, RSTART, RLENGTH); sub(/^[^"]*"/, "", at); sub(/"$/, "", at)
+          print FILENAME, plain(dir at), 0
+          next
+        }
+        match($0, /^[[:space:]]*#\[path[[:space:]]*=[[:space:]]*"[^"]+"\]/) {
+          pathed = substr($0, RSTART, RLENGTH); sub(/^[^"]*"/, "", pathed); sub(/".*$/, "", pathed)
+          next
+        }
+        /^[[:space:]]*(#\[|\/\/)/ { next }
+        match($0, /^[[:space:]]*(pub(\([a-z]+\))?[[:space:]]+)?mod[[:space:]]+[A-Za-z_][A-Za-z0-9_]*;/) {
+          name = substr($0, RSTART, RLENGTH); sub(/;$/, "", name); sub(/^.*[[:space:]]/, "", name)
+          print FILENAME, plain(pathed != "" ? dir pathed : own name ".rs"), tested
+        }
+        { tested = 0; pathed = "" }'
+}
+
+# Each file that is a test: read under `#[cfg(test)]` or `#[cfg(all(test, ..))]`, or from a file that is one.
+test_files_in() {
+  modules_read_in "$@" | awk '
+    { from[NR] = $1; to[NR] = $2; if ($3) test[$2] = 1 }
+    END {
+      do {
+        grew = 0
+        for (i = 1; i <= NR; i++) if ((from[i] in test) && !(to[i] in test)) { test[to[i]] = 1; grew = 1 }
+      } while (grew)
+      for (at in test) print at
+    }'
+}
+
+# What each line that asks is, as: kind file line. A test keeps a cap, a dispatch declares the folders, the rest is code.
+system_asked_where() {
+  awk '
+    FILENAME == ARGV[1] { tested[$0] = 1; next }
+    {
+      kind = "code"
+      if (($1 in tested) || $1 ~ /(^|\/)tests\//) kind = "test"
+      else if ($1 ~ /(^|\/)platform\/mod\.rs$/ || $1 == "crates/tisty-platform/src/lib.rs") kind = "dispatch"
+      print kind, $1, $2
+    }' "$1" "$2"
+}
+
+# A dispatch asks only to declare a folder: a `#[cfg(..)]` over a `mod` that stays inside platform/, or over a `compile_error!`.
+undeclared_in() {
+  awk -v asks=" $2 " '
+    function wrong(at) { print FILENAME ":" at }
+    function declares(text) {
+      if (text ~ /#\[path[^]]*\.\./) return 0
+      sub(/^[[:space:]]*(#\[[^]]*\][[:space:]]*)*/, "", text)
+      return text ~ /^(pub(\([a-z]+\))?[[:space:]]+)?mod[[:space:]]+[A-Za-z_][A-Za-z0-9_]*;/ || text ~ /^compile_error!/
+    }
+    index(asks, " " FNR " ") {
+      if (pending) wrong(pending)
+      pending = 0
+      if (match($0, /^[[:space:]]*#\[cfg\([^]]*\)\][[:space:]]*/)) {
+        if (substr($0, RLENGTH + 1) == "") pending = FNR
+        else if (!declares(substr($0, RLENGTH + 1))) wrong(FNR)
+      } else wrong(FNR)
+      next
+    }
+    pending && /^[[:space:]]*#\[/ && !/^[[:space:]]*#\[path[^]]*\.\./ { next }
+    pending {
+      if (!declares($0)) wrong(pending)
+      pending = 0
+    }
+    END { if (pending) wrong(pending) }' "$1"
+}
+
+system_asked_against() {
+  awk '
+    function lines(n) { return n (n == 1 ? " line" : " lines") }
+    FILENAME == ARGV[1] { if ($0 !~ /^#/ && NF >= 2) was[$2] = $1; next }
+    {
+      seen[$2] = 1
+      if (!($2 in was))
+        print $2 " is a test that asks which system it runs on in " lines($1) "; write its count into .github/system-cfg.txt, or ask through platform::Current"
+      else if ($1 + 0 > was[$2] + 0)
+        print $2 " asked which system it runs on in " lines(was[$2]) " and now in " $1 ". That count only comes down"
+      else if ($1 + 0 < was[$2] + 0)
+        print $2 " is down to " lines($1) " that ask which system it runs on, from " was[$2] ". Write that into .github/system-cfg.txt so it cannot grow back"
+    }
+    END {
+      for (at in was) {
+        if (at in seen) continue
+        if ((getline line < at) < 0) print at " is in .github/system-cfg.txt and no longer exists; take the line out"
+        else print at " no longer asks which system it runs on; take its line out of .github/system-cfg.txt"
+        close(at)
+      }
+    }' "$1" "$2"
+}
+
+# Everything wrong with where the system is asked under the given folders, one line each, read from where it runs.
+system_asked_wrongly() {
+  local room tested asked kept measured file
+  room=$(mktemp -d)
+  tested=$room/tested asked=$room/asked kept=$room/kept measured=$room/measured
+  if [ ! -r .github/system-cfg.txt ]; then
+    rm -rf "$room"
+    echo ".github/system-cfg.txt is not here, so no test was held to its cap on asking which system it runs on"
+    return
+  fi
+  test_files_in "$@" | sort -u > "$tested"
+  system_asked_in "$@" > "$room/lines"
+  if [ ! -s "$room/lines" ]; then
+    rm -rf "$room"
+    echo "no Rust file was found asking which system it runs on, so not even the dispatch was looked at"
+    return
+  fi
+  system_asked_where "$tested" "$room/lines" > "$asked"
+  awk '$1 == "code" { print $2 " asks which system it runs on at line " $3 "; only the dispatch in platform/ asks that, and the rest reaches it through platform::Current" }' "$asked"
+  awk '$1 == "dispatch" { at[$2] = at[$2] " " $3 } END { for (f in at) print f, at[f] }' "$asked" \
+    | while read -r file lines; do
+        undeclared_in "$file" "$lines" | sed 's|$| asks which system it runs on without declaring a folder; a dispatch asks only over a `mod` inside platform/ or a `compile_error!`|'
+      done
+  tr -d '\015' < .github/system-cfg.txt > "$kept"
+  awk '$0 !~ /^#/ && NF >= 2 { print $2 }' "$kept" | while read -r file; do
+    if [ -f "$file" ] && ! grep -qxF "$file" "$tested" && [[ $file != tests/* && $file != */tests/* ]]; then
+      echo "$file"
+    fi
+  done > "$room/strays"
+  sed 's/$/ is in .github\/system-cfg.txt and is not a test; a cap is kept only for tests/' "$room/strays"
+  awk 'FILENAME == ARGV[1] { stray[$0] = 1; next } !($2 in stray)' "$room/strays" "$kept" > "$room/capped"
+  awk '$1 == "test" { n[$2]++ } END { for (f in n) print n[f], f }' "$asked" > "$measured"
+  system_asked_against "$room/capped" "$measured"
+  rm -rf "$room"
+}
+
+the_system_is_asked_only_where_kept() {
+  local before
+  before=$missed
+  while IFS= read -r said; do
+    amiss "$said"
+  done < <(system_asked_wrongly crates app/src-tauri fuzz | sort)
+  [ "$missed" != "$before" ] || went_well "only the dispatch in platform/ asks which system it runs on, and no test asks it more than it did"
+}
+
+the_rule_on_asking_the_system_can_fail() {
+  local room out want said
+  room=$(mktemp -d)
+  mkdir -p "$room/crates/x/src" "$room/crates/y/src/platform" "$room/crates/y/tests" "$room/.github"
+  printf '%s\n' '#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]' '#[cfg(test)]' \
+    '#[cfg(feature = "testing")]' '#[cfg(debug_assertions)]' '#[cfg(windows)]' 'let x = cfg!(target_os = "macos");' \
+    '#[cfg(any(windows, test))]' '#[cfg_attr(' '    windows,' '    ignore = "a link (or two)"' ')]' '// #[cfg(unix)]' \
+    '#[cfg_attr(test, doc = "unix")]' '#[cfg_attr(feature = "x", cfg(unix))]' '#[cfg(all(unix, not(target_os = "macos")))] #[cfg(windows)]' \
+    'let windows = my_cfg(unix);' > "$room/crates/x/src/lib.rs"
+  printf '%s\n' '#[cfg(unix)]' > "$room/crates/x/src/lib_test.rs"
+  printf '%s\n' '#[cfg(unix)]' > "$room/crates/x/src/other.rs"
+  printf '%s\n' '#[cfg(test)]' > "$room/crates/x/src/quiet.rs"
+  out=$(cd "$room" && system_asked_in crates | awk '{ n[$1]++ } END { for (f in n) print n[f], f }' | sort)
+  want=$(printf '%s\n' '1 crates/x/src/lib_test.rs' '1 crates/x/src/other.rs' '6 crates/x/src/lib.rs' | sort)
+  if [ "$out" != "$want" ]; then
+    rm -rf "$room"
+    amiss "the rule on asking the system no longer counts what asks it, and only that"
+    return
+  fi
+  printf '%s\n' '# a note' '5 crates/x/src/lib.rs' '2 crates/x/src/other.rs' '1 crates/x/src/quiet.rs' \
+    '1 crates/x/src/gone.rs' > "$room/kept"
+  printf '%s\n' "$out" > "$room/measured"
+  said=$(cd "$room" && system_asked_against kept measured)
+  if [ "$(grep -c . <<< "$said")" != 5 ] \
+    || ! grep -q 'lib_test.rs is a test' <<< "$said" || ! grep -q 'lib.rs asked .* in 5 lines and now in 6' <<< "$said" \
+    || ! grep -q 'other.rs is down to 1' <<< "$said" || ! grep -q 'quiet.rs no longer asks' <<< "$said" \
+    || ! grep -q 'gone.rs is in .* no longer exists' <<< "$said"; then
+    rm -rf "$room"
+    amiss "the rule on asking the system no longer fails on a new, grown, shrunk, quiet or gone test"
+    return
+  fi
+  rm -f "$room"/crates/x/src/*
+  printf '%s\n' '#[cfg(test)]' '#[path = "finding.rs"]' 'mod tests;' '#[cfg(test)]' '/// what it sees' 'mod seen;' \
+    '#[cfg(all(test, feature = "y"))]' '#[path = "./deep/../deep.rs"]' 'mod deep;' > "$room/crates/x/src/lib.rs"
+  printf '%s\n' '#[cfg(unix)]' 'include!("cases.rs");' > "$room/crates/x/src/finding.rs"
+  printf '%s\n' '#[cfg(unix)]' > "$room/crates/x/src/cases.rs"
+  printf '%s\n' '#[cfg(unix)]' > "$room/crates/x/src/deep.rs"
+  printf '%s\n' '#[cfg(windows)]' > "$room/crates/x/src/seen.rs"
+  printf '%s\n' 'let a = cfg!(windows);' > "$room/crates/x/src/code.rs"
+  printf '%s\n' '#[cfg(unix)]' > "$room/crates/y/tests/flow.rs"
+  printf '%s\n' '#[cfg(target_os = "windows")]' '#[path = "windows/mod.rs"]' 'mod system;' '#[cfg(unix)]' 'pub(crate) mod unix;' \
+    '#[cfg(not(any(windows, unix)))]' 'compile_error!("no system");' '#[cfg(windows)]' 'pub use system::One;' \
+    'const B: bool = cfg!(unix);' '#[cfg(windows)] mod one;' '#[cfg(unix)]' '#[path = "../out.rs"]' 'mod out;' > "$room/crates/y/src/platform/mod.rs"
+  printf '%s\n' '1 crates/x/src/finding.rs' '1 crates/x/src/seen.rs' '1 crates/y/tests/flow.rs' '1 crates/x/src/code.rs' \
+    '1 crates/x/src/cases.rs' '1 crates/x/src/deep.rs' > "$room/.github/system-cfg.txt"
+  said=$(cd "$room" && system_asked_wrongly crates)
+  rm -rf "$room"
+  if [ "$(grep -c . <<< "$said")" != 5 ] \
+    || ! grep -q '^crates/x/src/code.rs asks .* at line 1;' <<< "$said" \
+    || ! grep -q '^crates/x/src/code.rs is in .* not a test' <<< "$said" \
+    || ! grep -q '^crates/y/src/platform/mod.rs:8 asks .* without declaring' <<< "$said" \
+    || ! grep -q '^crates/y/src/platform/mod.rs:10 asks .* without declaring' <<< "$said" \
+    || ! grep -q '^crates/y/src/platform/mod.rs:12 asks .* without declaring' <<< "$said"; then
+    amiss "the rule on asking the system no longer fails on code that asks, a dispatch that asks past its folders, or a cap kept for code"
+  else
+    went_well "the rule on asking the system fails on code that asks, a dispatch past its folders, a cap kept for code, and a test that grew"
+  fi
+}
+
 # Each module a file names, after `from`, a bare `import` or `import(`, as: file line module.
 named_modules() {
   grep -rnoE "(from|import)[[:space:]]*\(?[[:space:]]*['\"][^'\"]+['\"]" "$@" \
@@ -373,6 +643,7 @@ the_packages_keep_to_themselves() {
   keeps_to_itself tisty-editor "the sheet" "tisty-editor/read tisty-editor/edit tisty-editor/tokens.css tisty-editor/side.css" <<< "$front"
   keeps_to_itself tisty-sheet "the drawing of the sheet" "tisty-sheet tisty-sheet/glyphs tisty-sheet/lively tisty-sheet/tokens.css tisty-sheet/page.css tisty-sheet/callouts.css tisty-sheet/code.css tisty-sheet/diagrams.css tisty-sheet/tables.css" <<< "$front"
   keeps_to_itself tisty-light-viewer "the light viewer" "" "packages/tisty-light-viewer/src/host.ts" <<< "$front"
+  keeps_to_itself tisty-platform "what each system does its own way" "tisty-platform" <<< "$front"
 }
 
 # Two frameworks in one bundle would cost the viewer the speed it exists for, and the app a second runtime.
@@ -623,6 +894,8 @@ when rust nothing_that_takes_the_window_down
 when rust every_spawn_pins_its_language
 when rust the_way_of_syncing_is_named_once
 when other the_rule_on_the_way_of_syncing_can_fail
+when rust the_system_is_asked_only_where_kept
+when other the_rule_on_asking_the_system_can_fail
 when other both_languages_carry_the_same_documents
 when "rust front" spanish_a_person_reads_is_neutral
 when other few_earlier_releases_are_met

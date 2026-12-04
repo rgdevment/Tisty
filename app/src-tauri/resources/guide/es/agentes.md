@@ -86,8 +86,8 @@ Los corren Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copil
 Funcionan desde la próxima sesión del agente, mientras la puerta esté abierta:
 
 - Al empezar cada sesión, el agente recibe:
-  - las últimas tareas abiertas en que escribió cualquiera de tus agentes, en este equipo o en otro que ya sincronizó, con quién escribió cada una y dónde;
-  - cómo está git en la carpeta de la sesión;
+  - la tarea que se escribió por última vez desde esa sesión o esa carpeta;
+  - sus últimas tareas abiertas en este equipo;
   - lo que se movió y lo que apremia.
 - Si un turno editó archivos sin anotar nada en Tisty, los hooks le devuelven el turno una vez. Así marca lo que terminó.
 - Si un turno dejó marcados todos los pasos de su tarea sin decir que la terminó, también se lo devuelven una vez. Nunca pasa con una tarea tuya.
@@ -102,29 +102,8 @@ Para poner los hooks, quitarlos o pausarlos:
 - Los que dejó una versión anterior de Tisty se ponen al día al abrir Tisty, si no los cambiaste.
 
 **Relevo entre tus equipos.**
-Sirve para cuando empiezas un proyecto en un equipo y sigues en otro.
-El agente del segundo equipo sabe cómo quedó git en el primero.
-
-- Viene apagado. Lo enciendes en **Configuración › Agentes › Puerta**, en cada equipo donde lo quieras usar.
-- Cuando está encendido, mientras trabaja un agente, Tisty anota en este equipo:
-  - en qué rama quedó y su último commit;
-  - cuántos archivos quedaron sin commitear y cuántos commits faltan por subir;
-  - en qué tarea trabajaba y si su último turno terminó o quedó cortado.
-
-  Lo guarda 14 días.
-- Nada sale de este equipo sin tu permiso.
-  Cada proyecto nuevo aparece en esa misma fila con dos botones: **Enviar a mis otros equipos** o **No enviar**.
-  También puedes dejar fuera de una vez todos los proyectos de un dueño, por ejemplo `github.com/acme`.
-- Lo que apruebas viaja con tu sincronización.
-  Cuando un agente abre ese proyecto en otro de tus equipos, con el relevo encendido allí también, ve cómo quedó en este equipo, y si aquel ya tiene el último commit.
-  Si todo está al día, no le dice nada.
-- Nunca viajan rutas de archivos ni nombres de proyectos. Solo viajan nombres de rama, cifras, horas, el nombre del agente y el número de la tarea.
-- **Ver lo guardado** te muestra todo lo anotado, de aquí y de tus otros equipos.
-- Para borrarlo:
-  - al apagarlo se borra lo de este equipo, y tus otros equipos dejan de verlo cuando sincronizan;
-  - **Borrar en todos mis equipos** lo borra en cada uno la próxima vez que sincronice. Un equipo apagado lo borra cuando vuelve a usarse.
-- Tu nube puede guardar versiones anteriores de los archivos aunque se borren.
-  Eso depende de ella, no de Tisty. Más en [privacidad](https://www.tisty.app/es/ayuda/privacidad/).
+Está apagado en esta versión.
+Tisty ya no anota las sesiones de los agentes, no lee git y no envía nada a tus otros equipos.
 
 ## Que sepa cómo trabajar: las skills de Tisty
 
@@ -199,31 +178,17 @@ Yisset conecta Claude Code y deja marcados sus hooks y las skills.
 - Eso queda en la tarea.
   Otro día, en Codex, Yisset nombra la tarea por su título. Codex lee ahí mismo el estado y la nota.
 - Si el plan se agota a mitad de un turno, Yisset abre Codex en la misma carpeta.
-  Codex ya recibe esa tarea, qué agente la escribió, cómo está git ahí y si su estado es más viejo que las últimas ediciones.
-- Los commits sin subir de otro equipo no se ven, salvo que ese proyecto viaje con el relevo entre tus equipos, más arriba.
-  Entonces Codex sabe cuántos son.
+  Codex ya recibe esa tarea y si su estado es más viejo que las últimas ediciones.
+- Codex no recibe cómo está git. Yisset hace commit y push antes de pasarse a otro equipo.
 
 **Cambiar de agente a mitad de una tarea.**
-Cuando un agente se queda sin plan a medio camino, o te cambias de cuenta o de equipo, abre **Retomar**: el reloj de arena en la fila de vistas de la barra lateral.
-Su número cuenta lo nuevo, y se apaga al abrir la vista.
+Cuando un agente se queda sin plan a medio camino, o te cambias de cuenta o de equipo:
 
-- Trae las tareas abiertas que un agente dejó a medias, en cualquiera de tus equipos.
-  A medias quiere decir con pasos hechos, algo pendiente en git o un estado escrito en el último día.
-- Muestra lo que un agente tocó en las últimas 8 horas.
-  Si tiene algo pendiente en git, una tarea se queda hasta 7 días.
-- Una tarea con todos sus pasos hechos no entra, salvo que git aún tenga algo pendiente para ella.
-- Una tarea con partes no entra, porque sus partes salen solas.
-- Las más antiguas esperan abajo, tras **Ver más antiguas**.
-- Cada una dice quién escribió, dónde, cuánto avanzó y cuál es su siguiente paso.
-  Primero van las de este equipo, y después las de otro con algo pendiente en git.
-- **Quitar de Retomar** la saca en todos tus equipos, sin cerrarla.
-  Vuelve cuando un agente escribe otra vez en ella.
-  Las quitadas esperan al final de **Ver más antiguas**, donde **Volver a mostrar** trae una de vuelta.
-- **Copiar para otro agente** deja en tu portapapeles dónde quedó esa tarea.
-  Puedes pegarla en cualquier agente, aunque no tenga Tisty.
-- **Dejar listo para otro equipo** sincroniza al momento, para que tu otro equipo la vea. También te recuerda revisar `git status`.
-  Tisty nunca ejecuta git.
-- En un equipo donde aún no hay un agente conectado, **Conectar y continuar** te lleva a **Configuración › Agentes** para conectar uno.
+- Dile «Deja esto listo para el próximo agente». Marca los pasos y escribe dónde quedó la tarea.
+- Haz tú el commit y el push de lo que haya en git. Tisty no mira git.
+- Abre el siguiente agente. En la misma carpeta de este equipo, empieza con esa tarea. En otro equipo que sincronizas, nombra la tarea por su título.
+- Cuando vuelve el mismo agente, el pedido `pick_up` le trae la tarea que estaba haciendo.
+- La vista **Retomar** está apagada en esta versión.
 
 Todo, caso por caso y con las llamadas del agente, está en [hooks y skills](https://www.tisty.app/es/ayuda/hooks-y-skills/).
 

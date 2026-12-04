@@ -5,6 +5,7 @@ use tisty_core::ics::{self, Kind, Odd, Taken, Unread};
 use tisty_core::model::Repeat;
 use tisty_core::{DateSpec, Op};
 
+use crate::platform::{Current, Links};
 use crate::{Answer, Refusal, Session, held};
 
 #[derive(serde::Serialize)]
@@ -235,9 +236,8 @@ pub(crate) fn chosen(said: &str) -> Answer<Calendar> {
         .ok_or_else(|| Refusal::of("notACalendar"))
 }
 
-// Calendar, the app an Apple calendar file opens in, is only on a Mac.
 pub(crate) fn opens_here(calendar: Calendar) -> bool {
-    calendar != Calendar::Apple || cfg!(target_os = "macos")
+    calendar != Calendar::Apple || Current::CALENDAR_APP.is_some()
 }
 
 fn opened(page: &str) -> Answer<()> {
@@ -255,8 +255,7 @@ fn handed(
         .and_then(|()| std::fs::write(&at, ics::written(entry, stamp)))
         .map_err(|_| Refusal::of("cannotWrite"))?;
     let _ = forget_read(kept_in, &at);
-    let with = cfg!(target_os = "macos").then_some("Calendar");
-    tauri_plugin_opener::open_path(&at, with)
+    tauri_plugin_opener::open_path(&at, Current::CALENDAR_APP)
         .map_err(|_| Refusal::about("cannotOpen", at.display().to_string()))
 }
 

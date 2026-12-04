@@ -1,13 +1,8 @@
-type Held = { readonly ctrlKey: boolean; readonly metaKey: boolean };
+import { platform } from "tisty-platform";
+
 type Typed = { readonly key: string; readonly code: string; readonly altKey: boolean };
 
-const agent = typeof navigator !== "undefined" ? navigator.userAgent : "";
-
-export const onMac = agent.includes("Macintosh");
-export const onWindows = agent.includes("Windows");
-
-export const modKey = (event: Held): boolean =>
-  onMac ? event.metaKey : event.ctrlKey || event.metaKey;
+export const { modKey, shortcut } = platform.keys;
 
 const writesLetter = (event: Typed): boolean => !event.altKey && /^[\p{L}\p{M}]$/u.test(event.key);
 
@@ -22,5 +17,3 @@ export const keyOf = (event: Typed): string => {
   if (digit && writesLetter(event)) return digit;
   return letterOf(event) || event.key.toLowerCase();
 };
-
-export const shortcut = (key: string): string => `${onMac ? "⌘" : "Ctrl+"}${key}`;

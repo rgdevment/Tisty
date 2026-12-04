@@ -129,7 +129,7 @@ Por ejemplo:
 Mientras Tisty está abierto, aunque esté en la bandeja, lo que un agente escribe en Tisty se sincroniza en pocos segundos. No espera la siguiente ronda.
 
 - Si Tisty no está abierto, no viaja nada.
-- Antes de dejar un equipo a mitad de una tarea, presiona **Dejar listo para otro equipo** en **Retomar**, el reloj de arena en la fila de vistas de la barra lateral. Sincroniza al momento y te avisa cuando termina. Más en [Cambiar de agente a mitad de la tarea](Agentes-y-MCP#cambiar-de-agente-a-mitad-de-la-tarea).
+- Antes de dejar un equipo a mitad de una tarea, pídele a tu agente que deje la tarea lista y deja que Tisty sincronice antes de cerrarlo. Más en [Cambiar de agente a mitad de la tarea](Agentes-y-MCP#cambiar-de-agente-a-mitad-de-la-tarea).
 - El código que no hayas commiteado y subido se queda en ese equipo.
 
 ## Adjuntos grandes
@@ -215,7 +215,7 @@ Si te interesa el detalle: es una petición a `www.googleapis.com` sin nada tuyo
 **Lo que sube**
 
 - Tu historia, tus documentos y su configuración.
-- Si usas el [Relevo entre tus equipos](Agentes-y-MCP) y enviaste un proyecto, también un archivo pequeño por equipo, con la rama y las cifras de git que dejaron sus agentes. Tu nube puede guardar versiones anteriores de ese archivo.
+- Si usaste el [Relevo entre tus equipos](Agentes-y-MCP) en una versión anterior y enviaste un proyecto, también un archivo pequeño por equipo, con la rama y las cifras de git que dejaron sus agentes. Queda ahí sin leerse, porque el Relevo está apagado en esta versión. Tu nube puede guardar versiones anteriores de ese archivo.
 
 **Los adjuntos**
 

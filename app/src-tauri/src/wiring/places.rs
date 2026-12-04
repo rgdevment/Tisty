@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use crate::platform::{Current, Distros, Facts};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Os {
     Windows,
@@ -49,16 +51,8 @@ impl Place {
     }
 
     pub fn here(command: String) -> Option<Self> {
-        let os = match () {
-            _ if cfg!(windows) => Os::Windows,
-            _ if cfg!(target_os = "macos") => Os::Macos,
-            _ => Os::Linux,
-        };
-        let home = var(if os == Os::Windows {
-            "USERPROFILE"
-        } else {
-            "HOME"
-        })?;
+        let os = <Current as Distros>::OS;
+        let home = var(<Current as Facts>::HOME_VAR)?;
         let config = var("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"));
         let dsh = dsh_home(&home);
         let mut bins: Vec<PathBuf> = std::env::var_os("PATH")
@@ -349,107 +343,10 @@ pub struct Registered {
 }
 
 pub fn distros() -> Vec<(String, u32)> {
-    registered()
+    Current
+        .registered()
         .into_iter()
         .map(|one| (one.name, one.uid))
-        .collect()
-}
-
-#[cfg(windows)]
-pub fn registered() -> Vec<Registered> {
-    use winreg::RegKey;
-    use winreg::enums::HKEY_CURRENT_USER;
-    let Ok(lxss) = RegKey::predef(HKEY_CURRENT_USER)
-        .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Lxss")
-    else {
-        return Vec::new();
-    };
-    let mut found: Vec<Registered> = lxss
-        .enum_keys()
-        .flatten()
-        .filter_map(|id| {
-            let one = lxss.open_subkey(&id).ok()?;
-            let name: String = one.get_value("DistributionName").ok()?;
-            let uid: u32 = one.get_value("DefaultUid").unwrap_or(1000);
-            Some(Registered { name, uid, id })
-        })
-        // Docker's own distros run its engine, never a person's assistants.
-        .filter(|one| !one.name.starts_with("docker-desktop"))
-        .collect();
-    found.sort();
-    found
-}
-
-#[cfg(not(windows))]
-pub fn registered() -> Vec<Registered> {
-    Vec::new()
-}
-
-#[cfg(windows)]
-pub fn running() -> Vec<String> {
-    use std::os::windows::process::CommandExt;
-    let known: Vec<String> = distros().into_iter().map(|(name, _)| name).collect();
-    if known.is_empty() {
-        return Vec::new();
-    }
-    let child = std::process::Command::new("wsl.exe")
-        .args(["--list", "--running", "--quiet"])
-        .creation_flags(0x0800_0000)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .spawn();
-    child
-        .ok()
-        .and_then(answered)
-        .map_or_else(Vec::new, |said| running_in(&said, &known))
-}
-
-// A WSL service that is stuck or updating never answers, and the look goes on without it.
-#[cfg(windows)]
-fn answered(mut child: std::process::Child) -> Option<Vec<u8>> {
-    use std::io::Read;
-    let until = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if std::time::Instant::now() <= until => {
-                std::thread::sleep(std::time::Duration::from_millis(25));
-            }
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
-            }
-        }
-    }
-    let mut said = Vec::new();
-    child.stdout.take()?.read_to_end(&mut said).ok()?;
-    Some(said)
-}
-
-#[cfg(not(windows))]
-pub fn running() -> Vec<String> {
-    Vec::new()
-}
-
-/// `wsl.exe` answers in UTF-16 and says «none running» in the system's language, so only known names count.
-#[cfg(any(windows, test))]
-pub fn running_in(raw: &[u8], known: &[String]) -> Vec<String> {
-    let bare = raw.strip_prefix(&[0xFF, 0xFE]).unwrap_or(raw);
-    let (pairs, odd) = bare.as_chunks::<2>();
-    let wide = odd.is_empty() && pairs.iter().all(|pair| pair[1] == 0);
-    let said = match wide {
-        true => {
-            let units: Vec<u16> = pairs.iter().map(|pair| u16::from_le_bytes(*pair)).collect();
-            String::from_utf16_lossy(&units)
-        }
-        false => String::from_utf8_lossy(raw).into_owned(),
-    };
-    said.lines()
-        .map(|line| line.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}'))
-        .filter(|line| known.iter().any(|one| one == line))
-        .map(str::to_string)
         .collect()
 }
 
@@ -537,29 +434,6 @@ pub fn agents_home(root: &Path, passwd: &str, conf: &str, uid: u32) -> Option<Di
 pub fn distro_home(name: &str, uid: u32) -> Option<DistroHome> {
     let (root, conf) = read_conf(name);
     agents_home(&root, &read_passwd(&root)?, &conf, uid)
-}
-
-/// Whether the home belongs to the user Tisty writes as there, asked of the distro itself.
-#[cfg(windows)]
-pub fn owned_by(name: &str, home: &DistroHome) -> bool {
-    use std::os::windows::process::CommandExt;
-    let child = std::process::Command::new("wsl.exe")
-        .args(["-d", name, "--exec", "stat", "-c", "%u", &home.linux])
-        .creation_flags(0x0800_0000)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .spawn();
-    child
-        .ok()
-        .and_then(answered)
-        .and_then(|said| String::from_utf8_lossy(&said).trim().parse::<u32>().ok())
-        == Some(home.uid)
-}
-
-#[cfg(not(windows))]
-pub fn owned_by(_: &str, _: &DistroHome) -> bool {
-    false
 }
 
 /// A distro as a place: reading its files over `\\wsl.localhost` starts it when it was stopped.

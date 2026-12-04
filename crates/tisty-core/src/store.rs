@@ -1,6 +1,7 @@
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
+use tisty_platform::{Current, Facts};
 
 use crate::{
     Error, Result,
@@ -1152,7 +1153,7 @@ pub(crate) fn again<T>(
 
 /// The two Windows raises for a file somebody else has open; every other refusal is final.
 pub(crate) fn for_a_moment(e: &std::io::Error) -> bool {
-    cfg!(windows) && matches!(e.raw_os_error(), Some(5) | Some(32))
+    Current::LOCKS_OPEN_FILES && matches!(e.raw_os_error(), Some(5) | Some(32))
 }
 
 fn poured(tmp: &Path, contents: &[u8]) -> Result<()> {

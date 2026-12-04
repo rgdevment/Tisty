@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { linux } from "../src/linux";
+import { macos } from "../src/macos";
+import { windows } from "../src/windows";
+
+describe("what each system says its own way", () => {
+  it("hides to the menu bar on a Mac and to the tray elsewhere", () => {
+    expect(macos.words).toEqual({ closingHide: "closingHideBar", noticeUrgent: "noticeUrgentMac" });
+    for (const system of [windows, linux])
+      expect(system.words).toEqual({
+        closingHide: "closingHide",
+        noticeUrgent: "noticeUrgentWindows",
+      });
+  });
+});
+
+describe("what each system can do", () => {
+  it("is a Mac's: HEIC drawn, native typing, the Apple calendar, drops in CSS pixels", () => {
+    expect(macos.abilities).toEqual({
+      heicDrawn: true,
+      pasteByKeys: false,
+      nativeTyping: true,
+      appleCalendar: true,
+      hookExt: "sh",
+      dropInCss: true,
+      startupSettings: null,
+    });
+  });
+
+  it("is Windows': native typing, PowerShell hooks and its startup apps page", () => {
+    expect(windows.abilities).toEqual({
+      heicDrawn: false,
+      pasteByKeys: false,
+      nativeTyping: true,
+      appleCalendar: false,
+      hookExt: "ps1",
+      dropInCss: false,
+      startupSettings: "ms-settings:startupapps",
+    });
+  });
+
+  it("is today's neither Mac nor Windows on Linux: pasting by keys, shell hooks", () => {
+    expect(linux.abilities).toEqual({
+      ...windows.abilities,
+      pasteByKeys: true,
+      nativeTyping: false,
+      hookExt: "sh",
+    });
+  });
+});

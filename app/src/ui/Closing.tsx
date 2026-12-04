@@ -1,9 +1,9 @@
 import { useState } from "react";
+import { platform } from "tisty-platform";
 import { useAttended } from "../attended";
 import { closeWindow } from "../core";
 import { t } from "../locales";
 import Modal from "./Modal";
-import { onMac } from "./macKeys";
 
 interface Props {
   onDismiss: () => void;
@@ -29,9 +29,7 @@ export default function Closing({ onDismiss, onError }: Props) {
           onClick={() => settle("hide")}
           className="rounded-[10px] border border-line px-3.5 py-2.5 text-left hover:bg-hover"
         >
-          <span className="block text-[13px] font-medium">
-            {t(onMac ? "closingHideBar" : "closingHide")}
-          </span>
+          <span className="block text-[13px] font-medium">{t(platform.words.closingHide)}</span>
           <span className="block text-[11.5px] text-faint">{t("closingHideWhy")}</span>
         </button>
 

@@ -193,8 +193,7 @@ fn ran(cwd: &str, args: &[&str]) -> Option<(Option<i32>, String)> {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-    #[cfg(windows)]
-    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+    tisty_platform::Processes::windowless(&tisty_platform::Current, &mut command);
     let mut child = command.spawn().ok()?;
     let mut out = child.stdout.take()?;
     let (tell, heard) = std::sync::mpsc::channel();

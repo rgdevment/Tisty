@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { platform } from "tisty-platform";
 import { flipFold, useBreadth } from "../breadth";
 import { ACTIONS, actions, sifted } from "../commanding";
 import { type Found, sow, type Task } from "../core";
@@ -8,12 +9,12 @@ import { t } from "../locales";
 import { tipUsed } from "../tipCalls";
 import { covered, findNow } from "./finding";
 import { useHeldFocus } from "./heldFocus";
-import { letterOf, modKey, onMac, shortcut } from "./macKeys";
+import { letterOf, modKey, shortcut } from "./macKeys";
 import { optionOf, PickList, usePicker } from "./Picker";
 import { useSearch } from "./Search";
 
 export const PALETTE_KEY = shortcut("P");
-export const ACTIONS_KEY = onMac ? "⇧⌘P" : "Ctrl+Shift+P";
+export const ACTIONS_KEY = platform.keys.shiftedShortcut("P");
 
 export function usePaletteKey(open: boolean, onOpen: (asked: string) => void) {
   const now = useRef(onOpen);

@@ -26,6 +26,7 @@ import {
 } from "tisty-editor/edit";
 import type { Design, Head, Sheet as SheetSize } from "tisty-editor/read";
 import { BOXES, bytesAt, charsAt, heads, stepLine, steppedTitle } from "tisty-editor/read";
+import { platform } from "tisty-platform";
 import {
   copied,
   copyAttached,
@@ -60,7 +61,7 @@ import type { CardsShown } from "./liveCards";
 import { livelyChoices } from "./livelyMenu";
 import { LivelyBelow, TitleRow, useFrameScroll, type Viewing } from "./liveSheet";
 import Menu, { type Choice } from "./Menu";
-import { onMac, onWindows, PASTE_PLAIN } from "./macKeys";
+import { PASTE_PLAIN } from "./macKeys";
 import { mended as mendedText } from "./mending";
 import Page from "./Page";
 import { calloutIn } from "./pageCallouts";
@@ -833,7 +834,7 @@ export default function Sheet(props: Readonly<Props>) {
             block: block !== null,
             callout: block ? calloutIn(block.element) : null,
             pasting: true,
-            pasteByKeys: !onMac && !onWindows,
+            pasteByKeys: platform.abilities.pasteByKeys,
           },
           {
             guessed: (guess) => {

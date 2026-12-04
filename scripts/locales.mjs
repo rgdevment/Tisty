@@ -3,12 +3,12 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const REFERENCE = "en";
-const GROUPS = ["app", "shell"];
+export const REFERENCE = "en";
+export const GROUPS = ["app", "shell"];
 const PLURAL_FORMS = ["zero", "one", "two", "few", "many", "other"];
 const MISSING_SHOWN = 5;
 
-const BCP47 = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?$/;
+export const BCP47 = /^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|\d{3}))?$/;
 const VARIABLE = /\{\{\s*([^{}]*?)\s*\}\}/g;
 const SINGLE_BRACES = /(?<!\{)\{\s*[A-Za-z_][\w.]*\s*\}(?!\})/;
 
@@ -42,6 +42,12 @@ const lineOfParseError = (raw, error) => {
   const position = error.message.match(/position (\d+)/);
   return position ? raw.slice(0, Number(position[1])).split("\n").length : null;
 };
+
+export const referenceFiles = (base) =>
+  GROUPS.flatMap((group) => listDir(join(base, REFERENCE, group)).filter((file) => file.endsWith(".json") && isFile(join(base, REFERENCE, group, file))).map((file) => `${group}/${file}`));
+
+export const invalidCode = (code) =>
+  `"${code}" is not a valid language code. Use a code like fr, es-CL, pt-BR or zh-Hant: lowercase language, then an optional script with a capital first letter (Hant) or a region in capitals (BR), joined by dashes.`;
 
 const describe = (value) => {
   if (Array.isArray(value)) return "a list";
@@ -111,7 +117,7 @@ export const check = (localesDir, { lang = null, label = "locales" } = {}) => {
     return { errors: problems[lang].errors, warnings: [], coverage: {} };
   }
 
-  const refFiles = GROUPS.flatMap((group) => listDir(join(base, REFERENCE, group)).filter((file) => file.endsWith(".json") && isFile(join(base, REFERENCE, group, file))).map((file) => `${group}/${file}`));
+  const refFiles = referenceFiles(base);
   const loaded = Object.create(null);
 
   const load = (folder) => {
@@ -173,7 +179,7 @@ export const check = (localesDir, { lang = null, label = "locales" } = {}) => {
       checkFile(folder, file);
     }
     if (!BCP47.test(folder))
-      note(folder, "errors", `${label}/${folder}`, null, `"${folder}" is not a valid language code. Use a code like fr, es-CL, pt-BR or zh-Hant: lowercase language, then an optional script with a capital first letter (Hant) or a region in capitals (BR), joined by dashes.`);
+      note(folder, "errors", `${label}/${folder}`, null, invalidCode(folder));
   };
 
   const parentsOf = (folder) => {

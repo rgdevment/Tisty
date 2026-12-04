@@ -100,15 +100,13 @@ Además:
 **Al empezar una sesión**
 El agente recibe un resumen de unos 2.000 caracteres. Le llega aunque no llame a Tisty. Trae:
 
-- las tres últimas tareas abiertas en que escribió cualquiera de tus agentes, en este equipo o en otro que ya sincronizó, la más nueva primero;
-- de cada una, quién escribió y dónde, cuántos pasos lleva marcados y cuál sigue;
+- la tarea que se escribió por última vez desde esa sesión o esa carpeta;
+- sus tres últimas tareas abiertas en este equipo, la más nueva primero;
+- de cada una, cuántos pasos lleva marcados y cuál sigue;
 - lo que se movió desde entonces y lo que apremia;
-- cómo está git en la carpeta de la sesión: la rama, los archivos sin commitear y los commits sin subir;
 - un aviso si el estado de la tarea de esa carpeta es más viejo que sus últimas ediciones. Así otro agente, u otra cuenta, puede seguir aunque el turno se haya cortado.
 
-Los commits que otro equipo no subió no se ven.
-Con el **Relevo entre tus equipos** encendido en los dos, sí: en un proyecto que enviaste, el agente sabe cómo quedó git en el otro equipo y si este ya tiene su último commit.
-Cómo encenderlo está en [[Agentes y MCP|Agentes-y-MCP]].
+No recibe cómo está git ni lo que dejó otro equipo: el **Relevo entre tus equipos**, que hacía eso, está apagado en esta versión.
 
 **Al terminar un turno que editó archivos y no escribió nada en Tisty**
 
@@ -687,7 +685,7 @@ Lo que ve en Tisty por el camino, la fila de la tarea, su estado y **Por confirm
 - En Claude Code y Gemini CLI lee además los registros del plugin o de la extensión: con el sí de las skills o el de Agentes, o después de tu primer clic en ese agente.
 - Lo que anotan de cada sesión, y la hora del último inicio de sesión, queda en la caché de este equipo y no se sincroniza.
 - Lo que le entregan al agente al empezar, como los títulos de algunas tareas, viaja adonde viaje ese agente.
-- Si encendiste el **Relevo entre tus equipos**, las cifras de git de los proyectos que apruebas (la rama, los archivos sin commitear y los commits sin subir) viajan con tu sincronización. Lo cuenta [[Agentes y MCP|Agentes-y-MCP]].
+- No leen git ni envían nada a tus otros equipos: el **Relevo entre tus equipos** está apagado en esta versión.
 
 **Las skills:**
 

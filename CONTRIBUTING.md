@@ -212,7 +212,8 @@ window* lists the language under its name. Nothing else needs to change.
 **Checking it.** CI checks the folder on every pull request and says in plain
 words what is missing or extra, with the file and the line. `npm run locales`
 does the same before you push, if you want it, and says how much is
-translated.
+translated. `npm run translate -- <code>` creates the folder from `en/` if it
+is not there yet, and checks it again every time you save.
 
 **Trying it.** Seeing your language in the window needs the
 [development setup](#development-setup). Once the sidecar is in place,

@@ -10,6 +10,9 @@
     "./read": "./src/read.ts",
     "./studio": "./src/studio.ts"
   },
+  "dependencies": {
+    "tisty-platform": "file:../tisty-platform"
+  },
   "peerDependencies": {
     "@xyflow/react": "^13.0.3",
     "@xyflow/system": "*",

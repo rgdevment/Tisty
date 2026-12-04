@@ -5,6 +5,7 @@ use crate::Config;
 use crate::event::DeviceId;
 use crate::signing::hexed;
 use crate::witness::{self, Fact, channel};
+use tisty_platform::{Current, Identity};
 
 /// What another computer this configuration has woken on was called there.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -18,7 +19,7 @@ pub struct Home {
 
 // Never stored as read: the configuration travels, so only what this computer says now can tell.
 pub fn here() -> Option<String> {
-    machine_uid::get().ok().and_then(|raw| inst_of(&raw))
+    Current.machine_id().and_then(|raw| inst_of(&raw))
 }
 
 pub fn inst_of(raw: &str) -> Option<String> {

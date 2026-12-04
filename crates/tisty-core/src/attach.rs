@@ -2,6 +2,7 @@ use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
 use sha2::{Digest, Sha256};
+use tisty_platform::FileIdentity;
 
 use crate::{
     Error, Result,
@@ -857,15 +858,13 @@ pub struct Twins {
     pub at: Vec<String>,
 }
 
-#[cfg(unix)]
-fn told_apart(told: &std::fs::Metadata, _at: &Path, _one: &str) -> Option<(u64, u64)> {
-    use std::os::unix::fs::MetadataExt;
-    Some((told.dev(), told.ino()))
-}
-
-#[cfg(windows)]
-fn told_apart(_told: &std::fs::Metadata, at: &Path, one: &str) -> Option<same_file::Handle> {
-    same_file::Handle::from_path(at)
+fn told_apart(
+    told: &std::fs::Metadata,
+    at: &Path,
+    one: &str,
+) -> Option<<tisty_platform::Current as FileIdentity>::Twin> {
+    tisty_platform::Current
+        .twin(told, at)
         .inspect_err(|_| {
             witness::warn(
                 channel::ATTACH,

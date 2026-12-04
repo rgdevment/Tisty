@@ -156,11 +156,10 @@ parte.
   leer para ti, y tu agente recibe un índice y una sección a la vez.
 - **Memoria que dura más que la sesión** — tu agente parte de lo que cambió, de
   la tarea en la que estaba y de lo que anotó ayer. No de un chat en blanco.
-- **Cambia de agente a mitad de la tarea** — cuando uno se queda sin plan, las
-  tareas que dejó abiertas esperan en **Retomar**, el reloj de arena en la fila
-  de vistas de la barra lateral, con un número encima. Copia una para cualquier
-  otro agente, aunque no tenga Tisty. O presiona **Dejar listo para otro equipo**
-  para sincronizar, y sigue desde allá.
+- **Cambia de agente a mitad de la tarea** — cuando uno se queda sin plan, su
+  tarea guarda los pasos que marcó y dónde quedó. El siguiente agente en la
+  misma carpeta recibe esa tarea al empezar. En otro equipo que sincronizas,
+  nombra la tarea y lee dónde quedó.
 - **Nada se cierra sin ti** — tu agente te dice cuándo una tarea está lista. La
   tarea espera en *Por confirmar* hasta que tú la terminas o la devuelves. Un
   paso que da por listo espera en la página de su tarea hasta que lo marcas. Tu
@@ -1728,10 +1727,8 @@ CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop y OpenCode.
   push o merge, o dejó todos los pasos de su tarea marcados sin decirla hecha.
 - Le preguntan una vez antes de dejar un archivo de texto fuera de un repo.
 
-Con el **Relevo entre tus equipos** encendido, un agente en otro de tus equipos
-sabe cómo quedó git en este. Es decir, la rama, el último commit y lo que faltó
-commitear o subir. Viene apagado. Te pregunta antes de que viaje cada proyecto
-y nunca envía una ruta ni el nombre de un proyecto.
+**Retomar** y el **Relevo entre tus equipos** están apagados en esta versión:
+los hooks no leen git ni envían nada a tus otros equipos.
 
 Sus **skills propias** son
 `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`,
