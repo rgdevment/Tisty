@@ -2,6 +2,8 @@ use std::sync::Mutex;
 
 use tisty_core::witness::{self, Fact, channel};
 
+use crate::platform::{Current, FileStamp};
+
 /// Enough for every heavy file a shared folder holds, and a ceiling so a store that churns
 /// through them cannot grow this without end.
 const VOUCHED_AT_MOST: usize = 4096;
@@ -92,7 +94,7 @@ pub fn vouches(at: &std::path::Path, reference: &str, avowed: Option<&str>) -> O
         at.display(),
         told.len(),
         nanos(told.modified()),
-        identity(at, &told)
+        Current.identity(at, &told)
     );
 
     let sha256 = match vouched_before(&asked) {
@@ -108,30 +110,8 @@ pub fn vouches(at: &std::path::Path, reference: &str, avowed: Option<&str>) -> O
     Some(tisty_core::attach::vouched(leaf, &sha256) && avowed.is_none_or(|avowed| avowed == sha256))
 }
 
-fn nanos(when: std::io::Result<std::time::SystemTime>) -> u128 {
+pub(crate) fn nanos(when: std::io::Result<std::time::SystemTime>) -> u128 {
     when.ok()
         .and_then(|one| one.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or(0, |one| one.as_nanos())
-}
-
-/// What the system moves on every write and every rename, and no file time a person or a cloud
-/// client sets puts back: a body rewritten under its old size and date still gets a new key.
-#[cfg(unix)]
-fn identity(_: &std::path::Path, told: &std::fs::Metadata) -> String {
-    use std::os::unix::fs::MetadataExt;
-    format!("{}.{}", told.ctime(), told.ctime_nsec())
-}
-
-#[cfg(windows)]
-fn identity(at: &std::path::Path, told: &std::fs::Metadata) -> String {
-    format!(
-        "{}.{}",
-        nanos(told.created()),
-        crate::desktop::known_as(at).unwrap_or_default()
-    )
-}
-
-#[cfg(not(any(unix, windows)))]
-fn identity(_: &std::path::Path, told: &std::fs::Metadata) -> String {
-    nanos(told.created()).to_string()
 }

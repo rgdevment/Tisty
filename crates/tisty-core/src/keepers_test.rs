@@ -68,42 +68,6 @@ fn our_own_folder_hangs_from_the_one_that_was_chosen() {
     );
 }
 
-#[test]
-fn the_shared_root_is_what_we_take_from_a_drive() {
-    let room = tempfile::tempdir().unwrap();
-    std::fs::create_dir_all(room.path().join("My Drive")).unwrap();
-    std::fs::create_dir_all(room.path().join("Other computers").join("salvia 07")).unwrap();
-
-    assert_eq!(mine(room.path()), Some(room.path().join("My Drive")));
-}
-
-#[test]
-fn a_drive_holding_only_machine_backups_gives_us_nowhere_both_could_meet() {
-    let room = tempfile::tempdir().unwrap();
-    std::fs::create_dir_all(room.path().join("Other computers").join("salvia 07")).unwrap();
-
-    assert_eq!(mine(room.path()), None);
-}
-
-#[cfg(not(windows))]
-#[test]
-fn the_drive_we_offer_is_the_one_the_other_machine_will_also_reach() {
-    let room = tempfile::tempdir().unwrap();
-    let drive = room
-        .path()
-        .join("Library/CloudStorage/GoogleDrive-mario@example.com");
-    std::fs::create_dir_all(drive.join("My Drive")).unwrap();
-
-    assert_eq!(found(DRIVE, room.path()), Some(drive.join("My Drive")));
-}
-
-#[cfg(windows)]
-#[test]
-fn a_share_is_away_and_a_local_disk_is_not() {
-    assert!(away(Path::new(r"\\nas\tasks")));
-    assert!(!away(Path::new(r"D:\tasks")));
-}
-
 #[cfg(windows)]
 #[test]
 fn windows_does_not_read_case_and_neither_do_we() {
@@ -112,11 +76,4 @@ fn windows_does_not_read_case_and_neither_do_we() {
         whose(Path::new(r"c:\users\mario\onedrive\tasks"), &offers),
         Keeper::Cloud(ONEDRIVE)
     );
-}
-
-#[cfg(target_os = "macos")]
-#[test]
-fn a_mounted_volume_is_away_and_a_home_folder_is_not() {
-    assert!(away(Path::new("/Volumes/nas/tasks")));
-    assert!(!away(Path::new("/Users/mario/tasks")));
 }

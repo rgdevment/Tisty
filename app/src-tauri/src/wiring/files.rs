@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::Stuck;
+use crate::platform::{Current, Facts};
 
 const BEFORE: &str = "before-tisty";
 const LAST: &str = "before-tisty-last";
@@ -100,7 +101,7 @@ fn copied(to: &Path, text: &str, dress: Option<Permissions>) -> Result<(), Stuck
 }
 
 fn dressed(at: &Path, dress: Option<Permissions>) {
-    if let Some(dress) = dress.filter(|_| cfg!(unix)) {
+    if let Some(dress) = dress.filter(|_| <Current as Facts>::KEEPS_FILE_MODES) {
         let _ = std::fs::set_permissions(at, dress);
     }
 }
@@ -153,7 +154,7 @@ fn renamed(from: &Path, to: &Path, unmoved: impl Fn() -> Result<(), Stuck>) -> R
 }
 
 fn held(why: &std::io::Error) -> bool {
-    cfg!(windows) && matches!(why.raw_os_error(), Some(5 | 32))
+    <Current as Facts>::LOCKS_OPEN_FILES && matches!(why.raw_os_error(), Some(5 | 32))
 }
 
 // Renaming over a link would leave the file it leads to, in a repository of the person's, without the change.
