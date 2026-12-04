@@ -413,6 +413,27 @@ jobs:
         env:
           E2E_OUT: ${{ runner.temp }}/e2e-out
         run: npm run e2e
+      - name: Open the window by itself to see why it did not start
+        if: failure()
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $home_ = Join-Path $env:RUNNER_TEMP 'probe'
+          $env:TISTY_PROFILE = 'e2e'
+          $env:TISTY_DATA = "$home_\data"
+          $env:TISTY_CONFIG = "$home_\config"
+          $env:TISTY_CACHE = "$home_\cache"
+          $env:WEBVIEW2_USER_DATA_FOLDER = "$home_\webview"
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          New-Item -ItemType Directory -Force -Path $home_ | Out-Null
+          $p = Start-Process -FilePath "$PWD	arget\debug	isty-gui.exe" -PassThru -RedirectStandardOutput "$home_\out.txt" -RedirectStandardError "$home_\err.txt"
+          Start-Sleep -Seconds 20
+          "exited: $($p.HasExited) code: $(if ($p.HasExited) { $p.ExitCode })"
+          try { (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:9222/json/version).Content } catch { "no devtools port: $_" }
+          Get-Content "$home_\out.txt", "$home_\err.txt" -ErrorAction SilentlyContinue | Select-Object -Last 40
+          Get-ChildItem -Recurse "$home_\config" -Filter tisty.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName | Select-Object -Last 40 }
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error', '.NET Runtime', 'Windows Error Reporting' } -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
       - name: What the window and the driver said
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
