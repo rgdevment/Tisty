@@ -26,7 +26,7 @@ pub use contracts::spelling::Spelling;
 pub use contracts::tray::Tray;
 pub use contracts::updates::Updates;
 pub use contracts::vault::Vault;
-pub use tisty_platform::Current;
+pub use tisty_platform::{Current, Facts};
 
 #[cfg(target_os = "windows")]
 #[path = "windows/mod.rs"]
