@@ -5825,7 +5825,6 @@ dependencies = [
  "serde",
  "serde_json",
  "static_vcruntime",
- "sys-locale",
  "tempfile",
  "tisty-carrier",
  "tisty-core",
@@ -5862,7 +5861,6 @@ dependencies = [
  "icu_plurals",
  "insta",
  "jiff 1.0.2",
- "machine-uid",
  "roxmltree",
  "rusqlite",
  "same-file",
@@ -5871,7 +5869,6 @@ dependencies = [
  "serde_json",
  "sha2 0.11.1",
  "strsim",
- "sys-locale",
  "sysinfo",
  "tempfile",
  "thiserror 2.0.21",
@@ -6042,7 +6039,11 @@ dependencies = [
 name = "tisty-platform"
 version = "0.1.0"
 dependencies = [
+ "machine-uid",
+ "sys-locale",
+ "sysinfo",
  "tempfile",
+ "winreg",
 ]
 
 [[package]]
