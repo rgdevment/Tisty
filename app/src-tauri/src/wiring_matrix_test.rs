@@ -361,19 +361,67 @@ fn document() -> impl Strategy<Value = Value> {
         .prop_map(|map| Value::Object(map.into_iter().collect()))
 }
 
-fn round(id: &str, text: &str) {
+const PROPERTY_CLIENTS: [&str; 12] = [
+    "claude-code",
+    "claude-desktop",
+    "cursor",
+    "windsurf",
+    "gemini-cli",
+    "qwen",
+    "kimi",
+    "zed",
+    "kiro",
+    "junie",
+    "warp",
+    "opencode",
+];
+
+fn container() -> impl Strategy<Value = Option<Value>> {
+    prop_oneof![
+        Just(None),
+        Just(Some(json!({}))),
+        Just(Some(json!({ "other": { "command": "x" } }))),
+    ]
+}
+
+fn mine() -> impl Strategy<Value = Option<Value>> {
+    prop_oneof![
+        Just(None),
+        Just(Some(json!({}))),
+        Just(Some(json!({ "Stop": [] }))),
+        Just(Some(json!({
+            "Stop": [{ "hooks": [{ "type": "command", "command": "/usr/bin/mine" }] }]
+        }))),
+    ]
+}
+
+fn round(id: &str, text: &str, hooked: bool) {
     let room = Room::new();
     let place = room.here();
     let one = client(id);
     let at = one.file(&place).unwrap();
     put(&at, text);
+    let beside = Hooked::of(id)
+        .filter(|kind| hooked && matches!(kind, Hooked::Json(_)))
+        .and_then(|kind| kind.file(&place));
+    if let Some(other) = beside.as_ref().filter(|other| **other != at) {
+        put(other, text);
+    }
 
     wire_at(&one, &place, &at).unwrap();
+    if beside.is_some() {
+        hook_at(&one, &place).unwrap();
+    }
     unwire_at(&one, &place, &at).unwrap();
 
     let prior = Some(text.to_string());
-    assert_eq!(bytes(&at), expected(&prior), "{id} {text:?}");
-    assert_eq!(copies(&at), Vec::<String>::new(), "{id} {text:?}");
+    let what = format!("{id} hooked={hooked} {text:?}");
+    assert_eq!(bytes(&at), expected(&prior), "{what}");
+    assert_eq!(copies(&at), Vec::<String>::new(), "{what}");
+    if let Some(other) = beside.filter(|other| *other != at) {
+        assert_eq!(bytes(&other), expected(&prior), "{what} (hooks file)");
+        assert_eq!(copies(&other), Vec::<String>::new(), "{what} (hooks file)");
+    }
 }
 
 proptest! {
@@ -387,9 +435,32 @@ proptest! {
         crlf in any::<bool>(),
     ) {
         let text = styled(&doc, style, end, crlf);
-        round("claude-code", &text);
-        round("opencode", &text);
-        round("cursor", &text);
+        for id in PROPERTY_CLIENTS {
+            round(id, &text, false);
+        }
+    }
+
+    #[test]
+    fn disconnecting_returns_any_object_with_a_container_and_hooks_of_the_person_byte_for_byte(
+        doc in document(),
+        held in container(),
+        hooks in mine(),
+        style in 0u8..4,
+        end in any::<bool>(),
+        crlf in any::<bool>(),
+        hooked in any::<bool>(),
+    ) {
+        for id in PROPERTY_CLIENTS {
+            let mut doc = doc.clone();
+            let map = doc.as_object_mut().unwrap();
+            if let Some(held) = &held {
+                map.insert(client(id).key, held.clone());
+            }
+            if let Some(hooks) = &hooks {
+                map.insert("hooks".to_string(), hooks.clone());
+            }
+            round(id, &styled(&doc, style, end, crlf), hooked);
+        }
     }
 }
 
@@ -534,4 +605,113 @@ fn geminis_copies_stay_while_the_connection_is_there_and_go_with_it() {
 
     assert_eq!(bytes(&at), Some(was.as_bytes().to_vec()));
     assert_eq!(copies(&at), Vec::<String>::new());
+}
+
+const EMPTY_HOOKS: [(&str, &str); 4] = [
+    ("only the key", "{\n  \"hooks\": {}\n}\n"),
+    (
+        "key between others",
+        "{\n  \"a\": 1,\n  \"hooks\": {},\n  \"z\": 2\n}\n",
+    ),
+    (
+        "both keys empty",
+        "{\n  \"mcpServers\": {},\n  \"hooks\": {}\n}\n",
+    ),
+    ("one line", "{\"theme\":\"dark\",\"hooks\":{}}"),
+];
+
+#[test]
+fn an_empty_hooks_key_in_the_file_gemini_and_qwen_share_stays_after_connecting_and_hooking() {
+    for id in ["gemini-cli", "qwen"] {
+        for (named, was) in EMPTY_HOOKS {
+            let room = Room::new();
+            let place = room.here();
+            let one = client(id);
+            let at = one.file(&place).unwrap();
+            assert_eq!(
+                Some(at.clone()),
+                Hooked::of(id).unwrap().file(&place),
+                "{id}"
+            );
+            put(&at, was);
+
+            wire_at(&one, &place, &at).unwrap();
+            hook_at(&one, &place).unwrap();
+            let hooked = read(&at);
+            assert!(hooked.contains(COMMAND), "{id} {named}: {hooked}");
+            unwire_at(&one, &place, &at).unwrap();
+
+            assert_eq!(bytes(&at), Some(was.as_bytes().to_vec()), "{id} {named}");
+            assert_eq!(copies(&at), Vec::<String>::new(), "{id} {named}");
+        }
+    }
+}
+
+#[test]
+fn an_empty_hooks_key_stays_after_hooking_and_unhooking_by_themselves() {
+    for id in ["gemini-cli", "qwen", "claude-code"] {
+        for (named, was) in EMPTY_HOOKS {
+            let room = Room::new();
+            let place = room.here();
+            let one = client(id);
+            let at = Hooked::of(id).unwrap().file(&place).unwrap();
+            put(&at, was);
+
+            hook_at(&one, &place).unwrap();
+            unhook_at(&one, &place).unwrap();
+
+            assert_eq!(bytes(&at), Some(was.as_bytes().to_vec()), "{id} {named}");
+            assert_eq!(copies(&at), Vec::<String>::new(), "{id} {named}");
+        }
+    }
+}
+
+const VIBE_FORMS: [(&str, Option<&str>); 6] = [
+    ("absent", None),
+    ("0 bytes", Some("")),
+    ("a key", Some("active_model = \"x\"\n")),
+    ("bom and crlf", Some("\u{feff}active_model = \"x\"\r\n")),
+    (
+        "other server",
+        Some("[[mcp_servers]]\nname = \"o\"\ncommand = \"o\"\n"),
+    ),
+    (
+        "key and other server",
+        Some(
+            "active_model = \"x\"\n\n[[mcp_servers]]\nname = \"o\"\ncommand = \"o\"\nargs = [\"a\"]\n",
+        ),
+    ),
+];
+
+const PATCH_FORMS: [(&str, Option<&str>); 6] = [
+    ("absent", None),
+    ("0 bytes", Some("")),
+    ("a comment", Some("# the patch layer\n")),
+    ("empty sequence", Some("# the patch layer\n[]\n")),
+    ("bom", Some("\u{feff}# the patch layer\n[]\n")),
+    ("crlf", Some("# the patch layer\r\n[]\r\n")),
+];
+
+#[test]
+fn mistral_vibes_toml_array_comes_back_whatever_it_was() {
+    let vibe = client("vibe");
+    assert_eq!(vibe.shape, Shape::TomlArray);
+    let mut report = Report::default();
+    for (named, prior) in VIBE_FORMS {
+        let prior = prior.map(str::to_string);
+        trip(&vibe, (named, &prior), false, &mut report);
+    }
+    report.done("vibe toml array");
+}
+
+#[test]
+fn deepseeks_patch_layer_comes_back_whatever_it_was() {
+    let dsh = client("deepseek-harness");
+    assert_eq!(dsh.shape, Shape::Patch);
+    let mut report = Report::default();
+    for (named, prior) in PATCH_FORMS {
+        let prior = prior.map(str::to_string);
+        trip(&dsh, (named, &prior), false, &mut report);
+    }
+    report.done("deepseek patch");
 }

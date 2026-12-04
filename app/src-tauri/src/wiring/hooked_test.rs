@@ -119,7 +119,7 @@ fn the_plugin_answers_each_question_about_its_file_the_way_its_module_does() {
         Some(plugin::written(NEW))
     );
     assert_eq!(
-        Hooked::Plugin.without_those(&ours, &place, &[OLD.to_string()]),
+        Hooked::Plugin.without_those(&ours, &place, &[OLD.to_string()], None),
         None
     );
     assert_eq!(

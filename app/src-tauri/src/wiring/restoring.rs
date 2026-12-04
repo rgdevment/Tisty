@@ -60,5 +60,5 @@ fn alike(one: &str, other: &str, lined: bool) -> bool {
 fn lines(text: &str) -> impl Iterator<Item = &str> {
     text.lines()
         .map(str::trim_end)
-        .filter(|line| !line.is_empty())
+        .filter(|line| !line.is_empty() && *line != "[]")
 }

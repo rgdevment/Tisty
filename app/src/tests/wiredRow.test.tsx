@@ -710,12 +710,13 @@ describe("a Claude Code row the Tisty plugin connects", () => {
     expect(view.container.querySelector("span.bg-hue-amber")).not.toBeNull();
   });
 
-  it("names the file and the copy it keeps in the two-servers line", () => {
+  it("names the file and says it goes back to how it was in the two-servers line", () => {
     drawn([claude({ wired: true, byPlugin: true, at: "/home/someone/.claude.json" })]);
 
     const line = screen.getByText(/two Tisty servers/);
     expect(line.textContent).toContain("/home/someone/.claude.json");
-    expect(line.textContent).toContain(".before-tisty-last");
+    expect(line.textContent).toContain("how it was before Tisty");
+    expect(line.textContent).not.toContain(".before-tisty");
     expect(line.textContent).not.toContain("{name}");
   });
 

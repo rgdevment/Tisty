@@ -65,7 +65,7 @@
   "wiredByPlugin": "The Tisty plugin already connects Claude Code, so Tisty didn't write its own entry.",
   "wiredRecordUnread": "{{name}} could not be read, and it tells whether the Tisty plugin already connects Claude Code, so nothing was written.",
   "wiredListenPlugin": "The Tisty plugin brings it, so Tisty doesn't write its own.",
-  "wiredTwoServers": "The Tisty plugin connects it too, so Claude Code has two Tisty servers. Remove Tisty's own entry from {{name}} to keep the plugin's: the file keeps a copy beside it, ending in .before-tisty-last.",
+  "wiredTwoServers": "The Tisty plugin connects it too, so Claude Code has two Tisty servers. Remove Tisty's own entry from {{name}} to keep the plugin's: the file goes back to how it was before Tisty.",
   "wiredLeave": "Remove Tisty's entry",
   "wiredLeft": "Removed. Claude Code keeps the plugin's server: quit it completely and open it again.",
   "wiredForget": "Stop reading the plugin",

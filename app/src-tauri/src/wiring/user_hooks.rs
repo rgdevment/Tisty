@@ -361,7 +361,8 @@ pub fn unregister(place: &Place, name: &str, asked: &[String]) -> Result<(), Stu
             continue;
         }
         let gone = hooks::alone(*kind) && hooks::emptied(&now);
-        let now = hooks::pruned(*kind, now, before.as_deref());
+        let now = hooks::pruned(*kind, now, before.as_deref())
+            .ok_or_else(|| Stuck::HooksPuzzling(at.display().to_string()))?;
         let out = super::Out {
             was: &was,
             now,

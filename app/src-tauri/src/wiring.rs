@@ -494,8 +494,8 @@ fn disconnected(client: &Client, was: &str, before: Option<&str>) -> Option<Stri
         Shape::TomlArray => toml::unset_array(was, &client.key, NAME),
         Shape::Patch => patch::unset(was, &client.key, NAME),
         _ => json::unset(was, &client.key, NAME)
-            .filter(|now| client.sound(was, now))
-            .map(|now| restoring::pruned(now, &client.key, before)),
+            .map(|now| restoring::pruned(now, &client.key, before))
+            .filter(|now| client.sound(was, now)),
     }
 }
 
@@ -825,8 +825,9 @@ fn hooks_repointed(
     let (kind, at) = hooks_of(client, place)?;
     let shown = at.display().to_string();
     let was = files::text(&at)?;
+    let before = files::before(&at);
     let own = match ask.hooks_out {
-        true => kind.without_those(&was, place, &ask.hooks),
+        true => kind.without_those(&was, place, &ask.hooks, before.as_deref()),
         false => kind.repointed(&was, place, &ask.hooks),
     }
     .ok_or_else(|| Stuck::HooksPuzzling(shown.clone()))?;
@@ -835,8 +836,9 @@ fn hooks_repointed(
     match now == was {
         true => Err(Stuck::Moved(shown)),
         false if ask.hooks_out => {
-            let before = files::before(&at);
-            let now = kind.pruned(now, before.as_deref());
+            let now = kind
+                .pruned(now, before.as_deref())
+                .ok_or_else(|| Stuck::HooksPuzzling(shown.clone()))?;
             unhook_written(kind, place, &at, Out::of(&was, now, before, false), writes)
         }
         false => writes.change(&at, &was, &now, place.moved_aside(&at)),
@@ -878,3 +880,7 @@ mod restore_tests;
 #[cfg(test)]
 #[path = "wiring_matrix_test.rs"]
 mod matrix_tests;
+
+#[cfg(test)]
+#[path = "wiring_prune_test.rs"]
+mod prune_tests;

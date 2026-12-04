@@ -20,6 +20,7 @@
 3 app/src-tauri/src/wiring/opencode_plugin_test.rs
 1 app/src-tauri/src/wiring/places_test.rs
 2 app/src-tauri/src/wiring/user_hooks_test.rs
+3 app/src-tauri/src/wiring_prune_test.rs
 5 app/src-tauri/src/wiring_round_test.rs
 3 app/src-tauri/src/wiring_shapes_test.rs
 4 app/src-tauri/src/wiring_test.rs

@@ -478,8 +478,15 @@ fn taking_out_only_the_hooks_that_lead_astray_leaves_the_rest_of_the_flat_file()
         &text,
         &here,
         &["/elsewhere/tisty".to_string()],
+        None,
     );
-    let all = hooks::without_those(Kind::Factory, &text, &here, &["/opt/old/tisty".to_string()]);
+    let all = hooks::without_those(
+        Kind::Factory,
+        &text,
+        &here,
+        &["/opt/old/tisty".to_string()],
+        None,
+    );
 
     assert_eq!(none.unwrap(), text);
     assert_eq!(all.unwrap(), was);

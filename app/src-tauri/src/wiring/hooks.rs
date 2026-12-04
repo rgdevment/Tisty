@@ -190,9 +190,22 @@ pub fn without(kind: Kind, text: &str) -> Option<String> {
     taken_out(kind, text, |run| run.all_read)
 }
 
-pub fn without_those(kind: Kind, text: &str, place: &Place, said: &[String]) -> Option<String> {
-    taken_out(kind, text, |run| {
-        run.all_read && run.programs.iter().all(|one| named(one, place, said))
+pub fn without_those(
+    kind: Kind,
+    text: &str,
+    place: &Place,
+    said: &[String],
+    before: Option<&str>,
+) -> Option<String> {
+    let kept = listed_before(kind, kind.root(), before);
+    own(kind, |marked| {
+        taken_out_of(
+            kind,
+            text,
+            marked,
+            |run| run.all_read && run.programs.iter().all(|one| named(one, place, said)),
+            &kept,
+        )
     })
 }
 
@@ -206,14 +219,17 @@ pub fn taken_away(kind: Kind, text: &str, before: Option<&str>) -> Option<String
     let now = own(kind, |marked| {
         taken_out_of(kind, text, marked, |run| run.all_read, &kept)
     })?;
-    Some(pruned(kind, now, before))
+    pruned(kind, now, before)
 }
 
-pub fn pruned(kind: Kind, text: String, before: Option<&str>) -> String {
-    match kind.root() {
-        Some(HOOKS) => restoring::pruned(text, HOOKS, before),
-        _ => text,
-    }
+// None when taking the bare root away would touch anything else, so nothing is written and no copy is dropped.
+pub fn pruned(kind: Kind, text: String, before: Option<&str>) -> Option<String> {
+    let Some(HOOKS) = kind.root() else {
+        return Some(text);
+    };
+    let now = restoring::pruned(text.clone(), HOOKS, before);
+    let sound = now == text || own(kind, |marked| sound_of(kind, &text, &now, marked));
+    sound.then_some(now)
 }
 
 pub(super) fn listed_before(
