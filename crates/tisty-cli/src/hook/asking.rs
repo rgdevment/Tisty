@@ -1,5 +1,6 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
+use tisty_platform::{Current, Facts};
 
 use super::call::{Call, Leaving};
 use super::command::{Written, written};
@@ -162,7 +163,7 @@ pub fn keyed(at: &Path) -> String {
 
 fn lowered(at: &Path) -> String {
     let said = at.to_string_lossy();
-    match cfg!(windows) {
+    match Current::PATHS_FOLD_CASE {
         true => said.to_lowercase(),
         false => said.into_owned(),
     }

@@ -1,5 +1,5 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { onMac } from "./ui/macKeys";
+import { platform } from "tisty-platform";
 
 export const CATCHES = "data-catches-files";
 export const LETS_CALENDARS = "data-lets-calendars";
@@ -22,12 +22,13 @@ export function takesFiles(target: Element, catching: Catching): () => void {
 export const caughtBy = (target: Element, at?: { left: number; top: number }): Landing | null =>
   takers.get(target)?.(at) ?? null;
 
-export const asCss = (x: number, y: number, mac: boolean, scale: number): [number, number] =>
-  mac ? [x, y] : [x / (scale || 1), y / (scale || 1)];
+export const asCss = (x: number, y: number, css: boolean, scale: number): [number, number] =>
+  css ? [x, y] : [x / (scale || 1), y / (scale || 1)];
 
 export const CALENDAR = /\.(ics|ical)$/i;
 
-const inCss = (x: number, y: number) => asCss(x, y, onMac, window.devicePixelRatio);
+const inCss = (x: number, y: number) =>
+  asCss(x, y, platform.abilities.dropInCss, window.devicePixelRatio);
 
 const caughtAt = (x: number, y: number): Element | null => {
   const [left, top] = inCss(x, y);

@@ -4,8 +4,13 @@ import { inTheRepo, windowFiles } from "./repo";
 
 const SYSTEM_READ = /\buserAgent(Data)?\b|navigator\s*\.\s*platform\b/;
 
-const readers = (files: string[]) =>
-  files.filter((one) => SYSTEM_READ.test(readFileSync(one, "utf8")));
+// The system by name: whoever needs something of it asks `platform` for that capability.
+const SYSTEM_NAMED = /\bon(Mac|Windows)\b|\bplatform\s*\.\s*name\b/;
+
+const matching = (files: string[], asked: RegExp) =>
+  files.filter((one) => asked.test(readFileSync(one, "utf8")));
+
+const readers = (files: string[]) => matching(files, SYSTEM_READ);
 
 const packageFiles = () =>
   readdirSync(inTheRepo("packages"))
@@ -16,8 +21,20 @@ const packageFiles = () =>
 describe("which system the window runs on", () => {
   it("is read in one place, the packages' own, so the window and every package agree", () => {
     expect(readers([...windowFiles(), ...packageFiles()])).toEqual([
-      inTheRepo("packages", "tisty-diagrams", "src", "macKeys.ts"),
+      inTheRepo("packages", "tisty-platform", "src", "current.ts"),
     ]);
+  });
+
+  it("is named only inside the platform package, so everything else asks for what it needs", () => {
+    const own = inTheRepo("packages", "tisty-platform", "src");
+    const outside = [...windowFiles(), ...packageFiles()].filter((one) => !one.startsWith(own));
+    expect(matching(outside, SYSTEM_NAMED)).toEqual([]);
+  });
+
+  it("would catch a file that names the system", () => {
+    for (const named of ["onMac && x", "if (onWindows)", 'platform.name === "linux"'])
+      expect(SYSTEM_NAMED.test(named)).toBe(true);
+    expect(SYSTEM_NAMED.test("platform.keys.command")).toBe(false);
   });
 
   it("reaches the window as the very keys the packages answer", async () => {

@@ -27,7 +27,9 @@
     "../packages/tisty-editor/src",
     "../packages/tisty-editor/tests",
     "../packages/tisty-sheet/src",
-    "../packages/tisty-sheet/tests"
+    "../packages/tisty-sheet/tests",
+    "../packages/tisty-platform/src",
+    "../packages/tisty-platform/tests"
   ],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

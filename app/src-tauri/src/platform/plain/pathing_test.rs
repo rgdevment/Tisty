@@ -148,6 +148,15 @@ fn leaving_what_was_never_there_writes_nothing() {
 fn empty_entries_come_back_as_they_were_spelled() {
     let path = r"C:\one;;C:\two;";
     let added = within(path, r"C:\Programs\Tisty", None, &plain).unwrap();
-    assert_eq!(added, r"C:\one;;C:\two;;C:\Programs\Tisty");
+    assert_eq!(added, r"C:\one;;C:\two;C:\Programs\Tisty;");
+    assert_eq!(without(&added, r"C:\Programs\Tisty", &plain).unwrap(), path);
+}
+
+#[test]
+fn a_trailing_separator_stays_last_and_adds_no_empty_entry() {
+    let path = r"C:\one;";
+    let added = within(path, r"C:\Programs\Tisty", None, &plain).unwrap();
+    assert_eq!(added, r"C:\one;C:\Programs\Tisty;");
+    assert!(!added.contains(";;"));
     assert_eq!(without(&added, r"C:\Programs\Tisty", &plain).unwrap(), path);
 }

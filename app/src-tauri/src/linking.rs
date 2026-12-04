@@ -1,5 +1,6 @@
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 
+use crate::platform::{Current, Links};
 use crate::{Answer, Refusal};
 
 const SCHEME: &str = "linkunbound";
@@ -33,32 +34,8 @@ pub fn as_opened(url: &str, a_handler: bool) -> String {
     }
 }
 
-#[cfg(any(windows, target_os = "macos"))]
 pub fn a_handler_is_there() -> bool {
-    answered(SCHEME)
-}
-
-// A packaged app declares its scheme in its manifest and never writes HKCR, so the shell is asked instead.
-#[cfg(windows)]
-fn answered(scheme: &str) -> bool {
-    crate::desktop::answers_for(scheme)
-}
-
-#[cfg(target_os = "macos")]
-fn answered(scheme: &str) -> bool {
-    use objc2_app_kit::NSWorkspace;
-    use objc2_foundation::{NSString, NSURL};
-
-    NSURL::URLWithString(&NSString::from_str(&format!("{scheme}://open"))).is_some_and(|probe| {
-        NSWorkspace::sharedWorkspace()
-            .URLForApplicationToOpenURL(&probe)
-            .is_some()
-    })
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-pub fn a_handler_is_there() -> bool {
-    false
+    Current.handles(SCHEME)
 }
 
 #[tauri::command]

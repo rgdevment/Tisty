@@ -1,0 +1,31 @@
+[package]
+name = "tisty-platform"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# The double and the checks every system passes, for the tests of whoever takes the contracts.
+testing = []
+
+[dependencies]
+directories.workspace = true
+machine-uid.workspace = true
+serde_json.workspace = true
+sys-locale.workspace = true
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+sysinfo.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+same-file.workspace = true
+winapi-util.workspace = true
+winreg.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
