@@ -86,8 +86,8 @@ Claude Code, Codex, Cursor, Antigravity CLI, Gemini CLI, GitHub Copilot, Qwen Co
 They work from the agent's next session on, while the door is open:
 
 - When each session starts, the agent gets:
-  - the last open tasks any of your agents wrote in, on this computer or another one that synced, with who wrote each one and where;
-  - how git stands in the session's folder;
+  - the task last written from that session or that folder;
+  - its own last open tasks on this computer;
   - what moved and what is pressing.
 - If a turn edited files without writing anything in Tisty, the hooks hand the turn back once. That way it ticks what it finished.
 - If a turn left every step of its task ticked without saying it's done, they also hand it back once. That never happens on a task of yours.
@@ -102,29 +102,8 @@ To add the hooks, take them out or pause them:
 - Hooks an older Tisty left are brought up to date when Tisty opens, if you didn't change them.
 
 **Relay between your computers.**
-It's for when you start a project on one computer and carry on with it on another.
-The agent on the second computer knows how git was left on the first.
-
-- It comes off. Turn it on in **Settings › Agents › Door**, on each computer where you want it.
-- Once it's on, while an agent works, Tisty notes on this computer:
-  - which branch it was on and its last commit;
-  - how many files were left uncommitted and how many commits aren't pushed yet;
-  - which task it was working on, and whether its last turn ended or was cut.
-
-  It keeps this for 14 days.
-- Nothing leaves this computer without your yes.
-  Each new project shows up in that same row with two buttons: **Send to my other computers** or **Don't send**.
-  You can also leave out every project of an owner at once, like `github.com/acme`.
-- What you send travels with your sync.
-  When an agent opens that project on another of your computers, with the relay on there too, it sees how this computer left it, and whether that computer already has the last commit.
-  If everything is up to date, it says nothing.
-- File paths and project names never travel. Only branch names, figures, times, the agent's name and the task's number do.
-- **See what is kept** shows you everything noted, from here and from your other computers.
-- To delete it:
-  - turning it off deletes what is on this computer, and your other computers stop seeing it when they sync;
-  - **Delete on all my computers** deletes it on each one the next time it syncs. A computer that is off deletes it when it's used again.
-- Your cloud may keep earlier versions of files even after they're deleted.
-  That's up to your cloud, not to Tisty. More in [privacy](https://www.tisty.app/docs/privacy/).
+It's off in this version.
+Tisty no longer notes agent sessions, reads no git and sends nothing to your other computers.
 
 ## So it knows how to work: Tisty's skills
 
@@ -199,31 +178,17 @@ Yisset connects Claude Code and leaves its hooks and the skills ticked.
 - That stays on the task.
   Another day, in Codex, Yisset names the task by its title. Codex reads the state and the note right there.
 - If the plan runs out halfway through a turn, Yisset opens Codex in the same folder.
-  Codex already gets that task, which agent wrote it, how git stands there and whether its state is older than the last edits.
-- Commits not pushed on another computer don't show, unless that project travels with the relay between your computers, above.
-  Then Codex is told how many.
+  Codex already gets that task and whether its state is older than the last edits.
+- Codex isn't told how git stands. Yisset commits and pushes before moving to another computer.
 
 **Switching agents mid-task.**
-When an agent runs out of plan halfway, or you move to another account or computer, open **Pick up**: the hourglass in the sidebar's row of views.
-Its number counts what is new, and it goes out when you open the view.
+When an agent runs out of plan halfway, or you move to another account or computer:
 
-- It has the open tasks an agent left half done, on any of your computers.
-  Half done means steps done, something left in git, or a state written in the last day.
-- It shows what an agent touched in the last 8 hours.
-  With something left in git, a task stays up to 7 days.
-- A task with every step done stays out, unless git still holds something for it.
-- A task that holds parts stays out, since its parts show on their own.
-- Older ones wait at the bottom, behind **Show older**.
-- Each says who wrote, where, how far it got and its next step.
-  This computer's come first, then those from another with something left in git.
-- **Remove from Pick up** takes a task out on every computer, without closing it.
-  It comes back when an agent writes in it again.
-  Removed ones wait at the end of **Show older**, where **Show again** brings one back.
-- **Copy for another agent** puts where that task stood on your clipboard.
-  You can paste it in any agent, even one without Tisty.
-- **Get it ready for another computer** syncs at once, so your other computer sees it. It also reminds you to check `git status`.
-  Tisty never runs git.
-- On a computer with no agent connected yet, **Connect and continue** takes you to **Settings › Agents** to connect one.
+- Tell it “Leave this ready for the next agent”. It ticks the steps and writes where the task stands.
+- Commit and push what's in git yourself. Tisty doesn't look at git.
+- Open the next agent. In the same folder on this computer, it starts with that task. On another computer you sync, name the task by its title.
+- When the same agent comes back, the `pick_up` request brings the task it was on.
+- The **Pick up** view is off in this version.
 
 All of it, case by case and with the agent's calls, is in [hooks and skills](https://www.tisty.app/docs/hooks-and-skills/).
 

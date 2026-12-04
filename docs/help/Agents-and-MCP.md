@@ -164,30 +164,7 @@ Some agents also run hooks. They are commands the agent calls when a session sta
 What they do is under [A day with your agent](#a-day-with-your-agent). Everything about the hooks is in [[Hooks and skills|Hooks-and-Skills]].
 
 **Relay between your computers.**
-It is for when you start a project on one computer and carry on with it on another. The agent on the second computer knows how git was left on the first.
-
-1. It comes off. You turn it on in **Settings › Agents › Door**, on each computer where you want it.
-2. When on, while an agent works, Tisty notes on this computer:
-   - which branch it was on and its last commit;
-   - how many files were left uncommitted and how many commits are not pushed yet;
-   - which task it was working on, and whether its last turn ended or was cut.
-
-   It keeps this for 14 days.
-3. Nothing leaves this computer without your yes. Each new project shows up in that same row with two buttons: **Send to my other computers** or **Don't send**.
-4. You can also leave out every project of an owner at once, like `github.com/acme`.
-5. What you send travels with your sync. When an agent opens that project on another of your computers, with the relay on there too, it sees how this one left it and whether that computer already has the last commit.
-6. If everything is up to date, it says nothing.
-
-Good to know:
-
-- File paths and project names never travel. Only branch names, figures, times, the agent's name and the task's number.
-- **See what is kept** shows you everything noted, from here and from your other computers.
-- To delete it:
-  - turning it off deletes what is on this computer, and your other computers stop seeing it when they sync;
-  - **Delete on all my computers** deletes it on each one the next time it syncs. A computer that is off deletes it when it is used again.
-- Your cloud may keep earlier versions of files even after they are deleted. That is up to your cloud, not to Tisty.
-
-More detail in [[Privacy|Privacy]].
+It is off in this version: Tisty is built without it. There is no setting for it in **Settings › Agents**, no session is recorded, no git is read and nothing is sent to your other computers. A file a computer had sent before stays where it was and is not read.
 
 **Tisty's skills.**
 With them, your agent knows what to do when you ask in your own words.
@@ -532,9 +509,9 @@ With the hooks, Tisty reminds the agent at set moments, so it does not have to r
 Only the agents named under **Hooks** above run them. Claude Desktop and DeepSeek Harness, for example, have none.
 
 - When a session starts, in the agents you gave them, the agent gets, in about 2,000 characters:
-  - the last three open tasks any of your agents wrote in, on this computer or another one that synced, newest first;
-  - who wrote each one and where, how many steps are ticked and the next one;
-  - how git stands in the session's folder;
+  - the task last written from that session or that folder;
+  - its own last three open tasks on this computer, newest first;
+  - how many steps each one has ticked and the next one;
   - what moved since and what is pressing.
 - While you let an agent file here, when a turn edited files and wrote nothing in Tisty, Tisty hands the turn back once. If that was work on a task, Tisty asks it to leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`), with the steps finished and the state.
 - If the agent lets it pass, Tisty stays quiet until the agent calls Tisty again. So work outside any task costs one extra turn at most.
@@ -569,34 +546,13 @@ The agent may name a task or a document in what it writes: a note, a description
 ## Switching agents mid-task
 
 Sometimes an agent runs out of plan halfway, or you move to another account or computer.
-For that, open **Pick up**, the hourglass in the sidebar's row of views. Its number counts the new tasks and goes out when you open the view.
 
-- It has the open tasks an agent left half done, on any of your computers.
-  Half done means steps done, something left in git, or a state written in the last day.
-- It shows what an agent touched in the last 8 hours.
-  With something left in git, a task stays up to 7 days.
-- A task with every step done stays out, unless git still holds something for it.
-- A task that holds parts stays out, since its parts show on their own.
-- This computer's come first, then those from another with something left in git, then the rest. The newest first in each.
-- Older ones wait at the bottom, behind **Show older**.
-- Each says who wrote, where, how far it got and its next step.
-- Clicking one opens its card.
-- The hooks still hand an agent every open task an agent wrote in last, when a session starts.
+1. Ask the agent to leave the task ready: «Leave this ready for the next agent», or the **Leave this where I can pick it up** request (`leave_off`). It ticks the finished steps and writes where the task stands.
+2. Commit and push what is in git yourself, if the next agent works on another computer. Tisty does not look at git.
+3. Open the next agent. In the same folder on this computer, its hooks start the session with that task. On another computer you sync, name the task by its title, and the agent reads where it stood.
+4. When the same agent comes back, **Pick up where I left off** (`pick_up`) brings the task it last worked on.
 
-**What you can do from the view**
-
-- **Copy for another agent**: it puts on your clipboard where that task stood. Its state, the steps left and its latest note, with a link to the task. It is plain text that reads alone, so you can paste it in any agent, even one without Tisty or its hooks.
-- **Get it ready for another computer**: it syncs at once, so your other computer sees the tasks. It also shows the git commands to run before you leave:
-  - on the main branch, only `git status`;
-  - on another branch, a commit with the message `wip: relay` and a push.
-  - Tisty never runs git for you.
-- **With the relay on**, each row also shows its branch, what is not committed or pushed, and whether the last turn was cut.
-- **Connect and continue**: it shows on a computer that gets tasks from another one and has no agent connected yet. It takes you to **Settings › Agents** to connect one. Its hooks then start each session with those tasks.
-- **Remove from Pick up**: it takes the task out of the view on every computer, without closing it.
-  It comes back when an agent writes in it again.
-  Removed ones wait at the end of **Show older**, where **Show again** brings one back.
-
-What the card reads and what the copy carries is in [Privacy](Privacy#your-agents-in-the-agents-folder). How a session starts from there is in [[How an agent works|How-an-Agent-Works]].
+The **Pick up** view, which gathered the tasks an agent left half done, is off in this version.
 
 ## Signed by name
 

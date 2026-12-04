@@ -100,15 +100,13 @@ Also:
 **When a session starts**
 The agent gets a summary of about 2,000 characters. It arrives even if the agent never calls Tisty. It holds:
 
-- the last three open tasks any of your agents wrote in, on this computer or another one that synced, newest first;
-- for each one, who wrote it and where, how many steps are ticked and which one is next;
+- the task last written from that session or that folder;
+- its own last three open tasks on this computer, newest first;
+- for each one, how many steps are ticked and which one is next;
 - what moved since and what is pressing;
-- how git stands in the session's folder: the branch, the files not committed and the commits not pushed;
 - a word when the state of that folder's task is older than its last edits. That way another agent, or another account, can carry on even after a turn was cut.
 
-Commits another computer has not pushed do not show.
-With **Relay between your computers** on in both, they do: in a project you sent, the agent learns how git was left on the other computer and whether this one has its last commit.
-How to turn it on is in [[Agents and MCP|Agents-and-MCP]].
+It is not told how git stands, nor what another computer left: **Relay between your computers**, which did that, is off in this version.
 
 **When a turn edited files and wrote nothing in Tisty**
 
@@ -687,7 +685,7 @@ What she sees in Tisty along the way, the task's row, its state and **To confirm
 - In Claude Code and Gemini CLI it also reads the plugin's or the extension's records: with the skills' or Agents' yes, or after your first press on that agent.
 - What they note about each session, and the time of the last session start, stays in this computer's cache and does not sync.
 - What they hand the agent when it starts, such as the titles of a few tasks, travels wherever that agent travels.
-- If you turned on **Relay between your computers**, the git figures of the projects you approve (the branch, the files not committed and the commits not pushed) travel with your sync. [[Agents and MCP|Agents-and-MCP]] tells it.
+- They read no git and send nothing to your other computers: **Relay between your computers** is off in this version.
 
 **The skills:**
 

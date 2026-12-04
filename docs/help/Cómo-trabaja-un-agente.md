@@ -64,22 +64,19 @@ Mario trabaja con Claude Code en la tarea «Pagos con la pasarela nueva», de la
 
 Con los hooks, al empezar una sesión el agente recibe, sin tener que pedirlo:
 
-- las tareas abiertas en que escribió por última vez cualquiera de tus agentes, en este equipo o en otro que ya sincronizó;
-- quién escribió cada una y dónde, cuántos pasos llevan y el siguiente;
-- cómo está git en la carpeta de la sesión;
+- la tarea que se escribió por última vez desde esa sesión o esa carpeta;
+- sus últimas tareas abiertas en este equipo, la más nueva primero;
+- cuántos pasos lleva cada una y el siguiente;
 - si el estado de la tarea de esa carpeta es más viejo que sus últimas ediciones.
 
 Así otro agente, u otra cuenta, sigue donde quedó el anterior, aunque su turno se haya cortado.
 
-Los commits que otro equipo no subió no se ven.
-Con el **Relevo entre tus equipos** encendido en los dos, sí: en un proyecto que enviaste, el agente sabe también cómo quedó git en el otro equipo y si este ya tiene su último commit.
-Cómo encenderlo está en [[Agentes y MCP|Agentes-y-MCP]].
+No recibe cómo está git ni lo que dejó otro equipo: el **Relevo entre tus equipos**, que hacía eso, está apagado en esta versión.
 
 Así empieza la sesión de mañana, después del trabajo que cuenta esta página:
 
 ```json
-"Git in this folder now: feat/webhook-confirmacion at 4e1c9a2, 2 files uncommitted, 1 commit not pushed.
-Open tasks last written by any agent on any computer, newest first:
+"Your last open tasks here, newest first:
 - \"Webhook de confirmación\" in Trabajo […], last written 2026-11-18 22:22 by Claude Code on this computer: under way, 1 of 3 steps ticked, next \"Reintentos\"; state: **Hecho:** la firma HMAC se verifica…
 - \"Reembolsos\" in Trabajo […], last written 2026-11-18 22:22 by Claude Code on this computer: blocked, 0 of 2 steps ticked, next \"Reembolso total\"; state: Bloqueada: el proveedor…
 Pressing for the person: 1 today, 26 late."
@@ -355,13 +352,7 @@ Al final de la sesión, `workspace_search` con `part_of` ya muestra «Webhook de
   - La fila muestra las primeras líneas de su prueba, con la rama o el PR, así que no hace falta abrirla.
   - Con dos o más ya hechas aparece **Confirmar las N hechas**.
 - **Tu parte enlazada.** Tu tarea compañera dice **espera a «…»** mientras el agente trabaja, y **tu parte de «…»** cuando ya terminó.
-- **Retomar, en la fila de vistas de la barra lateral.** Las tareas abiertas que un agente dejó a medias, en cualquiera de tus equipos, salen en su propia vista, con un número que se apaga al abrirla. Cada una dice quién escribió, dónde, cuánto avanzó y su siguiente paso.
-  - A medias quiere decir con pasos hechos, algo pendiente en git o un estado escrito en el último día. Tampoco entra una tarea con todos sus pasos hechos, salvo que git tenga algo pendiente, ni una con partes; sus partes salen solas.
-  - Muestra lo que un agente tocó en las últimas 8 horas; si tiene algo pendiente en git, una tarea se queda hasta 7 días. El resto espera tras **Ver más antiguas**.
-  - **Quitar de Retomar** saca una tarea en todos tus equipos, sin cerrarla, hasta que un agente vuelva a escribir en ella. **Volver a mostrar**, al final de **Ver más antiguas**, la trae de vuelta.
-  - **Copiar para otro agente** copia dónde quedó esa tarea, para pegarla en cualquier agente, aunque no tenga Tisty.
-  - **Dejar listo para otro equipo** sincroniza al momento, para que otro equipo las vea, y te recuerda revisar git. Tisty nunca lo ejecuta.
-  - En un equipo sin agente conectado, **Conectar y continuar** te lleva a Configuración › Agentes.
+- **Retomar está apagado en esta versión.** La vista que reunía las tareas que un agente dejó a medias no está por ahora. Una tarea sigue guardando dónde quedó, y el siguiente agente lo lee.
 
 ## Paso desde las 36 herramientas anteriores
 

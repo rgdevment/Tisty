@@ -350,11 +350,12 @@ Short of those answers Tisty never empties or deletes an agent's file, apart fro
 - **Tisty's hooks.** Tisty comes with hooks you can turn on and off whenever you like, in the agent you choose. Each one helps your agents in its own way, like reminding them to finish tasks, update documents or leave in Tisty what someone else will read.
   - To do that, they look on your computer at what the agent does and where.
   - After a terminal command, they look only at whether it was a `git push`, `gh pr create` or `gh pr merge`, and keep only that mark.
-  - When a session starts, they also look at the git state of the agent's folder: its branch, and how many files are uncommitted or commits not pushed. They tell the agent and keep none of it.
+  - When a session starts, they look at no git state: that came with **Pick up** and **Relay between your computers**, which are off in this version, as said below.
   - They do not read the conversation or keep what the agent does.
   - They leave only marks. Once seven days have passed, those are deleted when a session starts.
   - What they hand the agent, such as the titles of your open tasks, goes where that agent goes.
   - With **Relay between your computers** on, they also keep what **Relay between your computers**, below, says.
+- **Pick up and Relay, off for now.** In this version both are turned off when Tisty is built, not only hidden: no view and no setting, no record of agent sessions, no git read and nothing sent to your other computers. A file a computer had sent before stays where it was and is not read. The two items below say what they do, should they come back.
 - **Pick up.** This view shows the open tasks your agents left half done. It reads them on this computer and keeps nothing new.
   - **Remove from Pick up** keeps one mark in your workspace: which task you took out, and the agent write it had then. **Show again** clears it. It syncs like the rest, so your other computers leave it out too.
   - **Copy for another agent** puts on your clipboard the task's title, list, steps left, state and latest note; which agent wrote in it last, on which computer and when; and its address in Tisty. Secrets and tasks out of an agent's sight are masked. The rest are your words as written.
