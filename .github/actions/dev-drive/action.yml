@@ -1,0 +1,28 @@
+name: Trusted Dev Drive on Windows
+description: Mounts a dynamic ReFS Dev Drive beside the checkout and maps Cargo target and temp directories onto it.
+
+inputs:
+  drive-size:
+    description: Maximum dynamic VHDX size.
+    required: false
+    default: "25GB"
+
+runs:
+  using: composite
+  steps:
+    - uses: samypr100/setup-dev-drive@562171fe8df7401fdf582d766cd3b6ab80d5b1a0 # v4.1.0
+      with:
+        drive-size: ${{ inputs.drive-size }}
+        drive-format: ReFS
+        drive-type: Dynamic
+        trusted-dev-drive: true
+        # Beside the checkout, because rust-cache only keeps a target reachable by relative path.
+        mount-path: ${{ github.workspace }}/../dev-drive
+        env-mapping: |
+          CARGO_TARGET_DIR,{{ DEV_DRIVE }}/target
+          TEMP,{{ DEV_DRIVE }}/tmp
+          TMP,{{ DEV_DRIVE }}/tmp
+    - shell: bash
+      run: |
+        mkdir -p "$TEMP" "$CARGO_TARGET_DIR"
+        test -d ../dev-drive/target

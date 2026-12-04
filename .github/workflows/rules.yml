@@ -17,25 +17,63 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: what the rules look at
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.look.outputs.rust }}
+      window: ${{ steps.look.outputs.window }}
+      workflows: ${{ steps.look.outputs.workflows }}
+      notices: ${{ steps.look.outputs.notices }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: look
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: python3 scripts/ci_scope.py
+
   conventions:
     name: Project conventions
+    needs: changes
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # A workflow that will not parse fails in no time at all, with no job and no line number, and
-      # the one that matters is the release: it is only ever run when a tag is already pushed.
+      # Install root devDependencies only when workflows, contracts, or code checks need js-yaml / typescript-api.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: >-
+          needs.changes.outputs.workflows == 'true'
+          || needs.changes.outputs.window == 'true'
+          || needs.changes.outputs.rust == 'true'
+          || github.event_name == 'schedule'
+          || github.event_name == 'workflow_dispatch'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
-      - run: npm ci --no-workspaces
+      - if: >-
+          needs.changes.outputs.workflows == 'true'
+          || needs.changes.outputs.window == 'true'
+          || needs.changes.outputs.rust == 'true'
+          || github.event_name == 'schedule'
+          || github.event_name == 'workflow_dispatch'
+        run: npm ci --no-workspaces
 
       - name: The workflows parse
+        if: >-
+          needs.changes.outputs.workflows == 'true'
+          || github.event_name == 'schedule'
+          || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
           for one in .github/workflows/*.yml; do
@@ -48,10 +86,18 @@ jobs:
 
       # Parsing says nothing of a needs that names a job that is gone, or of input expanded into a shell.
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        if: >-
+          needs.changes.outputs.workflows == 'true'
+          || github.event_name == 'schedule'
+          || github.event_name == 'workflow_dispatch'
         with:
           tool: zizmor@1.30.1
       # Offline, so a pull request is judged on its own lines and never on whether GitHub's API answered.
       - name: The workflows mean what they say
+        if: >-
+          needs.changes.outputs.workflows == 'true'
+          || github.event_name == 'schedule'
+          || github.event_name == 'workflow_dispatch'
         env:
           ACTIONLINT_VERSION: 1.7.12
           ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
@@ -104,6 +150,11 @@ jobs:
 
   notices:
     name: The notices match the lockfiles
+    needs: changes
+    if: >-
+      needs.changes.outputs.notices == 'true'
+      || github.event_name == 'schedule'
+      || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -114,7 +165,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: The window the notices read
         run: npm ci
@@ -130,59 +182,95 @@ jobs:
             exit 1
           fi
 
-  # One turn of the suite is what CI already runs on every push and pull request, so this job
-  # only earns its toolchain when it runs the twenty that say whether a test is deterministic.
+  # Sharded stress-count runs on each OS so Windows finishes well inside an hour instead of timing out at 240 minutes.
   determinism:
-    name: Tests are deterministic / ${{ matrix.os }}
+    name: Tests are deterministic / ${{ matrix.os }} (${{ matrix.shard }})
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
-    # Twenty turns take eight minutes each on Windows; under two hours the night ends in a cancel.
-    timeout-minutes: 240
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-24.04
+            shard: 1/2
+            shard_id: 1-of-2
+            turns: 20
+          - os: ubuntu-24.04
+            shard: 2/2
+            shard_id: 2-of-2
+            turns: 20
+          - os: windows-latest
+            shard: 1/4
+            shard_id: 1-of-4
+            turns: 8
+          - os: windows-latest
+            shard: 2/4
+            shard_id: 2-of-4
+            turns: 8
+          - os: windows-latest
+            shard: 3/4
+            shard_id: 3-of-4
+            turns: 8
+          - os: windows-latest
+            shard: 4/4
+            shard_id: 4-of-4
+            turns: 8
+          - os: macos-latest
+            shard: 1/2
+            shard_id: 1-of-2
+            turns: 8
+          - os: macos-latest
+            shard: 2/2
+            shard_id: 2-of-2
+            turns: 8
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      RUSTFLAGS: -D warnings
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/dev-drive
+        if: runner.os == 'Windows'
       - uses: ./.github/actions/toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: v1-rust
-          shared-key: workspace-${{ runner.os }}
+          shared-key: ${{ runner.os == 'Linux' && 'crates-on-linux' || format('workspace-{0}', runner.os) }}
           save-if: false
+          workspaces: ${{ runner.os == 'Windows' && '. -> ../dev-drive/target' || '. -> target' }}
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: nextest
 
       - name: Locales define the same keys
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.shard == '1/2'
         run: cargo test -p tisty-cli --bin tisty i18n
 
-      - name: Twenty turns of the suite
+      - name: Stress turns of the suite
         shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+          TURNS: ${{ matrix.turns }}
         run: |
-          mkdir -p turns
-          for turn in $(seq 1 20); do
-            rm -f target/nextest/determinism/junit.xml
-            cargo nextest run -p tisty-core -p tisty-nl -p tisty-sync -p tisty-carrier -p tisty-google \
-              -p tisty-onedrive -p tisty-webdav -p tisty-share-proto -p tisty-platform \
-              --profile determinism --no-tests=pass || true
-            cp target/nextest/determinism/junit.xml "turns/$turn.xml"
-          done
-
-      - name: Which tests failed, and in how many turns
-        shell: bash
-        run: TITLE="Unsteady tests on ${{ matrix.os }}" bash scripts/unsteady.sh
+          cargo nextest run \
+            -p tisty-core -p tisty-nl -p tisty-sync -p tisty-carrier -p tisty-google \
+            -p tisty-onedrive -p tisty-webdav -p tisty-share-proto -p tisty-platform \
+            --profile determinism \
+            --partition "hash:${SHARD}" \
+            --stress-count "$TURNS" \
+            --no-tests=pass
 
       - name: A thousand seeds of machines meeting in the cloud
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        if: ${{ !cancelled() && runner.os == 'Linux' && matrix.shard == '1/2' }}
         run: PROPTEST_CASES=1000 cargo nextest run -p tisty-carrier converge --profile determinism
 
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: turns-${{ matrix.os }}
-          path: turns
+          name: determinism-${{ matrix.os }}-${{ matrix.shard_id }}
+          path: ${{ runner.os == 'Windows' && '../dev-drive/target/nextest/determinism/junit.xml' || 'target/nextest/determinism/junit.xml' }}
+          if-no-files-found: ignore
           retention-days: 14

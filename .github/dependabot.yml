@@ -4,6 +4,7 @@ updates:
   - package-ecosystem: github-actions
     directories:
       - /
+      - /.github/actions/dev-drive
       - /.github/actions/prepare
       - /.github/actions/sidecar
     schedule:
