@@ -1,6 +1,7 @@
 import { current } from "./current";
 
 export type {
+  Chrome,
   Clicked,
   Edge,
   Held,

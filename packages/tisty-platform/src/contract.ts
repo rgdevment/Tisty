@@ -62,8 +62,23 @@ export interface Keys {
   readonly pageEdge: (event: Pressed) => "start" | "end" | null;
 }
 
+/** How the window draws its own frame on one system. */
+export interface Chrome {
+  /** The window's own buttons: a Mac's three lights at the top left, or minimise, maximise and close at the top right. */
+  readonly buttons: "lights" | "caption";
+  /** Whether the buttons fade while the window is away, as a Mac's lights do. */
+  readonly dimsWhenAway: boolean;
+  /** Whether a double click where the window drags grows it, which the frameless window does not do on its own. */
+  readonly doubleClickGrows: boolean;
+  /** How wide the folded side rail is, in pixels, so the buttons above it fit. */
+  readonly rail: number;
+  /** Whether even a thin scrollbar keeps its arrows, so the viewer draws its own. */
+  readonly scrollArrows: boolean;
+}
+
 /** What the window does differently on each system; one folder per system fulfils it. */
 export interface Platform {
   readonly name: "macos" | "windows" | "linux";
   readonly keys: Keys;
+  readonly chrome: Chrome;
 }
