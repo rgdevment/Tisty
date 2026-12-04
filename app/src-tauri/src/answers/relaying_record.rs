@@ -4,6 +4,7 @@ use jiff::Timestamp;
 use serde::Serialize;
 use tisty_core::relay::record::{self, Consent, Kept, Pace, Upkept};
 
+use super::relaying_retire::device;
 use crate::{Answer, Session, held};
 
 #[derive(Debug, Serialize)]
@@ -15,10 +16,6 @@ pub struct Relaying {
     wipe_sent: Option<bool>,
 }
 
-fn device(session: &Session) -> String {
-    session.config.device_id.0.clone()
-}
-
 fn as_relaying(session: &Session) -> Relaying {
     Relaying {
         kept: record::kept(&session.paths, &session.state),
@@ -28,9 +25,6 @@ fn as_relaying(session: &Session) -> Relaying {
 }
 
 pub(crate) fn tend(session: &mut Session, pace: Pace) {
-    if !tisty_core::relay::ON {
-        return;
-    }
     let upkept = record::upkeep(
         &session.paths,
         session.config.relay.as_ref(),
@@ -49,14 +43,6 @@ pub(crate) fn tend(session: &mut Session, pace: Pace) {
             config.relay_wiped_by = Some(named.unwrap_or_default());
         });
     }
-}
-
-pub(crate) fn retire(session: &Session) -> bool {
-    let device = device(session);
-    let now = Timestamp::now();
-    let standing = record::own(&session.paths, &device, now).is_some_and(|one| !one.is_tombstone());
-    record::forget_locals(session.paths.cache());
-    standing && record::lay_down(&session.paths, &device, None, now)
 }
 
 #[tauri::command]

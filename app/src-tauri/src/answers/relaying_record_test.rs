@@ -1,4 +1,5 @@
 use super::*;
+use crate::answers::relaying_retire::retire;
 use tisty_core::relay::record::{Git, Local, Upstream};
 
 const REPO: &str = "github.com/example/relay-test";
@@ -55,7 +56,6 @@ fn mine(session: &Session) -> Option<tisty_core::relay::record::Record> {
     record::own(&session.paths, &device(session), Timestamp::now())
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn tending_with_the_switch_off_leaves_no_file_and_forgets_the_locals() {
     let room = tempfile::tempdir().unwrap();
@@ -66,22 +66,6 @@ fn tending_with_the_switch_off_leaves_no_file_and_forgets_the_locals() {
     assert!(record::locals(session.paths.cache(), Timestamp::now()).is_empty());
 }
 
-#[cfg(not(feature = "relay"))]
-#[test]
-fn tending_does_nothing_while_the_relay_is_compiled_out() {
-    let room = tempfile::tempdir().unwrap();
-    let mut session = opened(room.path());
-    on(&mut session, minutes_ago(60), &[REPO]);
-    record::keep(session.paths.cache(), "s1", &local(minutes_ago(1)));
-    tend(&mut session, Pace::Person);
-    assert!(mine(&session).is_none());
-    assert_eq!(
-        record::locals(session.paths.cache(), Timestamp::now()).len(),
-        1
-    );
-}
-
-#[cfg(feature = "relay")]
 #[test]
 fn tending_with_a_repo_sent_writes_its_row() {
     let room = tempfile::tempdir().unwrap();
@@ -92,7 +76,6 @@ fn tending_with_a_repo_sent_writes_its_row() {
     assert_eq!(mine(&session).unwrap().rows.len(), 1);
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn the_person_pace_rewrites_for_a_new_last_word_and_the_hooks_pace_does_not() {
     let room = tempfile::tempdir().unwrap();
@@ -111,7 +94,6 @@ fn the_person_pace_rewrites_for_a_new_last_word_and_the_hooks_pace_does_not() {
     assert!(after.rows[0].last > first.rows[0].last);
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn a_wipe_from_another_computer_turns_this_one_off_and_keeps_its_name() {
     let room = tempfile::tempdir().unwrap();
@@ -138,7 +120,6 @@ fn a_wipe_from_another_computer_turns_this_one_off_and_keeps_its_name() {
     assert_eq!(said["kept"]["on"], false);
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn retire_says_yes_only_when_a_live_file_was_standing_and_lays_a_tombstone() {
     let room = tempfile::tempdir().unwrap();
@@ -166,7 +147,6 @@ fn the_answer_carries_what_is_kept_in_the_shape_the_window_reads() {
     assert!(said["wipedBy"].is_null());
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn retire_forgets_the_locals_so_the_next_tend_does_not_trample_the_tombstone() {
     let room = tempfile::tempdir().unwrap();

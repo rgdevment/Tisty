@@ -2,6 +2,7 @@
 use super::*;
 use tisty_core::Op;
 use tisty_core::event::Event;
+#[cfg(feature = "relay")]
 use tisty_core::relay::Here;
 
 fn lines(count: usize, long: usize) -> Vec<String> {
@@ -89,6 +90,7 @@ fn every_header_goes_when_every_bullet_goes() {
     assert_eq!(said.chars().count(), SAID_AT_MOST);
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn the_not_visible_line_is_dropped_before_anything_is_truncated() {
     let frame = "y".repeat(SAID_AT_MOST - 60);
@@ -105,6 +107,7 @@ fn the_not_visible_line_is_dropped_before_anything_is_truncated() {
     assert!(!said.contains('…'), "{said}");
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn the_not_visible_line_stays_when_everything_fits() {
     let said = capped(vec![
@@ -116,6 +119,7 @@ fn the_not_visible_line_stays_when_everything_fits() {
     assert_eq!(said, format!("head\n{NOT_SEEN_HERE}\ntail"));
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn the_not_visible_line_says_what_the_spec_says_in_one_run_of_words() {
     assert_eq!(
@@ -124,6 +128,7 @@ fn the_not_visible_line_says_what_the_spec_says_in_one_run_of_words() {
     );
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn the_git_line_is_kept_while_bullets_and_their_header_are_cut() {
     let git = "Git in this folder now: main at a1b2c3d, nothing uncommitted, nothing to push.";
@@ -157,6 +162,7 @@ fn joined_machines(names: &[&str]) -> State {
     State::replay(&log)
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn another_computer_is_known_when_a_machine_other_than_ours_joined() {
     let state = joined_machines(&["laptop", "tower"]);
@@ -170,6 +176,7 @@ fn another_computer_is_known_when_a_machine_other_than_ours_joined() {
     assert!(here.another_computer(&state));
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn only_our_own_machine_is_no_other_computer() {
     let state = joined_machines(&["laptop"]);
@@ -183,6 +190,7 @@ fn only_our_own_machine_is_no_other_computer() {
     assert!(!here.another_computer(&state));
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn with_no_machine_and_no_host_known_no_computer_is_said_to_be_another() {
     let state = joined_machines(&["laptop", "tower"]);
@@ -195,6 +203,7 @@ fn with_no_machine_and_no_host_known_no_computer_is_said_to_be_another() {
     assert!(!here.another_computer(&state));
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_known_host_alone_is_enough_to_tell_another_computer() {
     let mut state = joined_machines(&["laptop", "tower"]);

@@ -1,6 +1,8 @@
 mod format;
 mod local;
+#[cfg(feature = "relay")]
 mod reading;
+#[cfg(feature = "relay")]
 mod repo;
 mod travel;
 
@@ -10,16 +12,21 @@ use std::path::Path;
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
+// Without the `relay` feature only the format, reading and laying down a record and forgetting the local notes stay: a build that sent one before still clears it on join and restore.
 pub use format::{
     BRANCH_AT_MOST, COMMIT_LEN, KEPT_DAYS, ROWS_AT_MOST, Record, Row, Upstream, VERSION, is_branch,
     is_client, is_commit,
 };
-pub use local::{Git, Local, all as locals, forget as forget_locals, held, keep, latest};
+pub use local::forget as forget_locals;
+#[cfg(feature = "relay")]
+pub use local::{Git, Local, all as locals, held, keep, latest};
+#[cfg(feature = "relay")]
 pub use reading::{Kept, Recent, heard_far, kept, recent, stirred};
+#[cfg(feature = "relay")]
 pub use repo::{Rewrite, key, matches_rule, normalized};
-pub use travel::{
-    FILE, Pace, Upkept, lay_down, others, own, own_file, rebuild, upkeep, wiped_elsewhere,
-};
+pub use travel::{FILE, lay_down, own, own_file};
+#[cfg(feature = "relay")]
+pub use travel::{Pace, Upkept, others, rebuild, upkeep, wiped_elsewhere};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Consent {
@@ -30,6 +37,7 @@ pub struct Consent {
     pub left_out: BTreeSet<String>,
 }
 
+#[cfg(feature = "relay")]
 impl Consent {
     pub fn new(since: Timestamp) -> Self {
         Self {
@@ -54,6 +62,7 @@ impl Consent {
     }
 }
 
+#[cfg(feature = "relay")]
 #[derive(Debug, Default, Clone, Deserialize)]
 pub struct Seated {
     #[serde(default)]
@@ -62,6 +71,7 @@ pub struct Seated {
     pub device_id: Option<String>,
 }
 
+#[cfg(feature = "relay")]
 impl Seated {
     pub fn of(paths: &crate::Paths) -> Self {
         std::fs::read_to_string(paths.config_file())

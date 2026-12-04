@@ -2513,7 +2513,7 @@ fn a_folder_with_no_edits_adds_no_warning_to_the_task() {
     assert!(!said.contains("older than"), "{said}");
 }
 
-#[cfg_attr(not(feature = "relay"), allow(dead_code))]
+#[cfg(feature = "relay")]
 fn another_machine(home: &Home, named: Option<&str>, task: &str) {
     use tisty_core::event::{DeviceKind, LogAdd};
     use tisty_core::{DeviceId, Op, Store};

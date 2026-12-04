@@ -1,21 +1,31 @@
 use std::path::PathBuf;
 
-use jiff::{SignedDuration, Timestamp};
+#[cfg(feature = "relay")]
+use jiff::SignedDuration;
+use jiff::Timestamp;
 
-use super::format::{ROWS_AT_MOST, Record, Row};
-use super::{Consent, device_folder, local, written};
+use super::format::Record;
+#[cfg(feature = "relay")]
+use super::format::{ROWS_AT_MOST, Row};
+#[cfg(feature = "relay")]
+use super::{Consent, local};
+use super::{device_folder, written};
 use crate::Paths;
 
 pub const FILE: &str = "active.relay";
+#[cfg(feature = "relay")]
 const REFRESHED_AFTER_MINUTES: i64 = 15;
+#[cfg(feature = "relay")]
 const CLOCKS_APART_MINUTES: i64 = 5;
 
+#[cfg(feature = "relay")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pace {
     Hooks,
     Person,
 }
 
+#[cfg(feature = "relay")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Upkept {
     Off,
@@ -36,6 +46,7 @@ pub fn own(paths: &Paths, device: &str, now: Timestamp) -> Option<Record> {
     Record::read(&bytes, now)
 }
 
+#[cfg(feature = "relay")]
 pub fn others(paths: &Paths, device: &str, now: Timestamp) -> Vec<(String, Record)> {
     let Ok(entries) = std::fs::read_dir(paths.store()) else {
         return Vec::new();
@@ -58,6 +69,7 @@ pub fn others(paths: &Paths, device: &str, now: Timestamp) -> Vec<(String, Recor
     found
 }
 
+#[cfg(feature = "relay")]
 pub fn wiped_elsewhere(
     paths: &Paths,
     device: &str,
@@ -87,6 +99,7 @@ pub fn lay_down(paths: &Paths, device: &str, wiped_all: Option<Timestamp>, now: 
     written(&at, &Record::tombstone(now, wiped_all).bytes())
 }
 
+#[cfg(feature = "relay")]
 pub fn rebuild(paths: &Paths, device: &str, consent: &Consent, now: Timestamp, pace: Pace) -> bool {
     let Some(at) = own_file(paths, device) else {
         return false;
@@ -124,6 +137,7 @@ pub fn rebuild(paths: &Paths, device: &str, consent: &Consent, now: Timestamp, p
     written(&at, &record.bytes())
 }
 
+#[cfg(feature = "relay")]
 fn travelling(paths: &Paths, store: &str, consent: &Consent, now: Timestamp) -> Vec<Row> {
     let mut rows: Vec<Row> = Vec::new();
     for one in local::all(paths.cache(), now) {
@@ -148,6 +162,7 @@ fn travelling(paths: &Paths, store: &str, consent: &Consent, now: Timestamp) -> 
     rows
 }
 
+#[cfg(feature = "relay")]
 fn alike(was: &[Row], now: &[Row]) -> bool {
     was.len() == now.len()
         && now
@@ -155,6 +170,7 @@ fn alike(was: &[Row], now: &[Row]) -> bool {
             .all(|row| was.iter().any(|one| one.same_facts(row)))
 }
 
+#[cfg(feature = "relay")]
 fn refresh_due(record: &Record, rows: &[Row], now: Timestamp) -> bool {
     let newer = rows.iter().any(|row| {
         record
@@ -167,6 +183,7 @@ fn refresh_due(record: &Record, rows: &[Row], now: Timestamp) -> bool {
         && now.duration_since(record.written) >= SignedDuration::from_mins(REFRESHED_AFTER_MINUTES)
 }
 
+#[cfg(feature = "relay")]
 pub fn upkeep(
     paths: &Paths,
     consent: Option<&Consent>,
@@ -188,6 +205,6 @@ pub fn upkeep(
     Upkept::On
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "relay"))]
 #[path = "travel_test.rs"]
 mod tests;

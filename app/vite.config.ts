@@ -42,6 +42,8 @@ const lightViewer: Plugin = {
 
 export default defineConfig(async ({ command }) => ({
   resolve: { alias: { "@locales": locales } },
+  // Pick up and Relay ship only with the backend's `relay` feature; without both, the bundle leaves them out.
+  define: { __PICK_UP_AND_RELAY__: JSON.stringify(process.env.TISTY_RELAY === "1") },
   plugins: [react(), tailwindcss(), lightViewer, globeShaders({ mustSew: command === "build" })],
   optimizeDeps: { rolldownOptions: { plugins: [globeShaders()] } },
   build: {

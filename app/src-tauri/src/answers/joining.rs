@@ -16,7 +16,7 @@ pub async fn join_them(
     if tisty_core::paths::profile().is_some() {
         return Err(Refusal::of("sandboxCannotJoin"));
     }
-    if super::relaying_record::retire(&held(&session)) {
+    if super::relaying_retire::retire(&held(&session)) {
         let _ = super::storing::carried_round(&app, &session, Some("push".to_string())).await;
     }
     let (paths, aside, let_in) = {

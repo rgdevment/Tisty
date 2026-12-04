@@ -986,6 +986,7 @@ pub(crate) async fn carried_round(
         )
         .await?;
     }
+    #[cfg(feature = "relay")]
     super::relaying_record::tend(&mut held(session), tisty_core::relay::record::Pace::Hooks);
     let (job, was_swept) = {
         let session = held(session);
@@ -1294,7 +1295,7 @@ pub async fn restore(
         }
         session.paths.clone()
     };
-    if super::relaying_record::retire(&held(&session)) {
+    if super::relaying_retire::retire(&held(&session)) {
         let _ = carried_round(&app, &session, Some("push".to_string())).await;
     }
 

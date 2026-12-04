@@ -463,6 +463,7 @@ fn what_the_system_holds_leaves_the_window_before_it_is_gathered() {
     assert_eq!(unheld(owed.clone(), None, now), owed);
 }
 
+#[cfg(feature = "relay")]
 fn relay_seat(room: &std::path::Path) -> tisty_core::Paths {
     let paths = tisty_core::Paths::new(room.join("data"), room.join("config"));
     std::fs::create_dir_all(paths.config()).unwrap();
@@ -470,6 +471,7 @@ fn relay_seat(room: &std::path::Path) -> tisty_core::Paths {
     paths
 }
 
+#[cfg(feature = "relay")]
 fn lay(paths: &tisty_core::Paths, device: &str, minutes_ago: i64) {
     let at = jiff::Timestamp::now() - jiff::SignedDuration::from_mins(minutes_ago);
     let mut store =
@@ -488,11 +490,12 @@ fn lay(paths: &tisty_core::Paths, device: &str, minutes_ago: i64) {
     ));
 }
 
-#[cfg_attr(not(feature = "relay"), allow(dead_code))]
+#[cfg(feature = "relay")]
 fn pause() {
     std::thread::sleep(std::time::Duration::from_millis(30));
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn the_relay_watch_takes_the_first_look_as_its_starting_point() {
     let tmp = tempfile::tempdir().unwrap();

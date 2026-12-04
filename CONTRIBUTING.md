@@ -280,26 +280,41 @@ ones covers, and it is added here first — never inside a component.
 
 ## Feature flags
 
-A feature that is off is off in its logic too, not only out of sight: while
-its flag is off it reads nothing, records nothing, listens to nothing and sends
-nothing. A flag is a Cargo feature, so a shipped build has no switch to turn it
-back on at run time, with a constant of the same name in the window that only
-hides what the backend already refuses.
+A feature that is off is not in the build at all, not only out of sight: its
+code is compiled out of the backend and dropped from the window's bundle, so it
+reads nothing, records nothing, listens to nothing and sends nothing, and a
+shipped build has no switch to turn it back on at run time. A flag is a Cargo
+feature for the backend and a Vite `define` of the same meaning for the window,
+and the two are turned on together.
 
 | Flag | Backend | Window | Off since |
 | :-- | :-- | :-- | :-- |
-| Pick up and Relay | feature `relay`, read as `tisty_core::relay::ON` | `PICK_UP_AND_RELAY` in `app/src/featureFlags.ts` | December 2026 |
+| Pick up and Relay | feature `relay` of `tisty-cli` and `tisty-gui`, gated with `#[cfg(feature = "relay")]` | `PICK_UP_AND_RELAY` in `app/src/featureFlags.ts`, replaced at build time from `TISTY_RELAY=1` | December 2026 |
 
 **Pick up and Relay** is off because there is no clear rule for when a task
 needs relay: a task already says where it stood and what comes next, and
-neither git nor the end-of-turn hook is a reliable signal for it. While off,
-the hooks keep no session record and read no git, the start block lists only
-the agent's own open tasks with no git line, the window neither looks at nor
-listens for relay records, and Pick up and Settings › Agents › Relay are
-hidden. Its tests run with `cargo nextest run -p tisty-cli -p tisty-gui
---features relay`. To turn it back on, make `relay` a default feature of
-`tisty-cli` and `tisty-gui`, set `PICK_UP_AND_RELAY` to `true`, and bring back
-the paragraphs of `PRIVACY.md` and the help it changed.
+neither git nor the end-of-turn hook is a reliable signal for it. Without the
+feature, the hooks keep no session record and read no git, the start block
+lists only the agent's own open tasks with no git line, the app registers no
+`relay_*` command and its watch reads no relay record, and the bundle holds
+neither Pick up nor Settings › Agents › Relay. What stays compiled is what
+other code needs whatever the flag: the `relay` table of `config.toml` (so a
+config written with relay on still loads and keeps it), the relay events and
+what the state keeps of them, the record's format, and the clean-up that
+retires a record on join and restore and the backup's handling of its file.
+
+Build or test it with the feature on in both halves:
+
+```sh
+cargo nextest run -p tisty-core -p tisty-cli -p tisty-gui --features tisty-cli/relay,tisty-gui/relay
+cargo build -p tisty-cli --features relay   # the sidecar, then copy it as scripts/sidecar.sh does
+TISTY_RELAY=1 npm run tauri build -- --features relay
+```
+
+CI runs clippy and the tests with the feature on too, so it does not rot while
+off. To turn it back on for good, make `relay` a default feature of `tisty-cli`
+and `tisty-gui`, default `TISTY_RELAY` to on in `app/vite.config.ts`, and bring
+back the paragraphs of `PRIVACY.md` and the help it changed.
 
 ## Tests
 

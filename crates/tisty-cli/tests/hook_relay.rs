@@ -1,5 +1,3 @@
-#![cfg_attr(not(feature = "relay"), allow(dead_code, unused_imports))]
-
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -273,31 +271,6 @@ fn with_the_relay_off_nothing_is_written_anywhere() {
     assert!(!a.config.join("cache").join("relay").exists());
 }
 
-#[cfg(not(feature = "relay"))]
-#[test]
-fn compiled_out_with_consent_present_nothing_is_collected_or_told() {
-    let world = World::new();
-    let a = world.machine("a");
-    a.init_repo(ORIGIN);
-    a.enable(&[NORMALIZED]);
-    let told = a.start("s1", &a.repo);
-    a.edit("s1", &a.repo, &a.repo.join("a.txt"));
-    a.shell("s1", &a.repo, "git add .");
-    a.stop("s1", &a.repo);
-    let again = a.start("s2", &a.repo);
-    a.stop("s2", &a.repo);
-
-    assert_eq!(a.locals(), 0);
-    assert!(a.traveller_text().is_none());
-    assert!(!a.config.join("cache").join("relay").exists());
-    for said in [&told, &again] {
-        assert!(!said.contains("Git in this folder"), "{said}");
-        assert!(!said.contains("any agent on any computer"), "{said}");
-        assert!(relay_lines(said).is_empty(), "{said}");
-    }
-}
-
-#[cfg(feature = "relay")]
 #[test]
 fn switched_on_without_sending_the_repo_a_local_record_is_kept_but_nothing_travels() {
     let world = World::new();
@@ -310,7 +283,6 @@ fn switched_on_without_sending_the_repo_a_local_record_is_kept_but_nothing_trave
     assert!(a.traveller_text().is_none_or(|_| a.rows().is_empty()));
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn sending_the_repo_puts_one_correct_row_in_the_travelling_file() {
     let world = World::new();
@@ -338,7 +310,6 @@ fn sending_the_repo_puts_one_correct_row_in_the_travelling_file() {
     assert_private(&a.traveller_text().unwrap(), &[&a.repo]);
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn an_edit_updates_the_file_at_most_once_a_minute_and_a_stop_always_looks() {
     let world = World::new();
@@ -356,7 +327,6 @@ fn an_edit_updates_the_file_at_most_once_a_minute_and_a_stop_always_looks() {
     assert_eq!(a.rows()[0]["uncommitted"], 2);
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn a_command_that_moves_git_is_looked_at_and_one_that_does_not_is_not() {
     let world = World::new();
@@ -376,7 +346,6 @@ fn a_command_that_moves_git_is_looked_at_and_one_that_does_not_is_not() {
     assert_ne!(head(&a.repo), before);
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn a_session_opened_outside_the_repo_that_edits_a_file_inside_is_told_of_that_repo() {
     let world = World::new();
@@ -393,7 +362,6 @@ fn a_session_opened_outside_the_repo_that_edits_a_file_inside_is_told_of_that_re
     assert_private(&a.traveller_text().unwrap(), &[&a.repo, &outside]);
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn two_sessions_at_once_on_two_branches_both_show() {
     let world = World::new();
@@ -426,7 +394,6 @@ fn two_sessions_at_once_on_two_branches_both_show() {
     assert_private(&a.traveller_text().unwrap(), &[&a.repo, &second]);
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn an_insteadof_in_the_global_git_config_still_names_the_same_repo() {
     let world = World::new();
@@ -443,7 +410,6 @@ fn an_insteadof_in_the_global_git_config_still_names_the_same_repo() {
     assert_eq!(a.rows().len(), 1, "{:?}", a.traveller_text());
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn a_repo_whose_origin_is_a_local_path_never_travels() {
     let world = World::new();
@@ -455,7 +421,6 @@ fn a_repo_whose_origin_is_a_local_path_never_travels() {
     assert!(a.traveller_text().is_none());
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn the_start_of_another_computer_says_what_the_first_left_and_what_this_one_has() {
     let world = World::new();
@@ -481,7 +446,6 @@ fn the_start_of_another_computer_says_what_the_first_left_and_what_this_one_has(
     assert!(!said.contains(a.repo.to_string_lossy().as_ref()), "{said}");
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn a_computer_that_lacks_the_commit_is_told_so() {
     let world = World::new();
@@ -504,7 +468,6 @@ fn a_computer_that_lacks_the_commit_is_told_so() {
     );
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn with_this_computers_switch_off_the_start_says_nothing_of_the_other() {
     let world = World::new();
@@ -520,7 +483,6 @@ fn with_this_computers_switch_off_the_start_says_nothing_of_the_other() {
     assert!(relay_lines(&said).is_empty(), "{said}");
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn a_repo_that_is_not_sent_by_the_other_computer_is_not_told() {
     let world = World::new();
@@ -536,7 +498,6 @@ fn a_repo_that_is_not_sent_by_the_other_computer_is_not_told() {
     assert!(relay_lines(&said).is_empty(), "{said}");
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn turning_it_off_leaves_a_tombstone_and_the_other_computer_stops_hearing() {
     let world = World::new();
@@ -570,7 +531,6 @@ fn turning_it_off_leaves_a_tombstone_and_the_other_computer_stops_hearing() {
     assert!(relay_lines(&b.start("sb2", &b.repo)).is_empty());
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn a_wipe_from_another_computer_clears_this_ones_records_and_nothing_new_is_written() {
     let world = World::new();
@@ -598,7 +558,6 @@ fn a_wipe_from_another_computer_clears_this_ones_records_and_nothing_new_is_writ
     assert!(left.get("rows").is_none());
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn a_named_computer_is_called_by_its_name() {
     let world = World::new();
@@ -621,7 +580,6 @@ fn a_named_computer_is_called_by_its_name() {
     assert!(said.contains("On Studio at "), "{said}");
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn nothing_the_travelling_file_ever_held_has_a_path_a_url_a_host_or_the_repo_name() {
     let world = World::new();
@@ -643,7 +601,6 @@ fn nothing_the_travelling_file_ever_held_has_a_path_a_url_a_host_or_the_repo_nam
     assert!(!text.contains("token") && !text.contains("user"), "{text}");
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn a_git_that_cannot_run_here_leaves_no_here_line_but_still_says_what_the_other_left() {
     let world = World::new();
@@ -663,7 +620,6 @@ fn a_git_that_cannot_run_here_leaves_no_here_line_but_still_says_what_the_other_
     assert!(lines[0].contains("1 file uncommitted"), "{said}");
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn a_clean_pushed_branch_where_this_computer_stands_too_says_nothing() {
     let world = World::new();
@@ -686,7 +642,6 @@ fn a_clean_pushed_branch_where_this_computer_stands_too_says_nothing() {
     assert!(relay_lines(&said).is_empty(), "{said}");
 }
 
-#[cfg(feature = "relay")]
 #[test]
 fn the_same_clean_branch_with_a_commit_not_pushed_still_speaks() {
     let world = World::new();
