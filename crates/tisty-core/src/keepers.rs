@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use tisty_platform::{Current, Facts};
+use tisty_platform::{Current, Facts, Folders};
 
 pub const DRIVE: &str = "drive";
 pub const ONEDRIVE: &str = "onedrive";
@@ -34,7 +34,7 @@ pub enum Keeper {
 }
 
 pub fn offers() -> Vec<Offer> {
-    let home = directories::UserDirs::new().map(|dirs| dirs.home_dir().to_path_buf());
+    let home = Current.home();
     ordered()
         .into_iter()
         .map(|(key, named)| Offer {

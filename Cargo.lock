@@ -6039,6 +6039,7 @@ dependencies = [
 name = "tisty-platform"
 version = "0.1.0"
 dependencies = [
+ "directories",
  "machine-uid",
  "sys-locale",
  "sysinfo",
