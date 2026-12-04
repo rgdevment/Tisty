@@ -2,7 +2,9 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
-use tisty_platform::{Current, Facts};
+use tisty_platform::{Current, Interpreters, Processes};
+
+pub use tisty_platform::on_path;
 
 const SAID_AT_MOST: usize = 64 * 1024;
 const POLL: Duration = Duration::from_millis(20);
@@ -88,7 +90,7 @@ fn here_command(ext: &str, copy: &Path, asked: &Asked) -> Result<Command, NotRun
 }
 
 fn linux_command(ext: &str, linux: &Linux, file: &str, asked: &Asked) -> Result<Command, NotRun> {
-    let wsl = wsl().ok_or(NotRun::NoInterpreter(ext_word(ext)))?;
+    let wsl = Current.wsl().ok_or(NotRun::NoInterpreter(ext_word(ext)))?;
     let (program, args) = linux_interpreter(ext).ok_or(NotRun::NoInterpreter(ext_word(ext)))?;
     let seconds = asked.timeout.as_secs().max(1).to_string();
     let mut command = Command::new(wsl);
@@ -125,7 +127,7 @@ fn started(mut command: Command, asked: &Asked) -> Result<Ran, NotRun> {
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
-    alone(&mut command);
+    Current.alone(&mut command);
     let began = Instant::now();
     let mut child = command.spawn().map_err(|e| NotRun::Io(e.to_string()))?;
     if let Some(mut into) = child.stdin.take() {
@@ -155,7 +157,7 @@ fn started(mut command: Command, asked: &Asked) -> Result<Ran, NotRun> {
             Ok(Some(status)) => break Some(status),
             Ok(None) if began.elapsed() >= asked.timeout => {
                 timed_out = true;
-                felled(&mut child);
+                Current.felled(&mut child);
                 break child.wait().ok();
             }
             Ok(None) => std::thread::sleep(POLL),
@@ -173,59 +175,17 @@ fn started(mut command: Command, asked: &Asked) -> Result<Ran, NotRun> {
     })
 }
 
-#[cfg(windows)]
-fn alone(command: &mut Command) {
-    std::os::windows::process::CommandExt::creation_flags(command, 0x0800_0000);
-}
-
-#[cfg(unix)]
-fn alone(command: &mut Command) {
-    std::os::unix::process::CommandExt::process_group(command, 0);
-}
-
-#[cfg(windows)]
-fn felled(child: &mut std::process::Child) {
-    if let Some(system) = system32() {
-        let _ = Command::new(system.join("taskkill.exe"))
-            .args(["/T", "/F", "/PID", &child.id().to_string()])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-    }
-    let _ = child.kill();
-}
-
-// The shell's own kill, as POSIX writes it, reads `-- -pgid` as the whole group on Linux and macOS alike.
-#[cfg(unix)]
-fn felled(child: &mut std::process::Child) {
-    let _ = Command::new("/bin/sh")
-        .args([
-            "-c",
-            "kill -s KILL -- \"-$1\"",
-            "sh",
-            &child.id().to_string(),
-        ])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
-    let _ = child.kill();
-}
-
 pub fn interpreter(ext: &str) -> Result<(PathBuf, Vec<String>), NotRun> {
     let words = |all: &[&str]| all.iter().map(|one| (*one).to_string()).collect();
     match ext {
-        "ps1" => powershell().map(|at| {
+        "ps1" => Current.powershell().map(|at| {
             let mut args: Vec<String> = words(&["-NoProfile", "-NonInteractive"]);
-            if cfg!(windows) {
-                args.extend(words(&["-ExecutionPolicy", "Bypass"]));
-            }
+            args.extend(words(Current::POWERSHELL_ARGS));
             args.push("-File".to_string());
             (at, args)
         }),
-        "sh" => bash().map(|at| (at, Vec::new())),
-        "py" => python(),
+        "sh" => Current.bash().map(|at| (at, Vec::new())),
+        "py" => Current.python(),
         "js" => on_path("node").map(|at| (at, Vec::new())),
         _ => None,
     }
@@ -237,80 +197,6 @@ fn ext_word(ext: &str) -> &'static str {
         .into_iter()
         .find(|one| *one == ext)
         .unwrap_or("none")
-}
-
-#[cfg(windows)]
-fn system32() -> Option<PathBuf> {
-    let root = std::env::var_os("SystemRoot")?;
-    Some(PathBuf::from(root).join("System32"))
-}
-
-#[cfg(windows)]
-fn powershell() -> Option<PathBuf> {
-    let at = system32()?.join("WindowsPowerShell/v1.0/powershell.exe");
-    at.is_file().then_some(at)
-}
-
-#[cfg(windows)]
-fn wsl() -> Option<PathBuf> {
-    let at = system32()?.join("wsl.exe");
-    at.is_file().then_some(at)
-}
-
-#[cfg(not(windows))]
-fn wsl() -> Option<PathBuf> {
-    None
-}
-
-#[cfg(not(windows))]
-fn powershell() -> Option<PathBuf> {
-    on_path("pwsh")
-}
-
-// WSL's bash.exe in System32 runs in another world, so on Windows only Git's own bash is taken.
-#[cfg(windows)]
-fn bash() -> Option<PathBuf> {
-    let beside_git = on_path("git").and_then(|git| {
-        git.ancestors()
-            .skip(1)
-            .take(3)
-            .map(|root| root.join("bin").join("bash.exe"))
-            .find(|at| at.is_file())
-    });
-    let installed = std::env::var_os("ProgramFiles")
-        .map(|at| PathBuf::from(at).join("Git").join("bin").join("bash.exe"));
-    [beside_git, installed]
-        .into_iter()
-        .flatten()
-        .find(|at| at.is_file())
-}
-
-#[cfg(not(windows))]
-fn bash() -> Option<PathBuf> {
-    on_path("bash")
-}
-
-#[cfg(windows)]
-fn python() -> Option<(PathBuf, Vec<String>)> {
-    if let Some(launcher) = on_path("py") {
-        return Some((launcher, vec!["-3".to_string()]));
-    }
-    on_path("python")
-        .filter(|at| !at.to_string_lossy().to_lowercase().contains("windowsapps"))
-        .map(|at| (at, Vec::new()))
-}
-
-#[cfg(not(windows))]
-fn python() -> Option<(PathBuf, Vec<String>)> {
-    on_path("python3").map(|at| (at, Vec::new()))
-}
-
-pub fn on_path(program: &str) -> Option<PathBuf> {
-    let file = format!("{program}{}", Current::EXE_SUFFIX);
-    std::env::split_paths(&std::env::var_os("PATH")?)
-        .filter(|dir| dir.is_absolute())
-        .map(|dir| dir.join(&file))
-        .find(|at| at.is_file())
 }
 
 #[cfg(test)]

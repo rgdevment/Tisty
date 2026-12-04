@@ -10,7 +10,7 @@ pub use contracts::folders::{
     Folders, Roots, STORE_PACKAGE, STORE_PACKAGE_PREFIX, under_windows_apps,
 };
 pub use contracts::identity::Identity;
-pub use contracts::interpreters::Interpreters;
+pub use contracts::interpreters::{Interpreters, on_path};
 pub use contracts::permissions::Permissions;
 pub use contracts::placeholders::Placeholders;
 pub use contracts::processes::Processes;

@@ -1,14 +1,13 @@
 use std::fs::File;
 use std::io;
 use std::os::windows::fs::MetadataExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 
-use super::System;
+use super::{NO_WINDOW, System, system32};
 use crate::Permissions;
 
 const HIDDEN: u32 = 0x2;
-const NO_WINDOW: u32 = 0x0800_0000;
 // A backup that runs as a service copies the store only while the system account keeps its way in.
 const SYSTEM_ACCOUNT: &str = "*S-1-5-18:(OI)(CI)F";
 // Written once every file under the home was walked, so a walk cut short is walked again.
@@ -98,15 +97,6 @@ fn quiet(system: &Path, tool: &str) -> Command {
         .stderr(Stdio::null())
         .creation_flags(NO_WINDOW);
     command
-}
-
-fn system32() -> io::Result<PathBuf> {
-    std::env::var_os("SystemRoot")
-        .filter(|root| !root.is_empty())
-        .map(PathBuf::from)
-        .filter(|root| root.is_absolute())
-        .map(|root| root.join("System32"))
-        .ok_or_else(|| io::Error::other("the system folder could not be found"))
 }
 
 #[cfg(test)]
