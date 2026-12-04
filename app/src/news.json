@@ -2234,5 +2234,80 @@
         "said": "it asks you one question at a time, each with its recommendation, checks every five whether to go on, and at the close leaves one readable document and the plan made from what you decided; to build, it adds the design document and the parts to that plan, each naming the other, and when it stops it notes where things stand so briefly that the next agent knows what comes next without reading it all. The command that tidies everything you keep is now called tidy; its old name, consolidate, still works in this version and goes away in the next, and it is not the tisty-consolidate skill, which puts one document in order."
       }
     ]
+  },
+  {
+    "version": "1.53.0",
+    "headline": {
+      "es": "Un documento que se va con su tarea, y pequeñas mejoras",
+      "en": "A document that leaves with its task, and small improvements"
+    },
+    "es": [
+      {
+        "title": "Un documento que se va con su tarea",
+        "said": "nombra la tarea madre de un documento y, al cerrarla, el documento se va al archivo con ella; antes Tisty te pregunta cuáles se quedan. Si reabres la tarea, vuelve."
+      },
+      {
+        "title": "Copia el enlace de una tarea",
+        "said": "desde el menú ⋯ de su vista o con clic derecho en su fila. Pegado en una página de Tisty, queda como un enlace con el título de la tarea."
+      },
+      {
+        "title": "Una tarea en una línea",
+        "said": "bajo Tareas, en la barra lateral, escribe la tarea como la dirías y mira el día que entendió antes de presionar Enter. El encabezado muestra el total y un botón Nueva."
+      },
+      {
+        "title": "Agrega algo a una tarea desde su ficha",
+        "said": "un enlace, un documento u otra tarea, que queda anotado en su historial."
+      },
+      {
+        "title": "Tareas por proyecto",
+        "said": "una parte se abre dentro de su proyecto, y la lista de tareas se filtra por proyecto igual que por listas. Una tarea cuyo estado empieza con Bloqueada lleva su marca en la fila."
+      },
+      {
+        "title": "Arreglos",
+        "said": "un diagrama se dibuja al tamaño del texto y se desplaza si no cabe, Ctrl+Y vuelve a rehacer tras un paso vacío, y una página con muchas líneas en blanco seguidas ya no traba el editor. Si dos equipos cambian lo mismo, la versión que no quedó sigue en el Historial."
+      },
+      {
+        "title": "Tus agentes",
+        "said": "los hooks de Tisty llegan a cada carpeta de Copilot, también la de COPILOT_HOME, y preguntan antes de que un comando deje texto fuera de un repositorio. El encabezado de una skill se cambia en su propio formulario, fuera del editor."
+      },
+      {
+        "title": "Retomar y el Relevo, apagados por ahora",
+        "said": "la tarjeta Continúa aquí y el Relevo entre tus equipos no están en esta versión: no se lee git al empezar una sesión y nada viaja a tus otros equipos. Tus tareas y su estado siguen como estaban, y tu agente los lee al volver a una tarea."
+      }
+    ],
+    "en": [
+      {
+        "title": "A document that leaves with its task",
+        "said": "name a document's parent task and, when you close the task, the document goes to the archive with it; Tisty first asks which ones stay. Reopen the task and it comes back."
+      },
+      {
+        "title": "Copy a task's link",
+        "said": "from the ⋯ menu in its view or by right-clicking its row. Pasted on a page of Tisty, it lands as a link named after the task."
+      },
+      {
+        "title": "A task in one line",
+        "said": "under Tasks in the sidebar, type the task as you would say it and see the day it understood before you press Enter. The head shows the count and a New button."
+      },
+      {
+        "title": "Add something to a task from its card",
+        "said": "a link, a document or another task, kept as a note in its journal."
+      },
+      {
+        "title": "Tasks by project",
+        "said": "a part opens inside its project, and the task list filters by project just as by lists. A task whose state starts with Blocked carries its mark on the row."
+      },
+      {
+        "title": "Fixes",
+        "said": "a diagram is drawn at the text size and scrolls when it does not fit, Ctrl+Y redoes again after an empty step, and a page with many blank lines in a row no longer stalls the editor. When two computers change the same thing, the version that lost stays in History."
+      },
+      {
+        "title": "Your agents",
+        "said": "Tisty's hooks reach every Copilot folder, COPILOT_HOME's too, and ask before a command leaves text outside a repository. A skill's header is changed in a form of its own, out of the editor."
+      },
+      {
+        "title": "Pick up and Relay, off for now",
+        "said": "the Pick up here card and Relay between your computers are not in this version: no git is read when a session starts and nothing travels to your other computers. Your tasks and their state stay as they were, and your agent reads them when it comes back to a task."
+      }
+    ]
   }
 ]
