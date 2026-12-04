@@ -92,6 +92,8 @@ pub mod view;
 pub mod vouched;
 pub mod witness;
 
+use tisty_platform::{Current, Facts};
+
 pub use applying::Named;
 pub use config::Config;
 pub use event::{DeviceId, DeviceKind, Event, Op};
@@ -209,7 +211,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 impl Error {
     /// A file another program holds: replacing one it shares for reading is refused as access denied.
     pub fn held_open(&self) -> bool {
-        matches!(self, Error::Io(e) if cfg!(windows) && matches!(e.raw_os_error(), Some(5 | 32 | 33)))
+        matches!(self, Error::Io(e) if Current::LOCKS_OPEN_FILES && matches!(e.raw_os_error(), Some(5 | 32 | 33)))
     }
 
     pub fn coded(&self) -> &'static str {

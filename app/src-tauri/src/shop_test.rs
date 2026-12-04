@@ -223,26 +223,3 @@ fn only_a_press_is_told_the_store_did_not_answer() {
     let answered = verdict(Shelf::Current, Ahead::Nothing, HERE, Memory::default());
     assert!(!answered.refused(true));
 }
-
-#[cfg(windows)]
-#[test]
-fn only_what_quitting_tisty_will_not_clear_counts_as_paused() {
-    use windows::Services::Store::{
-        StoreQueueItemExtendedState as Reason, StoreQueueItemState as State,
-    };
-
-    for reason in [
-        Reason::Paused,
-        Reason::PausedLowBattery,
-        Reason::PausedWiFiRequired,
-    ] {
-        assert_eq!(there::of_the_queue(State::Paused, reason), Shelf::Paused);
-    }
-    for reason in [Reason::PausedPackagesInUse, Reason::PausedReadyToInstall] {
-        assert_eq!(there::of_the_queue(State::Paused, reason), Shelf::Queued);
-    }
-    assert_eq!(
-        there::of_the_queue(State::Active, Reason::ActiveDownloading),
-        Shelf::Queued
-    );
-}

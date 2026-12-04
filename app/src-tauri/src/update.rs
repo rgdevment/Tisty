@@ -2,6 +2,8 @@ use std::io::Read;
 
 use tisty_core::witness::{self, Fact, channel};
 
+use crate::platform::{Current, Updates};
+
 /// A branch of its own, holding these three files and nothing else. The address has to stay the
 /// same across every version, and no release can answer for that: one is named after the version
 /// in it, and the one GitHub calls the latest follows the date it was published rather than the
@@ -234,15 +236,8 @@ pub fn route() -> Kept {
     chosen(std::env::current_exe().ok().as_deref(), |at| at.is_dir())
 }
 
-/// A copy running from the mounted disk image cannot replace itself: the volume is read only, and
-/// the plugin only finds that out after the whole download.
-pub fn mounted(running: Option<&std::path::Path>) -> bool {
-    cfg!(target_os = "macos")
-        && running.is_some_and(|at| at.starts_with("/Volumes/") || at.starts_with("/private/tmp/"))
-}
-
 pub fn from_a_mount() -> bool {
-    mounted(std::env::current_exe().ok().as_deref())
+    Current.mounted(std::env::current_exe().ok().as_deref())
 }
 
 /// The plugin names the platform after the architecture the binary was built for, and a copy

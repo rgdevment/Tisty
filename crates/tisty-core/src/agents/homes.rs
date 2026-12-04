@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use tisty_platform::{Current, Facts};
 
 pub const MOVED_BY: [&str; 6] = [
     "CLAUDE_CONFIG_DIR",
@@ -71,7 +72,7 @@ fn var(named: &str) -> Option<PathBuf> {
 }
 
 pub fn home_here() -> Option<PathBuf> {
-    var(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+    var(Current::HOME_VAR)
 }
 
 // A relative folder would land wherever Tisty happens to run, so it counts as never said.

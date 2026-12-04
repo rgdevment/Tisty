@@ -33,8 +33,6 @@ mod quick_keys;
 mod reaching;
 mod refusing;
 mod report;
-#[cfg(windows)]
-mod sealed;
 mod sealing;
 mod session;
 mod shop;
@@ -55,7 +53,7 @@ mod wiring;
 use tauri::{Emitter, Manager};
 
 pub(crate) use asked::{Change, View, ahead, dated_field, recalled, repeated, tagged};
-use platform::{Current, Spelling};
+use platform::{CommandReach, Current, Lifecycle, Sight, Spelling, Tray};
 pub(crate) use refusing::{Refusal, blamed, refusal_code};
 pub(crate) use refusing::{behind_here, where_it_comes_from};
 pub(crate) use session::Session;
@@ -689,7 +687,7 @@ pub(crate) fn opened(
     answers::agents::opened_by_default(&mut session);
     answers::relaying_record::tend(&mut session, tisty_core::relay::record::Pace::Hooks);
     let paths = session.paths.clone();
-    std::thread::spawn(move || pathing::keep(paths));
+    std::thread::spawn(move || Current.keep(paths));
     news::raise(
         app,
         session.paths.config(),
@@ -758,9 +756,8 @@ pub(crate) fn opened(
     answers::papers::tags_once(app.clone());
 
     app.manage(answers::freeing::Stopping::default());
-    tray::follow_bar(app.clone());
-    #[cfg(windows)]
-    app.manage(tray::Unseen::default());
+    Current.follow_bar(app.clone());
+    Current.started(app);
     let perched = tray::raise(app, &words).is_some();
     app.manage(Perched(perched));
     app.manage(quick_keys::Bound::new(
@@ -793,35 +790,19 @@ pub(crate) fn opened(
         }
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        let locale = held(&app.state::<Mutex<Session>>()).locale.clone();
-        match desktop::menued(app, &locale) {
-            Ok(menu) => {
-                let _ = app.set_menu(menu);
-                app.on_menu_event(|app, event| desktop::menu_heard(app, &event));
-            }
-            Err(e) => witness::warn(
-                channel::WINDOW,
-                "the menu would not build",
-                &[("why", Fact::Why(e.to_string()))],
-            ),
-        }
-    }
-
     if let Some(window) = app.get_webview_window("main") {
         Current.proofread(&window);
         let seen = came_back || !(waking::hushed() || viewing);
         waking::returns(seen);
-        tray::page_seen(app, seen);
+        Current.page_seen(app, seen);
         desktop::fitted(&window, seen);
         if seen {
-            tray::docked(app, true);
+            Current.docked(app, true);
             let _ = window.show();
         } else if !viewing {
-            tray::undock_unless_seen(app, "main");
+            Current.undock_unless_seen(app, "main");
         }
-        desktop::warned_first(&window);
+        Current.window_made(&window);
     }
     Ok(())
 }
@@ -846,7 +827,7 @@ fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
         return;
     }
     if let tauri::WindowEvent::Resized(_) = event {
-        tray::page_follows(window);
+        Current.page_follows(window);
         return;
     }
 
@@ -1361,16 +1342,7 @@ pub fn run() {
         .invoke_handler(starting::waiting(commands()))
         .build(context())
         .expect("error while running tauri application")
-        .run(|_app, _event| {
-            #[cfg(target_os = "macos")]
-            if matches!(_event, tauri::RunEvent::Reopen { .. }) {
-                tray::surface(_app);
-            }
-            #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Opened { urls } = &_event {
-                viewing::heard_links(_app, urls);
-            }
-        });
+        .run(|app, event| Current.ran(app, &event));
 }
 
 #[cfg(test)]

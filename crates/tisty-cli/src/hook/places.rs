@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use tisty_platform::{Current, Facts};
 
 const LOOKED_UP_AT_MOST: usize = 40;
 
@@ -57,7 +58,7 @@ fn joined(base: &Path, said: &str) -> PathBuf {
 fn key(kind: &str, at: &Path) -> String {
     let at = std::fs::canonicalize(at).unwrap_or_else(|_| at.to_path_buf());
     let said = at.to_string_lossy().replace('\\', "/");
-    let said = match cfg!(windows) {
+    let said = match Current::PATHS_FOLD_CASE {
         true => said.to_lowercase(),
         false => said,
     };
