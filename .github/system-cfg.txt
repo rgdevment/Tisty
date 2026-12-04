@@ -56,6 +56,5 @@
 3 app/src-tauri/src/platform/mod.rs
 1 app/src-tauri/src/shop.rs
 2 app/src-tauri/src/wiring/places.rs
-2 crates/tisty-carrier/src/keychain.rs
-2 crates/tisty-carrier/src/lib.rs
+4 crates/tisty-carrier/src/platform/mod.rs
 4 crates/tisty-platform/src/lib.rs
