@@ -141,7 +141,7 @@ written once with the crates that carry it.
 | `delaunator` | 5.1.0 | ISC |
 | `dequal` | 2.0.3 | MIT |
 | `devlop` | 1.1.0 | MIT |
-| `dompurify` | 3.5.0 | (MPL-2.0 OR Apache-2.0) |
+| `dompurify` | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
 | `elkjs` | 0.12.1 | EPL-2.0 OR GPL-3.0-or-later |
 | `es-toolkit` | 1.52.0 | MIT |
 | `events` | 3.3.0 | MIT |
