@@ -44,7 +44,7 @@ What to look for, in the definition and in the conversation:
    - If much is still undecided → say so and offer `tisty-define`.
    - If it is a small, clear job → one task is enough.
 2. **Show the stages before writing anything.** The design is a write too. List the stages you will file, one line each with what done looks like, what is theirs to do, and what you leave as a line because it is still vague. With no definition behind it, the same message gives the name and the tag you would use, taken from their words, for them to correct. Wait for their word.
-3. **Add the design to the definition**, only after their word on the stages: one `doc_edit` (`doc` the definition, `mode: "patch"`, `old`, `content`) puts «Arquitectura», «Etapas» and «Riesgos» before «Preguntas abiertas», and «Historial» last (template A). It is the parent's one document: no «X: diseño», and a part gets a page of it (`doc_create` with `page_of`) only when a complex audit needs one. With no definition, `doc_create` the whole of template A in the project's `folder` (with none, ask, and make it with `doc_organize`, `action: "create_folder"`, once they agree), titled by what it is, never by a date, a ticket or a round: «X: diseño», «X: design». Technical for software; visual for anything else. A later round patches the new stages in, never a second document.
+3. **Add the design to the definition**, only after their word on the stages: one `doc_edit` (`doc` the definition, `mode: "patch"`, `old`, `content`) puts «Arquitectura», «Etapas» and «Riesgos» before «Preguntas abiertas», and «Historial» last (template A). It is the parent's one document: no «X: diseño», and a part gets a page of it (`doc_create` with `page_of`) only when a complex audit needs one. With no definition, `doc_create` the whole of template A but the parent's card and the `with_task:` line, in the project's `folder` (with none, ask, and make it with `doc_organize`, `action: "create_folder"`, once they agree), titled by what it is, never by a date, a ticket or a round: «X: diseño», «X: design». Technical for software; visual for anything else. A later round patches the new stages in, never a second document.
 4. **File the tasks.** One `task_create`: the parent in its list, `for` whoever does it, `tags` the project's one tag, and `parts`, one per clear stage, each with the same tag and with steps you can check (template B).
    - If the project came from an idea → the parent's `source` is the name of the note that names it: the sheet's id, `#` and its heading whole, as the sheet shows it, date and colour: `<sheet id>#2026-12-01 09:26 · lime`.
    - What only the person can do (trying it by hand, signing, publishing, deciding) goes in a part of their own, never as a step of yours, also when it serves a stage still vague: `for: "person"` in the call that makes it, in `parts` or `task_create`, since Tisty changes no owner afterwards.
@@ -53,7 +53,8 @@ What to look for, in the definition and in the conversation:
    - If «Construir X · 2» is there too → each plan is the parent of the stages its own steps name, and a stage neither names goes under the latest one open. The two stay tied as `tisty-define` left them, and both cite the one document.
 5. **Tie them together**, each with `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`):
    - Each part's card under its stage in «Etapas», alone in its paragraph; the plan's card stays under the TL;DR where `tisty-define` left it, with a second plan's right after it; with no plan's card there, the parent's card goes under the TL;DR.
-   - The TL;DR's «Sigue:» line, rewritten to say it is being built and where: the first stage, by its heading in «Etapas».
+   - The TL;DR's «Sigue:» line, rewritten to say it is being built and where, in these words: «**Sigue:** en construcción, desde § <Etapa 1 · its name>.»; in an English one, «**Next:** being built, from § <Stage 1 · its name>.»
+   - The document's front matter names the parent: `with_task: <its id>`, under `design:` (with none, last in its front matter), so the document goes to the archive with it once it is closed and comes back if it is reopened. One that already names it is left as it is; with two plans, it names the latest one open.
    - With no definition, the parent's card goes under «Resumen» instead, alone in its paragraph (with two plans, the first's and then the second's).
 6. **Clear the idea.** `source` took one note off the sheet.
    - Mark the idea's other notes `moved` in one `doc_annotate` (`action: "flag"`), each named in `docs` the same way, `instead` the parent task.
@@ -74,6 +75,7 @@ These are the Spanish headings. In English: Summary, with «Next:» for «Sigue:
 ---
 tags: [<the project's one tag; with none, no `tags:` line>]
 design: own/papel/petroleo/tinta/atkinson
+with_task: <the parent's id, written at step 5>
 ---
 # <X>: diseño
 

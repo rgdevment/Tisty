@@ -19,7 +19,7 @@ Enlazar un documento con otro está en [[Enlazar documentos|Enlazar-documentos]]
 - **El historial de una cosa.** «Auto» cita «Cambiar los neumáticos», cerrada en marzo, y «Renovar el seguro», abierta. El documento cuenta qué se hizo y qué falta.
 - **Un plan que se cumple.** Un documento «Viaje al sur» tiene una sección por día. En cada una está la tarea que la hace realidad: «Reservar el alojamiento en Puerto Varas», «Arrendar el auto».
 - **Las actas de una reunión.** En el acta del condominio aparece «hay que pedir presupuesto para la reja». Lo anotas como tarea ahí mismo, y la tarea queda citada en el acta.
-- **Una tarea grande con su documento.** El documento de diseño cita cada parte de la tarea. Así lees en un solo lugar cómo va.
+- **Una tarea grande con su documento.** El documento de un proyecto cita cada parte de su tarea. Así lees en un solo lugar cómo va.
 
 ## Citar una tarea que ya existe
 
@@ -100,6 +100,16 @@ Ahí, **Una tarea nueva** no crea una tarea suelta: crea una **parte** de esa ta
 - En la página de una rutina.
 
 Cómo funcionan las partes está en [[Tareas|Tareas#pasos-y-partes]].
+
+## Un documento que se va con su tarea
+
+El documento de un proyecto puede nombrar su tarea madre, en una línea de su front matter: `with_task: <el id de la tarea>`. Las skills de Tisty la escriben cuando arman el proyecto. También puedes nombrarla tú, en **Sobre el documento**, bajo «Tarea madre», con **Nombrar una tarea**.
+
+- Mientras la tarea está abierta, el documento sigue en la biblioteca.
+- Cuando la tarea se cierra, el documento se va al archivo con ella.
+- Si reabres la tarea, el documento vuelve.
+
+Solo cuenta una tarea propia, nunca la parte de otra, y el id completo de la tarea, no su título. Una línea escrita después de cerrar la tarea espera hasta que se cierre otra vez, o hasta que pulses **Confirmar** bajo «Tarea madre».
 
 ## Un ejemplo: el acta del condominio
 
