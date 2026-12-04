@@ -986,7 +986,7 @@ pub(crate) async fn carried_round(
         )
         .await?;
     }
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     super::relaying_record::tend(&mut held(session), tisty_core::relay::record::Pace::Hooks);
     let (job, was_swept) = {
         let session = held(session);

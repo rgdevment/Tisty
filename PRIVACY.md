@@ -951,7 +951,9 @@ happens on its own:
   when Tisty is built, not only hidden: no view and no setting, no record of
   agent sessions, no git read and nothing sent to your other computers. A file
   a computer had sent before stays where it was and is not read. The two items
-  below say what they do, should they come back.
+  below say what they do, should they come back. You can check it in the
+  source: `features.toml` says `relay = false`, and only a new build changes
+  that.
 - **Pick up here.** The card in Today shows the open tasks your agents wrote in
   last. It reads them on this computer and keeps nothing new.
   - Copy for another agent puts on your clipboard the task's title, list, steps

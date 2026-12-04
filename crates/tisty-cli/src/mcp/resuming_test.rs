@@ -1,6 +1,6 @@
 use super::*;
 use tisty_core::event::TaskAdd;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 use tisty_core::relay::agents_events_newest_first;
 use tisty_core::relay::open_tasks_left;
 
@@ -207,7 +207,7 @@ fn a_task_the_person_closed_is_not_left_open() {
     );
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn the_agents_events_are_the_newest_of_every_agent_merged() {
     let dir = tempfile::tempdir().unwrap();

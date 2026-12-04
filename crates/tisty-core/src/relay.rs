@@ -1,33 +1,33 @@
 use std::collections::BTreeMap;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 use std::collections::BTreeSet;
 
 use ulid::Ulid;
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 use crate::Paths;
 use crate::event::Event;
 use crate::model::{Task, TaskId};
 use crate::{DeviceId, State};
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 mod handing;
 pub mod record;
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub use handing::{HANDED_AT_MOST, handed};
 
 // Pick up and relay compile only with the `relay` feature: no clear definition of when a task needs relay (it is just a task), and git and hooks are not reliable to decide it; see «Retomar: definición» in Tisty.
 // Without it stay what other code needs: the open tasks an agent left for the opening block, and the record's format and clean-up.
 
 const LOOKED_BACK: usize = 5_000;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 /// Pick up shows first a task with something left in git that an agent touched in this many days.
 pub const RECENT_DAYS: i64 = 7;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 /// Without git left, a task an agent has not touched in this many hours waits behind «Show older».
 pub const QUIET_HOURS: i64 = 8;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 /// A state an agent left this lately keeps a task with nothing done and nothing in git.
 pub const STATED_LATELY_HOURS: i64 = 24;
 
@@ -72,7 +72,7 @@ impl Here<'_> {
             })
     }
 
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     pub fn another_computer(&self, state: &State) -> bool {
         if self.machine.is_none() && self.host(state).is_none() {
             return false;
@@ -87,7 +87,7 @@ impl Here<'_> {
     }
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub fn agents_events_newest_first(paths: &Paths, agents: &BTreeSet<DeviceId>) -> Vec<Event> {
     let mut all: Vec<Event> = agents
         .iter()
@@ -98,7 +98,7 @@ pub fn agents_events_newest_first(paths: &Paths, agents: &BTreeSet<DeviceId>) ->
     all
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 fn agent_events_newest_first(paths: &Paths, agent: &DeviceId) -> impl Iterator<Item = Event> {
     crate::store::segments_in(&paths.store().join(&agent.0))
         .unwrap_or_default()
@@ -145,7 +145,7 @@ pub fn open_tasks_left<E: std::borrow::Borrow<Event>>(
     found
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 /// What Pick up shows of the tasks agents left: recent first, then older, newest first in each.
 /// Recent is what an agent touched in the last 8 hours, or in the last 7 days with git left.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -156,7 +156,7 @@ pub struct Sifted {
     pub passed: Vec<Left>,
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 /// Keeps only work left half done: no task with open parts (they show on their own), none with
 /// every step done and nothing in git, and none with nothing done, nothing in git and no state
 /// said lately. What the person took out since an agent last wrote goes apart, in `passed`.
@@ -186,7 +186,7 @@ pub fn sift(
     sifted
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 fn worth(
     state: &State,
     left: &Left,
@@ -208,7 +208,7 @@ fn worth(
     finished > 0 || pending(left) || stated_lately(task, now)
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 /// Taken out of Pick up by the person while the agent's last write on it was this one or newer.
 pub fn passed(state: &State, left: &Left) -> bool {
     state
@@ -217,7 +217,7 @@ pub fn passed(state: &State, left: &Left) -> bool {
         .is_some_and(|at| *at >= left.at)
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 fn stated_lately(task: &Task, now: jiff::Timestamp) -> bool {
     task.stated_at.is_some_and(|at| {
         now.duration_since(at) <= jiff::SignedDuration::from_hours(STATED_LATELY_HOURS)
@@ -251,7 +251,7 @@ fn what_it_touched(event: &Event) -> Option<(String, String)> {
     Some((named, id))
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub fn state_of(paths: &Paths, state: &State, task: &Task) -> Option<String> {
     task.stated_at?;
     let owner = crate::task_docs::owner(state, task.id);
@@ -261,12 +261,12 @@ pub fn state_of(paths: &Paths, state: &State, task: &Task) -> Option<String> {
     (!said.is_empty()).then(|| said.to_string())
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub fn stale(task: &Task) -> bool {
     crate::task_state::since(task).is_some_and(crate::task_state::Since::old)
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub fn next_step(task: &Task) -> Option<&str> {
     task.steps
         .iter()

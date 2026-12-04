@@ -1,2 +1,2 @@
-// Mirrors the Cargo feature `relay`, which compiles the logic in. Vite replaces it at build time (`TISTY_RELAY=1` turns it on), so a build without it leaves Pick up and Relay out of the bundle. They stay off: no clear definition of when a task needs relay (it is just a task), and git and hooks are not reliable to decide it; see «Retomar: definición» in Tisty.
-export const PICK_UP_AND_RELAY: boolean = __PICK_UP_AND_RELAY__;
+// The value comes from `features.toml` at build time; this module is only the seam tests mock.
+export const PICK_UP_AND_RELAY: boolean = __TISTY_FLAG_RELAY__;

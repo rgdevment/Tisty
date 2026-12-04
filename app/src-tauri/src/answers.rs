@@ -52,11 +52,11 @@ pub mod parts;
 pub mod pasting;
 pub mod placing;
 pub mod printing;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub mod relaying;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub mod relaying_hand;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub mod relaying_record;
 pub mod relaying_retire;
 pub mod relocating;

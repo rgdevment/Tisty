@@ -39,7 +39,7 @@ mod prompts;
 mod proposing;
 mod recipes;
 mod referencing;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 mod relayed;
 mod resources;
 mod resuming;

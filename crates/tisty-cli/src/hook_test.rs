@@ -1268,7 +1268,7 @@ fn a_session_with_no_edits_has_none_here() {
     );
 
     assert_eq!(none.edited_here, None);
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     assert_eq!(none.git, None);
 }
 
@@ -1319,14 +1319,14 @@ fn a_relay_table_that_cannot_be_read_leaves_the_rest_of_the_settings_alone() {
     let home = home("agent_id = \"dev_agent01\"\ndevice_id = \"dev_a\"\n[relay]\nsince = \"x\"\n");
     let settings = Settings::of(&home.paths);
     assert!(settings.door_open());
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     {
         assert!(settings.seat().is_none());
         assert_eq!(settings.device_id.as_deref(), Some("dev_a"));
     }
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_relay_table_that_reads_gives_a_seat() {
     let home = home(
@@ -1343,6 +1343,6 @@ fn a_relay_with_a_wrong_kind_of_value_is_also_no_relay() {
     let home = home("agent_id = \"dev_agent01\"\nrelay = 3\n");
     let settings = Settings::of(&home.paths);
     assert!(settings.door_open());
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     assert!(settings.seat().is_none());
 }

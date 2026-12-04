@@ -139,7 +139,7 @@ pub fn publishes(command: &str) -> bool {
         })
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub fn moves_git(command: &str) -> bool {
     pieces(&without_what_is_written(command))
         .split(|piece| *piece == Piece::End)
@@ -161,7 +161,7 @@ pub fn moves_git(command: &str) -> bool {
         })
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 fn assigned(word: &str) -> bool {
     word.split_once('=').is_some_and(|(name, _)| {
         !name.is_empty()
@@ -172,7 +172,7 @@ fn assigned(word: &str) -> bool {
     })
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 const MOVES_GIT: [&str; 14] = [
     "commit",
     "push",

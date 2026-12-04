@@ -13,13 +13,6 @@ workspace = true
 name = "tisty"
 path = "src/main.rs"
 
-# Relay compiles only with its feature; `hook_relay_off` checks the default build instead.
-[[test]]
-name = "hook_relay"
-required-features = ["relay"]
-
-[features]
-relay = ["tisty-core/relay"]
 
 [dependencies]
 tisty-core.workspace = true
@@ -39,6 +32,7 @@ sys-locale.workspace = true
 
 # The MCP sidecar starts on a Windows machine without the Visual C++ redistributable, like the app.
 [build-dependencies]
+tisty-flags.workspace = true
 static_vcruntime.workspace = true
 
 [dev-dependencies]

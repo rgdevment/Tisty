@@ -1,8 +1,8 @@
 mod format;
 mod local;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 mod reading;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 mod repo;
 mod travel;
 
@@ -18,14 +18,14 @@ pub use format::{
     is_client, is_commit,
 };
 pub use local::forget as forget_locals;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub use local::{Git, Local, all as locals, held, keep, latest};
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub use reading::{Kept, Recent, heard_far, kept, recent, stirred};
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub use repo::{Rewrite, key, matches_rule, normalized};
 pub use travel::{FILE, lay_down, own, own_file};
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub use travel::{Pace, Upkept, others, rebuild, upkeep, wiped_elsewhere};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,7 +37,7 @@ pub struct Consent {
     pub left_out: BTreeSet<String>,
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 impl Consent {
     pub fn new(since: Timestamp) -> Self {
         Self {
@@ -62,7 +62,7 @@ impl Consent {
     }
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 #[derive(Debug, Default, Clone, Deserialize)]
 pub struct Seated {
     #[serde(default)]
@@ -71,7 +71,7 @@ pub struct Seated {
     pub device_id: Option<String>,
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 impl Seated {
     pub fn of(paths: &crate::Paths) -> Self {
         std::fs::read_to_string(paths.config_file())

@@ -1,5 +1,5 @@
 //! A default build has no relay: with consent left in the config by a build that had it, the hooks collect, send and tell nothing.
-#![cfg(not(feature = "relay"))]
+#![cfg(not(tisty_flag = "relay"))]
 
 use std::io::Write;
 use std::path::{Path, PathBuf};

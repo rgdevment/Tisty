@@ -41,7 +41,7 @@ pub struct Session {
 }
 
 impl Session {
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     pub fn file_name(session: &str) -> String {
         named(session)
     }

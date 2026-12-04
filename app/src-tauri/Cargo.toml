@@ -13,14 +13,13 @@ unsafe_code = "deny"
 all = { level = "deny", priority = -1 }
 too_many_lines = "deny"
 
-[features]
-relay = ["tisty-core/relay"]
 
 [lib]
 name = "tisty_gui_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
+tisty-flags.workspace = true
 tauri-build = { workspace = true }
 tisty-locales.workspace = true
 

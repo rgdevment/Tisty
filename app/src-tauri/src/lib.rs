@@ -688,7 +688,7 @@ pub(crate) fn opened(
     }
 
     answers::agents::opened_by_default(&mut session);
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     answers::relaying_record::tend(&mut session, tisty_core::relay::record::Pace::Hooks);
     let paths = session.paths.clone();
     std::thread::spawn(move || pathing::keep(paths));
@@ -975,19 +975,19 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::agents::agent_turn,
         answers::agents::agent_asks,
         answers::agents::agent_hooks,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_kept,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_turn,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_send,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_leave_out,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_let_in,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_wipe_all,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_hand_over,
         answers::tasks::archive_shape,
         answers::settings::close_window,
@@ -1028,15 +1028,15 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::wired::wsl_seen,
         answers::wired::wsl_watched,
         answers::agents::assistants,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying::relay_card,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying::relay_copy,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying::relay_pass,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying::relay_show,
-        #[cfg(feature = "relay")]
+        #[cfg(tisty_flag = "relay")]
         answers::relaying_hand::relay_hand_lines,
         answers::wired::wire,
         answers::wired::unwire,

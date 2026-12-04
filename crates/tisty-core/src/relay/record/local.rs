@@ -1,18 +1,18 @@
 use std::path::{Path, PathBuf};
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 use jiff::Timestamp;
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 use serde::{Deserialize, Serialize};
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 use super::format::{self, Row, Upstream};
 
 const FOLDER: &str = "relay";
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 const NAME_AT_MOST: usize = 64;
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Git {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -25,7 +25,7 @@ pub struct Git {
     pub upstream: Upstream,
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Local {
     pub folder: String,
@@ -46,7 +46,7 @@ pub struct Local {
     pub stalled_until: Option<Timestamp>,
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 impl Local {
     pub fn fresh(folder: &str, at: Timestamp) -> Self {
         Self {
@@ -103,7 +103,7 @@ pub fn folder(cache: &Path) -> PathBuf {
     cache.join(FOLDER)
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub fn file(cache: &Path, session: &str, folder_said: &str) -> Option<PathBuf> {
     let sound = !session.is_empty()
         && session.len() <= NAME_AT_MOST
@@ -113,14 +113,14 @@ pub fn file(cache: &Path, session: &str, folder_said: &str) -> Option<PathBuf> {
     sound.then(|| folder(cache).join(format!("{session}-{:016x}.json", printed(folder_said))))
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub fn held(cache: &Path, session: &str, folder_said: &str) -> Option<Local> {
     let at = file(cache, session, folder_said)?;
     let bytes = std::fs::read(at).ok()?;
     serde_json::from_slice(&bytes).ok()
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub fn latest(cache: &Path, session: &str) -> Option<Local> {
     let prefix = format!("{session}-");
     std::fs::read_dir(folder(cache))
@@ -140,7 +140,7 @@ pub fn latest(cache: &Path, session: &str) -> Option<Local> {
         .max_by_key(|one| one.last)
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub fn keep(cache: &Path, session: &str, local: &Local) -> bool {
     let Some(at) = file(cache, session, &local.folder) else {
         return false;
@@ -151,7 +151,7 @@ pub fn keep(cache: &Path, session: &str, local: &Local) -> bool {
     super::written(&at, &bytes)
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 pub fn all(cache: &Path, now: Timestamp) -> Vec<Local> {
     let Ok(entries) = std::fs::read_dir(folder(cache)) else {
         return Vec::new();
@@ -179,13 +179,13 @@ pub fn forget(cache: &Path) {
     let _ = std::fs::remove_dir_all(folder(cache));
 }
 
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 fn printed(said: &str) -> u64 {
     said.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
     })
 }
 
-#[cfg(all(test, feature = "relay"))]
+#[cfg(all(test, tisty_flag = "relay"))]
 #[path = "local_test.rs"]
 mod tests;

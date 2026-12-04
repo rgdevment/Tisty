@@ -203,7 +203,7 @@ fn speaks(channel: &str, quiet: &[String]) -> bool {
 
 const EVERY: std::time::Duration = std::time::Duration::from_secs(30);
 // An agent's bell is a hint, so the round above still runs whether it rings or not.
-#[cfg(feature = "relay")]
+#[cfg(tisty_flag = "relay")]
 const RELAY_PUSHED_EVERY: std::time::Duration = std::time::Duration::from_secs(5 * 60);
 const LISTENS: std::time::Duration = std::time::Duration::from_secs(1);
 
@@ -254,7 +254,7 @@ pub fn watch(app: tauri::AppHandle, paths: tisty_core::Paths, nudge: Nudge, move
             if stirred {
                 let _ = app.emit("stirred", ());
             }
-            #[cfg(feature = "relay")]
+            #[cfg(tisty_flag = "relay")]
             for said in watching.relayed(&paths) {
                 let _ = app.emit("relayed", said);
             }
@@ -295,13 +295,13 @@ struct Watching {
     state: tisty_core::State,
     looked: bool,
     known: bool,
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     relayed: Option<std::time::SystemTime>,
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     relayed_far: u64,
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     relay_seen: bool,
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     relay_told: Option<std::time::Instant>,
 }
 
@@ -337,7 +337,7 @@ impl Watching {
         (owed, read, stirred)
     }
 
-    #[cfg(feature = "relay")]
+    #[cfg(tisty_flag = "relay")]
     fn relayed(&mut self, paths: &tisty_core::Paths) -> Vec<&'static str> {
         let mark = tisty_core::relay::record::stirred(paths);
         let far = tisty_core::relay::record::heard_far(paths);

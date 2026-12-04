@@ -5828,6 +5828,7 @@ dependencies = [
  "tempfile",
  "tisty-carrier",
  "tisty-core",
+ "tisty-flags",
  "tisty-help",
  "tisty-markdown",
  "tisty-nl",
@@ -5874,6 +5875,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tisty-contracts",
+ "tisty-flags",
  "tisty-locales",
  "tisty-markdown",
  "tisty-share-proto",
@@ -5905,6 +5907,14 @@ dependencies = [
  "tisty-markdown",
  "tisty-share-proto",
  "zeroize",
+]
+
+[[package]]
+name = "tisty-flags"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
@@ -5954,6 +5964,7 @@ dependencies = [
  "tisty-contracts",
  "tisty-core",
  "tisty-envelope",
+ "tisty-flags",
  "tisty-google",
  "tisty-help",
  "tisty-locales",
