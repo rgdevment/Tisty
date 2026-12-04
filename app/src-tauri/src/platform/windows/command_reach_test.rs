@@ -1,7 +1,5 @@
 use super::{read_from, write_to};
 
-use super::*;
-
 #[test]
 fn the_registry_keeps_a_value_longer_than_nsis_could_read() {
     use winreg::enums::{HKEY_CURRENT_USER, KEY_WRITE};

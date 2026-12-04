@@ -1,11 +1,5 @@
 //! What the window needs from the system it runs on, one contract per capability, kept on the one `Current`.
 
-#![expect(
-    dead_code,
-    unused_imports,
-    reason = "the contracts come before any system keeps them; once all are kept this turns into a warning"
-)]
-
 mod contracts;
 
 pub use contracts::autostart::Autostart;

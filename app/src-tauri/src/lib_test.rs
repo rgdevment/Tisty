@@ -685,13 +685,13 @@ fn nothing_else_in_the_project_is_allowed_to_be_unsafe() {
     allowed.sort();
 
     let audited = [
-        "src-tauri/src/desktop.rs",
         "src-tauri/src/platform/macos/notices.rs",
         "src-tauri/src/platform/macos/pasting.rs",
         "src-tauri/src/platform/macos/pdf.rs",
         "src-tauri/src/platform/macos/spelling.rs",
         "src-tauri/src/platform/macos/updates.rs",
         "src-tauri/src/platform/windows/command_reach.rs",
+        "src-tauri/src/platform/windows/file_stamp.rs",
         "src-tauri/src/platform/windows/lifecycle.rs",
         "src-tauri/src/platform/windows/lifecycle_test.rs",
         "src-tauri/src/platform/windows/links.rs",

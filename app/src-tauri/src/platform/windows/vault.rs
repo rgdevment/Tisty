@@ -28,6 +28,10 @@ fn home() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA").map(|local| PathBuf::from(local).join("Tisty").join("secrets"))
 }
 
+#[allow(
+    dead_code,
+    reason = "tests keep tokens in memory, so only a real run opens the vault"
+)]
 fn seed_home() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA")
         .map(|local| PathBuf::from(local).join("Tisty").join("identity"))
