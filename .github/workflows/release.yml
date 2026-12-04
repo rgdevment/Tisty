@@ -288,7 +288,6 @@ jobs:
       msix_made: ${{ steps.msix-gate.outputs.go }}
     env:
       TARGET: x86_64-pc-windows-msvc
-      RUSTFLAGS: ""
       HAS_PFX_BASE64: ${{ secrets.PFX_BASE64 != '' }}
       HAS_PFX_PASSWORD: ${{ secrets.PFX_PASSWORD != '' }}
       MSIX_IDENTITY: ${{ vars.MSIX_IDENTITY }}
@@ -631,7 +630,6 @@ jobs:
     env:
       TARGET: ${{ matrix.target }}
       ARCH: ${{ matrix.arch }}
-      RUSTFLAGS: ""
       HAS_MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
       HAS_APPLE_ID: ${{ secrets.APPLE_ID != '' }}
       HAS_APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD != '' }}

@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
       HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
       HAS_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN != '' }}
     steps:
@@ -34,6 +35,12 @@ jobs:
           persist-credentials: false
           # A page's date is read from the history of its topic.
           fetch-depth: 0
+      - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: crates-on-linux
+          save-if: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22

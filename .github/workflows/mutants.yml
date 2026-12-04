@@ -18,7 +18,6 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
-  RUSTFLAGS: -D warnings
   PROPTEST_CASES: "16"
   NODE_OPTIONS: --max-old-space-size=3072
 
@@ -35,6 +34,7 @@ jobs:
       window: ${{ steps.look.outputs.window }}
       window_of: ${{ steps.look.outputs.window_of }}
       packages: ${{ steps.look.outputs.packages }}
+      machinery: ${{ steps.look.outputs.machinery }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,21 +83,25 @@ jobs:
           fi
 
       - uses: ./.github/actions/toolchain
-        if: steps.touched.outputs.any == 'yes'
+        if: steps.touched.outputs.any == 'yes' || needs.changes.outputs.machinery == 'true'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: v1-rust
           shared-key: crates-on-linux
           save-if: false
-        if: steps.touched.outputs.any == 'yes'
+        if: steps.touched.outputs.any == 'yes' || needs.changes.outputs.machinery == 'true'
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: nextest
-        if: steps.touched.outputs.any == 'yes'
+        if: steps.touched.outputs.any == 'yes' || needs.changes.outputs.machinery == 'true'
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-mutants
-        if: steps.touched.outputs.any == 'yes'
+        if: steps.touched.outputs.any == 'yes' || needs.changes.outputs.machinery == 'true'
+
+      - name: Smoke-check cargo-mutants config when only machinery changed
+        if: steps.touched.outputs.any != 'yes' && needs.changes.outputs.machinery == 'true'
+        run: cargo mutants --list -p tisty-nl > /dev/null
 
       - name: A mutant that lives on a line this branch wrote
         id: run
@@ -109,7 +113,7 @@ jobs:
         run: |
           set +e
           # shellcheck disable=SC2086
-          cargo mutants $FLAGS --in-diff branch.diff --in-place -j 1 --shard "$((PART - 1))/$OF"
+          cargo mutants $FLAGS --in-diff branch.diff --in-place --shard "$((PART - 1))/$OF"
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
@@ -171,14 +175,19 @@ jobs:
           echo "list=$list" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: steps.touched.outputs.list != ''
+        if: steps.touched.outputs.list != '' || needs.changes.outputs.machinery == 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - if: steps.touched.outputs.list != ''
+      - if: steps.touched.outputs.list != '' || needs.changes.outputs.machinery == 'true'
         run: npm ci
+
+      - name: Smoke-check Stryker config when only machinery changed
+        if: steps.touched.outputs.list == '' && needs.changes.outputs.machinery == 'true'
+        working-directory: app
+        run: npx stryker run --mutate src/admitting.ts --dryRunOnly --concurrency 2
 
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.touched.outputs.list != ''

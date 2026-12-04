@@ -15,7 +15,6 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  RUSTFLAGS: -D warnings
 
 jobs:
   # Positive path classification with conservative escalation: any unknown path enables all domains.
@@ -93,7 +92,7 @@ jobs:
         with:
           tool: nextest
       - if: ${{ !matrix.part || matrix.part == 'clippy' || (github.ref == 'refs/heads/main' && matrix.part == '1/2') }}
-        run: cargo clippy --workspace --all-targets
+        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: The contracts hold in Rust too
         if: ${{ !matrix.part || matrix.part == 'clippy' }}
         run: cargo test --manifest-path contracts/dist/rust/Cargo.toml
@@ -104,7 +103,12 @@ jobs:
         if: ${{ !matrix.part || matrix.part == 'clippy' }}
         env:
           TISTY_FLAGS: relay
-        run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets
+        run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
+      - name: The relay flag still passes its GUI tests
+        if: runner.os == 'macOS'
+        env:
+          TISTY_FLAGS: relay
+        run: cargo nextest run -p tisty-gui -E 'test(/relay/)'
 
   # The crates take a Linux branch of their own; news.json and locales run targeted checks here without GTK or macOS/Windows.
   crates-on-linux:
@@ -135,7 +139,7 @@ jobs:
         with:
           tool: nextest
       - if: needs.changes.outputs.rust == 'true'
-        run: cargo clippy --workspace --exclude tisty-gui --all-targets
+        run: cargo clippy --workspace --exclude tisty-gui --all-targets -- -D warnings
       - if: needs.changes.outputs.rust == 'true'
         run: cargo nextest run --workspace --exclude tisty-gui --no-tests=pass
       - if: needs.changes.outputs.rust == 'true'
@@ -144,7 +148,7 @@ jobs:
         if: needs.changes.outputs.rust == 'true'
         env:
           TISTY_FLAGS: relay
-        run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-cli -E 'test(/relay/)' --no-tests=pass
+        run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-cli -E 'test(/relay/) | binary(hook_relay) | package(tisty-flags)'
       - name: news.json parses and matches version rules
         if: needs.changes.outputs.rust != 'true' && needs.changes.outputs.news_data == 'true'
         run: cargo test -p tisty-core --lib news
@@ -361,9 +365,6 @@ jobs:
     if: needs.changes.outputs.installer == 'true'
     runs-on: windows-latest
     timeout-minutes: 60
-    env:
-      # Match release.yml so Swatinem/rust-cache shares the release-windows key without recompiling dependencies.
-      RUSTFLAGS: ""
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -421,9 +422,7 @@ jobs:
           # A page's date is read from the history of its topic, the same as when the guide goes live.
           fetch-depth: 0
       - uses: ./.github/actions/toolchain
-        if: needs.changes.outputs.guide_journey == 'true'
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        if: needs.changes.outputs.guide_journey == 'true'
         with:
           prefix-key: v1-rust
           shared-key: crates-on-linux

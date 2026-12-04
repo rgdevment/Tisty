@@ -60,8 +60,8 @@ runs:
 
         require_job_success() {
           local run_id=$1 job_name=$2 label=$3 conclusion
-          if ! conclusion=$(gh api --paginate "repos/$GH_REPO/actions/runs/$run_id/jobs?per_page=100" \
-            --jq "[.jobs[] | select(.name == \"$job_name\") | .conclusion] | last // \"\"" \
+          if ! conclusion=$(gh api --paginate --slurp "repos/$GH_REPO/actions/runs/$run_id/jobs?per_page=100" \
+            --jq "[.[].jobs[] | select(.name == \"$job_name\") | .conclusion] | last // \"\"" \
             2>"$RUNNER_TEMP/gh.err"); then
             echo "::error::could not read jobs for run $run_id: $(cat "$RUNNER_TEMP/gh.err")"
             exit 1
@@ -76,18 +76,18 @@ runs:
         head_run=$(wait_for_run "$GITHUB_SHA" "HEAD")
         echo "the commit this tag names passed CI on main (run $head_run)"
 
-        rust_sha=$(git log -n 1 --format=%H "$GITHUB_SHA" -- \
-          crates app/src-tauri Cargo.toml Cargo.lock rust-toolchain.toml features.toml contracts \
-          ':(exclude)app/src-tauri/resources/guide')
+        rust_sha=$(git log --first-parent -n 1 --format=%H "$GITHUB_SHA" -- \
+          crates app/src-tauri docs/help Cargo.toml Cargo.lock rust-toolchain.toml features.toml contracts \
+          ':(exclude)app/src-tauri/resources/guide' ':(exclude)contracts/*.md')
         if [ -n "$rust_sha" ]; then
           rust_run=$(wait_for_run "$rust_sha" "latest Rust/Tauri ancestor")
           require_job_success "$rust_run" "test / ubuntu-24.04 crates" "Rust/Tauri"
           require_job_success "$rust_run" "the installer installs, the program works and it uninstalls" "Rust/Tauri"
         fi
 
-        front_sha=$(git log -n 1 --format=%H "$GITHUB_SHA" -- \
+        front_sha=$(git log --first-parent -n 1 --format=%H "$GITHUB_SHA" -- \
           app/src packages app/package.json app/index.html package.json package-lock.json contracts \
-          ':(exclude)app/src/news.json')
+          ':(exclude)app/src/news.json' ':(exclude)*.md')
         if [ -n "$front_sha" ]; then
           front_run=$(wait_for_run "$front_sha" "latest frontend ancestor")
           require_job_success "$front_run" "frontend" "frontend"

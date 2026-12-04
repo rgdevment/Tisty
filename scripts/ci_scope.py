@@ -173,10 +173,10 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "markdown")
         return True
 
-    if path.endswith(".md"):
-        _mark(scope, "markdown")
-        if path.startswith(".github/"):
-            _mark(scope, "workflows")
+    if path.startswith("docs/help/"):
+        _mark(scope, "rust", "rust_fmt", "rust_os", "installer", "guide_journey")
+        if path.endswith(".md"):
+            _mark(scope, "markdown")
         return True
 
     if path in LOW_IMPACT_EXACT or path.startswith(LOW_IMPACT_PREFIXES):
@@ -190,6 +190,9 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         return True
 
     if path.startswith("locales/"):
+        if path.endswith(".md"):
+            _mark(scope, "markdown")
+            return True
         _mark(scope, "locales_data", "guide_static")
         return True
 
@@ -201,6 +204,7 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
             "rust_os",
             "deps_rust",
             "notices",
+            "engines",
             "installer",
             "guide_journey",
         )
@@ -219,6 +223,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         return True
 
     if path.startswith("crates/"):
+        if path.endswith(".md"):
+            _mark(scope, "markdown")
         if path.endswith("/Cargo.toml"):
             _mark(scope, "deps_rust", "notices")
         if path.startswith("crates/tisty-markdown/"):
@@ -272,6 +278,8 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         path.startswith("packages/") and path.endswith("/package.json")
     ):
         _mark(scope, "deps_npm", "notices", "window", "engines", "guide_static")
+        if path in ("package.json", "package-lock.json"):
+            _mark(scope, "markdown")
         return True
 
     if path == "app/index.html" or path.startswith(WINDOW_NATIVE_PREFIXES):
@@ -316,6 +324,9 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         return True
 
     if path.startswith("contracts/"):
+        if path.endswith(".md"):
+            _mark(scope, "markdown")
+            return True
         _mark(
             scope,
             "rust",
@@ -349,6 +360,12 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
             _mark(scope, "locales_data")
         elif path.startswith(("scripts/check", "scripts/promises")):
             _mark(scope, "window")
+        return True
+
+    if path.endswith(".md"):
+        _mark(scope, "markdown")
+        if path.startswith(".github/"):
+            _mark(scope, "workflows")
         return True
 
     return False
@@ -413,7 +430,7 @@ def _changed_files(event: str, base: str, before: str) -> list[str] | None:
         return None
 
     diff = subprocess.run(
-        ["git", "diff", "--name-only", "-z", diff_from, "HEAD"],
+        ["git", "diff", "--name-only", "-z", "--no-renames", diff_from, "HEAD"],
         capture_output=True,
         text=True,
         encoding="utf-8",

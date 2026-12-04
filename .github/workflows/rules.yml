@@ -227,7 +227,6 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
-      RUSTFLAGS: -D warnings
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -255,6 +254,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
           TURNS: ${{ matrix.turns }}
         run: |
+          mkdir -p determinism-junit
+          set +e
           cargo nextest run \
             -p tisty-core -p tisty-nl -p tisty-sync -p tisty-carrier -p tisty-google \
             -p tisty-onedrive -p tisty-webdav -p tisty-share-proto -p tisty-platform \
@@ -262,15 +263,29 @@ jobs:
             --partition "hash:${SHARD}" \
             --stress-count "$TURNS" \
             --no-tests=pass
+          code=$?
+          set -e
+          junit="${CARGO_TARGET_DIR:-target}/nextest/determinism/junit.xml"
+          [ -f "$junit" ] && cp "$junit" determinism-junit/stress-junit.xml
+          exit "$code"
 
       - name: A thousand seeds of machines meeting in the cloud
         if: ${{ !cancelled() && runner.os == 'Linux' && matrix.shard == '1/2' }}
-        run: PROPTEST_CASES=1000 cargo nextest run -p tisty-carrier converge --profile determinism
+        shell: bash
+        run: |
+          mkdir -p determinism-junit
+          set +e
+          PROPTEST_CASES=1000 cargo nextest run -p tisty-carrier converge --profile determinism
+          code=$?
+          set -e
+          junit="${CARGO_TARGET_DIR:-target}/nextest/determinism/junit.xml"
+          [ -f "$junit" ] && cp "$junit" determinism-junit/converge-junit.xml
+          exit "$code"
 
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: determinism-${{ matrix.os }}-${{ matrix.shard_id }}
-          path: ${{ runner.os == 'Windows' && '../dev-drive/target/nextest/determinism/junit.xml' || 'target/nextest/determinism/junit.xml' }}
+          path: determinism-junit/
           if-no-files-found: ignore
           retention-days: 14

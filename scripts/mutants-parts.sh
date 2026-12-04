@@ -42,7 +42,7 @@ window_share() {
 crates_flags() {
   local names
   names=$(git diff --name-only --diff-filter=d "$1" -- crates \
-    | awk -F/ '$1 == "crates" && $2 ~ /^tisty-/ && $2 != "tisty-gui" { print $2 }' \
+    | awk -F/ '$1 == "crates" && $2 ~ /^tisty-/ && $2 !~ /^tisty-(gui|share-server|share-worker|share-wasm)$/ { print $2 }' \
     | sort -u)
   if [ -z "$names" ]; then
     return 0
@@ -90,19 +90,20 @@ listed() {
 }
 
 sizes() {
-  local changed crates window packages=false
+  local changed crates window packages=false touched_machinery=false
   changed=$(git diff --name-only --diff-filter=d "$1")
   crates=$(crates_parts "$1")
   window=$(window_parts "$1")
   if grep -qE '^packages/[^/]+/src/.*\.tsx?$' <<< "$changed"; then packages=true; fi
   # A change to what runs the mutants starts one job of each kind, or it would merge without ever having run.
   if grep -qE "$machinery" <<< "$changed"; then
+    touched_machinery=true
     [ "$crates" -gt 0 ] || crates=1
     [ "$window" -gt 0 ] || window=1
     packages=true
   fi
-  printf 'crates=%s\ncrates_of=%s\nwindow=%s\nwindow_of=%s\npackages=%s\n' \
-    "$(listed "$crates")" "$crates" "$(listed "$window")" "$window" "$packages"
+  printf 'crates=%s\ncrates_of=%s\nwindow=%s\nwindow_of=%s\npackages=%s\nmachinery=%s\n' \
+    "$(listed "$crates")" "$crates" "$(listed "$window")" "$window" "$packages" "$touched_machinery"
 }
 
 case ${1:-} in

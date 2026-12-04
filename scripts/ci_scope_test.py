@@ -103,9 +103,35 @@ class ClassifyTest(unittest.TestCase):
         self.assertTrue(scope["notices"])
         self.assertTrue(scope["window"])
         self.assertTrue(scope["engines"])
+        self.assertTrue(scope["markdown"])
         self.assertFalse(scope["window_native"])
         self.assertFalse(scope["rust"])
         self.assertFalse(scope["installer"])
+
+    def test_compile_embedded_markdown_triggers_rust_and_guide(self) -> None:
+        ref_scope, unclassified = ci_scope.classify(
+            ["crates/tisty-markdown/reference/en.md"], "pull_request"
+        )
+        self.assertEqual(unclassified, [])
+        self.assertTrue(ref_scope["markdown"])
+        self.assertTrue(ref_scope["rust"])
+        self.assertTrue(ref_scope["engines"])
+        self.assertTrue(ref_scope["window_native"])
+        self.assertTrue(ref_scope["guide_static"])
+
+        help_scope, unclassified = ci_scope.classify(["docs/help/_Sidebar.md"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(help_scope["markdown"])
+        self.assertTrue(help_scope["rust"])
+        self.assertTrue(help_scope["rust_os"])
+        self.assertTrue(help_scope["installer"])
+
+    def test_cargo_lock_triggers_engines_for_placing_example(self) -> None:
+        scope, unclassified = ci_scope.classify(["Cargo.lock"], "pull_request")
+        self.assertEqual(unclassified, [])
+        self.assertTrue(scope["rust"])
+        self.assertTrue(scope["engines"])
+        self.assertTrue(scope["deps_rust"])
 
     def test_css_and_editor_trigger_window_native(self) -> None:
         for path in ("app/src/index.css", "packages/tisty-editor/src/read.ts", "packages/tisty-sheet/src/page.css"):

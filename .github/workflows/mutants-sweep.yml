@@ -36,7 +36,6 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
-  RUSTFLAGS: -D warnings
   PROPTEST_CASES: "16"
   NODE_OPTIONS: --max-old-space-size=3072
 
@@ -68,8 +67,8 @@ jobs:
             day="$ASKED"
           fi
           force="$FORCE"
-          # First Saturday of the month refreshes Stryker's incremental baseline cleanly.
-          if [ "$day" = "sat" ] && [ "$(date -u +%-d)" -le 7 ]; then
+          # First week of the month refreshes Stryker's incremental baseline cleanly across Thu/Fri/Sat.
+          if [[ "$day" =~ ^(thu|fri|sat)$ ]] && [ "$(date -u +%-d)" -le 7 ]; then
             force=true
           fi
           echo "day=$day" >> "$GITHUB_OUTPUT"
@@ -108,7 +107,7 @@ jobs:
         id: run
         run: |
           set +e
-          cargo mutants -p tisty-core --shard $(( ${{ matrix.shard }} - 1 ))/6 --in-place -j 1
+          cargo mutants -p tisty-core --shard $(( ${{ matrix.shard }} - 1 ))/6 --in-place
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
@@ -157,7 +156,7 @@ jobs:
         id: run
         run: |
           set +e
-          cargo mutants -p tisty-cli --shard $(( ${{ matrix.shard }} - 1 ))/2 --in-place -j 1
+          cargo mutants -p tisty-cli --shard $(( ${{ matrix.shard }} - 1 ))/2 --in-place
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
@@ -206,7 +205,7 @@ jobs:
         run: |
           set +e
           cargo mutants -p tisty-carrier -p tisty-google -p tisty-onedrive -p tisty-webdav \
-            --shard $(( ${{ matrix.shard }} - 1 ))/2 --in-place -j 1
+            --shard $(( ${{ matrix.shard }} - 1 ))/2 --in-place
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
@@ -257,7 +256,7 @@ jobs:
           CRATE: ${{ matrix.crate }}
         run: |
           set +e
-          cargo mutants -p "$CRATE" --in-place -j 1
+          cargo mutants -p "$CRATE" --in-place
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
