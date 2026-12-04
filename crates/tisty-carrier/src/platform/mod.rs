@@ -6,7 +6,7 @@ mod system;
 #[cfg(target_os = "macos")]
 #[path = "macos/mod.rs"]
 mod system;
-#[cfg(target_os = "linux")]
+#[cfg(all(unix, not(target_os = "macos")))]
 #[path = "linux/mod.rs"]
 mod system;
 #[cfg(unix)]

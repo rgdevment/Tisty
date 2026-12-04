@@ -22,12 +22,18 @@ pub use contracts::updates::Updates;
 pub use contracts::vault::Vault;
 pub use tisty_platform::{Current, Facts};
 
+#[cfg(windows)]
+mod plain;
 #[cfg(target_os = "windows")]
 #[path = "windows/mod.rs"]
 mod system;
 #[cfg(target_os = "macos")]
 #[path = "macos/mod.rs"]
 mod system;
+// Off Windows only the tests read it, so what Windows alone calls goes unused there.
+#[cfg(all(test, not(windows)))]
+#[allow(dead_code)]
+mod plain;
 
 #[cfg(not(any(windows, target_os = "macos")))]
 compile_error!("Tisty builds for macOS and Windows only");
