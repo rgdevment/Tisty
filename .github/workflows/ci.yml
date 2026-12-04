@@ -143,10 +143,36 @@ jobs:
       - if: runner.os == 'macOS'
         run: cargo test --doc --workspace
 
+  # The crates take a Linux branch of their own, and only this job runs it on every pull request; the window has no Linux yet, so it stays out.
+  crates-on-linux:
+    name: test / ubuntu-24.04 crates
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: crates-on-linux
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: nextest
+      - run: cargo clippy --workspace --exclude tisty-gui --all-targets
+      - run: cargo nextest run --workspace --exclude tisty-gui --no-tests=pass
+
   tests:
     name: tests
     if: always()
-    needs: [changes, test]
+    needs: [changes, test, crates-on-linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -155,10 +181,13 @@ jobs:
           LOOKED: ${{ needs.changes.result }}
           RUST: ${{ needs.changes.outputs.rust }}
           RESULT: ${{ needs.test.result }}
+          ON_LINUX: ${{ needs.crates-on-linux.result }}
         run: |
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
-          [ "$RESULT" = "success" ] || { [ "$RUST" = "false" ] && [ "$RESULT" = "skipped" ]; } \
-            || { echo "::error::the tests ended as $RESULT"; exit 1; }
+          for ended in "$RESULT" "$ON_LINUX"; do
+            [ "$ended" = "success" ] || { [ "$RUST" = "false" ] && [ "$ended" = "skipped" ]; } \
+              || { echo "::error::the tests ended as $ended"; exit 1; }
+          done
 
   lint:
     name: fmt

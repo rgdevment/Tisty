@@ -785,7 +785,10 @@ fn a_name_that_cannot_be_told_apart_is_not_room_to_win_back() {
         .open(&other)
         .unwrap();
     // Some Windows builds still identify a file another handle holds shut, and then there is nothing to prove.
-    if same_file::Handle::from_path(&other).is_ok() {
+    if std::fs::metadata(&other)
+        .and_then(|told| tisty_platform::Current.twin(&told, &other))
+        .is_ok()
+    {
         return;
     }
 

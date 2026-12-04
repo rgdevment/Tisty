@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use tisty_platform::{Current, Placeholders};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Left {
     Nothing,
@@ -8,27 +10,11 @@ pub enum Left {
     Marked,
 }
 
-const OFFLINE: u32 = 0x0000_1000;
-const REPARSE_POINT: u32 = 0x0000_0400;
-const RECALL_ON_OPEN: u32 = 0x0004_0000;
-const RECALL_ON_DATA_ACCESS: u32 = 0x0040_0000;
-// Since Sonoma, iCloud, Dropbox and OneDrive on a Mac leave no sidecar, only this flag.
-const SF_DATALESS: u32 = 0x4000_0000;
-
-pub fn dataless(flags: u32) -> bool {
-    flags & SF_DATALESS != 0
-}
-
-pub fn marked(attributes: u32) -> bool {
-    attributes & (OFFLINE | RECALL_ON_DATA_ACCESS) != 0
-        || attributes & (REPARSE_POINT | RECALL_ON_OPEN) == REPARSE_POINT | RECALL_ON_OPEN
-}
-
 pub fn left_in_place(at: &Path) -> Left {
     if let Some(beside) = sidecar(at) {
         return Left::Sidecar(beside);
     }
-    match held_away(at) {
+    match Current.held_away(at) {
         true => Left::Marked,
         false => Left::Nothing,
     }
@@ -54,29 +40,6 @@ pub fn named_away(name: &str) -> Option<&str> {
         .filter(|real| !real.is_empty())
 }
 
-#[cfg(windows)]
-fn held_away(at: &Path) -> bool {
-    use std::os::windows::fs::MetadataExt;
-    let Ok(told) = std::fs::symlink_metadata(at) else {
-        return false;
-    };
-    if told.file_type().is_symlink() {
-        return std::fs::metadata(at).is_ok_and(|one| marked(one.file_attributes()));
-    }
-    marked(told.file_attributes())
-}
-
-#[cfg(target_os = "macos")]
-fn held_away(at: &Path) -> bool {
-    use std::os::macos::fs::MetadataExt;
-    std::fs::metadata(at).is_ok_and(|one| dataless(one.st_flags()))
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn held_away(_at: &Path) -> bool {
-    false
-}
-
 pub fn still_away(dir: &Path) -> Vec<PathBuf> {
     let Ok(all) = std::fs::read_dir(dir) else {
         return Vec::new();
@@ -88,7 +51,7 @@ pub fn still_away(dir: &Path) -> Vec<PathBuf> {
             if marker(name) {
                 return named_away(name).map(|real| at.with_file_name(real));
             }
-            (at.is_file() && held_away(&at)).then_some(at)
+            (at.is_file() && Current.held_away(&at)).then_some(at)
         })
         .collect()
 }
@@ -157,7 +120,7 @@ fn asked_down(at: &Path) {
     );
     let since = std::time::Instant::now();
     let read = match sidecar(at).is_some() {
-        true => match fetched(at) {
+        true => match Current.fetched(at) {
             true => Ok(()),
             false => Err(std::io::Error::other("iCloud would not start the download")),
         },
@@ -244,7 +207,7 @@ pub fn brought_down(pending: Vec<PathBuf>, most: Duration) -> Vec<PathBuf> {
     }
     readable
         .into_iter()
-        .filter(|at| held_away(at))
+        .filter(|at| Current.held_away(at))
         .chain(asked)
         .collect()
 }
@@ -257,7 +220,7 @@ fn in_flight() -> &'static std::sync::Mutex<std::collections::BTreeSet<PathBuf>>
 
 pub fn can_ask(left: &Left) -> bool {
     match left {
-        Left::Sidecar(_) => cfg!(target_os = "macos"),
+        Left::Sidecar(_) => Current::FETCHES,
         Left::Marked | Left::Nothing => false,
     }
 }
@@ -266,25 +229,8 @@ pub fn comes_by_reading(left: &Left) -> bool {
     matches!(left, Left::Marked)
 }
 
-#[cfg(target_os = "macos")]
-fn fetched(at: &Path) -> bool {
-    std::process::Command::new("/usr/bin/brctl")
-        .arg("download")
-        .arg(at)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .status()
-        .is_ok_and(|done| done.success())
-}
-
-#[cfg(not(target_os = "macos"))]
-fn fetched(_at: &Path) -> bool {
-    false
-}
-
 pub fn waited_for(at: &Path, most: Duration) -> bool {
-    if !fetched(at) {
+    if !Current.fetched(at) {
         return false;
     }
     let since = std::time::Instant::now();

@@ -2,6 +2,8 @@ use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use tisty_platform::Permissions;
+
 use crate::witness::{self, Fact, channel};
 use crate::{Error, Result};
 
@@ -127,7 +129,7 @@ pub(crate) fn minted(paths: &crate::Paths, at: &Path) -> Option<[u8; 32]> {
 pub(crate) fn written(paths: &crate::Paths, at: &Path, fresh: [u8; 32]) -> Option<[u8; 32]> {
     std::fs::create_dir_all(paths.private()).ok()?;
     let _ = crate::paths::ours_alone(&paths.private());
-    match made(at) {
+    match tisty_platform::Current.made_private(at) {
         Ok(mut file) => {
             if file
                 .write_all(&fresh)
@@ -144,23 +146,6 @@ pub(crate) fn written(paths: &crate::Paths, at: &Path, fresh: [u8; 32]) -> Optio
             .ok()
             .and_then(|held| <[u8; 32]>::try_from(held.as_slice()).ok()),
     }
-}
-
-/// Unix narrows before the secret lands; Windows cannot, and leans on a private directory nobody
-/// else's account reaches.
-#[cfg(unix)]
-fn made(at: &Path) -> std::io::Result<File> {
-    use std::os::unix::fs::OpenOptionsExt;
-    std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(at)
-}
-
-#[cfg(not(unix))]
-fn made(at: &Path) -> std::io::Result<File> {
-    File::create_new(at)
 }
 
 pub fn kept_before_the_store_goes(paths: &crate::Paths) {

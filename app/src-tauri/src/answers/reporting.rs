@@ -2,7 +2,9 @@ use std::sync::Mutex;
 
 use tisty_core::view::{Filter, Scope};
 use tisty_core::witness::{self, Fact, channel};
+use tisty_platform::Identity;
 
+use crate::platform::Current;
 use crate::quick_keys::Bound;
 use crate::{Answer, Refusal, Session, blamed, held, report, today};
 
@@ -153,7 +155,7 @@ pub fn facts(
             .iana_name()
             .unwrap_or("?")
             .to_string(),
-        os: report::os(),
+        os: Current.os_version(),
         arch: std::env::consts::ARCH,
         webview: tauri::webview_version().ok(),
         store: shown(store.display().to_string()),
