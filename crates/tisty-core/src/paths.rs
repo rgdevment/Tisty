@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use tisty_platform::{Current, Folders, Permissions, Roots};
+use tisty_platform::{Current, FileIdentity, Folders, Permissions, Roots};
 
 use crate::{Error, Result, event::DeviceId};
 
@@ -240,22 +240,8 @@ pub fn as_written(at: &Path) -> String {
         .to_string()
 }
 
-#[cfg(windows)]
 pub fn told_apart(at: &Path) -> Option<String> {
-    let held = winapi_util::Handle::from_path_any(at).ok()?;
-    let one = winapi_util::file::information(&held).ok()?;
-    apart(one.volume_serial_number(), one.file_index())
-}
-
-#[cfg(not(windows))]
-pub fn told_apart(at: &Path) -> Option<String> {
-    use std::os::unix::fs::MetadataExt;
-    let one = std::fs::metadata(at).ok()?;
-    apart(one.dev(), one.ino())
-}
-
-fn apart(volume: u64, one: u64) -> Option<String> {
-    (one != 0).then(|| format!("{volume:x}:{one:x}"))
+    Current.told_apart(at)
 }
 
 pub fn told_of(at: &Path) -> String {

@@ -22,6 +22,8 @@ sys-locale.workspace = true
 sysinfo.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+same-file.workspace = true
+winapi-util.workspace = true
 winreg.workspace = true
 
 [dev-dependencies]
