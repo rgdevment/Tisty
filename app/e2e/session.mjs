@@ -66,6 +66,18 @@ export const profile = () => {
   return { home, env, drop: () => process.env.TISTY_E2E_KEEP || rmSync(home, { recursive: true, force: true }) };
 };
 
+// The app also keeps a small window for quick capture (620 wide, hidden until the shortcut), and WebDriver may hand over either one first.
+const inTheMainWindow = async (browser) => {
+  for (let tries = 0; tries < 50; tries += 1) {
+    for (const handle of await browser.getWindowHandles()) {
+      await browser.switchToWindow(handle);
+      if (await browser.execute(() => document.visibilityState === "visible" && innerWidth > 700)) return;
+    }
+    await new Promise((wait) => setTimeout(wait, 200));
+  }
+  throw new Error("the main window never showed");
+};
+
 export const starting = async (env) => {
   if (!existsSync(APP)) throw new Error(`there is no debug build at ${APP}: run npx tauri build --debug --no-bundle`);
   const edge = await driverFor(await webview2Version());
@@ -80,6 +92,7 @@ export const starting = async (env) => {
     logLevel: "error",
     capabilities: { "tauri:options": { application: APP } },
   });
+  await inTheMainWindow(browser);
   return {
     browser,
     stop: async () => {
