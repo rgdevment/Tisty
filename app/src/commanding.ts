@@ -1,5 +1,6 @@
 import { matched } from "tisty-editor/read";
 import { type Hands, hereChoices } from "./docMenus";
+import { PICK_UP_AND_RELAY } from "./featureFlags";
 import { waysOut } from "./leaving";
 import { t } from "./locales";
 import { FIND_KEY } from "./ui/finding";
@@ -62,7 +63,9 @@ export function actions(a: Acting): Pickable[] {
       go("tags", t("tags"), () => a.choose({ named: "tags" })),
       go("archive", t("archive"), () => a.choose({ named: "archive" })),
       go("weekly", t("weekly"), () => a.choose({ named: "weekly" })),
-      go("pickup", t("pickup"), () => a.choose({ named: "pickup" })),
+      ...(PICK_UP_AND_RELAY
+        ? [go("pickup", t("pickup"), () => a.choose({ named: "pickup" }))]
+        : []),
       go("library", t("library"), a.library),
       ...(board
         ? [go("brainstorm", t("brainstorm"), () => a.choose({ named: "docs", doc: board }))]

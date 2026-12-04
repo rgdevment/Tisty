@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { type AgentsStage, agentsPaint, askAgents, folderShown } from "../agentsSync";
 import { fold } from "../breadth";
 import type { List, Papers } from "../core";
+import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { capped } from "../format";
 import { AGENTS, agentsHidden, useHidden } from "../hiding";
 import { fill, t } from "../locales";
@@ -22,7 +23,7 @@ const NAMED: { key: Named; icon: string }[] = [
   { key: "tags", icon: "tag" },
   { key: "archive", icon: "archive" },
   { key: "weekly", icon: "review" },
-  { key: "pickup", icon: "history" },
+  ...(PICK_UP_AND_RELAY ? [{ key: "pickup" as const, icon: "history" }] : []),
 ];
 
 const STEP = 40;

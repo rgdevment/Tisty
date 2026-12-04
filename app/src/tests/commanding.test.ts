@@ -3,6 +3,8 @@ import { type Acting, actions, sifted } from "../commanding";
 import type { Hands } from "../docMenus";
 import { WHOLE_ASKED } from "../ui/wholeKeys";
 
+vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: true }));
+
 const hands = (showing: string | null = null): Hands =>
   ({
     papers: { folders: [], docs: [] },

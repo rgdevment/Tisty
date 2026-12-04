@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
+import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { cardOf, markSeen, type RelayRow, relayCard, seenUntil, unseen } from "../relaying";
 
 export const RELAY_HEARD = ["stirred", "carried", "brought", "relayed"];
@@ -17,6 +18,7 @@ export function useRelayWaiting(open: boolean): number {
   const asked = useRef(0);
 
   useEffect(() => {
+    if (!PICK_UP_AND_RELAY) return;
     const look = () => {
       const mine = ++asked.current;
       const take = (got: RelayRow[]) => {
