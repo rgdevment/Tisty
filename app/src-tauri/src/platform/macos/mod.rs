@@ -5,4 +5,6 @@ mod links;
 mod notices;
 mod pdf;
 mod pictures;
+mod shop;
 mod spelling;
+mod updates;

@@ -1,6 +1,6 @@
 use tisty_core::witness::{self, Fact, channel};
 
-use crate::platform::{Autostart, Current};
+use crate::platform::{Autostart, Current, Updates};
 
 pub const HUSHED: &str = "--hushed";
 
@@ -35,16 +35,13 @@ pub fn came_back(route: crate::update::Route, found: Option<&str>, here: &str) -
 
 /// Kept current as the window comes and goes, since Windows only reads it when it closes this copy to replace a file.
 pub fn returns(seen: bool) {
-    #[cfg(windows)]
-    if let Err(why) = there::returns(seen) {
+    if let Err(why) = Current.returns(seen) {
         witness::warn(
             channel::WINDOW,
             "the machine was not told how to reopen Tisty after an update",
             &[("why", Fact::Why(why.to_string()))],
         );
     }
-    #[cfg(not(windows))]
-    let _ = seen;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -74,13 +71,6 @@ pub(crate) fn off_the_machine() -> bool {
     stays_off_the_machine(tauri::is_dev(), tisty_core::paths::profile().as_deref())
 }
 
-#[cfg(target_os = "macos")]
-pub(crate) fn bundle_of(exe: &std::path::Path) -> Option<std::path::PathBuf> {
-    exe.ancestors()
-        .find(|at| at.extension().is_some_and(|kind| kind == "app"))
-        .map(std::path::Path::to_path_buf)
-}
-
 pub fn waking() -> Waking {
     if off_the_machine() {
         return Waking::none();
@@ -100,56 +90,6 @@ pub fn wake(wanted: bool) -> std::io::Result<Waking> {
         );
     })?;
     Ok(Current.waking())
-}
-
-#[cfg(windows)]
-mod there {
-    use super::HUSHED;
-
-    fn back_with(seen: bool) -> &'static str {
-        if seen { "" } else { HUSHED }
-    }
-
-    pub fn returns(seen: bool) -> std::io::Result<()> {
-        crate::desktop::reopened_with(back_with(seen))
-            .map_err(|why| std::io::Error::other(why.message()))
-    }
-}
-
-#[cfg(all(test, target_os = "macos"))]
-mod tests {
-    use super::bundle_of;
-    use std::path::{Path, PathBuf};
-
-    #[test]
-    fn the_bundle_is_the_folder_the_binary_sits_inside() {
-        assert_eq!(
-            bundle_of(Path::new("/Applications/Tisty.app/Contents/MacOS/Tisty")),
-            Some(PathBuf::from("/Applications/Tisty.app"))
-        );
-    }
-
-    #[test]
-    fn a_binary_that_lives_in_no_bundle_offers_nothing() {
-        assert!(bundle_of(Path::new("/Users/someone/code/target/debug/tisty-gui")).is_none());
-    }
-}
-
-#[cfg(all(test, windows))]
-mod tests {
-    use super::HUSHED;
-    use crate::desktop::reopens_with;
-
-    #[test]
-    fn windows_is_told_how_to_reopen_a_copy_and_for_nothing_but_being_replaced() {
-        const ONLY_TO_BE_REPLACED: u32 = 1 | 2 | 8;
-
-        super::returns(false);
-        assert_eq!(reopens_with(), (HUSHED.to_string(), ONLY_TO_BE_REPLACED));
-
-        super::returns(true);
-        assert_eq!(reopens_with(), (String::new(), ONLY_TO_BE_REPLACED));
-    }
 }
 
 #[cfg(test)]

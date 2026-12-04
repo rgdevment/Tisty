@@ -1,8 +1,21 @@
-use super::{names, wake_at, written};
-use std::path::PathBuf;
+use super::{bundle_of, names, wake_at, written};
+use std::path::{Path, PathBuf};
 
 fn app(at: &str) -> PathBuf {
     PathBuf::from(at)
+}
+
+#[test]
+fn the_bundle_is_the_folder_the_binary_sits_inside() {
+    assert_eq!(
+        bundle_of(Path::new("/Applications/Tisty.app/Contents/MacOS/Tisty")),
+        Some(app("/Applications/Tisty.app"))
+    );
+}
+
+#[test]
+fn a_binary_that_lives_in_no_bundle_offers_nothing() {
+    assert!(bundle_of(Path::new("/Users/someone/code/target/debug/tisty-gui")).is_none());
 }
 
 #[test]
