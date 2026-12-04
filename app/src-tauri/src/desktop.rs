@@ -1,8 +1,7 @@
-#[cfg(target_os = "macos")]
-use tisty_core::witness::Fact;
-#[cfg(any(windows, target_os = "macos"))]
+#[cfg(windows)]
 use tisty_core::witness::{self, channel};
 
+use crate::platform::{Current, Pasting};
 #[cfg(target_os = "macos")]
 use crate::worded;
 
@@ -316,110 +315,13 @@ pub fn parted(app: tauri::AppHandle) {
 /// The menu's paste without formatting: the page asked first, and the window pastes for it as its own Edit menu would.
 #[tauri::command]
 pub fn pasted_plainly(app: tauri::AppHandle) {
-    #[cfg(target_os = "macos")]
-    if let Err(e) = app.run_on_main_thread(pasted_here) {
-        witness::warn(
-            channel::WINDOW,
-            "the paste without formatting never reached the window",
-            &[("why", Fact::Why(e.to_string()))],
-        );
-    }
-    #[cfg(not(target_os = "macos"))]
-    let _ = &app;
+    Current.pasted_plainly(&app);
 }
 
 /// The page's own menu pastes as the keys would, so the clipboard lands by the page's paste with every type it holds.
 #[tauri::command]
 pub fn menu_pasted(app: tauri::AppHandle, plainly: bool) -> bool {
-    #[cfg(target_os = "macos")]
-    {
-        let _ = plainly;
-        let sent = app.run_on_main_thread(pasted_here);
-        if let Err(e) = &sent {
-            witness::warn(
-                channel::WINDOW,
-                "the menu's paste never reached the window",
-                &[("why", Fact::Why(e.to_string()))],
-            );
-        }
-        sent.is_ok()
-    }
-    #[cfg(windows)]
-    {
-        let _ = app;
-        keyed_paste(plainly)
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        let _ = (&app, plainly);
-        false
-    }
-}
-
-#[cfg(windows)]
-#[allow(unsafe_code)]
-fn keyed_paste(plainly: bool) -> bool {
-    use windows::Win32::System::Threading::GetCurrentProcessId;
-    use windows::Win32::UI::Input::KeyboardAndMouse::{
-        INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput,
-        VIRTUAL_KEY, VK_CONTROL, VK_SHIFT, VK_V,
-    };
-    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
-
-    let mut owner = 0u32;
-    // Keys go to whichever window is in front, so they are sent only while that window is this app's.
-    let ours = unsafe {
-        GetWindowThreadProcessId(GetForegroundWindow(), Some(&raw mut owner));
-        owner == GetCurrentProcessId()
-    };
-    if !ours {
-        return false;
-    }
-    let key = |vk: VIRTUAL_KEY, up: bool| INPUT {
-        r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 {
-            ki: KEYBDINPUT {
-                wVk: vk,
-                dwFlags: if up {
-                    KEYEVENTF_KEYUP
-                } else {
-                    KEYBD_EVENT_FLAGS(0)
-                },
-                ..Default::default()
-            },
-        },
-    };
-    let held: &[VIRTUAL_KEY] = if plainly {
-        &[VK_CONTROL, VK_SHIFT]
-    } else {
-        &[VK_CONTROL]
-    };
-    let keys: Vec<INPUT> = held
-        .iter()
-        .map(|&one| key(one, false))
-        .chain([key(VK_V, false), key(VK_V, true)])
-        .chain(held.iter().rev().map(|&one| key(one, true)))
-        .collect();
-    let size = i32::try_from(std::mem::size_of::<INPUT>()).unwrap_or(i32::MAX);
-    let sent = unsafe { SendInput(&keys, size) };
-    usize::try_from(sent).is_ok_and(|sent| sent == keys.len())
-}
-
-#[cfg(target_os = "macos")]
-#[allow(unsafe_code)]
-fn pasted_here() {
-    use objc2::runtime::AnyObject;
-    use objc2::{class, msg_send, sel};
-
-    // The responder chain holds the page that has the focus, so the paste lands there with every type the clipboard has.
-    unsafe {
-        let shared: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
-        if shared.is_null() {
-            return;
-        }
-        let nobody: *mut AnyObject = std::ptr::null_mut();
-        let _: bool = msg_send![shared, sendAction: sel!(paste:), to: nobody, from: nobody];
-    }
+    Current.menu_pasted(&app, plainly)
 }
 
 #[derive(Default)]
