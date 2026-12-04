@@ -350,11 +350,12 @@ Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo 
 - **Los hooks de Tisty.** Tisty trae hooks que puedes encender y apagar cuando quieras, en el agente que elijas. Cada uno ayuda a tus agentes de otra forma, como recordarles completar tareas, actualizar documentos o dejar en Tisty lo que otro va a leer.
   - Para eso miran, en tu equipo, qué hace el agente y dónde.
   - Después de un comando de terminal, miran solo si fue un `git push`, un `gh pr create` o un `gh pr merge`, y guardan solo esa marca.
-  - Al empezar una sesión, miran también el estado de git de la carpeta del agente: la rama y cuántos archivos quedan sin commitear o commits sin subir. Se lo dicen al agente y no guardan nada de eso.
+  - Al empezar una sesión, no miran el estado de git: eso venía con **Retomar** y el **Relevo entre tus equipos**, que están apagados en esta versión, como se dice más abajo.
   - No leen la conversación ni guardan lo que hace el agente.
   - Solo dejan marcas. Pasados siete días, se borran al empezar una sesión.
   - Lo que le entregan al agente, como los títulos de tus tareas abiertas, va adonde va ese agente.
   - Con el **Relevo entre tus equipos** encendido, guardan además lo que dice **Relevo entre tus equipos**, más abajo.
+- **Retomar y el Relevo, apagados por ahora.** En esta versión los dos quedan fuera de Tisty al compilarlo, no solo ocultos: no hay vista ni ajuste, no se registran las sesiones de los agentes, no se lee git y nada se envía a tus otros equipos. Un archivo que un equipo ya había enviado queda donde estaba y no se lee. Los dos puntos siguientes dicen lo que hacen, por si vuelven.
 - **Retomar.** Esta vista muestra las tareas abiertas que tus agentes dejaron a medias. Las lee en tu equipo y no guarda nada nuevo.
   - **Quitar de Retomar** guarda una marca en tu espacio: qué tarea quitaste y la escritura del agente que tenía entonces. **Volver a mostrar** la borra. Se sincroniza como lo demás, así que tus otros equipos tampoco la muestran.
   - **Copiar para otro agente** pone en tu portapapeles el título de la tarea, su lista, los pasos que faltan, su estado y su última nota; qué agente escribió en ella por última vez, en qué equipo y cuándo; y su dirección en Tisty. Los secretos y las tareas que un agente no ve van enmascarados. El resto son tus palabras tal cual.

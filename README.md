@@ -154,10 +154,10 @@ productivity tool** that lives on your machine and nowhere else.
   read, and your agent gets an outline and one section at a time.
 - **Memory that outlasts the session** — your agent starts from what moved, the
   task it was on and what it noted yesterday. Not from a blank chat.
-- **Switch agents mid-task** — when one runs out of plan, the tasks it left
-  open wait in **Pick up**, the hourglass in the sidebar's row of views, with a
-  number on it. Copy one for any other agent, even one without Tisty. Or press
-  **Get it ready for another computer** to sync, and carry on from there.
+- **Switch agents mid-task** — when one runs out of plan, its task keeps the
+  steps it ticked and where it stood. The next agent in the same folder gets
+  that task when it starts. On another computer you sync, name the task and it
+  reads where things stood.
 - **Nothing closes without you** — your agent tells you when a task is done.
   The task waits in *To confirm* until you finish it or send it back. A step it
   calls done waits on its task's page until you tick it. Your agent can't close
@@ -1687,10 +1687,8 @@ GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop and OpenCode.
   was done.
 - They ask it once before it leaves a text file outside a repository.
 
-With **Relay between your computers** on, an agent on another of your computers
-knows how git was left on this one. That means the branch, the last commit and
-what wasn't committed or pushed yet. It comes turned off. It asks before each
-project travels, and it never sends a path or a project's name.
+**Pick up** and **Relay between your computers** are off in this version:
+the hooks read no git and send nothing to your other computers.
 
 Its **own skills** are
 `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`,

@@ -64,22 +64,19 @@ Mario works with Claude Code on the task «Payments through the new gateway», i
 
 With the hooks, when a session starts the agent gets, without having to ask:
 
-- the open tasks any of your agents last wrote in, on this computer or another one that synced;
-- who wrote each one and where, how many steps they have and the next one;
-- how git stands in the session's folder;
+- the task last written from that session or that folder;
+- its own last open tasks on this computer, newest first;
+- how many steps each one has and the next one;
 - whether the state of the task that folder was on is older than its last edits.
 
 So another agent, or another account, picks up where the last one stopped, even if its turn was cut.
 
-Commits another computer has not pushed do not show.
-With **Relay between your computers** on in both, they do: in a project you sent, the agent is also told how git was left on the other computer and whether this one has its last commit.
-How to turn it on is in [[Agents and MCP|Agents-and-MCP]].
+It is not told how git stands, nor what another computer left: **Relay between your computers**, which did that, is off in this version.
 
 This is how tomorrow's session starts, after the work this page tells:
 
 ```json
-"Git in this folder now: feat/confirmation-webhook at 4e1c9a2, 2 files uncommitted, 1 commit not pushed.
-Open tasks last written by any agent on any computer, newest first:
+"Your last open tasks here, newest first:
 - \"Confirmation webhook\" in Work […], last written 2026-11-18 22:50 by Claude Code on this computer: under way, 1 of 3 steps ticked, next \"Retries\"; state: **Done:** the HMAC signature is checked…
 - \"Refunds\" in Work […], last written 2026-11-18 22:50 by Claude Code on this computer: blocked, 0 of 2 steps ticked, next \"Full refund\"; state: Blocked: the provider…
 Pressing for the person: 1 today, 28 late."
@@ -352,13 +349,7 @@ At the end of the session, `workspace_search` with `part_of` already shows «Con
   - The row shows the first lines of its proof, with the branch or pull request, so you need not open it.
   - With two or more ready, **Confirm the N done** appears.
 - **Your part, linked.** Your companion task says **waits on «…»** while the agent works, and **your part of «…»** once it has finished.
-- **Pick up, in the sidebar's row of views.** The open tasks an agent left half done, on any of your computers, show in their own view, with a number that goes out when you open it. Each one says who wrote, where, how far it got and its next step.
-  - Half done means steps done, something left in git, or a state written in the last day. A task with every step done stays out unless git still holds something, and so does a task that holds parts; its parts show on their own.
-  - It shows what an agent touched in the last 8 hours; with something left in git, a task stays up to 7 days. The rest wait behind **Show older**.
-  - **Remove from Pick up** takes a task out on every computer, without closing it, until an agent writes in it again. **Show again**, at the end of **Show older**, brings it back.
-  - **Copy for another agent** copies where that task stood, to paste in any agent, even one without Tisty.
-  - **Get it ready for another computer** syncs at once, so another computer sees them, and reminds you to check git. Tisty never runs it.
-  - On a computer with no agent connected yet, **Connect and continue** takes you to Settings › Agents.
+- **Pick up is off in this version.** The view that gathered the tasks an agent left half done is gone for now. A task still keeps where it stood, and the next agent reads it.
 
 ## Moving from the earlier 36-tool surface
 

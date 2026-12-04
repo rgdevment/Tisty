@@ -129,7 +129,7 @@ For example:
 While Tisty is running, even closed to the tray, what an agent writes in Tisty syncs within a few seconds. It does not wait for the next round.
 
 - When Tisty is not running, nothing travels.
-- Before you leave a computer mid-task, press **Get it ready for another computer** in **Pick up**, the hourglass in the sidebar's row of views. It syncs at once and tells you when it is done. More in [Switching agents mid-task](Agents-and-MCP#switching-agents-mid-task).
+- Before you leave a computer mid-task, ask your agent to leave the task ready and let Tisty sync before you close it. More in [Switching agents mid-task](Agents-and-MCP#switching-agents-mid-task).
 - Code you did not commit and push stays on that computer.
 
 ## Large attachments
@@ -215,7 +215,7 @@ If you want the detail: it is one request to `www.googleapis.com` with nothing o
 **What goes up**
 
 - Your history, your documents and their settings.
-- If you use [Relay between your computers](Agents-and-MCP) and sent a project, also one small file per computer, with the branch and the git figures its agents left. Your cloud may keep earlier versions of that file.
+- If you used [Relay between your computers](Agents-and-MCP) in an earlier version and sent a project, also one small file per computer, with the branch and the git figures its agents left. It stays there unread, since Relay is off in this version. Your cloud may keep earlier versions of that file.
 
 **Attachments**
 
