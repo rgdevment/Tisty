@@ -111,23 +111,11 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          shared-key: workspace
+          prefix-key: v1-rust
+          shared-key: workspace-${{ runner.os }}
           # One job per system writes the cache: it builds the tests, and on main runs clippy too, for the clippy job to find its own there.
           save-if: ${{ github.ref == 'refs/heads/main' && (!matrix.part || matrix.part == '1/2') }}
           workspaces: ${{ runner.os == 'Windows' && '. -> ../dev-drive/target' || '. -> target' }}
-      # A fresh checkout makes cargo rebuild every crate of ours; sccache knows the ones a branch left alone.
-      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
-      - name: Compile through sccache
-        shell: bash
-        run: |
-          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
-          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
-          # A cache that cannot answer costs time, never the job: rustc then compiles on its own.
-          echo "SCCACHE_IGNORE_SERVER_IO_ERROR=1" >> "$GITHUB_ENV"
-          # Started once here, so the first rustc calls do not race to start it (os error 10048 on Windows).
-          export SCCACHE_GHA_ENABLED=true
-          sccache --stop-server > /dev/null 2>&1 || true
-          sccache --start-server || echo "::warning::sccache did not start; this job compiles without it"
       - uses: ./.github/actions/sidecar
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
@@ -172,6 +160,7 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
+          prefix-key: v1-rust
           shared-key: crates-on-linux
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
@@ -339,7 +328,8 @@ jobs:
           targets: ""
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          shared-key: installer
+          prefix-key: v1-rust
+          shared-key: release-windows
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -479,6 +469,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         if: needs.changes.outputs.rust == 'true'
         with:
+          prefix-key: v1-rust
+          shared-key: coverage
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         if: needs.changes.outputs.rust == 'true'
