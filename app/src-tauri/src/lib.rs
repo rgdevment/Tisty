@@ -55,7 +55,7 @@ mod wiring;
 use tauri::{Emitter, Manager};
 
 pub(crate) use asked::{Change, View, ahead, dated_field, recalled, repeated, tagged};
-use platform::{Current, Spelling};
+use platform::{CommandReach, Current, Spelling};
 pub(crate) use refusing::{Refusal, blamed, refusal_code};
 pub(crate) use refusing::{behind_here, where_it_comes_from};
 pub(crate) use session::Session;
@@ -689,7 +689,7 @@ pub(crate) fn opened(
     answers::agents::opened_by_default(&mut session);
     answers::relaying_record::tend(&mut session, tisty_core::relay::record::Pace::Hooks);
     let paths = session.paths.clone();
-    std::thread::spawn(move || pathing::keep(paths));
+    std::thread::spawn(move || Current.keep(paths));
     news::raise(
         app,
         session.paths.config(),

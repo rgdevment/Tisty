@@ -686,11 +686,11 @@ fn nothing_else_in_the_project_is_allowed_to_be_unsafe() {
 
     let audited = [
         "src-tauri/src/desktop.rs",
-        "src-tauri/src/pathing.rs",
         "src-tauri/src/platform/macos/notices.rs",
         "src-tauri/src/platform/macos/pdf.rs",
         "src-tauri/src/platform/macos/spelling.rs",
         "src-tauri/src/platform/macos/updates.rs",
+        "src-tauri/src/platform/windows/command_reach.rs",
         "src-tauri/src/platform/windows/links.rs",
         "src-tauri/src/platform/windows/notices.rs",
         "src-tauri/src/platform/windows/pdf.rs",

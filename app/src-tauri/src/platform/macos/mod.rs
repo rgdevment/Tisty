@@ -1,6 +1,7 @@
 //! The window's contracts on macOS, kept on `tisty_platform::Current` so there is one `Current` to name.
 
 mod autostart;
+mod command_reach;
 mod links;
 mod notices;
 mod pdf;

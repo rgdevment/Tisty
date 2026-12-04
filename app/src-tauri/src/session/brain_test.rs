@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use super::*;
 
 #[test]
@@ -20,7 +22,7 @@ fn quiet_rounds_come_on_their_own_and_only_then() {
 #[test]
 fn the_dictionary_is_looked_for_where_the_bundler_puts_resources() {
     let exe = Path::new("install").join("Tisty.exe");
-    let found = beside(&exe);
+    let found = Current.resource(&exe, DICTIONARY);
     assert!(found.ends_with(DICTIONARY));
     assert!(found.starts_with("install"));
 }
