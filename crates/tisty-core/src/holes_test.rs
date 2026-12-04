@@ -1,7 +1,6 @@
 use super::*;
 
-const EXTENDED_ATTRIBUTES: u32 = 0x0004_0000;
-const ARCHIVE: u32 = 0x0000_0020;
+const OFFLINE: u32 = 0x0000_1000;
 
 #[test]
 fn the_sidecar_icloud_leaves_is_found_by_the_name_that_went() {
@@ -44,21 +43,6 @@ fn a_sidecar_is_told_from_a_name_that_merely_says_icloud() {
 }
 
 #[test]
-fn each_bit_a_keeper_sets_reads_as_a_hole() {
-    assert!(marked(OFFLINE));
-    assert!(marked(RECALL_ON_DATA_ACCESS));
-    assert!(marked(REPARSE_POINT | RECALL_ON_OPEN));
-    assert!(marked(ARCHIVE | RECALL_ON_DATA_ACCESS));
-}
-
-#[test]
-fn a_file_carrying_extended_attributes_is_not_accused_of_being_a_hole() {
-    assert!(!marked(ARCHIVE | EXTENDED_ATTRIBUTES));
-    assert!(!marked(ARCHIVE));
-    assert!(!marked(REPARSE_POINT));
-}
-
-#[test]
 fn nothing_is_asked_of_a_marked_entry_because_reading_it_is_the_asking() {
     assert!(comes_by_reading(&Left::Marked));
     assert!(!can_ask(&Left::Marked));
@@ -71,7 +55,7 @@ fn nothing_is_asked_of_a_marked_entry_because_reading_it_is_the_asking() {
 fn a_sidecar_is_only_worth_asking_about_where_somebody_answers() {
     let asked = can_ask(&Left::Sidecar("anywhere".into()));
 
-    assert_eq!(asked, cfg!(target_os = "macos"));
+    assert_eq!(asked, <Current as Placeholders>::FETCHES);
     assert!(!comes_by_reading(&Left::Sidecar("anywhere".into())));
 }
 
@@ -118,13 +102,6 @@ fn a_link_standing_where_the_attachment_goes_does_not_hide_the_hole_behind_it() 
     assert!(named.is_file(), "a link resolves like any other file");
     assert_eq!(left_in_place(&named), Left::Marked);
     assert!(a_hole(&named));
-}
-
-#[test]
-fn a_file_whose_bytes_live_only_in_the_cloud_is_told_by_its_flag_alone() {
-    assert!(dataless(0x4000_0000));
-    assert!(dataless(0x4000_0000 | 0x20));
-    assert!(!dataless(0x20));
 }
 
 #[test]

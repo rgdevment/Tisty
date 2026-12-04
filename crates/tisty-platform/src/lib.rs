@@ -3,7 +3,7 @@
 mod contracts;
 mod outcome;
 
-pub use contracts::clouds::CloudFolders;
+pub use contracts::clouds::{CloudFolders, cloud};
 pub use contracts::facts::Facts;
 pub use contracts::file_identity::FileIdentity;
 pub use contracts::folders::{

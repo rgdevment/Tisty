@@ -6039,6 +6039,7 @@ dependencies = [
  "directories",
  "machine-uid",
  "same-file",
+ "serde_json",
  "sys-locale",
  "sysinfo",
  "tempfile",
