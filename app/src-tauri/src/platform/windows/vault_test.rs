@@ -52,3 +52,12 @@ fn bytes_that_were_never_sealed_here_read_as_a_lost_token() {
 
     assert_eq!(kept.read("google"), Err(Hitch::Lost));
 }
+
+#[test]
+fn the_vault_keeps_its_contract() {
+    let home = tempfile::tempdir().unwrap();
+    crate::platform::conformance::secrets(
+        &Sealed::under(home.path(), "0123/ana"),
+        &Sealed::under(home.path(), "4567/bob"),
+    );
+}
