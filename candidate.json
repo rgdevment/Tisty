@@ -1,0 +1,18 @@
+{
+  "version": "1.53.0-rc.1",
+  "notes": "https://github.com/rgdevment/Tisty/releases/tag/v1.53.0-rc.1",
+  "platforms": {
+    "windows-x86_64": {
+      "url": "https://github.com/rgdevment/Tisty/releases/download/v1.53.0-rc.1/tisty-installer-1.53.0-rc.1-windows-x86_64.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUQ3FzSkppRG5qTXNUak9NRlpTRXVmUWJtQ2hWeW82S0dQYzdvLzFWcGRHd0h2S2puY0NSSFVqT3dNb0hpZjFtRGlrM1FpZWJ4VEx4Z2cvQzBXM2RQRXRxWENSdFZ3TlFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzQzNjQwCWZpbGU6dGlzdHktaW5zdGFsbGVyLTEuNTMuMC1yYy4xLXdpbmRvd3MteDg2XzY0LmV4ZQl2ZXJzaW9uOjEuNTMuMC1yYy4xCldSSy9rWkxnZ3JhRnVPK2NDa2FpbXF5b0tiQU1mTXZ2Zlh5S3o4bzNpd2QvUXJJUWo3QmMxRnBMbGtkd0pqSEhlQW56T0FsM2xTeXFUNzl1UFJKYkFBPT0K"
+    },
+    "darwin-aarch64": {
+      "url": "https://github.com/rgdevment/Tisty/releases/download/v1.53.0-rc.1/tisty-1.53.0-rc.1-macos-aarch64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUQ3FzSkppRG5qTXNEQXYrUnUvV0tScXhGc1p4ZTZxTW9wT241SW9oaEV5QjhTUG9nRHJBQzIybUpaZFFCTGNKeXp2Y1NHWUY5dlM0Si8xQWFocHJZYjZiTUxETk1JUEFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzQzNjQwCWZpbGU6dGlzdHktMS41My4wLXJjLjEtbWFjb3MtYWFyY2g2NC5hcHAudGFyLmd6CXZlcnNpb246MS41My4wLXJjLjEKdkhyUmZJcVU5TXJoQlVYV1lJTWZ5dEdXTG13MC93Rm9zRHhwZmNKQ0U5Tk5XVVFVMHloUU9YUTlENExoLzBab3ZibVNxSFFaWEF5eWxGMll6QkdvQkE9PQo="
+    },
+    "darwin-x86_64": {
+      "url": "https://github.com/rgdevment/Tisty/releases/download/v1.53.0-rc.1/tisty-1.53.0-rc.1-macos-x86_64.app.tar.gz",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUQ3FzSkppRG5qTXAxNjlubjZmNlZQQlg0clF5QzA5NGNVZDFxOWRVNVFraGdpMVoyL1g4R0wweUNxZlFmSVVCQUpyaUswR3dnMGFZa1RBSC9ndDU4ZHVPVXJKam9Yc2d3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MzQzNjQwCWZpbGU6dGlzdHktMS41My4wLXJjLjEtbWFjb3MteDg2XzY0LmFwcC50YXIuZ3oJdmVyc2lvbjoxLjUzLjAtcmMuMQpFT0VNNkNqNU1CcUhpbXFVR3RMR3ptOCt0RlFOb3MySzJPK3pVTHJ3YUl5L2JMVzRVWmVEejcwcWpzVkh6S2dVd1Z6YXRRV1BEUVNvSUZtODdyUWRCdz09Cg=="
+    }
+  }
+}
