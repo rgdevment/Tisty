@@ -1,7 +1,6 @@
 use tauri::{AppHandle, Manager, Runtime, Window};
 
 use crate::platform::{Current, Sight};
-use crate::tray::Unseen;
 
 impl Sight for Current {
     fn docked<R: Runtime>(&self, _app: &AppHandle<R>, _shown: bool) {}
@@ -43,6 +42,15 @@ impl Sight for Current {
             let page: &tauri::Webview<R> = main.as_ref();
             let _ = page.set_focus();
         }
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Unseen(std::sync::atomic::AtomicBool);
+
+impl Unseen {
+    fn turns(&self, seen: bool) -> bool {
+        self.0.swap(!seen, std::sync::atomic::Ordering::SeqCst) == seen
     }
 }
 

@@ -53,7 +53,7 @@ mod wiring;
 use tauri::{Emitter, Manager};
 
 pub(crate) use asked::{Change, View, ahead, dated_field, recalled, repeated, tagged};
-use platform::{CommandReach, Current, Sight, Spelling, Tray};
+use platform::{CommandReach, Current, Lifecycle, Sight, Spelling, Tray};
 pub(crate) use refusing::{Refusal, blamed, refusal_code};
 pub(crate) use refusing::{behind_here, where_it_comes_from};
 pub(crate) use session::Session;
@@ -757,8 +757,7 @@ pub(crate) fn opened(
 
     app.manage(answers::freeing::Stopping::default());
     Current.follow_bar(app.clone());
-    #[cfg(windows)]
-    app.manage(tray::Unseen::default());
+    Current.started(app);
     let perched = tray::raise(app, &words).is_some();
     app.manage(Perched(perched));
     app.manage(quick_keys::Bound::new(
@@ -791,22 +790,6 @@ pub(crate) fn opened(
         }
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        let locale = held(&app.state::<Mutex<Session>>()).locale.clone();
-        match desktop::menued(app, &locale) {
-            Ok(menu) => {
-                let _ = app.set_menu(menu);
-                app.on_menu_event(|app, event| desktop::menu_heard(app, &event));
-            }
-            Err(e) => witness::warn(
-                channel::WINDOW,
-                "the menu would not build",
-                &[("why", Fact::Why(e.to_string()))],
-            ),
-        }
-    }
-
     if let Some(window) = app.get_webview_window("main") {
         Current.proofread(&window);
         let seen = came_back || !(waking::hushed() || viewing);
@@ -819,7 +802,7 @@ pub(crate) fn opened(
         } else if !viewing {
             Current.undock_unless_seen(app, "main");
         }
-        desktop::warned_first(&window);
+        Current.window_made(&window);
     }
     Ok(())
 }
@@ -1359,16 +1342,7 @@ pub fn run() {
         .invoke_handler(starting::waiting(commands()))
         .build(context())
         .expect("error while running tauri application")
-        .run(|_app, _event| {
-            #[cfg(target_os = "macos")]
-            if matches!(_event, tauri::RunEvent::Reopen { .. }) {
-                tray::surface(_app);
-            }
-            #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Opened { urls } = &_event {
-                viewing::heard_links(_app, urls);
-            }
-        });
+        .run(|app, event| Current.ran(app, &event));
 }
 
 #[cfg(test)]

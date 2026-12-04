@@ -1,5 +1,4 @@
-use super::sight_after_a_resize;
-use crate::tray::Unseen;
+use super::{Unseen, sight_after_a_resize};
 
 #[test]
 fn the_page_is_told_only_when_what_it_knows_changes() {
