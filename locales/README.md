@@ -1,8 +1,7 @@
 # Tisty's languages
 
 Every text Tisty shows lives here, in one folder per language. You can
-translate Tisty without writing code, from GitHub's web editor, with nothing
-to install.
+translate Tisty without writing code. All you need is a GitHub account.
 
 ```text
 locales/
@@ -15,6 +14,30 @@ locales/
   es-CL/              Spanish from Chile, only what differs from es
 ```
 
+## Three ways, the same pull request
+
+Choose the one that suits you. Any of them is fine, and all three end in the
+same pull request, checked the same way.
+
+| Way | What you need | Good for |
+| :-- | :-- | :-- |
+| [A pull request on GitHub](../CONTRIBUTING.md#translations) | git, as for any change | Anyone who already works with git |
+| [github.dev](#in-the-browser-with-githubdev) | A browser | Translating without installing anything |
+| [`npm run translate`](#on-your-computer-with-npm-run-translate) | A clone, Node.js and any editor | Seeing mistakes as you save |
+
+The first time, a bot asks you to sign the [CLA](../CONTRIBUTING.md#the-cla)
+on the pull request, with a comment. You only do it once.
+
+## A GitHub account
+
+If you already have one, skip this.
+
+1. Open [github.com/signup](https://github.com/signup).
+2. Write your email, a password and a username. The username is public: it
+   shows on your pull request.
+3. GitHub sends a code to your email. Write it on the page.
+4. Choose the free plan if GitHub asks. Translating costs nothing.
+
 ## Add a language
 
 1. Copy the `en/` folder and name the copy with the language's code: `fr`,
@@ -25,6 +48,47 @@ locales/
 
 Tisty builds every folder in when it compiles: nothing else needs to change,
 and Settings lists the language under its name.
+
+## In the browser, with github.dev
+
+github.dev is GitHub's editor, in the browser. Nothing to install.
+
+1. Sign in on GitHub, open [Tisty](https://github.com/rgdevment/Tisty) and
+   choose **Fork**, then **Create fork**. It is your copy, and it changes
+   nothing in Tisty.
+2. On your copy, press the `.` key. The editor opens, with the files on the
+   left.
+3. Create your folder as in [Add a language](#add-a-language): right-click
+   `en`, **Copy**, right-click `locales`, **Paste**, then rename `en copy` to
+   your code. If the folder already exists, open it and go on.
+4. Translate, and save each file.
+5. Choose the branch name at the bottom left, then **Create new branch**, and
+   name it after your language, such as `translate-fr`.
+6. In **Source Control**, on the left, write a line like
+   `feat(i18n): translate Tisty into French` and choose **Commit & Push**.
+7. Back on your copy on github.com, choose your branch, then
+   **Contribute › Open pull request**.
+
+[Translate Tisty](../docs/help/Translate-Tisty.md) walks through it in more
+detail, for anyone new to git.
+
+## On your computer, with npm run translate
+
+In a clone of Tisty, with [Node.js](https://nodejs.org) installed:
+
+```sh
+npm run translate -- fr
+```
+
+It creates `locales/fr/` with every file English has, and a `meta.json` ready
+for the language's name. A regional code, such as `es-CL`, gets files holding
+`{}`, so everything falls back to `es` until you add what differs. If the
+folder already exists, it changes nothing in it.
+
+Then it stays open and checks the folder each time you save, in any editor:
+a broken `{{name}}` or a missing comma shows with the file and the line. Stop
+it with Ctrl+C. When you are done, commit on a branch and open the pull request
+as usual.
 
 ## The rules
 
@@ -48,7 +112,8 @@ and Settings lists the language under its name.
 You do not need to run anything. When you open the pull request, CI checks
 the folder and says in plain words what is missing or extra, with the file and
 the line. If you prefer to check before, `npm run locales` does the same and
-says how much of each file is translated.
+says how much of each file is translated, and `npm run translate -- <code>`
+does it on every save.
 
 ## What stays in English and Spanish
 
