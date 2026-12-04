@@ -232,218 +232,6 @@ jobs:
           VERSION: ${{ steps.resolve.outputs.version }}
         run: bash scripts/docs.sh "$VERSION"
 
-  build-macos:
-    name: tisty-macos-mcp
-    needs: version
-    if: >-
-      needs.version.outputs.macos == 'true'
-      && (needs.version.outputs.prerelease == 'false' || github.event_name == 'workflow_dispatch')
-    runs-on: macos-latest
-    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || '' }}
-    timeout-minutes: 45
-    env:
-      TARGET: universal-apple-darwin
-      HAS_MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
-      HAS_MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD != '' }}
-      HAS_APPLE_ID: ${{ secrets.APPLE_ID != '' }}
-      HAS_APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD != '' }}
-      HAS_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/prepare
-        with:
-          version: ${{ needs.version.outputs.version }}
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-
-      - name: The same deployment target as the app
-        run: |
-          floor=$(jq -r '.bundle.macOS.minimumSystemVersion' app/src-tauri/tauri.conf.json)
-          echo "MACOSX_DEPLOYMENT_TARGET=$floor" >> "$GITHUB_ENV"
-
-      - name: Build
-        run: |
-          cargo build --release --locked -p tisty-cli --bin tisty --target aarch64-apple-darwin
-          cargo build --release --locked -p tisty-cli --bin tisty --target x86_64-apple-darwin
-
-          mkdir -p "target/$TARGET/release"
-          lipo -create -output "target/$TARGET/release/tisty" \
-            target/aarch64-apple-darwin/release/tisty \
-            target/x86_64-apple-darwin/release/tisty
-
-          archs=$(lipo -archs "target/$TARGET/release/tisty")
-          case "$archs" in
-            *arm64*x86_64*|*x86_64*arm64*) echo "universal: $archs" ;;
-            *) echo "::error::expected a universal binary, got «$archs»"; exit 1 ;;
-          esac
-
-      - name: Import signing certificate
-        if: env.HAS_MACOS_CERTIFICATE_P12 == 'true'
-        env:
-          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-        run: |
-          KEYCHAIN_PATH="$RUNNER_TEMP/build.keychain-db"
-          KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
-
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-
-          CERT_PATH="$RUNNER_TEMP/certificate.p12"
-          echo "$MACOS_CERTIFICATE_P12" | base64 --decode > "$CERT_PATH"
-          security import "$CERT_PATH" -k "$KEYCHAIN_PATH" -P "$MACOS_CERTIFICATE_PASSWORD" \
-            -T /usr/bin/codesign -T /usr/bin/security
-
-          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-
-          rm -f "$CERT_PATH"
-          echo "KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
-
-      - name: Sign binary
-        env:
-          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
-        run: |
-          BIN="target/$TARGET/release/tisty"
-          if [[ -n "$MACOS_CERTIFICATE_P12" ]]; then
-            IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" \
-              | grep "Developer ID Application" | head -1 | awk '{print $2}')
-
-            if [[ -z "$IDENTITY" ]]; then
-              echo "::error::no «Developer ID Application» identity in the keychain"
-              security find-identity -v -p codesigning "$KEYCHAIN_PATH"
-              exit 1
-            fi
-
-            codesign --force --options runtime --timestamp --sign "$IDENTITY" "$BIN"
-            codesign --verify --strict --verbose "$BIN"
-          else
-            codesign --force --sign - "$BIN"
-          fi
-
-      - name: Notarize
-        if: env.HAS_APPLE_ID == 'true' && env.HAS_MACOS_CERTIFICATE_P12 == 'true'
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          BIN="target/$TARGET/release/tisty"
-          ditto -c -k --keepParent "$BIN" "$RUNNER_TEMP/tisty.zip"
-          said=$(xcrun notarytool submit "$RUNNER_TEMP/tisty.zip" \
-            --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" \
-            --team-id "$APPLE_TEAM_ID" --wait --timeout 600 --output-format json)
-          # Waiting ends without an error whatever Apple decided, and a bare binary has no staple to fail.
-          status=$(jq -r '.status // ""' <<< "$said")
-          if [ "$status" != "Accepted" ]; then
-            echo "::error::notarisation came back «${status:-nothing}», not Accepted"
-            xcrun notarytool log "$(jq -r '.id // ""' <<< "$said")" \
-              --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" \
-              --team-id "$APPLE_TEAM_ID" || true
-            exit 1
-          fi
-          # A bare executable cannot be stapled, so a refusal here is expected, not a break.
-          if spctl --assess --type exec -vv "$BIN" 2>&1; then
-            echo "Gatekeeper accepts it"
-          else
-            echo "::notice::Gatekeeper would not assess the loose binary: notarised but not stapled, which is what an executable that is not an app gets"
-          fi
-
-      - name: Cleanup keychain
-        if: always() && env.KEYCHAIN_PATH != ''
-        run: security delete-keychain "$KEYCHAIN_PATH" || true
-
-      - uses: ./.github/actions/package
-        with:
-          version: ${{ needs.version.outputs.version }}
-          target: ${{ env.TARGET }}
-
-  build-windows:
-    name: tisty-windows-mcp
-    needs: version
-    if: needs.version.outputs.prerelease == 'false' || github.event_name == 'workflow_dispatch'
-    runs-on: windows-latest
-    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || '' }}
-    timeout-minutes: 45
-    env:
-      TARGET: x86_64-pc-windows-msvc
-      HAS_PFX_BASE64: ${{ secrets.PFX_BASE64 != '' }}
-      HAS_PFX_PASSWORD: ${{ secrets.PFX_PASSWORD != '' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/prepare
-        with:
-          version: ${{ needs.version.outputs.version }}
-          targets: ${{ env.TARGET }}
-
-      - name: Build
-        shell: bash
-        run: cargo build --release --locked -p tisty-cli --bin tisty --target "$TARGET"
-
-      - name: The CLI needs no Visual C++ runtime
-        shell: bash
-        run: bash scripts/no-vc-runtime.sh "target/$TARGET/release/tisty.exe"
-
-      - name: Sign executable
-        if: env.HAS_PFX_BASE64 == 'true'
-        shell: pwsh
-        env:
-          PFX_BASE64: ${{ secrets.PFX_BASE64 }}
-          PFX_PASSWORD: ${{ secrets.PFX_PASSWORD }}
-        run: |
-          $pfx = Join-Path $env:RUNNER_TEMP "signing.pfx"
-          Set-Content -Path $pfx -Value ([Convert]::FromBase64String($env:PFX_BASE64)) -AsByteStream
-          try {
-            $said = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
-            # A PFX may carry its chain; only the certificate with the private key can sign.
-            $cert = Import-PfxCertificate -FilePath $pfx `
-              -CertStoreLocation Cert:\CurrentUser\My -Password $said |
-              Where-Object HasPrivateKey | Select-Object -First 1
-          } finally {
-            Remove-Item $pfx -ErrorAction SilentlyContinue
-          }
-          if (-not $cert) { Write-Error "the PFX holds no certificate with its private key"; exit 1 }
-
-          $signtool = Get-ChildItem -Path "C:\Program Files (x86)\Windows Kits\10\bin" `
-            -Recurse -Filter "signtool.exe" |
-            Where-Object { $_.FullName -like "*x64*" } |
-            Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $signtool) { Write-Error "signtool not found"; exit 1 }
-
-          $exe = "target/$env:TARGET/release/tisty.exe"
-          & $signtool.FullName sign /sha1 $cert.Thumbprint `
-            /tr http://timestamp.digicert.com /td sha256 /fd sha256 $exe
-          if ($LASTEXITCODE -ne 0) { Write-Error "signing failed"; exit 1 }
-
-          $sig = Get-AuthenticodeSignature $exe
-          Write-Host "status:  $($sig.Status)"
-          Write-Host "subject: $($sig.SignerCertificate.Subject)"
-          Write-Host "issuer:  $($sig.SignerCertificate.Issuer)"
-
-          if (-not $sig.SignerCertificate -or $sig.Status -eq 'NotSigned') {
-            Write-Error "the binary came out unsigned"; exit 1
-          }
-          if ($sig.Status -eq 'HashMismatch') {
-            Write-Error "the signature does not match the binary"; exit 1
-          }
-          if (-not $sig.TimeStamperCertificate) {
-            Write-Error "no timestamp: the signature would die with the certificate"; exit 1
-          }
-          if ($sig.Status -ne 'Valid') {
-            Write-Warning "the chain stops short of a trusted root ($($sig.Status)); SmartScreen will still warn"
-          }
-
-      - uses: ./.github/actions/package
-        with:
-          version: ${{ needs.version.outputs.version }}
-          target: ${{ env.TARGET }}
-
   bundle-windows:
     name: tisty-windows-installer
     needs: version
@@ -492,9 +280,13 @@ jobs:
           mkdir -p app/src-tauri/binaries
           cp target/release/tisty.exe "app/src-tauri/binaries/tisty-$TARGET.exe"
 
-      - name: The CLI needs no Visual C++ runtime
+      - name: The CLI needs no Visual C++ runtime and reports this version
         shell: bash
-        run: bash scripts/no-vc-runtime.sh "app/src-tauri/binaries/tisty-$TARGET.exe"
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          bash scripts/no-vc-runtime.sh "app/src-tauri/binaries/tisty-$TARGET.exe"
+          test "$("app/src-tauri/binaries/tisty-$TARGET.exe" --version)" = "tisty $VERSION"
 
       # `tauri build` compiles and packs in one step, so what ends up inside the installer can
       # only be signed by the bundler. The certificate goes to the store and the command picks it
@@ -936,7 +728,7 @@ jobs:
           fi
 
       # The app alone holds the permissions: a CLI that carried them would be killed when an agent starts it.
-      - name: The profile came along and the CLI inside still starts
+      - name: The profile came along and the CLI carries no permissions
         if: env.URGENT_CONFIG != ''
         run: |
           app=$(ls -d "target/$TARGET/release/bundle/macos"/*.app | head -1)
@@ -946,11 +738,6 @@ jobs:
             *usernotifications.time-sensitive*) ;;
             *) echo "::error::$app was signed without time-sensitive notifications"; exit 1 ;;
           esac
-          # The Intel build runs under Rosetta here, installed only when the image lacks it.
-          cpu=x86_64; [ "$ARCH" = aarch64 ] && cpu=arm64
-          if [ "$cpu" = x86_64 ] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
-            sudo softwareupdate --install-rosetta --agree-to-license
-          fi
           cli="$app/Contents/MacOS/tisty"
           codesign --verify --strict --verbose=2 "$cli"
           carried=$(codesign -d --entitlements - --xml "$cli" 2>/dev/null)
@@ -958,12 +745,25 @@ jobs:
             echo "::error::the CLI inside carries permissions: $carried"
             exit 1
           fi
-          if ! perl -e 'alarm 30; exec @ARGV' arch "-$cpu" "$cli" --version; then
+
+      - name: The CLI inside starts and reports this version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          app=$(ls -d "target/$TARGET/release/bundle/macos"/*.app | head -1)
+          # The Intel build runs under Rosetta here, installed only when the image lacks it.
+          cpu=x86_64; [ "$ARCH" = aarch64 ] && cpu=arm64
+          if [ "$cpu" = x86_64 ] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            sudo softwareupdate --install-rosetta --agree-to-license
+          fi
+          cli="$app/Contents/MacOS/tisty"
+          if ! got=$(perl -e 'alarm 30; exec @ARGV' arch "-$cpu" "$cli" --version); then
             sudo log show --last 2m --style compact \
               --predicate 'eventMessage CONTAINS "AMFI" OR subsystem == "com.apple.MobileFileIntegrity" OR sender == "AppleMobileFileIntegrity" OR (process == "kernel" AND eventMessage CONTAINS "tisty")' \
               | tail -40 || true
             exit 1
           fi
+          test "$got" = "tisty $VERSION"
 
       - name: Notarize
         if: env.HAS_APPLE_ID == 'true' && env.HAS_MACOS_CERTIFICATE_P12 == 'true'
@@ -1233,8 +1033,6 @@ jobs:
     needs:
       [tested,
         version,
-        build-macos,
-        build-windows,
         bundle-windows,
         bundle-macos,
         bundle-msix,
@@ -1244,8 +1042,6 @@ jobs:
       !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
       && needs.tested.result == 'success'
       && needs.version.result == 'success'
-      && (needs.build-macos.result == 'success' || needs.build-macos.result == 'skipped')
-      && (needs.build-windows.result == 'success' || needs.build-windows.result == 'skipped')
       && needs.bundle-windows.result == 'success'
       && (needs.bundle-macos.result == 'success' || needs.bundle-macos.result == 'skipped')
       && (needs.bundle-msix.result == 'success' || needs.bundle-msix.result == 'skipped')

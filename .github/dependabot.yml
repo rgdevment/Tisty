@@ -5,7 +5,6 @@ updates:
     directories:
       - /
       - /.github/actions/prepare
-      - /.github/actions/package
       - /.github/actions/sidecar
     schedule:
       interval: monthly
