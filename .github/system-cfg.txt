@@ -72,7 +72,7 @@
 1 app/src-tauri/src/update.rs
 1 app/src-tauri/src/viewing.rs
 3 app/src-tauri/src/vouching.rs
-8 app/src-tauri/src/waking.rs
+6 app/src-tauri/src/waking.rs
 2 app/src-tauri/src/wiring/files.rs
 1 app/src-tauri/src/wiring/gemini_extension.rs
 10 app/src-tauri/src/wiring/places.rs
