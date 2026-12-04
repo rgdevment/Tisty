@@ -15,12 +15,12 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@solidjs/web": "2.0.3",
+    "@solidjs/web": "2.0.4",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2.6.0",
     "lowlight": "^3.3.0",
-    "mermaid": "^12.1.0",
-    "solid-js": "2.0.3",
+    "mermaid": "^12.4.0",
+    "solid-js": "2.0.4",
     "tisty-sheet": "file:../tisty-sheet"
   },
   "devDependencies": {
@@ -29,7 +29,7 @@
     "@vitest/coverage-v8": "*",
     "jsdom": "*",
     "typescript": "*",
-    "vite": "*",
+    "vite": "^8.4.0",
     "vitest": "*"
   }
 }
