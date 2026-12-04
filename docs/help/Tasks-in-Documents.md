@@ -19,7 +19,7 @@ Linking one document to another is in [[Linking documents|Linking-Documents]].
 - **The history of a thing.** «Car» cites «Change the tyres», closed in March, and «Renew the car insurance», still open. The document tells what was done and what is left.
 - **A plan coming true.** A «Trip south» document has a section per day. In each one is the task that makes it happen: «Book the lodge in Puerto Varas», «Rent a car for the south».
 - **Meeting minutes.** In the building minutes, a «we need to get quotes for the gate» comes up. You note it as a task right there, and the task stays cited in the minutes.
-- **A big task with its document.** The design document cites every part of the task. So you read in one place how it is going.
+- **A big task with its document.** A project's document cites every part of its task. So you read in one place how it is going.
 
 ## Citing a task that already exists
 
@@ -100,6 +100,16 @@ There, **A new task** does not create a loose task: it creates a **part** of tha
 - On a routine's page.
 
 How parts work is in [[Tasks|Tasks#steps-and-parts]].
+
+## A document that goes with its task
+
+A project's document can name its parent task, in a line of its front matter: `with_task: <the task's id>`. Tisty's skills write it when they make the project. You can also name it yourself, in **About the document**, under «Parent task», with **Name a task**.
+
+- While the task is open, the document stays in the library.
+- When the task is closed, the document goes to the archive with it.
+- Reopen the task and the document comes back.
+
+Only a task of its own counts, never a part of another, and the task's whole id, not its title. A line written after the task was closed waits until it closes again, or until you press **Confirm** under «Parent task».
 
 ## An example: the building minutes
 

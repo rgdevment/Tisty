@@ -137,7 +137,7 @@ The exception is `tisty-consolidate`, which you call by its name.
 | --- | --- | --- |
 | `tisty-idea` | Saves an idea when you ask, as a short name on Ideas that brings it back. The detail waits until you define it | “Save this idea” |
 | `tisty-define` | Grills you on what you want to define: one question at a time, with its recommendation, and what matters most first. At the close it leaves a clear document with the definition and the plan that comes from what you decided | “Grill me on this” |
-| `tisty-task` | Turns a defined project into its design document and a task with its parts, each linked to the other. If the definition already has its plan, it goes on from that plan | “Let's build it” |
+| `tisty-task` | Turns a defined project into a task with its parts and adds its design to the definition, its one document, each linked to the other. If the definition already has its plan, it goes on from that plan | “Let's build it” |
 | `tisty-bug` | Files a bug when you ask, as a task with what fails and how to see it. If it blocks another task, that task's state says so. It never fixes it | “Log this bug” |
 | `tisty-report` | Writes up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
 | `tisty-daily` | Tells you what you did today in a few lines by list, or as you ask, from Tisty and your agent's sessions of today. It only reads, unless you ask it to note it in your diary | “What did I do today?” |
