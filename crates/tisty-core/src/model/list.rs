@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use tisty_platform::{Current, Identity};
 use ulid::Ulid;
 
 pub type ListId = Ulid;
@@ -63,7 +64,7 @@ pub fn spoken(configured: Option<&str>) -> String {
                 .iter()
                 .find_map(|key| std::env::var(key).ok())
         })
-        .or_else(sys_locale::get_locale)
+        .or_else(|| Current.language())
         .unwrap_or_default()
 }
 

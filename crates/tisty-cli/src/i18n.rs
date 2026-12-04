@@ -1,4 +1,5 @@
 use tisty_core::i18n::{FALLBACK, languages};
+use tisty_platform::{Current, Identity};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Lang(&'static str);
@@ -49,23 +50,13 @@ fn machine() -> Option<String> {
 }
 
 fn system() -> Option<String> {
-    first_spoken(preferred_languages())
+    first_spoken(Current.languages())
 }
 
 fn first_spoken(preferred: Vec<String>) -> Option<String> {
     preferred
         .into_iter()
         .find(|code| Lang::known(code).is_some())
-}
-
-#[cfg(any(windows, target_os = "macos"))]
-fn preferred_languages() -> Vec<String> {
-    sys_locale::get_locales().collect()
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn preferred_languages() -> Vec<String> {
-    Vec::new()
 }
 
 #[cfg(test)]

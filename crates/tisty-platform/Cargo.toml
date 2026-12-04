@@ -13,5 +13,15 @@ workspace = true
 # The double and the checks every system passes, for the tests of whoever takes the contracts.
 testing = []
 
+[dependencies]
+machine-uid.workspace = true
+sys-locale.workspace = true
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+sysinfo.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+winreg.workspace = true
+
 [dev-dependencies]
 tempfile.workspace = true

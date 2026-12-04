@@ -1,6 +1,6 @@
 use crate::event::{DeviceId, Op};
 use crate::{Named, State};
-use tisty_platform::{Current, Facts};
+use tisty_platform::{Current, Facts, Identity};
 
 pub const AT_MOST: usize = 64;
 
@@ -8,7 +8,7 @@ pub const AT_MOST: usize = 64;
 pub fn here() -> Option<Named> {
     static ONCE: std::sync::OnceLock<Option<Named>> = std::sync::OnceLock::new();
     ONCE.get_or_init(|| {
-        let name = cleaned(&computer_name()?);
+        let name = cleaned(&Current.computer_name()?);
         (!name.is_empty()).then(|| Named {
             name,
             os: Some(SYSTEM.to_string()),
@@ -49,25 +49,6 @@ pub fn told(state: &State, who: &DeviceId, now: Option<Named>) -> Option<Op> {
 }
 
 const SYSTEM: &str = Current::NAME;
-
-// The name the Mac shows in Sharing, not the network hostname with dashes and `.local`.
-#[cfg(target_os = "macos")]
-fn computer_name() -> Option<String> {
-    let out = std::process::Command::new("/usr/sbin/scutil")
-        .args(["--get", "ComputerName"])
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output()
-        .ok()?;
-    out.status
-        .success()
-        .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
-#[cfg(not(target_os = "macos"))]
-fn computer_name() -> Option<String> {
-    sysinfo::System::host_name().ok()
-}
 
 #[cfg(test)]
 #[path = "called_test.rs"]
