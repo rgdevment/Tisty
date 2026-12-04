@@ -699,7 +699,7 @@ fn nothing_else_in_the_project_is_allowed_to_be_unsafe() {
         "src-tauri/src/platform/windows/spelling.rs",
         "src-tauri/src/platform/windows/updates.rs",
         "src-tauri/src/platform/windows/updates_test.rs",
-        "src-tauri/src/sealed.rs",
+        "src-tauri/src/platform/windows/vault.rs",
     ];
     assert_eq!(
         allowed.len(),
