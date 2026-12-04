@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
+import { platform } from "tisty-platform";
 import { type CalendarChoice, keepCalendar, offered } from "../calendaring";
 import { type Settings, shortcut } from "../core";
 import { fill, t } from "../locales";
 import { tipsAgain } from "../tipCalls";
 import { QUIET } from "../tipOffer";
 import type { Run, Which, Word } from "./Card";
-import { onMac } from "./macKeys";
 import { Band, Knob, Line, mild, off } from "./Rows";
 import ShortcutLine from "./ShortcutLine";
 import UrgentLine from "./UrgentLine";
@@ -111,7 +111,7 @@ export default function Notices({ kept, amend, keys, setKeys, busy, run, tell, r
               className={`rounded-[10px] border border-line bg-bg px-2 py-1 text-[12.5px] ${off}`}
             >
               <option value="">{t("calendarAsk")}</option>
-              {offered(onMac).map((one) => (
+              {offered(platform.abilities.appleCalendar).map((one) => (
                 <option key={one.choice} value={one.choice} disabled={one.away}>
                   {t(one.label)}
                 </option>

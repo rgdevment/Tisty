@@ -11,4 +11,15 @@ export const macos: Platform = {
     rail: 76,
     scrollArrows: false,
   },
+  words: { closingHide: "closingHideBar", noticeUrgent: "noticeUrgentMac" },
+  abilities: {
+    // WebKit draws HEIC itself.
+    heicDrawn: true,
+    pasteByKeys: false,
+    nativeTyping: true,
+    appleCalendar: true,
+    hookExt: "sh",
+    dropInCss: true,
+    startupSettings: null,
+  },
 };
