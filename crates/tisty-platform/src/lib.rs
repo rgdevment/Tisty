@@ -3,12 +3,14 @@
 mod contracts;
 mod outcome;
 
-pub use contracts::clouds::CloudFolders;
+pub use contracts::clouds::{CloudFolders, cloud};
 pub use contracts::facts::Facts;
 pub use contracts::file_identity::FileIdentity;
-pub use contracts::folders::{Folders, Roots};
+pub use contracts::folders::{
+    Folders, Roots, STORE_PACKAGE, STORE_PACKAGE_PREFIX, under_windows_apps,
+};
 pub use contracts::identity::Identity;
-pub use contracts::interpreters::Interpreters;
+pub use contracts::interpreters::{Interpreters, on_path};
 pub use contracts::permissions::Permissions;
 pub use contracts::placeholders::Placeholders;
 pub use contracts::processes::Processes;

@@ -16,6 +16,8 @@ mod standing;
 mod subs;
 mod trigger;
 
+use tisty_platform::{Current, Facts};
+
 pub use agreeing::{Agreeing, Approved, Hand, agreeing};
 pub use builtin::{BUILTIN, Bundled, builtin, shipped, shipped_skills, skill_of, taught};
 pub use card::{
@@ -129,7 +131,7 @@ fn link(at: &std::path::Path) -> bool {
 /// One file's key the way its file system names it: Windows and macOS keep `Voice` and `voice` in one file.
 pub fn path_key(at: &std::path::Path) -> String {
     let said = at.to_string_lossy();
-    match cfg!(any(windows, target_os = "macos")) {
+    match Current::NAMES_FOLD_CASE {
         true => said.replace('\\', "/").to_lowercase(),
         false => said.into_owned(),
     }

@@ -439,7 +439,6 @@ fn the_feed_stands_in_for_a_catalog_nobody_could_read() {
 /// then be taken from, with a message saying somebody else looks after this copy — when the
 /// truth is that nobody does.
 #[test]
-#[cfg(target_os = "macos")]
 fn a_copy_that_cannot_replace_itself_is_not_offered_a_button() {
     let feed = r#"{"latest":"0.3.0"}"#;
     let offer = newer("0.2.0", feed, Kept::plain(Route::Download), None).unwrap();
@@ -474,24 +473,6 @@ fn an_offer_says_whether_this_copy_can_take_it() {
         newer("0.2.0", feed, Kept::plain(Route::Store), None).is_none(),
         "the manifest makes no offer on the Store's behalf"
     );
-}
-
-#[test]
-#[cfg(target_os = "macos")]
-fn a_copy_still_inside_its_disk_image_knows_it_cannot_replace_itself() {
-    let at = std::path::Path::new("/Volumes/Tisty/Tisty.app/Contents/MacOS/tisty");
-
-    assert!(mounted(Some(at)));
-    assert!(!mounted(Some(std::path::Path::new(APP))));
-    assert!(!mounted(None));
-}
-
-#[test]
-#[cfg(not(target_os = "macos"))]
-fn nothing_is_mounted_anywhere_but_a_mac() {
-    assert!(!mounted(Some(std::path::Path::new(
-        "/Volumes/Tisty/Tisty.app"
-    ))));
 }
 
 fn nowhere(_: &std::path::Path) -> bool {

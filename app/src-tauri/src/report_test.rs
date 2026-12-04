@@ -164,13 +164,6 @@ fn a_machine_is_dated_by_what_it_wrote_not_by_when_the_copy_landed_here() {
 }
 
 #[test]
-fn the_operating_system_says_something_it_could_be_asked_about() {
-    let said = os();
-    assert!(!said.is_empty());
-    assert!(said.chars().any(|c| c.is_alphabetic()), "{said}");
-}
-
-#[test]
 fn an_assistant_is_not_a_machine_anyone_can_be_asked_to_open() {
     let agent = tisty_core::DeviceId("dev_agent".into());
     let told = [wrote("mac0", 0), wrote("dev_agent", 60)];

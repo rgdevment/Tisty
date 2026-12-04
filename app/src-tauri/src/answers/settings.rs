@@ -105,6 +105,7 @@ pub const LICENCES: &str = include_str!("../../../../THIRD-PARTY-LICENSES.md");
 use tauri::Manager;
 use tisty_core::witness::{self, Fact, channel};
 
+use crate::platform::{Current, Shop};
 use crate::{Answer, HERE, Refusal, Session, desktop, held, herald, language, update};
 
 #[derive(serde::Serialize)]
@@ -355,7 +356,7 @@ pub fn about(session: tauri::State<'_, Mutex<Session>>) -> Answer<About> {
             session.config.found_version.as_deref(),
         ),
         kept_by_the_store: update::route().route == update::Route::Store,
-        not_sold: update::route().route == update::Route::Store && !crate::shop::sold(),
+        not_sold: update::route().route == update::Route::Store && !Current.sold(),
         standing,
     })
 }

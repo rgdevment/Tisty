@@ -28,6 +28,7 @@ use leads::{Leads, leads};
 use places::Place;
 
 use crate::command;
+use crate::platform::{Current, Distros};
 
 const NAME: &str = "tisty";
 const WSL: &str = "wsl:";
@@ -198,7 +199,8 @@ pub fn seen_in_running(names: &[String]) -> Vec<Seen> {
     if names.is_empty() || alias_off() {
         return Vec::new();
     }
-    places::running()
+    Current
+        .running()
         .iter()
         .filter(|one| names.contains(one))
         .filter_map(|one| seen_in_distro(one))
@@ -209,7 +211,8 @@ pub fn seen_in_running(names: &[String]) -> Vec<Seen> {
 pub use places::DistroHome;
 
 fn registered(name: &str) -> Option<places::Registered> {
-    places::registered()
+    Current
+        .registered()
         .into_iter()
         .find(|one| one.name == name)
 }
@@ -222,11 +225,11 @@ pub fn distro_id(name: &str) -> Option<String> {
 /// For Agents, which needs no Windows command to reach it: only a home its default user owns.
 pub fn distro_home(name: &str) -> Option<DistroHome> {
     let one = registered(name)?;
-    places::distro_home(&one.name, one.uid).filter(|home| places::owned_by(&one.name, home))
+    places::distro_home(&one.name, one.uid).filter(|home| Current.owned_by(&one.name, home))
 }
 
 pub fn running_distros() -> Vec<String> {
-    places::running()
+    Current.running()
 }
 
 pub fn hooks_place(named: Option<&str>) -> Result<Place, Stuck> {

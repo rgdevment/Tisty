@@ -1,4 +1,3 @@
-use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use tisty_core::Paths;
@@ -6,6 +5,7 @@ use tisty_core::brain::{self, Refreshed, Round};
 use tisty_core::witness::{self, channel};
 
 use crate::herald::Nudge;
+use crate::platform::{CommandReach, Current, Lifecycle};
 
 const EVERY: Duration = Duration::from_secs(30);
 const LISTENS: Duration = Duration::from_secs(1);
@@ -56,9 +56,11 @@ fn kept(paths: &Paths, round: Round, moved: &Nudge) {
 }
 
 fn weigh(paths: &Paths) {
-    crate::desktop::lowered();
+    Current.lowered();
     let mut weighing = brain::Weighing::default();
-    let dictionary = std::env::current_exe().ok().as_deref().map(beside);
+    let dictionary = std::env::current_exe()
+        .ok()
+        .map(|exe| Current.resource(&exe, DICTIONARY));
     loop {
         std::thread::sleep(WEIGHS_EVERY);
         let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -72,18 +74,6 @@ fn weigh(paths: &Paths) {
             );
         }
     }
-}
-
-#[cfg(target_os = "macos")]
-fn beside(exe: &Path) -> PathBuf {
-    let folder = exe.parent().unwrap_or(exe);
-    folder.join("../Resources").join(DICTIONARY)
-}
-
-#[cfg(not(target_os = "macos"))]
-fn beside(exe: &Path) -> PathBuf {
-    let folder = exe.parent().unwrap_or(exe);
-    folder.join(DICTIONARY)
 }
 
 #[cfg(test)]
