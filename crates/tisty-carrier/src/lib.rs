@@ -34,12 +34,11 @@ pub mod folio_pace;
 pub mod folio_reviewed;
 pub mod folio_terms;
 pub mod folio_today;
-#[cfg(not(windows))]
-mod keychain;
 pub mod loopback;
 #[cfg(feature = "net")]
 pub mod net;
 pub mod off;
+mod platform;
 mod remote;
 pub mod said;
 mod sealed;
@@ -60,9 +59,8 @@ pub use cloud::standing::{
 };
 pub use cloud::{Cloud, forgotten_later, knock, only_up_there, pause_for, policy};
 pub use folder::Folder;
-#[cfg(not(windows))]
-pub use keychain::Keychain;
-
+#[allow(unused_imports, reason = "Windows hands out nothing of its own here")]
+pub use platform::exports::*;
 pub use remote::{
     BYTES_A_DAY, Changes, Costs, Expect, Hitch, Limits, Remote, Seen, UNITS_A_DAY, Watch,
     named_well, renamed_by_copy,

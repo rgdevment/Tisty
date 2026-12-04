@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { onMac } from "../macKeys";
+import { platform } from "tisty-platform";
 import { clearOfChrome } from "../WindowChrome";
 
 export default function TitleBar({
@@ -16,7 +16,7 @@ export default function TitleBar({
   return (
     <header
       data-tauri-drag-region
-      className={`flex h-11 shrink-0 items-center gap-2 border-b border-hair bg-panel ${onMac ? "pl-20" : "pl-3.5"} ${clearOfChrome}`}
+      className={`flex h-11 shrink-0 items-center gap-2 border-b border-hair bg-panel ${platform.chrome.buttons === "lights" ? "pl-20" : "pl-3.5"} ${clearOfChrome}`}
     >
       {lead}
       <div data-tauri-drag-region className="mr-1.5 flex min-w-0 flex-1 flex-col leading-tight">

@@ -3,6 +3,7 @@ use std::sync::Mutex;
 use tisty_core::witness::{self, Fact, channel};
 use tisty_core::{Config, Event, Op};
 
+use crate::platform::{CommandReach, Current};
 use crate::{Answer, Session, blamed, held, wiring};
 
 #[derive(serde::Serialize)]
@@ -120,7 +121,7 @@ pub fn agent(session: tauri::State<'_, Mutex<Session>>) -> Answer<Agent> {
     session.reload()?;
     // Read here so a voice turned in the other copy reaches the PATH too, not only a turn in this one.
     let paths = session.paths.clone();
-    std::thread::spawn(move || crate::pathing::keep(paths));
+    std::thread::spawn(move || Current.keep(paths));
     Ok(as_agent(&session))
 }
 

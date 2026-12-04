@@ -1,7 +1,8 @@
 import type { formatButtons, penLit } from "tisty-editor/edit";
+import { platform } from "tisty-platform";
 import { t } from "../locales";
 import { EMBED } from "./embeds";
-import { menuClick, onMac } from "./macKeys";
+import { menuClick } from "./macKeys";
 import { placeOf } from "./pagePlaces";
 import { type WordAt, wordAt, wordIn } from "./pageWordAt";
 import { shotAt } from "./paging";
@@ -43,7 +44,7 @@ const blockOf = (node: Node | null): HTMLElement | null => {
   return element?.closest<HTMLElement>(".page > [data-at]") ?? null;
 };
 
-const askedOnMac = (event: MouseEvent) => onMac && menuClick(event);
+const choosesWord = (event: MouseEvent) => platform.keys.menuChoosesWord && menuClick(event);
 
 const codeOf = (node: Node | null | undefined) => {
   const element = node?.nodeType === 1 ? (node as Element) : (node?.parentElement ?? null);
@@ -158,7 +159,7 @@ export const quickly = (page: Document, reach: () => Quick) => {
     (event) => {
       caretStood = undefined;
       keyed = false;
-      if (!askedOnMac(event)) return;
+      if (!choosesWord(event)) return;
       const selection = page.getSelection();
       const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
       if (!range || range.collapsed) caretStood = range?.cloneRange() ?? null;

@@ -1,4 +1,5 @@
 use std::path::{Component, Path, PathBuf};
+use tisty_platform::{Current, Facts};
 
 use tisty_core::agents::{Told, guarded_folders, told_here};
 
@@ -169,10 +170,14 @@ impl Here {
     }
 
     fn set_apart(&self, folder: &Path) -> bool {
-        let library = |home: &PathBuf| folder.starts_with(home.join("Library"));
+        let systems_own = |home: &PathBuf| {
+            Current::HOME_SET_APART
+                .iter()
+                .any(|one| folder.starts_with(home.join(one)))
+        };
         folder.starts_with(&self.temp)
             || SYSTEM.iter().any(|one| folder.starts_with(one))
-            || (cfg!(target_os = "macos") && self.home.as_ref().is_some_and(library))
+            || self.home.as_ref().is_some_and(systems_own)
             || names(folder).any(|one| one.starts_with('.') || SET_APART.contains(&one.as_str()))
     }
 
@@ -192,7 +197,7 @@ impl Here {
     fn is_home(&self, folder: &Path) -> bool {
         self.home
             .as_deref()
-            .is_some_and(|home| match cfg!(windows) {
+            .is_some_and(|home| match Current::PATHS_FOLD_CASE {
                 true => names(home).eq(names(folder)),
                 false => home == folder,
             })
@@ -226,7 +231,7 @@ fn names(folder: &Path) -> impl Iterator<Item = String> {
 fn keyed(path: &Path) -> Vec<String> {
     path.components()
         .map(|one| one.as_os_str().to_string_lossy())
-        .map(|one| match cfg!(windows) {
+        .map(|one| match Current::PATHS_FOLD_CASE {
             true => one.to_lowercase(),
             false => one.into_owned(),
         })
@@ -293,7 +298,7 @@ fn placed(said: &str, cwd: &str) -> Option<PathBuf> {
 
 // A network path could hold the turn up, and one of another system cannot be told from here.
 fn native(said: &str) -> Option<String> {
-    if !cfg!(windows) {
+    if !Current::BACKSLASH_PATHS {
         return Some(said.to_string());
     }
     let plain = said.replace('\\', "/");

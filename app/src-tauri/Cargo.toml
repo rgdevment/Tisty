@@ -24,7 +24,7 @@ tauri-build = { workspace = true }
 tisty-locales.workspace = true
 
 [target."cfg(windows)".dependencies]
-winreg = "0.56"
+winreg.workspace = true
 windows = { version = "0.62", features = [
   "ApplicationModel",
   "Management_Deployment",
@@ -64,6 +64,7 @@ tisty-sharing.workspace = true
 tisty-help.workspace = true
 tisty-markdown = { workspace = true, features = ["default"] }
 tisty-nl.workspace = true
+tisty-platform.workspace = true
 tauri.workspace = true
 log.workspace = true
 tauri-plugin-opener.workspace = true

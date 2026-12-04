@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use keyring_core::{CredentialStore, Entry, Error};
 
+use crate::platform::system::native_store;
 use crate::{Hitch, Secrets};
 
 const SERVICE: &str = "tisty";
@@ -63,16 +64,6 @@ impl Secrets for Keychain {
             Err(e) => Err(trouble(e)),
         }
     }
-}
-
-#[cfg(target_os = "macos")]
-fn native_store() -> keyring_core::Result<Arc<CredentialStore>> {
-    Ok(apple_native_keyring_store::keychain::Store::new()?)
-}
-
-#[cfg(all(unix, not(target_os = "macos")))]
-fn native_store() -> keyring_core::Result<Arc<CredentialStore>> {
-    Ok(zbus_secret_service_keyring_store::Store::new()?)
 }
 
 fn trouble(e: Error) -> Hitch {

@@ -6,6 +6,7 @@ use tisty_core::Paths;
 use tisty_core::config::{Bound, CloudAt, Sync};
 use tisty_core::witness::{self, Fact, channel};
 
+use crate::platform::{Current, Vault};
 use crate::reaching::Reaching;
 use crate::{Answer, Refusal, Session};
 
@@ -345,10 +346,7 @@ pub(crate) fn unreach_system() -> std::io::Result<bool> {
         }
     }
     // Revoking would cut every other machine off too, so leaving takes only this machine's copy.
-    #[cfg(windows)]
-    if let Some(sealed) = crate::sealed::home() {
-        let _ = std::fs::remove_dir_all(sealed);
-    }
+    Current.emptied();
     reached
 }
 

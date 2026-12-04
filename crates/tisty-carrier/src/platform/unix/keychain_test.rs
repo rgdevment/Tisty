@@ -1,10 +1,12 @@
 use std::any::Any;
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use keyring_core::api::{CredentialApi, CredentialStoreApi};
+use keyring_core::{CredentialStore, Entry, Error};
 
-use super::*;
+use super::{Keychain, SERVICE};
+use crate::{Hitch, Secrets};
 
 type Kept = Arc<Mutex<HashMap<String, Vec<u8>>>>;
 

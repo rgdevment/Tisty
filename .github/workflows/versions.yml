@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "crates/tisty-core/**"
+      - "crates/tisty-platform/**"
       - "crates/tisty-sync/**"
       - "crates/tisty-carrier/**"
       - "crates/tisty-cli/**"
@@ -22,6 +23,7 @@ on:
     branches: [main]
     paths:
       - "crates/tisty-core/**"
+      - "crates/tisty-platform/**"
       - "crates/tisty-sync/**"
       - "crates/tisty-carrier/**"
       - "crates/tisty-cli/**"

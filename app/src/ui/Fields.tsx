@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { begun } from "tisty-editor/read";
+import { platform } from "tisty-platform";
 import { useAttended } from "../attended";
 import { offered, saveToCalendar } from "../calendaring";
 import type { Change, List, Task } from "../core";
@@ -7,7 +8,6 @@ import { cadence, clockOf, whenLabel } from "../format";
 import { t } from "../locales";
 import { placed, QUADRANTS, said } from "../quadrants";
 import { useEdge } from "./edge";
-import { onMac } from "./macKeys";
 import Recall from "./Recall";
 import When from "./When";
 
@@ -236,7 +236,7 @@ function Saving({ task, onError }: { task: string; onError?: (problem: unknown) 
       {asking && (
         <Sheet onClose={() => setAsking(false)}>
           <p className="px-2.5 pt-1.5 pb-1 text-[11.5px] text-faint">{t("calendarWhich")}</p>
-          {offered(onMac)
+          {offered(platform.abilities.appleCalendar)
             .filter((one) => !one.away)
             .map((one) => (
               <Row

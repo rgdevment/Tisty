@@ -2,6 +2,7 @@ use tauri::{Emitter, Manager};
 use tisty_core::herald::{Channel, Due, Happening, Heralds, Told, Trouble};
 use tisty_core::witness::{self, Fact, channel};
 
+use crate::platform::{Current, Notices};
 use crate::surviving::survived;
 
 pub struct Screen {
@@ -9,8 +10,6 @@ pub struct Screen {
     words: Words,
     sounds: bool,
 }
-
-const NOTICE_SOUNDS: bool = cfg!(windows);
 
 #[derive(Clone)]
 pub struct Words {
@@ -182,14 +181,14 @@ fn built(app: &tauri::AppHandle, words: &Words, quiet: &[String]) -> Heralds {
     let screen = Screen {
         app: app.clone(),
         words: words.clone(),
-        sounds: heard && NOTICE_SOUNDS,
+        sounds: heard && Current::SOUNDS,
     };
     if shown {
         heralds = heralds.with(Box::new(screen));
     }
     let chime = Chime {
         app: app.clone(),
-        noticed: shown && NOTICE_SOUNDS,
+        noticed: shown && Current::SOUNDS,
     };
     if heard {
         heralds = heralds.with(Box::new(chime));

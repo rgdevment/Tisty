@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { platform } from "tisty-platform";
 import type { AgentKind } from "../agentDocs";
 import { agentGroups } from "../agentGroups";
 import {
@@ -48,7 +49,7 @@ import Glyph from "./Glyph";
 import HomeSkills, { isHome, outsideSkills, rowTone } from "./HomeSkills";
 import { painted } from "./Hue";
 import { BringMemory, memoryWaits, useMemoryWaiting } from "./MemoryWaiting";
-import { letterOf, modKey, onMac, shortcut } from "./macKeys";
+import { letterOf, modKey, shortcut } from "./macKeys";
 import Grip from "./TreeGrip";
 import TreeSection, { type Sections, sectionKey } from "./TreeSection";
 import TraceRow, { type Shelf, shelvesOf } from "./TreeTrace";
@@ -523,7 +524,7 @@ export default function Tree({
       }
       return;
     }
-    const deleting = e.key === "Delete" || (onMac && e.metaKey && e.key === "Backspace");
+    const deleting = platform.keys.deletes(e);
     if (deleting && row.id !== "unfiled") {
       e.preventDefault();
       // As its menu: an archived folder comes back before it can go.
