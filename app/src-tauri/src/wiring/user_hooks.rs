@@ -130,7 +130,7 @@ pub fn with(kind: Kind, text: &str, place: &Place, hook: &Hook) -> Option<String
     if already(kind, text, &marked, at.event, &entry) {
         return Some(text.to_string());
     }
-    let mut now = hooks::taken_out_of(kind, text, &marked, |run| run.all_read)?;
+    let mut now = hooks::taken_out_of(kind, text, &marked, |run| run.all_read, &[])?;
     if now.trim().is_empty() {
         now = hooks::blank(kind);
     }
@@ -156,10 +156,16 @@ fn already(kind: Kind, text: &str, marked: &Marked, event: &str, entry: &Value) 
     ours.len() == 1 && listed.contains(entry)
 }
 
+#[cfg(test)]
 pub fn without(kind: Kind, text: &str, name: &str) -> Option<String> {
+    taken_away(kind, text, name, None)
+}
+
+fn taken_away(kind: Kind, text: &str, name: &str, before: Option<&str>) -> Option<String> {
     let (mark, root) = (mark(name), root(kind, name));
     let marked = marked(kind, &mark, root.as_deref());
-    hooks::taken_out_of(kind, text, &marked, |run| run.all_read)
+    let kept = hooks::listed_before(kind, root.as_deref(), before);
+    hooks::taken_out_of(kind, text, &marked, |run| run.all_read, &kept)
 }
 
 fn entry(kind: Kind, place: &Place, hook: &Hook, matcher: Option<&str>) -> Value {
@@ -348,12 +354,23 @@ pub fn unregister(place: &Place, name: &str, asked: &[String]) -> Result<(), Stu
         if was.is_empty() {
             continue;
         }
-        let now = without(*kind, &was, name)
+        let before = files::before(&at);
+        let now = taken_away(*kind, &was, name, before.as_deref())
             .ok_or_else(|| Stuck::HooksPuzzling(at.display().to_string()))?;
-        match now != was && hooks::alone(*kind) && hooks::emptied(&now) {
-            true => writes.remove(&at, &was)?,
-            false => writes.change(&at, &was, &now, place.moved_aside(&at))?,
+        if now == was {
+            continue;
         }
+        let gone = hooks::alone(*kind) && hooks::emptied(&now);
+        let now = hooks::pruned(*kind, now, before.as_deref())
+            .ok_or_else(|| Stuck::HooksPuzzling(at.display().to_string()))?;
+        let out = super::Out {
+            was: &was,
+            now,
+            before,
+            lined: false,
+            gone,
+        };
+        super::taken_away(place, &at, out, &mut writes)?;
     }
     Ok(())
 }

@@ -66,7 +66,9 @@ impl Writes {
 
     pub fn remove(&mut self, at: &Path, was: &str) -> Result<(), Stuck> {
         unmoved(at, was)?;
-        self.keep(at, was)?;
+        if !was.is_empty() {
+            self.keep(at, was)?;
+        }
         unmoved(at, was)?;
         match std::fs::remove_file(at) {
             Err(why) if why.kind() != ErrorKind::NotFound => Err(sour(why)),
@@ -74,19 +76,45 @@ impl Writes {
         }
     }
 
+    // The first copy is written once, empty for a file that was not there, so taking Tisty out can tell what it added.
     fn keep(&mut self, at: &Path, was: &str) -> Result<(), Stuck> {
-        if was.is_empty() || !self.kept.insert(at.to_path_buf()) {
+        if !self.kept.insert(at.to_path_buf()) {
             return Ok(());
         }
-        let Some(named) = at.file_name().map(|it| it.to_string_lossy().into_owned()) else {
+        let Some(first) = copy(at, BEFORE) else {
             return Ok(());
         };
         let dress = permissions(at);
-        let first = at.with_file_name(format!("{named}.{BEFORE}"));
-        if !first.exists() {
+        if !there(&first) {
+            if let Some(folder) = at.parent() {
+                std::fs::create_dir_all(folder).map_err(sour)?;
+            }
             copied(&first, was, dress.clone())?;
         }
-        copied(&at.with_file_name(format!("{named}.{LAST}")), was, dress)
+        match (was.is_empty(), copy(at, LAST)) {
+            (false, Some(last)) => copied(&last, was, dress),
+            _ => Ok(()),
+        }
+    }
+}
+
+fn copy(at: &Path, end: &str) -> Option<PathBuf> {
+    let named = at.file_name()?.to_string_lossy().into_owned();
+    Some(at.with_file_name(format!("{named}.{end}")))
+}
+
+pub fn before(at: &Path) -> Option<String> {
+    match read(&copy(at, BEFORE)?) {
+        Read::Text(text) => Some(text),
+        Read::Missing | Read::Unread => None,
+    }
+}
+
+pub fn forget(at: &Path) {
+    for end in [BEFORE, LAST] {
+        if let Some(it) = copy(at, end) {
+            let _ = std::fs::remove_file(it);
+        }
     }
 }
 

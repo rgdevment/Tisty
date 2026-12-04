@@ -37,7 +37,13 @@ fn a_settings_file_that_is_not_there_yet_is_written() {
     let (seen, at) = wired_here("claude-code", tmp.path(), "/opt/tisty");
 
     assert!(seen.wired && !seen.astray);
-    assert!(!at.with_file_name(".claude.json.before-tisty").exists());
+    let first = at.with_file_name(".claude.json.before-tisty");
+    assert_eq!(
+        std::fs::read_to_string(first).unwrap(),
+        "",
+        "it was not there"
+    );
+    assert!(!at.with_file_name(".claude.json.before-tisty-last").exists());
     let read: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(at).unwrap()).unwrap();
     assert_eq!(read["mcpServers"]["tisty"]["type"], "stdio");
@@ -194,7 +200,7 @@ fn deepseek_harness_gets_tistys_row_in_its_patch_layer() {
         &at,
     )
     .unwrap();
-    assert_eq!(std::fs::read_to_string(&at).unwrap(), "[]\n");
+    assert!(!at.exists(), "it was not there before Tisty");
 }
 
 #[test]
@@ -710,7 +716,7 @@ fn what_was_there_before_the_whole_operation_is_the_last_copy() {
 }
 
 #[test]
-fn copilots_own_file_keeps_what_is_not_tistys_and_leaves_a_copy() {
+fn copilots_own_file_keeps_what_is_not_tistys_and_its_copies_go_with_tisty() {
     let tmp = tempfile::tempdir().unwrap();
     let at = tmp.path().join(".copilot").join("hooks").join("tisty.json");
     std::fs::create_dir_all(at.parent().unwrap()).unwrap();
@@ -721,23 +727,23 @@ fn copilots_own_file_keeps_what_is_not_tistys_and_leaves_a_copy() {
 
     assert!(read_of(&at).contains("mine.exe"));
     assert_eq!(read_of(&beside(&at, "before-tisty-last")), was);
-    let hooked = read_of(&at);
     unhook_at(&client("copilot"), &place(tmp.path(), "/opt/tisty")).unwrap();
     assert!(read_of(&at).contains("mine.exe"));
-    assert_eq!(read_of(&beside(&at, "before-tisty-last")), hooked);
+    assert!(!beside(&at, "before-tisty").exists());
+    assert!(!beside(&at, "before-tisty-last").exists());
 }
 
 #[test]
-fn copilots_own_file_goes_when_only_tistys_hooks_were_in_it_and_leaves_a_copy() {
+fn copilots_own_file_goes_when_only_tistys_hooks_were_in_it_and_leaves_no_copy() {
     let tmp = tempfile::tempdir().unwrap();
     hooked_here("copilot", tmp.path(), "/opt/tisty");
     let at = tmp.path().join(".copilot").join("hooks").join("tisty.json");
-    let was = read_of(&at);
 
     unhook_at(&client("copilot"), &place(tmp.path(), "/opt/tisty")).unwrap();
 
     assert!(!at.exists());
-    assert_eq!(read_of(&beside(&at, "before-tisty-last")), was);
+    assert!(!beside(&at, "before-tisty").exists());
+    assert!(!beside(&at, "before-tisty-last").exists());
 }
 
 #[test]

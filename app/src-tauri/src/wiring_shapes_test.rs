@@ -60,6 +60,10 @@ impl Room {
         std::fs::read_to_string(self.home.path().join(rel)).unwrap()
     }
 
+    fn bytes(&self, rel: &str) -> Option<Vec<u8>> {
+        std::fs::read(self.home.path().join(rel)).ok()
+    }
+
     fn here(&self) -> Place {
         place(self.home.path(), NEW)
     }
@@ -326,11 +330,14 @@ fn what_could_be_written_before_still_can() {
         room.unwire("claude-code").unwrap();
         let seen = room.row("claude-code");
         assert!(!seen.wired && !seen.hooks.unwrap().on, "{named}");
-        for word in ["\"a\"", "mine", "history", "\"id\""] {
+        let was = (!text.trim().is_empty()).then(|| text.as_bytes().to_vec());
+        for rel in [CLAUDE, SETTINGS] {
+            assert_eq!(room.bytes(rel), was, "{named}: {rel}");
+            assert_eq!(room.bytes(&format!("{rel}.before-tisty")), None, "{named}");
             assert_eq!(
-                text.contains(word),
-                room.read(CLAUDE).contains(word) && room.read(SETTINGS).contains(word),
-                "{named}: {word}"
+                room.bytes(&format!("{rel}.before-tisty-last")),
+                None,
+                "{named}"
             );
         }
     }
@@ -474,11 +481,19 @@ fn connection_and_hooks_in_one_file_are_taken_out_in_one_write() {
     hook_at(&client("gemini-cli"), &room.here()).unwrap();
     let was = room.read(".gemini/settings.json");
 
+    assert!(was.contains("mcpServers") && was.contains("hooks"), "{was}");
+
     room.unwire("gemini-cli").unwrap();
 
-    let now = room.read(".gemini/settings.json");
-    assert!(!now.contains("tisty") && now.contains("dark"), "{now}");
-    assert_eq!(room.read(".gemini/settings.json.before-tisty-last"), was);
+    assert_eq!(
+        room.read(".gemini/settings.json"),
+        "{
+  \"theme\": \"dark\"
+}
+"
+    );
+    assert_eq!(room.bytes(".gemini/settings.json.before-tisty"), None);
+    assert_eq!(room.bytes(".gemini/settings.json.before-tisty-last"), None);
 }
 
 #[test]

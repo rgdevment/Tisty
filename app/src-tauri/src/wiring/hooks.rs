@@ -10,6 +10,7 @@ use super::hook_clients::Wired;
 use super::json;
 use super::leads::{Leads, leads};
 use super::places::{Os, Place};
+use super::restoring;
 use super::running::{self, New, Program, Run, Spoken};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
@@ -189,14 +190,67 @@ pub fn without(kind: Kind, text: &str) -> Option<String> {
     taken_out(kind, text, |run| run.all_read)
 }
 
-pub fn without_those(kind: Kind, text: &str, place: &Place, said: &[String]) -> Option<String> {
-    taken_out(kind, text, |run| {
-        run.all_read && run.programs.iter().all(|one| named(one, place, said))
+pub fn without_those(
+    kind: Kind,
+    text: &str,
+    place: &Place,
+    said: &[String],
+    before: Option<&str>,
+) -> Option<String> {
+    let kept = listed_before(kind, kind.root(), before);
+    own(kind, |marked| {
+        taken_out_of(
+            kind,
+            text,
+            marked,
+            |run| run.all_read && run.programs.iter().all(|one| named(one, place, said)),
+            &kept,
+        )
     })
 }
 
 fn taken_out(kind: Kind, text: &str, which: impl Fn(&Run) -> bool) -> Option<String> {
-    own(kind, |marked| taken_out_of(kind, text, marked, which))
+    own(kind, |marked| taken_out_of(kind, text, marked, which, &[]))
+}
+
+/// Taking the hooks away for good, so what Tisty added around them goes too and what was there before stays.
+pub fn taken_away(kind: Kind, text: &str, before: Option<&str>) -> Option<String> {
+    let kept = listed_before(kind, kind.root(), before);
+    let now = own(kind, |marked| {
+        taken_out_of(kind, text, marked, |run| run.all_read, &kept)
+    })?;
+    pruned(kind, now, before)
+}
+
+// None when taking the bare root away would touch anything else, so nothing is written and no copy is dropped.
+pub fn pruned(kind: Kind, text: String, before: Option<&str>) -> Option<String> {
+    let Some(HOOKS) = kind.root() else {
+        return Some(text);
+    };
+    let now = restoring::pruned(text.clone(), HOOKS, before);
+    let sound = now == text || own(kind, |marked| sound_of(kind, &text, &now, marked));
+    sound.then_some(now)
+}
+
+pub(super) fn listed_before(
+    kind: Kind,
+    root: Option<&str>,
+    before: Option<&str>,
+) -> Vec<&'static str> {
+    let Some(before) = before else {
+        return Vec::new();
+    };
+    kind.events()
+        .iter()
+        .copied()
+        .filter(|event| running::list(before, root, event).is_some())
+        .collect()
+}
+
+pub fn left_in(kind: Kind, text: &str) -> bool {
+    !runs(kind, text).is_empty()
+        || apart(kind, text)
+        || !super::user_hooks::programs(kind, text).is_empty()
 }
 
 pub(super) fn taken_out_of(
@@ -204,20 +258,24 @@ pub(super) fn taken_out_of(
     text: &str,
     marked: &Marked,
     which: impl Fn(&Run) -> bool,
+    kept: &[&str],
 ) -> Option<String> {
     let mut now = text.to_string();
     while let Some(run) = runs_of(kind, &now, marked)
         .into_iter()
         .find(|run| which(run))
     {
-        now = running::taken_out(&now, &run)?;
+        now = match run.only_in_list() && kept.contains(&run.event) {
+            true => running::emptied_of(&now, &run)?,
+            false => running::taken_out(&now, &run)?,
+        };
     }
     match marked.root {
         Some(root) if root != HOOKS && emptied_root(&now, root) => {
             now = json::unset_top(&now, root)?;
         }
         Some(_) => {}
-        None => now = factory::emptied_lists_gone(text, now, marked.events)?,
+        None => now = factory::emptied_lists_gone(text, now, marked.events, kept)?,
     }
     sound_of(kind, text, &now, marked).then_some(now)
 }

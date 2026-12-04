@@ -473,6 +473,7 @@ fn fixing_changes_the_program_alone_and_never_a_wrapper_nor_one_not_named() {
         was,
         &here,
         &["C:\\NoSuch\\tisty.exe".to_string()],
+        None,
     )
     .unwrap();
     assert!(
@@ -505,7 +506,7 @@ fn a_hook_with_one_way_of_running_it_wrapped_by_the_person_is_never_taken_out() 
     let was = r#"{ "version": 1, "hooks": { "sessionStart": [ { "bash": "/old/tisty hook copilot start", "powershell": "quiet.exe tisty.exe hook copilot start" } ] } }"#;
 
     let named = ["/old/tisty".to_string()];
-    let out = without_those(Kind::Copilot, was, &here, &named).unwrap();
+    let out = without_those(Kind::Copilot, was, &here, &named, None).unwrap();
 
     assert_eq!(out, was);
     let fixed = repointed(Kind::Copilot, was, &here, &named).unwrap();
@@ -1136,7 +1137,10 @@ fn a_command_windows_of_the_persons_is_never_taken_out_nor_rewritten() {
     let was = r#"{ "hooks": { "SessionStart": [ { "hooks": [ { "type": "command", "command": "'/old/tisty' hook codex start", "commandWindows": "quiet.exe tisty.exe hook codex start" } ] } ] } }"#;
     let named = ["/old/tisty".to_string()];
 
-    assert_eq!(without_those(Kind::Codex, was, &here, &named).unwrap(), was);
+    assert_eq!(
+        without_those(Kind::Codex, was, &here, &named, None).unwrap(),
+        was
+    );
     assert_eq!(without(Kind::Codex, was).unwrap(), was);
     let fixed = repointed(Kind::Codex, was, &here, &named).unwrap();
     assert_eq!(fixed, was.replace("/old/tisty", "/opt/tisty"));

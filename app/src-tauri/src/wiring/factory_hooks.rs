@@ -86,12 +86,17 @@ fn foreign(kind: Kind, group: &Value) -> bool {
         .any(|run| !ours(run, &mark) && !ours(run, ANY_HOOK))
 }
 
-pub(super) fn emptied_lists_gone(was: &str, now: String, events: &[&str]) -> Option<String> {
+pub(super) fn emptied_lists_gone(
+    was: &str,
+    now: String,
+    events: &[&str],
+    kept: &[&str],
+) -> Option<String> {
     let listed = |text: &str, event: &str| {
         json::value(text).and_then(|doc| doc.get(event)?.as_array().map(Vec::len))
     };
     let mut now = now;
-    for event in events {
+    for event in events.iter().filter(|event| !kept.contains(event)) {
         let held = listed(was, event).is_some_and(|len| len > 0);
         if held && listed(&now, event) == Some(0) {
             now = json::unset_top(&now, event)?;

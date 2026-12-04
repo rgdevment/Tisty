@@ -307,10 +307,18 @@ pub fn repointed(
 }
 
 impl Run {
+    pub fn only_in_list(&self) -> bool {
+        self.only_in_list
+    }
+
     pub fn standing<'a>(&self, text: &'a str) -> Option<&'a str> {
         let alone = list(text, self.root.as_deref(), self.event) == Some(self.list);
         alone.then(|| text.get(self.span.0..self.span.1)).flatten()
     }
+}
+
+pub fn emptied_of(text: &str, run: &Run) -> Option<String> {
+    json::cut(text, run.list, run.span)
 }
 
 pub fn taken_out(text: &str, run: &Run) -> Option<String> {

@@ -224,6 +224,51 @@ fn plain(text: &str) -> String {
     out
 }
 
+/// The text without the blanks between its tokens; comments are tokens, so one the person wrote still counts.
+pub fn tokens(text: &str) -> Vec<u8> {
+    let raw = text.as_bytes();
+    let mut out = Vec::with_capacity(raw.len());
+    let mut i = 0;
+    while i < raw.len() {
+        let to = match raw[i] {
+            b'"' => quoted(raw, i).unwrap_or(raw.len()),
+            b'/' if past_comment(raw, i) > i => {
+                let to = comment_end(raw, i);
+                out.extend_from_slice(&raw[i..to]);
+                out.push(b'\n');
+                i = to;
+                continue;
+            }
+            c if c.is_ascii_whitespace() => {
+                i += 1;
+                continue;
+            }
+            _ => i + 1,
+        };
+        out.extend_from_slice(&raw[i..to]);
+        i = to;
+    }
+    out
+}
+
+fn comment_end(raw: &[u8], i: usize) -> usize {
+    let mut to = i + 2;
+    match raw[i + 1] {
+        b'/' => {
+            while to < raw.len() && raw[to] != b'\n' {
+                to += 1;
+            }
+            to
+        }
+        _ => {
+            while to < raw.len() && !raw[to..].starts_with(b"*/") {
+                to += 1;
+            }
+            (to + 2).min(raw.len())
+        }
+    }
+}
+
 pub fn commented(text: &str) -> bool {
     let raw = text.as_bytes();
     let mut i = 0;

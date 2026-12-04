@@ -91,8 +91,8 @@ fn opencode_is_the_plugin_and_every_other_hooked_client_is_json() {
 fn the_plugin_is_taken_out_whole_and_is_gone_only_when_it_was_something_and_now_is_nothing() {
     let was = plugin::written(NEW);
 
-    assert_eq!(Hooked::Plugin.without(&was), Some(String::new()));
-    assert_eq!(Hooked::Plugin.without(""), Some(String::new()));
+    assert_eq!(Hooked::Plugin.taken_away(&was, None), Some(String::new()));
+    assert_eq!(Hooked::Plugin.taken_away("", None), Some(String::new()));
     assert!(Hooked::Plugin.gone_when(&was, ""));
     assert!(!Hooked::Plugin.gone_when("", ""));
     assert!(!Hooked::Plugin.gone_when(&was, &was));
@@ -119,7 +119,7 @@ fn the_plugin_answers_each_question_about_its_file_the_way_its_module_does() {
         Some(plugin::written(NEW))
     );
     assert_eq!(
-        Hooked::Plugin.without_those(&ours, &place, &[OLD.to_string()]),
+        Hooked::Plugin.without_those(&ours, &place, &[OLD.to_string()], None),
         None
     );
     assert_eq!(
@@ -194,8 +194,10 @@ fn unwiring_opencode_removes_its_mcp_server_and_its_plugin() {
 
     assert!(!tisty_js(tmp.path()).exists());
     assert_eq!(text(&other), FOREIGN);
-    let after = text(&at);
-    assert!(!after.contains("\"tisty\""), "{after}");
+    assert!(!at.exists(), "the file Tisty made goes with it");
+    for end in ["before-tisty", "before-tisty-last"] {
+        assert!(!folder(tmp.path()).join(format!("tisty.js.{end}")).exists());
+    }
 }
 
 #[test]

@@ -94,6 +94,7 @@ tokio = { version = "1", default-features = false, features = ["rt-multi-thread"
 
 [dev-dependencies]
 tempfile.workspace = true
+proptest.workspace = true
 
 [target."cfg(windows)".dev-dependencies]
 windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_System_Threading"] }

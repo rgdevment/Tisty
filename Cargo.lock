@@ -5942,6 +5942,7 @@ dependencies = [
  "objc2-foundation",
  "objc2-user-notifications",
  "percent-encoding",
+ "proptest",
  "reqwest",
  "semver",
  "serde",
