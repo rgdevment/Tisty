@@ -89,7 +89,11 @@ pub fn within(
         }
         (Some(_), _) => return None,
         (None, Some(theirs)) => entries.insert(theirs, dir),
-        (None, None) => entries.push(dir),
+        // A PATH spelled with a trailing `;` keeps it last, so adding never leaves an empty entry mid-list.
+        (None, None) => match entries.last() {
+            Some(&"") => entries.insert(entries.len() - 1, dir),
+            _ => entries.push(dir),
+        },
     }
     Some(entries.join(&SEPARATOR.to_string()))
 }
