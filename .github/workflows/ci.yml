@@ -426,7 +426,7 @@ jobs:
           $env:WEBVIEW2_USER_DATA_FOLDER = "$home_\webview"
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
           New-Item -ItemType Directory -Force -Path $home_ | Out-Null
-          $p = Start-Process -FilePath "$PWD	arget\debug	isty-gui.exe" -PassThru -RedirectStandardOutput "$home_\out.txt" -RedirectStandardError "$home_\err.txt"
+          $p = Start-Process -FilePath "$PWD/target/debug/tisty-gui.exe" -PassThru -RedirectStandardOutput "$home_\out.txt" -RedirectStandardError "$home_\err.txt"
           Start-Sleep -Seconds 20
           "exited: $($p.HasExited) code: $(if ($p.HasExited) { $p.ExitCode })"
           try { (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:9222/json/version).Content } catch { "no devtools port: $_" }
