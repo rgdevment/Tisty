@@ -51,11 +51,7 @@ impl Place {
     }
 
     pub fn here(command: String) -> Option<Self> {
-        let os = match () {
-            _ if cfg!(windows) => Os::Windows,
-            _ if cfg!(target_os = "macos") => Os::Macos,
-            _ => Os::Linux,
-        };
+        let os = <Current as Distros>::OS;
         let home = var(<Current as Facts>::HOME_VAR)?;
         let config = var("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"));
         let dsh = dsh_home(&home);

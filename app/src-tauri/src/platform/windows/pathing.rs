@@ -1,5 +1,3 @@
-#![cfg_attr(not(windows), allow(dead_code))]
-
 //! Plugins start the MCP server as `tisty`; this keeps the installer's copy on the PATH while assistants have a voice.
 
 use semver::Version;

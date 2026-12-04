@@ -12,7 +12,7 @@ fn unwritten(why: &std::io::Error) {
     );
 }
 
-pub const CLI: &str = if cfg!(windows) { "tisty.exe" } else { "tisty" };
+pub const CLI: &str = <Current as CommandReach>::CLI;
 
 pub fn beside() -> Option<PathBuf> {
     with_cli(std::env::current_exe().ok()?.as_path())

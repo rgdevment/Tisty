@@ -4,6 +4,8 @@ use crate::command::CLI;
 use crate::platform::{CommandReach, Current};
 
 impl CommandReach for Current {
+    const CLI: &'static str = "tisty";
+
     fn keep(&self, _paths: tisty_core::Paths) {}
 
     fn out_of_reach(&self) -> std::io::Result<bool> {

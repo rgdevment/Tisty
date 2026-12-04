@@ -4,13 +4,15 @@ use std::sync::Mutex;
 use semver::Version;
 use tisty_core::witness::{self, Fact, channel};
 
-use crate::command::CLI;
-use crate::pathing::{
+use super::pathing::{
     Due, HERE, SEPARATOR, alike, developer, due, expanded, first_older, within, without,
 };
+use crate::command::CLI;
 use crate::platform::{CommandReach, Current};
 
 impl CommandReach for Current {
+    const CLI: &'static str = "tisty.exe";
+
     fn keep(&self, paths: tisty_core::Paths) {
         keep(&paths);
     }
@@ -80,10 +82,10 @@ fn out_of_reach() -> std::io::Result<bool> {
         return Ok(false);
     };
     let path = user_path().unwrap_or_default();
-    match crate::pathing::without(
+    match super::pathing::without(
         &path,
         &folder.display().to_string(),
-        &crate::pathing::expanded,
+        &super::pathing::expanded,
     ) {
         Some(next) => {
             set_user_path(&next)?;

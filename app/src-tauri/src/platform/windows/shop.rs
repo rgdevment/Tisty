@@ -320,7 +320,7 @@ fn taken(
     asking
         .SetProgress(&AsyncOperationProgressHandler::new(
             move |_, far: Ref<'_, StorePackageUpdateStatus>| {
-                let (stage, how) = crate::shop::step(far.ok()?.PackageDownloadProgress);
+                let (stage, how) = step(far.ok()?.PackageDownloadProgress);
                 let mut told = told.lock().unwrap_or_else(|e| e.into_inner());
                 told(stage, how);
                 Ok(())
@@ -369,6 +369,16 @@ fn numbered(version: &PackageVersion) -> String {
 
 fn sour(why: windows::core::Error) -> Trouble {
     Trouble::Failed(why.message())
+}
+
+/// The Store counts the download as the first four fifths of the errand, so it is stretched back to a bar of its own.
+const DOWNLOADED: f64 = 0.8;
+
+fn step(far: f64) -> (&'static str, u64) {
+    if far >= DOWNLOADED {
+        return ("installing", 100);
+    }
+    ("getting", (far.max(0.0) / DOWNLOADED * 100.0) as u64)
 }
 
 #[cfg(test)]

@@ -1,5 +1,5 @@
-# How many lines of each Rust file ask which system it runs on. A count only comes down.
-# Tests: they may keep their count once every capability is behind platform::Current.
+# How many lines of each Rust test ask which system it runs on. A count only comes down.
+# Only tests are kept here: code asks only through platform::Current, and only the dispatch in platform/ asks with cfg.
 1 app/src-tauri/src/answers/agents_drop_test.rs
 2 app/src-tauri/src/answers/agents_readers_test.rs
 3 app/src-tauri/src/answers/calendar_test.rs
@@ -50,11 +50,3 @@
 1 crates/tisty-core/tests/guarding.rs
 12 crates/tisty-sync/src/lib_test.rs
 2 crates/tisty-sync/src/papers_test.rs
-# Code: each comes down to nothing as its capability moves behind platform::Current.
-1 app/src-tauri/src/command.rs
-1 app/src-tauri/src/pathing.rs
-3 app/src-tauri/src/platform/mod.rs
-1 app/src-tauri/src/shop.rs
-2 app/src-tauri/src/wiring/places.rs
-4 crates/tisty-carrier/src/platform/mod.rs
-4 crates/tisty-platform/src/lib.rs
