@@ -64,6 +64,7 @@ export default function Parts({ task, whole, onAdd, beside, onOpen, onComplete, 
               <span className="h-[15px] w-[15px] shrink-0 rounded-full border-[1.5px] border-dashed border-line" />
               <input
                 value={adding}
+                data-testid="part-add"
                 placeholder={t("addPart")}
                 aria-label={t("addPart")}
                 onChange={(e) => setAdding(e.target.value)}
@@ -94,6 +95,7 @@ function Row({
       {open ? (
         <button
           type="button"
+          data-testid="part-done"
           aria-label={fill("completeIt", part.title)}
           title={fill("completeIt", part.title)}
           onClick={() => onComplete(part.id, part.title)}

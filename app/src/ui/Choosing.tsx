@@ -25,15 +25,17 @@ function Option({
   why,
   busy,
   onPick,
+  testid,
 }: {
   mark: string;
   said: string;
   why: string;
   busy: boolean;
   onPick: () => void;
+  testid?: string;
 }) {
   return (
-    <button type="button" disabled={busy} onClick={onPick} className={row}>
+    <button type="button" data-testid={testid} disabled={busy} onClick={onPick} className={row}>
       <span className="grid size-6 flex-none place-items-center rounded-md border border-line text-[11.5px] text-soft">
         {mark}
       </span>
@@ -110,6 +112,7 @@ export default function Choosing({
     <div className="flex flex-col gap-2">
       <Option
         mark="▣"
+        testid="welcome-alone"
         said={t("welcomeAlone")}
         why={t("welcomeAloneWhy")}
         busy={stuck}

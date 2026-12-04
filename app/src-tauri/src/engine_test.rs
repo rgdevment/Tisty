@@ -36,7 +36,7 @@ fn every_window_the_config_opens_starts_its_engine_cut_off() {
     for window in &config.app.windows {
         assert_eq!(
             window.additional_browser_args,
-            Some(ENGINE_ARGS.to_string()),
+            Some(args()),
             "{} would start its engine differently and WebView2 would refuse it",
             window.label
         );

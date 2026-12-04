@@ -124,6 +124,7 @@ export default function CaptureField({
           icon="＋"
           value={text}
           hint={invite}
+          testid="capture"
           marks={last?.of === text ? marks(text, last.seen, edits) : []}
           onChange={(typed) => {
             rewritten(typed);

@@ -585,6 +585,7 @@ function Settled({
                   <button
                     type="button"
                     onClick={() => onComplete()}
+                    data-testid="task-done"
                     title={owing ? t("closeLettingGoWhy") : undefined}
                     className={`${seat} font-medium text-accent`}
                   >

@@ -1,9 +1,19 @@
 // WebView2 refuses a window that starts differently from those open, dev builds share the installed app's folder, and nothing shown comes from an address: so one set of arguments, with only the dev port named.
 const ENGINE_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --webrtc-ip-handling-policy=disable_non_proxied_udp --host-resolver-rules=\"MAP localhost:1420 localhost:1420, MAP * ~NOTFOUND\"";
 
+// WebView2 lets the named arguments win over WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, which is how msedgedriver asks for its debugging port.
+// Only a debug build, the one the end-to-end tests drive, takes them in, and every window takes the same so none is refused.
+fn args() -> String {
+    #[cfg(debug_assertions)]
+    if let Ok(extra) = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS") {
+        return format!("{ENGINE_ARGS} {extra}");
+    }
+    ENGINE_ARGS.to_string()
+}
+
 pub fn cut_off(config: &mut tauri::Config) {
     for window in &mut config.app.windows {
-        window.additional_browser_args = Some(ENGINE_ARGS.to_string());
+        window.additional_browser_args = Some(args());
     }
 }
 
@@ -12,7 +22,7 @@ pub fn window<'a, M: tauri::Manager<tauri::Wry>>(
     label: impl Into<String>,
     page: tauri::WebviewUrl,
 ) -> tauri::WebviewWindowBuilder<'a, tauri::Wry, M> {
-    tauri::WebviewWindowBuilder::new(manager, label, page).additional_browser_args(ENGINE_ARGS)
+    tauri::WebviewWindowBuilder::new(manager, label, page).additional_browser_args(&args())
 }
 
 #[cfg(test)]

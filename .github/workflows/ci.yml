@@ -183,7 +183,7 @@ jobs:
   tests:
     name: tests
     if: always()
-    needs: [changes, test, crates-on-linux, installer]
+    needs: [changes, test, crates-on-linux, installer, desktop]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -195,6 +195,7 @@ jobs:
           RESULT: ${{ needs.test.result }}
           ON_LINUX: ${{ needs.crates-on-linux.result }}
           INSTALLER: ${{ needs.installer.result }}
+          DESKTOP: ${{ needs.desktop.result }}
         run: |
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
           for ended in "$RESULT" "$ON_LINUX"; do
@@ -203,6 +204,8 @@ jobs:
           done
           [ "$INSTALLER" = "success" ] || { [ "$RUST" = "false" ] && [ "$WINDOW" = "false" ] && [ "$INSTALLER" = "skipped" ]; } \
             || { echo "::error::the installer ended as $INSTALLER"; exit 1; }
+          [ "$DESKTOP" = "success" ] || { [ "$WINDOW" = "false" ] && [ "$DESKTOP" = "skipped" ]; } \
+            || { echo "::error::the desktop window ended as $DESKTOP"; exit 1; }
 
   lint:
     name: fmt
@@ -364,6 +367,80 @@ jobs:
           $setup = Get-ChildItem -Path target/release/bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
           if (-not $setup) { throw 'the bundler left no installer' }
           ./scripts/installer-smoke.ps1 -Setup $setup.FullName
+
+  # The debug build opened by tauri-driver and driven through WebDriver, on a store that is thrown away.
+  desktop:
+    name: the desktop window works when driven like a person
+    needs: changes
+    if: needs.changes.outputs.window == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: desktop
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: driver
+        with:
+          path: ~/.cargo/bin/tauri-driver.exe
+          key: tauri-driver-2.2.0-windows
+      - if: steps.driver.outputs.cache-hit != 'true'
+        run: cargo install tauri-driver --locked --version 2.2.0
+      - name: The CLI rides along
+        shell: bash
+        run: |
+          target=$(rustc -vV | sed -n 's/^host: //p')
+          cargo build -p tisty-cli --bin tisty
+          mkdir -p app/src-tauri/binaries
+          cp target/debug/tisty.exe "app/src-tauri/binaries/tisty-$target.exe"
+      - name: Build the debug window
+        working-directory: app
+        run: npx tauri build --debug --no-bundle
+      - name: Drive it
+        working-directory: app
+        timeout-minutes: 15
+        env:
+          E2E_OUT: ${{ runner.temp }}/e2e-out
+        run: npm run e2e
+      - name: Open the window by itself to see why it did not start
+        if: failure()
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $home_ = Join-Path $env:RUNNER_TEMP 'probe'
+          $env:TISTY_PROFILE = 'e2e'
+          $env:TISTY_DATA = "$home_\data"
+          $env:TISTY_CONFIG = "$home_\config"
+          $env:TISTY_CACHE = "$home_\cache"
+          $env:WEBVIEW2_USER_DATA_FOLDER = "$home_\webview"
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          New-Item -ItemType Directory -Force -Path $home_ | Out-Null
+          $p = Start-Process -FilePath "$PWD/target/debug/tisty-gui.exe" -PassThru -RedirectStandardOutput "$home_\out.txt" -RedirectStandardError "$home_\err.txt"
+          Start-Sleep -Seconds 20
+          "exited: $($p.HasExited) code: $(if ($p.HasExited) { $p.ExitCode })"
+          try { (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:9222/json/version).Content } catch { "no devtools port: $_" }
+          Get-Content "$home_\out.txt", "$home_\err.txt" -ErrorAction SilentlyContinue | Select-Object -Last 40
+          Get-ChildItem -Recurse "$home_\config" -Filter tisty.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName | Select-Object -Last 40 }
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error', '.NET Runtime', 'Windows Error Reporting' } -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+      - name: What the window and the driver said
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-e2e
+          path: ${{ runner.temp }}/e2e-out
+          if-no-files-found: ignore
 
   guide:
     name: the Markdown guide draws

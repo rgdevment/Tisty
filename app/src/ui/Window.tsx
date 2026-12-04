@@ -54,6 +54,7 @@ export default function Window({
         {kept && (
           <Line row="tongue" why={t("tongueWhy")} which="tongue">
             <select
+              data-testid="settings-tongue"
               aria-label={t("tongue")}
               value={kept.locale ?? ""}
               disabled={held(busy, "tongue")}
