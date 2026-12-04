@@ -1,10 +1,22 @@
 name: Guide
 
 # The guide is drawn by the same engine and the same window code as the tag, so it never describes a
-# language the shipped app does not speak. By hand it draws whatever ref it is run on, and only a tag publishes it.
+# language the shipped app does not speak. Invoked by release.yml after verify, or by hand on any ref.
 on:
-  push:
-    tags: ["v*"]
+  workflow_call:
+    inputs:
+      publish:
+        description: "Publish to Cloudflare Pages and purge edge cache"
+        type: boolean
+        default: false
+    # The guide environment holds these too, and its values win inside the job.
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      CLOUDFLARE_ACCOUNT_ID:
+        required: false
+      CLOUDFLARE_PURGE_TOKEN:
+        required: false
   workflow_dispatch:
 
 permissions:
@@ -17,11 +29,12 @@ concurrency:
 jobs:
   guide:
     name: markdown.tisty.app
-    if: github.event_name == 'workflow_dispatch' || !contains(github.ref_name, '-')
-    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'guide' || '' }}
+    if: github.event_name == 'workflow_dispatch' || inputs.publish == true
+    environment: ${{ inputs.publish == true && 'guide' || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
       HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
       HAS_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN != '' }}
     steps:
@@ -50,12 +63,33 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy guide --project-name=tisty-markdown --branch=main --commit-dirty=true
-      - name: Drop the pages the edge kept from the last guide
+      - name: Wait for deployment, purge edge cache, and verify live site
         if: env.HAS_TOKEN == 'true' && env.HAS_PURGE_TOKEN == 'true'
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_PURGE_TOKEN: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
         run: |
-          set -o pipefail
+          set -euo pipefail
+          # Poll Cloudflare Pages latest deployment when readable, falling back to a brief settle pause.
+          settled=false
+          if [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            for _ in $(seq 1 12); do
+              status=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+                "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/tisty-markdown/deployments?per_page=1" \
+                2>/dev/null | jq -r '.result[0].latest_stage.status // ""' || true)
+              if [ "$status" = "success" ]; then
+                settled=true
+                break
+              fi
+              [ -z "$status" ] && break
+              sleep 5
+            done
+          fi
+          if [ "$settled" != "true" ]; then
+            sleep 15
+          fi
+
           api=https://api.cloudflare.com/client/v4/zones
           auth="Authorization: Bearer $CLOUDFLARE_PURGE_TOKEN"
           zone=$(curl -fsS -H "$auth" "$api?name=tisty.app" | jq -r '.result[0].id // empty')
@@ -63,11 +97,10 @@ jobs:
             echo "::error::the purge token cannot read the tisty.app zone, so markdown.tisty.app keeps the previous guide for up to a day"
             exit 1
           fi
-          purge() { curl -fsS -X POST "$api/$zone/purge_cache" -H "$auth" -H 'Content-Type: application/json' --data '{"hosts":["markdown.tisty.app"]}'; }
-          # A location still on the old deployment could store it again right after the first purge.
-          purge
-          sleep 60
-          purge
+          curl -fsS -X POST "$api/$zone/purge_cache" -H "$auth" \
+            -H 'Content-Type: application/json' --data '{"hosts":["markdown.tisty.app"]}' > /dev/null
+          curl -fsSI --retry 3 --retry-delay 5 https://markdown.tisty.app/ > /dev/null
+          echo "markdown.tisty.app purged and responding 200"
       - name: Stop when the edge would keep the old guide for a day
         if: env.HAS_TOKEN == 'true' && env.HAS_PURGE_TOKEN != 'true'
         run: |

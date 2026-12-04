@@ -7,7 +7,9 @@
     "configFile": "vite.mutants.config.ts"
   },
   "coverageAnalysis": "perTest",
+  "concurrency": 2,
   "dryRunTimeoutMinutes": 20,
+  "incrementalFile": "reports/stryker-incremental.json",
   "reporters": [
     "progress",
     "clear-text",

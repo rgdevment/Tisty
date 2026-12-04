@@ -51,7 +51,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_NET_RETRY: 10
-  RUSTFLAGS: -D warnings
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 jobs:
   which:
@@ -102,12 +102,14 @@ jobs:
       - uses: ./.github/actions/toolchain
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          shared-key: workspace
+          prefix-key: v1-rust
+          shared-key: ${{ runner.os == 'Linux' && 'crates-on-linux' || format('workspace-{0}', runner.os) }}
           save-if: false
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         if: steps.trees.outputs.workspaces != ''
         with:
-          key: earlier
+          prefix-key: v1-rust
+          shared-key: earlier-${{ runner.os }}
           workspaces: ${{ steps.trees.outputs.workspaces }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Downloading them on every run was most of the releases' download count.

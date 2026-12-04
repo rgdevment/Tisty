@@ -846,6 +846,34 @@ the_mentions_check_holds() {
   fi
 }
 
+the_cache_sweep_holds() {
+  local py
+  py=$(command -v python3 || command -v python || true)
+  if [ -z "$py" ]; then
+    went_well "python is not here, so the cache sweep was not looked at"
+    return
+  fi
+  if "$py" -m unittest scripts/generations_test.py > /dev/null 2>&1; then
+    went_well "the cache sweep does what its tests say"
+  else
+    amiss "scripts/generations.py does not do what scripts/generations_test.py says"
+  fi
+}
+
+the_ci_scope_holds() {
+  local py
+  py=$(command -v python3 || command -v python || true)
+  if [ -z "$py" ]; then
+    went_well "python is not here, so the CI scope classifier was not looked at"
+    return
+  fi
+  if "$py" -m unittest scripts/ci_scope_test.py > /dev/null 2>&1; then
+    went_well "the CI scope classifier does what its tests say"
+  else
+    amiss "scripts/ci_scope.py does not do what scripts/ci_scope_test.py says"
+  fi
+}
+
 # With --touched, only the rules that read a kind of path the commit touches run; a path of no kind runs them all, as CI does.
 touched=" other "
 everything=yes
@@ -859,6 +887,8 @@ case ${1:-} in
       case $path in
         scripts/commits.sh | scripts/commits.test.mjs | hooks/*) touched+="commits other " ;;
         scripts/mentions.mjs | scripts/mentions.test.mjs) touched+="mentions other " ;;
+        scripts/generations.py | scripts/generations_test.py) touched+="caches other " ;;
+        scripts/ci_scope.py | scripts/ci_scope_test.py) touched+="scope other " ;;
         crates/*/Cargo.toml) touched+="other " ;;
         crates/* | app/src-tauri/src/*) touched+="rust " ;;
         app/src/* | packages/*/src/* | packages/*/tests/*) touched+="front " ;;
@@ -902,6 +932,8 @@ when other few_earlier_releases_are_met
 when other the_posts_can_go_out
 only_when commits the_commit_check_holds
 only_when mentions the_mentions_check_holds
+only_when caches the_cache_sweep_holds
+only_when scope the_ci_scope_holds
 when other every_package_says_its_licence
 when other the_contracts_hold
 when other the_floating_promises_check_holds

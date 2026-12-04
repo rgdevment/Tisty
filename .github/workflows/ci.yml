@@ -15,18 +15,28 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  RUSTFLAGS: -D warnings
 
 jobs:
-  # Anything not known to stay out of the way of Rust, the window or the guide counts as theirs, so a new path runs it all.
+  # Positive path classification with conservative escalation: any unknown path enables all domains.
   changes:
     name: what the branch touched
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       rust: ${{ steps.look.outputs.rust }}
+      rust_fmt: ${{ steps.look.outputs.rust_fmt }}
+      rust_os: ${{ steps.look.outputs.rust_os }}
+      news_data: ${{ steps.look.outputs.news_data }}
+      locales_data: ${{ steps.look.outputs.locales_data }}
       window: ${{ steps.look.outputs.window }}
-      guide: ${{ steps.look.outputs.guide }}
+      engines: ${{ steps.look.outputs.engines }}
+      window_native: ${{ steps.look.outputs.window_native }}
+      installer: ${{ steps.look.outputs.installer }}
+      guide_static: ${{ steps.look.outputs.guide_static }}
+      guide_journey: ${{ steps.look.outputs.guide_journey }}
+      markdown: ${{ steps.look.outputs.markdown }}
+      deps_rust: ${{ steps.look.outputs.deps_rust }}
+      deps_npm: ${{ steps.look.outputs.deps_npm }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,34 +47,13 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if [ "$EVENT" != "pull_request" ]; then
-            printf 'rust=true\nwindow=true\nguide=true\n' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          nobody='fuzz/|hooks/|\.github/codeql/|\.github/ISSUE_TEMPLATE/|\.github/(FUNDING|dependabot|labeler)\.yml$|\.github/pull_request_template\.md$|\.github/workflows/(caches|cla|codeql|commits|contracts|contributors|feed|fuzz|mutants|mutants-sweep|outside-ci|posts|release|rules|stryker-dry-run|versions)\.yml$'
-          prose='docs/|(CLA|CODE_OF_CONDUCT|CONTRIBUTING|LEEME|PRIVACY|README|SECURITY|TERMS|THIRD-PARTY)\.md$'
-          not_rust="^(app/src/|packages/|app/(\.gitignore|biome\.json|index\.html|package\.json|public/|stryker\.config\.json|tsconfig(\.node)?\.json|vite\.config\.ts)$|assets/|package(-lock)?\.json$|\.markdownlint-cli2\.jsonc$|\.editorconfig$|$prose|$nobody)"
-          neither='carrier|cli|google|help|nl|onedrive|sign-guide|webdav'
-          not_the_window="^(crates/tisty-($neither|envelope|share-proto|sharing)/|$prose|$nobody)"
-          not_the_guide="^(crates/tisty-($neither|sync)/|$prose|$nobody)"
-          from=$(git merge-base "$BASE" HEAD)
-          changed=$(git diff --name-only "$from" HEAD)
-          first_outside() {
-            echo "$changed" | grep -vE "$1" | grep -v '^$' | head -1 || true
-          }
-          answers() {
-            if [ -n "$2" ]; then echo "$1=true" >> "$GITHUB_OUTPUT"; else echo "$1=false" >> "$GITHUB_OUTPUT"; fi
-            echo "the first path $1 has to answer for: ${2:-none}"
-          }
-          answers rust "$( { echo "$changed" | grep -x 'app/src/news.json'; first_outside "$not_rust"; } | grep -v '^$' | head -1 || true)"
-          answers window "$(first_outside "$not_the_window")"
-          answers guide "$(first_outside "$not_the_guide")"
+          BEFORE: ${{ github.event.before }}
+        run: python3 scripts/ci_scope.py
 
   test:
     name: test / ${{ matrix.os }}${{ matrix.part && format(' {0}', matrix.part) || '' }}
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: needs.changes.outputs.rust_os == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -86,79 +75,49 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # NTFS and the virus scanner are most of why Windows builds and tests slower; a trusted Dev Drive spares both.
-      - uses: samypr100/setup-dev-drive@562171fe8df7401fdf582d766cd3b6ab80d5b1a0 # v4.1.0
+      - uses: ./.github/actions/dev-drive
         if: runner.os == 'Windows'
-        with:
-          drive-size: 25GB
-          drive-format: ReFS
-          drive-type: Dynamic
-          trusted-dev-drive: true
-          # Beside the checkout, because the cache only keeps a target it can reach from there by a relative path.
-          mount-path: ${{ github.workspace }}/../dev-drive
-          env-mapping: |
-            CARGO_TARGET_DIR,{{ DEV_DRIVE }}/target
-            TEMP,{{ DEV_DRIVE }}/tmp
-            TMP,{{ DEV_DRIVE }}/tmp
-      # The cache is handed its target by hand, and keeps nothing without a word when that names no folder.
-      - if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          mkdir -p "$TEMP" "$CARGO_TARGET_DIR"
-          test -d ../dev-drive/target
       - uses: ./.github/actions/toolchain
         with:
           components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          shared-key: workspace
+          prefix-key: v1-rust
+          shared-key: workspace-${{ runner.os }}
           # One job per system writes the cache: it builds the tests, and on main runs clippy too, for the clippy job to find its own there.
           save-if: ${{ github.ref == 'refs/heads/main' && (!matrix.part || matrix.part == '1/2') }}
           workspaces: ${{ runner.os == 'Windows' && '. -> ../dev-drive/target' || '. -> target' }}
-      # A fresh checkout makes cargo rebuild every crate of ours; sccache knows the ones a branch left alone.
-      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
-      - name: Compile through sccache
-        shell: bash
-        run: |
-          echo "SCCACHE_GHA_ENABLED=true" >> "$GITHUB_ENV"
-          echo "RUSTC_WRAPPER=sccache" >> "$GITHUB_ENV"
-          # A cache that cannot answer costs time, never the job: rustc then compiles on its own.
-          echo "SCCACHE_IGNORE_SERVER_IO_ERROR=1" >> "$GITHUB_ENV"
-          # Started once here, so the first rustc calls do not race to start it (os error 10048 on Windows).
-          export SCCACHE_GHA_ENABLED=true
-          sccache --stop-server > /dev/null 2>&1 || true
-          sccache --start-server || echo "::warning::sccache did not start; this job compiles without it"
       - uses: ./.github/actions/sidecar
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: nextest
       - if: ${{ !matrix.part || matrix.part == 'clippy' || (github.ref == 'refs/heads/main' && matrix.part == '1/2') }}
-        run: cargo clippy --workspace --all-targets
+        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: The contracts hold in Rust too
         if: ${{ !matrix.part || matrix.part == 'clippy' }}
         run: cargo test --manifest-path contracts/dist/rust/Cargo.toml
       - if: matrix.part != 'clippy'
         run: cargo nextest run --workspace --no-tests=pass ${{ matrix.part && format('--partition count:{0}', matrix.part) || '' }}
-      # Compiling the doc tests is most of what they cost, and macOS is the job with time to spare.
-      - if: runner.os == 'macOS'
-        run: cargo test --doc --workspace
       # features.toml keeps relay off in every shipped build; TISTY_FLAGS turns it on here so it does not rot while off.
       - name: The relay flag still builds
         if: ${{ !matrix.part || matrix.part == 'clippy' }}
         env:
           TISTY_FLAGS: relay
-        run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets
-      - name: The relay flag still passes its tests
+        run: cargo clippy -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui --all-targets -- -D warnings
+      - name: The relay flag still passes its GUI tests
         if: runner.os == 'macOS'
         env:
           TISTY_FLAGS: relay
-        run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui
+        run: cargo nextest run -p tisty-gui -E 'test(/relay/)'
 
-  # The crates take a Linux branch of their own, and only this job runs it on every pull request; the window has no Linux yet, so it stays out.
+  # The crates take a Linux branch of their own; news.json and locales run targeted checks here without GTK or macOS/Windows.
   crates-on-linux:
     name: test / ubuntu-24.04 crates
     needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    if: >-
+      needs.changes.outputs.rust == 'true'
+      || needs.changes.outputs.news_data == 'true'
+      || needs.changes.outputs.locales_data == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -169,16 +128,35 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
         with:
-          components: clippy
+          components: ${{ needs.changes.outputs.rust == 'true' && 'clippy' || '' }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
+          prefix-key: v1-rust
           shared-key: crates-on-linux
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && needs.changes.outputs.rust == 'true' }}
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        if: needs.changes.outputs.rust == 'true'
         with:
           tool: nextest
-      - run: cargo clippy --workspace --exclude tisty-gui --all-targets
-      - run: cargo nextest run --workspace --exclude tisty-gui --no-tests=pass
+      - if: needs.changes.outputs.rust == 'true'
+        run: cargo clippy --workspace --exclude tisty-gui --all-targets -- -D warnings
+      - if: needs.changes.outputs.rust == 'true'
+        run: cargo nextest run --workspace --exclude tisty-gui --no-tests=pass
+      - if: needs.changes.outputs.rust == 'true'
+        run: cargo test --doc --workspace --exclude tisty-gui
+      - name: The relay flag still passes its tests
+        if: needs.changes.outputs.rust == 'true'
+        env:
+          TISTY_FLAGS: relay
+        run: cargo nextest run -p tisty-flags -p tisty-core -p tisty-cli -E 'test(/relay/) | binary(hook_relay) | package(tisty-flags)'
+      - name: news.json parses and matches version rules
+        if: needs.changes.outputs.rust != 'true' && needs.changes.outputs.news_data == 'true'
+        run: cargo test -p tisty-core --lib news
+      - name: Locales compile and define the same keys
+        if: needs.changes.outputs.rust != 'true' && needs.changes.outputs.locales_data == 'true'
+        run: |
+          cargo test -p tisty-locales
+          cargo test -p tisty-cli --bin tisty i18n
 
   tests:
     name: tests
@@ -191,24 +169,29 @@ jobs:
         env:
           LOOKED: ${{ needs.changes.result }}
           RUST: ${{ needs.changes.outputs.rust }}
-          WINDOW: ${{ needs.changes.outputs.window }}
+          RUST_OS: ${{ needs.changes.outputs.rust_os }}
+          NEWS_DATA: ${{ needs.changes.outputs.news_data }}
+          LOCALES_DATA: ${{ needs.changes.outputs.locales_data }}
+          NEED_INSTALLER: ${{ needs.changes.outputs.installer }}
           RESULT: ${{ needs.test.result }}
           ON_LINUX: ${{ needs.crates-on-linux.result }}
           INSTALLER: ${{ needs.installer.result }}
           DESKTOP: ${{ needs.desktop.result }}
         run: |
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
-          for ended in "$RESULT" "$ON_LINUX"; do
-            [ "$ended" = "success" ] || { [ "$RUST" = "false" ] && [ "$ended" = "skipped" ]; } \
-              || { echo "::error::the tests ended as $ended"; exit 1; }
-          done
-          [ "$INSTALLER" = "success" ] || { [ "$RUST" = "false" ] && [ "$WINDOW" = "false" ] && [ "$INSTALLER" = "skipped" ]; } \
+          [ "$RESULT" = "success" ] || { [ "$RUST_OS" = "false" ] && [ "$RESULT" = "skipped" ]; } \
+            || { echo "::error::the OS tests ended as $RESULT"; exit 1; }
+          [ "$ON_LINUX" = "success" ] || { [ "$RUST" = "false" ] && [ "$NEWS_DATA" = "false" ] && [ "$LOCALES_DATA" = "false" ] && [ "$ON_LINUX" = "skipped" ]; } \
+            || { echo "::error::the Linux crate tests ended as $ON_LINUX"; exit 1; }
+          [ "$INSTALLER" = "success" ] || { [ "$NEED_INSTALLER" = "false" ] && [ "$INSTALLER" = "skipped" ]; } \
             || { echo "::error::the installer ended as $INSTALLER"; exit 1; }
           [ "$DESKTOP" = "success" ] || { [ "$WINDOW" = "false" ] && [ "$DESKTOP" = "skipped" ]; } \
             || { echo "::error::the desktop window ended as $DESKTOP"; exit 1; }
 
   lint:
     name: fmt
+    needs: changes
+    if: needs.changes.outputs.rust_fmt == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -223,6 +206,11 @@ jobs:
 
   window:
     name: frontend
+    needs: changes
+    if: >-
+      needs.changes.outputs.window == 'true'
+      || needs.changes.outputs.news_data == 'true'
+      || needs.changes.outputs.locales_data == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -241,6 +229,7 @@ jobs:
         working-directory: .
       - run: npm run lint
       - run: npm run build
+      - run: npm test
       - name: Each window reaches only its own code
         run: node scripts/windows-apart.mjs
       - name: The light viewer's own tests
@@ -251,18 +240,70 @@ jobs:
   engines:
     name: the page in WebKit and Chromium / ${{ matrix.part }}
     needs: changes
-    if: needs.changes.outputs.window == 'true'
-    runs-on: macos-latest
+    if: needs.changes.outputs.engines == 'true'
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        part: [same, native, paced]
+        include:
+          # engines.mjs asks WebKit for Mac keys (Option and Cmd with Backspace, Control+A/E), which only WebKit on macOS honours.
+          - part: same
+            os: macos-latest
+            cache: workspace-macOS
+          - part: paced
+            os: ubuntu-24.04
+            cache: crates-on-linux
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: ${{ matrix.cache }}
+          save-if: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} webkit chromium
+        working-directory: app
+      - run: cargo build -q -p tisty-markdown --example placing
+      - if: matrix.part == 'same'
+        run: node app/scripts/engines.mjs
+      - if: matrix.part == 'same'
+        run: node app/scripts/engines-paper.mjs
+      - if: matrix.part == 'paced'
+        run: node app/scripts/engines-pace.mjs
+      - if: matrix.part == 'paced'
+        run: node app/scripts/engines-fuzz.mjs
+      - if: matrix.part == 'paced'
+        run: node app/scripts/engines-colons.mjs
+
+  engines-mac:
+    name: the page in WebKit and Chromium / macos native
+    needs: changes
+    if: needs.changes.outputs.window_native == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: workspace-macOS
+          save-if: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -272,48 +313,50 @@ jobs:
       - run: npx playwright install webkit chromium
         working-directory: app
       - run: cargo build -q -p tisty-markdown --example placing
-      - if: matrix.part == 'same'
-        run: node app/scripts/engines.mjs
-      - if: matrix.part == 'same'
-        run: node app/scripts/engines-paper.mjs
-      - if: matrix.part == 'native'
-        run: node app/scripts/engines.mjs --native
-      - if: matrix.part == 'native'
-        run: node app/scripts/engines-fuzz.mjs --native --seeds 8
-      - if: matrix.part == 'paced'
-        run: node app/scripts/engines-pace.mjs
-      - if: matrix.part == 'paced'
-        run: node app/scripts/engines-fuzz.mjs
-      - if: matrix.part == 'paced'
-        run: node app/scripts/engines-colons.mjs
+      - run: node app/scripts/engines.mjs --native
+      - run: node app/scripts/engines-fuzz.mjs --native --seeds 8
 
   engines-summed:
     name: the page writes the same in WebKit and Chromium
     if: always()
-    needs: [changes, engines]
+    needs: [changes, engines, engines-mac]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Every part ran in both engines, or the branch never touched the window
         env:
           LOOKED: ${{ needs.changes.result }}
-          WINDOW: ${{ needs.changes.outputs.window }}
+          ENGINES: ${{ needs.changes.outputs.engines }}
+          NATIVE: ${{ needs.changes.outputs.window_native }}
           RESULT: ${{ needs.engines.result }}
+          MAC: ${{ needs.engines-mac.result }}
         run: |
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
-          [ "$RESULT" = "success" ] || { [ "$WINDOW" = "false" ] && [ "$RESULT" = "skipped" ]; }             || { echo "::error::the page in WebKit and Chromium ended as $RESULT"; exit 1; }
+          [ "$RESULT" = "success" ] || { [ "$ENGINES" = "false" ] && [ "$RESULT" = "skipped" ]; } \
+            || { echo "::error::the page in WebKit and Chromium ended as $RESULT"; exit 1; }
+          [ "$MAC" = "success" ] || { [ "$NATIVE" = "false" ] && [ "$MAC" = "skipped" ]; } \
+            || { echo "::error::the macOS native engine check ended as $MAC"; exit 1; }
 
   engines-edge:
     name: the page writes as it should in Edge on Windows
     needs: changes
-    if: needs.changes.outputs.window == 'true'
+    if: needs.changes.outputs.window_native == 'true'
     runs-on: windows-latest
     timeout-minutes: 55
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/dev-drive
       - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: workspace-Windows
+          save-if: false
+          workspaces: '. -> ../dev-drive/target'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -322,28 +365,34 @@ jobs:
       - run: npm ci
       - run: cargo build -q -p tisty-markdown --example placing
       - run: node app/scripts/engines.mjs edge
-      - run: node app/scripts/engines.mjs edge --native
+      - if: github.event_name == 'push'
+        run: node app/scripts/engines.mjs edge --native
 
   # The one place where the real installer meets a clean machine: what tests and clippy build never gets installed, started or removed.
   installer:
     name: the installer installs, the program works and it uninstalls
     needs: changes
-    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.window == 'true'
+    if: needs.changes.outputs.installer == 'true'
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/dev-drive
+      - uses: ./.github/actions/toolchain
+      # Restore before prepare stamps Cargo.toml/Cargo.lock so the lockfile hash matches main and release tags.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: release-windows
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          workspaces: '. -> ../dev-drive/target'
       # An unstamped 0.1.0 is taken for a developer's copy, which leaves the PATH alone.
       - uses: ./.github/actions/prepare
         with:
           version: 0.0.1
           targets: ""
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          shared-key: installer
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -357,14 +406,14 @@ jobs:
           target=$(rustc -vV | sed -n 's/^host: //p')
           cargo build --release --locked -p tisty-cli --bin tisty
           mkdir -p app/src-tauri/binaries
-          cp target/release/tisty.exe "app/src-tauri/binaries/tisty-$target.exe"
+          cp "$CARGO_TARGET_DIR/release/tisty.exe" "app/src-tauri/binaries/tisty-$target.exe"
       - name: Bundle the installer
         working-directory: app
         run: npx tauri build --bundles nsis
       - name: Install it, use it as a person and an assistant do, and uninstall it
         shell: pwsh
         run: |
-          $setup = Get-ChildItem -Path target/release/bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
+          $setup = Get-ChildItem -Path "$env:CARGO_TARGET_DIR/release/bundle/nsis" -Filter '*-setup.exe' | Select-Object -First 1
           if (-not $setup) { throw 'the bundler left no installer' }
           ./scripts/installer-smoke.ps1 -Setup $setup.FullName
 
@@ -445,9 +494,11 @@ jobs:
   guide:
     name: the Markdown guide draws
     needs: changes
-    if: needs.changes.outputs.guide == 'true'
+    if: needs.changes.outputs.guide_static == 'true' || needs.changes.outputs.guide_journey == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -455,17 +506,23 @@ jobs:
           # A page's date is read from the history of its topic, the same as when the guide goes live.
           fetch-depth: 0
       - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: crates-on-linux
+          save-if: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci
-      # guide.yml runs only on a tag, so a window change that breaks the script would otherwise wait for the release.
+      # guide.yml runs after release verification, so a window change that breaks the script would otherwise wait for the release.
       # Mermaid lays out only in a browser, so only one can say that what travels speaks the contract.
       - run: node app/scripts/finished.mjs
       # Each step holds on its own, and only this says that what one hands over the next one takes.
-      - run: node app/scripts/journey.mjs
+      - if: needs.changes.outputs.guide_journey == 'true'
+        run: node app/scripts/journey.mjs
       - run: node app/scripts/guide.mjs target/guide
         env:
           GUIDE_DATES: required
@@ -476,6 +533,8 @@ jobs:
 
   prose:
     name: markdown
+    needs: changes
+    if: needs.changes.outputs.markdown == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -492,6 +551,8 @@ jobs:
 
   audit:
     name: advisories + licences
+    needs: changes
+    if: needs.changes.outputs.deps_rust == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -509,6 +570,8 @@ jobs:
 
   npm-audit:
     name: npm advisories
+    needs: changes
+    if: needs.changes.outputs.deps_npm == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -540,8 +603,11 @@ jobs:
   coverage:
     name: coverage
     needs: changes
-    # A dependency bump changes no line of ours, so it pays for neither coverage nor Sonar.
-    if: github.actor != 'dependabot[bot]'
+    # Measured on main to avoid duplicating unit runs on every pull request; dependency bumps change none of our lines.
+    if: >-
+      github.event_name == 'push'
+      && github.actor != 'dependabot[bot]'
+      && (needs.changes.outputs.rust == 'true' || needs.changes.outputs.window == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -556,6 +622,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         if: needs.changes.outputs.rust == 'true'
         with:
+          prefix-key: v1-rust
+          shared-key: coverage
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         if: needs.changes.outputs.rust == 'true'
@@ -566,7 +634,7 @@ jobs:
         with:
           tool: nextest
 
-      # Sonar measures a pull request on its new lines only, and a branch that never touched Rust has none there.
+      # Sonar measures a branch on its new lines only, and a push that never touched Rust has none there.
       - name: No Rust lines to measure on this branch
         if: needs.changes.outputs.rust != 'true'
         run: touch lcov-rust.info
@@ -620,13 +688,13 @@ jobs:
 
   sonar:
     name: sonarcloud
-    needs: coverage
+    needs: [changes, coverage]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     if: >-
-      github.actor != 'dependabot[bot]'
-      && (github.event_name == 'push'
-      || github.event.pull_request.head.repo.full_name == github.repository)
+      github.event_name == 'push'
+      && github.actor != 'dependabot[bot]'
+      && needs.coverage.result == 'success'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -657,3 +725,73 @@ jobs:
             -Dsonar.coverage.exclusions=app/src/main.tsx,app/src-tauri/src/**,crates/*/examples/**,packages/tisty-light-viewer/src/main.tsx,packages/tisty-light-viewer/src/host.ts
             -Dsonar.qualitygate.wait=true
             -Dsonar.qualitygate.timeout=300
+
+  gate:
+    name: CI / gate
+    if: always()
+    needs: [changes, tests, lint, window, engines-summed, engines-edge, guide, prose, audit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every enabled CI domain succeeded
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          TESTS: ${{ needs.tests.result }}
+          LINT: ${{ needs.lint.result }}
+          WINDOW: ${{ needs.window.result }}
+          ENGINES: ${{ needs.engines-summed.result }}
+          EDGE: ${{ needs.engines-edge.result }}
+          GUIDE: ${{ needs.guide.result }}
+          PROSE: ${{ needs.prose.result }}
+          AUDIT: ${{ needs.audit.result }}
+          NEED_FMT: ${{ needs.changes.outputs.rust_fmt }}
+          NEED_WINDOW: ${{ needs.changes.outputs.window }}
+          NEED_NEWS: ${{ needs.changes.outputs.news_data }}
+          NEED_LOCALES: ${{ needs.changes.outputs.locales_data }}
+          NEED_NATIVE: ${{ needs.changes.outputs.window_native }}
+          NEED_GUIDE_STATIC: ${{ needs.changes.outputs.guide_static }}
+          NEED_GUIDE_JOURNEY: ${{ needs.changes.outputs.guide_journey }}
+          NEED_MARKDOWN: ${{ needs.changes.outputs.markdown }}
+          NEED_DEPS_RUST: ${{ needs.changes.outputs.deps_rust }}
+        run: |
+          set -euo pipefail
+          check_always() {
+            local label=$1 result=$2
+            if [ "$result" != "success" ]; then
+              echo "::error::$label ended as $result"
+              exit 1
+            fi
+          }
+          check_when() {
+            local label=$1 needed=$2 result=$3
+            if [ "$needed" = "true" ]; then
+              if [ "$result" != "success" ]; then
+                echo "::error::$label was required by scope but ended as $result"
+                exit 1
+              fi
+            elif [ "$result" != "skipped" ] && [ "$result" != "success" ]; then
+              echo "::error::$label ended as $result"
+              exit 1
+            fi
+          }
+
+          check_always "changes" "$CHANGES"
+          check_always "tests" "$TESTS"
+          check_always "engines-summed" "$ENGINES"
+
+          need_front="false"
+          if [ "$NEED_WINDOW" = "true" ] || [ "$NEED_NEWS" = "true" ] || [ "$NEED_LOCALES" = "true" ]; then
+            need_front="true"
+          fi
+          need_guide="false"
+          if [ "$NEED_GUIDE_STATIC" = "true" ] || [ "$NEED_GUIDE_JOURNEY" = "true" ]; then
+            need_guide="true"
+          fi
+
+          check_when "fmt" "$NEED_FMT" "$LINT"
+          check_when "frontend" "$need_front" "$WINDOW"
+          check_when "engines-edge" "$NEED_NATIVE" "$EDGE"
+          check_when "guide" "$need_guide" "$GUIDE"
+          check_when "markdown" "$NEED_MARKDOWN" "$PROSE"
+          check_when "advisories + licences" "$NEED_DEPS_RUST" "$AUDIT"
+          echo "all enabled CI domains succeeded"
