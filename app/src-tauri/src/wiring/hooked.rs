@@ -62,10 +62,24 @@ impl Hooked {
         }
     }
 
-    pub fn without(self, text: &str) -> Option<String> {
+    pub fn taken_away(self, text: &str, before: Option<&str>) -> Option<String> {
         match self {
-            Hooked::Json(kind) => hooks::without(kind, text),
+            Hooked::Json(kind) => hooks::taken_away(kind, text, before),
             Hooked::Plugin => Some(String::new()),
+        }
+    }
+
+    pub fn pruned(self, text: String, before: Option<&str>) -> String {
+        match self {
+            Hooked::Json(kind) => hooks::pruned(kind, text, before),
+            Hooked::Plugin => text,
+        }
+    }
+
+    pub fn left_in(self, text: &str) -> bool {
+        match self {
+            Hooked::Json(kind) => hooks::left_in(kind, text),
+            Hooked::Plugin => !text.trim().is_empty(),
         }
     }
 

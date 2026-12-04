@@ -117,8 +117,10 @@ If it has a window, closing it is not enough. On Windows it keeps running by the
 
 - It only touches its own entry.
 - Anything you added to it, like `env` or the tools you allowed, stays. So does the rest of the file.
-- The first version of each file is kept beside it as `.before-tisty`.
+- The first time it writes a file, it keeps the version from before beside it as `.before-tisty`. If the file was not there, that copy is empty.
 - The one just before each write is kept as `.before-tisty-last`, also for the file of Copilot's hooks.
+- When you disconnect, the file goes back to how it was, and if it was not there, Tisty deletes it. If you changed it in the meantime, only what Tisty added comes out.
+- Once nothing of Tisty is left in the file, both copies are deleted.
 - If the file is a link, Tisty writes in the file it leads to.
 - If it is written in a way Tisty would not know how to change without spoiling it, it does not change it and tells you.
 

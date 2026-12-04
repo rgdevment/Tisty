@@ -872,9 +872,10 @@ this computer and sending nothing:
   those files again for **Verify**. The script runs when the agent reaches
   its moment, or when you press **Try it once**, with your permissions; Tisty
   keeps neither what goes in nor what comes out.
-- **What stays.** Beside each file it changes, two copies: the first it ever
-  saw, ending in `.before-tisty`, and the one from just before, ending in
-  `.before-tisty-last`. And in the window's own storage on this computer: which
+- **What stays.** Beside each file it changes, two copies: the one from before
+  its first write, ending in `.before-tisty`, and the one from just before,
+  ending in `.before-tisty-last`, both deleted once nothing of Tisty is left in
+  the file. And in the window's own storage on this computer: which
   agents were already offered to you and, if you press **Not now** on a notice,
   which agent it was and the path it pointed at, so as not to repeat it, until
   that agent finds Tisty again. None of it is synced, backed up, put in a

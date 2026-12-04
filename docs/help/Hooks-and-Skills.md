@@ -205,8 +205,10 @@ Had Marisol asked for exactly that file, the agent tries again and the file is c
 Tisty writes only its own entries. It leaves the rest of the file as it is.
 It keeps the same two backups as when it connects:
 
-- `.before-tisty`, the first version it ever saw;
+- `.before-tisty`, the one from before its first write, empty if the file was not there;
 - `.before-tisty-last`, the one from just before.
+
+When the hooks are removed, the file goes back to how it was. Both copies are deleted once nothing of Tisty is left in it.
 
 A file it cannot read, it does not touch.
 OpenCode's file is Tisty's alone. If one of that name is already there and Tisty did not write it, it is left as it is.
@@ -279,7 +281,7 @@ The Tisty plugin for Claude Code and the Tisty extension for Gemini CLI bring th
 **The Claude Code plugin also connects Claude Code to Tisty**
 
 - While it is on, Tisty writes no entry of its own in `~/.claude.json`. The row shows it connected, and **Listening**, when you open it, says «The Tisty plugin brings it, so Tisty doesn't write its own.».
-- If both are there from before, the row warns that Claude Code has two Tisty servers and names the file. **Remove Tisty's entry** takes it out and leaves a copy beside it ending in `.before-tisty-last`.
+- If both are there from before, the row warns that Claude Code has two Tisty servers and names the file. **Remove Tisty's entry** takes it out, and the file goes back to how it was before Tisty.
 - Inside a WSL distro, Tisty does not count Claude Code as connected through the plugin. **Connect** says the plugin already connects it and writes nothing.
 
 **The plugin's and the extension's records**

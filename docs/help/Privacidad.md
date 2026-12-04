@@ -435,7 +435,7 @@ Para eso Tisty lee archivos de ajustes de tus agentes, en este equipo y sin envi
   - En Gemini CLI hace lo mismo con la extensión de Tisty: lee la carpeta `extensions` de Gemini, `extensions/extension-enablement.json` y `settings.json`.
 - **Al presionar Conectar, Agregar, Corregir o Quitar**, vuelve a leer el archivo y cambia solo su propia entrada o sus propios hooks. No escribe si el archivo cambió desde que te lo mostró para corregirlo, si no se pudo leer o si no sabría cambiarlo sin estropearlo.
 - **Lo que queda.**
-  - Junto a cada archivo que cambia, dos copias: la primera que vio, que termina en `.before-tisty`, y la de justo antes, que termina en `.before-tisty-last`.
+  - Junto a cada archivo que cambia, dos copias: la de antes de su primera escritura, que termina en `.before-tisty`, y la de justo antes, que termina en `.before-tisty-last`. Las borra cuando ya no queda nada de Tisty en el archivo.
   - En el almacenamiento de la propia ventana, en este equipo: qué agentes ya viste ofrecidos y, si presionas **Ahora no** en un aviso, de qué agente era y la ruta a la que apuntaba, para no repetírtelo, hasta que vuelve a encontrar Tisty.
   - Nada de eso se sincroniza ni va en un respaldo, un paquete o un link.
 

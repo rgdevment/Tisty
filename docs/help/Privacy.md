@@ -435,7 +435,7 @@ For that Tisty reads settings files of your agents, on this computer and sending
   - For Gemini CLI it does the same with the Tisty extension: it reads Gemini's `extensions` folder, `extensions/extension-enablement.json` and `settings.json`.
 - **When you press Connect, Add, Fix or Remove**, it reads the file again and changes only its own entry or its own hooks. It does not write if the file changed since it was shown to you for fixing, could not be read, or Tisty would not know how to change it without spoiling it.
 - **What stays.**
-  - Beside each file it changes, two copies: the first it ever saw, ending in `.before-tisty`, and the one from just before, ending in `.before-tisty-last`.
+  - Beside each file it changes, two copies: the one from before its first write, ending in `.before-tisty`, and the one from just before, ending in `.before-tisty-last`. It deletes them once nothing of Tisty is left in the file.
   - In the window's own storage, on this computer: which agents were already offered to you and, if you press **Not now** on a notice, which agent it was and the path it pointed at, so as not to repeat it, until it finds Tisty again.
   - None of that is synced or goes in a backup, a parcel or a link.
 

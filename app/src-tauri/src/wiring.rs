@@ -11,6 +11,7 @@ mod leads;
 mod opencode_plugin;
 mod patch;
 pub(crate) mod places;
+mod restoring;
 mod running;
 mod shape;
 pub(crate) mod shared_skills;
@@ -394,9 +395,11 @@ pub fn leave_to_plugin(id: &str) -> Result<Vec<Seen>, Stuck> {
     }
     let was = files::text(&at)?;
     if client.holds(&was) {
-        let now = disconnected(&client, &was)
+        let before = files::before(&at);
+        let now = disconnected(&client, &was, before.as_deref())
             .ok_or_else(|| Stuck::Unfixable(at.display().to_string()))?;
-        Writes::default().change(&at, &was, &now, place.moved_aside(&at))?;
+        let out = Out::of(&was, now, before, lined(&client));
+        taken_away(&place, &at, out, &mut Writes::default())?;
     }
     Ok(seen_in(&place))
 }
@@ -446,35 +449,105 @@ pub fn unwire(id: &str) -> Result<Vec<Seen>, Stuck> {
 // Both texts are worked out before either is written, so a file that cannot be read leaves both as they were.
 fn unwire_at(client: &Client, place: &Place, at: &Path) -> Result<(), Stuck> {
     let was = files::text(at)?;
+    let before = files::before(at);
     let now = match client.holds(&was) {
-        true => {
-            disconnected(client, &was).ok_or_else(|| Stuck::Unfixable(at.display().to_string()))?
-        }
+        true => disconnected(client, &was, before.as_deref())
+            .ok_or_else(|| Stuck::Unfixable(at.display().to_string()))?,
         false => was.clone(),
     };
     let mut writes = Writes::default();
     let hooked = Hooked::of(&client.id).and_then(|kind| Some((kind, kind.file(place)?)));
     let Some((kind, beside)) = hooked else {
-        return writes.change(at, &was, &now, place.moved_aside(at));
+        return taken_away(
+            place,
+            at,
+            Out::of(&was, now, before, lined(client)),
+            &mut writes,
+        );
     };
     if beside == at {
-        let now = unhooked(kind, at, &now)?;
-        return writes.change(at, &was, &now, place.moved_aside(at));
+        let now = unhooked(kind, at, &now, before.as_deref())?;
+        return taken_away(
+            place,
+            at,
+            Out::of(&was, now, before, lined(client)),
+            &mut writes,
+        );
     }
     let hooks_was = files::text(&beside)?;
-    let hooks_now = unhooked(kind, &beside, &hooks_was)?;
-    writes.change(at, &was, &now, place.moved_aside(at))?;
-    unhook_written(kind, place, &beside, &hooks_was, &hooks_now, &mut writes)
+    let hooks_before = files::before(&beside);
+    let hooks_now = unhooked(kind, &beside, &hooks_was, hooks_before.as_deref())?;
+    taken_away(
+        place,
+        at,
+        Out::of(&was, now, before, lined(client)),
+        &mut writes,
+    )?;
+    let out = Out::of(&hooks_was, hooks_now, hooks_before, false);
+    unhook_written(kind, place, &beside, out, &mut writes)
 }
 
-fn disconnected(client: &Client, was: &str) -> Option<String> {
+fn disconnected(client: &Client, was: &str, before: Option<&str>) -> Option<String> {
     match client.shape {
         Shape::Manual => None,
         Shape::Toml => toml::unset(was, &client.key, NAME),
         Shape::TomlArray => toml::unset_array(was, &client.key, NAME),
         Shape::Patch => patch::unset(was, &client.key, NAME),
-        _ => json::unset(was, &client.key, NAME).filter(|now| client.sound(was, now)),
+        _ => json::unset(was, &client.key, NAME)
+            .filter(|now| client.sound(was, now))
+            .map(|now| restoring::pruned(now, &client.key, before)),
     }
+}
+
+fn lined(client: &Client) -> bool {
+    matches!(client.shape, Shape::Toml | Shape::TomlArray | Shape::Patch)
+}
+
+struct Out<'a> {
+    was: &'a str,
+    now: String,
+    before: Option<String>,
+    lined: bool,
+    gone: bool,
+}
+
+impl<'a> Out<'a> {
+    fn of(was: &'a str, now: String, before: Option<String>, lined: bool) -> Self {
+        Out {
+            was,
+            now,
+            before,
+            lined,
+            gone: false,
+        }
+    }
+}
+
+// Only taking Tisty out comes here: a refresh that pruned would lay `hooks` again at the top of the file.
+fn taken_away(place: &Place, at: &Path, out: Out, writes: &mut Writes) -> Result<(), Stuck> {
+    let aside = place.moved_aside(at);
+    let linked = std::fs::symlink_metadata(at).is_ok_and(|meta| meta.is_symlink());
+    let left = match out.gone {
+        true => None,
+        false => restoring::left(&out.now, out.before.as_deref(), out.lined, aside || linked),
+    };
+    match &left {
+        None => writes.remove(at, out.was)?,
+        Some(text) => writes.change(at, out.was, text, aside)?,
+    }
+    if !tisty_in(place, at, left.as_deref().unwrap_or_default()) {
+        files::forget(at);
+    }
+    Ok(())
+}
+
+fn tisty_in(place: &Place, at: &Path, text: &str) -> bool {
+    catalog::all().iter().any(|client| {
+        let connected = client.files(place).iter().any(|one| one == at) && client.holds(text);
+        let hooked = Hooked::of(&client.id)
+            .is_some_and(|kind| kind.file(place).as_deref() == Some(at) && kind.left_in(text));
+        connected || hooked
+    })
 }
 
 pub fn hook(id: &str) -> Result<Vec<Seen>, Stuck> {
@@ -624,14 +697,16 @@ pub fn unhook(id: &str) -> Result<Vec<Seen>, Stuck> {
 fn unhook_at(client: &Client, place: &Place) -> Result<(), Stuck> {
     let (kind, at) = hooks_of(client, place)?;
     let was = files::text(&at)?;
-    let now = unhooked(kind, &at, &was)?;
-    unhook_written(kind, place, &at, &was, &now, &mut Writes::default())
+    let before = files::before(&at);
+    let now = unhooked(kind, &at, &was, before.as_deref())?;
+    let out = Out::of(&was, now, before, false);
+    unhook_written(kind, place, &at, out, &mut Writes::default())
 }
 
-fn unhooked(kind: Hooked, at: &Path, was: &str) -> Result<String, Stuck> {
+fn unhooked(kind: Hooked, at: &Path, was: &str, before: Option<&str>) -> Result<String, Stuck> {
     match kind.hooked(was) {
         true => kind
-            .without(was)
+            .taken_away(was, before)
             .ok_or_else(|| Stuck::HooksPuzzling(at.display().to_string())),
         false => Ok(was.to_string()),
     }
@@ -641,14 +716,11 @@ fn unhook_written(
     kind: Hooked,
     place: &Place,
     at: &Path,
-    was: &str,
-    now: &str,
+    out: Out,
     writes: &mut Writes,
 ) -> Result<(), Stuck> {
-    match kind.gone_when(was, now) {
-        true => writes.remove(at, was),
-        false => writes.change(at, was, now, place.moved_aside(at)),
-    }
+    let gone = kind.gone_when(out.was, &out.now);
+    taken_away(place, at, Out { gone, ..out }, writes)
 }
 
 #[derive(Debug, Clone, Default, serde::Deserialize)]
@@ -762,7 +834,11 @@ fn hooks_repointed(
     let now = kind.theirs_repointed(own, place, &ask.hooks);
     match now == was {
         true => Err(Stuck::Moved(shown)),
-        false if ask.hooks_out => unhook_written(kind, place, &at, &was, &now, writes),
+        false if ask.hooks_out => {
+            let before = files::before(&at);
+            let now = kind.pruned(now, before.as_deref());
+            unhook_written(kind, place, &at, Out::of(&was, now, before, false), writes)
+        }
         false => writes.change(&at, &was, &now, place.moved_aside(&at)),
     }
 }
@@ -794,3 +870,11 @@ mod shapes_tests;
 #[cfg(test)]
 #[path = "wiring_round_test.rs"]
 mod round_tests;
+
+#[cfg(test)]
+#[path = "wiring_restore_test.rs"]
+mod restore_tests;
+
+#[cfg(test)]
+#[path = "wiring_matrix_test.rs"]
+mod matrix_tests;

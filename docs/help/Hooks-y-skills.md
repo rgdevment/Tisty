@@ -205,8 +205,10 @@ Si Marisol hubiera pedido justo ese archivo, el agente lo intenta de nuevo y el 
 Tisty escribe solo sus propias entradas. Deja el resto del archivo como está.
 Guarda los mismos dos respaldos que al conectar:
 
-- `.before-tisty`, la primera versión que vio;
+- `.before-tisty`, la de antes de su primera escritura, vacía si el archivo no existía;
 - `.before-tisty-last`, la de justo antes.
+
+Al quitar los hooks, el archivo vuelve a quedar como estaba. Las dos copias se borran cuando ya no queda nada de Tisty en él.
 
 Un archivo que no puede leer, no lo toca.
 El de OpenCode es solo de Tisty. Si ya hay uno con ese nombre que Tisty no escribió, lo deja como está.
@@ -279,7 +281,7 @@ El plugin de Tisty para Claude Code y la extensión de Tisty para Gemini CLI tra
 **El plugin de Claude Code también conecta Claude Code con Tisty**
 
 - Mientras está encendido, Tisty no escribe su propia entrada en `~/.claude.json`. La fila lo muestra conectado, y **Escucha**, al abrirla, dice «La trae el plugin de Tisty, así que Tisty no escribe la suya.».
-- Si de antes están las dos, la fila avisa que Claude Code tiene dos servidores de Tisty y nombra el archivo. **Quitar la entrada de Tisty** la saca y deja al lado una copia que termina en `.before-tisty-last`.
+- Si de antes están las dos, la fila avisa que Claude Code tiene dos servidores de Tisty y nombra el archivo. **Quitar la entrada de Tisty** la saca, y el archivo vuelve a quedar como estaba antes de Tisty.
 - Dentro de una distro de WSL, Tisty no da a Claude Code por conectado a través del plugin. **Conectar** avisa que el plugin ya lo conecta y no escribe nada.
 
 **Los registros del plugin y de la extensión**
