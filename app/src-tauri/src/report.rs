@@ -328,9 +328,6 @@ fn after(plist: &str, key: &str) -> Option<String> {
     Some(rest[open..shut].trim().to_string())
 }
 
-#[cfg(not(any(windows, target_os = "macos")))]
-compile_error!("Tisty builds for macOS and Windows only");
-
 // The computer a person knows: an assistant writes as a device of its own, so it is named by where it runs.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

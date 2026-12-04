@@ -10,7 +10,7 @@ mod json;
 mod leads;
 mod opencode_plugin;
 mod patch;
-mod places;
+pub(crate) mod places;
 mod running;
 mod shape;
 pub(crate) mod shared_skills;

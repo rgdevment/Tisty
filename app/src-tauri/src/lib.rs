@@ -28,6 +28,7 @@ mod news;
 mod pathing;
 mod pdf;
 mod pieces;
+mod platform;
 mod quick_keys;
 mod reaching;
 mod refusing;
