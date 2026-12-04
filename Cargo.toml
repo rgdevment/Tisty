@@ -22,6 +22,7 @@ tisty-onedrive = { path = "crates/tisty-onedrive" }
 tisty-webdav = { path = "crates/tisty-webdav" }
 tisty-core = { path = "crates/tisty-core" }
 tisty-markdown = { path = "crates/tisty-markdown", default-features = false }
+tisty-flags = { path = "crates/tisty-flags" }
 tisty-locales = { path = "crates/tisty-locales" }
 tisty-nl = { path = "crates/tisty-nl" }
 tisty-share-proto = { path = "crates/tisty-share-proto", default-features = false }

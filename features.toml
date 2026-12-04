@@ -1,0 +1,8 @@
+# Feature flags: the one place a flag's value is written.
+# Read when Tisty is built, by crates/tisty-flags for the backend and by app/vite.config.ts for the window.
+# A flag that is false is compiled out of both: turning it on is a change to this file and a new build.
+# One line per flag, `name = true` or `name = false`, under a comment that says what it turns off and why.
+
+# Pick up and Relay: session records, git reads at session start, records sent to your other computers, the Pick up view and Settings › Agents › Relay.
+# Off because there is no clear rule for when a task needs relay, and neither git nor the end-of-turn hook is a reliable signal for it.
+relay = false

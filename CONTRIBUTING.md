@@ -278,6 +278,40 @@ cut for everything wastes that.
 A new value joins the scale only when a role appears that none of the existing
 ones covers, and it is added here first — never inside a component.
 
+## Feature flags
+
+A feature that is off is not in the build at all: its code is compiled out of
+the backend and dropped from the window's bundle, and a shipped build has no
+switch to turn it on at run time.
+
+Every flag lives in [`features.toml`](features.toml), at the root: one
+`name = true|false` line under a comment that says what it turns off and why.
+That file is the only place its value is written, and anyone can read it in
+the source. Both halves read it when they are built:
+
+- **Backend:** each gated crate's `build.rs` calls `tisty_flags::emit()`, and
+  the code is gated with `#[cfg(tisty_flag = "relay")]`.
+- **Window:** `app/vite.config.ts` turns it into the literal
+  `__TISTY_FLAG_RELAY__`, so what it gates falls out of the bundle;
+  `app/src/featureFlags.ts` hands it on so tests can mock it.
+
+Turning a flag on is a pull request that changes `features.toml`, and a new
+build. To run a build or the tests with one on without editing the file, name
+it in `TISTY_FLAGS`, which CI does so relay does not rot while off:
+
+```sh
+TISTY_FLAGS=relay cargo nextest run -p tisty-flags -p tisty-core -p tisty-cli -p tisty-gui
+TISTY_FLAGS=relay npm run tauri build
+```
+
+**Pick up and Relay** (`relay`) is off because there is no clear rule for when
+a task needs relay, and neither git nor the end-of-turn hook is a reliable
+signal for it. What stays compiled whatever the flag is what other code needs:
+the `relay` table of `config.toml`, the relay events and what the state keeps
+of them, the record's format, and the clean-up that retires a record on join
+and restore. When it comes back, bring back the paragraphs of `PRIVACY.md` and
+the help it changed.
+
 ## Tests
 
 The tests worth writing verify design properties, not round trips. Storing a

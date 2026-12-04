@@ -5,8 +5,12 @@ import Agents from "../ui/Agents";
 import { IDLE } from "../ui/working";
 import { knownFor } from "./knownFor";
 
+const wire = vi.hoisted(() => ({ calls: [] as string[] }));
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: () => Promise.resolve(null),
+  invoke: (cmd: string) => {
+    wire.calls.push(cmd);
+    return Promise.resolve(null);
+  },
 }));
 
 const known = knownFor();
@@ -39,5 +43,16 @@ describe("how to connect an assistant", () => {
 
     expect(screen.getByText(t("agentsHowAlias"))).toBeTruthy();
     expect(screen.queryByText(t("agentsHow"))).toBeNull();
+  });
+});
+
+describe("with Pick up and relay hidden", () => {
+  it("leaves the relay section out of Agents and never asks for its record", async () => {
+    shown("C:/Programs/Tisty/tisty.exe");
+    connected();
+    await Promise.resolve();
+
+    expect(screen.queryByText(t("relayRecordWhy"))).toBeNull();
+    expect(wire.calls.filter((one) => one.startsWith("relay"))).toEqual([]);
   });
 });

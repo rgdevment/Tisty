@@ -1,6 +1,7 @@
 use super::*;
 use crate::applying::Named;
 use crate::event::{DeviceId, Event, Op, TaskPatch};
+#[cfg(tisty_flag = "relay")]
 use crate::model::{LogEntry, Step};
 
 fn id(name: &str) -> DeviceId {
@@ -228,6 +229,7 @@ fn events_that_name_no_task_are_skipped() {
     assert_eq!(left.len(), 1);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn events_are_read_from_every_agent_newest_first_and_never_from_other_devices() {
     let room = tempfile::tempdir().unwrap();
@@ -260,6 +262,7 @@ fn events_are_read_from_every_agent_newest_first_and_never_from_other_devices() 
     );
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn an_agent_with_no_store_yet_adds_nothing() {
     let room = tempfile::tempdir().unwrap();
@@ -332,6 +335,7 @@ fn with_only_the_machine_or_only_the_agent_known_here_is_still_found() {
     assert_ne!(neither.computer(&state, &id("agent_a")), Computer::Here);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn another_computer_exists_only_when_a_person_device_besides_this_one_does() {
     let mut state = State::default();
@@ -359,6 +363,7 @@ fn another_computer_exists_only_when_a_person_device_besides_this_one_does() {
     assert!(!here.another_computer(&state));
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn another_computer_is_seen_through_hosts_and_names_too() {
     let mut state = State::default();
@@ -384,6 +389,7 @@ fn another_computer_is_seen_through_hosts_and_names_too() {
     assert!(here.another_computer(&state));
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn another_computer_knows_this_one_through_the_agent_host() {
     let mut state = State::default();
@@ -399,6 +405,7 @@ fn another_computer_knows_this_one_through_the_agent_host() {
     assert!(here.another_computer(&state));
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn the_state_is_the_section_of_the_task_page_and_only_when_it_was_written() {
     let room = tempfile::tempdir().unwrap();
@@ -420,6 +427,7 @@ fn the_state_is_the_section_of_the_task_page_and_only_when_it_was_written() {
     assert_eq!(said.as_deref(), Some("Almost there.\nOne left."));
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn an_empty_or_missing_state_reads_as_none() {
     let room = tempfile::tempdir().unwrap();
@@ -441,6 +449,7 @@ fn an_empty_or_missing_state_reads_as_none() {
     assert_eq!(state_of(&paths, &state, &state.tasks[&task]), None);
 }
 
+#[cfg(tisty_flag = "relay")]
 fn note(second: i64, by: &str) -> LogEntry {
     LogEntry {
         id: Ulid::generate(),
@@ -453,6 +462,7 @@ fn note(second: i64, by: &str) -> LogEntry {
     }
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_state_is_stale_once_steps_moved_or_a_later_note_came_from_someone_else() {
     let mut task = Task::new(TaskId::generate(), "Old", "a0");
@@ -476,6 +486,7 @@ fn a_state_is_stale_once_steps_moved_or_a_later_note_came_from_someone_else() {
     assert!(stale(&task));
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn the_next_step_is_the_first_one_neither_ticked_nor_said_done() {
     let mut task = Task::new(TaskId::generate(), "Steps", "a0");
@@ -501,9 +512,12 @@ fn the_next_step_is_the_first_one_neither_ticked_nor_said_done() {
     assert_eq!(next_step(&task), None);
 }
 
+#[cfg(tisty_flag = "relay")]
 const HOUR: i64 = 3_600;
+#[cfg(tisty_flag = "relay")]
 const DAY: i64 = 24 * HOUR;
 
+#[cfg(tisty_flag = "relay")]
 fn started(state: &mut State, title: &str, done: usize, said: usize) -> TaskId {
     let task = open_task(state, title);
     let one = state.tasks.get_mut(&task).unwrap();
@@ -513,10 +527,12 @@ fn started(state: &mut State, title: &str, done: usize, said: usize) -> TaskId {
     task
 }
 
+#[cfg(tisty_flag = "relay")]
 fn lefts(state: &State, events: &[Event]) -> Vec<Left> {
     open_tasks_left(state, events.iter(), usize::MAX)
 }
 
+#[cfg(tisty_flag = "relay")]
 fn kept_tasks(sifted: &Sifted) -> Vec<TaskId> {
     sifted
         .recent
@@ -526,6 +542,7 @@ fn kept_tasks(sifted: &Sifted) -> Vec<TaskId> {
         .collect()
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_task_that_holds_parts_is_dropped_and_its_part_is_kept() {
     let mut state = two_agents_on_two_computers();
@@ -539,6 +556,7 @@ fn a_task_that_holds_parts_is_dropped_and_its_part_is_kept() {
     assert_eq!(kept_tasks(&sifted), vec![part]);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_task_with_nothing_done_and_nothing_pending_is_dropped() {
     let mut state = two_agents_on_two_computers();
@@ -550,6 +568,7 @@ fn a_task_with_nothing_done_and_nothing_pending_is_dropped() {
     assert_eq!(sifted, Sifted::default());
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_ticked_step_or_a_step_said_done_keeps_a_task() {
     let mut state = two_agents_on_two_computers();
@@ -562,6 +581,7 @@ fn a_ticked_step_or_a_step_said_done_keeps_a_task() {
     assert_eq!(kept_tasks(&sifted), vec![said, ticked]);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn git_left_pending_keeps_a_task_with_nothing_done() {
     let mut state = two_agents_on_two_computers();
@@ -576,6 +596,7 @@ fn git_left_pending_keeps_a_task_with_nothing_done() {
     assert_eq!(kept_tasks(&sifted), vec![bare]);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_state_said_within_a_day_keeps_a_task_and_an_older_one_does_not() {
     let mut state = two_agents_on_two_computers();
@@ -600,6 +621,7 @@ fn a_state_said_within_a_day_keeps_a_task_and_an_older_one_does_not() {
     assert_eq!(kept_tasks(&sifted), vec![lately, edge]);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn only_what_an_agent_touched_in_the_last_eight_hours_is_recent_without_git() {
     let mut state = two_agents_on_two_computers();
@@ -625,6 +647,7 @@ fn only_what_an_agent_touched_in_the_last_eight_hours_is_recent_without_git() {
     assert_eq!(older, vec![quiet]);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn git_left_keeps_a_task_recent_for_a_week_and_older_after_it() {
     let mut state = two_agents_on_two_computers();
@@ -646,6 +669,7 @@ fn git_left_keeps_a_task_recent_for_a_week_and_older_after_it() {
     assert_eq!(older, vec![stale]);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_task_the_person_passed_goes_apart_until_an_agent_writes_after_what_was_seen() {
     let mut state = two_agents_on_two_computers();
@@ -672,6 +696,7 @@ fn a_task_the_person_passed_goes_apart_until_an_agent_writes_after_what_was_seen
     assert!(sifted.passed.is_empty());
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_passed_task_that_is_not_worth_picking_up_is_not_listed_as_passed() {
     let mut state = two_agents_on_two_computers();
@@ -684,6 +709,7 @@ fn a_passed_task_that_is_not_worth_picking_up_is_not_listed_as_passed() {
     assert_eq!(sifted, Sifted::default());
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_parent_is_dropped_only_while_a_part_of_it_is_still_open() {
     let mut state = two_agents_on_two_computers();
@@ -702,6 +728,7 @@ fn a_parent_is_dropped_only_while_a_part_of_it_is_still_open() {
     assert_eq!(kept_tasks(&sifted), vec![parent], "judged like any task");
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_left_task_that_no_longer_exists_is_dropped() {
     let mut state = two_agents_on_two_computers();
@@ -712,6 +739,7 @@ fn a_left_task_that_no_longer_exists_is_dropped() {
     assert_eq!(sift(&state, left, at(30), |_| true), Sifted::default());
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_busy_agent_leaves_only_the_few_tasks_worth_picking_up() {
     let mut state = two_agents_on_two_computers();
@@ -794,6 +822,7 @@ fn a_pass_from_an_assistant_device_is_ignored() {
     assert!(state.relay_passed.is_empty());
 }
 
+#[cfg(tisty_flag = "relay")]
 fn finished(state: &mut State, title: &str, done: usize, said: usize) -> TaskId {
     let task = open_task(state, title);
     let one = state.tasks.get_mut(&task).unwrap();
@@ -803,6 +832,7 @@ fn finished(state: &mut State, title: &str, done: usize, said: usize) -> TaskId 
     task
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_task_with_every_step_finished_is_dropped_unless_git_is_pending() {
     let mut state = two_agents_on_two_computers();
@@ -822,6 +852,7 @@ fn a_task_with_every_step_finished_is_dropped_unless_git_is_pending() {
     assert_eq!(kept_tasks(&sifted), vec![ticked]);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_state_said_an_hour_ago_does_not_keep_a_task_whose_steps_are_all_finished() {
     let mut state = two_agents_on_two_computers();
@@ -835,6 +866,7 @@ fn a_state_said_an_hour_ago_does_not_keep_a_task_whose_steps_are_all_finished() 
     assert_eq!(sifted, Sifted::default());
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_task_with_steps_left_is_kept_while_the_finished_ones_are_not_all() {
     let mut state = two_agents_on_two_computers();
@@ -847,6 +879,7 @@ fn a_task_with_steps_left_is_kept_while_the_finished_ones_are_not_all() {
     assert_eq!(kept_tasks(&sifted), vec![task]);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn showing_a_task_again_forgets_the_pass_unless_an_assistant_asks() {
     let mut state = two_agents_on_two_computers();

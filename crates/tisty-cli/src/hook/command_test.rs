@@ -311,6 +311,7 @@ fn a_push_written_into_a_here_string_is_not_run() {
     assert!(!publishes("cat <<< \"git push\""));
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_command_that_changes_git_is_said_to_move_it() {
     for command in [
@@ -338,6 +339,7 @@ fn a_command_that_changes_git_is_said_to_move_it() {
     }
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_command_that_only_reads_or_is_not_git_does_not_move_it() {
     for command in [
@@ -358,6 +360,7 @@ fn a_command_that_only_reads_or_is_not_git_does_not_move_it() {
     }
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn leading_variable_assignments_do_not_hide_a_git_that_moves() {
     for command in [

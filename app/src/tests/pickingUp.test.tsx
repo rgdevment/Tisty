@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RelayRow } from "../relaying";
 import { RELAY_HEARD, useRelayWaiting } from "../ui/pickingUp";
 
+vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: true }));
 const bus = vi.hoisted(() => ({ heard: new Map<string, () => void>() }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: (named: string, fn: () => void) => {

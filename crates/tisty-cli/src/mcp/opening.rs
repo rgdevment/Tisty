@@ -1,4 +1,6 @@
-use tisty_core::relay::{Computer, Here, Left, agents_events_newest_first, open_tasks_left};
+#[cfg(tisty_flag = "relay")]
+use tisty_core::relay::agents_events_newest_first;
+use tisty_core::relay::{Computer, Here, Left, open_tasks_left};
 use tisty_core::{DeviceId, Paths, State, TaskId};
 
 use super::brain::project::{last_moved, progress};
@@ -10,6 +12,7 @@ use super::{seen_by, when};
 
 pub(crate) const SAID_AT_MOST: usize = 2_000;
 const OPEN_TASKS_SHOWN: usize = 3;
+#[cfg(tisty_flag = "relay")]
 const NOT_SEEN_HERE: &str = "Not visible here: commits another computer has not pushed, and \
                              what it wrote in Tisty since its last sync.";
 
@@ -18,7 +21,9 @@ pub(crate) struct Ours {
     pub here: Vec<String>,
     pub project: Vec<String>,
     pub edited_here: Option<jiff::Timestamp>,
+    #[cfg(tisty_flag = "relay")]
     pub git: Option<String>,
+    #[cfg(tisty_flag = "relay")]
     pub relayed: Option<crate::hook::relay::Relayed>,
 }
 
@@ -44,19 +49,26 @@ pub(crate) fn opening(paths: &Paths, client: &str, ours: &Ours) -> Option<String
         "Tisty holds the person's tasks and documents; you reach them through its MCP tools."
             .to_string(),
     ];
-    lines.extend(ours.git.clone());
-    if let Some(relayed) = &ours.relayed {
-        lines.extend(super::relayed::said(&state, relayed));
+    #[cfg(tisty_flag = "relay")]
+    {
+        lines.extend(ours.git.clone());
+        if let Some(relayed) = &ours.relayed {
+            lines.extend(super::relayed::said(&state, relayed));
+        }
     }
 
     let here = still_open(&state, &ours.here, &[]);
     let project = still_open(&state, &ours.project, &here);
     let shown = [here.as_slice(), project.as_slice()].concat();
+    let wanted = OPEN_TASKS_SHOWN + shown.len();
+    #[cfg(tisty_flag = "relay")]
     let found = open_tasks_left(
         &state,
         agents_events_newest_first(paths, &state.assistants).iter(),
-        OPEN_TASKS_SHOWN + shown.len(),
+        wanted,
     );
+    #[cfg(not(tisty_flag = "relay"))]
+    let found = open_tasks_left(&state, own_events_newest_first(paths, &agent), wanted);
     let told = Lines {
         paths,
         state: &state,
@@ -77,17 +89,20 @@ pub(crate) fn opening(paths: &Paths, client: &str, ours: &Ours) -> Option<String
         .take(OPEN_TASKS_SHOWN)
         .collect();
     if !left.is_empty() {
-        lines.push(
-            match shown.is_empty() {
-                true => "Open tasks last written by any agent on any computer, newest first:",
-                false => {
-                    "Other open tasks, last written by any agent on any computer, newest first:"
-                }
-            }
-            .to_string(),
-        );
+        #[cfg(tisty_flag = "relay")]
+        let heading = match shown.is_empty() {
+            true => "Open tasks last written by any agent on any computer, newest first:",
+            false => "Other open tasks, last written by any agent on any computer, newest first:",
+        };
+        #[cfg(not(tisty_flag = "relay"))]
+        let heading = match shown.is_empty() {
+            true => "Your last open tasks here, newest first:",
+            false => "Your other open tasks here, newest first:",
+        };
+        lines.push(heading.to_string());
         lines.extend(left.iter().filter_map(|one| told.task(&one.task, None)));
     }
+    #[cfg(tisty_flag = "relay")]
     if here_now.another_computer(&state) {
         lines.push(NOT_SEEN_HERE.to_string());
     }
@@ -253,6 +268,7 @@ fn capped(mut lines: Vec<String>) -> String {
             None => break,
         }
     }
+    #[cfg(tisty_flag = "relay")]
     if size(&lines) > SAID_AT_MOST {
         lines.retain(|one| one != NOT_SEEN_HERE);
     }

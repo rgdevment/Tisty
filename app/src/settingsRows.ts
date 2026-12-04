@@ -1,3 +1,4 @@
+import { PICK_UP_AND_RELAY } from "./featureFlags";
 import { t } from "./locales";
 import { GROUPS, pageOf } from "./settingsPages";
 import type { Chosen, Tab } from "./views";
@@ -141,6 +142,7 @@ export const found = (asked: string): Hit[] => {
   const words = plain(asked).split(" ").filter(Boolean);
   if (words.length === 0) return [];
   return ROW_IDS.filter((id) => {
+    if (id === "relay" && !PICK_UP_AND_RELAY) return false;
     const said = spoken(ROWS[id]);
     return words.every((word) => said.includes(word));
   })

@@ -1,0 +1,22 @@
+[
+  { "case": "a commented flag that is off", "text": "# what it turns off\nrelay = false\n", "flags": [["relay", false]] },
+  { "case": "a commented flag that is on", "text": "# why\nrelay = true", "flags": [["relay", true]] },
+  { "case": "spaces and CRLF around it", "text": "  # why\r\n   relay=false   \r\n", "flags": [["relay", false]] },
+  { "case": "several, in order", "text": "# a\nrelay = false\n\n# b\nother_2 = true\n", "flags": [["relay", false], ["other_2", true]] },
+  { "case": "a byte order mark first", "text": "\ufeff# why\nrelay = false\n", "flags": [["relay", false]] },
+  { "case": "a byte order mark after the start", "text": "# why\n\ufeffrelay = false\n", "flags": null },
+  { "case": "a no-break space after the value", "text": "# why\nrelay = false\u00a0\n", "flags": null },
+  { "case": "a tab before the name", "text": "# why\n\trelay = true\n", "flags": [["relay", true]] },
+  { "case": "no flag at all", "text": "# only a comment\n\n", "flags": [] },
+  { "case": "a flag with no comment", "text": "relay = false\n", "flags": null },
+  { "case": "a blank line between comment and flag", "text": "# why\n\nrelay = false\n", "flags": null },
+  { "case": "an empty comment", "text": "#\nrelay = false\n", "flags": null },
+  { "case": "two flags under one comment", "text": "# why\nrelay = false\nother = false\n", "flags": null },
+  { "case": "a quoted value", "text": "# why\nrelay = \"false\"\n", "flags": null },
+  { "case": "a value that is not a boolean", "text": "# why\nrelay = 0\n", "flags": null },
+  { "case": "a capital", "text": "# why\nRelay = false\n", "flags": null },
+  { "case": "a dashed name", "text": "# why\npick-up = false\n", "flags": null },
+  { "case": "a table", "text": "[flags]\n# why\nrelay = false\n", "flags": null },
+  { "case": "a trailing comment", "text": "# why\nrelay = false # off\n", "flags": null },
+  { "case": "the same flag twice", "text": "# a\nrelay = false\n# b\nrelay = true\n", "flags": null }
+]

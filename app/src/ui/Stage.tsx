@@ -3,6 +3,7 @@ import { agentsTree, folderShown, isAgentsFolder } from "../agentsSync";
 import { taskStepMarked } from "../citing";
 import { discard, patch, sow } from "../core";
 import { seeing, useDesk } from "../desk";
+import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { useRounds } from "../freshness";
 import { cameFrom as helpFrom } from "../guide/help";
 import { fill } from "../locales";
@@ -248,7 +249,7 @@ export default function Stage() {
     </div>
   ) : chosen.named === "weekly" && !sheet ? (
     <Review />
-  ) : chosen.named === "pickup" && !sheet ? (
+  ) : PICK_UP_AND_RELAY && chosen.named === "pickup" && !sheet ? (
     <PickUp />
   ) : chosen.named === "keeping" ? (
     <Keeping

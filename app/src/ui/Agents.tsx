@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type Agent, type Assistant, agentAsks, agentHooks, agentTurn, copied } from "../core";
 import { credit, type Place, type Signing, useCredit } from "../crediting";
+import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { stamped } from "../format";
 import type { KnownAgents } from "../knownAgents";
 import { fill, t } from "../locales";
@@ -194,7 +195,9 @@ function Door({ busy, quietly, tell, known }: Props) {
         />
       </Line>
 
-      <AgentsRelay busy={busy} quietly={quietly} tell={tell} open={open} />
+      {PICK_UP_AND_RELAY ? (
+        <AgentsRelay busy={busy} quietly={quietly} tell={tell} open={open} />
+      ) : null}
     </Card>
   );
 }

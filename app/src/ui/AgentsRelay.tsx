@@ -14,7 +14,7 @@ import {
 } from "../relaying";
 import type { Run, Word } from "./Card";
 import { useCareful } from "./Careful";
-import { DANGERS } from "./dangers";
+import type { Danger } from "./dangers";
 import { Note, NoteButton } from "./RowNotes";
 import { Knob, Line, mild } from "./Rows";
 import { held as isHeld, type Working } from "./working";
@@ -25,6 +25,22 @@ interface Props {
   tell: (word?: Word) => void;
   open: boolean;
 }
+
+// Kept here, not in `DANGERS`, so a build without relay leaves them out with the rest of it.
+const TURNING_ON = (): Danger => ({
+  title: t("relayRecordOnTitle"),
+  lead: t("relayRecordOnLead"),
+  points: [t("relayRecordOnOne"), t("relayRecordOnTwo")],
+  go: t("relayRecordOnGo"),
+});
+
+const WIPING = (): Danger => ({
+  title: t("relayRecordWipe"),
+  lead: t("relayRecordWipeLead"),
+  points: [t("relayRecordWipeOne"), t("relayRecordWipeTwo")],
+  go: t("relayRecordWipeGo"),
+  undone: true,
+});
 
 const carried = () => void syncNow("push").catch(() => undefined);
 
@@ -54,11 +70,11 @@ export default function AgentsRelay({ busy, quietly, tell, open }: Props) {
     });
 
   const turn = async () => {
-    if (!on && !(await careful.ask(DANGERS.relayOn()))) return;
+    if (!on && !(await careful.ask(TURNING_ON()))) return;
     work(() => relayTurn(!on), t("settingsKept"), on);
   };
   const wipe = async () => {
-    if (!(await careful.ask(DANGERS.relayWipe()))) return;
+    if (!(await careful.ask(WIPING()))) return;
     quietly("relay", relayWipeAll, (fresh) => {
       setRelaying(fresh);
       carried();

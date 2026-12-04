@@ -12,6 +12,7 @@ vi.mock("../core", async (real) => ({
   sow: () => core.sow(),
 }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: () => Promise.resolve([]) }));
+vi.mock("../featureFlags", () => ({ PICK_UP_AND_RELAY: true }));
 
 beforeEach(() => {
   adopt("en");

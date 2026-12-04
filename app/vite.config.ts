@@ -1,10 +1,11 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { defines, OVERRIDE, parseFlags, turnedOn } from "./src/flagsFile";
 import { globeShaders } from "./src/ui/brainsty/globeShader";
 
 const host = process.env.TAURI_DEV_HOST;
@@ -18,6 +19,15 @@ const locales = (function up(from: string): string {
   const above = dirname(from);
   return above === from ? join(repository, "locales") : up(above);
 })(app);
+const featuresFile = (function up(from: string): string {
+  const here = join(from, "features.toml");
+  if (existsSync(here)) return here;
+  const above = dirname(from);
+  if (above === from) throw new Error("no features.toml in the app's folder or any folder above it");
+  return up(above);
+})(app);
+// A flag that is off is a literal `false` to the bundler, so what it gates falls out of the bundle.
+const flags = turnedOn(parseFlags(readFileSync(featuresFile, "utf8")), process.env[OVERRIDE]);
 const EDITOR_PAGE = /[\\/]src[\\/]ui[\\/]Page\.tsx$/;
 
 // The viewer builds apart so no React meets its Solid; in development its own server answers under the same address.
@@ -42,6 +52,7 @@ const lightViewer: Plugin = {
 
 export default defineConfig(async ({ command }) => ({
   resolve: { alias: { "@locales": locales } },
+  define: defines(flags),
   plugins: [react(), tailwindcss(), lightViewer, globeShaders({ mustSew: command === "build" })],
   optimizeDeps: { rolldownOptions: { plugins: [globeShaders()] } },
   build: {

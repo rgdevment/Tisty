@@ -9,6 +9,7 @@ publish.workspace = true
 [lints]
 workspace = true
 
+
 [dependencies]
 tisty-contracts = { path = "../../contracts/dist/rust" }
 serde.workspace = true
@@ -47,6 +48,7 @@ same-file.workspace = true
 winapi-util.workspace = true
 
 [build-dependencies]
+tisty-flags.workspace = true
 tisty-locales.workspace = true
 
 [dev-dependencies]

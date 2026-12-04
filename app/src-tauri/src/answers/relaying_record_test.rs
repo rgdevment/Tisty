@@ -1,4 +1,5 @@
 use super::*;
+use crate::answers::relaying_retire::retire;
 use tisty_core::relay::record::{Git, Local, Upstream};
 
 const REPO: &str = "github.com/example/relay-test";

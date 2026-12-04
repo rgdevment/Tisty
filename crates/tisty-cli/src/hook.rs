@@ -5,8 +5,10 @@ mod left;
 pub(crate) mod marks;
 mod outside;
 mod places;
+#[cfg(tisty_flag = "relay")]
 pub(crate) mod relay;
 pub(crate) mod said;
+#[cfg(tisty_flag = "relay")]
 mod tree;
 
 use std::io::{Read, Write};
@@ -108,6 +110,7 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
     match moment {
         "start" => started(paths, &settings, client, &heard, raw, &session, at),
         "edit" => {
+            #[cfg(tisty_flag = "relay")]
             if let Some(at_hand) = edited(paths, raw, &session, at) {
                 relayed(
                     paths,
@@ -118,9 +121,14 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
                     relay::Moment::Edit,
                 );
             }
+            #[cfg(not(tisty_flag = "relay"))]
+            edited(paths, raw, &session, at);
             None
         }
         "tool" => {
+            #[cfg(not(tisty_flag = "relay"))]
+            used(paths, &heard, raw, &session, home, at);
+            #[cfg(tisty_flag = "relay")]
             match used(paths, &heard, raw, &session, home, at) {
                 Some(Did::Edited(at_hand)) => {
                     relayed(
@@ -147,19 +155,23 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
             None
         }
         "shell" => {
-            let call = Call::read(raw);
-            let moves = call.command().is_some_and(command::moves_git);
-            relayed(
-                paths,
-                &settings,
-                client,
-                &heard,
-                call.cwd(),
-                relay::Moment::Shell(moves),
-            );
+            #[cfg(tisty_flag = "relay")]
+            {
+                let call = Call::read(raw);
+                let moves = call.command().is_some_and(command::moves_git);
+                relayed(
+                    paths,
+                    &settings,
+                    client,
+                    &heard,
+                    call.cwd(),
+                    relay::Moment::Shell(moves),
+                );
+            }
             shelled(&settings, client, &heard, raw, &session, at)
         }
         "stop" => {
+            #[cfg(tisty_flag = "relay")]
             relayed(
                 paths,
                 &settings,
@@ -213,6 +225,10 @@ fn rooted_in(paths: &Paths, heard: &Heard, session: &Session) -> Option<Session>
 
 fn started(
     paths: &Paths,
+    #[cfg_attr(
+        not(tisty_flag = "relay"),
+        expect(unused_variables, reason = "only relay reads it here")
+    )]
     settings: &Settings,
     client: Client,
     heard: &Heard,
@@ -234,12 +250,27 @@ fn started(
         return None;
     }
     let cwd = Call::read(raw).cwd().to_string();
-    let mut ours = ours(paths, session, &cwd);
-    let live = settings.door_open().then(|| tree::here(&cwd)).flatten();
+    let ours = ours(paths, session, &cwd);
+    #[cfg(tisty_flag = "relay")]
+    let ours = relayed_at_start(paths, settings, client, heard, &cwd, ours);
+    let opening = crate::mcp::opening(paths, client.hand(heard), &ours)?;
+    Some(client.started(&opening))
+}
+
+#[cfg(tisty_flag = "relay")]
+fn relayed_at_start(
+    paths: &Paths,
+    settings: &Settings,
+    client: Client,
+    heard: &Heard,
+    cwd: &str,
+    mut ours: crate::mcp::Ours,
+) -> crate::mcp::Ours {
+    let live = settings.door_open().then(|| tree::here(cwd)).flatten();
     ours.git = live.as_ref().map(tree::Tree::said);
     if let Some(seat) = settings.seat()
         && !heard.session().is_empty()
-        && let Some(root) = relay::root(&cwd)
+        && let Some(root) = relay::root(cwd)
     {
         relay::noted(
             paths,
@@ -251,8 +282,7 @@ fn started(
         );
         ours.relayed = relay::elsewhere(paths, &seat, &root, live.as_ref());
     }
-    let opening = crate::mcp::opening(paths, client.hand(heard), &ours)?;
-    Some(client.started(&opening))
+    ours
 }
 
 fn ours(paths: &Paths, session: &Session, cwd: &str) -> crate::mcp::Ours {
@@ -280,7 +310,9 @@ fn ours(paths: &Paths, session: &Session, cwd: &str) -> crate::mcp::Ours {
         .flatten()
         .max()
         .and_then(|at| jiff::Timestamp::from_nanosecond(at).ok()),
+        #[cfg(tisty_flag = "relay")]
         git: None,
+        #[cfg(tisty_flag = "relay")]
         relayed: None,
     }
 }
@@ -291,11 +323,19 @@ fn folder_print(cwd: &str) -> String {
     format!("{:016x}", std::hash::Hasher::finish(&hasher))
 }
 
+#[cfg_attr(
+    not(tisty_flag = "relay"),
+    expect(
+        dead_code,
+        reason = "what a write or an edit touched feeds relay alone"
+    )
+)]
 enum Did {
     Edited(String),
     Wrote { task: String, cwd: String },
 }
 
+#[cfg(tisty_flag = "relay")]
 fn relayed(
     paths: &Paths,
     settings: &Settings,
@@ -391,17 +431,16 @@ fn edited(paths: &Paths, raw: &[u8], session: &Session, at: i128) -> Option<Stri
     if let Some(folder) = places::of(at_hand).folder {
         Session::of(paths.cache(), &folder).mark(Mark::Edited, at);
     }
-    let in_repo = files
-        .iter()
-        .copied()
-        .find(|one| here.is_project_work(one, call.cwd()) && relay::root(one).is_some());
-    Some(
-        match relay::root(at_hand) {
-            Some(_) => at_hand,
-            None => in_repo.unwrap_or(at_hand),
-        }
-        .to_string(),
-    )
+    #[cfg(tisty_flag = "relay")]
+    let at_hand = match relay::root(at_hand) {
+        Some(_) => at_hand,
+        None => files
+            .iter()
+            .copied()
+            .find(|one| here.is_project_work(one, call.cwd()) && relay::root(one).is_some())
+            .unwrap_or(at_hand),
+    };
+    Some(at_hand.to_string())
 }
 
 fn shelled(
@@ -511,12 +550,15 @@ pub(crate) struct Settings {
     turn_hooks: Option<bool>,
     #[serde(default)]
     agent_id: Option<String>,
+    #[cfg(tisty_flag = "relay")]
     #[serde(default, deserialize_with = "leniently")]
     relay: Option<tisty_core::relay::record::Consent>,
+    #[cfg(tisty_flag = "relay")]
     #[serde(default)]
     device_id: Option<String>,
 }
 
+#[cfg(tisty_flag = "relay")]
 fn leniently<'de, D>(said: D) -> Result<Option<tisty_core::relay::record::Consent>, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -538,6 +580,7 @@ impl Settings {
         !agent.trim().is_empty()
     }
 
+    #[cfg(tisty_flag = "relay")]
     fn seat(&self) -> Option<relay::Seat<'_>> {
         if !self.door_open() {
             return None;

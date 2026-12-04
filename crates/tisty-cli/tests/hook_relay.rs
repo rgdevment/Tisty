@@ -1,3 +1,6 @@
+//! Relay with its flag on; `hook_relay_off` checks the default build.
+#![cfg(tisty_flag = "relay")]
+
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};

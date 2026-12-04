@@ -1,6 +1,8 @@
 use super::*;
 use tisty_core::event::TaskAdd;
-use tisty_core::relay::{agents_events_newest_first, open_tasks_left};
+#[cfg(tisty_flag = "relay")]
+use tisty_core::relay::agents_events_newest_first;
+use tisty_core::relay::open_tasks_left;
 
 #[test]
 fn a_page_cut_between_events_stamped_alike_resumes_before_the_first_left_out() {
@@ -205,6 +207,7 @@ fn a_task_the_person_closed_is_not_left_open() {
     );
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn the_agents_events_are_the_newest_of_every_agent_merged() {
     let dir = tempfile::tempdir().unwrap();

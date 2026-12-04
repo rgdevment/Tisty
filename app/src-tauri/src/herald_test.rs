@@ -463,6 +463,7 @@ fn what_the_system_holds_leaves_the_window_before_it_is_gathered() {
     assert_eq!(unheld(owed.clone(), None, now), owed);
 }
 
+#[cfg(tisty_flag = "relay")]
 fn relay_seat(room: &std::path::Path) -> tisty_core::Paths {
     let paths = tisty_core::Paths::new(room.join("data"), room.join("config"));
     std::fs::create_dir_all(paths.config()).unwrap();
@@ -470,6 +471,7 @@ fn relay_seat(room: &std::path::Path) -> tisty_core::Paths {
     paths
 }
 
+#[cfg(tisty_flag = "relay")]
 fn lay(paths: &tisty_core::Paths, device: &str, minutes_ago: i64) {
     let at = jiff::Timestamp::now() - jiff::SignedDuration::from_mins(minutes_ago);
     let mut store =
@@ -488,10 +490,12 @@ fn lay(paths: &tisty_core::Paths, device: &str, minutes_ago: i64) {
     ));
 }
 
+#[cfg(tisty_flag = "relay")]
 fn pause() {
     std::thread::sleep(std::time::Duration::from_millis(30));
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn the_relay_watch_takes_the_first_look_as_its_starting_point() {
     let tmp = tempfile::tempdir().unwrap();
@@ -503,6 +507,7 @@ fn the_relay_watch_takes_the_first_look_as_its_starting_point() {
     assert!(watching.relayed(&paths).is_empty());
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_change_in_another_computers_file_is_told_as_far_at_once_and_every_time() {
     let tmp = tempfile::tempdir().unwrap();
@@ -519,6 +524,7 @@ fn a_change_in_another_computers_file_is_told_as_far_at_once_and_every_time() {
     assert_eq!(watching.relayed(&paths), ["far"]);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn a_change_in_the_own_file_is_told_as_here_at_most_every_five_minutes() {
     let tmp = tempfile::tempdir().unwrap();
@@ -537,6 +543,7 @@ fn a_change_in_the_own_file_is_told_as_here_at_most_every_five_minutes() {
     assert_eq!(watching.relayed(&paths), ["here"]);
 }
 
+#[cfg(tisty_flag = "relay")]
 #[test]
 fn far_is_not_held_back_by_the_here_floor() {
     let tmp = tempfile::tempdir().unwrap();
