@@ -11,6 +11,9 @@ pub mod record;
 
 pub use handing::{HANDED_AT_MOST, handed};
 
+// Off: no clear definition of when a task needs relay (it is just a task), and git and hooks are not reliable to decide it; see «Retomar: definición» in Tisty.
+pub const ON: bool = cfg!(feature = "relay");
+
 const LOOKED_BACK: usize = 5_000;
 /// Pick up shows first a task with something left in git that an agent touched in this many days.
 pub const RECENT_DAYS: i64 = 7;

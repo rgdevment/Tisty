@@ -28,6 +28,9 @@ fn as_relaying(session: &Session) -> Relaying {
 }
 
 pub(crate) fn tend(session: &mut Session, pace: Pace) {
+    if !tisty_core::relay::ON {
+        return;
+    }
     let upkept = record::upkeep(
         &session.paths,
         session.config.relay.as_ref(),

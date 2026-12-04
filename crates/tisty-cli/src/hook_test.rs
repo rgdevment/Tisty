@@ -1322,6 +1322,7 @@ fn a_relay_table_that_cannot_be_read_leaves_the_rest_of_the_settings_alone() {
     assert_eq!(settings.device_id.as_deref(), Some("dev_a"));
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_relay_table_that_reads_gives_a_seat() {
     let home = home(

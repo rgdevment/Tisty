@@ -139,6 +139,7 @@ fn started(home: &Home) -> String {
     ))
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_session_starts_knowing_the_open_tasks_any_agent_left() {
     let home = Home::new();
@@ -1670,6 +1671,7 @@ fn a_write_naming_its_task_in_the_input_is_remembered_for_the_folder_and_project
     );
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_task_created_without_a_readable_id_names_nothing() {
     let home = Home::new();
@@ -1735,6 +1737,7 @@ fn a_task_shown_in_the_first_tier_is_not_repeated_in_the_project_tier() {
     assert_eq!(said.matches("Measure the hooks").count(), 1, "{said}");
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_folder_with_no_git_names_no_tier_but_the_agents_own_list() {
     let home = Home::new();
@@ -2510,6 +2513,7 @@ fn a_folder_with_no_edits_adds_no_warning_to_the_task() {
     assert!(!said.contains("older than"), "{said}");
 }
 
+#[cfg_attr(not(feature = "relay"), allow(dead_code))]
 fn another_machine(home: &Home, named: Option<&str>, task: &str) {
     use tisty_core::event::{DeviceKind, LogAdd};
     use tisty_core::{DeviceId, Op, Store};
@@ -2563,6 +2567,7 @@ fn another_machine(home: &Home, named: Option<&str>, task: &str) {
     }
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_task_an_agent_wrote_on_another_named_computer_is_told_with_that_name_and_the_caveat() {
     let home = Home::new();
@@ -2588,6 +2593,7 @@ fn a_task_an_agent_wrote_on_another_named_computer_is_told_with_that_name_and_th
     );
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_task_an_agent_wrote_on_a_computer_with_no_published_name_is_told_as_another_computer() {
     let home = Home::new();
@@ -2649,6 +2655,7 @@ fn git_is_here() -> bool {
         .is_ok_and(|one| one.success())
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_session_started_in_a_git_repo_is_told_its_branch_right_after_the_first_line() {
     if !git_is_here() {
@@ -2744,6 +2751,7 @@ fn the_hook_lists_what_another_client_left_while_catch_up_last_keeps_to_this_cli
     assert!(!last.contains("Codex's own work"), "{last}");
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_git_dir_in_the_hooks_environment_does_not_make_it_report_another_repo() {
     if !git_is_here() {

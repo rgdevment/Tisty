@@ -235,7 +235,9 @@ fn started(
     }
     let cwd = Call::read(raw).cwd().to_string();
     let mut ours = ours(paths, session, &cwd);
-    let live = settings.door_open().then(|| tree::here(&cwd)).flatten();
+    let live = (tisty_core::relay::ON && settings.door_open())
+        .then(|| tree::here(&cwd))
+        .flatten();
     ours.git = live.as_ref().map(tree::Tree::said);
     if let Some(seat) = settings.seat()
         && !heard.session().is_empty()
@@ -539,7 +541,7 @@ impl Settings {
     }
 
     fn seat(&self) -> Option<relay::Seat<'_>> {
-        if !self.door_open() {
+        if !tisty_core::relay::ON || !self.door_open() {
             return None;
         }
         Some(relay::Seat {

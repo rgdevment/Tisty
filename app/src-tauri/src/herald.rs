@@ -332,6 +332,9 @@ impl Watching {
     }
 
     fn relayed(&mut self, paths: &tisty_core::Paths) -> Vec<&'static str> {
+        if !tisty_core::relay::ON {
+            return Vec::new();
+        }
         let mark = tisty_core::relay::record::stirred(paths);
         let far = tisty_core::relay::record::heard_far(paths);
         if !std::mem::replace(&mut self.relay_seen, true) {

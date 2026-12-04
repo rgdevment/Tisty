@@ -278,6 +278,29 @@ cut for everything wastes that.
 A new value joins the scale only when a role appears that none of the existing
 ones covers, and it is added here first — never inside a component.
 
+## Feature flags
+
+A feature that is off is off in its logic too, not only out of sight: while
+its flag is off it reads nothing, records nothing, listens to nothing and sends
+nothing. A flag is a Cargo feature, so a shipped build has no switch to turn it
+back on at run time, with a constant of the same name in the window that only
+hides what the backend already refuses.
+
+| Flag | Backend | Window | Off since |
+| :-- | :-- | :-- | :-- |
+| Pick up and Relay | feature `relay`, read as `tisty_core::relay::ON` | `PICK_UP_AND_RELAY` in `app/src/featureFlags.ts` | December 2026 |
+
+**Pick up and Relay** is off because there is no clear rule for when a task
+needs relay: a task already says where it stood and what comes next, and
+neither git nor the end-of-turn hook is a reliable signal for it. While off,
+the hooks keep no session record and read no git, the start block lists only
+the agent's own open tasks with no git line, the window neither looks at nor
+listens for relay records, and Pick up and Settings › Agents › Relay are
+hidden. Its tests run with `cargo nextest run -p tisty-cli -p tisty-gui
+--features relay`. To turn it back on, make `relay` a default feature of
+`tisty-cli` and `tisty-gui`, set `PICK_UP_AND_RELAY` to `true`, and bring back
+the paragraphs of `PRIVACY.md` and the help it changed.
+
 ## Tests
 
 The tests worth writing verify design properties, not round trips. Storing a

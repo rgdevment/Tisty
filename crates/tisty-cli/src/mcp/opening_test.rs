@@ -1,3 +1,4 @@
+#![cfg_attr(not(feature = "relay"), allow(dead_code))]
 use super::*;
 use tisty_core::Op;
 use tisty_core::event::Event;
@@ -357,6 +358,7 @@ fn four_tasks(home: &Home) {
     writes(home, "agent_desk", "codex", (12, 0), task_id(4));
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn the_newest_three_open_tasks_name_the_client_and_the_computer_each_was_written_on() {
     let home = world();
@@ -365,6 +367,7 @@ fn the_newest_three_open_tasks_name_the_client_and_the_computer_each_was_written
     insta::assert_snapshot!(opened(&home, &Ours::default()));
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_task_from_each_client_and_each_computer_is_told_with_the_not_visible_line() {
     let home = world();
@@ -377,6 +380,7 @@ fn a_task_from_each_client_and_each_computer_is_told_with_the_not_visible_line()
     insta::assert_snapshot!(opened(&home, &ours));
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn this_session_the_project_the_old_state_and_the_git_line_are_told_together() {
     let home = world();
@@ -422,6 +426,7 @@ fn this_session_the_project_the_old_state_and_the_git_line_are_told_together() {
     insta::assert_snapshot!(opened(&home, &ours));
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_long_block_loses_task_lines_from_the_last_up_and_keeps_its_frame() {
     let home = world();

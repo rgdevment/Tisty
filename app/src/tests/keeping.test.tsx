@@ -4,6 +4,7 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { heard, toldAside } from "../coming";
 import { credit } from "../crediting";
+import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { adopt, fill, perCount, t } from "../locales";
 import { ROW_IDS, ROWS, type Row, type RowId, type Shelf } from "../settingsRows";
 import About from "../ui/About";
@@ -79,6 +80,7 @@ const DRAWN_BY_THEIR_OWN_TESTS = [
   "cloudAbandon",
   "sealWipe",
   "sealOff",
+  ...(PICK_UP_AND_RELAY ? [] : ["relay"]),
 ];
 
 const asked = vi.hoisted(() => ({

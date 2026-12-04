@@ -52,11 +52,15 @@ pub(crate) fn opening(paths: &Paths, client: &str, ours: &Ours) -> Option<String
     let here = still_open(&state, &ours.here, &[]);
     let project = still_open(&state, &ours.project, &here);
     let shown = [here.as_slice(), project.as_slice()].concat();
-    let found = open_tasks_left(
-        &state,
-        agents_events_newest_first(paths, &state.assistants).iter(),
-        OPEN_TASKS_SHOWN + shown.len(),
-    );
+    let wanted = OPEN_TASKS_SHOWN + shown.len();
+    let found = match tisty_core::relay::ON {
+        true => open_tasks_left(
+            &state,
+            agents_events_newest_first(paths, &state.assistants).iter(),
+            wanted,
+        ),
+        false => open_tasks_left(&state, own_events_newest_first(paths, &agent), wanted),
+    };
     let told = Lines {
         paths,
         state: &state,
@@ -78,17 +82,21 @@ pub(crate) fn opening(paths: &Paths, client: &str, ours: &Ours) -> Option<String
         .collect();
     if !left.is_empty() {
         lines.push(
-            match shown.is_empty() {
-                true => "Open tasks last written by any agent on any computer, newest first:",
-                false => {
+            match (tisty_core::relay::ON, shown.is_empty()) {
+                (true, true) => {
+                    "Open tasks last written by any agent on any computer, newest first:"
+                }
+                (true, false) => {
                     "Other open tasks, last written by any agent on any computer, newest first:"
                 }
+                (false, true) => "Your last open tasks here, newest first:",
+                (false, false) => "Your other open tasks here, newest first:",
             }
             .to_string(),
         );
         lines.extend(left.iter().filter_map(|one| told.task(&one.task, None)));
     }
-    if here_now.another_computer(&state) {
+    if tisty_core::relay::ON && here_now.another_computer(&state) {
         lines.push(NOT_SEEN_HERE.to_string());
     }
     let tally = tallied(&pressing(&state, today));

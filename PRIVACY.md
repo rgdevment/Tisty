@@ -940,14 +940,18 @@ happens on its own:
   - After a terminal command, they look only at whether it was a `git push`,
     `gh pr create` or `gh pr merge`, to ask the agent what it finished. Of the
     command nothing is kept but that mark.
-  - When a session starts, they also look at the git state of the agent's
-    folder: its branch, and how many files are uncommitted or commits not
-    pushed. They tell the agent and keep none of it.
+  - When a session starts, they look at no git state: that came with Pick up
+    and Relay, which are off in this version, as said below.
   - Once seven days have passed, the marks are deleted when a session starts.
   - What they hand the agent, such as the titles of your open tasks, goes where
     that agent goes.
   - With Relay between your computers on, they also keep what that item, below,
     says.
+- **Pick up and Relay, off for now.** In this version both are turned off
+  when Tisty is built, not only hidden: no view and no setting, no record of
+  agent sessions, no git read and nothing sent to your other computers. A file
+  a computer had sent before stays where it was and is not read. The two items
+  below say what they do, should they come back.
 - **Pick up here.** The card in Today shows the open tasks your agents wrote in
   last. It reads them on this computer and keeps nothing new.
   - Copy for another agent puts on your clipboard the task's title, list, steps

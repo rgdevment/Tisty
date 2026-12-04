@@ -56,6 +56,12 @@ pub struct Git {
 
 #[tauri::command(async)]
 pub fn relay_card(session: tauri::State<'_, Mutex<Session>>, older: Option<bool>) -> Answer<Card> {
+    if !relay::ON {
+        return Ok(Card {
+            rows: Vec::new(),
+            older: 0,
+        });
+    }
     let (paths, agents) = taken(&session)?;
     let events = relay::agents_events_newest_first(&paths, &agents);
     let session = held(&session);

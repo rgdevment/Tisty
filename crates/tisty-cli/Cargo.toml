@@ -13,6 +13,9 @@ workspace = true
 name = "tisty"
 path = "src/main.rs"
 
+[features]
+relay = ["tisty-core/relay"]
+
 [dependencies]
 tisty-core.workspace = true
 tisty-carrier.workspace = true

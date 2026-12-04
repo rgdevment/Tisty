@@ -488,6 +488,7 @@ fn lay(paths: &tisty_core::Paths, device: &str, minutes_ago: i64) {
     ));
 }
 
+#[cfg_attr(not(feature = "relay"), allow(dead_code))]
 fn pause() {
     std::thread::sleep(std::time::Duration::from_millis(30));
 }
@@ -503,6 +504,7 @@ fn the_relay_watch_takes_the_first_look_as_its_starting_point() {
     assert!(watching.relayed(&paths).is_empty());
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_change_in_another_computers_file_is_told_as_far_at_once_and_every_time() {
     let tmp = tempfile::tempdir().unwrap();
@@ -519,6 +521,7 @@ fn a_change_in_another_computers_file_is_told_as_far_at_once_and_every_time() {
     assert_eq!(watching.relayed(&paths), ["far"]);
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn a_change_in_the_own_file_is_told_as_here_at_most_every_five_minutes() {
     let tmp = tempfile::tempdir().unwrap();
@@ -537,6 +540,7 @@ fn a_change_in_the_own_file_is_told_as_here_at_most_every_five_minutes() {
     assert_eq!(watching.relayed(&paths), ["here"]);
 }
 
+#[cfg(feature = "relay")]
 #[test]
 fn far_is_not_held_back_by_the_here_floor() {
     let tmp = tempfile::tempdir().unwrap();
