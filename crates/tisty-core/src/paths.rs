@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use tisty_platform::{Current, Folders, Roots};
+
 use crate::{Error, Result, event::DeviceId};
 
 pub const DATA_ENV: &str = "TISTY_DATA";
@@ -22,11 +24,11 @@ impl Paths {
         let (data, config, cache) = match [DATA_ENV, CONFIG_ENV, CACHE_ENV].map(env_path) {
             [Some(data), Some(config), Some(cache)] => (data, config, cache),
             [data, config, cache] => {
-                let (own_data, own_config, own_cache) = defaults().ok_or(Error::NoHomeDirectory)?;
+                let own = Current.defaults().ok_or(Error::NoHomeDirectory)?;
                 (
-                    data.unwrap_or(own_data),
-                    config.unwrap_or(own_config),
-                    cache.unwrap_or(own_cache),
+                    data.unwrap_or(own.data),
+                    config.unwrap_or(own.config),
+                    cache.unwrap_or(own.cache),
                 )
             }
         };
@@ -42,7 +44,7 @@ impl Paths {
     /// arrived at: `TISTY_DATA` pointing right back at it does not make it somebody else's,
     /// while a sandbox or a temporary directory is nobody's list.
     pub fn the_persons_own(&self) -> bool {
-        let Some((own, _, _)) = defaults() else {
+        let Some(Roots { data: own, .. }) = Current.defaults() else {
             return false;
         };
         let settled = |at: &Path| at.canonicalize().unwrap_or_else(|_| at.to_path_buf());
@@ -50,7 +52,9 @@ impl Paths {
     }
 
     pub fn swept_on_leaving(&self) -> Vec<PathBuf> {
-        let shared = shared_home().is_some_and(|root| self.config.starts_with(root));
+        let shared = Current
+            .shared_home()
+            .is_some_and(|root| self.config.starts_with(root));
         let mut swept = match shared {
             true => vec![self.cache.clone()],
             false => vec![self.config_file(), self.cache.clone()],
@@ -62,10 +66,9 @@ impl Paths {
     }
 
     pub fn shims() -> Vec<PathBuf> {
-        let Some(dirs) = directories::UserDirs::new() else {
+        let Some(home) = Current.home() else {
             return Vec::new();
         };
-        let home = dirs.home_dir();
         ["tisty-mcp", "tisty"]
             .iter()
             .map(|one| home.join(".local").join("bin").join(one))
@@ -159,39 +162,7 @@ impl Paths {
     }
 }
 
-pub const STORE_PACKAGE: &str = "rgdevment.Tisty_kdjgfdc2rb3gc";
-const STORE_PACKAGE_PREFIX: &str = "rgdevment.Tisty_";
-
-fn defaults() -> Option<(PathBuf, PathBuf, PathBuf)> {
-    let dirs = directories::ProjectDirs::from("", "", "tisty")?;
-    if let Some(root) = home_root(&dirs) {
-        return Some((root.join("data"), root.join("config"), root.join("cache")));
-    }
-    Some((
-        dirs.data_local_dir().to_path_buf(),
-        local_config(&dirs),
-        dirs.cache_dir().to_path_buf(),
-    ))
-}
-
-/// The Store keeps `AppData` in a copy it deletes on uninstall; the profile root it leaves alone.
-fn home_root(dirs: &directories::ProjectDirs) -> Option<PathBuf> {
-    let new = shared_home()?;
-    if new.exists() {
-        return Some(new);
-    }
-    let legacy = dirs.data_local_dir().parent()?;
-    let left = legacy.exists() || legacy.parent().and_then(store_package).is_some();
-    (!left).then_some(new)
-}
-
-/// Every Windows install shares it, so leaving one must not take another's settings with it.
-fn shared_home() -> Option<PathBuf> {
-    if !cfg!(windows) {
-        return None;
-    }
-    Some(directories::UserDirs::new()?.home_dir().join(".tisty"))
-}
+pub use tisty_platform::{STORE_PACKAGE, under_windows_apps};
 
 /// Only the window moves the store; the assistant's door uses whichever root exists.
 pub fn settle_home() -> Option<crate::moving::Settled> {
@@ -221,42 +192,13 @@ fn home_roots() -> Option<crate::moving::Roots> {
     {
         return None;
     }
-    let new = shared_home()?;
-    let dirs = directories::ProjectDirs::from("", "", "tisty")?;
-    let real = dirs.data_local_dir().parent()?.to_path_buf();
+    let new = Current.shared_home()?;
+    let real = Current.legacy_home()?;
     let private = match new.exists() {
         true => None,
-        false => store_package(real.parent()?),
+        false => Current.store_home(real.parent()?),
     };
     Some(crate::moving::Roots { new, real, private })
-}
-
-fn store_package(local: &Path) -> Option<PathBuf> {
-    let inside = |package: PathBuf| package.join("LocalCache").join("Local").join("tisty");
-    let packages = local.join("Packages");
-    let exact = inside(packages.join(STORE_PACKAGE));
-    if exact.is_dir() {
-        return Some(exact);
-    }
-    std::fs::read_dir(&packages)
-        .ok()?
-        .filter_map(|one| one.ok())
-        .filter(|one| {
-            one.file_name()
-                .to_string_lossy()
-                .starts_with(STORE_PACKAGE_PREFIX)
-        })
-        .map(|one| inside(one.path()))
-        .find(|at| at.is_dir())
-}
-
-fn local_config(dirs: &directories::ProjectDirs) -> PathBuf {
-    let config = dirs.config_local_dir();
-    if config == dirs.data_local_dir() {
-        config.join("config")
-    } else {
-        config.to_path_buf()
-    }
 }
 
 #[cfg(unix)]
@@ -305,7 +247,10 @@ fn system32() -> std::io::Result<PathBuf> {
 
 /// The shared Windows home is kept to this account and hidden, once; a failure is said and retried.
 pub fn home_set_aside(paths: &Paths) {
-    let Some(home) = shared_home().filter(|home| paths.data().starts_with(home)) else {
+    let Some(home) = Current
+        .shared_home()
+        .filter(|home| paths.data().starts_with(home))
+    else {
         return;
     };
     if let Err(why) = tucked(&home) {
@@ -465,15 +410,8 @@ fn written_at(kept: &str, at: &Path) -> bool {
     !path.is_empty() && as_written(Path::new(path)) == as_written(at)
 }
 
-pub fn under_windows_apps(running: &Path) -> bool {
-    running
-        .to_string_lossy()
-        .split(['/', '\\'])
-        .any(|part| part.eq_ignore_ascii_case("WindowsApps"))
-}
-
 pub fn from_the_store() -> bool {
-    std::env::current_exe().is_ok_and(|at| under_windows_apps(&at))
+    std::env::current_exe().is_ok_and(|at| Current.from_the_store(&at))
 }
 
 /// Profiles are for building Tisty: a release keeps one home, so one Google account holds one token.
