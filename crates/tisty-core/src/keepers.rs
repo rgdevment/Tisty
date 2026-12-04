@@ -1,4 +1,5 @@
 use std::path::{Path, PathBuf};
+use tisty_platform::{Current, Facts};
 
 pub const DRIVE: &str = "drive";
 pub const ONEDRIVE: &str = "onedrive";
@@ -83,7 +84,7 @@ pub fn away(at: &Path) -> bool {
 }
 
 fn under(at: &Path, root: &Path) -> bool {
-    if cfg!(windows) {
+    if Current::PATHS_FOLD_CASE {
         return folded(at).starts_with(folded(root));
     }
     at.starts_with(root)
