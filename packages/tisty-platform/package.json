@@ -1,0 +1,15 @@
+{
+  "name": "tisty-platform",
+  "private": true,
+  "version": "0.1.0",
+  "description": "What Tisty's window does differently on each system: one Platform, one folder per system.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "jsdom": "*",
+    "vitest": "*"
+  }
+}
