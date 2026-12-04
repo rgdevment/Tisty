@@ -48,6 +48,7 @@ pub mod merge;
 pub mod model;
 pub mod moved;
 pub mod moving;
+pub mod news;
 pub mod order;
 pub mod out_of_sight;
 pub mod pace;
