@@ -53,7 +53,7 @@ mod wiring;
 use tauri::{Emitter, Manager};
 
 pub(crate) use asked::{Change, View, ahead, dated_field, recalled, repeated, tagged};
-use platform::{CommandReach, Current, Spelling};
+use platform::{CommandReach, Current, Sight, Spelling, Tray};
 pub(crate) use refusing::{Refusal, blamed, refusal_code};
 pub(crate) use refusing::{behind_here, where_it_comes_from};
 pub(crate) use session::Session;
@@ -756,7 +756,7 @@ pub(crate) fn opened(
     answers::papers::tags_once(app.clone());
 
     app.manage(answers::freeing::Stopping::default());
-    tray::follow_bar(app.clone());
+    Current.follow_bar(app.clone());
     #[cfg(windows)]
     app.manage(tray::Unseen::default());
     let perched = tray::raise(app, &words).is_some();
@@ -811,13 +811,13 @@ pub(crate) fn opened(
         Current.proofread(&window);
         let seen = came_back || !(waking::hushed() || viewing);
         waking::returns(seen);
-        tray::page_seen(app, seen);
+        Current.page_seen(app, seen);
         desktop::fitted(&window, seen);
         if seen {
-            tray::docked(app, true);
+            Current.docked(app, true);
             let _ = window.show();
         } else if !viewing {
-            tray::undock_unless_seen(app, "main");
+            Current.undock_unless_seen(app, "main");
         }
         desktop::warned_first(&window);
     }
@@ -844,7 +844,7 @@ fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
         return;
     }
     if let tauri::WindowEvent::Resized(_) = event {
-        tray::page_follows(window);
+        Current.page_follows(window);
         return;
     }
 
