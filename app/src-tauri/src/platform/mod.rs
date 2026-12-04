@@ -2,6 +2,9 @@
 
 mod contracts;
 
+#[cfg(test)]
+mod conformance;
+
 pub use contracts::autostart::Autostart;
 pub use contracts::command_reach::CommandReach;
 pub use contracts::distros::Distros;

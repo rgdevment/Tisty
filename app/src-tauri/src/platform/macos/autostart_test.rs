@@ -68,3 +68,14 @@ fn a_folder_named_with_an_ampersand_survives_the_plist() {
     assert!(text.contains("Work &amp; Play"));
     assert!(names(&text, &at));
 }
+
+#[test]
+fn autostart_keeps_its_contract() {
+    let home = tempfile::tempdir().unwrap();
+    let bundle = app("/Applications/Tisty.app");
+    let plist = home.path().join("LaunchAgents").join("tisty.plist");
+    crate::platform::conformance::autostart(
+        |wanted| wake_at(&bundle, &plist, wanted),
+        || std::fs::read_to_string(&plist).is_ok_and(|text| names(&text, &bundle)),
+    );
+}

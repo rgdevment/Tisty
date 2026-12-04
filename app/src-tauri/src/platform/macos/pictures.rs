@@ -20,11 +20,19 @@ impl Pictures for Current {
         if let Some(longest) = longest {
             asked.arg("-Z").arg(longest.to_string());
         }
-        asked
-            .arg(from)
-            .arg("--out")
-            .arg(into)
-            .output()
-            .is_ok_and(|done| done.status.success())
+        // `sips` answers 0 for a source it cannot open, so only a picture that is really there counts.
+        let there_before = into.exists();
+        let said = from.is_file()
+            && asked
+                .arg(from)
+                .arg("--out")
+                .arg(into)
+                .output()
+                .is_ok_and(|done| done.status.success());
+        let written = said && into.metadata().is_ok_and(|it| it.len() > 0);
+        if !written && !there_before {
+            let _ = std::fs::remove_file(into);
+        }
+        written
     }
 }
