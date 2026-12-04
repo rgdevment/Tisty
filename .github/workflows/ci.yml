@@ -172,7 +172,7 @@ jobs:
   tests:
     name: tests
     if: always()
-    needs: [changes, test, crates-on-linux]
+    needs: [changes, test, crates-on-linux, installer]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -180,14 +180,18 @@ jobs:
         env:
           LOOKED: ${{ needs.changes.result }}
           RUST: ${{ needs.changes.outputs.rust }}
+          WINDOW: ${{ needs.changes.outputs.window }}
           RESULT: ${{ needs.test.result }}
           ON_LINUX: ${{ needs.crates-on-linux.result }}
+          INSTALLER: ${{ needs.installer.result }}
         run: |
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
           for ended in "$RESULT" "$ON_LINUX"; do
             [ "$ended" = "success" ] || { [ "$RUST" = "false" ] && [ "$ended" = "skipped" ]; } \
               || { echo "::error::the tests ended as $ended"; exit 1; }
           done
+          [ "$INSTALLER" = "success" ] || { [ "$RUST" = "false" ] && [ "$WINDOW" = "false" ] && [ "$INSTALLER" = "skipped" ]; } \
+            || { echo "::error::the installer ended as $INSTALLER"; exit 1; }
 
   lint:
     name: fmt
@@ -305,6 +309,50 @@ jobs:
       - run: cargo build -q -p tisty-markdown --example placing
       - run: node app/scripts/engines.mjs edge
       - run: node app/scripts/engines.mjs edge --native
+
+  # The one place where the real installer meets a clean machine: what tests and clippy build never gets installed, started or removed.
+  installer:
+    name: the installer installs, the program works and it uninstalls
+    needs: changes
+    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.window == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # An unstamped 0.1.0 is taken for a developer's copy, which leaves the PATH alone.
+      - uses: ./.github/actions/prepare
+        with:
+          version: 0.0.1
+          targets: ""
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: installer
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      # The same sidecar the release packs, built the same way.
+      - name: The CLI rides along
+        shell: bash
+        run: |
+          target=$(rustc -vV | sed -n 's/^host: //p')
+          cargo build --release --locked -p tisty-cli --bin tisty
+          mkdir -p app/src-tauri/binaries
+          cp target/release/tisty.exe "app/src-tauri/binaries/tisty-$target.exe"
+      - name: Bundle the installer
+        working-directory: app
+        run: npx tauri build --bundles nsis
+      - name: Install it, use it as a person and an assistant do, and uninstall it
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem -Path target/release/bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'the bundler left no installer' }
+          ./scripts/installer-smoke.ps1 -Setup $setup.FullName
 
   guide:
     name: the Markdown guide draws
