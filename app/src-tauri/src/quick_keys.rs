@@ -1,9 +1,10 @@
 use std::sync::Mutex;
 
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 use tisty_core::witness::{self, channel};
 
-use crate::{Answer, Refusal, Session, held, tray};
+use crate::platform::{Current, GlobalShortcut};
+use crate::{Answer, Refusal, Session, held};
 
 pub(crate) const OFF: &str = "off";
 
@@ -28,30 +29,9 @@ impl Door {
         self == Door::Task
     }
 
-    // The two lists never share a combination, so one door can never take the other's keys.
-    fn offered(self) -> Vec<(&'static str, Shortcut)> {
-        let control_shift = Some(Modifiers::CONTROL | Modifiers::SHIFT);
-        let control_alt = Some(Modifiers::CONTROL | Modifiers::ALT);
-        match self {
-            Door::Task => vec![
-                (
-                    "Ctrl+Shift+Space",
-                    Shortcut::new(control_shift, Code::Space),
-                ),
-                #[cfg(not(target_os = "macos"))]
-                ("Ctrl+Alt+Space", Shortcut::new(control_alt, Code::Space)),
-                ("Ctrl+Shift+T", Shortcut::new(control_shift, Code::KeyT)),
-            ],
-            Door::Idea => vec![
-                ("Ctrl+Alt+I", Shortcut::new(control_alt, Code::KeyI)),
-                ("Ctrl+Alt+N", Shortcut::new(control_alt, Code::KeyN)),
-                ("Ctrl+Shift+I", Shortcut::new(control_shift, Code::KeyI)),
-            ],
-        }
-    }
-
     fn combo(self, said: &str) -> Option<Shortcut> {
-        self.offered()
+        Current
+            .offered(self)
             .into_iter()
             .find(|(named, _)| *named == said)
             .map(|(_, combo)| combo)
@@ -83,17 +63,6 @@ impl Bound {
     }
 }
 
-fn take<R: tauri::Runtime>(app: &tauri::AppHandle<R>, door: Door, combo: Shortcut) -> bool {
-    let handle = app.clone();
-    app.global_shortcut()
-        .on_shortcut(combo, move |_, _, event| {
-            if event.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                tray::quicken(&handle, door.named());
-            }
-        })
-        .is_ok()
-}
-
 pub(crate) fn listen_for<R: tauri::Runtime>(
     app: &tauri::AppHandle<R>,
     door: Door,
@@ -105,7 +74,7 @@ pub(crate) fn listen_for<R: tauri::Runtime>(
     if let Some(said) = chosen
         && let Some(wanted) = door.combo(said)
     {
-        if take(app, door, wanted) {
+        if Current.take(app, door, wanted) {
             return Some(said.to_string());
         }
         witness::note(
@@ -114,8 +83,8 @@ pub(crate) fn listen_for<R: tauri::Runtime>(
             &[],
         );
     }
-    for (said, combo) in door.offered() {
-        if chosen != Some(said) && take(app, door, combo) {
+    for (said, combo) in Current.offered(door) {
+        if chosen != Some(said) && Current.take(app, door, combo) {
             return Some(said.to_string());
         }
     }
@@ -125,8 +94,8 @@ pub(crate) fn listen_for<R: tauri::Runtime>(
 
 #[tauri::command]
 pub fn shortcuts_offered(door: Option<Door>) -> Vec<&'static str> {
-    door.unwrap_or_default()
-        .offered()
+    Current
+        .offered(door.unwrap_or_default())
         .into_iter()
         .map(|(said, _)| said)
         .collect()
@@ -158,7 +127,7 @@ pub fn keep_shortcut(
         if let Some(wanted) = wanted {
             let _ = app.global_shortcut().unregister(wanted);
         }
-        if was.is_none_or(|was| !take(&app, door, was)) {
+        if was.is_none_or(|was| !Current.take(&app, door, was)) {
             *now = None;
         }
     };
@@ -166,7 +135,7 @@ pub fn keep_shortcut(
         let _ = app.global_shortcut().unregister(was);
     }
     if let Some(wanted) = wanted
-        && !take(&app, door, wanted)
+        && !Current.take(&app, door, wanted)
     {
         back(&mut now);
         return Err(Refusal::about("keysTaken", keys));
@@ -182,3 +151,7 @@ pub fn keep_shortcut(
     *now = wanted.map(|_| keys);
     Ok(now.clone())
 }
+
+#[cfg(test)]
+#[path = "quick_keys_test.rs"]
+mod tests;

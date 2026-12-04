@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, Once, OnceLock};
 
 use crate::text::one_line;
+use tisty_platform::{Current, Identity};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Gravity {
@@ -431,7 +432,7 @@ pub fn forget(paths: &crate::paths::Paths) -> crate::Result<()> {
 }
 
 pub fn hidden(text: &str) -> String {
-    match who() {
+    match Current.user_name() {
         Some(name) => without(text, &name),
         None => text.to_string(),
     }
@@ -527,29 +528,6 @@ fn kept_short(at: &Path) -> String {
         }
     }
     said.display().to_string()
-}
-
-#[cfg(target_os = "macos")]
-fn who() -> Option<String> {
-    let name = std::env::var("USER").ok().filter(|one| !one.is_empty());
-    name.or_else(|| {
-        let home = std::env::var("HOME").ok()?;
-        Path::new(&home)
-            .file_name()
-            .and_then(|one| one.to_str())
-            .map(str::to_owned)
-    })
-}
-
-#[cfg(not(target_os = "macos"))]
-fn who() -> Option<String> {
-    let home = std::env::var("USERPROFILE")
-        .or_else(|_| std::env::var("HOME"))
-        .ok()?;
-    Path::new(&home)
-        .file_name()
-        .and_then(|one| one.to_str())
-        .map(str::to_owned)
 }
 
 #[cfg(test)]

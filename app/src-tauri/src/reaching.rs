@@ -323,19 +323,11 @@ pub enum Shelf {
     Seed,
 }
 
-#[cfg(all(windows, not(test)))]
+#[cfg(not(test))]
 fn secrets_in(shelf: Shelf, scope: &str) -> Result<Arc<dyn Secrets>, Hitch> {
-    let home = match shelf {
-        Shelf::Tokens => crate::sealed::home(),
-        Shelf::Seed => crate::sealed::seed_home(),
-    }
-    .ok_or_else(|| Hitch::Broke("Windows named no local folder for this person".into()))?;
-    Ok(Arc::new(crate::sealed::Sealed::under(&home, scope)))
-}
+    use crate::platform::{Current, Vault};
 
-#[cfg(all(not(windows), not(test)))]
-fn secrets_in(_: Shelf, scope: &str) -> Result<Arc<dyn Secrets>, Hitch> {
-    Ok(Arc::new(tisty_carrier::Keychain::native(scope)?))
+    Current.secrets(shelf, scope)
 }
 
 // Tests keep tokens in memory, so none ever reaches the keychain of whoever runs them.

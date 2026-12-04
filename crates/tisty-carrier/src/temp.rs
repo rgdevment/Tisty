@@ -15,11 +15,7 @@ impl Temp {
     }
 
     pub(crate) fn create(&self) -> std::io::Result<std::fs::File> {
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        options.open(&self.0)
+        tisty_platform::Permissions::made_private(&tisty_platform::Current, &self.0)
     }
 }
 

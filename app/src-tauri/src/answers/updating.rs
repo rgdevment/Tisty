@@ -1,26 +1,11 @@
 use std::sync::Mutex;
 
 use tauri::Emitter;
-#[cfg(windows)]
-use tauri::Manager;
 
 use tisty_core::witness::{self, Fact, channel};
 
-use crate::{Answer, HERE, Refusal, Session, Updating, desktop, held, shop, update};
-
-/// Which window owns the dialogs the Store raises on its own.
-#[cfg(not(windows))]
-fn owner(_app: &tauri::AppHandle) -> Option<isize> {
-    None
-}
-
-#[cfg(windows)]
-fn owner(app: &tauri::AppHandle) -> Option<isize> {
-    app.get_webview_window("main")
-        .or_else(|| app.webview_windows().into_values().next())
-        .and_then(|window| window.hwnd().ok())
-        .map(|window| window.0 as isize)
-}
+use crate::platform::{Current, Shop, Updates};
+use crate::{Answer, HERE, Refusal, Session, Updating, held, shop, update};
 
 #[tauri::command]
 pub async fn update_ready(
@@ -66,10 +51,10 @@ async fn looked_now(
             version: found,
             offered: the_shop_said,
         };
-        let Some(window) = owner(app) else {
+        let Some(window) = Current.owner(app) else {
             return Ok(shop::last_said(HERE, &was));
         };
-        let settled = tauri::async_runtime::spawn_blocking(shop::settled)
+        let settled = tauri::async_runtime::spawn_blocking(|| Current.settled())
             .await
             .ok()
             .flatten();
@@ -83,7 +68,7 @@ async fn looked_now(
                 .unwrap_or(update::Ahead::Unheard);
                 let waits = shop::waits(pressed, &ahead);
                 let shelf =
-                    tauri::async_runtime::spawn_blocking(move || shop::asked(window, waits))
+                    tauri::async_runtime::spawn_blocking(move || Current.asked(window, waits))
                         .await
                         .unwrap_or(shop::Shelf::Silent);
                 (shelf, ahead)
@@ -297,7 +282,7 @@ async fn looked(
 
     let asked = want.to_owned();
     let mut building = app.updater_builder();
-    if let Some(platform) = update::platform(desktop::translated()) {
+    if let Some(platform) = update::platform(Current.translated()) {
         building = building.target(platform);
     }
     if let Some(key) = key {
@@ -351,11 +336,13 @@ async fn moved_on(
 /// Windows ends the process to put the new package in place, so the progress left behind is the
 /// last thing anyone sees.
 async fn take_from_the_shop(app: tauri::AppHandle) -> Answer<()> {
-    let window = owner(&app).ok_or_else(|| Refusal::of("updateNotHere"))?;
+    let window = Current
+        .owner(&app)
+        .ok_or_else(|| Refusal::of("updateNotHere"))?;
     let telling = app.clone();
     let taken = tauri::async_runtime::spawn_blocking(move || {
         let mut said: (&'static str, u64) = ("", 0);
-        shop::take(window, move |stage, far| {
+        Current.take(window, move |stage, far| {
             if said != (stage, far) {
                 said = (stage, far);
                 let _ = telling.emit("updating", Underway { stage, far });

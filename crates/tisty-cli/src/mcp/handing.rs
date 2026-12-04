@@ -76,8 +76,7 @@ fn greeted(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit());
-    #[cfg(windows)]
-    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000);
+    tisty_platform::Processes::windowless(&tisty_platform::Current, &mut command);
     let mut child = command.spawn().ok()?;
     let (mut into, out) = (child.stdin.take()?, child.stdout.take()?);
     let greeting = greeting.unwrap_or(PROBE);
