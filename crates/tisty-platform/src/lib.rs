@@ -1,0 +1,34 @@
+//! What Tisty needs from the system it runs on, one contract per capability, and the one place that picks the system.
+
+mod contracts;
+mod outcome;
+
+pub use contracts::clouds::CloudFolders;
+pub use contracts::facts::Facts;
+pub use contracts::file_identity::FileIdentity;
+pub use contracts::folders::{Folders, Roots};
+pub use contracts::identity::Identity;
+pub use contracts::interpreters::Interpreters;
+pub use contracts::permissions::Permissions;
+pub use contracts::placeholders::Placeholders;
+pub use contracts::processes::Processes;
+pub use outcome::{Error, Support};
+
+#[cfg(any(test, feature = "testing"))]
+pub mod conformance;
+#[cfg(any(test, feature = "testing"))]
+pub mod fake;
+
+#[cfg(target_os = "windows")]
+#[path = "windows/mod.rs"]
+mod system;
+#[cfg(target_os = "macos")]
+#[path = "macos/mod.rs"]
+mod system;
+#[cfg(target_os = "linux")]
+#[path = "linux/mod.rs"]
+mod system;
+#[cfg(unix)]
+mod unix;
+
+pub use system::System as Current;

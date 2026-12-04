@@ -139,6 +139,47 @@ jobs:
           path: mutants.out/
           retention-days: 14
 
+  tisty-platform:
+    name: tisty-platform / every mutant
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: workspace
+          save-if: false
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: nextest
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-mutants
+
+      - name: Every mutant in what Tisty asks of its system
+        id: run
+        run: |
+          set +e
+          cargo mutants -p tisty-platform -j 2
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: What survived
+        if: always()
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+          TITLE: tisty-platform
+        run: bash scripts/mutants-report.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutants-tisty-platform
+          path: mutants.out/
+          retention-days: 14
+
   tisty-carrier:
     name: tisty-carrier / every mutant
     runs-on: ubuntu-24.04
@@ -361,7 +402,7 @@ jobs:
   score:
     name: what the whole sweep came to
     if: always() && !cancelled()
-    needs: [tisty-nl, tisty-share-proto, tisty-sync, tisty-carrier, tisty-cli, tisty-core, window]
+    needs: [tisty-nl, tisty-share-proto, tisty-sync, tisty-platform, tisty-carrier, tisty-cli, tisty-core, window]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -384,7 +425,7 @@ jobs:
       - name: Every shard of the window told as one report
         env:
           WANT_WINDOW: 24
-          WANT_CRATES: 24
+          WANT_CRATES: 25
         run: bash scripts/mutants-score.sh
 
       - name: The report where a survivor can be read one by one
