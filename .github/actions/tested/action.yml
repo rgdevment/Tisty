@@ -1,5 +1,5 @@
 name: Tested when it landed
-description: Waits for the CI run of the commit a tag names on main, and stops unless it passed.
+description: Waits for CI on the tagged main commit and verifies the latest Rust and frontend ancestors passed real tests.
 
 inputs:
   token:
@@ -9,44 +9,88 @@ inputs:
 runs:
   using: composite
   steps:
-    # Nothing here runs the suite, and a tag can be put on any commit. The one that reached
-    # main was already tested there; a tag on anything else has no such claim behind it.
-    - name: This commit was tested when it landed
+    # A tag can be placed on any commit; require ancestry on origin/main, CI green on HEAD,
+    # and real (non-skipped) test runs on the latest ancestors touching Rust/Tauri and frontend code.
+    - name: This commit and its latest code ancestors were tested when they landed
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.token }}
         GH_REPO: ${{ github.repository }}
       run: |
-        for attempt in $(seq 1 100); do
-          # A call that fails is not an answer: swallowed, a missing permission reads exactly
-          # like a commit that never reached main, and waits the whole window to say so.
-          if ! said=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push \
-            --limit 1 --json status,conclusion \
-            --jq 'if length == 0 then "" else .[0] | "\(.status) \(.conclusion)" end' \
+        set -euo pipefail
+
+        git fetch --quiet origin main
+        if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+          echo "::error::${GITHUB_SHA:0:8} is not on origin/main, so this tag ships nothing"
+          exit 1
+        fi
+
+        wait_for_run() {
+          local sha=$1 label=$2 attempt said
+          for attempt in $(seq 1 100); do
+            if ! said=$(gh run list --workflow ci.yml --commit "$sha" --event push \
+              --limit 1 --json databaseId,status,conclusion \
+              --jq 'if length == 0 then "" else .[0] | "\(.databaseId) \(.status) \(.conclusion)" end' \
+              2>"$RUNNER_TEMP/gh.err"); then
+              echo "::error::the run history could not be read: $(cat "$RUNNER_TEMP/gh.err")"
+              exit 1
+            fi
+            case "$said" in
+              *" completed success")
+                echo "${said%% *}"
+                return 0
+                ;;
+              *" completed "*)
+                echo "::error::CI on $label (${sha:0:8}) ended ${said##*completed }, so this tag ships nothing" >&2
+                exit 1
+                ;;
+              "")
+                echo "no CI run for $label (${sha:0:8}) yet (${attempt}/100)" >&2
+                sleep 30
+                ;;
+              *)
+                echo "CI on $label (${sha:0:8}) is still running (${attempt}/100)" >&2
+                sleep 30
+                ;;
+            esac
+          done
+          echo "::error::fifty minutes and CI on $label (${sha:0:8}) has not finished, or never ran" >&2
+          exit 1
+        }
+
+        require_job_success() {
+          local run_id=$1 job_name=$2 label=$3 conclusion
+          if ! conclusion=$(gh api --paginate "repos/$GH_REPO/actions/runs/$run_id/jobs?per_page=100" \
+            --jq "[.jobs[] | select(.name == \"$job_name\") | .conclusion] | last // \"\"" \
             2>"$RUNNER_TEMP/gh.err"); then
-            echo "::error::the run history could not be read: $(cat "$RUNNER_TEMP/gh.err")"
+            echo "::error::could not read jobs for run $run_id: $(cat "$RUNNER_TEMP/gh.err")"
             exit 1
           fi
-          case "$said" in
-            "completed success")
-              echo "the commit this tag names passed CI on main"
-              exit 0
-              ;;
-            "completed "*)
-              echo "::error::CI on ${GITHUB_SHA:0:8} ended ${said#completed }, so this tag \
-                ships nothing"
-              exit 1
-              ;;
-            "")
-              echo "no CI run for ${GITHUB_SHA:0:8} yet (${attempt}/100)"
-              sleep 30
-              ;;
-            *)
-              echo "CI on ${GITHUB_SHA:0:8} is still running (${attempt}/100)"
-              sleep 30
-              ;;
-          esac
-        done
-        echo "::error::fifty minutes and CI on ${GITHUB_SHA:0:8} has not finished, or never \
-          ran: a tag belongs on a commit that reached main and was tested there"
-        exit 1
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::$label requires '$job_name' in success on run $run_id, got '${conclusion:-missing}'"
+            exit 1
+          fi
+          echo "verified '$job_name' = success on run $run_id ($label)"
+        }
+
+        head_run=$(wait_for_run "$GITHUB_SHA" "HEAD")
+        echo "the commit this tag names passed CI on main (run $head_run)"
+
+        rust_sha=$(git log -n 1 --format=%H "$GITHUB_SHA" -- \
+          crates app/src-tauri Cargo.toml Cargo.lock rust-toolchain.toml features.toml contracts \
+          ':(exclude)app/src-tauri/resources/guide')
+        if [ -n "$rust_sha" ]; then
+          rust_run=$(wait_for_run "$rust_sha" "latest Rust/Tauri ancestor")
+          require_job_success "$rust_run" "test / ubuntu-24.04 crates" "Rust/Tauri"
+          require_job_success "$rust_run" "the installer installs, the program works and it uninstalls" "Rust/Tauri"
+        fi
+
+        front_sha=$(git log -n 1 --format=%H "$GITHUB_SHA" -- \
+          app/src packages app/package.json app/index.html package.json package-lock.json contracts \
+          ':(exclude)app/src/news.json')
+        if [ -n "$front_sha" ]; then
+          front_run=$(wait_for_run "$front_sha" "latest frontend ancestor")
+          require_job_success "$front_run" "frontend" "frontend"
+          require_job_success "$front_run" "the page writes the same in WebKit and Chromium" "frontend"
+          require_job_success "$front_run" "the installer installs, the program works and it uninstalls" "frontend"
+        fi

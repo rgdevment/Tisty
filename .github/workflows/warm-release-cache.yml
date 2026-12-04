@@ -1,0 +1,92 @@
+name: Warm release cache
+
+# Keeps macOS release dependency caches warm on Cargo.lock changes and refreshes both OS release caches every 5 days before GitHub's 7-day TTL.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - "crates/*/Cargo.toml"
+      - "app/src-tauri/Cargo.toml"
+      - "rust-toolchain.toml"
+      - ".github/workflows/warm-release-cache.yml"
+  schedule:
+    - cron: "0 4 */5 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-release-cache
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: ""
+
+jobs:
+  warm-macos:
+    name: warm macOS release cache (${{ matrix.arch }})
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            arch: aarch64
+          - target: x86_64-apple-darwin
+            arch: x86_64
+    env:
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Match release deployment target
+        run: |
+          floor=$(jq -r '.bundle.macOS.minimumSystemVersion' app/src-tauri/tauri.conf.json)
+          echo "MACOSX_DEPLOYMENT_TARGET=$floor" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/toolchain
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        id: rust-cache
+        with:
+          prefix-key: v1-rust
+          shared-key: release-macos-${{ matrix.arch }}
+          save-if: true
+
+      # On a 5-day TTL keepalive with cache-hit, skip compiling and exit in ~20s while refreshing last_accessed_at.
+      - name: Build release dependencies on cache miss
+        if: steps.rust-cache.outputs.cache-hit != 'true'
+        run: |
+          cargo build --release --locked -p tisty-cli --bin tisty --target "$TARGET"
+          mkdir -p app/dist app/src-tauri/binaries
+          touch app/dist/index.html
+          cp "target/$TARGET/release/tisty" "app/src-tauri/binaries/tisty-$TARGET"
+          cargo build --release --locked --manifest-path app/src-tauri/Cargo.toml --target "$TARGET"
+
+  touch-windows:
+    name: keep Windows release cache alive
+    if: github.event_name != 'push'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/dev-drive
+      - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: release-windows
+          save-if: false
+          workspaces: '. -> ../dev-drive/target'

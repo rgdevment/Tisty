@@ -22,6 +22,8 @@ env:
   BUILD_MACOS: "true"
   PUBLISHER: v1.8.1
   PUBLISHER_SHA256: a06c9096dcb9727c13555b6be26c7effa707b01f06a4c561ba7a3635443cf2cc
+  MINISIGN_VERSION: "0.12"
+  MINISIGN_SHA256: 9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73
 
 jobs:
   gate:
@@ -35,7 +37,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm run lint:md
       # The registry has rules of its own — a description over 100 characters is the one
@@ -60,6 +63,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: startsWith(github.ref, 'refs/tags/v')
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/tested
         if: startsWith(github.ref, 'refs/tags/v')
@@ -232,22 +236,82 @@ jobs:
           VERSION: ${{ steps.resolve.outputs.version }}
         run: bash scripts/docs.sh "$VERSION"
 
-  bundle-windows:
-    name: tisty-windows-installer
-    needs: version
-    runs-on: windows-latest
-    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || '' }}
-    timeout-minutes: 60
+  # Build the frontend and third-party notices once on Ubuntu and hand the verified bundle to Windows and macOS.
+  frontend:
+    name: Frontend bundle
+    needs: [version]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     outputs:
-      stage: ${{ steps.stage.outputs.sha }}
-    env:
-      TARGET: x86_64-pc-windows-msvc
-      HAS_PFX_BASE64: ${{ secrets.PFX_BASE64 != '' }}
-      HAS_PFX_PASSWORD: ${{ secrets.PFX_PASSWORD != '' }}
+      sha256: ${{ steps.hash.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      # The committed copy trails Dependabot's bumps; the one that ships is written from these lockfiles.
+      - name: The notices this build ships
+        run: npm run notices
+      - name: Build window bundle
+        working-directory: app
+        run: npm run build
+      - name: Hash frontend output
+        id: hash
+        run: |
+          sha=$(node scripts/hash-frontend.mjs)
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "frontend_sha256=$sha"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-dist
+          path: |
+            app/dist
+            THIRD-PARTY-BUNDLED.md
+            THIRD-PARTY-LICENSES.md
+          retention-days: 1
+          if-no-files-found: error
+
+  bundle-windows:
+    name: tisty-windows-installer
+    needs: [version, frontend, tested]
+    runs-on: windows-latest
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || '' }}
+    timeout-minutes: 60
+    outputs:
+      msix_made: ${{ steps.msix-gate.outputs.go }}
+    env:
+      TARGET: x86_64-pc-windows-msvc
+      RUSTFLAGS: ""
+      HAS_PFX_BASE64: ${{ secrets.PFX_BASE64 != '' }}
+      HAS_PFX_PASSWORD: ${{ secrets.PFX_PASSWORD != '' }}
+      MSIX_IDENTITY: ${{ vars.MSIX_IDENTITY }}
+      MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+      MSIX_PUBLISHER_DISPLAY: ${{ vars.MSIX_PUBLISHER_DISPLAY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/dev-drive
+
+      - uses: ./.github/actions/toolchain
+        with:
+          targets: ${{ env.TARGET }}
+
+      # Restore before prepare stamps Cargo.toml/Cargo.lock so the lockfile hash matches main's release-windows cache.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: release-windows
+          save-if: false
+          workspaces: '. -> ../dev-drive/target'
 
       - uses: ./.github/actions/prepare
         with:
@@ -257,17 +321,30 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: package-lock.json
 
-      - name: Frontend
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend-dist
+          path: .
+
+      - name: Verify prebuilt frontend matches Ubuntu build
+        shell: bash
+        env:
+          WANT: ${{ needs.frontend.outputs.sha256 }}
+        run: |
+          got=$(node scripts/hash-frontend.mjs)
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::frontend-dist sha256 mismatch: got $got, expected $WANT"
+            exit 1
+          fi
+          echo "frontend-dist verified ($got)"
+
+      - name: Tauri CLI
         run: npm ci
 
-      # The committed copy trails Dependabot's bumps; the one that ships is written from these lockfiles.
-      - name: The notices this build ships
-        run: npm run notices
-
-      # Built where `tauri build` builds, without `--target`: aimed at a target directory of its own,
-      # the workspace crates were compiled a second time for the app in the same job.
+      # Built where `tauri build` builds, without `--target`, reusing Dev Drive target artifacts.
       - name: The CLI rides along
         shell: bash
         run: |
@@ -278,7 +355,7 @@ jobs:
           fi
           cargo build --release --locked -p tisty-cli --bin tisty
           mkdir -p app/src-tauri/binaries
-          cp target/release/tisty.exe "app/src-tauri/binaries/tisty-$TARGET.exe"
+          cp "$CARGO_TARGET_DIR/release/tisty.exe" "app/src-tauri/binaries/tisty-$TARGET.exe"
 
       - name: The CLI needs no Visual C++ runtime and reports this version
         shell: bash
@@ -288,42 +365,35 @@ jobs:
           bash scripts/no-vc-runtime.sh "app/src-tauri/binaries/tisty-$TARGET.exe"
           test "$("app/src-tauri/binaries/tisty-$TARGET.exe" --version)" = "tisty $VERSION"
 
-      # `tauri build` compiles and packs in one step, so what ends up inside the installer can
-      # only be signed by the bundler. The certificate goes to the store and the command picks it
-      # by thumbprint: no password on a command line. Merged in, never in the config file — a
-      # build without the certificate must not fail on a command it cannot run.
-      - name: Teach the bundler to sign what it packs
-        if: env.HAS_PFX_BASE64 == 'true'
+      # Import the PFX once for the whole job and disable beforeBuildCommand since app/dist is prebuilt.
+      - name: Configure bundler and import signing certificate once
         shell: pwsh
         env:
           PFX_BASE64: ${{ secrets.PFX_BASE64 }}
           PFX_PASSWORD: ${{ secrets.PFX_PASSWORD }}
         run: |
-          $pfx = Join-Path $env:RUNNER_TEMP "bundler.pfx"
-          Set-Content -Path $pfx -Value ([Convert]::FromBase64String($env:PFX_BASE64)) -AsByteStream
-          try {
-            $said = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
-            # A PFX may carry its chain; only the certificate with the private key can sign.
-            $cert = Import-PfxCertificate -FilePath $pfx `
-              -CertStoreLocation Cert:\CurrentUser\My -Password $said |
-              Where-Object HasPrivateKey | Select-Object -First 1
-          } finally {
-            Remove-Item $pfx -ErrorAction SilentlyContinue
+          $cfg = @{ build = @{ beforeBuildCommand = "" } }
+          if ($env:HAS_PFX_BASE64 -eq "true") {
+            $pfx = Join-Path $env:RUNNER_TEMP "signing.pfx"
+            Set-Content -Path $pfx -Value ([Convert]::FromBase64String($env:PFX_BASE64)) -AsByteStream
+            try {
+              $said = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
+              $cert = Import-PfxCertificate -FilePath $pfx `
+                -CertStoreLocation Cert:\CurrentUser\My -Password $said |
+                Where-Object HasPrivateKey | Select-Object -First 1
+            } finally {
+              Remove-Item $pfx -ErrorAction SilentlyContinue
+            }
+            if (-not $cert) { Write-Error "the PFX holds no certificate with its private key"; exit 1 }
+            "SIGN_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            $signScript = (Resolve-Path ".github/scripts/Invoke-SignWithFallback.ps1").Path
+            $cfg.bundle = @{ windows = @{ signCommand = @{
+              cmd = "pwsh"
+              args = @("-NoProfile", "-File", $signScript, "-Thumbprint", $cert.Thumbprint, "%1")
+            } } }
+            Write-Host "the bundler signs with $($cert.Thumbprint)"
           }
-          if (-not $cert) { Write-Error "the PFX holds no certificate with its private key"; exit 1 }
-
-          $signtool = Get-ChildItem -Path "C:\Program Files (x86)\Windows Kits\10\bin" `
-            -Recurse -Filter "signtool.exe" |
-            Where-Object { $_.FullName -match "x64" } |
-            Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $signtool) { Write-Error "signtool not found"; exit 1 }
-
-          @{ bundle = @{ windows = @{ signCommand = @{
-            cmd = $signtool.FullName
-            args = @("sign", "/sha1", $cert.Thumbprint, "/fd", "sha256",
-              "/tr", "http://timestamp.digicert.com", "/td", "sha256", "%1")
-          } } } } | ConvertTo-Json -Depth 8 | Set-Content -Path app/sign.json -Encoding utf8
-          Write-Host "the bundler signs with $($cert.Thumbprint)"
+          $cfg | ConvertTo-Json -Depth 8 | Set-Content -Path app/sign.json -Encoding utf8
 
       - name: Bundle
         working-directory: app
@@ -335,11 +405,9 @@ jobs:
           TISTY_CLOUD_POLICY_KEY: ${{ vars.CLOUD_POLICY_KEY }}
           TISTY_FEED_KEY: ${{ needs.version.outputs.feed_key }}
         run: |
-          packs=""
-          if [ -f sign.json ]; then packs="--config sign.json"; fi
           # The bundler downloads NSIS and its plugin from GitHub releases, which now and then answer 500.
           for try in 1 2 3; do
-            if npm run tauri build -- --bundles nsis $packs 2>&1 | tee bundle.log; then exit 0; fi
+            if npm run tauri build -- --bundles nsis --config sign.json 2>&1 | tee bundle.log; then exit 0; fi
             grep -q "http status: 5" bundle.log || exit 1
             echo "::warning::try $try could not download what the bundler needs; again in a minute"
             sleep 60
@@ -350,7 +418,7 @@ jobs:
       - name: The installer carries the dictionary
         shell: bash
         run: |
-          setup=$(ls target/release/bundle/nsis/*-setup.exe | head -1)
+          setup=$(ls "$CARGO_TARGET_DIR/release/bundle/nsis"/*-setup.exe | head -1)
           seven=$(command -v 7z || echo "/c/Program Files/7-Zip/7z.exe")
           listed=$("$seven" l -slt "$setup" | tr -d '\r' | sed -n 's/^Path = //p' | tr '\\' '/')
           missing=0
@@ -365,57 +433,12 @@ jobs:
             exit 1
           fi
 
-      # The MSIX packs these same bytes; building them a second time over there bought nothing.
-      - name: Set the binaries aside for the MSIX
-        shell: bash
-        run: |
-          mkdir -p stage/cli
-          cp target/release/tisty-gui.exe stage/Tisty.exe
-          cp target/release/tisty.exe stage/cli/tisty.exe
-          if [ -d target/release/resources ]; then
-            cp -R target/release/resources stage/resources
-          fi
-
-      # Microsoft signs the package it ingests, not what is inside it: unsigned here is unsigned
-      # on the machine that installs it.
-      - name: Sign what the MSIX will carry
-        if: env.HAS_PFX_BASE64 == 'true'
-        shell: pwsh
-        env:
-          PFX_BASE64: ${{ secrets.PFX_BASE64 }}
-          PFX_PASSWORD: ${{ secrets.PFX_PASSWORD }}
-        run: |
-          $pfx = Join-Path $env:RUNNER_TEMP "signing.pfx"
-          Set-Content -Path $pfx -Value ([Convert]::FromBase64String($env:PFX_BASE64)) -AsByteStream
-          try {
-            $said = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
-            # A PFX may carry its chain; only the certificate with the private key can sign.
-            $cert = Import-PfxCertificate -FilePath $pfx `
-              -CertStoreLocation Cert:\CurrentUser\My -Password $said |
-              Where-Object HasPrivateKey | Select-Object -First 1
-          } finally {
-            Remove-Item $pfx -ErrorAction SilentlyContinue
-          }
-          if (-not $cert) { Write-Error "the PFX holds no certificate with its private key"; exit 1 }
-
-          $signtool = Get-ChildItem -Path "C:\Program Files (x86)\Windows Kits\10\bin" `
-            -Recurse -Filter "signtool.exe" |
-            Where-Object { $_.FullName -like "*x64*" } |
-            Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $signtool) { Write-Error "signtool not found"; exit 1 }
-
-          & $signtool.FullName sign /sha1 $cert.Thumbprint `
-            /tr http://timestamp.digicert.com /td sha256 /fd sha256 `
-            stage/Tisty.exe stage/cli/tisty.exe
-          if ($LASTEXITCODE -ne 0) { Write-Error "signing failed"; exit 1 }
-
-      # The bundler is handed a signing command; whether it used it is only readable in the
-      # installer it produced, so the installer is opened and what it carries is checked.
+      # The bundler is handed a signing command; verify every shipped exe inside the installer carries a timestamped signature.
       - name: What the installer will put on disk is signed
         if: env.HAS_PFX_BASE64 == 'true'
         shell: pwsh
         run: |
-          $setup = Get-ChildItem -Path "target/release/bundle/nsis" -Filter "*-setup.exe" |
+          $setup = Get-ChildItem -Path "$env:CARGO_TARGET_DIR/release/bundle/nsis" -Filter "*-setup.exe" |
             Select-Object -First 1
           if (-not $setup) { Write-Error "no installer to open"; exit 1 }
 
@@ -454,65 +477,33 @@ jobs:
           }
           exit $status
 
-      - name: What the MSIX job must find unchanged
-        id: stage
-        shell: bash
-        run: |
-          echo "sha=$(cat stage/Tisty.exe stage/cli/tisty.exe | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: stage-windows
-          path: stage
-          retention-days: 5
-          if-no-files-found: error
-
-      - name: Sign the installer
+      - name: Ensure the installer itself is signed and timestamped
         if: env.HAS_PFX_BASE64 == 'true'
         shell: pwsh
-        env:
-          PFX_BASE64: ${{ secrets.PFX_BASE64 }}
-          PFX_PASSWORD: ${{ secrets.PFX_PASSWORD }}
         run: |
-          $pfx = Join-Path $env:RUNNER_TEMP "signing.pfx"
-          Set-Content -Path $pfx -Value ([Convert]::FromBase64String($env:PFX_BASE64)) -AsByteStream
-          try {
-            $said = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
-            # A PFX may carry its chain; only the certificate with the private key can sign.
-            $cert = Import-PfxCertificate -FilePath $pfx `
-              -CertStoreLocation Cert:\CurrentUser\My -Password $said |
-              Where-Object HasPrivateKey | Select-Object -First 1
-          } finally {
-            Remove-Item $pfx -ErrorAction SilentlyContinue
-          }
-          if (-not $cert) { Write-Error "the PFX holds no certificate with its private key"; exit 1 }
-
-          $signtool = Get-ChildItem -Path "C:\Program Files (x86)\Windows Kits\10\bin" `
-            -Recurse -Filter "signtool.exe" |
-            Where-Object { $_.FullName -like "*x64*" } |
-            Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $signtool) { Write-Error "signtool not found"; exit 1 }
-
-          $setup = Get-ChildItem -Path "target/release/bundle/nsis" -Filter "*-setup.exe" |
+          $setup = Get-ChildItem -Path "$env:CARGO_TARGET_DIR/release/bundle/nsis" -Filter "*-setup.exe" |
             Select-Object -First 1
           if (-not $setup) { Write-Error "no installer to sign"; exit 1 }
 
-          & $signtool.FullName sign /sha1 $cert.Thumbprint `
-            /tr http://timestamp.digicert.com /td sha256 /fd sha256 $setup.FullName
-          if ($LASTEXITCODE -ne 0) { Write-Error "signing failed"; exit 1 }
-
           $sig = Get-AuthenticodeSignature $setup.FullName
-          if (-not $sig.TimeStamperCertificate) {
+          if (-not $sig.SignerCertificate -or -not $sig.TimeStamperCertificate -or $sig.Status -in 'NotSigned', 'HashMismatch', 'NotSupportedFileFormat') {
+            & .github/scripts/Invoke-SignWithFallback.ps1 -Thumbprint $env:SIGN_THUMBPRINT $setup.FullName
+            if ($LASTEXITCODE -ne 0) { Write-Error "signing failed"; exit 1 }
+            $sig = Get-AuthenticodeSignature $setup.FullName
+          } else {
+            Write-Host "installer already signed and timestamped by bundler"
+          }
+          if (-not $sig.SignerCertificate -or -not $sig.TimeStamperCertificate) {
             Write-Error "no timestamp: the signature would die with the certificate"; exit 1
           }
           Write-Host "status: $($sig.Status)"
 
-      - name: Name it after the release
+      - name: Name the NSIS installer after the release
         shell: bash
         run: |
           v="${{ needs.version.outputs.version }}"
           mkdir -p dist
-          setup=$(ls target/release/bundle/nsis/*-setup.exe | head -1)
+          setup=$(ls "$CARGO_TARGET_DIR/release/bundle/nsis"/*-setup.exe | head -1)
           if [ -z "$setup" ]; then
             echo "::error::the bundler produced no installer"
             exit 1
@@ -520,12 +511,90 @@ jobs:
           cp "$setup" "dist/tisty-installer-$v-windows-x86_64.exe"
           ls -l dist
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: bundle-windows
-          path: dist/*
-          retention-days: 7
-          if-no-files-found: error
+      # Package MSIX directly on the same runner (~20s) instead of booting a second Windows runner and uploading stage-windows.
+      - name: Check whether to build MSIX
+        id: msix-gate
+        shell: bash
+        env:
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" != "false" ]; then
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          elif [ -z "$MSIX_IDENTITY" ] || [ -z "$MSIX_PUBLISHER" ]; then
+            echo "::notice::MSIX_IDENTITY or MSIX_PUBLISHER not set; no MSIX this run"
+            echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Stage MSIX layout and manifest
+        if: steps.msix-gate.outputs.go == 'yes'
+        shell: bash
+        run: |
+          v="${{ needs.version.outputs.version }}"
+          quad="${v%%-*}.0"
+          mkdir -p msix/cli msix/Assets
+          cp "$CARGO_TARGET_DIR/release/tisty-gui.exe" msix/Tisty.exe
+          cp "$CARGO_TARGET_DIR/release/tisty.exe" msix/cli/tisty.exe
+          if [ -d "$CARGO_TARGET_DIR/release/resources" ]; then
+            cp -R "$CARGO_TARGET_DIR/release/resources" msix/resources
+          fi
+          test -s msix/Tisty.exe
+          test -s msix/cli/tisty.exe
+          test "$(./msix/cli/tisty.exe --version)" = "tisty $v"
+          for one in resources/brain/dictionary.tsv; do
+            if ! test -s "msix/$one"; then
+              echo "::error::$one did not reach the package"
+              exit 1
+            fi
+          done
+          cp app/src-tauri/icons/msix/*.png msix/Assets/
+          sed -e "s|@IDENTITY@|$MSIX_IDENTITY|" \
+              -e "s|@PUBLISHER@|$MSIX_PUBLISHER|" \
+              -e "s|@PUBLISHER_DISPLAY@|${MSIX_PUBLISHER_DISPLAY:-rgdevment}|" \
+              -e "s|@VERSION@|$quad|" \
+              app/src-tauri/msix/AppxManifest.xml.in > msix/AppxManifest.xml
+          if grep -q "@[A-Z_]*@" msix/AppxManifest.xml; then
+            echo "::error::a placeholder survived the manifest"
+            exit 1
+          fi
+          cat msix/AppxManifest.xml
+
+      # Microsoft signs the package it ingests, not what is inside it: sign both exes using the already-imported cert.
+      - name: Sign what the MSIX carries
+        if: steps.msix-gate.outputs.go == 'yes' && env.HAS_PFX_BASE64 == 'true'
+        shell: pwsh
+        run: |
+          & .github/scripts/Invoke-SignWithFallback.ps1 -Thumbprint $env:SIGN_THUMBPRINT msix/Tisty.exe msix/cli/tisty.exe
+          if ($LASTEXITCODE -ne 0) { Write-Error "MSIX binary signing failed"; exit 1 }
+
+      - name: Pack MSIX
+        if: steps.msix-gate.outputs.go == 'yes'
+        shell: pwsh
+        run: |
+          $sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory |
+            Where-Object {
+              (Test-Path "$($_.FullName)\x64\makeappx.exe") -and (Test-Path "$($_.FullName)\x64\makepri.exe")
+            } |
+            Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $sdk) { Write-Host "::error::no Windows SDK with makeappx and makepri"; exit 1 }
+
+          $v = "${{ needs.version.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path dist-msix | Out-Null
+
+          & "$($sdk.FullName)\x64\makepri.exe" createconfig /cf priconfig.xml /dq en-US_es /o
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$($sdk.FullName)\x64\makepri.exe" new /pr msix /cf priconfig.xml /of msix/resources.pri /o
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          & "$($sdk.FullName)\x64\makeappx.exe" pack /d msix /p "dist-msix/tisty-$v-windows-x86_64.msix" /o
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Remove signing certificate from store
+        if: always() && env.SIGN_THUMBPRINT != ''
+        shell: pwsh
+        run: |
+          Remove-Item "Cert:\CurrentUser\My\$env:SIGN_THUMBPRINT" -ErrorAction SilentlyContinue
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -534,11 +603,19 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.msix-gate.outputs.go == 'yes'
+        with:
+          name: bundle-msix
+          path: dist-msix/*
+          retention-days: 7
+          if-no-files-found: error
+
   # One disk image per architecture: half the bytes to upload, half for the updater to fetch,
   # and both halves notarised side by side instead of one universal bundle after the other.
   bundle-macos:
     name: tisty-macos-installer (${{ matrix.arch }})
-    needs: version
+    needs: [version, frontend, tested]
     if: needs.version.outputs.macos == 'true'
     runs-on: macos-latest
     environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || '' }}
@@ -554,6 +631,7 @@ jobs:
     env:
       TARGET: ${{ matrix.target }}
       ARCH: ${{ matrix.arch }}
+      RUSTFLAGS: ""
       HAS_MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 != '' }}
       HAS_APPLE_ID: ${{ secrets.APPLE_ID != '' }}
       HAS_APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD != '' }}
@@ -564,6 +642,23 @@ jobs:
         with:
           persist-credentials: false
 
+      # Set before rust-cache so MACOSX_DEPLOYMENT_TARGET matches warm-release-cache.yml and avoids recompiling native deps.
+      - name: One deployment target for the CLI and the app
+        run: |
+          floor=$(jq -r '.bundle.macOS.minimumSystemVersion' app/src-tauri/tauri.conf.json)
+          echo "MACOSX_DEPLOYMENT_TARGET=$floor" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/toolchain
+        with:
+          targets: ${{ matrix.target }}
+
+      # Restore before prepare stamps Cargo.toml/Cargo.lock so the lockfile hash matches main's warm cache.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: release-macos-${{ matrix.arch }}
+          save-if: false
+
       - uses: ./.github/actions/prepare
         with:
           version: ${{ needs.version.outputs.version }}
@@ -572,22 +667,27 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: package-lock.json
 
-      - name: Frontend
-        run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend-dist
+          path: .
 
-      # The committed copy trails Dependabot's bumps; the one that ships is written from these lockfiles.
-      - name: The notices this build ships
-        run: npm run notices
-
-      # The bundler exports this for the app from the config, and cc recompiles everything native
-      # when it changes; set for the whole job, sqlite is built once and the CLI carries the same
-      # minimum system as the app it rides in.
-      - name: One deployment target for the CLI and the app
+      - name: Verify prebuilt frontend matches Ubuntu build
+        env:
+          WANT: ${{ needs.frontend.outputs.sha256 }}
         run: |
-          floor=$(jq -r '.bundle.macOS.minimumSystemVersion' app/src-tauri/tauri.conf.json)
-          echo "MACOSX_DEPLOYMENT_TARGET=$floor" >> "$GITHUB_ENV"
+          got=$(node scripts/hash-frontend.mjs)
+          if [ "$got" != "$WANT" ]; then
+            echo "::error::frontend-dist sha256 mismatch: got $got, expected $WANT"
+            exit 1
+          fi
+          echo "frontend-dist verified ($got)"
+
+      - name: Tauri CLI
+        run: npm ci
 
       - name: The CLI rides along
         run: |
@@ -595,17 +695,43 @@ jobs:
           mkdir -p app/src-tauri/binaries
           cp "target/$TARGET/release/tisty" "app/src-tauri/binaries/tisty-$TARGET"
 
-      # A restricted permission signed in without the profile that grants it is an app macOS refuses
-      # to open, so the profile is read before it is used and nothing is signed when it disagrees.
-      - name: Reminders may come through «Do not disturb»
-        if: env.HAS_PROVISION_PROFILE == 'true' && env.HAS_MACOS_CERTIFICATE_P12 == 'true' && env.HAS_APPLE_TEAM_ID == 'true'
+      # Import the signing identity once into a single temporary keychain shared by CLI signing and tauri build.
+      - name: Import signing identity into a single temporary keychain
+        if: env.HAS_MACOS_CERTIFICATE_P12 == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          p12="$RUNNER_TEMP/signing.p12"
+          security list-keychains -d user | tr -d '"' > "$RUNNER_TEMP/keychains.orig"
+          pass=$(openssl rand -hex 16)
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$p12"
+          trap 'rm -f "$p12"' EXIT
+          security create-keychain -p "$pass" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$pass" "$keychain"
+          security import "$p12" -f pkcs12 -t agg -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign -k "$keychain"
+          rm -f "$p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$keychain" > /dev/null
+          # shellcheck disable=SC2046
+          security list-keychains -d user -s "$keychain" $(cat "$RUNNER_TEMP/keychains.orig")
+          echo "SIGNING_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
+      # Disable beforeBuildCommand since app/dist is prebuilt, and attach time-sensitive profile + entitlements-free CLI when present.
+      - name: Configure bundler and sign CLI apart from app permissions
         env:
           MACOS_PROVISION_PROFILE: ${{ secrets.MACOS_PROVISION_PROFILE }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_P12 }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
         run: |
+          jq -n '{build: {beforeBuildCommand: ""}}' > "$RUNNER_TEMP/bundle-config.json"
+
+          if [ "$HAS_PROVISION_PROFILE" != "true" ] || [ "$HAS_MACOS_CERTIFICATE_P12" != "true" ] || [ "$HAS_APPLE_TEAM_ID" != "true" ]; then
+            exit 0
+          fi
+
           app_id="$APPLE_TEAM_ID.$(jq -r '.identifier' app/src-tauri/tauri.conf.json)"
           profile="$RUNNER_TEMP/embedded.provisionprofile"
           echo "$MACOS_PROVISION_PROFILE" | base64 --decode > "$profile"
@@ -636,40 +762,15 @@ jobs:
           plutil -lint "$RUNNER_TEMP/Entitlements.plist"
 
           # The bundler would sign the CLI with the app's permissions, which macOS kills it for.
-          for needed in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY; do
-            if [ -z "${!needed}" ]; then
-              echo "::error::$needed is empty, so the CLI cannot be signed apart from the app"
-              exit 1
-            fi
-          done
+          if [ -z "$APPLE_SIGNING_IDENTITY" ]; then
+            echo "::error::APPLE_SIGNING_IDENTITY is empty, so the CLI cannot be signed apart from the app"
+            exit 1
+          fi
           cli="$RUNNER_TEMP/cli/tisty"
           mkdir -p "$(dirname "$cli")"
           cp "app/src-tauri/binaries/tisty-$TARGET" "$cli"
-          keychain="$RUNNER_TEMP/cli.keychain-db"
-          p12="$RUNNER_TEMP/cli.p12"
-          searched=$(security list-keychains -d user | tr -d '"')
-          # Gone before the bundler imports the same identity, and when any step here fails.
-          cleared() {
-            rm -f "$p12"
-            # shellcheck disable=SC2086
-            security list-keychains -d user -s $searched
-            security delete-keychain "$keychain" 2>/dev/null || true
-          }
-          trap cleared EXIT
-          pass=$(openssl rand -hex 16)
-          echo "$APPLE_CERTIFICATE" | base64 --decode > "$p12"
-          security create-keychain -p "$pass" "$keychain"
-          security unlock-keychain -p "$pass" "$keychain"
-          security import "$p12" -f pkcs12 -t agg -P "$APPLE_CERTIFICATE_PASSWORD" \
-            -T /usr/bin/codesign -k "$keychain"
-          rm -f "$p12"
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pass" "$keychain" > /dev/null
-          # shellcheck disable=SC2086
-          security list-keychains -d user -s "$keychain" $searched
-          codesign --force --options runtime --timestamp --keychain "$keychain" \
+          codesign --force --options runtime --timestamp --keychain "$SIGNING_KEYCHAIN" \
             --sign "$APPLE_SIGNING_IDENTITY" "$cli"
-          cleared
-          trap - EXIT
           codesign --verify --strict --verbose=2 "$cli"
           if [ -n "$(codesign -d --entitlements - --xml "$cli" 2>/dev/null)" ]; then
             echo "::error::the CLI was signed with permissions; macOS would kill it"
@@ -677,22 +778,30 @@ jobs:
           fi
 
           jq -n --arg plist "$RUNNER_TEMP/Entitlements.plist" --arg profile "$profile" --arg cli "$cli" \
-            '{bundle: {externalBin: [], macOS: {entitlements: $plist, files: {"embedded.provisionprofile": $profile, "MacOS/tisty": $cli}}}}' \
-            > "$RUNNER_TEMP/urgent.json"
-          echo "URGENT_CONFIG=--config $RUNNER_TEMP/urgent.json" >> "$GITHUB_ENV"
+            '{build: {beforeBuildCommand: ""}, bundle: {externalBin: [], macOS: {entitlements: $plist, files: {"embedded.provisionprofile": $profile, "MacOS/tisty": $cli}}}}' \
+            > "$RUNNER_TEMP/bundle-config.json"
+          echo "URGENT_CONFIG=true" >> "$GITHUB_ENV"
 
       - name: Bundle
         working-directory: app
         env:
-          APPLE_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_P12 }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          # Omit APPLE_CERTIFICATE so Tauri signs using our already-unlocked temporary keychain instead of creating a second one.
           APPLE_SIGNING_IDENTITY: ${{ env.HAS_MACOS_CERTIFICATE_P12 == 'true' && secrets.APPLE_SIGNING_IDENTITY || '-' }}
           TISTY_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           TISTY_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           TISTY_MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
           TISTY_CLOUD_POLICY_KEY: ${{ vars.CLOUD_POLICY_KEY }}
           TISTY_FEED_KEY: ${{ needs.version.outputs.feed_key }}
-        run: npm run tauri build -- --target "$TARGET" --bundles app,dmg ${URGENT_CONFIG:-}
+        run: npm run tauri build -- --target "$TARGET" --bundles app,dmg --config "$RUNNER_TEMP/bundle-config.json"
+
+      - name: Clean up temporary signing keychain
+        if: always() && env.SIGNING_KEYCHAIN != ''
+        run: |
+          if [ -f "$RUNNER_TEMP/keychains.orig" ]; then
+            # shellcheck disable=SC2046
+            security list-keychains -d user -s $(cat "$RUNNER_TEMP/keychains.orig") || true
+          fi
+          security delete-keychain "$SIGNING_KEYCHAIN" 2>/dev/null || true
 
       - name: The app carries the dictionary
         run: |
@@ -765,7 +874,9 @@ jobs:
           fi
           test "$got" = "tisty $VERSION"
 
-      - name: Notarize
+      # One notarization per architecture: notarizing the .dmg publishes CloudKit tickets by CDHash for both .dmg and Tisty.app;
+      # direct staple on Tisty.app retries for propagation and falls back to submitting app.zip only if needed.
+      - name: Notarize DMG, staple DMG and app, and tar updater bundle
         if: env.HAS_APPLE_ID == 'true' && env.HAS_MACOS_CERTIFICATE_P12 == 'true'
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -773,25 +884,31 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           dmg=$(ls "target/$TARGET/release/bundle/dmg"/*.dmg | head -1)
+          out="target/$TARGET/release/bundle/macos"
+          app=$(ls -d "$out"/*.app | head -1)
+
           xcrun notarytool submit "$dmg" \
             --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" \
             --team-id "$APPLE_TEAM_ID" --wait --timeout 900
           xcrun stapler staple "$dmg"
 
-      # The updater replaces the .app, so it is tarred only once the ticket is stapled to it.
-      - name: Staple the app itself, and tar it
-        if: env.HAS_APPLE_ID == 'true' && env.HAS_MACOS_CERTIFICATE_P12 == 'true'
-        env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          out="target/$TARGET/release/bundle/macos"
-          app=$(ls -d "$out"/*.app | head -1)
-
-          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/app.zip"
-          xcrun notarytool submit "$RUNNER_TEMP/app.zip"             --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD"             --team-id "$APPLE_TEAM_ID" --wait --timeout 900
-          xcrun stapler staple "$app"
+          stapled=false
+          for attempt in 1 2 3; do
+            if xcrun stapler staple "$app"; then
+              stapled=true
+              break
+            fi
+            echo "direct staple of $(basename "$app") waiting for CloudKit propagation (${attempt}/3)"
+            sleep 10
+          done
+          if [ "$stapled" != "true" ]; then
+            echo "::warning::direct staple failed; falling back to separate app.zip notarization"
+            ditto -c -k --keepParent "$app" "$RUNNER_TEMP/app.zip"
+            xcrun notarytool submit "$RUNNER_TEMP/app.zip" \
+              --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" \
+              --team-id "$APPLE_TEAM_ID" --wait --timeout 900
+            xcrun stapler staple "$app"
+          fi
           xcrun stapler validate "$app"
 
           COPYFILE_DISABLE=1 tar --no-xattrs -czf "$out/Tisty.app.tar.gz" -C "$out" "$(basename "$app")"
@@ -812,12 +929,12 @@ jobs:
       - name: Name it after the release
         run: |
           v="${{ needs.version.outputs.version }}"
-          mkdir -p dist
+          mkdir -p dist-dmg dist-updater
           out="target/$TARGET/release/bundle/macos"
           app=$(ls -d "$out"/*.app 2>/dev/null | head -1)
           if [ -s "$out/Tisty.app.tar.gz" ] && [ -n "$app" ] \
             && xcrun stapler validate "$app" >/dev/null 2>&1; then
-            cp "$out/Tisty.app.tar.gz" "dist/tisty-$v-macos-$ARCH.app.tar.gz"
+            cp "$out/Tisty.app.tar.gz" "dist-updater/tisty-$v-macos-$ARCH.app.tar.gz"
           else
             echo "::warning::no stapled tarball; macOS $ARCH gets no self-update this release"
           fi
@@ -826,121 +943,22 @@ jobs:
             echo "::error::the bundler produced no disk image"
             exit 1
           fi
-          cp "$dmg" "dist/tisty-installer-$v-macos-$ARCH.dmg"
-          ls -l dist
+          cp "$dmg" "dist-dmg/tisty-installer-$v-macos-$ARCH.dmg"
+          ls -l dist-dmg dist-updater
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bundle-macos-${{ matrix.arch }}
-          path: dist/*
+          path: dist-dmg/*.dmg
           retention-days: 7
           if-no-files-found: error
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: updater-macos-${{ matrix.arch }}
-          path: dist/*.app.tar.gz
+          path: dist-updater/*.app.tar.gz
           retention-days: 7
           if-no-files-found: ignore
-
-  bundle-msix:
-    name: tisty-windows-msix
-    needs: [version, bundle-windows]
-    if: needs.version.outputs.prerelease == 'false'
-    runs-on: windows-latest
-    timeout-minutes: 20
-    outputs:
-      made: ${{ steps.gate.outputs.go }}
-    env:
-      MSIX_IDENTITY: ${{ vars.MSIX_IDENTITY }}
-      MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
-      MSIX_PUBLISHER_DISPLAY: ${{ vars.MSIX_PUBLISHER_DISPLAY }}
-    steps:
-      - name: Nothing to build without a reserved identity
-        id: gate
-        shell: bash
-        run: |
-          if [ -z "$MSIX_IDENTITY" ] || [ -z "$MSIX_PUBLISHER" ]; then
-            echo "::notice::MSIX_IDENTITY or MSIX_PUBLISHER not set; no MSIX this run"
-            echo "go=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "go=yes" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-        if: steps.gate.outputs.go == 'yes'
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: steps.gate.outputs.go == 'yes'
-        with:
-          name: stage-windows
-          path: msix
-
-      - name: Lay the package out
-        if: steps.gate.outputs.go == 'yes'
-        shell: bash
-        run: |
-          v="${{ needs.version.outputs.version }}"
-          quad="${v%%-*}.0"
-
-          test -s msix/Tisty.exe
-          test -s msix/cli/tisty.exe
-          test "$(cat msix/Tisty.exe msix/cli/tisty.exe | sha256sum | cut -d' ' -f1)" \
-            = "${{ needs.bundle-windows.outputs.stage }}"
-          test "$(./msix/cli/tisty.exe --version)" = "tisty $v"
-          # The app reads the dictionary beside its exe; without it the package would ship without one.
-          for one in resources/brain/dictionary.tsv; do
-            if ! test -s "msix/$one"; then
-              echo "::error::$one did not reach the package"
-              exit 1
-            fi
-          done
-          mkdir -p msix/Assets
-          cp app/src-tauri/icons/msix/*.png msix/Assets/
-
-          sed -e "s|@IDENTITY@|$MSIX_IDENTITY|" \
-              -e "s|@PUBLISHER@|$MSIX_PUBLISHER|" \
-              -e "s|@PUBLISHER_DISPLAY@|${MSIX_PUBLISHER_DISPLAY:-rgdevment}|" \
-              -e "s|@VERSION@|$quad|" \
-              app/src-tauri/msix/AppxManifest.xml.in > msix/AppxManifest.xml
-
-          if grep -q "@[A-Z_]*@" msix/AppxManifest.xml; then
-            echo "::error::a placeholder survived the manifest"
-            exit 1
-          fi
-          cat msix/AppxManifest.xml
-
-      - name: Pack
-        if: steps.gate.outputs.go == 'yes'
-        shell: pwsh
-        run: |
-          $sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory |
-            Where-Object {
-              (Test-Path "$($_.FullName)\x64\makeappx.exe") -and (Test-Path "$($_.FullName)\x64\makepri.exe")
-            } |
-            Sort-Object Name -Descending | Select-Object -First 1
-          if (-not $sdk) { Write-Host "::error::no Windows SDK with makeappx and makepri"; exit 1 }
-
-          $v = "${{ needs.version.outputs.version }}"
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-
-          & "$($sdk.FullName)\x64\makepri.exe" createconfig /cf priconfig.xml /dq en-US_es /o
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & "$($sdk.FullName)\x64\makepri.exe" new /pr msix /cf priconfig.xml /of msix/resources.pri /o
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-          & "$($sdk.FullName)\x64\makeappx.exe" pack /d msix /p "dist/tisty-$v-windows-x86_64.msix" /o
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.gate.outputs.go == 'yes'
-        with:
-          name: bundle-msix
-          path: dist/*
-          retention-days: 7
-          if-no-files-found: error
 
   # The only job that holds the updater key: it builds nothing and runs nobody else's scripts.
   sign-updater:
@@ -1030,21 +1048,13 @@ jobs:
 
   publish:
     name: GitHub Release
-    needs:
-      [tested,
-        version,
-        bundle-windows,
-        bundle-macos,
-        bundle-msix,
-        sign-updater,
-      ]
+    needs: [tested, version, bundle-windows, bundle-macos, sign-updater]
     if: >-
       !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
       && needs.tested.result == 'success'
       && needs.version.result == 'success'
       && needs.bundle-windows.result == 'success'
       && (needs.bundle-macos.result == 'success' || needs.bundle-macos.result == 'skipped')
-      && (needs.bundle-msix.result == 'success' || needs.bundle-msix.result == 'skipped')
       && needs.sign-updater.result == 'success'
     # Only the feed's own key is here: the updater's stays in sign-updater, where it signs.
     environment: feed
@@ -1065,10 +1075,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: true # zizmor: ignore[artipacked] this job pushes the manifest branch
 
-      # By prefix, not everything: the run also carries binaries set aside between jobs.
+      # Download both bundle-* (.dmg, .msix, .sig) and updater-* (.exe, .app.tar.gz) without duplicate uploads.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: bundle-*
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: updater-*
           path: dist
           merge-multiple: true
       - name: Say which installers made it
@@ -1117,14 +1133,28 @@ jobs:
           done
           exit $status
 
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: minisign-cache
+        with:
+          path: ~/.local/bin/minisign
+          key: minisign-linux-x86_64-${{ env.MINISIGN_VERSION }}-${{ env.MINISIGN_SHA256 }}
+
+      - name: Install pinned minisign
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          if [ ! -x "$HOME/.local/bin/minisign" ]; then
+            tarball="$RUNNER_TEMP/minisign.tar.gz"
+            curl -fsSL --retry 3 -o "$tarball" \
+              "https://github.com/jedisct1/minisign/releases/download/${MINISIGN_VERSION}/minisign-${MINISIGN_VERSION}-linux.tar.gz"
+            echo "${MINISIGN_SHA256}  ${tarball}" | sha256sum --check --strict
+            tar xzf "$tarball" -C "$RUNNER_TEMP" minisign-linux/x86_64/minisign
+            install -m 0755 "$RUNNER_TEMP/minisign-linux/x86_64/minisign" "$HOME/.local/bin/minisign"
+          fi
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
       # After publishing, this could only turn red once every copy had been offered the update.
       - name: The signature answers to the key this build ships
         run: |
-          for attempt in 1 2 3; do
-            sudo apt-get update -qq && sudo apt-get install -y -qq minisign && break
-            echo "minisign would not install (${attempt}/3)"
-            sleep $((attempt * 5))
-          done
           command -v minisign
           v="${{ needs.version.outputs.version }}"
 
@@ -1451,30 +1481,52 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: minisign-cache
+        with:
+          path: ~/.local/bin/minisign
+          key: minisign-linux-x86_64-${{ env.MINISIGN_VERSION }}-${{ env.MINISIGN_SHA256 }}
+
+      - name: Install pinned minisign
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          if [ ! -x "$HOME/.local/bin/minisign" ]; then
+            tarball="$RUNNER_TEMP/minisign.tar.gz"
+            curl -fsSL --retry 3 -o "$tarball" \
+              "https://github.com/jedisct1/minisign/releases/download/${MINISIGN_VERSION}/minisign-${MINISIGN_VERSION}-linux.tar.gz"
+            echo "${MINISIGN_SHA256}  ${tarball}" | sha256sum --check --strict
+            tar xzf "$tarball" -C "$RUNNER_TEMP" minisign-linux/x86_64/minisign
+            install -m 0755 "$RUNNER_TEMP/minisign-linux/x86_64/minisign" "$HOME/.local/bin/minisign"
+          fi
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
       # What a copy out there will do in a day's time, done here first. A signature made against
       # the wrong bytes reads exactly like a working release until someone tries to install it.
       - name: Take the update the way an installed copy would
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for attempt in 1 2 3; do
-            sudo apt-get update -qq && sudo apt-get install -y -qq minisign && break
-            echo "minisign would not install (${attempt}/3)"
-            sleep $((attempt * 5))
-          done
           command -v minisign
           v="${{ needs.version.outputs.version }}"
           file=latest.json
           if [ "${{ needs.version.outputs.prerelease }}" = "true" ]; then file=candidate.json; fi
           feed="https://raw.githubusercontent.com/${{ github.repository }}/manifest/$file"
 
+          # Query the GitHub Contents API first to avoid CDN lag on raw.githubusercontent.com.
           said=""
-          for attempt in 1 2 3 4 5 6; do
-            if curl -fsSL -H "Cache-Control: no-cache" -o channel.json "$feed"; then
-              said=$(jq -r .version channel.json)
-              [ "$said" = "$v" ] && break
-            fi
-            echo "the channel still says «${said:-nothing}» (${attempt}/6)"
-            sleep $((attempt * 20))
-          done
+          if gh api "repos/${{ github.repository }}/contents/$file?ref=manifest" --jq .content 2>/dev/null | base64 -d > channel.json; then
+            said=$(jq -r .version channel.json 2>/dev/null || echo "")
+          fi
+          if [ "$said" != "$v" ]; then
+            for attempt in 1 2 3 4 5 6; do
+              if curl -fsSL -H "Cache-Control: no-cache" -o channel.json "$feed"; then
+                said=$(jq -r .version channel.json)
+                [ "$said" = "$v" ] && break
+              fi
+              echo "the channel still says «${said:-nothing}» (${attempt}/6)"
+              sleep $((attempt * 20))
+            done
+          fi
           jq . channel.json
 
           # Only a later release can legitimately be in the channel instead of this one, and a
@@ -1533,12 +1585,12 @@ jobs:
 
   msstore:
     name: Microsoft Store
-    needs: [version, publish, verify, bundle-msix]
+    needs: [version, publish, verify, bundle-windows]
     if: >-
       !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
       && needs.version.result == 'success' && needs.publish.result == 'success'
       && needs.verify.result == 'success'
-      && needs.bundle-msix.result == 'success'
+      && needs.bundle-windows.result == 'success'
       && needs.version.outputs.prerelease == 'false'
     runs-on: windows-latest
     environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || '' }}
@@ -1561,7 +1613,7 @@ jobs:
           if [ "$STORE_PUBLISH" != "true" ]; then
             echo "::notice::STORE_PUBLISH is not true; the Store gets nothing until it is"
             echo "go=no" >> "$GITHUB_OUTPUT"
-          elif [ "${{ needs.bundle-msix.outputs.made }}" != "yes" ]; then
+          elif [ "${{ needs.bundle-windows.outputs.msix_made }}" != "yes" ]; then
             echo "::notice::no MSIX was built this run; skipping"
             echo "go=no" >> "$GITHUB_OUTPUT"
           elif [ -z "$STORE_APP_ID" ] || [ -z "$STORE_TENANT_ID" ] || [ -z "$STORE_SELLER_ID" ] \
@@ -1739,13 +1791,15 @@ jobs:
             return 1
           }
 
-          # The cask names both images at once, so it moves only when both are there.
+          # Read verified SHA-256 digests from SHA256SUMS instead of re-downloading both disk images.
           ARM_SHA=""; INTEL_SHA=""
-          if fetch "$DMG_ARM" && fetch "$DMG_INTEL"; then
-            ARM_SHA=$(sha256sum "/tmp/$DMG_ARM" | awk '{print $1}')
-            INTEL_SHA=$(sha256sum "/tmp/$DMG_INTEL" | awk '{print $1}')
-          else
-            echo "::warning::a disk image is missing for ${VERSION}; leaving the cask as it is"
+          if fetch "SHA256SUMS"; then
+            ARM_SHA=$(awk -v f="$DMG_ARM" '$2 == f || $2 == ("*" f) { print $1; exit }' /tmp/SHA256SUMS)
+            INTEL_SHA=$(awk -v f="$DMG_INTEL" '$2 == f || $2 == ("*" f) { print $1; exit }' /tmp/SHA256SUMS)
+          fi
+          if [[ ! "$ARM_SHA" =~ ^[0-9a-f]{64}$ ]] || [[ ! "$INTEL_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::warning::a disk image checksum is missing from SHA256SUMS for ${VERSION}; leaving the cask as it is"
+            ARM_SHA=""; INTEL_SHA=""
           fi
 
           git clone https://github.com/rgdevment/homebrew-tap.git /tmp/tap
@@ -1938,3 +1992,16 @@ jobs:
             exit 0
           fi
           gh workflow run deploy.yml --repo rgdevment/rgdevment-landing --ref main
+
+  guide:
+    name: markdown.tisty.app
+    needs: [version, publish, verify]
+    if: >-
+      !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+      && needs.version.result == 'success' && needs.publish.result == 'success'
+      && needs.verify.result == 'success'
+      && needs.version.outputs.prerelease == 'false'
+    uses: ./.github/workflows/guide.yml
+    with:
+      publish: true
+    secrets: inherit
