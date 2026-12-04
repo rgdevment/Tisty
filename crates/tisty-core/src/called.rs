@@ -1,5 +1,6 @@
 use crate::event::{DeviceId, Op};
 use crate::{Named, State};
+use tisty_platform::{Current, Facts};
 
 pub const AT_MOST: usize = 64;
 
@@ -47,12 +48,7 @@ pub fn told(state: &State, who: &DeviceId, now: Option<Named>) -> Option<Op> {
     })
 }
 
-#[cfg(target_os = "macos")]
-const SYSTEM: &str = "macOS";
-#[cfg(windows)]
-const SYSTEM: &str = "Windows";
-#[cfg(not(any(target_os = "macos", windows)))]
-const SYSTEM: &str = "Linux";
+const SYSTEM: &str = Current::NAME;
 
 // The name the Mac shows in Sharing, not the network hostname with dashes and `.local`.
 #[cfg(target_os = "macos")]

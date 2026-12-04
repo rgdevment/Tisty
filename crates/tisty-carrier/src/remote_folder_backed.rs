@@ -3,6 +3,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
+use tisty_platform::{Current, Facts};
 
 use crate::fakes::{Counting, Counts};
 use crate::{Costs, Expect, Hitch, Limits, Remote, Seen, named_well};
@@ -115,7 +116,7 @@ impl Remote for FolderBacked {
             chunk: u64::MAX,
             page: usize::MAX,
             most_per_file: u64::MAX,
-            folds_case: cfg!(any(windows, target_os = "macos")),
+            folds_case: Current::NAMES_FOLD_CASE,
             costs: Costs {
                 list: 1,
                 fetch: 1,

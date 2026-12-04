@@ -2,6 +2,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
+use tisty_platform::{Current, Facts};
 
 const SAID_AT_MOST: usize = 64 * 1024;
 const POLL: Duration = Duration::from_millis(20);
@@ -305,10 +306,7 @@ fn python() -> Option<(PathBuf, Vec<String>)> {
 }
 
 pub fn on_path(program: &str) -> Option<PathBuf> {
-    let file = match cfg!(windows) {
-        true => format!("{program}.exe"),
-        false => program.to_string(),
-    };
+    let file = format!("{program}{}", Current::EXE_SUFFIX);
     std::env::split_paths(&std::env::var_os("PATH")?)
         .filter(|dir| dir.is_absolute())
         .map(|dir| dir.join(&file))
