@@ -46,7 +46,6 @@
 4 crates/tisty-core/src/keepers_test.rs
 4 crates/tisty-core/src/lib_test.rs
 2 crates/tisty-core/src/moving_test.rs
-7 crates/tisty-core/src/paths_test.rs
 2 crates/tisty-core/src/store_atomic_tests.rs
 1 crates/tisty-core/tests/guarding.rs
 12 crates/tisty-sync/src/lib_test.rs
@@ -59,13 +58,11 @@
 2 app/src-tauri/src/wiring/places.rs
 2 crates/tisty-carrier/src/keychain.rs
 2 crates/tisty-carrier/src/lib.rs
-1 crates/tisty-carrier/src/temp.rs
 1 crates/tisty-cli/src/hook/tree.rs
 1 crates/tisty-cli/src/mcp/handing.rs
 14 crates/tisty-core/src/agents/hook_run.rs
 2 crates/tisty-core/src/attach.rs
 6 crates/tisty-core/src/holes.rs
 9 crates/tisty-core/src/keepers.rs
-13 crates/tisty-core/src/paths.rs
-2 crates/tisty-core/src/store/identity.rs
+2 crates/tisty-core/src/paths.rs
 4 crates/tisty-platform/src/lib.rs

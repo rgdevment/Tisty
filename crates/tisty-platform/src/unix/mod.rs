@@ -1,5 +1,10 @@
-//! What macOS and Linux, and later Android and iOS, do alike: it keeps no contract of its own, it only lends code.
+//! What macOS and Linux, and later Android and iOS, do alike, written once for whichever of them runs.
+
+mod permissions;
 
 #[cfg(test)]
 #[path = "folders_test.rs"]
 mod folders_test;
+#[cfg(test)]
+#[path = "permissions_test.rs"]
+mod permissions_test;

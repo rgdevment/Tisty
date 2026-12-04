@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use tisty_platform::{Current, Folders, Roots};
+use tisty_platform::{Current, Folders, Permissions, Roots};
 
 use crate::{Error, Result, event::DeviceId};
 
@@ -201,48 +201,12 @@ fn home_roots() -> Option<crate::moving::Roots> {
     Some(crate::moving::Roots { new, real, private })
 }
 
-#[cfg(unix)]
 pub fn ours_alone(at: &Path) -> std::io::Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    let mode = if at.is_dir() { 0o700 } else { 0o600 };
-    std::fs::set_permissions(at, std::fs::Permissions::from_mode(mode))
+    Current.ours_alone(at)
 }
 
-#[cfg(not(unix))]
-pub fn ours_alone(at: &Path) -> std::io::Result<()> {
-    let _ = at;
-    Ok(())
-}
-
-#[cfg(not(windows))]
 pub fn key_alone(at: &Path) -> std::io::Result<()> {
-    ours_alone(at)
-}
-
-// Through icacls rather than the security API, which would need the unsafe code the workspace forbids.
-#[cfg(windows)]
-pub fn key_alone(at: &Path) -> std::io::Result<()> {
-    kept_for(at, &[])
-}
-
-#[cfg(windows)]
-fn kept_for(at: &Path, also: &[&str]) -> std::io::Result<()> {
-    let system = system32()?;
-    let mine = format!("*{}:(OI)(CI)F", account_sid()?);
-    let granted: Vec<&str> = ["/grant:r", mine.as_str()]
-        .into_iter()
-        .chain(also.iter().copied())
-        .collect();
-    windowless(&system, "icacls.exe", at, &granted)?;
-    windowless(&system, "icacls.exe", at, &["/inheritance:r"])
-}
-
-#[cfg(windows)]
-fn system32() -> std::io::Result<PathBuf> {
-    env_path("SystemRoot")
-        .filter(|root| root.is_absolute())
-        .map(|root| root.join("System32"))
-        .ok_or_else(|| std::io::Error::other("the system folder could not be found"))
+    Current.key_alone(at)
 }
 
 /// The shared Windows home is kept to this account and hidden, once; a failure is said and retried.
@@ -253,7 +217,7 @@ pub fn home_set_aside(paths: &Paths) {
     else {
         return;
     };
-    if let Err(why) = tucked(&home) {
+    if let Err(why) = Current.tucked(&home) {
         not_set_aside(home, why);
     }
 }
@@ -267,81 +231,6 @@ fn not_set_aside(home: PathBuf, why: std::io::Error) {
             ("why", crate::witness::Fact::Why(why.to_string())),
         ],
     );
-}
-
-#[cfg(not(windows))]
-fn tucked(_home: &Path) -> std::io::Result<()> {
-    Ok(())
-}
-
-// What is on the home itself decides, so a home somebody hid by hand is still kept; only the root is read.
-#[cfg(windows)]
-fn tucked(home: &Path) -> std::io::Result<()> {
-    use std::os::windows::fs::MetadataExt;
-    const HIDDEN: u32 = 0x2;
-    let system = system32()?;
-    let said = quiet(&system, "icacls.exe")
-        .arg(home)
-        .stdout(std::process::Stdio::piped())
-        .output()?;
-    // Written only once every file under the home was walked, so a walk cut short is walked again.
-    let walked = home.join(".kept");
-    let inherits = !said.status.success() || String::from_utf8_lossy(&said.stdout).contains("(I)");
-    if inherits || !walked.exists() {
-        // The system account keeps its way in, so a backup that runs as a service still copies the store.
-        kept_for(home, &["*S-1-5-18:(OI)(CI)F"])?;
-        std::fs::write(&walked, b"")?;
-    }
-    if std::fs::metadata(home)?.file_attributes() & HIDDEN != 0 {
-        return Ok(());
-    }
-    let done = quiet(&system, "attrib.exe").arg("+h").arg(home).status()?;
-    match done.success() {
-        true => Ok(()),
-        false => Err(std::io::Error::other(format!(
-            "attrib.exe ended with {done}"
-        ))),
-    }
-}
-
-// The account the process runs as, never the name the environment claims.
-#[cfg(windows)]
-fn account_sid() -> std::io::Result<String> {
-    use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
-    let me = Pid::from_u32(std::process::id());
-    let mut system = System::new().map_err(std::io::Error::other)?;
-    system.refresh_processes_specifics(
-        ProcessesToUpdate::Some(&[me]),
-        false,
-        ProcessRefreshKind::nothing().with_user(UpdateKind::Always),
-    );
-    system
-        .process(me)
-        .and_then(|one| one.user_id())
-        .map(|uid| uid.to_string())
-        .filter(|sid| sid.starts_with("S-1-") && sid.len() > 4)
-        .ok_or_else(|| std::io::Error::other("this account's SID could not be read"))
-}
-
-#[cfg(windows)]
-fn windowless(system: &Path, tool: &str, at: &Path, args: &[&str]) -> std::io::Result<()> {
-    let done = quiet(system, tool).arg(at).args(args).status()?;
-    match done.success() {
-        true => Ok(()),
-        false => Err(std::io::Error::other(format!("{tool} ended with {done}"))),
-    }
-}
-
-#[cfg(windows)]
-fn quiet(system: &Path, tool: &str) -> std::process::Command {
-    use std::os::windows::process::CommandExt;
-    let mut command = std::process::Command::new(system.join(tool));
-    command
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .creation_flags(0x0800_0000);
-    command
 }
 
 pub fn as_written(at: &Path) -> String {
