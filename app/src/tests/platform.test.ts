@@ -16,7 +16,7 @@ const packageFiles = () =>
 describe("which system the window runs on", () => {
   it("is read in one place, the packages' own, so the window and every package agree", () => {
     expect(readers([...windowFiles(), ...packageFiles()])).toEqual([
-      inTheRepo("packages", "tisty-diagrams", "src", "macKeys.ts"),
+      inTheRepo("packages", "tisty-platform", "src", "current.ts"),
     ]);
   });
 
