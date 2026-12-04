@@ -44,11 +44,12 @@ const written = (text) =>
     timeoutMsg: `the document never held "${text}"`,
   });
 const open = async () => {
-  app = await starting(home.env);
+  app = await starting(home.env, home.home);
 };
 const close = async () => {
   await app?.stop();
   app = undefined;
+  home.keep();
 };
 
 describe("the desktop app, as a person uses it", { concurrency: false }, () => {

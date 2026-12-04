@@ -1,6 +1,6 @@
 // Opens the real desktop app through tauri-driver and msedgedriver, on a data profile that is thrown away.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,6 +53,21 @@ const listening = async (url) => {
   throw new Error(`nothing answered at ${url}`);
 };
 
+// Where a failed run leaves what it saw, for CI to upload.
+const evidence = (home) => {
+  const into = process.env.E2E_OUT;
+  if (!into) return;
+  mkdirSync(into, { recursive: true });
+  for (const [from, name] of [
+    [join(home, "driver.log"), "tauri-driver.log"],
+    [join(home, "config", "private", "tisty.log"), "tisty.log"],
+  ]) {
+    if (existsSync(from)) copyFileSync(from, join(into, name));
+  }
+};
+
+const tail = (file) => (existsSync(file) ? readFileSync(file, "utf8").split(/\r?\n/).slice(-40).join("\n") : "(none)");
+
 export const profile = () => {
   const home = mkdtempSync(join(tmpdir(), "tisty-e2e-"));
   const env = {
@@ -63,7 +78,7 @@ export const profile = () => {
     TISTY_CACHE: join(home, "cache"),
     WEBVIEW2_USER_DATA_FOLDER: join(home, "webview"),
   };
-  return { home, env, drop: () => process.env.TISTY_E2E_KEEP || rmSync(home, { recursive: true, force: true }) };
+  return { home, env, keep: () => evidence(home), drop: () => process.env.TISTY_E2E_KEEP || rmSync(home, { recursive: true, force: true }) };
 };
 
 // The app also keeps a small window for quick capture (620 wide, hidden until the shortcut), and WebDriver may hand over either one first.
@@ -78,27 +93,43 @@ const inTheMainWindow = async (browser) => {
   throw new Error("the main window never showed");
 };
 
-export const starting = async (env) => {
+export const starting = async (env, home) => {
   if (!existsSync(APP)) throw new Error(`there is no debug build at ${APP}: run npx tauri build --debug --no-bundle`);
-  const edge = await driverFor(await webview2Version());
+  const version = await webview2Version();
+  const edge = await driverFor(version);
+  console.log(`# WebView2 runtime ${version}, driver ${edge}`);
+  const logFile = join(home, "driver.log");
   const driver = spawn(process.env.TISTY_E2E_TAURI_DRIVER ?? "tauri-driver", ["--port", String(PORT), "--native-port", String(NATIVE_PORT), "--native-driver", edge], {
     env: { ...process.env, ...env },
-    stdio: "ignore",
+    stdio: ["ignore", openSync(logFile, "a"), openSync(logFile, "a")],
   });
-  await listening(`http://127.0.0.1:${PORT}/status`);
-  const browser = await remote({
-    hostname: "127.0.0.1",
-    port: PORT,
-    logLevel: "error",
-    capabilities: { "tauri:options": { application: APP } },
-  });
-  await inTheMainWindow(browser);
-  return {
-    browser,
-    stop: async () => {
-      await browser.deleteSession().catch(() => {});
-      await run("taskkill", ["/pid", String(driver.pid), "/T", "/F"]);
-      await new Promise((wait) => setTimeout(wait, 3000));
-    },
+  const stop = async (browser) => {
+    await browser?.deleteSession().catch(() => {});
+    await run("taskkill", ["/pid", String(driver.pid), "/T", "/F"]);
+    await run("taskkill", ["/im", "tisty-gui.exe", "/T", "/F"]);
+    await run("taskkill", ["/im", "msedgedriver.exe", "/T", "/F"]);
+    await new Promise((wait) => setTimeout(wait, 3000));
   };
+  try {
+    await listening(`http://127.0.0.1:${PORT}/status`);
+    const browser = await remote({
+      hostname: "127.0.0.1",
+      port: PORT,
+      logLevel: "error",
+      connectionRetryCount: 0,
+      connectionRetryTimeout: 90_000,
+      capabilities: { "tauri:options": { application: APP } },
+    });
+    await inTheMainWindow(browser);
+    return { browser, stop: () => stop(browser) };
+  } catch (error) {
+    console.log(`# tauri-driver said:
+${tail(logFile)}
+# tisty.log:
+${tail(join(home, "config", "private", "tisty.log"))}`);
+    console.log(`# processes:
+${await run("tasklist", ["/fi", "imagename eq tisty-gui.exe"])}`);
+    await stop();
+    throw error;
+  }
 };
