@@ -1,10 +1,12 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState } from "react";
+import { platform } from "tisty-platform";
 import { t } from "../locales";
-import { onMac } from "./macKeys";
 
-// Keeps a top strip clear of the window buttons Windows puts at the top right.
-export const clearOfChrome = onMac ? "pr-2.5" : "pr-[7.5rem]";
+const { chrome } = platform;
+
+// Keeps a top strip clear of the window buttons that sit at the top right.
+export const clearOfChrome = chrome.buttons === "caption" ? "pr-[7.5rem]" : "pr-2.5";
 
 const ink = "rgb(0 0 0 / 0.58)";
 
@@ -39,7 +41,7 @@ export default function WindowChrome({ flush = false }: { flush?: boolean }) {
   const [awake, setAwake] = useState(true);
 
   useEffect(() => {
-    if (!onMac) return;
+    if (!chrome.dimsWhenAway) return;
     let drop: (() => void) | undefined;
     let gone = false;
     void Promise.resolve(
@@ -61,7 +63,7 @@ export default function WindowChrome({ flush = false }: { flush?: boolean }) {
   }, [win]);
 
   useEffect(() => {
-    if (!onMac) return;
+    if (!chrome.doubleClickGrows) return;
     let from = { x: 0, y: 0 };
     const twice = (e: MouseEvent) =>
       e.button === 0 &&
@@ -92,7 +94,7 @@ export default function WindowChrome({ flush = false }: { flush?: boolean }) {
     close: () => void win.close(),
   } as const;
 
-  if (onMac) {
+  if (chrome.buttons === "lights") {
     const lights = [
       { key: "close", lit: "bg-[#ff5f57]", woken: "group-hover:bg-[#ff5f57]", mark: <Crossed /> },
       { key: "minimise", lit: "bg-[#febc2e]", woken: "group-hover:bg-[#febc2e]", mark: <Barred /> },

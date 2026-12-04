@@ -5,4 +5,11 @@ import { ctrlKeys } from "../ctrl/keys";
 export const linux: Platform = {
   name: "linux",
   keys: ctrlKeys,
+  chrome: {
+    buttons: "caption",
+    dimsWhenAway: false,
+    doubleClickGrows: false,
+    rail: 56,
+    scrollArrows: false,
+  },
 };
