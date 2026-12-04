@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { platform } from "tisty-platform";
 import { t } from "../locales";
 import { saidPlainly } from "../refusal";
 import {
@@ -13,7 +14,6 @@ import {
 } from "../userHooks";
 import HookTriggerFields, { hookField as field, hookLabel as label } from "./HookTriggerFields";
 import Modal from "./Modal";
-import { onWindows } from "./macKeys";
 
 interface Props {
   connected: readonly string[];
@@ -26,7 +26,7 @@ interface Props {
 export default function NewHookAsk({ connected, homes, onMade, onClose }: Readonly<Props>) {
   const ids = useId();
   const [stem, setStem] = useState("");
-  const [ext, setExt] = useState<string>(onWindows ? "ps1" : "sh");
+  const [ext, setExt] = useState<string>(platform.abilities.hookExt);
   const [trigger, setTrigger] = useState<HookTrigger>({
     event: "before-tool",
     tools: "shell",

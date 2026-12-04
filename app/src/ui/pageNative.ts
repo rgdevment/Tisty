@@ -1,5 +1,5 @@
+import { platform } from "tisty-platform";
 import { bytesIn, unitFrom } from "../placing";
-import { onMac, onWindows } from "./macKeys";
 import type { Caret } from "./pageCaret";
 import { applied, type Edit } from "./pageEdits";
 import type { Laying } from "./pageLaying";
@@ -12,7 +12,7 @@ const SWITCH = "tisty.nativeTyping";
 export const nativeTyping = (): boolean => {
   const said = globalThis.localStorage?.getItem(SWITCH) ?? null;
   if (said === "off") return false;
-  return said === "on" || said === "everywhere" || onWindows || onMac;
+  return said === "on" || said === "everywhere" || platform.abilities.nativeTyping;
 };
 
 const KINDS = new Set([

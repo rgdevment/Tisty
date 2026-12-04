@@ -15,11 +15,11 @@ export interface Offered {
   away?: boolean;
 }
 
-export const offered = (onMac: boolean): Offered[] => [
+export const offered = (appleCalendar: boolean): Offered[] => [
   { choice: "google", label: "calendarGoogle" },
   { choice: "outlook", label: "calendarOutlook" },
   { choice: "outlook-work", label: "calendarOutlookWork" },
-  onMac
+  appleCalendar
     ? { choice: "apple", label: "calendarApple" }
     : { choice: "apple", label: "calendarAppleAway", away: true },
 ];

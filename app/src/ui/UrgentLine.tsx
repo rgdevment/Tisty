@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
+import { platform } from "tisty-platform";
 import type { Settings } from "../core";
 import { t } from "../locales";
 import { openNoticeSettings, urgentOffered } from "../reminding";
 import type { Which } from "./Card";
-import { onMac } from "./macKeys";
 import { Note, NoteButton } from "./RowNotes";
 import { Knob, Line } from "./Rows";
 
@@ -51,7 +51,7 @@ export default function UrgentLine({ kept, held, remember }: Props) {
                 />
               }
             >
-              {t(onMac ? "noticeUrgentMac" : "noticeUrgentWindows")}
+              {t(platform.words.noticeUrgent)}
             </Note>
           )
         )

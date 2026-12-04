@@ -76,9 +76,37 @@ export interface Chrome {
   readonly scrollArrows: boolean;
 }
 
+/** Which key of the window's languages says each thing that is said differently on each system. */
+export interface Words {
+  /** Hiding the window on closing: to the menu bar on a Mac, to the tray elsewhere. */
+  readonly closingHide: "closingHideBar" | "closingHide";
+  /** Where to let urgent notices through the system's quiet hours. */
+  readonly noticeUrgent: "noticeUrgentMac" | "noticeUrgentWindows";
+}
+
+/** What the window can do on one system, or how it does it. */
+export interface Abilities {
+  /** Whether the window draws HEIC itself until Tisty says otherwise. */
+  readonly heicDrawn: boolean;
+  /** Whether the sheet pastes by asking for the keys rather than by its own menu. */
+  readonly pasteByKeys: boolean;
+  /** Whether a page is typed natively unless the person turns it off. */
+  readonly nativeTyping: boolean;
+  /** Whether the Apple calendar is there to be opened. */
+  readonly appleCalendar: boolean;
+  /** The extension of a new hook's script. */
+  readonly hookExt: "ps1" | "sh";
+  /** Whether a dropped file's place arrives already in CSS pixels. */
+  readonly dropInCss: boolean;
+  /** Where the system lists the apps that open with it, if the window can take the person there. */
+  readonly startupSettings: string | null;
+}
+
 /** What the window does differently on each system; one folder per system fulfils it. */
 export interface Platform {
   readonly name: "macos" | "windows" | "linux";
   readonly keys: Keys;
   readonly chrome: Chrome;
+  readonly words: Words;
+  readonly abilities: Abilities;
 }

@@ -12,4 +12,15 @@ export const windows: Platform = {
     // Windows keeps arrows on even the thin bar.
     scrollArrows: true,
   },
+  words: { closingHide: "closingHide", noticeUrgent: "noticeUrgentWindows" },
+  abilities: {
+    // A Windows with the HEIF decoder draws it, which Tisty says once it knows.
+    heicDrawn: false,
+    pasteByKeys: false,
+    nativeTyping: true,
+    appleCalendar: false,
+    hookExt: "ps1",
+    dropInCss: false,
+    startupSettings: "ms-settings:startupapps",
+  },
 };

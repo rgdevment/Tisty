@@ -12,4 +12,15 @@ export const linux: Platform = {
     rail: 56,
     scrollArrows: false,
   },
+  // Today's words and abilities for "neither Mac nor Windows", kept as they were until linux/ gets its own.
+  words: { closingHide: "closingHide", noticeUrgent: "noticeUrgentWindows" },
+  abilities: {
+    heicDrawn: false,
+    pasteByKeys: true,
+    nativeTyping: false,
+    appleCalendar: false,
+    hookExt: "sh",
+    dropInCss: false,
+    startupSettings: "ms-settings:startupapps",
+  },
 };
