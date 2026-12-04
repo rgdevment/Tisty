@@ -477,6 +477,7 @@ The chain is idea → definition → task.
 
 - Each project carries one tag, the same on the idea, the definition, its plan, the document and the tasks.
 - When a task is filed from an idea, the idea leaves the Ideas sheet.
+- The project's document names its parent task in a `with_task:` line. So it goes to the archive when that task is closed, and comes back if you reopen it.
 
 **“Where were we?”** has no skill of its own.
 The hook at the start of a session already hands the agent its open tasks. Tisty's instructions tell it to start by catching up with `workspace_catch_up`.

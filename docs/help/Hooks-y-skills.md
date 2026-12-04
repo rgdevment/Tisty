@@ -477,6 +477,7 @@ La cadena es idea → definición → tarea.
 
 - Cada proyecto lleva una etiqueta, la misma en la idea, la definición, su plan, el documento y las tareas.
 - Cuando se crea una tarea a partir de una idea, la idea sale de la hoja Ideas.
+- El documento del proyecto nombra su tarea madre en una línea `with_task:`. Así se va al archivo cuando esa tarea se cierra, y vuelve si la reabres.
 
 **«¿En qué estábamos?»** no tiene skill propia.
 El hook del inicio ya le entrega al agente sus tareas abiertas. Las instrucciones de Tisty le dicen que empiece por ponerse al día con `workspace_catch_up`.

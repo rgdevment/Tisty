@@ -77,16 +77,16 @@ One working task, «Definir X», X the project's bare name: yours, with no steps
      - If there is neither → ask once, in a message of its own that is not counted, suggesting a name of 40 characters at most, all Tisty takes: «No hay carpeta para esto. ¿La guardo en una nueva, «<name>»?». Only their yes makes it; they may name another folder instead, or say to keep it outside every one. Until they answer, nothing is written: the draft holds it all.
    - Then, in this order, with no question between:
      1. **Read the draft whole** (`workspace_read`, `task`, `notes: 0`) and sort it. Decided: what they said or accepted in an answer. Open: each doubt, each risk «sin respuesta», a question left unanswered, and every branch they named and each of the six not asked, «Qué queda fuera» too, each a box of its own, the most blocking first. Your recommendation is never written as their decision. Then go through the draft's «sin respuesta» one by one: each has its box, also when you think something else covers it, and a line in «Notas» never stands in for one.
-     2. **Write the document**, one `doc_create`: its `body` the whole template but the plan's card, the title its `#` line, and its `folder` the one «The folder» gave. Write it for someone who was not in the interview: each actor keeps one name, by what it does here («el equipo que pide»); a term of yours is explained where it first shows; a figure or a name they gave is written as they gave it («30 días») wherever a sentence needs it, never swapped for a vague word; a notice says who shows it and who sees it.
+     2. **Write the document**, one `doc_create`: its `body` the whole template but the plan's card and the `with_task:` line, the title its `#` line, and its `folder` the one «The folder» gave. Write it for someone who was not in the interview: each actor keeps one name, by what it does here («el equipo que pide»); a term of yours is explained where it first shows; a figure or a name they gave is written as they gave it («30 días») wherever a sentence needs it, never swapped for a vague word; a notice says who shows it and who sees it.
      3. **Make the plan**, one `task_create`, as «The plan» says.
-     4. **Tie them.** `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`) puts the plan's card under the TL;DR; the plan's description already names the document. From here it is the plan's one document: `tisty-task` adds the design and the stages to it, never a second document.
+     4. **Tie them.** `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`) puts the plan's card under the TL;DR, and another (`old` the `design:` line, `content` that line and `with_task: <the plan's id>` under it, or last in its front matter when it has no `design:`, the id as its card carries it) names the plan in its front matter, so the document goes to the archive with the plan once it is closed and comes back if it is reopened; the plan's description already names the document. From here it is the plan's one document: `tisty-task` adds the design and the stages to it, never a second document.
      5. **Hand the draft in:** `task_resolve` (`task`, `outcome: "done"`, `body`) on «Definir X», its `body` naming the document and the plan.
      6. **Tell the person**, in a summary with the document and the plan by their links: **Decidido**, five lines at most, one decision each; **Abierto**, the same; **Sigue**, the plan's first step. It ends «Dime si algo no quedó como lo quieres; si quieres seguir, la próxima tanda arma otro plan», or its equivalent in the language being written.
 
 **Another round.** Going on after a close is a new interview with its own draft, «Definir X · 2», its questions the boxes left, its count from 1. At its close:
 
 - The document is not made again and does not grow: `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`) rewrites it to what holds now, each answered box replaced by its sentence in its section, within the same length.
-- This round's decisions make another plan, «Construir X · 2», whose description names the first by its title in quotes; a `task_note` (`task`, `action: "add"`, `body`) on the first, while open, names the second.
+- This round's decisions make another plan, «Construir X · 2», whose description names the first by its title in quotes; a `task_note` (`task`, `action: "add"`, `body`) on the first, while open, names the second. One more `doc_edit` rewrites the document's `with_task:` line to name the second plan, also while the first is open; with no line, it goes in under `design:`.
 - `tisty-task` files each stage under the plan whose steps name it.
 
 ## What it leaves
@@ -99,6 +99,7 @@ These are the Spanish words. In English: «X: definition»; TL;DR, «Next:», Wh
 ---
 tags: [<the project's one tag; with none, no `tags:` line>]
 design: own/papel/petroleo/tinta/atkinson
+with_task: <the plan's id, written at step 4; with no plan, no `with_task:` line>
 ---
 # <X>: definición
 
