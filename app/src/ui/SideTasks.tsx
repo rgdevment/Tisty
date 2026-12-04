@@ -73,6 +73,7 @@ export default function SideTasks({
       <div className="flex items-center gap-2 pl-2.5">
         <button
           type="button"
+          data-testid="nav-tasks"
           onClick={() => onChoose({ named: "tasks" })}
           aria-current={on("tasks") ? "page" : undefined}
           className={`flex items-center gap-2 font-semibold hover:text-accent ${

@@ -7,6 +7,7 @@ interface Props {
   icon: string;
   value: string;
   hint: string;
+  testid?: string;
   marks?: Mark[];
   most?: number;
   onChange: (value: string) => void;
@@ -24,6 +25,7 @@ export default function Field({
   icon,
   value,
   hint,
+  testid,
   marks,
   most,
   onChange,
@@ -47,6 +49,7 @@ export default function Field({
         <input
           ref={held}
           value={value}
+          data-testid={testid}
           placeholder={hint}
           aria-label={hint}
           maxLength={most}

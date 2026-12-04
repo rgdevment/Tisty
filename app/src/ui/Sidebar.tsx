@@ -231,6 +231,7 @@ export default function Sidebar({
         {folded && <RailNotices agents={amiss.length > 0} />}
         <button
           type="button"
+          data-testid="nav-keeping"
           aria-label={told ? `${t("keeping")} · ${told}` : t("keeping")}
           title={t("keeping")}
           onClick={() => onChoose(keeping ? chosen : { named: "keeping" })}

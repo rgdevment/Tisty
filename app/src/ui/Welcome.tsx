@@ -46,16 +46,19 @@ function Choice({
   onPick,
   busy,
   on,
+  testid,
 }: {
   said: string;
   why?: string;
   onPick: () => void;
   busy: boolean;
   on?: boolean;
+  testid?: string;
 }) {
   return (
     <button
       type="button"
+      data-testid={testid}
       disabled={busy}
       aria-pressed={on}
       onClick={onPick}
@@ -391,6 +394,7 @@ export default function Welcome({ onDone }: Props) {
           spokenTongues().map((one) => (
             <Choice
               key={one.code}
+              testid={`welcome-tongue-${one.code}`}
               said={one.name}
               busy={busy}
               on={tongue === one.code}
@@ -477,6 +481,7 @@ export default function Welcome({ onDone }: Props) {
             <button
               type="button"
               disabled={busy}
+              data-testid="welcome-not-now"
               onClick={() => setStep("agents")}
               className="ml-auto text-faint hover:text-ink disabled:opacity-60"
             >

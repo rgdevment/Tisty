@@ -99,6 +99,7 @@ export default function SideRail({
           <button
             key={key}
             type="button"
+            data-testid={`nav-${key}`}
             onClick={() => onChoose({ named: key })}
             aria-label={said}
             aria-current={on ? "page" : undefined}

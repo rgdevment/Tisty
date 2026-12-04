@@ -195,7 +195,13 @@ export default function WelcomeAgents({
           </button>
         )}
         <span className="flex-1" />
-        <button type="button" disabled={busy} onClick={onDone} className={mild}>
+        <button
+          type="button"
+          data-testid="welcome-agents-no"
+          disabled={busy}
+          onClick={onDone}
+          className={mild}
+        >
           {t("welcomeAgentsNo")}
         </button>
         <button type="button" disabled={busy || found === null} onClick={yes} className={strong}>
