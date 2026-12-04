@@ -1,11 +1,13 @@
 use std::os::windows::process::CommandExt;
 
 use crate::platform::{Current, Distros};
-use crate::wiring::places::{DistroHome, Registered};
+use crate::wiring::places::{DistroHome, Os, Registered};
 
 const DOCKER_ENGINE_ONLY: &str = "docker-desktop";
 
 impl Distros for Current {
+    const OS: Os = Os::Windows;
+
     fn registered(&self) -> Vec<Registered> {
         use winreg::RegKey;
         use winreg::enums::HKEY_CURRENT_USER;

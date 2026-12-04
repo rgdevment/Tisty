@@ -1,9 +1,8 @@
-#![cfg_attr(not(windows), allow(dead_code))]
-
 use crate::update::{self, Ahead, Coming, Ready};
 
 /// A shop that answers it has nothing is not a shop that never answered: the first means this copy
 /// is current, the second that nothing is known and the old wording still stands.
+#[allow(dead_code, reason = "only a system with a store builds most shelves")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Shelf {
     /// The offer carries no number: the package it names is the one installed here.
@@ -116,22 +115,15 @@ pub fn verdict(shelf: Shelf, ahead: Ahead, now: &str, was: Memory) -> Verdict {
     }
 }
 
+#[allow(
+    dead_code,
+    reason = "only a system with a store stops or fails a download"
+)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Trouble {
     Gone,
     Stopped,
     Failed(String),
-}
-
-/// The Store counts the download as the first four fifths of the errand and the install as the
-/// rest, so what it hands over is stretched back into a download of its own.
-const DOWNLOADED: f64 = 0.8;
-
-pub fn step(far: f64) -> (&'static str, u64) {
-    if far >= DOWNLOADED {
-        return ("installing", 100);
-    }
-    ("getting", (far.max(0.0) / DOWNLOADED * 100.0) as u64)
 }
 
 #[cfg(test)]

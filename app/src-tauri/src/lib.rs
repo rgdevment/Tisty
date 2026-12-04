@@ -25,7 +25,6 @@ mod linking;
 mod moving;
 mod native;
 mod news;
-mod pathing;
 mod pdf;
 mod pieces;
 mod platform;
