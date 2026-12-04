@@ -1,6 +1,16 @@
 import { current } from "./current";
 
-export type { Held, Keys, Platform } from "./contract";
+export type {
+  Clicked,
+  Edge,
+  Held,
+  Keys,
+  LineKey,
+  Moving,
+  Platform,
+  Pressed,
+  Walk,
+} from "./contract";
 export { current as platform };
 
 /** @deprecated Ask `platform` for the capability instead; it goes once no one asks. */

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { platform } from "tisty-platform";
 import { newRuleForAll } from "../agentsSync";
 import { useAttended } from "../attended";
 import type { Filed, Folded, Papers, Wired } from "../core";
@@ -17,7 +18,6 @@ import type { Chosen, Lean } from "../views";
 import Glyph from "./Glyph";
 import LibraryGlance from "./LibraryGlance";
 import type { Choice } from "./Menu";
-import { onMac } from "./macKeys";
 import NewButton from "./NewButton";
 import NewHookAsk from "./NewHookAsk";
 import { useFades } from "./room";
@@ -397,7 +397,7 @@ function PickedBar({
       aria-label={fill("pickedMany", String(many))}
       className="mx-4 mt-1 flex items-center gap-1.5 rounded-[10px] border border-hair bg-bg p-1.5 text-[11.5px] text-ink shadow-lift"
     >
-      <span className="px-1 text-faint" title={fill("pickedHow", onMac ? "⌘" : "Ctrl")}>
+      <span className="px-1 text-faint" title={fill("pickedHow", platform.keys.command)}>
         {fill("pickedMany", String(many))}
       </span>
       <button
