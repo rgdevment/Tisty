@@ -17,9 +17,16 @@ fn the_identity_keeps_the_contract() {
 }
 
 #[test]
-fn linux_names_the_computer_the_machine_and_the_person() {
-    let said = |one: Option<String>| one.is_some_and(|it| !it.is_empty());
-    assert!(said(System.computer_name()), "the computer has a name");
-    assert!(said(System.machine_id()), "the machine has an id");
-    assert!(said(System.user_name()), "the person has a name");
+fn linux_never_names_anything_with_nothing() {
+    // A container may not say who it is: `None` is fine, an empty name is not.
+    for said in [
+        System.computer_name(),
+        System.machine_id(),
+        System.user_name(),
+    ] {
+        assert!(
+            said.is_none_or(|it| !it.is_empty()),
+            "a name is never empty"
+        );
+    }
 }

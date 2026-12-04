@@ -9,7 +9,6 @@ mod lifecycle;
 mod links;
 mod notices;
 mod pasting;
-mod pathing;
 mod pdf;
 mod pictures;
 mod quick_window;

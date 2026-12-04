@@ -21,13 +21,15 @@ pub mod conformance;
 #[cfg(any(test, feature = "testing"))]
 pub mod fake;
 
+#[cfg(any(windows, test))]
+mod plain;
 #[cfg(target_os = "windows")]
 #[path = "windows/mod.rs"]
 mod system;
 #[cfg(target_os = "macos")]
 #[path = "macos/mod.rs"]
 mod system;
-#[cfg(target_os = "linux")]
+#[cfg(all(unix, not(target_os = "macos")))]
 #[path = "linux/mod.rs"]
 mod system;
 #[cfg(unix)]
