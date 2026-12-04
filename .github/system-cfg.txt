@@ -58,7 +58,4 @@
 2 app/src-tauri/src/wiring/places.rs
 2 crates/tisty-carrier/src/keychain.rs
 2 crates/tisty-carrier/src/lib.rs
-1 crates/tisty-cli/src/hook/tree.rs
-1 crates/tisty-cli/src/mcp/handing.rs
-14 crates/tisty-core/src/agents/hook_run.rs
 4 crates/tisty-platform/src/lib.rs

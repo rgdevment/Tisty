@@ -2,6 +2,7 @@
 
 mod file_identity;
 mod permissions;
+mod processes;
 
 #[cfg(test)]
 #[path = "folders_test.rs"]
@@ -9,3 +10,6 @@ mod folders_test;
 #[cfg(test)]
 #[path = "permissions_test.rs"]
 mod permissions_test;
+#[cfg(test)]
+#[path = "processes_test.rs"]
+mod processes_test;
