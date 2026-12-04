@@ -9,39 +9,6 @@ use crate::worded;
 /// The window answers in milliseconds; this is only for the window that never does.
 const WINDOW_ANSWERS_WITHIN: std::time::Duration = std::time::Duration::from_millis(1500);
 
-#[cfg(target_os = "macos")]
-#[allow(unsafe_code)]
-pub(crate) fn proofread(window: &tauri::WebviewWindow) {
-    let done = window.with_webview(|webview| {
-        use objc2::runtime::AnyObject;
-        use objc2::{msg_send, sel};
-
-        let wk = webview.inner().cast::<AnyObject>();
-        if wk.is_null() {
-            return;
-        }
-        // Private selectors: asked before told, since a missing one raises an ObjC exception Rust cannot catch.
-        unsafe {
-            let spelling: bool =
-                msg_send![wk, respondsToSelector: sel!(setContinuousSpellCheckingEnabled:)];
-            if spelling {
-                let _: () = msg_send![wk, setContinuousSpellCheckingEnabled: true];
-            }
-            let grammar: bool = msg_send![wk, respondsToSelector: sel!(setGrammarCheckingEnabled:)];
-            if grammar {
-                let _: () = msg_send![wk, setGrammarCheckingEnabled: true];
-            }
-        }
-    });
-    if let Err(e) = done {
-        witness::warn(
-            channel::WINDOW,
-            "spell checking stayed off",
-            &[("why", Fact::Why(e.to_string()))],
-        );
-    }
-}
-
 /// Whether this process runs translated by Rosetta. Only an Apple Silicon Mac carries the key, so
 /// an Intel one answers with an error, which reads as no.
 #[cfg(target_os = "macos")]
@@ -271,9 +238,6 @@ pub(crate) fn lowered() {}
 pub(crate) fn translated() -> bool {
     false
 }
-
-#[cfg(not(target_os = "macos"))]
-pub(crate) fn proofread(_window: &tauri::WebviewWindow) {}
 
 pub(crate) fn fitted(window: &tauri::WebviewWindow, seen: bool) {
     let (Ok(Some(screen)), Ok(asked), Ok(at)) = (

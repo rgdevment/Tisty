@@ -55,6 +55,7 @@ mod wiring;
 use tauri::{Emitter, Manager};
 
 pub(crate) use asked::{Change, View, ahead, dated_field, recalled, repeated, tagged};
+use platform::{Current, Spelling};
 pub(crate) use refusing::{Refusal, blamed, refusal_code};
 pub(crate) use refusing::{behind_here, where_it_comes_from};
 pub(crate) use session::Session;
@@ -809,7 +810,7 @@ pub(crate) fn opened(
     }
 
     if let Some(window) = app.get_webview_window("main") {
-        desktop::proofread(&window);
+        Current.proofread(&window);
         let seen = came_back || !(waking::hushed() || viewing);
         waking::returns(seen);
         tray::page_seen(app, seen);

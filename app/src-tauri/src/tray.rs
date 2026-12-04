@@ -446,7 +446,7 @@ mod tests {
 
     #[test]
     fn a_window_that_starts_hidden_has_its_page_told_before_any_showing() {
-        let started = body(include_str!("lib.rs"), "desktop::proofread(&window);");
+        let started = body(include_str!("lib.rs"), "Current.proofread(&window);");
         let (told, shown) = (
             started.find("tray::page_seen(app, seen)"),
             started.find("window.show()"),
