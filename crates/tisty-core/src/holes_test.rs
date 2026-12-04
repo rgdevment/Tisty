@@ -1,7 +1,5 @@
 use super::*;
 
-const OFFLINE: u32 = 0x0000_1000;
-
 #[test]
 fn the_sidecar_icloud_leaves_is_found_by_the_name_that_went() {
     let room = tempfile::tempdir().unwrap();
@@ -63,6 +61,7 @@ fn a_sidecar_is_only_worth_asking_about_where_somebody_answers() {
 #[test]
 fn a_file_windows_itself_marks_as_held_away_is_read_as_a_hole() {
     use std::os::windows::fs::OpenOptionsExt;
+    const OFFLINE: u32 = 0x0000_1000;
 
     let room = tempfile::tempdir().unwrap();
     let away = room.path().join("charla-90706bde.mp4");
@@ -85,6 +84,7 @@ fn a_file_windows_itself_marks_as_held_away_is_read_as_a_hole() {
 #[test]
 fn a_link_standing_where_the_attachment_goes_does_not_hide_the_hole_behind_it() {
     use std::os::windows::fs::OpenOptionsExt;
+    const OFFLINE: u32 = 0x0000_1000;
 
     let room = tempfile::tempdir().unwrap();
     let away = room.path().join("charla-90706bde.mp4");
