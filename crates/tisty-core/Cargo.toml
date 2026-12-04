@@ -44,6 +44,7 @@ tisty-locales.workspace = true
 [dev-dependencies]
 insta.workspace = true
 tempfile.workspace = true
+proptest.workspace = true
 
 [[example]]
 name = "dictionary"

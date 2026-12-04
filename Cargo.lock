@@ -5861,6 +5861,7 @@ dependencies = [
  "icu_plurals",
  "insta",
  "jiff 1.0.2",
+ "proptest",
  "roxmltree",
  "rusqlite",
  "scrypt",
