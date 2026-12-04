@@ -8799,3 +8799,71 @@ fn a_note_that_came_as_an_event_wins_over_one_kept_here() {
     );
     assert_eq!(gists_in_the_log(&served).len(), 1);
 }
+
+fn print_at(served: &Served, doc: &str) -> String {
+    served.call("workspace_read", serde_json::json!({ "doc": doc }))["result"]["structuredContent"]
+        ["print"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+fn file_of(served: &Served, doc: &str) -> String {
+    let paths = tisty_core::Paths::new(
+        served.home.path().join("data"),
+        served.home.path().join("config"),
+    );
+    tisty_core::docs::read(&paths.docs(), doc).unwrap()
+}
+
+#[test]
+fn going_back_to_a_version_without_the_line_keeps_the_task_the_document_goes_with_today() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let task = ulid::Ulid::generate();
+    let doc = wrote_paper(&served, "# Acta\n\nuno\n");
+    let print = print_at(&served, &doc);
+    let now = format!("---\nwith_task: {task}\n---\n# Acta\n\ndos\n");
+    served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "rewrite", "doc": &doc, "print": print, "content": now }),
+    );
+    assert!(file_of(&served, &doc).contains(&format!("with_task: {task}")));
+
+    let said = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "restore", "doc": &doc }),
+    );
+
+    assert!(said["result"]["isError"].as_bool() != Some(true), "{said}");
+    let body = file_of(&served, &doc);
+    assert!(body.contains(&format!("with_task: {task}")), "{body}");
+    assert!(body.contains("uno"), "the words did not go back: {body}");
+}
+
+#[test]
+fn going_back_to_a_version_with_a_line_does_not_bring_back_a_task_it_no_longer_goes_with() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let task = ulid::Ulid::generate();
+    let doc = wrote_paper(
+        &served,
+        &format!("---\nwith_task: {task}\n---\n# Acta\n\nuno\n"),
+    );
+    let print = print_at(&served, &doc);
+    served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "rewrite", "doc": &doc, "print": print, "content": "# Acta\n\ndos\n" }),
+    );
+    assert!(!file_of(&served, &doc).contains("with_task"));
+
+    let said = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "restore", "doc": &doc }),
+    );
+
+    assert!(said["result"]["isError"].as_bool() != Some(true), "{said}");
+    let body = file_of(&served, &doc);
+    assert!(!body.contains("with_task"), "{body}");
+    assert!(body.contains("uno"), "the words did not go back: {body}");
+}

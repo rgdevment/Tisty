@@ -429,3 +429,55 @@ fn a_closed_task_s_page_is_read_and_never_gone_back_to() {
     assert_eq!(why.code, "taskClosed");
     assert_eq!(body_of(&session, &file), PAGE_LATER);
 }
+
+fn kept_with(session: &Session, file: &str) -> Option<tisty_core::TaskId> {
+    session
+        .state
+        .docs
+        .values()
+        .find(|one| one.file == file)
+        .unwrap()
+        .with_task
+}
+
+#[test]
+fn going_back_to_a_version_without_the_line_keeps_the_task_the_document_goes_with_today() {
+    let (_tmp, mut session) = session();
+    let task = ulid::Ulid::generate();
+    let doc = filed(&mut session, UNO);
+    let now = format!("---\nwith_task: {task}\n---\n# Acta\n\ndos\n");
+    typed(&mut session, &doc, &now);
+    assert_eq!(kept_with(&session, &doc), Some(task));
+
+    went_back_to(&mut session, &doc, &print(UNO)).unwrap();
+
+    let body = body_of(&session, &doc);
+    assert_eq!(tisty_core::task_docs::with_task_in(&body), Some(task));
+    assert!(
+        body.contains("# Acta\n\nuno\n"),
+        "the words did not go back: {body}"
+    );
+    assert_eq!(
+        kept_with(&session, &doc),
+        Some(task),
+        "the document left its task"
+    );
+}
+
+#[test]
+fn going_back_to_a_version_with_a_line_does_not_bring_back_a_task_it_no_longer_goes_with() {
+    let (_tmp, mut session) = session();
+    let task = ulid::Ulid::generate();
+    let old = format!("---\nwith_task: {task}\n---\n# Acta\n\nuno\n");
+    let doc = filed(&mut session, &old);
+    typed(&mut session, &doc, DOS);
+    assert_eq!(kept_with(&session, &doc), None);
+
+    went_back_to(&mut session, &doc, &print(&old)).unwrap();
+
+    let body = body_of(&session, &doc);
+    assert_eq!(tisty_core::task_docs::with_task_in(&body), None, "{body}");
+    assert!(!body.contains("with_task"), "{body}");
+    assert!(body.contains("uno"), "the words did not go back: {body}");
+    assert_eq!(kept_with(&session, &doc), None);
+}
