@@ -76,6 +76,10 @@ const held = (state: HookState | DistroState) => state === "registered" || state
 const strayed = (one: AgentHook): boolean =>
   one.takes && one.installed && !one.unread && !one.apart && !(one.present && one.here);
 
+/// The agents a register would write to: none means no agent on this side can take the hook.
+export const takers = (rows: readonly AgentHook[]): AgentHook[] =>
+  rows.filter((one) => one.takes && one.installed);
+
 export const brokenHere = (look: HookLook): boolean =>
   look.state === "registered" && (!look.kept || look.here.some(strayed));
 
@@ -125,7 +129,7 @@ function RegisterAsk({
   onYes,
   onClose,
 }: Readonly<{ look: HookLook; seat: Seat; onYes: () => void; onClose: () => void }>) {
-  const touched = seat.rows.filter((one) => one.takes && one.installed);
+  const touched = takers(seat.rows);
   const title = seat.distro
     ? fill("agentHookAskTitleWsl", look.name, seat.distro)
     : fill("agentHookAskTitle", look.name);
@@ -135,19 +139,27 @@ function RegisterAsk({
         {fill("agentHookAskSaid", t(EVENT_WORD[look.event]).toLowerCase())}
       </p>
       <Script text={look.script} />
-      <p className="mt-3 text-[12.5px] font-medium">{t("agentHookAskFiles")}</p>
-      <ul className="mt-1 text-[12.5px] text-soft">
-        {touched.map((one) => (
-          <li key={one.agent} className="[overflow-wrap:anywhere]">
-            {one.name} · {one.at}
-          </li>
-        ))}
-      </ul>
+      {touched.length === 0 ? (
+        <p role="alert" className="mt-3 text-[12.5px] text-soft">
+          {t("agentHookAskNobody")}
+        </p>
+      ) : (
+        <>
+          <p className="mt-3 text-[12.5px] font-medium">{t("agentHookAskFiles")}</p>
+          <ul className="mt-1 text-[12.5px] text-soft">
+            {touched.map((one) => (
+              <li key={one.agent} className="[overflow-wrap:anywhere]">
+                {one.name} · {one.at}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <div className="mt-4 flex justify-end gap-2">
         <button type="button" onClick={onClose} className={button}>
           {t("agentHookNotNow")}
         </button>
-        <button type="button" onClick={onYes} className={primary}>
+        <button type="button" onClick={onYes} disabled={touched.length === 0} className={primary}>
           {t("agentHookAskYes")}
         </button>
       </div>

@@ -97,7 +97,7 @@ fn ledger(room: &Room) -> Ledger {
 
 fn registering(room: &Room, file: &str) -> Answer<HookLook> {
     let print = tisty_core::docs::print_of_text(&body_of(room, file));
-    registered(&room.session, file, &print, None)
+    kept_yes(&room.session, file, &print, None)
 }
 
 fn new_hook(name: &str, everyone: bool) -> NewHook {
@@ -183,7 +183,7 @@ fn registering_needs_the_print_just_shown_and_a_hook_that_waits() {
     let file = hook_in_agents(&mut room, "guard.sh", "exit 2\n");
     assert_eq!(state(&room, &file), "waiting");
     assert_eq!(
-        code(registered(&room.session, &file, "not-the-print", None)),
+        code(kept_yes(&room.session, &file, "not-the-print", None)),
         "agentHookChangedSince"
     );
     assert!(ledger(&room).hook_yes(&file).is_none());
@@ -198,6 +198,23 @@ fn registering_needs_the_print_just_shown_and_a_hook_that_waits() {
 }
 
 #[test]
+fn a_hook_no_agent_here_can_take_is_refused_and_never_kept_as_registered() {
+    let mut room = opened_room();
+    let file = hook_in_agents(
+        &mut room, "guard.sh", "exit 2
+",
+    );
+    let print = tisty_core::docs::print_of_text(&body_of(&room, &file));
+    assert_eq!(
+        code(registered(&room.session, &file, &print, None)),
+        "agentHookNoAgent"
+    );
+    assert!(ledger(&room).hook_yes(&file).is_none());
+    assert_eq!(state(&room, &file), "waiting");
+    assert!(!looked(&room.session, &file).unwrap().kept);
+}
+
+#[test]
 fn editing_the_body_of_a_registered_hook_makes_it_changed_and_its_old_print_is_refused() {
     let mut room = opened_room();
     let file = hook_in_agents(&mut room, "guard.sh", "exit 2\n");
@@ -209,7 +226,7 @@ fn editing_the_body_of_a_registered_hook_makes_it_changed_and_its_old_print_is_r
     rewritten(&mut room, &file, &edited);
     assert_eq!(state(&room, &file), "changed");
     assert_eq!(
-        code(registered(&room.session, &file, &old_print, None)),
+        code(kept_yes(&room.session, &file, &old_print, None)),
         "agentHookChangedSince"
     );
     assert!(ledger(&room).hook_yes(&file).is_some());
