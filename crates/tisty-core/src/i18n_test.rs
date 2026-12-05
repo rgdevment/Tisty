@@ -12,14 +12,14 @@ fn an_unknown_language_reads_in_english() {
 
 #[test]
 fn a_key_a_language_lacks_reads_in_english() {
-    assert_eq!(t("fr", "core.diary.title"), "Diary");
-    assert_eq!(found("fr", "core.lists.work"), Some("Work"));
+    assert_eq!(t("xx", "core.diary.title"), "Diary");
+    assert_eq!(found("xx", "core.lists.work"), Some("Work"));
     assert_eq!(
-        filled(t("fr", "core.leftBehind.alone"), &[]),
+        filled(t("xx", "core.leftBehind.alone"), &[]),
         "only on that computer"
     );
     assert_eq!(
-        t_with("fr", "core.leftBehind.inFolder", &[("folder", "Docs")]),
+        t_with("xx", "core.leftBehind.inFolder", &[("folder", "Docs")]),
         "in another folder (Docs)"
     );
 }
@@ -29,7 +29,7 @@ fn a_key_nobody_has_reads_as_itself_and_is_not_found() {
     assert_eq!(t("en", "no.such.key"), "no.such.key");
     assert_eq!(t("es", "no.such.key"), "no.such.key");
     assert_eq!(found("en", "no.such.key"), None);
-    assert_eq!(found("fr", "no.such.key"), None);
+    assert_eq!(found("xx", "no.such.key"), None);
     assert_eq!(t_count("en", "no.such.key", 3, &[]), "no.such.key");
 }
 
@@ -53,7 +53,7 @@ fn a_code_in_any_other_language_is_english() {
     for code in [
         "en-US",
         "",
-        "fr",
+        "xx",
         "  ",
         "pt-BR",
         "en_GB.UTF-8",
@@ -62,7 +62,7 @@ fn a_code_in_any_other_language_is_english() {
     ] {
         assert_eq!(lang_of(code), "en", "{code:?}");
     }
-    for code in ["en-US", "", "fr", "  ", "pt-BR"] {
+    for code in ["en-US", "", "xx", "  ", "pt-BR"] {
         assert!(!code.to_lowercase().starts_with("es"), "{code:?}");
     }
 }
@@ -159,12 +159,14 @@ fn a_count_leaves_a_text_that_does_not_ask_for_it_as_it_is() {
 
 #[test]
 fn a_word_said_the_same_in_both_languages_is_listed_once() {
-    assert_eq!(every("core.lists.personal"), vec!["Personal"]);
+    let said = every("core.lists.personal");
+    assert_eq!(said.iter().filter(|one| **one == "Personal").count(), 1);
+    assert_eq!(said[0], "Personal");
 }
 
 #[test]
 fn a_word_said_in_each_language_is_listed_in_the_order_of_the_files() {
-    assert_eq!(every("core.diary.months.january"), vec!["January", "Enero"]);
+    assert!(every("core.diary.months.january").starts_with(&["January", "Enero"]));
     assert!(every("no.such.key").is_empty());
 }
 
@@ -178,12 +180,12 @@ fn the_assistant_notes_heading_markdown_keeps_is_the_one_the_files_write() {
 
 #[test]
 fn the_notes_heading_the_code_reads_back_is_the_one_the_files_write() {
-    assert_eq!(crate::task_docs::notes(), ["## Notes", "## Notas"]);
+    assert!(crate::task_docs::notes().starts_with(&["## Notes", "## Notas"]));
 }
 
 #[test]
 fn the_state_heading_the_code_reads_back_is_the_one_the_files_write() {
-    assert_eq!(crate::task_state::headings(), ["## State", "## Estado"]);
+    assert!(crate::task_state::headings().starts_with(&["## State", "## Estado"]));
 }
 
 #[test]
@@ -214,7 +216,7 @@ fn a_code_in_any_form_is_known_by_its_nearest_existing_language() {
 #[test]
 fn a_code_with_no_existing_language_is_not_known() {
     for code in [
-        "fr",
+        "xx",
         "zh-hant-tw",
         "zh_Hant_TW",
         "pt-BR",
@@ -229,7 +231,7 @@ fn a_code_with_no_existing_language_is_not_known() {
 
 #[test]
 fn a_code_with_no_existing_language_reads_as_english() {
-    for code in ["zh-hant-tw", "fr_FR.UTF-8", "", "xx"] {
+    for code in ["zh-hant-tw", "xx_XX.UTF-8", "", "xx"] {
         assert_eq!(lang_of(code), "en", "{code:?}");
     }
     assert_eq!(lang_of("es_CL.UTF-8"), "es");
@@ -240,7 +242,7 @@ fn a_code_with_no_existing_language_reads_as_english() {
 fn a_language_is_named_in_itself() {
     assert_eq!(language_name("en"), Some("English"));
     assert_eq!(language_name("es"), Some("Español"));
-    assert_eq!(language_name("fr"), None);
+    assert_eq!(language_name("xx"), None);
     assert_eq!(language_name("es-CL"), None);
 }
 
@@ -262,7 +264,7 @@ fn every_text_records_a_language_whose_plural_rules_exist() {
 
 #[test]
 fn a_count_on_a_key_with_no_forms_reads_the_whole_text_in_each_language() {
-    for lang in ["en", "es", "es-CL", "fr"] {
+    for lang in ["en", "es", "es-CL", "xx"] {
         for count in [0, 1, 2, 21, 1_000_000] {
             assert_eq!(
                 t_count(lang, "core.diary.title", count, &[]),

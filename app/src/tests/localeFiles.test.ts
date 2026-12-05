@@ -87,13 +87,19 @@ const problemsOf = (all: Folders): string[] => {
         if (single(text)) problems.push(`${where}: single-brace placeholder`);
         if (text.includes("$t(")) problems.push(`${where}: nests with $t(`);
         if (code === "en") continue;
-        const base = english.groups[file]?.[key];
+        const counted = /_(zero|one|two|few|many)$/.test(key);
+        const reference = english.groups[file];
+        const base =
+          reference?.[key] ??
+          (counted ? reference?.[key.replace(/_[a-z]+$/, "_other")] : undefined);
         if (typeof base !== "string") {
           problems.push(`${where}: key not in en/${file}.json`);
           continue;
         }
-        if (holesOf(base).join() !== holesOf(text).join())
-          problems.push(`${where}: {{${holesOf(text)}}} vs en {{${holesOf(base)}}}`);
+        const holes = (said: string): string[] =>
+          holesOf(said).filter((hole) => !(counted && hole === "count"));
+        if (holes(base).join() !== holes(text).join())
+          problems.push(`${where}: {{${holes(text)}}} vs en {{${holes(base)}}}`);
       }
     }
   }
@@ -130,7 +136,10 @@ describe("the language folders", () => {
 describe("the standard, rule by rule", () => {
   const en: Folder = {
     meta: { name: "English" },
-    groups: { app: { a: "A {{name}}", b: "B" }, tips: { c: "C {{x}} {{y}}" } },
+    groups: {
+      app: { a: "A {{name}}", b: "B", n_one: "1 item", n_other: "{{count}} items" },
+      tips: { c: "C {{x}} {{y}}" },
+    },
   };
   const named = (name: string): Folder => ({ meta: { name }, groups: { app: {}, tips: {} } });
   const ok = (over: Partial<Folder> = {}, extra: Folders = {}): Folders => ({
@@ -162,6 +171,13 @@ describe("the standard, rule by rule", () => {
     expect(problemsOf(ok(withApp({ a: "{{name}} {{more}}" })))).toHaveLength(1);
     expect(problemsOf(ok(withApp({ a: "{{name}} {{name}}" })))).toEqual([]);
     expect(problemsOf(ok(withApp({}, { c: "{{y}} {{x}}" })))).toEqual([]);
+  });
+
+  it("3: lets a plural form other than other say its {{count}} or leave it out", () => {
+    expect(problemsOf(ok(withApp({ n_one: "{{count}} cosa" })))).toEqual([]);
+    expect(problemsOf(ok(withApp({ n_one: "una cosa", n_many: "{{count}} cosas" })))).toEqual([]);
+    expect(problemsOf(ok(withApp({ n_other: "cosas" })))).toHaveLength(1);
+    expect(problemsOf(ok(withApp({ n_one: "{{count}} {{name}}" })))).toHaveLength(1);
   });
 
   it("4: fails a missing meta or a name that is empty or not a string", () => {
