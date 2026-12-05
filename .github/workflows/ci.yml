@@ -611,58 +611,41 @@ jobs:
       && (needs.changes.outputs.rust == 'true' || needs.changes.outputs.window == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    # Sonar judges main against the last version, not the last push: a run that measures only part of the code reads the rest as uncovered.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - uses: ./.github/actions/toolchain
-        if: needs.changes.outputs.rust == 'true'
         with:
           components: llvm-tools-preview
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        if: needs.changes.outputs.rust == 'true'
         with:
           prefix-key: v1-rust
           shared-key: coverage
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
-        if: needs.changes.outputs.rust == 'true'
         with:
           tool: cargo-llvm-cov
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
-        if: needs.changes.outputs.rust == 'true'
         with:
           tool: nextest
 
-      # Sonar measures a branch on its new lines only, and a push that never touched Rust has none there.
-      - name: No Rust lines to measure on this branch
-        if: needs.changes.outputs.rust != 'true'
-        run: touch lcov-rust.info
-
       - name: The crates the window does not need to build
-        if: needs.changes.outputs.rust == 'true'
         run: |
           cargo llvm-cov nextest \
             -p tisty-core -p tisty-nl -p tisty-sync -p tisty-carrier -p tisty-google -p tisty-onedrive -p tisty-webdav \
             -p tisty-cli -p tisty-share-proto -p tisty-envelope -p tisty-sharing -p tisty-platform \
             --lcov --output-path lcov-rust.info
 
-      - name: No window lines to measure on this branch
-        if: needs.changes.outputs.window != 'true'
-        run: |
-          mkdir -p app/coverage packages/tisty-light-viewer/coverage
-          touch app/coverage/lcov.info packages/tisty-light-viewer/coverage/lcov.info
-
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: needs.changes.outputs.window == 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: package-lock.json
 
       - name: The window
-        if: needs.changes.outputs.window == 'true'
         run: |
           npm ci
           npm run test:coverage --workspace app
