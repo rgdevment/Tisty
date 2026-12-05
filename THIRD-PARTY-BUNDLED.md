@@ -22,7 +22,7 @@ written once with the crates that carry it.
 | `@chevrotain/types` | 13.2.0 | Apache-2.0 |
 | `@chevrotain/utils` | 13.2.0 | Apache-2.0 |
 | `@codemirror/autocomplete` | 6.20.4 | MIT |
-| `@codemirror/commands` | 6.11.1 | MIT |
+| `@codemirror/commands` | 6.11.2 | MIT |
 | `@codemirror/lang-css` | 6.3.1 | MIT |
 | `@codemirror/lang-html` | 6.4.12 | MIT |
 | `@codemirror/lang-javascript` | 6.2.5 | MIT |
@@ -31,7 +31,7 @@ written once with the crates that carry it.
 | `@codemirror/lint` | 6.9.7 | MIT |
 | `@codemirror/state` | 6.7.6 | MIT |
 | `@codemirror/streamparser` | 6.0.0 | MIT |
-| `@codemirror/view` | 6.43.15 | MIT |
+| `@codemirror/view` | 6.44.2 | MIT |
 | `@fontsource-variable/atkinson-hyperlegible-next` | 5.3.0 | OFL-1.1 |
 | `@fontsource-variable/caveat` | 5.3.0 | OFL-1.1 |
 | `@fontsource-variable/fraunces` | 5.3.0 | OFL-1.1 |
@@ -42,17 +42,17 @@ written once with the crates that carry it.
 | `@fontsource-variable/space-grotesk` | 5.3.0 | OFL-1.1 |
 | `@iconify/types` | 2.0.0 | MIT |
 | `@iconify/utils` | 3.1.7 | MIT |
-| `@lezer/common` | 1.5.6 | MIT |
+| `@lezer/common` | 1.5.7 | MIT |
 | `@lezer/css` | 1.3.9 | MIT |
 | `@lezer/highlight` | 1.2.5 | MIT |
 | `@lezer/html` | 1.3.13 | MIT |
 | `@lezer/javascript` | 1.5.6 | MIT |
 | `@lezer/lr` | 1.4.11 | MIT |
-| `@lezer/markdown` | 1.8.1 | MIT |
+| `@lezer/markdown` | 1.8.2 | MIT |
 | `@marijn/find-cluster-break` | 1.0.4 | MIT |
 | `@mermaid-js/parser` | 2.0.1 | MIT |
-| `@solidjs/signals` | 2.0.3 | MIT |
-| `@solidjs/web` | 2.0.3 | MIT |
+| `@solidjs/signals` | 2.0.4 | MIT |
+| `@solidjs/web` | 2.0.4 | MIT |
 | `@tauri-apps/api` | 2.12.5 | Apache-2.0 OR MIT |
 | `@tauri-apps/plugin-clipboard-manager` | 2.5.0 | MIT OR Apache-2.0 |
 | `@tauri-apps/plugin-dialog` | 2.8.4 | MIT OR Apache-2.0 |
@@ -161,7 +161,7 @@ written once with the crates that carry it.
 | `lodash-es` | 4.18.1 | MIT |
 | `lowlight` | 3.3.0 | MIT |
 | `marked` | 16.4.2 | MIT |
-| `mermaid` | 12.3.0 | MIT |
+| `mermaid` | 12.4.0 | MIT |
 | `package-manager-detector` | 1.9.0 | MIT |
 | `path-data-parser` | 0.1.0 | MIT |
 | `points-on-curve` | 0.2.0 | MIT |
@@ -177,7 +177,7 @@ written once with the crates that carry it.
 | `seroval` | 1.8.2 | MIT |
 | `seroval-plugins` | 1.8.0 | MIT |
 | `sigma` | 4.0.6 | MIT |
-| `solid-js` | 2.0.3 | MIT |
+| `solid-js` | 2.0.4 | MIT |
 | `style-mod` | 4.1.4 | MIT |
 | `stylis` | 4.4.0 | MIT |
 | `tinyexec` | 1.3.1 | MIT |
@@ -329,8 +329,8 @@ written once with the crates that carry it.
 | `inout` | 0.2.6 | MIT OR Apache-2.0 |
 | `ipnet` | 2.12.2 | MIT OR Apache-2.0 |
 | `itoa` | 1.0.19 | MIT OR Apache-2.0 |
-| `jiff` | 1.0.2 | Unlicense OR MIT |
-| `jiff-core` | 1.0.1 | Unlicense OR MIT |
+| `jiff` | 1.1.0 | Unlicense OR MIT |
+| `jiff-core` | 1.1.0 | Unlicense OR MIT |
 | `jiff-tzdb` | 1.0.0 | Unlicense OR MIT |
 | `jiff-tzdb-platform` | 1.0.0 | Unlicense OR MIT |
 | `json-patch` | 4.2.0 | MIT/Apache-2.0 |
@@ -479,9 +479,9 @@ written once with the crates that carry it.
 | `tokio` | 1.54.1 | MIT |
 | `tokio-rustls` | 0.26.6 | MIT OR Apache-2.0 |
 | `tokio-util` | 0.7.20 | MIT |
-| `toml` | 1.2.2+spec-1.1.0 | MIT OR Apache-2.0 |
+| `toml` | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 |
 | `toml_datetime` | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
-| `toml_edit` | 0.25.20+spec-1.1.0 | MIT OR Apache-2.0 |
+| `toml_edit` | 0.25.21+spec-1.1.0 | MIT OR Apache-2.0 |
 | `toml_parser` | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 |
 | `toml_writer` | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 |
 | `tower` | 0.5.3 | MIT |
@@ -2367,7 +2367,7 @@ SOFTWARE.
 ```text
 MIT License
 
-Copyright (c) Ryan Carniato
+Copyright (c) 2016-2025 Ryan Carniato
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -2386,8 +2386,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-The package ships no licence file. Its text is at https://github.com/solidjs/solid
 ```
 
 ### `@tauri-apps/api` — Apache-2.0 OR MIT
@@ -5715,7 +5713,7 @@ IN THE SOFTWARE.
 ```text
 MIT License
 
-Copyright (c) Ryan Carniato
+Copyright (c) 2016-2025 Ryan Carniato
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -5734,8 +5732,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-The package ships no licence file. Its text is at https://github.com/solidjs/solid
 ```
 
 ### `style-mod` — MIT

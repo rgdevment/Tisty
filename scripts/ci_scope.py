@@ -308,6 +308,10 @@ def _classify_path(path: str, scope: dict[str, bool]) -> bool:
         _mark(scope, "guide_journey")
         return True
 
+    if path.startswith("app/e2e/"):
+        _mark(scope, "window")
+        return True
+
     if path in ("app/scripts/windows-apart.mjs", "app/scripts/light-viewer.mjs"):
         _mark(scope, "window")
         return True

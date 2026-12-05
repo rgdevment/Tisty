@@ -575,7 +575,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 8
 
-Carried by `aho-corasick` 1.1.5, `jiff` 1.0.2, `jiff-core` 1.0.1, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `same-file` 1.0.6, `walkdir` 2.5.0, `winapi-util` 0.1.11.
+Carried by `aho-corasick` 1.1.5, `jiff` 1.1.0, `jiff-core` 1.1.0, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `same-file` 1.0.6, `walkdir` 2.5.0, `winapi-util` 0.1.11.
 
 ```text
 This project is dual-licensed under the Unlicense and MIT licenses.
@@ -585,7 +585,7 @@ You may use this code under the terms of either license.
 
 ## Text 9
 
-Carried by `aho-corasick` 1.1.5, `byteorder-lite` 0.1.0, `jiff` 1.0.2, `jiff-core` 1.0.1, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `walkdir` 2.5.0.
+Carried by `aho-corasick` 1.1.5, `byteorder-lite` 0.1.0, `jiff` 1.1.0, `jiff-core` 1.1.0, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `walkdir` 2.5.0.
 
 ```text
 The MIT License (MIT)
@@ -8788,7 +8788,7 @@ THE SOFTWARE.
 
 ## Text 126
 
-Carried by `kstring` 2.0.5, `serde_spanned` 1.1.3, `toml` 1.2.2+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_edit` 0.25.20+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
+Carried by `kstring` 2.0.5, `serde_spanned` 1.1.3, `toml` 1.2.3+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_edit` 0.25.21+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
 
 ```text
 Copyright (c) Individual contributors
@@ -12304,7 +12304,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Text 184
 
-Carried by `serde_spanned` 1.1.3, `toml` 1.2.2+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_edit` 0.25.20+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
+Carried by `serde_spanned` 1.1.3, `toml` 1.2.3+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_edit` 0.25.21+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
 
 ```text
 Apache License
