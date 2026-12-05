@@ -194,7 +194,7 @@ and [locales/README.md](locales/README.md) explains the files and the rules. If
 you have never used git, [Translate Tisty](docs/help/Translate-Tisty.md) walks
 you through it in the browser, step by step.
 
-**Starting a language.** Copy `locales/en/` to `locales/<code>/`: `fr`, `pt`,
+**Starting a language.** Copy `locales/en/` to `locales/<code>/`: `de`, `pt`,
 or with a region, such as `es-CL` or `pt-BR`. Write the language's name in its
 `meta.json`, then translate as much as you want:
 
@@ -226,7 +226,7 @@ guide inside the app are in English and Spanish only for now.
 
 **Opening the pull request.** One pull request per language is enough. The
 commit and its title follow [Commits](#commits), as in
-`feat(i18n): translate Tisty into French`. Say what you translated, what you
+`feat(i18n): translate Tisty into German`. Say what you translated, what you
 left out and whether you tried it in the app. The first time, sign the
 [CLA](#the-cla) with the comment the bot asks for. A native speaker reviewing
 your words is welcome: mention them in the pull request.

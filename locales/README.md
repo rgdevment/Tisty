@@ -40,10 +40,10 @@ If you already have one, skip this.
 
 ## Add a language
 
-1. Copy the `en/` folder and name the copy with the language's code: `fr`,
+1. Copy the `en/` folder and name the copy with the language's code: `de`,
    `pt`, `de`. A region is fine too: `pt-BR`, `es-CL`, `zh-Hant`.
 2. In `meta.json`, write the language's name as its speakers write it:
-   `{ "name": "Français" }`.
+   `{ "name": "Deutsch" }`.
 3. Translate the texts on the right of each line, as much as you want.
 
 Tisty builds every folder in when it compiles: nothing else needs to change,
@@ -63,9 +63,9 @@ github.dev is GitHub's editor, in the browser. Nothing to install.
    your code. If the folder already exists, open it and go on.
 4. Translate, and save each file.
 5. Choose the branch name at the bottom left, then **Create new branch**, and
-   name it after your language, such as `translate-fr`.
+   name it after your language, such as `translate-de`.
 6. In **Source Control**, on the left, write a line like
-   `feat(i18n): translate Tisty into French` and choose **Commit & Push**.
+   `feat(i18n): translate Tisty into German` and choose **Commit & Push**.
 7. Back on your copy on github.com, choose your branch, then
    **Contribute › Open pull request**.
 
@@ -77,10 +77,10 @@ detail, for anyone new to git.
 In a clone of Tisty, with [Node.js](https://nodejs.org) installed:
 
 ```sh
-npm run translate -- fr
+npm run translate -- de
 ```
 
-It creates `locales/fr/` with every file English has, and a `meta.json` ready
+It creates `locales/de/` with every file English has, and a `meta.json` ready
 for the language's name. A regional code, such as `es-CL`, gets files holding
 `{}`, so everything falls back to `es` until you add what differs. If the
 folder already exists, it changes nothing in it.

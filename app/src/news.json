@@ -2309,5 +2309,67 @@
         "said": "the Pick up here card and Relay between your computers are not in this version: no git is read when a session starts and nothing travels to your other computers. Your tasks and their state stay as they were, and your agent reads them when it comes back to a task."
       }
     ]
+  },
+  {
+    "version": "1.54.0",
+    "headline": {
+      "es": "Tisty ahora habla francés",
+      "en": "Tisty now speaks French",
+      "fr": "Tisty parle maintenant français"
+    },
+    "es": [
+      {
+        "title": "Tisty en francés",
+        "said": "toda la ventana, y una barra de captura que entiende «demain à 9» o «tous les lundis». Elígelo en Configuración › Aspecto y ventana, o se activa solo si tu equipo habla francés. Gracias a sebasconvert-tech por traducirlo."
+      },
+      {
+        "title": "Saca un hook de este equipo desde su ficha",
+        "said": "en Agentes, la ficha de un hook registrado tiene Quitarlo de los agentes, también en cada distro de WSL. Antes solo se quitaba desde Verificar."
+      },
+      {
+        "title": "Traduce Tisty a tu idioma",
+        "said": "npm run translate crea la carpeta de tu idioma y te muestra cada error al guardar. La guía Traducir Tisty explica tres maneras, una de ellas solo con el navegador."
+      },
+      {
+        "title": "Arreglos",
+        "said": "un hook ya no queda como registrado si ningún agente de este equipo puede tomarlo, desconectar un asistente deja su configuración como estaba antes de Tisty, sin copias al lado, y una página en inglés ya no recibe su estado bajo un encabezado en español."
+      }
+    ],
+    "en": [
+      {
+        "title": "Tisty in French",
+        "said": "the whole window, and a capture bar that reads «demain à 9» or «tous les lundis». Pick it in Settings › Look and window, or it comes on by itself when your computer speaks French. Thanks to sebasconvert-tech for the translation."
+      },
+      {
+        "title": "Take a hook off this computer from its card",
+        "said": "in Agents, a registered hook's card has Take it out of the agents, on each WSL distro too. Before, only Verify could take it out."
+      },
+      {
+        "title": "Translate Tisty into your language",
+        "said": "npm run translate makes your language's folder and shows each mistake as you save. The Translate Tisty guide tells three ways, one of them in the browser alone."
+      },
+      {
+        "title": "Fixes",
+        "said": "a hook no longer shows as registered when no agent on this computer can take it, disconnecting an assistant leaves its config as it was before Tisty, with no copies beside it, and an English page no longer gets its state under a Spanish heading."
+      }
+    ],
+    "fr": [
+      {
+        "title": "Tisty en français",
+        "said": "toute la fenêtre, et une barre de capture qui comprend « demain à 9 » ou « tous les lundis ». Choisis-le dans Réglages › Apparence et fenêtre, ou il s'active tout seul si ton ordinateur parle français. Merci à sebasconvert-tech pour la traduction."
+      },
+      {
+        "title": "Retire un hook de cet ordinateur depuis sa fiche",
+        "said": "dans Agents, la fiche d'un hook enregistré propose Le retirer des agents, aussi pour chaque distribution WSL. Avant, seul Vérifier pouvait le retirer."
+      },
+      {
+        "title": "Traduis Tisty dans ta langue",
+        "said": "npm run translate crée le dossier de ta langue et te montre chaque erreur quand tu enregistres. Le guide Translate Tisty, en anglais, explique trois façons, dont une avec le seul navigateur."
+      },
+      {
+        "title": "Corrections",
+        "said": "un hook n'apparaît plus comme enregistré si aucun agent de cet ordinateur ne peut le prendre, déconnecter un assistant laisse sa configuration telle qu'elle était avant Tisty, sans copies à côté, et une page en anglais ne reçoit plus son état sous un titre en espagnol."
+      }
+    ]
   }
 ]

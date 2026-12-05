@@ -22,6 +22,10 @@ export function toldFor(versions: string[]): { version: string; told: Told[] }[]
 }
 
 export function headline(version: string | undefined): string {
-  const named = news.find((one) => one.version === version)?.headline;
-  return (named && inTongue<string>(named)) || t("newsTitle");
+  const found: Record<string, unknown> =
+    news.find((one) => one.version === version)?.headline ?? {};
+  const named = Object.fromEntries(
+    Object.entries(found).filter((one): one is [string, string] => typeof one[1] === "string"),
+  );
+  return inTongue<string>(named) || t("newsTitle");
 }
