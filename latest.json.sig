@@ -1,4 +1,4 @@
 untrusted comment: signature from minisign secret key
-RUSHqxp5NyBhkAYk/eAEzHORSzt8Tb6Zom/quoTQPb82mfXaupSoWnu/3K20szrCcMUHzIK89tUrZcT8U2xYMJAywZX7KxR0Rgg=
-trusted comment: file:latest.json tisty feed 1.53.0
-fS4yyhSm1UeSzICJXnN0UORSfNZiSsMQXkvjopECh/ecg0gTxGQlmmodg7pU/PGsLa8R2q2aPM2wEjcyYNMlCA==
+RUSHqxp5NyBhkIltOutGi1Hun6eHSxApiJu3tyrUKLaMC5KsRhgRZZ/0yrIJyHg1HwGF7M7UD5ISYwVodKHXRQNG8QaBDX3Uig0=
+trusted comment: file:latest.json tisty feed 1.54.0
+0d6UO80Qf9ue7P5H9Zpze5VbWudn1PggwUNwbR7KNHOI1Vw1fNSSKO41fHskS0HUOoHqfdEncEmDoFeC8JVxAg==
