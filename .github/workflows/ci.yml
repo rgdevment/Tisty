@@ -88,7 +88,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' && (!matrix.part || matrix.part == '1/2') }}
           workspaces: ${{ runner.os == 'Windows' && '. -> ../dev-drive/target' || '. -> target' }}
       - uses: ./.github/actions/sidecar
-      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: nextest
       - if: ${{ !matrix.part || matrix.part == 'clippy' || (github.ref == 'refs/heads/main' && matrix.part == '1/2') }}
@@ -134,7 +134,7 @@ jobs:
           prefix-key: v1-rust
           shared-key: crates-on-linux
           save-if: ${{ github.ref == 'refs/heads/main' && needs.changes.outputs.rust == 'true' }}
-      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         if: needs.changes.outputs.rust == 'true'
         with:
           tool: nextest
@@ -559,11 +559,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd # v2.1.3
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
           command: check bans licenses sources
       # A warning on a pull request, like npm's: an advisory published today would otherwise fail every one at once.
-      - uses: EmbarkStudios/cargo-deny-action@17aeb3c839e42274e2b8adf721c8c65edfdc74dd # v2.1.3
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         continue-on-error: ${{ github.event_name == 'pull_request' }}
         with:
           command: check advisories
@@ -625,11 +625,11 @@ jobs:
           prefix-key: v1-rust
           shared-key: coverage
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         if: needs.changes.outputs.rust == 'true'
         with:
           tool: cargo-llvm-cov
-      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         if: needs.changes.outputs.rust == 'true'
         with:
           tool: nextest

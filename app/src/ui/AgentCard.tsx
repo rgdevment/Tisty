@@ -312,6 +312,11 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
             fallback={syncsOf(doc)}
           />
         )}
+        {doc.kind === "skill" && doc.here === "applied" && seated && !card.locked && (
+          <LinkedFact label={t("agentHookSeatHere")} value={t("agentSkillApplied")}>
+            <Link label={t("agentSkillLeave")} onClick={hands.leave} />
+          </LinkedFact>
+        )}
         {skill && skill.trouble === null && (
           <LinkedFact label={t("skillHead")} value={skill.header.name}>
             {headed && <Link label={t("skillHeadChange")} onClick={() => setHeadAsked(true)} />}

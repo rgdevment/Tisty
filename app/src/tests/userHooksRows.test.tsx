@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentGroups } from "../agentGroups";
 import { AGENTS_CHANGED } from "../agentsSync";
@@ -22,6 +22,8 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 const sent = (cmd: string) => ipc.calls.filter((one) => one.cmd === cmd);
+
+const inDialog = () => within(screen.getByRole("dialog"));
 
 const agent = (id: string, name: string, more: Partial<Wired> = {}): Wired => ({
   id,
@@ -331,6 +333,47 @@ describe("a hook's rows on its card", () => {
     expect(register.closest("div")?.textContent).toContain("Ubuntu · WSL");
   });
 
+  it("offers taking it out of the agents on a registered seat and on a changed one, not on a waiting one", async () => {
+    ipc.answer = () =>
+      Promise.resolve(
+        running({
+          distros: [inDistro("Ubuntu", "changed"), inDistro("Debian", "waiting")],
+        }),
+      );
+    seats();
+    await waitFor(() => expect(screen.getByText("Debian · WSL")).toBeTruthy());
+    const links = screen.getAllByRole("button", { name: "Take it out of the agents" });
+    expect(links).toHaveLength(2);
+    expect(links[1].closest("div")?.textContent).toContain("Ubuntu · WSL");
+    expect(links[1].closest("div")?.textContent).not.toContain("Debian");
+  });
+
+  it("offers no taking out on a hook that waits to be registered", async () => {
+    ipc.answer = () => Promise.resolve(look());
+    seats();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Register" })).toBeTruthy());
+    expect(screen.queryByRole("button", { name: "Take it out of the agents" })).toBeNull();
+  });
+
+  it("takes this computer's hook out from its own row once confirmed, with no distro", async () => {
+    ipc.answer = (cmd) => Promise.resolve(cmd === "agent_hook_unregister" ? look() : running());
+    seats();
+    await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Take it out of the agents" }));
+    await screen.findByRole("dialog");
+    expect(inDialog().getByText(/Claude Code · /)).toBeTruthy();
+    expect(sent("agent_hook_unregister")).toHaveLength(0);
+    fireEvent.click(inDialog().getByRole("button", { name: "Not now" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sent("agent_hook_unregister")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Take it out of the agents" }));
+    await screen.findByRole("dialog");
+    fireEvent.click(inDialog().getByRole("button", { name: "Yes, take it out" }));
+    await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
+    expect(sent("agent_hook_unregister")[0].args).toEqual({ file: "guard", distro: null });
+    await waitFor(() => expect(screen.getByText("Not registered here")).toBeTruthy());
+  });
+
   it("offers Register again on a registered seat whose script is gone", async () => {
     ipc.answer = () => Promise.resolve(running({ kept: false }));
     seats();
@@ -548,8 +591,8 @@ describe("a hook's rows on its card", () => {
     seats();
     await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
-    await waitFor(() => screen.getByRole("button", { name: "Take it out of the agents" }));
-    fireEvent.click(screen.getByRole("button", { name: "Take it out of the agents" }));
+    await waitFor(() => inDialog().getByRole("button", { name: "Take it out of the agents" }));
+    fireEvent.click(inDialog().getByRole("button", { name: "Take it out of the agents" }));
     expect(sent("agent_hook_unregister")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Yes, take it out" }));
     await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
@@ -577,8 +620,8 @@ describe("a hook's rows on its card", () => {
     seats();
     await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
-    await waitFor(() => screen.getByRole("button", { name: "Take it out of the agents" }));
-    fireEvent.click(screen.getByRole("button", { name: "Take it out of the agents" }));
+    await waitFor(() => inDialog().getByRole("button", { name: "Take it out of the agents" }));
+    fireEvent.click(inDialog().getByRole("button", { name: "Take it out of the agents" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, take it out" }));
     await waitFor(() => expect(screen.getByText("Not registered here")).toBeTruthy());
     expect(synced).toHaveBeenCalledOnce();
@@ -605,8 +648,8 @@ describe("a hook's rows on its card", () => {
     seats();
     await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Verify" }));
-    await waitFor(() => screen.getByRole("button", { name: "Take it out of the agents" }));
-    fireEvent.click(screen.getByRole("button", { name: "Take it out of the agents" }));
+    await waitFor(() => inDialog().getByRole("button", { name: "Take it out of the agents" }));
+    fireEvent.click(inDialog().getByRole("button", { name: "Take it out of the agents" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, take it out" }));
     await waitFor(() => expect(screen.getByText(/the file moved/)).toBeTruthy());
     expect(synced).not.toHaveBeenCalled();
@@ -701,8 +744,29 @@ describe("a hook in a WSL distro", () => {
       print: "print-1",
       distro: "Debian",
     });
-    fireEvent.click(screen.getByRole("button", { name: "Take it out of the agents" }));
+    fireEvent.click(inDialog().getByRole("button", { name: "Take it out of the agents" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, take it out" }));
+    await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
+    expect(sent("agent_hook_unregister")[0].args).toEqual({ file: "guard", distro: "Debian" });
+  });
+
+  it("takes a hook out of one distro from its own row, naming that distro", async () => {
+    ipc.answer = (cmd) =>
+      Promise.resolve(
+        cmd === "agent_hook_look_wsl"
+          ? [inHere("claude-code", "Claude Code", { present: true, here: true })]
+          : withDistros(),
+      );
+    seats();
+    await waitFor(() => screen.getByText(/Debian · WSL/));
+    const links = screen.getAllByRole("button", { name: "Take it out of the agents" });
+    expect(links).toHaveLength(2);
+    expect(links[1].closest("div")?.textContent).toContain("Debian · WSL");
+    fireEvent.click(links[1]);
+    await screen.findByRole("dialog");
+    expect(inDialog().getByText(/Debian · WSL/)).toBeTruthy();
+    expect(sent("agent_hook_unregister")).toHaveLength(0);
+    fireEvent.click(inDialog().getByRole("button", { name: "Yes, take it out" }));
     await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
     expect(sent("agent_hook_unregister")[0].args).toEqual({ file: "guard", distro: "Debian" });
   });

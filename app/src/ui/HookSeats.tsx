@@ -52,7 +52,7 @@ interface Seat {
   readonly kept: boolean;
 }
 
-type Which = "register" | "verify";
+type Which = "register" | "verify" | "unregister";
 
 /** What went wrong, told on the row of the seat it went wrong in: `distro` null is this computer. */
 interface Trouble {
@@ -69,6 +69,8 @@ const hereSeat = (look: HookLook): Seat => ({
 
 export const registrable = (state: HookState | DistroState) =>
   state === "waiting" || state === "changed" || state === "registered";
+
+const held = (state: HookState | DistroState) => state === "registered" || state === "changed";
 
 // Only what registering again mends: an unread or hand-written file is told in Verify instead.
 const strayed = (one: AgentHook): boolean =>
@@ -153,6 +155,42 @@ function RegisterAsk({
   );
 }
 
+function UnregisterAsk({
+  look,
+  seat,
+  onYes,
+  onClose,
+}: Readonly<{ look: HookLook; seat: Seat; onYes: () => void; onClose: () => void }>) {
+  const where = seat.distro ? ` · ${fill("agentHookInDistro", seat.distro)}` : "";
+  const touched = seat.rows.filter((one) => one.present);
+  return (
+    <Modal title={`${t("agentHookUnregister")} · ${look.name}${where}`} onClose={onClose}>
+      <p className="text-[13px] leading-relaxed text-soft">
+        {seat.distro
+          ? fill("agentHookUnregisterSaidWsl", seat.distro)
+          : t("agentHookUnregisterSaid")}
+      </p>
+      {touched.length > 0 && (
+        <ul className="mt-2 text-[12.5px] text-soft">
+          {touched.map((one) => (
+            <li key={one.agent} className="[overflow-wrap:anywhere]">
+              {one.name} · {one.at}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" onClick={onClose} className={button}>
+          {t("agentHookNotNow")}
+        </button>
+        <button type="button" onClick={onYes} className={primary}>
+          {t("agentHookUnregisterYes")}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 function VerifyPanel({
   look,
   seat,
@@ -176,7 +214,6 @@ function VerifyPanel({
       .catch((problem) => setTrouble(saidPlainly(problem)));
   };
   const registered = seat.state === "registered";
-  const held = registered || seat.state === "changed";
   const [dropping, setDropping] = useState(false);
   const where = seat.distro ? ` · ${fill("agentHookInDistro", seat.distro)}` : "";
   return (
@@ -228,7 +265,7 @@ function VerifyPanel({
       )}
       {trouble && <p className="mt-2 text-[12.5px] text-urgent">{trouble}</p>}
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        {held && !dropping && (
+        {held(seat.state) && !dropping && (
           <button type="button" onClick={() => setDropping(true)} className={button}>
             {t("agentHookUnregister")}
           </button>
@@ -333,6 +370,13 @@ function useHookSeats(file: string, again?: string) {
               onYes={() => register(look, open.seat)}
               onClose={close}
             />
+          ) : open.which === "unregister" ? (
+            <UnregisterAsk
+              look={look}
+              seat={open.seat}
+              onYes={() => unregister(look, open.seat)}
+              onClose={close}
+            />
           ) : (
             <VerifyPanel
               look={look}
@@ -350,11 +394,16 @@ function useHookSeats(file: string, again?: string) {
   return { look, trouble, opened, windows };
 }
 
-function SeatLinks({ asks, onOpen }: Readonly<{ asks: boolean; onOpen: (which: Which) => void }>) {
+function SeatLinks({
+  asks,
+  drops,
+  onOpen,
+}: Readonly<{ asks: boolean; drops: boolean; onOpen: (which: Which) => void }>) {
   return (
     <>
       {asks && <Link label={t("agentHookRegister")} onClick={() => onOpen("register")} />}
       <Link label={t("agentHookVerify")} onClick={() => onOpen("verify")} />
+      {drops && <Link label={t("agentHookUnregister")} onClick={() => onOpen("unregister")} />}
     </>
   );
 }
@@ -379,6 +428,7 @@ export function HookSeatFacts({
         {writable && look && (
           <SeatLinks
             asks={look.state === "waiting" || look.state === "changed" || brokenHere(look)}
+            drops={held(look.state)}
             onOpen={(which) => opened(which)}
           />
         )}
@@ -393,6 +443,7 @@ export function HookSeatFacts({
           {writable && (
             <SeatLinks
               asks={one.state !== "registered"}
+              drops={held(one.state)}
               onOpen={(which) => opened(which, one.name)}
             />
           )}

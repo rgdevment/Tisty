@@ -1393,3 +1393,63 @@ describe("a skill's header on its card", () => {
     expect(screen.queryByRole("button", { name: "Repair header" })).toBeNull();
   });
 });
+
+describe("taking an applied skill out of this computer from its card", () => {
+  const applied = (more: Partial<AgentDoc> = {}) =>
+    card([place({ state: "synced" })], { kind: "skill", level: "global", ...more });
+
+  it("says the skill is applied here with a link to take it out", () => {
+    shown(applied());
+    const facts = screen.getByRole("button", { name: "Take it out of this computer" });
+    expect(facts.closest("div")?.textContent).toContain("This computer");
+    expect(facts.closest("div")?.textContent).toContain("Applied");
+  });
+
+  it("offers no such link on a rule, a skill not applied, a locked card or another computer's", () => {
+    const gone = () => screen.queryByRole("button", { name: "Take it out of this computer" });
+    shown(card([place({ state: "synced" })]));
+    expect(gone()).toBeNull();
+    cleanup();
+    shown(applied({ here: "declined" }));
+    expect(gone()).toBeNull();
+    cleanup();
+    shown(applied(), { locked: true });
+    expect(gone()).toBeNull();
+    cleanup();
+    shown(applied({ here: "otherComputer" }));
+    expect(gone()).toBeNull();
+  });
+
+  it("asks first and then sends leave for the skill's file", async () => {
+    const changed = vi.fn();
+    window.addEventListener(AGENTS_CHANGED, changed);
+    shown(applied({ label: "voice" }));
+    await userEvent.click(screen.getByRole("button", { name: "Take it out of this computer" }));
+    await waitFor(() => expect(sent("agent_doc")).toHaveLength(1));
+    expect(asking.said).toHaveLength(1);
+    expect(asking.said[0]).toContain("voice");
+    expect(sent("agent_doc")[0].args).toEqual({ file: "claude-rule.md", asked: { do: "leave" } });
+    await waitFor(() => expect(changed).toHaveBeenCalled());
+    window.removeEventListener(AGENTS_CHANGED, changed);
+  });
+
+  it("tells the page and still reads the agents again when leaving is refused", async () => {
+    const changed = vi.fn();
+    window.addEventListener(AGENTS_CHANGED, changed);
+    ipc.answer = () => Promise.reject({ code: "cannotWrite" });
+    const on = shown(applied());
+    await userEvent.click(screen.getByRole("button", { name: "Take it out of this computer" }));
+    await waitFor(() => expect(on.onError).toHaveBeenCalled());
+    expect(changed).toHaveBeenCalled();
+    window.removeEventListener(AGENTS_CHANGED, changed);
+  });
+
+  it("sends nothing when the person declines", async () => {
+    asking.answer = () => Promise.resolve(false);
+    const on = shown(applied());
+    await userEvent.click(screen.getByRole("button", { name: "Take it out of this computer" }));
+    await waitFor(() => expect(asking.said).toHaveLength(1));
+    expect(sent("agent_doc")).toHaveLength(0);
+    expect(on.onTaken).not.toHaveBeenCalled();
+  });
+});
