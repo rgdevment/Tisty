@@ -275,6 +275,7 @@ jobs:
             THIRD-PARTY-LICENSES.md
           retention-days: 1
           if-no-files-found: error
+          include-hidden-files: true
 
   bundle-windows:
     name: tisty-windows-installer
