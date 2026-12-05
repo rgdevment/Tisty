@@ -193,7 +193,7 @@ fn today_is_named_in_the_language_tisty_speaks_whatever_the_computer_does() {
     for (locale, named) in [
         ("es-CL", "Domingo 15"),
         ("en-US", "Sunday 15"),
-        ("fr-FR", "Sunday 15"),
+        ("xx-XX", "Sunday 15"),
     ] {
         let (_tmp, session) = session(locale);
 
