@@ -504,6 +504,7 @@ pub fn agent_doc(
     super::agents_sync::joined_here(&mut held(&session))?;
     match (at, asked) {
         (_, Some(Asked::Take { here })) => taken_here(&session, &file, here).map(carded),
+        (_, Some(Asked::Leave)) => left(&session, &file).map(carded),
         (_, Some(Asked::Agree { print })) => agreed(&session, &file, &print).map(carded),
         (_, Some(Asked::Approve { print, over })) => settled(&session, &file, |one| {
             super::agent_proposals::approve(one, &file, &print, &over)
@@ -539,6 +540,18 @@ fn settled(
 fn taken_here(session: &Mutex<Session>, file: &str, here: bool) -> Answer<Option<AgentDoc>> {
     let machine = tisty_core::machine::here().unwrap_or_default();
     take_here(&held(session), Homes::here().as_ref(), &machine, file, here)?;
+    card(session, file)
+}
+
+// A copy that could not be taken away is said, after everything else was done.
+fn left(session: &Mutex<Session>, file: &str) -> Answer<Option<AgentDoc>> {
+    let homes = super::agents_sync::homes()?;
+    let machine = tisty_core::machine::here().unwrap_or_default();
+    let untaken = super::agents_drop::left_here(&held(session), &homes, &machine, file)?;
+    if let Some(first) = untaken.first() {
+        let at: Vec<&str> = untaken.iter().map(|one| one.at.as_str()).collect();
+        return Err(Refusal::about(first.refusal.code, at.join(", ")));
+    }
     card(session, file)
 }
 
@@ -766,6 +779,8 @@ pub enum Asked {
     Take {
         here: bool,
     },
+    /// «Take it out of this computer» once applied: left here, and its untouched copies go with a backup.
+    Leave,
     Agree {
         print: String,
     },
@@ -797,6 +812,7 @@ pub(crate) fn done(
         Asked::Held { backup: None } => now(&target.at).map(|bytes| Some(text(&bytes))),
         Asked::Restore { backup } => agents::restore(data, ledger, target, backup).map(|()| None),
         Asked::Take { .. }
+        | Asked::Leave
         | Asked::Agree { .. }
         | Asked::Approve { .. }
         | Asked::Discard { .. }

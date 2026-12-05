@@ -183,6 +183,8 @@ export const agentSettle = (file: string): Promise<AgentDoc | null> =>
   invoke("agent_doc", { file, asked: { do: "settle" } });
 export const agentTake = (file: string, here: boolean): Promise<AgentDoc | null> =>
   invoke("agent_doc", { file, asked: { do: "take", here } });
+export const agentLeave = (file: string): Promise<AgentDoc | null> =>
+  invoke("agent_doc", { file, asked: { do: "leave" } });
 export const agentAgree = (file: string, print: string): Promise<AgentDoc | null> =>
   invoke("agent_doc", { file, asked: { do: "agree", print } });
 export const agentApprove = (file: string, print: string, over: string): Promise<AgentDoc | null> =>

@@ -245,6 +245,45 @@ pub fn dropped(
     Ok(out)
 }
 
+// A copy changed by hand is not taken: it stays, asked about as loose.
+pub(crate) fn left_here(
+    session: &Session,
+    homes: &Homes,
+    here: &str,
+    file: &str,
+) -> Answer<Vec<NotTaken>> {
+    let data = session.paths.data().to_path_buf();
+    let mut ledger = Ledger::open(&data, here);
+    let gate = gated(session, &ledger);
+    let going = places::sides(homes, &gate, file).mine;
+    for one in &going {
+        ledger.take(one, false);
+    }
+    ledger.keep(&data).map_err(refused)?;
+    let mut untaken = Vec::new();
+    if ledger.consented() {
+        let gate = gated(session, &ledger);
+        let placed = places::targets(homes, &gate, &ledger);
+        let rooted = root_of(&session.state).is_some();
+        let freed: Vec<(Loose, Target)> = loose_in(homes, &gate, &ledger, &placed, rooted)
+            .into_iter()
+            .filter(|(one, target)| !one.changed && wrote_any(&ledger, &target.at, &going))
+            .collect();
+        for (one, target) in &freed {
+            match agents::removed_as_written(&data, &mut ledger, target) {
+                Ok(true) => unlead(&data, &mut ledger, target),
+                Ok(false) => {}
+                Err(why) => untaken.push(NotTaken {
+                    at: one.at.clone(),
+                    refusal: refused(why),
+                }),
+            }
+        }
+    }
+    round_now(session, homes, &mut ledger);
+    Ok(untaken)
+}
+
 #[tauri::command(async)]
 pub fn agents_reach(session: tauri::State<'_, Mutex<Session>>, ids: Vec<String>) -> Answer<Reach> {
     let homes = homes()?;

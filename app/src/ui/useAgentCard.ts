@@ -6,6 +6,7 @@ import {
   agentBring,
   agentDiscard,
   agentHeld,
+  agentLeave,
   agentSettle,
   agentTake,
   type Place,
@@ -138,6 +139,8 @@ export function useAgentCard(props: CardProps, shelf: AgentShelf) {
       asked(fill("agentOverwriteSure", place.at), () => agentsKeep(place.at, true).then(done)),
     keepFile: (place: Place) => asked(fill("agentKeepFileSure", place.at), () => bring(place)),
     take: (here: boolean) => agentTake(file, here).then(done).catch(failed),
+    leave: () =>
+      asked(fill("agentSkillLeaveSure", doc.label), () => agentLeave(file).finally(done)),
     theirs: (place: Place, keep: boolean) =>
       keep
         ? keepTheirs(place.at, true).catch(failed)

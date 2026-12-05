@@ -592,3 +592,90 @@ fn with_agents_gone_only_what_the_person_left_is_listed_and_taken_away_with_a_ba
     assert_eq!(room.kept(".claude/rules/tone.md"), 1);
     assert_eq!(room.read(".claude/CLAUDE.md"), "# Claude\nTests first.\n");
 }
+
+fn skill_file_everywhere(room: &mut Room, name: &str, said: &str) -> String {
+    let file = doc_here(room, GLOBAL, Kind::Skill, name, said);
+    let mut ledger = Ledger::open(room.session.paths.data(), HERE);
+    round_now(&room.session, &room.homes, &mut ledger);
+    file
+}
+
+fn left(room: &Room, file: &str) -> Vec<super::NotTaken> {
+    super::left_here(&room.session, &room.homes, HERE, file).unwrap()
+}
+
+#[test]
+fn leaving_an_applied_skill_takes_every_copy_with_a_backup_keeps_the_document_and_applying_writes_it_back()
+ {
+    let mut room = room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let file = skill_file_everywhere(&mut room, "voice/SKILL.md", SAID);
+    assert_eq!(room.read(CLAUDE_SKILL), SAID);
+    assert_eq!(room.read(SHARED_SKILL), SAID);
+
+    let untaken = left(&room, &file);
+
+    assert!(untaken.is_empty(), "{untaken:?}");
+    assert!(!there(&room, CLAUDE_SKILL) && !there(&room, SHARED_SKILL));
+    assert_eq!(room.kept(CLAUDE_SKILL), 1);
+    assert_eq!(room.kept(SHARED_SKILL), 1);
+    assert!(
+        tisty_core::docs::read(&room.session.paths.docs(), &file)
+            .unwrap()
+            .contains("Speak plainly."),
+        "the document stays"
+    );
+    assert!(Ledger::open(room.session.paths.data(), HERE).left(&file));
+    assert!(room.look().loose.is_empty());
+
+    crate::answers::agent_docs::take_here(&room.session, Some(&room.homes), HERE, &file, true)
+        .unwrap();
+    assert_eq!(room.read(CLAUDE_SKILL), SAID);
+    assert_eq!(room.read(SHARED_SKILL), SAID);
+    assert!(!Ledger::open(room.session.paths.data(), HERE).left(&file));
+}
+
+#[test]
+fn leaving_a_skill_whose_copy_was_changed_by_hand_keeps_that_copy_and_says_it_loose_and_changed() {
+    let mut room = room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let file = skill_file_everywhere(&mut room, "voice/SKILL.md", SAID);
+    put(Path::new(&room.at(SHARED_SKILL)), "Changed by hand.\n");
+
+    let untaken = left(&room, &file);
+
+    assert!(untaken.is_empty(), "{untaken:?}");
+    assert!(!there(&room, CLAUDE_SKILL));
+    assert_eq!(room.kept(CLAUDE_SKILL), 1);
+    assert_eq!(room.read(SHARED_SKILL), "Changed by hand.\n");
+    assert_eq!(room.kept(SHARED_SKILL), 0);
+    let look = room.look();
+    let [one] = look.loose.as_slice() else {
+        panic!("{look:?}");
+    };
+    assert!(one.changed && one.at == room.at(SHARED_SKILL));
+}
+
+#[test]
+fn leaving_a_skill_with_two_files_takes_the_copies_of_both() {
+    let mut room = room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let head = doc_here(&mut room, GLOBAL, Kind::Skill, "voice/SKILL.md", SAID);
+    let notes = doc_here(&mut room, GLOBAL, Kind::Skill, "voice/notes.md", "Notes.\n");
+    let mut ledger = Ledger::open(room.session.paths.data(), HERE);
+    round_now(&room.session, &room.homes, &mut ledger);
+    assert_eq!(room.read(".claude/skills/voice/notes.md"), "Notes.\n");
+    assert_eq!(room.read(".agents/skills/voice/notes.md"), "Notes.\n");
+
+    let untaken = left(&room, &head);
+
+    assert!(untaken.is_empty(), "{untaken:?}");
+    for name in [CLAUDE_SKILL, SHARED_SKILL] {
+        assert!(!there(&room, name), "{name}");
+    }
+    assert!(!there(&room, ".claude/skills/voice/notes.md"));
+    assert!(!there(&room, ".agents/skills/voice/notes.md"));
+    assert_eq!(room.kept(".claude/skills/voice/notes.md"), 1);
+    let ledger = Ledger::open(room.session.paths.data(), HERE);
+    assert!(ledger.left(&head) && ledger.left(&notes));
+}
