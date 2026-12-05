@@ -32,6 +32,7 @@ const PATIENCE: u32 = 10;
 pub const TISTY_NOTICES: &[&str] = &[
     "Aquí hay algo que parece una credencial de verdad",
     "Something here reads like a live credential",
+    "Quelque chose ici ressemble à un vrai identifiant secret",
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

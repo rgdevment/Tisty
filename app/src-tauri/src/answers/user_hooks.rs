@@ -279,10 +279,36 @@ fn registered(
     print: &str,
     distro: Option<&str>,
 ) -> Answer<HookLook> {
+    yes_kept(session, file, print, distro, true)
+}
+
+// Tests register with agents no catalogue knows, so they never reach a file of the person's.
+#[cfg(test)]
+fn kept_yes(session: &Session, file: &str, print: &str, distro: Option<&str>) -> Answer<HookLook> {
+    yes_kept(session, file, print, distro, false)
+}
+
+fn yes_kept(
+    session: &Session,
+    file: &str,
+    print: &str,
+    distro: Option<&str>,
+    needs_taker: bool,
+) -> Answer<HookLook> {
     let open = opened(session, file)?;
     let fits = matches!(open.seen, Seen::HookWaiting | Seen::HookRegistered);
     if !fits || open.print != print {
         return Err(Refusal::of("agentHookChangedSince"));
+    }
+    let place = wiring::hooks_place(distro).map_err(super::wired::stuck)?;
+    // No agent here can take it: say so, rather than keep a yes that reaches no file.
+    let rows = user_hooks::verify(
+        &place,
+        &hook_of(&open.card, &open.trigger, None),
+        &open.trigger.agents,
+    );
+    if needs_taker && !user_hooks::taken(&rows) {
+        return Err(Refusal::of("agentHookNoAgent"));
     }
     let (mut ledger, wsl) = ledger_at(session, distro)?;
     if !ledger.named() {
@@ -299,7 +325,6 @@ fn registered(
     {
         return Err(Refusal::of("agentHookNameTaken"));
     }
-    let place = wiring::hooks_place(distro).map_err(super::wired::stuck)?;
     let reach = distro.map(reach_of).transpose()?;
     let was = ledger.hook_yes(file).cloned();
     let data = session.paths.data();

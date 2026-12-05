@@ -956,3 +956,37 @@ fn a_linked_extra_home_is_told_so_and_never_written_or_unwritten() {
     unregister(&here, GUARD.name, &ids).unwrap();
     assert_eq!(std::fs::read_to_string(&usual).unwrap(), own);
 }
+
+#[test]
+fn a_hook_no_installed_agent_can_take_is_taken_by_nobody_and_written_nowhere() {
+    let tmp = tempfile::tempdir().unwrap();
+    // As on the Windows computer it was seen on, where every app the catalogue names is looked for.
+    let here = Place {
+        os: Os::Windows,
+        appdata: Some(tmp.path().join("AppData/Roaming")),
+        local: Some(tmp.path().join("AppData/Local")),
+        ..place(tmp.path())
+    };
+    let claude = vec!["claude-code".to_string()];
+    assert!(!taken(&verify(&here, &GUARD, &["nobody".to_string()])));
+    assert!(!taken(&verify(&here, &GUARD, &claude)));
+    let done = register(&here, &GUARD, &claude).unwrap();
+    assert_eq!(done[0].stuck.as_deref(), Some("notInstalled"));
+    assert!(!Kind::Claude.file(&here).unwrap().exists());
+
+    // The same computer once `claude.exe` is on its PATH.
+    let bin = tmp.path().join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::write(bin.join("claude.exe"), "").unwrap();
+    let here = Place {
+        bins: vec![bin],
+        ..here
+    };
+    assert!(taken(&verify(&here, &GUARD, &claude)));
+    let prompt = Hook {
+        event: Event::Prompt,
+        ..GUARD
+    };
+    let antigravity = vec!["antigravity".to_string()];
+    assert!(!taken(&verify(&here, &prompt, &antigravity)));
+}

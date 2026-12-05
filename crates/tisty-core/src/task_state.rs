@@ -76,12 +76,19 @@ fn spoken_in(body: &str) -> Option<&'static str> {
             .map(|key| crate::i18n::t(lang, key))
             .collect()
     };
+    let heard = |lang: &str| {
+        TELLING
+            .iter()
+            .filter(|key| heads.contains(&crate::i18n::heading(lang, key).as_str()))
+            .count()
+    };
+    // Two languages can share a heading word (Notes is English and French), so the one with the most wins.
+    let most = crate::i18n::languages().map(heard).max().unwrap_or(0);
+    if most == 0 {
+        return None;
+    }
     let mut holding: Vec<&'static str> = crate::i18n::languages()
-        .filter(|lang| {
-            TELLING
-                .iter()
-                .any(|key| heads.contains(&crate::i18n::heading(lang, key).as_str()))
-        })
+        .filter(|lang| heard(lang) == most)
         .collect();
     holding.dedup_by(|later, earlier| said(later) == said(earlier));
     match holding.as_slice() {

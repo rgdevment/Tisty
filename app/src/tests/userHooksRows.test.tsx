@@ -476,6 +476,49 @@ describe("a hook's rows on its card", () => {
     expect(screen.queryByText(/Cursor ·/)).toBeNull();
   });
 
+  it("says no agent here can take the hook and keeps Yes, register off when none is installed", async () => {
+    ipc.answer = () =>
+      Promise.resolve(
+        look({
+          here: [
+            inHere("claude-code", "Claude Code", { installed: false }),
+            inHere("codex", "Codex", { takes: false }),
+          ],
+        }),
+      );
+    seats();
+    await waitFor(() => expect(screen.getByText("Not registered here")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toMatch(/No agent on this computer can take/),
+    );
+    expect(screen.queryByText("It writes in:")).toBeNull();
+    const yes = screen.getByRole("button", { name: "Yes, register" }) as HTMLButtonElement;
+    expect(yes.disabled).toBe(true);
+    fireEvent.click(yes);
+    expect(sent("agent_hook_register")).toHaveLength(0);
+    expect(screen.getByText("Not registered here")).toBeTruthy();
+  });
+
+  it("enables Yes, register as soon as one agent can take the hook", async () => {
+    ipc.answer = () =>
+      Promise.resolve(
+        look({
+          here: [
+            inHere("claude-code", "Claude Code", { installed: false }),
+            inHere("codex", "Codex"),
+          ],
+        }),
+      );
+    seats();
+    await waitFor(() => expect(screen.getByText("Not registered here")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    await waitFor(() => expect(screen.getByText("It writes in:")).toBeTruthy());
+    expect(screen.queryByRole("alert")).toBeNull();
+    const yes = screen.getByRole("button", { name: "Yes, register" }) as HTMLButtonElement;
+    expect(yes.disabled).toBe(false);
+  });
+
   it("says in verify what each agent holds and the Codex approval only where it is present", async () => {
     ipc.answer = () =>
       Promise.resolve(
