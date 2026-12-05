@@ -176,6 +176,7 @@ jobs:
           RESULT: ${{ needs.test.result }}
           ON_LINUX: ${{ needs.crates-on-linux.result }}
           INSTALLER: ${{ needs.installer.result }}
+          WINDOW: ${{ needs.changes.outputs.window }}
           DESKTOP: ${{ needs.desktop.result }}
         run: |
           [ "$LOOKED" = "success" ] || { echo "::error::what the branch touched could not be read ($LOOKED)"; exit 1; }
