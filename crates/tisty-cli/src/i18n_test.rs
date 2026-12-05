@@ -3,8 +3,8 @@ use super::*;
 #[test]
 fn english_is_the_fallback() {
     assert_eq!(Lang::choose(None, None).0, "en");
-    assert_eq!(Lang::choose(None, Some("fr_FR.UTF-8")).0, "en");
-    assert_eq!(Lang::from_code("fr_FR.UTF-8").0, "en");
+    assert_eq!(Lang::choose(None, Some("xx_XX.UTF-8")).0, "en");
+    assert_eq!(Lang::from_code("xx_XX.UTF-8").0, "en");
 }
 
 #[test]
@@ -19,14 +19,14 @@ fn an_unsupported_first_choice_falls_to_the_next_one_tisty_speaks() {
     let codes = |list: &[&str]| list.iter().map(|s| s.to_string()).collect();
 
     assert_eq!(
-        first_spoken(codes(&["fr-FR", "es-ES", "en-US"])),
+        first_spoken(codes(&["xx-XX", "es-ES", "en-US"])),
         Some("es-ES".into())
     );
     assert_eq!(
         first_spoken(codes(&["en-GB", "es-CL"])),
         Some("en-GB".into())
     );
-    assert_eq!(first_spoken(codes(&["fr-FR", "de-DE"])), None);
+    assert_eq!(first_spoken(codes(&["xx-XX", "de-DE"])), None);
     assert_eq!(first_spoken(Vec::new()), None);
 }
 
