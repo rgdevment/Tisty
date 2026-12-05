@@ -2057,10 +2057,11 @@ The window, the guide, the welcome and the natural language all speak the
 language you chose the first time Tisty opened. Settings › *Look and window*
 changes it whenever you like.
 
-| Language | Tag | Status |
-| :-- | :-: | :-: |
-| English | en | Complete |
-| Spanish | es | Complete |
+| Language | Tag | Status | Translated by |
+| :-- | :-: | :-: | :-- |
+| English | en | Complete | |
+| Spanish | es | Complete | |
+| French | fr | Complete | [sebasconvert-tech](https://github.com/sebasconvert-tech) |
 
 Want yours in there? Translate Tisty. You need no code, only a copy of the
 `locales/en` folder with your language in it.

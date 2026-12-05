@@ -2105,10 +2105,11 @@ La ventana, la guía, la bienvenida y el lenguaje natural hablan el idioma que
 elegiste la primera vez que abriste Tisty. Configuración › *Aspecto y ventana*
 lo cambia cuando quieras.
 
-| Idioma | Etiqueta | Estado |
-| :-- | :-: | :-: |
-| Inglés | en | Completo |
-| Español | es | Completo |
+| Idioma | Etiqueta | Estado | Traducido por |
+| :-- | :-: | :-: | :-- |
+| Inglés | en | Completo | |
+| Español | es | Completo | |
+| Francés | fr | Completo | [sebasconvert-tech](https://github.com/sebasconvert-tech) |
 
 ¿Quieres el tuyo ahí? Traduce Tisty. No hace falta programar, solo una copia
 de la carpeta `locales/en` con tu idioma dentro.
