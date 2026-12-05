@@ -1,0 +1,70 @@
+{
+  "diary": {
+    "title": "Journal",
+    "months": {
+      "january": "Janvier",
+      "february": "Février",
+      "march": "Mars",
+      "april": "Avril",
+      "may": "Mai",
+      "june": "Juin",
+      "july": "Juillet",
+      "august": "Août",
+      "september": "Septembre",
+      "october": "Octobre",
+      "november": "Novembre",
+      "december": "Décembre"
+    },
+    "weekdays": {
+      "monday": "Lundi",
+      "tuesday": "Mardi",
+      "wednesday": "Mercredi",
+      "thursday": "Jeudi",
+      "friday": "Vendredi",
+      "saturday": "Samedi",
+      "sunday": "Dimanche"
+    },
+    "bookTitle": "{{title}} {{year}}",
+    "dayTitle": "{{weekday}} {{day}}"
+  },
+  "lists": {
+    "work": "Travail",
+    "personal": "Perso",
+    "family": "Famille",
+    "money": "Argent",
+    "health": "Santé",
+    "learning": "Apprentissage"
+  },
+  "leftBehind": {
+    "stopped": "L'ordinateur « {{name}} » a cessé de synchroniser Tisty dans ce dossier le {{date}}.",
+    "nowAt": "Ses tâches et ses documents sont maintenant {{where}}.",
+    "stale": "Ce qui est resté ici n'est plus tenu à jour depuis cet ordinateur.",
+    "back": "Pour revenir : ouvre Tisty sur cet ordinateur, va dans Réglages › Synchronisation et choisis ce dossier.",
+    "inCloud": "dans l'espace de Tisty sur {{service}}{{whose}}",
+    "inFolder": "dans un autre dossier ({{folder}})",
+    "alone": "seulement sur cet ordinateur",
+    "whose": " ({{email}})"
+  },
+  "taskPage": {
+    "description": "Description",
+    "descriptionHint": "Que doit-il se passer, et pourquoi ? Une ligne ou deux suffisent.",
+    "doneWhen": "Terminé quand",
+    "doneWhenHint": "Comment tu sauras que c'est fini.",
+    "steps": "Étapes",
+    "stepsHint": "- [ ] La première étape",
+    "notes": "Notes",
+    "notesHint": "Ce que tu découvres en chemin.",
+    "whenItCloses": "À la clôture",
+    "whenItClosesHint": "Qu'est-ce qui a marché ? Que ferais-tu autrement la prochaine fois ?",
+    "state": "État"
+  },
+  "routinePage": {
+    "whatFor": "À quoi ça sert",
+    "whatForHint": "Pourquoi ça revient, en une ligne.",
+    "everyRound": "À chaque tour",
+    "everyRoundHint": "- [ ] Ce qu'il faut faire à chaque tour",
+    "thisTime": "Cette fois",
+    "thisTimeHint": "Quelque chose de différent ce tour-ci ?"
+  },
+  "guideFolder": "Guide"
+}

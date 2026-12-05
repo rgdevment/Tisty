@@ -1,0 +1,18 @@
+{
+  "error": "erreur",
+  "store-newer-store": "Ce Tisty vient du Microsoft Store : si un autre Tisty, installé autrement, tourne sur cet ordinateur, c'est lui qui l'a écrit",
+  "store-moved": "tes données ont changé de place pendant que l'agent était connecté ; relance l'agent",
+  "store-newer": "un Tisty plus récent a mis à jour tes données (l'ordinateur {{device}} les a écrites). Mets à jour celui-ci pour que les deux s'accordent à nouveau — en lire la moitié ferait perdre du travail",
+  "attached-from": "gardé depuis {{path}}",
+  "companion-title": "{{task}} : ta part",
+  "secret-warning": "Quelque chose ici ressemble à un vrai identifiant secret plutôt qu'à un exemple : {{what}}. C'est arrivé tel quel — retire-le, change-le ou supprime cet avertissement.",
+  "secret-a-key": "une clé privée",
+  "retired": "La ligne de commande tisty a pris sa retraite : ouvre la fenêtre de Tisty pour tes tâches et tes documents. Il ne reste ici que ce dont ton agent se sert : `tisty mcp`, sa porte, `tisty hook`, les hooks que Tisty installe pour lui, et `tisty hooks`, ceux qu'apporte un plugin.",
+  "version": "tisty {{version}}",
+  "help-usage": "Utilisation : tisty mcp | tisty hook <agent> <moment> | tisty hooks <cible>",
+  "help-commands": "Commandes :",
+  "help-mcp": "la porte qu'utilise ton agent, par l'entrée et la sortie standard",
+  "help-hook": "ce que ton agent lance quand une session démarre, avant et après certains de ses outils, et quand un tour se termine",
+  "help-hooks": "les hooks qu'apporte un plugin, pour claude-plugin, gemini-extension ou cursor-plugin, affichés en JSON",
+  "hooks-usage": "Utilisation : tisty hooks claude-plugin | gemini-extension | cursor-plugin"
+}
