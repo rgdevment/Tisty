@@ -975,7 +975,7 @@ fn a_routine_opens_on_the_same_page_in_spanish_as_before_the_texts_moved_to_file
 
 #[test]
 fn a_language_with_no_page_opens_on_the_english_one() {
-    assert_eq!(page_for(false, "fr"), page_for(false, "en"));
+    assert_eq!(page_for(false, "xx"), page_for(false, "en"));
     assert_eq!(page_for(true, "pt-BR"), page_for(true, "en"));
 }
 

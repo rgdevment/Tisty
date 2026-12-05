@@ -185,7 +185,7 @@ written once with the crates that carry it.
 | `w3c-keyname` | 2.2.8 | MIT |
 | `zustand` | 5.1.0 | MIT |
 
-## In the core (359 crates)
+## In the core (360 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -526,6 +526,7 @@ written once with the crates that carry it.
 | `windows-registry` | 0.6.1 | MIT OR Apache-2.0 |
 | `windows-result` | 0.4.1 | MIT OR Apache-2.0 |
 | `windows-strings` | 0.5.1 | MIT OR Apache-2.0 |
+| `windows-sys` | 0.52.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.59.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.61.2 | MIT OR Apache-2.0 |
 | `windows-targets` | 0.52.6 | MIT OR Apache-2.0 |
@@ -542,7 +543,7 @@ written once with the crates that carry it.
 | `zeroize` | 1.9.2 | Apache-2.0 OR MIT |
 | `zerotrie` | 0.2.5 | Unicode-3.0 |
 | `zerovec` | 0.11.9 | Unicode-3.0 |
-| `zip` | 9.8.2 | MIT |
+| `zip` | 9.9.0 | MIT |
 | `zlib-rs` | 0.6.8 | Zlib |
 | `zmij` | 1.0.23 | MIT |
 | `zopfli` | 0.8.4 | Apache-2.0 |

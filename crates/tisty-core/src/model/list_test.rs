@@ -51,7 +51,7 @@ fn a_regional_spanish_is_still_spanish() {
 
 #[test]
 fn a_language_we_do_not_speak_is_served_in_english() {
-    assert_eq!(first_lists("fr").map(|(name, _, _)| name)[0], "Work");
+    assert_eq!(first_lists("xx").map(|(name, _, _)| name)[0], "Work");
     assert_eq!(first_lists("").map(|(name, _, _)| name)[0], "Work");
 }
 

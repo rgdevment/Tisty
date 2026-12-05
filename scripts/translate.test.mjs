@@ -62,9 +62,9 @@ test("prepare copies English into a new folder and blanks the name", () => {
 test("prepare on the real locales gives the same file set as English", () => {
   const root = tempRoot();
   cpSync(join(here, "..", "locales"), join(root, "locales"), { recursive: true });
-  const result = prepare(root, "fr");
+  const result = prepare(root, "xx");
   assert.equal(result.created, true);
-  assert.deepEqual(listFiles(join(root, "locales", "fr")), listFiles(join(root, "locales", "en")));
+  assert.deepEqual(listFiles(join(root, "locales", "xx")), listFiles(join(root, "locales", "en")));
 });
 
 test("a regional code writes empty files and names its parent", () => {
