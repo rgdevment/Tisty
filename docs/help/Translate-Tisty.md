@@ -42,11 +42,11 @@ On the left, between quotes, is the name Tisty uses to find the text. Leave it a
 
 On the right, between quotes, is the text a person reads. That is the part you translate.
 
-In French, those two lines become:
+In German, those two lines become:
 
 ```json
-"today": "Aujourd'hui",
-"search": "Rechercher",
+"today": "Heute",
+"search": "Suchen",
 ```
 
 ### Five rules
@@ -82,7 +82,7 @@ Write them in lowercase.
 
 | Language | Folder |
 | :-- | :-- |
-| French | `fr` |
+| German | `de` |
 | Portuguese | `pt` |
 | Portuguese from Brazil | `pt-BR` |
 | Spanish from Chile | `es-CL` |
@@ -94,7 +94,7 @@ Every file must still be there. But a file you do not change can hold only `{}` 
 
 ### 4. Translate
 
-1. Open `meta.json` and write your language's name as its speakers write it: `{ "name": "Français" }`.
+1. Open `meta.json` and write your language's name as its speakers write it: `{ "name": "Deutsch" }`.
 2. Open the files in `app` and `shell`, and translate the text on the right of each line.
 
 What you write stays in this browser until step 5. You do not need to finish: you can send what you have and go on another day.
@@ -102,7 +102,7 @@ What you write stays in this browser until step 5. You do not need to finish: yo
 ### 5. Send your changes to your copy
 
 1. On the left, choose **Source Control**, the icon with three dots joined by lines.
-2. In the message box, write a line like this, in English: `feat(i18n): translate Tisty into French`. Tisty only takes that shape: a type, a colon and what changed.
+2. In the message box, write a line like this, in English: `feat(i18n): translate Tisty into German`. Tisty only takes that shape: a type, a colon and what changed.
 3. Choose **Commit & Push**.
 
 If the line ends up with another shape, say so in the pull request. A maintainer fixes it.

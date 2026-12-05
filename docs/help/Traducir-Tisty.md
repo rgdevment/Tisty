@@ -42,11 +42,11 @@ A la izquierda, entre comillas, está el nombre con que Tisty encuentra el texto
 
 A la derecha, entre comillas, está el texto que lee una persona. Esa es la parte que traduces.
 
-En francés, esas dos líneas quedan así:
+En alemán, esas dos líneas quedan así:
 
 ```json
-"today": "Aujourd'hui",
-"search": "Rechercher",
+"today": "Heute",
+"search": "Suchen",
 ```
 
 ### Cinco reglas
@@ -82,7 +82,7 @@ Escríbelas en minúsculas.
 
 | Idioma | Carpeta |
 | :-- | :-- |
-| Francés | `fr` |
+| Alemán | `de` |
 | Portugués | `pt` |
 | Portugués de Brasil | `pt-BR` |
 | Español de Chile | `es-CL` |
@@ -94,7 +94,7 @@ Cada archivo tiene que estar igual. Pero un archivo que no cambias puede quedar 
 
 ### 4. Traduce
 
-1. Abre `meta.json` y escribe el nombre de tu idioma como lo escriben quienes lo hablan: `{ "name": "Français" }`.
+1. Abre `meta.json` y escribe el nombre de tu idioma como lo escriben quienes lo hablan: `{ "name": "Deutsch" }`.
 2. Abre los archivos de `app` y `shell`, y traduce el texto a la derecha de cada línea.
 
 Lo que escribes queda en este navegador hasta el paso 5. No hace falta terminar: puedes enviar lo que tienes y seguir otro día.
@@ -102,7 +102,7 @@ Lo que escribes queda en este navegador hasta el paso 5. No hace falta terminar:
 ### 5. Envía tus cambios a tu copia
 
 1. A la izquierda, elige **Source Control**, el ícono de tres puntos unidos por líneas.
-2. En el cuadro del mensaje, escribe una línea como esta, en inglés: `feat(i18n): translate Tisty into French`. Tisty solo acepta esa forma: un tipo, dos puntos y lo que cambió.
+2. En el cuadro del mensaje, escribe una línea como esta, en inglés: `feat(i18n): translate Tisty into German`. Tisty solo acepta esa forma: un tipo, dos puntos y lo que cambió.
 3. Elige **Commit & Push**.
 
 Si la línea queda con otra forma, dilo en el pull request. Quien mantiene Tisty lo corrige.
