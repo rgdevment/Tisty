@@ -62,6 +62,14 @@ fn a_first_state_speaks_the_page_s_language_before_the_settings() {
 }
 
 #[test]
+fn a_page_is_read_in_the_language_most_of_its_headings_speak() {
+    let english = "## Description\n\n## Steps\n\n## Notes\n";
+    assert!(stated(english, "One.", "es").contains("## State\n"));
+    let french = "## Description\n\n## Étapes\n\n## Notes\n";
+    assert!(stated(french, "Un.", "es").contains("## État\n"));
+}
+
+#[test]
 fn a_page_in_windows_lines_keeps_them() {
     let page = stated("## Steps\r\n\r\n## Notes\r\n", "One.\r\nTwo.", "en");
     assert_eq!(
