@@ -304,6 +304,11 @@ pub fn verify(place: &Place, hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
         .collect()
 }
 
+/// Whether any agent asked can take the hook here: one that has its moment and is installed.
+pub fn taken(rows: &[AgentHook]) -> bool {
+    rows.iter().any(|one| one.takes && one.installed)
+}
+
 pub fn register(place: &Place, hook: &Hook, asked: &[String]) -> Result<Vec<AgentHook>, Stuck> {
     let all = agents_asked(place, asked);
     if !place.open {
