@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const win = vi.hoisted(() => ({ label: "main" }));
+const win = vi.hoisted(() => ({ label: "main", rendered: () => {} }));
 
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({ label: win.label, onFocusChanged: () => Promise.resolve(() => {}) }),
@@ -8,8 +8,11 @@ vi.mock("@tauri-apps/api/window", () => ({
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: () => new Promise(() => {}) }));
 
-// The theme is painted before anything renders; each window's root loads on its own and would land after the test.
-vi.mock("react-dom/client", () => ({ default: { createRoot: () => ({ render: () => {} }) } }));
+// The theme is painted before anything renders, but the render still lands later, behind a timer. Each load waits for it,
+// or it would fire after the environment is torn down and fail with "document is not defined".
+vi.mock("react-dom/client", () => ({
+  default: { createRoot: () => ({ render: () => win.rendered() }) },
+}));
 vi.mock("../App", () => ({ default: () => null }));
 vi.mock("../Moving", () => ({ default: () => null }));
 vi.mock("../Quick", () => ({ default: () => null }));
@@ -35,7 +38,11 @@ describe("every window paints itself in the system theme", () => {
     document.documentElement.removeAttribute("data-theme");
     document.body.innerHTML = '<div id="root"></div>';
     vi.resetModules();
+    const rendered = new Promise<void>((done) => {
+      win.rendered = done;
+    });
     await import("../main");
+    await rendered;
   };
 
   beforeEach(() => {
