@@ -7,7 +7,8 @@ import Calendar from "./Calendar";
 
 export type Dated = {
   readonly day: string | null;
-  readonly made: number | null;
+  /** When it was made; undefined while that is still being asked. */
+  readonly made: number | null | undefined;
   readonly wrote: number | null;
   readonly onDay?: (day: string | null) => void;
 };
@@ -37,8 +38,12 @@ export const dayIn = (body: string): string | null => {
   return /^(\d{4}-\d{2}-\d{2})([T ]|$)/.test(said) && dayAt(day) ? day : null;
 };
 
-export const chosenDay = (picked: string | null, made: number | null): string | null =>
-  picked && made !== null && picked === civilDay(new Date(made * 1000)) ? null : picked;
+// The day it says, or the day it was made while it says none.
+export const shownDay = ({ day, made }: Pick<Dated, "day" | "made">): Date | null =>
+  (day && dayAt(day)) || (typeof made === "number" ? new Date(made * 1000) : null);
+
+export const chosenDay = (picked: string | null, made: number | null | undefined): string | null =>
+  picked && typeof made === "number" && picked === civilDay(new Date(made * 1000)) ? null : picked;
 
 export const longDay = (at: Date): string =>
   new Intl.DateTimeFormat(locale(), {
@@ -101,13 +106,19 @@ export default function Dateline({ frame, turned, dated }: Props) {
       if (OWN_KEYS.has(event.key)) event.stopPropagation();
     });
     page.body.append(made);
-    page.documentElement.classList.add("dated");
     setRow(made);
-    return () => {
-      made.remove();
-      page.documentElement.classList.remove("dated");
-    };
+    return () => made.remove();
   }, [page]);
+
+  // The title makes room for the line while there is a day to say, or one still being asked for,
+  // so the title does not jump when it arrives, and a page known to have none keeps no gap.
+  const shown = shownDay(dated);
+  const saying = Boolean(shown) || dated.made === undefined;
+  useEffect(() => {
+    if (!page || !row) return;
+    page.documentElement.classList.toggle("dated", saying);
+    return () => page.documentElement.classList.remove("dated");
+  }, [page, row, saying]);
 
   useEffect(() => {
     const view = page?.defaultView;
@@ -139,7 +150,7 @@ export default function Dateline({ frame, turned, dated }: Props) {
       seeing?.disconnect();
       view.removeEventListener("resize", lay);
     };
-  }, [row, page, turned]);
+  }, [row, page, turned, saying]);
 
   useEffect(() => {
     if (!asked || !page) return;
@@ -157,7 +168,6 @@ export default function Dateline({ frame, turned, dated }: Props) {
 
   if (!row || row.ownerDocument !== page) return null;
   const { day, made, wrote, onDay } = dated;
-  const shown = (day && dayAt(day)) || (made !== null ? new Date(made * 1000) : null);
   if (!shown) return null;
   const said = longDay(shown);
   const own = Boolean(day);

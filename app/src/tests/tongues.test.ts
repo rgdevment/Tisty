@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Filed } from "../core";
 import {
   chooseTongue,
+  datedAll,
+  docDated,
   docDress,
   preferred,
   shown,
@@ -87,5 +89,26 @@ describe("laying out every language alike", () => {
       "doc_dress",
       { id: "es", paper: "letter", sheets: true, landscape: false, design: "bosque" },
     ]);
+  });
+});
+
+describe("saying the same day in every language", () => {
+  it("hands the day chosen to the core, or none to clear it", async () => {
+    await docDated("es", "2026-05-01");
+    expect(invoked[invoked.length - 1]).toEqual(["doc_dated", { id: "es", date: "2026-05-01" }]);
+    await docDated("es", null);
+    expect(invoked[invoked.length - 1]).toEqual(["doc_dated", { id: "es", date: null }]);
+  });
+
+  it("asks for it only from a document that stands with other languages", () => {
+    const failed = vi.fn();
+    const before = invoked.length;
+    datedAll(doc("en1", { pageOf: "en" }), 2, "2026-05-01", failed);
+    datedAll(alone, 1, "2026-05-01", failed);
+    datedAll(undefined, 2, "2026-05-01", failed);
+    expect(invoked.length).toBe(before);
+    datedAll(es, 2, "2026-05-01", failed);
+    expect(invoked[invoked.length - 1]).toEqual(["doc_dated", { id: "es", date: "2026-05-01" }]);
+    expect(failed).not.toHaveBeenCalled();
   });
 });

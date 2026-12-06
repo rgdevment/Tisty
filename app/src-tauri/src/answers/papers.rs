@@ -180,10 +180,12 @@ pub(crate) fn cannot_read(e: &tisty_core::Error, id: impl Into<String>) -> Refus
     Refusal::about("cannotRead", id)
 }
 
-#[derive(serde::Serialize)]
+#[derive(Default, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Facts {
     made: Option<i64>,
+    /// When its first language was made: the day each of its languages says by default.
+    tongue_made: Option<i64>,
     wrote: Option<i64>,
     bytes: u64,
     pages: usize,
@@ -233,13 +235,7 @@ pub(crate) fn outside_facts(at: &std::path::Path) -> Answer<Facts> {
         made: seconds(about.created()),
         wrote: seconds(about.modified()),
         bytes: about.len(),
-        pages: 0,
-        author: None,
-        editor: None,
-        born: None,
-        signed_as: None,
-        edited_as: None,
-        edited: None,
+        ..Facts::default()
     })
 }
 
@@ -321,10 +317,8 @@ pub fn doc_facts(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answe
     let session = held(&session);
     let root = session.paths.docs();
     let kept = session.state.docs.values().find(|one| one.file == id);
-    let made = kept.map(|one| match one.made {
-        Some(at) => at.as_second(),
-        None => (one.id.timestamp_ms() / 1000) as i64,
-    });
+    let made = kept.map(super::tongues::made_at);
+    let tongue_made = kept.and_then(|one| super::tongues::first_made(&session.state, one));
     let pages = kept.map_or(0, |one| session.state.pages_of(one.id).len());
     let author = kept
         .and_then(|one| session.state.author_of(one))
@@ -361,6 +355,7 @@ pub fn doc_facts(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answe
     });
     Ok(Facts {
         made,
+        tongue_made,
         wrote,
         bytes: about.len(),
         pages,

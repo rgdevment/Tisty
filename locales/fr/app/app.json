@@ -1244,6 +1244,7 @@
   "toldOthersEdited": "Ce document a eu d'autres personnes qui l'ont modifié : {{name}}. C'est à toi de leur demander la permission avant de le partager de nouveau : en l'envoyant, tu acceptes qu'elles t'y ont autorisé",
   "tongueUnsaid": "Dis d'abord dans quelle langue il est",
   "notALanguage": "Ce n'est pas une langue que Tisty sait nommer",
+  "notADate": "Ce n'est pas une date que Tisty peut écrire",
   "pageHasNoTongue": "Une page est dans la langue de son document",
   "tongueApart": "Il est joint à d'autres langues mais n'en indique aucune, ou en indique une qu'une autre indique déjà, il s'affiche donc seul. Retire-le de ses langues, ou indique sa langue dans ses propriétés.",
   "dropThemSure": "Abandonner {{name}} tâches ? Elles quittent les listes ouvertes et restent dans les archives, où tu peux les rouvrir.",

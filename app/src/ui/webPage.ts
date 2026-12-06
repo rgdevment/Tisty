@@ -10,6 +10,7 @@ import {
   saidKinds,
   shell,
   sizeOf,
+  TITLED,
   wearDesign,
 } from "tisty-editor/read";
 import { attached, docDrawn, type Paper } from "../core";
@@ -106,6 +107,8 @@ export type PaperSheet = {
   readonly opened?: readonly string[];
   readonly wide?: readonly string[];
   readonly design?: Design;
+  /** The day the document speaks of, as said under its title on screen. */
+  readonly dateline?: string;
 };
 
 // Paper turns where the screen's sheets turn and folds what the screen folds, so what is read there is what is printed.
@@ -121,11 +124,30 @@ const asSeen = (drawn: string, { turns = [], opened = [], wide = [] }: PaperShee
   return held.innerHTML;
 };
 
-const papered = (page: Document, { leaf, landscape, stamp }: PaperSheet) => {
+const CALENDAR =
+  '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM16 3v4M8 3v4M4 11h16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// The day it speaks of follows the title, and the line that closes the title runs under both, as on screen.
+export const datedOn = (page: Document, said: string | undefined) => {
+  const title = said ? page.querySelector<HTMLElement>(TITLED) : null;
+  if (!title || !said) return;
+  const line = page.createElement("p");
+  line.className = "dateline";
+  line.innerHTML = CALENDAR;
+  const day = page.createElement("span");
+  day.textContent = said;
+  line.append(day);
+  title.classList.add("title-dated");
+  title.after(line);
+};
+
+const papered = (page: Document, { leaf, landscape, stamp, dateline }: PaperSheet) => {
   page.head.insertAdjacentHTML(
     "beforeend",
     `<style>@page{size:${sizeOf(leaf, landscape)};${PRINTED}}html:not(.tall),html:not(.tall) body{background:#fff;padding:0}html:not(.tall) .page{max-width:none;margin:0;padding:0;border-radius:0;box-shadow:none;background:none}.page>*{content-visibility:visible}.page>hr{break-after:page;height:0;margin:0;background:none}.page>hr::before,.page>hr::after{display:none}.page>:is(h1,h2,h3,h4,h5,h6){break-after:avoid;page-break-after:avoid}.page>:not(hr){break-inside:avoid;page-break-inside:avoid}.page>.turned{break-before:page;page-break-before:always}.page>hr+*,.page>.turned{margin-top:0}</style>`,
   );
+  // Before the cover, which takes the title's place as the page's first block.
+  datedOn(page, dateline);
   coverOn(page, stamp?.card);
   if (stamp?.credited) creditOn(page);
 };

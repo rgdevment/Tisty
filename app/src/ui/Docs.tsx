@@ -66,13 +66,13 @@ import { saidPlainly } from "../refusal";
 import { busy, cut, holds, stalledOn, turned, unansweredWords } from "../saving";
 import { steady } from "../steady";
 import { sure } from "../sure";
-import { chooseTongue, dressAll, tonguesOf, twinOf } from "../tongues";
+import { chooseTongue, datedAll, dressAll, tonguesOf, twinOf } from "../tongues";
 import { type Clash, opening, type Read, remembered } from "../weaving";
 import AgentCard, { AgentButtons, AgentTrail } from "./AgentCard";
 import { changedIn, MARK_FADES } from "./anchoring";
 import Beside, { trailed } from "./Beside";
 import Contents from "./Contents";
-import { dayIn } from "./Dateline";
+import { type Dated, dayIn, longDay, shownDay } from "./Dateline";
 import { diaryLoaded, type LoadedDiary } from "./diaryLoaded";
 import KeptAside from "./KeptAside";
 import { PageMore, type Viewing } from "./liveSheet";
@@ -514,7 +514,7 @@ export default function Docs({
   const shelved = Boolean(own?.away);
   const bolted = Boolean(own?.locked) || shelved;
   const agent = useAgentDoc(open?.file ?? null, body);
-  const [facts, setFacts] = useState<(DocFacts & { file: string }) | null>(null);
+  const [facts, setFacts] = useState<(Partial<DocFacts> & { file: string }) | null>(null);
   const factsOf = open?.file;
   useEffect(() => {
     if (!factsOf) return;
@@ -523,7 +523,10 @@ export default function Docs({
       .then((now) => {
         if (!gone) setFacts({ ...now, file: factsOf });
       })
-      .catch(() => {});
+      // Facts that cannot be read are known to be none, so the title stops keeping room for a day.
+      .catch(() => {
+        if (!gone) setFacts({ file: factsOf });
+      });
     return () => {
       gone = true;
     };
@@ -731,6 +734,23 @@ export default function Docs({
           onTurn: (markdown) => setMarkdownOf(markdown ? (open?.file ?? null) : null),
         };
   const pageMore = bolted || agentShown || plain ? null : <PageMore {...viewing} />;
+  // The day it speaks of stands under the title, on screen as on paper; a sheet or an agent's file has none.
+  const factsHere = open && facts?.file === open.file ? facts : null;
+  const dated: Dated | undefined =
+    !open || sheets || agentShown
+      ? undefined
+      : {
+          day: dayIn(body),
+          // Every language says the day its first one was made, until one of them is given another.
+          made: factsHere ? (factsHere.tongueMade ?? factsHere.made ?? null) : undefined,
+          wrote: factsHere?.wrote ?? null,
+          onDay: laidHere
+            ? undefined
+            : (day) => {
+                reshape((now) => withField(now, "date", day));
+                datedAll(own, tongues.length, day, (e) => onError(saidPlainly(e)));
+              },
+        };
   const ribboned = sheets || agentShown;
   const placed = above ? (
     <Ribbon
@@ -795,7 +815,15 @@ export default function Docs({
       docDrawn,
       writtenAcrossOf(leaf, landscape),
     );
-    return pdfOf([body, ...read.written], { leaf, landscape, stamp, design, ...seen });
+    const day = dated ? shownDay(dated) : null;
+    return pdfOf([body, ...read.written], {
+      leaf,
+      landscape,
+      stamp,
+      design,
+      ...seen,
+      dateline: day ? longDay(day) : undefined,
+    });
   };
 
   const see = async (chosen: Stamping) => {
@@ -1055,18 +1083,7 @@ export default function Docs({
                   onTag={onTag}
                   onDesign={dressIn}
                   agent={agentShown}
-                  dated={
-                    sheets || viewing.markdown || agentShown
-                      ? undefined
-                      : {
-                          day: dayIn(body),
-                          made: facts?.file === open.file ? facts.made : null,
-                          wrote: facts?.file === open.file ? facts.wrote : null,
-                          onDay: laidHere
-                            ? undefined
-                            : (day) => reshape((now) => withField(now, "date", day)),
-                        }
-                  }
+                  dated={viewing.markdown ? undefined : dated}
                   above={
                     agentCard ? (
                       <>

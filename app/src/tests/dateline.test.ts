@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fill, locale } from "../locales";
-import { chosenDay, civilDay, dayAt, dayIn, editedSaid, longDay } from "../ui/Dateline";
+import { chosenDay, civilDay, dayAt, dayIn, editedSaid, longDay, shownDay } from "../ui/Dateline";
 
 const clock = (at: Date) =>
   new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit" }).format(at);
@@ -129,5 +129,28 @@ describe("saying a day and when a page was last edited", () => {
     const now = new Date(2026, 4, 17, 18, 0);
     const wrote = new Date(2025, 4, 17, 9, 5);
     expect(editedSaid(seconds(wrote), now)).not.toBe(fill("datelineEditedToday", clock(wrote)));
+  });
+});
+
+describe("the day a page shows under its title", () => {
+  it("shows the day it says before the day it was made", () => {
+    const at = shownDay({ day: "2026-03-09", made: seconds(new Date(2020, 0, 1)) }) as Date;
+    expect(civilDay(at)).toBe("2026-03-09");
+  });
+
+  it("shows the day it was made while it says none", () => {
+    const made = new Date(2024, 4, 6, 10, 30);
+    expect(shownDay({ day: null, made: seconds(made) })?.getTime()).toBe(seconds(made) * 1000);
+  });
+
+  it("shows nothing when it says no day and has no time it was made", () => {
+    expect(shownDay({ day: null, made: null })).toBeNull();
+  });
+
+  it("falls back to the day it was made when the day it says is not a real one", () => {
+    const made = new Date(2024, 4, 6);
+    expect(shownDay({ day: "2026-13-40", made: seconds(made) })?.getTime()).toBe(
+      seconds(made) * 1000,
+    );
   });
 });

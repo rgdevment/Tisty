@@ -174,20 +174,20 @@
     outline-offset: 1px;
   }
   /* The title is the head of the page: its date sits under its words and a line runs edge to edge under both. */
-  html.lively.dated:not(.tall):not(.sheeted)
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled)
     .page:where(:not(.as-written))
     > :is(:is(h1, h2, h3, p):first-child, .title) {
     margin: 0 -56px 1.4em;
     padding: 0 56px 48px;
     border-bottom: 1px solid var(--tisty-line, var(--tisty-hair));
   }
-  html.lively.dated:not(.tall):not(.sheeted)
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled)
     body:has(> .page-more-row)
     .page:where(:not(.as-written))
     > :is(:is(h1, h2, h3, p):first-child, .title) {
     padding-right: 100px;
   }
-  html.lively.dated:not(.tall):not(.sheeted) .page-dateline {
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled) .page-dateline {
     position: absolute;
     z-index: 1;
     display: flex;
@@ -198,10 +198,10 @@
     line-height: 1.5;
     color: var(--tisty-faint);
   }
-  html.lively.dated:not(.tall):not(.sheeted) .page-dateline[hidden] {
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled) .page-dateline[hidden] {
     display: none;
   }
-  html.lively.dated:not(.tall):not(.sheeted) .dateline-when {
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled) .dateline-when {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -213,26 +213,26 @@
     color: var(--tisty-soft);
     font: inherit;
   }
-  html.lively.dated:not(.tall):not(.sheeted) .dateline-when.made {
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled) .dateline-when.made {
     color: var(--tisty-faint);
   }
-  html.lively.dated:not(.tall):not(.sheeted) button.dateline-when {
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled) button.dateline-when {
     cursor: pointer;
   }
-  html.lively.dated:not(.tall):not(.sheeted)
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled)
     button.dateline-when:is(:hover, [aria-expanded="true"]) {
     background: var(--tisty-hover);
     color: var(--tisty-ink);
   }
-  html.lively.dated:not(.tall):not(.sheeted) button.dateline-when:focus-visible {
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled) button.dateline-when:focus-visible {
     outline: 2px solid var(--tisty-accent);
     outline-offset: 1px;
   }
-  html.lively.dated:not(.tall):not(.sheeted) .dateline-change {
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled) .dateline-change {
     display: none;
     color: var(--tisty-faint);
   }
-  html.lively.dated:not(.tall):not(.sheeted)
+  html.lively.dated:not(.tall):not(.sheeted):not(.untitled)
     button.dateline-when:is(:hover, :focus-visible, [aria-expanded="true"])
     .dateline-change {
     display: inline;

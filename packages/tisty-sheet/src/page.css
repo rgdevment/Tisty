@@ -1536,3 +1536,25 @@ html[data-designed]:not(.untitled)
   background: linear-gradient(var(--tisty-hover), var(--tisty-hover)), var(--own-sheet);
   color: var(--own-ink);
 }
+/* On paper the day a document speaks of follows its title, and the line that closes the title runs under both. */
+html:not(.untitled) .page:not(.as-written) > .title-dated:is(h1, h2, h3, p, .title) {
+  margin-bottom: 0;
+  padding-bottom: 6px;
+  border-bottom: 0;
+}
+.page > .dateline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--tisty-line, var(--tisty-hair));
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--tisty-faint);
+  break-after: avoid;
+  page-break-after: avoid;
+}
+.page > .dateline > svg {
+  flex: none;
+}

@@ -1244,6 +1244,7 @@
   "toldOthersEdited": "This document had other editors: {{name}}. Asking them for permission before sharing it again is up to you: by sending it, you accept that they authorized you",
   "tongueUnsaid": "Say first which language it is in",
   "notALanguage": "That is not a language Tisty knows how to name",
+  "notADate": "That is not a day Tisty can write",
   "pageHasNoTongue": "A page is in the language of its document",
   "tongueApart": "It is joined to other languages but says none of its own, or one another of them already says, so it shows on its own. Take it out of its languages, or set its language in its properties.",
   "dropThemSure": "Discard {{name}} tasks? They leave the open lists and stay in the archive, where you can open them again.",

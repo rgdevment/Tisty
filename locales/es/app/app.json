@@ -1244,6 +1244,7 @@
   "toldOthersEdited": "Este documento tuvo otros editores: {{name}}. Pedirles permiso antes de volver a compartirlo es tu responsabilidad: al enviarlo, aceptas que te autorizaron",
   "tongueUnsaid": "Primero di en qué idioma está",
   "notALanguage": "Ese no es un idioma que Tisty sepa nombrar",
+  "notADate": "Esa no es una fecha que Tisty pueda escribir",
   "pageHasNoTongue": "Una página está en el idioma de su documento",
   "tongueApart": "Está unido a otros idiomas, pero no dice el suyo o dice uno que ya tiene otro de ellos, así que se muestra aparte. Sepáralo de sus idiomas o pon su idioma en sus propiedades.",
   "dropThemSure": "¿Descartar {{name}} tareas? Salen de las listas abiertas y se quedan en el archivo, donde puedes volver a abrirlas.",
