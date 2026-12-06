@@ -403,11 +403,7 @@ jobs:
       # The same sidecar the release packs, built the same way.
       - name: The CLI rides along
         shell: bash
-        run: |
-          target=$(rustc -vV | sed -n 's/^host: //p')
-          cargo build --release --locked -p tisty-cli --bin tisty
-          mkdir -p app/src-tauri/binaries
-          cp "$CARGO_TARGET_DIR/release/tisty.exe" "app/src-tauri/binaries/tisty-$target.exe"
+        run: ./scripts/sidecar.sh release
       - name: Bundle the installer
         working-directory: app
         run: npx tauri build --bundles nsis
