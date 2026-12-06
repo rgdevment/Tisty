@@ -386,6 +386,112 @@ pub fn without_field(text: &str, key: &str) -> String {
     )
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mended {
+    pub text: String,
+    pub quoted: Vec<String>,
+    pub unread: Vec<String>,
+}
+
+/// The block with each one-line value an assistant's YAML reader would refuse or cut put in single quotes; a value YAML reads as written is never touched.
+pub fn yaml_mended(block: &str) -> Mended {
+    let lines: Vec<&str> = block.split_inclusive('\n').collect();
+    let mut out = Mended {
+        text: String::with_capacity(block.len() + 16),
+        quoted: Vec::new(),
+        unread: Vec::new(),
+    };
+    let closing = lines.len().saturating_sub(1);
+    for (n, line) in lines.iter().enumerate() {
+        let body = line.trim_end_matches(['\n', '\r']);
+        let ending = &line[body.len()..];
+        let inside = n > 0 && n < closing;
+        let skipped = body.trim().is_empty()
+            || body.starts_with([' ', '\t', '#'])
+            || body == "-"
+            || body.starts_with("- ");
+        if !inside || skipped {
+            out.text.push_str(line);
+            continue;
+        }
+        let Some((key, value, spaced)) = yaml_keyed(body) else {
+            out.unread.push(body.to_string());
+            out.text.push_str(line);
+            continue;
+        };
+        let value = value.trim();
+        let goes_on = n + 1 < closing
+            && lines[n + 1].starts_with([' ', '\t'])
+            && !lines[n + 1].trim().is_empty();
+        let prose = key.trim().eq_ignore_ascii_case("description");
+        if value.is_empty() || goes_on || (spaced && !yaml_breaks(value, prose)) {
+            out.text.push_str(line);
+            continue;
+        }
+        let key = key.trim_end();
+        out.text
+            .push_str(&format!("{key}: '{}'{ending}", value.replace('\'', "''")));
+        out.quoted.push(key.to_string());
+    }
+    out
+}
+
+fn yaml_keyed(line: &str) -> Option<(&str, &str, bool)> {
+    let spaced = line
+        .match_indices(':')
+        .map(|(at, _)| at)
+        .find(|at| line[at + 1..].is_empty() || line[at + 1..].starts_with([' ', '\t']));
+    let at = spaced.or_else(|| line.find(':'))?;
+    let key = &line[..at];
+    let worded = !line[at + 1..].starts_with('/')
+        && key
+            .chars()
+            .all(|one| one.is_alphanumeric() || matches!(one, '_' | '-' | '.'));
+    (!key.trim().is_empty() && (spaced.is_some() || worded))
+        .then(|| (key, &line[at + 1..], spaced.is_some()))
+}
+
+fn yaml_breaks(value: &str, prose: bool) -> bool {
+    let mut chars = value.chars();
+    let first = chars.next();
+    let spaced = chars.next().is_none_or(|next| next == ' ' || next == '\t');
+    match first {
+        Some(quote @ ('"' | '\'')) => !yaml_quoted_whole(value, quote),
+        // Flow lists, block marks, anchors, aliases and tags are YAML meant as such, never a slip.
+        Some('[' | '{' | '|' | '>' | '&' | '*' | '!') => false,
+        Some('#') => prose,
+        Some('`' | '@' | '%' | ',') => true,
+        Some('-' | '?' | ':') if spaced => true,
+        _ => {
+            value.contains(": ")
+                || value.contains(":\t")
+                || value.ends_with(':')
+                || (prose && (value.contains(" #") || value.contains("\t#")))
+        }
+    }
+}
+
+fn yaml_quoted_whole(value: &str, quote: char) -> bool {
+    let mut chars = value.char_indices().skip(1).peekable();
+    while let Some((at, one)) = chars.next() {
+        if quote == '"' && one == '\\' {
+            chars.next();
+            continue;
+        }
+        if one != quote {
+            continue;
+        }
+        if quote == '\'' && chars.peek().is_some_and(|(_, next)| *next == '\'') {
+            chars.next();
+            continue;
+        }
+        let after = &value[at + 1..];
+        let rest = after.trim_start();
+        return rest.is_empty() || (rest.starts_with('#') && after.starts_with([' ', '\t']));
+    }
+    false
+}
+
 fn listed(value: &str) -> Vec<String> {
     if value.is_empty() {
         return Vec::new();

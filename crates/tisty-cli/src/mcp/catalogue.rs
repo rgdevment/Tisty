@@ -470,7 +470,7 @@ AGENTS — a rule file such as `CLAUDE.md`, a skill, a script — and Tisty writ
 byte, to the file that assistant reads, on each computer where AGENTS syncs and the person applied \
 it. `workspace_read` \
 gives the text the person approved. You change one only by proposing: `doc_edit` (`rewrite` with `print`, \
-`patch`, or `append`) keeps your text byte for byte, apart, and nothing reaches any \
+`patch`, or `append`) keeps your text apart, and nothing reaches any \
 file until the person approves it on the document's card: say so, never call it done. A later \
 write goes on top of your proposal, which `workspace_read` shows in `proposal`. Keep the `agent:` line: \
 any other tool that names these documents or the folder AGENTS is refused, as is adding or \

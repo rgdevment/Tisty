@@ -213,3 +213,51 @@ fn a_property_written_twice_is_listed_once_with_both_values() {
         ]
     );
 }
+
+#[test]
+fn mending_touches_only_the_files_own_properties() {
+    let words = "---\nname: pr\ndescription: a VM (`tvm`: y)\n---\n# Body: with `colon`\ndescription: x: y\n";
+    let body = doc("claude/skill/pr/SKILL.md", words);
+    let out = own_front_mended(&body);
+    assert_eq!(
+        out.text,
+        body.replace(
+            "description: a VM (`tvm`: y)",
+            "description: 'a VM (`tvm`: y)'"
+        )
+    );
+    assert!(out.text.starts_with(
+        "---\nagent: claude/skill/pr/SKILL.md\ntitle: claude/skill/pr/SKILL.md\n---\n"
+    ));
+    assert!(
+        out.text
+            .ends_with("# Body: with `colon`\ndescription: x: y\n")
+    );
+    assert_eq!(out.quoted, ["description"]);
+    assert!(out.unread.is_empty());
+}
+
+#[test]
+fn a_document_that_needs_no_mending_or_has_no_card_comes_back_as_it_was() {
+    let fine = doc("claude/skill/pr/SKILL.md", "---\nname: pr\n---\n# PR\n");
+    let out = own_front_mended(&fine);
+    assert_eq!(out.text, fine);
+    assert!(out.quoted.is_empty());
+    let rule = doc("claude/rule/CLAUDE.md", "# Rules: all\n");
+    assert_eq!(own_front_mended(&rule).text, rule);
+    let nocard = "---\ntitle: x\n---\n---\nname: a: b\n---\n# x\n";
+    let out = own_front_mended(nocard);
+    assert_eq!(out.text, nocard);
+    assert!(out.quoted.is_empty());
+}
+
+#[test]
+fn an_unreadable_line_in_the_own_properties_is_reported() {
+    let body = doc(
+        "claude/skill/pr/SKILL.md",
+        "---\nname: pr\nstray words\n---\n# PR\n",
+    );
+    let out = own_front_mended(&body);
+    assert_eq!(out.text, body);
+    assert_eq!(out.unread, ["stray words"]);
+}

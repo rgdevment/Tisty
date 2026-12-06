@@ -80,10 +80,10 @@ const quoted = (said: string, quote: "'" | '"'): string | null => {
   }
 };
 
-// YAML reads `a: b` inside a plain value as a second mapping, and refuses its reserved marks.
+// YAML reads `a: b` inside a plain value as a second mapping, cuts it at ` #` and refuses its reserved marks.
 const plain = (said: string): string | null => {
-  const flat = said.replace(/(^|[ \t])#.*$/, "").trim();
-  if (/^[@`%*[{]/.test(flat) || /:([ \t]|$)/.test(flat)) return null;
+  const flat = said.trim();
+  if (/(^|[ \t])#/.test(flat) || /^[@`%*[{,]/.test(flat) || /:([ \t]|$)/.test(flat)) return null;
   return flat;
 };
 
@@ -164,33 +164,51 @@ const fresh = (header: SkillHeader, end: string): string =>
     "",
   ].join(end);
 
+const looseEntries = (inner: readonly string[]): Entry[] =>
+  KEYS.flatMap((key) =>
+    inner.flatMap((one, from) => {
+      if (!new RegExp(String.raw`^${key}[ \t]*:`, "i").test(one)) return [];
+      let to = from + 1;
+      while (to < inner.length && (inner[to].trim() === "" || INDENTED.test(inner[to]))) to += 1;
+      while (to > from + 1 && inner[to - 1].trim() === "") to -= 1;
+      return [{ key, from, to }];
+    }),
+  );
+
 const inPlace = (words: string, header: SkillHeader): string | null => {
   const lines = words.split("\n");
   const shut = lines.findIndex((one, at) => at > 0 && SHUT.test(bare(one)));
+  if (shut < 0) return null;
   const inner = lines.slice(1, shut);
-  const entries = entriesOf(inner.map(bare));
-  if (!entries) return null;
+  const entries = entriesOf(inner.map(bare)) ?? looseEntries(inner.map(bare));
   const end = lines[0].endsWith("\r") ? "\r" : "";
   const lineOf = (key: (typeof KEYS)[number], entry?: Entry) => {
     const written = entry ? KEY_LINE.exec(bare(inner[entry.from]))?.[1] : undefined;
     return `${written ?? key}: ${scalar(header[key])}${end}`;
   };
   const found = KEYS.map((key) => ({ key, entry: entryOf(entries, key) }));
+  const twice = entries.filter(
+    (one) =>
+      one.key !== null &&
+      KEYS.some((key) => key === one.key?.toLowerCase()) &&
+      !found.some((first) => first.entry === one),
+  );
   const kept = [...inner];
-  for (const { key, entry } of found
-    .flatMap((one) => (one.entry ? [{ key: one.key, entry: one.entry }] : []))
-    .sort((one, two) => two.entry.from - one.entry.from))
-    kept.splice(entry.from, entry.to - entry.from, lineOf(key, entry));
+  for (const { key, entry } of [
+    ...found.flatMap((one) => (one.entry ? [{ key: one.key, entry: one.entry }] : [])),
+    ...twice.map((entry) => ({ key: null, entry })),
+  ].sort((one, two) => two.entry.from - one.entry.from))
+    kept.splice(entry.from, entry.to - entry.from, ...(key ? [lineOf(key, entry)] : []));
   const lead = found.filter((one) => !one.entry).map((one) => lineOf(one.key));
-  const made = [lines[0], ...lead, ...kept, ...lines.slice(shut)].join("\n");
-  return skillSplit(made).trouble === null ? made : null;
+  return [lines[0], ...lead, ...kept, ...lines.slice(shut)].join("\n");
 };
 
+// A closed block is mended where it stands: one put above it would leave the old one as loose words.
 export const withSkillHeader = (words: string, header: SkillHeader): string => {
   const split = skillSplit(words);
   const same = split.header.name === header.name && split.header.description === header.description;
   if (split.trouble === null && same) return words;
   const placed =
-    split.trouble === null || split.trouble === "lacks" ? inPlace(words, header) : null;
+    split.trouble === "missing" || split.trouble === "unclosed" ? null : inPlace(words, header);
   return placed ?? fresh(header, words.includes("\r\n") ? "\r\n" : "\n") + words;
 };

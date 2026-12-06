@@ -220,10 +220,10 @@ describe("writing a skill's header back into an agent document", () => {
     );
   });
 
-  it("repairs an unread header by keeping every old line after the new one", () => {
+  it("repairs an unread header in place, with no second block above it", () => {
     const old = "---\nname: pr\ndescription: a: b\n---\nDo it.\n";
     expect(withHeaderIn(`${SKILL_CARD}${old}`, { name: "pr", description: "Opens PRs" })).toBe(
-      `${SKILL_CARD}---\nname: pr\ndescription: Opens PRs\n---\n${old}`,
+      `${SKILL_CARD}---\nname: pr\ndescription: Opens PRs\n---\nDo it.\n`,
     );
   });
 

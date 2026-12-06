@@ -95,6 +95,31 @@ pub fn own_front(body: &str) -> OwnFront {
     out
 }
 
+/// The agent document with its file's own properties written so an assistant reads them as meant.
+pub fn own_front_mended(body: &str) -> front::Mended {
+    let unchanged = || front::Mended {
+        text: body.to_string(),
+        quoted: Vec::new(),
+        unread: Vec::new(),
+    };
+    let fronted = Card::of(body).is_some_and(|card| matches!(card.kind, Kind::Skill | Kind::Rule));
+    if !fronted {
+        return unchanged();
+    }
+    let Some(past) = front::span(body).map(|at| at.end) else {
+        return unchanged();
+    };
+    let words = &body[past..];
+    let Some(own) = front::span(words) else {
+        return unchanged();
+    };
+    let mended = front::yaml_mended(&words[own.clone()]);
+    front::Mended {
+        text: format!("{}{}{}", &body[..past], mended.text, &words[own.end..]),
+        ..mended
+    }
+}
+
 // A YAML block scalar keeps its lines under a `>` or `|` mark; prose wraps onto lines of its own.
 fn joined(values: &[String], prose: bool) -> String {
     let block = |mark: &str| {
