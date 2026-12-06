@@ -1279,6 +1279,48 @@ describe("bringing a change in when it reaches other copies", () => {
     expect(brought()[0].args).toMatchObject({ asked: { do: "bring", file: "f7" } });
   });
 
+  const conflicted = (wrote: AgentDoc["wrote"]) =>
+    globalSkill(place({ state: "both" }, { at: SHARED, lines: [...lines], cut: false }), { wrote });
+
+  it("says who wrote each side when both changed", () => {
+    shown(conflicted({ hand: "agent", via: "Codex", at: "2026-01-01T10:00:00Z" }));
+    expect(screen.getByText(/In Tisty: last written by Codex/)).toBeTruthy();
+    expect(screen.getByText(/In the file: changed outside Tisty/)).toBeTruthy();
+  });
+
+  it("says only the file's side when Tisty's writer is unknown", () => {
+    shown(conflicted(null));
+    expect(screen.queryByText(/In Tisty:/)).toBeNull();
+    expect(screen.getByText(/In the file: changed outside Tisty/)).toBeTruthy();
+  });
+
+  it("names a hand that is not an agent", () => {
+    shown(conflicted({ hand: "here", via: null, at: null }));
+    expect(screen.getByText("In Tisty: last written on this computer")).toBeTruthy();
+  });
+
+  it("says no sides when the file alone changed", () => {
+    shown(globalSkill(outside(), { wrote: { hand: "agent", via: "Codex", at: null } }));
+    expect(screen.queryByText(/In Tisty:/)).toBeNull();
+    expect(screen.queryByText(/In the file:/)).toBeNull();
+  });
+
+  it("labels the dialog's columns with the sides when both changed", async () => {
+    shown(conflicted({ hand: "agent", via: "Codex", at: null }));
+    await userEvent.click(screen.getByRole("button", { name: "Keep the file's version" }));
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getByText(/− In Tisty: last written by Codex/)).toBeTruthy();
+    expect(within(modal).getByText(/\+ In the file: changed outside Tisty/)).toBeTruthy();
+  });
+
+  it("keeps the plain column labels when only the file changed", async () => {
+    shown(globalSkill(outside()));
+    await userEvent.click(screen.getByRole("button", { name: "Bring the change in" }));
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getByText("− In Tisty")).toBeTruthy();
+    expect(within(modal).getByText("+ In the file")).toBeTruthy();
+  });
+
   it("says how many lines differ", () => {
     shown(card([outside({ at: AT })]));
     expect(screen.getByText("Lines that differ: 2")).toBeTruthy();

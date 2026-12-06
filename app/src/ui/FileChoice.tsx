@@ -2,6 +2,7 @@ import { useState } from "react";
 import { type AgentDoc, type Place, touched } from "../agentDocs";
 import { fill, t } from "../locales";
 import { Action } from "./AgentCardParts";
+import { fileSide, tistySide } from "./agentSides";
 import ComparedLines from "./ComparedLines";
 import Modal from "./Modal";
 
@@ -63,6 +64,7 @@ export default function FileChoice(props: Props) {
       {label}
     </button>
   );
+  const both = place.said.state === "both";
   return (
     <Modal wide="page" title={t("agentFileNow")} onClose={onClose}>
       <p className="mb-2 font-mono text-[12.5px] text-soft [overflow-wrap:anywhere]">{place.at}</p>
@@ -78,7 +80,12 @@ export default function FileChoice(props: Props) {
           {text}
         </pre>
       ) : (
-        <ComparedLines tall lines={lines} gone={t("agentsInTisty")} came={t("agentsInFile")} />
+        <ComparedLines
+          tall
+          lines={lines}
+          gone={(both && tistySide(doc.wrote)) || t("agentsInTisty")}
+          came={both ? fileSide(place) : t("agentsInFile")}
+        />
       )}
       {place.cut && bring && (
         <p className="mt-2 text-[12.5px] text-hue-amber">{t("agentBringCut")}</p>

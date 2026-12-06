@@ -18,7 +18,7 @@ mod trigger;
 
 use tisty_platform::{Current, Facts};
 
-pub use agreeing::{Agreeing, Approved, Hand, agreeing};
+pub use agreeing::{Agreeing, Approved, Hand, agreeing, hand};
 pub use builtin::{BUILTIN, Bundled, builtin, shipped, shipped_skills, skill_of, taught};
 pub use card::{
     Card, Endings, GLOBAL, KEY, Kind, brought, doc_of, hook_doc, leveled, meant_for, rendered,
