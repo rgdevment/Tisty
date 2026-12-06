@@ -43,9 +43,9 @@ What to look for, in the definition and in the conversation:
    - `workspace_read` (`doc` or `task`) the definition whole: its TL;DR, its sections, its «Preguntas abiertas» and, in an older one, its «Decisiones» table. Read the plan too: its description, its steps and its «Decidir …» parts.
    - If much is still undecided → say so and offer `tisty-define`.
    - If it is a small, clear job → one task is enough.
-2. **Show the stages before writing anything.** The design is a write too. List the stages you will file, one line each with what done looks like, what is theirs to do, and what you leave as a line because it is still vague. With no definition behind it, the same message gives the name and the tag you would use, taken from their words, for them to correct. Wait for their word.
+2. **Show the stages before writing anything.** The design is a write too. List the stages you will create, one line each with what done looks like, what is theirs to do, and what you leave as a line because it is still vague. With no definition behind it, the same message gives the name and the tag you would use, taken from their words, for them to correct. Wait for their word.
 3. **Add the design to the definition**, only after their word on the stages: one `doc_edit` (`doc` the definition, `mode: "patch"`, `old`, `content`) puts «Arquitectura», «Etapas» and «Riesgos» before «Preguntas abiertas», and «Historial» last (template A). It is the parent's one document: no «X: diseño», and a part gets a page of it (`doc_create` with `page_of`) only when a complex audit needs one. With no definition, `doc_create` the whole of template A but the parent's card and the `with_task:` line, in the project's `folder` (with none, ask, and make it with `doc_organize`, `action: "create_folder"`, once they agree), titled by what it is, never by a date, a ticket or a round: «X: diseño», «X: design». Technical for software; visual for anything else. A later round patches the new stages in, never a second document.
-4. **File the tasks.** One `task_create`: the parent in its list, `for` whoever does it, `tags` the project's one tag, and `parts`, one per clear stage, each with the same tag and with steps you can check (template B).
+4. **Create the tasks.** One `task_create`: the parent in its list, `for` whoever does it, `tags` the project's one tag, and `parts`, one per clear stage, each with the same tag and with steps you can check (template B).
    - If the project came from an idea → the parent's `source` is the name of the note that names it: the sheet's id, `#` and its heading whole, as the sheet shows it, date and colour: `<sheet id>#2026-12-01 09:26 · lime`.
    - What only the person can do (trying it by hand, signing, publishing, deciding) goes in a part of their own, never as a step of yours, also when it serves a stage still vague: `for: "person"` in the call that makes it, in `parts` or `task_create`, since Tisty changes no owner afterwards.
    - If a plan is already there → no parent is made. Each stage goes in with `task_create` and `part_of` the plan, its `steps` only the ones the plan lacks. Then each open step of the plan that a stage carries goes to it as it is written, never said again in other words: `task_edit_steps` on the plan (`task`, `action: "remove"`, `steps`, `to` the stage's id), or a part of the person's (made first), when the step is theirs. A step of a stage still vague stays in the plan.
@@ -173,7 +173,7 @@ Es lo tuyo de "<the document's title>" § <Etapa N · its name>.
 
 ## A short example
 
-The person: «Construyámoslo.» You: «Archivo dos etapas: 1. Inventario y escaneo, hecha cuando `npm test` pasa y un escaneo sin señal llega al volver; 2. Lista del sábado, hecha cuando `GET /lista` devuelve solo lo que falta. Tuyo: probarlo en los cuatro teléfonos. Los avisos de vencimiento quedan como una línea: aún no se sabe cómo se captura la fecha. ¿Va así?» — «Va.»
+The person: «Construyámoslo.» You: «Creo dos etapas: 1. Inventario y escaneo, hecha cuando `npm test` pasa y un escaneo sin señal llega al volver; 2. Lista del sábado, hecha cuando `GET /lista` devuelve solo lo que falta. Tuyo: probarlo en los cuatro teléfonos. Los avisos de vencimiento quedan como una línea: aún no se sabe cómo se captura la fecha. ¿Va así?» — «Va.»
 
 ```markdown
 Lleva a cabo "Despensa: definición" § Etapa 1 · Inventario y escaneo.
@@ -196,7 +196,7 @@ And theirs, «Probar el escaneo en los cuatro teléfonos»: `Es lo tuyo de "Desp
 
 ## Never
 
-- Write the design or file tasks before the person agreed to the stages.
+- Write the design or create tasks before the person agreed to the stages.
 - Erase the idea or the definition: they are marked, and the person decides.
 - Keep any of it in a loose file.
 

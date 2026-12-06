@@ -219,7 +219,7 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let said = match (&there, to_person, fresh_under) {
         (Some((_, other)), true, Some(_)) => format!(
             "Handed {} step(s) from {:?} to the person, in a new task of theirs, {other:?}, \
-             filed as its part: it never holds yours open. {left} left on {:?}; call `task_resolve` \
+             made its part: it never holds yours open. {left} left on {:?}; call `task_resolve` \
              (`outcome: \"done\"`) when they are done.{page}",
             ids.len(),
             task.title,

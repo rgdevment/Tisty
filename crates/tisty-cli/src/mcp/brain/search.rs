@@ -27,7 +27,7 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
         if text(args, "query").is_some() {
             return Err(Refused::Tool(
                 "`workspace_search` takes a `source` or a `query`, not both: one checks whether \
-                 this exact source was already filed, the other searches. Send one."
+                 this exact source already has a task, the other searches. Send one."
                     .into(),
             ));
         }
@@ -278,7 +278,7 @@ fn filed_from(state: &State, source: &str, today: jiff::civil::Date) -> Value {
     if let Some(id) = filed.filter(|id| state.is_erased(*id)) {
         return told(
             "Already proposed from that source, and erased since: the person let it go. A \
-             new filing from this source takes `again`, and only if they want it back."
+             new task from this source takes `again`, and only if they want it back."
                 .into(),
             json!({ "found": { "id": id.to_string(), "erased": true } }),
         );
@@ -301,7 +301,7 @@ fn filed_from(state: &State, source: &str, today: jiff::civil::Date) -> Value {
     {
         return told(
             format!(
-                "{} A new filing from this source takes `again`, and only if they want it \
+                "{} A new task from this source takes `again`, and only if they want it \
                  back.",
                 super::super::chores::LET_GO
             ),
@@ -313,7 +313,7 @@ fn filed_from(state: &State, source: &str, today: jiff::civil::Date) -> Value {
         match held {
             Some(task) if !task.is_open() => format!(
                 "Already proposed from that source, and closed since ({}): {:?}. {}; a new \
-                 filing from this source takes `again`.",
+                 task from this source takes `again`.",
                 standing(task),
                 task.title,
                 how_it_ended(task)
@@ -713,7 +713,7 @@ impl Sifted {
             all.push(format!("in {}", one.named()));
         }
         match self.by_agent {
-            Some(true) => all.push("filed by an agent".into()),
+            Some(true) => all.push("created by an agent".into()),
             Some(false) => all.push("written by the person".into()),
             None => {}
         }

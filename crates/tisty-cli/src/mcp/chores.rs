@@ -134,19 +134,19 @@ pub(super) fn propose(
                             None => String::new(),
                         };
                         let hidden = if one.get("hidden").is_some() {
-                            ", already filed and put out of sight by the person".to_string()
+                            ", already created and put out of sight by the person".to_string()
                         } else if one.get("erased").is_some() {
-                            ", already filed and erased by the person".to_string()
+                            ", already created and erased by the person".to_string()
                         } else if let Some(card) = one.get("dropped_alike") {
                             format!(
-                                ", not written: {} `again` files it anyway",
+                                ", not written: {} `again` creates it anyway",
                                 super::dropped::told(card)
                             )
                         } else if one.get("collided").is_some() {
-                            ", not written: a part's source was filed meanwhile".to_string()
+                            ", not written: a part's source got a task meanwhile".to_string()
                         } else if let Some(day) = one.get("closed") {
                             format!(
-                                ", already filed and closed on {}",
+                                ", already created and closed on {}",
                                 day.as_str().unwrap_or_default()
                             )
                         } else if one["proposed"] == json!(false) {
@@ -642,7 +642,7 @@ pub(super) fn reschedule(paths: &Paths, args: &Value) -> Result<Value, Refused> 
     if !state.agents_own(task) {
         return Err(Refused::Tool(format!(
             "{:?} is the person's own, so its day is theirs to move: you can only move what an \
-             agent filed for itself. Say what you have learnt with `task_note` and leave the day alone.",
+             agent created for itself. Say what you have learnt with `task_note` and leave the day alone.",
             task.title
         )));
     }

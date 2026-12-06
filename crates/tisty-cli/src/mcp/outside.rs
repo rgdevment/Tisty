@@ -41,7 +41,7 @@ pub(crate) const COMMAND_LEAVES_OUTSIDE_FOR_AN_AGENT: &str = concat!(
 );
 
 pub(crate) const CARD_LEFT_OUTSIDE: &str = "This would leave the work in a card only this app \
-    shows. If it should reach another agent or another day, file it in Tisty first: `task_create` \
+    shows. If it should reach another agent or another day, write it in Tisty first: `task_create` \
     it in its list with what it is and its steps, or `task_note` it on the task it came from; the \
     card can then carry just that task's title. If the person asked for this card, or you do not \
     have Tisty's tools, make the same call again: it goes through, and cards are not asked about \

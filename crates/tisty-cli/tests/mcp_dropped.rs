@@ -371,7 +371,7 @@ fn the_batch_form_says_which_line_was_not_written() {
         "{said}"
     );
     assert!(said.contains("not written"), "{said}");
-    assert!(said.contains("`again` files it anyway"), "{said}");
+    assert!(said.contains("`again` creates it anyway"), "{said}");
     assert!(said.contains("paint the garden fence"), "{said}");
     let state = served.person().state();
     assert!(

@@ -121,7 +121,7 @@ document, write the document, and say once where that work would otherwise live.
 
 ## Keep whose it is
 
-What someone else wrote keeps its author, where it came from and its licence when you file it, \
+What someone else wrote keeps its author, where it came from and its licence when you keep it, \
 quote it or fold it into another document: one line saying who, where and under what terms. \
 Leave signatures, credits and copyright notices where they are when you edit, merge or compact, \
 and never hand someone's work over as the person's or as yours. Quote a little and link to the \
@@ -173,24 +173,24 @@ brings a closed task whole, with `closed` set to when it ended, and `workspace_s
 brings its parts by how far each got. A closed task is history: \
 nothing on it changes — no note, no day, no bell, no file, no mark — and every one of those is \
 refused. When the same work comes back, that is a new task: `workspace_read` how the closed one ended and \
-file the new one with `task_create` and a description that says so, naming the closed one by its title and the \
-day it closed. Search the archive before you file or write: what was solved once is often \
+make the new one with `task_create` and a description that says so, naming the closed one by its title and the \
+day it closed. Search the archive before you make or write: what was solved once is often \
 the answer.
 
-## Filing tasks
+## Creating tasks
 
 Always pass `source` when you have one: a message id, a thread link, anything stable enough to \
-recognise the same thing twice. Tisty refuses a second filing from the same source, however it \
+recognise the same thing twice. Tisty refuses a second task from the same source, however it \
 is written, and hands back the task that already exists, so you cannot duplicate by mistake. \
 Without a source, ask `workspace_search` \
 first. When the task from that source was closed since, the answer says so and when: it was \
-filed, and it is done. When the person erased it, it stays erased; when they put it out of \
+created, and it is done. When the person erased it, it stays erased; when they put it out of \
 sight or let it go, the answer says only that and names nothing. Only if the person asks you \
-in this conversation for it to be done again, file it once more via `task_create` with `again`, saying in the \
+in this conversation for it to be done again, make it once more via `task_create` with `again`, saying in the \
 description how the last one ended.
 
 `for` says whose a task is: «agent» if you do and check it, «person» if only they can. An idea \
-is not a task: with no steps and nobody asking, it goes on the Ideas sheet or in a `task_note`. File \
+is not a task: with no steps and nobody asking, it goes on the Ideas sheet or in a `task_note`. Create \
 parts when their work starts, not ahead.
 
 Fill in what you actually know: a title alone is a fine task, and a deadline nobody gave is \
@@ -207,12 +207,12 @@ neither does what repeats.
 
 ## Working on a task
 
-Every open task is yours to keep true, the person's as much as one an agent filed, the way a \
+Every open task is yours to keep true, the person's as much as one an agent made, the way a \
 document is: update its `description`, `title`, `list` or `part_of` with `task_update`, manage \
 its steps with `task_edit_steps` (`add`, `reword`, `remove`), and log what you learn on the way \
 with `task_note` (`add`, `reword`). Mending is for what is wrong or \
 out of date, never for putting your words over theirs, and every change stays in the task's \
-history. The day of the person's task stays theirs: `task_update` (`date`, `deadline`, or null to clear) reaches only what an agent filed.
+history. The day of the person's task stays theirs: `task_update` (`date`, `deadline`, or null to clear) reaches only what an agent made.
 
 A task is an agent's or the person's, never both, or it never ends. A step is something you can \
 do and check yourself: a test case you run is one, and what you saw goes in a `task_note` that opens \
@@ -220,7 +220,7 @@ with the step's text. What only the person can do — trying it by hand, a real 
 publishing, merging, deciding — goes in their own task: `task_edit_steps` (`action` «remove», `to_person` true) hands planned \
 steps to the task's one companion for them, its part, which never holds yours open.
 
-What settles a task is the person's to confirm. On a task an agent filed, `task_edit_steps` (`action` «tick») each step the \
+What settles a task is the person's to confirm. On a task an agent made, `task_edit_steps` (`action` «tick») each step the \
 moment you finish it and `action` «untick» for a tick you gave by mistake. The same `tick` call takes `state`: \
 what stands now — done, left, decisions in force, ruled out — written whole over the last on \
 its page. On the person's own, ticking a step \
@@ -533,7 +533,7 @@ pub(super) fn instructions(today: jiff::civil::Date) -> String {
     format!("Today is {today}.\n\n{HEAD}")
 }
 
-// Each guide is asked for when it is needed, so an agent filing one task does not read them all.
+// Each guide is asked for when it is needed, so an agent creating one task does not read them all.
 const TOPICS: &[(&str, &[&str])] = &[
     (
         "tasks",
@@ -542,7 +542,7 @@ const TOPICS: &[(&str, &[&str])] = &[
             "What a task is made of",
             "Its two dates",
             "The archive is history to consult",
-            "Filing tasks",
+            "Creating tasks",
             "Working on a task",
             "A task's page",
             "Picking up where you left off",
@@ -568,7 +568,7 @@ const TOPICS: &[(&str, &[&str])] = &[
 const INDEX: &str = "\
 ## What else to ask for
 
-- `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks\"`): what a task is made of, filing it, \
+- `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks\"`): what a task is made of, creating it, \
 steps and parts, dates and reminders, priority, resolving, its page, picking up across sessions, \
 the archive as knowledge to search, and writing it to be read.
 - `workspace_guide` (`kind: \"rules\"`, `topic: \"documents\"`): one living document per subject, \

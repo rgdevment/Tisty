@@ -1,6 +1,6 @@
 ---
 name: tisty-report
-description: 'Use only when the person explicitly asks to write up the report of something already audited, investigated or gone wrong. It leaves a document anyone can read, with each finding and its evidence as it appeared. Not for «report back», a bug to file (tisty-bug), nor a status or periodic report. Examples: "write up the report", "write up the audit findings", «deja el informe», «escribe el informe de la auditoría».'
+description: 'Use only when the person explicitly asks to write up the report of something already audited, investigated or gone wrong. It leaves a document anyone can read, with each finding and its evidence as it appeared. Not for «report back», a bug to log (tisty-bug), nor a status or periodic report. Examples: "write up the report", "write up the audit findings", «deja el informe», «escribe el informe de la auditoría».'
 ---
 
 # Tisty report

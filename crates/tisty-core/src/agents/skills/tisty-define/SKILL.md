@@ -65,7 +65,7 @@ One working task, «Definir X», X the project's bare name: yours, with no steps
    - If an open «Definir X» is not said done → it is an interview cut short: read it and go on from its state.
    - If a definition already exists → no second one is made: `workspace_read` it (`doc`), its open boxes are your first branches, and this is another round (below).
    - If an idea is on the subject → start from it.
-   - If it is a small, clear job → no interview: say so and file one task (`task_create`).
+   - If it is a small, clear job → no interview: say so and create one task (`task_create`).
 2. **Open the draft**, one `task_create`: `title` «Definir X», `for: "agent"`, the project's `list`, `tags` only the tag the project already carries, and a one-line `description`. No document yet. The same message asks question 1.
 3. **Ask** one question, as «The interview» says, and wait.
 4. **Note the answer in the draft**, then go back to step 3; after 5, 10, 15 and 20, the check.
@@ -87,7 +87,7 @@ One working task, «Definir X», X the project's bare name: yours, with no steps
 
 - The document is not made again and does not grow: `doc_edit` (`doc`, `mode: "patch"`, `old`, `content`) rewrites it to what holds now, each answered box replaced by its sentence in its section, within the same length.
 - This round's decisions make another plan, «Construir X · 2», whose description names the first by its title in quotes; a `task_note` (`task`, `action: "add"`, `body`) on the first, while open, names the second. One more `doc_edit` rewrites the document's `with_task:` line to name the second plan, also while the first is open; with no line, it goes in under `design:`.
-- `tisty-task` files each stage under the plan whose steps name it.
+- `tisty-task` creates each stage under the plan whose steps name it.
 
 ## What it leaves
 
@@ -204,7 +204,7 @@ P1 · Qué vamos a hacer: protege de quien se lleva el equipo apagado; de quien 
 Recomendado por el agente: es lo que resuelve una contraseña al abrir.
 ```
 
-After the fifth: «Llevamos 5. ¿Seguimos con qué queda fuera y cómo sabremos que está listo, o paramos aquí y armo el plan? Seguiría: sin ellas el plan no sabe cuándo termina.» «Paremos.» You read the draft, write the document with those two and each branch not asked as boxes, file the plan and answer with both links.
+After the fifth: «Llevamos 5. ¿Seguimos con qué queda fuera y cómo sabremos que está listo, o paramos aquí y armo el plan? Seguiría: sin ellas el plan no sabe cuándo termina.» «Paremos.» You read the draft, write the document with those two and each branch not asked as boxes, create the plan and answer with both links.
 
 ## Named failures
 

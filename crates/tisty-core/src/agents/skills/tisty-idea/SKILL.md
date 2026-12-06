@@ -35,7 +35,7 @@ This is an idea, and this is not:
 | An idea | Not an idea, and why |
 | :-- | :-- |
 | «Ayuda al barrio: arreglemos tu bici» | «Curso de arreglo de bicicletas para mi barrio»: it describes a course, it names nothing |
-| «Pedalear juntos» | «Junta de aficionados a las bicicletas: pedalear juntos»: it files the idea under its kind, and the phrase that brings it back was left after the colon |
+| «Pedalear juntos» | «Junta de aficionados a las bicicletas: pedalear juntos»: it puts the idea under its kind, and the phrase that brings it back was left after the colon |
 | «Despensa a la vista» | «Una app para saber qué hay en la despensa sin abrirla, escaneando códigos»: a summary |
 | «Cobrar sin perseguir: recordatorios por WhatsApp» | «Idea: mejorar los cobros»: a label that would fit any idea |
 
@@ -53,7 +53,7 @@ This is an idea, and this is not:
 3. **Jot it.** One `doc_edit` (`mode: "append"`) on the sheet: one list item per idea, plain (template A). Under 80 characters as a rule, and never past 140, which Tisty refuses.
 4. **Tell the person** the note as you wrote it, so they can change the name, and the Ideas sheet by its link.
    - If something was said around the idea → name in one line what stays out of the sheet, say that it lives only in this chat, and ask once whether to keep it: «Las cifras y lo del papá del Nico no van en la hoja y hoy quedan solo en este chat. ¿Te los guardo en un documento "Idea: …"?» Their no, or no answer, is the end of it.
-   - Say what comes next: «help me define this» defines it (`tisty-define`), «let's build it» files it (`tisty-task`).
+   - Say what comes next: «help me define this» defines it (`tisty-define`), «let's build it» builds it (`tisty-task`).
 5. **Only on their yes, or when they ask to keep the detail too,** give it a document (template B): `workspace_read` the sheet (`doc`) for the date, minute and colour the note got, then `doc_create` «Idea: its name» (`body`, the title its `#` line) in the folder of its subject (ask when none fits, and make it with `doc_organize`, `action: "create_folder"`, once they agree).
 
 ## What it leaves
