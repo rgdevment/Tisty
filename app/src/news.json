@@ -2371,5 +2371,67 @@
         "said": "un hook n'apparaît plus comme enregistré si aucun agent de cet ordinateur ne peut le prendre, déconnecter un assistant laisse sa configuration telle qu'elle était avant Tisty, sans copies à côté, et une page en anglais ne reçoit plus son état sous un titre en espagnol."
       }
     ]
+  },
+  {
+    "version": "1.55.0",
+    "headline": {
+      "es": "Cada documento lleva su fecha bajo el título",
+      "en": "Every document carries its date under the title",
+      "fr": "Chaque document porte sa date sous le titre"
+    },
+    "es": [
+      {
+        "title": "La fecha de un documento, bajo su título",
+        "said": "es el día del que habla el documento, y la eliges en un calendario con cambiar; si no eliges, queda el día en que lo creaste. Al lado ves cuándo se editó por última vez, y todo queda bien separado del texto."
+      },
+      {
+        "title": "La fecha viaja con el documento",
+        "said": "sale al imprimir y en PDF, HTML y Word, y es la misma en todos los idiomas del documento. Si vuelves a importar un HTML o un Word que exportaste, regresa como su fecha y no como una línea más."
+      },
+      {
+        "title": "Tus skills",
+        "said": "en Agentes, Tisty pone entre comillas un valor del encabezado que los asistentes no podían leer, y Reparar el encabezado lo corrige en su lugar en vez de sumar un segundo. El aviso Cambiado en los dos lados te dice quién escribió cada lado."
+      },
+      {
+        "title": "Arreglos",
+        "said": "exportar a PDF ya no deja la app en el tema claro, un archivo .html se importa como página, una carpeta que tu agente crea dentro de otra queda dentro de ella, y los agentes hablan de crear tareas, no de archivarlas."
+      }
+    ],
+    "en": [
+      {
+        "title": "A document's date, under its title",
+        "said": "it is the day the document speaks of, and you pick it from a calendar with change; if you don't, it stays the day you made it. Beside it you see when it was last edited, all set well apart from the text."
+      },
+      {
+        "title": "The date travels with the document",
+        "said": "it shows when you print and in PDF, HTML and Word, and it is the same in every language of the document. Import an HTML or Word file you exported and it comes back as its date, not as one more line."
+      },
+      {
+        "title": "Your skills",
+        "said": "in Agents, Tisty puts quotes around a header value assistants could not read, and Repair header fixes the header in place instead of adding a second one. The Changed on both sides notice tells you who wrote each side."
+      },
+      {
+        "title": "Fixes",
+        "said": "exporting to PDF no longer leaves the app in the light theme, an .html file imports as a page, a folder your agent makes inside another stays inside it, and the agents speak of creating tasks, not filing them."
+      }
+    ],
+    "fr": [
+      {
+        "title": "La date d'un document, sous son titre",
+        "said": "c'est le jour dont parle le document, et tu la choisis dans un calendrier avec modifier ; sinon, c'est le jour où tu l'as créé. À côté, tu vois quand il a été modifié pour la dernière fois, le tout bien séparé du texte."
+      },
+      {
+        "title": "La date voyage avec le document",
+        "said": "elle apparaît à l'impression et en PDF, HTML et Word, et c'est la même dans toutes les langues du document. Si tu réimportes un HTML ou un Word que tu as exporté, elle revient comme sa date et non comme une ligne de plus."
+      },
+      {
+        "title": "Tes skills",
+        "said": "dans Agents, Tisty met entre guillemets une valeur de l'en-tête que les assistants ne pouvaient pas lire, et Réparer l'en-tête le corrige sur place au lieu d'en ajouter un second. L'avis Modifié des deux côtés te dit qui a écrit chaque côté."
+      },
+      {
+        "title": "Corrections",
+        "said": "exporter en PDF ne laisse plus l'app en thème clair, un fichier .html s'importe comme une page, un dossier que ton agent crée dans un autre reste dedans, et les agents parlent de créer des tâches, pas de les archiver."
+      }
+    ]
   }
 ]
