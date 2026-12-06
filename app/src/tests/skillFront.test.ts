@@ -44,8 +44,8 @@ const SOUND_CASES: Record<string, { words: string; name: string; description: st
     name: "pr",
     description: 'About #1 "it"',
   },
-  "trailing comment": {
-    words: "---\nname: pr # the name\ndescription: Opens PRs # why\n---\nBody\n",
+  "trailing comment after a quoted value": {
+    words: "---\nname: 'pr' # the name\ndescription: \"Opens PRs\" # why\n---\nBody\n",
     name: "pr",
     description: "Opens PRs",
   },
@@ -185,6 +185,8 @@ describe("splitting a skill's own header from its words", () => {
       "name: pr\ndescription: 'never closed",
       "name: pr\nthis is not a key line\ndescription: Opens PRs",
       "name: pr\ndescription: @here",
+      "name: pr\ndescription: Opens PRs # and more",
+      "name: pr\ndescription: , Opens PRs",
     ];
     for (const inner of cases) {
       const words = `---\n${inner}\n---\nBody\n`;
@@ -193,6 +195,12 @@ describe("splitting a skill's own header from its words", () => {
       expect(split.head, inner).toBe("");
       expect(split.body, inner).toBe(words);
     }
+  });
+
+  it("reads a # inside a word as part of the value", () => {
+    const split = skillSplit("---\nname: pr\ndescription: C# and F#\n---\nBody\n");
+    expect(split.trouble).toBeNull();
+    expect(split.header.description).toBe("C# and F#");
   });
 
   it("offers what it can guess from an unread header", () => {
@@ -310,7 +318,7 @@ describe("changing a skill's name and description", () => {
     expect(skillSplit(made).trouble).toBeNull();
   });
 
-  it("repairs an unread header by putting a new one before it and keeping every old line", () => {
+  it("repairs an unread header where it stands and keeps every other line", () => {
     for (const inner of [
       "name: pr\ndescription: a: b",
       "name: pr\nname: other\ndescription: Opens PRs",
@@ -319,10 +327,12 @@ describe("changing a skill's name and description", () => {
     ]) {
       const words = `---\n${inner}\n---\nBody\n`;
       const made = withSkillHeader(words, { name: "pr", description: "Opens PRs" });
-      expect(made, inner).toBe(`---\nname: pr\ndescription: Opens PRs\n---\n${words}`);
-      expect(skillSplit(made).trouble, inner).toBeNull();
-      expect(skillSplit(made).body, inner).toBe(words);
-      expect(parsed(made).description).toBe("Opens PRs");
+      expect(
+        made.split("\n").filter((one) => one === "---"),
+        inner,
+      ).toHaveLength(2);
+      expect(made.endsWith("\n---\nBody\n"), inner).toBe(true);
+      expect(made, inner).toContain("description: Opens PRs");
     }
   });
 
@@ -391,5 +401,50 @@ describe("a blank value", () => {
     const split = skillSplit('---\nname: pr\ndescription: "  "\n---\nDo it.\n');
     expect(split.trouble).toBe("lacks");
     expect(split.head).toBe("");
+  });
+});
+
+describe("mending an unread header where it stands", () => {
+  const fences = (words: string) => words.split(/\r?\n/).filter((one) => one === "---").length;
+
+  it("quotes a broken description in place and puts no second block on top", () => {
+    const body =
+      "---\nname: app-test\ndescription: away from the desktop: a clean VM (`tvm`)\n---\nBody\n";
+    const made = withSkillHeader(body, skillSplit(body).header);
+    expect(fences(made)).toBe(2);
+    expect(made.endsWith("\n---\nBody\n")).toBe(true);
+    expect(made).toContain("description: 'away from the desktop: a clean VM (`tvm`)'");
+    const split = skillSplit(made);
+    expect(split.trouble).toBeNull();
+    expect(split.header.name).toBe("app-test");
+    expect(split.body).toBe("Body\n");
+  });
+
+  it("keeps a line it cannot read and puts nothing on top", () => {
+    const body = "---\nname: pr\nallowed tools Bash\ndescription: opens: a PR\n---\nBody\n";
+    const made = withSkillHeader(body, skillSplit(body).header);
+    expect(made).toBe("---\nname: pr\nallowed tools Bash\ndescription: 'opens: a PR'\n---\nBody\n");
+  });
+
+  it("keeps CRLF endings", () => {
+    const body = "---\r\nname: pr\r\ndescription: opens: a PR\r\n---\r\nBody\r\n";
+    const made = withSkillHeader(body, skillSplit(body).header);
+    expect(made).toBe("---\r\nname: pr\r\ndescription: 'opens: a PR'\r\n---\r\nBody\r\n");
+  });
+});
+
+describe("repairing a header that says a key twice", () => {
+  it("keeps one of each and leaves the rest of the block", () => {
+    const words =
+      "---\nname: a\ndescription: x: y\nallowed-tools: Bash\ndescription: z\n---\nBody\n";
+    const made = withSkillHeader(words, { name: "a", description: "x: y" });
+    expect(made).toBe("---\nname: a\ndescription: 'x: y'\nallowed-tools: Bash\n---\nBody\n");
+    expect(skillSplit(made).trouble).toBeNull();
+  });
+
+  it("takes a block scalar whole even across a blank line", () => {
+    const words = "---\n\tbad: 1\nname: a\ndescription: |\n  one\n\n  two\n---\nBody\n";
+    const made = withSkillHeader(words, { name: "a", description: "one two" });
+    expect(made).toBe("---\n\tbad: 1\nname: a\ndescription: one two\n---\nBody\n");
   });
 });
