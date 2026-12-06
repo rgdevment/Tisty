@@ -14,7 +14,7 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "again": {
-        "description": "Allow re-filing from a closed/dropped `source` only when user asks to redo",
+        "description": "Allow a new task from a closed/dropped `source` only when user asks to redo",
         "type": "boolean"
       },
       "date": {

@@ -156,7 +156,7 @@ fn task_tools() -> Vec<Value> {
                     "tags": { "type": "array", "items": { "type": "string" }, "description": "Plain subject words (<=32; reuse existing tags)" },
                     "steps": { "type": "array", "items": { "type": "string" }, "description": "Checklist items (<=200 items, <=100 chars each)" },
                     "source": { "type": "string", "description": "Origin ID/URL for deduplication; idea name removes it from Ideas" },
-                    "again": { "type": "boolean", "description": "Allow re-filing from a closed/dropped `source` only when user asks to redo" }
+                    "again": { "type": "boolean", "description": "Allow a new task from a closed/dropped `source` only when user asks to redo" }
                 }
             }))
         }),
