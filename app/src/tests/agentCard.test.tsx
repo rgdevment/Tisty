@@ -1376,7 +1376,7 @@ describe("a skill's header on its card", () => {
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save header" }));
     expect(onRewrite).toHaveBeenCalledWith(
-      `${SKILL}---\nname: pr\ndescription: 'a: b'\n---\n---\nname: pr\ndescription: a: b\n---\nDo it.\n`,
+      `${SKILL}---\nname: pr\ndescription: 'a: b'\n---\nDo it.\n`,
     );
   });
 
