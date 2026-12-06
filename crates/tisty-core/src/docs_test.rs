@@ -3249,6 +3249,64 @@ fn only_what_the_editor_can_open_is_taken_in() {
     }
 }
 
+#[test]
+fn a_web_page_is_taken_in_by_its_own_reader_and_only_by_it() {
+    let room = tempfile::tempdir().unwrap();
+    for named in ["pagina.html", "pagina.HTM", "pagina.htm"] {
+        let at = room.path().join(named);
+        std::fs::write(&at, "<h1>Hola</h1>").unwrap();
+        assert_eq!(
+            read_web_page_outside(&at).unwrap(),
+            "<h1>Hola</h1>",
+            "{named}"
+        );
+        assert!(
+            matches!(read_outside(&at), Err(Error::OutsideTheStore(_))),
+            "{named} became an importable document"
+        );
+    }
+
+    for named in ["notas.md", "programa.exe"] {
+        let at = room.path().join(named);
+        std::fs::write(&at, "# Hola").unwrap();
+        assert!(
+            matches!(read_web_page_outside(&at), Err(Error::OutsideTheStore(_))),
+            "{named} was read as a web page"
+        );
+    }
+}
+
+#[test]
+fn a_folder_named_like_a_web_page_is_refused_not_read() {
+    let room = tempfile::tempdir().unwrap();
+    let dir = room.path().join("sitio.html");
+    std::fs::create_dir(&dir).unwrap();
+
+    assert!(read_web_page_outside(&dir).is_err());
+}
+
+#[test]
+fn a_web_page_weighs_up_to_what_a_word_file_may_and_not_past_it() {
+    let room = tempfile::tempdir().unwrap();
+    let edge = room.path().join("edge.html");
+    std::fs::write(&edge, "z".repeat(crate::arriving::WORD_AT_MOST as usize)).unwrap();
+    let big = room.path().join("big.html");
+    std::fs::write(
+        &big,
+        "z".repeat(crate::arriving::WORD_AT_MOST as usize + 8192),
+    )
+    .unwrap();
+
+    assert_eq!(
+        read_web_page_outside(&edge).unwrap().len(),
+        crate::arriving::WORD_AT_MOST as usize
+    );
+    assert!(matches!(
+        read_web_page_outside(&big),
+        Err(Error::DocumentTooBig { .. })
+    ));
+}
+
 #[cfg(unix)]
 #[test]
 fn a_file_with_no_extension_is_judged_by_what_it_holds() {

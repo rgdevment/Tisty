@@ -423,16 +423,29 @@ pub fn importable(at: &Path) -> bool {
     }
 }
 
+pub const WEB_PAGES: [&str; 2] = ["html", "htm"];
+
+fn a_web_page(at: &Path) -> bool {
+    at.extension()
+        .and_then(|one| one.to_str())
+        .is_some_and(|one| WEB_PAGES.contains(&one.to_lowercase().as_str()))
+}
+
 pub fn read_outside(at: &Path) -> Result<String> {
-    outside_within(at, BODY_AT_MOST)
+    outside_within(at, BODY_AT_MOST, importable)
+}
+
+/// A web page brought in to become a document: its styles and pictures weigh more than the words it leaves.
+pub fn read_web_page_outside(at: &Path) -> Result<String> {
+    outside_within(at, crate::arriving::WORD_AT_MOST, a_web_page)
 }
 
 pub fn read_to_show(at: &Path) -> Result<String> {
-    outside_within(at, READ_AT_MOST)
+    outside_within(at, READ_AT_MOST, importable)
 }
 
-fn outside_within(at: &Path, ceiling: u64) -> Result<String> {
-    if !importable(at) {
+fn outside_within(at: &Path, ceiling: u64, takes: fn(&Path) -> bool) -> Result<String> {
+    if !takes(at) {
         return Err(Error::OutsideTheStore(at.display().to_string()));
     }
     let file = std::fs::File::open(at)?;

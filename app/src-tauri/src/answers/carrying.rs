@@ -260,7 +260,7 @@ pub(crate) fn read_any(from: &std::path::Path) -> Answer<(String, Option<Room>)>
         .map(|one| one.to_string_lossy().to_ascii_lowercase())
         .unwrap_or_default();
     match kind.as_str() {
-        "html" | "htm" => Ok((tisty_core::arriving::from_html(&read_outside(from)?), None)),
+        "html" | "htm" => Ok((tisty_core::arriving::from_html(&read_web_page(from)?), None)),
         "docx" => {
             let cannot = || Refusal::about("cannotRead", from.display().to_string());
             let weighs = std::fs::metadata(from).map_err(|_| cannot())?.len();
@@ -315,7 +315,15 @@ pub fn doc_from_text(text: String) -> Answer<Option<String>> {
 }
 
 pub(crate) fn read_outside(from: &std::path::Path) -> Answer<String> {
-    tisty_core::docs::read_outside(from).map_err(|e| match e {
+    outside_refused(from, tisty_core::docs::read_outside(from))
+}
+
+fn read_web_page(from: &std::path::Path) -> Answer<String> {
+    outside_refused(from, tisty_core::docs::read_web_page_outside(from))
+}
+
+fn outside_refused(from: &std::path::Path, read: tisty_core::Result<String>) -> Answer<String> {
+    read.map_err(|e| match e {
         tisty_core::Error::DocumentTooBig { limit, .. } => {
             Refusal::about("documentTooBig", weighed(limit))
         }

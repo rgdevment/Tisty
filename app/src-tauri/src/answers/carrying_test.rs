@@ -1,4 +1,4 @@
-use super::{outside_tisty, shown_as, tistys_own};
+use super::{outside_tisty, read_any, shown_as, tistys_own};
 use tisty_carrier::folio_limits::FolioMaker;
 
 #[test]
@@ -56,4 +56,35 @@ fn a_parcel_signed_with_a_name_like_the_makers_from_another_root_names_nobody() 
         shown_as(Some("rgdevment".into()), &other, None).as_deref(),
         Some("rgdevment")
     );
+}
+
+#[test]
+fn a_page_tisty_exported_comes_back_with_its_title_body_and_day() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("plan.html");
+    std::fs::write(
+        &page,
+        "<html><head><style>body { color: red }</style></head><body>         <h1>Plan de marzo</h1>         <p class=\"dateline\" data-day=\"2026-09-04\">4 de septiembre de 2026</p>         <p>El cuerpo del plan.</p></body></html>",
+    )
+    .unwrap();
+
+    let (said, room) = read_any(&page).unwrap();
+
+    assert!(room.is_none());
+    assert!(said.contains("Plan de marzo"), "{said}");
+    assert!(said.contains("El cuerpo del plan."), "{said}");
+    assert!(said.contains("date: 2026-09-04"), "{said}");
+    assert!(!said.contains("4 de septiembre de 2026"), "{said}");
+}
+
+#[test]
+fn a_page_with_the_shorter_extension_is_read_too_and_markdown_still_is() {
+    let tmp = tempfile::tempdir().unwrap();
+    let page = tmp.path().join("nota.HTM");
+    std::fs::write(&page, "<h1>Nota</h1><p>Texto</p>").unwrap();
+    let plain = tmp.path().join("nota.md");
+    std::fs::write(&plain, "# Nota").unwrap();
+
+    assert!(read_any(&page).unwrap().0.contains("Texto"));
+    assert_eq!(read_any(&plain).unwrap().0, "# Nota");
 }
