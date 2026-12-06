@@ -105,3 +105,13 @@ fn nothing_a_document_holds_ever_runs_in_a_window() {
         "the window may frame a page again"
     );
 }
+
+#[test]
+fn a_new_window_is_born_with_the_theme_the_config_saved() {
+    use crate::answers::settings::window_theme;
+    use tisty_core::config::Theme;
+
+    assert_eq!(window_theme(Some(Theme::Dark)), Some(tauri::Theme::Dark));
+    assert_eq!(window_theme(Some(Theme::Light)), Some(tauri::Theme::Light));
+    assert_eq!(window_theme(None), None);
+}

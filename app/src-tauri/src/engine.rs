@@ -22,7 +22,17 @@ pub fn window<'a, M: tauri::Manager<tauri::Wry>>(
     label: impl Into<String>,
     page: tauri::WebviewUrl,
 ) -> tauri::WebviewWindowBuilder<'a, tauri::Wry, M> {
-    tauri::WebviewWindowBuilder::new(manager, label, page).additional_browser_args(&args())
+    tauri::WebviewWindowBuilder::new(manager, label, page)
+        .additional_browser_args(&args())
+        .theme(chosen(manager))
+}
+
+// Every window's engine shares one colour scheme, and a window born without a theme sets it to the computer's:
+// the windows already open would turn to it until the app restarts, so a new one takes the theme they show.
+fn chosen<M: tauri::Manager<tauri::Wry>>(manager: &M) -> Option<tauri::Theme> {
+    let session = manager.try_state::<std::sync::Mutex<crate::Session>>()?;
+    let theme = crate::held(&session).config.theme;
+    crate::answers::settings::window_theme(theme)
 }
 
 #[cfg(test)]
