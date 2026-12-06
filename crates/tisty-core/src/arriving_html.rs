@@ -2,6 +2,7 @@ use htmd::element_handler::{HandlerResult, Handlers};
 use htmd::node::Node;
 use htmd::options::{BulletListMarker, HrStyle, Options};
 use htmd::{Element, HtmlToMarkdown};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use super::pasted::{Arrived, kids};
 
@@ -75,6 +76,9 @@ fn converted(html: &str, pasted: bool) -> String {
     }
     let html = broken(html);
     let html = super::lists::listed(&html);
+    // A file Tisty made says its day under the title; it comes back as the day the document speaks of.
+    let day: Arc<Mutex<Option<String>>> = Arc::default();
+    let found = Arc::clone(&day);
     let converter = HtmlToMarkdown::builder()
         .options(Options {
             bullet_list_marker: BulletListMarker::Dash,
@@ -100,6 +104,25 @@ fn converted(html: &str, pasted: bool) -> String {
         .add_handler(vec!["summary"], |_: &dyn Handlers, _: &Element| {
             Some(HandlerResult::from(""))
         })
+        .add_handler(
+            vec!["p"],
+            move |handlers: &dyn Handlers, element: &Element| {
+                // The lock is let go before the paragraph's words are walked, which may hold a paragraph of their own.
+                let took = !pasted && {
+                    let mut taken = found.lock().unwrap_or_else(PoisonError::into_inner);
+                    let day = taken.is_none().then(|| dateline_of(element.node)).flatten();
+                    let took = day.is_some();
+                    if took {
+                        *taken = day;
+                    }
+                    took
+                };
+                match took {
+                    true => None,
+                    false => handlers.fallback(element),
+                }
+            },
+        )
         .build();
     let Ok(tree) = converter.html_to_tree(&html) else {
         return String::new();
@@ -110,12 +133,52 @@ fn converted(html: &str, pasted: bool) -> String {
     }
     // A file says what it is by its tags; only a clipboard needs reading for what was meant.
     if !pasted {
-        return evened(&converter.convert(&tree).unwrap_or_default());
+        let said = evened(&converter.convert(&tree).unwrap_or_default());
+        let day = day.lock().unwrap_or_else(PoisonError::into_inner).take();
+        return match day {
+            Some(day) if !dated(&said) => tisty_markdown::front::with_field(&said, "date", &day),
+            _ => said,
+        };
     }
     match super::pasted::arrived(&tree.root()) {
         Arrived::Laid(said) | Arrived::Written(said) => said,
         Arrived::Formatted => evened(&converter.convert(&tree).unwrap_or_default()),
     }
+}
+
+// Only the line a Tisty export writes: `p.dateline` with a calendar day, right under the page's title.
+fn dateline_of(node: &Node) -> Option<String> {
+    let marked = node
+        .attr("class")
+        .is_some_and(|one| one.split_ascii_whitespace().any(|name| name == "dateline"));
+    if !marked {
+        return None;
+    }
+    // The sheet's TITLED: the page's first block, a heading up to the third or a paragraph, or one classed as its title.
+    let title = elements_before(node).next()?;
+    let first = elements_before(&title).next().is_none()
+        && matches!(title.tag_name(), Some("h1" | "h2" | "h3" | "p"));
+    let classed = |one: &Node| {
+        one.attr("class")
+            .is_some_and(|said| said.split_ascii_whitespace().any(|name| name == "title"))
+    };
+    if !first && !classed(&title) {
+        return None;
+    }
+    let day = node.attr("data-day")?;
+    crate::leaving_word::calendar_day(&day).map(|day| day.to_string())
+}
+
+fn elements_before<'a>(node: &Node<'a>) -> impl Iterator<Item = Node<'a>> {
+    std::iter::successors(node.prev_sibling(), Node::prev_sibling)
+        .filter(|one| one.tag_name().is_some())
+}
+
+// A date the file already gives in its properties is the one that stands.
+fn dated(said: &str) -> bool {
+    tisty_markdown::front::fields(said)
+        .iter()
+        .any(|one| one.key.eq_ignore_ascii_case("date"))
 }
 
 // A gap held with no-break spaces arrives as plain ones, a line of them alone as a blank line; at a line's start they stay, or four would make code.

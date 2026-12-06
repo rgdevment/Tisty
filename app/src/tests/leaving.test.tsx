@@ -1,12 +1,15 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { Dateline } from "../ui/webPage";
+
+const DAY: Dateline = { said: "6 de diciembre de 2026", day: "2026-12-06" };
 
 const sent = vi.hoisted(() => ({
   kept: [] as { at: string; bytes: number }[],
-  word: [] as { bodies: string[]; at: string; dateline: string | undefined }[],
+  word: [] as { bodies: string[]; at: string; dateline: Dateline | undefined }[],
   where: "D:/salida/Plan" as string | null,
   pages: [] as string[][],
-  datelines: [] as (string | undefined)[],
+  datelines: [] as (Dateline | undefined)[],
   facts: null as null | Record<string, string | number>,
   pdf: [] as { html: string; paper: string }[],
 }));
@@ -24,7 +27,7 @@ vi.mock("../core", async (original) => ({
     sent.kept.push({ at, bytes: bytes.length });
     return Promise.resolve();
   },
-  docWord: (bodies: string[], at: string, dateline?: string) => {
+  docWord: (bodies: string[], at: string, dateline?: Dateline) => {
     sent.word.push({ bodies, at, dateline });
     return Promise.resolve();
   },
@@ -41,7 +44,7 @@ vi.mock("../ui/webPage", () => ({
     _title?: string,
     _sheet?: unknown,
     _design?: unknown,
-    dateline?: string,
+    dateline?: Dateline,
   ) => {
     sent.pages.push(bodies);
     sent.datelines.push(dateline);
@@ -52,7 +55,7 @@ vi.mock("../ui/webPage", () => ({
 import { factsCard, pdfOf } from "../ui/printing";
 import { useLeaving } from "../ui/useLeaving";
 
-const leave = (book: () => Promise<string[] | null>, onError = vi.fn(), dateline?: string) =>
+const leave = (book: () => Promise<string[] | null>, onError = vi.fn(), dateline?: Dateline) =>
   renderHook(() => useLeaving({ book, called: "Plan", onError, dateline }));
 
 describe("a document leaving as a web page or a Word file", () => {
@@ -78,14 +81,14 @@ describe("a document leaving as a web page or a Word file", () => {
   });
 
   it("passes the day under the title to the web page and to Word, and none when not given", async () => {
-    leave(() => Promise.resolve(["# Plan"]), vi.fn(), "6 de diciembre de 2026");
+    leave(() => Promise.resolve(["# Plan"]), vi.fn(), DAY);
     window.dispatchEvent(new CustomEvent("tisty:to-html"));
     await waitFor(() => expect(sent.datelines.length).toBeGreaterThan(0));
-    expect(sent.datelines[sent.datelines.length - 1]).toBe("6 de diciembre de 2026");
+    expect(sent.datelines[sent.datelines.length - 1]).toEqual(DAY);
 
     window.dispatchEvent(new CustomEvent("tisty:to-word"));
     await waitFor(() => expect(sent.word.some((one) => one.dateline)).toBe(true));
-    expect(sent.word[sent.word.length - 1].dateline).toBe("6 de diciembre de 2026");
+    expect(sent.word[sent.word.length - 1].dateline).toEqual(DAY);
   });
 
   it("passes no day when none is given", async () => {

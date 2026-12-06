@@ -263,7 +263,7 @@ pub fn doc_word(
     session: tauri::State<'_, Mutex<Session>>,
     bodies: Vec<String>,
     at: String,
-    dateline: Option<String>,
+    dateline: Option<tisty_core::leaving_word::Dateline>,
 ) -> Answer<()> {
     let (data, beside) = {
         let session = held(&session);
@@ -280,7 +280,7 @@ pub fn doc_word(
         .ok()?;
         Some(bytes)
     };
-    let made = tisty_core::leaving_word::to_word(&bodies, dateline.as_deref(), &mut picture)
+    let made = tisty_core::leaving_word::to_word(&bodies, dateline.as_ref(), &mut picture)
         .map_err(|e| {
             blamed(
                 channel::WINDOW,

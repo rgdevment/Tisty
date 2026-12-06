@@ -72,7 +72,7 @@ import AgentCard, { AgentButtons, AgentTrail } from "./AgentCard";
 import { changedIn, MARK_FADES } from "./anchoring";
 import Beside, { trailed } from "./Beside";
 import Contents from "./Contents";
-import { type Dated, dayIn, longDay, shownDay } from "./Dateline";
+import { civilDay, type Dated, dayIn, longDay, shownDay } from "./Dateline";
 import { diaryLoaded, type LoadedDiary } from "./diaryLoaded";
 import KeptAside from "./KeptAside";
 import { PageMore, type Viewing } from "./liveSheet";
@@ -753,7 +753,7 @@ export default function Docs({
         };
   // What leaves as PDF, web page or Word says that day as the screen does, without when it was last written.
   const dayShown = dated ? shownDay(dated) : null;
-  const dateline = dayShown ? longDay(dayShown) : undefined;
+  const dateline = dayShown ? { said: longDay(dayShown), day: civilDay(dayShown) } : undefined;
   const ribboned = sheets || agentShown;
   const placed = above ? (
     <Ribbon

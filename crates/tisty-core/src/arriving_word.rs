@@ -3,6 +3,8 @@ use std::io::Read;
 
 use roxmltree::{Document, Node};
 
+use crate::leaving_word::{DAY_MARK, calendar_day};
+
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const A: &str = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -219,6 +221,20 @@ fn unwrapped<'a>(node: Node<'a, 'a>) -> Vec<Node<'a, 'a>> {
     out
 }
 
+// Word may tuck the bookmark inside a tracked change or a tag when it saves the file again.
+fn marked_day(block: Node) -> Option<String> {
+    block
+        .descendants()
+        .filter(|one| one.has_tag_name((W, "bookmarkStart")))
+        .filter_map(|one| one.attribute((W, "name"))?.strip_prefix(DAY_MARK))
+        .find_map(|digits| {
+            let (year, rest) = digits.split_at_checked(4)?;
+            let (month, day) = rest.split_at_checked(2)?;
+            calendar_day(&format!("{year}-{month}-{day}"))
+        })
+        .map(|day| day.to_string())
+}
+
 fn heading(style: &str) -> Option<String> {
     match style {
         "title" => Some("h1".into()),
@@ -388,6 +404,10 @@ impl Reading {
         let said = self.runs(block, tag.is_some());
         if said.trim().is_empty() {
             return String::new();
+        }
+        // The line Tisty writes under a title keeps its day in a bookmark, and leaves as the web page says it.
+        if let Some(day) = (style == "dateline").then(|| marked_day(block)).flatten() {
+            return format!(r#"<p class="dateline" data-day="{day}">{said}</p>"#);
         }
         if matches!(style.as_str(), "quote" | "intense quote") {
             return format!("<blockquote><p>{said}</p></blockquote>");
