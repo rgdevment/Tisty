@@ -173,7 +173,7 @@ describe("a save the core calls late", () => {
     await waitFor(() => expect(store.disk[A]).toBe(MINE));
     const order = store.calls
       .map((one) => one.cmd)
-      .filter((cmd) => cmd.startsWith("doc_") && cmd !== "doc_read");
+      .filter((cmd) => cmd.startsWith("doc_") && cmd !== "doc_read" && cmd !== "doc_facts");
     expect(order).toEqual(["doc_opened", "doc_write", "doc_opened", "doc_write"]);
     expect(called("doc_opened")[1].args.turn).toBeDefined();
     expect(called("doc_write")[1].args.body).toBe(MINE);
