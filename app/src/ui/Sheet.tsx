@@ -50,6 +50,7 @@ import { inEditor, reanchored, spanOf, touches } from "./anchoring";
 import { cardedAt, movedCard, putCard } from "./carded";
 import { LANGUAGES, languageAt, spokenIn } from "./codeLanguages";
 import { copiedWords } from "./copying";
+import Dateline, { type Dated } from "./Dateline";
 import { exportChoices, fileName } from "./drawing/exporting";
 import { type Anchor, nthAt } from "./dressing";
 import { embedGone } from "./embeds";
@@ -156,6 +157,7 @@ type Props = {
   readonly wholeAsked?: number;
   // Each new count chooses every word: the block being written, or the page as read.
   readonly allAsked?: number;
+  readonly dated?: Dated;
 };
 
 // A block named by its first byte in the new words, and where on the window's screen it should stand.
@@ -203,7 +205,7 @@ const NAMED_WAIT = 3000;
 const NAMED_STEP = 100;
 
 export default function Sheet(props: Readonly<Props>) {
-  const { file, value, label, reading = false, above, below } = props;
+  const { file, value, label, reading = false, above, below, dated } = props;
   const fixed = Boolean(props.inline && props.shaping);
   const room = useRef<HTMLDivElement>(null);
   const said = useRef(props);
@@ -1390,6 +1392,7 @@ export default function Sheet(props: Readonly<Props>) {
         {lively && ready && !props.sheet && props.more && (
           <TitleRow frame={framed}>{props.more}</TitleRow>
         )}
+        {ready && dated && <Dateline key={file} frame={framed} turned={turned} dated={dated} />}
         <Page
           bar={BAR}
           sheet={props.sheet}

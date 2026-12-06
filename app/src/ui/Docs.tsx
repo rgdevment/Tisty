@@ -19,12 +19,14 @@ import type { Citing } from "../citing";
 import { docBackToLibrary, docWithTaskAgreed } from "../closing";
 import { asPlain } from "../copying";
 import {
+  type DocFacts,
   docAway,
   docBack,
   docBackable,
   docCompactedLast,
   docDrawn,
   docExport,
+  docFacts,
   docKeepCompacted,
   docLock,
   docOpened,
@@ -70,6 +72,7 @@ import AgentCard, { AgentButtons, AgentTrail } from "./AgentCard";
 import { changedIn, MARK_FADES } from "./anchoring";
 import Beside, { trailed } from "./Beside";
 import Contents from "./Contents";
+import { dayIn } from "./Dateline";
 import { diaryLoaded, type LoadedDiary } from "./diaryLoaded";
 import KeptAside from "./KeptAside";
 import { PageMore, type Viewing } from "./liveSheet";
@@ -511,6 +514,20 @@ export default function Docs({
   const shelved = Boolean(own?.away);
   const bolted = Boolean(own?.locked) || shelved;
   const agent = useAgentDoc(open?.file ?? null, body);
+  const [facts, setFacts] = useState<(DocFacts & { file: string }) | null>(null);
+  const factsOf = open?.file;
+  useEffect(() => {
+    if (!factsOf) return;
+    let gone = false;
+    docFacts(factsOf)
+      .then((now) => {
+        if (!gone) setFacts({ ...now, file: factsOf });
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [factsOf, saved]);
   // An agent's file is kept byte for byte, so the paper it is shown on stays on this computer.
   const laidHere = bolted || agent.held || agent.doc !== null;
   // An agent's file has its own card and no column: what the column told is on the card.
@@ -1038,6 +1055,18 @@ export default function Docs({
                   onTag={onTag}
                   onDesign={dressIn}
                   agent={agentShown}
+                  dated={
+                    sheets || viewing.markdown || agentShown
+                      ? undefined
+                      : {
+                          day: dayIn(body),
+                          made: facts?.file === open.file ? facts.made : null,
+                          wrote: facts?.file === open.file ? facts.wrote : null,
+                          onDay: laidHere
+                            ? undefined
+                            : (day) => reshape((now) => withField(now, "date", day)),
+                        }
+                  }
                   above={
                     agentCard ? (
                       <>
