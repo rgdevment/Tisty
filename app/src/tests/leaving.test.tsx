@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 
 const sent = vi.hoisted(() => ({
   kept: [] as { at: string; bytes: number }[],
-  word: [] as { bodies: string[]; at: string }[],
+  word: [] as { bodies: string[]; at: string; dateline: string | undefined }[],
   where: "D:/salida/Plan" as string | null,
   pages: [] as string[][],
+  datelines: [] as (string | undefined)[],
   facts: null as null | Record<string, string | number>,
   pdf: [] as { html: string; paper: string }[],
 }));
@@ -23,8 +24,8 @@ vi.mock("../core", async (original) => ({
     sent.kept.push({ at, bytes: bytes.length });
     return Promise.resolve();
   },
-  docWord: (bodies: string[], at: string) => {
-    sent.word.push({ bodies, at });
+  docWord: (bodies: string[], at: string, dateline?: string) => {
+    sent.word.push({ bodies, at, dateline });
     return Promise.resolve();
   },
   docFacts: () => (sent.facts ? Promise.resolve(sent.facts) : Promise.reject(new Error("gone"))),
@@ -35,8 +36,15 @@ vi.mock("../core", async (original) => ({
 }));
 
 vi.mock("../ui/webPage", () => ({
-  webPage: (bodies: string[]) => {
+  webPage: (
+    bodies: string[],
+    _title?: string,
+    _sheet?: unknown,
+    _design?: unknown,
+    dateline?: string,
+  ) => {
     sent.pages.push(bodies);
+    sent.datelines.push(dateline);
     return Promise.resolve(`<html>${bodies.join("|")}</html>`);
   },
 }));
@@ -44,8 +52,8 @@ vi.mock("../ui/webPage", () => ({
 import { factsCard, pdfOf } from "../ui/printing";
 import { useLeaving } from "../ui/useLeaving";
 
-const leave = (book: () => Promise<string[] | null>, onError = vi.fn()) =>
-  renderHook(() => useLeaving({ book, called: "Plan", onError }));
+const leave = (book: () => Promise<string[] | null>, onError = vi.fn(), dateline?: string) =>
+  renderHook(() => useLeaving({ book, called: "Plan", onError, dateline }));
 
 describe("a document leaving as a web page or a Word file", () => {
   it("writes the web page where the person chose", async () => {
@@ -62,7 +70,30 @@ describe("a document leaving as a web page or a Word file", () => {
     window.dispatchEvent(new CustomEvent("tisty:to-word"));
 
     await waitFor(() => expect(sent.word).toHaveLength(1));
-    expect(sent.word[0]).toEqual({ bodies: ["# Plan"], at: "D:/salida/Plan.docx" });
+    expect(sent.word[0]).toEqual({
+      bodies: ["# Plan"],
+      at: "D:/salida/Plan.docx",
+      dateline: undefined,
+    });
+  });
+
+  it("passes the day under the title to the web page and to Word, and none when not given", async () => {
+    leave(() => Promise.resolve(["# Plan"]), vi.fn(), "6 de diciembre de 2026");
+    window.dispatchEvent(new CustomEvent("tisty:to-html"));
+    await waitFor(() => expect(sent.datelines.length).toBeGreaterThan(0));
+    expect(sent.datelines[sent.datelines.length - 1]).toBe("6 de diciembre de 2026");
+
+    window.dispatchEvent(new CustomEvent("tisty:to-word"));
+    await waitFor(() => expect(sent.word.some((one) => one.dateline)).toBe(true));
+    expect(sent.word[sent.word.length - 1].dateline).toBe("6 de diciembre de 2026");
+  });
+
+  it("passes no day when none is given", async () => {
+    const pages = sent.datelines.length;
+    leave(() => Promise.resolve(["# Plan"]));
+    window.dispatchEvent(new CustomEvent("tisty:to-html"));
+    await waitFor(() => expect(sent.datelines.length).toBe(pages + 1));
+    expect(sent.datelines[pages]).toBeUndefined();
   });
 
   it("writes nothing when the person closes the dialog or nothing is open", async () => {

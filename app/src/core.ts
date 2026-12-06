@@ -1392,8 +1392,8 @@ export interface Heard {
 
 export const sealingHeard = (): Promise<Heard[]> => invoke("sealing_heard");
 export const sealingPhrase = (said: string): Promise<void> => invoke("sealing_phrase", { said });
-export const docWord = (bodies: string[], at: string): Promise<void> =>
-  invoke("doc_word", { bodies, at });
+export const docWord = (bodies: string[], at: string, dateline?: string): Promise<void> =>
+  invoke("doc_word", { bodies, at, dateline: dateline ?? null });
 
 export const parted = (): Promise<void> => invoke("parted");
 export const partingWaits = (shown: boolean): Promise<void> => invoke("parting_waits", { shown });

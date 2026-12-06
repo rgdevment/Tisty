@@ -127,10 +127,17 @@ const asSeen = (drawn: string, { turns = [], opened = [], wide = [] }: PaperShee
 const CALENDAR =
   '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM16 3v4M8 3v4M4 11h16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+// The pages of a book follow one another after a rule, and only the first one's title is the book's.
+const firstPage = (block: Element): boolean => {
+  for (let before = block.previousElementSibling; before; before = before.previousElementSibling)
+    if (before.tagName === "HR") return false;
+  return true;
+};
+
 // The day it speaks of follows the title, and the line that closes the title runs under both, as on screen.
 export const datedOn = (page: Document, said: string | undefined) => {
   const title = said ? page.querySelector<HTMLElement>(TITLED) : null;
-  if (!title || !said) return;
+  if (!title || !said || !firstPage(title)) return;
   const line = page.createElement("p");
   line.className = "dateline";
   line.innerHTML = CALENDAR;
@@ -141,13 +148,11 @@ export const datedOn = (page: Document, said: string | undefined) => {
   title.after(line);
 };
 
-const papered = (page: Document, { leaf, landscape, stamp, dateline }: PaperSheet) => {
+const papered = (page: Document, { leaf, landscape, stamp }: PaperSheet) => {
   page.head.insertAdjacentHTML(
     "beforeend",
     `<style>@page{size:${sizeOf(leaf, landscape)};${PRINTED}}html:not(.tall),html:not(.tall) body{background:#fff;padding:0}html:not(.tall) .page{max-width:none;margin:0;padding:0;border-radius:0;box-shadow:none;background:none}.page>*{content-visibility:visible}.page>hr{break-after:page;height:0;margin:0;background:none}.page>hr::before,.page>hr::after{display:none}.page>:is(h1,h2,h3,h4,h5,h6){break-after:avoid;page-break-after:avoid}.page>:not(hr){break-inside:avoid;page-break-inside:avoid}.page>.turned{break-before:page;page-break-before:always}.page>hr+*,.page>.turned{margin-top:0}</style>`,
   );
-  // Before the cover, which takes the title's place as the page's first block.
-  datedOn(page, dateline);
   coverOn(page, stamp?.card);
   if (stamp?.credited) creditOn(page);
 };
@@ -157,6 +162,7 @@ export const webPage = async (
   title: string,
   sheet?: PaperSheet,
   design = sheet?.design ?? laidIn(bodies[0] ?? "").design,
+  dateline = sheet?.dateline,
 ): Promise<string> => {
   const drawn = await Promise.all(bodies.map(docDrawn));
   if (drawn.length && sheet) drawn[0] = asSeen(drawn[0], sheet);
@@ -177,6 +183,8 @@ export const webPage = async (
   await coloredAll(page);
   await diagrams(page, false, () => true);
   unlinked(page);
+  // Before the cover, which takes the title's place as the page's first block.
+  datedOn(page, dateline);
   if (sheet) papered(page, sheet);
   await carried(page);
   return `<!doctype html>${page.documentElement.outerHTML}`;
