@@ -2,7 +2,7 @@
 
 <!-- Written by `npm run notices`. Do not edit by hand. -->
 
-The licence texts of the 360 crates named in
+The licence texts of the 362 crates named in
 [THIRD-PARTY-BUNDLED.md](https://github.com/rgdevment/Tisty/blob/main/THIRD-PARTY-BUNDLED.md), each written once with
 the crates that carry it: 246 texts. A text is read in full from the
 crate as it is published, from its licence, copying and notice files and its
@@ -239,7 +239,7 @@ limitations under the License.
 
 ## Text 3
 
-Carried by `adler2` 2.0.1, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.19, `rustc-hash` 2.1.3, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde-untagged` 0.1.9, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3, `zmij` 1.0.23.
+Carried by `adler2` 2.0.1, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.19, `rustc-hash` 2.1.4, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde-untagged` 0.1.9, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3, `zmij` 1.0.23.
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -269,7 +269,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 4
 
-Carried by `aead` 0.6.1, `aes` 0.9.4, `aes-gcm` 0.11.1, `block-buffer` 0.12.1, `chacha20` 0.10.2, `chacha20poly1305` 0.11.0, `cipher` 0.5.2, `const-oid` 0.10.3, `cpubits` 0.1.1, `cpufeatures` 0.3.1, `crypto-common` 0.2.2, `ctr` 0.10.1, `digest` 0.11.3, `ghash` 0.6.0, `hkdf` 0.13.0, `hmac` 0.13.0, `hybrid-array` 0.4.15, `inout` 0.2.6, `pbkdf2` 0.13.0, `poly1305` 0.9.1, `polyval` 0.7.3, `salsa20` 0.11.0, `scrypt` 0.12.0, `sha2` 0.11.1, `signature` 3.0.0, `universal-hash` 0.6.1.
+Carried by `aead` 0.6.1, `aes` 0.9.4, `aes-gcm` 0.11.1, `block-buffer` 0.12.1, `chacha20` 0.10.2, `chacha20poly1305` 0.11.0, `cipher` 0.5.2, `const-oid` 0.10.3, `cpubits` 0.1.1, `cpufeatures` 0.3.1, `crypto-common` 0.2.2, `ctr` 0.10.1, `digest` 0.11.3, `ghash` 0.6.0, `hkdf` 0.13.0, `hmac` 0.13.0, `hybrid-array` 0.4.15, `inout` 0.2.6, `pbkdf2` 0.13.0, `poly1305` 0.9.1, `polyval` 0.7.3, `salsa20` 0.11.0, `scrypt` 0.12.0, `sha2` 0.11.3, `signature` 3.0.0, `universal-hash` 0.6.1.
 
 ```text
 Apache License
@@ -575,7 +575,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 8
 
-Carried by `aho-corasick` 1.1.5, `jiff` 1.1.0, `jiff-core` 1.1.0, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `same-file` 1.0.6, `walkdir` 2.5.0, `winapi-util` 0.1.11.
+Carried by `aho-corasick` 1.1.5, `jiff` 1.1.0, `jiff-core` 1.1.0, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `same-file` 1.0.6, `walkdir` 2.5.1, `winapi-util` 0.1.11.
 
 ```text
 This project is dual-licensed under the Unlicense and MIT licenses.
@@ -585,7 +585,7 @@ You may use this code under the terms of either license.
 
 ## Text 9
 
-Carried by `aho-corasick` 1.1.5, `byteorder-lite` 0.1.0, `jiff` 1.1.0, `jiff-core` 1.1.0, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `walkdir` 2.5.0.
+Carried by `aho-corasick` 1.1.5, `byteorder-lite` 0.1.0, `jiff` 1.1.0, `jiff-core` 1.1.0, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `walkdir` 2.5.1.
 
 ```text
 The MIT License (MIT)
@@ -613,7 +613,7 @@ THE SOFTWARE.
 
 ## Text 10
 
-Carried by `alloc-no-stdlib` 3.0.0, `brotli` 9.1.3, `brotli-decompressor` 6.3.2.
+Carried by `alloc-no-stdlib` 3.0.0, `brotli` 9.1.5, `brotli-decompressor` 6.4.2.
 
 ```text
 Copyright (c) 2016 Dropbox, Inc.
@@ -667,7 +667,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Text 12
 
-Carried by `ammonia` 4.2.5, `crc32fast` 1.5.5, `ctor` 1.0.14, `dpi` 0.1.2, `fallible-iterator` 0.3.0, `fallible-streaming-iterator` 0.1.9, `foreign-types` 0.5.0, `foreign-types-shared` 0.3.1, `json-patch` 4.2.0, `kstring` 2.0.5, `notify-rust` 4.19.0, `quick-error` 2.0.1, `tao` 0.37.3, `winapi` 0.3.9.
+Carried by `ammonia` 4.2.6, `crc32fast` 1.5.6, `ctor` 1.0.14, `dpi` 0.1.2, `fallible-iterator` 0.3.0, `fallible-streaming-iterator` 0.1.9, `foreign-types` 0.5.0, `foreign-types-shared` 0.3.1, `json-patch` 5.0.0, `kstring` 2.0.5, `notify-rust` 4.19.0, `quick-error` 2.0.1, `tao` 0.38.0, `winapi` 0.3.9.
 
 ```text
 Apache License
@@ -875,7 +875,7 @@ Apache License
 
 ## Text 13
 
-Carried by `ammonia` 4.2.5.
+Carried by `ammonia` 4.2.6.
 
 ```text
 Copyright (c) 2015-2022 The ammonia Developers
@@ -901,7 +901,7 @@ SOFTWARE.
 
 ## Text 14
 
-Carried by `anyhow` 1.0.105, `constant_time_eq` 0.6.1, `dtoa` 1.0.11, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `rustc-hash` 2.1.3, `ryu` 1.0.23, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde_urlencoded` 0.7.1, `serde-untagged` 0.1.9, `stable-arena` 0.3.0, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3.
+Carried by `anyhow` 1.0.105, `constant_time_eq` 0.6.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `rustc-hash` 2.1.4, `ryu` 1.0.23, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde_urlencoded` 0.7.1, `serde-untagged` 0.1.9, `stable-arena` 0.3.0, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3.
 
 ```text
 Apache License
@@ -1324,7 +1324,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 17
 
-Carried by `arboard` 3.7.0, `fdeflate` 0.3.7, `half` 2.7.1, `image` 0.25.10, `image-webp` 0.2.4, `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1, `num-conv` 0.2.2, `pin-project-lite` 0.2.19, `raw-window-handle` 0.6.2, `simdutf8` 0.1.5, `sync_wrapper` 1.0.2, `tauri` 2.12.7, `tauri-plugin-clipboard-manager` 2.5.0, `tauri-plugin-dialog` 2.8.4, `tauri-plugin-fs` 2.7.1, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-notification` 2.8.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-single-instance` 2.5.5, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.12.4, `tauri-runtime-wry` 2.12.5, `tauri-utils` 2.10.4, `tauri-winrt-notification` 0.8.1, `time` 0.3.55, `time-core` 0.1.9.
+Carried by `arboard` 3.7.0, `fdeflate` 0.3.7, `half` 2.7.1, `image` 0.25.10, `image-webp` 0.2.5, `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1, `num-conv` 0.2.2, `pin-project-lite` 0.2.19, `raw-window-handle` 0.6.2, `simdutf8` 0.1.5, `sync_wrapper` 1.0.3, `tauri` 2.13.0, `tauri-plugin-clipboard-manager` 2.5.0, `tauri-plugin-dialog` 2.9.0, `tauri-plugin-fs` 2.8.0, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-notification` 2.8.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-single-instance` 2.5.5, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.13.0, `tauri-runtime-wry` 2.13.0, `tauri-utils` 2.11.0, `tauri-winrt-notification` 0.8.1, `time` 0.3.55, `time-core` 0.1.9.
 
 ```text
 Apache License
@@ -1535,7 +1535,7 @@ SOFTWARE.
 
 ## Text 19
 
-Carried by `arrayvec` 0.7.8, `atomic-waker` 1.1.2, `base64` 0.23.1, `bitflags` 2.13.2, `bumpalo` 3.20.4, `cfg-if` 1.0.5, `core_detect` 1.0.0, `core-foundation` 0.9.4, `core-foundation` 0.10.1, `core-foundation-sys` 0.8.7, `core-graphics` 0.25.0, `core-graphics-types` 0.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `equivalent` 1.0.3, `errno` 0.3.15, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `form_urlencoded` 1.2.3, `fs4` 1.1.0, `gif` 0.14.2, `glob` 0.3.4, `global-hotkey` 0.8.0, `hashbrown` 0.17.1, `html5ever` 0.40.1, `httparse` 1.10.1, `hyper-rustls` 0.27.10, `idna` 1.1.0, `idna_adapter` 1.2.2, `indexmap` 2.14.2, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lock_api` 0.4.14, `log` 0.4.35, `maplit` 1.0.2, `markup5ever` 0.40.0, `mime` 0.3.18, `muda` 0.20.0, `num-traits` 0.2.19, `once_cell` 1.21.4, `parking_lot` 0.12.5, `parking_lot_core` 0.9.12, `percent-encoding` 2.3.2, `png` 0.18.1, `regex` 1.13.2, `regex-automata` 0.4.19, `regex-syntax` 0.8.12, `roxmltree` 0.21.2, `rustix` 1.1.6, `rustls` 0.23.46, `scopeguard` 1.2.0, `security-framework` 3.7.0, `security-framework-sys` 2.17.0, `serde_with` 3.24.0, `smallvec` 1.16.6, `socket2` 0.6.5, `stable_deref_trait` 1.2.1, `string_cache` 0.11.0, `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0, `tar` 0.4.46, `tempfile` 3.27.0, `tendril` 0.5.1, `tray-icon` 0.25.1, `unicase` 2.10.0, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3, `url` 2.5.9, `uuid` 1.29.3, `web_atoms` 0.3.0, `weezl` 0.1.12, `window-vibrancy` 0.8.1, `wry` 0.57.3, `xattr` 1.7.0.
+Carried by `arrayvec` 0.7.9, `atomic-waker` 1.1.2, `base64` 0.23.1, `bitflags` 2.13.2, `bumpalo` 3.20.4, `cfg-if` 1.0.5, `core_detect` 1.0.0, `core-foundation` 0.9.4, `core-foundation` 0.10.1, `core-foundation-sys` 0.8.7, `core-graphics` 0.25.0, `core-graphics-types` 0.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `equivalent` 1.0.3, `errno` 0.3.15, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `form_urlencoded` 1.2.3, `fs4` 1.1.1, `gif` 0.14.2, `glob` 0.3.4, `global-hotkey` 0.8.0, `hashbrown` 0.17.2, `html5ever` 0.40.1, `httparse` 1.10.1, `hyper-rustls` 0.27.10, `idna` 1.1.0, `idna_adapter` 1.2.2, `indexmap` 2.14.2, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lock_api` 0.4.14, `log` 0.4.35, `maplit` 1.0.2, `markup5ever` 0.40.0, `mime` 0.3.18, `muda` 0.22.2, `num-traits` 0.2.19, `once_cell` 1.21.4, `parking_lot` 0.12.5, `parking_lot_core` 0.9.12, `percent-encoding` 2.3.2, `png` 0.18.1, `regex` 1.13.2, `regex-automata` 0.4.19, `regex-syntax` 0.8.12, `roxmltree` 0.21.2, `rustix` 1.1.6, `rustls` 0.23.48, `scopeguard` 1.2.0, `security-framework` 3.7.0, `security-framework-sys` 2.17.0, `serde_with` 3.25.0, `smallvec` 1.16.6, `socket2` 0.6.5, `stable_deref_trait` 1.2.1, `string_cache` 0.11.0, `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0, `tar` 0.4.46, `tempfile` 3.27.0, `tendril` 0.5.1, `tray-icon` 0.27.0, `unicase` 2.10.0, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3, `url` 2.5.9, `uuid` 1.29.3, `web_atoms` 0.3.0, `weezl` 0.1.12, `window-vibrancy` 0.8.1, `wry` 0.58.2, `xattr` 1.7.0.
 
 ```text
 Apache License
@@ -1743,7 +1743,7 @@ limitations under the License.
 
 ## Text 20
 
-Carried by `arrayvec` 0.7.8.
+Carried by `arrayvec` 0.7.9.
 
 ```text
 Copyright (c) Ulrik Sverdrup "bluss" 2015-2023
@@ -2387,7 +2387,7 @@ THE SOFTWARE.
 
 ## Text 25
 
-Carried by `bip39` 3.0.0, `constant_time_eq` 0.6.1, `dunce` 1.0.5, `hex-conservative` 0.2.3. Written out for `bitcoin_hashes` 0.14.101, from the licence the manifest declares: the crate ships no licence file.
+Carried by `bip39` 3.0.0, `constant_time_eq` 0.6.2, `dunce` 1.0.5, `hex-conservative` 0.2.3. Written out for `bitcoin_hashes` 0.14.101, from the licence the manifest declares: the crate ships no licence file.
 
 ```text
 Creative Commons Legal Code
@@ -2607,7 +2607,7 @@ SOFTWARE.
 
 ## Text 29
 
-Carried by `brotli` 9.1.3.
+Carried by `brotli` 9.1.5.
 
 ```text
 Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
@@ -2891,7 +2891,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 38
 
-Written out for `clipboard-win` 5.4.3, from the licence the manifest declares: the crate ships no licence file.
+Written out for `clipboard-win` 5.5.0, from the licence the manifest declares: the crate ships no licence file.
 
 ```text
 Boost Software License - Version 1.0 - August 17th, 2003
@@ -2905,7 +2905,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Text 39
 
-Carried by `cmov` 0.5.4, `ctutils` 0.4.8, `embed_plist` 1.2.2, `emojis` 0.9.1, `encoding_rs` 0.8.44, `htmd` 0.6.1, `ntapi` 0.4.3, `rustls-platform-verifier` 0.7.1, `serialize-to-javascript` 0.1.2, `siphasher` 1.0.4, `static_assertions` 1.1.0, `sys-locale` 0.3.2, `tinyvec` 1.13.3, `utf_types` 1.0.0, `utf8_iter` 1.1.0, `zeroize` 1.9.2, `zune-core` 0.5.3, `zune-jpeg` 0.5.15.
+Carried by `cmov` 0.5.4, `ctutils` 0.4.8, `embed_plist` 1.2.2, `emojis` 0.9.1, `encoding_rs` 0.8.44, `htmd` 0.6.1, `ntapi` 0.4.3, `rustls-platform-verifier` 0.7.1, `serialize-to-javascript` 0.1.2, `siphasher` 1.0.4, `static_assertions` 1.1.0, `sys-locale` 0.3.2, `tinyvec` 1.13.3, `utf_types` 1.0.0, `utf8_iter` 1.1.0, `zeroize` 1.9.2, `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 
 ```text
 Apache License
@@ -3205,7 +3205,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 43
 
-Carried by `constant_time_eq` 0.6.1.
+Carried by `constant_time_eq` 0.6.2.
 
 ```text
 Permission is hereby granted, free of charge, to any person obtaining a
@@ -3564,7 +3564,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 49
 
-Carried by `crc32fast` 1.5.5.
+Carried by `crc32fast` 1.5.6.
 
 ```text
 MIT License
@@ -5252,7 +5252,7 @@ SOFTWARE.
 
 ## Text 64
 
-Written out for `dispatch2` 0.3.1, `mac-notification-sys` 0.6.15, `objc2-app-kit` 0.3.2, `objc2-core-foundation` 0.3.2, `objc2-core-graphics` 0.3.2, `objc2-exception-helper` 0.1.1, `objc2-osa-kit` 0.3.2, `objc2-quartz-core` 0.3.2, `objc2-user-notifications` 0.3.2, `objc2-web-kit` 0.3.2, from the licence the manifest declares: the crate ships no licence file.
+Written out for `dispatch2` 0.3.1, `mac-notification-sys` 0.6.15, `objc2-app-kit` 0.3.2, `objc2-core-foundation` 0.3.2, `objc2-core-graphics` 0.3.2, `objc2-exception-helper` 0.1.1, `objc2-osa-kit` 0.3.2, `objc2-quartz-core` 0.3.2, `objc2-uniform-type-identifiers` 0.3.2, `objc2-user-notifications` 0.3.2, `objc2-web-kit` 0.3.2, from the licence the manifest declares: the crate ships no licence file.
 
 ```text
 Apache License
@@ -6389,7 +6389,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
 ## Text 82
 
-Carried by `fdeflate` 0.3.7, `image` 0.25.10, `image-webp` 0.2.4.
+Carried by `fdeflate` 0.3.7, `image` 0.25.10, `image-webp` 0.2.5.
 
 ```text
 MIT License
@@ -6622,7 +6622,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 89
 
-Carried by `fs4` 1.1.0, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3.
+Carried by `fs4` 1.1.1, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3.
 
 ```text
 Copyright (c) 2015 The Rust Project Developers
@@ -7231,7 +7231,7 @@ SOFTWARE.
 
 ## Text 97
 
-Carried by `global-hotkey` 0.8.0, `muda` 0.20.0, `tray-icon` 0.25.1.
+Carried by `global-hotkey` 0.8.0, `muda` 0.22.2, `tray-icon` 0.27.0.
 
 ```text
 MIT License
@@ -7259,7 +7259,7 @@ SOFTWARE.
 
 ## Text 98
 
-Carried by `h2` 0.4.20.
+Carried by `h2` 0.4.21.
 
 ```text
 Copyright (c) 2017 h2 authors
@@ -7317,7 +7317,7 @@ SOFTWARE.
 
 ## Text 100
 
-Carried by `hashbrown` 0.17.1.
+Carried by `hashbrown` 0.17.2.
 
 ```text
 Copyright (c) 2016 Amanieu d'Antras
@@ -7687,7 +7687,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 106
 
-Carried by `http` 1.5.0.
+Carried by `http` 1.6.0.
 
 ```text
 Apache License
@@ -7895,7 +7895,7 @@ limitations under the License.
 
 ## Text 107
 
-Carried by `http` 1.5.0.
+Carried by `http` 1.6.0.
 
 ```text
 Copyright (c) 2017 http-rs authors
@@ -8013,7 +8013,7 @@ THE SOFTWARE.
 
 ## Text 111
 
-Carried by `hyper` 1.12.0, `unicase` 2.10.0.
+Carried by `hyper` 1.13.0, `unicase` 2.10.0.
 
 ```text
 Copyright (c) 2014-2026 Sean McArthur
@@ -8039,7 +8039,7 @@ THE SOFTWARE.
 
 ## Text 112
 
-Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.46.
+Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.48.
 
 ```text
 ISC License (ISC)
@@ -8061,7 +8061,7 @@ THIS SOFTWARE.
 
 ## Text 113
 
-Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.46.
+Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.48.
 
 ```text
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -8276,7 +8276,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 120
 
-Carried by `ipnet` 2.12.2.
+Carried by `ipnet` 2.12.3.
 
 ```text
 Apache License
@@ -8484,7 +8484,7 @@ Apache License
 
 ## Text 121
 
-Carried by `ipnet` 2.12.2.
+Carried by `ipnet` 2.12.3.
 
 ```text
 Copyright 2017 Juniper Networks, Inc.
@@ -8498,7 +8498,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Text 122
 
-Carried by `json-patch` 4.2.0.
+Carried by `json-patch` 5.0.0.
 
 ```text
 MIT License
@@ -8526,7 +8526,7 @@ SOFTWARE.
 
 ## Text 123
 
-Carried by `jsonptr` 0.7.1.
+Carried by `jsonptr` 0.8.2.
 
 ```text
 Apache License
@@ -8734,7 +8734,7 @@ limitations under the License.
 
 ## Text 124
 
-Carried by `jsonptr` 0.7.1.
+Carried by `jsonptr` 0.8.2.
 
 ```text
 MIT License
@@ -8932,7 +8932,7 @@ SOFTWARE.
 
 ## Text 131
 
-Carried by `maplit` 1.0.2, `serde_with` 3.24.0.
+Carried by `maplit` 1.0.2, `serde_with` 3.25.0.
 
 ```text
 Copyright (c) 2015
@@ -10105,7 +10105,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Text 152
 
-Carried by `plist` 1.10.4.
+Carried by `plist` 1.10.5.
 
 ```text
 Copyright (c) 2015 Edward Barnard
@@ -11263,7 +11263,7 @@ THE SOFTWARE.
 
 ## Text 169
 
-Carried by `rfd` 0.17.2.
+Carried by `rfd` 0.18.0.
 
 ```text
 MIT License
@@ -12572,7 +12572,7 @@ SOFTWARE.
 
 ## Text 187
 
-Carried by `sha2` 0.11.1.
+Carried by `sha2` 0.11.3.
 
 ```text
 Copyright (c) 2016-2026 The RustCrypto Project Developers
@@ -13161,7 +13161,7 @@ SOFTWARE.
 
 ## Text 201
 
-Carried by `sysinfo` 0.40.4.
+Carried by `sysinfo` 0.40.5.
 
 ```text
 The MIT License (MIT)
@@ -13253,7 +13253,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Text 204
 
-Carried by `tauri` 2.12.7, `tauri-plugin-clipboard-manager` 2.5.0, `tauri-plugin-dialog` 2.8.4, `tauri-plugin-fs` 2.7.1, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-notification` 2.8.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.12.4, `tauri-runtime-wry` 2.12.5, `tauri-utils` 2.10.4, `tauri-winrt-notification` 0.8.1.
+Carried by `tauri` 2.13.0, `tauri-plugin-clipboard-manager` 2.5.0, `tauri-plugin-dialog` 2.9.0, `tauri-plugin-fs` 2.8.0, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-notification` 2.8.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.13.0, `tauri-runtime-wry` 2.13.0, `tauri-utils` 2.11.0, `tauri-winrt-notification` 0.8.1.
 
 ```text
 MIT License
@@ -14603,7 +14603,7 @@ SOFTWARE.
 
 ## Text 233
 
-Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
+Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-link` 0.101.0, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-sys` 0.101.0, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
 
 ```text
 Apache License
@@ -14811,7 +14811,7 @@ Apache License
 
 ## Text 234
 
-Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.52.0, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
+Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-link` 0.101.0, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-sys` 0.101.0, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
 
 ```text
 MIT License
@@ -14890,7 +14890,7 @@ THE SOFTWARE.
 
 ## Text 237
 
-Carried by `wry` 0.57.3.
+Carried by `wry` 0.58.2.
 
 ```text
 MIT License
@@ -14918,7 +14918,7 @@ SOFTWARE.
 
 ## Text 238
 
-Carried by `zerocopy` 0.8.63.
+Carried by `zerocopy` 0.8.66.
 
 ```text
 Apache License
@@ -15126,7 +15126,7 @@ Apache License
 
 ## Text 239
 
-Carried by `zerocopy` 0.8.63.
+Carried by `zerocopy` 0.8.66.
 
 ```text
 Copyright 2019 The Fuchsia Authors.
@@ -15157,7 +15157,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Text 240
 
-Carried by `zerocopy` 0.8.63.
+Carried by `zerocopy` 0.8.66.
 
 ```text
 Copyright 2023 The Fuchsia Authors
@@ -15249,7 +15249,7 @@ SOFTWARE.
 
 ## Text 243
 
-Carried by `zlib-rs` 0.6.8.
+Carried by `zlib-rs` 0.6.9.
 
 ```text
 (C) 2024 Trifecta Tech Foundation 
@@ -15483,7 +15483,7 @@ Apache License
 
 ## Text 245
 
-Carried by `zune-core` 0.5.3, `zune-jpeg` 0.5.15.
+Carried by `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 
 ```text
 MIT License
@@ -15511,7 +15511,7 @@ SOFTWARE.
 
 ## Text 246
 
-Carried by `zune-core` 0.5.3, `zune-jpeg` 0.5.15.
+Carried by `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 
 ```text
 zlib License
