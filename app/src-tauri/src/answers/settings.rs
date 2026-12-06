@@ -397,7 +397,7 @@ pub fn keep_theme(
     Ok(wanted)
 }
 
-fn window_theme(theme: Option<tisty_core::config::Theme>) -> Option<tauri::Theme> {
+pub(crate) fn window_theme(theme: Option<tisty_core::config::Theme>) -> Option<tauri::Theme> {
     theme.map(|one| match one {
         tisty_core::config::Theme::Light => tauri::Theme::Light,
         tisty_core::config::Theme::Dark => tauri::Theme::Dark,
