@@ -1,4 +1,4 @@
 untrusted comment: signature from minisign secret key
-RUSHqxp5NyBhkHA1KdchpzG0Oht/jzLAa1JSaTLtEu0lBMA7adCPgUqXmJQcc6vMp3xz67rgcQaiMVlcIP8tuYR5NHpYXa+kTAg=
-trusted comment: file:release-manifest.json tisty feed 1.55.0-rc.1
-24f/sv6SwcW/4fSVqPOITabG1JBchT9dbqO2gQAaGy361QGhPDmMvqA7cLQgaGg//+dXZ16PYvJBWagTiE2YAA==
+RUSHqxp5NyBhkPWp3jJgDBVuJ7L9Tjgm0C+tIwPfvPUSDrIPRAcdxSnYMWVTNIoxyiUxVsbF5cHt9C/TovzjjREvDyM4hyWCnwU=
+trusted comment: file:release-manifest.json tisty feed 1.55.0
+e0+LoYeXNddqjOln4kGRGOe0iHEwFvYYhJtjiyuPdT5RLqhFQ9FSdxYaD+kdpKRJbC1ylEERy5Fdv8JTc/PhCA==
