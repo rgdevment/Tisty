@@ -1367,3 +1367,37 @@ fn reading_a_document_of_another_computer_says_whose_it_is_and_this_computers_do
         "{read}"
     );
 }
+
+const WITH_OWN_FRONT: &str = "---\nagent: claude/rule/CLAUDE.md\ntitle: claude · CLAUDE.md\n---\n---\nname: claude\n---\n# Claude\nTests first.\n";
+
+fn rewriting(served: &Served, own: &str) -> Value {
+    let print = tisty_core::docs::print_of_text(&served.body(&served.rule));
+    let sent = WITH_OWN_FRONT.replace("name: claude", own);
+    served.call(
+        "doc_edit",
+        json!({ "doc": served.rule, "mode": "rewrite", "print": print, "content": sent }),
+    )
+}
+
+#[test]
+fn a_proposal_with_a_value_yaml_would_refuse_is_stored_quoted_and_the_answer_says_which() {
+    let served = Served::new();
+    let said = rewriting(&served, "name: claude\ndescription: x (`tvm`: y)");
+    assert_ne!(said["result"]["isError"], true, "{said}");
+    let said = &said["result"]["structuredContent"];
+    assert_eq!(said["quoted"], json!(["description"]), "{said}");
+    let kept = served.proposal().unwrap();
+    assert!(kept.contains("description: 'x (`tvm`: y)'\n"), "{kept}");
+    assert!(kept.contains("name: claude\n"), "{kept}");
+}
+
+#[test]
+fn a_proposal_that_adds_a_line_no_assistant_reads_is_refused_and_nothing_waits() {
+    let served = Served::new();
+    let said = rewriting(&served, "name: claude\nthis is not a key");
+    assert_eq!(said["result"]["isError"], true, "{said}");
+    let text = said["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("this is not a key"), "{text}");
+    assert!(text.contains("nothing was proposed"), "{text}");
+    assert!(served.proposal().is_none());
+}

@@ -225,3 +225,125 @@ fn a_card_marked_for_a_computer_is_still_a_card() {
     let odd = "---\nagent: [claude/rule/CLAUDE.md, on-Dev]\n---\nx\n";
     assert!(!front::carded(odd));
 }
+
+fn mended(inner: &str) -> front::Mended {
+    front::yaml_mended(&format!("---\n{inner}---\n"))
+}
+
+#[test]
+fn a_value_yaml_would_refuse_or_cut_is_put_in_single_quotes() {
+    let cases = [
+        (
+            "description: a VM (`tvm`: Ubuntu)",
+            "description: 'a VM (`tvm`: Ubuntu)'",
+        ),
+        ("description: `tvm` runs it", "description: '`tvm` runs it'"),
+        ("description: @here now", "description: '@here now'"),
+        ("description: %TAG x", "description: '%TAG x'"),
+        ("description: , lead", "description: ', lead'"),
+        ("description: # all comment", "description: '# all comment'"),
+        ("description: - x", "description: '- x'"),
+        (
+            "description: \"Use\" when asked",
+            "description: '\"Use\" when asked'",
+        ),
+        ("description: 'unclosed", "description: '''unclosed'"),
+        ("description: it's: odd", "description: 'it''s: odd'"),
+        ("description: a #b", "description: 'a #b'"),
+        ("description: ends with:", "description: 'ends with:'"),
+        ("key:value", "key: 'value'"),
+        (
+            "description: con acento: ñandú `x`",
+            "description: 'con acento: ñandú `x`'",
+        ),
+    ];
+    for (given, wanted) in cases {
+        let out = mended(&format!("{given}\n"));
+        assert_eq!(out.text, format!("---\n{wanted}\n---\n"), "{given}");
+        assert_eq!(out.quoted.len(), 1, "{given}");
+        assert!(out.unread.is_empty(), "{given}");
+    }
+}
+
+#[test]
+fn a_value_yaml_reads_as_written_is_never_touched() {
+    let cases = [
+        "name: pr",
+        "description: Opens `a` PR, with é",
+        "description: 50% done",
+        "description: C# is fine",
+        "a: true",
+        "a: 3",
+        "a: [a, b]",
+        "a: {x: 1}",
+        "a: >",
+        "a: |",
+        "a: &anchor value",
+        "a: *anchor",
+        "a: !tag value",
+        "a: 'it''s'",
+        "a: \"a \\\" b\"",
+        "a: \"quoted\" # a note",
+        "a: 'quoted'   # a note",
+        "a:",
+        "# a comment",
+        "a: -x",
+        "list:\n  - one\n  - two",
+        "a: first part\n  second part: still it",
+        "a: >\n  folded: text\n  more",
+    ];
+    for given in cases {
+        let out = mended(&format!("{given}\n"));
+        assert_eq!(out.text, format!("---\n{given}\n---\n"), "{given}");
+        assert!(out.quoted.is_empty(), "{given}");
+        assert!(out.unread.is_empty(), "{given}");
+    }
+}
+
+#[test]
+fn line_endings_and_the_lines_around_a_mended_value_are_kept() {
+    let out =
+        front::yaml_mended("---\r\nname: pr\r\ndescription: a: b\r\nother: c\r\n---\r\nBody\r\n");
+    assert_eq!(
+        out.text,
+        "---\r\nname: pr\r\ndescription: 'a: b'\r\nother: c\r\n---\r\nBody\r\n"
+    );
+    assert_eq!(out.quoted, ["description"]);
+}
+
+#[test]
+fn a_line_with_no_colon_is_reported_and_left_alone() {
+    let out = mended("name: pr\nthis is not a key\ndescription: ok\n");
+    assert_eq!(
+        out.text,
+        "---\nname: pr\nthis is not a key\ndescription: ok\n---\n"
+    );
+    assert_eq!(out.unread, ["this is not a key"]);
+    assert!(out.quoted.is_empty());
+}
+
+#[test]
+fn only_the_top_level_lines_between_the_fences_are_mended() {
+    let out = front::yaml_mended("---\na:\n  b: c: d\n---\n");
+    assert_eq!(out.text, "---\na:\n  b: c: d\n---\n");
+    assert!(out.quoted.is_empty());
+}
+
+#[test]
+fn a_comment_after_a_setting_stays_a_comment_and_only_prose_is_quoted_at_a_hash() {
+    let block =
+        "---\nmodel: haiku # cheap\nargument-hint: # none\ndescription: use C # and more\n---\n";
+    let out = front::yaml_mended(block);
+    assert_eq!(
+        out.text,
+        "---\nmodel: haiku # cheap\nargument-hint: # none\ndescription: 'use C # and more'\n---\n"
+    );
+    assert_eq!(out.quoted, vec!["description".to_string()]);
+}
+
+#[test]
+fn a_line_whose_colon_is_no_key_is_unread_not_given_a_key() {
+    let out = front::yaml_mended("---\nhttps://x.y\nname:app\n---\n");
+    assert_eq!(out.text, "---\nhttps://x.y\nname: 'app'\n---\n");
+    assert_eq!(out.unread, vec!["https://x.y".to_string()]);
+}

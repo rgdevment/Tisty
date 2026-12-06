@@ -116,7 +116,20 @@ pub(super) fn proposed(
         approved,
         pending: state.proposals.get(&kept.id),
     };
-    let proposal = made(&asked)?;
+    let mended = agents::own_front_mended(&made(&asked)?);
+    let unread_before = agents::own_front_mended(&asked.approved).unread;
+    if let Some(line) = mended
+        .unread
+        .iter()
+        .find(|one| !unread_before.contains(one))
+    {
+        return Err(Refused::Tool(format!(
+            "{} would get a line among its file's own properties that no assistant reads: \
+             `{line}`. Write each property as `key: value`; nothing was proposed.",
+            asked.named
+        )));
+    }
+    let proposal = mended.text;
     agents::proposable(&asked.approved, &proposal).map_err(|why| unfit(&asked.named, why))?;
     let print = tisty_core::docs::print_of_text(&proposal);
     let said = match (proposal == asked.approved, asked.pending) {
@@ -138,7 +151,14 @@ pub(super) fn proposed(
             .append(Op::DocProposal { id: kept.id, d })
             .map_err(hitch)?;
     }
-    Ok(answered(state, kept, &asked, &proposal, print))
+    Ok(answered(
+        state,
+        kept,
+        &asked,
+        &proposal,
+        print,
+        &mended.quoted,
+    ))
 }
 
 fn made(asked: &Asked) -> Result<String, Refused> {
@@ -301,7 +321,14 @@ fn raw<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
     args.get(key).and_then(Value::as_str)
 }
 
-fn answered(state: &State, kept: &Kept, asked: &Asked, proposal: &str, print: String) -> Value {
+fn answered(
+    state: &State,
+    kept: &Kept,
+    asked: &Asked,
+    proposal: &str,
+    print: String,
+    quoted: &[String],
+) -> Value {
     let unchanged = proposal == asked.approved;
     let said = match (unchanged, asked.pending.is_some()) {
         (true, true) => format!(
@@ -321,6 +348,18 @@ fn answered(state: &State, kept: &Kept, asked: &Asked, proposal: &str, print: St
             asked.named
         ),
     };
+    let said = match quoted {
+        [] => said,
+        keys => format!(
+            "{said} {} put in single quotes, as an assistant reads them as YAML: a `: ` or ` #` \
+             inside a value, or an opening `` ` ``, `@` or unclosed quote, breaks the file's \
+             properties. Quote such values yourself next time.",
+            keys.iter()
+                .map(|key| format!("`{key}`"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    };
     told(
         said,
         json!({
@@ -330,6 +369,7 @@ fn answered(state: &State, kept: &Kept, asked: &Asked, proposal: &str, print: St
             "print": print,
             "chars": proposal.chars().count(),
             "grew": super::grew(&asked.approved, proposal),
+            "quoted": quoted,
         }),
     )
 }

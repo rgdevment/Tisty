@@ -40,7 +40,7 @@ pub use rooted::{
     FOLDER, ICON, computer_of, holding, holds, holds_folder, of_computer, root_of, roots, tree,
     trees, unhooks,
 };
-pub use shown::{OwnFront, Shown, own_front, shown};
+pub use shown::{OwnFront, Shown, own_front, own_front_mended, shown};
 pub use standing::{
     Standing, Target, adopted, bring, for_linux, lacks, lead_in, lead_out, overwrite, reclaimed,
     removed, removed_as_written, restore, restored, round, shipped_copy, standing, unshipped,
