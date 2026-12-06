@@ -751,6 +751,9 @@ export default function Docs({
                 datedAll(own, tongues.length, day, (e) => onError(saidPlainly(e)));
               },
         };
+  // What leaves as PDF, web page or Word says that day as the screen does, without when it was last written.
+  const dayShown = dated ? shownDay(dated) : null;
+  const dateline = dayShown ? longDay(dayShown) : undefined;
   const ribboned = sheets || agentShown;
   const placed = above ? (
     <Ribbon
@@ -802,6 +805,7 @@ export default function Docs({
     book: () => book().then((read) => read && [body, ...read.written]),
     called: called || t("untitledDoc"),
     design,
+    dateline,
     onError,
   });
 
@@ -815,15 +819,7 @@ export default function Docs({
       docDrawn,
       writtenAcrossOf(leaf, landscape),
     );
-    const day = dated ? shownDay(dated) : null;
-    return pdfOf([body, ...read.written], {
-      leaf,
-      landscape,
-      stamp,
-      design,
-      ...seen,
-      dateline: day ? longDay(day) : undefined,
-    });
+    return pdfOf([body, ...read.written], { leaf, landscape, stamp, design, ...seen, dateline });
   };
 
   const see = async (chosen: Stamping) => {

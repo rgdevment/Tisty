@@ -34,6 +34,16 @@ describe("a document as one web page that travels alone", () => {
     expect(drawn.asked).toEqual(["foto-0006bf09.png", "foto-0006bf09.png"]);
   });
 
+  it("says the day it is handed right under the title, with no sheet", async () => {
+    drawn.refused = false;
+    const made = await webPage(["Plan"], "Plan", undefined, undefined, "6 de diciembre de 2026");
+    const title = new DOMParser().parseFromString(made, "text/html").querySelector("h1");
+
+    expect(title?.nextElementSibling?.className).toBe("dateline");
+    expect(title?.nextElementSibling?.textContent).toContain("6 de diciembre de 2026");
+    expect(await webPage(["Plan"], "Plan")).not.toContain("dateline");
+  });
+
   it("names a picture it cannot read instead of pointing at nothing", async () => {
     drawn.refused = true;
     const made = await webPage(["Plan"], "Plan");

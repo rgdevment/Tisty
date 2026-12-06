@@ -263,6 +263,7 @@ pub fn doc_word(
     session: tauri::State<'_, Mutex<Session>>,
     bodies: Vec<String>,
     at: String,
+    dateline: Option<String>,
 ) -> Answer<()> {
     let (data, beside) = {
         let session = held(&session);
@@ -279,13 +280,14 @@ pub fn doc_word(
         .ok()?;
         Some(bytes)
     };
-    let made = tisty_core::leaving_word::to_word(&bodies, &mut picture).map_err(|e| {
-        blamed(
-            channel::WINDOW,
-            "a Word file could not be made",
-            tisty_core::Error::Io(e),
-        )
-    })?;
+    let made = tisty_core::leaving_word::to_word(&bodies, dateline.as_deref(), &mut picture)
+        .map_err(|e| {
+            blamed(
+                channel::WINDOW,
+                "a Word file could not be made",
+                tisty_core::Error::Io(e),
+            )
+        })?;
     keep_file(at, made)
 }
 

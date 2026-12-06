@@ -9,11 +9,13 @@ type Leaving = {
   readonly book: () => Promise<string[] | null>;
   readonly called: string;
   readonly design?: Design;
+  /** The day the document speaks of, said under its title as on paper. */
+  readonly dateline?: string;
   readonly onError: (said: string) => void;
 };
 
-const leaveAsHtml = async (bodies: string[], called: string, design?: Design) => {
-  const made = await webPage(bodies, called, undefined, design);
+const leaveAsHtml = async (bodies: string[], { called, design, dateline }: Leaving) => {
+  const made = await webPage(bodies, called, undefined, design, dateline);
   const where = await intoFile({
     defaultPath: `${called}.html`,
     filters: [{ name: "HTML", extensions: ["html"] }],
@@ -21,20 +23,18 @@ const leaveAsHtml = async (bodies: string[], called: string, design?: Design) =>
   if (where) await keepFile(where, Array.from(new TextEncoder().encode(made)));
 };
 
-const leaveAsWord = async (bodies: string[], called: string) => {
+const leaveAsWord = async (bodies: string[], { called, dateline }: Leaving) => {
   const where = await intoFile({
     defaultPath: `${called}.docx`,
     filters: [{ name: "Word", extensions: ["docx"] }],
   });
-  if (where) await docWord(bodies, where);
+  if (where) await docWord(bodies, where, dateline);
 };
 
-const read =
-  (made: typeof leaveAsHtml) =>
-  async ({ book, called, design }: Leaving) => {
-    const bodies = await book();
-    if (bodies) await made(bodies, called, design);
-  };
+const read = (made: typeof leaveAsHtml) => async (leaving: Leaving) => {
+  const bodies = await leaving.book();
+  if (bodies) await made(bodies, leaving);
+};
 
 // The menu asks from outside the document, so the book is read as it stands when the event lands.
 export const useLeaving = (leaving: Leaving) => {

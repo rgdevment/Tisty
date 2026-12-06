@@ -31,4 +31,25 @@ describe("the day a printed page says under its title", () => {
     datedOn(page, "lunes");
     expect(page.body.innerHTML).toBe(was);
   });
+
+  it("says nothing when the first page has no title, however a later page has one", () => {
+    const page = parsed(
+      '<article class="page"><ul><li>x</li></ul><hr><p class="title">Second</p></article>',
+    );
+    const was = page.body.innerHTML;
+    datedOn(page, "lunes");
+    expect(page.querySelector(".dateline")).toBeNull();
+    expect(page.body.innerHTML).toBe(was);
+  });
+
+  it("lands only after the first page's title when a later page has one too", () => {
+    const page = parsed(
+      '<article class="page"><h1>Uno</h1><p>a</p><hr><h1>Dos</h1><p class="title">Tres</p></article>',
+    );
+    datedOn(page, "lunes");
+    const lines = page.querySelectorAll(".dateline");
+    expect(lines).toHaveLength(1);
+    expect(lines[0].previousElementSibling?.textContent).toBe("Uno");
+    expect(page.querySelectorAll(".title-dated")).toHaveLength(1);
+  });
 });
