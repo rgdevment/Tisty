@@ -282,14 +282,46 @@ thread_local! {
 
 fn vetted(name: &str, params: &Value) -> Result<(Value, Option<Takes>), Refused> {
     let taken = what_it_takes(name);
-    let args = mistaken::as_the_tools_read(without_nulls(
-        taken.as_ref(),
-        params.get("arguments").cloned().unwrap_or(json!({})),
-    ));
+    let args = mistaken::as_the_tools_read(parent_as_folder(
+        name,
+        without_nulls(
+            taken.as_ref(),
+            params.get("arguments").cloned().unwrap_or(json!({})),
+        ),
+    )?);
     only_what_it_takes(name, taken.as_ref(), &args)?;
     short_and_plain(&args)?;
     papers::not_a_task_s_words(name, &args)?;
     Ok((args, taken))
+}
+
+// A new folder's `parent` is the folder it goes in, read as `folder` before any check sees it.
+fn parent_as_folder(name: &str, mut args: Value) -> Result<Value, Refused> {
+    if name != "doc_organize" || text(&args, "action").as_deref() != Some("create_folder") {
+        return Ok(args);
+    }
+    let Some(map) = args.as_object_mut() else {
+        return Ok(args);
+    };
+    let Some(parent) = map.remove("parent") else {
+        return Ok(args);
+    };
+    match map.get("folder") {
+        Some(folder)
+            if as_path(folder.as_str().unwrap_or_default())
+                != as_path(parent.as_str().unwrap_or_default()) =>
+        {
+            Err(Refused::Tool(format!(
+                "`parent` says {parent} and `folder` says {folder}, which are two different \
+                 places. For `create_folder` they name the same thing: send one of them."
+            )))
+        }
+        Some(_) => Ok(args),
+        None => {
+            map.insert("folder".into(), parent);
+            Ok(args)
+        }
+    }
 }
 
 fn called(paths: &Paths, name: &str, args: Value, taken: Option<&Takes>) -> Result<Value, Refused> {
