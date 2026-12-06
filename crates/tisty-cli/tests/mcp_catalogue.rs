@@ -477,7 +477,7 @@ fn the_guides_weigh_what_the_rules_tool_says_they_do() {
         );
     }
     let all = rules(Some("all")).chars().count();
-    assert!(all <= 37_700, "`all` is {all} characters, past 37,700");
+    assert!(all <= 37_500, "`all` is {all} characters, past 37,500");
 }
 
 #[test]

@@ -472,9 +472,7 @@ it. `workspace_read` \
 gives the text the person approved. You change one only by proposing: `doc_edit` (`rewrite` with `print`, \
 `patch`, or `append`) keeps your text apart, and nothing reaches any \
 file until the person approves it on the document's card: say so, never call it done. A later \
-write goes on top of your proposal, which `workspace_read` shows in `proposal`. A skill's `name` and \
-`description` are YAML: single-quote a value that holds `: ` or ` #`, or opens with `` ` ``, `@` \
-or a quote. Keep the `agent:` line: \
+write goes on top of your proposal, which `workspace_read` shows in `proposal`. Keep the `agent:` line: \
 any other tool that names these documents or the folder AGENTS is refused, as is adding or \
 changing an `agent:` line anywhere: tell the person what to write. Never edit the file on disk \
 either: an edit made there is marked as changed outside and waits for the person. A memory \
