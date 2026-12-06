@@ -1,4 +1,4 @@
-use super::{tongued, translated};
+use super::{dated, tongued, translated};
 use crate::Session;
 use tisty_core::model::DocId;
 use tisty_core::{Op, Paths};
@@ -402,4 +402,127 @@ fn a_translation_does_not_go_with_a_task_of_its_own() {
     assert!(!body_of(&session, en).contains("with_task"));
     assert_eq!(session.state.docs[&en].with_task, None);
     assert_eq!(session.state.docs[&es].with_task, Some(task));
+}
+
+#[test]
+fn a_date_chosen_in_one_language_is_written_in_the_others() {
+    let Desk { _tmp, mut session } = desk();
+    let es = wrote(&mut session, "---\nlang: es\n---\n# Paseos\n", None);
+    let en = translated(&mut session, &es.to_string(), "en", None).unwrap();
+    let en = id_of(&session, &en.id);
+
+    dated(&mut session, &es.to_string(), Some(" 2026-05-01 ".into())).unwrap();
+    assert!(body_of(&session, en).contains("date: 2026-05-01"));
+    assert!(body_of(&session, en).contains("# Paseos"));
+}
+
+#[test]
+fn clearing_the_date_of_one_language_removes_it_from_the_others() {
+    let Desk { _tmp, mut session } = desk();
+    let es = wrote(&mut session, "---\nlang: es\n---\n# Paseos\n", None);
+    let en = translated(&mut session, &es.to_string(), "en", None).unwrap();
+    let en = id_of(&session, &en.id);
+
+    dated(&mut session, &es.to_string(), Some("2026-05-01".into())).unwrap();
+    assert!(body_of(&session, en).contains("date:"));
+    dated(&mut session, &es.to_string(), None).unwrap();
+    assert!(!body_of(&session, en).contains("date:"));
+    dated(&mut session, &es.to_string(), Some("2026-05-01".into())).unwrap();
+    dated(&mut session, &es.to_string(), Some("  ".into())).unwrap();
+    assert!(!body_of(&session, en).contains("date:"));
+}
+
+#[test]
+fn a_locked_language_keeps_its_own_date() {
+    let Desk { _tmp, mut session } = desk();
+    let es = wrote(&mut session, "---\nlang: es\n---\n# Paseos\n", None);
+    let en = translated(&mut session, &es.to_string(), "en", None).unwrap();
+    let en = id_of(&session, &en.id);
+    let pt = translated(&mut session, &es.to_string(), "pt", None).unwrap();
+    let pt = id_of(&session, &pt.id);
+    session.commit(Op::DocLock { id: pt }).unwrap();
+    let was = body_of(&session, pt);
+
+    dated(&mut session, &es.to_string(), Some("2026-05-01".into())).unwrap();
+    assert_eq!(body_of(&session, pt), was);
+    assert!(body_of(&session, en).contains("date: 2026-05-01"));
+}
+
+#[test]
+fn translating_a_document_with_a_date_keeps_it_in_the_copy() {
+    let Desk { _tmp, mut session } = desk();
+    let es = wrote(
+        &mut session,
+        "---\nlang: es\ndate: 2026-05-01\n---\n# Paseos\n",
+        None,
+    );
+    let en = translated(&mut session, &es.to_string(), "en", None).unwrap();
+    let en = id_of(&session, &en.id);
+    assert!(body_of(&session, en).contains("date: 2026-05-01"));
+}
+
+#[test]
+fn a_language_that_joins_says_the_date_of_its_anchor() {
+    let Desk { _tmp, mut session } = desk();
+    let es = wrote(
+        &mut session,
+        "---\nlang: es\ndate: 2026-05-01\n---\n# Paseos\n",
+        None,
+    );
+    let en = wrote(
+        &mut session,
+        "---\nlang: en\ndate: 2025-01-01\n---\n# Walks\n",
+        None,
+    );
+    tongued(
+        &mut session,
+        &en.to_string(),
+        Some(es.to_string()),
+        None,
+        None,
+    )
+    .unwrap();
+    assert!(body_of(&session, en).contains("date: 2026-05-01"));
+    assert!(!body_of(&session, en).contains("2025-01-01"));
+}
+
+#[test]
+fn a_language_that_joins_loses_its_date_when_its_anchor_has_none() {
+    let Desk { _tmp, mut session } = desk();
+    let es = wrote(&mut session, "---\nlang: es\n---\n# Paseos\n", None);
+    let en = wrote(
+        &mut session,
+        "---\nlang: en\ndate: 2025-01-01\n---\n# Walks\n",
+        None,
+    );
+    tongued(
+        &mut session,
+        &en.to_string(),
+        Some(es.to_string()),
+        None,
+        None,
+    )
+    .unwrap();
+    assert!(!body_of(&session, en).contains("date:"));
+}
+
+#[test]
+fn a_date_that_is_not_a_day_is_refused_and_written_nowhere() {
+    let Desk { _tmp, mut session } = desk();
+    let es = wrote(&mut session, "---\nlang: es\n---\n# Paseos\n", None);
+    let en = translated(&mut session, &es.to_string(), "en", None).unwrap();
+    let en = id_of(&session, &en.id);
+    let was = body_of(&session, en);
+
+    for bad in ["2026-05-01\nlocked: on", "mañana", "2026/05/01"] {
+        assert!(dated(&mut session, &es.to_string(), Some(bad.into())).is_err());
+    }
+    assert_eq!(body_of(&session, en), was);
+    dated(
+        &mut session,
+        &es.to_string(),
+        Some("2026-05-01T10:30".into()),
+    )
+    .unwrap();
+    assert!(body_of(&session, en).contains("date: 2026-05-01T10:30"));
 }

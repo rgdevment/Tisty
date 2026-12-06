@@ -113,7 +113,46 @@ pub fn tongued(
         return Ok(());
     };
     let design = tisty_markdown::front::laid(&body).design;
-    laid_on_the_others(session, anchor, &[("design", design)])
+    // The day a document speaks of is the group's too, so whoever joins says the one of its anchor.
+    let date = tisty_markdown::front::fields(&body)
+        .into_iter()
+        .find(|one| one.key.eq_ignore_ascii_case("date"))
+        .and_then(|one| one.values.into_iter().next())
+        .filter(|one| !one.trim().is_empty());
+    laid_on_the_others(session, anchor, &[("design", design), ("date", date)])
+}
+
+/// The day a document speaks of is its subject's, not its language's, so every language says the same one.
+#[tauri::command]
+pub fn doc_dated(
+    session: tauri::State<'_, Mutex<Session>>,
+    id: String,
+    date: Option<String>,
+) -> Answer<()> {
+    dated(&mut held(&session), &id, date)
+}
+
+pub fn dated(session: &mut Session, id: &str, date: Option<String>) -> Answer<()> {
+    let doc: DocId = id.parse().map_err(|_| Refusal::of("noSuchDoc"))?;
+    let date = date
+        .map(|one| one.trim().to_string())
+        .filter(|one| !one.is_empty());
+    if date.as_deref().is_some_and(|one| !a_day(one)) {
+        return Err(Refusal::of("notADate"));
+    }
+    laid_on_the_others(session, doc, &[("date", date)])
+}
+
+// A day as the calendar writes it, maybe with its hour: nothing that could become another line.
+fn a_day(said: &str) -> bool {
+    let bytes = said.as_bytes();
+    bytes.len() >= 10
+        && bytes.len() <= 40
+        && bytes[..10].iter().enumerate().all(|(at, one)| match at {
+            4 | 7 => *one == b'-',
+            _ => one.is_ascii_digit(),
+        })
+        && !said.chars().any(char::is_control)
 }
 
 /// Paper, sheets, their turn and the design are how a document is laid out, so every language shares them.
@@ -200,6 +239,25 @@ fn laid_on_the_others(
         }
     }
     Ok(())
+}
+
+/// When a document was made, by its log or else by its id.
+pub fn made_at(kept: &Kept) -> i64 {
+    match kept.made {
+        Some(at) => at.as_second(),
+        None => (kept.id.timestamp_ms() / 1000) as i64,
+    }
+}
+
+/// When the first of its languages was made, for one that stands in a group and is not that first.
+pub fn first_made(state: &State, kept: &Kept) -> Option<i64> {
+    let tongues = state.tongues_of(kept.id);
+    let anchor = state.anchor_of(kept);
+    let grouped = tongues.len() > 1 && tongues.iter().any(|one| one.id == kept.id);
+    (grouped && anchor != kept.id)
+        .then(|| state.docs.get(&anchor))
+        .flatten()
+        .map(made_at)
 }
 
 /// A document and the languages beside it, which the person sees as one row and acts on as one.

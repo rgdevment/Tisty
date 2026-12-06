@@ -30,6 +30,20 @@ export const dressAll = (
   docDress(own.id, laid.paper ?? "a4", laid.sheets, laid.landscape, design).catch(failed);
 };
 
+/// The day a document speaks of is its subject's, so the other languages say the one just chosen.
+export const docDated = (id: string, date: string | null) =>
+  invoke<void>("doc_dated", { id, date });
+
+export const datedAll = (
+  own: Filed | undefined,
+  tongues: number,
+  day: string | null,
+  failed: (problem: unknown) => void,
+): void => {
+  if (!own || own.pageOf || tongues < 2) return;
+  docDated(own.id, day).catch(failed);
+};
+
 const CHOSEN = "tisty.tongue.";
 
 // The reader's own choice, kept on this computer: which language a group opens in is nobody else's.

@@ -299,6 +299,7 @@ const KNOWN = [
   "awayNotShared",
   "tongueUnsaid",
   "notALanguage",
+  "notADate",
   "pageHasNoTongue",
   "pageStaysPut",
   "holdsPages",

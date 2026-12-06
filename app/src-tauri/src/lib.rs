@@ -1267,6 +1267,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::tongues::doc_translate,
         answers::tongues::doc_tongue,
         answers::tongues::doc_dress,
+        answers::tongues::doc_dated,
         answers::papers::doc_drop,
         answers::carrying::doc_import,
         answers::carrying::doc_from_html,

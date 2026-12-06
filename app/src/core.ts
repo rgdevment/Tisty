@@ -1247,6 +1247,8 @@ export interface Papers {
 
 export interface DocFacts {
   made: number | null;
+  /// When its first language was made, which every language of it says as its day by default.
+  tongueMade?: number | null;
   wrote: number | null;
   bytes: number;
   pages: number;
