@@ -113,13 +113,26 @@ pub fn tongued(
         return Ok(());
     };
     let design = tisty_markdown::front::laid(&body).design;
-    // The day a document speaks of is the group's too, so whoever joins says the one of its anchor.
-    let date = tisty_markdown::front::fields(&body)
+    // The day a document speaks of is the group's too: the anchor's, or the one the joiner brings when the anchor has none.
+    let date = date_in(&body);
+    let brought = tisty_core::docs::read(&session.paths.docs(), &kept.file)
+        .ok()
+        .and_then(|one| date_in(&one));
+    match (date, brought) {
+        (None, Some(brought)) => {
+            laid_on_the_others(session, anchor, &[("design", design)])?;
+            laid_on_the_others(session, doc, &[("date", Some(brought))])
+        }
+        (date, _) => laid_on_the_others(session, anchor, &[("design", design), ("date", date)]),
+    }
+}
+
+fn date_in(body: &str) -> Option<String> {
+    tisty_markdown::front::fields(body)
         .into_iter()
         .find(|one| one.key.eq_ignore_ascii_case("date"))
         .and_then(|one| one.values.into_iter().next())
-        .filter(|one| !one.trim().is_empty());
-    laid_on_the_others(session, anchor, &[("design", design), ("date", date)])
+        .filter(|one| !one.trim().is_empty())
 }
 
 /// The day a document speaks of is its subject's, not its language's, so every language says the same one.

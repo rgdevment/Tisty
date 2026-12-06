@@ -487,12 +487,66 @@ fn a_language_that_joins_says_the_date_of_its_anchor() {
 }
 
 #[test]
-fn a_language_that_joins_loses_its_date_when_its_anchor_has_none() {
+fn a_language_that_joins_brings_its_date_to_a_group_that_has_none() {
     let Desk { _tmp, mut session } = desk();
-    let es = wrote(&mut session, "---\nlang: es\n---\n# Paseos\n", None);
+    let es = wrote(
+        &mut session,
+        "---
+lang: es
+---
+# Paseos
+",
+        None,
+    );
+    let pt = translated(&mut session, &es.to_string(), "pt", None).unwrap();
+    let pt = id_of(&session, &pt.id);
+    let fr = translated(&mut session, &es.to_string(), "fr", None).unwrap();
+    let fr = id_of(&session, &fr.id);
+    session.commit(Op::DocLock { id: fr }).unwrap();
+    let locked = body_of(&session, fr);
     let en = wrote(
         &mut session,
-        "---\nlang: en\ndate: 2025-01-01\n---\n# Walks\n",
+        "---
+lang: en
+date: 2025-01-01
+---
+# Walks
+",
+        None,
+    );
+    tongued(
+        &mut session,
+        &en.to_string(),
+        Some(es.to_string()),
+        None,
+        None,
+    )
+    .unwrap();
+    assert!(body_of(&session, en).contains("date: 2025-01-01"));
+    assert!(body_of(&session, es).contains("date: 2025-01-01"));
+    assert!(body_of(&session, pt).contains("date: 2025-01-01"));
+    assert_eq!(body_of(&session, fr), locked);
+}
+
+#[test]
+fn a_group_and_a_joiner_with_no_date_stay_without_one() {
+    let Desk { _tmp, mut session } = desk();
+    let es = wrote(
+        &mut session,
+        "---
+lang: es
+---
+# Paseos
+",
+        None,
+    );
+    let en = wrote(
+        &mut session,
+        "---
+lang: en
+---
+# Walks
+",
         None,
     );
     tongued(
@@ -504,6 +558,7 @@ fn a_language_that_joins_loses_its_date_when_its_anchor_has_none() {
     )
     .unwrap();
     assert!(!body_of(&session, en).contains("date:"));
+    assert!(!body_of(&session, es).contains("date:"));
 }
 
 #[test]
