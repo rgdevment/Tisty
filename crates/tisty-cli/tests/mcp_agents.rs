@@ -296,6 +296,10 @@ fn nothing_is_brought_into_agents_or_hung_under_one_of_its_documents() {
         ),
         (
             "doc_organize",
+            json!({ "action": "create_folder", "name": "Codex", "parent": "AGENTS" }),
+        ),
+        (
+            "doc_organize",
             json!({ "action": "create_folder", "name": "AGENTS", "icon": "folder" }),
         ),
         (

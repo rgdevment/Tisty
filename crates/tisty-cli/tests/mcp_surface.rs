@@ -956,3 +956,56 @@ fn remaining_refusal_and_hint_branches_match_consolidated_surface() {
     assert!(refused(&done), "{done}");
     assert!(text_of(&done).contains("`task_note`"), "{done}");
 }
+
+#[test]
+fn create_folder_takes_its_parent_from_parent_as_it_does_from_folder() {
+    let served = Served::new();
+    let create = |args: Value| served.call("doc_organize", args);
+    let named = |name: &str| {
+        let state = served.person().state();
+        let found: Vec<_> = state
+            .folders
+            .values()
+            .filter(|one| one.name == name)
+            .cloned()
+            .collect();
+        (state, found)
+    };
+
+    assert!(!refused(&create(
+        json!({ "action": "create_folder", "name": "Alpha" })
+    )));
+    assert!(!refused(&create(
+        json!({ "action": "create_folder", "name": "Beta" })
+    )));
+    let (state, alpha) = named("Alpha");
+    let alpha_id = alpha[0].id;
+    assert_eq!(state.folders.len(), 2);
+
+    // (a) `parent` nests the new folder, not at the root
+    let nested = create(json!({ "action": "create_folder", "name": "Child", "parent": "Alpha" }));
+    assert!(!refused(&nested), "{nested}");
+    let (_, child) = named("Child");
+    assert_eq!(child.len(), 1);
+    assert_eq!(child[0].parent, Some(alpha_id));
+
+    // (b) a parent that does not exist is refused and nothing is created
+    let missing = create(json!({ "action": "create_folder", "name": "Lost", "parent": "Nowhere" }));
+    assert!(refused(&missing), "{missing}");
+    assert!(named("Lost").1.is_empty());
+
+    // (c) both given: the same place works, different places are refused
+    let same = create(json!({
+        "action": "create_folder", "name": "Twin", "folder": "Alpha", "parent": "Alpha"
+    }));
+    assert!(!refused(&same), "{same}");
+    assert_eq!(named("Twin").1[0].parent, Some(alpha_id));
+
+    let before = served.person().state().folders.len();
+    let differ = create(json!({
+        "action": "create_folder", "name": "Split", "folder": "Alpha", "parent": "Beta"
+    }));
+    assert!(refused(&differ), "{differ}");
+    assert!(named("Split").1.is_empty());
+    assert_eq!(served.person().state().folders.len(), before);
+}
