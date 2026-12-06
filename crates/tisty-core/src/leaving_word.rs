@@ -10,11 +10,32 @@ const NAMESPACES: &str = r#"xmlns:w="http://schemas.openxmlformats.org/wordproce
 const WIDEST: u64 = 6 * 914_400;
 const EMU_PER_PIXEL: u64 = 9_525;
 
+/// The day a document speaks of: said in words under its title, and kept as `YYYY-MM-DD` so an
+/// import of the file reads it back as the document's `date`.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct Dateline {
+    pub said: String,
+    pub day: String,
+}
+
+// A hidden bookmark on the line keeps the day, since its words are in the language it was written in.
+pub(crate) const DAY_MARK: &str = "_TistyDay";
+
+/// A day written as `YYYY-MM-DD` that the calendar has, and nothing else.
+pub(crate) fn calendar_day(said: &str) -> Option<jiff::civil::Date> {
+    let shaped = said.len() == 10
+        && said.bytes().enumerate().all(|(at, one)| match at {
+            4 | 7 => one == b'-',
+            _ => one.is_ascii_digit(),
+        });
+    shaped.then(|| said.parse().ok()).flatten()
+}
+
 /// A document and its pages as one Word file, read from the same tree the PDF is made from;
 /// the day it speaks of, when given, follows its title as it does on paper.
 pub fn to_word(
     bodies: &[String],
-    dateline: Option<&str>,
+    dateline: Option<&Dateline>,
     picture: &mut dyn FnMut(&str) -> Option<Vec<u8>>,
 ) -> std::io::Result<Vec<u8>> {
     let mut writing = Writing {
@@ -33,9 +54,9 @@ pub fn to_word(
         let tree = tisty_markdown::printed(&doc);
         let nodes = content(&tree);
         match (at, dateline, nodes.split_first()) {
-            (0, Some(said), Some((first, rest))) if titled(&doc) => {
+            (0, Some(line), Some((first, rest))) if titled(&doc) => {
                 writing.block(first, &Place::default());
-                writing.out.push_str(&dated(said));
+                writing.out.push_str(&dated(line));
                 writing.blocks(rest, &Place::default());
             }
             _ => writing.blocks(nodes, &Place::default()),
@@ -56,10 +77,18 @@ fn titled(doc: &tisty_markdown::Doc) -> bool {
 }
 
 // Small and grey, as the day under a title is on paper.
-fn dated(said: &str) -> String {
+fn dated(line: &Dateline) -> String {
+    let mark = calendar_day(&line.day)
+        .map(|day| {
+            format!(
+                r#"<w:bookmarkStart w:id="0" w:name="{DAY_MARK}{}"/><w:bookmarkEnd w:id="0"/>"#,
+                day.strftime("%Y%m%d")
+            )
+        })
+        .unwrap_or_default();
     format!(
-        r#"<w:p><w:pPr><w:pStyle w:val="Dateline"/></w:pPr><w:r><w:t xml:space="preserve">{}</w:t></w:r></w:p>"#,
-        escaped(said)
+        r#"<w:p><w:pPr><w:pStyle w:val="Dateline"/></w:pPr>{mark}<w:r><w:t xml:space="preserve">{}</w:t></w:r></w:p>"#,
+        escaped(&line.said)
     )
 }
 

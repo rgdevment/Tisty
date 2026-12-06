@@ -108,8 +108,11 @@ export type PaperSheet = {
   readonly wide?: readonly string[];
   readonly design?: Design;
   /** The day the document speaks of, as said under its title on screen. */
-  readonly dateline?: string;
+  readonly dateline?: Dateline;
 };
+
+/** The day under a title: in the reader's words, and as `YYYY-MM-DD` for an import to read back. */
+export type Dateline = { readonly said: string; readonly day: string };
 
 // Paper turns where the screen's sheets turn and folds what the screen folds, so what is read there is what is printed.
 const asSeen = (drawn: string, { turns = [], opened = [], wide = [] }: PaperSheet): string => {
@@ -135,14 +138,15 @@ const firstPage = (block: Element): boolean => {
 };
 
 // The day it speaks of follows the title, and the line that closes the title runs under both, as on screen.
-export const datedOn = (page: Document, said: string | undefined) => {
-  const title = said ? page.querySelector<HTMLElement>(TITLED) : null;
-  if (!title || !said || !firstPage(title)) return;
+export const datedOn = (page: Document, dateline: Dateline | undefined) => {
+  const title = dateline?.said ? page.querySelector<HTMLElement>(TITLED) : null;
+  if (!title || !dateline || !firstPage(title)) return;
   const line = page.createElement("p");
   line.className = "dateline";
+  line.dataset.day = dateline.day;
   line.innerHTML = CALENDAR;
   const day = page.createElement("span");
-  day.textContent = said;
+  day.textContent = dateline.said;
   line.append(day);
   title.classList.add("title-dated");
   title.after(line);

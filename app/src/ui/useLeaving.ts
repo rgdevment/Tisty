@@ -3,14 +3,14 @@ import { useEffect, useRef } from "react";
 import type { Design } from "tisty-editor/read";
 import { docWord, keepFile } from "../core";
 import { saidPlainly } from "../refusal";
-import { webPage } from "./webPage";
+import { type Dateline, webPage } from "./webPage";
 
 type Leaving = {
   readonly book: () => Promise<string[] | null>;
   readonly called: string;
   readonly design?: Design;
   /** The day the document speaks of, said under its title as on paper. */
-  readonly dateline?: string;
+  readonly dateline?: Dateline;
   readonly onError: (said: string) => void;
 };
 

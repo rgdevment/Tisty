@@ -1,6 +1,6 @@
 use std::io::Read;
-use tisty_core::arriving::{from_html, from_word, tidied};
-use tisty_core::leaving_word::to_word;
+use tisty_core::arriving::{from_html, from_pasted_html, from_word, tidied};
+use tisty_core::leaving_word::{Dateline, to_word};
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\x01\x90\0\0\0\xc8\x08\x02\0\0\0";
 
@@ -135,7 +135,7 @@ fn part(bytes: &[u8], name: &str) -> String {
     said
 }
 
-fn word_with(bodies: &[&str], dateline: Option<&str>) -> String {
+fn word_with(bodies: &[&str], dateline: Option<&Dateline>) -> String {
     let bodies: Vec<String> = bodies.iter().map(|one| one.to_string()).collect();
     part(
         &to_word(&bodies, dateline, &mut |_| None).unwrap(),
@@ -145,9 +145,16 @@ fn word_with(bodies: &[&str], dateline: Option<&str>) -> String {
 
 const DAY: &str = "6 de diciembre de 2026";
 
+fn day() -> Dateline {
+    Dateline {
+        said: DAY.into(),
+        day: "2026-12-06".into(),
+    }
+}
+
 fn dated_paragraph(text: &str) -> String {
     format!(
-        r#"<w:p><w:pPr><w:pStyle w:val="Dateline"/></w:pPr><w:r><w:t xml:space="preserve">{text}</w:t></w:r></w:p>"#
+        r#"<w:p><w:pPr><w:pStyle w:val="Dateline"/></w:pPr><w:bookmarkStart w:id="0" w:name="_TistyDay20261206"/><w:bookmarkEnd w:id="0"/><w:r><w:t xml:space="preserve">{text}</w:t></w:r></w:p>"#
     )
 }
 
@@ -157,7 +164,7 @@ fn the_day_goes_right_after_the_title() {
         &["# Plan
 
 Text"],
-        Some(DAY),
+        Some(&day()),
     );
     let title = xml.find("Plan").unwrap();
     let day = xml.find(&dated_paragraph(DAY)).expect(&xml);
@@ -176,7 +183,7 @@ date: 2026-01-02
 # Plan
 
 Text"],
-        Some(DAY),
+        Some(&day()),
     );
     let title = xml.find("Plan").unwrap();
     let day = xml.find(&dated_paragraph(DAY)).expect(&xml);
@@ -189,7 +196,7 @@ fn a_paragraph_title_gets_the_day_too() {
         &["Solo un párrafo
 
 Otro"],
-        Some(DAY),
+        Some(&day()),
     );
     let first = xml.find("Solo un párrafo").unwrap();
     let day = xml.find(&dated_paragraph(DAY)).expect(&xml);
@@ -207,7 +214,7 @@ Text",
 
 Text",
     ] {
-        let xml = word_with(&[body], Some(DAY));
+        let xml = word_with(&[body], Some(&day()));
         assert!(!xml.contains("Dateline"), "{body:?}: {xml}");
     }
 }
@@ -222,7 +229,7 @@ A", "# Dos
 
 B",
         ],
-        Some(DAY),
+        Some(&day()),
     );
     assert_eq!(xml.matches("w:val=\"Dateline\"").count(), 1, "{xml}");
     assert!(xml.find("Dateline").unwrap() < xml.find("Dos").unwrap());
@@ -241,7 +248,13 @@ Text"],
 
 #[test]
 fn the_day_is_escaped_for_xml() {
-    let xml = word_with(&["# Plan"], Some("<a & b>"));
+    let xml = word_with(
+        &["# Plan"],
+        Some(&Dateline {
+            said: "<a & b>".into(),
+            day: "2026-12-06".into(),
+        }),
+    );
     assert!(xml.contains("&lt;a &amp; b&gt;"), "{xml}");
     assert!(!xml.contains("<a & b>"), "{xml}");
 }
@@ -253,7 +266,7 @@ fn the_dateline_style_exists_and_a_dated_file_still_comes_back_as_it_was() {
 
 Text"
             .to_string()],
-        Some(DAY),
+        Some(&day()),
         &mut |_| None,
     )
     .unwrap();
@@ -272,7 +285,250 @@ Plan
 </div>
 
 Intro text"],
-        Some(DAY),
+        Some(&day()),
     );
     assert!(!xml.contains("Dateline"), "{xml}");
+}
+
+fn said_on(day: &str) -> Dateline {
+    Dateline {
+        said: "domingo, 6 de diciembre de 2026".into(),
+        day: day.into(),
+    }
+}
+
+fn imported(body: &str, line: &Dateline) -> String {
+    let bytes = to_word(&[body.to_string()], Some(line), &mut |_| None).unwrap();
+    from_html(&from_word(&bytes).unwrap().html)
+}
+
+#[test]
+fn the_day_is_kept_as_a_hidden_bookmark_only_when_it_is_a_calendar_day() {
+    let good = word_with_line("# Plan", &said_on("2026-12-06"));
+    assert!(good.contains(r#"w:name="_TistyDay20261206""#), "{good}");
+    for bad in ["2026-02-31", "2026-13-01", "26-12-06", "2026-1-06", "x", ""] {
+        let xml = word_with_line("# Plan", &said_on(bad));
+        assert!(
+            xml.contains("Dateline") && !xml.contains("_TistyDay"),
+            "{bad:?}: {xml}"
+        );
+    }
+}
+
+fn word_with_line(body: &str, line: &Dateline) -> String {
+    part(
+        &to_word(&[body.to_string()], Some(line), &mut |_| None).unwrap(),
+        "word/document.xml",
+    )
+}
+
+#[test]
+fn a_dated_file_comes_back_with_the_day_as_the_date_and_not_as_text() {
+    let said = imported("# Plan\n\nText", &said_on("2026-12-06"));
+    assert!(said.contains("date: 2026-12-06"), "{said}");
+    assert!(said.contains("# Plan") && said.contains("Text"), "{said}");
+    assert!(!said.contains("diciembre"), "{said}");
+}
+
+// Word draws no front matter, so a date written there never reaches the file: the only date a Word round trip can carry is the day under the title, once.
+#[test]
+fn a_word_round_trip_of_a_document_with_a_date_property_has_a_single_date() {
+    let said = imported(
+        "---
+date: 2025-01-01
+---
+
+# Plan
+
+Text",
+        &said_on("2026-12-06"),
+    );
+    assert_eq!(said.matches("date:").count(), 1, "{said}");
+    assert!(
+        said.contains("# Plan") && !said.contains("diciembre"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_day_the_calendar_does_not_have_stays_as_text_and_dates_nothing() {
+    let said = imported("# Plan\n\nText", &said_on("2026-02-31"));
+    assert!(!said.contains("date:"), "{said}");
+    assert!(said.contains("diciembre"), "{said}");
+}
+
+#[test]
+fn a_dateline_paragraph_from_elsewhere_without_the_bookmark_stays_as_text() {
+    let bytes = to_word(
+        &["# Plan\n\nText".to_string()],
+        Some(&said_on("2026-12-06")),
+        &mut |_| None,
+    )
+    .unwrap();
+    let xml = part(&bytes, "word/document.xml");
+    let plain = xml.replace(
+        r#"<w:bookmarkStart w:id="0" w:name="_TistyDay20261206"/><w:bookmarkEnd w:id="0"/>"#,
+        "",
+    );
+    assert_ne!(xml, plain);
+    let rebuilt = rezipped(&bytes, "word/document.xml", &plain);
+    let said = from_html(&from_word(&rebuilt).unwrap().html);
+    assert!(
+        !said.contains("date:") && said.contains("diciembre"),
+        "{said}"
+    );
+}
+
+fn rezipped(bytes: &[u8], name: &str, content: &str) -> Vec<u8> {
+    use std::io::Write;
+    let mut from = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    let mut out = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for at in 0..from.len() {
+        let mut file = from.by_index(at).unwrap();
+        let called = file.name().unwrap().to_string();
+        let mut data = Vec::new();
+        file.read_to_end(&mut data).unwrap();
+        out.start_file(called.clone(), zip::write::SimpleFileOptions::default())
+            .unwrap();
+        out.write_all(if called == name {
+            content.as_bytes()
+        } else {
+            &data
+        })
+        .unwrap();
+    }
+    out.finish().unwrap().into_inner()
+}
+
+const ICON: &str =
+    r#"<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path d="M4 7"/></svg>"#;
+
+fn page(inside: &str) -> String {
+    format!(r#"<article class="page">{inside}</article>"#)
+}
+
+fn dateline(attrs: &str) -> String {
+    format!(r#"<p class="dateline"{attrs}>{ICON}<span>domingo, 6 de diciembre de 2026</span></p>"#)
+}
+
+#[test]
+fn the_line_an_export_writes_under_the_title_becomes_the_date() {
+    let html = page(&format!(
+        r#"<h1 class="title-dated">Plan</h1>{}<p>Text</p>"#,
+        dateline(r#" data-day="2026-12-06""#)
+    ));
+    let said = from_html(&html);
+    assert!(said.contains("date: 2026-12-06"), "{said}");
+    assert!(said.contains("# Plan") && said.contains("Text"), "{said}");
+    assert!(!said.contains("diciembre"), "{said}");
+}
+
+#[test]
+fn a_title_of_any_kind_takes_the_dateline_after_it() {
+    for title in [
+        "<h2>Plan</h2>",
+        "<h3>Plan</h3>",
+        r#"<p class="title">Plan</p>"#,
+    ] {
+        let said = from_html(&page(&format!(
+            "{title}{}<p>Text</p>",
+            dateline(r#" data-day="2026-12-06""#)
+        )));
+        assert!(
+            said.contains("date: 2026-12-06") && !said.contains("diciembre"),
+            "{title}: {said}"
+        );
+    }
+}
+
+#[test]
+fn ordinary_lines_that_look_like_a_day_are_left_alone() {
+    for line in ["<p>6 de diciembre de 2026</p>", "<p>2026-12-06</p>"] {
+        let said = from_html(&page(&format!("<h1>Plan</h1>{line}<p>Text</p>")));
+        assert!(!said.contains("date:"), "{line}: {said}");
+        assert!(
+            said.contains(line.trim_start_matches("<p>").trim_end_matches("</p>")),
+            "{said}"
+        );
+    }
+}
+
+#[test]
+fn a_dateline_without_a_calendar_day_stays_in_the_text() {
+    for attrs in [
+        "",
+        r#" data-day="2026-02-31""#,
+        r#" data-day="hoy""#,
+        r#" data-day="""#,
+    ] {
+        let said = from_html(&page(&format!(
+            "<h1>Plan</h1>{}<p>Text</p>",
+            dateline(attrs)
+        )));
+        assert!(
+            !said.contains("date:") && said.contains("diciembre"),
+            "{attrs:?}: {said}"
+        );
+    }
+}
+
+#[test]
+fn a_dateline_that_does_not_follow_a_title_stays_in_the_text() {
+    let cases = [
+        format!(
+            "<ul><li>x</li></ul>{}<p>Text</p>",
+            dateline(r#" data-day="2026-12-06""#)
+        ),
+        format!("{}<p>Text</p>", dateline(r#" data-day="2026-12-06""#)),
+        format!(
+            "<h1>Uno</h1><p>a</p><hr><h1>Dos</h1>{}",
+            dateline(r#" data-day="2026-12-06""#)
+        ),
+        format!(
+            "<h1>Plan</h1><p>Text</p>{}",
+            dateline(r#" data-day="2026-12-06""#)
+        ),
+        format!(
+            "<h4>Plan</h4>{}<p>Text</p>",
+            dateline(r#" data-day="2026-12-06""#)
+        ),
+    ];
+    for html in cases {
+        let said = from_html(&page(&html));
+        assert!(
+            !said.contains("date:") && said.contains("diciembre"),
+            "{html}: {said}"
+        );
+    }
+}
+
+#[test]
+fn only_the_first_dateline_is_taken() {
+    let line = dateline(r#" data-day="2026-12-06""#);
+    let html = page(&format!(
+        "<h1>Plan</h1>{line}<h2>Otro</h2>{line}<p>Text</p>"
+    ));
+    let said = from_html(&html);
+    assert_eq!(said.matches("date:").count(), 1, "{said}");
+    assert_eq!(said.matches("diciembre").count(), 1, "{said}");
+}
+
+#[test]
+fn pasted_html_never_reads_a_dateline() {
+    let html = page(&format!(
+        "<h1>Plan</h1>{}<p>Text</p>",
+        dateline(r#" data-day="2026-12-06""#)
+    ));
+    let said = from_pasted_html(&html);
+    assert!(!said.contains("date:"), "{said}");
+}
+
+#[test]
+fn a_paragraph_inside_a_paragraph_does_not_stop_the_import() {
+    let html = page(&format!(
+        "<h1>Plan</h1>{}<p>a<svg><foreignObject><p>b</p></foreignObject></svg></p>",
+        dateline(r#" data-day="2026-12-06""#)
+    ));
+    let said = from_html(&html);
+    assert!(said.contains("date: 2026-12-06"), "{said}");
 }
