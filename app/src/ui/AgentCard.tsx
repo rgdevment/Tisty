@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type Place, type Said, touched } from "../agentDocs";
+import { type AgentDoc, type Place, type Said, touched } from "../agentDocs";
 import { skillLacks, skillOf, withHeaderIn } from "../agentFronts";
 import { folderShown } from "../agentsSync";
 import { asLink } from "../copying";
@@ -10,6 +10,7 @@ import AgentProposal from "./AgentProposal";
 import { SharedFact, SharedWindows } from "./AgentShared";
 import { assistantPill } from "./AssistantMark";
 import { syncsOf } from "./agentFile";
+import { fileSide, tistySide } from "./agentSides";
 import FileChoice, { bringWord, reachesOthers } from "./FileChoice";
 import Glyph from "./Glyph";
 import { HookSeatFacts } from "./HookSeats";
@@ -62,6 +63,16 @@ interface Props {
   readonly onRewrite?: (body: string) => void;
 }
 
+function Sides({ wrote, place }: { wrote: AgentDoc["wrote"]; place: Place }) {
+  const tisty = tistySide(wrote);
+  return (
+    <ul className="mt-0.5">
+      {tisty && <li>{tisty}</li>}
+      <li>{fileSide(place)}</li>
+    </ul>
+  );
+}
+
 function Outside({ hands, outside }: { hands: CardHands; outside: Place }) {
   const said = outside.said;
   const differ = (outside.lines ?? []).filter((line) => line.side !== "same").length;
@@ -80,6 +91,7 @@ function Outside({ hands, outside }: { hands: CardHands; outside: Place }) {
       <div className="min-w-0">
         <p className="font-medium">{t(SAID_OF[said.state] ?? "agentOutsideSaid")}</p>
         <p className="mt-0.5">{fill("agentOutsideWhere", outside.at)}</p>
+        {said.state === "both" && <Sides wrote={hands.props.doc.wrote} place={outside} />}
         {differ > 0 && <p className="mt-0.5">{fill("agentOutsideLines", String(differ))}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
           {word && <Action glyph="download" label={t(word)} onClick={chosen} />}

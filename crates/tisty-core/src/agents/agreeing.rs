@@ -40,7 +40,8 @@ pub fn agreeing(state: &State, data: &Path, kept: &Kept, body: &str, me: &Device
     }
 }
 
-fn hand(state: &State, data: &Path, kept: &Kept, body: &str, me: &DeviceId) -> Hand {
+/// Whose hand wrote the words as they stand: this computer, another, an agent, an earlier version, or outside Tisty.
+pub fn hand(state: &State, data: &Path, kept: &Kept, body: &str, me: &DeviceId) -> Hand {
     let print = crate::docs::print_of_text(body);
     if kept.print.as_deref() != Some(print.as_str()) {
         return Hand::Outside;

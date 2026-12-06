@@ -85,6 +85,12 @@ export interface Agreeing {
   readonly lines: readonly Line[];
 }
 
+export interface Wrote {
+  readonly hand: Hand;
+  readonly via: string | null;
+  readonly at: string | null;
+}
+
 export interface OwnFront {
   readonly about: string | null;
   readonly fields: readonly (readonly [string, string])[];
@@ -113,6 +119,8 @@ export interface AgentDoc {
   readonly places: readonly Place[];
   readonly proposal: Proposal | null;
   readonly agreeing?: Agreeing | null;
+  /** Whose hand wrote the document's side when the file changed too. */
+  readonly wrote?: Wrote | null;
   readonly own: OwnFront;
   readonly missed: readonly string[];
   readonly unasked: readonly string[];

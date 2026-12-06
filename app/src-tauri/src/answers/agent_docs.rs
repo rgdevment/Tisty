@@ -92,6 +92,8 @@ pub struct AgentDoc {
     proposal: Option<Box<super::agent_proposals::Proposal>>,
     /// Words waiting for the person's approval: what changed since the last approval, and whose hand wrote them.
     agreeing: Option<Box<Agreeing>>,
+    /// When the file and the document both changed: whose hand wrote the document's side, and through which agent.
+    wrote: Option<Wrote>,
     own: agents::OwnFront,
     missed: Vec<String>,
     unasked: Vec<String>,
@@ -130,6 +132,32 @@ fn agreeing_of(session: &Session, file: &str, body: &str) -> Option<Box<Agreeing
         approved,
         lines,
     }))
+}
+
+#[derive(serde::Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Wrote {
+    hand: agents::Hand,
+    via: Option<String>,
+    at: Option<String>,
+}
+
+fn wrote_of(session: &Session, file: &str, body: &str) -> Option<Wrote> {
+    let kept = session.state.docs.values().find(|one| one.file == file)?;
+    let hand = agents::hand(
+        &session.state,
+        session.paths.data(),
+        kept,
+        body,
+        session.store.device(),
+    );
+    Some(Wrote {
+        hand,
+        via: (hand == agents::Hand::Agent)
+            .then(|| kept.wrote_via.clone())
+            .flatten(),
+        at: kept.wrote.map(|at| at.to_string()),
+    })
 }
 
 pub(crate) fn named(id: &str) -> String {
@@ -687,7 +715,8 @@ pub(crate) fn card_of(
                 .as_ref()
                 .is_some_and(|(homes, stands)| stands.asks_at(homes, &card, &target.at))
     };
-    Ok(Some(AgentDoc {
+    let mut doc = AgentDoc {
+        wrote: None,
         proposal: super::agent_proposals::proposal_of(session, file, &opened.body)
             .filter(|_| opened.here != Seen::OtherComputer)
             .map(Box::new),
@@ -755,7 +784,11 @@ pub(crate) fn card_of(
         level: card.level,
         name: card.name,
         label: opened.label,
-    }))
+    };
+    if doc.places.iter().any(|one| one.said == Said::Both) {
+        doc.wrote = wrote_of(session, file, &opened.body);
+    }
+    Ok(Some(doc))
 }
 
 #[derive(serde::Deserialize, Debug, Clone, PartialEq, Eq)]
