@@ -991,6 +991,10 @@ In Tisty, a document holds a lot more than text:
     it lands as Markdown.
   - Delete and Backspace take a table, diagram, widget, formula, fold, sticky
     note or card whole. Spaces and blank lines in a row stay as you typed them.
+- **The day it speaks of, under its title.** A meeting's day, a letter's date,
+  picked from a calendar and kept as `date:` in its properties. Until you pick
+  one it says the day it was made, and it goes to the PDF, the web page and
+  the Word file too, unless the document is on **Sheets**.
 - **A book in pages.** A year of minutes, a manual by chapters, a dog's life
   told year by year. One document holds its pages, in the order the text names
   them, with an index at the end and arrows from one to the next.
@@ -1024,7 +1028,7 @@ The guide Tisty writes the first time it opens has a page with one of each.
 So you can see all of it before you write a line.
 
 **Documents** live beside the tasks. They're for reference material that has
-no date and never gets ticked. They're Markdown files you edit as documents
+no due date and never gets ticked. They're Markdown files you edit as documents
 (tables, checklists, code, images), and search reads them too. A task can point
 at a document. A document never creates tasks on its own, only when you make
 one from it.

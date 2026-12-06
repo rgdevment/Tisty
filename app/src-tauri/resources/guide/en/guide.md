@@ -474,6 +474,7 @@ The arrow beside it has **New folder** and the rest.
 Folders start folded; open them on the arrow.
 
 The first line of the document is its title: there's no name to fill in anywhere else.
+Under it goes the day it speaks of, the day it was made until you choose one: click it and pick another in the calendar. It goes to the PDF too, unless **Sheets** is on.
 Its properties show in the panel beside it: the paper it prints on, next to **Sheets**; its tags and the rest, under **Details**.
 
 To write:

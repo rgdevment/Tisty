@@ -19,6 +19,7 @@ You have two ways:
 - A colour becomes the nearest pen of the palette.
 - The pictures come in as attachments.
 - Lines in a typewriter font, such as Courier or Consolas, come in as code.
+- A `.docx` Tisty exported brings its date back: the line under the title returns to the properties as `date:`.
 
 ## HTML to Markdown
 
@@ -29,6 +30,7 @@ You have two ways:
 
 Headings, lists, bold, links, tables and coloured words are kept.
 What HTML says that Markdown cannot becomes Markdown or plain words.
+A page Tisty exported brings its date back as `date:`, the way a `.docx` does.
 
 ## Google Docs to Markdown
 
@@ -106,11 +108,13 @@ The [guide](https://markdown.tisty.app/what-is-outside-the-language) lists it.
 It makes a `.docx` with its headings, lists, tables, links, pens and pictures inside.
 Its code goes in Consolas, so it comes back in as code if you import it again.
 Each page and each page break starts a new sheet.
+Under the title goes [the document's date](Documents#the-documents-date).
 
 ## Markdown to HTML
 
 Pick **Export as HTML…**.
 It makes one web page that travels alone: the document and its pages in order, with the look of the page and its pictures inside.
+Under the title goes the document's date.
 
 ## Markdown to PDF
 

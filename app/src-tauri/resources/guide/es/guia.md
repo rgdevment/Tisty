@@ -474,6 +474,7 @@ La flecha de al lado trae **Carpeta nueva** y lo demás.
 Las carpetas aparecen plegadas; ábrelas con la flecha.
 
 La primera línea del documento es su título: no hay que ponerle nombre en ninguna otra parte.
+Bajo él va el día del que habla, el día en que se creó mientras no eliges otro: haz clic en él y elige otro en el calendario. También va al PDF, salvo con **Hojas** encendido.
 Sus propiedades se ven en el panel de al lado: el papel en que se imprime, junto a **Hojas**; las etiquetas y las demás, en **Detalles**.
 
 Para escribir:

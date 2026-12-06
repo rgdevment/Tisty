@@ -1,7 +1,7 @@
 # Documentos
 
 Los documentos guardan lo que vas a volver a consultar.
-No tienen fecha y no se marcan como hechos.
+No vencen y no se marcan como hechos.
 Viven junto a las tareas.
 
 - Son archivos Markdown normales.
@@ -107,6 +107,20 @@ La flecha junto a **+ Nuevo** trae **Diagrama nuevo**, **Carpeta nueva** y lo de
   - **Eliminarlo también**.
 
 Ideas guarda solo ideas y el Diario solo sus días: no se mueve nada más dentro.
+
+## La fecha del documento
+
+Bajo el título, un documento dice el día del que habla: el de una reunión, la fecha de una carta.
+Al lado, solo en pantalla, va cuándo se editó por última vez.
+
+- Mientras no eliges una, muestra el día en que se creó el documento, en gris.
+- **Cambiarla:** haz clic en la fecha y elige otro día en el calendario. **Quitar** vuelve al día en que se creó.
+- Queda escrita en sus propiedades como `date: 2026-12-06`. Si eliges el día en que se creó, la línea se quita.
+- Todos los idiomas de un documento dicen la misma fecha: cambiarla en uno la cambia en los demás, salvo en uno bloqueado, que conserva la suya.
+- También va bajo el título en el PDF, la página web y el Word, sin la hora de edición.
+- Con **Hojas** encendido no se dibuja ninguna fecha, ni en pantalla ni en papel. La vista **Markdown** tampoco la dibuja.
+- Un documento bloqueado o archivado muestra su fecha pero no deja cambiarla.
+- Un documento de agente no tiene.
 
 ## Ideas
 
@@ -543,6 +557,7 @@ Cada idioma es un documento propio, pero Tisty los muestra como uno solo, en el 
 - Los idiomas de un documento están en una misma carpeta. Se mueven, se archivan y se borran juntos.
 - La búsqueda los encuentra una sola vez, abiertos en el idioma donde cayó la palabra.
 - Al exportar un documento, sus propiedades llevan `translationKey:`. Al volver a importarlo, se une otra vez a los demás.
+- Comparten [la fecha bajo el título](#la-fecha-del-documento). Mientras no se elige una, todos muestran el día en que se creó el primero. Un idioma que se une toma la fecha del grupo, o trae la suya si el grupo no tiene.
 
 ## Importar
 
@@ -553,6 +568,7 @@ Cada idioma es un documento propio, pero Tisty los muestra como uno solo, en el 
 - Una página web o un documento de Word entra en el Markdown de Tisty, con sus títulos, listas, enlaces, tablas y colores.
 - Un color pasa al rotulador más cercano de la paleta.
 - Las imágenes de un Word entran con él, como adjuntos.
+- Una página web o un Word que exportó Tisty trae de vuelta su fecha: la línea bajo el título vuelve a sus propiedades como `date:`.
 - Un `.tistyx` de otro Tisty se desempaca entero.
 
 Word, HTML, Google Docs, texto enriquecido, texto plano y notas de Obsidian entran todos como Markdown, con sus imágenes y archivos.

@@ -165,6 +165,7 @@ Tisty makes its own PDF, and shows it to you before you export it.
 
 - **A4**, **Letter** or **Folio** paper, upright or across.
 - Its own margins.
+- [The document's date](Documents#the-documents-date) under its title, without the edit time, unless **Sheets** is on.
 - Its pictures carried inside. Any other attachment is named where it sits.
 - Optionally, **who wrote it and when**. A PDF leaves Tisty for good, so what goes in it is your choice.
 - The page with everything it draws on screen: code colours, callouts, diagrams, formulas and icons.

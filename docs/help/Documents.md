@@ -1,7 +1,7 @@
 # Documents
 
 Documents keep what you will come back to read.
-They have no date and never get ticked.
+They have no due date and never get ticked.
 They live beside the tasks.
 
 - They are plain Markdown files.
@@ -107,6 +107,20 @@ The arrow beside **+ New** has **New diagram**, **New folder** and the rest.
   - **Delete it too**.
 
 Ideas holds only ideas and the Diary only its days: nothing else is moved into them.
+
+## The document's date
+
+Under the title, a document says the day it speaks of: the day of a meeting, the date of a letter.
+Beside it, on screen only, comes when it was last edited.
+
+- Until you choose one, it shows the day the document was made, in grey.
+- **Change it:** click the date and pick another day in the calendar. **Remove** goes back to the day it was made.
+- It is written in its properties as `date: 2026-12-06`. Picking the day it was made takes the line away again.
+- Every language of a document says the same date: changing it in one changes it in the others, except a locked one, which keeps its own.
+- It goes under the title in the PDF, the web page and the Word file too, without the edit time.
+- With **Sheets** on, no date is drawn, on screen or on paper. The **Markdown** view doesn't draw it either.
+- A locked or archived document shows its date but doesn't let you change it.
+- An agent's document has none.
 
 ## Ideas
 
@@ -543,6 +557,7 @@ Each language is a document of its own, but Tisty shows them as one, in the lang
 - The languages of a document stand in one folder. They move, are archived and are deleted together.
 - Searching finds them once, open in the language the words turned up in.
 - Taking a document out writes `translationKey:` in its properties. Bringing it back in joins it to the others again.
+- They share [the date under the title](#the-documents-date). Until one is chosen, they all show the day the first of them was made. A language that joins takes the group's date, or brings its own when the group has none.
 
 ## Importing
 
@@ -553,6 +568,7 @@ Each language is a document of its own, but Tisty shows them as one, in the lang
 - A web page or a Word document comes in as Tisty Markdown, with its headings, lists, links, tables and colours.
 - A colour becomes the nearest pen of the palette.
 - A Word document's pictures come in with it, as attachments.
+- A web page or Word file Tisty exported brings its date back: the line under the title returns to its properties as `date:`.
 - A `.tistyx` from another Tisty unpacks whole.
 
 Word, HTML, Google Docs, rich text, plain text and Obsidian notes all come in as Markdown, with their pictures and files.

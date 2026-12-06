@@ -341,7 +341,7 @@ The next time Tisty looks, the card of **How I work** says **Changed outside**. 
 Until you choose, Tisty doesn't write that file.
 
 **If you changed both the file and the document**
-The card says **Changed on both sides**, and you choose which to keep.
+The card says **Changed on both sides** and who wrote each side, and you choose which to keep.
 
 **A file taken away whole.**
 If something deletes a file Tisty wrote, **Settings › Agents** counts them: «2 of your agents' files are no longer there.».
@@ -627,7 +627,7 @@ If it tries, Tisty refuses it, touching nothing. It tells the agent how to propo
 **An example.**
 You ask your agent «add to my rules that it runs the tests before every commit».
 
-1. The agent edits **How I work** with `doc_edit`, like any document. Tisty keeps its change apart, byte for byte, and answers that it was proposed. The document and `~/.claude/CLAUDE.md` stay as they were. Its guide asks it to tell you just that, «I proposed it», and not to call it done.
+1. The agent edits **How I work** with `doc_edit`, like any document. Tisty keeps its change apart and answers that it was proposed. The document and `~/.claude/CLAUDE.md` stay as they were. Its guide asks it to tell you just that, «I proposed it», and not to call it done.
 2. Open **How I work**. If Tisty was open, the proposal shows by itself within a second or two, even when the window isn't in front.
 3. The card gains the label **Proposal** and a purple box: «An agent (Claude Code) proposes a change». Below, the compared lines: in red with `−` what is **Approved**, and in green with `+` what is **Proposed**.
 4. **Approve the change** asks «Approve this change? It is written to the document, and reaches your agents' files on each computer where Agents syncs and you applied it.». With your yes, the document says what was proposed, and Tisty writes it to `CLAUDE.md`, with its backup first. **Discard** removes it, and the document stays as you approved it.

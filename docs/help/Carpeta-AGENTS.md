@@ -1037,7 +1037,7 @@ Quedan fijos abajo mientras la ficha entera se desplaza junto con el texto.
   - El bloque interno de Tisty (`agent:`, `title:`) tampoco aparece. Las líneas `hook-` de un hook cambian con **Cambiar** junto a **Corre**.
   - En una regla `.mdc` de Cursor, Tisty te sugiere las claves que le faltan, `description`, `globs` y `alwaysApply`, con una pista de cómo escribirlas.
   - Si al encabezado de una skill le falta `name` o `description`, no se puede leer o le falta la línea `---` que lo cierra, la ficha lo avisa en ámbar. El encabezado se ve entonces junto al texto, así que nada queda oculto.
-  - **Reparar el encabezado** te pide el nombre y la descripción. En un encabezado que puede leer, Tisty cambia solo esas líneas. En uno que no, pone un encabezado nuevo antes y conserva cada línea.
+  - **Reparar el encabezado** te pide el nombre y la descripción. En un encabezado cerrado por su `---`, Tisty reescribe esas dos líneas donde están, deja una sola copia de una clave escrita dos veces y conserva cada otra línea tal cual. En un archivo sin encabezado o sin el `---` que lo cierra, pone un encabezado nuevo antes y conserva cada línea.
 - **Historial** muestra en una sola lista las versiones anteriores del documento y las copias que Tisty guardó del archivo, como cuenta [Un solo historial](#un-solo-historial).
   - Las versiones son las de [[Versiones anteriores|Documentos#versiones-anteriores]].
   - La comparación con lo **Aprobado** lee de ahí. Si vacías el historial, o la versión aprobada pasa el plazo, la ficha te pide leer el texto entero antes de aprobar.
@@ -1153,6 +1153,13 @@ Si cambiaron el archivo y también el documento, la ficha dice **Cambiado en los
 
 - **Quedarse con el archivo**, que pregunta «¿Dejar este documento como está ahora …? Lo que dice ahora queda en su historial.».
 - **Sobrescribir con Tisty**.
+
+La ficha también dice quién escribió cada lado, y cuándo:
+
+- **En Tisty:** lo último se escribió en este equipo, en otro equipo, lo escribió un agente que nombra (Claude Code, Codex…), volvió una versión anterior, o lo escribió alguien que Tisty no sabe nombrar.
+- **En el archivo:** cambió fuera de Tisty. Tisty nunca ve quién escribe un archivo fuera de él, solo cuándo cambió.
+
+La comparación de las dos versiones nombra sus lados de la misma forma.
 
 En una skill o una regla para todos tus agentes, **Quedarse con el archivo** abre el mismo aviso con las líneas que difieren y las copias que se escriben después.
 
@@ -1921,7 +1928,7 @@ A document whose properties hold an `agent:` line is an assistant's own file kep
 AGENTS — a rule file such as `CLAUDE.md`, a skill, a script — and Tisty writes its text, byte for
 byte, to the file that assistant reads, on each computer where AGENTS syncs and the person applied
 it. `workspace_read` gives the text the person approved. You change one only by proposing: `doc_edit`
-(`mode: "rewrite"` with `print`, `mode: "patch"`, or `mode: "append"`) keeps your text byte for byte, apart, and nothing
+(`mode: "rewrite"` with `print`, `mode: "patch"`, or `mode: "append"`) keeps your text apart, and nothing
 reaches any file until the person approves it on the document's card: say so, never call it done.
 A later write goes on top of your proposal, which `workspace_read` shows in `proposal`. Keep the `agent:`
 line: any other tool that names these documents or the folder AGENTS is refused, as is adding or
@@ -1985,7 +1992,7 @@ Cada herramienta está en [[Herramientas MCP|Herramientas-MCP]].
 
 Le pides «agrega a mis reglas que corra los tests antes de cada commit».
 
-El agente corrige el documento como cualquier otro. Pero en Agentes su cambio no se escribe: **queda aparte, como una propuesta**, byte a byte.
+El agente corrige el documento como cualquier otro. Pero en Agentes su cambio no se escribe: **queda aparte, como una propuesta**, tal como la escribió, salvo un valor de sus propiedades que pone entre comillas, como cuenta más abajo.
 
 Nada cambia en el documento ni en los archivos de tus agentes hasta que la apruebas.
 
@@ -2041,6 +2048,7 @@ Lo que decía antes queda en su historial.
 
 **Lo que conviene saber:**
 
+- **Las propiedades que un agente rompería van entre comillas.** Si el agente escribe en las propiedades propias del archivo un valor que el YAML de tus agentes leería mal, como un `: ` dentro, un ` #` dentro de una `description`, o un comienzo con `` ` ``, `@` o una comilla sin cerrar, Tisty lo pone entre comillas simples antes de proponerlo, y le dice al agente cuáles. Una línea ahí que no es `clave: valor` se rechaza, y no se propone nada.
 - **Una propuesta por documento.** Si el agente vuelve a escribir, su cambio va encima de su propia propuesta. `workspace_read` se la entrega aparte del texto aprobado, en `proposal`. Si escribe de vuelta el texto aprobado, la retira.
 - **Lo aprobado sigue llegando a tus agentes** mientras una propuesta espera. Una propuesta en una regla no detiene nada más. El cuadro de datos de la ficha lo dice: «Sí · un cambio propuesto por un agente espera tu aprobación».
 - **Si el texto aprobado cambió después**, la ficha avisa «Se propuso sobre una versión anterior, así que aprobarla puede deshacer un cambio hecho después.». Mira bien las líneas antes de aprobar.
