@@ -341,7 +341,7 @@ La próxima vez que Tisty mira, la ficha de **Cómo trabajo** dice **Cambiado po
 Mientras no eliges, Tisty no escribe ese archivo.
 
 **Si cambiaste el archivo y también el documento**
-La ficha dice **Cambiado en los dos lados**, y eliges cuál conservar.
+La ficha dice **Cambiado en los dos lados** y quién escribió cada lado, y eliges cuál conservar.
 
 **Un archivo que se llevaron entero.**
 Si algo borra un archivo que escribió Tisty, **Configuración › Agentes** los cuenta: «2 archivos de tus agentes ya no están.».
@@ -627,7 +627,7 @@ Si lo intenta, Tisty se lo rechaza sin tocar nada. Le dice cómo proponer el cam
 **Un ejemplo.**
 Le pides a tu agente «agrega a mis reglas que corra los tests antes de cada commit».
 
-1. El agente corrige **Cómo trabajo** con `doc_edit`, como cualquier documento. Tisty guarda su cambio aparte, byte a byte, y le responde que quedó propuesto. El documento y `~/.claude/CLAUDE.md` siguen como estaban. Su guía le pide decírtelo así, «te lo propuse», y no darlo por hecho.
+1. El agente corrige **Cómo trabajo** con `doc_edit`, como cualquier documento. Tisty guarda su cambio aparte y le responde que quedó propuesto. El documento y `~/.claude/CLAUDE.md` siguen como estaban. Su guía le pide decírtelo así, «te lo propuse», y no darlo por hecho.
 2. Abre **Cómo trabajo**. Si Tisty estaba abierto, la propuesta aparece sola en uno o dos segundos, aunque la ventana no esté al frente.
 3. La ficha suma la etiqueta **Propuesta** y un recuadro morado: «Un agente (Claude Code) propone un cambio». Debajo, las líneas comparadas: en rojo con `−` lo **Aprobado**, y en verde con `+` lo **Propuesto**.
 4. **Aprobar el cambio** pregunta «¿Apruebas este cambio? Se escribe en el documento, y llega a los archivos de tus agentes en cada equipo donde Agentes sincroniza y lo aplicaste.». Con tu sí, el documento pasa a decir lo propuesto, y Tisty lo escribe en `CLAUDE.md`, con su respaldo antes. **Descartar** la quita, y el documento queda como lo aprobaste.

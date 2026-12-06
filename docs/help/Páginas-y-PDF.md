@@ -165,6 +165,7 @@ Tisty hace su propio PDF y te lo muestra antes de exportarlo.
 
 - Papel **A4**, **Carta** u **Oficio**, en vertical u horizontal.
 - Sus propios márgenes.
+- [La fecha del documento](Documentos#la-fecha-del-documento) bajo su título, sin la hora de edición, salvo con **Hojas** encendido.
 - Sus imágenes van dentro. Cualquier otro adjunto queda nombrado donde está.
 - Si quieres, **quién lo escribió y cuándo**. Un PDF sale de Tisty para siempre, así que lo que va dentro lo decides tú.
 - La página con todo lo que dibuja en pantalla: el color del código, los avisos, los diagramas, las fórmulas y los iconos.

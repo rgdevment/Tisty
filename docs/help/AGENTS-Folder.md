@@ -1037,7 +1037,7 @@ They are held at the bottom while the whole card scrolls with its text.
   - Tisty's own block (`agent:`, `title:`) does not show either. A hook's `hook-` lines change with **Change** beside **Runs**.
   - On a Cursor `.mdc` rule, Tisty suggests the keys it lacks, `description`, `globs` and `alwaysApply`, with a hint of how to write them.
   - If a skill's header lacks `name` or `description`, can't be read, or has no closing `---`, the card says so in amber. The header then shows with the words, so nothing is hidden.
-  - **Repair header** asks for the name and the description. On a header it can read, Tisty changes only those lines. On one it can't, it puts a new header before it and keeps every line.
+  - **Repair header** asks for the name and the description. On a header closed by its `---`, Tisty rewrites those two lines where they stand, keeps one copy of a key written twice and leaves every other line as it is. On a file with no header or no closing `---`, it puts a new header before it and keeps every line.
 - **History** shows in one list the document's earlier versions and the copies Tisty kept of the file, as [One history](#one-history) tells.
   - The versions are those of [[Earlier versions|Documents#earlier-versions]].
   - The comparison with what is **Approved** reads from there. If you empty the history, or the approved version passes the limit, the card asks you to read the whole text before approving.
@@ -1153,6 +1153,13 @@ If both the file and the document changed, the card says **Changed on both sides
 
 - **Keep the file's version**, which asks «Make this document read as … does now? What it says now stays in its history.».
 - **Overwrite with Tisty**.
+
+The card also says who wrote each side, and when:
+
+- **In Tisty:** last written on this computer, on another computer, by an agent it names (Claude Code, Codex…), an earlier version brought back, or by someone Tisty can't name.
+- **In the file:** changed outside Tisty. Tisty never sees who writes a file outside it, only when it changed.
+
+The comparison of the two versions names its sides the same way.
 
 In a skill or a rule for all your agents, **Keep the file's version** opens the same box, with the lines that differ and the copies written next.
 
@@ -1921,7 +1928,7 @@ A document whose properties hold an `agent:` line is an assistant's own file kep
 AGENTS — a rule file such as `CLAUDE.md`, a skill, a script — and Tisty writes its text, byte for
 byte, to the file that assistant reads, on each computer where AGENTS syncs and the person applied
 it. `workspace_read` gives the text the person approved. You change one only by proposing: `doc_edit`
-(`mode: "rewrite"` with `print`, `mode: "patch"`, or `mode: "append"`) keeps your text byte for byte, apart, and nothing
+(`mode: "rewrite"` with `print`, `mode: "patch"`, or `mode: "append"`) keeps your text apart, and nothing
 reaches any file until the person approves it on the document's card: say so, never call it done.
 A later write goes on top of your proposal, which `workspace_read` shows in `proposal`. Keep the `agent:`
 line: any other tool that names these documents or the folder AGENTS is refused, as is adding or
@@ -1985,7 +1992,7 @@ Every tool is in the [[Tools reference|MCP-Tools]].
 
 You ask it «add to my rules that it runs the tests before every commit».
 
-The agent edits the document like any other. But in Agents its change is not written: **it stays apart, as a proposal**, byte for byte.
+The agent edits the document like any other. But in Agents its change is not written: **it stays apart, as a proposal**, as written, except a property value it puts in quotes, as told below.
 
 Nothing changes in the document or in your agents' files until you approve it.
 
@@ -2041,6 +2048,7 @@ What it said before stays in its history.
 
 **Good to know:**
 
+- **Properties an agent would break are quoted.** If the agent writes a value in the file's own properties that your agents' YAML would read wrong, such as a `: ` inside it, a ` #` inside a `description`, or a start with `` ` ``, `@` or an unclosed quote, Tisty puts it in single quotes before proposing it, and tells the agent which. A line there that isn't `key: value` is refused, and nothing is proposed.
 - **One proposal per document.** If the agent writes again, its change goes on top of its own proposal. `workspace_read` hands it back apart from the approved text, in `proposal`. If it writes the approved text back, it withdraws it.
 - **Approved text keeps reaching your agents** while a proposal waits. A proposal on one rule holds back nothing else. The card's facts box says so: «Yes · an agent's change waits for your approval».
 - **If the approved text changed since**, the card warns «It was proposed over an earlier version, so approving it may undo a change made since.». Look closely at the lines before approving.

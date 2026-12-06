@@ -19,6 +19,7 @@ Tienes dos caminos:
 - Un color pasa al rotulador más cercano de la paleta.
 - Las imágenes entran como adjuntos.
 - Las líneas en una letra de máquina, como Courier o Consolas, entran como código.
+- Un `.docx` que exportó Tisty trae de vuelta su fecha: la línea bajo el título vuelve a las propiedades como `date:`.
 
 ## De HTML a Markdown
 
@@ -29,6 +30,7 @@ Tienes dos caminos:
 
 Se conservan los títulos, listas, negritas, enlaces, tablas y palabras de color.
 Lo que el HTML dice y Markdown no sabe decir pasa a Markdown o a texto.
+Una página que exportó Tisty trae de vuelta su fecha como `date:`, igual que un `.docx`.
 
 ## De Google Docs a Markdown
 
@@ -106,11 +108,13 @@ La [guía](https://markdown.tisty.app/es/lo-que-queda-fuera-del-lenguaje) lo det
 Hace un `.docx` con sus títulos, listas, tablas, enlaces, rotuladores e imágenes dentro.
 El código va en Consolas, para que vuelva a entrar como código si lo importas de nuevo.
 Cada página y cada salto de página empieza una hoja nueva.
+Bajo el título va [la fecha del documento](Documentos#la-fecha-del-documento).
 
 ## De Markdown a HTML
 
 Elige **Exportar como HTML…**.
 Hace una sola página web que viaja sola: el documento y sus páginas en orden, con el aspecto de la página y sus imágenes dentro.
+Bajo el título va la fecha del documento.
 
 ## De Markdown a PDF
 

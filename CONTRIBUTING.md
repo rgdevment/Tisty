@@ -149,8 +149,10 @@ a pull request to run mutation testing on the lines it changes, and a mutant
 that survives on one of them is reported in the Mutants check rather than
 refused. The whole code goes through it every Sunday.
 
-Building an **installer** needs nothing more than `npm run tauri build`: the
-updater's signature is made later, in the release pipeline, over what ships.
+Building an **installer** needs nothing more than `npm run tauri build`: it
+builds the sidecar itself first, in release (`bash scripts/sidecar.sh release`),
+and the updater's signature is made later, in the release pipeline, over what
+ships.
 Syncing straight with Google Drive or OneDrive needs the project's Google and
 Microsoft clients, which only the release pipeline holds, so a build of your own
 offers neither and makes none of their requests; WebDAV, folder sync and

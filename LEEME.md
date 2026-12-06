@@ -1013,6 +1013,10 @@ En Tisty, un documento lleva bastante más que texto:
   - Supr y Retroceso se llevan entera una tabla, un diagrama, un widget, una
     fórmula, un pliegue, una nota adhesiva o una tarjeta. Los espacios y las
     líneas en blanco seguidos quedan como los escribes.
+- **El día del que habla, bajo su título.** El día de una reunión, la fecha de
+  una carta, elegida en un calendario y guardada como `date:` en sus
+  propiedades. Mientras no eliges una dice el día en que se creó, y también va
+  al PDF, a la página web y al Word, salvo si el documento está en **Hojas**.
 - **Un libro en páginas.** Un año de actas, un manual por capítulos, la vida de
   un perro contada año a año. Un documento lleva sus páginas, en el orden en
   que el texto las nombra, con un índice al final y flechas de una a la
@@ -1049,7 +1053,7 @@ La guía que Tisty escribe la primera vez que se abre trae una página con uno d
 cada cosa. Así lo ves todo antes de escribir una línea.
 
 **Los documentos** viven junto a las tareas. Son para el material de consulta
-que no tiene fecha y nunca se tacha. Son archivos Markdown que editas como
+que no vence y nunca se tacha. Son archivos Markdown que editas como
 documentos (tablas, listas de control, código, imágenes), y la búsqueda también
 los lee. Una tarea puede apuntar a un documento. Un documento nunca crea tareas
 por su cuenta, solo cuando tú haces una desde él.
