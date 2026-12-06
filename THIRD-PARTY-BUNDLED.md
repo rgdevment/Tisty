@@ -26,9 +26,9 @@ written once with the crates that carry it.
 | `@codemirror/lang-css` | 6.3.1 | MIT |
 | `@codemirror/lang-html` | 6.4.12 | MIT |
 | `@codemirror/lang-javascript` | 6.2.5 | MIT |
-| `@codemirror/lang-markdown` | 6.5.2 | MIT |
+| `@codemirror/lang-markdown` | 6.5.3 | MIT |
 | `@codemirror/language` | 6.13.1 | MIT |
-| `@codemirror/lint` | 6.9.7 | MIT |
+| `@codemirror/lint` | 6.9.8 | MIT |
 | `@codemirror/state` | 6.7.6 | MIT |
 | `@codemirror/streamparser` | 6.0.0 | MIT |
 | `@codemirror/view` | 6.44.2 | MIT |
@@ -41,21 +41,21 @@ written once with the crates that carry it.
 | `@fontsource-variable/source-serif-4` | 5.3.1 | OFL-1.1 |
 | `@fontsource-variable/space-grotesk` | 5.3.0 | OFL-1.1 |
 | `@iconify/types` | 2.0.0 | MIT |
-| `@iconify/utils` | 3.1.7 | MIT |
+| `@iconify/utils` | 3.1.8 | MIT |
 | `@lezer/common` | 1.5.7 | MIT |
 | `@lezer/css` | 1.3.9 | MIT |
 | `@lezer/highlight` | 1.2.5 | MIT |
 | `@lezer/html` | 1.3.13 | MIT |
-| `@lezer/javascript` | 1.5.6 | MIT |
-| `@lezer/lr` | 1.4.11 | MIT |
-| `@lezer/markdown` | 1.8.2 | MIT |
+| `@lezer/javascript` | 1.5.7 | MIT |
+| `@lezer/lr` | 1.4.13 | MIT |
+| `@lezer/markdown` | 1.8.3 | MIT |
 | `@marijn/find-cluster-break` | 1.0.4 | MIT |
 | `@mermaid-js/parser` | 2.0.1 | MIT |
 | `@solidjs/signals` | 2.0.4 | MIT |
 | `@solidjs/web` | 2.0.4 | MIT |
-| `@tauri-apps/api` | 2.12.5 | Apache-2.0 OR MIT |
+| `@tauri-apps/api` | 2.13.0 | Apache-2.0 OR MIT |
 | `@tauri-apps/plugin-clipboard-manager` | 2.5.0 | MIT OR Apache-2.0 |
-| `@tauri-apps/plugin-dialog` | 2.8.4 | MIT OR Apache-2.0 |
+| `@tauri-apps/plugin-dialog` | 2.9.0 | MIT OR Apache-2.0 |
 | `@tauri-apps/plugin-opener` | 2.7.3 | MIT OR Apache-2.0 |
 | `@types/d3` | 7.4.3 | MIT |
 | `@types/d3-array` | 3.2.2 | MIT |
@@ -81,7 +81,7 @@ written once with the crates that carry it.
 | `@types/d3-random` | 3.0.4 | MIT |
 | `@types/d3-scale` | 4.0.9 | MIT |
 | `@types/d3-scale-chromatic` | 3.1.0 | MIT |
-| `@types/d3-selection` | 3.0.12 | MIT |
+| `@types/d3-selection` | 3.0.14 | MIT |
 | `@types/d3-shape` | 3.2.0 | MIT |
 | `@types/d3-time` | 3.0.4 | MIT |
 | `@types/d3-time-format` | 4.0.3 | MIT |
@@ -97,53 +97,53 @@ written once with the crates that carry it.
 | `@xyflow/system` | 1.0.1 | MIT |
 | `chevrotain` | 13.2.0 | Apache-2.0 |
 | `classcat` | 5.0.5 | MIT |
-| `commander` | 7.2.0 | MIT |
+| `commander` | 15.1.0 | MIT |
 | `cose-base` | 1.0.3 | MIT |
 | `crelt` | 1.0.7 | MIT |
-| `csstype` | 3.2.3 | MIT |
-| `cytoscape` | 3.34.4 | MIT |
+| `csstype` | 3.2.4 | MIT |
+| `cytoscape` | 3.35.0 | MIT |
 | `cytoscape-cose-bilkent` | 4.1.0 | MIT |
 | `cytoscape-fcose` | 2.2.0 | MIT |
-| `d3` | 7.9.0 | ISC |
-| `d3-array` | 3.2.4 | ISC |
-| `d3-axis` | 3.0.0 | ISC |
-| `d3-brush` | 3.0.0 | ISC |
-| `d3-chord` | 3.0.1 | ISC |
-| `d3-color` | 3.1.0 | ISC |
-| `d3-contour` | 4.0.2 | ISC |
-| `d3-delaunay` | 6.0.4 | ISC |
-| `d3-dispatch` | 3.0.1 | ISC |
-| `d3-drag` | 3.0.0 | ISC |
-| `d3-dsv` | 3.0.1 | ISC |
-| `d3-ease` | 3.0.1 | BSD-3-Clause |
-| `d3-fetch` | 3.0.1 | ISC |
-| `d3-force` | 3.0.0 | ISC |
-| `d3-format` | 3.1.2 | ISC |
-| `d3-geo` | 3.1.1 | ISC |
-| `d3-hierarchy` | 3.1.2 | ISC |
-| `d3-interpolate` | 3.0.1 | ISC |
-| `d3-path` | 3.1.0 | ISC |
-| `d3-polygon` | 3.0.1 | ISC |
-| `d3-quadtree` | 3.0.1 | ISC |
-| `d3-random` | 3.0.1 | ISC |
+| `d3` | 7.9.2 | ISC |
+| `d3-array` | 3.2.5 | ISC |
+| `d3-axis` | 3.0.1 | ISC |
+| `d3-brush` | 3.0.1 | ISC |
+| `d3-chord` | 3.0.2 | ISC |
+| `d3-color` | 3.1.1 | ISC |
+| `d3-contour` | 4.0.3 | ISC |
+| `d3-delaunay` | 6.0.6 | ISC |
+| `d3-dispatch` | 3.0.2 | ISC |
+| `d3-drag` | 3.0.1 | ISC |
+| `d3-dsv` | 3.0.2 | ISC |
+| `d3-ease` | 3.0.2 | BSD-3-Clause |
+| `d3-fetch` | 3.0.2 | ISC |
+| `d3-force` | 3.0.1 | ISC |
+| `d3-format` | 3.1.3 | ISC |
+| `d3-geo` | 3.1.2 | ISC |
+| `d3-hierarchy` | 3.1.3 | ISC |
+| `d3-interpolate` | 3.0.2 | ISC |
+| `d3-path` | 3.1.1 | ISC |
+| `d3-polygon` | 3.0.2 | ISC |
+| `d3-quadtree` | 3.0.2 | ISC |
+| `d3-random` | 3.0.2 | ISC |
 | `d3-sankey` | 0.12.3 | BSD-3-Clause |
-| `d3-scale` | 4.0.2 | ISC |
-| `d3-scale-chromatic` | 3.1.0 | ISC |
-| `d3-selection` | 3.0.0 | ISC |
+| `d3-scale` | 4.0.3 | ISC |
+| `d3-scale-chromatic` | 3.1.1 | ISC |
+| `d3-selection` | 3.0.1 | ISC |
 | `d3-shape` | 1.3.7 | BSD-3-Clause |
-| `d3-time` | 3.1.0 | ISC |
-| `d3-time-format` | 4.1.0 | ISC |
-| `d3-timer` | 3.0.1 | ISC |
-| `d3-transition` | 3.0.1 | ISC |
-| `d3-zoom` | 3.0.0 | ISC |
+| `d3-time` | 3.1.1 | ISC |
+| `d3-time-format` | 4.1.1 | ISC |
+| `d3-timer` | 3.0.2 | ISC |
+| `d3-transition` | 3.0.2 | ISC |
+| `d3-zoom` | 3.0.1 | ISC |
 | `dagre-d3-es` | 7.0.14 | MIT |
 | `dayjs` | 1.11.23 | MIT |
 | `delaunator` | 5.1.0 | ISC |
 | `dequal` | 2.0.3 | MIT |
 | `devlop` | 1.1.0 | MIT |
 | `dompurify` | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
-| `elkjs` | 0.12.1 | EPL-2.0 OR GPL-3.0-or-later |
-| `es-toolkit` | 1.52.0 | MIT |
+| `elkjs` | 0.12.2 | EPL-2.0 OR GPL-3.0-or-later |
+| `es-toolkit` | 1.53.2 | MIT |
 | `events` | 3.3.0 | MIT |
 | `graphology` | 0.26.0 | MIT |
 | `graphology-layout-forceatlas2` | 0.10.1 | MIT |
@@ -151,7 +151,7 @@ written once with the crates that carry it.
 | `graphology-utils` | 2.5.2 | MIT |
 | `hachure-fill` | 0.5.2 | MIT |
 | `highlight.js` | 11.11.2 | BSD-3-Clause |
-| `i18next` | 27.2.10 | MIT |
+| `i18next` | 27.2.11 | MIT |
 | `iconv-lite` | 0.6.3 | MIT |
 | `import-meta-resolve` | 4.2.0 | MIT |
 | `internmap` | 1.0.1 | ISC |
@@ -161,8 +161,8 @@ written once with the crates that carry it.
 | `lodash-es` | 4.18.1 | MIT |
 | `lowlight` | 3.3.0 | MIT |
 | `marked` | 16.4.2 | MIT |
-| `mermaid` | 12.4.0 | MIT |
-| `package-manager-detector` | 1.9.0 | MIT |
+| `mermaid` | 12.4.1 | MIT |
+| `package-manager-detector` | 1.10.0 | MIT |
 | `path-data-parser` | 0.1.0 | MIT |
 | `points-on-curve` | 0.2.0 | MIT |
 | `points-on-path` | 0.2.1 | MIT |
@@ -174,18 +174,18 @@ written once with the crates that carry it.
 | `rw` | 1.3.3 | BSD-3-Clause |
 | `safer-buffer` | 2.1.2 | MIT |
 | `scheduler` | 0.28.0 | MIT |
-| `seroval` | 1.8.2 | MIT |
-| `seroval-plugins` | 1.8.0 | MIT |
+| `seroval` | 1.8.5 | MIT |
+| `seroval-plugins` | 1.8.1 | MIT |
 | `sigma` | 4.0.6 | MIT |
 | `solid-js` | 2.0.4 | MIT |
-| `style-mod` | 4.1.4 | MIT |
+| `style-mod` | 4.1.5 | MIT |
 | `stylis` | 4.4.0 | MIT |
-| `tinyexec` | 1.3.1 | MIT |
+| `tinyexec` | 1.5.0 | MIT |
 | `ts-dedent` | 2.3.0 | MIT |
 | `w3c-keyname` | 2.2.8 | MIT |
 | `zustand` | 5.1.0 | MIT |
 
-## In the core (360 crates)
+## In the core (362 crates)
 
 | Crate | Version | Licence |
 | --- | --- | --- |
@@ -196,11 +196,11 @@ written once with the crates that carry it.
 | `aho-corasick` | 1.1.5 | Unlicense OR MIT |
 | `alloc-no-stdlib` | 3.0.0 | BSD-3-Clause |
 | `alloc-stdlib` | 0.3.0 | BSD-3-Clause |
-| `ammonia` | 4.2.5 | MIT OR Apache-2.0 |
+| `ammonia` | 4.2.6 | MIT OR Apache-2.0 |
 | `anyhow` | 1.0.105 | MIT OR Apache-2.0 |
 | `apple-native-keyring-store` | 1.0.3 | MIT OR Apache-2.0 |
 | `arboard` | 3.7.0 | MIT OR Apache-2.0 |
-| `arrayvec` | 0.7.8 | MIT OR Apache-2.0 |
+| `arrayvec` | 0.7.9 | MIT OR Apache-2.0 |
 | `atomic-waker` | 1.1.2 | Apache-2.0 OR MIT |
 | `aws-lc-rs` | 1.19.0 | ISC AND (Apache-2.0 OR ISC) |
 | `aws-lc-sys` | 0.47.0 | ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0) |
@@ -210,8 +210,8 @@ written once with the crates that carry it.
 | `bitflags` | 2.13.2 | MIT OR Apache-2.0 |
 | `block-buffer` | 0.12.1 | MIT OR Apache-2.0 |
 | `block2` | 0.6.2 | MIT |
-| `brotli` | 9.1.3 | BSD-3-Clause AND MIT |
-| `brotli-decompressor` | 6.3.2 | BSD-3-Clause/MIT |
+| `brotli` | 9.1.5 | BSD-3-Clause AND MIT |
+| `brotli-decompressor` | 6.4.2 | BSD-3-Clause/MIT |
 | `bumpalo` | 3.20.4 | MIT OR Apache-2.0 |
 | `bytemuck` | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | `byteorder-lite` | 0.1.0 | Unlicense OR MIT |
@@ -221,11 +221,11 @@ written once with the crates that carry it.
 | `chacha20` | 0.10.2 | MIT OR Apache-2.0 |
 | `chacha20poly1305` | 0.11.0 | Apache-2.0 OR MIT |
 | `cipher` | 0.5.2 | MIT OR Apache-2.0 |
-| `clipboard-win` | 5.4.3 | BSL-1.0 |
+| `clipboard-win` | 5.5.0 | BSL-1.0 |
 | `cmov` | 0.5.4 | Apache-2.0 OR MIT |
 | `color_quant` | 1.1.0 | MIT |
 | `const-oid` | 0.10.3 | Apache-2.0 OR MIT |
-| `constant_time_eq` | 0.6.1 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
+| `constant_time_eq` | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | `cookie` | 0.18.3 | MIT OR Apache-2.0 |
 | `core_detect` | 1.0.0 | MIT/Apache-2.0 |
 | `core-foundation` | 0.9.4 | MIT OR Apache-2.0 |
@@ -235,7 +235,7 @@ written once with the crates that carry it.
 | `core-graphics-types` | 0.2.0 | MIT OR Apache-2.0 |
 | `cpubits` | 0.1.1 | MIT OR Apache-2.0 |
 | `cpufeatures` | 0.3.1 | MIT OR Apache-2.0 |
-| `crc32fast` | 1.5.5 | MIT OR Apache-2.0 |
+| `crc32fast` | 1.5.6 | MIT OR Apache-2.0 |
 | `crossbeam-channel` | 0.5.17 | MIT OR Apache-2.0 |
 | `crossbeam-utils` | 0.8.23 | MIT OR Apache-2.0 |
 | `crypto-common` | 0.2.2 | MIT OR Apache-2.0 |
@@ -277,7 +277,7 @@ written once with the crates that carry it.
 | `foreign-types` | 0.5.0 | MIT/Apache-2.0 |
 | `foreign-types-shared` | 0.3.1 | MIT/Apache-2.0 |
 | `form_urlencoded` | 1.2.3 | MIT OR Apache-2.0 |
-| `fs4` | 1.1.0 | MIT OR Apache-2.0 |
+| `fs4` | 1.1.1 | MIT OR Apache-2.0 |
 | `futures-channel` | 0.3.34 | MIT OR Apache-2.0 |
 | `futures-core` | 0.3.34 | MIT OR Apache-2.0 |
 | `futures-io` | 0.3.34 | MIT OR Apache-2.0 |
@@ -291,22 +291,22 @@ written once with the crates that carry it.
 | `gif` | 0.14.2 | MIT OR Apache-2.0 |
 | `glob` | 0.3.4 | MIT OR Apache-2.0 |
 | `global-hotkey` | 0.8.0 | Apache-2.0 OR MIT |
-| `h2` | 0.4.20 | MIT |
+| `h2` | 0.4.21 | MIT |
 | `half` | 2.7.1 | MIT OR Apache-2.0 |
-| `hashbrown` | 0.17.1 | MIT OR Apache-2.0 |
+| `hashbrown` | 0.17.2 | MIT OR Apache-2.0 |
 | `hashlink` | 0.12.2 | MIT OR Apache-2.0 |
 | `hex-conservative` | 0.2.3 | CC0-1.0 |
 | `hkdf` | 0.13.0 | MIT OR Apache-2.0 |
 | `hmac` | 0.13.0 | MIT OR Apache-2.0 |
 | `htmd` | 0.6.1 | Apache-2.0 |
 | `html5ever` | 0.40.1 | MIT OR Apache-2.0 |
-| `http` | 1.5.0 | MIT OR Apache-2.0 |
+| `http` | 1.6.0 | MIT OR Apache-2.0 |
 | `http-body` | 1.1.0 | MIT |
 | `http-body-util` | 0.1.5 | MIT |
 | `http-range` | 0.1.6 | MIT |
 | `httparse` | 1.10.1 | MIT OR Apache-2.0 |
 | `hybrid-array` | 0.4.15 | MIT OR Apache-2.0 |
-| `hyper` | 1.12.0 | MIT |
+| `hyper` | 1.13.0 | MIT |
 | `hyper-rustls` | 0.27.10 | Apache-2.0 OR ISC OR MIT |
 | `hyper-util` | 0.1.21 | MIT |
 | `icu_collections` | 2.4.0 | Unicode-3.0 |
@@ -323,18 +323,18 @@ written once with the crates that carry it.
 | `idna` | 1.1.0 | MIT OR Apache-2.0 |
 | `idna_adapter` | 1.2.2 | Apache-2.0 OR MIT |
 | `image` | 0.25.10 | MIT OR Apache-2.0 |
-| `image-webp` | 0.2.4 | MIT OR Apache-2.0 |
+| `image-webp` | 0.2.5 | MIT OR Apache-2.0 |
 | `indexmap` | 2.14.2 | Apache-2.0 OR MIT |
 | `infer` | 0.22.0 | MIT |
 | `inout` | 0.2.6 | MIT OR Apache-2.0 |
-| `ipnet` | 2.12.2 | MIT OR Apache-2.0 |
+| `ipnet` | 2.12.3 | MIT OR Apache-2.0 |
 | `itoa` | 1.0.19 | MIT OR Apache-2.0 |
 | `jiff` | 1.1.0 | Unlicense OR MIT |
 | `jiff-core` | 1.1.0 | Unlicense OR MIT |
 | `jiff-tzdb` | 1.0.0 | Unlicense OR MIT |
 | `jiff-tzdb-platform` | 1.0.0 | Unlicense OR MIT |
-| `json-patch` | 4.2.0 | MIT/Apache-2.0 |
-| `jsonptr` | 0.7.1 | MIT OR Apache-2.0 |
+| `json-patch` | 5.0.0 | MIT/Apache-2.0 |
+| `jsonptr` | 0.8.2 | MIT OR Apache-2.0 |
 | `keyboard-types` | 0.7.0 | MIT OR Apache-2.0 |
 | `keyboard-types` | 0.8.3 | MIT OR Apache-2.0 |
 | `keyring-core` | 1.1.0 | MIT OR Apache-2.0 |
@@ -357,7 +357,7 @@ written once with the crates that carry it.
 | `miniz_oxide` | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | `mio` | 1.2.5 | MIT |
 | `moxcms` | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
-| `muda` | 0.20.0 | Apache-2.0 OR MIT |
+| `muda` | 0.22.2 | Apache-2.0 OR MIT |
 | `new_debug_unreachable` | 1.0.6 | MIT |
 | `nix` | 0.32.0 | MIT |
 | `notify-rust` | 4.19.0 | MIT OR Apache-2.0 |
@@ -373,6 +373,7 @@ written once with the crates that carry it.
 | `objc2-foundation` | 0.3.2 | MIT |
 | `objc2-osa-kit` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `objc2-quartz-core` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| `objc2-uniform-type-identifiers` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `objc2-user-notifications` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `objc2-web-kit` | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | `once_cell` | 1.21.4 | MIT OR Apache-2.0 |
@@ -388,7 +389,7 @@ written once with the crates that carry it.
 | `phf_shared` | 0.13.1 | MIT |
 | `phf_shared` | 0.14.0 | MIT |
 | `pin-project-lite` | 0.2.19 | Apache-2.0 OR MIT |
-| `plist` | 1.10.4 | MIT |
+| `plist` | 1.10.5 | MIT |
 | `png` | 0.18.1 | MIT OR Apache-2.0 |
 | `poly1305` | 0.9.1 | Apache-2.0 OR MIT |
 | `polyval` | 0.7.3 | Apache-2.0 OR MIT |
@@ -406,13 +407,13 @@ written once with the crates that carry it.
 | `regex-automata` | 0.4.19 | MIT OR Apache-2.0 |
 | `regex-syntax` | 0.8.12 | MIT OR Apache-2.0 |
 | `reqwest` | 0.13.5 | MIT OR Apache-2.0 |
-| `rfd` | 0.17.2 | MIT |
+| `rfd` | 0.18.0 | MIT |
 | `ring` | 0.17.14 | Apache-2.0 AND ISC |
 | `roxmltree` | 0.21.2 | MIT OR Apache-2.0 |
 | `rusqlite` | 0.43.0 | MIT |
-| `rustc-hash` | 2.1.3 | Apache-2.0 OR MIT |
+| `rustc-hash` | 2.1.4 | Apache-2.0 OR MIT |
 | `rustix` | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
-| `rustls` | 0.23.46 | Apache-2.0 OR ISC OR MIT |
+| `rustls` | 0.23.48 | Apache-2.0 OR ISC OR MIT |
 | `rustls-pki-types` | 1.16.0 | MIT OR Apache-2.0 |
 | `rustls-platform-verifier` | 0.7.1 | MIT OR Apache-2.0 |
 | `rustls-webpki` | 0.103.17 | ISC |
@@ -429,10 +430,10 @@ written once with the crates that carry it.
 | `serde_json` | 1.0.154 | MIT OR Apache-2.0 |
 | `serde_spanned` | 1.1.3 | MIT OR Apache-2.0 |
 | `serde_urlencoded` | 0.7.1 | MIT/Apache-2.0 |
-| `serde_with` | 3.24.0 | MIT OR Apache-2.0 |
+| `serde_with` | 3.25.0 | MIT OR Apache-2.0 |
 | `serde-untagged` | 0.1.9 | MIT OR Apache-2.0 |
 | `serialize-to-javascript` | 0.1.2 | MIT OR Apache-2.0 |
-| `sha2` | 0.11.1 | MIT OR Apache-2.0 |
+| `sha2` | 0.11.3 | MIT OR Apache-2.0 |
 | `signature` | 3.0.0 | Apache-2.0 OR MIT |
 | `simd-adler32` | 0.3.10 | MIT |
 | `simdutf8` | 0.1.5 | MIT OR Apache-2.0 |
@@ -448,25 +449,25 @@ written once with the crates that carry it.
 | `strsim` | 0.11.1 | MIT |
 | `strum` | 0.28.0 | MIT |
 | `subtle` | 2.6.1 | BSD-3-Clause |
-| `sync_wrapper` | 1.0.2 | Apache-2.0 |
+| `sync_wrapper` | 1.0.3 | Apache-2.0 |
 | `sys-locale` | 0.3.2 | MIT OR Apache-2.0 |
-| `sysinfo` | 0.40.4 | MIT |
+| `sysinfo` | 0.40.5 | MIT |
 | `system-configuration` | 0.7.0 | MIT OR Apache-2.0 |
 | `system-configuration-sys` | 0.6.0 | MIT OR Apache-2.0 |
-| `tao` | 0.37.3 | Apache-2.0 |
+| `tao` | 0.38.0 | Apache-2.0 |
 | `tar` | 0.4.46 | MIT OR Apache-2.0 |
-| `tauri` | 2.12.7 | Apache-2.0 OR MIT |
+| `tauri` | 2.13.0 | Apache-2.0 OR MIT |
 | `tauri-plugin-clipboard-manager` | 2.5.0 | Apache-2.0 OR MIT |
-| `tauri-plugin-dialog` | 2.8.4 | Apache-2.0 OR MIT |
-| `tauri-plugin-fs` | 2.7.1 | Apache-2.0 OR MIT |
+| `tauri-plugin-dialog` | 2.9.0 | Apache-2.0 OR MIT |
+| `tauri-plugin-fs` | 2.8.0 | Apache-2.0 OR MIT |
 | `tauri-plugin-global-shortcut` | 2.4.1 | Apache-2.0 OR MIT |
 | `tauri-plugin-notification` | 2.8.1 | Apache-2.0 OR MIT |
 | `tauri-plugin-opener` | 2.7.3 | Apache-2.0 OR MIT |
 | `tauri-plugin-single-instance` | 2.5.5 | Apache-2.0 OR MIT |
 | `tauri-plugin-updater` | 2.14.1 | Apache-2.0 OR MIT |
-| `tauri-runtime` | 2.12.4 | Apache-2.0 OR MIT |
-| `tauri-runtime-wry` | 2.12.5 | Apache-2.0 OR MIT |
-| `tauri-utils` | 2.10.4 | Apache-2.0 OR MIT |
+| `tauri-runtime` | 2.13.0 | Apache-2.0 OR MIT |
+| `tauri-runtime-wry` | 2.13.0 | Apache-2.0 OR MIT |
+| `tauri-utils` | 2.11.0 | Apache-2.0 OR MIT |
 | `tauri-winrt-notification` | 0.8.1 | MIT OR Apache-2.0 |
 | `tempfile` | 3.27.0 | MIT OR Apache-2.0 |
 | `tendril` | 0.5.1 | MIT OR Apache-2.0 |
@@ -490,7 +491,7 @@ written once with the crates that carry it.
 | `tower-service` | 0.3.3 | MIT |
 | `tracing` | 0.1.44 | MIT |
 | `tracing-core` | 0.1.36 | MIT |
-| `tray-icon` | 0.25.1 | MIT OR Apache-2.0 |
+| `tray-icon` | 0.27.0 | MIT OR Apache-2.0 |
 | `try-lock` | 0.2.5 | MIT |
 | `typed-path` | 0.13.0 | MIT OR Apache-2.0 |
 | `typeid` | 1.0.3 | MIT OR Apache-2.0 |
@@ -506,7 +507,7 @@ written once with the crates that carry it.
 | `utf_types` | 1.0.0 | Apache-2.0 OR MIT |
 | `utf8_iter` | 1.1.0 | Apache-2.0 OR MIT |
 | `uuid` | 1.29.3 | Apache-2.0 OR MIT |
-| `walkdir` | 2.5.0 | Unlicense/MIT |
+| `walkdir` | 2.5.1 | Unlicense/MIT |
 | `want` | 0.3.2 | MIT |
 | `web_atoms` | 0.3.0 | MIT OR Apache-2.0 |
 | `web-time` | 1.1.0 | MIT OR Apache-2.0 |
@@ -522,32 +523,33 @@ written once with the crates that carry it.
 | `windows-core` | 0.62.2 | MIT OR Apache-2.0 |
 | `windows-future` | 0.3.2 | MIT OR Apache-2.0 |
 | `windows-link` | 0.2.1 | MIT OR Apache-2.0 |
+| `windows-link` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-numerics` | 0.3.1 | MIT OR Apache-2.0 |
 | `windows-registry` | 0.6.1 | MIT OR Apache-2.0 |
 | `windows-result` | 0.4.1 | MIT OR Apache-2.0 |
 | `windows-strings` | 0.5.1 | MIT OR Apache-2.0 |
-| `windows-sys` | 0.52.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.59.0 | MIT OR Apache-2.0 |
 | `windows-sys` | 0.61.2 | MIT OR Apache-2.0 |
+| `windows-sys` | 0.101.0 | MIT OR Apache-2.0 |
 | `windows-targets` | 0.52.6 | MIT OR Apache-2.0 |
 | `windows-threading` | 0.2.1 | MIT OR Apache-2.0 |
 | `windows-version` | 0.1.7 | MIT OR Apache-2.0 |
 | `winnow` | 1.0.5 | MIT |
 | `winreg` | 0.56.0 | MIT |
 | `writeable` | 0.6.4 | Unicode-3.0 |
-| `wry` | 0.57.3 | Apache-2.0 OR MIT |
+| `wry` | 0.58.2 | Apache-2.0 OR MIT |
 | `xattr` | 1.7.0 | MIT OR Apache-2.0 |
 | `yoke` | 0.8.4 | Unicode-3.0 |
-| `zerocopy` | 0.8.63 | BSD-2-Clause OR Apache-2.0 OR MIT |
+| `zerocopy` | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT |
 | `zerofrom` | 0.1.8 | Unicode-3.0 |
 | `zeroize` | 1.9.2 | Apache-2.0 OR MIT |
 | `zerotrie` | 0.2.5 | Unicode-3.0 |
 | `zerovec` | 0.11.9 | Unicode-3.0 |
 | `zip` | 9.9.0 | MIT |
-| `zlib-rs` | 0.6.8 | Zlib |
+| `zlib-rs` | 0.6.9 | Zlib |
 | `zmij` | 1.0.23 | MIT |
 | `zopfli` | 0.8.4 | Apache-2.0 |
-| `zune-core` | 0.5.3 | MIT OR Apache-2.0 OR Zlib |
+| `zune-core` | 0.5.4 | MIT OR Apache-2.0 OR Zlib |
 | `zune-jpeg` | 0.5.15 | MIT OR Apache-2.0 OR Zlib |
 
 ## Data (2)
@@ -3801,7 +3803,7 @@ SOFTWARE.
 ### `d3` — ISC
 
 ```text
-Copyright 2010-2023 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -3819,7 +3821,7 @@ THIS SOFTWARE.
 ### `d3-array` — ISC
 
 ```text
-Copyright 2010-2023 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -3837,7 +3839,7 @@ THIS SOFTWARE.
 ### `d3-axis` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -3855,7 +3857,7 @@ THIS SOFTWARE.
 ### `d3-brush` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -3873,7 +3875,7 @@ THIS SOFTWARE.
 ### `d3-chord` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -3891,7 +3893,7 @@ THIS SOFTWARE.
 ### `d3-color` — ISC
 
 ```text
-Copyright 2010-2022 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -3909,7 +3911,7 @@ THIS SOFTWARE.
 ### `d3-contour` — ISC
 
 ```text
-Copyright 2012-2023 Mike Bostock
+Copyright 2012-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -3927,7 +3929,7 @@ THIS SOFTWARE.
 ### `d3-delaunay` — ISC
 
 ```text
-Copyright 2018-2021 Observable, Inc.
+Copyright 2018-2026 Observable, Inc.
 Copyright 2021 Mapbox
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
@@ -3946,7 +3948,7 @@ THIS SOFTWARE.
 ### `d3-dispatch` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -3964,7 +3966,7 @@ THIS SOFTWARE.
 ### `d3-drag` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -3982,7 +3984,7 @@ THIS SOFTWARE.
 ### `d3-dsv` — ISC
 
 ```text
-Copyright 2013-2021 Mike Bostock
+Copyright 2013-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4000,7 +4002,7 @@ THIS SOFTWARE.
 ### `d3-ease` — BSD-3-Clause
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 Copyright 2001 Robert Penner
 All rights reserved.
 
@@ -4033,7 +4035,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ### `d3-fetch` — ISC
 
 ```text
-Copyright 2016-2021 Mike Bostock
+Copyright 2016-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4051,7 +4053,7 @@ THIS SOFTWARE.
 ### `d3-force` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4087,7 +4089,7 @@ THIS SOFTWARE.
 ### `d3-geo` — ISC
 
 ```text
-Copyright 2010-2024 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4126,7 +4128,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ### `d3-hierarchy` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4144,7 +4146,7 @@ THIS SOFTWARE.
 ### `d3-interpolate` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4162,7 +4164,7 @@ THIS SOFTWARE.
 ### `d3-path` — ISC
 
 ```text
-Copyright 2015-2022 Mike Bostock
+Copyright 2015-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4180,7 +4182,7 @@ THIS SOFTWARE.
 ### `d3-polygon` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4198,7 +4200,7 @@ THIS SOFTWARE.
 ### `d3-quadtree` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4216,7 +4218,7 @@ THIS SOFTWARE.
 ### `d3-random` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4266,7 +4268,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ### `d3-scale` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4284,7 +4286,7 @@ THIS SOFTWARE.
 ### `d3-scale-chromatic` — ISC
 
 ```text
-Copyright 2010-2024 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4317,7 +4319,7 @@ specific language governing permissions and limitations under the License.
 ### `d3-selection` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4367,7 +4369,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ### `d3-time` — ISC
 
 ```text
-Copyright 2010-2022 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4385,7 +4387,7 @@ THIS SOFTWARE.
 ### `d3-time-format` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4403,7 +4405,7 @@ THIS SOFTWARE.
 ### `d3-timer` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4421,7 +4423,7 @@ THIS SOFTWARE.
 ### `d3-transition` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice
@@ -4439,7 +4441,7 @@ THIS SOFTWARE.
 ### `d3-zoom` — ISC
 
 ```text
-Copyright 2010-2021 Mike Bostock
+Copyright 2010-2026 Mike Bostock
 
 Permission to use, copy, modify, and/or distribute this software for any purpose
 with or without fee is hereby granted, provided that the above copyright notice

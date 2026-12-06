@@ -14,7 +14,7 @@ impl Tray for Current {
 
     fn dressed<R: Runtime>(&self, tray: &TrayIcon<R>) {
         kept(
-            tray.set_icon_as_template(true),
+            tray.set_icon_templated(self.art(true)),
             "the tray icon would not be a template",
         );
     }
