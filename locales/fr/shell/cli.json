@@ -3,6 +3,8 @@
   "store-newer-store": "Ce Tisty vient du Microsoft Store : si un autre Tisty, installé autrement, tourne sur cet ordinateur, c'est lui qui l'a écrit",
   "store-moved": "tes données ont changé de place pendant que l'agent était connecté ; relance l'agent",
   "store-newer": "un Tisty plus récent a mis à jour tes données (l'ordinateur {{device}} les a écrites). Mets à jour celui-ci pour que les deux s'accordent à nouveau — en lire la moitié ferait perdre du travail",
+  "behind-a-peer": "l'ordinateur {{device}} écrit avec un Tisty plus récent, donc celui-ci n'écrit plus rien tant que tu ne l'as pas mis à jour. Mets à jour Tisty sur cet ordinateur",
+  "not-kept-before": "Tisty garde une copie de tes tâches et documents avant leur premier changement vers la nouvelle façon de les écrire, et il n'a pas pu ({{why}}), donc rien n'a été écrit. Vérifie qu'il reste de la place et réessaie",
   "attached-from": "gardé depuis {{path}}",
   "companion-title": "{{task}} : ta part",
   "secret-warning": "Quelque chose ici ressemble à un vrai identifiant secret plutôt qu'à un exemple : {{what}}. C'est arrivé tel quel — retire-le, change-le ou supprime cet avertissement.",

@@ -199,6 +199,8 @@ const KNOWN = [
   "admitNoKey",
   "phraseNotThisCloud",
   "storeNewer",
+  "writesBehind",
+  "notKeptBefore",
   "cannotWrite",
   "attachmentTooBig",
   "textTooLong",
@@ -389,6 +391,7 @@ const isKnown = (code: string): code is Known => (KNOWN as readonly string[]).in
 
 const BEHIND = [
   "storeNewer",
+  "writesBehind",
   "syncNewer",
   "syncShape",
   "syncNeeds",

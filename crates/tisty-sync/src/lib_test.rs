@@ -2399,6 +2399,110 @@ fn a_push_is_stopped_by_a_newer_schema_too_instead_of_writing_first_and_asking_l
     );
 }
 
+fn from_the_future(shared: &Path) -> PathBuf {
+    let theirs = shared.join("store/dev_b");
+    std::fs::create_dir_all(&theirs).unwrap();
+    std::fs::write(
+        theirs.join("active.tisty"),
+        b"{\"v\":99,\"ts\":\"2026-08-26T10:00:00Z\",\"by\":\"dev_b\",\"op\":\"task.add\",\"id\":\"01M0ZX62YMRXMABJ6Q4FEF69WT\",\"d\":{\"title\":\"from the future\",\"order\":\"V\"}}
+",
+    )
+    .unwrap();
+    theirs
+}
+
+#[test]
+fn meeting_a_newer_machine_stops_this_one_writing_until_it_is_gone() {
+    let one = machine("dev_a");
+    let shared = tempfile::tempdir().unwrap();
+    carry(&one.data, &one.device, shared.path(), Way::Push, &[]).unwrap();
+    let theirs = from_the_future(shared.path());
+
+    let stopped = carry(&one.data, &one.device, shared.path(), Way::Both, &[]);
+
+    assert!(
+        matches!(stopped, Err(Trouble::Newer(ref who)) if who == "dev_b"),
+        "{stopped:?}"
+    );
+    let said = std::fs::read_to_string(one.data.join("newer-schema.json")).unwrap();
+    assert!(said.contains("\"dev_b\"") && said.contains("99"), "{said}");
+    let mut held = signing(&one);
+    let refused = held.append(Op::TaskAdd {
+        id: Ulid::generate(),
+        d: TaskAdd::new("while behind", "a0"),
+    });
+    assert!(
+        matches!(refused, Err(tisty_core::Error::BehindAPeer { ref device, version: 99 }) if device == "dev_b"),
+        "{refused:?}"
+    );
+
+    std::fs::remove_dir_all(theirs).unwrap();
+    carry(&one.data, &one.device, shared.path(), Way::Both, &[]).unwrap();
+
+    assert!(!one.data.join("newer-schema.json").exists());
+    wrote(&one, "writes again".into());
+}
+
+#[test]
+fn a_newer_machine_whose_folder_is_a_hole_still_stops_this_one_writing() {
+    let one = machine("dev_a");
+    let shared = tempfile::tempdir().unwrap();
+    carry(&one.data, &one.device, shared.path(), Way::Push, &[]).unwrap();
+    let theirs = from_the_future(shared.path());
+    assert!(carry(&one.data, &one.device, shared.path(), Way::Both, &[]).is_err());
+    assert!(one.data.join("newer-schema.json").is_file());
+
+    std::fs::write(theirs.join(".active.tisty.icloud"), b"").unwrap();
+    assert!(tisty_core::holes::a_hole(&theirs.join("active.tisty")));
+    crate::guarding::before_carrying(&one.data, shared.path(), &one.device).unwrap();
+
+    assert!(one.data.join("newer-schema.json").is_file());
+    let refused = signing(&one).append(Op::TaskAdd {
+        id: Ulid::generate(),
+        d: TaskAdd::new("while unsure", "a0"),
+    });
+    assert!(
+        matches!(refused, Err(tisty_core::Error::BehindAPeer { .. })),
+        "{refused:?}"
+    );
+}
+
+#[test]
+fn a_machine_at_an_older_schema_is_carried_both_ways_and_stops_nothing() {
+    let one = blank("dev_a");
+    let old = machine("dev_b");
+    let shared = tempfile::tempdir().unwrap();
+    carry(&old.data, &old.device, shared.path(), Way::Push, &[]).unwrap();
+    let segment = shared.path().join("store/dev_b/active.tisty");
+    let body = std::fs::read_to_string(&segment).unwrap();
+    assert!(body.contains(&format!("\"v\":{}", tisty_core::event::SCHEMA_VERSION)));
+    std::fs::write(
+        &segment,
+        body.replace(
+            &format!("\"v\":{}", tisty_core::event::SCHEMA_VERSION),
+            &format!("\"v\":{}", tisty_core::event::SCHEMA_VERSION - 1),
+        ),
+    )
+    .unwrap();
+
+    carry(&one.data, &one.device, shared.path(), Way::Both, &[]).unwrap();
+    wrote(&one, "after".into());
+    carry(&one.data, &one.device, shared.path(), Way::Both, &[]).unwrap();
+
+    assert!(!one.data.join("newer-schema.json").exists());
+    let ours = tisty_core::store::read_all(&one.store).unwrap();
+    assert!(
+        ours.iter().any(|e| e.device.0 == "dev_b"),
+        "their history never arrived"
+    );
+    assert!(
+        tisty_core::store::read_all(shared.path().join(STORE))
+            .unwrap()
+            .iter()
+            .any(|e| e.device.0 == "dev_a" && e.version == tisty_core::event::SCHEMA_VERSION)
+    );
+}
+
 #[test]
 fn what_proves_a_store_is_its_own_never_reaches_the_meeting_place() {
     fn every_file(at: &Path, found: &mut Vec<PathBuf>) {

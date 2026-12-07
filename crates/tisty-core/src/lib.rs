@@ -17,6 +17,7 @@ pub mod capture;
 pub mod closing;
 pub mod config;
 pub mod counting;
+pub mod crossing;
 pub mod dated;
 pub mod diary;
 pub mod diary_day;
@@ -194,6 +195,14 @@ pub enum Error {
         "event schema version {version}, written by {device}, is newer than this build understands: update Tisty on this machine before going on, or reading half of it would lose work"
     )]
     UnsupportedVersion { version: u32, device: String },
+    #[error(
+        "{device} writes with a newer Tisty (event schema {version}), so this one writes nothing until it is updated: update Tisty on this machine"
+    )]
+    BehindAPeer { version: u32, device: String },
+    #[error(
+        "Tisty could not keep a copy of your tasks and documents before their first change to the new way of writing them, so nothing was written: {why}"
+    )]
+    NotKeptBefore { why: String },
     #[error("another tisty process is using this device's store")]
     AlreadyRunning,
     #[error("could not determine the home directory")]
@@ -242,6 +251,8 @@ impl Error {
             Error::TruncatedSegment { .. } => "truncatedSegment",
             Error::MissingSegment { .. } => "missingSegment",
             Error::UnsupportedVersion { .. } => "unsupportedVersion",
+            Error::BehindAPeer { .. } => "behindAPeer",
+            Error::NotKeptBefore { .. } => "notKeptBefore",
             Error::AlreadyRunning => "alreadyRunning",
             Error::NoHomeDirectory => "noHomeDirectory",
             Error::ConfigParse(_) => "configParse",
@@ -272,10 +283,12 @@ impl Error {
                 facts.push(("number", Fact::Count(*number)));
                 facts.push(("device", Fact::Id(device.clone())));
             }
-            Error::UnsupportedVersion { version, device } => {
+            Error::UnsupportedVersion { version, device }
+            | Error::BehindAPeer { version, device } => {
                 facts.push(("version", Fact::Count(*version as usize)));
                 facts.push(("device", Fact::Id(device.clone())));
             }
+            Error::NotKeptBefore { why } => facts.push(("why", Fact::Why(why.clone()))),
             Error::AttachmentTooBig { bytes, limit } => {
                 facts.push(("bytes", Fact::Bytes(*bytes)));
                 facts.push(("limit", Fact::Bytes(*limit)));

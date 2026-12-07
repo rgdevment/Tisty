@@ -525,6 +525,8 @@ fn hitch(e: tisty_core::Error) -> Refused {
         | E::TruncatedSegment { .. }
         | E::MissingSegment { .. }
         | E::UnsupportedVersion { .. }
+        | E::BehindAPeer { .. }
+        | E::NotKeptBefore { .. }
         | E::StoreNotMoved(_)
         | E::ConfigParse(_)
         | E::ConfigWrite(_)
@@ -565,6 +567,16 @@ fn hitch(e: tisty_core::Error) -> Refused {
                  to update Tisty on this machine, and stop."
             )
         }
+        tisty_core::Error::BehindAPeer { device, .. } => format!(
+            "the machine {device} writes with a newer Tisty, so this one writes nothing until it \
+             is updated. Nothing was written: tell the person to update Tisty on this machine, \
+             and stop."
+        ),
+        tisty_core::Error::NotKeptBefore { why } => format!(
+            "Tisty keeps a copy of the person's tasks and documents before its first write in \
+             the new format, and it could not ({why}), so nothing was written. Tell the person, \
+             and stop."
+        ),
         other => format!("Tisty could not be read or written: {other}"),
     })
 }

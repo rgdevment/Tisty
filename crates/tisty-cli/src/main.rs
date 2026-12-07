@@ -84,6 +84,12 @@ fn served() -> ExitCode {
                         false => said,
                     }
                 }
+                Some(tisty_core::Error::BehindAPeer { device, .. }) => {
+                    lang.fill("behind-a-peer", &[("device", device)])
+                }
+                Some(tisty_core::Error::NotKeptBefore { why }) => {
+                    lang.fill("not-kept-before", &[("why", why)])
+                }
                 _ => e.to_string(),
             };
             eprintln!("{}: {said}", lang.get("error"));
