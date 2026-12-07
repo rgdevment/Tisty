@@ -27,6 +27,10 @@ fn git_in(at: &Path, args: &[&str]) -> String {
             "commit.gpgsign=false",
             "-c",
             "init.defaultBranch=main",
+            "-c",
+            "maintenance.auto=false",
+            "-c",
+            "gc.auto=0",
         ])
         .args(args)
         .current_dir(at)
@@ -195,6 +199,20 @@ fn lines_added_are_counted_per_file_and_blank_ones_and_removals_do_not_count() {
     );
 }
 
+// Only a stored object counts: a temporary file git is still writing or removing is no object.
+fn is_object(path: &Path) -> bool {
+    let named = |one: Option<&std::ffi::OsStr>, long: usize| {
+        one.and_then(|it| it.to_str())
+            .is_some_and(|it| it.len() == long && it.bytes().all(|b| b.is_ascii_hexdigit()))
+    };
+    let file = path
+        .file_name()
+        .and_then(|it| it.to_str())
+        .unwrap_or_default();
+    (named(path.parent().and_then(Path::file_name), 2) && named(path.file_name(), 38))
+        || file.ends_with(".pack")
+}
+
 fn objects_in(repo: &Repo) -> usize {
     fn count(at: &Path) -> usize {
         std::fs::read_dir(at)
@@ -202,7 +220,11 @@ fn objects_in(repo: &Repo) -> usize {
                 all.flatten()
                     .map(|one| {
                         let path = one.path();
-                        if path.is_dir() { count(&path) } else { 1 }
+                        if path.is_dir() {
+                            count(&path)
+                        } else {
+                            usize::from(is_object(&path))
+                        }
                     })
                     .sum()
             })
