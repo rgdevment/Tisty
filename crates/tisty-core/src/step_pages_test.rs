@@ -753,6 +753,24 @@ fn reopening_a_turn_keeps_a_next_one_that_holds_only_a_mark() {
 }
 
 #[test]
+fn reopening_a_turn_keeps_a_next_one_that_only_wrote_its_state() {
+    assert!(the_next_turn_survives_a_reopen(|room, second, _| {
+        let section = crate::task_state::headings()[0]
+            .strip_prefix("## ")
+            .unwrap()
+            .to_string();
+        room.does(Op::TaskPaged {
+            id: second,
+            d: crate::event::Paged {
+                section,
+                change: crate::event::PageChange::Written,
+            },
+        });
+        assert!(room.state().tasks[&second].stated_at.is_some());
+    }));
+}
+
+#[test]
 fn reopening_a_turn_keeps_a_next_one_that_holds_only_a_dropped_step() {
     assert!(the_next_turn_survives_a_reopen(|room, second, step| {
         room.does(Op::StepDrop {

@@ -1287,6 +1287,7 @@ fn loose(name: &str) -> String {
 // A page taken in from disk carries no `paged` mark, so the documents are asked as well.
 fn untouched(state: &State, born: &Task) -> bool {
     born.journal().next().is_none()
+        && born.stated_at.is_none()
         && born.records.is_empty()
         && born.marks.is_empty()
         && !born
