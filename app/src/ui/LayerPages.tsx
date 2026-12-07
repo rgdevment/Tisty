@@ -23,10 +23,11 @@ export type Layer =
 
 export const MOTHER: Layer = { at: "mother" };
 
-// What moves a step's stage or counts: a tick, a word, a drop, a record or a note.
+// What moves a step's stage, its counts or what comes next: a tick, a word, a drop, a record, a note or a mark.
 const movedOf = (task: Task): string =>
   [
     task.status,
+    ...Object.keys(task.marks ?? {}).sort(),
     ...(task.steps ?? []).map(
       (one) => `${one.id}:${one.done}:${one.said ?? ""}:${one.dropped ? 1 : 0}:${one.paged ?? ""}`,
     ),

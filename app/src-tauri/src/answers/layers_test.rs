@@ -63,6 +63,7 @@ fn a_task_without_steps_has_an_empty_list() {
         layers_of(&state, id),
         Some(Layers {
             steps: vec![],
+            up_next: vec![],
             closed_with: None
         })
     );
@@ -266,4 +267,146 @@ mod closing_words {
             None
         );
     }
+}
+
+fn task_add(id: TaskId, n: i64) -> Event {
+    by(
+        n,
+        Op::TaskAdd {
+            id,
+            d: TaskAdd::new("Ship it", "a0"),
+        },
+    )
+}
+
+fn note_on(id: TaskId, n: i64, step: StepId) -> Event {
+    let mut d = LogAdd::new(Ulid::generate(), "working");
+    d.step = Some(step);
+    by(n, Op::TaskLog { id, d })
+}
+
+fn upnext(layers: &Layers) -> Vec<(String, AheadWhy)> {
+    layers
+        .up_next
+        .iter()
+        .map(|one| (one.step.clone(), one.why))
+        .collect()
+}
+
+#[test]
+fn a_failed_pr_on_a_later_step_goes_first() {
+    let id = TaskId::from_parts(5, 5);
+    let (first, first_add) = step(id, 2, "First");
+    let (later, later_add) = step(id, 3, "Later");
+    let log = vec![
+        task_add(id, 1),
+        first_add,
+        later_add,
+        record(id, 10, Some(later), RecordKind::Pr, RecordStage::Failed),
+    ];
+    let state = State::replay(&log);
+    let layers = layers_of(&state, id).unwrap();
+
+    assert_eq!(
+        upnext(&layers),
+        vec![
+            (later.to_string(), AheadWhy::FailedPr),
+            (first.to_string(), AheadWhy::Todo),
+        ]
+    );
+}
+
+#[test]
+fn the_line_is_cut_after_the_first_step_not_begun() {
+    let id = TaskId::from_parts(5, 5);
+    let (a, a_add) = step(id, 2, "A");
+    let (b, b_add) = step(id, 3, "B");
+    let (c, c_add) = step(id, 4, "C");
+    let (d, d_add) = step(id, 5, "D");
+    let log = vec![
+        task_add(id, 1),
+        a_add,
+        b_add,
+        c_add,
+        d_add,
+        note_on(id, 10, c),
+        note_on(id, 11, d),
+    ];
+    let state = State::replay(&log);
+    let layers = layers_of(&state, id).unwrap();
+
+    assert_eq!(
+        upnext(&layers),
+        vec![
+            (c.to_string(), AheadWhy::Doing),
+            (d.to_string(), AheadWhy::Doing),
+            (a.to_string(), AheadWhy::Todo),
+        ]
+    );
+    assert!(!layers.up_next.iter().any(|one| one.step == b.to_string()));
+}
+
+#[test]
+fn a_closed_task_names_nothing_next() {
+    let id = TaskId::from_parts(5, 5);
+    let (_, open_add) = step(id, 2, "Open");
+    let log = vec![
+        task_add(id, 1),
+        open_add,
+        by(5, Op::TaskDone { id, filled: false }),
+    ];
+    let state = State::replay(&log);
+
+    assert!(layers_of(&state, id).unwrap().up_next.is_empty());
+}
+
+#[test]
+fn a_task_holding_a_part_names_nothing_next() {
+    let id = TaskId::from_parts(5, 5);
+    let part = TaskId::from_parts(6, 6);
+    let (_, open_add) = step(id, 2, "Open");
+    let mut d = TaskAdd::new("A part", "a1");
+    d.part_of = Some(id);
+    let log = vec![
+        task_add(id, 1),
+        open_add,
+        by(3, Op::TaskAdd { id: part, d }),
+    ];
+    let state = State::replay(&log);
+
+    assert!(state.holds_parts(id));
+    assert!(layers_of(&state, id).unwrap().up_next.is_empty());
+}
+
+#[test]
+fn the_reason_is_written_camel_case() {
+    let json = |why| {
+        serde_json::to_string(&AheadStep {
+            step: "s".into(),
+            why,
+        })
+        .unwrap()
+    };
+
+    assert_eq!(json(AheadWhy::FailedPr), r#"{"step":"s","why":"failedPr"}"#);
+    assert_eq!(
+        json(AheadWhy::OpenIssue),
+        r#"{"step":"s","why":"openIssue"}"#
+    );
+    assert_eq!(
+        json(AheadWhy::Important),
+        r#"{"step":"s","why":"important"}"#
+    );
+    assert_eq!(json(AheadWhy::Doing), r#"{"step":"s","why":"doing"}"#);
+    assert_eq!(json(AheadWhy::Todo), r#"{"step":"s","why":"todo"}"#);
+    let layers = Layers {
+        steps: vec![],
+        up_next: vec![],
+        closed_with: None,
+    };
+    assert!(
+        serde_json::to_string(&layers)
+            .unwrap()
+            .contains("\"upNext\":[]")
+    );
 }

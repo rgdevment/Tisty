@@ -294,7 +294,7 @@ export default function Detail({
       <Fields task={task} lists={lists} known={known} onPatch={onPatch} onError={onError} />
 
       {layered ? (
-        <UpNext task={task} items={aheadOf(task)} onGo={setLayer} />
+        <UpNext task={task} items={aheadOf(task, layers)} onGo={setLayer} />
       ) : (
         <JournalLink task={task} />
       )}
