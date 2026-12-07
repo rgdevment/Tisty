@@ -1349,17 +1349,19 @@ fn a_record_is_told_when_noted_restaged_and_taken_out() {
                 kind: RecordKind::Pr,
                 title: "Fix".into(),
                 stage: RecordStage::Failed,
-                why: None,
-                branch: None,
-                commit: None,
+                changes: vec![super::RecordChange::Stage {
+                    from: RecordStage::Open,
+                    to: RecordStage::Failed,
+                }],
             },
             &Chapter::Restaged {
                 kind: RecordKind::Pr,
                 title: "Fix".into(),
                 stage: RecordStage::Merged,
-                why: None,
-                branch: None,
-                commit: None,
+                changes: vec![super::RecordChange::Stage {
+                    from: RecordStage::Failed,
+                    to: RecordStage::Merged,
+                }],
             },
             &Chapter::Unrecorded {
                 kind: RecordKind::Pr,
@@ -1550,9 +1552,20 @@ fn a_restage_is_told_with_the_branch_and_commit_it_said() {
             kind: RecordKind::Pr,
             title: "Fix".into(),
             stage: RecordStage::Merged,
-            why: None,
-            branch: Some("fix/it".into()),
-            commit: Some("abc123".into())
+            changes: vec![
+                super::RecordChange::Stage {
+                    from: RecordStage::Open,
+                    to: RecordStage::Merged,
+                },
+                super::RecordChange::Branch {
+                    from: None,
+                    to: Some("fix/it".into()),
+                },
+                super::RecordChange::Commit {
+                    from: None,
+                    to: Some("abc123".into()),
+                },
+            ],
         }]
     );
 }

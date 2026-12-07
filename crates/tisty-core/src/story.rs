@@ -103,12 +103,7 @@ pub enum Chapter {
         kind: RecordKind,
         title: String,
         stage: RecordStage,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        why: Option<String>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        branch: Option<String>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        commit: Option<String>,
+        changes: Vec<RecordChange>,
     },
     Marked {
         text: String,
@@ -155,6 +150,44 @@ pub enum Chapter {
     },
     Opened,
     Shut,
+}
+
+/// What a record told again changed, with what it was and what it is.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "field", rename_all = "lowercase")]
+pub enum RecordChange {
+    Stage {
+        from: RecordStage,
+        to: RecordStage,
+    },
+    Title {
+        from: String,
+        to: String,
+    },
+    Step {
+        from: Option<StepId>,
+        to: Option<StepId>,
+    },
+    Url {
+        from: Option<String>,
+        to: Option<String>,
+    },
+    Why {
+        from: Option<String>,
+        to: Option<String>,
+    },
+    Repo {
+        from: Option<String>,
+        to: Option<String>,
+    },
+    Branch {
+        from: Option<String>,
+        to: Option<String>,
+    },
+    Commit {
+        from: Option<String>,
+        to: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

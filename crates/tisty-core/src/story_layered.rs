@@ -1,4 +1,4 @@
-use super::Chapter;
+use super::{Chapter, RecordChange};
 use crate::State;
 use crate::event::{Event, Op};
 use crate::model::{Record, RecordId, StepId, StepStage, Task, TaskId};
@@ -145,7 +145,6 @@ pub(super) fn chapter(op: &Op, before: &Before, now: Option<&Task>) -> Option<Ch
     }
 }
 
-// A record told again is a chapter only for what it changed: its stage, its why, its branch or its commit.
 fn recorded(was: Option<&Record>, now: Option<&Record>) -> Option<Chapter> {
     match (was, now) {
         (None, Some(now)) => Some(Chapter::Recorded {
@@ -162,21 +161,56 @@ fn recorded(was: Option<&Record>, now: Option<&Record>) -> Option<Chapter> {
             title: was.title.clone(),
         }),
         (Some(was), Some(now)) => {
-            let changed =
-                |was: &Option<String>, now: &Option<String>| now.clone().filter(|_| was != now);
-            let why = changed(&was.why, &now.why);
-            let branch = changed(&was.branch, &now.branch);
-            let commit = changed(&was.commit, &now.commit);
-            let moved = was.stage != now.stage || why.is_some() || branch.is_some();
-            (moved || commit.is_some()).then(|| Chapter::Restaged {
+            let changes = changes(was, now);
+            (!changes.is_empty()).then(|| Chapter::Restaged {
                 kind: now.kind,
                 title: now.title.clone(),
                 stage: now.stage,
-                why,
-                branch,
-                commit,
+                changes,
             })
         }
         (None, None) => None,
     }
+}
+
+// The trail reads like a log: a record told again keeps every field it changed, a cleared one too.
+fn changes(was: &Record, now: &Record) -> Vec<RecordChange> {
+    let text = |from: &Option<String>, to: &Option<String>| {
+        (from != to).then(|| (from.clone(), to.clone()))
+    };
+    let mut out = Vec::new();
+    if was.stage != now.stage {
+        out.push(RecordChange::Stage {
+            from: was.stage,
+            to: now.stage,
+        });
+    }
+    if was.title != now.title {
+        out.push(RecordChange::Title {
+            from: was.title.clone(),
+            to: now.title.clone(),
+        });
+    }
+    if was.step != now.step {
+        out.push(RecordChange::Step {
+            from: was.step,
+            to: now.step,
+        });
+    }
+    if let Some((from, to)) = text(&was.url, &now.url) {
+        out.push(RecordChange::Url { from, to });
+    }
+    if let Some((from, to)) = text(&was.why, &now.why) {
+        out.push(RecordChange::Why { from, to });
+    }
+    if let Some((from, to)) = text(&was.repo, &now.repo) {
+        out.push(RecordChange::Repo { from, to });
+    }
+    if let Some((from, to)) = text(&was.branch, &now.branch) {
+        out.push(RecordChange::Branch { from, to });
+    }
+    if let Some((from, to)) = text(&was.commit, &now.commit) {
+        out.push(RecordChange::Commit { from, to });
+    }
+    out
 }

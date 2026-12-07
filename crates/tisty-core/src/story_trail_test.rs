@@ -337,9 +337,10 @@ fn a_record_told_again_is_a_chapter_only_for_what_it_changed() {
             kind: RecordKind::Pr,
             title: "Fix".into(),
             stage: RecordStage::Open,
-            why: None,
-            branch: None,
-            commit: Some("abc123".into()),
+            changes: vec![RecordChange::Commit {
+                from: None,
+                to: Some("abc123".into()),
+            }],
         }
     );
     assert_eq!(last(&told).record, Some(record));
@@ -362,12 +363,82 @@ fn a_restage_with_a_why_tells_that_why() {
             kind: RecordKind::Pr,
             title: "Fix".into(),
             stage: RecordStage::Failed,
-            why: Some("ci is red".into()),
-            branch: None,
-            commit: None,
+            changes: vec![
+                RecordChange::Stage {
+                    from: RecordStage::Open,
+                    to: RecordStage::Failed,
+                },
+                RecordChange::Why {
+                    from: None,
+                    to: Some("ci is red".into()),
+                },
+            ],
         }
     );
     assert_eq!(last(&told).record, Some(record));
+}
+
+#[test]
+fn a_record_told_again_keeps_every_field_it_changed_a_cleared_why_too() {
+    let (id, record, one, two) = (
+        Ulid::generate(),
+        Ulid::generate(),
+        Ulid::generate(),
+        Ulid::generate(),
+    );
+    let first = RecordAdd {
+        step: Some(one),
+        url: Some("https://x.test/1".into()),
+        why: Some("it fixes it".into()),
+        ..pr(record, "Fix", RecordStage::Open)
+    };
+    let log = vec![
+        born(id, "ship it"),
+        step_added(1, id, one, "write it"),
+        step_added(2, id, two, "ship it"),
+        recorded(3, id, first.clone()),
+        recorded(
+            4,
+            id,
+            RecordAdd {
+                step: Some(two),
+                title: "Fix it".into(),
+                url: Some("https://x.test/2".into()),
+                why: None,
+                ..first
+            },
+        ),
+    ];
+
+    let told = story(&log, id);
+
+    assert_eq!(
+        last(&told).chapter,
+        Chapter::Restaged {
+            kind: RecordKind::Pr,
+            title: "Fix it".into(),
+            stage: RecordStage::Open,
+            changes: vec![
+                RecordChange::Title {
+                    from: "Fix".into(),
+                    to: "Fix it".into(),
+                },
+                RecordChange::Step {
+                    from: Some(one),
+                    to: Some(two),
+                },
+                RecordChange::Url {
+                    from: Some("https://x.test/1".into()),
+                    to: Some("https://x.test/2".into()),
+                },
+                RecordChange::Why {
+                    from: Some("it fixes it".into()),
+                    to: None,
+                },
+            ],
+        }
+    );
+    assert_eq!(last(&told).step, Some(two));
 }
 
 #[test]
