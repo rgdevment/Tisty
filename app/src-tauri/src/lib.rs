@@ -358,12 +358,20 @@ fn erasing(session: &mut Session, id: tisty_core::TaskId) -> Answer<()> {
         Err(tisty_core::model::Stays::Routine) => return Err(Refusal::of("routineStays")),
         Err(tisty_core::model::Stays::Parts) => return Err(Refusal::of("partsStay")),
     }
-    let doc = tisty_core::task_docs::of(&session.state, id).map(|one| (one.id, one.file.clone()));
+    let docs: Vec<(tisty_core::model::DocId, String)> =
+        tisty_core::task_docs::of(&session.state, id)
+            .into_iter()
+            .chain(tisty_core::task_docs::step_pages_of(&session.state, id))
+            .map(|one| (one.id, one.file.clone()))
+            .collect();
     session.commit_all(tisty_core::task_docs::erased_with(&session.state, id))?;
-    if let Some((doc, file)) = doc
-        && !session.state.docs.contains_key(&doc)
-    {
-        session.forget_files(&[file]);
+    let gone: Vec<String> = docs
+        .into_iter()
+        .filter(|(doc, _)| !session.state.docs.contains_key(doc))
+        .map(|(_, file)| file)
+        .collect();
+    if !gone.is_empty() {
+        session.forget_files(&gone);
     }
     Ok(())
 }

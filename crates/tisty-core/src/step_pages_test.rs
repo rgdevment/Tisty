@@ -971,3 +971,56 @@ fn a_part_moved_to_another_task_keeps_its_step_pages_and_records() {
     assert!(!state.held_away(kept));
     assert!(state.tasks[&part].step(step).unwrap().paged);
 }
+
+#[test]
+fn erasing_a_routine_s_last_turn_names_its_step_pages_so_a_cache_caught_up_agrees_with_the_log() {
+    let mut room = room();
+    assert!(room.write(
+        "Words.
+"
+    ));
+    room.closed(room.task);
+    let (second, step) = room.turn(room.task, "Water");
+    assert!(room.write_on(
+        second, step, "Words.
+"
+    ));
+    room.closed(second);
+    let cache = room.paths.cache().to_path_buf();
+    crate::cache::project(&room.paths.store(), &cache).unwrap();
+    let state = room.state();
+    let page = state.step_page(second, step).unwrap().clone();
+    let words = crate::task_docs::of(&state, room.task).unwrap().id;
+
+    let ops = crate::task_docs::erased_with(&state, second);
+
+    assert_eq!(ops.len(), 2, "{ops:?}");
+    assert!(matches!(ops[0], Op::DocDelete { id } if id == page.id));
+    room.store.append_batch(ops).unwrap();
+    crate::cache::project(&room.paths.store(), &cache).unwrap();
+    let cached = crate::cache::project(&room.paths.store(), &cache).unwrap();
+    let replayed = room.state();
+    assert!(!replayed.docs.contains_key(&page.id));
+    assert!(replayed.docs.contains_key(&words));
+    assert!(!cached.docs.contains_key(&page.id));
+    assert_eq!(cached, replayed);
+}
+
+#[test]
+fn erasing_a_plain_task_names_its_words_once_and_leaves_its_step_pages_to_them() {
+    let mut room = room();
+    assert!(room.write(
+        "Words.
+"
+    ));
+    room.closed(room.task);
+    let state = room.state();
+    let words = crate::task_docs::of(&state, room.task).unwrap().id;
+
+    let ops = crate::task_docs::erased_with(&state, room.task);
+
+    assert_eq!(ops.len(), 2, "{ops:?}");
+    assert!(matches!(ops[0], Op::DocDelete { id } if id == words));
+    room.store.append_batch(ops).unwrap();
+    assert!(room.state().step_page(room.task, room.step).is_none());
+}

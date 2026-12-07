@@ -103,12 +103,28 @@ pub fn of(state: &State, task: TaskId) -> Option<&Kept> {
 
 /// A task leaving the log for good takes its document along, so its words do not outlive it.
 pub fn erased_with(state: &State, task: TaskId) -> Vec<Op> {
-    let mut ops: Vec<Op> = of(state, task)
-        .map(|one| Op::DocDelete { id: one.id })
+    let words = of(state, task).map(|one| one.id);
+    // A later turn's pages hang under its first turn's words, which stay, so they are named here.
+    let mut ops: Vec<Op> = words
         .into_iter()
+        .chain(
+            step_pages_of(state, task)
+                .filter(|one| words.is_none() || one.page_of != words)
+                .map(|one| one.id),
+        )
+        .map(|id| Op::DocDelete { id })
         .collect();
     ops.push(Op::TaskDelete { id: task });
     ops
+}
+
+/// The pages of this task's own steps, never those of another turn of its routine.
+pub fn step_pages_of(state: &State, task: TaskId) -> impl Iterator<Item = &Kept> {
+    let held = state.tasks.get(&task);
+    state.docs.values().filter(move |kept| {
+        kept.step_of
+            .is_some_and(|step| held.is_some_and(|one| one.step(step).is_some()))
+    })
 }
 
 pub fn owner(state: &State, task: TaskId) -> TaskId {
