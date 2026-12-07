@@ -195,6 +195,9 @@ pub struct Kept {
     pub lifted_from: Option<(FolderId, Vec<String>)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub task_of: Option<crate::model::TaskId>,
+    /// The step whose page this is, hung under its task's words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step_of: Option<crate::model::StepId>,
     /// The task its `with_task:` line names, which it is put away with once that task is closed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with_task: Option<crate::model::TaskId>,

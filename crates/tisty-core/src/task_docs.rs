@@ -34,7 +34,9 @@ pub fn id_at(task: TaskId, turn: u32) -> DocId {
 }
 
 pub fn task_of_file(file: &str) -> Option<TaskId> {
-    owned(file).map(|(task, _)| task)
+    owned(file)
+        .map(|(task, _)| task)
+        .or_else(|| crate::step_pages::step_owned(file).map(|page| page.task))
 }
 
 /// The task and the id its own making would give a file, so taking it in early makes no twin.
@@ -171,7 +173,8 @@ pub fn behind(state: &State) -> std::collections::BTreeMap<String, TaskId> {
         .docs
         .values()
         .filter_map(|kept| {
-            kept.task_of
+            state
+                .of_a_task(kept)
                 .map(|task| (kept.file.clone(), now.get(&task).copied().unwrap_or(task)))
         })
         .collect()
@@ -657,7 +660,15 @@ impl State {
     /// A task's words are put away with it, and come back the moment any turn of it is open again.
     /// So is a document that names the task it goes with.
     pub fn closed_with_its_task(&self, kept: &crate::model::Kept) -> bool {
-        kept.task_of
+        let words = match kept.step_of {
+            Some(_) => kept
+                .page_of
+                .and_then(|up| self.docs.get(&up))
+                .unwrap_or(kept),
+            None => kept,
+        };
+        words
+            .task_of
             .is_some_and(|first| !self.some_turn(first, crate::model::Task::is_open))
             || self.gone_with_its_mother(kept)
     }

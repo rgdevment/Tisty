@@ -654,10 +654,18 @@ impl Session {
         );
         let owner = tisty_core::task_docs::owned(file)
             .filter(|(task, _)| self.state.tasks.contains_key(task));
+        // A step's page taken in early keeps the id and the place its own making gives it.
+        let step = tisty_core::step_pages::step_owned(file)
+            .and_then(|page| Some((page, page.step(&self.state)?)));
+        let id = match (owner, step) {
+            (Some((_, id)), _) => id,
+            (None, Some((page, _))) => page.id,
+            (None, None) => ulid::Ulid::generate(),
+        };
         self.commit(Op::DocAdd {
-            id: owner.map_or_else(ulid::Ulid::generate, |(_, id)| id),
+            id,
             d: tisty_core::event::DocAdd {
-                step_of: None,
+                step_of: step.map(|(_, step)| step),
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -667,7 +675,7 @@ impl Session {
                 order,
                 said: Some(tisty_core::event::Said::of(&body)),
                 folder: None,
-                page_of: None,
+                page_of: step.map(|(page, _)| page.under),
                 task_of: owner.map(|(task, _)| task),
                 edited: None,
             },

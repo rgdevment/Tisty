@@ -2006,6 +2006,7 @@
   "offered": "vu mais pas retenu : ça désigne peut-être ce qui est à côté",
   "cannotRead": "{{name}} n'a pas pu être lu",
   "pageOfAnother": "Ce document est écrit par quelqu'un d'autre, il ne peut donc pas devenir une page d'un document qui n'est pas le sien.",
+  "taskKeepsItsPages": "Une tâche garde ses propres pages : ses mots et les pages de ses étapes sont accrochés par Tisty, jamais à la main.",
   "ideasHoldNoPages": "Idées contient des idées, pas des pages. Accroche-la sous le document de son sujet.",
   "ideasHoldOnlyIdeas": "Idées ne contient que des idées.",
   "ideasStayPut": "Idées reste épinglée en haut de la bibliothèque : elle ne va dans aucun dossier et n'est la page de personne.",

@@ -89,3 +89,104 @@ fn a_note_for_a_document_already_gone_or_never_here_is_dropped() {
 
     assert!(state.agent_notes.is_empty(), "{:?}", state.agent_notes);
 }
+
+fn step_page(file: &str, under: DocId, step: Ulid) -> DocAdd {
+    DocAdd {
+        file: file.into(),
+        order: "a0".into(),
+        page_of: Some(under),
+        step_of: Some(step),
+        ..DocAdd::default()
+    }
+}
+
+#[test]
+fn a_step_page_made_twice_is_one_page_and_the_second_making_undoes_nothing() {
+    let (words, add_words) = added("dev_agent-0001", None);
+    let page = Ulid::generate();
+    let step = Ulid::generate();
+    let state = State::replay(&[
+        ev(1, add_words),
+        ev(
+            2,
+            Op::DocAdd {
+                id: page,
+                d: step_page("dev_agent-0002", words, step),
+            },
+        ),
+        ev(
+            3,
+            Op::DocAdd {
+                id: page,
+                d: step_page("dev_agent-0003", words, step),
+            },
+        ),
+    ]);
+
+    let kept = &state.docs[&page];
+    assert_eq!(kept.file, "dev_agent-0002");
+    assert_eq!(kept.step_of, Some(step));
+    assert_eq!(kept.page_of, Some(words));
+}
+
+#[test]
+fn a_step_page_made_for_words_already_deleted_is_shed_and_erased() {
+    let (words, add_words) = added("dev_agent-0001", None);
+    let page = Ulid::generate();
+    let state = State::replay(&[
+        ev(1, add_words),
+        ev(2, Op::DocDelete { id: words }),
+        ev(
+            3,
+            Op::DocAdd {
+                id: page,
+                d: step_page("dev_agent-0002", words, Ulid::generate()),
+            },
+        ),
+    ]);
+
+    assert!(!state.docs.contains_key(&page));
+    assert!(state.is_erased(page));
+    assert!(state.shed.contains("dev_agent-0002"));
+}
+
+#[test]
+fn a_step_page_keeps_where_it_hangs_while_its_words_are_on_the_way_but_other_pages_do_not() {
+    let words = Ulid::generate();
+    let step_one = Ulid::generate();
+    let plain = Ulid::generate();
+    let (_, add_words) = added("dev_agent-0001", None);
+    let page = Ulid::generate();
+    let early = [
+        ev(
+            1,
+            Op::DocAdd {
+                id: page,
+                d: step_page("dev_agent-0002", words, step_one),
+            },
+        ),
+        ev(
+            2,
+            Op::DocAdd {
+                id: plain,
+                d: DocAdd {
+                    file: "dev_agent-0003".into(),
+                    order: "a1".into(),
+                    page_of: Some(words),
+                    ..DocAdd::default()
+                },
+            },
+        ),
+    ];
+    let state = State::replay(&early);
+    assert_eq!(state.docs[&page].page_of, Some(words));
+    assert_eq!(state.docs[&plain].page_of, None);
+
+    let Op::DocAdd { d, .. } = add_words else {
+        unreachable!()
+    };
+    let mut log = early.to_vec();
+    log.push(ev(3, Op::DocAdd { id: words, d }));
+    let state = State::replay(&log);
+    assert_eq!(state.docs[&page].page_of, Some(words));
+}

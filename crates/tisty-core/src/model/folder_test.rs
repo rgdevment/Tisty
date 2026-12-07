@@ -11,6 +11,7 @@ fn a_bare_folder_serialises_to_the_minimum() {
 #[test]
 fn a_document_with_no_folder_is_unfiled_rather_than_absent() {
     let kept = Kept {
+        step_of: None,
         with_task: None,
         with_task_at: None,
         with_task_agreed: None,

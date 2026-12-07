@@ -290,6 +290,7 @@ pub fn reconciled_with(
     for (w, s) in step_of.iter().enumerate() {
         if let Some(s) = s
             && !kept[w]
+            && !task.step_kept(steps[*s].id)
         {
             ops.push(Op::StepRemove {
                 id: task.id,

@@ -147,9 +147,11 @@ impl State {
         named
     }
 
-    /// The documents a person keeps on their own: a task's words belong to the task.
+    /// The documents a person keeps on their own: a task's words and its steps' pages belong to the task.
     pub fn papers(&self) -> impl Iterator<Item = &Kept> {
-        self.docs.values().filter(|one| one.task_of.is_none())
+        self.docs
+            .values()
+            .filter(|one| self.of_a_task(one).is_none())
     }
 
     /// Whether a document belongs to what a scope asks for: the archive, the rest, or both.
@@ -1263,7 +1265,7 @@ impl State {
 
     pub fn docs_tagged(&self, tag: &Tag) -> impl Iterator<Item = &crate::model::Kept> {
         self.docs.values().filter(move |one| {
-            one.task_of.is_none() && !self.held_away(one) && one.tags.contains(tag)
+            self.of_a_task(one).is_none() && !self.held_away(one) && one.tags.contains(tag)
         })
     }
 }
