@@ -247,3 +247,26 @@ fn conflicts_and_already_in_are_told_the_same_without_writing_either() {
     assert_eq!(squashed.merging(Some(1)).fit, Fit::AlreadyIn);
     assert_eq!(objects_in(&squashed), before);
 }
+
+#[test]
+fn lines_are_still_counted_when_the_repo_says_diffs_carry_no_prefix() {
+    let repo = Repo::new();
+    repo.git(&["config", "diff.noprefix", "true"]);
+    repo.feature();
+    repo.commit(
+        "b.txt", "x
+y
+", "add b",
+    );
+    repo.main();
+    repo.commit(
+        "b.txt",
+        "x
+",
+        "main has one",
+    );
+
+    let said = repo.merging(Some(1));
+
+    assert_eq!(said.lines, Some(Lines { new: 2, in_base: 1 }));
+}

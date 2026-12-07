@@ -145,6 +145,8 @@ fn added(root: &Path, from: &str, to: &str) -> Option<Added> {
             "--no-textconv",
             "--no-renames",
             "--unified=0",
+            "--src-prefix=a/",
+            "--dst-prefix=b/",
             from,
             to,
             "--",
