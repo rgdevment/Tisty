@@ -91,7 +91,7 @@ Funcionan desde la próxima sesión del agente, mientras la puerta esté abierta
   - lo que se movió y lo que apremia.
 - Si un turno editó archivos sin anotar nada en Tisty, los hooks le devuelven el turno una vez. Así marca lo que terminó.
 - Si un turno dejó marcados todos los pasos de su tarea sin decir que la terminó, también se lo devuelven una vez. Nunca pasa con una tarea tuya.
-- Después de un `git push`, un `gh pr create` o un `gh pr merge`, le preguntan si terminó un paso o la tarea. En Claude Code, Devin Desktop y OpenCode, le preguntan al momento. En los demás, al terminar el turno.
+- Después de un `git push`, un `gh pr create` o un `gh pr merge`, dicen cuál pasó y le piden anotar el pull request en su tarea, o la rama mientras no tenga pull request. En Claude Code, Devin Desktop y OpenCode, se lo piden al momento. En los demás, al terminar el turno.
 
 Para poner los hooks, quitarlos o pausarlos:
 

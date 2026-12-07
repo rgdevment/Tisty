@@ -6,7 +6,7 @@ use tempfile::TempDir;
 
 mod person;
 
-const PUBLISHED: &str = "You just pushed or opened or merged a pull request";
+const PUBLISHED: &str = "You pushed";
 
 struct Home {
     home: TempDir,
@@ -83,8 +83,10 @@ fn shell_push(session: &str) -> Value {
             "tool_input": { "command": "git push" } })
 }
 
-fn calls_tisty(home: &Home, client: &str, session: &str) {
-    let heard = json!({ "session_id": session, "tool_name": "mcp__tisty__workspace_read" });
+fn writes_in_tisty(home: &Home, client: &str, session: &str) {
+    let task = home.person().id_of("algo mio").to_string();
+    let heard = json!({ "session_id": session, "tool_name": "mcp__tisty__task_note",
+                        "tool_input": { "task": task } });
     assert_eq!(said(&home.hook(client, "tool", &heard)), "");
 }
 
@@ -92,15 +94,56 @@ fn starting(session: &str) -> Value {
     json!({ "session_id": session, "source": "startup" })
 }
 
+fn a_checkout(home: &Home) -> String {
+    let at = home.home.path().join("checkout");
+    if !at.exists() {
+        std::fs::create_dir_all(&at).unwrap();
+        for args in [
+            vec!["init", "-q"],
+            vec!["checkout", "-q", "-b", "feat/x"],
+            vec![
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/owner/repo.git",
+            ],
+            vec![
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-q",
+                "--allow-empty",
+                "-m",
+                "first",
+            ],
+        ] {
+            let out = Command::new("git")
+                .arg("-C")
+                .arg(&at)
+                .args(&args)
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{args:?}: {out:?}");
+        }
+    }
+    at.display().to_string()
+}
+
 fn pushed(home: &Home, client: &str, session: &str) -> String {
-    said(&home.hook(client, "shell", &shell_push(session)))
+    let mut heard = shell_push(session);
+    heard["cwd"] = json!(a_checkout(home));
+    said(&home.hook(client, "shell", &heard))
 }
 
 #[test]
 fn claude_code_is_asked_after_the_first_push_of_a_turn_and_not_after_the_second_nor_at_the_stop() {
     let home = Home::new();
     home.person().lets_the_agent_in();
-    calls_tisty(&home, "claude-code", "s-two");
+    writes_in_tisty(&home, "claude-code", "s-two");
 
     assert!(pushed(&home, "claude-code", "s-two").contains(PUBLISHED));
     assert_eq!(pushed(&home, "claude-code", "s-two"), "");
@@ -111,7 +154,7 @@ fn claude_code_is_asked_after_the_first_push_of_a_turn_and_not_after_the_second_
 fn claude_code_is_asked_again_after_a_push_in_the_next_turn() {
     let home = Home::new();
     home.person().lets_the_agent_in();
-    calls_tisty(&home, "claude-code", "s-next");
+    writes_in_tisty(&home, "claude-code", "s-next");
 
     assert!(pushed(&home, "claude-code", "s-next").contains(PUBLISHED));
     assert_eq!(stopped(&home, "claude-code", &in_session("s-next")), "");
@@ -123,7 +166,7 @@ fn claude_code_is_asked_again_after_a_push_in_the_next_turn() {
 fn codex_with_two_pushes_is_asked_once_at_the_stop_and_not_at_a_second_stop() {
     let home = Home::new();
     home.person().lets_the_agent_in();
-    calls_tisty(&home, "codex", "s-codex");
+    writes_in_tisty(&home, "codex", "s-codex");
 
     assert_eq!(pushed(&home, "codex", "s-codex"), "");
     assert_eq!(pushed(&home, "codex", "s-codex"), "");

@@ -492,7 +492,7 @@ fn the_last_tick_says_to_say_done_without_waiting_for_publishing_or_merging() {
     let why = text(&said);
     assert!(why.contains("None left: call `task_resolve`"), "{why}");
     assert!(
-        why.contains("Publishing and merging are the person's"),
+        why.contains("Do not wait for publishing or merging"),
         "{why}"
     );
 }

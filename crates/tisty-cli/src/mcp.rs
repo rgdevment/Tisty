@@ -25,6 +25,7 @@ mod jsonrpc;
 mod layer_refs;
 mod layered_reading;
 mod layered_writes;
+mod left_open;
 mod lists;
 mod looking;
 mod masking;
@@ -40,6 +41,7 @@ mod placing;
 mod pressing;
 mod prompts;
 mod proposing;
+mod published;
 mod recipes;
 mod records;
 mod referencing;
@@ -69,13 +71,14 @@ use gists::{A_GIST_IN_A_LINE, gist_of, gist_told};
 use looking::{NEWEST_SHOWN, gone, how_it_ended};
 
 pub(crate) use catalogue::{is_tool, writes};
-pub(crate) use open_task::{PUBLISHED_ASK, TURN_LEFT_UNWRITTEN, ready_to_say_done};
+pub(crate) use open_task::{TURN_LEFT_UNWRITTEN, ready_to_say_done};
 pub(crate) use opening::{Ours, opening};
 pub(crate) use outside::{
     BRING_IT_IN, CARD_LEFT_OUTSIDE, COMMAND_LEAVES_OUTSIDE, COMMAND_LEAVES_OUTSIDE_FOR_AN_AGENT,
     FILE_LEFT_OUTSIDE, FILE_LEFT_OUTSIDE_FOR_AN_AGENT, FILES_LEFT_OUTSIDE, FILES_LEFT_THEN,
     HAND_IT_OVER, LEFT_OUTSIDE_UNASKED, WRITE_IT_IN,
 };
+pub(crate) use published::{Did, Notice, Seen, noticed, told_together};
 
 use jsonrpc::{
     Tally, discovered, fault, introduced, legacy_greeting, named_tool, reply, short,

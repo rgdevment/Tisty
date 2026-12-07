@@ -449,7 +449,7 @@ fn garbage_before_a_call_is_silent_through_the_binary() {
     }
 }
 
-const PUBLISHED: &str = "You just pushed or opened or merged a pull request";
+const PUBLISHED: &str = "You pushed";
 const EVERY_STEP: &str = "is ticked, but it is not said done";
 const EDITED: &str = "You edited files this turn and wrote nothing in Tisty";
 
@@ -505,9 +505,15 @@ fn shell_push(client: &str, session: &str) -> Value {
     }
 }
 
-fn calls_tisty(home: &Home, client: &str, session: &str) {
+fn writes_in_tisty(home: &Home, client: &str, session: &str) {
+    let task = home.person().id_of("algo mio").to_string();
     let mut heard = stop_of(client, session);
-    heard["tool_name"] = json!("mcp__tisty__workspace_read");
+    heard["tool_name"] = json!("mcp__tisty__task_note");
+    heard["tool_input"] = json!({ "task": task });
+    if client == "copilot" {
+        heard["toolName"] = json!("tisty-task_note");
+        heard["toolArgs"] = json!(json!({ "task": task }).to_string());
+    }
     assert_eq!(said(&home.hook(client, "tool", &heard)), "");
 }
 
@@ -523,7 +529,7 @@ fn stop_of(client: &str, session: &str) -> Value {
 fn claude_code_is_asked_what_it_finished_right_after_a_push_and_the_stop_does_not_ask_again() {
     let home = Home::new();
     home.person().lets_the_agent_in();
-    calls_tisty(&home, "claude-code", "s-push");
+    writes_in_tisty(&home, "claude-code", "s-push");
 
     let after = said(&home.hook("claude-code", "shell", &shell_push("claude-code", "s-push")));
     let told: Value = serde_json::from_str(&after).unwrap();
@@ -541,16 +547,22 @@ fn claude_code_is_asked_what_it_finished_right_after_a_push_and_the_stop_does_no
 fn claude_code_is_asked_after_a_pull_request_is_opened_or_merged_too() {
     let home = Home::new();
     home.person().lets_the_agent_in();
-    for (n, command) in ["gh pr create --fill", "gh -R a/b pr merge 3 --squash"]
-        .into_iter()
-        .enumerate()
+    for (n, (command, expected)) in [
+        ("gh pr create --fill", "If a pull request was opened"),
+        (
+            "gh -R a/b pr merge 3 --squash",
+            "You merged the pull request https://github.com/a/b/pull/3",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
     {
         let session = format!("s-pr-{n}");
-        calls_tisty(&home, "claude-code", &session);
+        writes_in_tisty(&home, "claude-code", &session);
         let heard = json!({ "session_id": session, "tool_name": "Bash",
                             "tool_input": { "command": command } });
         let after = said(&home.hook("claude-code", "shell", &heard));
-        assert!(after.contains(PUBLISHED), "{command}: {after}");
+        assert!(after.contains(expected), "{command}: {after}");
     }
 }
 
@@ -595,7 +607,7 @@ fn the_other_clients_say_nothing_at_the_shell_and_ask_once_at_the_stop() {
         let home = Home::new();
         home.person().lets_the_agent_in();
         let session = format!("s-{client}");
-        calls_tisty(&home, client, &session);
+        writes_in_tisty(&home, client, &session);
 
         let after = said(&home.hook(client, "shell", &shell_push(client, &session)));
         assert_eq!(after, "", "{client} at the shell");
@@ -613,7 +625,7 @@ fn the_stop_after_a_push_hands_the_question_back_in_each_clients_shape() {
         let home = Home::new();
         home.person().lets_the_agent_in();
         let session = format!("s-{client}");
-        calls_tisty(&home, client, &session);
+        writes_in_tisty(&home, client, &session);
         home.hook(client, "shell", &shell_push(client, &session));
         serde_json::from_str(&stopped(&home, client, &stop_of(client, &session))).unwrap()
     };
@@ -636,7 +648,7 @@ fn a_second_push_in_the_same_session_is_asked_about_again_at_the_stop() {
     let home = Home::new();
     home.person().lets_the_agent_in();
     let session = "s-twice";
-    calls_tisty(&home, "codex", session);
+    writes_in_tisty(&home, "codex", session);
     home.hook("codex", "shell", &shell_push("codex", session));
     assert!(stopped(&home, "codex", &in_session(session)).contains(PUBLISHED));
     assert_eq!(stopped(&home, "codex", &in_session(session)), "");
@@ -645,15 +657,53 @@ fn a_second_push_in_the_same_session_is_asked_about_again_at_the_stop() {
     assert!(stopped(&home, "codex", &in_session(session)).contains(PUBLISHED));
 }
 
+fn a_checkout(home: &Home) -> String {
+    let at = home.home.path().join("checkout");
+    std::fs::create_dir_all(&at).unwrap();
+    for args in [
+        vec!["init", "-q"],
+        vec!["checkout", "-q", "-b", "feat/x"],
+        vec![
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/owner/repo.git",
+        ],
+        vec![
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "first",
+        ],
+    ] {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(&at)
+            .args(&args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{args:?}: {out:?}");
+    }
+    at.display().to_string()
+}
+
 #[test]
-fn a_stop_that_is_already_a_continuation_asks_about_nothing() {
+fn a_stop_that_is_already_a_continuation_tells_nothing_and_the_next_stop_tells_what_waited() {
     let home = Home::new();
     home.person().lets_the_agent_in();
-    calls_tisty(&home, "codex", "s-active");
+    writes_in_tisty(&home, "codex", "s-active");
     home.hook("codex", "shell", &shell_push("codex", "s-active"));
 
     let active = json!({ "session_id": "s-active", "stop_hook_active": true });
     assert_eq!(stopped(&home, "codex", &active), "");
+    assert!(stopped(&home, "codex", &in_session("s-active")).contains(PUBLISHED));
     assert_eq!(stopped(&home, "codex", &in_session("s-active")), "");
 }
 
@@ -968,8 +1018,9 @@ fn factory_is_handed_its_turn_back_once_after_an_edit_that_wrote_nothing() {
 fn opencode_is_told_what_it_finished_right_after_a_push_once_and_the_stop_does_not_ask_again() {
     let home = Home::new();
     home.person().lets_the_agent_in();
-    let push = shell_push("opencode", "s-oc-push");
-    calls_tisty(&home, "opencode", "s-oc-push");
+    let mut push = shell_push("opencode", "s-oc-push");
+    push["cwd"] = json!(a_checkout(&home));
+    writes_in_tisty(&home, "opencode", "s-oc-push");
 
     let after = said(&home.hook("opencode", "shell", &push));
     let told: Value = serde_json::from_str(&after).unwrap();
@@ -1172,8 +1223,8 @@ fn devin_is_told_what_it_finished_after_an_exec_push_once() {
     let home = Home::new();
     home.person().lets_the_agent_in();
     let push = json!({ "session_id": "s-devin-push", "tool_name": "exec",
-                       "tool_input": { "command": "git push" } });
-    calls_tisty(&home, "devin", "s-devin-push");
+                       "tool_input": { "command": "git push" }, "cwd": a_checkout(&home) });
+    writes_in_tisty(&home, "devin", "s-devin-push");
 
     let after = said(&home.hook("devin", "shell", &push));
     let told: Value = serde_json::from_str(&after).unwrap();

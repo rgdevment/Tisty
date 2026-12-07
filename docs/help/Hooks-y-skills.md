@@ -119,10 +119,10 @@ Si no la dio por hecha, Tisty le devuelve el turno una vez, para que la informe 
 Nunca lo hace con una tarea tuya.
 
 **Después de un `git push`, un `gh pr create` o un `gh pr merge`**
-Si el agente ya usó Tisty en esa sesión, le pregunta si eso terminó un paso o la tarea.
+Si el agente escribió en una tarea en esa sesión, o el pull request ya está anotado en una, dice cuál pasó y le pide anotar el pull request en su tarea, o la rama mientras no tenga pull request.
 
 - En Claude Code, Devin Desktop y OpenCode pregunta en el acto.
-- En los demás agentes, al terminar el turno.
+- En los demás agentes, al terminar el turno, en un solo mensaje para todos.
 
 **Antes de guardar notas en un archivo propio**
 Le pregunta una vez si eso va en Tisty. Pasa en dos casos:

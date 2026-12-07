@@ -1689,8 +1689,9 @@ GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop and OpenCode.
 
 - They bring the agent its open tasks when a session starts.
 - They hand the turn back once if it edited files without writing anything
-  here, pushed or merged, or ticked every step of its task without saying it
-  was done.
+  here, or ticked every step of its task without saying it was done.
+- After a push, a pull request opened or a merge, they ask it to record the
+  pull request on its task, or the branch while it has no pull request.
 - They ask it once before it leaves a text file outside a repository.
 
 **Pick up** and **Relay between your computers** are off in this version:

@@ -1,4 +1,4 @@
-use super::super::open_task::{PUBLISHED_ASK, TURN_LEFT_UNWRITTEN};
+use super::super::open_task::TURN_LEFT_UNWRITTEN;
 use super::{CATCH_UP, PLAN, TAUGHT_AS, TIDY, named};
 use tisty_core::agents::taught;
 
@@ -106,7 +106,6 @@ fn the_sentence_for_leaving_a_task_whole_lives_once_and_every_text_carries_it() 
     let sentence = left_whole!();
 
     for (name, text) in [
-        ("PUBLISHED_ASK", PUBLISHED_ASK),
         ("TURN_LEFT_UNWRITTEN", TURN_LEFT_UNWRITTEN),
         ("PLAN", PLAN),
         ("handoff", named("handoff").unwrap()),
@@ -253,4 +252,59 @@ fn every_taught_skill_is_a_shipped_skill_and_the_other_way_round() {
         assert_eq!(named(skill), taught(skill), "{skill}");
         assert!(named(skill).is_some(), "{skill}");
     }
+}
+
+fn notice_of(said: &str, tail: super::super::published::Tail) -> super::super::published::Notice {
+    super::super::published::Notice {
+        did: super::super::published::Did::Pushed,
+        said: said.into(),
+        tail,
+        key: None,
+        branch: None,
+        recorded: false,
+        asks: true,
+    }
+}
+
+#[test]
+fn the_sentence_for_leaving_a_task_whole_is_in_every_composed_message_exactly_once() {
+    use super::super::published::{Tail, told_together};
+    use tisty_core::model::TaskId;
+
+    let sentence = left_whole!();
+    let one = TaskId::from_parts(1, 1);
+    let two = TaskId::from_parts(2, 2);
+    let a = notice_of("A.", Tail::Leave(one, "\"One\"".into()));
+    let b = notice_of("B.", Tail::Leave(two, "\"Two\"".into()));
+    let c = notice_of("C.", Tail::Leave(one, "\"One\"".into()));
+    let unknown = notice_of("U.", Tail::Unknown);
+
+    for (name, said) in [
+        ("one notice", told_together(&[&a], true, false)),
+        (
+            "three notices of two tasks",
+            told_together(&[&a, &b, &c], true, false),
+        ),
+        ("unknown task", told_together(&[&unknown], true, false)),
+        ("handed back", told_together(&[&a, &b], true, true)),
+        ("handed back untailed", told_together(&[&a], false, true)),
+    ] {
+        let said = said.unwrap();
+        assert_eq!(said.matches(sentence).count(), 1, "{name}: {said}");
+    }
+}
+
+#[test]
+fn an_untailed_message_without_a_hand_back_does_not_carry_the_sentence() {
+    use super::super::published::{Tail, told_together};
+    use tisty_core::model::TaskId;
+
+    let a = notice_of(
+        "A.",
+        Tail::Leave(TaskId::from_parts(1, 1), "\"One\"".into()),
+    );
+
+    let said = told_together(&[&a], false, false).unwrap();
+
+    assert_eq!(said.matches(left_whole!()).count(), 0);
 }

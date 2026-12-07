@@ -91,7 +91,7 @@ They work from the agent's next session on, while the door is open:
   - what moved and what is pressing.
 - If a turn edited files without writing anything in Tisty, the hooks hand the turn back once. That way it ticks what it finished.
 - If a turn left every step of its task ticked without saying it's done, they also hand it back once. That never happens on a task of yours.
-- After a `git push`, a `gh pr create` or a `gh pr merge`, they ask whether it finished a step or the task. In Claude Code, Devin Desktop and OpenCode, they ask at once. In the others, when the turn ends.
+- After a `git push`, a `gh pr create` or a `gh pr merge`, they say which one happened and ask to record the pull request on its task, or the branch while it has no pull request. In Claude Code, Devin Desktop and OpenCode, they ask at once. In the others, when the turn ends.
 
 To add the hooks, take them out or pause them:
 

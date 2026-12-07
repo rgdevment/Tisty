@@ -212,15 +212,6 @@ pub(crate) const TURN_LEFT_UNWRITTEN: &str = concat!(
     " If it was not work on a task, end your turn without writing anything."
 );
 
-pub(crate) const PUBLISHED_ASK: &str = concat!(
-    "You just pushed or opened or merged a pull request. Did you finish a step or the task? If \
-     it was a step of a Tisty task, leave it ",
-    left_whole!(),
-    " If the work is done and proven, call `task_resolve` (`outcome: \"done\"`) with the branch, \
-     the commit and how you verified it. Merging and publishing after that are the person's, and \
-     need no waiting."
-);
-
 pub(crate) fn ready_to_say_done(paths: &Paths, said: &str) -> Option<String> {
     let id = said.parse::<TaskId>().ok()?;
     let state = match super::admitted(paths) {
