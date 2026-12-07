@@ -21,6 +21,9 @@ import CitedBy from "./CitedBy";
 import { useEdge } from "./edging";
 import Fields from "./Fields";
 import History, { JournalLink } from "./History";
+import { aheadOf, Finished, PrSection, StepStages, UpNext } from "./LayerMother";
+import LayerPages, { type Layer, LayerFacts, MOTHER, useLayers } from "./LayerPages";
+import LayerView from "./LayerView";
 import Left from "./Left";
 import { type Viewing, ViewTurn } from "./liveSheet";
 import Menu, { type Choice } from "./Menu";
@@ -120,6 +123,15 @@ export default function Detail({
 }: Props) {
   const opened = useRef<HTMLElement>(null);
   const [shaping, setShaping] = useState(false);
+  const layered = Boolean(task.layered);
+  const layers = useLayers(task, onError);
+  const [layer, setLayer] = useState<Layer>(MOTHER);
+  const [layerOf, setLayerOf] = useState(task.id);
+  if (layerOf !== task.id) {
+    setLayerOf(task.id);
+    setLayer(MOTHER);
+  }
+  const atLayer = layered && layer.at !== "mother";
   const [held, setHeld] = useState(false);
   // A page written on changes nothing the task holds, so the trail is told to look again.
   const [wrote, setWrote] = useState(0);
@@ -155,9 +167,10 @@ export default function Detail({
     markdown: turnable && markdownOf === task.id,
     onTurn: (markdown) => setMarkdownOf(markdown ? task.id : null),
   };
+  // A page of the task replaces the card's words, so Escape still finds the card to step back from.
   useEffect(() => {
     opened.current?.focus({ preventScroll: true });
-  }, [task.id]);
+  }, [task.id, layer]);
 
   // The page hands its keys to the window, so leaving the template is heard there, before Escape closes the task.
   useEffect(() => {
@@ -179,7 +192,8 @@ export default function Detail({
     if (event.key !== "Escape") return;
     if (typing(event.target)) return;
     event.preventDefault();
-    onClose();
+    if (atLayer) setLayer(upFrom(task, layer));
+    else onClose();
   };
 
   const aside = (
@@ -202,27 +216,35 @@ export default function Detail({
       />
       <TaskDocs task={task.id} papers={papers} onDoc={onDoc} onError={onError} />
       <Origin source={task.source} papers={papers} onDoc={onDoc} />
-      <Trail
-        task={task.id}
-        moved={[
-          task.status,
-          task.read_as ?? "",
-          task.completed_at ?? "",
-          task.hidden ? "hidden" : "",
-          task.volume?.journal ?? 0,
-          task.volume?.steps ?? 0,
-          task.volume?.steps_done ?? 0,
-          task.volume?.steps_said ?? 0,
-          task.description ? "described" : "",
-          task.title,
-          wrote,
-        ].join("|")}
-        lists={lists}
-        onError={onError}
-        heading={<Section label={t("trail")} />}
-        before={(from) => <Facts task={task} from={from} />}
-        summed={task.status === "open" ? undefined : journalled(task)}
-      />
+      {layered && (
+        <>
+          <LayerPages task={task} layers={layers} at={layer} onGo={setLayer} />
+          <LayerFacts task={task} />
+        </>
+      )}
+      {!layered && (
+        <Trail
+          task={task.id}
+          moved={[
+            task.status,
+            task.read_as ?? "",
+            task.completed_at ?? "",
+            task.hidden ? "hidden" : "",
+            task.volume?.journal ?? 0,
+            task.volume?.steps ?? 0,
+            task.volume?.steps_done ?? 0,
+            task.volume?.steps_said ?? 0,
+            task.description ? "described" : "",
+            task.title,
+            wrote,
+          ].join("|")}
+          lists={lists}
+          onError={onError}
+          heading={<Section label={t("trail")} />}
+          before={(from) => <Facts task={task} from={from} />}
+          summed={task.status === "open" ? undefined : journalled(task)}
+        />
+      )}
       <Left
         task={task.id}
         onDoc={onDoc}
@@ -270,7 +292,11 @@ export default function Detail({
       {task.status === "open" && onStepsSaid && <Vouched task={task} onAnswer={answer} />}
       <Fields task={task} lists={lists} known={known} onPatch={onPatch} onError={onError} />
 
-      <JournalLink task={task} />
+      {layered ? (
+        <UpNext task={task} items={aheadOf(task)} onGo={setLayer} />
+      ) : (
+        <JournalLink task={task} />
+      )}
       <TaskWords
         task={task}
         onSettle={settle}
@@ -286,7 +312,14 @@ export default function Detail({
         onWentBack={onWentBack}
         ticked={ticked}
       />
-      <History task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
+      {layered ? (
+        <>
+          <StepStages task={task} layers={layers} onGo={setLayer} />
+          <PrSection task={task} onGo={setLayer} />
+        </>
+      ) : (
+        <History task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
+      )}
       <Rounds task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
     </>
   );
@@ -296,10 +329,18 @@ export default function Detail({
       <h1 className="text-[21px] leading-snug font-semibold text-balance">{task.title}</h1>
       <Stamps task={task} lists={lists} />
 
-      <JournalLink task={task} />
+      {layered ? (
+        <Finished task={task} layers={layers} onGo={setLayer} onDoc={onDoc} onError={onError} />
+      ) : (
+        <JournalLink task={task} />
+      )}
       <TaskWords task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
 
-      <History task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
+      {layered ? (
+        <StepStages task={task} layers={layers} onGo={setLayer} />
+      ) : (
+        <History task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
+      )}
       <Rounds task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
 
       {(task.repeat || task.after) && (
@@ -308,7 +349,23 @@ export default function Detail({
     </>
   );
 
-  const shown = task.status === "open" ? body : sealed;
+  const shown = atLayer ? (
+    <LayerView
+      task={task}
+      layers={layers}
+      at={layer}
+      lists={lists}
+      onGo={setLayer}
+      onStepsSaid={onStepsSaid && answer}
+      onDoc={onDoc}
+      onTask={onOpenPart}
+      onError={onError}
+    />
+  ) : task.status === "open" ? (
+    body
+  ) : (
+    sealed
+  );
   const left = (whole?.open ?? 0) + (whole?.away ?? 0);
 
   const settled = (edge?: number, compact = false) => (
@@ -378,6 +435,12 @@ export default function Detail({
     </main>
   );
 }
+
+const upFrom = (task: Task, layer: Layer): Layer => {
+  if (layer.at !== "pr") return MOTHER;
+  const step = task.records?.find((one) => one.id === layer.record)?.step;
+  return step ? { at: "step", step } : MOTHER;
+};
 
 // The card's padding less the button's, less the footer's own: the label lines up with the title.
 const LINED = 32 - 8 - 12;

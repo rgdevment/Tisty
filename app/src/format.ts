@@ -122,6 +122,8 @@ export function shortStamp(iso: string): string {
   return `${date.format(at)} ${clock.format(at)}`;
 }
 
+export const clockAt = (iso: string): string => formats().clock.format(new Date(iso));
+
 export function clockOf(spec: DateSpec): string {
   return spec.has_time ? formats().clock.format(new Date(spec.at)) : "";
 }

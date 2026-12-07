@@ -2,6 +2,7 @@ import type agents from "@locales/en/app/agents.json";
 import type app from "@locales/en/app/app.json";
 import type connected from "@locales/en/app/connected.json";
 import type help from "@locales/en/app/help.json";
+import type layers from "@locales/en/app/layers.json";
 import type relay from "@locales/en/app/relay.json";
 import type relayRecord from "@locales/en/app/relayRecord.json";
 import type tips from "@locales/en/app/tips.json";
@@ -14,6 +15,7 @@ export type Word = keyof (typeof app &
   typeof agents &
   typeof connected &
   typeof help &
+  typeof layers &
   typeof relay &
   typeof relayRecord &
   typeof tips) &

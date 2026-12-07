@@ -1843,3 +1843,28 @@ fn ready_when_is_read_under_its_spanish_heading() {
 
     assert_eq!(super::ready_when(page).as_deref(), Some("La firma llegó."));
 }
+
+#[test]
+fn closed_with_drops_comments_and_keeps_the_words_under_its_heading() {
+    let page = "## Done when\n\nNot this.\n\n## When it closes\n\n<!-- hint -->\n\n<!--\nmany\nlines\n-->\nIt worked.\n\n## Steps\n";
+
+    assert_eq!(super::closed_with(page).as_deref(), Some("It worked."));
+    assert_eq!(super::ready_when(page).as_deref(), Some("Not this."));
+}
+
+#[test]
+fn closed_with_of_a_section_with_only_comments_or_nothing_is_none() {
+    assert_eq!(
+        super::closed_with("## When it closes\n\n<!-- hint -->\n\n## Steps\n"),
+        None
+    );
+    assert_eq!(super::closed_with("## When it closes\n\n## Steps\n"), None);
+    assert_eq!(super::closed_with("## Steps\n\n- one\n"), None);
+}
+
+#[test]
+fn closed_with_is_read_under_its_spanish_heading() {
+    let page = "## Al cerrarla\n\n<!-- pista -->\nSalió bien.\n\n## Pasos\n";
+
+    assert_eq!(super::closed_with(page).as_deref(), Some("Salió bien."));
+}

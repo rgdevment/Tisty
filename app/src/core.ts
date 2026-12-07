@@ -6,6 +6,7 @@ import { speakOf } from "./locales";
 import type { PieceShowing } from "./pieceWindow";
 import type { SaveTurn } from "./saving";
 import type { Named } from "./sharing";
+import type { Story } from "./trailPages";
 import type { Spelled } from "./ui/pageMenu";
 import type { Dateline } from "./ui/webPage";
 import { invokedText } from "./unpacked";
@@ -182,45 +183,7 @@ export interface Offered {
 
 export type Reading = "story" | "routine" | "trace";
 
-export type Chapter =
-  | { chapter: "born"; title: string }
-  | { chapter: "retitled"; from: string; to: string }
-  | { chapter: "dated"; from?: DateSpec | null; to?: DateSpec | null }
-  | { chapter: "bounded"; from?: DateSpec | null; to?: DateSpec | null }
-  | { chapter: "placed"; from: Priority; to: Priority }
-  | { chapter: "filed"; from?: string | null; to?: string | null }
-  | { chapter: "tagged"; added: string[]; gone: string[] }
-  | { chapter: "cadenced"; from?: Repeat | null; to?: Repeat | null }
-  | { chapter: "described"; emptied: boolean }
-  | { chapter: "wrote"; body: string }
-  | { chapter: "rewrote"; body: string }
-  | {
-      chapter: "planned" | "ticked" | "unticked" | "said" | "unsaid" | "stepwritten";
-      text: string;
-    }
-  | { chapter: "reworded"; from: string; to: string }
-  | { chapter: "unplanned"; text: string }
-  | { chapter: "sectionadded"; section: string }
-  | { chapter: "sectionrenamed"; from: string; to: string }
-  | { chapter: "sectionremoved"; section: string }
-  | { chapter: "sectionwritten"; section: string }
-  | { chapter: "joined"; whole: string; title: string }
-  | { chapter: "loosened"; whole: string; title: string }
-  | { chapter: "partjoined"; part: string; title: string }
-  | { chapter: "partloosened"; part: string; title: string }
-  | { chapter: "closed" }
-  | { chapter: "dropped" }
-  | { chapter: "reopened" }
-  | { chapter: "converted"; from?: Reading | null; to?: Reading | null }
-  | { chapter: "opened" }
-  | { chapter: "shut" };
-
-export type Page = { n: number; at: string; by: string; undoing?: boolean } & Chapter;
-
-export interface Story {
-  id: string;
-  pages: Page[];
-}
+export type { Chapter, Page, Story } from "./trailPages";
 
 export interface Turn {
   id: string;

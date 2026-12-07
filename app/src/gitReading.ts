@@ -18,6 +18,14 @@ export interface BranchCommit {
   moreFiles: number;
 }
 
+export type Fit = "clean" | "conflicts" | "alreadyIn" | "unknown";
+
+export interface Merging {
+  fit: Fit;
+  ahead: number | null;
+  lines: { new: number; inBase: number } | null;
+}
+
 export interface CommitLine {
   tip: CommitTip;
   branch: string | null;
@@ -27,6 +35,7 @@ export interface CommitLine {
   behindBase: number | null;
   mergedBy: string | null;
   upstream: { ahead: number; behind: number } | null;
+  merging?: Merging | null;
   commits: BranchCommit[];
 }
 
