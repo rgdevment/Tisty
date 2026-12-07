@@ -133,7 +133,7 @@ fn the_first_words_on_a_step_make_the_task_s_words_and_the_step_s_page_in_one_ba
     let task = &state.tasks[&room.task];
     assert_eq!(
         task.stage_of(task.step(room.step).unwrap()),
-        StepStage::Working
+        StepStage::Doing
     );
 }
 

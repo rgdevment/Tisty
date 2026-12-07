@@ -1302,6 +1302,8 @@ fn a_record_is_told_when_noted_restaged_and_taken_out() {
                     record,
                     stage: RecordStage::Failed,
                     why: None,
+                    branch: None,
+                    commit: None,
                 },
             },
         ),
@@ -1313,6 +1315,8 @@ fn a_record_is_told_when_noted_restaged_and_taken_out() {
                     record,
                     stage: RecordStage::Solved,
                     why: None,
+                    branch: None,
+                    commit: None,
                 },
             },
         ),
@@ -1339,11 +1343,15 @@ fn a_record_is_told_when_noted_restaged_and_taken_out() {
             },
             &Chapter::Restaged {
                 title: "Fix".into(),
-                stage: RecordStage::Failed
+                stage: RecordStage::Failed,
+                branch: None,
+                commit: None
             },
             &Chapter::Restaged {
                 title: "Fix".into(),
-                stage: RecordStage::Merged
+                stage: RecordStage::Merged,
+                branch: None,
+                commit: None
             },
             &Chapter::Unrecorded {
                 title: "Fix".into()
@@ -1502,4 +1510,38 @@ fn a_mark_on_something_the_task_does_not_have_is_no_chapter() {
     ];
 
     assert_eq!(story(&log, id).pages.len(), 1);
+}
+
+#[test]
+fn a_restage_is_told_with_the_branch_and_commit_it_said() {
+    let (id, record) = (Ulid::generate(), Ulid::generate());
+    let log = vec![
+        born(id, "ship it"),
+        recording(1, id, pr_record(record, "Fix", RecordStage::Open)),
+        event(
+            2,
+            Op::RecordStage {
+                id,
+                d: crate::event::Restage {
+                    record,
+                    stage: RecordStage::Merged,
+                    why: None,
+                    branch: Some("fix/it".into()),
+                    commit: Some("abc123".into()),
+                },
+            },
+        ),
+    ];
+
+    let told = story(&log, id);
+
+    assert_eq!(
+        chapters(&told)[2..],
+        [&Chapter::Restaged {
+            title: "Fix".into(),
+            stage: RecordStage::Merged,
+            branch: Some("fix/it".into()),
+            commit: Some("abc123".into())
+        }]
+    );
 }

@@ -1429,3 +1429,31 @@ fn a_step_with_its_own_page_is_not_taken_off_by_the_assistant() {
     let id: tisty_core::model::TaskId = task.parse().unwrap();
     assert_eq!(served.person().state().tasks[&id].steps.len(), 1);
 }
+
+#[test]
+fn a_step_with_its_own_page_is_not_handed_on_either() {
+    let served = Served::new();
+    let (task, step) = served.filed_with_a_step();
+    served.paged_on_step(&task, &step);
+    let other = served.call(
+        "task_create",
+        serde_json::json!({ "for": "agent", "title": "Clinic visit" }),
+    )["result"]["structuredContent"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    for handing in [
+        serde_json::json!({ "action": "remove", "task": &task, "step": "pay the fee", "to": &other }),
+        serde_json::json!({ "action": "remove", "task": &task, "step": "pay the fee", "to_person": true }),
+    ] {
+        let removed = served.call("task_edit_steps", handing);
+        assert_eq!(removed["result"]["isError"], true, "{removed}");
+        assert!(
+            text_of(&removed).contains("handing it on would leave them behind"),
+            "{removed}"
+        );
+    }
+    let id: tisty_core::model::TaskId = task.parse().unwrap();
+    assert_eq!(served.person().state().tasks[&id].steps.len(), 1);
+}
