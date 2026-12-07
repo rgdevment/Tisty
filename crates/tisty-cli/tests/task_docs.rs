@@ -283,6 +283,7 @@ fn a_box_written_on_the_persons_page_is_a_step_and_its_tick_waits_for_them() {
         .unwrap_or_default();
     assert!(told.contains("Its boxes went"), "{edited}");
 
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let steps = read["result"]["structuredContent"]["steps"]
         .as_array()
@@ -316,6 +317,7 @@ fn what_an_assistant_changes_on_a_task_it_filed_reaches_its_page() {
     );
     let file = format!("t_{}-0001", task.to_ascii_lowercase());
     let page = || {
+        served.person().kept_before_layers();
         let read = served.call("workspace_read", serde_json::json!({ "task": task }));
         read["result"]["structuredContent"]["document"]["body"]
             .as_str()
@@ -377,6 +379,7 @@ fn a_task_with_no_page_gets_one_from_its_template_the_first_time_it_is_written()
         serde_json::json!({ "task": task, "description": "Book it before Friday." }),
     );
 
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let body = read["result"]["structuredContent"]["document"]["body"]
         .as_str()
@@ -454,6 +457,7 @@ fn an_old_copy_of_a_task_s_page_is_turned_away_rather_than_erase_what_came_since
         "task_edit_steps",
         serde_json::json!({ "action": "add", "task": task, "steps": ["Call the vet"] }),
     );
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let copy = read["result"]["structuredContent"]["document"]["body"]
         .as_str()
@@ -474,6 +478,7 @@ fn an_old_copy_of_a_task_s_page_is_turned_away_rather_than_erase_what_came_since
     assert_eq!(turned["result"]["isError"], true, "{turned}");
     let said = turned["result"]["content"][0]["text"].as_str().unwrap();
     assert!(said.contains("leaves out"), "{said}");
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let body = read["result"]["structuredContent"]["document"]["body"]
         .as_str()
@@ -572,6 +577,7 @@ fn a_page_behind_its_steps_takes_an_edit_without_touching_them() {
     );
 
     assert_ne!(edited["result"]["isError"], true, "{edited}");
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let steps = read["result"]["structuredContent"]["steps"].clone();
     assert_eq!(steps[0]["text"], "pagar", "{read}");
@@ -625,6 +631,7 @@ fn a_tick_on_a_copy_of_the_persons_page_is_not_the_assistants_word() {
     let person = served.person();
     person.adds_step(person::task(&task), "pagar");
     served.written_for(&task, "Mis palabras.\n\n- [ ] pagar");
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let copy = read["result"]["structuredContent"]["document"]["body"]
         .as_str()
@@ -639,6 +646,7 @@ fn a_tick_on_a_copy_of_the_persons_page_is_not_the_assistants_word() {
     );
 
     assert_ne!(brought["result"]["isError"], true, "{brought}");
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let step = &read["result"]["structuredContent"]["steps"][0];
     assert_eq!(step["done"], false, "{read}");
@@ -1167,6 +1175,7 @@ fn the_page_read_hands_back_is_written_back_as_it_came() {
         .to_string();
     served.written_for(&task, "Mis palabras.");
     let file = format!("t_{}-0001", task.to_ascii_lowercase());
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let body = read["result"]["structuredContent"]["document"]["body"]
         .as_str()
@@ -1290,6 +1299,7 @@ fn filed_for(served: &Served, who: &str, title: &str) -> String {
 }
 
 fn imported_copy(served: &Served, task: &str, from: &str, to: &str) -> serde_json::Value {
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let copy = read["result"]["structuredContent"]["document"]["body"]
         .as_str()

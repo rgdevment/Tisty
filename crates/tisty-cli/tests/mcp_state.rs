@@ -228,6 +228,7 @@ fn read_brings_the_state_and_only_the_notes_after_it() {
         "Blocked: the bank's sandbox is down.",
     );
 
+    served.person().kept_before_layers();
     let said = talk.call("workspace_read", json!({ "task": task }));
 
     let kept = shown(&said);
@@ -244,6 +245,7 @@ fn read_brings_the_state_and_only_the_notes_after_it() {
     let text = said["content"][0]["text"].as_str().unwrap();
     assert!(text.contains("4 note(s) from before its state"), "{text}");
 
+    served.person().kept_before_layers();
     let log = talk.call("workspace_read", json!({ "task": task, "notes": 0 }));
     assert_eq!(shown(&log)["journal"].as_array().unwrap().len(), 5);
 }
@@ -263,6 +265,7 @@ fn a_long_page_brings_its_state_whole_beside_its_sections() {
         json!({ "action": "set_state", "task": task, "state": STATE }),
     );
 
+    served.person().kept_before_layers();
     let said = talk.call("workspace_read", json!({ "task": task }));
 
     let kept = shown(&said);

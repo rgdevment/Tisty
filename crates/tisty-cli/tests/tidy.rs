@@ -66,6 +66,7 @@ impl Served {
     }
 
     fn task(&self, id: &str) -> Value {
+        self.person().kept_before_layers();
         said(&self.call("workspace_read", json!({ "task": id }))).clone()
     }
 }

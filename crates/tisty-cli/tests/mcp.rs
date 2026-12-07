@@ -3015,6 +3015,7 @@ fn a_task_page_longer_than_one_read_comes_as_its_sections() {
         serde_json::json!({ "mode": "append", "doc": &id, "content": long }),
     );
 
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let kept = &read["result"]["structuredContent"];
     let said = read["result"]["content"][0]["text"].as_str().unwrap();
@@ -3102,6 +3103,7 @@ fn a_description_is_left_out_only_when_its_page_holds_it_line_for_line() {
     );
     served.person().describes(person::task(&id), "pay");
 
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let kept = &read["result"]["structuredContent"];
     assert_eq!(
@@ -3113,6 +3115,7 @@ fn a_description_is_left_out_only_when_its_page_holds_it_line_for_line() {
         "task_update",
         serde_json::json!({ "task": &id, "description": "for the trip" }),
     );
+    served.person().kept_before_layers();
     let asked = served.call(
         "workspace_read",
         serde_json::json!({ "task": &id, "fields": ["description", "document"] }),
@@ -3141,6 +3144,7 @@ fn a_description_with_its_own_headings_is_found_on_its_page() {
         serde_json::json!({ "task": &id, "description": "## Context\n\nThe office moved." }),
     );
 
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let kept = &read["result"]["structuredContent"];
     let said = read["result"]["content"][0]["text"].as_str().unwrap();
@@ -3198,6 +3202,7 @@ fn reading_a_task_brings_its_page_in_the_text_and_its_latest_notes_with_who_wrot
         .person()
         .notes(person::task(&id), "my own word on it");
 
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let kept = &read["result"]["structuredContent"];
     let said = read["result"]["content"][0]["text"].as_str().unwrap();
@@ -3223,6 +3228,7 @@ fn reading_a_task_brings_its_page_in_the_text_and_its_latest_notes_with_who_wrot
         "{said}"
     );
 
+    served.person().kept_before_layers();
     let all = served.call(
         "workspace_read",
         serde_json::json!({ "task": &id, "notes": 0 }),
@@ -3231,6 +3237,7 @@ fn reading_a_task_brings_its_page_in_the_text_and_its_latest_notes_with_who_wrot
     assert_eq!(kept["journal"].as_array().unwrap().len(), 13, "{kept}");
     assert!(kept["earlier"].is_null(), "{kept}");
 
+    served.person().kept_before_layers();
     let two = served.call(
         "workspace_read",
         serde_json::json!({ "task": &id, "notes": 2 }),
@@ -6165,6 +6172,7 @@ fn the_persons_task_is_written_on_like_a_document_and_its_ticks_wait_for_them() 
         "{ticked}"
     );
 
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let kept = &read["result"]["structuredContent"];
     assert_eq!(kept["title"], "renew the TLS certificate", "{read}");
@@ -6322,6 +6330,7 @@ fn steps_are_ticked_together_and_one_wrong_name_ticks_none() {
         serde_json::json!({ "action": "tick", "task": &id, "steps": ["lint", "push"] }),
     );
     assert_eq!(wrong["result"]["isError"], true, "{wrong}");
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     assert!(
         read["result"]["structuredContent"]["steps"]
@@ -6426,6 +6435,7 @@ fn ticking_refuses_a_malformed_list_and_an_oversized_name_and_names_only_a_few_l
         serde_json::json!({ "action": "tick", "task": &id, "step": "x".repeat(2_001) }),
     );
     assert_eq!(long["result"]["isError"], true, "{long}");
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     assert!(
         read["result"]["structuredContent"]["steps"]
@@ -7052,6 +7062,7 @@ fn read_tells_a_part_an_agent_said_done_as_waiting_on_the_person() {
     );
     served.person().closes(served.person().id_of("Docs"));
 
+    served.person().kept_before_layers();
     let read = served.call(
         "workspace_read",
         serde_json::json!({ "task": &whole, "fields": ["parts"] }),
@@ -7113,6 +7124,7 @@ fn read_says_every_part_waits_once_when_all_of_them_do() {
         );
     }
 
+    served.person().kept_before_layers();
     let read = served.call(
         "workspace_read",
         serde_json::json!({ "task": &whole, "fields": ["parts"] }),
@@ -7623,6 +7635,7 @@ fn read_marks_a_step_an_agent_said_done_and_its_page_counts_the_journal() {
         serde_json::json!({ "action": "tick", "task": &id, "step": "pay" }),
     );
 
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let text = read["result"]["content"][0]["text"].as_str().unwrap();
     let lines: Vec<&str> = text.lines().collect();
@@ -7638,6 +7651,7 @@ fn read_marks_a_step_an_agent_said_done_and_its_page_counts_the_journal() {
         "task_note",
         serde_json::json!({ "action": "add", "task": &id, "body": "The registry wants the old passport too." }),
     );
+    served.person().kept_before_layers();
     let pageless = served.call("workspace_read", serde_json::json!({ "task": &id }));
     assert!(content(&pageless).get("document").is_none(), "{pageless}");
     assert_eq!(
@@ -7650,6 +7664,7 @@ fn read_marks_a_step_an_agent_said_done_and_its_page_counts_the_journal() {
         "task_update",
         serde_json::json!({ "task": &id, "description": "The registry closes at noon." }),
     );
+    served.person().kept_before_layers();
     let paged = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let text = paged["result"]["content"][0]["text"].as_str().unwrap();
     let (page, after) = text
@@ -7677,6 +7692,7 @@ fn read_marks_a_step_an_agent_said_done_and_its_page_counts_the_journal() {
         filled: false,
     });
     assert!(served.person().state().tasks[&task].steps[0].said);
+    served.person().kept_before_layers();
     let closed = served.call("workspace_read", serde_json::json!({ "task": &id }));
     assert_ne!(closed["result"]["isError"], true, "{closed}");
     let text = closed["result"]["content"][0]["text"].as_str().unwrap();
@@ -7914,6 +7930,7 @@ fn a_task_page_past_a_pickup_s_worth_comes_as_sections_with_its_description_step
         );
     }
 
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let kept = &read["result"]["structuredContent"];
     let said = text_of(&read);
@@ -7941,6 +7958,7 @@ fn a_task_page_past_a_pickup_s_worth_comes_as_sections_with_its_description_step
         .find(|one| one["title"] == "Assistant notes")
         .unwrap()["at"]
         .clone();
+    served.person().kept_before_layers();
     let section = served.call(
         "workspace_read",
         serde_json::json!({ "doc": file, "section": notes }),
@@ -7962,6 +7980,7 @@ fn notes_past_what_a_page_should_hold_ask_to_be_compacted() {
         );
     }
 
+    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let said = text_of(&read);
     assert!(said.contains("compact them when you leave off"), "{said}");
@@ -8198,6 +8217,7 @@ fn digested_at_length(served: &Served) -> String {
 }
 
 fn page_said(served: &Served, id: &str) -> serde_json::Value {
+    served.person().kept_before_layers();
     served.call("workspace_read", serde_json::json!({ "task": id }))["result"]["structuredContent"]
         ["document"]
         .clone()
