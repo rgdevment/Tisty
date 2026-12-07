@@ -99,18 +99,18 @@ impl Progress {
             done,
             said: word,
             all,
-            dropped,
+            discarded,
         } = self.count;
         match (&self.next, all, word) {
             (_, 0, _) => {}
             (None, all, 0) => {
-                said.push_str(&format!(", all {all} steps ticked{}", set_aside(dropped)))
+                said.push_str(&format!(", all {all} steps ticked{}", set_aside(discarded)))
             }
             (next, all, _) => {
                 said.push_str(&format!(
                     ", {done} of {all} steps ticked{}{}",
                     word_waiting(word),
-                    set_aside(dropped)
+                    set_aside(discarded)
                 ));
                 if let Some(next) = next {
                     said.push_str(&format!(", next {next:?}"));
@@ -179,10 +179,10 @@ pub(in crate::mcp) fn word_waiting(said: usize) -> String {
     }
 }
 
-pub(in crate::mcp) fn set_aside(dropped: usize) -> String {
-    match dropped {
+pub(in crate::mcp) fn set_aside(discarded: usize) -> String {
+    match discarded {
         0 => String::new(),
-        dropped => format!(", {dropped} dropped"),
+        discarded => format!(", {discarded} discarded"),
     }
 }
 
@@ -267,12 +267,12 @@ pub(in crate::mcp) fn view(paths: &Paths, args: &Value) -> Result<Value, Refused
                     done,
                     said,
                     all,
-                    dropped,
+                    discarded,
                 } => {
                     format!(
                         ", {done}/{all} steps{}{}",
                         word_waiting(said),
-                        set_aside(dropped)
+                        set_aside(discarded)
                     )
                 }
             };

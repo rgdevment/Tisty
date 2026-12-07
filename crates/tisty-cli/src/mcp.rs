@@ -619,11 +619,45 @@ fn unticked(task: &Task, own: bool) -> Option<Refused> {
     Some(Refused::Tool(format!(
         "{:?} still has {} step(s) unticked: {}. Tick the ones you did with `task_edit_steps`. \
          {next} One that no longer applies: say so with `task_note` and leave the task open — the \
-         person decides.",
+         person decides.{}",
         task.title,
         left.len(),
-        named.join(", ")
+        named.join(", "),
+        records_open(task)
     )))
+}
+
+/// A record handed on with no step left has no step open to say it: the task names it instead.
+pub(crate) fn records_open(task: &Task) -> String {
+    let open: Vec<String> = task
+        .records
+        .iter()
+        .filter(|one| one.stage.open())
+        .map(|one| {
+            let kind = match one.kind {
+                tisty_core::model::RecordKind::Pr => "pull request",
+                tisty_core::model::RecordKind::Issue => "issue",
+                tisty_core::model::RecordKind::Pending => "pending item",
+            };
+            let stage = serde_json::to_value(one.stage)
+                .ok()
+                .and_then(|said| said.as_str().map(str::to_string))
+                .unwrap_or_default();
+            format!(
+                "{kind} {:?} ({stage})",
+                one.title.chars().take(80).collect::<String>()
+            )
+        })
+        .collect();
+    let all = open.len();
+    if all == 0 {
+        return String::new();
+    }
+    let mut named: Vec<String> = open.into_iter().take(UNTICKED_NAMED).collect();
+    if all > UNTICKED_NAMED {
+        named.push(format!("and {} more", all - UNTICKED_NAMED));
+    }
+    format!(" Still open on it: {}.", named.join(", "))
 }
 
 fn said<'a>(one: &'a Value, key: &str) -> &'a str {

@@ -305,6 +305,8 @@ fn restaging_changes_stage_and_why_and_ignores_a_stage_the_kind_refuses() {
                     record,
                     stage,
                     why: why.map(Into::into),
+                    branch: None,
+                    commit: None,
                 },
             },
         )
@@ -509,8 +511,8 @@ fn a_step_set_aside_leaves_the_count_and_is_counted_apart() {
     let count = task.step_count();
 
     assert_eq!(task.volume.steps, 3);
-    assert_eq!(task.volume.steps_dropped, 1);
-    assert_eq!((count.done, count.all, count.dropped), (1, 3, 1));
+    assert_eq!(task.volume.steps_discarded, 1);
+    assert_eq!((count.done, count.all, count.discarded), (1, 3, 1));
     assert_eq!(task.steps.len(), 4);
 }
 
@@ -563,13 +565,13 @@ fn a_step_reads_in_the_order_done_dropped_said_working_pending() {
     let plain = step(|_| {});
 
     assert_eq!(task.stage_of(&both), StepStage::Done);
-    assert_eq!(task.stage_of(&aside_and_said), StepStage::Dropped);
+    assert_eq!(task.stage_of(&aside_and_said), StepStage::Discarded);
     assert_eq!(task.stage_of(&said), StepStage::Said);
-    assert_eq!(task.stage_of(&paged), StepStage::Working);
-    assert_eq!(task.stage_of(&plain), StepStage::Pending);
+    assert_eq!(task.stage_of(&paged), StepStage::Doing);
+    assert_eq!(task.stage_of(&plain), StepStage::Todo);
 
     task.status = crate::model::Status::Done;
-    assert_eq!(task.stage_of(&said), StepStage::Pending);
+    assert_eq!(task.stage_of(&said), StepStage::Todo);
 }
 
 #[test]
@@ -579,7 +581,7 @@ fn a_step_is_working_with_a_page_a_note_on_it_or_a_record_on_it() {
         let task = State::replay(log).tasks[&id].clone();
         task.stage_of(task.step(step).unwrap())
     };
-    assert_eq!(stage(&log), StepStage::Pending);
+    assert_eq!(stage(&log), StepStage::Todo);
 
     let mut noted_on = log.clone();
     noted_on.push(by(
@@ -590,7 +592,7 @@ fn a_step_is_working_with_a_page_a_note_on_it_or_a_record_on_it() {
             d: LogAdd::new(Ulid::generate(), "Started").on_step(Some(step)),
         },
     ));
-    assert_eq!(stage(&noted_on), StepStage::Working);
+    assert_eq!(stage(&noted_on), StepStage::Doing);
 
     let mut recorded_on = log.clone();
     let d = RecordAdd {
@@ -598,7 +600,7 @@ fn a_step_is_working_with_a_page_a_note_on_it_or_a_record_on_it() {
         ..pr(Ulid::generate(), "Fix", RecordStage::Open)
     };
     recorded_on.push(noted("dev_me", 3, id, d));
-    assert_eq!(stage(&recorded_on), StepStage::Working);
+    assert_eq!(stage(&recorded_on), StepStage::Doing);
 
     log.push(by(
         "dev_me",
@@ -612,7 +614,7 @@ fn a_step_is_working_with_a_page_a_note_on_it_or_a_record_on_it() {
         },
     ));
     assert!(State::replay(&log).tasks[&id].steps[0].paged);
-    assert_eq!(stage(&log), StepStage::Working);
+    assert_eq!(stage(&log), StepStage::Doing);
 }
 
 #[test]
@@ -800,4 +802,50 @@ fn setting_aside_a_step_already_set_aside_keeps_the_first_reason_and_hand() {
     assert_eq!(dropped.why, "first reason");
     assert_eq!(dropped.by.0, "dev_me");
     assert_eq!(dropped.at, stamp(3));
+}
+
+#[test]
+fn restaging_with_a_branch_and_commit_sets_them_and_without_keeps_the_old_ones() {
+    let (mut log, id, _) = with_a_step();
+    let record = Ulid::generate();
+    log.push(noted(
+        "dev_me",
+        3,
+        id,
+        RecordAdd {
+            branch: Some("old/branch".into()),
+            commit: Some("old1".into()),
+            ..pr(record, "Fix", RecordStage::Open)
+        },
+    ));
+    let restage = |n, branch: Option<&str>, commit: Option<&str>| {
+        by(
+            "dev_me",
+            n,
+            Op::RecordStage {
+                id,
+                d: Restage {
+                    record,
+                    stage: RecordStage::Failed,
+                    why: None,
+                    branch: branch.map(Into::into),
+                    commit: commit.map(Into::into),
+                },
+            },
+        )
+    };
+    log.push(restage(4, None, None));
+    let one = State::replay(&log).tasks[&id].records[0].clone();
+    assert_eq!(one.branch.as_deref(), Some("old/branch"));
+    assert_eq!(one.commit.as_deref(), Some("old1"));
+
+    log.push(restage(5, Some("new/branch"), Some("new2")));
+    let one = State::replay(&log).tasks[&id].records[0].clone();
+    assert_eq!(one.branch.as_deref(), Some("new/branch"));
+    assert_eq!(one.commit.as_deref(), Some("new2"));
+
+    log.push(restage(6, None, Some("new3")));
+    let one = State::replay(&log).tasks[&id].records[0].clone();
+    assert_eq!(one.branch.as_deref(), Some("new/branch"));
+    assert_eq!(one.commit.as_deref(), Some("new3"));
 }

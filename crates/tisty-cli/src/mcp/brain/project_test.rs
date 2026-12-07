@@ -6,7 +6,7 @@ fn at(stage: Stage, (done, all): (usize, usize), next: Option<&str>) -> Progress
     Progress {
         stage,
         count: StepCount {
-            dropped: 0,
+            discarded: 0,
             done,
             said: 0,
             all,

@@ -1223,6 +1223,11 @@ pub struct Restage {
     pub stage: RecordStage,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub why: Option<String>,
+    /// Said only when the pull request moved on; left out, the record keeps its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit: Option<String>,
 }
 
 /// `target` is a step or a record of the task; `at`, `by` and `via` are said only by an undo.

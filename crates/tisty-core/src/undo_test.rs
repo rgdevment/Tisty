@@ -799,6 +799,8 @@ fn restaging_a_record_is_undone_to_its_stage_and_reason() {
         record,
         stage: crate::model::RecordStage::Failed,
         why: Some("tests".into()),
+        branch: None,
+        commit: None,
     };
     let (before, undone) = round_trip(
         vec![
@@ -820,6 +822,8 @@ fn restaging_a_record_is_undone_to_its_stage_and_reason() {
                     record,
                     stage: crate::model::RecordStage::Merged,
                     why: None,
+                    branch: None,
+                    commit: None,
                 },
             },
         ),
@@ -884,4 +888,37 @@ fn setting_aside_a_step_that_was_said_done_is_undone_to_said_again() {
     assert!(undone.tasks[&id].steps[0].said);
     assert!(undone.tasks[&id].steps[0].dropped.is_none());
     same_but_for_growth(before, undone);
+}
+
+#[test]
+fn restaging_that_added_a_branch_is_undone_to_none_and_its_commit_and_stage_come_back() {
+    let (id, record) = (Ulid::generate(), Ulid::generate());
+    let first = crate::event::RecordAdd {
+        commit: Some("old1".into()),
+        why: Some("first".into()),
+        ..pr_record(record, "Fix", crate::model::RecordStage::Open)
+    };
+    let (before, undone) = round_trip(
+        vec![a_task(id), ev(2, Op::TaskRecord { id, d: first })],
+        ev(
+            3,
+            Op::RecordStage {
+                id,
+                d: crate::event::Restage {
+                    record,
+                    stage: crate::model::RecordStage::Merged,
+                    why: None,
+                    branch: Some("fix/it".into()),
+                    commit: Some("new2".into()),
+                },
+            },
+        ),
+    );
+
+    same_but_for_growth(before, undone.clone());
+    let one = &undone.tasks[&id].records[0];
+    assert_eq!(one.stage, crate::model::RecordStage::Open);
+    assert_eq!(one.why.as_deref(), Some("first"));
+    assert_eq!(one.branch, None);
+    assert_eq!(one.commit.as_deref(), Some("old1"));
 }

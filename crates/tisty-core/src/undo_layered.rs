@@ -1,4 +1,4 @@
-use crate::event::{Event, Mark, Op, RecordAdd, Restage, StepDrop, StepRef};
+use crate::event::{Event, Mark, Op, RecordAdd, StepDrop, StepRef};
 use crate::model::{Dropped, Record, StepId, TaskId};
 use crate::state::State;
 
@@ -35,16 +35,10 @@ pub(super) fn undoing(event: &Event, before: &State) -> Option<Op> {
                 },
             })
         }
+        // The whole record as it was: a branch or a commit the restage brought had none before.
         Op::RecordStage { id, d } => {
             let was = before.tasks.get(id)?.record(d.record)?;
-            Some(Op::RecordStage {
-                id: *id,
-                d: Restage {
-                    record: d.record,
-                    stage: was.stage,
-                    why: was.why.clone(),
-                },
-            })
+            Some(recorded_again(*id, was))
         }
         Op::TaskMark { id, d } => {
             let task = before.tasks.get(id)?;

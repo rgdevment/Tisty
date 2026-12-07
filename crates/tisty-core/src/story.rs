@@ -87,6 +87,8 @@ pub enum Chapter {
     Restaged {
         title: String,
         stage: RecordStage,
+        branch: Option<String>,
+        commit: Option<String>,
     },
     Marked {
         text: String,

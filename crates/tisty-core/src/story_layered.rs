@@ -30,6 +30,8 @@ pub(super) fn chapter(op: &Op, standing: &mut Standing) -> Option<Chapter> {
                 Chapter::Restaged {
                     title: title.clone(),
                     stage: d.stage,
+                    branch: d.branch.clone(),
+                    commit: d.commit.clone(),
                 }
             })
         }
@@ -71,6 +73,8 @@ fn recorded(d: &RecordAdd, standing: &mut Standing) -> Option<Chapter> {
             (stage != d.stage).then(|| Chapter::Restaged {
                 title: d.title.clone(),
                 stage: d.stage,
+                branch: d.branch.clone(),
+                commit: d.commit.clone(),
             })
         }
         None if !d.gone && d.kind.takes(d.stage) => {

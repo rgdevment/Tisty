@@ -145,7 +145,7 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
     }
     Ok(told(
         format!(
-            "{} {:?}{}. It stays open until the person decides.",
+            "{} {:?}{}. It stays open until the person decides.{}",
             if drop {
                 "Said it will not be done:"
             } else {
@@ -156,6 +156,10 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
                 (_, Some(pr)) => format!(", on {pr}"),
                 (Some(branch), None) => format!(", on the branch {branch}"),
                 (None, None) => String::new(),
+            },
+            match drop {
+                true => String::new(),
+                false => super::records_open(task),
             }
         ),
         kept,

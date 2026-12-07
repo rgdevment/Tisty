@@ -729,3 +729,393 @@ fn taking_a_step_off_counts_only_the_steps_still_to_do() {
     assert!(text.contains("0 left"), "{text}");
     assert_eq!(shown(&said)["left"], 0);
 }
+
+fn note_on(served: &Served, task: &str, place: usize, body: &str) {
+    let id = person::task(task);
+    let step = served.person().state().tasks[&id].steps[place].id;
+    served.person().does(tisty_core::Op::TaskLog {
+        id,
+        d: tisty_core::event::LogAdd::new(ulid::Ulid::generate(), body).on_step(Some(step)),
+    });
+}
+
+fn record_on(
+    served: &Served,
+    task: &str,
+    place: Option<usize>,
+    kind: tisty_core::model::RecordKind,
+    title: &str,
+    stage: tisty_core::model::RecordStage,
+) {
+    let id = person::task(task);
+    let step = place.map(|at| served.person().state().tasks[&id].steps[at].id);
+    served.person().does(tisty_core::Op::TaskRecord {
+        id,
+        d: tisty_core::event::RecordAdd {
+            step,
+            ..tisty_core::event::RecordAdd::new(ulid::Ulid::generate(), kind, title, stage)
+        },
+    });
+}
+
+fn another_task(talk: &mut Connection) -> String {
+    let said = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Receiving task", "steps": ["First"], "list": "Work" }),
+    );
+    shown(&said)["id"].as_str().unwrap().to_string()
+}
+
+fn texted(said: &Value) -> &str {
+    said["content"][0]["text"].as_str().unwrap()
+}
+
+#[test]
+fn handing_a_step_with_a_note_to_a_task_leaves_the_note_on_the_first_task() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    let other = another_task(&mut talk);
+    note_on(&served, &task, 1, "upload times out at 30s");
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "remove", "task": task, "step": "Upload", "to": other }),
+    );
+
+    let text = texted(&said);
+    assert!(
+        text.contains(
+            "Its notes and records stay on \"Move payments to v2\", no longer on a step."
+        ),
+        "{text}"
+    );
+    let held = served.person().state();
+    let from = &held.tasks[&person::task(&task)];
+    assert_eq!(
+        from.steps
+            .iter()
+            .map(|s| s.text.as_str())
+            .collect::<Vec<_>>(),
+        ["Sign", "Resume a cut upload"]
+    );
+    let note = from
+        .journal()
+        .find(|e| e.body.contains("times out"))
+        .unwrap();
+    assert!(from.step(note.step.unwrap()).is_none());
+    let there = &held.tasks[&person::task(&other)];
+    assert!(there.steps.iter().any(|s| s.text == "Upload"));
+}
+
+#[test]
+fn handing_steps_with_notes_and_records_names_how_many_stay() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    let other = another_task(&mut talk);
+    note_on(&served, &task, 0, "signed with the test key");
+    record_on(
+        &served,
+        &task,
+        Some(1),
+        tisty_core::model::RecordKind::Pr,
+        "Upload fix",
+        tisty_core::model::RecordStage::Open,
+    );
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "remove", "task": task, "steps": ["Sign", "Upload", "Resume a cut upload"], "to": other }),
+    );
+
+    let text = texted(&said);
+    assert!(
+        text.contains("The notes and records of 2 of them stay on \"Move payments to v2\", no longer on a step."),
+        "{text}"
+    );
+    let held = served.person().state();
+    assert_eq!(held.tasks[&person::task(&task)].records.len(), 1);
+}
+
+#[test]
+fn handing_a_step_with_a_note_to_the_person_leaves_the_note_on_the_task() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    note_on(&served, &task, 1, "needs a real device");
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "remove", "task": task, "step": "Upload", "to_person": true }),
+    );
+
+    let text = texted(&said);
+    assert!(
+        text.contains(
+            "Its notes and records stay on \"Move payments to v2\", no longer on a step."
+        ),
+        "{text}"
+    );
+    let held = served.person().state();
+    let from = &held.tasks[&person::task(&task)];
+    assert!(from.journal().any(|e| e.body.contains("real device")));
+    assert!(from.steps.iter().all(|s| s.text != "Upload"));
+}
+
+#[test]
+fn handing_a_plain_step_says_nothing_about_notes_staying() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    let other = another_task(&mut talk);
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "remove", "task": task, "step": "Upload", "to": other }),
+    );
+
+    assert!(!texted(&said).contains("stay on"), "{said}");
+}
+
+#[test]
+fn a_step_set_aside_is_still_refused_to_a_task_and_to_the_person() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    let other = another_task(&mut talk);
+    set_aside(&served, &task, 1);
+
+    for args in [
+        json!({ "action": "remove", "task": task, "step": "Upload", "to": other }),
+        json!({ "action": "remove", "task": task, "step": "Upload", "to_person": true }),
+        json!({ "action": "remove", "task": task, "step": "Upload" }),
+    ] {
+        let refused = talk.refused("task_edit_steps", args);
+        assert!(refused.contains("nothing was taken off"), "{refused}");
+    }
+    let held = served.person().state();
+    assert_eq!(held.tasks[&person::task(&task)].steps.len(), 3);
+}
+
+#[test]
+fn taking_off_a_step_with_a_note_is_still_refused_without_a_hand_over() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    note_on(&served, &task, 1, "upload times out at 30s");
+
+    let refused = talk.refused(
+        "task_edit_steps",
+        json!({ "action": "remove", "task": task, "step": "Upload" }),
+    );
+
+    assert!(
+        refused.contains("has its own page, records, notes or a reason it was set aside"),
+        "{refused}"
+    );
+    let held = served.person().state();
+    assert_eq!(held.tasks[&person::task(&task)].steps.len(), 3);
+}
+
+#[test]
+fn saying_done_with_steps_unticked_names_the_records_still_open() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Pr,
+        "Fix the upload",
+        RecordStage::Failed,
+    );
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Issue,
+        "Cut uploads",
+        RecordStage::Open,
+    );
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Pr,
+        "Old try",
+        RecordStage::Merged,
+    );
+
+    let refused = talk.refused(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "Done." }),
+    );
+
+    assert!(
+        refused.contains(
+            "Still open on it: pull request \"Fix the upload\" (failed), issue \"Cut uploads\" (open)."
+        ),
+        "{refused}"
+    );
+    assert!(!refused.contains("Old try"), "{refused}");
+}
+
+#[test]
+fn saying_done_names_the_records_still_open_up_to_five() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let said = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Many fronts", "steps": ["Only"], "list": "Work" }),
+    );
+    let task = shown(&said)["id"].as_str().unwrap().to_string();
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "Only" }),
+    );
+    for n in 0..7 {
+        record_on(
+            &served,
+            &task,
+            None,
+            RecordKind::Pr,
+            &format!("PR {n}"),
+            RecordStage::Open,
+        );
+    }
+
+    let said = talk.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "Done." }),
+    );
+
+    let text = texted(&said);
+    assert!(
+        text.contains("Still open on it: pull request \"PR 0\" (open)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("pull request \"PR 4\" (open), and 2 more."),
+        "{text}"
+    );
+    assert!(!text.contains("PR 5"), "{text}");
+}
+
+#[test]
+fn saying_done_lists_the_open_records_and_not_the_closed_ones() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    for step in ["Sign", "Upload", "Resume a cut upload"] {
+        talk.call(
+            "task_edit_steps",
+            json!({ "action": "tick", "task": task, "step": step }),
+        );
+    }
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Pr,
+        "Fix the upload",
+        RecordStage::Failed,
+    );
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Issue,
+        "Cut uploads",
+        RecordStage::Open,
+    );
+
+    let said = talk.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "Done." }),
+    );
+
+    assert!(
+        texted(&said).contains(
+            "It stays open until the person decides. Still open on it: pull request \"Fix the upload\" (failed), issue \"Cut uploads\" (open)."
+        ),
+        "{said}"
+    );
+}
+
+#[test]
+fn saying_done_with_every_record_closed_names_none_and_not_doing_never_does() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    let other = {
+        let said = talk.call(
+            "task_create",
+            json!({ "for": "agent", "title": "Left alone", "steps": ["Only"], "list": "Work" }),
+        );
+        shown(&said)["id"].as_str().unwrap().to_string()
+    };
+    for step in ["Sign", "Upload", "Resume a cut upload"] {
+        talk.call(
+            "task_edit_steps",
+            json!({ "action": "tick", "task": task, "step": step }),
+        );
+    }
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Pr,
+        "Fix the upload",
+        RecordStage::Merged,
+    );
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Issue,
+        "Cut uploads",
+        RecordStage::Discarded,
+    );
+    record_on(
+        &served,
+        &other,
+        None,
+        RecordKind::Pr,
+        "Still going",
+        RecordStage::Open,
+    );
+
+    let said = talk.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "Done." }),
+    );
+    assert!(!texted(&said).contains("Still open"), "{said}");
+
+    let said = talk.call(
+        "task_resolve",
+        json!({ "outcome": "not_doing", "task": other, "body": "Not worth it." }),
+    );
+    assert!(!texted(&said).contains("Still open"), "{said}");
+}
+
+#[test]
+fn a_step_set_aside_is_counted_as_discarded_in_the_read_and_in_the_words() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    set_aside(&served, &task, 2);
+
+    let read = talk.call("workspace_read", json!({ "task": task }));
+
+    assert_eq!(shown(&read)["state"]["discarded"], 1, "{read}");
+    assert!(shown(&read)["state"].get("dropped").is_none(), "{read}");
+    let text = texted(&read);
+    assert!(text.contains(", 1 discarded"), "{text}");
+    assert!(!text.contains("dropped"), "{text}");
+}

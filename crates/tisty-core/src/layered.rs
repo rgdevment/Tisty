@@ -92,6 +92,12 @@ pub(crate) fn restaged(task: &mut Task, d: &Restage) {
     {
         one.stage = d.stage;
         one.why = d.why.clone();
+        if let Some(branch) = &d.branch {
+            one.branch = Some(branch.clone());
+        }
+        if let Some(commit) = &d.commit {
+            one.commit = Some(commit.clone());
+        }
     }
 }
 
