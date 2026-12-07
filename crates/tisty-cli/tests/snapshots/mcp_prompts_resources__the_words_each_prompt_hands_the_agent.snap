@@ -118,7 +118,7 @@ English labels: `Now:` · `Next:`, `Done:`, `Left:`, `Decided:`, `Ruled out:`, `
 
 - A blocked task opens its first line with «Blocked:», «Bloqueada:» or «Bloqueado:» and why. Tisty reads only those three, so in any other language it is «Blocked:».
 - Order the lines as the next agent needs them and drop a key with nothing to say.
-- Tisty says what comes next as `up_next` when `workspace_read` gives it. On a task where it gives none (a routine, a task with parts), the first line adds « · Sigue: » («· Next:») with the step the person named, else the first unticked step that still holds, in its words; if there is neither, `Now:` alone, and step 8 says no next step was said; if they said two, ask which.
+- Tisty says what comes next as `up_next` when `workspace_read` gives it. On a task where it gives none, the first line adds « · Sigue: » («· Next:») with the step the person named, else the first unticked step that still holds, in its words; if there is neither, `Now:` alone, and step 8 says no next step was said; if they said two, ask which.
 - A step a decision made false is named in `Left:` with what holds now. The steps are neither reordered nor ticked to match.
 - A document is named by its exact title in quotes, which Tisty links.
 
@@ -260,7 +260,7 @@ English labels: `Now:` · `Next:`, `Done:`, `Left:`, `Decided:`, `Ruled out:`, `
 
 - A blocked task opens its first line with «Blocked:», «Bloqueada:» or «Bloqueado:» and why. Tisty reads only those three, so in any other language it is «Blocked:».
 - Order the lines as the next agent needs them and drop a key with nothing to say.
-- Tisty says what comes next as `up_next` when `workspace_read` gives it. On a task where it gives none (a routine, a task with parts), the first line adds « · Sigue: » («· Next:») with the step the person named, else the first unticked step that still holds, in its words; if there is neither, `Now:` alone, and step 8 says no next step was said; if they said two, ask which.
+- Tisty says what comes next as `up_next` when `workspace_read` gives it. On a task where it gives none, the first line adds « · Sigue: » («· Next:») with the step the person named, else the first unticked step that still holds, in its words; if there is neither, `Now:` alone, and step 8 says no next step was said; if they said two, ask which.
 - A step a decision made false is named in `Left:` with what holds now. The steps are neither reordered nor ticked to match.
 - A document is named by its exact title in quotes, which Tisty links.
 
