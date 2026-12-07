@@ -8,6 +8,7 @@ That does not fit on one sheet. It does not fit in a folder of loose papers with
 A **page** is a document like any other, with one difference: it says which document it belongs to.
 It is the same `.md` file on disk, with the same way out.
 There is one level and no more: a page holds no pages.
+Nothing can be hung under a task's page, and a task's page cannot be hung under a document.
 
 ### Adding a page
 
