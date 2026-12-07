@@ -511,6 +511,7 @@ fn a_lock_is_not_walked_back_by_undoing_it_from_anywhere_else() {
         Op::DocAdd {
             id,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -626,4 +627,261 @@ fn a_word_that_it_will_not_be_done_comes_back_as_that_word() {
         undone.tasks[&id].resolved.as_ref().unwrap().drop,
         "undone, it still says the task will not be done, not that it is"
     );
+}
+
+fn same_but_for_growth(mut before: State, mut undone: State) {
+    before.heard.clear();
+    undone.heard.clear();
+    for task in before.tasks.values_mut().chain(undone.tasks.values_mut()) {
+        task.grown_at = None;
+        task.volume.grew = 0;
+    }
+    assert_eq!(before, undone);
+}
+
+fn stepped(id: Ulid, step: Ulid) -> Event {
+    ev(
+        2,
+        Op::StepAdd {
+            id,
+            d: crate::event::StepAdd {
+                step,
+                text: "write it".into(),
+                order: "a0".into(),
+            },
+        },
+    )
+}
+
+fn step_dropped(ms: i64, id: Ulid, step: Ulid, why: &str) -> Event {
+    ev(
+        ms,
+        Op::StepDrop {
+            id,
+            d: crate::event::StepDrop::new(step, why),
+        },
+    )
+}
+
+fn pr_record(
+    record: Ulid,
+    title: &str,
+    stage: crate::model::RecordStage,
+) -> crate::event::RecordAdd {
+    crate::event::RecordAdd::new(record, crate::model::RecordKind::Pr, title, stage)
+}
+
+#[test]
+fn setting_a_step_aside_is_undone_by_bringing_it_back() {
+    let (id, step) = (Ulid::generate(), Ulid::generate());
+    let (before, undone) = round_trip(
+        vec![a_task(id), stepped(id, step)],
+        step_dropped(3, id, step, "not needed"),
+    );
+
+    assert_eq!(before, undone);
+    assert!(undone.tasks[&id].steps[0].dropped.is_none());
+}
+
+#[test]
+fn bringing_a_step_back_is_undone_by_setting_it_aside_with_the_same_hand() {
+    let (id, step) = (Ulid::generate(), Ulid::generate());
+    let mut first = step_dropped(3, id, step, "not needed");
+    first.device = DeviceId("dev_first".into());
+    first.via = Some("cli".into());
+    let (before, undone) = round_trip(
+        vec![a_task(id), stepped(id, step), first],
+        ev(
+            4,
+            Op::StepUndrop {
+                id,
+                d: StepRef { step },
+            },
+        ),
+    );
+
+    assert_eq!(before, undone);
+    let dropped = undone.tasks[&id].steps[0].dropped.as_ref().unwrap();
+    assert_eq!(dropped.by.0, "dev_first");
+    assert_eq!(dropped.via.as_deref(), Some("cli"));
+}
+
+#[test]
+fn setting_a_step_aside_again_is_undone_to_the_first_reason_and_hand() {
+    let (id, step) = (Ulid::generate(), Ulid::generate());
+    let mut first = step_dropped(3, id, step, "first reason");
+    first.device = DeviceId("dev_first".into());
+    let (before, undone) = round_trip(
+        vec![a_task(id), stepped(id, step), first],
+        step_dropped(4, id, step, "second reason"),
+    );
+
+    assert_eq!(before, undone);
+    assert_eq!(
+        undone.tasks[&id].steps[0].dropped.as_ref().unwrap().why,
+        "first reason"
+    );
+}
+
+#[test]
+fn ticking_or_removing_a_step_set_aside_is_undone_to_set_aside_again() {
+    let (id, step) = (Ulid::generate(), Ulid::generate());
+    let setup = vec![
+        a_task(id),
+        stepped(id, step),
+        step_dropped(3, id, step, "not needed"),
+    ];
+    for action in [
+        Op::StepDone {
+            id,
+            d: StepRef { step },
+        },
+        Op::StepRemove {
+            id,
+            d: StepRef { step },
+        },
+    ] {
+        let (before, undone) = round_trip(setup.clone(), ev(4, action));
+
+        assert!(undone.tasks[&id].steps[0].dropped.is_some());
+        same_but_for_growth(before, undone);
+    }
+}
+
+#[test]
+fn a_new_record_is_undone_by_taking_it_out() {
+    let (id, record) = (Ulid::generate(), Ulid::generate());
+    let (before, undone) = round_trip(
+        vec![a_task(id)],
+        ev(
+            2,
+            Op::TaskRecord {
+                id,
+                d: pr_record(record, "Fix", crate::model::RecordStage::Open),
+            },
+        ),
+    );
+
+    same_but_for_growth(before, undone.clone());
+    assert!(undone.tasks[&id].records.is_empty());
+}
+
+#[test]
+fn a_record_said_again_is_undone_to_what_it_was() {
+    let (id, record) = (Ulid::generate(), Ulid::generate());
+    let first = crate::event::RecordAdd {
+        url: Some("https://x.test/1".into()),
+        why: Some("first".into()),
+        branch: Some("fix/it".into()),
+        ..pr_record(record, "Fix", crate::model::RecordStage::Open)
+    };
+    let mut written = ev(2, Op::TaskRecord { id, d: first });
+    written.device = DeviceId("dev_first".into());
+    let (before, undone) = round_trip(
+        vec![a_task(id), written],
+        ev(
+            3,
+            Op::TaskRecord {
+                id,
+                d: pr_record(record, "Fix it", crate::model::RecordStage::Merged),
+            },
+        ),
+    );
+
+    same_but_for_growth(before, undone.clone());
+    assert_eq!(undone.tasks[&id].records[0].by.0, "dev_first");
+}
+
+#[test]
+fn restaging_a_record_is_undone_to_its_stage_and_reason() {
+    let (id, record) = (Ulid::generate(), Ulid::generate());
+    let first = crate::event::Restage {
+        record,
+        stage: crate::model::RecordStage::Failed,
+        why: Some("tests".into()),
+    };
+    let (before, undone) = round_trip(
+        vec![
+            a_task(id),
+            ev(
+                2,
+                Op::TaskRecord {
+                    id,
+                    d: pr_record(record, "Fix", crate::model::RecordStage::Open),
+                },
+            ),
+            ev(3, Op::RecordStage { id, d: first }),
+        ],
+        ev(
+            4,
+            Op::RecordStage {
+                id,
+                d: crate::event::Restage {
+                    record,
+                    stage: crate::model::RecordStage::Merged,
+                    why: None,
+                },
+            },
+        ),
+    );
+
+    same_but_for_growth(before, undone.clone());
+    let one = &undone.tasks[&id].records[0];
+    assert_eq!(one.stage, crate::model::RecordStage::Failed);
+    assert_eq!(one.why.as_deref(), Some("tests"));
+}
+
+#[test]
+fn a_mark_is_undone_to_how_it_stood_and_who_put_it_there() {
+    let (id, target) = (Ulid::generate(), Ulid::generate());
+    let planned = stepped(id, target);
+    let mark = |ms: i64, who: &str, on: bool| {
+        let mut one = ev(
+            ms,
+            Op::TaskMark {
+                id,
+                d: crate::event::Mark::new(target, on),
+            },
+        );
+        one.device = DeviceId(who.into());
+        one
+    };
+
+    let (before, undone) = round_trip(vec![a_task(id), planned.clone()], mark(2, "dev_a", true));
+    same_but_for_growth(before, undone.clone());
+    assert!(undone.tasks[&id].marks.is_empty());
+
+    let (before, undone) = round_trip(
+        vec![a_task(id), planned.clone(), mark(2, "dev_first", true)],
+        mark(3, "dev_a", false),
+    );
+    same_but_for_growth(before, undone.clone());
+    assert_eq!(undone.tasks[&id].marks[&target].by.0, "dev_first");
+
+    let (before, undone) = round_trip(
+        vec![a_task(id), planned.clone(), mark(2, "dev_first", true)],
+        mark(3, "dev_second", true),
+    );
+    same_but_for_growth(before, undone.clone());
+    assert_eq!(undone.tasks[&id].marks[&target].by.0, "dev_first");
+}
+
+#[test]
+fn setting_aside_a_step_that_was_said_done_is_undone_to_said_again() {
+    let (id, step) = (Ulid::generate(), Ulid::generate());
+    let said = ev(
+        3,
+        Op::StepSaid {
+            id,
+            d: StepRef { step },
+        },
+    );
+    let (before, undone) = round_trip(
+        vec![a_task(id), stepped(id, step), said],
+        step_dropped(4, id, step, "not needed"),
+    );
+
+    assert!(undone.tasks[&id].steps[0].said);
+    assert!(undone.tasks[&id].steps[0].dropped.is_none());
+    same_but_for_growth(before, undone);
 }

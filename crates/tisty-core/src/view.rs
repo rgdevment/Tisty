@@ -161,7 +161,31 @@ fn bodies(task: &Task) -> Vec<String> {
         .map(|one| folded(one))
         .chain(task.log.iter().map(|e| folded(&e.body)))
         .chain(task.steps.iter().map(|s| folded(&s.text)))
+        .chain(kept_aside(task).map(folded))
         .collect()
+}
+
+// What a record or a drop says lives in no file, so a search reads it from the log.
+fn kept_aside(task: &Task) -> impl Iterator<Item = &str> {
+    recorded(task).chain(set_aside(task))
+}
+
+fn recorded(task: &Task) -> impl Iterator<Item = &str> {
+    task.records.iter().flat_map(|one| {
+        [
+            Some(one.title.as_str()),
+            one.why.as_deref(),
+            one.url.as_deref(),
+        ]
+        .into_iter()
+        .flatten()
+    })
+}
+
+fn set_aside(task: &Task) -> impl Iterator<Item = &str> {
+    task.steps
+        .iter()
+        .filter_map(|one| one.dropped.as_ref().map(|said| said.why.as_str()))
 }
 
 pub fn matches_query(task: &Task, terms: &[String]) -> Option<Hit> {
@@ -236,6 +260,8 @@ pub fn mentioned_where(task: &Task, query: &str) -> Option<(&'static str, String
                 .iter()
                 .find_map(|step| saying(&step.text).map(|line| ("step", line)))
         })
+        .or_else(|| recorded(task).find_map(|one| saying(one).map(|line| ("record", line))))
+        .or_else(|| set_aside(task).find_map(|one| saying(one).map(|line| ("step", line))))
 }
 
 pub fn clipped(line: &str) -> String {

@@ -122,7 +122,7 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
                     !still_in_sight(now)
                         || held.agents_own(now) != attended
                         || now.resolved.is_some()
-                        || (!drop && now.steps.iter().any(|step| !step.done && !step.said))
+                        || (!drop && now.steps.iter().any(|step| step.open()))
                 })
             },
         )

@@ -1033,6 +1033,7 @@ mod with_task {
             Op::DocAdd {
                 id,
                 d: DocAdd {
+                    step_of: None,
                     file: file.into(),
                     order: "a0".into(),
                     made: None,
@@ -1430,6 +1431,7 @@ mod with_task {
                 Op::DocAdd {
                     id: doc,
                     d: DocAdd {
+                        step_of: None,
                         file: "d-0001".into(),
                         order: "a0".into(),
                         made: None,

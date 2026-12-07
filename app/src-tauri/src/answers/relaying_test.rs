@@ -63,6 +63,8 @@ fn world() -> World {
         .iter()
         .enumerate()
         .map(|(n, text)| Step {
+            dropped: None,
+            paged: false,
             id: ulid::Ulid::generate(),
             text: (*text).into(),
             done: n == 0,

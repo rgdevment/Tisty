@@ -64,6 +64,8 @@ fn a_full_task() -> Task {
     task.part_of = Some(Ulid::from_parts(2, 2));
     task.after = Some(Ulid::from_parts(3, 3));
     task.steps = vec![Step {
+        dropped: None,
+        paged: false,
         id: Ulid::from_parts(1, 1),
         text: "Pedir hora".to_owned(),
         done: false,
@@ -73,6 +75,7 @@ fn a_full_task() -> Task {
     }];
     // A moment with its fraction of a second, as the log keeps every note.
     task.log = vec![LogEntry {
+        step: None,
         id: Ulid::from_parts(1, 1),
         at: "2026-11-04T03:05:01.1571702Z".parse().unwrap(),
         tz: None,

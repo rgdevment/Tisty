@@ -150,6 +150,7 @@ fn shelving_a_folder_needs_no_rebuild_because_no_documents_row_changes() {
         .append(Op::DocAdd {
             id: doc,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -197,6 +198,7 @@ fn deleting_a_document_with_pages_leaves_no_page_behind_in_the_cache() {
             .append(Op::DocAdd {
                 id,
                 d: crate::event::DocAdd {
+                    step_of: None,
                     wrote: None,
                     guest: false,
                     sown: false,
@@ -249,6 +251,7 @@ fn a_second_launch_still_has_its_folders_and_documents() {
         .append(Op::DocAdd {
             id: Ulid::generate(),
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -1422,6 +1425,7 @@ fn an_agent_s_note_survives_the_cache_whether_built_whole_or_advanced_by_a_write
         .append(Op::DocAdd {
             id: doc,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

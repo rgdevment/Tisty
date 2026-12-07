@@ -59,6 +59,7 @@ pub(super) fn doc(
         .append(Op::DocAdd {
             id,
             d: DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

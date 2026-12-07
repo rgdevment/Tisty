@@ -366,6 +366,7 @@ pub(crate) fn imported_as(
     session.commit(Op::DocAdd {
         id,
         d: tisty_core::event::DocAdd {
+            step_of: None,
             wrote: None,
             guest,
             sown: false,

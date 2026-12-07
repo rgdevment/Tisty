@@ -38,6 +38,7 @@ pub mod ics;
 pub mod joining;
 pub mod keepers;
 pub mod lately;
+pub mod layered;
 pub mod lcs;
 pub mod leaving_word;
 pub mod left_behind;

@@ -5,6 +5,7 @@ use crate::model::TaskId;
 fn grows(op: &Op) -> Option<TaskId> {
     match op {
         Op::StepAdd { id, .. } => Some(*id),
+        Op::TaskRecord { id, d } if !d.gone => Some(*id),
         Op::TaskLog { id, d } if !d.body.trim().is_empty() => Some(*id),
         Op::TaskDescribe { id, d }
             if d.body.as_ref().is_some_and(|body| !body.trim().is_empty()) =>

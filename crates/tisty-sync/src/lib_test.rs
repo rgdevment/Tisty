@@ -275,6 +275,7 @@ fn a_document_that_is_a_link_to_a_secret_never_becomes_one_of_ours() {
                 folder: None,
                 page_of: None,
                 task_of: None,
+                step_of: None,
                 edited: None,
             },
         },
@@ -3785,6 +3786,7 @@ fn a_document_arrives_with_its_name_before_its_body_is_read() {
         Op::DocAdd {
             id,
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -3986,6 +3988,7 @@ fn papered(who: &Machine, file: &str, guest: bool, by: Option<&str>) -> Ulid {
         Op::DocAdd {
             id,
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest,
                 sown: false,
@@ -6380,6 +6383,7 @@ fn a_diary_filed(who: &Machine) {
     held.append(Op::DocAdd {
         id: Ulid::generate(),
         d: tisty_core::event::DocAdd {
+            step_of: None,
             wrote: None,
             guest: false,
             sown: false,

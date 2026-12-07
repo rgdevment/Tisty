@@ -2,7 +2,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::event::DeviceId;
 use crate::model::{
-    DateSpec, DocId, FolderId, ListId, LogId, Priority, Reading, Repeat, StepId, Tag, TaskId,
+    DateSpec, DocId, FolderId, ListId, LogId, Priority, Reading, RecordId, RecordKind, RecordStage,
+    Repeat, StepId, Tag, TaskId,
 };
 
 mod null_clears {
@@ -51,6 +52,11 @@ pub const KNOWN_OPS: &[&str] = &[
     "task.step.remove",
     "task.paged",
     "task.step.reorder",
+    "task.step.drop",
+    "task.step.undrop",
+    "task.record",
+    "task.record.stage",
+    "task.mark",
     "list.add",
     "list.rename",
     "list.look",
@@ -221,6 +227,16 @@ pub enum Op {
     TaskPaged { id: TaskId, d: Paged },
     #[serde(rename = "task.step.reorder")]
     StepReorder { id: TaskId, d: StepReorder },
+    #[serde(rename = "task.step.drop")]
+    StepDrop { id: TaskId, d: StepDrop },
+    #[serde(rename = "task.step.undrop")]
+    StepUndrop { id: TaskId, d: StepRef },
+    #[serde(rename = "task.record")]
+    TaskRecord { id: TaskId, d: RecordAdd },
+    #[serde(rename = "task.record.stage")]
+    RecordStage { id: TaskId, d: Restage },
+    #[serde(rename = "task.mark")]
+    TaskMark { id: TaskId, d: Mark },
 
     #[serde(rename = "list.add")]
     ListAdd { id: ListId, d: ListAdd },
@@ -574,6 +590,11 @@ impl Op {
             Op::StepRemove { d, .. } => Op::StepRemove { id, d },
             Op::TaskPaged { d, .. } => Op::TaskPaged { id, d },
             Op::StepReorder { d, .. } => Op::StepReorder { id, d },
+            Op::StepDrop { d, .. } => Op::StepDrop { id, d },
+            Op::StepUndrop { d, .. } => Op::StepUndrop { id, d },
+            Op::TaskRecord { d, .. } => Op::TaskRecord { id, d },
+            Op::RecordStage { d, .. } => Op::RecordStage { id, d },
+            Op::TaskMark { d, .. } => Op::TaskMark { id, d },
             Op::ListAdd { d, .. } => Op::ListAdd { id, d },
             Op::ListRename { d, .. } => Op::ListRename { id, d },
             Op::ListLook { d, .. } => Op::ListLook { id, d },
@@ -668,6 +689,19 @@ impl Op {
                 d.text = one(d.text);
                 Op::StepText { id, d }
             }
+            Op::StepDrop { id, mut d } => {
+                d.why = one(d.why);
+                Op::StepDrop { id, d }
+            }
+            Op::TaskRecord { id, mut d } => {
+                d.title = one(d.title);
+                d.why = maybe(d.why);
+                Op::TaskRecord { id, d }
+            }
+            Op::RecordStage { id, mut d } => {
+                d.why = maybe(d.why);
+                Op::RecordStage { id, d }
+            }
             Op::ListAdd { id, mut d } => {
                 d.name = one(d.name);
                 Op::ListAdd { id, d }
@@ -730,6 +764,11 @@ impl Op {
             | Op::StepText { id, .. }
             | Op::StepRemove { id, .. }
             | Op::StepReorder { id, .. }
+            | Op::StepDrop { id, .. }
+            | Op::StepUndrop { id, .. }
+            | Op::TaskRecord { id, .. }
+            | Op::RecordStage { id, .. }
+            | Op::TaskMark { id, .. }
             | Op::TaskPaged { id, .. }
             | Op::ListAdd { id, .. }
             | Op::ListRename { id, .. }
@@ -903,6 +942,8 @@ pub struct LogAdd {
     /// A reader that does not know it reads a plain note, and the one it replaces stays as written.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaces: Option<LogId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<StepId>,
 }
 
 impl LogAdd {
@@ -912,7 +953,13 @@ impl LogAdd {
             tz: None,
             body: body.into(),
             replaces: None,
+            step: None,
         }
+    }
+
+    pub fn on_step(mut self, step: Option<StepId>) -> Self {
+        self.step = step;
+        self
     }
 
     pub fn in_zone(mut self, tz: Option<String>) -> Self {
@@ -1089,6 +1136,120 @@ pub struct StepReorder {
     pub order: String,
 }
 
+/// `at`, `by` and `via` are said only by an undo, which puts back whose drop it was.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StepDrop {
+    pub step: StepId,
+    pub why: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<jiff::Timestamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<DeviceId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub via: Option<String>,
+}
+
+impl StepDrop {
+    pub fn new(step: StepId, why: impl Into<String>) -> Self {
+        Self {
+            step,
+            why: why.into(),
+            at: None,
+            by: None,
+            via: None,
+        }
+    }
+}
+
+/// Said again with the same `record`, it converges: who wrote it first stays, the rest is the latest word.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RecordAdd {
+    pub record: RecordId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<StepId>,
+    pub kind: RecordKind,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    pub stage: RecordStage,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit: Option<String>,
+    /// Takes the record out: only an undo of its first writing says it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gone: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<jiff::Timestamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<DeviceId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub via: Option<String>,
+}
+
+impl RecordAdd {
+    pub fn new(
+        record: RecordId,
+        kind: RecordKind,
+        title: impl Into<String>,
+        stage: RecordStage,
+    ) -> Self {
+        Self {
+            record,
+            step: None,
+            kind,
+            title: title.into(),
+            url: None,
+            stage,
+            why: None,
+            repo: None,
+            branch: None,
+            commit: None,
+            gone: false,
+            at: None,
+            by: None,
+            via: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Restage {
+    pub record: RecordId,
+    pub stage: RecordStage,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
+}
+
+/// `target` is a step or a record of the task; `at`, `by` and `via` are said only by an undo.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Mark {
+    pub target: ulid::Ulid,
+    pub on: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<jiff::Timestamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<DeviceId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub via: Option<String>,
+}
+
+impl Mark {
+    pub fn new(target: ulid::Ulid, on: bool) -> Self {
+        Self {
+            target,
+            on,
+            at: None,
+            by: None,
+            via: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ListAdd {
     pub name: String,
@@ -1245,6 +1406,9 @@ pub struct DocAdd {
     /// The task whose words this document holds; it lives with that task, not among the documents.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub task_of: Option<crate::model::TaskId>,
+    /// The step whose page this is, under its task's document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step_of: Option<StepId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edited: Option<Edited>,
 }

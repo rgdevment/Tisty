@@ -21,6 +21,7 @@ fn a_page_under(session: &mut Session, up: Option<tisty_core::model::DocId>) -> 
         .commit(Op::DocAdd {
             id: ulid::Ulid::generate(),
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

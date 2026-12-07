@@ -236,8 +236,11 @@ pub(crate) fn ready_to_say_done(paths: &Paths, said: &str) -> Option<String> {
         && !task.folded()
         && task.resolved.is_none()
         && state.agents_own(task)
-        && !task.steps.is_empty()
-        && task.steps.iter().all(|step| step.done);
+        && task.steps.iter().any(|step| step.done)
+        && task
+            .steps
+            .iter()
+            .all(|step| step.done || step.dropped.is_some());
     ready.then(|| {
         format!(
             "Every step of {:?} is ticked, but it is not said done. If the work is done and \
@@ -262,7 +265,7 @@ pub(super) fn question(task: &Task, due: &Due) -> Option<Value> {
     let left: Vec<&str> = task
         .steps
         .iter()
-        .filter(|step| !step.done && !step.said)
+        .filter(|step| step.open())
         .map(|step| step.text.trim())
         .collect();
     let quiet = match due.minutes * 60 >= QUIET_FOR_SECONDS {

@@ -2,9 +2,9 @@ mod op;
 
 pub use op::{
     ALIAS_AT_MOST, Body, DeviceKind, DocAdd, Edited, Filed, Flag, FolderAdd, Gist, Held, Idea,
-    KNOWN_OPS, ListAdd, LogAdd, LogEdit, Look, NAME_AT_MOST, Name, Op, PageChange, Paged, Proposal,
-    RETIRED_OPS, Remembered, Resolve, Said, Signature, StepAdd, StepRef, StepReorder, StepText,
-    Stitch, TaskAdd, TaskMove, TaskPatch, Tongue,
+    KNOWN_OPS, ListAdd, LogAdd, LogEdit, Look, Mark, NAME_AT_MOST, Name, Op, PageChange, Paged,
+    Proposal, RETIRED_OPS, RecordAdd, Remembered, Resolve, Restage, Said, Signature, StepAdd,
+    StepDrop, StepRef, StepReorder, StepText, Stitch, TaskAdd, TaskMove, TaskPatch, Tongue,
 };
 
 use serde::{Deserialize, Serialize};
@@ -18,9 +18,18 @@ pub const SEALED_FROM: u32 = 17;
 
 pub const DEEPER_FROM: u32 = 19;
 
+/// From this schema a task written on reads as an index over its steps' pages; it joins the chain below when the schema reaches it.
+pub const LAYERED_FROM: u32 = 20;
+
 const _: () = assert!(
     SCHEMA_VERSION >= DEEPER_FROM && DEEPER_FROM >= SEALED_FROM && SEALED_FROM >= SIGNED_FROM
 );
+
+const _: () = assert!(LAYERED_FROM > DEEPER_FROM);
+
+pub fn layered_at(version: u32) -> bool {
+    version >= LAYERED_FROM
+}
 
 pub fn deepest_for(version: u32) -> usize {
     if version >= DEEPER_FROM {
@@ -117,6 +126,11 @@ impl Event {
             | Op::StepText { id, .. }
             | Op::StepRemove { id, .. }
             | Op::StepReorder { id, .. }
+            | Op::StepDrop { id, .. }
+            | Op::StepUndrop { id, .. }
+            | Op::TaskRecord { id, .. }
+            | Op::RecordStage { id, .. }
+            | Op::TaskMark { id, .. }
             | Op::TaskPaged { id, .. } => Some(*id),
             Op::ListAdd { id, .. }
             | Op::ListRename { id, .. }

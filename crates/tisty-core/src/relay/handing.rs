@@ -195,7 +195,7 @@ fn steps_left(state: &State, task: &Task) -> String {
     let left: Vec<&str> = task
         .steps
         .iter()
-        .filter(|step| !step.done && !step.said)
+        .filter(|step| step.open())
         .map(|step| step.text.trim())
         .filter(|text| !text.is_empty())
         .collect();

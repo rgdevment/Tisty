@@ -317,6 +317,7 @@ fn made(
     let op = Op::DocAdd {
         id,
         d: DocAdd {
+            step_of: None,
             wrote: None,
             guest: false,
             sown: false,

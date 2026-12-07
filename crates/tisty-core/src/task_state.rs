@@ -152,7 +152,9 @@ pub(crate) fn steps_moved(op: &Op) -> Option<TaskId> {
         | Op::StepSaid { id, .. }
         | Op::StepUnsaid { id, .. }
         | Op::StepText { id, .. }
-        | Op::StepRemove { id, .. } => Some(*id),
+        | Op::StepRemove { id, .. }
+        | Op::StepDrop { id, .. }
+        | Op::StepUndrop { id, .. } => Some(*id),
         _ => None,
     }
 }

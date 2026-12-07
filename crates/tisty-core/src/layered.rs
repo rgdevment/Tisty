@@ -1,0 +1,120 @@
+use crate::event::{Event, Mark, Op, RecordAdd, Restage, StepDrop};
+use crate::model::{Dropped, Marked, Record, Step, Task};
+use crate::state::State;
+
+impl State {
+    pub(crate) fn layered_applied(&mut self, event: &Event) {
+        match &event.op {
+            Op::StepDrop { id, d } => self.with_step(*id, d.step, |s| dropped(s, event, d)),
+            Op::StepUndrop { id, d } => self.with_step(*id, d.step, |s| s.dropped = None),
+            Op::TaskRecord { id, d } => self.with_task(*id, |t| recorded(t, event, d)),
+            Op::RecordStage { id, d } => self.with_task(*id, |t| restaged(t, d)),
+            Op::TaskMark { id, d } => self.with_task(*id, |t| marked(t, event, d)),
+            // What a page says is the page's own; the log keeps only that it moved, for its trail.
+            Op::TaskPaged { id, d } => {
+                if let Some(step) = crate::paged::step_in(&d.section) {
+                    self.with_step(*id, step, |s| s.paged = true);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    // Judged by what the writer was, never marked: every place that writes on a task carries it.
+    pub(crate) fn layered_by(&mut self, event: &Event) {
+        if crate::event::layered_at(event.version)
+            && let Some(task) = event.entity_id().and_then(|id| self.tasks.get_mut(&id))
+        {
+            task.layered = true;
+        }
+    }
+}
+
+// A done step is not set aside, it has to be unticked first; one set aside keeps its first why.
+fn dropped(step: &mut Step, event: &Event, d: &StepDrop) {
+    if step.done || step.dropped.is_some() {
+        return;
+    }
+    step.said = false;
+    step.dropped = Some(Dropped {
+        why: d.why.clone(),
+        at: d.at.unwrap_or(event.timestamp),
+        by: d.by.clone().unwrap_or_else(|| event.device.clone()),
+        via: d.via.clone().or_else(|| event.via.clone()),
+    });
+}
+
+pub(crate) fn recorded(task: &mut Task, event: &Event, d: &RecordAdd) {
+    let held = task.records.iter().position(|one| one.id == d.record);
+    if d.gone {
+        if let Some(at) = held {
+            task.records.remove(at);
+        }
+        return;
+    }
+    let kind = held.map_or(d.kind, |at| task.records[at].kind);
+    if !kind.takes(d.stage) {
+        return;
+    }
+    let fresh = Record {
+        id: d.record,
+        step: d.step,
+        kind,
+        title: d.title.clone(),
+        url: d.url.clone(),
+        stage: d.stage,
+        why: d.why.clone(),
+        repo: d.repo.clone(),
+        branch: d.branch.clone(),
+        commit: d.commit.clone(),
+        at: d.at.unwrap_or(event.timestamp),
+        by: d.by.clone().unwrap_or_else(|| event.device.clone()),
+        via: d.via.clone().or_else(|| event.via.clone()),
+    };
+    match held {
+        // Two sessions noting the same pull request meet in one record: who noted it first stays.
+        Some(at) => {
+            let was = &task.records[at];
+            task.records[at] = Record {
+                at: was.at,
+                by: was.by.clone(),
+                via: was.via.clone(),
+                ..fresh
+            };
+        }
+        None => task.records.push(fresh),
+    }
+}
+
+pub(crate) fn restaged(task: &mut Task, d: &Restage) {
+    if let Some(one) = task.records.iter_mut().find(|one| one.id == d.record)
+        && one.kind.takes(d.stage)
+    {
+        one.stage = d.stage;
+        one.why = d.why.clone();
+    }
+}
+
+pub(crate) fn marked(task: &mut Task, event: &Event, d: &Mark) {
+    let known = task.step(d.target).is_some() || task.record(d.target).is_some();
+    match d.on {
+        true if known => {
+            task.marks.insert(
+                d.target,
+                Marked {
+                    at: d.at.unwrap_or(event.timestamp),
+                    by: d.by.clone().unwrap_or_else(|| event.device.clone()),
+                    via: d.via.clone().or_else(|| event.via.clone()),
+                },
+            );
+        }
+        true => {}
+        false => {
+            task.marks.remove(&d.target);
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "layered_test.rs"]
+mod tests;

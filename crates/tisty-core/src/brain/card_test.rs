@@ -251,6 +251,8 @@ fn a_base_of_schema_11_is_built_again_and_its_task_cards_count_the_agent_s_word_
             .iter()
             .enumerate()
             .map(|(at, (done, said))| Step {
+                dropped: None,
+                paged: false,
                 id: Ulid::generate(),
                 text: format!("step {at}"),
                 done: *done,
@@ -338,6 +340,8 @@ fn a_task_s_card_says_how_it_stands_and_what_it_left() {
             .iter()
             .enumerate()
             .map(|(at, text)| Step {
+                dropped: None,
+                paged: false,
                 id: Ulid::generate(),
                 text: (*text).into(),
                 done: at == 0,
@@ -579,6 +583,7 @@ fn a_task_born_of_another_task_s_page_is_no_part_of_it() {
         .append(Op::DocAdd {
             id: crate::task_docs::id_at(first, 1),
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

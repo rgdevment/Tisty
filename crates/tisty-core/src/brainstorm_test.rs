@@ -265,6 +265,7 @@ fn library(docs: &[(&str, &str, bool)]) -> (tempfile::TempDir, State) {
         let op = crate::Op::DocAdd {
             id: ulid::Ulid::from_parts(at as u64 + 1, 0),
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

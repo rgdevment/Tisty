@@ -137,6 +137,7 @@ fn an_idea_filed_in_a_document_lands_at_its_end_and_leaves_the_rest_as_it_was() 
         .commit(Op::DocAdd {
             id: ulid::Ulid::generate(),
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -255,6 +256,7 @@ fn unmarked_sheet(session: &mut Session, file: &str) {
         .commit(Op::DocAdd {
             id: ulid::Ulid::generate(),
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

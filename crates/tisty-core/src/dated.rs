@@ -8,6 +8,7 @@ pub struct Dated {
     pub text: String,
     pub born: Option<jiff::Timestamp>,
     pub done: Option<jiff::Timestamp>,
+    pub dropped: Option<jiff::Timestamp>,
 }
 
 /// When each of a task's steps was added and, while it stays ticked, when it was ticked.
@@ -34,6 +35,7 @@ pub fn dated(log: &[Event], task: &Task) -> Vec<Dated> {
             text: step.text.clone(),
             born: born.get(&step.id).copied(),
             done: done.get(&step.id).copied().filter(|_| step.done),
+            dropped: step.dropped.as_ref().map(|one| one.at),
         })
         .collect()
 }

@@ -1,0 +1,803 @@
+use super::*;
+use crate::event::{DeviceId, Op};
+use crate::model::{RecordKind, RecordStage, TaskId};
+
+fn event(at: i64, op: Op) -> Event {
+    Event::new(
+        DeviceId("dev_a".into()),
+        jiff::Timestamp::from_second(at).unwrap(),
+        op,
+    )
+}
+
+#[test]
+fn a_record_said_twice_keeps_who_noted_it_first() {
+    let id = TaskId::from_parts(1, 1);
+    let mut task = Task::new(id, "Ship it", "a0");
+    let first = RecordAdd::new(
+        ulid::Ulid::from_parts(2, 2),
+        RecordKind::Pr,
+        "Fix",
+        RecordStage::Open,
+    );
+    let later = RecordAdd {
+        stage: RecordStage::Failed,
+        ..first.clone()
+    };
+    recorded(
+        &mut task,
+        &event(
+            10,
+            Op::TaskRecord {
+                id,
+                d: first.clone(),
+            },
+        ),
+        &first,
+    );
+    recorded(
+        &mut task,
+        &event(
+            20,
+            Op::TaskRecord {
+                id,
+                d: later.clone(),
+            },
+        ),
+        &later,
+    );
+
+    assert_eq!(task.records.len(), 1);
+    assert_eq!(task.records[0].stage, RecordStage::Failed);
+    assert_eq!(task.records[0].at.as_second(), 10);
+}
+
+use crate::event::{DeviceKind, LogAdd, PageChange, Paged, StepAdd, StepRef, TaskAdd};
+use crate::model::StepStage;
+use ulid::Ulid;
+
+fn stamp(n: i64) -> jiff::Timestamp {
+    jiff::Timestamp::from_second(crate::state::ANY_TASK_FROM.as_second() + n).unwrap()
+}
+
+fn by(who: &str, n: i64, op: Op) -> Event {
+    Event::new(DeviceId(who.into()), stamp(n), op)
+}
+
+fn layered_by_hand(mut event: Event) -> Event {
+    event.version = crate::event::LAYERED_FROM;
+    event
+}
+
+fn agent_joined() -> Event {
+    by(
+        "dev_agent",
+        0,
+        Op::DeviceJoin {
+            d: DeviceId("dev_agent".into()),
+            k: Some(DeviceKind::Agent),
+            p: None,
+        },
+    )
+}
+
+fn filed(who: &str, id: TaskId) -> Event {
+    by(
+        who,
+        1,
+        Op::TaskAdd {
+            id,
+            d: TaskAdd::new("Ship it", "a0"),
+        },
+    )
+}
+
+fn planned(who: &str, n: i64, id: TaskId, step: Ulid, text: &str) -> Event {
+    by(
+        who,
+        n,
+        Op::StepAdd {
+            id,
+            d: StepAdd {
+                step,
+                text: text.into(),
+                order: format!("a{n}"),
+            },
+        },
+    )
+}
+
+fn set_aside(who: &str, n: i64, id: TaskId, step: Ulid, why: &str) -> Event {
+    by(
+        who,
+        n,
+        Op::StepDrop {
+            id,
+            d: StepDrop::new(step, why),
+        },
+    )
+}
+
+fn ticked(who: &str, n: i64, id: TaskId, step: Ulid) -> Event {
+    by(
+        who,
+        n,
+        Op::StepDone {
+            id,
+            d: StepRef { step },
+        },
+    )
+}
+
+fn pr(record: Ulid, title: &str, stage: RecordStage) -> RecordAdd {
+    RecordAdd::new(record, RecordKind::Pr, title, stage)
+}
+
+fn noted(who: &str, n: i64, id: TaskId, d: RecordAdd) -> Event {
+    by(who, n, Op::TaskRecord { id, d })
+}
+
+fn with_a_step() -> (Vec<Event>, TaskId, Ulid) {
+    let id = TaskId::from_parts(5, 5);
+    let step = Ulid::generate();
+    (
+        vec![
+            filed("dev_me", id),
+            planned("dev_me", 2, id, step, "Write it"),
+        ],
+        id,
+        step,
+    )
+}
+
+#[test]
+fn a_step_set_aside_keeps_why_and_who_and_when() {
+    let (mut log, id, step) = with_a_step();
+    let mut drop = set_aside("dev_me", 3, id, step, "Not needed");
+    drop.via = Some("cli".into());
+    log.push(drop);
+
+    let state = State::replay(&log);
+    let one = &state.tasks[&id].steps[0];
+    let dropped = one.dropped.as_ref().unwrap();
+
+    assert_eq!(dropped.why, "Not needed");
+    assert_eq!(dropped.at, stamp(3));
+    assert_eq!(dropped.by, DeviceId("dev_me".into()));
+    assert_eq!(dropped.via.as_deref(), Some("cli"));
+    assert!(!one.open());
+}
+
+#[test]
+fn a_done_step_is_not_set_aside() {
+    let (mut log, id, step) = with_a_step();
+    log.push(ticked("dev_me", 3, id, step));
+    log.push(set_aside("dev_me", 4, id, step, "Changed my mind"));
+
+    let state = State::replay(&log);
+
+    assert!(state.tasks[&id].steps[0].done);
+    assert!(state.tasks[&id].steps[0].dropped.is_none());
+}
+
+#[test]
+fn setting_a_step_aside_takes_the_word_off_it() {
+    let (mut log, id, step) = with_a_step();
+    log.push(by(
+        "dev_me",
+        3,
+        Op::StepSaid {
+            id,
+            d: StepRef { step },
+        },
+    ));
+    assert!(State::replay(&log).tasks[&id].steps[0].said);
+    log.push(set_aside("dev_me", 4, id, step, "No longer"));
+
+    let one = &State::replay(&log).tasks[&id].steps[0].clone();
+
+    assert!(!one.said);
+    assert!(one.dropped.is_some());
+}
+
+#[test]
+fn a_word_on_a_step_set_aside_does_nothing() {
+    let (mut log, id, step) = with_a_step();
+    log.push(set_aside("dev_me", 3, id, step, "No longer"));
+    log.push(by(
+        "dev_me",
+        4,
+        Op::StepSaid {
+            id,
+            d: StepRef { step },
+        },
+    ));
+
+    assert!(!State::replay(&log).tasks[&id].steps[0].said);
+}
+
+#[test]
+fn ticking_a_step_set_aside_brings_it_back() {
+    let (mut log, id, step) = with_a_step();
+    log.push(set_aside("dev_me", 3, id, step, "No longer"));
+    log.push(ticked("dev_me", 4, id, step));
+
+    let one = &State::replay(&log).tasks[&id].steps[0].clone();
+
+    assert!(one.done);
+    assert!(one.dropped.is_none());
+}
+
+#[test]
+fn a_step_set_aside_comes_back_with_an_undrop() {
+    let (mut log, id, step) = with_a_step();
+    log.push(set_aside("dev_me", 3, id, step, "No longer"));
+    log.push(by(
+        "dev_me",
+        4,
+        Op::StepUndrop {
+            id,
+            d: StepRef { step },
+        },
+    ));
+
+    let state = State::replay(&log);
+
+    assert!(state.tasks[&id].steps[0].dropped.is_none());
+    assert!(state.tasks[&id].steps[0].open());
+}
+
+#[test]
+fn a_record_said_twice_by_two_hands_keeps_the_first_and_takes_the_latest() {
+    let (mut log, id, _) = with_a_step();
+    let record = Ulid::generate();
+    let mut first = noted("dev_me", 3, id, pr(record, "Fix", RecordStage::Open));
+    first.via = Some("cli".into());
+    let later = RecordAdd {
+        url: Some("https://x.test/1".into()),
+        why: Some("ci red".into()),
+        ..pr(record, "Fix it", RecordStage::Failed)
+    };
+    log.extend([first, noted("dev_other", 9, id, later)]);
+
+    let state = State::replay(&log);
+    let one = &state.tasks[&id].records[0];
+
+    assert_eq!(state.tasks[&id].records.len(), 1);
+    assert_eq!(one.title, "Fix it");
+    assert_eq!(one.stage, RecordStage::Failed);
+    assert_eq!(one.why.as_deref(), Some("ci red"));
+    assert_eq!(one.url.as_deref(), Some("https://x.test/1"));
+    assert_eq!((one.at, one.by.0.as_str()), (stamp(3), "dev_me"));
+    assert_eq!(one.via.as_deref(), Some("cli"));
+}
+
+#[test]
+fn a_record_in_a_stage_its_kind_does_not_take_is_ignored() {
+    let (mut log, id, _) = with_a_step();
+    let issue = RecordAdd::new(
+        Ulid::generate(),
+        RecordKind::Issue,
+        "Bug",
+        RecordStage::Failed,
+    );
+    let solved_pr = pr(Ulid::generate(), "Fix", RecordStage::Solved);
+    log.extend([
+        noted("dev_me", 3, id, issue),
+        noted("dev_me", 4, id, solved_pr),
+    ]);
+
+    assert!(State::replay(&log).tasks[&id].records.is_empty());
+}
+
+#[test]
+fn restaging_changes_stage_and_why_and_ignores_a_stage_the_kind_refuses() {
+    let (mut log, id, _) = with_a_step();
+    let record = Ulid::generate();
+    log.push(noted("dev_me", 3, id, pr(record, "Fix", RecordStage::Open)));
+    let restage = |n, stage, why: Option<&str>| {
+        by(
+            "dev_me",
+            n,
+            Op::RecordStage {
+                id,
+                d: Restage {
+                    record,
+                    stage,
+                    why: why.map(Into::into),
+                },
+            },
+        )
+    };
+    log.push(restage(4, RecordStage::Failed, Some("tests")));
+    let state = State::replay(&log);
+    assert_eq!(state.tasks[&id].records[0].stage, RecordStage::Failed);
+    assert_eq!(state.tasks[&id].records[0].why.as_deref(), Some("tests"));
+
+    log.push(restage(5, RecordStage::Solved, Some("no")));
+    let state = State::replay(&log);
+    assert_eq!(state.tasks[&id].records[0].stage, RecordStage::Failed);
+    assert_eq!(state.tasks[&id].records[0].why.as_deref(), Some("tests"));
+}
+
+#[test]
+fn a_record_taken_out_can_be_put_in_again() {
+    let (mut log, id, _) = with_a_step();
+    let record = Ulid::generate();
+    log.push(noted("dev_me", 3, id, pr(record, "Fix", RecordStage::Open)));
+    let gone = RecordAdd {
+        gone: true,
+        ..pr(record, "Fix", RecordStage::Open)
+    };
+    log.push(noted("dev_me", 4, id, gone));
+    assert!(State::replay(&log).tasks[&id].records.is_empty());
+
+    log.push(noted(
+        "dev_other",
+        5,
+        id,
+        pr(record, "Fix", RecordStage::Merged),
+    ));
+    let state = State::replay(&log);
+
+    assert_eq!(state.tasks[&id].records.len(), 1);
+    assert_eq!(state.tasks[&id].records[0].by.0, "dev_other");
+}
+
+#[test]
+fn a_mark_remembers_who_put_it_on_and_comes_off() {
+    let (mut log, id, step) = with_a_step();
+    let mut on = by(
+        "dev_me",
+        3,
+        Op::TaskMark {
+            id,
+            d: Mark::new(step, true),
+        },
+    );
+    on.via = Some("app".into());
+    log.push(on);
+
+    let state = State::replay(&log);
+    let marked = state.tasks[&id].important(step).unwrap();
+    assert_eq!((marked.at, marked.by.0.as_str()), (stamp(3), "dev_me"));
+    assert_eq!(marked.via.as_deref(), Some("app"));
+
+    log.push(by(
+        "dev_me",
+        4,
+        Op::TaskMark {
+            id,
+            d: Mark::new(step, false),
+        },
+    ));
+    assert!(State::replay(&log).tasks[&id].marks.is_empty());
+}
+
+#[test]
+fn a_mark_said_with_its_own_hand_keeps_that_hand() {
+    let (mut log, id, step) = with_a_step();
+    let d = Mark {
+        at: Some(stamp(100)),
+        by: Some(DeviceId("dev_old".into())),
+        via: Some("cli".into()),
+        ..Mark::new(step, true)
+    };
+    log.push(by("dev_me", 3, Op::TaskMark { id, d }));
+
+    let state = State::replay(&log);
+    let marked = state.tasks[&id].important(step).unwrap();
+
+    assert_eq!((marked.at, marked.by.0.as_str()), (stamp(100), "dev_old"));
+    assert_eq!(marked.via.as_deref(), Some("cli"));
+}
+
+#[test]
+fn a_task_is_layered_by_a_version_twenty_write_and_not_by_nineteen() {
+    let (log, id, _) = with_a_step();
+    assert!(!State::replay(&log).tasks[&id].layered);
+
+    let mut layered = log.clone();
+    layered.push(layered_by_hand(by(
+        "dev_me",
+        5,
+        Op::TaskDone { id, filled: false },
+    )));
+
+    assert!(State::replay(&layered).tasks[&id].layered);
+}
+
+#[test]
+fn a_version_twenty_write_an_assistant_was_refused_does_not_layer_the_task() {
+    let (mut log, id, step) = with_a_step();
+    log.insert(0, agent_joined());
+    log.push(by("dev_me", 4, Op::TaskDone { id, filled: false }));
+    log.push(layered_by_hand(set_aside("dev_agent", 5, id, step, "Nope")));
+
+    let state = State::replay(&log);
+
+    assert!(!state.tasks[&id].layered, "a refused hand layered the task");
+    assert!(state.tasks[&id].steps[0].dropped.is_none());
+}
+
+#[test]
+fn an_assistant_cannot_set_aside_a_done_step_nor_reach_a_closed_task() {
+    let id = TaskId::from_parts(6, 6);
+    let step = Ulid::generate();
+    let own = vec![
+        agent_joined(),
+        filed("dev_agent", id),
+        planned("dev_agent", 2, id, step, "Write it"),
+        ticked("dev_agent", 3, id, step),
+        set_aside("dev_agent", 4, id, step, "Nope"),
+    ];
+    assert!(State::replay(&own).tasks[&id].steps[0].dropped.is_none());
+
+    let theirs = vec![
+        agent_joined(),
+        filed("dev_me", id),
+        planned("dev_me", 2, id, step, "Write it"),
+        by("dev_me", 3, Op::TaskDone { id, filled: false }),
+        set_aside("dev_agent", 4, id, step, "Nope"),
+        noted(
+            "dev_agent",
+            5,
+            id,
+            pr(Ulid::generate(), "Fix", RecordStage::Open),
+        ),
+        by(
+            "dev_agent",
+            6,
+            Op::TaskMark {
+                id,
+                d: Mark::new(step, true),
+            },
+        ),
+    ];
+    let state = State::replay(&theirs);
+    let task = &state.tasks[&id];
+    assert!(task.steps[0].dropped.is_none());
+    assert!(task.records.is_empty());
+    assert!(task.marks.is_empty());
+}
+
+#[test]
+fn an_assistant_sets_aside_a_step_of_a_task_it_filed_and_notes_a_record_and_a_mark() {
+    let id = TaskId::from_parts(6, 7);
+    let (one, two) = (Ulid::generate(), Ulid::generate());
+    let log = vec![
+        agent_joined(),
+        filed("dev_agent", id),
+        planned("dev_agent", 2, id, one, "Write it"),
+        planned("dev_agent", 3, id, two, "Test it"),
+        set_aside("dev_agent", 4, id, one, "Folded into the other"),
+        noted(
+            "dev_agent",
+            5,
+            id,
+            pr(Ulid::generate(), "Fix", RecordStage::Open),
+        ),
+        by(
+            "dev_agent",
+            6,
+            Op::TaskMark {
+                id,
+                d: Mark::new(two, true),
+            },
+        ),
+    ];
+
+    let task = &State::replay(&log).tasks[&id].clone();
+
+    assert!(task.step(one).unwrap().dropped.is_some());
+    assert_eq!(task.records.len(), 1);
+    assert!(task.important(two).is_some());
+}
+
+#[test]
+fn a_step_set_aside_leaves_the_count_and_is_counted_apart() {
+    let id = TaskId::from_parts(7, 7);
+    let steps: Vec<Ulid> = (0..4).map(|_| Ulid::generate()).collect();
+    let mut log = vec![filed("dev_me", id)];
+    for (n, step) in steps.iter().enumerate() {
+        log.push(planned("dev_me", 2 + n as i64, id, *step, "Step"));
+    }
+    log.push(ticked("dev_me", 10, id, steps[0]));
+    log.push(set_aside("dev_me", 11, id, steps[3], "Not needed"));
+
+    let task = &State::replay(&log).tasks[&id];
+    let count = task.step_count();
+
+    assert_eq!(task.volume.steps, 3);
+    assert_eq!(task.volume.steps_dropped, 1);
+    assert_eq!((count.done, count.all, count.dropped), (1, 3, 1));
+    assert_eq!(task.steps.len(), 4);
+}
+
+#[test]
+fn setting_a_step_aside_never_lowers_the_weight_of_the_story() {
+    let id = TaskId::from_parts(7, 8);
+    let steps: Vec<Ulid> = (0..3).map(|_| Ulid::generate()).collect();
+    let mut log = vec![filed("dev_me", id)];
+    for (n, step) in steps.iter().enumerate() {
+        log.push(planned("dev_me", 2 + n as i64, id, *step, "Step"));
+    }
+    let before = State::replay(&log).tasks[&id].volume.weight();
+    log.push(set_aside("dev_me", 10, id, steps[0], "Not needed"));
+    let after = State::replay(&log).tasks[&id].volume.weight();
+
+    assert_eq!(before, after);
+    assert!(after >= 1);
+}
+
+#[test]
+fn a_step_reads_in_the_order_done_dropped_said_working_pending() {
+    let mut task = Task::new(TaskId::from_parts(8, 8), "Ship it", "a0");
+    let step = |f: fn(&mut Step)| {
+        let mut one = Step {
+            id: Ulid::generate(),
+            text: "x".into(),
+            ..Step::default()
+        };
+        f(&mut one);
+        one
+    };
+    let dropped = Dropped {
+        why: "no".into(),
+        at: stamp(1),
+        by: DeviceId("dev_a".into()),
+        via: None,
+    };
+    let both = Step {
+        done: true,
+        dropped: Some(dropped.clone()),
+        ..step(|_| {})
+    };
+    let aside_and_said = Step {
+        said: true,
+        dropped: Some(dropped),
+        ..step(|_| {})
+    };
+    let said = step(|s| s.said = true);
+    let paged = step(|s| s.paged = true);
+    let plain = step(|_| {});
+
+    assert_eq!(task.stage_of(&both), StepStage::Done);
+    assert_eq!(task.stage_of(&aside_and_said), StepStage::Dropped);
+    assert_eq!(task.stage_of(&said), StepStage::Said);
+    assert_eq!(task.stage_of(&paged), StepStage::Working);
+    assert_eq!(task.stage_of(&plain), StepStage::Pending);
+
+    task.status = crate::model::Status::Done;
+    assert_eq!(task.stage_of(&said), StepStage::Pending);
+}
+
+#[test]
+fn a_step_is_working_with_a_page_a_note_on_it_or_a_record_on_it() {
+    let (mut log, id, step) = with_a_step();
+    let stage = |log: &[Event]| {
+        let task = State::replay(log).tasks[&id].clone();
+        task.stage_of(task.step(step).unwrap())
+    };
+    assert_eq!(stage(&log), StepStage::Pending);
+
+    let mut noted_on = log.clone();
+    noted_on.push(by(
+        "dev_me",
+        3,
+        Op::TaskLog {
+            id,
+            d: LogAdd::new(Ulid::generate(), "Started").on_step(Some(step)),
+        },
+    ));
+    assert_eq!(stage(&noted_on), StepStage::Working);
+
+    let mut recorded_on = log.clone();
+    let d = RecordAdd {
+        step: Some(step),
+        ..pr(Ulid::generate(), "Fix", RecordStage::Open)
+    };
+    recorded_on.push(noted("dev_me", 3, id, d));
+    assert_eq!(stage(&recorded_on), StepStage::Working);
+
+    log.push(by(
+        "dev_me",
+        3,
+        Op::TaskPaged {
+            id,
+            d: Paged {
+                section: crate::paged::step_section(step),
+                change: PageChange::Added,
+            },
+        },
+    ));
+    assert!(State::replay(&log).tasks[&id].steps[0].paged);
+    assert_eq!(stage(&log), StepStage::Working);
+}
+
+#[test]
+fn a_record_grows_the_task_and_taking_one_out_does_not() {
+    let (log, id, _) = with_a_step();
+    let record = Ulid::generate();
+    let mut base = log.clone();
+    base.push(noted("dev_me", 3, id, pr(record, "Fix", RecordStage::Open)));
+    let grown = State::replay(&base).tasks[&id].volume.grew;
+
+    let mut empty = vec![log[0].clone()];
+    let gone = RecordAdd {
+        gone: true,
+        ..pr(record, "Fix", RecordStage::Open)
+    };
+    empty.push(noted("dev_me", 3, id, gone));
+
+    assert!(grown > 0);
+    assert_eq!(State::replay(&empty).tasks[&id].volume.grew, 0);
+}
+
+#[test]
+fn a_step_dropping_or_coming_back_moves_the_steps() {
+    let id = TaskId::from_parts(9, 9);
+    let d = StepDrop::new(Ulid::generate(), "no");
+    let back = StepRef { step: d.step };
+
+    assert_eq!(
+        crate::task_state::steps_moved(&Op::StepDrop { id, d }),
+        Some(id)
+    );
+    assert_eq!(
+        crate::task_state::steps_moved(&Op::StepUndrop { id, d: back }),
+        Some(id)
+    );
+}
+
+#[test]
+fn the_date_a_step_was_set_aside_is_told() {
+    let (mut log, id, step) = with_a_step();
+    log.push(set_aside("dev_me", 7, id, step, "No longer"));
+    let state = State::replay(&log);
+
+    let told = crate::dated::dated(&log, &state.tasks[&id]);
+
+    assert_eq!(told[0].dropped, Some(stamp(7)));
+    assert_eq!(told[0].done, None);
+}
+
+#[test]
+fn a_search_reads_what_a_record_and_a_drop_say() {
+    let (mut log, id, step) = with_a_step();
+    let d = RecordAdd {
+        url: Some("https://forge.test/pull/42".into()),
+        why: Some("flaky hydration".into()),
+        ..pr(Ulid::generate(), "Rework tokenizer", RecordStage::Open)
+    };
+    log.push(noted("dev_me", 3, id, d));
+    log.push(set_aside("dev_me", 4, id, step, "superseded by quokka"));
+    let task = State::replay(&log).tasks[&id].clone();
+    let terms = |word: &str| vec![word.to_string()];
+
+    for word in ["tokenizer", "hydration", "pull/42", "quokka"] {
+        assert!(
+            crate::view::matches_query(&task, &terms(word)).is_some(),
+            "{word} was not found"
+        );
+    }
+    assert!(crate::view::matches_query(&task, &terms("zebra")).is_none());
+    assert_eq!(
+        crate::view::mentioned_where(&task, "hydration").map(|(kind, _)| kind),
+        Some("record")
+    );
+    assert_eq!(
+        crate::view::mentioned_where(&task, "quokka").map(|(kind, _)| kind),
+        Some("step")
+    );
+}
+
+#[test]
+fn records_and_marks_survive_the_cache() {
+    let (mut log, id, step) = with_a_step();
+    log.push(noted(
+        "dev_me",
+        3,
+        id,
+        pr(Ulid::generate(), "Fix", RecordStage::Open),
+    ));
+    log.push(by(
+        "dev_me",
+        4,
+        Op::TaskMark {
+            id,
+            d: Mark::new(step, true),
+        },
+    ));
+    let state = State::replay(&log);
+    let dir = tempfile::tempdir().unwrap();
+    let mut cache = crate::cache::Cache::open(dir.path()).unwrap().unwrap();
+    cache.store(&state, "fp").unwrap();
+
+    let whole = cache.load("fp", true).unwrap();
+    assert_eq!(whole.tasks[&id].records, state.tasks[&id].records);
+    assert_eq!(whole.tasks[&id].marks, state.tasks[&id].marks);
+
+    let light = cache.load("fp", false).unwrap();
+    assert!(light.tasks[&id].records.is_empty());
+    assert!(light.tasks[&id].marks.is_empty());
+}
+
+#[test]
+fn an_assistant_cannot_take_a_record_out_but_the_person_can() {
+    let id = TaskId::from_parts(6, 8);
+    let record = Ulid::generate();
+    let gone = RecordAdd {
+        gone: true,
+        ..pr(record, "Fix", RecordStage::Open)
+    };
+    let mut log = vec![
+        agent_joined(),
+        filed("dev_agent", id),
+        noted("dev_agent", 2, id, pr(record, "Fix", RecordStage::Open)),
+        noted("dev_agent", 3, id, gone.clone()),
+    ];
+    assert_eq!(State::replay(&log).tasks[&id].records.len(), 1);
+
+    log.push(noted("dev_me", 4, id, gone));
+    assert!(State::replay(&log).tasks[&id].records.is_empty());
+}
+
+#[test]
+fn a_mark_lands_only_on_a_step_or_a_record_of_the_task() {
+    let (mut log, id, step) = with_a_step();
+    let stranger = Ulid::generate();
+    let mark = |n, target, on| {
+        by(
+            "dev_me",
+            n,
+            Op::TaskMark {
+                id,
+                d: Mark::new(target, on),
+            },
+        )
+    };
+    log.push(mark(3, stranger, true));
+    assert!(State::replay(&log).tasks[&id].marks.is_empty());
+
+    log.push(mark(4, step, true));
+    log.push(mark(5, stranger, false));
+    assert!(State::replay(&log).tasks[&id].important(step).is_some());
+
+    log.push(mark(6, step, false));
+    assert!(State::replay(&log).tasks[&id].marks.is_empty());
+}
+
+#[test]
+fn a_drops_reason_is_found_as_a_step_and_a_records_as_a_record() {
+    let (mut log, id, step) = with_a_step();
+    log.push(set_aside("dev_me", 3, id, step, "superseded by quokka"));
+    log.push(noted(
+        "dev_me",
+        4,
+        id,
+        RecordAdd {
+            why: Some("flaky hydration".into()),
+            ..pr(Ulid::generate(), "Rework", RecordStage::Open)
+        },
+    ));
+    let task = State::replay(&log).tasks[&id].clone();
+    let kind = |word| crate::view::mentioned_where(&task, word).map(|(kind, _)| kind);
+
+    assert_eq!(kind("quokka"), Some("step"));
+    assert_eq!(kind("hydration"), Some("record"));
+}
+
+#[test]
+fn setting_aside_a_step_already_set_aside_keeps_the_first_reason_and_hand() {
+    let (mut log, id, step) = with_a_step();
+    log.push(set_aside("dev_me", 3, id, step, "first reason"));
+    log.push(set_aside("dev_other", 4, id, step, "second reason"));
+
+    let state = State::replay(&log);
+    let dropped = state.tasks[&id].steps[0].dropped.as_ref().unwrap();
+
+    assert_eq!(dropped.why, "first reason");
+    assert_eq!(dropped.by.0, "dev_me");
+    assert_eq!(dropped.at, stamp(3));
+}

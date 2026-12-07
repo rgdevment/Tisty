@@ -643,6 +643,7 @@ fn the_pages_of_whoever_edits_through_a_link_go_with_their_version() {
     home.commit(Op::DocAdd {
         id: ulid::Ulid::generate(),
         d: tisty_core::event::DocAdd {
+            step_of: None,
             file: made.id,
             order: "a9".to_owned(),
             said: Some(tisty_core::event::Said::of(body)),

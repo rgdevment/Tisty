@@ -29,6 +29,7 @@ fn added(
         Op::DocAdd {
             id,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

@@ -112,6 +112,7 @@ impl Room {
         self.tell(Op::DocAdd {
             id,
             d: DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

@@ -361,6 +361,8 @@ impl Cache {
                     task.description = body.description;
                     task.log = body.log;
                     task.steps = body.steps;
+                    task.records = body.records;
+                    task.marks = body.marks;
                 }
             }
         }
@@ -813,10 +815,16 @@ fn split(task: &crate::Task) -> (String, Option<String>) {
         description: summary.description.take(),
         log: std::mem::take(&mut summary.log),
         steps: std::mem::take(&mut summary.steps),
+        records: std::mem::take(&mut summary.records),
+        marks: std::mem::take(&mut summary.marks),
     };
 
-    let detail = (body.description.is_some() || !body.log.is_empty() || !body.steps.is_empty())
-        .then(|| serde_json::to_string(&body).unwrap_or_default());
+    let detail = (body.description.is_some()
+        || !body.log.is_empty()
+        || !body.steps.is_empty()
+        || !body.records.is_empty()
+        || !body.marks.is_empty())
+    .then(|| serde_json::to_string(&body).unwrap_or_default());
     (serde_json::to_string(&summary).unwrap_or_default(), detail)
 }
 
@@ -828,6 +836,10 @@ struct Body {
     log: Vec<crate::LogEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     steps: Vec<crate::Step>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    records: Vec<crate::model::Record>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    marks: std::collections::BTreeMap<ulid::Ulid, crate::model::Marked>,
 }
 
 pub fn fingerprint(store_root: &Path) -> String {

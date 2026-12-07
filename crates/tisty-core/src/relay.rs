@@ -270,7 +270,7 @@ pub fn stale(task: &Task) -> bool {
 pub fn next_step(task: &Task) -> Option<&str> {
     task.steps
         .iter()
-        .find(|step| !step.done && !step.said)
+        .find(|step| step.open())
         .map(|step| step.text.trim())
 }
 

@@ -15,6 +15,7 @@ fn wrote(session: &mut Session, body: &str, page_of: Option<tisty_core::model::D
         .commit(Op::DocAdd {
             id: ulid::Ulid::generate(),
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

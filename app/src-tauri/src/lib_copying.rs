@@ -26,6 +26,7 @@ fn wrote(session: &mut Session, title: &str, up: Option<DocId>) -> DocId {
         .commit(Op::DocAdd {
             id,
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

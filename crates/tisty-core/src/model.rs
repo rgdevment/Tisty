@@ -17,6 +17,7 @@ pub use list::{FIRST, List, ListId, a_first_list_named, first_lists, sown, spoke
 pub use repeat::{Cadence, From, Repeat, Unit};
 pub use tag::{AGENT_TAG, InvalidTag, Tag};
 pub use task::{
-    InvalidPriority, LogEntry, LogId, Priority, Reading, Resolved, STEP_AT_MOST, STORY_AT, Status,
-    Stays, Step, StepCount, StepId, Task, TaskId, step_fits,
+    Dropped, InvalidPriority, LogEntry, LogId, Marked, Priority, Reading, Record, RecordId,
+    RecordKind, RecordStage, Resolved, STEP_AT_MOST, STORY_AT, Status, Stays, Step, StepCount,
+    StepId, StepStage, Task, TaskId, step_fits,
 };

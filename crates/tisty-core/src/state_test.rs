@@ -1185,6 +1185,7 @@ fn with_an_agent() -> (State, DocId) {
         Op::DocAdd {
             id,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -1291,6 +1292,7 @@ fn a_doc(state: &mut State, who: &str) -> DocId {
         Op::DocAdd {
             id,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -2886,6 +2888,7 @@ fn doc(state: &mut State, file: &str, folder: Option<FolderId>) -> DocId {
         Op::DocAdd {
             id,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -3047,6 +3050,7 @@ fn a_deleted_document_leaves_the_name_of_its_file_behind_so_it_can_be_swept() {
         Op::DocAdd {
             id: one,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -3084,6 +3088,7 @@ fn a_document_that_was_deleted_never_comes_back() {
         Op::DocAdd {
             id: one,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -3279,6 +3284,7 @@ fn two_machines_shelving_and_deleting_at_once_land_on_the_same_answer() {
             Op::DocAdd {
                 id: one,
                 d: crate::event::DocAdd {
+                    step_of: None,
                     wrote: None,
                     guest: false,
                     sown: false,
@@ -3862,6 +3868,7 @@ fn page(state: &mut State, file: &str, page_of: DocId) -> DocId {
         Op::DocAdd {
             id,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

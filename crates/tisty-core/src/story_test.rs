@@ -1141,3 +1141,365 @@ fn the_flag_in_a_task_add_changes_nothing_in_how_it_is_born() {
 
     assert_eq!(chapters(&plain), chapters(&theirs));
 }
+
+fn step_added(seconds: i64, id: TaskId, step: Ulid, text: &str) -> Event {
+    event(
+        seconds,
+        Op::StepAdd {
+            id,
+            d: StepAdd {
+                step,
+                text: text.into(),
+                order: format!("a{seconds}"),
+            },
+        },
+    )
+}
+
+fn step_dropped(seconds: i64, id: TaskId, step: Ulid, why: &str) -> Event {
+    event(
+        seconds,
+        Op::StepDrop {
+            id,
+            d: crate::event::StepDrop::new(step, why),
+        },
+    )
+}
+
+fn agent_joined() -> Event {
+    let agent = DeviceId("dev_agent".into());
+    let mut joined = event(
+        1,
+        Op::DeviceJoin {
+            d: agent.clone(),
+            k: Some(crate::event::DeviceKind::Agent),
+            p: None,
+        },
+    );
+    joined.device = agent;
+    joined
+}
+
+fn as_agent(mut one: Event) -> Event {
+    one.device = DeviceId("dev_agent".into());
+    one
+}
+
+fn pr_record(record: Ulid, title: &str, stage: RecordStage) -> crate::event::RecordAdd {
+    crate::event::RecordAdd::new(record, RecordKind::Pr, title, stage)
+}
+
+fn recording(seconds: i64, id: TaskId, d: crate::event::RecordAdd) -> Event {
+    event(seconds, Op::TaskRecord { id, d })
+}
+
+#[test]
+fn setting_a_step_aside_and_bringing_it_back_are_chapters() {
+    let (id, step) = (Ulid::generate(), Ulid::generate());
+    let log = vec![
+        born(id, "ship it"),
+        step_added(1, id, step, "write it"),
+        step_dropped(2, id, step, "not needed"),
+        event(
+            3,
+            Op::StepUndrop {
+                id,
+                d: StepRef { step },
+            },
+        ),
+    ];
+
+    let told = story(&log, id);
+
+    assert_eq!(
+        chapters(&told)[2..],
+        [
+            &Chapter::StepDropped {
+                text: "write it".into(),
+                why: "not needed".into()
+            },
+            &Chapter::StepUndropped {
+                text: "write it".into()
+            }
+        ]
+    );
+}
+
+#[test]
+fn a_drop_that_did_not_land_writes_no_chapter() {
+    let (id, done, gone) = (Ulid::generate(), Ulid::generate(), Ulid::generate());
+    let log = vec![
+        born(id, "ship it"),
+        step_added(1, id, done, "write it"),
+        event(
+            2,
+            Op::StepDone {
+                id,
+                d: StepRef { step: done },
+            },
+        ),
+        step_dropped(3, id, done, "too late"),
+        step_dropped(4, id, gone, "never existed"),
+        event(
+            5,
+            Op::StepUndrop {
+                id,
+                d: StepRef { step: done },
+            },
+        ),
+    ];
+
+    let told = story(&log, id);
+
+    assert_eq!(told.pages.len(), 3, "{:?}", chapters(&told));
+}
+
+#[test]
+fn a_tick_takes_the_drop_away_so_it_can_be_set_aside_again_after_unticking() {
+    let (id, step) = (Ulid::generate(), Ulid::generate());
+    let log = vec![
+        born(id, "ship it"),
+        step_added(1, id, step, "write it"),
+        step_dropped(2, id, step, "no"),
+        event(
+            3,
+            Op::StepDone {
+                id,
+                d: StepRef { step },
+            },
+        ),
+        event(
+            4,
+            Op::StepUndone {
+                id,
+                d: StepRef { step },
+            },
+        ),
+        step_dropped(5, id, step, "no again"),
+    ];
+
+    let told = story(&log, id);
+    let drops = chapters(&told)
+        .into_iter()
+        .filter(|one| matches!(one, Chapter::StepDropped { .. }))
+        .count();
+
+    assert_eq!(drops, 2);
+}
+
+#[test]
+fn a_record_is_told_when_noted_restaged_and_taken_out() {
+    let (id, record) = (Ulid::generate(), Ulid::generate());
+    let log = vec![
+        born(id, "ship it"),
+        recording(1, id, pr_record(record, "Fix", RecordStage::Open)),
+        recording(2, id, pr_record(record, "Fix", RecordStage::Open)),
+        event(
+            3,
+            Op::RecordStage {
+                id,
+                d: crate::event::Restage {
+                    record,
+                    stage: RecordStage::Failed,
+                    why: None,
+                },
+            },
+        ),
+        event(
+            4,
+            Op::RecordStage {
+                id,
+                d: crate::event::Restage {
+                    record,
+                    stage: RecordStage::Solved,
+                    why: None,
+                },
+            },
+        ),
+        recording(5, id, pr_record(record, "Fix", RecordStage::Merged)),
+        recording(
+            6,
+            id,
+            crate::event::RecordAdd {
+                gone: true,
+                ..pr_record(record, "Fix", RecordStage::Merged)
+            },
+        ),
+    ];
+
+    let told = story(&log, id);
+
+    assert_eq!(
+        chapters(&told)[1..],
+        [
+            &Chapter::Recorded {
+                kind: RecordKind::Pr,
+                title: "Fix".into(),
+                stage: RecordStage::Open
+            },
+            &Chapter::Restaged {
+                title: "Fix".into(),
+                stage: RecordStage::Failed
+            },
+            &Chapter::Restaged {
+                title: "Fix".into(),
+                stage: RecordStage::Merged
+            },
+            &Chapter::Unrecorded {
+                title: "Fix".into()
+            },
+        ]
+    );
+}
+
+#[test]
+fn a_mark_is_told_by_the_words_of_its_target_only_when_it_changes() {
+    let (id, step, record) = (Ulid::generate(), Ulid::generate(), Ulid::generate());
+    let mark = |seconds: i64, target: Ulid, on: bool| {
+        event(
+            seconds,
+            Op::TaskMark {
+                id,
+                d: crate::event::Mark::new(target, on),
+            },
+        )
+    };
+    let log = vec![
+        born(id, "ship it"),
+        step_added(1, id, step, "write it"),
+        recording(2, id, pr_record(record, "Fix", RecordStage::Open)),
+        mark(3, step, true),
+        mark(4, step, true),
+        mark(5, record, true),
+        mark(6, step, false),
+        mark(7, step, false),
+    ];
+
+    let told = story(&log, id);
+
+    assert_eq!(
+        chapters(&told)[3..],
+        [
+            &Chapter::Marked {
+                text: "write it".into(),
+                on: true
+            },
+            &Chapter::Marked {
+                text: "Fix".into(),
+                on: true
+            },
+            &Chapter::Marked {
+                text: "write it".into(),
+                on: false
+            },
+        ]
+    );
+}
+
+#[test]
+fn what_an_assistant_was_refused_is_no_layered_chapter() {
+    let (id, done, open) = (Ulid::generate(), Ulid::generate(), Ulid::generate());
+    let record = Ulid::generate();
+    let log = vec![
+        agent_joined(),
+        born(id, "ship it"),
+        step_added(1, id, open, "test it"),
+        event(5, Op::TaskDone { id, filled: false }),
+        as_agent(step_dropped(6, id, open, "closed to it")),
+        as_agent(recording(
+            7,
+            id,
+            pr_record(record, "Fix", RecordStage::Open),
+        )),
+        as_agent(event(
+            8,
+            Op::TaskMark {
+                id,
+                d: crate::event::Mark::new(open, true),
+            },
+        )),
+    ];
+    let told = story(&log, id);
+    assert_eq!(told.pages.len(), 3, "{:?}", chapters(&told));
+
+    let own = vec![
+        agent_joined(),
+        as_agent(born(id, "ship it")),
+        as_agent(step_added(1, id, done, "write it")),
+        as_agent(event(
+            3,
+            Op::StepDone {
+                id,
+                d: StepRef { step: done },
+            },
+        )),
+        as_agent(step_dropped(4, id, done, "too late")),
+    ];
+    let told = story(&own, id);
+    assert_eq!(told.pages.len(), 3, "{:?}", chapters(&told));
+}
+
+#[test]
+fn what_an_assistant_may_do_on_its_own_task_is_told() {
+    let (id, step) = (Ulid::generate(), Ulid::generate());
+    let log = vec![
+        agent_joined(),
+        as_agent(born(id, "ship it")),
+        as_agent(step_added(1, id, step, "write it")),
+        as_agent(step_dropped(2, id, step, "folded in")),
+    ];
+
+    let told = story(&log, id);
+
+    assert!(matches!(chapters(&told)[2], Chapter::StepDropped { .. }));
+}
+
+#[test]
+fn an_assistant_taking_a_record_out_is_no_chapter_and_the_persons_is() {
+    let (id, record) = (Ulid::generate(), Ulid::generate());
+    let gone = crate::event::RecordAdd {
+        gone: true,
+        ..pr_record(record, "Fix", RecordStage::Open)
+    };
+    let mut log = vec![
+        agent_joined(),
+        as_agent(born(id, "ship it")),
+        as_agent(recording(
+            2,
+            id,
+            pr_record(record, "Fix", RecordStage::Open),
+        )),
+        as_agent(recording(3, id, gone.clone())),
+    ];
+    let told = story(&log, id);
+    assert!(
+        chapters(&told)
+            .iter()
+            .all(|one| !matches!(one, Chapter::Unrecorded { .. })),
+        "{:?}",
+        chapters(&told)
+    );
+
+    log.push(recording(4, id, gone));
+    assert!(matches!(
+        chapters(&story(&log, id)).last(),
+        Some(Chapter::Unrecorded { .. })
+    ));
+}
+
+#[test]
+fn a_mark_on_something_the_task_does_not_have_is_no_chapter() {
+    let id = Ulid::generate();
+    let log = vec![
+        born(id, "ship it"),
+        event(
+            1,
+            Op::TaskMark {
+                id,
+                d: crate::event::Mark::new(Ulid::generate(), true),
+            },
+        ),
+    ];
+
+    assert_eq!(story(&log, id).pages.len(), 1);
+}

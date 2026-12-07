@@ -356,6 +356,8 @@ fn a_layer_filter_keeps_only_what_reads_that_way() {
     );
     told.steps = (0..4)
         .map(|n| crate::model::Step {
+            dropped: None,
+            paged: false,
             id: Ulid::generate(),
             text: format!("step {n}"),
             done: true,
@@ -391,6 +393,7 @@ fn journalled(title: &str, bodies: &[&str]) -> Task {
     t.log = bodies
         .iter()
         .map(|body| crate::model::LogEntry {
+            step: None,
             id: Ulid::generate(),
             at: jiff::Timestamp::UNIX_EPOCH,
             tz: None,

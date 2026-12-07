@@ -1,5 +1,16 @@
 use crate::event::{Op, PageChange, Paged};
-use crate::model::TaskId;
+use crate::model::{StepId, TaskId};
+
+const STEP_SECTION: &str = "step:";
+
+/// The section a step's own page answers to in its task's trail: no heading can be named so.
+pub fn step_section(step: StepId) -> String {
+    format!("{STEP_SECTION}{step}")
+}
+
+pub fn step_in(section: &str) -> Option<StepId> {
+    ulid::Ulid::from_string(section.strip_prefix(STEP_SECTION)?).ok()
+}
 
 struct Section {
     name: String,

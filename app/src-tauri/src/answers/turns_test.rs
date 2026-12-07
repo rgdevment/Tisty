@@ -29,6 +29,7 @@ fn filed(session: &mut Session, body: &str) -> String {
         .commit(Op::DocAdd {
             id: ulid::Ulid::generate(),
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

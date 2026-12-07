@@ -182,6 +182,7 @@ fn the_trail_says_which_device_wrote_the_state_and_forgets_it_when_taken_off() {
 
 fn note(second: i64) -> LogEntry {
     LogEntry {
+        step: None,
         id: Ulid::generate(),
         at: at(second),
         tz: None,

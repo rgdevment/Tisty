@@ -11,6 +11,7 @@ fn at(second: i64) -> jiff::Timestamp {
 
 fn noted(second: i64, body: &str) -> LogEntry {
     LogEntry {
+        step: None,
         id: Ulid::generate(),
         at: at(second),
         tz: None,

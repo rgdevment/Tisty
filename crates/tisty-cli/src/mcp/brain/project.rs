@@ -85,7 +85,7 @@ pub(in crate::mcp) fn progress(paths: &Paths, state: &State, task: &Task) -> Pro
         next: task
             .steps
             .iter()
-            .find(|step| !step.done && !step.said)
+            .find(|step| step.open())
             .map(|step| cut(step.text.trim())),
         old: line.is_some() && tisty_core::task_state::since(task).is_some_and(|since| since.old()),
         state: line,
@@ -99,14 +99,18 @@ impl Progress {
             done,
             said: word,
             all,
+            dropped,
         } = self.count;
         match (&self.next, all, word) {
             (_, 0, _) => {}
-            (None, all, 0) => said.push_str(&format!(", all {all} steps ticked")),
+            (None, all, 0) => {
+                said.push_str(&format!(", all {all} steps ticked{}", set_aside(dropped)))
+            }
             (next, all, _) => {
                 said.push_str(&format!(
-                    ", {done} of {all} steps ticked{}",
-                    word_waiting(word)
+                    ", {done} of {all} steps ticked{}{}",
+                    word_waiting(word),
+                    set_aside(dropped)
                 ));
                 if let Some(next) = next {
                     said.push_str(&format!(", next {next:?}"));
@@ -172,6 +176,13 @@ pub(in crate::mcp) fn word_waiting(said: usize) -> String {
     match said {
         0 => String::new(),
         said => format!(", {said} said done and waiting on the person"),
+    }
+}
+
+pub(in crate::mcp) fn set_aside(dropped: usize) -> String {
+    match dropped {
+        0 => String::new(),
+        dropped => format!(", {dropped} dropped"),
     }
 }
 
@@ -252,8 +263,17 @@ pub(in crate::mcp) fn view(paths: &Paths, args: &Value) -> Result<Value, Refused
         .map(|(stage, moved, task, line)| {
             let steps = match task.step_count() {
                 StepCount { all: 0, .. } => String::new(),
-                StepCount { done, said, all } => {
-                    format!(", {done}/{all} steps{}", word_waiting(said))
+                StepCount {
+                    done,
+                    said,
+                    all,
+                    dropped,
+                } => {
+                    format!(
+                        ", {done}/{all} steps{}{}",
+                        word_waiting(said),
+                        set_aside(dropped)
+                    )
                 }
             };
             let said = line

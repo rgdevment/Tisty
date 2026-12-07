@@ -57,6 +57,7 @@ impl Desk {
             .append(Op::DocAdd {
                 id: Ulid::generate(),
                 d: DocAdd {
+                    step_of: None,
                     wrote: None,
                     guest: false,
                     sown: false,

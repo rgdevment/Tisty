@@ -551,6 +551,7 @@ pub(crate) fn made_with(
     session.commit(Op::DocAdd {
         id: ulid::Ulid::generate(),
         d: tisty_core::event::DocAdd {
+            step_of: None,
             wrote: None,
             guest: false,
             sown: false,
@@ -801,6 +802,7 @@ pub(super) fn other_version_kept(
         .commit(Op::DocAdd {
             id: ulid::Ulid::generate(),
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest,
                 sown: false,

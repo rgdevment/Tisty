@@ -13,6 +13,7 @@ fn ev(ms: i64, op: Op) -> Event {
 
 fn kept(state: &mut State, file: &str) {
     let d = DocAdd {
+        step_of: None,
         wrote: None,
         guest: false,
         sown: false,

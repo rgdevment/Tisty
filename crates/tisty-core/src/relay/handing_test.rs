@@ -105,6 +105,8 @@ impl World {
             .iter()
             .enumerate()
             .map(|(n, text)| Step {
+                dropped: None,
+                paged: false,
                 id: Ulid::generate(),
                 text: (*text).into(),
                 done: n < done,
@@ -125,6 +127,7 @@ impl World {
             .unwrap()
             .log
             .push(LogEntry {
+                step: None,
                 id: entry,
                 at: at(second),
                 tz: None,
