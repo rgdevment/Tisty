@@ -235,6 +235,9 @@ A part whose state starts with «Blocked:» counts as blocked.
 With `workspace_read`, it first asks for a document's card (`view: "card"` — its sections with their lines, who cites it and its decisions in force first).
 Then it reads only the section it needs, or only what you highlighted or set in bold (`view: "marks"`).
 If it reads again something that didn't change, Tisty tells it only that, without sending the text again.
+A task kept in layers comes as its index, with what comes next on top.
+Tisty works it out, never the agent: first what matters, then the step under way, then the first one not begun.
+What matters is a step you or the agent marked important, or one with a failed pull request or an open issue, until it is fixed, solved or discarded.
 
 **What looks alike**
 On the card it gets apart, under `guessed`, what Tisty thinks is alike and nobody linked, with the words that say so.

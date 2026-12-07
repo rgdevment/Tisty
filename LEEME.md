@@ -789,8 +789,9 @@ se describe en
 [Herramientas MCP](https://www.tisty.app/es/ayuda/herramientas-mcp/).
 
 - **Espacio y consulta** — ponerse al día con lo que cambió, buscar tareas y
-  documentos o ver fichas y carpetas, leer una tarea o un tramo de un
-  documento, y consultar reglas, sintaxis Markdown o ayuda:
+  documentos o ver fichas y carpetas, leer una tarea, con lo que sigue
+  calculado por Tisty, o un tramo de un documento, y consultar reglas,
+  sintaxis Markdown o ayuda:
   `workspace_catch_up`, `workspace_search`, `workspace_read`, `workspace_guide`
 - **Tareas** — crear una o varias con pasos y dueño (`for`), cambiar sus
   campos, fecha, lista o padre, gestionar y marcar pasos con estado, descartar

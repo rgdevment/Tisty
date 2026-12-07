@@ -774,7 +774,8 @@ delete, put away or keep. Each tool is described in
 
 - **Workspace & discovery** — catch up on what moved, search tasks and
   documents or look at cards and folders, read a task or part of a document,
-  and get workflow rules, Markdown syntax or app help: `workspace_catch_up`,
+  with what comes next worked out by Tisty, and get workflow rules, Markdown
+  syntax or app help: `workspace_catch_up`,
   `workspace_search`, `workspace_read`, `workspace_guide`
 - **Tasks** — file one or many tasks with steps and an owner (`for`), change
   their fields, schedule, list or parent, add, reword, remove, tick or untick
