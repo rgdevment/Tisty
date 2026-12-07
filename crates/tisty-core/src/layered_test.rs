@@ -787,3 +787,17 @@ fn a_drops_reason_is_found_as_a_step_and_a_records_as_a_record() {
     assert_eq!(kind("quokka"), Some("step"));
     assert_eq!(kind("hydration"), Some("record"));
 }
+
+#[test]
+fn setting_aside_a_step_already_set_aside_keeps_the_first_reason_and_hand() {
+    let (mut log, id, step) = with_a_step();
+    log.push(set_aside("dev_me", 3, id, step, "first reason"));
+    log.push(set_aside("dev_other", 4, id, step, "second reason"));
+
+    let state = State::replay(&log);
+    let dropped = state.tasks[&id].steps[0].dropped.as_ref().unwrap();
+
+    assert_eq!(dropped.why, "first reason");
+    assert_eq!(dropped.by.0, "dev_me");
+    assert_eq!(dropped.at, stamp(3));
+}

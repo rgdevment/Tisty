@@ -215,7 +215,11 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             page = also;
         }
     }
-    let left = task.steps.len() - ids.len();
+    let left = task
+        .steps
+        .iter()
+        .filter(|step| !step.done && step.dropped.is_none() && !ids.contains(&step.id))
+        .count();
     let said = match (&there, to_person, fresh_under) {
         (Some((_, other)), true, Some(_)) => format!(
             "Handed {} step(s) from {:?} to the person, in a new task of theirs, {other:?}, \
