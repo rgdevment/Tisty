@@ -92,6 +92,55 @@ impl Served {
     }
 }
 
+impl Served {
+    fn paged_on_step(&self, task: &str, step: &str) -> String {
+        let data = self.home.path().join("data");
+        let paths = tisty_core::Paths::new(data.clone(), self.home.path().join("config"));
+        let events = tisty_core::store::read_all(paths.store()).unwrap();
+        let device = events.last().unwrap().device.clone();
+        let mut store = tisty_core::Store::open(paths.store(), device).unwrap();
+        let wrote = tisty_core::step_pages::written_on_step(
+            &paths,
+            &mut store,
+            task.parse().unwrap(),
+            step.parse().unwrap(),
+            |was| {
+                Some(format!(
+                    "{was}Its own words.
+"
+                ))
+            },
+        )
+        .unwrap();
+        assert!(wrote);
+        let state = tisty_core::State::replay(&store.read_all().unwrap());
+        state
+            .step_page(task.parse().unwrap(), step.parse().unwrap())
+            .unwrap()
+            .file
+            .clone()
+    }
+
+    fn filed_with_a_step(&self) -> (String, String) {
+        let filed = self.call(
+            "task_create",
+            serde_json::json!({ "for": "agent", "title": "Rina's booster" }),
+        );
+        let task = filed["result"]["structuredContent"]["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        self.call(
+            "task_edit_steps",
+            serde_json::json!({ "action": "add", "task": &task, "steps": ["pay the fee"] }),
+        );
+        let state = self.person().state();
+        let id: tisty_core::model::TaskId = task.parse().unwrap();
+        let step = state.tasks[&id].steps[0].id.to_string();
+        (task, step)
+    }
+}
+
 #[test]
 fn a_task_is_found_by_the_words_of_its_document_and_the_document_is_not_listed_on_its_own() {
     let served = Served::new();
@@ -1312,4 +1361,134 @@ fn a_tick_on_a_copy_of_a_page_an_assistant_filed_for_itself_is_a_real_tick() {
     let state = served.person().state();
     let step = &state.tasks[&person::task(&task)].steps[0];
     assert!(step.done);
+}
+
+#[test]
+fn an_edit_on_a_step_page_tells_the_trail_which_step_moved_and_touches_no_step() {
+    let served = Served::new();
+    let (task, step) = served.filed_with_a_step();
+    let file = served.paged_on_step(&task, &step);
+    let before = served.person().ops().len();
+
+    let edited = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "append", "doc": file, "content": "- [ ] a box on the page" }),
+    );
+
+    assert_ne!(edited["result"]["isError"], true, "{edited}");
+    let ops = served.person().ops();
+    let section = tisty_core::paged::step_section(step.parse().unwrap());
+    assert!(
+        ops[before..].iter().any(|one| matches!(one,
+            tisty_core::Op::TaskPaged { d, .. } if d.section == section)),
+        "{:?}",
+        &ops[before..]
+    );
+    assert!(
+        !ops[before..].iter().any(|one| matches!(
+            one,
+            tisty_core::Op::StepAdd { .. }
+                | tisty_core::Op::StepRemove { .. }
+                | tisty_core::Op::StepDone { .. }
+        )),
+        "{:?}",
+        &ops[before..]
+    );
+    let id: tisty_core::model::TaskId = task.parse().unwrap();
+    assert_eq!(served.person().state().tasks[&id].steps.len(), 1);
+}
+
+#[test]
+fn a_step_page_of_a_closed_task_is_refused_an_edit() {
+    let served = Served::new();
+    let (task, step) = served.filed_with_a_step();
+    let file = served.paged_on_step(&task, &step);
+    served.person().closes(person::task(&task));
+
+    let edited = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "append", "doc": file, "content": "late" }),
+    );
+
+    assert_eq!(edited["result"]["isError"], true, "{edited}");
+}
+
+#[test]
+fn a_step_page_of_a_closed_turn_is_refused_an_edit_naming_that_turn_though_the_next_one_is_open() {
+    let served = Served::new();
+    let (task, step) = served.filed_with_a_step();
+    let first = person::task(&task);
+    served.person().dates(first, "today");
+    served.person().repeats(first, "every week");
+    let file = served.paged_on_step(&task, &step);
+    served.person().closes(first);
+    served.person().does(tisty_core::Op::TaskUpdate {
+        id: first,
+        d: tisty_core::event::TaskPatch {
+            title: Some("First week booster".into()),
+            ..tisty_core::event::TaskPatch::default()
+        },
+    });
+    let state = served.person().state();
+    assert!(
+        state
+            .tasks
+            .values()
+            .any(|one| one.after == Some(first) && one.is_open())
+    );
+
+    let edited = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "append", "doc": file, "content": "late" }),
+    );
+
+    assert_eq!(edited["result"]["isError"], true, "{edited}");
+    let said = text_of(&edited);
+    assert!(said.contains("First week booster"), "{edited}");
+    assert!(!said.contains("Rina's booster"), "{edited}");
+}
+
+#[test]
+fn a_step_with_its_own_page_is_not_taken_off_by_the_assistant() {
+    let served = Served::new();
+    let (task, step) = served.filed_with_a_step();
+    served.paged_on_step(&task, &step);
+
+    let removed = served.call(
+        "task_edit_steps",
+        serde_json::json!({ "action": "remove", "task": &task, "step": "pay the fee" }),
+    );
+
+    assert_eq!(removed["result"]["isError"], true, "{removed}");
+    assert!(text_of(&removed).contains("its own page"), "{removed}");
+    let id: tisty_core::model::TaskId = task.parse().unwrap();
+    assert_eq!(served.person().state().tasks[&id].steps.len(), 1);
+}
+
+#[test]
+fn a_step_with_its_own_page_is_not_handed_on_either() {
+    let served = Served::new();
+    let (task, step) = served.filed_with_a_step();
+    served.paged_on_step(&task, &step);
+    let other = served.call(
+        "task_create",
+        serde_json::json!({ "for": "agent", "title": "Clinic visit" }),
+    )["result"]["structuredContent"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    for handing in [
+        serde_json::json!({ "action": "remove", "task": &task, "step": "pay the fee", "to": &other }),
+        serde_json::json!({ "action": "remove", "task": &task, "step": "pay the fee", "to_person": true }),
+    ] {
+        let removed = served.call("task_edit_steps", handing);
+        assert_eq!(removed["result"]["isError"], true, "{removed}");
+        assert!(
+            text_of(&removed).contains("handing it on would leave them behind"),
+            "{removed}"
+        );
+    }
+    let id: tisty_core::model::TaskId = task.parse().unwrap();
+    assert_eq!(served.person().state().tasks[&id].steps.len(), 1);
 }

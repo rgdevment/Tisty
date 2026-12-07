@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Mark an open task done or not-doing for human confirmation (never closes or deletes). `done` requires all steps ticked/vouched and all agent subtasks resolved. Include verification proof in `body`; add `branch`/`pr` when shipping code. Call once.",
+  "description": "Mark an open task done or not-doing for human confirmation (never closes or deletes). `done` requires all steps ticked/vouched or discarded and all agent subtasks resolved. Include verification proof in `body`; add `branch`/`pr` when shipping code. Call once.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {

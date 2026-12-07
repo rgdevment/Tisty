@@ -394,6 +394,11 @@ impl State {
             .filter(|one| self.gone_with_its_mother(one))
             .map(|one| one.id)
             .collect();
+        let steps: Vec<crate::model::StepId> = self
+            .tasks
+            .get(id)
+            .map(|task| task.steps.iter().map(|step| step.id).collect())
+            .unwrap_or_default();
         self.tasks.remove(id);
         self.tombstones.insert(*id);
         for part in self.tasks.values_mut().filter(|t| t.part_of == Some(*id)) {
@@ -426,6 +431,16 @@ impl State {
             .map(|one| one.id)
             .collect();
         for one in words {
+            self.doc_deleted(&one);
+        }
+        // A routine's words outlive one of its turns, but the pages of that turn's steps go with it.
+        let pages: Vec<DocId> = self
+            .docs
+            .values()
+            .filter(|one| one.step_of.is_some_and(|step| steps.contains(&step)))
+            .map(|one| one.id)
+            .collect();
+        for one in pages {
             self.doc_deleted(&one);
         }
     }
@@ -639,8 +654,8 @@ impl State {
     }
 
     pub(crate) fn doc_added(&mut self, event: &Event, id: &DocId, d: &crate::event::DocAdd) {
-        // Every machine names a task's document alike, so the second making must not undo the first.
-        if d.task_of.is_some() && self.docs.contains_key(id) {
+        // Every machine names a task's document and its steps' pages alike, so the second making must not undo the first.
+        if (d.task_of.is_some() || d.step_of.is_some()) && self.docs.contains_key(id) {
             return;
         }
         // Words made for a task already erased elsewhere have nothing left to belong to.
@@ -652,10 +667,18 @@ impl State {
             self.tombstones.insert(*id);
             return;
         }
-        // A page of a page is not a thing; the deeper one is kept as a document.
-        let page_of = d
-            .page_of
-            .filter(|up| self.docs.get(up).is_some_and(|one| one.page_of.is_none()));
+        // A step's page made for words already deleted has nothing left to hang from.
+        if d.step_of.is_some() && d.page_of.is_some_and(|up| self.tombstones.contains(&up)) {
+            self.shed.insert(d.file.clone());
+            self.tombstones.insert(*id);
+            return;
+        }
+        // A page of a page is not a thing; the deeper one is kept as a document. A step's page
+        // keeps where it hangs while its task's words are still on their way.
+        let page_of = d.page_of.filter(|up| match self.docs.get(up) {
+            Some(one) => one.page_of.is_none(),
+            None => d.step_of.is_some(),
+        });
         let under = page_of.and_then(|up| self.docs.get(&up));
         let sown = d.sown && crate::untouched::written_as_sown(d) && under.is_none_or(|up| up.sown);
         let agreed = d.said.as_ref().and_then(|said| self.agreed(event, said));
@@ -711,6 +734,7 @@ impl State {
                 folder_was: None,
                 lifted_from: None,
                 task_of: d.task_of,
+                step_of: d.step_of,
                 with_task,
                 with_task_at: with_task.map(|_| event.timestamp),
                 with_task_agreed: with_task.filter(|_| with_task_agreed),

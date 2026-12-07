@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Add a dated entry to an open task's journal (decisions, blockers, ruled-out paths; <=4,000 chars) or reword one by ID. Progress goes in `task_edit_steps` `state`; long drafts and tables on the task page via `doc_edit`.",
+  "description": "Add a dated entry to an open task's journal (decisions, blockers, ruled-out paths; <=4,000 chars) or reword one by ID. Progress goes in `task_edit_steps` `state`; long drafts and tables on the task page via `doc_edit`. `record` files or updates a PR, issue or pending item.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -29,8 +29,59 @@ expression: tool
         "description": "For `reword`: existing note ID from `workspace_read`",
         "type": "string"
       },
+      "record": {
+        "additionalProperties": false,
+        "description": "A PR, issue or pending item on the task or its `step`; the body says why",
+        "properties": {
+          "branch": {
+            "description": "PR branch",
+            "type": "string"
+          },
+          "commit": {
+            "description": "PR head commit, full",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Needed to file one",
+            "enum": [
+              "pr",
+              "issue",
+              "pending"
+            ],
+            "type": "string"
+          },
+          "ref": {
+            "description": "Record `ref`, to update one with no `url`",
+            "type": "string"
+          },
+          "stage": {
+            "description": "`failed`, `fixed`, `merged`: PRs only; `solved`: the others",
+            "enum": [
+              "open",
+              "failed",
+              "fixed",
+              "merged",
+              "solved",
+              "discarded"
+            ],
+            "type": "string"
+          },
+          "url": {
+            "description": "Its link; sent again, updates it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
+        ],
+        "type": "object"
+      },
       "replaces": {
         "description": "For `add`: ID of prior agent note this entry supersedes (kept marked)",
+        "type": "string"
+      },
+      "step": {
+        "description": "Step `ref` or exact text the note is about",
         "type": "string"
       },
       "task": {

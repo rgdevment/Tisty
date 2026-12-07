@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-const READ_FIELDS: [&str; 27] = [
+const READ_FIELDS: [&str; 31] = [
     "id",
     "title",
     "status",
@@ -28,6 +28,10 @@ const READ_FIELDS: [&str; 27] = [
     "journal",
     "kept",
     "print",
+    "up_next",
+    "important",
+    "prs",
+    "issues",
 ];
 
 const FOLDER_COLORS: [&str; 11] = [
@@ -97,14 +101,16 @@ fn workspace_tools() -> Vec<Value> {
         json!({
             "name": "workspace_read",
             "title": "Read a task, document, card, or table",
-            "description": "Read one `task` or `doc` (not both). Docs >12,000 chars (task pages >4,000) return an outline first; pass `section`, `from`/`to`, or `chars` for slices. Use `view` for cards/outlines, link graphs, highlights, tables, version history, or Markdown export.",
+            "description": "Read one `task` or `doc` (not both). A task comes as its index: `ref` opens one step or record, `full` all of it. Docs >12,000 chars return an outline first; pass `section`, `from`/`to`, or `chars` for slices. `view` gives cards/outlines, link graphs, highlights, tables, versions, trail, or Markdown.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "task": { "type": "string", "description": "Task ID" },
                     "doc": { "type": "string", "description": "Document ID or task-page filename (from workspace_search)" },
-                    "view": { "type": "string", "enum": ["content", "card", "links", "marks", "table", "versions", "markdown"], "description": "What to return (default \"content\"); \"card\" gives outline+print+links" },
+                    "view": { "type": "string", "enum": ["content", "card", "links", "marks", "table", "versions", "trail", "markdown"], "description": "What to return (default \"content\"); \"card\" gives outline+print+links" },
                     "fields": { "type": "array", "items": { "type": "string", "enum": READ_FIELDS }, "description": "For `task`: subset of keys to return (`id` always included)" },
                     "notes": { "type": "integer", "description": "For `task`: latest journal notes count (clipped 4000 chars); 0 returns all whole" },
+                    "ref": { "type": "string", "description": "For `task`: step or record `ref` from its index; returns its page" },
+                    "full": { "type": "boolean", "description": "For `task`: index, pages and trail in one windowed read" },
                     "section": { "type": "integer", "description": "0-based heading index (`at` from card) for `content` slice or sub-outline" },
                     "from": { "type": "integer", "description": "1-based start line for doc `content`" },
                     "to": { "type": "integer", "description": "1-based end line (defaults to EOF; requires `from`)" },
@@ -180,12 +186,13 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_edit_steps",
             "title": "Manage task steps and state",
-            "description": "Add, tick, untick, reword, or remove/hand off steps on an open task, or update its page `state` digest. On `person` tasks, `tick` records your word for user confirmation. On `remove`, `to_person: true` hands human-only steps to the companion subtask.",
+            "description": "Add, tick, untick, reword, discard, mark important, or remove/hand off steps on an open task, or update its page `state` digest. On `person` tasks, `tick` records your word for user confirmation. On `remove`, `to_person: true` hands human-only steps to the companion subtask.",
             "inputSchema": on_a_task(
                 json!({
-                    "action": { "type": "string", "enum": ["add", "tick", "untick", "reword", "remove", "set_state"], "description": "Step/state operation" },
-                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Exact step texts (<=100 chars each for `add`; all-or-nothing match for others)" },
-                    "step": { "type": "string", "description": "Single step exact text (required for `reword`; fallback for single-step ops)" },
+                    "action": { "type": "string", "enum": ["add", "tick", "untick", "reword", "remove", "set_state", "discard", "undiscard", "important", "unimportant"], "description": "Step/state operation" },
+                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Step refs or exact texts (record refs too for `discard`, `important` and `unimportant`; <=100 chars each for `add`; all-or-nothing)" },
+                    "step": { "type": "string", "description": "Single step ref or exact text (required for `reword`; fallback for single-step ops)" },
+                    "why": { "type": "string", "description": "For `discard` (required): why it will not be done" },
                     "text": { "type": "string", "description": "Replacement step text for `reword` (<=100 chars)" },
                     "to": { "type": "string", "description": "Destination open task ID to transfer removed steps onto (`remove`)" },
                     "to_person": { "type": "boolean", "description": "Hand removed steps to task's person-owned companion subtask (`remove`)" },
@@ -198,13 +205,15 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_note",
             "title": "Add or reword a task journal note",
-            "description": "Add a dated entry to an open task's journal (decisions, blockers, ruled-out paths; <=4,000 chars) or reword one by ID. Progress goes in `task_edit_steps` `state`; long drafts and tables on the task page via `doc_edit`.",
+            "description": "Add a dated entry to an open task's journal (decisions, blockers, ruled-out paths; <=4,000 chars) or reword one by ID. Progress goes in `task_edit_steps` `state`; long drafts and tables on the task page via `doc_edit`. `record` files or updates a PR, issue or pending item.",
             "inputSchema": on_a_task(
                 json!({
                     "action": { "type": "string", "enum": ["add", "reword"], "description": "Append new journal note or replace existing note body" },
                     "body": { "type": "string", "description": "Note text in Tisty Markdown (<=4,000 chars)" },
                     "replaces": { "type": "string", "description": "For `add`: ID of prior agent note this entry supersedes (kept marked)" },
-                    "note": { "type": "string", "description": "For `reword`: existing note ID from `workspace_read`" }
+                    "note": { "type": "string", "description": "For `reword`: existing note ID from `workspace_read`" },
+                    "step": { "type": "string", "description": "Step `ref` or exact text the note is about" },
+                    "record": record_field()
                 }),
                 &["action", "body"],
             )
@@ -212,7 +221,7 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_resolve",
             "title": "Propose task completion or cancellation",
-            "description": "Mark an open task done or not-doing for human confirmation (never closes or deletes). `done` requires all steps ticked/vouched and all agent subtasks resolved. Include verification proof in `body`; add `branch`/`pr` when shipping code. Call once.",
+            "description": "Mark an open task done or not-doing for human confirmation (never closes or deletes). `done` requires all steps ticked/vouched or discarded and all agent subtasks resolved. Include verification proof in `body`; add `branch`/`pr` when shipping code. Call once.",
             "inputSchema": on_a_task(
                 json!({
                     "outcome": { "type": "string", "enum": ["done", "not_doing"], "description": "Proposed resolution: completed or moot/won't-do" },
@@ -397,6 +406,21 @@ fn task_item() -> Value {
     shaped(json!({
         "properties": Value::Object(props),
         "required": ["title", "for"]
+    }))
+}
+
+fn record_field() -> Value {
+    shaped(json!({
+        "description": "A PR, issue or pending item on the task or its `step`; the body says why",
+        "properties": {
+            "kind": { "type": "string", "enum": ["pr", "issue", "pending"], "description": "Needed to file one" },
+            "stage": { "type": "string", "enum": ["open", "failed", "fixed", "merged", "solved", "discarded"], "description": "`failed`, `fixed`, `merged`: PRs only; `solved`: the others" },
+            "url": { "type": "string", "description": "Its link; sent again, updates it" },
+            "ref": { "type": "string", "description": "Record `ref`, to update one with no `url`" },
+            "branch": { "type": "string", "description": "PR branch" },
+            "commit": { "type": "string", "description": "PR head commit, full" }
+        },
+        "required": ["stage"]
     }))
 }
 

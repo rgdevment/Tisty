@@ -249,3 +249,106 @@ fn a_document_the_person_deletes_takes_its_history_with_it() {
             .exists()
     );
 }
+
+#[test]
+fn a_step_page_file_found_on_disk_is_taken_in_under_its_words_with_its_own_id() {
+    let desk = desk();
+    let mut session = Session::at(desk.paths.clone()).unwrap();
+    let task = ulid::Ulid::generate();
+    let step = ulid::Ulid::generate();
+    session
+        .commit(Op::TaskAdd {
+            id: task,
+            d: tisty_core::event::TaskAdd::new("Rina's booster", "a0"),
+        })
+        .unwrap();
+    session
+        .commit(Op::StepAdd {
+            id: task,
+            d: tisty_core::event::StepAdd {
+                step,
+                text: "Book the vet".into(),
+                order: "a".into(),
+            },
+        })
+        .unwrap();
+    let file = tisty_core::step_pages::step_file_at(task, 1, step, 1);
+    tisty_core::docs::write(&desk.paths.docs(), &file, "# Book the vet\n").unwrap();
+
+    session.take_in(&file).unwrap();
+
+    let page = tisty_core::step_pages::step_owned(&file).unwrap();
+    let kept = &session.state.docs[&page.id];
+    assert_eq!(kept.file, file);
+    assert_eq!(kept.step_of, Some(step));
+    assert_eq!(kept.page_of, Some(page.under));
+    assert_eq!(session.state.of_a_task(kept), Some(task));
+    assert_eq!(session.state.papers().count(), 0);
+}
+
+#[test]
+fn a_second_turn_step_page_found_on_disk_is_taken_in_under_the_first_turn_s_words_without_a_twin() {
+    let desk = desk();
+    let mut session = Session::at(desk.paths.clone()).unwrap();
+    let first = ulid::Ulid::generate();
+    let second = ulid::Ulid::generate();
+    let step = ulid::Ulid::generate();
+    session
+        .commit(Op::TaskAdd {
+            id: first,
+            d: tisty_core::event::TaskAdd::new("Water the plants", "a0"),
+        })
+        .unwrap();
+    session
+        .commit(Op::TaskDone {
+            id: first,
+            filled: false,
+        })
+        .unwrap();
+    let mut next = tisty_core::event::TaskAdd::new("Water the plants", "a1");
+    next.after = Some(first);
+    session
+        .commit(Op::TaskAdd {
+            id: second,
+            d: next,
+        })
+        .unwrap();
+    session
+        .commit(Op::StepAdd {
+            id: second,
+            d: tisty_core::event::StepAdd {
+                step,
+                text: "Water".into(),
+                order: "a".into(),
+            },
+        })
+        .unwrap();
+    let file = tisty_core::step_pages::step_file_at(first, 1, step, 1);
+    tisty_core::docs::write(
+        &desk.paths.docs(),
+        &file,
+        "# Water
+",
+    )
+    .unwrap();
+
+    session.take_in(&file).unwrap();
+
+    let page = tisty_core::step_pages::step_owned(&file).unwrap();
+    assert_eq!(page.step(&session.state), Some(step));
+    let kept = &session.state.docs[&page.id];
+    assert_eq!(kept.file, file);
+    assert_eq!(kept.step_of, Some(step));
+    assert_eq!(kept.page_of, Some(page.under));
+    assert_eq!(session.state.of_a_task(kept), Some(first));
+    assert_eq!(
+        session
+            .state
+            .docs
+            .values()
+            .filter(|one| one.step_of == Some(step))
+            .count(),
+        1
+    );
+    assert_eq!(session.state.papers().count(), 0);
+}

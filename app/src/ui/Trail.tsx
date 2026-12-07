@@ -99,6 +99,7 @@ function glyph(page: Page): string {
     case "wrote":
     case "rewrote":
     case "sectionwritten":
+    case "stepwritten":
       return "✎";
     case "sectionadded":
     case "sectionrenamed":
@@ -115,7 +116,10 @@ function glyph(page: Page): string {
       return "▫";
     case "ticked":
       return "✓";
+    case "said":
+      return "◆";
     case "unticked":
+    case "unsaid":
       return "▫";
     case "closed":
       return "▣";
@@ -166,6 +170,10 @@ function phrase(page: Page, named: (id?: string | null) => string | undefined): 
       return fill("trailTicked", page.text);
     case "unticked":
       return fill("trailUnticked", page.text);
+    case "said":
+      return fill("trailSaid", page.text);
+    case "unsaid":
+      return fill("trailUnsaid", page.text);
     case "reworded":
       return fill("trailReworded", page.to);
     case "unplanned":
@@ -178,6 +186,8 @@ function phrase(page: Page, named: (id?: string | null) => string | undefined): 
       return fill("trailSectionRemoved", page.section);
     case "sectionwritten":
       return fill("trailSectionWritten", page.section);
+    case "stepwritten":
+      return fill("trailStepWritten", page.text);
     case "joined":
       return fill("trailJoined", page.title);
     case "loosened":

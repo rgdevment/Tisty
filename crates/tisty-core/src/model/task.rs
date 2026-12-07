@@ -152,11 +152,11 @@ pub struct Dropped {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum StepStage {
-    Pending,
-    Working,
+    Todo,
+    Doing,
     Done,
     Said,
-    Dropped,
+    Discarded,
 }
 
 pub type RecordId = Ulid;
@@ -177,7 +177,7 @@ pub enum RecordStage {
     Fixed,
     Merged,
     Solved,
-    Dropped,
+    Discarded,
 }
 
 impl RecordKind {
@@ -186,7 +186,7 @@ impl RecordKind {
             Self::Pr => !matches!(stage, RecordStage::Solved),
             Self::Issue | Self::Pending => matches!(
                 stage,
-                RecordStage::Open | RecordStage::Solved | RecordStage::Dropped
+                RecordStage::Open | RecordStage::Solved | RecordStage::Discarded
             ),
         }
     }
@@ -194,7 +194,7 @@ impl RecordKind {
 
 impl RecordStage {
     pub fn open(self) -> bool {
-        !matches!(self, Self::Merged | Self::Solved | Self::Dropped)
+        !matches!(self, Self::Merged | Self::Solved | Self::Discarded)
     }
 }
 
@@ -366,7 +366,7 @@ pub struct Volume {
     #[serde(default, skip_serializing_if = "is_zero")]
     pub steps_said: usize,
     #[serde(default, skip_serializing_if = "is_zero")]
-    pub steps_dropped: usize,
+    pub steps_discarded: usize,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub journal: usize,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -385,7 +385,7 @@ pub struct StepCount {
     pub done: usize,
     pub said: usize,
     pub all: usize,
-    pub dropped: usize,
+    pub discarded: usize,
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -469,7 +469,7 @@ impl Task {
             done: self.volume.steps_done,
             said: self.volume.steps_said,
             all: self.volume.steps,
-            dropped: self.volume.steps_dropped,
+            discarded: self.volume.steps_discarded,
         }
     }
 
@@ -519,7 +519,7 @@ impl Task {
                 true => self.steps.iter().filter(|s| s.said && !s.done).count(),
                 false => 0,
             },
-            steps_dropped: dropped,
+            steps_discarded: dropped,
             journal: self
                 .log
                 .iter()
@@ -553,7 +553,7 @@ impl Task {
             return StepStage::Done;
         }
         if step.dropped.is_some() {
-            return StepStage::Dropped;
+            return StepStage::Discarded;
         }
         if step.said && self.is_open() {
             return StepStage::Said;
@@ -561,9 +561,17 @@ impl Task {
         let noted = self.journal().any(|entry| entry.step == Some(step.id));
         let recorded = self.records.iter().any(|one| one.step == Some(step.id));
         match step.paged || noted || recorded {
-            true => StepStage::Working,
-            false => StepStage::Pending,
+            true => StepStage::Doing,
+            false => StepStage::Todo,
         }
+    }
+
+    /// A step with a page, records, notes or a drop holds more than its line: taking the line off must not remove it.
+    pub fn step_kept(&self, step: StepId) -> bool {
+        self.step(step)
+            .is_some_and(|one| one.paged || one.dropped.is_some())
+            || self.journal().any(|entry| entry.step == Some(step))
+            || self.records.iter().any(|one| one.step == Some(step))
     }
 
     pub fn record(&self, id: RecordId) -> Option<&Record> {
@@ -643,7 +651,7 @@ fn substance(body: &str) -> usize {
 impl Volume {
     pub fn weight(&self) -> usize {
         // A step set aside was still written, so dropping one never makes a story a trace.
-        let plan = match self.steps + self.steps_dropped {
+        let plan = match self.steps + self.steps_discarded {
             0..=2 => 0,
             3..=7 => 1,
             _ => 2,

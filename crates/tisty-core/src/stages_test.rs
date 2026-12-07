@@ -546,3 +546,18 @@ fn a_comment_left_on_a_step_line_is_not_part_of_its_words() {
     let said: Vec<String> = stages(body).into_iter().map(|one| one.text).collect();
     assert_eq!(said, ["Comprar pan", "Pagar con efectivo"]);
 }
+
+#[test]
+fn a_stage_taken_out_leaves_its_step_when_the_step_holds_a_page_a_note_or_a_record() {
+    let mut task = task(&[("one", false, "a"), ("two", false, "b")]);
+    task.steps[1].paged = true;
+    let ops = reconciled(
+        &task,
+        Some("- [ ] one\n- [ ] two\n"),
+        "- [ ] one\n\nThe rest is prose now.\n",
+    );
+    assert!(
+        !ops.iter().any(|one| matches!(one, Op::StepRemove { .. })),
+        "{ops:?}"
+    );
+}

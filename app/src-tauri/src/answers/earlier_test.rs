@@ -481,3 +481,33 @@ fn going_back_to_a_version_with_a_line_does_not_bring_back_a_task_it_no_longer_g
     assert!(body.contains("uno"), "the words did not go back: {body}");
     assert_eq!(kept_with(&session, &doc), None);
 }
+
+#[test]
+fn a_step_s_page_goes_back_as_it_was_written_and_takes_none_of_the_task_s_ticks() {
+    let (_tmp, mut session) = session();
+    let (task, _) = task_with_page(&mut session, &["cajas"], PAGE);
+    let step = session.state.tasks[&task].steps[0].id;
+    session
+        .commit(Op::StepDone {
+            id: task,
+            d: StepRef { step },
+        })
+        .unwrap();
+    let mut store = Store::open(session.paths.store(), session.config.device_id.clone()).unwrap();
+    let wrote =
+        tisty_core::step_pages::written_on_step(&session.paths, &mut store, task, step, |was| {
+            Some(format!("{was}primera idea\n\n- [ ] cajas\n"))
+        })
+        .unwrap();
+    assert!(wrote);
+    session.reload().unwrap();
+    let file = session.state.step_page(task, step).unwrap().file.clone();
+    let first = body_of(&session, &file);
+    assistant_typed(&mut session, &file, "# Cajas\n\notra idea\n");
+
+    went_back_to(&mut session, &file, &print(&first)).unwrap();
+
+    assert_eq!(body_of(&session, &file), first);
+    assert!(first.contains("- [ ] cajas"));
+    assert_eq!(steps_of(&session, task), vec![("cajas".to_string(), true)]);
+}

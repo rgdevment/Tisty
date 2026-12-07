@@ -1,9 +1,8 @@
-mod origin;
-
 use std::path::{Path, PathBuf};
 
 use jiff::{SignedDuration, Timestamp};
 use tisty_core::Paths;
+use tisty_core::local_git::origin;
 use tisty_core::relay::record::{self, Consent, Git, Local, Pace, Row, Upstream};
 
 use super::places;

@@ -8,6 +8,7 @@ use tisty_core::standing::Standing;
 use super::asked::{strings, text};
 use super::dropped::{self, decided_not_to_do};
 use super::jsonrpc::{mirrored, told};
+use super::layered_reading::{self, Reading, Wanted};
 use super::lists;
 use super::mistaken::not_a_task_id;
 use super::pressing::{name_pressing, pressed, pressing, tallied};
@@ -20,7 +21,7 @@ use super::task_state::Stated;
 use super::unpathing::unpathed_body;
 use super::{Refused, hitch, named, opened, trail, when};
 
-const TASK_ONLY: [&str; 2] = ["fields", "notes"];
+const TASK_ONLY: [&str; 4] = ["fields", "notes", "ref", "full"];
 const WAITING: &str = "waiting on the person";
 const SAID_WAITING: &str = "said done, waiting on the person";
 const DOC_ONLY: [&str; 9] = [
@@ -104,6 +105,44 @@ fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused
             Value::Object(kept)
         }
     };
+    let full = args.get("full").and_then(Value::as_bool).unwrap_or(false);
+    let reference = text(args, "ref");
+    if task.layered {
+        let asked_for = match (&reference, full) {
+            (Some(_), true) => {
+                return Err(Refused::Tool(
+                    "`ref` reads one step or record and `full` all of the task: send one of them."
+                        .into(),
+                ));
+            }
+            (Some(said), false) => Wanted::Ref(said),
+            (None, true) => Wanted::Full,
+            (None, false) => Wanted::Index,
+        };
+        let reading = Reading {
+            paths,
+            state: &state,
+            store: &store,
+            task,
+            brief: whole,
+            asked: &asked,
+        };
+        let (plainly, whole) = layered_reading::read(&reading, args, asked_for)?;
+        return answered(&state, task, args, plainly, whole);
+    }
+    if reference.is_some() {
+        return Err(Refused::Tool(format!(
+            "`ref` opens one step or record of a task kept in layers; {} reads whole without it.",
+            named_task(&state, task)
+        )));
+    }
+    if full {
+        return Err(Refused::Tool(format!(
+            "`full` brings every page of a task kept in layers; {} reads whole without it, \
+             and `view: \"trail\"` brings its trail.",
+            named_task(&state, task)
+        )));
+    }
     let owner = tisty_core::task_docs::owner(&state, task.id);
     let (page, page_print) = wants("document")
         .then(|| {
@@ -262,6 +301,16 @@ fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused
     if wants("journal") {
         plainly.push_str(&notes.told(UNPATHED));
     }
+    answered(&state, task, args, plainly, whole)
+}
+
+fn answered(
+    state: &State,
+    task: &Task,
+    args: &Value,
+    plainly: String,
+    mut whole: Value,
+) -> Result<Value, Refused> {
     super::each::said_once(&mut whole, &["journal", "parts"]);
     let print = answer_print(&plainly, &whole);
     if let Some(since) = text(args, "print").and_then(|held| held_since(&held, &print)) {
@@ -269,7 +318,7 @@ fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused
             format!(
                 "Nothing on {} changed since you read it{since}: what you hold still stands. \
                  Without `print`, `workspace_read` brings it whole again.",
-                named_task(&state, task)
+                named_task(state, task)
             ),
             json!({ "id": task.id.to_string(), "status": task.status, "unchanged": true, "print": text(args, "print") }),
         ));
@@ -583,7 +632,7 @@ pub(super) const NEWEST_SHOWN: usize = 8;
 
 const TAGS_AT_A_GLANCE: usize = 40;
 const AT_A_GLANCE: usize = 30;
-const READ_FIELDS: [&str; 27] = [
+const READ_FIELDS: [&str; 31] = [
     "id",
     "title",
     "status",
@@ -611,6 +660,10 @@ const READ_FIELDS: [&str; 27] = [
     "journal",
     "kept",
     "print",
+    "up_next",
+    "important",
+    "prs",
+    "issues",
 ];
 
 /// The tombstone knows: what the person erased is said to be erased, not merely missing.

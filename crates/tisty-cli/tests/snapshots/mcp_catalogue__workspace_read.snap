@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Read one `task` or `doc` (not both). Docs >12,000 chars (task pages >4,000) return an outline first; pass `section`, `from`/`to`, or `chars` for slices. Use `view` for cards/outlines, link graphs, highlights, tables, version history, or Markdown export.",
+  "description": "Read one `task` or `doc` (not both). A task comes as its index: `ref` opens one step or record, `full` all of it. Docs >12,000 chars return an outline first; pass `section`, `from`/`to`, or `chars` for slices. `view` gives cards/outlines, link graphs, highlights, tables, versions, trail, or Markdown.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -55,7 +55,11 @@ expression: tool
             "document",
             "journal",
             "kept",
-            "print"
+            "print",
+            "up_next",
+            "important",
+            "prs",
+            "issues"
           ],
           "type": "string"
         },
@@ -64,6 +68,10 @@ expression: tool
       "from": {
         "description": "1-based start line for doc `content`",
         "type": "integer"
+      },
+      "full": {
+        "description": "For `task`: index, pages and trail in one windowed read",
+        "type": "boolean"
       },
       "limit": {
         "description": "For `view=\"links\"`: max neighbours (default 50, max 100)",
@@ -87,6 +95,10 @@ expression: tool
       },
       "print": {
         "description": "Version fingerprint; returns `unchanged: true` if unmodified",
+        "type": "string"
+      },
+      "ref": {
+        "description": "For `task`: step or record `ref` from its index; returns its page",
         "type": "string"
       },
       "section": {
@@ -125,6 +137,7 @@ expression: tool
           "marks",
           "table",
           "versions",
+          "trail",
           "markdown"
         ],
         "type": "string"

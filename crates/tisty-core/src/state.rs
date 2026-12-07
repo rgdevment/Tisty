@@ -147,9 +147,11 @@ impl State {
         named
     }
 
-    /// The documents a person keeps on their own: a task's words belong to the task.
+    /// The documents a person keeps on their own: a task's words and its steps' pages belong to the task.
     pub fn papers(&self) -> impl Iterator<Item = &Kept> {
-        self.docs.values().filter(|one| one.task_of.is_none())
+        self.docs
+            .values()
+            .filter(|one| self.of_a_task(one).is_none())
     }
 
     /// Whether a document belongs to what a scope asks for: the archive, the rest, or both.
@@ -1002,7 +1004,7 @@ impl State {
             .tasks
             .values()
             .find(|task| task.after == Some(id) && task.status == crate::model::Status::Open)
-            .filter(|born| untouched(born))
+            .filter(|born| untouched(self, born))
         {
             ops.extend(crate::task_docs::erased_with(self, born.id));
         }
@@ -1263,7 +1265,7 @@ impl State {
 
     pub fn docs_tagged(&self, tag: &Tag) -> impl Iterator<Item = &crate::model::Kept> {
         self.docs.values().filter(move |one| {
-            one.task_of.is_none() && !self.held_away(one) && one.tags.contains(tag)
+            self.of_a_task(one).is_none() && !self.held_away(one) && one.tags.contains(tag)
         })
     }
 }
@@ -1282,8 +1284,20 @@ fn loose(name: &str) -> String {
     name.to_lowercase().replace([' ', '_'], "-")
 }
 
-fn untouched(born: &Task) -> bool {
-    born.journal().next().is_none() && !born.steps.iter().any(|step| step.done)
+// A page taken in from disk carries no `paged` mark, so the documents are asked as well.
+fn untouched(state: &State, born: &Task) -> bool {
+    born.journal().next().is_none()
+        && born.stated_at.is_none()
+        && born.records.is_empty()
+        && born.marks.is_empty()
+        && !born
+            .steps
+            .iter()
+            .any(|step| step.done || step.said || step.paged || step.dropped.is_some())
+        && !state
+            .docs
+            .values()
+            .any(|kept| kept.step_of.is_some_and(|step| born.step(step).is_some()))
 }
 
 pub(crate) fn task_from(id: TaskId, d: &TaskAdd) -> Task {

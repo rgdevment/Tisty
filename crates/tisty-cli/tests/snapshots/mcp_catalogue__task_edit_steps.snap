@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Add, tick, untick, reword, or remove/hand off steps on an open task, or update its page `state` digest. On `person` tasks, `tick` records your word for user confirmation. On `remove`, `to_person: true` hands human-only steps to the companion subtask.",
+  "description": "Add, tick, untick, reword, discard, mark important, or remove/hand off steps on an open task, or update its page `state` digest. On `person` tasks, `tick` records your word for user confirmation. On `remove`, `to_person: true` hands human-only steps to the companion subtask.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -21,7 +21,11 @@ expression: tool
           "untick",
           "reword",
           "remove",
-          "set_state"
+          "set_state",
+          "discard",
+          "undiscard",
+          "important",
+          "unimportant"
         ],
         "type": "string"
       },
@@ -30,11 +34,11 @@ expression: tool
         "type": "string"
       },
       "step": {
-        "description": "Single step exact text (required for `reword`; fallback for single-step ops)",
+        "description": "Single step ref or exact text (required for `reword`; fallback for single-step ops)",
         "type": "string"
       },
       "steps": {
-        "description": "Exact step texts (<=100 chars each for `add`; all-or-nothing match for others)",
+        "description": "Step refs or exact texts (record refs too for `discard`, `important` and `unimportant`; <=100 chars each for `add`; all-or-nothing)",
         "items": {
           "type": "string"
         },
@@ -59,6 +63,10 @@ expression: tool
       "to_person": {
         "description": "Hand removed steps to task's person-owned companion subtask (`remove`)",
         "type": "boolean"
+      },
+      "why": {
+        "description": "For `discard` (required): why it will not be done",
+        "type": "string"
       }
     },
     "required": [

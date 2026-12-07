@@ -583,6 +583,8 @@ fn layered_ops() -> Vec<Op> {
                 record,
                 stage: crate::model::RecordStage::Merged,
                 why: Some("done".into()),
+                branch: None,
+                commit: None,
             },
         },
         Op::TaskMark {
@@ -687,6 +689,8 @@ fn composing_cleans_the_words_a_drop_a_record_and_a_restage_carry() {
         record: step,
         stage: crate::model::RecordStage::Failed,
         why: Some(apart.into()),
+        branch: None,
+        commit: None,
     };
     let Op::RecordStage { d, .. } = (Op::RecordStage {
         id: id(),
@@ -696,4 +700,58 @@ fn composing_cleans_the_words_a_drop_a_record_and_a_restage_carry() {
         panic!("not a restage");
     };
     assert_eq!(d.why.as_deref(), Some(together));
+}
+
+#[test]
+fn the_stages_are_said_with_their_new_names() {
+    use crate::model::{RecordStage, StepStage};
+    fn said<T: serde::Serialize>(one: T) -> String {
+        serde_json::to_string(&one).unwrap()
+    }
+    assert_eq!(said(StepStage::Todo), "\"todo\"");
+    assert_eq!(said(StepStage::Doing), "\"doing\"");
+    assert_eq!(said(StepStage::Done), "\"done\"");
+    assert_eq!(said(StepStage::Said), "\"said\"");
+    assert_eq!(said(StepStage::Discarded), "\"discarded\"");
+    assert_eq!(said(RecordStage::Discarded), "\"discarded\"");
+    assert!(serde_json::from_str::<RecordStage>("\"dropped\"").is_err());
+    assert_eq!(
+        serde_json::from_str::<RecordStage>("\"discarded\"").unwrap(),
+        RecordStage::Discarded
+    );
+}
+
+#[test]
+fn a_restage_round_trips_with_its_branch_and_commit_and_omits_them_when_absent() {
+    let record = Ulid::generate();
+    let bare = Op::RecordStage {
+        id: id(),
+        d: crate::event::Restage {
+            record,
+            stage: crate::model::RecordStage::Merged,
+            why: None,
+            branch: None,
+            commit: None,
+        },
+    };
+    let json = serde_json::to_string(&bare).unwrap();
+    assert!(
+        !json.contains("branch") && !json.contains("commit"),
+        "{json}"
+    );
+    assert_eq!(bare, serde_json::from_str::<Op>(&json).unwrap());
+
+    let full = Op::RecordStage {
+        id: id(),
+        d: crate::event::Restage {
+            record,
+            stage: crate::model::RecordStage::Merged,
+            why: None,
+            branch: Some("fix/it".into()),
+            commit: Some("abc123".into()),
+        },
+    };
+    let json = serde_json::to_string(&full).unwrap();
+    assert!(json.contains("\"branch\":\"fix/it\"") && json.contains("\"commit\":\"abc123\""));
+    assert_eq!(full, serde_json::from_str::<Op>(&json).unwrap());
 }

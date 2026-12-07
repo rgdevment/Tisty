@@ -46,7 +46,7 @@ pub(super) fn sum_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         return Err(Refused::Tool(no_document_called(&state, &which)));
     };
     super::agents_kept::left_out(&state, kept)?;
-    if kept.task_of.is_some() {
+    if state.of_a_task(kept).is_some() {
         return Err(Refused::Tool(format!(
             "{} is a task's page. What a task stands at goes in `task_edit_steps` (`action: \
              \"tick\"` or `\"set_state\"`) with `state`, where the person reads it, not in a note \

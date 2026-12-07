@@ -145,6 +145,10 @@ impl Places {
 
     /// Hanging `page` under `book` moves the page and fills the book, so both have their say.
     pub fn may_hang(&self, state: &State, page: &Kept, book: &Kept) -> Result<(), Ruled> {
+        // A task's words and its steps' pages are the task's: none is hung by hand, nor hangs anything.
+        if state.of_a_task(page).is_some() || state.of_a_task(book).is_some() {
+            return Err(Ruled("taskKeepsItsPages"));
+        }
         self.of_doc(state, page).moves()?;
         self.of_doc(state, book).takes_pages()
     }

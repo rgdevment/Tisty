@@ -8,6 +8,7 @@ Eso no cabe en una sola hoja. Tampoco en una carpeta de papeles sueltos que nada
 Una **página** es un documento como cualquier otro, con una sola diferencia: dice de qué documento es.
 Es el mismo archivo `.md` en el disco y tiene la misma salida.
 Hay un nivel y no más: una página no tiene páginas.
+Bajo la página de una tarea no se puede colgar nada, y la página de una tarea no se puede colgar bajo un documento.
 
 ### Agregar una página
 

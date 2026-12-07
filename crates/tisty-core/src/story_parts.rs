@@ -104,6 +104,10 @@ fn parted(events: &[Event], id: TaskId) -> Vec<(Key, Page)> {
                 at: event.timestamp,
                 by: event.device.clone(),
                 undoing: event.undo,
+                via: event.via.clone(),
+                step: None,
+                stage: None,
+                record: None,
                 chapter,
             };
             out.push((key, page));

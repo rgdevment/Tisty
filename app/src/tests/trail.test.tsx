@@ -105,6 +105,9 @@ describe("the trail", () => {
       { at: "2026-08-08T09:00:00Z", by: "d", chapter: "planned", text: "sign it" },
       { at: "2026-08-09T09:00:00Z", by: "d", chapter: "ticked", text: "sign it" },
       { at: "2026-08-10T09:00:00Z", by: "d", chapter: "unticked", text: "sign it" },
+      { at: "2026-08-10T10:00:00Z", by: "d", chapter: "said", text: "sign it" },
+      { at: "2026-08-10T11:00:00Z", by: "d", chapter: "unsaid", text: "sign it" },
+      { at: "2026-08-10T12:00:00Z", by: "d", chapter: "stepwritten", text: "sign it" },
       {
         at: "2026-08-11T09:00:00Z",
         by: "d",
@@ -120,7 +123,7 @@ describe("the trail", () => {
       .getAllByRole("listitem")
       .map((one) => one.textContent?.replace(/^\s*\S+\s+\d+:\d+\s*/, "").trim() ?? "");
 
-    expect(said).toHaveLength(20);
+    expect(said).toHaveLength(23);
     for (const one of said) {
       expect(one.length, `a chapter rendered with no words: ${said.join(" | ")}`).toBeGreaterThan(
         1,

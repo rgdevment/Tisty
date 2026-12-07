@@ -308,7 +308,7 @@ fn moving(state: &State, owners: &BTreeMap<String, TaskId>, event: &Event) -> Op
     }
     let id = id.parse::<Ulid>().ok()?;
     let kept = state.docs.get(&id)?;
-    kept.task_of.is_none().then_some(Moving::Paper(id))
+    state.of_a_task(kept).is_none().then_some(Moving::Paper(id))
 }
 
 pub(super) struct Asked<'a> {

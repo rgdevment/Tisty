@@ -137,6 +137,30 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         return Err(why);
     }
     let chosen = open_steps(task, &wanted, "taken off")?;
+    let handed = to_person || text(args, "to").is_some();
+    // Handed on, a step's notes and records stay on this task; its page or its why could not.
+    let held_back = move |task: &Task, step: StepId| match handed {
+        true => task
+            .step(step)
+            .is_some_and(|one| one.paged || one.dropped.is_some()),
+        false => task.step_kept(step),
+    };
+    if let Some((_, words)) = chosen.iter().find(|(step, _)| held_back(task, *step)) {
+        return Err(Refused::Tool(match handed {
+            true => format!(
+                "{words:?} has its own page or a reason it was set aside, and handing it on would \
+                 leave them behind; nothing was taken off."
+            ),
+            false => format!(
+                "{words:?} has its own page, records, notes or a reason it was set aside, and \
+                 taking it off would lose them; nothing was taken off."
+            ),
+        }));
+    }
+    let staying = chosen
+        .iter()
+        .filter(|(step, _)| task.step_kept(*step))
+        .count();
     let ids: Vec<StepId> = chosen.iter().map(|(step, _)| *step).collect();
     let words: Vec<String> = chosen.iter().map(|(_, words)| words.clone()).collect();
     let handing = match (text(args, "to"), to_person) {
@@ -196,8 +220,9 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                     gone(anchor) || super::companion::held(&held, anchor).is_some()
                 })
                 || held.tasks.get(&id).is_some_and(|now| {
-                    !ids.iter()
-                        .all(|one| now.step(*one).is_some_and(|step| !step.done))
+                    !ids.iter().all(|one| {
+                        now.step(*one).is_some_and(|step| !step.done) && !held_back(now, *one)
+                    })
                 })
         })
         .map_err(hitch)?;
@@ -220,24 +245,35 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         .iter()
         .filter(|step| !step.done && step.dropped.is_none() && !ids.contains(&step.id))
         .count();
+    let stays = match staying {
+        0 => String::new(),
+        1 if ids.len() == 1 => format!(
+            " Its notes and records stay on {:?}, no longer on a step.",
+            task.title
+        ),
+        n => format!(
+            " The notes and records of {n} of them stay on {:?}, no longer on a step.",
+            task.title
+        ),
+    };
     let said = match (&there, to_person, fresh_under) {
         (Some((_, other)), true, Some(_)) => format!(
             "Handed {} step(s) from {:?} to the person, in a new task of theirs, {other:?}, \
              made its part: it never holds yours open. {left} left on {:?}; call `task_resolve` \
-             (`outcome: \"done\"`) when they are done.{page}",
+             (`outcome: \"done\"`) when they are done.{stays}{page}",
             ids.len(),
             task.title,
             task.title
         ),
         (Some((_, other)), true, None) => format!(
             "Handed {} step(s) from {:?} to the person, at the end of {other:?}, their task. \
-             {left} left on {:?}; call `task_resolve` (`outcome: \"done\"`) when they are done.{page}",
+             {left} left on {:?}; call `task_resolve` (`outcome: \"done\"`) when they are done.{stays}{page}",
             ids.len(),
             task.title,
             task.title
         ),
         (Some((_, other)), false, _) => format!(
-            "Moved {} step(s) from {:?} to the end of {other:?}'s steps. {left} left on {:?}.{page}",
+            "Moved {} step(s) from {:?} to the end of {other:?}'s steps. {left} left on {:?}.{stays}{page}",
             ids.len(),
             task.title,
             task.title

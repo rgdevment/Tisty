@@ -194,9 +194,10 @@ export type Chapter =
   | { chapter: "described"; emptied: boolean }
   | { chapter: "wrote"; body: string }
   | { chapter: "rewrote"; body: string }
-  | { chapter: "planned"; text: string }
-  | { chapter: "ticked"; text: string }
-  | { chapter: "unticked"; text: string }
+  | {
+      chapter: "planned" | "ticked" | "unticked" | "said" | "unsaid" | "stepwritten";
+      text: string;
+    }
   | { chapter: "reworded"; from: string; to: string }
   | { chapter: "unplanned"; text: string }
   | { chapter: "sectionadded"; section: string }

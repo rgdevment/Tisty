@@ -173,6 +173,7 @@ const KNOWN = [
   "otherPerson",
   "importedFromTisty",
   "pageOfAnother",
+  "taskKeepsItsPages",
   "ideasHoldNoPages",
   "ideasHoldOnlyIdeas",
   "ideasStayPut",

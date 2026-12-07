@@ -394,8 +394,8 @@ impl<'a> Stated<'a> {
                 if count.said > 0 {
                     kept.insert("said_done".into(), json!(count.said));
                 }
-                if count.dropped > 0 {
-                    kept.insert("dropped".into(), json!(count.dropped));
+                if count.discarded > 0 {
+                    kept.insert("discarded".into(), json!(count.discarded));
                 }
             }
         }
@@ -448,11 +448,11 @@ impl<'a> Stated<'a> {
                     done,
                     said,
                     all,
-                    dropped,
+                    discarded,
                 } => format!(
                     "\n\nNo state is written yet. Built from it: {done} of {all} steps done{}{}.",
                     super::brain::project::word_waiting(said),
-                    super::brain::project::set_aside(dropped)
+                    super::brain::project::set_aside(discarded)
                 ),
             },
         };

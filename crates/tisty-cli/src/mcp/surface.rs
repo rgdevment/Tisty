@@ -27,6 +27,7 @@ use super::papers::writing::{append_doc, restore_doc, write_doc};
 use super::saying::{say_done, say_not_doing};
 use super::spoken::spoken;
 use super::task_state;
+use super::task_trail;
 use super::{Refused, opened};
 
 pub(super) fn dispatch(
@@ -179,10 +180,11 @@ fn workspace_search(paths: &Paths, args: &Value) -> Result<Value, Refused> {
 fn workspace_read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let view = match text(args, "view") {
         Some(said) => match said.as_str() {
-            "content" | "card" | "links" | "marks" | "table" | "versions" | "markdown" => said,
+            "content" | "card" | "links" | "marks" | "table" | "versions" | "markdown"
+            | "trail" => said,
             other => {
                 return Err(Refused::Tool(format!(
-                    "`view` must be content, card, links, marks, table, versions, or markdown — not {other:?}."
+                    "`view` must be content, card, links, marks, table, versions, trail, or markdown — not {other:?}."
                 )));
             }
         },
@@ -203,6 +205,7 @@ fn workspace_read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     }
     let clean = Value::Object(map_without(args, &["view"]));
     match view.as_str() {
+        "trail" => task_trail::read(paths, &clean),
         "card" => {
             if args.get("links").is_some() {
                 return Err(Refused::Tool(
@@ -459,8 +462,26 @@ fn task_edit_steps(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let action = require_enum(
         args,
         "action",
-        &["add", "tick", "untick", "reword", "remove", "set_state"],
+        &[
+            "add",
+            "tick",
+            "untick",
+            "reword",
+            "remove",
+            "set_state",
+            "discard",
+            "undiscard",
+            "important",
+            "unimportant",
+        ],
     )?;
+    not_yet(args, &["why"])?;
+    if matches!(
+        action,
+        "discard" | "undiscard" | "important" | "unimportant"
+    ) {
+        return Err(not_available(action));
+    }
     let mut clean = map_without(args, &["action"]);
     match action {
         "add" => {
@@ -503,6 +524,7 @@ fn task_edit_steps(paths: &Paths, args: &Value) -> Result<Value, Refused> {
 
 fn task_note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let action = require_enum(args, "action", &["add", "reword"])?;
+    not_yet(args, &["step", "record"])?;
     let clean = Value::Object(map_without(args, &["action"]));
     match action {
         "add" => spoken(paths, "task_note", &clean, "body", |a| note(paths, a)),
@@ -510,6 +532,17 @@ fn task_note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             reword_note(paths, a)
         }),
         _ => unreachable!(),
+    }
+}
+
+fn not_available(name: &str) -> Refused {
+    Refused::Tool(format!("`{name}` is not available yet."))
+}
+
+fn not_yet(args: &Value, names: &[&str]) -> Result<(), Refused> {
+    match names.iter().find(|name| args.get(**name).is_some()) {
+        Some(name) => Err(not_available(name)),
+        None => Ok(()),
     }
 }
 

@@ -20,8 +20,11 @@ mod gists;
 mod guide;
 mod handing;
 mod helping;
+mod hitching;
 mod ideas;
 mod jsonrpc;
+mod layer_refs;
+mod layered_reading;
 mod lists;
 mod looking;
 mod masking;
@@ -50,6 +53,7 @@ mod surface;
 mod task_notes;
 mod task_reading;
 mod task_state;
+mod task_trail;
 mod tool_list;
 mod unpathing;
 mod wholes;
@@ -61,6 +65,7 @@ use asked::{Takes, only_what_it_takes, short_and_plain, text, what_it_takes, wit
 
 use catalogue::{instructions, tools};
 use gists::{A_GIST_IN_A_LINE, gist_of, gist_told};
+use hitching::hitch;
 use looking::{NEWEST_SHOWN, gone, how_it_ended};
 
 pub(crate) use catalogue::{is_tool, writes};
@@ -515,72 +520,6 @@ fn retold(state: &State, store: &mut Store, doc: &str, body: &str) -> Result<(),
     store.append_batch(told).map(|_| ()).map_err(hitch)
 }
 
-fn hitch(e: tisty_core::Error) -> Refused {
-    use tisty_core::Error as E;
-    let said = match e {
-        E::AlreadyRunning => Some((false, "the door found the store busy")),
-        E::Io(_)
-        | E::Json(_)
-        | E::MalformedEvent { .. }
-        | E::TruncatedSegment { .. }
-        | E::MissingSegment { .. }
-        | E::UnsupportedVersion { .. }
-        | E::BehindAPeer { .. }
-        | E::NotKeptBefore { .. }
-        | E::StoreNotMoved(_)
-        | E::ConfigParse(_)
-        | E::ConfigWrite(_)
-        | E::NoHomeDirectory => Some((true, "the door could not read or write the store")),
-        _ => None,
-    };
-    if let Some((broke, said)) = said {
-        match broke {
-            true => witness::warn(witness::channel::DOOR, said, &e.told()),
-            false => witness::note(witness::channel::DOOR, said, &e.told()),
-        }
-        TOLD.set(true);
-    }
-    Refused::Unable(match e {
-        tisty_core::Error::AlreadyRunning => {
-            "Tisty is being written to right now. Try the same call again.".into()
-        }
-        tisty_core::Error::UnsupportedVersion { version, .. }
-            if version == tisty_core::moving::FENCE_VERSION =>
-        {
-            "Tisty moved the person's data to a new place while this server was running, and \
-             what is left here is the copy from before. Nothing was read or written: restart \
-             this server so it finds the new place, and stop."
-                .into()
-        }
-        tisty_core::Error::UnsupportedVersion { device, .. } => {
-            let store = match tisty_core::paths::from_the_store() {
-                true => {
-                    " This Tisty came from the Microsoft Store: if another Tisty installed some \
-                     other way runs on this computer, that one wrote it, and the person can \
-                     update this one from the Store or keep using the other."
-                }
-                false => "",
-            };
-            format!(
-                "a newer Tisty updated the person's data, and this one cannot read it: the \
-                 machine {device} wrote it.{store} Nothing was read or written: tell the person \
-                 to update Tisty on this machine, and stop."
-            )
-        }
-        tisty_core::Error::BehindAPeer { device, .. } => format!(
-            "the machine {device} writes with a newer Tisty, so this one writes nothing until it \
-             is updated. Nothing was written: tell the person to update Tisty on this machine, \
-             and stop."
-        ),
-        tisty_core::Error::NotKeptBefore { why } => format!(
-            "Tisty keeps a copy of the person's tasks and documents before its first write in \
-             the new format, and it could not ({why}), so nothing was written. Tell the person, \
-             and stop."
-        ),
-        other => format!("Tisty could not be read or written: {other}"),
-    })
-}
-
 fn moved(task: &Task) -> Refused {
     Refused::Tool(format!(
         "{:?} moved while you were writing — the person, or another agent. `workspace_read` it \
@@ -631,11 +570,45 @@ fn unticked(task: &Task, own: bool) -> Option<Refused> {
     Some(Refused::Tool(format!(
         "{:?} still has {} step(s) unticked: {}. Tick the ones you did with `task_edit_steps`. \
          {next} One that no longer applies: say so with `task_note` and leave the task open — the \
-         person decides.",
+         person decides.{}",
         task.title,
         left.len(),
-        named.join(", ")
+        named.join(", "),
+        records_open(task)
     )))
+}
+
+/// A record handed on with no step left has no step open to say it: the task names it instead.
+pub(crate) fn records_open(task: &Task) -> String {
+    let open: Vec<String> = task
+        .records
+        .iter()
+        .filter(|one| one.stage.open())
+        .map(|one| {
+            let kind = match one.kind {
+                tisty_core::model::RecordKind::Pr => "pull request",
+                tisty_core::model::RecordKind::Issue => "issue",
+                tisty_core::model::RecordKind::Pending => "pending item",
+            };
+            let stage = serde_json::to_value(one.stage)
+                .ok()
+                .and_then(|said| said.as_str().map(str::to_string))
+                .unwrap_or_default();
+            format!(
+                "{kind} {:?} ({stage})",
+                one.title.chars().take(80).collect::<String>()
+            )
+        })
+        .collect();
+    let all = open.len();
+    if all == 0 {
+        return String::new();
+    }
+    let mut named: Vec<String> = open.into_iter().take(UNTICKED_NAMED).collect();
+    if all > UNTICKED_NAMED {
+        named.push(format!("and {} more", all - UNTICKED_NAMED));
+    }
+    format!(" Still open on it: {}.", named.join(", "))
 }
 
 fn said<'a>(one: &'a Value, key: &str) -> &'a str {

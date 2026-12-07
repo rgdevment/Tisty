@@ -91,7 +91,7 @@ fn a_task_card_counts_the_steps_ticked_apart_from_those_an_agent_said_done() {
     assert_eq!(
         task.step_count(),
         crate::model::StepCount {
-            dropped: 0,
+            discarded: 0,
             done: 1,
             said: 1,
             all: 3
