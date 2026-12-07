@@ -84,6 +84,8 @@ Para que un PR guardado en una tarea muestre sus commits, Tisty los lee del git 
 
 - Lee los commits de su rama: autor, fecha, mensaje y los archivos que cambian. Y el `origin` del repositorio, como lo reescribe tu configuración de git.
 - Nunca consulta GitHub, GitLab ni otro servicio, nunca le pide a git un fetch y no guarda nada de lo que lee.
+- Corre git por su ruta absoluta, el primero que está en una carpeta absoluta de tu PATH, así que un git dentro de un repositorio nunca corre en su lugar.
+- Nunca cambia tu configuración de git. Para un repositorio de otro usuario te muestra el comando que autoriza solo esa carpeta, y lo decides tú.
 - Con un git anterior a 2.44, un clon parcial que dejó fuera árboles todavía puede traerlos al listar esos archivos. Tisty le pide a git que no lo haga, y las versiones nuevas obedecen.
 - Cada equipo guarda su propio índice de qué carpeta tiene cada repositorio, `repos.json`, en su caché. Lleva la dirección normalizada del repositorio y las carpetas que elegiste para él.
 - Se escribe solo cuando eliges una carpeta, y solo si el `origin` de esa carpeta es ese repositorio.

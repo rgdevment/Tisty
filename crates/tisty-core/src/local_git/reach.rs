@@ -2,48 +2,59 @@ use std::ffi::OsStr;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 use std::time::Instant;
 
 use tisty_platform::{Current, Facts};
 
 use super::run::WAITED_AT_MOST;
 
-const PROGRAM: &str = "git";
+const NAME: &str = "git";
 const SHIM: &str = "/usr/bin/git";
 const SELECTOR: &str = "/usr/bin/xcode-select";
+// Windows splits on `;` and finds no absolute folder in it, so there it gives no git.
 const EXECVP_PATH: &str = "/usr/bin:/bin";
 
-static STARTABLE: AtomicBool = AtomicBool::new(false);
+static FOUND: OnceLock<PathBuf> = OnceLock::new();
 
+/// Git by its absolute path, so a relative PATH entry never lets a repo's own `git` run in its place.
 /// Never the macOS shim without developer tools: it opens Apple's installer instead of running git.
-pub fn startable() -> bool {
-    if STARTABLE.load(Ordering::Relaxed) {
-        return true;
+pub fn git() -> Option<PathBuf> {
+    if let Some(at) = FOUND.get() {
+        return Some(at.clone());
     }
-    let here = Current::NAME != "macOS"
-        || judged(std::env::var_os("PATH").as_deref(), Path::new(SHIM), || {
-            has_tools(selected().as_deref())
-        });
-    if here {
-        STARTABLE.store(true, Ordering::Relaxed);
-    }
-    here
+    let at = located(
+        std::env::var_os("PATH").as_deref(),
+        Path::new(SHIM),
+        Current::NAME == "macOS",
+        || has_tools(selected().as_deref()),
+    )?;
+    Some(FOUND.get_or_init(|| at).clone())
 }
 
-pub(crate) fn judged(path: Option<&OsStr>, shim: &Path, tools: impl FnOnce() -> bool) -> bool {
-    let path = path.unwrap_or(OsStr::new(EXECVP_PATH));
-    match first_on(path, PROGRAM) {
-        None => false,
-        Some(at) => !is_shim(&at, shim) || tools(),
-    }
+pub fn startable() -> bool {
+    git().is_some()
+}
+
+pub(crate) fn located(
+    path: Option<&OsStr>,
+    shim: &Path,
+    mac: bool,
+    tools: impl FnOnce() -> bool,
+) -> Option<PathBuf> {
+    let at = first_on(path.unwrap_or(OsStr::new(EXECVP_PATH)), &program())?;
+    (!mac || !is_shim(&at, shim) || tools()).then_some(at)
+}
+
+fn program() -> String {
+    format!("{NAME}{}", Current::EXE_SUFFIX)
 }
 
 pub fn missing() -> bool {
-    !startable() || absent(PROGRAM)
+    git().is_none_or(|at| absent(&at))
 }
 
-fn absent(program: &str) -> bool {
+fn absent(program: &Path) -> bool {
     let mut command = Command::new(program);
     command
         .arg("--version")
@@ -65,7 +76,7 @@ pub(crate) fn first_on(path: &OsStr, name: &str) -> Option<PathBuf> {
     std::env::split_paths(path)
         .filter(|dir| dir.is_absolute())
         .map(|dir| dir.join(name))
-        .find(|at| at.is_file())
+        .find(|at| tisty_platform::Processes::runnable(&Current, at))
 }
 
 pub(crate) fn is_shim(at: &Path, shim: &Path) -> bool {
@@ -97,13 +108,9 @@ fn selected() -> Option<String> {
 }
 
 pub(crate) fn has_tools(selected: Option<&str>) -> bool {
-    selected.filter(|dir| !dir.is_empty()).is_some_and(|dir| {
-        Path::new(dir)
-            .join("usr")
-            .join("bin")
-            .join(PROGRAM)
-            .is_file()
-    })
+    selected
+        .filter(|dir| !dir.is_empty())
+        .is_some_and(|dir| Path::new(dir).join("usr").join("bin").join(NAME).is_file())
 }
 
 #[cfg(test)]

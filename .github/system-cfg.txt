@@ -46,6 +46,8 @@
 2 crates/tisty-core/src/holes_test.rs
 1 crates/tisty-core/src/keepers_test.rs
 4 crates/tisty-core/src/lib_test.rs
+1 crates/tisty-core/src/local_git/barred_test.rs
+2 crates/tisty-core/src/local_git/reach_test.rs
 2 crates/tisty-core/src/moving_test.rs
 2 crates/tisty-core/src/store_atomic_tests.rs
 1 crates/tisty-core/tests/guarding.rs

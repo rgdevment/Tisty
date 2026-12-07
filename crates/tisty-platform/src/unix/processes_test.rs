@@ -1,6 +1,7 @@
+use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
 
-use crate::{Current, conformance};
+use crate::{Current, Processes, conformance};
 
 #[test]
 fn processes_keep_the_contract() {
@@ -8,4 +9,16 @@ fn processes_keep_the_contract() {
     long.args(["-c", "sleep 30 & sleep 30"]);
 
     conformance::processes(&Current, long);
+}
+
+#[test]
+fn only_a_file_with_an_execute_bit_is_runnable() {
+    let dir = tempfile::tempdir().unwrap();
+    let at = dir.path().join("tool");
+    std::fs::write(&at, "x").unwrap();
+    std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(!Current.runnable(&at));
+    std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(Current.runnable(&at));
+    assert!(!Current.runnable(dir.path()));
 }

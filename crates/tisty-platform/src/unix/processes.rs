@@ -1,4 +1,6 @@
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::CommandExt;
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 use crate::{Current, Interpreters, Processes};
@@ -22,6 +24,11 @@ impl Processes for Current {
             .stderr(Stdio::null())
             .status();
         let _ = child.kill();
+    }
+
+    fn runnable(&self, at: &Path) -> bool {
+        std::fs::metadata(at)
+            .is_ok_and(|one| one.is_file() && one.permissions().mode() & 0o111 != 0)
     }
 }
 

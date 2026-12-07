@@ -3,6 +3,11 @@ use super::*;
 fn runnable_file(dir: &Path, name: &str) -> PathBuf {
     let at = dir.join(name);
     std::fs::write(&at, "x").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
     at
 }
 
@@ -83,12 +88,12 @@ fn a_selected_folder_holding_git_means_tools() {
 
 #[test]
 fn a_program_that_does_not_exist_is_absent() {
-    assert!(absent("tisty-no-such-program-4f9c2b7e"));
+    assert!(absent(Path::new("tisty-no-such-program-4f9c2b7e")));
 }
 
 #[test]
 fn git_is_not_absent_where_the_tests_run() {
-    assert!(!absent("git"));
+    assert!(!absent(&git().unwrap()));
 }
 
 #[test]
@@ -100,26 +105,32 @@ fn git_is_not_missing_where_the_tests_run() {
 fn no_git_on_the_path_is_not_startable() {
     let dir = tempfile::tempdir().unwrap();
     let path = joined(&[dir.path()]);
-    assert!(!judged(Some(&path), Path::new(SHIM), || true));
+    assert!(!located(Some(&path), Path::new(SHIM), true, || true).is_some());
 }
 
 #[test]
 fn a_git_that_is_not_the_shim_is_startable_without_asking_for_tools() {
     let dir = tempfile::tempdir().unwrap();
-    runnable_file(dir.path(), "git");
+    runnable_file(dir.path(), &program());
     let path = joined(&[dir.path()]);
-    assert!(judged(Some(&path), Path::new(SHIM), || panic!(
-        "tools are only asked about for the shim"
-    )));
+    assert!(
+        located(Some(&path), Path::new(SHIM), true, || panic!(
+            "tools are only asked about for the shim"
+        ))
+        .is_some()
+    );
 }
 
 #[test]
 fn the_shim_is_startable_only_with_tools() {
     let dir = tempfile::tempdir().unwrap();
-    let shim = runnable_file(dir.path(), "git");
+    let shim = runnable_file(dir.path(), &program());
     let path = joined(&[dir.path()]);
-    assert!(judged(Some(&path), &shim, || true));
-    assert!(!judged(Some(&path), &shim, || false));
+    assert_eq!(
+        located(Some(&path), &shim, true, || true),
+        Some(shim.clone())
+    );
+    assert_eq!(located(Some(&path), &shim, true, || false), None);
 }
 
 #[test]
@@ -133,4 +144,36 @@ fn the_shim_reached_through_another_spelling_is_still_the_shim() {
 #[test]
 fn startable_settles_on_one_answer() {
     assert_eq!(startable(), startable());
+}
+
+#[test]
+fn off_macos_the_shim_is_never_asked_about() {
+    let dir = tempfile::tempdir().unwrap();
+    let shim = runnable_file(dir.path(), &program());
+    let path = joined(&[dir.path()]);
+    let got = located(Some(&path), &shim, false, || {
+        panic!("tools are only asked about on macOS")
+    });
+    assert_eq!(got, Some(shim));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_git_without_the_exec_bit_is_skipped() {
+    use std::os::unix::fs::PermissionsExt;
+    let first = tempfile::tempdir().unwrap();
+    let second = tempfile::tempdir().unwrap();
+    let plain = first.path().join(&program());
+    std::fs::write(&plain, "x").unwrap();
+    std::fs::set_permissions(&plain, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let wanted = runnable_file(second.path(), &program());
+    let path = joined(&[first.path(), second.path()]);
+    assert_eq!(first_on(&path, &program()), Some(wanted));
+    assert_eq!(first_on(&joined(&[first.path()]), &program()), None);
+}
+
+#[test]
+fn git_is_an_absolute_path_where_the_tests_run() {
+    let at = git().expect("git is installed where the tests run");
+    assert!(at.is_absolute(), "{at:?}");
 }

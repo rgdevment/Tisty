@@ -44,12 +44,15 @@ export type PrCommits =
   | { found: "read"; folder: string; line: CommitLine }
   | { found: "missing"; folder: string }
   | { found: "unread"; folder: string }
-  | { found: "noGit"; folder: string };
+  | { found: "noGit"; folder: string }
+  | { found: "denied"; folder: string }
+  | { found: "otherOwner"; folder: string; allow: string };
 
 export type RepoChosen =
   | { chosen: "kept"; folder: string }
   | { chosen: "other"; origin: string | null }
-  | { chosen: "noRepo" };
+  | { chosen: "noRepo" }
+  | { chosen: "denied" };
 
 /// Read now from this computer's git, never kept and never from the network.
 export const prCommits = (
@@ -60,3 +63,6 @@ export const prCommits = (
 
 export const repoChoose = (repo: string, folder: string): Promise<RepoChosen> =>
   invoke("repo_choose", { repo, folder });
+
+/// Only macOS keeps a folder from Tisty this way; it opens the page where the person allows it.
+export const openFilesSettings = (): Promise<void> => invoke("open_files_settings");
