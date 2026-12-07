@@ -25,31 +25,34 @@ fn kind_word(kind: RecordKind) -> &'static str {
     }
 }
 
-fn tail(id: Ulid, letters: usize) -> String {
-    let written = id.to_string().to_ascii_lowercase();
-    written[ID_LETTERS - letters..].to_string()
-}
-
 impl Refs {
     pub(super) fn of(task: &Task) -> Self {
-        let all: Vec<(Ulid, &'static str)> = task
+        let all: Vec<(Ulid, String, &'static str)> = task
             .steps
             .iter()
             .map(|one| (one.id, "s"))
             .chain(task.records.iter().map(|one| (one.id, kind_word(one.kind))))
+            .map(|(id, word)| (id, id.to_string().to_ascii_lowercase(), word))
             .collect();
-        let unique_at = |id: Ulid| {
+        let tail = |written: &str, letters: usize| written[ID_LETTERS - letters..].to_string();
+        let unique_at = |id: Ulid, written: &str| {
             (TAIL_AT_LEAST..=ID_LETTERS)
                 .find(|letters| {
-                    all.iter().all(|(other, _)| {
-                        *other == id || tail(*other, *letters) != tail(id, *letters)
+                    all.iter().all(|(other, theirs, _)| {
+                        *other == id
+                            || theirs[ID_LETTERS - letters..] != written[ID_LETTERS - letters..]
                     })
                 })
                 .unwrap_or(ID_LETTERS)
         };
         let named = all
             .iter()
-            .map(|(id, word)| (*id, format!("{word}-{}", tail(*id, unique_at(*id)))))
+            .map(|(id, written, word)| {
+                (
+                    *id,
+                    format!("{word}-{}", tail(written, unique_at(*id, written))),
+                )
+            })
             .collect();
         Self { named }
     }

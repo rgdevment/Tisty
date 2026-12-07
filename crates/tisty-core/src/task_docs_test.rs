@@ -1818,3 +1818,28 @@ Words, edited.
         assert!(!state.gone_with_its_mother(kept));
     }
 }
+
+#[test]
+fn ready_when_drops_one_line_and_many_line_comments_and_keeps_the_words() {
+    let page =
+        "## Done when\n\n<!-- one line -->\n\n<!--\nmany\nlines\n-->\nAll shipped.\n\n## Steps\n";
+
+    assert_eq!(super::ready_when(page).as_deref(), Some("All shipped."));
+}
+
+#[test]
+fn ready_when_of_a_section_with_only_comments_or_nothing_is_none() {
+    assert_eq!(
+        super::ready_when("## Done when\n\n<!-- hint -->\n\n## Steps\n"),
+        None
+    );
+    assert_eq!(super::ready_when("## Done when\n\n## Steps\n"), None);
+    assert_eq!(super::ready_when("## Steps\n\n- one\n"), None);
+}
+
+#[test]
+fn ready_when_is_read_under_its_spanish_heading() {
+    let page = "## Para estar lista\n\n<!-- pista -->\nLa firma llegó.\n\n## Pasos\n";
+
+    assert_eq!(super::ready_when(page).as_deref(), Some("La firma llegó."));
+}

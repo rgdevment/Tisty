@@ -821,3 +821,170 @@ fn a_full_read_keeps_the_steps_the_index_would_have_cut() {
     assert!(index["steps"].as_array().unwrap().len() < 200);
     assert_eq!(full["steps"].as_array().unwrap().len(), 200);
 }
+
+impl Tale {
+    fn unplan(&mut self, step: Ulid) {
+        self.push(Op::StepRemove {
+            id: self.id,
+            d: StepRef { step },
+        });
+    }
+}
+
+#[test]
+fn a_note_and_a_record_of_a_step_taken_off_read_as_the_tasks() {
+    let mut tale = Tale::new();
+    let step = tale.step("Gone soon");
+    tale.step("Stays");
+    tale.note("A note kept", Some(step));
+    tale.record_as(RecordAdd {
+        step: Some(step),
+        ..RecordAdd::new(
+            Ulid::generate(),
+            RecordKind::Pr,
+            "A PR kept",
+            RecordStage::Open,
+        )
+    });
+    tale.unplan(step);
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    let journal = whole["journal"].as_array().unwrap();
+    assert_eq!(journal.len(), 1, "{whole}");
+    assert_eq!(journal[0]["body"], "A note kept");
+    assert!(whole["prs"][0].get("step").is_none(), "{whole}");
+    assert!(!told.contains("(step "), "{told}");
+}
+
+#[test]
+fn a_long_ready_when_is_cut_and_the_field_brings_it_whole() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, &"z".repeat(1_500)));
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert_eq!(whole["done_when_cut"], true);
+    assert!(whole["done_when"].as_str().unwrap().chars().count() <= 1_001);
+    assert!(told.contains("fields: [\"description\"]"), "{told}");
+
+    let asked = ["description".to_string()];
+    let (_, whole) = room
+        .try_read(json!({}), &asked, Wanted::Index)
+        .ok()
+        .unwrap();
+
+    assert_eq!(whole["done_when"].as_str().unwrap().chars().count(), 1_500);
+    assert!(whole.get("done_when_cut").is_none());
+}
+
+#[test]
+fn more_than_twenty_five_open_pull_requests_list_twenty_five_and_count_the_rest() {
+    let mut tale = Tale::new();
+    for n in 0..30 {
+        tale.pr(&format!("PR {n:02}"), RecordStage::Open);
+    }
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert_eq!(whole["prs"].as_array().unwrap().len(), 25);
+    assert_eq!(whole["prs_open_left"], 5);
+    assert!(told.contains("5 more open not listed"), "{told}");
+}
+
+#[test]
+fn many_open_records_and_a_long_state_still_fit_the_index() {
+    let mut tale = Tale::new();
+    let state = format!("{}END-OF-STATE", "s".repeat(2_980));
+    let base = tisty_core::task_state::stated(&page_of(tale.id, "Done."), &state, "en");
+    tale.words(&base);
+    for n in 0..60 {
+        let title = format!("{:p<90}", format!("Record {n} "));
+        tale.record_as(RecordAdd {
+            url: Some(format!("https://github.com/acme/widgets/pull/{n}")),
+            ..RecordAdd::new(
+                Ulid::generate(),
+                RecordKind::Pr,
+                title.clone(),
+                RecordStage::Open,
+            )
+        });
+        tale.record(RecordKind::Issue, &title, RecordStage::Open);
+    }
+    let room = tale.room();
+
+    let told = room.index();
+
+    let (text, json) = size(&told);
+    assert!(text <= 8_000, "the text is {text} characters");
+    assert!(json <= 8_000, "the JSON is {json} characters");
+    assert!(
+        told.1["state"]["body"]
+            .as_str()
+            .unwrap()
+            .contains("END-OF-STATE")
+    );
+    assert!(told.1["prs_open_left"].as_u64().unwrap() > 0);
+}
+
+#[test]
+fn more_than_twenty_five_marks_list_twenty_five_and_count_the_rest() {
+    let mut tale = Tale::new();
+    for n in 0..30 {
+        let step = tale.step(&format!("Step {n:02}"));
+        tale.mark(step);
+    }
+    let room = tale.room();
+
+    let (_, whole) = room.index();
+
+    assert_eq!(whole["important"].as_array().unwrap().len(), 25);
+    assert_eq!(whole["important_left"], 5);
+}
+
+#[test]
+fn a_full_read_stays_near_forty_thousand_characters_in_text() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, ""));
+    for n in 0..8 {
+        let step = tale.step(&format!("Step {n}"));
+        tale.page(step, &"y".repeat(11_900));
+    }
+    let room = tale.room();
+
+    let (told, whole) = room.read(Wanted::Full);
+
+    let text = told.chars().count();
+    assert!(text <= 41_000, "the text is {text} characters");
+    assert!(!whole["pages_left"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn a_why_holding_a_local_path_reads_masked() {
+    let mut tale = Tale::new();
+    let step = tale.step("Skip it");
+    tale.set_aside(
+        step,
+        "Moved to C:\\Users\\someone\\Documents\\x.pdf instead",
+    );
+    tale.record_as(RecordAdd {
+        why: Some("Kept at /home/someone/x.pdf for now".into()),
+        ..RecordAdd::new(Ulid::generate(), RecordKind::Pr, "A PR", RecordStage::Open)
+    });
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    for said in [told, whole.to_string()] {
+        assert!(!said.contains("someone"), "{said}");
+    }
+    assert!(
+        line(&whole, "Skip it")["why"]
+            .as_str()
+            .unwrap()
+            .contains("[path]")
+    );
+}

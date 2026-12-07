@@ -13,6 +13,10 @@ use super::{Refused, hitch, when};
 const INDEX_AT_MOST: usize = 8_000;
 const OPEN_STEPS_SHOWN: usize = 25;
 const OPEN_STEPS_AT_LEAST: usize = 5;
+const OPEN_RECORDS_SHOWN: usize = 25;
+const OPEN_RECORDS_AT_LEAST: usize = 5;
+const IMPORTANT_SHOWN: usize = 25;
+const DONE_WHEN_SHOWN_UP_TO: usize = 1_000;
 const DESCRIPTION_SHOWN_UP_TO: usize = 1_000;
 const STEP_PAGE_WHOLE_UP_TO: usize = 12_000;
 const FULL_AT_MOST: usize = 40_000;
@@ -74,6 +78,7 @@ struct Shown {
     discarded: bool,
     closed_records: bool,
     open_steps: usize,
+    open_records: usize,
     why: bool,
 }
 
@@ -82,10 +87,11 @@ const EVERYTHING: Shown = Shown {
     discarded: true,
     closed_records: true,
     open_steps: usize::MAX,
+    open_records: usize::MAX,
     why: true,
 };
 
-// Cut in this order until the index fits: done steps, discarded ones, closed records, then open steps.
+// Cut in this order until the index fits: done steps, discarded ones, closed records, open steps, open records.
 fn narrower(shown: Shown) -> Option<Shown> {
     match shown {
         Shown { done: true, .. } => Some(Shown {
@@ -107,6 +113,13 @@ fn narrower(shown: Shown) -> Option<Shown> {
         }),
         Shown { open_steps, .. } if open_steps > OPEN_STEPS_AT_LEAST => Some(Shown {
             open_steps: open_steps.saturating_sub(5).max(OPEN_STEPS_AT_LEAST),
+            ..shown
+        }),
+        Shown { open_records, .. } if open_records > OPEN_RECORDS_AT_LEAST => Some(Shown {
+            open_records: open_records
+                .min(OPEN_RECORDS_SHOWN)
+                .saturating_sub(5)
+                .max(OPEN_RECORDS_AT_LEAST),
             ..shown
         }),
         _ => None,
@@ -156,8 +169,19 @@ impl Reading<'_> {
         Some((kept.file.clone(), body))
     }
 
+    // A step handed on leaves its notes and records here, still naming it: they read as the task's.
+    fn on_a_step(
+        &self,
+        step: Option<tisty_core::model::StepId>,
+    ) -> Option<tisty_core::model::StepId> {
+        step.filter(|one| self.task.step(*one).is_some())
+    }
+
     fn notes_on(&self, step: Option<tisty_core::model::StepId>) -> Vec<&LogEntry> {
-        self.task.journal().filter(|one| one.step == step).collect()
+        self.task
+            .journal()
+            .filter(|one| self.on_a_step(one.step) == step)
+            .collect()
     }
 
     fn notes_window<'n>(
@@ -192,8 +216,9 @@ impl Reading<'_> {
             step.text
         );
         if let Some(dropped) = &step.dropped {
-            kept["why"] = json!(dropped.why);
-            told.push_str(&format!(" — discarded: {}", dropped.why));
+            let why = kept_here(&dropped.why);
+            told.push_str(&format!(" — discarded: {why}"));
+            kept["why"] = json!(why);
         }
         if self.task.important(step.id).is_some() {
             kept["important"] = json!(true);
@@ -234,7 +259,7 @@ impl Reading<'_> {
         if record.kind == RecordKind::Pending {
             kept["kind"] = json!("pending");
         }
-        let step = record.step.map(|one| refs.of_id(one));
+        let step = self.on_a_step(record.step).map(|one| refs.of_id(one));
         if let Some(step) = &step {
             kept["step"] = json!(step);
         }
@@ -247,8 +272,8 @@ impl Reading<'_> {
                 kept[key] = json!(one);
             }
         }
-        let shown_why = record.why.as_ref().filter(|_| why);
-        if let Some(said) = shown_why {
+        let shown_why = record.why.as_deref().filter(|_| why).map(kept_here);
+        if let Some(said) = &shown_why {
             kept["why"] = json!(said);
         }
         if self.task.important(record.id).is_some() {
@@ -266,7 +291,7 @@ impl Reading<'_> {
         if let Some(step) = &step {
             told.push_str(&format!(" (step {step})"));
         }
-        if let Some(said) = shown_why {
+        if let Some(said) = &shown_why {
             told.push_str(&format!(": {said}"));
         }
         if self.task.important(record.id).is_some() {
@@ -414,10 +439,19 @@ impl Reading<'_> {
         let mut lines = Vec::new();
         let mut text = format!("\n\n{heading}, {open} open of {}:", all.len());
         let mut closed_left = 0;
+        let mut open_left = 0;
+        let mut open_shown = 0;
         for record in &all {
             if !record.stage.open() && !shown.closed_records {
                 closed_left += 1;
                 continue;
+            }
+            if record.stage.open() {
+                if open_shown >= shown.open_records {
+                    open_left += 1;
+                    continue;
+                }
+                open_shown += 1;
             }
             let (said, kept) = self.record_line(refs, record, shown.why);
             text.push_str(&said);
@@ -429,6 +463,13 @@ impl Reading<'_> {
             ));
             told.whole
                 .insert(format!("{key}_closed"), json!(closed_left));
+        }
+        if open_left > 0 {
+            text.push_str(&format!(
+                "\n({open_left} more open not listed; `full: true` lists them.)"
+            ));
+            told.whole
+                .insert(format!("{key}_open_left"), json!(open_left));
         }
         told.text.push_str(&text);
         told.whole.insert(key.into(), json!(lines));
@@ -503,12 +544,28 @@ impl Reading<'_> {
                 .as_ref()
                 .and_then(|(_, body)| tisty_core::task_docs::ready_when(body))
             {
-                top.text.push_str(&format!("\n\nReady when:\n{ready}"));
-                top.whole.insert("done_when".into(), json!(ready));
+                let (shown, cut) = match self.named("description") {
+                    true => (ready, false),
+                    false => clipped(&ready, DONE_WHEN_SHOWN_UP_TO),
+                };
+                top.text.push_str(&format!("\n\nReady when:\n{shown}"));
+                top.whole.insert("done_when".into(), json!(shown));
+                if cut {
+                    top.whole.insert("done_when_cut".into(), json!(true));
+                    top.text
+                        .push_str("\n(cut; `fields: [\"description\"]` brings it whole)");
+                }
             }
         }
         if self.wants("important") {
-            let important = self.important(refs);
+            let mut important = self.important(refs);
+            let marked = important.len();
+            important.truncate(IMPORTANT_SHOWN);
+            if marked > IMPORTANT_SHOWN {
+                bottom
+                    .whole
+                    .insert("important_left".into(), json!(marked - IMPORTANT_SHOWN));
+            }
             if !important.is_empty() {
                 bottom.text.push_str("\n\nMarked important:");
                 for (said, _) in &important {
@@ -549,7 +606,7 @@ impl Reading<'_> {
             ));
             let latest = tisty_core::assistant_notes::section(body)
                 .and_then(tisty_core::assistant_notes::latest)
-                .map(|one| clipped(one.trim(), LATEST_NOTE_AT_MOST));
+                .map(|one| clipped(&kept_here(one.trim()), LATEST_NOTE_AT_MOST));
             if let Some((said, cut)) = latest {
                 bottom.text.push_str(&format!(
                     "\nThe latest of the assistant's notes on it:\n{said}{}",
@@ -721,6 +778,7 @@ pub(super) fn read(
                 widened,
                 Shown {
                     open_steps: OPEN_STEPS_SHOWN,
+                    open_records: OPEN_RECORDS_SHOWN,
                     why: false,
                     ..EVERYTHING
                 },
@@ -760,15 +818,20 @@ fn full(reading: &Reading, refs: &Refs, widened: Option<u64>) -> Result<Told, Re
     let mut told = reading.index(refs, widened, EVERYTHING);
     let mut pages = Vec::new();
     let mut left = Vec::new();
+    let mut spent = told.size();
     for step in &reading.task.steps {
         if !reading.task.step_kept(step.id) {
             continue;
         }
-        if !left.is_empty() || told.size() > FULL_AT_MOST {
+        let page = match left.is_empty() {
+            true => Some(reading.step_detail(refs, step, widened)),
+            false => None,
+        };
+        let Some(page) = page.filter(|one| spent + one.size() <= FULL_AT_MOST) else {
             left.push(json!(refs.of_id(step.id)));
             continue;
-        }
-        let page = reading.step_detail(refs, step, widened);
+        };
+        spent += page.size();
         told.text.push_str(&format!("\n\n— Step {}", page.text));
         pages.push(Value::Object(page.whole));
     }

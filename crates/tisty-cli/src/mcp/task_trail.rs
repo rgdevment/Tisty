@@ -4,16 +4,18 @@ use tisty_core::{Event, Paths, State};
 
 use super::asked::text;
 use super::jsonrpc::mirrored;
-use super::looking::{gone, named_task};
+use super::looking::{UNPATHED, gone, kept_here, named_task};
 use super::resuming::whose;
 use super::{Refused, hitch, opened, when};
 
 const TRAIL_SHOWN: usize = 40;
+const TASK_READ_ONLY: [&str; 4] = ["ref", "full", "fields", "notes"];
 
 pub(super) struct Trail {
     pub(super) pages: Vec<Value>,
     pub(super) earlier: usize,
     told: Vec<String>,
+    hid: bool,
 }
 
 impl Trail {
@@ -22,12 +24,20 @@ impl Trail {
         let earlier = story.pages.len().saturating_sub(TRAIL_SHOWN);
         let mut pages = Vec::new();
         let mut told = Vec::new();
+        let mut hid = false;
         for page in &story.pages[earlier..] {
             let who = whose(state, &page.by, None, me).unwrap_or_else(|| "you".to_string());
             let Ok(Value::Object(mut kept)) = serde_json::to_value(page) else {
                 continue;
             };
             kept.remove("by");
+            for one in kept.values_mut() {
+                if let Value::String(said) = one {
+                    let shown = kept_here(said);
+                    hid |= shown != *said;
+                    *said = shown;
+                }
+            }
             kept.insert("at".into(), json!(when(page.at)));
             kept.insert("by".into(), json!(who));
             let chapter = kept
@@ -51,6 +61,7 @@ impl Trail {
             pages,
             earlier,
             told,
+            hid,
         }
     }
 
@@ -60,6 +71,9 @@ impl Trail {
         }
         if self.earlier > 0 {
             whole["trail_earlier"] = json!(self.earlier);
+        }
+        if self.hid {
+            whole["unpathed"] = json!(UNPATHED);
         }
     }
 
@@ -71,8 +85,12 @@ impl Trail {
             0 => String::new(),
             n => format!(" ({n} earlier left out)"),
         };
+        let hid = match self.hid {
+            true => format!("\n{UNPATHED}"),
+            false => String::new(),
+        };
         format!(
-            "\n\nIts trail, latest {}{earlier}:\n{}",
+            "\n\nIts trail, latest {}{earlier}:\n{}{hid}",
             self.pages.len(),
             self.told.join("\n")
         )
@@ -85,13 +103,24 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             "`view: \"trail\"` is a task's history: send its `task` id.".into(),
         ));
     };
+    if let Some(stray) = TASK_READ_ONLY.iter().find(|key| args.get(**key).is_some()) {
+        return Err(Refused::Tool(format!(
+            "`{stray}` shapes a task's own read, not its trail: send it without `view`."
+        )));
+    }
     let (state, store) = opened(paths)?;
-    let task = said
+    let held = said
         .parse::<TaskId>()
         .ok()
-        .and_then(|id| state.tasks.get(&id))
-        .filter(|one| !one.folded())
-        .ok_or_else(|| gone(&state, &said))?;
+        .and_then(|id| state.tasks.get(&id));
+    let Some(task) = held.filter(|one| !one.folded()) else {
+        return Err(match held.filter(|one| one.hidden && !one.is_dropped()) {
+            Some(_) => Refused::Tool(format!(
+                "no task here has the id {said}. Look it up again with `workspace_search`."
+            )),
+            None => gone(&state, &said),
+        });
+    };
     let log = store.read_all().map_err(hitch)?;
     let trail = Trail::of(&state, &log, task, store.device());
     let mut whole = json!({ "id": task.id.to_string(), "title": task.title });

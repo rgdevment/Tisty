@@ -259,3 +259,74 @@ fn a_step_named_by_a_ref_nobody_goes_by_is_not_ticked() {
             .all(|one| !one.done)
     );
 }
+
+#[test]
+fn a_trail_masks_a_local_path_and_says_so() {
+    let served = Served::new();
+    let person = served.person();
+    let id = person.id_of("algo mio");
+    person.notes(
+        id,
+        "See C:\\Users\\someone\\Documents\\x.pdf and /home/someone/y.pdf",
+    );
+    let mut talk = served.connect();
+
+    let said = talk.call(
+        "workspace_read",
+        json!({ "task": id.to_string(), "view": "trail" }),
+    );
+
+    let whole = shown(&said).to_string();
+    assert!(!whole.contains("someone"), "{whole}");
+    assert!(whole.contains("[path]"), "{whole}");
+    assert!(shown(&said)["unpathed"].is_string(), "{whole}");
+    assert!(
+        !said["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("someone")
+    );
+}
+
+#[test]
+fn a_trail_refuses_the_keys_of_a_tasks_own_read_naming_the_key() {
+    let served = Served::new();
+    let id = served.person().id_of("algo mio").to_string();
+    let mut talk = served.connect();
+
+    for (key, held) in [
+        ("ref", json!("s-abc123")),
+        ("full", json!(true)),
+        ("fields", json!(["title"])),
+        ("notes", json!(3)),
+    ] {
+        let said = talk.refused(
+            "workspace_read",
+            json!({ "task": id, "view": "trail", key: held }),
+        );
+        assert!(said.contains(&format!("`{key}`")), "{said}");
+    }
+}
+
+#[test]
+fn a_hidden_task_has_no_trail_to_read() {
+    let served = Served::new();
+    let person = served.person();
+    let id = person.id_of("algo mio");
+    person.hides(id);
+    let mut talk = served.connect();
+
+    let said = talk.refused(
+        "workspace_read",
+        json!({ "task": id.to_string(), "view": "trail" }),
+    );
+
+    assert!(
+        said.contains(&format!("no task here has the id {id}")),
+        "{said}"
+    );
+    assert!(
+        said.contains("Look it up again with `workspace_search`."),
+        "{said}"
+    );
+}
