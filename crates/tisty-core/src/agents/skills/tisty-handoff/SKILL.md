@@ -26,10 +26,11 @@ What to look for, for a handoff:
 | Look for | Where it goes | It is noise when |
 | :-- | :-- | :-- |
 | Where it stands, and the next action when one was named or is the first unticked step | The state's first line | It needs two sentences: it is not one action yet. It is your idea of what to do next |
-| What holds now, with branch, commit and test result | `Done:` | It was undone later in the session |
+| What holds now, with its PR, or its branch and commit when there is no PR, and test result | `Done:` | It was undone later in the session |
 | What is still to do | `Left:`, and the unticked steps | It is already a step: do not say it twice |
-| A decision, and why | A `task_note`; one line under `Decided:` | It is already in a note or a document: point at it |
-| What was tried and failed, and why | A `task_note`; `Ruled out:` | It failed for a typo: nobody will try it again |
+| A decision, and why | A `task_note`, with `step` when it is one step's; one line under `Decided:` | It is already in a note or a document: point at it |
+| What was tried and failed, and why | A `task_note`, with `step` when it is one step's; `Ruled out:` | It failed for a typo: nobody will try it again |
+| A pull request opened, failed, fixed or merged this session | Its `record`, by step 2 | It is already recorded with that stage |
 | What blocks it | The first line, opening «Blocked:» | It was unblocked |
 | A step only the person can do | A task of theirs, by step 3 | You can do and check it yourself |
 | What the next agent must read before acting | `Read:`, by exact title and heading | It is nice to know, not needed for the next step |
@@ -38,7 +39,7 @@ What to look for, for a handoff:
 ## Steps
 
 1. **Find the task.** `workspace_read` the task you are on (`task`); when it is not plain which, `workspace_search`, and ask the person if several fit. When the session worked on several, each one that had work gets its notes, its state and its line to paste; one that only got stuck gets its «Blocked:» first line. On your own, before you stop or compact, only when work under way is not in Tisty yet.
-2. **Note what changes something.** `task_note` (`task`, `action: "add"`, `body`), one per decision, block or thing ruled out, each with the why that was given, never one you supply; things ruled out for the same reason share one. When it undoes an agent's earlier note, name that note in `replaces`. Notes go before the state, so the state stays the newest word on the task.
+2. **Note what changes something.** `task_note` (`task`, `action: "add"`, `body`), one per decision, block or thing ruled out, each with the why that was given, never one you supply; things ruled out for the same reason share one. When it undoes an agent's earlier note, name that note in `replaces`. Notes go before the state, so the state stays the newest word on the task. A note about one step names it in `step`. Each pull request this session opened, saw fail, fixed or merged gets a `task_note` with `record` on its task, and `step` when it is one step's (`kind: "pr"` when it is new, `url`, `stage`, its `branch` and full `commit`), unless it is already recorded with that stage. The records go before the state, like the notes.
 3. **Hand over what is only theirs.** An open step of your task that only the person can do (paying, signing, publishing, trying it by hand, deciding) leaves it in a call of its own: `task_edit_steps` (`action: "remove"`, `to_person: true`) with those steps, word for word. Tisty keeps them in a task of theirs. A task you create for them yourself is theirs from the call that makes it, `for: "person"` in `task_create` or in its `parts`: Tisty changes no owner afterwards.
 4. **Write the state.** Leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. Write that `state` whole over the last, in the shape of template A; `"set_state"` is for when no step was finished.
 5. **Make it a brief.** Work for another session is a brief in a task: the one you are on when it is that work; else `task_create` with `for: "agent"` in its list, with what to read first, its steps and what done looks like (template B).
@@ -61,7 +62,7 @@ Ahora: <where it stands, a few words> · Sigue: <the step the person named, else
 Hecho: <what holds now>; rama `<branch>`, commit `<hash>`; <the check and its result>
 Falta: <what is still to do>
 Decidido: <a decision in force, one line>; nota del <YYYY-MM-DD>
-Descartado: <what was tried>, <why not>
+Desechado: <what was tried>, <why not>
 Leer: "<Document title>" § <heading>, <when to follow it: antes de …>
 ```
 
@@ -114,7 +115,7 @@ Pick up the Tisty task "<its title>", in the list <its list>, id <task id>: read
 After a long session on «Etapa 1 · Inventario y escaneo», the note:
 
 ```markdown
-Descartado: escanear con `BarcodeDetector`. El Safari del iPhone no lo trae y dos de los cuatro teléfonos son iPhone. Se escanea con ZXing.
+Desechado: escanear con `BarcodeDetector`. El Safari del iPhone no lo trae y dos de los cuatro teléfonos son iPhone. Se escanea con ZXing.
 ```
 
 Its sixth step, «Probarlo en los cuatro teléfonos de la casa», is the person's: it left the task by step 3. And the state:

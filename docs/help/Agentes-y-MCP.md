@@ -520,7 +520,7 @@ Solo los corren los agentes nombrados arriba, en **Hooks**. Claude Desktop y Dee
 - Si el agente lo deja pasar, Tisty calla hasta que el agente vuelva a llamarlo. Así, el trabajo fuera de una tarea cuesta como mucho un turno extra.
 - En GitHub Copilot ese turno puede gastar una solicitud premium.
 - Cuando todos los pasos de su tarea están marcados y no la dijo hecha, Tisty le devuelve el turno una vez, para un `task_resolve` (`outcome: "done"`) con la prueba.
-- Después de un `git push`, un `gh pr create` o un `gh pr merge`, Tisty le pregunta si eso terminó un paso o la tarea: en Claude Code, Devin Desktop y OpenCode en el acto, en los demás al terminar el turno.
+- Después de un `git push`, un `gh pr create` o un `gh pr merge`, Tisty dice cuál pasó y le pide anotar el pull request, o la rama, en su tarea: en Claude Code, Devin Desktop y OpenCode en el acto, en los demás al terminar el turno.
 - Antes de dejar un archivo de texto fuera de un repo, se le pregunta una vez si va en Tisty ([[Hooks y skills|Hooks-y-skills]]).
 - El trabajo que no edita archivos, como planificar o investigar, no lo ven los hooks. Ahí solo le llega la pregunta en las respuestas.
 - **Recordarle al empezar y al terminar cada turno**, en **Configuración › Agentes › Puerta**, apaga los hooks de Tisty sin quitarlos.

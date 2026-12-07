@@ -892,8 +892,8 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     }
     said.push_str(&match &next {
         None => "None left: call `task_resolve` (`outcome: \"done\"`) once the work is done and \
-                 proven, with the branch, the commit and how you verified it. Publishing and \
-                 merging are the person's: do not wait for them."
+                 proven, with the branch, the commit and how you verified it. Do not wait for \
+                 publishing or merging."
             .to_string(),
         Some(next) => format!("{left} still unticked; next: {next:?}."),
     });

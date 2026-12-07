@@ -1,6 +1,8 @@
 use serde_json::{Value, json};
 
+use super::world::{World, text_of};
 use super::*;
+use tisty_core::model::RecordStage;
 
 struct Home {
     _tmp: tempfile::TempDir,
@@ -35,11 +37,6 @@ fn said_by(home: &Home, client: Client, moment: &str, heard: Value, at: i128) ->
         heard.to_string().as_bytes(),
         at,
     )
-}
-
-fn calls_tisty(home: &Home, client: Client, session: &str, at: i128) {
-    let heard = json!({ "session_id": session, "tool_name": "mcp__tisty__workspace_read" });
-    assert_eq!(said_by(home, client, "tool", heard, at), None);
 }
 
 fn edit(home: &Home, at: i128) {
@@ -556,21 +553,19 @@ fn opencode_asks_before_write_and_bash_and_hands_back_unwritten_turns() {
 }
 
 #[test]
-fn opencode_is_asked_what_it_finished_once_per_turn_right_after_a_push() {
-    let home = home(LET_IN);
-    calls_tisty(&home, Client::OpenCode, "o4", 0);
-    let push = json!({
-        "session_id": "o4",
-        "tool_name": "bash",
-        "tool_input": { "command": "git push" },
-    });
+fn opencode_is_told_right_after_a_push_once_per_turn_when_a_task_was_written() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::OpenCode, "o4", &task, 0);
+    let push = world.shell(Client::OpenCode, "o4", "git push", None);
 
-    let told = parsed(said_by(&home, Client::OpenCode, "shell", push.clone(), 1));
-    assert_eq!(told, json!({ "context": crate::mcp::PUBLISHED_ASK }));
-    assert_eq!(said_by(&home, Client::OpenCode, "shell", push, 2), None);
+    let first = text_of(world.run(Client::OpenCode, "shell", &push, 1));
+    let again = world.run(Client::OpenCode, "shell", &push, 2);
 
-    let ending = json!({ "session_id": "o4", "stop_hook_active": false });
-    assert_eq!(said_by(&home, Client::OpenCode, "stop", ending, 20), None);
+    assert!(first.starts_with("You pushed `feat/x` at `"), "{first}");
+    assert!(first.contains("\"Ship the export\""), "{first}");
+    assert_eq!(again, None);
+    assert_eq!(world.stop(Client::OpenCode, "o4", 20), None);
 }
 
 #[test]
@@ -700,28 +695,21 @@ fn devin_writing_in_tisty_after_an_edit_lets_the_turn_end() {
 }
 
 #[test]
-fn devin_is_told_what_it_finished_once_per_turn_right_after_a_push() {
-    let home = home(LET_IN);
-    calls_tisty(&home, Client::Devin, "d5", 0);
-    let push = json!({
-        "session_id": "d5",
-        "tool_name": "exec",
-        "tool_input": { "command": "git push" },
-    });
+fn devin_is_told_right_after_a_push_once_per_turn_when_a_task_was_written() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::Devin, "d5", &task, 0);
+    let push = world.shell(Client::Devin, "d5", "git push", None);
 
-    let told = parsed(said_by(&home, Client::Devin, "shell", push.clone(), 1));
-    assert_eq!(
-        told,
-        json!({ "hookSpecificOutput": {
-            "hookEventName": "PostToolUse",
-            "additionalContext": crate::mcp::PUBLISHED_ASK,
-        } })
-    );
-    assert_eq!(said_by(&home, Client::Devin, "shell", push, 2), None);
-    assert_eq!(
-        said_by(&home, Client::Devin, "stop", devin_stop("d5", false), 20),
-        None
-    );
+    let told = parsed(world.run(Client::Devin, "shell", &push, 1));
+
+    assert_eq!(told["hookSpecificOutput"]["hookEventName"], "PostToolUse");
+    let said = told["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap();
+    assert!(said.starts_with("You pushed `feat/x` at `"), "{said}");
+    assert_eq!(world.run(Client::Devin, "shell", &push, 2), None);
+    assert_eq!(world.stop(Client::Devin, "d5", 20), None);
 }
 
 #[test]
@@ -1125,63 +1113,58 @@ fn a_cwd_devin_names_wins_over_its_project_folder() {
     assert_eq!(said, expected);
 }
 
-fn opencode_push(session: &str, command: &str) -> Value {
-    json!({
-        "session_id": session,
-        "tool_name": "bash",
-        "tool_input": { "command": command },
-    })
+fn tail_of(said: &str) -> bool {
+    said.contains("Then leave") || said.contains("If it was a step of a Tisty task")
 }
 
 #[test]
-fn a_push_and_a_pull_request_two_minutes_later_in_the_same_turn_ask_once() {
-    let home = home(LET_IN);
-    let push = opencode_push("m1", "git push");
-    calls_tisty(&home, Client::OpenCode, "m1", 0);
-    let pr = opencode_push("m1", "gh pr create --fill");
+fn a_push_and_a_pull_request_two_minutes_later_in_the_same_turn_leave_the_tail_once() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::OpenCode, "m1", &task, 0);
+    let push = world.shell(Client::OpenCode, "m1", "git push", None);
+    let pr = world.shell(Client::OpenCode, "m1", "gh pr create --fill", None);
 
-    let first = parsed(said_by(&home, Client::OpenCode, "shell", push, MINUTE));
-    let second = said_by(&home, Client::OpenCode, "shell", pr, 3 * MINUTE);
+    let first = text_of(world.run(Client::OpenCode, "shell", &push, MINUTE));
+    let second = text_of(world.run(Client::OpenCode, "shell", &pr, 3 * MINUTE));
 
-    assert_eq!(first, json!({ "context": crate::mcp::PUBLISHED_ASK }));
-    assert_eq!(second, None);
+    assert!(tail_of(&first), "{first}");
+    assert!(
+        second.starts_with("If a pull request was opened from `feat/x`"),
+        "{second}"
+    );
+    assert!(!tail_of(&second), "{second}");
 }
 
 #[test]
-fn a_push_asked_about_with_no_stop_asks_again_for_a_push_fifteen_minutes_later() {
-    let home = home(LET_IN);
-    let push = opencode_push("m2", "git push");
-    calls_tisty(&home, Client::OpenCode, "m2", 0);
+fn a_push_with_no_stop_is_told_again_with_its_tail_fifteen_minutes_later() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::OpenCode, "m2", &task, 0);
+    let push = world.shell(Client::OpenCode, "m2", "git push", None);
 
-    let first = said_by(&home, Client::OpenCode, "shell", push.clone(), MINUTE);
-    let later = said_by(&home, Client::OpenCode, "shell", push, 16 * MINUTE);
+    let first = world.run(Client::OpenCode, "shell", &push, MINUTE);
+    let soon = world.run(Client::OpenCode, "shell", &push, 2 * MINUTE);
+    let later = text_of(world.run(Client::OpenCode, "shell", &push, 16 * MINUTE));
 
     assert!(first.is_some());
-    assert_eq!(
-        parsed(later),
-        json!({ "context": crate::mcp::PUBLISHED_ASK })
-    );
+    assert_eq!(soon, None);
+    assert!(tail_of(&later), "{later}");
 }
 
 #[test]
-fn a_push_asked_about_asks_again_for_a_push_in_the_next_turn_after_a_stop() {
-    let home = home(LET_IN);
-    let push = opencode_push("m3", "git push");
-    calls_tisty(&home, Client::OpenCode, "m3", 0);
+fn a_push_in_the_next_turn_after_a_stop_is_told_again_with_its_tail() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::OpenCode, "m3", &task, 0);
+    let push = world.shell(Client::OpenCode, "m3", "git push", None);
 
-    let first = said_by(&home, Client::OpenCode, "shell", push.clone(), MINUTE);
-    let ending = json!({ "session_id": "m3", "stop_hook_active": false });
-    assert_eq!(
-        said_by(&home, Client::OpenCode, "stop", ending, 2 * MINUTE),
-        None
-    );
-    let next = said_by(&home, Client::OpenCode, "shell", push, 3 * MINUTE);
+    let first = world.run(Client::OpenCode, "shell", &push, MINUTE);
+    assert_eq!(world.stop(Client::OpenCode, "m3", 2 * MINUTE), None);
+    let next = text_of(world.run(Client::OpenCode, "shell", &push, 3 * MINUTE));
 
     assert!(first.is_some());
-    assert_eq!(
-        parsed(next),
-        json!({ "context": crate::mcp::PUBLISHED_ASK })
-    );
+    assert!(tail_of(&next), "{next}");
 }
 
 fn a_repo() -> tempfile::TempDir {
@@ -1345,4 +1328,324 @@ fn a_relay_with_a_wrong_kind_of_value_is_also_no_relay() {
     assert!(settings.door_open());
     #[cfg(tisty_flag = "relay")]
     assert!(settings.seat().is_none());
+}
+
+const OPENED_URL: &str = "https://github.com/owner/repo/pull/7";
+
+fn created(world: &World, client: Client, session: &str) -> Value {
+    let stdout = format!("Creating pull request\n{OPENED_URL}\n");
+    world.shell(client, session, "gh pr create --fill", Some(&stdout))
+}
+
+#[test]
+fn claude_code_hears_the_url_of_a_pull_request_it_opened_right_after_opening_it() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::ClaudeCode, "p1", &task, 0);
+
+    let told = parsed(world.run(
+        Client::ClaudeCode,
+        "shell",
+        &created(&world, Client::ClaudeCode, "p1"),
+        SECOND,
+    ));
+
+    assert_eq!(told["hookSpecificOutput"]["hookEventName"], "PostToolUse");
+    let said = told["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap();
+    assert!(
+        said.starts_with(&format!(
+            "You opened the pull request {OPENED_URL} from `feat/x` at `"
+        )),
+        "{said}"
+    );
+    assert!(said.contains("Then leave the task it belongs to (the last written from this session is \"Ship the export\")"), "{said}");
+}
+
+#[test]
+fn opencode_and_devin_hear_the_conditional_sentence_since_their_stdout_is_not_known() {
+    for client in [Client::OpenCode, Client::Devin] {
+        let world = World::new();
+        let task = world.task("Ship the export");
+        world.writes_on(client, "p2", &task, 0);
+        let heard = world.shell(client, "p2", "gh pr create --fill", None);
+
+        let said = text_of(world.run(client, "shell", &heard, SECOND));
+
+        assert!(
+            said.starts_with("If a pull request was opened from `feat/x`"),
+            "{client:?}: {said}"
+        );
+        assert!(!said.contains(OPENED_URL), "{client:?}");
+    }
+}
+
+#[test]
+fn a_session_that_never_wrote_hears_nothing_when_no_record_matches() {
+    for client in [Client::ClaudeCode, Client::OpenCode, Client::Devin] {
+        let world = World::new();
+        world.task("Ship the export");
+
+        let opened = world.run(client, "shell", &created(&world, client, "p3"), SECOND);
+        let pushed = world.run(
+            client,
+            "shell",
+            &world.shell(client, "p3", "git push", None),
+            2 * SECOND,
+        );
+
+        assert_eq!(opened, None, "{client:?}");
+        assert_eq!(pushed, None, "{client:?}");
+    }
+}
+
+#[test]
+fn a_session_that_never_wrote_still_hears_of_a_pull_request_a_record_holds() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.pr(&task, Some(OPENED_URL), RecordStage::Open);
+
+    let said = text_of(world.run(
+        Client::ClaudeCode,
+        "shell",
+        &world.shell(Client::ClaudeCode, "p4", "gh pr merge 7 --squash", None),
+        SECOND,
+    ));
+
+    assert!(
+        said.starts_with(&format!("You merged the pull request {OPENED_URL}.")),
+        "{said}"
+    );
+    assert!(said.contains("`stage: \"merged\"`"), "{said}");
+}
+
+#[test]
+fn a_hidden_task_touched_last_is_never_told_about() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::ClaudeCode, "p5", &task, 0);
+    world.hide(&task);
+
+    let said = world.run(
+        Client::ClaudeCode,
+        "shell",
+        &world.shell(Client::ClaudeCode, "p5", "git push", None),
+        SECOND,
+    );
+
+    assert_eq!(said, None);
+}
+
+#[test]
+fn codex_and_copilot_hear_the_waiting_notices_together_at_the_stop_once() {
+    for client in [Client::Codex, Client::Copilot] {
+        let world = World::new();
+        let task = world.task("Ship the export");
+        world.writes_on(client, "p6", &task, 0);
+        let push = world.shell(client, "p6", "git push", None);
+        let open = world.shell(client, "p6", "gh pr create --fill", None);
+
+        assert_eq!(
+            world.run(client, "shell", &push, SECOND),
+            None,
+            "{client:?}"
+        );
+        assert_eq!(
+            world.run(client, "shell", &open, 2 * SECOND),
+            None,
+            "{client:?}"
+        );
+        let said = text_of(world.stop(client, "p6", 20 * SECOND));
+
+        let pushed = said.find("You pushed `feat/x`").unwrap_or(usize::MAX);
+        let opened = said
+            .find("If a pull request was opened")
+            .unwrap_or(usize::MAX);
+        assert!(pushed < opened, "{client:?}: {said}");
+        assert_eq!(said.matches("Then leave").count(), 1, "{client:?}: {said}");
+        assert_eq!(world.stop(client, "p6", 40 * SECOND), None, "{client:?}");
+    }
+}
+
+#[test]
+fn a_stop_that_hands_back_carries_the_notices_and_the_unwritten_turn_in_one_text() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.pr(&task, Some(OPENED_URL), RecordStage::Open);
+    let push = world.shell(Client::Codex, "p7", "git push", None);
+    assert_eq!(world.run(Client::Codex, "shell", &push, SECOND), None);
+    let edit = json!({ "session_id": "p7", "tool_name": "apply_patch" });
+    assert_eq!(
+        world.run(
+            Client::Codex,
+            "tool",
+            &json!({ "session_id": "p7", "tool_name": "Edit" }),
+            2 * SECOND
+        ),
+        None
+    );
+    let _ = edit;
+
+    let handed = parsed(world.stop(Client::Codex, "p7", 20 * SECOND));
+
+    assert_eq!(handed["decision"], "block");
+    let said = handed["reason"].as_str().unwrap();
+    assert!(said.starts_with("You pushed `feat/x` at `"), "{said}");
+    assert!(said.contains("Record the new commit"), "{said}");
+    assert!(said.ends_with(crate::mcp::TURN_LEFT_UNWRITTEN), "{said}");
+    assert_eq!(said.matches(crate::mcp::TURN_LEFT_UNWRITTEN).count(), 1);
+    assert!(!said.contains("Then leave"), "{said}");
+    assert_eq!(world.stop(Client::Codex, "p7", 40 * SECOND), None);
+}
+
+#[test]
+fn a_stop_that_hands_back_with_nothing_waiting_says_only_the_unwritten_turn() {
+    let world = World::new();
+    let edit = json!({ "session_id": "p8", "tool_name": "Edit" });
+    assert_eq!(world.run(Client::Codex, "tool", &edit, SECOND), None);
+
+    let handed = parsed(world.stop(Client::Codex, "p8", 20 * SECOND));
+
+    assert_eq!(handed["reason"], crate::mcp::TURN_LEFT_UNWRITTEN);
+}
+
+#[test]
+fn the_same_pull_request_opened_twice_is_told_once() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::ClaudeCode, "p9", &task, 0);
+    let open = created(&world, Client::ClaudeCode, "p9");
+
+    let first = world.run(Client::ClaudeCode, "shell", &open, SECOND);
+    let again = world.run(Client::ClaudeCode, "shell", &open, 20 * MINUTE);
+
+    assert!(first.is_some());
+    assert_eq!(again, None);
+}
+
+#[test]
+fn a_push_and_then_a_pull_request_within_ten_minutes_tell_the_tail_only_the_first_time() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::ClaudeCode, "p10", &task, 0);
+    let push = world.shell(Client::ClaudeCode, "p10", "git push", None);
+
+    let first = text_of(world.run(Client::ClaudeCode, "shell", &push, MINUTE));
+    let second = text_of(world.run(
+        Client::ClaudeCode,
+        "shell",
+        &created(&world, Client::ClaudeCode, "p10"),
+        4 * MINUTE,
+    ));
+
+    assert!(first.contains("Then leave"), "{first}");
+    assert!(
+        second.starts_with(&format!("You opened the pull request {OPENED_URL}")),
+        "{second}"
+    );
+    assert!(!second.contains("Then leave"), "{second}");
+}
+
+#[test]
+fn a_pull_request_opened_and_armed_in_one_command_says_nothing_of_arming() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::ClaudeCode, "p11", &task, 0);
+    let stdout = format!("{OPENED_URL}\n");
+    let both = world.shell(
+        Client::ClaudeCode,
+        "p11",
+        "gh pr create --fill && gh pr merge --auto --squash",
+        Some(&stdout),
+    );
+
+    let said = text_of(world.run(Client::ClaudeCode, "shell", &both, SECOND));
+
+    assert!(
+        said.contains(&format!("You opened the pull request {OPENED_URL}")),
+        "{said}"
+    );
+    assert!(!said.contains("You asked to merge"), "{said}");
+    assert!(!said.contains("If you asked to merge"), "{said}");
+}
+
+#[test]
+fn arming_a_merge_alone_for_a_task_touched_says_it_may_not_be_merged_yet() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::ClaudeCode, "p12", &task, 0);
+    let arm = world.shell(
+        Client::ClaudeCode,
+        "p12",
+        "gh pr merge 7 --auto --squash",
+        None,
+    );
+
+    let said = text_of(world.run(Client::ClaudeCode, "shell", &arm, SECOND));
+
+    assert!(
+        said.starts_with(&format!(
+            "You asked to merge {OPENED_URL} once its checks pass; it may not be merged yet."
+        )),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_pull_request_opened_after_arming_in_an_earlier_command_is_not_armed_again() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::ClaudeCode, "p13", &task, 0);
+    let first = world.run(
+        Client::ClaudeCode,
+        "shell",
+        &created(&world, Client::ClaudeCode, "p13"),
+        SECOND,
+    );
+    let arm = world.shell(
+        Client::ClaudeCode,
+        "p13",
+        "gh pr merge 7 --auto --squash",
+        None,
+    );
+
+    let armed = world.run(Client::ClaudeCode, "shell", &arm, 2 * SECOND);
+
+    assert!(first.is_some());
+    assert_eq!(armed, None);
+}
+
+#[test]
+fn a_failed_command_says_nothing() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::ClaudeCode, "p14", &task, 0);
+    let mut heard = world.shell(Client::ClaudeCode, "p14", "git push", None);
+    heard["tool_response"] =
+        json!({ "stdout": "", "stderr": "rejected", "interrupted": false, "exit_code": 1 });
+
+    assert_eq!(world.run(Client::ClaudeCode, "shell", &heard, SECOND), None);
+}
+
+#[test]
+fn a_push_of_a_closed_last_task_says_it_with_the_step_tail_and_an_open_pull_request_by_branch_wins()
+{
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::ClaudeCode, "p15", &task, 0);
+    world.close(&task);
+
+    let said = text_of(world.run(
+        Client::ClaudeCode,
+        "shell",
+        &world.shell(Client::ClaudeCode, "p15", "git push", None),
+        SECOND,
+    ));
+
+    assert!(said.starts_with("You pushed `feat/x`."), "{said}");
+    assert!(
+        said.contains("If it was a step of a Tisty task, leave it"),
+        "{said}"
+    );
 }

@@ -1729,8 +1729,10 @@ Sus **hooks** funcionan en Claude Code, Codex, Cursor, Antigravity CLI, Gemini
 CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop y OpenCode.
 
 - Le traen al agente sus tareas abiertas al empezar una sesión.
-- Le devuelven el turno una vez si editó archivos sin escribir nada aquí, hizo
-  push o merge, o dejó todos los pasos de su tarea marcados sin decirla hecha.
+- Le devuelven el turno una vez si editó archivos sin escribir nada aquí, o
+  dejó todos los pasos de su tarea marcados sin decirla hecha.
+- Después de un push, un pull request abierto o un merge, le piden anotar el
+  pull request en su tarea, o la rama mientras no tenga pull request.
 - Le preguntan una vez antes de dejar un archivo de texto fuera de un repo.
 
 **Retomar** y el **Relevo entre tus equipos** están apagados en esta versión:

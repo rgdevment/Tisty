@@ -5,6 +5,7 @@ mod left;
 pub(crate) mod marks;
 mod outside;
 mod places;
+mod publish;
 #[cfg(tisty_flag = "relay")]
 pub(crate) mod relay;
 pub(crate) mod said;
@@ -16,6 +17,7 @@ use std::process::ExitCode;
 
 use tisty_core::Paths;
 
+use crate::mcp::{Did as Shipped, Notice, Seen};
 use asking::{Asked, Writer};
 use call::Call;
 use marks::{Mark, Marks, Session, Verdict, verdict};
@@ -26,6 +28,7 @@ const HEARD_AT_MOST: u64 = 32 * 1024 * 1024;
 const SAME_STOP_NANOS: i128 = 10_000_000_000;
 const CREATES_TASK: &str = "task_create";
 const TRANSFERS: &str = "file_transfer";
+const SAID_LATELY_NANOS: i128 = 10 * 60 * 1_000_000_000;
 
 // A hook never fails the assistant's turn: whatever goes wrong, it exits 0.
 pub fn run(args: &[String]) -> ExitCode {
@@ -168,7 +171,7 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
                     relay::Moment::Shell(moves),
                 );
             }
-            shelled(&settings, client, &heard, raw, &session, at)
+            shelled(paths, &settings, client, &heard, raw, &session, at)
         }
         "stop" => {
             #[cfg(tisty_flag = "relay")]
@@ -444,6 +447,7 @@ fn edited(paths: &Paths, raw: &[u8], session: &Session, at: i128) -> Option<Stri
 }
 
 fn shelled(
+    paths: &Paths,
     settings: &Settings,
     client: Client,
     heard: &Heard,
@@ -452,29 +456,112 @@ fn shelled(
     at: i128,
 ) -> Option<String> {
     let call = Call::read(raw);
-    if !settings.door_open() || !call.command().is_some_and(command::publishes) {
+    if !settings.door_open() {
         return None;
     }
-    let marks = session.marks();
-    marks.called?;
-    session.mark(Mark::Published, at);
-    if borrowed(client, heard) {
+    let published = command::published(call.command()?);
+    if published.is_empty() {
         return None;
     }
-    let said = client.after_shell(crate::mcp::PUBLISHED_ASK)?;
-    if marks.asked_lately(at) {
+    let read = publish::read(&published, call.cwd(), &call::answer(raw));
+    for one in &read {
+        if matches!(one.seen.did, Shipped::Pushed | Shipped::Opened)
+            && let (Some(repo), Some(root)) = (&one.seen.repo, &one.root)
+        {
+            publish::remembered(paths.cache(), repo, root);
+        }
+    }
+    let seen: Vec<Seen> = read.into_iter().map(|one| one.seen).collect();
+    if seen.is_empty() {
         return None;
     }
-    let key = format!(
-        "shell-published-{}-{}",
-        marks.ended.unwrap_or_default(),
-        marks.asked_published.unwrap_or_default()
-    );
-    if !session.claim(&key) {
+    if borrowed(client, heard) || client.after_shell("").is_none() {
+        for one in &seen {
+            if let Ok(said) = serde_json::to_vec(one) {
+                session.pend(at, &said);
+            }
+        }
         return None;
     }
-    session.mark(Mark::AskedPublished, at);
-    Some(said)
+    let said = told(paths, session, &seen, at, false)?;
+    client.after_shell(&said)
+}
+
+// Cursor runs Claude Code's hooks beside its own, so one command can wait twice.
+fn pending(session: &Session) -> Vec<Seen> {
+    let mut all: Vec<Seen> = Vec::new();
+    for said in session.take_pending() {
+        if let Ok(one) = serde_json::from_slice::<Seen>(&said)
+            && !all.contains(&one)
+        {
+            all.push(one);
+        }
+    }
+    all
+}
+
+// A notice said once is not said again; a second one on the same branch soon after goes without the tail.
+fn told(
+    paths: &Paths,
+    session: &Session,
+    seen: &[Seen],
+    at: i128,
+    handed_back: bool,
+) -> Option<String> {
+    if seen.is_empty() {
+        return None;
+    }
+    let notices = crate::mcp::noticed(paths, seen, session.last_touched().as_deref());
+    let ended = session.marks().ended;
+    let lately = |one: &Notice| {
+        window(one).is_some_and(|key| {
+            session.stamped(&key).is_some_and(|said| {
+                ended.is_none_or(|end| said > end) && at - said < SAID_LATELY_NANOS
+            })
+        })
+    };
+    let opened_too = notices
+        .iter()
+        .any(|one| one.did == Shipped::Opened && !one.said.is_empty());
+    let kept: Vec<&Notice> = notices
+        .iter()
+        .filter(|one| !one.said.is_empty())
+        .filter(|one| {
+            let armed_after_opening = one.did == Shipped::Armed
+                && !one.recorded
+                && (opened_too
+                    || one
+                        .key
+                        .as_deref()
+                        .and_then(|key| key.strip_prefix("armed "))
+                        .is_some_and(|url| session.claimed(&notice_key(&format!("opened {url}")))));
+            let pushed_again = one.did == Shipped::Pushed && one.key.is_none() && lately(one);
+            !armed_after_opening && !pushed_again
+        })
+        .filter(|one| {
+            one.key
+                .as_deref()
+                .is_none_or(|key| session.claim(&notice_key(key)))
+        })
+        .collect();
+    let tailed = kept.iter().any(|one| !lately(one));
+    for key in kept.iter().filter_map(|one| window(one)) {
+        session.stamp(&key, at);
+    }
+    crate::mcp::told_together(&kept, tailed, handed_back)
+}
+
+fn notice_key(key: &str) -> String {
+    format!("notice-{}", marks::printed(key))
+}
+
+// The window is a branch's; a push whose branch is unknown has one of its own, and nothing else does.
+fn window(one: &Notice) -> Option<String> {
+    match (&one.branch, one.did) {
+        (Some(branch), _) => Some(format!("branch {branch}")),
+        (None, Shipped::Pushed) => Some("a push of no known branch".to_string()),
+        (None, _) => None,
+    }
 }
 
 fn ended(
@@ -495,7 +582,9 @@ fn ended(
             return None;
         }
         session.mark(Mark::Handed, at);
-        return Some(client.handed_back(crate::mcp::TURN_LEFT_UNWRITTEN));
+        let said = told(paths, session, &pending(session), at, true)
+            .unwrap_or_else(|| crate::mcp::TURN_LEFT_UNWRITTEN.to_string());
+        return Some(client.handed_back(&said));
     }
     if matches!(client, Client::ClaudeCode | Client::Devin)
         && !heard.again()
@@ -519,14 +608,8 @@ fn handed_beside(marks: &Marks, at: i128) -> bool {
 }
 
 fn asked_at_the_end(paths: &Paths, session: &Session, marks: &Marks, at: i128) -> Option<String> {
-    if marks.published_unasked()
-        && session.claim(&format!(
-            "published-{}",
-            marks.published.unwrap_or_default()
-        ))
-    {
-        session.mark(Mark::AskedPublished, at);
-        return Some(crate::mcp::PUBLISHED_ASK.to_string());
+    if let Some(said) = told(paths, session, &pending(session), at, false) {
+        return Some(said);
     }
     if let Some(said) = left::behind(session, |file| {
         tisty_core::agent::may_reach(file, paths).is_ok()
@@ -599,3 +682,7 @@ mod tests;
 #[cfg(test)]
 #[path = "hook_twice_test.rs"]
 mod twice_tests;
+
+#[cfg(test)]
+#[path = "hook_world_test.rs"]
+mod world;

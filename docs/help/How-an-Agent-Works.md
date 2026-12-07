@@ -329,7 +329,7 @@ If the agent lets it pass, the hook stays quiet until it calls Tisty again. A tu
 It also hands the turn back in two other cases:
 
 - Once, when every step of its task is ticked or discarded and it is not said done. This is for a `task_resolve` (`outcome: "done"`) with the proof.
-- After a `git push`, `gh pr create` or `gh pr merge`, it asks whether that finished a step or the task. In Claude Code at once; in the others, when the turn ends.
+- After a `git push`, `gh pr create` or `gh pr merge`, it says which one happened and asks to record the pull request on its task. In Claude Code, Devin and OpenCode at once; in the others, when the turn ends.
 
 ### 11. What only you can do goes in your task
 
@@ -346,7 +346,7 @@ When a step of the agent's turns out to be yours, like trying it by hand, publis
 
 - Each task has one companion of yours, so your tasks stay few.
 - Your part never holds the agent's open. Confirming the agent's leaves yours in place.
-- When it is done, the agent calls `task_resolve` (`outcome: "done"`) with the branch or the pull request and how it checked it. It does not wait for the merge, which is yours.
+- When it is done, the agent calls `task_resolve` (`outcome: "done"`) with the branch or the pull request and how it checked it. It does not wait for the merge.
 
 At the end of the session, `workspace_search` with `part_of` already shows «Confirmation webhook» **under way**, with 1 of 3 steps and the first line of its state.
 

@@ -720,3 +720,93 @@ fn only_an_answer_that_says_it_is_an_error_is_a_refusal() {
     assert!(!super::refused(b"not json"));
     assert!(!super::refused(b""));
 }
+
+fn answered_with(heard: Value) -> Answer {
+    answer(heard.to_string().as_bytes())
+}
+
+#[test]
+fn an_answer_is_read_from_the_first_key_a_client_names_it_under() {
+    for key in [
+        "tool_response",
+        "tool_output",
+        "toolResult",
+        "tool_result",
+        "response",
+        "result",
+    ] {
+        let said = answered_with(json!({ key: { "stdout": "hi" } }));
+
+        assert_eq!(
+            said,
+            Answer {
+                failed: false,
+                out: Some("hi".into())
+            },
+            "{key}"
+        );
+    }
+}
+
+#[test]
+fn only_the_stdout_of_the_answer_is_kept() {
+    let said = answered_with(json!({
+        "tool_response": { "stdout": "https://github.com/o/r/pull/1", "stderr": "https://github.com/o/r/pull/2" }
+    }));
+
+    assert_eq!(said.out.as_deref(), Some("https://github.com/o/r/pull/1"));
+    let plain = answered_with(json!({ "tool_response": "https://github.com/o/r/pull/1" }));
+    assert_eq!(plain, Answer::default());
+    let stderr = answered_with(json!({ "tool_response": { "stderr": "x" } }));
+    assert_eq!(stderr.out, None);
+}
+
+#[test]
+fn an_answer_that_says_it_failed_is_failed() {
+    for said in [
+        json!({ "isError": true }),
+        json!({ "interrupted": true }),
+        json!({ "exit_code": 1 }),
+        json!({ "exitCode": 2 }),
+        json!({ "exit": -1 }),
+        json!({ "resultType": "failure" }),
+        json!({ "resultType": "denied" }),
+        json!({ "resultType": "rejected" }),
+        json!({ "error": "boom" }),
+        json!({ "error": { "code": 1 } }),
+    ] {
+        assert!(
+            answered_with(json!({ "tool_response": said.clone() })).failed,
+            "{said}"
+        );
+    }
+}
+
+#[test]
+fn an_answer_that_went_well_is_not_failed() {
+    for said in [
+        json!({ "stdout": "x" }),
+        json!({ "isError": false, "interrupted": false }),
+        json!({ "exit_code": 0 }),
+        json!({ "resultType": "success" }),
+        json!({ "error": "" }),
+        json!({ "error": "  " }),
+        json!({ "error": null }),
+        json!({ "error": false }),
+    ] {
+        assert!(
+            !answered_with(json!({ "tool_response": said.clone() })).failed,
+            "{said}"
+        );
+    }
+}
+
+#[test]
+fn no_answer_or_bytes_that_are_not_json_read_as_nothing() {
+    assert_eq!(
+        answered_with(json!({ "tool_name": "Bash" })),
+        Answer::default()
+    );
+    assert_eq!(answer(b"not json"), Answer::default());
+    assert_eq!(answer(b""), Answer::default());
+}

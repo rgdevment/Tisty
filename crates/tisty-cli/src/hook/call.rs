@@ -143,6 +143,46 @@ pub fn refused(raw: &[u8]) -> bool {
         .is_some_and(|said| said.get("isError").and_then(Value::as_bool) == Some(true))
 }
 
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Answer {
+    pub failed: bool,
+    pub out: Option<String>,
+}
+
+const FAILED_KINDS: [&str; 3] = ["failure", "denied", "rejected"];
+const EXIT_CODES: [&str; 3] = ["exit_code", "exitCode", "exit"];
+
+// Only a client that hands stdout apart is read: an error can print another pull request's address.
+pub fn answer(raw: &[u8]) -> Answer {
+    let Ok(all) = serde_json::from_slice::<Value>(raw) else {
+        return Answer::default();
+    };
+    let Some(said) = ANSWERED.iter().find_map(|key| all.get(*key)) else {
+        return Answer::default();
+    };
+    let flag = |key: &str| said.get(key).and_then(Value::as_bool) == Some(true);
+    let exited = EXIT_CODES
+        .iter()
+        .find_map(|key| said.get(*key).and_then(Value::as_i64))
+        .is_some_and(|code| code != 0);
+    let kind = said
+        .get("resultType")
+        .and_then(Value::as_str)
+        .is_some_and(|kind| FAILED_KINDS.contains(&kind));
+    let error = said.get("error").is_some_and(|error| match error {
+        Value::Null | Value::Bool(false) => false,
+        Value::String(text) => !text.trim().is_empty(),
+        _ => true,
+    });
+    Answer {
+        failed: flag("isError") || flag("interrupted") || exited || kind || error,
+        out: said
+            .get("stdout")
+            .and_then(Value::as_str)
+            .map(str::to_string),
+    }
+}
+
 fn id_in(said: &Value, depth: u8) -> Option<String> {
     if depth > NESTED_AT_MOST {
         return None;

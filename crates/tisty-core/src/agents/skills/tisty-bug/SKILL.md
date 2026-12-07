@@ -51,6 +51,7 @@ What to look for, for a bug:
    - the four steps and the description of template A.
    Done when Tisty hands back its id.
 4. **Link it back** to the task it came from, when there is one and it is open. `workspace_read` it first (`task`), then one `task_edit_steps` (`action: "set_state"`) whose `state` keeps what the state said, word for word:
+   - on a task kept in layers, when the bug blocks one step, first a `task_note` on that step with `record` (`kind: "issue"`, `stage: "open"`), the body's first line the bug's title and the next its link, `tisty:task/<the bug's id>`; then the state below. Tisty counts it as important until it is solved;
    - when the bug blocks it, a new first line that opens with «Bloqueado:» in Spanish, «Blocked:» in any other language, says why and links the bug, and what the state said under it. Tisty reads a block only from that first line of the state, never from a note;
    - otherwise one line that links the bug, last;
    - on a task of the person's, a routine, one already said done, or when the state is refused, that line is a `task_note` instead (`action: "add"`), «Bloqueado:» or «Blocked:» first when it blocks. No note follows a state you just wrote;

@@ -332,7 +332,7 @@ Si el agente lo deja pasar, el hook calla hasta que vuelva a llamar a Tisty. Un 
 También le devuelve el turno en otros dos casos:
 
 - Una vez, cuando todos los pasos de su tarea están marcados o descartados y no la dijo hecha. Es para un `task_resolve` (`outcome: "done"`) con la prueba.
-- Después de un `git push`, un `gh pr create` o un `gh pr merge`, le pregunta si eso terminó un paso o la tarea. En Claude Code, en el acto; en los demás, al terminar el turno.
+- Después de un `git push`, un `gh pr create` o un `gh pr merge`, dice cuál pasó y le pide anotar el pull request en su tarea. En Claude Code, Devin y OpenCode, en el acto; en los demás, al terminar el turno.
 
 ### 11. Lo que solo puedes hacer tú va en tu tarea
 
@@ -349,7 +349,7 @@ Cuando un paso del agente resulta tuyo, como probarlo a mano, publicar o mergear
 
 - Cada tarea tiene una sola compañera tuya, así que tus tareas siguen siendo pocas.
 - Tu parte nunca deja abierta la del agente. Al confirmar la del agente, la tuya sigue ahí.
-- Al terminar, el agente llama a `task_resolve` (`outcome: "done"`) con la rama o el PR y cómo lo comprobó. No espera el merge, que es tuyo.
+- Al terminar, el agente llama a `task_resolve` (`outcome: "done"`) con la rama o el PR y cómo lo comprobó. No espera el merge.
 
 Al final de la sesión, `workspace_search` con `part_of` ya muestra «Webhook de confirmación» **en curso**, con 1 de 3 pasos y la primera línea de su estado.
 

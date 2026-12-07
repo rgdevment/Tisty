@@ -38,6 +38,7 @@ const DOTNET_WRITES: [&str; 6] = [
     "file]::createtext",
     "file]::appendtext",
 ];
+#[cfg(tisty_flag = "relay")]
 const VALUED: [&str; 6] = ["-C", "-c", "-R", "--repo", "--git-dir", "--work-tree"];
 
 #[derive(Debug, PartialEq, Eq)]
@@ -54,6 +55,7 @@ enum Piece {
     Into,
     Elsewhere,
     End,
+    Subshell(bool),
 }
 
 /// Where a terminal command writes what it says itself: never what a program it runs would write.
@@ -122,21 +124,286 @@ pub fn written(command: &str) -> Vec<Written> {
     all
 }
 
-pub fn publishes(command: &str) -> bool {
-    pieces(&without_what_is_written(command))
-        .split(|piece| *piece == Piece::End)
-        .any(|one| {
-            let (words, _) = apart(one);
-            let Some(head) = words.first().map(|it| program(it)) else {
-                return false;
-            };
-            let said = bare(&words[1..]);
-            match head.as_str() {
-                "git" => said.first() == Some(&"push"),
-                "gh" => matches!(said.as_slice(), ["pr", "create" | "merge", ..]),
-                _ => false,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Happened {
+    Pushed,
+    Opened,
+    Merged,
+    // `gh pr merge --auto` only asks: the merge itself is never seen here.
+    Armed,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Folder {
+    pub moves: Vec<String>,
+    pub lost: bool,
+}
+
+/// What a command published, as it names it: nothing here is guessed from the folder.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Published {
+    pub happened: Happened,
+    pub branch: Option<String>,
+    pub from: Option<String>,
+    pub url: Option<String>,
+    pub number: Option<u64>,
+    pub repo: Option<String>,
+    pub remote: Option<String>,
+    pub every: bool,
+    pub folder: Folder,
+}
+
+impl Published {
+    fn new(happened: Happened, folder: &Folder) -> Self {
+        Self {
+            happened,
+            branch: None,
+            from: None,
+            url: None,
+            number: None,
+            repo: None,
+            remote: None,
+            every: false,
+            folder: folder.clone(),
+        }
+    }
+}
+
+const PUSH_VALUED: [&str; 5] = ["-o", "--push-option", "--repo", "--receive-pack", "--exec"];
+const PUSH_SKIPPED: [&str; 3] = ["--tags", "--dry-run", "--delete"];
+const PUSH_EVERY: [&str; 3] = ["--all", "--mirror", "--branches"];
+const GH_VALUED: [&str; 26] = [
+    "-R",
+    "--repo",
+    "-B",
+    "--base",
+    "-b",
+    "--body",
+    "-F",
+    "--body-file",
+    "-H",
+    "--head",
+    "-t",
+    "--title",
+    "-a",
+    "--assignee",
+    "-l",
+    "--label",
+    "-m",
+    "--milestone",
+    "-p",
+    "--project",
+    "-r",
+    "--reviewer",
+    "-T",
+    "--template",
+    "--recover",
+    "--subject",
+];
+const GH_MERGE_VALUED: [&str; 11] = [
+    "-R",
+    "--repo",
+    "-b",
+    "--body",
+    "-F",
+    "--body-file",
+    "-t",
+    "--subject",
+    "-A",
+    "--author-email",
+    "--match-head-commit",
+];
+
+pub fn published(command: &str) -> Vec<Published> {
+    let mut all = Vec::new();
+    let mut folder = Folder::default();
+    let mut outside: Vec<Folder> = Vec::new();
+    for one in pieces(&without_what_is_written(command)).split(|piece| *piece == Piece::End) {
+        for piece in one {
+            match piece {
+                Piece::Subshell(true) => outside.push(folder.clone()),
+                Piece::Subshell(false) => folder = outside.pop().unwrap_or_default(),
+                _ => {}
             }
+        }
+        let (words, _) = apart(one);
+        let words: Vec<&str> = words
+            .into_iter()
+            .skip_while(|word| assigned(word))
+            .collect();
+        let Some(head) = words.first().map(|it| program(it)) else {
+            continue;
+        };
+        match head.as_str() {
+            "cd" | "chdir" | "pushd" | "set-location" | "sl" => moved_to(&mut folder, &words[1..]),
+            "popd" => folder.lost = true,
+            "git" => all.extend(pushed(&words[1..], &folder)),
+            "gh" => all.extend(asked_of_gh(&words[1..], &folder)),
+            _ => {}
+        }
+    }
+    all
+}
+
+#[cfg(test)]
+pub fn publishes(command: &str) -> bool {
+    !published(command).is_empty()
+}
+
+fn moved_to(folder: &mut Folder, words: &[&str]) {
+    let named: Vec<&str> = words
+        .iter()
+        .copied()
+        .filter(|one| !one.starts_with('-') || *one == "-")
+        .collect();
+    match named.as_slice() {
+        [to] if *to != "-" && !to.starts_with(['$', '~', '%']) => folder.moves.push(to.to_string()),
+        _ => folder.lost = true,
+    }
+}
+
+fn pushed(words: &[&str], folder: &Folder) -> Vec<Published> {
+    let mut folder = folder.clone();
+    let mut left = words.iter().copied();
+    let mut verb = None;
+    while let Some(word) = left.next() {
+        match word {
+            "-C" => match left.next() {
+                Some(to) => folder.moves.push(to.to_string()),
+                None => return Vec::new(),
+            },
+            "-c" | "--git-dir" | "--work-tree" | "--namespace" => {
+                left.next();
+            }
+            _ if word.starts_with('-') => {}
+            _ => {
+                verb = Some(word);
+                break;
+            }
+        }
+    }
+    if verb != Some("push") {
+        return Vec::new();
+    }
+    let mut plain = Vec::new();
+    let mut every = false;
+    while let Some(word) = left.next() {
+        let flag = word.split_once('=').map_or(word, |(name, _)| name);
+        if PUSH_SKIPPED.contains(&flag) || short_with(word, &['n', 'd']) {
+            return Vec::new();
+        }
+        if PUSH_EVERY.contains(&flag) {
+            every = true;
+        } else if PUSH_VALUED.contains(&word) {
+            left.next();
+        } else if !word.starts_with('-') {
+            plain.push(word);
+        }
+    }
+    let mut one = Published::new(Happened::Pushed, &folder);
+    one.every = every;
+    one.remote = plain.first().map(|it| it.to_string());
+    let specs = plain.get(1..).unwrap_or_default();
+    if specs.is_empty() || every {
+        return vec![one];
+    }
+    specs
+        .iter()
+        .filter_map(|spec| {
+            let (from, to) = refspec(spec)?;
+            let mut each = one.clone();
+            each.branch = to;
+            each.from = from;
+            Some(each)
         })
+        .collect()
+}
+
+fn short_with(word: &str, letters: &[char]) -> bool {
+    word.strip_prefix('-')
+        .filter(|rest| !rest.starts_with('-') && !rest.is_empty())
+        .is_some_and(|rest| {
+            rest.chars().all(|one| one.is_ascii_alphabetic()) && rest.contains(letters)
+        })
+}
+
+fn refspec(spec: &str) -> Option<(Option<String>, Option<String>)> {
+    let spec = spec.trim_start_matches('+');
+    let (from, to) = match spec.split_once(':') {
+        Some(("", _)) => return None,
+        Some((from, to)) => (from, to),
+        None => (spec, spec),
+    };
+    let elsewhere = |one: &str| one.starts_with("refs/") && !one.starts_with("refs/heads/");
+    if elsewhere(from) || elsewhere(to) {
+        return None;
+    }
+    let bare = |one: &str| one.strip_prefix("refs/heads/").unwrap_or(one).to_string();
+    let to = (to != "HEAD").then(|| bare(to));
+    let from = Some(bare(from)).filter(|one| Some(one) != to.as_ref());
+    Some((from, to))
+}
+
+fn asked_of_gh(words: &[&str], folder: &Folder) -> Vec<Published> {
+    let merging = words.windows(2).any(|pair| pair == ["pr", "merge"]);
+    let valued = |flag: &str| match merging {
+        true => GH_MERGE_VALUED.contains(&flag),
+        false => GH_VALUED.contains(&flag),
+    };
+    let mut flags: Vec<(&str, Option<&str>)> = Vec::new();
+    let mut plain: Vec<&str> = Vec::new();
+    let mut left = words.iter().copied();
+    while let Some(word) = left.next() {
+        if let Some((flag, value)) = word
+            .split_once('=')
+            .filter(|(one, _)| one.starts_with("--"))
+        {
+            flags.push((flag, Some(value)));
+        } else if word.starts_with('-') && word.len() > 1 {
+            let value = valued(word).then(|| left.next()).flatten();
+            flags.push((word, value));
+        } else {
+            plain.push(word);
+        }
+    }
+    let has = |names: &[&str]| flags.iter().any(|(flag, _)| names.contains(flag));
+    let value = |names: &[&str]| {
+        flags
+            .iter()
+            .rev()
+            .find(|(flag, _)| names.contains(flag))
+            .and_then(|(_, value)| *value)
+            .map(str::to_string)
+    };
+    let happened = match plain.as_slice() {
+        ["pr", "create", ..] if has(&["-w", "--web", "--dry-run"]) => return Vec::new(),
+        ["pr", "create", ..] => Happened::Opened,
+        ["pr", "merge", ..] if has(&["--disable-auto"]) => return Vec::new(),
+        ["pr", "merge", ..] if has(&["--auto"]) => Happened::Armed,
+        ["pr", "merge", ..] => Happened::Merged,
+        _ => return Vec::new(),
+    };
+    let mut one = Published::new(happened, folder);
+    one.repo = value(&["-R", "--repo"]);
+    match happened {
+        Happened::Opened => {
+            one.branch = value(&["-H", "--head"]).map(|head| {
+                head.rsplit_once(':')
+                    .map_or(head.clone(), |(_, it)| it.into())
+            });
+        }
+        _ => match plain.get(2).copied() {
+            Some(said) if said.starts_with("https://") || said.starts_with("http://") => {
+                one.url = Some(said.to_string());
+            }
+            Some(said) if said.trim_start_matches('#').parse::<u64>().is_ok() => {
+                one.number = said.trim_start_matches('#').parse().ok();
+            }
+            Some(said) => one.branch = Some(said.to_string()),
+            None => {}
+        },
+    }
+    vec![one]
 }
 
 #[cfg(tisty_flag = "relay")]
@@ -161,7 +428,6 @@ pub fn moves_git(command: &str) -> bool {
         })
 }
 
-#[cfg(tisty_flag = "relay")]
 fn assigned(word: &str) -> bool {
     word.split_once('=').is_some_and(|(name, _)| {
         !name.is_empty()
@@ -190,6 +456,7 @@ const MOVES_GIT: [&str; 14] = [
     "add",
 ];
 
+#[cfg(tisty_flag = "relay")]
 fn bare<'a>(words: &[&'a str]) -> Vec<&'a str> {
     let mut kept = Vec::new();
     let mut valued = false;
@@ -215,6 +482,7 @@ fn apart(one: &[Piece]) -> (Vec<&str>, Vec<&str>) {
             (Piece::Word(word), Some(Piece::Into)) => into.push(word.as_str()),
             (Piece::Word(_), Some(_)) => {}
             (Piece::Word(word), None) => words.push(word.as_str()),
+            (Piece::Subshell(_), _) => {}
             (next, _) => redirect = Some(next),
         }
     }
@@ -418,6 +686,9 @@ fn pieces(said: &str) -> Vec<Piece> {
             '\n' | ';' | '|' | '&' | '(' | ')' | '{' | '}' => {
                 finish(&mut all, &mut word);
                 all.push(Piece::End);
+                if matches!(one, '(' | ')') {
+                    all.push(Piece::Subshell(one == '('));
+                }
             }
             '>' => {
                 let stream = word.take_if(|it| it.chars().all(|c| c.is_ascii_digit()));

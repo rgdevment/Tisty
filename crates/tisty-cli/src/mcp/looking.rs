@@ -563,6 +563,10 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         if let Some(named) = name_pressing(&state, &pressing, open, today, &mut kept) {
             said.push(named);
         }
+        if let Some((left, sheet)) = super::left_open::glance(&state) {
+            said.push(left);
+            kept.insert("closed_with_open_records".into(), sheet);
+        }
         if folders.len() > AT_A_GLANCE {
             said.push(format!(
                 "Here are the first {AT_A_GLANCE} folders; `workspace_search` with `{{}}` names every one."
