@@ -1339,21 +1339,30 @@ fn a_record_is_told_when_noted_restaged_and_taken_out() {
             &Chapter::Recorded {
                 kind: RecordKind::Pr,
                 title: "Fix".into(),
-                stage: RecordStage::Open
+                stage: RecordStage::Open,
+                url: None,
+                why: None,
+                branch: None,
+                commit: None,
             },
             &Chapter::Restaged {
+                kind: RecordKind::Pr,
                 title: "Fix".into(),
                 stage: RecordStage::Failed,
+                why: None,
                 branch: None,
-                commit: None
+                commit: None,
             },
             &Chapter::Restaged {
+                kind: RecordKind::Pr,
                 title: "Fix".into(),
                 stage: RecordStage::Merged,
+                why: None,
                 branch: None,
-                commit: None
+                commit: None,
             },
             &Chapter::Unrecorded {
+                kind: RecordKind::Pr,
                 title: "Fix".into()
             },
         ]
@@ -1538,8 +1547,10 @@ fn a_restage_is_told_with_the_branch_and_commit_it_said() {
     assert_eq!(
         chapters(&told)[2..],
         [&Chapter::Restaged {
+            kind: RecordKind::Pr,
             title: "Fix".into(),
             stage: RecordStage::Merged,
+            why: None,
             branch: Some("fix/it".into()),
             commit: Some("abc123".into())
         }]
