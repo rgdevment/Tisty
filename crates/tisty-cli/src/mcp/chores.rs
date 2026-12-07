@@ -866,11 +866,11 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             Some(tisty_core::stages::ticked(now, was))
         });
     }
-    let left = task.steps.iter().filter(|step| !step.done).count() - fresh.len();
+    let left = task.steps.iter().filter(|step| ahead(step)).count() - fresh.len();
     let next = task
         .steps
         .iter()
-        .find(|step| !step.done && !fresh.iter().any(|one| one.id == step.id))
+        .find(|step| ahead(step) && !fresh.iter().any(|one| one.id == step.id))
         .map(|step| step.text.clone());
     let mut said = match fresh.len() {
         0 => format!("Nothing new ticked on {:?}: ", task.title),
@@ -951,7 +951,7 @@ pub(super) fn untick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             Some(tisty_core::stages::ticked(now, was))
         });
     }
-    let left = task.steps.iter().filter(|step| !step.done).count() + fresh.len();
+    let left = task.steps.iter().filter(|step| ahead(step)).count() + fresh.len();
     let mut said = match fresh.len() {
         0 => format!("Nothing unticked on {:?}: ", task.title),
         n => format!("Unticked {n} step(s) on {:?}. ", task.title),
@@ -1146,10 +1146,10 @@ fn vouch(mut store: Store, id: TaskId, task: &Task, wanted: &[String]) -> Result
     if let Some(refusal) = already_said_done(task, "saying steps are done") {
         return Err(refusal);
     }
-    let chosen = steps_named(task, wanted, "said done", |step| !step.done && !step.said)?;
+    let chosen = steps_named(task, wanted, "said done", |step| step.open())?;
     let read: Vec<(tisty_core::model::StepId, String)> = chosen
         .iter()
-        .filter(|step| !step.done && !step.said)
+        .filter(|step| step.open())
         .map(|step| (step.id, step.text.clone()))
         .collect();
     let fresh: Vec<tisty_core::model::StepId> = read.iter().map(|(step, _)| *step).collect();
@@ -1168,16 +1168,11 @@ fn vouch(mut store: Store, id: TaskId, task: &Task, wanted: &[String]) -> Result
         |now| {
             read.iter().all(|(step, text)| {
                 now.step(*step)
-                    .is_some_and(|one| !one.done && !one.said && &one.text == text)
+                    .is_some_and(|one| one.open() && &one.text == text)
             })
         },
     )?;
-    let left = task
-        .steps
-        .iter()
-        .filter(|step| !step.done && !step.said)
-        .count()
-        - fresh.len();
+    let left = task.steps.iter().filter(|step| step.open()).count() - fresh.len();
     Ok(told(
         format!(
             "Said {} step(s) of {:?} are done. It is the person's own task, so they stay unticked \
@@ -1240,6 +1235,11 @@ fn refused(e: Rejected) -> Refused {
         )),
         other => Refused::Protocol(-32603, format!("{other:?}")),
     }
+}
+
+// A step set aside is neither done nor left, so ticking around it never counts it.
+fn ahead(step: &tisty_core::model::Step) -> bool {
+    !step.done && step.dropped.is_none()
 }
 
 fn marked_as(said: &tisty_core::model::Resolved) -> &'static str {

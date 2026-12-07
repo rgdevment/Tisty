@@ -16,6 +16,7 @@ fn task_page(world: &World, store: &mut crate::Store, task: Ulid, body: &str) ->
         .append(Op::DocAdd {
             id: crate::task_docs::id_at(task, 1),
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

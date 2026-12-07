@@ -103,6 +103,7 @@ pub(super) fn written_doc(
     let add = Op::DocAdd {
         id,
         d: tisty_core::event::DocAdd {
+            step_of: None,
             wrote: None,
             guest: false,
             sown: false,

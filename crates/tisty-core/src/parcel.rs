@@ -1075,6 +1075,7 @@ fn taken_in(
         ops.push(Op::DocAdd {
             id,
             d: DocAdd {
+                step_of: None,
                 wrote: paper.wrote,
                 file: made.id.clone(),
                 order,

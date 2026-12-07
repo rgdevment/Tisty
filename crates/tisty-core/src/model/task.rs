@@ -111,7 +111,7 @@ pub fn step_fits(text: &str) -> bool {
     text.chars().count() <= STEP_AT_MOST
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Step {
     pub id: StepId,
     pub text: String,
@@ -121,6 +121,10 @@ pub struct Step {
     pub by_agent: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub said: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dropped: Option<Dropped>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub paged: bool,
 }
 
 impl Step {
@@ -129,6 +133,101 @@ impl Step {
         self.said &= self.text == text;
         self.text = text.to_string();
     }
+
+    pub fn open(&self) -> bool {
+        !self.done && !self.said && self.dropped.is_none()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Dropped {
+    pub why: String,
+    pub at: Timestamp,
+    pub by: crate::event::DeviceId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub via: Option<String>,
+}
+
+// Read in this order: a tick and a word outrank the work going on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StepStage {
+    Pending,
+    Working,
+    Done,
+    Said,
+    Dropped,
+}
+
+pub type RecordId = Ulid;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RecordKind {
+    Pr,
+    Issue,
+    Pending,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RecordStage {
+    Open,
+    Failed,
+    Fixed,
+    Merged,
+    Solved,
+    Dropped,
+}
+
+impl RecordKind {
+    pub fn takes(self, stage: RecordStage) -> bool {
+        match self {
+            Self::Pr => !matches!(stage, RecordStage::Solved),
+            Self::Issue | Self::Pending => matches!(
+                stage,
+                RecordStage::Open | RecordStage::Solved | RecordStage::Dropped
+            ),
+        }
+    }
+}
+
+impl RecordStage {
+    pub fn open(self) -> bool {
+        !matches!(self, Self::Merged | Self::Solved | Self::Dropped)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Record {
+    pub id: RecordId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<StepId>,
+    pub kind: RecordKind,
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    pub stage: RecordStage,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit: Option<String>,
+    pub at: Timestamp,
+    pub by: crate::event::DeviceId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub via: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Marked {
+    pub at: Timestamp,
+    pub by: crate::event::DeviceId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub via: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -146,6 +245,9 @@ pub struct LogEntry {
     pub via: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaces: Option<LogId>,
+    /// The step this note is about; without one it belongs to the whole task.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<StepId>,
 }
 
 impl LogEntry {
@@ -243,6 +345,13 @@ pub struct Task {
     pub stated_by: Option<crate::event::DeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steps_moved_at: Option<Timestamp>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub records: Vec<Record>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub marks: std::collections::BTreeMap<Ulid, Marked>,
+    /// Written on by a build that reads it as an index over pages of its steps.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub layered: bool,
 
     #[serde(default, skip_serializing_if = "Volume::is_empty")]
     pub volume: Volume,
@@ -256,6 +365,8 @@ pub struct Volume {
     pub steps_done: usize,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub steps_said: usize,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub steps_dropped: usize,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub journal: usize,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -274,6 +385,7 @@ pub struct StepCount {
     pub done: usize,
     pub said: usize,
     pub all: usize,
+    pub dropped: usize,
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -329,6 +441,9 @@ impl Task {
             stated_at: None,
             stated_by: None,
             steps_moved_at: None,
+            records: Vec::new(),
+            marks: std::collections::BTreeMap::new(),
+            layered: false,
             volume: Volume::default(),
         }
     }
@@ -354,6 +469,7 @@ impl Task {
             done: self.volume.steps_done,
             said: self.volume.steps_said,
             all: self.volume.steps,
+            dropped: self.volume.steps_dropped,
         }
     }
 
@@ -394,14 +510,16 @@ impl Task {
             .chain(self.log.iter().map(|entry| substance(&entry.body)))
             .sum();
 
+        let dropped = self.steps.iter().filter(|s| s.dropped.is_some()).count();
         self.volume = Volume {
-            steps: self.steps.len(),
+            steps: self.steps.len() - dropped,
             steps_done: self.steps.iter().filter(|s| s.done).count(),
             // A closed task waits on nobody, so a word left on it is no longer to confirm.
             steps_said: match self.is_open() {
                 true => self.steps.iter().filter(|s| s.said && !s.done).count(),
                 false => 0,
             },
+            steps_dropped: dropped,
             journal: self
                 .log
                 .iter()
@@ -428,6 +546,32 @@ impl Task {
 
     pub fn step(&self, id: StepId) -> Option<&Step> {
         self.steps.iter().find(|s| s.id == id)
+    }
+
+    pub fn stage_of(&self, step: &Step) -> StepStage {
+        if step.done {
+            return StepStage::Done;
+        }
+        if step.dropped.is_some() {
+            return StepStage::Dropped;
+        }
+        if step.said && self.is_open() {
+            return StepStage::Said;
+        }
+        let noted = self.journal().any(|entry| entry.step == Some(step.id));
+        let recorded = self.records.iter().any(|one| one.step == Some(step.id));
+        match step.paged || noted || recorded {
+            true => StepStage::Working,
+            false => StepStage::Pending,
+        }
+    }
+
+    pub fn record(&self, id: RecordId) -> Option<&Record> {
+        self.records.iter().find(|one| one.id == id)
+    }
+
+    pub fn important(&self, target: Ulid) -> Option<&Marked> {
+        self.marks.get(&target)
     }
 
     pub fn entry(&self, id: LogId) -> Option<&LogEntry> {
@@ -498,7 +642,8 @@ fn substance(body: &str) -> usize {
 
 impl Volume {
     pub fn weight(&self) -> usize {
-        let plan = match self.steps {
+        // A step set aside was still written, so dropping one never makes a story a trace.
+        let plan = match self.steps + self.steps_dropped {
             0..=2 => 0,
             3..=7 => 1,
             _ => 2,

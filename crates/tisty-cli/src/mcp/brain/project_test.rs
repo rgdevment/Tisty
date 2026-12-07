@@ -5,7 +5,12 @@ use super::*;
 fn at(stage: Stage, (done, all): (usize, usize), next: Option<&str>) -> Progress {
     Progress {
         stage,
-        count: StepCount { done, said: 0, all },
+        count: StepCount {
+            dropped: 0,
+            done,
+            said: 0,
+            all,
+        },
         next: next.map(str::to_string),
         state: None,
         old: false,
@@ -89,6 +94,8 @@ fn a_long_step_is_cut_on_a_character() {
 fn a_step_given_an_agents_word_is_counted_apart_and_is_not_next() {
     let mut task = Task::new(ulid::Ulid::generate(), "A part", "a0");
     let step = |text: &str, said: bool| tisty_core::model::Step {
+        dropped: None,
+        paged: false,
         id: ulid::Ulid::generate(),
         text: text.into(),
         done: false,
@@ -112,6 +119,8 @@ fn a_step_given_an_agents_word_is_counted_apart_and_is_not_next() {
 fn a_projects_row_counts_steps_as_progress_does() {
     let mut task = Task::new(ulid::Ulid::generate(), "A part", "a0");
     task.steps = vec![tisty_core::model::Step {
+        dropped: None,
+        paged: false,
         id: ulid::Ulid::generate(),
         text: "only".into(),
         done: false,

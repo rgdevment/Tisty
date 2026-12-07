@@ -39,6 +39,7 @@ fn add_doc(
         Op::DocAdd {
             id,
             d: DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -75,6 +76,7 @@ fn add_page(
         Op::DocAdd {
             id,
             d: DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -310,6 +312,7 @@ fn duplicating_a_document_with_a_page_reuses_the_same_attachment_file_without_co
         Op::DocAdd {
             id: twin,
             d: DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -342,6 +345,7 @@ fn duplicating_a_document_with_a_page_reuses_the_same_attachment_file_without_co
             Op::DocAdd {
                 id: Ulid::generate(),
                 d: DocAdd {
+                    step_of: None,
                     wrote: None,
                     guest: false,
                     sown: false,
@@ -938,6 +942,7 @@ fn duplicating_a_book_rewrites_its_cover_to_name_its_own_pages_not_the_originals
         Op::DocAdd {
             id: twin,
             d: DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -966,6 +971,7 @@ fn duplicating_a_book_rewrites_its_cover_to_name_its_own_pages_not_the_originals
             Op::DocAdd {
                 id: Ulid::generate(),
                 d: DocAdd {
+                    step_of: None,
                     wrote: None,
                     guest: false,
                     sown: false,

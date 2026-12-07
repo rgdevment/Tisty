@@ -6,6 +6,7 @@ fn told(body: &str, log: &[&str]) -> Vec<crate::refs::Ref> {
     task.log = log
         .iter()
         .map(|one| LogEntry {
+            step: None,
             id: ulid::Ulid::generate(),
             at: Timestamp::from_second(0).unwrap(),
             tz: None,

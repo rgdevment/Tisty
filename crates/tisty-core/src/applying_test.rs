@@ -14,6 +14,7 @@ fn ev(ms: i64, op: Op) -> Event {
 fn added(file: &str, page_of: Option<DocId>) -> (DocId, Op) {
     let id = Ulid::generate();
     let d = DocAdd {
+        step_of: None,
         wrote: None,
         guest: false,
         sown: false,

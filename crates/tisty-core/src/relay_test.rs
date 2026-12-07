@@ -452,6 +452,7 @@ fn an_empty_or_missing_state_reads_as_none() {
 #[cfg(tisty_flag = "relay")]
 fn note(second: i64, by: &str) -> LogEntry {
     LogEntry {
+        step: None,
         id: Ulid::generate(),
         at: at(second),
         tz: None,
@@ -492,6 +493,8 @@ fn the_next_step_is_the_first_one_neither_ticked_nor_said_done() {
     let mut task = Task::new(TaskId::generate(), "Steps", "a0");
     assert_eq!(next_step(&task), None);
     let step = |text: &str, done: bool, said: bool| Step {
+        dropped: None,
+        paged: false,
         id: Ulid::generate(),
         text: text.into(),
         done,

@@ -27,6 +27,7 @@ pub fn inverse(event: &Event, before: &State) -> Option<Vec<Op>> {
     let marked = match &event.op {
         Op::StepDone { id, d } | Op::StepRemove { id, d } => Some((*id, d.step)),
         Op::StepText { id, d } => Some((*id, d.step)),
+        Op::StepDrop { id, d } => Some((*id, d.step)),
         _ => None,
     };
     if let Some((id, step)) = marked
@@ -40,6 +41,20 @@ pub fn inverse(event: &Event, before: &State) -> Option<Vec<Op>> {
             id,
             d: StepRef { step },
         });
+    }
+    // A tick or a removal takes a drop with it, so taking it back sets the step aside again.
+    let set_aside = match &event.op {
+        Op::StepDone { id, d } | Op::StepRemove { id, d } => Some((*id, d.step)),
+        _ => None,
+    };
+    if let Some((id, step)) = set_aside
+        && let Some(was) = before
+            .tasks
+            .get(&id)
+            .and_then(|task| task.step(step))
+            .and_then(|one| one.dropped.as_ref())
+    {
+        back.push(layered::dropped_again(id, step, was));
     }
     if let Op::DocArchive { id } = &event.op
         && !before.assistants.contains(&event.device)
@@ -259,6 +274,11 @@ fn undoing(event: &Event, before: &State) -> Option<Op> {
                 },
             })
         }
+        Op::StepDrop { .. }
+        | Op::StepUndrop { .. }
+        | Op::TaskRecord { .. }
+        | Op::RecordStage { .. }
+        | Op::TaskMark { .. } => layered::undoing(event, before),
         Op::StepReorder { id, d } => Some(Op::StepReorder {
             id: *id,
             d: crate::event::StepReorder {
@@ -383,6 +403,9 @@ fn undoing(event: &Event, before: &State) -> Option<Op> {
         | Op::TaskPaged { .. } => None,
     }
 }
+
+#[path = "undo_layered.rs"]
+mod layered;
 
 #[cfg(test)]
 #[path = "undo_test.rs"]

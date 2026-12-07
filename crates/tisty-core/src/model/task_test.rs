@@ -6,6 +6,7 @@ fn task() -> Task {
 
 fn entry(body: &str) -> LogEntry {
     LogEntry {
+        step: None,
         id: Ulid::generate(),
         at: Timestamp::UNIX_EPOCH,
         tz: None,
@@ -131,6 +132,8 @@ fn worded(many: usize) -> String {
 fn stepped(many: usize) -> Vec<Step> {
     (0..many)
         .map(|n| Step {
+            dropped: None,
+            paged: false,
             id: Ulid::generate(),
             text: format!("paso {n}"),
             done: false,

@@ -657,6 +657,7 @@ impl Session {
         self.commit(Op::DocAdd {
             id: owner.map_or_else(ulid::Ulid::generate, |(_, id)| id),
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -767,6 +768,7 @@ impl Session {
         self.commit(Op::DocAdd {
             id: twin,
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest,
                 sown: false,
@@ -802,6 +804,7 @@ impl Session {
             self.commit(Op::DocAdd {
                 id: leaf_id,
                 d: tisty_core::event::DocAdd {
+                    step_of: None,
                     wrote: None,
                     guest,
                     sown: false,

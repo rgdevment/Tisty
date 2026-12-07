@@ -51,7 +51,7 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             let left: Vec<&str> = task
                 .steps
                 .iter()
-                .filter(|step| !step.done && !step.said)
+                .filter(|step| step.open())
                 .map(|step| step.text.as_str())
                 .collect();
             told(
@@ -394,6 +394,9 @@ impl<'a> Stated<'a> {
                 if count.said > 0 {
                     kept.insert("said_done".into(), json!(count.said));
                 }
+                if count.dropped > 0 {
+                    kept.insert("dropped".into(), json!(count.dropped));
+                }
             }
         }
         if let Some((one, body, cut)) = &self.closing
@@ -441,9 +444,15 @@ impl<'a> Stated<'a> {
             }
             None => match self.task.step_count() {
                 StepCount { all: 0, .. } => String::new(),
-                StepCount { done, said, all } => format!(
-                    "\n\nNo state is written yet. Built from it: {done} of {all} steps done{}.",
-                    super::brain::project::word_waiting(said)
+                StepCount {
+                    done,
+                    said,
+                    all,
+                    dropped,
+                } => format!(
+                    "\n\nNo state is written yet. Built from it: {done} of {all} steps done{}{}.",
+                    super::brain::project::word_waiting(said),
+                    super::brain::project::set_aside(dropped)
                 ),
             },
         };

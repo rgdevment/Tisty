@@ -28,6 +28,7 @@ fn doc(
         Op::DocAdd {
             id,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -133,6 +134,7 @@ fn a_document_born_a_page_lands_beside_the_one_it_hung_from() {
         Op::DocAdd {
             id: page,
             d: crate::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

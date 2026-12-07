@@ -538,3 +538,162 @@ fn showing_a_task_again_is_skipped_by_older_builds_and_never_stops_an_undo() {
     let back: Event = serde_json::from_value(said).unwrap();
     assert_eq!(back.op, ev.op);
 }
+
+fn layered_ops() -> Vec<Op> {
+    let step = Ulid::generate();
+    let record = Ulid::generate();
+    vec![
+        Op::StepDrop {
+            id: id(),
+            d: crate::event::StepDrop {
+                at: Some(at(5)),
+                by: Some(DeviceId("dev_b".into())),
+                via: Some("cli".into()),
+                ..crate::event::StepDrop::new(step, "not needed")
+            },
+        },
+        Op::StepUndrop {
+            id: id(),
+            d: StepRef { step },
+        },
+        Op::TaskRecord {
+            id: id(),
+            d: crate::event::RecordAdd {
+                step: Some(step),
+                url: Some("https://x.test/1".into()),
+                why: Some("why".into()),
+                repo: Some("r".into()),
+                branch: Some("b".into()),
+                commit: Some("c".into()),
+                gone: true,
+                at: Some(at(5)),
+                by: Some(DeviceId("dev_b".into())),
+                via: Some("cli".into()),
+                ..crate::event::RecordAdd::new(
+                    record,
+                    crate::model::RecordKind::Issue,
+                    "Bug",
+                    crate::model::RecordStage::Solved,
+                )
+            },
+        },
+        Op::RecordStage {
+            id: id(),
+            d: crate::event::Restage {
+                record,
+                stage: crate::model::RecordStage::Merged,
+                why: Some("done".into()),
+            },
+        },
+        Op::TaskMark {
+            id: id(),
+            d: crate::event::Mark {
+                at: Some(at(5)),
+                by: Some(DeviceId("dev_b".into())),
+                via: Some("app".into()),
+                ..crate::event::Mark::new(step, true)
+            },
+        },
+    ]
+}
+
+#[test]
+fn the_layered_operations_round_trip_under_their_own_names() {
+    let names = [
+        "task.step.drop",
+        "task.step.undrop",
+        "task.record",
+        "task.record.stage",
+        "task.mark",
+    ];
+    for (op, name) in layered_ops().into_iter().zip(names) {
+        let ev = Event::new(DeviceId("dev_a".into()), at(1), op);
+        let json = serde_json::to_string(&ev).unwrap();
+
+        assert!(json.contains(&format!("\"op\":\"{name}\"")), "{json}");
+        assert!(KNOWN_OPS.contains(&name));
+        assert_eq!(ev, serde_json::from_str::<Event>(&json).unwrap());
+        assert_eq!(ev.entity_id(), Some(id()));
+    }
+}
+
+#[test]
+fn the_layered_operations_leave_out_what_they_do_not_say() {
+    let step = Ulid::generate();
+    let plain = [
+        Op::StepDrop {
+            id: id(),
+            d: crate::event::StepDrop::new(step, "no"),
+        },
+        Op::TaskMark {
+            id: id(),
+            d: crate::event::Mark::new(step, true),
+        },
+        Op::TaskRecord {
+            id: id(),
+            d: crate::event::RecordAdd::new(
+                step,
+                crate::model::RecordKind::Pr,
+                "Fix",
+                crate::model::RecordStage::Open,
+            ),
+        },
+    ];
+    for op in plain {
+        let json = serde_json::to_string(&op).unwrap();
+        for absent in ["\"at\"", "\"by\"", "\"via\"", "gone"] {
+            assert!(!json.contains(absent), "{absent} in {json}");
+        }
+    }
+}
+
+#[test]
+fn composing_cleans_the_words_a_drop_a_record_and_a_restage_carry() {
+    let step = Ulid::generate();
+    let apart = "cafe\u{301}";
+    let together = "caf\u{e9}";
+
+    let Op::StepDrop { d, .. } = (Op::StepDrop {
+        id: id(),
+        d: crate::event::StepDrop::new(step, apart),
+    })
+    .composed() else {
+        panic!("not a drop");
+    };
+    assert_eq!(d.why, together);
+
+    let record = crate::event::RecordAdd {
+        why: Some(apart.into()),
+        ..crate::event::RecordAdd::new(
+            step,
+            crate::model::RecordKind::Pr,
+            apart,
+            crate::model::RecordStage::Open,
+        )
+    };
+    let Op::TaskRecord { d, .. } = (Op::TaskRecord {
+        id: id(),
+        d: record,
+    })
+    .composed() else {
+        panic!("not a record");
+    };
+    assert_eq!(
+        (d.title.as_str(), d.why.as_deref()),
+        (together, Some(together))
+    );
+
+    let restage = crate::event::Restage {
+        record: step,
+        stage: crate::model::RecordStage::Failed,
+        why: Some(apart.into()),
+    };
+    let Op::RecordStage { d, .. } = (Op::RecordStage {
+        id: id(),
+        d: restage,
+    })
+    .composed() else {
+        panic!("not a restage");
+    };
+    assert_eq!(d.why.as_deref(), Some(together));
+}

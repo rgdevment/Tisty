@@ -29,6 +29,7 @@ fn doc(session: &mut Session, file: &str, mother: Option<TaskId>, page_of: Optio
         .commit(Op::DocAdd {
             id,
             d: DocAdd {
+                step_of: None,
                 file: file.into(),
                 order: "a0".into(),
                 made: None,
@@ -208,6 +209,7 @@ fn written(session: &mut Session, mother: Option<TaskId>) -> (DocId, String) {
         .commit(Op::DocAdd {
             id,
             d: DocAdd {
+                step_of: None,
                 file: made.id.clone(),
                 order: made.id.clone(),
                 made: None,
@@ -481,6 +483,7 @@ fn the_line_an_agent_wrote_after_the_closing_waits_until_the_person_confirms_it(
         Op::DocAdd {
             id,
             d: DocAdd {
+                step_of: None,
                 file: "dev_agent-0001".into(),
                 order: "a0".into(),
                 made: None,

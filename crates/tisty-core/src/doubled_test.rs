@@ -45,6 +45,7 @@ fn guide(state: &mut State, ms: i64, file: &str, title: &str) -> DocId {
         Op::DocAdd {
             id,
             d: DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: true,
                 sown: false,

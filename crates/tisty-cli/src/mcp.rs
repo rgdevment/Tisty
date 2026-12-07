@@ -590,7 +590,7 @@ fn unticked(task: &Task, own: bool) -> Option<Refused> {
     let left: Vec<&str> = task
         .steps
         .iter()
-        .filter(|step| !step.done && !step.said)
+        .filter(|step| step.open())
         .map(|step| step.text.trim())
         .collect();
     if left.is_empty() {

@@ -4,7 +4,10 @@ use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::event::{DeviceId, Event, Op, PageChange};
-use crate::model::{DateSpec, ListId, Priority, Reading, Repeat, StepId, Tag, TaskId};
+use crate::model::{
+    DateSpec, ListId, Priority, Reading, RecordId, RecordKind, RecordStage, Repeat, StepId, Tag,
+    TaskId,
+};
 use crate::paged::WRITING_FOR;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -65,6 +68,29 @@ pub enum Chapter {
     },
     Unplanned {
         text: String,
+    },
+    StepDropped {
+        text: String,
+        why: String,
+    },
+    StepUndropped {
+        text: String,
+    },
+    Recorded {
+        kind: RecordKind,
+        title: String,
+        stage: RecordStage,
+    },
+    Unrecorded {
+        title: String,
+    },
+    Restaged {
+        title: String,
+        stage: RecordStage,
+    },
+    Marked {
+        text: String,
+        on: bool,
     },
     SectionAdded {
         section: String,
@@ -140,6 +166,9 @@ struct Standing {
     described: bool,
     steps: HashMap<StepId, String>,
     ticked_by_agent: HashMap<StepId, bool>,
+    dropped: std::collections::HashSet<StepId>,
+    records: HashMap<RecordId, (RecordKind, String, RecordStage)>,
+    marked: std::collections::HashSet<ulid::Ulid>,
 }
 
 /// The same door `State::apply` keeps for an assistant's hand.
@@ -162,6 +191,9 @@ fn lets(event: &Event, standing: &Standing) -> bool {
         Op::StepUndone { d, .. } => standing.ticked_by_agent.get(&d.step) == Some(&true),
         Op::StepText { d, .. } => reaches && mendable(standing, d.step),
         Op::StepRemove { d, .. } => reaches && mendable(standing, d.step),
+        Op::StepDrop { d, .. } => reaches && mendable(standing, d.step),
+        Op::TaskRecord { d, .. } => reaches && !d.gone,
+        Op::StepUndrop { .. } | Op::RecordStage { .. } | Op::TaskMark { .. } => reaches,
         Op::TaskLogEdit { d, .. } => reaches && !d.body.trim().is_empty(),
         Op::TaskMove { d, .. } => {
             reaches
@@ -245,6 +277,7 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
             });
         };
 
+        let told = layered::chapter(&event.op, &mut standing);
         standing.closed = closing(&event.op).unwrap_or(standing.closed);
         match &event.op {
             Op::TaskAdd { d, .. } => {
@@ -415,7 +448,6 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
                 let text = standing.steps.remove(&d.step).unwrap_or_default();
                 write(Chapter::Unplanned { text });
             }
-
             Op::TaskPaged { d, .. } => {
                 let section = d.section.clone();
                 match &d.change {
@@ -433,7 +465,7 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
             Op::TaskDrop { .. } => write(Chapter::Dropped),
             Op::TaskReopen { .. } => write(Chapter::Reopened),
 
-            _ => {}
+            _ => told.into_iter().for_each(write),
         }
         // What was taken out is not quoted back from the trail either.
         if let Some(entry) = taken_out
@@ -455,6 +487,9 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
 
 #[path = "story_parts.rs"]
 mod parts;
+
+#[path = "story_layered.rs"]
+mod layered;
 
 #[cfg(test)]
 #[path = "story_test.rs"]

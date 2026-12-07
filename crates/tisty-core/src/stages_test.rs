@@ -8,6 +8,8 @@ fn task(steps: &[(&str, bool, &str)]) -> Task {
     task.steps = steps
         .iter()
         .map(|(text, done, order)| Step {
+            dropped: None,
+            paged: false,
             id: Ulid::generate(),
             text: (*text).into(),
             done: *done,

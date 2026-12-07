@@ -424,7 +424,7 @@ impl State {
             Op::StepDone { id, d } => self.step_marked(event, *id, d.step, true),
             Op::StepUndone { id, d } => self.step_marked(event, *id, d.step, false),
             Op::StepSaid { id, d } if self.tasks.get(id).is_some_and(Task::is_open) => {
-                self.with_step(*id, d.step, |s| s.said = !s.done)
+                self.with_step(*id, d.step, |s| s.said = !s.done && s.dropped.is_none())
             }
             Op::StepSaid { .. } => {}
             Op::StepUnsaid { id, d } => self.with_step(*id, d.step, |s| s.said = false),
@@ -434,9 +434,12 @@ impl State {
                 self.with_task(*id, sort_steps);
             }
             Op::StepRemove { id, d } => self.with_task(*id, |t| t.steps.retain(|s| s.id != d.step)),
-            // What a page says is the page's own; the log keeps only that it moved, for its trail.
-            Op::TaskPaged { .. } => {}
-
+            Op::StepDrop { .. }
+            | Op::StepUndrop { .. }
+            | Op::TaskRecord { .. }
+            | Op::RecordStage { .. }
+            | Op::TaskMark { .. }
+            | Op::TaskPaged { .. } => self.layered_applied(event),
             Op::ListAdd { id, d } => {
                 let mut list = List::new(*id, crate::text::plainly(&d.name), d.order.clone());
                 list.color = d
@@ -564,14 +567,17 @@ impl State {
                     list.archived = false;
                 }
             }
-            Op::ListDelete { id } => {
-                self.lists.remove(id);
-                self.tombstones.insert(*id);
-                for task in self.tasks.values_mut() {
-                    if task.list == Some(*id) {
-                        task.list = None;
-                    }
-                }
+            Op::ListDelete { id } => self.list_deleted(*id),
+        }
+        self.layered_by(event);
+    }
+
+    fn list_deleted(&mut self, id: ListId) {
+        self.lists.remove(&id);
+        self.tombstones.insert(id);
+        for task in self.tasks.values_mut() {
+            if task.list == Some(id) {
+                task.list = None;
             }
         }
     }
@@ -607,6 +613,10 @@ impl State {
             Op::StepUndone { d, .. } => ticked_by_agent(task, d.step),
             Op::StepText { d, .. } => reaches && mendable(task, d.step),
             Op::StepRemove { d, .. } => reaches && mendable(task, d.step),
+            Op::StepDrop { d, .. } => reaches && mendable(task, d.step),
+            // Taking a record out is only an undo's, never an assistant's.
+            Op::TaskRecord { d, .. } => reaches && !d.gone,
+            Op::StepUndrop { .. } | Op::RecordStage { .. } | Op::TaskMark { .. } => reaches,
             Op::TaskLogEdit { d, .. } => reaches && !d.body.trim().is_empty(),
             Op::TaskMove { d, .. } => {
                 reaches
@@ -624,10 +634,14 @@ impl State {
             s.by_agent = done && agent && (!s.done || s.by_agent);
             s.done = done;
             s.said = false;
+            // A tick says it was done after all, so it is no longer set aside.
+            if done {
+                s.dropped = None;
+            }
         });
     }
 
-    fn with_step(&mut self, task: TaskId, step: StepId, f: impl FnOnce(&mut Step)) {
+    pub(crate) fn with_step(&mut self, task: TaskId, step: StepId, f: impl FnOnce(&mut Step)) {
         self.with_task(task, |t| {
             if let Some(s) = t.steps.iter_mut().find(|s| s.id == step) {
                 f(s);
@@ -1377,6 +1391,7 @@ fn add_log_entry(
         by: Some(by.clone()),
         via,
         replaces: d.replaces.filter(|old| *old != d.entry),
+        step: d.step,
     });
 }
 
@@ -1390,10 +1405,8 @@ fn add_step(task: &mut Task, d: &StepAdd) {
     task.steps.push(Step {
         id: d.step,
         text: d.text.clone(),
-        done: false,
         order: d.order.clone(),
-        by_agent: false,
-        said: false,
+        ..Step::default()
     });
     sort_steps(task);
 }

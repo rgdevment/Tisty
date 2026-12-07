@@ -49,6 +49,7 @@ fn filed(who: &Machine, file: &str, body: &str) {
     held.append(Op::DocAdd {
         id: Ulid::generate(),
         d: tisty_core::event::DocAdd {
+            step_of: None,
             wrote: None,
             guest: false,
             sown: false,

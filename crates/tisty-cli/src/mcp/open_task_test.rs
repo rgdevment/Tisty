@@ -12,6 +12,8 @@ fn task_with(steps: &[(&str, bool)]) -> Task {
         .iter()
         .enumerate()
         .map(|(n, (text, done))| Step {
+            dropped: None,
+            paged: false,
             id: Ulid::generate(),
             text: (*text).to_string(),
             done: *done,
@@ -474,4 +476,48 @@ fn a_task_filed_for_the_person_with_nothing_ticked_is_not_asked_about_either() {
     task.for_person = true;
 
     assert_eq!(question(&task, &due(task.id)), None);
+}
+
+fn set_aside(task: &mut Task, at_step: usize) {
+    task.steps[at_step].dropped = Some(tisty_core::model::Dropped {
+        why: "not needed".into(),
+        at: at(0),
+        by: tisty_core::DeviceId("dev_a".into()),
+        via: None,
+    });
+    task.retally();
+}
+
+#[test]
+fn a_step_set_aside_is_no_step_left_in_the_question() {
+    let mut task = task_with(&[("Write the parser", true), ("Wire the menu", false)]);
+    set_aside(&mut task, 1);
+
+    let asked = question(&task, &due(task.id)).unwrap();
+    let said = asked["said"].as_str().unwrap();
+
+    assert_eq!(asked["left"], json!(0));
+    assert!(
+        said.contains("every step is ticked but it is not said done"),
+        "{said}"
+    );
+    assert!(!said.contains("Wire the menu"), "{said}");
+}
+
+#[test]
+fn a_step_set_aside_is_not_the_next_step_asked_about() {
+    let mut task = task_with(&[
+        ("Write the parser", false),
+        ("Wire the menu", false),
+        ("Ship it", false),
+    ]);
+    set_aside(&mut task, 0);
+
+    let said = question(&task, &due(task.id)).unwrap()["said"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    assert!(said.contains("2 of 2 steps are still unticked"), "{said}");
+    assert!(said.contains("\"Wire the menu\""), "{said}");
 }

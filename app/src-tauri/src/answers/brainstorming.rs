@@ -214,6 +214,7 @@ fn made_anew(session: &mut Session, title: &str) -> Answer<String> {
     session.commit(Op::DocAdd {
         id: ulid::Ulid::generate(),
         d: tisty_core::event::DocAdd {
+            step_of: None,
             wrote: None,
             guest: false,
             sown: false,

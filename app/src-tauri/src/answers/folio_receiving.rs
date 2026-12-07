@@ -215,6 +215,7 @@ fn guest_added(
     session.commit(Op::DocAdd {
         id,
         d: tisty_core::event::DocAdd {
+            step_of: None,
             wrote: None,
             guest: true,
             sown: false,

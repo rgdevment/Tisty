@@ -16,6 +16,7 @@ pub(super) fn filed(session: &mut Session, body: &str) -> String {
         .commit(Op::DocAdd {
             id: ulid::Ulid::generate(),
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -149,6 +150,7 @@ fn arrived(session: &mut Session, by: &str, guest: bool) -> tisty_core::model::K
         .commit(Op::DocAdd {
             id: ulid::Ulid::generate(),
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest,
                 sown: false,
@@ -432,6 +434,7 @@ fn filed_under(
         .commit(Op::DocAdd {
             id,
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,

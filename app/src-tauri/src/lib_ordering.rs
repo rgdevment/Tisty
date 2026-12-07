@@ -113,6 +113,7 @@ fn a_guide_that_came_from_another_machine_is_taken_rather_than_planted_again() {
         .commit(Op::DocAdd {
             id: ulid::Ulid::generate(),
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -167,6 +168,7 @@ fn a_document_of_your_own_is_never_mistaken_for_the_guide() {
         .commit(Op::DocAdd {
             id: ulid::Ulid::generate(),
             d: tisty_core::event::DocAdd {
+                step_of: None,
                 wrote: None,
                 guest: false,
                 sown: false,
@@ -269,6 +271,7 @@ fn a_document_dropped_before_one_that_is_gone_lands_last_too() {
             .commit(Op::DocAdd {
                 id,
                 d: tisty_core::event::DocAdd {
+                    step_of: None,
                     wrote: None,
                     guest: false,
                     sown: false,
