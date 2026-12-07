@@ -521,3 +521,50 @@ fn a_step_set_aside_is_not_the_next_step_asked_about() {
     assert!(said.contains("2 of 2 steps are still unticked"), "{said}");
     assert!(said.contains("\"Wire the menu\""), "{said}");
 }
+
+#[test]
+fn a_question_counts_the_steps_set_aside_apart() {
+    let mut task = task_with(&[
+        ("Write the parser", false),
+        ("Wire the menu", false),
+        ("Ship it", false),
+    ]);
+    set_aside(&mut task, 0);
+
+    let said = question(&task, &due(task.id)).unwrap()["said"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    assert!(
+        said.contains("2 of 2 steps are still unticked, 1 discarded, the next \"Wire the menu\""),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_question_with_no_step_set_aside_does_not_count_any() {
+    let task = task_with(&[("Write the parser", false), ("Wire the menu", false)]);
+
+    let said = question(&task, &due(task.id)).unwrap()["said"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    assert!(!said.contains("discarded"), "{said}");
+}
+
+#[test]
+fn a_question_says_a_note_can_be_one_steps() {
+    let task = task_with(&[("Write the parser", false)]);
+
+    let said = question(&task, &due(task.id)).unwrap()["said"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    assert!(
+        said.contains("`task_note`, with `step` when it is one step's."),
+        "{said}"
+    );
+}

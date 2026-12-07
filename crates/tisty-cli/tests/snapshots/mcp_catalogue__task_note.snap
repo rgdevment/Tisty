@@ -1,5 +1,6 @@
 ---
 source: crates/tisty-cli/tests/mcp_catalogue.rs
+assertion_line: 613
 expression: tool
 ---
 {
@@ -52,6 +53,10 @@ expression: tool
           },
           "ref": {
             "description": "Record `ref`, to update one with no `url`",
+            "type": "string"
+          },
+          "repo": {
+            "description": "PR repo as `host/owner/name` when there is no `url`; never a local path",
             "type": "string"
           },
           "stage": {

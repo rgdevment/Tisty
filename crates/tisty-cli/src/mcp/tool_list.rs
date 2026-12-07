@@ -417,6 +417,7 @@ fn record_field() -> Value {
             "stage": { "type": "string", "enum": ["open", "failed", "fixed", "merged", "solved", "discarded"], "description": "`failed`, `fixed`, `merged`: PRs only; `solved`: the others" },
             "url": { "type": "string", "description": "Its link; sent again, updates it" },
             "ref": { "type": "string", "description": "Record `ref`, to update one with no `url`" },
+            "repo": { "type": "string", "description": "PR repo as `host/owner/name` when there is no `url`; never a local path" },
             "branch": { "type": "string", "description": "PR branch" },
             "commit": { "type": "string", "description": "PR head commit, full" }
         },

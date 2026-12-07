@@ -168,51 +168,6 @@ fn a_ref_on_a_task_not_kept_in_layers_is_refused_and_the_task_reads_as_before() 
 }
 
 #[test]
-fn the_layered_actions_are_not_available_yet() {
-    let served = Served::new();
-    let mut talk = served.connect();
-    let task = proposed(&mut talk, "Plan the week");
-
-    for action in ["discard", "undiscard", "important", "unimportant"] {
-        let said = talk.refused(
-            "task_edit_steps",
-            json!({ "action": action, "task": task, "step": "one" }),
-        );
-        assert!(
-            said.contains(&format!("`{action}` is not available yet.")),
-            "{said}"
-        );
-    }
-}
-
-#[test]
-fn the_layered_params_are_not_available_yet() {
-    let served = Served::new();
-    let mut talk = served.connect();
-    let task = proposed(&mut talk, "Plan the week");
-
-    let said = talk.refused(
-        "task_edit_steps",
-        json!({ "action": "tick", "task": task, "step": "one", "why": "Not needed" }),
-    );
-    assert!(said.contains("`why` is not available yet."), "{said}");
-
-    for (param, held) in [
-        ("step", json!("s-abc123")),
-        ("record", json!({ "kind": "pr", "title": "A PR" })),
-    ] {
-        let said = talk.refused(
-            "task_note",
-            json!({ "action": "add", "task": task, "body": "A note", param: held }),
-        );
-        assert!(
-            said.contains(&format!("`{param}` is not available yet.")),
-            "{said}"
-        );
-    }
-}
-
-#[test]
 fn a_step_is_ticked_by_its_ref_and_by_its_words_alike() {
     let served = Served::new();
     let mut talk = served.connect();
@@ -373,4 +328,805 @@ fn a_hidden_task_has_no_trail_to_read() {
         said.contains("Look it up again with `workspace_search`."),
         "{said}"
     );
+}
+
+const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
+const URL: &str = "https://github.com/Owner/Repo/pull/12";
+
+fn step_ref(served: &Served, task: &str, place: usize) -> String {
+    let id = person::task(task);
+    let written = served.person().state().tasks[&id].steps[place]
+        .id
+        .to_string()
+        .to_ascii_lowercase();
+    format!("s-{}", &written[20..])
+}
+
+fn record_args(task: &str, body: &str, record: Value) -> Value {
+    json!({ "action": "add", "task": task, "body": body, "record": record })
+}
+
+fn files_a_pr(talk: &mut Connection, task: &str) -> String {
+    let said = talk.call(
+        "task_note",
+        record_args(
+            task,
+            "Export the data\nCI is green",
+            json!({ "kind": "pr", "stage": "open", "url": URL, "branch": "feat/export", "commit": SHA }),
+        ),
+    );
+    shown(&said)["record"].as_str().unwrap().to_string()
+}
+
+fn records_of(served: &Served, task: &str) -> Vec<tisty_core::model::Record> {
+    served.person().state().tasks[&person::task(task)]
+        .records
+        .clone()
+}
+
+#[test]
+fn discarding_without_why_is_refused_with_what_it_needs() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.refused(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "two" }),
+    );
+
+    assert!(said.contains("`discard` needs `why`"), "{said}");
+    assert!(
+        served.person().state().tasks[&person::task(&task)].steps[1]
+            .dropped
+            .is_none()
+    );
+}
+
+#[test]
+fn a_step_discarded_keeps_its_why_and_stays_in_the_steps() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "two", "why": "Folded into the first" }),
+    );
+
+    let steps = served.person().state().tasks[&person::task(&task)]
+        .steps
+        .clone();
+    assert_eq!(steps.len(), 2);
+    assert_eq!(
+        steps[1].dropped.as_ref().unwrap().why,
+        "Folded into the first"
+    );
+    assert!(steps[0].dropped.is_none());
+}
+
+#[test]
+fn a_ticked_step_is_not_discarded() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "one" }),
+    );
+
+    let said = talk.refused(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "one", "why": "No" }),
+    );
+
+    assert!(
+        said.contains("is ticked done; untick it before discarding it."),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_record_named_by_its_ref_is_discarded_with_the_steps_call() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let record = files_a_pr(&mut talk, &task);
+
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "steps": [record], "why": "Superseded" }),
+    );
+
+    let records = records_of(&served, &task);
+    assert_eq!(records[0].stage, tisty_core::model::RecordStage::Discarded);
+    assert_eq!(records[0].why.as_deref(), Some("Superseded"));
+}
+
+#[test]
+fn discarding_a_step_names_the_open_record_on_it_that_was_not_named() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    talk.call(
+        "task_note",
+        json!({
+            "action": "add", "task": task, "body": "Export the data", "step": "one",
+            "record": { "kind": "pr", "stage": "open", "url": URL },
+        }),
+    );
+    let record = records_of(&served, &task)[0].id;
+    assert!(records_of(&served, &task)[0].step.is_some());
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "one", "why": "Not needed" }),
+    );
+
+    let open = shown(&said)["still_open"].as_array().unwrap();
+    assert_eq!(open.len(), 1, "{said}");
+    assert!(open[0].as_str().unwrap().starts_with("pr-"), "{said}");
+    let state = served.person().state();
+    let task_now = &state.tasks[&person::task(&task)];
+    assert!(task_now.record(record).unwrap().stage.open());
+}
+
+#[test]
+fn a_step_discarded_comes_back_with_undiscard_and_a_record_is_not_brought_back() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    let record = files_a_pr(&mut talk, &task);
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "two", "why": "No" }),
+    );
+
+    let said = talk.refused(
+        "task_edit_steps",
+        json!({ "action": "undiscard", "task": task, "step": record }),
+    );
+    assert!(said.contains("is a record"), "{said}");
+    assert!(
+        served.person().state().tasks[&id].steps[1]
+            .dropped
+            .is_some()
+    );
+
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "undiscard", "task": task, "step": "two" }),
+    );
+    assert!(
+        served.person().state().tasks[&id].steps[1]
+            .dropped
+            .is_none()
+    );
+}
+
+#[test]
+fn a_step_and_a_record_are_marked_important_and_unmarked() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    let record = files_a_pr(&mut talk, &task);
+    let step = served.person().state().tasks[&id].steps[0].id;
+    let held = records_of(&served, &task)[0].id;
+
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "steps": ["one", record] }),
+    );
+    let state = served.person().state();
+    assert!(state.tasks[&id].important(step).is_some());
+    assert!(state.tasks[&id].important(held).is_some());
+
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "unimportant", "task": task, "steps": ["one", record] }),
+    );
+    assert!(served.person().state().tasks[&id].marks.is_empty());
+}
+
+#[test]
+fn marking_an_unknown_ref_important_is_refused() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.refused(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "step": "s-zzzzzz" }),
+    );
+
+    assert!(
+        said.contains("is not a step or a record of this task."),
+        "{said}"
+    );
+}
+
+#[test]
+fn why_with_any_action_but_discard_is_refused() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.refused(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "one", "why": "Because" }),
+    );
+
+    assert!(said.contains("`why`"), "{said}");
+    assert!(
+        served.person().state().tasks[&person::task(&task)]
+            .steps
+            .iter()
+            .all(|one| !one.done)
+    );
+}
+
+#[test]
+fn a_note_is_on_a_step_named_by_its_ref_and_by_its_words() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    let by_ref = step_ref(&served, &task, 0);
+
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "first word", "step": by_ref }),
+    );
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "second word", "step": "two" }),
+    );
+
+    let state = served.person().state();
+    let log = &state.tasks[&id].log;
+    let first = state.tasks[&id].steps[0].id;
+    let second = state.tasks[&id].steps[1].id;
+    let on = |body: &str| log.iter().find(|one| one.body == body).unwrap().step;
+    assert_eq!(on("first word"), Some(first));
+    assert_eq!(on("second word"), Some(second));
+}
+
+#[test]
+fn a_pull_request_is_filed_with_its_repo_titled_by_the_first_line() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Export the data\nCI is green",
+            json!({ "kind": "pr", "stage": "open", "url": URL, "branch": "feat/export", "commit": SHA }),
+        ),
+    );
+
+    assert!(shown(&said)["record"].as_str().unwrap().starts_with("pr-"));
+    assert_eq!(shown(&said)["repo"], "github.com/owner/repo");
+    let records = records_of(&served, &task);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].title, "Export the data");
+    assert_eq!(records[0].why.as_deref(), Some("CI is green"));
+    assert_eq!(records[0].repo.as_deref(), Some("github.com/owner/repo"));
+    assert_eq!(records[0].branch.as_deref(), Some("feat/export"));
+    assert_eq!(records[0].commit.as_deref(), Some(SHA));
+}
+
+#[test]
+fn the_same_link_and_the_ref_move_the_record_and_keep_its_title() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let record = files_a_pr(&mut talk, &task);
+
+    talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Something else entirely",
+            json!({ "stage": "failed", "url": URL }),
+        ),
+    );
+    let one = &records_of(&served, &task)[0];
+    assert_eq!(one.stage, tisty_core::model::RecordStage::Failed);
+    assert_eq!(one.title, "Export the data");
+    assert_eq!(one.why.as_deref(), Some("Something else entirely"));
+
+    talk.call(
+        "task_note",
+        record_args(&task, "Landed", json!({ "stage": "merged", "ref": record })),
+    );
+    let records = records_of(&served, &task);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].stage, tisty_core::model::RecordStage::Merged);
+    assert_eq!(records[0].title, "Export the data");
+}
+
+#[test]
+fn two_agent_connections_filing_the_same_link_meet_in_one_record() {
+    let served = Served::new();
+    let mut first = served.connect();
+    let mut second = served.connect();
+    let task = proposed(&mut first, "Plan the week");
+
+    for talk in [&mut first, &mut second] {
+        talk.call(
+            "task_note",
+            record_args(
+                &task,
+                "Export the data",
+                json!({ "kind": "pr", "stage": "open", "url": URL }),
+            ),
+        );
+    }
+
+    assert_eq!(records_of(&served, &task).len(), 1);
+}
+
+#[test]
+fn a_record_that_does_not_fit_is_refused_and_nothing_is_written() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let cases = [
+        (json!({ "stage": "open", "url": URL }), "needs `kind`"),
+        (
+            json!({ "kind": "pr", "stage": "solved", "url": URL }),
+            "A pull request takes `open`, `failed`, `fixed`, `merged` or `discarded`.",
+        ),
+        (
+            json!({ "kind": "issue", "stage": "merged" }),
+            "An issue or a pending item takes `open`, `solved` or `discarded`.",
+        ),
+        (
+            json!({ "kind": "pr", "stage": "open", "url": URL, "commit": "abc1234" }),
+            "is not a whole commit",
+        ),
+        (
+            json!({ "kind": "pr", "stage": "open", "url": "C:\\Users\\someone\\repo" }),
+            "is not a web link",
+        ),
+        (
+            json!({ "kind": "issue", "stage": "open", "url": "https://github.com/o/r/issues/3", "branch": "feat/x" }),
+            "belong to a pull request",
+        ),
+        (
+            json!({ "kind": "issue", "stage": "open", "repo": "github.com/o/r" }),
+            "belong to a pull request",
+        ),
+        (
+            json!({ "kind": "pr", "stage": "open", "repo": "/home/someone/repo", "branch": "feat/x" }),
+            "is not a repo",
+        ),
+        (
+            json!({ "kind": "pr", "stage": "open", "url": URL, "title": "Mine" }),
+            "`title` is not something `record` takes",
+        ),
+    ];
+    for (record, said) in cases {
+        let refused = talk.refused("task_note", record_args(&task, "A title", record));
+        assert!(refused.contains(said), "{said}: {refused}");
+    }
+    assert!(records_of(&served, &task).is_empty());
+}
+
+#[test]
+fn a_pull_request_with_only_a_branch_gains_its_link_by_ref_and_keeps_its_title() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Export the data\nPaused: waits for PR 7",
+            json!({
+                "kind": "pr", "stage": "open", "repo": "https://github.com/Owner/Repo.git",
+                "branch": "feat/export", "commit": SHA,
+            }),
+        ),
+    );
+    let record = shown(&said)["record"].as_str().unwrap().to_string();
+    let one = &records_of(&served, &task)[0];
+    assert_eq!(one.url, None);
+    assert_eq!(one.repo.as_deref(), Some("github.com/owner/repo"));
+    assert_eq!(one.branch.as_deref(), Some("feat/export"));
+    assert_eq!(one.commit.as_deref(), Some(SHA));
+
+    let said = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Opened",
+            json!({ "stage": "open", "ref": record, "url": URL }),
+        ),
+    );
+
+    assert!(
+        said["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("It has its link now; its title stays."),
+        "{said}"
+    );
+    let records = records_of(&served, &task);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].title, "Export the data");
+    assert_eq!(records[0].url.as_deref(), Some(URL));
+    assert_eq!(records[0].repo.as_deref(), Some("github.com/owner/repo"));
+    assert_eq!(records[0].branch.as_deref(), Some("feat/export"));
+}
+
+#[test]
+fn a_pull_request_with_only_a_branch_gains_its_link_by_the_same_branch() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Export the data",
+            json!({ "kind": "pr", "stage": "open", "repo": "github.com/owner/repo", "branch": "feat/export" }),
+        ),
+    );
+    let before = records_of(&served, &task)[0].id;
+
+    talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Opened",
+            json!({ "kind": "pr", "stage": "open", "url": URL, "branch": "feat/export" }),
+        ),
+    );
+
+    let records = records_of(&served, &task);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].id, before);
+    assert_eq!(records[0].title, "Export the data");
+    assert_eq!(records[0].url.as_deref(), Some(URL));
+    assert_eq!(records[0].repo.as_deref(), Some("github.com/owner/repo"));
+}
+
+fn closed_with_an_open_pr(served: &Served) -> (String, String) {
+    let mut talk = served.connect();
+    let id = served.person().id_of("algo mio");
+    let task = id.to_string();
+    let record = files_a_pr(&mut talk, &task);
+    served.person().closes(id);
+    (task, record)
+}
+
+#[test]
+fn a_task_the_person_closed_hears_its_open_pull_request_merged_and_stays_closed() {
+    let served = Served::new();
+    let (task, record) = closed_with_an_open_pr(&served);
+    let id = person::task(&task);
+    let entries = served.person().state().tasks[&id].log.len();
+    let mut talk = served.connect();
+
+    talk.call(
+        "task_note",
+        record_args(&task, "Landed", json!({ "stage": "merged", "ref": record })),
+    );
+
+    let state = served.person().state();
+    assert_eq!(
+        state.tasks[&id].records[0].stage,
+        tisty_core::model::RecordStage::Merged
+    );
+    assert!(!state.tasks[&id].is_open());
+    assert_eq!(state.tasks[&id].log.len(), entries);
+}
+
+#[test]
+fn a_closed_task_refuses_everything_but_an_open_record_ending() {
+    let served = Served::new();
+    let (task, record) = closed_with_an_open_pr(&served);
+    let id = person::task(&task);
+    let mut talk = served.connect();
+
+    let cases = [
+        record_args(
+            &task,
+            "New",
+            json!({ "kind": "pr", "stage": "open", "url": "https://github.com/o/r/pull/99" }),
+        ),
+        record_args(&task, "Back", json!({ "stage": "open", "ref": record })),
+        record_args(
+            &task,
+            "Branch",
+            json!({ "stage": "merged", "ref": record, "branch": "feat/other" }),
+        ),
+        record_args(
+            &task,
+            "Repo",
+            json!({ "stage": "merged", "ref": record, "repo": "github.com/o/r" }),
+        ),
+        json!({ "action": "add", "task": task, "body": "On a step", "step": "one",
+            "record": { "stage": "merged", "ref": record } }),
+        json!({ "action": "add", "task": task, "body": "A plain note" }),
+    ];
+    for args in cases {
+        talk.refused("task_note", args);
+    }
+    talk.refused(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "one", "why": "No" }),
+    );
+
+    let state = served.person().state();
+    assert_eq!(
+        state.tasks[&id].records[0].stage,
+        tisty_core::model::RecordStage::Open
+    );
+    assert_eq!(state.tasks[&id].records.len(), 1);
+}
+
+#[test]
+fn a_hidden_closed_task_does_not_hear_its_pull_request_end() {
+    let served = Served::new();
+    let (task, record) = closed_with_an_open_pr(&served);
+    let id = person::task(&task);
+    served.person().hides(id);
+    let mut talk = served.connect();
+
+    talk.refused(
+        "task_note",
+        record_args(&task, "Landed", json!({ "stage": "merged", "ref": record })),
+    );
+
+    assert_eq!(
+        served.person().state().tasks[&id].records[0].stage,
+        tisty_core::model::RecordStage::Open
+    );
+}
+
+#[test]
+fn ticking_a_discarded_step_says_so_and_it_is_no_longer_discarded() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "two", "why": "No" }),
+    );
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "two" }),
+    );
+
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(
+        told.contains(
+            "\"two\" was discarded; ticking it says it was done after all, and it is no longer discarded."
+        ),
+        "{told}"
+    );
+    let step = &served.person().state().tasks[&person::task(&task)].steps[1];
+    assert!(step.done);
+    assert!(step.dropped.is_none());
+}
+
+#[test]
+fn a_step_with_a_note_is_not_removed_and_the_refusal_says_to_discard_it() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "It times out", "step": "two" }),
+    );
+
+    let said = talk.refused(
+        "task_edit_steps",
+        json!({ "action": "remove", "task": task, "step": "two" }),
+    );
+
+    assert!(
+        said.contains(
+            "\"two\" has notes, records or a page, so it is not removed: discard it with `why` and it stays in sight."
+        ),
+        "{said}"
+    );
+    assert_eq!(
+        served.person().state().tasks[&person::task(&task)]
+            .steps
+            .len(),
+        2
+    );
+}
+
+#[test]
+fn a_discarded_step_survives_an_edit_of_the_task_page() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    let data = served.home.path().join("data");
+    let events = tisty_core::store::read_all(data.join("store")).unwrap();
+    let state = tisty_core::State::replay(&events);
+    let op = tisty_core::task_docs::made(
+        &data.join("docs"),
+        &tisty_core::history::Writer::now(&data, None),
+        &state,
+        id,
+        id,
+        "",
+        None,
+    )
+    .unwrap();
+    let tisty_core::Op::DocAdd { d, .. } = &op else {
+        panic!("a task's document is added");
+    };
+    let file = d.file.clone();
+    tisty_core::docs::write(
+        &data.join("docs"),
+        &file,
+        &format!("{}\nThe plain words.\n", tisty_core::task_docs::seed(id)),
+    )
+    .unwrap();
+    let device = events.last().unwrap().device.clone();
+    tisty_core::Store::open(data.join("store"), device)
+        .unwrap()
+        .append(op)
+        .unwrap();
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "two", "why": "Not needed" }),
+    );
+
+    talk.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": file, "old": "plain", "content": "changed" }),
+    );
+
+    let step = &served.person().state().tasks[&id].steps[1];
+    assert_eq!(step.dropped.as_ref().unwrap().why, "Not needed");
+}
+
+#[test]
+fn two_agent_connections_noting_the_same_branch_with_no_link_meet_in_one_record() {
+    let served = Served::new();
+    let mut first = served.connect();
+    let mut second = served.connect();
+    let task = proposed(&mut first, "Plan the week");
+
+    for talk in [&mut first, &mut second] {
+        talk.call(
+            "task_note",
+            record_args(
+                &task,
+                "Export the data\nPaused: waits for PR 7",
+                json!({
+                    "kind": "pr", "stage": "open", "repo": "github.com/owner/repo",
+                    "branch": "feat/export", "commit": SHA,
+                }),
+            ),
+        );
+    }
+
+    assert_eq!(records_of(&served, &task).len(), 1);
+}
+
+#[test]
+fn a_resend_with_another_link_or_another_kind_is_refused_and_the_record_stays() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let record = files_a_pr(&mut talk, &task);
+
+    let said = talk.refused(
+        "task_note",
+        record_args(
+            &task,
+            "Moved",
+            json!({ "stage": "open", "ref": record, "url": "https://github.com/owner/repo/pull/99" }),
+        ),
+    );
+    assert!(said.contains("keeps its link"), "{said}");
+
+    let said = talk.refused(
+        "task_note",
+        record_args(
+            &task,
+            "Solved",
+            json!({ "kind": "issue", "stage": "solved", "ref": record }),
+        ),
+    );
+    assert!(said.contains("`kind` only files a new record"), "{said}");
+
+    let records = records_of(&served, &task);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].url.as_deref(), Some(URL));
+    assert_eq!(records[0].kind, tisty_core::model::RecordKind::Pr);
+}
+
+#[test]
+fn a_title_that_opens_with_a_number_keeps_its_hash_and_a_heading_loses_its_marks() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    for body in ["#123 fix the parser", "## Fix the export"] {
+        talk.call(
+            "task_note",
+            record_args(&task, body, json!({ "kind": "pending", "stage": "open" })),
+        );
+    }
+
+    let titles: Vec<String> = records_of(&served, &task)
+        .into_iter()
+        .map(|one| one.title)
+        .collect();
+    assert!(
+        titles.contains(&"#123 fix the parser".to_string()),
+        "{titles:?}"
+    );
+    assert!(titles.contains(&"Fix the export".to_string()), "{titles:?}");
+}
+
+#[test]
+fn a_new_branch_with_the_name_of_a_merged_one_is_filed_as_a_record_of_its_own() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let paused = json!({
+        "kind": "pr", "stage": "open", "repo": "github.com/owner/repo",
+        "branch": "feat/export", "commit": SHA,
+    });
+
+    let said = talk.call(
+        "task_note",
+        record_args(&task, "Export the data", paused.clone()),
+    );
+    let record = shown(&said)["record"].as_str().unwrap().to_string();
+    talk.call(
+        "task_note",
+        record_args(&task, "Merged", json!({ "stage": "merged", "ref": record })),
+    );
+    talk.call(
+        "task_note",
+        record_args(&task, "Export again\nPaused", paused),
+    );
+
+    let records = records_of(&served, &task);
+    assert_eq!(records.len(), 2, "{records:?}");
+    assert!(
+        records.iter().any(|one| one.title == "Export the data"
+            && one.stage == tisty_core::model::RecordStage::Merged)
+    );
+}
+
+#[test]
+fn the_same_pull_request_written_another_way_moves_its_record() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let record = files_a_pr(&mut talk, &task);
+
+    talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Merged",
+            json!({ "stage": "merged", "ref": record, "url": format!("{URL}/files?w=1") }),
+        ),
+    );
+
+    let records = records_of(&served, &task);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].stage, tisty_core::model::RecordStage::Merged);
+    assert_eq!(records[0].url.as_deref(), Some(URL));
 }

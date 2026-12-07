@@ -889,11 +889,18 @@ fn a_step_set_aside_is_still_refused_to_a_task_and_to_the_person() {
     for args in [
         json!({ "action": "remove", "task": task, "step": "Upload", "to": other }),
         json!({ "action": "remove", "task": task, "step": "Upload", "to_person": true }),
-        json!({ "action": "remove", "task": task, "step": "Upload" }),
     ] {
         let refused = talk.refused("task_edit_steps", args);
         assert!(refused.contains("nothing was taken off"), "{refused}");
     }
+    let refused = talk.refused(
+        "task_edit_steps",
+        json!({ "action": "remove", "task": task, "step": "Upload" }),
+    );
+    assert!(
+        refused.contains("is discarded, with why, so it is not removed: it stays in sight."),
+        "{refused}"
+    );
     let held = served.person().state();
     assert_eq!(held.tasks[&person::task(&task)].steps.len(), 3);
 }
@@ -911,7 +918,8 @@ fn taking_off_a_step_with_a_note_is_still_refused_without_a_hand_over() {
     );
 
     assert!(
-        refused.contains("has its own page, records, notes or a reason it was set aside"),
+        refused
+            .contains("has notes, records or a page, so it is not removed: discard it with `why`"),
         "{refused}"
     );
     let held = served.person().state();

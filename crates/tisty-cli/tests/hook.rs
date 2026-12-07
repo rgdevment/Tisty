@@ -683,6 +683,28 @@ fn turn_hooks_off_asks_nothing_after_a_push_or_at_the_stop() {
 }
 
 #[test]
+fn a_task_with_every_step_ticked_or_discarded_is_asked_to_be_said_done_at_the_stop() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let mut agent = home.connect("claude-code");
+    let task = an_agent_task(&home, &mut agent, "Ship the hooks", &["one", "two"]);
+    every_step_ticked(&mut agent, &task, &["one"]);
+    agent.call(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "two", "why": "Not needed now" }),
+    );
+    home.hook("claude-code", "tool", &a_tick_of("s-dropped", &task));
+
+    let asked = stopped(&home, "claude-code", &in_session("s-dropped"));
+    let told: Value = serde_json::from_str(&asked).unwrap();
+    let reason = told["reason"].as_str().unwrap();
+    assert!(
+        reason.contains("is ticked or discarded, but it is not said done"),
+        "{reason}"
+    );
+}
+
+#[test]
 fn a_task_with_every_step_ticked_is_asked_to_be_said_done_once_at_the_stop() {
     let home = Home::new();
     home.person().lets_the_agent_in();

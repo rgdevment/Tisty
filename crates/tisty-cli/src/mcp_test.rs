@@ -277,8 +277,8 @@ fn surface_stays_within_fifteen_tools_naming_grammar_and_token_budget() {
     }
     let bytes = serde_json::to_string(&all).unwrap().len();
     assert!(
-        bytes <= 27_400,
-        "tools/list weighs {bytes} bytes, past the 27_400 token-budget ceiling"
+        bytes <= 27_490,
+        "tools/list weighs {bytes} bytes, past the 27_490 token-budget ceiling"
     );
     let head = instructions(jiff::civil::date(2026, 11, 27));
     let (_, body) = head.split_once("\n\n").unwrap();

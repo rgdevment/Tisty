@@ -1425,7 +1425,10 @@ fn a_step_with_its_own_page_is_not_taken_off_by_the_assistant() {
     );
 
     assert_eq!(removed["result"]["isError"], true, "{removed}");
-    assert!(text_of(&removed).contains("its own page"), "{removed}");
+    assert!(
+        text_of(&removed).contains("has notes, records or a page"),
+        "{removed}"
+    );
     let id: tisty_core::model::TaskId = task.parse().unwrap();
     assert_eq!(served.person().state().tasks[&id].steps.len(), 1);
 }

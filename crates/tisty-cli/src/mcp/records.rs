@@ -1,0 +1,554 @@
+use serde_json::{Value, json};
+use tisty_core::event::{LogAdd, Op, RecordAdd, Restage};
+use tisty_core::model::{Record, RecordKind, RecordStage, StepId, Task, TaskId};
+use tisty_core::record_link::{
+    branch_record_id, is_full_commit, is_web, record_id, repo_named, repo_of,
+};
+use tisty_core::{Paths, State, Store};
+use ulid::Ulid;
+
+use super::asked::text;
+use super::chores::{steps_named, still_in_sight, too_long_a_note};
+use super::jsonrpc::told;
+use super::layer_refs::{Held, Refs};
+use super::looking::gone;
+use super::mistaken::not_a_task_id;
+use super::{Refused, hitch, moved, opened};
+
+const TITLE_AT_MOST: usize = 200;
+const RECORD_TAKES: [&str; 7] = ["kind", "stage", "url", "ref", "repo", "branch", "commit"];
+
+struct Asked {
+    kind: Option<RecordKind>,
+    stage: RecordStage,
+    url: Option<String>,
+    by_ref: Option<String>,
+    repo: Option<String>,
+    branch: Option<String>,
+    commit: Option<String>,
+}
+
+impl Asked {
+    fn repo(&self) -> Option<String> {
+        self.url
+            .as_deref()
+            .and_then(repo_of)
+            .or_else(|| self.repo.clone())
+    }
+
+    fn pull_only(&self) -> bool {
+        self.repo.is_some() || self.branch.is_some() || self.commit.is_some()
+    }
+}
+
+pub(super) fn filed(paths: &Paths, args: &Value) -> Result<Value, Refused> {
+    let Some(body) = text(args, "body") else {
+        return Err(Refused::Tool(
+            "a record needs a `body`: its first line names it, and the rest says why.".into(),
+        ));
+    };
+    let Some(said) = text(args, "task") else {
+        return Err(Refused::Tool("a record needs a `task` id.".into()));
+    };
+    let asked = asked(args)?;
+    let (state, store) = opened(paths)?;
+    let Ok(id) = said.parse::<TaskId>() else {
+        return Err(Refused::Tool(not_a_task_id(&state, &said)));
+    };
+    let Some(task) = state.tasks.get(&id).filter(|one| !one.hidden) else {
+        return Err(gone(&state, &said));
+    };
+    if let Some(why) = too_long_a_note(&state, task, &body, false) {
+        return Err(why);
+    }
+    let refs = Refs::of(task);
+    let held = held_record(task, &refs, &asked)?;
+    if !task.is_open() {
+        return after_closing(store, task, &refs, held, &asked, args, &body);
+    }
+    let step = match text(args, "step") {
+        Some(one) => Some(steps_named(task, &[one], "noted on", |_| true)?[0].id),
+        None => None,
+    };
+    let replaces = super::task_state::replacing(&state, task, args)?;
+    let note = |step: Option<StepId>| Op::TaskLog {
+        id,
+        d: LogAdd::new(Ulid::generate(), body.clone())
+            .in_zone(jiff::tz::TimeZone::system().iana_name().map(str::to_string))
+            .replacing(replaces)
+            .on_step(step),
+    };
+    match held {
+        Some(record) => moved_on(
+            store,
+            task,
+            &refs,
+            record,
+            &asked,
+            note(step.or(record.step)),
+        ),
+        None => fresh(store, task, &asked, step, &body, note(step)),
+    }
+}
+
+fn fresh(
+    mut store: Store,
+    task: &Task,
+    asked: &Asked,
+    step: Option<StepId>,
+    body: &str,
+    note: Op,
+) -> Result<Value, Refused> {
+    let Some(kind) = asked.kind else {
+        return Err(Refused::Tool(
+            "A new record needs `kind`: `pr`, `issue` or `pending`.".into(),
+        ));
+    };
+    fits(kind, asked)?;
+    let id = task.id;
+    let record = match (&asked.url, asked.repo(), &asked.branch) {
+        (Some(url), _, _) => record_id(id, url),
+        (None, Some(repo), Some(branch))
+            if task.record(branch_record_id(id, &repo, branch)).is_none() =>
+        {
+            branch_record_id(id, &repo, branch)
+        }
+        _ => Ulid::generate(),
+    };
+    let (title, why) = titled(body);
+    let mut add = RecordAdd::new(record, kind, title.clone(), asked.stage);
+    add.step = step;
+    add.url = asked.url.clone();
+    add.why = why;
+    add.repo = asked.repo();
+    add.branch = asked.branch.clone();
+    add.commit = asked.commit.clone();
+    let repo = add.repo.clone();
+    let ops = vec![Op::TaskRecord { id, d: add }, note];
+    let written = store
+        .append_batch_unless(ops, |events| {
+            State::replay(events)
+                .tasks
+                .get(&id)
+                .is_none_or(|now| !still_in_sight(now) || now.record(record).is_some())
+        })
+        .map_err(hitch)?;
+    if written.is_none() {
+        return Err(moved(task));
+    }
+    let named = Refs::with(task, Some((record, kind))).of_id(record);
+    let on = step
+        .and_then(|one| task.step(one))
+        .map(|one| format!(", on its step {:?}", one.text))
+        .unwrap_or_default();
+    Ok(told(
+        format!(
+            "Filed the {} {title:?} on {:?}{on} as {named}, {}. Send its `url` or this `ref` again \
+             with `task_note` (`record`) as it moves on.",
+            kind_said(kind),
+            task.title,
+            stage_word(asked.stage)
+        ),
+        json!({
+            "id": id.to_string(),
+            "title": task.title,
+            "record": named,
+            "kind": kind,
+            "stage": asked.stage,
+            "url": asked.url,
+            "repo": repo,
+        }),
+    ))
+}
+
+fn moved_on(
+    mut store: Store,
+    task: &Task,
+    refs: &Refs,
+    record: &Record,
+    asked: &Asked,
+    note: Op,
+) -> Result<Value, Refused> {
+    let named = refs.of_id(record.id);
+    if asked.kind.is_some_and(|kind| kind != record.kind) {
+        return Err(Refused::Tool(format!(
+            "{named} is a {}, and `kind` only files a new record: leave it out to move this one, \
+             or file the other without `ref`. Nothing was written.",
+            kind_said(record.kind)
+        )));
+    }
+    if let (Some(had), Some(said)) = (&record.url, &asked.url)
+        && !same_link(had, said)
+        && record_id(task.id, had) != record_id(task.id, said)
+    {
+        return Err(Refused::Tool(format!(
+            "{named} keeps its link, {had}: a pull request at another address is a new record, \
+             filed without `ref`. Nothing was written."
+        )));
+    }
+    fits(record.kind, asked)?;
+    let id = task.id;
+    let rid = record.id;
+    let linked = (asked.url.is_some() && record.url.is_none())
+        || (asked.repo.is_some() && record.repo.is_none());
+    let moving = match linked {
+        true => Op::TaskRecord {
+            id,
+            d: linked_now(record, asked, note_body(&note)),
+        },
+        false => Op::RecordStage {
+            id,
+            d: restage(record, asked, note_body(&note)),
+        },
+    };
+    let ops = vec![moving, note];
+    let written = store
+        .append_batch_unless(ops, |events| {
+            State::replay(events)
+                .tasks
+                .get(&id)
+                .is_none_or(|now| !still_in_sight(now) || now.record(rid).is_none())
+        })
+        .map_err(hitch)?;
+    if written.is_none() {
+        return Err(moved(task));
+    }
+    let mut said = match record.stage == asked.stage {
+        true => format!(
+            "{named} of {:?} stays {}; this note is its why now.",
+            task.title,
+            stage_word(asked.stage)
+        ),
+        false => format!(
+            "Moved {named} of {:?} from {} to {}.",
+            task.title,
+            stage_word(record.stage),
+            stage_word(asked.stage)
+        ),
+    };
+    if linked {
+        said.push_str(" It has its link now; its title stays.");
+    }
+    if asked.branch.is_some() || asked.commit.is_some() {
+        said.push_str(" Its branch and commit are the ones you sent.");
+    }
+    Ok(told(
+        said,
+        json!({
+            "id": id.to_string(),
+            "title": task.title,
+            "record": named,
+            "kind": record.kind,
+            "stage": asked.stage,
+            "was": record.stage,
+        }),
+    ))
+}
+
+fn after_closing(
+    mut store: Store,
+    task: &Task,
+    refs: &Refs,
+    held: Option<&Record>,
+    asked: &Asked,
+    args: &Value,
+    body: &str,
+) -> Result<Value, Refused> {
+    let closed = format!(
+        "{:?} is closed, so only a record it already has, still open, moves now: to `failed`, \
+         `fixed`, `merged` or `discarded`, without reopening it, and nothing else is written on it.",
+        task.title
+    );
+    let Some(record) = held else {
+        return Err(Refused::Tool(format!(
+            "{closed} It has no such record; send its `ref` or its `url`."
+        )));
+    };
+    let named = refs.of_id(record.id);
+    if text(args, "step").is_some() || text(args, "replaces").is_some() {
+        return Err(Refused::Tool(format!(
+            "{closed} Leave `step` and `replaces` out."
+        )));
+    }
+    if asked.pull_only() {
+        return Err(Refused::Tool(format!(
+            "{closed} Its repo, branch and commit stay as they were: leave them out."
+        )));
+    }
+    let d = Restage {
+        record: record.id,
+        stage: asked.stage,
+        why: Some(body.to_string()),
+        branch: None,
+        commit: None,
+    };
+    if !tisty_core::layered::ends_after_closing(task.hidden, Some(record), &d) {
+        return Err(Refused::Tool(match record.stage.open() {
+            false => format!("{closed} {named} is {} already.", stage_word(record.stage)),
+            true => format!("{closed} {named} cannot go to {}.", stage_word(asked.stage)),
+        }));
+    }
+    let id = task.id;
+    let check = d.clone();
+    let written = store
+        .append_batch_unless(vec![Op::RecordStage { id, d }], |events| {
+            State::replay(events).tasks.get(&id).is_none_or(|now| {
+                now.is_open()
+                    || !tisty_core::layered::ends_after_closing(
+                        now.hidden,
+                        now.record(check.record),
+                        &check,
+                    )
+            })
+        })
+        .map_err(hitch)?;
+    if written.is_none() {
+        return Err(moved(task));
+    }
+    Ok(told(
+        format!(
+            "Moved {named} of {:?} from {} to {}; the task stays closed, as it was.",
+            task.title,
+            stage_word(record.stage),
+            stage_word(asked.stage)
+        ),
+        json!({
+            "id": id.to_string(),
+            "title": task.title,
+            "record": named,
+            "kind": record.kind,
+            "stage": asked.stage,
+            "was": record.stage,
+            "closed": true,
+        }),
+    ))
+}
+
+fn asked(args: &Value) -> Result<Asked, Refused> {
+    let Some(record) = args.get("record").and_then(Value::as_object) else {
+        return Err(Refused::Tool(
+            "`record` is an object: `kind`, `stage`, `url`, `ref`, `branch`, `commit`.".into(),
+        ));
+    };
+    if let Some(stray) = record
+        .keys()
+        .find(|key| !RECORD_TAKES.contains(&key.as_str()))
+    {
+        return Err(Refused::Tool(format!(
+            "`{stray}` is not something `record` takes. It takes: {}. Its title is the body's \
+             first line.",
+            RECORD_TAKES.join(", ")
+        )));
+    }
+    let word = |name: &str| {
+        record
+            .get(name)
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|one| !one.is_empty())
+            .map(str::to_string)
+    };
+    let Some(stage) = word("stage") else {
+        return Err(Refused::Tool(
+            "`record` needs `stage`: `open`, `failed`, `fixed`, `merged`, `solved` or `discarded`."
+                .into(),
+        ));
+    };
+    let stage: RecordStage = serde_json::from_value(json!(stage)).map_err(|_| {
+        Refused::Tool(format!(
+            "{stage:?} is no stage: `open`, `failed`, `fixed`, `merged`, `solved` or `discarded`."
+        ))
+    })?;
+    let kind = match word("kind") {
+        Some(said) => Some(serde_json::from_value(json!(said)).map_err(|_| {
+            Refused::Tool(format!("{said:?} is no kind: `pr`, `issue` or `pending`."))
+        })?),
+        None => None,
+    };
+    let url = word("url");
+    if let Some(url) = url.as_deref().filter(|one| !is_web(one)) {
+        return Err(Refused::Tool(format!(
+            "{url:?} is not a web link: `url` is the record's `https://` address. A local path is \
+             never kept, since what is written here reaches every computer of the person. Nothing \
+             was written."
+        )));
+    }
+    let repo = match word("repo") {
+        Some(said) => Some(repo_named(&said).ok_or_else(|| {
+            Refused::Tool(format!(
+                "{said:?} is not a repo: `repo` is `host/owner/repo`, as its web address names \
+                 it, never a local path. Nothing was written."
+            ))
+        })?),
+        None => None,
+    };
+    let branch = word("branch");
+    if let Some(branch) = branch
+        .as_deref()
+        .filter(|one| !tisty_core::relay::record::is_branch(one))
+    {
+        return Err(Refused::Tool(format!(
+            "{branch:?} is not a branch name: letters, digits and `-_./+#@`, at most {} \
+             characters. Nothing was written.",
+            tisty_core::relay::record::BRANCH_AT_MOST
+        )));
+    }
+    let commit = word("commit").map(|one| one.to_ascii_lowercase());
+    if let Some(commit) = commit.as_deref().filter(|one| !is_full_commit(one)) {
+        return Err(Refused::Tool(format!(
+            "{commit:?} is not a whole commit: `commit` is the full hash of the PR's last commit, \
+             40 characters, as `git rev-parse HEAD` prints it. Nothing was written."
+        )));
+    }
+    Ok(Asked {
+        kind,
+        stage,
+        url,
+        by_ref: word("ref"),
+        repo,
+        branch,
+        commit,
+    })
+}
+
+fn held_record<'a>(
+    task: &'a Task,
+    refs: &Refs,
+    asked: &Asked,
+) -> Result<Option<&'a Record>, Refused> {
+    if let Some(said) = &asked.by_ref {
+        return match refs.find(task, said) {
+            Some(Held::Record(one)) => Ok(Some(one)),
+            Some(Held::Step(_)) => Err(Refused::Tool(format!(
+                "{said:?} is a step: `ref` in `record` names a record, and a note about a step \
+                 names it in `step`. Nothing was written."
+            ))),
+            None => Err(Refused::Tool(format!(
+                "{said:?} is not a record of {:?}: leave `ref` out and send `kind` to file a new \
+                 one. Nothing was written.",
+                task.title
+            ))),
+        };
+    }
+    let by_link = asked.url.as_deref().and_then(|url| {
+        task.record(record_id(task.id, url)).or_else(|| {
+            task.records
+                .iter()
+                .find(|one| one.url.as_deref().is_some_and(|had| same_link(had, url)))
+        })
+    });
+    Ok(by_link.or_else(|| on_its_branch(task, asked)))
+}
+
+// A branch noted before its pull request opened is the same record once the link comes.
+fn on_its_branch<'a>(task: &'a Task, asked: &Asked) -> Option<&'a Record> {
+    let branch = asked.branch.as_deref()?;
+    let repo = asked.repo();
+    task.records.iter().find(|one| {
+        one.kind == RecordKind::Pr
+            && one.stage.open()
+            && one.branch.as_deref() == Some(branch)
+            && (one.url.is_none() || asked.url.is_none())
+            && match (&one.repo, &repo) {
+                (Some(had), Some(said)) => had == said,
+                _ => true,
+            }
+    })
+}
+
+fn fits(kind: RecordKind, asked: &Asked) -> Result<(), Refused> {
+    if !kind.takes(asked.stage) {
+        return Err(Refused::Tool(
+            match kind {
+                RecordKind::Pr => {
+                    "A pull request takes `open`, `failed`, `fixed`, `merged` or `discarded`."
+                }
+                RecordKind::Issue | RecordKind::Pending => {
+                    "An issue or a pending item takes `open`, `solved` or `discarded`."
+                }
+            }
+            .into(),
+        ));
+    }
+    if kind != RecordKind::Pr && asked.pull_only() {
+        return Err(Refused::Tool(
+            "`repo`, `branch` and `commit` belong to a pull request; an issue or a pending item \
+             takes none of them. Nothing was written."
+                .into(),
+        ));
+    }
+    Ok(())
+}
+
+fn restage(record: &Record, asked: &Asked, why: String) -> Restage {
+    Restage {
+        record: record.id,
+        stage: asked.stage,
+        why: Some(why),
+        branch: asked.branch.clone(),
+        commit: asked.commit.clone(),
+    }
+}
+
+fn linked_now(record: &Record, asked: &Asked, why: String) -> RecordAdd {
+    let mut add = RecordAdd::new(record.id, record.kind, record.title.clone(), asked.stage);
+    add.step = record.step;
+    add.url = asked.url.clone().or_else(|| record.url.clone());
+    add.why = Some(why);
+    add.repo = asked.repo().or_else(|| record.repo.clone());
+    add.branch = asked.branch.clone().or_else(|| record.branch.clone());
+    add.commit = asked.commit.clone().or_else(|| record.commit.clone());
+    add
+}
+
+fn note_body(note: &Op) -> String {
+    match note {
+        Op::TaskLog { d, .. } => d.body.clone(),
+        _ => String::new(),
+    }
+}
+
+// The first line names the record; it never changes after, so a later «Merged.» is only its why.
+fn titled(body: &str) -> (String, Option<String>) {
+    let mut lines = body.lines().map(str::trim).skip_while(|one| one.is_empty());
+    let first = lines.next().unwrap_or_default();
+    let heading = first.trim_start_matches('#');
+    let first = match heading.starts_with(' ') {
+        true => heading.trim(),
+        false => first,
+    };
+    let title: String = match first.chars().count() > TITLE_AT_MOST {
+        true => format!(
+            "{}…",
+            first.chars().take(TITLE_AT_MOST - 1).collect::<String>()
+        ),
+        false => first.to_string(),
+    };
+    let rest = lines.collect::<Vec<_>>().join("\n").trim().to_string();
+    (title, (!rest.is_empty()).then_some(rest))
+}
+
+fn same_link(had: &str, said: &str) -> bool {
+    had.trim()
+        .trim_end_matches('/')
+        .eq_ignore_ascii_case(said.trim().trim_end_matches('/'))
+}
+
+fn stage_word(stage: RecordStage) -> &'static str {
+    match stage {
+        RecordStage::Open => "open",
+        RecordStage::Failed => "failed",
+        RecordStage::Fixed => "fixed",
+        RecordStage::Merged => "merged",
+        RecordStage::Solved => "solved",
+        RecordStage::Discarded => "discarded",
+    }
+}
+
+fn kind_said(kind: RecordKind) -> &'static str {
+    match kind {
+        RecordKind::Pr => "pull request",
+        RecordKind::Issue => "issue",
+        RecordKind::Pending => "pending item",
+    }
+}
