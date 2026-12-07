@@ -1,6 +1,7 @@
 //! Git as this computer has it, read without the network; the index of repo folders never leaves it.
 mod commits;
 pub mod origin;
+mod reach;
 mod remote;
 mod repos;
 mod run;
@@ -9,6 +10,7 @@ pub use commits::{
     Apart, COMMITS_AT_MOST, Change, Commit, FILES_AT_MOST, File, Line, Reading, Tip, commits,
 };
 pub use origin::{common, root_of};
+pub use reach::{missing, startable};
 pub use remote::{Rewrite, normalized};
 pub use repos::{Chosen, choose, folders, found, is_repo, remember};
 pub use run::{BASES, Ran, WAITED_AT_MOST, has_commit, is_hash, ran};

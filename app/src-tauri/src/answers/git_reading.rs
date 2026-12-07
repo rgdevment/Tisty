@@ -13,6 +13,7 @@ pub enum PrCommits {
     Read { folder: String, line: Line },
     Missing { folder: String },
     Unread { folder: String },
+    NoGit { folder: String },
 }
 
 #[derive(Debug, Serialize)]
@@ -41,6 +42,7 @@ pub fn commits_in(
         Reading::Read(line) => PrCommits::Read { folder, line },
         Reading::Missing => PrCommits::Missing { folder },
         Reading::Unread => PrCommits::Unread { folder },
+        Reading::NoGit => PrCommits::NoGit { folder },
     }
 }
 

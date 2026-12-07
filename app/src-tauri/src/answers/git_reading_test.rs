@@ -163,6 +163,13 @@ fn the_answers_are_tagged_and_camel_cased() {
         json!({"found": "unread", "folder": "/x"})
     );
     assert_eq!(
+        serde_json::to_value(PrCommits::NoGit {
+            folder: "/x".into()
+        })
+        .unwrap(),
+        json!({"found": "noGit", "folder": "/x"})
+    );
+    assert_eq!(
         serde_json::to_value(RepoChosen::Kept {
             folder: "/x".into()
         })
