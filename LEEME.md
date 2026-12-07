@@ -434,6 +434,11 @@ escribió. Terminada, queda entera en el archivo.
   no puede esperar.
 - **Pasos y partes** — un trabajo grande se reparte en partes. Cada parte tiene
   sus pasos y su día.
+- **Tareas en capas** — una tarea que tu agente lleva en capas se abre como su
+  madre: qué sigue, cada paso con su etapa y todos sus pull requests con su
+  paso. Cada paso tiene su página. Un pull request muestra los commits de su
+  rama desde tu propio git, y si se puede mergear, tiene conflictos o ya está
+  en main. Sin red.
 - **Trabajo compartido, dueños claros** — lo que anota tu agente es suyo para
   mantenerlo al día. Lo describe, planifica los pasos, marca cada uno al
   terminarlo y anota lo que aprende. En lo que escribiste tú trabaja como en un

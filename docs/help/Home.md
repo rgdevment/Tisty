@@ -62,7 +62,7 @@ Here we go straight to what you want to do.
 
 ## Tasks and the archive
 
-- [[Tasks]] — capture, views, the Eisenhower matrix, lists, tags, steps and parts.
+- [[Tasks]] — capture, views, the Eisenhower matrix, lists, tags, steps and parts, and tasks in layers.
 - [[Natural language|Natural-Language]] — what the capture bar understands.
 - [[The spread and reminders|Spread-and-Reminders]] — dealing work onto days, reminders that ring with Tisty closed, and saving a task to your calendar.
 - [[The archive|Archive]] — stories, routines and the trace.

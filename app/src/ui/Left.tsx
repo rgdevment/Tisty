@@ -103,7 +103,7 @@ function reach(
   return undefined;
 }
 
-function named(one: One): string {
+export function named(one: One): string {
   if (one.label) return one.label.replace(/\\([[\]\\])/g, "$1");
   if (one.kind === "link") {
     try {

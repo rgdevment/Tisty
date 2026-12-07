@@ -430,6 +430,11 @@ finished, it stays whole in the archive.
   There are lists, tags, and a reminder for what can't wait.
 - **Steps and parts** — a big job splits into parts. Each part has its own
   steps and its own day.
+- **Tasks in layers** — a task your agent keeps in layers opens as its mother:
+  what comes next, each step by its stage, and every pull request with its
+  step. A step has its own page. A pull request shows its branch's commits from
+  your own git, and whether it merges, conflicts or is already in main. No
+  network.
 - **Shared work, clear ownership** — what your agent files is its own to keep
   true. It describes it, plans the steps, ticks each one when it's done and
   notes what it learns. On what you wrote, it works as in a document: the

@@ -28,6 +28,11 @@ impl Ran {
 }
 
 pub fn ran(cwd: &Path, args: &[&str]) -> Option<Ran> {
+    ran_with(cwd, args, &[])
+}
+
+/// Set after the inherited ones are cleared, so a caller can point git at its own object store.
+pub fn ran_with(cwd: &Path, args: &[&str], env: &[(&str, &std::ffi::OsStr)]) -> Option<Ran> {
     if !super::reach::startable() {
         return None;
     }
@@ -44,6 +49,7 @@ pub fn ran(cwd: &Path, args: &[&str]) -> Option<Ran> {
         .env("GIT_NO_LAZY_FETCH", "1")
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_OPTIONAL_LOCKS", "0")
+        .envs(env.iter().copied())
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());

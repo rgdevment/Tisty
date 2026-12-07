@@ -365,6 +365,20 @@ If you undo the close, they hang under it again.
 
 :::
 
+:::details A task in layers: the mother, its steps and its pull requests
+
+A task your agent keeps in layers opens as its **mother**:
+
+- **Up next**, with what matters first.
+- **Steps and their stages**: to do, in progress, to confirm, done or discarded, and the why of each discard.
+- **Pull requests**: all of the task's, with their step and stage.
+
+**Pages**, beside it, opens each step, the task log, the **History** filtered by step, and each pull request.
+A pull request shows its branch's commits, read from this computer's git with no network, and whether it **can be merged**, **has conflicts** or is **already in main**.
+Once closed, the mother tells what was delivered in **Work finished**.
+
+:::
+
 Routines, the tasks that repeat, have one page for all their rounds.
 What you write under **This time** belongs to the round under way.
 Completing it moves it to **Rounds**, under the page, and the section is blank again for the next one.

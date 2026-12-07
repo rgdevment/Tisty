@@ -4,6 +4,7 @@ use std::path::Path;
 use jiff::Timestamp;
 use serde::Serialize;
 
+use super::merging::{Merging, merging};
 use super::run::{BASES, is_hash, ran};
 use crate::relay::record::is_branch;
 
@@ -70,6 +71,7 @@ pub struct Line {
     pub behind_base: Option<u64>,
     pub merged_by: Option<String>,
     pub upstream: Option<Apart>,
+    pub merging: Option<Box<Merging>>,
     pub commits: Vec<Commit>,
 }
 
@@ -125,6 +127,7 @@ pub fn commits(root: &Path, branch: Option<&str>, commit: Option<&str>) -> Readi
         behind_base: None,
         merged_by: None,
         upstream,
+        merging: None,
         commits: Vec::new(),
     };
     let base = BASES.iter().chain(LOCAL_BASES.iter()).find_map(|name| {
@@ -157,6 +160,10 @@ pub fn commits(root: &Path, branch: Option<&str>, commit: Option<&str>) -> Readi
     let Some(commits) = logged(root, &format!("{from}..{at}")) else {
         return Reading::Unread;
     };
+    line.merging = Some(Box::new(match &line.merged_by {
+        Some(_) => Merging::merged(),
+        None => merging(root, &from, &at, line.count),
+    }));
     line.commits = commits;
     Reading::Read(line)
 }

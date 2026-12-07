@@ -365,6 +365,20 @@ Si deshaces el cierre, vuelven a colgar de ella.
 
 :::
 
+:::details Una tarea en capas: la madre, sus pasos y sus PR
+
+Una tarea que tu agente lleva en capas se abre como su **madre**:
+
+- **Qué sigue**, con lo importante primero.
+- **Pasos y sus etapas**: pendiente, en curso, por confirmar, hecho o descartado, y el porqué de cada descarte.
+- **PR**: todos los de la tarea, con su paso y su estado.
+
+**Páginas**, al lado, abre cada paso, la bitácora de la tarea, el **Historial** filtrado por paso y cada PR.
+Un PR muestra los commits de su rama, leídos del git de este equipo sin red, y si **se puede mergear**, **tiene conflictos** o **ya está en main**.
+Cerrada, la madre dice qué se entregó en **Trabajo finalizado**.
+
+:::
+
 Las rutinas, las tareas que se repiten, tienen una sola página para todas sus vueltas.
 Lo que escribas en **Esta vez** es de la vuelta en curso.
 Al completarla pasa a **Vueltas**, bajo la página, y la sección queda en blanco para la siguiente.

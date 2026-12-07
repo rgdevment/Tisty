@@ -981,6 +981,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::relaying_record::relay_hand_over,
         answers::git_reading::pr_commits,
         answers::git_reading::repo_choose,
+        answers::layers::task_layers,
         answers::tasks::archive_shape,
         answers::settings::close_window,
         quick_keys::shortcut,
