@@ -78,6 +78,18 @@ Es cómo se unen tus cosas, las palabras de peso de cada documento y tarea y qu�
 
 [Cómo funciona](Red-de-Brainsty#parecidos).
 
+**Tus repositorios y sus commits**
+
+Para que un PR guardado en una tarea muestre sus commits, Tisty los lee del git de este equipo.
+
+- Lee los commits de su rama: autor, fecha, mensaje y los archivos que cambian. Y el `origin` del repositorio, como lo reescribe tu configuración de git.
+- Nunca consulta GitHub, GitLab ni otro servicio, nunca le pide a git un fetch y no guarda nada de lo que lee.
+- Con un git anterior a 2.44, un clon parcial que dejó fuera árboles todavía puede traerlos al listar esos archivos. Tisty le pide a git que no lo haga, y las versiones nuevas obedecen.
+- Cada equipo guarda su propio índice de qué carpeta tiene cada repositorio, `repos.json`, en su caché. Lleva la dirección normalizada del repositorio y las carpetas que elegiste para él.
+- Se escribe solo cuando eliges una carpeta, y solo si el `origin` de esa carpeta es ese repositorio.
+- No se sincroniza, ni va en un respaldo, un paquete o un link.
+- En esta versión todavía ninguna ventana muestra esa lectura.
+
 **La nota de un agente sobre un documento**
 
 Es la que deja un agente con `doc_annotate` (`action: "summarize"`) para el siguiente que lo lea.
