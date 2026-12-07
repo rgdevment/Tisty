@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::event::{DeviceId, Event, Op, PageChange};
 use crate::model::{
-    DateSpec, ListId, Priority, Reading, RecordId, RecordKind, RecordStage, Repeat, StepId, Tag,
-    TaskId,
+    DateSpec, ListId, Priority, Reading, RecordId, RecordKind, RecordStage, Repeat, StepId,
+    StepStage, Tag, TaskId,
 };
 use crate::paged::WRITING_FOR;
 
@@ -76,19 +76,34 @@ pub enum Chapter {
     StepUndropped {
         text: String,
     },
+    Said {
+        text: String,
+    },
+    Unsaid {
+        text: String,
+    },
     Recorded {
         kind: RecordKind,
         title: String,
         stage: RecordStage,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        url: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        why: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        branch: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        commit: Option<String>,
     },
     Unrecorded {
+        kind: RecordKind,
         title: String,
     },
     Restaged {
+        kind: RecordKind,
         title: String,
         stage: RecordStage,
-        branch: Option<String>,
-        commit: Option<String>,
+        changes: Vec<RecordChange>,
     },
     Marked {
         text: String,
@@ -106,6 +121,9 @@ pub enum Chapter {
     },
     SectionWritten {
         section: String,
+    },
+    StepWritten {
+        text: String,
     },
     Joined {
         whole: TaskId,
@@ -134,6 +152,44 @@ pub enum Chapter {
     Shut,
 }
 
+/// What a record told again changed, with what it was and what it is.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "field", rename_all = "lowercase")]
+pub enum RecordChange {
+    Stage {
+        from: RecordStage,
+        to: RecordStage,
+    },
+    Title {
+        from: String,
+        to: String,
+    },
+    Step {
+        from: Option<StepId>,
+        to: Option<StepId>,
+    },
+    Url {
+        from: Option<String>,
+        to: Option<String>,
+    },
+    Why {
+        from: Option<String>,
+        to: Option<String>,
+    },
+    Repo {
+        from: Option<String>,
+        to: Option<String>,
+    },
+    Branch {
+        from: Option<String>,
+        to: Option<String>,
+    },
+    Commit {
+        from: Option<String>,
+        to: Option<String>,
+    },
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Page {
     pub n: usize,
@@ -141,6 +197,15 @@ pub struct Page {
     pub by: DeviceId,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub undoing: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub via: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<StepId>,
+    /// The stage the entry moved its step to, so a first word on a step reads as its start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stage: Option<StepStage>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub record: Option<RecordId>,
     #[serde(flatten)]
     pub chapter: Chapter,
 }
@@ -149,6 +214,13 @@ pub struct Page {
 pub struct Story {
     pub id: TaskId,
     pub pages: Vec<Page>,
+}
+
+impl Story {
+    /// One step's own trail, or with `None` what belongs to the whole task.
+    pub fn on(&self, step: Option<StepId>) -> impl Iterator<Item = &Page> {
+        self.pages.iter().filter(move |page| page.step == step)
+    }
 }
 
 #[derive(Default)]
@@ -168,9 +240,6 @@ struct Standing {
     described: bool,
     steps: HashMap<StepId, String>,
     ticked_by_agent: HashMap<StepId, bool>,
-    dropped: std::collections::HashSet<StepId>,
-    records: HashMap<RecordId, (RecordKind, String, RecordStage)>,
-    marked: std::collections::HashSet<ulid::Ulid>,
 }
 
 /// The same door `State::apply` keeps for an assistant's hand.
@@ -218,6 +287,94 @@ fn mendable(standing: &Standing, step: StepId) -> bool {
     standing.steps.contains_key(&step) && !standing.ticked_by_agent.contains_key(&step)
 }
 
+fn updated(
+    d: &crate::event::TaskPatch,
+    standing: &mut Standing,
+    by_assistant: bool,
+    write: &mut impl FnMut(Chapter),
+) {
+    if let Some(title) = &d.title
+        && *title != standing.title
+    {
+        write(Chapter::Retitled {
+            from: standing.title.clone(),
+            to: title.clone(),
+        });
+        standing.title = title.clone();
+    }
+    if let Some(date) = &d.date
+        && *date != standing.date
+    {
+        write(Chapter::Dated {
+            from: standing.date.clone(),
+            to: date.clone(),
+        });
+        standing.date = date.clone();
+    }
+    if let Some(deadline) = &d.deadline
+        && *deadline != standing.deadline
+    {
+        write(Chapter::Bounded {
+            from: standing.deadline.clone(),
+            to: deadline.clone(),
+        });
+        standing.deadline = deadline.clone();
+    }
+    if let Some(priority) = d.priority
+        && priority != standing.priority
+    {
+        write(Chapter::Placed {
+            from: standing.priority,
+            to: priority,
+        });
+        standing.priority = priority;
+    }
+    if let Some(tags) = &d.tags {
+        let added: Vec<Tag> = tags
+            .iter()
+            .filter(|one| !standing.tags.contains(one))
+            .cloned()
+            .collect();
+        let gone: Vec<Tag> = standing
+            .tags
+            .iter()
+            .filter(|one| !tags.contains(one))
+            .cloned()
+            .collect();
+        if !added.is_empty() || !gone.is_empty() {
+            write(Chapter::Tagged { added, gone });
+            standing.tags = tags.clone();
+        }
+    }
+    if let Some(repeat) = &d.repeat
+        && *repeat != standing.repeat
+    {
+        write(Chapter::Cadenced {
+            from: standing.repeat,
+            to: *repeat,
+        });
+        standing.repeat = *repeat;
+    }
+    if let Some(read_as) = d.read_as
+        && read_as != standing.read_as
+        && read_as != Some(Reading::Routine)
+        && !by_assistant
+    {
+        write(Chapter::Converted {
+            from: standing.read_as,
+            to: read_as,
+        });
+        standing.read_as = read_as;
+    }
+    if let Some(open) = d.open_to_agents
+        && open != standing.open_to_agents
+        && !by_assistant
+    {
+        write(if open { Chapter::Opened } else { Chapter::Shut });
+        standing.open_to_agents = open;
+    }
+}
+
 pub fn story(events: &[Event], id: TaskId) -> Story {
     // The same rule `State::apply` keeps: a device says what kind it is itself, and a
     // conversion an assistant wrote never landed, so it is not a chapter either.
@@ -234,7 +391,7 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
         .collect();
     let mut mine: Vec<&Event> = events
         .iter()
-        .filter(|event| event.entity_id() == Some(id))
+        .filter(|event| event.entity_id() == Some(id) || matches!(event.op, Op::DeviceJoin { .. }))
         .collect();
     mine.sort_by_key(|event| event.sort_key());
 
@@ -243,14 +400,21 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
     let mut wrote_on: HashMap<crate::model::LogId, usize> = HashMap::new();
     let mut keys: Vec<parts::Key> = Vec::new();
     let mut last: Option<parts::Key> = None;
+    let mut world = layered::World::new(id);
 
     for event in mine {
+        if event.entity_id() != Some(id) {
+            world.apply(event);
+            continue;
+        }
         if let Some(key) = last.take() {
             keys.resize(pages.len(), key);
         }
         last = Some((event.timestamp, event.device.clone(), event.seq));
         let next = pages.len();
         let mut taken_out = None;
+        let before = world.before(&event.op);
+        world.apply(event);
         // The trail tells what landed: what `State::apply` lets go of an assistant's hand is
         // no chapter, or the trail would tell of steps and marks the task never took.
         let by_assistant = assistants.contains(&event.device);
@@ -265,7 +429,11 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
                 .take_while(|one| event.timestamp.as_second() - one.at.as_second() < WRITING_FOR)
                 .any(|one| {
                     one.by == event.device
-                        && matches!(&one.chapter, Chapter::SectionWritten { section } if *section == d.section)
+                        && match &one.chapter {
+                            Chapter::SectionWritten { section } => *section == d.section,
+                            Chapter::StepWritten { .. } => one.step == before.about.step,
+                            _ => false,
+                        }
                 }),
             _ => false,
         };
@@ -275,11 +443,15 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
                 at: event.timestamp,
                 by: event.device.clone(),
                 undoing: event.undo,
+                via: event.via.clone(),
+                step: before.about.step,
+                stage: None,
+                record: before.about.record,
                 chapter,
             });
         };
 
-        let told = layered::chapter(&event.op, &mut standing);
+        let told = layered::chapter(&event.op, &before, world.task());
         standing.closed = closing(&event.op).unwrap_or(standing.closed);
         match &event.op {
             Op::TaskAdd { d, .. } => {
@@ -297,88 +469,7 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
                 });
             }
 
-            Op::TaskUpdate { d, .. } => {
-                if let Some(title) = &d.title
-                    && *title != standing.title
-                {
-                    write(Chapter::Retitled {
-                        from: standing.title.clone(),
-                        to: title.clone(),
-                    });
-                    standing.title = title.clone();
-                }
-                if let Some(date) = &d.date
-                    && *date != standing.date
-                {
-                    write(Chapter::Dated {
-                        from: standing.date.clone(),
-                        to: date.clone(),
-                    });
-                    standing.date = date.clone();
-                }
-                if let Some(deadline) = &d.deadline
-                    && *deadline != standing.deadline
-                {
-                    write(Chapter::Bounded {
-                        from: standing.deadline.clone(),
-                        to: deadline.clone(),
-                    });
-                    standing.deadline = deadline.clone();
-                }
-                if let Some(priority) = d.priority
-                    && priority != standing.priority
-                {
-                    write(Chapter::Placed {
-                        from: standing.priority,
-                        to: priority,
-                    });
-                    standing.priority = priority;
-                }
-                if let Some(tags) = &d.tags {
-                    let added: Vec<Tag> = tags
-                        .iter()
-                        .filter(|one| !standing.tags.contains(one))
-                        .cloned()
-                        .collect();
-                    let gone: Vec<Tag> = standing
-                        .tags
-                        .iter()
-                        .filter(|one| !tags.contains(one))
-                        .cloned()
-                        .collect();
-                    if !added.is_empty() || !gone.is_empty() {
-                        write(Chapter::Tagged { added, gone });
-                        standing.tags = tags.clone();
-                    }
-                }
-                if let Some(repeat) = &d.repeat
-                    && *repeat != standing.repeat
-                {
-                    write(Chapter::Cadenced {
-                        from: standing.repeat,
-                        to: *repeat,
-                    });
-                    standing.repeat = *repeat;
-                }
-                if let Some(read_as) = d.read_as
-                    && read_as != standing.read_as
-                    && read_as != Some(Reading::Routine)
-                    && !assistants.contains(&event.device)
-                {
-                    write(Chapter::Converted {
-                        from: standing.read_as,
-                        to: read_as,
-                    });
-                    standing.read_as = read_as;
-                }
-                if let Some(open) = d.open_to_agents
-                    && open != standing.open_to_agents
-                    && !assistants.contains(&event.device)
-                {
-                    write(if open { Chapter::Opened } else { Chapter::Shut });
-                    standing.open_to_agents = open;
-                }
-            }
+            Op::TaskUpdate { d, .. } => updated(d, &mut standing, by_assistant, &mut write),
 
             Op::TaskMove { d, .. } => {
                 if let Some(list) = d.list
@@ -450,6 +541,15 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
                 let text = standing.steps.remove(&d.step).unwrap_or_default();
                 write(Chapter::Unplanned { text });
             }
+            Op::TaskPaged { d, .. } if before.about.step.is_some() => {
+                let step = before.about.step.and_then(|one| world.task()?.step(one));
+                let written = !again && matches!(d.change, PageChange::Written);
+                if let Some(step) = step.filter(|_| written) {
+                    write(Chapter::StepWritten {
+                        text: step.text.clone(),
+                    });
+                }
+            }
             Op::TaskPaged { d, .. } => {
                 let section = d.section.clone();
                 match &d.change {
@@ -478,6 +578,9 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
                 body: String::new(),
             };
         }
+        if let Some(page) = pages.get_mut(next) {
+            page.stage = world.moved(&before);
+        }
     }
 
     if let Some(key) = last {
@@ -496,3 +599,7 @@ mod layered;
 #[cfg(test)]
 #[path = "story_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "story_trail_test.rs"]
+mod trail_tests;

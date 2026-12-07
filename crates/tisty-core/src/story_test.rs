@@ -1339,21 +1339,32 @@ fn a_record_is_told_when_noted_restaged_and_taken_out() {
             &Chapter::Recorded {
                 kind: RecordKind::Pr,
                 title: "Fix".into(),
-                stage: RecordStage::Open
+                stage: RecordStage::Open,
+                url: None,
+                why: None,
+                branch: None,
+                commit: None,
             },
             &Chapter::Restaged {
+                kind: RecordKind::Pr,
                 title: "Fix".into(),
                 stage: RecordStage::Failed,
-                branch: None,
-                commit: None
+                changes: vec![super::RecordChange::Stage {
+                    from: RecordStage::Open,
+                    to: RecordStage::Failed,
+                }],
             },
             &Chapter::Restaged {
+                kind: RecordKind::Pr,
                 title: "Fix".into(),
                 stage: RecordStage::Merged,
-                branch: None,
-                commit: None
+                changes: vec![super::RecordChange::Stage {
+                    from: RecordStage::Failed,
+                    to: RecordStage::Merged,
+                }],
             },
             &Chapter::Unrecorded {
+                kind: RecordKind::Pr,
                 title: "Fix".into()
             },
         ]
@@ -1538,10 +1549,23 @@ fn a_restage_is_told_with_the_branch_and_commit_it_said() {
     assert_eq!(
         chapters(&told)[2..],
         [&Chapter::Restaged {
+            kind: RecordKind::Pr,
             title: "Fix".into(),
             stage: RecordStage::Merged,
-            branch: Some("fix/it".into()),
-            commit: Some("abc123".into())
+            changes: vec![
+                super::RecordChange::Stage {
+                    from: RecordStage::Open,
+                    to: RecordStage::Merged,
+                },
+                super::RecordChange::Branch {
+                    from: None,
+                    to: Some("fix/it".into()),
+                },
+                super::RecordChange::Commit {
+                    from: None,
+                    to: Some("abc123".into()),
+                },
+            ],
         }]
     );
 }
