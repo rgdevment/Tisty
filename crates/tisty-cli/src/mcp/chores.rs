@@ -871,11 +871,16 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         .iter()
         .filter(|step| ahead(step) && !fresh.iter().any(|one| one.id == step.id))
         .count();
-    let next = task
+    let mut ticked = task.clone();
+    for step in ticked
         .steps
-        .iter()
-        .find(|step| ahead(step) && !fresh.iter().any(|one| one.id == step.id))
-        .map(|step| step.text.clone());
+        .iter_mut()
+        .filter(|step| fresh.iter().any(|one| one.id == step.id))
+    {
+        step.done = true;
+        step.dropped = None;
+    }
+    let up_next = tisty_core::up_next::up_next_step(&state, &ticked).map(|step| step.text.clone());
     let mut said = match fresh.len() {
         0 => format!("Nothing new ticked on {:?}: ", task.title),
         n => format!("Ticked {n} step(s) on {:?}. ", task.title),
@@ -890,12 +895,13 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if !already.is_empty() {
         said.push_str(&format!("{} ticked already. ", already.len()));
     }
-    said.push_str(&match &next {
-        None => "None left: call `task_resolve` (`outcome: \"done\"`) once the work is done and \
+    said.push_str(&match (left, &up_next) {
+        (0, _) => "None left: call `task_resolve` (`outcome: \"done\"`) once the work is done and \
                  proven, with the branch, the commit and how you verified it. Do not wait for \
                  publishing or merging."
             .to_string(),
-        Some(next) => format!("{left} still unticked; next: {next:?}."),
+        (_, Some(up_next)) => format!("{left} still unticked; up next: {up_next:?}."),
+        (_, None) => format!("{left} still unticked."),
     });
     Ok(told(
         said,
@@ -905,7 +911,7 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             "ticked": fresh.len(),
             "already": already.len(),
             "left": left,
-            "next": next,
+            "up_next": up_next,
         }),
     ))
 }

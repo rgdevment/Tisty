@@ -66,7 +66,7 @@ Con los hooks, al empezar una sesión el agente recibe, sin tener que pedirlo:
 
 - la tarea que se escribió por última vez desde esa sesión o esa carpeta;
 - sus últimas tareas abiertas en este equipo, la más nueva primero;
-- cuántos pasos lleva cada una y el siguiente;
+- cuántos pasos lleva cada una y el que sigue;
 - si el estado de la tarea de esa carpeta es más viejo que sus últimas ediciones.
 
 Así otro agente, u otra cuenta, sigue donde quedó el anterior, aunque su turno se haya cortado.
@@ -77,8 +77,8 @@ Así empieza la sesión de mañana, después del trabajo que cuenta esta página
 
 ```json
 "Your last open tasks here, newest first:
-- \"Webhook de confirmación\" in Trabajo […], last written 2026-11-18 22:22 by Claude Code on this computer: under way, 1 of 3 steps ticked, next \"Reintentos\"; state: **Hecho:** la firma HMAC se verifica…
-- \"Reembolsos\" in Trabajo […], last written 2026-11-18 22:22 by Claude Code on this computer: blocked, 0 of 2 steps ticked, next \"Reembolso total\"; state: Bloqueada: el proveedor…
+- \"Webhook de confirmación\" in Trabajo […], last written 2026-11-18 22:22 by Claude Code on this computer: under way, 1 of 3 steps ticked, up next \"Reintentos\"; state: **Hecho:** la firma HMAC se verifica…
+- \"Reembolsos\" in Trabajo […], last written 2026-11-18 22:22 by Claude Code on this computer: blocked, 0 of 2 steps ticked, up next \"Reembolso total\"; state: Bloqueada: el proveedor…
 Pressing for the person: 1 today, 26 late."
 ```
 
@@ -143,6 +143,18 @@ Una tarea que todavía no tiene uno llega con uno armado a partir de ella:
 > workspace_read {"task": "…Webhook de confirmación…"}
 { "state": { "built": true, "done": 0, "of": 3 },
   "steps": [ { "text": "Verificar la firma", "done": false }, { "text": "Reintentos", "done": false }, … ] }
+```
+
+Una tarea en capas llega como su índice y, encima, con `up_next`: el paso que Tisty calcula que sigue, con su porqué. El agente nunca lo escribe.
+
+1. Primero lo importante: un paso marcado como importante, o uno con un pull request fallido o un issue abierto, hasta que se arregla, se resuelve o se descarta.
+2. Después el paso en curso.
+3. Después el primer paso sin empezar.
+
+Un paso hecho, dicho hecho o descartado nunca cuenta, y dentro de cada nivel los pasos van en su orden.
+
+```json
+{ "up_next": { "ref": "s-4k2s6j", "text": "Reintentos", "why": "failed pr" } }
 ```
 
 **La ficha de un documento**
@@ -237,8 +249,8 @@ El estado dice lo hecho, lo que falta, las decisiones vigentes y lo descartado.
 ```json
 > task_edit_steps {"task": "…", "action": "tick", "steps": ["Verificar la firma"],
                    "state": "**Hecho:** la firma HMAC se verifica antes de leer el cuerpo…\n**Falta:** los reintentos y el registro de cada evento.\n**Decisiones vigentes:** tres reintentos con espera creciente.\n**Descartado:** reintentar sin límite."}
-{ "ticked": 1, "left": 2, "next": "Reintentos", "stated": true,
-  "said": "Ticked 1 step(s) on \"Webhook de confirmación\". 2 still unticked; next: \"Reintentos\". Left its state on its page, under «Estado»." }
+{ "ticked": 1, "left": 2, "up_next": "Reintentos", "stated": true,
+  "said": "Ticked 1 step(s) on \"Webhook de confirmación\". 2 still unticked; up next: \"Reintentos\". Left its state on its page, under «Estado»." }
 ```
 
 En la página de la tarea aparece la sección **Estado**, entre los pasos y las notas, con la fecha y el nombre del agente.
@@ -312,7 +324,7 @@ La tercera respuesta trae la pregunta:
 ```json
 > doc_organize {"action": "create_folder", "name": "Pruebas", "folder": "Trabajo"}
 { "ask": { "title": "Webhook de confirmación", "left": 2,
-  "said": "Is \"Webhook de confirmación\" up to date? You wrote 3 other things without writing on it, and 2 of 3 steps are still unticked, the next \"Reintentos\". Leave it in one `task_edit_steps`…" } }
+  "said": "Is \"Webhook de confirmación\" up to date? You wrote 3 other things without writing on it, and 2 of 3 steps are still unticked, up next \"Reintentos\". Leave it in one `task_edit_steps`…" } }
 ```
 
 - Pregunta una vez por tramo: a los diez minutos sin una palabra en la tarea, o a la tercera escritura en otra parte.

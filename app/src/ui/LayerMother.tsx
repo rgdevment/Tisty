@@ -1,12 +1,10 @@
 import { useAsked } from "../asked";
 import { type Task, taskLeft } from "../core";
 import {
-  type Important,
-  importantOf,
+  type AheadWhy,
   type Layers,
   openStage,
   orderedSteps,
-  type RecordKind,
   recordsOf,
   stepNumber,
 } from "../layered";
@@ -52,27 +50,32 @@ function StepLink({
   );
 }
 
-const KIND = {
-  pr: "layerKindPr",
-  issue: "layerKindIssue",
-  pending: "layerKindPending",
-} as const satisfies Record<RecordKind, string>;
-
 export interface Ahead {
-  key: string;
-  important?: Important;
-  step?: string;
+  step: string;
   text: string;
+  why: AheadWhy;
+  markedBy?: string;
 }
 
-/// Fed from outside, so the order the core works out takes the place of what the marks say today.
-export const aheadOf = (task: Task): Ahead[] =>
-  importantOf(task).map((one) => ({
-    key: one.target,
-    important: one,
-    step: one.step,
-    text: one.record ? fill(KIND[one.record.kind], one.text) : one.text,
-  }));
+/// Drawn in the order the core worked out; a step it names that this task no longer holds is left out.
+export const aheadOf = (task: Task, layers?: Layers): Ahead[] =>
+  (layers?.upNext ?? []).flatMap(({ step, why }) => {
+    const found = task.steps?.find((one) => one.id === step);
+    return found ? [{ step, text: found.text, why, markedBy: task.marks?.[step]?.by }] : [];
+  });
+
+const WHY = {
+  failedPr: "layerWhyFailedPr",
+  openIssue: "layerWhyOpenIssue",
+  important: "layerImportant",
+  doing: "layerStageDoing",
+  todo: "layerStageTodo",
+} as const satisfies Record<AheadWhy, string>;
+
+const RAISED = new Set<AheadWhy>(["failedPr", "openIssue", "important"]);
+
+const whyOf = (one: Ahead): string =>
+  one.why === "important" && one.markedBy ? markedBy(one.markedBy) : t(WHY[one.why]);
 
 export function UpNext({ task, items, onGo }: Props & { items: readonly Ahead[] }) {
   if (task.status !== "open" || items.length === 0) return null;
@@ -81,18 +84,18 @@ export function UpNext({ task, items, onGo }: Props & { items: readonly Ahead[] 
       <Section label={t("layerUpNext")} note={t("layerUpNextNote")} />
       <ol className="flex flex-col text-[13px]">
         {items.map((one, index) => (
-          <li key={one.key} className="grid grid-cols-[22px_minmax(0,1fr)] py-1">
+          <li key={one.step} className="grid grid-cols-[22px_minmax(0,1fr)] py-1">
             <span className="text-[11.5px] leading-[1.9] tabular-nums text-faint">{index + 1}</span>
             <span className="flex flex-wrap items-baseline gap-x-1.5">
-              {one.important && <ImportantMark whole />}
+              {RAISED.has(one.why) && <ImportantMark whole />}
               <StepLink task={task} step={one.step} onGo={onGo} />
-              {one.step && <span className="text-faint">·</span>}
+              <span className="text-faint">·</span>
               <span>{one.text}</span>
-              {one.important && (
-                <span className="text-[11.5px] text-faint">
-                  · {markedBy(one.important.marked.by)}
-                </span>
-              )}
+              <span
+                className={`text-[11.5px] ${one.why === "failedPr" ? "text-hue-red" : "text-faint"}`}
+              >
+                · {whyOf(one)}
+              </span>
             </span>
           </li>
         ))}

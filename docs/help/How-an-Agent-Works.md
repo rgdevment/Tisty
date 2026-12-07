@@ -66,7 +66,7 @@ With the hooks, when a session starts the agent gets, without having to ask:
 
 - the task last written from that session or that folder;
 - its own last open tasks on this computer, newest first;
-- how many steps each one has and the next one;
+- how many steps each one has and the one up next;
 - whether the state of the task that folder was on is older than its last edits.
 
 So another agent, or another account, picks up where the last one stopped, even if its turn was cut.
@@ -77,8 +77,8 @@ This is how tomorrow's session starts, after the work this page tells:
 
 ```json
 "Your last open tasks here, newest first:
-- \"Confirmation webhook\" in Work […], last written 2026-11-18 22:50 by Claude Code on this computer: under way, 1 of 3 steps ticked, next \"Retries\"; state: **Done:** the HMAC signature is checked…
-- \"Refunds\" in Work […], last written 2026-11-18 22:50 by Claude Code on this computer: blocked, 0 of 2 steps ticked, next \"Full refund\"; state: Blocked: the provider…
+- \"Confirmation webhook\" in Work […], last written 2026-11-18 22:50 by Claude Code on this computer: under way, 1 of 3 steps ticked, up next \"Retries\"; state: **Done:** the HMAC signature is checked…
+- \"Refunds\" in Work […], last written 2026-11-18 22:50 by Claude Code on this computer: blocked, 0 of 2 steps ticked, up next \"Full refund\"; state: Blocked: the provider…
 Pressing for the person: 1 today, 28 late."
 ```
 
@@ -140,6 +140,18 @@ A task that has none yet comes with one built from it:
 > workspace_read {"task": "…Confirmation webhook…"}
 { "state": { "built": true, "done": 0, "of": 3 },
   "steps": [ { "text": "Check the signature", "done": false }, { "text": "Retries", "done": false }, … ] }
+```
+
+A task kept in layers comes as its index, and on top of it, `up_next`: the one step Tisty works out comes next, with why. The agent never writes it.
+
+1. First what matters: a step marked important, or one with a failed pull request or an open issue, until that is fixed, solved or discarded.
+2. Then the step under way.
+3. Then the first step not begun.
+
+A step done, said done or discarded never counts, and within each level the steps keep their order.
+
+```json
+{ "up_next": { "ref": "s-4k2s6j", "text": "Retries", "why": "failed pr" } }
 ```
 
 **A document's card**
@@ -234,8 +246,8 @@ The state says what is done, what is left, the decisions in force and what was r
 ```json
 > task_edit_steps {"task": "…", "action": "tick", "steps": ["Check the signature"],
                    "state": "**Done:** the HMAC signature is checked before the body is read…\n**Left:** retries and logging every event.\n**Decisions in force:** three retries with a growing wait.\n**Ruled out:** retrying without limit."}
-{ "ticked": 1, "left": 2, "next": "Retries", "stated": true,
-  "said": "Ticked 1 step(s) on \"Confirmation webhook\". 2 still unticked; next: \"Retries\". Left its state on its page, under «State»." }
+{ "ticked": 1, "left": 2, "up_next": "Retries", "stated": true,
+  "said": "Ticked 1 step(s) on \"Confirmation webhook\". 2 still unticked; up next: \"Retries\". Left its state on its page, under «State»." }
 ```
 
 The task's page shows the **State** section, between the steps and the notes, with the date and the agent's name.
@@ -309,7 +321,7 @@ The third answer brings the question:
 ```json
 > doc_organize {"action": "create_folder", "name": "Tests", "folder": "Work"}
 { "ask": { "title": "Confirmation webhook", "left": 2,
-  "said": "Is \"Confirmation webhook\" up to date? You wrote 3 other things without writing on it, and 2 of 3 steps are still unticked, the next \"Retries\". Leave it in one `task_edit_steps`…" } }
+  "said": "Is \"Confirmation webhook\" up to date? You wrote 3 other things without writing on it, and 2 of 3 steps are still unticked, up next \"Retries\". Leave it in one `task_edit_steps`…" } }
 ```
 
 - It asks once per stretch: after ten minutes without a word on the task, or at the third write elsewhere.

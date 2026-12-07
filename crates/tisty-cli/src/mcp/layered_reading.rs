@@ -1,5 +1,6 @@
 use serde_json::{Map, Value, json};
 use tisty_core::model::{LogEntry, Record, RecordKind, RecordStage, Step, StepStage, Task};
+use tisty_core::up_next::Ahead;
 use tisty_core::{Paths, State, Store};
 
 use super::layer_refs::{Held, Refs};
@@ -511,6 +512,9 @@ impl Reading<'_> {
             top.whole.insert("notice".into(), json!(notice));
         }
         top.text.push_str(&named);
+        if self.wants("up_next") {
+            self.up_next(refs, &mut top);
+        }
 
         let page = self.page_body();
         let stated = (self.wants("state") || self.wants("journal"))
@@ -630,6 +634,27 @@ impl Reading<'_> {
             );
         }
         (top, bottom)
+    }
+
+    fn up_next(&self, refs: &Refs, told: &mut Told) {
+        let Some(step) = tisty_core::up_next::up_next(self.state, self.task) else {
+            return;
+        };
+        let (target, text) = match step.what {
+            Ahead::Step(id) => match self.task.step(id) {
+                Some(one) => (id, one.text.as_str()),
+                None => return,
+            },
+        };
+        let why = step.why.said();
+        told.text.push_str(&format!(
+            "\n\nUp next: {} {text:?} ({why})",
+            refs.of_id(target)
+        ));
+        told.whole.insert(
+            "up_next".into(),
+            json!({ "ref": refs.of_id(target), "text": text, "why": why }),
+        );
     }
 
     fn parts(&self, told: &mut Told) {

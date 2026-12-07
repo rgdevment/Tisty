@@ -267,11 +267,8 @@ pub fn stale(task: &Task) -> bool {
 }
 
 #[cfg(tisty_flag = "relay")]
-pub fn next_step(task: &Task) -> Option<&str> {
-    task.steps
-        .iter()
-        .find(|step| step.open())
-        .map(|step| step.text.trim())
+pub fn next_step<'a>(state: &State, task: &'a Task) -> Option<&'a str> {
+    crate::up_next::up_next_step(state, task).map(|step| step.text.trim())
 }
 
 #[cfg(test)]

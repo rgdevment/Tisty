@@ -3,6 +3,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tisty_core::State;
 use tisty_core::model::{RecordKind, StepStage, Task, TaskId};
+use tisty_core::up_next::{Ahead, Level, Why};
 
 use crate::{Answer, Refusal, Session, held};
 
@@ -27,10 +28,28 @@ pub struct StepPage {
     pub file: String,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum AheadWhy {
+    FailedPr,
+    OpenIssue,
+    Important,
+    Doing,
+    Todo,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct AheadStep {
+    pub step: String,
+    pub why: AheadWhy,
+}
+
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Layers {
     pub steps: Vec<StepLayer>,
+    pub up_next: Vec<AheadStep>,
     /// What the person wrote under the page's closing heading, read only once the task is closed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub closed_with: Option<String>,
@@ -41,6 +60,33 @@ fn open_of(task: &Task, step: tisty_core::model::StepId, kind: RecordKind) -> us
         .iter()
         .filter(|one| one.step == Some(step) && one.kind == kind && one.stage.open())
         .count()
+}
+
+/// The core's order, cut as the window shows it: every important item and every step under way, then only the first not begun.
+fn up_next_of(state: &State, task: &Task) -> Vec<AheadStep> {
+    if tisty_core::up_next::up_next(state, task).is_none() {
+        return Vec::new();
+    }
+    let line = tisty_core::up_next::in_line(task);
+    let todo = line
+        .iter()
+        .position(|one| one.level() == Level::Todo)
+        .map_or(line.len(), |at| at + 1);
+    line.into_iter()
+        .take(todo)
+        .map(|one| AheadStep {
+            step: match one.what {
+                Ahead::Step(id) => id.to_string(),
+            },
+            why: match one.why {
+                Why::FailedPr => AheadWhy::FailedPr,
+                Why::OpenIssue => AheadWhy::OpenIssue,
+                Why::Important => AheadWhy::Important,
+                Why::Doing => AheadWhy::Doing,
+                Why::Todo => AheadWhy::Todo,
+            },
+        })
+        .collect()
 }
 
 pub fn layers_of(state: &State, id: TaskId) -> Option<Layers> {
@@ -66,6 +112,7 @@ pub fn layers_of(state: &State, id: TaskId) -> Option<Layers> {
         .collect();
     Some(Layers {
         steps,
+        up_next: up_next_of(state, task),
         closed_with: None,
     })
 }

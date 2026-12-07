@@ -5446,8 +5446,47 @@ fn a_tick_names_the_step_that_comes_next() {
     );
 
     assert_eq!(
-        said["result"]["structuredContent"]["next"], "write the new one",
+        said["result"]["structuredContent"]["up_next"], "write the new one",
         "{said}"
+    );
+}
+
+#[test]
+fn a_tick_names_the_next_open_step_and_a_marked_later_one_wins() {
+    let served = Served::new();
+    let made = served.call(
+        "task_create",
+        serde_json::json!({ "for": "agent", "title": "migrate the reader",
+            "steps": ["read", "write", "test", "ship"],
+        }),
+    );
+    let task = made["result"]["structuredContent"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let first = served.call(
+        "task_edit_steps",
+        serde_json::json!({ "action": "tick", "task": task, "step": "read" }),
+    );
+    let kept = &first["result"]["structuredContent"];
+    assert_eq!(kept["up_next"], "write", "{first}");
+    assert_eq!(kept["left"], 3, "{first}");
+
+    served.call(
+        "task_edit_steps",
+        serde_json::json!({ "action": "important", "task": task, "steps": ["ship"] }),
+    );
+    let second = served.call(
+        "task_edit_steps",
+        serde_json::json!({ "action": "tick", "task": task, "step": "write" }),
+    );
+    let kept = &second["result"]["structuredContent"];
+    assert_eq!(kept["up_next"], "ship", "{second}");
+    let told = kept["said"].as_str().unwrap();
+    assert!(
+        told.contains("2 still unticked; up next: \"ship\"."),
+        "{told}"
     );
 }
 
