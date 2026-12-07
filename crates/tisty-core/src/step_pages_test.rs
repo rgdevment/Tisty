@@ -100,6 +100,41 @@ impl Room {
     fn events(&self) -> usize {
         self.store.read_all().unwrap().len()
     }
+
+    fn turn(&mut self, after: TaskId, text: &str) -> (TaskId, StepId) {
+        let task = TaskId::generate();
+        let step = StepId::generate();
+        let mut d = TaskAdd::new("Rina's booster", "a1");
+        d.after = Some(after);
+        self.store.append(Op::TaskAdd { id: task, d }).unwrap();
+        self.store
+            .append(Op::StepAdd {
+                id: task,
+                d: StepAdd {
+                    step,
+                    text: text.into(),
+                    order: "a".into(),
+                },
+            })
+            .unwrap();
+        (task, step)
+    }
+
+    fn write_on(&mut self, task: TaskId, step: StepId, body: &str) -> bool {
+        let body = body.to_string();
+        written_on_step(&self.paths, &mut self.store, task, step, |was| {
+            Some(format!("{was}{body}"))
+        })
+        .unwrap()
+    }
+
+    fn does(&mut self, op: Op) {
+        self.store.append(op).unwrap();
+    }
+
+    fn closed(&mut self, id: TaskId) {
+        self.does(Op::TaskDone { id, filled: false });
+    }
 }
 
 #[test]
@@ -164,7 +199,7 @@ fn a_second_write_on_the_same_step_amends_its_page_and_never_makes_another() {
 }
 
 #[test]
-fn a_step_page_is_refused_on_a_closed_task_a_missing_step_a_routine_or_a_whole_with_parts() {
+fn a_step_page_is_refused_on_a_closed_task_and_on_a_missing_step() {
     let mut closed = room();
     closed
         .store
@@ -174,7 +209,10 @@ fn a_step_page_is_refused_on_a_closed_task_a_missing_step_a_routine_or_a_whole_w
         })
         .unwrap();
     let before = closed.events();
-    assert!(!closed.write("x\n"));
+    assert!(!closed.write(
+        "x
+"
+    ));
     assert_eq!(closed.events(), before);
 
     let mut room_ = room();
@@ -189,31 +227,17 @@ fn a_step_page_is_refused_on_a_closed_task_a_missing_step_a_routine_or_a_whole_w
     .unwrap();
     assert!(!lost);
     assert_eq!(room_.events(), before);
+}
 
+#[test]
+fn a_step_page_is_made_on_a_routine_s_turn_and_on_a_whole_with_parts() {
     let mut routine = room();
-    let mut d = TaskAdd::new("Water the plants", "a1");
-    d.after = Some(TaskId::generate());
-    let second = TaskId::generate();
-    routine.store.append(Op::TaskAdd { id: second, d }).unwrap();
-    let step = StepId::generate();
-    routine
-        .store
-        .append(Op::StepAdd {
-            id: second,
-            d: StepAdd {
-                step,
-                text: "water".into(),
-                order: "a".into(),
-            },
-        })
-        .unwrap();
-    let before = routine.events();
-    let made = written_on_step(&routine.paths, &mut routine.store, second, step, |was| {
-        Some(was.to_string())
-    })
-    .unwrap();
-    assert!(!made);
-    assert_eq!(routine.events(), before);
+    let (second, step) = routine.turn(routine.task, "Water");
+    assert!(routine.write_on(
+        second, step, "x
+"
+    ));
+    assert!(routine.state().step_page(second, step).is_some());
 
     let mut whole = room();
     let mut d = TaskAdd::new("A part", "a2");
@@ -225,9 +249,11 @@ fn a_step_page_is_refused_on_a_closed_task_a_missing_step_a_routine_or_a_whole_w
             d,
         })
         .unwrap();
-    let before = whole.events();
-    assert!(!whole.write("x\n"));
-    assert_eq!(whole.events(), before);
+    assert!(whole.write(
+        "x
+"
+    ));
+    assert!(whole.state().step_page(whole.task, whole.step).is_some());
 }
 
 #[test]
@@ -378,4 +404,552 @@ fn a_step_is_kept_by_its_page_a_drop_a_note_or_a_record_and_by_nothing_else() {
         })
         .unwrap();
     assert!(task(&room).step_kept(recorded));
+}
+
+fn first_turn_words(state: &State) -> Vec<&crate::model::Kept> {
+    state
+        .docs
+        .values()
+        .filter(|one| one.task_of.is_some())
+        .collect()
+}
+
+#[test]
+fn writing_on_a_step_of_a_routine_s_second_turn_makes_its_page_under_the_first_turn_s_words() {
+    let mut room = room();
+    room.closed(room.task);
+    let (second, step) = room.turn(room.task, "Water");
+
+    assert!(room.write_on(second, step, "Words.\n"));
+
+    let state = room.state();
+    let words = first_turn_words(&state);
+    assert_eq!(words.len(), 1);
+    assert_eq!(words[0].task_of, Some(room.task));
+    let page = state.step_page(second, step).unwrap();
+    assert_eq!(page.page_of, Some(words[0].id));
+    assert_eq!(page.step_of, Some(step));
+    assert_eq!(step_owned(&page.file).unwrap().task, room.task);
+    assert_eq!(page.file, step_file_at(room.task, 1, step, 1));
+    let body = crate::docs::read(&room.paths.docs(), &page.file).unwrap();
+    assert_eq!(body, "# Water\nWords.\n");
+    let last = room.store.read_all().unwrap().pop().unwrap();
+    assert!(matches!(last.op, Op::TaskPaged { id, .. } if id == second));
+    assert!(room.write_on(second, step, "More.\n"));
+    assert_eq!(first_turn_words(&room.state()).len(), 1);
+}
+
+#[test]
+fn the_page_of_a_second_turn_s_step_reads_back_as_the_id_it_was_made_with_and_finds_its_step() {
+    let mut room = room();
+    room.closed(room.task);
+    let (second, step) = room.turn(room.task, "Water");
+    assert!(room.write_on(second, step, "Words.\n"));
+
+    let state = room.state();
+    let kept = state.step_page(second, step).unwrap();
+    let page = step_owned(&kept.file).unwrap();
+    assert_eq!(page.id, kept.id);
+    assert_eq!(page.step(&state), Some(step));
+    assert_eq!(page.step_in(&state.tasks[&room.task]), None);
+}
+
+fn copied(from: &std::path::Path, to: &std::path::Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for one in std::fs::read_dir(from).unwrap() {
+        let one = one.unwrap().path();
+        let target = to.join(one.file_name().unwrap());
+        match one.is_dir() {
+            true => copied(&one, &target),
+            false => {
+                std::fs::copy(&one, &target).unwrap();
+            }
+        }
+    }
+}
+
+#[test]
+fn two_machines_that_make_the_same_second_turn_step_page_offline_end_with_one_page_and_one_words() {
+    let mut first = room();
+    first.closed(first.task);
+    let (second, step) = first.turn(first.task, "Water");
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    copied(&first.paths.store(), &paths.store());
+    let store = Store::open(paths.store(), DeviceId("dev_b".into())).unwrap();
+    let mut other = Room {
+        _tmp: tmp,
+        paths,
+        store,
+        task: first.task,
+        step: first.step,
+    };
+
+    assert!(first.write_on(second, step, "From a.\n"));
+    assert!(other.write_on(second, step, "From b.\n"));
+    copied(
+        &other.paths.store().join("dev_b"),
+        &first.paths.store().join("dev_b"),
+    );
+
+    let state = first.state();
+    assert_eq!(first_turn_words(&state).len(), 1);
+    let pages: Vec<_> = state
+        .docs
+        .values()
+        .filter(|one| one.step_of == Some(step))
+        .collect();
+    assert_eq!(pages.len(), 1);
+    assert_eq!(pages[0].file, step_file_at(first.task, 1, step, 1));
+    assert_eq!(pages[0].page_of, Some(first_turn_words(&state)[0].id));
+    assert_eq!(
+        state.step_page(second, step).map(|one| one.id),
+        Some(pages[0].id)
+    );
+}
+
+#[test]
+fn the_page_of_a_closed_turn_s_step_goes_to_the_archive_while_the_open_turn_s_page_stays_out() {
+    let mut room = room();
+    assert!(room.write("Words.\n"));
+    room.closed(room.task);
+    let (second, step) = room.turn(room.task, "Water");
+    assert!(room.write_on(second, step, "Words.\n"));
+
+    let state = room.state();
+    let old = state.step_page(room.task, room.step).unwrap();
+    let new = state.step_page(second, step).unwrap();
+    assert_eq!(
+        state.turn_of_step_page(old).map(|one| one.id),
+        Some(room.task)
+    );
+    assert_eq!(state.turn_of_step_page(new).map(|one| one.id), Some(second));
+    assert!(state.closed_with_its_task(old));
+    assert!(state.held_away(old));
+    assert!(!state.closed_with_its_task(new));
+    assert!(!state.held_away(new));
+    assert!(!state.held_away(crate::task_docs::of(&state, room.task).unwrap()));
+
+    room.closed(second);
+    let state = room.state();
+    assert!(state.held_away(state.step_page(second, step).unwrap()));
+}
+
+#[test]
+fn the_page_of_a_hidden_turn_s_step_is_out_of_sight_though_another_turn_is_in_sight() {
+    let mut room = room();
+    assert!(room.write("Words.\n"));
+    room.closed(room.task);
+    room.does(Op::TaskHide { id: room.task });
+    let (second, step) = room.turn(room.task, "Water");
+    assert!(room.write_on(second, step, "Words.\n"));
+
+    let state = room.state();
+    let old = state.step_page(room.task, room.step).unwrap().clone();
+    let new = state.step_page(second, step).unwrap().clone();
+    let words = crate::task_docs::of(&state, room.task).unwrap().id;
+    assert!(!state.doc_in_sight(&old));
+    assert!(state.doc_in_sight(&new));
+    assert!(state.doc_in_sight(&state.docs[&words]));
+
+    let mut seen = state.clone();
+    seen.hung_out_of_sight();
+    assert!(!seen.docs.contains_key(&old.id));
+    assert!(seen.docs.contains_key(&new.id));
+    assert!(seen.docs.contains_key(&words));
+}
+
+#[test]
+fn the_page_of_a_first_turn_step_leads_to_the_first_turn_though_the_second_is_open() {
+    let mut room = room();
+    assert!(room.write("Words.\n"));
+    room.closed(room.task);
+    let (second, step) = room.turn(room.task, "Water");
+    assert!(room.write_on(second, step, "Words.\n"));
+
+    let state = room.state();
+    let behind = crate::task_docs::behind(&state);
+    let old = state.step_page(room.task, room.step).unwrap();
+    let new = state.step_page(second, step).unwrap();
+    let words = crate::task_docs::of(&state, room.task).unwrap();
+    assert_eq!(behind.get(&old.file), Some(&room.task));
+    assert_eq!(behind.get(&new.file), Some(&second));
+    assert_eq!(behind.get(&words.file), Some(&second));
+}
+
+fn a_repeating_room() -> Room {
+    let mut room = room();
+    room.does(Op::TaskUpdate {
+        id: room.task,
+        d: crate::event::TaskPatch {
+            date: Some(Some(crate::model::DateSpec::floating(
+                jiff::civil::date(2026, 8, 4).at(9, 0, 0, 0),
+                "Europe/Madrid",
+            ))),
+            repeat: Some(Some(crate::model::Repeat::due(crate::model::Cadence {
+                every: 1,
+                unit: crate::model::Unit::Week,
+            }))),
+            ..crate::event::TaskPatch::default()
+        },
+    });
+    room
+}
+
+fn next_turn_of(state: &State, id: TaskId) -> &crate::model::Task {
+    state
+        .tasks
+        .values()
+        .find(|one| one.after == Some(id))
+        .unwrap()
+}
+
+fn closed_by_the_round(room: &mut Room, id: TaskId) {
+    let state = room.state();
+    for op in state.completing(
+        id,
+        jiff::civil::date(2026, 8, 4)
+            .at(21, 0, 0, 0)
+            .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+            .unwrap(),
+    ) {
+        room.does(op);
+    }
+}
+
+#[test]
+fn a_new_turn_inherits_no_step_pages_records_or_marks_and_brings_a_dropped_step_back_pending() {
+    let mut room = a_repeating_room();
+    let dropped = StepId::generate();
+    room.does(Op::StepAdd {
+        id: room.task,
+        d: StepAdd {
+            step: dropped,
+            text: "Skip".into(),
+            order: "b".into(),
+        },
+    });
+    assert!(room.write("Words.\n"));
+    let record = Ulid::generate();
+    let mut kept = crate::event::RecordAdd::new(
+        record,
+        crate::model::RecordKind::Pr,
+        "A fix",
+        crate::model::RecordStage::Open,
+    );
+    kept.step = Some(room.step);
+    room.does(Op::TaskRecord {
+        id: room.task,
+        d: kept,
+    });
+    room.does(Op::TaskMark {
+        id: room.task,
+        d: crate::event::Mark::new(room.step, true),
+    });
+    room.does(Op::StepDrop {
+        id: room.task,
+        d: crate::event::StepDrop::new(dropped, "Not this week"),
+    });
+    assert!(room.state().tasks[&room.task].steps[1].dropped.is_some());
+
+    let id = room.task;
+    closed_by_the_round(&mut room, id);
+
+    let state = room.state();
+    let born = next_turn_of(&state, room.task);
+    assert!(born.is_open());
+    assert!(born.records.is_empty());
+    assert!(born.marks.is_empty());
+    assert_eq!(born.steps.len(), 2);
+    assert!(
+        born.steps
+            .iter()
+            .all(|one| one.dropped.is_none() && !one.paged && !one.done)
+    );
+    assert!(
+        !state
+            .docs
+            .values()
+            .any(|one| one.step_of.is_some_and(|step| born.step(step).is_some()))
+    );
+    assert!(state.step_page(room.task, room.step).is_some());
+}
+
+#[test]
+fn a_routine_whose_first_turn_was_erased_still_names_finds_and_archives_the_page_of_a_step() {
+    let mut room = room();
+    assert!(room.write("Words.\n"));
+    room.closed(room.task);
+    let (second, step) = room.turn(room.task, "Water");
+    room.does(Op::TaskDelete { id: room.task });
+    assert!(!room.state().tasks.contains_key(&room.task));
+
+    assert!(room.write_on(second, step, "Words.\n"));
+
+    let state = room.state();
+    let page = state.step_page(second, step).unwrap();
+    assert_eq!(page.file, step_file_at(room.task, 1, step, 1));
+    let own = step_owned(&page.file).unwrap();
+    assert_eq!(own.task, room.task);
+    assert_eq!(own.step(&state), Some(step));
+    assert_eq!(own.id, page.id);
+    assert_eq!(
+        state.turn_of_step_page(page).map(|one| one.id),
+        Some(second)
+    );
+    assert!(!state.held_away(page));
+    assert_eq!(
+        crate::task_docs::behind(&state).get(&page.file),
+        Some(&second)
+    );
+
+    room.closed(second);
+    let state = room.state();
+    assert!(state.held_away(state.step_page(second, step).unwrap()));
+}
+
+fn the_next_turn_survives_a_reopen(touch: impl FnOnce(&mut Room, TaskId, StepId)) -> bool {
+    let mut room = room();
+    assert!(room.write("Words.\n"));
+    room.closed(room.task);
+    let (second, step) = room.turn(room.task, "Water");
+    touch(&mut room, second, step);
+    let ops = room.state().reopening(room.task);
+    assert!(matches!(ops[0], Op::TaskReopen { .. }));
+    !ops.iter()
+        .any(|op| matches!(op, Op::TaskDelete { id } if *id == second))
+}
+
+#[test]
+fn reopening_a_turn_erases_the_next_one_only_while_nothing_was_done_on_it() {
+    assert!(!the_next_turn_survives_a_reopen(|_, _, _| {}));
+}
+
+#[test]
+fn reopening_a_turn_keeps_a_next_one_that_holds_only_a_record() {
+    assert!(the_next_turn_survives_a_reopen(|room, second, step| {
+        let mut record = crate::event::RecordAdd::new(
+            Ulid::generate(),
+            crate::model::RecordKind::Pr,
+            "A fix",
+            crate::model::RecordStage::Open,
+        );
+        record.step = Some(step);
+        room.does(Op::TaskRecord {
+            id: second,
+            d: record,
+        });
+    }));
+}
+
+#[test]
+fn reopening_a_turn_keeps_a_next_one_that_holds_only_a_mark() {
+    assert!(the_next_turn_survives_a_reopen(|room, second, step| {
+        room.does(Op::TaskMark {
+            id: second,
+            d: crate::event::Mark::new(step, true),
+        });
+    }));
+}
+
+#[test]
+fn reopening_a_turn_keeps_a_next_one_that_holds_only_a_dropped_step() {
+    assert!(the_next_turn_survives_a_reopen(|room, second, step| {
+        room.does(Op::StepDrop {
+            id: second,
+            d: crate::event::StepDrop::new(step, "Not this time"),
+        });
+    }));
+}
+
+#[test]
+fn reopening_a_turn_keeps_a_next_one_that_holds_only_a_step_page() {
+    assert!(the_next_turn_survives_a_reopen(|room, second, step| {
+        assert!(room.write_on(second, step, "Words.\n"));
+    }));
+}
+
+#[test]
+fn reopening_a_turn_keeps_a_next_one_whose_page_was_taken_in_with_no_paged_event() {
+    assert!(the_next_turn_survives_a_reopen(|room, second, step| {
+        let state = room.state();
+        let words = crate::task_docs::of(&state, room.task).unwrap().id;
+        let file = step_file_at(room.task, 1, step, 1);
+        room.does(Op::DocAdd {
+            id: step_owned(&file).unwrap().id,
+            d: DocAdd {
+                file,
+                order: "a0".into(),
+                page_of: Some(words),
+                step_of: Some(step),
+                ..DocAdd::default()
+            },
+        });
+        assert!(!room.state().tasks[&second].steps[0].paged);
+    }));
+}
+
+#[test]
+fn a_turn_deleted_takes_its_step_pages_away_and_leaves_the_routine_s_words_and_the_other_pages() {
+    let mut room = room();
+    assert!(room.write("Words.\n"));
+    room.closed(room.task);
+    let (second, step) = room.turn(room.task, "Water");
+    assert!(room.write_on(second, step, "Words.\n"));
+    let state = room.state();
+    let old = state.step_page(room.task, room.step).unwrap().clone();
+    let new = state.step_page(second, step).unwrap().clone();
+    let words = crate::task_docs::of(&state, room.task).unwrap().clone();
+
+    room.does(Op::TaskDelete { id: room.task });
+
+    let state = room.state();
+    assert!(!state.docs.contains_key(&old.id));
+    assert!(state.shed.contains(&old.file));
+    assert!(state.docs.contains_key(&words.id));
+    assert!(!state.shed.contains(&words.file));
+    assert!(state.docs.contains_key(&new.id));
+    assert!(!state.shed.contains(&new.file));
+}
+
+#[test]
+fn a_task_with_step_pages_that_becomes_a_routine_keeps_them_and_its_next_turn_starts_with_none() {
+    let mut room = room();
+    assert!(room.write("Words.\n"));
+    let page = room.state().step_page(room.task, room.step).unwrap().id;
+    room.does(Op::TaskUpdate {
+        id: room.task,
+        d: crate::event::TaskPatch {
+            date: Some(Some(crate::model::DateSpec::floating(
+                jiff::civil::date(2026, 8, 4).at(9, 0, 0, 0),
+                "Europe/Madrid",
+            ))),
+            repeat: Some(Some(crate::model::Repeat::due(crate::model::Cadence {
+                every: 1,
+                unit: crate::model::Unit::Week,
+            }))),
+            ..crate::event::TaskPatch::default()
+        },
+    });
+
+    let state = room.state();
+    let kept = state.step_page(room.task, room.step).unwrap();
+    assert_eq!(kept.id, page);
+    assert!(!state.held_away(kept));
+    assert!(state.doc_in_sight(kept));
+    assert!(room.write("Again.\n"));
+
+    let id = room.task;
+    closed_by_the_round(&mut room, id);
+
+    let state = room.state();
+    let born = next_turn_of(&state, room.task);
+    assert!(
+        !state
+            .docs
+            .values()
+            .any(|one| one.step_of.is_some_and(|step| born.step(step).is_some()))
+    );
+    assert!(state.held_away(state.step_page(room.task, room.step).unwrap()));
+    let step = born.steps[0].id;
+    let born = born.id;
+    assert!(room.write_on(born, step, "Next.\n"));
+    let state = room.state();
+    assert_eq!(
+        state.step_page(born, step).unwrap().file,
+        step_file_at(room.task, 1, step, 1)
+    );
+}
+
+#[test]
+fn a_task_that_holds_parts_writes_on_its_own_steps_and_a_task_with_pages_that_gains_a_part_keeps_them()
+ {
+    let mut room = room();
+    assert!(room.write("Words.\n"));
+    let page = room.state().step_page(room.task, room.step).unwrap().id;
+    let mut d = TaskAdd::new("A part", "a2");
+    d.part_of = Some(room.task);
+    let part = TaskId::generate();
+    room.does(Op::TaskAdd { id: part, d });
+    assert!(room.state().holds_parts(room.task));
+
+    let state = room.state();
+    let kept = state.step_page(room.task, room.step).unwrap();
+    assert_eq!(kept.id, page);
+    assert!(!state.held_away(kept));
+    assert!(room.write("Still mine.\n"));
+    assert_eq!(
+        room.state()
+            .docs
+            .values()
+            .filter(|one| one.step_of == Some(room.step))
+            .count(),
+        1
+    );
+
+    let other = StepId::generate();
+    room.does(Op::StepAdd {
+        id: room.task,
+        d: StepAdd {
+            step: other,
+            text: "Pay".into(),
+            order: "b".into(),
+        },
+    });
+    assert!(room.write_on(room.task, other, "New.\n"));
+    assert!(room.state().step_page(room.task, other).is_some());
+}
+
+#[test]
+fn a_part_moved_to_another_task_keeps_its_step_pages_and_records() {
+    let mut room = room();
+    let part = TaskId::generate();
+    let step = StepId::generate();
+    let mut d = TaskAdd::new("A part", "a2");
+    d.part_of = Some(room.task);
+    room.does(Op::TaskAdd { id: part, d });
+    room.does(Op::StepAdd {
+        id: part,
+        d: StepAdd {
+            step,
+            text: "Call".into(),
+            order: "a".into(),
+        },
+    });
+    let mut record = crate::event::RecordAdd::new(
+        Ulid::generate(),
+        crate::model::RecordKind::Pr,
+        "A fix",
+        crate::model::RecordStage::Open,
+    );
+    record.step = Some(step);
+    room.does(Op::TaskRecord {
+        id: part,
+        d: record,
+    });
+    assert!(room.write_on(part, step, "Words.\n"));
+    let page = room.state().step_page(part, step).unwrap().clone();
+    let other = TaskId::generate();
+    room.does(Op::TaskAdd {
+        id: other,
+        d: TaskAdd::new("Another whole", "a3"),
+    });
+
+    room.does(Op::TaskMove {
+        id: part,
+        d: crate::event::TaskMove {
+            part_of: Some(Some(other)),
+            ..crate::event::TaskMove::default()
+        },
+    });
+
+    let state = room.state();
+    assert_eq!(state.tasks[&part].part_of, Some(other));
+    assert_eq!(state.tasks[&part].records.len(), 1);
+    let kept = state.step_page(part, step).unwrap();
+    assert_eq!(kept.id, page.id);
+    assert_eq!(kept.file, page.file);
+    assert_eq!(state.of_a_task(kept), Some(part));
+    assert!(!state.held_away(kept));
+    assert!(state.tasks[&part].step(step).unwrap().paged);
 }

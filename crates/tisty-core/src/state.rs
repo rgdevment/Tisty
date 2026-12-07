@@ -1004,7 +1004,7 @@ impl State {
             .tasks
             .values()
             .find(|task| task.after == Some(id) && task.status == crate::model::Status::Open)
-            .filter(|born| untouched(born))
+            .filter(|born| untouched(self, born))
         {
             ops.extend(crate::task_docs::erased_with(self, born.id));
         }
@@ -1284,8 +1284,19 @@ fn loose(name: &str) -> String {
     name.to_lowercase().replace([' ', '_'], "-")
 }
 
-fn untouched(born: &Task) -> bool {
-    born.journal().next().is_none() && !born.steps.iter().any(|step| step.done)
+// A page taken in from disk carries no `paged` mark, so the documents are asked as well.
+fn untouched(state: &State, born: &Task) -> bool {
+    born.journal().next().is_none()
+        && born.records.is_empty()
+        && born.marks.is_empty()
+        && !born
+            .steps
+            .iter()
+            .any(|step| step.done || step.said || step.paged || step.dropped.is_some())
+        && !state
+            .docs
+            .values()
+            .any(|kept| kept.step_of.is_some_and(|step| born.step(step).is_some()))
 }
 
 pub(crate) fn task_from(id: TaskId, d: &TaskAdd) -> Task {
