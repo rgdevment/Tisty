@@ -39,6 +39,7 @@ pub mod folio_standing;
 pub mod folio_sync;
 pub mod forgetting;
 pub mod freeing;
+pub mod git_reading;
 pub mod guiding;
 pub mod helping;
 pub mod joining;

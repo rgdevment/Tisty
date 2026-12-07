@@ -1,4 +1,5 @@
 use super::*;
+use std::path::PathBuf;
 
 fn repo() -> tempfile::TempDir {
     let tmp = tempfile::tempdir().unwrap();

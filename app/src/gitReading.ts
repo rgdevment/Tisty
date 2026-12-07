@@ -1,0 +1,52 @@
+import { invoke } from "@tauri-apps/api/core";
+
+export type CommitTip = "branch" | "remote" | "commit";
+export type FileChange = "added" | "modified" | "deleted" | "typeChanged" | "other";
+
+export interface CommitFile {
+  path: string;
+  change: FileChange;
+}
+
+export interface BranchCommit {
+  hash: string;
+  subject: string;
+  body: string;
+  author: string;
+  at: string | null;
+  files: CommitFile[];
+  moreFiles: number;
+}
+
+export interface CommitLine {
+  tip: CommitTip;
+  branch: string | null;
+  commit: string;
+  base: string | null;
+  count: number | null;
+  behindBase: number | null;
+  mergedBy: string | null;
+  upstream: { ahead: number; behind: number } | null;
+  commits: BranchCommit[];
+}
+
+export type PrCommits =
+  | { found: "noFolder" }
+  | { found: "read"; folder: string; line: CommitLine }
+  | { found: "missing"; folder: string }
+  | { found: "unread"; folder: string };
+
+export type RepoChosen =
+  | { chosen: "kept"; folder: string }
+  | { chosen: "other"; origin: string | null }
+  | { chosen: "noRepo" };
+
+/// Read now from this computer's git, never kept and never from the network.
+export const prCommits = (
+  repo: string,
+  branch: string | null,
+  commit: string | null,
+): Promise<PrCommits> => invoke("pr_commits", { repo, branch, commit });
+
+export const repoChoose = (repo: string, folder: string): Promise<RepoChosen> =>
+  invoke("repo_choose", { repo, folder });

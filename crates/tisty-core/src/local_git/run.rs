@@ -1,0 +1,110 @@
+use std::io::Read;
+use std::path::Path;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+pub const WAITED_AT_MOST: Duration = Duration::from_millis(1_500);
+const LOOKED_EVERY: Duration = Duration::from_millis(10);
+const SAID_AT_MOST: usize = 4 * 1024 * 1024;
+const READ_IN: usize = 64 * 1024;
+
+pub const BASES: [&str; 3] = [
+    "refs/remotes/origin/HEAD",
+    "refs/remotes/origin/main",
+    "refs/remotes/origin/master",
+];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ran {
+    pub code: Option<i32>,
+    pub said: String,
+    pub cut: bool,
+}
+
+impl Ran {
+    pub fn fine(&self) -> bool {
+        self.code == Some(0)
+    }
+}
+
+pub fn ran(cwd: &Path, args: &[&str]) -> Option<Ran> {
+    let mut command = Command::new("git");
+    command
+        .args(args)
+        .current_dir(cwd)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env_remove("GIT_INDEX_FILE")
+        .env_remove("GIT_COMMON_DIR")
+        .env_remove("GIT_OBJECT_DIRECTORY")
+        .env_remove("GIT_ALTERNATE_OBJECT_DIRECTORIES")
+        .env("GIT_NO_LAZY_FETCH", "1")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    tisty_platform::Processes::windowless(&tisty_platform::Current, &mut command);
+    let mut child = command.spawn().ok()?;
+    let out = child.stdout.take()?;
+    let (tell, heard) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tell.send(drained(out));
+    });
+    let started = Instant::now();
+    let ended = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break Some(status),
+            Ok(None) if started.elapsed() < WAITED_AT_MOST => std::thread::sleep(LOOKED_EVERY),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                break None;
+            }
+        }
+    };
+    let code = ended?.code();
+    let left = WAITED_AT_MOST.saturating_sub(started.elapsed()) + LOOKED_EVERY;
+    let (said, cut) = heard.recv_timeout(left).ok()??;
+    Some(Ran {
+        code,
+        said: String::from_utf8_lossy(&said).into_owned(),
+        cut,
+    })
+}
+
+// Reads on past the cap without keeping it, so git never blocks on a full pipe.
+fn drained(mut out: impl Read) -> Option<(Vec<u8>, bool)> {
+    let mut kept = Vec::new();
+    let mut cut = false;
+    let mut chunk = vec![0; READ_IN];
+    loop {
+        let got = out.read(&mut chunk).ok()?;
+        if got == 0 {
+            return Some((kept, cut));
+        }
+        let room = SAID_AT_MOST.saturating_sub(kept.len());
+        cut |= got > room;
+        kept.extend_from_slice(&chunk[..got.min(room)]);
+    }
+}
+
+pub fn is_hash(said: &str) -> bool {
+    (4..=64).contains(&said.len()) && said.bytes().all(|one| one.is_ascii_hexdigit())
+}
+
+pub fn has_commit(cwd: &Path, commit: &str) -> Option<bool> {
+    if !is_hash(commit) {
+        return None;
+    }
+    let asked = format!("{commit}^{{commit}}");
+    match ran(cwd, &["rev-parse", "--verify", "--quiet", &asked])?.code {
+        Some(0) => Some(true),
+        Some(1) => Some(false),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+#[path = "run_test.rs"]
+mod tests;

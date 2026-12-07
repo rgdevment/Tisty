@@ -1,0 +1,124 @@
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use super::origin::{of, root_of};
+use super::remote::normalized;
+use crate::paths::as_written;
+
+const FILE: &str = "repos.json";
+const VERSION: u32 = 1;
+const FOLDERS_AT_MOST: usize = 8;
+const REPOS_AT_MOST: usize = 400;
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct Index {
+    version: u32,
+    #[serde(default)]
+    repos: Vec<Known>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct Known {
+    repo: String,
+    #[serde(default)]
+    folders: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Chosen {
+    Kept(PathBuf),
+    Other(Option<String>),
+    NoRepo,
+}
+
+pub fn is_repo(said: &str) -> bool {
+    !said.contains([':', '@'])
+        && normalized(&format!("https://{said}"), &[]).as_deref() == Some(said)
+}
+
+pub fn folders(cache: &Path, repo: &str) -> Vec<PathBuf> {
+    read(cache)
+        .unwrap_or_default()
+        .repos
+        .into_iter()
+        .find(|one| one.repo == repo)
+        .map(|one| one.folders.into_iter().map(PathBuf::from).collect())
+        .unwrap_or_default()
+}
+
+/// A folder kept for `repo` whose origin still says so: a moved or re-cloned one is passed over.
+pub fn found(cache: &Path, repo: &str) -> Option<PathBuf> {
+    if !is_repo(repo) {
+        return None;
+    }
+    folders(cache, repo)
+        .into_iter()
+        .find(|at| at.is_dir() && of(at).as_deref() == Some(repo))
+}
+
+pub fn choose(cache: &Path, repo: &str, folder: &Path) -> crate::Result<Chosen> {
+    let Some(root) = root_of(folder) else {
+        return Ok(Chosen::NoRepo);
+    };
+    match of(&root) {
+        Some(origin) if origin == repo && is_repo(repo) => {
+            remember(cache, repo, &root)?;
+            Ok(Chosen::Kept(root))
+        }
+        origin => Ok(Chosen::Other(origin)),
+    }
+}
+
+pub fn remember(cache: &Path, repo: &str, folder: &Path) -> crate::Result<()> {
+    if !is_repo(repo) {
+        return Ok(());
+    }
+    let Some(mut index) = read(cache) else {
+        return Ok(());
+    };
+    let here = as_written(folder);
+    let mut known = match index.repos.iter().position(|one| one.repo == repo) {
+        Some(at) => index.repos.remove(at),
+        None => Known {
+            repo: repo.to_string(),
+            folders: Vec::new(),
+        },
+    };
+    known
+        .folders
+        .retain(|kept| as_written(Path::new(kept)) != here);
+    known.folders.insert(0, folder.display().to_string());
+    known.folders.truncate(FOLDERS_AT_MOST);
+    index.repos.insert(0, known);
+    index.repos.truncate(REPOS_AT_MOST);
+    index.version = VERSION;
+    std::fs::create_dir_all(cache)?;
+    let said = serde_json::to_vec_pretty(&index)?;
+    crate::store::write_atomic(&cache.join(FILE), &said)
+}
+
+#[derive(Deserialize)]
+struct Versioned {
+    version: u32,
+}
+
+// A newer Tisty's index is left alone, never written over by this one.
+fn read(cache: &Path) -> Option<Index> {
+    let Ok(said) = std::fs::read(cache.join(FILE)) else {
+        return Some(Index::default());
+    };
+    match serde_json::from_slice::<Versioned>(&said) {
+        Ok(versioned) if versioned.version > VERSION => None,
+        _ => Some(
+            serde_json::from_slice::<Index>(&said)
+                .ok()
+                .filter(|index| index.version == VERSION)
+                .unwrap_or_default(),
+        ),
+    }
+}
+
+#[cfg(test)]
+#[path = "repos_test.rs"]
+mod tests;

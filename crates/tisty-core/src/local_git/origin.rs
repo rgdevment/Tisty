@@ -1,13 +1,43 @@
 use std::path::{Path, PathBuf};
 
-use tisty_core::relay::record::{Rewrite, normalized};
-
-use super::super::places;
+use super::remote::{Rewrite, normalized};
 
 const READ_AT_MOST: u64 = 256 * 1024;
+const LOOKED_UP_AT_MOST: usize = 40;
+
+pub fn root_of(cwd: &Path) -> Option<PathBuf> {
+    cwd.ancestors()
+        .take(LOOKED_UP_AT_MOST)
+        .find(|one| one.join(".git").exists())
+        .map(Path::to_path_buf)
+}
+
+pub fn common(root: &Path) -> Option<PathBuf> {
+    let dot = root.join(".git");
+    if dot.is_dir() {
+        return Some(dot);
+    }
+    let said = std::fs::read_to_string(&dot).ok()?;
+    let at = said
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("gitdir:"))?
+        .trim();
+    let at = joined(root, at);
+    let shared = std::fs::read_to_string(at.join("commondir"))
+        .ok()
+        .map(|said| joined(&at, said.trim()));
+    Some(shared.unwrap_or(at))
+}
+
+fn joined(base: &Path, said: &str) -> PathBuf {
+    match Path::new(said).is_absolute() {
+        true => PathBuf::from(said),
+        false => base.join(said),
+    }
+}
 
 pub fn of(root: &Path) -> Option<String> {
-    let common = places::common(root)?;
+    let common = common(root)?;
     let own = read(&common.join("config"));
     let url = origin_url(&own)?;
     let mut rewrites = rewrites_in(&own);

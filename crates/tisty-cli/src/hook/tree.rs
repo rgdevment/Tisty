@@ -1,20 +1,9 @@
-use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
 
-const WAITED_AT_MOST: Duration = Duration::from_millis(1_500);
-const LOOKED_EVERY: Duration = Duration::from_millis(10);
+use tisty_core::local_git::{BASES, ran};
+
 const SHORT_COMMIT: usize = 7;
 const BRANCH_AT_MOST: usize = 48;
-/// Where a branch that never had an upstream is measured from: the remote's own main line. A gone
-/// upstream is not measured: that branch was pushed and merged, maybe squashed, so its commits
-/// never reach the main line and would stay pending forever.
-const BASES: [&str; 3] = [
-    "refs/remotes/origin/HEAD",
-    "refs/remotes/origin/main",
-    "refs/remotes/origin/master",
-];
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Tree {
@@ -39,14 +28,12 @@ pub fn here(cwd: &str) -> Option<Tree> {
     Some(tree)
 }
 
-/// Commits on HEAD that the remote's main line does not hold: work that lives only here.
+/// Commits on HEAD the remote's main line lacks; a gone upstream is not measured, its squash never lands.
 fn off_base(cwd: &str) -> Option<u64> {
     BASES.iter().find_map(|base| {
         let range = format!("{base}..HEAD");
-        match ran(cwd, &["rev-list", "--count", &range])? {
-            (Some(0), said) => said.trim().parse().ok(),
-            _ => None,
-        }
+        let said = ran(Path::new(cwd), &["rev-list", "--count", &range])?;
+        said.fine().then(|| said.said.trim().parse().ok()).flatten()
     })
 }
 
@@ -156,20 +143,12 @@ fn counted(said: Option<&str>, sign: char) -> u64 {
 }
 
 pub fn has_commit(cwd: &str, commit: &str) -> Option<bool> {
-    if commit.is_empty() || !commit.bytes().all(|one| one.is_ascii_hexdigit()) {
-        return None;
-    }
-    let asked = format!("{commit}^{{commit}}");
-    match ran(cwd, &["rev-parse", "--verify", "--quiet", &asked])?.0 {
-        Some(0) => Some(true),
-        Some(1) => Some(false),
-        _ => None,
-    }
+    tisty_core::local_git::has_commit(Path::new(cwd), commit)
 }
 
 fn status(cwd: &str) -> Option<String> {
-    let (code, said) = ran(
-        cwd,
+    let said = ran(
+        Path::new(cwd),
         &[
             "--no-optional-locks",
             "-c",
@@ -179,44 +158,7 @@ fn status(cwd: &str) -> Option<String> {
             "--branch",
         ],
     )?;
-    (code == Some(0)).then_some(said)
-}
-
-fn ran(cwd: &str, args: &[&str]) -> Option<(Option<i32>, String)> {
-    let mut command = Command::new("git");
-    command
-        .args(args)
-        .current_dir(cwd)
-        .env_remove("GIT_DIR")
-        .env_remove("GIT_WORK_TREE")
-        .env_remove("GIT_INDEX_FILE")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    tisty_platform::Processes::windowless(&tisty_platform::Current, &mut command);
-    let mut child = command.spawn().ok()?;
-    let mut out = child.stdout.take()?;
-    let (tell, heard) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut said = Vec::new();
-        let _ = tell.send(out.read_to_end(&mut said).ok().map(|_| said));
-    });
-    let started = Instant::now();
-    let ended = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break Some(status),
-            Ok(None) if started.elapsed() < WAITED_AT_MOST => std::thread::sleep(LOOKED_EVERY),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                break None;
-            }
-        }
-    };
-    let code = ended?.code();
-    let left = WAITED_AT_MOST.saturating_sub(started.elapsed()) + LOOKED_EVERY;
-    let said = heard.recv_timeout(left).ok()??;
-    Some((code, String::from_utf8(said).ok()?))
+    (said.fine() && !said.cut).then_some(said.said)
 }
 
 #[cfg(test)]
