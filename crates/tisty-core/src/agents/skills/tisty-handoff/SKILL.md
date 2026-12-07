@@ -25,11 +25,12 @@ What to look for, for a handoff:
 
 | Look for | Where it goes | It is noise when |
 | :-- | :-- | :-- |
-| Where it stands, and the next action when one was named or is the first unticked step | The state's first line | It needs two sentences: it is not one action yet. It is your idea of what to do next |
+| Where it stands | The state's first line; on a task with no `up_next`, also the next action, as template A says | It needs two sentences: it is not one action yet. It is your idea of what to do next |
 | What holds now, with its PR, or its branch and commit when there is no PR, and test result | `Done:` | It was undone later in the session |
 | What is still to do | `Left:`, and the unticked steps | It is already a step: do not say it twice |
 | A decision, and why | A `task_note`, with `step` when it is one step's; one line under `Decided:` | It is already in a note or a document: point at it |
 | What was tried and failed, and why | A `task_note`, with `step` when it is one step's; `Ruled out:` | It failed for a typo: nobody will try it again |
+| A next step the person named that is not Tisty's up_next | `task_edit_steps` (`action: "important"`) on it; `Left:` says they asked | It already is up_next |
 | A pull request opened, failed, fixed or merged this session | Its `record`, by step 2 | It is already recorded with that stage |
 | What blocks it | The first line, opening «Blocked:» | It was unblocked |
 | A step only the person can do | A task of theirs, by step 3 | You can do and check it yourself |
@@ -58,8 +59,8 @@ What to look for, for a handoff:
 Plain lines, one key each, 900 characters at most in all. Only the first line shows on the task's card and in `workspace_catch_up`, cut at 200 characters. These are the Spanish labels.
 
 ```markdown
-Ahora: <where it stands, a few words> · Sigue: <the step the person named, else the first unticked step that still holds, in its words>
-Hecho: <what holds now>; rama `<branch>`, commit `<hash>`; <the check and its result>
+Ahora: <where it stands and why, a few words>
+Hecho: <what holds now>; PR <its number>, or rama `<branch>`, commit `<hash>` when there is no PR; <the check and its result>
 Falta: <what is still to do>
 Decidido: <a decision in force, one line>; nota del <YYYY-MM-DD>
 Desechado: <what was tried>, <why not>
@@ -70,12 +71,7 @@ English labels: `Now:` · `Next:`, `Done:`, `Left:`, `Decided:`, `Ruled out:`, `
 
 - A blocked task opens its first line with «Blocked:», «Bloqueada:» or «Bloqueado:» and why. Tisty reads only those three, so in any other language it is «Blocked:».
 - Order the lines as the next agent needs them and drop a key with nothing to say.
-- `Next:` is what the next agent does, and it is never yours to make up:
-  - If the person named a next step → that one. When it is not the first unticked step, `Left:` names the step that waits and that they said so.
-  - Else → the first unticked step that still holds, in the words it has. A step this session made obsolete is not it.
-  - If there is neither → the first line is `Now:` alone, and step 8 tells the person that no next step was said.
-  - If they said two different next things → ask which.
-  - What waits on the person goes in `Left:`.
+- Tisty says what comes next as `up_next` when `workspace_read` gives it. On a task where it gives none (a routine, a task with parts), the first line adds « · Sigue: » («· Next:») with the step the person named, else the first unticked step that still holds, in its words; if there is neither, `Now:` alone, and step 8 says no next step was said; if they said two, ask which.
 - A step a decision made false is named in `Left:` with what holds now. The steps are neither reordered nor ticked to match.
 - A document is named by its exact title in quotes, which Tisty links.
 
@@ -121,7 +117,7 @@ Desechado: escanear con `BarcodeDetector`. El Safari del iPhone no lo trae y dos
 Its sixth step, «Probarlo en los cuatro teléfonos de la casa», is the person's: it left the task by step 3. And the state:
 
 ```markdown
-Ahora: escaneo y movimientos andan, 3 de 5 pasos · Sigue: hacer pasar el test `cola-offline`
+Ahora: escaneo y movimientos andan; falta la cola sin señal
 Hecho: API de movimientos; rama `feat/inventario`, commit `a41c9e2`; `npm test` pasa 18 de 20
 Falta: la cola sin señal y el alta sin código; la prueba en los teléfonos pasó a una tarea de la persona
 Decidido: se escanea con ZXing; nota del 2026-11-12

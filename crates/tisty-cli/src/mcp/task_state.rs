@@ -68,7 +68,7 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                     "title": title,
                     "stated": true,
                     "left": left.len(),
-                    "next": left.first(),
+                    "up_next": tisty_core::up_next::up_next_step(&held, task).map(|step| &step.text),
                 }),
             )
         }

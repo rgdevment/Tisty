@@ -491,7 +491,7 @@ fn a_state_is_stale_once_steps_moved_or_a_later_note_came_from_someone_else() {
 #[test]
 fn the_next_step_is_the_first_one_neither_ticked_nor_said_done() {
     let mut task = Task::new(TaskId::generate(), "Steps", "a0");
-    assert_eq!(next_step(&task), None);
+    assert_eq!(next_step(&State::default(), &task), None);
     let step = |text: &str, done: bool, said: bool| Step {
         dropped: None,
         paged: false,
@@ -509,10 +509,10 @@ fn the_next_step_is_the_first_one_neither_ticked_nor_said_done() {
         step("fourth", false, false),
     ];
 
-    assert_eq!(next_step(&task), Some("third"));
+    assert_eq!(next_step(&State::default(), &task), Some("third"));
     task.steps[2].done = true;
     task.steps[3].done = true;
-    assert_eq!(next_step(&task), None);
+    assert_eq!(next_step(&State::default(), &task), None);
 }
 
 #[cfg(tisty_flag = "relay")]

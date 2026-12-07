@@ -11,7 +11,8 @@ fn at(stage: Stage, (done, all): (usize, usize), next: Option<&str>) -> Progress
             said: 0,
             all,
         },
-        next: next.map(str::to_string),
+        up_next: next.map(str::to_string),
+        open: next.is_some(),
         state: None,
         old: false,
     }
@@ -22,7 +23,7 @@ fn progress_says_the_stage_the_steps_and_the_next_one() {
     assert_eq!(at(Stage::NotStarted, (0, 0), None).told(), "not started");
     assert_eq!(
         at(Stage::UnderWay, (1, 3), Some("two")).told(),
-        "under way, 1 of 3 steps ticked, next \"two\""
+        "under way, 1 of 3 steps ticked, up next \"two\""
     );
     assert_eq!(
         at(Stage::Waiting, (2, 2), None).told(),
@@ -36,7 +37,7 @@ fn steps_an_agent_said_done_are_counted_apart_from_the_ticked_ones() {
     one.count.said = 1;
     assert_eq!(
         one.told(),
-        "under way, 1 of 3 steps ticked, 1 said done and waiting on the person, next \"three\""
+        "under way, 1 of 3 steps ticked, 1 said done and waiting on the person, up next \"three\""
     );
     let mut into = json!({});
     one.put(&mut into);
@@ -58,7 +59,7 @@ fn a_state_comes_after_the_steps_and_says_when_it_is_old() {
     held.state = Some("Blocked: no key.".into());
     assert_eq!(
         held.told(),
-        "blocked, 0 of 1 steps ticked, next \"one\"; state: Blocked: no key."
+        "blocked, 0 of 1 steps ticked, up next \"one\"; state: Blocked: no key."
     );
     held.old = true;
     assert!(held.told().ends_with("(older than its steps or notes)"));
@@ -83,9 +84,9 @@ fn progress_puts_only_what_it_knows() {
 
 #[test]
 fn a_long_step_is_cut_on_a_character() {
-    let step = "ñ".repeat(NEXT_SHOWN + 5);
+    let step = "ñ".repeat(UP_NEXT_SHOWN + 5);
     let said = cut(&step);
-    assert_eq!(said.chars().count(), NEXT_SHOWN + 1);
+    assert_eq!(said.chars().count(), UP_NEXT_SHOWN + 1);
     assert!(said.ends_with('…'));
     assert_eq!(cut("short"), "short");
 }
@@ -111,7 +112,7 @@ fn a_step_given_an_agents_word_is_counted_apart_and_is_not_next() {
     let held = progress(&paths, &State::default(), &task);
     assert_eq!(
         held.told(),
-        "under way, 0 of 2 steps ticked, 1 said done and waiting on the person, next \"second\""
+        "under way, 0 of 2 steps ticked, 1 said done and waiting on the person, up next \"second\""
     );
 }
 

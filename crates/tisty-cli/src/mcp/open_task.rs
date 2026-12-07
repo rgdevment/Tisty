@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 use tisty_core::model::{Task, TaskId};
-use tisty_core::{Config, Paths};
+use tisty_core::{Config, Paths, State};
 
 use super::jsonrpc::with_ask;
 
@@ -201,7 +201,7 @@ fn asked_about(paths: &Paths, due: &Due) -> Asked {
     state
         .tasks
         .get(&due.task)
-        .and_then(|task| question(task, due))
+        .and_then(|task| question(&state, task, due))
         .map_or(Asked::Gone, Asked::Ask)
 }
 
@@ -248,7 +248,7 @@ pub(crate) fn ready_to_say_done(paths: &Paths, said: &str) -> Option<String> {
     })
 }
 
-pub(super) fn question(task: &Task, due: &Due) -> Option<Value> {
+pub(super) fn question(state: &State, task: &Task, due: &Due) -> Option<Value> {
     if !task.is_open() || task.folded() || task.resolved.is_some() || task.for_person {
         return None;
     }
@@ -278,8 +278,8 @@ pub(super) fn question(task: &Task, due: &Due) -> Option<Value> {
             ", and {} of {all} steps are ticked{waiting}, but it is not said done",
             count.done
         ),
-        (_, Some(next)) => format!(
-            ", and {} of {all} steps {} still unticked{}, the next {:?}{waiting}",
+        (_, Some(_)) => format!(
+            ", and {} of {all} steps {} still unticked{}{}{waiting}",
             left.len(),
             match left.len() {
                 1 => "is",
@@ -289,7 +289,9 @@ pub(super) fn question(task: &Task, due: &Due) -> Option<Value> {
                 0 => String::new(),
                 n => format!(", {n} discarded"),
             },
-            cut(next)
+            tisty_core::up_next::up_next_step(state, task)
+                .map(|step| format!(", up next {:?}", cut(step.text.trim())))
+                .unwrap_or_default()
         ),
     };
     let stale = match tisty_core::task_state::since(task) {

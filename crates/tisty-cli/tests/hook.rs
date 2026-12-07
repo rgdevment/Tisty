@@ -175,7 +175,7 @@ fn a_session_starts_knowing_the_open_tasks_any_agent_left() {
     assert!(mine[0].contains("by Codex on this computer"), "{said}");
     assert!(mine[1].contains("Ship the hooks"), "{said}");
     assert!(
-        mine[1].contains("1 of 2 steps ticked, next \"two\""),
+        mine[1].contains("1 of 2 steps ticked, up next \"two\""),
         "{said}"
     );
     assert!(
@@ -254,14 +254,13 @@ fn the_hook_and_catch_up_say_the_same_of_the_task_left_open() {
     let last = &caught["result"]["structuredContent"]["last"];
     let said = caught["result"]["content"][0]["text"].as_str().unwrap();
 
-    let progress =
-        "blocked, 1 of 2 steps ticked, next \"two\"; state: Blocked: waiting for the signing key.";
+    let progress = "blocked, 1 of 2 steps ticked, up next \"two\"; state: Blocked: waiting for the signing key.";
     assert!(started.contains(progress), "{started}");
     assert!(said.contains(progress), "{said}");
     assert_eq!(last["stage"], "blocked", "{last}");
     assert_eq!(last["steps"], json!([1, 2]), "{last}");
     assert_eq!(
-        last["said"], "blocked, 1 of 2 steps ticked, next \"two\"",
+        last["said"], "blocked, 1 of 2 steps ticked, up next \"two\"",
         "a reader of the JSON alone is told in words too: {last}"
     );
     assert_eq!(
