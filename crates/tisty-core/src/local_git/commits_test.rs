@@ -3,8 +3,19 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::Command;
 
+// Pushes go to a bare repo in a temp folder: the person's own git hooks and config stay out of it.
+fn git_alone() -> Command {
+    let mut git = Command::new("git");
+    git.env(
+        "GIT_CONFIG_GLOBAL",
+        std::env::temp_dir().join("tisty-test-no-global-gitconfig"),
+    )
+    .env("GIT_CONFIG_NOSYSTEM", "1");
+    git
+}
+
 fn git_in(at: &Path, args: &[&str]) -> String {
-    let out = Command::new("git")
+    let out = git_alone()
         .args(["-c", "user.name=Ana", "-c", "user.email=ana@example.com"])
         .args([
             "-c",
@@ -516,7 +527,7 @@ data {}
             subject.len()
         ));
     }
-    let mut child = Command::new("git")
+    let mut child = git_alone()
         .args(["fast-import", "--quiet"])
         .current_dir(&fx.work)
         .stdin(std::process::Stdio::piped())
