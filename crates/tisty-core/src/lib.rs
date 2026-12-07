@@ -42,6 +42,7 @@ pub mod layered;
 pub mod lcs;
 pub mod leaving_word;
 pub mod left_behind;
+pub mod local_git;
 pub mod machine;
 mod masked;
 pub mod mending;
