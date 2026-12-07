@@ -25,8 +25,11 @@ impl StepPage {
             .map(|one| one.id)
     }
 
+    /// A routine's later turns write under their first turn's words, so the step may be in any turn.
     pub fn step(&self, state: &crate::State) -> Option<StepId> {
-        self.step_in(state.tasks.get(&self.task)?)
+        state
+            .each_turn(self.task)
+            .find_map(|turn| self.step_in(turn))
     }
 }
 
@@ -130,11 +133,6 @@ fn turn(state: &crate::State, task: TaskId, words: &Words, step: StepId) -> u32 
     at
 }
 
-/// Routines and tasks that hold parts keep today's single page for now.
-fn takes_pages(state: &crate::State, task: &crate::model::Task) -> bool {
-    task.is_open() && task.repeat.is_none() && task.after.is_none() && !state.holds_parts(task.id)
-}
-
 /// Whoever first writes words of their own on a step makes its page, in one batch with the task's
 /// words when those are missing, and every write tells the task's trail which step moved.
 pub fn written_on_step(
@@ -151,14 +149,16 @@ pub fn written_on_step(
     let Some(text) = now.step(step).map(|one| one.text.clone()) else {
         return Ok(false);
     };
-    if !takes_pages(&state, now) {
+    if !now.is_open() {
         return Ok(false);
     }
+    // A later turn names its page by the first, or `step_owned` would lead to words that do not exist.
+    let owner = crate::task_docs::owner(&state, task);
     let by = state.signed.alias.clone();
     let writer = crate::history::Writer::now(paths.data(), store.via());
     let root = paths.docs();
     let mut ops = Vec::new();
-    let words = match crate::task_docs::of(&state, task) {
+    let words = match crate::task_docs::of(&state, owner) {
         Some(kept) => Words::of(kept.id, &kept.file, kept.folder),
         None => {
             let config = crate::Config::load_or_init(paths)?;
@@ -168,7 +168,7 @@ pub fn written_on_step(
                 crate::task_docs::template(now, config.locale.as_deref()),
             );
             let (op, _) =
-                crate::task_docs::made_with(&root, &writer, &state, task, &body, by.clone())?;
+                crate::task_docs::made_with(&root, &writer, &state, owner, &body, by.clone())?;
             let crate::event::Op::DocAdd { id, d } = &op else {
                 return Ok(false);
             };
@@ -183,8 +183,8 @@ pub fn written_on_step(
     let (file, made) = match held {
         Some(kept) => (kept.file.clone(), None),
         None => {
-            let at = turn(&state, task, &words, step);
-            let file = step_file_at(task, words.turn, step, at);
+            let at = turn(&state, owner, &words, step);
+            let file = step_file_at(owner, words.turn, step, at);
             (file, Some(step_id_at(words.id, step, at)))
         }
     };

@@ -1414,6 +1414,41 @@ fn a_step_page_of_a_closed_task_is_refused_an_edit() {
 }
 
 #[test]
+fn a_step_page_of_a_closed_turn_is_refused_an_edit_naming_that_turn_though_the_next_one_is_open() {
+    let served = Served::new();
+    let (task, step) = served.filed_with_a_step();
+    let first = person::task(&task);
+    served.person().dates(first, "today");
+    served.person().repeats(first, "every week");
+    let file = served.paged_on_step(&task, &step);
+    served.person().closes(first);
+    served.person().does(tisty_core::Op::TaskUpdate {
+        id: first,
+        d: tisty_core::event::TaskPatch {
+            title: Some("First week booster".into()),
+            ..tisty_core::event::TaskPatch::default()
+        },
+    });
+    let state = served.person().state();
+    assert!(
+        state
+            .tasks
+            .values()
+            .any(|one| one.after == Some(first) && one.is_open())
+    );
+
+    let edited = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "append", "doc": file, "content": "late" }),
+    );
+
+    assert_eq!(edited["result"]["isError"], true, "{edited}");
+    let said = text_of(&edited);
+    assert!(said.contains("First week booster"), "{edited}");
+    assert!(!said.contains("Rina's booster"), "{edited}");
+}
+
+#[test]
 fn a_step_with_its_own_page_is_not_taken_off_by_the_assistant() {
     let served = Served::new();
     let (task, step) = served.filed_with_a_step();
