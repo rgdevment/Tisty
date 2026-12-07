@@ -226,9 +226,9 @@ what stands now — done, left, decisions in force, ruled out — written whole 
 its page. On the person's own, ticking a step \
 you did gives your word: the step waits for them, and their ticks are never yours to take back. \
 When the work is done and proven, call `task_resolve` (`outcome` «done») in the turn it ends, with the branch and commit, \
-how you verified it and what is left for the person; it is refused while a step is unticked or \
-a part of yours is still open and unmarked. Do not wait for publishing or merging: those are \
-the person's. \
+how you verified it and what is left for the person; it is refused while a step is neither \
+ticked nor discarded, or a part of yours is still open and unmarked. Do not wait for publishing \
+or merging. \
 When a task should not be done — it stopped mattering, something else made it moot — \
 call `task_resolve` (`outcome` «not_doing»), with the reason. Neither closes anything: the task stays open, marked, until \
 the person decides. Mark only work you did yourself; something you only read about goes in \
@@ -251,7 +251,7 @@ time), and every box on it, `- [ ]`, is one of the task's steps. `workspace_read
 `document`, and with `doc` by its own name. It is written like a document — `doc_edit` (`patch`, `rewrite` with its `print`, `append`), \
 `doc_edit_table` — keeping the lines between `---` at its \
 top, and a box you add, reword or take off there changes the task's steps as `task_edit_steps` \
-would. `doc_edit` (`mode` «append») named by the task's id adds under the assistant's \
+would. A box whose step has notes, records or a page of its own stays: discard that step instead. `doc_edit` (`mode` «append») named by the task's id adds under the assistant's \
 own notes, dated and signed. `task_note` is the dated line for what changes something — a \
 decision, something ruled out, a block — never progress, which the state holds, opening with \
 «Blocked:» and why when stuck. One that undoes \
@@ -272,6 +272,23 @@ in the parent's document. While the digest heads the notes, `doc_edit` (`mode` �
 task's id swaps back what it replaced and keeps the notes added since. The journal is not \
 compacted; it is the dated \
 history, and `task_note` (`action` «reword») mends only what is wrong.
+
+## A task in layers
+
+A task kept in layers reads as an index: `workspace_read` (`task`) gives its state, its steps \
+each with a `ref` and a `stage` (todo, doing, done, said, discarded), its open PRs and issues, \
+what is up next and what is important; `ref` opens one step's page, and `full` brings \
+everything. A step that will not be done is discarded with `why` and stays in sight; \
+`undiscard` brings it back. A note about one step names it in `step`. A pull request, an issue \
+met on the way or something pending is a `record` on `task_note`: file a PR when it opens, with \
+`kind`, `stage` «open», `url`, `branch` and full `commit`; send the same `url` again to move it \
+— `failed` with what failed, `fixed`, `merged` once you see it merged (armed auto-merge is \
+not), or `discarded` with why; an issue or pending item ends `solved` or `discarded`. A \
+branch with no PR yet is filed the same way with `repo` in place of `url`, and takes its `url` \
+when sent again with its `branch`. \
+`important` puts a step or a record first in what is up next, as a failed PR or an open issue \
+already is; `unimportant` takes it off. The state says where the task stands and why; what is \
+up next is Tisty's.
 
 ## Picking up where you left off
 
@@ -545,6 +562,7 @@ const TOPICS: &[(&str, &[&str])] = &[
             "Creating tasks",
             "Working on a task",
             "A task's page",
+            "A task in layers",
             "Picking up where you left off",
         ],
     ),

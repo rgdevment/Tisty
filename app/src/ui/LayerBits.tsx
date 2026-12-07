@@ -1,0 +1,161 @@
+import type { LogEntry } from "../core";
+import { useSigning } from "../crediting";
+import { shortStamp, wroteAt } from "../format";
+import type { RecordStage, StepStage, TaskRecord } from "../layered";
+import { t } from "../locales";
+import { RECORD_HUE, recordStageWord, stepStageWord } from "./layerWords";
+import Signature from "./Signature";
+import Written from "./Written";
+
+const BOX =
+  "inline-grid size-[15px] translate-y-[2px] place-items-center rounded-md text-[10.5px] leading-none";
+
+export function StageGlyph({ stage }: { stage: StepStage }) {
+  const word = stepStageWord(stage);
+  switch (stage) {
+    case "done":
+      return (
+        <span role="img" aria-label={word} className={`${BOX} bg-accent text-white`}>
+          ✓
+        </span>
+      );
+    case "doing":
+      return (
+        <span
+          role="img"
+          aria-label={word}
+          className={`${BOX} border-[1.5px] border-accent bg-[linear-gradient(90deg,var(--color-accent)_50%,transparent_50%)]`}
+        />
+      );
+    case "said":
+      return (
+        <span role="img" aria-label={word} className={`${BOX} text-[12.5px] text-hue-teal`}>
+          ◆
+        </span>
+      );
+    case "discarded":
+      return (
+        <span role="img" aria-label={word} className={`${BOX} text-[13px] text-faint`}>
+          ⊘
+        </span>
+      );
+    default:
+      return <span role="img" aria-label={word} className={`${BOX} border-[1.5px] border-faint`} />;
+  }
+}
+
+export function StagePill({ stage }: { stage: RecordStage }) {
+  return (
+    <span
+      className={`rounded-full px-2 text-[11.5px] leading-[1.7] font-semibold whitespace-nowrap ${RECORD_HUE[stage]}`}
+    >
+      {recordStageWord(stage)}
+    </span>
+  );
+}
+
+export function ImportantMark({ whole }: { whole?: boolean }) {
+  return (
+    <span
+      title={t("layerImportant")}
+      className="inline-flex items-center gap-0.5 rounded-full bg-mark-priority px-[7px] text-[11.5px] leading-[1.6] font-semibold whitespace-nowrap text-urgent"
+    >
+      !{whole && ` ${t("layerImportant")}`}
+    </span>
+  );
+}
+
+export const prNumber = (record: TaskRecord): string | null => {
+  const found = /\/(?:pull|merge_requests|pulls)\/(\d+)/.exec(record.url ?? "");
+  return found ? `#${found[1]}` : null;
+};
+
+interface RowProps {
+  record: TaskRecord;
+  important?: boolean;
+  why?: boolean;
+  step?: React.ReactNode;
+  onOpen?: () => void;
+}
+
+export function RecordRow({ record, important, why, step, onOpen }: RowProps) {
+  const number = prNumber(record);
+  return (
+    <li className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-hair py-[7px] first:border-t-0">
+      {important && <ImportantMark whole />}
+      {number &&
+        (onOpen ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="tabular-nums text-accent hover:underline"
+          >
+            {number}
+          </button>
+        ) : (
+          <span className="tabular-nums text-accent">{number}</span>
+        ))}
+      <span className="min-w-0 flex-[1_1_220px]">
+        {!number && onOpen ? (
+          <button type="button" onClick={onOpen} className="text-left hover:text-accent">
+            {record.title}
+          </button>
+        ) : (
+          record.title
+        )}
+        {step && <> · {step}</>}
+      </span>
+      <StagePill stage={record.stage} />
+      {why && record.why && (
+        <span className="mt-0.5 basis-full border-l-2 border-hair pl-2.5 text-[12.5px] text-soft">
+          {record.why}
+        </span>
+      )}
+    </li>
+  );
+}
+
+interface NotesProps {
+  notes: readonly LogEntry[];
+  steps?: string[];
+  onError?: (problem: unknown) => void;
+  onDoc?: (id: string) => void;
+  onTask?: (id: string) => void;
+}
+
+export function Notes({ notes, steps, onError, onDoc, onTask }: NotesProps) {
+  const signing = useSigning("inside");
+  const replaced = new Set(notes.flatMap((entry) => (entry.replaces ? [entry.replaces] : [])));
+  return (
+    <ul className="flex flex-col">
+      {notes.map((entry) => (
+        <li
+          key={entry.id}
+          className={`grid grid-cols-[76px_minmax(0,1fr)] gap-2.5 py-[5px] ${replaced.has(entry.id) ? "opacity-60" : ""}`}
+        >
+          <time
+            title={wroteAt(entry.at, entry.tz)}
+            className="pt-px text-right text-[11.5px] leading-[1.9] whitespace-nowrap tabular-nums text-faint"
+          >
+            {shortStamp(entry.at)}
+          </time>
+          <div className="min-w-0">
+            <Written
+              label={t("layerLog")}
+              onError={onError}
+              onDoc={onDoc}
+              onTask={onTask}
+              text={entry.body}
+              steps={steps}
+              className="prose text-[13px] leading-relaxed"
+            />
+            <span className="text-[11.5px] text-faint">
+              <Signature by={entry.by} via={entry.via} signing={signing} />
+              {replaced.has(entry.id) && <span> · {t("historyReplaced")}</span>}
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}

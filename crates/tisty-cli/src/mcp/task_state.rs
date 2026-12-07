@@ -54,8 +54,15 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 .filter(|step| step.open())
                 .map(|step| step.text.as_str())
                 .collect();
+            let discarded = match task.step_count().discarded {
+                0 => String::new(),
+                n => format!(", {n} discarded"),
+            };
             told(
-                format!("{said} {} step(s) of {title:?} still unticked.", left.len()),
+                format!(
+                    "{said} {} step(s) of {title:?} still unticked{discarded}.",
+                    left.len()
+                ),
                 json!({
                     "id": id.to_string(),
                     "title": title,

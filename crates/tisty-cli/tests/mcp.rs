@@ -6506,7 +6506,8 @@ fn saying_done_waits_for_every_step_and_a_task_without_steps_needs_none() {
     assert_eq!(early["result"]["isError"], true, "{early}");
     let text = early["result"]["content"][0]["text"].as_str().unwrap();
     assert!(
-        text.contains("2 step(s) unticked") && text.contains("`task_note`"),
+        text.contains("2 step(s) unticked")
+            && text.contains("`task_edit_steps` (`action: \"discard\"`, `why`)"),
         "{early}"
     );
     let read = served.call("workspace_read", serde_json::json!({ "task": &planned }));

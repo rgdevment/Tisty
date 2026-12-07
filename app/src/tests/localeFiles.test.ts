@@ -121,6 +121,7 @@ describe("the language folders", () => {
       "connected",
       "diagrams",
       "help",
+      "layers",
       "relay",
       "relayRecord",
       "tips",

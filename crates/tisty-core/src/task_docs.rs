@@ -332,7 +332,15 @@ pub(crate) fn notes() -> &'static [&'static str] {
 }
 
 pub fn ready_when(page: &str) -> Option<String> {
-    let (_, words) = crate::closing::held(page, crate::i18n::headings("core.taskPage.doneWhen"))?;
+    said_under(page, "core.taskPage.doneWhen")
+}
+
+pub fn closed_with(page: &str) -> Option<String> {
+    said_under(page, "core.taskPage.whenItCloses")
+}
+
+fn said_under(page: &str, heading: &str) -> Option<String> {
+    let (_, words) = crate::closing::held(page, crate::i18n::headings(heading))?;
     let mut said = page[words].to_string();
     while let Some(open) = said.find("<!--") {
         let close = said[open..]

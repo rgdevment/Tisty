@@ -502,6 +502,247 @@ fn what_only_mentions_a_write_names_nothing() {
     }
 }
 
+fn each(command: &str) -> Vec<Published> {
+    published(command)
+}
+
+fn only(command: &str) -> Published {
+    let mut all = published(command);
+    assert_eq!(all.len(), 1, "{command}: {all:?}");
+    all.remove(0)
+}
+
+fn folder(moves: &[&str], lost: bool) -> Folder {
+    Folder {
+        moves: moves.iter().map(|one| one.to_string()).collect(),
+        lost,
+    }
+}
+
+#[test]
+fn a_bare_push_is_one_push_with_no_branch_named() {
+    let one = only("git push");
+
+    assert_eq!(one.happened, Happened::Pushed);
+    assert_eq!((one.branch, one.from, one.remote), (None, None, None));
+    assert!(!one.every);
+}
+
+#[test]
+fn a_push_names_its_remote_and_branch() {
+    let one = only("git push -u origin feat/x");
+
+    assert_eq!(one.remote.as_deref(), Some("origin"));
+    assert_eq!(one.branch.as_deref(), Some("feat/x"));
+    assert_eq!(one.from, None);
+}
+
+#[test]
+fn a_push_of_head_to_a_branch_comes_from_head() {
+    let one = only("git push origin HEAD:feat/x");
+
+    assert_eq!(one.branch.as_deref(), Some("feat/x"));
+    assert_eq!(one.from.as_deref(), Some("HEAD"));
+}
+
+#[test]
+fn a_forced_refspec_to_a_full_ref_comes_from_its_source() {
+    let one = only("git push origin +main:refs/heads/x");
+
+    assert_eq!(one.branch.as_deref(), Some("x"));
+    assert_eq!(one.from.as_deref(), Some("main"));
+}
+
+#[test]
+fn a_push_of_several_branches_is_one_each() {
+    let all = each("git push origin a b");
+
+    let branches: Vec<_> = all.iter().map(|one| one.branch.as_deref()).collect();
+    assert_eq!(branches, vec![Some("a"), Some("b")]);
+}
+
+#[test]
+fn a_push_that_changes_nothing_published_does_not_count() {
+    for command in [
+        "git push --tags",
+        "git push origin --tags",
+        "git push --dry-run",
+        "git push -n",
+        "git push -nu origin x",
+        "git push --delete origin x",
+        "git push -d origin x",
+        "git push origin :x",
+        "git push origin refs/tags/v1",
+        "git push origin v1:refs/tags/v1",
+        "git status",
+        "git pull",
+        "git commit -m push",
+    ] {
+        assert_eq!(each(command), vec![], "{command}");
+    }
+}
+
+#[test]
+fn a_push_of_every_branch_is_flagged_and_names_none() {
+    for command in [
+        "git push --all",
+        "git push --mirror origin",
+        "git push origin --branches",
+    ] {
+        let one = only(command);
+        assert!(one.every, "{command}");
+        assert_eq!(one.branch, None, "{command}");
+    }
+}
+
+#[test]
+fn a_push_option_value_is_not_taken_for_the_remote() {
+    let one = only("git push -o ci.skip origin feat/x");
+
+    assert_eq!(one.remote.as_deref(), Some("origin"));
+    assert_eq!(one.branch.as_deref(), Some("feat/x"));
+}
+
+#[test]
+fn an_environment_prefix_does_not_hide_the_push() {
+    let one = only("GIT_TRACE=1 git push origin feat/x");
+
+    assert_eq!(one.branch.as_deref(), Some("feat/x"));
+}
+
+#[test]
+fn the_folder_is_read_from_cd_pushd_set_location_and_git_dash_c() {
+    assert_eq!(only("cd sub && git push").folder, folder(&["sub"], false));
+    assert_eq!(only("pushd sub; git push").folder, folder(&["sub"], false));
+    assert_eq!(
+        only("Set-Location sub; git push").folder,
+        folder(&["sub"], false)
+    );
+    assert_eq!(only("git -C sub push").folder, folder(&["sub"], false));
+    assert_eq!(
+        only("cd a && cd b && git push").folder,
+        folder(&["a", "b"], false)
+    );
+    assert_eq!(
+        only("cd a && git -C b push").folder,
+        folder(&["a", "b"], false)
+    );
+}
+
+#[test]
+fn a_folder_that_cannot_be_known_is_lost() {
+    for command in [
+        "cd a && popd && git push",
+        "cd a && cd - && git push",
+        "cd $X && git push",
+        "cd ~/x && git push",
+        "cd && git push",
+    ] {
+        assert!(only(command).folder.lost, "{command}");
+    }
+}
+
+#[test]
+fn a_pull_request_opened_is_found_and_the_web_or_a_dry_run_is_not() {
+    assert_eq!(only("gh pr create --fill").happened, Happened::Opened);
+    assert_eq!(each("gh pr create --web"), vec![]);
+    assert_eq!(each("gh pr create -w"), vec![]);
+    assert_eq!(each("gh pr create --dry-run"), vec![]);
+    assert_eq!(each("gh pr list"), vec![]);
+    assert_eq!(each("gh issue create"), vec![]);
+}
+
+#[test]
+fn a_head_with_an_owner_keeps_only_the_branch() {
+    let one = only("gh pr create --fill --head owner:feat/x");
+
+    assert_eq!(one.branch.as_deref(), Some("feat/x"));
+    assert_eq!(
+        only("gh pr create -H feat/y --title \"a b\"")
+            .branch
+            .as_deref(),
+        Some("feat/y")
+    );
+}
+
+#[test]
+fn the_repo_named_with_dash_r_is_kept_as_written() {
+    assert_eq!(
+        only("gh pr create -R owner/repo --fill").repo.as_deref(),
+        Some("owner/repo")
+    );
+    assert_eq!(
+        only("gh -R owner/repo pr merge 3").repo.as_deref(),
+        Some("owner/repo")
+    );
+    assert_eq!(only("gh -R owner/repo pr merge 3").number, Some(3));
+}
+
+#[test]
+fn a_merge_names_a_url_a_number_or_a_branch() {
+    let url = "https://github.com/owner/repo/pull/12";
+
+    assert_eq!(
+        only(&format!("gh pr merge {url} --squash")).url.as_deref(),
+        Some(url)
+    );
+    assert_eq!(only("gh pr merge 12 --squash").number, Some(12));
+    assert_eq!(only("gh pr merge '#12'").number, Some(12));
+    assert_eq!(only("gh pr merge feat/x").branch.as_deref(), Some("feat/x"));
+    let bare = only("gh pr merge --squash");
+    assert_eq!((bare.url, bare.number, bare.branch), (None, None, None));
+    assert_eq!(bare.happened, Happened::Merged);
+}
+
+#[test]
+fn auto_merge_only_arms_and_disabling_it_does_not_count() {
+    assert_eq!(
+        only("gh pr merge 12 --auto --squash").happened,
+        Happened::Armed
+    );
+    assert_eq!(each("gh pr merge 12 --disable-auto"), vec![]);
+}
+
+#[test]
+fn the_value_of_a_merge_option_is_not_taken_for_the_pull_request() {
+    let before = only("gh pr merge 285 --auto --squash --subject \"feat: x (#285)\" --body \"\"");
+    let after = only("gh pr merge --auto --squash --subject \"x\" --body \"\" 285");
+
+    assert_eq!(
+        (before.happened, before.number),
+        (Happened::Armed, Some(285))
+    );
+    assert_eq!((after.happened, after.number), (Happened::Armed, Some(285)));
+    assert_eq!(
+        only("gh pr merge --subject 12 feat/x").branch.as_deref(),
+        Some("feat/x")
+    );
+}
+
+#[test]
+fn chained_commands_each_count_in_order() {
+    let all = each("git push origin feat/x && gh pr create --fill && gh pr merge --auto");
+
+    let seen: Vec<_> = all.iter().map(|one| one.happened).collect();
+    assert_eq!(
+        seen,
+        vec![Happened::Pushed, Happened::Opened, Happened::Armed]
+    );
+}
+
+#[test]
+fn a_folder_moved_inside_a_subshell_is_left_behind_when_it_closes() {
+    let all = published("(cd sub && git push); git push");
+
+    assert_eq!(all.len(), 2);
+    assert_eq!(all[0].folder, folder(&["sub"], false));
+    assert_eq!(all[1].folder, folder(&[], false));
+    assert_eq!(
+        only("{ cd sub; }; git push").folder,
+        folder(&["sub"], false)
+    );
+}
+
 #[test]
 fn any_python_head_is_read_for_its_code() {
     for command in [

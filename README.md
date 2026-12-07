@@ -430,6 +430,11 @@ finished, it stays whole in the archive.
   There are lists, tags, and a reminder for what can't wait.
 - **Steps and parts** — a big job splits into parts. Each part has its own
   steps and its own day.
+- **Tasks in layers** — a task your agent keeps in layers opens as its mother:
+  what comes next, each step by its stage, and every pull request with its
+  step. A step has its own page. A pull request shows its branch's commits from
+  your own git, and whether it merges, conflicts or is already in main. No
+  network.
 - **Shared work, clear ownership** — what your agent files is its own to keep
   true. It describes it, plans the steps, ticks each one when it's done and
   notes what it learns. On what you wrote, it works as in a document: the
@@ -773,7 +778,9 @@ delete, put away or keep. Each tool is described in
   `workspace_search`, `workspace_read`, `workspace_guide`
 - **Tasks** — file one or many tasks with steps and an owner (`for`), change
   their fields, schedule, list or parent, add, reword, remove, tick or untick
-  steps with state, keep the journal, and report a task done or not doing:
+  steps with state, discard a step with why or mark one important, keep the
+  journal on the task or one step, note its pull requests, issues and branches
+  as they move, and report a task done or not doing:
   `task_create`, `task_update`, `task_edit_steps`, `task_note`, `task_resolve`
 - **Documents** — create a document, page or translation, patch, append,
   rewrite, compact or restore content, edit Markdown tables, organize folders,
@@ -1687,8 +1694,9 @@ GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop and OpenCode.
 
 - They bring the agent its open tasks when a session starts.
 - They hand the turn back once if it edited files without writing anything
-  here, pushed or merged, or ticked every step of its task without saying it
-  was done.
+  here, or ticked every step of its task without saying it was done.
+- After a push, a pull request opened or a merge, they ask it to record the
+  pull request on its task, or the branch while it has no pull request.
 - They ask it once before it leaves a text file outside a repository.
 
 **Pick up** and **Relay between your computers** are off in this version:

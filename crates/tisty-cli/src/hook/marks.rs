@@ -5,7 +5,8 @@ const FOLDER: &str = "turns";
 const NAME_AT_MOST: usize = 64;
 const KEPT_FOR_SECONDS: u64 = 7 * 24 * 60 * 60;
 const TOUCHED: &str = "task";
-const ASKED_LATELY_NANOS: i128 = 10 * 60 * 1_000_000_000;
+const PENDING: &str = "pending";
+const STAMPS: &str = "stamps";
 const LEFT: &str = "left";
 const PARENT: &str = "parent";
 
@@ -17,8 +18,6 @@ pub enum Mark {
     Ended,
     Handed,
     Asked,
-    Published,
-    AskedPublished,
 }
 
 impl Mark {
@@ -30,8 +29,6 @@ impl Mark {
             Mark::Ended => "ended",
             Mark::Handed => "handed",
             Mark::Asked => "asked",
-            Mark::Published => "published",
-            Mark::AskedPublished => "asked-published",
         }
     }
 }
@@ -142,8 +139,6 @@ impl Session {
             ended: read(Mark::Ended),
             handed: read(Mark::Handed),
             asked: read(Mark::Asked),
-            published: read(Mark::Published),
-            asked_published: read(Mark::AskedPublished),
         }
     }
 
@@ -170,6 +165,73 @@ impl Session {
     fn claim_file(&self, key: &str) -> PathBuf {
         self.at.join(format!("claim-{}", named(key)))
     }
+
+    /// Each waiting notice is a file of its own, so two hooks at once never lose one.
+    pub fn pend(&self, at: i128, said: &[u8]) {
+        let folder = self.at.join(PENDING);
+        if std::fs::create_dir_all(&folder).is_err() {
+            return;
+        }
+        for one in 0..u16::MAX {
+            let file = folder.join(format!("{at:020}-{}-{one:05}", std::process::id()));
+            let made = std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&file);
+            match made {
+                Ok(mut kept) => {
+                    if kept.write_all(said).is_err() {
+                        let _ = std::fs::remove_file(&file);
+                    }
+                    return;
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(_) => return,
+            }
+        }
+    }
+
+    /// The waiting notices, oldest first, each taken off as it is read.
+    pub fn take_pending(&self) -> Vec<Vec<u8>> {
+        let Ok(all) = std::fs::read_dir(self.at.join(PENDING)) else {
+            return Vec::new();
+        };
+        let mut files: Vec<PathBuf> = all.flatten().map(|one| one.path()).collect();
+        files.sort();
+        files
+            .into_iter()
+            .filter_map(|file| {
+                let said = std::fs::read(&file).ok()?;
+                std::fs::remove_file(&file).ok()?;
+                Some(said)
+            })
+            .collect()
+    }
+
+    pub fn stamp(&self, key: &str, at: i128) {
+        let folder = self.at.join(STAMPS);
+        if std::fs::create_dir_all(&folder).is_err() {
+            return;
+        }
+        let file = folder.join(printed(key));
+        let aside = folder.join(format!("{}.{}.tmp", printed(key), std::process::id()));
+        if std::fs::write(&aside, at.to_string()).is_err()
+            || std::fs::rename(&aside, &file).is_err()
+        {
+            let _ = std::fs::remove_file(&aside);
+        }
+    }
+
+    pub fn stamped(&self, key: &str) -> Option<i128> {
+        std::fs::read_to_string(self.at.join(STAMPS).join(printed(key)))
+            .ok()
+            .and_then(|said| said.trim().parse().ok())
+    }
+}
+
+/// A key cut to a file name would let two long ones meet; its print never does.
+pub fn printed(key: &str) -> String {
+    tisty_core::attach::printed(key.as_bytes())[..32].to_string()
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -180,22 +242,6 @@ pub struct Marks {
     pub ended: Option<i128>,
     pub handed: Option<i128>,
     pub asked: Option<i128>,
-    pub published: Option<i128>,
-    pub asked_published: Option<i128>,
-}
-
-impl Marks {
-    pub fn published_unasked(&self) -> bool {
-        self.published.is_some_and(|published| {
-            self.ended.is_none_or(|end| published > end) && !self.asked_lately(published)
-        })
-    }
-
-    pub fn asked_lately(&self, at: i128) -> bool {
-        self.asked_published.is_some_and(|asked| {
-            self.ended.is_none_or(|end| asked > end) && at - asked < ASKED_LATELY_NANOS
-        })
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

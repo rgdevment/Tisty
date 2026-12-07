@@ -603,9 +603,13 @@ impl State {
         let widened = event.timestamp >= ANY_TASK_FROM;
         let reaches = (task.is_open() || settled) && (widened || settled);
         let filed = self.filed_by_agents(task);
+        let open = task.is_open();
         match &event.op {
             Op::TaskLog { .. } | Op::StepSaid { .. } | Op::StepUnsaid { .. } => true,
-            Op::TaskDescribe { .. } | Op::StepAdd { .. } | Op::TaskPaged { .. } => reaches,
+            Op::TaskDescribe { .. } | Op::StepAdd { .. } => reaches,
+            Op::TaskPaged { d, .. } => {
+                reaches && (open || crate::paged::step_in(&d.section).is_none())
+            }
             Op::TaskUpdate { d, .. } => {
                 filed || only_bells(d) || (widened && reaches && only_title(d))
             }
@@ -615,10 +619,14 @@ impl State {
             Op::StepUndone { d, .. } => ticked_by_agent(task, d.step),
             Op::StepText { d, .. } => reaches && mendable(task, d.step),
             Op::StepRemove { d, .. } => reaches && mendable(task, d.step),
-            Op::StepDrop { d, .. } => reaches && mendable(task, d.step),
+            Op::StepDrop { d, .. } => open && reaches && mendable(task, d.step),
             // Taking a record out is only an undo's, never an assistant's.
-            Op::TaskRecord { d, .. } => reaches && !d.gone,
-            Op::StepUndrop { .. } | Op::RecordStage { .. } | Op::TaskMark { .. } => reaches,
+            Op::TaskRecord { d, .. } => open && reaches && !d.gone,
+            Op::StepUndrop { .. } | Op::TaskMark { .. } => open && reaches,
+            Op::RecordStage { d, .. } => match open {
+                true => reaches,
+                false => crate::layered::ends_after_closing(task.hidden, task.record(d.record), d),
+            },
             Op::TaskLogEdit { d, .. } => reaches && !d.body.trim().is_empty(),
             Op::TaskMove { d, .. } => {
                 reaches

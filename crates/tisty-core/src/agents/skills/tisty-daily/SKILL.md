@@ -45,7 +45,7 @@ What to look for, for a day:
 | :-- | :-- | :-- |
 | What was closed that day | A number in its list's line: «4 cerradas» | It was closed another day |
 | What an agent said done and the person has not confirmed | A number: «2 esperan tu confirmación» | Never counted as closed |
-| What advanced | The subject and how far: «el relevo entre agentes va en 4 de 5 pasos» | Only read, opened or created, with no step ticked and no note |
+| What advanced | The subject and how far: «el relevo entre agentes va en 4 de 5 pasos»; a discarded step is said apart: «3 de 4, 1 descartado» | Only read, opened or created, with no step ticked and no note |
 | A decision made that day | What was decided, linked to where it was written | It is already in the day before's notes |
 | Something ruled out or blocked | One short sentence, with the why | — |
 | What waits on the person that day | «Te espera» at the end: what only they can do, already there now | A plan for tomorrow: that is a forecast |

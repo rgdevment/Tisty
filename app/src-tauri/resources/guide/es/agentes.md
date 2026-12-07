@@ -91,7 +91,7 @@ Funcionan desde la próxima sesión del agente, mientras la puerta esté abierta
   - lo que se movió y lo que apremia.
 - Si un turno editó archivos sin anotar nada en Tisty, los hooks le devuelven el turno una vez. Así marca lo que terminó.
 - Si un turno dejó marcados todos los pasos de su tarea sin decir que la terminó, también se lo devuelven una vez. Nunca pasa con una tarea tuya.
-- Después de un `git push`, un `gh pr create` o un `gh pr merge`, le preguntan si terminó un paso o la tarea. En Claude Code, Devin Desktop y OpenCode, le preguntan al momento. En los demás, al terminar el turno.
+- Después de un `git push`, un `gh pr create` o un `gh pr merge`, dicen cuál pasó y le piden anotar el pull request en su tarea, o la rama mientras no tenga pull request. En Claude Code, Devin Desktop y OpenCode, se lo piden al momento. En los demás, al terminar el turno.
 
 Para poner los hooks, quitarlos o pausarlos:
 
@@ -254,6 +254,14 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
 - Marcar los pasos que terminó.
   En la misma llamada, deja el **Estado** de la tarea en su página: lo hecho, lo que falta, lo decidido y lo descartado.
   Tú también lo lees, y la sesión siguiente parte de ahí.
+- Descartar un paso que no se hará, con su porqué.
+  Sigue a la vista, apartado con su motivo, y puede volver a traerlo.
+  Un paso con notas, registros o página propia nunca se quita: se descarta.
+- Marcar un paso o un registro como importante, para que vaya primero en lo que sigue, y quitarle la marca.
+- Anotar los pull requests, issues y pendientes de una tarea, cada uno en su paso.
+  Un pull request entra cuando se abre, con su enlace, su rama y su último commit. Después, según lo vea el agente: fallido, arreglado, mergeado o descartado con su porqué.
+  Una rama que aún no tiene pull request entra igual, con su repo, su rama y su commit. Toma su enlace cuando se abre el pull request, y sigue siendo un solo registro.
+  Guarda el enlace y el repo como se leen en la web, nunca una carpeta de tu computador.
 - Trabajar cualquier tarea como un documento, también las tuyas: su descripción, su página, su título, su lista y sus pasos abiertos.
 - Escribir documentos, agregar a uno, corregir un pasaje o una tabla, y ordenarlos en carpetas y páginas.
 - Nombrar una tarea o un documento por su título exacto entre comillas.
@@ -278,6 +286,9 @@ Para la lista de tareas y para dentro de una tarea, elige si se ve su nombre, «
 ## Lo que no puede
 
 - Cerrar, reabrir ni borrar una tarea, ni borrar un documento o una idea.
+- Escribir en una tarea ya cerrada, hecha o descartada, salvo una cosa.
+  Un pull request que quedó abierto todavía se puede anotar como mergeado, fallido, arreglado o descartado, porque un merge automático suele llegar después del cierre. La tarea sigue cerrada.
+  Ahí no puede agregar un registro, una nota ni un paso, volver un registro a abierto, ni tocar una tarea que ocultaste.
 - Marcar un paso tuyo o terminar una tarea tuya.
   Solo dice que están listos, y tú tomas su palabra o no.
 - Mover un día que pusiste tú.

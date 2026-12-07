@@ -259,6 +259,20 @@ Cuando una nota deja sin efecto otra anterior del agente:
 2. La vieja queda en la historia, atenuada y marcada como reemplazada.
 3. La vieja deja de llegar primero.
 
+Una nota sobre un paso lo nombra en `step`, por su texto exacto o por el `ref` que muestra `workspace_read`.
+
+Un paso que no se hará no se quita: el agente lo descarta con su porqué, y sigue a la vista.
+
+> task_edit_steps {"task": "…", "action": "discard", "step": "Reintentar desde el teléfono", "why": "El proveedor reintenta por su cuenta"}
+
+Un pull request, un issue que apareció en el camino o algo pendiente es un registro en `task_note`. Un pull request entra cuando se abre, con su enlace, su rama y su commit completo; la primera línea de la nota es su título.
+
+> task_note {"task": "…", "action": "add", "body": "Webhook de confirmación
+Reintentos y firma", "record": {"kind": "pr", "stage": "open", "url": "https://github.com/acme/shop/pull/42", "branch": "feat/webhook", "commit": "…"}}
+
+El mismo enlace enviado otra vez lo mueve, nunca su título: `failed` con lo que falló, `fixed`, `merged` cuando el agente lo ve mergeado, o `discarded` con su porqué. Una rama que aún no tiene pull request entra igual, con `repo` en vez de `url`, y toma su enlace cuando se abre el pull request.
+Con la tarea ya cerrada, solo queda ese movimiento: un pull request abierto todavía puede terminar mergeado, fallido, arreglado o descartado, y la tarea sigue cerrada.
+
 ### 7. Lo que nombra queda enlazado
 
 ```json
@@ -317,8 +331,8 @@ Si el agente lo deja pasar, el hook calla hasta que vuelva a llamar a Tisty. Un 
 
 También le devuelve el turno en otros dos casos:
 
-- Una vez, cuando todos los pasos de su tarea están marcados y no la dijo hecha. Es para un `task_resolve` (`outcome: "done"`) con la prueba.
-- Después de un `git push`, un `gh pr create` o un `gh pr merge`, le pregunta si eso terminó un paso o la tarea. En Claude Code, en el acto; en los demás, al terminar el turno.
+- Una vez, cuando todos los pasos de su tarea están marcados o descartados y no la dijo hecha. Es para un `task_resolve` (`outcome: "done"`) con la prueba.
+- Después de un `git push`, un `gh pr create` o un `gh pr merge`, dice cuál pasó y le pide anotar el pull request en su tarea. En Claude Code, Devin y OpenCode, en el acto; en los demás, al terminar el turno.
 
 ### 11. Lo que solo puedes hacer tú va en tu tarea
 
@@ -335,7 +349,7 @@ Cuando un paso del agente resulta tuyo, como probarlo a mano, publicar o mergear
 
 - Cada tarea tiene una sola compañera tuya, así que tus tareas siguen siendo pocas.
 - Tu parte nunca deja abierta la del agente. Al confirmar la del agente, la tuya sigue ahí.
-- Al terminar, el agente llama a `task_resolve` (`outcome: "done"`) con la rama o el PR y cómo lo comprobó. No espera el merge, que es tuyo.
+- Al terminar, el agente llama a `task_resolve` (`outcome: "done"`) con la rama o el PR y cómo lo comprobó. No espera el merge.
 
 Al final de la sesión, `workspace_search` con `part_of` ya muestra «Webhook de confirmación» **en curso**, con 1 de 3 pasos y la primera línea de su estado.
 

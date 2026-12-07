@@ -434,6 +434,11 @@ escribió. Terminada, queda entera en el archivo.
   no puede esperar.
 - **Pasos y partes** — un trabajo grande se reparte en partes. Cada parte tiene
   sus pasos y su día.
+- **Tareas en capas** — una tarea que tu agente lleva en capas se abre como su
+  madre: qué sigue, cada paso con su etapa y todos sus pull requests con su
+  paso. Cada paso tiene su página. Un pull request muestra los commits de su
+  rama desde tu propio git, y si se puede mergear, tiene conflictos o ya está
+  en main. Sin red.
 - **Trabajo compartido, dueños claros** — lo que anota tu agente es suyo para
   mantenerlo al día. Lo describe, planifica los pasos, marca cada uno al
   terminarlo y anota lo que aprende. En lo que escribiste tú trabaja como en un
@@ -788,8 +793,10 @@ se describe en
   documento, y consultar reglas, sintaxis Markdown o ayuda:
   `workspace_catch_up`, `workspace_search`, `workspace_read`, `workspace_guide`
 - **Tareas** — crear una o varias con pasos y dueño (`for`), cambiar sus
-  campos, fecha, lista o padre, gestionar y marcar pasos con estado, escribir
-  en su bitácora y darla por terminada o descartada: `task_create`,
+  campos, fecha, lista o padre, gestionar y marcar pasos con estado, descartar
+  un paso con su porqué o marcarlo importante, escribir en su bitácora o en la
+  de un paso, anotar sus pull requests, issues y ramas a medida que avanzan, y
+  darla por terminada o descartada: `task_create`,
   `task_update`, `task_edit_steps`, `task_note`, `task_resolve`
 - **Documentos** — crear un documento, página o traducción, parchar, agregar,
   reescribir, compactar o restaurar contenido, editar tablas Markdown,
@@ -1727,8 +1734,10 @@ Sus **hooks** funcionan en Claude Code, Codex, Cursor, Antigravity CLI, Gemini
 CLI, GitHub Copilot, Qwen Code, Factory Droid, Devin Desktop y OpenCode.
 
 - Le traen al agente sus tareas abiertas al empezar una sesión.
-- Le devuelven el turno una vez si editó archivos sin escribir nada aquí, hizo
-  push o merge, o dejó todos los pasos de su tarea marcados sin decirla hecha.
+- Le devuelven el turno una vez si editó archivos sin escribir nada aquí, o
+  dejó todos los pasos de su tarea marcados sin decirla hecha.
+- Después de un push, un pull request abierto o un merge, le piden anotar el
+  pull request en su tarea, o la rama mientras no tenga pull request.
 - Le preguntan una vez antes de dejar un archivo de texto fuera de un repo.
 
 **Retomar** y el **Relevo entre tus equipos** están apagados en esta versión:
