@@ -322,6 +322,49 @@ Its card stays where you wrote it.
 - Beside the page, **Linked from** tells which documents and which other tasks cite or mention this one. See [[Tasks in documents|Tasks-in-Documents]].
 - A task made from a document, or from an idea in Ideas, shows **Born in** beside its page. A click opens that document.
 
+## A task in layers
+
+A task your agent keeps in layers opens as its **mother**: the whole task, with its steps, pull requests and issues hanging from it.
+
+**The mother**
+
+- **Up next** puts what matters first.
+- **Steps and their stages** shows each step with its stage: to do, in progress, to confirm, done or discarded. A discarded step says why, and discarded steps gather apart.
+- **Pull requests** brings together every pull request of the task, each with its step and stage. At the top it counts the open ones: those neither merged nor discarded.
+- Beside it, **Pages** leads to each step, the task log, the history and each pull request. `Esc` goes up a level.
+
+**Once it's closed**
+
+**Work finished** gathers what was delivered, its pull requests, the issues solved and those still open, the discarded steps with their why, and what was taken to the living document.
+
+**A step's page**
+
+It has **Log**, **Pull requests**, **Pending**, **Issues**, **Discarded** and **References**, each only when it holds something.
+If the agent called the step done, you choose **Confirm** or **Not yet** right there.
+
+**The log and the history**
+
+- The **task log** keeps what belongs to no single step. What belongs to a step goes on that step's page.
+- Tisty builds the **History** from the task's events; nobody writes in it. **Show** filters it: the whole task, only the task, or one step.
+
+**A pull request**
+
+1. At the top is its record: its step, its stage, the why, the link, the repository, the branch and the commit.
+2. Below, **Commits on the branch**: read now from this computer's git, with no network, and never kept.
+3. Above the commits, whether it merges:
+   - **Can be merged into main**.
+   - **Has conflicts with main**.
+   - **Already in main**: what the branch brings already came in another way, such as a squash.
+   - **Could not be worked out**: git didn't answer in time, or it's older than version 2.38.
+
+Beside it, how many commits aren't in the base and how many of its new lines already are.
+
+- Tisty tries the merge apart: your repository isn't touched.
+- Reading the commits needs git installed on this computer.
+- If this computer doesn't have the repository's folder, **Choose its folder…** finds it. Tisty remembers it on this computer alone, and only if its origin is that same repository.
+- If the branch is gone, or the pull request has no branch, only its record stays.
+- With no network there are no comments or checks from GitHub or GitLab: the state of CI is in the why the agent wrote.
+
 ## From a calendar
 
 A calendar file (`.ics` or `.ical`) brings its events and to-dos in as tasks.

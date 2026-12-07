@@ -62,7 +62,7 @@ Aquí vamos directo a lo que quieres hacer.
 
 ## Tareas y archivo
 
-- [[Tareas]]: captura, vistas, la matriz de Eisenhower, listas, etiquetas, pasos y partes.
+- [[Tareas]]: captura, vistas, la matriz de Eisenhower, listas, etiquetas, pasos y partes, y las tareas en capas.
 - [[Lenguaje natural|Lenguaje-natural]]: lo que entiende la barra de captura.
 - [[Reparto y recordatorios|Reparto-y-recordatorios]]: repartir el trabajo en los días, recordatorios que suenan con Tisty cerrado y guardar una tarea en tu calendario.
 - [[El archivo|El-archivo]]: historias, rutinas y rastro.

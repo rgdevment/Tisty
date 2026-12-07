@@ -322,6 +322,49 @@ Su tarjeta queda donde la escribiste.
 - Junto a la página, **Enlazado desde** dice qué documentos y qué otras tareas citan o mencionan esta. Mira [[Tareas en documentos|Tareas-en-documentos]].
 - Una tarea creada desde un documento, o desde una idea de Ideas, muestra **Nació en** junto a su página. Un clic abre ese documento.
 
+## Una tarea en capas
+
+Una tarea que tu agente lleva en capas se abre como su **madre**: la tarea entera, con sus pasos, sus PR y sus issues colgando de ella.
+
+**La madre**
+
+- **Qué sigue** pone lo importante primero.
+- **Pasos y sus etapas** muestra cada paso con su etapa: pendiente, en curso, por confirmar, hecho o descartado. Un paso descartado dice por qué, y los descartados se juntan aparte.
+- **PR** reúne todos los PR de la tarea, cada uno con su paso y su estado. Arriba cuenta los abiertos: los que no se mergearon ni se descartaron.
+- Junto a ella, **Páginas** lleva a cada paso, a la bitácora de la tarea, al historial y a cada PR. `Esc` sube un nivel.
+
+**Cuando se cierra**
+
+**Trabajo finalizado** junta lo entregado, sus PR, los issues resueltos y los que siguen abiertos, los pasos descartados con su porqué y lo que se llevó al documento vivo.
+
+**La página de un paso**
+
+Tiene **Bitácora**, **PR**, **Pendientes**, **Issues**, **Descartados** y **Referencias**, cada una solo cuando guarda algo.
+Si el agente dio el paso por listo, ahí mismo eliges **Confirmar** o **Todavía no**.
+
+**La bitácora y el historial**
+
+- La **bitácora de la tarea** guarda lo que no es de un solo paso. Lo de un paso va en la página de ese paso.
+- El **Historial** lo arma Tisty con los eventos de la tarea; nadie escribe en él. **Mostrar** lo filtra: toda la tarea, solo la tarea o un paso.
+
+**Un PR**
+
+1. Arriba está su registro: su paso, su estado, el porqué, el enlace, el repositorio, la rama y el commit.
+2. Debajo, **Commits de la rama**: los lee ahora del git de este equipo, sin red, y no los guarda.
+3. Encima de los commits, si se puede mergear:
+   - **Se puede mergear en main**.
+   - **Tiene conflictos con main**.
+   - **Ya está en main**: lo que trae la rama ya entró por otro camino, como un squash.
+   - **No se pudo calcular**: git no respondió a tiempo, o es anterior a la versión 2.38.
+
+Al lado dice cuántos commits no están en la base y cuántas de sus líneas nuevas ya están en ella.
+
+- Tisty prueba la mezcla aparte: tu repositorio no se toca.
+- Leer los commits pide git instalado en este equipo.
+- Si este equipo no tiene la carpeta del repositorio, **Elegir su carpeta…** la busca. Tisty la recuerda solo aquí, y solo si su origin es ese mismo repositorio.
+- Si la rama ya no está, o el PR no tiene rama, queda solo su registro.
+- Sin red no hay comentarios ni checks de GitHub o GitLab: el estado del CI está en el porqué que escribió el agente.
+
 ## Desde un calendario
 
 Un archivo de calendario (`.ics` o `.ical`) trae sus citas y pendientes como tareas.
