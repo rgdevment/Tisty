@@ -6,6 +6,7 @@ import type { CommitLine, Merging } from "../gitReading";
 import type { Layers, RecordStage, TaskRecord } from "../layered";
 import { fill, t } from "../locales";
 import Detail from "../ui/Detail";
+import { Notes } from "../ui/LayerBits";
 import LayerHistory, { TaskLog } from "../ui/LayerHistory";
 import { Finished, PrSection, StepStages } from "../ui/LayerMother";
 import { useLayers } from "../ui/LayerPages";
@@ -804,5 +805,94 @@ describe("LayerPr, a repository read from the link", () => {
         commit: null,
       }),
     );
+  });
+});
+
+describe("Notes, a note replaced by a later one", () => {
+  const at = "2026-08-01T10:00:00Z";
+  const notes = [
+    { id: "old", at, body: "first words" },
+    { id: "new", at, body: "better words", replaces: "old" },
+  ];
+
+  it("is dimmed and says it was replaced, and the later one is not", () => {
+    render(<Notes notes={notes} />);
+    const [old, later] = screen.getAllByRole("listitem");
+
+    expect(old?.className).toContain("opacity-60");
+    expect(old?.textContent).toContain(t("historyReplaced"));
+    expect(later?.className).not.toContain("opacity-60");
+    expect(later?.textContent).not.toContain(t("historyReplaced"));
+    expect(screen.getAllByText(t("historyReplaced"), { exact: false })).toHaveLength(1);
+  });
+
+  it("says nothing of the sort for plain notes", () => {
+    render(<Notes notes={[notes[0] as (typeof notes)[0]]} />);
+
+    expect(screen.queryByText(t("historyReplaced"), { exact: false })).toBeNull();
+  });
+});
+
+describe("LayerPr, changing the record", () => {
+  it("does not leave the commits of the one before", async () => {
+    const commit = (hash: string, subject: string) => ({
+      tip: "branch",
+      branch: "b",
+      commit: "abcdef1234567",
+      base: "main",
+      count: 1,
+      behindBase: null,
+      mergedBy: null,
+      upstream: null,
+      commits: [{ hash, subject, body: "", author: "Ana", at: null, files: [], moreFiles: 0 }],
+    });
+    ipc.answers.pr_commits = (args: { branch: string }) =>
+      args.branch === "one"
+        ? { found: "read", folder: "/w", line: commit("1111111aaaa", "subject of one") }
+        : new Promise(() => {});
+    const task = base({
+      records: [
+        rec("r1", "pr", "open", { repo: "o/r", branch: "one" }),
+        rec("r2", "pr", "open", { repo: "o/r", branch: "two" }),
+      ],
+    });
+    const view = render(<LayerPr task={task} record="r1" onGo={go} />);
+    expect(await screen.findByText(/subject of one/)).toBeTruthy();
+
+    view.rerender(<LayerPr task={task} record="r2" onGo={go} />);
+
+    expect(screen.queryByText(/subject of one/)).toBeNull();
+  });
+});
+
+describe("Detail, where the focus goes", () => {
+  it("returns to the card when the page changes, not when the history filter does", async () => {
+    ipc.answers.task_layers = layers;
+    ipc.answers.task_story = { id: "01A", pages: [] };
+    render(
+      <Detail
+        task={base()}
+        lists={[]}
+        known={[]}
+        onCollapse={vi.fn()}
+        onPatch={vi.fn()}
+        onComplete={vi.fn()}
+        onDiscard={vi.fn()}
+        onReopen={vi.fn()}
+        onStillOpen={vi.fn()}
+        onErase={vi.fn()}
+        onFold={vi.fn()}
+        onReadAs={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: t("layerHistory") }));
+    const select = await screen.findByLabelText(t("layerShow"));
+    select.focus();
+    expect(document.activeElement).toBe(select);
+
+    await userEvent.selectOptions(select, "s2");
+
+    expect(document.activeElement).toBe(select);
   });
 });

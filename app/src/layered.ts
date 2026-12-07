@@ -112,8 +112,12 @@ export const stepNumber = (task: Task, step?: string): number | null => {
 
 const written = (entry: LogEntry) => entry.body.trim().length > 0;
 
-export const notesOn = (task: Task, step: string | null): LogEntry[] =>
-  (task.log ?? []).filter((entry) => written(entry) && (entry.step ?? null) === step);
+// A note on a step the task no longer holds would show nowhere, so the task's own log keeps it.
+export const notesOn = (task: Task, step: string | null): LogEntry[] => {
+  const held = new Set((task.steps ?? []).map((one) => one.id));
+  const on = (entry: LogEntry) => (entry.step && held.has(entry.step) ? entry.step : null);
+  return (task.log ?? []).filter((entry) => written(entry) && on(entry) === step);
+};
 
 export interface Important {
   target: string;

@@ -125,10 +125,14 @@ interface NotesProps {
 
 export function Notes({ notes, steps, onError, onDoc, onTask }: NotesProps) {
   const signing = useSigning("inside");
+  const replaced = new Set(notes.flatMap((entry) => (entry.replaces ? [entry.replaces] : [])));
   return (
     <ul className="flex flex-col">
       {notes.map((entry) => (
-        <li key={entry.id} className="grid grid-cols-[76px_minmax(0,1fr)] gap-2.5 py-[5px]">
+        <li
+          key={entry.id}
+          className={`grid grid-cols-[76px_minmax(0,1fr)] gap-2.5 py-[5px] ${replaced.has(entry.id) ? "opacity-60" : ""}`}
+        >
           <time
             title={wroteAt(entry.at, entry.tz)}
             className="pt-px text-right text-[11.5px] leading-[1.9] whitespace-nowrap tabular-nums text-faint"
@@ -147,6 +151,7 @@ export function Notes({ notes, steps, onError, onDoc, onTask }: NotesProps) {
             />
             <span className="text-[11.5px] text-faint">
               <Signature by={entry.by} via={entry.via} signing={signing} />
+              {replaced.has(entry.id) && <span> · {t("historyReplaced")}</span>}
             </span>
           </div>
         </li>

@@ -265,7 +265,7 @@ export default function LayerPr({ task, record, onGo, onError }: Props) {
       {readable && (
         <>
           <Section label={t("layerCommits")} note={t("layerCommitsNote")} />
-          <Commits record={found} onError={onError} />
+          <Commits key={found.id} record={found} onError={onError} />
         </>
       )}
       <p className="mt-4 border-t border-hair pt-3 text-[11.5px] leading-relaxed text-faint">

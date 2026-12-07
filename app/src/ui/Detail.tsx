@@ -168,9 +168,10 @@ export default function Detail({
     onTurn: (markdown) => setMarkdownOf(markdown ? task.id : null),
   };
   // A page of the task replaces the card's words, so Escape still finds the card to step back from.
+  const shownPage = layer.at === "step" ? layer.step : layer.at === "pr" ? layer.record : layer.at;
   useEffect(() => {
     opened.current?.focus({ preventScroll: true });
-  }, [task.id, layer]);
+  }, [task.id, shownPage]);
 
   // The page hands its keys to the window, so leaving the template is heard there, before Escape closes the task.
   useEffect(() => {

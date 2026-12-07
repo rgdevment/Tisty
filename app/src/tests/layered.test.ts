@@ -123,6 +123,10 @@ describe("orderedSteps and stepNumber", () => {
 });
 
 describe("notesOn", () => {
+  const steps = [
+    { id: "s1", text: "one", done: false, order: "a0" },
+    { id: "s2", text: "two", done: false, order: "a1" },
+  ];
   const log = [
     { id: "1", at: "2026-08-01T10:00:00Z", body: "on step", step: "s1" },
     { id: "2", at: "2026-08-01T11:00:00Z", body: "on the task" },
@@ -131,11 +135,11 @@ describe("notesOn", () => {
   ];
 
   it("takes the notes of a step and skips the blank ones", () => {
-    expect(notesOn(task({ log }), "s1").map((one) => one.id)).toEqual(["1"]);
+    expect(notesOn(task({ log, steps }), "s1").map((one) => one.id)).toEqual(["1"]);
   });
 
   it("takes the notes that belong to no step with null", () => {
-    expect(notesOn(task({ log }), null).map((one) => one.id)).toEqual(["2"]);
+    expect(notesOn(task({ log, steps }), null).map((one) => one.id)).toEqual(["2"]);
   });
 
   it("is empty without a log", () => {
@@ -214,5 +218,24 @@ describe("repoOf", () => {
     expect(repoOf(at("https://example.com/page"))).toBeNull();
     expect(repoOf(at("https://github.com/o/r/issues/3"))).toBeNull();
     expect(repoOf(at())).toBeNull();
+  });
+});
+
+describe("notesOn, a note on a step the task no longer holds", () => {
+  const t = task({
+    steps: [{ id: "s1", text: "kept", done: false, order: "a0" }],
+    log: [
+      { id: "1", at: "2026-08-01T10:00:00Z", body: "on a kept step", step: "s1" },
+      { id: "2", at: "2026-08-01T11:00:00Z", body: "on a gone step", step: "gone" },
+    ],
+  });
+
+  it("belongs to the task's own log", () => {
+    expect(notesOn(t, null).map((one) => one.id)).toEqual(["2"]);
+  });
+
+  it("is on no step", () => {
+    expect(notesOn(t, "gone")).toEqual([]);
+    expect(notesOn(t, "s1").map((one) => one.id)).toEqual(["1"]);
   });
 });

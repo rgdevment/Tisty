@@ -70,7 +70,7 @@ pub fn layers_of(state: &State, id: TaskId) -> Option<Layers> {
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn task_layers(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Layers> {
     let id: TaskId = id.parse().map_err(|_| Refusal::of("notATaskId"))?;
     let mut session = held(&session);
