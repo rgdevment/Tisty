@@ -676,3 +676,56 @@ fn on_the_persons_task_the_step_waits_for_them_and_the_state_is_kept_with_its_cl
     );
     assert_eq!(kept["earlier"], 1, "{kept}");
 }
+
+fn set_aside(served: &Served, task: &str, place: usize) {
+    let id = person::task(task);
+    let step = served.person().state().tasks[&id].steps[place].id;
+    served.person().does(tisty_core::Op::StepDrop {
+        id,
+        d: tisty_core::event::StepDrop::new(step, "not needed"),
+    });
+}
+
+#[test]
+fn ticking_a_step_that_was_set_aside_brings_it_back_and_counts_what_is_left() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    set_aside(&served, &task, 0);
+    set_aside(&served, &task, 1);
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "Sign" }),
+    );
+
+    assert_eq!(shown(&said)["ticked"], 1);
+    assert_eq!(shown(&said)["left"], 1, "{said}");
+    assert_eq!(shown(&said)["next"], "Resume a cut upload");
+    let held = served.person().state();
+    let after = &held.tasks[&person::task(&task)];
+    assert!(after.steps[0].done);
+    assert!(after.steps[0].dropped.is_none());
+    assert!(after.steps[1].dropped.is_some());
+}
+
+#[test]
+fn taking_a_step_off_counts_only_the_steps_still_to_do() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "Sign" }),
+    );
+    set_aside(&served, &task, 1);
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "remove", "task": task, "step": "Resume a cut upload" }),
+    );
+
+    let text = said["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("0 left"), "{text}");
+    assert_eq!(shown(&said)["left"], 0);
+}

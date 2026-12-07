@@ -30,9 +30,9 @@ impl State {
     }
 }
 
-// A done step is not set aside: it has to be unticked first.
+// A done step is not set aside, it has to be unticked first; one set aside keeps its first why.
 fn dropped(step: &mut Step, event: &Event, d: &StepDrop) {
-    if step.done {
+    if step.done || step.dropped.is_some() {
         return;
     }
     step.said = false;

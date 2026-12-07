@@ -866,7 +866,11 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             Some(tisty_core::stages::ticked(now, was))
         });
     }
-    let left = task.steps.iter().filter(|step| ahead(step)).count() - fresh.len();
+    let left = task
+        .steps
+        .iter()
+        .filter(|step| ahead(step) && !fresh.iter().any(|one| one.id == step.id))
+        .count();
     let next = task
         .steps
         .iter()
