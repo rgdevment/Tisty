@@ -80,6 +80,7 @@ pub enum Reading {
     Read(Line),
     Missing,
     Unread,
+    NoGit,
 }
 
 struct Ref {
@@ -92,7 +93,10 @@ pub fn commits(root: &Path, branch: Option<&str>, commit: Option<&str>) -> Readi
     let branch = branch.map(str::trim).filter(|one| is_branch(one));
     let commit = commit.map(str::trim).filter(|one| is_hash(one));
     let Some(refs) = refs(root, branch) else {
-        return Reading::Unread;
+        return match super::reach::missing() {
+            true => Reading::NoGit,
+            false => Reading::Unread,
+        };
     };
     let named = |kind: &str| branch.and_then(|one| refs.get(&format!("{kind}{one}")));
     let local = named("refs/heads/");

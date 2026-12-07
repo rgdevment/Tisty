@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** November 27, 2026
+**Last updated:** December 7, 2026
 
 ## The short version
 
@@ -117,6 +117,19 @@ visible instead of making it for you.
   keep, so it is never synced, backed up, put in a parcel, shared by link or
   exported. The alike pairs come from rules and a fixed Spanish–English word
   list that ships with Tisty; nothing is learned from what you write.
+- **Where your repositories are, and their commits** — so a pull request kept
+  on a task can show its commits, Tisty reads them from the git already on this
+  computer: the commits of its branch, with their author, date, message and the
+  files they change, and the repository's `origin`, as your git settings
+  rewrite it. It never asks GitHub, GitLab or any other host, never asks git to
+  fetch, and keeps nothing of what it reads. With a git older than 2.44, a
+  partial clone that left trees out may still fetch them from its host when
+  those files are listed; Tisty asks git not to, and newer versions obey. To
+  know which folder holds each repository, each computer keeps its own index,
+  `repos.json`, in Tisty's cache: the repository's normalized address and the
+  folders you chose for it, written only when you choose one, and only if that
+  folder's `origin` is that repository. It is never synced, backed up, put in a
+  parcel or shared by link. In this version no window shows that reading yet.
 - **Earlier versions of your documents** — plain Markdown files, one per
   version, in a `history` folder beside the documents, with a small marker per
   document saying who wrote last and which version undoes the last change. Each

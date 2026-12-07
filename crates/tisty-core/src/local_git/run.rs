@@ -33,6 +33,9 @@ pub fn ran(cwd: &Path, args: &[&str]) -> Option<Ran> {
 
 /// Set after the inherited ones are cleared, so a caller can point git at its own object store.
 pub fn ran_with(cwd: &Path, args: &[&str], env: &[(&str, &std::ffi::OsStr)]) -> Option<Ran> {
+    if !super::reach::startable() {
+        return None;
+    }
     let mut command = Command::new("git");
     command
         .args(args)

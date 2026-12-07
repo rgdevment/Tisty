@@ -43,7 +43,8 @@ export type PrCommits =
   | { found: "noFolder" }
   | { found: "read"; folder: string; line: CommitLine }
   | { found: "missing"; folder: string }
-  | { found: "unread"; folder: string };
+  | { found: "unread"; folder: string }
+  | { found: "noGit"; folder: string };
 
 export type RepoChosen =
   | { chosen: "kept"; folder: string }

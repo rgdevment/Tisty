@@ -32,6 +32,12 @@ describe("git reading", () => {
     ]);
   });
 
+  it("hands a noGit answer through with its folder", async () => {
+    const found: PrCommits = { found: "noGit", folder: "/work/tool" };
+    ipc.answer = () => Promise.resolve(found);
+    expect(await prCommits("github.com/acme/tool", "feat/x", "a1b2c3d")).toEqual(found);
+  });
+
   it("sends a missing branch or commit as null", async () => {
     await prCommits("github.com/acme/tool", null, null);
     expect(ipc.calls[0].args).toEqual({ repo: "github.com/acme/tool", branch: null, commit: null });

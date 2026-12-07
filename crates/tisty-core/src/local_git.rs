@@ -2,6 +2,7 @@
 mod commits;
 mod merging;
 pub mod origin;
+mod reach;
 mod remote;
 mod repos;
 mod run;
@@ -11,6 +12,7 @@ pub use commits::{
 };
 pub use merging::{Fit, Lines, Merging, added_in, merging};
 pub use origin::{common, root_of};
+pub use reach::{missing, startable};
 pub use remote::{Rewrite, normalized};
 pub use repos::{Chosen, choose, folders, found, is_repo, remember};
 pub use run::{BASES, Ran, WAITED_AT_MOST, has_commit, is_hash, ran, ran_with};

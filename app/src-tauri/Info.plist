@@ -3,11 +3,15 @@
 <plist version="1.0">
 <dict>
   <key>NSDesktopFolderUsageDescription</key>
-  <string>Tisty copies a file into its own store when you attach one, and your Desktop is one of the few places it may take a file from.</string>
+  <string>Tisty copies a file from your Desktop into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there.</string>
   <key>NSDocumentsFolderUsageDescription</key>
-  <string>Tisty copies a file into its own store when you attach one, and your Documents folder is one of the few places it may take a file from.</string>
+  <string>Tisty copies a file from your Documents folder into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there.</string>
   <key>NSDownloadsFolderUsageDescription</key>
-  <string>Tisty copies a file into its own store when you attach one, and your Downloads folder is where most of them land.</string>
+  <string>Tisty copies a file from your Downloads folder into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>Tisty copies a file from an external drive into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there.</string>
+  <key>NSNetworkVolumesUsageDescription</key>
+  <string>Tisty copies a file from a network drive into its own store when you attach one, and reads the commits of a task's pull request from a git repository kept there.</string>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>

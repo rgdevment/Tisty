@@ -394,6 +394,11 @@ impl State {
             .filter(|one| self.gone_with_its_mother(one))
             .map(|one| one.id)
             .collect();
+        let steps: Vec<crate::model::StepId> = self
+            .tasks
+            .get(id)
+            .map(|task| task.steps.iter().map(|step| step.id).collect())
+            .unwrap_or_default();
         self.tasks.remove(id);
         self.tombstones.insert(*id);
         for part in self.tasks.values_mut().filter(|t| t.part_of == Some(*id)) {
@@ -426,6 +431,16 @@ impl State {
             .map(|one| one.id)
             .collect();
         for one in words {
+            self.doc_deleted(&one);
+        }
+        // A routine's words outlive one of its turns, but the pages of that turn's steps go with it.
+        let pages: Vec<DocId> = self
+            .docs
+            .values()
+            .filter(|one| one.step_of.is_some_and(|step| steps.contains(&step)))
+            .map(|one| one.id)
+            .collect();
+        for one in pages {
             self.doc_deleted(&one);
         }
     }

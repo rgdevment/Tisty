@@ -103,12 +103,28 @@ pub fn of(state: &State, task: TaskId) -> Option<&Kept> {
 
 /// A task leaving the log for good takes its document along, so its words do not outlive it.
 pub fn erased_with(state: &State, task: TaskId) -> Vec<Op> {
-    let mut ops: Vec<Op> = of(state, task)
-        .map(|one| Op::DocDelete { id: one.id })
+    let words = of(state, task).map(|one| one.id);
+    // A later turn's pages hang under its first turn's words, which stay, so they are named here.
+    let mut ops: Vec<Op> = words
         .into_iter()
+        .chain(
+            step_pages_of(state, task)
+                .filter(|one| words.is_none() || one.page_of != words)
+                .map(|one| one.id),
+        )
+        .map(|id| Op::DocDelete { id })
         .collect();
     ops.push(Op::TaskDelete { id: task });
     ops
+}
+
+/// The pages of this task's own steps, never those of another turn of its routine.
+pub fn step_pages_of(state: &State, task: TaskId) -> impl Iterator<Item = &Kept> {
+    let held = state.tasks.get(&task);
+    state.docs.values().filter(move |kept| {
+        kept.step_of
+            .is_some_and(|step| held.is_some_and(|one| one.step(step).is_some()))
+    })
 }
 
 pub fn owner(state: &State, task: TaskId) -> TaskId {
@@ -156,7 +172,8 @@ fn owned_by(
     root
 }
 
-/// A routine's words are its first turn's, but they lead to the turn still open, or else the last.
+/// A routine's words are its first turn's, but they lead to the turn still open, or else the last;
+/// a step's page leads to the turn that holds its step.
 pub fn behind(state: &State) -> std::collections::BTreeMap<String, TaskId> {
     let mut now: std::collections::BTreeMap<TaskId, TaskId> = std::collections::BTreeMap::new();
     let mut known = std::collections::HashMap::new();
@@ -169,13 +186,24 @@ pub fn behind(state: &State) -> std::collections::BTreeMap<String, TaskId> {
             *held = *id;
         }
     }
+    let step_turns: std::collections::HashMap<crate::model::StepId, TaskId> = state
+        .tasks
+        .values()
+        .flat_map(|task| task.steps.iter().map(move |step| (step.id, task.id)))
+        .collect();
     state
         .docs
         .values()
         .filter_map(|kept| {
-            state
-                .of_a_task(kept)
-                .map(|task| (kept.file.clone(), now.get(&task).copied().unwrap_or(task)))
+            let task = state.of_a_task(kept)?;
+            let turn = kept
+                .step_of
+                .and_then(|step| step_turns.get(&step).copied())
+                .filter(|turn| owned_by(state, *turn, &mut known) == task);
+            Some((
+                kept.file.clone(),
+                turn.or_else(|| now.get(&task).copied()).unwrap_or(task),
+            ))
         })
         .collect()
 }
@@ -604,7 +632,7 @@ fn holding(task: &crate::model::Task) -> bool {
 
 impl State {
     // Every turn of a task, its first included; the walk back is remembered across them.
-    fn each_turn(&self, first: TaskId) -> impl Iterator<Item = &crate::model::Task> {
+    pub(crate) fn each_turn(&self, first: TaskId) -> impl Iterator<Item = &crate::model::Task> {
         let mut known = std::collections::HashMap::new();
         self.tasks
             .get(&first)
@@ -618,6 +646,17 @@ impl State {
 
     fn some_turn(&self, first: TaskId, is: impl Fn(&crate::model::Task) -> bool) -> bool {
         self.each_turn(first).any(is)
+    }
+
+    /// The turn whose steps hold a step page's step; none when the page is no step's or the step is gone.
+    pub fn turn_of_step_page(&self, kept: &crate::model::Kept) -> Option<&crate::model::Task> {
+        let step = kept.step_of?;
+        let first = kept
+            .page_of
+            .and_then(|up| self.docs.get(&up))
+            .and_then(|up| up.task_of)
+            .or_else(|| crate::step_pages::step_owned(&kept.file).map(|page| page.task))?;
+        self.each_turn(first).find(|turn| turn.step(step).is_some())
     }
 
     fn turns(&self, first: TaskId) -> Turns {
@@ -654,6 +693,9 @@ impl State {
 
     /// A task's words, and any page hung under them, are seen while one of its turns is in sight.
     pub fn doc_in_sight(&self, kept: &crate::model::Kept) -> bool {
+        if let Some(turn) = self.turn_of_step_page(kept) {
+            return !turn.folded();
+        }
         let words_in_sight = |kept: &crate::model::Kept| {
             kept.task_of
                 .is_none_or(|first| self.some_turn(first, |task| !task.folded()))
@@ -681,6 +723,9 @@ impl State {
     /// A task's words are put away with it, and come back the moment any turn of it is open again.
     /// So is a document that names the task it goes with.
     pub fn closed_with_its_task(&self, kept: &crate::model::Kept) -> bool {
+        if let Some(turn) = self.turn_of_step_page(kept) {
+            return !turn.is_open() || self.gone_with_its_mother(kept);
+        }
         let words = match kept.step_of {
             Some(_) => kept
                 .page_of
