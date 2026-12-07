@@ -28,6 +28,9 @@ impl Ran {
 }
 
 pub fn ran(cwd: &Path, args: &[&str]) -> Option<Ran> {
+    if !super::reach::startable() {
+        return None;
+    }
     let mut command = Command::new("git");
     command
         .args(args)
