@@ -303,6 +303,19 @@ pub(crate) fn notes() -> &'static [&'static str] {
     crate::i18n::headings("core.taskPage.notes")
 }
 
+pub fn ready_when(page: &str) -> Option<String> {
+    let (_, words) = crate::closing::held(page, crate::i18n::headings("core.taskPage.doneWhen"))?;
+    let mut said = page[words].to_string();
+    while let Some(open) = said.find("<!--") {
+        let close = said[open..]
+            .find("-->")
+            .map_or(said.len(), |at| open + at + "-->".len());
+        said.replace_range(open..close, "");
+    }
+    let said = said.trim();
+    (!said.is_empty()).then(|| said.to_string())
+}
+
 const TASK: [&str; 5] = [
     "core.taskPage.description",
     "core.taskPage.doneWhen",

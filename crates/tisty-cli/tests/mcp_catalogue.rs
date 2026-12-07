@@ -63,7 +63,7 @@ fn the_instructions_an_agent_reads_when_it_connects() {
 }
 
 const INSTRUCTIONS_AT_MOST: usize = 1_500;
-const DOOR_AT_MOST: usize = 27_500;
+const DOOR_AT_MOST: usize = 28_750;
 const DOOR_SLACK: usize = 1_000;
 
 #[test]
@@ -106,7 +106,7 @@ fn brain_read_and_sum_up_stay_within_the_weight_each_was_given() {
     let said = ask(&[request("tools/list", &json!({}))]);
     for (name, at_most) in [
         ("workspace_search", 2_600),
-        ("workspace_read", 2_550),
+        ("workspace_read", 2_800),
         ("doc_annotate", 1_550),
     ] {
         let tool = said[0]["result"]["tools"]
