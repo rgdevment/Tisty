@@ -591,8 +591,10 @@ const NAMES_A_DOCUMENT: [&str; 10] = [
 const NAMES_A_FOLDER: [&str; 2] = ["folder", "inside"];
 const PROPOSES: [&str; 1] = ["doc_edit"];
 // A task, step, note, path, heading, cell or setting: never a document or a folder.
-const NAMES_NEITHER: [&str; 64] = [
+const NAMES_NEITHER: [&str; 66] = [
     "action",
+    "record",
+    "why",
     "add_reminders",
     "branch",
     "content",

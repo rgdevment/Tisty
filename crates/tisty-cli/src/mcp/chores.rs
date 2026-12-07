@@ -1260,7 +1260,14 @@ pub(super) fn steps_named<'a>(
     fits: impl Fn(&tisty_core::model::Step) -> bool,
 ) -> Result<Vec<&'a tisty_core::model::Step>, Refused> {
     let mut chosen: Vec<&tisty_core::model::Step> = Vec::new();
+    let refs = super::layer_refs::Refs::of(task);
     for one in wanted {
+        if let Some(step) = refs.step(task, one) {
+            if !chosen.iter().any(|had| had.id == step.id) {
+                chosen.push(step);
+            }
+            continue;
+        }
         let sought = tisty_core::text::folded(one.trim());
         let alike: Vec<&tisty_core::model::Step> = task
             .steps

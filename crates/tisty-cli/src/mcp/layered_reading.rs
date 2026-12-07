@@ -1,0 +1,798 @@
+use serde_json::{Map, Value, json};
+use tisty_core::model::{LogEntry, Record, RecordKind, RecordStage, Step, StepStage, Task};
+use tisty_core::{Paths, State, Store};
+
+use super::layer_refs::{Held, Refs};
+use super::looking::{UNPATHED, kept_here, named_task};
+use super::resuming::whose;
+use super::task_reading::{Window, clipped, widened, window};
+use super::task_state::Stated;
+use super::task_trail::Trail;
+use super::{Refused, hitch, when};
+
+const INDEX_AT_MOST: usize = 8_000;
+const OPEN_STEPS_SHOWN: usize = 25;
+const OPEN_STEPS_AT_LEAST: usize = 5;
+const DESCRIPTION_SHOWN_UP_TO: usize = 1_000;
+const STEP_PAGE_WHOLE_UP_TO: usize = 12_000;
+const FULL_AT_MOST: usize = 40_000;
+const LATEST_NOTE_AT_MOST: usize = 1_000;
+
+pub(super) struct Reading<'a> {
+    pub(super) paths: &'a Paths,
+    pub(super) state: &'a State,
+    pub(super) store: &'a Store,
+    pub(super) task: &'a Task,
+    pub(super) brief: Value,
+    pub(super) asked: &'a [String],
+}
+
+pub(super) fn step_stage(stage: StepStage) -> &'static str {
+    match stage {
+        StepStage::Todo => "todo",
+        StepStage::Doing => "doing",
+        StepStage::Done => "done",
+        StepStage::Said => "said",
+        StepStage::Discarded => "discarded",
+    }
+}
+
+pub(super) fn record_stage(stage: RecordStage) -> &'static str {
+    match stage {
+        RecordStage::Open => "open",
+        RecordStage::Failed => "failed",
+        RecordStage::Fixed => "fixed",
+        RecordStage::Merged => "merged",
+        RecordStage::Solved => "solved",
+        RecordStage::Discarded => "discarded",
+    }
+}
+
+fn kind_word(kind: RecordKind) -> &'static str {
+    match kind {
+        RecordKind::Pr => "pr",
+        RecordKind::Issue => "issue",
+        RecordKind::Pending => "pending",
+    }
+}
+
+// A failed PR is the first thing to look at; what is merged or set aside goes last.
+fn record_rank(stage: RecordStage) -> u8 {
+    match stage {
+        RecordStage::Failed => 0,
+        RecordStage::Open => 1,
+        RecordStage::Fixed => 2,
+        RecordStage::Solved => 3,
+        RecordStage::Merged => 4,
+        RecordStage::Discarded => 5,
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Shown {
+    done: bool,
+    discarded: bool,
+    closed_records: bool,
+    open_steps: usize,
+    why: bool,
+}
+
+const EVERYTHING: Shown = Shown {
+    done: true,
+    discarded: true,
+    closed_records: true,
+    open_steps: usize::MAX,
+    why: true,
+};
+
+// Cut in this order until the index fits: done steps, discarded ones, closed records, then open steps.
+fn narrower(shown: Shown) -> Option<Shown> {
+    match shown {
+        Shown { done: true, .. } => Some(Shown {
+            done: false,
+            ..shown
+        }),
+        Shown {
+            discarded: true, ..
+        } => Some(Shown {
+            discarded: false,
+            ..shown
+        }),
+        Shown {
+            closed_records: true,
+            ..
+        } => Some(Shown {
+            closed_records: false,
+            ..shown
+        }),
+        Shown { open_steps, .. } if open_steps > OPEN_STEPS_AT_LEAST => Some(Shown {
+            open_steps: open_steps.saturating_sub(5).max(OPEN_STEPS_AT_LEAST),
+            ..shown
+        }),
+        _ => None,
+    }
+}
+
+struct Told {
+    text: String,
+    whole: Map<String, Value>,
+}
+
+impl Told {
+    fn new() -> Self {
+        Self {
+            text: String::new(),
+            whole: Map::new(),
+        }
+    }
+
+    fn size(&self) -> usize {
+        self.text.chars().count().max(
+            Value::Object(self.whole.clone())
+                .to_string()
+                .chars()
+                .count(),
+        )
+    }
+}
+
+impl Reading<'_> {
+    fn wants(&self, key: &str) -> bool {
+        self.asked.is_empty() || self.asked.iter().any(|one| one == key)
+    }
+
+    fn named(&self, key: &str) -> bool {
+        self.asked.iter().any(|one| one == key)
+    }
+
+    fn who(&self, by: &tisty_core::DeviceId, via: Option<&str>) -> Option<String> {
+        whose(self.state, by, via, self.store.device())
+    }
+
+    fn page_body(&self) -> Option<(String, String)> {
+        let owner = tisty_core::task_docs::owner(self.state, self.task.id);
+        let kept = tisty_core::task_docs::of(self.state, owner)?;
+        let body = tisty_core::docs::read(&self.paths.docs(), &kept.file).ok()?;
+        Some((kept.file.clone(), body))
+    }
+
+    fn notes_on(&self, step: Option<tisty_core::model::StepId>) -> Vec<&LogEntry> {
+        self.task.journal().filter(|one| one.step == step).collect()
+    }
+
+    fn notes_window<'n>(
+        &self,
+        notes: &[&'n LogEntry],
+        widened: Option<u64>,
+        after: Option<jiff::Timestamp>,
+    ) -> Window<'n> {
+        window(notes, widened, after, kept_here, |one| {
+            one.by
+                .as_ref()
+                .and_then(|by| self.who(by, one.via.as_deref()))
+        })
+    }
+
+    fn open_records(&self, step: &Step, kind: RecordKind) -> usize {
+        self.task
+            .records
+            .iter()
+            .filter(|one| one.step == Some(step.id) && one.kind == kind && one.stage.open())
+            .count()
+    }
+
+    fn step_line(&self, refs: &Refs, step: &Step) -> (String, Value) {
+        let stage = self.task.stage_of(step);
+        let mut kept =
+            json!({ "ref": refs.of_id(step.id), "text": step.text, "stage": step_stage(stage) });
+        let mut told = format!(
+            "\n- {} [{}] {}",
+            refs.of_id(step.id),
+            step_stage(stage),
+            step.text
+        );
+        if let Some(dropped) = &step.dropped {
+            kept["why"] = json!(dropped.why);
+            told.push_str(&format!(" — discarded: {}", dropped.why));
+        }
+        if self.task.important(step.id).is_some() {
+            kept["important"] = json!(true);
+            told.push_str(" (important)");
+        }
+        let mut counts = Vec::new();
+        for (key, kind, word) in [
+            ("prs", RecordKind::Pr, "open PR(s)"),
+            ("issues", RecordKind::Issue, "open issue(s)"),
+            ("pending", RecordKind::Pending, "pending item(s)"),
+        ] {
+            let open = self.open_records(step, kind);
+            if open > 0 {
+                kept[key] = json!(open);
+                counts.push(format!("{open} {word}"));
+            }
+        }
+        let notes = self.notes_on(Some(step.id)).len();
+        if notes > 0 {
+            kept["notes"] = json!(notes);
+            counts.push(format!("{notes} note(s)"));
+        }
+        if step.paged {
+            kept["page"] = json!(true);
+        }
+        if !counts.is_empty() {
+            told.push_str(&format!("; {}", counts.join(", ")));
+        }
+        (told, kept)
+    }
+
+    fn record_line(&self, refs: &Refs, record: &Record, why: bool) -> (String, Value) {
+        let mut kept = json!({
+            "ref": refs.of_id(record.id),
+            "title": record.title,
+            "stage": record_stage(record.stage),
+        });
+        if record.kind == RecordKind::Pending {
+            kept["kind"] = json!("pending");
+        }
+        let step = record.step.map(|one| refs.of_id(one));
+        if let Some(step) = &step {
+            kept["step"] = json!(step);
+        }
+        for (key, one) in [
+            ("url", &record.url),
+            ("repo", &record.repo),
+            ("branch", &record.branch),
+        ] {
+            if let Some(one) = one {
+                kept[key] = json!(one);
+            }
+        }
+        let shown_why = record.why.as_ref().filter(|_| why);
+        if let Some(said) = shown_why {
+            kept["why"] = json!(said);
+        }
+        if self.task.important(record.id).is_some() {
+            kept["important"] = json!(true);
+        }
+        let mut told = format!(
+            "\n- {} [{}] {}",
+            refs.of_id(record.id),
+            record_stage(record.stage),
+            record.title
+        );
+        if let Some(url) = &record.url {
+            told.push_str(&format!(" — {url}"));
+        }
+        if let Some(step) = &step {
+            told.push_str(&format!(" (step {step})"));
+        }
+        if let Some(said) = shown_why {
+            told.push_str(&format!(": {said}"));
+        }
+        if self.task.important(record.id).is_some() {
+            told.push_str(" (important)");
+        }
+        (told, kept)
+    }
+
+    fn record_detail(&self, refs: &Refs, record: &Record) -> (String, Value) {
+        let (mut told, mut kept) = self.record_line(refs, record, true);
+        kept["kind"] = json!(kind_word(record.kind));
+        kept["at"] = json!(when(record.at));
+        if let Some(commit) = &record.commit {
+            kept["commit"] = json!(commit);
+            told.push_str(&format!("\n  commit {commit}"));
+        }
+        if let Some(repo) = &record.repo {
+            told.push_str(&format!("\n  repo {repo}"));
+        }
+        if let Some(branch) = &record.branch {
+            told.push_str(&format!("\n  branch {branch}"));
+        }
+        let by = self.who(&record.by, record.via.as_deref());
+        if let Some(by) = &by {
+            kept["by"] = json!(by);
+        }
+        told.push_str(&format!(
+            "\n  {} {}{}",
+            kind_word(record.kind),
+            when(record.at),
+            by.map(|by| format!(", by {by}")).unwrap_or_default()
+        ));
+        (told, kept)
+    }
+
+    fn records_of(&self, kind: impl Fn(RecordKind) -> bool) -> Vec<&Record> {
+        let mut all: Vec<&Record> = self
+            .task
+            .records
+            .iter()
+            .filter(|one| kind(one.kind))
+            .collect();
+        all.sort_by_key(|one| (record_rank(one.stage), one.at));
+        all
+    }
+
+    fn important(&self, refs: &Refs) -> Vec<(String, Value)> {
+        self.task
+            .marks
+            .iter()
+            .filter_map(|(target, marked)| {
+                let named = match refs.find(self.task, &refs.of_id(*target))? {
+                    Held::Step(one) => one.text.clone(),
+                    Held::Record(one) => one.title.clone(),
+                };
+                let by = self.who(&marked.by, marked.via.as_deref());
+                let mut kept =
+                    json!({ "ref": refs.of_id(*target), "text": named, "at": when(marked.at) });
+                if let Some(by) = &by {
+                    kept["by"] = json!(by);
+                }
+                let told = format!(
+                    "\n- {} {named} ({}{})",
+                    refs.of_id(*target),
+                    when(marked.at),
+                    by.map(|by| format!(", by {by}")).unwrap_or_default()
+                );
+                Some((told, kept))
+            })
+            .collect()
+    }
+
+    fn steps_part(&self, refs: &Refs, shown: Shown, told: &mut Told) {
+        let count = self.task.step_count();
+        let mut left = Map::new();
+        let mut lines = Vec::new();
+        let mut text = String::new();
+        let mut open_shown = 0;
+        let mut open_left = 0;
+        for step in &self.task.steps {
+            let stage = self.task.stage_of(step);
+            let listed = match stage {
+                StepStage::Done => shown.done,
+                StepStage::Discarded => shown.discarded,
+                _ if open_shown < shown.open_steps => {
+                    open_shown += 1;
+                    true
+                }
+                _ => {
+                    open_left += 1;
+                    false
+                }
+            };
+            if listed {
+                let (said, kept) = self.step_line(refs, step);
+                text.push_str(&said);
+                lines.push(kept);
+            }
+        }
+        let done_left = if shown.done { 0 } else { count.done };
+        let discarded_left = if shown.discarded { 0 } else { count.discarded };
+        for (key, n) in [
+            ("done", done_left),
+            ("discarded", discarded_left),
+            ("open", open_left),
+        ] {
+            if n > 0 {
+                left.insert(key.into(), json!(n));
+            }
+        }
+        let discarded = match count.discarded {
+            0 => String::new(),
+            n => format!(", {n} discarded"),
+        };
+        told.text.push_str(&format!(
+            "\n\nSteps, {} of {} done{discarded}; `ref` opens one:",
+            count.done, count.all
+        ));
+        told.text.push_str(&text);
+        if !left.is_empty() {
+            let named: Vec<String> = left.iter().map(|(key, n)| format!("{n} {key}")).collect();
+            told.text.push_str(&format!(
+                "\n({} not listed here; `full: true` lists every step.)",
+                named.join(", ")
+            ));
+            told.whole.insert("steps_left".into(), Value::Object(left));
+        }
+        told.whole.insert("steps".into(), json!(lines));
+    }
+
+    fn records_part(
+        &self,
+        refs: &Refs,
+        shown: Shown,
+        told: &mut Told,
+        key: &str,
+        heading: &str,
+        kind: impl Fn(RecordKind) -> bool,
+    ) {
+        let all = self.records_of(kind);
+        if all.is_empty() {
+            return;
+        }
+        let open = all.iter().filter(|one| one.stage.open()).count();
+        let mut lines = Vec::new();
+        let mut text = format!("\n\n{heading}, {open} open of {}:", all.len());
+        let mut closed_left = 0;
+        for record in &all {
+            if !record.stage.open() && !shown.closed_records {
+                closed_left += 1;
+                continue;
+            }
+            let (said, kept) = self.record_line(refs, record, shown.why);
+            text.push_str(&said);
+            lines.push(kept);
+        }
+        if closed_left > 0 {
+            text.push_str(&format!(
+                "\n({closed_left} merged, solved or discarded not listed; `full: true` lists them.)"
+            ));
+            told.whole
+                .insert(format!("{key}_closed"), json!(closed_left));
+        }
+        told.text.push_str(&text);
+        told.whole.insert(key.into(), json!(lines));
+    }
+
+    fn records_parts(&self, refs: &Refs, shown: Shown, told: &mut Told) {
+        if self.wants("prs") {
+            self.records_part(refs, shown, told, "prs", "Pull requests", |kind| {
+                kind == RecordKind::Pr
+            });
+        }
+        if self.wants("issues") {
+            self.records_part(
+                refs,
+                shown,
+                told,
+                "issues",
+                "Issues and pending items",
+                |kind| kind != RecordKind::Pr,
+            );
+        }
+    }
+
+    fn head(&self, refs: &Refs, widened: Option<u64>) -> (Told, Told) {
+        let mut top = Told::new();
+        let mut bottom = Told::new();
+        if let Value::Object(brief) = &self.brief {
+            top.whole.extend(brief.clone());
+        }
+        let mut named = named_task(self.state, self.task);
+        if !self.task.is_open() {
+            let notice = format!(
+                "{} — {}: it reads as it ended, and nothing on it changes",
+                super::looking::standing(self.task),
+                super::looking::how_it_ended(self.task)
+            );
+            named.push_str(&format!(" ({notice})"));
+            top.whole.insert("notice".into(), json!(notice));
+        }
+        top.text.push_str(&named);
+
+        let page = self.page_body();
+        let stated = (self.wants("state") || self.wants("journal"))
+            .then(|| Stated::of(self.paths, self.state, self.task, None));
+        let task_notes = self.notes_on(None);
+        let after = stated.as_ref().and_then(Stated::after);
+        let notes = self.notes_window(&task_notes, widened, after);
+        if let Some(stated) = stated.as_ref().filter(|_| self.wants("state")) {
+            let mut held = Value::Object(Map::new());
+            stated.structured(&mut held, &notes);
+            if let Some(state) = held.get("state") {
+                top.whole.insert("state".into(), state.clone());
+            }
+            top.text.push_str(&stated.told(&notes));
+        }
+        if self.wants("description") {
+            if let Some(body) = self.task.description.as_deref() {
+                let (shown, cut) = match self.named("description") {
+                    true => (body.to_string(), false),
+                    false => clipped(body, DESCRIPTION_SHOWN_UP_TO),
+                };
+                top.whole.insert("description".into(), json!(shown));
+                top.text.push_str(&format!("\n\n{shown}"));
+                if cut {
+                    top.whole.insert("description_cut".into(), json!(true));
+                    top.text.push_str(
+                        "\n(cut; `fields: [\"description\"]` brings the description whole)",
+                    );
+                }
+            }
+            if let Some(ready) = page
+                .as_ref()
+                .and_then(|(_, body)| tisty_core::task_docs::ready_when(body))
+            {
+                top.text.push_str(&format!("\n\nReady when:\n{ready}"));
+                top.whole.insert("done_when".into(), json!(ready));
+            }
+        }
+        if self.wants("important") {
+            let important = self.important(refs);
+            if !important.is_empty() {
+                bottom.text.push_str("\n\nMarked important:");
+                for (said, _) in &important {
+                    bottom.text.push_str(said);
+                }
+                bottom.whole.insert(
+                    "important".into(),
+                    json!(
+                        important
+                            .into_iter()
+                            .map(|(_, kept)| kept)
+                            .collect::<Vec<_>>()
+                    ),
+                );
+            }
+        }
+        if self.wants("parts") {
+            self.parts(&mut bottom);
+        }
+        if self.wants("journal") {
+            let mut held = Value::Object(Map::new());
+            notes.structured(&mut held);
+            notes.counted(&mut held, UNPATHED);
+            if let Value::Object(held) = held {
+                bottom.whole.extend(held);
+            }
+            bottom.text.push_str(&notes.told(UNPATHED));
+        }
+        if self.wants("document")
+            && let Some((file, body)) = &page
+        {
+            let mut document = json!({
+                "file": file,
+                "print": tisty_core::attach::printed(body.as_bytes()),
+            });
+            bottom.text.push_str(&format!(
+                "\n\nIts page is {file:?}: `workspace_read` with that `doc` brings it whole."
+            ));
+            let latest = tisty_core::assistant_notes::section(body)
+                .and_then(tisty_core::assistant_notes::latest)
+                .map(|one| clipped(one.trim(), LATEST_NOTE_AT_MOST));
+            if let Some((said, cut)) = latest {
+                bottom.text.push_str(&format!(
+                    "\nThe latest of the assistant's notes on it:\n{said}{}",
+                    if cut { " (cut)" } else { "" }
+                ));
+                document["latest_note"] = json!(said);
+            }
+            bottom.whole.insert("document".into(), document);
+        }
+        if self.wants("kept") && !self.task.references().is_empty() {
+            bottom.whole.insert(
+                "kept".into(),
+                json!(
+                    self.task
+                        .references()
+                        .iter()
+                        .map(|one| json!({ "target": one.target, "label": one.label }))
+                        .collect::<Vec<_>>()
+                ),
+            );
+        }
+        (top, bottom)
+    }
+
+    fn parts(&self, told: &mut Told) {
+        let parts: Vec<&Task> = self
+            .state
+            .parts_of(self.task.id)
+            .filter(|one| !one.folded())
+            .collect();
+        if parts.is_empty() {
+            return;
+        }
+        let mut kept = Vec::new();
+        for one in &parts {
+            let mark = if one.is_open() { ' ' } else { 'x' };
+            told.text
+                .push_str(&format!("\npart [{mark}] {} — {}", one.id, one.title));
+            kept.push(
+                json!({ "id": one.id.to_string(), "title": one.title, "status": one.status }),
+            );
+        }
+        told.whole.insert("parts".into(), json!(kept));
+    }
+
+    fn index(&self, refs: &Refs, widened: Option<u64>, first: Shown) -> Told {
+        let (top, bottom) = self.head(refs, widened);
+        let mut shown = first;
+        loop {
+            let mut told = Told {
+                text: top.text.clone(),
+                whole: top.whole.clone(),
+            };
+            if self.wants("steps") && !self.task.steps.is_empty() {
+                self.steps_part(refs, shown, &mut told);
+            }
+            self.records_parts(refs, shown, &mut told);
+            told.text.push_str(&bottom.text);
+            told.whole.extend(bottom.whole.clone());
+            match narrower(shown) {
+                Some(next) if told.size() > INDEX_AT_MOST && first.open_steps != usize::MAX => {
+                    shown = next;
+                }
+                _ => return told,
+            }
+        }
+    }
+
+    fn step_detail(&self, refs: &Refs, step: &Step, widened: Option<u64>) -> Told {
+        let mut told = Told::new();
+        let (line, mut kept) = self.step_line(refs, step);
+        told.text
+            .push_str(line.trim_start_matches('\n').trim_start_matches("- "));
+        if let Some(dropped) = &step.dropped {
+            let by = self.who(&dropped.by, dropped.via.as_deref());
+            kept["discarded"] = json!(when(dropped.at));
+            if let Some(by) = by {
+                kept["discarded_by"] = json!(by);
+            }
+        }
+        if let Some(page) = self.state.step_page(self.task.id, step.id)
+            && let Ok(body) = tisty_core::docs::read(&self.paths.docs(), &page.file)
+        {
+            let print = tisty_core::attach::printed(body.as_bytes());
+            match body.chars().count() > STEP_PAGE_WHOLE_UP_TO {
+                false => {
+                    kept["page"] = json!({ "file": page.file, "body": body, "print": print });
+                    told.text
+                        .push_str(&format!("\n\nIts page:\n{}", body.trim_end()));
+                }
+                true => {
+                    let outline = tisty_core::docs::outlined(&body);
+                    told.text.push_str(&format!(
+                        "\n\nIts page holds {} characters, so here are its sections rather than \
+                         the whole of it: `workspace_read` with `doc` {:?} and a `section` brings one.\n{}",
+                        body.chars().count(),
+                        page.file,
+                        outline
+                            .iter()
+                            .map(|one| serde_json::to_string(one).unwrap_or_default())
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    ));
+                    kept["page"] = json!({ "file": page.file, "whole": false, "outline": outline, "print": print });
+                }
+            }
+        }
+        let records: Vec<&Record> = self
+            .records_of(|_| true)
+            .into_iter()
+            .filter(|one| one.step == Some(step.id))
+            .collect();
+        if !records.is_empty() {
+            told.text.push_str("\n\nIts records:");
+            let mut lines = Vec::new();
+            for record in records {
+                let (said, one) = self.record_detail(refs, record);
+                told.text.push_str(&said);
+                lines.push(one);
+            }
+            kept["records"] = json!(lines);
+        }
+        let notes = self.notes_on(Some(step.id));
+        let window = self.notes_window(&notes, widened, None);
+        let mut held = Value::Object(Map::new());
+        window.structured(&mut held);
+        window.counted(&mut held, UNPATHED);
+        if let Value::Object(held) = held {
+            for (key, one) in held {
+                kept[key] = one;
+            }
+        }
+        told.text.push_str(&window.told(UNPATHED));
+        if let Value::Object(kept) = kept {
+            told.whole = kept;
+        }
+        told
+    }
+
+    fn record_read(&self, refs: &Refs, record: &Record) -> Told {
+        let (said, kept) = self.record_detail(refs, record);
+        let mut told = Told::new();
+        told.text
+            .push_str(said.trim_start_matches('\n').trim_start_matches("- "));
+        if let Value::Object(kept) = kept {
+            told.whole = kept;
+        }
+        told
+    }
+}
+
+pub(super) enum Wanted<'s> {
+    Index,
+    Full,
+    Ref(&'s str),
+}
+
+pub(super) fn read(
+    reading: &Reading,
+    args: &Value,
+    asked: Wanted,
+) -> Result<(String, Value), Refused> {
+    let refs = Refs::of(reading.task);
+    let widened = widened(args)?;
+    let told = match asked {
+        Wanted::Index => {
+            let mut told = reading.index(
+                &refs,
+                widened,
+                Shown {
+                    open_steps: OPEN_STEPS_SHOWN,
+                    why: false,
+                    ..EVERYTHING
+                },
+            );
+            told.text.push_str(
+                "\n\nRead one step or record with its `ref`; `full: true` brings every page and the trail.",
+            );
+            told
+        }
+        Wanted::Full => full(reading, &refs, widened)?,
+        Wanted::Ref(said) => {
+            let mut told = match refs.find(reading.task, said) {
+                Some(Held::Step(step)) => reading.step_detail(&refs, step, widened),
+                Some(Held::Record(record)) => reading.record_read(&refs, record),
+                None => {
+                    return Err(Refused::Tool(format!(
+                        "no step or record of {} goes by the ref {said:?}; its index lists each \
+                         with its `ref`.",
+                        named_task(reading.state, reading.task)
+                    )));
+                }
+            };
+            told.text = format!(
+                "On {}: {}",
+                named_task(reading.state, reading.task),
+                told.text
+            );
+            told.whole
+                .insert("id".into(), json!(reading.task.id.to_string()));
+            told
+        }
+    };
+    Ok((told.text, Value::Object(told.whole)))
+}
+
+fn full(reading: &Reading, refs: &Refs, widened: Option<u64>) -> Result<Told, Refused> {
+    let mut told = reading.index(refs, widened, EVERYTHING);
+    let mut pages = Vec::new();
+    let mut left = Vec::new();
+    for step in &reading.task.steps {
+        if !reading.task.step_kept(step.id) {
+            continue;
+        }
+        if !left.is_empty() || told.size() > FULL_AT_MOST {
+            left.push(json!(refs.of_id(step.id)));
+            continue;
+        }
+        let page = reading.step_detail(refs, step, widened);
+        told.text.push_str(&format!("\n\n— Step {}", page.text));
+        pages.push(Value::Object(page.whole));
+    }
+    if !pages.is_empty() {
+        told.whole.insert("pages".into(), json!(pages));
+    }
+    if !left.is_empty() {
+        told.text.push_str(&format!(
+            "\n\n{} more step page(s) past the {FULL_AT_MOST} characters a full read holds: `ref` brings each.",
+            left.len()
+        ));
+        told.whole.insert("pages_left".into(), json!(left));
+    }
+    let log = reading.store.read_all().map_err(hitch)?;
+    let trail = Trail::of(reading.state, &log, reading.task, reading.store.device());
+    let mut held = Value::Object(Map::new());
+    trail.put(&mut held);
+    if let Value::Object(held) = held {
+        told.whole.extend(held);
+    }
+    told.text.push_str(&trail.told());
+    Ok(told)
+}
+
+#[cfg(test)]
+#[path = "layered_reading_test.rs"]
+mod tests;

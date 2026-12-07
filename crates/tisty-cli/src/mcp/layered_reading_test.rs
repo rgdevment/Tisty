@@ -1,0 +1,823 @@
+use super::*;
+use tisty_core::event::{
+    Body, DeviceId, DocAdd, Event, LAYERED_FROM, LogAdd, Mark, Op, PageChange, Paged, RecordAdd,
+    StepAdd, StepDrop, StepRef, TaskAdd,
+};
+use tisty_core::model::TaskId;
+use ulid::Ulid;
+
+// After the date a task may be written on by anyone, as the core's own tests stamp theirs.
+const AFTER_ANY_TASK: i64 = 1_794_441_600;
+
+struct Tale {
+    log: Vec<Event>,
+    id: TaskId,
+    files: Vec<(String, String)>,
+    words: Option<(Ulid, u32)>,
+}
+
+impl Tale {
+    fn new() -> Self {
+        let mut tale = Self {
+            log: Vec::new(),
+            id: TaskId::from_parts(5, 5),
+            files: Vec::new(),
+            words: None,
+        };
+        let id = tale.id;
+        tale.push(Op::TaskAdd {
+            id,
+            d: TaskAdd::new("Ship it", "a0"),
+        });
+        tale
+    }
+
+    fn push(&mut self, op: Op) {
+        let at = AFTER_ANY_TASK + self.log.len() as i64;
+        self.log.push(Event::new(
+            DeviceId("dev_me".into()),
+            jiff::Timestamp::from_second(at).unwrap(),
+            op,
+        ));
+    }
+
+    fn step(&mut self, text: &str) -> Ulid {
+        let step = Ulid::generate();
+        let order = format!("a{:05}", self.log.len());
+        self.push(Op::StepAdd {
+            id: self.id,
+            d: StepAdd {
+                step,
+                text: text.into(),
+                order,
+            },
+        });
+        step
+    }
+
+    fn done(&mut self, step: Ulid) {
+        self.push(Op::StepDone {
+            id: self.id,
+            d: StepRef { step },
+        });
+    }
+
+    fn said(&mut self, step: Ulid) {
+        self.push(Op::StepSaid {
+            id: self.id,
+            d: StepRef { step },
+        });
+    }
+
+    fn set_aside(&mut self, step: Ulid, why: &str) {
+        self.push(Op::StepDrop {
+            id: self.id,
+            d: StepDrop::new(step, why),
+        });
+    }
+
+    fn mark(&mut self, target: Ulid) {
+        self.push(Op::TaskMark {
+            id: self.id,
+            d: Mark::new(target, true),
+        });
+    }
+
+    fn note(&mut self, body: &str, step: Option<Ulid>) {
+        self.push(Op::TaskLog {
+            id: self.id,
+            d: LogAdd::new(Ulid::generate(), body).on_step(step),
+        });
+    }
+
+    fn describe(&mut self, body: &str) {
+        self.push(Op::TaskDescribe {
+            id: self.id,
+            d: Body {
+                body: Some(body.into()),
+            },
+        });
+    }
+
+    fn record(&mut self, kind: RecordKind, title: &str, stage: RecordStage) -> Ulid {
+        let record = Ulid::generate();
+        self.record_as(RecordAdd::new(record, kind, title, stage));
+        record
+    }
+
+    fn record_as(&mut self, d: RecordAdd) {
+        self.push(Op::TaskRecord { id: self.id, d });
+    }
+
+    fn pr(&mut self, title: &str, stage: RecordStage) -> Ulid {
+        self.record(RecordKind::Pr, title, stage)
+    }
+
+    fn words(&mut self, body: &str) {
+        let (id, file) = (
+            tisty_core::task_docs::id_at(self.id, 1),
+            tisty_core::task_docs::file_at(self.id, 1),
+        );
+        self.files.push((file.clone(), body.into()));
+        self.words = Some((id, 1));
+        self.push(Op::DocAdd {
+            id,
+            d: DocAdd {
+                file,
+                order: "a0".into(),
+                task_of: Some(self.id),
+                ..DocAdd::default()
+            },
+        });
+    }
+
+    fn page(&mut self, step: Ulid, body: &str) {
+        let (under, turn) = self.words.expect("the task's words come before its pages");
+        let file = tisty_core::step_pages::step_file_at(self.id, 1, step, turn);
+        self.files.push((file.clone(), body.into()));
+        self.push(Op::DocAdd {
+            id: tisty_core::step_pages::step_id_at(under, step, turn),
+            d: DocAdd {
+                file,
+                order: "a0".into(),
+                page_of: Some(under),
+                step_of: Some(step),
+                ..DocAdd::default()
+            },
+        });
+        self.push(Op::TaskPaged {
+            id: self.id,
+            d: Paged {
+                section: tisty_core::paged::step_section(step),
+                change: PageChange::Added,
+            },
+        });
+    }
+
+    fn room(mut self) -> Room {
+        self.log[0].version = LAYERED_FROM;
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::new(dir.path().join("data"), dir.path().join("config"));
+        for (file, body) in &self.files {
+            tisty_core::docs::create_named(&paths.docs(), file, body).unwrap();
+        }
+        let store = Store::open(paths.store(), DeviceId("dev_me".into())).unwrap();
+        let state = State::replay(&self.log);
+        assert!(state.tasks[&self.id].layered, "the task is not layered");
+        Room {
+            _dir: dir,
+            paths,
+            store,
+            state,
+            id: self.id,
+        }
+    }
+}
+
+struct Room {
+    _dir: tempfile::TempDir,
+    paths: Paths,
+    store: Store,
+    state: State,
+    id: TaskId,
+}
+
+impl Room {
+    fn task(&self) -> &Task {
+        &self.state.tasks[&self.id]
+    }
+
+    fn try_read(
+        &self,
+        args: Value,
+        asked: &[String],
+        wanted: Wanted,
+    ) -> Result<(String, Value), Refused> {
+        let reading = Reading {
+            paths: &self.paths,
+            state: &self.state,
+            store: &self.store,
+            task: self.task(),
+            brief: super::super::looking::brief(
+                self.task(),
+                &self.state,
+                jiff::civil::date(2026, 12, 7),
+            ),
+            asked,
+        };
+        read(&reading, &args, wanted)
+    }
+
+    fn read(&self, wanted: Wanted) -> (String, Value) {
+        self.try_read(json!({}), &[], wanted).ok().unwrap()
+    }
+
+    fn index(&self) -> (String, Value) {
+        self.read(Wanted::Index)
+    }
+
+    fn reference(&self, step: Ulid) -> (String, Value) {
+        let said = Refs::of(self.task()).of_id(step);
+        self.read(Wanted::Ref(&said))
+    }
+
+    fn refused(&self, wanted: Wanted) -> String {
+        match self.try_read(json!({}), &[], wanted) {
+            Err(Refused::Tool(said)) => said,
+            Err(_) => panic!("refused another way"),
+            Ok(_) => panic!("it was not refused"),
+        }
+    }
+}
+
+fn line<'a>(whole: &'a Value, text: &str) -> &'a Value {
+    whole["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["text"] == text)
+        .unwrap_or_else(|| panic!("no step {text:?} in {whole}"))
+}
+
+fn titles(whole: &Value, key: &str) -> Vec<String> {
+    whole[key]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["title"].as_str().unwrap().to_string())
+        .collect()
+}
+
+fn size(told: &(String, Value)) -> (usize, usize) {
+    (told.0.chars().count(), told.1.to_string().chars().count())
+}
+
+fn page_of(tale_id: TaskId, extra: &str) -> String {
+    format!(
+        "---\ntask: {tale_id}\n---\n\n## Description\n\n## Done when\n\n<!-- How you will know. -->\n\n{extra}\n\n## Steps\n\n## Notes\n"
+    )
+}
+
+#[test]
+fn each_step_reads_in_its_stage_and_a_discarded_one_carries_its_why() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    let doing = tale.step("Build it");
+    tale.note("Started", Some(doing));
+    let ticked = tale.step("Test it");
+    tale.done(ticked);
+    let said = tale.step("Ask them");
+    tale.said(said);
+    let skipped = tale.step("Skip it");
+    tale.set_aside(skipped, "Out of scope");
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    for (text, stage) in [
+        ("Plan it", "todo"),
+        ("Build it", "doing"),
+        ("Test it", "done"),
+        ("Ask them", "said"),
+        ("Skip it", "discarded"),
+    ] {
+        assert_eq!(line(&whole, text)["stage"], stage, "{text}");
+    }
+    assert_eq!(line(&whole, "Skip it")["why"], "Out of scope");
+    assert!(line(&whole, "Plan it").get("why").is_none());
+    assert!(whole.get("steps_left").is_none(), "{whole}");
+    assert!(
+        told.contains("[discarded] Skip it — discarded: Out of scope"),
+        "{told}"
+    );
+    assert_eq!(whole["title"], "Ship it");
+}
+
+#[test]
+fn a_step_tells_its_notes_pages_and_open_records_apart() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, ""));
+    let step = tale.step("Build it");
+    tale.note("One", Some(step));
+    tale.note("Two", Some(step));
+    tale.page(step, "# Build it\n");
+    let open = RecordAdd {
+        step: Some(step),
+        ..RecordAdd::new(Ulid::generate(), RecordKind::Pr, "Build", RecordStage::Open)
+    };
+    tale.record_as(open);
+    let merged = RecordAdd {
+        step: Some(step),
+        ..RecordAdd::new(Ulid::generate(), RecordKind::Pr, "Old", RecordStage::Merged)
+    };
+    tale.record_as(merged);
+    let room = tale.room();
+
+    let (_, whole) = room.index();
+
+    let one = line(&whole, "Build it");
+    assert_eq!(one["notes"], 2);
+    assert_eq!(one["page"], true);
+    assert_eq!(one["prs"], 1);
+}
+
+#[test]
+fn pull_requests_read_failed_first_then_open_fixed_and_the_closed_last() {
+    let mut tale = Tale::new();
+    tale.pr("Merged one", RecordStage::Merged);
+    tale.pr("Open one", RecordStage::Open);
+    tale.pr("Dropped one", RecordStage::Discarded);
+    tale.pr("Failed one", RecordStage::Failed);
+    tale.pr("Fixed one", RecordStage::Fixed);
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert_eq!(
+        titles(&whole, "prs"),
+        [
+            "Failed one",
+            "Open one",
+            "Fixed one",
+            "Merged one",
+            "Dropped one"
+        ]
+    );
+    assert_eq!(whole["prs"][0]["stage"], "failed");
+    assert_eq!(whole["prs"][4]["stage"], "discarded");
+    assert!(told.contains("Pull requests, 3 open of 5"), "{told}");
+    assert!(whole.get("prs_closed").is_none());
+}
+
+#[test]
+fn a_pending_item_reads_among_the_issues_and_says_what_it_is() {
+    let mut tale = Tale::new();
+    tale.record(RecordKind::Issue, "A bug", RecordStage::Open);
+    tale.record(RecordKind::Pending, "Call Ana", RecordStage::Open);
+    tale.pr("A PR", RecordStage::Open);
+    let room = tale.room();
+
+    let (_, whole) = room.index();
+
+    let issues = whole["issues"].as_array().unwrap();
+    assert_eq!(issues.len(), 2, "{whole}");
+    let find = |title: &str| issues.iter().find(|one| one["title"] == title).unwrap();
+    assert_eq!(find("Call Ana")["kind"], "pending");
+    assert!(find("A bug").get("kind").is_none());
+    assert_eq!(titles(&whole, "prs"), ["A PR"]);
+}
+
+#[test]
+fn what_is_marked_important_is_listed_and_flagged_on_its_line() {
+    let mut tale = Tale::new();
+    let step = tale.step("Careful one");
+    tale.step("Plain one");
+    let pr = tale.pr("Key PR", RecordStage::Open);
+    tale.mark(step);
+    tale.mark(pr);
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    let marked = whole["important"].as_array().unwrap();
+    assert_eq!(marked.len(), 2, "{whole}");
+    let texts: Vec<&str> = marked
+        .iter()
+        .map(|one| one["text"].as_str().unwrap())
+        .collect();
+    assert!(
+        texts.contains(&"Careful one") && texts.contains(&"Key PR"),
+        "{texts:?}"
+    );
+    assert_eq!(line(&whole, "Careful one")["important"], true);
+    assert!(line(&whole, "Plain one").get("important").is_none());
+    assert_eq!(whole["prs"][0]["important"], true);
+    assert!(told.contains("Marked important:"), "{told}");
+}
+
+#[test]
+fn the_journal_holds_the_notes_of_the_task_and_never_those_on_a_step() {
+    let mut tale = Tale::new();
+    let step = tale.step("Build it");
+    tale.note("On the step", Some(step));
+    tale.note("On the task", None);
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    let journal = whole["journal"].as_array().unwrap();
+    assert_eq!(journal.len(), 1, "{whole}");
+    assert_eq!(journal[0]["body"], "On the task");
+    assert!(!told.contains("On the step"), "{told}");
+}
+
+#[test]
+fn a_long_description_is_cut_and_the_field_brings_it_whole() {
+    let mut tale = Tale::new();
+    tale.describe(&"d".repeat(1_500));
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert_eq!(whole["description_cut"], true);
+    assert!(whole["description"].as_str().unwrap().chars().count() <= 1_001);
+    assert!(told.contains("fields: [\"description\"]"), "{told}");
+
+    let asked = ["description".to_string()];
+    let (_, whole) = room
+        .try_read(json!({}), &asked, Wanted::Index)
+        .ok()
+        .unwrap();
+
+    assert_eq!(
+        whole["description"].as_str().unwrap().chars().count(),
+        1_500
+    );
+    assert!(whole.get("description_cut").is_none());
+}
+
+#[test]
+fn a_short_description_is_told_as_it_is() {
+    let mut tale = Tale::new();
+    tale.describe("Ship the export.");
+    let room = tale.room();
+
+    let (_, whole) = room.index();
+
+    assert_eq!(whole["description"], "Ship the export.");
+    assert!(whole.get("description_cut").is_none());
+}
+
+#[test]
+fn what_the_page_says_it_is_ready_when_is_told_and_its_hint_is_not() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, "All the tests pass."));
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert_eq!(whole["done_when"], "All the tests pass.");
+    assert!(told.contains("Ready when:\nAll the tests pass."), "{told}");
+    assert_eq!(
+        whole["document"]["file"],
+        tisty_core::task_docs::file_at(room.id, 1)
+    );
+    assert!(whole["document"]["print"].is_string(), "{whole}");
+}
+
+#[test]
+fn a_page_with_nothing_under_ready_when_tells_none() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, ""));
+    let room = tale.room();
+
+    let (_, whole) = room.index();
+
+    assert!(whole.get("done_when").is_none(), "{whole}");
+}
+
+#[test]
+fn a_task_without_a_page_tells_no_document() {
+    let room = Tale::new().room();
+
+    let (_, whole) = room.index();
+
+    assert!(whole.get("document").is_none());
+    assert!(whole.get("steps").is_none());
+}
+
+#[test]
+fn the_worst_index_stays_within_eight_thousand_characters_and_never_cuts_the_state() {
+    let mut tale = Tale::new();
+    tale.describe(&"d".repeat(5_000));
+    let state = format!("{}END-OF-STATE", "s".repeat(2_980));
+    let base = tisty_core::task_state::stated(&page_of(tale.id, "Everything ships."), &state, "en");
+    tale.words(&base);
+    for n in 0..200 {
+        let text = format!("{:w<100}", format!("Step {n:03} "));
+        let step = tale.step(&text);
+        match n % 10 {
+            0..=2 => tale.done(step),
+            3..=4 => tale.set_aside(step, "Not needed any more, the plan moved on"),
+            _ => {}
+        }
+    }
+    for n in 0..20 {
+        let stage = match n {
+            0..=7 => RecordStage::Merged,
+            8..=13 => RecordStage::Open,
+            14..=16 => RecordStage::Failed,
+            _ => RecordStage::Fixed,
+        };
+        tale.record_as(RecordAdd {
+            url: Some(format!("https://github.com/acme/widgets/pull/{n}")),
+            why: Some("Waits on a review of the schema".into()),
+            ..RecordAdd::new(
+                Ulid::generate(),
+                RecordKind::Pr,
+                format!("{:p<70}", format!("PR {n} ")),
+                stage,
+            )
+        });
+    }
+    let room = tale.room();
+
+    let told = room.index();
+
+    let (text, json) = size(&told);
+    assert!(text <= 8_000, "the text is {text} characters");
+    assert!(json <= 8_000, "the JSON is {json} characters");
+    let whole = &told.1;
+    let open = whole["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|one| matches!(one["stage"].as_str(), Some("todo" | "doing")))
+        .count();
+    assert!((1..=25).contains(&open), "{open} open steps listed");
+    assert!(whole["steps_left"].is_object(), "{whole}");
+    assert!(whole["steps_left"]["open"].as_u64().unwrap() > 0);
+    let body = whole["state"]["body"].as_str().unwrap();
+    assert!(body.contains("END-OF-STATE"), "the state was cut");
+    assert!(whole["state"].get("cut").is_none());
+}
+
+#[test]
+fn an_index_that_fits_lists_every_step_and_cuts_nothing() {
+    let mut tale = Tale::new();
+    for n in 0..30 {
+        let step = tale.step(&format!("Step {n}"));
+        if n % 3 == 0 {
+            tale.done(step);
+        }
+    }
+    let room = tale.room();
+
+    let (_, whole) = room.index();
+
+    assert_eq!(whole["steps"].as_array().unwrap().len(), 30);
+    assert!(whole.get("steps_left").is_none());
+}
+
+#[test]
+fn more_than_twenty_five_open_steps_list_the_first_twenty_five_and_count_the_rest() {
+    let mut tale = Tale::new();
+    for n in 0..40 {
+        tale.step(&format!("Step {n:02}"));
+    }
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert_eq!(whole["steps"].as_array().unwrap().len(), 25);
+    assert_eq!(whole["steps"][0]["text"], "Step 00");
+    assert_eq!(whole["steps_left"]["open"], 15);
+    assert!(told.contains("15 open not listed here"), "{told}");
+}
+
+#[test]
+fn a_step_with_a_page_under_twelve_thousand_characters_reads_whole() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, ""));
+    let step = tale.step("Build it");
+    let body = "x".repeat(11_900);
+    tale.page(step, &body);
+    let room = tale.room();
+
+    let held = room.state.step_page(room.id, step).expect("no kept page");
+    let read = tisty_core::docs::read(&room.paths.docs(), &held.file);
+    assert!(read.is_ok(), "{:?} {}", read.err(), held.file);
+    let (told, whole) = room.reference(step);
+
+    assert_eq!(whole["page"]["body"].as_str().unwrap().trim_end(), body);
+    assert!(whole["page"].get("whole").is_none());
+    assert_eq!(whole["text"], "Build it");
+    assert_eq!(whole["id"], room.id.to_string());
+    assert!(told.starts_with("On "), "{told}");
+}
+
+#[test]
+fn a_step_with_a_longer_page_reads_its_outline_and_not_its_body() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, ""));
+    let step = tale.step("Build it");
+    let body = format!(
+        "# Build it\n\n## First\n\n{}\n\n## Second\n\nend\n",
+        "x".repeat(12_100)
+    );
+    tale.page(step, &body);
+    let room = tale.room();
+
+    let (told, whole) = room.reference(step);
+
+    assert_eq!(whole["page"]["whole"], false);
+    assert!(whole["page"].get("body").is_none());
+    assert!(
+        whole["page"]["outline"]
+            .as_array()
+            .is_some_and(|all| !all.is_empty())
+    );
+    assert!(told.contains("sections rather than the whole"), "{told}");
+}
+
+#[test]
+fn a_todo_step_without_a_page_still_answers_with_its_line() {
+    let mut tale = Tale::new();
+    let step = tale.step("Plan it");
+    let room = tale.room();
+
+    let (told, whole) = room.reference(step);
+
+    assert_eq!(whole["text"], "Plan it");
+    assert_eq!(whole["stage"], "todo");
+    assert!(whole.get("page").is_none());
+    assert!(whole.get("records").is_none());
+    assert!(told.contains("Plan it"), "{told}");
+}
+
+#[test]
+fn a_step_answers_with_its_records_and_its_own_notes_only() {
+    let mut tale = Tale::new();
+    let step = tale.step("Build it");
+    tale.step("Other");
+    tale.note("On the step", Some(step));
+    tale.note("On the task", None);
+    tale.record_as(RecordAdd {
+        step: Some(step),
+        url: Some("https://github.com/acme/widgets/pull/9".into()),
+        ..RecordAdd::new(
+            Ulid::generate(),
+            RecordKind::Pr,
+            "Build it",
+            RecordStage::Open,
+        )
+    });
+    let room = tale.room();
+
+    let (told, whole) = room.reference(step);
+
+    assert_eq!(whole["stage"], "doing");
+    assert_eq!(whole["records"].as_array().unwrap().len(), 1);
+    assert_eq!(whole["records"][0]["kind"], "pr");
+    let journal = whole["journal"].as_array().unwrap();
+    assert_eq!(journal.len(), 1, "{whole}");
+    assert_eq!(journal[0]["body"], "On the step");
+    assert!(!told.contains("On the task"), "{told}");
+}
+
+#[test]
+fn a_discarded_step_read_alone_says_why_and_when() {
+    let mut tale = Tale::new();
+    let step = tale.step("Skip it");
+    tale.set_aside(step, "Out of scope");
+    let room = tale.room();
+
+    let (_, whole) = room.reference(step);
+
+    assert_eq!(whole["stage"], "discarded");
+    assert_eq!(whole["why"], "Out of scope");
+    assert!(whole["discarded"].is_string(), "{whole}");
+}
+
+#[test]
+fn a_record_read_alone_tells_all_it_holds() {
+    let mut tale = Tale::new();
+    let step = tale.step("Build it");
+    let record = Ulid::generate();
+    tale.record_as(RecordAdd {
+        step: Some(step),
+        url: Some("https://github.com/acme/widgets/pull/9".into()),
+        why: Some("Needs the schema".into()),
+        repo: Some("acme/widgets".into()),
+        branch: Some("feat/export".into()),
+        commit: Some("abc1234".into()),
+        ..RecordAdd::new(
+            record,
+            RecordKind::Pr,
+            "Build the export",
+            RecordStage::Failed,
+        )
+    });
+    let room = tale.room();
+    let refs = Refs::of(room.task());
+
+    let (told, whole) = room.read(Wanted::Ref(&refs.of_id(record)));
+
+    for (key, said) in [
+        ("kind", "pr"),
+        ("title", "Build the export"),
+        ("stage", "failed"),
+        ("why", "Needs the schema"),
+        ("url", "https://github.com/acme/widgets/pull/9"),
+        ("repo", "acme/widgets"),
+        ("branch", "feat/export"),
+        ("commit", "abc1234"),
+    ] {
+        assert_eq!(whole[key], said, "{key}: {whole}");
+    }
+    assert_eq!(whole["step"], refs.of_id(step));
+    assert!(whole["at"].is_string(), "{whole}");
+    assert!(told.contains("commit abc1234"), "{told}");
+}
+
+#[test]
+fn a_ref_nobody_goes_by_is_refused_and_the_index_is_pointed_to() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    let room = tale.room();
+
+    let said = room.refused(Wanted::Ref("s-zzzzzz"));
+
+    assert!(said.contains("\"s-zzzzzz\""), "{said}");
+    assert!(said.contains("its index lists each"), "{said}");
+}
+
+#[test]
+fn a_ref_is_read_in_any_case() {
+    let mut tale = Tale::new();
+    let step = tale.step("Plan it");
+    let room = tale.room();
+    let said = Refs::of(room.task()).of_id(step).to_ascii_uppercase();
+
+    let (_, whole) = room.read(Wanted::Ref(&said));
+
+    assert_eq!(whole["text"], "Plan it");
+}
+
+#[test]
+fn a_full_read_lists_every_step_and_brings_the_page_of_each_kept_one() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, ""));
+    let mut first = None;
+    for n in 0..40 {
+        let step = tale.step(&format!("Step {n:02}"));
+        first.get_or_insert(step);
+        if n % 4 == 0 {
+            tale.done(step);
+        }
+    }
+    let kept = first.unwrap();
+    tale.page(kept, "# Step 00\n\nThe whole story.\n");
+    let room = tale.room();
+
+    let (told, whole) = room.read(Wanted::Full);
+
+    assert_eq!(whole["steps"].as_array().unwrap().len(), 40);
+    assert!(whole.get("steps_left").is_none());
+    let pages = whole["pages"].as_array().unwrap();
+    assert_eq!(pages.len(), 1);
+    assert_eq!(pages[0]["text"], "Step 00");
+    assert!(
+        pages[0]["page"]["body"]
+            .as_str()
+            .unwrap()
+            .contains("The whole story.")
+    );
+    assert!(whole.get("pages_left").is_none());
+    assert!(told.contains("— Step "), "{told}");
+}
+
+#[test]
+fn a_full_read_holds_forty_thousand_characters_of_pages_and_names_the_rest() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, ""));
+    let mut kept = Vec::new();
+    for n in 0..6 {
+        let step = tale.step(&format!("Step {n}"));
+        tale.page(step, &"y".repeat(11_900));
+        kept.push(step);
+    }
+    let room = tale.room();
+    let refs = Refs::of(room.task());
+
+    let (told, whole) = room.read(Wanted::Full);
+
+    let pages = whole["pages"].as_array().unwrap().len();
+    let left = whole["pages_left"].as_array().unwrap();
+    assert!((3..6).contains(&pages), "{pages} pages");
+    assert_eq!(pages + left.len(), 6);
+    assert_eq!(left[0], refs.of_id(kept[pages]));
+    assert!(
+        told.contains("more step page(s) past the 40000 characters"),
+        "{told}"
+    );
+    assert!(size(&(told.clone(), whole.clone())).1 < 40_000 + 13_000);
+}
+
+#[test]
+fn a_full_read_keeps_the_steps_the_index_would_have_cut() {
+    let mut tale = Tale::new();
+    for n in 0..200 {
+        let step = tale.step(&format!("{:w<100}", format!("Step {n:03} ")));
+        if n % 2 == 0 {
+            tale.done(step);
+        }
+    }
+    let room = tale.room();
+
+    let (_, index) = room.index();
+    let (_, full) = room.read(Wanted::Full);
+
+    assert!(index["steps"].as_array().unwrap().len() < 200);
+    assert_eq!(full["steps"].as_array().unwrap().len(), 200);
+}
