@@ -2503,6 +2503,106 @@ fn a_machine_at_an_older_schema_is_carried_both_ways_and_stops_nothing() {
     );
 }
 
+fn written_before_the_layered_schema(who: &Machine, title: &str) {
+    let mut event = tisty_core::event::Event::new(
+        DeviceId(who.device.clone()),
+        jiff::Timestamp::now(),
+        Op::TaskAdd {
+            id: Ulid::generate(),
+            d: TaskAdd::new(title, "a0"),
+        },
+    );
+    event.version = tisty_core::event::LAYERED_FROM - 1;
+    // Unsigned: this build seals in its own schema, which an earlier build never wrote.
+    Store::open(&who.store, DeviceId(who.device.clone()))
+        .unwrap()
+        .append_event(&event)
+        .unwrap();
+}
+
+fn an_earlier_machine_and_a_joined_one(
+    joined_writes_layered: bool,
+) -> (Machine, Machine, tempfile::TempDir) {
+    let earlier = blank("dev_b");
+    written_before_the_layered_schema(&earlier, "from an earlier build");
+    let shared = tempfile::tempdir().unwrap();
+    carry(
+        &earlier.data,
+        &earlier.device,
+        shared.path(),
+        Way::Push,
+        &[],
+    )
+    .unwrap();
+    let joined = blank("dev_a");
+    carry(&joined.data, &joined.device, shared.path(), Way::Pull, &[]).unwrap();
+    match joined_writes_layered {
+        true => wrote(&joined, "in the layered schema".into()),
+        false => written_before_the_layered_schema(&joined, "still earlier"),
+    }
+    carry(&joined.data, &joined.device, shared.path(), Way::Push, &[]).unwrap();
+    (earlier, joined, shared)
+}
+
+#[test]
+fn a_place_in_the_layered_schema_keeps_this_machine_s_log_before_bringing_it_in() {
+    let (earlier, _joined, shared) = an_earlier_machine_and_a_joined_one(true);
+    assert!(tisty_core::crossing::kept(&earlier.data).is_none());
+
+    carry(
+        &earlier.data,
+        &earlier.device,
+        shared.path(),
+        Way::Both,
+        &[],
+    )
+    .unwrap();
+
+    assert!(tisty_core::crossing::kept(&earlier.data).is_some());
+    assert!(
+        tisty_core::store::read_all(&earlier.store)
+            .unwrap()
+            .iter()
+            .any(|e| e.device.0 == "dev_a" && tisty_core::event::layered_at(e.version))
+    );
+}
+
+#[test]
+fn a_place_whose_newest_segment_is_a_hole_keeps_this_machine_s_log_before_bringing_it_in() {
+    let (earlier, _joined, shared) = an_earlier_machine_and_a_joined_one(false);
+    let folder = shared.path().join("store").join("dev_a");
+    std::fs::write(folder.join(".active.tisty.icloud"), b"").unwrap();
+    assert!(tisty_core::holes::a_hole(&folder.join("active.tisty")));
+    assert!(tisty_core::crossing::kept(&earlier.data).is_none());
+
+    carry(
+        &earlier.data,
+        &earlier.device,
+        shared.path(),
+        Way::Both,
+        &[],
+    )
+    .unwrap();
+
+    assert!(tisty_core::crossing::kept(&earlier.data).is_some());
+}
+
+#[test]
+fn a_place_before_the_layered_schema_keeps_no_copy() {
+    let (earlier, _joined, shared) = an_earlier_machine_and_a_joined_one(false);
+
+    carry(
+        &earlier.data,
+        &earlier.device,
+        shared.path(),
+        Way::Both,
+        &[],
+    )
+    .unwrap();
+
+    assert!(tisty_core::crossing::kept(&earlier.data).is_none());
+}
+
 #[test]
 fn what_proves_a_store_is_its_own_never_reaches_the_meeting_place() {
     fn every_file(at: &Path, found: &mut Vec<PathBuf>) {

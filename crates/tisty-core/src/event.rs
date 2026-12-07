@@ -10,7 +10,7 @@ pub use op::{
 use serde::{Deserialize, Serialize};
 use ulid::Ulid;
 
-pub const SCHEMA_VERSION: u32 = 19;
+pub const SCHEMA_VERSION: u32 = 20;
 
 pub const SIGNED_FROM: u32 = 16;
 
@@ -18,14 +18,15 @@ pub const SEALED_FROM: u32 = 17;
 
 pub const DEEPER_FROM: u32 = 19;
 
-/// From this schema a task written on reads as an index over its steps' pages; it joins the chain below when the schema reaches it.
+/// From this schema a task written on reads as an index over its steps' pages.
 pub const LAYERED_FROM: u32 = 20;
 
 const _: () = assert!(
-    SCHEMA_VERSION >= DEEPER_FROM && DEEPER_FROM >= SEALED_FROM && SEALED_FROM >= SIGNED_FROM
+    SCHEMA_VERSION >= LAYERED_FROM
+        && LAYERED_FROM > DEEPER_FROM
+        && DEEPER_FROM >= SEALED_FROM
+        && SEALED_FROM >= SIGNED_FROM
 );
-
-const _: () = assert!(LAYERED_FROM > DEEPER_FROM);
 
 pub fn layered_at(version: u32) -> bool {
     version >= LAYERED_FROM

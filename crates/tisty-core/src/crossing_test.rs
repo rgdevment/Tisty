@@ -295,3 +295,82 @@ fn a_copy_held_by_another_process_longer_than_the_wait_refuses_and_writes_nothin
     store.append_event(&layered("after", "dev_a")).unwrap();
     assert_eq!(zips(&data).len(), 1);
 }
+
+#[test]
+fn a_fresh_store_of_the_same_device_after_the_crossing_makes_no_second_copy() {
+    let (_dir, data) = tmp();
+    let mut store = seated(&data, "dev_a");
+    store.append(add("crossing")).unwrap();
+    let made = zips(&data);
+    assert_eq!(made.len(), 1, "{made:?}");
+
+    let mut again = opened(&data, "dev_a");
+    again.append(add("after a restart")).unwrap();
+    opened(&data, "dev_a").append(add("and again")).unwrap();
+
+    assert_eq!(zips(&data), made);
+}
+
+#[test]
+fn a_new_empty_segment_after_the_crossing_makes_no_second_copy() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = crate::Paths::new(dir.path().join("data"), dir.path().join("config"));
+    let data = paths.data().to_path_buf();
+    let who = DeviceId("dev_a".into());
+    let key = crate::signing::mine(&paths, &who).expect("a key");
+    seated(&data, "dev_a");
+    let mut store = Store::open(paths.store(), who)
+        .unwrap()
+        .signing_with(Some(key));
+    store.append(add("crossing")).unwrap();
+    assert_eq!(zips(&data).len(), 1);
+
+    assert!(store.rotate().unwrap());
+    assert!(!active(&data, "dev_a").exists());
+
+    let mut fresh = opened(&data, "dev_a");
+    fresh.append(add("into the new segment")).unwrap();
+
+    assert_eq!(zips(&data).len(), 1);
+}
+
+#[test]
+fn the_kept_copy_restores_the_old_events_and_none_in_the_new_schema() {
+    let (_dir, data) = tmp();
+    let mut store = opened(&data, "dev_a");
+    store.append_event(&older("alpha", "dev_a")).unwrap();
+    store.append_event(&older("beta", "dev_a")).unwrap();
+    store.append(add("crossing")).unwrap();
+    let kept = zips(&data);
+    assert_eq!(kept.len(), 1, "{kept:?}");
+
+    let fresh = tempfile::tempdir().unwrap();
+    let paths = crate::Paths::new(fresh.path().join("data"), fresh.path().join("config"));
+    crate::backup::read(&paths, &kept[0]).unwrap();
+
+    let restored = store::read_all(paths.store()).unwrap();
+    let has = |title: &str| {
+        restored
+            .iter()
+            .any(|one| serde_json::to_string(one).unwrap().contains(title))
+    };
+    assert!(has("alpha") && has("beta"));
+    assert!(!has("crossing"));
+    assert!(restored.iter().all(|one| one.version < LAYERED_FROM));
+}
+
+#[test]
+fn a_store_ending_at_the_old_schema_in_one_folder_and_the_new_in_another_needs_no_copy() {
+    for (old, new) in [("dev_a", "dev_b"), ("dev_b", "dev_a")] {
+        let (_dir, data) = tmp();
+        opened(&data, new)
+            .append_event(&layered("theirs", new))
+            .unwrap();
+        seated(&data, old);
+        let mut ours = seated(&data, "dev_c");
+
+        ours.append(add("ours")).unwrap();
+
+        assert!(zips(&data).is_empty(), "{old} old, {new} new");
+    }
+}
