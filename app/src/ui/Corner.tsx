@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 interface Act {
   label: string;
@@ -16,18 +16,33 @@ interface Props {
   aside?: Act;
   no?: Act;
   later: Act;
+  /** Escape may reach the card while meant for something else, so a card can make it only put the card off. */
+  away?: () => void;
 }
 
-export default function Corner({ apart, label, mark, title, why, go, aside, no, later }: Props) {
+export default function Corner({
+  apart,
+  label,
+  mark,
+  title,
+  why,
+  go,
+  aside,
+  no,
+  later,
+  away,
+}: Props) {
+  const leaving = useRef(away ?? later.onClick);
+  leaving.current = away ?? later.onClick;
   useEffect(() => {
-    const away = (event: KeyboardEvent) => {
+    const escaped = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.stopPropagation();
-      later.onClick();
+      leaving.current();
     };
-    window.addEventListener("keydown", away, true);
-    return () => window.removeEventListener("keydown", away, true);
-  }, [later.onClick]);
+    window.addEventListener("keydown", escaped, true);
+    return () => window.removeEventListener("keydown", escaped, true);
+  }, []);
 
   return (
     <section

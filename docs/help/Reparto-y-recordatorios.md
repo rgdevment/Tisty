@@ -60,6 +60,7 @@ Para que te avise también en el teléfono, [guarda la tarea en tu calendario](#
 **Lo que llega con Tisty cerrado**
 Un recordatorio que pone tu agente, o uno de otro equipo, se agenda la próxima vez que Tisty se abre.
 - Por eso, la primera vez que tienes un recordatorio, si Tisty no arranca ya con el equipo, te ofrece abrirse al iniciar sesión.
+- Te lo pregunta una sola vez: con **Abrirlo al iniciar sesión**, **No, gracias** o la **✕** (**Ahora no**), no vuelve a preguntar. Solo se abre con el equipo si dices que sí.
 - Lo cambias cuando quieras en **Configuración › Aspecto y ventana › Iniciar con el equipo**.
 - Si Windows le quitó el inicio a Tisty, desde el Administrador de tareas o desde Configuración → Aplicaciones → Inicio, Tisty no te lo ofrece. Esa fila queda en gris con la nota **Lo tiene el sistema** y **Abrir Configuración de Windows**, para volver a activarlo ahí.
 

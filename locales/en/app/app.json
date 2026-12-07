@@ -1796,7 +1796,7 @@
   "wakeTheirs": "Windows holds this switch now. Turn Tisty back on under Settings → Apps → Startup.",
   "wakeOfferLabel": "Reminders with Tisty closed",
   "wakeOfferTitle": "Open Tisty when you sign in?",
-  "wakeOfferWhy": "Your reminders ring even with Tisty closed, while the computer is on. Opening at sign-in keeps them up to date, including the ones an agent or another computer adds.",
+  "wakeOfferWhy": "So Tisty reminds you on time, even when you don't open it, including reminders an agent or another computer adds.",
   "wakeOfferGo": "Open at sign-in",
   "wakeOfferNo": "No, thanks",
   "wakeOfferSeen": "Got it",
