@@ -1216,3 +1216,36 @@ fn a_command_that_leaves_a_second_file_in_the_same_folder_is_told() {
     );
     assert_eq!(ask_command(&session, &format!("cp b.md {there}"), 3), None);
 }
+
+#[test]
+fn a_powershell_command_that_writes_a_text_file_outside_asks_once() {
+    let cache = cache();
+    let session = cache.session("s1");
+    let target = folder("Documents").join("notes.md").display().to_string();
+    let call = running(
+        &format!("powershell -Command \"[IO.File]::WriteAllText('{target}','x')\""),
+        "",
+    );
+
+    assert_eq!(
+        asked(&session, &here(), &call, Some("Bash"), Writer::Known(""), 1),
+        stop(COMMAND_LEAVES_OUTSIDE)
+    );
+    assert_eq!(
+        asked(&session, &here(), &call, Some("Bash"), Writer::Known(""), 2),
+        None
+    );
+}
+
+#[test]
+fn a_python_with_a_version_and_bundled_flags_asks_when_it_writes_outside() {
+    let cache = cache();
+    let session = cache.session("s1");
+    let target = folder("Documents").join("notes.md").display().to_string();
+    let call = running(&format!("python3.12 -Ic \"open(r'{target}','w')\""), "");
+
+    assert_eq!(
+        asked(&session, &here(), &call, Some("Bash"), Writer::Known(""), 1),
+        stop(COMMAND_LEAVES_OUTSIDE)
+    );
+}

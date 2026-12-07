@@ -27,7 +27,10 @@ const COPYING: [&str; 8] = [
 const SENT_TO: [&str; 2] = ["-t", "--target-directory"];
 const TAKEN_FROM: [&str; 3] = ["-path", "-literalpath", "-lp"];
 const VALUED_IN_COPIES: [&str; 4] = ["-filter", "-include", "-exclude", "-credential"];
-const INTERPRETERS: [&str; 4] = ["python", "python3", "python2", "py"];
+// Matched in its own case: `cp -s` takes no value.
+const SUFFIXED: [&str; 2] = ["-S", "--suffix"];
+const POWERSHELL: [&str; 2] = ["powershell", "pwsh"];
+const NESTED_AT_MOST: u8 = 2;
 const OPENING: [&str; 3] = ["open(", "io.open(", "codecs.open("];
 const WRITING_MODES: [char; 4] = ['w', 'a', 'x', '+'];
 const DOTNET_WRITES: [&str; 6] = [
@@ -58,6 +61,10 @@ enum Piece {
 
 /// Where a terminal command writes what it says itself: never what a program it runs would write.
 pub fn written(command: &str) -> Vec<Written> {
+    written_at(command, 0)
+}
+
+fn written_at(command: &str, depth: u8) -> Vec<Written> {
     let pieces = pieces(&without_what_is_written(command));
     let mut all = Vec::new();
     let mut moved = false;
@@ -91,17 +98,27 @@ pub fn written(command: &str) -> Vec<Written> {
                 copied,
             }));
         }
-        if INTERPRETERS.contains(&head.as_str())
-            && let Some(code) = words
-                .iter()
-                .position(|it| *it == "-c")
-                .and_then(|at| words.get(at + 1))
+        if is_python(&head)
+            && let Some(code) = python_code(&words[1..])
         {
             all.extend(opened(code).into_iter().map(|path| Written {
                 path,
                 moved,
                 copied: None,
             }));
+        }
+        if depth < NESTED_AT_MOST
+            && POWERSHELL.contains(&head.as_str())
+            && let Some(script) = powershell_script(&words[1..])
+        {
+            all.extend(
+                written_at(&script, depth + 1)
+                    .into_iter()
+                    .map(|one| Written {
+                        moved: moved || one.moved,
+                        ..one
+                    }),
+            );
         }
         let mut named: Vec<&str> = Vec::new();
         if SAYING.contains(&head.as_str()) || head == HERE_STRING {
@@ -253,15 +270,25 @@ fn copies<'a>(words: &[&'a str], in_cmd: bool) -> Vec<(&'a str, Option<String>)>
             .starts_with("-dest")
             .then(|| word.split_once(':'))
             .flatten();
+        let taken = lower
+            .split_once(':')
+            .filter(|(flag, _)| TAKEN_FROM.contains(flag))
+            .map(|(flag, _)| &word[flag.len() + 1..])
+            .map(|value| match value.is_empty() {
+                true => left.next().unwrap_or_default(),
+                false => value,
+            });
         if let Some(folder) = word.strip_prefix("--target-directory=") {
             to = Some(folder);
         } else if let Some((_, value)) = joined {
             to = Some(value);
         } else if SENT_TO.contains(&word) || lower.starts_with("-dest") {
             to = left.next();
+        } else if let Some(value) = taken {
+            from.push(value);
         } else if TAKEN_FROM.contains(&lower.as_str()) {
             from.extend(left.next());
-        } else if VALUED_IN_COPIES.contains(&lower.as_str()) {
+        } else if SUFFIXED.contains(&word) || VALUED_IN_COPIES.contains(&lower.as_str()) {
             left.next();
         } else if !word.starts_with('-') && !(in_cmd && switch(word)) {
             plain.push(word);
@@ -303,29 +330,91 @@ fn opened(code: &str) -> Vec<String> {
             let Some(rest) = rest.trim_start().strip_prefix(',') else {
                 continue;
             };
-            let rest = rest.trim_start();
-            let rest = rest
-                .strip_prefix("mode")
-                .map_or(rest, |it| it.trim_start().trim_start_matches('='));
-            if literal(rest).is_some_and(|(mode, _)| mode.contains(WRITING_MODES)) {
+            if writing_mode(rest) {
                 all.push(path);
             }
         }
     }
     for (at, _) in code.match_indices("Path(") {
-        if let Some((path, rest)) = literal(&code[at + "Path(".len()..])
-            && rest.trim_start().starts_with(").write_text(")
-        {
+        let before = code[..at].trim_end_matches(|it: char| it.is_alphanumeric() || it == '_');
+        if code[before.len()..at].starts_with("Pure") {
+            continue;
+        }
+        let Some((path, rest)) = literal(&code[at + "Path(".len()..]) else {
+            continue;
+        };
+        let Some(rest) = rest.trim_start().strip_prefix(')') else {
+            continue;
+        };
+        let writes = rest.starts_with(".write_text(")
+            || rest.starts_with(".write_bytes(")
+            || rest.strip_prefix(".open(").is_some_and(writing_mode);
+        if writes {
             all.push(path);
         }
     }
     all
 }
 
+fn writing_mode(said: &str) -> bool {
+    let said = said.trim_start();
+    let said = said
+        .strip_prefix("mode")
+        .map_or(said, |it| it.trim_start().trim_start_matches('='));
+    literal(said).is_some_and(|(mode, _)| mode.contains(WRITING_MODES))
+}
+
+fn is_python(head: &str) -> bool {
+    head == "py"
+        || head
+            .strip_prefix("python")
+            .is_some_and(|version| version.chars().all(|it| it.is_ascii_digit() || it == '.'))
+}
+
+// Python reads its options until `-c`, `-m` or a script; `-c` may close a bundle such as `-Ic`.
+fn python_code<'a>(words: &[&'a str]) -> Option<&'a str> {
+    let mut left = words.iter().copied();
+    while let Some(word) = left.next() {
+        let flags = word
+            .strip_prefix('-')
+            .filter(|it| !it.is_empty() && !it.starts_with('-'))?;
+        for (at, flag) in flags.char_indices() {
+            let rest = &flags[at + 1..];
+            match flag {
+                'c' if rest.is_empty() => return left.next(),
+                'c' => return Some(rest),
+                'm' => return None,
+                'W' | 'X' => {
+                    if rest.is_empty() {
+                        left.next();
+                    }
+                    break;
+                }
+                _ => {}
+            }
+        }
+    }
+    None
+}
+
+fn powershell_script(words: &[&str]) -> Option<String> {
+    let at = words
+        .iter()
+        .map(|word| word.to_lowercase())
+        .take_while(|word| !matches!(word.as_str(), "-file" | "-f"))
+        .position(|word| word.len() >= 2 && "-command".starts_with(&word))?;
+    let script = words[at + 1..].join(" ");
+    (!script.is_empty()).then_some(script)
+}
+
 fn literal(said: &str) -> Option<(String, &str)> {
     let said = said.trim_start();
-    let raw = said.starts_with(['r', 'R']);
-    let said = said.strip_prefix(['r', 'R', 'u', 'U']).unwrap_or(said);
+    let prefix = said.chars().take_while(|it| "rRbBuU".contains(*it)).count();
+    if prefix > 2 {
+        return None;
+    }
+    let raw = said[..prefix].contains(['r', 'R']);
+    let said = &said[prefix..];
     let quote = said.chars().next().filter(|it| matches!(it, '\'' | '"'))?;
     let body = &said[1..];
     let mut kept = String::new();

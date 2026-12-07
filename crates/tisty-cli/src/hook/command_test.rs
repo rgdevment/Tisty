@@ -501,3 +501,200 @@ fn what_only_mentions_a_write_names_nothing() {
         assert!(paths(command).is_empty(), "{command}");
     }
 }
+
+#[test]
+fn any_python_head_is_read_for_its_code() {
+    for command in [
+        "python3.12 -c \"open('a.md','w')\"",
+        "python3 -c \"open('a.md','w')\"",
+        "py -c \"open('a.md','w')\"",
+        "python -c \"open('a.md','w')\"",
+    ] {
+        assert_eq!(paths(command), ["a.md"], "{command}");
+    }
+    for command in [
+        "pythonx -c \"open('a.md','w')\"",
+        "python3.x -c \"open('a.md','w')\"",
+        "pytest -c \"open('a.md','w')\"",
+    ] {
+        assert!(paths(command).is_empty(), "{command}");
+    }
+}
+
+#[test]
+fn python_finds_its_code_through_the_options_before_it() {
+    for command in [
+        "python -Ic \"open('a.md','w')\"",
+        "python -uc \"open('a.md','w')\"",
+        "python -I -c \"open('a.md','w')\"",
+        "python -W ignore -c \"open('a.md','w')\"",
+        "python -Wignore -c \"open('a.md','w')\"",
+        "python -X utf8 -c \"open('a.md','w')\"",
+        "python -Xutf8 -c \"open('a.md','w')\"",
+        "python -c\"open('a.md','w')\"",
+        "python -c \"open('a.md','w')\" extra",
+    ] {
+        assert_eq!(paths(command), ["a.md"], "{command}");
+    }
+}
+
+#[test]
+fn python_stops_reading_options_at_a_module_or_a_script() {
+    for command in [
+        "python -m pip install -c constraints.txt",
+        "python script.py -c x",
+        "python script.py -c \"open('a.md','w')\"",
+        "python -m pytest -c \"open('a.md','w')\"",
+        "python -Im pip -c \"open('a.md','w')\"",
+        "python --version -c \"open('a.md','w')\"",
+    ] {
+        assert!(paths(command).is_empty(), "{command}");
+    }
+}
+
+#[test]
+fn a_python_string_prefix_of_up_to_two_letters_is_read() {
+    for command in [
+        "python -c \"open(rb'a.md','w')\"",
+        "python -c \"open(br'a.md','w')\"",
+        "python -c \"open(b'a.md','w')\"",
+        "python -c \"open(u'a.md','w')\"",
+        "python -c \"open(ur'a.md','w')\"",
+    ] {
+        assert_eq!(paths(command), ["a.md"], "{command}");
+    }
+    assert!(paths("python -c \"open(rbu'a.md','w')\"").is_empty());
+}
+
+#[test]
+fn a_path_object_names_the_file_it_writes_or_opens_to_write() {
+    for command in [
+        "python -c \"from pathlib import Path; Path('a.md').write_bytes(b'x')\"",
+        "python -c \"from pathlib import Path; Path('a.md').open('w')\"",
+        "python -c \"from pathlib import Path; Path('a.md').open(mode='a')\"",
+        "python -c \"from pathlib import Path; Path('a.md').open(mode = 'w')\"",
+    ] {
+        assert_eq!(paths(command), ["a.md"], "{command}");
+    }
+}
+
+#[test]
+fn a_path_object_that_only_reads_or_is_not_a_path_names_nothing() {
+    for command in [
+        "python -c \"from pathlib import Path; Path('a.md').open()\"",
+        "python -c \"from pathlib import Path; Path('a.md').open('r')\"",
+        "python -c \"from pathlib import Path; Path('a.md').read_text()\"",
+        "python -c \"from pathlib import PurePath; PurePath('a.md').write_text('x')\"",
+        "python -c \"PurePath('a.md').open('w')\"",
+    ] {
+        assert!(paths(command).is_empty(), "{command}");
+    }
+}
+
+#[test]
+fn a_copy_names_a_joined_source_and_never_a_suffix_as_one() {
+    assert_eq!(
+        copies_of("Copy-Item -Path:a.md -Destination:~/Docs/"),
+        [into("~/Docs/", "a.md")]
+    );
+    assert_eq!(
+        copies_of("Copy-Item -LiteralPath:a.md -Destination X"),
+        [into("X", "a.md")]
+    );
+    for command in [
+        "cp -S .bak a.md x.md",
+        "cp --suffix .bak a.md x.md",
+        "cp -s a.md x.md",
+    ] {
+        assert_eq!(copies_of(command), [into("x.md", "a.md")], "{command}");
+    }
+}
+
+#[test]
+fn powershell_command_is_read_again_as_a_script() {
+    for (command, expected) in [
+        (
+            "powershell -NoProfile -Command \"[IO.File]::WriteAllText('C:/Users/me/Documents/a.md','x')\"",
+            "C:/Users/me/Documents/a.md",
+        ),
+        ("pwsh -c \"Set-Content -Path a.md -Value x\"", "a.md"),
+        ("powershell -Command \"'x' | Out-File a.md\"", "a.md"),
+        ("powershell -com \"Set-Content a.md x\"", "a.md"),
+        ("powershell -COMMAND \"Set-Content a.md x\"", "a.md"),
+        ("powershell -C \"Set-Content a.md x\"", "a.md"),
+        ("powershell -Command Set-Content a.md x", "a.md"),
+        ("pwsh -Command \"Set-Content a.md x\"", "a.md"),
+        (
+            "powershell -Command \"powershell -Command 'Set-Content a.md x'\"",
+            "a.md",
+        ),
+    ] {
+        assert_eq!(paths(command), [expected], "{command}");
+    }
+}
+
+#[test]
+fn powershell_nested_deeper_than_two_levels_is_left_alone() {
+    assert!(
+        paths("powershell -c \"powershell -c \\\"powershell -c 'Set-Content a.md x'\\\"\"")
+            .is_empty()
+    );
+}
+
+#[test]
+fn a_move_before_powershell_carries_into_what_it_names() {
+    assert_eq!(
+        moved("cd x && powershell -Command \"Set-Content a.md x\""),
+        [true]
+    );
+    assert_eq!(moved("powershell -Command \"Set-Content a.md x\""), [false]);
+}
+
+#[test]
+fn powershell_that_reads_or_runs_a_file_names_nothing() {
+    for command in [
+        "powershell -Command \"Get-Content a.md\"",
+        "powershell -File a.ps1",
+        "powershell -EncodedCommand U2V0LUNvbnRlbnQ=",
+        "powershell -NoProfile",
+        "powershell -Command",
+        "powershell -c",
+        "git commit -m \"powershell -Command \\\"Set-Content a.md x\\\"\"",
+        "echo \"powershell -Command 'Set-Content a.md x'\"",
+    ] {
+        assert!(paths(command).is_empty(), "{command}");
+    }
+}
+
+#[test]
+fn a_windows_or_posix_path_object_names_the_file_it_writes() {
+    for command in [
+        "python -c \"from pathlib import WindowsPath; WindowsPath('a.md').write_text('x')\"",
+        "python -c \"import pathlib; pathlib.PosixPath('a.md').write_bytes(b'x')\"",
+    ] {
+        assert_eq!(paths(command), ["a.md"], "{command}");
+    }
+}
+
+#[test]
+fn python_reading_its_program_from_stdin_takes_no_later_c_as_code() {
+    assert!(paths("python - -c \"open('a.md','w')\"").is_empty());
+}
+
+#[test]
+fn a_copy_source_joined_by_a_colon_and_a_space_is_still_read() {
+    assert_eq!(
+        copies_of("Copy-Item -Path: a.md -Destination ~/Docs/"),
+        [into("~/Docs/", "a.md")]
+    );
+}
+
+#[test]
+fn powershell_reads_no_command_flag_given_to_the_script_it_runs() {
+    for command in [
+        "powershell -File build.ps1 -c \"Set-Content a.md x\"",
+        "pwsh -f build.ps1 -Command \"Set-Content a.md x\"",
+    ] {
+        assert!(paths(command).is_empty(), "{command}");
+    }
+}
