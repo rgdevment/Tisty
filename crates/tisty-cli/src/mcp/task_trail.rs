@@ -6,9 +6,11 @@ use super::asked::text;
 use super::jsonrpc::mirrored;
 use super::looking::{UNPATHED, gone, kept_here, named_task};
 use super::resuming::whose;
+use super::task_reading::clipped;
 use super::{Refused, hitch, opened, when};
 
 const TRAIL_SHOWN: usize = 40;
+const TRAIL_SAID_UP_TO: usize = 300;
 const TASK_READ_ONLY: [&str; 4] = ["ref", "full", "fields", "notes"];
 
 pub(super) struct Trail {
@@ -31,12 +33,18 @@ impl Trail {
                 continue;
             };
             kept.remove("by");
+            let mut cut = false;
             for one in kept.values_mut() {
                 if let Value::String(said) = one {
-                    let shown = kept_here(said);
-                    hid |= shown != *said;
+                    let unpathed = kept_here(said);
+                    hid |= unpathed != *said;
+                    let (shown, was_cut) = clipped(&unpathed, TRAIL_SAID_UP_TO);
+                    cut |= was_cut;
                     *said = shown;
                 }
+            }
+            if cut {
+                kept.insert("cut".into(), json!(true));
             }
             kept.insert("at".into(), json!(when(page.at)));
             kept.insert("by".into(), json!(who));
@@ -47,14 +55,18 @@ impl Trail {
                 .to_string();
             let rest: serde_json::Map<String, Value> = kept
                 .iter()
-                .filter(|(key, _)| !matches!(key.as_str(), "n" | "at" | "by" | "chapter"))
+                .filter(|(key, _)| !matches!(key.as_str(), "n" | "at" | "by" | "chapter" | "cut"))
                 .map(|(key, one)| (key.clone(), one.clone()))
                 .collect();
             let rest = match rest.is_empty() {
                 true => String::new(),
                 false => format!(" {}", Value::Object(rest)),
             };
-            told.push(format!("({}, {who}) {chapter}{rest}", when(page.at)));
+            let cut = match cut {
+                true => " (cut)",
+                false => "",
+            };
+            told.push(format!("({}, {who}) {chapter}{rest}{cut}", when(page.at)));
             pages.push(Value::Object(kept));
         }
         Self {
@@ -75,6 +87,12 @@ impl Trail {
         if self.hid {
             whole["unpathed"] = json!(UNPATHED);
         }
+    }
+
+    pub(super) fn size(&self) -> usize {
+        let mut held = Value::Object(serde_json::Map::new());
+        self.put(&mut held);
+        self.told().chars().count() + held.to_string().chars().count()
     }
 
     pub(super) fn told(&self) -> String {

@@ -339,9 +339,10 @@ impl Reading<'_> {
     }
 
     fn important(&self, refs: &Refs) -> Vec<(String, Value)> {
-        self.task
-            .marks
-            .iter()
+        let mut marks: Vec<_> = self.task.marks.iter().collect();
+        marks.sort_by_key(|(_, marked)| std::cmp::Reverse(marked.at));
+        marks
+            .into_iter()
             .filter_map(|(target, marked)| {
                 let named = match refs.find(self.task, &refs.of_id(*target))? {
                     Held::Step(one) => one.text.clone(),
@@ -816,9 +817,11 @@ pub(super) fn read(
 
 fn full(reading: &Reading, refs: &Refs, widened: Option<u64>) -> Result<Told, Refused> {
     let mut told = reading.index(refs, widened, EVERYTHING);
+    let log = reading.store.read_all().map_err(hitch)?;
+    let trail = Trail::of(reading.state, &log, reading.task, reading.store.device());
     let mut pages = Vec::new();
     let mut left = Vec::new();
-    let mut spent = told.size();
+    let mut spent = told.size() + trail.size();
     for step in &reading.task.steps {
         if !reading.task.step_kept(step.id) {
             continue;
@@ -845,8 +848,6 @@ fn full(reading: &Reading, refs: &Refs, widened: Option<u64>) -> Result<Told, Re
         ));
         told.whole.insert("pages_left".into(), json!(left));
     }
-    let log = reading.store.read_all().map_err(hitch)?;
-    let trail = Trail::of(reading.state, &log, reading.task, reading.store.device());
     let mut held = Value::Object(Map::new());
     trail.put(&mut held);
     if let Value::Object(held) = held {

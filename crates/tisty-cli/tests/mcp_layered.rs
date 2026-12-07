@@ -289,6 +289,50 @@ fn a_trail_masks_a_local_path_and_says_so() {
 }
 
 #[test]
+fn a_long_note_reads_clipped_in_the_trail_and_says_so() {
+    let served = Served::new();
+    let person = served.person();
+    let id = person.id_of("algo mio");
+    person.notes(id, &"long ".repeat(100));
+    let mut talk = served.connect();
+
+    let said = talk.call(
+        "workspace_read",
+        json!({ "task": id.to_string(), "view": "trail" }),
+    );
+
+    let page = shown(&said)["trail"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["cut"] == true)
+        .unwrap_or_else(|| panic!("no page was cut: {said}"));
+    let body = page
+        .as_object()
+        .unwrap()
+        .values()
+        .filter_map(Value::as_str)
+        .max_by_key(|one| one.chars().count())
+        .unwrap();
+    assert!(body.chars().count() <= 301, "{}", body.chars().count());
+    assert!(body.ends_with('…'), "{body}");
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(told.contains("(cut)"), "{told}");
+}
+
+#[test]
+fn full_on_a_task_not_kept_in_layers_is_refused_naming_full() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.refused("workspace_read", json!({ "task": task, "full": true }));
+
+    assert!(said.contains("`full`"), "{said}");
+    assert!(said.contains("kept in layers"), "{said}");
+}
+
+#[test]
 fn a_trail_refuses_the_keys_of_a_tasks_own_read_naming_the_key() {
     let served = Served::new();
     let id = served.person().id_of("algo mio").to_string();

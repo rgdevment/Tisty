@@ -946,6 +946,24 @@ fn more_than_twenty_five_marks_list_twenty_five_and_count_the_rest() {
 }
 
 #[test]
+fn the_marks_listed_are_the_newest_and_the_rest_are_counted() {
+    let mut tale = Tale::new();
+    for n in 0..30 {
+        let step = tale.step(&format!("Step {n:02}"));
+        tale.mark(step);
+    }
+    let room = tale.room();
+
+    let (_, whole) = room.index();
+
+    let marked = whole["important"].as_array().unwrap();
+    assert_eq!(marked.len(), 25, "{whole}");
+    assert_eq!(marked[0]["text"], "Step 29", "{whole}");
+    assert_eq!(marked[24]["text"], "Step 05", "{whole}");
+    assert_eq!(whole["important_left"], 5);
+}
+
+#[test]
 fn a_full_read_stays_near_forty_thousand_characters_in_text() {
     let mut tale = Tale::new();
     tale.words(&page_of(tale.id, ""));

@@ -136,6 +136,13 @@ fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused
             named_task(&state, task)
         )));
     }
+    if full {
+        return Err(Refused::Tool(format!(
+            "`full` brings every page of a task kept in layers; {} reads whole without it, \
+             and `view: \"trail\"` brings its trail.",
+            named_task(&state, task)
+        )));
+    }
     let owner = tisty_core::task_docs::owner(&state, task.id);
     let (page, page_print) = wants("document")
         .then(|| {
