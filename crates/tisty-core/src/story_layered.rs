@@ -24,6 +24,12 @@ pub(super) struct World {
     id: TaskId,
 }
 
+impl Before {
+    pub fn record(&self) -> Option<&Record> {
+        self.record.as_ref()
+    }
+}
+
 impl World {
     pub fn new(id: TaskId) -> Self {
         Self {

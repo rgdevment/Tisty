@@ -212,15 +212,6 @@ pub(crate) const TURN_LEFT_UNWRITTEN: &str = concat!(
     " If it was not work on a task, end your turn without writing anything."
 );
 
-pub(crate) const PUBLISHED_ASK: &str = concat!(
-    "You just pushed or opened or merged a pull request. Did you finish a step or the task? If \
-     it was a step of a Tisty task, leave it ",
-    left_whole!(),
-    " If the work is done and proven, call `task_resolve` (`outcome: \"done\"`) with the branch, \
-     the commit and how you verified it. Merging and publishing after that are the person's, and \
-     need no waiting."
-);
-
 pub(crate) fn ready_to_say_done(paths: &Paths, said: &str) -> Option<String> {
     let id = said.parse::<TaskId>().ok()?;
     let state = match super::admitted(paths) {
@@ -241,9 +232,13 @@ pub(crate) fn ready_to_say_done(paths: &Paths, said: &str) -> Option<String> {
             .steps
             .iter()
             .all(|step| step.done || step.dropped.is_some());
+    let ticked = match task.steps.iter().any(|step| step.dropped.is_some()) {
+        true => "ticked or discarded",
+        false => "ticked",
+    };
     ready.then(|| {
         format!(
-            "Every step of {:?} is ticked, but it is not said done. If the work is done and \
+            "Every step of {:?} is {ticked}, but it is not said done. If the work is done and \
              proven, call `task_resolve` (`outcome: \"done\"`) now with the branch, the commit \
              and how you verified it; what only the person can do goes to them with \
              `task_edit_steps` (`action: \"remove\"`, `to_person: true`). If it is not done, \
@@ -284,11 +279,15 @@ pub(super) fn question(task: &Task, due: &Due) -> Option<Value> {
             count.done
         ),
         (_, Some(next)) => format!(
-            ", and {} of {all} steps {} still unticked, the next {:?}{waiting}",
+            ", and {} of {all} steps {} still unticked{}, the next {:?}{waiting}",
             left.len(),
             match left.len() {
                 1 => "is",
                 _ => "are",
+            },
+            match count.discarded {
+                0 => String::new(),
+                n => format!(", {n} discarded"),
             },
             cut(next)
         ),
@@ -306,7 +305,8 @@ pub(super) fn question(task: &Task, due: &Due) -> Option<Value> {
             "Is {:?} up to date? {}{}{}. Leave it ",
             left_whole!(),
             " If the work is done, call `task_resolve` (`outcome: \"done\"`) with the proof. A \
-             decision, something ruled out or a block goes in `task_note`.{}"
+             decision, something ruled out or a block goes in `task_note`, with `step` when it is \
+             one step's.{}"
         ),
         task.title, quiet, missing, stale, another
     );

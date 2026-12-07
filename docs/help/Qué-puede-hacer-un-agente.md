@@ -15,7 +15,10 @@ Terminar, descartar y borrar siempre es tuyo.
 - **Mover el día** de una tarea que anotó un agente, cuando lo que averigua lo cambia.
 - **Decir que una tarea está hecha**, o que no debería hacerse: cualquier tarea, también las tuyas. La marca para que la confirmes y no cierra nada.
 - **Decir que un paso tuyo está listo**: el paso queda sin marcar hasta que tomes su palabra.
-- **Agregar a la bitácora** de una tarea.
+- **Agregar a la bitácora** de una tarea, en la tarea o en uno de sus pasos.
+- **Descartar un paso** que no se hará, con su porqué: sigue a la vista y puede volver. Un paso con notas, registros o página propia se descarta, nunca se quita.
+- **Marcar un paso o un registro como importante**, o quitarle la marca.
+- **Anotar pull requests, issues y pendientes** en una tarea y sus pasos, y moverlos según los ve: un pull request abierto, fallido, arreglado, mergeado o descartado. Una rama que aún no tiene pull request se anota con su repo, su rama y su commit. Los enlaces y los repos se guardan como se leen en la web, nunca como una carpeta de tu computador.
 - **Trabajar cualquier tarea como trabaja un documento**, también las tuyas:
   - describirla y renombrarla;
   - llevarla a otra lista o bajo otra tarea;
@@ -134,6 +137,7 @@ Una tarea que cerraste le llega al agente con un aviso que lo dice.
 
 - Se lee tal como terminó.
 - No admite notas, días nuevos, campanas ni archivos.
+- Una sola cosa todavía se mueve: un pull request que quedó abierto se puede anotar como mergeado, fallido, arreglado o descartado, porque un merge automático suele llegar después del cierre. La tarea sigue cerrada y nada más cambia en ella. Una tarea que ocultaste no admite ni eso.
 - Si el mismo trabajo vuelve, el agente propone una tarea nueva que cuenta cómo terminó la anterior.
 
 Una tarea que descartaste la ve solo como decidida que no se hace: su título, su día y el motivo que quedó anotado.

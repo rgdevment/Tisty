@@ -145,15 +145,18 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             .is_some_and(|one| one.paged || one.dropped.is_some()),
         false => task.step_kept(step),
     };
-    if let Some((_, words)) = chosen.iter().find(|(step, _)| held_back(task, *step)) {
+    if let Some((step, words)) = chosen.iter().find(|(step, _)| held_back(task, *step)) {
         return Err(Refused::Tool(match handed {
             true => format!(
                 "{words:?} has its own page or a reason it was set aside, and handing it on would \
                  leave them behind; nothing was taken off."
             ),
+            false if task.step(*step).is_some_and(|one| one.dropped.is_some()) => format!(
+                "{words:?} is discarded, with why, so it is not removed: it stays in sight."
+            ),
             false => format!(
-                "{words:?} has its own page, records, notes or a reason it was set aside, and \
-                 taking it off would lose them; nothing was taken off."
+                "{words:?} has notes, records or a page, so it is not removed: discard it with \
+                 `why` and it stays in sight."
             ),
         }));
     }

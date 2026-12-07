@@ -519,7 +519,7 @@ Only the agents named under **Hooks** above run them. Claude Desktop and DeepSee
 - If the agent lets it pass, Tisty stays quiet until the agent calls Tisty again. So work outside any task costs one extra turn at most.
 - In GitHub Copilot that turn can spend a premium request.
 - When every step of its task is ticked and the task is not said done, Tisty hands the turn back once, for a `task_resolve` (`outcome: "done"`) with the proof.
-- After a `git push`, `gh pr create` or `gh pr merge`, Tisty asks whether that finished a step or the task: in Claude Code, Devin Desktop and OpenCode at once, in the others when the turn ends.
+- After a `git push`, `gh pr create` or `gh pr merge`, Tisty says which one happened and asks to record the pull request, or the branch, on its task: in Claude Code, Devin Desktop and OpenCode at once, in the others when the turn ends.
 - Before the agent leaves a text file outside a repository, it is asked once whether that belongs in Tisty ([[Hooks and skills|Hooks-and-Skills]]).
 - Work that edits no file, like planning or research, the hooks do not see. There only the question in the answers reaches the agent.
 - **Remind it when a turn starts and ends**, in **Settings › Agents › Door**, turns Tisty's hooks off without taking them out.

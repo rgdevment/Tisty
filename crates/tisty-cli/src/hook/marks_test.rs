@@ -45,8 +45,6 @@ fn a_write_in_tisty_before_this_turn_does_not_cover_it() {
         ended: Some(10),
         handed: None,
         asked: None,
-        published: None,
-        asked_published: None,
     };
     assert_eq!(verdict(&then, false), Verdict::HandBack);
 }
@@ -98,8 +96,6 @@ fn a_hand_back_let_pass_stays_quiet_until_the_agent_calls_tisty_again() {
         ended: Some(10),
         handed: Some(8),
         asked: None,
-        published: None,
-        asked_published: None,
     };
     assert_eq!(verdict(&let_pass, false), Verdict::LetGo);
     let called_again = Marks {
@@ -221,101 +217,60 @@ fn a_task_name_with_odd_characters_is_kept_as_a_safe_file_name() {
 }
 
 #[test]
-fn the_published_and_asked_marks_are_read_back() {
+fn waiting_notices_come_oldest_first_and_are_taken_off() {
     let cache = kept();
     let session = Session::of(cache.path(), "s-1");
-    assert_eq!(session.marks().published, None);
-    assert_eq!(session.marks().asked_published, None);
+    session.pend(30, b"third");
+    session.pend(10, b"first");
+    session.pend(20, b"second");
+    session.pend(20, b"second again");
 
-    session.mark(Mark::Published, 7);
-    session.mark(Mark::AskedPublished, 9);
+    let taken = session.take_pending();
 
-    let marks = session.marks();
-    assert_eq!(marks.published, Some(7));
-    assert_eq!(marks.asked_published, Some(9));
-}
-
-fn published(published: Option<i128>, asked: Option<i128>, ended: Option<i128>) -> Marks {
-    Marks {
-        published,
-        asked_published: asked,
-        ended,
-        ..Marks::default()
-    }
-}
-
-#[test]
-fn a_push_nobody_asked_about_is_unasked() {
-    assert!(published(Some(5), None, None).published_unasked());
-    assert!(published(Some(5), None, Some(3)).published_unasked());
+    assert_eq!(
+        taken,
+        vec![
+            b"first".to_vec(),
+            b"second".to_vec(),
+            b"second again".to_vec(),
+            b"third".to_vec()
+        ]
+    );
+    assert!(session.take_pending().is_empty());
 }
 
 #[test]
-fn nothing_is_unasked_without_a_push() {
-    assert!(!published(None, None, None).published_unasked());
-    assert!(!published(None, Some(4), Some(3)).published_unasked());
+fn waiting_notices_are_kept_per_session() {
+    let cache = kept();
+    Session::of(cache.path(), "one").pend(1, b"a");
+
+    assert!(Session::of(cache.path(), "two").take_pending().is_empty());
+    assert_eq!(Session::of(cache.path(), "one").take_pending().len(), 1);
 }
 
 #[test]
-fn a_push_from_before_the_turn_ended_is_not_unasked() {
-    assert!(!published(Some(5), None, Some(8)).published_unasked());
-    assert!(!published(Some(5), None, Some(5)).published_unasked());
+fn a_stamp_is_read_back_and_a_newer_one_replaces_it() {
+    let cache = kept();
+    let session = Session::of(cache.path(), "s-1");
+    assert_eq!(session.stamped("branch feat/x"), None);
+
+    session.stamp("branch feat/x", 7);
+    assert_eq!(session.stamped("branch feat/x"), Some(7));
+    session.stamp("branch feat/x", 9);
+
+    assert_eq!(session.stamped("branch feat/x"), Some(9));
+    assert_eq!(session.stamped("branch feat/y"), None);
 }
 
 #[test]
-fn a_push_asked_about_this_turn_stays_asked_until_the_turn_ends() {
-    assert!(!published(Some(5), Some(6), None).published_unasked());
-    assert!(!published(Some(5), Some(5), None).published_unasked());
-    assert!(!published(Some(8), Some(6), None).published_unasked());
-    assert!(!published(Some(9), Some(6), Some(4)).published_unasked());
-    assert!(published(Some(9), Some(6), Some(7)).published_unasked());
-}
+fn a_print_is_thirty_two_hex_digits_and_tells_long_keys_apart() {
+    let long = "x".repeat(200);
+    let other = format!("{long}y");
 
-const MINUTE: i128 = 60 * 1_000_000_000;
-
-#[test]
-fn an_ask_in_this_turn_covers_the_next_ten_minutes() {
-    let marks = published(Some(1), Some(MINUTE), None);
-
-    assert!(marks.asked_lately(MINUTE));
-    assert!(marks.asked_lately(2 * MINUTE));
-    assert!(marks.asked_lately(MINUTE + 10 * MINUTE - 1));
-}
-
-#[test]
-fn an_ask_stops_covering_at_ten_minutes() {
-    let marks = published(Some(1), Some(MINUTE), None);
-
-    assert!(!marks.asked_lately(MINUTE + 10 * MINUTE));
-    assert!(!marks.asked_lately(MINUTE + 15 * MINUTE));
-}
-
-#[test]
-fn an_ask_from_before_the_last_turn_ended_covers_nothing() {
-    let marks = published(Some(1), Some(MINUTE), Some(2 * MINUTE));
-
-    assert!(!marks.asked_lately(3 * MINUTE));
-    assert!(!published(Some(1), Some(MINUTE), Some(MINUTE)).asked_lately(MINUTE + 1));
-}
-
-#[test]
-fn nothing_was_asked_lately_without_an_ask() {
-    assert!(!published(Some(MINUTE), None, None).asked_lately(MINUTE));
-    assert!(!published(None, None, Some(MINUTE)).asked_lately(2 * MINUTE));
-}
-
-#[test]
-fn a_push_two_minutes_after_an_ask_in_the_same_turn_is_not_unasked() {
-    let marks = published(Some(3 * MINUTE), Some(MINUTE), None);
-
-    assert!(!marks.published_unasked());
-}
-
-#[test]
-fn a_push_fifteen_minutes_after_an_ask_with_no_turn_end_between_is_unasked() {
-    let marks = published(Some(16 * MINUTE), Some(MINUTE), None);
-
-    assert!(marks.published_unasked());
+    assert_eq!(printed("a").len(), 32);
+    assert!(printed(&long).chars().all(|one| one.is_ascii_hexdigit()));
+    assert_ne!(printed(&long), printed(&other));
+    assert_eq!(printed("a"), printed("a"));
 }
 
 #[test]

@@ -492,7 +492,7 @@ fn the_last_tick_says_to_say_done_without_waiting_for_publishing_or_merging() {
     let why = text(&said);
     assert!(why.contains("None left: call `task_resolve`"), "{why}");
     assert!(
-        why.contains("Publishing and merging are the person's"),
+        why.contains("Do not wait for publishing or merging"),
         "{why}"
     );
 }
@@ -515,7 +515,10 @@ fn say_done_with_a_step_unticked_hands_it_over_with_unplan_and_to_person() {
         why.contains("`task_edit_steps` (`action: \"remove\"`, `to_person: true`)"),
         "{why}"
     );
-    assert!(why.contains("`task_note`"), "{why}");
+    assert!(
+        why.contains("`task_edit_steps` (`action: \"discard\"`, `why`)"),
+        "{why}"
+    );
 }
 
 #[test]

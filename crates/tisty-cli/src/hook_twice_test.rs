@@ -1,10 +1,10 @@
 use serde_json::{Value, json};
 
+use super::world::{World, text_of};
 use super::*;
 
 const SECOND: i128 = 1_000_000_000;
 const LET_IN: &str = "agent_id = \"dev_agent01\"\n";
-const ASKED_ABOUT: &str = "You just pushed or opened or merged a pull request";
 const CLIENTS: [Client; 10] = [
     Client::ClaudeCode,
     Client::Cursor,
@@ -298,11 +298,6 @@ fn a_before_run_twice_inside_cursor_by_claude_codes_entry_says_nothing_and_claim
     assert_eq!(Session::of(home.paths.cache(), "s1").marks().asked, None);
 }
 
-fn calls_tisty(home: &Home, client: Client) {
-    let heard = json!({ "session_id": "s1", "tool_name": "mcp__tisty__workspace_read" });
-    assert_eq!(run(home, client, "tool", &heard, 0), None);
-}
-
 fn pushes(tool: &str) -> Value {
     json!({
         "session_id": "s1",
@@ -312,19 +307,16 @@ fn pushes(tool: &str) -> Value {
 }
 
 #[test]
-fn a_shell_run_twice_after_a_push_asks_once_for_every_client_that_asks() {
-    for (client, tool) in [
-        (Client::ClaudeCode, "Bash"),
-        (Client::Devin, "exec"),
-        (Client::OpenCode, "bash"),
-    ] {
-        let home = home(LET_IN);
-        let heard = pushes(tool);
-        calls_tisty(&home, client);
+fn a_shell_run_twice_after_a_push_says_it_once_for_every_client_that_is_told_at_once() {
+    for client in [Client::ClaudeCode, Client::Devin, Client::OpenCode] {
+        let world = World::new();
+        let task = world.task("Ship the export");
+        world.writes_on(client, "s1", &task, 0);
+        let heard = world.shell(client, "s1", "git push", None);
 
-        let first = run(&home, client, "shell", &heard, SECOND);
-        let again = run(&home, client, "shell", &heard, SECOND);
-        let later = run(&home, client, "shell", &heard, 2 * SECOND);
+        let first = world.run(client, "shell", &heard, SECOND);
+        let again = world.run(client, "shell", &heard, SECOND);
+        let later = world.run(client, "shell", &heard, 2 * SECOND);
 
         assert!(first.is_some(), "{client:?}");
         assert_eq!(again, None, "{client:?} same instant");
@@ -360,25 +352,30 @@ fn a_shell_run_by_a_client_that_cannot_be_told_after_a_command_says_nothing_eith
 }
 
 #[test]
-fn a_shell_after_a_push_in_the_next_turn_asks_again_once() {
-    let home = home(LET_IN);
-    calls_tisty(&home, Client::ClaudeCode);
-    let heard = pushes("Bash");
-    let ending = json!({ "session_id": "s1", "stop_hook_active": false });
+fn a_shell_after_a_push_in_the_next_turn_says_it_again_once() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::ClaudeCode, "s1", &task, 0);
+    let heard = world.shell(Client::ClaudeCode, "s1", "git push", None);
 
-    assert!(run(&home, Client::ClaudeCode, "shell", &heard, SECOND).is_some());
-    assert_eq!(
-        run(&home, Client::ClaudeCode, "shell", &heard, 2 * SECOND),
-        None
+    assert!(
+        world
+            .run(Client::ClaudeCode, "shell", &heard, SECOND)
+            .is_some()
     );
     assert_eq!(
-        run(&home, Client::ClaudeCode, "stop", &ending, 20 * SECOND),
+        world.run(Client::ClaudeCode, "shell", &heard, 2 * SECOND),
         None
     );
+    assert_eq!(world.stop(Client::ClaudeCode, "s1", 20 * SECOND), None);
 
-    assert!(run(&home, Client::ClaudeCode, "shell", &heard, 40 * SECOND).is_some());
+    assert!(
+        world
+            .run(Client::ClaudeCode, "shell", &heard, 40 * SECOND)
+            .is_some()
+    );
     assert_eq!(
-        run(&home, Client::ClaudeCode, "shell", &heard, 41 * SECOND),
+        world.run(Client::ClaudeCode, "shell", &heard, 41 * SECOND),
         None
     );
 }
@@ -421,20 +418,33 @@ fn a_stop_run_twice_with_nothing_edited_says_nothing_either_time() {
 }
 
 #[test]
-fn a_stop_run_twice_after_a_push_asks_once_and_never_hands_the_turn_back() {
-    let home = home(LET_IN);
-    let heard = json!({ "session_id": "s1", "stop_hook_active": false });
-    let published = pushes("Bash");
-    calls_tisty(&home, Client::Cursor);
-    let asked = |at| run(&home, Client::Cursor, "stop", &heard, at);
-    let shelled = run(&home, Client::Cursor, "shell", &published, SECOND);
-    assert_eq!(shelled, None);
+fn a_stop_run_twice_after_a_push_says_it_once_and_never_hands_the_turn_back() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::Cursor, "s1", &task, 0);
+    let published = world.shell(Client::Cursor, "s1", "git push", None);
+    assert_eq!(world.run(Client::Cursor, "shell", &published, SECOND), None);
 
-    let first = asked(20 * SECOND);
-    let again = asked(20 * SECOND);
+    let first = world.stop(Client::Cursor, "s1", 20 * SECOND);
+    let again = world.stop(Client::Cursor, "s1", 20 * SECOND);
 
-    assert!(first.is_some());
+    assert!(first.is_some_and(|said| said.contains("You pushed")));
     assert_eq!(again, None);
+}
+
+#[test]
+fn the_same_push_queued_twice_by_two_hooks_is_said_once_at_the_stop() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::Cursor, "s1", &task, 0);
+    let published = world.shell(Client::Cursor, "s1", "git push", None);
+    assert_eq!(world.run(Client::Cursor, "shell", &published, SECOND), None);
+    assert_eq!(world.run(Client::Cursor, "shell", &published, SECOND), None);
+
+    let said = text_of(world.stop(Client::Cursor, "s1", 20 * SECOND));
+
+    assert_eq!(said.matches("You pushed").count(), 1, "{said}");
+    assert_eq!(said.matches("Then leave").count(), 1, "{said}");
 }
 
 #[test]
@@ -457,75 +467,41 @@ fn marks_of(home: &Home) -> marks::Marks {
 }
 
 #[test]
-fn a_push_before_any_call_to_tisty_says_nothing_and_leaves_no_mark_for_every_client() {
+fn a_push_in_a_session_that_never_wrote_says_nothing_for_every_client() {
     for client in CLIENTS {
-        let home = home(LET_IN);
-        let ending = json!({ "session_id": "s1", "stop_hook_active": false });
+        let world = World::new();
+        world.task("Ship the export");
+        let push = world.shell(client, "s1", "git push", None);
 
-        let shelled = run(&home, client, "shell", &pushes("Bash"), SECOND);
-        let stopped = run(&home, client, "stop", &ending, 20 * SECOND);
+        let shelled = world.run(client, "shell", &push, SECOND);
+        let stopped = world.stop(client, "s1", 20 * SECOND);
 
         assert_eq!(shelled, None, "{client:?} at the shell");
         assert_eq!(stopped, None, "{client:?} at the stop");
-        assert_eq!(marks_of(&home).published, None, "{client:?}");
-        assert_eq!(marks_of(&home).asked_published, None, "{client:?}");
-        assert!(
-            !home
-                .paths
-                .cache()
-                .join("turns")
-                .join("s1")
-                .join("published")
-                .exists(),
-            "{client:?}"
-        );
     }
 }
 
 #[test]
-fn a_session_that_calls_tisty_after_a_silent_push_is_asked_at_its_next_push() {
-    let heard = json!({ "session_id": "s1", "tool_name": "mcp__tisty__workspace_read" });
-    let ending = json!({ "session_id": "s1", "stop_hook_active": false });
-
-    let claude = home(LET_IN);
-    assert_eq!(
-        run(
-            &claude,
-            Client::ClaudeCode,
-            "shell",
-            &pushes("Bash"),
-            SECOND
-        ),
-        None
-    );
-    assert_eq!(marks_of(&claude).published, None);
-    assert_eq!(
-        run(&claude, Client::ClaudeCode, "tool", &heard, 2 * SECOND),
-        None
-    );
-    let asked = run(
-        &claude,
-        Client::ClaudeCode,
-        "shell",
-        &pushes("Bash"),
-        3 * SECOND,
-    );
-    assert!(asked.is_some_and(|said| said.contains(ASKED_ABOUT)));
-    assert!(marks_of(&claude).published.is_some());
+fn a_session_that_writes_after_a_silent_push_is_told_at_its_next_push() {
+    let claude = World::new();
+    let task = claude.task("Ship the export");
+    let push = claude.shell(Client::ClaudeCode, "s1", "git push", None);
+    assert_eq!(claude.run(Client::ClaudeCode, "shell", &push, SECOND), None);
+    claude.writes_on(Client::ClaudeCode, "s1", &task, 2 * SECOND);
+    let told = text_of(claude.run(Client::ClaudeCode, "shell", &push, 3 * SECOND));
+    assert!(told.contains("You pushed"), "{told}");
 
     for client in [Client::Codex, Client::GeminiCli] {
-        let home = home(LET_IN);
-        assert_eq!(run(&home, client, "shell", &pushes("Bash"), SECOND), None);
-        assert_eq!(run(&home, client, "tool", &heard, 2 * SECOND), None);
-        assert_eq!(
-            run(&home, client, "shell", &pushes("Bash"), 3 * SECOND),
-            None
-        );
-        let asked = run(&home, client, "stop", &ending, 20 * SECOND);
-        assert!(
-            asked.is_some_and(|said| said.contains(ASKED_ABOUT)),
-            "{client:?}"
-        );
+        let world = World::new();
+        let task = world.task("Ship the export");
+        let push = world.shell(client, "s1", "git push", None);
+        assert_eq!(world.run(client, "shell", &push, SECOND), None);
+        world.writes_on(client, "s1", &task, 2 * SECOND);
+        assert_eq!(world.run(client, "shell", &push, 3 * SECOND), None);
+
+        let told = text_of(world.stop(client, "s1", 20 * SECOND));
+
+        assert_eq!(told.matches("You pushed").count(), 1, "{client:?}: {told}");
     }
 }
 

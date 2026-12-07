@@ -242,15 +242,17 @@ struct Standing {
     ticked_by_agent: HashMap<StepId, bool>,
 }
 
-/// The same door `State::apply` keeps for an assistant's hand.
-fn lets(event: &Event, standing: &Standing) -> bool {
+/// The same door `State::apply` keeps for an assistant's hand; `ends` is the closed task's own word on a restage.
+fn lets(event: &Event, standing: &Standing, ends: bool) -> bool {
     let filed = standing.filed_by_agent;
     let settles = (filed && !standing.for_person) || standing.open_to_agents;
     let widened = event.timestamp >= crate::state::ANY_TASK_FROM;
     let reaches = (!standing.closed || settles) && (widened || settles);
+    let open = !standing.closed;
     match &event.op {
         Op::TaskAdd { .. } | Op::TaskLog { .. } => true,
-        Op::TaskDescribe { .. } | Op::StepAdd { .. } | Op::TaskPaged { .. } => reaches,
+        Op::TaskDescribe { .. } | Op::StepAdd { .. } => reaches,
+        Op::TaskPaged { d, .. } => reaches && (open || crate::paged::step_in(&d.section).is_none()),
         Op::StepSaid { .. } | Op::StepUnsaid { .. } => true,
         Op::TaskUpdate { d, .. } => {
             filed
@@ -262,9 +264,13 @@ fn lets(event: &Event, standing: &Standing) -> bool {
         Op::StepUndone { d, .. } => standing.ticked_by_agent.get(&d.step) == Some(&true),
         Op::StepText { d, .. } => reaches && mendable(standing, d.step),
         Op::StepRemove { d, .. } => reaches && mendable(standing, d.step),
-        Op::StepDrop { d, .. } => reaches && mendable(standing, d.step),
-        Op::TaskRecord { d, .. } => reaches && !d.gone,
-        Op::StepUndrop { .. } | Op::RecordStage { .. } | Op::TaskMark { .. } => reaches,
+        Op::StepDrop { d, .. } => open && reaches && mendable(standing, d.step),
+        Op::TaskRecord { d, .. } => open && reaches && !d.gone,
+        Op::StepUndrop { .. } | Op::TaskMark { .. } => open && reaches,
+        Op::RecordStage { .. } => match open {
+            true => reaches,
+            false => ends,
+        },
         Op::TaskLogEdit { d, .. } => reaches && !d.body.trim().is_empty(),
         Op::TaskMove { d, .. } => {
             reaches
@@ -418,7 +424,15 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
         // The trail tells what landed: what `State::apply` lets go of an assistant's hand is
         // no chapter, or the trail would tell of steps and marks the task never took.
         let by_assistant = assistants.contains(&event.device);
-        if by_assistant && !lets(event, &standing) {
+        let ends = match &event.op {
+            Op::RecordStage { d, .. } => crate::layered::ends_after_closing(
+                world.task().is_some_and(|one| one.hidden),
+                before.record(),
+                d,
+            ),
+            _ => false,
+        };
+        if by_assistant && !lets(event, &standing, ends) {
             continue;
         }
         // Writing in a section for a while is one chapter, not one per block left.

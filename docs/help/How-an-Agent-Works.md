@@ -256,6 +256,20 @@ When a note undoes an earlier one of the agent's:
 2. The old one stays in the history, dimmed and marked as replaced.
 3. The old one stops coming first.
 
+A note about one step names it in `step`, by its exact text or by the `ref` `workspace_read` shows.
+
+A step that will not be done is not taken off: the agent discards it with why, and it stays in sight.
+
+> task_edit_steps {"task": "…", "action": "discard", "step": "Retry from the phone", "why": "The provider retries on its own"}
+
+A pull request, an issue met on the way or something pending is a record on `task_note`. A pull request goes in when it opens, with its link, branch and full commit; the first line of the note is its title.
+
+> task_note {"task": "…", "action": "add", "body": "Confirmation webhook
+Retries and signature check", "record": {"kind": "pr", "stage": "open", "url": "https://github.com/acme/shop/pull/42", "branch": "feat/webhook", "commit": "…"}}
+
+The same link sent again moves it, never its title: `failed` with what failed, `fixed`, `merged` once the agent sees it merged, or `discarded` with why. A branch with no pull request yet goes in the same way with `repo` in place of `url`, and takes its link when the pull request opens.
+Once the task is closed, only that move is left: an open pull request can still end merged, failed, fixed or discarded, and the task stays closed.
+
 ### 7. What it names gets linked
 
 ```json
@@ -314,8 +328,8 @@ If the agent lets it pass, the hook stays quiet until it calls Tisty again. A tu
 
 It also hands the turn back in two other cases:
 
-- Once, when every step of its task is ticked and it is not said done. This is for a `task_resolve` (`outcome: "done"`) with the proof.
-- After a `git push`, `gh pr create` or `gh pr merge`, it asks whether that finished a step or the task. In Claude Code at once; in the others, when the turn ends.
+- Once, when every step of its task is ticked or discarded and it is not said done. This is for a `task_resolve` (`outcome: "done"`) with the proof.
+- After a `git push`, `gh pr create` or `gh pr merge`, it says which one happened and asks to record the pull request on its task. In Claude Code, Devin and OpenCode at once; in the others, when the turn ends.
 
 ### 11. What only you can do goes in your task
 
@@ -332,7 +346,7 @@ When a step of the agent's turns out to be yours, like trying it by hand, publis
 
 - Each task has one companion of yours, so your tasks stay few.
 - Your part never holds the agent's open. Confirming the agent's leaves yours in place.
-- When it is done, the agent calls `task_resolve` (`outcome: "done"`) with the branch or the pull request and how it checked it. It does not wait for the merge, which is yours.
+- When it is done, the agent calls `task_resolve` (`outcome: "done"`) with the branch or the pull request and how it checked it. It does not wait for the merge.
 
 At the end of the session, `workspace_search` with `part_of` already shows «Confirmation webhook» **under way**, with 1 of 3 steps and the first line of its state.
 

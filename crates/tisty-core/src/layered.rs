@@ -1,5 +1,5 @@
 use crate::event::{Event, Mark, Op, RecordAdd, Restage, StepDrop};
-use crate::model::{Dropped, Marked, Record, Step, Task};
+use crate::model::{Dropped, Marked, Record, RecordStage, Step, Task};
 use crate::state::State;
 
 impl State {
@@ -99,6 +99,19 @@ pub(crate) fn restaged(task: &mut Task, d: &Restage) {
             one.commit = Some(commit.clone());
         }
     }
+}
+
+// The merge an armed auto-merge makes lands after the close, so a closed task still hears how an open record ended.
+pub fn ends_after_closing(hidden: bool, was: Option<&Record>, d: &Restage) -> bool {
+    let ending = matches!(
+        d.stage,
+        RecordStage::Failed | RecordStage::Fixed | RecordStage::Merged | RecordStage::Discarded
+    );
+    !hidden
+        && ending
+        && d.branch.is_none()
+        && d.commit.is_none()
+        && was.is_some_and(|one| one.stage.open() && one.kind.takes(d.stage))
 }
 
 pub(crate) fn marked(task: &mut Task, event: &Event, d: &Mark) {

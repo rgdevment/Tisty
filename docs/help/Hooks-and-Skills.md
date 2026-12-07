@@ -119,10 +119,10 @@ If the agent did not say the task is done, Tisty hands the turn back once, so th
 It never does this on a task of yours.
 
 **After a `git push`, a `gh pr create` or a `gh pr merge`**
-If the agent already used Tisty in that session, it asks whether that finished a step or the task.
+If the agent wrote on a task in that session, or the pull request is already recorded on one, it says which one happened and asks to record the pull request on its task, or the branch while it has no pull request.
 
 - In Claude Code, Devin Desktop and OpenCode it asks at once.
-- In the other agents, it asks when the turn ends.
+- In the other agents, it asks when the turn ends, in one message for all of them.
 
 **Before it keeps notes in a file of its own**
 It asks once whether that belongs in Tisty. This happens in two cases:
