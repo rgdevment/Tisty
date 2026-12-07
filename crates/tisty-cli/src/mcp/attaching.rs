@@ -26,7 +26,7 @@ fn beside(state: &State, args: &Value) -> Result<Beside, Refused> {
         (Some(who), None) => {
             let Ok(id) = who.parse::<TaskId>() else {
                 return Err(Refused::Tool(match named_document(state, &who) {
-                    Some(kept) if kept.task_of.is_none() => format!(
+                    Some(kept) if state.of_a_task(kept).is_none() => format!(
                         "{who:?} is {}: send it as `doc` to attach the file there.",
                         a_document(kept)
                     ),

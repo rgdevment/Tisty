@@ -566,6 +566,14 @@ impl Task {
         }
     }
 
+    /// A step with a page, records, notes or a drop holds more than its line: taking the line off must not remove it.
+    pub fn step_kept(&self, step: StepId) -> bool {
+        self.step(step)
+            .is_some_and(|one| one.paged || one.dropped.is_some())
+            || self.journal().any(|entry| entry.step == Some(step))
+            || self.records.iter().any(|one| one.step == Some(step))
+    }
+
     pub fn record(&self, id: RecordId) -> Option<&Record> {
         self.records.iter().find(|one| one.id == id)
     }

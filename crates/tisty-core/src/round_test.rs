@@ -218,3 +218,42 @@ fn a_page_that_could_not_be_cleared_keeps_the_next_round_s_steps_too() {
     left.sort();
     assert_eq!(left, vec!["buy a cake", "water"]);
 }
+
+#[test]
+fn a_step_of_this_time_that_holds_a_record_stays_in_the_next_round() {
+    let mut room = room();
+    let id = closed_round(&mut room);
+    let next = room
+        .state()
+        .tasks
+        .values()
+        .find(|one| one.after == Some(id))
+        .cloned()
+        .unwrap();
+    let cake = next
+        .steps
+        .iter()
+        .find(|s| s.text == "buy a cake")
+        .unwrap()
+        .id;
+    let mut record = crate::event::RecordAdd::new(
+        Ulid::generate(),
+        crate::model::RecordKind::Pr,
+        "A cake",
+        crate::model::RecordStage::Open,
+    );
+    record.step = Some(cake);
+    room.store
+        .append(Op::TaskRecord {
+            id: next.id,
+            d: record,
+        })
+        .unwrap();
+    let state = room.state();
+
+    round_cleared(&room.paths, &mut room.store, &state, id, "- [ ] buy a cake");
+
+    let mut left = next_steps(&room, id);
+    left.sort();
+    assert_eq!(left, vec!["buy a cake", "water"]);
+}

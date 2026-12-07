@@ -2006,6 +2006,7 @@
   "offered": "la vi pero no la tomé: puede estar nombrando lo que tiene al lado",
   "cannotRead": "No se pudo leer {{name}}",
   "pageOfAnother": "Ese documento lo escribió otra persona, así que no puede ser página de un documento que no es suyo.",
+  "taskKeepsItsPages": "Una tarea guarda sus propias páginas: sus palabras y las páginas de sus pasos las cuelga Tisty, nunca a mano.",
   "ideasHoldNoPages": "Ideas guarda ideas, no páginas. Cuélgala del documento de su tema.",
   "ideasHoldOnlyIdeas": "Ideas guarda solo ideas.",
   "ideasStayPut": "Ideas queda fija arriba de la biblioteca: no va en ninguna carpeta ni es página de nadie.",

@@ -106,7 +106,10 @@ fn left_behind(state: &State, id: TaskId, once: &[crate::model::StepId]) -> Vec<
     let mut taken = Vec::new();
     for step in once.iter().filter_map(|one| closed.step(*one)) {
         let twin = next.steps.iter().find(|one| {
-            one.text == step.text && one.order == step.order && !taken.contains(&one.id)
+            one.text == step.text
+                && one.order == step.order
+                && !taken.contains(&one.id)
+                && !next.step_kept(one.id)
         });
         if let Some(twin) = twin {
             taken.push(twin.id);

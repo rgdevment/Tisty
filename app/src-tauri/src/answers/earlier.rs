@@ -132,7 +132,8 @@ fn page_of_task(session: &Session, id: &str) -> Answer<Option<Task>> {
 
 /// A task's page comes back with its words alone: its boxes stay as the task has them, since the file's may be stale.
 pub fn put_back(session: &mut Session, id: &str, was: &str) -> Answer<tisty_core::docs::Doc> {
-    let task = match tisty_core::task_docs::task_of_file(id) {
+    // Only the task's own words hold its boxes: a step's page comes back like any document.
+    let task = match tisty_core::task_docs::owned(id) {
         Some(_) => {
             session.reload()?;
             page_of_task(session, id)?

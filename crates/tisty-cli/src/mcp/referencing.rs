@@ -63,7 +63,7 @@ impl Known {
         let docs = state
             .docs
             .values()
-            .filter(|kept| kept.task_of.is_none())
+            .filter(|kept| state.of_a_task(kept).is_none())
             .map(|kept| Target {
                 task: false,
                 title: kept.title.clone().unwrap_or_else(|| kept.file.clone()),

@@ -60,7 +60,9 @@ pub(in crate::mcp) fn on_its_page(
         };
         let settled = settled(paths, id, &page)?;
         told_also(&mut said, &settled);
-        noted_as_assistants(paths, &page);
+        if tisty_core::step_pages::step_owned(file).is_none() {
+            noted_as_assistants(paths, &page);
+        }
         let now = tisty_core::docs::read(&root, file).map_err(hitch)?;
         if now != page.after
             && let Some(print) = said.pointer_mut("/structuredContent/print")
@@ -113,6 +115,12 @@ fn settled(paths: &Paths, id: TaskId, page: &PageWrite) -> Result<String, Refuse
             task.title
         )));
     }
+    if let Some(own) = tisty_core::step_pages::step_owned(page.file) {
+        return match own.step_in(task) {
+            Some(step) => step_written(&state, &mut store, task, step),
+            None => Ok(String::new()),
+        };
+    }
     let mut ops = tisty_core::stages::reconciled(task, Some(before), after);
     if let Some(why) = broken_rule(task, &ops) {
         undone(paths, &state, &mut store, page)?;
@@ -160,6 +168,38 @@ fn settled(paths: &Paths, id: TaskId, page: &PageWrite) -> Result<String, Refuse
          person's task stays your word until they take it.",
         task.title
     ))
+}
+
+// A step's page holds no boxes of the task: what moved is only that the step was written on.
+fn step_written(
+    state: &State,
+    store: &mut Store,
+    task: &tisty_core::Task,
+    step: tisty_core::model::StepId,
+) -> Result<String, Refused> {
+    let id = task.id;
+    let op = Op::TaskPaged {
+        id,
+        d: tisty_core::event::Paged {
+            section: tisty_core::paged::step_section(step),
+            change: tisty_core::event::PageChange::Written,
+        },
+    };
+    let Some(op) = as_an_assistant(state, task, op) else {
+        return Ok(String::new());
+    };
+    let written = store
+        .append_batch_unless(vec![op], |events| {
+            State::replay(events)
+                .tasks
+                .get(&id)
+                .is_none_or(|now| !now.is_open() || now.step(step).is_none())
+        })
+        .map_err(hitch)?;
+    if written.is_none() {
+        return Err(moved(task));
+    }
+    Ok(String::new())
 }
 
 // A refused write leaves no trace: the page and its one step back are as they were before it.

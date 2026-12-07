@@ -246,3 +246,52 @@ fn only_ideas_refuses_to_be_archived_or_deleted() {
     }
     assert!(Place::Ideas.goes().is_err());
 }
+
+#[test]
+fn a_task_keeps_its_words_and_its_step_pages_out_of_every_hanging() {
+    let world = world();
+    let task = Ulid::generate();
+    let words = Ulid::generate();
+    let page = Ulid::generate();
+    let mut log = vec![
+        ev(
+            10,
+            Op::DocAdd {
+                id: words,
+                d: DocAdd {
+                    file: "dev_desk-0010".into(),
+                    order: "a0".into(),
+                    task_of: Some(task),
+                    ..Default::default()
+                },
+            },
+        ),
+        ev(
+            11,
+            Op::DocAdd {
+                id: page,
+                d: DocAdd {
+                    file: "dev_desk-0011".into(),
+                    order: "a0".into(),
+                    page_of: Some(words),
+                    step_of: Some(Ulid::generate()),
+                    ..Default::default()
+                },
+            },
+        ),
+    ];
+    let mut state = world.state.clone();
+    for event in log.drain(..) {
+        state.apply(&event);
+    }
+    let places = Places::read(Path::new("no-such-docs-folder"), &state);
+    let hang = |page: DocId, book: DocId| {
+        code(places.may_hang(&state, &state.docs[&page], &state.docs[&book]))
+    };
+
+    assert_eq!(hang(words, world.plain), Some("taskKeepsItsPages"));
+    assert_eq!(hang(world.plain, words), Some("taskKeepsItsPages"));
+    assert_eq!(hang(page, world.plain), Some("taskKeepsItsPages"));
+    assert_eq!(hang(world.plain, page), Some("taskKeepsItsPages"));
+    assert_eq!(hang(world.plain, world.agents_doc), None);
+}

@@ -154,6 +154,7 @@ fn a_body_that_arrived_saying_another_order_is_settled_in_one_batch() {
         state.docs.insert(
             id,
             crate::model::Kept {
+                step_of: None,
                 with_task: None,
                 with_task_at: None,
                 with_task_agreed: None,

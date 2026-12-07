@@ -267,7 +267,7 @@ impl<'a> Seen<'a> {
                 .state
                 .docs
                 .values()
-                .find(|one| one.file == id && one.task_of.is_none())
+                .find(|one| one.file == id && self.state.of_a_task(one).is_none())
                 .map(|one| Node::Doc(one.file.clone())),
         }
     }
@@ -289,7 +289,7 @@ fn rest_of_line(text: &str, from: usize) -> String {
 fn writable<'a>(state: &'a State, file: &str) -> Option<&'a Kept> {
     state.docs.values().find(|one| {
         one.file == file
-            && one.task_of.is_none()
+            && state.of_a_task(one).is_none()
             && state.doc_in_sight(one)
             && !state.held_away(one)
             && !state.shut(one.id)

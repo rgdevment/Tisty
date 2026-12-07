@@ -137,6 +137,12 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         return Err(why);
     }
     let chosen = open_steps(task, &wanted, "taken off")?;
+    if let Some((_, words)) = chosen.iter().find(|(step, _)| task.step_kept(*step)) {
+        return Err(Refused::Tool(format!(
+            "{words:?} has its own page, records, notes or a reason it was set aside, and taking \
+             it off would lose them; nothing was taken off."
+        )));
+    }
     let ids: Vec<StepId> = chosen.iter().map(|(step, _)| *step).collect();
     let words: Vec<String> = chosen.iter().map(|(_, words)| words.clone()).collect();
     let handing = match (text(args, "to"), to_person) {
