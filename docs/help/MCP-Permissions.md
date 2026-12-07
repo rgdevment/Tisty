@@ -15,7 +15,10 @@ Finishing, dropping and deleting are always yours.
 - **Move the day** of a task an agent filed, when what it learns moves it.
 - **Say a task is done**, or that it should not be done: any task, yours too. It marks it for you to confirm and closes nothing.
 - **Say a step of yours is done**: the step waits, unticked, until you take its word.
-- **Add to a task's journal.**
+- **Add to a task's journal**, on the task or on one of its steps.
+- **Discard a step** that will not be done, with why: it stays in sight and can come back. A step with notes, records or a page of its own is discarded, never taken off.
+- **Mark a step or a record as important**, or take the mark off.
+- **Note pull requests, issues and pending items** on a task and its steps, and move them on as it sees them: a pull request open, failed, fixed, merged or discarded. A branch with no pull request yet is noted with its repo, branch and commit. Links and repos are kept as they read on the web, never as a folder of your computer.
 - **Work any task the way it works a document**, yours too:
   - describe it and rename it;
   - move it to another list or under another task;
@@ -134,6 +137,7 @@ A task you closed comes to the agent with a notice saying so.
 
 - It reads as it ended.
 - It takes no note, no new day, no bell and no file.
+- One thing still moves: a pull request it left open can be noted as merged, failed, fixed or discarded, since an automatic merge often lands after the close. The task stays closed, and nothing else on it changes. A task you hid takes not even that.
 - If the same work comes back, the agent proposes a new task that says how the last one ended.
 
 A task you dropped it sees only as decided not to do: its title, day and the reason noted.

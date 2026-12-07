@@ -1,0 +1,229 @@
+use super::*;
+
+fn seen(url: &str) -> (Option<String>, Option<u64>) {
+    let link = read(url).unwrap();
+    (link.repo, link.number)
+}
+
+fn said(repo: &str, number: u64) -> (Option<String>, Option<u64>) {
+    (Some(repo.into()), Some(number))
+}
+
+#[test]
+fn a_pull_request_link_says_its_repo_and_number() {
+    let link = read("https://github.com/Owner/Repo/pull/12").unwrap();
+    assert_eq!(link.repo.as_deref(), Some("github.com/owner/repo"));
+    assert_eq!(link.number, Some(12));
+}
+
+#[test]
+fn a_github_issue_says_its_repo_and_number() {
+    assert_eq!(
+        seen("https://github.com/owner/repo/issues/7"),
+        said("github.com/owner/repo", 7)
+    );
+}
+
+#[test]
+fn a_gitea_pull_request_is_read_from_pulls() {
+    assert_eq!(
+        seen("https://gitea.example.org/owner/repo/pulls/3"),
+        said("gitea.example.org/owner/repo", 3)
+    );
+}
+
+#[test]
+fn a_gitlab_merge_request_and_issue_in_a_subgroup_are_read_without_the_dash() {
+    assert_eq!(
+        seen("https://gitlab.com/group/sub/repo/-/merge_requests/9"),
+        said("gitlab.com/group/sub/repo", 9)
+    );
+    assert_eq!(
+        seen("https://gitlab.com/group/sub/repo/-/issues/4"),
+        said("gitlab.com/group/sub/repo", 4)
+    );
+}
+
+#[test]
+fn a_bitbucket_pull_request_is_read_from_pull_requests() {
+    assert_eq!(
+        seen("https://bitbucket.org/owner/repo/pull-requests/21"),
+        said("bitbucket.org/owner/repo", 21)
+    );
+}
+
+#[test]
+fn user_info_port_query_and_fragment_are_left_out() {
+    assert_eq!(
+        seen("https://user:secret@GitHub.com:8443/Owner/Repo/pull/5?tab=files#diff"),
+        said("github.com/owner/repo", 5)
+    );
+}
+
+#[test]
+fn http_links_are_read_too() {
+    assert_eq!(
+        seen("http://git.local/o/r/pull/1"),
+        said("git.local/o/r", 1)
+    );
+}
+
+#[test]
+fn a_link_that_is_not_a_web_one_is_no_link() {
+    assert!(read("file:///C:/Users/someone/repo").is_none());
+    assert!(read(r"C:\Users\someone\repo").is_none());
+    assert!(read("/home/someone/repo").is_none());
+    assert!(read("git@github.com:owner/repo.git").is_none());
+    assert!(read("ssh://git@github.com/owner/repo.git").is_none());
+    assert!(!is_web("file:///x"));
+    assert!(is_web("https://example.com"));
+}
+
+#[test]
+fn a_link_with_no_marker_reads_with_no_repo() {
+    let link = read("https://github.com/owner/repo").unwrap();
+    assert_eq!((link.repo, link.number), (None, None));
+    assert_eq!(repo_of("https://github.com/owner/repo"), None);
+    assert_eq!(
+        repo_of("https://github.com/owner/repo/pull/1").as_deref(),
+        Some("github.com/owner/repo")
+    );
+}
+
+#[test]
+fn the_same_pull_request_is_the_same_record_however_it_is_written() {
+    let task = TaskId::from_parts(1, 1);
+    let plain = record_id(task, "https://github.com/owner/repo/pull/12");
+
+    for other in [
+        "https://github.com/owner/repo/pull/12/",
+        "https://github.com/owner/repo/pull/12?tab=files",
+        "https://github.com/owner/repo/pull/12#issuecomment-1",
+        "https://GitHub.com/Owner/Repo/pull/12",
+        "  https://github.com/owner/repo/pull/12  ",
+    ] {
+        assert_eq!(plain, record_id(task, other), "{other}");
+    }
+}
+
+#[test]
+fn an_issue_and_a_pull_request_of_the_same_number_are_two_records() {
+    let task = TaskId::from_parts(1, 1);
+    assert_ne!(
+        record_id(task, "https://github.com/owner/repo/issues/12"),
+        record_id(task, "https://github.com/owner/repo/pull/12")
+    );
+}
+
+#[test]
+fn the_same_link_on_two_tasks_is_two_records() {
+    let url = "https://github.com/owner/repo/pull/12";
+    assert_ne!(
+        record_id(TaskId::from_parts(1, 1), url),
+        record_id(TaskId::from_parts(1, 2), url)
+    );
+}
+
+#[test]
+fn a_link_with_no_number_is_a_record_by_its_whole_text() {
+    let task = TaskId::from_parts(1, 1);
+    assert_eq!(
+        record_id(task, "https://example.com/x/"),
+        record_id(task, "https://example.com/x")
+    );
+    assert_ne!(
+        record_id(task, "https://example.com/x"),
+        record_id(task, "https://example.com/y")
+    );
+}
+
+#[test]
+fn a_full_commit_is_forty_or_sixty_four_hex_digits() {
+    assert!(is_full_commit(&"a".repeat(40)));
+    assert!(is_full_commit(&"0F".repeat(32)));
+    assert!(!is_full_commit("abc1234"));
+    assert!(!is_full_commit(&"g".repeat(40)));
+    assert!(!is_full_commit(&"a".repeat(41)));
+    assert!(!is_full_commit(""));
+}
+
+#[test]
+fn a_repo_is_named_by_host_owner_and_name_in_lowercase() {
+    assert_eq!(
+        repo_named("GitHub.com/Owner/Repo").as_deref(),
+        Some("github.com/owner/repo")
+    );
+    assert_eq!(
+        repo_named("gitlab.com/group/sub/repo").as_deref(),
+        Some("gitlab.com/group/sub/repo")
+    );
+}
+
+#[test]
+fn a_repo_named_by_its_web_address_loses_the_scheme_the_slash_and_the_git() {
+    for said in [
+        "https://github.com/owner/repo",
+        "http://github.com/owner/repo/",
+        "https://github.com/owner/repo.git",
+        "  github.com/owner/repo.git/  ",
+    ] {
+        assert_eq!(
+            repo_named(said).as_deref(),
+            Some("github.com/owner/repo"),
+            "{said}"
+        );
+    }
+}
+
+#[test]
+fn a_repo_that_is_a_local_path_or_not_whole_is_refused() {
+    for said in [
+        "",
+        "owner/repo",
+        "github.com/owner",
+        "/home/someone/repo",
+        r"C:\Users\someone\repo",
+        "file:///C:/Users/someone/repo",
+        "git@github.com:owner/repo.git",
+        "github.com/../repo",
+        "github.com/owner/..",
+        "localhost/owner/repo",
+        "github.com/ow ner/repo",
+    ] {
+        assert_eq!(repo_named(said), None, "{said:?}");
+    }
+}
+
+#[test]
+fn a_drive_letter_is_no_web_host() {
+    assert!(!is_web("https://C:/Users/someone/repo"));
+    assert!(is_web("https://github.com:443/owner/repo/pull/1"));
+}
+
+#[test]
+fn the_same_branch_of_the_same_repo_is_one_record_on_a_task() {
+    let task = TaskId::from_parts(1, 1);
+    assert_eq!(
+        branch_record_id(task, "github.com/o/r", "feat/x"),
+        branch_record_id(task, "github.com/o/r", "feat/x")
+    );
+    assert_ne!(
+        branch_record_id(task, "github.com/o/r", "feat/x"),
+        branch_record_id(task, "github.com/o/r", "feat/y")
+    );
+}
+
+#[test]
+fn a_branch_and_a_pull_request_never_share_an_id() {
+    let task = TaskId::from_parts(1, 1);
+    assert_ne!(
+        branch_record_id(task, "github.com/o/r", "pull/5"),
+        record_id(task, "https://github.com/o/r/branch/pull/5")
+    );
+}
+
+#[test]
+fn a_repo_segment_with_a_space_is_no_repo() {
+    assert!(repo_of("https://github.com/o/my%20r/pull/1").is_some());
+    assert_eq!(repo_of("https://github.com/o/my r/pull/1"), None);
+}

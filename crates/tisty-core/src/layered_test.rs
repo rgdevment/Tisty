@@ -849,3 +849,361 @@ fn restaging_with_a_branch_and_commit_sets_them_and_without_keeps_the_old_ones()
     assert_eq!(one.branch.as_deref(), Some("new/branch"));
     assert_eq!(one.commit.as_deref(), Some("new3"));
 }
+
+fn restaged(who: &str, n: i64, id: TaskId, d: Restage) -> Event {
+    by(who, n, Op::RecordStage { id, d })
+}
+
+fn moved_to(record: Ulid, stage: RecordStage) -> Restage {
+    Restage {
+        record,
+        stage,
+        why: None,
+        branch: None,
+        commit: None,
+    }
+}
+
+fn page_of(id: TaskId, n: i64, section: String) -> Event {
+    by(
+        "dev_agent",
+        n,
+        Op::TaskPaged {
+            id,
+            d: Paged {
+                section,
+                change: PageChange::Written,
+            },
+        },
+    )
+}
+
+struct Closed {
+    log: Vec<Event>,
+    id: TaskId,
+    step: Ulid,
+    record: Ulid,
+}
+
+fn closed_task(close: Op, by_agent: bool) -> Closed {
+    let id = TaskId::from_parts(11, 11);
+    let (step, record) = (Ulid::generate(), Ulid::generate());
+    let owner = if by_agent { "dev_agent" } else { "dev_me" };
+    let mut log = vec![
+        agent_joined(),
+        filed(owner, id),
+        planned(owner, 2, id, step, "Write it"),
+        noted(owner, 3, id, pr(record, "Fix", RecordStage::Open)),
+    ];
+    log.push(by("dev_me", 4, close));
+    Closed {
+        log,
+        id,
+        step,
+        record,
+    }
+}
+
+fn done(id: TaskId) -> Op {
+    Op::TaskDone { id, filled: false }
+}
+
+fn told(log: &[Event], id: TaskId) -> usize {
+    crate::story::story(log, id).pages.len()
+}
+
+fn after(closed: &Closed, event: Event) -> (State, bool) {
+    let mut log = closed.log.clone();
+    let before = told(&log, closed.id);
+    log.push(event);
+    (State::replay(&log), told(&log, closed.id) > before)
+}
+
+#[test]
+fn an_agent_moves_an_open_pull_request_of_a_closed_task_to_merged_and_it_stays_closed() {
+    let id = TaskId::from_parts(11, 11);
+    let closed = closed_task(done(id), false);
+
+    let (state, told_it) = after(
+        &closed,
+        restaged(
+            "dev_agent",
+            5,
+            id,
+            moved_to(closed.record, RecordStage::Merged),
+        ),
+    );
+
+    let task = &state.tasks[&id];
+    assert_eq!(task.records[0].stage, RecordStage::Merged);
+    assert!(!task.is_open());
+    assert!(told_it);
+}
+
+#[test]
+fn a_task_the_person_said_was_not_to_be_done_still_hears_how_a_pull_request_ended() {
+    let id = TaskId::from_parts(11, 11);
+    let closed = closed_task(Op::TaskDrop { id }, false);
+
+    let (state, told_it) = after(
+        &closed,
+        restaged(
+            "dev_agent",
+            5,
+            id,
+            moved_to(closed.record, RecordStage::Discarded),
+        ),
+    );
+
+    assert_eq!(
+        state.tasks[&id].records[0].stage,
+        RecordStage::Discarded,
+        "a dropped task refused the restage"
+    );
+    assert!(told_it);
+}
+
+#[test]
+fn a_hidden_closed_task_hears_nothing_from_an_agent() {
+    let id = TaskId::from_parts(11, 11);
+    let mut closed = closed_task(done(id), false);
+    closed.log.push(by("dev_me", 5, Op::TaskHide { id }));
+    let step = closed.step;
+
+    let cases = [
+        restaged(
+            "dev_agent",
+            6,
+            id,
+            moved_to(closed.record, RecordStage::Merged),
+        ),
+        noted(
+            "dev_agent",
+            6,
+            id,
+            pr(Ulid::generate(), "New", RecordStage::Open),
+        ),
+        set_aside("dev_agent", 6, id, step, "No"),
+    ];
+    for event in cases {
+        let (state, told_it) = after(&closed, event);
+        let task = &state.tasks[&id];
+        assert_eq!(task.records.len(), 1);
+        assert_eq!(task.records[0].stage, RecordStage::Open);
+        assert!(task.steps[0].dropped.is_none());
+        assert!(!told_it, "the trail told what the state refused");
+    }
+}
+
+#[test]
+fn a_closed_task_takes_no_other_word_on_its_records_from_an_agent() {
+    let id = TaskId::from_parts(11, 11);
+    let closed = closed_task(done(id), false);
+    let record = closed.record;
+    let with_branch = Restage {
+        branch: Some("feat/x".into()),
+        ..moved_to(record, RecordStage::Merged)
+    };
+    let with_commit = Restage {
+        commit: Some("a".repeat(40)),
+        ..moved_to(record, RecordStage::Merged)
+    };
+    let cases = [
+        noted(
+            "dev_agent",
+            5,
+            id,
+            pr(Ulid::generate(), "New", RecordStage::Open),
+        ),
+        noted(
+            "dev_agent",
+            5,
+            id,
+            pr(record, "Rewritten", RecordStage::Merged),
+        ),
+        restaged("dev_agent", 5, id, moved_to(record, RecordStage::Open)),
+        restaged("dev_agent", 5, id, with_branch),
+        restaged("dev_agent", 5, id, with_commit),
+    ];
+    for event in cases {
+        let (state, told_it) = after(&closed, event);
+        let task = &state.tasks[&id];
+        assert_eq!(task.records.len(), 1);
+        assert_eq!(task.records[0].stage, RecordStage::Open);
+        assert_eq!(task.records[0].title, "Fix");
+        assert_eq!(task.records[0].branch, None);
+        assert!(!told_it, "the trail told what the state refused");
+    }
+}
+
+#[test]
+fn a_closed_task_does_not_hear_again_of_a_record_that_already_ended() {
+    let id = TaskId::from_parts(11, 11);
+    let mut closed = closed_task(done(id), false);
+    closed.log.push(restaged(
+        "dev_agent",
+        5,
+        id,
+        moved_to(closed.record, RecordStage::Merged),
+    ));
+
+    let (state, told_it) = after(
+        &closed,
+        restaged(
+            "dev_agent",
+            6,
+            id,
+            moved_to(closed.record, RecordStage::Discarded),
+        ),
+    );
+
+    assert_eq!(state.tasks[&id].records[0].stage, RecordStage::Merged);
+    assert!(!told_it);
+}
+
+#[test]
+fn a_closed_task_takes_no_step_drop_undrop_mark_nor_step_page_from_an_agent() {
+    let id = TaskId::from_parts(11, 11);
+    let closed = closed_task(done(id), false);
+    let step = closed.step;
+    let mark = by(
+        "dev_agent",
+        5,
+        Op::TaskMark {
+            id,
+            d: Mark::new(step, true),
+        },
+    );
+    let undrop = by(
+        "dev_agent",
+        5,
+        Op::StepUndrop {
+            id,
+            d: StepRef { step },
+        },
+    );
+
+    let (state, told_it) = after(&closed, set_aside("dev_agent", 5, id, step, "No"));
+    assert!(state.tasks[&id].steps[0].dropped.is_none());
+    assert!(!told_it);
+
+    let (state, told_it) = after(&closed, mark);
+    assert!(state.tasks[&id].marks.is_empty());
+    assert!(!told_it);
+
+    let mut dropped = closed.log.clone();
+    dropped.insert(4, set_aside("dev_me", 4, id, step, "Mine"));
+    let with_drop = Closed {
+        log: dropped,
+        id,
+        step,
+        record: closed.record,
+    };
+    let (state, told_it) = after(&with_drop, undrop);
+    assert!(state.tasks[&id].steps[0].dropped.is_some());
+    assert!(!told_it);
+
+    let (state, told_it) = after(&closed, page_of(id, 5, crate::paged::step_section(step)));
+    assert!(!state.tasks[&id].steps[0].paged);
+    assert!(!told_it);
+}
+
+#[test]
+fn a_task_the_agents_filed_and_a_person_closed_keeps_its_page_rule_but_shuts_the_new_doors() {
+    let id = TaskId::from_parts(11, 11);
+    let closed = closed_task(done(id), true);
+    let step = closed.step;
+
+    let (state, told_it) = after(
+        &closed,
+        noted(
+            "dev_agent",
+            5,
+            id,
+            pr(Ulid::generate(), "New", RecordStage::Open),
+        ),
+    );
+    assert_eq!(state.tasks[&id].records.len(), 1);
+    assert!(!told_it, "replay took a new record on a closed task");
+
+    let (state, told_it) = after(&closed, set_aside("dev_agent", 5, id, step, "No"));
+    assert!(state.tasks[&id].steps[0].dropped.is_none());
+    assert!(!told_it);
+
+    let (state, told_it) = after(&closed, page_of(id, 5, crate::paged::step_section(step)));
+    assert!(!state.tasks[&id].steps[0].paged);
+    assert!(!told_it);
+
+    let (_, told_it) = after(&closed, page_of(id, 5, "Notes".into()));
+    assert!(told_it, "a page that is not a step's lost its old rule");
+
+    let (state, told_it) = after(
+        &closed,
+        restaged(
+            "dev_agent",
+            5,
+            id,
+            moved_to(closed.record, RecordStage::Fixed),
+        ),
+    );
+    assert_eq!(state.tasks[&id].records[0].stage, RecordStage::Fixed);
+    assert!(told_it);
+}
+
+#[test]
+fn on_an_open_task_an_agent_still_does_all_of_it() {
+    let id = TaskId::from_parts(11, 11);
+    let mut open = closed_task(done(id), false);
+    open.log.pop();
+    open.log.push(by(
+        "dev_me",
+        4,
+        Op::TaskUpdate {
+            id,
+            d: crate::event::TaskPatch::default(),
+        },
+    ));
+    let step = open.step;
+    let fresh = Ulid::generate();
+
+    let (state, told_it) = after(
+        &open,
+        noted("dev_agent", 5, id, pr(fresh, "New", RecordStage::Open)),
+    );
+    assert_eq!(state.tasks[&id].records.len(), 2);
+    assert!(told_it);
+
+    let (state, told_it) = after(
+        &open,
+        restaged(
+            "dev_agent",
+            5,
+            id,
+            moved_to(open.record, RecordStage::Merged),
+        ),
+    );
+    assert_eq!(state.tasks[&id].records[0].stage, RecordStage::Merged);
+    assert!(told_it);
+
+    let (state, told_it) = after(&open, set_aside("dev_agent", 5, id, step, "No"));
+    assert!(state.tasks[&id].steps[0].dropped.is_some());
+    assert!(told_it);
+
+    let (state, told_it) = after(
+        &open,
+        by(
+            "dev_agent",
+            5,
+            Op::TaskMark {
+                id,
+                d: Mark::new(step, true),
+            },
+        ),
+    );
+    assert!(state.tasks[&id].important(step).is_some());
+    assert!(told_it);
+
+    let (state, told_it) = after(&open, page_of(id, 5, crate::paged::step_section(step)));
+    assert!(state.tasks[&id].steps[0].paged);
+    assert!(told_it);
+}

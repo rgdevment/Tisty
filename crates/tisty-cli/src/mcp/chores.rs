@@ -880,6 +880,13 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         0 => format!("Nothing new ticked on {:?}: ", task.title),
         n => format!("Ticked {n} step(s) on {:?}. ", task.title),
     };
+    for step in fresh.iter().filter(|step| step.dropped.is_some()) {
+        said.push_str(&format!(
+            "{:?} was discarded; ticking it says it was done after all, and it is no longer \
+             discarded. ",
+            step.text
+        ));
+    }
     if !already.is_empty() {
         said.push_str(&format!("{} ticked already. ", already.len()));
     }
@@ -992,6 +999,10 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         return Err(why);
     }
     let replaces = super::task_state::replacing(&state, task, args)?;
+    let step = match text(args, "step") {
+        Some(one) => Some(steps_named(task, &[one], "noted on", |_| true)?[0]),
+        None => None,
+    };
 
     let zone = jiff::tz::TimeZone::system();
     store
@@ -999,10 +1010,14 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             id,
             d: LogAdd::new(Ulid::generate(), body)
                 .in_zone(zone.iana_name().map(str::to_string))
-                .replacing(replaces),
+                .replacing(replaces)
+                .on_step(step.map(|one| one.id)),
         })
         .map_err(hitch)?;
     let mut kept = json!({ "id": id.to_string(), "title": task.title });
+    if let Some(step) = step {
+        kept["step"] = json!(super::layer_refs::Refs::of(task).of_id(step.id));
+    }
     let said = match replaces.and_then(|old| task.entry(old)) {
         Some(old) => {
             kept["replaces"] = json!(old.id.to_string());
@@ -1013,6 +1028,10 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             )
         }
         None => format!("Noted on {:?}.", task.title),
+    };
+    let said = match step {
+        Some(step) => format!("{said} It is on the step {:?}.", step.text),
+        None => said,
     };
     Ok(told(said, kept))
 }

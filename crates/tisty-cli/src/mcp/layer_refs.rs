@@ -27,11 +27,17 @@ fn kind_word(kind: RecordKind) -> &'static str {
 
 impl Refs {
     pub(super) fn of(task: &Task) -> Self {
+        Self::with(task, None)
+    }
+
+    /// As they will read once `fresh`, a record not written yet, is on the task.
+    pub(super) fn with(task: &Task, fresh: Option<(Ulid, RecordKind)>) -> Self {
         let all: Vec<(Ulid, String, &'static str)> = task
             .steps
             .iter()
             .map(|one| (one.id, "s"))
             .chain(task.records.iter().map(|one| (one.id, kind_word(one.kind))))
+            .chain(fresh.map(|(id, kind)| (id, kind_word(kind))))
             .map(|(id, word)| (id, id.to_string().to_ascii_lowercase(), word))
             .collect();
         let tail = |written: &str, letters: usize| written[ID_LETTERS - letters..].to_string();

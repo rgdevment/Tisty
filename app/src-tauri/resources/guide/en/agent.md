@@ -254,6 +254,14 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
 - Tick the steps it finished.
   In the same call, it leaves the task's **State** on its page: what is done, what is left, what was decided and what was ruled out.
   You read it too, and the next session starts from there.
+- Discard a step that will not be done, saying why.
+  It stays in sight, set aside with its reason, and it can bring it back.
+  A step with notes, records or a page of its own is never taken off: it is discarded instead.
+- Mark a step or a record as important, so it comes first in what is next, and take the mark off.
+- Note a task's pull requests, issues and pending items, each on its step.
+  A pull request goes in when it opens, with its link, its branch and its last commit. Then, as the agent sees it: failed, fixed, merged or discarded with why.
+  A branch with no pull request yet goes in the same way, with its repo, branch and commit. It takes its link when the pull request opens, and stays one record.
+  It keeps the link and the repo as they read on the web, never a folder of your computer.
 - Work any task as it works a document, yours too: its description, its page, its title, its list and its open steps.
 - Write documents, add to one, correct a passage or a table, and file them into folders and pages.
 - Name a task or a document by its exact title in quotes.
@@ -278,6 +286,9 @@ For the task list and for inside a task, pick whether it shows its name, «by an
 ## What it cannot do
 
 - Close, reopen or delete a task, or delete a document or an idea.
+- Write on a task once it's closed, done or dropped, save one thing.
+  A pull request it left open can still be noted as merged, failed, fixed or discarded, because an automatic merge often lands after the close. The task stays closed.
+  It can't add a record, a note or a step there, take a record back to open, or touch a task you hid.
 - Tick a step of yours or finish a task of yours.
   It only says they're done, and you take its word or not.
 - Move a day you set.

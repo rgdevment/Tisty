@@ -12,6 +12,7 @@ use super::gists::sum_up;
 use super::guide::language;
 use super::helping::help;
 use super::jsonrpc::told;
+use super::layered_writes;
 use super::looking::{catch_up, read};
 use super::mending::{rename, reword_note, reword_step, unplan};
 use super::moving::{hung_under, list_named, move_task};
@@ -24,6 +25,7 @@ use super::papers::reading::export_doc;
 use super::papers::tabling::{edit_table, shown as show_table};
 use super::papers::tongues::tongue_doc;
 use super::papers::writing::{append_doc, restore_doc, write_doc};
+use super::records;
 use super::saying::{say_done, say_not_doing};
 use super::spoken::spoken;
 use super::task_state;
@@ -475,12 +477,11 @@ fn task_edit_steps(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             "unimportant",
         ],
     )?;
-    not_yet(args, &["why"])?;
-    if matches!(
-        action,
-        "discard" | "undiscard" | "important" | "unimportant"
-    ) {
-        return Err(not_available(action));
+    if action != "discard" && args.get("why").is_some() {
+        return Err(Refused::Tool(
+            "`why` goes with `action: \"discard\"` alone: the reason a step will not be done."
+                .into(),
+        ));
     }
     let mut clean = map_without(args, &["action"]);
     match action {
@@ -518,31 +519,36 @@ fn task_edit_steps(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         "untick" => untick(paths, &Value::Object(clean)),
         "reword" => reword_step(paths, &Value::Object(clean)),
         "remove" => unplan(paths, &Value::Object(clean)),
+        "discard" => layered_writes::discard(paths, &Value::Object(clean)),
+        "undiscard" => layered_writes::undiscard(paths, &Value::Object(clean)),
+        "important" => layered_writes::mark(paths, &Value::Object(clean), true),
+        "unimportant" => layered_writes::mark(paths, &Value::Object(clean), false),
         _ => unreachable!(),
     }
 }
 
 fn task_note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let action = require_enum(args, "action", &["add", "reword"])?;
-    not_yet(args, &["step", "record"])?;
+    if action == "reword"
+        && let Some(name) = ["step", "record"]
+            .into_iter()
+            .find(|one| args.get(*one).is_some())
+    {
+        return Err(Refused::Tool(format!(
+            "`{name}` goes with `action: \"add\"`: a reworded note keeps its step, and a record \
+             moves on with a new note."
+        )));
+    }
     let clean = Value::Object(map_without(args, &["action"]));
     match action {
+        "add" if args.get("record").is_some() => spoken(paths, "task_note", &clean, "body", |a| {
+            records::filed(paths, a)
+        }),
         "add" => spoken(paths, "task_note", &clean, "body", |a| note(paths, a)),
         "reword" => spoken(paths, "task_note", &clean, "body", |a| {
             reword_note(paths, a)
         }),
         _ => unreachable!(),
-    }
-}
-
-fn not_available(name: &str) -> Refused {
-    Refused::Tool(format!("`{name}` is not available yet."))
-}
-
-fn not_yet(args: &Value, names: &[&str]) -> Result<(), Refused> {
-    match names.iter().find(|name| args.get(**name).is_some()) {
-        Some(name) => Err(not_available(name)),
-        None => Ok(()),
     }
 }
 

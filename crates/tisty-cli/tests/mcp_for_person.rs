@@ -515,7 +515,10 @@ fn say_done_with_a_step_unticked_hands_it_over_with_unplan_and_to_person() {
         why.contains("`task_edit_steps` (`action: \"remove\"`, `to_person: true`)"),
         "{why}"
     );
-    assert!(why.contains("`task_note`"), "{why}");
+    assert!(
+        why.contains("`task_edit_steps` (`action: \"discard\"`, `why`)"),
+        "{why}"
+    );
 }
 
 #[test]

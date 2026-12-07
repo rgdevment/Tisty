@@ -61,6 +61,7 @@ mod parts;
 pub mod paths;
 pub mod person;
 pub mod places;
+pub mod record_link;
 pub mod refs;
 pub mod relay;
 mod repeating;

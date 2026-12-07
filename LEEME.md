@@ -788,8 +788,10 @@ se describe en
   documento, y consultar reglas, sintaxis Markdown o ayuda:
   `workspace_catch_up`, `workspace_search`, `workspace_read`, `workspace_guide`
 - **Tareas** — crear una o varias con pasos y dueño (`for`), cambiar sus
-  campos, fecha, lista o padre, gestionar y marcar pasos con estado, escribir
-  en su bitácora y darla por terminada o descartada: `task_create`,
+  campos, fecha, lista o padre, gestionar y marcar pasos con estado, descartar
+  un paso con su porqué o marcarlo importante, escribir en su bitácora o en la
+  de un paso, anotar sus pull requests, issues y ramas a medida que avanzan, y
+  darla por terminada o descartada: `task_create`,
   `task_update`, `task_edit_steps`, `task_note`, `task_resolve`
 - **Documentos** — crear un documento, página o traducción, parchar, agregar,
   reescribir, compactar o restaurar contenido, editar tablas Markdown,

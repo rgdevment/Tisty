@@ -24,6 +24,7 @@ mod ideas;
 mod jsonrpc;
 mod layer_refs;
 mod layered_reading;
+mod layered_writes;
 mod lists;
 mod looking;
 mod masking;
@@ -40,6 +41,7 @@ mod pressing;
 mod prompts;
 mod proposing;
 mod recipes;
+mod records;
 mod referencing;
 #[cfg(tisty_flag = "relay")]
 mod relayed;
@@ -621,8 +623,8 @@ fn unticked(task: &Task, own: bool) -> Option<Refused> {
     };
     Some(Refused::Tool(format!(
         "{:?} still has {} step(s) unticked: {}. Tick the ones you did with `task_edit_steps`. \
-         {next} One that no longer applies: say so with `task_note` and leave the task open — the \
-         person decides.{}",
+         {next} One that will not be done: `task_edit_steps` (`action: \"discard\"`, `why`); it \
+         stays in sight.{}",
         task.title,
         left.len(),
         named.join(", "),
