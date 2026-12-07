@@ -423,6 +423,15 @@ describe("LayerPr", () => {
     expect(await screen.findByText(t("layerGitCommitMissing"))).toBeTruthy();
   });
 
+  it("says this computer has no git, with no commits and nothing to try again", async () => {
+    ipc.answers.pr_commits = { found: "noGit", folder: "/work/r" };
+    render(<LayerPr task={withRepo()} record="r" onGo={go} />);
+
+    expect(await screen.findByText(fill("layerGitNoGit", "o/r"))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: t("layerGitAgain") })).toBeNull();
+    expect(screen.queryByRole("listitem", { name: /abc/ })).toBeNull();
+  });
+
   it("offers to try again when git did not answer", async () => {
     ipc.answers.pr_commits = { found: "unread", folder: "/work/r" };
     render(<LayerPr task={withRepo()} record="r" onGo={go} />);

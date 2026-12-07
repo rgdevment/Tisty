@@ -93,6 +93,7 @@
   "layerGitMissing": "La rama {{name}} no está en el git de este equipo: se borró o se trabajó en otro. Solo queda el registro de arriba.",
   "layerGitCommitMissing": "Su commit no está en el git de este equipo. Solo queda el registro de arriba.",
   "layerGitUnread": "El git de {{name}} no respondió a tiempo.",
+  "layerGitNoGit": "Este equipo no tiene git, así que Tisty no puede leer aquí los commits de {{name}}. Instálalo y vuelve a abrir Tisty; en un Mac viene con las Command Line Tools de Xcode.",
   "layerGitAgain": "Reintentar",
   "layerFactPrs_one": "PR, {{count}} abierto",
   "layerFactPrs_other": "PR, {{count}} abiertos",

@@ -93,6 +93,7 @@
   "layerGitMissing": "The branch {{name}} is not in this computer's git: it was deleted or worked on elsewhere. Only the record above is left.",
   "layerGitCommitMissing": "Its commit is not in this computer's git. Only the record above is left.",
   "layerGitUnread": "The git in {{name}} did not answer in time.",
+  "layerGitNoGit": "This computer has no git, so Tisty cannot read the commits of {{name}} here. Install git, then open Tisty again; on a Mac it comes with Xcode's Command Line Tools.",
   "layerGitAgain": "Try again",
   "layerFactPrs_one": "PRs, {{count}} open",
   "layerFactPrs_other": "PRs, {{count}} open",

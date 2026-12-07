@@ -151,6 +151,7 @@ function Commits({
         {record.branch ? fill("layerGitMissing", record.branch) : t("layerGitCommitMissing")}
       </Told>
     );
+  if (read.found === "noGit") return <Told quiet>{fill("layerGitNoGit", repo)}</Told>;
   if (read.found === "unread")
     return (
       <Told quiet>

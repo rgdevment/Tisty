@@ -93,6 +93,7 @@
   "layerGitMissing": "La branche {{name}} n’est pas dans le git de cet ordinateur : elle a été supprimée ou travaillée ailleurs. Il ne reste que la fiche ci-dessus.",
   "layerGitCommitMissing": "Son commit n’est pas dans le git de cet ordinateur. Il ne reste que la fiche ci-dessus.",
   "layerGitUnread": "Le git de {{name}} n’a pas répondu à temps.",
+  "layerGitNoGit": "Cet ordinateur n’a pas git, donc Tisty ne peut pas lire ici les commits de {{name}}. Installe git, puis rouvre Tisty ; sur un Mac, il vient avec les Command Line Tools de Xcode.",
   "layerGitAgain": "Réessayer",
   "layerFactPrs_one": "PR, {{count}} ouverte",
   "layerFactPrs_other": "PR, {{count}} ouvertes",
