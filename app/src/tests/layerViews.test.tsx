@@ -802,15 +802,22 @@ describe("Finished, the closing words", () => {
     expect(screen.getByText(t("layerDelivered"))).toBeTruthy();
   });
 
-  it("prefers the agent's own word over the page", async () => {
+  it("prefers the agent's own word, as the core tells it, over the page", async () => {
     const task = closed({
       resolved: { entry: "n1" } as Task["resolved"],
       log: [{ id: "n1", at: "2026-08-01T10:00:00Z", body: "Agent summary." }],
     });
+    const finished = {
+      dropped: false,
+      word: "Agent summary.",
+      unticked: [],
+      openPrs: 0,
+      openIssues: 0,
+    };
     render(
       <Finished
         task={task}
-        layers={{ steps: [], upNext: [], closedWith: "From the page." }}
+        layers={{ steps: [], closedWith: "From the page.", finished }}
         onGo={go}
       />,
     );

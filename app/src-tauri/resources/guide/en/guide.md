@@ -371,11 +371,13 @@ A task your agent keeps in layers opens as its **mother**:
 
 - **Up next**, with what matters first.
 - **Steps and their stages**: to do, in progress, to confirm, done or discarded, and the why of each discard.
-- **Pull requests**: all of the task's, with their step and stage.
+- **Parts**, on a task with parts: each part's stage, steps done and alerts.
+- **Pull requests**: all of the task's, with their step and stage, and each part's under it.
 
 **Pages**, beside it, opens each step, the task log, the **History** filtered by step, and each pull request.
 A pull request shows its branch's commits, read from this computer's git with no network, and whether it **can be merged**, **has conflicts** or is **already in main**.
-Once closed, the mother tells what was delivered in **Work finished**.
+A routine's mother adds a line of rounds, and marks a state an earlier round wrote.
+Once closed, kept in layers or not, the mother tells what was delivered in **Work finished**, or why it was **Dropped**.
 
 :::
 

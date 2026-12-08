@@ -7,6 +7,7 @@ import {
   notesOn,
   openStage,
   orderedSteps,
+  readsInLayers,
   type StepLayer,
   taskLayers,
 } from "../layered";
@@ -36,13 +37,15 @@ const movedOf = (task: Task): string =>
   ].join("|");
 
 export const useLayers = (task: Task, onError?: (problem: unknown) => void): Layers | undefined => {
+  const layered = readsInLayers(task);
+  // Its parts and the turn before are other tasks, so every fresh read of the task asks again.
   const held = useAsked(
-    async () => (task.layered ? { of: task.id, layers: await taskLayers(task.id) } : null),
-    [task.id, task.layered, movedOf(task)],
+    async () => (layered ? { of: task.id, layers: await taskLayers(task.id) } : null),
+    [task, layered, movedOf(task)],
     onError,
     true,
   );
-  return held?.of === task.id ? held.layers : undefined;
+  return held?.of === task.id && Array.isArray(held.layers?.steps) ? held.layers : undefined;
 };
 
 export const layerOf = (layers: Layers | undefined, step: string): StepLayer | undefined =>

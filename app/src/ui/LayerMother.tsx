@@ -5,6 +5,7 @@ import {
   type Layers,
   openStage,
   orderedSteps,
+  ranked,
   recordsOf,
   stepNumber,
 } from "../layered";
@@ -51,17 +52,22 @@ function StepLink({
 }
 
 export interface Ahead {
-  step: string;
+  step?: string;
+  part?: string;
   text: string;
   why: AheadWhy;
   markedBy?: string;
 }
 
-/// Drawn in the order the core worked out; a step it names that this task no longer holds is left out.
+/// Drawn in the order the core worked out; a step or part it names that this task no longer holds is left out.
 export const aheadOf = (task: Task, layers?: Layers): Ahead[] =>
-  (layers?.upNext ?? []).flatMap(({ step, why }) => {
+  (layers?.upNext ?? []).flatMap(({ step, part, why }): Ahead[] => {
+    if (part) {
+      const held = layers?.parts?.find((one) => one.id === part);
+      return held ? [{ part, text: held.title, why }] : [];
+    }
     const found = task.steps?.find((one) => one.id === step);
-    return found ? [{ step, text: found.text, why, markedBy: task.marks?.[step]?.by }] : [];
+    return found && step ? [{ step, text: found.text, why, markedBy: task.marks?.[step]?.by }] : [];
   });
 
 const WHY = {
@@ -77,20 +83,37 @@ const RAISED = new Set<AheadWhy>(["failedPr", "openIssue", "important"]);
 const whyOf = (one: Ahead): string =>
   one.why === "important" && one.markedBy ? markedBy(one.markedBy) : t(WHY[one.why]);
 
-export function UpNext({ task, items, onGo }: Props & { items: readonly Ahead[] }) {
+export function UpNext({
+  task,
+  items,
+  onGo,
+  onPart,
+}: Props & { items: readonly Ahead[]; onPart?: (id: string) => void }) {
   if (task.status !== "open" || items.length === 0) return null;
   return (
     <>
       <Section label={t("layerUpNext")} note={t("layerUpNextNote")} />
       <ol className="flex flex-col text-[13px]">
         {items.map((one, index) => (
-          <li key={one.step} className="grid grid-cols-[22px_minmax(0,1fr)] py-1">
+          <li key={one.step ?? one.part} className="grid grid-cols-[22px_minmax(0,1fr)] py-1">
             <span className="text-[11.5px] leading-[1.9] tabular-nums text-faint">{index + 1}</span>
             <span className="flex flex-wrap items-baseline gap-x-1.5">
               {RAISED.has(one.why) && <ImportantMark whole />}
-              <StepLink task={task} step={one.step} onGo={onGo} />
-              <span className="text-faint">·</span>
-              <span>{one.text}</span>
+              {one.part ? (
+                <button
+                  type="button"
+                  onClick={() => one.part && onPart?.(one.part)}
+                  className="text-accent hover:underline"
+                >
+                  {fill("layerPrsOfPart", one.text)}
+                </button>
+              ) : (
+                <>
+                  <StepLink task={task} step={one.step} onGo={onGo} />
+                  <span className="text-faint">·</span>
+                  <span>{one.text}</span>
+                </>
+              )}
               <span
                 className={`text-[11.5px] ${one.why === "failedPr" ? "text-hue-red" : "text-faint"}`}
               >
@@ -167,13 +190,22 @@ export function StepStages({ task, layers, onGo }: Props) {
   );
 }
 
-export function PrSection({ task, onGo }: Props) {
-  const prs = recordsOf(task, "pr");
-  if (prs.length === 0) return null;
-  const open = prs.filter((one) => openStage(one.stage)).length;
+export function PrSection({
+  task,
+  layers,
+  onGo,
+  onPart,
+  partsOnly,
+}: Props & { onPart?: (id: string) => void; partsOnly?: boolean }) {
+  const onParts = new Set(layers?.onParts ?? []);
+  const prs = partsOnly ? [] : recordsOf(task, "pr").filter((one) => !onParts.has(one.id));
+  const parts = (layers?.parts ?? []).filter((part) => part.prs.length > 0);
+  if (prs.length === 0 && parts.length === 0) return null;
+  const all = [...prs, ...parts.flatMap((part) => part.prs)];
+  const open = all.filter((one) => openStage(one.stage)).length;
   return (
     <>
-      <Section label={t("layerPrs")} note={fill("layerOpenOf", String(open), String(prs.length))} />
+      <Section label={t("layerPrs")} note={fill("layerOpenOf", String(open), String(all.length))} />
       <ul className="flex flex-col text-[13px]">
         {prs.map((record) => (
           <RecordRow
@@ -185,6 +217,22 @@ export function PrSection({ task, onGo }: Props) {
           />
         ))}
       </ul>
+      {parts.map((part) => (
+        <div key={part.id} className="mt-2">
+          <button
+            type="button"
+            onClick={() => onPart?.(part.id)}
+            className="text-[12.5px] font-semibold text-soft hover:text-accent"
+          >
+            {fill("layerPrsOfPart", part.title)}
+          </button>
+          <ul className="flex flex-col text-[13px]">
+            {ranked(part.prs).map((record) => (
+              <RecordRow key={record.id} record={record} onOpen={() => onPart?.(part.id)} />
+            ))}
+          </ul>
+        </div>
+      ))}
     </>
   );
 }
@@ -195,10 +243,19 @@ interface FinishedProps extends Props {
 }
 
 export function Finished({ task, layers, onGo, onDoc, onError }: FinishedProps) {
-  const left = useAsked(() => taskLeft(task.id), [task.id], onError, true) ?? [];
-  const said = task.resolved && task.log?.find((one) => one.id === task.resolved?.entry)?.body;
-  const summary = said?.trim() ? said : layers?.closedWith;
-  const prs = recordsOf(task, "pr");
+  const asked = useAsked(() => taskLeft(task.id), [task.id], onError, true);
+  const left = Array.isArray(asked) ? asked : [];
+  const finished = layers?.finished;
+  const said = finished?.word;
+  const wasDropped = finished?.dropped ?? task.status === "dropped";
+  const summary = said?.trim() ? said : wasDropped ? undefined : layers?.closedWith;
+  const unticked = orderedSteps(task).filter((one) => finished?.unticked.includes(one.id));
+  const leftOpen = [
+    finished?.openPrs ? perCount("layerLeftOpenPrs", finished.openPrs) : "",
+    finished?.openIssues ? perCount("layerLeftOpenIssues", finished.openIssues) : "",
+  ].filter(Boolean);
+  const onParts = new Set(layers?.onParts ?? []);
+  const prs = recordsOf(task, "pr").filter((one) => !onParts.has(one.id));
   const kept = prs.filter((one) => one.stage !== "discarded");
   const setAside = prs.length - kept.length;
   const issues = recordsOf(task, "issue");
@@ -218,17 +275,26 @@ export function Finished({ task, layers, onGo, onDoc, onError }: FinishedProps) 
 
   return (
     <>
-      <Section label={t("layerFinished")} />
-      {summary?.trim() && (
+      <Section label={t(wasDropped ? "layerDropped" : "layerFinished")} />
+      {summary?.trim() ? (
         <div className="flex gap-1.5 text-[13px]">
-          <b className="shrink-0 font-semibold">{t("layerDelivered")}</b>
+          <b className="shrink-0 font-semibold">
+            {t(wasDropped ? "layerDroppedWhy" : "layerDelivered")}
+          </b>
           <Written
-            label={t("layerDelivered")}
+            label={t(wasDropped ? "layerDroppedWhy" : "layerDelivered")}
             text={summary}
             onDoc={onDoc}
             className="prose min-w-0 text-[13px]"
           />
         </div>
+      ) : (
+        wasDropped && <p className="text-[13px] text-faint italic">{t("layerDroppedNoWhy")}</p>
+      )}
+      {leftOpen.length > 0 && (
+        <p role="note" className="mt-1.5 text-[12.5px] text-hue-orange">
+          {fill("layerLeftOpen", leftOpen.join(", "))}
+        </p>
       )}
       {kept.length > 0 && (
         <ul className="mt-1 flex flex-col text-[13px]">
@@ -268,6 +334,19 @@ export function Finished({ task, layers, onGo, onDoc, onError }: FinishedProps) 
                   {": "}
                   <span className="italic text-faint">{step.dropped?.why}</span>
                 </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {unticked.length > 0 && (
+        <>
+          <p className="mt-3 text-[12.5px] font-semibold">{t("layerStepsUnticked")}</p>
+          <ul className="flex flex-col text-[13px]">
+            {unticked.map((step) => (
+              <li key={step.id} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-[9px] py-1">
+                <StageGlyph stage="todo" />
+                <span className="text-soft">{step.text}</span>
               </li>
             ))}
           </ul>
