@@ -238,7 +238,7 @@ Lo que se ve y se oye en el equipo que tienes delante.
 **Esta ventana**
 
 - **Al cerrar la ventana**: qué hace Tisty cuando cierras su ventana. Por ejemplo, **Dejarlo en la bandeja**.
-- **Iniciar con el equipo**: Tisty se abre apartado, sin ventana, al iniciar sesión.
+- **Iniciar con el equipo**: Tisty se abre apartado, sin ventana, al iniciar sesión. Queda encendido al terminar la bienvenida, y aquí lo apagas.
 
 **Si Windows le quitó el inicio a Tisty**
 
@@ -577,7 +577,7 @@ Arriba ves la versión, la licencia y qué es Tisty.
 
 **Ayuda**
 
-- **La bienvenida**, con **Verla otra vez** y **Abrir la guía**. **Verla otra vez** vuelve a preguntar idioma, dónde van tus copias, si inicia con el equipo y qué hace al cerrar la ventana, sin tocar lo que escribiste.
+- **La bienvenida**, con **Verla otra vez** y **Abrir la guía**. **Verla otra vez** vuelve a preguntar idioma, dónde van tus copias, con qué nombre firmas y tus agentes, sin tocar lo que escribiste. No pregunta por el inicio ni por la ventana: al terminarla, Tisty queda iniciando con el equipo y dejándose en la bandeja al cerrar la ventana, y los dos se cambian en **Aspecto y ventana**.
 - **Ayuda en tisty.app**, con **Abrir ↗**.
 
 **Apoyar a Tisty**
