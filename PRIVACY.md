@@ -133,7 +133,8 @@ visible instead of making it for you.
   `repos.json`, in Tisty's cache: the repository's normalized address and the
   folders you chose for it, written only when you choose one, and only if that
   folder's `origin` is that repository. It is never synced, backed up, put in a
-  parcel or shared by link. In this version no window shows that reading yet.
+  parcel or shared by link. The window does that reading only when you open the
+  page of a pull request on a task kept in layers.
 - **Earlier versions of your documents** — plain Markdown files, one per
   version, in a `history` folder beside the documents, with a small marker per
   document saying who wrote last and which version undoes the last change. Each

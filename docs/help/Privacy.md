@@ -90,7 +90,7 @@ So a pull request kept on a task can show its commits, Tisty reads them from the
 - Each computer keeps its own index of which folder holds each repository, `repos.json`, in its cache. It holds the repository's normalized address and the folders you chose for it.
 - It is written only when you choose a folder, and only if that folder's `origin` is that repository.
 - It is never synced, backed up, put in a parcel or shared by link.
-- In this version no window shows that reading yet.
+- The window does that reading only when you open the page of a pull request on a task kept in layers.
 
 **An agent's note on a document**
 

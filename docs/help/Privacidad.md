@@ -90,7 +90,7 @@ Para que un PR guardado en una tarea muestre sus commits, Tisty los lee del git 
 - Cada equipo guarda su propio índice de qué carpeta tiene cada repositorio, `repos.json`, en su caché. Lleva la dirección normalizada del repositorio y las carpetas que elegiste para él.
 - Se escribe solo cuando eliges una carpeta, y solo si el `origin` de esa carpeta es ese repositorio.
 - No se sincroniza, ni va en un respaldo, un paquete o un link.
-- En esta versión todavía ninguna ventana muestra esa lectura.
+- La ventana hace esa lectura solo cuando abres la página de un PR en una tarea en capas.
 
 **La nota de un agente sobre un documento**
 
