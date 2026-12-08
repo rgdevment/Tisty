@@ -134,7 +134,11 @@ visible instead of making it for you.
   folders you chose for it, written only when you choose one, and only if that
   folder's `origin` is that repository. It is never synced, backed up, put in a
   parcel or shared by link. The window does that reading only when you open the
-  page of a pull request on a task kept in layers.
+  page of a pull request on a task kept in layers, and there it also says
+  whether its branch can be merged: git works the merge out in a temporary
+  folder of Tisty's own, deleted when it is done, so your repository is never
+  written. On a Mac without the developer tools, Tisty never starts Apple's own
+  `git`, so Apple's installer never comes up.
 - **Earlier versions of your documents** — plain Markdown files, one per
   version, in a `history` folder beside the documents, with a small marker per
   document saying who wrote last and which version undoes the last change. Each
@@ -145,6 +149,16 @@ visible instead of making it for you.
   them, including the ones Tisty writes on its own before a change. Deleting a
   document deletes its versions; **Empty the history** deletes them without
   deleting the document.
+- **The copy before the new format** — before the first change to the way
+  tasks are written in 1.56, Tisty keeps one copy of your tasks and documents,
+  as they were, in a `before-schema-20` folder beside them. It is made once per
+  data folder, stays on this computer and is never synced or backed up.
+- **A note that a newer Tisty was met** — when a sync meets a computer on a
+  newer Tisty, it leaves `newer-schema.json` in Tisty's data folder: the
+  format version that computer writes and its name. While it is there, this
+  computer writes nothing until you update it. It stays on this computer and
+  goes once you update, or once a sync reads every other computer and meets
+  nobody newer.
 - **Words a save refused** — if a document got locked or too long while you were
   writing, or a table's change came after you left its page or while that same
   place was changing, Tisty keeps what it could not save in the window's own
@@ -956,9 +970,13 @@ happens on its own:
   - To do that, they look on your computer at what the agent does and where.
     They do not read the conversation or keep what it does, and they only
     leave marks.
-  - After a terminal command, they look only at whether it was a `git push`,
-    `gh pr create` or `gh pr merge`, to ask the agent what it finished. Of the
-    command nothing is kept but that mark.
+  - After a terminal command, they look at whether it was a `git push`,
+    `gh pr create` or `gh pr merge`. When it was, they read that repository's
+    `origin`, its branch and its last commit from the git on this computer, and
+    the pull request's link from the command or what it printed, so the agent can
+    record it on its task. Of that they keep only marks: one that it was said,
+    so it is not said twice, and the notice the agent has not received yet,
+    until it gets it.
   - When a session starts, they look at no git state: that came with Pick up
     and Relay, which are off in this version, as said below.
   - Once seven days have passed, the marks are deleted when a session starts.

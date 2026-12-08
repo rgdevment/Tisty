@@ -585,6 +585,16 @@ Desde la 1.34, un equipo que sigue con Tisty 1.30 a 1.33 y llega a tu nube o a t
 
 Desde la 1.51 las carpetas bajan seis niveles en vez de cuatro. Un equipo con un Tisty anterior deja de sincronizar hasta que lo actualizas; mientras tanto no se pierde nada.
 
+**Tareas en capas**
+
+Desde la 1.56 las tareas se escriben en [capas](Tareas): una tarea pasa al formato nuevo la primera vez que alguien escribe en ella.
+
+- Antes de ese primer cambio, Tisty guarda una copia de tus tareas y documentos como estaban, en una carpeta `before-schema-20` junto a ellos. Se hace una sola vez, queda en este equipo y no se sincroniza ni va en un respaldo.
+- Si no puede hacer esa copia, no escribe nada y te pide revisar que haya espacio libre.
+- Un equipo que sigue con la 1.55 o una anterior y encuentra uno con la 1.56 deja de sincronizar y escribe solo hasta que lo actualizas. Mientras tanto no se pierde nada.
+- Desde la 1.56, un equipo que encuentra un Tisty más nuevo al sincronizar no escribe tareas, documentos ni adjuntos, no recibe paquetes ni restaura un respaldo hasta que lo actualizas. Leer sigue libre, y también empezar de cero en este equipo y unirlo a [un lugar que ya guarda un Tisty](#un-lugar-que-ya-guarda-un-tisty): esas son las salidas.
+- Apagar la sincronización no levanta ese freno. Lo levanta actualizar, o una sincronización posterior que lea la carpeta de cada otro equipo y no encuentre a nadie más nuevo.
+
 ## Cambié algo en un equipo y no aparece en el otro
 
 **Con una carpeta**

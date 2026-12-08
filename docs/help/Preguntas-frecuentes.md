@@ -319,6 +319,7 @@ Un equipo solo lee lo que entiende. Por eso los dos dejan de sincronizar, en amb
 - No se pierde nada. Lo que escribas entretanto se queda en ese equipo.
 - Un equipo con un Tisty anterior a la 1.48 también se detiene donde sincronizas un [Diario](Documentos#diario), antes de recibir nada de él.
 - Desde la 1.51 las carpetas bajan seis niveles. Por eso cada equipo que sincroniza necesita la 1.51 o una más nueva.
+- Desde la 1.56 las tareas se escriben en capas. Por eso cada equipo que sincroniza necesita la 1.56 o una más nueva, y desde la 1.56 un equipo que quedó atrás de uno más nuevo no escribe nada hasta que lo actualizas. Leer sigue libre.
 
 ## Comparación
 

@@ -157,7 +157,7 @@ Según lo que va a dejar, Tisty le dice dónde va:
 - los que se llaman `HANDOFF`, `NOTES`, `TODO`, `PLAN`, `PROMPT` o `BRIEF`, sin extensión.
 
 Editar uno que ya existe no pregunta.
-En un comando, mira solo dónde escribe lo que el propio comando dice, como `echo … > nota.md`, `cat > nota.md`, `tee` o `Set-Content`.
+En un comando, mira solo dónde escribe lo que el propio comando dice, como `echo … > nota.md`, `cat > nota.md`, `tee` o `Set-Content`, también dentro de `powershell -Command "…"` y en una línea de Python como `python3.12 -Ic`.
 
 **Qué no mira:**
 
