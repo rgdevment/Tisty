@@ -17,13 +17,15 @@ const ROUTINES: usize = 20;
 const CLIENTS: usize = 8;
 const SAMPLE: usize = 300;
 const LINE: usize = 400;
+/// A panic carries its frames, each one needed to read it: it is cut only far past them.
+const PANIC_LINE: usize = 1_000;
 const DAY_SECS: i64 = 24 * 60 * 60;
 
 /// What the log says, as the report reads it. A message renamed elsewhere leaves its count at zero.
 pub mod said {
     pub const WINDOW_OPENED: &str = "the window opened";
     pub const WITHOUT_GOODBYE: &str = "the window before this one ended without saying goodbye";
-    pub const PANICKED: &str = "panicked";
+    pub const PANICKED: &str = crate::witness::PANICKED;
     pub const CARRY: &str = "a carry finished";
     pub const CARRY_LEFT: &str = "a carry finished, and left work behind";
     pub const HANDED_ON: &str = "a history this machine was holding for another was handed on";
@@ -31,6 +33,9 @@ pub mod said {
     pub const DOOR_CLOSED: &str = "the assistant's door closed";
     pub const INTRODUCED: &str = "a client introduced itself";
     pub const TURNED_AWAY: &str = "the door turned a tool away";
+    /// What a library said before witness listened by a list, kept from any crate.
+    pub const TOOLKIT_REFUSED: &str = "the toolkit refused";
+    pub const TOOLKIT_COMPLAINED: &str = "the toolkit complained";
 }
 
 /// Said so often it would bury everything else; counted, never listed.
@@ -177,14 +182,7 @@ fn parsed(raw: &str) -> Option<Line> {
     let after = rest
         .find(&format!(" {channel} "))
         .map(|at| at + channel.len() + 2)?;
-    let mut parts = rest[after..].trim_start().split("  ");
-    let said = parts.next().unwrap_or_default().trim().to_string();
-    let facts = parts
-        .filter_map(|one| {
-            let (name, value) = one.trim().split_once('=')?;
-            Some((name.to_string(), value.to_string()))
-        })
-        .collect();
+    let (said, facts, _) = said_and_facts(rest[after..].trim_start());
     Some(Line {
         when,
         stamp: time.get(..19).unwrap_or(time).to_string(),
@@ -194,6 +192,44 @@ fn parsed(raw: &str) -> Option<Line> {
         said,
         facts,
     })
+}
+
+/// The message, then each fact after two spaces. A quoted value is read to its closing quote, so
+/// two spaces inside what a reason said do not start a fact of their own. The last part says
+/// whether all of it was read.
+fn said_and_facts(text: &str) -> (String, Vec<(String, String)>, bool) {
+    let (said, mut rest) = text.split_once("  ").unwrap_or((text, ""));
+    let mut facts = Vec::new();
+    loop {
+        rest = rest.trim_start_matches(' ');
+        if rest.is_empty() {
+            break;
+        }
+        let Some((name, after)) = rest.split_once('=') else {
+            return (said.trim().to_string(), facts, false);
+        };
+        let ends = match after.starts_with('"') {
+            true => quote_end(after),
+            false => after.find("  ").unwrap_or(after.len()),
+        };
+        facts.push((name.trim().to_string(), after[..ends].to_string()));
+        rest = &after[ends..];
+    }
+    (said.trim().to_string(), facts, true)
+}
+
+/// Where a value written as Rust quotes it ends, its closing quote included.
+fn quote_end(text: &str) -> usize {
+    let mut escaped = false;
+    for (at, one) in text.char_indices().skip(1) {
+        match (escaped, one) {
+            (true, _) => escaped = false,
+            (false, '\\') => escaped = true,
+            (false, '"') => return at + 1,
+            _ => {}
+        }
+    }
+    text.find("  ").unwrap_or(text.len())
 }
 
 impl Line {
@@ -250,7 +286,19 @@ impl Line {
             if facts.is_empty() { "" } else { "  " },
             facts
         );
-        cut(line.trim_end(), LINE)
+        cut(line.trim_end(), self.most(LINE))
+    }
+
+    fn panicked(&self) -> bool {
+        self.gravity == "FATAL" && self.said == said::PANICKED
+    }
+
+    /// How far a line is shown before it is cut: a panic, past its frames.
+    fn most(&self, usual: usize) -> usize {
+        match self.panicked() {
+            true => PANIC_LINE,
+            false => usual,
+        }
     }
 }
 
@@ -263,20 +311,132 @@ fn unquoted(value: &str) -> &str {
 
 /// A line's facts, each kept only as far as it cannot carry the person's own words.
 fn facts_kept(line: &mut Line, hidden: &Hidden) {
-    for (name, value) in line.facts.iter_mut() {
-        let kept = match name.as_str() {
-            "hook" => "<hook>".to_string(),
-            "said" => match engine_said(unquoted(value)) {
-                true => value.clone(),
-                false => "<withheld>".to_string(),
-            },
-            "tool" if !tool_named(unquoted(value)) => "<tool>".to_string(),
-            "as" if !client_named(unquoted(value)) => "<client>".to_string(),
-            _ => value.clone(),
-        };
-        *value = hidden.text(&kept);
+    withheld(&line.said, &mut line.facts, true);
+    for (_, value) in line.facts.iter_mut() {
+        *value = hidden.text(value);
     }
     line.said = hidden.text(&line.said);
+}
+
+/// The rules for the report. On disk only what no version writes any more is taken out
+/// (`everything` false): the names of tools and clients still help whoever reads the log here.
+fn withheld(said: &str, facts: &mut [(String, String)], everything: bool) -> bool {
+    let toolkit = said == said::TOOLKIT_REFUSED || said == said::TOOLKIT_COMPLAINED;
+    let heard = facts
+        .iter()
+        .find(|(name, _)| name == "from")
+        .is_some_and(|(_, from)| crate::witness::heard_from(unquoted(from)));
+    let mut changed = false;
+    for (name, value) in facts.iter_mut() {
+        let kept = match name.as_str() {
+            "said" if !engine_said(unquoted(value)) => "<withheld>",
+            "why" if toolkit && !heard => "<withheld>",
+            // Hooks are named by a print since; the name an older version wrote is the person's.
+            "hook" => "<hook>",
+            "tool" if everything && !tool_named(unquoted(value)) => "<tool>",
+            "as" if everything && !client_named(unquoted(value)) => "<client>",
+            _ => continue,
+        };
+        if value != kept {
+            *value = kept.to_string();
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// A line of the log as it would be written today: what older versions kept and the report
+/// would withhold is taken out of the file too, so it cannot leave by any other way.
+pub fn scrubbed(raw: &str) -> Option<String> {
+    let (time, rest) = raw.split_once("  ")?;
+    time.trim().parse::<Timestamp>().ok()?;
+    let mut words = rest.split(' ').filter(|one| !one.is_empty());
+    let mut next = words.next()?;
+    if next.chars().count() == 1 {
+        next = words.next()?;
+    }
+    if next.chars().all(|one| one.is_ascii_digit()) {
+        next = words.next()?;
+    }
+    GRAVITIES.iter().find(|one| **one == next)?;
+    let channel = words.next()?;
+    let after = rest
+        .find(&format!(" {channel} "))
+        .map(|at| at + channel.len() + 2)?;
+    let body = rest[after..].trim_start();
+    let (said, mut facts, whole) = said_and_facts(body);
+    if !whole || !withheld(&said, &mut facts, false) {
+        return None;
+    }
+    let head = &raw[..raw.len() - body.len()];
+    let mut line = format!("{head}{said}");
+    for (name, value) in facts {
+        line.push_str(&format!("  {name}={value}"));
+    }
+    Some(line)
+}
+
+/// Every log kept on this machine, rewritten only where a line changes. Lines other processes add
+/// while it runs are kept: a file that grew is read again, and one that would not move is left.
+pub fn scrub_logs(paths: &crate::paths::Paths) {
+    let live = crate::witness::file(paths);
+    let gate = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(live.with_extension("log.lock"));
+    let Ok(gate) = gate else {
+        return;
+    };
+    if gate.try_lock().is_err() {
+        return;
+    }
+    for at in crate::witness::kept_files(paths) {
+        scrub_file(&at);
+    }
+    let _ = gate.unlock();
+}
+
+fn scrub_file(at: &std::path::Path) {
+    let Ok(bytes) = std::fs::read(at) else {
+        return;
+    };
+    let text = String::from_utf8_lossy(&bytes);
+    let mut changed = false;
+    let mut out = String::with_capacity(text.len());
+    for raw in text.split_inclusive('\n') {
+        let bare = raw.trim_end_matches(['\n', '\r']);
+        match scrubbed(bare) {
+            Some(clean) => {
+                changed = true;
+                out.push_str(&clean);
+                out.push_str(&raw[bare.len()..]);
+            }
+            None => out.push_str(raw),
+        }
+    }
+    if !changed {
+        return;
+    }
+    // What was added since the read goes on after the cleaned lines; those lines are new, so clean.
+    let Ok(now) = std::fs::read(at) else {
+        return;
+    };
+    if !now.starts_with(&bytes) {
+        return;
+    }
+    out.push_str(&String::from_utf8_lossy(&now[bytes.len()..]));
+    let beside = at.with_extension("log.scrub");
+    if std::fs::write(&beside, out.as_bytes()).is_err() {
+        let _ = std::fs::remove_file(&beside);
+        return;
+    }
+    let _ = crate::paths::ours_alone(&beside);
+    // A line added while the copy was written would be lost: the file is left for the next start.
+    let grew = std::fs::metadata(at).map_or(true, |meta| meta.len() != now.len() as u64);
+    if grew || std::fs::rename(&beside, at).is_err() {
+        let _ = std::fs::remove_file(&beside);
+    }
 }
 
 /// The tools a door offers are all named this way; anything else came from a client's own words.
@@ -374,6 +534,8 @@ struct Tally {
     panics: usize,
     errors: usize,
     warnings: usize,
+    library_errors: usize,
+    library_warnings: usize,
     last_panic: Option<Line>,
     last_carry: Option<String>,
     carries: usize,
@@ -412,6 +574,8 @@ pub fn composed(head: &Head, logs: &str, now: &Zoned, hidden: &Hidden) -> String
         panics: 0,
         errors: 0,
         warnings: 0,
+        library_errors: 0,
+        library_warnings: 0,
         last_panic: None,
         last_carry: None,
         carries: 0,
@@ -425,7 +589,7 @@ pub fn composed(head: &Head, logs: &str, now: &Zoned, hidden: &Hidden) -> String
     let mut routine: BTreeMap<(String, String), usize> = BTreeMap::new();
     for line in &lines {
         let recent = lately(line);
-        let panic = line.gravity == "FATAL" && line.said == said::PANICKED;
+        let panic = line.panicked();
         if panic {
             tally.last_panic = Some(line.clone());
         }
@@ -456,6 +620,12 @@ pub fn composed(head: &Head, logs: &str, now: &Zoned, hidden: &Hidden) -> String
         }
         tally.panics += usize::from(panic);
         let said = line.said.as_str();
+        if said.starts_with(crate::witness::LIBRARY_FAILED) {
+            tally.library_errors += 1;
+        }
+        if said.starts_with(crate::witness::LIBRARY_WARNED) {
+            tally.library_warnings += 1;
+        }
         if line.mark == 'w' && said == said::WINDOW_OPENED {
             tally.window_starts += 1;
         }
@@ -513,7 +683,7 @@ pub fn composed(head: &Head, logs: &str, now: &Zoned, hidden: &Hidden) -> String
             )];
             let facts = line.facts_said();
             if !facts.is_empty() {
-                rows.push(format!("        {}", cut(&facts, SAMPLE)));
+                rows.push(format!("        {}", cut(&facts, line.most(SAMPLE))));
             }
             rows
         })
@@ -661,8 +831,13 @@ fn summary(head: &Head, now: &Zoned, tally: &Tally) -> String {
         tally.doors, tally.turned_away
     );
     let day = format!(
-        "panics {} · window ended without goodbye {} · errors {} · warnings {}",
-        tally.panics, tally.without_goodbye, tally.errors, tally.warnings
+        "panics {} · window ended without goodbye {} · errors {} · warnings {} · library errors {} · library warnings {}",
+        tally.panics,
+        tally.without_goodbye,
+        tally.errors,
+        tally.warnings,
+        tally.library_errors,
+        tally.library_warnings
     );
     let panic = tally.last_panic.as_ref().map_or_else(
         || "none".to_string(),
@@ -676,7 +851,7 @@ fn summary(head: &Head, now: &Zoned, tally: &Tally) -> String {
                     if facts.is_empty() { "" } else { "  " },
                     facts
                 ),
-                SAMPLE,
+                PANIC_LINE,
             )
         },
     );

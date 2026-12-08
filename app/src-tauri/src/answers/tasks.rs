@@ -801,7 +801,15 @@ pub fn note_break(kind: String, said: Option<String>, frames: String, stopped: b
     let cut = |text: String, most: usize| text.chars().take(most).collect::<String>();
     let facts = [
         ("kind", Fact::Why(cut(kind, 40))),
-        ("said", Fact::Why(cut(said.unwrap_or_default(), 200))),
+        // Only what the engine words itself is written: anything else may repeat what it was given.
+        (
+            "said",
+            Fact::Why(match said.map(|said| cut(said, 200)) {
+                Some(said) if tisty_core::bug_report::engine_said(&said) => said,
+                None => String::new(),
+                Some(_) => "<withheld>".to_string(),
+            }),
+        ),
         ("frames", Fact::Why(cut(frames, 400))),
     ];
     if stopped {

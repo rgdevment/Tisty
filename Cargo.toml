@@ -42,6 +42,10 @@ tauri-build = { version = "2", features = [] }
 static_vcruntime = "3"
 tauri-plugin-opener = "2"
 log = "0.4"
+# The return addresses of a panic, read where it happened and named later against the release's symbols.
+backtrace = "0.3"
+# Only so what a library says through `tracing` reaches the `log` that witness listens to.
+tracing = { version = "0.1", default-features = false, features = ["std", "log"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"

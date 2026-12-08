@@ -52,11 +52,6 @@ pub fn projected(paths: &Paths, writes: u64) -> tisty_core::Result<Projected> {
     })
 }
 
-/// What the toolkit says goes where everything else does. Without this its own refusals — an
-/// asset it would not serve, a window it could not draw — are written to a logger nobody set up,
-/// so they leave no trace at all and the window simply shows nothing.
-pub struct Relayed;
-
 impl Session {
     pub fn open() -> tisty_core::Result<Self> {
         let settled = tisty_core::paths::settle_home();
@@ -71,10 +66,6 @@ impl Session {
                 "this machine's store moved out of AppData, where the Store would delete it",
                 &[],
             );
-        }
-        static RELAY: Relayed = Relayed;
-        if log::set_logger(&RELAY).is_ok() {
-            log::set_max_level(log::LevelFilter::Warn);
         }
         crate::vouching::vouching_kept_at(paths.cache().join("vouched.json"));
         tisty_core::witness::catches(tisty_core::witness::channel::WINDOW);
@@ -101,6 +92,7 @@ impl Session {
             session.brain_moved.clone(),
         );
         std::thread::spawn(move || {
+            tisty_core::bug_report::scrub_logs(&guarding);
             tisty_core::store::keys_guarded(&guarding);
             tisty_core::paths::home_set_aside(&guarding);
         });
@@ -1160,28 +1152,6 @@ impl Session {
         self.behind |= overtaken;
         print
     }
-}
-
-impl log::Log for Relayed {
-    fn enabled(&self, said: &log::Metadata<'_>) -> bool {
-        said.level() <= log::Level::Warn
-    }
-
-    fn log(&self, said: &log::Record<'_>) {
-        if !self.enabled(said.metadata()) {
-            return;
-        }
-        let facts = [
-            ("from", Fact::Why(said.target().to_string())),
-            ("why", Fact::Why(said.args().to_string())),
-        ];
-        match said.level() {
-            log::Level::Error => witness::error(channel::WINDOW, "the toolkit refused", &facts),
-            _ => witness::warn(channel::WINDOW, "the toolkit complained", &facts),
-        }
-    }
-
-    fn flush(&self) {}
 }
 
 fn marked(body: &str) -> bool {

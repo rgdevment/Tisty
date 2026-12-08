@@ -39,6 +39,9 @@ icu_locale_core.workspace = true
 htmd.workspace = true
 roxmltree.workspace = true
 strsim.workspace = true
+log.workspace = true
+backtrace.workspace = true
+tracing.workspace = true
 
 [build-dependencies]
 tisty-flags.workspace = true
