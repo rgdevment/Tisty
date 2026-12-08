@@ -1,6 +1,6 @@
 use tisty_core::witness;
 
-use super::{Refused, TOLD};
+use super::{CAUSE, Refused};
 
 pub(super) fn hitch(e: tisty_core::Error) -> Refused {
     use tisty_core::Error as E;
@@ -20,12 +20,15 @@ pub(super) fn hitch(e: tisty_core::Error) -> Refused {
         | E::NoHomeDirectory => Some((true, "the door could not read or write the store")),
         _ => None,
     };
+    CAUSE.set(Some(match said {
+        Some(_) => super::witnessed::Ended::Failed(e.coded()),
+        None => super::witnessed::Ended::Refused(e.coded()),
+    }));
     if let Some((broke, said)) = said {
         match broke {
             true => witness::warn(witness::channel::DOOR, said, &e.told()),
             false => witness::note(witness::channel::DOOR, said, &e.told()),
         }
-        TOLD.set(true);
     }
     Refused::Unable(match e {
         tisty_core::Error::AlreadyRunning => {

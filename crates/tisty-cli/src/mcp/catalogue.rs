@@ -702,7 +702,14 @@ pub(super) const EFFECTS: [(&str, Effect); 15] = [
 ];
 
 pub(crate) fn is_tool(name: &str) -> bool {
-    EFFECTS.iter().any(|(named, _)| *named == name)
+    known(name).is_some()
+}
+
+pub(crate) fn known(name: &str) -> Option<&'static str> {
+    EFFECTS
+        .iter()
+        .find(|(named, _)| *named == name)
+        .map(|(named, _)| *named)
 }
 
 pub(crate) fn writes(name: &str) -> bool {
