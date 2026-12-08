@@ -519,3 +519,19 @@ fn a_hook_left_behind_in_a_distro_names_the_distro() {
     assert!(lines[0].contains("distro=ab12-cd34"), "{}", lines[0]);
     assert!(lines[0].contains("NoSuch"), "{}", lines[0]);
 }
+
+#[test]
+fn a_name_without_a_known_extension_misses_no_interpreter() {
+    assert_eq!(missing_for("guard"), None);
+    assert_eq!(missing_for("guard.txt"), None);
+    assert_eq!(missing_for(".sh"), None);
+}
+
+#[test]
+fn a_missing_interpreter_is_named_by_the_extension_it_was_for() {
+    for name in ["guard.sh", "guard.py", "guard.js", "guard.ps1"] {
+        let ext = agents::extension(name).unwrap();
+        let wanted = hook_run::interpreter(ext).is_err().then(|| ext.to_string());
+        assert_eq!(missing_for(name), wanted);
+    }
+}

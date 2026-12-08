@@ -33,6 +33,7 @@ pub mod guide_seal;
 pub mod herald;
 pub mod history;
 pub mod holes;
+pub mod hook_meter;
 pub mod hook_ran;
 pub mod hook_runs;
 pub mod hook_table;

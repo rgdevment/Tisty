@@ -18,6 +18,7 @@ import type { Wired } from "../core";
 import type { KnownAgents } from "../knownAgents";
 import { fill, perCount, t, type Word } from "../locales";
 import type { Run } from "./Card";
+import HooksAmiss from "./HooksAmiss";
 import { ExtrasTicks, Files, PluginSaid } from "./MendAsk";
 import { mild, strong } from "./Rows";
 import { agentsTaught, foldersBehind } from "./TistySkills";
@@ -29,6 +30,7 @@ interface Props {
   busy: Working;
   quietly: Run;
   sentAt?: number;
+  onDoc?: (file: string) => void;
 }
 
 export interface Told {
@@ -36,7 +38,7 @@ export interface Told {
   all: Outcome[];
 }
 
-export default function AgentsMending({ known, busy, quietly, sentAt }: Readonly<Props>) {
+export default function AgentsMending({ known, busy, quietly, sentAt, onDoc }: Readonly<Props>) {
   const [told, setTold] = useState<Told | null>(null);
   const { extras, decline } = useExtras(known);
   const quiet = hushedHere.use().said;
@@ -83,18 +85,27 @@ export default function AgentsMending({ known, busy, quietly, sentAt }: Readonly
     );
 
   return (
-    <div ref={top} tabIndex={-1} className="outline-none">
-      {told && <Result told={told} onClose={() => setTold(null)} />}
-      {(lost.length > 0 || behind) && (
-        <Broken lost={lost} behind={behind} held={held} onFix={fix} />
-      )}
-      {elsewhere.length > 0 && (
-        <Elsewhere all={elsewhere} onQuiet={() => hush(elsewhere, "elsewhere")} />
-      )}
-      {extras && (
-        <Offer extras={extras} skills={known.skills} held={held} onAdd={add} onDecline={decline} />
-      )}
-    </div>
+    <>
+      <div ref={top} tabIndex={-1} className="outline-none">
+        {told && <Result told={told} onClose={() => setTold(null)} />}
+        {(lost.length > 0 || behind) && (
+          <Broken lost={lost} behind={behind} held={held} onFix={fix} />
+        )}
+        {elsewhere.length > 0 && (
+          <Elsewhere all={elsewhere} onQuiet={() => hush(elsewhere, "elsewhere")} />
+        )}
+        {extras && (
+          <Offer
+            extras={extras}
+            skills={known.skills}
+            held={held}
+            onAdd={add}
+            onDecline={decline}
+          />
+        )}
+      </div>
+      <HooksAmiss onDoc={onDoc} />
+    </>
   );
 }
 

@@ -346,6 +346,7 @@ In the sidebar, a dot beside each hook tells you how it stands:
 
 - **Green**: it is registered wherever it runs.
 - **Yellow**: it still needs registering here or in a WSL distro on this computer.
+- **Yellow ring**: it runs, but the meter has a warning: it nears its deadline or some calls went through unchecked. See [How it has run](#how-it-has-run).
 - **Red**: something failed. For example, it changed since you registered it.
 - **Grey**: it does not run here. For example, it is another computer's or the agents' door is closed.
 
@@ -355,6 +356,9 @@ Worth knowing:
 - **If its words change**, each computer keeps running the version you registered there until you register the new one there. Its page says «Changed since you registered it: this computer runs the version you registered until you register this one». To stop it, use **Take it out of the agents**.
 - **If you delete or archive it**, Tisty takes it out of every agent.
 - **Codex** runs it only once you approve it there: «Approve it in Codex with /hooks».
+- **Before you register it, or when you change when it runs,** Tisty tells you what it knows without reading the script, and never stops you:
+  - if it runs before or after any tool with under 5 seconds: on a busy computer it can run out of time, and the call goes through unchecked;
+  - if it finds nothing on this computer to run that kind of script. The agent may see another PATH.
 
 | Agent | Where | What it lacks |
 | :-- | :-- | :-- |
@@ -450,6 +454,29 @@ If you have not registered it yet, it first shows you the script and asks **Run 
 An agent may see another PATH than Tisty. So what runs in the try may not run in the agent.
 
 No agent can make, change or propose a hook: through MCP it is always refused.
+
+### How it has run
+
+Tisty measures how your hooks run, without reading their script or what the agent sends them. It never changes one, skips it or raises its deadline: that is yours to decide.
+
+**On the hook's page**
+The «Last 30 days» row says:
+
+- how many times it ran;
+- its **typical** time and its **slow** time, against its deadline. Recent calls weigh more: if you mend a slow hook, within a few days it stops looking slow;
+- the calls that went through unchecked, by reason: it ran out of time, the agent cut it first, it ended with a code other than 0 or 2, its script changed, the interpreter is missing or it did not start;
+- the ones that did not run because you chose so: the agents' door shut or an agent without your yes. Those are not warnings;
+- if it runs around more than one tool or in a WSL distro, the time of each.
+
+**When it warns you**
+
+- **Slow**: with at least 5 timed calls, its slow time reaches 80 % of its deadline. On a busy computer it will be cut, and the call will go through unchecked.
+- **Unchecked**: some call went through unchecked in the last 7 days.
+
+The warning shows on the hook's dot, as a yellow ring, and atop **Settings › Agents**, in a list of the hooks worth a look, with **Open** to go to its page. **Not now** quiets it until a new unchecked call comes or the reason changes.
+
+**What to do**
+If a hook is slow, make its script faster or raise its deadline with **Change**. If the agent cut it, Tisty ran out of time to answer: it tends to happen on a very busy computer or with a WSL distro just starting.
 
 ## Tisty's skills
 
