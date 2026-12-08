@@ -547,19 +547,29 @@ pub(crate) fn retired(session: &Session, gate: &agents::Gate, ledger: &mut Ledge
                 left_behind(&yes, None, why);
             }
             if out.is_ok() {
-                super::hooks_original::put_back_left(place.as_ref(), ledger, &file, &[]);
                 agents::drop_scripts(&scripts, &yes.name);
                 ledger.drop_hook(&file);
-                // An entry it could not put back stays kept, so a later round tries again.
-                let left = ledger
-                    .brought(&file)
-                    .is_some_and(|one| one.from.iter().any(|from| from.taken.is_some()));
-                if !left {
-                    ledger.forget_brought(&file);
-                }
                 changed = true;
             }
         }
+    }
+    // Also a hook already taken out of the agents, whose entry still waits to be put back.
+    let gone: Vec<String> = ledger
+        .all_brought()
+        .map(|(file, _)| file.to_string())
+        .filter(|file| ledger.hook_yes(file).is_none() && gone_from(session, gate, file))
+        .collect();
+    for file in gone {
+        let was = ledger.brought(&file).cloned();
+        super::hooks_original::put_back_left(place.as_ref(), ledger, &file, &[]);
+        // An entry it could not put back stays kept, so a later round tries again.
+        let left = ledger
+            .brought(&file)
+            .is_some_and(|one| one.from.iter().any(|from| from.taken.is_some()));
+        if !left {
+            ledger.forget_brought(&file);
+        }
+        changed |= ledger.brought(&file) != was.as_ref();
     }
     changed
 }

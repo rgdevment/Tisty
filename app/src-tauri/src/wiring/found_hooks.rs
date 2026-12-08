@@ -472,7 +472,7 @@ pub fn with_back(kind: Kind, text: &str, wanted: &Entry, raw: &str) -> Option<St
         return Some(text.to_string());
     }
     let bytes = text.as_bytes();
-    let holder = *span_holders(kind, text).first()?;
+    let holder = span_holders(kind, text).first().copied();
     let grouped = json::value(raw).is_some_and(|one| one.get("hooks").is_some());
     let piece = match (kind, &wanted.matcher) {
         _ if grouped => raw.to_string(),
@@ -483,9 +483,16 @@ pub fn with_back(kind: Kind, text: &str, wanted: &Entry, raw: &str) -> Option<St
         ),
         (_, None) => format!("{{ \"hooks\": [{raw}] }}"),
     };
-    let now = match json::member(bytes, holder, &wanted.event) {
+    // Taking Tisty's own entry out may have dropped the moment's list, or its root, since.
+    let list = format!("[\n{piece}\n]");
+    let now = match holder.and_then(|at| json::member(bytes, at, &wanted.event)) {
         Some(it) if bytes.get(it.value.0) == Some(&b'[') => json::push(text, it.value.0, &piece)?,
-        _ => return None,
+        Some(_) => return None,
+        None if matches!(kind, Kind::Antigravity) => return None,
+        None => match kind.root() {
+            Some(root) => json::set(text, root, &wanted.event, &list)?,
+            None => json::set_top(text, &wanted.event, &list)?,
+        },
     };
     let back = json::valid(&now) && located(kind, &now, wanted).len() == 1;
     back.then_some(now)

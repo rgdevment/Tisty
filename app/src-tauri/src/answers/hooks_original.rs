@@ -77,7 +77,12 @@ fn state_of(
     print: &str,
 ) -> (&'static str, String) {
     if let Some(raw) = &from.taken {
-        let state = if here.registered { "taken" } else { "putBack" };
+        // Changed words only wait for a new yes while the last one runs, so the entry stays out.
+        let reached = here
+            .ledger
+            .hook_yes(file)
+            .is_some_and(|yes| yes.agents.contains(&from.agent));
+        let state = if reached { "taken" } else { "putBack" };
         return (state, raw.clone());
     }
     let Some(kind) = Kind::named(&from.agent) else {
