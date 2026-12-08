@@ -365,6 +365,8 @@ Short of those answers Tisty never empties or deletes an agent's file, apart fro
   Tisty keeps a copy of the script in its data folder on this computer, which is not synced or put in a backup or a parcel. In the agent's file it puts only the line that calls it.
 
   The script runs when the agent reaches that moment, or when you press **Try it once**. Whatever it does, it does with your permissions. Tisty keeps neither what goes in nor what comes out.
+
+  To measure each hook, Tisty keeps one line per call in its cache on this computer, for 30 days: the hook, the agent, when, the name of the tool the agent called, how it ended, the script's exit code and how long it took. A call that went through without the hook's check also leaves a line in Tisty's log. To tell the agent so, before a terminal command it looks only at whether it is a `git push`, `gh pr create` or `gh pr merge`, and keeps only that yes or no, in the line of a call the hook did not answer in time. None of it is synced or put in a backup or a parcel.
 - **Tisty's hooks.** Tisty comes with hooks you can turn on and off whenever you like, in the agent you choose. Each one helps your agents in its own way, like reminding them to finish tasks, update documents or leave in Tisty what someone else will read.
   - To do that, they look on your computer at what the agent does and where.
   - After a terminal command, they look at whether it was a `git push`, `gh pr create` or `gh pr merge`. When it was, they read that repository's `origin`, its branch and its last commit from the git on this computer, and the pull request's link from the command or what it printed, so the agent can record it on its task.
