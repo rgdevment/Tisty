@@ -168,16 +168,17 @@ and [locales/README.md](locales/README.md).
   <tr>
     <td width="88" align="center"><a href="https://www.copanda.app/"><img
       src="app/src/assets/copanda.svg" alt="CoPanda" width="64"/></a></td>
-    <td><strong><a href="https://www.copanda.app/">CoPanda</a></strong> — a
-      local-first clipboard manager with searchable history that skips password
-      managers. Windows and macOS.</td>
+    <td><strong><a href="https://www.copanda.app/">CoPanda</a></strong>, formerly
+      CopyPaste — a local-first clipboard manager with searchable history that
+      skips password managers. Windows and macOS.</td>
   </tr>
   <tr>
     <td width="88" align="center"><a href="https://www.tabear.app/"><img
       src="app/src/assets/tabear.svg" alt="TaBear" width="64"/></a></td>
     <td><strong><a href="https://www.tabear.app/">TaBear</a></strong> — a
       browser selector that asks which browser should open a link instead of
-      assuming. Windows and macOS.</td>
+      assuming. If it is installed, the web links you open from Tisty go through
+      it. Windows and macOS.</td>
   </tr>
 </table>
 
@@ -198,7 +199,9 @@ and screens also under [CC BY 4.0](docs/CONTENT-LICENCE.md)). See
 [COMMERCIAL.md](docs/COMMERCIAL.md) for organisations that cannot comply with
 AGPL, [DISTRIBUTION.md](docs/DISTRIBUTION.md) for store-build terms, and
 [THIRD-PARTY-BUNDLED.md](THIRD-PARTY-BUNDLED.md) and
-[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) for bundled dependencies.
+[THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) for bundled dependencies:
+Tauri, serde, jiff, SQLite, React, CodeMirror, Mermaid, KaTeX and many more do
+the heavy lifting.
 The contract in `contracts/` carries an
 [additional permission](contracts/ADDITIONAL-PERMISSION.md) so Folio can include
 it under its own licence. The name, the logo and the mascot are not part of the
