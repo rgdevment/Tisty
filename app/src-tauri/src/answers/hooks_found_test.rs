@@ -367,6 +367,7 @@ fn bringing_a_hook_remembers_where_each_entry_came_from_with_its_print() {
     assert_eq!(from.matcher.as_deref(), Some("^(Bash|PowerShell)$"));
     assert_eq!(from.timeout, Some(20));
     assert_eq!(from.taken, None);
-    let raw = r#"{"type":"command","command":"bash ~/.claude/hooks/guard.sh","timeout":20}"#;
+    // The entry is its group's only run, so the whole group is what would leave.
+    let raw = r#"{"matcher":"^(Bash|PowerShell)$","hooks":[{"type":"command","command":"bash ~/.claude/hooks/guard.sh","timeout":20}]}"#;
     assert_eq!(from.print, tisty_core::attach::printed(raw.as_bytes()));
 }
