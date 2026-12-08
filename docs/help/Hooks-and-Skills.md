@@ -114,7 +114,7 @@ It is not told how git stands, nor what another computer left: **Relay between y
 2. If that was work on a task, it asks the agent to tick the finished steps there or leave the state, in a single call.
 3. If the agent lets it pass, the hook stays quiet until the agent calls Tisty again.
 
-**When a turn left every step of its task ticked**
+**When a turn left every step of its task ticked or discarded, at least one of them ticked**
 If the agent did not say the task is done, Tisty hands the turn back once, so the agent reports it done, with the proof.
 It never does this on a task of yours.
 
