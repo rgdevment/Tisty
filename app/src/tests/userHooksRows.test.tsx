@@ -1001,6 +1001,30 @@ describe("a hook's meter on its dot and in its Register ask", () => {
     expect(screen.queryByRole("img", { name: WARNS })).toBeNull();
   });
 
+  describe("the note that its latest call ran an earlier version", () => {
+    const OLDER = /Its latest call ran an earlier version/;
+    const ranBefore = () => metered({ warning: null, version: "print-0" });
+
+    it("shows when the hook changed and the meter's version is not a prefix of its print", async () => {
+      ipc.meters = [ranBefore()];
+      ipc.answer = () => Promise.resolve(look({ state: "changed", print: "print-1" }));
+      seats();
+      await screen.findByText(/9 calls/);
+      expect(screen.getByText(OLDER).getAttribute("role")).toBe("note");
+    });
+
+    it("stays quiet when the hook is registered or waits, with the same meter", async () => {
+      for (const state of ["registered", "waiting"] as const) {
+        cleanup();
+        ipc.meters = [ranBefore()];
+        ipc.answer = () => Promise.resolve(look({ state, print: "print-1" }));
+        seats();
+        await screen.findByText(/9 calls/);
+        expect(screen.queryByText(OLDER)).toBeNull();
+      }
+    });
+  });
+
   it("tells a short hook on every tool and a missing interpreter before the yes", async () => {
     ipc.answer = () =>
       Promise.resolve(look({ event: "before-tool", tools: "any", timeout: 3, missing: "sh" }));
