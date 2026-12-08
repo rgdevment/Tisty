@@ -1,40 +1,51 @@
 name: "💡 Idea"
-description: Something Tisty could do, or do better.
+description: "Something Tisty could do, or do better"
 labels: ["idea"]
 body:
   - type: markdown
     attributes:
       value: |
-        Tisty means to stay small and useful, so every idea is weighed against what it would add to everyone's day. An issue first, before any code, saves both of us work. English or Spanish, whichever you prefer.
+        English or Spanish, whichever you prefer. Tisty means to stay small, local and private,
+        so every idea is weighed against what it would add to everyone's day. An issue first,
+        before any code, saves both of us work.
   - type: textarea
     id: problem
     attributes:
-      label: What gets in your way today
-      description: The situation, in your own words, before any solution.
-      placeholder: When a task drags on for weeks I lose track of what I already tried.
+      label: "What gets in your way today"
+      description: "The situation, in your own words, before any solution."
+      placeholder: "When a task drags on for weeks I lose track of what I already tried."
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: What you would like
+      label: "What would help"
+      description: "How you picture it working. A sketch or a screenshot of another app is welcome."
     validations:
       required: true
-  - type: textarea
-    id: instead
-    attributes:
-      label: What you do instead now
-      description: A workaround, another tool, or nothing at all.
   - type: dropdown
     id: where
     attributes:
-      label: Where it belongs
+      label: "Where it belongs"
       options:
-        - Tasks, capture or priorities
-        - Documents, pages or the editor
-        - The Tisty Markdown language
-        - Syncing or backups
-        - Agents through MCP
-        - Somewhere else
+        - "Tasks, capture or priorities"
+        - "Documents, pages or the editor"
+        - "The Tisty Markdown language"
+        - "Syncing or backups"
+        - "Agents through MCP"
+        - "Somewhere else"
     validations:
       required: true
+  - type: dropdown
+    id: systems
+    attributes:
+      label: "Systems it matters on"
+      multiple: true
+      options:
+        - "Windows"
+        - "macOS"
+  - type: textarea
+    id: instead
+    attributes:
+      label: "How you manage today (optional)"
+      description: "A workaround, another tool, or nothing at all."

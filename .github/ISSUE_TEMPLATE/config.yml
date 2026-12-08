@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: A security problem
+  - name: 🔒 Report a security issue
     url: https://github.com/rgdevment/Tisty/security/advisories/new
-    about: Report it privately, never in a public issue.
-  - name: How Tisty works
+    about: A vulnerability goes through a private advisory, never a public issue.
+  - name: 📖 Read the manual first
     url: https://www.tisty.app/docs/
-    about: Tasks, documents, syncing and assistants, explained.
-  - name: The Tisty Markdown guide
+    about: Tasks, documents, syncing, agents through MCP and where your data lives.
+  - name: 📄 The Tisty Markdown guide
     url: https://markdown.tisty.app
     about: Every form a document can hold, drawn the way Tisty draws it.
