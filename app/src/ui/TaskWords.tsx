@@ -50,8 +50,6 @@ interface Props {
   onTaskStep?: (id: string, step: string, done: boolean) => void;
   /** The page went back to an earlier version, so the task's steps may have moved with it. */
   onWentBack?: () => void;
-  /** Counts the times steps were ticked from outside the page, such as an agent's word taken. */
-  ticked?: number;
 }
 
 // The core refuses the rest the same way: a part holds no parts, and a routine holds none.
@@ -77,13 +75,14 @@ export default function TaskWords({
   onTaskDone,
   onTaskStep,
   onWentBack,
-  ticked = 0,
 }: Props) {
   const [doc, setDoc] = useState<TaskDoc | null>(null);
   const [Sheet, setSheet] = useState<LoadedSheet | null>(null);
   const [seen, setSeen] = useState(0);
   const [turn, setTurn] = useState(0);
   const seat = useRef<Seat["current"]>(null);
+  // Handed the disk's words when they moved outside the page, which takes them in where it stands.
+  const arrived = useRef<(found: TaskDoc) => void>(() => {});
   const failed = useRef(onError);
   failed.current = onError;
   const holding = useRef(onHeld);
@@ -139,16 +138,27 @@ export default function TaskWords({
   const [wentBackTo, setWentBackTo] = useState<string | null>(null);
   useEffect(() => setWentBackTo(null), [task.id]);
   const typed = useRef<() => Promise<unknown>>(() => Promise.resolve());
-  // Ticked from outside the page, its boxes are read again once what was typed is saved.
-  const tickedBefore = useRef(ticked);
+  // Steps ticked or written outside the page, by an agent or by taking its word, reach the task first.
+  // Once what was typed is saved, the page is read again and takes in whatever moved on the disk.
+  const outside = `${task.id}#${steps}#${task.volume?.steps ?? 0}#${task.volume?.steps_done ?? 0}`;
+  const outsideBefore = useRef(outside);
   useEffect(() => {
-    if (ticked === tickedBefore.current) return;
-    tickedBefore.current = ticked;
+    const before = outsideBefore.current;
+    outsideBefore.current = outside;
+    if (outside === before || !before.startsWith(`${task.id}#`)) return;
+    let live = true;
     typed
       .current()
-      .then(() => setTurn((one) => one + 1))
+      .then(() => taskDocOpen(task.id))
+      .then(real)
+      .then((found) => {
+        if (live && found) arrived.current(found);
+      })
       .catch(() => {});
-  }, [ticked]);
+    return () => {
+      live = false;
+    };
+  }, [outside, task.id]);
   const reread = () => {
     setTurn((one) => one + 1);
     onWentBack?.();
@@ -204,6 +214,7 @@ export default function TaskWords({
         onDoc={onDoc}
         onMoved={() => setTurn((one) => one + 1)}
         typed={typed}
+        arrived={arrived}
         cardsShown={cardsShown}
         shaping={shaping}
         view={view}
@@ -256,6 +267,7 @@ function Written({
   onDoc,
   onMoved,
   typed: leaving,
+  arrived,
   cardsShown,
   shaping,
   view,
@@ -281,6 +293,7 @@ function Written({
   onDoc?: (id: string) => void;
   onMoved: () => void;
   typed: RefObject<() => Promise<unknown>>;
+  arrived: RefObject<(found: TaskDoc) => void>;
   cardsShown: CardsShown;
   shaping?: boolean;
   view?: Viewing;
@@ -419,6 +432,20 @@ function Written({
   flushing.current = flush;
 
   useEffect(() => holds(flush), [flush]);
+  // Words that moved on the disk reach the page only when nothing typed is waiting; otherwise they are woven.
+  // The sheet takes them where they changed, so the caret and the block being written stay put.
+  useEffect(() => {
+    arrived.current = ({ file: named, body }) => {
+      // An agent's tick can make the page the template stood for, so the first words typed go into it.
+      if (!file.current && named) file.current = named;
+      if (stale.current || body === known.current) return;
+      if (waiting.current !== null || typed.current !== known.current) return clashed(null);
+      known.current = body;
+      typed.current = body;
+      if (unsettled.current === null) learnt.current = body;
+      setText(body);
+    };
+  }, [arrived, clashed]);
   useEffect(() => {
     // Words a save or a weave could not place are only on the screen, so whoever would write over the page is refused.
     leaving.current = async () => {

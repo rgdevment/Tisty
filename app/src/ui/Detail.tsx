@@ -137,15 +137,9 @@ export default function Detail({
   const [held, setHeld] = useState(false);
   // A page written on changes nothing the task holds, so the trail is told to look again.
   const [wrote, setWrote] = useState(0);
-  // Taking an agent's word ticks the steps outside the page, so the page reads its boxes again.
-  const [ticked, setTicked] = useState(0);
+  // Taking an agent's word ticks the steps outside the page; the page sees them move on the task.
   const answer = (keep: boolean, steps: string[]) => {
-    const done = onStepsSaid?.(keep, steps);
-    if (keep)
-      done?.then(
-        () => setTicked((one) => one + 1),
-        () => {},
-      );
+    onStepsSaid?.(keep, steps)?.catch(() => {});
   };
   const settle =
     onSettle &&
@@ -317,7 +311,6 @@ export default function Detail({
         onTaskDone={onCompletePart}
         onTaskStep={onTaskStep}
         onWentBack={onWentBack}
-        ticked={ticked}
       />
       {layered ? (
         <>

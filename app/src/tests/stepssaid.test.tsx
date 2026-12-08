@@ -114,37 +114,45 @@ describe("answering an agent's word from the task", () => {
   const waiting = task("W", "renew the passport", {
     steps: [{ id: "s1", text: "Pay the fee", done: false, said: true, order: "a0" }],
   } as Partial<Task>);
+  const taken = task("W", "renew the passport", {
+    steps: [{ id: "s1", text: "Pay the fee", done: true, order: "a0" }],
+  } as Partial<Task>);
+  const detail = (
+    onStepsSaid: (keep: boolean, steps: string[]) => Promise<unknown>,
+    one: Task = waiting,
+  ) => (
+    <Detail
+      task={one}
+      lists={[]}
+      known={[]}
+      onCollapse={vi.fn()}
+      onPatch={vi.fn()}
+      onComplete={vi.fn()}
+      onDiscard={vi.fn()}
+      onReopen={vi.fn()}
+      onStillOpen={vi.fn()}
+      onErase={vi.fn()}
+      onFold={vi.fn()}
+      onReadAs={vi.fn()}
+      onClose={vi.fn()}
+      onStepsSaid={onStepsSaid}
+    />
+  );
   const shown = (onStepsSaid: (keep: boolean, steps: string[]) => Promise<unknown>) =>
-    render(
-      <Detail
-        task={waiting}
-        lists={[]}
-        known={[]}
-        onCollapse={vi.fn()}
-        onPatch={vi.fn()}
-        onComplete={vi.fn()}
-        onDiscard={vi.fn()}
-        onReopen={vi.fn()}
-        onStillOpen={vi.fn()}
-        onErase={vi.fn()}
-        onFold={vi.fn()}
-        onReadAs={vi.fn()}
-        onClose={vi.fn()}
-        onStepsSaid={onStepsSaid}
-      />,
-    );
+    render(detail(onStepsSaid));
   const opened = () => asked.filter((one) => one === "task_doc_open").length;
   const settled = () => new Promise((ready) => setTimeout(ready, 400));
 
-  it("reads the page again once taking its word went through", async () => {
+  it("reads the page again once taking its word went through and the task came back ticked", async () => {
     asked.length = 0;
     const answered = vi.fn(() => Promise.resolve({}));
-    shown(answered);
+    const { rerender } = shown(answered);
     await settled();
     const before = opened();
 
     screen.getByRole("button", { name: t("stepsSaidTake") }).click();
     await settled();
+    rerender(detail(answered, taken));
 
     expect(answered).toHaveBeenCalledWith(true, ["s1"]);
     await waitFor(() => expect(opened()).toBe(before + 1));
