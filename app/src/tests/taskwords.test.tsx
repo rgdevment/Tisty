@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../core";
 import { t } from "../locales";
@@ -12,6 +13,8 @@ const ipc = vi.hoisted(() => ({
   keeps: false,
   held: 0,
   weaving: undefined as (() => void) | undefined,
+  opening: undefined as ((doc: unknown) => void) | null | undefined,
+  mounts: 0,
   sheets: [] as {
     file?: string;
     value: string;
@@ -25,6 +28,10 @@ const ipc = vi.hoisted(() => ({
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });
+    if (cmd === "task_doc_open" && ipc.opening === null)
+      return new Promise((done) => {
+        ipc.opening = done;
+      });
     if (cmd === "task_doc_open") return Promise.resolve(ipc.doc);
     if (cmd === "task_step_dates") return Promise.resolve([]);
     if (cmd === "doc_write" && ipc.held > 0) {
@@ -55,6 +62,9 @@ vi.mock("@tauri-apps/api/core", () => ({
 vi.mock("../ui/Sheet", () => ({
   default: (props: (typeof ipc.sheets)[number]) => {
     ipc.sheets.push(props);
+    useEffect(() => {
+      ipc.mounts += 1;
+    }, []);
     return <p>{`sheet:${props.value}`}</p>;
   },
 }));
@@ -73,6 +83,8 @@ beforeEach(() => {
   ipc.keeps = false;
   ipc.held = 0;
   ipc.weaving = undefined;
+  ipc.opening = undefined;
+  ipc.mounts = 0;
   ipc.sheets = [];
 });
 
@@ -305,61 +317,110 @@ describe("a settle that failed", () => {
   });
 });
 
-describe("steps ticked from outside the page, such as an agent's word taken", () => {
-  const stepping = (said: boolean, done: boolean) =>
+describe("steps an agent ticks while the task is open", () => {
+  const stepping = (done: boolean) =>
     ({
       ...task(),
-      steps: [{ id: "s1", text: "Pay the fee", done, said, order: "a0" }],
+      steps: [{ id: "s1", text: "Pay the fee", done, order: "a0" }],
+      volume: { steps: 1, steps_done: done ? 1 : 0 },
     }) as unknown as Task;
   const opened = () => sent("task_doc_open").length;
+  const shown = () => ipc.sheets[ipc.sheets.length - 1]?.value;
+  const saving = () => Promise.resolve(null);
 
-  it("read the page again, so its box shows the tick", async () => {
+  it("show their boxes ticked at once, with no word from the person", async () => {
     ipc.doc = { file: "t_one-0001", body: "- [ ] Pay the fee\n", held: false };
-    const { rerender } = render(<TaskWords task={stepping(true, false)} ticked={0} />);
+    const { rerender } = render(<TaskWords task={stepping(false)} />);
     await waitFor(() => expect(opened()).toBe(1));
 
     ipc.doc = { file: "t_one-0001", body: "- [x] Pay the fee\n", held: false };
-    rerender(<TaskWords task={stepping(false, true)} ticked={1} />);
+    rerender(<TaskWords task={stepping(true)} />);
 
-    await waitFor(() => expect(opened()).toBe(2));
-    await waitFor(() => expect(ipc.sheets[ipc.sheets.length - 1]?.value).toContain("- [x] Pay"));
+    await waitFor(() => expect(shown()).toBe("- [x] Pay the fee\n"));
+    expect(ipc.mounts).toBe(1);
   });
 
-  it("save what was being typed first, so no letter is lost on the screen or in the file", async () => {
+  it("show them ticked on a task whose page is still its template", async () => {
+    ipc.doc = { file: "", body: "## Steps\n- [ ] Pay the fee\n", held: false };
+    const { rerender } = render(<TaskWords task={stepping(false)} />);
+    await waitFor(() => expect(opened()).toBe(1));
+
+    ipc.doc = { file: "", body: "## Steps\n- [x] Pay the fee\n", held: false };
+    rerender(<TaskWords task={stepping(true)} />);
+
+    await waitFor(() => expect(shown()).toBe("## Steps\n- [x] Pay the fee\n"));
+  });
+
+  it("write into the page an agent's tick made, instead of making a second one", async () => {
+    ipc.keeps = true;
+    ipc.doc = { file: "", body: "## Steps\n- [ ] Pay the fee\n", held: false };
+    const { rerender } = render(<TaskWords task={stepping(false)} onSettle={saving} />);
+    await waitFor(() => expect(opened()).toBe(1));
+
+    ipc.doc = { file: "t_one-0001", body: "## Steps\n- [x] Pay the fee\n", held: false };
+    rerender(<TaskWords task={stepping(true)} onSettle={saving} />);
+    await waitFor(() => expect(shown()).toBe("## Steps\n- [x] Pay the fee\n"));
+    const typing = "## Steps\n- [x] Pay the fee\nPaid at the window.\n";
+    ipc.sheets[ipc.sheets.length - 1].onWrite(typing);
+
+    await waitFor(() => expect(sent("doc_write")).toHaveLength(1), { timeout: 3000 });
+    expect(sent("doc_write")[0].args).toMatchObject({ id: "t_one-0001", body: typing });
+    expect(sent("task_doc_make")).toHaveLength(0);
+    expect(ipc.mounts).toBe(1);
+  });
+
+  it("save what was being typed before the page is read again", async () => {
     ipc.keeps = true;
     ipc.doc = { file: "t_one-0001", body: "- [ ] Pay the fee\n", held: false };
-    const { rerender } = render(
-      <TaskWords task={stepping(true, false)} ticked={0} onSettle={() => Promise.resolve(null)} />,
-    );
+    const { rerender } = render(<TaskWords task={stepping(false)} onSettle={saving} />);
     await waitFor(() => expect(opened()).toBe(1));
     const typing = "- [ ] Pay the fee\nThe registry wants the old one too.\n";
     ipc.sheets[ipc.sheets.length - 1].onWrite(typing);
 
-    rerender(
-      <TaskWords task={stepping(false, true)} ticked={1} onSettle={() => Promise.resolve(null)} />,
-    );
+    rerender(<TaskWords task={stepping(true)} onSettle={saving} />);
 
     await waitFor(() => expect(opened()).toBe(2));
     const order = ipc.calls.map((one) => one.cmd);
     expect(order.indexOf("doc_write")).toBeGreaterThan(-1);
     expect(order.indexOf("doc_write")).toBeLessThan(order.lastIndexOf("task_doc_open"));
     expect((ipc.doc as { body: string }).body).toBe(typing);
-    await waitFor(() => expect(ipc.sheets[ipc.sheets.length - 1]?.value).toBe(typing));
   });
 
-  it("leave the page alone when its own box is ticked, so the caret stays where it was", async () => {
+  it("weave what was typed while the page was read, so neither the tick nor the letters are lost", async () => {
+    ipc.keeps = true;
     ipc.doc = { file: "t_one-0001", body: "- [ ] Pay the fee\n", held: false };
-    const { rerender } = render(<TaskWords task={stepping(true, false)} ticked={0} />);
+    const { rerender } = render(<TaskWords task={stepping(false)} onSettle={saving} />);
     await waitFor(() => expect(opened()).toBe(1));
-    const mounted = ipc.sheets.length;
 
-    rerender(<TaskWords task={stepping(false, true)} ticked={0} />);
+    ipc.opening = null;
+    rerender(<TaskWords task={stepping(true)} onSettle={saving} />);
+    await waitFor(() => expect(ipc.opening).toBeTypeOf("function"));
+    const typing = "- [ ] Pay the fee\nAnd the stamp.\n";
+    ipc.sheets[ipc.sheets.length - 1].onWrite(typing);
+    const arrive = ipc.opening as unknown as (doc: unknown) => void;
+    arrive({ file: "t_one-0001", body: "- [x] Pay the fee\n", held: false });
+
+    await waitFor(() => expect(sent("task_doc_merge")).toHaveLength(1));
+    expect(sent("task_doc_merge")[0].args).toMatchObject({
+      base: "- [ ] Pay the fee\n",
+      mine: typing,
+    });
+    expect(sent("doc_write")).toHaveLength(0);
+  });
+
+  it("leave the page mounted when the disk holds what it already shows", async () => {
+    ipc.keeps = true;
+    ipc.doc = { file: "t_one-0001", body: "- [ ] Pay the fee\n", held: false };
+    const { rerender } = render(<TaskWords task={stepping(false)} onSettle={saving} />);
+    await waitFor(() => expect(opened()).toBe(1));
+    ipc.sheets[ipc.sheets.length - 1].onWrite("- [x] Pay the fee\n");
+
+    rerender(<TaskWords task={stepping(true)} onSettle={saving} />);
+
+    await waitFor(() => expect(opened()).toBe(2));
     await settle();
-
-    expect(opened()).toBe(1);
-    expect(ipc.sheets.slice(mounted).every((one) => one.value === "- [ ] Pay the fee\n")).toBe(
-      true,
-    );
+    expect(ipc.mounts).toBe(1);
+    expect(shown()).toBe("- [x] Pay the fee\n");
   });
 });
 
