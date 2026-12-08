@@ -112,7 +112,9 @@ impl Session {
         tisty_core::store::brought_home(&paths);
         let store = Store::open(paths.store(), config.device_id.clone())?
             .signing_with(tisty_core::signing::mine(&paths, &config.device_id));
-        let state = tisty_core::cache::project(&paths.store(), paths.cache())?;
+        let began = std::time::Instant::now();
+        let (state, read) = tisty_core::cache::project_telling(&paths.store(), paths.cache())?;
+        tisty_core::opened::told(&paths.store(), paths.cache(), &state, read, began.elapsed());
         let cache = tisty_core::cache::Cache::open(paths.cache())?;
         let print = tisty_core::cache::fingerprint(&paths.store());
 

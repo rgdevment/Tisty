@@ -20,6 +20,8 @@ const CURSOR: &str = "cursor";
 const CLAUDE_CODE: &str = "claude-code";
 const REASON_AT_MOST: usize = 2_000;
 const WSL: &str = "--wsl";
+/// Measured: an empty `sh` hook runs in 65–130 ms on Windows.
+const SLOW_HOOK: Duration = Duration::from_secs(2);
 const DONE_BEFORE_THE_AGENT: Duration = Duration::from_secs(1);
 
 struct Asked {
@@ -92,7 +94,7 @@ impl Call {
     fn told(&self, asked: &Asked, outcome: Outcome, failed: Failed) {
         told(&asked.name, &failed.what);
         let mut facts = vec![
-            ("hook", Fact::Id(asked.name.clone())),
+            ("hook_print", Fact::Id(hook_run::print_of(&asked.name))),
             ("agent", Fact::Id(asked.agent.clone())),
             ("why", Fact::Code(outcome.word())),
             (
@@ -332,6 +334,7 @@ fn answer_of(asked: &Asked, heard: Vec<u8>, listened: &Heard, call: &mut Call) -
         false => hook_run::run(asked_to_run),
     };
     if let Ok(ran) = &ran {
+        hearer.slow(ran, &asked.agent);
         call.run.code = ran.code;
         if ran.timed_out {
             call.run.published = Some(publishes);
@@ -402,7 +405,7 @@ fn ended(
             ..Answer::failed_with(
                 Outcome::NotStarted,
                 format!("could not start: {why}"),
-                Some(("error", Fact::Why(why))),
+                Some(("error", Fact::Why(hook_run::unnamed(&why, name)))),
             )
         },
     }
@@ -491,6 +494,27 @@ struct Hearer<'a> {
 }
 
 impl Hearer<'_> {
+    /// Only the log hears of a hook that answered but took long: what the agent is told stays as it was.
+    fn slow(&self, ran: &hook_run::Ran, agent: &str) {
+        let answered = !ran.timed_out && answered_as_written(ran);
+        if !answered || ran.took < SLOW_HOOK || !self.first(&format!("slow-{}", self.name)) {
+            return;
+        }
+        witness::note(
+            channel::HOOK,
+            "a hook of the person's was slow",
+            &[
+                ("hook_print", Fact::Id(hook_run::print_of(self.name))),
+                ("agent", Fact::Id(agent.to_string())),
+                (
+                    "event",
+                    Fact::Code(Event::read(self.event).map_or("other", Event::word)),
+                ),
+                ("ms", Fact::Count(tisty_core::opened::coarse(ran.took))),
+            ],
+        );
+    }
+
     fn late(&self, seconds: u32, publishes: bool) -> Option<String> {
         let name = self.name;
         let event = Event::read(self.event)?;

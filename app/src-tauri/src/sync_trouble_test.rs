@@ -33,6 +33,7 @@ fn a_document_that_holds_the_push_back_is_named_by_its_title() {
             name: "docs/dev_a-0001.md".into(),
             why: "landed with other bytes".into(),
         },
+        None,
     );
     let history = said_carrying(
         &paths,
@@ -40,6 +41,7 @@ fn a_document_that_holds_the_push_back_is_named_by_its_title() {
             name: "store/dev_a/0001.tisty".into(),
             why: "landed with another hash".into(),
         },
+        None,
     );
 
     assert_eq!(doc.code, "syncStuckDoc");
@@ -88,4 +90,75 @@ fn a_round_left_for_later_that_moved_nothing_is_not_said_to_have_just_synced() {
     );
     assert!(!synced_now(Some(&unsent), true, 0, false));
     assert!(synced_now(None, false, 0, false));
+}
+
+static ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn diary_of(trouble: Trouble, last_ok: Option<jiff::Timestamp>) -> String {
+    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    let tmp = tempfile::tempdir().unwrap();
+    let paths = Paths::new(tmp.path().join("data"), tmp.path().join("config"));
+    let at = tmp.path().join("tisty.log");
+    tisty_core::witness::keeps(at.clone(), true);
+
+    said_carrying(&paths, trouble, last_ok);
+
+    std::fs::read_to_string(&at).unwrap_or_default()
+}
+
+fn the_minute() -> jiff::Timestamp {
+    "2026-12-08T14:35:20Z".parse().unwrap()
+}
+
+#[test]
+fn a_stop_after_a_good_round_says_the_minute_of_that_round() {
+    let diary = diary_of(Trouble::Broke("it broke".into()), Some(the_minute()));
+
+    let line = diary
+        .lines()
+        .find(|line| line.contains("a sync could not be finished"))
+        .unwrap_or_else(|| panic!("{diary}"));
+    assert!(line.contains("last_ok=2026-12-08T14:35Z"), "{line}");
+}
+
+#[test]
+fn a_stop_without_any_good_round_says_never() {
+    let diary = diary_of(Trouble::Broke("it broke".into()), None);
+
+    assert!(diary.contains("last_ok=never"), "{diary}");
+}
+
+#[test]
+fn a_stop_through_said_alone_has_no_last_ok() {
+    let _alone = ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join("tisty.log");
+    tisty_core::witness::keeps(at.clone(), true);
+
+    said(Trouble::Broke("it broke".into()));
+
+    let diary = std::fs::read_to_string(&at).unwrap_or_default();
+    assert!(diary.contains("a sync could not be finished"), "{diary}");
+    assert!(!diary.contains("last_ok"), "{diary}");
+}
+
+#[test]
+fn the_places_and_names_a_stop_was_about_never_reach_the_log() {
+    for trouble in [
+        Trouble::NotThere("G:/CANARIO/shared".into()),
+        Trouble::Emptied("G:/CANARIO/shared".into()),
+        Trouble::StuckOn {
+            name: "docs/CANARIO.md".into(),
+            why: "landed with other bytes".into(),
+        },
+        Trouble::CloudElsewhere {
+            provider: "Google Drive".into(),
+            found: "CANARIO@example.com".into(),
+        },
+    ] {
+        let diary = diary_of(trouble, Some(the_minute()));
+
+        assert!(diary.contains("last_ok=2026-12-08T14:35Z"), "{diary}");
+        assert!(!diary.contains("CANARIO"), "{diary}");
+    }
 }

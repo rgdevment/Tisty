@@ -548,8 +548,11 @@ pub(crate) fn retired(session: &Session, gate: &agents::Gate, ledger: &mut Ledge
 
 fn left_behind(yes: &HookYes, distro: Option<&str>, why: &wiring::Stuck) {
     let mut facts = vec![
-        ("hook", Fact::Id(yes.name.clone())),
-        ("error", Fact::Why(format!("{why:?}"))),
+        ("hook_print", Fact::Id(hook_run::print_of(&yes.name))),
+        (
+            "error",
+            Fact::Why(hook_run::unnamed(&format!("{why:?}"), &yes.name)),
+        ),
     ];
     if let Some(distro) = distro {
         facts.push(("distro", Fact::Id(distro.to_string())));
