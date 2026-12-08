@@ -10,7 +10,6 @@ interface Props {
   whole?: Whole;
   partOf?: string;
   holding: boolean;
-  listedApart?: boolean;
   onAddPart?: (title: string) => void;
   onHang?: (whole: string | null) => void;
   onOpenPart?: (id: string) => void;
@@ -23,7 +22,6 @@ export default function Belongs({
   whole,
   partOf,
   holding,
-  listedApart,
   onAddPart,
   onHang,
   onOpenPart,
@@ -67,7 +65,6 @@ export default function Belongs({
   }
 
   if (!whole && !(holding && onAddPart)) return null;
-  if (listedApart && !(holding && onAddPart)) return null;
   return (
     <>
       <Section
@@ -76,7 +73,7 @@ export default function Belongs({
       />
       <Parts
         task={task}
-        whole={listedApart ? undefined : whole}
+        whole={whole}
         onAdd={holding ? onAddPart : undefined}
         beside={
           hangs && onHang && offered.length > 0 ? (
