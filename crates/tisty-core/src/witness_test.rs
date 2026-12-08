@@ -210,7 +210,10 @@ fn a_panic_leaves_a_line_behind() {
 
     let quiet = std::panic::take_hook();
     catches(channel::WINDOW);
-    let _ = std::panic::catch_unwind(|| panic!("the sky fell"));
+    let _ = std::panic::catch_unwind(|| {
+        let held = "the sky fell";
+        panic!("{}", format!("it broke while holding {held}"))
+    });
     let _ = std::panic::take_hook();
     std::panic::set_hook(quiet);
 
@@ -223,6 +226,7 @@ fn a_panic_leaves_a_line_behind() {
     assert!(said.contains("FATAL"), "{said}");
     assert!(said.contains("panicked"), "{said}");
     assert!(said.contains("witness_test.rs:"), "{said}");
+    assert!(said.contains(WITHHELD), "{said}");
     assert!(!said.contains("the sky fell"), "{said}");
     stops();
 }
@@ -471,4 +475,105 @@ fn an_account_address_inside_a_reason_is_hidden() {
     let said = Fact::Why("Elsewhere { found: \"maria@example.com\" }".into()).shown();
 
     assert!(!said.contains("maria"), "{said}");
+}
+
+#[test]
+fn frames_without_a_known_start_of_the_binary_say_so() {
+    assert_eq!(offsets(&[(0x1000, None), (0x2000, None)]), "unknown here");
+    assert_eq!(offsets(&[]), "unknown here");
+}
+
+#[test]
+fn frames_are_offsets_from_the_binary_and_foreign_ones_are_question_marks() {
+    let base = 0x7000_0000usize;
+    let places = [
+        (base + 0x10, Some(base)),
+        (0x1234, Some(0x1000)),
+        (base + 0x20, Some(base)),
+        (base + IMAGE_AT_MOST + 5, Some(base)),
+        (base + 0x30, None),
+    ];
+    assert_eq!(offsets(&places), "+0x10 ? +0x20 ? +0x30");
+}
+
+#[test]
+fn the_foreign_frames_that_end_a_trace_are_trimmed() {
+    let base = 0x7000_0000usize;
+    let places = [
+        (base + 0x10, Some(base)),
+        (0x1, Some(0x2)),
+        (0x3, Some(0x2)),
+    ];
+    assert_eq!(offsets(&places), "+0x10");
+}
+
+#[test]
+fn a_trace_where_every_frame_is_foreign_says_none() {
+    let base = 0x7000_0000usize;
+    let all = [
+        (base + IMAGE_AT_MOST, Some(base)),
+        (0x1, Some(0x2)),
+        (0x3, Some(0x2)),
+    ];
+    assert_eq!(offsets(&all), "none");
+}
+
+#[test]
+fn at_most_forty_eight_frames_are_kept() {
+    let base = 0x7000_0000usize;
+    let places: Vec<(usize, Option<usize>)> =
+        (0..100).map(|one| (base + one, Some(base))).collect();
+    let said = offsets(&places);
+    assert_eq!(said.split(' ').count(), FRAMES);
+    assert!(said.ends_with("+0x2f"), "{said}");
+}
+
+#[test]
+fn only_a_message_written_into_the_code_is_kept_from_a_panic() {
+    let held = String::from("CANARY");
+    assert_eq!(said_in(&"written in code"), "written in code");
+    assert_eq!(said_in(&held), WITHHELD);
+    assert_eq!(said_in(&42_u32), "with nothing said");
+}
+
+#[test]
+fn a_library_is_heard_by_the_crate_its_target_names_first() {
+    assert!(heard_from("tauri::manager"));
+    assert!(heard_from("tauri"));
+    assert!(heard_from("tauri_plugin_fs"));
+    assert!(heard_from("tao::platform_impl::windows"));
+    assert!(!heard_from("html5ever::tree_builder"));
+    assert!(!heard_from("tauriX"));
+    assert!(!heard_from("tauri_plugin_fs_extra"));
+    assert!(!heard_from(""));
+}
+
+#[test]
+fn what_a_library_said_is_one_line_cut_at_three_hundred() {
+    let long = "y".repeat(500);
+    let said = library_said(true, "tauri::manager", &long);
+    assert!(
+        said.starts_with("a library failed, tauri::manager: "),
+        "{said}"
+    );
+    assert_eq!(
+        said.split(": ").nth(1).unwrap().chars().count(),
+        SAID_AT_MOST
+    );
+
+    let warned = library_said(false, "wry", "one\u{7}two\r\nthree\tfour");
+    assert!(warned.starts_with("a library warned, wry: one"), "{warned}");
+    assert!(!warned.contains(char::is_control), "{warned}");
+    assert!(warned.contains("three"), "{warned}");
+}
+
+#[test]
+fn what_a_library_said_is_masked_like_any_reason() {
+    let secret = ["ya29", ".A0AfH6SMBx9Z8y7w6v5u4t3s2r1q0p"].concat();
+    let said = library_said(
+        false,
+        "reqwest::connect",
+        &format!("Authorization: Bearer {secret} expired"),
+    );
+    assert!(!said.contains(&secret), "{said}");
 }

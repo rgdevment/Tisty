@@ -37,7 +37,17 @@ or any post of the queue by its id, with the keys of the `posts` environment.
 
 ## The symbols of a release
 
-A frame written `+0x…` is an offset from the start of the binary that panicked.
+A panic is one `FATAL … panicked` line of `tisty.log`, and of the report's
+`last panic`: `at=` is the `file:line:col` that panicked, `thread=` its thread,
+`message=` what it said when that was written into the code (one put together
+while running is left out), and `frames=` up to 48 return addresses, innermost
+first. Each frame written `+0x…` is an offset from the start of the binary that
+panicked; `?` is a frame in another binary, such as the system's own libraries.
+Only Windows says where a binary starts, so on macOS and Linux `frames=` reads
+`unknown here` and `at=` is what there is. The letter after the time says which
+binary wrote the line: `w` is the window, `tisty-gui.exe`; `d` (the MCP door) and
+`h` (a hook) are the CLI, `tisty.exe`.
+
 A frame taken from a backtrace is the address a call returns to, so subtract one
 from it to land on the line that called. It reads only against the symbols of the
 very build that shipped: a rebuild of the same tag does not match. The release
@@ -70,6 +80,9 @@ PDB alone is not enough: without the `.exe` the symbolizer refuses it. Give the
 offset with its `0x`, or the answer is only `??`.
 
 ### macOS
+
+A panic on macOS leaves `frames=unknown here`, so this is for an address read
+another way, such as the crash report macOS writes when a process dies.
 
 Take the artifact of the same architecture, `aarch64` read with `-arch arm64` and
 `x86_64` with `-arch x86_64`. `0x100000000` is where the image is taken to load,

@@ -2,15 +2,255 @@
 
 <!-- Written by `npm run notices`. Do not edit by hand. -->
 
-The licence texts of the 362 crates named in
+The licence texts of the 367 crates named in
 [THIRD-PARTY-BUNDLED.md](https://github.com/rgdevment/Tisty/blob/main/THIRD-PARTY-BUNDLED.md), each written once with
-the crates that carry it: 246 texts. A text is read in full from the
+the crates that carry it: 248 texts. A text is read in full from the
 crate as it is published, from its licence, copying and notice files and its
 LICENSES folder. A crate that publishes none gets the licence its manifest
 declares, Apache-2.0 first where it is offered, with the holders its manifest
 names.
 
 ## Text 1
+
+Carried by `addr2line` 0.27.1, `arrayvec` 0.7.9, `atomic-waker` 1.1.2, `backtrace` 0.3.77, `base64` 0.23.1, `bitflags` 2.13.2, `bumpalo` 3.20.4, `cfg-if` 1.0.5, `core_detect` 1.0.0, `core-foundation` 0.9.4, `core-foundation` 0.10.1, `core-foundation-sys` 0.8.7, `core-graphics` 0.25.0, `core-graphics-types` 0.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `equivalent` 1.0.3, `errno` 0.3.15, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `form_urlencoded` 1.2.3, `fs4` 1.1.1, `gif` 0.14.2, `gimli` 0.34.0, `glob` 0.3.4, `global-hotkey` 0.8.0, `hashbrown` 0.17.2, `html5ever` 0.40.1, `httparse` 1.10.1, `hyper-rustls` 0.27.10, `idna` 1.1.0, `idna_adapter` 1.2.2, `indexmap` 2.14.2, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lock_api` 0.4.14, `log` 0.4.35, `maplit` 1.0.2, `markup5ever` 0.40.0, `mime` 0.3.18, `muda` 0.22.2, `num-traits` 0.2.19, `object` 0.40.0, `once_cell` 1.21.4, `parking_lot` 0.12.5, `parking_lot_core` 0.9.12, `percent-encoding` 2.3.2, `png` 0.18.1, `regex` 1.13.2, `regex-automata` 0.4.19, `regex-syntax` 0.8.12, `roxmltree` 0.21.2, `rustc-demangle` 0.1.28, `rustix` 1.1.6, `rustls` 0.23.48, `scopeguard` 1.2.0, `security-framework` 3.7.0, `security-framework-sys` 2.17.0, `serde_with` 3.25.0, `smallvec` 1.16.6, `socket2` 0.6.5, `stable_deref_trait` 1.2.1, `string_cache` 0.11.0, `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0, `tar` 0.4.46, `tempfile` 3.27.0, `tendril` 0.5.1, `tray-icon` 0.27.0, `unicase` 2.10.0, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3, `url` 2.5.9, `uuid` 1.29.3, `web_atoms` 0.3.0, `weezl` 0.1.12, `window-vibrancy` 0.8.1, `wry` 0.58.2, `xattr` 1.7.0.
+
+```text
+Apache License
+                        Version 2.0, January 2004
+                     http://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+   "License" shall mean the terms and conditions for use, reproduction,
+   and distribution as defined by Sections 1 through 9 of this document.
+
+   "Licensor" shall mean the copyright owner or entity authorized by
+   the copyright owner that is granting the License.
+
+   "Legal Entity" shall mean the union of the acting entity and all
+   other entities that control, are controlled by, or are under common
+   control with that entity. For the purposes of this definition,
+   "control" means (i) the power, direct or indirect, to cause the
+   direction or management of such entity, whether by contract or
+   otherwise, or (ii) ownership of fifty percent (50%) or more of the
+   outstanding shares, or (iii) beneficial ownership of such entity.
+
+   "You" (or "Your") shall mean an individual or Legal Entity
+   exercising permissions granted by this License.
+
+   "Source" form shall mean the preferred form for making modifications,
+   including but not limited to software source code, documentation
+   source, and configuration files.
+
+   "Object" form shall mean any form resulting from mechanical
+   transformation or translation of a Source form, including but
+   not limited to compiled object code, generated documentation,
+   and conversions to other media types.
+
+   "Work" shall mean the work of authorship, whether in Source or
+   Object form, made available under the License, as indicated by a
+   copyright notice that is included in or attached to the work
+   (an example is provided in the Appendix below).
+
+   "Derivative Works" shall mean any work, whether in Source or Object
+   form, that is based on (or derived from) the Work and for which the
+   editorial revisions, annotations, elaborations, or other modifications
+   represent, as a whole, an original work of authorship. For the purposes
+   of this License, Derivative Works shall not include works that remain
+   separable from, or merely link (or bind by name) to the interfaces of,
+   the Work and Derivative Works thereof.
+
+   "Contribution" shall mean any work of authorship, including
+   the original version of the Work and any modifications or additions
+   to that Work or Derivative Works thereof, that is intentionally
+   submitted to Licensor for inclusion in the Work by the copyright owner
+   or by an individual or Legal Entity authorized to submit on behalf of
+   the copyright owner. For the purposes of this definition, "submitted"
+   means any form of electronic, verbal, or written communication sent
+   to the Licensor or its representatives, including but not limited to
+   communication on electronic mailing lists, source code control systems,
+   and issue tracking systems that are managed by, or on behalf of, the
+   Licensor for the purpose of discussing and improving the Work, but
+   excluding communication that is conspicuously marked or otherwise
+   designated in writing by the copyright owner as "Not a Contribution."
+
+   "Contributor" shall mean Licensor and any individual or Legal Entity
+   on behalf of whom a Contribution has been received by Licensor and
+   subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   copyright license to reproduce, prepare Derivative Works of,
+   publicly display, publicly perform, sublicense, and distribute the
+   Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   (except as stated in this section) patent license to make, have made,
+   use, offer to sell, sell, import, and otherwise transfer the Work,
+   where such license applies only to those patent claims licensable
+   by such Contributor that are necessarily infringed by their
+   Contribution(s) alone or by combination of their Contribution(s)
+   with the Work to which such Contribution(s) was submitted. If You
+   institute patent litigation against any entity (including a
+   cross-claim or counterclaim in a lawsuit) alleging that the Work
+   or a Contribution incorporated within the Work constitutes direct
+   or contributory patent infringement, then any patent licenses
+   granted to You under this License for that Work shall terminate
+   as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the
+   Work or Derivative Works thereof in any medium, with or without
+   modifications, and in Source or Object form, provided that You
+   meet the following conditions:
+
+   (a) You must give any other recipients of the Work or
+       Derivative Works a copy of this License; and
+
+   (b) You must cause any modified files to carry prominent notices
+       stating that You changed the files; and
+
+   (c) You must retain, in the Source form of any Derivative Works
+       that You distribute, all copyright, patent, trademark, and
+       attribution notices from the Source form of the Work,
+       excluding those notices that do not pertain to any part of
+       the Derivative Works; and
+
+   (d) If the Work includes a "NOTICE" text file as part of its
+       distribution, then any Derivative Works that You distribute must
+       include a readable copy of the attribution notices contained
+       within such NOTICE file, excluding those notices that do not
+       pertain to any part of the Derivative Works, in at least one
+       of the following places: within a NOTICE text file distributed
+       as part of the Derivative Works; within the Source form or
+       documentation, if provided along with the Derivative Works; or,
+       within a display generated by the Derivative Works, if and
+       wherever such third-party notices normally appear. The contents
+       of the NOTICE file are for informational purposes only and
+       do not modify the License. You may add Your own attribution
+       notices within Derivative Works that You distribute, alongside
+       or as an addendum to the NOTICE text from the Work, provided
+       that such additional attribution notices cannot be construed
+       as modifying the License.
+
+   You may add Your own copyright statement to Your modifications and
+   may provide additional or different license terms and conditions
+   for use, reproduction, or distribution of Your modifications, or
+   for any such Derivative Works as a whole, provided Your use,
+   reproduction, and distribution of the Work otherwise complies with
+   the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise,
+   any Contribution intentionally submitted for inclusion in the Work
+   by You to the Licensor shall be under the terms and conditions of
+   this License, without any additional terms or conditions.
+   Notwithstanding the above, nothing herein shall supersede or modify
+   the terms of any separate license agreement you may have executed
+   with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade
+   names, trademarks, service marks, or product names of the Licensor,
+   except as required for reasonable and customary use in describing the
+   origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or
+   agreed to in writing, Licensor provides the Work (and each
+   Contributor provides its Contributions) on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+   implied, including, without limitation, any warranties or conditions
+   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+   PARTICULAR PURPOSE. You are solely responsible for determining the
+   appropriateness of using or redistributing the Work and assume any
+   risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory,
+   whether in tort (including negligence), contract, or otherwise,
+   unless required by applicable law (such as deliberate and grossly
+   negligent acts) or agreed to in writing, shall any Contributor be
+   liable to You for damages, including any direct, indirect, special,
+   incidental, or consequential damages of any character arising as a
+   result of this License or out of the use or inability to use the
+   Work (including but not limited to damages for loss of goodwill,
+   work stoppage, computer failure or malfunction, or any and all
+   other commercial damages or losses), even if such Contributor
+   has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing
+   the Work or Derivative Works thereof, You may choose to offer,
+   and charge a fee for, acceptance of support, warranty, indemnity,
+   or other liability obligations and/or rights consistent with this
+   License. However, in accepting such obligations, You may act only
+   on Your own behalf and on Your sole responsibility, not on behalf
+   of any other Contributor, and only if You agree to indemnify,
+   defend, and hold each Contributor harmless for any liability
+   incurred by, or claims asserted against, such Contributor by reason
+   of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+APPENDIX: How to apply the Apache License to your work.
+
+   To apply the Apache License to your work, attach the following
+   boilerplate notice, with the fields enclosed by brackets "[]"
+   replaced with your own identifying information. (Don't include
+   the brackets!)  The text should be enclosed in the appropriate
+   comment syntax for the file format. We also recommend that a
+   file or class name and description of purpose be included on the
+   same "printed page" as the copyright notice for easier
+   identification within third-party archives.
+
+Copyright [yyyy] [name of copyright owner]
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+	http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
+
+## Text 2
+
+Carried by `addr2line` 0.27.1.
+
+```text
+Copyright (c) 2016-2018 The gimli Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+## Text 3
 
 Carried by `adler2` 2.0.1.
 
@@ -29,7 +269,7 @@ AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT
 OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## Text 2
+## Text 4
 
 Carried by `adler2` 2.0.1.
 
@@ -237,7 +477,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 3
+## Text 5
 
 Carried by `adler2` 2.0.1, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.19, `rustc-hash` 2.1.4, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde-untagged` 0.1.9, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3, `zmij` 1.0.23.
 
@@ -267,7 +507,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 4
+## Text 6
 
 Carried by `aead` 0.6.1, `aes` 0.9.4, `aes-gcm` 0.11.1, `block-buffer` 0.12.1, `chacha20` 0.10.2, `chacha20poly1305` 0.11.0, `cipher` 0.5.2, `const-oid` 0.10.3, `cpubits` 0.1.1, `cpufeatures` 0.3.1, `crypto-common` 0.2.2, `ctr` 0.10.1, `digest` 0.11.3, `ghash` 0.6.0, `hkdf` 0.13.0, `hmac` 0.13.0, `hybrid-array` 0.4.15, `inout` 0.2.6, `pbkdf2` 0.13.0, `poly1305` 0.9.1, `polyval` 0.7.3, `salsa20` 0.11.0, `scrypt` 0.12.0, `sha2` 0.11.3, `signature` 3.0.0, `universal-hash` 0.6.1.
 
@@ -475,7 +715,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 5
+## Text 7
 
 Carried by `aead` 0.6.1.
 
@@ -508,7 +748,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 6
+## Text 8
 
 Carried by `aes` 0.9.4.
 
@@ -541,7 +781,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 7
+## Text 9
 
 Carried by `aes-gcm` 0.11.1, `chacha20` 0.10.2, `chacha20poly1305` 0.11.0, `ghash` 0.6.0, `polyval` 0.7.3.
 
@@ -573,7 +813,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 8
+## Text 10
 
 Carried by `aho-corasick` 1.1.5, `jiff` 1.1.0, `jiff-core` 1.1.0, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `same-file` 1.0.6, `walkdir` 2.5.1, `winapi-util` 0.1.11.
 
@@ -583,7 +823,7 @@ This project is dual-licensed under the Unlicense and MIT licenses.
 You may use this code under the terms of either license.
 ```
 
-## Text 9
+## Text 11
 
 Carried by `aho-corasick` 1.1.5, `byteorder-lite` 0.1.0, `jiff` 1.1.0, `jiff-core` 1.1.0, `jiff-tzdb` 1.0.0, `jiff-tzdb-platform` 1.0.0, `memchr` 2.8.3, `walkdir` 2.5.1.
 
@@ -611,7 +851,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 10
+## Text 12
 
 Carried by `alloc-no-stdlib` 3.0.0, `brotli` 9.1.5, `brotli-decompressor` 6.4.2.
 
@@ -630,7 +870,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 11
+## Text 13
 
 Written out for `alloc-stdlib` 0.3.0, from the licence the manifest declares: the crate ships no licence file.
 
@@ -665,7 +905,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 12
+## Text 14
 
 Carried by `ammonia` 4.2.6, `crc32fast` 1.5.6, `ctor` 1.0.14, `dpi` 0.1.2, `fallible-iterator` 0.3.0, `fallible-streaming-iterator` 0.1.9, `foreign-types` 0.5.0, `foreign-types-shared` 0.3.1, `json-patch` 5.0.0, `kstring` 2.0.5, `notify-rust` 4.19.0, `quick-error` 2.0.1, `tao` 0.38.0, `winapi` 0.3.9.
 
@@ -873,7 +1113,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 13
+## Text 15
 
 Carried by `ammonia` 4.2.6.
 
@@ -899,7 +1139,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 14
+## Text 16
 
 Carried by `anyhow` 1.0.105, `constant_time_eq` 0.6.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `rustc-hash` 2.1.4, `ryu` 1.0.23, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde_urlencoded` 0.7.1, `serde-untagged` 0.1.9, `stable-arena` 0.3.0, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3.
 
@@ -1082,7 +1322,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 ```
 
-## Text 15
+## Text 17
 
 Carried by `apple-native-keyring-store` 1.0.3, `keyring-core` 1.1.0.
 
@@ -1290,7 +1530,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 16
+## Text 18
 
 Carried by `apple-native-keyring-store` 1.0.3, `keyring-core` 1.1.0.
 
@@ -1322,7 +1562,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 17
+## Text 19
 
 Carried by `arboard` 3.7.0, `fdeflate` 0.3.7, `half` 2.7.1, `image` 0.25.10, `image-webp` 0.2.5, `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1, `num-conv` 0.2.2, `pin-project-lite` 0.2.19, `raw-window-handle` 0.6.2, `simdutf8` 0.1.5, `sync_wrapper` 1.0.3, `tauri` 2.13.0, `tauri-plugin-clipboard-manager` 2.5.0, `tauri-plugin-dialog` 2.9.0, `tauri-plugin-fs` 2.8.0, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-notification` 2.8.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-single-instance` 2.5.5, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.13.0, `tauri-runtime-wry` 2.13.0, `tauri-utils` 2.11.0, `tauri-winrt-notification` 0.8.1, `time` 0.3.55, `time-core` 0.1.9.
 
@@ -1505,7 +1745,7 @@ Apache License
    END OF TERMS AND CONDITIONS
 ```
 
-## Text 18
+## Text 20
 
 Carried by `arboard` 3.7.0.
 
@@ -1533,215 +1773,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 19
-
-Carried by `arrayvec` 0.7.9, `atomic-waker` 1.1.2, `base64` 0.23.1, `bitflags` 2.13.2, `bumpalo` 3.20.4, `cfg-if` 1.0.5, `core_detect` 1.0.0, `core-foundation` 0.9.4, `core-foundation` 0.10.1, `core-foundation-sys` 0.8.7, `core-graphics` 0.25.0, `core-graphics-types` 0.2.0, `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23, `equivalent` 1.0.3, `errno` 0.3.15, `fastrand` 2.5.0, `filetime` 0.2.30, `flate2` 1.1.11, `fnv` 1.0.7, `form_urlencoded` 1.2.3, `fs4` 1.1.1, `gif` 0.14.2, `glob` 0.3.4, `global-hotkey` 0.8.0, `hashbrown` 0.17.2, `html5ever` 0.40.1, `httparse` 1.10.1, `hyper-rustls` 0.27.10, `idna` 1.1.0, `idna_adapter` 1.2.2, `indexmap` 2.14.2, `keyboard-types` 0.7.0, `keyboard-types` 0.8.3, `lock_api` 0.4.14, `log` 0.4.35, `maplit` 1.0.2, `markup5ever` 0.40.0, `mime` 0.3.18, `muda` 0.22.2, `num-traits` 0.2.19, `once_cell` 1.21.4, `parking_lot` 0.12.5, `parking_lot_core` 0.9.12, `percent-encoding` 2.3.2, `png` 0.18.1, `regex` 1.13.2, `regex-automata` 0.4.19, `regex-syntax` 0.8.12, `roxmltree` 0.21.2, `rustix` 1.1.6, `rustls` 0.23.48, `scopeguard` 1.2.0, `security-framework` 3.7.0, `security-framework-sys` 2.17.0, `serde_with` 3.25.0, `smallvec` 1.16.6, `socket2` 0.6.5, `stable_deref_trait` 1.2.1, `string_cache` 0.11.0, `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0, `tar` 0.4.46, `tempfile` 3.27.0, `tendril` 0.5.1, `tray-icon` 0.27.0, `unicase` 2.10.0, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3, `url` 2.5.9, `uuid` 1.29.3, `web_atoms` 0.3.0, `weezl` 0.1.12, `window-vibrancy` 0.8.1, `wry` 0.58.2, `xattr` 1.7.0.
-
-```text
-Apache License
-                        Version 2.0, January 2004
-                     http://www.apache.org/licenses/
-
-TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-1. Definitions.
-
-   "License" shall mean the terms and conditions for use, reproduction,
-   and distribution as defined by Sections 1 through 9 of this document.
-
-   "Licensor" shall mean the copyright owner or entity authorized by
-   the copyright owner that is granting the License.
-
-   "Legal Entity" shall mean the union of the acting entity and all
-   other entities that control, are controlled by, or are under common
-   control with that entity. For the purposes of this definition,
-   "control" means (i) the power, direct or indirect, to cause the
-   direction or management of such entity, whether by contract or
-   otherwise, or (ii) ownership of fifty percent (50%) or more of the
-   outstanding shares, or (iii) beneficial ownership of such entity.
-
-   "You" (or "Your") shall mean an individual or Legal Entity
-   exercising permissions granted by this License.
-
-   "Source" form shall mean the preferred form for making modifications,
-   including but not limited to software source code, documentation
-   source, and configuration files.
-
-   "Object" form shall mean any form resulting from mechanical
-   transformation or translation of a Source form, including but
-   not limited to compiled object code, generated documentation,
-   and conversions to other media types.
-
-   "Work" shall mean the work of authorship, whether in Source or
-   Object form, made available under the License, as indicated by a
-   copyright notice that is included in or attached to the work
-   (an example is provided in the Appendix below).
-
-   "Derivative Works" shall mean any work, whether in Source or Object
-   form, that is based on (or derived from) the Work and for which the
-   editorial revisions, annotations, elaborations, or other modifications
-   represent, as a whole, an original work of authorship. For the purposes
-   of this License, Derivative Works shall not include works that remain
-   separable from, or merely link (or bind by name) to the interfaces of,
-   the Work and Derivative Works thereof.
-
-   "Contribution" shall mean any work of authorship, including
-   the original version of the Work and any modifications or additions
-   to that Work or Derivative Works thereof, that is intentionally
-   submitted to Licensor for inclusion in the Work by the copyright owner
-   or by an individual or Legal Entity authorized to submit on behalf of
-   the copyright owner. For the purposes of this definition, "submitted"
-   means any form of electronic, verbal, or written communication sent
-   to the Licensor or its representatives, including but not limited to
-   communication on electronic mailing lists, source code control systems,
-   and issue tracking systems that are managed by, or on behalf of, the
-   Licensor for the purpose of discussing and improving the Work, but
-   excluding communication that is conspicuously marked or otherwise
-   designated in writing by the copyright owner as "Not a Contribution."
-
-   "Contributor" shall mean Licensor and any individual or Legal Entity
-   on behalf of whom a Contribution has been received by Licensor and
-   subsequently incorporated within the Work.
-
-2. Grant of Copyright License. Subject to the terms and conditions of
-   this License, each Contributor hereby grants to You a perpetual,
-   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-   copyright license to reproduce, prepare Derivative Works of,
-   publicly display, publicly perform, sublicense, and distribute the
-   Work and such Derivative Works in Source or Object form.
-
-3. Grant of Patent License. Subject to the terms and conditions of
-   this License, each Contributor hereby grants to You a perpetual,
-   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-   (except as stated in this section) patent license to make, have made,
-   use, offer to sell, sell, import, and otherwise transfer the Work,
-   where such license applies only to those patent claims licensable
-   by such Contributor that are necessarily infringed by their
-   Contribution(s) alone or by combination of their Contribution(s)
-   with the Work to which such Contribution(s) was submitted. If You
-   institute patent litigation against any entity (including a
-   cross-claim or counterclaim in a lawsuit) alleging that the Work
-   or a Contribution incorporated within the Work constitutes direct
-   or contributory patent infringement, then any patent licenses
-   granted to You under this License for that Work shall terminate
-   as of the date such litigation is filed.
-
-4. Redistribution. You may reproduce and distribute copies of the
-   Work or Derivative Works thereof in any medium, with or without
-   modifications, and in Source or Object form, provided that You
-   meet the following conditions:
-
-   (a) You must give any other recipients of the Work or
-       Derivative Works a copy of this License; and
-
-   (b) You must cause any modified files to carry prominent notices
-       stating that You changed the files; and
-
-   (c) You must retain, in the Source form of any Derivative Works
-       that You distribute, all copyright, patent, trademark, and
-       attribution notices from the Source form of the Work,
-       excluding those notices that do not pertain to any part of
-       the Derivative Works; and
-
-   (d) If the Work includes a "NOTICE" text file as part of its
-       distribution, then any Derivative Works that You distribute must
-       include a readable copy of the attribution notices contained
-       within such NOTICE file, excluding those notices that do not
-       pertain to any part of the Derivative Works, in at least one
-       of the following places: within a NOTICE text file distributed
-       as part of the Derivative Works; within the Source form or
-       documentation, if provided along with the Derivative Works; or,
-       within a display generated by the Derivative Works, if and
-       wherever such third-party notices normally appear. The contents
-       of the NOTICE file are for informational purposes only and
-       do not modify the License. You may add Your own attribution
-       notices within Derivative Works that You distribute, alongside
-       or as an addendum to the NOTICE text from the Work, provided
-       that such additional attribution notices cannot be construed
-       as modifying the License.
-
-   You may add Your own copyright statement to Your modifications and
-   may provide additional or different license terms and conditions
-   for use, reproduction, or distribution of Your modifications, or
-   for any such Derivative Works as a whole, provided Your use,
-   reproduction, and distribution of the Work otherwise complies with
-   the conditions stated in this License.
-
-5. Submission of Contributions. Unless You explicitly state otherwise,
-   any Contribution intentionally submitted for inclusion in the Work
-   by You to the Licensor shall be under the terms and conditions of
-   this License, without any additional terms or conditions.
-   Notwithstanding the above, nothing herein shall supersede or modify
-   the terms of any separate license agreement you may have executed
-   with Licensor regarding such Contributions.
-
-6. Trademarks. This License does not grant permission to use the trade
-   names, trademarks, service marks, or product names of the Licensor,
-   except as required for reasonable and customary use in describing the
-   origin of the Work and reproducing the content of the NOTICE file.
-
-7. Disclaimer of Warranty. Unless required by applicable law or
-   agreed to in writing, Licensor provides the Work (and each
-   Contributor provides its Contributions) on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-   implied, including, without limitation, any warranties or conditions
-   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-   PARTICULAR PURPOSE. You are solely responsible for determining the
-   appropriateness of using or redistributing the Work and assume any
-   risks associated with Your exercise of permissions under this License.
-
-8. Limitation of Liability. In no event and under no legal theory,
-   whether in tort (including negligence), contract, or otherwise,
-   unless required by applicable law (such as deliberate and grossly
-   negligent acts) or agreed to in writing, shall any Contributor be
-   liable to You for damages, including any direct, indirect, special,
-   incidental, or consequential damages of any character arising as a
-   result of this License or out of the use or inability to use the
-   Work (including but not limited to damages for loss of goodwill,
-   work stoppage, computer failure or malfunction, or any and all
-   other commercial damages or losses), even if such Contributor
-   has been advised of the possibility of such damages.
-
-9. Accepting Warranty or Additional Liability. While redistributing
-   the Work or Derivative Works thereof, You may choose to offer,
-   and charge a fee for, acceptance of support, warranty, indemnity,
-   or other liability obligations and/or rights consistent with this
-   License. However, in accepting such obligations, You may act only
-   on Your own behalf and on Your sole responsibility, not on behalf
-   of any other Contributor, and only if You agree to indemnify,
-   defend, and hold each Contributor harmless for any liability
-   incurred by, or claims asserted against, such Contributor by reason
-   of your accepting any such warranty or additional liability.
-
-END OF TERMS AND CONDITIONS
-
-APPENDIX: How to apply the Apache License to your work.
-
-   To apply the Apache License to your work, attach the following
-   boilerplate notice, with the fields enclosed by brackets "[]"
-   replaced with your own identifying information. (Don't include
-   the brackets!)  The text should be enclosed in the appropriate
-   comment syntax for the file format. We also recommend that a
-   file or class name and description of purpose be included on the
-   same "printed page" as the copyright notice for easier
-   identification within third-party archives.
-
-Copyright [yyyy] [name of copyright owner]
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-	http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-```
-
-## Text 20
+## Text 21
 
 Carried by `arrayvec` 0.7.9.
 
@@ -1773,7 +1805,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 21
+## Text 22
 
 Carried by `atomic-waker` 1.1.2.
 
@@ -1825,7 +1857,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 22
+## Text 23
 
 Carried by `aws-lc-rs` 1.19.0.
 
@@ -2034,7 +2066,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## Text 23
+## Text 24
 
 Carried by `aws-lc-sys` 0.47.0.
 
@@ -2357,7 +2389,39 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
-## Text 24
+## Text 25
+
+Carried by `backtrace` 0.3.77, `cfg-if` 1.0.5, `filetime` 0.2.30, `rustc-demangle` 0.1.28, `socket2` 0.6.5.
+
+```text
+Copyright (c) 2014 Alex Crichton
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+## Text 26
 
 Carried by `base64` 0.23.1.
 
@@ -2385,7 +2449,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 25
+## Text 27
 
 Carried by `bip39` 3.0.0, `constant_time_eq` 0.6.2, `dunce` 1.0.5, `hex-conservative` 0.2.3. Written out for `bitcoin_hashes` 0.14.101, from the licence the manifest declares: the crate ships no licence file.
 
@@ -2513,7 +2577,7 @@ express Statement of Purpose.
     this CC0 or use of the Work.
 ```
 
-## Text 26
+## Text 28
 
 Carried by `bitflags` 2.13.2, `glob` 0.3.4, `log` 0.4.35, `num-traits` 0.2.19, `regex` 1.13.2, `regex-automata` 0.4.19, `regex-syntax` 0.8.12.
 
@@ -2545,7 +2609,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 27
+## Text 29
 
 Carried by `block-buffer` 0.12.1.
 
@@ -2577,7 +2641,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 28
+## Text 30
 
 Written out for `block2` 0.6.2, `objc2` 0.6.5, `objc2-encode` 4.1.0, from the licence the manifest declares: the crate ships no licence file.
 
@@ -2605,7 +2669,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 29
+## Text 31
 
 Carried by `brotli` 9.1.5.
 
@@ -2631,7 +2695,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 30
+## Text 32
 
 Carried by `bumpalo` 3.20.4.
 
@@ -2663,7 +2727,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 31
+## Text 33
 
 Carried by `bytemuck` 1.25.2.
 
@@ -2731,7 +2795,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 32
+## Text 34
 
 Carried by `bytemuck` 1.25.2.
 
@@ -2747,7 +2811,7 @@ The above copyright notice and this permission notice (including the next paragr
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 33
+## Text 35
 
 Carried by `bytemuck` 1.25.2, `tinyvec` 1.13.3.
 
@@ -2765,7 +2829,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-## Text 34
+## Text 36
 
 Carried by `bytes` 1.12.2.
 
@@ -2797,7 +2861,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 35
+## Text 37
 
 Carried by `cfb` 0.14.0.
 
@@ -2825,39 +2889,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 36
-
-Carried by `cfg-if` 1.0.5, `filetime` 0.2.30, `socket2` 0.6.5.
-
-```text
-Copyright (c) 2014 Alex Crichton
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-```
-
-## Text 37
+## Text 38
 
 Carried by `cipher` 0.5.2.
 
@@ -2889,7 +2921,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 38
+## Text 39
 
 Written out for `clipboard-win` 5.5.0, from the licence the manifest declares: the crate ships no licence file.
 
@@ -2903,7 +2935,7 @@ The copyright notices in the Software and this entire statement, including the a
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 39
+## Text 40
 
 Carried by `cmov` 0.5.4, `ctutils` 0.4.8, `embed_plist` 1.2.2, `emojis` 0.9.1, `encoding_rs` 0.8.44, `htmd` 0.6.1, `ntapi` 0.4.3, `rustls-platform-verifier` 0.7.1, `serialize-to-javascript` 0.1.2, `siphasher` 1.0.4, `static_assertions` 1.1.0, `sys-locale` 0.3.2, `tinyvec` 1.13.3, `utf_types` 1.0.0, `utf8_iter` 1.1.0, `zeroize` 1.9.2, `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 
@@ -3111,7 +3143,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 40
+## Text 41
 
 Carried by `cmov` 0.5.4, `hybrid-array` 0.4.15.
 
@@ -3143,7 +3175,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 41
+## Text 42
 
 Carried by `color_quant` 1.1.0.
 
@@ -3171,7 +3203,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 42
+## Text 43
 
 Carried by `const-oid` 0.10.3, `cpufeatures` 0.3.1.
 
@@ -3203,7 +3235,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 43
+## Text 44
 
 Carried by `constant_time_eq` 0.6.2.
 
@@ -3224,7 +3256,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 44
+## Text 45
 
 Carried by `cookie` 0.18.3.
 
@@ -3433,7 +3465,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 45
+## Text 46
 
 Carried by `cookie` 0.18.3.
 
@@ -3466,7 +3498,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 46
+## Text 47
 
 Carried by `core_detect` 1.0.0.
 
@@ -3498,7 +3530,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 47
+## Text 48
 
 Carried by `core-foundation` 0.9.4, `core-foundation` 0.10.1, `core-foundation-sys` 0.8.7, `core-graphics` 0.25.0, `core-graphics-types` 0.2.0, `string_cache` 0.11.0.
 
@@ -3530,7 +3562,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 48
+## Text 49
 
 Carried by `cpubits` 0.1.1.
 
@@ -3562,7 +3594,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 49
+## Text 50
 
 Carried by `crc32fast` 1.5.6.
 
@@ -3590,7 +3622,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 50
+## Text 51
 
 Carried by `crossbeam-channel` 0.5.17, `crossbeam-utils` 0.8.23.
 
@@ -3624,7 +3656,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 51
+## Text 52
 
 Carried by `crossbeam-channel` 0.5.17.
 
@@ -4224,7 +4256,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 52
+## Text 53
 
 Carried by `crypto-common` 0.2.2.
 
@@ -4256,7 +4288,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 53
+## Text 54
 
 Carried by `cssparser` 0.38.0.
 
@@ -4636,7 +4668,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ```
 
-## Text 54
+## Text 55
 
 Carried by `ctor` 1.0.14, `tinyvec` 1.13.3.
 
@@ -4648,7 +4680,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 55
+## Text 56
 
 Carried by `ctr` 0.10.1.
 
@@ -4681,7 +4713,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 56
+## Text 57
 
 Carried by `ctutils` 0.4.8.
 
@@ -4713,7 +4745,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 57
+## Text 58
 
 Carried by `curve25519-dalek` 5.1.0.
 
@@ -4750,7 +4782,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 58
+## Text 59
 
 Carried by `deranged` 0.5.9.
 
@@ -4958,7 +4990,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 59
+## Text 60
 
 Carried by `deranged` 0.5.9.
 
@@ -4984,7 +5016,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 60
+## Text 61
 
 Carried by `digest` 0.11.3.
 
@@ -5017,7 +5049,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 61
+## Text 62
 
 Carried by `directories` 6.0.0, `dirs` 7.0.0, `dirs-sys` 0.5.0.
 
@@ -5198,7 +5230,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
    of your accepting any such warranty or additional liability.
 ```
 
-## Text 62
+## Text 63
 
 Carried by `directories` 6.0.0.
 
@@ -5224,7 +5256,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 63
+## Text 64
 
 Carried by `dirs` 7.0.0, `dirs-sys` 0.5.0.
 
@@ -5250,7 +5282,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 64
+## Text 65
 
 Written out for `dispatch2` 0.3.1, `mac-notification-sys` 0.6.15, `objc2-app-kit` 0.3.2, `objc2-core-foundation` 0.3.2, `objc2-core-graphics` 0.3.2, `objc2-exception-helper` 0.1.1, `objc2-osa-kit` 0.3.2, `objc2-quartz-core` 0.3.2, `objc2-uniform-type-identifiers` 0.3.2, `objc2-user-notifications` 0.3.2, `objc2-web-kit` 0.3.2, from the licence the manifest declares: the crate ships no licence file.
 
@@ -5330,7 +5362,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 65
+## Text 66
 
 Carried by `dpi` 0.1.2.
 
@@ -5388,7 +5420,7 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 ```
 
-## Text 66
+## Text 67
 
 Carried by `dtoa-short` 0.3.5.
 
@@ -5768,7 +5800,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ```
 
-## Text 67
+## Text 68
 
 Carried by `ed25519` 3.0.0.
 
@@ -5976,7 +6008,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 68
+## Text 69
 
 Carried by `ed25519` 3.0.0, `signature` 3.0.0.
 
@@ -6008,7 +6040,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 69
+## Text 70
 
 Carried by `ed25519-dalek` 3.0.0.
 
@@ -6043,7 +6075,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 70
+## Text 71
 
 Carried by `ego-tree` 0.11.1.
 
@@ -6064,7 +6096,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## Text 71
+## Text 72
 
 Carried by `embed_plist` 1.2.2.
 
@@ -6092,7 +6124,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 72
+## Text 73
 
 Carried by `emojis` 0.9.1, `siphasher` 1.0.4.
 
@@ -6116,7 +6148,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 73
+## Text 74
 
 Carried by `emojis` 0.9.1, `unicode-normalization` 0.1.26.
 
@@ -6162,7 +6194,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ```
 
-## Text 74
+## Text 75
 
 Carried by `encoding_rs` 0.8.44, `utf_types` 1.0.0, `utf8_iter` 1.1.0.
 
@@ -6194,7 +6226,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 75
+## Text 76
 
 Carried by `encoding_rs` 0.8.44.
 
@@ -6227,7 +6259,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 76
+## Text 77
 
 Carried by `equivalent` 1.0.3.
 
@@ -6259,7 +6291,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 77
+## Text 78
 
 Carried by `errno` 0.3.15.
 
@@ -6291,7 +6323,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 78
+## Text 79
 
 Carried by `error-code` 3.4.0, `ryu` 1.0.23.
 
@@ -6321,7 +6353,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 79
+## Text 80
 
 Carried by `fallible-iterator` 0.3.0.
 
@@ -6347,7 +6379,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 80
+## Text 81
 
 Carried by `fallible-streaming-iterator` 0.1.9.
 
@@ -6373,7 +6405,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 81
+## Text 82
 
 Carried by `fax` 0.2.7.
 
@@ -6387,7 +6419,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 82
+## Text 83
 
 Carried by `fdeflate` 0.3.7, `image` 0.25.10, `image-webp` 0.2.5.
 
@@ -6419,7 +6451,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 83
+## Text 84
 
 Carried by `fixed_decimal` 0.7.3, `icu_collections` 2.4.0, `icu_locale_core` 2.4.0, `icu_locale_fallback` 2.4.0, `icu_locale_fallback_data` 2.4.0, `icu_normalizer` 2.4.0, `icu_normalizer_data` 2.4.0, `icu_plurals` 2.4.0, `icu_plurals_data` 2.4.0, `icu_properties` 2.4.0, `icu_properties_data` 2.4.0, `icu_provider` 2.4.0, `litemap` 0.8.3, `potential_utf` 0.1.6, `tinystr` 0.8.5, `writeable` 0.6.4, `yoke` 0.8.4, `zerofrom` 0.1.8, `zerotrie` 0.2.5, `zerovec` 0.11.9.
 
@@ -6472,7 +6504,7 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 ```
 
-## Text 84
+## Text 85
 
 Carried by `flate2` 1.1.11.
 
@@ -6504,7 +6536,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 85
+## Text 86
 
 Carried by `fnv` 1.0.7.
 
@@ -6536,7 +6568,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 86
+## Text 87
 
 Carried by `foldhash` 0.2.0.
 
@@ -6562,7 +6594,7 @@ the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-## Text 87
+## Text 88
 
 Carried by `foreign-types` 0.5.0, `foreign-types-shared` 0.3.1.
 
@@ -6588,7 +6620,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 88
+## Text 89
 
 Carried by `form_urlencoded` 1.2.3.
 
@@ -6620,9 +6652,9 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 89
+## Text 90
 
-Carried by `fs4` 1.1.1, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3.
+Carried by `fs4` 1.1.1, `gimli` 0.34.0, `unicode-normalization` 0.1.26, `unicode-segmentation` 1.13.3.
 
 ```text
 Copyright (c) 2015 The Rust Project Developers
@@ -6652,7 +6684,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 90
+## Text 91
 
 Carried by `futures-channel` 0.3.34, `futures-core` 0.3.34, `futures-io` 0.3.34, `futures-sink` 0.3.34, `futures-task` 0.3.34, `futures-util` 0.3.34.
 
@@ -6861,7 +6893,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 91
+## Text 92
 
 Carried by `futures-channel` 0.3.34, `futures-core` 0.3.34, `futures-io` 0.3.34, `futures-sink` 0.3.34, `futures-task` 0.3.34, `futures-util` 0.3.34.
 
@@ -6894,7 +6926,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 92
+## Text 93
 
 Carried by `getrandom` 0.2.17, `getrandom` 0.3.4, `getrandom` 0.4.3.
 
@@ -7102,7 +7134,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 93
+## Text 94
 
 Carried by `getrandom` 0.2.17.
 
@@ -7135,7 +7167,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 94
+## Text 95
 
 Carried by `getrandom` 0.3.4.
 
@@ -7168,7 +7200,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 95
+## Text 96
 
 Carried by `getrandom` 0.4.3.
 
@@ -7201,7 +7233,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 96
+## Text 97
 
 Carried by `gif` 0.14.2.
 
@@ -7229,7 +7261,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 97
+## Text 98
 
 Carried by `global-hotkey` 0.8.0, `muda` 0.22.2, `tray-icon` 0.27.0.
 
@@ -7257,7 +7289,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 98
+## Text 99
 
 Carried by `h2` 0.4.21.
 
@@ -7289,7 +7321,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 99
+## Text 100
 
 Carried by `half` 2.7.1, `simdutf8` 0.1.5.
 
@@ -7315,7 +7347,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 100
+## Text 101
 
 Carried by `hashbrown` 0.17.2.
 
@@ -7347,7 +7379,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 101
+## Text 102
 
 Carried by `hashlink` 0.12.2.
 
@@ -7555,7 +7587,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 102
+## Text 103
 
 Carried by `hashlink` 0.12.2.
 
@@ -7588,7 +7620,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 103
+## Text 104
 
 Carried by `hkdf` 0.13.0.
 
@@ -7621,7 +7653,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 104
+## Text 105
 
 Carried by `hmac` 0.13.0.
 
@@ -7653,7 +7685,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 105
+## Text 106
 
 Carried by `html5ever` 0.40.1, `markup5ever` 0.40.0, `web_atoms` 0.3.0.
 
@@ -7685,7 +7717,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 106
+## Text 107
 
 Carried by `http` 1.6.0.
 
@@ -7893,7 +7925,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 107
+## Text 108
 
 Carried by `http` 1.6.0.
 
@@ -7925,7 +7957,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 108
+## Text 109
 
 Carried by `http-body` 1.1.0, `http-body-util` 0.1.5.
 
@@ -7957,7 +7989,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 109
+## Text 110
 
 Carried by `http-range` 0.1.6.
 
@@ -7985,7 +8017,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 110
+## Text 111
 
 Carried by `httparse` 1.10.1.
 
@@ -8011,7 +8043,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 111
+## Text 112
 
 Carried by `hyper` 1.13.0, `unicase` 2.10.0.
 
@@ -8037,7 +8069,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 112
+## Text 113
 
 Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.48.
 
@@ -8059,7 +8091,7 @@ ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-## Text 113
+## Text 114
 
 Carried by `hyper-rustls` 0.27.10, `rustls` 0.23.48.
 
@@ -8091,7 +8123,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 114
+## Text 115
 
 Carried by `hyper-util` 0.1.21.
 
@@ -8117,7 +8149,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 115
+## Text 116
 
 Carried by `idna` 1.1.0, `percent-encoding` 2.3.2, `url` 2.5.9.
 
@@ -8149,7 +8181,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 116
+## Text 117
 
 Carried by `idna_adapter` 1.2.2.
 
@@ -8181,7 +8213,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 117
+## Text 118
 
 Carried by `indexmap` 2.14.2.
 
@@ -8213,7 +8245,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 118
+## Text 119
 
 Carried by `infer` 0.22.0.
 
@@ -8241,7 +8273,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 119
+## Text 120
 
 Carried by `inout` 0.2.6.
 
@@ -8274,7 +8306,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 120
+## Text 121
 
 Carried by `ipnet` 2.12.3.
 
@@ -8482,7 +8514,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 121
+## Text 122
 
 Carried by `ipnet` 2.12.3.
 
@@ -8496,7 +8528,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 122
+## Text 123
 
 Carried by `json-patch` 5.0.0.
 
@@ -8524,7 +8556,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 123
+## Text 124
 
 Carried by `jsonptr` 0.8.2.
 
@@ -8732,7 +8764,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 124
+## Text 125
 
 Carried by `jsonptr` 0.8.2.
 
@@ -8760,7 +8792,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 125
+## Text 126
 
 Carried by `keyboard-types` 0.7.0, `keyboard-types` 0.8.3.
 
@@ -8786,7 +8818,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 126
+## Text 127
 
 Carried by `kstring` 2.0.5, `serde_spanned` 1.1.3, `toml` 1.2.3+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_edit` 0.25.21+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
 
@@ -8812,7 +8844,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 127
+## Text 128
 
 Carried by `libc` 0.2.191.
 
@@ -8844,7 +8876,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 128
+## Text 129
 
 Carried by `libsqlite3-sys` 0.40.0, `rusqlite` 0.43.0.
 
@@ -8870,7 +8902,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 129
+## Text 130
 
 Carried by `lock_api` 0.4.14, `parking_lot` 0.12.5, `parking_lot_core` 0.9.12.
 
@@ -8902,7 +8934,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 130
+## Text 131
 
 Carried by `machine-uid` 0.6.0.
 
@@ -8930,7 +8962,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 131
+## Text 132
 
 Carried by `maplit` 1.0.2, `serde_with` 3.25.0.
 
@@ -8962,7 +8994,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 132
+## Text 133
 
 Written out for `math-core` 0.9.0, `math-core-renderer-internal` 0.9.0, from the licence the manifest declares: the crate ships no licence file.
 
@@ -8990,7 +9022,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 133
+## Text 134
 
 Carried by `mime` 0.3.18.
 
@@ -9016,7 +9048,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 134
+## Text 135
 
 Carried by `minisign-verify` 0.3.0.
 
@@ -9082,38 +9114,6 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 135
-
-Carried by `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1.
-
-```text
-MIT License
-
-Copyright 2013-2014 RAD Game Tools and Valve Software
-Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
-Copyright (c) 2017 Frommi
-Copyright (c) 2017-2024 oyvindln
-
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
 ## Text 136
 
 Carried by `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1.
@@ -9125,6 +9125,7 @@ Copyright 2013-2014 RAD Game Tools and Valve Software
 Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
 Copyright (c) 2017 Frommi
 Copyright (c) 2017-2024 oyvindln
+
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -9150,6 +9151,37 @@ SOFTWARE.
 Carried by `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1.
 
 ```text
+MIT License
+
+Copyright 2013-2014 RAD Game Tools and Valve Software
+Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
+Copyright (c) 2017 Frommi
+Copyright (c) 2017-2024 oyvindln
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Text 138
+
+Carried by `miniz_oxide` 0.8.9, `miniz_oxide` 0.9.1.
+
+```text
 Copyright 2013-2014 RAD Game Tools and Valve Software
 Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
 Copyright (c) 2020 Frommi
@@ -9166,7 +9198,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-## Text 138
+## Text 139
 
 Carried by `mio` 1.2.5.
 
@@ -9192,7 +9224,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 139
+## Text 140
 
 Carried by `moxcms` 0.8.1, `pxfm` 0.1.30.
 
@@ -9400,7 +9432,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 140
+## Text 141
 
 Carried by `moxcms` 0.8.1, `pxfm` 0.1.30.
 
@@ -9433,7 +9465,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 141
+## Text 142
 
 Carried by `new_debug_unreachable` 1.0.6.
 
@@ -9465,7 +9497,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 142
+## Text 143
 
 Carried by `nix` 0.32.0.
 
@@ -9493,7 +9525,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 143
+## Text 144
 
 Carried by `notify-rust` 4.19.0.
 
@@ -9521,7 +9553,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 144
+## Text 145
 
 Carried by `ntapi` 0.4.3.
 
@@ -9545,7 +9577,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 145
+## Text 146
 
 Carried by `num-conv` 0.2.2.
 
@@ -9571,7 +9603,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 146
+## Text 147
 
 Written out for `objc2-foundation` 0.3.2, from the licence the manifest declares: the crate ships no licence file.
 
@@ -9599,7 +9631,39 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 147
+## Text 148
+
+Carried by `object` 0.40.0.
+
+```text
+Copyright (c) 2015 The Gimli Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+## Text 149
 
 Carried by `open` 5.4.5.
 
@@ -9631,7 +9695,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 148
+## Text 150
 
 Carried by `option-ext` 0.2.0.
 
@@ -10011,7 +10075,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ```
 
-## Text 149
+## Text 151
 
 Carried by `osakit` 0.3.1.
 
@@ -10043,7 +10107,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 150
+## Text 152
 
 Carried by `pbkdf2` 0.13.0.
 
@@ -10076,7 +10140,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 151
+## Text 153
 
 Carried by `phf` 0.13.1, `phf` 0.14.0, `phf_shared` 0.13.1, `phf_shared` 0.14.0.
 
@@ -10103,7 +10167,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 152
+## Text 154
 
 Carried by `plist` 1.10.5.
 
@@ -10129,7 +10193,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 153
+## Text 155
 
 Carried by `png` 0.18.1.
 
@@ -10161,7 +10225,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 154
+## Text 156
 
 Carried by `poly1305` 0.9.1.
 
@@ -10193,7 +10257,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 155
+## Text 157
 
 Carried by `powerfmt` 0.2.1.
 
@@ -10401,7 +10465,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 156
+## Text 158
 
 Carried by `powerfmt` 0.2.1.
 
@@ -10427,7 +10491,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 157
+## Text 159
 
 Carried by `precomputed-hash` 0.1.1.
 
@@ -10455,7 +10519,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 158
+## Text 160
 
 Carried by `pulldown-cmark` 0.13.6.
 
@@ -10483,7 +10547,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 159
+## Text 161
 
 Carried by `quick-error` 2.0.1.
 
@@ -10509,7 +10573,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 160
+## Text 162
 
 Carried by `quick-xml` 0.42.0.
 
@@ -10539,7 +10603,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 161
+## Text 163
 
 Carried by `rand` 0.10.4.
 
@@ -10722,7 +10786,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 ```
 
-## Text 162
+## Text 164
 
 Carried by `rand` 0.10.4.
 
@@ -10755,7 +10819,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 163
+## Text 165
 
 Carried by `rand_core` 0.10.1.
 
@@ -10949,7 +11013,7 @@ APPENDIX: How to apply the Apache License to your work.
    identification within third-party archives.
 ```
 
-## Text 164
+## Text 166
 
 Carried by `rand_core` 0.10.1.
 
@@ -10981,7 +11045,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 165
+## Text 167
 
 Carried by `raw-window-handle` 0.6.2.
 
@@ -11009,7 +11073,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 166
+## Text 168
 
 Carried by `raw-window-handle` 0.6.2.
 
@@ -11027,7 +11091,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-## Text 167
+## Text 169
 
 Carried by `reqwest` 0.13.5.
 
@@ -11235,7 +11299,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 168
+## Text 170
 
 Carried by `reqwest` 0.13.5.
 
@@ -11261,7 +11325,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 169
+## Text 171
 
 Carried by `rfd` 0.18.0.
 
@@ -11289,7 +11353,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 170
+## Text 172
 
 Carried by `ring` 0.17.14.
 
@@ -11305,7 +11369,7 @@ See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
 for the license to code that was sourced from the once_cell project.
 ```
 
-## Text 171
+## Text 173
 
 Carried by `ring` 0.17.14.
 
@@ -11583,7 +11647,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 172
+## Text 174
 
 Carried by `ring` 0.17.14.
 
@@ -11603,7 +11667,7 @@ OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## Text 173
+## Text 175
 
 Carried by `roxmltree` 0.21.2.
 
@@ -11631,7 +11695,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 174
+## Text 176
 
 Carried by `rustix` 1.1.6.
 
@@ -11856,7 +11920,7 @@ the License, but only in their entirety and only with respect to the Combined
 Software.
 ```
 
-## Text 175
+## Text 177
 
 Carried by `rustls-pki-types` 1.16.0.
 
@@ -12064,7 +12128,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 176
+## Text 178
 
 Carried by `rustls-pki-types` 1.16.0.
 
@@ -12096,7 +12160,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 177
+## Text 179
 
 Carried by `rustls-platform-verifier` 0.7.1.
 
@@ -12124,7 +12188,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 178
+## Text 180
 
 Carried by `rustls-webpki` 0.103.17.
 
@@ -12150,7 +12214,7 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 ```
 
-## Text 179
+## Text 181
 
 Carried by `salsa20` 0.11.0.
 
@@ -12183,7 +12247,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 180
+## Text 182
 
 Carried by `same-file` 1.0.6, `winapi-util` 0.1.11.
 
@@ -12211,7 +12275,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 181
+## Text 183
 
 Carried by `scopeguard` 1.2.0.
 
@@ -12243,7 +12307,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 182
+## Text 184
 
 Carried by `scrypt` 0.12.0.
 
@@ -12275,7 +12339,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 183
+## Text 185
 
 Carried by `security-framework` 3.7.0, `security-framework-sys` 2.17.0.
 
@@ -12302,7 +12366,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 184
+## Text 186
 
 Carried by `serde_spanned` 1.1.3, `toml` 1.2.3+spec-1.1.0, `toml_datetime` 1.1.3+spec-1.1.0, `toml_edit` 0.25.21+spec-1.1.0, `toml_parser` 1.1.7+spec-1.1.0, `toml_writer` 1.2.0+spec-1.1.0.
 
@@ -12510,7 +12574,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 185
+## Text 187
 
 Carried by `serde_urlencoded` 0.7.1.
 
@@ -12542,7 +12606,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 186
+## Text 188
 
 Carried by `serialize-to-javascript` 0.1.2.
 
@@ -12570,7 +12634,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 187
+## Text 189
 
 Carried by `sha2` 0.11.3.
 
@@ -12605,7 +12669,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 188
+## Text 190
 
 Carried by `simd-adler32` 0.3.10.
 
@@ -12633,7 +12697,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 189
+## Text 191
 
 Carried by `siphasher` 1.0.4.
 
@@ -12647,7 +12711,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 ```
 
-## Text 190
+## Text 192
 
 Carried by `slab` 0.4.12.
 
@@ -12679,7 +12743,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 191
+## Text 193
 
 Carried by `smallvec` 1.16.6.
 
@@ -12711,7 +12775,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 192
+## Text 194
 
 Carried by `softbuffer` 0.4.8.
 
@@ -12919,7 +12983,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 193
+## Text 195
 
 Carried by `softbuffer` 0.4.8.
 
@@ -12945,7 +13009,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 194
+## Text 196
 
 Carried by `stable_deref_trait` 1.2.1.
 
@@ -12977,7 +13041,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 195
+## Text 197
 
 Carried by `stable-arena` 0.3.0.
 
@@ -13009,7 +13073,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 196
+## Text 198
 
 Carried by `static_assertions` 1.1.0.
 
@@ -13037,7 +13101,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 197
+## Text 199
 
 Carried by `strsim` 0.11.1.
 
@@ -13067,7 +13131,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 198
+## Text 200
 
 Carried by `strum` 0.28.0.
 
@@ -13095,7 +13159,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 199
+## Text 201
 
 Carried by `subtle` 2.6.1.
 
@@ -13131,7 +13195,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 200
+## Text 202
 
 Carried by `sys-locale` 0.3.2.
 
@@ -13159,7 +13223,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 201
+## Text 203
 
 Carried by `sysinfo` 0.40.5.
 
@@ -13187,7 +13251,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 202
+## Text 204
 
 Carried by `system-configuration` 0.7.0, `system-configuration-sys` 0.6.0.
 
@@ -13219,7 +13283,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 203
+## Text 205
 
 Carried by `tar` 0.4.46.
 
@@ -13251,7 +13315,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 204
+## Text 206
 
 Carried by `tauri` 2.13.0, `tauri-plugin-clipboard-manager` 2.5.0, `tauri-plugin-dialog` 2.9.0, `tauri-plugin-fs` 2.8.0, `tauri-plugin-global-shortcut` 2.4.1, `tauri-plugin-notification` 2.8.1, `tauri-plugin-opener` 2.7.3, `tauri-plugin-updater` 2.14.1, `tauri-runtime` 2.13.0, `tauri-runtime-wry` 2.13.0, `tauri-utils` 2.11.0, `tauri-winrt-notification` 0.8.1.
 
@@ -13279,7 +13343,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 205
+## Text 207
 
 Carried by `tauri-plugin-single-instance` 2.5.5.
 
@@ -13307,7 +13371,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 206
+## Text 208
 
 Carried by `tempfile` 3.27.0, `xattr` 1.7.0.
 
@@ -13339,7 +13403,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 207
+## Text 209
 
 Carried by `tendril` 0.5.1.
 
@@ -13371,7 +13435,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 208
+## Text 210
 
 Carried by `tiff` 0.11.3.
 
@@ -13399,7 +13463,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 209
+## Text 211
 
 Carried by `time` 0.3.55, `time-core` 0.1.9.
 
@@ -13425,7 +13489,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 210
+## Text 212
 
 Carried by `tokio` 1.54.1, `tokio-util` 0.7.20.
 
@@ -13453,7 +13517,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 211
+## Text 213
 
 Carried by `tokio-rustls` 0.26.6.
 
@@ -13661,7 +13725,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 212
+## Text 214
 
 Carried by `tokio-rustls` 0.26.6.
 
@@ -13693,7 +13757,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 213
+## Text 215
 
 Carried by `tower` 0.5.3, `tower-layer` 0.3.3, `tower-service` 0.3.3.
 
@@ -13725,7 +13789,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 214
+## Text 216
 
 Carried by `tower-http` 0.6.11.
 
@@ -13757,7 +13821,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 215
+## Text 217
 
 Carried by `tracing` 0.1.44, `tracing-core` 0.1.36.
 
@@ -13789,7 +13853,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 216
+## Text 218
 
 Carried by `try-lock` 0.2.5.
 
@@ -13816,7 +13880,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 217
+## Text 219
 
 Carried by `typenum` 1.20.1.
 
@@ -13824,7 +13888,7 @@ Carried by `typenum` 1.20.1.
 MIT OR Apache-2.0
 ```
 
-## Text 218
+## Text 220
 
 Carried by `typenum` 1.20.1.
 
@@ -14032,7 +14096,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Text 219
+## Text 221
 
 Carried by `typenum` 1.20.1.
 
@@ -14060,7 +14124,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 220
+## Text 222
 
 Carried by `ulid` 3.0.0.
 
@@ -14088,7 +14152,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 221
+## Text 223
 
 Carried by `universal-hash` 0.6.1.
 
@@ -14120,7 +14184,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 222
+## Text 224
 
 Carried by `untrusted` 0.9.0.
 
@@ -14140,7 +14204,7 @@ Carried by `untrusted` 0.9.0.
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## Text 223
+## Text 225
 
 Carried by `urlpattern` 0.6.0.
 
@@ -14168,7 +14232,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 224
+## Text 226
 
 Carried by `uuid` 1.29.3.
 
@@ -14201,7 +14265,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 225
+## Text 227
 
 Carried by `want` 0.3.2.
 
@@ -14227,7 +14291,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 226
+## Text 228
 
 Carried by `web-time` 1.1.0.
 
@@ -14435,7 +14499,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 227
+## Text 229
 
 Carried by `web-time` 1.1.0.
 
@@ -14463,7 +14527,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 228
+## Text 230
 
 Written out for `webview2-com` 0.39.1, from the licence the manifest declares: the crate ships no licence file.
 
@@ -14491,7 +14555,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 229
+## Text 231
 
 Written out for `webview2-com-sys` 0.39.1, from the licence the manifest declares: the crate ships no licence file.
 
@@ -14519,7 +14583,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 230
+## Text 232
 
 Carried by `weezl` 0.1.12.
 
@@ -14547,7 +14611,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 231
+## Text 233
 
 Carried by `winapi` 0.3.9.
 
@@ -14573,7 +14637,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 232
+## Text 234
 
 Carried by `window-vibrancy` 0.8.1.
 
@@ -14601,7 +14665,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 233
+## Text 235
 
 Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-link` 0.101.0, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-sys` 0.101.0, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
 
@@ -14809,7 +14873,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 234
+## Text 236
 
 Carried by `windows` 0.62.2, `windows_x86_64_msvc` 0.52.6, `windows-collections` 0.3.2, `windows-core` 0.62.2, `windows-future` 0.3.2, `windows-link` 0.2.1, `windows-link` 0.101.0, `windows-numerics` 0.3.1, `windows-registry` 0.6.1, `windows-result` 0.4.1, `windows-strings` 0.5.1, `windows-sys` 0.59.0, `windows-sys` 0.61.2, `windows-sys` 0.101.0, `windows-targets` 0.52.6, `windows-threading` 0.2.1, `windows-version` 0.1.7.
 
@@ -14837,7 +14901,7 @@ MIT License
     SOFTWARE
 ```
 
-## Text 235
+## Text 237
 
 Carried by `winnow` 1.0.5.
 
@@ -14862,7 +14926,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 236
+## Text 238
 
 Carried by `winreg` 0.56.0.
 
@@ -14888,7 +14952,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## Text 237
+## Text 239
 
 Carried by `wry` 0.58.2.
 
@@ -14916,7 +14980,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 238
+## Text 240
 
 Carried by `zerocopy` 0.8.66.
 
@@ -15124,7 +15188,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 239
+## Text 241
 
 Carried by `zerocopy` 0.8.66.
 
@@ -15155,7 +15219,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## Text 240
+## Text 242
 
 Carried by `zerocopy` 0.8.66.
 
@@ -15187,7 +15251,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 241
+## Text 243
 
 Carried by `zeroize` 1.9.2.
 
@@ -15219,7 +15283,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-## Text 242
+## Text 244
 
 Carried by `zip` 9.9.0.
 
@@ -15247,7 +15311,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 243
+## Text 245
 
 Carried by `zlib-rs` 0.6.9.
 
@@ -15273,7 +15337,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-## Text 244
+## Text 246
 
 Carried by `zopfli` 0.8.4.
 
@@ -15481,7 +15545,7 @@ Apache License
    limitations under the License.
 ```
 
-## Text 245
+## Text 247
 
 Carried by `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 
@@ -15509,7 +15573,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Text 246
+## Text 248
 
 Carried by `zune-core` 0.5.4, `zune-jpeg` 0.5.15.
 

@@ -51,6 +51,7 @@
 2 crates/tisty-core/src/local_git/reach_test.rs
 2 crates/tisty-core/src/moving_test.rs
 2 crates/tisty-core/src/store_atomic_tests.rs
+2 crates/tisty-core/tests/caught.rs
 1 crates/tisty-core/tests/guarding.rs
 12 crates/tisty-sync/src/lib_test.rs
 2 crates/tisty-sync/src/papers_test.rs

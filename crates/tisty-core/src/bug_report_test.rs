@@ -642,3 +642,270 @@ fn only_tisty_s_own_places_under_the_home_keep_their_path() {
     assert!(!text.contains("Acme"), "{text}");
     assert!(text.contains(r"~\.tisty\data\store\active.tisty"), "{text}");
 }
+
+fn bare(text: String) -> String {
+    text.trim_end().to_string()
+}
+
+fn broke(said: &str) -> String {
+    bare(line(
+        "2026-12-08 10:00:02",
+        'w',
+        "ERROR",
+        "window",
+        "the window broke and stopped drawing",
+        &format!(r#"kind="SyntaxError"  said="{said}"  frames="a.js:1""#),
+    ))
+}
+
+#[test]
+fn an_old_window_break_that_kept_the_persons_words_is_scrubbed_and_nothing_else_changes() {
+    let old = broke("Unexpected token in CANARY task title");
+    let new = scrubbed(&old).expect("rewritten");
+
+    assert_eq!(
+        new,
+        bare(line(
+            "2026-12-08 10:00:02",
+            'w',
+            "ERROR",
+            "window",
+            "the window broke and stopped drawing",
+            r#"kind="SyntaxError"  said=<withheld>  frames="a.js:1""#,
+        ))
+    );
+    assert!(!new.contains("CANARY"), "{new}");
+}
+
+#[test]
+fn a_line_the_report_would_keep_is_left_as_it_is() {
+    assert_eq!(scrubbed(&broke("railed is not defined")), None);
+    assert_eq!(
+        scrubbed(&bare(line(
+            "2026-12-08 10:00:02",
+            'w',
+            "NOTE",
+            "window",
+            said::WINDOW_OPENED,
+            ""
+        ))),
+        None
+    );
+}
+
+#[test]
+fn the_toolkit_s_reasons_are_withheld_unless_a_listened_library_said_them() {
+    let toolkit = |from: &str| {
+        bare(line(
+            "2026-12-08 10:00:02",
+            'w',
+            "WARN",
+            "window",
+            said::TOOLKIT_COMPLAINED,
+            &format!(r#"from="{from}"  why="CANARY""#),
+        ))
+    };
+
+    let new = scrubbed(&toolkit("html5ever::tree")).expect("rewritten");
+    assert!(new.contains("why=<withheld>"), "{new}");
+    assert!(new.contains(r#"from="html5ever::tree""#), "{new}");
+    assert!(!new.contains("CANARY"), "{new}");
+
+    assert_eq!(scrubbed(&toolkit("tao::window")), None);
+}
+
+#[test]
+fn the_name_of_an_old_hook_is_scrubbed() {
+    let old = bare(line(
+        "2026-12-08 10:00:02",
+        'w',
+        "WARN",
+        "hook",
+        "a hook timed out",
+        "hook=secret-hook  seconds=20",
+    ));
+    let new = scrubbed(&old).expect("rewritten");
+    assert!(new.contains("hook=<hook>"), "{new}");
+    assert!(new.contains("seconds=20"), "{new}");
+    assert!(!new.contains("secret-hook"), "{new}");
+}
+
+#[test]
+fn a_quoted_reason_with_two_spaces_inside_is_one_fact() {
+    let (said, facts, _) = said_and_facts(r#"it failed  why="one  two  three"  seconds=4"#);
+    assert_eq!(said, "it failed");
+    assert_eq!(
+        facts,
+        vec![
+            ("why".to_string(), r#""one  two  three""#.to_string()),
+            ("seconds".to_string(), "4".to_string()),
+        ]
+    );
+
+    let (_, facts, _) = said_and_facts(r#"it failed  why="a \"quoted\"  word"  seconds=4"#);
+    assert_eq!(facts.len(), 2, "{facts:?}");
+    assert_eq!(facts[1].0, "seconds");
+}
+
+#[test]
+fn what_is_not_a_line_of_the_log_is_not_scrubbed() {
+    assert_eq!(scrubbed(""), None);
+    assert_eq!(scrubbed("just some text  hook=name"), None);
+    assert_eq!(
+        scrubbed("not a time  - 1  ERROR  window  broke  said=\"x\""),
+        None
+    );
+    assert_eq!(scrubbed("--- a heading of the file ---"), None);
+}
+
+fn kept_logs(
+    room: &std::path::Path,
+) -> (crate::paths::Paths, std::path::PathBuf, std::path::PathBuf) {
+    let paths = crate::paths::Paths::new(room.join("data"), room.join("config"));
+    let live = crate::witness::file(&paths);
+    std::fs::create_dir_all(live.parent().unwrap()).unwrap();
+    let old = live.with_extension("log.1");
+    (paths, live, old)
+}
+
+#[test]
+fn the_logs_on_disk_are_rewritten_where_a_line_is_bad_and_left_alone_otherwise() {
+    let room = tempfile::tempdir().unwrap();
+    let (paths, live, old) = kept_logs(room.path());
+    let good = line(
+        "2026-12-08 10:00:00",
+        'w',
+        "NOTE",
+        "window",
+        said::WINDOW_OPENED,
+        "",
+    );
+    let bad = broke("CANARY words") + "\n";
+    let clean = good.repeat(3);
+    std::fs::write(&live, format!("{good}{bad}{good}")).unwrap();
+    std::fs::write(&old, format!("{bad}{good}")).unwrap();
+    let before = std::fs::read(&live).unwrap();
+    assert!(before.windows(6).any(|w| w == b"CANARY"));
+
+    scrub_logs(&paths);
+
+    let live_now = std::fs::read_to_string(&live).unwrap();
+    let old_now = std::fs::read_to_string(&old).unwrap();
+    assert!(!live_now.contains("CANARY") && !old_now.contains("CANARY"));
+    assert!(live_now.contains("said=<withheld>"), "{live_now}");
+    let lines: Vec<&str> = live_now.split_inclusive('\n').collect();
+    assert_eq!(lines.len(), 3);
+    assert_eq!(lines[0], good);
+    assert_eq!(lines[2], good);
+    assert!(old_now.ends_with(&good), "{old_now}");
+    assert!(!crate::witness::scrubbing(&live).exists());
+    assert!(!crate::witness::scrubbing(&old).exists());
+
+    // Nothing left to scrub: the next pass leaves the bytes as they are.
+    std::fs::write(&live, &clean).unwrap();
+    let before = std::fs::read(&live).unwrap();
+    scrub_logs(&paths);
+    assert_eq!(std::fs::read(&live).unwrap(), before);
+    assert!(!crate::witness::scrubbing(&live).exists());
+}
+
+#[test]
+fn a_panic_shows_its_forty_eight_frames_in_the_report() {
+    let frames: Vec<String> = (1..=48).map(|one| format!("+0x{:x}", one * 16)).collect();
+    let logs = line(
+        "2026-12-08 10:00:00",
+        'w',
+        "FATAL",
+        "window",
+        said::PANICKED,
+        &format!(
+            r#"at=a.rs:1:2  thread=main  message="boom"  frames={}"#,
+            frames.join(" ")
+        ),
+    );
+    let text = composed(&head(), &logs, &now(), &Hidden::default());
+    let last = text
+        .lines()
+        .find(|one| one.starts_with("last panic:"))
+        .expect("last panic");
+    assert!(last.contains("+0x300"), "{last}");
+}
+
+#[test]
+fn library_errors_and_warnings_are_counted_in_the_last_day_only() {
+    let said = |when: &str, gravity: &str, said: &str| line(when, 'w', gravity, "window", said, "");
+    let logs = [
+        said(
+            "2026-12-08 10:00:00",
+            "ERROR",
+            "a library failed, tauri::manager: one",
+        ),
+        said(
+            "2026-12-08 10:00:01",
+            "WARN",
+            "a library warned, tao::window: two",
+        ),
+        said(
+            "2026-12-08 10:00:02",
+            "WARN",
+            "a library warned, tao::window: three",
+        ),
+        said(
+            "2026-12-01 10:00:00",
+            "ERROR",
+            "a library failed, tauri::manager: old",
+        ),
+        said(
+            "2026-12-01 10:00:01",
+            "WARN",
+            "a library warned, tao::window: old",
+        ),
+    ]
+    .concat();
+    let text = composed(&head(), &logs, &now(), &Hidden::default());
+    assert!(
+        text.contains("library errors 1 · library warnings 2"),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_tools_and_clients_a_door_still_names_stay_on_disk() {
+    for facts in ["tool=Bash  ms=40", "as=\"Claude Code\"  version=2"] {
+        let kept = bare(line(
+            "2026-12-08 10:00:02",
+            'd',
+            "NOTE",
+            "door",
+            "a client introduced itself",
+            facts,
+        ));
+        assert_eq!(scrubbed(&kept), None, "{kept}");
+    }
+}
+
+#[test]
+fn a_line_read_only_in_part_is_left_as_it_was() {
+    let odd = bare(line(
+        "2026-12-08 10:00:02",
+        'w',
+        "WARN",
+        "window",
+        "the window met an error and kept drawing",
+        "said=\"leaked words\"  and a tail without a name",
+    ));
+    assert_eq!(scrubbed(&odd), None, "{odd}");
+}
+
+#[test]
+fn a_said_already_withheld_is_left_alone() {
+    let kept = bare(line(
+        "2026-12-08 10:00:02",
+        'w',
+        "WARN",
+        "window",
+        "the window met an error and kept drawing",
+        "kind=\"TypeError\"  said=\"<withheld>\"  frames=\"at x\"",
+    ));
+    assert_eq!(scrubbed(&kept), None, "{kept}");
+}

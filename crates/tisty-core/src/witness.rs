@@ -6,6 +6,8 @@ use std::sync::{Mutex, Once, OnceLock};
 
 use crate::text::one_line;
 use tisty_platform::{Current, Identity};
+// Only for its `log` feature, which hands what a library says through `tracing` to the listener.
+use tracing as _;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Gravity {
@@ -37,6 +39,8 @@ pub enum Fact {
     Path(PathBuf),
     Why(String),
     Word(&'static str),
+    /// Words of the code itself, such as a source place or a thread's name: kept whole.
+    Plain(String),
 }
 
 impl Fact {
@@ -52,6 +56,7 @@ impl Fact {
                 hidden(&unnamed(&crate::masked::masked(&one_line(why))))
             ),
             Fact::Word(word) => (*word).to_string(),
+            Fact::Plain(said) => hidden(&one_line(said)),
         }
     }
 }
@@ -73,6 +78,51 @@ pub mod channel {
     pub const CLOUD: &str = "cloud";
     pub const HOOK: &str = "hook";
 }
+
+pub const LIBRARY_WARNED: &str = "a library warned";
+pub const LIBRARY_FAILED: &str = "a library failed";
+pub const LIBRARIES_TOO_MUCH: &str =
+    "the libraries said too much, so the rest of this run is not written down";
+pub const PANICKED: &str = "panicked";
+/// What a panic said when it was put together while running, since then it may carry data.
+pub const WITHHELD: &str = "its message was put together while running, so it is left out";
+
+const HEARD_AT_MOST: usize = 200;
+const SAID_AT_MOST: usize = 300;
+const FRAMES: usize = 48;
+/// A frame further than this from the start of the binary belongs to another.
+const IMAGE_AT_MOST: usize = 0x1000_0000;
+
+/// The libraries whose warnings and errors are written down, by the root of their target. Left
+/// out on purpose: what parses the person's own text (html5ever, markup5ever, selectors), what
+/// holds account names (keyring-core and its stores), and what carries notifications or the
+/// clipboard (notify-rust, mac-notification-sys, arboard).
+pub const HEARD_FROM: [&str; 24] = [
+    "tauri",
+    "tauri_runtime",
+    "tauri_runtime_wry",
+    "tauri_utils",
+    "tao",
+    "wry",
+    "softbuffer",
+    "tauri_plugin_clipboard_manager",
+    "tauri_plugin_dialog",
+    "tauri_plugin_fs",
+    "tauri_plugin_global_shortcut",
+    "tauri_plugin_notification",
+    "tauri_plugin_single_instance",
+    "tauri_plugin_updater",
+    "rfd",
+    "reqwest",
+    "rustls_platform_verifier",
+    "hyper_util",
+    "h2",
+    "quinn",
+    "quinn_proto",
+    "quinn_udp",
+    "zbus",
+    "jiff",
+];
 
 struct Kept {
     at: PathBuf,
@@ -114,6 +164,13 @@ fn rolled(at: &Path) -> PathBuf {
 
 fn oldest(at: &Path) -> PathBuf {
     at.with_extension("log.2")
+}
+
+/// Where a log is rewritten before it takes the place of the one it cleans.
+pub fn scrubbing(at: &Path) -> PathBuf {
+    let mut name = at.as_os_str().to_owned();
+    name.push(".scrub");
+    PathBuf::from(name)
 }
 
 pub fn kept_files(paths: &crate::paths::Paths) -> Vec<PathBuf> {
@@ -203,13 +260,26 @@ fn written(
     gravity: Gravity,
     quiet: bool,
     channel: &'static str,
-    said: &'static str,
+    said: &str,
+    facts: &[(&'static str, Fact)],
+) {
+    told(gravity, quiet, false, channel, said, facts);
+}
+
+/// `anyway` is for a panic, which may strike in the middle of a replay or of a line being written.
+fn told(
+    gravity: Gravity,
+    quiet: bool,
+    anyway: bool,
+    channel: &'static str,
+    said: &str,
     facts: &[(&'static str, Fact)],
 ) {
     if gravity < Gravity::Note && !ALL.load(Ordering::Relaxed) {
         return;
     }
-    if INSIDE.with(|inside| inside.replace(true)) {
+    let was = INSIDE.with(|inside| inside.replace(true));
+    if was && !anyway {
         return;
     }
 
@@ -221,7 +291,7 @@ fn written(
         let now = jiff::ZonedDateTime::now();
         let line = lined(&now, mark, gravity, channel, said, facts);
         if !roll(&at) || quiet && said_lately(&at, &line) {
-            INSIDE.with(|inside| inside.set(false));
+            INSIDE.with(|inside| inside.set(was));
             return;
         }
         // Only the process that makes the file heads it, however many write beside it.
@@ -242,7 +312,7 @@ fn written(
             let _ = file.write_all(said.as_bytes());
         }
     }
-    INSIDE.with(|inside| inside.set(false));
+    INSIDE.with(|inside| inside.set(was));
 }
 
 const QUIET_FOR: std::time::Duration = std::time::Duration::from_secs(15 * 60);
@@ -298,7 +368,7 @@ pub(crate) fn lined(
     mark: char,
     gravity: Gravity,
     channel: &'static str,
-    said: &'static str,
+    said: &str,
     facts: &[(&'static str, Fact)],
 ) -> String {
     let mut line = format!(
@@ -349,18 +419,160 @@ fn roll(at: &Path) -> bool {
     std::fs::metadata(at).map_or(true, |now| now.len() < 2 * ROLLS_AT)
 }
 
+/// Once a process: every panic and what the libraries warn of go where everything else does.
 pub fn catches(channel: &'static str) {
     HOOKED.call_once(|| {
+        listens(channel);
         let before = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
-            let at = info
-                .location()
-                .map(|one| format!("{}:{}", one.file(), one.line()))
-                .unwrap_or_default();
-            fatal(channel, "panicked", &[("at", Fact::Id(at))]);
+            let at = info.location().map_or_else(
+                || "an unknown place".to_string(),
+                |one| format!("{}:{}:{}", one.file(), one.line(), one.column()),
+            );
+            let thread = std::thread::current();
+            let frames = frames_of(&backtrace::Backtrace::new_unresolved());
+            told(
+                Gravity::Fatal,
+                false,
+                true,
+                channel,
+                PANICKED,
+                &[
+                    ("at", Fact::Plain(at)),
+                    (
+                        "thread",
+                        Fact::Plain(thread.name().unwrap_or("without a name").to_string()),
+                    ),
+                    ("message", Fact::Why(said_in(info.payload()))),
+                    ("frames", Fact::Plain(frames)),
+                ],
+            );
             before(info);
         }));
     });
+}
+
+/// Only a message written into the code is kept: one put together while running may hold data.
+pub fn said_in(payload: &(dyn std::any::Any + Send)) -> String {
+    if let Some(said) = payload.downcast_ref::<&'static str>() {
+        return (*said).to_string();
+    }
+    if payload.is::<String>() {
+        return WITHHELD.to_string();
+    }
+    "with nothing said".to_string()
+}
+
+fn frames_of(trace: &backtrace::Backtrace) -> String {
+    let places: Vec<(usize, Option<usize>)> = trace
+        .frames()
+        .iter()
+        .map(|frame| {
+            (
+                frame.ip() as usize,
+                frame.module_base_address().map(|base| base as usize),
+            )
+        })
+        .collect();
+    offsets(&places)
+}
+
+/// Each frame as `+0x…` from the start of the binary the first frame ran in, `?` for one outside
+/// it. Only Windows says where a binary starts; elsewhere the place alone has to do.
+pub fn offsets(places: &[(usize, Option<usize>)]) -> String {
+    let Some(ours) = places.first().and_then(|(_, base)| *base) else {
+        return "unknown here".to_string();
+    };
+    let mut said: Vec<String> = places
+        .iter()
+        .take(FRAMES)
+        .map(
+            |(ip, its)| match its.is_none_or(|its| its == ours) && within(*ip, ours) {
+                true => format!("+{:#x}", ip - ours),
+                false => "?".to_string(),
+            },
+        )
+        .collect();
+    // The frames that start a thread are the system's, the same in every panic.
+    while said.last().is_some_and(|one| one == "?") {
+        said.pop();
+    }
+    match said.is_empty() {
+        true => "none".to_string(),
+        false => said.join(" "),
+    }
+}
+
+fn within(ip: usize, base: usize) -> bool {
+    ip >= base && ip - base < IMAGE_AT_MOST
+}
+
+/// Whether a target is one of the libraries heard from, by the crate it names first.
+pub fn heard_from(target: &str) -> bool {
+    let root = target.split("::").next().unwrap_or(target);
+    HEARD_FROM.contains(&root)
+}
+
+/// What a library said, as one line of the log: its words masked like any reason, then cut.
+pub fn library_said(failed: bool, target: &str, said: &str) -> String {
+    let what = if failed {
+        LIBRARY_FAILED
+    } else {
+        LIBRARY_WARNED
+    };
+    let words: String = said
+        .chars()
+        .map(|one| if one.is_control() { ' ' } else { one })
+        .collect();
+    let clean = one_line(&hidden(&unnamed(&crate::masked::masked(&one_line(&words)))));
+    let cut: String = clean.chars().take(SAID_AT_MOST).collect();
+    format!("{what}, {target}: {cut}")
+}
+
+struct Listener {
+    channel: OnceLock<&'static str>,
+    heard: std::sync::atomic::AtomicUsize,
+}
+
+impl log::Log for Listener {
+    fn enabled(&self, meta: &log::Metadata<'_>) -> bool {
+        meta.level() <= log::Level::Warn && heard_from(meta.target())
+    }
+
+    fn log(&self, record: &log::Record<'_>) {
+        // What a library says while a line is being written would not be written: it costs nothing.
+        if !self.enabled(record.metadata()) || INSIDE.with(Cell::get) {
+            return;
+        }
+        let whose = self.channel.get().copied().unwrap_or(channel::WINDOW);
+        let heard = self.heard.fetch_add(1, Ordering::Relaxed);
+        if heard < HEARD_AT_MOST {
+            let failed = record.level() == log::Level::Error;
+            let said = library_said(failed, record.target(), &record.args().to_string());
+            let gravity = if failed {
+                Gravity::Error
+            } else {
+                Gravity::Warn
+            };
+            written(gravity, !failed, whose, &said, &[]);
+        } else if heard == HEARD_AT_MOST {
+            written(Gravity::Warn, false, whose, LIBRARIES_TOO_MUCH, &[]);
+        }
+    }
+
+    fn flush(&self) {}
+}
+
+static LISTENER: Listener = Listener {
+    channel: OnceLock::new(),
+    heard: std::sync::atomic::AtomicUsize::new(0),
+};
+
+fn listens(channel: &'static str) {
+    let _ = LISTENER.channel.set(channel);
+    if log::set_logger(&LISTENER).is_ok() {
+        log::set_max_level(log::LevelFilter::Warn);
+    }
 }
 
 pub fn recent(paths: &crate::paths::Paths, most: usize) -> Vec<String> {
@@ -415,13 +627,17 @@ pub fn weighs(paths: &crate::paths::Paths) -> u64 {
 
 pub fn forget(paths: &crate::paths::Paths) -> crate::Result<()> {
     let at = file(paths);
+    let scrubbed: Vec<PathBuf> = kept_files(paths).iter().map(|one| scrubbing(one)).collect();
     for one in [
         at.with_extension("log.lock"),
         rolling(&at),
         oldest(&at),
         rolled(&at),
         at,
-    ] {
+    ]
+    .into_iter()
+    .chain(scrubbed)
+    {
         match std::fs::remove_file(&one) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
