@@ -185,7 +185,7 @@ Yisset connects Claude Code and leaves its hooks and the skills ticked.
 When an agent runs out of plan halfway, or you move to another account or computer:
 
 - Tell it “Leave this ready for the next agent”. It ticks the steps and writes where the task stands.
-- Commit and push what's in git yourself. Tisty carries nothing of git to the next agent or computer.
+- Commit and push what's in git yourself. Tisty carries no work you haven't pushed.
 - Open the next agent. In the same folder on this computer, it starts with that task. On another computer you sync, name the task by its title.
 - When the same agent comes back, the `pick_up` request brings the task it was on.
 - The **Pick up** view is off in this version.

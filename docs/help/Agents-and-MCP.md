@@ -550,7 +550,7 @@ The agent may name a task or a document in what it writes: a note, a description
 Sometimes an agent runs out of plan halfway, or you move to another account or computer.
 
 1. Ask the agent to leave the task ready: «Leave this ready for the next agent», or the **Leave this where I can pick it up** request (`leave_off`). It ticks the finished steps and writes where the task stands.
-2. Commit and push what is in git yourself, if the next agent works on another computer. Tisty carries nothing of git to the next agent or computer.
+2. Commit and push what is in git yourself, if the next agent works on another computer. Tisty carries no work you haven't pushed.
 3. Open the next agent. In the same folder on this computer, its hooks start the session with that task. On another computer you sync, name the task by its title, and the agent reads where it stood.
 4. When the same agent comes back, **Pick up where I left off** (`pick_up`) brings the task it last worked on.
 

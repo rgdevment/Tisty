@@ -185,7 +185,7 @@ Yisset conecta Claude Code y deja marcados sus hooks y las skills.
 Cuando un agente se queda sin plan a medio camino, o te cambias de cuenta o de equipo:
 
 - Dile «Deja esto listo para el próximo agente». Marca los pasos y escribe dónde quedó la tarea.
-- Haz tú el commit y el push de lo que haya en git. Tisty no lleva nada de git al siguiente agente ni a otro equipo.
+- Haz tú el commit y el push de lo que haya en git. Tisty no lleva el trabajo que no subiste.
 - Abre el siguiente agente. En la misma carpeta de este equipo, empieza con esa tarea. En otro equipo que sincronizas, nombra la tarea por su título.
 - Cuando vuelve el mismo agente, el pedido `pick_up` le trae la tarea que estaba haciendo.
 - La vista **Retomar** está apagada en esta versión.
