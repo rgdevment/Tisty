@@ -185,6 +185,9 @@ describe("PartsSection", () => {
 
     expect(onComplete).toHaveBeenCalledWith("p1", "part-p1");
     expect(screen.getByRole("button", { name: fill("completeIt", "part-p3") })).toBeTruthy();
+    expect(screen.getAllByTestId("part-done")[0]).toBe(
+      screen.getByRole("button", { name: fill("completeIt", "part-p1") }),
+    );
   });
 
   it("gives a finished part no complete button even once shown", async () => {
