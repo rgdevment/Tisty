@@ -49,6 +49,10 @@
   WriteRegStr SHCTX "Software\Classes\Tisty.Calendar\shell\open\command" "" '"$INSTDIR\${MAINBINARYNAME}.exe" -- "%1"'
   WriteRegStr SHCTX "Software\Classes\.ics\OpenWithProgids" "Tisty.Calendar" ""
   WriteRegStr SHCTX "Software\Classes\.ical\OpenWithProgids" "Tisty.Calendar" ""
+
+  ; The copy moved aside goes now unless an assistant still runs it; then the next install or uninstall takes it.
+  Delete "$INSTDIR\ns*.tmp.old"
+  ClearErrors
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
