@@ -311,7 +311,7 @@ fn remembered(session: &Session, file: &str, found: &Script, one: &FoundHook) {
         .map(|(kind, at, entry)| {
             let text = std::fs::read_to_string(at).unwrap_or_default();
             let print = match found_hooks::located(*kind, &text, entry).as_slice() {
-                [only] => tisty_core::attach::printed(only.raw.as_bytes()),
+                [only] => found_hooks::print_said(&only.raw),
                 _ => String::new(),
             };
             agents::BroughtFrom {

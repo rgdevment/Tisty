@@ -10,11 +10,14 @@ import {
   type HookEvent,
   type HookLook,
   type HookState,
+  hookAgentNamed,
   hookLook,
   hookLookWsl,
+  hookOriginals,
   hookRegister,
   hookTry,
   hookUnregister,
+  type Original,
   type Tried,
 } from "../userHooks";
 import { shadowSaid } from "../wiredHooks";
@@ -52,7 +55,7 @@ interface Seat {
   readonly kept: boolean;
 }
 
-type Which = "register" | "verify" | "unregister";
+type Which = "register" | "verify" | "unregister" | "putBack";
 
 /** What went wrong, told on the row of the seat it went wrong in: `distro` null is this computer. */
 interface Trouble {
@@ -203,6 +206,39 @@ function UnregisterAsk({
   );
 }
 
+/// Asked before Tisty's copy leaves the agents, so an entry it took out is never left out with nothing running.
+function PutBackAsk({
+  look,
+  out,
+  onAnswer,
+  onClose,
+}: Readonly<{
+  look: HookLook;
+  out: readonly Original[];
+  onAnswer: (back: boolean) => void;
+  onClose: () => void;
+}>) {
+  return (
+    <Modal title={`${t("agentHookUnregister")} · ${look.name}`} wide closable onClose={onClose}>
+      {out.map((one) => (
+        <div key={`${one.agent}:${one.at}`} className="mb-3 text-[13px] leading-relaxed">
+          <p className="[overflow-wrap:anywhere]">{fill("agentHookOriginalPutBack", one.at)}</p>
+          <Script text={one.raw} />
+          <p className="mt-2">{fill("agentHookOriginalPutBackAsk", hookAgentNamed(one.agent))}</p>
+        </div>
+      ))}
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" onClick={() => onAnswer(false)} className={button}>
+          {t("agentHookOriginalPutBackNo")}
+        </button>
+        <button type="button" onClick={() => onAnswer(true)} className={primary}>
+          {t("agentHookOriginalPutBackYes")}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 function VerifyPanel({
   look,
   seat,
@@ -339,7 +375,11 @@ export function useHookLook(file: string, again?: string) {
 
 function useHookSeats(file: string, again?: string) {
   const { look, trouble, setTrouble, looked, told } = useHookLook(file, again);
-  const [open, setOpen] = useState<{ which: Which; seat: Seat } | null>(null);
+  const [open, setOpen] = useState<{
+    which: Which;
+    seat: Seat;
+    out?: readonly Original[];
+  } | null>(null);
   const failed = (distro: string | null) => (problem: unknown) =>
     setTrouble({ said: saidPlainly(problem), distro });
   const opened = (which: Which, distro?: string) => {
@@ -365,11 +405,21 @@ function useHookSeats(file: string, again?: string) {
       .then(settled)
       .catch(failed(seat.distro));
   };
-  const unregister = (shown: HookLook, seat: Seat) => {
+  const dropped = (shown: HookLook, seat: Seat, back: boolean) => {
     setOpen(null);
-    hookUnregister(shown.file, seat.distro ?? undefined)
+    hookUnregister(shown.file, seat.distro ?? undefined, back)
       .then(settled)
       .catch(failed(seat.distro));
+  };
+  // An entry Tisty took out of an agent here is asked about first: put back, it runs once Tisty's copy leaves.
+  const unregister = (shown: HookLook, seat: Seat) => {
+    if (seat.distro) return dropped(shown, seat, true);
+    void hookOriginals(shown.file)
+      .then((all) => (all ?? []).filter((one) => one.state === "taken" || one.state === "putBack"))
+      .catch((): Original[] => [])
+      .then((out) =>
+        out.length > 0 ? setOpen({ which: "putBack", seat, out }) : dropped(shown, seat, true),
+      );
   };
   const close = () => setOpen(null);
   const windows =
@@ -387,6 +437,13 @@ function useHookSeats(file: string, again?: string) {
               look={look}
               seat={open.seat}
               onYes={() => unregister(look, open.seat)}
+              onClose={close}
+            />
+          ) : open.which === "putBack" ? (
+            <PutBackAsk
+              look={look}
+              out={open.out ?? []}
+              onAnswer={(back) => dropped(look, open.seat, back)}
               onClose={close}
             />
           ) : (

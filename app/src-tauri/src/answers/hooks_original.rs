@@ -77,12 +77,11 @@ fn state_of(
     print: &str,
 ) -> (&'static str, String) {
     if let Some(raw) = &from.taken {
-        // Changed words only wait for a new yes while the last one runs, so the entry stays out.
-        let reached = here
-            .ledger
-            .hook_yes(file)
-            .is_some_and(|yes| yes.agents.contains(&from.agent));
-        let state = if reached { "taken" } else { "putBack" };
+        // Read from the agent's file, as every step that moves Tisty's copy reads it.
+        let state = match sits(&here.rows, &from.agent) {
+            true => "taken",
+            false => "putBack",
+        };
         return (state, raw.clone());
     }
     let Some(kind) = Kind::named(&from.agent) else {
@@ -98,7 +97,7 @@ fn state_of(
         .any(|row| row.agent == from.agent && row.present && row.here);
     let state = if !here.registered || !present || here.script.is_none() {
         "waiting"
-    } else if found.is_empty() || tisty_core::attach::printed(raw.as_bytes()) != from.print {
+    } else if found.is_empty() || found_hooks::print_said(&raw) != from.print {
         "changed"
     } else if found.len() > 1 {
         "twice"
@@ -209,18 +208,13 @@ fn marked(
     Ok(from.clone())
 }
 
-// Put back, the entry may sit at another indent: its print is read again so it can be offered once more.
+// Put back as it was taken out: at whatever indent it lands, it says the same and can be offered once more.
 fn back(place: &Place, from: &mut BroughtFrom) -> Result<(), wiring::Stuck> {
     let Some(raw) = from.taken.clone() else {
         return Ok(());
     };
     let kind = Kind::named(&from.agent).ok_or(wiring::Stuck::NoSuch)?;
-    let entry = entry_of(from);
-    found_hooks::put_back(kind, place, Path::new(&from.at), &entry, &raw)?;
-    let text = std::fs::read_to_string(&from.at).unwrap_or_default();
-    if let [one] = found_hooks::located(kind, &text, &entry).as_slice() {
-        from.print = tisty_core::attach::printed(one.raw.as_bytes());
-    }
+    found_hooks::put_back(kind, place, Path::new(&from.at), &entry_of(from), &raw)?;
     from.taken = None;
     Ok(())
 }
@@ -250,51 +244,89 @@ fn put_back(
     if again {
         back(&here.place, &mut from).map_err(super::wired::stuck)?;
     }
-    let print = from.print.clone();
     marked(&mut here.ledger, file, agent, &from.at, None)?;
-    if let Some(one) = here.ledger.brought_mut(file).and_then(|brought| {
-        brought
-            .from
-            .iter_mut()
-            .find(|one| one.agent == agent && one.at == from.at)
-    }) {
-        one.print = print;
-    }
     here.ledger
         .keep(data)
         .map_err(super::agents_sync::refused)?;
     originals_of(session, place, file)
 }
 
-/// Puts back every entry Tisty took out for agents the hook no longer reaches, before forgetting them.
-pub(super) fn put_back_left(
+// Tisty's own copy of a hook sits in that agent's file; a file that cannot be read is taken as it was.
+fn there(row: &AgentHook) -> bool {
+    row.present || row.unread
+}
+
+fn sits(rows: &[AgentHook], agent: &str) -> bool {
+    rows.iter().any(|row| row.agent == agent && there(row))
+}
+
+/// The agents whose files hold Tisty's own copy of a hook, as the rows just read from them say.
+pub(super) fn sitting(rows: &[AgentHook]) -> Vec<String> {
+    let held = rows.iter().filter(|row| there(row));
+    held.map(|row| row.agent.clone()).collect()
+}
+
+pub(super) struct Settled {
+    pub changed: bool,
+    pub stuck: Option<wiring::Stuck>,
+}
+
+/// The one rule for every step that moves Tisty's copy of a hook: an agent's own entry stays out only while that copy sits in its file.
+/// Called before the copy leaves, with the agents it stays in, it puts back what was taken out everywhere else.
+pub(super) fn settled(
     place: Option<&Place>,
     ledger: &mut Ledger,
     file: &str,
-    kept: &[String],
-) {
+    stays: &[String],
+) -> Settled {
+    let mut out = Settled {
+        changed: false,
+        stuck: None,
+    };
     let Some(brought) = ledger.brought_mut(file) else {
-        return;
+        return out;
     };
     for from in &mut brought.from {
-        if kept.contains(&from.agent) || from.taken.is_none() {
+        if from.taken.is_none() || stays.contains(&from.agent) {
             continue;
         }
-        let out = place
+        let back = place
             .ok_or(wiring::Stuck::NoSuch)
             .and_then(|place| back(place, from));
-        match out {
-            Ok(()) => {}
-            Err(why) => witness::warn(
-                channel::HOOK,
-                "an agent's own hook entry Tisty took out could not be put back",
-                &[
-                    ("agent", Fact::Id(from.agent.clone())),
-                    ("error", Fact::Why(format!("{why:?}"))),
-                ],
-            ),
+        match back {
+            Ok(()) => out.changed = true,
+            Err(why) => {
+                witness::warn(
+                    channel::HOOK,
+                    "an agent's own hook entry Tisty took out could not be put back",
+                    &[
+                        ("agent", Fact::Id(from.agent.clone())),
+                        ("error", Fact::Why(format!("{why:?}"))),
+                    ],
+                );
+                out.stuck.get_or_insert(why);
+            }
         }
     }
+    out
+}
+
+/// The person said no to putting them back: what Tisty took out is forgotten, and the files stay as they are.
+pub(super) fn forgotten(ledger: &mut Ledger, file: &str) {
+    for from in ledger
+        .brought_mut(file)
+        .into_iter()
+        .flat_map(|brought| &mut brought.from)
+    {
+        from.taken = None;
+    }
+}
+
+/// Whether anything Tisty took out for this hook is still out.
+pub(super) fn any_out(ledger: &Ledger, file: &str) -> bool {
+    ledger
+        .brought(file)
+        .is_some_and(|one| one.from.iter().any(|from| from.taken.is_some()))
 }
 
 #[tauri::command(async)]

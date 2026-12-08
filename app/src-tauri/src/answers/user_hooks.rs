@@ -8,6 +8,7 @@ use tisty_core::agents::{
 
 use tisty_core::witness::{self, Fact, channel};
 
+use crate::wiring::places::Place;
 use crate::wiring::user_hooks::{self, AgentHook, Hook};
 use crate::{Answer, Refusal, Session, held, wiring};
 
@@ -117,8 +118,16 @@ fn reach_of(name: &str) -> Answer<Reach> {
     })
 }
 
-fn here_rows(hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
-    wiring::hooks_place(None)
+// A place handed in is the one to read and write; none asks for this computer's own.
+fn place_of(at: Option<&Place>, distro: Option<&str>) -> Result<Place, wiring::Stuck> {
+    match at {
+        Some(place) => Ok(place.clone()),
+        None => wiring::hooks_place(distro),
+    }
+}
+
+fn here_rows(at: Option<&Place>, hook: &Hook, asked: &[String]) -> Vec<AgentHook> {
+    place_of(at, None)
         .map(|place| user_hooks::verify(&place, hook, asked))
         .unwrap_or_default()
 }
@@ -159,6 +168,10 @@ fn state_of(seen: Seen, yes: Option<&HookYes>) -> &'static str {
 }
 
 fn looked(session: &Session, file: &str) -> Answer<HookLook> {
+    looked_at(session, file, None)
+}
+
+fn looked_at(session: &Session, file: &str, at: Option<&Place>) -> Answer<HookLook> {
     let open = opened(session, file)?;
     let script = agents::rendered(&open.body)
         .ok()
@@ -186,7 +199,7 @@ fn looked(session: &Session, file: &str) -> Answer<HookLook> {
         kept: yes.is_some_and(|yes| {
             agents::script_kept(&open.ledger.scripts(session.paths.data()), yes).is_some()
         }),
-        here: here_rows(&hook, asked),
+        here: here_rows(at, &hook, asked),
         distros: match offered {
             true => distros_of(session, file, &open.print),
             false => Vec::new(),
@@ -290,28 +303,29 @@ fn registered(
     print: &str,
     distro: Option<&str>,
 ) -> Answer<HookLook> {
-    yes_kept(session, file, print, distro, true)
+    yes_kept(session, file, print, distro, true, None)
 }
 
 // Tests register with agents no catalogue knows, so they never reach a file of the person's.
 #[cfg(test)]
 fn kept_yes(session: &Session, file: &str, print: &str, distro: Option<&str>) -> Answer<HookLook> {
-    yes_kept(session, file, print, distro, false)
+    yes_kept(session, file, print, distro, false, None)
 }
 
-fn yes_kept(
+pub(super) fn yes_kept(
     session: &Session,
     file: &str,
     print: &str,
     distro: Option<&str>,
     needs_taker: bool,
+    at: Option<&Place>,
 ) -> Answer<HookLook> {
     let open = opened(session, file)?;
     let fits = matches!(open.seen, Seen::HookWaiting | Seen::HookRegistered);
     if !fits || open.print != print {
         return Err(Refusal::of("agentHookChangedSince"));
     }
-    let place = wiring::hooks_place(distro).map_err(super::wired::stuck)?;
+    let place = place_of(at, distro).map_err(super::wired::stuck)?;
     // No agent here can take it: say so, rather than keep a yes that reaches no file.
     let rows = user_hooks::verify(
         &place,
@@ -343,7 +357,13 @@ fn yes_kept(
     // Written beside the copy that runs now: until the ledger names it, the agents still run the last yes.
     agents::keep_script(&scripts, &yes, &bytes).map_err(super::agents_sync::refused)?;
     let hook = hook_of(&open.card, &open.trigger, wsl.as_deref());
-    user_hooks::register(&place, &hook, &open.trigger.agents).map_err(super::wired::stuck)?;
+    let rows =
+        user_hooks::register(&place, &hook, &open.trigger.agents).map_err(super::wired::stuck)?;
+    if distro.is_none() {
+        // Where the copy just written did not land, the one of the last yes is about to leave.
+        let stays = super::hooks_original::sitting(&rows);
+        settled_before_leaving(&place, &mut ledger, data, file, &stays)?;
+    }
     let mut renamed_from = None;
     if let Some(was) = was {
         let renamed = was.name != yes.name;
@@ -360,13 +380,6 @@ fn yes_kept(
         ledger.reached_by(reach);
     }
     let kept_yes = yes.clone();
-    let reached = match renamed_from {
-        Some(_) => Vec::new(),
-        None => yes.agents.clone(),
-    };
-    if distro.is_none() {
-        super::hooks_original::put_back_left(Some(&place), &mut ledger, file, &reached);
-    }
     ledger.register_hook(file, yes);
     ledger.keep(data).map_err(super::agents_sync::refused)?;
     // Only once the ledger holds the new yes do the older copies go.
@@ -374,20 +387,52 @@ fn yes_kept(
         agents::drop_scripts(&scripts, &name);
     }
     agents::drop_stale_scripts(&scripts, &kept_yes);
-    looked(session, file)
+    looked_at(session, file, at)
 }
 
-fn unregistered(session: &Session, file: &str, distro: Option<&str>) -> Answer<HookLook> {
+// What went back into its file is kept at once, so it is never still remembered as out; stuck, the step ends before Tisty's copy leaves.
+fn settled_before_leaving(
+    place: &Place,
+    ledger: &mut Ledger,
+    data: &std::path::Path,
+    file: &str,
+    stays: &[String],
+) -> Answer<()> {
+    let out = super::hooks_original::settled(Some(place), ledger, file, stays);
+    if out.changed {
+        ledger.keep(data).map_err(super::agents_sync::refused)?;
+    }
+    match out.stuck {
+        Some(why) => Err(super::wired::stuck(why)),
+        None => Ok(()),
+    }
+}
+
+/// `back` is the person's answer about the entries Tisty took out of the agents for this hook.
+pub(super) fn unregistered(
+    session: &Session,
+    file: &str,
+    distro: Option<&str>,
+    back: bool,
+    at: Option<&Place>,
+) -> Answer<HookLook> {
     let data = session.paths.data();
     let (mut ledger, _) = ledger_at(session, distro)?;
     if let Some(yes) = ledger.hook_yes(file).cloned() {
-        let place = wiring::hooks_place(distro).map_err(super::wired::stuck)?;
+        let place = place_of(at, distro).map_err(super::wired::stuck)?;
+        if distro.is_none() && back {
+            settled_before_leaving(&place, &mut ledger, data, file, &[])?;
+        }
         user_hooks::unregister(&place, &yes.name, &yes.agents).map_err(super::wired::stuck)?;
         agents::drop_scripts(&ledger.scripts(data), &yes.name);
+        if distro.is_none() {
+            // Only a no leaves anything to forget here, and only once Tisty's copy is out.
+            super::hooks_original::forgotten(&mut ledger, file);
+        }
         ledger.drop_hook(file);
         ledger.keep(data).map_err(super::agents_sync::refused)?;
     }
-    looked(session, file)
+    looked_at(session, file, at)
 }
 
 fn looked_in(session: &Session, file: &str, distro: &str) -> Answer<Vec<AgentHook>> {
@@ -534,11 +579,25 @@ fn sample(event: Event, tools: Tools) -> Vec<u8> {
 
 /// A hook goes from the agents only on proof its document is gone; changed words wait for a new yes while the last one runs.
 pub(crate) fn retired(session: &Session, gate: &agents::Gate, ledger: &mut Ledger) -> bool {
+    retired_at(session, gate, ledger, wiring::hooks_place(None).ok())
+}
+
+pub(super) fn retired_at(
+    session: &Session,
+    gate: &agents::Gate,
+    ledger: &mut Ledger,
+    place: Option<Place>,
+) -> bool {
     let scripts = ledger.scripts(session.paths.data());
-    let place = wiring::hooks_place(None).ok();
     let mut changed = false;
     for (file, yes) in hooks_of(ledger) {
         if gone_from(session, gate, &file) {
+            // The agents' own entries go back first; one that cannot keeps Tisty's copy for a later round.
+            let back = super::hooks_original::settled(place.as_ref(), ledger, &file, &[]);
+            changed |= back.changed;
+            if back.stuck.is_some() {
+                continue;
+            }
             let out = match &place {
                 Some(place) => user_hooks::unregister(place, &yes.name, &yes.agents),
                 None => Err(wiring::Stuck::NoSuch),
@@ -553,23 +612,19 @@ pub(crate) fn retired(session: &Session, gate: &agents::Gate, ledger: &mut Ledge
             }
         }
     }
-    // Also a hook already taken out of the agents, whose entry still waits to be put back.
+    // What a gone document left: where it came from, and any entry that could not go back before.
     let gone: Vec<String> = ledger
         .all_brought()
         .map(|(file, _)| file.to_string())
         .filter(|file| ledger.hook_yes(file).is_none() && gone_from(session, gate, file))
         .collect();
     for file in gone {
-        let was = ledger.brought(&file).cloned();
-        super::hooks_original::put_back_left(place.as_ref(), ledger, &file, &[]);
-        // An entry it could not put back stays kept, so a later round tries again.
-        let left = ledger
-            .brought(&file)
-            .is_some_and(|one| one.from.iter().any(|from| from.taken.is_some()));
-        if !left {
+        let back = super::hooks_original::settled(place.as_ref(), ledger, &file, &[]);
+        changed |= back.changed;
+        if !super::hooks_original::any_out(ledger, &file) {
             ledger.forget_brought(&file);
+            changed = true;
         }
-        changed |= ledger.brought(&file) != was.as_ref();
     }
     changed
 }
@@ -666,8 +721,16 @@ pub fn agent_hook_unregister(
     session: tauri::State<'_, Mutex<Session>>,
     file: String,
     distro: Option<String>,
+    back: Option<bool>,
 ) -> Answer<HookLook> {
-    unregistered(&held(&session), &file, distro.as_deref())
+    // Asked nothing, the entries Tisty took out go back: none is ever left out with nothing running.
+    unregistered(
+        &held(&session),
+        &file,
+        distro.as_deref(),
+        back.unwrap_or(true),
+        None,
+    )
 }
 
 #[tauri::command(async)]

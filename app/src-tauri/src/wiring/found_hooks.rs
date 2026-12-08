@@ -541,6 +541,12 @@ pub fn put_back(
     files::Writes::default().change(at, &was, &now, place.moved_aside(at))
 }
 
+/// What an entry says, whatever its indent: Tisty's own writes around it may lay the same entry out anew.
+pub fn print_said(raw: &str) -> String {
+    let said = json::value(raw).map(|one| one.to_string());
+    tisty_core::attach::printed(said.as_deref().unwrap_or(raw).as_bytes())
+}
+
 pub fn is_linked(at: &Path) -> bool {
     linked(at)
 }
