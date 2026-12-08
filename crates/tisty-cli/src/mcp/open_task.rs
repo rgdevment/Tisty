@@ -193,8 +193,8 @@ fn asked_about(paths: &Paths, due: &Due) -> Asked {
         Ok(Some((state, _))) => state,
         Ok(None) => return Asked::Gone,
         Err(_) => {
-            // `hitch` logged it, and its flag belongs to a refused call, never to this answered one.
-            super::TOLD.take();
+            // `hitch` logged it, and its cause belongs to a refused call, never to this answered one.
+            super::CAUSE.take();
             return Asked::Later;
         }
     };
@@ -218,7 +218,7 @@ pub(crate) fn ready_to_say_done(paths: &Paths, said: &str) -> Option<String> {
         Ok(Some((state, _))) => state,
         Ok(None) => return None,
         Err(_) => {
-            super::TOLD.take();
+            super::CAUSE.take();
             return None;
         }
     };

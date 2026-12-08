@@ -61,6 +61,7 @@ mod task_trail;
 mod tool_list;
 mod unpathing;
 mod wholes;
+mod witnessed;
 mod worded;
 
 use papers::reading::read_doc;
@@ -83,8 +84,7 @@ pub(crate) use outside::{
 pub(crate) use published::{Did, Notice, Seen, noticed, told_together};
 
 use jsonrpc::{
-    Tally, discovered, fault, introduced, legacy_greeting, named_tool, reply, short,
-    speaking_through, wrong,
+    Tally, discovered, fault, introduced, legacy_greeting, reply, speaking_through, wrong,
 };
 
 use std::io::{BufRead, Write};
@@ -157,13 +157,20 @@ fn answer(
             witness::standing(
                 witness::channel::DOOR,
                 "the door was sent a line it could not read",
-                &[],
+                &[
+                    ("code", Fact::Count(32700)),
+                    ("kind", Fact::Code(witnessed::unreadable(&why))),
+                ],
             );
             return Some(fault(Value::Null, -32700, &format!("parse error: {why}")));
         }
     };
     if asked.is_array() {
-        witness::standing(witness::channel::DOOR, "the door was sent a batch", &[]);
+        witness::standing(
+            witness::channel::DOOR,
+            "the door was sent a batch",
+            &[("code", Fact::Count(32600))],
+        );
         return Some(fault(
             Value::Null,
             -32600,
@@ -181,15 +188,23 @@ fn answer(
         introduced(&params);
     }
 
+    let clock = witnessed::Clock::starts();
     Some(match method {
         "server/discover" => reply(id, discovered()),
         "initialize" => reply(id, legacy_greeting(&params)),
         "ping" => reply(id, json!({})),
         "prompts/list" => reply(id, prompts::listed()),
-        "prompts/get" => aside(id, prompts::got(paths, &params)),
-        "resources/list" => aside(id, resources::listed(paths, &params)),
+        "prompts/get" => aside(&clock, "prompts/get", id, prompts::got(paths, &params)),
+        "resources/list" => aside(
+            &clock,
+            "resources/list",
+            id,
+            resources::listed(paths, &params),
+        ),
         "resources/templates/list" => reply(id, resources::templates()),
         "resources/read" => aside(
+            &clock,
+            "resources/read",
             id,
             resources::read(paths, &params).map(|said| masking::answer_masked(paths, said)),
         ),
@@ -203,14 +218,16 @@ fn answer(
             }),
         ),
         "tools/call" => {
+            CAUSE.take();
             tally.calls += 1;
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
-            let (stage, done, aimed) = match vetted(name, &params) {
+            let (stage, check, done, aimed) = match vetted(name, &params) {
                 Ok((args, taken)) => {
                     let aimed = open_task::aimed(&args);
-                    ("tool", called(paths, name, args, taken.as_ref()), aimed)
+                    let done = called(paths, name, args, taken.as_ref());
+                    ("tool", None, done, aimed)
                 }
-                Err(refused) => ("arguments", Err(refused), None),
+                Err((check, refused)) => ("arguments", Some(check), Err(refused), None),
             };
             let writes = !only_reads(name, &params);
             if done.is_ok() && writes {
@@ -219,51 +236,37 @@ fn answer(
             if done.is_err() {
                 tally.refused += 1;
             }
-            let told = TOLD.take();
-            match done {
+            let cause = CAUSE.take();
+            let (said, ended) = match done {
                 Ok(said) => {
-                    witness::trace(
-                        witness::channel::AGENT,
-                        "the door answered a tool",
-                        &[("tool", Fact::Id(named_tool(&params)))],
-                    );
                     let touch = open_task::touch(name, aimed, writes, &said);
-                    reply(
-                        id,
-                        open.answered(paths, touch, said, jiff::Timestamp::now()),
-                    )
+                    let said = open.answered(paths, touch, said, jiff::Timestamp::now());
+                    (reply(id, said), witnessed::Ended::Ok)
                 }
                 Err(Refused::Protocol(code, why)) => {
-                    witness::warn(
-                        witness::channel::AGENT,
-                        "the door was spoken to in a way it does not know",
-                        &[
-                            ("tool", Fact::Id(named_tool(&params))),
-                            ("code", Fact::Count(code.unsigned_abs() as usize)),
-                        ],
-                    );
-                    fault(id, code, &why)
+                    (fault(id, code, &why), witnessed::Ended::Protocol(code))
                 }
-                Err(Refused::Tool(why) | Refused::Unable(why) | Refused::Missing(why)) => {
-                    if !told {
-                        witness::note(
-                            witness::channel::AGENT,
-                            "the door turned a tool away",
-                            &[
-                                ("tool", Fact::Id(named_tool(&params))),
-                                ("by", Fact::Code(stage)),
-                            ],
-                        );
-                    }
-                    reply(id, wrong(&why))
-                }
-            }
+                Err(Refused::Missing(why)) => (
+                    reply(id, wrong(&why)),
+                    witnessed::Ended::Refused("notFound"),
+                ),
+                Err(Refused::Tool(why)) => (
+                    reply(id, wrong(&why)),
+                    witnessed::Ended::Refused(check.unwrap_or("rule")),
+                ),
+                Err(Refused::Unable(why)) => (
+                    reply(id, wrong(&why)),
+                    cause.unwrap_or(witnessed::Ended::Failed("unable")),
+                ),
+            };
+            witnessed::tool(&clock, name, stage, check, &ended, &said);
+            said
         }
         _ => {
             witness::standing(
                 witness::channel::DOOR,
                 "the door was asked for a method it does not know",
-                &[("method", Fact::Id(short(method)))],
+                &[("method", Fact::Word(witnessed::method_named(method)))],
             );
             fault(id, -32601, &format!("unknown method: {method}"))
         }
@@ -277,31 +280,37 @@ enum Refused {
     Missing(String),
 }
 
-fn aside(id: Value, said: Result<Value, (i32, String)>) -> String {
-    TOLD.take();
-    match said {
-        Ok(said) => reply(id, said),
-        Err((code, why)) => fault(id, code, &why),
-    }
+fn aside(
+    clock: &witnessed::Clock,
+    method: &'static str,
+    id: Value,
+    said: Result<Value, (i32, String)>,
+) -> String {
+    CAUSE.take();
+    let (said, code) = match said {
+        Ok(said) => (reply(id, said), None),
+        Err((code, why)) => (fault(id, code, &why), Some(code)),
+    };
+    witnessed::request(clock, method, code, &said);
+    said
 }
 
 thread_local! {
-    // A refusal the store's own failure caused is already in the log, with its code.
-    static TOLD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    // Why the store turned the call away, as a code: the refusal's own text carries the person's words.
+    static CAUSE: std::cell::Cell<Option<witnessed::Ended>> = const { std::cell::Cell::new(None) };
 }
 
-fn vetted(name: &str, params: &Value) -> Result<(Value, Option<Takes>), Refused> {
+fn vetted(name: &str, params: &Value) -> Result<(Value, Option<Takes>), (&'static str, Refused)> {
     let taken = what_it_takes(name);
-    let args = mistaken::as_the_tools_read(parent_as_folder(
-        name,
-        without_nulls(
-            taken.as_ref(),
-            params.get("arguments").cloned().unwrap_or(json!({})),
-        ),
-    )?);
-    only_what_it_takes(name, taken.as_ref(), &args)?;
-    short_and_plain(&args)?;
-    papers::not_a_task_s_words(name, &args)?;
+    let args = without_nulls(
+        taken.as_ref(),
+        params.get("arguments").cloned().unwrap_or(json!({})),
+    );
+    let args =
+        mistaken::as_the_tools_read(parent_as_folder(name, args).map_err(|e| ("folderTwice", e))?);
+    only_what_it_takes(name, taken.as_ref(), &args).map_err(|e| ("shape", e))?;
+    short_and_plain(&args).map_err(|e| ("plain", e))?;
+    papers::not_a_task_s_words(name, &args).map_err(|e| ("taskWords", e))?;
     Ok((args, taken))
 }
 
@@ -454,6 +463,7 @@ fn outline_of(paths: &Paths, which: &str) -> Result<Value, Refused> {
 }
 
 fn turned_away(paths: &Paths) -> Refused {
+    CAUSE.set(Some(witnessed::Ended::Refused("noAgent")));
     let _ = tisty_core::agent::knock(paths, speaking_through().as_deref());
     Refused::Unable(
         "no agent is registered on this machine. The person turns one on in Tisty's settings, \
