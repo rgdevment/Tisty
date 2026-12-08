@@ -333,6 +333,11 @@ const calls = () =>
         .map((line) => JSON.parse(line))
     : [];
 const reset = () => fs.writeFileSync(log, "");
+const firstInput = () => {
+  const [one] = calls();
+  if (!one) throw new Error("the stub wrote nothing: it died, or the plugin's time ran out before it started");
+  return JSON.parse(one.input);
+};
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const moments = () => calls().map((one) => one.moment);
 const stops = () => calls().filter((one) => one.moment === "stop").map((one) => JSON.parse(one.input).stop_hook_active);
@@ -348,6 +353,7 @@ const idle = (hooks, id) => hooks.event({ event: { type: "session.idle", propert
 
 const good = await load(process.argv[2]);
 const lost = await load(process.argv[3]);
+const hung = await load(process.argv[4]);
 const report = {};
 
 process.env.STUB_MODE = "ok";
@@ -375,7 +381,7 @@ report.system = {
   other: other.system,
   startsForOne,
   startsForTwo: moments().filter((one) => one === "start").length,
-  startInput: JSON.parse(calls()[0].input),
+  startInput: firstInput(),
 };
 
 reset();
@@ -383,7 +389,7 @@ const written = { args: { filePath: "a.txt" } };
 report.write = {
   threw: await attempt(() => hooks["tool.execute.before"]({ sessionID: "s1", tool: "write" }, written)),
   moments: moments(),
-  input: JSON.parse(calls()[0].input),
+  input: firstInput(),
 };
 reset();
 report.bashBefore = {
@@ -676,7 +682,7 @@ const everything = async (module, mode, label) => {
 
 report.garbage = await everything(good, "garbage", "g1");
 report.fail = await everything(good, "fail", "f1");
-report.hang = await everything(good, "hang", "h1");
+report.hang = await everything(hung, "hang", "h1");
 report.lost = await everything(lost, "ok", "l1");
 
 process.env.STUB_MODE = "ok";
@@ -687,7 +693,7 @@ report.family = {};
 for (const id of ["root", "kid", "grandkid"]) {
   reset();
   await attempt(() => family["tool.execute.before"]({ sessionID: id, tool: "write" }, { args: {} }));
-  report.family[id] = JSON.parse(calls()[0].input);
+  report.family[id] = firstInput();
 }
 
 process.stdout.write(JSON.stringify(report));
@@ -701,7 +707,11 @@ fn node_runs() -> bool {
         .is_ok_and(|out| out.status.success())
 }
 
-fn stubbed(program: &str, stub: &Path) -> String {
+// A node start can outlast two seconds on a busy machine, so only the scene that waits one out is given so little.
+const PATIENT: u32 = 60;
+const HASTY: u32 = 2;
+
+fn stubbed(program: &str, stub: &Path, seconds: u32) -> String {
     let swapped = written("placeholder").replacen(
         "const TISTY = \"placeholder\";",
         &format!("const TISTY = {program};"),
@@ -711,12 +721,15 @@ fn stubbed(program: &str, stub: &Path) -> String {
         "[{}, \"hook\", \"opencode\", moment]",
         Value::from(stub.display().to_string())
     );
-    let fast = "const SECONDS = {\"start\":2,\"before\":2,\"tool\":2,\"shell\":2,\"stop\":2};";
+    let given = format!(
+        "const SECONDS = {};",
+        json!({ "start": seconds, "before": seconds, "tool": seconds, "shell": seconds, "stop": seconds })
+    );
     swapped
         .replacen(MARK, &args, 1)
         .lines()
         .map(|line| match line.starts_with(SECONDS) {
-            true => fast,
+            true => given.as_str(),
             false => line,
         })
         .collect::<Vec<_>>()
@@ -737,10 +750,12 @@ fn run_once() -> Option<Value> {
     let stub = tmp.path().join("stub.cjs");
     let good = tmp.path().join("good.mjs");
     let lost = tmp.path().join("lost.mjs");
+    let hung = tmp.path().join("hung.mjs");
     let driver = tmp.path().join("driver.mjs");
     let log = tmp.path().join("calls.log");
     std::fs::write(&stub, STUB).unwrap();
-    std::fs::write(&good, stubbed("process.execPath", &stub)).unwrap();
+    std::fs::write(&good, stubbed("process.execPath", &stub, PATIENT)).unwrap();
+    std::fs::write(&hung, stubbed("process.execPath", &stub, HASTY)).unwrap();
     let missing = Value::from(
         tmp.path()
             .join("no-such")
@@ -749,9 +764,9 @@ fn run_once() -> Option<Value> {
             .to_string(),
     )
     .to_string();
-    std::fs::write(&lost, stubbed(&missing, &stub)).unwrap();
+    std::fs::write(&lost, stubbed(&missing, &stub, PATIENT)).unwrap();
     std::fs::write(&driver, DRIVER).unwrap();
-    for module in [&good, &lost] {
+    for module in [&good, &lost, &hung] {
         let checked = Command::new("node")
             .arg("--check")
             .arg(module)
@@ -767,6 +782,7 @@ fn run_once() -> Option<Value> {
         .arg(&driver)
         .arg(&good)
         .arg(&lost)
+        .arg(&hung)
         .env("STUB_LOG", &log)
         .output()
         .unwrap();
