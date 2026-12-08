@@ -790,7 +790,8 @@ se describe en
 
 - **Espacio y consulta** — ponerse al día con lo que cambió, buscar tareas y
   documentos o ver fichas y carpetas, leer una tarea, con lo que sigue
-  calculado por Tisty, o un tramo de un documento, y consultar reglas,
+  calculado por Tisty, sus partes, las vueltas de una rutina y, si está
+  hecha, cómo terminó, o un tramo de un documento, y consultar reglas,
   sintaxis Markdown o ayuda:
   `workspace_catch_up`, `workspace_search`, `workspace_read`, `workspace_guide`
 - **Tareas** — crear una o varias con pasos y dueño (`for`), cambiar sus

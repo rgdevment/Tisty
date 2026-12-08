@@ -238,6 +238,10 @@ If it reads again something that didn't change, Tisty tells it only that, withou
 A task kept in layers comes as its index, with what comes next on top.
 Tisty works it out, never the agent: first what matters, then the step under way, then the first one not begun.
 What matters is a step you or the agent marked important, or one with a failed pull request or an open issue, until it is fixed, solved or discarded.
+A part of the agent's can come next too, at its own level, after the task's own steps of that level; yours never does.
+A task with parts lists them, each with its stage, its steps done and what alerts on it.
+A routine comes as its open turn, with a line of its turns; a state it did not write yet says it is from an earlier turn.
+A finished task comes as it ended: what it delivered, its steps and what was left open.
 
 **What looks alike**
 On the card it gets apart, under `guessed`, what Tisty thinks is alike and nobody linked, with the words that say so.
