@@ -48,6 +48,7 @@
   "agentHookFoundSecret": "Son script semble contenir un identifiant secret, Tisty ne le copie donc pas.",
   "agentHookFoundNameBad": "Le nom de son fichier ne peut pas être celui d'un hook : minuscules, chiffres, points, tirets et soulignés seulement.",
   "agentHookFoundNameTaken": "Tu as déjà un hook de ce nom.",
+  "agentHookFoundGone": "Ce hook n'est plus tel qu'il était dans les fichiers de tes agents. Regarde de nouveau.",
   "agentHookWhenRuns": "Quand il s'exécute",
   "agentHookRuns": "S'exécute",
   "agentHookRunsChange": "Modifier",

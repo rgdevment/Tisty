@@ -65,6 +65,24 @@ fn unfit_word(why: Unfit) -> &'static str {
     }
 }
 
+fn unfit_key(why: &str) -> &'static str {
+    match why {
+        "moment" => "agentHookFoundMoment",
+        "inline" => "agentHookFoundInline",
+        "variable" => "agentHookFoundVariable",
+        "arguments" => "agentHookFoundArguments",
+        "extension" => "agentHookFoundExtension",
+        "missing" => "agentHookFoundMissing",
+        "outside" => "agentHookFoundOutside",
+        "tooBig" => "agentHookFoundTooBig",
+        "notText" => "agentHookFoundNotText",
+        "secret" => "agentHookFoundSecret",
+        "nameBad" => "agentHookFoundNameBad",
+        "nameTaken" => "agentHookFoundNameTaken",
+        _ => "agentHookFoundGone",
+    }
+}
+
 fn hook_names(session: &Session) -> Vec<String> {
     super::agents_sync::bodies(session)
         .iter()
@@ -188,14 +206,13 @@ fn looked(kind: Kind, entry: &Entry, place: &Place, home: &Path, taken: &[String
     one
 }
 
-fn found(session: &Session) -> Vec<FoundHook> {
+fn found(taken: &[String]) -> Vec<FoundHook> {
     let Ok(place) = wiring::hooks_place(None) else {
         return Vec::new();
     };
     let Some(home) = canonical(&place.home) else {
         return Vec::new();
     };
-    let taken = hook_names(session);
     let mut all: Vec<FoundHook> = Vec::new();
     for kind in ALL {
         for file in found_hooks::files(kind, &place) {
@@ -203,7 +220,7 @@ fn found(session: &Session) -> Vec<FoundHook> {
                 continue;
             };
             for entry in found_hooks::entries(kind, &text) {
-                let one = looked(kind, &entry, &place, &home, &taken);
+                let one = looked(kind, &entry, &place, &home, taken);
                 let shown = file.display().to_string();
                 let at = match all.iter().position(|seen| seen.key == one.key) {
                     Some(at) => at,
@@ -228,18 +245,18 @@ fn found(session: &Session) -> Vec<FoundHook> {
 }
 
 fn brought(session: &mut Session, key: &str) -> Answer<tisty_core::docs::Doc> {
-    let one = found(session)
+    let one = found(&hook_names(session))
         .into_iter()
         .find(|one| one.key == key)
         .ok_or_else(|| Refusal::of("agentHookFoundGone"))?;
     if let Some(why) = one.unfit {
-        return Err(Refusal::about("agentHookFoundUnfit", why));
+        return Err(Refusal::of(unfit_key(why)));
     }
     let place = wiring::hooks_place(None).map_err(super::wired::stuck)?;
     let home = canonical(&place.home).ok_or_else(|| Refusal::of("agentHookFoundGone"))?;
     let path = PathBuf::from(one.path.clone().unwrap_or_default());
-    let found = script(&path, &home, &hook_names(session))
-        .map_err(|why| Refusal::about("agentHookFoundUnfit", why))?;
+    let found =
+        script(&path, &home, &hook_names(session)).map_err(|why| Refusal::of(unfit_key(why)))?;
     let unread = || Refusal::of("agentHookUnread");
     let trigger = Trigger {
         event: one
@@ -264,7 +281,8 @@ fn brought(session: &mut Session, key: &str) -> Answer<tisty_core::docs::Doc> {
 
 #[tauri::command(async)]
 pub fn agent_hooks_found(session: tauri::State<'_, Mutex<Session>>) -> Vec<FoundHook> {
-    found(&held(&session))
+    let taken = hook_names(&held(&session));
+    found(&taken)
 }
 
 #[tauri::command(async)]

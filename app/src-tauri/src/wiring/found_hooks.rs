@@ -203,7 +203,7 @@ pub fn script_of(command: &str, place: &Place) -> Result<PathBuf, Unfit> {
     if runner.is_some_and(|runner| !runs(runner, ext)) {
         return Err(Unfit::Extension);
     }
-    expanded(path, &place.home)
+    expanded(path, place)
 }
 
 fn words(command: &str) -> Option<Vec<String>> {
@@ -314,7 +314,22 @@ const HOMED: [&str; 7] = [
     "$env:USERPROFILE\\",
 ];
 
-fn expanded(path: &str, home: &Path) -> Result<PathBuf, Unfit> {
+// Claude Code runs hooks through Git Bash on Windows, where `/c/Users` is `C:\Users`.
+fn drive_of(path: &str) -> Option<PathBuf> {
+    let (drive, after) = path.strip_prefix('/')?.split_once('/')?;
+    let letter = drive
+        .chars()
+        .next()
+        .filter(|c| drive.len() == 1 && c.is_ascii_alphabetic())?;
+    Some(PathBuf::from(format!(
+        "{}:\\{}",
+        letter.to_ascii_uppercase(),
+        after.replace('/', "\\")
+    )))
+}
+
+fn expanded(path: &str, place: &Place) -> Result<PathBuf, Unfit> {
+    let home: &Path = &place.home;
     if let Some(rest) = HOMED.iter().find_map(|lead| path.strip_prefix(lead)) {
         if rest.contains(['$', '%']) {
             return Err(Unfit::Variable);
@@ -323,6 +338,11 @@ fn expanded(path: &str, home: &Path) -> Result<PathBuf, Unfit> {
     }
     if path.contains(['$', '%', '~']) {
         return Err(Unfit::Variable);
+    }
+    if super::hooks::windows(place)
+        && let Some(at) = drive_of(path)
+    {
+        return Ok(at);
     }
     let at = PathBuf::from(path);
     match at.is_absolute() {

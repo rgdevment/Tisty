@@ -366,7 +366,7 @@ Short of those answers Tisty never empties or deletes an agent's file, apart fro
 
   The script runs when the agent reaches that moment, or when you press **Try it once**. Whatever it does, it does with your permissions. Tisty keeps neither what goes in nor what comes out.
 
-  **Bring one from your agents** reads the hook entries in your agents' files, and the script each one calls, only while that list is open. A hook you bring becomes a document for this computer with its script; one that reads like a credential is not copied, and the agent's file stays as it was.
+  **Bring one from your agents** reads the hook entries in your agents' files, and the script each one calls, only while that list is open. A hook you bring becomes an Agents document marked for this computer, with its script: like any Agents document it syncs to your other computers, keeps its versions and can be read by an agent you connected, though it runs only where you register it. One that reads like a credential is not copied, and the agent's file stays as it was.
 - **Tisty's hooks.** Tisty comes with hooks you can turn on and off whenever you like, in the agent you choose. Each one helps your agents in its own way, like reminding them to finish tasks, update documents or leave in Tisty what someone else will read.
   - To do that, they look on your computer at what the agent does and where.
   - After a terminal command, they look at whether it was a `git push`, `gh pr create` or `gh pr merge`. When it was, they read that repository's `origin`, its branch and its last commit from the git on this computer, and the pull request's link from the command or what it printed, so the agent can record it on its task.

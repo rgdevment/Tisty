@@ -50,7 +50,9 @@ function FoundRow({ one, onBring }: Readonly<{ one: FoundHook; onBring: () => vo
               })}
             </p>
           )}
-          {one.unfit && <p className="mt-0.5 text-[12.5px] text-soft">{t(UNFIT_WORD[one.unfit])}</p>}
+          {one.unfit && (
+            <p className="mt-0.5 text-[12.5px] text-soft">{t(UNFIT_WORD[one.unfit])}</p>
+          )}
           {fits &&
             warnings(one).map((said) => (
               <p key={said} className="mt-0.5 text-[12.5px] text-hue-amber">

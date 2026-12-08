@@ -5,7 +5,8 @@ import NewHookAsk from "../ui/NewHookAsk";
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
-  answer: (_cmd: string): Promise<unknown> => Promise.resolve({ id: "doc-1", title: "guard.sh" }),
+  answer: (cmd: string): Promise<unknown> =>
+    Promise.resolve(cmd === "agent_hooks_found" ? [] : { id: "doc-1", title: "guard.sh" }),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
@@ -21,10 +22,20 @@ const nameField = () => screen.getByLabelText("Name") as HTMLInputElement;
 beforeEach(() => {
   adopt("en");
   ipc.calls.length = 0;
-  ipc.answer = () => Promise.resolve({ id: "doc-1", title: "guard.sh" });
+  ipc.answer = (cmd) =>
+    Promise.resolve(cmd === "agent_hooks_found" ? [] : { id: "doc-1", title: "guard.sh" });
 });
 
 describe("the ask that makes a new hook", () => {
+  it("opens the list of hooks already in the agents from its button and goes back", async () => {
+    render(<NewHookAsk homes={[]} connected={[]} onMade={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Bring one from your agents" }));
+    await screen.findByText("Your agents have no hooks of their own on this computer.");
+    expect(ipc.calls).toEqual([{ cmd: "agent_hooks_found", args: {} }]);
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    expect(screen.getByLabelText("Name")).toBeTruthy();
+  });
+
   it("keeps Create off until the name fits and says why when it does not", () => {
     render(<NewHookAsk homes={[]} connected={["codex"]} onMade={vi.fn()} onClose={vi.fn()} />);
     expect(create().disabled).toBe(true);
