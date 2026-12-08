@@ -122,14 +122,19 @@ visible instead of making it for you.
   computer: the commits of its branch, with their author, date, message and the
   files they change, and the repository's `origin`, as your git settings
   rewrite it. It never asks GitHub, GitLab or any other host, never asks git to
-  fetch, and keeps nothing of what it reads. With a git older than 2.44, a
+  fetch, and keeps nothing of what it reads. It runs git by its absolute path,
+  the first one in an absolute folder of your `PATH`, so a git inside a
+  repository never runs in its place, and it never changes your git settings:
+  for a repository another user owns, it shows you the command that allows
+  that folder alone, and you decide. With a git older than 2.44, a
   partial clone that left trees out may still fetch them from its host when
   those files are listed; Tisty asks git not to, and newer versions obey. To
   know which folder holds each repository, each computer keeps its own index,
   `repos.json`, in Tisty's cache: the repository's normalized address and the
   folders you chose for it, written only when you choose one, and only if that
   folder's `origin` is that repository. It is never synced, backed up, put in a
-  parcel or shared by link. In this version no window shows that reading yet.
+  parcel or shared by link. The window does that reading only when you open the
+  page of a pull request on a task kept in layers.
 - **Earlier versions of your documents** — plain Markdown files, one per
   version, in a `history` folder beside the documents, with a small marker per
   document saying who wrote last and which version undoes the last change. Each

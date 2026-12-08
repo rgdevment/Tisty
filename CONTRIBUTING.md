@@ -144,10 +144,9 @@ The checks of a pull request from a fork wait for a maintainer to start them,
 after every push, so they show as waiting until then. A pull request that
 changes `.github/`, `scripts/`, `app/scripts/` or a `package.json` or
 `package-lock.json` also waits for a maintainer to read those files and label it
-`ci: read`, again after every push. A maintainer can put the `mutants` label on
-a pull request to run mutation testing on the lines it changes, and a mutant
-that survives on one of them is reported in the Mutants check rather than
-refused. The whole code goes through it every Sunday.
+`ci: read`, again after every push. No pull request runs mutation testing: the
+whole code goes through it on Mondays and Thursdays, and the score the README
+shows is the one the crates and the window come to.
 
 Building an **installer** needs nothing more than `npm run tauri build`: it
 builds the sidecar itself first, in release (`bash scripts/sidecar.sh release`),

@@ -433,6 +433,43 @@ describe("LayerPr", () => {
     expect(screen.queryByRole("listitem", { name: /abc/ })).toBeNull();
   });
 
+  it("says macOS keeps Tisty from the folder, and opens its settings page or tries again", async () => {
+    ipc.answers.pr_commits = { found: "denied", folder: "/Users/a/Documents/r" };
+    render(<LayerPr task={withRepo()} record="r" onGo={go} />);
+
+    expect(await screen.findByText(fill("layerGitDenied", "/Users/a/Documents/r"))).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: t("layerGitOpenSettings") }));
+    await waitFor(() =>
+      expect(ipc.calls.some((one) => one.cmd === "open_files_settings")).toBe(true),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: t("layerGitAgain") }));
+    await waitFor(() =>
+      expect(ipc.calls.filter((one) => one.cmd === "pr_commits")).toHaveLength(2),
+    );
+  });
+
+  it("shows the command that lets git read a folder owned by another user", async () => {
+    const allow = "git config --global --add safe.directory /Volumes/Disk/r";
+    ipc.answers.pr_commits = { found: "otherOwner", folder: "/Volumes/Disk/r", allow };
+    render(<LayerPr task={withRepo()} record="r" onGo={go} />);
+
+    expect(await screen.findByText(fill("layerGitOtherOwner", "/Volumes/Disk/r"))).toBeTruthy();
+    expect(screen.getByText(allow)).toBeTruthy();
+    expect(screen.getByRole("button", { name: t("layerGitAgain") })).toBeTruthy();
+  });
+
+  it("says a chosen folder macOS keeps from Tisty was not kept", async () => {
+    ipc.answers.pr_commits = { found: "noFolder" };
+    ipc.answers.repo_choose = { chosen: "denied" };
+    ipc.picked = "/Users/a/Documents/r";
+    render(<LayerPr task={withRepo()} record="r" onGo={go} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: t("layerGitChoose") }));
+
+    expect(await screen.findByText(t("layerGitChosenDenied"))).toBeTruthy();
+  });
+
   it("offers to try again when git did not answer", async () => {
     ipc.answers.pr_commits = { found: "unread", folder: "/work/r" };
     render(<LayerPr task={withRepo()} record="r" onGo={go} />);
@@ -802,15 +839,22 @@ describe("Finished, the closing words", () => {
     expect(screen.getByText(t("layerDelivered"))).toBeTruthy();
   });
 
-  it("prefers the agent's own word over the page", async () => {
+  it("prefers the agent's own word, as the core tells it, over the page", async () => {
     const task = closed({
       resolved: { entry: "n1" } as Task["resolved"],
       log: [{ id: "n1", at: "2026-08-01T10:00:00Z", body: "Agent summary." }],
     });
+    const finished = {
+      dropped: false,
+      word: "Agent summary.",
+      unticked: [],
+      openPrs: 0,
+      openIssues: 0,
+    };
     render(
       <Finished
         task={task}
-        layers={{ steps: [], upNext: [], closedWith: "From the page." }}
+        layers={{ steps: [], closedWith: "From the page.", finished }}
         onGo={go}
       />,
     );

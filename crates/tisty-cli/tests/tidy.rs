@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 mod person;
+use person::dual;
 
 struct Served {
     home: TempDir,
@@ -19,6 +20,12 @@ impl Served {
         person.begins("algo mio");
         person.lets_the_agent_in();
         served
+    }
+
+    fn page_in(&self, read: &Value) -> String {
+        dual::page_body(read, |file| {
+            self.call("workspace_read", json!({ "doc": file }))
+        })
     }
 
     fn person(&self) -> person::Person {
@@ -261,7 +268,7 @@ fn open_steps_handed_on_leave_one_task_and_join_the_other() {
     };
     assert_eq!(texts(&served.task(&from)), ["tag it", "ship"]);
     assert_eq!(texts(&served.task(&to)), ["outline", "write the notes"]);
-    let page = served.task(&to)["document"].to_string();
+    let page = served.page_in(&served.task(&to));
     assert!(page.contains("write the notes"), "the page agrees: {page}");
 }
 
@@ -1030,10 +1037,7 @@ fn digested(served: &Served) -> String {
 }
 
 fn page_of(served: &Served, task: &str) -> String {
-    served.task(task)["document"]["body"]
-        .as_str()
-        .unwrap()
-        .to_string()
+    served.page_in(&served.task(task))
 }
 
 #[test]
@@ -1093,11 +1097,7 @@ fn a_digest_is_undone_even_after_later_ticks_and_notes() {
         "a note after the digest stays: {page}"
     );
     let read = served.task(&task);
-    let ticked = read["steps"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|one| one["done"] == true);
+    let ticked = read["steps"].as_array().unwrap().iter().any(dual::ticked);
     assert!(ticked, "the tick stays: {read}");
 }
 
@@ -1122,9 +1122,9 @@ fn a_digest_never_writes_over_notes_no_assistant_signed() {
         "doc_edit",
         json!({ "mode": "append", "doc": &task, "content": "Tried A." }),
     ));
-    let page = served.task(&task)["document"].clone();
-    let file = page["file"].as_str().unwrap();
-    let body = page["body"].as_str().unwrap().replacen(
+    let read = served.task(&task);
+    let file = read["document"]["file"].as_str().unwrap();
+    let body = served.page_in(&read).replacen(
         "## Assistant notes\n\n",
         "## Assistant notes\n\nMy own words.\n\n",
         1,
@@ -1149,13 +1149,11 @@ fn a_line_the_person_added_under_an_assistant_s_note_is_found_and_passes_once_ca
         "doc_edit",
         json!({ "mode": "append", "doc": &task, "content": "Tried A." }),
     ));
-    let page = served.task(&task)["document"].clone();
-    let file = page["file"].as_str().unwrap();
-    let body = page["body"].as_str().unwrap().replacen(
-        "Tried A.",
-        "Tried A.\nThe client wants v1 kept.",
-        1,
-    );
+    let read = served.task(&task);
+    let file = read["document"]["file"].as_str().unwrap();
+    let body = served
+        .page_in(&read)
+        .replacen("Tried A.", "Tried A.\nThe client wants v1 kept.", 1);
     served.person().saves_doc(file, &body);
     went(&served.call(
         "doc_edit",

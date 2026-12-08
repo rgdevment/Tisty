@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type PrCommits, prCommits, type RepoChosen, repoChoose } from "../gitReading";
+import {
+  openFilesSettings,
+  type PrCommits,
+  prCommits,
+  type RepoChosen,
+  repoChoose,
+} from "../gitReading";
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
@@ -51,6 +57,30 @@ describe("git reading", () => {
     expect(ipc.calls).toEqual([
       { cmd: "repo_choose", args: { repo: "github.com/acme/tool", folder: "/work/tool/src" } },
     ]);
+  });
+
+  it("hands denied and otherOwner answers through with their folder and command", async () => {
+    const denied: PrCommits = { found: "denied", folder: "/Users/a/Documents/tool" };
+    ipc.answer = () => Promise.resolve(denied);
+    expect(await prCommits("github.com/acme/tool", "feat/x", null)).toEqual(denied);
+    const owned: PrCommits = {
+      found: "otherOwner",
+      folder: "/Volumes/D/tool",
+      allow: "git config --global --add safe.directory /Volumes/D/tool",
+    };
+    ipc.answer = () => Promise.resolve(owned);
+    expect(await prCommits("github.com/acme/tool", "feat/x", null)).toEqual(owned);
+  });
+
+  it("hands a denied choice through", async () => {
+    const chosen: RepoChosen = { chosen: "denied" };
+    ipc.answer = () => Promise.resolve(chosen);
+    expect(await repoChoose("github.com/acme/tool", "/x")).toEqual(chosen);
+  });
+
+  it("opens the files settings page with no arguments", async () => {
+    await openFilesSettings();
+    expect(ipc.calls).toEqual([{ cmd: "open_files_settings", args: {} }]);
   });
 
   it("lets a refusal through", async () => {

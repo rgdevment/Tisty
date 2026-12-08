@@ -173,7 +173,7 @@ function unreadable(page: never): string {
 
 // A note rewritten or taken back since lives only in the log, so the trail is where its words still read.
 export function plainly(body: string): string {
-  return (
+  return untagged(
     body
       // The log is never rewritten, so what was written before Tisty had its own words still says it the old way.
       .replace(/<span[^>]*data-ico="([a-z0-9-]+)"[^>]*>[\s\S]*?<\/span>/g, ":$1:")
@@ -181,10 +181,19 @@ export function plainly(body: string): string {
       .replace(/!?\[((?:\\.|[^\]\\])*)\]\((?:<[^>]*>|[^)]*)\)/g, (_, label: string) =>
         label.replace(/\\([[\]\\])/g, "$1"),
       )
-      .replace(/<(https?:\/\/[^>\s]+)>/g, "$1")
-      .replace(/<[^>]+>/g, "")
-      .trim()
-  );
+      .replace(/<(https?:\/\/[^>\s]+)>/g, "$1"),
+  ).trim();
+}
+
+// Tags are taken out until none is left, so one hidden inside another never comes back whole.
+function untagged(text: string): string {
+  let before: string;
+  let after = text;
+  do {
+    before = after;
+    after = before.replace(/<[^>]+>/g, "");
+  } while (after !== before);
+  return after;
 }
 
 const RECORDED = {

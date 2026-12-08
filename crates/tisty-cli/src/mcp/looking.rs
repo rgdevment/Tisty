@@ -107,7 +107,7 @@ fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused
     };
     let full = args.get("full").and_then(Value::as_bool).unwrap_or(false);
     let reference = text(args, "ref");
-    if task.layered {
+    if task.read_in_layers() {
         let asked_for = match (&reference, full) {
             (Some(_), true) => {
                 return Err(Refused::Tool(

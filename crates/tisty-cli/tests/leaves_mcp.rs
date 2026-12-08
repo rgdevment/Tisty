@@ -4564,7 +4564,7 @@ fn steps_of(served: &Served, task: &str) -> Vec<(String, bool)> {
         .map(|one| {
             (
                 one["text"].as_str().unwrap().to_string(),
-                one["done"].as_bool().unwrap(),
+                person::dual::ticked(one),
             )
         })
         .collect()

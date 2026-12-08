@@ -313,12 +313,14 @@ struct Written {
     heading: &'static str,
     at: Option<jiff::Timestamp>,
     since: Option<Since>,
+    earlier: bool,
 }
 
 pub(super) struct Stated<'a> {
     task: &'a Task,
     written: Option<Written>,
     closing: Option<(&'a LogEntry, String, bool)>,
+    built: bool,
 }
 
 impl<'a> Stated<'a> {
@@ -340,6 +342,7 @@ impl<'a> Stated<'a> {
                 heading: tisty_core::task_state::heading_in(body)?,
                 at: task.stated_at,
                 since: tisty_core::task_state::since(task),
+                earlier: false,
             })
         });
         let closing = task
@@ -355,7 +358,23 @@ impl<'a> Stated<'a> {
             task,
             written,
             closing,
+            built: true,
         }
+    }
+
+    /// A turn holds its routine's state as its own only once it wrote it; a closed mother says how
+    /// it closed in what it finished, so here it tells only a state that was written.
+    pub(super) fn in_layers(mut self, of: tisty_core::mother::StateOf) -> Self {
+        if let (tisty_core::mother::StateOf::Earlier(at), Some(one)) = (of, &mut self.written) {
+            one.at = at;
+            one.since = None;
+            one.earlier = true;
+        }
+        if !self.task.is_open() {
+            self.closing = None;
+            self.built = false;
+        }
+        self
     }
 
     pub(super) fn after(&self) -> Option<jiff::Timestamp> {
@@ -381,6 +400,9 @@ impl<'a> Stated<'a> {
                 if let Some(at) = one.at {
                     kept.insert("written".into(), json!(when(at)));
                 }
+                if one.earlier {
+                    kept.insert("earlier_turn".into(), json!(true));
+                }
                 if let Some((body, cut)) = &one.body {
                     kept.insert("body".into(), json!(body));
                     if *cut {
@@ -391,6 +413,7 @@ impl<'a> Stated<'a> {
                     kept.insert("old".into(), json!(old));
                 }
             }
+            None if !self.built => {}
             None => {
                 let count = self.task.step_count();
                 if count.all > 0 {
@@ -426,10 +449,13 @@ impl<'a> Stated<'a> {
     pub(super) fn told(&self, notes: &Window) -> String {
         let mut told = match &self.written {
             Some(one) => {
-                let at = one
+                let mut at = one
                     .at
                     .map(|at| format!(", written {}", when(at)))
                     .unwrap_or_default();
+                if one.earlier {
+                    at.insert_str(0, ", from an earlier turn");
+                }
                 let old = self
                     .old()
                     .map(|old| format!(" It is {old}."))
@@ -449,6 +475,7 @@ impl<'a> Stated<'a> {
                     ),
                 }
             }
+            None if !self.built => String::new(),
             None => match self.task.step_count() {
                 StepCount { all: 0, .. } => String::new(),
                 StepCount {

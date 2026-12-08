@@ -456,6 +456,11 @@ impl Task {
         !self.is_open()
     }
 
+    // A closed task never gets the write that migrates it, so it reads as a closed mother as it is.
+    pub fn read_in_layers(&self) -> bool {
+        self.layered || self.is_archived()
+    }
+
     pub fn is_dropped(&self) -> bool {
         self.status == Status::Dropped
     }

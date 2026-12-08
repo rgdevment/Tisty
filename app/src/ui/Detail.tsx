@@ -12,6 +12,7 @@ import { useSigning } from "../crediting";
 import type { Paced } from "../deadlines";
 import { WROTE } from "../detailing";
 import { cadence, daysFrom, stamped, whenLabel, wroteAt } from "../format";
+import { readsInLayers } from "../layered";
 import { fill, perCount, t } from "../locales";
 import { placed, said } from "../quadrants";
 import { taskLinkChoice } from "../taskMenus";
@@ -24,6 +25,7 @@ import History, { JournalLink } from "./History";
 import { aheadOf, Finished, PrSection, StepStages, UpNext } from "./LayerMother";
 import LayerPages, { type Layer, LayerFacts, MOTHER, useLayers } from "./LayerPages";
 import LayerView from "./LayerView";
+import { PartsSection, StateNote, TurnsLine } from "./LayerWhole";
 import Left from "./Left";
 import { type Viewing, ViewTurn } from "./liveSheet";
 import Menu, { type Choice } from "./Menu";
@@ -123,7 +125,7 @@ export default function Detail({
 }: Props) {
   const opened = useRef<HTMLElement>(null);
   const [shaping, setShaping] = useState(false);
-  const layered = Boolean(task.layered);
+  const layered = readsInLayers(task);
   const layers = useLayers(task, onError);
   const [layer, setLayer] = useState<Layer>(MOTHER);
   const [layerOf, setLayerOf] = useState(task.id);
@@ -213,6 +215,7 @@ export default function Detail({
         onHang={onHang}
         onOpenPart={onOpenPart}
         onCompletePart={onCompletePart}
+        listedApart={layered}
         onError={onError}
       />
       <TaskDocs task={task.id} papers={papers} onDoc={onDoc} onError={onError} />
@@ -294,7 +297,11 @@ export default function Detail({
       <Fields task={task} lists={lists} known={known} onPatch={onPatch} onError={onError} />
 
       {layered ? (
-        <UpNext task={task} items={aheadOf(task, layers)} onGo={setLayer} />
+        <>
+          <UpNext task={task} items={aheadOf(task, layers)} onGo={setLayer} onPart={onOpenPart} />
+          <TurnsLine layers={layers} onTask={onOpenPart} />
+          <StateNote layers={layers} />
+        </>
       ) : (
         <JournalLink task={task} />
       )}
@@ -316,7 +323,8 @@ export default function Detail({
       {layered ? (
         <>
           <StepStages task={task} layers={layers} onGo={setLayer} />
-          <PrSection task={task} onGo={setLayer} />
+          <PartsSection layers={layers} onOpen={onOpenPart} onComplete={onCompletePart} />
+          <PrSection task={task} layers={layers} onGo={setLayer} onPart={onOpenPart} />
         </>
       ) : (
         <History task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
@@ -330,18 +338,14 @@ export default function Detail({
       <h1 className="text-[21px] leading-snug font-semibold text-balance">{task.title}</h1>
       <Stamps task={task} lists={lists} />
 
-      {layered ? (
-        <Finished task={task} layers={layers} onGo={setLayer} onDoc={onDoc} onError={onError} />
-      ) : (
-        <JournalLink task={task} />
-      )}
+      <Finished task={task} layers={layers} onGo={setLayer} onDoc={onDoc} onError={onError} />
+      <TurnsLine layers={layers} onTask={onOpenPart} />
+      <StateNote layers={layers} />
       <TaskWords task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
 
-      {layered ? (
-        <StepStages task={task} layers={layers} onGo={setLayer} />
-      ) : (
-        <History task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
-      )}
+      <StepStages task={task} layers={layers} onGo={setLayer} />
+      <PartsSection layers={layers} onOpen={onOpenPart} />
+      <PrSection task={task} layers={layers} onGo={setLayer} onPart={onOpenPart} partsOnly />
       <Rounds task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
 
       {(task.repeat || task.after) && (

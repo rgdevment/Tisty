@@ -1,0 +1,691 @@
+use super::*;
+use tisty_core::event::{DeviceKind, Resolve};
+use tisty_core::model::{Cadence, Repeat, Unit};
+
+impl Tale {
+    fn agent(&mut self) {
+        self.push_as(
+            "dev_agent",
+            Op::DeviceJoin {
+                d: DeviceId("dev_agent".into()),
+                k: Some(DeviceKind::Agent),
+                p: None,
+            },
+        );
+    }
+
+    fn filed_by_agent() -> Self {
+        let mut tale = Self::new();
+        tale.log[0].device = DeviceId("dev_agent".into());
+        let join = Event::new(
+            DeviceId("dev_agent".into()),
+            jiff::Timestamp::from_second(AFTER_ANY_TASK - 1).unwrap(),
+            Op::DeviceJoin {
+                d: DeviceId("dev_agent".into()),
+                k: Some(DeviceKind::Agent),
+                p: None,
+            },
+        );
+        tale.log.insert(0, join);
+        tale
+    }
+
+    fn on<R>(&mut self, id: TaskId, then: impl FnOnce(&mut Self) -> R) -> R {
+        let whole = std::mem::replace(&mut self.id, id);
+        let back = then(self);
+        self.id = whole;
+        back
+    }
+
+    fn part(&mut self, title: &str, by: &str) -> TaskId {
+        let id = TaskId::generate();
+        let whole = self.id;
+        let order = format!("a{:05}", self.log.len());
+        self.push_as(
+            by,
+            Op::TaskAdd {
+                id,
+                d: TaskAdd {
+                    part_of: Some(whole),
+                    ..TaskAdd::new(title, order)
+                },
+            },
+        );
+        id
+    }
+
+    fn closed_with(&mut self, body: &str, resolve: Option<Resolve>) {
+        let entry = Ulid::generate();
+        let id = self.id;
+        self.push(Op::TaskLog {
+            id,
+            d: LogAdd::new(entry, body),
+        });
+        if let Some(said) = resolve {
+            self.push(Op::TaskResolve {
+                id,
+                d: Resolve { entry, ..said },
+            });
+        }
+        self.push(Op::TaskDone { id, filled: false });
+    }
+
+    fn failed_pr_on(&mut self, step: Option<Ulid>) {
+        self.record_as(RecordAdd {
+            step,
+            url: Some("https://github.com/acme/widgets/pull/7".into()),
+            repo: Some("acme/widgets".into()),
+            ..RecordAdd::new(
+                Ulid::generate(),
+                RecordKind::Pr,
+                "Broken",
+                RecordStage::Failed,
+            )
+        });
+    }
+}
+
+fn ids_of(whole: &Value, key: &str, field: &str) -> Vec<String> {
+    whole[key]
+        .as_array()
+        .unwrap_or_else(|| panic!("no {key} in {whole}"))
+        .iter()
+        .map(|one| one[field].as_str().unwrap_or_default().to_string())
+        .collect()
+}
+
+fn closed_mother(layered: bool) -> Room {
+    let mut tale = Tale::new();
+    let done = tale.step("Ticked");
+    tale.done(done);
+    tale.step("Left over");
+    let thrown = tale.step("Thrown");
+    tale.set_aside(thrown, "Plan changed");
+    tale.closed_with("Shipped the lot.", Some(Resolve::new(Ulid::generate())));
+    tale.built(layered)
+}
+
+#[test]
+fn an_archived_task_never_kept_in_layers_reads_as_a_closed_mother_the_same_as_one_that_is() {
+    let (plain, layered) = (closed_mother(false).index(), closed_mother(true).index());
+
+    for told in [&plain, &layered] {
+        let whole = &told.1;
+        assert_eq!(whole["finished"]["steps"], "1/2", "{whole}");
+        assert_eq!(whole["finished"]["unticked"][0]["text"], "Left over");
+        assert!(whole.get("steps").is_none(), "{whole}");
+        assert!(told.0.contains("Work finished"), "{}", told.0);
+    }
+    let strip = |mut whole: Value| {
+        whole["finished"]["delivered"]["id"] = Value::Null;
+        for key in ["unticked", "discarded"] {
+            whole["finished"][key][0]["ref"] = Value::Null;
+        }
+        whole["finished"].take()
+    };
+    assert_eq!(strip(plain.1), strip(layered.1));
+}
+
+#[test]
+fn a_task_closed_with_no_word_resolved_says_no_delivery() {
+    let mut tale = Tale::new();
+    tale.step("One");
+    tale.closed_with("   ", None);
+    let (told, whole) = tale.built(false).index();
+
+    assert!(whole["finished"].get("delivered").is_none(), "{whole}");
+    assert!(whole["finished"]["closed"].is_string(), "{whole}");
+    assert!(!told.contains("Delivered"), "{told}");
+}
+
+#[test]
+fn a_closed_task_tells_its_delivery_its_pull_request_and_its_branch() {
+    let mut tale = Tale::new();
+    tale.step("One");
+    tale.closed_with(
+        "Everything shipped.",
+        Some(
+            Resolve::new(Ulid::generate())
+                .landing(Some("feat/x".into()), Some("https://x/pull/9".into())),
+        ),
+    );
+    let (told, whole) = tale.built(true).index();
+
+    assert_eq!(whole["finished"]["pr"], "https://x/pull/9", "{whole}");
+    assert_eq!(whole["finished"]["branch"], "feat/x");
+    assert!(whole["finished"]["delivered"]["at"].is_string(), "{whole}");
+    assert!(told.contains("feat/x"), "{told}");
+}
+
+#[test]
+fn the_steps_left_unticked_at_close_read_so_and_are_never_called_discarded() {
+    let (told, whole) = closed_mother(true).index();
+
+    assert!(told.contains("unticked at close: "), "{told}");
+    let unticked = ids_of(&whole["finished"], "unticked", "text");
+    assert_eq!(unticked, vec!["Left over"]);
+    let discarded = ids_of(&whole["finished"], "discarded", "text");
+    assert_eq!(discarded, vec!["Thrown"]);
+    assert_eq!(whole["finished"]["discarded"][0]["why"], "Plan changed");
+}
+
+#[test]
+fn a_closed_mother_lists_its_steps_when_the_fields_name_them() {
+    let room = closed_mother(true);
+
+    let (_, whole) = room
+        .try_read(json!({}), &["steps".to_string()], Wanted::Index)
+        .ok()
+        .unwrap();
+    assert_eq!(whole["steps"].as_array().unwrap().len(), 3, "{whole}");
+    let (_, full) = room.read(Wanted::Full);
+    assert_eq!(full["steps"].as_array().unwrap().len(), 3, "{full}");
+}
+
+#[test]
+fn a_closed_mother_gives_no_closing_state_and_no_state_fallback() {
+    let mut tale = Tale::new();
+    tale.step("One");
+    tale.closed_with("Shipped.", None);
+    let (told, whole) = tale.built(true).index();
+
+    assert!(whole["state"].get("closing").is_none(), "{whole}");
+    assert!(!told.contains("No state is written yet"), "{told}");
+}
+
+#[test]
+fn a_dropped_mother_with_a_reason_still_gets_the_short_card_and_no_index() {
+    let mut tale = Tale::new();
+    tale.step("One");
+    let id = tale.id;
+    tale.push(Op::TaskDrop { id });
+    let room = tale.built(true);
+
+    let (_, whole) = room.index();
+    assert!(
+        whole.get("finished").is_some() || whole.get("steps").is_none(),
+        "{whole}"
+    );
+}
+
+#[test]
+fn an_archived_task_with_thirty_merged_pull_requests_cuts_the_list_and_full_lists_all() {
+    let mut tale = Tale::new();
+    tale.step("One");
+    for n in 0..30 {
+        tale.record_as(RecordAdd {
+            url: Some(format!("https://github.com/acme/widgets/pull/{n}")),
+            ..RecordAdd::new(
+                Ulid::generate(),
+                RecordKind::Pr,
+                format!("PR {n}"),
+                RecordStage::Merged,
+            )
+        });
+    }
+    tale.closed_with("Done.", None);
+    let room = tale.built(true);
+
+    let (_, whole) = room.index();
+    assert_eq!(whole["prs"].as_array().unwrap().len(), 10, "{whole}");
+    assert_eq!(whole["prs_closed"], 20, "{whole}");
+    let (_, full) = room.read(Wanted::Full);
+    assert_eq!(full["prs"].as_array().unwrap().len(), 30);
+}
+
+fn with_parts() -> (Tale, Vec<TaskId>) {
+    let mut tale = Tale::new();
+    tale.agent();
+    tale.step("Own step");
+    let todo = tale.part("Todo part", "dev_agent");
+    let doing = tale.part("Doing part", "dev_agent");
+    tale.on(doing, |t| {
+        t.step("one");
+    });
+    let said = tale.part("Said part", "dev_agent");
+    let done = tale.part("Done part", "dev_agent");
+    let alert = tale.part("Alert part", "dev_agent");
+    (tale, vec![todo, doing, said, done, alert])
+}
+
+fn prepared() -> (Room, Vec<TaskId>) {
+    let (mut tale, ids) = with_parts();
+    let (doing, said, done, alert) = (ids[1], ids[2], ids[3], ids[4]);
+    tale.on(doing, |t| {
+        t.note("under way", None);
+    });
+    tale.on(said, |t| {
+        let entry = Ulid::generate();
+        let id = t.id;
+        t.push_as(
+            "dev_agent",
+            Op::TaskLog {
+                id,
+                d: LogAdd::new(entry, "done, I say"),
+            },
+        );
+        t.push_as(
+            "dev_agent",
+            Op::TaskResolve {
+                id,
+                d: Resolve::new(entry).as_word(true),
+            },
+        );
+    });
+    tale.on(done, |t| {
+        let id = t.id;
+        t.push(Op::TaskDone { id, filled: false });
+    });
+    tale.on(alert, |t| {
+        let step = t.step("fix it");
+        t.failed_pr_on(Some(step));
+    });
+    (tale.room(), ids)
+}
+
+#[test]
+fn parts_read_with_their_stage_and_come_alerting_first_then_doing_said_todo_and_done() {
+    let (room, ids) = prepared();
+
+    let (told, whole) = room.index();
+
+    let order = ids_of(&whole, "parts", "id");
+    let want: Vec<String> = [4, 1, 2, 0].iter().map(|at| ids[*at].to_string()).collect();
+    assert_eq!(order, want, "{whole}");
+    let stages = ids_of(&whole, "parts", "stage");
+    assert_eq!(stages, vec!["doing", "doing", "said", "todo"]);
+    assert_eq!(whole["parts_left"]["done"], 1, "{whole}");
+    assert_eq!(whole["parts"][0]["failed"], 1);
+    assert_eq!(whole["parts"][2]["waiting"], "said done");
+    assert_eq!(whole["parts"][0]["for"], "agent");
+    assert!(told.contains("Parts, 1 of 5 done"), "{told}");
+    assert!(told.contains("0 of 1 steps"), "{told}");
+}
+
+#[test]
+fn a_hidden_part_has_no_line_no_count_and_no_alert() {
+    let (mut tale, ids) = with_parts();
+    tale.on(ids[4], |t| {
+        let step = t.step("fix it");
+        t.failed_pr_on(Some(step));
+        let id = t.id;
+        t.push(Op::TaskHide { id });
+    });
+    let (told, whole) = tale.room().index();
+
+    let listed = ids_of(&whole, "parts", "id");
+    assert_eq!(listed.len(), 4, "{whole}");
+    assert!(!listed.contains(&ids[4].to_string()));
+    assert!(told.contains("of 4 done"), "{told}");
+    assert!(!told.contains("Alert part"), "{told}");
+}
+
+#[test]
+fn the_same_pull_request_noted_on_the_whole_and_on_a_part_shows_once_and_the_part_counts_it() {
+    let (mut tale, ids) = with_parts();
+    tale.failed_pr_on(None);
+    tale.on(ids[0], |t| t.failed_pr_on(None));
+    let (_, whole) = tale.room().index();
+
+    assert_eq!(titles(&whole, "prs"), vec!["Broken"], "{whole}");
+    let part = whole["parts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["id"] == ids[0].to_string())
+        .unwrap();
+    assert_eq!(part["failed"], 1, "{whole}");
+}
+
+#[test]
+fn up_next_names_a_part_with_a_failed_pull_request_before_an_own_step_to_do() {
+    let (room, ids) = prepared();
+
+    let (told, whole) = room.index();
+
+    assert_eq!(whole["up_next"]["part"], ids[4].to_string(), "{whole}");
+    assert_eq!(whole["up_next"]["why"], "failed pr");
+    assert_eq!(whole["up_next"]["text"], "Alert part");
+    assert!(told.contains("Up next: part "), "{told}");
+}
+
+#[test]
+fn at_the_same_level_the_own_step_is_up_next_before_a_part() {
+    let mut tale = Tale::new();
+    tale.agent();
+    tale.step("Own step");
+    tale.part("Todo part", "dev_agent");
+    let (_, whole) = tale.room().index();
+
+    assert_eq!(whole["up_next"]["text"], "Own step", "{whole}");
+    assert!(whole["up_next"]["ref"].is_string());
+}
+
+#[test]
+fn a_part_of_the_persons_or_a_hidden_one_is_never_up_next() {
+    let mut tale = Tale::new();
+    tale.agent();
+    tale.step("Own step");
+    let hers = tale.part("Hers", "dev_me");
+    tale.on(hers, |t| {
+        let step = t.step("one");
+        t.failed_pr_on(Some(step));
+    });
+    let hidden = tale.part("Hidden", "dev_agent");
+    tale.on(hidden, |t| {
+        let step = t.step("one");
+        t.failed_pr_on(Some(step));
+        let id = t.id;
+        t.push(Op::TaskHide { id });
+    });
+    let (_, whole) = tale.room().index();
+
+    assert_eq!(whole["up_next"]["text"], "Own step", "{whole}");
+    assert_eq!(whole["parts"][0]["for"], "person", "{whole}");
+}
+
+#[test]
+fn with_many_steps_parts_and_pull_requests_the_index_fits_and_keeps_what_alerts() {
+    let mut tale = Tale::new();
+    tale.agent();
+    for n in 0..25 {
+        tale.step(&format!("{:w<90}", format!("Step {n:02} ")));
+    }
+    let mut alerting = Vec::new();
+    for n in 0..10 {
+        let part = tale.part(&format!("{:p<60}", format!("Part {n} ")), "dev_agent");
+        if n % 4 == 0 {
+            tale.on(part, |t| {
+                let step = t.step("fix");
+                t.failed_pr_on(Some(step));
+            });
+            alerting.push(part.to_string());
+        }
+    }
+    for n in 0..20 {
+        tale.record_as(RecordAdd {
+            url: Some(format!("https://github.com/acme/widgets/pull/{n}")),
+            ..RecordAdd::new(
+                Ulid::generate(),
+                RecordKind::Pr,
+                format!("{:r<70}", format!("PR {n} ")),
+                RecordStage::Open,
+            )
+        });
+    }
+    let told = tale.room().index();
+
+    let (text, json) = size(&told);
+    assert!(text <= 8_000 && json <= 8_000, "{text} and {json}");
+    let listed = ids_of(&told.1, "parts", "id");
+    for id in &alerting {
+        assert!(listed.contains(id), "{}", told.1);
+    }
+    assert_eq!(told.1["up_next"]["part"], listed[0], "{}", told.1);
+    let counted: u64 = told.1["parts_left"]
+        .as_object()
+        .map(|left| left.values().filter_map(Value::as_u64).sum())
+        .unwrap_or(0);
+    assert_eq!(listed.len() as u64 + counted, 10, "{}", told.1);
+}
+
+#[test]
+fn naming_parts_in_the_fields_lists_the_closed_ones_too() {
+    let (room, ids) = prepared();
+
+    let (_, whole) = room
+        .try_read(json!({}), &["parts".to_string()], Wanted::Index)
+        .ok()
+        .unwrap();
+
+    assert!(
+        ids_of(&whole, "parts", "id").contains(&ids[3].to_string()),
+        "{whole}"
+    );
+    assert!(whole.get("parts_left").is_none(), "{whole}");
+}
+
+fn routine() -> Tale {
+    let mut tale = Tale::new();
+    if let Op::TaskAdd { d, .. } = &mut tale.log[0].op {
+        d.repeat = Some(Repeat::done(Cadence {
+            every: 1,
+            unit: Unit::Day,
+        }));
+    }
+    tale
+}
+
+fn next_turn(tale: &mut Tale) {
+    let (before, id) = (tale.id, TaskId::from_parts(6, tale.log.len() as u128));
+    tale.push(Op::TaskDone {
+        id: before,
+        filled: false,
+    });
+    tale.id = id;
+    tale.push(Op::TaskAdd {
+        id,
+        d: TaskAdd {
+            after: Some(before),
+            ..TaskAdd::new("Ship it", "a0")
+        },
+    });
+    tale.log.last_mut().unwrap().version = LAYERED_FROM;
+}
+
+#[test]
+fn a_routine_turn_tells_where_it_stands_and_what_the_turn_before_left_open() {
+    let mut tale = routine();
+    tale.step("One");
+    tale.pr("Left behind", RecordStage::Open);
+    next_turn(&mut tale);
+    tale.step("Again");
+    let (told, whole) = tale.room().index();
+
+    assert_eq!(
+        (whole["turns"]["at"].as_u64(), whole["turns"]["of"].as_u64()),
+        (Some(2), Some(2)),
+        "{whole}"
+    );
+    assert_eq!(whole["turns"]["previous"]["status"], "done", "{whole}");
+    assert_eq!(whole["turns"]["previous"]["open_prs"], 1);
+    assert!(told.contains("Turn 2 of 2 of this routine"), "{told}");
+}
+
+#[test]
+fn a_routine_turn_that_wrote_no_state_reads_the_one_of_an_earlier_turn_and_says_so() {
+    let mut tale = routine();
+    tale.step("One");
+    let page = tisty_core::task_state::stated(
+        &page_of(tale.id, "Everything ships."),
+        "Waiting on legal.",
+        "en",
+    );
+    tale.words(&page);
+    let id = tale.id;
+    tale.push(Op::TaskPaged {
+        id,
+        d: Paged {
+            section: "State".into(),
+            change: PageChange::Written,
+        },
+    });
+    next_turn(&mut tale);
+    tale.step("Again");
+    let (told, whole) = tale.room().index();
+
+    assert_eq!(whole["state"]["earlier_turn"], true, "{whole}");
+    assert!(told.contains("from an earlier turn"), "{told}");
+}
+
+#[test]
+fn a_closed_routine_turn_shows_no_state() {
+    let mut tale = routine();
+    tale.step("One");
+    let page = tisty_core::task_state::stated(
+        &page_of(tale.id, "Everything ships."),
+        "Waiting on legal.",
+        "en",
+    );
+    tale.words(&page);
+    let id = tale.id;
+    tale.push(Op::TaskPaged {
+        id,
+        d: Paged {
+            section: "State".into(),
+            change: PageChange::Written,
+        },
+    });
+    tale.closed_with("Done.", None);
+    let (_, whole) = tale.room().index();
+
+    assert!(whole["state"].get("body").is_none(), "{whole}");
+}
+
+#[test]
+fn a_step_an_agent_ticked_reads_as_ticked_by_an_agent() {
+    let mut tale = Tale::filed_by_agent();
+    let step = tale.step("Agent work");
+    tale.push_as(
+        "dev_agent",
+        Op::StepDone {
+            id: tale.id,
+            d: StepRef { step },
+        },
+    );
+    let own = tale.step("Mine");
+    tale.push_as(
+        "dev_agent",
+        Op::StepDone {
+            id: tale.id,
+            d: StepRef { step: own },
+        },
+    );
+    tale.push(Op::StepUndone {
+        id: tale.id,
+        d: StepRef { step: own },
+    });
+    tale.push(Op::StepDone {
+        id: tale.id,
+        d: StepRef { step: own },
+    });
+    let (told, whole) = tale.room().index();
+
+    assert_eq!(line(&whole, "Agent work")["by_agent"], true, "{whole}");
+    assert!(line(&whole, "Mine").get("by_agent").is_none(), "{whole}");
+    assert!(told.contains("(ticked by an agent)"), "{told}");
+}
+
+#[test]
+fn a_delivery_asked_for_without_the_journal_comes_with_its_words() {
+    let room = closed_mother(true);
+    let (told, whole) = room
+        .try_read(json!({}), &["state".to_string()], Wanted::Index)
+        .ok()
+        .unwrap();
+
+    assert_eq!(
+        whole["finished"]["delivered"]["body"], "Shipped the lot.",
+        "{whole}"
+    );
+    assert!(!told.contains("among the notes below"), "{told}");
+}
+
+#[test]
+fn the_worst_closed_mother_stays_within_eight_thousand_characters() {
+    let mut tale = Tale::new();
+    tale.describe(&"d".repeat(3_000));
+    for at in 0..12 {
+        tale.step(&format!("Left {at} {}", "l".repeat(80)));
+        let thrown = tale.step(&format!("Thrown {at} {}", "t".repeat(80)));
+        tale.set_aside(thrown, &"why ".repeat(500));
+    }
+    tale.closed_with(
+        &"shipped ".repeat(400),
+        Some(Resolve::new(Ulid::generate())),
+    );
+    let (told, whole) = tale.built(true).index();
+
+    assert!(told.chars().count() <= 8_000, "{}", told.chars().count());
+    assert!(whole.to_string().chars().count() <= 8_000, "{whole}");
+    assert_eq!(whole["finished"]["unticked_left"], 2, "{whole}");
+    assert_eq!(whole["finished"]["discarded_left"], 2, "{whole}");
+}
+
+fn page_body(whole: &Value) -> &str {
+    whole["page"]["body"].as_str().unwrap_or_default()
+}
+
+#[test]
+fn a_step_page_on_a_routines_second_turn_reads_by_its_ref_and_in_full() {
+    let mut tale = routine();
+    let first = tale.id;
+    tale.words(&page_of(first, ""));
+    tale.step("Once");
+    next_turn(&mut tale);
+    let again = tale.step("Again");
+    tale.page_under(
+        first,
+        again,
+        "# Again
+
+What the second turn found.
+",
+    );
+    let room = tale.room();
+
+    let (_, read) = room.reference(again);
+    let (_, full) = room.read(Wanted::Full);
+
+    assert!(
+        page_body(&read).contains("What the second turn found."),
+        "{read}"
+    );
+    let pages = full["pages"].as_array().unwrap();
+    assert_eq!(pages.len(), 1, "{full}");
+    assert!(page_body(&pages[0]).contains("What the second turn found."));
+}
+
+#[test]
+fn a_whole_holding_parts_still_reads_its_own_step_page_by_its_ref() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, ""));
+    let own = tale.step("Plan it");
+    tale.page(
+        own,
+        "# Plan it
+
+The plan.
+",
+    );
+    tale.part("Docs", "dev_me");
+    let room = tale.room();
+
+    let (_, read) = room.reference(own);
+
+    assert!(page_body(&read).contains("The plan."), "{read}");
+}
+
+#[test]
+fn a_part_reads_its_own_step_page_by_its_ref() {
+    let mut tale = Tale::new();
+    let part = tale.part("Docs", "dev_me");
+    tale.log.last_mut().unwrap().version = LAYERED_FROM;
+    tale.id = part;
+    tale.words(&page_of(part, ""));
+    let step = tale.step("Write the page");
+    tale.page(
+        step,
+        "# Write the page
+
+What the part wrote.
+",
+    );
+    let room = tale.room();
+
+    let (_, read) = room.reference(step);
+    let (_, full) = room.read(Wanted::Full);
+
+    assert!(page_body(&read).contains("What the part wrote."), "{read}");
+    assert_eq!(full["pages"].as_array().map(Vec::len), Some(1), "{full}");
+}

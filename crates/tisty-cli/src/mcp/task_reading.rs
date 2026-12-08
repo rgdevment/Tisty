@@ -11,20 +11,111 @@ const NOTE_CLIPPED_AT: usize = 1_000;
 const NOTE_ASKED_UP_TO: usize = super::chores::NOTE_AT_MOST;
 // A task's page is read at every pickup, so it comes whole only while it is short.
 const PAGE_WHOLE_UP_TO: usize = 4_000;
-const NOTES_TO_COMPACT: usize = 8_000;
+pub(super) const NOTES_TO_COMPACT: usize = 8_000;
 const LATEST_NOTE_AT_MOST: usize = 3_000;
 // The digest is the task's state, so it arrives whole, with room for its signature.
-const DIGEST_SHOWN_UP_TO: usize = super::task_notes::DIGEST_AT_MOST + 200;
+pub(super) const DIGEST_SHOWN_UP_TO: usize = super::task_notes::DIGEST_AT_MOST + 200;
 
 pub(super) struct Page {
     pub(super) file: String,
     pub(super) body: String,
     pub(super) boxed: Vec<StepId>,
     outlined: bool,
+    notes: Notes,
+}
+
+/// What the assistant's notes on a page add beside it: the digest that opens them, the latest
+/// one, and whether they ask to be compacted.
+pub(super) struct Notes {
     digest: Option<(String, bool)>,
     latest: Option<(String, bool)>,
-    notes_held: usize,
+    held: usize,
     yours: bool,
+    latest_most: usize,
+}
+
+impl Notes {
+    /// `apart` is whether the page's own body stays out of the answer, so its notes are told beside it.
+    pub(super) fn of(
+        body: &str,
+        apart: bool,
+        yours: bool,
+        digest: Option<String>,
+        (digest_most, latest_most): (usize, usize),
+        mask: impl Fn(&str) -> String,
+    ) -> Self {
+        let notes = tisty_core::assistant_notes::section(body);
+        let held = notes.map_or(0, |words| words.trim().chars().count());
+        let shown = notes.filter(|_| apart);
+        let heading = digest.filter(|said| {
+            !said.trim().is_empty()
+                && shown.is_some_and(|words| words.trim_start().starts_with(said.trim()))
+        });
+        let latest = shown
+            .and_then(tisty_core::assistant_notes::latest)
+            .filter(|one| heading.as_deref().is_none_or(|said| said.trim() != *one))
+            .map(|one| clipped(&mask(one), latest_most));
+        Self {
+            digest: heading.map(|said| clipped(&mask(said.trim()), digest_most)),
+            latest,
+            held,
+            yours,
+            latest_most,
+        }
+    }
+
+    fn wants_compacting(&self) -> bool {
+        self.yours && self.held > NOTES_TO_COMPACT
+    }
+
+    pub(super) fn without_latest(mut self) -> Self {
+        self.latest = None;
+        self
+    }
+
+    pub(super) fn structured(&self, kept: &mut Value) {
+        if let Some((said, cut)) = &self.digest {
+            kept["digest"] = json!(said);
+            if *cut {
+                kept["digest_cut"] = json!(true);
+            }
+        }
+        if let Some((said, _)) = &self.latest {
+            kept["latest_note"] = json!(said);
+        }
+        if self.wants_compacting() {
+            kept["notes_to_compact"] = json!(self.held);
+        }
+    }
+
+    pub(super) fn told(&self) -> String {
+        let mut told = String::new();
+        if let Some((said, cut)) = &self.digest {
+            told.push_str("\n\nThe digest that opens the assistant's notes:\n");
+            told.push_str(said);
+            if *cut {
+                told.push_str("\n(cut; the section brings it whole)");
+            }
+        }
+        if let Some((said, cut)) = &self.latest {
+            told.push_str("\n\nThe latest of the assistant's notes on it:\n");
+            told.push_str(said);
+            if *cut {
+                told.push_str(&format!(
+                    "\n(cut at {} characters; the section brings it whole)",
+                    self.latest_most
+                ));
+            }
+        }
+        if self.wants_compacting() {
+            told.push_str(&format!(
+                "\n\nThe assistant's notes on it hold {} characters: compact them when you leave \
+                 off, as `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks\"`) says.",
+                self.held
+            ));
+        }
+        told
+    }
 }
 
 impl Page {
@@ -37,31 +128,21 @@ impl Page {
         digest: Option<String>,
     ) -> Self {
         let outlined = body.chars().count() > PAGE_WHOLE_UP_TO;
-        let notes = tisty_core::assistant_notes::section(&body);
-        let notes_held = notes.map_or(0, |words| words.trim().chars().count());
-        let shown = notes.filter(|_| outlined);
-        let heading = digest.filter(|said| {
-            !said.trim().is_empty()
-                && shown.is_some_and(|words| words.trim_start().starts_with(said.trim()))
-        });
-        let latest = shown
-            .and_then(tisty_core::assistant_notes::latest)
-            .filter(|one| heading.as_deref().is_none_or(|said| said.trim() != *one))
-            .map(|one| clipped(one, LATEST_NOTE_AT_MOST));
+        let notes = Notes::of(
+            &body,
+            outlined,
+            yours,
+            digest,
+            (DIGEST_SHOWN_UP_TO, LATEST_NOTE_AT_MOST),
+            str::to_string,
+        );
         Self {
             file,
             body,
             boxed,
             outlined,
-            digest: heading.map(|said| clipped(said.trim(), DIGEST_SHOWN_UP_TO)),
-            latest,
-            notes_held,
-            yours,
+            notes,
         }
-    }
-
-    fn wants_compacting(&self) -> bool {
-        self.yours && self.notes_held > NOTES_TO_COMPACT
     }
 
     /// The page as the answer shows it whole, so what it holds need not be said again beside it.
@@ -78,15 +159,7 @@ impl Page {
                 "outline": tisty_core::docs::outlined(&self.body),
             }),
         };
-        if let Some((said, _)) = &self.digest {
-            kept["digest"] = json!(said);
-        }
-        if let Some((said, _)) = &self.latest {
-            kept["latest_note"] = json!(said);
-        }
-        if self.wants_compacting() {
-            kept["notes_to_compact"] = json!(self.notes_held);
-        }
+        self.notes.structured(&mut kept);
         kept
     }
 
@@ -105,29 +178,7 @@ impl Page {
                     .join("\n")
             ),
         };
-        if let Some((said, cut)) = &self.digest {
-            told.push_str("\n\nThe digest that opens the assistant's notes:\n");
-            told.push_str(said);
-            if *cut {
-                told.push_str("\n(cut; the section brings it whole)");
-            }
-        }
-        if let Some((said, cut)) = &self.latest {
-            told.push_str("\n\nThe latest of the assistant's notes on it:\n");
-            told.push_str(said);
-            if *cut {
-                told.push_str(&format!(
-                    "\n(cut at {LATEST_NOTE_AT_MOST} characters; the section brings it whole)"
-                ));
-            }
-        }
-        if self.wants_compacting() {
-            told.push_str(&format!(
-                "\n\nThe assistant's notes on it hold {} characters: compact them when you leave \
-                 off, as `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks\"`) says.",
-                self.notes_held
-            ));
-        }
+        told.push_str(&self.notes.told());
         told
     }
 }

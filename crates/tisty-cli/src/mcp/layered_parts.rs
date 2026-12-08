@@ -1,0 +1,118 @@
+use serde_json::{Map, Value, json};
+use tisty_core::model::{StepStage, TaskId};
+use tisty_core::mother::{PartLine, Waiting};
+
+use super::{Reading, Shown, Told, step_stage};
+
+const WAITING: &str = "waiting on the person";
+
+fn waiting_word(waiting: Waiting) -> &'static str {
+    match waiting {
+        Waiting::SaidDone => "said done",
+        Waiting::SaidNotDoing => "said not doing",
+    }
+}
+
+fn part_line(line: &PartLine) -> (String, Value) {
+    let part = line.part;
+    let stage = step_stage(line.stage);
+    let mut kept = json!({
+        "id": part.id.to_string(),
+        "title": part.title,
+        "status": part.status,
+        "stage": stage,
+        "for": if line.agents { "agent" } else { "person" },
+    });
+    let mut said = Vec::new();
+    if line.steps.all > 0 {
+        kept["steps"] = json!(format!("{}/{}", line.steps.done, line.steps.all));
+        said.push(format!("{} of {} steps", line.steps.done, line.steps.all));
+    }
+    for (key, n, word) in [
+        ("failed", line.failed, "failed PR(s)"),
+        ("issues", line.issues, "open issue(s)"),
+        ("important", line.important, "marked important"),
+    ] {
+        if n > 0 {
+            kept[key] = json!(n);
+            said.push(format!("{n} {word}"));
+        }
+    }
+    if !line.agents {
+        said.push("for the person".into());
+    }
+    if let Some(waiting) = line.waiting {
+        kept["waiting"] = json!(waiting_word(waiting));
+        said.push(format!("{}, {WAITING}", waiting_word(waiting)));
+    }
+    let mut told = format!("\n- part {} [{stage}] {}", part.id, part.title);
+    if !said.is_empty() {
+        told.push_str(&format!(" — {}", said.join("; ")));
+    }
+    (told, kept)
+}
+
+impl Reading<'_> {
+    // Alerting parts and the one up next always come; the open rest fill what the steps left.
+    pub(super) fn parts(
+        &self,
+        lines: &[PartLine],
+        named: Option<TaskId>,
+        shown: Shown,
+        room: usize,
+        told: &mut Told,
+    ) {
+        if lines.is_empty() {
+            return;
+        }
+        let ended = |stage| lines.iter().filter(|one| one.stage == stage).count();
+        let (done, discarded) = (ended(StepStage::Done), ended(StepStage::Discarded));
+        let discarded_said = match discarded {
+            0 => String::new(),
+            n => format!(", {n} discarded"),
+        };
+        told.text.push_str(&format!(
+            "\n\nParts, {done} of {} done{discarded_said}; `workspace_read` with a part's id reads it:",
+            lines.len()
+        ));
+        let mut kept = Vec::new();
+        let mut left = Map::new();
+        let mut open_shown = 0;
+        let mut count = |key: &str| {
+            let held = left.entry(key).or_insert(json!(0));
+            *held = json!(held.as_u64().unwrap_or(0) + 1);
+        };
+        for line in lines {
+            let listed = match () {
+                () if line.alert() || named == Some(line.part.id) => true,
+                () if line.part.is_open() && open_shown < room => {
+                    open_shown += 1;
+                    true
+                }
+                () if line.part.is_open() => {
+                    count("open");
+                    false
+                }
+                () if shown.closed_parts => true,
+                () => {
+                    count(step_stage(line.stage));
+                    false
+                }
+            };
+            if listed {
+                let (said, one) = part_line(line);
+                told.text.push_str(&said);
+                kept.push(one);
+            }
+        }
+        if !left.is_empty() {
+            let named: Vec<String> = left.iter().map(|(key, n)| format!("{n} {key}")).collect();
+            told.text.push_str(&format!(
+                "\n({} not listed here; `full: true` lists every part.)",
+                named.join(", ")
+            ));
+            told.whole.insert("parts_left".into(), Value::Object(left));
+        }
+        told.whole.insert("parts".into(), json!(kept));
+    }
+}

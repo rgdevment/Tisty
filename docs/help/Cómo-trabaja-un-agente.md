@@ -157,6 +157,12 @@ Un paso hecho, dicho hecho o descartado nunca cuenta, y dentro de cada nivel los
 { "up_next": { "ref": "s-4k2s6j", "text": "Reintentos", "why": "failed pr" } }
 ```
 
+En una tarea con partes, una parte abierta del agente compite en el nivel de su propio `up_next`, después de los pasos propios de ese nivel: `{ "up_next": { "part": "01J…", "text": "Docs", "why": "failed pr" } }`. Las tuyas, las ocultas y las que esperan tu palabra nunca siguen.
+
+- **Partes:** `parts` lista cada parte con su etapa (`todo`, `doing`, `said`, `done`, `discarded`), sus pasos hechos (`steps`), sus alertas (`failed`, `issues`, `important`), de quién es (`for`) y si espera tu palabra (`waiting`). Las abiertas con alerta y la que sigue entran siempre; las terminadas van en un conteo, y `full` las lista.
+- **Rutinas:** una vuelta abierta trae `turns`, con su número, las cumplidas, saltadas y desechadas, la racha y la vuelta anterior. Si esta vuelta aún no escribió el estado, llega rotulado «from an earlier turn».
+- **Terminadas:** una tarea hecha llega como terminó, sin escribir nada: `finished` dice lo entregado, el PR y la rama con que cerró, sus pasos («unticked at close», nunca descartados) y lo que quedó abierto. Una desechada sigue llegando como su tarjeta corta.
+
 **La ficha de un documento**
 Dice qué tiene y dónde, sin leerlo:
 

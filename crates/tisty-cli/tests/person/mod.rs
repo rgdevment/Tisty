@@ -1,6 +1,8 @@
 // What the person does in the window, done here through the core so the assistant's door is tested alone.
 #![allow(dead_code)]
 
+pub mod dual;
+
 use std::path::Path;
 
 use tisty_core::event::{Body, ListAdd, LogAdd, StepAdd, StepRef, TaskPatch};

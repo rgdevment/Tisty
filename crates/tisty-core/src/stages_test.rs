@@ -1,4 +1,4 @@
-use super::{reconciled, stages, ticked, title};
+use super::{reconciled, stages, ticked, ticked_in_place, title};
 use crate::event::Op;
 use crate::model::{STEP_AT_MOST, Step, Task};
 use ulid::Ulid;
@@ -560,4 +560,15 @@ fn a_stage_taken_out_leaves_its_step_when_the_step_holds_a_page_a_note_or_a_reco
         !ops.iter().any(|one| matches!(one, Op::StepRemove { .. })),
         "{ops:?}"
     );
+}
+
+#[test]
+fn ticking_in_place_marks_the_boxes_there_and_adds_no_line() {
+    let task = task(&[("pay", true, "a0"), ("post the form", false, "a1")]);
+    let body = "Words.\n\n- [ ] pay\n\nMore.\n";
+
+    let read = ticked_in_place(&task, body);
+
+    assert_eq!(read, "Words.\n\n- [x] pay\n\nMore.\n");
+    assert!(ticked(&task, body).contains("post the form"));
 }

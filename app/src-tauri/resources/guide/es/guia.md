@@ -371,11 +371,13 @@ Una tarea que tu agente lleva en capas se abre como su **madre**:
 
 - **Qué sigue**, con lo importante primero.
 - **Pasos y sus etapas**: pendiente, en curso, por confirmar, hecho o descartado, y el porqué de cada descarte.
-- **PR**: todos los de la tarea, con su paso y su estado.
+- **Partes**, en una tarea con partes: la etapa, los pasos hechos y las alertas de cada parte.
+- **PR**: todos los de la tarea, con su paso y su estado, y debajo los de cada parte.
 
 **Páginas**, al lado, abre cada paso, la bitácora de la tarea, el **Historial** filtrado por paso y cada PR.
 Un PR muestra los commits de su rama, leídos del git de este equipo sin red, y si **se puede mergear**, **tiene conflictos** o **ya está en main**.
-Cerrada, la madre dice qué se entregó en **Trabajo finalizado**.
+La madre de una rutina suma una línea de vueltas y marca el Estado que escribió una vuelta anterior.
+Cerrada, la haya llevado en capas o no, la madre dice qué se entregó en **Trabajo finalizado**, o por qué quedó **Desechada**.
 
 :::
 
