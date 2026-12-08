@@ -28,7 +28,7 @@ export const MOTHER: Layer = { at: "mother" };
 const movedOf = (task: Task): string =>
   [
     task.status,
-    ...Object.keys(task.marks ?? {}).sort(),
+    ...Object.keys(task.marks ?? {}).sort((a, b) => a.localeCompare(b)),
     ...(task.steps ?? []).map(
       (one) => `${one.id}:${one.done}:${one.said ?? ""}:${one.dropped ? 1 : 0}:${one.paged ?? ""}`,
     ),

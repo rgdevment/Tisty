@@ -156,6 +156,16 @@ fn moving_out_of_a_list_is_not_the_same_as_not_moving() {
 }
 
 #[test]
+fn a_body_is_cleared_only_by_an_explicit_null() {
+    assert!(serde_json::from_str::<Body>("{}").is_err());
+
+    for body in [None, Some("kept".to_string())] {
+        let written = serde_json::to_string(&Body { body: body.clone() }).unwrap();
+        assert_eq!(serde_json::from_str::<Body>(&written).unwrap().body, body);
+    }
+}
+
+#[test]
 fn sort_key_breaks_ties_by_device() {
     let a = Event::new(
         DeviceId("dev_0001".into()),
