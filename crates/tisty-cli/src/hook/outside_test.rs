@@ -151,16 +151,56 @@ fn a_folder_set_apart_never_asks() {
 }
 
 #[test]
-fn a_folder_another_session_leaves_notes_in_never_asks_even_under_a_folder_set_apart() {
-    let side = docs()
+fn a_folder_another_session_leaves_notes_in_asks_even_under_a_folder_set_apart() {
+    let under_appdata = docs()
         .join("AppData")
         .join("Local")
         .join(LEFT_BETWEEN_SESSIONS);
-    let at = said(&side.join("a.md"));
+    let under_dot = docs().join(".config").join(LEFT_BETWEEN_SESSIONS);
+    for side in [under_appdata, under_dot] {
+        let at = said(&side.join("a.md"));
+        assert_eq!(here().outside(&at, ""), Some(side.clone()), "{side:?}");
+        let below = said(&side.join("local_1").join("a.md"));
+        assert_eq!(
+            here().outside(&below, ""),
+            Some(side.join("local_1")),
+            "{side:?}"
+        );
+    }
+}
 
-    assert_eq!(here().outside(&at, ""), None);
-    let below = said(&side.join("local_1").join("a.md"));
-    assert_eq!(here().outside(&below, ""), None);
+#[test]
+fn a_notes_folder_is_found_whatever_its_letter_case() {
+    let side = docs().join("AppData").join("Side-Session-Notes");
+    assert_eq!(
+        here().outside(&said(&side.join("a.md")), ""),
+        Some(side.clone())
+    );
+}
+
+#[test]
+fn a_notes_folder_under_the_systems_own_home_folder_is_not_set_apart() {
+    let side = home().join("Library").join("x").join(LEFT_BETWEEN_SESSIONS);
+    let other = home().join("Library").join("x");
+    assert!(here().set_apart_with(&other, &["Library"]));
+    assert!(!here().set_apart_with(&side, &["Library"]));
+    assert!(!here().set_apart_with(&side, &[]));
+}
+
+#[test]
+fn a_notes_folder_inside_temp_or_a_project_is_still_let_through() {
+    let temp_side = nowhere().join("scratch").join(LEFT_BETWEEN_SESSIONS);
+    assert_eq!(here().outside(&said(&temp_side.join("a.md")), ""), None);
+
+    let tmp = tempfile::tempdir().unwrap();
+    let project = tmp.path().join("proj");
+    let side = project.join(LEFT_BETWEEN_SESSIONS);
+    std::fs::create_dir_all(project.join(".git")).unwrap();
+    let here = Here {
+        home: Some(tmp.path().to_path_buf()),
+        temp: nowhere().join("scratch"),
+    };
+    assert_eq!(here.outside(&said(&side.join("a.md")), ""), None);
 }
 
 #[test]
@@ -185,7 +225,7 @@ fn a_system_folder_never_asks_off_windows() {
 }
 
 #[test]
-fn a_file_that_already_exists_never_asks_and_a_new_one_in_a_notes_folder_does_not_either() {
+fn a_file_that_already_exists_never_asks_even_in_a_notes_folder() {
     let tmp = tempfile::tempdir().unwrap();
     let side = tmp.path().join(LEFT_BETWEEN_SESSIONS);
     std::fs::create_dir_all(&side).unwrap();
@@ -196,7 +236,7 @@ fn a_file_that_already_exists_never_asks_and_a_new_one_in_a_notes_folder_does_no
     };
 
     assert_eq!(here.outside(&said(&side.join("old.md")), ""), None);
-    assert_eq!(here.outside(&said(&side.join("new.md")), ""), None);
+    assert_eq!(here.outside(&said(&side.join("new.md")), ""), Some(side));
 }
 
 #[test]
@@ -212,6 +252,32 @@ fn a_pr_body_file_is_let_through_whatever_its_case_or_folder() {
 }
 
 #[test]
+fn a_real_pr_body_name_is_let_through() {
+    for name in [
+        "pr-review-fixes.md",
+        "PR-233.md",
+        "x-body.md",
+        "x.pr.md",
+        "pr-1-title.txt",
+    ] {
+        assert_eq!(asks(name), None, "{name}");
+    }
+}
+
+#[test]
+fn a_note_that_only_mentions_a_pr_still_asks() {
+    for name in [
+        "pr233-body-relay-compile-out.md",
+        "auditoria-textos-pr7.md",
+        "pr8b-textos-para-mario.md",
+        "pr.md",
+        "x-title.md",
+    ] {
+        assert_eq!(asks(name), Some(docs()), "{name}");
+    }
+}
+
+#[test]
 fn a_file_only_resembling_a_pr_body_still_asks() {
     for name in ["pr.md", "x.pr.txt", "xpr.md", "x.pr.markdown"] {
         assert_eq!(asks(name), Some(docs()), "{name}");
@@ -221,15 +287,6 @@ fn a_file_only_resembling_a_pr_body_still_asks() {
 #[test]
 fn a_plain_note_outside_a_project_still_asks() {
     assert_eq!(asks("notes.md"), Some(docs()));
-}
-
-#[test]
-fn a_new_file_in_a_side_session_notes_folder_is_let_through() {
-    let side = docs().join(LEFT_BETWEEN_SESSIONS);
-    let at = said(&side.join("x.md"));
-    assert_eq!(here().outside(&at, ""), None);
-    let upper = docs().join("Side-Session-Notes").join("x.md");
-    assert_eq!(here().outside(&said(&upper), ""), None);
 }
 
 #[test]

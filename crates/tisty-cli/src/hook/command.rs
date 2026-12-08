@@ -41,6 +41,13 @@ const DOTNET_WRITES: [&str; 6] = [
     "file]::createtext",
     "file]::appendtext",
 ];
+const GIT_READS: [&str; 3] = ["commit", "tag", "notes"];
+const GIT_GLOBAL_VALUED: [&str; 4] = ["-C", "-c", "--git-dir", "--work-tree"];
+const GIT_FILE: [&str; 2] = ["-F", "--file"];
+const GH_READS: [&str; 3] = ["pr", "issue", "release"];
+const GH_GLOBAL_VALUED: [&str; 2] = ["-R", "--repo"];
+const GH_FILE: [&str; 3] = ["-F", "--body-file", "--notes-file"];
+const READ_IN: &str = "$(cat ";
 #[cfg(tisty_flag = "relay")]
 const VALUED: [&str; 6] = ["-C", "-c", "-R", "--repo", "--git-dir", "--work-tree"];
 
@@ -137,6 +144,86 @@ fn written_at(command: &str, depth: u8) -> Vec<Written> {
             moved,
             copied: None,
         }));
+    }
+    all
+}
+
+/// Files a `git` or `gh` command takes a message, body or notes from, as it names them.
+pub fn handed_to_git(command: &str) -> Vec<Written> {
+    let mut all = Vec::new();
+    let mut moved = false;
+    for one in pieces(&without_what_is_written(command)).split(|piece| *piece == Piece::End) {
+        let (words, _) = apart(one);
+        let words: Vec<&str> = words
+            .into_iter()
+            .skip_while(|word| assigned(word))
+            .collect();
+        let Some(head) = words.first().map(|it| program(it)) else {
+            continue;
+        };
+        moved |= MOVING.contains(&head.as_str());
+        let rest = &words[1..];
+        let flags: &[&str] = match head.as_str() {
+            "git" if verb(rest, &GIT_GLOBAL_VALUED).is_some_and(|it| GIT_READS.contains(&it)) => {
+                &GIT_FILE
+            }
+            "gh" if verb(rest, &GH_GLOBAL_VALUED).is_some_and(|it| GH_READS.contains(&it)) => {
+                &GH_FILE
+            }
+            _ => continue,
+        };
+        let mut named: Vec<String> = Vec::new();
+        let mut left = rest.iter().copied();
+        while let Some(word) = left.next() {
+            if flags.contains(&word) {
+                named.extend(left.next().map(str::to_string));
+            } else if let Some((flag, value)) = word.split_once('=')
+                && flag.starts_with("--")
+                && flags.contains(&flag)
+            {
+                named.push(value.to_string());
+            }
+            named.extend(read_in(word));
+        }
+        all.extend(
+            named
+                .into_iter()
+                .filter(|path| !path.is_empty() && path != "-")
+                .map(|path| Written {
+                    path,
+                    moved,
+                    copied: None,
+                }),
+        );
+    }
+    all
+}
+
+// The first word that is neither a flag nor a flag's value names what the program is asked to do.
+fn verb<'a>(words: &[&'a str], valued: &[&str]) -> Option<&'a str> {
+    let mut left = words.iter().copied();
+    while let Some(word) = left.next() {
+        if valued.contains(&word) {
+            left.next();
+        } else if !word.starts_with('-') {
+            return Some(word);
+        }
+    }
+    None
+}
+
+fn read_in(word: &str) -> Vec<String> {
+    let mut all = Vec::new();
+    let mut rest = word;
+    while let Some(at) = rest.find(READ_IN) {
+        rest = &rest[at + READ_IN.len()..];
+        let inside = rest.split(')').next().unwrap_or_default();
+        all.extend(
+            inside
+                .split_whitespace()
+                .filter(|it| !it.starts_with('-'))
+                .map(|it| it.trim_matches(['"', '\'']).to_string()),
+        );
     }
     all
 }

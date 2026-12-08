@@ -367,8 +367,9 @@ Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo 
   El script corre cuando el agente llega a ese momento, o cuando presionas **Probarlo una vez**. Lo que haga, lo hace con tus permisos. Tisty no guarda lo que entra ni lo que sale.
 - **Los hooks de Tisty.** Tisty trae hooks que puedes encender y apagar cuando quieras, en el agente que elijas. Cada uno ayuda a tus agentes de otra forma, como recordarles completar tareas, actualizar documentos o dejar en Tisty lo que otro va a leer.
   - Para eso miran, en tu equipo, qué hace el agente y dónde.
-  - Después de un comando de terminal, miran si fue un `git push`, un `gh pr create` o un `gh pr merge`. Si lo fue, leen del git de este equipo el `origin` de ese repositorio, su rama y su último commit, y el enlace del PR del comando o de lo que imprimió, para que el agente lo anote en su tarea.
-  - De eso guardan solo marcas: una de que ya se dijo, para no repetirlo, y el aviso que el agente aún no recibe, hasta que lo recibe.
+  - Antes de un comando de terminal, miran dónde escribe un archivo de texto y qué archivo le pasa a `git` o `gh` como mensaje o cuerpo (`-F`, `--body-file`, `$(cat …)`).
+  - Después de un comando de terminal, miran si fue un `git push`, un `gh pr create` o un `gh pr merge`. Si lo fue, leen del git de este equipo el `origin` de ese repositorio, su rama y su último commit, y el enlace del PR del comando o de lo que imprimió, para que el agente lo anote en su tarea. También miran qué archivo le pasó a `git` o `gh`, para sacarlo de la lista de archivos sueltos.
+  - De eso guardan solo marcas: una de que ya se dijo, para no repetirlo, el aviso que el agente aún no recibe, hasta que lo recibe, y qué archivo suelto se entregó.
   - Al empezar una sesión, no miran el estado de git: eso venía con **Retomar** y el **Relevo entre tus equipos**, que están apagados en esta versión, como se dice más abajo.
   - No leen la conversación ni guardan lo que hace el agente.
   - Solo dejan marcas. Pasados siete días, se borran al empezar una sesión.

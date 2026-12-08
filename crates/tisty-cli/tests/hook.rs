@@ -2983,3 +2983,75 @@ fn insisting_on_the_same_outside_file_is_silent_through_the_binary() {
         assert!(out.status.success() && out.stdout.is_empty(), "{out:?}");
     }
 }
+
+fn bash_before(session: &str, command: &str) -> Value {
+    json!({ "session_id": session, "tool_name": "Bash", "tool_input": { "command": command } })
+}
+
+fn write_before(session: &str, file: &str) -> Value {
+    json!({ "session_id": session, "tool_name": "Write",
+            "tool_input": { "file_path": file, "content": "x" } })
+}
+
+fn is_denied(out: &Output) -> bool {
+    let said = said(out);
+    !said.is_empty()
+        && serde_json::from_str::<Value>(&said).unwrap()["hookSpecificOutput"]["permissionDecision"]
+            == "deny"
+}
+
+fn docs_at(name: &str) -> String {
+    outside_file().replace("notes.md", name).replace('\\', "/")
+}
+
+#[test]
+fn a_command_that_writes_a_body_and_hands_it_to_gh_is_not_asked_about() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let body = docs_at("pr-text.md");
+    let own = docs_at("notes.md");
+    let handed = bash_before(
+        "s-handed",
+        &format!("echo x > {own} && gh pr create --body-file {own}"),
+    );
+    let kept = bash_before("s-handed", &format!("echo x > {own}"));
+
+    assert!(!is_denied(&home.hook("claude-code", "before", &handed)));
+    assert!(!is_denied(&home.hook(
+        "claude-code",
+        "before",
+        &write_before("s-handed", &body)
+    )));
+    assert!(is_denied(&home.hook("claude-code", "before", &kept)));
+}
+
+#[test]
+fn the_question_of_a_file_handed_to_gh_afterwards_is_asked_again_for_the_next_one() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let first = docs_at("first.md");
+    let second = docs_at("second.md");
+    let third = docs_at("third.md");
+
+    assert!(is_denied(&home.hook(
+        "claude-code",
+        "before",
+        &write_before("s-later", &first)
+    )));
+    assert!(!is_denied(&home.hook(
+        "claude-code",
+        "before",
+        &write_before("s-later", &second)
+    )));
+
+    let ran = json!({ "session_id": "s-later", "tool_name": "Bash",
+        "tool_input": { "command": format!("gh pr create --body-file {first}") } });
+    let after = home.hook("claude-code", "shell", &ran);
+    assert!(after.status.success(), "{after:?}");
+
+    assert!(is_denied(&home.hook(
+        "claude-code",
+        "before",
+        &write_before("s-later", &third)
+    )));
+}

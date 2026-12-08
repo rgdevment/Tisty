@@ -367,8 +367,9 @@ Short of those answers Tisty never empties or deletes an agent's file, apart fro
   The script runs when the agent reaches that moment, or when you press **Try it once**. Whatever it does, it does with your permissions. Tisty keeps neither what goes in nor what comes out.
 - **Tisty's hooks.** Tisty comes with hooks you can turn on and off whenever you like, in the agent you choose. Each one helps your agents in its own way, like reminding them to finish tasks, update documents or leave in Tisty what someone else will read.
   - To do that, they look on your computer at what the agent does and where.
-  - After a terminal command, they look at whether it was a `git push`, `gh pr create` or `gh pr merge`. When it was, they read that repository's `origin`, its branch and its last commit from the git on this computer, and the pull request's link from the command or what it printed, so the agent can record it on its task.
-  - Of that they keep only marks: one that it was said, so it is not said twice, and the notice the agent has not received yet, until it gets it.
+  - Before a terminal command, they look at where it writes a text file and at which file it hands `git` or `gh` as a message or body (`-F`, `--body-file`, `$(cat …)`).
+  - After a terminal command, they look at whether it was a `git push`, `gh pr create` or `gh pr merge`. When it was, they read that repository's `origin`, its branch and its last commit from the git on this computer, and the pull request's link from the command or what it printed, so the agent can record it on its task. They also look at which file it handed `git` or `gh`, to take it off the list of loose files.
+  - Of that they keep only marks: one that it was said, so it is not said twice, the notice the agent has not received yet, until it gets it, and which loose file was handed over.
   - When a session starts, they look at no git state: that came with **Pick up** and **Relay between your computers**, which are off in this version, as said below.
   - They do not read the conversation or keep what the agent does.
   - They leave only marks. Once seven days have passed, those are deleted when a session starts.

@@ -3,7 +3,8 @@ use std::path::{Path, PathBuf};
 use tisty_platform::{Current, Facts};
 
 use super::call::{Call, Leaving};
-use super::command::{Written, written};
+use super::command::{Written, handed_to_git, written};
+use super::left;
 use super::marks::{Mark, Session};
 use super::outside::{Here, depends_on_where_it_runs};
 
@@ -69,6 +70,8 @@ pub fn asked(
     files.iter().for_each(|file| {
         session.claim(&told_key(file));
     });
+    // The question is the folder's, so only the file it was asked about can give it back.
+    session.claim(&spent_key(by_of(writer), files.first()?));
     session.mark(Mark::Asked, at);
     Some(Asked::Stopped(said))
 }
@@ -103,10 +106,72 @@ pub fn may_ask(here: &Here, call: &Call, tool: Option<&str>) -> bool {
     }
 }
 
+// A file the same command hands to `git` or `gh` is a message or a body, never a note left behind.
 fn by_command(here: &Here, command: &str, cwd: &str) -> Vec<PathBuf> {
+    let read: Vec<String> = handed(here, command, cwd)
+        .iter()
+        .map(|one| keyed(one))
+        .collect();
     placeable(command)
         .filter_map(|one| here.left_outside_in_shell(&landing(here, &one, cwd), cwd))
+        .filter(|file| !read.contains(&keyed(file)))
         .collect()
+}
+
+fn handed(here: &Here, command: &str, cwd: &str) -> Vec<PathBuf> {
+    handed_to_git(command)
+        .into_iter()
+        .filter(|one| !(one.moved && depends_on_where_it_runs(&one.path)))
+        .filter_map(|one| here.at_in_shell(&one.path, cwd))
+        .collect()
+}
+
+/// After a command ran: a loose file it handed to `git` or `gh` leaves the end of the turn's list,
+/// and when its folder's question was spent on it, that question comes back.
+pub fn handed_later(session: &Session, here: &Here, command: &str, cwd: &str, writer: Writer) {
+    let left: Vec<String> = session.left_files().iter().map(|one| keyed(one)).collect();
+    for file in handed(here, command, cwd) {
+        if left.contains(&keyed(&file)) {
+            left::brought_in(session, &file);
+        }
+        let by = by_of(writer);
+        let spent = spent_key(by, &file);
+        if !session.claimed(&spent) {
+            continue;
+        }
+        session.release(&spent);
+        match writer {
+            Writer::Known(by) => {
+                let Some(folder) = file.parent() else {
+                    continue;
+                };
+                if session.claimed(&print(by, folder)) {
+                    session.release(&print(by, folder));
+                    give_back(session, FOLDERS_A_SESSION, |one| budget(by, one));
+                }
+            }
+            Writer::Unseen => give_back(session, FILES_A_SESSION, |one| {
+                format!("outside-file-{one}")
+            }),
+        }
+    }
+}
+
+fn give_back(session: &Session, of: usize, key: impl Fn(usize) -> String) {
+    if let Some(one) = (0..of).rev().find(|one| session.claimed(&key(*one))) {
+        session.release(&key(one));
+    }
+}
+
+fn by_of<'a>(writer: Writer<'a>) -> &'a str {
+    match writer {
+        Writer::Known(by) => by,
+        Writer::Unseen => "",
+    }
+}
+
+fn spent_key(by: &str, file: &Path) -> String {
+    format!("spent-{}", hashed(&format!("{by}\n{}", lowered(file))))
 }
 
 fn landing(here: &Here, one: &Written, cwd: &str) -> String {

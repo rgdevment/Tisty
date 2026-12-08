@@ -171,7 +171,10 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
                     relay::Moment::Shell(moves),
                 );
             }
-            shelled(paths, &settings, client, &heard, raw, &session, at)
+            let writer = writer_in(root.is_some(), client, &heard);
+            shelled(
+                paths, &settings, client, &heard, raw, &session, home, writer, at,
+            )
         }
         "stop" => {
             #[cfg(tisty_flag = "relay")]
@@ -188,10 +191,7 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
         // Cursor runs Claude Code's hooks too, and shows their reason to the person, not to its agent.
         "before" if settings.door_open() && !borrowed(client, &heard) => {
             let call = Call::read(raw);
-            let writer = match root {
-                Some(_) => Writer::Known(heard.session()),
-                None => writer(client, &heard),
-            };
+            let writer = writer_in(root.is_some(), client, &heard);
             match asking::asked(home, &Here::now(), &call, heard.tool(), writer, at)? {
                 Asked::Stopped(question) => Some(client.denied(question)),
                 Asked::Told(note) => client.let_through(&note),
@@ -203,6 +203,14 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
 
 fn borrowed(client: Client, heard: &Heard) -> bool {
     client == Client::ClaudeCode && heard.in_cursor()
+}
+
+// A subagent writes for the session at its root, which is the one asked.
+fn writer_in(rooted: bool, client: Client, heard: &Heard) -> Writer<'_> {
+    match rooted {
+        true => Writer::Known(heard.session()),
+        false => writer(client, heard),
+    }
 }
 
 fn writer(client: Client, heard: &Heard) -> Writer<'_> {
@@ -446,6 +454,10 @@ fn edited(paths: &Paths, raw: &[u8], session: &Session, at: i128) -> Option<Stri
     Some(at_hand.to_string())
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the root session and its writer are the ones the question was asked in"
+)]
 fn shelled(
     paths: &Paths,
     settings: &Settings,
@@ -453,13 +465,20 @@ fn shelled(
     heard: &Heard,
     raw: &[u8],
     session: &Session,
+    home: &Session,
+    writer: Writer,
     at: i128,
 ) -> Option<String> {
     let call = Call::read(raw);
     if !settings.door_open() {
         return None;
     }
-    let published = command::published(call.command()?);
+    let ran = call.command()?;
+    // Cursor runs Claude Code's hooks too; its own hook asked, so only its own gives back.
+    if !borrowed(client, heard) {
+        asking::handed_later(home, &Here::now(), ran, call.cwd(), writer);
+    }
+    let published = command::published(ran);
     if published.is_empty() {
         return None;
     }
