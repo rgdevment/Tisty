@@ -384,9 +384,18 @@ describe("an agent document's card", () => {
   it("leaves an agent's memory to the agent", () => {
     shown(card([place(OUTSIDE)], { kind: "memory" }));
     expect(screen.getByText(/The agent writes this file itself/)).toBeTruthy();
+    expect(
+      screen.getByText(/edit its rule there or, if it has none, make one with New/),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Overwrite with Tisty" })).toBeNull();
     expect(screen.getByRole("button", { name: "Bring the change in" })).toBeTruthy();
+  });
+
+  it("sends to this computer's folder for rules only from this computer's memory", () => {
+    shown(card([place(OUTSIDE)], { kind: "memory", here: "otherMemory" }));
+    expect(screen.getByText(/The agent writes this file itself/)).toBeTruthy();
+    expect(screen.queryByText(/Your rules for this agent/)).toBeNull();
   });
 
   it("takes nothing in while the card is locked", () => {

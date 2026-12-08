@@ -300,7 +300,15 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
       </div>
       <h2 className="mt-2.5 text-[21px] font-medium text-ink">{doc.label}</h2>
       {doc.own.about && <p className="mt-0.5 text-[12.5px] text-soft">{doc.own.about}</p>}
-      {hands.own && <p className="mt-1.5 text-[12.5px] text-soft">{t("agentMemoryOwn")}</p>}
+      {hands.own && (
+        <p className="mt-1.5 text-[12.5px] text-soft">
+          {t("agentMemoryOwn")}
+          {/* Only this computer's folder makes a new document a rule its agent reads. */}
+          {doc.here !== "otherMemory" &&
+            doc.here !== "otherComputer" &&
+            ` ${t("agentMemoryRules")}`}
+        </p>
+      )}
       <AgentFacts
         doc={doc}
         body={body}
