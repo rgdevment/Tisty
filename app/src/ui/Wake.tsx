@@ -33,7 +33,8 @@ export default function Wake({ apart, due, onSettled, onError }: Props) {
           : { label: t("wakeOfferGo"), onClick: () => settle(true) }
       }
       no={due.theirs ? undefined : { label: t("wakeOfferNo"), onClick: () => settle(false) }}
-      later={{ label: t("wakeOfferLater"), onClick: onSettled }}
+      later={{ label: t("wakeOfferLater"), onClick: () => settle(false) }}
+      away={onSettled}
     />
   );
 }

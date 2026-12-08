@@ -1796,7 +1796,7 @@
   "wakeTheirs": "C'est Windows qui tient cet interrupteur maintenant. Réactive Tisty dans Paramètres → Applications → Démarrage.",
   "wakeOfferLabel": "Rappels avec Tisty fermé",
   "wakeOfferTitle": "Ouvrir Tisty quand tu te connectes ?",
-  "wakeOfferWhy": "Tes rappels sonnent même quand Tisty est fermé, tant que l'ordinateur est allumé. L'ouvrir à la connexion les tient à jour, y compris ceux qu'ajoute un agent ou un autre ordinateur.",
+  "wakeOfferWhy": "Ainsi Tisty te prévient à temps même si tu ne l'ouvres pas, y compris pour les rappels qu'ajoute un agent ou un autre ordinateur.",
   "wakeOfferGo": "Ouvrir à la connexion",
   "wakeOfferNo": "Non, merci",
   "wakeOfferSeen": "Compris",

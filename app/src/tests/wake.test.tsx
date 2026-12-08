@@ -58,10 +58,19 @@ describe("the card that offers to start with the computer", () => {
     expect(said.settled).toBe(1);
   });
 
-  it("is only put off by the cross, which is not an answer", async () => {
+  it("asks only once when put off with not now", async () => {
     const said = shown();
 
     await userEvent.click(screen.getByRole("button", { name: /not now/i }));
+
+    expect(sent()).toEqual(["wake_asked"]);
+    expect(said.settled).toBe(1);
+  });
+
+  it("is only put off by Escape, which may have been meant for something else", async () => {
+    const said = shown();
+
+    await userEvent.keyboard("{Escape}");
 
     expect(ipc.sent).toEqual([]);
     expect(said.settled).toBe(1);
