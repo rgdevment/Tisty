@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Page, Story } from "../core";
 import Trail from "../ui/Trail";
+import { plainly } from "../ui/trailWords";
 
 const ipc = vi.hoisted(() => ({ told: { id: "01A", pages: [] } as Story }));
 
@@ -253,6 +254,32 @@ describe("the trail of a settled task", () => {
     await shown([{ at: "2026-08-07T09:00:00Z", by: "dev_a", chapter: "rewrote", body: "" }]);
 
     expect(screen.getByText("An entry is taken out")).toBeTruthy();
+  });
+});
+
+describe("a body read plainly", () => {
+  it.each([
+    [
+      "names an icon span by its icon",
+      'listo <span data-ico="rocket">:rocket:</span>',
+      "listo :rocket:",
+    ],
+    ["keeps a link's label and drops its address", "[label](https://x.example)", "label"],
+    ["keeps an autolink as its address", "<https://x>", "https://x"],
+    ["drops the tags around plain text", "<b>bold</b>", "bold"],
+    ["leaves a lone angle bracket alone", "a < b", "a < b"],
+    ["leaves an arrow alone", "x -> y", "x -> y"],
+    ["leaves an empty pair of brackets alone", "a<>b<i>c", "a<>bc"],
+  ])("%s", (_, body, plain) => {
+    expect(plainly(body)).toBe(plain);
+  });
+
+  it.each([
+    ["a tag split by another", "<scr<script>ipt>", "ipt>"],
+    ["a tag opened inside another", "<<script>script>", "script>"],
+    ["an empty pair around a tag", "<><a>x>", "<>x>"],
+  ])("never lets %s join into a whole tag again", (_, body, plain) => {
+    expect(plainly(body)).toBe(plain);
   });
 });
 
