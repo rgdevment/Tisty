@@ -1,0 +1,51 @@
+name: "✏️ Translation fix"
+description: "A text in Tisty reads wrong in your language"
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Spanish, whichever you prefer. If you can edit the text yourself,
+        [Translate Tisty](https://github.com/rgdevment/Tisty/blob/main/docs/help/Translate-Tisty.md)
+        ([en español](https://github.com/rgdevment/Tisty/blob/main/docs/help/Traducir-Tisty.md))
+        shows how to fix it and send it from the GitHub website without writing code. If you
+        would rather just point it out, this form is enough.
+  - type: dropdown
+    id: where
+    attributes:
+      label: "Where you saw it"
+      options:
+        - "Tasks, capture or priorities"
+        - "Documents, pages or the editor"
+        - "The settings"
+        - "The tray menu or a notice"
+        - "Somewhere else"
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: "Language"
+      placeholder: "Spanish (es)"
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: "What it says now"
+      description: "The text as it appears, or a screenshot."
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: "What it should say"
+      description: "And why, if it is not obvious: a mistake, an unnatural wording, something that does not fit."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Tisty version (optional)"
+      description: "Shown under **Settings → Help and about**."
+      placeholder: "1.55.0"

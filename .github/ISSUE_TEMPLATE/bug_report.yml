@@ -1,84 +1,116 @@
-name: "🐛 Something is wrong"
-description: Tisty did something it should not, or did not do what it should.
+name: "🐛 Bug report"
+description: "Something in Tisty does not work the way it should"
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time. English or Spanish, whichever you prefer.
+        Thanks for taking the time. English or Spanish, whichever you prefer. A report that can
+        be reproduced gets fixed first, so the steps below matter more than anything else here.
 
-        Tisty can write the report for you: **Settings → Maintenance → Report a problem → Prepare…**, then **Copy it**. It is one short text: the version, the system, how it syncs, counts, what went wrong grouped, and the last lines of the log that are not routine. The text of your tasks and documents, the names of your lists and tags, what assistants send and real paths are never in it. Read it before pasting it below.
-
-        A security problem goes to [a private advisory](https://github.com/rgdevment/Tisty/security/advisories/new), never here.
-  - type: textarea
-    id: what
-    attributes:
-      label: What happened
-      description: What you saw, and what you expected to see instead.
-      placeholder: I ticked a step and it came back unticked after the next sync.
-    validations:
-      required: true
-  - type: textarea
-    id: steps
-    attributes:
-      label: How to make it happen again
-      description: The fewest steps that bring it back. «It happened once» helps too.
-      placeholder: |
-        1. Open a task with steps
-        2. Tick the second one
-        3. Wait for the sync
-    validations:
-      required: true
+        Before you start: check that you are on the latest version (**Settings → Help and
+        about**), and search the [open issues](https://github.com/rgdevment/Tisty/issues) in case
+        it is already known. A security problem goes to a
+        [private advisory](https://github.com/rgdevment/Tisty/security/advisories/new),
+        never here.
   - type: input
-    id: worked
+    id: version
     attributes:
-      label: Last version where it worked (optional)
-      description: If it used to work, the last version that did it right points straight at the change that broke it; the report below already carries the version you have now.
-      placeholder: "1.50.0"
+      label: "Tisty version"
+      description: "Shown under **Settings → Help and about**."
+      placeholder: "1.55.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: "System"
+      options:
+        - "Windows 11"
+        - "Windows 10 (1809 or newer)"
+        - "macOS 15 Sequoia or newer"
+        - "macOS 13 Ventura (13.3 or newer) or macOS 14 Sonoma"
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: "Installed from"
+      options:
+        - "Microsoft Store"
+        - "winget"
+        - "Windows installer (.exe from GitHub Releases)"
+        - "Homebrew"
+        - "macOS disk image (.dmg from GitHub Releases)"
+        - "Built from source"
+    validations:
+      required: true
   - type: dropdown
     id: where
     attributes:
-      label: Where
+      label: "Where it happens"
       options:
-        - Tasks, capture or priorities
-        - Documents, pages or the editor
-        - Syncing or backups
-        - An agent through MCP
-        - Installing or updating
-        - Somewhere else
-    validations:
-      required: true
-  - type: dropdown
-    id: system
-    attributes:
-      label: System
-      options:
-        - Windows
-        - macOS
-        - Linux
+        - "Tasks, capture or priorities"
+        - "Documents, pages or the editor"
+        - "Syncing or backups"
+        - "An agent through MCP"
+        - "Installing, updating or starting with the system"
+        - "Somewhere else"
     validations:
       required: true
   - type: dropdown
     id: sync
     attributes:
-      label: How it syncs
+      label: "How it syncs"
       options:
-        - It does not sync
-        - A shared folder (Google Drive, OneDrive, iCloud, Dropbox, a NAS or a disk)
-        - Google Drive connected from Settings
-        - I do not know
+        - "It does not sync"
+        - "A shared folder (Google Drive, OneDrive, iCloud, Dropbox, a NAS or a disk)"
+        - "Google Drive connected from Settings"
+        - "OneDrive connected from Settings"
+        - "My own WebDAV server"
+        - "I do not know"
     validations:
       required: true
   - type: textarea
-    id: report
+    id: happened
     attributes:
-      label: Tisty's report
-      description: Settings → Maintenance → Report a problem → Prepare… → Copy it. Paste it whole: it starts with «Tisty report, format 1», fits here as it is, and is already free of your content.
+      label: "What happened, and what you expected instead"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce"
+      description: "The fewest steps that bring it back, naming the agent or the other computer if one was involved: many sync and MCP bugs belong to one pair of them. «It happened once» helps too."
+      placeholder: |
+        1. Open a task with steps
+        2. Tick the second one
+        3. Wait for the sync
+        4. It comes back unticked
+    validations:
+      required: true
+  - type: input
+    id: worked
+    attributes:
+      label: "Last version where it worked (optional)"
+      description: "If it used to work, the last version that did it right points straight at the change that broke it."
+      placeholder: "1.54.0"
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Diagnostic report (optional)"
+      description: |
+        In Tisty, **Settings → Health → Report a problem → Prepare…**, then **Copy it** and paste
+        it here. If you would rather attach it, **Save the report…** and drag the `.txt` into the
+        last box below. It is one plain-text block in English: the version, the system, how it
+        syncs by kind alone, your settings, counts, what went wrong lately grouped with a count,
+        and the last lines of the log that are not routine. The text of your tasks and documents,
+        the names of your lists and tags, what agents send and real paths are never in it: your
+        folder comes out as `~` and your account name as `<user>`. Read it before you post it.
+      placeholder: "Tisty report, format 1 …"
       render: text
-    validations:
-      required: true
   - type: textarea
-    id: more
+    id: extra
     attributes:
-      label: Anything else
-      description: A screenshot, a short video, or the Markdown that drew wrong. Leave out anything private.
+      label: "Screenshots or anything else (optional)"
+      description: "Drag images, a short video or the saved report here. Leave out anything private."
