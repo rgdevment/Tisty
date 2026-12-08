@@ -263,3 +263,59 @@ fn a_key_is_stable_and_sixteen_characters() {
     assert_ne!(key_of("x"), key_of("y"));
     assert_eq!(key_of("x").len(), KEY_CHARS);
 }
+
+const SETTINGS: &str = r#"{"hooks":{"PreToolUse":[{"matcher":"^(Bash|PowerShell)$","hooks":[{"type":"command","command":"bash ~/.claude/hooks/guard.sh","timeout":20}]}]}}"#;
+
+#[test]
+fn bringing_a_hook_makes_a_waiting_hook_for_this_computer_and_leaves_the_agent_file_alone() {
+    let mut room = crate::answers::agents_sync::tests::room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let home = canonical(&room.home).unwrap();
+    put(&home.join(".claude/hooks/guard.sh"), b"#!/bin/sh\nexit 0\n");
+    let settings = home.join(".claude/settings.json");
+    put(&settings, SETTINGS.as_bytes());
+    let place = place(&home);
+
+    let listed = found(&place, &hook_names(&room.session));
+    let one = listed.iter().find(|one| one.unfit.is_none()).unwrap();
+    assert_eq!(one.agents, vec!["claude-code".to_string()]);
+    let doc = brought(&mut room.session, &place, &one.key).unwrap();
+
+    let body = tisty_core::docs::read(&room.session.paths.docs(), &doc.id).unwrap();
+    let card = Card::of(&body).unwrap();
+    assert_eq!(card.kind, agents::Kind::Hook);
+    assert_eq!(card.name, "guard.sh");
+    assert_eq!(card.computer.as_ref(), Some(&room.session.config.device_id));
+    let trigger = card.trigger.unwrap();
+    assert_eq!(
+        (trigger.event, trigger.tools, trigger.timeout),
+        (Event::BeforeTool, Tools::Shell, 20)
+    );
+    assert_eq!(trigger.agents, vec!["claude-code".to_string()]);
+    assert!(body.contains("exit 0"));
+
+    let machine = crate::answers::agents_sync::here();
+    let ledger = agents::Ledger::open(room.session.paths.data(), &machine);
+    assert_eq!(ledger.hooks().count(), 0, "brought, never registered");
+    assert_eq!(std::fs::read_to_string(&settings).unwrap(), SETTINGS);
+
+    let again = found(&place, &hook_names(&room.session));
+    assert_eq!(again[0].unfit, Some("nameTaken"));
+    assert!(brought(&mut room.session, &place, &again[0].key).is_err());
+}
+
+#[test]
+fn a_script_that_reads_like_a_credential_is_listed_but_never_brought() {
+    let mut room = crate::answers::agents_sync::tests::room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let home = canonical(&room.home).unwrap();
+    put(
+        &home.join(".claude/hooks/guard.sh"),
+        b"-----BEGIN RSA PRIVATE KEY-----\nMIIB\n-----END RSA PRIVATE KEY-----\n",
+    );
+    put(&home.join(".claude/settings.json"), SETTINGS.as_bytes());
+    let place = place(&home);
+    let listed = found(&place, &hook_names(&room.session));
+    assert_eq!(listed[0].unfit, Some("secret"));
+    assert!(brought(&mut room.session, &place, &listed[0].key).is_err());
+}
