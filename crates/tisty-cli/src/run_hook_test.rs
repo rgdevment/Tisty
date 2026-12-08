@@ -184,6 +184,7 @@ fn a_continuation_that_passes_clears_the_hand_back_so_the_next_block_hands_back_
     let said = |code| turn_ended(Client::ClaudeCode, &paths, &heard, "g.sh", &ran(code));
     assert!(said(2).is_some());
     assert_eq!(said(0), None);
+    let_go(paths.cache(), &heard, "g.sh");
     assert!(said(2).is_some());
     assert_eq!(said(2), None);
     assert!(said(2).is_some());
@@ -193,11 +194,11 @@ fn a_continuation_that_passes_clears_the_hand_back_so_the_next_block_hands_back_
 fn a_pass_clears_nothing_when_the_agent_sends_the_flag_or_no_session() {
     let (_tmp, paths) = at_cache();
     let flagged = Heard::read(br#"{"session_id":"s1","stop_hook_active":false}"#);
-    assert!(handed_marker(&paths, &flagged, "g.sh").is_none());
+    assert!(handed_marker(paths.cache(), &flagged, "g.sh").is_none());
     let bare = Heard::read(b"{}");
-    assert!(handed_marker(&paths, &bare, "g.sh").is_none());
+    assert!(handed_marker(paths.cache(), &bare, "g.sh").is_none());
     let plain = Heard::read(br#"{"session_id":"s1"}"#);
-    assert!(handed_marker(&paths, &plain, "g.sh").is_some());
+    assert!(handed_marker(paths.cache(), &plain, "g.sh").is_some());
     assert_eq!(
         turn_ended(Client::ClaudeCode, &paths, &flagged, "g.sh", &ran(0)),
         None
@@ -230,4 +231,39 @@ fn copilot_speaks_for_a_hook_registered_only_in_an_extra_home() {
         Some(Client::Copilot)
     );
     assert_eq!(speaker("copilot", &heard, &yes(&["codex@work"])), None);
+}
+
+fn ran_with(code: Option<i32>) -> hook_run::Ran {
+    hook_run::Ran {
+        code,
+        said: String::new(),
+        timed_out: false,
+        took: Duration::ZERO,
+    }
+}
+
+#[test]
+fn right_after_birth_the_script_gets_its_full_time() {
+    assert_eq!(budget(Instant::now(), 5), Duration::from_secs(5));
+    assert_eq!(budget(Instant::now(), 30), Duration::from_secs(30));
+}
+
+#[test]
+fn a_call_born_long_ago_gets_what_is_left_and_then_nothing() {
+    let born = Instant::now() - Duration::from_secs(5);
+    let left = budget(born, 5);
+    assert!(left <= Duration::from_millis(200), "{left:?}");
+    assert!(left > Duration::from_millis(50), "{left:?}");
+    let older = Instant::now() - Duration::from_secs(6);
+    assert_eq!(budget(older, 5), Duration::ZERO);
+    let gone = Instant::now() - Duration::from_secs(60);
+    assert_eq!(budget(gone, 5), Duration::ZERO);
+}
+
+#[test]
+fn only_exit_zero_and_two_are_answers() {
+    assert!(answered_as_written(&ran_with(Some(0))));
+    assert!(answered_as_written(&ran_with(Some(2))));
+    assert!(!answered_as_written(&ran_with(Some(1))));
+    assert!(!answered_as_written(&ran_with(None)));
 }

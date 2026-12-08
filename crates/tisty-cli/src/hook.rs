@@ -1,6 +1,6 @@
 mod asking;
-mod call;
-mod command;
+pub(crate) mod call;
+pub(crate) mod command;
 mod left;
 pub(crate) mod marks;
 mod outside;

@@ -10,7 +10,6 @@ use super::places::Place;
 use super::user_hook_table::{events, placed};
 use super::{Stuck, json, running};
 
-const SLACK_SECONDS: u64 = 2;
 const ANYTHING: &str = "*";
 pub(super) const ANY_HOOK: &str = "run-hook --name";
 const NAMED_ROOT: &str = "tisty-";
@@ -174,7 +173,7 @@ fn entry(kind: Kind, place: &Place, hook: &Hook, matcher: Option<&str>) -> Value
         args.extend(["--wsl", id]);
     }
     let before = hook.event == Event::BeforeTool;
-    let seconds = u64::from(hook.timeout) + SLACK_SECONDS;
+    let seconds = u64::from(hook.timeout) + tisty_core::agents::hook_run::SLACK.as_secs();
     let named = format!("tisty-{}", hook.name);
     let mut run = kind.run_with(
         place,
