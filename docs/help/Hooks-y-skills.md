@@ -329,7 +329,8 @@ Si otra mano deja una línea `hook-` que falta, se repite o no se entiende, el h
 - **Se puede traer** cuando su comando es un archivo de script (`.ps1`, `.sh`, `.py` o `.js`), solo o tras su programa, dentro de tu carpeta personal, con un momento y unas herramientas que Tisty escribe. Una línea de shell, una variable en su ruta o argumentos se muestran con su motivo y quedan donde están.
 - **Un script que parece tener una credencial no se copia**, igual que con las reglas.
 - **Te avisa** cuando el script vive en un plugin, una extensión o un repositorio clonado; cuando parece responderle al agente con lo que imprime, para decidir o darle contexto, porque Tisty solo lee su código de salida; y cuando busca archivos junto a él, porque Tisty corre una copia guardada en otra carpeta.
-- **La entrada propia del agente queda.** Cuando registres el hook, quita tú esa entrada del archivo del agente, o correrá dos veces.
+- **La entrada propia del agente queda** hasta que decidas otra cosa. Cuando el hook está registrado aquí y **Verificar** lo ve, su página ofrece **Quitar su entrada**: muestra exactamente lo que sale del archivo del agente, y el resto del archivo queda igual. Tisty no lo ofrece cuando el script le responde al agente con lo que imprime o busca archivos junto a él, cuando la entrada cambió, se repite o corre en otro momento, o cuando el archivo es un enlace; la página dice por qué, y la quitas tú.
+- **Tisty guarda la entrada que quitó** en este equipo. Cuando sacas el hook de los agentes, Tisty pregunta primero si la vuelve a poner tal como estaba, así el script nunca queda sin que nada lo corra. Si el hook deja de llegar a ese agente, o lo eliminas, Tisty la vuelve a poner solo antes de que salga su propia copia.
 
 ### Registrar
 

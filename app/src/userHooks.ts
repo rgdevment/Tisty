@@ -223,11 +223,49 @@ export const hooksFound = (): Promise<FoundHook[]> => invoke("agent_hooks_found"
 export const hookBring = (key: string): Promise<{ id: string; title: string }> =>
   invoke("agent_hook_bring", { key });
 
+export type OriginalState =
+  | "offer"
+  | "waiting"
+  | "changed"
+  | "twice"
+  | "otherMoment"
+  | "scriptChanged"
+  | "speaks"
+  | "beside"
+  | "link"
+  | "taken"
+  | "putBack";
+
+/** An agent's own entry for a hook brought from it, and whether Tisty may take it out here. */
+export interface Original {
+  readonly agent: string;
+  readonly at: string;
+  readonly raw: string;
+  readonly print: string;
+  readonly script: string;
+  readonly state: OriginalState;
+  readonly codex: boolean;
+}
+
+export const hookOriginals = (file: string): Promise<Original[]> =>
+  invoke("agent_hook_originals", { file });
+
+export const hookTakeOriginal = (file: string, agent: string, print: string): Promise<Original[]> =>
+  invoke("agent_hook_take_original", { file, agent, print });
+
+export const hookPutBack = (
+  file: string,
+  agent: string,
+  at: string,
+  again: boolean,
+): Promise<Original[]> => invoke("agent_hook_put_back", { file, agent, at, again });
+
 export const hookRegister = (file: string, print: string, distro?: string): Promise<HookLook> =>
   invoke("agent_hook_register", { file, print, distro: distro ?? null });
 
-export const hookUnregister = (file: string, distro?: string): Promise<HookLook> =>
-  invoke("agent_hook_unregister", { file, distro: distro ?? null });
+/** `back` is the person's answer about the entries Tisty took out of the agents for this hook: they go back first. */
+export const hookUnregister = (file: string, distro?: string, back = true): Promise<HookLook> =>
+  invoke("agent_hook_unregister", { file, distro: distro ?? null, back });
 
 export const hookTry = (file: string, print: string, distro?: string): Promise<Tried> =>
   invoke("agent_hook_try", { file, print, distro: distro ?? null });

@@ -54,6 +54,7 @@ const KNOWN = [
   "agentHookFoundSecret",
   "agentHookFoundNameBad",
   "agentHookFoundNameTaken",
+  "agentHookOriginalChanged",
   "agentNoConsent",
   "agentOff",
   "agentHeld",

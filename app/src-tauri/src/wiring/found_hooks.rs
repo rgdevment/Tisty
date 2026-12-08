@@ -3,6 +3,8 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 use tisty_core::agents::{EXTENSIONS, Event, TIMEOUT_AT_MOST, Tools};
 
+use super::Stuck;
+use super::files;
 use super::hook_clients::Wired;
 use super::hooks::Kind;
 use super::json;
@@ -349,6 +351,204 @@ fn expanded(path: &str, place: &Place) -> Result<PathBuf, Unfit> {
         true => Ok(at),
         false => Err(Unfit::Variable),
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Located {
+    list: usize,
+    span: (usize, usize),
+    pub raw: String,
+}
+
+pub fn located(kind: Kind, text: &str, wanted: &Entry) -> Vec<Located> {
+    let raw = text.as_bytes();
+    let mut all = Vec::new();
+    for holder in span_holders(kind, text) {
+        let Some(list) = json::member(raw, holder, &wanted.event).map(|it| it.value.0) else {
+            continue;
+        };
+        for group in json::elements(raw, list).unwrap_or_default() {
+            let piece = &text[group.0..group.1];
+            let matcher = json::value(piece).and_then(|one| {
+                one.get("matcher")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            });
+            let inner = json::member(raw, group.0, "hooks")
+                .map(|it| it.value.0)
+                .filter(|at| raw.get(*at) == Some(&b'['));
+            let (within, runs) = match inner {
+                Some(inner) => (inner, json::elements(raw, inner).unwrap_or_default()),
+                None => (list, vec![group]),
+            };
+            // The only run of a group goes with its group, so no empty group is left behind.
+            let alone = inner.is_some() && runs.len() == 1;
+            all.extend(
+                runs.into_iter()
+                    .filter(|one| fits(kind, wanted, matcher.clone(), &text[one.0..one.1]))
+                    .map(|span| match alone {
+                        true => (list, group),
+                        false => (within, span),
+                    })
+                    .map(|(list, span)| Located {
+                        list,
+                        span,
+                        raw: text[span.0..span.1].to_string(),
+                    }),
+            );
+        }
+    }
+    all
+}
+
+fn span_holders(kind: Kind, text: &str) -> Vec<usize> {
+    let raw = text.as_bytes();
+    let Some(root) = json::opens(raw) else {
+        return Vec::new();
+    };
+    let named = |key: &str| json::member(raw, root, key).map(|it| it.value.0);
+    let all: Vec<usize> = match kind {
+        Kind::Antigravity => json::value(text)
+            .and_then(|doc| doc.as_object().cloned())
+            .map(|top| {
+                top.keys()
+                    .filter(|key| !key.starts_with(OWN_ROOT))
+                    .filter_map(|key| named(key))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        _ => match kind.root() {
+            Some(key) => named(key).into_iter().collect(),
+            None => vec![root],
+        },
+    };
+    all.into_iter()
+        .filter(|at| raw.get(*at) == Some(&b'{'))
+        .collect()
+}
+
+fn fits(kind: Kind, wanted: &Entry, matcher: Option<String>, piece: &str) -> bool {
+    json::value(piece)
+        .and_then(|run| entry(kind, &wanted.event, matcher, &run))
+        .as_ref()
+        == Some(wanted)
+}
+
+/// The text without that one entry, and only when nothing but it, its comma and its blanks went.
+pub fn without(text: &str, one: &Located) -> Option<String> {
+    let now = json::cut(text, one.list, one.span)?;
+    (json::valid(&now) && only_cut(text, &now, &one.raw)).then_some(now)
+}
+
+fn only_cut(was: &str, now: &str, raw: &str) -> bool {
+    let (was_b, now_b) = (was.as_bytes(), now.as_bytes());
+    if now_b.len() >= was_b.len() {
+        return false;
+    }
+    let gone_len = was_b.len() - now_b.len();
+    let head = was_b.iter().zip(now_b).take_while(|(a, b)| a == b).count();
+    let tail = was_b
+        .iter()
+        .rev()
+        .zip(now_b.iter().rev())
+        .take_while(|(a, b)| a == b)
+        .count();
+    // Neighbours that read alike let the cut sit anywhere from `now.len() - tail` to `head`.
+    (now_b.len().saturating_sub(tail)..=head.min(now_b.len())).any(|at| {
+        let Some(gone) = was.get(at..at + gone_len) else {
+            return false;
+        };
+        gone.matches(raw).count() == 1
+            && gone
+                .replacen(raw, "", 1)
+                .chars()
+                .all(|c| c.is_whitespace() || c == ',')
+    })
+}
+
+/// The entry put back where its moment lists them, as it was; nothing when it is already there.
+pub fn with_back(kind: Kind, text: &str, wanted: &Entry, raw: &str) -> Option<String> {
+    if !located(kind, text, wanted).is_empty() {
+        return Some(text.to_string());
+    }
+    let bytes = text.as_bytes();
+    let holder = span_holders(kind, text).first().copied();
+    let grouped = json::value(raw).is_some_and(|one| one.get("hooks").is_some());
+    let piece = match (kind, &wanted.matcher) {
+        _ if grouped => raw.to_string(),
+        (Kind::Cursor | Kind::Copilot, _) => raw.to_string(),
+        (_, Some(matcher)) => format!(
+            "{{ \"matcher\": {}, \"hooks\": [{raw}] }}",
+            serde_json::to_string(matcher).ok()?
+        ),
+        (_, None) => format!("{{ \"hooks\": [{raw}] }}"),
+    };
+    // Taking Tisty's own entry out may have dropped the moment's list, or its root, since.
+    let list = format!("[\n{piece}\n]");
+    let now = match holder.and_then(|at| json::member(bytes, at, &wanted.event)) {
+        Some(it) if bytes.get(it.value.0) == Some(&b'[') => json::push(text, it.value.0, &piece)?,
+        Some(_) => return None,
+        None if matches!(kind, Kind::Antigravity) => return None,
+        None => match kind.root() {
+            Some(root) => json::set(text, root, &wanted.event, &list)?,
+            None => json::set_top(text, &wanted.event, &list)?,
+        },
+    };
+    let back = json::valid(&now) && located(kind, &now, wanted).len() == 1;
+    back.then_some(now)
+}
+
+fn linked(at: &Path) -> bool {
+    std::fs::symlink_metadata(at).is_ok_and(|meta| meta.file_type().is_symlink())
+}
+
+pub fn take_out(
+    kind: Kind,
+    place: &Place,
+    at: &Path,
+    wanted: &Entry,
+    print: &str,
+) -> Result<String, Stuck> {
+    let puzzling = || Stuck::HooksPuzzling(at.display().to_string());
+    if linked(at) {
+        return Err(Stuck::Linked(at.display().to_string()));
+    }
+    let was = files::text(at)?;
+    let [one] = located(kind, &was, wanted)
+        .try_into()
+        .map_err(|_| puzzling())?;
+    if tisty_core::attach::printed(one.raw.as_bytes()) != print {
+        return Err(puzzling());
+    }
+    let now = without(&was, &one).ok_or_else(puzzling)?;
+    files::Writes::default().change(at, &was, &now, place.moved_aside(at))?;
+    Ok(one.raw)
+}
+
+pub fn put_back(
+    kind: Kind,
+    place: &Place,
+    at: &Path,
+    wanted: &Entry,
+    raw: &str,
+) -> Result<(), Stuck> {
+    if linked(at) {
+        return Err(Stuck::Linked(at.display().to_string()));
+    }
+    let was = files::text(at)?;
+    let now = with_back(kind, &was, wanted, raw)
+        .ok_or_else(|| Stuck::HooksPuzzling(at.display().to_string()))?;
+    files::Writes::default().change(at, &was, &now, place.moved_aside(at))
+}
+
+/// What an entry says, whatever its indent: Tisty's own writes around it may lay the same entry out anew.
+pub fn print_said(raw: &str) -> String {
+    let said = json::value(raw).map(|one| one.to_string());
+    tisty_core::attach::printed(said.as_deref().unwrap_or(raw).as_bytes())
+}
+
+pub fn is_linked(at: &Path) -> bool {
+    linked(at)
 }
 
 #[cfg(test)]

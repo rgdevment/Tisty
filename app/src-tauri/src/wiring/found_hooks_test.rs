@@ -392,3 +392,337 @@ fn a_git_bash_drive_path_reads_as_its_windows_path_on_windows() {
         Ok(PathBuf::from(r"C:\Users\me\guard.sh"))
     );
 }
+
+fn wanted(event: &str, matcher: Option<&str>, command: &str) -> Entry {
+    Entry {
+        command: command.to_string(),
+        ..entry(event, matcher)
+    }
+}
+
+const CLAUDE: &str = r#"{
+  // mine
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          { "type": "command", "command": "bash ~/a.sh", "timeout": 30 },
+          { "type": "command", "command": "~/b.sh" } // keep this
+        ]
+      }
+    ],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "~/c.sh" }] }]
+  },
+  "other": true
+}
+"#;
+
+#[test]
+fn an_entry_is_found_by_its_exact_pieces_inside_its_group() {
+    let mut want = wanted("PreToolUse", Some("^Bash$"), "bash ~/a.sh");
+    want.timeout = Some(30);
+    let got = located(Kind::Claude, CLAUDE, &want);
+    assert_eq!(got.len(), 1);
+    assert_eq!(
+        got[0].raw,
+        r#"{ "type": "command", "command": "bash ~/a.sh", "timeout": 30 }"#
+    );
+    // Another command, matcher, event or wait is not it.
+    for other in [
+        wanted("PreToolUse", Some("^Bash$"), "bash ~/zz.sh"),
+        wanted("PreToolUse", None, "~/b.sh"),
+        wanted("Stop", Some("^Bash$"), "~/b.sh"),
+        wanted("PreToolUse", Some("^Bash$"), "bash ~/a.sh"),
+    ] {
+        assert!(
+            located(Kind::Claude, CLAUDE, &other).is_empty(),
+            "{other:?}"
+        );
+    }
+    let stop = located(Kind::Claude, CLAUDE, &wanted("Stop", None, "~/c.sh"));
+    assert_eq!(stop.len(), 1);
+}
+
+#[test]
+fn flat_entries_of_cursor_and_copilot_are_found_without_a_group() {
+    let cursor = r#"{"version":1,"hooks":{"beforeShellExecution":[{"command":"./x.sh","timeout":7},{"command":"~/y.sh"}]}}"#;
+    let mut want = wanted("beforeShellExecution", None, "~/y.sh");
+    let got = located(Kind::Cursor, cursor, &want);
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].raw, r#"{"command":"~/y.sh"}"#);
+    want.command = "./x.sh".into();
+    want.timeout = Some(7);
+    assert_eq!(located(Kind::Cursor, cursor, &want).len(), 1);
+
+    let copilot = r#"{"version":1,"hooks":{"preToolUse":[{"type":"command","bash":"~/a.sh","timeoutSec":12}]}}"#;
+    let mut want = wanted("preToolUse", None, "~/a.sh");
+    want.timeout = Some(12);
+    assert_eq!(located(Kind::Copilot, copilot, &want).len(), 1);
+}
+
+#[test]
+fn antigravity_entries_are_found_under_their_own_key_and_never_tistys() {
+    let text = r#"{
+  "mine": { "pre_run_command": [{ "command": "~/a.sh" }] },
+  "tisty": { "pre_run_command": [{ "command": "~/a.sh" }] }
+}"#;
+    let got = located(
+        Kind::Antigravity,
+        text,
+        &wanted("pre_run_command", None, "~/a.sh"),
+    );
+    assert_eq!(got.len(), 1);
+    assert!(text.find(&got[0].raw).unwrap() < text.find("\"tisty\"").unwrap());
+}
+
+#[test]
+fn two_equal_entries_are_found_twice() {
+    let text =
+        r#"{"hooks":{"Stop":[{"hooks":[{"command":"~/c.sh"}]},{"hooks":[{"command":"~/c.sh"}]}]}}"#;
+    assert_eq!(
+        located(Kind::Claude, text, &wanted("Stop", None, "~/c.sh")).len(),
+        2
+    );
+}
+
+#[test]
+fn taking_an_entry_out_leaves_everything_else_byte_for_byte() {
+    let want = wanted("PreToolUse", Some("^Bash$"), "~/b.sh");
+    let one = located(Kind::Claude, CLAUDE, &want).remove(0);
+    let now = without(CLAUDE, &one).unwrap();
+    let cut = CLAUDE.replace(
+        ",\n          { \"type\": \"command\", \"command\": \"~/b.sh\" } // keep this",
+        "",
+    );
+    assert!(now.contains("// mine") && now.contains("\"other\": true"));
+    assert!(!now.contains("~/b.sh"));
+    assert!(now.contains("bash ~/a.sh") && now.contains("~/c.sh"));
+    assert!(now.len() < CLAUDE.len());
+    assert!(json::valid(&now));
+    // What is left is the old text with that tramo, its comma and blanks gone.
+    assert!(cut.len() <= now.len() + 40);
+    assert!(located(Kind::Claude, &now, &want).is_empty());
+}
+
+#[test]
+fn the_last_of_a_list_goes_with_the_comma_before_it_and_a_lone_one_leaves_an_empty_list() {
+    let text = r#"{"hooks":{"Stop":[{"command":"~/a.sh"},{"command":"~/b.sh"}]}}"#;
+    let one = located(Kind::Cursor, text, &wanted("Stop", None, "~/b.sh")).remove(0);
+    assert_eq!(
+        without(text, &one).unwrap(),
+        r#"{"hooks":{"Stop":[{"command":"~/a.sh"}]}}"#
+    );
+    let first = located(Kind::Cursor, text, &wanted("Stop", None, "~/a.sh")).remove(0);
+    assert_eq!(
+        without(text, &first).unwrap(),
+        r#"{"hooks":{"Stop":[{"command":"~/b.sh"}]}}"#
+    );
+    let lone = r#"{"hooks":{"Stop":[{"command":"~/a.sh"}]}}"#;
+    let one = located(Kind::Cursor, lone, &wanted("Stop", None, "~/a.sh")).remove(0);
+    assert_eq!(without(lone, &one).unwrap(), r#"{"hooks":{"Stop":[]}}"#);
+}
+
+#[test]
+fn a_cut_that_would_touch_anything_more_is_refused() {
+    let text = r#"{"hooks":{"Stop":[{"command":"~/a.sh"},{"command":"~/b.sh"}]}}"#;
+    let mut one = located(Kind::Cursor, text, &wanted("Stop", None, "~/b.sh")).remove(0);
+    // A tramo that is not the one in the text: what goes is more than it says.
+    one.raw = r#"{"command":"~/other.sh"}"#.to_string();
+    assert!(without(text, &one).is_none());
+    // A span pointing at a different element than the raw it claims.
+    let mut other = located(Kind::Cursor, text, &wanted("Stop", None, "~/a.sh")).remove(0);
+    other.raw = r#"{"command":"~/b.sh"}"#.to_string();
+    assert!(without(text, &other).is_none());
+}
+
+#[test]
+fn an_entry_goes_back_where_its_moment_lists_them_and_is_found_once() {
+    let want = wanted("PreToolUse", Some("^Bash$"), "~/b.sh");
+    let one = located(Kind::Claude, CLAUDE, &want).remove(0);
+    let now = without(CLAUDE, &one).unwrap();
+    let back = with_back(Kind::Claude, &now, &want, &one.raw).unwrap();
+    assert_eq!(located(Kind::Claude, &back, &want).len(), 1);
+    assert!(json::valid(&back));
+    // Already there: nothing is added again.
+    assert_eq!(
+        with_back(Kind::Claude, &back, &want, &one.raw).unwrap(),
+        back
+    );
+    assert_eq!(
+        with_back(Kind::Claude, CLAUDE, &want, &one.raw).unwrap(),
+        CLAUDE
+    );
+}
+
+#[test]
+fn a_claude_entry_returns_inside_a_group_with_its_matcher_and_a_flat_one_stays_flat() {
+    let text = r#"{"hooks":{"PreToolUse":[]}}"#;
+    let want = wanted("PreToolUse", Some("^Bash$"), "~/b.sh");
+    let raw = r#"{"type":"command","command":"~/b.sh"}"#;
+    let back = with_back(Kind::Claude, text, &want, raw).unwrap();
+    let doc = json::value(&back).unwrap();
+    let group = &doc["hooks"]["PreToolUse"][0];
+    assert_eq!(group["matcher"], "^Bash$");
+    assert_eq!(group["hooks"][0]["command"], "~/b.sh");
+    assert_eq!(located(Kind::Claude, &back, &want).len(), 1);
+
+    let bare = wanted("PreToolUse", None, "~/b.sh");
+    let back = with_back(Kind::Claude, text, &bare, raw).unwrap();
+    assert!(json::value(&back).unwrap()["hooks"]["PreToolUse"][0]["matcher"].is_null());
+
+    let flat = r#"{"version":1,"hooks":{"stop":[{"command":"~/a.sh"}]}}"#;
+    let want = wanted("stop", None, "~/b.sh");
+    let back = with_back(Kind::Cursor, flat, &want, r#"{"command":"~/b.sh"}"#).unwrap();
+    let doc = json::value(&back).unwrap();
+    assert_eq!(doc["hooks"]["stop"][1]["command"], "~/b.sh");
+    assert!(doc["hooks"]["stop"][1]["hooks"].is_null());
+    assert_eq!(located(Kind::Cursor, &back, &want).len(), 1);
+}
+
+const SETTINGS: &str = "{\n  \"hooks\": {\n    \"Stop\": [\n      { \"command\": \"~/a.sh\" },\n      { \"command\": \"~/b.sh\" }\n    ]\n  }\n}\n";
+
+fn cursor_file() -> (tempfile::TempDir, Place, PathBuf) {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path());
+    let at = tmp.path().join("hooks.json");
+    std::fs::write(&at, SETTINGS).unwrap();
+    (tmp, here, at)
+}
+
+fn print_of(raw: &str) -> String {
+    tisty_core::attach::printed(raw.as_bytes())
+}
+
+#[test]
+fn taking_out_and_putting_back_a_file_keeps_a_copy_and_returns_the_text() {
+    let (_tmp, here, at) = cursor_file();
+    let want = wanted("Stop", None, "~/b.sh");
+    let raw = located(Kind::Cursor, SETTINGS, &want).remove(0).raw;
+    let gone = take_out(Kind::Cursor, &here, &at, &want, &print_of(&raw)).unwrap();
+    assert_eq!(gone, raw);
+    let now = std::fs::read_to_string(&at).unwrap();
+    assert!(!now.contains("~/b.sh") && now.contains("~/a.sh"));
+    let copy = at.with_file_name("hooks.json.before-tisty");
+    assert_eq!(std::fs::read_to_string(&copy).unwrap(), SETTINGS);
+
+    put_back(Kind::Cursor, &here, &at, &want, &raw).unwrap();
+    let back = std::fs::read_to_string(&at).unwrap();
+    assert_eq!(located(Kind::Cursor, &back, &want).len(), 1);
+    // Putting it back twice changes nothing.
+    put_back(Kind::Cursor, &here, &at, &want, &raw).unwrap();
+    assert_eq!(std::fs::read_to_string(&at).unwrap(), back);
+}
+
+#[test]
+fn an_entry_with_another_print_or_twice_in_the_file_is_not_taken_out() {
+    let (_tmp, here, at) = cursor_file();
+    let want = wanted("Stop", None, "~/b.sh");
+    let raw = located(Kind::Cursor, SETTINGS, &want).remove(0).raw;
+    let wrong = take_out(Kind::Cursor, &here, &at, &want, &print_of("{}"));
+    assert!(matches!(wrong, Err(Stuck::HooksPuzzling(_))));
+    let none = take_out(
+        Kind::Cursor,
+        &here,
+        &at,
+        &wanted("Stop", None, "~/zz.sh"),
+        &print_of(&raw),
+    );
+    assert!(matches!(none, Err(Stuck::HooksPuzzling(_))));
+    let twice = SETTINGS.replace("~/a.sh", "~/b.sh");
+    std::fs::write(&at, &twice).unwrap();
+    let both = take_out(Kind::Cursor, &here, &at, &want, &print_of(&raw));
+    assert!(matches!(both, Err(Stuck::HooksPuzzling(_))));
+    assert_eq!(std::fs::read_to_string(&at).unwrap(), twice);
+}
+
+#[test]
+fn a_linked_file_is_neither_taken_from_nor_put_back_into() {
+    let (tmp, here, real) = cursor_file();
+    let link = tmp.path().join("link.json");
+    #[cfg(unix)]
+    let made = std::os::unix::fs::symlink(&real, &link);
+    #[cfg(windows)]
+    let made = std::os::windows::fs::symlink_file(&real, &link);
+    if made.is_err() {
+        eprintln!("symbolic links are not allowed here; skipped");
+        return;
+    }
+    let want = wanted("Stop", None, "~/b.sh");
+    let raw = located(Kind::Cursor, SETTINGS, &want).remove(0).raw;
+    assert!(is_linked(&link));
+    let out = take_out(Kind::Cursor, &here, &link, &want, &print_of(&raw));
+    assert!(matches!(out, Err(Stuck::Linked(_))));
+    let back = put_back(Kind::Cursor, &here, &link, &want, &raw);
+    assert!(matches!(back, Err(Stuck::Linked(_))));
+    assert_eq!(std::fs::read_to_string(&real).unwrap(), SETTINGS);
+}
+
+#[test]
+fn the_first_of_two_entries_that_read_alike_can_be_taken_out_too() {
+    let text = "{\n  \"hooks\": {\n    \"Stop\": [\n      { \"type\": \"command\", \"command\": \"~/hooks/a.sh\" },\n      { \"type\": \"command\", \"command\": \"~/hooks/b.sh\" }\n    ]\n  }\n}\n";
+    let one = located(Kind::Claude, text, &wanted("Stop", None, "~/hooks/a.sh")).remove(0);
+    let now = without(text, &one).unwrap();
+    assert!(!now.contains("a.sh") && now.contains("b.sh") && json::valid(&now));
+    let two = located(Kind::Claude, text, &wanted("Stop", None, "~/hooks/b.sh")).remove(0);
+    assert!(without(text, &two).is_some());
+}
+
+#[test]
+fn the_only_run_of_a_group_leaves_with_its_group_and_comes_back_once_per_cycle() {
+    let text = "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      { \"matcher\": \"^Bash$\", \"hooks\": [{ \"type\": \"command\", \"command\": \"~/hooks/a.sh\" }] },\n      { \"hooks\": [{ \"type\": \"command\", \"command\": \"~/hooks/b.sh\" }] }\n    ]\n  }\n}\n";
+    let want = wanted("PreToolUse", Some("^Bash$"), "~/hooks/a.sh");
+    let mut now = text.to_string();
+    for _ in 0..3 {
+        let one = located(Kind::Claude, &now, &want).remove(0);
+        assert!(one.raw.contains("\"matcher\""), "{}", one.raw);
+        let gone = without(&now, &one).unwrap();
+        assert!(!gone.contains("^Bash$"), "{gone}");
+        assert!(gone.contains("~/hooks/b.sh"));
+        now = with_back(Kind::Claude, &gone, &want, &one.raw).unwrap();
+        assert_eq!(located(Kind::Claude, &now, &want).len(), 1);
+        assert_eq!(now.matches("\"hooks\": [").count(), 2, "{now}");
+    }
+}
+
+const GROUPED: &str = r#"{"matcher":"^Bash$","hooks":[{"type":"command","command":"~/b.sh"}]}"#;
+
+#[test]
+fn an_entry_goes_back_even_when_its_moment_or_its_root_was_dropped() {
+    let want = wanted("PreToolUse", Some("^Bash$"), "~/b.sh");
+    let others = r#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"~/a.sh"}]}]}}"#;
+    for text in [r#"{"hooks":{}}"#, "{}", others] {
+        let back = with_back(Kind::Claude, text, &want, GROUPED).unwrap();
+        assert!(json::valid(&back), "{back}");
+        assert_eq!(located(Kind::Claude, &back, &want).len(), 1, "{back}");
+    }
+    let back = with_back(Kind::Claude, others, &want, GROUPED).unwrap();
+    assert_eq!(
+        located(Kind::Claude, &back, &wanted("Stop", None, "~/a.sh")).len(),
+        1
+    );
+}
+
+#[test]
+fn an_antigravity_entry_without_a_holder_is_not_put_back() {
+    let want = wanted("PreToolUse", None, "~/b.sh");
+    assert!(with_back(Kind::Antigravity, "{}", &want, r#"{"command":"~/b.sh"}"#).is_none());
+}
+
+#[test]
+fn an_entry_prints_alike_at_any_indent_and_apart_once_it_says_something_else() {
+    let spread = "{
+  \"matcher\": \"^Bash$\",
+  \"hooks\": [
+    { \"type\": \"command\", \"command\": \"~/b.sh\" }
+  ]
+}";
+    assert_eq!(print_said(spread), print_said(GROUPED));
+    assert_ne!(print_said(spread), print_of(spread));
+    let other = GROUPED.replace("~/b.sh", "~/c.sh");
+    assert_ne!(print_said(&other), print_said(GROUPED));
+    let matched = GROUPED.replace("^Bash$", "^Write$");
+    assert_ne!(print_said(&matched), print_said(GROUPED));
+    // What is not JSON still prints as what it is.
+    assert_ne!(print_said("{ broken"), print_said("{  broken"));
+}

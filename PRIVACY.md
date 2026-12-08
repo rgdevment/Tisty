@@ -924,7 +924,10 @@ this computer and sending nothing:
   computer, holding its script (one that reads like a credential is not
   copied): like any Agents document it syncs to your other computers, keeps
   its versions and can be read by an agent you connected, though it runs only
-  where you register it. The agent's file is left as it was.
+  where you register it. The agent's file is left as it was, unless, once the
+  hook is registered, you say yes to taking that agent's own entry out: Tisty
+  then removes only that entry and keeps its text in `agents/ledger.json` on
+  this computer, to put it back if you take the hook out.
 - **What stays.** Beside each file it changes, two copies: the one from before
   its first write, ending in `.before-tisty`, and the one from just before,
   ending in `.before-tisty-last`, both deleted once nothing of Tisty is left in

@@ -382,8 +382,91 @@ describe("a hook's rows on its card", () => {
     await screen.findByRole("dialog");
     fireEvent.click(inDialog().getByRole("button", { name: "Yes, take it out" }));
     await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
-    expect(sent("agent_hook_unregister")[0].args).toEqual({ file: "guard", distro: null });
+    expect(sent("agent_hook_unregister")[0].args).toEqual({
+      file: "guard",
+      distro: null,
+      back: true,
+    });
     await waitFor(() => expect(screen.getByText("Not registered here")).toBeTruthy());
+  });
+
+  const OUT = {
+    agent: "claude-code",
+    at: "/home/me/.claude/settings.json",
+    raw: '{ "type": "command", "command": "bash ~/guard.sh" }',
+    print: "p",
+    script: "/home/me/guard.sh",
+    state: "taken",
+    codex: false,
+  };
+
+  const takingOut = async (originals: unknown) => {
+    ipc.answer = (cmd) =>
+      Promise.resolve(
+        cmd === "agent_hook_originals"
+          ? originals
+          : cmd === "agent_hook_unregister"
+            ? look()
+            : running(),
+      );
+    seats();
+    await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Take it out of the agents" }));
+    await screen.findByRole("dialog");
+    fireEvent.click(inDialog().getByRole("button", { name: "Yes, take it out" }));
+  };
+
+  it("asks about an entry Tisty took out before its own copy leaves, and puts it back on a yes", async () => {
+    await takingOut([OUT, { ...OUT, agent: "codex", state: "offer" }]);
+    await waitFor(() => expect(inDialog().getByText(OUT.raw)).toBeTruthy());
+    expect(inDialog().getByText(/out of \/home\/me\/\.claude\/settings\.json/)).toBeTruthy();
+    expect(inDialog().getByText(/Claude Code will no longer run this script/)).toBeTruthy();
+    expect(inDialog().queryByText(/Codex will no longer/)).toBeNull();
+    expect(sent("agent_hook_unregister")).toHaveLength(0);
+    fireEvent.click(inDialog().getByRole("button", { name: "Yes, put it back" }));
+    await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
+    expect(sent("agent_hook_unregister")[0].args).toEqual({
+      file: "guard",
+      distro: null,
+      back: true,
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("takes the hook out without putting the entry back on a no", async () => {
+    await takingOut([{ ...OUT, state: "putBack" }]);
+    await waitFor(() => expect(inDialog().getByText(OUT.raw)).toBeTruthy());
+    fireEvent.click(inDialog().getByRole("button", { name: "No" }));
+    await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
+    expect(sent("agent_hook_unregister")[0].args).toEqual({
+      file: "guard",
+      distro: null,
+      back: false,
+    });
+  });
+
+  it("changes nothing when that question is closed unanswered", async () => {
+    await takingOut([OUT]);
+    await waitFor(() => expect(inDialog().getByText(OUT.raw)).toBeTruthy());
+    fireEvent.click(inDialog().getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sent("agent_hook_unregister")).toHaveLength(0);
+    expect(screen.getByText("Registered")).toBeTruthy();
+  });
+
+  it("asks nothing when no entry is out, or when what is out cannot be read", async () => {
+    await takingOut([{ ...OUT, state: "offer" }]);
+    await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
+    expect(sent("agent_hook_unregister")[0].args).toEqual({
+      file: "guard",
+      distro: null,
+      back: true,
+    });
+    cleanup();
+    ipc.calls.length = 0;
+    await takingOut(null);
+    await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
+    expect(sent("agent_hook_unregister")[0].args).toMatchObject({ back: true });
   });
 
   it("offers Register again on a registered seat whose script is gone", async () => {
@@ -651,7 +734,11 @@ describe("a hook's rows on its card", () => {
     expect(sent("agent_hook_unregister")).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Yes, take it out" }));
     await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
-    expect(sent("agent_hook_unregister")[0].args).toEqual({ file: "guard", distro: null });
+    expect(sent("agent_hook_unregister")[0].args).toEqual({
+      file: "guard",
+      distro: null,
+      back: true,
+    });
   });
 
   it("tells the agents page once that a hook was registered", async () => {
@@ -806,7 +893,11 @@ describe("a hook in a WSL distro", () => {
     fireEvent.click(inDialog().getByRole("button", { name: "Take it out of the agents" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, take it out" }));
     await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
-    expect(sent("agent_hook_unregister")[0].args).toEqual({ file: "guard", distro: "Debian" });
+    expect(sent("agent_hook_unregister")[0].args).toEqual({
+      file: "guard",
+      distro: "Debian",
+      back: true,
+    });
   });
 
   it("takes a hook out of one distro from its own row, naming that distro", async () => {
@@ -827,7 +918,11 @@ describe("a hook in a WSL distro", () => {
     expect(sent("agent_hook_unregister")).toHaveLength(0);
     fireEvent.click(inDialog().getByRole("button", { name: "Yes, take it out" }));
     await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
-    expect(sent("agent_hook_unregister")[0].args).toEqual({ file: "guard", distro: "Debian" });
+    expect(sent("agent_hook_unregister")[0].args).toEqual({
+      file: "guard",
+      distro: "Debian",
+      back: true,
+    });
   });
 
   it("says a missing interpreter by the distro and not by this computer", async () => {

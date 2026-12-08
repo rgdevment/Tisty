@@ -57,6 +57,8 @@ pub struct FoundHook {
     pub third_party: bool,
     pub speaks: bool,
     pub beside: bool,
+    #[serde(skip)]
+    pub(super) from: Vec<(Kind, PathBuf, Entry)>,
 }
 
 struct Script {
@@ -102,7 +104,7 @@ fn hook_names(session: &Session) -> Vec<String> {
         .collect()
 }
 
-fn canonical(at: &Path) -> Option<PathBuf> {
+pub(super) fn canonical(at: &Path) -> Option<PathBuf> {
     dunce_free(std::fs::canonicalize(at).ok()?)
 }
 
@@ -158,14 +160,14 @@ fn third_party(at: &Path, home: &Path) -> bool {
     named || cloned
 }
 
-fn speaks(text: &str, event: Option<Event>) -> bool {
+pub(super) fn speaks(text: &str, event: Option<Event>) -> bool {
     let low = text.to_lowercase();
     let prints = matches!(event, Some(Event::Start | Event::Prompt))
         && PRINTS.iter().any(|said| low.contains(said));
     prints || SPEAKS.iter().any(|said| low.contains(said))
 }
 
-fn beside(text: &str) -> bool {
+pub(super) fn beside(text: &str) -> bool {
     BESIDE.iter().any(|one| text.contains(one))
         || text.lines().any(|line| {
             line.trim_start().starts_with("source ") || line.trim_start().starts_with(". ")
@@ -199,6 +201,7 @@ fn looked(kind: Kind, entry: &Entry, place: &Place, home: &Path, taken: &[String
         third_party: false,
         speaks: false,
         beside: false,
+        from: Vec::new(),
     };
     let checked = match (&path, trigger) {
         (Err(why), _) => Err(unfit_word(*why)),
@@ -257,6 +260,7 @@ fn found(place: &Place, taken: &[String]) -> Vec<FoundHook> {
                     held.files.push(shown);
                 }
                 held.timeout = held.timeout.max(entry.timeout.unwrap_or(UNTIMED));
+                held.from.push((kind, file.clone(), entry));
             }
         }
     }
@@ -294,7 +298,45 @@ fn brought(session: &mut Session, place: &Place, key: &str) -> Answer<tisty_core
     let body = agents::hook_doc(&found.name, Some(&me), &trigger, &found.text)
         .map_err(super::agents_sync::refused)?;
     let at = super::user_hooks::mine_made(session, &me)?;
-    super::papers::made_with(session, Some(at), None, &body)
+    let made = super::papers::made_with(session, Some(at), None, &body)?;
+    remembered(session, &made.id, &found, &one);
+    Ok(made)
+}
+
+// Where it came from, so that once registered Tisty can offer to take the agent's own entry out.
+fn remembered(session: &Session, file: &str, found: &Script, one: &FoundHook) {
+    let from = one
+        .from
+        .iter()
+        .map(|(kind, at, entry)| {
+            let text = std::fs::read_to_string(at).unwrap_or_default();
+            let print = match found_hooks::located(*kind, &text, entry).as_slice() {
+                [only] => found_hooks::print_said(&only.raw),
+                _ => String::new(),
+            };
+            agents::BroughtFrom {
+                agent: kind.client().to_string(),
+                at: at.display().to_string(),
+                event: entry.event.clone(),
+                matcher: entry.matcher.clone(),
+                command: entry.command.clone(),
+                timeout: entry.timeout,
+                print,
+                taken: None,
+            }
+        })
+        .collect();
+    let data = session.paths.data();
+    let mut ledger = agents::Ledger::open(data, &super::agents_sync::here());
+    ledger.bring_from(
+        file,
+        agents::Brought {
+            script: found.path.display().to_string(),
+            script_print: tisty_core::attach::printed(found.text.as_bytes()),
+            from,
+        },
+    );
+    let _ = ledger.keep(data);
 }
 
 #[tauri::command(async)]
