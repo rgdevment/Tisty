@@ -68,7 +68,7 @@
   "agentHookOriginalTaken": "Tisty took {{name}}'s own entry out of {{other}}.",
   "agentHookOriginalTakenBack": "Put it back",
   "agentHookOriginalPutBack": "Tisty had taken the entry that ran this script out of {{name}}:",
-  "agentHookOriginalPutBackAsk": "Put it back? If not, {{name}} will no longer run this script.",
+  "agentHookOriginalPutBackAsk": "Should Tisty put it back? If not, {{name}} will no longer run this script.",
   "agentHookOriginalPutBackYes": "Yes, put it back",
   "agentHookOriginalPutBackNo": "No",
   "agentHookOriginalChanged": "That entry changed since this page read it. Look again.",

@@ -377,14 +377,20 @@ pub fn located(kind: Kind, text: &str, wanted: &Entry) -> Vec<Located> {
             let inner = json::member(raw, group.0, "hooks")
                 .map(|it| it.value.0)
                 .filter(|at| raw.get(*at) == Some(&b'['));
-            let (list, runs) = match inner {
+            let (within, runs) = match inner {
                 Some(inner) => (inner, json::elements(raw, inner).unwrap_or_default()),
                 None => (list, vec![group]),
             };
+            // The only run of a group goes with its group, so no empty group is left behind.
+            let alone = inner.is_some() && runs.len() == 1;
             all.extend(
                 runs.into_iter()
                     .filter(|one| fits(kind, wanted, matcher.clone(), &text[one.0..one.1]))
-                    .map(|span| Located {
+                    .map(|span| match alone {
+                        true => (list, group),
+                        false => (within, span),
+                    })
+                    .map(|(list, span)| Located {
                         list,
                         span,
                         raw: text[span.0..span.1].to_string(),
@@ -467,7 +473,9 @@ pub fn with_back(kind: Kind, text: &str, wanted: &Entry, raw: &str) -> Option<St
     }
     let bytes = text.as_bytes();
     let holder = *span_holders(kind, text).first()?;
+    let grouped = json::value(raw).is_some_and(|one| one.get("hooks").is_some());
     let piece = match (kind, &wanted.matcher) {
+        _ if grouped => raw.to_string(),
         (Kind::Cursor | Kind::Copilot, _) => raw.to_string(),
         (_, Some(matcher)) => format!(
             "{{ \"matcher\": {}, \"hooks\": [{raw}] }}",

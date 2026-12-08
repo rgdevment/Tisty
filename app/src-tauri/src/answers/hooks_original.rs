@@ -204,12 +204,20 @@ fn marked(
     Ok(from.clone())
 }
 
-fn back(place: &Place, from: &BroughtFrom) -> Result<(), wiring::Stuck> {
-    let Some(raw) = &from.taken else {
+// Put back, the entry may sit at another indent: its print is read again so it can be offered once more.
+fn back(place: &Place, from: &mut BroughtFrom) -> Result<(), wiring::Stuck> {
+    let Some(raw) = from.taken.clone() else {
         return Ok(());
     };
     let kind = Kind::named(&from.agent).ok_or(wiring::Stuck::NoSuch)?;
-    found_hooks::put_back(kind, place, Path::new(&from.at), &entry_of(from), raw)
+    let entry = entry_of(from);
+    found_hooks::put_back(kind, place, Path::new(&from.at), &entry, &raw)?;
+    let text = std::fs::read_to_string(&from.at).unwrap_or_default();
+    if let [one] = found_hooks::located(kind, &text, &entry).as_slice() {
+        from.print = tisty_core::attach::printed(one.raw.as_bytes());
+    }
+    from.taken = None;
+    Ok(())
 }
 
 fn put_back(
@@ -233,10 +241,20 @@ fn put_back(
         })
         .cloned()
         .ok_or_else(|| Refusal::of("agentHookOriginalChanged"))?;
+    let mut from = from;
     if again {
-        back(&here.place, &from).map_err(super::wired::stuck)?;
+        back(&here.place, &mut from).map_err(super::wired::stuck)?;
     }
+    let print = from.print.clone();
     marked(&mut here.ledger, file, agent, &from.at, None)?;
+    if let Some(one) = here.ledger.brought_mut(file).and_then(|brought| {
+        brought
+            .from
+            .iter_mut()
+            .find(|one| one.agent == agent && one.at == from.at)
+    }) {
+        one.print = print;
+    }
     here.ledger
         .keep(data)
         .map_err(super::agents_sync::refused)?;
@@ -261,7 +279,7 @@ pub(super) fn put_back_left(
             .ok_or(wiring::Stuck::NoSuch)
             .and_then(|place| back(place, from));
         match out {
-            Ok(()) => from.taken = None,
+            Ok(()) => {}
             Err(why) => witness::warn(
                 channel::HOOK,
                 "an agent's own hook entry Tisty took out could not be put back",

@@ -667,3 +667,20 @@ fn the_first_of_two_entries_that_read_alike_can_be_taken_out_too() {
     let two = located(Kind::Claude, text, &wanted("Stop", None, "~/hooks/b.sh")).remove(0);
     assert!(without(text, &two).is_some());
 }
+
+#[test]
+fn the_only_run_of_a_group_leaves_with_its_group_and_comes_back_once_per_cycle() {
+    let text = "{\n  \"hooks\": {\n    \"PreToolUse\": [\n      { \"matcher\": \"^Bash$\", \"hooks\": [{ \"type\": \"command\", \"command\": \"~/hooks/a.sh\" }] },\n      { \"hooks\": [{ \"type\": \"command\", \"command\": \"~/hooks/b.sh\" }] }\n    ]\n  }\n}\n";
+    let want = wanted("PreToolUse", Some("^Bash$"), "~/hooks/a.sh");
+    let mut now = text.to_string();
+    for _ in 0..3 {
+        let one = located(Kind::Claude, &now, &want).remove(0);
+        assert!(one.raw.contains("\"matcher\""), "{}", one.raw);
+        let gone = without(&now, &one).unwrap();
+        assert!(!gone.contains("^Bash$"), "{gone}");
+        assert!(gone.contains("~/hooks/b.sh"));
+        now = with_back(Kind::Claude, &gone, &want, &one.raw).unwrap();
+        assert_eq!(located(Kind::Claude, &now, &want).len(), 1);
+        assert_eq!(now.matches("\"hooks\": [").count(), 2, "{now}");
+    }
+}

@@ -68,7 +68,7 @@
   "agentHookOriginalTaken": "Tisty quitó de {{other}} la entrada propia de {{name}}.",
   "agentHookOriginalTakenBack": "Volver a ponerla",
   "agentHookOriginalPutBack": "Tisty había quitado de {{name}} la entrada que corría este script:",
-  "agentHookOriginalPutBackAsk": "¿La vuelve a poner? Si no, {{name}} ya no correrá este script.",
+  "agentHookOriginalPutBackAsk": "¿Quieres que la vuelva a poner? Si no, {{name}} ya no correrá este script.",
   "agentHookOriginalPutBackYes": "Sí, volver a ponerla",
   "agentHookOriginalPutBackNo": "No",
   "agentHookOriginalChanged": "Esa entrada cambió desde que esta página la leyó. Vuelve a mirar.",
