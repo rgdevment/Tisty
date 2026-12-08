@@ -107,9 +107,17 @@ fn repo_here() -> tempfile::TempDir {
 #[test]
 fn a_repo_git_refuses_for_its_owner_gives_the_command_naming_that_folder() {
     let dir = repo_here();
+    // A CI runner may trust every folder in its system or global config; this git reads neither.
+    let no_config = dir.path().join("no-gitconfig");
     let got = other_owner_with(
         dir.path(),
-        &[("GIT_TEST_ASSUME_DIFFERENT_OWNER", OsStr::new("1"))],
+        &[
+            ("GIT_TEST_ASSUME_DIFFERENT_OWNER", OsStr::new("1")),
+            ("GIT_CONFIG_NOSYSTEM", OsStr::new("1")),
+            ("GIT_CONFIG_GLOBAL", no_config.as_os_str()),
+            ("GIT_CONFIG_COUNT", OsStr::new("0")),
+            ("GIT_CONFIG_PARAMETERS", OsStr::new("")),
+        ],
     );
     let got = got.expect("git refused the folder");
     assert!(
