@@ -178,3 +178,62 @@ fn only_ran_is_checked() {
         assert!(one.unchecked(), "{}", one.word());
     }
 }
+
+#[test]
+fn a_version_is_the_first_twelve_safe_characters_of_a_print() {
+    assert_eq!(
+        version_of("0123456789abcdef0123").as_deref(),
+        Some("0123456789ab")
+    );
+    assert_eq!(version_of("ab").as_deref(), Some("ab"));
+    assert_eq!(version_of("a b/c\"d\n").as_deref(), Some("abcd"));
+}
+
+#[test]
+fn a_print_with_nothing_safe_in_it_gives_no_version() {
+    assert_eq!(version_of(""), None);
+    assert_eq!(version_of(" /\"\n"), None);
+}
+
+#[test]
+fn a_line_kept_before_runs_said_their_version_is_still_read() {
+    let cache = tempfile::tempdir().unwrap();
+    let run = asked(jiff::Timestamp::now());
+    let mut line = serde_json::to_value(&run).unwrap();
+    assert!(line.as_object_mut().unwrap().remove("version").is_none());
+    let folder = cache.path().join(FOLDER);
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join(format!("old.{LINES}")), format!("{line}\n")).unwrap();
+    let since = run
+        .at
+        .checked_sub(jiff::SignedDuration::from_secs(1))
+        .unwrap();
+    let read = read(cache.path(), since);
+    assert_eq!(read.len(), 1);
+    assert_eq!(read[0].id, run.id);
+    assert_eq!(read[0].version, None);
+}
+
+#[test]
+fn a_version_goes_into_its_line_and_comes_back() {
+    let cache = tempfile::tempdir().unwrap();
+    let mut run = asked(jiff::Timestamp::now());
+    run.outcome = Outcome::Ran;
+    run.version = version_of("abcdef0123456789");
+    kept(cache.path(), &run);
+    assert!(lines_of(cache.path())[0].contains("\"version\":\"abcdef012345\""));
+    let since = run
+        .at
+        .checked_sub(jiff::SignedDuration::from_secs(1))
+        .unwrap();
+    assert_eq!(read(cache.path(), since), vec![run]);
+}
+
+#[test]
+fn a_run_without_a_version_leaves_no_version_in_its_line() {
+    let cache = tempfile::tempdir().unwrap();
+    let mut run = asked(jiff::Timestamp::now());
+    run.outcome = Outcome::Ran;
+    kept(cache.path(), &run);
+    assert!(!lines_of(cache.path())[0].contains("version\""));
+}

@@ -58,6 +58,10 @@ export interface Meter extends Times {
   readonly counts: Counts;
   readonly tools: readonly Part[];
   readonly seats: readonly Part[];
+  /** By the yes each call ran under; empty with one version or none known. */
+  readonly versions: readonly Part[];
+  /** The version the latest call that said one ran under. */
+  readonly version: string | null;
   readonly last: string;
   readonly warning: Warning | null;
 }

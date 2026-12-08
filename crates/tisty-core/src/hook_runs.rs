@@ -11,6 +11,7 @@ const KEPT_DAYS: i64 = 30;
 const TOOL_AT_MOST: usize = 64;
 const NAME_AT_MOST: usize = 128;
 const OPEN_AT_MOST: u64 = 4 * 1024;
+const PRINT_AT_MOST: usize = 12;
 const VERSION: u32 = 1;
 const OVER_AFTER: Duration = Duration::from_secs(10);
 
@@ -74,6 +75,8 @@ pub struct Run {
     pub budget_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub published: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
 }
 
 impl Run {
@@ -93,6 +96,7 @@ impl Run {
             timeout_s: 0,
             budget_ms: None,
             published: None,
+            version: None,
         }
     }
 
@@ -111,6 +115,11 @@ impl Run {
             .checked_add(jiff::SignedDuration::try_from(allowed).ok()?)
             .ok()
     }
+}
+
+/// The yes a call ran under, by the first characters of that yes's print.
+pub fn version_of(print: &str) -> Option<String> {
+    Some(bounded(print, PRINT_AT_MOST)).filter(|one| !one.is_empty())
 }
 
 fn bounded(said: &str, most: usize) -> String {

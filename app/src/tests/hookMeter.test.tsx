@@ -62,6 +62,8 @@ const meter = (more: Partial<Meter> = {}): Meter => ({
   counts: NONE,
   tools: [],
   seats: [],
+  versions: [],
+  version: null,
   last: "2026-12-08T10:00:00Z",
   warning: null,
   ...more,
@@ -314,6 +316,62 @@ describe("the meter on a hook's card", () => {
     expect(screen.queryByText("By tool")).toBeNull();
     expect(screen.queryByText("By place")).toBeNull();
     expect(screen.queryByText(/Tisty only measures/)).toBeNull();
+  });
+
+  it("lists the calls by version, the one you see apart from the earlier ones", () => {
+    render(
+      <dl>
+        <MeterFact
+          meter={meter({
+            versions: [
+              { ...meter({ calls: 5 }), name: "aaaaaaaaaaaa" },
+              { ...meter({ calls: 3 }), name: "bbbbbbbbbbbb" },
+            ] as never,
+            version: "bbbbbbbbbbbb",
+          })}
+          print="bbbbbbbbbbbb0123456789"
+        />
+      </dl>,
+    );
+    expect(screen.getByText("By version")).toBeTruthy();
+    expect(screen.getByText(/^The one you see · 3 calls/)).toBeTruthy();
+    expect(screen.getByText(/^An earlier one \(aaaaaaaaaaaa\) · 5 calls/)).toBeTruthy();
+  });
+
+  it("has no list by version when the meter has none", () => {
+    facts(meter());
+    expect(screen.queryByText("By version")).toBeNull();
+  });
+
+  describe("the note that its latest call ran an earlier version", () => {
+    const older = meter({ version: "aaaaaaaaaaaa" });
+    const note = /ran an earlier version than the one you see/;
+    const shown = (value: Meter, print: string, waits: boolean) =>
+      render(
+        <dl>
+          <MeterFact meter={value} print={print} waits={waits} />
+        </dl>,
+      );
+
+    it("shows when it waits and the latest call ran another version", () => {
+      shown(older, "bbbbbbbbbbbb0123", true);
+      expect(screen.getByRole("note").textContent).toMatch(note);
+    });
+
+    it("stays hidden when nothing waits", () => {
+      shown(older, "bbbbbbbbbbbb0123", false);
+      expect(screen.queryByText(note)).toBeNull();
+    });
+
+    it("stays hidden when the latest call ran the version you see", () => {
+      shown(older, "aaaaaaaaaaaa0123", true);
+      expect(screen.queryByText(note)).toBeNull();
+    });
+
+    it("stays hidden when no call said its version", () => {
+      shown(meter(), "bbbbbbbbbbbb0123", true);
+      expect(screen.queryByText(note)).toBeNull();
+    });
   });
 
   it("finds its meter by the hook's name", async () => {

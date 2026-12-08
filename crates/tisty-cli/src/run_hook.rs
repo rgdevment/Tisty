@@ -268,6 +268,7 @@ fn answer_of(asked: &Asked, heard: Vec<u8>, listened: &Heard, call: &mut Call) -
     };
     call.run.event.clone_from(&yes.event);
     call.run.timeout_s = yes.timeout;
+    call.run.version = hook_runs::version_of(&yes.print);
     if !said_yes(yes, agent) {
         return Answer::failed(
             Outcome::NotAllowed,
