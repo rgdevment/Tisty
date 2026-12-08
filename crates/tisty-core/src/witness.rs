@@ -293,7 +293,7 @@ fn headed(now: &jiff::ZonedDateTime, mark: char) -> String {
     )
 }
 
-fn lined(
+pub(crate) fn lined(
     now: &jiff::ZonedDateTime,
     mark: char,
     gravity: Gravity,

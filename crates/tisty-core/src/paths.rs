@@ -60,6 +60,7 @@ impl Paths {
             false => vec![self.config_file(), self.cache.clone()],
         };
         swept.extend(crate::witness::kept_files(self));
+        swept.push(self.private().join("runs.json"));
         // The week a folder's machines are taken up unchecked ends with whoever left, as it did in the cache.
         swept.push(self.data.join(crate::vouched::ADOPTING));
         swept

@@ -10,6 +10,7 @@ pub mod backup;
 pub mod beside;
 pub mod brain;
 pub mod brainstorm;
+pub mod bug_report;
 pub mod cache;
 pub mod calendar;
 pub mod called;
