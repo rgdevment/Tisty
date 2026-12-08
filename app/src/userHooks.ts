@@ -243,8 +243,12 @@ export const hookOriginals = (file: string): Promise<Original[]> =>
 export const hookTakeOriginal = (file: string, agent: string, print: string): Promise<Original[]> =>
   invoke("agent_hook_take_original", { file, agent, print });
 
-export const hookPutBack = (file: string, agent: string, again: boolean): Promise<Original[]> =>
-  invoke("agent_hook_put_back", { file, agent, again });
+export const hookPutBack = (
+  file: string,
+  agent: string,
+  at: string,
+  again: boolean,
+): Promise<Original[]> => invoke("agent_hook_put_back", { file, agent, at, again });
 
 export const hookRegister = (file: string, print: string, distro?: string): Promise<HookLook> =>
   invoke("agent_hook_register", { file, print, distro: distro ?? null });

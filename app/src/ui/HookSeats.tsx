@@ -22,7 +22,7 @@ import { Link, LinkedFact } from "./AgentCardParts";
 import Modal from "./Modal";
 
 /// Each new look of a hook, so its card and its dot in the sidebar tell the same state without asking twice.
-const HOOK_LOOKED = "tisty:hook-looked";
+export const HOOK_LOOKED = "tisty:hook-looked";
 
 const STATE_WORD: Record<HookState, Word> = {
   registered: "agentHookRegistered",

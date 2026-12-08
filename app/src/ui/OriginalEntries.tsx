@@ -9,6 +9,7 @@ import {
   type Original,
   type OriginalState,
 } from "../userHooks";
+import { HOOK_LOOKED } from "./HookSeats";
 import Modal from "./Modal";
 
 const TOLD: Partial<Record<OriginalState, Word>> = {
@@ -137,11 +138,21 @@ export default function OriginalEntries({
   const [all, setAll] = useState<Original[]>([]);
   const [asked, setAsked] = useState<Original | null>(null);
   const [trouble, setTrouble] = useState<string | null>(null);
+  // A new look of the hook (registered, verified, taken out) asks again.
+  const [looked, setLooked] = useState("");
+  useEffect(() => {
+    const heard = (e: Event) => {
+      const now = (e as CustomEvent<{ file: string; state: string; print: string }>).detail;
+      if (now?.file === file) setLooked(`${now.state}:${now.print}:${Date.now()}`);
+    };
+    window.addEventListener(HOOK_LOOKED, heard);
+    return () => window.removeEventListener(HOOK_LOOKED, heard);
+  }, [file]);
   useEffect(() => {
     hookOriginals(file)
       .then(setAll)
       .catch(() => setAll([]));
-  }, [file, again]);
+  }, [file, again, looked]);
   const done = (step: Promise<Original[]>) =>
     step
       .then((now) => {
@@ -159,7 +170,7 @@ export default function OriginalEntries({
           one={one}
           writable={writable}
           onTake={() => setAsked(one)}
-          onBack={(again) => void done(hookPutBack(file, one.agent, again))}
+          onBack={(again) => void done(hookPutBack(file, one.agent, one.at, again))}
         />
       ))}
       {trouble && <p className="text-[12.5px] text-urgent">{trouble}</p>}

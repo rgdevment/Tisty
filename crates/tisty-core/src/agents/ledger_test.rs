@@ -697,3 +697,64 @@ fn a_reach_is_kept_with_a_distro_ledger_and_a_ledger_without_one_still_loads() {
     assert_eq!(back.reach(), Some(&reach()));
     assert!(back.tisty_skills());
 }
+
+fn brought() -> Brought {
+    Brought {
+        script: "/home/rina/.claude/hooks/guard.sh".into(),
+        script_print: crate::attach::printed(b"exit 0\n"),
+        from: vec![BroughtFrom {
+            agent: "claude-code".into(),
+            at: "/home/rina/.claude/settings.json".into(),
+            event: "PreToolUse".into(),
+            matcher: Some("^Bash$".into()),
+            command: "bash ~/.claude/hooks/guard.sh".into(),
+            timeout: Some(20),
+            print: crate::attach::printed(b"{}"),
+            taken: Some("{ \"command\": \"x\" }".into()),
+        }],
+    }
+}
+
+#[test]
+fn where_a_hook_was_brought_from_is_read_back_and_forgotten_on_request() {
+    let data = tempfile::tempdir().unwrap();
+    let mut ledger = Ledger::fresh("machine-a");
+    ledger.bring_from("hook-1", brought());
+    ledger.keep(data.path()).unwrap();
+
+    let mut again = Ledger::open(data.path(), "machine-a");
+    assert_eq!(again, ledger);
+    assert_eq!(again.brought("hook-1"), Some(&brought()));
+    assert_eq!(again.all_brought().count(), 1);
+    again.brought_mut("hook-1").unwrap().from[0].taken = None;
+    assert_eq!(again.brought("hook-1").unwrap().from[0].taken, None);
+    assert_eq!(
+        again.forget_brought("hook-1").map(|one| one.script),
+        Some(brought().script)
+    );
+    assert!(again.brought("hook-1").is_none());
+}
+
+#[test]
+fn a_ledger_written_before_brought_hooks_existed_reads_without_error() {
+    let data = tempfile::tempdir().unwrap();
+    let mut ledger = Ledger::fresh("machine-a");
+    ledger.consent(true);
+    ledger.keep(data.path()).unwrap();
+    let at = super::super::folder(data.path()).join(ledger.file());
+    let text = std::fs::read_to_string(&at).unwrap();
+    assert!(!text.contains("brought"), "an empty table is not written");
+    let old: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert!(old.get("brought").is_none());
+    let again = Ledger::open(data.path(), "machine-a");
+    assert!(again.consented());
+    assert_eq!(again.all_brought().count(), 0);
+
+    // An entry kept without `taken` reads as not taken.
+    let mut value = old;
+    value["brought"] = serde_json::json!({"h": {"script": "s", "script_print": "p", "from": [
+        {"agent": "codex", "at": "a", "event": "e", "matcher": null, "command": "c", "timeout": null, "print": "p"}]}});
+    std::fs::write(&at, serde_json::to_vec(&value).unwrap()).unwrap();
+    let read = Ledger::open(data.path(), "machine-a");
+    assert_eq!(read.brought("h").unwrap().from[0].taken, None);
+}

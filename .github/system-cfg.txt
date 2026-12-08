@@ -13,6 +13,7 @@
 3 app/src-tauri/src/lib_test.rs
 3 app/src-tauri/src/wiring/copilot_homes_test.rs
 5 app/src-tauri/src/wiring/files_test.rs
+2 app/src-tauri/src/wiring/found_hooks_test.rs
 2 app/src-tauri/src/wiring/gemini_extension_test.rs
 2 app/src-tauri/src/wiring/hooked_test.rs
 6 app/src-tauri/src/wiring/hooks_test.rs

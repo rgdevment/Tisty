@@ -335,3 +335,38 @@ fn a_script_speaks_by_any_case_of_its_keys_and_at_the_start_by_printing_at_all()
     ));
     assert!(!speaks("exit 0\n", Some(Event::Start)));
 }
+
+#[test]
+fn bringing_a_hook_remembers_where_each_entry_came_from_with_its_print() {
+    let mut room = crate::answers::agents_sync::tests::room();
+    room.bring(&[".claude/CLAUDE.md"]);
+    let home = canonical(&room.home).unwrap();
+    put(&home.join(".claude/hooks/guard.sh"), b"#!/bin/sh\nexit 0\n");
+    let settings = home.join(".claude/settings.json");
+    put(&settings, SETTINGS.as_bytes());
+    let place = place(&home);
+    let listed = found(&place, &hook_names(&room.session));
+    let doc = brought(&mut room.session, &place, &listed[0].key).unwrap();
+
+    let ledger = agents::Ledger::open(
+        room.session.paths.data(),
+        &crate::answers::agents_sync::here(),
+    );
+    let kept = ledger.brought(&doc.id).expect("remembered");
+    assert_eq!(
+        kept.script_print,
+        tisty_core::attach::printed(b"#!/bin/sh\nexit 0\n")
+    );
+    assert!(kept.script.ends_with("guard.sh"));
+    let [from] = kept.from.as_slice() else {
+        panic!("one entry came: {kept:?}");
+    };
+    assert_eq!(from.agent, "claude-code");
+    assert_eq!(Path::new(&from.at), settings);
+    assert_eq!(from.event, "PreToolUse");
+    assert_eq!(from.matcher.as_deref(), Some("^(Bash|PowerShell)$"));
+    assert_eq!(from.timeout, Some(20));
+    assert_eq!(from.taken, None);
+    let raw = r#"{"type":"command","command":"bash ~/.claude/hooks/guard.sh","timeout":20}"#;
+    assert_eq!(from.print, tisty_core::attach::printed(raw.as_bytes()));
+}

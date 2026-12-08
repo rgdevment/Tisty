@@ -550,7 +550,13 @@ pub(crate) fn retired(session: &Session, gate: &agents::Gate, ledger: &mut Ledge
                 super::hooks_original::put_back_left(place.as_ref(), ledger, &file, &[]);
                 agents::drop_scripts(&scripts, &yes.name);
                 ledger.drop_hook(&file);
-                ledger.forget_brought(&file);
+                // An entry it could not put back stays kept, so a later round tries again.
+                let left = ledger
+                    .brought(&file)
+                    .is_some_and(|one| one.from.iter().any(|from| from.taken.is_some()));
+                if !left {
+                    ledger.forget_brought(&file);
+                }
                 changed = true;
             }
         }

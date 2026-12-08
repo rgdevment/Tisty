@@ -40,10 +40,10 @@ fn entry_of(from: &BroughtFrom) -> Entry {
     }
 }
 
-fn here(session: &Session, file: &str) -> Answer<Here> {
+fn here(session: &Session, place: &Place, file: &str) -> Answer<Here> {
     let data = session.paths.data();
     let ledger = Ledger::open(data, &super::agents_sync::here());
-    let place = wiring::hooks_place(None).map_err(super::wired::stuck)?;
+    let place = place.clone();
     let yes = ledger.hook_yes(file);
     let seen = super::agents_sync::gated(session, &ledger).seen(file);
     let registered = yes.is_some() && seen == Some(Seen::HookRegistered);
@@ -91,7 +91,7 @@ fn state_of(
         .rows
         .iter()
         .any(|row| row.agent == from.agent && row.present && row.here);
-    let state = if !here.registered || !present {
+    let state = if !here.registered || !present || here.script.is_none() {
         "waiting"
     } else if found.is_empty() || tisty_core::attach::printed(raw.as_bytes()) != from.print {
         "changed"
@@ -101,7 +101,7 @@ fn state_of(
         "otherMoment"
     } else if !on_disk(script, print) {
         "scriptChanged"
-    } else if here.script.as_deref().is_none_or(|bytes| {
+    } else if here.script.as_deref().is_some_and(|bytes| {
         let text = String::from_utf8_lossy(bytes);
         speaks(
             &text,
@@ -124,8 +124,8 @@ fn state_of(
     (state, raw)
 }
 
-fn originals_of(session: &Session, file: &str) -> Answer<Vec<Original>> {
-    let here = here(session, file)?;
+fn originals_of(session: &Session, place: &Place, file: &str) -> Answer<Vec<Original>> {
+    let here = here(session, place, file)?;
     let Some(brought) = here.ledger.brought(file) else {
         return Ok(Vec::new());
     };
@@ -147,14 +147,20 @@ fn originals_of(session: &Session, file: &str) -> Answer<Vec<Original>> {
         .collect())
 }
 
-fn taken_out(session: &Session, file: &str, agent: &str, print: &str) -> Answer<Vec<Original>> {
-    let shown = originals_of(session, file)?;
+fn taken_out(
+    session: &Session,
+    place: &Place,
+    file: &str,
+    agent: &str,
+    print: &str,
+) -> Answer<Vec<Original>> {
+    let shown = originals_of(session, place, file)?;
     let one = shown
         .iter()
         .find(|one| one.agent == agent && one.state == "offer" && one.print == print)
         .ok_or_else(|| Refusal::of("agentHookOriginalChanged"))?;
     let data = session.paths.data();
-    let mut here = here(session, file)?;
+    let mut here = here(session, place, file)?;
     let kind = Kind::named(agent).ok_or_else(|| Refusal::of("agentHookOriginalChanged"))?;
     let at = PathBuf::from(&one.at);
     let at_key = one.at.clone();
@@ -175,7 +181,7 @@ fn taken_out(session: &Session, file: &str, agent: &str, print: &str) -> Answer<
         let _ = here.ledger.keep(data);
     }
     out.map_err(super::wired::stuck)?;
-    originals_of(session, file)
+    originals_of(session, place, file)
 }
 
 fn marked(
@@ -206,13 +212,25 @@ fn back(place: &Place, from: &BroughtFrom) -> Result<(), wiring::Stuck> {
     found_hooks::put_back(kind, place, Path::new(&from.at), &entry_of(from), raw)
 }
 
-fn put_back(session: &Session, file: &str, agent: &str, again: bool) -> Answer<Vec<Original>> {
+fn put_back(
+    session: &Session,
+    place: &Place,
+    file: &str,
+    agent: &str,
+    at: &str,
+    again: bool,
+) -> Answer<Vec<Original>> {
     let data = session.paths.data();
-    let mut here = here(session, file)?;
+    let mut here = here(session, place, file)?;
     let from = here
         .ledger
         .brought(file)
-        .and_then(|brought| brought.from.iter().find(|one| one.agent == agent))
+        .and_then(|brought| {
+            brought
+                .from
+                .iter()
+                .find(|one| one.agent == agent && one.at == at)
+        })
         .cloned()
         .ok_or_else(|| Refusal::of("agentHookOriginalChanged"))?;
     if again {
@@ -222,7 +240,7 @@ fn put_back(session: &Session, file: &str, agent: &str, again: bool) -> Answer<V
     here.ledger
         .keep(data)
         .map_err(super::agents_sync::refused)?;
-    originals_of(session, file)
+    originals_of(session, place, file)
 }
 
 /// Puts back every entry Tisty took out for agents the hook no longer reaches, before forgetting them.
@@ -261,7 +279,11 @@ pub fn agent_hook_originals(
     session: tauri::State<'_, Mutex<Session>>,
     file: String,
 ) -> Answer<Vec<Original>> {
-    originals_of(&held(&session), &file)
+    originals_of(
+        &held(&session),
+        &wiring::hooks_place(None).map_err(super::wired::stuck)?,
+        &file,
+    )
 }
 
 #[tauri::command(async)]
@@ -271,7 +293,13 @@ pub fn agent_hook_take_original(
     agent: String,
     print: String,
 ) -> Answer<Vec<Original>> {
-    taken_out(&held(&session), &file, &agent, &print)
+    taken_out(
+        &held(&session),
+        &wiring::hooks_place(None).map_err(super::wired::stuck)?,
+        &file,
+        &agent,
+        &print,
+    )
 }
 
 #[tauri::command(async)]
@@ -279,9 +307,17 @@ pub fn agent_hook_put_back(
     session: tauri::State<'_, Mutex<Session>>,
     file: String,
     agent: String,
+    at: String,
     again: bool,
 ) -> Answer<Vec<Original>> {
-    put_back(&held(&session), &file, &agent, again)
+    put_back(
+        &held(&session),
+        &wiring::hooks_place(None).map_err(super::wired::stuck)?,
+        &file,
+        &agent,
+        &at,
+        again,
+    )
 }
 
 #[cfg(test)]

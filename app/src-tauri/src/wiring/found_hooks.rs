@@ -435,30 +435,29 @@ pub fn without(text: &str, one: &Located) -> Option<String> {
 }
 
 fn only_cut(was: &str, now: &str, raw: &str) -> bool {
-    let (was, now) = (was.as_bytes(), now.as_bytes());
-    if now.len() >= was.len() {
+    let (was_b, now_b) = (was.as_bytes(), now.as_bytes());
+    if now_b.len() >= was_b.len() {
         return false;
     }
-    let head = was.iter().zip(now).take_while(|(a, b)| a == b).count();
-    let room = now.len() - head;
-    let tail = was
+    let gone_len = was_b.len() - now_b.len();
+    let head = was_b.iter().zip(now_b).take_while(|(a, b)| a == b).count();
+    let tail = was_b
         .iter()
         .rev()
-        .zip(now.iter().rev())
-        .take(room)
+        .zip(now_b.iter().rev())
         .take_while(|(a, b)| a == b)
         .count();
-    if head + tail != now.len() {
-        return false;
-    }
-    let Ok(gone) = std::str::from_utf8(&was[head..was.len() - tail]) else {
-        return false;
-    };
-    gone.matches(raw).count() == 1
-        && gone
-            .replacen(raw, "", 1)
-            .chars()
-            .all(|c| c.is_whitespace() || c == ',')
+    // Neighbours that read alike let the cut sit anywhere from `now.len() - tail` to `head`.
+    (now_b.len().saturating_sub(tail)..=head.min(now_b.len())).any(|at| {
+        let Some(gone) = was.get(at..at + gone_len) else {
+            return false;
+        };
+        gone.matches(raw).count() == 1
+            && gone
+                .replacen(raw, "", 1)
+                .chars()
+                .all(|c| c.is_whitespace() || c == ',')
+    })
 }
 
 /// The entry put back where its moment lists them, as it was; nothing when it is already there.
