@@ -20,18 +20,22 @@ const AGENTS: [&str; 10] = [
     "devin",
 ];
 
-fn name() -> &'static str {
+fn by_shell<T>(windows: T, posix: T) -> T {
     match cfg!(windows) {
-        true => "guard.ps1",
-        false => "guard.sh",
+        true => windows,
+        false => posix,
     }
 }
 
+fn name() -> &'static str {
+    by_shell("guard.ps1", "guard.sh")
+}
+
 fn denying() -> &'static str {
-    match cfg!(windows) {
-        true => "[Console]::Error.WriteLine('no rm here'); exit 2\n",
-        false => "echo 'no rm here' >&2\nexit 2\n",
-    }
+    by_shell(
+        "[Console]::Error.WriteLine('no rm here'); exit 2\n",
+        "echo 'no rm here' >&2\nexit 2\n",
+    )
 }
 
 fn passing() -> &'static str {
@@ -39,10 +43,7 @@ fn passing() -> &'static str {
 }
 
 fn sleeping() -> &'static str {
-    match cfg!(windows) {
-        true => "Start-Sleep -Seconds 10; exit 2\n",
-        false => "sleep 10\nexit 2\n",
-    }
+    by_shell("Start-Sleep -Seconds 10; exit 2\n", "sleep 10\nexit 2\n")
 }
 
 fn warm_interpreter(dir: &std::path::Path) {
@@ -274,7 +275,8 @@ fn a_hook_that_is_not_registered_says_so_and_runs_nothing() {
 fn only_the_agents_a_hook_was_registered_with_hear_it() {
     let home = Home::new();
     home.registers(denying(), Event::BeforeTool, &["claude-code"], 30);
-    assert_eq!(silent(&home.hook("codex")), "");
+    let said = silent(&home.hook("codex"));
+    assert!(said.contains("was not allowed for codex"), "{said}");
     spoke(&home.hook("claude-code"));
 }
 
@@ -417,6 +419,8 @@ fn an_exit_zero_at_turn_end_hands_nothing_back() {
 }
 
 const LATE_LINE: &str = "did not finish within 1 s";
+const FULL_LINE: &str =
+    "so this call went through without its check. Only the person changes that hook";
 
 fn never_decides(stdout: &str) {
     for word in ["permissionDecision", "\"block\"", "\"deny\"", "deny"] {
@@ -447,7 +451,7 @@ fn a_script_that_outlasts_its_time_before_a_tool_is_let_through_and_says_so() {
                 json!({ "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
                     "additionalContext": format!(
-                        "The hook {} did not answer within 1 s and Tisty let this call through unchecked. Tell the person the hook is too slow or stuck.",
+                        "The person's hook {} did not answer within 1 s, so this call went through without its check. Only the person changes that hook or its settings. Before you end the turn, tell them which call it was and that the hook is slow or stuck.",
                         name()
                     ),
                 } })
@@ -476,15 +480,25 @@ fn a_late_hook_tells_the_agent_once_per_session_and_hook_but_always_tells_stderr
     home.registers(sleeping(), Event::AfterTool, &["claude-code"], 1);
     home.registers_as(&other, sleeping(), Event::AfterTool, &["claude-code"], 1);
     let first = late_in(&home, name(), Some("s1"));
-    assert!(first.0.contains("did not finish within 1 s"), "{}", first.0);
+    assert!(first.0.contains(FULL_LINE), "{}", first.0);
     let again = late_in(&home, name(), Some("s1"));
-    assert_eq!(again.0, "");
+    assert!(again.0.contains("Unchecked again"), "{}", again.0);
+    assert!(
+        again.0.contains("2 of your calls in this session"),
+        "{}",
+        again.0
+    );
     assert!(again.1.contains(name()), "{}", again.1);
     let elsewhere = late_in(&home, name(), Some("s2"));
-    assert!(elsewhere.0.contains("did not finish"), "{}", elsewhere.0);
+    assert!(elsewhere.0.contains(FULL_LINE), "{}", elsewhere.0);
     let another = late_in(&home, &other, Some("s1"));
     assert!(another.0.contains(&other), "{}", another.0);
-    assert_eq!(late_in(&home, &other, Some("s1")).0, "");
+    assert!(another.0.contains(FULL_LINE), "{}", another.0);
+    assert!(
+        late_in(&home, &other, Some("s1"))
+            .0
+            .contains("2 of your calls")
+    );
 }
 
 #[test]
@@ -496,7 +510,7 @@ fn a_late_hook_tells_the_agent_every_time_when_the_session_cannot_remember() {
     std::fs::write(cache.join("turns"), "not a folder").unwrap();
     for _ in 0..2 {
         let said = late_in(&home, name(), Some("s1"));
-        assert!(said.0.contains("did not finish within 1 s"), "{}", said.0);
+        assert!(said.0.contains(FULL_LINE), "{}", said.0);
     }
 }
 
@@ -506,7 +520,7 @@ fn a_late_hook_without_a_session_tells_the_agent_every_time() {
     home.registers(sleeping(), Event::AfterTool, &["claude-code"], 1);
     for _ in 0..2 {
         let said = late_in(&home, name(), None);
-        assert!(said.0.contains("did not finish within 1 s"), "{}", said.0);
+        assert!(said.0.contains(FULL_LINE), "{}", said.0);
     }
 }
 
@@ -530,7 +544,7 @@ fn a_script_that_outlasts_its_time_after_a_tool_tells_the_agents_that_can_hear_i
     let home = Home::new();
     home.registers(sleeping(), Event::AfterTool, &AGENTS, 1);
     let text = format!(
-        "The hook {} did not finish within 1 s and was stopped. Tell the person it is too slow or stuck.",
+        "The person's hook {} did not answer within 1 s, so this call went through without its check. Only the person changes that hook or its settings. Before you end the turn, tell them which call it was and that the hook is slow or stuck.",
         name()
     );
     for agent in ["claude-code", "devin"] {
@@ -793,20 +807,10 @@ fn with_session(id: &str) -> String {
 }
 
 fn chatty_sleeping() -> &'static str {
-    match cfg!(windows) {
-        true => {
-            "# CONTENTMARK
-[Console]::Error.WriteLine('STDERRMARK'); Start-Sleep -Seconds 10; exit 2
-"
-        }
-        false => {
-            "# CONTENTMARK
-echo STDERRMARK >&2
-sleep 10
-exit 2
-"
-        }
-    }
+    by_shell(
+        "# CONTENTMARK\n[Console]::Error.WriteLine('STDERRMARK'); Start-Sleep -Seconds 10; exit 2\n",
+        "# CONTENTMARK\necho STDERRMARK >&2\nsleep 10\nexit 2\n",
+    )
 }
 
 #[test]
@@ -829,20 +833,20 @@ fn an_unregistered_hook_is_written_to_the_log_once_with_its_reason_and_name() {
 }
 
 #[test]
-fn the_same_session_hook_and_reason_are_written_once() {
+fn the_same_session_hook_and_reason_are_written_every_time() {
     let home = Home::new();
     let heard = with_session("s1");
     for _ in 0..2 {
         let said = silent(&home.hook_named(name(), "codex", &heard));
         assert!(said.contains("is not registered"), "{said}");
     }
-    assert_eq!(home.hook_warnings().len(), 1, "{}", home.log());
-
-    silent(&home.hook_named(name(), "codex", &with_session("s2")));
     assert_eq!(home.hook_warnings().len(), 2, "{}", home.log());
 
-    silent(&home.hook_named("other.ps1", "codex", &heard));
+    silent(&home.hook_named(name(), "codex", &with_session("s2")));
     assert_eq!(home.hook_warnings().len(), 3, "{}", home.log());
+
+    silent(&home.hook_named("other.ps1", "codex", &heard));
+    assert_eq!(home.hook_warnings().len(), 4, "{}", home.log());
 }
 
 #[test]
@@ -917,4 +921,296 @@ fn with_the_door_closed_nothing_is_written_to_the_log() {
     home.person().shuts_the_agent_out();
     assert_eq!(silent(&home.hook("codex")), "");
     assert!(home.hook_warnings().is_empty(), "{}", home.log());
+}
+
+fn exiting_one() -> &'static str {
+    by_shell(
+        "[Console]::Error.WriteLine('SCRIPTWORDS'); exit 1\n",
+        "echo SCRIPTWORDS >&2\nexit 1\n",
+    )
+}
+
+fn stubborn_with_a_child() -> &'static str {
+    by_shell(
+        "Start-Process -NoNewWindow -FilePath powershell -ArgumentList '-NoProfile','-Command','Start-Sleep -Seconds 20'; Start-Sleep -Seconds 30; exit 2\n",
+        "(sleep 20 &)\ntrap '' TERM HUP INT\nsleep 30\nexit 2\n",
+    )
+}
+
+impl Home {
+    fn runs(&self) -> Vec<tisty_core::hook_runs::Run> {
+        let since = jiff::Timestamp::now() - jiff::SignedDuration::from_hours(48);
+        tisty_core::hook_runs::read(&self.home.path().join("cache"), since)
+    }
+}
+
+fn tooled(tool: &str) -> String {
+    json!({ "tool_name": tool, "tool_input": { "command": "INPUTMARK" } }).to_string()
+}
+
+#[test]
+fn every_call_leaves_a_line_with_its_outcome_tool_and_times_and_never_its_words() {
+    let home = Home::new();
+    home.registers(
+        by_shell(
+            "# CONTENTMARK\n[Console]::Error.WriteLine('STDERRMARK'); exit 2\n",
+            "# CONTENTMARK\necho STDERRMARK >&2\nexit 2\n",
+        ),
+        Event::BeforeTool,
+        &AGENTS,
+        30,
+    );
+    let out = home.hook_named(name(), "codex", &tooled("Bash"));
+    assert!(out.status.success(), "{out:?}");
+    let runs = home.runs();
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    let run = &runs[0];
+    assert_eq!(run.outcome, tisty_core::hook_runs::Outcome::Ran);
+    assert_eq!(run.tool.as_deref(), Some("Bash"));
+    assert_eq!(run.hook, name());
+    assert_eq!(run.agent, "codex");
+    assert_eq!(run.code, Some(2));
+    assert_eq!(run.timeout_s, 30);
+    assert!(run.took_ms.is_some());
+    let budget = run.budget_ms.unwrap();
+    assert!(budget > 29_000 && budget <= 30_000, "{budget}");
+    let folder = home.home.path().join("cache/hook-runs");
+    for one in std::fs::read_dir(&folder).unwrap().flatten() {
+        if one.path().extension().is_some_and(|ext| ext == "jsonl") {
+            let text = std::fs::read_to_string(one.path()).unwrap();
+            for word in ["INPUTMARK", "STDERRMARK", "CONTENTMARK"] {
+                assert!(!text.contains(word), "{text}");
+            }
+        }
+    }
+    assert!(
+        !folder.join("open").exists()
+            || std::fs::read_dir(folder.join("open"))
+                .unwrap()
+                .next()
+                .is_none()
+    );
+}
+
+#[test]
+fn a_timed_out_call_answers_within_its_time_plus_a_second_of_the_spawn() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::BeforeTool, &AGENTS, 1);
+    assert!(home.hook("cursor").status.success());
+    let began = std::time::Instant::now();
+    let out = home.hook_named(name(), "claude-code", &tooled("Bash"));
+    let took = began.elapsed();
+    eprintln!("timed-out answer took {took:?}");
+    assert!(out.status.success(), "{out:?}");
+    let runs = home.runs();
+    let run = runs.last().unwrap();
+    eprintln!("tisty's own clock said {:?} ms", run.took_ms);
+    assert!(run.took_ms.unwrap() < 2_000, "{run:?}");
+    assert!(took.as_secs_f64() < 3.0, "{took:?}");
+    assert_eq!(run.outcome, tisty_core::hook_runs::Outcome::TimedOut);
+    assert_eq!(run.tool.as_deref(), Some("Bash"));
+}
+
+#[test]
+fn several_timed_out_calls_at_once_each_answer_in_time() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::BeforeTool, &AGENTS, 1);
+    assert!(home.hook("cursor").status.success());
+    let home = std::sync::Arc::new(home);
+    let threads: Vec<_> = (0..6)
+        .map(|_| {
+            let home = std::sync::Arc::clone(&home);
+            std::thread::spawn(move || {
+                let began = std::time::Instant::now();
+                let out = home.hook_named(name(), "codex", "{}");
+                (out.status.success(), began.elapsed())
+            })
+        })
+        .collect();
+    for thread in threads {
+        let (ok, took) = thread.join().unwrap();
+        eprintln!("concurrent timed-out answer took {took:?}");
+        assert!(ok);
+        assert!(took.as_secs_f64() < 3.0, "{took:?}");
+    }
+    for run in home.runs() {
+        assert!(run.took_ms.unwrap() < 2_000, "{run:?}");
+    }
+}
+
+#[test]
+fn a_script_that_ignores_termination_and_leaves_a_child_on_stderr_still_answers_in_time() {
+    let home = Home::new();
+    home.registers(stubborn_with_a_child(), Event::BeforeTool, &AGENTS, 1);
+    assert!(home.hook("cursor").status.success());
+    let began = std::time::Instant::now();
+    let out = home.hook_named(name(), "claude-code", "{}");
+    let took = began.elapsed();
+    eprintln!("stubborn answer took {took:?}");
+    assert!(out.status.success(), "{out:?}");
+    assert!(took.as_secs_f64() < 3.0, "{took:?}");
+    let runs = home.runs();
+    assert!(runs.last().unwrap().took_ms.unwrap() < 2_000, "{runs:?}");
+}
+
+#[test]
+fn a_script_that_exits_one_is_failed_and_warned_every_call() {
+    let home = Home::new();
+    home.registers(exiting_one(), Event::BeforeTool, &AGENTS, 30);
+    let heard = with_session("s1");
+    for _ in 0..2 {
+        let said = silent(&home.hook_named(name(), "codex", &heard));
+        assert!(
+            said.contains("ended with an error, so it checked nothing"),
+            "{said}"
+        );
+        assert!(!said.contains("SCRIPTWORDS"), "{said}");
+    }
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 2, "{lines:?}");
+    assert!(lines[0].contains("why=failed"), "{}", lines[0]);
+    assert!(lines[0].contains("code=\"1\""), "{}", lines[0]);
+    let runs = home.runs();
+    assert_eq!(runs.len(), 2, "{runs:?}");
+    assert!(
+        runs.iter()
+            .all(|run| run.outcome == tisty_core::hook_runs::Outcome::Failed)
+    );
+    assert!(!home.log().contains("SCRIPTWORDS"));
+}
+
+#[test]
+fn two_calls_in_one_session_write_two_warnings() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::AfterTool, &["claude-code"], 1);
+    for _ in 0..2 {
+        late_in(&home, name(), Some("s1"));
+    }
+    assert_eq!(home.hook_warnings().len(), 2, "{}", home.log());
+}
+
+fn pushing(session: &str, subagent: Option<&str>) -> String {
+    let mut heard = json!({
+        "session_id": session,
+        "tool_name": "Bash",
+        "tool_input": { "command": "git push origin main" },
+    });
+    if let Some(id) = subagent {
+        heard["agent_id"] = json!(id);
+    }
+    heard.to_string()
+}
+
+fn context_of(out: &Output) -> String {
+    let said: Value = serde_json::from_slice(&out.stdout).unwrap_or(Value::Null);
+    said["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn plain(session: &str, subagent: Option<&str>) -> String {
+    let mut heard = json!({
+        "session_id": session,
+        "tool_name": "Bash",
+        "tool_input": { "command": "ls" },
+    });
+    if let Some(id) = subagent {
+        heard["agent_id"] = json!(id);
+    }
+    heard.to_string()
+}
+
+#[test]
+fn a_late_call_is_told_in_full_first_and_as_a_count_after() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::BeforeTool, &["claude-code"], 1);
+    let first = context_of(&home.hook_named(name(), "claude-code", &plain("s1", None)));
+    assert!(first.contains(FULL_LINE), "{first}");
+    let second = context_of(&home.hook_named(name(), "claude-code", &plain("s1", None)));
+    assert!(second.starts_with("Unchecked again:"), "{second}");
+    assert!(
+        second.contains("That makes 2 of your calls in this session."),
+        "{second}"
+    );
+    let third = context_of(&home.hook_named(name(), "claude-code", &plain("s1", None)));
+    assert!(third.contains("3 of your calls"), "{third}");
+}
+
+#[test]
+fn a_publishing_command_late_is_always_told_in_full() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::BeforeTool, &["claude-code"], 1);
+    for _ in 0..2 {
+        let said = context_of(&home.hook_named(name(), "claude-code", &pushing("s1", None)));
+        assert!(said.contains("it publishes to a remote"), "{said}");
+        assert!(said.contains("do not undo, force or repeat it"), "{said}");
+    }
+    let runs = home.runs();
+    assert!(
+        runs.iter().all(|run| run.published == Some(true)),
+        "{runs:?}"
+    );
+    let plain_said = context_of(&home.hook_named(name(), "claude-code", &plain("s1", None)));
+    assert!(plain_said.contains("3 of your calls"), "{plain_said}");
+    assert_eq!(home.runs().last().unwrap().published, Some(false));
+}
+
+#[test]
+fn a_subagent_has_its_own_count_in_the_same_session() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::BeforeTool, &["claude-code"], 1);
+    let parent = context_of(&home.hook_named(name(), "claude-code", &plain("s1", None)));
+    assert!(parent.contains(FULL_LINE), "{parent}");
+    let child = context_of(&home.hook_named(name(), "claude-code", &plain("s1", Some("sub1"))));
+    assert!(child.contains(FULL_LINE), "{child}");
+    let again = context_of(&home.hook_named(name(), "claude-code", &plain("s1", Some("sub1"))));
+    assert!(again.contains("2 of your calls"), "{again}");
+    let parent_again = context_of(&home.hook_named(name(), "claude-code", &plain("s1", None)));
+    assert!(parent_again.contains("2 of your calls"), "{parent_again}");
+}
+
+#[test]
+fn a_changed_script_tells_the_agent_once_per_session() {
+    let home = Home::new();
+    home.registers(denying(), Event::BeforeTool, &["claude-code"], 30);
+    home.changes_the_script(passing());
+    let first = context_of(&home.hook_named(name(), "claude-code", &plain("s1", None)));
+    assert!(first.contains("is not running"), "{first}");
+    assert!(
+        first.contains("its script changed after they registered it"),
+        "{first}"
+    );
+    let again = home.hook_named(name(), "claude-code", &plain("s1", None));
+    assert!(again.stdout.is_empty(), "{again:?}");
+    let elsewhere = context_of(&home.hook_named(name(), "claude-code", &plain("s2", None)));
+    assert!(elsewhere.contains("is not running"), "{elsewhere}");
+    assert_eq!(home.hook_warnings().len(), 3, "{}", home.log());
+}
+
+fn denying_while(flag: &std::path::Path) -> String {
+    let at = flag.display().to_string().replace('\'', "''");
+    by_shell(
+        format!(
+            "if (Test-Path '{at}') {{ [Console]::Error.WriteLine('no rm here'); exit 2 }} else {{ exit 1 }}\n"
+        ),
+        format!("if [ -e '{at}' ]; then echo 'no rm here' >&2; exit 2; else exit 1; fi\n"),
+    )
+}
+
+#[test]
+fn a_turn_end_that_fails_lets_the_next_block_hand_the_turn_back_again() {
+    let home = Home::new();
+    let flag = home.home.path().join("deny-now");
+    std::fs::write(&flag, "").unwrap();
+    home.registers(&denying_while(&flag), Event::Stop, &["claude-code"], 30);
+    let heard = heard_stop(None, Some("s1"));
+    let first = denied(&home.hook_named(name(), "claude-code", &heard));
+    assert_eq!(first, hands_back_shape("claude-code", "no rm here"));
+    std::fs::remove_file(&flag).unwrap();
+    let failed = home.hook_named(name(), "claude-code", &heard);
+    assert!(failed.stdout.is_empty(), "{failed:?}");
+    std::fs::write(&flag, "").unwrap();
+    let again = denied(&home.hook_named(name(), "claude-code", &heard));
+    assert_eq!(again, hands_back_shape("claude-code", "no rm here"));
 }

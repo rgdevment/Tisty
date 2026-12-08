@@ -352,7 +352,7 @@ fn linux_of<'a>(linux: &Linux<'a>) -> Linux<'a> {
 
 #[cfg(windows)]
 #[test]
-fn a_linux_timeout_is_at_least_one_second() {
+fn a_linux_timeout_is_at_least_one_second_and_rounded_up_so_the_cut_here_comes_first() {
     let linux = Linux {
         distro: "d",
         folder: "/h",
@@ -362,6 +362,9 @@ fn a_linux_timeout_is_at_least_one_second() {
     asked.timeout = Duration::from_millis(200);
     let command = linux_command("sh", asked.linux.as_ref().unwrap(), "f", &asked).unwrap();
     assert_eq!(args_of(&command)[11], "1");
+    asked.timeout = Duration::from_millis(19_400);
+    let command = linux_command("sh", asked.linux.as_ref().unwrap(), "f", &asked).unwrap();
+    assert_eq!(args_of(&command)[11], "20");
 }
 
 #[test]

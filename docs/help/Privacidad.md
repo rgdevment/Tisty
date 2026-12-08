@@ -366,6 +366,8 @@ Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo 
 
   El script corre cuando el agente llega a ese momento, o cuando presionas **Probarlo una vez**. Lo que haga, lo hace con tus permisos. Tisty no guarda lo que entra ni lo que sale.
 
+  Para medir cada hook, Tisty guarda una línea por llamada en su caché en este equipo, por 30 días: el hook, el agente, cuándo, el nombre de la herramienta que llamó el agente, cómo terminó, el código de salida del script y cuánto tardó. Una llamada que pasó sin la revisión del hook deja además una línea en el registro de Tisty. Para decírselo al agente, antes de un comando de terminal mira solo si es un `git push`, `gh pr create` o `gh pr merge`, y guarda solo ese sí o no, en la línea de una llamada que el hook no respondió a tiempo. Nada de eso se sincroniza ni va en un respaldo ni en un paquete.
+
   **Traer uno de tus agentes** lee las entradas de hooks de los archivos de tus agentes, y el script que llama cada una, solo mientras esa lista está abierta. Un hook que traes pasa a ser un documento de Agentes marcado para este equipo, con su script: como cualquier documento de Agentes se sincroniza con tus otros equipos, guarda sus versiones y lo puede leer un agente que conectaste, aunque solo corre donde lo registras. Uno que parece tener una credencial no se copia, y el archivo del agente queda como estaba.
 - **Los hooks de Tisty.** Tisty trae hooks que puedes encender y apagar cuando quieras, en el agente que elijas. Cada uno ayuda a tus agentes de otra forma, como recordarles completar tareas, actualizar documentos o dejar en Tisty lo que otro va a leer.
   - Para eso miran, en tu equipo, qué hace el agente y dónde.

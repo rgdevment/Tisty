@@ -9,6 +9,9 @@ pub use tisty_platform::on_path;
 const SAID_AT_MOST: usize = 64 * 1024;
 const POLL: Duration = Duration::from_millis(20);
 const SAID_AFTER: Duration = Duration::from_secs(1);
+pub const SLACK: Duration = Duration::from_secs(2);
+pub const AFTER_END: Duration = Duration::from_millis(800);
+const FELL_WITHIN: Duration = Duration::from_millis(700);
 pub const BLOCKS: i32 = 2;
 pub const EVENT_VAR: &str = "TISTY_HOOK_EVENT";
 pub const AGENT_VAR: &str = "TISTY_HOOK_AGENT";
@@ -54,6 +57,7 @@ impl Ran {
 }
 
 pub fn run(asked: Asked) -> Result<Ran, NotRun> {
+    let asked_at = Instant::now();
     let ext = super::extension(asked.name).ok_or(NotRun::NoInterpreter("none"))?;
     let file = format!("{}-{}", ulid::Ulid::generate(), asked.name);
     let (command, bytes) = match &asked.linux {
@@ -69,7 +73,7 @@ pub fn run(asked: Asked) -> Result<Ran, NotRun> {
     std::fs::create_dir_all(asked.scratch).map_err(|e| NotRun::Io(e.to_string()))?;
     let copy = asked.scratch.join(&file);
     std::fs::write(&copy, bytes).map_err(|e| NotRun::Io(e.to_string()))?;
-    let ran = started(command, &asked);
+    let ran = started(command, &asked, asked_at);
     let _ = std::fs::remove_file(&copy);
     let ran = ran?;
     match &asked.linux {
@@ -92,7 +96,13 @@ fn here_command(ext: &str, copy: &Path, asked: &Asked) -> Result<Command, NotRun
 fn linux_command(ext: &str, linux: &Linux, file: &str, asked: &Asked) -> Result<Command, NotRun> {
     let wsl = Current.wsl().ok_or(NotRun::NoInterpreter(ext_word(ext)))?;
     let (program, args) = linux_interpreter(ext).ok_or(NotRun::NoInterpreter(ext_word(ext)))?;
-    let seconds = asked.timeout.as_secs().max(1).to_string();
+    // Rounded up, so the cut on this side always comes first and the time is never shortened.
+    let seconds = asked
+        .timeout
+        .saturating_add(Duration::from_millis(999))
+        .as_secs()
+        .max(1)
+        .to_string();
     let mut command = Command::new(wsl);
     command
         .args(["-d", linux.distro, "--exec", "/usr/bin/env"])
@@ -122,7 +132,8 @@ fn linux_interpreter(ext: &str) -> Option<(&'static str, &'static [&'static str]
     }
 }
 
-fn started(mut command: Command, asked: &Asked) -> Result<Ran, NotRun> {
+// The time counts from when the run was asked: finding the interpreter and copying the script spend it too.
+fn started(mut command: Command, asked: &Asked, asked_at: Instant) -> Result<Ran, NotRun> {
     command
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
@@ -155,17 +166,27 @@ fn started(mut command: Command, asked: &Asked) -> Result<Ran, NotRun> {
     let status = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
-            Ok(None) if began.elapsed() >= asked.timeout => {
+            // The agent reads until every holder of its pipe is gone, so the tree must end before Tisty answers.
+            Ok(None) if asked_at.elapsed() >= asked.timeout => {
                 timed_out = true;
-                Current.felled(&mut child);
-                break child.wait().ok();
+                let (felled, done) = std::sync::mpsc::channel::<()>();
+                std::thread::spawn(move || {
+                    let mut child = child;
+                    Current.felled(&mut child);
+                    let _ = felled.send(());
+                });
+                let _ = done.recv_timeout(FELL_WITHIN);
+                break None;
             }
             Ok(None) => std::thread::sleep(POLL),
             Err(_) => break None,
         }
     };
-    // Something the script left running may hold its stderr open: what came within a second is enough.
-    let _ = ended.recv_timeout(SAID_AFTER);
+    // Something the script left running may hold its stderr open; a stopped script's is never read.
+    if !timed_out {
+        let left = asked.timeout.saturating_sub(asked_at.elapsed()) + AFTER_END;
+        let _ = ended.recv_timeout(SAID_AFTER.min(left));
+    }
     let said = kept.lock().map(|said| said.clone()).unwrap_or_default();
     Ok(Ran {
         code: status.and_then(|it| it.code()),

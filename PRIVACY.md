@@ -903,14 +903,22 @@ this computer and sending nothing:
   the agent's file only the line that calls it, `tisty run-hook`. It reads
   those files again for **Verify**. The script runs when the agent reaches
   its moment, or when you press **Try it once**, with your permissions; Tisty
-  keeps neither what goes in nor what comes out. **Bring one from your
-  agents** reads the hook entries in those same agents' files, and the script
-  each one calls, only while that list is open; nothing is kept or sent. A
-  hook you bring becomes an Agents document marked for this computer, holding
-  its script (one that reads like a credential is not copied): like any
-  Agents document it syncs to your other computers, keeps its versions and
-  can be read by an agent you connected, though it runs only where you
-  register it. The agent's file is left as it was.
+  keeps neither what goes in nor what comes out. To measure each hook, it
+  keeps one line per call in `hook-runs` in its cache on this computer, for
+  30 days: the hook, the agent, when, the name of the tool the agent called,
+  how it ended, the script's exit code and how long it took. A call that went
+  through without the hook's check also leaves a line in `tisty.log`. To tell
+  the agent so, before a terminal command it looks only at whether that
+  command is a `git push`, `gh pr create` or `gh pr merge`, and keeps only
+  that yes or no, in the line of a call the hook did not answer in time. None of
+  it is synced, backed up, put in a parcel or shared by link.
+  **Bring one from your agents** reads the hook entries in those same agents'
+  files, and the script each one calls, only while that list is open; nothing
+  is kept or sent. A hook you bring becomes an Agents document marked for this
+  computer, holding its script (one that reads like a credential is not
+  copied): like any Agents document it syncs to your other computers, keeps
+  its versions and can be read by an agent you connected, though it runs only
+  where you register it. The agent's file is left as it was.
 - **What stays.** Beside each file it changes, two copies: the one from before
   its first write, ending in `.before-tisty`, and the one from just before,
   ending in `.before-tisty-last`, both deleted once nothing of Tisty is left in
