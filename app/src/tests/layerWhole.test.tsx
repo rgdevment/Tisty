@@ -601,29 +601,28 @@ describe("readsInLayers", () => {
   });
 });
 
-describe("Belongs, with its parts listed apart", () => {
+describe("Belongs, on a task read in layers", () => {
   const whole = { title: "ship it", open: 1, closed: 0 };
 
-  it("keeps only the field to add a part and no part rows", async () => {
+  it("lists its parts like any other task and keeps the field to add one", async () => {
     ipc.answers.parts_of = [{ ...base({ id: "p1", title: "a part row" }), status: "open" }];
-    render(<Belongs task={base()} whole={whole} holding onAddPart={vi.fn()} listedApart />);
+    render(<Belongs task={base()} whole={whole} holding onAddPart={vi.fn()} />);
 
     expect(screen.getByTestId("part-add")).toBeTruthy();
-    await new Promise((done) => setTimeout(done, 30));
-    expect(screen.queryByText("a part row")).toBeNull();
-    expect(screen.queryByTestId("part-done")).toBeNull();
+    expect(await screen.findByText("a part row")).toBeTruthy();
+    expect(screen.getAllByTestId("part-done")).toHaveLength(1);
   });
 
-  it("draws nothing when it cannot add a part", () => {
-    const { container } = render(
-      <Belongs task={base()} whole={whole} holding={false} listedApart />,
-    );
+  it("lists its parts even when it cannot add one", async () => {
+    ipc.answers.parts_of = [{ ...base({ id: "p1", title: "a part row" }), status: "open" }];
+    render(<Belongs task={base()} whole={whole} holding={false} />);
 
-    expect(container.textContent).toBe("");
+    expect(await screen.findByText("a part row")).toBeTruthy();
+    expect(screen.queryByTestId("part-add")).toBeNull();
   });
 
   it("draws nothing for a task that holds no parts and cannot add one", () => {
-    const { container } = render(<Belongs task={base()} holding={false} listedApart />);
+    const { container } = render(<Belongs task={base()} holding={false} />);
 
     expect(container.textContent).toBe("");
   });
