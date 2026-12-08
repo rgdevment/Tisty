@@ -241,6 +241,7 @@ async fn installing(
             // The last thing anyone sees on Windows: the installer takes the process with it and
             // nothing after the await ever runs.
             move || {
+                crate::runs::ended();
                 let _ = done.emit(
                     "updating",
                     Underway {
@@ -251,7 +252,10 @@ async fn installing(
             },
         )
         .await
-        .map_err(|why| Refusal::about("updateFailed", why.to_string()))?;
+        .map_err(|why| {
+            crate::runs::resumed();
+            Refusal::about("updateFailed", why.to_string())
+        })?;
 
     // Only macOS gets this far, and restarting has to happen where the app loop lives.
     let handle = app.clone();

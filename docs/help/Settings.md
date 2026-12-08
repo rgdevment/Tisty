@@ -561,7 +561,7 @@ This page can wait: the open door does nothing while no agent calls. Everything 
 
 **If something goes wrong**
 
-**Report a problem**, with **Prepare…**: puts together a file with what it takes to understand a fault. You read it before you share it. Nothing is sent.
+**Report a problem**, with **Prepare…**: puts together one text file with what it takes to understand a fault: the version, the system, counts, what went wrong grouped, and the latest lines of the log that are not routine. It is short enough to paste into an issue on GitHub. **See the report that would come out** shows it; **Copy it** and **Save the report…** take that same text, saved as `tisty-report-<date>.txt`. It never carries what you wrote, the names of your lists or tags, or real paths. You read it before you share it. Nothing is sent.
 
 ### Help and about
 

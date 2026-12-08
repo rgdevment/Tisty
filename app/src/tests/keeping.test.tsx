@@ -123,11 +123,22 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
   },
 }));
 
+const clip = vi.hoisted(() => ({ taken: [] as string[] }));
+
+vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
+  writeText: (text: string) => {
+    clip.taken.push(text);
+    return Promise.resolve();
+  },
+  writeHtml: () => Promise.resolve(),
+}));
+
 const standing = {
   binary: "C:/Programs/Tisty/tisty.exe",
 };
 
-const kept = { lines: [] as string[] };
+const FIRST = "Tisty report, format 1\napp: 0.1.0\n";
+const kept = { paper: FIRST };
 
 const rousing = {
   offered: true,
@@ -171,7 +182,7 @@ beforeEach(() => {
   Object.assign(standing, {
     binary: "C:/Programs/Tisty/tisty.exe",
   });
-  kept.lines = [];
+  kept.paper = FIRST;
   asked.folder = null;
   asked.file = null;
   asked.sure = false;
@@ -373,48 +384,8 @@ beforeEach(() => {
         return Promise.resolve(null);
       case "back_up":
         return Promise.resolve({ bytes: 4096, leftOut: 0, leftOutBytes: 0 });
-      case "facts":
-        return Promise.resolve({
-          version: "0.1.0",
-          dev: true,
-          sandbox: null,
-          locale: "en",
-          zone: "America/Santiago",
-          os: "Windows 11",
-          arch: "x86_64",
-          webview: "132",
-          installed: "download",
-          assistant: false,
-          store: "C:/tisty",
-          devices: 1,
-          events: 10,
-          open: 7,
-          archived: 2,
-          lists: 2,
-          tags: 0,
-          listNames: [],
-          tagNames: [],
-          cache: "agrees",
-          attachments: 0,
-          attachmentBytes: 0,
-          loose: 0,
-          looseBytes: 0,
-          weight: 1000,
-          syncs: false,
-          shared: false,
-          backedUpAt: null,
-          quiet: [],
-          holds: "everywhere",
-          shares: true,
-          onlySharedAbove: 50 * 1024 * 1024,
-          shortcut: null,
-        });
-      case "logs":
-        return Promise.resolve({
-          at: "C:/tisty/private/tisty.log",
-          bytes: kept.lines.length === 0 ? 0 : 240,
-          lines: kept.lines,
-        });
+      case "report":
+        return Promise.resolve({ text: kept.paper, name: "tisty-report-2026-12-08.txt" });
       case "settings":
         return Promise.resolve({
           quiet: [],
@@ -3100,41 +3071,64 @@ describe("the report a bug gets attached to", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("offers the log as one more answer, on by default", async () => {
+  it("asks nothing before it writes: no boxes to tick", async () => {
     await report();
 
-    const box = screen.getByRole("checkbox", { name: /include the error log/i });
-    expect((box as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
-  it("shows the log inside what would be sent", async () => {
-    kept.lines = ["2026-08-11 10:00:00-04  WARN   sync      folder unreachable"];
+  it("shows the very text the window wrote", async () => {
+    kept.paper = "Tisty report, format 1\n== what went wrong ==\nWARN  sync     folder unreachable";
     await report();
 
     await userEvent.click(screen.getByText(/see the report/i));
 
     expect(await screen.findByText(/folder unreachable/)).toBeTruthy();
+    expect(sent("report")).toHaveLength(1);
   });
 
-  it("leaves it out once it is unticked", async () => {
-    kept.lines = ["2026-08-11 10:00:00-04  WARN   sync      folder unreachable"];
+  it("copies the very text it showed, asking the window for it only once", async () => {
+    kept.paper = "Tisty report, format 1\nthe one text";
+    clip.taken = [];
     await report();
 
-    await userEvent.click(screen.getByRole("checkbox", { name: /include the error log/i }));
     await userEvent.click(screen.getByText(/see the report/i));
+    await screen.findByText(/the one text/);
+    await userEvent.click(screen.getByRole("button", { name: t("reportCopy") }));
 
-    await waitFor(() => expect(screen.queryByText(/folder unreachable/)).toBeNull());
+    await waitFor(() => expect(clip.taken).toEqual(["Tisty report, format 1\nthe one text"]));
+    expect(sent("report")).toHaveLength(1);
   });
 
-  it("writes one zip, and says whether the log goes in it", async () => {
-    asked.file = "D:/issues/tisty-report.zip";
+  it("copies without having shown it first, and still writes it once", async () => {
+    kept.paper = "Tisty report, format 1\nnever opened";
+    clip.taken = [];
     await report();
 
+    await userEvent.click(screen.getByRole("button", { name: t("reportCopy") }));
+    await waitFor(() => expect(clip.taken).toEqual(["Tisty report, format 1\nnever opened"]));
+    await userEvent.click(screen.getByRole("button", { name: t("reportCopy") }));
+
+    await waitFor(() => expect(clip.taken).toHaveLength(2));
+    expect(clip.taken[1]).toBe(clip.taken[0]);
+    expect(sent("report")).toHaveLength(1);
+  });
+
+  it("saves one text file, named after the day, with the same text it showed", async () => {
+    kept.paper = "Tisty report, format 1\nthe one text";
+    asked.file = "D:/issues/tisty-report-2026-12-08.txt";
+    await report();
+
+    await userEvent.click(screen.getByText(/see the report/i));
+    await screen.findByText(/the one text/);
     await userEvent.click(screen.getByRole("button", { name: /save the report/i }));
 
     await waitFor(() => expect(sent("keep_report").length).toBe(1));
-    expect(sent("keep_report")[0].args.at).toBe("D:/issues/tisty-report.zip");
-    expect(sent("keep_report")[0].args.logs).toBe(true);
+    expect(sent("keep_report")[0].args).toEqual({
+      at: "D:/issues/tisty-report-2026-12-08.txt",
+      text: "Tisty report, format 1\nthe one text",
+    });
+    expect(sent("report")).toHaveLength(1);
   });
 });
 
@@ -3232,10 +3226,10 @@ describe("Maintenance looking by itself", () => {
     shown();
     await upkeep();
 
-    expect(screen.queryByRole("checkbox", { name: /include the error log/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /save the report/i })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /prepare/i }));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: /include the error log/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /save the report/i })).toBeTruthy();
   });
 });
 

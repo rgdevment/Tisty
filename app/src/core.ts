@@ -587,41 +587,6 @@ export interface Reviewed {
   heldFiles: number;
 }
 
-export interface Facts {
-  version: string;
-  dev: boolean;
-  sandbox: string | null;
-  locale: string;
-  zone: string;
-  os: string;
-  arch: string;
-  webview: string | null;
-  store: string;
-  devices: number;
-  events: number;
-  open: number;
-  archived: number;
-  lists: number;
-  tags: number;
-  listNames: string[];
-  tagNames: string[];
-  cache: "agrees" | "stale" | "diverged" | "none";
-  attachments: number;
-  attachmentBytes: number;
-  loose: number;
-  looseBytes: number;
-  unread: boolean;
-  weight: number;
-  syncs: boolean;
-  shared: boolean;
-  cloud?: string | null;
-  backedUpAt: string | null;
-  quiet: string[];
-  shortcut: string | null;
-  installed: "store" | "brew" | "download" | "disk";
-  assistant: boolean;
-}
-
 export interface About {
   version: string;
   sandbox: string | null;
@@ -681,13 +646,6 @@ export interface Settings {
   historyDays: number;
 }
 
-export interface Logs {
-  at: string;
-  bytes: number;
-  lines: string[];
-}
-
-export const logs = (most: number): Promise<Logs> => invoke("logs", { most });
 export const noteTrouble = (code: string, name?: string): Promise<void> =>
   invoke("note_trouble", { code, name });
 
@@ -748,10 +706,14 @@ export const doorDue = (): Promise<DoorDue | null> => invoke("door_due");
 export const doorDone = (): Promise<void> => invoke("door_done");
 
 export const doorHeard = (): Promise<void> => invoke("door_heard");
-export const facts = (names: boolean, paths: boolean): Promise<Facts> =>
-  invoke("facts", { names, paths });
-export const keepReport = (at: string, text: string, logs: boolean): Promise<void> =>
-  invoke("keep_report", { at, text, logs });
+export interface ReportText {
+  text: string;
+  name: string;
+}
+
+export const report = (): Promise<ReportText> => invoke("report");
+export const keepReport = (at: string, text: string): Promise<void> =>
+  invoke("keep_report", { at, text });
 export const rebuild = (): Promise<void> => invoke("rebuild");
 export const checked = (): Promise<Reviewed> => invoke("checked");
 export const twinned = (): Promise<Pair[]> => invoke("twinned");

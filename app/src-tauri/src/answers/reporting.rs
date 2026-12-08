@@ -1,8 +1,9 @@
 use std::sync::Mutex;
 
+use tisty_core::bug_report;
 use tisty_core::view::{Filter, Scope};
 use tisty_core::witness::{self, Fact, channel};
-use tisty_platform::Identity;
+use tisty_platform::{Folders, Identity};
 
 use crate::platform::Current;
 use crate::quick_keys::Bound;
@@ -124,145 +125,210 @@ pub struct Reviewed {
     held_files: usize,
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Paper {
+    text: String,
+    name: String,
+}
+
+/// The one text shown, copied and saved, so what a person reads is what they send.
 #[tauri::command(async)]
-pub fn facts(
+pub fn report(
     session: tauri::State<'_, Mutex<Session>>,
     bound: tauri::State<'_, Bound>,
-    names: bool,
-    paths: bool,
-) -> Answer<report::Facts> {
-    let session = held(&session);
-    let store = session.paths.store();
-    let audit = tisty_core::cache::audit(&store, session.paths.cache());
-
-    let (adrift, unread) = session.checked_adrift();
-    let kept = report::attachments(session.paths.data());
-
-    let shown = |raw: String| if paths { raw } else { report::hidden(&raw) };
-    let lists = session.state.ordered_lists();
-    let tags = session.state.tags();
-
-    Ok(report::Facts {
-        version: env!("CARGO_PKG_VERSION").to_string(),
-        dev: cfg!(debug_assertions),
-        sandbox: tisty_core::paths::profile(),
-        locale: session
-            .locale
-            .clone()
-            .or_else(sys_locale::get_locale)
-            .unwrap_or_else(|| "?".into()),
-        zone: jiff::tz::TimeZone::system()
-            .iana_name()
-            .unwrap_or("?")
-            .to_string(),
-        os: Current.os_version(),
-        arch: std::env::consts::ARCH,
-        webview: tauri::webview_version().ok(),
-        store: shown(store.display().to_string()),
-        devices: report::devices(&store),
-        events: tisty_core::store::read_all(&store)
-            .map(|all| all.len())
-            .unwrap_or(0),
-        open: session.state.matching(&Filter::default(), today()).len(),
-        archived: session
-            .state
-            .matching(
-                &Filter {
-                    scope: Scope::Archived,
-                    ..Default::default()
-                },
-                today(),
-            )
-            .len(),
-        lists: lists.len(),
-        tags: tags.len(),
-        list_names: if names {
-            lists.iter().map(|one| one.name.clone()).collect()
-        } else {
-            Vec::new()
-        },
-        tag_names: if names {
-            tags.iter().map(|one| one.to_string()).collect()
-        } else {
-            Vec::new()
-        },
-        cache: match audit {
-            Ok(tisty_core::cache::Audit::Agrees { .. }) => "agrees",
-            Ok(tisty_core::cache::Audit::Stale { .. }) => "stale",
-            Ok(tisty_core::cache::Audit::Diverged { .. }) => "diverged",
-            _ => "none",
-        },
-        attachments: kept.files,
-        attachment_bytes: kept.bytes,
-        loose: adrift.files(),
-        loose_bytes: adrift.bytes,
-        unread: unread.is_some(),
-        weight: report::weighed(session.paths.data()),
-        syncs: session.config.sync.is_some(),
-        shared: session.config.shares(),
-        cloud: tisty_carrier::cloud_of(session.config.sync.as_ref())
-            .map(|at| at.shown().to_string()),
-        backed_up_at: session.config.backed_up_at.map(|at| at.to_string()),
-        quiet: session.config.muted().to_vec(),
-        shortcut: bound.held(crate::quick_keys::Door::Task),
-        installed: report::installed(crate::update::route().route, crate::update::from_a_mount()),
-        assistant: session.seated_agent().is_some(),
+) -> Answer<Paper> {
+    let (head, hidden, logs) = {
+        let session = held(&session);
+        (
+            headed(&session, &bound),
+            hiding(&session),
+            witness::kept_files(&session.paths),
+        )
+    };
+    let read: String = logs
+        .iter()
+        .filter_map(|one| std::fs::read(one).ok())
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let now = jiff::ZonedDateTime::now();
+    Ok(Paper {
+        text: bug_report::composed(&head, &read, &now, &hidden),
+        name: named(&now),
     })
 }
 
-#[tauri::command(async)]
-pub fn keep_report(
-    session: tauri::State<'_, Mutex<Session>>,
-    at: String,
-    text: String,
-    logs: bool,
-) -> Answer<()> {
-    let path = std::path::PathBuf::from(&at);
-    if path.extension().is_none_or(|kind| kind != "zip") {
-        return Err(Refusal::about("cannotWrite", at));
-    }
-
-    let carried: Vec<(String, Vec<u8>)> = if logs {
-        let session = held(&session);
-        witness::kept_files(&session.paths)
-            .into_iter()
-            .filter_map(|one| {
-                let named = one.file_name()?.to_string_lossy().into_owned();
-                Some((named, std::fs::read(&one).ok()?))
-            })
-            .collect()
-    } else {
-        Vec::new()
-    };
-
-    bundled(&path, &text, &carried)
-        .map_err(|e| blamed(channel::WINDOW, "the report would not be written", e))
+pub fn named(now: &jiff::ZonedDateTime) -> String {
+    format!("tisty-report-{}.txt", now.strftime("%Y-%m-%d"))
 }
 
-fn bundled(
-    at: &std::path::Path,
-    text: &str,
-    carried: &[(String, Vec<u8>)],
-) -> tisty_core::Result<()> {
-    use std::io::Write;
-    let file = std::fs::File::create(at)?;
-    let _ = tisty_core::paths::ours_alone(at);
-    let mut zip = zip::ZipWriter::new(file);
-    let plain = zip::write::SimpleFileOptions::default();
-
-    let mut put = |named: &str, body: &[u8]| -> tisty_core::Result<()> {
-        zip.start_file(named, plain)
-            .map_err(|e| tisty_core::Error::Io(std::io::Error::other(e)))?;
-        zip.write_all(body)?;
-        Ok(())
-    };
-
-    put("report.txt", text.as_bytes())?;
-    for (named, body) in carried {
-        put(named, body)?;
+fn hiding(session: &Session) -> bug_report::Hidden {
+    let shown = |at: &std::path::Path| at.display().to_string();
+    let mut hidden = bug_report::Hidden::default()
+        .root(&shown(session.paths.data()), "<data>")
+        .root(&shown(session.paths.config()), "<config>")
+        .root(&shown(session.paths.cache()), "<cache>")
+        .machine(&session.config.device_id.0)
+        .user(Current.user_name());
+    if let Some(at) = session.config.sync.as_ref().and_then(|one| one.place()) {
+        hidden = hidden.root(&shown(at), "<folder>");
     }
-    zip.finish()
-        .map_err(|e| tisty_core::Error::Io(std::io::Error::other(e)))?;
+    if let Some(home) = Current.home() {
+        hidden = hidden.root(&shown(&home), "~");
+    }
+    hidden
+}
+
+fn headed(session: &Session, bound: &Bound) -> bug_report::Head {
+    let store = session.paths.store();
+    let audit = tisty_core::cache::audit(&store, session.paths.cache());
+    let (adrift, unread) = session.checked_adrift();
+    let kept = report::attachments(session.paths.data());
+    let archived = session
+        .state
+        .matching(
+            &Filter {
+                scope: Scope::Archived,
+                ..Default::default()
+            },
+            today(),
+        )
+        .len();
+    let mut channel = vec![report::installed(
+        crate::update::route().route,
+        crate::update::from_a_mount(),
+    )];
+    if cfg!(debug_assertions) {
+        channel.push("dev");
+    }
+    if tisty_core::paths::profile().is_some() {
+        channel.push("sandbox");
+    }
+    let runs = crate::runs::kept();
+    let loose = match unread {
+        Some(_) => "loose files unchecked".to_string(),
+        None => format!("{} loose ({})", adrift.files(), megabytes(adrift.bytes)),
+    };
+    let quiet = session.config.muted();
+    let notices: Vec<&str> = ["screen", "chime"]
+        .into_iter()
+        .filter(|one| !quiet.iter().any(|q| q == one))
+        .collect();
+
+    bug_report::Head {
+        app: format!(
+            "{} · {} · {} · build {}",
+            env!("CARGO_PKG_VERSION"),
+            std::env::consts::ARCH,
+            channel.join(" · "),
+            env!("TISTY_BUILD"),
+        ),
+        system: Current.os_version(),
+        runtime: format!(
+            "Tauri {} · WebView {} · schema {}",
+            tauri::VERSION,
+            tauri::webview_version().unwrap_or_else(|_| "unknown".into()),
+            tisty_core::event::SCHEMA_VERSION,
+        ),
+        up: crate::runs::up().map(|up| bug_report::span(up.as_secs())),
+        last_update: runs
+            .as_ref()
+            .and_then(|runs| {
+                let when = jiff::Timestamp::from_second(runs.updated?).ok()?;
+                Some(format!(
+                    "{} from {}",
+                    when.to_zoned_datetime(jiff::tz::TimeZone::system())
+                        .strftime("%Y-%m-%d %H:%M"),
+                    runs.updated_from.as_deref()?
+                ))
+            })
+            .unwrap_or_else(|| "none recorded".into()),
+        data: format!(
+            "{} · {} open tasks · {} archived · {} docs · {} lists · {} tags · {} attachments ({}) · {loose} · {} events from {} machines · cache {}",
+            if session.paths.the_persons_own() {
+                "usual folder"
+            } else {
+                "own folder"
+            },
+            session.state.matching(&Filter::default(), today()).len(),
+            archived,
+            session.state.docs.len(),
+            session.state.ordered_lists().len(),
+            session.state.tags().len(),
+            kept.files,
+            megabytes(kept.bytes),
+            tisty_core::store::read_all(&store).map_or(0, |all| all.len()),
+            report::devices(&store),
+            match audit {
+                Ok(tisty_core::cache::Audit::Agrees { .. }) => "agrees",
+                Ok(tisty_core::cache::Audit::Stale { .. }) => "stale",
+                Ok(tisty_core::cache::Audit::Diverged { .. }) => "diverged",
+                _ => "none",
+            },
+        ),
+        sync: synced(session.config.sync.as_ref()),
+        settings: format!(
+            "notices {} · assistant door {} · shortcut {} · last backup {} · language {} · zone {} · log {}",
+            if notices.is_empty() {
+                "none".to_string()
+            } else {
+                notices.join(", ")
+            },
+            if session.seated_agent().is_some() {
+                "open"
+            } else {
+                "shut"
+            },
+            bound
+                .held(crate::quick_keys::Door::Task)
+                .unwrap_or_else(|| "none".into()),
+            session.config.backed_up_at.map_or_else(
+                || "never".to_string(),
+                |at| at
+                    .to_zoned_datetime(jiff::tz::TimeZone::system())
+                    .strftime("%Y-%m-%d")
+                    .to_string()
+            ),
+            session
+                .locale
+                .clone()
+                .or_else(sys_locale::get_locale)
+                .unwrap_or_else(|| "?".into()),
+            jiff::tz::TimeZone::system().iana_name().unwrap_or("?"),
+            if witness::keeping_all() {
+                "all"
+            } else {
+                "usual"
+            },
+        ),
+    }
+}
+
+/// How a machine syncs, by kind alone: a folder, an account and an address stay out.
+pub fn synced(sync: Option<&tisty_core::config::Sync>) -> String {
+    sync.map_or_else(|| "none".into(), tisty_core::config::Sync::kind_said)
+}
+
+fn megabytes(bytes: u64) -> String {
+    format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+}
+
+#[tauri::command(async)]
+pub fn keep_report(at: String, text: String) -> Answer<()> {
+    // Some dialogs hand back the name as typed, without the kind the filter offered.
+    let path = match std::path::Path::new(&at).extension() {
+        Some(kind) if kind.eq_ignore_ascii_case("txt") => std::path::PathBuf::from(&at),
+        _ => std::path::PathBuf::from(format!("{at}.txt")),
+    };
+    std::fs::write(&path, text.as_bytes()).map_err(|e| {
+        blamed(
+            channel::WINDOW,
+            "the report would not be written",
+            tisty_core::Error::Io(e),
+        )
+    })?;
+    let _ = tisty_core::paths::ours_alone(&path);
     Ok(())
 }
 

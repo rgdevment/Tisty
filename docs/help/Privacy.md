@@ -160,6 +160,7 @@ It depends on where you keep your things:
 | **A folder on your own hardware** (NAS, external drive) | Whoever can reach that hardware |
 | **A document you share by link, through Folio** | Whoever has the link. Folio holds it sealed and cannot read it, but sees what [the full policy](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#sharing-by-link) lists |
 | **A backup zip** | Wherever you put it |
+| **A report for a bug, saved or copied** | Whoever you paste it to. It is one text file you read first: counts, versions and the log's own lines, with no text of tasks or documents, no names of lists or tags, nothing an assistant sent, and no real paths — your folder comes out as `~` and your account name as `<user>` |
 | **A `.tistyx` parcel you hand to someone** | Them, and whoever they hand it to |
 | **A `.tistyx` locked with six digits** | Whoever has both the file and the number |
 | **An agent you let in** | Whatever service that agent talks to |

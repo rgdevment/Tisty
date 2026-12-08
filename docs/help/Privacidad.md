@@ -160,6 +160,7 @@ Depende de dónde dejes tus cosas:
 | **Una carpeta en hardware tuyo** (NAS, disco externo) | Quien pueda alcanzar ese hardware |
 | **Un documento que compartes por link, con Folio** | Quien tenga el link. Folio lo guarda sellado y no puede leerlo, pero ve lo que [la política completa](https://github.com/rgdevment/Tisty/blob/main/PRIVACY.md#sharing-by-link) enumera |
 | **Un zip de respaldo** | Donde lo pongas |
+| **Un informe para un bug, guardado o copiado** | Quien reciba lo que pegas. Es un solo archivo de texto que lees antes: cifras, versiones y las líneas del propio registro, sin texto de tareas ni documentos, sin nombres de listas ni etiquetas, sin nada de lo que envió un asistente y sin rutas reales: tu carpeta sale como `~` y tu nombre de cuenta como `<user>` |
 | **Un paquete `.tistyx` que le das a alguien** | Esa persona, y a quien se lo pase |
 | **Un `.tistyx` cerrado con seis dígitos** | Quien tenga el archivo y el número |
 | **Un agente que dejas entrar** | El servicio con que hable ese agente |

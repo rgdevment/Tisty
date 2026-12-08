@@ -561,7 +561,7 @@ Esta página puede esperar: la puerta abierta no hace nada mientras ningún agen
 
 **Si algo anda mal**
 
-**Reportar un problema**, con **Preparar…**: arma un archivo con lo necesario para entender un fallo. Lo lees antes de compartirlo. No se envía nada.
+**Reportar un problema**, con **Preparar…**: arma un solo archivo de texto con lo necesario para entender un fallo: la versión, el sistema, cifras, lo que falló agrupado y las últimas líneas del registro que no son rutina. Es tan corto que cabe pegado en un issue de GitHub. **Ver el informe que saldría** lo muestra; **Copiarlo** y **Guardar el informe…** usan ese mismo texto, que se guarda como `tisty-report-<fecha>.txt`. Nunca lleva lo que escribiste, los nombres de tus listas o etiquetas ni rutas reales. Lo lees antes de compartirlo. No se envía nada.
 
 ### Ayuda y acerca de
 

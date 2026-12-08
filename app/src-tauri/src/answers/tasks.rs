@@ -5,7 +5,7 @@ use tisty_core::witness::{self, Fact, channel};
 use tisty_core::{Config, Op, Tag, Task};
 
 use crate::{
-    Answer, Asking, Change, DoorDue, Filter, Logs, Refusal, Scope, Session, Snapshot, View, ahead,
+    Answer, Asking, Change, DoorDue, Filter, Refusal, Scope, Session, Snapshot, View, ahead,
     asking, coming, dated_field, erasing, finding, held, herald, knocking, language, offering,
     recalled, recurring, refusal_code, repeated, tagged, tags_in_use, tally, today, weighed,
     wiring, zone,
@@ -844,20 +844,6 @@ fn opaque(name: &str) -> bool {
     let a_ulid = name.parse::<ulid::Ulid>().is_ok();
     let inside = name.starts_with("attachments/") || name.starts_with("docs/");
     a_doc || a_ulid || inside
-}
-
-#[tauri::command(async)]
-pub fn logs(session: tauri::State<'_, Mutex<Session>>, most: usize) -> Answer<Logs> {
-    let session = held(&session);
-    Ok(Logs {
-        at: witness::file(&session.paths).display().to_string(),
-        bytes: witness::weighs(&session.paths),
-        lines: if most == 0 {
-            Vec::new()
-        } else {
-            witness::recent(&session.paths, most)
-        },
-    })
 }
 
 #[tauri::command]
