@@ -911,7 +911,11 @@ this computer and sending nothing:
   the agent so, before a terminal command it looks only at whether that
   command is a `git push`, `gh pr create` or `gh pr merge`, and keeps only
   that yes or no, in the line of a call the hook did not answer in time. None of
-  it is synced, backed up, put in a parcel or shared by link.
+  it is synced, backed up, put in a parcel or shared by link. The window reads
+  those lines to show how each hook has run, on its page and atop
+  **Settings › Agents**. **Not now** on a hook's warning keeps, in the window's
+  own storage on this computer, the hook's name, the reason and when its latest
+  unchecked call happened, so as not to repeat it.
 - **What stays.** Beside each file it changes, two copies: the one from before
   its first write, ending in `.before-tisty`, and the one from just before,
   ending in `.before-tisty-last`, both deleted once nothing of Tisty is left in
