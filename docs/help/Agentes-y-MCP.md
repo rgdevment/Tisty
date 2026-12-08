@@ -551,7 +551,7 @@ El agente puede nombrar una tarea o un documento en lo que escribe: una nota, un
 A veces un agente se queda sin plan a medio camino, o te pasas a otra cuenta u otro equipo.
 
 1. Pídele al agente que deje la tarea lista: «Deja esto listo para el próximo agente», o el pedido **Dejar esto listo para retomarlo** (`leave_off`). Marca los pasos terminados y escribe dónde quedó la tarea.
-2. Haz tú el commit y el push de lo que haya en git, si el siguiente agente trabaja en otro equipo. Tisty no mira git.
+2. Haz tú el commit y el push de lo que haya en git, si el siguiente agente trabaja en otro equipo. Tisty no lleva nada de git al siguiente agente ni a otro equipo.
 3. Abre el siguiente agente. En la misma carpeta de este equipo, sus hooks empiezan la sesión con esa tarea. En otro equipo que sincronizas, nombra la tarea por su título y el agente lee dónde quedó.
 4. Cuando vuelve el mismo agente, **Retomar donde lo dejé** (`pick_up`) le trae la tarea en la que trabajó por última vez.
 
