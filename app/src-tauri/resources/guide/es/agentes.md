@@ -238,6 +238,10 @@ Si vuelve a leer algo que no cambió, Tisty le dice solo eso, sin mandarle el te
 Una tarea en capas llega como su índice, con lo que sigue arriba.
 Lo calcula Tisty, nunca el agente: primero lo importante, después el paso en curso y después el primero sin empezar.
 Lo importante es un paso que tú o el agente marcaron, o uno con un pull request fallido o un issue abierto, hasta que se arregla, se resuelve o se descarta.
+También puede seguir una parte del agente, en su propio nivel, después de los pasos propios de ese nivel; una tuya, nunca.
+Una tarea con partes las lista, cada una con su etapa, sus pasos hechos y sus alertas.
+Una rutina llega como su vuelta abierta, con una línea de sus vueltas; un estado que esta vuelta aún no escribió dice que es de una vuelta anterior.
+Una tarea terminada llega como terminó: lo que entregó, sus pasos y lo que quedó abierto.
 
 **Lo que se parece**
 En la ficha le llega aparte, en `guessed`, lo que Tisty cree que se parece y nadie enlazó, con las palabras que lo dicen.

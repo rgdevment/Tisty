@@ -1,0 +1,261 @@
+use std::collections::BTreeSet;
+
+use jiff::Timestamp;
+
+use crate::model::{
+    LogEntry, Record, RecordKind, RecordStage, Status, Step, StepCount, StepStage, Task, TaskId,
+};
+use crate::state::State;
+
+pub fn parts_of(state: &State, whole: TaskId) -> Vec<&Task> {
+    let mut parts: Vec<&Task> = state.parts_of(whole).filter(|one| !one.hidden).collect();
+    parts.sort_by(|one, other| one.order.cmp(&other.order).then(one.id.cmp(&other.id)));
+    parts
+}
+
+fn written(part: &Task) -> bool {
+    part.steps
+        .iter()
+        .any(|one| one.done || one.said || one.paged || one.dropped.is_some())
+        || part.journal().next().is_some()
+        || !part.records.is_empty()
+}
+
+pub fn part_stage(part: &Task) -> StepStage {
+    match part.status {
+        Status::Done => StepStage::Done,
+        Status::Dropped => StepStage::Discarded,
+        Status::Open if part.resolved.as_ref().is_some_and(|word| !word.drop) => StepStage::Said,
+        Status::Open if written(part) => StepStage::Doing,
+        Status::Open => StepStage::Todo,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Waiting {
+    SaidDone,
+    SaidNotDoing,
+}
+
+pub fn waiting(part: &Task) -> Option<Waiting> {
+    let word = part.resolved.as_ref().filter(|_| part.is_open())?;
+    Some(match word.drop {
+        true => Waiting::SaidNotDoing,
+        false => Waiting::SaidDone,
+    })
+}
+
+#[derive(Debug, Clone)]
+pub struct PartLine<'a> {
+    pub part: &'a Task,
+    pub stage: StepStage,
+    pub steps: StepCount,
+    pub failed: usize,
+    pub issues: usize,
+    pub important: usize,
+    pub agents: bool,
+    pub waiting: Option<Waiting>,
+}
+
+impl PartLine<'_> {
+    pub fn alert(&self) -> bool {
+        self.part.is_open() && self.failed + self.issues + self.important > 0
+    }
+
+    fn rank(&self) -> u8 {
+        match (self.alert(), self.stage) {
+            (true, _) => 0,
+            (false, StepStage::Doing) => 1,
+            (false, StepStage::Said) => 2,
+            (false, StepStage::Todo) => 3,
+            (false, StepStage::Done) => 4,
+            (false, StepStage::Discarded) => 5,
+        }
+    }
+}
+
+// A mark counts while what it marks is still to do.
+fn marked(part: &Task) -> usize {
+    part.marks
+        .keys()
+        .filter(|target| {
+            part.step(**target).is_some_and(Step::open)
+                || part.record(**target).is_some_and(|one| one.stage.open())
+        })
+        .count()
+}
+
+pub fn part_line<'a>(state: &State, part: &'a Task) -> PartLine<'a> {
+    let count = |hit: &dyn Fn(&Record) -> bool| part.records.iter().filter(|one| hit(one)).count();
+    PartLine {
+        part,
+        stage: part_stage(part),
+        steps: part.step_count(),
+        failed: count(&|one| one.kind == RecordKind::Pr && one.stage == RecordStage::Failed),
+        issues: count(&|one| one.kind == RecordKind::Issue && one.stage == RecordStage::Open),
+        important: marked(part),
+        agents: state.agents_own(part),
+        waiting: waiting(part),
+    }
+}
+
+pub fn part_lines(state: &State, whole: TaskId) -> Vec<PartLine<'_>> {
+    let mut lines: Vec<PartLine> = parts_of(state, whole)
+        .into_iter()
+        .map(|part| part_line(state, part))
+        .collect();
+    lines.sort_by_key(PartLine::rank);
+    lines
+}
+
+fn key(record: &Record) -> Option<(&str, &str)> {
+    Some((record.repo.as_deref()?, record.url.as_deref()?))
+}
+
+// The same pull request noted on the whole and on a part is told once, on the part's side.
+pub fn own_records<'a>(state: &State, whole: &'a Task) -> Vec<&'a Record> {
+    let held: BTreeSet<(&str, &str)> = parts_of(state, whole.id)
+        .into_iter()
+        .flat_map(|part| part.records.iter())
+        .filter_map(key)
+        .collect();
+    whole
+        .records
+        .iter()
+        .filter(|one| key(one).is_none_or(|both| !held.contains(&both)))
+        .collect()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreviousTurn {
+    pub id: TaskId,
+    pub status: Status,
+    pub closed: Option<Timestamp>,
+    pub done: usize,
+    pub of: usize,
+    pub open_prs: usize,
+    pub open_issues: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Turns {
+    pub at: usize,
+    pub of: usize,
+    pub kept: usize,
+    pub skipped: usize,
+    pub dropped: usize,
+    pub streak: usize,
+    pub previous: Option<PreviousTurn>,
+}
+
+fn open_records(task: &Task, pr: bool) -> usize {
+    task.records
+        .iter()
+        .filter(|one| one.stage.open() && (one.kind == RecordKind::Pr) == pr)
+        .count()
+}
+
+pub fn turns(state: &State, task: &Task) -> Option<Turns> {
+    let series = crate::series::series(state, task.id)?;
+    let at = series.turns.iter().position(|one| one.id == task.id)?;
+    let previous = at
+        .checked_sub(1)
+        .and_then(|before| state.tasks.get(&series.turns[before].id))
+        .map(|before| PreviousTurn {
+            id: before.id,
+            status: before.status,
+            closed: before.completed_at.filter(|_| !before.is_open()),
+            done: before.step_count().done,
+            of: before.step_count().all,
+            open_prs: open_records(before, true),
+            open_issues: open_records(before, false),
+        });
+    Some(Turns {
+        at: at + 1,
+        of: series.turns.len(),
+        kept: series.kept,
+        skipped: series.skipped,
+        dropped: series.dropped,
+        streak: series.streak,
+        previous,
+    })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StateOf {
+    Own,
+    Earlier(Option<Timestamp>),
+    Hidden,
+}
+
+// A routine's turns share one page, so its state is a turn's own only if that turn wrote it.
+pub fn state_of(state: &State, task: &Task) -> StateOf {
+    if task.repeat.is_none() && task.after.is_none() {
+        return StateOf::Own;
+    }
+    if !task.is_open() {
+        return StateOf::Hidden;
+    }
+    if task.stated_at.is_some() {
+        return StateOf::Own;
+    }
+    let written = crate::series::series(state, task.id).and_then(|series| {
+        series
+            .turns
+            .iter()
+            .filter_map(|one| state.tasks.get(&one.id)?.stated_at)
+            .max()
+    });
+    match written {
+        Some(at) => StateOf::Earlier(Some(at)),
+        None => StateOf::Own,
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Finished<'a> {
+    pub closed: Option<Timestamp>,
+    pub dropped: bool,
+    pub word: Option<&'a LogEntry>,
+    pub pr: Option<&'a str>,
+    pub branch: Option<&'a str>,
+    pub steps: StepCount,
+    pub unticked: Vec<&'a Step>,
+    pub discarded: Vec<&'a Step>,
+    pub open_prs: usize,
+    pub open_issues: usize,
+}
+
+pub fn finished(task: &Task) -> Option<Finished<'_>> {
+    if task.is_open() {
+        return None;
+    }
+    let resolved = task.resolved.as_ref();
+    Some(Finished {
+        closed: task.completed_at,
+        dropped: task.is_dropped(),
+        word: resolved
+            .filter(|said| said.drop == task.is_dropped())
+            .and_then(|said| task.entry(said.entry))
+            .filter(|one| !one.body.trim().is_empty()),
+        pr: resolved.and_then(|said| said.pr.as_deref()),
+        branch: resolved.and_then(|said| said.branch.as_deref()),
+        steps: task.step_count(),
+        unticked: task
+            .steps
+            .iter()
+            .filter(|one| !one.done && one.dropped.is_none())
+            .collect(),
+        discarded: task
+            .steps
+            .iter()
+            .filter(|one| one.dropped.is_some())
+            .collect(),
+        open_prs: open_records(task, true),
+        open_issues: open_records(task, false),
+    })
+}
+
+#[cfg(test)]
+#[path = "mother_test.rs"]
+mod tests;

@@ -154,6 +154,12 @@ A step done, said done or discarded never counts, and within each level the step
 { "up_next": { "ref": "s-4k2s6j", "text": "Retries", "why": "failed pr" } }
 ```
 
+On a task with parts, each open part of the agent's competes at the level of its own `up_next`, after the task's own steps of that level: `{ "up_next": { "part": "01J…", "text": "Docs", "why": "failed pr" } }`. Yours, the hidden ones and those waiting on your word never come next.
+
+- **Parts:** `parts` lists each part with its stage (`todo`, `doing`, `said`, `done`, `discarded`), its steps done (`steps`), its alerts (`failed`, `issues`, `important`), whose it is (`for`) and whether it waits on your word (`waiting`). The open ones with an alert and the one up next always come; the finished ones are counted, and `full` lists them.
+- **Routines:** an open turn brings `turns`, with its number, the turns kept, skipped and dropped, the streak and the turn before. If this turn has not written the state yet, it comes labelled «from an earlier turn».
+- **Finished:** a done task comes as it ended, with nothing written: `finished` says what it delivered, the pull request and branch it closed with, its steps («unticked at close», never discarded) and what was left open. A dropped one still comes as its short card.
+
 **A document's card**
 It says what the document holds and where, without reading it:
 

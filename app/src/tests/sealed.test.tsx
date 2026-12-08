@@ -53,13 +53,14 @@ describe("a closed task is sealed", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
-  it("still shows everything it carried, only as a record", () => {
+  it("still shows everything it carried, only as a record, its log a page of its own", async () => {
     shown(closed);
 
     expect(screen.getByText("renew the certificate")).toBeTruthy();
-    expect(screen.getByText(/the form was the slow part/)).toBeTruthy();
     expect(screen.getByText("▤ Work")).toBeTruthy();
     expect(screen.getByText("◈ release")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /Task log/ }));
+    expect(await screen.findByText(/the form was the slow part/)).toBeTruthy();
   });
 
   it("leaves reopening as the way back, and says what reopening does", () => {

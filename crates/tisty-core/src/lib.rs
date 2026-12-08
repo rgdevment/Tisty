@@ -48,6 +48,7 @@ mod masked;
 pub mod mending;
 pub mod merge;
 pub mod model;
+pub mod mother;
 pub mod moved;
 pub mod moving;
 pub mod news;

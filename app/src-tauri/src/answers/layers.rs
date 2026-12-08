@@ -2,7 +2,8 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 use tisty_core::State;
-use tisty_core::model::{RecordKind, StepStage, Task, TaskId};
+use tisty_core::model::{Record, RecordKind, StepStage, Task, TaskId};
+use tisty_core::mother::{self, StateOf, Waiting};
 use tisty_core::up_next::{Ahead, Level, Why};
 
 use crate::{Answer, Refusal, Session, held};
@@ -41,11 +42,82 @@ pub enum AheadWhy {
 #[derive(Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AheadStep {
-    pub step: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub step: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part: Option<String>,
     pub why: AheadWhy,
 }
 
+/// One part of a whole, composed from the part itself when read: nothing of it is kept on the whole.
 #[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PartLayer {
+    pub id: String,
+    pub title: String,
+    pub stage: StepStage,
+    pub done: usize,
+    pub all: usize,
+    pub failed: usize,
+    pub issues: usize,
+    pub important: usize,
+    pub alert: bool,
+    pub for_person: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waiting: Option<&'static str>,
+    pub prs: Vec<Record>,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviousTurn {
+    pub id: String,
+    pub dropped: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub closed: Option<String>,
+    pub done: usize,
+    pub of: usize,
+    pub open_prs: usize,
+    pub open_issues: usize,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct TurnsLayer {
+    pub at: usize,
+    pub of: usize,
+    pub kept: usize,
+    pub skipped: usize,
+    pub dropped: usize,
+    pub streak: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub previous: Option<PreviousTurn>,
+}
+
+/// Whose the state on a routine's shared page is: written by an earlier turn, or not this closed turn's at all.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", tag = "of")]
+pub enum StateLayer {
+    Earlier {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        at: Option<String>,
+    },
+    Hidden,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct FinishedLayer {
+    pub dropped: bool,
+    /// The closing word only when it says how the task ended: a word to drop it never tells a done one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub word: Option<String>,
+    pub unticked: Vec<String>,
+    pub open_prs: usize,
+    pub open_issues: usize,
+}
+
+#[derive(Debug, Default, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Layers {
     pub steps: Vec<StepLayer>,
@@ -53,6 +125,17 @@ pub struct Layers {
     /// What the person wrote under the page's closing heading, read only once the task is closed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub closed_with: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<PartLayer>,
+    /// The whole's records a part also holds, told once on the part's side.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub on_parts: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub turns: Option<TurnsLayer>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<StateLayer>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub finished: Option<FinishedLayer>,
 }
 
 fn open_of(task: &Task, step: tisty_core::model::StepId, kind: RecordKind) -> usize {
@@ -67,7 +150,7 @@ fn up_next_of(state: &State, task: &Task) -> Vec<AheadStep> {
     if tisty_core::up_next::up_next(state, task).is_none() {
         return Vec::new();
     }
-    let line = tisty_core::up_next::in_line(task);
+    let line = tisty_core::up_next::line_of(state, task);
     let todo = line
         .iter()
         .position(|one| one.level() == Level::Todo)
@@ -76,7 +159,12 @@ fn up_next_of(state: &State, task: &Task) -> Vec<AheadStep> {
         .take(todo)
         .map(|one| AheadStep {
             step: match one.what {
-                Ahead::Step(id) => id.to_string(),
+                Ahead::Step(id) => Some(id.to_string()),
+                Ahead::Part(_) => None,
+            },
+            part: match one.what {
+                Ahead::Part(id) => Some(id.to_string()),
+                Ahead::Step(_) => None,
             },
             why: match one.why {
                 Why::FailedPr => AheadWhy::FailedPr,
@@ -113,7 +201,103 @@ pub fn layers_of(state: &State, id: TaskId) -> Option<Layers> {
     Some(Layers {
         steps,
         up_next: up_next_of(state, task),
-        closed_with: None,
+        parts: parts_of(state, id),
+        on_parts: on_parts(state, task),
+        turns: turns_of(state, task),
+        state: state_of(state, task),
+        finished: finished_of(task),
+        ..Layers::default()
+    })
+}
+
+fn part_of(state: &State, line: mother::PartLine) -> PartLayer {
+    let part = line.part;
+    PartLayer {
+        id: part.id.to_string(),
+        title: part.title.clone(),
+        stage: line.stage,
+        done: line.steps.done,
+        all: line.steps.all,
+        failed: line.failed,
+        issues: line.issues,
+        important: line.important,
+        alert: line.alert(),
+        for_person: !state.agents_own(part),
+        waiting: line.waiting.map(|word| match word {
+            Waiting::SaidDone => "saidDone",
+            Waiting::SaidNotDoing => "saidNotDoing",
+        }),
+        prs: part
+            .records
+            .iter()
+            .filter(|one| one.kind == RecordKind::Pr)
+            .cloned()
+            .collect(),
+    }
+}
+
+fn parts_of(state: &State, id: TaskId) -> Vec<PartLayer> {
+    mother::part_lines(state, id)
+        .into_iter()
+        .map(|line| part_of(state, line))
+        .collect()
+}
+
+fn on_parts(state: &State, task: &Task) -> Vec<String> {
+    let own: Vec<_> = mother::own_records(state, task)
+        .into_iter()
+        .map(|one| one.id)
+        .collect();
+    task.records
+        .iter()
+        .filter(|one| !own.contains(&one.id))
+        .map(|one| one.id.to_string())
+        .collect()
+}
+
+fn turns_of(state: &State, task: &Task) -> Option<TurnsLayer> {
+    let turns = mother::turns(state, task)?;
+    Some(TurnsLayer {
+        at: turns.at,
+        of: turns.of,
+        kept: turns.kept,
+        skipped: turns.skipped,
+        dropped: turns.dropped,
+        streak: turns.streak,
+        previous: turns.previous.map(|one| PreviousTurn {
+            id: one.id.to_string(),
+            dropped: one.status == tisty_core::model::Status::Dropped,
+            closed: one.closed.map(|at| at.to_string()),
+            done: one.done,
+            of: one.of,
+            open_prs: one.open_prs,
+            open_issues: one.open_issues,
+        }),
+    })
+}
+
+fn state_of(state: &State, task: &Task) -> Option<StateLayer> {
+    match mother::state_of(state, task) {
+        StateOf::Own => None,
+        StateOf::Earlier(at) => Some(StateLayer::Earlier {
+            at: at.map(|one| one.to_string()),
+        }),
+        StateOf::Hidden => Some(StateLayer::Hidden),
+    }
+}
+
+fn finished_of(task: &Task) -> Option<FinishedLayer> {
+    let finished = mother::finished(task)?;
+    Some(FinishedLayer {
+        dropped: finished.dropped,
+        word: finished.word.map(|one| one.body.clone()),
+        unticked: finished
+            .unticked
+            .iter()
+            .map(|one| one.id.to_string())
+            .collect(),
+        open_prs: finished.open_prs,
+        open_issues: finished.open_issues,
     })
 }
 

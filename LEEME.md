@@ -438,7 +438,8 @@ escribió. Terminada, queda entera en el archivo.
   madre: qué sigue, cada paso con su etapa y todos sus pull requests con su
   paso. Cada paso tiene su página. Un pull request muestra los commits de su
   rama desde tu propio git, y si se puede mergear, tiene conflictos o ya está
-  en main. Sin red.
+  en main. Sin red. Las partes muestran su etapa y sus alertas, una rutina sus
+  vueltas, y toda tarea cerrada cómo terminó.
 - **Trabajo compartido, dueños claros** — lo que anota tu agente es suyo para
   mantenerlo al día. Lo describe, planifica los pasos, marca cada uno al
   terminarlo y anota lo que aprende. En lo que escribiste tú trabaja como en un
@@ -790,7 +791,8 @@ se describe en
 
 - **Espacio y consulta** — ponerse al día con lo que cambió, buscar tareas y
   documentos o ver fichas y carpetas, leer una tarea, con lo que sigue
-  calculado por Tisty, o un tramo de un documento, y consultar reglas,
+  calculado por Tisty, sus partes, las vueltas de una rutina y, si está
+  hecha, cómo terminó, o un tramo de un documento, y consultar reglas,
   sintaxis Markdown o ayuda:
   `workspace_catch_up`, `workspace_search`, `workspace_read`, `workspace_guide`
 - **Tareas** — crear una o varias con pasos y dueño (`for`), cambiar sus

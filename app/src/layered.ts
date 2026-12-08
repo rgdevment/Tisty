@@ -66,15 +66,70 @@ export interface StepLayer {
 export type AheadWhy = "failedPr" | "openIssue" | "important" | "doing" | "todo";
 
 export interface AheadStep {
-  step: string;
+  step?: string;
+  part?: string;
   why: AheadWhy;
+}
+
+export interface PartLayer {
+  id: string;
+  title: string;
+  stage: StepStage;
+  done: number;
+  all: number;
+  failed: number;
+  issues: number;
+  important: number;
+  alert: boolean;
+  forPerson: boolean;
+  waiting?: "saidDone" | "saidNotDoing";
+  prs: TaskRecord[];
+}
+
+export interface PreviousTurn {
+  id: string;
+  dropped: boolean;
+  closed?: string;
+  done: number;
+  of: number;
+  openPrs: number;
+  openIssues: number;
+}
+
+export interface TurnsLayer {
+  at: number;
+  of: number;
+  kept: number;
+  skipped: number;
+  dropped: number;
+  streak: number;
+  previous?: PreviousTurn;
+}
+
+export type StateLayer = { of: "earlier"; at?: string } | { of: "hidden" };
+
+export interface FinishedLayer {
+  dropped: boolean;
+  word?: string;
+  unticked: string[];
+  openPrs: number;
+  openIssues: number;
 }
 
 export interface Layers {
   steps: StepLayer[];
-  upNext: AheadStep[];
+  upNext?: AheadStep[];
   closedWith?: string;
+  parts?: PartLayer[];
+  onParts?: string[];
+  turns?: TurnsLayer;
+  state?: StateLayer;
+  finished?: FinishedLayer;
 }
+
+/// A closed task never gets the write that would migrate it, so it reads as a closed mother as it is.
+export const readsInLayers = (task: Task): boolean =>
+  Boolean(task.layered) || task.status !== "open";
 
 /// Read from the pull request's own link when the record never said its repository.
 export const repoOf = (record: TaskRecord): string | null => {

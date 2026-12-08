@@ -63,8 +63,7 @@ fn a_task_without_steps_has_an_empty_list() {
         layers_of(&state, id),
         Some(Layers {
             steps: vec![],
-            up_next: vec![],
-            closed_with: None
+            ..Layers::default()
         })
     );
 }
@@ -289,7 +288,7 @@ fn upnext(layers: &Layers) -> Vec<(String, AheadWhy)> {
     layers
         .up_next
         .iter()
-        .map(|one| (one.step.clone(), one.why))
+        .map(|one| (one.step.clone().unwrap_or_default(), one.why))
         .collect()
 }
 
@@ -343,7 +342,12 @@ fn the_line_is_cut_after_the_first_step_not_begun() {
             (a.to_string(), AheadWhy::Todo),
         ]
     );
-    assert!(!layers.up_next.iter().any(|one| one.step == b.to_string()));
+    assert!(
+        !layers
+            .up_next
+            .iter()
+            .any(|one| one.step == Some(b.to_string()))
+    );
 }
 
 #[test]
@@ -360,29 +364,59 @@ fn a_closed_task_names_nothing_next() {
     assert!(layers_of(&state, id).unwrap().up_next.is_empty());
 }
 
-#[test]
-fn a_task_holding_a_part_names_nothing_next() {
+fn holding_a_part(failed: bool) -> (TaskId, StepId, TaskId, State) {
     let id = TaskId::from_parts(5, 5);
     let part = TaskId::from_parts(6, 6);
-    let (_, open_add) = step(id, 2, "Open");
+    let (open, open_add) = step(id, 2, "Open");
     let mut d = TaskAdd::new("A part", "a1");
     d.part_of = Some(id);
-    let log = vec![
-        task_add(id, 1),
-        open_add,
-        by(3, Op::TaskAdd { id: part, d }),
-    ];
-    let state = State::replay(&log);
+    let agent = DeviceId("dev_agent".into());
+    let mut joined = by(
+        0,
+        Op::DeviceJoin {
+            d: agent.clone(),
+            k: Some(tisty_core::event::DeviceKind::Agent),
+            p: None,
+        },
+    );
+    joined.device = agent.clone();
+    let mut parted = by(3, Op::TaskAdd { id: part, d });
+    parted.device = agent.clone();
+    let mut log = vec![joined, task_add(id, 1), open_add, parted];
+    if failed {
+        let mut failing = record(part, 4, None, RecordKind::Pr, RecordStage::Failed);
+        failing.device = agent;
+        log.push(failing);
+    }
+    (id, open, part, State::replay(&log))
+}
+
+#[test]
+fn a_task_holding_a_part_names_its_own_step_before_a_part_at_the_same_level() {
+    let (id, open, _, state) = holding_a_part(false);
+    let layers = layers_of(&state, id).unwrap();
 
     assert!(state.holds_parts(id));
-    assert!(layers_of(&state, id).unwrap().up_next.is_empty());
+    assert_eq!(upnext(&layers), vec![(open.to_string(), AheadWhy::Todo)]);
+}
+
+#[test]
+fn a_part_with_a_failed_pull_request_comes_before_an_own_step_not_begun() {
+    let (id, open, part, state) = holding_a_part(true);
+    let layers = layers_of(&state, id).unwrap();
+
+    assert_eq!(layers.up_next[0].part, Some(part.to_string()));
+    assert_eq!(layers.up_next[0].step, None);
+    assert_eq!(layers.up_next[0].why, AheadWhy::FailedPr);
+    assert_eq!(layers.up_next[1].step, Some(open.to_string()));
 }
 
 #[test]
 fn the_reason_is_written_camel_case() {
     let json = |why| {
         serde_json::to_string(&AheadStep {
-            step: "s".into(),
+            step: Some("s".into()),
+            part: None,
             why,
         })
         .unwrap()
@@ -402,11 +436,389 @@ fn the_reason_is_written_camel_case() {
     let layers = Layers {
         steps: vec![],
         up_next: vec![],
-        closed_with: None,
+        ..Layers::default()
     };
     assert!(
         serde_json::to_string(&layers)
             .unwrap()
             .contains("\"upNext\":[]")
     );
+}
+
+mod whole {
+    use super::*;
+    use tisty_core::event::DeviceId;
+    use tisty_core::model::{Cadence, Dropped, LogEntry, Repeat, Resolved, Status, Step, Unit};
+
+    fn at(second: i64) -> jiff::Timestamp {
+        jiff::Timestamp::from_second(FROM + second).unwrap()
+    }
+
+    fn task(title: &str) -> Task {
+        Task::new(TaskId::generate(), title, "a0")
+    }
+
+    fn bare(text: &str, order: &str, done: bool) -> Step {
+        Step {
+            id: Ulid::generate(),
+            text: text.into(),
+            order: order.into(),
+            done,
+            ..Step::default()
+        }
+    }
+
+    fn pr(url: Option<&str>, repo: Option<&str>, stage: RecordStage) -> Record {
+        Record {
+            id: Ulid::generate(),
+            step: None,
+            kind: RecordKind::Pr,
+            title: "a pull request".into(),
+            url: url.map(Into::into),
+            stage,
+            why: None,
+            repo: repo.map(Into::into),
+            branch: None,
+            commit: None,
+            at: at(0),
+            by: DeviceId("dev_me".into()),
+            via: None,
+        }
+    }
+
+    fn word(entry: &LogEntry, drop: bool) -> Resolved {
+        Resolved {
+            at: at(0),
+            by: DeviceId("dev_me".into()),
+            entry: entry.id,
+            via: None,
+            drop,
+            branch: None,
+            pr: None,
+        }
+    }
+
+    fn entry(body: &str) -> LogEntry {
+        LogEntry {
+            id: Ulid::generate(),
+            at: at(0),
+            tz: None,
+            body: body.into(),
+            by: None,
+            via: None,
+            replaces: None,
+            step: None,
+        }
+    }
+
+    fn with_parts(count: usize) -> (State, TaskId, Vec<TaskId>) {
+        let whole = task("Whole");
+        let id = whole.id;
+        let mut state = State::default();
+        state.tasks.insert(id, whole);
+        let mut parts = Vec::new();
+        for n in 0..count {
+            let mut part = task(&format!("Part {n}"));
+            part.part_of = Some(id);
+            part.order = format!("a{n}");
+            parts.push(part.id);
+            state.tasks.insert(part.id, part);
+        }
+        (state, id, parts)
+    }
+
+    fn chain(turns: usize) -> (State, Vec<TaskId>) {
+        let mut state = State::default();
+        let mut ids: Vec<TaskId> = Vec::new();
+        for n in 0..turns {
+            let mut turn = task("Routine");
+            turn.after = ids.last().copied();
+            if n == 0 {
+                turn.repeat = Some(Repeat::due(Cadence {
+                    every: 1,
+                    unit: Unit::Day,
+                }));
+            }
+            ids.push(turn.id);
+            state.tasks.insert(turn.id, turn);
+        }
+        (state, ids)
+    }
+
+    #[test]
+    fn a_whole_tells_its_visible_parts_with_an_alert_on_the_one_holding_a_failed_pull_request() {
+        let (mut state, id, parts) = with_parts(3);
+        state.tasks.get_mut(&parts[0]).unwrap().records.push(pr(
+            Some("https://x/pull/1"),
+            Some("a/b"),
+            RecordStage::Failed,
+        ));
+        state.tasks.get_mut(&parts[2]).unwrap().hidden = true;
+
+        let layers = layers_of(&state, id).unwrap();
+
+        assert_eq!(layers.parts.len(), 2);
+        let first = &layers.parts[0];
+        assert_eq!(first.id, parts[0].to_string());
+        assert_eq!(first.title, "Part 0");
+        assert_eq!((first.failed, first.issues), (1, 0));
+        assert!(first.alert);
+        assert_eq!(first.prs.len(), 1);
+        let calm = &layers.parts[1];
+        assert_eq!(calm.id, parts[1].to_string());
+        assert!(!calm.alert);
+        assert_eq!(calm.stage, StepStage::Todo);
+        assert!(
+            layers
+                .parts
+                .iter()
+                .all(|one| one.id != parts[2].to_string())
+        );
+    }
+
+    #[test]
+    fn a_part_tells_its_steps_and_whether_it_is_the_person_s_and_what_it_waits_on() {
+        let (mut state, id, parts) = with_parts(1);
+        let owner = DeviceId("dev_me".into());
+        let part = state.tasks.get_mut(&parts[0]).unwrap();
+        part.steps = vec![bare("one", "a0", true), bare("two", "a1", false)];
+        part.retally();
+        part.for_person = true;
+        part.created_by = Some(owner.clone());
+        state.assistants.insert(owner);
+        let said = entry("done");
+        let part = state.tasks.get_mut(&parts[0]).unwrap();
+        part.resolved = Some(word(&said, false));
+        part.log.push(said);
+
+        let told = &layers_of(&state, id).unwrap().parts[0];
+
+        assert_eq!((told.done, told.all), (1, 2));
+        assert!(told.for_person);
+        assert_eq!(told.waiting, Some("saidDone"));
+        assert_eq!(told.stage, StepStage::Said);
+    }
+
+    #[test]
+    fn a_part_the_agent_filed_and_never_gave_to_the_person_is_not_for_the_person() {
+        let (mut state, id, parts) = with_parts(1);
+        let owner = DeviceId("dev_me".into());
+        state.tasks.get_mut(&parts[0]).unwrap().created_by = Some(owner.clone());
+        state.assistants.insert(owner);
+
+        assert!(!layers_of(&state, id).unwrap().parts[0].for_person);
+    }
+
+    #[test]
+    fn a_part_that_said_it_will_not_be_done_waits_on_that_word() {
+        let (mut state, id, parts) = with_parts(1);
+        let said = entry("not doing it");
+        let part = state.tasks.get_mut(&parts[0]).unwrap();
+        part.resolved = Some(word(&said, true));
+        part.log.push(said);
+
+        let told = &layers_of(&state, id).unwrap().parts[0];
+
+        assert_eq!(told.waiting, Some("saidNotDoing"));
+    }
+
+    #[test]
+    fn a_record_of_the_whole_that_a_part_holds_by_repo_and_url_is_listed_on_the_parts() {
+        let (mut state, id, parts) = with_parts(1);
+        let shared = pr(Some("https://x/pull/1"), Some("a/b"), RecordStage::Open);
+        let no_repo = pr(Some("https://x/pull/2"), None, RecordStage::Open);
+        let no_url = pr(None, Some("a/b"), RecordStage::Open);
+        let own = pr(Some("https://x/pull/3"), Some("a/b"), RecordStage::Open);
+        let (shared_id, no_repo_id, no_url_id) = (shared.id, no_repo.id, no_url.id);
+        let part = state.tasks.get_mut(&parts[0]).unwrap();
+        part.records.push(shared.clone());
+        part.records.push(no_repo.clone());
+        part.records.push(no_url.clone());
+        let whole = state.tasks.get_mut(&id).unwrap();
+        whole.records = vec![shared, no_repo, no_url, own];
+
+        let told = layers_of(&state, id).unwrap().on_parts;
+
+        assert_eq!(told, vec![shared_id.to_string()]);
+        assert!(!told.contains(&no_repo_id.to_string()));
+        assert!(!told.contains(&no_url_id.to_string()));
+    }
+
+    #[test]
+    fn a_routine_s_second_turn_tells_its_place_and_the_turn_before_it() {
+        let (mut state, ids) = chain(2);
+        let before = state.tasks.get_mut(&ids[0]).unwrap();
+        before.status = Status::Done;
+        before.completed_at = Some(at(500));
+        before.records.push(pr(None, None, RecordStage::Open));
+        before.records.push(pr(None, None, RecordStage::Merged));
+
+        let turns = layers_of(&state, ids[1]).unwrap().turns.unwrap();
+
+        assert_eq!((turns.at, turns.of), (2, 2));
+        assert_eq!(turns.kept, 1);
+        let previous = turns.previous.unwrap();
+        assert_eq!(previous.id, ids[0].to_string());
+        assert!(!previous.dropped);
+        assert!(previous.closed.is_some());
+        assert_eq!(previous.open_prs, 1);
+        assert_eq!(previous.open_issues, 0);
+    }
+
+    #[test]
+    fn a_routine_s_first_turn_has_no_previous_one_and_a_dropped_one_before_says_so() {
+        let (mut state, ids) = chain(2);
+        assert_eq!(
+            layers_of(&state, ids[0]).unwrap().turns.unwrap().previous,
+            None
+        );
+
+        state.tasks.get_mut(&ids[0]).unwrap().status = Status::Dropped;
+        let told = layers_of(&state, ids[1]).unwrap().turns.unwrap();
+
+        assert!(told.previous.unwrap().dropped);
+        assert_eq!(told.dropped, 1);
+    }
+
+    #[test]
+    fn a_task_that_is_no_routine_has_neither_turns_nor_a_state_note() {
+        let (state, id, _) = with_parts(0);
+        let layers = layers_of(&state, id).unwrap();
+
+        assert_eq!(layers.turns, None);
+        assert_eq!(layers.state, None);
+    }
+
+    #[test]
+    fn a_turn_that_wrote_no_state_reads_the_one_an_earlier_turn_wrote() {
+        let (mut state, ids) = chain(2);
+        let earlier = state.tasks.get_mut(&ids[0]).unwrap();
+        earlier.status = Status::Done;
+        earlier.stated_at = Some(at(30));
+
+        assert_eq!(
+            layers_of(&state, ids[1]).unwrap().state,
+            Some(StateLayer::Earlier {
+                at: Some(at(30).to_string())
+            })
+        );
+    }
+
+    #[test]
+    fn a_turn_that_wrote_its_state_or_that_no_turn_wrote_one_for_has_no_state_note() {
+        let (mut state, ids) = chain(2);
+        assert_eq!(layers_of(&state, ids[1]).unwrap().state, None);
+
+        state.tasks.get_mut(&ids[0]).unwrap().stated_at = Some(at(30));
+        state.tasks.get_mut(&ids[1]).unwrap().stated_at = Some(at(40));
+        assert_eq!(layers_of(&state, ids[1]).unwrap().state, None);
+    }
+
+    #[test]
+    fn a_closed_turn_hides_the_state_of_its_shared_page() {
+        let (mut state, ids) = chain(2);
+        state.tasks.get_mut(&ids[0]).unwrap().status = Status::Done;
+
+        assert_eq!(
+            layers_of(&state, ids[0]).unwrap().state,
+            Some(StateLayer::Hidden)
+        );
+    }
+
+    #[test]
+    fn an_open_task_has_not_finished() {
+        let (state, id, _) = with_parts(0);
+
+        assert_eq!(layers_of(&state, id).unwrap().finished, None);
+    }
+
+    #[test]
+    fn a_done_task_tells_what_it_left_unticked_and_open() {
+        let (mut state, id, _) = with_parts(0);
+        let said = entry("shipped it");
+        let whole = state.tasks.get_mut(&id).unwrap();
+        let ticked = bare("t", "a0", true);
+        let left = bare("l", "a1", false);
+        let thrown = Step {
+            dropped: Some(Dropped {
+                why: "no".into(),
+                at: at(0),
+                by: DeviceId("dev_me".into()),
+                via: None,
+            }),
+            ..bare("d", "a2", false)
+        };
+        let left_id = left.id;
+        whole.steps = vec![ticked, left, thrown];
+        whole.status = Status::Done;
+        whole.records.push(pr(None, None, RecordStage::Open));
+        whole.resolved = Some(word(&said, false));
+        whole.log.push(said);
+
+        let told = layers_of(&state, id).unwrap().finished.unwrap();
+
+        assert!(!told.dropped);
+        assert_eq!(told.word.as_deref(), Some("shipped it"));
+        assert_eq!(told.unticked, vec![left_id.to_string()]);
+        assert_eq!(told.open_prs, 1);
+    }
+
+    #[test]
+    fn a_dropped_task_never_takes_a_word_that_said_it_was_done() {
+        let (mut state, id, _) = with_parts(0);
+        let said = entry("all done");
+        let whole = state.tasks.get_mut(&id).unwrap();
+        whole.status = Status::Dropped;
+        whole.resolved = Some(word(&said, false));
+        whole.log.push(said);
+
+        let told = layers_of(&state, id).unwrap().finished.unwrap();
+
+        assert!(told.dropped);
+        assert_eq!(told.word, None);
+    }
+
+    #[test]
+    fn what_an_older_reader_knew_serializes_unchanged() {
+        let layers = Layers {
+            steps: vec![],
+            ..Layers::default()
+        };
+
+        assert_eq!(
+            serde_json::to_value(&layers).unwrap(),
+            serde_json::json!({ "steps": [], "upNext": [] })
+        );
+    }
+
+    #[test]
+    fn what_a_whole_adds_is_written_in_camel_case_and_a_part_without_a_word_skips_it() {
+        let layers = Layers {
+            on_parts: vec!["r1".into()],
+            parts: vec![PartLayer {
+                id: "p".into(),
+                title: "Part".into(),
+                stage: StepStage::Todo,
+                done: 0,
+                all: 0,
+                failed: 0,
+                issues: 0,
+                important: 0,
+                alert: false,
+                for_person: true,
+                waiting: None,
+                prs: vec![],
+            }],
+            state: Some(StateLayer::Earlier { at: None }),
+            ..Layers::default()
+        };
+        let json = serde_json::to_value(&layers).unwrap();
+
+        assert_eq!(json["onParts"], serde_json::json!(["r1"]));
+        assert_eq!(json["parts"][0]["forPerson"], true);
+        assert!(json["parts"][0].get("waiting").is_none());
+        assert_eq!(json["state"], serde_json::json!({ "of": "earlier" }));
+        assert!(json.get("turns").is_none());
+        assert!(json.get("finished").is_none());
+    }
 }

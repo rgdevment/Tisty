@@ -53,11 +53,11 @@ const show = (status: Task["status"]) =>
   );
 
 describe("the side block with the trail", () => {
-  it("keeps one of each full-screen too, for a settled task", async () => {
+  it("keeps one of each full-screen too, for a settled task read as its closed mother", async () => {
     show("done");
-    await waitFor(() => expect(screen.getAllByText("The trail").length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText("Pages").length).toBeGreaterThan(0));
 
-    expect(screen.getAllByText("The trail")).toHaveLength(1);
+    expect(screen.getAllByText("Pages")).toHaveLength(1);
     expect(screen.getAllByText("What it carries")).toHaveLength(1);
   });
 

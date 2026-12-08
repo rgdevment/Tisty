@@ -236,10 +236,20 @@ fn read_brings_the_state_and_only_the_notes_after_it() {
     assert_eq!(journal[0]["body"], "Blocked: the bank's sandbox is down.");
     assert_eq!(kept["earlier"], 4);
     assert!(kept["state"]["written"].is_string(), "{kept}");
-    assert!(
-        kept["state"].get("body").is_none(),
-        "a page that comes whole already holds it: {kept}"
-    );
+    if person::dual::layered(&said) {
+        assert!(
+            kept["state"]["body"]
+                .as_str()
+                .unwrap()
+                .contains("v2 signatures only"),
+            "a page opened apart brings its state whole beside it: {kept}"
+        );
+    } else {
+        assert!(
+            kept["state"].get("body").is_none(),
+            "a page that comes whole already holds it: {kept}"
+        );
+    }
     assert_eq!(kept["state"]["old"], "older than 1 later note(s)");
     let text = said["content"][0]["text"].as_str().unwrap();
     assert!(text.contains("4 note(s) from before its state"), "{text}");
@@ -266,7 +276,12 @@ fn a_long_page_brings_its_state_whole_beside_its_sections() {
     let said = talk.call("workspace_read", json!({ "task": task }));
 
     let kept = shown(&said);
-    assert_eq!(kept["document"]["whole"], false, "{kept}");
+    if person::dual::layered(&said) {
+        assert!(kept["document"]["file"].is_string(), "{kept}");
+        assert!(kept["document"]["body"].is_null(), "{kept}");
+    } else {
+        assert_eq!(kept["document"]["whole"], false, "{kept}");
+    }
     let body = kept["state"]["body"].as_str().unwrap();
     assert!(body.contains("v2 signatures only"), "{body}");
 }

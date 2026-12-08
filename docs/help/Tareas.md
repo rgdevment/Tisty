@@ -328,14 +328,22 @@ Una tarea que tu agente lleva en capas se abre como su **madre**: la tarea enter
 
 **La madre**
 
-- **Qué sigue** pone lo importante primero.
+- **Qué sigue** pone lo importante primero. En una tarea con partes, también puede seguir una parte abierta del agente, después de los pasos propios del mismo peso.
 - **Pasos y sus etapas** muestra cada paso con su etapa: pendiente, en curso, por confirmar, hecho o descartado. Un paso descartado dice por qué, y los descartados se juntan aparte.
-- **PR** reúne todos los PR de la tarea, cada uno con su paso y su estado. Arriba cuenta los abiertos: los que no se mergearon ni se descartaron.
+- **Partes**, en una tarea con partes: cada parte con su etapa, sus pasos hechos, sus alertas (PR fallidos, issues abiertos, marcada importante), si es tuya y si espera tu palabra. Las terminadas se cuentan aparte, y los pasos de la tarea nunca suman los de sus partes.
+- **PR** reúne todos los PR de la tarea, cada uno con su paso y su estado, y debajo los de cada parte, agrupados por parte. Arriba cuenta los abiertos: los que no se mergearon ni se descartaron.
 - Junto a ella, **Páginas** lleva a cada paso, a la bitácora de la tarea, al historial y a cada PR. `Esc` sube un nivel.
+
+**En una rutina**
+
+- La madre muestra la vuelta abierta y una línea de vueltas: su número, las cumplidas, saltadas y desechadas, la racha, y la vuelta anterior con lo que dejó abierto.
+- La página es de toda la rutina, así que un Estado que esta vuelta no escribió se marca como de una vuelta anterior.
 
 **Cuando se cierra**
 
-**Trabajo finalizado** junta lo entregado, sus PR, los issues resueltos y los que siguen abiertos, los pasos descartados con su porqué y lo que se llevó al documento vivo.
+Una tarea cerrada se abre siempre como su madre cerrada, la haya llevado en capas o no, y leerla no escribe nada.
+**Trabajo finalizado** junta lo entregado, sus PR, los issues resueltos y los que siguen abiertos, los pasos sin tildar al cerrar, los descartados con su porqué, lo que quedó abierto y lo que se llevó al documento vivo.
+Una desechada dice **Desechada**, con su porqué o «Sin motivo». Su bitácora está en **Páginas**.
 
 **La página de un paso**
 

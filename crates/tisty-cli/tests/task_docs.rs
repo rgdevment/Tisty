@@ -4,6 +4,7 @@ use std::process::{Command, Stdio};
 use tempfile::TempDir;
 
 mod person;
+use person::dual;
 
 struct Served {
     home: TempDir,
@@ -18,6 +19,12 @@ impl Served {
         person.begins("algo mio");
         person.lets_the_agent_in();
         served
+    }
+
+    fn page_in(&self, read: &serde_json::Value) -> String {
+        dual::page_body(read, |file| {
+            self.call("workspace_read", serde_json::json!({ "doc": file }))
+        })
     }
 
     fn person(&self) -> person::Person {
@@ -294,7 +301,7 @@ fn a_box_written_on_the_persons_page_is_a_step_and_its_tick_waits_for_them() {
         .collect();
     assert_eq!(texts, ["pagar", "llamar"], "{read}");
     assert!(
-        steps.iter().all(|one| one["done"] == false),
+        steps.iter().all(|one| !dual::ticked(one)),
         "a tick on the person's task is only the assistant's word: {read}"
     );
 }
@@ -317,10 +324,7 @@ fn what_an_assistant_changes_on_a_task_it_filed_reaches_its_page() {
     let file = format!("t_{}-0001", task.to_ascii_lowercase());
     let page = || {
         let read = served.call("workspace_read", serde_json::json!({ "task": task }));
-        read["result"]["structuredContent"]["document"]["body"]
-            .as_str()
-            .unwrap_or_default()
-            .to_string()
+        served.page_in(&read).to_string()
     };
 
     served.call(
@@ -378,9 +382,7 @@ fn a_task_with_no_page_gets_one_from_its_template_the_first_time_it_is_written()
     );
 
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
-    let body = read["result"]["structuredContent"]["document"]["body"]
-        .as_str()
-        .unwrap_or_default();
+    let body = served.page_in(&read);
     assert!(body.contains("<!--"), "the page took no template: {body}");
     assert!(body.contains("Book it before Friday."), "{body}");
     assert_eq!(body.matches("Book it before Friday.").count(), 1, "{body}");
@@ -455,10 +457,7 @@ fn an_old_copy_of_a_task_s_page_is_turned_away_rather_than_erase_what_came_since
         serde_json::json!({ "action": "add", "task": task, "steps": ["Call the vet"] }),
     );
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
-    let copy = read["result"]["structuredContent"]["document"]["body"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let copy = served.page_in(&read).to_string();
     served.call(
         "task_edit_steps",
         serde_json::json!({ "action": "add", "task": task, "steps": ["Bring the card"] }),
@@ -475,9 +474,7 @@ fn an_old_copy_of_a_task_s_page_is_turned_away_rather_than_erase_what_came_since
     let said = turned["result"]["content"][0]["text"].as_str().unwrap();
     assert!(said.contains("leaves out"), "{said}");
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
-    let body = read["result"]["structuredContent"]["document"]["body"]
-        .as_str()
-        .unwrap_or_default();
+    let body = served.page_in(&read);
     assert!(body.contains("- [ ] Bring the card"), "{body}");
 
     served.call(
@@ -575,8 +572,8 @@ fn a_page_behind_its_steps_takes_an_edit_without_touching_them() {
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let steps = read["result"]["structuredContent"]["steps"].clone();
     assert_eq!(steps[0]["text"], "pagar", "{read}");
-    assert_eq!(
-        steps[0]["done"], true,
+    assert!(
+        dual::ticked(&steps[0]),
         "the stale box took no tick away: {read}"
     );
     assert_eq!(
@@ -626,10 +623,7 @@ fn a_tick_on_a_copy_of_the_persons_page_is_not_the_assistants_word() {
     person.adds_step(person::task(&task), "pagar");
     served.written_for(&task, "Mis palabras.\n\n- [ ] pagar");
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
-    let copy = read["result"]["structuredContent"]["document"]["body"]
-        .as_str()
-        .unwrap()
-        .replace("- [ ] pagar", "- [x] pagar");
+    let copy = served.page_in(&read).replace("- [ ] pagar", "- [x] pagar");
     let at = served.home.path().join("copy.md");
     std::fs::write(&at, copy).unwrap();
 
@@ -641,7 +635,7 @@ fn a_tick_on_a_copy_of_the_persons_page_is_not_the_assistants_word() {
     assert_ne!(brought["result"]["isError"], true, "{brought}");
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let step = &read["result"]["structuredContent"]["steps"][0];
-    assert_eq!(step["done"], false, "{read}");
+    assert!(!dual::ticked(step), "{read}");
     assert!(step["said_done"].is_null(), "{read}");
 }
 
@@ -1168,9 +1162,8 @@ fn the_page_read_hands_back_is_written_back_as_it_came() {
     served.written_for(&task, "Mis palabras.");
     let file = format!("t_{}-0001", task.to_ascii_lowercase());
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
-    let body = read["result"]["structuredContent"]["document"]["body"]
-        .as_str()
-        .unwrap()
+    let body = served
+        .page_in(&read)
         .replace("Mis palabras.", "Mis palabras, cambiadas.");
     let print = page_of(&served, &file)["print"].clone();
 
@@ -1291,10 +1284,7 @@ fn filed_for(served: &Served, who: &str, title: &str) -> String {
 
 fn imported_copy(served: &Served, task: &str, from: &str, to: &str) -> serde_json::Value {
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
-    let copy = read["result"]["structuredContent"]["document"]["body"]
-        .as_str()
-        .unwrap()
-        .replace(from, to);
+    let copy = served.page_in(&read).replace(from, to);
     let at = served.home.path().join("copy.md");
     std::fs::write(&at, copy).unwrap();
     served.call(

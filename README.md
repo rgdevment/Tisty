@@ -434,7 +434,8 @@ finished, it stays whole in the archive.
   what comes next, each step by its stage, and every pull request with its
   step. A step has its own page. A pull request shows its branch's commits from
   your own git, and whether it merges, conflicts or is already in main. No
-  network.
+  network. Parts show their stage and alerts, a routine its rounds, and any
+  closed task how it ended.
 - **Shared work, clear ownership** — what your agent files is its own to keep
   true. It describes it, plans the steps, ticks each one when it's done and
   notes what it learns. On what you wrote, it works as in a document: the
@@ -774,7 +775,8 @@ delete, put away or keep. Each tool is described in
 
 - **Workspace & discovery** — catch up on what moved, search tasks and
   documents or look at cards and folders, read a task or part of a document,
-  with what comes next worked out by Tisty, and get workflow rules, Markdown
+  with what comes next worked out by Tisty, its parts and a routine's turns,
+  and a done task as it ended, and get workflow rules, Markdown
   syntax or app help: `workspace_catch_up`,
   `workspace_search`, `workspace_read`, `workspace_guide`
 - **Tasks** — file one or many tasks with steps and an owner (`for`), change

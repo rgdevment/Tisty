@@ -328,14 +328,22 @@ A task your agent keeps in layers opens as its **mother**: the whole task, with 
 
 **The mother**
 
-- **Up next** puts what matters first.
+- **Up next** puts what matters first. On a task with parts, an open part of the agent's can come next too, after the task's own steps of the same weight.
 - **Steps and their stages** shows each step with its stage: to do, in progress, to confirm, done or discarded. A discarded step says why, and discarded steps gather apart.
-- **Pull requests** brings together every pull request of the task, each with its step and stage. At the top it counts the open ones: those neither merged nor discarded.
+- **Parts**, on a task with parts: each part with its stage, its steps done, its alerts (pull requests that failed, open issues, marked important), whether it is yours and whether it waits on your word. Finished parts are counted apart, and the task's own steps never add up its parts'.
+- **Pull requests** brings together every pull request of the task, each with its step and stage, and under them each part's, grouped by part. At the top it counts the open ones: those neither merged nor discarded.
 - Beside it, **Pages** leads to each step, the task log, the history and each pull request. `Esc` goes up a level.
+
+**On a routine**
+
+- The mother shows the open round and a line of rounds: its number, those kept, skipped and dropped, the streak, and the round before with what it left open.
+- The page is the whole routine's, so a state this round did not write is marked as from an earlier round.
 
 **Once it's closed**
 
-**Work finished** gathers what was delivered, its pull requests, the issues solved and those still open, the discarded steps with their why, and what was taken to the living document.
+A closed task always opens as its closed mother, kept in layers or not, and reading it writes nothing.
+**Work finished** gathers what was delivered, its pull requests, the issues solved and those still open, the steps left unticked at close, the discarded steps with their why, what was left open and what was taken to the living document.
+A dropped task says **Dropped**, with its why or «No reason given». Its log is under **Pages**.
 
 **A step's page**
 

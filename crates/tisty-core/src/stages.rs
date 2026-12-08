@@ -491,7 +491,37 @@ pub fn ticked(task: &Task, body: &str) -> String {
     ticked_boxes(task, body).0
 }
 
+/// The boxes already on the page marked as the log has them, no line added: a read that is
+/// edited by its lines afterwards keeps the stored file's lines.
+pub fn ticked_in_place(task: &Task, body: &str) -> String {
+    marked_boxes(task, body).0
+}
+
 pub fn ticked_boxes(task: &Task, body: &str) -> (String, Vec<StepId>) {
+    let (mut out, mut boxed) = marked_boxes(task, body);
+    if task.steps.is_empty() {
+        return (out, boxed);
+    }
+    let steps = ordered(task);
+    // A step filed from elsewhere has no line yet, and a step nobody can see cannot be ticked.
+    let missing: Vec<&Step> = steps
+        .iter()
+        .filter(|one| !boxed.contains(&one.id))
+        .copied()
+        .collect();
+    for step in missing {
+        let found = stages(&out);
+        let grown = with_line(&out, &found, step);
+        // A line swallowed by what the text leaves open, a fence say, would be added again on every open.
+        if stages(&grown).len() == found.len() + 1 {
+            out = grown;
+            boxed.push(step.id);
+        }
+    }
+    (out, boxed)
+}
+
+fn marked_boxes(task: &Task, body: &str) -> (String, Vec<StepId>) {
     if task.steps.is_empty() {
         return (body.to_string(), Vec::new());
     }
@@ -503,7 +533,7 @@ pub fn ticked_boxes(task: &Task, body: &str) -> (String, Vec<StepId>) {
         false,
     );
     let mut out = body.to_string();
-    let mut boxed: Vec<StepId> = of.iter().flatten().map(|at| steps[*at].id).collect();
+    let boxed: Vec<StepId> = of.iter().flatten().map(|at| steps[*at].id).collect();
     for (stage, step) in found.iter().zip(&of).rev() {
         let Some(step) = step.map(|at| steps[at]) else {
             continue;
@@ -516,19 +546,6 @@ pub fn ticked_boxes(task: &Task, body: &str) -> (String, Vec<StepId>) {
         };
         let at = stage.at.start + open + 1;
         out.replace_range(at..at + 1, if step.done { "x" } else { " " });
-    }
-    // A step filed from elsewhere has no line yet, and a step nobody can see cannot be ticked.
-    let missing = (0..steps.len())
-        .filter(|at| !of.contains(&Some(*at)))
-        .map(|at| steps[at]);
-    for step in missing {
-        let found = stages(&out);
-        let grown = with_line(&out, &found, step);
-        // A line swallowed by what the text leaves open, a fence say, would be added again on every open.
-        if stages(&grown).len() == found.len() + 1 {
-            out = grown;
-            boxed.push(step.id);
-        }
     }
     (out, boxed)
 }
