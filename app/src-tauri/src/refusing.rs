@@ -104,6 +104,16 @@ pub fn blamed(channel: &'static str, said: &'static str, error: tisty_core::Erro
     }
 }
 
+/// What a caller words its own way still says plainly that this machine is behind another.
+pub fn or_behind(error: &tisty_core::Error, otherwise: Refusal) -> Refusal {
+    match error {
+        tisty_core::Error::BehindAPeer { device, .. } => {
+            Refusal::about("writesBehind", device.clone())
+        }
+        _ => otherwise,
+    }
+}
+
 impl Refusal {
     pub fn of(code: &'static str) -> Self {
         Self::told(code, None)

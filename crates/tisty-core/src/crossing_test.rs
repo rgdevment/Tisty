@@ -374,3 +374,365 @@ fn a_store_ending_at_the_old_schema_in_one_folder_and_the_new_in_another_needs_n
         assert!(zips(&data).is_empty(), "{old} old, {new} new");
     }
 }
+
+const BOOK: &str = "# Book\n\nThe first words.\n";
+
+fn on_disk(root: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+    let mut found = std::collections::BTreeMap::new();
+    let mut folders = vec![root.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        for one in std::fs::read_dir(&folder).into_iter().flatten().flatten() {
+            let at = one.path();
+            let leaf = one.file_name().to_string_lossy().into_owned();
+            if at.is_dir() {
+                found.insert(at.clone(), Vec::new());
+                folders.push(at);
+            } else if leaf != NEWER && !crate::docs::a_lock(&leaf) {
+                found.insert(at.clone(), std::fs::read(&at).unwrap());
+            }
+        }
+    }
+    found
+}
+
+// The same call has to go through once the note is gone, or its refusal proves nothing.
+fn held_until_updated<T>(data: &Path, mut call: impl FnMut() -> Result<T>) -> T {
+    let before = on_disk(data);
+    saw_newer(data, SCHEMA_VERSION + 1, "dev_b");
+
+    let refused = call().map(|_| ());
+
+    assert!(
+        matches!(
+            refused,
+            Err(Error::BehindAPeer { ref device, .. }) if device == "dev_b"
+        ),
+        "{refused:?}"
+    );
+    assert_eq!(on_disk(data), before, "a refused write changed the disk");
+    assert!(data.join(NEWER).exists());
+
+    none_newer(data);
+    let made = call().unwrap();
+    assert_ne!(on_disk(data), before, "the write does nothing even unheld");
+    made
+}
+
+struct Shelf {
+    _dir: tempfile::TempDir,
+    data: PathBuf,
+    root: PathBuf,
+    id: String,
+}
+
+impl Shelf {
+    fn new() -> Self {
+        let (dir, data) = tmp();
+        let root = data.join(DOCS);
+        let by = crate::history::Writer::now(&data, None);
+        let id = crate::docs::create_by(&root, &by, &DeviceId("dev_a".into()), BOOK)
+            .unwrap()
+            .id;
+        Self {
+            _dir: dir,
+            data,
+            root,
+            id,
+        }
+    }
+
+    fn by(&self) -> crate::history::Writer<'_> {
+        crate::history::Writer::now(&self.data, None)
+    }
+
+    fn body(&self) -> String {
+        crate::docs::read(&self.root, &self.id).unwrap()
+    }
+
+    fn print(&self) -> String {
+        crate::docs::print_of_text(&self.body())
+    }
+}
+
+#[test]
+fn a_newer_machine_stops_a_document_from_being_created() {
+    let on = Shelf::new();
+    let who = DeviceId("dev_a".into());
+
+    held_until_updated(&on.data, || {
+        crate::docs::create(&on.root, &who, "# Another\n")
+    });
+}
+
+#[test]
+fn a_newer_machine_stops_a_document_somebody_begins() {
+    let on = Shelf::new();
+    let who = DeviceId("dev_a".into());
+
+    held_until_updated(&on.data, || {
+        crate::docs::create_by(&on.root, &on.by(), &who, "# Another\n")
+    });
+}
+
+#[test]
+fn a_newer_machine_stops_a_document_created_under_a_given_name() {
+    let on = Shelf::new();
+
+    let made = held_until_updated(&on.data, || {
+        crate::docs::create_named(&on.root, "named-0001", "# Named\n")
+    });
+    assert!(made);
+    let made = held_until_updated(&on.data, || {
+        crate::docs::create_named_by(&on.root, &on.by(), "named-0002", "# Named\n")
+    });
+    assert!(made);
+}
+
+#[test]
+fn a_newer_machine_stops_a_plain_write_of_a_body() {
+    let on = Shelf::new();
+
+    held_until_updated(&on.data, || {
+        crate::docs::write(&on.root, &on.id, "# Book\n\nOther words.\n")
+    });
+}
+
+#[test]
+fn a_newer_machine_stops_a_signed_write_and_keeps_no_history_of_it() {
+    let on = Shelf::new();
+    let before = crate::history::versions(&on.data, &on.id).len();
+    saw_newer(&on.data, SCHEMA_VERSION + 1, "dev_b");
+
+    let refused = crate::docs::write_by(&on.root, &on.by(), &on.id, "# Book\n\nOther words.\n");
+
+    assert!(
+        matches!(refused, Err(Error::BehindAPeer { .. })),
+        "{refused:?}"
+    );
+    assert_eq!(crate::history::versions(&on.data, &on.id).len(), before);
+    none_newer(&on.data);
+    held_until_updated(&on.data, || {
+        crate::docs::write_by(&on.root, &on.by(), &on.id, "# Book\n\nOther words.\n")
+    });
+}
+
+#[test]
+fn a_newer_machine_stops_the_write_over_the_words_that_were_read() {
+    let on = Shelf::new();
+    let print = on.print();
+
+    let landed = held_until_updated(&on.data, || {
+        crate::docs::write_over(
+            &on.root,
+            &on.by(),
+            &on.id,
+            "# Book\n\nOther words.\n",
+            &print,
+        )
+    });
+
+    assert!(landed);
+}
+
+#[test]
+fn a_newer_machine_stops_an_append() {
+    let on = Shelf::new();
+
+    held_until_updated(&on.data, || {
+        crate::docs::append(&on.root, &on.by(), &on.id, "A last line.\n")
+    });
+}
+
+#[test]
+fn a_newer_machine_stops_a_rewrite_and_a_rewrite_for_good() {
+    let on = Shelf::new();
+    let print = on.print();
+    let made = held_until_updated(&on.data, || {
+        crate::docs::rewrite(&on.root, &on.by(), &on.id, "# Book\n\nAnew.\n", &print)
+    });
+    assert!(
+        matches!(made, crate::docs::Rewrite::Made { .. }),
+        "{made:?}"
+    );
+
+    let print = on.print();
+    let made = held_until_updated(&on.data, || {
+        crate::docs::rewrite_for_good(&on.root, &on.by(), &on.id, "# Book\n\nFor good.\n", &print)
+    });
+    assert!(
+        matches!(made, crate::docs::Rewrite::Made { .. }),
+        "{made:?}"
+    );
+}
+
+#[test]
+fn a_newer_machine_stops_the_edit_of_a_passage() {
+    let on = Shelf::new();
+
+    let made = held_until_updated(&on.data, || {
+        crate::docs::edit(&on.root, &on.by(), &on.id, "first words", "second words")
+    });
+
+    assert!(matches!(made, crate::docs::Change::Made { .. }), "{made:?}");
+}
+
+#[test]
+fn a_newer_machine_stops_an_amendment_whether_or_not_a_step_back_is_kept() {
+    let on = Shelf::new();
+
+    let made = held_until_updated(&on.data, || {
+        crate::docs::amend(&on.root, &on.by(), &on.id, |was| {
+            Some(format!("{was}One.\n"))
+        })
+    });
+    assert!(made.is_some());
+    let made = held_until_updated(&on.data, || {
+        crate::docs::amend_unkept(&on.root, &on.by(), &on.id, |was| {
+            Some(format!("{was}Two.\n"))
+        })
+    });
+    assert!(made.is_some());
+}
+
+#[test]
+fn a_newer_machine_stops_a_rewrite_that_waits_for_the_same_words() {
+    let on = Shelf::new();
+    let was = on.body();
+
+    let made = held_until_updated(&on.data, || {
+        crate::docs::rewrite_if(&on.root, &on.by(), &on.id, &was, "# Book\n\nAnew.\n")
+    });
+
+    assert!(made.is_some());
+}
+
+#[test]
+fn a_newer_machine_stops_a_book_from_naming_and_relabelling_its_pages() {
+    let on = Shelf::new();
+    let page = crate::docs::create(&on.root, &DeviceId("dev_a".into()), "# Page\n")
+        .unwrap()
+        .id;
+
+    let named = held_until_updated(&on.data, || {
+        crate::docs::name_at_end(&on.root, &on.by(), &on.id, &[&page])
+    });
+    assert!(
+        matches!(named, crate::docs::Naming::Wrote { .. }),
+        "{named:?}"
+    );
+    let relabelled = held_until_updated(&on.data, || {
+        crate::docs::relabel_page(&on.root, &on.by(), &on.id, &page, "Another name")
+    });
+    assert!(relabelled.is_some());
+}
+
+#[test]
+fn a_newer_machine_stops_a_document_from_being_removed() {
+    let on = Shelf::new();
+
+    held_until_updated(&on.data, || crate::docs::remove(&on.root, &on.id));
+}
+
+#[test]
+fn a_newer_machine_leaves_reading_a_document_alone() {
+    let on = Shelf::new();
+    saw_newer(&on.data, SCHEMA_VERSION + 1, "dev_b");
+
+    assert_eq!(on.body(), BOOK);
+    assert!(on.data.join(NEWER).exists());
+}
+
+#[test]
+fn a_folder_of_documents_that_is_not_the_data_folders_own_is_not_held() {
+    let (_dir, data) = tmp();
+    saw_newer(&data, SCHEMA_VERSION + 1, "dev_b");
+    let who = DeviceId("dev_a".into());
+
+    for root in [data.join("pages"), data.join(".landing-1").join(DOCS)] {
+        crate::docs::create(&root, &who, "# Free\n").unwrap();
+    }
+}
+
+#[test]
+fn a_newer_machine_stops_a_file_from_being_kept_or_set_aside() {
+    let (dir, data) = tmp();
+    let source = dir.path().join("notes.txt");
+    std::fs::write(&source, "words").unwrap();
+
+    let kept = held_until_updated(&data, || crate::attach::keep(&source, &data, 1_000_000));
+    held_until_updated(&data, || crate::attach::set_aside(&data, &kept.at, 1));
+}
+
+#[test]
+fn a_newer_machine_stops_a_parcel_from_landing() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = |name: &str| {
+        crate::Paths::new(
+            dir.path().join(name),
+            dir.path().join(format!("{name}-config")),
+        )
+    };
+    let theirs = paths("theirs");
+    let who = DeviceId("dev_b".into());
+    let made = crate::docs::create(&theirs.data().join(DOCS), &who, BOOK).unwrap();
+    let mut state = crate::State::default();
+    state.apply(&Event::new(
+        who.clone(),
+        jiff::Timestamp::now(),
+        Op::DocAdd {
+            id: Ulid::generate(),
+            d: crate::event::DocAdd {
+                step_of: None,
+                wrote: None,
+                guest: false,
+                sown: false,
+                made: None,
+                by: None,
+                said: None,
+                file: made.id,
+                order: "a0".into(),
+                folder: None,
+                page_of: None,
+                task_of: None,
+                edited: None,
+            },
+        },
+    ));
+    let boxed = dir.path().join("sent.tistyx");
+    let along = crate::parcel::Along::default();
+    crate::parcel::write(&theirs, &state, &[], &boxed, &along).unwrap();
+    let ours = paths("ours");
+    std::fs::create_dir_all(ours.data().join(DOCS)).unwrap();
+
+    let (landed, _) = held_until_updated(ours.data(), || {
+        crate::parcel::taken(
+            &ours,
+            &crate::State::default(),
+            &DeviceId("dev_a".into()),
+            &boxed,
+            &along,
+            None,
+        )
+    });
+
+    assert_eq!(landed.docs, 1);
+}
+
+#[test]
+fn a_newer_machine_stops_a_backup_from_being_restored() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = crate::Paths::new(dir.path().join("data"), dir.path().join("config"));
+    let data = paths.data().to_path_buf();
+    let root = data.join(DOCS);
+    seated(&data, "dev_a");
+    let id = crate::docs::create(&root, &DeviceId("dev_a".into()), BOOK)
+        .unwrap()
+        .id;
+    let zip = dir.path().join("copy.zip");
+    crate::backup::write(&data, &zip, dir.path(), None).unwrap();
+    crate::docs::write(&root, &id, "# Book\n\nWritten after the copy.\n").unwrap();
+
+    held_until_updated(&data, || crate::backup::read(&paths, &zip));
+
+    assert_eq!(crate::docs::read(&root, &id).unwrap(), BOOK);
+}

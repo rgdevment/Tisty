@@ -139,7 +139,7 @@ fn pictured(
                 continue;
             };
             let kept = tisty_core::attach::keep(&at, &data, tisty_core::attach::COPIED_IN_DOC)
-                .map_err(|e| Refusal::about("cannotRead", e.to_string()))?;
+                .map_err(|e| crate::or_behind(&e, Refusal::about("cannotRead", e.to_string())))?;
             if !kept_at.contains(&kept.at) {
                 told_of.push(kept.told(tisty_core::attach::Via::Guide));
                 kept_at.push(kept.at.clone());
@@ -254,7 +254,7 @@ fn one_language(
     for (marker, leaf) in one.leaves.iter().rev() {
         let leaf = named(pointed(leaf, shots), &known);
         let made = tisty_core::docs::create(&root, &device, &leaf)
-            .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?;
+            .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))?;
         known.push((
             format!("]({marker})"),
             format!("]({}{})", tisty_core::refs::DOC, made.id),
@@ -264,7 +264,7 @@ fn one_language(
     leafed.reverse();
     let body = named(pointed(one.told, shots), &known);
     let made = tisty_core::docs::create(&root, &device, &body)
-        .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?;
+        .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))?;
     // The cover is written last, so a page that names it is told where it is once it is there.
     let covered = [(
         format!("]({GUIDE_COVER})"),
@@ -274,7 +274,7 @@ fn one_language(
         let told = named(leaf.clone(), &covered);
         if told != *leaf {
             tisty_core::docs::write(&root, file, &told)
-                .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?;
+                .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))?;
             *leaf = told;
         }
     }

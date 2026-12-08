@@ -53,7 +53,7 @@ use tauri::{Emitter, Manager};
 
 pub(crate) use asked::{Change, View, ahead, dated_field, recalled, repeated, tagged};
 use platform::{CommandReach, Current, Lifecycle, Sight, Spelling, Tray};
-pub(crate) use refusing::{Refusal, blamed, refusal_code};
+pub(crate) use refusing::{Refusal, blamed, or_behind, refusal_code};
 pub(crate) use refusing::{behind_here, where_it_comes_from};
 pub(crate) use session::Session;
 pub(crate) use summing::{Coming, Counted, Habit, coming, recurring, tags_in_use, tally};

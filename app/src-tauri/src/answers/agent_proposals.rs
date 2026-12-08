@@ -107,5 +107,5 @@ fn settle(session: &mut Session, id: tisty_core::model::DocId, print: &str) -> A
                 settles: Some(print.to_string()),
             },
         })
-        .map_err(|e| Refusal::about("cannotWrite", e.to_string()))
+        .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))
 }

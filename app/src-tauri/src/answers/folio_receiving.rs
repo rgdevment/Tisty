@@ -236,7 +236,7 @@ fn guest_added(
 fn written(session: &Session, body: &str) -> Answer<String> {
     tisty_core::docs::create(&session.paths.docs(), &session.config.device_id, body)
         .map(|made| made.id)
-        .map_err(|_| Refusal::of("folioGarbled"))
+        .map_err(|e| crate::or_behind(&e, Refusal::of("folioGarbled")))
 }
 
 // Pages are written first, so the document's words can point at them as this store does.

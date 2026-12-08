@@ -497,7 +497,7 @@ pub(crate) fn global_made(session: &mut Session) -> Answer<tisty_core::model::Fo
             );
             session
                 .commit_all(ops)
-                .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?;
+                .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))?;
             at
         }
     };

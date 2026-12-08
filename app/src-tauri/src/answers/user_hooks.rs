@@ -266,7 +266,7 @@ fn mine_made(
     if let Some(op) = made {
         session
             .commit_all(vec![op])
-            .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?;
+            .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))?;
     }
     crate::folder_open(&session.state, at, true)?;
     super::placing::may_make(session, Some(at), None, tisty_core::places::Making::Doc)?;

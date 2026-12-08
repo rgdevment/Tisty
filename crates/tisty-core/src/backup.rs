@@ -289,6 +289,7 @@ fn packed(
 }
 
 pub fn read(paths: &Paths, from: &Path) -> Result<Restored> {
+    crate::crossing::may_write(paths.data())?;
     within(paths, from, AT_MOST)
 }
 

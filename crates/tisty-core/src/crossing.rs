@@ -13,6 +13,7 @@ const _: () = assert!(LAYERED_FROM == 20);
 
 const NEWER: &str = "newer-schema.json";
 const STORE: &str = "store";
+const DOCS: &str = "docs";
 const LOCK: &str = ".lock";
 const LOCK_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 const LOCK_POLL: std::time::Duration = std::time::Duration::from_millis(20);
@@ -45,8 +46,8 @@ pub(crate) fn before_writing(
     crossed: &mut bool,
     events: &[crate::event::Event],
 ) -> Result<()> {
-    if let Some((version, device)) = behind(store_root) {
-        return Err(Error::BehindAPeer { version, device });
+    if let Some(data) = data_of(store_root) {
+        may_write(data)?;
     }
     if *crossed
         || !events
@@ -161,7 +162,10 @@ fn keep(data: &Path) -> Result<PathBuf> {
         at.strftime("%Y%m%d-%H%M%S"),
         at.subsec_millisecond()
     ));
-    let made = crate::backup::tasks_and_docs(data, &into, &dir)?;
+    // Placing can leave half a file behind, which the next write would take for the copy.
+    let made = crate::backup::tasks_and_docs(data, &into, &dir).inspect_err(|_| {
+        let _ = std::fs::remove_file(&into);
+    })?;
     witness::note(
         channel::BACKUP,
         "the tasks and documents were kept whole before the first event in the layered schema",
@@ -219,8 +223,24 @@ pub fn none_newer(data: &Path) {
     let _ = std::fs::remove_file(data.join(NEWER));
 }
 
-fn behind(store_root: &Path) -> Option<(u32, String)> {
-    let at = data_of(store_root)?.join(NEWER);
+/// Asked by every writer of the person's things: behind a newer machine, none of them writes.
+pub fn may_write(data: &Path) -> Result<()> {
+    match behind(data) {
+        Some((version, device)) => Err(Error::BehindAPeer { version, device }),
+        None => Ok(()),
+    }
+}
+
+// Only the documents of a data folder are held: a parcel being unpacked has its own `docs`.
+pub(crate) fn may_write_documents(root: &Path) -> Result<()> {
+    match root.parent() {
+        Some(data) if root.file_name().is_some_and(|name| name == DOCS) => may_write(data),
+        _ => Ok(()),
+    }
+}
+
+fn behind(data: &Path) -> Option<(u32, String)> {
+    let at = data.join(NEWER);
     let body = std::fs::read(&at).ok()?;
     match serde_json::from_slice::<Newer>(&body) {
         Ok(said) if said.v > SCHEMA_VERSION => Some((said.v, said.by)),

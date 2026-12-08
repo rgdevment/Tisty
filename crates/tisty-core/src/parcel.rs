@@ -793,6 +793,7 @@ pub fn taken_answering(
     answer: Option<Answer>,
 ) -> Result<(Landed, Vec<Op>)> {
     let data = paths.data();
+    crate::crossing::may_write(data)?;
     let staged = data.join(format!(".landing-{}", std::process::id()));
     swept(data);
 

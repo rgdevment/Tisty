@@ -6,7 +6,7 @@ use tisty_core::agents::{self, Card, Found, GLOBAL, Gate, Kind, Ledger, Seen, St
 use tisty_core::model::{FolderId, Kept};
 use tisty_core::{Op, State};
 
-use super::agents_homes::{self, Rooms, subfolders_made};
+use super::agents_homes::{self, Rooms, cannot, subfolders_made};
 use crate::wiring::agents::{self as places, ASSISTANTS, GLOBAL_FOLDER, Homes, Lead, Placed};
 use crate::wiring::shared_skills;
 use crate::{Answer, Refusal, Session, held, signing};
@@ -120,9 +120,7 @@ pub(crate) fn joined_here(session: &mut Session) -> Answer<()> {
     if ops.is_empty() {
         return Ok(());
     }
-    session
-        .commit_all(ops)
-        .map_err(|e| Refusal::about("cannotWrite", e.to_string()))
+    session.commit_all(ops).map_err(cannot)
 }
 
 // Codex and Gemini read one rules file: a new document in their folder opens the one that holds it.
@@ -328,9 +326,7 @@ fn uncarded_let_go(session: &mut Session) -> Answer<()> {
     if ops.is_empty() {
         return Ok(());
     }
-    session
-        .commit_all(ops)
-        .map_err(|e| Refusal::about("cannotWrite", e.to_string()))
+    session.commit_all(ops).map_err(cannot)
 }
 
 // A document no assistant here would read has nothing to wait for on this computer.
@@ -1076,7 +1072,7 @@ fn undone(docs: &Path, made: &[(String, PathBuf)], why: tisty_core::Error) -> Re
     for (id, _) in made {
         let _ = tisty_core::docs::remove(docs, id);
     }
-    Refusal::about("cannotWrite", why.to_string())
+    cannot(why)
 }
 
 type Known = (Ledger, BTreeSet<String>, BTreeSet<PathBuf>);
@@ -1187,7 +1183,6 @@ pub(crate) fn rewritten_by(
     via: Option<String>,
 ) -> Answer<()> {
     let docs = session.paths.docs();
-    let cannot = |e: tisty_core::Error| Refusal::about("cannotWrite", e.to_string());
     let at = tisty_core::docs::resolve(&docs, file).map_err(cannot)?;
     let print = tisty_core::docs::print_of(&at)
         .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?
@@ -1307,9 +1302,7 @@ pub fn emptied(session: &mut Session, homes: &Homes, here: &str) -> Answer<bool>
     let mut gone: Vec<FolderId> = tree.into_iter().collect();
     gone.sort_by_key(|at| std::cmp::Reverse(session.state.depth(Some(*at))));
     let ops = gone.into_iter().map(|id| Op::FolderDelete { id }).collect();
-    session
-        .commit_all(ops)
-        .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?;
+    session.commit_all(ops).map_err(cannot)?;
     Ok(true)
 }
 

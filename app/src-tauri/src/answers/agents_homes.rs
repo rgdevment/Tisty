@@ -13,8 +13,8 @@ use crate::{Answer, Refusal, Session, signing};
 
 pub(crate) const SINCE: &str = "1.50.2";
 
-fn cannot(e: impl std::fmt::Display) -> Refusal {
-    Refusal::about("cannotWrite", e.to_string())
+pub(super) fn cannot(e: tisty_core::Error) -> Refusal {
+    crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string()))
 }
 
 pub(crate) struct Spot<'a> {
