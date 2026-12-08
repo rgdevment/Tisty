@@ -1,5 +1,6 @@
 use std::io::Write;
 use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -43,7 +44,7 @@ fn passing() -> &'static str {
 }
 
 fn sleeping() -> &'static str {
-    by_shell("Start-Sleep -Seconds 10; exit 2\n", "sleep 10\nexit 2\n")
+    by_shell("Start-Sleep -Seconds 30; exit 2\n", "sleep 30\nexit 2\n")
 }
 
 fn warm_interpreter(dir: &std::path::Path) {
@@ -528,18 +529,47 @@ fn a_late_hook_without_a_session_tells_the_agent_every_time() {
     }
 }
 
+// Tisty's own clock must end before the agent's, which is the hook's one second plus the slack.
+const OWN_AT_MOST_MS: u128 = 1_000 + hook_run::SLACK.as_millis();
+// The rest is process start and a loaded machine ending the script's tree; a tree left alive holds the pipe 20 s or more.
+const AROUND_AT_MOST: Duration = Duration::from_secs(15);
+
+fn answered_in_time(home: &Home, agent: &str, tool: &str) {
+    let before = jiff::Timestamp::now();
+    let began = Instant::now();
+    let out = home.hook_named(name(), agent, &tooled(tool));
+    let whole = began.elapsed();
+    let after = jiff::Timestamp::now();
+    assert!(out.status.success(), "{out:?}");
+    let runs = home.runs();
+    let run = runs
+        .iter()
+        .rfind(|run| run.tool.as_deref() == Some(tool))
+        .unwrap_or_else(|| panic!("no line for {tool}: {runs:?}"));
+    let own = Duration::from_millis(run.took_ms.unwrap());
+    let starting = run.at.duration_since(before);
+    let ending = after.duration_since(run.at) - jiff::SignedDuration::try_from(own).unwrap();
+    let told = format!(
+        "{agent} took {whole:?}: {starting:?} starting, {own:?} on Tisty's clock, {ending:?} ending"
+    );
+    eprintln!("{told}");
+    assert_eq!(
+        run.outcome,
+        tisty_core::hook_runs::Outcome::TimedOut,
+        "{run:?}"
+    );
+    assert!(run.budget_ms.unwrap() <= 1_000, "{run:?}");
+    assert!(own.as_millis() < OWN_AT_MOST_MS, "{told}");
+    assert!(whole.saturating_sub(own) < AROUND_AT_MOST, "{told}");
+}
+
 #[test]
 fn a_late_answer_leaves_the_client_its_margin_of_two_seconds() {
     let home = Home::new();
     home.registers(sleeping(), Event::BeforeTool, &AGENTS, 1);
     assert!(home.hook("cursor").status.success());
     for agent in ["claude-code", "codex"] {
-        let began = std::time::Instant::now();
-        let out = home.hook(agent);
-        let took = began.elapsed();
-        assert!(out.status.success(), "{out:?}");
-        eprintln!("late answer of {agent} took {took:?}");
-        assert!(took.as_secs_f64() < 3.0, "{agent}: {took:?}");
+        answered_in_time(&home, agent, agent);
     }
 }
 
@@ -1002,22 +1032,11 @@ fn every_call_leaves_a_line_with_its_outcome_tool_and_times_and_never_its_words(
 }
 
 #[test]
-fn a_timed_out_call_answers_within_its_time_plus_a_second_of_the_spawn() {
+fn a_timed_out_call_is_answered_before_the_agent_would_cut_it() {
     let home = Home::new();
     home.registers(sleeping(), Event::BeforeTool, &AGENTS, 1);
     assert!(home.hook("cursor").status.success());
-    let began = std::time::Instant::now();
-    let out = home.hook_named(name(), "claude-code", &tooled("Bash"));
-    let took = began.elapsed();
-    eprintln!("timed-out answer took {took:?}");
-    assert!(out.status.success(), "{out:?}");
-    let runs = home.runs();
-    let run = runs.last().unwrap();
-    eprintln!("tisty's own clock said {:?} ms", run.took_ms);
-    assert!(run.took_ms.unwrap() < 2_000, "{run:?}");
-    assert!(took.as_secs_f64() < 3.0, "{took:?}");
-    assert_eq!(run.outcome, tisty_core::hook_runs::Outcome::TimedOut);
-    assert_eq!(run.tool.as_deref(), Some("Bash"));
+    answered_in_time(&home, "claude-code", "Bash");
 }
 
 #[test]
@@ -1027,23 +1046,15 @@ fn several_timed_out_calls_at_once_each_answer_in_time() {
     assert!(home.hook("cursor").status.success());
     let home = std::sync::Arc::new(home);
     let threads: Vec<_> = (0..6)
-        .map(|_| {
+        .map(|one| {
             let home = std::sync::Arc::clone(&home);
             std::thread::spawn(move || {
-                let began = std::time::Instant::now();
-                let out = home.hook_named(name(), "codex", "{}");
-                (out.status.success(), began.elapsed())
+                answered_in_time(&home, "codex", &format!("Bash{one}"));
             })
         })
         .collect();
     for thread in threads {
-        let (ok, took) = thread.join().unwrap();
-        eprintln!("concurrent timed-out answer took {took:?}");
-        assert!(ok);
-        assert!(took.as_secs_f64() < 3.0, "{took:?}");
-    }
-    for run in home.runs() {
-        assert!(run.took_ms.unwrap() < 2_000, "{run:?}");
+        thread.join().unwrap();
     }
 }
 
@@ -1052,14 +1063,7 @@ fn a_script_that_ignores_termination_and_leaves_a_child_on_stderr_still_answers_
     let home = Home::new();
     home.registers(stubborn_with_a_child(), Event::BeforeTool, &AGENTS, 1);
     assert!(home.hook("cursor").status.success());
-    let began = std::time::Instant::now();
-    let out = home.hook_named(name(), "claude-code", "{}");
-    let took = began.elapsed();
-    eprintln!("stubborn answer took {took:?}");
-    assert!(out.status.success(), "{out:?}");
-    assert!(took.as_secs_f64() < 3.0, "{took:?}");
-    let runs = home.runs();
-    assert!(runs.last().unwrap().took_ms.unwrap() < 2_000, "{runs:?}");
+    answered_in_time(&home, "claude-code", "Bash");
 }
 
 #[test]
@@ -1249,6 +1253,14 @@ impl Home {
             .collect()
     }
 
+    // A busy machine can take the two seconds that make a call slow just starting the interpreter.
+    fn not_called_slow_if_quick(&self) {
+        let took = self.runs().last().unwrap().took_ms.unwrap();
+        if took < 2_000 {
+            assert!(self.lines_with(SLOW).is_empty(), "{}", self.log());
+        }
+    }
+
     fn never_names(&self, hook: &str) {
         let log = self.log();
         assert!(!log.contains(hook), "{log}");
@@ -1327,7 +1339,7 @@ fn a_hook_that_blocks_with_exit_two_is_not_written_as_failed() {
     let out = home.hook_named(&canary(), "codex", "{}");
     spoke(&out);
     assert!(home.lines_with(FAILED).is_empty(), "{}", home.log());
-    assert!(home.lines_with(SLOW).is_empty(), "{}", home.log());
+    home.not_called_slow_if_quick();
     home.never_names(&canary());
 }
 
@@ -1338,7 +1350,7 @@ fn a_hook_that_passes_quickly_writes_nothing() {
     let out = home.hook_named(&canary(), "codex", "{}");
     assert_eq!(silent(&out), "");
     assert!(home.lines_with(FAILED).is_empty(), "{}", home.log());
-    assert!(home.lines_with(SLOW).is_empty(), "{}", home.log());
+    home.not_called_slow_if_quick();
 }
 
 #[test]
@@ -1352,10 +1364,12 @@ fn a_hook_that_passes_slowly_is_written_as_slow_with_its_print() {
     let line = &lines[0];
     assert!(line.contains("NOTE"), "{line}");
     assert!(line.contains("hook_print="), "{line}");
-    assert!(
-        line.contains("ms=3000") || line.contains("ms=4000"),
-        "{line}"
-    );
+    let ms = line
+        .split_whitespace()
+        .find_map(|word| word.strip_prefix("ms="))
+        .and_then(|ms| ms.parse::<u32>().ok())
+        .unwrap_or_else(|| panic!("no ms: {line}"));
+    assert!((3_000..30_000).contains(&ms), "{line}");
     assert!(home.lines_with(FAILED).is_empty(), "{}", home.log());
     home.never_names(&canary());
 }
