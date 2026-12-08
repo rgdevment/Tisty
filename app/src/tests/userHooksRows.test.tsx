@@ -203,10 +203,7 @@ describe("a hook's dot in the sidebar", () => {
   });
 
   it("is amber when a distro's words changed while its copy keeps running", async () => {
-    await dotFor(
-      running({ distros: [inDistro("Ubuntu", "changed")] }),
-      "Waits to be registered",
-    );
+    await dotFor(running({ distros: [inDistro("Ubuntu", "changed")] }), "Waits to be registered");
   });
 
   it("is red when a distro's words changed and its registered copy is gone", async () => {
