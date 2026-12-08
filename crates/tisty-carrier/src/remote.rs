@@ -66,6 +66,35 @@ impl Hitch {
     }
 }
 
+impl Hitch {
+    /// What kind of trouble on the way it was, the way a log groups network failures.
+    pub fn net(&self) -> &'static str {
+        match self {
+            Hitch::Unreachable(Some(crate::Cause::Slow), _) => "timeout",
+            Hitch::Unreachable(Some(crate::Cause::Blocked), _) => "offline",
+            Hitch::Unreachable(Some(crate::Cause::Filtered), _) => "filtered",
+            Hitch::Unreachable(None, _) => "cut",
+            Hitch::Limited { .. } => "limited",
+            Hitch::Busy { .. } => "busy",
+            Hitch::Troubled(_) => "5xx",
+            Hitch::Lost => "auth",
+            Hitch::Missing(_) | Hitch::Changed(_) => "4xx",
+            Hitch::Full => "quota",
+            Hitch::Spent | Hitch::Paused => "local",
+            Hitch::Emptied | Hitch::Elsewhere { .. } | Hitch::Barred(_) => "refused",
+            Hitch::Broke(_) => "other",
+        }
+    }
+
+    /// What the provider or the system said, never a name it was asked about.
+    pub fn said(&self) -> &str {
+        match self {
+            Hitch::Unreachable(_, why) | Hitch::Troubled(why) | Hitch::Broke(why) => why,
+            _ => "",
+        }
+    }
+}
+
 /// The account found is the person's address, and what is printed may end up in a shared log.
 impl std::fmt::Debug for Hitch {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

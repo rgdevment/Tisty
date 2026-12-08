@@ -505,7 +505,8 @@ fn a_hook_that_cannot_be_taken_out_of_its_agents_is_written_to_the_log() {
     assert_eq!(lines.len(), 1, "{lines:?}");
     let line = &lines[0];
     assert!(line.contains("WARN") && line.contains("  hook  "), "{line}");
-    assert!(line.contains("hook=guard.sh"), "{line}");
+    assert!(line.contains("hook_print="), "{line}");
+    assert!(!line.contains("guard.sh"), "{line}");
     assert!(line.contains("HooksPuzzling"), "{line}");
     assert!(!line.contains("distro="), "{line}");
 }

@@ -449,3 +449,28 @@ fn a_124_after_the_whole_time_is_a_timeout_and_the_exact_time_counts() {
     .unwrap();
     assert!(!early.timed_out);
 }
+
+#[test]
+fn a_hook_is_told_apart_by_eight_lowercase_hex_that_do_not_move() {
+    let print = print_of("CANARIO-hook.sh");
+
+    assert_eq!(print.len(), 8);
+    assert!(
+        print
+            .chars()
+            .all(|c| c.is_ascii_digit() || ('a'..='f').contains(&c)),
+        "{print}"
+    );
+    assert_eq!(print, print_of("CANARIO-hook.sh"));
+    assert_ne!(print, print_of("another.sh"));
+    assert!(!print.contains("CANARIO"));
+}
+
+#[test]
+fn what_a_failure_said_loses_the_hook_name() {
+    assert_eq!(
+        unnamed("cannot run CANARIO-hook.sh here", "CANARIO-hook.sh"),
+        "cannot run <hook> here"
+    );
+    assert_eq!(unnamed("nothing to hide", ""), "nothing to hide");
+}

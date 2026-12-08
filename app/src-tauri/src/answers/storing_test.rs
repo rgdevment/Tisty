@@ -1310,3 +1310,40 @@ fn a_conflict_saved_in_the_window_during_the_new_round_keeps_the_body_of_the_win
     );
     the_body_of_the_window_survives_and_the_conflict_stays(&one);
 }
+
+#[test]
+fn the_last_good_round_is_said_by_its_minute_in_utc_or_as_never() {
+    let at: jiff::Timestamp = "2026-12-08T14:35:59Z".parse().unwrap();
+
+    assert_eq!(
+        format!("{:?}", last_ok_said(Some(at))),
+        "Id(\"2026-12-08T14:35Z\")"
+    );
+    assert_eq!(format!("{:?}", last_ok_said(None)), "Word(\"never\")");
+}
+
+#[test]
+fn a_carry_is_slow_only_past_its_own_threshold() {
+    let _alone = LOG_ALONE.lock().unwrap_or_else(|e| e.into_inner());
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join("tisty.log");
+    tisty_core::witness::keeps(at.clone(), true);
+
+    slow_carry(
+        SLOW_FOLDER - std::time::Duration::from_millis(1),
+        "both",
+        "folder",
+    );
+    slow_carry(SLOW_FOLDER, "push", "cloud");
+    let quick = std::fs::read_to_string(&at).unwrap_or_default();
+    slow_carry(SLOW_CLOUD, "pull", "cloud");
+    let slow = std::fs::read_to_string(&at).unwrap_or_default();
+
+    assert!(!quick.contains("a carry was slow"), "{quick}");
+    assert!(slow.contains("a carry was slow"), "{slow}");
+    assert!(slow.contains("way=pull"), "{slow}");
+    assert!(slow.contains("to=cloud"), "{slow}");
+    assert!(slow.contains("ms=60000"), "{slow}");
+}
+
+static LOG_ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());

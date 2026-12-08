@@ -830,3 +830,63 @@ fn a_hitch_printed_for_the_log_never_carries_the_account_found() {
     assert_eq!(hitch.code(), "elsewhere");
     assert_eq!(format!("{:?}", Hitch::Full), "Full");
 }
+
+#[test]
+fn every_hitch_is_grouped_by_the_net_code_a_log_reads() {
+    let wait = Duration::from_secs(1);
+    let said = |hitch: Hitch| hitch.net();
+    assert_eq!(
+        said(Hitch::Unreachable(Some(crate::Cause::Slow), String::new())),
+        "timeout"
+    );
+    assert_eq!(
+        said(Hitch::Unreachable(
+            Some(crate::Cause::Blocked),
+            String::new()
+        )),
+        "offline"
+    );
+    assert_eq!(
+        said(Hitch::Unreachable(
+            Some(crate::Cause::Filtered),
+            String::new()
+        )),
+        "filtered"
+    );
+    assert_eq!(said(Hitch::Unreachable(None, String::new())), "cut");
+    assert_eq!(said(Hitch::Limited { wait }), "limited");
+    assert_eq!(said(Hitch::Busy { wait }), "busy");
+    assert_eq!(said(Hitch::Troubled("503".into())), "5xx");
+    assert_eq!(said(Hitch::Lost), "auth");
+    assert_eq!(said(Hitch::Missing("a".into())), "4xx");
+    assert_eq!(said(Hitch::Changed("a".into())), "4xx");
+    assert_eq!(said(Hitch::Full), "quota");
+    assert_eq!(said(Hitch::Spent), "local");
+    assert_eq!(said(Hitch::Paused), "local");
+    assert_eq!(said(Hitch::Emptied), "refused");
+    assert_eq!(said(Hitch::Elsewhere { found: "x".into() }), "refused");
+    assert_eq!(
+        said(Hitch::Barred(tisty_sync::Trouble::Refused("x".into()))),
+        "refused"
+    );
+    assert_eq!(said(Hitch::Broke("x".into())), "other");
+}
+
+#[test]
+fn a_hitch_only_says_what_the_provider_said_never_a_name_it_was_asked_about() {
+    assert_eq!(Hitch::Missing("docs/CANARIO.md".into()).said(), "");
+    assert_eq!(Hitch::Changed("docs/CANARIO.md".into()).said(), "");
+    assert_eq!(
+        Hitch::Elsewhere {
+            found: "CANARIO".into()
+        }
+        .said(),
+        ""
+    );
+    assert_eq!(Hitch::Troubled("503 busy".into()).said(), "503 busy");
+    assert_eq!(Hitch::Broke("boom".into()).said(), "boom");
+    assert_eq!(
+        Hitch::Unreachable(None, "reset by peer".into()).said(),
+        "reset by peer"
+    );
+}

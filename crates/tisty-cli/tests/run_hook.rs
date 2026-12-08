@@ -3,7 +3,7 @@ use std::process::{Command, Output, Stdio};
 
 use serde_json::{Value, json};
 use tempfile::TempDir;
-use tisty_core::agents::{self, Event, Ledger, Reach, Tools, Trigger, hook_doc};
+use tisty_core::agents::{self, Event, Ledger, Reach, Tools, Trigger, hook_doc, hook_run};
 
 mod person;
 
@@ -112,7 +112,11 @@ impl Home {
     }
 
     fn changes_the_script(&self, script: &str) {
-        for at in agents::scripts_of(&agents::hooks_folder(&self.data()), name()) {
+        self.changes_the_script_of(name(), script);
+    }
+
+    fn changes_the_script_of(&self, file: &str, script: &str) {
+        for at in agents::scripts_of(&agents::hooks_folder(&self.data()), file) {
             std::fs::write(at, script).unwrap();
         }
     }
@@ -827,7 +831,11 @@ fn an_unregistered_hook_is_written_to_the_log_once_with_its_reason_and_name() {
     assert!(line.contains("WARN"), "{line}");
     assert!(line.contains("  hook  "), "{line}");
     assert!(line.contains("why=unregistered"), "{line}");
-    assert!(line.contains(&format!("hook={}", name())), "{line}");
+    assert!(
+        line.contains(&format!("hook_print={}", hook_run::print_of(name()))),
+        "{line}"
+    );
+    assert!(!line.contains(name()), "{line}");
     assert!(line.contains("agent=codex"), "{line}");
     assert!(!line.contains("distro="), "{line}");
 }
@@ -870,10 +878,11 @@ fn a_changed_script_is_written_as_changed() {
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(lines[0].contains("why=changed"), "{}", lines[0]);
     assert!(
-        lines[0].contains(&format!("hook={}", name())),
+        lines[0].contains(&format!("hook_print={}", hook_run::print_of(name()))),
         "{}",
         lines[0]
     );
+    assert!(!lines[0].contains(name()), "{}", lines[0]);
 }
 
 #[test]
@@ -1213,4 +1222,140 @@ fn a_turn_end_that_fails_lets_the_next_block_hand_the_turn_back_again() {
     std::fs::write(&flag, "").unwrap();
     let again = denied(&home.hook_named(name(), "claude-code", &heard));
     assert_eq!(again, hands_back_shape("claude-code", "no rm here"));
+}
+
+const FAILED: &str = "why=failed";
+const SLOW: &str = "a hook of the person's was slow";
+
+fn canary() -> String {
+    let ext = name().rsplit('.').next().unwrap();
+    format!("canario-7f3a-hook.{ext}")
+}
+
+fn failing() -> &'static str {
+    "exit 1\n"
+}
+
+fn dawdling() -> &'static str {
+    "sleep 3\nexit 0\n"
+}
+
+impl Home {
+    fn lines_with(&self, words: &str) -> Vec<String> {
+        self.log()
+            .lines()
+            .filter(|line| line.contains(words))
+            .map(str::to_string)
+            .collect()
+    }
+
+    fn never_names(&self, hook: &str) {
+        let log = self.log();
+        assert!(!log.contains(hook), "{log}");
+        assert!(!log.contains("canario"), "{log}");
+    }
+}
+
+#[test]
+fn an_unregistered_hook_named_with_a_canary_is_told_by_its_print_alone() {
+    let home = Home::new();
+    let out = home.hook_named(&canary(), "codex", "{}");
+    let said = silent(&out);
+    assert!(
+        said.contains("is not registered on this computer"),
+        "{said}"
+    );
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(
+        lines[0].contains(&format!("hook_print={}", hook_run::print_of(&canary()))),
+        "{}",
+        lines[0]
+    );
+    home.never_names(&canary());
+}
+
+#[test]
+fn a_changed_hook_named_with_a_canary_is_told_by_its_print_alone() {
+    let home = Home::new();
+    home.registers_as(&canary(), denying(), Event::BeforeTool, &AGENTS, 30);
+    home.changes_the_script_of(&canary(), passing());
+    let said = silent(&home.hook_named(&canary(), "codex", "{}"));
+    assert!(said.contains("changed since you registered it"), "{said}");
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains("why=changed"), "{}", lines[0]);
+    assert!(lines[0].contains("hook_print="), "{}", lines[0]);
+    home.never_names(&canary());
+}
+
+#[test]
+fn a_hook_named_with_a_canary_that_times_out_is_told_by_its_print_alone() {
+    let home = Home::new();
+    home.registers_as(&canary(), sleeping(), Event::BeforeTool, &AGENTS, 1);
+    let out = home.hook_named(&canary(), "codex", "{}");
+    assert!(out.status.success(), "{out:?}");
+    let lines = home.hook_warnings();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(lines[0].contains("why=timed-out"), "{}", lines[0]);
+    assert!(lines[0].contains("hook_print="), "{}", lines[0]);
+    assert!(home.lines_with(FAILED).is_empty(), "{}", home.log());
+    home.never_names(&canary());
+}
+
+#[test]
+fn a_hook_that_exits_one_is_written_as_failed_by_its_print_alone() {
+    let home = Home::new();
+    home.registers_as(&canary(), failing(), Event::BeforeTool, &AGENTS, 30);
+    let out = home.hook_named(&canary(), "codex", "{}");
+    assert!(out.status.success(), "{out:?}");
+    let lines = home.lines_with(FAILED);
+    assert_eq!(lines.len(), 1, "{}", home.log());
+    assert!(
+        lines[0].contains(&format!("hook_print={}", hook_run::print_of(&canary()))),
+        "{}",
+        lines[0]
+    );
+    assert!(home.lines_with(SLOW).is_empty(), "{}", home.log());
+    home.never_names(&canary());
+}
+
+#[test]
+fn a_hook_that_blocks_with_exit_two_is_not_written_as_failed() {
+    let home = Home::new();
+    home.registers_as(&canary(), denying(), Event::BeforeTool, &AGENTS, 30);
+    let out = home.hook_named(&canary(), "codex", "{}");
+    spoke(&out);
+    assert!(home.lines_with(FAILED).is_empty(), "{}", home.log());
+    assert!(home.lines_with(SLOW).is_empty(), "{}", home.log());
+    home.never_names(&canary());
+}
+
+#[test]
+fn a_hook_that_passes_quickly_writes_nothing() {
+    let home = Home::new();
+    home.registers_as(&canary(), passing(), Event::BeforeTool, &AGENTS, 30);
+    let out = home.hook_named(&canary(), "codex", "{}");
+    assert_eq!(silent(&out), "");
+    assert!(home.lines_with(FAILED).is_empty(), "{}", home.log());
+    assert!(home.lines_with(SLOW).is_empty(), "{}", home.log());
+}
+
+#[test]
+fn a_hook_that_passes_slowly_is_written_as_slow_with_its_print() {
+    let home = Home::new();
+    home.registers_as(&canary(), dawdling(), Event::BeforeTool, &AGENTS, 30);
+    let out = home.hook_named(&canary(), "codex", "{}");
+    assert_eq!(silent(&out), "");
+    let lines = home.lines_with(SLOW);
+    assert_eq!(lines.len(), 1, "{}", home.log());
+    let line = &lines[0];
+    assert!(line.contains("NOTE"), "{line}");
+    assert!(line.contains("hook_print="), "{line}");
+    assert!(
+        line.contains("ms=3000") || line.contains("ms=4000"),
+        "{line}"
+    );
+    assert!(home.lines_with(FAILED).is_empty(), "{}", home.log());
+    home.never_names(&canary());
 }

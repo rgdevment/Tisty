@@ -306,7 +306,7 @@ fn learn(
         witness::warn(
             channel::CLOUD,
             "the cloud holds a name that cannot be a path here, so it was left alone",
-            &[("at", Fact::Id(seen.name))],
+            &[],
         );
         return Ok(false);
     };
@@ -314,7 +314,7 @@ fn learn(
         witness::warn(
             channel::CLOUD,
             "the cloud holds a file too big to be history or a document, so it was left alone",
-            &[("at", Fact::Id(seen.name))],
+            &[("bytes", Fact::Bytes(seen.bytes))],
         );
         return Ok(false);
     }

@@ -909,6 +909,46 @@ fn setting_out(session: &Mutex<Session>) -> Answer<Setting> {
     }
 }
 
+/// Measured in release: a folder round over 65 000 events takes about 0.9 s; a cloud round waits on the network.
+const SLOW_FOLDER: std::time::Duration = std::time::Duration::from_secs(10);
+const SLOW_CLOUD: std::time::Duration = std::time::Duration::from_secs(60);
+
+fn way_worded(way: tisty_carrier::Way) -> &'static str {
+    match way {
+        tisty_carrier::Way::Both => "both",
+        tisty_carrier::Way::Push => "push",
+        tisty_carrier::Way::Pull => "pull",
+        tisty_carrier::Way::Again => "again",
+    }
+}
+
+fn slow_carry(took: std::time::Duration, way: &'static str, to: &'static str) {
+    let slow = if to == "cloud" {
+        SLOW_CLOUD
+    } else {
+        SLOW_FOLDER
+    };
+    if took >= slow {
+        witness::note(
+            channel::SYNC,
+            "a carry was slow",
+            &[
+                ("way", Fact::Word(way)),
+                ("to", Fact::Word(to)),
+                ("ms", Fact::Count(tisty_core::opened::coarse(took))),
+            ],
+        );
+    }
+}
+
+/// The minute of the last good round stays the same through a run of failures, so their lines still fold.
+pub(crate) fn last_ok_said(at: Option<jiff::Timestamp>) -> Fact {
+    match at {
+        Some(at) => Fact::Id(at.strftime("%Y-%m-%dT%H:%MZ").to_string()),
+        None => Fact::Word("never"),
+    }
+}
+
 pub(crate) async fn carried_round(
     app: &tauri::AppHandle,
     session: &tauri::State<'_, Mutex<Session>>,
@@ -939,6 +979,8 @@ pub(crate) async fn carried_round(
         _ => tisty_carrier::Way::Both,
     };
 
+    let worded = way_worded(way);
+    let last_ok = held(session).config.synced_at;
     let joining = !carrier.been_here(&home);
     let mut telling = Telling::new(app.clone(), joining);
     let pushing = (home.clone(), carrier.clone(), alive.clone());
@@ -951,9 +993,11 @@ pub(crate) async fn carried_round(
         .as_ref()
         .and_then(|(cloud, _)| crate::sealing::stopped_here(app, cloud));
     // A slow or unreachable GitHub must not hold back the round it rides along with.
+    let to = if heeding.is_some() { "cloud" } else { "folder" };
     if let Some((cloud, provider)) = heeding {
         std::thread::spawn(move || crate::reaching::heed(&cloud, &provider));
     }
+    let began = std::time::Instant::now();
     let done = tauri::async_runtime::spawn_blocking(move || {
         let mut saying = |far| telling.hear(far);
         let done = carrier.carry(
@@ -969,9 +1013,10 @@ pub(crate) async fn carried_round(
         done
     })
     .await;
+    slow_carry(began.elapsed(), worded, to);
     let done = done
         .map_err(|_| Refusal::of("internal"))?
-        .map_err(|trouble| sealing_here(said_carrying(&paths, trouble), ours))?;
+        .map_err(|trouble| sealing_here(said_carrying(&paths, trouble, last_ok), ours))?;
     answering(session, &done.to_answer(), pushing, holds).await;
 
     let moved = tisty_core::cache::fingerprint(&store) != before;
@@ -1061,16 +1106,25 @@ pub(crate) async fn carried_round(
         .deferred
         .as_ref()
         .is_some_and(|one| one.reason != tisty_carrier::Reason::Unsent);
+    if unsettled > 0 || put_off || done.refused.is_some() {
+        facts.push(("last_ok", last_ok_said(last_ok)));
+    }
     if unsettled > 0 {
         witness::warn(
             channel::SYNC,
             "a carry finished, and left work behind",
             &facts,
         );
-    } else if carried > 0 || moved {
+    } else if carried > done.sent || moved {
         witness::note(channel::SYNC, "a carry finished", &facts);
-    } else if put_off || done.refused.is_some() {
+    } else if put_off || done.refused.is_some() || done.deferred.is_some() {
         witness::standing(channel::SYNC, "a carry finished", &facts);
+    } else if carried > 0 && done.deferred.is_none() {
+        witness::standing(
+            channel::SYNC,
+            "a carry finished",
+            &[("moved", Fact::Word("no")), ("only", Fact::Word("sent"))],
+        );
     }
     for one in done
         .unreadable
@@ -1099,7 +1153,7 @@ pub(crate) async fn carried_round(
         });
     }
     let refused = done.refused.clone().map(|trouble| {
-        let refusal = sealing_here(said_carrying(&paths, trouble), ours);
+        let refusal = sealing_here(said_carrying(&paths, trouble, last_ok), ours);
         Stuck {
             code: refusal.code,
             name: refusal.name,

@@ -54,6 +54,7 @@ pub mod mother;
 pub mod moved;
 pub mod moving;
 pub mod news;
+pub mod opened;
 pub mod order;
 pub mod out_of_sight;
 pub mod pace;

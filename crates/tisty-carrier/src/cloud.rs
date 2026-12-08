@@ -790,7 +790,11 @@ impl Carrier for Cloud {
                     "how much the cloud can still take could not be asked",
                     &[
                         ("kind", tisty_core::witness::Fact::Code(hitch.code())),
-                        ("why", tisty_core::witness::Fact::Why(format!("{hitch:?}"))),
+                        ("net", tisty_core::witness::Fact::Code(hitch.net())),
+                        (
+                            "why",
+                            tisty_core::witness::Fact::Why(hitch.said().to_string()),
+                        ),
                     ],
                 );
                 None

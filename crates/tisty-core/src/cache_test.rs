@@ -1656,3 +1656,158 @@ fn a_document_put_away_with_its_task_reads_back_from_the_cache_as_the_log_has_it
         "deleting the task left its document out of the archive"
     );
 }
+
+fn a_diary_in(room: &std::path::Path) -> std::path::PathBuf {
+    let at = room.join("tisty.log");
+    crate::witness::keeps(at.clone(), true);
+    at
+}
+
+fn what_the_diary_says(at: &std::path::Path) -> String {
+    crate::witness::stops();
+    std::fs::read_to_string(at).unwrap_or_default()
+}
+
+fn a_canary_task(f: &Fixture, title: &str) {
+    let mut store = Store::open(&f.store_root, DeviceId("dev_a".into())).unwrap();
+    store
+        .append(Op::TaskAdd {
+            id: Ulid::generate(),
+            d: TaskAdd::new(title, "a9"),
+        })
+        .unwrap();
+}
+
+#[test]
+fn a_projection_says_how_the_cache_stood() {
+    let f = loaded();
+
+    let (_, first) = project_telling(&f.store_root, &f.cache_dir).unwrap();
+    assert_eq!(first, Read::Rebuilt);
+
+    let (_, second) = project_telling(&f.store_root, &f.cache_dir).unwrap();
+    assert_eq!(second, Read::Fresh);
+
+    a_canary_task(&f, "CANARIO-7f3a later");
+    let (state, third) = project_telling(&f.store_root, &f.cache_dir).unwrap();
+    assert_eq!(third, Read::CaughtUp);
+    assert_eq!(state.tasks.len(), 2);
+}
+
+#[test]
+fn a_cache_that_cannot_be_opened_is_told_as_uncached() {
+    let f = loaded();
+    std::fs::write(&f.cache_dir, b"not a directory").unwrap();
+
+    let (state, read) = project_telling(&f.store_root, &f.cache_dir).unwrap();
+
+    assert_eq!(read, Read::Uncached);
+    assert_eq!(state.tasks.len(), 1);
+}
+
+#[test]
+fn the_codes_a_read_is_told_by_are_the_ones_the_log_documents() {
+    assert_eq!(Read::Fresh.code(), "fresh");
+    assert_eq!(Read::CaughtUp.code(), "caught-up");
+    assert_eq!(Read::Rebuilt.code(), "rebuilt");
+    assert_eq!(Read::Uncached.code(), "none");
+}
+
+#[test]
+fn a_cache_of_another_schema_says_from_which_to_which_and_nothing_of_the_tasks() {
+    let _alone = crate::witness::ALONE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let f = loaded();
+    a_canary_task(&f, "CANARIO-7f3a title");
+    let room = tempfile::tempdir().unwrap();
+    let at = a_diary_in(room.path());
+    std::fs::create_dir_all(&f.cache_dir).unwrap();
+    let db = Connection::open(f.cache_dir.join("read.db")).unwrap();
+    db.execute_batch(
+        "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+         INSERT INTO meta VALUES ('schema', '3');",
+    )
+    .unwrap();
+    drop(db);
+
+    project(&f.store_root, &f.cache_dir).unwrap();
+
+    let diary = what_the_diary_says(&at);
+    let line = diary
+        .lines()
+        .find(|line| line.contains("an older cache was cleared for this version's schema"))
+        .unwrap_or_else(|| panic!("{diary}"));
+    assert!(line.contains("from=3"), "{line}");
+    assert!(line.contains(&format!("to={SCHEMA}")), "{line}");
+    assert!(!diary.contains("CANARIO"), "{diary}");
+}
+
+#[test]
+fn a_schema_that_is_not_a_number_is_not_repeated() {
+    let _alone = crate::witness::ALONE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let f = loaded();
+    let room = tempfile::tempdir().unwrap();
+    let at = a_diary_in(room.path());
+    std::fs::create_dir_all(&f.cache_dir).unwrap();
+    let db = Connection::open(f.cache_dir.join("read.db")).unwrap();
+    db.execute_batch(
+        "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+         INSERT INTO meta VALUES ('schema', 'CANARIO-7f3a');",
+    )
+    .unwrap();
+    drop(db);
+
+    project(&f.store_root, &f.cache_dir).unwrap();
+
+    let diary = what_the_diary_says(&at);
+    assert!(diary.contains("from=other"), "{diary}");
+    assert!(!diary.contains("CANARIO"), "{diary}");
+}
+
+#[test]
+fn a_cache_that_disagrees_with_the_store_is_warned_with_counts_and_no_titles() {
+    let _alone = crate::witness::ALONE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let f = loaded();
+    a_canary_task(&f, "CANARIO-7f3a title");
+    project(&f.store_root, &f.cache_dir).unwrap();
+    let db = Connection::open(f.cache_dir.join("read.db")).unwrap();
+    db.execute("DELETE FROM task WHERE doc LIKE '%CANARIO%'", [])
+        .unwrap();
+    drop(db);
+    let room = tempfile::tempdir().unwrap();
+    let at = a_diary_in(room.path());
+
+    let audited = audit(&f.store_root, &f.cache_dir).unwrap();
+
+    let diary = what_the_diary_says(&at);
+    assert!(matches!(audited, Audit::Diverged { .. }));
+    let line = diary
+        .lines()
+        .find(|line| line.contains("the cache disagreed with the store"))
+        .unwrap_or_else(|| panic!("{diary}"));
+    assert!(line.contains(" WARN "), "{line}");
+    assert!(line.contains("tasks_cached=1"), "{line}");
+    assert!(line.contains("tasks_stored=2"), "{line}");
+    assert!(!diary.contains("CANARIO"), "{diary}");
+}
+
+#[test]
+fn a_cache_that_agrees_says_nothing() {
+    let _alone = crate::witness::ALONE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let f = loaded();
+    project(&f.store_root, &f.cache_dir).unwrap();
+    let room = tempfile::tempdir().unwrap();
+    let at = a_diary_in(room.path());
+
+    audit(&f.store_root, &f.cache_dir).unwrap();
+
+    let diary = what_the_diary_says(&at);
+    assert!(!diary.contains("disagreed"), "{diary}");
+}
