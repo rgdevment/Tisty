@@ -969,6 +969,8 @@ describe("a hook's meter on its dot and in its Register ask", () => {
     counts: {},
     tools: [],
     seats: [],
+    versions: [],
+    version: null,
     last: "2026-12-08T10:00:00Z",
     warning: { slow: false, unchecked: 2, most: "failed", last: "2026-12-08T10:00:00Z" },
     ...more,

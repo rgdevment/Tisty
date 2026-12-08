@@ -479,7 +479,9 @@ export function HookSeatFacts({
           )}
         </LinkedFact>
       ))}
-      {look && registrable(look.state) && <HookMeterFacts name={look.name} />}
+      {look && registrable(look.state) && (
+        <HookMeterFacts name={look.name} print={look.print} waits={look.state === "changed"} />
+      )}
       {writable && windows}
     </>
   );

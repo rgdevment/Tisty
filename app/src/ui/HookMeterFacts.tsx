@@ -36,13 +36,26 @@ function Parts({
   );
 }
 
-export function MeterFact({ meter }: Readonly<{ meter: Meter | undefined }>) {
+const current = (print: string | undefined, version: string) => print?.startsWith(version) ?? false;
+
+export function MeterFact({
+  meter,
+  print,
+  waits = false,
+}: Readonly<{ meter: Meter | undefined; print?: string; waits?: boolean }>) {
   if (!meter) return <LinkedFact label={t("hookMeterLabel")} value={t("hookMeterNone")} />;
   const counts = countsSaid(meter.counts);
   const warned = warningSaid(meter);
+  // Once registered, a call of the last yes is only history until the next one runs.
+  const older = waits && meter.version !== null && !current(print, meter.version);
   return (
     <LinkedFact label={t("hookMeterLabel")} value={timesSaid(meter)}>
       {counts.length > 0 && <span className="basis-full text-soft">{counts.join(" · ")}</span>}
+      {older && (
+        <span role="note" className="basis-full text-hue-amber">
+          {t("hookMeterRunsOlder")}
+        </span>
+      )}
       {warned.map((one) => (
         <span key={one} role="note" className="basis-full text-hue-amber">
           {one}
@@ -55,13 +68,27 @@ export function MeterFact({ meter }: Readonly<{ meter: Meter | undefined }>) {
         nameless={t("agentHookSeatHere")}
         named={(distro) => fill("agentHookInDistro", distro)}
       />
+      <Parts
+        label={t("hookMeterByVersion")}
+        parts={meter.versions}
+        nameless=""
+        named={(version) =>
+          current(print, version)
+            ? t("hookMeterThisVersion")
+            : fill("hookMeterOlderVersion", version)
+        }
+      />
       {warned.length > 0 && <span className="basis-full text-faint">{t("hookMeterOnlyYou")}</span>}
     </LinkedFact>
   );
 }
 
 /// How a hook has run in the last thirty days, by its name in `hook-runs`.
-export default function HookMeterFacts({ name }: Readonly<{ name: string }>) {
+export default function HookMeterFacts({
+  name,
+  print,
+  waits,
+}: Readonly<{ name: string; print?: string; waits?: boolean }>) {
   const meter = meterOf(useMeters(), name);
-  return <MeterFact meter={meter} />;
+  return <MeterFact meter={meter} print={print} waits={waits} />;
 }

@@ -89,6 +89,8 @@ pub struct Meter {
     pub counts: Counts,
     pub tools: Vec<Part>,
     pub seats: Vec<Part>,
+    pub versions: Vec<Part>,
+    pub version: Option<String>,
     pub last: jiff::Timestamp,
     pub warning: Option<Warning>,
 }
@@ -222,6 +224,12 @@ pub fn measured(runs: &[Run], now: jiff::Timestamp) -> Vec<Meter> {
         .filter_map(|(hook, mut runs)| {
             runs.sort_by_key(|one| one.at);
             let last = runs.last()?.at;
+            // A line kept before calls said their version is of none in particular, never an older one.
+            let versioned: Vec<&Run> = runs
+                .iter()
+                .copied()
+                .filter(|run| run.version.is_some())
+                .collect();
             let times = times(&runs, now);
             let mut counts = Counts::default();
             for run in &runs {
@@ -232,6 +240,8 @@ pub fn measured(runs: &[Run], now: jiff::Timestamp) -> Vec<Meter> {
                 warning: warning(&times, &runs, now),
                 tools: parts(&runs, now, |run| run.tool.as_deref()),
                 seats: parts(&runs, now, |run| run.distro.as_deref()),
+                versions: parts(&versioned, now, |run| run.version.as_deref()),
+                version: versioned.last().and_then(|run| run.version.clone()),
                 times,
                 counts,
                 last,

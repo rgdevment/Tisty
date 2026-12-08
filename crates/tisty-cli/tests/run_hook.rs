@@ -1359,3 +1359,22 @@ fn a_hook_that_passes_slowly_is_written_as_slow_with_its_print() {
     assert!(home.lines_with(FAILED).is_empty(), "{}", home.log());
     home.never_names(&canary());
 }
+
+#[test]
+fn a_kept_line_carries_the_first_characters_of_the_yes_print() {
+    let home = Home::new();
+    home.registers(passing(), Event::BeforeTool, &AGENTS, 30);
+    let here = tisty_core::machine::here().unwrap();
+    let print = Ledger::open(&home.data(), &here)
+        .hook_yes(name())
+        .unwrap()
+        .print
+        .clone();
+    let out = home.hook_named(name(), "codex", &tooled("Bash"));
+    assert!(out.status.success(), "{out:?}");
+    let runs = home.runs();
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    let version = runs[0].version.as_deref().unwrap();
+    assert_eq!(version.len(), 12);
+    assert!(print.starts_with(version), "{print} {version}");
+}

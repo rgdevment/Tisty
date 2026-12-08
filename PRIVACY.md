@@ -907,7 +907,8 @@ this computer and sending nothing:
   keeps neither what goes in nor what comes out. To measure each hook, it
   keeps one line per call in `hook-runs` in its cache on this computer, for
   30 days: the hook, the agent, when, the name of the tool the agent called,
-  how it ended, the script's exit code and how long it took. A call that went
+  how it ended, the script's exit code, how long it took and the first
+  characters of the print of the yes it ran under. A call that went
   through without the hook's check also leaves a line in `tisty.log`. To tell
   the agent so, before a terminal command it looks only at whether that
   command is a `git push`, `gh pr create` or `gh pr merge`, and keeps only

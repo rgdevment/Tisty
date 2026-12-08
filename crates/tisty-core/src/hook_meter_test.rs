@@ -257,6 +257,51 @@ fn tools_and_seats_show_only_with_two_or_more_distinct_keys() {
     assert_eq!(meter.seats[1].times.calls, 2);
 }
 
+fn versioned(at: jiff::Timestamp, version: Option<&str>) -> Run {
+    let mut one = ran(at, 100);
+    one.version = version.map(str::to_string);
+    one
+}
+
+#[test]
+fn two_versions_give_two_parts_and_the_latest_run_names_the_version() {
+    let meter = only(&[
+        versioned(ago(3.0), Some("aaaaaaaaaaaa")),
+        versioned(ago(2.0), Some("aaaaaaaaaaaa")),
+        versioned(ago(1.0), Some("bbbbbbbbbbbb")),
+    ]);
+    let parts: Vec<(Option<&str>, u32)> = meter
+        .versions
+        .iter()
+        .map(|part| (part.name.as_deref(), part.times.calls))
+        .collect();
+    assert_eq!(
+        parts,
+        vec![(Some("aaaaaaaaaaaa"), 2), (Some("bbbbbbbbbbbb"), 1)]
+    );
+    assert_eq!(meter.version.as_deref(), Some("bbbbbbbbbbbb"));
+}
+
+#[test]
+fn old_lines_without_a_version_never_split_off_a_group_of_their_own() {
+    let meter = only(&[
+        versioned(ago(3.0), None),
+        versioned(ago(2.0), None),
+        versioned(ago(1.0), Some("bbbbbbbbbbbb")),
+        versioned(ago(0.5), Some("bbbbbbbbbbbb")),
+    ]);
+    assert!(meter.versions.is_empty());
+    assert_eq!(meter.version.as_deref(), Some("bbbbbbbbbbbb"));
+    assert_eq!(meter.times.calls, 4);
+}
+
+#[test]
+fn a_hook_whose_lines_all_lack_a_version_names_none() {
+    let meter = only(&[versioned(ago(2.0), None), versioned(ago(1.0), None)]);
+    assert!(meter.versions.is_empty());
+    assert_eq!(meter.version, None);
+}
+
 #[test]
 fn runs_are_grouped_by_hook_and_each_keeps_its_last_call() {
     let runs = vec![
