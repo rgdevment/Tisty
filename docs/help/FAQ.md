@@ -319,6 +319,7 @@ A machine only reads what it understands. So the two stop syncing, in both direc
 - Nothing is lost. What you write meanwhile stays on that machine.
 - A computer still on a Tisty older than 1.48 also stops at a place that holds a [Diary](Documents#diary), before it receives any of it.
 - Since 1.51, folders nest six levels deep. So every computer that syncs needs 1.51 or later.
+- Since 1.56, tasks are written in layers. So every computer that syncs needs 1.56 or later, and from 1.56 on a computer behind a newer one writes nothing until you update it. Reading stays free.
 
 ## Comparing
 

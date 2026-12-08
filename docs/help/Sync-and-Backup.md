@@ -585,6 +585,16 @@ Since 1.34, a computer still on Tisty 1.30 to 1.33 that reaches your cloud or yo
 
 Since 1.51, folders nest six levels deep instead of four. A computer still on an older Tisty stops syncing until it is updated; nothing is lost meanwhile.
 
+**Tasks in layers**
+
+Since 1.56, tasks are written in [layers](Tasks): a task takes the new form the first time someone writes on it.
+
+- Before that first change, Tisty keeps one copy of your tasks and documents as they were, in a `before-schema-20` folder beside them. It is made only once, stays on this computer and is not synced or put in a backup.
+- If that copy cannot be made, nothing is written, and Tisty tells you to check there is room free.
+- A computer still on 1.55 or older that meets a 1.56 one stops syncing and writes on its own until you update it. Nothing is lost meanwhile.
+- From 1.56 on, a computer that meets a newer Tisty while syncing writes no tasks, documents or attachments, takes in no parcel and restores no backup until you update it. Reading stays free, and so do starting this computer over and joining it to [a place that already holds a Tisty](#a-place-that-already-holds-a-tisty): those are the ways out.
+- Turning sync off does not lift that stop. Updating does, or a later sync that reads every other computer's folder and meets nobody newer.
+
 ## Something changed on one machine and is not on the other
 
 **With a folder**

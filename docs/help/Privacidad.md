@@ -87,6 +87,10 @@ Para que un PR guardado en una tarea muestre sus commits, Tisty los lee del git 
 - Corre git por su ruta absoluta, el primero que está en una carpeta absoluta de tu PATH, así que un git dentro de un repositorio nunca corre en su lugar.
 - Nunca cambia tu configuración de git. Para un repositorio de otro usuario te muestra el comando que autoriza solo esa carpeta, y lo decides tú.
 - Con un git anterior a 2.44, un clon parcial que dejó fuera árboles todavía puede traerlos al listar esos archivos. Tisty le pide a git que no lo haga, y las versiones nuevas obedecen.
+- En un Mac sin las herramientas de desarrollo, Tisty nunca arranca el `git` de Apple, así que nunca aparece el instalador de Apple.
+- Si este equipo no tiene git, Tisty te lo dice.
+- Para decir si una rama se puede mergear, git calcula la mezcla en una carpeta temporal propia de Tisty, que se borra al terminar. Nunca escribe en tu repositorio.
+- En un Mac, si no dejaste que Tisty leyera esa carpeta, te lo dice, y **Abrir Ajustes del Sistema** te lleva a Privacidad y seguridad › Archivos y carpetas. macOS pide ese permiso también en español y francés.
 - Cada equipo guarda su propio índice de qué carpeta tiene cada repositorio, `repos.json`, en su caché. Lleva la dirección normalizada del repositorio y las carpetas que elegiste para él.
 - Se escribe solo cuando eliges una carpeta, y solo si el `origin` de esa carpeta es ese repositorio.
 - No se sincroniza, ni va en un respaldo, un paquete o un link.
@@ -363,7 +367,8 @@ Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo 
   El script corre cuando el agente llega a ese momento, o cuando presionas **Probarlo una vez**. Lo que haga, lo hace con tus permisos. Tisty no guarda lo que entra ni lo que sale.
 - **Los hooks de Tisty.** Tisty trae hooks que puedes encender y apagar cuando quieras, en el agente que elijas. Cada uno ayuda a tus agentes de otra forma, como recordarles completar tareas, actualizar documentos o dejar en Tisty lo que otro va a leer.
   - Para eso miran, en tu equipo, qué hace el agente y dónde.
-  - Después de un comando de terminal, miran solo si fue un `git push`, un `gh pr create` o un `gh pr merge`, y guardan solo esa marca.
+  - Después de un comando de terminal, miran si fue un `git push`, un `gh pr create` o un `gh pr merge`. Si lo fue, leen del git de este equipo el `origin` de ese repositorio, su rama y su último commit, y el enlace del PR del comando o de lo que imprimió, para que el agente lo anote en su tarea.
+  - De eso guardan solo marcas: una de que ya se dijo, para no repetirlo, y el aviso que el agente aún no recibe, hasta que lo recibe.
   - Al empezar una sesión, no miran el estado de git: eso venía con **Retomar** y el **Relevo entre tus equipos**, que están apagados en esta versión, como se dice más abajo.
   - No leen la conversación ni guardan lo que hace el agente.
   - Solo dejan marcas. Pasados siete días, se borran al empezar una sesión.

@@ -87,6 +87,10 @@ So a pull request kept on a task can show its commits, Tisty reads them from the
 - It runs git by its absolute path, the first one in an absolute folder of your PATH, so a git inside a repository never runs in its place.
 - It never changes your git settings. For a repository another user owns, it shows you the command that allows that folder alone, and you decide.
 - With a git older than 2.44, a partial clone that left trees out may still fetch them when those files are listed. Tisty asks git not to, and newer versions obey.
+- On a Mac without the developer tools, Tisty never starts Apple's own `git`, so Apple's installer never comes up.
+- If this computer has no git, Tisty says so.
+- To say whether a branch can be merged, git works the merge out in a temporary folder of Tisty's own, deleted when it is done. Your repository is never written.
+- On a Mac, if you did not let Tisty read that folder, it says so, and **Open System Settings** takes you to Privacy & Security › Files and Folders. macOS asks for that permission in Spanish and French too.
 - Each computer keeps its own index of which folder holds each repository, `repos.json`, in its cache. It holds the repository's normalized address and the folders you chose for it.
 - It is written only when you choose a folder, and only if that folder's `origin` is that repository.
 - It is never synced, backed up, put in a parcel or shared by link.
@@ -363,7 +367,8 @@ Short of those answers Tisty never empties or deletes an agent's file, apart fro
   The script runs when the agent reaches that moment, or when you press **Try it once**. Whatever it does, it does with your permissions. Tisty keeps neither what goes in nor what comes out.
 - **Tisty's hooks.** Tisty comes with hooks you can turn on and off whenever you like, in the agent you choose. Each one helps your agents in its own way, like reminding them to finish tasks, update documents or leave in Tisty what someone else will read.
   - To do that, they look on your computer at what the agent does and where.
-  - After a terminal command, they look only at whether it was a `git push`, `gh pr create` or `gh pr merge`, and keep only that mark.
+  - After a terminal command, they look at whether it was a `git push`, `gh pr create` or `gh pr merge`. When it was, they read that repository's `origin`, its branch and its last commit from the git on this computer, and the pull request's link from the command or what it printed, so the agent can record it on its task.
+  - Of that they keep only marks: one that it was said, so it is not said twice, and the notice the agent has not received yet, until it gets it.
   - When a session starts, they look at no git state: that came with **Pick up** and **Relay between your computers**, which are off in this version, as said below.
   - They do not read the conversation or keep what the agent does.
   - They leave only marks. Once seven days have passed, those are deleted when a session starts.

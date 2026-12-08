@@ -157,7 +157,7 @@ Depending on what the agent is about to leave, Tisty tells it where it goes:
 - those named `HANDOFF`, `NOTES`, `TODO`, `PLAN`, `PROMPT` or `BRIEF`, with no extension.
 
 Editing one that is already there does not ask.
-In a command, it looks only at where the command itself says it writes, such as `echo … > note.md`, `cat > note.md`, `tee` or `Set-Content`.
+In a command, it looks only at where the command itself says it writes, such as `echo … > note.md`, `cat > note.md`, `tee` or `Set-Content`, also inside `powershell -Command "…"` and in a one-line Python such as `python3.12 -Ic`.
 
 **What it does not look at:**
 
