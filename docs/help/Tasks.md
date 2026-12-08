@@ -360,7 +360,9 @@ If the agent called the step done, you choose **Confirm** or **Not yet** right t
 Beside it, how many commits aren't in the base and how many of its new lines already are.
 
 - Tisty tries the merge apart: your repository isn't touched.
-- Reading the commits needs git installed on this computer.
+- Reading the commits needs git installed on this computer. Tisty runs the first git in an absolute folder of your PATH, never one the repository brings.
+- On a Mac, if you didn't let Tisty into the repository's folder, it says so. **Open System Settings** takes you to Privacy & Security › Files and Folders.
+- If another user owns the folder, as on an external or network drive, git won't read it. Tisty shows the command that allows that folder alone; it never runs it for you and never allows every folder.
 - If this computer doesn't have the repository's folder, **Choose its folder…** finds it. Tisty remembers it on this computer alone, and only if its origin is that same repository.
 - If the branch is gone, or the pull request has no branch, only its record stays.
 - With no network there are no comments or checks from GitHub or GitLab: the state of CI is in the why the agent wrote.

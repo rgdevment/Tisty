@@ -81,6 +81,22 @@ pub enum Reading {
     Missing,
     Unread,
     NoGit,
+    Denied,
+    OtherOwner(String),
+}
+
+// Asked only once git failed, in the order that names what the person can fix.
+fn unreached(root: &Path) -> Reading {
+    if super::reach::missing() {
+        return Reading::NoGit;
+    }
+    if super::barred::denied(root) {
+        return Reading::Denied;
+    }
+    match super::barred::other_owner(root) {
+        Some(allow) => Reading::OtherOwner(allow),
+        None => Reading::Unread,
+    }
 }
 
 struct Ref {
@@ -93,10 +109,7 @@ pub fn commits(root: &Path, branch: Option<&str>, commit: Option<&str>) -> Readi
     let branch = branch.map(str::trim).filter(|one| is_branch(one));
     let commit = commit.map(str::trim).filter(|one| is_hash(one));
     let Some(refs) = refs(root, branch) else {
-        return match super::reach::missing() {
-            true => Reading::NoGit,
-            false => Reading::Unread,
-        };
+        return unreached(root);
     };
     let named = |kind: &str| branch.and_then(|one| refs.get(&format!("{kind}{one}")));
     let local = named("refs/heads/");

@@ -259,3 +259,28 @@ fn an_index_of_a_newer_version_is_left_byte_identical_by_choose_which_still_keep
         NEWER
     );
 }
+
+#[test]
+fn an_unknown_or_invalid_repo_has_no_denied_folder() {
+    let cache = tempfile::tempdir().unwrap();
+    assert_eq!(denied_in(cache.path(), REPO), None);
+    assert_eq!(denied_in(cache.path(), "not a repo"), None);
+}
+
+#[test]
+fn a_readable_remembered_folder_is_not_denied() {
+    let cache = tempfile::tempdir().unwrap();
+    let dir = tool();
+    remember(cache.path(), REPO, dir.path()).unwrap();
+    assert_eq!(denied_in(cache.path(), REPO), None);
+}
+
+#[test]
+fn a_plain_folder_is_still_no_repo() {
+    let cache = tempfile::tempdir().unwrap();
+    let plain = tempfile::tempdir().unwrap();
+    assert_eq!(
+        choose(cache.path(), REPO, plain.path()).unwrap(),
+        Chosen::NoRepo
+    );
+}

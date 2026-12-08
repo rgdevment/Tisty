@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use super::barred::denied;
 use super::origin::{of, root_of};
 use super::remote::normalized;
 use crate::paths::as_written;
@@ -30,6 +31,7 @@ pub enum Chosen {
     Kept(PathBuf),
     Other(Option<String>),
     NoRepo,
+    Denied,
 }
 
 pub fn is_repo(said: &str) -> bool {
@@ -57,9 +59,20 @@ pub fn found(cache: &Path, repo: &str) -> Option<PathBuf> {
         .find(|at| at.is_dir() && of(at).as_deref() == Some(repo))
 }
 
+/// A folder kept for `repo` that macOS keeps from Tisty, so it reads as gone though it is there.
+pub fn denied_in(cache: &Path, repo: &str) -> Option<PathBuf> {
+    if !is_repo(repo) {
+        return None;
+    }
+    folders(cache, repo).into_iter().find(|at| denied(at))
+}
+
 pub fn choose(cache: &Path, repo: &str, folder: &Path) -> crate::Result<Chosen> {
     let Some(root) = root_of(folder) else {
-        return Ok(Chosen::NoRepo);
+        return Ok(match denied(folder) {
+            true => Chosen::Denied,
+            false => Chosen::NoRepo,
+        });
     };
     match of(&root) {
         Some(origin) if origin == repo && is_repo(repo) => {

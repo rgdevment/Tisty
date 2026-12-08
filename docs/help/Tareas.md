@@ -360,7 +360,9 @@ Si el agente dio el paso por listo, ahí mismo eliges **Confirmar** o **Todavía
 Al lado dice cuántos commits no están en la base y cuántas de sus líneas nuevas ya están en ella.
 
 - Tisty prueba la mezcla aparte: tu repositorio no se toca.
-- Leer los commits pide git instalado en este equipo.
+- Leer los commits pide git instalado en este equipo. Tisty corre el primer git que está en una carpeta absoluta de tu PATH, nunca uno que traiga el repositorio.
+- En un Mac, si no dejaste que Tisty entrara a la carpeta del repositorio, lo dice. **Abrir Ajustes del Sistema** te lleva a Privacidad y seguridad › Archivos y carpetas.
+- Si la carpeta es de otro usuario, como en un disco externo o de red, git no la lee. Tisty muestra el comando que autoriza solo esa carpeta; nunca lo corre por ti ni autoriza todas.
 - Si este equipo no tiene la carpeta del repositorio, **Elegir su carpeta…** la busca. Tisty la recuerda solo aquí, y solo si su origin es ese mismo repositorio.
 - Si la rama ya no está, o el PR no tiene rama, queda solo su registro.
 - Sin red no hay comentarios ni checks de GitHub o GitLab: el estado del CI está en el porqué que escribió el agente.

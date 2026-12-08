@@ -1,3 +1,4 @@
+use std::ffi::OsStr;
 use std::io::Read;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -32,11 +33,31 @@ pub fn ran(cwd: &Path, args: &[&str]) -> Option<Ran> {
 }
 
 /// Set after the inherited ones are cleared, so a caller can point git at its own object store.
-pub fn ran_with(cwd: &Path, args: &[&str], env: &[(&str, &std::ffi::OsStr)]) -> Option<Ran> {
-    if !super::reach::startable() {
-        return None;
-    }
-    let mut command = Command::new("git");
+pub fn ran_with(cwd: &Path, args: &[&str], env: &[(&str, &OsStr)]) -> Option<Ran> {
+    spoken(cwd, args, env, Heard::Out)
+}
+
+/// What git said on stderr, in English whatever the person's language, so one refusal can be told
+/// from another. Only asked after a call failed, so a working git pays nothing for it.
+pub(crate) fn complained(cwd: &Path, args: &[&str], env: &[(&str, &OsStr)]) -> Option<Ran> {
+    let mut english = vec![("LC_ALL", OsStr::new("C"))];
+    english.extend_from_slice(env);
+    spoken(cwd, args, &english, Heard::Err)
+}
+
+#[derive(Clone, Copy)]
+enum Heard {
+    Out,
+    Err,
+}
+
+fn spoken(cwd: &Path, args: &[&str], env: &[(&str, &OsStr)], kept: Heard) -> Option<Ran> {
+    let git = super::reach::git()?;
+    let piped = |on: bool| match on {
+        true => Stdio::piped(),
+        false => Stdio::null(),
+    };
+    let mut command = Command::new(git);
     command
         .args(args)
         .current_dir(cwd)
@@ -51,11 +72,14 @@ pub fn ran_with(cwd: &Path, args: &[&str], env: &[(&str, &std::ffi::OsStr)]) -> 
         .env("GIT_OPTIONAL_LOCKS", "0")
         .envs(env.iter().copied())
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
+        .stdout(piped(matches!(kept, Heard::Out)))
+        .stderr(piped(matches!(kept, Heard::Err)));
     tisty_platform::Processes::windowless(&tisty_platform::Current, &mut command);
     let mut child = command.spawn().ok()?;
-    let out = child.stdout.take()?;
+    let out: Box<dyn Read + Send> = match kept {
+        Heard::Out => Box::new(child.stdout.take()?),
+        Heard::Err => Box::new(child.stderr.take()?),
+    };
     let (tell, heard) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let _ = tell.send(drained(out));

@@ -1,0 +1,6 @@
+/* What macOS shows when Tisty first reaches one of these places. Keep every key of Info.plist. */
+"NSDesktopFolderUsageDescription" = "Tisty copia un archivo de tu Escritorio a su propio almacén cuando lo adjuntas, y lee los commits del PR de una tarea desde un repositorio git guardado ahí.";
+"NSDocumentsFolderUsageDescription" = "Tisty copia un archivo de tu carpeta Documentos a su propio almacén cuando lo adjuntas, y lee los commits del PR de una tarea desde un repositorio git guardado ahí.";
+"NSDownloadsFolderUsageDescription" = "Tisty copia un archivo de tu carpeta Descargas a su propio almacén cuando lo adjuntas, y lee los commits del PR de una tarea desde un repositorio git guardado ahí.";
+"NSRemovableVolumesUsageDescription" = "Tisty copia un archivo de un disco externo a su propio almacén cuando lo adjuntas, y lee los commits del PR de una tarea desde un repositorio git guardado ahí.";
+"NSNetworkVolumesUsageDescription" = "Tisty copia un archivo de un disco de red a su propio almacén cuando lo adjuntas, y lee los commits del PR de una tarea desde un repositorio git guardado ahí.";

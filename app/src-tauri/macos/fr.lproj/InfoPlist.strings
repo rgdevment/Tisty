@@ -1,0 +1,6 @@
+/* What macOS shows when Tisty first reaches one of these places. Keep every key of Info.plist. */
+"NSDesktopFolderUsageDescription" = "Tisty copie un fichier de ton Bureau dans son propre stockage quand tu le joins, et lit les commits de la PR d’une tâche depuis un dépôt git qui s’y trouve.";
+"NSDocumentsFolderUsageDescription" = "Tisty copie un fichier de ton dossier Documents dans son propre stockage quand tu le joins, et lit les commits de la PR d’une tâche depuis un dépôt git qui s’y trouve.";
+"NSDownloadsFolderUsageDescription" = "Tisty copie un fichier de ton dossier Téléchargements dans son propre stockage quand tu le joins, et lit les commits de la PR d’une tâche depuis un dépôt git qui s’y trouve.";
+"NSRemovableVolumesUsageDescription" = "Tisty copie un fichier d’un disque externe dans son propre stockage quand tu le joins, et lit les commits de la PR d’une tâche depuis un dépôt git qui s’y trouve.";
+"NSNetworkVolumesUsageDescription" = "Tisty copie un fichier d’un disque réseau dans son propre stockage quand tu le joins, et lit les commits de la PR d’une tâche depuis un dépôt git qui s’y trouve.";

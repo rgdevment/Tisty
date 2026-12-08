@@ -84,11 +84,13 @@ So a pull request kept on a task can show its commits, Tisty reads them from the
 
 - It reads the commits of its branch: author, date, message and the files they change. And the repository's `origin`, as your git settings rewrite it.
 - It never asks GitHub, GitLab or any other host, never asks git to fetch, and keeps nothing of what it reads.
+- It runs git by its absolute path, the first one in an absolute folder of your PATH, so a git inside a repository never runs in its place.
+- It never changes your git settings. For a repository another user owns, it shows you the command that allows that folder alone, and you decide.
 - With a git older than 2.44, a partial clone that left trees out may still fetch them when those files are listed. Tisty asks git not to, and newer versions obey.
 - Each computer keeps its own index of which folder holds each repository, `repos.json`, in its cache. It holds the repository's normalized address and the folders you chose for it.
 - It is written only when you choose a folder, and only if that folder's `origin` is that repository.
 - It is never synced, backed up, put in a parcel or shared by link.
-- In this version no window shows that reading yet.
+- The window does that reading only when you open the page of a pull request on a task kept in layers.
 
 **An agent's note on a document**
 

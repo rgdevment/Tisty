@@ -185,3 +185,99 @@ fn the_answers_are_tagged_and_camel_cased() {
         json!({"chosen": "noRepo"})
     );
 }
+
+#[test]
+fn the_denied_and_other_owner_answers_have_their_shape() {
+    assert_eq!(
+        serde_json::to_value(PrCommits::Denied {
+            folder: "/x".into()
+        })
+        .unwrap(),
+        json!({"found": "denied", "folder": "/x"})
+    );
+    assert_eq!(
+        serde_json::to_value(PrCommits::OtherOwner {
+            folder: "/x".into(),
+            allow: "git config --global --add safe.directory /x".into()
+        })
+        .unwrap(),
+        json!({"found": "otherOwner", "folder": "/x", "allow": "git config --global --add safe.directory /x"})
+    );
+    assert_eq!(
+        serde_json::to_value(RepoChosen::Denied).unwrap(),
+        json!({"chosen": "denied"})
+    );
+}
+
+#[test]
+fn the_files_settings_page_is_refused_off_macos() {
+    if tisty_platform::Current::NAME == "macOS" {
+        return;
+    }
+    let refused = open_files_settings().unwrap_err();
+    assert_eq!(refused.code, "cannotOpen");
+}
+
+fn usage_keys(plist: &str) -> Vec<&str> {
+    plist
+        .split("<key>")
+        .skip(1)
+        .filter_map(|part| part.split_once("</key>").map(|(key, _)| key))
+        .filter(|key| key.starts_with("NS") && key.ends_with("UsageDescription"))
+        .collect()
+}
+
+fn translated(strings: &str) -> Vec<(&str, &str)> {
+    strings
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with("/*"))
+        .map(|line| {
+            let body = line
+                .strip_suffix(';')
+                .unwrap_or_else(|| panic!("no closing semicolon: {line}"));
+            let (key, value) = body
+                .split_once("\" = \"")
+                .unwrap_or_else(|| panic!("not a \"Key\" = \"Value\"; line: {line}"));
+            let key = key.strip_prefix('"').expect("key opens with a quote");
+            let value = value.strip_suffix('"').expect("value closes with a quote");
+            assert!(!value.is_empty() && !value.contains('"'), "{line}");
+            (key, value)
+        })
+        .collect()
+}
+
+#[test]
+fn every_usage_description_of_info_plist_is_translated_once_in_each_language() {
+    let keys = usage_keys(include_str!("../../Info.plist"));
+    assert_eq!(keys.len(), 5, "{keys:?}");
+    for (language, strings) in [
+        ("es", include_str!("../../macos/es.lproj/InfoPlist.strings")),
+        ("fr", include_str!("../../macos/fr.lproj/InfoPlist.strings")),
+    ] {
+        let lines = translated(strings);
+        for key in &keys {
+            let count = lines.iter().filter(|(one, _)| one == key).count();
+            assert_eq!(count, 1, "{key} in {language}");
+        }
+        assert_eq!(lines.len(), keys.len(), "extra keys in {language}");
+    }
+}
+
+#[test]
+fn the_bundle_maps_both_translations_into_the_app_resources() {
+    let config: serde_json::Value =
+        serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
+    let files = &config["bundle"]["macOS"]["files"];
+    for language in ["es", "fr"] {
+        let into = format!("Resources/{language}.lproj/InfoPlist.strings");
+        let from = format!("macos/{language}.lproj/InfoPlist.strings");
+        assert_eq!(files[&into], json!(from), "{into}");
+        assert!(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join(&from)
+                .is_file(),
+            "{from}"
+        );
+    }
+}

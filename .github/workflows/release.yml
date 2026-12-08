@@ -798,10 +798,10 @@ jobs:
           fi
           security delete-keychain "$SIGNING_KEYCHAIN" 2>/dev/null || true
 
-      - name: The app carries the dictionary
+      - name: The app carries the dictionary and the translated privacy prompts
         run: |
           app=$(ls -d "target/$TARGET/release/bundle/macos"/*.app | head -1)
-          for one in resources/brain/dictionary.tsv; do
+          for one in resources/brain/dictionary.tsv es.lproj/InfoPlist.strings fr.lproj/InfoPlist.strings; do
             if ! test -s "$app/Contents/Resources/$one"; then
               echo "::error::$one did not reach $(basename "$app")"
               exit 1

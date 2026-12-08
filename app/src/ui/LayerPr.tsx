@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAsked } from "../asked";
 import type { Task } from "../core";
 import { shortStamp, wroteAt } from "../format";
-import { type CommitLine, type Fit, prCommits, repoChoose } from "../gitReading";
+import { type CommitLine, type Fit, openFilesSettings, prCommits, repoChoose } from "../gitReading";
 import { repoOf, stepNumber, type TaskRecord } from "../layered";
 import { fill, perCount, t } from "../locales";
 import { agentNamed } from "../who";
@@ -124,6 +124,8 @@ function Commits({
           setChosen((one) => one + 1);
         } else if (answer.chosen === "other") {
           setSaid(fill("layerGitOtherOrigin", answer.origin ?? t("layerGitNoOrigin")));
+        } else if (answer.chosen === "denied") {
+          setSaid(t("layerGitChosenDenied"));
         } else setSaid(t("layerGitNoRepo"));
       })
       .catch((problem) => onError?.(problem));
@@ -152,6 +154,41 @@ function Commits({
       </Told>
     );
   if (read.found === "noGit") return <Told quiet>{fill("layerGitNoGit", repo)}</Told>;
+  const again = (
+    <button
+      type="button"
+      onClick={() => setChosen((one) => one + 1)}
+      className="text-accent hover:underline"
+    >
+      {t("layerGitAgain")}
+    </button>
+  );
+  if (read.found === "denied")
+    return (
+      <Told quiet>
+        {fill("layerGitDenied", read.folder)}
+        <div className="mt-1 flex items-baseline gap-3">
+          <button
+            type="button"
+            onClick={() => void openFilesSettings().catch((problem) => onError?.(problem))}
+            className="font-semibold text-accent hover:underline"
+          >
+            {t("layerGitOpenSettings")}
+          </button>
+          {again}
+        </div>
+      </Told>
+    );
+  if (read.found === "otherOwner")
+    return (
+      <Told quiet>
+        {fill("layerGitOtherOwner", read.folder)}
+        <div className="mt-1 select-text">
+          <Code>{read.allow}</Code>
+        </div>
+        <div className="mt-1">{again}</div>
+      </Told>
+    );
   if (read.found === "unread")
     return (
       <Told quiet>
