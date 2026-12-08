@@ -235,6 +235,9 @@ Una parte cuyo estado empieza con «Bloqueada:» cuenta como bloqueada.
 Con `workspace_read` primero pide la ficha de un documento (`view: "card"`: sus secciones con sus líneas, quién lo cita y sus decisiones vigentes primero).
 Después lee solo la sección que necesita, o solo lo que resaltaste o pusiste en negrita (`view: "marks"`).
 Si vuelve a leer algo que no cambió, Tisty le dice solo eso, sin mandarle el texto otra vez.
+Una tarea en capas llega como su índice, con lo que sigue arriba.
+Lo calcula Tisty, nunca el agente: primero lo importante, después el paso en curso y después el primero sin empezar.
+Lo importante es un paso que tú o el agente marcaron, o uno con un pull request fallido o un issue abierto, hasta que se arregla, se resuelve o se descarta.
 
 **Lo que se parece**
 En la ficha le llega aparte, en `guessed`, lo que Tisty cree que se parece y nadie enlazó, con las palabras que lo dicen.

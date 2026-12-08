@@ -185,7 +185,7 @@ fn nothing_is_open_until_a_task_is_read_proposed_or_written() {
 fn the_question_names_the_task_and_the_next_unticked_step() {
     let task = task_with(&[("Write the parser", true), ("Wire the menu", false)]);
 
-    let asked = question(&task, &due(task.id)).unwrap();
+    let asked = question(&State::default(), &task, &due(task.id)).unwrap();
 
     assert_eq!(asked["task"], json!(task.id.to_string()));
     assert_eq!(asked["left"], json!(1));
@@ -201,7 +201,7 @@ fn the_question_names_the_task_and_the_next_unticked_step() {
 fn the_question_says_when_its_state_is_older_than_its_steps() {
     let mut task = task_with(&[("Write the parser", true), ("Wire the menu", false)]);
     let said = |task: &Task| {
-        question(task, &due(task.id)).unwrap()["said"]
+        question(&State::default(), task, &due(task.id)).unwrap()["said"]
             .as_str()
             .unwrap()
             .to_string()
@@ -224,7 +224,7 @@ fn the_question_says_when_its_state_is_older_than_its_steps() {
 fn every_step_ticked_asks_to_say_it_done() {
     let task = task_with(&[("Write the parser", true)]);
 
-    let said = question(&task, &due(task.id)).unwrap()["said"]
+    let said = question(&State::default(), &task, &due(task.id)).unwrap()["said"]
         .as_str()
         .unwrap()
         .to_string();
@@ -240,7 +240,7 @@ fn steps_said_done_on_the_persons_task_are_counted_as_everywhere_else() {
             step.said = true;
         }
         task.retally();
-        question(&task, &due(task.id)).unwrap()["said"]
+        question(&State::default(), &task, &due(task.id)).unwrap()["said"]
             .as_str()
             .unwrap()
             .to_string()
@@ -254,7 +254,7 @@ fn steps_said_done_on_the_persons_task_are_counted_as_everywhere_else() {
     let one_said = said(&[("Write the parser", false), ("Ship it", false)], 1);
     assert!(
         one_said.contains(
-            ", and 1 of 2 steps is still unticked, the next \"Ship it\", 1 said done and waiting on the person."
+            ", and 1 of 2 steps is still unticked, up next \"Ship it\", 1 said done and waiting on the person."
         ),
         "{one_said}"
     );
@@ -270,7 +270,11 @@ fn writes_elsewhere_and_another_task_read_are_said_as_such() {
         ..due(task.id)
     };
 
-    insta::assert_snapshot!(question(&task, &due).unwrap()["said"].as_str().unwrap());
+    insta::assert_snapshot!(
+        question(&State::default(), &task, &due).unwrap()["said"]
+            .as_str()
+            .unwrap()
+    );
 }
 
 #[test]
@@ -281,7 +285,7 @@ fn a_task_only_filed_with_nothing_to_tick_is_not_asked_about() {
         ..due(task.id)
     };
 
-    assert_eq!(question(&task, &due), None);
+    assert_eq!(question(&State::default(), &task, &due), None);
 }
 
 #[test]
@@ -291,8 +295,8 @@ fn a_task_said_done_closed_or_hidden_since_is_not_asked_about() {
     let mut closed = task_with(&[("Wire the menu", false)]);
     closed.status = tisty_core::model::Status::Done;
 
-    assert_eq!(question(&hidden, &due(hidden.id)), None);
-    assert_eq!(question(&closed, &due(closed.id)), None);
+    assert_eq!(question(&State::default(), &hidden, &due(hidden.id)), None);
+    assert_eq!(question(&State::default(), &closed, &due(closed.id)), None);
 }
 
 #[test]
@@ -463,11 +467,11 @@ fn an_answer_with_nothing_structured_takes_no_question() {
 #[test]
 fn a_task_filed_for_the_person_is_never_asked_about() {
     let mut task = task_with(&[("Write the parser", true), ("Wire the menu", false)]);
-    assert!(question(&task, &due(task.id)).is_some());
+    assert!(question(&State::default(), &task, &due(task.id)).is_some());
 
     task.for_person = true;
 
-    assert_eq!(question(&task, &due(task.id)), None);
+    assert_eq!(question(&State::default(), &task, &due(task.id)), None);
 }
 
 #[test]
@@ -475,7 +479,7 @@ fn a_task_filed_for_the_person_with_nothing_ticked_is_not_asked_about_either() {
     let mut task = task_with(&[("Try it by hand", false)]);
     task.for_person = true;
 
-    assert_eq!(question(&task, &due(task.id)), None);
+    assert_eq!(question(&State::default(), &task, &due(task.id)), None);
 }
 
 fn set_aside(task: &mut Task, at_step: usize) {
@@ -493,7 +497,7 @@ fn a_step_set_aside_is_no_step_left_in_the_question() {
     let mut task = task_with(&[("Write the parser", true), ("Wire the menu", false)]);
     set_aside(&mut task, 1);
 
-    let asked = question(&task, &due(task.id)).unwrap();
+    let asked = question(&State::default(), &task, &due(task.id)).unwrap();
     let said = asked["said"].as_str().unwrap();
 
     assert_eq!(asked["left"], json!(0));
@@ -513,7 +517,7 @@ fn a_step_set_aside_is_not_the_next_step_asked_about() {
     ]);
     set_aside(&mut task, 0);
 
-    let said = question(&task, &due(task.id)).unwrap()["said"]
+    let said = question(&State::default(), &task, &due(task.id)).unwrap()["said"]
         .as_str()
         .unwrap()
         .to_string();
@@ -531,13 +535,13 @@ fn a_question_counts_the_steps_set_aside_apart() {
     ]);
     set_aside(&mut task, 0);
 
-    let said = question(&task, &due(task.id)).unwrap()["said"]
+    let said = question(&State::default(), &task, &due(task.id)).unwrap()["said"]
         .as_str()
         .unwrap()
         .to_string();
 
     assert!(
-        said.contains("2 of 2 steps are still unticked, 1 discarded, the next \"Wire the menu\""),
+        said.contains("2 of 2 steps are still unticked, 1 discarded, up next \"Wire the menu\""),
         "{said}"
     );
 }
@@ -546,7 +550,7 @@ fn a_question_counts_the_steps_set_aside_apart() {
 fn a_question_with_no_step_set_aside_does_not_count_any() {
     let task = task_with(&[("Write the parser", false), ("Wire the menu", false)]);
 
-    let said = question(&task, &due(task.id)).unwrap()["said"]
+    let said = question(&State::default(), &task, &due(task.id)).unwrap()["said"]
         .as_str()
         .unwrap()
         .to_string();
@@ -558,7 +562,7 @@ fn a_question_with_no_step_set_aside_does_not_count_any() {
 fn a_question_says_a_note_can_be_one_steps() {
     let task = task_with(&[("Write the parser", false)]);
 
-    let said = question(&task, &due(task.id)).unwrap()["said"]
+    let said = question(&State::default(), &task, &due(task.id)).unwrap()["said"]
         .as_str()
         .unwrap()
         .to_string();

@@ -196,7 +196,7 @@ fn a_state_alone_ticks_nothing_and_replaces_the_last_whole() {
 
     assert_eq!(shown(&said)["stated"], true);
     assert_eq!(shown(&said)["left"], 3);
-    assert_eq!(shown(&said)["next"], "Sign");
+    assert_eq!(shown(&said)["up_next"], "Sign");
     let page = served.page(&task);
     assert!(!page.contains("First take."), "{page}");
     assert_eq!(page.matches("## State").count(), 1, "{page}");
@@ -704,7 +704,7 @@ fn ticking_a_step_that_was_set_aside_brings_it_back_and_counts_what_is_left() {
 
     assert_eq!(shown(&said)["ticked"], 1);
     assert_eq!(shown(&said)["left"], 1, "{said}");
-    assert_eq!(shown(&said)["next"], "Resume a cut upload");
+    assert_eq!(shown(&said)["up_next"], "Resume a cut upload");
     let held = served.person().state();
     let after = &held.tasks[&person::task(&task)];
     assert!(after.steps[0].done);

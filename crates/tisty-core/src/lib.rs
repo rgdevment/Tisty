@@ -94,6 +94,7 @@ pub mod turned;
 pub mod undo;
 pub mod untouched;
 pub mod unvouched;
+pub mod up_next;
 pub mod view;
 pub mod vouched;
 pub mod witness;

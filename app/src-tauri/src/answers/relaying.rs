@@ -247,7 +247,7 @@ fn row(state: &State, here: Here, left: &Left, records: &[Recent], old: bool) ->
         },
         done: count.done,
         all: count.all,
-        next: relay::next_step(task).map(str::to_string),
+        next: relay::next_step(state, task).map(str::to_string),
         stale: task.stated_at.is_some() && relay::stale(task),
         git: record.map(git),
         pending: records_of(state, here, left, records).any(pending),

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { Task } from "../core";
 import {
   bornAt,
-  importantOf,
   notesOn,
   openStage,
   orderedSteps,
@@ -144,32 +143,6 @@ describe("notesOn", () => {
 
   it("is empty without a log", () => {
     expect(notesOn(task(), null)).toEqual([]);
-  });
-});
-
-describe("importantOf", () => {
-  const t = task({
-    steps: [{ id: "s1", text: "write it", done: false, order: "a0" }],
-    records: [rec("r1", "open", { step: "s1", title: "the fix" })],
-    marks: {
-      s1: { at: "2026-08-01T10:00:00Z", by: "dev_a" },
-      r1: { at: "2026-08-02T10:00:00Z", by: "dev_a" },
-      gone: { at: "2026-08-03T10:00:00Z", by: "dev_a" },
-    },
-  });
-
-  it("resolves steps and records, drops what is gone and puts the latest mark first", () => {
-    const got = importantOf(t);
-
-    expect(got.map((one) => one.target)).toEqual(["r1", "s1"]);
-    expect(got[0]).toMatchObject({ text: "the fix", step: "s1" });
-    expect(got[0]?.record?.id).toBe("r1");
-    expect(got[1]).toMatchObject({ text: "write it", step: "s1" });
-    expect(got[1]?.record).toBeUndefined();
-  });
-
-  it("is empty without marks", () => {
-    expect(importantOf(task())).toEqual([]);
   });
 });
 

@@ -3,12 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Page, Task } from "../core";
 import type { CommitLine, Merging } from "../gitReading";
-import type { Layers, RecordStage, TaskRecord } from "../layered";
+import type { AheadStep, Layers, RecordStage, TaskRecord } from "../layered";
 import { fill, t } from "../locales";
 import Detail from "../ui/Detail";
 import { Notes } from "../ui/LayerBits";
 import LayerHistory, { TaskLog } from "../ui/LayerHistory";
-import { Finished, PrSection, StepStages } from "../ui/LayerMother";
+import { aheadOf, Finished, PrSection, StepStages, UpNext } from "../ui/LayerMother";
 import { useLayers } from "../ui/LayerPages";
 import LayerPr, { Mergeable } from "../ui/LayerPr";
 import LayerStep from "../ui/LayerStep";
@@ -87,6 +87,7 @@ const layers: Layers = {
     { id: "s4", stage: "said", prs: 0, issues: 0, pending: 0, notes: 0 },
     { id: "s5", stage: "discarded", prs: 0, issues: 0, pending: 0, notes: 0 },
   ],
+  upNext: [],
 };
 
 const go = vi.fn();
@@ -737,9 +738,25 @@ describe("useLayers", () => {
     await new Promise((done) => setTimeout(done, 20));
 
     expect(result.current).toBeUndefined();
-    const other: Layers = { steps: [], closedWith: "other" };
+    const other: Layers = { steps: [], upNext: [], closedWith: "other" };
     release(other);
     await waitFor(() => expect(result.current).toEqual(other));
+  });
+
+  it("asks again when a step is marked or unmarked", async () => {
+    ipc.answers.task_layers = layers;
+    const { rerender } = renderHook(({ task }) => useLayers(task), {
+      initialProps: { task: base() },
+    });
+    const asked = () => ipc.calls.filter((one) => one.cmd === "task_layers").length;
+    await waitFor(() => expect(asked()).toBe(1));
+
+    const marks = { s2: { at: "2026-08-01T10:00:00Z", by: "dev_a" } };
+    rerender({ task: base({ marks }) });
+    await waitFor(() => expect(asked()).toBe(2));
+
+    rerender({ task: base() });
+    await waitFor(() => expect(asked()).toBe(3));
   });
 
   it("asks nothing for a task that is not layered", async () => {
@@ -758,6 +775,7 @@ describe("a step's page that cannot be read", () => {
       steps: layers.steps.map((one) =>
         one.id === "s2" ? { ...one, page: { id: "p", file: "d-0001" } } : one,
       ),
+      upNext: [],
     };
     render(<LayerStep task={base()} layers={withPage} step="s2" onGo={go} onError={onError} />);
     await waitFor(() => expect(ipc.calls.some((one) => one.cmd === "doc_read")).toBe(true));
@@ -773,7 +791,11 @@ describe("Finished, the closing words", () => {
 
   it("tells what the task page says under its closing heading when the agent said nothing", async () => {
     render(
-      <Finished task={closed()} layers={{ steps: [], closedWith: "It worked well." }} onGo={go} />,
+      <Finished
+        task={closed()}
+        layers={{ steps: [], upNext: [], closedWith: "It worked well." }}
+        onGo={go}
+      />,
     );
 
     expect(await screen.findByText(/It worked well\./)).toBeTruthy();
@@ -785,14 +807,20 @@ describe("Finished, the closing words", () => {
       resolved: { entry: "n1" } as Task["resolved"],
       log: [{ id: "n1", at: "2026-08-01T10:00:00Z", body: "Agent summary." }],
     });
-    render(<Finished task={task} layers={{ steps: [], closedWith: "From the page." }} onGo={go} />);
+    render(
+      <Finished
+        task={task}
+        layers={{ steps: [], upNext: [], closedWith: "From the page." }}
+        onGo={go}
+      />,
+    );
 
     expect(await screen.findByText(/Agent summary\./)).toBeTruthy();
     expect(screen.queryByText(/From the page\./)).toBeNull();
   });
 
   it("tells nothing delivered when neither has words", async () => {
-    render(<Finished task={closed()} layers={{ steps: [] }} onGo={go} />);
+    render(<Finished task={closed()} layers={{ steps: [], upNext: [] }} onGo={go} />);
     await screen.findByText(t("layerFinished"));
 
     expect(screen.queryByText(t("layerDelivered"))).toBeNull();
@@ -903,5 +931,116 @@ describe("Detail, where the focus goes", () => {
     await userEvent.selectOptions(select, "s2");
 
     expect(document.activeElement).toBe(select);
+  });
+});
+
+describe("aheadOf", () => {
+  const withNext = (upNext: AheadStep[]): Layers => ({ ...layers, upNext });
+
+  it("follows the order the core worked out, not the order of the steps", () => {
+    const next = withNext([
+      { step: "s4", why: "failedPr" },
+      { step: "s2", why: "doing" },
+      { step: "s1", why: "todo" },
+    ]);
+
+    expect(aheadOf(base(), next).map((one) => [one.step, one.text, one.why])).toEqual([
+      ["s4", "step four text", "failedPr"],
+      ["s2", "step two text", "doing"],
+      ["s1", "step one text", "todo"],
+    ]);
+  });
+
+  it("leaves out a step the task no longer holds", () => {
+    const next = withNext([
+      { step: "gone", why: "important" },
+      { step: "s1", why: "todo" },
+    ]);
+
+    expect(aheadOf(base(), next).map((one) => one.step)).toEqual(["s1"]);
+  });
+
+  it("carries who marked the step, and only for a marked one", () => {
+    const task = base({ marks: { s2: { at: "2026-08-01T10:00:00Z", by: "dev_a" } } });
+    const next = withNext([
+      { step: "s2", why: "important" },
+      { step: "s1", why: "todo" },
+    ]);
+
+    expect(aheadOf(task, next).map((one) => one.markedBy)).toEqual(["dev_a", undefined]);
+  });
+
+  it("is empty without layers", () => {
+    expect(aheadOf(base())).toEqual([]);
+  });
+});
+
+describe("UpNext", () => {
+  const items = (task: Task, upNext: AheadStep[]) => aheadOf(task, { ...layers, upNext });
+
+  it("tells why each step is next", () => {
+    const task = base({ marks: { s5: { at: "2026-08-01T10:00:00Z", by: "dev_a" } } });
+    render(
+      <UpNext
+        task={task}
+        onGo={go}
+        items={items(task, [
+          { step: "s4", why: "failedPr" },
+          { step: "s1", why: "openIssue" },
+          { step: "s5", why: "important" },
+          { step: "s2", why: "doing" },
+          { step: "s3", why: "todo" },
+        ])}
+      />,
+    );
+
+    expect(screen.getByText(`· ${t("layerWhyFailedPr")}`).className).toContain("text-hue-red");
+    expect(screen.getByText(`· ${t("layerWhyOpenIssue")}`).className).not.toContain("text-hue-red");
+    expect(screen.getByText(`· ${t("layerMarkedByYou")}`)).toBeTruthy();
+    expect(screen.getByText(`· ${t("layerStageDoing")}`)).toBeTruthy();
+    expect(screen.getByText(`· ${t("layerStageTodo")}`)).toBeTruthy();
+    expect(screen.getAllByTitle(t("layerImportant"))).toHaveLength(3);
+  });
+
+  it("says important alone when nobody marked the step", () => {
+    const task = base();
+    render(
+      <UpNext task={task} onGo={go} items={items(task, [{ step: "s1", why: "important" }])} />,
+    );
+
+    expect(screen.getByText(`· ${t("layerImportant")}`)).toBeTruthy();
+  });
+
+  it("draws the steps in the given order", () => {
+    const task = base();
+    render(
+      <UpNext
+        task={task}
+        onGo={go}
+        items={items(task, [
+          { step: "s4", why: "doing" },
+          { step: "s1", why: "todo" },
+        ])}
+      />,
+    );
+
+    const rows = screen.getAllByRole("listitem").map((one) => one.textContent ?? "");
+    expect(rows[0]).toContain("step four text");
+    expect(rows[1]).toContain("step one text");
+  });
+
+  it("draws nothing for an empty list", () => {
+    const { container } = render(<UpNext task={base()} onGo={go} items={[]} />);
+
+    expect(container.textContent).toBe("");
+  });
+
+  it("draws nothing for a closed task", () => {
+    const task = base({ status: "done" });
+    const { container } = render(
+      <UpNext task={task} onGo={go} items={items(task, [{ step: "s1", why: "todo" }])} />,
+    );
+
+    expect(container.textContent).toBe("");
   });
 });

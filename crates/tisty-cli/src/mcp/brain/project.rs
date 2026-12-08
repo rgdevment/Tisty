@@ -10,7 +10,7 @@ use super::SIFTS;
 
 const PARTS_BY_DEFAULT: u64 = 50;
 const PARTS_AT_MOST: u64 = 100;
-const NEXT_SHOWN: usize = 80;
+const UP_NEXT_SHOWN: usize = 80;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Stage {
@@ -72,7 +72,8 @@ pub(super) fn state_line(paths: &Paths, state: &State, task: &Task) -> Option<St
 pub(in crate::mcp) struct Progress {
     stage: Stage,
     count: StepCount,
-    next: Option<String>,
+    up_next: Option<String>,
+    open: bool,
     state: Option<String>,
     old: bool,
 }
@@ -82,11 +83,8 @@ pub(in crate::mcp) fn progress(paths: &Paths, state: &State, task: &Task) -> Pro
     Progress {
         stage: stage(task, line.as_deref()),
         count: task.step_count(),
-        next: task
-            .steps
-            .iter()
-            .find(|step| step.open())
-            .map(|step| cut(step.text.trim())),
+        up_next: tisty_core::up_next::up_next_step(state, task).map(|step| cut(step.text.trim())),
+        open: task.steps.iter().any(|step| step.open()),
         old: line.is_some() && tisty_core::task_state::since(task).is_some_and(|since| since.old()),
         state: line,
     }
@@ -101,19 +99,19 @@ impl Progress {
             all,
             discarded,
         } = self.count;
-        match (&self.next, all, word) {
+        match (self.open, all, word) {
             (_, 0, _) => {}
-            (None, all, 0) => {
+            (false, all, 0) => {
                 said.push_str(&format!(", all {all} steps ticked{}", set_aside(discarded)))
             }
-            (next, all, _) => {
+            (_, all, _) => {
                 said.push_str(&format!(
                     ", {done} of {all} steps ticked{}{}",
                     word_waiting(word),
                     set_aside(discarded)
                 ));
-                if let Some(next) = next {
-                    said.push_str(&format!(", next {next:?}"));
+                if let Some(up_next) = &self.up_next {
+                    said.push_str(&format!(", up next {up_next:?}"));
                 }
             }
         }
@@ -187,7 +185,7 @@ pub(in crate::mcp) fn set_aside(discarded: usize) -> String {
 }
 
 fn cut(step: &str) -> String {
-    match step.char_indices().nth(NEXT_SHOWN) {
+    match step.char_indices().nth(UP_NEXT_SHOWN) {
         Some((at, _)) => format!("{}…", &step[..at]),
         None => step.to_string(),
     }

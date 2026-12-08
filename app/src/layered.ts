@@ -63,8 +63,16 @@ export interface StepLayer {
   page?: { id: string; file: string };
 }
 
+export type AheadWhy = "failedPr" | "openIssue" | "important" | "doing" | "todo";
+
+export interface AheadStep {
+  step: string;
+  why: AheadWhy;
+}
+
 export interface Layers {
   steps: StepLayer[];
+  upNext: AheadStep[];
   closedWith?: string;
 }
 
@@ -118,25 +126,6 @@ export const notesOn = (task: Task, step: string | null): LogEntry[] => {
   const on = (entry: LogEntry) => (entry.step && held.has(entry.step) ? entry.step : null);
   return (task.log ?? []).filter((entry) => written(entry) && on(entry) === step);
 };
-
-export interface Important {
-  target: string;
-  text: string;
-  step?: string;
-  record?: TaskRecord;
-  marked: TaskMark;
-}
-
-export const importantOf = (task: Task): Important[] =>
-  Object.entries(task.marks ?? {})
-    .flatMap(([target, marked]): Important[] => {
-      const step = task.steps?.find((one) => one.id === target);
-      if (step) return [{ target, text: step.text, step: step.id, marked }];
-      const record = task.records?.find((one) => one.id === target);
-      if (record) return [{ target, text: record.title, step: record.step, record, marked }];
-      return [];
-    })
-    .sort((a, b) => b.marked.at.localeCompare(a.marked.at));
 
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const TIME_LETTERS = 10;

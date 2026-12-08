@@ -1006,3 +1006,110 @@ fn a_why_holding_a_local_path_reads_masked() {
             .contains("[path]")
     );
 }
+
+fn printed_index(told: &(String, Value)) -> String {
+    tisty_core::attach::printed(
+        format!(
+            "{}
+{}",
+            told.0, told.1
+        )
+        .as_bytes(),
+    )
+}
+
+#[test]
+fn the_index_names_what_is_up_next_before_the_state() {
+    let mut tale = Tale::new();
+    tale.step("One");
+    tale.step("Two");
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert_eq!(whole["up_next"]["text"], "One", "{whole}");
+    assert_eq!(whole["up_next"]["why"], "todo");
+    assert!(whole["up_next"]["ref"].is_string());
+    let said = told.find("Up next: ").expect(&told);
+    assert!(told.contains("\"One\" (todo)"), "{told}");
+    assert!(
+        told.find("State").is_none_or(|state| said < state),
+        "{told}"
+    );
+    assert!(
+        told.find("Steps").is_none_or(|steps| said < steps),
+        "{told}"
+    );
+}
+
+#[test]
+fn a_marked_step_past_the_listed_ones_is_still_up_next_within_the_limit() {
+    let mut tale = Tale::new();
+    let mut late = None;
+    for n in 0..30 {
+        let step = tale.step(&format!("Step {n:02}"));
+        if n == 27 {
+            late = Some(step);
+        }
+    }
+    tale.mark(late.unwrap());
+    let room = tale.room();
+
+    let told = room.index();
+
+    assert_eq!(told.1["up_next"]["text"], "Step 27", "{}", told.1);
+    assert_eq!(told.1["up_next"]["why"], "important");
+    assert!(told.0.contains("Up next: "), "{}", told.0);
+    assert!(told.1["steps"].as_array().unwrap().len() <= 25);
+    let (text, whole) = size(&told);
+    assert!(text + whole <= 8_000, "{text} + {whole}");
+}
+
+#[test]
+fn up_next_can_be_asked_for_alone() {
+    let mut tale = Tale::new();
+    tale.step("One");
+    let room = tale.room();
+
+    let (told, whole) = room
+        .try_read(json!({}), &["up_next".to_string()], Wanted::Index)
+        .ok()
+        .unwrap();
+
+    assert_eq!(whole["up_next"]["text"], "One", "{whole}");
+    assert!(whole.get("steps").is_none(), "{whole}");
+    assert!(told.contains("Up next: "), "{told}");
+}
+
+#[test]
+fn marking_a_step_moves_up_next_and_changes_the_print() {
+    let build = |marking: bool| {
+        let mut tale = Tale::new();
+        tale.step("One");
+        let two = tale.step("Two");
+        if marking {
+            tale.mark(two);
+        }
+        tale.room().index()
+    };
+
+    let (plain, marked) = (build(false), build(true));
+
+    assert_eq!(plain.1["up_next"]["text"], "One");
+    assert_eq!(marked.1["up_next"]["text"], "Two");
+    assert_ne!(printed_index(&plain), printed_index(&marked));
+}
+
+#[test]
+fn a_closed_layered_task_has_no_up_next() {
+    let mut tale = Tale::new();
+    tale.step("One");
+    let id = tale.id;
+    tale.push(Op::TaskDone { id, filled: false });
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert!(whole.get("up_next").is_none(), "{whole}");
+    assert!(!told.contains("Up next:"), "{told}");
+}
