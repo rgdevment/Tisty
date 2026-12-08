@@ -1000,7 +1000,9 @@ fn reached(
     // Every event moves when its machine was heard, whatever entity it touched, so that row is kept with them.
     let carried = events
         .iter()
-        .filter_map(|event| event.entity_id())
+        // A part hung on a task writes on that task too, so its row is carried with the part's.
+        .flat_map(|event| [event.entity_id(), crate::layered::hung_on(&event.op)])
+        .flatten()
         .all(|id| cache.touch(state, id, &print).is_ok())
         && cache.heard_up(state).is_ok()
         && cache.passed_up(state).is_ok();
