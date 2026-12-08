@@ -507,7 +507,8 @@ fn a_hook_that_cannot_be_taken_out_of_its_agents_is_written_to_the_log() {
     assert_eq!(lines.len(), 1, "{lines:?}");
     let line = &lines[0];
     assert!(line.contains("WARN") && line.contains("  hook  "), "{line}");
-    assert!(line.contains("hook=guard.sh"), "{line}");
+    assert!(line.contains("hook_print="), "{line}");
+    assert!(!line.contains("guard.sh"), "{line}");
     assert!(line.contains("HooksPuzzling"), "{line}");
     assert!(!line.contains("distro="), "{line}");
 }
@@ -519,4 +520,20 @@ fn a_hook_left_behind_in_a_distro_names_the_distro() {
     assert_eq!(lines.len(), 1, "{lines:?}");
     assert!(lines[0].contains("distro=ab12-cd34"), "{}", lines[0]);
     assert!(lines[0].contains("NoSuch"), "{}", lines[0]);
+}
+
+#[test]
+fn a_name_without_a_known_extension_misses_no_interpreter() {
+    assert_eq!(missing_for("guard"), None);
+    assert_eq!(missing_for("guard.txt"), None);
+    assert_eq!(missing_for(".sh"), None);
+}
+
+#[test]
+fn a_missing_interpreter_is_named_by_the_extension_it_was_for() {
+    for name in ["guard.sh", "guard.py", "guard.js", "guard.ps1"] {
+        let ext = agents::extension(name).unwrap();
+        let wanted = hook_run::interpreter(ext).is_err().then(|| ext.to_string());
+        assert_eq!(missing_for(name), wanted);
+    }
 }

@@ -105,6 +105,9 @@ impl Warning {
         let round = self.round.get() + 1;
         self.round.set(round);
         let began = Instant::now();
+        // tao ends the process inside the answer that follows, where no exit is ever heard, and
+        // the watcher below may end it first.
+        crate::runs::ended();
         let _called_off_on_drop = self.watched();
         (self.tell)(round);
         let answered = waited(&self.answered, round, self.patience);

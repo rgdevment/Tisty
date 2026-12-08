@@ -93,6 +93,8 @@ export interface HookLook {
   readonly kept: boolean;
   readonly here: readonly AgentHook[];
   readonly distros: readonly DistroHook[];
+  /** The script type nothing on this computer runs, found by path alone. */
+  readonly missing: string | null;
 }
 
 export type DistroState = "registered" | "waiting" | "changed";
@@ -171,6 +173,14 @@ export const hookNameFits = (stem: string): boolean => NAME.test(stem) && !stem.
 
 export const onTools = (event: HookEvent): boolean =>
   event === "before-tool" || event === "after-tool";
+
+/// Under this many seconds a hook on every tool call has little left for its script once a shell starts and a busy
+/// computer slows it: the measure of 08-12 gave up to 0.4 s to start a shell and 0.6 s to stop a process tree.
+export const SHORT_ON_EVERY_TOOL = 5;
+
+/** A hook that runs around every tool call with a short time: said when it is written or registered, never stopped. */
+export const shortOnEveryTool = (trigger: Pick<HookTrigger, "event" | "tools" | "timeout">) =>
+  onTools(trigger.event) && trigger.tools === "any" && trigger.timeout < SHORT_ON_EVERY_TOOL;
 
 export const hookNew = (asked: NewHook): Promise<{ id: string; title: string }> =>
   invoke("agent_hook_new", { asked });

@@ -32,18 +32,11 @@ pub fn judge(hitch: Hitch, provider: &str) -> Judged {
 
 /// What the provider said is otherwise lost here, where it becomes a pause or a stop.
 fn told(hitch: &Hitch, provider: &str) {
-    let why = match hitch {
-        Hitch::Missing(why)
-        | Hitch::Changed(why)
-        | Hitch::Unreachable(_, why)
-        | Hitch::Troubled(why)
-        | Hitch::Broke(why) => why.as_str(),
-        _ => "",
-    };
     let facts = [
         ("provider", Fact::Id(provider.to_string())),
         ("kind", Fact::Code(hitch.code())),
-        ("why", Fact::Why(why.to_string())),
+        ("net", Fact::Code(hitch.net())),
+        ("why", Fact::Why(hitch.said().to_string())),
     ];
     match hitch {
         Hitch::Limited { .. }

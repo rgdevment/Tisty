@@ -48,7 +48,8 @@ impl Cache {
                 row.get::<_, String>(0)
             })
             .ok();
-        if held.is_some_and(|had| had != SCHEMA.to_string())
+        let moved = held.filter(|had| *had != SCHEMA.to_string());
+        if moved.is_some()
             && let Err(e) = db.execute_batch(
                 "DROP TABLE IF EXISTS meta;
                  DROP TABLE IF EXISTS task;
@@ -70,6 +71,16 @@ impl Cache {
                 &[("why", Fact::Why(e.to_string()))],
             );
             return Ok(None);
+        }
+        if let Some(had) = &moved {
+            witness::note(
+                channel::CACHE,
+                "an older cache was cleared for this version's schema",
+                &[
+                    ("from", schema_said(had)),
+                    ("to", Fact::Count(SCHEMA as usize)),
+                ],
+            );
         }
         if let Err(e) = db.execute_batch(
             "PRAGMA journal_mode=WAL;
@@ -842,6 +853,14 @@ struct Body {
     marks: std::collections::BTreeMap<ulid::Ulid, crate::model::Marked>,
 }
 
+/// A schema read back from the file is only ever a number; anything else is not repeated.
+fn schema_said(had: &str) -> Fact {
+    match had.parse::<usize>() {
+        Ok(number) => Fact::Count(number),
+        Err(_) => Fact::Word("other"),
+    }
+}
+
 pub fn fingerprint(store_root: &Path) -> String {
     let mut parts: Vec<String> = Vec::new();
     let Ok(devices) = std::fs::read_dir(store_root) else {
@@ -875,11 +894,27 @@ pub fn audit(store_root: &Path, cache_dir: &Path) -> Result<Audit> {
     match cache.load(&print, true) {
         None => Ok(Audit::Stale { truth }),
         Some(held) if held == truth => Ok(Audit::Agrees { truth }),
-        Some(held) => Ok(Audit::Diverged {
-            tasks: (held.tasks.len(), truth.tasks.len()),
-            lists: (held.lists.len(), truth.lists.len()),
-            truth,
-        }),
+        Some(held) => {
+            let tasks = (held.tasks.len(), truth.tasks.len());
+            let lists = (held.lists.len(), truth.lists.len());
+            witness::warn(
+                channel::CACHE,
+                "the cache disagreed with the store, so it is read from the store",
+                &[
+                    ("tasks_cached", Fact::Count(tasks.0)),
+                    ("tasks_stored", Fact::Count(tasks.1)),
+                    ("lists_cached", Fact::Count(lists.0)),
+                    ("lists_stored", Fact::Count(lists.1)),
+                    ("docs_cached", Fact::Count(held.docs.len())),
+                    ("docs_stored", Fact::Count(truth.docs.len())),
+                ],
+            );
+            Ok(Audit::Diverged {
+                tasks,
+                lists,
+                truth,
+            })
+        }
     }
 }
 
@@ -1118,42 +1153,80 @@ fn caught_up(cache: &mut Cache, print: &str, bodies: bool) -> Option<State> {
 }
 
 pub fn project(store_root: &Path, cache_dir: &Path) -> Result<State> {
+    projected(store_root, cache_dir, true).map(|(state, _)| state)
+}
+
+/// As `project`, saying too how the cache stood: whoever opens the store for good tells it once.
+pub fn project_telling(store_root: &Path, cache_dir: &Path) -> Result<(State, Read)> {
     projected(store_root, cache_dir, true)
 }
 
 pub fn summarised(store_root: &Path, cache_dir: &Path) -> Result<State> {
-    projected(store_root, cache_dir, false)
+    projected(store_root, cache_dir, false).map(|(state, _)| state)
 }
 
-fn projected(store_root: &Path, cache_dir: &Path, bodies: bool) -> Result<State> {
+/// How a projection found the cache, which is all a log can say of its health without a replay.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Read {
+    /// The cache answered for the store as it is.
+    Fresh,
+    /// The cache was behind and only the new tail was applied on top of it.
+    CaughtUp,
+    /// The cache was stale or unreadable, so the whole history was read again and written back.
+    Rebuilt,
+    /// No cache could be opened, so the whole history was read and nothing was kept.
+    Uncached,
+}
+
+impl Read {
+    pub fn code(self) -> &'static str {
+        match self {
+            Read::Fresh => "fresh",
+            Read::CaughtUp => "caught-up",
+            Read::Rebuilt => "rebuilt",
+            Read::Uncached => "none",
+        }
+    }
+}
+
+fn projected(store_root: &Path, cache_dir: &Path, bodies: bool) -> Result<(State, Read)> {
     let print = fingerprint(store_root);
     let mut cache = Cache::open(cache_dir)?;
 
     if let Some(cache) = &cache
         && let Some(state) = cache.load(&print, bodies)
     {
-        return Ok(state);
+        return Ok((state, Read::Fresh));
     }
 
     if let Some(cache) = &mut cache
         && let Some(state) = caught_up(cache, &print, bodies)
     {
-        return Ok(state);
+        return Ok((state, Read::CaughtUp));
     }
 
+    let began = std::time::Instant::now();
     let events: Vec<Event> = store::read_all(store_root)?;
     let state = State::replay(&events);
+    let read = match cache {
+        Some(_) => Read::Rebuilt,
+        None => Read::Uncached,
+    };
+    crate::opened::replayed(read, events.len(), began.elapsed());
 
     if let Some(cache) = &mut cache {
-        let _ = cache.store(&state, &print);
+        if cache.store(&state, &print).is_err() {
+            return Ok((state, Read::Uncached));
+        }
         if let Some(onward) = highest(&events) {
             cache.mark(&onward);
         }
         if !bodies && let Some(light) = cache.load(&print, false) {
-            return Ok(light);
+            return Ok((light, read));
         }
+        return Ok((state, read));
     }
-    Ok(state)
+    Ok((state, read))
 }
 
 #[cfg(test)]

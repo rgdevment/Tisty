@@ -126,7 +126,9 @@ pub fn doc_opened(
         if let Some(turn) = &turn {
             held(&session).turns.opened(&id, turn);
         }
+        let began = Instant::now();
         let body = read_minded(&session, id.clone())?;
+        tisty_core::opened::slow_document(began.elapsed(), body.len());
         let opened_file = held(&session).paths.opened_file();
         tisty_core::forgotten::opened(&opened_file, &id);
         let print = tisty_core::docs::print_of_text(&body);

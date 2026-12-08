@@ -32,6 +32,7 @@ mod quick_keys;
 mod reaching;
 mod refusing;
 mod report;
+mod runs;
 mod sealing;
 mod session;
 mod shop;
@@ -171,14 +172,6 @@ struct Carrying {
     clouds: Vec<&'static str>,
     backed_up_at: Option<String>,
     frees_space: bool,
-}
-
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Logs {
-    at: String,
-    bytes: u64,
-    lines: Vec<String>,
 }
 
 fn language<R: tauri::Runtime>(app: &tauri::AppHandle<R>, locale: &Option<String>) {
@@ -584,6 +577,7 @@ async fn leave_here(
         left.extend(command::beside().map(|home| format!("PATH: {}", home.display())));
     }
     if left.is_empty() || anyway == Some(true) {
+        runs::ended();
         std::process::exit(0);
     }
     Ok(left)
@@ -679,6 +673,8 @@ pub(crate) fn opened(
             std::process::exit(1);
         }
     };
+
+    runs::began(&session.paths);
 
     for at in tisty_core::backup::leftovers(session.paths.data()) {
         if let Err(why) = std::fs::remove_dir_all(&at) {
@@ -959,6 +955,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::user_hooks::agent_hook_register,
         answers::user_hooks::agent_hook_unregister,
         answers::user_hooks::agent_hook_try,
+        answers::user_hooks::agent_hook_meters,
         answers::hooks_found::agent_hooks_found,
         answers::hooks_found::agent_hook_bring,
         answers::hooks_original::agent_hook_originals,
@@ -1155,7 +1152,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::settings::urgent_offered,
         answers::settings::open_notice_settings,
         answers::settings::keep_calendar,
-        answers::reporting::facts,
+        answers::reporting::report,
         answers::reporting::keep_report,
         answers::tasks::note_trouble,
         answers::tasks::note_break,
@@ -1174,7 +1171,6 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::tasks::door_due,
         answers::tasks::door_done,
         answers::tasks::door_heard,
-        answers::tasks::logs,
         answers::settings::icons,
         answers::settings::families,
         answers::shelves::list_add,
@@ -1382,7 +1378,12 @@ pub fn run() {
         .invoke_handler(starting::waiting(commands()))
         .build(context())
         .expect("error while running tauri application")
-        .run(|app, event| Current.ran(app, &event));
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                runs::ended();
+            }
+            Current.ran(app, &event)
+        });
 }
 
 #[cfg(test)]

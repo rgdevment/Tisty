@@ -27,6 +27,7 @@ interface Props {
   fail: (word?: Word) => void;
   binary?: string;
   known: KnownAgents;
+  onDoc?: (file: string) => void;
 }
 
 export function useAgentsLook(known: KnownAgents, shown: boolean, fail: (word?: Word) => void) {
@@ -86,6 +87,7 @@ export default function Agents({
         busy={props.busy}
         quietly={props.quietly}
         sentAt={sent === "wired" ? sentAt : undefined}
+        onDoc={props.onDoc}
       />
       <div
         role="tablist"

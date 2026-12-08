@@ -3,9 +3,13 @@ use tisty_core::witness::{self, Fact, channel};
 use crate::Refusal;
 
 pub(crate) fn said(trouble: tisty_carrier::Trouble) -> Refusal {
+    said_since(trouble, None)
+}
+
+fn said_since(trouble: tisty_carrier::Trouble, last_ok: Option<Fact>) -> Refusal {
     let (provider, why) = told_apart(&trouble);
     let refusal = refused_for(trouble);
-    told_in_the_log(refusal.code, provider, why);
+    told_in_the_log(refusal.code, provider, why, last_ok);
     refusal
 }
 
@@ -71,10 +75,16 @@ fn refused_for(trouble: tisty_carrier::Trouble) -> Refusal {
 }
 
 // What a provider or the system says is English and technical, so the person reads a sentence and the log keeps it.
-fn told_in_the_log(code: &'static str, provider: Option<String>, why: Option<String>) {
+fn told_in_the_log(
+    code: &'static str,
+    provider: Option<String>,
+    why: Option<String>,
+    last_ok: Option<Fact>,
+) {
     let mut facts = vec![("code", Fact::Code(code))];
     facts.extend(provider.map(|one| ("provider", Fact::Id(one))));
     facts.extend(why.map(|one| ("why", Fact::Why(one))));
+    facts.extend(last_ok.map(|one| ("last_ok", one)));
     match code {
         "cloudNotNow" | "movedUnderfoot" | "cloudSealing" => {
             witness::standing(channel::SYNC, "a sync could not be finished", &facts)
@@ -84,8 +94,15 @@ fn told_in_the_log(code: &'static str, provider: Option<String>, why: Option<Str
 }
 
 /// As `said`, with a document that held the round back named by its title.
-pub(crate) fn said_carrying(paths: &tisty_core::Paths, trouble: tisty_carrier::Trouble) -> Refusal {
-    let refusal = said(trouble);
+pub(crate) fn said_carrying(
+    paths: &tisty_core::Paths,
+    trouble: tisty_carrier::Trouble,
+    last_ok: Option<jiff::Timestamp>,
+) -> Refusal {
+    let refusal = said_since(
+        trouble,
+        Some(crate::answers::storing::last_ok_said(last_ok)),
+    );
     let titled = refusal
         .name
         .as_deref()

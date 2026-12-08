@@ -28,6 +28,23 @@ pub struct Ran {
     pub took: Duration,
 }
 
+/// A hook's file name is the person's own words, so the log tells hooks apart by a short print.
+pub fn print_of(name: &str) -> String {
+    use sha2::Digest;
+    sha2::Sha256::digest(name.as_bytes())
+        .iter()
+        .take(4)
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
+pub fn unnamed(said: &str, name: &str) -> String {
+    match name.is_empty() {
+        true => said.to_string(),
+        false => said.replace(name, "<hook>"),
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NotRun {
     NoInterpreter(&'static str),

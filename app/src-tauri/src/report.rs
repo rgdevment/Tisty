@@ -1,42 +1,5 @@
 use std::path::Path;
 
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Facts {
-    pub version: String,
-    pub dev: bool,
-    pub sandbox: Option<String>,
-    pub locale: String,
-    pub zone: String,
-    pub os: String,
-    pub arch: &'static str,
-    pub webview: Option<String>,
-    pub store: String,
-    pub devices: usize,
-    pub events: usize,
-    pub open: usize,
-    pub archived: usize,
-    pub lists: usize,
-    pub tags: usize,
-    pub list_names: Vec<String>,
-    pub tag_names: Vec<String>,
-    pub cache: &'static str,
-    pub attachments: usize,
-    pub attachment_bytes: u64,
-    pub loose: usize,
-    pub loose_bytes: u64,
-    pub unread: bool,
-    pub weight: u64,
-    pub syncs: bool,
-    pub shared: bool,
-    pub cloud: Option<String>,
-    pub backed_up_at: Option<String>,
-    pub quiet: Vec<String>,
-    pub shortcut: Option<String>,
-    pub installed: &'static str,
-    pub assistant: bool,
-}
-
 pub fn installed(route: crate::update::Route, mounted: bool) -> &'static str {
     match route {
         _ if mounted => "disk",
@@ -45,8 +8,6 @@ pub fn installed(route: crate::update::Route, mounted: bool) -> &'static str {
         crate::update::Route::Download => "download",
     }
 }
-
-pub use tisty_core::witness::hidden;
 
 pub fn also_weighed(data: &Path, also: Option<&Path>) -> u64 {
     let Some(also) = also else {

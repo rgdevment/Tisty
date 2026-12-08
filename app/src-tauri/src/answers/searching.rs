@@ -13,7 +13,31 @@ pub fn search(
 ) -> Answer<Found> {
     let mut session = held(&session);
     session.reload()?;
-    Ok(sought(&mut session, &query, scope.as_deref()))
+    let began = std::time::Instant::now();
+    let found = sought(&mut session, &query, scope.as_deref());
+    slow(began.elapsed(), &found);
+    Ok(found)
+}
+
+/// Measured in release: 100 000 tasks search in about 60 ms; documents add the rest.
+const SLOW_SEARCH: std::time::Duration = std::time::Duration::from_millis(1_000);
+
+fn slow(took: std::time::Duration, found: &Found) {
+    if took < SLOW_SEARCH {
+        return;
+    }
+    tisty_core::witness::note(
+        tisty_core::witness::channel::WINDOW,
+        "a search was slow",
+        &[
+            ("tasks", tisty_core::witness::Fact::Count(found.total)),
+            ("docs", tisty_core::witness::Fact::Count(found.papers.len())),
+            (
+                "ms",
+                tisty_core::witness::Fact::Count(tisty_core::opened::coarse(took)),
+            ),
+        ],
+    );
 }
 
 fn sought(session: &mut Session, query: &str, scope: Option<&str>) -> Found {

@@ -141,6 +141,19 @@ impl Sync {
         }
     }
 
+    /// How it syncs, by kind alone, for a report: never a folder, an account or an address.
+    pub fn kind_said(&self) -> String {
+        match self {
+            Self::Local => "this machine alone".into(),
+            Self::Folder(_) => "a shared folder".into(),
+            Self::Cloud(at) if at.provider.bytes().all(|one| one.is_ascii_lowercase()) => {
+                format!("cloud {}", shown_of(&at.provider))
+            }
+            Self::Cloud(_) => "a cloud".into(),
+            Self::Unknown(_) => "a way this build does not know".into(),
+        }
+    }
+
     pub fn leaving(&self) -> Leaving {
         match self {
             Self::Local => Leaving::Free,
