@@ -360,6 +360,13 @@ fn yes_kept(
         ledger.reached_by(reach);
     }
     let kept_yes = yes.clone();
+    let reached = match renamed_from {
+        Some(_) => Vec::new(),
+        None => yes.agents.clone(),
+    };
+    if distro.is_none() {
+        super::hooks_original::put_back_left(Some(&place), &mut ledger, file, &reached);
+    }
     ledger.register_hook(file, yes);
     ledger.keep(data).map_err(super::agents_sync::refused)?;
     // Only once the ledger holds the new yes do the older copies go.
@@ -397,7 +404,10 @@ fn looked_in(session: &Session, file: &str, distro: &str) -> Answer<Vec<AgentHoo
 }
 
 // What the agents' files hold is what the last yes wrote there, whatever the words say since.
-fn running<'a>(yes: Option<&'a HookYes>, wsl: Option<&'a str>) -> Option<(Hook<'a>, &'a [String])> {
+pub(super) fn running<'a>(
+    yes: Option<&'a HookYes>,
+    wsl: Option<&'a str>,
+) -> Option<(Hook<'a>, &'a [String])> {
     let yes = yes?;
     let hook = Hook {
         name: &yes.name,
@@ -537,8 +547,10 @@ pub(crate) fn retired(session: &Session, gate: &agents::Gate, ledger: &mut Ledge
                 left_behind(&yes, None, why);
             }
             if out.is_ok() {
+                super::hooks_original::put_back_left(place.as_ref(), ledger, &file, &[]);
                 agents::drop_scripts(&scripts, &yes.name);
                 ledger.drop_hook(&file);
+                ledger.forget_brought(&file);
                 changed = true;
             }
         }

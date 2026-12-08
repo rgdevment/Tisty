@@ -15,6 +15,7 @@ import FileChoice, { bringWord, reachesOthers } from "./FileChoice";
 import Glyph from "./Glyph";
 import { HookSeatFacts } from "./HookSeats";
 import HookWhenAsk from "./HookWhenAsk";
+import OriginalEntries from "./OriginalEntries";
 import RuleCopies from "./RuleCopies";
 import SkillHeadAsk from "./SkillHeadAsk";
 import SkillWhomChange from "./SkillWhomChange";
@@ -324,13 +325,20 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
         onWhen={timed ? () => setWhenAsked(true) : undefined}
       >
         {doc.kind === "hook" && (
-          <HookSeatFacts
-            key={card.file}
-            file={card.file}
-            again={`${doc.here}:${doc.print}`}
-            writable={seated}
-            fallback={syncsOf(doc)}
-          />
+          <>
+            <HookSeatFacts
+              key={card.file}
+              file={card.file}
+              again={`${doc.here}:${doc.print}`}
+              writable={seated}
+              fallback={syncsOf(doc)}
+            />
+            <OriginalEntries
+              file={card.file}
+              again={`${doc.here}:${doc.print}`}
+              writable={seated}
+            />
+          </>
         )}
         {doc.kind === "skill" && doc.here === "applied" && seated && !card.locked && (
           <LinkedFact label={t("agentHookSeatHere")} value={t("agentSkillApplied")}>

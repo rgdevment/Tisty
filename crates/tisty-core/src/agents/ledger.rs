@@ -44,6 +44,8 @@ pub struct Ledger {
     homing: Option<BTreeSet<String>>,
     #[serde(default)]
     hooks: BTreeMap<String, HookYes>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    brought: BTreeMap<String, Brought>,
     #[serde(default)]
     readers: BTreeMap<String, bool>,
     #[serde(default)]
@@ -69,6 +71,27 @@ pub struct HookYes {
     pub tools: String,
     pub timeout: u32,
     pub agents: Vec<String>,
+}
+
+/// Where a hook brought from an agent's own file came from on this computer, and what Tisty took out there.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Brought {
+    pub script: String,
+    pub script_print: String,
+    pub from: Vec<BroughtFrom>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BroughtFrom {
+    pub agent: String,
+    pub at: String,
+    pub event: String,
+    pub matcher: Option<String>,
+    pub command: String,
+    pub timeout: Option<u32>,
+    pub print: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub taken: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -398,6 +421,26 @@ impl Ledger {
 
     pub fn drop_hook(&mut self, file: &str) -> Option<HookYes> {
         self.hooks.remove(file)
+    }
+
+    pub fn bring_from(&mut self, file: &str, brought: Brought) {
+        self.brought.insert(file.to_string(), brought);
+    }
+
+    pub fn brought(&self, file: &str) -> Option<&Brought> {
+        self.brought.get(file)
+    }
+
+    pub fn brought_mut(&mut self, file: &str) -> Option<&mut Brought> {
+        self.brought.get_mut(file)
+    }
+
+    pub fn all_brought(&self) -> impl Iterator<Item = (&str, &Brought)> {
+        self.brought.iter().map(|(file, one)| (file.as_str(), one))
+    }
+
+    pub fn forget_brought(&mut self, file: &str) -> Option<Brought> {
+        self.brought.remove(file)
     }
 
     pub fn scripts(&self, data: &Path) -> PathBuf {
