@@ -4,6 +4,7 @@ use std::process::{Command, Stdio};
 use tempfile::TempDir;
 
 mod person;
+use person::dual;
 
 struct Served {
     home: TempDir,
@@ -3018,10 +3019,19 @@ fn a_task_page_longer_than_one_read_comes_as_its_sections() {
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let kept = &read["result"]["structuredContent"];
     let said = read["result"]["content"][0]["text"].as_str().unwrap();
-    assert_eq!(kept["document"]["whole"], false, "{kept}");
     assert!(kept["document"]["body"].is_null(), "{kept}");
-    assert!(kept["document"]["outline"].is_array(), "{kept}");
-    assert!(said.contains("`workspace_read` with `doc`"), "{said}");
+    if dual::layered(&read) {
+        assert!(kept["document"]["file"].is_string(), "{kept}");
+        assert!(said.contains("`workspace_read` with that `doc`"), "{said}");
+        let file = kept["document"]["file"].as_str().unwrap();
+        let opened = served.call("workspace_read", serde_json::json!({ "doc": file }));
+        assert_eq!(content(&opened)["whole"], false, "{opened}");
+        assert!(content(&opened)["outline"].is_array(), "{opened}");
+    } else {
+        assert_eq!(kept["document"]["whole"], false, "{kept}");
+        assert!(kept["document"]["outline"].is_array(), "{kept}");
+        assert!(said.contains("`workspace_read` with `doc`"), "{said}");
+    }
     assert!(
         said.len() < 12_000,
         "the page is not sent whole: {} characters",
@@ -3118,7 +3128,10 @@ fn a_description_is_left_out_only_when_its_page_holds_it_line_for_line() {
         serde_json::json!({ "task": &id, "fields": ["description", "document"] }),
     );
     let kept = &asked["result"]["structuredContent"];
-    assert!(kept["document"]["body"].is_string(), "{kept}");
+    let body = dual::page_body(&asked, |file| {
+        served.call("workspace_read", serde_json::json!({ "doc": file }))
+    });
+    assert!(!body.is_empty(), "{kept}");
     assert!(
         kept["description"].is_string(),
         "named in `fields`, it comes even beside its page: {kept}"
@@ -3144,7 +3157,9 @@ fn a_description_with_its_own_headings_is_found_on_its_page() {
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let kept = &read["result"]["structuredContent"];
     let said = read["result"]["content"][0]["text"].as_str().unwrap();
-    assert!(kept["description"].is_null(), "{kept}");
+    if !dual::layered(&read) {
+        assert!(kept["description"].is_null(), "{kept}");
+    }
     assert_eq!(said.matches("The office moved.").count(), 1, "{said}");
 }
 
@@ -3206,8 +3221,17 @@ fn reading_a_task_brings_its_page_in_the_text_and_its_latest_notes_with_who_wrot
         "the page reaches a client that reads only the text: {said}"
     );
     assert_eq!(said.matches("for the trip in March").count(), 1, "{said}");
-    assert_eq!(said.matches("book the appointment").count(), 1, "{said}");
-    assert!(kept["description"].is_null(), "it is on the page: {kept}");
+    let layered = dual::layered(&read);
+    // The layered index names the step up next above its list.
+    let named = if layered { 2 } else { 1 };
+    assert_eq!(
+        said.matches("book the appointment").count(),
+        named,
+        "{said}"
+    );
+    if !layered {
+        assert!(kept["description"].is_null(), "it is on the page: {kept}");
+    }
     assert_eq!(kept["steps"][0]["text"], "book the appointment", "{kept}");
     let journal = kept["journal"].as_array().unwrap();
     assert_eq!(journal.len(), 10, "{kept}");
@@ -6168,18 +6192,15 @@ fn the_persons_task_is_written_on_like_a_document_and_its_ticks_wait_for_them() 
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let kept = &read["result"]["structuredContent"];
     assert_eq!(kept["title"], "renew the TLS certificate", "{read}");
-    assert_eq!(
-        kept["steps"][0]["done"], false,
+    assert!(
+        !dual::ticked(&kept["steps"][0]),
         "a tick waits for the person: {read}"
     );
     assert!(kept["open_to_agents"].is_null(), "{read}");
-    assert!(
-        kept["document"]["body"]
-            .as_str()
-            .unwrap()
-            .contains("registry"),
-        "{read}"
-    );
+    let body = dual::page_body(&read, |file| {
+        served.call("workspace_read", serde_json::json!({ "doc": file }))
+    });
+    assert!(body.contains("registry"), "{read}");
 
     let moved = served.call(
         "task_update",
@@ -6328,7 +6349,7 @@ fn steps_are_ticked_together_and_one_wrong_name_ticks_none() {
             .as_array()
             .unwrap()
             .iter()
-            .all(|step| step["done"] == false),
+            .all(|step| !dual::ticked(step)),
         "nothing was ticked: {read}"
     );
 
@@ -6432,7 +6453,7 @@ fn ticking_refuses_a_malformed_list_and_an_oversized_name_and_names_only_a_few_l
             .as_array()
             .unwrap()
             .iter()
-            .all(|step| step["done"] == false),
+            .all(|step| !dual::ticked(step)),
         "nothing was ticked by a refused call: {read}"
     );
 
@@ -7058,6 +7079,53 @@ fn read_tells_a_part_an_agent_said_done_as_waiting_on_the_person() {
         serde_json::json!({ "task": &whole, "fields": ["parts"] }),
     );
 
+    let text = read["result"]["content"][0]["text"].as_str().unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    if dual::layered(&read) {
+        let mut told: Vec<(&str, &str, &serde_json::Value)> = content(&read)["parts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| {
+                (
+                    one["title"].as_str().unwrap(),
+                    one["stage"].as_str().unwrap(),
+                    &one["waiting"],
+                )
+            })
+            .collect();
+        told.sort_by_key(|(title, _, _)| *title);
+        let (said_done, said_not) = (
+            serde_json::json!("said done"),
+            serde_json::json!("said not doing"),
+        );
+        let none = serde_json::Value::Null;
+        assert_eq!(
+            told,
+            [
+                ("Docs", "done", &none),
+                ("Gates", "said", &said_done),
+                ("Rank", "todo", &none),
+                ("Tests", "doing", &said_not),
+            ],
+            "{read}"
+        );
+        for line in [
+            format!("- part {} [todo] Rank", part("Rank")),
+            format!(
+                "- part {} [said] Gates — said done, waiting on the person",
+                part("Gates")
+            ),
+            format!("- part {} [done] Docs", part("Docs")),
+            format!(
+                "- part {} [doing] Tests — said not doing, waiting on the person",
+                part("Tests")
+            ),
+        ] {
+            assert!(lines.contains(&line.as_str()), "{line} in {text}");
+        }
+        return;
+    }
     let mut stages: Vec<(&str, &serde_json::Value)> = content(&read)["parts"]
         .as_array()
         .unwrap()
@@ -7076,8 +7144,6 @@ fn read_tells_a_part_an_agent_said_done_as_waiting_on_the_person() {
         ],
         "{read}"
     );
-    let text = read["result"]["content"][0]["text"].as_str().unwrap();
-    let lines: Vec<&str> = text.lines().collect();
     for line in [
         format!("part [ ] {} — Rank", part("Rank")),
         format!(
@@ -7120,7 +7186,13 @@ fn read_says_every_part_waits_once_when_all_of_them_do() {
     );
 
     let said = content(&read);
-    assert_eq!(said["each"]["parts"]["stage"], "waiting", "{said}");
+    if dual::layered(&read) {
+        assert_eq!(said["each"]["parts"]["stage"], "said", "{said}");
+        assert_eq!(said["each"]["parts"]["waiting"], "said done", "{said}");
+        assert!(said["parts"][0]["waiting"].is_null(), "{said}");
+    } else {
+        assert_eq!(said["each"]["parts"]["stage"], "waiting", "{said}");
+    }
     assert!(said["parts"][0]["stage"].is_null(), "{said}");
 }
 
@@ -7627,12 +7699,30 @@ fn read_marks_a_step_an_agent_said_done_and_its_page_counts_the_journal() {
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let text = read["result"]["content"][0]["text"].as_str().unwrap();
     let lines: Vec<&str> = text.lines().collect();
+    let layered = dual::layered(&read);
+    if layered {
+        assert!(
+            lines.iter().any(|one| one.ends_with("[said] pay")),
+            "{text}"
+        );
+        assert!(
+            lines
+                .iter()
+                .any(|one| one.ends_with("[todo] post the form")),
+            "{text}"
+        );
+    } else {
+        assert!(
+            lines.contains(&"[~] pay (said done, waiting on the person)"),
+            "{text}"
+        );
+        assert!(lines.contains(&"[ ] post the form"), "{text}");
+    }
+    assert!(dual::said_done(dual::step(&read, "pay")), "{read}");
     assert!(
-        lines.contains(&"[~] pay (said done, waiting on the person)"),
-        "{text}"
+        !dual::said_done(dual::step(&read, "post the form")),
+        "{read}"
     );
-    assert!(lines.contains(&"[ ] post the form"), "{text}");
-    assert_eq!(content(&read)["steps"][0]["said_done"], true, "{read}");
     assert!(content(&read).get("journal_notes").is_none(), "{read}");
 
     served.call(
@@ -7641,11 +7731,19 @@ fn read_marks_a_step_an_agent_said_done_and_its_page_counts_the_journal() {
     );
     let pageless = served.call("workspace_read", serde_json::json!({ "task": &id }));
     assert!(content(&pageless).get("document").is_none(), "{pageless}");
-    assert_eq!(
-        content(&pageless)["journal_notes"],
-        1,
-        "with no page yet, the answer itself counts the journal: {pageless}"
-    );
+    if layered {
+        assert_eq!(
+            content(&pageless)["journal"].as_array().unwrap().len(),
+            1,
+            "with no page yet, the answer itself holds the journal: {pageless}"
+        );
+    } else {
+        assert_eq!(
+            content(&pageless)["journal_notes"],
+            1,
+            "with no page yet, the answer itself counts the journal: {pageless}"
+        );
+    }
 
     served.call(
         "task_update",
@@ -7653,23 +7751,39 @@ fn read_marks_a_step_an_agent_said_done_and_its_page_counts_the_journal() {
     );
     let paged = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let text = paged["result"]["content"][0]["text"].as_str().unwrap();
-    let (page, after) = text
-        .split_once("On its page, steps an agent said done:")
-        .unwrap_or_else(|| panic!("the word is told after the page: {text}"));
-    assert!(
-        page.contains("- [ ] pay"),
-        "the page comes back as stored: {text}"
-    );
-    assert!(
-        after.contains("[~] pay (said done, waiting on the person)"),
-        "{text}"
-    );
-    assert!(!after.contains("post the form"), "{text}");
-    assert_eq!(
-        content(&paged)["document"]["journal"],
-        1,
-        "the page says how many notes its journal holds: {paged}"
-    );
+    if layered {
+        let stored = dual::page_body(&paged, |file| {
+            served.call("workspace_read", serde_json::json!({ "doc": file }))
+        });
+        assert!(
+            stored.contains("- [ ] pay"),
+            "the page comes back as stored: {stored}"
+        );
+        assert!(text.contains("[said] pay"), "{text}");
+        assert_eq!(
+            content(&paged)["journal"].as_array().unwrap().len(),
+            1,
+            "the answer holds the notes of its journal: {paged}"
+        );
+    } else {
+        let (page, after) = text
+            .split_once("On its page, steps an agent said done:")
+            .unwrap_or_else(|| panic!("the word is told after the page: {text}"));
+        assert!(
+            page.contains("- [ ] pay"),
+            "the page comes back as stored: {text}"
+        );
+        assert!(
+            after.contains("[~] pay (said done, waiting on the person)"),
+            "{text}"
+        );
+        assert!(!after.contains("post the form"), "{text}");
+        assert_eq!(
+            content(&paged)["document"]["journal"],
+            1,
+            "the page says how many notes its journal holds: {paged}"
+        );
+    }
     assert!(content(&paged).get("journal_notes").is_none(), "{paged}");
 
     // Closed from a computer that leaves the agent's word on its step, so there is a word to hide.
@@ -7682,16 +7796,22 @@ fn read_marks_a_step_an_agent_said_done_and_its_page_counts_the_journal() {
     assert_ne!(closed["result"]["isError"], true, "{closed}");
     let text = closed["result"]["content"][0]["text"].as_str().unwrap();
     assert!(
-        text.contains("nothing on it changes"),
-        "it reads as it ended: {text}"
-    );
-    assert!(text.contains("- [ ] pay"), "{text}");
-    assert!(
         !text.contains("[~]") && !text.contains("steps an agent said done"),
         "a closed task waits on nobody: {text}"
     );
     assert!(
-        content(&closed)["steps"][0].get("said_done").is_none(),
+        text.contains("unticked at close") && text.contains("pay"),
+        "a closed task tells what was left unticked: {text}"
+    );
+    let told = content(&closed);
+    assert_eq!(told["finished"]["steps"], "0/2", "{closed}");
+    assert_eq!(told["finished"]["unticked"].as_array().unwrap().len(), 2);
+    assert!(
+        told.get("steps").is_none(),
+        "a closed index lists no steps: {closed}"
+    );
+    assert!(
+        !closed.to_string().contains("said_done"),
         "the answer says what the text says: {closed}"
     );
 }
@@ -7918,7 +8038,10 @@ fn a_task_page_past_a_pickup_s_worth_comes_as_sections_with_its_description_step
     let read = served.call("workspace_read", serde_json::json!({ "task": &id }));
     let kept = &read["result"]["structuredContent"];
     let said = text_of(&read);
-    assert_eq!(kept["document"]["whole"], false, "{kept}");
+    let layered = dual::layered(&read);
+    if !layered {
+        assert_eq!(kept["document"]["whole"], false, "{kept}");
+    }
     assert!(
         kept["document"]["latest_note"]
             .as_str()
@@ -7927,7 +8050,10 @@ fn a_task_page_past_a_pickup_s_worth_comes_as_sections_with_its_description_step
         "{kept}"
     );
     assert!(said.contains("Move the payments to the v2 API."), "{said}");
-    assert!(said.contains("[ ] switch the client"), "{said}");
+    assert!(
+        said.contains("[ ] switch the client") || said.contains("[todo] switch the client"),
+        "{said}"
+    );
     assert!(
         said.contains("The latest of the assistant's notes"),
         "{said}"
@@ -7935,6 +8061,12 @@ fn a_task_page_past_a_pickup_s_worth_comes_as_sections_with_its_description_step
     assert!(!said.contains("Week 1"), "{said}");
 
     let file = kept["document"]["file"].as_str().unwrap();
+    if layered {
+        // A page this short opens whole, so its old notes come without asking for a section.
+        let opened = served.call("workspace_read", serde_json::json!({ "doc": file }));
+        assert!(text_of(&opened).contains("Week 1"), "{opened}");
+        return;
+    }
     let notes = kept["document"]["outline"]
         .as_array()
         .unwrap()

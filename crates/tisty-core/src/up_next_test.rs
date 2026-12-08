@@ -52,6 +52,7 @@ fn task(texts: &[&str]) -> Task {
 fn first(task: &Task) -> Option<(StepId, Why)> {
     in_line(task).first().map(|one| match one.what {
         Ahead::Step(id) => (id, one.why),
+        Ahead::Part(_) => unreachable!("a task alone has no parts"),
     })
 }
 
@@ -233,15 +234,14 @@ fn up_next_is_none_for_a_closed_task() {
 }
 
 #[test]
-fn up_next_is_none_for_a_task_that_holds_parts() {
+fn a_part_of_the_persons_never_comes_up_and_the_own_step_does() {
     let (mut state, id) = state_with(task(&["one"]));
-    assert!(up_next(&state, &state.tasks[&id]).is_some());
-
     let mut part = Task::new(TaskId::generate(), "A part", "a1");
     part.part_of = Some(id);
     state.tasks.insert(part.id, part);
 
-    assert!(up_next(&state, &state.tasks[&id]).is_none());
+    let named = up_next(&state, &state.tasks[&id]).unwrap();
+    assert_eq!(named.what, Ahead::Step(state.tasks[&id].steps[0].id));
 }
 
 #[test]
@@ -250,4 +250,187 @@ fn a_discarded_step_is_never_in_line() {
     task.steps[0].dropped = Some(dropped());
 
     assert_eq!(first(&task), Some((task.steps[1].id, Why::Todo)));
+}
+
+fn with_part(texts: &[&str]) -> (State, TaskId, TaskId) {
+    let (mut state, id) = state_with(task(&["own"]));
+    let agent = DeviceId("dev_a".into());
+    state.assistants.insert(agent.clone());
+    state.tasks.get_mut(&id).unwrap().created_by = Some(agent.clone());
+    let mut part = task(texts);
+    part.created_by = Some(agent);
+    part.part_of = Some(id);
+    let part_id = part.id;
+    state.tasks.insert(part_id, part);
+    (state, id, part_id)
+}
+
+fn next(state: &State, id: TaskId) -> Option<InLine> {
+    up_next(state, &state.tasks[&id])
+}
+
+#[test]
+fn a_part_with_a_failed_pull_request_goes_before_an_own_step_to_do() {
+    let (mut state, id, part) = with_part(&["one"]);
+    let on = state.tasks[&part].steps[0].id;
+    state.tasks.get_mut(&part).unwrap().records.push(record(
+        on,
+        RecordKind::Pr,
+        RecordStage::Failed,
+    ));
+
+    let named = next(&state, id).unwrap();
+    assert_eq!(named.what, Ahead::Part(part));
+    assert_eq!(named.why, Why::FailedPr);
+    assert!(up_next_step(&state, &state.tasks[&id]).is_none());
+}
+
+#[test]
+fn at_the_same_level_the_own_step_goes_before_the_part() {
+    let (state, id, _) = with_part(&["one"]);
+
+    let named = next(&state, id).unwrap();
+    assert_eq!(named.what, Ahead::Step(state.tasks[&id].steps[0].id));
+    assert_eq!(line_of(&state, &state.tasks[&id]).len(), 2);
+    assert_eq!(up_next_step(&state, &state.tasks[&id]).unwrap().text, "own");
+}
+
+#[test]
+fn a_part_with_work_under_way_goes_before_an_own_step_to_do() {
+    let (mut state, id, part) = with_part(&["one"]);
+    state.tasks.get_mut(&part).unwrap().steps[0].paged = true;
+
+    let named = next(&state, id).unwrap();
+    assert_eq!((named.what, named.why), (Ahead::Part(part), Why::Doing));
+}
+
+#[test]
+fn a_part_of_the_persons_never_comes_up_however_urgent() {
+    let (mut state, id, part) = with_part(&["one"]);
+    let on = state.tasks[&part].steps[0].id;
+    let held = state.tasks.get_mut(&part).unwrap();
+    held.for_person = true;
+    held.records
+        .push(record(on, RecordKind::Pr, RecordStage::Failed));
+
+    assert_eq!(
+        next(&state, id).unwrap().what,
+        Ahead::Step(state.tasks[&id].steps[0].id)
+    );
+}
+
+#[test]
+fn a_part_no_agent_filed_never_comes_up() {
+    let (mut state, id, part) = with_part(&["one"]);
+    state.tasks.get_mut(&part).unwrap().created_by = Some(DeviceId("dev_person".into()));
+    state.tasks.get_mut(&part).unwrap().steps[0].paged = true;
+
+    assert!(matches!(next(&state, id).unwrap().what, Ahead::Step(_)));
+}
+
+#[test]
+fn a_hidden_part_never_comes_up() {
+    let (mut state, id, part) = with_part(&["one"]);
+    let held = state.tasks.get_mut(&part).unwrap();
+    held.steps[0].paged = true;
+    held.hidden = true;
+
+    assert!(matches!(next(&state, id).unwrap().what, Ahead::Step(_)));
+}
+
+#[test]
+fn a_part_waiting_on_the_persons_word_or_already_closed_never_comes_up() {
+    let (mut state, id, part) = with_part(&["one"]);
+    state.tasks.get_mut(&part).unwrap().steps[0].paged = true;
+    let said = crate::model::Resolved {
+        at: jiff::Timestamp::UNIX_EPOCH,
+        by: DeviceId("dev_a".into()),
+        entry: Ulid::generate(),
+        via: None,
+        drop: false,
+        branch: None,
+        pr: None,
+    };
+    state.tasks.get_mut(&part).unwrap().resolved = Some(said);
+    assert!(matches!(next(&state, id).unwrap().what, Ahead::Step(_)));
+
+    let held = state.tasks.get_mut(&part).unwrap();
+    held.resolved = None;
+    held.status = crate::model::Status::Done;
+    assert!(matches!(next(&state, id).unwrap().what, Ahead::Step(_)));
+}
+
+#[test]
+fn a_part_with_no_open_steps_sits_at_todo_when_nothing_is_written_and_at_doing_when_it_is() {
+    let (mut state, id, part) = with_part(&[]);
+    state.tasks.get_mut(&id).unwrap().steps.clear();
+    assert_eq!(
+        next(&state, id).map(|one| (one.what, one.why)),
+        Some((Ahead::Part(part), Why::Todo))
+    );
+
+    state.tasks.get_mut(&part).unwrap().records.push(record(
+        Ulid::generate(),
+        RecordKind::Pending,
+        RecordStage::Open,
+    ));
+    state.tasks.get_mut(&part).unwrap().records[0].step = None;
+    assert_eq!(next(&state, id).unwrap().why, Why::Doing);
+}
+
+#[test]
+fn a_part_whose_steps_are_all_done_is_still_there_to_close() {
+    let (mut state, id, part) = with_part(&["one"]);
+    state.tasks.get_mut(&id).unwrap().steps.clear();
+    state.tasks.get_mut(&part).unwrap().steps[0].done = true;
+
+    assert_eq!(
+        next(&state, id).map(|one| (one.what, one.why)),
+        Some((Ahead::Part(part), Why::Doing))
+    );
+}
+
+#[test]
+fn a_failed_pull_request_on_no_step_of_the_part_raises_the_part() {
+    let (mut state, id, part) = with_part(&["one"]);
+    let mut loose = record(Ulid::generate(), RecordKind::Pr, RecordStage::Failed);
+    loose.step = None;
+    state.tasks.get_mut(&part).unwrap().records.push(loose);
+
+    let named = next(&state, id).unwrap();
+    assert_eq!((named.what, named.why), (Ahead::Part(part), Why::FailedPr));
+}
+
+#[test]
+fn an_open_issue_or_a_mark_on_a_loose_record_raises_the_part_and_a_closed_one_does_not() {
+    let (mut state, id, part) = with_part(&["one"]);
+    let mut issue = record(Ulid::generate(), RecordKind::Issue, RecordStage::Open);
+    issue.step = None;
+    state.tasks.get_mut(&part).unwrap().records.push(issue);
+    assert_eq!(next(&state, id).unwrap().why, Why::OpenIssue);
+
+    state.tasks.get_mut(&part).unwrap().records[0].stage = RecordStage::Solved;
+    assert_eq!(
+        next(&state, id).unwrap().what,
+        Ahead::Step(state.tasks[&id].steps[0].id)
+    );
+
+    let mut pending = record(Ulid::generate(), RecordKind::Pending, RecordStage::Open);
+    pending.step = None;
+    let held = state.tasks.get_mut(&part).unwrap();
+    held.marks.insert(pending.id, marked());
+    held.records.push(pending);
+    assert_eq!(next(&state, id).unwrap().why, Why::Important);
+}
+
+#[test]
+fn a_part_takes_the_best_of_its_first_step_and_its_loose_records() {
+    let (mut state, id, part) = with_part(&["one"]);
+    state.tasks.get_mut(&part).unwrap().steps[0].paged = true;
+    let mut loose = record(Ulid::generate(), RecordKind::Pr, RecordStage::Failed);
+    loose.step = None;
+    state.tasks.get_mut(&part).unwrap().records.push(loose);
+
+    assert_eq!(part_why(&state, &state.tasks[&part]), Some(Why::FailedPr));
+    assert_eq!(next(&state, id).unwrap().what, Ahead::Part(part));
 }

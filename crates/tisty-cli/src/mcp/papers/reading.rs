@@ -473,6 +473,25 @@ fn pages_told(rows: &[Value]) -> String {
     shown
 }
 
+// A task read in layers no longer brings its page, so its page read alone ticks its boxes as the task's read did,
+// adding no line, so the lines it numbers are the stored file's.
+fn boxes_as_its_steps(
+    state: &tisty_core::State,
+    kept: &tisty_core::model::Kept,
+    which: &str,
+    body: String,
+) -> String {
+    let task = kept
+        .task_of
+        .and_then(|_| tisty_core::task_docs::behind(state).get(which).copied())
+        .and_then(|owner| state.tasks.get(&owner))
+        .filter(|task| task.read_in_layers());
+    match task {
+        Some(task) => tisty_core::stages::ticked_in_place(task, &body),
+        None => body,
+    }
+}
+
 pub(in crate::mcp) fn read_doc(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let Some(which) = text(args, "doc") else {
         return Err(Refused::Tool(
@@ -504,6 +523,7 @@ pub(in crate::mcp) fn read_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
     let folder = kept.folder.map(|at| trail(&state, at));
     let body = tisty_core::docs::read(&paths.docs(), &which).map_err(hitch)?;
     let print = tisty_core::attach::printed(body.as_bytes());
+    let body = boxes_as_its_steps(&state, kept, &which, body);
     let held = text(args, "print").filter(|_| !carried_on(args));
     let pages: Vec<String> = state
         .pages_read(kept.id, &body)

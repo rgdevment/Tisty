@@ -33,9 +33,13 @@ impl Tale {
     }
 
     fn push(&mut self, op: Op) {
+        self.push_as("dev_me", op);
+    }
+
+    fn push_as(&mut self, device: &str, op: Op) {
         let at = AFTER_ANY_TASK + self.log.len() as i64;
         self.log.push(Event::new(
-            DeviceId("dev_me".into()),
+            DeviceId(device.into()),
             jiff::Timestamp::from_second(at).unwrap(),
             op,
         ));
@@ -154,8 +158,24 @@ impl Tale {
         });
     }
 
-    fn room(mut self) -> Room {
-        self.log[0].version = LAYERED_FROM;
+    fn room(self) -> Room {
+        self.built(true)
+    }
+
+    fn built(mut self, layered: bool) -> Room {
+        if layered {
+            if let Some(first) = self
+                .log
+                .iter_mut()
+                .find(|one| matches!(one.op, Op::TaskAdd { .. }))
+            {
+                first.version = LAYERED_FROM;
+            }
+        } else {
+            for one in &mut self.log {
+                one.version = one.version.min(LAYERED_FROM - 1);
+            }
+        }
         let dir = tempfile::tempdir().unwrap();
         let paths = Paths::new(dir.path().join("data"), dir.path().join("config"));
         for (file, body) in &self.files {
@@ -163,7 +183,7 @@ impl Tale {
         }
         let store = Store::open(paths.store(), DeviceId("dev_me".into())).unwrap();
         let state = State::replay(&self.log);
-        assert!(state.tasks[&self.id].layered, "the task is not layered");
+        assert_eq!(state.tasks[&self.id].layered, layered);
         Room {
             _dir: dir,
             paths,
@@ -1113,3 +1133,6 @@ fn a_closed_layered_task_has_no_up_next() {
     assert!(whole.get("up_next").is_none(), "{whole}");
     assert!(!told.contains("Up next:"), "{told}");
 }
+
+#[path = "layered_mother_test.rs"]
+mod mother;
