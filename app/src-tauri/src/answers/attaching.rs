@@ -2,7 +2,7 @@ use std::sync::Mutex;
 
 use tisty_core::witness::{self, Fact, channel};
 
-use crate::{Answer, Refusal, Session, Task, finding, held, herald, show, weighed};
+use crate::{Answer, Refusal, Session, Task, finding, held, herald, or_behind, show, weighed};
 
 // Two keepings at once can each miss the other and store one file twice, so one keeps at a time.
 #[derive(Default)]
@@ -139,7 +139,7 @@ fn kept_at(
             tisty_core::Error::AttachmentTooBig { limit, .. } => {
                 Refusal::about("attachmentTooBig", weighed(limit))
             }
-            _ => Refusal::about("cannotRead", name.to_string()),
+            _ => or_behind(&e, Refusal::about("cannotRead", name.to_string())),
         }
     })
 }

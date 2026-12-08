@@ -1308,7 +1308,7 @@ pub async fn restore(
             tisty_core::Error::Io(why) => Refusal::about("restoreFailed", why.to_string()),
             tisty_core::Error::UnsupportedVersion { .. } => Refusal::of("storeNewer"),
             tisty_core::Error::TooBig => Refusal::of("tooBig"),
-            _ => Refusal::about("cannotRead", from.clone()),
+            other => crate::or_behind(&other, Refusal::about("cannotRead", from.clone())),
         })?;
 
     let fresh = elsewhere(Session::open).await?.map_err(|e| {

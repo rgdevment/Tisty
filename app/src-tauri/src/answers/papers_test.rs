@@ -841,3 +841,155 @@ fn a_diary_note_taken_off_is_quick_and_frees_the_session_while_another_holds_the
         |s, ids| assert!(!on_the_disk(s, &ids[0]).contains("> Pan")),
     );
 }
+
+fn on_disk(session: &Session) -> std::collections::BTreeMap<std::path::PathBuf, Vec<u8>> {
+    let mut found = std::collections::BTreeMap::new();
+    let mut folders: Vec<std::path::PathBuf> = ["docs", "attachments", "store"]
+        .iter()
+        .map(|one| session.paths.data().join(one))
+        .collect();
+    while let Some(folder) = folders.pop() {
+        for one in std::fs::read_dir(&folder).into_iter().flatten().flatten() {
+            let at = one.path();
+            if at.is_dir() {
+                folders.push(at);
+            } else if !tisty_core::docs::a_lock(&one.file_name().to_string_lossy()) {
+                found.insert(at.clone(), std::fs::read(&at).unwrap());
+            }
+        }
+    }
+    found
+}
+
+fn a_newer_machine_syncs(session: &Session) {
+    tisty_core::crossing::saw_newer(
+        session.paths.data(),
+        tisty_core::event::SCHEMA_VERSION + 1,
+        "dev_b",
+    );
+}
+
+#[test]
+fn a_save_from_the_editor_is_refused_behind_a_newer_machine_however_it_was_asked() {
+    let (_tmp, mut session) = session();
+    let id = filed(&mut session, "# Idea\n\nlo mio\n");
+    let print = tisty_core::docs::print_of_text("# Idea\n\nlo mio\n");
+    let before = on_disk(&session);
+    a_newer_machine_syncs(&session);
+    let session = Mutex::new(session);
+
+    for (anyway, since) in [(None, Some(print)), (Some(true), None), (None, None)] {
+        let said = saved(
+            &session,
+            id.clone(),
+            "# Idea\n\nlo nuevo\n".into(),
+            anyway,
+            since,
+            None,
+        )
+        .map(|_| ())
+        .unwrap_err();
+
+        assert_eq!(said.code, "writesBehind");
+        assert_eq!(said.name.as_deref(), Some("dev_b"));
+        assert_eq!(on_disk(&held(&session)), before);
+    }
+
+    tisty_core::crossing::none_newer(held(&session).paths.data());
+    saved(
+        &session,
+        id.clone(),
+        "# Idea\n\nlo nuevo\n".into(),
+        None,
+        None,
+        None,
+    )
+    .unwrap();
+    assert_ne!(on_disk(&held(&session)), before);
+}
+
+#[test]
+fn a_line_tisty_writes_by_hand_is_refused_behind_a_newer_machine() {
+    let (_tmp, mut session) = session();
+    let id = filed(&mut session, "# Idea\n\nlo mio\n");
+    let before = on_disk(&session);
+    a_newer_machine_syncs(&session);
+
+    let said = written_by_hand(&mut session, id, "# Idea\n\nlo nuevo\n".into(), None, None)
+        .map(|_| ())
+        .unwrap_err();
+
+    assert_eq!(said.code, "writesBehind");
+    assert_eq!(on_disk(&session), before);
+}
+
+#[test]
+fn no_document_is_made_behind_a_newer_machine() {
+    let (_tmp, mut session) = session();
+    let before = on_disk(&session);
+    a_newer_machine_syncs(&session);
+
+    let said = doc_made(&mut session, None, None, false)
+        .map(|_| ())
+        .unwrap_err();
+
+    assert_eq!(said.code, "writesBehind");
+    assert_eq!(on_disk(&session), before);
+
+    tisty_core::crossing::none_newer(session.paths.data());
+    doc_made(&mut session, None, None, false).unwrap();
+    assert_ne!(on_disk(&session), before);
+}
+
+#[test]
+fn no_attachment_is_kept_behind_a_newer_machine() {
+    let (tmp, session) = session();
+    let source = tmp.path().join("notes.txt");
+    std::fs::write(&source, "words").unwrap();
+    let keep = || {
+        crate::answers::attaching::kept_alone(
+            &Mutex::new(()),
+            &source,
+            session.paths.data(),
+            1_000_000,
+            "notes.txt",
+        )
+    };
+    let before = on_disk(&session);
+    a_newer_machine_syncs(&session);
+
+    let said = keep().map(|_| ()).unwrap_err();
+
+    assert_eq!(said.code, "writesBehind");
+    assert_eq!(on_disk(&session), before);
+
+    tisty_core::crossing::none_newer(session.paths.data());
+    keep().unwrap();
+    assert_ne!(on_disk(&session), before);
+}
+
+#[test]
+fn a_copy_kept_for_an_assistant_is_refused_behind_a_newer_machine_in_the_same_words() {
+    let (_tmp, mut session) = session();
+    let id = filed(&mut session, "# Idea\n\nlo mio\n");
+    let before = on_disk(&session);
+    a_newer_machine_syncs(&session);
+
+    let said =
+        crate::answers::agents_sync::rewritten_by(&mut session, &id, "# Idea\n\nlo nuevo\n", None)
+            .unwrap_err();
+
+    assert_eq!(on_disk(&session), before);
+    tisty_core::crossing::none_newer(session.paths.data());
+    crate::answers::agents_sync::rewritten_by(
+        &mut session,
+        &id,
+        "# Idea
+
+lo nuevo
+",
+        None,
+    )
+    .unwrap();
+    assert_eq!(said.code, "writesBehind");
+}

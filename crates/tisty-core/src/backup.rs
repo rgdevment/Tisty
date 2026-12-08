@@ -52,6 +52,19 @@ pub fn before_a_change(paths: &Paths, at: jiff::Timestamp) -> Result<PathBuf> {
     Ok(into)
 }
 
+pub(crate) fn tasks_and_docs(data: &Path, into: &Path, aside: &Path) -> Result<Made> {
+    crate::history::adopt_originals(data);
+    // Kept as bytes, unread: a log that does not read whole is what such a copy is for.
+    written_as_told(
+        data,
+        into,
+        aside,
+        None,
+        &TASKS_AND_DOCS,
+        &crate::State::replay(&[]),
+    )
+}
+
 fn pruned(kept: &Path, leave: usize) -> Result<()> {
     let mut all: Vec<PathBuf> = std::fs::read_dir(kept)?
         .filter_map(|one| one.ok().map(|one| one.path()))
@@ -86,8 +99,19 @@ fn written(
     also: Option<&Path>,
     folders: &[&str],
 ) -> Result<Made> {
-    let store_id = store::identity(data.join("store"))?;
     let told = crate::State::replay(&store::read_all(data.join("store"))?);
+    written_as_told(data, into, aside, also, folders, &told)
+}
+
+fn written_as_told(
+    data: &Path,
+    into: &Path,
+    aside: &Path,
+    also: Option<&Path>,
+    folders: &[&str],
+    told: &crate::State,
+) -> Result<Made> {
+    let store_id = store::identity(data.join("store"))?;
 
     let named = into
         .file_name()
@@ -103,7 +127,7 @@ fn written(
         aside.join(&named)
     };
 
-    match fill(data, also, &part, store_id, &told, folders) {
+    match fill(data, also, &part, store_id, told, folders) {
         Ok(made) => {
             place(&part, into)?;
             let _ = std::fs::remove_file(&part);
@@ -265,6 +289,7 @@ fn packed(
 }
 
 pub fn read(paths: &Paths, from: &Path) -> Result<Restored> {
+    crate::crossing::may_write(paths.data())?;
     within(paths, from, AT_MOST)
 }
 

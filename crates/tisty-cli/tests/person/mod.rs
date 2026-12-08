@@ -40,6 +40,27 @@ impl Person {
         self.captures(title);
     }
 
+    // What an earlier release wrote reads as before until it is written on again.
+    pub fn kept_before_layers(&self) {
+        let layered = format!("{{\"v\":{},", tisty_core::event::LAYERED_FROM);
+        let before = format!("{{\"v\":{},", tisty_core::event::LAYERED_FROM - 1);
+        for device in std::fs::read_dir(self.paths.store()).unwrap() {
+            let device = device.unwrap().path();
+            if !device.is_dir() {
+                continue;
+            }
+            for one in std::fs::read_dir(device).unwrap() {
+                let at = one.unwrap().path();
+                let named = at.file_name().and_then(|name| name.to_str());
+                if named.is_some_and(tisty_core::store::is_segment) {
+                    let log = std::fs::read_to_string(&at).unwrap();
+                    std::fs::write(&at, log.replace(&layered, &before)).unwrap();
+                }
+            }
+        }
+        let _ = std::fs::remove_dir_all(self.paths.data().with_file_name("cache"));
+    }
+
     fn store(&self) -> Store {
         let config = Config::load_or_init(&self.paths).unwrap();
         Store::open(self.paths.store(), config.device_id.clone())

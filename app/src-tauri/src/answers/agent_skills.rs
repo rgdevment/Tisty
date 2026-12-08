@@ -181,9 +181,9 @@ pub(crate) fn skill_made(
             let mut rooms = Rooms::of(&session.state, root, &me);
             let into = rooms.of_assistant(&session.state, level);
             if !rooms.ops.is_empty() {
-                session
-                    .commit_all(rooms.ops)
-                    .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?;
+                session.commit_all(rooms.ops).map_err(|e| {
+                    crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string()))
+                })?;
             }
             crate::folder_open(&session.state, into, true)?;
             super::placing::may_make(session, Some(into), None, tisty_core::places::Making::Doc)?;
@@ -303,7 +303,7 @@ pub(crate) fn whom_changed(session: &mut Session, file: &str, to: &str) -> Answe
     );
     session
         .commit_all(ops)
-        .map_err(|e| Refusal::about("cannotWrite", e.to_string()))
+        .map_err(|e| crate::or_behind(&e, Refusal::about("cannotWrite", e.to_string())))
 }
 
 fn changed_round(session: &Session) {

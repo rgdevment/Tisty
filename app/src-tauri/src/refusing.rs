@@ -98,7 +98,19 @@ pub fn blamed(channel: &'static str, said: &'static str, error: tisty_core::Erro
     witness::error(channel, said, &error.told());
     match error {
         tisty_core::Error::UnsupportedVersion { .. } => Refusal::of("storeNewer"),
+        tisty_core::Error::BehindAPeer { device, .. } => Refusal::about("writesBehind", device),
+        tisty_core::Error::NotKeptBefore { why } => Refusal::about("notKeptBefore", why),
         other => Refusal::about("internalNamed", other.to_string()),
+    }
+}
+
+/// What a caller words its own way still says plainly that this machine is behind another.
+pub fn or_behind(error: &tisty_core::Error, otherwise: Refusal) -> Refusal {
+    match error {
+        tisty_core::Error::BehindAPeer { device, .. } => {
+            Refusal::about("writesBehind", device.clone())
+        }
+        _ => otherwise,
     }
 }
 
@@ -213,3 +225,7 @@ const REFUSALS: &[&str] = &[
 pub(crate) fn refusal_code(said: &str) -> Option<&'static str> {
     REFUSALS.iter().copied().find(|one| *one == said)
 }
+
+#[cfg(test)]
+#[path = "refusing_test.rs"]
+mod tests;

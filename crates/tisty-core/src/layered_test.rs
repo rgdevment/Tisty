@@ -61,7 +61,9 @@ fn stamp(n: i64) -> jiff::Timestamp {
 }
 
 fn by(who: &str, n: i64, op: Op) -> Event {
-    Event::new(DeviceId(who.into()), stamp(n), op)
+    let mut event = Event::new(DeviceId(who.into()), stamp(n), op);
+    event.version = crate::event::LAYERED_FROM - 1;
+    event
 }
 
 fn layered_by_hand(mut event: Event) -> Event {

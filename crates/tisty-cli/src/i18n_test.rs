@@ -61,3 +61,16 @@ fn the_notice_over_a_credential_opens_as_the_brain_leaves_it_out() {
         );
     }
 }
+
+#[test]
+fn the_refusals_of_a_write_are_told_in_every_language() {
+    for lang in Lang::every() {
+        let behind = lang.fill("behind-a-peer", &[("device", "dev_b")]);
+        assert!(
+            behind.contains("dev_b") && !behind.contains('{'),
+            "{behind}"
+        );
+        let kept = lang.fill("not-kept-before", &[("why", "disk full")]);
+        assert!(kept.contains("disk full") && !kept.contains('{'), "{kept}");
+    }
+}

@@ -77,6 +77,7 @@ pub fn moved(base: Option<&str>, here: Option<&str>, there: Option<&str>) -> Mov
 }
 
 pub fn create(root: &Path, device: &DeviceId, body: &str) -> Result<Doc> {
+    crate::crossing::may_write_documents(root)?;
     std::fs::create_dir_all(root)?;
     let _ = crate::paths::ours_alone(root);
     let mut number = next(root, device);
@@ -131,6 +132,7 @@ pub fn create_named_by(root: &Path, by: &Writer, id: &str, body: &str) -> Result
 }
 
 pub fn create_named(root: &Path, id: &str, body: &str) -> Result<bool> {
+    crate::crossing::may_write_documents(root)?;
     std::fs::create_dir_all(root)?;
     let _ = crate::paths::ours_alone(root);
     let at = resolve(root, id)?;
@@ -379,6 +381,7 @@ fn taken(at: &Path, until: Instant) -> Option<std::fs::File> {
 }
 
 fn alone<T>(door: &(impl Door + ?Sized), work: impl FnOnce(&Path) -> Result<T>) -> Result<T> {
+    crate::crossing::may_write_documents(door.root())?;
     let held = door.taken()?;
     let out = work(door.root());
     drop(held);
@@ -709,6 +712,7 @@ pub fn referenced(root: &Path) -> std::result::Result<Vec<String>, String> {
 }
 
 pub fn remove(root: &Path, id: &str) -> Result<()> {
+    crate::crossing::may_write_documents(root)?;
     let at = resolve(root, id)?;
     match std::fs::remove_file(at) {
         Ok(()) => Ok(()),

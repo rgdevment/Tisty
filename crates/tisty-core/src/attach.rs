@@ -192,6 +192,7 @@ pub fn swept(data: &Path) {
 }
 
 pub fn keep(source: &Path, root: &Path, limit: u64) -> Result<Kept> {
+    crate::crossing::may_write(root)?;
     let mut file = std::fs::File::open(source)?;
     let opened = file.metadata()?;
     if !opened.is_file() {
@@ -780,6 +781,7 @@ pub fn shows<'a>(label: &'a str, leaf: &str) -> Option<&'a str> {
 }
 
 pub fn set_aside(root: &Path, reference: &str, now: i64) -> Result<()> {
+    crate::crossing::may_write(root)?;
     if !names_an_attachment(reference) {
         return Err(Error::OutsideTheStore(reference.to_string()));
     }

@@ -3,6 +3,8 @@
   "store-newer-store": "This Tisty came from the Microsoft Store: if another Tisty installed some other way runs on this computer, that one wrote it",
   "store-moved": "your data moved to a new place while the agent was connected; start the agent again",
   "store-newer": "a newer Tisty updated your data (the machine {{device}} wrote it). Update this one so the two agree again — reading half of it would lose work",
+  "behind-a-peer": "the machine {{device}} writes with a newer Tisty, so this one writes nothing until you update it. Update Tisty on this computer",
+  "not-kept-before": "Tisty keeps a copy of your tasks and documents before their first change to the new way of writing them, and it could not ({{why}}), so nothing was written. Check there is room free and try again",
   "attached-from": "kept from {{path}}",
   "companion-title": "{{task}}: your part",
   "secret-warning": "Something here reads like a live credential rather than an example: {{what}}. It came in as written — remove it, change it, or delete this notice.",

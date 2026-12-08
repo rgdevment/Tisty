@@ -629,12 +629,13 @@ pub(crate) fn bring(
                 .and_then(|_| tisty_core::store::distinct_in(&theirs))
             {
                 Ok(coming) => coming,
-                Err(tisty_core::Error::UnsupportedVersion { .. }) => {
+                Err(tisty_core::Error::UnsupportedVersion { version, .. }) => {
                     witness::warn(
                         channel::SYNC,
                         "another machine writes a newer schema, so nothing was carried either way",
                         &[("at", Fact::Id(named.to_string()))],
                     );
+                    tisty_core::crossing::saw_newer(data, version, named);
                     return Err(Trouble::Newer(named.to_string()));
                 }
                 Err(why) => {

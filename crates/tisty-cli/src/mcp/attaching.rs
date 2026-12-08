@@ -136,6 +136,7 @@ pub(super) fn attach(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             bytes / 1_000_000,
             limit / 1_000_000,
         )),
+        behind @ tisty_core::Error::BehindAPeer { .. } => hitch(behind),
         _ => Refused::Tool(format!("{said:?} could not be read from this machine.")),
     })?;
 

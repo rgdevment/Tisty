@@ -609,6 +609,31 @@ fn a_store_left_behind_by_a_move_asks_for_a_restart_not_an_update() {
 }
 
 #[test]
+fn a_machine_behind_a_peer_tells_the_agent_to_stop_and_names_the_peer() {
+    let Refused::Unable(said) = hitch(tisty_core::Error::BehindAPeer {
+        version: 21,
+        device: "dev_laptop".into(),
+    }) else {
+        panic!("not a refusal the store caused");
+    };
+    assert!(said.contains("dev_laptop"), "{said}");
+    assert!(said.contains("stop"), "{said}");
+    assert!(said.contains("update Tisty"), "{said}");
+}
+
+#[test]
+fn a_copy_that_could_not_be_kept_tells_the_agent_to_stop_and_says_why() {
+    let Refused::Unable(said) = hitch(tisty_core::Error::NotKeptBefore {
+        why: "the disk is full".into(),
+    }) else {
+        panic!("not a refusal the store caused");
+    };
+    assert!(said.contains("the disk is full"), "{said}");
+    assert!(said.contains("stop"), "{said}");
+    assert!(said.contains("nothing was written"), "{said}");
+}
+
+#[test]
 fn showing_a_table_stirs_nothing_and_changing_one_does() {
     assert!(only_reads(
         "workspace_read",

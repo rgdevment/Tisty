@@ -350,7 +350,7 @@ pub fn carry_through(
     saying: &mut dyn FnMut(Reached),
     attachments: &mut dyn Attachments,
 ) -> Result<Moved, Trouble> {
-    guarding::before_carrying(dest, device)?;
+    let place_layered = guarding::before_carrying(data, dest, device)?;
     shape::before_reading(data, dest)?;
     let taking = matches!(way, Way::Both | Way::Pull | Way::Again);
     let giving = matches!(way, Way::Both | Way::Push | Way::Again);
@@ -367,6 +367,9 @@ pub fn carry_through(
     let mut alike = Alike::default();
     let mut said = None;
     if taking {
+        if place_layered {
+            guarding::before_taking(data)?;
+        }
         let mut adopting = still_adopting(data, aside, dest, holds_ours);
         if !been_here
             && tisty_core::vouched::all_confirmed(data)

@@ -42,6 +42,7 @@ function PartRow({ part, onOpen, onComplete }: PartsProps & { part: PartLayer })
       {closes ? (
         <button
           type="button"
+          data-testid="part-done"
           aria-label={fill("completeIt", part.title)}
           title={fill("completeIt", part.title)}
           onClick={() => onComplete(part.id, part.title)}

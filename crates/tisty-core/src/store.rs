@@ -44,6 +44,7 @@ pub struct Store {
     seg: u32,
     closing: Option<u32>,
     newest: u32,
+    crossed: bool,
 }
 
 impl Store {
@@ -91,6 +92,7 @@ impl Store {
             seg: next_segment_number(&dir)?,
             closing: tail.closing,
             newest: tail.newest,
+            crossed: false,
             seen,
             overtaken: false,
             root,
@@ -385,6 +387,12 @@ impl Store {
                 device: self.device.0.clone(),
             });
         }
+        crate::crossing::before_writing(
+            &self.root,
+            self.newest,
+            &mut self.crossed,
+            &events[*written..],
+        )?;
         for event in &events[*written..] {
             serde_json::from_str::<Event>(&serde_json::to_string(event)?)?;
         }

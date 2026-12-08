@@ -155,9 +155,11 @@ fn a_ref_on_a_task_not_kept_in_layers_is_refused_and_the_task_reads_as_before() 
     let mut talk = served.connect();
     let task = proposed(&mut talk, "Plan the week");
 
+    served.person().kept_before_layers();
     let said = talk.refused("workspace_read", json!({ "task": task, "ref": "s-abc123" }));
 
     assert!(said.contains("kept in layers"), "{said}");
+    served.person().kept_before_layers();
     let plain = talk.call("workspace_read", json!({ "task": task }));
     assert_eq!(
         shown(&plain)["steps"].as_array().unwrap().len(),
@@ -281,6 +283,7 @@ fn full_on_a_task_not_kept_in_layers_is_refused_naming_full() {
     let mut talk = served.connect();
     let task = proposed(&mut talk, "Plan the week");
 
+    served.person().kept_before_layers();
     let said = talk.refused("workspace_read", json!({ "task": task, "full": true }));
 
     assert!(said.contains("`full`"), "{said}");
