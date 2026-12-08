@@ -100,6 +100,8 @@ export type DistroState = "registered" | "waiting" | "changed";
 export interface DistroHook {
   readonly name: string;
   readonly state: DistroState;
+  /** The copy its yes names is still in the distro's folder, so the version registered there runs. */
+  readonly kept: boolean;
 }
 
 export interface Tried {

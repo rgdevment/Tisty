@@ -337,7 +337,7 @@ In the sidebar, a dot beside each hook tells you how it stands:
 Worth knowing:
 
 - **It is one yes per hook and per computer.** **Apply here** never registers a hook, and another computer asks again.
-- **If its words change**, it stops running until you register it again, on every computer. Its page says «Changed since you registered it: it does not run until you register it again».
+- **If its words change**, each computer keeps running the version you registered there until you register the new one there. Its page says «Changed since you registered it: this computer runs the version you registered until you register this one». To stop it, use **Take it out of the agents**.
 - **If you delete or archive it**, Tisty takes it out of every agent.
 - **Codex** runs it only once you approve it there: «Approve it in Codex with /hooks».
 
@@ -409,7 +409,7 @@ On the hook's page, each WSL distro on this computer has a row of its own, such 
 - **The interpreter is looked up on the distro's basic PATH**, without your profile or the agent's variables. So a `node` installed with nvm is not found. If it is missing, it lets the call through and says so.
 - **It needs Windows programs turned on in the distro** (`[interop] enabled`), like Tisty's hooks, which call `tisty.exe` through `/mnt/c`.
 - **Opening the hook's page does not start the distro.** **Register** and **Verify** do.
-- **If you change its words**, it stops running in the distro until you register it there again.
+- **If you change its words**, the distro keeps running the version you registered there until you register the new one there.
 - **If you delete or archive it**, Tisty takes it out of the distro's agents.
 
 ### Verify

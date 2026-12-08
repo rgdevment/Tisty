@@ -54,7 +54,7 @@
   "agentSkillLeaveSure": "Retirer {{name}} des agents de cet ordinateur ? Ses copies non modifiées sont supprimées avec une sauvegarde ; la skill reste dans Tisty et sur tes autres ordinateurs, et tu peux l'appliquer ici de nouveau.",
   "agentHookRegistered": "Enregistré",
   "agentHookWaiting": "Pas enregistré ici",
-  "agentHookChanged": "Modifié depuis que tu l'as enregistré : il ne s'exécute pas tant que tu ne l'as pas enregistré de nouveau",
+  "agentHookChanged": "Modifié depuis que tu l'as enregistré : cet ordinateur exécute la version enregistrée jusqu'à ce que tu enregistres celle-ci",
   "agentHookElsewhere": "Pour un autre ordinateur",
   "agentHookNotAgreed": "Son texte attend ton approbation sur sa page",
   "agentHookAway": "Pas ici",

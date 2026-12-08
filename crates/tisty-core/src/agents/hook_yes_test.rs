@@ -22,7 +22,7 @@ fn a_hook_yes_holds_the_words_and_the_script_they_become() {
     let tmp = tempfile::tempdir().unwrap();
     keep_script(tmp.path(), &yes, &bytes).unwrap();
     assert_eq!(script_kept(tmp.path(), &yes).as_deref(), Some(&bytes[..]));
-    std::fs::write(script_at(tmp.path(), "guard.sh"), b"exit 0\n").unwrap();
+    std::fs::write(script_at(tmp.path(), &yes), b"exit 0\n").unwrap();
     assert_eq!(script_kept(tmp.path(), &yes), None);
 }
 
@@ -52,11 +52,14 @@ fn a_kept_script_is_read_only_while_its_bytes_still_match_and_dropping_removes_i
     let folder = hooks_folder(tmp.path());
     assert_eq!(script_kept(&folder, &yes), None);
     keep_script(&folder, &yes, &bytes).unwrap();
-    assert_eq!(script_at(&folder, "guard.sh"), folder.join("guard.sh"));
+    assert_eq!(
+        script_at(&folder, &yes),
+        folder.join(format!("guard.sh.{}", &yes.script[..12]))
+    );
     assert!(script_kept(&folder, &yes).is_some());
-    drop_script(&folder, "guard.sh");
+    drop_scripts(&folder, "guard.sh");
     assert_eq!(script_kept(&folder, &yes), None);
-    drop_script(&folder, "guard.sh");
+    drop_scripts(&folder, "guard.sh");
 }
 
 #[test]
@@ -66,7 +69,7 @@ fn a_kept_script_over_the_size_limit_is_not_read() {
     let tmp = tempfile::tempdir().unwrap();
     keep_script(tmp.path(), &yes, b"x\n").unwrap();
     let big = vec![b'a'; 1024 * 1024 + 1];
-    std::fs::write(script_at(tmp.path(), "big.sh"), big).unwrap();
+    std::fs::write(script_at(tmp.path(), &yes), big).unwrap();
     assert_eq!(script_kept(tmp.path(), &yes), None);
 }
 
@@ -98,4 +101,117 @@ fn a_linux_script_kept_in_its_own_folder_is_read_back_by_its_lf_print() {
         Some(&b"echo a\n"[..])
     );
     assert_eq!(script_kept(&hooks_folder(tmp.path()), &yes), None);
+}
+
+fn yes_of_script(name: &str, script: &str) -> (HookYes, Vec<u8>) {
+    let body = hook_doc(name, None, &trigger(), script).unwrap();
+    yes_of(&body).unwrap()
+}
+
+#[test]
+fn a_new_copy_is_written_beside_the_old_one_and_each_is_read_by_its_own_yes() {
+    let (old, old_bytes) = yes_of_script(
+        "guard.sh", "exit 2
+",
+    );
+    let (new, new_bytes) = yes_of_script(
+        "guard.sh", "exit 0
+",
+    );
+    let tmp = tempfile::tempdir().unwrap();
+    keep_script(tmp.path(), &old, &old_bytes).unwrap();
+    keep_script(tmp.path(), &new, &new_bytes).unwrap();
+    assert_ne!(script_at(tmp.path(), &old), script_at(tmp.path(), &new));
+    assert_eq!(scripts_of(tmp.path(), "guard.sh").len(), 2);
+    assert_eq!(
+        script_kept(tmp.path(), &old).as_deref(),
+        Some(&old_bytes[..])
+    );
+    assert_eq!(
+        script_kept(tmp.path(), &new).as_deref(),
+        Some(&new_bytes[..])
+    );
+}
+
+#[test]
+fn dropping_the_stale_copies_leaves_only_the_one_the_yes_names() {
+    let (old, old_bytes) = yes_of_script(
+        "guard.sh", "exit 2
+",
+    );
+    let (new, new_bytes) = yes_of_script(
+        "guard.sh", "exit 0
+",
+    );
+    let tmp = tempfile::tempdir().unwrap();
+    keep_script(tmp.path(), &old, &old_bytes).unwrap();
+    keep_script(tmp.path(), &new, &new_bytes).unwrap();
+    std::fs::write(tmp.path().join("guard.sh"), b"bare").unwrap();
+    drop_stale_scripts(tmp.path(), &new);
+    assert_eq!(
+        scripts_of(tmp.path(), "guard.sh"),
+        [script_at(tmp.path(), &new)]
+    );
+    assert_eq!(script_kept(tmp.path(), &old), None);
+    assert!(script_kept(tmp.path(), &new).is_some());
+}
+
+#[test]
+fn dropping_every_copy_takes_the_old_bare_one_too_and_nothing_of_another_name() {
+    let (a, a_bytes) = yes_of_script(
+        "guard.sh", "exit 2
+",
+    );
+    let (b, b_bytes) = yes_of_script(
+        "other.sh", "exit 0
+",
+    );
+    let tmp = tempfile::tempdir().unwrap();
+    keep_script(tmp.path(), &a, &a_bytes).unwrap();
+    keep_script(tmp.path(), &b, &b_bytes).unwrap();
+    std::fs::write(tmp.path().join("guard.sh"), &a_bytes).unwrap();
+    drop_scripts(tmp.path(), "guard.sh");
+    assert!(scripts_of(tmp.path(), "guard.sh").is_empty());
+    assert!(script_kept(tmp.path(), &b).is_some());
+}
+
+#[test]
+fn the_copies_of_a_name_are_not_mixed_with_another_name_or_a_suffix_that_is_not_a_print() {
+    let tmp = tempfile::tempdir().unwrap();
+    for leaf in [
+        "a.sh",
+        "a.sh.0123456789ab",
+        "a.sh.0123456789a",
+        "a.sh.0123456789abc",
+        "a.sh.0123456789gz",
+        "a.sh2.0123456789ab",
+        "b.a.sh.0123456789ab",
+        "a.shx",
+    ] {
+        std::fs::write(tmp.path().join(leaf), b"x").unwrap();
+    }
+    let mut leaves: Vec<String> = scripts_of(tmp.path(), "a.sh")
+        .iter()
+        .map(|at| at.file_name().unwrap().to_string_lossy().into_owned())
+        .collect();
+    leaves.sort();
+    assert!(scripts_of(&tmp.path().join("missing"), "a.sh").is_empty());
+}
+
+#[test]
+fn the_old_bare_copy_is_still_read_when_its_print_matches_the_yes() {
+    let (yes, bytes) = yes_of_script(
+        "guard.sh", "exit 2
+",
+    );
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(tmp.path().join("guard.sh"), &bytes).unwrap();
+    assert_eq!(script_kept(tmp.path(), &yes).as_deref(), Some(&bytes[..]));
+    std::fs::write(
+        tmp.path().join("guard.sh"),
+        b"exit 0
+",
+    )
+    .unwrap();
+    assert_eq!(script_kept(tmp.path(), &yes), None);
 }

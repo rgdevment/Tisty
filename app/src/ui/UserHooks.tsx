@@ -14,11 +14,13 @@ const DOT: Record<Dot, { tone: string; word: Word }> = {
 };
 
 // Grey when it cannot run here at all, red when something went wrong, amber while a seat waits, green when all run it.
+// Changed words wait for a yes while the version registered before keeps running; red only once its copy is gone.
 const dotOf = (look: HookLook): Dot => {
   if (!look.door || !registrable(look.state)) return "off";
   const states = [look.state, ...look.distros.map((one) => one.state)];
-  if (states.includes("changed") || brokenHere(look)) return "failed";
-  return states.includes("waiting") ? "waits" : "on";
+  const lost = [look, ...look.distros].some((one) => one.state === "changed" && !one.kept);
+  if (lost || brokenHere(look)) return "failed";
+  return states.some((one) => one === "waiting" || one === "changed") ? "waits" : "on";
 };
 
 function HookDot({ file }: Readonly<{ file: string }>) {

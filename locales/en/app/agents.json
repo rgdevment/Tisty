@@ -54,7 +54,7 @@
   "agentSkillLeaveSure": "Take {{name}} out of this computer's agents? Its unchanged copies are removed with a backup; the skill stays in Tisty and on your other computers, and you can apply it here again.",
   "agentHookRegistered": "Registered",
   "agentHookWaiting": "Not registered here",
-  "agentHookChanged": "Changed since you registered it: it does not run until you register it again",
+  "agentHookChanged": "Changed since you registered it: this computer runs the version you registered until you register this one",
   "agentHookElsewhere": "For another computer",
   "agentHookNotAgreed": "Its words wait for your approval on its page",
   "agentHookAway": "Not here",
