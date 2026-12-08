@@ -32,8 +32,10 @@ const SET_APART: [&str; 10] = [
     "program files (x86)",
 ];
 const SYSTEM: [&str; 6] = ["/etc", "/usr", "/var", "/opt", "/private", "/Library"];
+// Notes one session leaves for another are read later, so no folder above them sets them apart.
 const LEFT_BETWEEN_SESSIONS: &str = "side-session-notes";
-const PR_BODY: &str = ".pr.md";
+const PR_BODY_STARTS: [&str; 1] = ["pr-"];
+const PR_BODY_ENDS: [&str; 3] = ["-body.md", ".pr.md", "-title.txt"];
 const HELD_BY: [&str; 18] = [
     ".git",
     ".hg",
@@ -84,9 +86,7 @@ impl Here {
             return None;
         }
         let folder = at.parent()?;
-        let for_another_session = names(folder).any(|one| one == LEFT_BETWEEN_SESSIONS);
-        let claimed =
-            for_another_session || pr_body(&at) || self.set_apart(folder) || self.held(folder);
+        let claimed = pr_body(&at) || self.set_apart(folder) || self.held(folder);
         (!claimed).then_some(at)
     }
 
@@ -148,6 +148,11 @@ impl Here {
                 .is_some_and(|at| at.is_dir())
     }
 
+    pub fn at_in_shell(&self, said: &str, cwd: &str) -> Option<PathBuf> {
+        let (said, cwd) = self.in_shell(said, cwd)?;
+        placed(&said, &cwd)
+    }
+
     pub fn at(&self, said: &str, cwd: &str) -> Option<PathBuf> {
         placed(&self.filled(said)?, cwd)
     }
@@ -170,13 +175,22 @@ impl Here {
     }
 
     fn set_apart(&self, folder: &Path) -> bool {
+        self.set_apart_with(folder, Current::HOME_SET_APART)
+    }
+
+    fn set_apart_with(&self, folder: &Path, home_set_apart: &[&str]) -> bool {
+        if folder.starts_with(&self.temp) {
+            return true;
+        }
+        if names(folder).any(|one| one == LEFT_BETWEEN_SESSIONS) {
+            return false;
+        }
         let systems_own = |home: &PathBuf| {
-            Current::HOME_SET_APART
+            home_set_apart
                 .iter()
                 .any(|one| folder.starts_with(home.join(one)))
         };
-        folder.starts_with(&self.temp)
-            || SYSTEM.iter().any(|one| folder.starts_with(one))
+        SYSTEM.iter().any(|one| folder.starts_with(one))
             || self.home.as_ref().is_some_and(systems_own)
             || names(folder).any(|one| one.starts_with('.') || SET_APART.contains(&one.as_str()))
     }
@@ -218,7 +232,10 @@ fn agents_own(home: &Path, folder: &Path) -> bool {
 fn pr_body(at: &Path) -> bool {
     at.file_name()
         .map(|name| name.to_string_lossy().to_lowercase())
-        .is_some_and(|name| name.ends_with(PR_BODY))
+        .is_some_and(|name| {
+            PR_BODY_STARTS.iter().any(|one| name.starts_with(one))
+                || PR_BODY_ENDS.iter().any(|one| name.ends_with(one))
+        })
 }
 
 fn names(folder: &Path) -> impl Iterator<Item = String> {

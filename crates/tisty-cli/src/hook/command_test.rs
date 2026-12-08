@@ -939,3 +939,81 @@ fn powershell_reads_no_command_flag_given_to_the_script_it_runs() {
         assert!(paths(command).is_empty(), "{command}");
     }
 }
+
+fn handed(command: &str) -> Vec<String> {
+    handed_to_git(command)
+        .into_iter()
+        .map(|one| one.path)
+        .collect()
+}
+
+#[test]
+fn a_file_git_or_gh_takes_its_message_from_is_named() {
+    for (command, expected) in [
+        ("git commit -F m.txt", vec!["m.txt"]),
+        ("git commit --file m.txt", vec!["m.txt"]),
+        ("git commit --file=m.txt", vec!["m.txt"]),
+        ("git -C dir commit -F m.txt", vec!["m.txt"]),
+        ("git tag -a v1 -F t.txt", vec!["t.txt"]),
+        ("git notes add -F n.txt", vec!["n.txt"]),
+        ("gh pr create -F b.md", vec!["b.md"]),
+        ("gh pr create --body-file b.md", vec!["b.md"]),
+        ("gh -R o/r pr create --body-file=b.md", vec!["b.md"]),
+        ("gh issue create --body-file b.md", vec!["b.md"]),
+        ("gh release create v1 --notes-file r.md", vec!["r.md"]),
+        ("gh release create v1 --notes-file=r.md", vec!["r.md"]),
+        ("gh pr create --body \"$(cat b.md)\"", vec!["b.md"]),
+        ("git commit -m \"$(cat m.txt)\"", vec!["m.txt"]),
+        (
+            "cat > b.md <<'EOF'\nhello\nEOF\ngh pr create -F b.md",
+            vec!["b.md"],
+        ),
+        ("echo x > b.md && gh pr create -F b.md", vec!["b.md"]),
+    ] {
+        assert_eq!(handed(command), expected, "{command}");
+    }
+}
+
+#[test]
+fn what_is_not_a_file_handed_to_git_or_gh_names_nothing() {
+    for command in [
+        "git commit -F -",
+        "git commit -m x",
+        "gh api -F k=v repos/o/r",
+        "gh api repos/o/r -F body=@b.md",
+        "git grep -F x",
+        "git log -F m.txt",
+        "git status",
+        "curl -F file=@b.md http://x",
+        "cat b.md",
+        "cat > b.md <<'EOF'\nx\nEOF",
+        "echo hi",
+        "gh pr create --body-file -",
+        "gh repo view -F b.md",
+        "",
+    ] {
+        assert!(
+            handed(command).is_empty(),
+            "{command}: {:?}",
+            handed(command)
+        );
+    }
+}
+
+#[test]
+fn a_file_handed_to_git_after_a_move_is_marked_and_one_before_is_not() {
+    let after = handed_to_git("cd x && gh pr create -F b.md");
+    assert_eq!(after.len(), 1);
+    assert!(after[0].moved);
+    let before = handed_to_git("gh pr create -F b.md && cd x");
+    assert_eq!(before.len(), 1);
+    assert!(!before[0].moved);
+}
+
+#[test]
+fn a_file_handed_to_git_in_a_chain_is_named_for_each_command() {
+    assert_eq!(
+        handed("git commit -F a.txt && gh pr create -F b.md"),
+        vec!["a.txt", "b.md"]
+    );
+}

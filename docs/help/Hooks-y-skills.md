@@ -157,18 +157,22 @@ Según lo que va a dejar, Tisty le dice dónde va:
 - los que se llaman `HANDOFF`, `NOTES`, `TODO`, `PLAN`, `PROMPT` o `BRIEF`, sin extensión.
 
 Editar uno que ya existe no pregunta.
-En un comando, mira solo dónde escribe lo que el propio comando dice, como `echo … > nota.md`, `cat > nota.md`, `tee` o `Set-Content`, también dentro de `powershell -Command "…"` y en una línea de Python como `python3.12 -Ic`.
+En un comando, mira solo dónde escribe lo que el propio comando dice, como `echo … > nota.md`, `cat > nota.md`, `tee` o `Set-Content`, también dentro de `powershell -Command "…"` y en una línea de Python como `python3.12 -Ic`, y qué archivo le pasa a `git` o `gh` como mensaje o cuerpo (`-F`, `--body-file`, `$(cat …)`).
 
 **Qué no mira:**
 
 - el código;
 - los archivos dentro de una carpeta de proyecto, una con `.git`, `package.json`, `Cargo.toml` o similares;
 - una bóveda de notas (`.obsidian`, `.logseq`), una carpeta temporal o de configuración, ni `node_modules`;
-- las notas que las sesiones se dejan entre ellas (`side-session-notes`);
-- el cuerpo de un pull request (`*.pr.md`), un `README`, una `LICENSE`, un `AGENTS.md` o un `requirements.txt`;
+- el cuerpo o el título de un pull request, por su nombre (`pr-*`, `*-body.md`, `*.pr.md` o `*-title.txt`), o porque el mismo comando que lo escribe se lo pasa a `git` o `gh`;
+- un `README`, una `LICENSE`, un `AGENTS.md` o un `requirements.txt`;
 - los recordatorios, la lista de pasos del turno ni los subagentes.
 
+Las notas que las sesiones se dejan entre ellas (`side-session-notes`) sí pregunta, aunque estén en una carpeta de configuración: otra sesión las lee después, y eso va en Tisty.
+Esos cuatro nombres salen de los cuerpos de pull request de un solo equipo. Con otra costumbre, cuesta una pregunta por carpeta.
+
 **Cuántas veces.** Una vez por sesión y carpeta, y en tres carpetas por sesión como mucho.
+Si después el agente le pasa a `git` o `gh` un archivo por el que preguntó, se le devuelve la pregunta de esa carpeta y el archivo sale de la lista del fin del turno.
 
 **En qué agentes.** En todos los que tienen los hooks de Tisty, con estos detalles:
 
