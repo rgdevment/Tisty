@@ -32,7 +32,7 @@ function TakeAsk({
   return (
     <Modal title={fill("agentHookOriginalAsk", named)} wide onClose={onClose}>
       <p className="text-[13px]">{fill("agentHookOriginalAskFrom", one.at)}</p>
-      <pre className="mt-2 overflow-x-auto rounded-md bg-hair p-2 font-mono text-[12px]">
+      <pre className="mt-2 overflow-x-auto rounded-md bg-hair p-2 font-mono text-[12.5px]">
         {one.raw}
       </pre>
       <p className="mt-2 text-[13px] text-soft">{fill("agentHookOriginalAskKeeps", one.script)}</p>
@@ -102,7 +102,7 @@ function OriginalRow({
     return (
       <div className="text-[12.5px]">
         <p>{fill("agentHookOriginalPutBack", one.at)}</p>
-        <pre className="mt-1.5 overflow-x-auto rounded-md bg-hair p-2 font-mono text-[12px]">
+        <pre className="mt-1.5 overflow-x-auto rounded-md bg-hair p-2 font-mono text-[12.5px]">
           {one.raw}
         </pre>
         <p className="mt-1.5">{fill("agentHookOriginalPutBackAsk", named)}</p>
@@ -150,13 +150,13 @@ export default function OriginalEntries({
   }, [file]);
   useEffect(() => {
     hookOriginals(file)
-      .then(setAll)
+      .then((now) => setAll(now ?? []))
       .catch(() => setAll([]));
   }, [file, again, looked]);
   const done = (step: Promise<Original[]>) =>
     step
       .then((now) => {
-        setAll(now);
+        setAll(now ?? []);
         setTrouble(null);
       })
       .catch((problem) => setTrouble(saidPlainly(problem)));
