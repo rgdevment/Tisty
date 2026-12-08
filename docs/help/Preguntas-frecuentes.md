@@ -326,4 +326,4 @@ Un equipo solo lee lo que entiende. Por eso los dos dejan de sincronizar, en amb
 **¿En qué se diferencia de Obsidian, Notion o Todoist?**
 Tisty guarda tareas y documentos en un solo almacén, con un solo buscador.
 Y cuando terminas una tarea, guarda todo lo que juntó en vez de esconderlo.
-El README tiene [una tabla comparativa](https://github.com/rgdevment/Tisty/blob/main/LEEME.md#alternativas-a-obsidian-notion-y-todoist). También dice en qué es mejor cada uno de los otros.
+El sitio tiene [una comparación completa](https://www.tisty.app/es/comparar/). También dice en qué es mejor cada uno de los otros.

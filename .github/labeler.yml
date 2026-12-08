@@ -28,7 +28,6 @@ documentation:
           - docs/**
           - app/src-tauri/resources/guide/**
           - README.md
-          - LEEME.md
           - CONTRIBUTING.md
           - CLA.md
           - SECURITY.md
