@@ -50,10 +50,6 @@ pub(super) fn short(said: &str) -> String {
     said.chars().take(64).collect()
 }
 
-pub(super) fn named_tool(params: &Value) -> String {
-    short(params.get("name").and_then(Value::as_str).unwrap_or("?"))
-}
-
 #[derive(Default)]
 pub(super) struct Tally {
     pub(super) calls: usize,

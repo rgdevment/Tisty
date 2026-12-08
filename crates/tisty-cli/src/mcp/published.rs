@@ -63,7 +63,7 @@ pub(crate) fn noticed(paths: &Paths, seen: &[Seen], last: Option<&str>) -> Vec<N
         Ok(Some((state, _))) => state,
         Ok(None) => return Vec::new(),
         Err(_) => {
-            super::TOLD.take();
+            super::CAUSE.take();
             return Vec::new();
         }
     };
