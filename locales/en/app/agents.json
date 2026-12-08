@@ -32,7 +32,7 @@
   "agentHookRuns": "Runs",
   "agentHookRunsChange": "Change",
   "agentHookSeconds": "{{name}} s at most",
-  "agentHookWhenRunsSaid": "The script stays as it is. Once you change when it runs, it stops running until you register it again.",
+  "agentHookWhenRunsSaid": "The script stays as it is. Once you change when it runs, each computer keeps running it as you registered it there until you register it again.",
   "agentHookWhenRunsKeep": "Save",
   "agentHookEventStart": "When a session starts",
   "agentHookEventPrompt": "When you send a message",

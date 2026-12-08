@@ -32,7 +32,7 @@
   "agentHookRuns": "Corre",
   "agentHookRunsChange": "Cambiar",
   "agentHookSeconds": "{{name}} s como máximo",
-  "agentHookWhenRunsSaid": "El script queda como está. Si cambias cuándo corre, deja de correr hasta que lo registres de nuevo.",
+  "agentHookWhenRunsSaid": "El script queda como está. Si cambias cuándo corre, cada equipo lo sigue corriendo como lo registraste ahí hasta que lo registres de nuevo.",
   "agentHookWhenRunsKeep": "Guardar",
   "agentHookEventStart": "Al empezar una sesión",
   "agentHookEventPrompt": "Al enviar un mensaje",

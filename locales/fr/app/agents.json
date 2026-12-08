@@ -32,7 +32,7 @@
   "agentHookRuns": "S'exécute",
   "agentHookRunsChange": "Modifier",
   "agentHookSeconds": "{{name}} s au maximum",
-  "agentHookWhenRunsSaid": "Le script reste tel quel. Dès que tu changes le moment où il s'exécute, il cesse de s'exécuter jusqu'à ce que tu l'enregistres de nouveau.",
+  "agentHookWhenRunsSaid": "Le script reste tel quel. Dès que tu changes le moment où il s'exécute, chaque ordinateur continue de l'exécuter comme tu l'y as enregistré jusqu'à ce que tu l'enregistres de nouveau.",
   "agentHookWhenRunsKeep": "Enregistrer",
   "agentHookEventStart": "Quand une session démarre",
   "agentHookEventPrompt": "Quand tu envoies un message",
