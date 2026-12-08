@@ -684,3 +684,27 @@ fn the_only_run_of_a_group_leaves_with_its_group_and_comes_back_once_per_cycle()
         assert_eq!(now.matches("\"hooks\": [").count(), 2, "{now}");
     }
 }
+
+const GROUPED: &str = r#"{"matcher":"^Bash$","hooks":[{"type":"command","command":"~/b.sh"}]}"#;
+
+#[test]
+fn an_entry_goes_back_even_when_its_moment_or_its_root_was_dropped() {
+    let want = wanted("PreToolUse", Some("^Bash$"), "~/b.sh");
+    let others = r#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"~/a.sh"}]}]}}"#;
+    for text in [r#"{"hooks":{}}"#, "{}", others] {
+        let back = with_back(Kind::Claude, text, &want, GROUPED).unwrap();
+        assert!(json::valid(&back), "{back}");
+        assert_eq!(located(Kind::Claude, &back, &want).len(), 1, "{back}");
+    }
+    let back = with_back(Kind::Claude, others, &want, GROUPED).unwrap();
+    assert_eq!(
+        located(Kind::Claude, &back, &wanted("Stop", None, "~/a.sh")).len(),
+        1
+    );
+}
+
+#[test]
+fn an_antigravity_entry_without_a_holder_is_not_put_back() {
+    let want = wanted("PreToolUse", None, "~/b.sh");
+    assert!(with_back(Kind::Antigravity, "{}", &want, r#"{"command":"~/b.sh"}"#).is_none());
+}

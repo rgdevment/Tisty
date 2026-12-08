@@ -364,3 +364,90 @@ fn a_registered_hook_offers_its_entry_and_taking_it_out_and_putting_it_back_roun
     );
     assert_eq!(ledger(&set).brought(&set.file).unwrap().from[0].taken, None);
 }
+
+fn here_of(set: &Set) -> Here {
+    Here {
+        ledger: ledger(set),
+        place: set.place.clone(),
+        registered: false,
+        rows: Vec::new(),
+        script: None,
+    }
+}
+
+#[test]
+fn a_taken_entry_stays_taken_while_the_yes_lists_its_agent_even_if_the_hook_waits() {
+    let mut set = set();
+    registered(&mut set);
+    let mut from = from_of(&set.settings, &set.raw);
+    from.taken = Some(set.raw.clone());
+    let mut here = here_of(&set);
+    // Not registered (its words changed and wait for a new yes), but the last yes still reaches the agent.
+    assert_eq!(state_of(&here, &set.file, &from, "", "").0, "taken");
+
+    let mut yes = here.ledger.hook_yes(&set.file).unwrap().clone();
+    yes.agents = vec!["codex".to_string()];
+    here.ledger.register_hook(&set.file, yes);
+    assert_eq!(state_of(&here, &set.file, &from, "", "").0, "putBack");
+
+    here.ledger.drop_hook(&set.file);
+    assert_eq!(state_of(&here, &set.file, &from, "", "").0, "putBack");
+    here.registered = true;
+    assert_eq!(state_of(&here, &set.file, &from, "", "").0, "putBack");
+}
+
+fn taken_out_of_the_file(set: &Set) -> Ledger {
+    let from = from_of(&set.settings, &set.raw);
+    let taken = found_hooks::take_out(
+        Kind::Claude,
+        &set.place,
+        &set.settings,
+        &entry_of(&from),
+        &from.print,
+    )
+    .unwrap();
+    let mut kept = ledger(set);
+    kept.brought_mut(&set.file).unwrap().from[0].taken = Some(taken);
+    kept
+}
+
+#[test]
+fn a_brought_hook_whose_document_is_gone_gets_its_taken_entry_back_and_is_forgotten() {
+    let set = set();
+    let mut kept = taken_out_of_the_file(&set);
+    let from = from_of(&set.settings, &set.raw);
+    assert!(
+        !std::fs::read_to_string(&set.settings)
+            .unwrap()
+            .contains("guard.sh")
+    );
+    let gate = crate::answers::agents_sync::gated_with(&set.room.session, &kept, Vec::new);
+    assert!(crate::answers::user_hooks::retired(
+        &set.room.session,
+        &gate,
+        &mut kept
+    ));
+    assert!(kept.brought(&set.file).is_none());
+    let back = std::fs::read_to_string(&set.settings).unwrap();
+    assert!(json_ok(&back));
+    assert_eq!(
+        found_hooks::located(Kind::Claude, &back, &entry_of(&from)).len(),
+        1
+    );
+    // Nothing left to do on the next round.
+    assert!(!crate::answers::user_hooks::retired(
+        &set.room.session,
+        &gate,
+        &mut kept
+    ));
+}
+
+#[test]
+fn a_taken_entry_that_cannot_be_put_back_keeps_its_brought_record() {
+    let set = set();
+    let mut kept = taken_out_of_the_file(&set);
+    kept.brought_mut(&set.file).unwrap().from[0].agent = "nobody".to_string();
+    let gate = crate::answers::agents_sync::gated_with(&set.room.session, &kept, Vec::new);
+    crate::answers::user_hooks::retired(&set.room.session, &gate, &mut kept);
+    assert!(kept.brought(&set.file).unwrap().from[0].taken.is_some());
+}
