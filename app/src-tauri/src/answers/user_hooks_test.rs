@@ -235,7 +235,17 @@ fn editing_the_body_of_a_registered_hook_makes_it_changed_and_its_old_print_is_r
     let gate = gated(&room.session, &kept);
     assert!(!retired(&room.session, &gate, &mut kept));
     assert!(kept.hook_yes(&file).is_some());
-    assert!(agents::script_kept(&agents::hooks_folder(room.session.paths.data()), &yes).is_none());
+    let folder = agents::hooks_folder(room.session.paths.data());
+    assert_eq!(
+        agents::script_kept(&folder, &yes).as_deref(),
+        Some(
+            &b"exit 2
+"[..]
+        )
+    );
+    let look = looked(&room.session, &file).unwrap();
+    assert_eq!(look.state, "changed");
+    assert!(look.kept);
 }
 
 #[test]
@@ -264,13 +274,13 @@ fn registering_after_the_name_changed_drops_the_old_names_script_and_yes() {
     let now = ledger(&room);
     assert_eq!(now.hooks().count(), 1);
     assert_eq!(now.hook_yes(&file).unwrap().name, "watch.sh");
-    assert!(
-        !agents::script_at(&agents::hooks_folder(room.session.paths.data()), "guard.sh").exists()
+    let folder = agents::hooks_folder(room.session.paths.data());
+    assert!(agents::scripts_of(&folder, "guard.sh").is_empty());
+    assert_eq!(
+        agents::scripts_of(&folder, "watch.sh"),
+        [agents::script_at(&folder, now.hook_yes(&file).unwrap())]
     );
-    assert!(
-        agents::script_at(&agents::hooks_folder(room.session.paths.data()), "watch.sh").exists()
-    );
-    assert!(agents::script_kept(&agents::hooks_folder(room.session.paths.data()), &old).is_none());
+    assert!(agents::script_kept(&folder, &old).is_none());
 }
 
 #[test]
@@ -310,7 +320,43 @@ fn a_hook_whose_document_is_deleted_is_unregistered_and_its_script_dropped() {
     let gate = gated(&room.session, &kept);
     assert!(retired(&room.session, &gate, &mut kept));
     assert!(kept.hook_yes(&file).is_none());
-    assert!(agents::script_kept(&agents::hooks_folder(room.session.paths.data()), &yes).is_none());
+    let folder = agents::hooks_folder(room.session.paths.data());
+    assert!(agents::script_kept(&folder, &yes).is_none());
+    assert!(agents::scripts_of(&folder, "guard.sh").is_empty());
+}
+
+#[test]
+fn archiving_an_edited_hook_drops_every_copy_it_kept() {
+    let mut room = opened_room();
+    let file = hook_in_agents(
+        &mut room, "guard.sh", "exit 2
+",
+    );
+    registering(&room, &file).unwrap();
+    let edited = body_of(&room, &file).replace("exit 2", "exit 0");
+    rewritten(&mut room, &file, &edited);
+    let folder = agents::hooks_folder(room.session.paths.data());
+    let yes = ledger(&room).hook_yes(&file).cloned().unwrap();
+    std::fs::write(
+        folder.join(format!("guard.sh.{}", "0".repeat(12))),
+        b"another",
+    )
+    .unwrap();
+    assert_eq!(agents::scripts_of(&folder, "guard.sh").len(), 2);
+    let id = room
+        .session
+        .state
+        .docs
+        .values()
+        .find(|one| one.file == file)
+        .unwrap()
+        .id;
+    room.session.commit(Op::DocArchive { id }).unwrap();
+    let mut kept = ledger(&room);
+    let gate = gated(&room.session, &kept);
+    assert!(retired(&room.session, &gate, &mut kept));
+    assert!(agents::script_kept(&folder, &yes).is_none());
+    assert!(agents::scripts_of(&folder, "guard.sh").is_empty());
 }
 
 #[test]
@@ -351,9 +397,8 @@ fn unregistering_drops_the_yes_and_the_script_and_the_hook_waits_again() {
     assert_eq!(look.state, "waiting");
     assert!(!look.kept);
     assert!(ledger(&room).hook_yes(&file).is_none());
-    assert!(
-        !agents::script_at(&agents::hooks_folder(room.session.paths.data()), "guard.sh").exists()
-    );
+    let folder = agents::hooks_folder(room.session.paths.data());
+    assert!(agents::scripts_of(&folder, "guard.sh").is_empty());
     assert_eq!(
         unregistered(&room.session, &file, None).unwrap().state,
         "waiting"

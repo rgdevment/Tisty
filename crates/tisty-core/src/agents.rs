@@ -30,7 +30,8 @@ pub use homes::{
     inside_an_assistant, told_here,
 };
 pub use hook_yes::{
-    drop_script, hooks_folder, keep_script, script_at, script_kept, yes_for_linux, yes_of,
+    drop_scripts, drop_stale_scripts, hooks_folder, keep_script, script_at, script_kept,
+    scripts_of, yes_for_linux, yes_of,
 };
 pub use joined::joined;
 pub use kept::{KEPT_AT_MOST, Kept, kept, read_kept};

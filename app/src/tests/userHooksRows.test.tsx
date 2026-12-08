@@ -194,12 +194,20 @@ describe("a hook's dot in the sidebar", () => {
     );
   });
 
-  it("is red when its script changed since the yes", async () => {
-    await dotFor({ state: "changed" }, FAILED);
+  it("is amber when its words changed but the registered copy still runs", async () => {
+    await dotFor({ state: "changed", kept: true }, "Waits to be registered");
   });
 
-  it("is red when a distro's script changed since the yes", async () => {
-    await dotFor(running({ distros: [inDistro("Ubuntu", "changed")] }), FAILED);
+  it("is red when its words changed and the registered copy is gone", async () => {
+    await dotFor({ state: "changed", kept: false }, FAILED);
+  });
+
+  it("is amber when a distro's words changed while its copy keeps running", async () => {
+    await dotFor(running({ distros: [inDistro("Ubuntu", "changed")] }), "Waits to be registered");
+  });
+
+  it("is red when a distro's words changed and its registered copy is gone", async () => {
+    await dotFor(running({ distros: [inDistro("Ubuntu", "changed", false)] }), FAILED);
   });
 
   it("is red when an installed agent that takes it lost its line", async () => {
@@ -708,7 +716,11 @@ describe("a hook's rows on its card", () => {
   });
 });
 
-const inDistro = (name: string, state: "registered" | "waiting" | "changed") => ({ name, state });
+const inDistro = (
+  name: string,
+  state: "registered" | "waiting" | "changed",
+  kept = state !== "waiting",
+) => ({ name, state, kept });
 
 const openVerify = async (index: number) => {
   await waitFor(() =>

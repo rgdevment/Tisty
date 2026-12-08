@@ -111,11 +111,9 @@ impl Home {
     }
 
     fn changes_the_script(&self, script: &str) {
-        std::fs::write(
-            agents::script_at(&agents::hooks_folder(&self.data()), name()),
-            script,
-        )
-        .unwrap();
+        for at in agents::scripts_of(&agents::hooks_folder(&self.data()), name()) {
+            std::fs::write(at, script).unwrap();
+        }
     }
 
     fn run(&self, args: &[&str], heard: &str) -> Output {
@@ -243,11 +241,9 @@ fn a_script_changed_after_it_was_registered_does_not_run_and_says_so() {
 fn a_script_that_vanished_does_not_run_and_says_so() {
     let home = Home::new();
     home.registers(denying(), Event::BeforeTool, &AGENTS, 30);
-    std::fs::remove_file(agents::script_at(
-        &agents::hooks_folder(&home.data()),
-        name(),
-    ))
-    .unwrap();
+    for at in agents::scripts_of(&agents::hooks_folder(&home.data()), name()) {
+        std::fs::remove_file(at).unwrap();
+    }
     let said = silent(&home.hook("codex"));
     assert!(said.contains("changed since you registered it"), "{said}");
 }

@@ -337,7 +337,7 @@ En la barra lateral, un punto al lado de cada hook te dice cómo está:
 Lo que conviene saber:
 
 - **Es un sí por hook y por equipo.** **Aplicar aquí** nunca registra un hook, y en otro equipo se te pregunta de nuevo.
-- **Si su texto cambia**, deja de correr hasta que lo registres otra vez, en cada equipo. Su página dice «Cambió desde que lo registraste: no corre hasta que lo registres de nuevo».
+- **Si su texto cambia**, cada equipo sigue corriendo la versión que registraste ahí hasta que registres la nueva ahí. Su página dice «Cambió desde que lo registraste: este equipo corre la versión que registraste hasta que registres esta». Para detenerlo, usa **Quitarlo de los agentes**.
 - **Si lo eliminas o lo archivas**, Tisty lo saca de cada agente.
 - **Codex** lo corre solo después de que lo apruebes ahí: «Apruébalo en Codex con /hooks».
 
@@ -409,7 +409,7 @@ En la página del hook, cada distro de este equipo tiene su propia fila, como «
 - **El intérprete se busca en el PATH básico de la distro**, sin tu perfil ni las variables del agente. Por eso un `node` instalado con nvm no aparece. Si falta, deja pasar la llamada y lo dice.
 - **Necesita los programas de Windows encendidos en la distro** (`[interop] enabled`), igual que los hooks de Tisty, que llaman a `tisty.exe` por `/mnt/c`.
 - **Abrir la página del hook no pone en marcha la distro.** **Registrar** y **Verificar** sí.
-- **Si cambias su texto**, deja de correr en la distro hasta que lo registres de nuevo ahí.
+- **Si cambias su texto**, la distro sigue corriendo la versión que registraste ahí hasta que registres la nueva ahí.
 - **Si lo eliminas o lo archivas**, Tisty lo saca de los agentes de la distro.
 
 ### Verificar
