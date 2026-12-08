@@ -1796,7 +1796,7 @@
   "wakeTheirs": "Ahora ese interruptor lo tiene Windows. Vuelve a activarlo en Configuración → Aplicaciones → Inicio.",
   "wakeOfferLabel": "Recordatorios con Tisty cerrado",
   "wakeOfferTitle": "¿Abrir Tisty al iniciar sesión?",
-  "wakeOfferWhy": "Tus recordatorios suenan aunque Tisty esté cerrado, mientras el equipo esté encendido. Si se abre al iniciar sesión, también quedan al día los que agregue un agente u otro equipo.",
+  "wakeOfferWhy": "Así Tisty te avisa a tiempo aunque no lo abras, también con los recordatorios que agregue un agente u otro equipo.",
   "wakeOfferGo": "Abrirlo al iniciar sesión",
   "wakeOfferNo": "No, gracias",
   "wakeOfferSeen": "Entendido",

@@ -238,7 +238,7 @@ What you see and hear on the computer in front of you.
 **This window**
 
 - **When you close the window**: what Tisty does when you close its window. For example, **Leave it in the tray**.
-- **Start with the computer**: Tisty opens tucked away, with no window, when you sign in.
+- **Start with the computer**: Tisty opens tucked away, with no window, when you sign in. It is on once you finish the welcome, and you turn it off here.
 
 **If Windows took Tisty's startup away**
 
@@ -577,7 +577,7 @@ At the top you see the version, the licence and what Tisty is.
 
 **Help**
 
-- **The welcome**, with **Show it again** and **Open the guide**. **Show it again** asks again about language, where your copies go, whether it starts with the computer and what closing the window does, without touching what you wrote.
+- **The welcome**, with **Show it again** and **Open the guide**. **Show it again** asks again about language, where your copies go, the name you sign with and your agents, without touching what you wrote. It does not ask about startup or the window: once you finish it, Tisty starts with the computer and stays in the tray when you close the window, and you change both in **Look and window**.
 - **Help on tisty.app**, with **Open ↗**.
 
 **Support Tisty**

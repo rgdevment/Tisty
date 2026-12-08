@@ -60,6 +60,7 @@ To be reminded on your phone too, [save the task to your calendar](#in-your-cale
 **What arrives with Tisty closed**
 A reminder your agent sets, or one from another computer, is booked the next time Tisty opens.
 - That is why, the first time you have a reminder, if Tisty does not already start with the computer, it offers to open when you sign in.
+- It asks only once: after **Open at sign-in**, **No, thanks** or the **✕** (**Not now**), it does not ask again. It only starts with the computer if you say yes.
 - Change it any time under **Settings › Look and window › Start with the computer**.
 - If Windows took Tisty's startup away, from Task Manager or from Settings → Apps → Startup, Tisty does not offer it. That row turns grey with the **Held by the system** note and **Open Windows Settings**, to turn it back on there.
 
