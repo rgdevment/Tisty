@@ -1,0 +1,394 @@
+use std::path::Path;
+
+use super::*;
+use crate::wiring::places::Os;
+use tisty_core::hook_table::ALL;
+
+fn place(home: &Path) -> Place {
+    Place {
+        distro: None,
+        os: Os::Linux,
+        home: home.to_path_buf(),
+        config: home.join(".config"),
+        dsh: home.join(".dsh"),
+        appdata: Some(home.join("AppData").join("Roaming")),
+        local: None,
+        bins: Vec::new(),
+        command: "/opt/tisty".to_string(),
+        open: true,
+        packaged: false,
+        mount: String::new(),
+        copilot: None,
+    }
+}
+
+fn entry(event: &str, matcher: Option<&str>) -> Entry {
+    Entry {
+        event: event.to_string(),
+        matcher: matcher.map(str::to_string),
+        command: String::new(),
+        timeout: None,
+    }
+}
+
+// An absolute path on whichever system runs the test, free of `~` short names.
+fn absolute(leaf: &str) -> String {
+    std::env::current_dir()
+        .unwrap()
+        .join("hooks")
+        .join(leaf)
+        .display()
+        .to_string()
+}
+
+fn from(command: &str) -> Result<PathBuf, Unfit> {
+    script_of(command, &place(Path::new("/home/me")))
+}
+
+#[test]
+fn claude_groups_keep_their_matcher_and_a_group_without_one_has_none() {
+    let text = r#"{"hooks":{
+        "PreToolUse":[{"matcher":"^Bash$","hooks":[
+            {"type":"command","command":"bash ~/a.sh","timeout":30},
+            {"type":"command","command":"~/b.sh"}]}],
+        "Stop":[{"hooks":[{"type":"command","command":"~/c.sh"}]}]}}"#;
+    let all = entries(Kind::Claude, text);
+    assert_eq!(all.len(), 3);
+    let by = |command: &str| all.iter().find(|one| one.command == command).unwrap();
+    assert_eq!(by("bash ~/a.sh").event, "PreToolUse");
+    assert_eq!(by("bash ~/a.sh").matcher.as_deref(), Some("^Bash$"));
+    assert_eq!(by("bash ~/a.sh").timeout, Some(30));
+    assert_eq!(by("~/b.sh").matcher.as_deref(), Some("^Bash$"));
+    assert_eq!(by("~/b.sh").timeout, None);
+    assert_eq!(by("~/c.sh").event, "Stop");
+    assert_eq!(by("~/c.sh").matcher, None);
+}
+
+#[test]
+fn cursor_reads_flat_entries() {
+    let text = r#"{"version":1,"hooks":{"beforeShellExecution":[{"command":"./x.sh","timeout":7},{"command":"~/y.sh"}]}}"#;
+    let all = entries(Kind::Cursor, text);
+    assert_eq!(all.len(), 2);
+    assert_eq!(all[0].event, "beforeShellExecution");
+    assert_eq!(all[0].matcher, None);
+    assert_eq!(all[0].command, "./x.sh");
+    assert_eq!(all[0].timeout, Some(7));
+}
+
+#[test]
+fn copilot_reads_time_in_seconds_and_either_shell() {
+    let text = r#"{"version":1,"hooks":{"preToolUse":[
+        {"type":"command","bash":"~/a.sh","timeoutSec":12},
+        {"type":"command","powershell":"~/a.ps1"}]}}"#;
+    let all = entries(Kind::Copilot, text);
+    assert_eq!(all.len(), 2);
+    assert_eq!(all[0].command, "~/a.sh");
+    assert_eq!(all[0].timeout, Some(12));
+    assert_eq!(all[1].command, "~/a.ps1");
+    assert_eq!(all[1].timeout, None);
+    // `timeout` is not Copilot's word.
+    let other = r#"{"hooks":{"stop":[{"bash":"~/a.sh","timeout":9}]}}"#;
+    assert_eq!(entries(Kind::Copilot, other)[0].timeout, None);
+}
+
+#[test]
+fn gemini_and_qwen_count_milliseconds_rounded_up_into_range() {
+    let text = |ms: u64| {
+        format!(
+            r#"{{"hooks":{{"BeforeTool":[{{"hooks":[{{"command":"~/a.sh","timeout":{ms}}}]}}]}}}}"#
+        )
+    };
+    for kind in [Kind::Gemini, Kind::Qwen] {
+        assert_eq!(entries(kind, &text(5000))[0].timeout, Some(5));
+        assert_eq!(entries(kind, &text(1500))[0].timeout, Some(2));
+        assert_eq!(entries(kind, &text(1))[0].timeout, Some(1));
+        assert_eq!(
+            entries(kind, &text(10_000_000))[0].timeout,
+            Some(TIMEOUT_AT_MOST)
+        );
+    }
+    // Claude counts seconds, clamped to the same ceiling.
+    assert_eq!(
+        entries(Kind::Claude, &text(5000))[0].timeout,
+        Some(TIMEOUT_AT_MOST)
+    );
+    assert_eq!(entries(Kind::Claude, &text(5))[0].timeout, Some(5));
+}
+
+#[test]
+fn antigravity_reads_top_level_keys_and_skips_its_own() {
+    let text = r#"{
+        "guard":{"PreToolUse":[{"matcher":"^run_command$","hooks":[{"command":"~/g.sh"}]}]},
+        "tisty":{"Stop":[{"hooks":[{"command":"x"}]}]},
+        "tisty-extra":{"Stop":[{"hooks":[{"command":"y"}]}]},
+        "number":5}"#;
+    let all = entries(Kind::Antigravity, text);
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].event, "PreToolUse");
+    assert_eq!(all[0].matcher.as_deref(), Some("^run_command$"));
+    assert_eq!(all[0].command, "~/g.sh");
+}
+
+#[test]
+fn factory_has_no_root_and_codex_reads_under_hooks() {
+    let factory = r#"{"PostToolUse":[{"matcher":"^Execute$","hooks":[{"command":"~/f.sh"}]}]}"#;
+    let all = entries(Kind::Factory, factory);
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].event, "PostToolUse");
+    // The same shape under `hooks` is nothing for Factory.
+    let wrapped = r#"{"hooks":{"PostToolUse":[{"hooks":[{"command":"~/f.sh"}]}]}}"#;
+    assert!(entries(Kind::Factory, wrapped).is_empty());
+    let codex = r#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"python3 ~/c.py"}]}]}}"#;
+    let all = entries(Kind::Codex, codex);
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].command, "python3 ~/c.py");
+    assert!(entries(Kind::Codex, factory).is_empty());
+}
+
+#[test]
+fn args_are_joined_into_the_command_with_spaces_quoted() {
+    let text = r#"{"hooks":{"Stop":[{"hooks":[{"command":"node","args":["a b.js","c"]}]}]}}"#;
+    assert_eq!(entries(Kind::Claude, text)[0].command, "node \"a b.js\" c");
+}
+
+#[test]
+fn entries_of_tisty_are_left_out_and_the_rest_stay() {
+    let text = r#"{"hooks":{"Stop":[{"hooks":[
+        {"command":"tisty run-hook --name a.sh --agent claude-code"},
+        {"command":"C:\\Tisty\\Tisty.exe hook --agent x"},
+        {"command":"~/mine.sh"}]}]}}"#;
+    let all = entries(Kind::Claude, text);
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].command, "~/mine.sh");
+    // Naming tisty alone, without its subcommand, is not enough to hide a hook.
+    let tidy = r#"{"hooks":{"Stop":[{"hooks":[{"command":"~/tisty-notes.sh"}]}]}}"#;
+    assert_eq!(entries(Kind::Claude, tidy).len(), 1);
+}
+
+#[test]
+fn text_that_is_not_json_or_has_no_hooks_gives_nothing() {
+    for kind in ALL {
+        assert!(entries(kind, "").is_empty());
+        assert!(entries(kind, "not json {").is_empty());
+        assert!(entries(kind, "[1,2]").is_empty());
+        assert!(entries(kind, "{}").is_empty());
+        assert!(entries(kind, r#"{"hooks":{"Stop":"nope"}}"#).is_empty());
+        assert!(entries(kind, r#"{"hooks":{"Stop":[{"matcher":"x"}]}}"#).is_empty());
+    }
+}
+
+#[test]
+fn every_placed_moment_comes_back_to_the_same_one() {
+    let mut seen = 0;
+    for kind in ALL {
+        for event in Event::ALL {
+            for tools in Tools::ALL {
+                // Only tool moments take a tool; the rest are always `Any`.
+                if !event.on_tools() && tools != Tools::Any {
+                    continue;
+                }
+                let Some(at) = placed(kind, event, tools) else {
+                    continue;
+                };
+                let one = entry(at.event, at.matcher);
+                let (back_event, back_tools) = trigger_of(kind, &one)
+                    .unwrap_or_else(|| panic!("{kind:?} {event:?} {tools:?} has no way back"));
+                // Whatever pair comes back must be placed at the very same spot.
+                let again = placed(kind, back_event, back_tools).unwrap();
+                assert_eq!((again.event, again.matcher), (at.event, at.matcher));
+                assert_eq!(
+                    (back_event, back_tools),
+                    (event, tools),
+                    "{kind:?} {event:?} {tools:?}"
+                );
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen > 40);
+}
+
+#[test]
+fn an_empty_star_or_dot_star_matcher_means_no_matcher() {
+    for said in [None, Some(""), Some("  "), Some("*"), Some(".*")] {
+        let one = entry("PreToolUse", said);
+        assert_eq!(
+            trigger_of(Kind::Claude, &one),
+            Some((Event::BeforeTool, Tools::Any)),
+            "{said:?}"
+        );
+    }
+    let one = entry("Stop", Some("*"));
+    assert_eq!(
+        trigger_of(Kind::Codex, &one),
+        Some((Event::Stop, Tools::Any))
+    );
+}
+
+#[test]
+fn an_unknown_moment_or_matcher_has_no_trigger() {
+    assert_eq!(
+        trigger_of(Kind::Claude, &entry("PreToolUse", Some("^Read$"))),
+        None
+    );
+    assert_eq!(trigger_of(Kind::Claude, &entry("Notification", None)), None);
+    assert_eq!(
+        trigger_of(Kind::Claude, &entry("Stop", Some("^Bash$"))),
+        None
+    );
+    // Antigravity has no prompt moment and Cursor's names are not Claude's.
+    assert_eq!(
+        trigger_of(Kind::Antigravity, &entry("UserPromptSubmit", None)),
+        None
+    );
+    assert_eq!(trigger_of(Kind::Cursor, &entry("PreToolUse", None)), None);
+    assert_eq!(
+        trigger_of(Kind::Cursor, &entry("preToolUse", None)),
+        Some((Event::BeforeTool, Tools::Any))
+    );
+}
+
+#[test]
+fn a_lone_script_with_a_home_prefix_resolves_under_home() {
+    let home = Path::new("/home/me");
+    for lead in [
+        "~/",
+        "$HOME/",
+        "${HOME}/",
+        "%USERPROFILE%\\",
+        "%USERPROFILE%/",
+        "$env:USERPROFILE\\",
+    ] {
+        let said = format!("{lead}hooks/guard.sh");
+        assert_eq!(from(&said), Ok(home.join("hooks/guard.sh")), "{said}");
+    }
+    assert_eq!(from("~\\g.ps1"), Ok(home.join("g.ps1")));
+}
+
+#[test]
+fn an_absolute_script_and_each_interpreter_are_accepted() {
+    let sh = absolute("g.sh");
+    assert_eq!(from(&sh), Ok(PathBuf::from(&sh)));
+    assert_eq!(from(&format!("\"{sh}\"")), Ok(PathBuf::from(&sh)));
+    assert_eq!(
+        from(&format!("& '{}'", absolute("g.ps1"))),
+        Ok(PathBuf::from(absolute("g.ps1")))
+    );
+    for (runner, leaf) in [
+        ("bash", "g.sh"),
+        ("sh", "g.sh"),
+        ("zsh", "g.sh"),
+        ("python", "g.py"),
+        ("python3", "g.py"),
+        ("py", "g.py"),
+        ("node", "g.js"),
+        ("pwsh", "g.ps1"),
+        ("powershell", "g.ps1"),
+        ("powershell.exe", "g.ps1"),
+        ("/usr/bin/bash", "g.sh"),
+    ] {
+        let at = absolute(leaf);
+        assert_eq!(
+            from(&format!("{runner} {at}")),
+            Ok(PathBuf::from(&at)),
+            "{runner}"
+        );
+    }
+}
+
+#[test]
+fn powershell_flags_that_only_change_how_it_starts_are_skipped() {
+    let at = absolute("g.ps1");
+    let command =
+        format!("powershell -NoProfile -NoLogo -NonInteractive -ExecutionPolicy Bypass -File {at}");
+    assert_eq!(from(&command), Ok(PathBuf::from(&at)));
+    assert_eq!(from(&format!("pwsh -File {at}")), Ok(PathBuf::from(&at)));
+    assert_eq!(
+        from(&format!("pwsh -noprofile {at}")),
+        Ok(PathBuf::from(&at))
+    );
+    assert_eq!(from(&format!("pwsh -Command {at}")), Err(Unfit::Arguments));
+    assert_eq!(from("pwsh -ExecutionPolicy"), Err(Unfit::Inline));
+}
+
+#[test]
+fn what_cannot_be_one_script_is_rejected_with_its_reason() {
+    let at = absolute("g.sh");
+    for command in [
+        "",
+        "echo hi",
+        "curl x.sh",
+        "bash",
+        "cat ~/a.sh | sh",
+        "~/a.sh; rm x",
+        "~/a.sh && ~/b.sh",
+        "~/a.sh > out",
+        "~/a.sh < in",
+        "`~/a.sh`",
+        "\"~/a.sh",
+    ] {
+        assert_eq!(from(command), Err(Unfit::Inline), "{command:?}");
+    }
+    assert_eq!(from(&format!("{at} --flag")), Err(Unfit::Arguments));
+    assert_eq!(from(&format!("bash {at} extra")), Err(Unfit::Arguments));
+    assert_eq!(from("~/a.sh x"), Err(Unfit::Arguments));
+    assert_eq!(from("bash -c 'x.sh'"), Err(Unfit::Arguments));
+    assert_eq!(from("bash ~/a.py"), Err(Unfit::Extension));
+    assert_eq!(from("python3 ~/a.sh"), Err(Unfit::Extension));
+    assert_eq!(from("node ~/a.txt"), Err(Unfit::Extension));
+    assert_eq!(from("bash ~/a"), Err(Unfit::Extension));
+}
+
+#[test]
+fn variables_and_relative_paths_are_rejected() {
+    for command in [
+        "$FOO/a.sh",
+        "~/$X/a.sh",
+        "~/%X%/a.sh",
+        "%APPDATA%\\a.sh",
+        "~other/a.sh",
+        "./a.sh",
+        "hooks/a.sh",
+        "a.sh",
+        "bash a.sh",
+        "../a.sh",
+    ] {
+        assert_eq!(from(command), Err(Unfit::Variable), "{command:?}");
+    }
+}
+
+#[test]
+fn copilot_lists_every_json_beside_its_own_and_others_list_one_file() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path());
+    let folder = tmp.path().join(".copilot").join("hooks");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("b.json"), "{}").unwrap();
+    std::fs::write(folder.join("a.json"), "{}").unwrap();
+    std::fs::write(folder.join("notes.txt"), "x").unwrap();
+    let got = files(Kind::Copilot, &here);
+    assert_eq!(got, vec![folder.join("a.json"), folder.join("b.json")]);
+    assert_eq!(
+        files(Kind::Claude, &here),
+        vec![tmp.path().join(".claude").join("settings.json")]
+    );
+    let empty = tempfile::tempdir().unwrap();
+    assert!(files(Kind::Copilot, &place(empty.path())).is_empty());
+}
+
+#[test]
+fn a_git_bash_drive_path_reads_as_its_windows_path_on_windows() {
+    let home = Path::new("/home/me");
+    let windows = Place {
+        os: Os::Windows,
+        ..place(home)
+    };
+    assert_eq!(
+        script_of("bash /c/Users/me/.claude/hooks/guard.sh", &windows),
+        Ok(PathBuf::from(r"C:\Users\me\.claude\hooks\guard.sh"))
+    );
+    assert_ne!(
+        script_of("bash /c/Users/me/guard.sh", &place(home)),
+        Ok(PathBuf::from(r"C:\Users\me\guard.sh"))
+    );
+}

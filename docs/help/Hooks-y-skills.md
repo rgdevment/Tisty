@@ -320,6 +320,17 @@ Por ejemplo, uno que detiene un `rm -rf` antes de que corra.
 
 Si otra mano deja una línea `hook-` que falta, se repite o no se entiende, el hook no se registra.
 
+### Traer uno que ya tienes
+
+**Nuevo hook › Traer uno de tus agentes** muestra los hooks que ya escribiste en los archivos de tus agentes en este equipo, sin los de Tisty.
+
+- **Nada corre ni cambia** al abrir la lista o al traer uno: Tisty solo lee esos archivos.
+- **Cada uno llega con su propio clic**, como un hook solo de este equipo, en espera. Corre solo cuando lo registras, después de leer el script entero.
+- **Se puede traer** cuando su comando es un archivo de script (`.ps1`, `.sh`, `.py` o `.js`), solo o tras su programa, dentro de tu carpeta personal, con un momento y unas herramientas que Tisty escribe. Una línea de shell, una variable en su ruta o argumentos se muestran con su motivo y quedan donde están.
+- **Un script que parece tener una credencial no se copia**, igual que con las reglas.
+- **Te avisa** cuando el script vive en un plugin, una extensión o un repositorio clonado; cuando parece responderle al agente con lo que imprime, para decidir o darle contexto, porque Tisty solo lee su código de salida; y cuando busca archivos junto a él, porque Tisty corre una copia guardada en otra carpeta.
+- **La entrada propia del agente queda.** Cuando registres el hook, quita tú esa entrada del archivo del agente, o correrá dos veces.
+
 ### Registrar
 
 Un hook tuyo corre solo después de que lo registras.

@@ -2,6 +2,7 @@ pub mod agents;
 mod catalog;
 mod copilot_homes;
 mod files;
+pub(crate) mod found_hooks;
 mod gemini_extension;
 mod hook_clients;
 mod hooked;

@@ -912,6 +912,13 @@ this computer and sending nothing:
   command is a `git push`, `gh pr create` or `gh pr merge`, and keeps only
   that yes or no, in the line of a call the hook did not answer in time. None of
   it is synced, backed up, put in a parcel or shared by link.
+  **Bring one from your agents** reads the hook entries in those same agents'
+  files, and the script each one calls, only while that list is open; nothing
+  is kept or sent. A hook you bring becomes an Agents document marked for this
+  computer, holding its script (one that reads like a credential is not
+  copied): like any Agents document it syncs to your other computers, keeps
+  its versions and can be read by an agent you connected, though it runs only
+  where you register it. The agent's file is left as it was.
 - **What stays.** Beside each file it changes, two copies: the one from before
   its first write, ending in `.before-tisty`, and the one from just before,
   ending in `.before-tisty-last`, both deleted once nothing of Tisty is left in

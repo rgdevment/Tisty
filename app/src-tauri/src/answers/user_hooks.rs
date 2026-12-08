@@ -267,7 +267,7 @@ fn made(session: &mut Session, asked: &NewHook) -> Answer<tisty_core::docs::Doc>
 }
 
 // A hook for this computer alone lives in this computer's own folder, the one its `on-` line names.
-fn mine_made(
+pub(super) fn mine_made(
     session: &mut Session,
     me: &tisty_core::event::DeviceId,
 ) -> Answer<tisty_core::model::FolderId> {
