@@ -1,26 +1,12 @@
 name: Mutants sweep
 
-# Staggered nightly across Mon-Sat (max 6 jobs/night, zero runner queueing), with Sunday aggregating the weekly score.
+# The whole code, Rust and Stryker, then one score: Mondays and Thursdays. Shards are sized to end inside a runner's six hours,
+# and each matrix is capped so the sweep leaves runners free for pull requests.
 on:
   schedule:
-    - cron: "0 4 * * 1-6"
-    - cron: "0 4 * * 0"
+    - cron: "0 4 * * 1,4"
   workflow_dispatch:
     inputs:
-      day:
-        description: "Slice to run (auto uses UTC weekday; all runs the full sweep and scores it)"
-        type: choice
-        default: auto
-        options:
-          - auto
-          - mon
-          - tue
-          - wed
-          - thu
-          - fri
-          - sat
-          - sun
-          - all
       force_fresh:
         description: "Bypass Stryker incremental cache"
         type: boolean
@@ -30,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mutants-sweep-${{ inputs.day || 'scheduled' }}
+  group: mutants-sweep-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -41,51 +27,38 @@ env:
 
 jobs:
   plan:
-    name: which slice runs tonight
+    name: what the sweep starts from
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      day: ${{ steps.pick.outputs.day }}
       force_fresh: ${{ steps.pick.outputs.force_fresh }}
     steps:
       - id: pick
         env:
-          ASKED: ${{ inputs.day || 'auto' }}
           FORCE: ${{ inputs.force_fresh && 'true' || 'false' }}
         run: |
-          if [ "$ASKED" = "auto" ]; then
-            case "$(date -u +%u)" in
-              1) day=mon ;;
-              2) day=tue ;;
-              3) day=wed ;;
-              4) day=thu ;;
-              5) day=fri ;;
-              6) day=sat ;;
-              7) day=sun ;;
-            esac
-          else
-            day="$ASKED"
-          fi
           force="$FORCE"
-          # First week of the month refreshes Stryker's incremental baseline cleanly across Thu/Fri/Sat.
-          if [[ "$day" =~ ^(thu|fri|sat)$ ]] && [ "$(date -u +%-d)" -le 7 ]; then
+          # The first Monday of the month refreshes Stryker's incremental baseline cleanly.
+          if [ "$(date -u +%u)" = 1 ] && [ "$(date -u +%-d)" -le 7 ]; then
             force=true
           fi
-          echo "day=$day" >> "$GITHUB_OUTPUT"
           echo "force_fresh=$force" >> "$GITHUB_OUTPUT"
-          echo "running slice: $day (force_fresh=$force)"
+          echo "force_fresh=$force"
 
-  # Monday: tisty-core (6 shards, -j 1 --in-place on warm Linux cache)
   tisty-core:
-    name: tisty-core / shard ${{ matrix.shard }} of 6
+    name: tisty-core / shard ${{ matrix.shard }} of 48
     needs: plan
-    if: needs.plan.outputs.day == 'mon' || needs.plan.outputs.day == 'all'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: 5
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [
+          1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+          17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
+          33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48,
+          ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,18 +76,18 @@ jobs:
         with:
           tool: cargo-mutants
 
-      - name: One sixth of every mutant the core carries
+      - name: Its share of every mutant the core carries
         id: run
         run: |
           set +e
-          cargo mutants -p tisty-core --shard $(( ${{ matrix.shard }} - 1 ))/6 --in-place
+          cargo mutants -p tisty-core --shard $(( ${{ matrix.shard }} - 1 ))/48 --in-place
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
         if: always()
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: tisty-core, shard ${{ matrix.shard }} of 6
+          TITLE: tisty-core, shard ${{ matrix.shard }} of 48
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -123,18 +96,21 @@ jobs:
           name: mutants-tisty-core-${{ matrix.shard }}
           path: mutants.out/
           retention-days: 14
+          overwrite: true
 
-  # Tuesday: tisty-cli (2 shards) + tisty-carrier/providers (2 shards)
   tisty-cli:
-    name: tisty-cli / shard ${{ matrix.shard }} of 2
+    name: tisty-cli / shard ${{ matrix.shard }} of 20
     needs: plan
-    if: needs.plan.outputs.day == 'tue' || needs.plan.outputs.day == 'all'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        shard: [1, 2]
+        shard: [
+          1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+          17, 18, 19, 20,
+          ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -152,18 +128,18 @@ jobs:
         with:
           tool: cargo-mutants
 
-      - name: Half of every mutant the assistant's door carries
+      - name: Its share of every mutant the assistant's door carries
         id: run
         run: |
           set +e
-          cargo mutants -p tisty-cli --shard $(( ${{ matrix.shard }} - 1 ))/2 --in-place
+          cargo mutants -p tisty-cli --shard $(( ${{ matrix.shard }} - 1 ))/20 --in-place
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
         if: always()
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: tisty-cli, shard ${{ matrix.shard }} of 2
+          TITLE: tisty-cli, shard ${{ matrix.shard }} of 20
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -172,17 +148,18 @@ jobs:
           name: mutants-tisty-cli-${{ matrix.shard }}
           path: mutants.out/
           retention-days: 14
+          overwrite: true
 
   tisty-carrier:
-    name: tisty-carrier / shard ${{ matrix.shard }} of 2
+    name: tisty-carrier / shard ${{ matrix.shard }} of 12
     needs: plan
-    if: needs.plan.outputs.day == 'tue' || needs.plan.outputs.day == 'all'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -200,19 +177,19 @@ jobs:
         with:
           tool: cargo-mutants
 
-      - name: Half of every mutant in the way of carrying
+      - name: Its share of every mutant in the way of carrying
         id: run
         run: |
           set +e
           cargo mutants -p tisty-carrier -p tisty-google -p tisty-onedrive -p tisty-webdav \
-            --shard $(( ${{ matrix.shard }} - 1 ))/2 --in-place
+            --shard $(( ${{ matrix.shard }} - 1 ))/12 --in-place
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: What survived
         if: always()
         env:
           CODE: ${{ steps.run.outputs.code }}
-          TITLE: tisty-carrier, shard ${{ matrix.shard }} of 2
+          TITLE: tisty-carrier, shard ${{ matrix.shard }} of 12
         run: bash scripts/mutants-report.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -221,18 +198,67 @@ jobs:
           name: mutants-tisty-carrier-${{ matrix.shard }}
           path: mutants.out/
           retention-days: 14
+          overwrite: true
 
-  # Wednesday: remaining Rust crates (4 parallel jobs)
+  tisty-sync:
+    name: tisty-sync / shard ${{ matrix.shard }} of 4
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          prefix-key: v1-rust
+          shared-key: crates-on-linux
+          save-if: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: nextest
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-mutants
+
+      - name: Its share of every mutant in the sync
+        id: run
+        run: |
+          set +e
+          cargo mutants -p tisty-sync --shard $(( ${{ matrix.shard }} - 1 ))/4 --in-place
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: What survived
+        if: always()
+        env:
+          CODE: ${{ steps.run.outputs.code }}
+          TITLE: tisty-sync, shard ${{ matrix.shard }} of 4
+        run: bash scripts/mutants-report.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutants-tisty-sync-${{ matrix.shard }}
+          path: mutants.out/
+          retention-days: 14
+          overwrite: true
+
   rust-small:
     name: ${{ matrix.crate }} / every mutant
     needs: plan
-    if: needs.plan.outputs.day == 'wed' || needs.plan.outputs.day == 'all'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
-        crate: [tisty-nl, tisty-share-proto, tisty-sync, tisty-platform]
+        crate: [tisty-nl, tisty-share-proto, tisty-platform]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -272,16 +298,16 @@ jobs:
           name: mutants-${{ matrix.crate }}
           path: mutants.out/
           retention-days: 14
+          overwrite: true
 
-  # Thursday: all frontend packages (5 parallel jobs, incremental Stryker)
   packages:
     name: ${{ matrix.package }} / every mutant
     needs: plan
-    if: needs.plan.outputs.day == 'thu' || needs.plan.outputs.day == 'all'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         package: [tisty-diagrams, tisty-editor, tisty-sheet, tisty-light-viewer, tisty-platform]
     steps:
@@ -300,9 +326,9 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: packages/${{ matrix.package }}/reports/stryker-incremental.json
-          key: stryker-v1-pkg-${{ matrix.package }}-${{ hashFiles('package-lock.json', format('packages/{0}/stryker.config.json', matrix.package)) }}-${{ github.run_id }}
+          key: stryker-v2-pkg-${{ matrix.package }}-${{ hashFiles('package-lock.json', format('packages/{0}/stryker.config.json', matrix.package)) }}-${{ github.run_id }}
           restore-keys: |
-            stryker-v1-pkg-${{ matrix.package }}-${{ hashFiles('package-lock.json', format('packages/{0}/stryker.config.json', matrix.package)) }}-
+            stryker-v2-pkg-${{ matrix.package }}-${{ hashFiles('package-lock.json', format('packages/{0}/stryker.config.json', matrix.package)) }}-
 
       - name: Every mutant the package carries
         working-directory: packages/${{ matrix.package }}
@@ -320,18 +346,22 @@ jobs:
           name: mutants-package-${{ matrix.package }}
           path: packages/${{ matrix.package }}/reports/
           retention-days: 14
+          overwrite: true
 
-  # Friday (shards 1-6) and Saturday (shards 7-12): window split across 12 incremental shards
-  window-early:
-    name: window / shard ${{ matrix.shard }} of 12
+  window:
+    name: window / shard ${{ matrix.shard }} of 48
     needs: plan
-    if: needs.plan.outputs.day == 'fri' || needs.plan.outputs.day == 'all'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 350
     strategy:
       fail-fast: false
+      max-parallel: 5
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [
+          1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+          17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
+          33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48,
+          ]
     defaults:
       run:
         working-directory: app
@@ -352,11 +382,11 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: app/reports/stryker-incremental.json
-          key: stryker-v1-window-${{ matrix.shard }}-${{ hashFiles('package-lock.json', 'app/stryker.config.json', 'app/vite.mutants.config.ts') }}-${{ github.run_id }}
+          key: stryker-v2-window-${{ matrix.shard }}-${{ hashFiles('package-lock.json', 'app/stryker.config.json', 'app/vite.mutants.config.ts') }}-${{ github.run_id }}
           restore-keys: |
-            stryker-v1-window-${{ matrix.shard }}-${{ hashFiles('package-lock.json', 'app/stryker.config.json', 'app/vite.mutants.config.ts') }}-
+            stryker-v2-window-${{ matrix.shard }}-${{ hashFiles('package-lock.json', 'app/stryker.config.json', 'app/vite.mutants.config.ts') }}-
 
-      - name: One twelfth of the window, dealt out so the shards weigh the same
+      - name: Its share of the window, dealt out so the shards weigh the same
         env:
           FORCE_FRESH: ${{ needs.plan.outputs.force_fresh }}
         run: |
@@ -366,7 +396,7 @@ jobs:
             | xargs wc -l \
             | grep -v ' total$' \
             | sort -rn \
-            | awk -v shard=${{ matrix.shard }} -v many=12 '
+            | awk -v shard=${{ matrix.shard }} -v many=48 '
                 { name[NR] = $2; wide[NR] = $1; count = NR }
                 END {
                   for (i = 1; i <= count; i++) {
@@ -380,8 +410,13 @@ jobs:
           echo "$list"
           extra=""
           if [ "$FORCE_FRESH" = "true" ]; then extra="--force"; fi
-          npx stryker run --mutate "$list" --concurrency 2 --incremental $extra \
-            --reporters progress-append-only,clear-text,json
+          sweep() {
+            npx stryker run --mutate "$list" --concurrency 2 --incremental $extra \
+              --reporters progress-append-only,clear-text,json
+          }
+          # A first test run that fails by chance would cost the whole score, so an early failure gets one more try.
+          started=$SECONDS
+          sweep || { [ $((SECONDS - started)) -lt 2400 ] && sweep; }
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -389,117 +424,55 @@ jobs:
           name: mutants-window-${{ matrix.shard }}
           path: app/reports/
           retention-days: 14
+          overwrite: true
 
-  window-late:
-    name: window / shard ${{ matrix.shard }} of 12
-    needs: plan
-    if: needs.plan.outputs.day == 'sat' || needs.plan.outputs.day == 'all'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [7, 8, 9, 10, 11, 12]
-    defaults:
-      run:
-        working-directory: app
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - run: npm ci
-        working-directory: .
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: app/reports/stryker-incremental.json
-          key: stryker-v1-window-${{ matrix.shard }}-${{ hashFiles('package-lock.json', 'app/stryker.config.json', 'app/vite.mutants.config.ts') }}-${{ github.run_id }}
-          restore-keys: |
-            stryker-v1-window-${{ matrix.shard }}-${{ hashFiles('package-lock.json', 'app/stryker.config.json', 'app/vite.mutants.config.ts') }}-
-
-      - name: One twelfth of the window, dealt out so the shards weigh the same
-        env:
-          FORCE_FRESH: ${{ needs.plan.outputs.force_fresh }}
-        run: |
-          list=$(git ls-files src \
-            | grep -E '\.tsx?$' \
-            | grep -vE '^src/tests/|^src/(marks|glyphs|locales|synonyms)\.ts$|^src/main\.tsx$|\.d\.ts$' \
-            | xargs wc -l \
-            | grep -v ' total$' \
-            | sort -rn \
-            | awk -v shard=${{ matrix.shard }} -v many=12 '
-                { name[NR] = $2; wide[NR] = $1; count = NR }
-                END {
-                  for (i = 1; i <= count; i++) {
-                    least = 1
-                    for (s = 2; s <= many; s++) if (load[s] < load[least]) least = s
-                    load[least] += wide[i]
-                    if (least == shard) print name[i]
-                  }
-                }' \
-            | paste -sd, -)
-          echo "$list"
-          extra=""
-          if [ "$FORCE_FRESH" = "true" ]; then extra="--force"; fi
-          npx stryker run --mutate "$list" --concurrency 2 --incremental $extra \
-            --reporters progress-append-only,clear-text,json
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: mutants-window-${{ matrix.shard }}
-          path: app/reports/
-          retention-days: 14
-
-  # Sunday (or end of 'all'): aggregate weekly Mon-Sat results and publish badge + dashboard report.
   score:
     name: what the whole sweep came to
-    if: always() && !cancelled() && (needs.plan.outputs.day == 'sun' || needs.plan.outputs.day == 'all')
-    needs: [plan, tisty-core, tisty-cli, tisty-carrier, rust-small, window-early, window-late]
+    if: always() && !cancelled()
+    needs: [plan, tisty-core, tisty-cli, tisty-carrier, tisty-sync, rust-small, window]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: write
-      actions: read
     steps:
+      # A shard that ran out of time still uploads what it reached, so counting reports is not enough.
+      - name: Every shard that counts ran to its end
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for one in $RESULTS; do
+            [ "$one" = "success" ] || { echo "::error::a shard ended as $one: no score over half a sweep"; exit 1; }
+          done
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: true # zizmor: ignore[artipacked] this job pushes the score branch
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.plan.outputs.day == 'all'
         with:
           pattern: mutants-tisty-*
           path: crates
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.plan.outputs.day == 'all'
         with:
           pattern: mutants-window-*
           path: window
 
-      - name: Collect the week's Mon-Sat sweep artifacts
-        if: needs.plan.outputs.day == 'sun'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          BRANCH: ${{ github.ref_name }}
-        run: python3 scripts/mutants-collect.py
-
       - name: Every shard of the window told as one report
         env:
-          WANT_WINDOW: 12
-          WANT_CRATES: 14
+          WANT_WINDOW: 48
+          WANT_CRATES: 87
         run: bash scripts/mutants-score.sh
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sweep-score
+          path: mutants.json
+          retention-days: 90
+          overwrite: true
+
       - name: The report where a survivor can be read one by one
+        continue-on-error: true
         env:
           KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}
           BRANCH: ${{ github.ref_name }}

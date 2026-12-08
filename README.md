@@ -2240,7 +2240,7 @@ way.
       src="https://img.shields.io/github/actions/workflow/status/rgdevment/Tisty/ci.yml?style=flat-square&logo=github-actions&label=Build"
       alt="Build status"/>
   </a>
-  <a href="https://github.com/rgdevment/Tisty/actions/workflows/mutants.yml">
+  <a href="https://github.com/rgdevment/Tisty/actions/workflows/mutants-sweep.yml">
     <img
       src="https://img.shields.io/endpoint?style=flat-square&url=https%3A%2F%2Fraw.githubusercontent.com%2Frgdevment%2FTisty%2Fscore%2Fmutants.json"
       alt="Mutation score"/>

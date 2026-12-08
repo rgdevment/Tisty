@@ -60,7 +60,7 @@ jobs:
 
       - run: npm ci
 
-      # The same config Mutants uses; `--dryRunOnly` stops after the initial test run, before any mutant.
+      # The same config the sweep uses; `--dryRunOnly` stops after the initial test run, before any mutant.
       - name: The initial test run of Stryker passes
         working-directory: app
         run: npx stryker run --dryRunOnly
