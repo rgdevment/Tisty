@@ -34,3 +34,51 @@ last job red: the release itself goes out.
 `node scripts/posts.mjs preview <version>` shows what each network would get.
 The Posts workflow, run by hand from main, sends the pinned post with its reply,
 or any post of the queue by its id, with the keys of the `posts` environment.
+
+## The symbols of a release
+
+A frame written `+0x…` is an offset from the start of the binary that panicked.
+A frame taken from a backtrace is the address a call returns to, so subtract one
+from it to land on the line that called. It reads only against the symbols of the
+very build that shipped: a rebuild of the same tag does not match. The release
+run keeps them for 90 days, so fetch them while a report is fresh:
+
+```sh
+gh run list --workflow release.yml --branch v1.2.3
+gh run download <run-id> --pattern 'symbols-*' --dir symbols
+```
+
+Each artifact lands in a folder of its own name under `symbols/`:
+
+| Artifact | Holds |
+| --- | --- |
+| `symbols-windows-<version>` | `tisty_gui.pdb` (the window) and `tisty.pdb` (the CLI and the MCP) |
+| `symbols-macos-<arch>-<version>` | one `.dSYM` for the window and one for the CLI |
+
+### Windows
+
+Take the `.exe` from the installer of that version (7-Zip opens it), put its PDB
+beside it, and ask LLVM's symbolizer. `tisty-gui.exe` goes with `tisty_gui.pdb`,
+`tisty.exe` with `tisty.pdb`:
+
+```sh
+llvm-symbolizer --obj=tisty-gui.exe --relative-address 0x200000
+```
+
+Each answer is the function and its `file:line`, one pair per inlined call. The
+PDB alone is not enough: without the `.exe` the symbolizer refuses it. Give the
+offset with its `0x`, or the answer is only `??`.
+
+### macOS
+
+Take the artifact of the same architecture, `aarch64` read with `-arch arm64` and
+`x86_64` with `-arch x86_64`. `0x100000000` is where the image is taken to load,
+so the address is that plus the offset:
+
+```sh
+atos -o symbols/symbols-macos-aarch64-1.2.3/<name>.dSYM/Contents/Resources/DWARF/<file> -arch arm64 -l 0x100000000 0x100200000
+```
+
+The shipped binaries keep their function names, so once the 90 days are gone the
+same command with `-o Tisty.app/Contents/MacOS/tisty-gui` still names each frame,
+without the line. On Windows nothing is left to read them with.
