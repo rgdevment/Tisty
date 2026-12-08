@@ -1,7 +1,8 @@
 use std::path::Path;
 use std::process::{Child, Command};
 
-/// Starting and ending child processes. It picks no program, sets no deadline and reads no output.
+/// Starting and ending child processes. It only says whether a file would start, and leaves the
+/// choice of program to the caller; it sets no deadline and reads no output.
 pub trait Processes {
     /// No window on Windows, a group of its own on Unix.
     fn alone(&self, command: &mut Command);
