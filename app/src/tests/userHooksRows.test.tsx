@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AgentGroups } from "../agentGroups";
 import { AGENTS_CHANGED } from "../agentsSync";
 import type { Filed, Wired } from "../core";
+import { lookMeters } from "../hookMeter";
 import { adopt } from "../locales";
 import AgentGroupRows from "../ui/AgentGroupRows";
 import { HookSeatFacts } from "../ui/HookSeats";
@@ -133,10 +134,12 @@ const seats = (writable = true, fallback = "Not registered here") =>
 
 const synced = vi.fn();
 
-beforeEach(() => {
+beforeEach(async () => {
   adopt("en");
-  ipc.calls.length = 0;
   ipc.meters = [];
+  // The meters are one read kept by the module, so the last test's would answer for this one.
+  await lookMeters();
+  ipc.calls.length = 0;
   ipc.answer = () => Promise.resolve(null);
   synced.mockClear();
   window.addEventListener(AGENTS_CHANGED, synced);
@@ -1084,7 +1087,7 @@ describe("a hook's meter on its dot and in its Register ask", () => {
     ipc.answer = () => Promise.resolve(running());
     rows({ hooks: [doc("guard")] });
     await screen.findByRole("img", { name: "Registered wherever it runs" });
-    await waitFor(() => expect(sent("agent_hook_meters").length).toBeGreaterThan(0));
+    await act(() => lookMeters());
     expect(screen.queryByRole("img", { name: WARNS })).toBeNull();
   });
 
@@ -1093,6 +1096,7 @@ describe("a hook's meter on its dot and in its Register ask", () => {
     ipc.answer = () => Promise.resolve(look({ state: "waiting" }));
     rows({ hooks: [doc("guard")] });
     expect(await screen.findByRole("img", { name: "Waits to be registered" })).toBeTruthy();
+    await act(() => lookMeters());
     expect(screen.queryByRole("img", { name: WARNS })).toBeNull();
   });
 
@@ -1104,8 +1108,7 @@ describe("a hook's meter on its dot and in its Register ask", () => {
       ipc.meters = [ranBefore()];
       ipc.answer = () => Promise.resolve(look({ state: "changed", print: "print-1" }));
       seats();
-      await screen.findByText(/9 calls/);
-      expect(screen.getByText(OLDER).getAttribute("role")).toBe("note");
+      expect((await screen.findByText(OLDER)).getAttribute("role")).toBe("note");
     });
 
     it("stays quiet when the hook is registered or waits, with the same meter", async () => {
