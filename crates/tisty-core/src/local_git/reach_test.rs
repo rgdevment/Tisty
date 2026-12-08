@@ -163,7 +163,7 @@ fn a_git_without_the_exec_bit_is_skipped() {
     use std::os::unix::fs::PermissionsExt;
     let first = tempfile::tempdir().unwrap();
     let second = tempfile::tempdir().unwrap();
-    let plain = first.path().join(&program());
+    let plain = first.path().join(program());
     std::fs::write(&plain, "x").unwrap();
     std::fs::set_permissions(&plain, std::fs::Permissions::from_mode(0o644)).unwrap();
     let wanted = runnable_file(second.path(), &program());
