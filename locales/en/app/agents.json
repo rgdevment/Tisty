@@ -34,7 +34,7 @@
   "agentHookBringIt": "Bring it",
   "agentHookBringTwice": "Once you register it, it also runs from the agent's own entry: take that entry out of {{name}} so it does not run twice.",
   "agentHookFoundThirdParty": "It lives in a plugin, an extension or a cloned repository: someone else wrote it.",
-  "agentHookFoundSpeaks": "It seems to decide by what it prints. Tisty only reads its exit code (2 stops the call), so it may stop deciding: keep the agent's own entry until you have tried it.",
+  "agentHookFoundSpeaks": "It seems to answer the agent with what it prints, to decide or to add context. Tisty only reads its exit code (2 stops the call) and not what it prints, so it may stop working: keep the agent's own entry until you have tried it.",
   "agentHookFoundBeside": "It looks for files next to it, and Tisty runs a copy kept in another folder.",
   "agentHookFoundMoment": "Its moment or its tools are not ones Tisty writes.",
   "agentHookFoundInline": "It runs a command, not a script file.",

@@ -34,7 +34,7 @@
   "agentHookBringIt": "Traerlo",
   "agentHookBringTwice": "Cuando lo registres, también correrá desde la entrada propia del agente: quita esa entrada de {{name}} para que no corra dos veces.",
   "agentHookFoundThirdParty": "Vive en un plugin, una extensión o un repositorio clonado: lo escribió otra persona.",
-  "agentHookFoundSpeaks": "Parece decidir por lo que imprime. Tisty solo lee su código de salida (2 detiene la llamada), así que puede dejar de decidir: mantén la entrada propia del agente hasta probarlo.",
+  "agentHookFoundSpeaks": "Parece responderle al agente con lo que imprime, para decidir o para darle contexto. Tisty solo lee su código de salida (2 detiene la llamada) y no lo que imprime, así que puede dejar de funcionar: mantén la entrada propia del agente hasta probarlo.",
   "agentHookFoundBeside": "Busca archivos junto a él, y Tisty corre una copia guardada en otra carpeta.",
   "agentHookFoundMoment": "Su momento o sus herramientas no son de los que escribe Tisty.",
   "agentHookFoundInline": "Corre un comando, no un archivo de script.",

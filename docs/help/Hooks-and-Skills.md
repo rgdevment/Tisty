@@ -324,7 +324,7 @@ If someone else leaves a `hook-` line missing, repeated or unreadable, the hook 
 - **Each one comes on its own click**, as a hook for this computer alone, waiting. It runs only once you register it, after reading the whole script.
 - **It can be brought** when its command is a script file (`.ps1`, `.sh`, `.py` or `.js`), alone or after its program, inside your home folder, with a moment and tools Tisty writes. A line of shell, a variable in its path or arguments are shown with their reason and stay where they are.
 - **A script that reads like it holds a credential is not copied**, as with the rules.
-- **It warns you** when the script lives in a plugin, an extension or a cloned repository; when it seems to decide by what it prints, since Tisty only reads its exit code; and when it looks for files next to it, since Tisty runs a copy kept in another folder.
+- **It warns you** when the script lives in a plugin, an extension or a cloned repository; when it seems to answer the agent with what it prints, to decide or to add context, since Tisty only reads its exit code; and when it looks for files next to it, since Tisty runs a copy kept in another folder.
 - **The agent's own entry stays.** Once you register the hook, take that entry out of the agent's file yourself, or it runs twice.
 
 ### Register

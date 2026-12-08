@@ -319,3 +319,19 @@ fn a_script_that_reads_like_a_credential_is_listed_but_never_brought() {
     assert_eq!(listed[0].unfit, Some("secret"));
     assert!(brought(&mut room.session, &place, &listed[0].key).is_err());
 }
+
+#[test]
+fn a_script_speaks_by_any_case_of_its_keys_and_at_the_start_by_printing_at_all() {
+    assert!(speaks(
+        "$o = @{ permissionDecision = 'deny' }",
+        Some(Event::BeforeTool)
+    ));
+    assert!(speaks("print(json.dumps({'SystemMessage': 'x'}))", None));
+    assert!(speaks("echo \"Today is $(date)\"\n", Some(Event::Start)));
+    assert!(speaks("Write-Output 'context'", Some(Event::Prompt)));
+    assert!(!speaks(
+        "echo checked >&2\nexit 2\n",
+        Some(Event::BeforeTool)
+    ));
+    assert!(!speaks("exit 0\n", Some(Event::Start)));
+}

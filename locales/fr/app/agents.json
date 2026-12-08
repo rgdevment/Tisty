@@ -34,7 +34,7 @@
   "agentHookBringIt": "Le reprendre",
   "agentHookBringTwice": "Une fois enregistré, il s'exécute aussi depuis l'entrée de l'agent : retire cette entrée de {{name}} pour qu'il ne s'exécute pas deux fois.",
   "agentHookFoundThirdParty": "Il se trouve dans un plugin, une extension ou un dépôt cloné : quelqu'un d'autre l'a écrit.",
-  "agentHookFoundSpeaks": "Il semble décider par ce qu'il affiche. Tisty ne lit que son code de sortie (2 arrête l'appel), il peut donc cesser de décider : garde l'entrée de l'agent jusqu'à l'avoir essayé.",
+  "agentHookFoundSpeaks": "Il semble répondre à l'agent par ce qu'il affiche, pour décider ou pour donner du contexte. Tisty ne lit que son code de sortie (2 arrête l'appel), pas ce qu'il affiche, il peut donc cesser de fonctionner : garde l'entrée de l'agent jusqu'à l'avoir essayé.",
   "agentHookFoundBeside": "Il cherche des fichiers à côté de lui, et Tisty exécute une copie gardée dans un autre dossier.",
   "agentHookFoundMoment": "Son moment ou ses outils ne sont pas de ceux que Tisty écrit.",
   "agentHookFoundInline": "Il exécute une commande, pas un fichier de script.",

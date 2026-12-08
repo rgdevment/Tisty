@@ -56,7 +56,7 @@ describe("the list of hooks already in the agents", () => {
       screen.getByText(/take that entry out of \/home\/me\/\.claude\/settings\.json/),
     ).toBeTruthy();
     expect(screen.queryByText(/someone else wrote it/)).toBeNull();
-    expect(screen.queryByText(/decide by what it prints/)).toBeNull();
+    expect(screen.queryByText(/answer the agent with what it prints/)).toBeNull();
     expect(screen.queryByText(/looks for files next to it/)).toBeNull();
   });
 
@@ -65,7 +65,7 @@ describe("the list of hooks already in the agents", () => {
     render(<BringHooks onMade={vi.fn()} onClose={vi.fn()} />);
     await screen.findByRole("button", { name: "Bring it" });
     expect(screen.getByText(/someone else wrote it/)).toBeTruthy();
-    expect(screen.getByText(/decide by what it prints/)).toBeTruthy();
+    expect(screen.getByText(/answer the agent with what it prints/)).toBeTruthy();
     expect(screen.getByText(/looks for files next to it/)).toBeTruthy();
     expect(screen.getByText(/take that entry out of/)).toBeTruthy();
   });

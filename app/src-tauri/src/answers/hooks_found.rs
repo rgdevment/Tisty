@@ -12,14 +12,24 @@ use crate::{Answer, Refusal, Session, held, wiring};
 const SCRIPT_AT_MOST: u64 = 1024 * 1024;
 const KEY_CHARS: usize = 16;
 const THIRD_PARTY: [&str; 4] = ["plugins", "node_modules", "extensions", "marketplaces"];
-// What a native hook prints to decide; Tisty reads only its exit code.
-const SPEAKS: [&str; 6] = [
+// What a native hook prints to decide or to add context; Tisty reads only its exit code.
+const SPEAKS: [&str; 7] = [
     "decision",
-    "hookSpecificOutput",
-    "systemMessage",
-    "additionalContext",
+    "permission",
+    "hookspecificoutput",
+    "systemmessage",
+    "additionalcontext",
     "\"continue\"",
     "'continue'",
+];
+// A hook at the start or on a prompt speaks to the agent by printing at all.
+const PRINTS: [&str; 6] = [
+    "echo ",
+    "write-output",
+    "write-host",
+    "print(",
+    "console.log",
+    "printf ",
 ];
 const BESIDE: [&str; 7] = [
     "$0",
@@ -148,6 +158,13 @@ fn third_party(at: &Path, home: &Path) -> bool {
     named || cloned
 }
 
+fn speaks(text: &str, event: Option<Event>) -> bool {
+    let low = text.to_lowercase();
+    let prints = matches!(event, Some(Event::Start | Event::Prompt))
+        && PRINTS.iter().any(|said| low.contains(said));
+    prints || SPEAKS.iter().any(|said| low.contains(said))
+}
+
 fn beside(text: &str) -> bool {
     BESIDE.iter().any(|one| text.contains(one))
         || text.lines().any(|line| {
@@ -167,7 +184,12 @@ fn looked(kind: Kind, entry: &Entry, place: &Place, home: &Path, taken: &[String
         key: String::new(),
         name: String::new(),
         command: entry.command.clone(),
-        path: path.as_ref().ok().map(|at| at.display().to_string()),
+        path: path.as_ref().ok().map(|at| {
+            canonical(at)
+                .unwrap_or_else(|| at.clone())
+                .display()
+                .to_string()
+        }),
         agents: Vec::new(),
         files: Vec::new(),
         event: trigger.map(|(event, _)| event.word().to_string()),
@@ -186,7 +208,7 @@ fn looked(kind: Kind, entry: &Entry, place: &Place, home: &Path, taken: &[String
     match checked {
         Ok(found) => {
             one.third_party = third_party(&found.path, home);
-            one.speaks = SPEAKS.iter().any(|said| found.text.contains(said));
+            one.speaks = speaks(&found.text, trigger.map(|(event, _)| event));
             one.beside = beside(&found.text);
             one.path = Some(found.path.display().to_string());
             one.name = found.name;
