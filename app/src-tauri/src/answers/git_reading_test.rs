@@ -281,3 +281,54 @@ fn the_bundle_maps_both_translations_into_the_app_resources() {
         );
     }
 }
+
+fn asked_with(first: Vec<Reading>) -> (Reading, usize) {
+    let calls = std::cell::Cell::new(0usize);
+    let mut answers = first.into_iter();
+    let answers = std::cell::RefCell::new(&mut answers);
+    let got = read_twice(|| {
+        calls.set(calls.get() + 1);
+        answers.borrow_mut().next().unwrap()
+    });
+    (got, calls.get())
+}
+
+fn kept() -> Reading {
+    Reading::Read(Line {
+        tip: local_git::Tip::Branch,
+        branch: None,
+        commit: "abc".into(),
+        base: None,
+        count: None,
+        behind_base: None,
+        merged_by: None,
+        upstream: None,
+        merging: None,
+        commits: vec![],
+    })
+}
+
+#[test]
+fn an_unread_first_answer_is_asked_again_and_the_second_stands() {
+    let (got, calls) = asked_with(vec![Reading::Unread, kept()]);
+    assert!(matches!(got, Reading::Read(_)));
+    assert_eq!(calls, 2);
+
+    let (got, calls) = asked_with(vec![Reading::Unread, Reading::Unread]);
+    assert!(matches!(got, Reading::Unread));
+    assert_eq!(calls, 2);
+}
+
+#[test]
+fn any_answer_but_unread_is_asked_once() {
+    for first in [
+        Reading::Missing,
+        Reading::NoGit,
+        Reading::Denied,
+        Reading::OtherOwner("bob".into()),
+        kept(),
+    ] {
+        let (_, calls) = asked_with(vec![first]);
+        assert_eq!(calls, 1);
+    }
+}
