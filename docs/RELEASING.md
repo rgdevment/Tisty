@@ -14,10 +14,10 @@ entry, since the window tells that release's news again.
 ## What a person reads
 
 `scripts/docs.sh` asks whether `docs/read-against` names that version, or the
-minor release a patch belongs to. It is written by hand once the README, the
-LEEME, PRIVACY, SECURITY, the guide that ships inside the app, the Markdown
-reference and the help have been read against the release and brought up to
-date. A candidate is exempt.
+minor release a patch belongs to. It is written by hand once the README,
+PRIVACY, SECURITY, the guide that ships inside the app, the Markdown reference
+and the help have been read against the release and brought up to date. A
+candidate is exempt.
 
 ## The posts
 

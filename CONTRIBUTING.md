@@ -168,10 +168,10 @@ peninsular: *presiona* for a button, *agregar*, *archivo*, *computadora*.
 guide inside the app is left out of it until it is next read and signed for a
 release.
 
-**Repository documentation stays in English and Spanish** (`README.md` and
-`LEEME.md` only), without adding `README.<lang>.md` files in other languages.
-The application itself is translated from plain files, as
-[Translations](#translations) explains.
+**The README stays in English** (`README.md` only), without adding
+`README.<lang>.md` files; the Spanish overview lives at
+[tisty.app/es](https://www.tisty.app/es/). The application itself is translated
+from plain files, as [Translations](#translations) explains.
 
 **Comments default to none.** Write one only for a non-obvious *why* that would
 surprise a future reader: a hidden constraint, a workaround, a subtle
@@ -370,7 +370,7 @@ lines of comment in a row, a file grown past what anybody reads through, Spanish
 where the code should be English, interface text written into the source instead
 of the locales, the core printing to a terminal the window inherits, a panic
 where the core should answer, a test that spawns the binary without pinning its
-language, and the English and Spanish README and guide drifting apart in shape.
+language, and the English and Spanish guide drifting apart in shape.
 `scripts/commits.sh` holds the shape and the length of a subject, that it links
 nowhere outside this repository, and that nothing sits under it; what git writes
 for a revert keeps the shape git gave it. Run either whenever you like. They

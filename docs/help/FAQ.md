@@ -326,4 +326,4 @@ A machine only reads what it understands. So the two stop syncing, in both direc
 **How is it different from Obsidian, Notion or Todoist?**
 Tisty keeps tasks and documents in one store, with one search.
 And when you finish a task, it keeps everything the task gathered instead of hiding it.
-The README has [a comparison table](https://github.com/rgdevment/Tisty#alternatives-to-obsidian-notion-and-todoist). It also says where each of the others is stronger.
+The site has [a full comparison](https://www.tisty.app/compare/). It also says where each of the others is stronger.
