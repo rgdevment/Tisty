@@ -611,3 +611,81 @@ fn the_worst_closed_mother_stays_within_eight_thousand_characters() {
     assert_eq!(whole["finished"]["unticked_left"], 2, "{whole}");
     assert_eq!(whole["finished"]["discarded_left"], 2, "{whole}");
 }
+
+fn page_body(whole: &Value) -> &str {
+    whole["page"]["body"].as_str().unwrap_or_default()
+}
+
+#[test]
+fn a_step_page_on_a_routines_second_turn_reads_by_its_ref_and_in_full() {
+    let mut tale = routine();
+    let first = tale.id;
+    tale.words(&page_of(first, ""));
+    tale.step("Once");
+    next_turn(&mut tale);
+    let again = tale.step("Again");
+    tale.page_under(
+        first,
+        again,
+        "# Again
+
+What the second turn found.
+",
+    );
+    let room = tale.room();
+
+    let (_, read) = room.reference(again);
+    let (_, full) = room.read(Wanted::Full);
+
+    assert!(
+        page_body(&read).contains("What the second turn found."),
+        "{read}"
+    );
+    let pages = full["pages"].as_array().unwrap();
+    assert_eq!(pages.len(), 1, "{full}");
+    assert!(page_body(&pages[0]).contains("What the second turn found."));
+}
+
+#[test]
+fn a_whole_holding_parts_still_reads_its_own_step_page_by_its_ref() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, ""));
+    let own = tale.step("Plan it");
+    tale.page(
+        own,
+        "# Plan it
+
+The plan.
+",
+    );
+    tale.part("Docs", "dev_me");
+    let room = tale.room();
+
+    let (_, read) = room.reference(own);
+
+    assert!(page_body(&read).contains("The plan."), "{read}");
+}
+
+#[test]
+fn a_part_reads_its_own_step_page_by_its_ref() {
+    let mut tale = Tale::new();
+    let part = tale.part("Docs", "dev_me");
+    tale.log.last_mut().unwrap().version = LAYERED_FROM;
+    tale.id = part;
+    tale.words(&page_of(part, ""));
+    let step = tale.step("Write the page");
+    tale.page(
+        step,
+        "# Write the page
+
+What the part wrote.
+",
+    );
+    let room = tale.room();
+
+    let (_, read) = room.reference(step);
+    let (_, full) = room.read(Wanted::Full);
+
+    assert!(page_body(&read).contains("What the part wrote."), "{read}");
+    assert_eq!(full["pages"].as_array().map(Vec::len), Some(1), "{full}");
+}

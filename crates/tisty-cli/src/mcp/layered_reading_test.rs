@@ -136,8 +136,12 @@ impl Tale {
     }
 
     fn page(&mut self, step: Ulid, body: &str) {
+        self.page_under(self.id, step, body);
+    }
+
+    fn page_under(&mut self, owner: TaskId, step: Ulid, body: &str) {
         let (under, turn) = self.words.expect("the task's words come before its pages");
-        let file = tisty_core::step_pages::step_file_at(self.id, 1, step, turn);
+        let file = tisty_core::step_pages::step_file_at(owner, 1, step, turn);
         self.files.push((file.clone(), body.into()));
         self.push(Op::DocAdd {
             id: tisty_core::step_pages::step_id_at(under, step, turn),
