@@ -397,6 +397,14 @@ export function AgentButtons({ card, shelf, onEarlier }: Buttons) {
   const single = hands.single;
   const turnable = doc.kind === "skill" ? [] : doc.places.filter(hands.turnable);
   const pauses = (place: Place) => place.said.state !== "off";
+  // Where the edit would be, a quiet word on why there is none.
+  const readOnly = hands.own
+    ? doc.named
+      ? fill("agentReadOnlyMemory", doc.named)
+      : t("agentReadOnlyAgent")
+    : doc.here === "otherComputer"
+      ? t("agentReadOnlyElsewhere")
+      : null;
   return (
     <nav
       aria-label={t("agentCardActions")}
@@ -408,6 +416,12 @@ export function AgentButtons({ card, shelf, onEarlier }: Buttons) {
           label={t(editing ? "agentDoneEditing" : "agentEdit")}
           onClick={() => onEdit(!editing)}
         />
+      )}
+      {readOnly && (
+        <span className="flex items-center gap-1.5 px-1 text-[12.5px] text-soft">
+          <Glyph name="lock" className="h-[13px] w-[13px]" />
+          {readOnly}
+        </span>
       )}
       {onEarlier && <Action glyph="history" label={t("agentFileHistory")} onClick={onEarlier} />}
       <Action
