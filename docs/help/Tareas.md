@@ -328,7 +328,7 @@ Una tarea que tu agente lleva en capas se abre como su **madre**: la tarea enter
 
 **La madre**
 
-- **Qué sigue** pone lo importante primero.
+- **Qué sigue** pone lo importante primero. En una tarea con partes, también puede seguir una parte abierta del agente, después de los pasos propios del mismo peso.
 - **Pasos y sus etapas** muestra cada paso con su etapa: pendiente, en curso, por confirmar, hecho o descartado. Un paso descartado dice por qué, y los descartados se juntan aparte.
 - **Partes**, en una tarea con partes: cada parte con su etapa, sus pasos hechos, sus alertas (PR fallidos, issues abiertos, marcada importante), si es tuya y si espera tu palabra. Las terminadas se cuentan aparte, y los pasos de la tarea nunca suman los de sus partes.
 - **PR** reúne todos los PR de la tarea, cada uno con su paso y su estado, y debajo los de cada parte, agrupados por parte. Arriba cuenta los abiertos: los que no se mergearon ni se descartaron.

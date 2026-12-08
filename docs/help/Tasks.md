@@ -328,7 +328,7 @@ A task your agent keeps in layers opens as its **mother**: the whole task, with 
 
 **The mother**
 
-- **Up next** puts what matters first.
+- **Up next** puts what matters first. On a task with parts, an open part of the agent's can come next too, after the task's own steps of the same weight.
 - **Steps and their stages** shows each step with its stage: to do, in progress, to confirm, done or discarded. A discarded step says why, and discarded steps gather apart.
 - **Parts**, on a task with parts: each part with its stage, its steps done, its alerts (pull requests that failed, open issues, marked important), whether it is yours and whether it waits on your word. Finished parts are counted apart, and the task's own steps never add up its parts'.
 - **Pull requests** brings together every pull request of the task, each with its step and stage, and under them each part's, grouped by part. At the top it counts the open ones: those neither merged nor discarded.
