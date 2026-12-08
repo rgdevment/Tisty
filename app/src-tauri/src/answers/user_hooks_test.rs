@@ -393,14 +393,16 @@ fn unregistering_drops_the_yes_and_the_script_and_the_hook_waits_again() {
     let mut room = opened_room();
     let file = hook_in_agents(&mut room, "guard.sh", "exit 2\n");
     registering(&room, &file).unwrap();
-    let look = unregistered(&room.session, &file, None).unwrap();
+    let look = unregistered(&room.session, &file, None, true, None).unwrap();
     assert_eq!(look.state, "waiting");
     assert!(!look.kept);
     assert!(ledger(&room).hook_yes(&file).is_none());
     let folder = agents::hooks_folder(room.session.paths.data());
     assert!(agents::scripts_of(&folder, "guard.sh").is_empty());
     assert_eq!(
-        unregistered(&room.session, &file, None).unwrap().state,
+        unregistered(&room.session, &file, None, true, None)
+            .unwrap()
+            .state,
         "waiting"
     );
 }

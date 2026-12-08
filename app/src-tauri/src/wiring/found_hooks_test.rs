@@ -708,3 +708,21 @@ fn an_antigravity_entry_without_a_holder_is_not_put_back() {
     let want = wanted("PreToolUse", None, "~/b.sh");
     assert!(with_back(Kind::Antigravity, "{}", &want, r#"{"command":"~/b.sh"}"#).is_none());
 }
+
+#[test]
+fn an_entry_prints_alike_at_any_indent_and_apart_once_it_says_something_else() {
+    let spread = "{
+  \"matcher\": \"^Bash$\",
+  \"hooks\": [
+    { \"type\": \"command\", \"command\": \"~/b.sh\" }
+  ]
+}";
+    assert_eq!(print_said(spread), print_said(GROUPED));
+    assert_ne!(print_said(spread), print_of(spread));
+    let other = GROUPED.replace("~/b.sh", "~/c.sh");
+    assert_ne!(print_said(&other), print_said(GROUPED));
+    let matched = GROUPED.replace("^Bash$", "^Write$");
+    assert_ne!(print_said(&matched), print_said(GROUPED));
+    // What is not JSON still prints as what it is.
+    assert_ne!(print_said("{ broken"), print_said("{  broken"));
+}
