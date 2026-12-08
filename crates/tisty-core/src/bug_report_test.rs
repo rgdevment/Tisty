@@ -798,15 +798,15 @@ fn the_logs_on_disk_are_rewritten_where_a_line_is_bad_and_left_alone_otherwise()
     assert_eq!(lines[0], good);
     assert_eq!(lines[2], good);
     assert!(old_now.ends_with(&good), "{old_now}");
-    assert!(!live.with_extension("log.scrub").exists());
-    assert!(!old.with_extension("log.scrub").exists());
+    assert!(!crate::witness::scrubbing(&live).exists());
+    assert!(!crate::witness::scrubbing(&old).exists());
 
     // Nothing left to scrub: the next pass leaves the bytes as they are.
     std::fs::write(&live, &clean).unwrap();
     let before = std::fs::read(&live).unwrap();
     scrub_logs(&paths);
     assert_eq!(std::fs::read(&live).unwrap(), before);
-    assert!(!live.with_extension("log.scrub").exists());
+    assert!(!crate::witness::scrubbing(&live).exists());
 }
 
 #[test]
@@ -895,4 +895,17 @@ fn a_line_read_only_in_part_is_left_as_it_was() {
         "said=\"leaked words\"  and a tail without a name",
     ));
     assert_eq!(scrubbed(&odd), None, "{odd}");
+}
+
+#[test]
+fn a_said_already_withheld_is_left_alone() {
+    let kept = bare(line(
+        "2026-12-08 10:00:02",
+        'w',
+        "WARN",
+        "window",
+        "the window met an error and kept drawing",
+        "kind=\"TypeError\"  said=\"<withheld>\"  frames=\"at x\"",
+    ));
+    assert_eq!(scrubbed(&kept), None, "{kept}");
 }

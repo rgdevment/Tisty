@@ -166,6 +166,13 @@ fn oldest(at: &Path) -> PathBuf {
     at.with_extension("log.2")
 }
 
+/// Where a log is rewritten before it takes the place of the one it cleans.
+pub fn scrubbing(at: &Path) -> PathBuf {
+    let mut name = at.as_os_str().to_owned();
+    name.push(".scrub");
+    PathBuf::from(name)
+}
+
 pub fn kept_files(paths: &crate::paths::Paths) -> Vec<PathBuf> {
     let at = file(paths);
     vec![oldest(&at), rolled(&at), at]
@@ -620,13 +627,17 @@ pub fn weighs(paths: &crate::paths::Paths) -> u64 {
 
 pub fn forget(paths: &crate::paths::Paths) -> crate::Result<()> {
     let at = file(paths);
+    let scrubbed: Vec<PathBuf> = kept_files(paths).iter().map(|one| scrubbing(one)).collect();
     for one in [
         at.with_extension("log.lock"),
         rolling(&at),
         oldest(&at),
         rolled(&at),
         at,
-    ] {
+    ]
+    .into_iter()
+    .chain(scrubbed)
+    {
         match std::fs::remove_file(&one) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}

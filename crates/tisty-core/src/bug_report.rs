@@ -337,7 +337,7 @@ fn withheld(said: &str, facts: &mut [(String, String)], everything: bool) -> boo
             "as" if everything && !client_named(unquoted(value)) => "<client>",
             _ => continue,
         };
-        if value != kept {
+        if unquoted(value) != kept {
             *value = kept.to_string();
             changed = true;
         }
@@ -401,7 +401,10 @@ fn scrub_file(at: &std::path::Path) {
     let Ok(bytes) = std::fs::read(at) else {
         return;
     };
-    let text = String::from_utf8_lossy(&bytes);
+    // A file that is not whole text is left as it is, rather than have every line rewritten.
+    let Ok(text) = std::str::from_utf8(&bytes) else {
+        return;
+    };
     let mut changed = false;
     let mut out = String::with_capacity(text.len());
     for raw in text.split_inclusive('\n') {
@@ -425,8 +428,11 @@ fn scrub_file(at: &std::path::Path) {
     if !now.starts_with(&bytes) {
         return;
     }
-    out.push_str(&String::from_utf8_lossy(&now[bytes.len()..]));
-    let beside = at.with_extension("log.scrub");
+    let Ok(added) = std::str::from_utf8(&now[bytes.len()..]) else {
+        return;
+    };
+    out.push_str(added);
+    let beside = crate::witness::scrubbing(at);
     if std::fs::write(&beside, out.as_bytes()).is_err() {
         let _ = std::fs::remove_file(&beside);
         return;
