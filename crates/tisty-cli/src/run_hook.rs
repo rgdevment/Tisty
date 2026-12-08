@@ -208,8 +208,10 @@ fn budget(born: Instant, timeout: u32) -> Duration {
 fn answered(asked: &Asked, heard: Vec<u8>, listened: &Heard, call: &mut Call) -> Answer {
     let answer = answer_of(asked, heard, listened, call);
     // A turn end that did not hand the turn back lets the next block hand it back again, whatever ended it.
+    // A run left to another (Claude Code's entry inside Cursor) has no outcome and never lets go of Cursor's own.
     if call.run.event == STOP
         && answer.said.is_none()
+        && answer.outcome.is_some()
         && let Some(cache) = &call.cache
     {
         let_go(cache, listened, &asked.name);
