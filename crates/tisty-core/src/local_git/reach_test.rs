@@ -6,7 +6,7 @@ fn runnable_file(dir: &Path, name: &str) -> PathBuf {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o700)).unwrap();
     }
     at
 }

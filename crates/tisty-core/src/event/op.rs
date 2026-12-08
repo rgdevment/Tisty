@@ -920,17 +920,28 @@ pub struct TaskMove {
     pub part_of: Option<Option<TaskId>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Body {
-    #[serde(deserialize_with = "explicit_option")]
     pub body: Option<String>,
 }
 
-fn explicit_option<'de, D>(d: D) -> Result<Option<String>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    Option::deserialize(d)
+/// A null clears the text, so an event that names no body is refused rather than read as one.
+impl<'de> Deserialize<'de> for Body {
+    fn deserialize<D>(d: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        #[serde(expecting = "struct Body")]
+        struct Written {
+            #[serde(default, with = "null_clears")]
+            body: Option<Option<String>>,
+        }
+        Written::deserialize(d)?
+            .body
+            .map(|body| Body { body })
+            .ok_or_else(|| serde::de::Error::missing_field("body"))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
