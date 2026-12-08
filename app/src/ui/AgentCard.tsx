@@ -300,7 +300,15 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
       </div>
       <h2 className="mt-2.5 text-[21px] font-medium text-ink">{doc.label}</h2>
       {doc.own.about && <p className="mt-0.5 text-[12.5px] text-soft">{doc.own.about}</p>}
-      {hands.own && <p className="mt-1.5 text-[12.5px] text-soft">{t("agentMemoryOwn")}</p>}
+      {hands.own && (
+        <p className="mt-1.5 text-[12.5px] text-soft">
+          {t("agentMemoryOwn")}
+          {/* Only this computer's folder makes a new document a rule its agent reads. */}
+          {doc.here !== "otherMemory" &&
+            doc.here !== "otherComputer" &&
+            ` ${t("agentMemoryRules")}`}
+        </p>
+      )}
       <AgentFacts
         doc={doc}
         body={body}
@@ -389,6 +397,14 @@ export function AgentButtons({ card, shelf, onEarlier }: Buttons) {
   const single = hands.single;
   const turnable = doc.kind === "skill" ? [] : doc.places.filter(hands.turnable);
   const pauses = (place: Place) => place.said.state !== "off";
+  // Where the edit would be, a quiet word on why there is none.
+  const readOnly = hands.own
+    ? doc.named
+      ? fill("agentReadOnlyMemory", doc.named)
+      : t("agentReadOnlyAgent")
+    : doc.here === "otherComputer"
+      ? t("agentReadOnlyElsewhere")
+      : null;
   return (
     <nav
       aria-label={t("agentCardActions")}
@@ -400,6 +416,12 @@ export function AgentButtons({ card, shelf, onEarlier }: Buttons) {
           label={t(editing ? "agentDoneEditing" : "agentEdit")}
           onClick={() => onEdit(!editing)}
         />
+      )}
+      {readOnly && (
+        <span className="flex items-center gap-1.5 px-1 text-[12.5px] text-soft">
+          <Glyph name="lock" className="h-[13px] w-[13px]" />
+          {readOnly}
+        </span>
       )}
       {onEarlier && <Action glyph="history" label={t("agentFileHistory")} onClick={onEarlier} />}
       <Action

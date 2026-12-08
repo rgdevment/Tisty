@@ -83,7 +83,10 @@ describe("the desktop app, as a person uses it", { concurrency: false }, () => {
   });
 
   it("ticks the step and closes the task", async () => {
-    await pressed("part-done");
+    // A task read in layers lists its part twice, beside the card and in its body: either closes it.
+    const part = (await app.browser.$$('[data-testid="part-done"]'))[0];
+    await part.waitForClickable({ timeout: SLOW });
+    await part.click();
     await pressed("task-done");
     await seen("Comprar leche · queda en el archivo");
   });

@@ -916,6 +916,13 @@ this computer and sending nothing:
   **Settings › Agents**. **Not now** on a hook's warning keeps, in the window's
   own storage on this computer, the hook's name, the reason and when its latest
   unchecked call happened, so as not to repeat it.
+  **Bring one from your agents** reads the hook entries in those same agents'
+  files, and the script each one calls, only while that list is open; nothing
+  is kept or sent. A hook you bring becomes an Agents document marked for this
+  computer, holding its script (one that reads like a credential is not
+  copied): like any Agents document it syncs to your other computers, keeps
+  its versions and can be read by an agent you connected, though it runs only
+  where you register it. The agent's file is left as it was.
 - **What stays.** Beside each file it changes, two copies: the one from before
   its first write, ending in `.before-tisty`, and the one from just before,
   ending in `.before-tisty-last`, both deleted once nothing of Tisty is left in
@@ -982,13 +989,17 @@ happens on its own:
   - To do that, they look on your computer at what the agent does and where.
     They do not read the conversation or keep what it does, and they only
     leave marks.
+  - Before a terminal command, they look at where it writes a text file and
+    at which file it hands `git` or `gh` as a message or body (`-F`,
+    `--body-file`, `$(cat …)`).
   - After a terminal command, they look at whether it was a `git push`,
     `gh pr create` or `gh pr merge`. When it was, they read that repository's
     `origin`, its branch and its last commit from the git on this computer, and
     the pull request's link from the command or what it printed, so the agent can
-    record it on its task. Of that they keep only marks: one that it was said,
-    so it is not said twice, and the notice the agent has not received yet,
-    until it gets it.
+    record it on its task. They also look at which file it handed `git` or
+    `gh`, to take it off the list of loose files. Of that they keep only marks:
+    one that it was said, so it is not said twice, the notice the agent has not
+    received yet, until it gets it, and which loose file was handed over.
   - When a session starts, they look at no git state: that came with Pick up
     and Relay, which are off in this version, as said below.
   - Once seven days have passed, the marks are deleted when a session starts.

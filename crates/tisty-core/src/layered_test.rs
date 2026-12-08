@@ -1209,3 +1209,111 @@ fn on_an_open_task_an_agent_still_does_all_of_it() {
     assert!(state.tasks[&id].steps[0].paged);
     assert!(told_it);
 }
+
+fn filed_titled(who: &str, n: i64, id: TaskId, part_of: Option<TaskId>) -> Event {
+    let mut d = TaskAdd::new("Task", "a0");
+    d.part_of = part_of;
+    by(who, n, Op::TaskAdd { id, d })
+}
+
+fn hung(who: &str, n: i64, id: TaskId, part_of: Option<TaskId>) -> Event {
+    by(
+        who,
+        n,
+        Op::TaskMove {
+            id,
+            d: crate::event::TaskMove {
+                part_of: Some(part_of),
+                ..Default::default()
+            },
+        },
+    )
+}
+
+#[test]
+fn a_part_added_at_version_twenty_layers_its_whole() {
+    let whole = TaskId::from_parts(1, 1);
+    let part = TaskId::from_parts(2, 2);
+    let mut log = vec![filed_titled("dev_me", 1, whole, None)];
+    assert!(!State::replay(&log).tasks[&whole].read_in_layers());
+
+    log.push(layered_by_hand(filed_titled(
+        "dev_me",
+        2,
+        part,
+        Some(whole),
+    )));
+    let state = State::replay(&log);
+
+    assert_eq!(state.tasks[&part].part_of, Some(whole));
+    assert!(state.tasks[&whole].read_in_layers());
+}
+
+#[test]
+fn a_task_hung_on_a_whole_at_version_twenty_layers_it() {
+    let whole = TaskId::from_parts(1, 1);
+    let part = TaskId::from_parts(2, 2);
+    let mut log = vec![
+        filed_titled("dev_me", 1, whole, None),
+        filed_titled("dev_me", 2, part, None),
+    ];
+    log.push(layered_by_hand(hung("dev_me", 3, part, Some(whole))));
+    let state = State::replay(&log);
+
+    assert_eq!(state.tasks[&part].part_of, Some(whole));
+    assert!(state.tasks[&whole].read_in_layers());
+}
+
+#[test]
+fn a_part_added_before_version_twenty_does_not_layer_its_whole() {
+    let whole = TaskId::from_parts(1, 1);
+    let part = TaskId::from_parts(2, 2);
+    let state = State::replay(&[
+        filed_titled("dev_me", 1, whole, None),
+        filed_titled("dev_me", 2, part, Some(whole)),
+        hung("dev_me", 3, part, None),
+        hung("dev_me", 4, part, Some(whole)),
+    ]);
+
+    assert_eq!(state.tasks[&part].part_of, Some(whole));
+    assert!(!state.tasks[&whole].read_in_layers());
+}
+
+#[test]
+fn letting_go_of_a_part_does_not_layer_the_former_whole() {
+    let whole = TaskId::from_parts(1, 1);
+    let part = TaskId::from_parts(2, 2);
+    let state = State::replay(&[
+        filed_titled("dev_me", 1, whole, None),
+        filed_titled("dev_me", 2, part, Some(whole)),
+        layered_by_hand(hung("dev_me", 3, part, None)),
+    ]);
+
+    assert_eq!(state.tasks[&part].part_of, None);
+    assert!(state.tasks[&part].read_in_layers());
+    assert!(!state.tasks[&whole].read_in_layers());
+}
+
+#[test]
+fn a_part_refused_by_its_whole_does_not_layer_it() {
+    let top = TaskId::from_parts(1, 1);
+    let middle = TaskId::from_parts(2, 2);
+    let part = TaskId::from_parts(3, 3);
+    let state = State::replay(&[
+        filed_titled("dev_me", 1, top, None),
+        filed_titled("dev_me", 2, middle, Some(top)),
+        layered_by_hand(filed_titled("dev_me", 3, part, Some(middle))),
+    ]);
+
+    assert_eq!(state.tasks[&part].part_of, None);
+    assert!(!state.tasks[&middle].read_in_layers());
+
+    let moved = State::replay(&[
+        filed_titled("dev_me", 1, top, None),
+        filed_titled("dev_me", 2, middle, Some(top)),
+        filed_titled("dev_me", 3, part, None),
+        layered_by_hand(hung("dev_me", 4, part, Some(middle))),
+    ]);
+    assert_eq!(moved.tasks[&part].part_of, None);
+    assert!(!moved.tasks[&middle].read_in_layers());
+}

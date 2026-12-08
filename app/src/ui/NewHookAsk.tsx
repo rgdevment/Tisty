@@ -12,6 +12,7 @@ import {
   onTools,
   triggerFits,
 } from "../userHooks";
+import BringHooks from "./BringHooks";
 import HookTriggerFields, { hookField as field, hookLabel as label } from "./HookTriggerFields";
 import Modal from "./Modal";
 
@@ -35,6 +36,7 @@ export default function NewHookAsk({ connected, homes, onMade, onClose }: Readon
   });
   const [hereOnly, setHereOnly] = useState(true);
   const [trouble, setTrouble] = useState<string | null>(null);
+  const [bringing, setBringing] = useState(false);
   const fits = hookNameFits(stem) && triggerFits(trigger);
   const make = () =>
     hookNew({
@@ -47,9 +49,17 @@ export default function NewHookAsk({ connected, homes, onMade, onClose }: Readon
     })
       .then(onMade)
       .catch((problem) => setTrouble(saidPlainly(problem)));
+  if (bringing) return <BringHooks onMade={onMade} onClose={() => setBringing(false)} />;
   return (
     <Modal title={t("agentHookNew")} wide onClose={onClose}>
       <p className="text-[13px] leading-relaxed text-soft">{t("agentHookNewSaid")}</p>
+      <button
+        type="button"
+        onClick={() => setBringing(true)}
+        className="mt-2 text-[12.5px] text-accent underline-offset-2 hover:underline"
+      >
+        {t("agentHookBring")}
+      </button>
       <label htmlFor={`${ids}-name`} className={label}>
         {t("agentHookName")}
       </label>

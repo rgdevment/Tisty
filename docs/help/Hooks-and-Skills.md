@@ -157,18 +157,22 @@ Depending on what the agent is about to leave, Tisty tells it where it goes:
 - those named `HANDOFF`, `NOTES`, `TODO`, `PLAN`, `PROMPT` or `BRIEF`, with no extension.
 
 Editing one that is already there does not ask.
-In a command, it looks only at where the command itself says it writes, such as `echo … > note.md`, `cat > note.md`, `tee` or `Set-Content`, also inside `powershell -Command "…"` and in a one-line Python such as `python3.12 -Ic`.
+In a command, it looks only at where the command itself says it writes, such as `echo … > note.md`, `cat > note.md`, `tee` or `Set-Content`, also inside `powershell -Command "…"` and in a one-line Python such as `python3.12 -Ic`, and at which file it hands `git` or `gh` as a message or body (`-F`, `--body-file`, `$(cat …)`).
 
 **What it does not look at:**
 
 - code;
 - files inside a project folder, one with `.git`, `package.json`, `Cargo.toml` and the like;
 - a notes vault (`.obsidian`, `.logseq`), a temporary or settings folder, or `node_modules`;
-- the notes sessions leave for each other (`side-session-notes`);
-- a pull request body (`*.pr.md`), a `README`, a `LICENSE`, an `AGENTS.md` or a `requirements.txt`;
+- a pull request's body or title, by its name (`pr-*`, `*-body.md`, `*.pr.md` or `*-title.txt`), or because the same command that writes it hands it to `git` or `gh`;
+- a `README`, a `LICENSE`, an `AGENTS.md` or a `requirements.txt`;
 - reminders, the turn's list of steps or subagents.
 
+The notes sessions leave for each other (`side-session-notes`) do ask, even inside a settings folder: another session reads them later, and that belongs in Tisty.
+Those four names come from one computer's pull request bodies. With other habits, it costs one question per folder.
+
 **How often.** Once per session and folder, and in three folders a session at most.
+If the agent later hands `git` or `gh` a file it was asked about, that folder's question comes back and the file leaves the end of the turn's list.
 
 **Which agents.** Every agent with Tisty's hooks, with these details:
 
@@ -315,6 +319,17 @@ For example, one that stops an `rm -rf` before it runs.
 4. The card says when it runs. **Change**, beside it, opens the same form for the moment, the tools, the seconds and the agents. The name and the kind of script do not change.
 
 If someone else leaves a `hook-` line missing, repeated or unreadable, the hook is not registered.
+
+### Bringing one you already have
+
+**New hook › Bring one from your agents** lists the hooks you already wrote in your agents' own files on this computer, Tisty's own left out.
+
+- **Nothing runs and nothing changes** when you open the list or bring one: Tisty only reads those files.
+- **Each one comes on its own click**, as a hook for this computer alone, waiting. It runs only once you register it, after reading the whole script.
+- **It can be brought** when its command is a script file (`.ps1`, `.sh`, `.py` or `.js`), alone or after its program, inside your home folder, with a moment and tools Tisty writes. A line of shell, a variable in its path or arguments are shown with their reason and stay where they are.
+- **A script that reads like it holds a credential is not copied**, as with the rules.
+- **It warns you** when the script lives in a plugin, an extension or a cloned repository; when it seems to answer the agent with what it prints, to decide or to add context, since Tisty only reads its exit code; and when it looks for files next to it, since Tisty runs a copy kept in another folder.
+- **The agent's own entry stays.** Once you register the hook, take that entry out of the agent's file yourself, or it runs twice.
 
 ### Register
 

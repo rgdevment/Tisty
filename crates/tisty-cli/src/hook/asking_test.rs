@@ -1249,3 +1249,211 @@ fn a_python_with_a_version_and_bundled_flags_asks_when_it_writes_outside() {
         stop(COMMAND_LEAVES_OUTSIDE)
     );
 }
+
+fn docs_file(name: &str) -> String {
+    folder("Documents").join(name).display().to_string()
+}
+
+fn ran(session: &Session, command: &str, writer: Writer) {
+    handed_later(session, &here(), command, "", writer);
+}
+
+#[test]
+fn a_command_that_writes_and_hands_the_same_file_to_gh_never_asks_nor_records() {
+    let cache = cache();
+    let session = cache.session("s1");
+    let body = docs_file("body.md");
+
+    for command in [
+        format!("echo x > {body} && gh pr create --body-file {body}"),
+        format!("echo x > {body}\ngh pr create -F {body}"),
+        format!("echo x > {body} && git commit -F {body}"),
+        format!("gh pr create --body \"$(cat {body})\" ; echo x > {body}"),
+    ] {
+        assert_eq!(ask_command(&session, &command, 1), None, "{command}");
+    }
+    assert_eq!(session.marks().asked, None);
+    assert!(!session.claimed(&print("", &folder("Documents"))));
+    assert!(!session.claimed(&budget("", 0)));
+    assert!(session.left_files().is_empty());
+    assert_eq!(
+        ask_write(&session, "Documents", "a.md", 2),
+        stop(FILE_LEFT_OUTSIDE)
+    );
+}
+
+#[test]
+fn a_command_that_hands_another_file_to_gh_still_asks_for_the_one_it_writes() {
+    let cache = cache();
+    let session = cache.session("s1");
+    let command = format!(
+        "echo x > {} && gh pr create --body-file {}",
+        docs_file("notes.md"),
+        docs_file("other.md")
+    );
+
+    assert_eq!(
+        ask_command(&session, &command, 1),
+        stop(COMMAND_LEAVES_OUTSIDE)
+    );
+    assert_eq!(session.marks().asked, Some(1));
+}
+
+#[test]
+fn a_command_with_two_files_asks_only_for_the_one_it_does_not_hand_over() {
+    let cache = cache();
+    let session = cache.session("s1");
+    let command = format!(
+        "echo x > {} && echo y > {} && gh pr create -F {}",
+        docs_file("body.md"),
+        folder("Elsewhere").join("keep.md").display(),
+        docs_file("body.md")
+    );
+
+    assert_eq!(
+        ask_command(&session, &command, 1),
+        stop(COMMAND_LEAVES_OUTSIDE)
+    );
+    // The folder asked about is the one of the file that stays.
+    assert!(session.claimed(&print("", &folder("Elsewhere"))));
+    assert!(!session.claimed(&print("", &folder("Documents"))));
+}
+
+#[test]
+fn a_file_handed_over_later_gives_the_folders_question_back_once() {
+    let cache = cache();
+    let session = cache.session("s1");
+
+    assert_eq!(
+        ask_write(&session, "Documents", "a.md", 1),
+        stop(FILE_LEFT_OUTSIDE)
+    );
+    assert_eq!(stopped(ask_write(&session, "Documents", "b.md", 2)), None);
+    assert!(session.claimed(&budget("", 0)));
+
+    ran(
+        &session,
+        &format!("gh pr create --body-file {}", docs_file("a.md")),
+        Writer::Known(""),
+    );
+    assert!(!session.claimed(&print("", &folder("Documents"))));
+    assert!(!session.claimed(&budget("", 0)));
+    assert_eq!(
+        ask_write(&session, "Documents", "c.md", 3),
+        stop(FILE_LEFT_OUTSIDE)
+    );
+
+    // The second time nothing is given back, so the folder stays asked about.
+    ran(
+        &session,
+        &format!("gh pr create --body-file {}", docs_file("a.md")),
+        Writer::Known(""),
+    );
+    assert!(session.claimed(&print("", &folder("Documents"))));
+    assert_eq!(stopped(ask_write(&session, "Documents", "d.md", 4)), None);
+}
+
+#[test]
+fn a_file_the_question_was_not_spent_on_gives_nothing_back() {
+    let cache = cache();
+    let session = cache.session("s1");
+    assert_eq!(
+        ask_write(&session, "Documents", "a.md", 1),
+        stop(FILE_LEFT_OUTSIDE)
+    );
+
+    ran(
+        &session,
+        &format!("gh pr create --body-file {}", docs_file("b.md")),
+        Writer::Known(""),
+    );
+    ran(&session, "echo hi", Writer::Known(""));
+
+    assert!(session.claimed(&print("", &folder("Documents"))));
+    assert!(session.claimed(&budget("", 0)));
+}
+
+#[test]
+fn a_file_handed_over_by_another_writer_gives_nothing_back() {
+    let cache = cache();
+    let session = cache.session("s1");
+    assert_eq!(
+        ask_by(&session, "Documents", "agent-1", 1),
+        Some(FILE_LEFT_OUTSIDE_FOR_AN_AGENT)
+    );
+    let by = "agent-1";
+    assert!(session.claimed(&budget(by, 0)));
+
+    let command = format!("gh pr create --body-file {}", docs_file("a.md"));
+    ran(&session, &command, Writer::Known(""));
+    ran(&session, &command, Writer::Known("agent-2"));
+    ran(&session, &command, Writer::Unseen);
+    assert!(session.claimed(&budget(by, 0)));
+    assert!(session.claimed(&print(by, &folder("Documents"))));
+
+    ran(&session, &command, Writer::Known(by));
+    assert!(!session.claimed(&budget(by, 0)));
+    assert!(!session.claimed(&print(by, &folder("Documents"))));
+}
+
+#[test]
+fn an_unseen_writer_gets_a_file_back_when_its_file_is_handed_over() {
+    let cache = cache();
+    let session = cache.session("s1");
+    assert_eq!(
+        ask_unseen(&session, "Documents", "a.md", 1),
+        Some(FILE_LEFT_OUTSIDE)
+    );
+    assert!(session.claimed("outside-file-0"));
+
+    let command = format!("git commit -F {}", docs_file("a.md"));
+    ran(&session, &command, Writer::Unseen);
+    assert!(!session.claimed("outside-file-0"));
+
+    ran(&session, &command, Writer::Unseen);
+    assert!(!session.claimed("outside-file-0"));
+    assert_eq!(
+        ask_unseen(&session, "Documents", "b.md", 2),
+        Some(FILE_LEFT_OUTSIDE)
+    );
+}
+
+#[test]
+fn a_file_handed_over_later_leaves_the_end_of_the_turn_list() {
+    let cache = cache();
+    let session = cache.session("s1");
+    let kept = cache.tmp.path().join("kept.md");
+    let body = cache.tmp.path().join("body.md");
+    std::fs::write(&kept, "x").unwrap();
+    std::fs::write(&body, "x").unwrap();
+    session.left(&kept);
+    session.left(&body);
+
+    ran(
+        &session,
+        &format!("gh pr create --body-file {}", body.display()),
+        Writer::Known(""),
+    );
+
+    let said = left::behind(&session, |_| false).unwrap();
+    assert!(said.contains("kept.md"), "{said}");
+    assert!(!said.contains("body.md"), "{said}");
+    assert_eq!(left::behind(&session, |_| false), None);
+}
+
+#[test]
+fn a_file_handed_over_that_nothing_left_behind_changes_nothing() {
+    let cache = cache();
+    let session = cache.session("s1");
+    let body = cache.tmp.path().join("body.md");
+    std::fs::write(&body, "x").unwrap();
+
+    ran(
+        &session,
+        &format!("gh pr create --body-file {}", body.display()),
+        Writer::Known(""),
+    );
+    assert_eq!(left::behind(&session, |_| false), None);
+    session.left(&body);
+    assert!(left::behind(&session, |_| false).is_some());
+}

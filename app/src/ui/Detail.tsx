@@ -215,7 +215,6 @@ export default function Detail({
         onHang={onHang}
         onOpenPart={onOpenPart}
         onCompletePart={onCompletePart}
-        listedApart={layered}
         onError={onError}
       />
       <TaskDocs task={task.id} papers={papers} onDoc={onDoc} onError={onError} />

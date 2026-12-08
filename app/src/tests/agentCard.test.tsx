@@ -384,9 +384,19 @@ describe("an agent document's card", () => {
   it("leaves an agent's memory to the agent", () => {
     shown(card([place(OUTSIDE)], { kind: "memory" }));
     expect(screen.getByText(/The agent writes this file itself/)).toBeTruthy();
+    expect(screen.getByText("Read only · Claude writes it")).toBeTruthy();
+    expect(
+      screen.getByText(/edit its rule there or, if it has none, make one with New/),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Overwrite with Tisty" })).toBeNull();
     expect(screen.getByRole("button", { name: "Bring the change in" })).toBeTruthy();
+  });
+
+  it("sends to this computer's folder for rules only from this computer's memory", () => {
+    shown(card([place(OUTSIDE)], { kind: "memory", here: "otherMemory" }));
+    expect(screen.getByText(/The agent writes this file itself/)).toBeTruthy();
+    expect(screen.queryByText(/Your rules for this agent/)).toBeNull();
   });
 
   it("takes nothing in while the card is locked", () => {
@@ -404,6 +414,13 @@ describe("an agent document's card", () => {
   it("offers no edit on a document of another computer", () => {
     shown(card([place(OUTSIDE)], { here: "otherComputer" }));
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.getByText("Read only · edited on its own computer")).toBeTruthy();
+  });
+
+  it("offers Edit and no read-only note on a normal synced rule", () => {
+    shown(card([place({ state: "synced" })]));
+    expect(screen.getByRole("button", { name: "Edit" })).toBeTruthy();
+    expect(screen.queryByText(/Read only/)).toBeNull();
   });
 
   it("offers no edit on a locked document", () => {

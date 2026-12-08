@@ -960,6 +960,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::user_hooks::agent_hook_unregister,
         answers::user_hooks::agent_hook_try,
         answers::user_hooks::agent_hook_meters,
+        answers::hooks_found::agent_hooks_found,
+        answers::hooks_found::agent_hook_bring,
         answers::user_hooks::agent_hook_look_wsl,
         answers::agents_moving::agents_moving,
         answers::agent_rows::agents_rows,
