@@ -114,7 +114,7 @@ No recibe cómo está git ni lo que dejó otro equipo: el **Relevo entre tus equ
 2. Si era trabajo de una tarea, le pide que marque ahí los pasos terminados o deje el estado, en una sola llamada.
 3. Si el agente lo deja pasar, el hook calla hasta que vuelva a llamar a Tisty.
 
-**Cuando un turno dejó marcados todos los pasos de su tarea**
+**Cuando un turno dejó todos los pasos de su tarea marcados o descartados, al menos uno marcado**
 Si no la dio por hecha, Tisty le devuelve el turno una vez, para que la informe como hecha, con la prueba.
 Nunca lo hace con una tarea tuya.
 
