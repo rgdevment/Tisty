@@ -4552,7 +4552,6 @@ fn filed_with_steps(served: &Served) -> String {
 }
 
 fn steps_of(served: &Served, task: &str) -> Vec<(String, bool)> {
-    served.person().kept_before_layers();
     let said = served.call(
         "workspace_read",
         serde_json::json!({ "task": task, "fields": ["steps"] }),
@@ -4750,7 +4749,6 @@ fn read_leaves_out_an_entry_taken_out_and_says_which_ticks_are_an_agents() {
         serde_json::json!({ "action": "tick", "task": task, "step": "write the new one" }),
     );
 
-    served.person().kept_before_layers();
     let read = served.call("workspace_read", serde_json::json!({ "task": task }));
     let read = &read["result"]["structuredContent"];
 
