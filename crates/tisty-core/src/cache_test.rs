@@ -1811,3 +1811,39 @@ fn a_cache_that_agrees_says_nothing() {
     let diary = what_the_diary_says(&at);
     assert!(!diary.contains("disagreed"), "{diary}");
 }
+
+#[test]
+fn a_whole_a_part_layered_after_the_cache_was_built_comes_back_layered() {
+    let tmp = tempfile::tempdir().unwrap();
+    let store_root = tmp.path().join("store");
+    let cache_dir = tmp.path().join("cache");
+    let mut store = Store::open(&store_root, DeviceId("dev_a".into())).unwrap();
+    let whole = Ulid::generate();
+    let mut old = crate::event::Event::new(
+        DeviceId("dev_a".into()),
+        jiff::Timestamp::now(),
+        Op::TaskAdd {
+            id: whole,
+            d: TaskAdd::new("a whole of an older build", "a0"),
+        },
+    );
+    old.version = crate::event::LAYERED_FROM - 1;
+    store.append_event(&old).unwrap();
+
+    assert!(!project(&store_root, &cache_dir).unwrap().tasks[&whole].layered);
+
+    let mut d = TaskAdd::new("its first part", "a1");
+    d.part_of = Some(whole);
+    store
+        .append(Op::TaskAdd {
+            id: Ulid::generate(),
+            d,
+        })
+        .unwrap();
+
+    assert!(project(&store_root, &cache_dir).unwrap().tasks[&whole].layered);
+    assert!(
+        project(&store_root, &cache_dir).unwrap().tasks[&whole].layered,
+        "and the cache it stamped as current gives it back unlayered"
+    );
+}

@@ -50,13 +50,22 @@ pub fn commits_in(
         };
     };
     let folder = root.display().to_string();
-    match local_git::commits(&root, branch, commit) {
+    match read_twice(|| local_git::commits(&root, branch, commit)) {
         Reading::Read(line) => PrCommits::Read { folder, line },
         Reading::Missing => PrCommits::Missing { folder },
         Reading::Unread => PrCommits::Unread { folder },
         Reading::NoGit => PrCommits::NoGit { folder },
         Reading::Denied => PrCommits::Denied { folder },
         Reading::OtherOwner(allow) => PrCommits::OtherOwner { folder, allow },
+    }
+}
+
+// A cold first git (its program and the repo not yet in memory) can outlast the wait; asked again,
+// it answers warm. Only the app's reading waits twice: the hook keeps its single wait.
+pub(crate) fn read_twice(read: impl Fn() -> Reading) -> Reading {
+    match read() {
+        Reading::Unread => read(),
+        other => other,
     }
 }
 

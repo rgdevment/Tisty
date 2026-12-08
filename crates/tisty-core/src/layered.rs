@@ -22,11 +22,31 @@ impl State {
 
     // Judged by what the writer was, never marked: every place that writes on a task carries it.
     pub(crate) fn layered_by(&mut self, event: &Event) {
-        if crate::event::layered_at(event.version)
-            && let Some(task) = event.entity_id().and_then(|id| self.tasks.get_mut(&id))
-        {
-            task.layered = true;
+        if !crate::event::layered_at(event.version) {
+            return;
         }
+        let Some(id) = event.entity_id() else {
+            return;
+        };
+        let Some(task) = self.tasks.get_mut(&id) else {
+            return;
+        };
+        task.layered = true;
+        // A part hung on a task writes on that task too: it now holds the part, so it reads as its index.
+        if let Some(whole) = hung_on(&event.op).filter(|whole| task.part_of == Some(*whole))
+            && let Some(whole) = self.tasks.get_mut(&whole)
+        {
+            whole.layered = true;
+        }
+    }
+}
+
+/// The task an event hangs a part on, which it writes on besides the part itself.
+pub(crate) fn hung_on(op: &Op) -> Option<crate::model::TaskId> {
+    match op {
+        Op::TaskAdd { d, .. } => d.part_of,
+        Op::TaskMove { d, .. } => d.part_of.flatten(),
+        _ => None,
     }
 }
 
