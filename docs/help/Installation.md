@@ -69,7 +69,7 @@ Which licence applies to which build is explained in [DISTRIBUTION.md](https://g
 
 Tisty asks up to three things:
 
-1. **Which language**: English or Spanish. The window, the guide and the natural language all follow it. You can change it whenever you like in **Settings › Look and window**.
+1. **Which language**: English, Spanish or French. The window, the guide and the natural language all follow it; in French, the guide comes in English. You can change it whenever you like in **Settings › Look and window**.
 2. **Where your copies should go**: a folder for [[syncing|Sync-and-Backup]], or nowhere if you only use one machine.
 3. **What should Tisty call you?**: an optional alias to sign what you share. **Not now** skips it. It is not asked when the Tisty you join already has one.
 

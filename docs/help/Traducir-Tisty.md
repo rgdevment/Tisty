@@ -1,6 +1,6 @@
 # Traducir Tisty
 
-Tisty habla inglés y español. Puedes enseñarle tu idioma, y no hace falta saber programar.
+Tisty habla inglés, español y francés. Puedes enseñarle tu idioma, y no hace falta saber programar.
 
 Cada texto que muestra Tisty vive en archivos de texto, en una carpeta por idioma. Traducir es copiar la carpeta en inglés y escribir tu idioma dentro.
 
@@ -152,10 +152,13 @@ Una vez compilado, tu idioma aparece en **Configuración › Aspecto y ventana �
 
 ## Lo que queda en inglés y español
 
-Las páginas de ayuda, como esta, y la guía dentro de la app están solo en inglés y español por ahora.
+Las páginas de ayuda, como esta, y la guía dentro de la app están solo en inglés y español por ahora. En cualquier otro idioma, la guía llega en inglés.
 
 ## Preguntas
 
-Pregunta en un [reporte](https://github.com/rgdevment/Tisty/issues), en inglés o en español. Di qué idioma estás traduciendo.
+Hay dos formularios, que puedes llenar en inglés o en español:
+
+- [New translation](https://github.com/rgdevment/Tisty/issues/new?template=translation_new.yml): di qué idioma empiezas, para que nadie lo haga dos veces, o pide ayuda con GitHub. Es opcional: puedes abrir el pull request de una vez.
+- [Translation fix](https://github.com/rgdevment/Tisty/issues/new?template=translation_fix.yml): un texto que se lee mal en un idioma que Tisty ya tiene, si prefieres señalarlo en vez de cambiarlo tú.
 
 Si participas, sigues el [código de conducta](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md). Está en inglés.

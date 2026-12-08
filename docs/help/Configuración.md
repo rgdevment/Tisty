@@ -231,7 +231,7 @@ Lo que se ve y se oye en el equipo que tienes delante.
 
 **Aspecto**
 
-- **Idioma**: en qué idioma te habla Tisty, español o inglés. Si no eliges, Tisty habla el idioma de tu equipo.
+- **Idioma**: en qué idioma te habla Tisty, español, inglés o francés. Si no eliges, Tisty habla el idioma de tu equipo.
 - **Aspecto**: claro u oscuro. Eliges **Claro**, **Oscuro** o **Seguir al equipo**.
 - **Que Tisto se asome**: el castor que se asoma sobre la barra mientras escribes una tarea.
 
@@ -561,7 +561,7 @@ Esta página puede esperar: la puerta abierta no hace nada mientras ningún agen
 
 **Si algo anda mal**
 
-**Reportar un problema**, con **Preparar…**: arma un solo archivo de texto con lo necesario para entender un fallo: la versión, el sistema, cifras, lo que falló agrupado y las últimas líneas del registro que no son rutina. Es tan corto que cabe pegado en un issue de GitHub. **Ver el informe que saldría** lo muestra; **Copiarlo** y **Guardar el informe…** usan ese mismo texto, que se guarda como `tisty-report-<fecha>.txt`. Nunca lleva lo que escribiste, los nombres de tus listas o etiquetas ni rutas reales. Lo lees antes de compartirlo. No se envía nada.
+**Reportar un problema**, con **Preparar…**: arma un solo archivo de texto con lo necesario para entender un fallo: la versión, el sistema, cifras, lo que falló agrupado y las últimas líneas del registro que no son rutina. Es tan corto que cabe pegado en el formulario [Bug report](https://github.com/rgdevment/Tisty/issues/new?template=bug_report.yml) de GitHub. **Ver el informe que saldría** lo muestra; **Copiarlo** y **Guardar el informe…** usan ese mismo texto, que se guarda como `tisty-report-<fecha>.txt`. Nunca lleva lo que escribiste, los nombres de tus listas o etiquetas ni rutas reales. Lo lees antes de compartirlo. No se envía nada.
 
 ### Ayuda y acerca de
 

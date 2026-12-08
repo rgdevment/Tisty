@@ -129,6 +129,18 @@ Son las 24 palabras que cifran tu nube.
 
 Por cada recordatorio del próximo mes, Tisty le entrega a Windows o macOS la hora, el título de la tarea y su identificador. Así suenan con Tisty cerrado. Se quedan en este equipo.
 
+**El registro de Tisty**
+
+`tisty.log`, en la carpeta `private/`, cuenta lo que hizo Tisty y lo que falló, para poder entender un error.
+
+- Guarda horas, cifras, tamaños, cuánto tardó cada cosa, el tipo de cada error, los nombres de las herramientas MCP que llamó un agente y de ese agente, y una huella de cada uno de tus hooks en vez de su nombre.
+- Nunca guarda el texto de tus tareas o documentos, los nombres de tus listas o etiquetas, lo que un agente envió o recibió, ni lo que un hook leyó o escribió. Tu nombre de cuenta va tapado, y también el nombre de un documento o adjunto que aparezca en un error.
+- Un cierre inesperado guarda en qué parte del código de Tisty ocurrió y las direcciones de las llamadas que llevaron ahí. Su mensaje, solo si estaba escrito en el código.
+- De las bibliotecas que usa Tisty, escucha solo una lista fija: la ventana y sus complementos, las que usan la red y el reloj. Nunca las que leen tu texto, guardan nombres de cuenta o muestran lo que dice una notificación o el portapapeles. Como máximo 200 líneas cada vez que Tisty corre.
+- Ocupa unos tres archivos de 1 MB. Como todo lo de `private/`, nunca sale solo de este equipo: sus líneas salen únicamente en un informe que decides compartir.
+- Cada vez que se abre la ventana, las líneas que una versión anterior escribió con más que esto se reescriben para dejar solo esto.
+- De él sale el [informe para reportar un problema](Configuración#salud).
+
 **Una carpeta `private/`**
 
 Lo que pongas ahí nunca sale del equipo, por ningún camino.

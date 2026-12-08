@@ -129,6 +129,18 @@ It is the 24 words that encrypt your cloud.
 
 For each reminder of the coming month, the hour, the task's title and its identifier are handed to Windows or macOS. That way they ring with Tisty closed. They stay on this computer.
 
+**Tisty's own log**
+
+`tisty.log`, in the `private/` folder, tells what Tisty did and what went wrong, so a fault can be understood.
+
+- It keeps times, counts, sizes, how long things took, the kind of each error, the names of the MCP tools an agent called and of that agent, and a print of each of your hooks in place of its name.
+- It never keeps the text of your tasks or documents, the names of your lists or tags, what an agent sent or got back, or what a hook read or wrote. Your account name is masked, and so is the name of a document or attachment that turns up in an error.
+- A crash keeps where in Tisty's code it happened and the addresses of the calls that led there. Its message only when that was written into the code.
+- Of the libraries Tisty uses, it hears only a fixed list: the window and its plugins, those that reach the network, and the clock. Never those that read your text, hold account names, or show a notification's or the clipboard's contents. At most 200 lines each time Tisty runs.
+- It takes about three files of 1 MB. Like the rest of `private/`, it never leaves this computer on its own: its lines go out only in a report you choose to share.
+- Each time the window opens, lines an older version wrote with more than this are rewritten to keep only this.
+- The [report for a bug](Settings#health) is made from it.
+
 **A `private/` folder**
 
 Anything placed there never leaves the machine, by any route.

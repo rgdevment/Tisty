@@ -69,7 +69,7 @@ Qué licencia aplica a cada versión se explica en [DISTRIBUTION.md](https://git
 
 Tisty te pregunta hasta tres cosas:
 
-1. **En qué idioma**: inglés o español. La ventana, la guía y el lenguaje natural lo siguen. Puedes cambiarlo cuando quieras en **Configuración › Aspecto y ventana**.
+1. **En qué idioma**: inglés, español o francés. La ventana, la guía y el lenguaje natural lo siguen; en francés, la guía llega en inglés. Puedes cambiarlo cuando quieras en **Configuración › Aspecto y ventana**.
 2. **Dónde dejar tus copias**: una carpeta para [[sincronizar|Sincronizar-y-respaldar]], o ninguna si usas un solo equipo.
 3. **¿Cómo quieres que Tisty te llame?**: un alias opcional para firmar lo que compartes. **Ahora no** lo salta. No te lo pregunta si el Tisty al que te unes ya tiene uno.
 

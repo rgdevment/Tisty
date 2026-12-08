@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** December 7, 2026
+**Last updated:** December 8, 2026
 
 ## The short version
 
@@ -70,7 +70,7 @@ What you can choose, and what each implies:
 | **Any of those three clouds, encrypted with your phrase** (since 1.36) | Nobody can read what is in your files without your phrase or one of your computers. The provider still holds them, sees their names, sizes and how many computers you have, and may keep earlier unencrypted versions for a while |
 | **A folder on hardware you own** (a NAS, an external drive) | Whoever can reach that hardware |
 | **A backup zip you keep somewhere** | Wherever you put it |
-| **A report for a bug, saved or copied from Settings › Maintenance** | Whoever you paste it to. Nothing is sent: it is one plain text file, `tisty-report-<date>.txt`, that you read first. It carries the version, the system, counts, how this machine syncs by kind alone, and the lines of Tisty's own log on this computer, grouped, with the routine only counted. It never carries the text of tasks, documents, journals or attachments, the names of lists or tags, what assistants send through MCP, hook names, account names or addresses, or real paths: your home comes out as `~`, Tisty's folders as `<data>` or `<config>`, any other folder as `<path>`, your account name as `<user>` and the machine's id as `<machine>`. A message the window's own error carried is kept only when it is one the browser engine words itself, naming code and never data, and the log on this computer keeps no other. A crash keeps where in Tisty's code it happened and the addresses of the calls that led there, and its message only when that was written into the code, never one put together from what it was handling. What the libraries under Tisty warn of is kept only from those that draw the window or reach the network, never from those that read your text, hold account names or show notifications, and at most 200 lines a run. Each time the window opens, older lines of the log that kept more than this are rewritten to keep only this |
+| **A report for a bug, saved or copied from Settings › Health** | Whoever you paste it to. Nothing is sent: it is one plain text file, `tisty-report-<date>.txt`, that you read first. It carries the version, the system, counts, how this machine syncs by kind alone, and the lines of Tisty's own log on this computer, grouped, with the routine only counted. It never carries the text of tasks, documents, journals or attachments, the names of lists or tags, what assistants send through MCP, hook names, account names or addresses, or real paths: your home comes out as `~`, Tisty's folders as `<data>` or `<config>`, any other folder as `<path>`, your account name as `<user>` and the machine's id as `<machine>`. A message the window's own error carried is kept only when it is one the browser engine words itself, naming code and never data, and the log on this computer keeps no other. A crash keeps where in Tisty's code it happened and the addresses of the calls that led there, and its message only when that was written into the code, never one put together from what it was handling. What the libraries under Tisty warn of is kept only from a fixed list, the window and its plugins, those that reach the network and the clock, never from those that read your text, hold account names or carry a notification's or the clipboard's contents, and at most 200 lines a run. Each time the window opens, older lines of the log that kept more than this are rewritten to keep only this |
 | **A `.tistyx` parcel of documents you hand to somebody** | Them, and whoever they hand it to. You decide what goes in it and when. It carries the documents, where they sat, what the archive held and what an assistant marked — never your device identifier. Once you have your identity it is signed with this computer's key, so it carries your root's public key, which reads as your fingerprint, this computer's own public key with the certificate that ties it to your root, and the name you sign with, and no longer your store's name. That computer key is the same in every parcel it signs, so whoever holds two of them can tell they came from the same computer. For each document you shared through Folio it also carries the Folio document's identifier and who edited it there: their names, keys and fingerprints, as Folio handed them to you |
 | **A `.tistyx` parcel locked with a number, for another machine of yours** | Whoever has both the file and the number. Without it nothing here opens it — though six digits are six digits, and the lock only makes each guess expensive. Inside it carries the same as an open one, and it is signed on the same terms: only once you have your identity |
 | **A document you share by link through Folio** | Whoever has the link. Folio holds the document sealed and cannot read what is in it, but sees what [Sharing by link](#sharing-by-link) lists |
@@ -272,6 +272,19 @@ visible instead of making it for you.
   share that brought it stops or is forgotten. The pictures of a language under
   review are written to Tisty's cache so the window can show them, and the next
   language you review replaces them. None of these leaves this computer.
+- **Tisty's own log** — `tisty.log`, in `private/`, so a fault can be
+  understood: times, counts, sizes, how long things took, the kind of each
+  error, the names of the MCP tools an assistant called and of that assistant,
+  and a print of each of your hooks in place of its name. It never keeps the
+  text of tasks or documents, the names of lists or tags, the arguments an
+  assistant sent or what it got back, or what a hook read or wrote; your
+  account name is masked, and so is the name of a document or attachment that
+  turns up in an error. What it keeps of a crash and of the libraries under
+  Tisty is what the bug report row above says. It takes about three files of
+  1 MB and, like the rest of `private/`, never leaves this computer on its own:
+  its lines go out only in a report you choose to share. Each time
+  the window opens, lines an older version wrote with more than this are
+  rewritten to keep only this.
 - **A `private/` folder** — anything placed here never leaves the machine
   under any transport.
 - **The guide** — the one thing Tisty writes for you rather than the other way
