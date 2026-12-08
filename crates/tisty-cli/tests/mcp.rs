@@ -7796,6 +7796,10 @@ fn read_marks_a_step_an_agent_said_done_and_its_page_counts_the_journal() {
     assert_ne!(closed["result"]["isError"], true, "{closed}");
     let text = closed["result"]["content"][0]["text"].as_str().unwrap();
     assert!(
+        text.contains("nothing on it changes"),
+        "it reads as it ended: {text}"
+    );
+    assert!(
         !text.contains("[~]") && !text.contains("steps an agent said done"),
         "a closed task waits on nobody: {text}"
     );

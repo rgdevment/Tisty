@@ -83,5 +83,5 @@ pub fn page_body(said: &Value, open: impl FnOnce(&str) -> Value) -> String {
     kept["body"]
         .as_str()
         .map(str::to_string)
-        .unwrap_or_else(|| text(&opened).to_string())
+        .unwrap_or_else(|| panic!("the page did not open whole: {opened}"))
 }
