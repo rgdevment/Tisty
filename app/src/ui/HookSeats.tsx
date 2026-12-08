@@ -15,10 +15,13 @@ import {
   hookRegister,
   hookTry,
   hookUnregister,
+  SHORT_ON_EVERY_TOOL,
+  shortOnEveryTool,
   type Tried,
 } from "../userHooks";
 import { shadowSaid } from "../wiredHooks";
 import { Link, LinkedFact } from "./AgentCardParts";
+import HookMeterFacts from "./HookMeterFacts";
 import Modal from "./Modal";
 
 /// Each new look of a hook, so its card and its dot in the sidebar tell the same state without asking twice.
@@ -123,6 +126,20 @@ function Script({ text }: Readonly<{ text: string }>) {
   );
 }
 
+/** What Tisty knows without reading the script: told before the yes, never in its way. */
+export function RegisterWarnings({ look, here }: Readonly<{ look: HookLook; here: boolean }>) {
+  const missing = here ? look.missing : null;
+  if (!missing && !shortOnEveryTool(look)) return null;
+  return (
+    <ul className="mt-3 flex flex-col gap-1 text-[12.5px] text-hue-amber">
+      {shortOnEveryTool(look) && (
+        <li>{fill("agentHookShortOnEveryTool", String(SHORT_ON_EVERY_TOOL))}</li>
+      )}
+      {missing && <li>{fill("agentHookNoInterpreter", missing)}</li>}
+    </ul>
+  );
+}
+
 function RegisterAsk({
   look,
   seat,
@@ -139,6 +156,7 @@ function RegisterAsk({
         {fill("agentHookAskSaid", t(EVENT_WORD[look.event]).toLowerCase())}
       </p>
       <Script text={look.script} />
+      <RegisterWarnings look={look} here={seat.distro === null} />
       {touched.length === 0 ? (
         <p role="alert" className="mt-3 text-[12.5px] text-soft">
           {t("agentHookAskNobody")}
@@ -461,6 +479,7 @@ export function HookSeatFacts({
           )}
         </LinkedFact>
       ))}
+      {look && registrable(look.state) && <HookMeterFacts name={look.name} />}
       {writable && windows}
     </>
   );

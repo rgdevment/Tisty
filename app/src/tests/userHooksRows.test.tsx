@@ -11,12 +11,14 @@ import type { AgentHook, HookLook, Tried } from "../userHooks";
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
+  meters: [] as unknown[],
   answer: (_cmd: string, _args: Record<string, unknown>): Promise<unknown> => Promise.resolve(null),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: Record<string, unknown>) => {
     ipc.calls.push({ cmd, args: args ?? {} });
+    if (cmd === "agent_hook_meters") return Promise.resolve(ipc.meters);
     return ipc.answer(cmd, args ?? {});
   },
 }));
@@ -86,6 +88,7 @@ const look = (more: Partial<HookLook> = {}): HookLook => ({
   kept: false,
   here: [inHere("claude-code", "Claude Code"), inHere("codex", "Codex")],
   distros: [],
+  missing: null,
   ...more,
 });
 
@@ -133,6 +136,7 @@ const synced = vi.fn();
 beforeEach(() => {
   adopt("en");
   ipc.calls.length = 0;
+  ipc.meters = [];
   ipc.answer = () => Promise.resolve(null);
   synced.mockClear();
   window.addEventListener(AGENTS_CHANGED, synced);
@@ -947,5 +951,89 @@ describe("the row of Tisty's own skills and hooks", () => {
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(follows(person, from)).toBe(true);
     expect(follows(from, row)).toBe(true);
+  });
+});
+
+describe("a hook's meter on its dot and in its Register ask", () => {
+  const WARNS = "Slow or with unchecked calls: open it to see";
+  const metered = (more: Record<string, unknown> = {}) => ({
+    hook: "guard.sh",
+    file: "guard",
+    calls: 9,
+    timed: 9,
+    typicalMs: 100,
+    slowMs: 200,
+    slowShare: 0.1,
+    timeoutS: 10,
+    unchecked: 2,
+    counts: {},
+    tools: [],
+    seats: [],
+    last: "2026-12-08T10:00:00Z",
+    warning: { slow: false, unchecked: 2, most: "failed", last: "2026-12-08T10:00:00Z" },
+    ...more,
+  });
+
+  it("turns amber and hollow when it would be green and its meter warns", async () => {
+    ipc.meters = [metered()];
+    ipc.answer = () => Promise.resolve(running());
+    rows({ hooks: [doc("guard")] });
+    const dot = await screen.findByRole("img", { name: WARNS });
+    expect(dot.getAttribute("data-dot")).toBe("warns");
+  });
+
+  it("stays green when its meter has no warning or belongs to another hook", async () => {
+    ipc.meters = [metered({ warning: null }), metered({ hook: "other.sh" })];
+    ipc.answer = () => Promise.resolve(running());
+    rows({ hooks: [doc("guard")] });
+    await screen.findByRole("img", { name: "Registered wherever it runs" });
+    await waitFor(() => expect(sent("agent_hook_meters").length).toBeGreaterThan(0));
+    expect(screen.queryByRole("img", { name: WARNS })).toBeNull();
+  });
+
+  it("keeps the dot of a hook that waits or failed even when its meter warns", async () => {
+    ipc.meters = [metered()];
+    ipc.answer = () => Promise.resolve(look({ state: "waiting" }));
+    rows({ hooks: [doc("guard")] });
+    expect(await screen.findByRole("img", { name: "Waits to be registered" })).toBeTruthy();
+    expect(screen.queryByRole("img", { name: WARNS })).toBeNull();
+  });
+
+  it("tells a short hook on every tool and a missing interpreter before the yes", async () => {
+    ipc.answer = () =>
+      Promise.resolve(look({ event: "before-tool", tools: "any", timeout: 3, missing: "sh" }));
+    seats();
+    fireEvent.click(await screen.findByRole("button", { name: "Register" }));
+    await screen.findByRole("dialog");
+    const ask = inDialog();
+    expect(await ask.findByText(/It runs around every tool call with under 5 s/)).toBeTruthy();
+    expect(ask.getByText(/finds nothing here to run a \.sh script/)).toBeTruthy();
+    expect(ask.getByRole("button", { name: "Yes, register" })).toBeTruthy();
+  });
+
+  it("tells nothing when the hook is long enough and runs", async () => {
+    ipc.answer = () => Promise.resolve(look({ timeout: 20, missing: null }));
+    seats();
+    fireEvent.click(await screen.findByRole("button", { name: "Register" }));
+    await screen.findByRole("dialog");
+    const ask = inDialog();
+    await ask.findByRole("button", { name: "Yes, register" });
+    expect(ask.queryByText(/It runs around every tool call/)).toBeNull();
+    expect(ask.queryByText(/finds nothing here to run/)).toBeNull();
+  });
+
+  it("tells the missing interpreter only for this computer's seat, not for a distro's", async () => {
+    ipc.answer = (cmd) =>
+      Promise.resolve(
+        cmd === "agent_hook_look_wsl"
+          ? [inHere("claude-code", "Claude Code")]
+          : running({ distros: [inDistro("Ubuntu", "waiting")], missing: "sh", timeout: 3 }),
+      );
+    seats();
+    await waitFor(() => screen.getByText(/Ubuntu · WSL/));
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    await screen.findByText("Register guard.sh in Ubuntu · WSL");
+    expect(inDialog().queryByText(/finds nothing here to run/)).toBeNull();
+    expect(inDialog().queryByText(/It runs around every tool call/)).toBeNull();
   });
 });

@@ -6,6 +6,7 @@ use tisty_core::agents::{
     self, Card, Event, HookYes, Ledger, Reach, Seen, Tools, Trigger, hook_run,
 };
 
+use tisty_core::hook_meter;
 use tisty_core::witness::{self, Fact, channel};
 
 use crate::wiring::user_hooks::{self, AgentHook, Hook};
@@ -29,6 +30,8 @@ pub struct HookLook {
     pub kept: bool,
     pub here: Vec<AgentHook>,
     pub distros: Vec<DistroHook>,
+    /// The script type nothing on this computer runs, found by path alone: the agent may see another PATH.
+    pub missing: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -191,7 +194,15 @@ fn looked(session: &Session, file: &str) -> Answer<HookLook> {
             true => distros_of(session, file, &open.print),
             false => Vec::new(),
         },
+        missing: missing_for(&open.card.name),
     })
+}
+
+fn missing_for(name: &str) -> Option<String> {
+    match hook_run::interpreter(agents::extension(name)?) {
+        Err(hook_run::NotRun::NoInterpreter(ext)) => Some(ext.to_string()),
+        _ => None,
+    }
 }
 
 fn seed(
@@ -660,6 +671,54 @@ pub fn agent_hook_try(
 ) -> Answer<Tried> {
     let trial = trial(&held(&session), &file, &print, distro.as_deref())?;
     tried(trial)
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HookMeter {
+    pub file: Option<String>,
+    #[serde(flatten)]
+    pub meter: hook_meter::Meter,
+}
+
+// Two computers may each have a hook of the same name: the one registered here goes first.
+fn hook_files(session: &Session) -> Vec<(String, String)> {
+    let ledger = Ledger::open(session.paths.data(), &super::agents_sync::here());
+    let mut files: Vec<(String, String)> = super::agents_sync::bodies(session)
+        .into_iter()
+        .filter_map(|(file, body)| {
+            let card = Card::of(&body)?;
+            card.trigger.is_some().then_some((card.name, file))
+        })
+        .collect();
+    files.sort_by_key(|(_, file)| ledger.hook_yes(file).is_none());
+    files
+}
+
+// The runs are read with the session let go: a hook on every tool leaves thousands of lines in a month.
+#[tauri::command(async)]
+pub fn agent_hook_meters(session: tauri::State<'_, Mutex<Session>>) -> Vec<HookMeter> {
+    let (cache, files) = {
+        let session = held(&session);
+        (session.paths.cache().to_path_buf(), hook_files(&session))
+    };
+    hook_meter::read(&cache, jiff::Timestamp::now())
+        .into_iter()
+        .map(|mut meter| {
+            for seat in &mut meter.seats {
+                if let Some(name) = seat.name.as_deref().and_then(wiring::distro_named) {
+                    seat.name = Some(name);
+                }
+            }
+            HookMeter {
+                file: files
+                    .iter()
+                    .find(|(name, _)| *name == meter.hook)
+                    .map(|(_, file)| file.clone()),
+                meter,
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]

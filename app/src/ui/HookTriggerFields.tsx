@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { seenAgents } from "../core";
 import { EVENT_WORD, TOOLS_WORD } from "../hookWords";
-import { t } from "../locales";
+import { fill, t } from "../locales";
 import {
   copilotHomes,
   HOOK_AGENTS,
@@ -14,6 +14,8 @@ import {
   hookAgentKnown,
   hookAgentNamed,
   onTools,
+  SHORT_ON_EVERY_TOOL,
+  shortOnEveryTool,
 } from "../userHooks";
 
 export const hookField = "w-full rounded-md border border-line bg-bg px-2 py-1 text-[13px]";
@@ -90,7 +92,13 @@ export default function HookTriggerFields({
         value={trigger.timeout}
         onChange={(e) => set({ timeout: Number(e.target.value) })}
         className={hookField}
+        aria-describedby={shortOnEveryTool(trigger) ? `${ids}-short` : undefined}
       />
+      {shortOnEveryTool(trigger) && (
+        <p id={`${ids}-short`} className="mt-1 text-[11.5px] text-hue-amber">
+          {fill("agentHookShortOnEveryTool", String(SHORT_ON_EVERY_TOOL))}
+        </p>
+      )}
       <fieldset className="mt-3">
         <legend className="text-[12.5px] font-medium">{t("agentHookAgents")}</legend>
         {[...listed, ...gone].map(([id, name]) => (

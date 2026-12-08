@@ -218,6 +218,14 @@ fn registered(name: &str) -> Option<places::Registered> {
         .find(|one| one.name == name)
 }
 
+pub fn distro_named(id: &str) -> Option<String> {
+    Current
+        .registered()
+        .into_iter()
+        .find(|one| one.id == id)
+        .map(|one| one.name)
+}
+
 /// The registry's id, which a distro made again under the same name does not keep.
 pub fn distro_id(name: &str) -> Option<String> {
     registered(name).map(|one| one.id)

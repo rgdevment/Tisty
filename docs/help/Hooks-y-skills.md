@@ -331,6 +331,7 @@ En la barra lateral, un punto al lado de cada hook te dice cómo está:
 
 - **Verde**: está registrado donde corre.
 - **Amarillo**: falta registrarlo aquí o en una distro de WSL de este equipo.
+- **Aro amarillo**: corre, pero el medidor tiene un aviso: se acerca a su plazo o hubo llamadas sin revisar. Ver [Cómo ha corrido](#cómo-ha-corrido).
 - **Rojo**: algo falló. Por ejemplo, cambió desde que lo registraste.
 - **Gris**: no corre aquí. Por ejemplo, es de otro equipo o la puerta de los agentes está cerrada.
 
@@ -340,6 +341,9 @@ Lo que conviene saber:
 - **Si su texto cambia**, cada equipo sigue corriendo la versión que registraste ahí hasta que registres la nueva ahí. Su página dice «Cambió desde que lo registraste: este equipo corre la versión que registraste hasta que registres esta». Para detenerlo, usa **Quitarlo de los agentes**.
 - **Si lo eliminas o lo archivas**, Tisty lo saca de cada agente.
 - **Codex** lo corre solo después de que lo apruebes ahí: «Apruébalo en Codex con /hooks».
+- **Antes de registrarlo, o al cambiar cuándo corre,** Tisty te avisa de lo que sabe sin leer el script, sin impedirte seguir:
+  - si corre antes o después de cualquier herramienta con menos de 5 segundos: con el equipo ocupado se le puede acabar el tiempo, y la llamada pasa sin revisar;
+  - si no encuentra en este equipo con qué correr ese tipo de script. El agente puede ver otro PATH.
 
 | Agente | Dónde | Lo que no tiene |
 | :-- | :-- | :-- |
@@ -435,6 +439,29 @@ Si todavía no lo has registrado, primero te muestra el script y te pide **Corre
 Un agente puede ver otro PATH que Tisty. Por eso, lo que corre en la prueba puede no correr en el agente.
 
 Ningún agente puede crear, cambiar ni proponer un hook: por el MCP se rechaza siempre.
+
+### Cómo ha corrido
+
+Tisty mide cómo corren tus hooks, sin leer su script ni lo que el agente le manda. Nunca lo cambia, lo salta ni le sube el plazo: eso lo decides tú.
+
+**En la página del hook**
+La fila «Últimos 30 días» dice:
+
+- cuántas veces corrió;
+- su tiempo **típico** y su tiempo **lento**, contra su plazo. Las llamadas recientes pesan más: si arreglas un hook lento, en pocos días deja de verse lento;
+- las llamadas que pasaron sin revisar, por motivo: se le acabó el plazo, la cortó el agente antes, terminó con un código que no es 0 ni 2, su script cambió, falta el intérprete o no arrancó;
+- las que no corrieron porque tú lo decidiste: la puerta de los agentes cerrada o un agente sin tu sí. Esas no son avisos;
+- si corre en más de una herramienta o en una distro de WSL, el tiempo de cada una.
+
+**Cuándo te avisa**
+
+- **Lento**: con al menos 5 llamadas medidas, su tiempo lento llega al 80 % de su plazo. Con el equipo ocupado se cortará, y la llamada pasará sin revisar.
+- **Sin revisar**: alguna llamada pasó sin revisar en los últimos 7 días.
+
+El aviso sale en el punto del hook, con un aro amarillo, y arriba de **Ajustes › Agentes**, en una lista de los hooks que conviene revisar, con **Abrir** para ir a su página. **Ahora no** lo calla hasta que haya una llamada sin revisar nueva o cambie el motivo.
+
+**Qué hacer**
+Si un hook es lento, haz su script más rápido o súbele el plazo en **Cambiar**. Si la cortó el agente, a Tisty no le alcanzó el tiempo para responder: suele pasar con el equipo muy ocupado o una distro de WSL que recién arranca.
 
 ## Las skills de Tisty
 

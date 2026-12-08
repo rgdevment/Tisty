@@ -162,6 +162,7 @@ export default function KeepingPage(all: Shared) {
           fail={fail}
           binary={all.reach?.binary}
           known={all.known}
+          onDoc={all.onDoc}
         />
       );
     case "health":
