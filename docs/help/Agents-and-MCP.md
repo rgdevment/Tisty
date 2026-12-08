@@ -499,7 +499,7 @@ What an agent connected to Tisty does on a real piece of work:
 It happens when the agent keeps calling Tisty while the task it opened goes ten minutes without a word from it, or while it writes three other things.
 
 - The next answer asks it once whether that task is up to date.
-- It names the task and what is missing: the steps still unticked, or that every step is ticked and the task is not said done.
+- It names the task and what is missing: the steps still unticked, or that every step is ticked or discarded and the task is not said done.
 - It asks it to leave it in one call: the steps it finished and the task's state. Or, if the work is done, to say so with the proof.
 - It never asks for a note of progress.
 - It asks again only after the agent writes on that task.
@@ -518,7 +518,7 @@ Only the agents named under **Hooks** above run them. Claude Desktop and DeepSee
 - While you let an agent file here, when a turn edited files and wrote nothing in Tisty, Tisty hands the turn back once. If that was work on a task, Tisty asks it to leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`), with the steps finished and the state.
 - If the agent lets it pass, Tisty stays quiet until the agent calls Tisty again. So work outside any task costs one extra turn at most.
 - In GitHub Copilot that turn can spend a premium request.
-- When every step of its task is ticked and the task is not said done, Tisty hands the turn back once, for a `task_resolve` (`outcome: "done"`) with the proof.
+- When every step of its task is ticked or discarded, at least one of them ticked, and the task is not said done, Tisty hands the turn back once, for a `task_resolve` (`outcome: "done"`) with the proof.
 - After a `git push`, `gh pr create` or `gh pr merge`, Tisty says which one happened and asks to record the pull request, or the branch, on its task: in Claude Code, Devin Desktop and OpenCode at once, in the others when the turn ends.
 - Before the agent leaves a text file outside a repository, it is asked once whether that belongs in Tisty ([[Hooks and skills|Hooks-and-Skills]]).
 - Work that edits no file, like planning or research, the hooks do not see. There only the question in the answers reaches the agent.

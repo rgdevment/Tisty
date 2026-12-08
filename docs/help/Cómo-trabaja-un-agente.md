@@ -137,15 +137,16 @@ Una parte cuyo estado empieza con «Bloqueada:» cuenta como bloqueada.
 
 **La tarea**
 `workspace_read` trae una tarea con su estado primero.
-Una tarea que todavía no tiene uno llega con uno armado a partir de ella:
+Una tarea escrita por esta versión llega como un índice: cada paso con su `ref` y su etapa. Si todavía no tiene estado, llega con uno armado a partir de ella:
 
 ```json
 > workspace_read {"task": "…Webhook de confirmación…"}
 { "state": { "built": true, "done": 0, "of": 3 },
-  "steps": [ { "text": "Verificar la firma", "done": false }, { "text": "Reintentos", "done": false }, … ] }
+  "up_next": { "ref": "s-9fxm2p", "text": "Verificar la firma", "why": "todo" },
+  "steps": [ { "ref": "s-9fxm2p", "text": "Verificar la firma", "stage": "todo" }, { "ref": "s-4k2s6j", "text": "Reintentos", "stage": "todo" }, … ] }
 ```
 
-Una tarea en capas llega como su índice y, encima, con `up_next`: el paso que Tisty calcula que sigue, con su porqué. El agente nunca lo escribe.
+Encima del índice llega `up_next`: el paso que Tisty calcula que sigue, con su porqué. El agente nunca lo escribe.
 
 1. Primero lo importante: un paso marcado como importante, o uno con un pull request fallido o un issue abierto, hasta que se arregla, se resuelve o se descarta.
 2. Después el paso en curso.
@@ -349,7 +350,7 @@ Si el agente lo deja pasar, el hook calla hasta que vuelva a llamar a Tisty. Un 
 
 También le devuelve el turno en otros dos casos:
 
-- Una vez, cuando todos los pasos de su tarea están marcados o descartados y no la dijo hecha. Es para un `task_resolve` (`outcome: "done"`) con la prueba.
+- Una vez, cuando todos los pasos de su tarea están marcados o descartados, al menos uno marcado, y no la dijo hecha. Es para un `task_resolve` (`outcome: "done"`) con la prueba.
 - Después de un `git push`, un `gh pr create` o un `gh pr merge`, dice cuál pasó y le pide anotar el pull request en su tarea. En Claude Code, Devin y OpenCode, en el acto; en los demás, al terminar el turno.
 
 ### 11. Lo que solo puedes hacer tú va en tu tarea
@@ -388,7 +389,7 @@ Al final de la sesión, `workspace_search` con `part_of` ya muestra «Webhook de
 
 ## Paso desde las 36 herramientas anteriores
 
-Los 36 nombres anteriores de una sola función pasan a las 15 herramientas por dominio (`workspace_*`, `task_*`, `doc_*`, `file_transfer`).
+Los 42 nombres anteriores (los 36 de esa superficie y seis retirados antes) pasan a las 15 herramientas por dominio (`workspace_*`, `task_*`, `doc_*`, `file_transfer`).
 
 - Un agente que todavía llama a un nombre anterior recibe la herramienta y parámetros exactos de reemplazo, y no pasa nada más.
 - Cuando todas las filas de una lista comparten un campo, como la lista o la tarea de la que son partes, llega una sola vez, en `each`.

@@ -134,15 +134,16 @@ A part whose state starts with «Blocked:» counts as blocked.
 
 **The task**
 `workspace_read` brings a task with its state first.
-A task that has none yet comes with one built from it:
+A task this version wrote comes as an index: each step with its `ref` and stage. If it has no state yet, it comes with one built from it:
 
 ```json
 > workspace_read {"task": "…Confirmation webhook…"}
 { "state": { "built": true, "done": 0, "of": 3 },
-  "steps": [ { "text": "Check the signature", "done": false }, { "text": "Retries", "done": false }, … ] }
+  "up_next": { "ref": "s-9fxm2p", "text": "Check the signature", "why": "todo" },
+  "steps": [ { "ref": "s-9fxm2p", "text": "Check the signature", "stage": "todo" }, { "ref": "s-4k2s6j", "text": "Retries", "stage": "todo" }, … ] }
 ```
 
-A task kept in layers comes as its index, and on top of it, `up_next`: the one step Tisty works out comes next, with why. The agent never writes it.
+On top of the index comes `up_next`: the one step Tisty works out comes next, with why. The agent never writes it.
 
 1. First what matters: a step marked important, or one with a failed pull request or an open issue, until that is fixed, solved or discarded.
 2. Then the step under way.
@@ -346,7 +347,7 @@ If the agent lets it pass, the hook stays quiet until it calls Tisty again. A tu
 
 It also hands the turn back in two other cases:
 
-- Once, when every step of its task is ticked or discarded and it is not said done. This is for a `task_resolve` (`outcome: "done"`) with the proof.
+- Once, when every step of its task is ticked or discarded, at least one of them ticked, and it is not said done. This is for a `task_resolve` (`outcome: "done"`) with the proof.
 - After a `git push`, `gh pr create` or `gh pr merge`, it says which one happened and asks to record the pull request on its task. In Claude Code, Devin and OpenCode at once; in the others, when the turn ends.
 
 ### 11. What only you can do goes in your task
@@ -385,7 +386,7 @@ At the end of the session, `workspace_search` with `part_of` already shows «Con
 
 ## Moving from the earlier 36-tool surface
 
-All 36 earlier single-purpose tool names map cleanly onto the 15 domain tools (`workspace_*`, `task_*`, `doc_*`, `file_transfer`).
+All 42 earlier tool names (the 36 of that surface and six retired before it) map cleanly onto the 15 domain tools (`workspace_*`, `task_*`, `doc_*`, `file_transfer`).
 
 - An agent that still calls an earlier name is told the exact replacement tool and parameters, and nothing else happens.
 - When every row of a list shares a field, like the list or the task they are parts of, it comes once, in `each`.
