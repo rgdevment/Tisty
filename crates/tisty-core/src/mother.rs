@@ -8,7 +8,9 @@ use crate::model::{
 use crate::state::State;
 
 pub fn parts_of(state: &State, whole: TaskId) -> Vec<&Task> {
-    state.parts_of(whole).filter(|one| !one.hidden).collect()
+    let mut parts: Vec<&Task> = state.parts_of(whole).filter(|one| !one.hidden).collect();
+    parts.sort_by(|one, other| one.order.cmp(&other.order).then(one.id.cmp(&other.id)));
+    parts
 }
 
 fn written(part: &Task) -> bool {

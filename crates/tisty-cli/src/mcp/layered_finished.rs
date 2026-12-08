@@ -8,6 +8,7 @@ use crate::mcp::layer_refs::Refs;
 
 const DELIVERED_UP_TO: usize = 1_000;
 const LISTED_UP_TO: usize = 10;
+const WHY_UP_TO: usize = 200;
 
 fn left_open(prs: usize, issues: usize) -> Option<String> {
     let mut said = Vec::new();
@@ -79,7 +80,7 @@ impl Reading<'_> {
                     .dropped
                     .as_ref()
                     .filter(|_| why)
-                    .map(|dropped| format!(" ({})", kept_here(&dropped.why)))
+                    .map(|dropped| format!(" ({})", clipped(&kept_here(&dropped.why), WHY_UP_TO).0))
                     .unwrap_or_default();
                 format!("{} {:?}{why}", refs.of_id(one.id), one.text)
             })
@@ -89,7 +90,7 @@ impl Reading<'_> {
             .map(|one| {
                 let mut line = json!({ "ref": refs.of_id(one.id), "text": one.text });
                 if let Some(dropped) = one.dropped.as_ref().filter(|_| why) {
-                    line["why"] = json!(kept_here(&dropped.why));
+                    line["why"] = json!(clipped(&kept_here(&dropped.why), WHY_UP_TO).0);
                 }
                 line
             })
@@ -117,7 +118,7 @@ impl Reading<'_> {
         }
         if let Some(word) = finished.word {
             let mut delivered = json!({ "id": word.id.to_string(), "at": when(word.at) });
-            if notes.holds(word.id) {
+            if self.wants("journal") && notes.holds(word.id) {
                 said.push_str(&format!(
                     "\nDelivered: its note of {}, among the notes below.",
                     when(word.at)

@@ -575,3 +575,39 @@ fn a_step_an_agent_ticked_reads_as_ticked_by_an_agent() {
     assert!(line(&whole, "Mine").get("by_agent").is_none(), "{whole}");
     assert!(told.contains("(ticked by an agent)"), "{told}");
 }
+
+#[test]
+fn a_delivery_asked_for_without_the_journal_comes_with_its_words() {
+    let room = closed_mother(true);
+    let (told, whole) = room
+        .try_read(json!({}), &["state".to_string()], Wanted::Index)
+        .ok()
+        .unwrap();
+
+    assert_eq!(
+        whole["finished"]["delivered"]["body"], "Shipped the lot.",
+        "{whole}"
+    );
+    assert!(!told.contains("among the notes below"), "{told}");
+}
+
+#[test]
+fn the_worst_closed_mother_stays_within_eight_thousand_characters() {
+    let mut tale = Tale::new();
+    tale.describe(&"d".repeat(3_000));
+    for at in 0..12 {
+        tale.step(&format!("Left {at} {}", "l".repeat(80)));
+        let thrown = tale.step(&format!("Thrown {at} {}", "t".repeat(80)));
+        tale.set_aside(thrown, &"why ".repeat(500));
+    }
+    tale.closed_with(
+        &"shipped ".repeat(400),
+        Some(Resolve::new(Ulid::generate())),
+    );
+    let (told, whole) = tale.built(true).index();
+
+    assert!(told.chars().count() <= 8_000, "{}", told.chars().count());
+    assert!(whole.to_string().chars().count() <= 8_000, "{whole}");
+    assert_eq!(whole["finished"]["unticked_left"], 2, "{whole}");
+    assert_eq!(whole["finished"]["discarded_left"], 2, "{whole}");
+}
