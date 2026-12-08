@@ -903,7 +903,12 @@ this computer and sending nothing:
   the agent's file only the line that calls it, `tisty run-hook`. It reads
   those files again for **Verify**. The script runs when the agent reaches
   its moment, or when you press **Try it once**, with your permissions; Tisty
-  keeps neither what goes in nor what comes out.
+  keeps neither what goes in nor what comes out. **Bring one from your
+  agents** reads the hook entries in those same agents' files, and the script
+  each one calls, only while that list is open; nothing is kept or sent. A
+  hook you bring becomes a document for this computer, holding its script
+  (one that reads like a credential is not copied), and the agent's file is
+  left as it was.
 - **What stays.** Beside each file it changes, two copies: the one from before
   its first write, ending in `.before-tisty`, and the one from just before,
   ending in `.before-tisty-last`, both deleted once nothing of Tisty is left in

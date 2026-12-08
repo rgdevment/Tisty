@@ -177,6 +177,42 @@ export const hookNew = (asked: NewHook): Promise<{ id: string; title: string }> 
 
 export const hookLook = (file: string): Promise<HookLook> => invoke("agent_hook_look", { file });
 
+export type FoundUnfit =
+  | "moment"
+  | "inline"
+  | "variable"
+  | "arguments"
+  | "extension"
+  | "missing"
+  | "outside"
+  | "tooBig"
+  | "notText"
+  | "secret"
+  | "nameBad"
+  | "nameTaken";
+
+/** A hook the person already has in an agent's own file, read as it is; nothing runs or changes. */
+export interface FoundHook {
+  readonly key: string;
+  readonly name: string;
+  readonly command: string;
+  readonly path: string | null;
+  readonly agents: readonly string[];
+  readonly files: readonly string[];
+  readonly event: HookEvent | null;
+  readonly tools: HookTools | null;
+  readonly timeout: number;
+  readonly unfit: FoundUnfit | null;
+  readonly thirdParty: boolean;
+  readonly speaks: boolean;
+  readonly beside: boolean;
+}
+
+export const hooksFound = (): Promise<FoundHook[]> => invoke("agent_hooks_found");
+
+export const hookBring = (key: string): Promise<{ id: string; title: string }> =>
+  invoke("agent_hook_bring", { key });
+
 export const hookRegister = (file: string, print: string, distro?: string): Promise<HookLook> =>
   invoke("agent_hook_register", { file, print, distro: distro ?? null });
 
