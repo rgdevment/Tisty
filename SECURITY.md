@@ -136,7 +136,10 @@ report will never be dismissed for being inconvenient.
   older than that stops and asks to be updated, and neither reads nor writes.
   An encrypted cloud raises it, so a release that does not know encryption never
   writes plain files beside the sealed ones. Each machine also writes into the
-  log the release it runs, so Tisty can say which computer is behind.
+  log the release it runs, so Tisty can say which computer is behind. Since
+  1.56, a machine whose sync meets a computer on a newer Tisty also stops
+  writing, the window and assistants alike, until it is updated, and goes on
+  reading.
 - **A Tisty is one person's.** Since 1.44, a store belongs to the first
   identity that vouched for one of its machines and still stands by it. Another
   person's machine that writes into the same place is still named as the writer

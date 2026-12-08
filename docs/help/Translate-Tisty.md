@@ -1,6 +1,6 @@
 # Translate Tisty
 
-Tisty speaks English and Spanish. You can teach it your language, and you do not need to know how to program.
+Tisty speaks English, Spanish and French. You can teach it your language, and you do not need to know how to program.
 
 Every text Tisty shows lives in plain files, in one folder per language. Translating is copying the English folder and writing your language inside it.
 
@@ -152,10 +152,13 @@ Once it is built, your language shows in **Settings › Look and window › Lang
 
 ## What stays in English and Spanish
 
-The help pages, like this one, and the guide inside the app are in English and Spanish only for now.
+The help pages, like this one, and the guide inside the app are in English and Spanish only for now. In any other language, the guide comes in English.
 
 ## Questions
 
-Ask in an [issue](https://github.com/rgdevment/Tisty/issues), in English or Spanish. Say which language you are translating.
+Two forms, which you can fill in in English or Spanish:
+
+- [New translation](https://github.com/rgdevment/Tisty/issues/new?template=translation_new.yml): say which language you are starting, so nobody does it twice, or ask for help with GitHub. It is optional: you can open the pull request straight away.
+- [Translation fix](https://github.com/rgdevment/Tisty/issues/new?template=translation_fix.yml): a text that reads wrong in a language Tisty already has, if you would rather point it out than change it yourself.
 
 If you take part, you follow the [Code of Conduct](https://github.com/rgdevment/Tisty/blob/main/CODE_OF_CONDUCT.md).

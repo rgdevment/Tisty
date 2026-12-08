@@ -7,7 +7,7 @@ Escribes una tarea como la dirías. Tisty hace el resto:
 4. Si algo no está bien, lo corriges con un clic.
 
 Son **reglas que corren en tu equipo**: sin modelo, sin petición y sin nube.
-Lee español e inglés, según el idioma que elegiste.
+Lee español, inglés y francés, según el idioma que elegiste.
 Lo que no sabe leer lo deja tranquilo, en vez de adivinar.
 Si lee algo de lo que no está seguro, le pone la fecha y te lo dice en voz alta, para que lo corrijas.
 

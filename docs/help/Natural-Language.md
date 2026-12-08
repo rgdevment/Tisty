@@ -7,7 +7,7 @@ You type a task the way you would say it. Tisty does the rest:
 4. If something is off, you correct it with one click.
 
 It is **rules running on your machine**: no model, no request, no cloud.
-It reads English and Spanish, following the language you chose.
+It reads English, Spanish and French, following the language you chose.
 What it cannot read it leaves alone, rather than guess.
 If it reads something it was not sure of, it dates it and tells you out loud, so you can correct it.
 

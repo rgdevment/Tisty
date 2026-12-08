@@ -2459,8 +2459,24 @@
         "said": "antes del primer cambio al formato nuevo, Tisty guarda una copia de tus tareas y documentos. Cada equipo que sincronizas necesita la 1.56: uno anterior deja de sincronizar hasta que lo actualizas, sin perder nada. Desde ahora, un equipo que encuentra un Tisty más nuevo deja de escribir hasta que lo actualizas, y leer sigue libre."
       },
       {
+        "title": "Los hooks que ya tenías",
+        "said": "Nuevo hook › Traer uno de tus agentes muestra los hooks que ya escribiste en tus agentes y trae el que elijas como un hook en espera de este equipo: nada corre hasta que lo registras. Ya registrado, su página te ofrece quitar su entrada del agente para que no corra dos veces, y Tisty la guarda para volver a ponerla."
+      },
+      {
+        "title": "Tus hooks, medidos",
+        "said": "la página de cada hook tuyo muestra cómo corrió en los últimos 30 días, con su tiempo típico y el lento frente a su plazo, y separa las llamadas por la versión que aprobaste. Tisty te avisa cuando uno se acerca a su plazo o deja pasar llamadas sin revisar, y nunca lo cambia por ti."
+      },
+      {
+        "title": "Un informe que cabe en un issue",
+        "said": "en Configuración › Salud, Reportar un problema arma un solo texto en inglés que ves, copias o guardas como .txt, listo para pegar en un issue: lo que falló va agrupado, sin zip ni casillas. Nunca lleva lo que escribiste, tus nombres ni tus rutas. El registro de este equipo también guarda menos, y al abrir la ventana borra lo que sobraba en sus líneas antiguas."
+      },
+      {
         "title": "Arreglos",
         "said": "en un Mac sin las herramientas de desarrollo, abrir un PR ya no abre el instalador de Apple, y un equipo sin git ya no se confunde con un git que no respondió. En un Mac, una carpeta que Tisty no puede leer te lleva a Privacidad y seguridad, y un repositorio con otro dueño te dice cómo autorizarlo. El aviso por un archivo suelto ahora también ve los que se escriben dentro de powershell -Command y en una línea de Python como python3.12 -Ic, y la pregunta de abrir Tisty al iniciar sesión se hace una sola vez: cerrarla con la ✕ también cuenta como respuesta."
+      },
+      {
+        "title": "Más arreglos",
+        "said": "un paso que tu agente marca se marca al instante en la página abierta de su tarea, sin mover tu cursor. En Windows, un hook tuyo que se pasa de tiempo se corta en el acto, y la respuesta le llega antes a tu agente, también con el equipo ocupado. Tras una actualización, el instalador ya no deja atrás una copia vieja de tisty.exe. El aviso por un archivo suelto ahora también pregunta por las notas que se dejan las sesiones, y deja pasar el cuerpo de un PR por su nombre o porque git o gh lo lee."
       }
     ],
     "en": [
@@ -2481,8 +2497,24 @@
         "said": "before the first change to the new format, Tisty keeps a copy of your tasks and documents. Every computer you sync needs 1.56: an older one stops syncing until you update it, and loses nothing. From now on, a computer that meets a newer Tisty stops writing until you update it, and reading stays free."
       },
       {
+        "title": "The hooks you already had",
+        "said": "New hook › Bring one from your agents lists the hooks you already wrote in your agents and brings the one you pick as a waiting hook for this computer: nothing runs until you register it. Once it is registered, its page offers to take its entry out of the agent so it does not run twice, and Tisty keeps that entry to put it back."
+      },
+      {
+        "title": "Your hooks, measured",
+        "said": "each hook of yours shows on its page how it ran in the last 30 days, with its typical and slow times against its deadline, and its calls split by the version you approved. Tisty warns you when one nears its deadline or lets calls through unchecked, and never changes it for you."
+      },
+      {
+        "title": "A report that fits in an issue",
+        "said": "in Settings › Health, Report a problem puts together one plain English text that you see, copy or save as a .txt, ready to paste into an issue: what went wrong comes grouped, with no zip and no checkboxes. It never carries what you wrote, your names or your paths. This computer's log keeps less too, and when the window opens it clears what its older lines kept beyond that."
+      },
+      {
         "title": "Fixes",
         "said": "on a Mac without the developer tools, opening a pull request no longer brings up Apple's installer, and a computer without git is no longer taken for a git that did not answer. On a Mac, a folder Tisty may not read sends you to Privacy & Security, and a repository with another owner tells you how to allow it. The notice about a loose file now also sees the ones written inside powershell -Command and in a one-line Python such as python3.12 -Ic, and the offer to open Tisty when you sign in is asked only once: closing it with its ✕ counts as an answer too."
+      },
+      {
+        "title": "More fixes",
+        "said": "a step your agent ticks is ticked at once on its task's open page, without moving your cursor. On Windows, a hook of yours that runs out of time is cut on the spot, and its answer reaches your agent sooner, on a busy computer too. After an update, the installer no longer leaves an old copy of tisty.exe behind. The notice about a loose file now also asks about the notes sessions leave each other, and lets a pull request's body through by its name or because git or gh reads it."
       }
     ],
     "fr": [
@@ -2503,8 +2535,24 @@
         "said": "avant le premier changement vers le nouveau format, Tisty garde une copie de tes tâches et documents. Chaque ordinateur que tu synchronises a besoin de la 1.56 : un plus ancien arrête de synchroniser jusqu'à ce que tu le mettes à jour, sans rien perdre. Désormais, un ordinateur qui croise un Tisty plus récent n'écrit plus rien tant que tu ne l'as pas mis à jour, et la lecture reste libre."
       },
       {
+        "title": "Les hooks que tu avais déjà",
+        "said": "Nouveau hook › En reprendre un de tes agents liste les hooks que tu as déjà écrits dans tes agents et reprend celui que tu choisis comme hook en attente pour cet ordinateur : rien ne tourne tant que tu ne l'as pas enregistré. Une fois enregistré, sa page te propose de retirer son entrée de l'agent pour qu'il ne tourne pas deux fois, et Tisty la garde pour la remettre."
+      },
+      {
+        "title": "Tes hooks, mesurés",
+        "said": "la page de chacun de tes hooks montre comment il a tourné ces 30 derniers jours, avec son temps habituel et son temps lent face à son délai, et ses appels séparés par la version que tu as approuvée. Tisty te prévient quand l'un approche de son délai ou laisse passer des appels sans contrôle, et ne le modifie jamais à ta place."
+      },
+      {
+        "title": "Un rapport qui tient dans une issue",
+        "said": "dans Réglages › Santé, Signaler un problème prépare un seul texte en anglais que tu vois, copies ou enregistres en .txt, prêt à coller dans une issue : ce qui a échoué y est regroupé, sans zip ni cases à cocher. Il ne contient jamais ce que tu as écrit, tes noms ni tes chemins. Le journal de cet ordinateur garde moins aussi, et à l'ouverture de la fenêtre il efface ce que ses anciennes lignes gardaient en trop."
+      },
+      {
         "title": "Corrections",
         "said": "sur un Mac sans les outils de développement, ouvrir une PR n'ouvre plus l'installeur d'Apple, et un ordinateur sans git n'est plus pris pour un git qui n'a pas répondu. Sur un Mac, un dossier que Tisty ne peut pas lire t'envoie vers Confidentialité et sécurité, et un dépôt qui a un autre propriétaire te dit comment l'autoriser. L'avis sur un fichier isolé voit aussi ceux écrits dans powershell -Command et dans une ligne de Python comme python3.12 -Ic, et la proposition d'ouvrir Tisty à l'ouverture de session n'est faite qu'une fois : la fermer avec sa ✕ compte aussi comme une réponse."
+      },
+      {
+        "title": "Autres corrections",
+        "said": "une étape que ton agent coche se coche aussitôt sur la page ouverte de sa tâche, sans déplacer ton curseur. Sous Windows, un hook à toi qui dépasse son temps est coupé sur-le-champ, et sa réponse arrive plus tôt à ton agent, même sur un ordinateur chargé. Après une mise à jour, l'installeur ne laisse plus derrière lui une vieille copie de tisty.exe. L'avis sur un fichier isolé demande aussi pour les notes que les sessions se laissent, et laisse passer le corps d'une PR par son nom ou parce que git ou gh le lit."
       }
     ]
   }
