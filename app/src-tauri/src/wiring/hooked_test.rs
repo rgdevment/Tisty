@@ -285,3 +285,32 @@ fn mending_a_plugin_that_names_another_program_than_the_one_asked_leaves_it() {
     assert!(hooks.is_some());
     assert_eq!(text(&tisty_js(tmp.path())), plugin::written(OLD));
 }
+
+#[test]
+fn the_plugin_follows_the_skill_use_setting_through_hooked() {
+    let tmp = tempfile::tempdir().unwrap();
+    let place = here(tmp.path(), NEW);
+    let on = plugin::written_with(NEW, true);
+    let off = plugin::written_with(NEW, false);
+
+    assert_eq!(Hooked::Plugin.with("", &place, true), Some(on.clone()));
+    assert_eq!(Hooked::Plugin.with("", &place, false), Some(off.clone()));
+    assert_eq!(
+        Hooked::Plugin.refreshed(&on, &place, false),
+        Some(off.clone())
+    );
+    assert_eq!(
+        Hooked::Plugin.refreshed(&off, &place, true),
+        Some(on.clone())
+    );
+    assert_eq!(Hooked::Plugin.refreshed(&on, &place, true), None);
+    assert_eq!(Hooked::Plugin.refreshed(&off, &place, false), None);
+    assert_eq!(
+        Hooked::Plugin.repointed(
+            &plugin::written_with(OLD, false),
+            &place,
+            &[OLD.to_string()]
+        ),
+        Some(off)
+    );
+}

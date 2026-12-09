@@ -48,6 +48,17 @@ expression: "json_of(\"gemini-extension\")"
         }
       ],
       "matcher": "^run_shell_command$"
+    },
+    {
+      "hooks": [
+        {
+          "command": "node \"${extensionPath}${/}plugins${/}tisty${/}server${/}hook.mjs\" gemini-cli skill",
+          "name": "tisty-skill",
+          "timeout": 10000,
+          "type": "command"
+        }
+      ],
+      "matcher": "^activate_skill$"
     }
   ],
   "BeforeTool": [

@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 const ASKED_BEFORE = ["write", "bash", "apply_patch"];
 const EDITING = ["write", "edit", "apply_patch"];
 const SHELLS = ["bash"];
+const SKILL = "skill";
 const OURS = "tisty_";
 const ABORTED = "MessageAbortedError";
 
@@ -122,6 +123,10 @@ export const TistyHooks = async ({ client, directory } = {}) => {
       try {
         const tool = input?.tool;
         if (!input?.sessionID || typeof tool !== "string") return;
+        if (tool === SKILL) {
+          if (SECONDS[SKILL]) await asked(SKILL, heard(input, input?.args));
+          return;
+        }
         const shell = SHELLS.includes(tool);
         if (!shell && !EDITING.includes(tool) && !tool.startsWith(OURS)) return;
         const call = heard(input, input?.args);
