@@ -699,7 +699,7 @@ fn a_record_that_does_not_fit_is_refused_and_nothing_is_written() {
         ),
         (
             json!({ "kind": "pr", "stage": "open", "url": "https://me:ghp_secret@github.com/o/r/pull/5" }),
-            "a name or a key",
+            "a name, a password or a key",
         ),
         (
             json!({ "kind": "pr", "stage": "open", "url": "https://github.com/o/r/pull/5/\u{1b}[31m" }),
@@ -1645,4 +1645,378 @@ fn a_record_sent_again_without_a_title_keeps_it_when_merged_failed_or_pushed() {
     assert_eq!(one.title, "Export the data");
     assert_eq!(one.why.as_deref(), Some("Merged."));
     assert_eq!(one.stage, tisty_core::model::RecordStage::Merged);
+}
+
+fn plain_task(talk: &mut Connection, title: &str) -> String {
+    let said = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": title, "list": "Personal" }),
+    );
+    shown(&said)["id"].as_str().unwrap().to_string()
+}
+
+#[test]
+fn a_record_whose_link_carries_a_secret_parameter_is_refused_without_echoing_it() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let why = talk.refused(
+        "task_note",
+        record_args(
+            &task,
+            "Export",
+            json!({ "kind": "pr", "stage": "open", "url": "https://github.com/o/r/pull/5?tab=files&access_token=SECRET" }),
+        ),
+    );
+
+    assert!(!why.contains("SECRET"), "{why}");
+    assert!(
+        why.contains("https://github.com/o/r/pull/5?tab=files"),
+        "{why}"
+    );
+    assert!(records_of(&served, &task).is_empty());
+}
+
+#[test]
+fn saying_done_with_a_pull_request_that_carries_a_secret_is_refused_without_echoing_it() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = plain_task(&mut talk, "Ship the export");
+
+    for pr in [
+        "github.com/o/r/pull/5?access_token=SECRET",
+        "ghp_SECRET@github.com/o/r/pull/5",
+        "https://github.com/o/r/pull/5?sig=SECRET",
+    ] {
+        let why = talk.refused(
+            "task_resolve",
+            json!({ "outcome": "done", "task": task, "body": "Shipped", "pr": pr }),
+        );
+        assert!(!why.contains("SECRET"), "{why}");
+        assert!(why.contains("github.com/o/r/pull/5"), "{why}");
+    }
+    assert!(
+        served.person().state().tasks[&person::task(&task)]
+            .resolved
+            .is_none()
+    );
+}
+
+#[test]
+fn saying_done_with_a_branch_that_holds_an_at_sign_is_still_accepted() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = plain_task(&mut talk, "Ship the export");
+
+    talk.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "Shipped", "branch": "fix@v2" }),
+    );
+
+    let resolved = served.person().state().tasks[&person::task(&task)]
+        .resolved
+        .clone()
+        .unwrap();
+    assert_eq!(resolved.branch.as_deref(), Some("fix@v2"));
+}
+
+#[test]
+fn a_record_and_a_resolve_written_with_secrets_before_they_were_refused_read_without_them() {
+    use tisty_core::event::{Op, RecordAdd, Resolve};
+    use tisty_core::model::{RecordKind, RecordStage};
+
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    let mut record = RecordAdd::new(
+        ulid::Ulid::generate(),
+        RecordKind::Pr,
+        "Export",
+        RecordStage::Open,
+    );
+    record.url = Some("https://github.com/o/r/pull/1?access_token=SECRET".into());
+    served.person().does(Op::TaskRecord { id, d: record });
+    let mut said = Resolve::new(ulid::Ulid::generate());
+    said.pr = Some("https://me:SECRET@github.com/o/r/pull/1?token=SECRET".into());
+    served.person().does(Op::TaskResolve { id, d: said });
+
+    let state = served.person().state();
+    let held = &state.tasks[&id];
+    assert_eq!(
+        held.records[0].url.as_deref(),
+        Some("https://github.com/o/r/pull/1")
+    );
+    assert_eq!(
+        held.resolved.as_ref().unwrap().pr.as_deref(),
+        Some("https://github.com/o/r/pull/1")
+    );
+    let said = trail_of(&mut talk, &task, json!({}));
+    let whole = format!("{}{}", told(&said), shown(&said));
+    assert!(!whole.contains("SECRET"), "{whole}");
+}
+
+fn crowded(talk: &mut Connection, title: &str) -> String {
+    let steps: Vec<String> = (1..=30).map(|n| format!("step number {n}")).collect();
+    let said = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": title, "list": "Personal", "steps": steps }),
+    );
+    shown(&said)["id"].as_str().unwrap().to_string()
+}
+
+#[test]
+fn an_index_print_holds_while_a_step_is_read_and_moves_when_a_step_it_never_shows_gains_a_page() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = crowded(&mut talk, "Plan the week");
+
+    let first = talk.call("workspace_read", json!({ "task": task }));
+    let print = shown(&first)["print"].as_str().unwrap().to_string();
+    let again = talk.call("workspace_read", json!({ "task": task, "print": print }));
+    assert_eq!(shown(&again)["unchanged"], true, "{again}");
+
+    let last = step_ref(&served, &task, 29);
+    let step = talk.call("workspace_read", json!({ "task": task, "ref": last }));
+    let file = shown(&step)["page"]["file"].as_str().unwrap().to_string();
+    let after_read = talk.call("workspace_read", json!({ "task": task, "print": print }));
+    assert_eq!(shown(&after_read)["unchanged"], true, "{after_read}");
+
+    talk.call(
+        "doc_edit",
+        json!({ "mode": "append", "doc": file, "content": "Words on the far step.\n" }),
+    );
+
+    let moved = talk.call("workspace_read", json!({ "task": task, "print": print }));
+    assert_ne!(shown(&moved)["unchanged"], true, "{moved}");
+}
+
+#[test]
+fn a_step_page_is_born_on_its_first_write_by_the_name_its_read_gave() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    let one = step_ref(&served, &task, 0);
+
+    let step = talk.call("workspace_read", json!({ "task": task, "ref": one }));
+    let page = &shown(&step)["page"];
+    assert_eq!(page["made"], false, "{step}");
+    let file = page["file"].as_str().unwrap().to_string();
+    assert!(told(&step).contains("no page yet"), "{}", told(&step));
+    assert!(
+        served
+            .person()
+            .state()
+            .step_page(id, served.person().state().tasks[&id].steps[0].id)
+            .is_none()
+    );
+
+    talk.call(
+        "doc_edit",
+        json!({ "mode": "append", "doc": file, "content": "Ask about the dose.\n" }),
+    );
+
+    let state = served.person().state();
+    let made = state
+        .step_page(id, state.tasks[&id].steps[0].id)
+        .expect("the page exists");
+    assert_eq!(made.file, file);
+    let read = talk.call("workspace_read", json!({ "task": task, "ref": one }));
+    let body = shown(&read)["page"]["body"].as_str().unwrap();
+    assert!(body.contains("Ask about the dose."), "{read}");
+    assert!(shown(&read)["page"].get("made").is_none(), "{read}");
+
+    let trail = trail_of(&mut talk, &task, json!({}));
+    let written = shown(&trail)["trail"].to_string().matches("page").count();
+    let log = served.person().ops();
+    let paged = log
+        .iter()
+        .filter(|op| matches!(op, tisty_core::Op::TaskPaged { id: of, .. } if *of == id))
+        .count();
+    assert_eq!(paged, 1, "{written} {trail}");
+}
+
+#[test]
+fn a_wrong_step_page_name_is_refused_naming_the_right_one_and_a_closed_task_is_refused() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    let one = step_ref(&served, &task, 0);
+    let two = step_ref(&served, &task, 1);
+    let first = talk.call("workspace_read", json!({ "task": task, "ref": one }));
+    let right = shown(&first)["page"]["file"].as_str().unwrap().to_string();
+    let second = talk.call("workspace_read", json!({ "task": task, "ref": two }));
+    let other = shown(&second)["page"]["file"].as_str().unwrap().to_string();
+
+    let swapped = right.replace(&right[right.len() - 6..], "zzzzzz");
+    let why = talk.refused(
+        "doc_edit",
+        json!({ "mode": "append", "doc": swapped, "content": "x\n" }),
+    );
+    assert!(!why.is_empty());
+    assert!(
+        served
+            .person()
+            .state()
+            .step_page(id, served.person().state().tasks[&id].steps[0].id)
+            .is_none()
+    );
+    assert_ne!(right, other);
+
+    served.person().closes(id);
+    let closed = talk.refused(
+        "doc_edit",
+        json!({ "mode": "append", "doc": right, "content": "x\n" }),
+    );
+    assert!(!closed.is_empty());
+    assert!(
+        served
+            .person()
+            .state()
+            .step_page(id, served.person().state().tasks[&id].steps[0].id)
+            .is_none()
+    );
+}
+
+fn dropped_with_an_open_pr(served: &Served) -> (String, String) {
+    let mut talk = served.connect();
+    let id = served.person().id_of("algo mio");
+    let task = id.to_string();
+    let record = files_a_pr(&mut talk, &task);
+    served.person().drops(id);
+    (task, record)
+}
+
+#[test]
+fn a_task_the_person_dropped_hears_its_open_pull_request_end_and_nothing_else() {
+    let served = Served::new();
+    let (task, record) = dropped_with_an_open_pr(&served);
+    let id = person::task(&task);
+    let entries = served.person().state().tasks[&id].log.len();
+    let mut talk = served.connect();
+
+    talk.refused(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "A plain note" }),
+    );
+    talk.call(
+        "task_note",
+        record_args(&task, "Landed", json!({ "stage": "merged", "ref": record })),
+    );
+
+    let state = served.person().state();
+    assert_eq!(
+        state.tasks[&id].records[0].stage,
+        tisty_core::model::RecordStage::Merged
+    );
+    assert_eq!(state.tasks[&id].log.len(), entries);
+}
+
+#[test]
+fn a_hidden_task_refuses_its_open_pull_request_ending() {
+    let served = Served::new();
+    let (task, record) = closed_with_an_open_pr(&served);
+    served.person().hides(person::task(&task));
+    let mut talk = served.connect();
+
+    talk.refused(
+        "task_note",
+        record_args(&task, "Landed", json!({ "stage": "merged", "ref": record })),
+    );
+
+    assert_eq!(
+        records_of(&served, &task)[0].stage,
+        tisty_core::model::RecordStage::Open
+    );
+}
+
+fn page_named(talk: &mut Connection, task: &str, step: &str) -> String {
+    let read = talk.call("workspace_read", json!({ "task": task, "ref": step }));
+    shown(&read)["page"]["file"].as_str().unwrap().to_string()
+}
+
+fn pages_of(served: &Served) -> usize {
+    served
+        .person()
+        .state()
+        .docs
+        .values()
+        .filter(|one| one.step_of.is_some())
+        .count()
+}
+
+#[test]
+fn an_unborn_step_page_written_any_way_but_append_is_refused_and_nothing_is_made() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    let file = page_named(&mut talk, &task, &one);
+
+    for args in [
+        json!({ "mode": "patch", "doc": file, "old": "Book", "content": "Cancel" }),
+        json!({ "mode": "rewrite", "doc": file, "content": "# Whole\n" }),
+    ] {
+        let why = talk.refused("doc_edit", args);
+        assert!(why.contains("is not made yet"), "{why}");
+    }
+
+    assert_eq!(pages_of(&served), 0);
+    assert!(
+        !served
+            .person()
+            .state()
+            .docs
+            .values()
+            .any(|one| one.file == file)
+    );
+}
+
+#[test]
+fn a_hidden_task_refuses_the_birth_of_a_step_page() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    let file = page_named(&mut talk, &task, &one);
+    served.person().hides(person::task(&task));
+
+    talk.refused(
+        "doc_edit",
+        json!({ "mode": "append", "doc": file, "content": "x\n" }),
+    );
+
+    assert_eq!(pages_of(&served), 0);
+}
+
+#[test]
+fn a_task_whose_words_are_locked_refuses_the_birth_of_another_step_page() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    let two = step_ref(&served, &task, 1);
+    let first = page_named(&mut talk, &task, &one);
+    let second = page_named(&mut talk, &task, &two);
+    talk.call(
+        "doc_edit",
+        json!({ "mode": "append", "doc": first, "content": "x\n" }),
+    );
+    let id = person::task(&task);
+    let words = tisty_core::task_docs::of(&served.person().state(), id)
+        .unwrap()
+        .file
+        .clone();
+    served.person().locks_doc(&words);
+
+    let why = talk.refused(
+        "doc_edit",
+        json!({ "mode": "append", "doc": second, "content": "y\n" }),
+    );
+
+    assert!(why.contains("locked"), "{why}");
+    assert_eq!(pages_of(&served), 1);
 }

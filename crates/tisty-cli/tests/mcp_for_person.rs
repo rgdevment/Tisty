@@ -1016,7 +1016,7 @@ fn say_done_with_a_pull_request_link_holding_a_key_is_refused_and_keeps_nothing(
     );
 
     let why = refused(&said);
-    assert!(why.contains("a name or a key"), "{why}");
+    assert!(why.contains("a name, a password or a key"), "{why}");
     assert!(!why.contains("ghp_secret"), "{why}");
     assert!(resolved_of(&served, "ship it").is_none());
 }
@@ -1426,4 +1426,22 @@ fn unplan_to_person_from_a_part_of_a_whole_said_not_doing_is_refused_naming_the_
             .values()
             .all(|one| !one.for_person)
     );
+}
+
+#[test]
+fn the_last_tick_of_a_whole_with_an_open_part_names_the_part_and_not_the_whole_s_done() {
+    let served = Served::new();
+    let id = served.files(json!({ "for": "agent", "title": "mine", "steps": ["a"] }));
+    served
+        .person()
+        .adds_part(served.person().id_of("mine"), "its part");
+
+    let said = served.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": id, "step": "a" }),
+    );
+
+    let why = text(&said);
+    assert!(why.contains("1 part(s) of yours are still open"), "{why}");
+    assert!(!why.contains("None left: call `task_resolve`"), "{why}");
 }

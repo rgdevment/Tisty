@@ -33,6 +33,7 @@ pub mod said {
     pub const DOOR_CLOSED: &str = "the assistant's door closed";
     pub const INTRODUCED: &str = "a client introduced itself";
     pub const TURNED_AWAY: &str = "the door turned a tool away";
+    pub const HOOK_NOT_RUN: &str = "a hook of the person's did not run as written";
     /// What a library said before witness listened by a list, kept from any crate.
     pub const TOOLKIT_REFUSED: &str = "the toolkit refused";
     pub const TOOLKIT_COMPLAINED: &str = "the toolkit complained";
@@ -321,11 +322,16 @@ fn withheld(said: &str, facts: &mut [(String, String)], everything: bool) -> boo
         .iter()
         .find(|(name, _)| name == "from")
         .is_some_and(|(_, from)| crate::witness::heard_from(unquoted(from)));
+    // A hook named by its name, not its print, was written by 1.55, whose error repeats that name.
+    let hook_named = said == said::HOOK_NOT_RUN && facts.iter().any(|(name, _)| name == "hook");
+    let door = said.starts_with("the door ");
     let mut changed = false;
     for (name, value) in facts.iter_mut() {
         let kept = match name.as_str() {
             "said" if !engine_said(unquoted(value)) => "<withheld>",
             "why" if toolkit && !heard => "<withheld>",
+            "method" if door && method_named(unquoted(value)) != unquoted(value) => "other",
+            "error" if hook_named => "<withheld>",
             // Hooks are named by a print since; the name an older version wrote is the person's.
             "hook" => "<hook>",
             "tool" if everything && !tool_named(unquoted(value)) => "<tool>",
@@ -438,6 +444,30 @@ fn scrub_file(at: &std::path::Path) {
     if grew || std::fs::rename(&beside, at).is_err() {
         let _ = std::fs::remove_file(&beside);
     }
+}
+
+const METHODS: [&str; 12] = [
+    "completion/complete",
+    "logging/setLevel",
+    "resources/subscribe",
+    "resources/unsubscribe",
+    "sampling/createMessage",
+    "tasks/get",
+    "tasks/list",
+    "tasks/cancel",
+    "tasks/result",
+    "prompts/get",
+    "resources/list",
+    "resources/read",
+];
+
+/// A method is named in the log only when it is one the protocol defines.
+pub fn method_named(method: &str) -> &'static str {
+    METHODS
+        .iter()
+        .find(|known| **known == method)
+        .copied()
+        .unwrap_or("other")
 }
 
 /// The tools a door offers are all named this way; anything else came from a client's own words.

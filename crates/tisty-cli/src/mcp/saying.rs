@@ -68,12 +68,7 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
             when(already.at)
         )));
     }
-    let open_parts = state
-        .parts_of(id)
-        .filter(|part| {
-            part.is_open() && !part.folded() && part.resolved.is_none() && !part.for_person
-        })
-        .count();
+    let open_parts = open_parts(&state, id);
     if !drop && open_parts > 0 {
         return Err(Refused::Tool(format!(
             "{:?} still has {open_parts} part(s) open, and a whole is done only when its parts \
@@ -166,17 +161,37 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
     ))
 }
 
+/// The agent's parts still open and unmarked, which keep a whole from being said done.
+pub(super) fn open_parts(state: &State, id: tisty_core::model::TaskId) -> usize {
+    state
+        .parts_of(id)
+        .filter(|part| {
+            part.is_open() && !part.folded() && part.resolved.is_none() && !part.for_person
+        })
+        .count()
+}
+
 const LANDED_AT_MOST: usize = 200;
 
 fn landed(args: &Value, key: &str) -> Result<Option<String>, Refused> {
     let Some(said) = text(args, key) else {
         return Ok(None);
     };
-    if tisty_core::record_link::names_someone(&said) {
+    // A pull request is never a branch, so one written without its scheme is read as a link.
+    let schemeless = key == "pr" && !said.contains("://");
+    let linked = match schemeless {
+        true => format!("https://{said}"),
+        false => said.clone(),
+    };
+    if tisty_core::record_link::names_someone(&linked) {
+        let bare = tisty_core::record_link::without_someone(&linked);
+        let bare = match schemeless {
+            true => bare.trim_start_matches("https://").to_string(),
+            false => bare,
+        };
         return Err(Refused::Tool(format!(
-            "this `{key}` carries a name or a key before its host: what is said here reaches \
-             every computer of the person, so write it without them, as `{}`. Nothing was said.",
-            tisty_core::record_link::without_someone(&said)
+            "this `{key}` carries a name, a password or a key: what is said here reaches every \
+             computer of the person, so write it without them, as `{bare}`. Nothing was said."
         )));
     }
     if said.chars().count() > LANDED_AT_MOST || said.contains(char::is_control) {

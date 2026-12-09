@@ -174,27 +174,6 @@ fn coarse(took: Duration) -> usize {
     ms / step * step
 }
 
-const METHODS: [&str; 9] = [
-    "completion/complete",
-    "logging/setLevel",
-    "resources/subscribe",
-    "resources/unsubscribe",
-    "sampling/createMessage",
-    "tasks/get",
-    "tasks/list",
-    "tasks/cancel",
-    "tasks/result",
-];
-
-/// A method Tisty does not serve is named only when it is one the protocol defines.
-pub(super) fn method_named(method: &str) -> &'static str {
-    METHODS
-        .iter()
-        .find(|known| **known == method)
-        .copied()
-        .unwrap_or("other")
-}
-
 /// The kind of line the door could not read, never the line itself.
 pub(super) fn unreadable(why: &serde_json::Error) -> &'static str {
     match why.classify() {

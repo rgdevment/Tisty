@@ -293,7 +293,10 @@ fn answer(
             witness::standing(
                 witness::channel::DOOR,
                 "the door was asked for a method it does not know",
-                &[("method", Fact::Word(witnessed::method_named(method)))],
+                &[(
+                    "method",
+                    Fact::Word(tisty_core::bug_report::method_named(method)),
+                )],
             );
             fault(id, -32601, &format!("unknown method: {method}"))
         }
@@ -397,7 +400,11 @@ fn written_or_read(
     diary::left_alone(paths, name, &args)?;
     match papers::task_pages::page_written(name, &args) {
         Some(file) => {
-            papers::task_pages::on_its_page(paths, &file, || answered(paths, name, args, taken))
+            let bears =
+                name == "doc_edit" && args.get("mode").and_then(Value::as_str) == Some("append");
+            papers::task_pages::on_its_page(paths, &file, bears, || {
+                answered(paths, name, args, taken)
+            })
         }
         None => answered(paths, name, args, taken),
     }
