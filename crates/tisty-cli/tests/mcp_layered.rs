@@ -1484,7 +1484,9 @@ fn a_record_title_cut_at_two_hundred_characters_says_so_and_a_short_one_does_not
     );
 
     assert!(
-        told(&cut).contains("Its first line ran past 200 characters, so the title is cut there."),
+        told(&cut).contains(
+            "Its first line ran past 200 characters, so the title is cut there; `title` names it."
+        ),
         "{}",
         told(&cut)
     );
@@ -2058,4 +2060,348 @@ fn a_task_whose_words_are_locked_refuses_the_birth_of_another_step_page() {
 
     assert!(why.contains("locked"), "{why}");
     assert_eq!(pages_of(&served), 1);
+}
+
+fn mother_with_part(served: &Served, talk: &mut Connection) -> (String, String) {
+    let made = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Ship the export", "list": "Personal", "steps": ["plan"],
+                "parts": [{ "title": "Export part", "steps": ["write", "test"] }] }),
+    );
+    let part = served.person().id_of("Export part").to_string();
+    (shown(&made)["id"].as_str().unwrap().to_string(), part)
+}
+
+#[test]
+fn a_mothers_index_lists_a_parts_pull_request_under_that_part() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    files_a_pr(&mut talk, &part);
+
+    let said = talk.call("workspace_read", json!({ "task": mother }));
+
+    let line = &shown(&said)["parts"][0];
+    assert_eq!(line["title"], "Export part", "{said}");
+    let pr = &line["prs"][0];
+    assert!(pr["ref"].as_str().unwrap().starts_with("pr-"), "{said}");
+    assert_eq!(pr["stage"], "open", "{said}");
+    assert_eq!(pr["url"], URL, "{said}");
+    assert!(line.get("prs_left").is_none(), "{said}");
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(told.contains("PR pr-"), "{told}");
+    assert!(told.contains(URL), "{told}");
+}
+
+#[test]
+fn a_parts_pull_request_ref_read_on_its_mother_names_the_part_that_holds_it() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    files_a_pr(&mut talk, &part);
+    let said = talk.call("workspace_read", json!({ "task": mother }));
+    let pr = shown(&said)["parts"][0]["prs"][0]["ref"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let told = talk.refused("workspace_read", json!({ "task": mother, "ref": pr }));
+
+    assert!(told.contains("is on its part"), "{told}");
+    assert!(told.contains("Export part"), "{told}");
+    let opened = talk.call("workspace_read", json!({ "task": part, "ref": pr }));
+    assert_ne!(opened["isError"], true, "{opened}");
+}
+
+#[test]
+fn the_layered_index_says_in_its_structured_answer_how_to_read_deeper() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call("workspace_read", json!({ "task": task }));
+
+    let foot = shown(&said)["said"].as_str().unwrap();
+    for word in ["`ref`", "`view: \"trail\"`", "`full: true`"] {
+        assert!(foot.contains(word), "{foot}");
+    }
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(told.contains(foot), "{told}");
+}
+
+#[test]
+fn important_on_a_record_with_no_step_says_what_is_up_next_stays_as_it_was() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let record = files_a_pr(&mut talk, &task);
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "steps": [record] }),
+    );
+
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(told.contains("sits on no step"), "{told}");
+    assert!(told.contains("what is up next stays as it was"), "{told}");
+    assert!(!told.contains("comes first in what is up next"), "{told}");
+}
+
+#[test]
+fn a_record_filed_with_no_step_and_no_title_says_it_sits_on_no_step_and_how_it_is_titled() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Merged.\nCI is green",
+            json!({ "kind": "pr", "stage": "open", "url": URL, "branch": "feat/export", "commit": SHA }),
+        ),
+    );
+
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(told.contains("sits on no step"), "{told}");
+    assert!(told.contains("title is the body's first line"), "{told}");
+
+    let step = step_ref(&served, &task, 0);
+    let mut args = record_args(
+        &task,
+        "Second\nmore",
+        json!({ "kind": "pr", "stage": "open", "title": "Named",
+                "url": "https://github.com/Owner/Repo/pull/13" }),
+    );
+    args["step"] = json!(step);
+    let said = talk.call("task_note", args);
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(!told.contains("sits on no step"), "{told}");
+    assert!(!told.contains("first line"), "{told}");
+}
+
+#[test]
+fn a_part_with_only_a_note_on_a_step_reads_as_under_way_in_project_mode() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    let step = step_ref(&served, &part, 0);
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": part, "body": "Started on it", "step": step }),
+    );
+
+    let said = talk.call("workspace_search", json!({ "part_of": mother }));
+
+    assert_eq!(shown(&said)["stages"]["under_way"], 1, "{said}");
+    assert_eq!(shown(&said)["parts"][0]["stage"], "under_way", "{said}");
+}
+
+#[test]
+fn resolving_with_a_pr_recorded_nowhere_adds_a_hint_and_one_recorded_on_the_mother_does_not() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    let made = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Other part", "part_of": mother, "steps": ["x"] }),
+    );
+    let other = shown(&made)["id"].as_str().unwrap().to_string();
+    for step in ["write", "test"] {
+        talk.call(
+            "task_edit_steps",
+            json!({ "action": "tick", "task": part, "steps": [step] }),
+        );
+    }
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": other, "steps": ["x"] }),
+    );
+
+    let said = talk.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": part, "body": "Done and proven", "pr": URL }),
+    );
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(told.contains("is not among its records"), "{told}");
+
+    files_a_pr(&mut talk, &mother);
+    let said = talk.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": other, "body": "Done and proven", "pr": URL }),
+    );
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(!told.contains("is not among its records"), "{told}");
+}
+
+#[test]
+fn catch_up_names_how_to_read_the_layered_task_it_left_off_on() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "steps": ["one"] }),
+    );
+
+    let said = talk.call("workspace_catch_up", json!({}));
+
+    let read = shown(&said)["last"]["read"].as_str().unwrap();
+    assert!(read.contains("without `full`"), "{said}");
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(told.contains(read), "{told}");
+}
+
+fn files_pr_number(talk: &mut Connection, task: &str, number: u32) {
+    talk.call(
+        "task_note",
+        record_args(
+            task,
+            &format!("Export work number {number}\nreviewed"),
+            json!({ "kind": "pr", "stage": "open",
+                    "url": format!("https://github.com/Owner/Repo/pull/{number}") }),
+        ),
+    );
+}
+
+#[test]
+fn the_part_pull_requests_of_a_mother_share_one_allowance_and_count_the_rest() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let made = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Ship the export", "list": "Personal",
+                "parts": [
+                    { "title": "Part one", "steps": ["a"] },
+                    { "title": "Part two", "steps": ["a"] },
+                    { "title": "Part three", "steps": ["a"] }
+                ] }),
+    );
+    let mother = shown(&made)["id"].as_str().unwrap().to_string();
+    for (at, title) in ["Part one", "Part two", "Part three"].iter().enumerate() {
+        let part = served.person().id_of(title).to_string();
+        for n in 0..4 {
+            files_pr_number(&mut talk, &part, (at * 10 + n + 1) as u32);
+        }
+    }
+
+    let said = talk.call("workspace_read", json!({ "task": mother }));
+
+    let parts = shown(&said)["parts"].as_array().unwrap();
+    let listed: usize = parts
+        .iter()
+        .map(|one| one["prs"].as_array().map_or(0, Vec::len))
+        .sum();
+    let left: u64 = parts
+        .iter()
+        .map(|one| one["prs_left"].as_u64().unwrap_or(0))
+        .sum();
+    assert_eq!(listed, 8, "{said}");
+    assert_eq!(left, 4, "{said}");
+}
+
+#[test]
+fn a_mother_full_of_long_records_and_part_pull_requests_keeps_its_index_within_eight_thousand() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let parts: Vec<Value> = (1..=8)
+        .map(|n| json!({ "title": format!("Part {n}"), "steps": ["a"] }))
+        .collect();
+    let steps: Vec<String> = (1..=25)
+        .map(|n| format!("{n} {}", "s".repeat(90)))
+        .collect();
+    let made = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Ship the export", "list": "Personal",
+                "steps": steps, "parts": parts }),
+    );
+    let mother = shown(&made)["id"].as_str().unwrap().to_string();
+    let long = "t".repeat(190);
+    for n in 1..=25u32 {
+        talk.call(
+            "task_note",
+            record_args(
+                &mother,
+                &format!("{n} {long}\nwhy"),
+                json!({ "kind": "pr", "stage": "open",
+                        "url": format!("https://github.com/Owner/Repo/pull/{n}") }),
+            ),
+        );
+    }
+    for at in 1..=8u32 {
+        let part = served.person().id_of(&format!("Part {at}")).to_string();
+        for n in 0..5u32 {
+            talk.call(
+                "task_note",
+                record_args(
+                    &part,
+                    &format!("{at}{n} {long}\nwhy"),
+                    json!({ "kind": "pr", "stage": "failed",
+                            "url": format!("https://github.com/Owner/Repo/pull/{}", 100 + at * 10 + n) }),
+                ),
+            );
+        }
+    }
+
+    let said = talk.call("workspace_read", json!({ "task": mother }));
+
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(
+        told.chars().count() <= 8_000,
+        "{} chars",
+        told.chars().count()
+    );
+    let listed: usize = shown(&said)["parts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["prs"].as_array().map_or(0, Vec::len))
+        .sum();
+    assert!(listed < 8, "{listed} part PRs on a narrowed index");
+}
+
+#[test]
+fn resolving_with_a_pr_written_as_owner_repo_number_that_is_recorded_adds_no_hint() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    files_pr_number(&mut talk, &mother, 20);
+    for step in ["write", "test"] {
+        talk.call(
+            "task_edit_steps",
+            json!({ "action": "tick", "task": part, "steps": [step] }),
+        );
+    }
+
+    let said = talk.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": part, "body": "Done and proven",
+                "pr": "Owner/Repo#20" }),
+    );
+
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(!told.contains("is not among its records"), "{told}");
+}
+
+#[test]
+fn resolving_with_a_pr_of_another_repo_and_the_same_number_adds_the_hint() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    files_pr_number(&mut talk, &mother, 20);
+    for step in ["write", "test"] {
+        talk.call(
+            "task_edit_steps",
+            json!({ "action": "tick", "task": part, "steps": [step] }),
+        );
+    }
+
+    let said = talk.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": part, "body": "Done and proven",
+                "pr": "https://github.com/other/repo/pull/20" }),
+    );
+
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(told.contains("is not among its records"), "{told}");
 }

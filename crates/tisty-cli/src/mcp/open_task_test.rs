@@ -42,7 +42,14 @@ fn a_turn_left_unwritten_asks_for_one_tick_with_its_state_and_nothing_else() {
 
     assert!(asked.contains("`task_edit_steps` (`action: \"tick\"` or `\"set_state\"`)"));
     assert!(asked.contains("`state`"));
-    for never in ["`task_note`", "`task_resolve`", "progress"] {
+    assert_eq!(asked.matches("`task_note`").count(), 1, "{asked}");
+    assert!(
+        asked.contains(
+            "If another session leads that task (it gave you the step), leave instead a `task_note`"
+        ),
+        "{asked}"
+    );
+    for never in ["`task_resolve`", "progress"] {
         assert!(!asked.contains(never), "{never} in {asked}");
     }
     assert!(asked.contains("end your turn without writing anything"));

@@ -18,7 +18,7 @@ expression: tool
         "type": "integer"
       },
       "cursor": {
-        "description": "A chunked read's `next` (needs `print`); on `trail`/`versions`, entries to skip",
+        "description": "A chunked read's `next` (needs `print`); on `trail`/`versions`, newest entries to skip",
         "type": "integer"
       },
       "doc": {
@@ -59,7 +59,8 @@ expression: tool
             "up_next",
             "important",
             "prs",
-            "issues"
+            "issues",
+            "said"
           ],
           "type": "string"
         },

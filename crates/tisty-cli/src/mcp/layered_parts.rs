@@ -1,10 +1,49 @@
 use serde_json::{Map, Value, json};
-use tisty_core::model::{StepStage, TaskId};
+use tisty_core::model::{RecordKind, StepStage, Task, TaskId};
 use tisty_core::mother::{PartLine, Waiting};
 
-use super::{Reading, Shown, Told, step_stage};
+use super::{Reading, Refs, Shown, Told, record_rank, record_stage, step_stage};
 
 const WAITING: &str = "waiting on the person";
+// A part's pull requests read from its mother, open ones first, within one allowance that narrows with the records.
+const PART_PRS_SHOWN: usize = 5;
+const PARTS_PRS_SHOWN: usize = 8;
+
+fn part_prs(part: &Task, room: &mut usize) -> (Vec<String>, Vec<Value>, usize) {
+    let refs = Refs::of(part);
+    let mut prs: Vec<_> = part
+        .records
+        .iter()
+        .filter(|one| one.kind == RecordKind::Pr)
+        .collect();
+    prs.sort_by_key(|one| (record_rank(one.stage), std::cmp::Reverse(one.at)));
+    let listed = PART_PRS_SHOWN.min(*room).min(prs.len());
+    *room -= listed;
+    let left = prs.len() - listed;
+    let (said, kept) = prs
+        .into_iter()
+        .take(listed)
+        .map(|one| {
+            let mut kept = json!({
+                "ref": refs.of_id(one.id),
+                "title": one.title,
+                "stage": record_stage(one.stage),
+            });
+            let mut said = format!(
+                "{} [{}] {}",
+                refs.of_id(one.id),
+                record_stage(one.stage),
+                one.title
+            );
+            if let Some(url) = &one.url {
+                kept["url"] = json!(url);
+                said.push_str(&format!(" — {url}"));
+            }
+            (said, kept)
+        })
+        .unzip();
+    (said, kept, left)
+}
 
 fn waiting_word(waiting: Waiting) -> &'static str {
     match waiting {
@@ -13,7 +52,7 @@ fn waiting_word(waiting: Waiting) -> &'static str {
     }
 }
 
-fn part_line(line: &PartLine) -> (String, Value) {
+fn part_line(line: &PartLine, room: &mut usize) -> (String, Value) {
     let part = line.part;
     let stage = step_stage(line.stage);
     let mut kept = json!({
@@ -49,6 +88,17 @@ fn part_line(line: &PartLine) -> (String, Value) {
     if !said.is_empty() {
         told.push_str(&format!(" — {}", said.join("; ")));
     }
+    let (prs, kept_prs, left) = part_prs(part, room);
+    for one in &prs {
+        told.push_str(&format!("\n  PR {one}"));
+    }
+    if left > 0 {
+        told.push_str(&format!("\n  ({left} more PR(s) in the part's own index)"));
+        kept["prs_left"] = json!(left);
+    }
+    if !kept_prs.is_empty() {
+        kept["prs"] = json!(kept_prs);
+    }
     (told, kept)
 }
 
@@ -78,6 +128,7 @@ impl Reading<'_> {
         let mut kept = Vec::new();
         let mut left = Map::new();
         let mut open_shown = 0;
+        let mut prs_room = PARTS_PRS_SHOWN.min(shown.open_records / 3);
         let mut count = |key: &str| {
             let held = left.entry(key).or_insert(json!(0));
             *held = json!(held.as_u64().unwrap_or(0) + 1);
@@ -100,7 +151,7 @@ impl Reading<'_> {
                 }
             };
             if listed {
-                let (said, one) = part_line(line);
+                let (said, one) = part_line(line, &mut prs_room);
                 told.text.push_str(&said);
                 kept.push(one);
             }

@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Call first at session start. Returns lists, folders, top tags, counts, pressing tasks, newest docs, your last open task, and changes since your last catch-up. Pass cursor `since` for read-only delta replay without advancing the cursor.",
+  "description": "Call first at session start. Returns lists, folders, top tags, counts, pressing tasks, newest docs, your last open task, and changes since your last catch-up. `since` replays from a cursor, read-only.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {

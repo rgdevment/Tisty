@@ -55,7 +55,10 @@ quotes, or by its id when two share the title: Tisty links it, and the next agen
 document's card rather than searching.
 4. When the first step is done, leave it ",
     left_whole!(),
-    " Its first line says where it stands and why; what comes next is Tisty's `up_next`, as `topic: \"tisty-handoff\"` lays out.
+    " The state's first line says where it stands and why; what comes next is Tisty's `up_next`, as `topic: \"tisty-handoff\"` lays out. \
+A piece finished on its own is a part with its own steps, records and state; a session you give \
+a step or a part to leaves its notes and records there, and you, who lead it, tick and write the \
+state.
 5. Tell the person its title, its list and its steps, naming tasks and documents by title, \
 linked, never \
 by id. Work it as `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks\"`) says, and when you \

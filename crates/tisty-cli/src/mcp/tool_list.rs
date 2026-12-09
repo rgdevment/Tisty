@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-const READ_FIELDS: [&str; 31] = [
+const READ_FIELDS: [&str; 32] = [
     "id",
     "title",
     "status",
@@ -32,6 +32,7 @@ const READ_FIELDS: [&str; 31] = [
     "important",
     "prs",
     "issues",
+    "said",
 ];
 
 const FOLDER_COLORS: [&str; 11] = [
@@ -64,7 +65,7 @@ fn workspace_tools() -> Vec<Value> {
         json!({
             "name": "workspace_catch_up",
             "title": "Resume workspace state and changes",
-            "description": "Call first at session start. Returns lists, folders, top tags, counts, pressing tasks, newest docs, your last open task, and changes since your last catch-up. Pass cursor `since` for read-only delta replay without advancing the cursor.",
+            "description": "Call first at session start. Returns lists, folders, top tags, counts, pressing tasks, newest docs, your last open task, and changes since your last catch-up. `since` replays from a cursor, read-only.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "since": { "type": "string", "description": "Prior catch-up cursor: replays changes since, read-only (includes your own)" }
@@ -115,7 +116,7 @@ fn workspace_tools() -> Vec<Value> {
                     "from": { "type": "integer", "description": "1-based start line for doc `content`" },
                     "to": { "type": "integer", "description": "1-based end line (default EOF; needs `from`)" },
                     "chars": { "type": "integer", "description": "Char budget per chunk; returns `next` cursor" },
-                    "cursor": { "type": "integer", "description": "A chunked read's `next` (needs `print`); on `trail`/`versions`, entries to skip" },
+                    "cursor": { "type": "integer", "description": "A chunked read's `next` (needs `print`); on `trail`/`versions`, newest entries to skip" },
                     "print": { "type": "string", "description": "Version fingerprint; returns `unchanged: true` if unmodified" },
                     "version": { "type": "string", "description": "Past version ID (from `view=\"versions\"`) to read instead of the body" },
                     "links": { "type": "string", "enum": ["cite", "mention", "structure", "tag", "uses", "all"], "description": "Edge filter for `view=\"links\"` (default \"all\")" },
@@ -145,7 +146,7 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_create",
             "title": "Create one or more tasks",
-            "description": "Create actionable task(s); lasting reference belongs in `doc_create`. Every task requires single owner `for` (\"agent\" or \"person\"). Pass `source` to deduplicate; `parts` creates subtasks (1 level, <=32). Batch up to 32 via `tasks` alone. Tagged #agent.",
+            "description": "Create actionable task(s); lasting reference belongs in `doc_create`. Every task requires single owner `for` (\"agent\" or \"person\"). Pass `source` to deduplicate; `parts` creates subtasks (1 level, <=32). Tagged #agent.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "title": { "type": "string", "description": "Task title in one line (<=500 chars)" },
@@ -197,7 +198,7 @@ fn task_tools() -> Vec<Value> {
                     "to": { "type": "string", "description": "Destination open task ID to transfer removed steps onto (`remove`)" },
                     "to_person": { "type": "boolean", "description": "Hand removed steps to task's person-owned companion subtask (`remove`)" },
                     "title": { "type": "string", "description": "Companion task title if created by `to_person`" },
-                    "state": { "type": "string", "description": "Current-state summary overwritten on task page (<=3,000 chars; `tick`/`set_state`)" }
+                    "state": { "type": "string", "description": "Where it stands, written whole by the session leading it (<=3,000 chars; `tick`/`set_state`)" }
                 }),
                 &["action"],
             )
@@ -205,7 +206,7 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_note",
             "title": "Add or reword a task journal note",
-            "description": "Add a dated entry to an open task's journal (decisions, blockers, ruled-out paths; <=4,000 chars) or reword one by ID. Progress goes in `task_edit_steps` `state`; long drafts and tables on the task page via `doc_edit`. `record` files or updates a PR, issue or pending item.",
+            "description": "Add a dated entry to an open task's journal (decisions, blockers, ruled-out paths; <=4,000 chars) or reword one by ID. Progress: the lead's `task_edit_steps` `state`, else `step` notes; long drafts and tables on the task page via `doc_edit`. `record` files or updates a PR, issue or pending item.",
             "inputSchema": on_a_task(
                 json!({
                     "action": { "type": "string", "enum": ["add", "reword"], "description": "Append new journal note or replace existing note body" },

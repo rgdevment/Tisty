@@ -5,7 +5,7 @@ expression: "served.catch_up_as(\"claude-code\")"
 {
   "content": [
     {
-      "text": "Last open task an agent worked on here: \"Ship the export\" in the inbox [00000000000000000000000001], 2026-11-11 08:00: not started. 1 task(s) and 0 document(s) moved since you were last here, 2026-11-11 08:00, by Codex. 0 list(s), 0 folder(s), 0 tag(s), 2 open task(s), 0 document(s) not put away, pages included. Open by list: and 2 in no list, which `workspace_search` with `list` «inbox» brings.",
+      "text": "Last open task an agent worked on here: \"Ship the export\" in the inbox [00000000000000000000000001], 2026-11-11 08:00: not started. `workspace_read` it without `full`: its index first, then the `ref` of the step you take up. 1 task(s) and 0 document(s) moved since you were last here, 2026-11-11 08:00, by Codex. 0 list(s), 0 folder(s), 0 tag(s), 2 open task(s), 0 document(s) not put away, pages included. Open by list: and 2 in no list, which `workspace_search` with `list` «inbox» brings.",
       "type": "text"
     }
   ],
@@ -23,6 +23,7 @@ expression: "served.catch_up_as(\"claude-code\")"
     "last": {
       "at": "2026-11-11 08:00",
       "id": "00000000000000000000000001",
+      "read": "`workspace_read` it without `full`: its index first, then the `ref` of the step you take up.",
       "said": "not started",
       "stage": "not_started",
       "title": "Ship the export"
@@ -31,7 +32,7 @@ expression: "served.catch_up_as(\"claude-code\")"
     "open_by_list": {
       "inbox": 2
     },
-    "said": "Last open task an agent worked on here: \"Ship the export\" in the inbox [00000000000000000000000001], 2026-11-11 08:00: not started. 1 task(s) and 0 document(s) moved since you were last here, 2026-11-11 08:00, by Codex. 0 list(s), 0 folder(s), 0 tag(s), 2 open task(s), 0 document(s) not put away, pages included. Open by list: and 2 in no list, which `workspace_search` with `list` «inbox» brings.",
+    "said": "Last open task an agent worked on here: \"Ship the export\" in the inbox [00000000000000000000000001], 2026-11-11 08:00: not started. `workspace_read` it without `full`: its index first, then the `ref` of the step you take up. 1 task(s) and 0 document(s) moved since you were last here, 2026-11-11 08:00, by Codex. 0 list(s), 0 folder(s), 0 tag(s), 2 open task(s), 0 document(s) not put away, pages included. Open by list: and 2 in no list, which `workspace_search` with `list` «inbox» brings.",
     "since": "2026-11-11T11:00:00Z",
     "tasks": [
       {

@@ -154,11 +154,60 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
             },
             match drop {
                 true => String::new(),
-                false => super::records_open(task),
+                false => format!(
+                    "{}{}",
+                    super::records_open(task),
+                    unrecorded(&state, task, pr.as_deref())
+                ),
             }
         ),
         kept,
     ))
+}
+
+// `pr` only names where the work landed: the PR list is the records of the task, its mother and its parts.
+fn unrecorded(state: &State, task: &tisty_core::model::Task, pr: Option<&str>) -> String {
+    let Some(pr) = pr.map(str::trim).filter(|one| !one.is_empty()) else {
+        return String::new();
+    };
+    let asked = tisty_core::record_link::read(pr);
+    let repo = asked.as_ref().and_then(|link| link.repo.clone());
+    let (named_repo, after_hash) = match pr.rsplit_once('#') {
+        Some((repo, number)) if !repo.is_empty() && !repo.contains("://") => (Some(repo), number),
+        _ => (None, pr.trim_start_matches('#')),
+    };
+    let repo = repo.or_else(|| {
+        named_repo.and_then(|named| {
+            tisty_core::record_link::read(&format!("https://github.com/{named}/pull/0"))
+                .and_then(|link| link.repo)
+        })
+    });
+    let number = after_hash
+        .parse::<u64>()
+        .ok()
+        .or_else(|| asked.and_then(|link| link.number));
+    let mother = task.part_of.and_then(|whole| state.tasks.get(&whole));
+    let held = std::iter::once(task)
+        .chain(mother)
+        .chain(state.parts_of(task.id))
+        .flat_map(|one| one.records.iter())
+        .filter(|one| one.kind == tisty_core::model::RecordKind::Pr)
+        .filter_map(|one| one.url.as_deref())
+        .filter_map(tisty_core::record_link::read)
+        .any(|link| {
+            number.is_some()
+                && link.number == number
+                && repo
+                    .as_ref()
+                    .is_none_or(|asked| link.repo.as_ref() == Some(asked))
+        });
+    match held {
+        true => String::new(),
+        false => format!(
+            " {pr} is not among its records: `task_note` with `record` (`kind: \"pr\"`, its \
+             `url` and stage) puts it in the task's pull requests."
+        ),
+    }
 }
 
 /// The agent's parts still open and unmarked, which keep a whole from being said done.

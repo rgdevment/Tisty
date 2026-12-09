@@ -17,6 +17,8 @@ use super::mistaken::not_a_task_id;
 use super::{Refused, hitch, moved, opened};
 
 const TITLE_AT_MOST: usize = 200;
+// A first line this short reads as a status, not a name, so the answer says how to give one.
+const TITLE_WORDS_AT_LEAST: usize = 3;
 // A check that failed and was fixed at once is still told: the window shows the pull request's road.
 const PR_MOVES_ON: &str = ": `failed`, with what failed, as soon as a check or review fails, even \
                            one you fix at once; `fixed` with the new `commit`; `merged` once you \
@@ -152,12 +154,22 @@ fn fresh(
         .and_then(|one| task.step(one))
         .map(|one| format!(", on its step {:?}", one.text))
         .unwrap_or_default();
-    let cut_said = match cut {
-        true => format!(
-            " Its first line ran past {TITLE_AT_MOST} characters, so the title is cut there."
+    let mut cut_said = match (cut, &asked.title) {
+        (true, _) => format!(
+            " Its first line ran past {TITLE_AT_MOST} characters, so the title is cut there; \
+             `title` names it."
         ),
-        false => String::new(),
+        (false, None) if title.split_whitespace().count() < TITLE_WORDS_AT_LEAST => {
+            " Its title is the body's first line; `title` names it.".to_string()
+        }
+        (false, _) => String::new(),
     };
+    if step.is_none() && kind != RecordKind::Pending && task.steps.iter().any(|one| one.open()) {
+        cut_said.push_str(
+            " It sits on no step, so it never comes up in what is up next: a record of one step \
+             is filed with `step`.",
+        );
+    }
     Ok(told(
         format!(
             "Filed the {} {title:?} on {:?}{on} as {named}, {}.{cut_said} Send its `url` or this \
