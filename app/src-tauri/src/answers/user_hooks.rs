@@ -664,9 +664,12 @@ pub(super) fn retired_at(
 
 /// Hooks the person approved before Antigravity renamed its tools follow the new names, on the same yes.
 pub(crate) fn renamed(ledger: &Ledger) {
-    let Ok(place) = wiring::hooks_place(None) else {
-        return;
-    };
+    if let Ok(place) = wiring::hooks_place(None) {
+        renamed_at(ledger, &place);
+    }
+}
+
+pub(super) fn renamed_at(ledger: &Ledger, place: &Place) {
     for (_, yes) in hooks_of(ledger) {
         let (Some(event), Some(tools)) = (Event::read(&yes.event), Tools::read(&yes.tools)) else {
             continue;
@@ -678,7 +681,7 @@ pub(crate) fn renamed(ledger: &Ledger) {
             timeout: yes.timeout,
             wsl: None,
         };
-        if let Err(why) = user_hooks::renamed(&place, &hook, &yes.agents) {
+        if let Err(why) = user_hooks::renamed(place, &hook, &yes.agents) {
             witness::warn(
                 channel::HOOK,
                 "a hook of the person's could not take an agent's new tool names",
