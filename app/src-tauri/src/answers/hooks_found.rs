@@ -150,7 +150,7 @@ fn script(path: &Path, home: &Path, taken: &[String]) -> Result<Script, &'static
     })
 }
 
-fn third_party(at: &Path, home: &Path) -> bool {
+pub(super) fn third_party(at: &Path, home: &Path) -> bool {
     let inside = at.strip_prefix(home).unwrap_or(at);
     let named = inside.components().any(|one| {
         let low = one.as_os_str().to_string_lossy().to_lowercase();
