@@ -550,3 +550,55 @@ fn a_step_page_an_assistant_wrote_on_a_task_closed_to_it_is_no_chapter() {
 
     assert_eq!(told.pages.len(), 3, "{:?}", chapters(&told));
 }
+
+#[test]
+fn a_record_moved_to_another_step_tells_its_move_on_the_step_it_lands_on() {
+    let (id, record) = (Ulid::generate(), Ulid::generate());
+    let (one, two) = (Ulid::generate(), Ulid::generate());
+    let first = RecordAdd {
+        step: Some(one),
+        ..pr(record, "Fix", RecordStage::Open)
+    };
+    let log = vec![
+        born(id, "ship it"),
+        step_added(1, id, one, "write it"),
+        step_added(2, id, two, "test it"),
+        recorded(3, id, first.clone()),
+        recorded(
+            4,
+            id,
+            RecordAdd {
+                step: Some(two),
+                ..first
+            },
+        ),
+        restaged(5, id, record, RecordStage::Failed, "ci is red"),
+    ];
+
+    let told = story(&log, id);
+
+    let on = |step| {
+        told.on(Some(step))
+            .filter(|page| page.record == Some(record))
+            .map(|page| &page.chapter)
+            .collect::<Vec<_>>()
+    };
+    // The move names the step it lands on, and every later word on the record follows it there.
+    let moved = on(two);
+    assert_eq!(moved.len(), 2, "{moved:?}");
+    assert!(matches!(
+        moved[0],
+        Chapter::Restaged { changes, .. }
+            if changes.contains(&RecordChange::Step { from: Some(one), to: Some(two) })
+    ));
+    assert!(matches!(
+        moved[1],
+        Chapter::Restaged {
+            stage: RecordStage::Failed,
+            ..
+        }
+    ));
+    let left = on(one);
+    assert_eq!(left.len(), 1, "{left:?}");
+    assert!(matches!(left[0], Chapter::Recorded { .. }));
+}
