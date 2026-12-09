@@ -25,6 +25,7 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let (id, task) = reaching(&held, &said)?;
     let title = task.title.clone();
     let (lang, page) = writable(paths, &held, task, &words)?;
+    super::leading::may_state(paths, id, &title)?;
     let named_steps = text(args, "step").is_some() || !strings(args, "steps")?.is_empty();
     let ticked = match named_steps {
         true => Some(super::chores::tick(paths, args)?),
@@ -44,6 +45,7 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             }));
         }
     };
+    super::leading::stated(paths, id);
     let said = format!("Left its state on its page, under «{named}».");
     Ok(match ticked {
         Some(answer) => stated_too(answer, &said),

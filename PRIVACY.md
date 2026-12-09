@@ -1130,6 +1130,16 @@ happens on its own:
   event in your log, so the next assistant on any of your computers reads it:
   it syncs, goes into your cloud and your backups, and never leaves through a
   Folio link or a `.tistyx` parcel. Neither is shown in the window.
+- **Which session wrote a task's state.** Each time `tisty mcp` starts, it
+  makes up a random number for that connection, which says nothing of the
+  agent, the conversation or your files, and keeps a file named after it in
+  Tisty's cache on this computer while it runs, so other connections can tell
+  it is still open. When an agent writes a task's state, Tisty keeps there
+  that number and the time, only to stop another open session once before it
+  writes over that state. Once seven days have passed, both are deleted when a
+  connection next starts. It never leaves this
+  computer, is not synced, backed up, put in a parcel or shared by link, and
+  is never shown.
 
 The part worth knowing before you connect one: **whatever that assistant reads,
 it takes with it.** If it runs against a service, then the moment you ask it to
