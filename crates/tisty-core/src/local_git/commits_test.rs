@@ -657,3 +657,58 @@ fn parsed_counts_the_files_past_the_cap_without_listing_them() {
     assert_eq!(got[0].files.len(), FILES_AT_MOST);
     assert_eq!(got[0].more_files, 3);
 }
+
+impl Fixture {
+    fn other_merged(&self) {
+        self.git(&["switch", "-q", "-c", "feat/y"]);
+        self.commit(
+            "y.txt", "y
+", "add y",
+        );
+        self.git(&["switch", "-q", "main"]);
+        self.git(&["merge", "-q", "--no-ff", "feat/y", "-m", "merge y"]);
+        self.git(&["push", "-q", "origin", "main"]);
+    }
+}
+
+#[test]
+fn a_branch_merged_as_a_later_parent_of_an_octopus_merge_reads_that_merge() {
+    let fx = Fixture::new();
+    fx.git(&["switch", "-q", "-c", "feat/y"]);
+    fx.commit("y.txt", "y\n", "add y");
+    fx.git(&["switch", "-q", "main"]);
+    fx.three();
+    fx.git(&["switch", "-q", "main"]);
+    fx.git(&[
+        "merge", "-q", "--no-ff", "feat/y", "feat/x", "-m", "octopus",
+    ]);
+    fx.git(&["push", "-q", "origin", "main"]);
+    let merge = fx.git(&["rev-parse", "HEAD"]);
+    let line = fx.line(Some("feat/x"), None);
+    assert_eq!(line.merged_by.as_deref(), Some(merge.as_str()));
+    assert_eq!(line.count, Some(3));
+}
+
+#[test]
+fn the_merge_of_another_branch_is_not_taken_for_the_merge_of_one_already_fast_forwarded() {
+    let fx = Fixture::new();
+    fx.three();
+    fx.merged(&["--ff-only"]);
+    fx.other_merged();
+    let line = fx.line(Some("feat/x"), None);
+    assert_eq!(line.merged_by, None);
+    assert_eq!(line.count, Some(0));
+    assert!(line.commits.is_empty());
+}
+
+#[test]
+fn the_merge_of_another_branch_is_not_taken_for_the_merge_of_one_with_no_commits_of_its_own() {
+    let fx = Fixture::new();
+    fx.git(&["switch", "-q", "-c", "feat/x"]);
+    fx.git(&["switch", "-q", "main"]);
+    fx.other_merged();
+    let line = fx.line(Some("feat/x"), None);
+    assert_eq!(line.merged_by, None);
+    assert_eq!(line.count, Some(0));
+    assert!(line.commits.is_empty());
+}
