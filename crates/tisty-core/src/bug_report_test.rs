@@ -956,3 +956,38 @@ fn a_root_hides_only_itself_and_never_the_start_of_a_sibling_folder() {
         assert!(!text.contains("Acme"), "{at}: {text}");
     }
 }
+
+#[test]
+fn a_unix_home_and_a_shared_folder_stay_hidden_wherever_they_end() {
+    let hidden = Hidden::default()
+        .root("/Users/ana", "~")
+        .root(r"\nas\share\Tisty", "<folder>")
+        .user(Some("ana".into()));
+    for (fact, name) in [
+        (r#"why="seen [/Users/ana/Acme Merger/x]""#, "Acme"),
+        (
+            r#"why="denied:/Users/ana/Acme Merger is not a folder""#,
+            "Acme",
+        ),
+        (
+            r#"why="denied:/Users/ana.old/Acme Merger is not a folder""#,
+            "Acme",
+        ),
+        (
+            r#"why="could not reach :\nas\share\Tisty Backup\Acme Merger""#,
+            "Acme",
+        ),
+        (r#"why="seen [/Users/ana]""#, "ana"),
+    ] {
+        let logs = line(
+            "2026-12-08 10:00:00",
+            'w',
+            "WARN",
+            "store",
+            "could not open",
+            fact,
+        );
+        let text = composed(&head(), &logs, &now(), &hidden);
+        assert!(!text.contains(name), "{fact}: {text}");
+    }
+}

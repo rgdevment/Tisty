@@ -1210,10 +1210,36 @@ fn swap(text: &str, needle: &str, with: &str, whole_word: bool) -> String {
     }
 }
 
-/// A folder named only where it ends: `C:\Users\Admin` is no part of `C:\Users\Administrator`,
-/// and a sibling left whole is hidden whole as a path, never half named after a swap.
+/// A folder named only where it ends: `C:\Users\Admin` is no part of `C:\Users\Administrator`.
+/// A sibling it begins is hidden there as a path to its end, never half named after a swap.
 fn swap_ended(text: &str, needle: &str, with: &str) -> String {
-    swap_where(text, needle, with, |_, after| folder_ends(after))
+    if needle.is_empty() || !text.to_lowercase().contains(&needle.to_lowercase()) {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut kept = 0;
+    for (start, _) in text.char_indices() {
+        if start < kept {
+            continue;
+        }
+        let Some(end) = found_at(text, start, needle) else {
+            continue;
+        };
+        out.push_str(&text[kept..start]);
+        let quoted = text[..start].ends_with('"');
+        match folder_ends(text[end..].chars().next()) {
+            true => {
+                out.push_str(with);
+                kept = end;
+            }
+            false => {
+                out.push_str("<path>");
+                kept = end + path_end(&text[end..], quoted);
+            }
+        }
+    }
+    out.push_str(&text[kept..]);
+    out
 }
 
 fn folder_ends(next: Option<char>) -> bool {
