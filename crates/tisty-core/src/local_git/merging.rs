@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
@@ -55,14 +56,27 @@ pub fn merging(root: &Path, base: &str, tip: &str, ahead: Option<u64>) -> Mergin
     }
 }
 
-// The merge's trees land in a store of their own that reads the repo's, so the person's repo is never written.
+// A repo of its own that borrows the person's objects alone, so no driver or filter their config names runs.
 struct Scratch(PathBuf);
 
 impl Scratch {
-    fn new() -> Option<Self> {
+    fn new(format: &str) -> Option<Self> {
         let at = std::env::temp_dir().join(format!("tisty-merge-{}", ulid::Ulid::generate()));
         std::fs::create_dir(&at).ok()?;
-        Some(Self(at))
+        let made = Self(at);
+        let config = match format {
+            "sha1" => "[core]\n\trepositoryformatversion = 0\n\tbare = true\n",
+            "sha256" => {
+                "[core]\n\trepositoryformatversion = 1\n\tbare = true\n[extensions]\n\tobjectformat = sha256\n"
+            }
+            _ => return None,
+        };
+        std::fs::create_dir(made.0.join("objects")).ok()?;
+        std::fs::create_dir(made.0.join("refs")).ok()?;
+        std::fs::write(made.0.join("HEAD"), "ref: refs/heads/scratch\n").ok()?;
+        std::fs::write(made.0.join("config"), config).ok()?;
+        std::fs::write(made.0.join("empty"), "").ok()?;
+        Some(made)
     }
 }
 
@@ -72,23 +86,58 @@ impl Drop for Scratch {
     }
 }
 
-fn objects_of(root: &Path) -> Option<PathBuf> {
-    let said = ran(root, &["rev-parse", "--git-path", "objects"])?;
-    let objects = said.said.trim();
-    (said.fine() && !objects.is_empty()).then(|| root.join(objects))
+fn git_path(root: &Path, name: &str) -> Option<PathBuf> {
+    let said = ran(root, &["rev-parse", "--git-path", name])?;
+    let found = said.said.trim();
+    (said.fine() && !found.is_empty()).then(|| root.join(found))
+}
+
+// A shallow clone's history ends where its own `shallow` file says, not at a missing parent.
+fn shallow_kept(root: &Path, scratch: &Scratch) -> Option<()> {
+    let shallow = git_path(root, "shallow")?;
+    match shallow.is_file() {
+        true => std::fs::copy(shallow, scratch.0.join("shallow"))
+            .ok()
+            .map(drop),
+        false => Some(()),
+    }
 }
 
 // A merge whose tree is the base's own brings nothing: what the branch holds came in by another squash.
 fn fit_of(root: &Path, base: &str, tip: &str) -> Fit {
-    let (Some(objects), Some(scratch)) = (objects_of(root), Scratch::new()) else {
+    let (Some(objects), Some(format), Some(ours), Some(theirs)) = (
+        git_path(root, "objects"),
+        format_of(root),
+        peeled(root, base, "commit"),
+        peeled(root, tip, "commit"),
+    ) else {
         return Fit::Unknown;
     };
+    let Some(scratch) = Scratch::new(&format) else {
+        return Fit::Unknown;
+    };
+    if shallow_kept(root, &scratch).is_none() {
+        return Fit::Unknown;
+    }
+    let empty = scratch.0.join("empty");
+    // Attributes may still name a driver: with none defined here, git falls back to its own text merge.
     let Some(said) = ran_with(
-        root,
-        &["merge-tree", "--write-tree", "--no-messages", base, tip],
+        &scratch.0,
         &[
-            ("GIT_OBJECT_DIRECTORY", scratch.0.as_os_str()),
+            "merge-tree",
+            "--write-tree",
+            "--no-messages",
+            &ours,
+            &theirs,
+        ],
+        &[
+            ("GIT_DIR", scratch.0.as_os_str()),
             ("GIT_ALTERNATE_OBJECT_DIRECTORIES", objects.as_os_str()),
+            ("GIT_ATTR_SOURCE", OsStr::new(&ours)),
+            ("GIT_CONFIG_GLOBAL", empty.as_os_str()),
+            ("GIT_CONFIG_NOSYSTEM", OsStr::new("1")),
+            ("GIT_CONFIG_COUNT", OsStr::new("0")),
+            ("GIT_CONFIG_PARAMETERS", OsStr::new("")),
         ],
     ) else {
         return Fit::Unknown;
@@ -98,7 +147,7 @@ fn fit_of(root: &Path, base: &str, tip: &str) -> Fit {
         return Fit::Unknown;
     }
     match said.code {
-        Some(0) => match tree_of(root, base) {
+        Some(0) => match peeled(root, &ours, "tree") {
             Some(own) if own == tree => Fit::AlreadyIn,
             Some(_) => Fit::Clean,
             None => Fit::Unknown,
@@ -108,11 +157,16 @@ fn fit_of(root: &Path, base: &str, tip: &str) -> Fit {
     }
 }
 
-fn tree_of(root: &Path, commit: &str) -> Option<String> {
-    let asked = format!("{commit}^{{tree}}");
+fn format_of(root: &Path) -> Option<String> {
+    let said = ran(root, &["rev-parse", "--show-object-format"])?;
+    said.fine().then(|| said.said.trim().to_string())
+}
+
+fn peeled(root: &Path, name: &str, kind: &str) -> Option<String> {
+    let asked = format!("{name}^{{{kind}}}");
     let said = ran(root, &["rev-parse", "--verify", "--quiet", &asked])?;
-    let tree = said.said.trim();
-    (said.fine() && is_hash(tree)).then(|| tree.to_string())
+    let found = said.said.trim();
+    (said.fine() && is_hash(found)).then(|| found.to_string())
 }
 
 fn lines_in(root: &Path, base: &str, tip: &str) -> Option<Lines> {

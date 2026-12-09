@@ -292,3 +292,114 @@ y
 
     assert_eq!(said.lines, Some(Lines { new: 2, in_base: 1 }));
 }
+
+const TEN: &str = "l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\n";
+
+impl Repo {
+    // The marker, outside the repo, only appears if git runs the driver the repo names.
+    fn with_driver(&self) -> (tempfile::TempDir, std::path::PathBuf) {
+        self.commit(".gitattributes", "* merge=x\n", "name a merge driver");
+        let outside = tempfile::tempdir().unwrap();
+        let marker = outside.path().join("driver-ran");
+        let marker_text = marker.to_str().unwrap().replace('\\', "/");
+        self.git(&[
+            "config",
+            "merge.x.driver",
+            &format!("touch '{marker_text}'; exit 1"),
+        ]);
+        (outside, marker)
+    }
+}
+
+#[test]
+fn a_merge_driver_the_repo_names_is_never_run_when_the_branch_and_base_conflict() {
+    let repo = Repo::new();
+    let (_outside, marker) = repo.with_driver();
+    repo.feature();
+    repo.commit("a.txt", "one\nbranch\nthree\n", "branch edit");
+    repo.main();
+    repo.commit("a.txt", "one\nmain\nthree\n", "main edit");
+
+    let said = repo.merging(Some(1));
+
+    assert!(!marker.exists(), "the merge driver ran");
+    assert_eq!(said.fit, Fit::Conflicts);
+}
+
+#[test]
+fn a_merge_driver_the_repo_names_is_never_run_when_the_merge_would_be_clean() {
+    let repo = Repo::new();
+    repo.commit("a.txt", TEN, "ten lines");
+    let (_outside, marker) = repo.with_driver();
+    repo.feature();
+    repo.commit("a.txt", &TEN.replacen("l1\n", "branch\n", 1), "branch edit");
+    repo.main();
+    repo.commit("a.txt", &TEN.replacen("l10\n", "main\n", 1), "main edit");
+
+    let said = repo.merging(Some(1));
+
+    assert!(!marker.exists(), "the merge driver ran");
+    assert_eq!(said.fit, Fit::Clean);
+}
+
+#[test]
+fn a_sha256_repo_is_merged_in_a_scratch_repo_of_its_own_format() {
+    let dir = tempfile::tempdir().unwrap();
+    git_in(
+        dir.path(),
+        &["init", "-q", "-b", "main", "--object-format=sha256"],
+    );
+    let repo = Repo { dir };
+    repo.commit("a.txt", TEN, "ten lines");
+    repo.feature();
+    repo.commit("a.txt", &TEN.replacen("l1\n", "branch\n", 1), "branch edit");
+    repo.main();
+    repo.commit("a.txt", &TEN.replacen("l10\n", "main\n", 1), "main edit");
+
+    assert_eq!(repo.merging(Some(1)).fit, Fit::Clean);
+}
+
+#[test]
+fn a_built_in_merge_the_repo_names_in_its_attributes_is_still_used() {
+    let repo = Repo::new();
+    repo.commit(".gitattributes", "a.txt merge=union\n", "union a");
+    repo.feature();
+    repo.commit("a.txt", "one\ntwo\nthree\nbranch\n", "branch appends");
+    repo.main();
+    repo.commit("a.txt", "one\ntwo\nthree\nmain\n", "main appends");
+
+    assert_eq!(repo.merging(Some(1)).fit, Fit::Clean);
+}
+
+#[test]
+fn a_shallow_clone_still_works_out_the_merge() {
+    let repo = Repo::new();
+    repo.commit("a.txt", TEN, "ten lines");
+    repo.feature();
+    repo.commit("a.txt", &TEN.replacen("l1\n", "branch\n", 1), "branch edit");
+    repo.main();
+    repo.commit("a.txt", &TEN.replacen("l10\n", "main\n", 1), "main edit");
+    let outside = tempfile::tempdir().unwrap();
+    let path = repo.dir.path().to_str().unwrap().replace('\\', "/");
+    let from = format!(
+        "file://{}{path}",
+        if path.starts_with('/') { "" } else { "/" }
+    );
+    git_in(
+        outside.path(),
+        &[
+            "clone",
+            "-q",
+            "--depth=2",
+            "--no-single-branch",
+            &from,
+            "clone",
+        ],
+    );
+    let clone = outside.path().join("clone");
+    assert!(clone.join(".git").join("shallow").is_file());
+
+    let said = merging(&clone, "origin/main", "origin/feat/x", Some(1));
+
+    assert_eq!(said.fit, Fit::Clean);
+}
