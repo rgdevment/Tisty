@@ -22,3 +22,10 @@ fn only_a_file_with_an_execute_bit_is_runnable() {
     assert!(Current.runnable(&at));
     assert!(!Current.runnable(dir.path()));
 }
+
+#[test]
+fn the_parent_of_a_test_run_has_a_name() {
+    let name = Current.parent_name();
+
+    assert!(name.is_some_and(|name| !name.is_empty() && !name.contains('/')));
+}

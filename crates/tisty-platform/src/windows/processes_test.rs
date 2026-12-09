@@ -120,3 +120,10 @@ fn felling_a_shell_frees_its_pipe_with_its_child_gone() {
     assert!(ended.recv_timeout(Duration::from_secs(10)).is_ok());
     assert!(child.try_wait().unwrap().is_some());
 }
+
+#[test]
+fn the_parent_of_a_test_run_has_a_name() {
+    let name = System.parent_name();
+
+    assert!(name.is_some_and(|name| !name.is_empty()));
+}

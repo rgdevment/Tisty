@@ -18,6 +18,7 @@ mod dropped;
 mod each;
 mod gists;
 mod guide;
+mod handed;
 mod handing;
 mod helping;
 mod hitching;
@@ -116,6 +117,7 @@ pub fn serve(paths: Paths) -> anyhow::Result<ExitCode> {
 fn served(paths: &Paths, tally: &mut Tally) -> anyhow::Result<ExitCode> {
     let mut stdin = std::io::stdin().lock();
     let mut born = handing::Born::now();
+    let mut handed = handed::Handed::now();
     let mut greeting: Option<String> = None;
     let mut open = open_task::OpenTask::default();
 
@@ -133,14 +135,39 @@ fn served(paths: &Paths, tally: &mut Tally) -> anyhow::Result<ExitCode> {
         if handing::greets(&line) {
             greeting = Some(line.clone());
         }
+        let notice = handed.heard(&line, handed::started_by_tisty);
         let Some(said) = answer(paths, &line, tally, &mut open) else {
             continue;
         };
+        let said = handed_answer(&mut handed, &line, said);
         let mut out = std::io::stdout().lock();
+        if let Some(notice) = notice {
+            writeln!(out, "{notice}")?;
+        }
         writeln!(out, "{said}")?;
         out.flush()?;
     }
     Ok(ExitCode::SUCCESS)
+}
+
+fn handed_answer(handed: &mut handed::Handed, line: &str, said: String) -> String {
+    if !handed.owes_word() {
+        return said;
+    }
+    let method = serde_json::from_str::<Value>(line).ok().and_then(|asked| {
+        asked
+            .get("method")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    });
+    let Some(method) = method else {
+        return said;
+    };
+    let Ok(mut answer) = serde_json::from_str::<Value>(&said) else {
+        return said;
+    };
+    handed.answered(&method, &mut answer);
+    answer.to_string()
 }
 
 /// What the client called itself, kept for the session — one process serves one client — so
