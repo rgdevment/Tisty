@@ -186,7 +186,7 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_edit_steps",
             "title": "Manage task steps and state",
-            "description": "Add, tick, untick, reword, discard (with `why`), mark important, or remove/hand off steps on an open task, or set its page `state`. Metadata via `task_update`, notes via `task_note`. On `person` tasks `tick` is your word for them to confirm; `remove` + `to_person: true` hands them to their subtask.",
+            "description": "Add, tick, untick, reword, discard (with `why`), mark important, or remove/hand off steps on an open task, or set its page `state`. Metadata via `task_update`, notes via `task_note`. On `person` tasks `tick` is your word for them to confirm; `remove` + `to_person: true` hands steps to their subtask.",
             "inputSchema": on_a_task(
                 json!({
                     "action": { "type": "string", "enum": ["add", "tick", "untick", "reword", "remove", "set_state", "discard", "undiscard", "important", "unimportant"], "description": "Step/state operation" },
@@ -301,7 +301,7 @@ fn doc_tools() -> Vec<Value> {
         json!({
             "name": "doc_organize",
             "title": "Organize folders, pages, and translations",
-            "description": "Change where docs sit, never their text: create/restyle folders (<=6 deep, <=64), file docs, attach/detach/reorder subpages (1 level), link/unlink translations. Deletes nothing. Text via `doc_edit`; archive/flag via `doc_annotate`.",
+            "description": "Arrange docs: create/restyle folders (<=6 deep, <=64), file docs, attach/detach/reorder subpages (1 level), link/unlink translations. Deletes nothing. Text via `doc_edit`; archive/flag via `doc_annotate`.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "action": { "type": "string", "enum": ["create_folder", "file", "add_page", "remove_page", "reorder_pages", "link_translation", "unlink_translation"], "description": "Library organization operation" },
