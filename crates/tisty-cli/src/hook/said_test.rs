@@ -671,3 +671,77 @@ fn the_parent_session_is_read_from_parent_session_id_then_calling_session_id() {
     );
     assert_eq!(heard(json!({})).parent(), "");
 }
+
+#[test]
+fn the_new_antigravity_edit_tool_counts_as_an_edit_and_the_old_ones_still_do() {
+    for named in [
+        "edit_file",
+        "write_file",
+        "write_to_file",
+        "replace_file_content",
+    ] {
+        let said = heard(json!({ "toolCall": { "name": named } }));
+        assert!(said.edits(), "{named}");
+    }
+    let mcp = heard(json!({ "toolCall": { "name": "call_mcp_tool" } }));
+    assert!(!mcp.edits());
+}
+
+fn mcp_call(args: Value) -> Heard {
+    heard(json!({ "toolCall": { "name": "call_mcp_tool", "args": args } }))
+}
+
+#[test]
+fn a_tool_of_tisty_called_through_call_mcp_tool_is_known_by_its_own_name() {
+    for server in ["tisty", "Tisty", "plugin_tisty_tisty"] {
+        let said = mcp_call(json!({
+            "ServerName": server,
+            "ToolName": "task_note",
+            "Arguments": { "task": "X" },
+        }));
+
+        assert_eq!(said.tool(), Some("call_mcp_tool"), "{server}");
+        assert_eq!(said.tisty_tool(), Some("task_note"), "{server}");
+    }
+}
+
+#[test]
+fn a_tool_of_another_server_called_through_call_mcp_tool_is_not_tisty() {
+    let said = mcp_call(json!({ "ServerName": "github", "ToolName": "task_note" }));
+
+    assert_eq!(said.tisty_tool(), None);
+}
+
+#[test]
+fn a_call_mcp_tool_with_missing_or_wrong_arguments_names_no_tisty_tool_and_never_panics() {
+    for args in [
+        json!({}),
+        json!({ "ServerName": "tisty" }),
+        json!({ "ToolName": "task_note" }),
+        json!({ "ServerName": "tisty", "ToolName": "" }),
+        json!({ "ServerName": 4, "ToolName": "task_note" }),
+        json!({ "ServerName": "tisty", "ToolName": 4 }),
+        json!({ "ServerName": null, "ToolName": null }),
+        json!("tisty"),
+        json!(4),
+        json!(null),
+        json!([]),
+    ] {
+        assert_eq!(mcp_call(args.clone()).tisty_tool(), None, "{args}");
+    }
+    for value in [
+        json!({ "toolCall": { "name": "call_mcp_tool" } }),
+        json!({ "toolCall": { "name": "call_mcp_tool", "args": null } }),
+        json!({ "tool_name": "call_mcp_tool" }),
+    ] {
+        assert_eq!(heard(value.clone()).tisty_tool(), None, "{value}");
+    }
+}
+
+#[test]
+fn the_old_antigravity_names_of_tisty_tools_still_work_next_to_the_new_one() {
+    let old = heard(json!({ "toolCall": { "name": "mcp_tisty_task_note" } }));
+    let new = mcp_call(json!({ "ServerName": "tisty", "ToolName": "task_note" }));
+
+    assert_eq!(old.tisty_tool(), new.tisty_tool());
+}

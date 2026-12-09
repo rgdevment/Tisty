@@ -150,17 +150,20 @@ const CODEX: &[Entry] = &[
     grouped("PreToolUse", Some("^(Bash|apply_patch)$"), BEFORE),
 ];
 
+// Antigravity CLI 1.5.27 calls its tools `write_file`, `edit_file` and `call_mcp_tool`; the older
+// names still ship inside it, so both are matched.
+pub const ANTIGRAVITY_WRITES: &str =
+    "^(write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content)$";
+pub const ANTIGRAVITY_MCP: &str = "^(call_mcp_tool$|mcp_tisty_)";
+pub const ANTIGRAVITY_BEFORE: &str = "^(write_file|write_to_file|run_command)$";
+
 const ANTIGRAVITY: &[Entry] = &[
     flat("SessionStart", None, START),
-    grouped(
-        "PostToolUse",
-        Some("^(write_to_file|replace_file_content|multi_replace_file_content)$"),
-        TOOL,
-    ),
-    grouped("PostToolUse", Some("^mcp_tisty_"), TOOL),
+    grouped("PostToolUse", Some(ANTIGRAVITY_WRITES), TOOL),
+    grouped("PostToolUse", Some(ANTIGRAVITY_MCP), TOOL),
     grouped("PostToolUse", Some("^run_command$"), SHELL),
     flat("Stop", None, STOP),
-    grouped("PreToolUse", Some("^(write_to_file|run_command)$"), BEFORE),
+    grouped("PreToolUse", Some(ANTIGRAVITY_BEFORE), BEFORE),
 ];
 
 const QWEN: &[Entry] = &[

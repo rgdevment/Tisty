@@ -476,6 +476,27 @@ fn qwen_and_factory_match_write_and_mcp_user_hooks_with_their_own_tool_names() {
 }
 
 #[test]
+fn antigravity_matches_write_and_mcp_user_hooks_by_its_old_and_new_tool_names() {
+    assert_eq!(
+        placed(Kind::Antigravity, Event::AfterTool, Tools::Write).map(|p| (p.event, p.matcher)),
+        Some((
+            "PostToolUse",
+            Some(
+                "^(write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content)$"
+            )
+        ))
+    );
+    assert_eq!(
+        placed(Kind::Antigravity, Event::AfterTool, Tools::Mcp).map(|p| (p.event, p.matcher)),
+        Some(("PostToolUse", Some("^(call_mcp_tool$|mcp_)")))
+    );
+    assert_eq!(
+        placed(Kind::Gemini, Event::AfterTool, Tools::Mcp).map(|p| (p.event, p.matcher)),
+        Some(("AfterTool", Some("^mcp_")))
+    );
+}
+
+#[test]
 fn copilot_before_a_tool_goes_through_a_shell_that_never_fails_and_after_one_does_not() {
     let tmp = tempfile::tempdir().unwrap();
     let here = place(tmp.path());
@@ -989,4 +1010,173 @@ fn a_hook_no_installed_agent_can_take_is_taken_by_nobody_and_written_nowhere() {
     };
     let antigravity = vec!["antigravity".to_string()];
     assert!(!taken(&verify(&here, &prompt, &antigravity)));
+}
+
+const OLD_WRITE: &str = "^(write_to_file|replace_file_content|multi_replace_file_content)$";
+const NEW_WRITE: &str =
+    "^(write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content)$";
+const OLD_MCP: &str = "^mcp_";
+const NEW_MCP: &str = "^(call_mcp_tool$|mcp_)";
+
+fn ids(one: &str) -> Vec<String> {
+    vec![one.to_string()]
+}
+
+fn read(kind: Kind, here: &Place) -> String {
+    std::fs::read_to_string(kind.file(here).unwrap()).unwrap()
+}
+
+/// What Tisty wrote before the rename: today's text with the old matcher put back.
+fn before_the_rename(
+    kind: Kind,
+    here: &Place,
+    hook: &Hook,
+    old: &str,
+    new: &str,
+) -> (String, String) {
+    let now = with(kind, "", here, hook).unwrap();
+    assert!(now.contains(new), "{kind:?} {now}");
+    (now.clone(), now.replace(new, old))
+}
+
+#[test]
+fn a_hook_written_with_the_old_antigravity_matcher_takes_the_new_one_once() {
+    for (tools, old, new) in [
+        (Tools::Write, OLD_WRITE, NEW_WRITE),
+        (Tools::Mcp, OLD_MCP, NEW_MCP),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        let here = place(tmp.path());
+        let one = Hook {
+            name: "watch.sh",
+            event: Event::AfterTool,
+            tools,
+            timeout: 5,
+            wsl: None,
+        };
+        let (today, was) = before_the_rename(Kind::Antigravity, &here, &one, old, new);
+        assert_ne!(today, was);
+        written(Kind::Antigravity, &here, &was);
+
+        let asked = ids("antigravity");
+        assert!(renamed(&here, &one, &asked).unwrap(), "{tools:?}");
+        let after = read(Kind::Antigravity, &here);
+        assert_eq!(after, today, "{tools:?}");
+        assert_eq!(
+            after.matches("watch.sh").count(),
+            today.matches("watch.sh").count()
+        );
+        assert!(!after.contains(old) || new.contains(old), "{tools:?}");
+
+        assert!(!renamed(&here, &one, &asked).unwrap(), "{tools:?}");
+        assert_eq!(read(Kind::Antigravity, &here), after, "{tools:?}");
+    }
+}
+
+#[test]
+fn an_antigravity_hook_the_person_changed_is_left_as_it_is() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path());
+    let one = Hook {
+        name: "watch.sh",
+        event: Event::AfterTool,
+        tools: Tools::Write,
+        timeout: 5,
+        wsl: None,
+    };
+    let (_, was) = before_the_rename(Kind::Antigravity, &here, &one, OLD_WRITE, NEW_WRITE);
+    let asked = ids("antigravity");
+
+    let other_matcher = was.replace(OLD_WRITE, "^write_to_file$");
+    let slower = {
+        let long = Hook { timeout: 50, ..one };
+        with(Kind::Antigravity, "", &here, &long)
+            .unwrap()
+            .replace(NEW_WRITE, OLD_WRITE)
+    };
+    for text in [other_matcher, slower] {
+        written(Kind::Antigravity, &here, &text);
+        assert!(!renamed(&here, &one, &asked).unwrap());
+        assert_eq!(read(Kind::Antigravity, &here), text);
+    }
+}
+
+#[test]
+fn only_a_write_or_mcp_hook_of_antigravity_is_ever_renamed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path());
+    for (tools, event) in [
+        (Tools::Shell, Event::BeforeTool),
+        (Tools::Any, Event::Stop),
+        (Tools::Any, Event::AfterTool),
+    ] {
+        let one = Hook {
+            name: "any.sh",
+            event,
+            tools,
+            timeout: 5,
+            wsl: None,
+        };
+        let text = with(Kind::Antigravity, "", &here, &one).unwrap();
+        written(Kind::Antigravity, &here, &text);
+        assert!(!renamed(&here, &one, &ids("antigravity")).unwrap());
+        assert_eq!(read(Kind::Antigravity, &here), text);
+    }
+
+    for kind in [Kind::Gemini, Kind::Claude, Kind::Qwen] {
+        let tmp = tempfile::tempdir().unwrap();
+        let here = place(tmp.path());
+        for (tools, old) in [(Tools::Write, OLD_WRITE), (Tools::Mcp, OLD_MCP)] {
+            let one = Hook {
+                name: "watch.sh",
+                event: Event::AfterTool,
+                tools,
+                timeout: 5,
+                wsl: None,
+            };
+            let text = with(kind, "", &here, &one).unwrap();
+            written(kind, &here, &text);
+            let id = match kind {
+                Kind::Gemini => "gemini-cli",
+                Kind::Claude => "claude-code",
+                _ => "qwen-code",
+            };
+            assert!(!renamed(&here, &one, &ids(id)).unwrap(), "{kind:?}");
+            assert_eq!(read(kind, &here), text, "{kind:?} {old}");
+        }
+    }
+}
+
+#[test]
+fn renaming_one_antigravity_hook_keeps_the_persons_other_hooks_intact() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path());
+    let kind = Kind::Antigravity;
+    let watch = Hook {
+        name: "watch.sh",
+        event: Event::AfterTool,
+        tools: Tools::Write,
+        timeout: 5,
+        wsl: None,
+    };
+    let audit = Hook {
+        name: "audit.sh",
+        event: Event::AfterTool,
+        tools: Tools::Mcp,
+        timeout: 7,
+        wsl: None,
+    };
+    let both = with(kind, "", &here, &audit).unwrap();
+    let both = with(kind, &both, &here, &watch).unwrap();
+    let was = both.replace(NEW_WRITE, OLD_WRITE);
+    assert_ne!(was, both);
+    written(kind, &here, &was);
+
+    assert!(renamed(&here, &watch, &ids("antigravity")).unwrap());
+    let after = read(kind, &here);
+    assert_eq!(after, both);
+    assert!(after.contains(NEW_MCP) && after.contains("audit.sh"));
+    // The other hook was never in the old form, so asking for it changes nothing.
+    assert!(!renamed(&here, &audit, &ids("antigravity")).unwrap());
+    assert_eq!(read(kind, &here), after);
 }

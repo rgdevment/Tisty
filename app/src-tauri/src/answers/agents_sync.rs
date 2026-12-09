@@ -840,6 +840,7 @@ fn round_after(
     let let_in = agents_homes::let_in(&gate, ledger);
     let retired = super::user_hooks::retired(session, &gate, ledger);
     super::user_hooks::retired_in_distros(session, &gate);
+    super::user_hooks::renamed(ledger);
     if ledger.wait_all(gate.unclaimed()) | taken | let_in | retired {
         let _ = ledger.keep(session.paths.data());
     }
