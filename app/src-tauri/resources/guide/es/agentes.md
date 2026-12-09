@@ -92,6 +92,7 @@ Funcionan desde la próxima sesión del agente, mientras la puerta esté abierta
 - Si un turno editó archivos sin anotar nada en Tisty, los hooks le devuelven el turno una vez. Así marca lo que terminó.
 - Si un turno dejó marcados todos los pasos de su tarea sin decir que la terminó, también se lo devuelven una vez. Nunca pasa con una tarea tuya.
 - Después de un `git push`, un `gh pr create` o un `gh pr merge`, dicen cuál pasó y le piden anotar el pull request en su tarea, o la rama mientras no tenga pull request. En Claude Code, Devin Desktop y OpenCode, se lo piden al momento. En los demás, al terminar el turno.
+  Si esa tarea tiene partes abiertas, nombran la parte en su lugar o, con varias, preguntan cuál y las nombran.
 
 Para poner los hooks, quitarlos o pausarlos:
 
@@ -210,6 +211,9 @@ Un hook tuyo es un script que tu agente corre en un momento que eliges.
 4. Presiona **Verificar**. Dice, agente por agente, si el hook está en su archivo y si corre este Tisty.
    **Probarlo una vez** corre el script de verdad, con una muestra de lo que mandaría el agente. Te dice cómo terminó.
 
+En su página, **Valoración** califica de 1 a 5 cómo corre, y muestra sus llamadas, las que detuvo y el tiempo que les sumó a tus agentes en los últimos 30 días.
+**Medir el uso de hooks y skills**, en **Configuración › Agentes › Carpeta Agentes**, lo apaga.
+
 El script recibe lo que manda el agente, más `TISTY_HOOK_EVENT` y `TISTY_HOOK_AGENT`.
 Lo que pasa depende de cómo termina:
 
@@ -235,11 +239,11 @@ Una parte cuyo estado empieza con «Bloqueada:» cuenta como bloqueada.
 Con `workspace_read` primero pide la ficha de un documento (`view: "card"`: sus secciones con sus líneas, quién lo cita y sus decisiones vigentes primero).
 Después lee solo la sección que necesita, o solo lo que resaltaste o pusiste en negrita (`view: "marks"`).
 Si vuelve a leer algo que no cambió, Tisty le dice solo eso, sin mandarle el texto otra vez.
-Una tarea en capas llega como su índice, con lo que sigue arriba.
+Una tarea en capas llega como su índice, con lo que sigue arriba. El agente lee primero el índice, después un paso por su `ref`, con el historial de ese paso, y la tarea entera solo cuando necesita casi todo.
 Lo calcula Tisty, nunca el agente: primero lo importante, después el paso en curso y después el primero sin empezar.
 Lo importante es un paso que tú o el agente marcaron, o uno con un pull request fallido o un issue abierto, hasta que se arregla, se resuelve o se descarta.
 También puede seguir una parte del agente, en su propio nivel, después de los pasos propios de ese nivel; una tuya, nunca.
-Una tarea con partes las lista, cada una con su etapa, sus pasos hechos y sus alertas.
+Una tarea con partes las lista, cada una con su etapa, sus pasos hechos, sus alertas y sus pull requests.
 Una rutina llega como su vuelta abierta, con una línea de sus vueltas; un estado que esta vuelta aún no escribió dice que es de una vuelta anterior.
 Una tarea terminada llega como terminó: lo que entregó, sus pasos y lo que quedó abierto.
 
@@ -261,6 +265,7 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
 - Marcar los pasos que terminó.
   En la misma llamada, deja el **Estado** de la tarea en su página: lo hecho, lo que falta, lo decidido y lo descartado.
   Tú también lo lees, y la sesión siguiente parte de ahí.
+  Solo la sesión que lleva la tarea marca y escribe su estado. Otra sesión que trabaja un paso para ella deja notas y registros en ese paso.
 - Descartar un paso que no se hará, con su porqué.
   Sigue a la vista, apartado con su motivo, y puede volver a traerlo.
   Un paso con notas, registros o página propia nunca se quita: se descarta.

@@ -77,6 +77,11 @@ pub(in crate::mcp) fn on_its_page(
         };
         let settled = settled(paths, id, &page)?;
         told_also(&mut said, &settled);
+        if tisty_core::task_state::section(&page.before)
+            != tisty_core::task_state::section(&page.after)
+        {
+            crate::mcp::leading::stated(paths, id);
+        }
         if tisty_core::step_pages::step_owned(file).is_none() {
             noted_as_assistants(paths, &page);
         }
@@ -185,6 +190,12 @@ fn settled(paths: &Paths, id: TaskId, page: &PageWrite) -> Result<String, Refuse
             Some(step) => step_written(&state, &mut store, task, step),
             None => Ok(String::new()),
         };
+    }
+    let state_moved =
+        tisty_core::task_state::section(before) != tisty_core::task_state::section(after);
+    if state_moved && let Err(refused) = crate::mcp::leading::may_state(paths, id, &task.title) {
+        undone(paths, &state, &mut store, page)?;
+        return Err(refused);
     }
     let mut ops = tisty_core::stages::reconciled(task, Some(before), after);
     if let Some(why) = broken_rule(task, &ops) {

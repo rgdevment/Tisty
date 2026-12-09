@@ -492,6 +492,7 @@ Esto hace un agente conectado a Tisty en un trabajo real:
    - La bitácora guarda lo que cambia algo: una decisión, algo descartado, un bloqueo. Así la próxima sesión, u otro agente, no repite el intento fallido.
    - Cuando una nota deja sin efecto otra anterior, la vieja queda en la historia marcada como reemplazada y deja de llegar primero.
    - Si los pasos cambian o llegan notas después del estado, Tisty avisa que el estado quedó viejo.
+   - Solo la sesión que lleva la tarea marca y escribe su estado. Otra sesión que trabaja un paso para ella deja notas y registros en ese paso.
 6. **Cuando la página de una tarea crece, compacta las notas de los agentes** en un resumen fechado de lo que sigue vigente. La bitácora queda entera. Si le pides devolver las notas, vuelven como estaban, aunque después hayas marcado pasos.
 7. **Termina diciendo qué hizo y cómo sabe que se sostiene.** Tú lo revisas y la cierras.
 8. **Después de leer un documento largo, deja un resumen** para que el próximo agente elija con él. Si el documento cambia, el resumen queda marcado como desactualizado.
@@ -520,7 +521,7 @@ Solo los corren los agentes nombrados arriba, en **Hooks**. Claude Desktop y Dee
 - Si el agente lo deja pasar, Tisty calla hasta que el agente vuelva a llamarlo. Así, el trabajo fuera de una tarea cuesta como mucho un turno extra.
 - En GitHub Copilot ese turno puede gastar una solicitud premium.
 - Cuando todos los pasos de su tarea están marcados o descartados, al menos uno marcado, y no la dijo hecha, Tisty le devuelve el turno una vez, para un `task_resolve` (`outcome: "done"`) con la prueba.
-- Después de un `git push`, un `gh pr create` o un `gh pr merge`, Tisty dice cuál pasó y le pide anotar el pull request, o la rama, en su tarea: en Claude Code, Devin Desktop y OpenCode en el acto, en los demás al terminar el turno.
+- Después de un `git push`, un `gh pr create` o un `gh pr merge`, Tisty dice cuál pasó y le pide anotar el pull request, o la rama, en su tarea: en Claude Code, Devin Desktop y OpenCode en el acto, en los demás al terminar el turno. Si esa tarea es una madre con partes abiertas, nombra la parte en su lugar o, con varias, pregunta cuál y las nombra.
 - Antes de dejar un archivo de texto fuera de un repo, se le pregunta una vez si va en Tisty ([[Hooks y skills|Hooks-y-skills]]).
 - El trabajo que no edita archivos, como planificar o investigar, no lo ven los hooks. Ahí solo le llega la pregunta en las respuestas.
 - **Recordarle al empezar y al terminar cada turno**, en **Configuración › Agentes › Puerta**, apaga los hooks de Tisty sin quitarlos.

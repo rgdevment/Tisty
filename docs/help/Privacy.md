@@ -394,6 +394,10 @@ Short of those answers Tisty never empties or deletes an agent's file, apart fro
   - They leave only marks. Once seven days have passed, those are deleted when a session starts. The skill use lines are apart, below.
   - What they hand the agent, such as the titles of your open tasks, goes where that agent goes.
   - With **Relay between your computers** on, they also keep what **Relay between your computers**, below, says.
+- **Which session wrote a task's state.** Each time `tisty mcp` starts, it makes up a random number for that connection, which says nothing of the agent, the conversation or your files, and keeps a file named after it in Tisty's cache on this computer while it runs, so other connections can tell it is still open.
+  - When an agent writes a task's state, Tisty keeps there that number and the time. Once seven days have passed, both are deleted when a connection next starts.
+  - It is used only to stop another open session on this computer once, before it writes over that state: that session is told to leave a note, or to read the task first if it took it over.
+  - It never leaves this computer, is not synced, backed up, put in a parcel or shared by link, and is never shown.
 - **Pick up and Relay, off for now.** In this version both are turned off when Tisty is built, not only hidden: no view and no setting, no record of agent sessions, no git read and nothing sent to your other computers. A file a computer had sent before stays where it was and is not read. The two items below say what they do, should they come back.
 - **Pick up.** This view shows the open tasks your agents left half done. It reads them on this computer and keeps nothing new.
   - **Remove from Pick up** keeps one mark in your workspace: which task you took out, and the agent write it had then. **Show again** clears it. It syncs like the rest, so your other computers leave it out too.

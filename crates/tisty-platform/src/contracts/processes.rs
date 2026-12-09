@@ -18,4 +18,8 @@ pub trait Processes {
     fn parent_name(&self) -> Option<String> {
         None
     }
+    /// The id of the process that started this one, when the system says.
+    fn parent_id(&self) -> Option<u32> {
+        None
+    }
 }

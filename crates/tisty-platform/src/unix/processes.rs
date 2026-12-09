@@ -31,6 +31,10 @@ impl Processes for Current {
             .is_ok_and(|one| one.is_file() && one.permissions().mode() & 0o111 != 0)
     }
 
+    fn parent_id(&self) -> Option<u32> {
+        Some(std::os::unix::process::parent_id())
+    }
+
     fn parent_name(&self) -> Option<String> {
         let parent = std::os::unix::process::parent_id().to_string();
         let said = ["/bin/ps", "/usr/bin/ps"].iter().find_map(|ps| {

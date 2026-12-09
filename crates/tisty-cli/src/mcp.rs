@@ -29,6 +29,7 @@ mod jsonrpc;
 mod layer_refs;
 mod layered_reading;
 mod layered_writes;
+mod leading;
 mod left_open;
 mod lists;
 mod looking;
@@ -122,6 +123,7 @@ fn served(paths: &Paths, tally: &mut Tally) -> anyhow::Result<ExitCode> {
     let mut handed = handed::Handed::now();
     let mut greeting: Option<String> = None;
     let mut open = open_task::OpenTask::default();
+    leading::seated(paths);
 
     // Bytes, not lines: one stray non-UTF-8 byte would end the session and every request behind.
     let mut raw = Vec::new();
@@ -269,6 +271,9 @@ fn answer(
             let (said, ended) = match done {
                 Ok(said) => {
                     let touch = open_task::touch(name, aimed, writes, &said);
+                    if let open_task::Touch::Read(task) = touch {
+                        leading::read(task);
+                    }
                     let said = open.answered(paths, touch, said, jiff::Timestamp::now());
                     (reply(id, said), witnessed::Ended::Ok)
                 }

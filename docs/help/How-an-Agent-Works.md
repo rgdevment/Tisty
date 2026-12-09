@@ -159,9 +159,17 @@ The text of the same answer says it in one line: `Up next: s-4k2s6j "Retries" (f
 
 On a task with parts, each open part of the agent's competes at the level of its own `up_next`, after the task's own steps of that level: `{ "up_next": { "part": "01J…", "text": "Docs", "why": "failed pr" } }`. Yours, the hidden ones and those waiting on your word never come next.
 
-- **Parts:** `parts` lists each part with its stage (`todo`, `doing`, `said`, `done`, `discarded`), its steps done (`steps`), its alerts (`failed`, `issues`, `important`), whose it is (`for`) and whether it waits on your word (`waiting`). The open ones with an alert and the one up next always come; the finished ones are counted, and `full` lists them.
+- **Parts:** `parts` lists each part with its stage (`todo`, `doing`, `said`, `done`, `discarded`), its steps done (`steps`), its alerts (`failed`, `issues`, `important`), whose it is (`for`) and whether it waits on your word (`waiting`). The open ones with an alert and the one up next always come; the finished ones are counted, and `full` lists them. Each part also brings its pull requests with their stage (`prs`), failed and open first, and counts those that did not fit in `prs_left`.
 - **Routines:** an open turn brings `turns`, with its number, the turns kept, skipped and dropped, the streak and the turn before. If this turn has not written the state yet, it comes labelled «from an earlier turn».
 - **Finished:** a done task comes as it ended, with nothing written: `finished` says what it delivered, the pull request and branch it closed with, its steps («unticked at close», never discarded) and what was left open. A dropped one still comes as its short card.
+
+**After the index**
+The index is the read to start with. From it, the agent asks only for what it needs:
+
+- `ref` opens one step: its page, its notes and, at the end, its own history in `trail`: who planned it, ticked it, discarded it or said it done, and each stage its records went through, with when. What did not fit is counted in `trail_earlier`.
+- `view: "trail"` with that `ref` brings the step's whole history, notes included. Without `ref`, the whole task's.
+- `full: true` brings every page and the whole history at once, far larger than the index: only when it needs most pages.
+- On a mother, the `ref` of a part's step or record is refused, naming the part to read it on.
 
 **A document's card**
 It says what the document holds and where, without reading it:
@@ -266,6 +274,11 @@ You read it just as it does. Each write replaces it whole, so it never grows.
 - If the steps change or notes arrive afterwards, `workspace_read` says the state is old: «older than 3 later note(s)».
 - The state has room for about 3,000 characters.
 
+**Only the session that leads the task writes its state.**
+When a session leads a task and gives a step to another, the one working that step neither ticks it nor writes the state.
+It leaves a `task_note` with `step`, and its records on that step, and the step shows as doing.
+The lead ticks, writes the state and says the task done. A part keeps its own steps, records and state.
+
 ### 6. It notes only what changes something
 
 The journal is for what changes something: a decision, something ruled out or a block.
@@ -343,7 +356,7 @@ With the hooks, when a turn edited files and wrote nothing in Tisty, the turn go
 
 ```json
 { "decision": "block",
-  "reason": "You edited files this turn and wrote nothing in Tisty. If this was work on a Tisty task, leave it in one `task_edit_steps` (`action: \"tick\"` or `\"set_state\"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. If it was not work on a task, end your turn without writing anything." }
+  "reason": "You edited files this turn and wrote nothing in Tisty. If this was work on a Tisty task, leave it in one `task_edit_steps` (`action: \"tick\"` or `\"set_state\"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. If another session leads that task (it gave you the step), leave instead a `task_note` with `step`, and your records on it: ticks, the state and saying it done are the lead's. If it was not work on a task, end your turn without writing anything." }
 ```
 
 If the agent lets it pass, the hook stays quiet until it calls Tisty again. A turn outside a task costs one extra turn at most.
@@ -352,6 +365,7 @@ It also hands the turn back in two other cases:
 
 - Once, when every step of its task is ticked or discarded, at least one of them ticked, and it is not said done. This is for a `task_resolve` (`outcome: "done"`) with the proof.
 - After a `git push`, `gh pr create` or `gh pr merge`, it says which one happened and asks to record the pull request on its task. In Claude Code, Devin and OpenCode at once; in the others, when the turn ends.
+  - If that task is a mother with open parts, and no record holds that pull request yet, it names the part instead: the one the session last read, or its only open part, said as likely. With several open parts, it asks for the part it belongs to and lists them.
 
 ### 11. What only you can do goes in your task
 
