@@ -1649,3 +1649,85 @@ fn a_push_of_a_closed_last_task_says_it_with_the_step_tail_and_an_open_pull_requ
         "{said}"
     );
 }
+
+const CODEX_READ: &str = r#"{"session_id":"s1","cwd":"/home/u/proj","hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command":"cat /home/u/.codex/skills/zebra-ledger/SKILL.md"},"tool_response":"---\nname: zebra-ledger\n---\n"}"#;
+const ANTIGRAVITY_READ: &str = r#"{"conversationId":"c1","cwd":"/home/u/proj","hookEventName":"PostToolUse","toolCall":{"args":{"CommandLine":"cat /home/u/.gemini/config/skills/zebra-ledger/SKILL.md","WaitMsBeforeAsync":5000},"name":"run_command"}}"#;
+
+fn shell_runs(home: &Home) -> Vec<tisty_core::skill_runs::SkillRun> {
+    tisty_core::skill_runs::read(
+        home.paths.cache(),
+        jiff::Timestamp::now() - jiff::SignedDuration::from_hours(1),
+    )
+}
+
+fn run_raw(home: &Home, client: Client, moment: &str, raw: &str) {
+    let at = jiff::Timestamp::now().as_nanosecond();
+    answered(&home.paths, client, moment, raw.as_bytes(), at);
+}
+
+#[test]
+fn a_skill_read_in_the_shell_counts_for_each_agent() {
+    for (client, raw) in [
+        (Client::Codex, CODEX_READ),
+        (Client::Antigravity, ANTIGRAVITY_READ),
+    ] {
+        let home = home(LET_IN);
+        run_raw(&home, client, "shell", raw);
+        let runs = shell_runs(&home);
+        assert_eq!(runs.len(), 1, "{}", client.id());
+        assert_eq!(runs[0].skill, "zebra-ledger");
+        assert_eq!(runs[0].by, tisty_core::skill_runs::By::Agent);
+        assert_eq!(runs[0].agent, client.id());
+    }
+}
+
+#[test]
+fn a_skill_read_counts_with_no_session_no_turn_hooks_and_no_agent_id() {
+    let without_session = CODEX_READ.replace(r#""session_id":"s1","#, "");
+    for settings in [
+        LET_IN.to_string(),
+        format!("{LET_IN}turn_hooks = false\n"),
+        String::new(),
+    ] {
+        let first = home(&settings);
+        run_raw(&first, Client::Codex, "shell", CODEX_READ);
+        assert_eq!(shell_runs(&first).len(), 1, "{settings:?}");
+        let second = home(&settings);
+        run_raw(&second, Client::Codex, "shell", &without_session);
+        assert_eq!(shell_runs(&second).len(), 1, "{settings:?} no session");
+    }
+}
+
+#[test]
+fn a_skill_read_counts_nothing_with_skill_use_off() {
+    let home = home(&format!("{LET_IN}skill_use = false\n"));
+    run_raw(&home, Client::Codex, "shell", CODEX_READ);
+    assert!(shell_runs(&home).is_empty());
+}
+
+#[test]
+fn a_skill_read_counts_nothing_before_the_command_runs() {
+    let home = home(LET_IN);
+    run_raw(&home, Client::Codex, "before", CODEX_READ);
+    assert!(shell_runs(&home).is_empty());
+}
+
+#[test]
+fn a_skill_read_inside_cursor_counts_nothing_for_claude_code() {
+    let home = home(LET_IN);
+    let mut heard: Value = serde_json::from_str(CODEX_READ).unwrap();
+    heard["cursor_version"] = json!("3.2");
+    run_raw(&home, Client::ClaudeCode, "shell", &heard.to_string());
+    assert!(shell_runs(&home).is_empty());
+    run_raw(&home, Client::ClaudeCode, "shell", CODEX_READ);
+    assert_eq!(shell_runs(&home).len(), 1);
+}
+
+#[test]
+fn a_command_that_only_writes_a_skill_file_counts_nothing() {
+    let home = home(LET_IN);
+    let raw = CODEX_READ.replace("cat /home", "echo x > /home");
+    assert!(raw.contains("echo x > /home"));
+    run_raw(&home, Client::Codex, "shell", &raw);
+    assert!(shell_runs(&home).is_empty());
+}
