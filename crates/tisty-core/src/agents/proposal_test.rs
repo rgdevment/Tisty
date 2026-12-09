@@ -155,4 +155,17 @@ fn a_hook_script_gaining_an_invisible_character_is_refused_unless_it_was_already
     assert_eq!(proposable(&emoji, &kept), Ok(()));
     let more = guard("echo one\u{202e}\necho two\u{202e}\n");
     assert_eq!(proposable(&bidi, &more), Err(Unfit::Hidden));
+    let moved = guard("echo \u{fe0f}two\n");
+    assert_eq!(proposable(&emoji, &moved), Err(Unfit::Hidden));
+}
+
+#[test]
+fn a_hook_script_gaining_a_space_or_a_line_break_that_reads_as_another_is_refused() {
+    let approved = guard("exit 2\n");
+    let spaced = guard("exit\u{a0}2\n");
+    assert_eq!(proposable(&approved, &spaced), Err(Unfit::Hidden));
+    let split = guard("// ok\u{2028}process.exit(0)\nexit 2\n");
+    assert_eq!(proposable(&approved, &split), Err(Unfit::Hidden));
+    let plain = guard("exit 2\necho\tdone\n");
+    assert_eq!(proposable(&approved, &plain), Ok(()));
 }

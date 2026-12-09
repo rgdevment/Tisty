@@ -53,14 +53,19 @@ fn hook_proposable(approved: &str, proposed: &str) -> Result<(), Unfit> {
     if was.lines().count().max(script.lines().count()) > HOOK_LINES_AT_MOST {
         return Err(Unfit::HookLines);
     }
-    let held = |text: &str, mark: char| text.chars().filter(|one| *one == mark).count();
+    let had: std::collections::HashSet<&str> = was.lines().collect();
     if script
-        .chars()
-        .any(|one| super::invisible(one) && held(script, one) > held(was, one))
+        .lines()
+        .any(|line| line.chars().any(hides) && !had.contains(line))
     {
         return Err(Unfit::Hidden);
     }
     Ok(())
+}
+
+// A mark that reads as nothing or as a plain space can change what a line runs while the card shows it unchanged.
+fn hides(c: char) -> bool {
+    super::invisible(c) || (c.is_control() && c != '\t') || (c.is_whitespace() && !c.is_ascii())
 }
 
 #[cfg(test)]
