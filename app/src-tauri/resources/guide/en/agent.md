@@ -92,6 +92,7 @@ They work from the agent's next session on, while the door is open:
 - If a turn edited files without writing anything in Tisty, the hooks hand the turn back once. That way it ticks what it finished.
 - If a turn left every step of its task ticked without saying it's done, they also hand it back once. That never happens on a task of yours.
 - After a `git push`, a `gh pr create` or a `gh pr merge`, they say which one happened and ask to record the pull request on its task, or the branch while it has no pull request. In Claude Code, Devin Desktop and OpenCode, they ask at once. In the others, when the turn ends.
+  If that task has open parts, they name the part instead or, with several, ask which one and list them.
 
 To add the hooks, take them out or pause them:
 
@@ -210,6 +211,9 @@ A hook of yours is a script your agent runs at a moment you choose.
 4. Press **Verify**. It says, agent by agent, whether the hook is in its file and runs this Tisty.
    **Try it once** runs the script for real, with a sample of what the agent would send. It tells you how it ended.
 
+On its page, **Rating** grades how it runs from 1 to 5, and shows its calls, the ones it stopped and the time it added to your agents in the last 30 days.
+**Measure the use of hooks and skills**, in **Settings › Agents › Agents folder**, turns that off.
+
 The script gets what the agent sends, plus `TISTY_HOOK_EVENT` and `TISTY_HOOK_AGENT`.
 What happens depends on how it ends:
 
@@ -235,11 +239,11 @@ A part whose state starts with «Blocked:» counts as blocked.
 With `workspace_read`, it first asks for a document's card (`view: "card"` — its sections with their lines, who cites it and its decisions in force first).
 Then it reads only the section it needs, or only what you highlighted or set in bold (`view: "marks"`).
 If it reads again something that didn't change, Tisty tells it only that, without sending the text again.
-A task kept in layers comes as its index, with what comes next on top.
+A task kept in layers comes as its index, with what comes next on top. The agent reads the index first, then one step by its `ref`, with that step's history, and the whole task only when it needs most of it.
 Tisty works it out, never the agent: first what matters, then the step under way, then the first one not begun.
 What matters is a step you or the agent marked important, or one with a failed pull request or an open issue, until it is fixed, solved or discarded.
 A part of the agent's can come next too, at its own level, after the task's own steps of that level; yours never does.
-A task with parts lists them, each with its stage, its steps done and what alerts on it.
+A task with parts lists them, each with its stage, its steps done, what alerts on it and its pull requests.
 A routine comes as its open turn, with a line of its turns; a state it did not write yet says it is from an earlier turn.
 A finished task comes as it ended: what it delivered, its steps and what was left open.
 
@@ -261,6 +265,7 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
 - Tick the steps it finished.
   In the same call, it leaves the task's **State** on its page: what is done, what is left, what was decided and what was ruled out.
   You read it too, and the next session starts from there.
+  Only the session that leads the task ticks and writes its state. Another session working a step for it leaves notes and records on that step.
 - Discard a step that will not be done, saying why.
   It stays in sight, set aside with its reason, and it can bring it back.
   A step with notes, records or a page of its own is never taken off: it is discarded instead.

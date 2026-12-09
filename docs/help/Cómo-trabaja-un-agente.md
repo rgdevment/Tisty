@@ -162,9 +162,17 @@ El texto de la misma respuesta lo dice en una línea: `Up next: s-4k2s6j "Reinte
 
 En una tarea con partes, una parte abierta del agente compite en el nivel de su propio `up_next`, después de los pasos propios de ese nivel: `{ "up_next": { "part": "01J…", "text": "Docs", "why": "failed pr" } }`. Las tuyas, las ocultas y las que esperan tu palabra nunca siguen.
 
-- **Partes:** `parts` lista cada parte con su etapa (`todo`, `doing`, `said`, `done`, `discarded`), sus pasos hechos (`steps`), sus alertas (`failed`, `issues`, `important`), de quién es (`for`) y si espera tu palabra (`waiting`). Las abiertas con alerta y la que sigue entran siempre; las terminadas van en un conteo, y `full` las lista.
+- **Partes:** `parts` lista cada parte con su etapa (`todo`, `doing`, `said`, `done`, `discarded`), sus pasos hechos (`steps`), sus alertas (`failed`, `issues`, `important`), de quién es (`for`) y si espera tu palabra (`waiting`). Las abiertas con alerta y la que sigue entran siempre; las terminadas van en un conteo, y `full` las lista. Cada parte trae también sus pull requests con su etapa (`prs`), los fallidos y abiertos primero, y cuenta en `prs_left` los que no cupieron.
 - **Rutinas:** una vuelta abierta trae `turns`, con su número, las cumplidas, saltadas y desechadas, la racha y la vuelta anterior. Si esta vuelta aún no escribió el estado, llega rotulado «from an earlier turn».
 - **Terminadas:** una tarea hecha llega como terminó, sin escribir nada: `finished` dice lo entregado, el PR y la rama con que cerró, sus pasos («unticked at close», nunca descartados) y lo que quedó abierto. Una desechada sigue llegando como su tarjeta corta.
+
+**Después del índice**
+El índice es la lectura con que empieza. Desde ahí, el agente pide solo lo que necesita:
+
+- `ref` abre un paso: su página, sus notas y, al final, su propio historial en `trail`: quién lo planeó, lo marcó, lo descartó o lo dio por hecho, y cada etapa por la que pasaron sus registros, con cuándo. Lo que no cupo se cuenta en `trail_earlier`.
+- `view: "trail"` con ese `ref` trae el historial entero del paso, notas incluidas. Sin `ref`, el de toda la tarea.
+- `full: true` trae todas las páginas y el historial entero de una vez, mucho más largo que el índice: solo cuando necesita casi todas las páginas.
+- En una madre, el `ref` de un paso o registro de una parte se rechaza y nombra la parte donde leerlo.
 
 **La ficha de un documento**
 Dice qué tiene y dónde, sin leerlo:
@@ -269,6 +277,11 @@ La lees tú igual que él. Cada escritura la reemplaza entera, así que nunca cr
 - Si después cambian los pasos o llegan notas, `workspace_read` avisa que el estado quedó viejo: «older than 3 later note(s)».
 - El estado tiene lugar para unos 3.000 caracteres.
 
+**Solo la sesión que lleva la tarea escribe su estado.**
+Cuando una sesión lleva una tarea y le da un paso a otra, la que trabaja ese paso no lo marca ni escribe el estado.
+Deja un `task_note` con `step`, y sus registros en ese paso, y el paso queda en curso.
+La que la lleva marca, escribe el estado y dice que la tarea terminó. Una parte tiene sus propios pasos, registros y estado.
+
 ### 6. Anota solo lo que cambia algo
 
 La bitácora queda para lo que cambia algo: una decisión, algo descartado o un bloqueo.
@@ -346,7 +359,7 @@ Con los hooks, cuando un turno editó archivos y no escribió nada en Tisty, el 
 
 ```json
 { "decision": "block",
-  "reason": "You edited files this turn and wrote nothing in Tisty. If this was work on a Tisty task, leave it in one `task_edit_steps` (`action: \"tick\"` or `\"set_state\"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. If it was not work on a task, end your turn without writing anything." }
+  "reason": "You edited files this turn and wrote nothing in Tisty. If this was work on a Tisty task, leave it in one `task_edit_steps` (`action: \"tick\"` or `\"set_state\"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. If another session leads that task (it gave you the step), leave instead a `task_note` with `step`, and your records on it: ticks, the state and saying it done are the lead's. If it was not work on a task, end your turn without writing anything." }
 ```
 
 Si el agente lo deja pasar, el hook calla hasta que vuelva a llamar a Tisty. Un turno fuera de una tarea cuesta como mucho un turno extra.
@@ -355,6 +368,7 @@ También le devuelve el turno en otros dos casos:
 
 - Una vez, cuando todos los pasos de su tarea están marcados o descartados, al menos uno marcado, y no la dijo hecha. Es para un `task_resolve` (`outcome: "done"`) con la prueba.
 - Después de un `git push`, un `gh pr create` o un `gh pr merge`, dice cuál pasó y le pide anotar el pull request en su tarea. En Claude Code, Devin y OpenCode, en el acto; en los demás, al terminar el turno.
+  - Si esa tarea es una madre con partes abiertas, y ningún registro tiene aún ese pull request, nombra la parte en su lugar: la que la sesión leyó por última vez, o su única parte abierta, dicha como probable. Con varias partes abiertas, le pide la parte a la que pertenece y las nombra.
 
 ### 11. Lo que solo puedes hacer tú va en tu tarea
 
