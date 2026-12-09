@@ -1068,10 +1068,18 @@ describe("a hook's meter on its dot and in its Register ask", () => {
     counts: {},
     tools: [],
     seats: [],
+    ran: 9,
+    totalMs: 900,
+    acted: 0,
+    first: "2026-11-20T10:00:00Z",
+    days: [],
+    slowest: [],
+    toolsRest: null,
     versions: [],
     version: null,
     last: "2026-12-08T10:00:00Z",
     warning: { slow: false, unchecked: 2, most: "failed", last: "2026-12-08T10:00:00Z" },
+    score: null,
     ...more,
   });
 
@@ -1089,6 +1097,25 @@ describe("a hook's meter on its dot and in its Register ask", () => {
     rows({ hooks: [doc("guard")] });
     await screen.findByRole("img", { name: "Registered wherever it runs" });
     await act(() => lookMeters());
+    expect(screen.queryByRole("img", { name: WARNS })).toBeNull();
+  });
+
+  it("leaves the dot on when its grade is low and its meter does not warn", async () => {
+    const score = {
+      grade: 1,
+      wait: null,
+      before: null,
+      cap: null,
+      since: null,
+      parts: [],
+      signals: null,
+    };
+    ipc.meters = [metered({ warning: null, score })];
+    ipc.answer = () => Promise.resolve(running());
+    rows({ hooks: [doc("guard")] });
+    const dot = await screen.findByRole("img", { name: "Registered wherever it runs" });
+    await act(() => lookMeters());
+    expect(dot.getAttribute("data-dot")).toBe("on");
     expect(screen.queryByRole("img", { name: WARNS })).toBeNull();
   });
 
@@ -1118,7 +1145,7 @@ describe("a hook's meter on its dot and in its Register ask", () => {
         ipc.meters = [ranBefore()];
         ipc.answer = () => Promise.resolve(look({ state, print: "print-1" }));
         seats();
-        await screen.findByText(/9 calls/);
+        await screen.findByText(/^9 calls ·/);
         expect(screen.queryByText(OLDER)).toBeNull();
       }
     });

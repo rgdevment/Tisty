@@ -1,94 +1,82 @@
-import {
-  countsSaid,
-  type Meter,
-  meterOf,
-  type Part,
-  timesSaid,
-  useMeters,
-  warningSaid,
-} from "../hookMeter";
+import { type Meter, meterOf, useMeters, useSkillUse, warningSaid } from "../hookMeter";
 import { fill, t } from "../locales";
+import type { HookEvent } from "../userHooks";
 import { LinkedFact } from "./AgentCardParts";
-
-function Parts({
-  label,
-  parts,
-  nameless,
-  named = (name) => name,
-}: Readonly<{
-  label: string;
-  parts: readonly Part[];
-  nameless: string;
-  named?: (name: string) => string;
-}>) {
-  if (parts.length === 0) return null;
-  return (
-    <div className="basis-full text-left text-[11.5px] text-soft">
-      <span className="font-medium">{label}</span>
-      <ul className="mt-0.5">
-        {parts.map((one) => (
-          <li key={one.name ?? ""} className="[overflow-wrap:anywhere]">
-            {one.name === null ? nameless : named(one.name)} · {timesSaid(one)}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+import HookScore from "./HookScore";
 
 const current = (print: string | undefined, version: string) => print?.startsWith(version) ?? false;
+
+function Notes({ older, warned }: Readonly<{ older: boolean; warned: readonly string[] }>) {
+  return (
+    <>
+      {older && (
+        <span role="note" className="text-hue-amber">
+          {t("hookMeterRunsOlder")}
+        </span>
+      )}
+      {warned.map((one) => (
+        <span key={one} role="note" className="text-hue-amber">
+          {one}
+        </span>
+      ))}
+      {warned.length > 0 && <span className="text-faint">{t("hookMeterOnlyYou")}</span>}
+    </>
+  );
+}
 
 export function MeterFact({
   meter,
   print,
   waits = false,
-}: Readonly<{ meter: Meter | undefined; print?: string; waits?: boolean }>) {
-  if (!meter) return <LinkedFact label={t("hookMeterLabel")} value={t("hookMeterNone")} />;
-  const counts = countsSaid(meter.counts);
+  event,
+  measured = true,
+}: Readonly<{
+  meter: Meter | undefined;
+  print?: string;
+  waits?: boolean;
+  event?: HookEvent;
+  measured?: boolean;
+}>) {
+  if (!meter) {
+    if (!measured) return null;
+    return <LinkedFact label={t("hookScoreLabel")} value={t("hookScoreNone")} />;
+  }
   const warned = warningSaid(meter);
   // Once registered, a call of the last yes is only history until the next one runs.
   const older = waits && meter.version !== null && !current(print, meter.version);
+  const notes = <Notes older={older} warned={warned} />;
+  if (!measured) {
+    if (!older && warned.length === 0) return null;
+    return (
+      <div className="border-b border-hair py-1.5 last:border-b-0">
+        <dt className="sr-only">{t("hookScoreLabel")}</dt>
+        <dd className="m-0 flex flex-col items-end gap-0.5 text-right">{notes}</dd>
+      </div>
+    );
+  }
   return (
-    <LinkedFact label={t("hookMeterLabel")} value={timesSaid(meter)}>
-      {counts.length > 0 && <span className="basis-full text-soft">{counts.join(" · ")}</span>}
-      {older && (
-        <span role="note" className="basis-full text-hue-amber">
-          {t("hookMeterRunsOlder")}
-        </span>
-      )}
-      {warned.map((one) => (
-        <span key={one} role="note" className="basis-full text-hue-amber">
-          {one}
-        </span>
-      ))}
-      <Parts label={t("hookMeterByTool")} parts={meter.tools} nameless={t("hookMeterNoTool")} />
-      <Parts
-        label={t("hookMeterBySeat")}
-        parts={meter.seats}
-        nameless={t("agentHookSeatHere")}
-        named={(distro) => fill("agentHookInDistro", distro)}
-      />
-      <Parts
-        label={t("hookMeterByVersion")}
-        parts={meter.versions}
-        nameless=""
-        named={(version) =>
-          current(print, version)
-            ? t("hookMeterThisVersion")
-            : fill("hookMeterOlderVersion", version)
-        }
-      />
-      {warned.length > 0 && <span className="basis-full text-faint">{t("hookMeterOnlyYou")}</span>}
-    </LinkedFact>
+    <HookScore
+      meter={meter}
+      event={event}
+      notes={notes}
+      place={(name) => (name === null ? t("agentHookSeatHere") : fill("agentHookInDistro", name))}
+      version={(name) =>
+        name !== null && current(print, name)
+          ? t("hookMeterThisVersion")
+          : fill("hookMeterOlderVersion", name ?? "")
+      }
+    />
   );
 }
 
-/// How a hook has run in the last thirty days, by its name in `hook-runs`.
+/// How a hook has run in the last thirty days, by its name in `hook-runs`, with its grade while measuring is on.
 export default function HookMeterFacts({
   name,
   print,
   waits,
-}: Readonly<{ name: string; print?: string; waits?: boolean }>) {
+  event,
+}: Readonly<{ name: string; print?: string; waits?: boolean; event?: HookEvent }>) {
   const meter = meterOf(useMeters(), name);
-  return <MeterFact meter={meter} print={print} waits={waits} />;
+  const measured = useSkillUse();
+  return <MeterFact meter={meter} print={print} waits={waits} event={event} measured={measured} />;
 }

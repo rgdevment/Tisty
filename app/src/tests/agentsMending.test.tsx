@@ -327,7 +327,9 @@ describe("the agents' page", () => {
     expect(todo.getAllByText(HOOKS_AT)).toHaveLength(2);
     expect(todo.getByText(/\.before-tisty-last/)).toBeTruthy();
     expect(todo.queryByText(/could not/)).toBeNull();
-    expect(ipc.calls.filter((one) => one.cmd !== "agent_hook_meters")).toHaveLength(0);
+    expect(
+      ipc.calls.filter((one) => one.cmd !== "agent_hook_meters" && one.cmd !== "agent_skill_use"),
+    ).toHaveLength(0);
 
     await userEvent.click(todo.getByRole("button", { name: "Fix all" }));
 
@@ -479,7 +481,9 @@ describe("the agents' page", () => {
     expect(where?.textContent).toContain(HOOKS_AT);
     expect(where?.textContent).toContain("installed_plugins.json");
     expect(document.activeElement).toBe(hooks);
-    expect(ipc.calls.filter((one) => one.cmd !== "agent_hook_meters")).toHaveLength(0);
+    expect(
+      ipc.calls.filter((one) => one.cmd !== "agent_hook_meters" && one.cmd !== "agent_skill_use"),
+    ).toHaveLength(0);
   });
 
   it("writes only what stays ticked, and offers again neither it nor what was unticked", async () => {

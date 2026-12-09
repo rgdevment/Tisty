@@ -577,7 +577,12 @@ export function HookSeatFacts({
       ))}
       {look?.came && <LinkedFact label={t("agentHookCameLabel")} value={cameSaid(look.came)} />}
       {look && registrable(look.state) && (
-        <HookMeterFacts name={look.name} print={look.print} waits={look.state === "changed"} />
+        <HookMeterFacts
+          name={look.name}
+          print={look.print}
+          waits={look.state === "changed"}
+          event={look.event}
+        />
       )}
       {writable && windows}
     </>
