@@ -477,6 +477,7 @@
   "stepBorn": "Ajoutée {{name}}",
   "stepToPart": "En faire une partie",
   "stepTicked": "cochée {{name}}",
+  "stepDropped": "abandonnée {{name}}",
   "attachFile": "Joindre un fichier",
   "reshapeTitle": "Une photo que tous les ordinateurs n'affichent pas",
   "reshapeAskOne": "{{name}} est dans un format que certains de tes ordinateurs ne peuvent pas afficher. La garder en JPG pour qu'elle s'affiche partout ?",

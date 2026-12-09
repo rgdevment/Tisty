@@ -30,6 +30,8 @@ pub struct AgentHook {
     pub at: String,
     pub takes: bool,
     pub installed: bool,
+    /// What Tisty looked for and did not find, so the person knows what makes the agent count as here.
+    pub sought: Option<String>,
     pub present: bool,
     pub here: bool,
     pub apart: bool,
@@ -291,6 +293,9 @@ fn looked(one: &Asked, hook: &Hook) -> (AgentHook, Option<String>) {
     seen.at = shown;
     seen.takes = takes(kind, hook.event, hook.tools);
     seen.installed = client.installed(place);
+    seen.sought = (!seen.installed)
+        .then(|| client.command().map(str::to_string))
+        .flatten();
     seen.unread = text.is_none();
     seen.trusted_by_hand = kind == Kind::Codex;
     (seen, text)

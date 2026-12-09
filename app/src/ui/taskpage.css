@@ -159,6 +159,15 @@ html.untitled.shaping .page > :is(h1, h2, h3, h4, h5, h6) {
   color: var(--tisty-accent);
   cursor: text;
 }
+li.task.dropped {
+  color: var(--tisty-soft);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--tisty-soft) 60%, transparent);
+}
+li.task.dropped > .check {
+  border-style: dashed;
+  cursor: default;
+}
 li.task > .to-part {
   position: absolute;
   right: 8px;

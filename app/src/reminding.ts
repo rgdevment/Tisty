@@ -8,6 +8,7 @@ import type { Chosen } from "./views";
 const taskWaiting = (): Promise<string | null> => invoke("task_waiting");
 const wakeDue = (): Promise<Waking | null> => invoke("wake_due");
 export const wakeAsked = (): Promise<void> => invoke("wake_asked");
+export const wakeDeclined = (): Promise<void> => invoke("wake_declined");
 export const urgentOffered = (): Promise<boolean> => invoke("urgent_offered");
 export const openNoticeSettings = (): Promise<void> => invoke("open_notice_settings");
 
@@ -49,9 +50,10 @@ export function useWakeOffer(looked: unknown) {
   const putOff = useRef(false);
   useEffect(() => {
     if (putOff.current || looked === undefined) return;
+    // Each look answers anew: one taken while the welcome was open is dropped once starting is settled.
     wakeDue()
       .then((due) => {
-        if (due && !putOff.current) setWaking(due);
+        if (!putOff.current) setWaking(due);
       })
       .catch(() => {});
   }, [looked]);

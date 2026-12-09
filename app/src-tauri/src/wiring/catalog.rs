@@ -143,6 +143,11 @@ impl Client {
             .or_else(|| all.into_iter().next())
     }
 
+    /// The command looked for on the PATH to tell the program is here, where it names one.
+    pub fn command(&self) -> Option<&str> {
+        self.bins.first().map(String::as_str)
+    }
+
     /// Settings outlive an uninstall, so only a program that reads them says they still matter, where one is named.
     pub fn installed(&self, place: &Place) -> bool {
         self.stands(place)

@@ -70,6 +70,7 @@ export interface AgentHook {
   readonly at: string;
   readonly takes: boolean;
   readonly installed: boolean;
+  readonly sought?: string | null;
   readonly present: boolean;
   readonly here: boolean;
   readonly apart: boolean;
@@ -189,6 +190,8 @@ export const hookLook = (file: string): Promise<HookLook> => invoke("agent_hook_
 
 export type FoundUnfit =
   | "moment"
+  | "matcher"
+  | "narrower"
   | "inline"
   | "variable"
   | "arguments"
@@ -213,6 +216,8 @@ export interface FoundHook {
   readonly tools: HookTools | null;
   readonly timeout: number;
   readonly unfit: FoundUnfit | null;
+  readonly matcher: string | null;
+  readonly fits: readonly string[];
   readonly thirdParty: boolean;
   readonly speaks: boolean;
   readonly beside: boolean;

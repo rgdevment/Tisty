@@ -19,6 +19,7 @@ import { fill, t } from "../locales";
 import { backoff } from "../pacing";
 import { holds, queued, settled as saved } from "../saving";
 import { sure } from "../sure";
+import type { StepsSeen } from "./dressing";
 import { useKeptHeight } from "./heights";
 import type { CardsShown } from "./liveCards";
 import type { Viewing } from "./liveSheet";
@@ -29,6 +30,8 @@ import { StirredBar } from "./Tidied";
 import { useTaskAsks } from "./taskAsking";
 import { useEarlier } from "./useEarlier";
 import { useWholeKeys } from "./wholeKeys";
+
+const UNSEEN: StepsSeen = { said: {}, dropped: [] };
 
 const SETTLES = 700;
 
@@ -94,11 +97,13 @@ export default function TaskWords({
     onError,
     holdsParts(task) ? task.id : undefined,
   );
-  const [dates, setDates] = useState<Record<string, string>>({});
-  const steps = (task.steps ?? []).map((one) => `${one.text}:${one.done}`).join("|");
+  const [dates, setDates] = useState<StepsSeen>(UNSEEN);
+  const steps = (task.steps ?? [])
+    .map((one) => `${one.text}:${one.done}:${Boolean(one.dropped)}`)
+    .join("|");
   useEffect(() => {
     let live = true;
-    if (!steps) return setDates({});
+    if (!steps) return setDates(UNSEEN);
     stepDates(task.id)
       .then((all) => {
         if (!live) return;
@@ -106,10 +111,11 @@ export default function TaskWords({
         for (const one of all) {
           const parts = [one.born && fill("stepBorn", stamped(one.born))];
           if (one.done) parts.push(fill("stepTicked", stamped(one.done)));
+          if (one.dropped) parts.push(fill("stepDropped", stamped(one.dropped)));
           const line = parts.filter(Boolean).join(" · ");
           if (line) said[one.text] = line;
         }
-        setDates(said);
+        setDates({ said, dropped: all.filter((one) => one.dropped).map((one) => one.text) });
       })
       .catch(() => {});
     return () => {
@@ -298,7 +304,7 @@ function Written({
   shaping?: boolean;
   view?: Viewing;
   asking?: Asking;
-  dates?: Readonly<Record<string, string>>;
+  dates?: StepsSeen;
   onTask?: (id: string) => void;
   onTaskDone?: (id: string, title: string) => void;
   onTaskStep?: (id: string, step: string, done: boolean) => void;
