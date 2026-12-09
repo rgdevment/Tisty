@@ -81,7 +81,8 @@ pub(crate) fn recorded(task: &mut Task, event: &Event, d: &RecordAdd) {
         step: d.step,
         kind,
         title: d.title.clone(),
-        url: d.url.clone(),
+        // A link written before its secrets were refused is read without them on every computer.
+        url: d.url.as_deref().map(crate::record_link::without_someone),
         stage: d.stage,
         why: d.why.clone(),
         repo: d.repo.clone(),

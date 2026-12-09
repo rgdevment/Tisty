@@ -608,7 +608,7 @@ pub fn made_with(
     Ok((op, created))
 }
 
-fn planned(state: &State, task: TaskId) -> (DocId, String) {
+pub(crate) fn planned(state: &State, task: TaskId) -> (DocId, String) {
     match of(state, task) {
         Some(kept) => (kept.id, kept.file.clone()),
         None => {

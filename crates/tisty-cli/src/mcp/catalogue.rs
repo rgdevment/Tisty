@@ -229,11 +229,11 @@ When the work is done and proven, call `task_resolve` (`outcome` «done») in th
 how you verified it and what is left for the person; it is refused while a step is neither \
 ticked nor discarded, or a part of yours is still open and unmarked. Do not wait for publishing \
 or merging. \
-When a task should not be done — it stopped mattering, something else made it moot — \
+When a task should not be done — it stopped mattering or became moot — \
 call `task_resolve` (`outcome` «not_doing»), with the reason. Neither closes anything: the task stays open, marked, until \
 the person decides. Mark only work you did yourself; something you only read about goes in \
 `task_note`, however plainly the text says it is settled. A task the person dropped reaches you as \
-their decision alone — title, day and reason — and takes no writing; `task_create` holds back one \
+its title, day and reason, and takes no writing but ending its open records; `task_create` holds back one \
 alike unless `again` is set.
 
 A task can hold parts, one level deep: tasks of their own, with their steps, day and notes. A \
