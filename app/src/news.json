@@ -2555,5 +2555,115 @@
         "said": "une étape que ton agent coche se coche aussitôt sur la page ouverte de sa tâche, sans déplacer ton curseur. Sous Windows, un hook à toi qui dépasse son temps est coupé sur-le-champ, et sa réponse arrive plus tôt à ton agent, même sur un ordinateur chargé. Après une mise à jour, l'installeur ne laisse plus derrière lui une vieille copie de tisty.exe. L'avis sur un fichier isolé demande aussi pour les notes que les sessions se laissent, et laisse passer le corps d'une PR par son nom ou parce que git ou gh le lit."
       }
     ]
+  },
+  {
+    "version": "1.57.0",
+    "headline": {
+      "es": "Cada hook con su nota, y tus skills medidas",
+      "en": "Every hook gets its rating, and your skills get measured",
+      "fr": "Chaque hook a sa note, et tes skills sont mesurées"
+    },
+    "es": [
+      {
+        "title": "Cada hook, con su nota",
+        "said": "la tarjeta de cada hook tuyo lo califica de 1 a 5, con una línea que dice qué la baja, cuántas llamadas corrieron, cuántas frenó, cuánto tiempo sumó y una barra de sus últimos 30 días. Detalles muestra sus cuatro partes, qué hacer con la que flojea y lo que Tisty lee en su script, como un secreto o algo que se baja y se ejecuta. Un hook con 2 o menos se suma en Configuración › Agentes a los que conviene revisar."
+      },
+      {
+        "title": "Tus skills, medidas",
+        "said": "la tarjeta de cada skill dice cuántas veces se usó en 30 días, cuándo fue la última y si la eligió tu agente o tú, y cuánto ocupa en el contexto: lo que pesa siempre y lo que suma al usarla. El grupo de skills de este equipo cuenta las que no se usaron y te deja ver solo esas. Tisty ve el uso en Claude Code, Codex, Copilot CLI, Gemini CLI, Qwen Code y OpenCode; con otro agente, la tarjeta te dice que no lo ve."
+      },
+      {
+        "title": "Una skill que avisa",
+        "said": "su tarjeta te dice si su nombre no coincide con su carpeta, si su descripción pasa de 1024 caracteres o su cuerpo de 500 líneas, y si tu agente nunca la eligió solo, que suele ser una descripción que no dice cuándo usarla. Si todo está bien, no dice nada."
+      },
+      {
+        "title": "Medir, si tú quieres",
+        "said": "Configuración › Agentes › Medir el uso de hooks y skills viene encendido. Apagado, deja de contar tus skills y oculta la nota de tus hooks; los avisos de un hook lento o que deja pasar llamadas siguen, porque salen de sus tiempos. El uso de una skill guarda solo cuál fue, en qué agente, cuándo y quién la eligió, y se borra a los 30 días, también con la medición apagada."
+      },
+      {
+        "title": "Tu agente propone, tú apruebas",
+        "said": "un agente ya puede proponer un cambio al script de un hook global. La propuesta espera en la tarjeta del hook, te advierte que quien la propone puede ser uno de los agentes que ese hook revisa y la compara con el script registrado en este equipo. Con Aprobar y registrar aquí, corre en este equipo; en los otros, cuando la registras ahí."
+      },
+      {
+        "title": "Varias sesiones en una tarea",
+        "said": "cuando varias sesiones trabajan una tarea, Tisty les enseña que el Estado lo escribe quien la lleva y que las demás dejan sus notas y sus PR en su paso. Tu agente lee en la madre los PR de sus partes y, al abrir un paso, su propio historial, y después de un push o un PR el aviso le nombra la parte donde va, no la madre. Y si otra sesión abierta en este equipo lleva la tarea, Tisty frena una vez a la que intenta escribir su Estado, hasta que la lee, y le dice si dejar una nota en su paso o tomar la tarea."
+      },
+      {
+        "title": "Arreglos",
+        "said": "una nota que tu agente escribe con la ventana abierta ya no aparece dos veces, y tras una actualización Tisty le avisa a tu agente que tiene herramientas nuevas. Un enlace con un token o una clave ya no se guarda en un registro: Tisty lo pide sin ellos, y los que ya estaban se muestran sin ellos. Leer un PR de tu git ya no corre un programa de merge que nombre el repositorio, y el informe de un problema ya no deja pasar parte de una carpeta con paréntesis o comas en su nombre."
+      },
+      {
+        "title": "Más arreglos",
+        "said": "en el historial de una tarea, una hora con AM o PM queda en una sola línea, y el título de un PR también lo abre. En Antigravity CLI, los hooks de escritura y de MCP vuelven a correr tras el cambio de nombre de sus herramientas, y los tuyos se mudan solos. El aviso tras un push sigue a remote.pushDefault y a la carpeta a la que entraste con Push-Location, como git."
+      }
+    ],
+    "en": [
+      {
+        "title": "Every hook, with its rating",
+        "said": "each hook of yours is rated from 1 to 5 on its card, with one line on what holds it back, how many calls ran, how many it stopped, how much time it added and a bar of its last 30 days. Details shows its four parts, what to do about the weak one and what Tisty reads in its script, such as a secret or something fetched and run. A hook at 2 or below joins the ones worth a look in Settings › Agents."
+      },
+      {
+        "title": "Your skills, measured",
+        "said": "each skill's card says how many times it was used in 30 days, when it was last used and whether your agent or you picked it, and what it costs in context: what it always weighs and what it adds when used. This computer's Skills group counts the unused ones and lets you see only those. Tisty sees use in Claude Code, Codex, Copilot CLI, Gemini CLI, Qwen Code and OpenCode; with another agent, the card tells you it cannot see it."
+      },
+      {
+        "title": "A skill that speaks up",
+        "said": "its card tells you when its name differs from its folder, its description runs past 1024 characters or its body past 500 lines, and when your agent never picked it on its own, which is usually a description that does not say when to use it. When all is well, it says nothing."
+      },
+      {
+        "title": "Measuring, if you want it",
+        "said": "Settings › Agents › Measure the use of hooks and skills comes on. Turned off, it stops counting your skills and hides your hooks' ratings; the warnings about a slow hook or one that lets calls through stay, since they come from its timings. A skill's use keeps only which skill, in which agent, when and who picked it, and is deleted after 30 days, with measuring off too."
+      },
+      {
+        "title": "Your agent proposes, you approve",
+        "said": "an agent can now propose a change to a global hook's script. The proposal waits on the hook's card, warns you that whoever proposes it may be one of the agents that hook checks, and compares it with the script registered on this computer. Approve and register here makes it run on this computer; on the others, once you register it there."
+      },
+      {
+        "title": "Several sessions on one task",
+        "said": "when several sessions work on a task, Tisty teaches them that the one leading it writes its State and the others leave their notes and pull requests on their step. Your agent reads its parts' pull requests on the mother and a step's own history when it opens that step, and after a push or a pull request the notice names the part it belongs to, not the mother. And if another open session on this computer leads the task, Tisty stops one that tries to write its State once, until it reads the task, and tells it whether to leave a note on its step or take the task over."
+      },
+      {
+        "title": "Fixes",
+        "said": "a note your agent writes while the window is open no longer shows twice, and after an update Tisty tells your agent it has new tools. A link carrying a token or a key is no longer kept in a record: Tisty asks for it without them, and the ones already there show without them. Reading a pull request from your git no longer runs a merge program the repository names, and a problem report no longer lets part of a folder through when its name has brackets or commas."
+      },
+      {
+        "title": "More fixes",
+        "said": "in a task's history, a time with AM or PM stays on one line, and a pull request's title opens it too. In Antigravity CLI, the write and MCP hooks run again after its tools were renamed, and yours move over on their own. The notice after a push follows remote.pushDefault and the folder you entered with Push-Location, as git does."
+      }
+    ],
+    "fr": [
+      {
+        "title": "Chaque hook, avec sa note",
+        "said": "la fiche de chacun de tes hooks le note de 1 à 5, avec une ligne sur ce qui la fait baisser, combien d'appels ont tourné, combien il en a arrêté, combien de temps il a ajouté et une barre de ses 30 derniers jours. Détails montre ses quatre parties, que faire de la plus faible et ce que Tisty lit dans son script, comme un secret ou quelque chose qu'on télécharge et qu'on exécute. Un hook à 2 ou moins rejoint dans Réglages › Agents ceux qui méritent un coup d'œil."
+      },
+      {
+        "title": "Tes skills, mesurées",
+        "said": "la fiche de chaque skill dit combien de fois elle a servi en 30 jours, quand pour la dernière fois et si c'est ton agent qui l'a choisie ou toi, et ce qu'elle coûte en contexte : ce qu'elle pèse toujours et ce qu'elle ajoute quand elle sert. Le groupe Skills de cet ordinateur compte celles qui n'ont pas servi et te laisse ne voir qu'elles. Tisty voit l'utilisation dans Claude Code, Codex, Copilot CLI, Gemini CLI, Qwen Code et OpenCode ; avec un autre agent, la fiche te dit qu'il ne la voit pas."
+      },
+      {
+        "title": "Une skill qui prévient",
+        "said": "sa fiche te dit si son nom diffère de son dossier, si sa description dépasse 1024 caractères ou son corps 500 lignes, et si ton agent ne l'a jamais choisie seul, ce qui vient souvent d'une description qui ne dit pas quand s'en servir. Quand tout va bien, elle ne dit rien."
+      },
+      {
+        "title": "Mesurer, si tu le veux",
+        "said": "Réglages › Agents › Mesurer l'utilisation des hooks et des skills est activé d'office. Désactivé, il ne compte plus tes skills et cache la note de tes hooks ; les avis sur un hook lent ou qui laisse passer des appels restent, car ils viennent de ses temps. L'utilisation d'une skill ne garde que laquelle, dans quel agent, quand et qui l'a choisie, et s'efface après 30 jours, même avec la mesure désactivée."
+      },
+      {
+        "title": "Ton agent propose, tu approuves",
+        "said": "un agent peut maintenant proposer une modification du script d'un hook global. La proposition attend sur la fiche du hook, te prévient que celui qui la propose est peut-être un des agents que ce hook contrôle et la compare au script enregistré sur cet ordinateur. Avec Approuver et enregistrer ici, il tourne sur cet ordinateur ; sur les autres, une fois que tu l'y enregistres."
+      },
+      {
+        "title": "Plusieurs sessions sur une tâche",
+        "said": "quand plusieurs sessions travaillent sur une tâche, Tisty leur apprend que celle qui la mène écrit son État et que les autres laissent leurs notes et leurs PR sur leur étape. Ton agent lit sur la mère les PR de ses sous-tâches et, en ouvrant une étape, son propre historique, et après un push ou une PR l'avis lui nomme la sous-tâche où elle va, pas la mère. Et si une autre session ouverte sur cet ordinateur mène la tâche, Tisty arrête une fois celle qui tente d'écrire son État, jusqu'à ce qu'elle la lise, et lui dit s'il faut laisser une note sur son étape ou reprendre la tâche."
+      },
+      {
+        "title": "Corrections",
+        "said": "une note que ton agent écrit pendant que la fenêtre est ouverte n'apparaît plus deux fois, et après une mise à jour Tisty prévient ton agent qu'il a de nouveaux outils. Un lien qui porte un jeton ou une clé n'est plus gardé dans un enregistrement : Tisty le demande sans eux, et ceux qui y étaient déjà s'affichent sans eux. Lire une PR depuis ton git ne lance plus un programme de fusion que nomme le dépôt, et le rapport d'un problème ne laisse plus passer une partie d'un dossier dont le nom a des parenthèses ou des virgules."
+      },
+      {
+        "title": "Autres corrections",
+        "said": "dans l'historique d'une tâche, une heure avec AM ou PM tient sur une seule ligne, et le titre d'une PR l'ouvre aussi. Dans Antigravity CLI, les hooks d'écriture et de MCP tournent de nouveau après le changement de nom de ses outils, et les tiens suivent d'eux-mêmes. L'avis après un push suit remote.pushDefault et le dossier où tu es entré avec Push-Location, comme git."
+      }
+    ]
   }
 ]
