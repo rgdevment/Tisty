@@ -621,6 +621,10 @@ fn ended(
     session: &Session,
     at: i128,
 ) -> Option<String> {
+    // Cursor's own Stop hands back and says what waits; Claude Code's entry beside it would take both.
+    if borrowed(client, heard) {
+        return None;
+    }
     let marks = session.marks();
     if !settings.door_open() {
         session.mark(Mark::Ended, at);

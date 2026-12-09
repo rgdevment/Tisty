@@ -411,7 +411,7 @@ describe("PrSection with parts", () => {
     await userEvent.click(
       screen.getByRole("button", { name: fill("layerPrsOfPart", "First part") }),
     );
-    await userEvent.click(screen.getByRole("button", { name: "#3" }));
+    await userEvent.click(screen.getByRole("button", { name: /^#3/ }));
 
     expect(onPart).toHaveBeenCalledTimes(2);
     expect(onPart).toHaveBeenNthCalledWith(1, "p1");

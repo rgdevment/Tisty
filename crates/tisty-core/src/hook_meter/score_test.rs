@@ -1012,3 +1012,9 @@ fn lines_that_never_named_a_version_belong_to_the_one_declared() {
     assert!(score.grade.is_some());
     assert_eq!(score.before, None);
 }
+
+#[test]
+fn antigravity_call_mcp_tool_is_of_the_mcp_family() {
+    assert_eq!(family("call_mcp_tool"), Some("mcp"));
+    assert_eq!(family("call_mcp_tools"), None);
+}

@@ -8,6 +8,8 @@ use super::remote::normalized;
 use crate::paths::as_written;
 
 const FILE: &str = "repos.json";
+const LOCK: &str = "repos.json.lock";
+const LOCK_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
 const VERSION: u32 = 1;
 const FOLDERS_AT_MOST: usize = 8;
 const REPOS_AT_MOST: usize = 400;
@@ -87,6 +89,15 @@ pub fn remember(cache: &Path, repo: &str, folder: &Path) -> crate::Result<()> {
     if !is_repo(repo) {
         return Ok(());
     }
+    std::fs::create_dir_all(cache)?;
+    let lock = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(cache.join(LOCK))?;
+    if !held(&lock) {
+        return Ok(());
+    }
     let Some(mut index) = read(cache) else {
         return Ok(());
     };
@@ -106,7 +117,6 @@ pub fn remember(cache: &Path, repo: &str, folder: &Path) -> crate::Result<()> {
     index.repos.insert(0, known);
     index.repos.truncate(REPOS_AT_MOST);
     index.version = VERSION;
-    std::fs::create_dir_all(cache)?;
     let said = serde_json::to_vec_pretty(&index)?;
     crate::store::write_atomic(&cache.join(FILE), &said)
 }
@@ -117,6 +127,20 @@ struct Versioned {
 }
 
 // A newer Tisty's index is left alone, never written over by this one.
+// The hook remembers too, and a turn never waits long on another process's write.
+fn held(lock: &std::fs::File) -> bool {
+    let since = std::time::Instant::now();
+    loop {
+        match lock.try_lock() {
+            Ok(()) => return true,
+            Err(std::fs::TryLockError::WouldBlock) if since.elapsed() < LOCK_WAIT => {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            Err(_) => return false,
+        }
+    }
+}
+
 fn read(cache: &Path) -> Option<Index> {
     let Ok(said) = std::fs::read(cache.join(FILE)) else {
         return Some(Index::default());

@@ -630,6 +630,192 @@ fn where_a_hook_came_from_shows_after_approving_and_goes_when_the_text_changes_a
     assert!(looked(&room.session, &file).unwrap().came.is_none());
 }
 
+fn at_days_ago(days: i64) -> jiff::Timestamp {
+    "2026-12-08T12:00:00Z"
+        .parse::<jiff::Timestamp>()
+        .unwrap()
+        .checked_sub(jiff::SignedDuration::from_hours(24 * days))
+        .unwrap()
+}
+
+fn kept_run(cache: &std::path::Path, hook: &str, agent: &str, days: i64) {
+    let mut run = tisty_core::hook_runs::Run::asked(at_days_ago(days), hook, agent, "before-tool");
+    run.outcome = tisty_core::hook_runs::Outcome::Ran;
+    run.took_ms = Some(20);
+    assert!(tisty_core::hook_runs::kept(cache, &run));
+}
+
+fn opened_on(cache: &std::path::Path, agent: &str, days: i64) {
+    tisty_core::hook_ran::record(cache, agent, at_days_ago(days).as_nanosecond());
+}
+
+fn measured_here(
+    room: &Room,
+    cache: &std::path::Path,
+    home: Option<&std::path::Path>,
+) -> Vec<HookMeter> {
+    let ledger = ledger(room);
+    let at = Measured {
+        cache,
+        data: room.session.paths.data(),
+        ledger: &ledger,
+        distros: &[],
+        home,
+    };
+    let files = vec![("guard.sh".to_string(), "guard-file".to_string())];
+    meters_of(&at, &files, at_days_ago(0), &jiff::tz::TimeZone::UTC)
+}
+
+#[test]
+fn a_hook_with_a_yes_here_serializes_a_score_in_camel_case() {
+    let mut room = opened_room();
+    registered_guard(&mut room);
+    let cache = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    kept_run(cache.path(), "guard.sh", "codex", 1);
+    let meters = measured_here(&room, cache.path(), Some(home.path()));
+    assert_eq!(meters.len(), 1);
+    let json = serde_json::to_value(&meters[0]).unwrap();
+    assert_eq!(json["hook"], "guard.sh");
+    assert_eq!(json["file"], "guard-file");
+    assert!(json["score"].is_object());
+    assert!(json["score"].as_object().unwrap().contains_key("grade"));
+    assert!(json["score"]["parts"].is_array());
+    assert!(json["score"]["signals"].is_array());
+}
+
+#[test]
+fn a_hook_without_a_yes_in_the_ledger_serializes_a_null_score() {
+    let room = opened_room();
+    let cache = tempfile::tempdir().unwrap();
+    kept_run(cache.path(), "guard.sh", "codex", 1);
+    let meters = measured_here(&room, cache.path(), None);
+    assert_eq!(meters.len(), 1);
+    let json = serde_json::to_value(&meters[0]).unwrap();
+    assert!(json["score"].is_null());
+}
+
+#[test]
+fn a_hook_with_a_yes_but_no_home_is_scored_without_script_signals() {
+    let mut room = opened_room();
+    registered_guard(&mut room);
+    let cache = tempfile::tempdir().unwrap();
+    kept_run(cache.path(), "guard.sh", "codex", 1);
+    let meters = measured_here(&room, cache.path(), None);
+    let json = serde_json::to_value(&meters[0]).unwrap();
+    assert!(json["score"].is_object());
+    assert!(json["score"]["signals"].is_null());
+}
+
+#[test]
+fn silent_lists_an_agent_that_opened_a_session_lately_and_never_called_the_hook() {
+    let cache = tempfile::tempdir().unwrap();
+    let mut yes = yes_with("print");
+    yes.agents = ["a-recent", "b-called", "c-old", "d-before"]
+        .map(String::from)
+        .to_vec();
+    kept_run(cache.path(), "guard.sh", "other", 3);
+    kept_run(cache.path(), "guard.sh", "b-called", 2);
+    opened_on(cache.path(), "a-recent", 1);
+    opened_on(cache.path(), "b-called", 1);
+    opened_on(cache.path(), "c-old", 8);
+    opened_on(cache.path(), "d-before", 5);
+    let runs = tisty_core::hook_runs::read(cache.path(), at_days_ago(30));
+    let own: Vec<&tisty_core::hook_runs::Run> = runs.iter().collect();
+    let listed = silent(cache.path(), &yes, None, &own, at_days_ago(0));
+    assert_eq!(listed, vec!["a-recent".to_string()]);
+}
+
+#[test]
+fn silent_is_empty_for_a_hook_with_no_runs() {
+    let cache = tempfile::tempdir().unwrap();
+    opened_on(cache.path(), "claude-code", 1);
+    let listed = silent(cache.path(), &yes_with("print"), None, &[], at_days_ago(0));
+    assert!(listed.is_empty());
+}
+
+fn ledger_with(id: &str, yes: Option<HookYes>) -> Ledger {
+    let mut one = Ledger::of_distro(std::path::Path::new("."), "machine", id).unwrap();
+    if let Some(yes) = yes {
+        one.register_hook("guard-file", yes);
+    }
+    one
+}
+
+fn meters_with(cache: &std::path::Path, here: &Ledger, distros: &[Ledger]) -> Vec<HookMeter> {
+    let data = tempfile::tempdir().unwrap();
+    let at = Measured {
+        cache,
+        data: data.path(),
+        ledger: here,
+        distros,
+        home: None,
+    };
+    let files = vec![("guard.sh".to_string(), "guard-file".to_string())];
+    meters_of(&at, &files, at_days_ago(0), &jiff::tz::TimeZone::UTC)
+}
+
+fn fits_why(meter: &HookMeter) -> serde_json::Value {
+    let json = serde_json::to_value(meter).unwrap();
+    json["score"]["parts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|part| part["kind"] == "fits")
+        .unwrap()["why"]
+        .clone()
+}
+
+#[test]
+fn a_hook_only_a_distro_said_yes_to_is_scored_without_signals() {
+    let cache = tempfile::tempdir().unwrap();
+    kept_run(cache.path(), "guard.sh", "codex", 1);
+    let here = ledger_with("aaa-1", None);
+    let distro = ledger_with("bbb-2", Some(yes_with("p1")));
+    let json = serde_json::to_value(&meters_with(cache.path(), &here, &[distro])[0]).unwrap();
+    assert!(json["score"].is_object());
+    assert!(json["score"]["signals"].is_null());
+}
+
+#[test]
+fn a_hook_no_ledger_said_yes_to_has_a_null_score() {
+    let cache = tempfile::tempdir().unwrap();
+    kept_run(cache.path(), "guard.sh", "codex", 1);
+    let here = ledger_with("aaa-1", None);
+    let distro = ledger_with("bbb-2", None);
+    let json = serde_json::to_value(&meters_with(cache.path(), &here, &[distro])[0]).unwrap();
+    assert!(json["score"].is_null());
+}
+
+#[test]
+fn a_yes_here_wins_over_a_distros_yes() {
+    let cache = tempfile::tempdir().unwrap();
+    kept_run(cache.path(), "guard.sh", "codex", 1);
+    let mut mine = yes_with("p-here");
+    mine.event = "stop".to_string();
+    let here = ledger_with("aaa-1", Some(mine));
+    let distro = ledger_with("bbb-2", Some(yes_with("p-distro")));
+    let wins = meters_with(cache.path(), &here, &[distro])[0].clone();
+    let alone = meters_with(cache.path(), &here, &[])[0].clone();
+    assert_eq!(wins, alone);
+}
+
+#[test]
+fn a_call_from_a_distro_does_not_make_an_agent_here_less_silent() {
+    let cache = tempfile::tempdir().unwrap();
+    kept_run(cache.path(), "guard.sh", "other", 3);
+    let mut from_distro =
+        tisty_core::hook_runs::Run::asked(at_days_ago(2), "guard.sh", "claude-code", "before-tool");
+    from_distro.outcome = tisty_core::hook_runs::Outcome::Ran;
+    from_distro.took_ms = Some(20);
+    from_distro.distro = Some("bbb-2".to_string());
+    assert!(tisty_core::hook_runs::kept(cache.path(), &from_distro));
+    opened_on(cache.path(), "claude-code", 1);
+    let here = ledger_with("aaa-1", Some(yes_with("p1")));
+    let meters = meters_with(cache.path(), &here, &[]);
+    assert_eq!(fits_why(&meters[0]), "silent");
+}
+
 const RETIRED_WRITE: &str = "^(write_to_file|replace_file_content|multi_replace_file_content)$";
 const RETIRED_MCP: &str = "^mcp_";
 

@@ -6,7 +6,10 @@ use tisty_core::agents::{
     self, Card, Event, HookYes, Ledger, Reach, Seen, Tools, Trigger, hook_run,
 };
 
-use tisty_core::hook_meter;
+use std::path::Path;
+
+use tisty_core::hook_meter::{self, Declared};
+use tisty_core::hook_runs::{self, Run};
 use tisty_core::witness::{self, Fact, channel};
 
 use crate::wiring::places::Place;
@@ -849,11 +852,62 @@ fn hook_files(session: &Session) -> Vec<(String, String)> {
 // The runs are read with the session let go: a hook on every tool leaves thousands of lines in a month.
 #[tauri::command(async)]
 pub fn agent_hook_meters(session: tauri::State<'_, Mutex<Session>>) -> Vec<HookMeter> {
-    let (cache, files) = {
+    let (cache, data, files) = {
         let session = held(&session);
-        (session.paths.cache().to_path_buf(), hook_files(&session))
+        (
+            session.paths.cache().to_path_buf(),
+            session.paths.data().to_path_buf(),
+            hook_files(&session),
+        )
     };
-    hook_meter::read(&cache, jiff::Timestamp::now())
+    let ledger = Ledger::open(&data, &super::agents_sync::here());
+    let distros = distro_ledgers(&data);
+    let home = crate::wiring::agents::Homes::here().map(|homes| homes.home().to_path_buf());
+    let at = Measured {
+        cache: &cache,
+        data: &data,
+        ledger: &ledger,
+        distros: &distros,
+        home: home.as_deref(),
+    };
+    meters_of(
+        &at,
+        &files,
+        jiff::Timestamp::now(),
+        &jiff::tz::TimeZone::system(),
+    )
+}
+
+pub(super) struct Measured<'a> {
+    pub cache: &'a Path,
+    pub data: &'a Path,
+    pub ledger: &'a Ledger,
+    pub distros: &'a [Ledger],
+    pub home: Option<&'a Path>,
+}
+
+fn distro_ledgers(data: &Path) -> Vec<Ledger> {
+    let machine = super::agents_sync::here();
+    wiring::distros()
+        .iter()
+        .filter_map(|name| wiring::distro_id(name).and_then(|id| Ledger::distro_key(&id)))
+        .filter_map(|id| Ledger::of_distro(data, &machine, &id))
+        .collect()
+}
+
+pub(super) fn meters_of(
+    at: &Measured,
+    files: &[(String, String)],
+    now: jiff::Timestamp,
+    zone: &jiff::tz::TimeZone,
+) -> Vec<HookMeter> {
+    let Ok(since) = now.checked_sub(jiff::SignedDuration::from_hours(24 * hook_meter::DAYS)) else {
+        return Vec::new();
+    };
+    // One read of the month serves both the meters and the agents that never called a hook.
+    let runs = hook_runs::read(at.cache, since);
+    let declared = |hook: &str| declared_of(at, &runs, hook, now);
+    hook_meter::measured_with(&runs, now, zone, &declared)
         .into_iter()
         .map(|mut meter| {
             for seat in &mut meter.seats {
@@ -869,6 +923,64 @@ pub fn agent_hook_meters(session: tauri::State<'_, Mutex<Session>>) -> Vec<HookM
                 meter,
             }
         })
+        .collect()
+}
+
+// A distro's yes scores its hook too, with its script and its agents' sessions left unread.
+fn declared_of(at: &Measured, runs: &[Run], hook: &str, now: jiff::Timestamp) -> Option<Declared> {
+    let Some((file, yes)) = at.ledger.hook_named(hook) else {
+        return at
+            .distros
+            .iter()
+            .find_map(|ledger| ledger.hook_named(hook))
+            .map(|(_, yes)| Declared::of(yes));
+    };
+    let mut declared = match at.home {
+        Some(home) => super::hook_signals::declared(at.data, at.ledger, file, yes, home),
+        None => Declared::of(yes),
+    };
+    let own: Vec<&Run> = runs
+        .iter()
+        .filter(|run| run.hook == hook && run.distro.is_none())
+        .collect();
+    declared.silent = silent(at.cache, yes, declared.version.as_deref(), &own, now);
+    Some(declared)
+}
+
+const SILENT_DAYS: i64 = 7;
+
+/// The agents of its yes that opened a session lately, since this version first ran, and never called it.
+pub(super) fn silent(
+    cache: &Path,
+    yes: &HookYes,
+    version: Option<&str>,
+    runs: &[&Run],
+    now: jiff::Timestamp,
+) -> Vec<String> {
+    let versioned = runs.iter().any(|run| run.version.is_some());
+    let Some(since) = runs
+        .iter()
+        .filter(|run| !versioned || run.version.as_deref() == version)
+        .map(|run| run.at)
+        .min()
+    else {
+        return Vec::new();
+    };
+    let Ok(lately) = now.checked_sub(jiff::SignedDuration::from_hours(24 * SILENT_DAYS)) else {
+        return Vec::new();
+    };
+    yes.agents
+        .iter()
+        .filter(|agent| {
+            tisty_core::hook_ran::last(cache, agent)
+                .is_some_and(|last| last >= lately && last >= since)
+        })
+        .filter(|agent| {
+            !runs
+                .iter()
+                .any(|run| run.agent == **agent && run.at >= since)
+        })
+        .cloned()
         .collect()
 }
 

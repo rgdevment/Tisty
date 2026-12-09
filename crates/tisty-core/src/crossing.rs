@@ -28,7 +28,8 @@ fn copies_in(dir: &Path) -> Vec<PathBuf> {
     };
     let mut found: Vec<PathBuf> = entries
         .filter_map(|one| one.ok().map(|one| one.path()))
-        .filter(|one| one.extension().is_some_and(|ext| ext == "zip") && one.is_file())
+        .filter(|one| one.extension().is_some_and(|ext| ext == "zip"))
+        .filter(|one| std::fs::metadata(one).is_ok_and(|made| made.is_file() && made.len() > 0))
         .collect();
     found.sort();
     found

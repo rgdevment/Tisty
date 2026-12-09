@@ -540,6 +540,39 @@ fn an_unrecorded_armed_merge_says_it_may_not_be_merged_yet() {
 }
 
 #[test]
+fn a_merge_or_an_armed_merge_with_no_url_and_no_branch_still_reads_as_a_sentence() {
+    let mut tale = Tale::new();
+    let id = tale.task(1, "Ship the export");
+    let bare = |did| Seen {
+        branch: None,
+        commit: None,
+        ..seen(did)
+    };
+
+    let merged = said_by(&tale, &bare(Did::Merged), Some(id)).unwrap();
+    let armed = said_by(&tale, &bare(Did::Armed), Some(id)).unwrap();
+
+    assert!(
+        merged
+            .said
+            .starts_with("If the pull request was merged, record it as merged"),
+        "{}",
+        merged.said
+    );
+    assert!(
+        armed
+            .said
+            .starts_with("If you asked to merge the pull request once its checks pass"),
+        "{}",
+        armed.said
+    );
+    for one in [merged, armed] {
+        assert!(!one.said.contains("of was"), "{}", one.said);
+        assert!(!one.said.contains("of once"), "{}", one.said);
+    }
+}
+
+#[test]
 fn a_task_touched_last_but_closed_only_hears_a_push_and_with_the_unknown_tail() {
     let mut tale = Tale::new();
     let id = tale.task(1, "Ship the export");

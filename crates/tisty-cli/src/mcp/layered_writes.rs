@@ -24,6 +24,14 @@ pub(super) fn discard(paths: &Paths, args: &Value) -> Result<Value, Refused> {
              nothing was discarded."
         )));
     }
+    if why
+        .chars()
+        .any(|c| c.is_control() && !matches!(c, '\n' | '\t'))
+    {
+        return Err(Refused::Tool(
+            "`why` carries control characters. Send plain text; nothing was discarded.".into(),
+        ));
+    }
     let (said, wanted) = steps_asked(args, "discarding", "each step that will not be done")?;
     let (state, mut store) = opened(paths)?;
     let (id, task) = reaching(&state, &said)?;
