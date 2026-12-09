@@ -184,6 +184,7 @@ describe("what the agent file panel says", () => {
       at: "2026-11-19T10:42:00Z",
       stale: false,
       unfit: null,
+      against: null,
       lines: [],
     };
     const said = rows(agent([place({ state: "synced" })], { proposal }));

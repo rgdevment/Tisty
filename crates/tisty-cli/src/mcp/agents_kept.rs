@@ -50,7 +50,8 @@ pub(super) fn folder_left_out(
 
 const PROPOSE: &str = "To change its text, propose it with `doc_edit`: `mode: \"rewrite\"` with \
                        `print` and full `content`, `mode: \"patch\"`, or `mode: \"append\"` at \
-                       its end, and nothing else with them. The person approves or discards it \
+                       its end (on a hook, only `rewrite` or `patch` inside its code block), and \
+                       nothing else with them. The person approves or discards it \
                        on the document's card.";
 const TELL: &str = "Tell the person what you would change and why, and they make the change \
                     from the document's card.";
@@ -159,25 +160,9 @@ fn makes_agents(name: &str, args: &Value) -> bool {
 fn loosely(said: &str) -> String {
     let kept: String = said
         .chars()
-        .filter(|c| !c.is_whitespace() && !c.is_control() && !invisible(*c))
+        .filter(|c| !c.is_whitespace() && !c.is_control() && !agents::invisible(*c))
         .collect();
     tisty_core::text::folded(&kept)
-}
-
-fn invisible(c: char) -> bool {
-    matches!(
-        c,
-        '\u{00ad}'
-            | '\u{034f}'
-            | '\u{061c}'
-            | '\u{180e}'
-            | '\u{200b}'..='\u{200f}'
-            | '\u{202a}'..='\u{202e}'
-            | '\u{2060}'..='\u{206f}'
-            | '\u{fe00}'..='\u{fe0f}'
-            | '\u{feff}'
-            | '\u{fff9}'..='\u{fffb}'
-    )
 }
 
 #[cfg(test)]

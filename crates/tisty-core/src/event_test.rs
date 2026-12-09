@@ -496,6 +496,7 @@ fn a_proposal_is_skipped_by_older_builds_and_never_stops_an_undo() {
             body: Some("# Rules\n".into()),
             base: Some("print".into()),
             settles: None,
+            taken: false,
         },
     };
     assert!(op.is_optional());

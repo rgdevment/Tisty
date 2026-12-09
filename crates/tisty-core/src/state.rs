@@ -53,6 +53,7 @@ pub struct State {
     pub relay_passed: BTreeMap<TaskId, jiff::Timestamp>,
     pub agent_notes: BTreeMap<DocId, crate::model::AgentNote>,
     pub proposals: BTreeMap<DocId, crate::model::Proposed>,
+    pub came: BTreeMap<DocId, crate::model::Came>,
     pub(crate) fill: Fill,
     pub(crate) tombstones: BTreeSet<Ulid>,
 }

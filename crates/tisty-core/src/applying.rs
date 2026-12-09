@@ -484,6 +484,7 @@ impl State {
             }
             self.agent_notes.remove(&one);
             self.proposals.remove(&one);
+            self.came.remove(&one);
             self.tombstones.insert(one);
         }
     }
@@ -538,7 +539,17 @@ impl State {
                     .get(id)
                     .is_some_and(|one| &one.print == settles) =>
             {
-                self.proposals.remove(id);
+                if let Some(gone) = self.proposals.remove(id)
+                    && d.taken
+                    && !self.assistants.contains(&event.device)
+                {
+                    let came = crate::model::Came {
+                        print: gone.print,
+                        at: gone.at,
+                        via: gone.via,
+                    };
+                    self.came.insert(*id, came);
+                }
             }
             _ => {}
         }

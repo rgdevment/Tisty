@@ -427,7 +427,7 @@ pub struct Gist {
 
 /// With a body, what an assistant proposes over the approved text printed `base`; without one,
 /// the person settled the proposal printed `settles`, and a newer one stays.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Proposal {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<String>,
@@ -435,6 +435,9 @@ pub struct Proposal {
     pub base: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub settles: Option<String>,
+    /// Settled by approving it, so the approved text remembers it came from an assistant's proposal.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub taken: bool,
 }
 
 /// The document whose languages this one joins: the anchor of the group, never one of its members.

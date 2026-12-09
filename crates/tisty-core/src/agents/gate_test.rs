@@ -537,20 +537,26 @@ impl World {
                     body: Some(body.into()),
                     base,
                     settles: None,
+                    taken: false,
                 },
             },
         );
     }
 
     fn settled(&mut self, id: Ulid, print: &str) {
+        self.settled_by(HERE, id, print, false);
+    }
+
+    fn settled_by(&mut self, who: &str, id: Ulid, print: &str, taken: bool) {
         self.apply(
-            HERE,
+            who,
             Op::DocProposal {
                 id,
                 d: crate::event::Proposal {
                     body: None,
                     base: None,
                     settles: Some(print.into()),
+                    taken,
                 },
             },
         );
@@ -660,6 +666,7 @@ fn a_proposal_for_a_document_this_log_does_not_hold_is_dropped() {
                 body: Some(rule("Orphan.\n")),
                 base: None,
                 settles: None,
+                taken: false,
             },
         },
     );
@@ -1383,3 +1390,102 @@ fn a_distro_opens_its_readers_by_its_own_yes_and_never_by_the_one_of_this_comput
 
 #[path = "gate_rules_test.rs"]
 mod rules_tests;
+
+#[test]
+fn a_person_taking_a_proposal_leaves_where_the_approved_text_came_from() {
+    let mut world = world();
+    let (id, _) = world.made(
+        HERE,
+        &rule(
+            "One.
+",
+        ),
+        true,
+    );
+    world.proposed(
+        id,
+        &rule(
+            "Two.
+",
+        ),
+    );
+    let said = world.state.proposals[&id].clone();
+    world.settled_by(HERE, id, &said.print, true);
+    assert!(world.state.proposals.is_empty());
+    let came = &world.state.came[&id];
+    assert_eq!(came.print, said.print);
+    assert_eq!(came.at, said.at);
+    assert_eq!(came.via, said.via);
+}
+
+#[test]
+fn an_assistant_marking_a_proposal_taken_leaves_no_trace() {
+    let mut world = world();
+    let (id, _) = world.made(
+        HERE,
+        &rule(
+            "One.
+",
+        ),
+        true,
+    );
+    world.proposed(
+        id,
+        &rule(
+            "Two.
+",
+        ),
+    );
+    let print = world.state.proposals[&id].print.clone();
+    world.settled_by(AGENT, id, &print, true);
+    assert!(world.state.came.is_empty());
+}
+
+#[test]
+fn discarding_a_proposal_leaves_no_trace_of_where_it_came_from() {
+    let mut world = world();
+    let (id, _) = world.made(
+        HERE,
+        &rule(
+            "One.
+",
+        ),
+        true,
+    );
+    world.proposed(
+        id,
+        &rule(
+            "Two.
+",
+        ),
+    );
+    let print = world.state.proposals[&id].print.clone();
+    world.settled_by(HERE, id, &print, false);
+    assert!(world.state.proposals.is_empty());
+    assert!(world.state.came.is_empty());
+}
+
+#[test]
+fn a_deleted_document_takes_where_it_came_from_with_it() {
+    let mut world = world();
+    let (id, _) = world.made(
+        HERE,
+        &rule(
+            "One.
+",
+        ),
+        true,
+    );
+    world.proposed(
+        id,
+        &rule(
+            "Two.
+",
+        ),
+    );
+    let print = world.state.proposals[&id].print.clone();
+    world.settled_by(HERE, id, &print, true);
+    assert!(world.state.came.contains_key(&id));
+    world.apply(HERE, Op::DocDelete { id });
+    assert!(world.state.came.is_empty());
+}

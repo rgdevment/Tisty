@@ -1485,6 +1485,7 @@ fn a_proposal_survives_the_cache_and_a_settled_one_leaves_no_row() {
             body: body.map(str::to_string),
             base: None,
             settles,
+            taken: false,
         },
     };
     store.append(proposed(Some("built whole"), None)).unwrap();
@@ -1505,6 +1506,57 @@ fn a_proposal_survives_the_cache_and_a_settled_one_leaves_no_row() {
 
     let advanced = project(&f.store_root, &f.cache_dir).unwrap();
     assert!(advanced.proposals.is_empty());
+}
+
+#[test]
+fn where_an_approved_text_came_from_survives_the_cache_whether_built_whole_or_advanced_by_a_write()
+{
+    let f = loaded();
+    let mut store = Store::open(&f.store_root, DeviceId("dev_a".into())).unwrap();
+    let doc = Ulid::generate();
+    store
+        .append(Op::DocAdd {
+            id: doc,
+            d: crate::event::DocAdd {
+                file: "a3f1-0001".into(),
+                order: "a0".into(),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+    let proposal = |body: Option<&str>, settles: Option<String>, taken: bool| Op::DocProposal {
+        id: doc,
+        d: crate::event::Proposal {
+            body: body.map(str::to_string),
+            base: None,
+            settles,
+            taken,
+        },
+    };
+    store
+        .append(proposal(Some("built whole"), None, false))
+        .unwrap();
+    let mut state = project(&f.store_root, &f.cache_dir).unwrap();
+    let mut cache = Cache::open(&f.cache_dir).unwrap();
+    let settled = store
+        .append(proposal(
+            None,
+            Some(crate::docs::print_of_text("built whole")),
+            true,
+        ))
+        .unwrap();
+    state.apply(&settled);
+    assert_eq!(state.came.len(), 1);
+    advance(cache.as_mut(), &state, &[settled], &f.store_root, false);
+
+    let opened = project(&f.store_root, &f.cache_dir).unwrap();
+    assert_eq!(opened.came, state.came);
+    assert_eq!(
+        opened.came[&doc].print,
+        crate::docs::print_of_text("built whole")
+    );
+    let rebuilt = State::replay(&store.read_all().unwrap());
+    assert_eq!(rebuilt.came, state.came);
 }
 
 #[test]

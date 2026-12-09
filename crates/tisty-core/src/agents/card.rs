@@ -318,6 +318,32 @@ fn held(card: &Card, text: &str) -> String {
     format!("{fence}{info}\n{text}{closing}{fence}\n")
 }
 
+pub fn script_split(body: &str) -> Option<(&str, &str, &str)> {
+    let span = front::span(body)?;
+    let after = &body[span.end..];
+    let inner = unfenced(after)?;
+    let (first, _) = after.split_once('\n')?;
+    let start = span.end + first.len() + 1;
+    let end = start + inner.len();
+    Some((&body[..start], &body[start..end], &body[end..]))
+}
+
+pub fn invisible(c: char) -> bool {
+    matches!(
+        c,
+        '\u{00ad}'
+            | '\u{034f}'
+            | '\u{061c}'
+            | '\u{180e}'
+            | '\u{200b}'..='\u{200f}'
+            | '\u{202a}'..='\u{202e}'
+            | '\u{2060}'..='\u{206f}'
+            | '\u{fe00}'..='\u{fe0f}'
+            | '\u{feff}'
+            | '\u{fff9}'..='\u{fffb}'
+    )
+}
+
 fn unfenced(after: &str) -> Option<&str> {
     let (first, rest) = after.split_once('\n')?;
     let fence: String = first.chars().take_while(|one| *one == '`').collect();

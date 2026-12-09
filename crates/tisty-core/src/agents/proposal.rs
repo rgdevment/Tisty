@@ -3,6 +3,7 @@ use super::{Card, Kind};
 pub const PROPOSAL_AT_MOST: usize = 64_000;
 // The card compares both texts whole up to here, and the person approves only what was shown.
 pub const PROPOSAL_LINES_AT_MOST: usize = 2_000;
+pub const HOOK_LINES_AT_MOST: usize = 400;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unfit {
@@ -12,16 +13,15 @@ pub enum Unfit {
     TooLong,
     TooManyLines,
     NotWritable,
-    Hook,
+    HookFront,
+    HookLines,
+    Hidden,
 }
 
 pub fn proposable(approved: &str, proposed: &str) -> Result<(), Unfit> {
     let card = Card::of(approved).ok_or(Unfit::NoCard)?;
     if card.kind == Kind::Memory {
         return Err(Unfit::Memory);
-    }
-    if card.kind == Kind::Hook {
-        return Err(Unfit::Hook);
     }
     if Card::of(proposed).as_ref() != Some(&card) {
         return Err(Unfit::Retargeted);
@@ -33,9 +33,34 @@ pub fn proposable(approved: &str, proposed: &str) -> Result<(), Unfit> {
     if lines(approved).max(lines(proposed)) > PROPOSAL_LINES_AT_MOST {
         return Err(Unfit::TooManyLines);
     }
+    if card.kind == Kind::Hook {
+        hook_proposable(approved, proposed)?;
+    }
     super::rendered(proposed)
         .map(|_| ())
         .map_err(|_| Unfit::NotWritable)
+}
+
+// When and for whom a hook runs stay the person's: only the lines inside its code block are proposed.
+fn hook_proposable(approved: &str, proposed: &str) -> Result<(), Unfit> {
+    let (before, was, after) = super::script_split(approved).ok_or(Unfit::NotWritable)?;
+    let Some((new_before, script, new_after)) = super::script_split(proposed) else {
+        return Err(Unfit::HookFront);
+    };
+    if before != new_before || after != new_after {
+        return Err(Unfit::HookFront);
+    }
+    if was.lines().count().max(script.lines().count()) > HOOK_LINES_AT_MOST {
+        return Err(Unfit::HookLines);
+    }
+    let held = |text: &str, mark: char| text.chars().filter(|one| *one == mark).count();
+    if script
+        .chars()
+        .any(|one| super::invisible(one) && held(script, one) > held(was, one))
+    {
+        return Err(Unfit::Hidden);
+    }
+    Ok(())
 }
 
 #[cfg(test)]

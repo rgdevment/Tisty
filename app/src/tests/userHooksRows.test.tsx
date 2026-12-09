@@ -90,6 +90,7 @@ const look = (more: Partial<HookLook> = {}): HookLook => ({
   here: [inHere("claude-code", "Claude Code"), inHere("codex", "Codex")],
   distros: [],
   missing: null,
+  came: null,
   ...more,
 });
 
@@ -1159,5 +1160,42 @@ describe("a hook's meter on its dot and in its Register ask", () => {
     await screen.findByText("Register guard.sh in Ubuntu · WSL");
     expect(inDialog().queryByText(/finds nothing here to run/)).toBeNull();
     expect(inDialog().queryByText(/It runs around every tool call/)).toBeNull();
+  });
+});
+
+describe("where a hook's approved text came from", () => {
+  const came = { via: "Claude Code", at: "2026-11-19T10:42:00Z" };
+
+  it("is a fact on the card while the approved text is the proposal's", async () => {
+    ipc.answer = () => Promise.resolve(running({ came }));
+    seats();
+    await waitFor(() => expect(screen.getByText("Came from")).toBeTruthy());
+    expect(
+      screen.getByText(/An agent's proposal \(Claude Code, the last to change it\)/),
+    ).toBeTruthy();
+  });
+
+  it("names no one when the proposal carried no name", async () => {
+    ipc.answer = () => Promise.resolve(running({ came: { ...came, via: null } }));
+    seats();
+    await waitFor(() => expect(screen.getByText("Came from")).toBeTruthy());
+    expect(screen.queryByText(/the last to change it/)).toBeNull();
+    expect(screen.getByText(/An agent's proposal,/)).toBeTruthy();
+  });
+
+  it("is no fact once the text came from the person", async () => {
+    ipc.answer = () => Promise.resolve(running());
+    seats();
+    await waitFor(() => expect(screen.getByText("Registered")).toBeTruthy());
+    expect(screen.queryByText("Came from")).toBeNull();
+  });
+
+  it("is said again in the register ask, above the script", async () => {
+    ipc.answer = () => Promise.resolve(look({ came }));
+    seats();
+    await waitFor(() => expect(screen.getByText("Not registered here")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    await waitFor(() => expect(screen.getByText("It writes in:")).toBeTruthy());
+    expect(inDialog().getByText(/An agent's proposal \(Claude Code/)).toBeTruthy();
   });
 });

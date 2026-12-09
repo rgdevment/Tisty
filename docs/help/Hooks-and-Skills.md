@@ -454,7 +454,18 @@ If you have not registered it yet, it first shows you the script and asks **Run 
 
 An agent may see another PATH than Tisty. So what runs in the try may not run in the agent.
 
-No agent can make, change or propose a hook: through MCP it is always refused.
+**When an agent proposes a script**
+
+An agent can propose a change to a hook's script through MCP, and only to its script.
+
+- When it runs, for which agents, its timeout and every line outside the script stay yours. An agent can't make a hook, archive it, restore an earlier version or unregister it.
+- The proposal waits on the hook's card, like a rule's. The card always warns you that the agent proposing may be one of the agents the hook checks.
+- It compares the proposal with the script registered on this computer. If none is registered yet, it compares with the approved text.
+- **Approve the change** runs nothing. Each computer and each distro keeps running the script it registered until you register the new one there.
+- **Approve and register here** approves it, then opens Register on this computer, with the whole script.
+- While its text is still that one, the hook's card and Register say that it came from an agent's proposal, on every computer.
+
+To start a new hook with an agent, make it yourself with **New hook** and ask the agent to propose its script.
 
 ### How it has run
 

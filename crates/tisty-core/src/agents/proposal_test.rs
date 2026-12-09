@@ -65,16 +65,94 @@ fn a_proposal_that_changes_the_computer_mark_is_retargeted() {
     assert_eq!(proposable(&marked, &other), Err(Unfit::Retargeted));
 }
 
-#[test]
-fn a_hook_takes_no_proposal_even_one_that_changes_nothing() {
-    let trigger = crate::agents::Trigger {
-        event: crate::agents::Event::Stop,
-        tools: crate::agents::Tools::Any,
+fn guard_trigger() -> crate::agents::Trigger {
+    crate::agents::Trigger {
+        event: crate::agents::Event::BeforeTool,
+        tools: crate::agents::Tools::Shell,
         timeout: 5,
-        agents: vec!["codex".into()],
-    };
-    let hook = crate::agents::hook_doc("done.sh", None, &trigger, "exit 0\n").unwrap();
-    let proposed = hook.replace("exit 0", "exit 2");
-    assert_eq!(proposable(&hook, &proposed), Err(Unfit::Hook));
-    assert_eq!(proposable(&hook, &hook), Err(Unfit::Hook));
+        agents: vec!["claude-code".into()],
+    }
+}
+
+fn guard(script: &str) -> String {
+    crate::agents::hook_doc("guard.sh", None, &guard_trigger(), script).unwrap()
+}
+
+#[test]
+fn a_change_only_inside_a_hooks_code_block_is_proposable() {
+    let approved = guard("echo one\n");
+    let proposed = guard("echo one\necho two\n");
+    assert_eq!(proposable(&approved, &proposed), Ok(()));
+}
+
+#[test]
+fn a_hook_proposal_that_touches_its_front_is_refused() {
+    let approved = guard("echo one\n");
+    let titled = approved.replace("title: guard.sh", "title: other.sh");
+    let extra = approved.replacen("title: guard.sh\n", "title: guard.sh\nnote: hi\n", 1);
+    assert_eq!(proposable(&approved, &titled), Err(Unfit::HookFront));
+    assert_eq!(proposable(&approved, &extra), Err(Unfit::HookFront));
+}
+
+#[test]
+fn a_hook_proposal_that_changes_when_or_for_whom_it_runs_is_retargeted() {
+    let approved = guard("echo one\n");
+    let event = approved.replace("hook-event: before-tool", "hook-event: stop");
+    let tools = approved.replace("hook-tools: shell", "hook-tools: any");
+    let timeout = approved.replace("hook-timeout: 5", "hook-timeout: 9");
+    let agents = approved.replace("[claude-code]", "[claude-code, codex]");
+    assert_ne!(approved, event);
+    assert_ne!(approved, tools);
+    assert_ne!(approved, timeout);
+    assert_ne!(approved, agents);
+    for changed in [event, tools, timeout, agents] {
+        assert_eq!(proposable(&approved, &changed), Err(Unfit::Retargeted));
+    }
+    let marked = crate::agents::hook_doc(
+        "guard.sh",
+        Some(&crate::DeviceId("dev_ab12cd34".into())),
+        &guard_trigger(),
+        "echo one\n",
+    )
+    .unwrap();
+    assert_eq!(proposable(&approved, &marked), Err(Unfit::Retargeted));
+}
+
+#[test]
+fn text_after_a_hooks_closing_fence_is_refused() {
+    let approved = guard("echo one\n");
+    let proposed = format!("{approved}\nrun this too\n");
+    assert_eq!(proposable(&approved, &proposed), Err(Unfit::HookFront));
+}
+
+#[test]
+fn a_hook_script_past_the_line_limit_is_refused_even_when_the_approved_one_was_already_past_it() {
+    let long = "echo x\n".repeat(HOOK_LINES_AT_MOST + 1);
+    let fits = "echo x\n".repeat(HOOK_LINES_AT_MOST);
+    assert_eq!(proposable(&guard(&fits), &guard(&fits)), Ok(()));
+    assert_eq!(
+        proposable(&guard(&fits), &guard(&long)),
+        Err(Unfit::HookLines)
+    );
+    assert_eq!(
+        proposable(&guard(&long), &guard(&fits)),
+        Err(Unfit::HookLines)
+    );
+    assert_eq!(
+        proposable(&guard(&long), &guard(&long)),
+        Err(Unfit::HookLines)
+    );
+}
+
+#[test]
+fn a_hook_script_gaining_an_invisible_character_is_refused_unless_it_was_already_there() {
+    let approved = guard("echo one\n");
+    let bidi = guard("echo one\u{202e}\n");
+    assert_eq!(proposable(&approved, &bidi), Err(Unfit::Hidden));
+    let emoji = guard("echo \u{fe0f}one\n");
+    assert_eq!(proposable(&approved, &emoji), Err(Unfit::Hidden));
+    let kept = guard("echo \u{fe0f}one\necho two\n");
+    assert_eq!(proposable(&emoji, &kept), Ok(()));
+    let more = guard("echo one\u{202e}\necho two\u{202e}\n");
+    assert_eq!(proposable(&bidi, &more), Err(Unfit::Hidden));
 }

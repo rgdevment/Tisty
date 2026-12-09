@@ -8,11 +8,21 @@ import Glyph from "./Glyph";
 interface Props {
   readonly proposal: Proposal;
   readonly onApprove?: () => void;
+  readonly onApproveRegister?: () => void;
   readonly onDiscard: () => void;
 }
 
-export default function AgentProposal({ proposal, onApprove, onDiscard }: Props) {
+const watched = (proposal: Proposal): string =>
+  proposal.via ? fill("agentProposalHookWatch", proposal.via) : t("agentProposalHookWatchSomeone");
+
+export default function AgentProposal({
+  proposal,
+  onApprove,
+  onApproveRegister,
+  onDiscard,
+}: Props) {
   const said = proposal.via ? fill("agentProposalBy", proposal.via) : t("agentProposalSomeone");
+  const hook = proposal.against !== null;
   return (
     <section
       aria-label={t("agentProposalLabel")}
@@ -23,19 +33,25 @@ export default function AgentProposal({ proposal, onApprove, onDiscard }: Props)
         {said}
         <span className="font-normal text-faint">· {stamped(proposal.at)}</span>
       </p>
-      <p className="mt-1 text-soft">{t("agentProposalLead")}</p>
+      {hook && <p className="mt-1 text-hue-amber">{watched(proposal)}</p>}
+      <p className="mt-1 text-soft">{t(hook ? "agentProposalHookLead" : "agentProposalLead")}</p>
       {proposal.stale && !proposal.unfit && (
         <p className="mt-1 text-hue-amber">{t("agentProposalStale")}</p>
       )}
       {proposal.unfit && <p className="mt-1 text-hue-amber">{t(proposal.unfit)}</p>}
       <ComparedLines
         lines={proposal.lines}
-        gone={t("agentProposalApproved")}
+        gone={t(
+          proposal.against === "registered" ? "agentProposalRegistered" : "agentProposalApproved",
+        )}
         came={t("agentProposalProposed")}
       />
       <div className="mt-2.5 flex flex-wrap gap-2">
         {onApprove && !proposal.unfit && (
           <Action glyph="done" label={t("agentApproveChange")} onClick={onApprove} />
+        )}
+        {hook && onApproveRegister && !proposal.unfit && (
+          <Action glyph="done" label={t("agentApproveRegister")} onClick={onApproveRegister} />
         )}
         <Action glyph="close" label={t("agentDiscardChange")} onClick={onDiscard} />
       </div>
