@@ -476,6 +476,27 @@ fn qwen_and_factory_match_write_and_mcp_user_hooks_with_their_own_tool_names() {
 }
 
 #[test]
+fn antigravity_matches_write_and_mcp_user_hooks_by_its_old_and_new_tool_names() {
+    assert_eq!(
+        placed(Kind::Antigravity, Event::AfterTool, Tools::Write).map(|p| (p.event, p.matcher)),
+        Some((
+            "PostToolUse",
+            Some(
+                "^(write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content)$"
+            )
+        ))
+    );
+    assert_eq!(
+        placed(Kind::Antigravity, Event::AfterTool, Tools::Mcp).map(|p| (p.event, p.matcher)),
+        Some(("PostToolUse", Some("^(call_mcp_tool$|mcp_)")))
+    );
+    assert_eq!(
+        placed(Kind::Gemini, Event::AfterTool, Tools::Mcp).map(|p| (p.event, p.matcher)),
+        Some(("AfterTool", Some("^mcp_")))
+    );
+}
+
+#[test]
 fn copilot_before_a_tool_goes_through_a_shell_that_never_fails_and_after_one_does_not() {
     let tmp = tempfile::tempdir().unwrap();
     let here = place(tmp.path());

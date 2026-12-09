@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-const EDITING: [&str; 16] = [
+const EDITING: [&str; 17] = [
     "Edit",
     "Write",
     "MultiEdit",
@@ -18,8 +18,10 @@ const EDITING: [&str; 16] = [
     "write_to_file",
     "replace_file_content",
     "multi_replace_file_content",
+    "edit_file",
 ];
 const SERVER: &str = "tisty";
+const CALLS_MCP: &str = "call_mcp_tool";
 pub(crate) const DEVIN_DIR: &str = "DEVIN_PROJECT_DIR";
 const CLAUDE_DIR: &str = "CLAUDE_PROJECT_DIR";
 
@@ -69,6 +71,21 @@ pub struct Heard {
 struct ToolCall {
     #[serde(default)]
     name: Option<Value>,
+    #[serde(default)]
+    args: Option<McpNamed>,
+}
+
+/// Only the server and tool an MCP call names: whatever else the call carries is skipped.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum McpNamed {
+    Named {
+        #[serde(default, rename = "ServerName")]
+        server: Option<Value>,
+        #[serde(default, rename = "ToolName")]
+        tool: Option<Value>,
+    },
+    Other(serde::de::IgnoredAny),
 }
 
 impl Heard {
@@ -105,6 +122,9 @@ impl Heard {
 
     pub fn tisty_tool(&self) -> Option<&str> {
         let named = self.tool()?;
+        if named == CALLS_MCP {
+            return self.called_mcp();
+        }
         if let Some(server) = self.mcp_server_name.as_ref().and_then(Value::as_str) {
             return ours(server).then_some(named);
         }
@@ -124,6 +144,15 @@ impl Heard {
                 .or_else(|| named.strip_prefix("tisty-"))?
         };
         (!tool.is_empty()).then_some(tool)
+    }
+
+    // Antigravity calls an MCP tool through one tool of its own, naming the server and tool inside.
+    fn called_mcp(&self) -> Option<&str> {
+        let McpNamed::Named { server, tool } = self.tool_call.as_ref()?.args.as_ref()? else {
+            return None;
+        };
+        let tool = tool.as_ref()?.as_str()?;
+        (ours(server.as_ref()?.as_str()?) && !tool.is_empty()).then_some(tool)
     }
 
     pub fn edits(&self) -> bool {

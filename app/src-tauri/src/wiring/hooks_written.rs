@@ -1,5 +1,8 @@
 use serde_json::Value;
-use tisty_core::hook_table::{ALL, BEFORE, Entry, SHELL, SKILL, SKILL_MOMENTS, START, TYPED};
+use tisty_core::hook_table::{
+    ALL, ANTIGRAVITY_BEFORE, ANTIGRAVITY_MCP, ANTIGRAVITY_WRITES, BEFORE, Entry, SHELL, SKILL,
+    SKILL_MOMENTS, START, TYPED,
+};
 
 use super::running::{self, Run};
 use super::{Kind, apart_here, pushed, runs, sound, windows};
@@ -10,6 +13,7 @@ struct Written {
     kinds: &'static [Kind],
     left_out: &'static [&'static str],
     old_before: bool,
+    old_names: bool,
     powershell: bool,
     short_seconds: bool,
 }
@@ -37,11 +41,27 @@ const OLD_BEFORE: [(Kind, &str, &str); 3] = [
     (Kind::Copilot, "preToolUse", "create"),
 ];
 
-const PAST: [Written; 7] = [
+// The tool names Antigravity CLI retired, as Tisty wrote them before it matched the new ones too.
+const OLD_NAMES: [(Kind, &str, &str); 3] = [
+    (
+        Kind::Antigravity,
+        ANTIGRAVITY_WRITES,
+        "^(write_to_file|replace_file_content|multi_replace_file_content)$",
+    ),
+    (Kind::Antigravity, ANTIGRAVITY_MCP, "^mcp_tisty_"),
+    (
+        Kind::Antigravity,
+        ANTIGRAVITY_BEFORE,
+        "^(write_to_file|run_command)$",
+    ),
+];
+
+const PAST: [Written; 8] = [
     Written {
         kinds: FIRST,
         left_out: &[SHELL, BEFORE, SKILL, TYPED],
         old_before: false,
+        old_names: true,
         powershell: false,
         short_seconds: true,
     },
@@ -49,6 +69,7 @@ const PAST: [Written; 7] = [
         kinds: SIX,
         left_out: &[SHELL, SKILL, TYPED],
         old_before: true,
+        old_names: true,
         powershell: true,
         short_seconds: true,
     },
@@ -56,6 +77,7 @@ const PAST: [Written; 7] = [
         kinds: SIX,
         left_out: &[SHELL, SKILL, TYPED],
         old_before: true,
+        old_names: true,
         powershell: false,
         short_seconds: true,
     },
@@ -63,6 +85,7 @@ const PAST: [Written; 7] = [
         kinds: SIX,
         left_out: &[SKILL, TYPED],
         old_before: true,
+        old_names: true,
         powershell: true,
         short_seconds: true,
     },
@@ -70,6 +93,7 @@ const PAST: [Written; 7] = [
         kinds: SIX,
         left_out: &[SKILL, TYPED],
         old_before: true,
+        old_names: true,
         powershell: false,
         short_seconds: true,
     },
@@ -77,6 +101,7 @@ const PAST: [Written; 7] = [
         kinds: &ALL,
         left_out: &[SKILL, TYPED],
         old_before: false,
+        old_names: true,
         powershell: false,
         short_seconds: true,
     },
@@ -84,6 +109,15 @@ const PAST: [Written; 7] = [
         kinds: &[Kind::Claude],
         left_out: &[SKILL, TYPED],
         old_before: false,
+        old_names: true,
+        powershell: false,
+        short_seconds: false,
+    },
+    Written {
+        kinds: &[Kind::Antigravity],
+        left_out: &[],
+        old_before: false,
+        old_names: true,
         powershell: false,
         short_seconds: false,
     },
@@ -93,6 +127,7 @@ const NOW: Written = Written {
     kinds: &[],
     left_out: &[],
     old_before: false,
+    old_names: false,
     powershell: false,
     short_seconds: false,
 };
@@ -101,6 +136,7 @@ const QUIET: Written = Written {
     kinds: &[],
     left_out: &SKILL_MOMENTS,
     old_before: false,
+    old_names: false,
     powershell: false,
     short_seconds: false,
 };
@@ -196,7 +232,12 @@ fn matcher(kind: Kind, entry: Entry, written: &Written) -> Option<&'static str> 
         .iter()
         .find(|(of, event, _)| *of == kind && *event == entry.event)
         .filter(|_| written.old_before && entry.moment == BEFORE);
-    old.map_or(entry.matcher, |(_, _, matcher)| Some(*matcher))
+    let matcher = old.map_or(entry.matcher, |(_, _, matcher)| Some(*matcher));
+    let renamed = OLD_NAMES
+        .iter()
+        .find(|(of, now, _)| *of == kind && matcher == Some(*now))
+        .filter(|_| written.old_names);
+    renamed.map_or(matcher, |(_, _, was)| Some(*was))
 }
 
 fn spoken(kind: Kind, place: &Place, mut run: Value, written: &Written) -> Value {

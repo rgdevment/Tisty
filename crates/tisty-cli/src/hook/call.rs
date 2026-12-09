@@ -88,7 +88,7 @@ struct Input {
     file_path: Option<Value>,
     #[serde(default, rename = "filePath")]
     file_path_camel: Option<Value>,
-    #[serde(default)]
+    #[serde(default, alias = "Path")]
     path: Option<Value>,
     #[serde(default, alias = "TargetFile")]
     target_file: Option<Value>,
@@ -112,6 +112,9 @@ struct Input {
     task: Option<Value>,
     #[serde(default)]
     action: Option<Value>,
+    // Antigravity's `call_mcp_tool` holds the MCP tool's own arguments one level down.
+    #[serde(default, rename = "Arguments")]
+    arguments: Option<Args>,
 }
 
 const ANSWERED: [&str; 6] = [
@@ -220,7 +223,7 @@ impl Call {
             text(&sent.cwd),
         );
         Self {
-            input,
+            input: mcp_arguments(input),
             command: sent.command,
             file_path: sent.file_path,
             cwd,
@@ -305,6 +308,15 @@ impl Call {
         .into_iter()
         .find_map(text)
         .map_or(Leaving::Nothing, |it| Leaving::File(it.to_string()))
+    }
+}
+
+// An MCP call's own arguments stand in for the call's, which only name the server and tool.
+fn mcp_arguments(mut input: Input) -> Input {
+    match input.arguments.take() {
+        Some(Args::Input(inner)) => *inner,
+        Some(Args::Said(said)) => serde_json::from_str(&said).unwrap_or(input),
+        Some(Args::Other(_)) | None => input,
     }
 }
 
