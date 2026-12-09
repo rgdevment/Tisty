@@ -80,6 +80,7 @@ export const ROWS = {
   relay: agents("door", "relayRecordTitle", "relayRecordWhy"),
   wired: agents("wired", "wiringTitle"),
   agentsFolder: agents("folder", "agentsTabFolder", undefined, ["agentsSettingsTitle"]),
+  measure: agents("folder", "skillUseSetting", "skillUseSettingWhy"),
   credit: agents("credit", "creditTitle"),
   creditRows: agents("credit", "creditRows", "creditRowsWhy", CREDIT_WORDS),
   creditInside: agents("credit", "creditInside", "creditInsideWhy", CREDIT_WORDS),

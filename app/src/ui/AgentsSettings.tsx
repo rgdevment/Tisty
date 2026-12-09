@@ -19,6 +19,7 @@ import {
 import { agentsHidden, agentsKeys, show, useHidden } from "../hiding";
 import { fill, perCount, t } from "../locales";
 import { saidPlainly } from "../refusal";
+import { measureSkills, useMeasuring } from "../skillMeter";
 import { AgentsFound } from "./AgentsFound";
 import { AssistantMark } from "./AssistantMark";
 import Card, { type Run, type Word } from "./Card";
@@ -149,7 +150,30 @@ export default function AgentsSettings({
           }
         />
       )}
+      {state?.consented && <Measuring quietly={quietly} />}
     </Card>
+  );
+}
+
+function Measuring({ quietly }: Readonly<{ quietly: Run }>) {
+  const on = useMeasuring();
+  return (
+    <div className="mt-3">
+      <Line row="measure" why={t("skillUseSettingWhy")} which="wiring">
+        <Knob
+          on={on !== false}
+          disabled={on === null}
+          label={t("skillUseSetting")}
+          onPress={() =>
+            quietly(
+              "wiring",
+              () => measureSkills(!on),
+              () => undefined,
+            )
+          }
+        />
+      </Line>
+    </div>
   );
 }
 
