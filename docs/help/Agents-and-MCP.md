@@ -491,6 +491,7 @@ What an agent connected to Tisty does on a real piece of work:
    - The journal keeps what changes something: a decision, something ruled out, a block. So the next session, or another agent, does not repeat the failed attempt.
    - When a note undoes an earlier one, the old one stays in the history, marked as replaced, and stops coming first.
    - When steps move or notes arrive after the state, Tisty says the state is old.
+   - Only the session that leads the task ticks and writes its state. Another session working a step for it leaves notes and records on that step.
 6. **When a task's page grows long, it compacts the agents' notes on it** into one dated digest of what still holds. The journal stays whole. Asking it to put the notes back brings them as they were, even after later ticks.
 7. **It ends by saying what it did and how it knows it holds.** You review it and close it.
 8. **After reading a long document, it leaves a summary** for the next agent to choose by. When the document changes, the summary is marked stale.
@@ -519,7 +520,7 @@ Only the agents named under **Hooks** above run them. Claude Desktop and DeepSee
 - If the agent lets it pass, Tisty stays quiet until the agent calls Tisty again. So work outside any task costs one extra turn at most.
 - In GitHub Copilot that turn can spend a premium request.
 - When every step of its task is ticked or discarded, at least one of them ticked, and the task is not said done, Tisty hands the turn back once, for a `task_resolve` (`outcome: "done"`) with the proof.
-- After a `git push`, `gh pr create` or `gh pr merge`, Tisty says which one happened and asks to record the pull request, or the branch, on its task: in Claude Code, Devin Desktop and OpenCode at once, in the others when the turn ends.
+- After a `git push`, `gh pr create` or `gh pr merge`, Tisty says which one happened and asks to record the pull request, or the branch, on its task: in Claude Code, Devin Desktop and OpenCode at once, in the others when the turn ends. When that task is a mother with open parts, it names the part instead or, with several, asks which one and lists them.
 - Before the agent leaves a text file outside a repository, it is asked once whether that belongs in Tisty ([[Hooks and skills|Hooks-and-Skills]]).
 - Work that edits no file, like planning or research, the hooks do not see. There only the question in the answers reaches the agent.
 - **Remind it when a turn starts and ends**, in **Settings › Agents › Door**, turns Tisty's hooks off without taking them out.

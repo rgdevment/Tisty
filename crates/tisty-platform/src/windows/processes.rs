@@ -43,6 +43,14 @@ impl Processes for System {
         }
     }
 
+    fn parent_id(&self) -> Option<u32> {
+        let mut system = sysinfo::System::new().ok()?;
+        let me = Pid::from_u32(std::process::id());
+        let only = ProcessRefreshKind::nothing();
+        system.refresh_processes_specifics(ProcessesToUpdate::Some(&[me]), false, only);
+        Some(system.process(me)?.parent()?.as_u32())
+    }
+
     fn parent_name(&self) -> Option<String> {
         let mut system = sysinfo::System::new().ok()?;
         let me = Pid::from_u32(std::process::id());
