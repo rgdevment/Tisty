@@ -20,6 +20,7 @@ const LINE: usize = 400;
 /// A panic carries its frames, each one needed to read it: it is cut only far past them.
 const PANIC_LINE: usize = 1_000;
 const DAY_SECS: i64 = 24 * 60 * 60;
+const CROCKFORD: &str = "0123456789abcdefghjkmnpqrstvwxyz";
 
 /// What the log says, as the report reads it. A message renamed elsewhere leaves its count at zero.
 pub mod said {
@@ -336,6 +337,7 @@ fn withheld(said: &str, facts: &mut [(String, String)], everything: bool) -> boo
             "hook" => "<hook>",
             "tool" if everything && !tool_named(unquoted(value)) => "<tool>",
             "as" if everything && !client_named(unquoted(value)) => "<client>",
+            "distro" if everything => "<distro>",
             _ => continue,
         };
         if unquoted(value) != kept {
@@ -999,11 +1001,16 @@ fn machine_ids(text: &str) -> Vec<String> {
             .chars()
             .take_while(|one| one.is_ascii_alphanumeric())
             .collect();
-        if id.len() >= 6 && !found.contains(&id) {
+        if machine_id(&id) && !found.contains(&id) {
             found.push(id);
         }
     }
     found
+}
+
+// A device id ends in the last 8 letters of a lowercased ULID: `dev_server` names no machine.
+fn machine_id(id: &str) -> bool {
+    id.len() == 8 && id.chars().all(|one| CROCKFORD.contains(one))
 }
 
 fn machines_hidden(text: &str, machines: &[String]) -> String {
