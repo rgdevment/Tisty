@@ -1271,3 +1271,26 @@ fn an_index_over_budget_narrows_the_linked_pull_requests_to_three() {
     assert_eq!(told.1["prs_linked"].as_array().unwrap().len(), 3);
     assert_eq!(told.1["prs_linked_left"], 7);
 }
+
+#[test]
+fn the_index_foot_points_to_ref_and_trail_and_warns_that_full_is_larger() {
+    let mut tale = Tale::new();
+    tale.words(&page_of(tale.id, ""));
+    for n in 0..6 {
+        let step = tale.step(&format!("Step {n}"));
+        tale.page(
+            step,
+            &format!("# Step {n}\n\n{}\n", "A long page. ".repeat(200)),
+        );
+    }
+    let room = tale.room();
+
+    let index = room.index();
+    let full = room.read(Wanted::Full);
+
+    let said = index.1["said"].as_str().expect("the foot is said");
+    assert!(index.0.ends_with(said), "{}", index.0);
+    assert!(said.contains("`ref`") && said.contains("view: \"trail\""));
+    assert!(said.contains("several times this index"));
+    assert!(size(&index).0 < size(&full).0);
+}

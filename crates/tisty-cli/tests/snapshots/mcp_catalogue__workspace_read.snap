@@ -71,7 +71,7 @@ expression: tool
         "type": "integer"
       },
       "full": {
-        "description": "For `task`: index, pages and trail in one windowed read",
+        "description": "For `task`: all pages and trail, far larger than the index",
         "type": "boolean"
       },
       "limit": {
