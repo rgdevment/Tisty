@@ -17,11 +17,14 @@ use super::mistaken::not_a_task_id;
 use super::{Refused, hitch, moved, opened};
 
 const TITLE_AT_MOST: usize = 200;
-const RECORD_TAKES: [&str; 7] = ["kind", "stage", "url", "ref", "repo", "branch", "commit"];
+const RECORD_TAKES: [&str; 8] = [
+    "kind", "stage", "title", "url", "ref", "repo", "branch", "commit",
+];
 
 struct Asked {
     kind: Option<RecordKind>,
     stage: RecordStage,
+    title: Option<String>,
     url: Option<String>,
     by_ref: Option<String>,
     repo: Option<String>,
@@ -116,7 +119,10 @@ fn fresh(
         }
         _ => Ulid::generate(),
     };
-    let (title, why, cut) = titled(body);
+    let (title, why, cut) = match &asked.title {
+        Some(named) => (named.clone(), Some(body.trim().to_string()), false),
+        None => titled(body),
+    };
     let mut add = RecordAdd::new(record, kind, title.clone(), asked.stage);
     add.step = step;
     add.url = asked.url.clone();
@@ -198,7 +204,11 @@ fn moved_on(
     let rid = record.id;
     let linked = (asked.url.is_some() && record.url.is_none())
         || (asked.repo.is_some() && record.repo.is_none());
-    let moving = match linked {
+    let renamed = asked
+        .title
+        .as_deref()
+        .is_some_and(|title| title != record.title);
+    let moving = match linked || renamed {
         true => Op::TaskRecord {
             id,
             d: linked_now(record, asked, note_body(&note)),
@@ -233,8 +243,13 @@ fn moved_on(
             stage_word(asked.stage)
         ),
     };
-    if linked {
-        said.push_str(" It has its link now; its title stays.");
+    match (linked, renamed) {
+        (_, true) => said.push_str(&format!(
+            " Its title is now {:?}.",
+            asked.title.as_deref().unwrap_or_default()
+        )),
+        (true, false) => said.push_str(" It has its link now; its title stays."),
+        (false, false) => {}
     }
     if asked.branch.is_some() || asked.commit.is_some() {
         said.push_str(" Its branch and commit are the ones you sent.");
@@ -277,9 +292,9 @@ fn after_closing(
             "{closed} Leave `step` and `replaces` out."
         )));
     }
-    if asked.pull_only() {
+    if asked.pull_only() || asked.title.is_some() {
         return Err(Refused::Tool(format!(
-            "{closed} Its repo, branch and commit stay as they were: leave them out."
+            "{closed} Its title, repo, branch and commit stay as they were: leave them out."
         )));
     }
     let d = Restage {
@@ -342,8 +357,8 @@ fn asked(args: &Value) -> Result<Asked, Refused> {
         .find(|key| !RECORD_TAKES.contains(&key.as_str()))
     {
         return Err(Refused::Tool(format!(
-            "`{stray}` is not something `record` takes. It takes: {}. Its title is the body's \
-             first line.",
+            "`{stray}` is not something `record` takes. It takes: {}. Without `title`, its title \
+             is the body's first line.",
             RECORD_TAKES.join(", ")
         )));
     }
@@ -372,6 +387,15 @@ fn asked(args: &Value) -> Result<Asked, Refused> {
         })?),
         None => None,
     };
+    let title = word("title");
+    if let Some(title) = title.as_deref()
+        && (title.contains(['\n', '\r']) || title.chars().count() > TITLE_AT_MOST)
+    {
+        return Err(Refused::Tool(format!(
+            "`title` names the record in one line of at most {TITLE_AT_MOST} characters; the \
+             body says why. Nothing was written."
+        )));
+    }
     let url = word("url");
     if let Some(url) = url.as_deref().filter(|one| names_someone(one)) {
         return Err(Refused::Tool(format!(
@@ -418,6 +442,7 @@ fn asked(args: &Value) -> Result<Asked, Refused> {
     Ok(Asked {
         kind,
         stage,
+        title,
         url,
         by_ref: word("ref"),
         repo,
@@ -506,7 +531,8 @@ fn restage(record: &Record, asked: &Asked, why: String) -> Restage {
 }
 
 fn linked_now(record: &Record, asked: &Asked, why: String) -> RecordAdd {
-    let mut add = RecordAdd::new(record.id, record.kind, record.title.clone(), asked.stage);
+    let title = asked.title.clone().unwrap_or_else(|| record.title.clone());
+    let mut add = RecordAdd::new(record.id, record.kind, title, asked.stage);
     add.step = record.step;
     add.url = asked.url.clone().or_else(|| record.url.clone());
     add.why = Some(why);

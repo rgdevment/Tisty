@@ -411,13 +411,14 @@ fn task_item() -> Value {
 
 fn record_field() -> Value {
     shaped(json!({
-        "description": "A PR, issue or pending item on the task or its `step`; the body says why",
+        "description": "A PR, issue or pending item on the task or its `step`; body: why",
         "properties": {
-            "kind": { "type": "string", "enum": ["pr", "issue", "pending"], "description": "Needed to file one" },
-            "stage": { "type": "string", "enum": ["open", "failed", "fixed", "merged", "solved", "discarded"], "description": "`failed`, `fixed`, `merged`: PRs only; `solved`: the others" },
-            "url": { "type": "string", "description": "Its link; sent again, updates it" },
-            "ref": { "type": "string", "description": "Record `ref`, to update one with no `url`" },
-            "repo": { "type": "string", "description": "PR repo as `host/owner/name` when there is no `url`; never a local path" },
+            "kind": { "type": "string", "enum": ["pr", "issue", "pending"], "description": "To file one" },
+            "stage": { "type": "string", "enum": ["open", "failed", "fixed", "merged", "solved", "discarded"], "description": "`failed`/`fixed`/`merged`: PRs; `solved`: others" },
+            "title": { "type": "string", "description": "Name; resent, renames it" },
+            "url": { "type": "string", "description": "Link; resent, updates it" },
+            "ref": { "type": "string", "description": "`ref`, to update one without `url`" },
+            "repo": { "type": "string", "description": "PR repo `host/owner/name` without `url`" },
             "branch": { "type": "string", "description": "PR branch" },
             "commit": { "type": "string", "description": "PR head commit, full" }
         },

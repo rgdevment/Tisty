@@ -286,12 +286,12 @@ Un paso que no se hará no se quita: el agente lo descarta con su porqué, y sig
 
 > task_edit_steps {"task": "…", "action": "discard", "step": "Reintentar desde el teléfono", "why": "El proveedor reintenta por su cuenta"}
 
-Un pull request, un issue que apareció en el camino o algo pendiente es un registro en `task_note`. Un pull request entra cuando se abre, con su enlace, su rama y su commit completo; la primera línea de la nota es su título.
+Un pull request, un issue que apareció en el camino o algo pendiente es un registro en `task_note`. Un pull request entra cuando se abre, con su enlace, su rama y su commit completo; `title` lo nombra o, si falta, la primera línea de la nota.
 
 > task_note {"task": "…", "action": "add", "body": "Webhook de confirmación
 Reintentos y firma", "record": {"kind": "pr", "stage": "open", "url": "https://github.com/acme/shop/pull/42", "branch": "feat/webhook", "commit": "…"}}
 
-El mismo enlace enviado otra vez lo mueve, nunca su título: `failed` con lo que falló, `fixed`, `merged` cuando el agente lo ve mergeado, o `discarded` con su porqué. Una rama que aún no tiene pull request entra igual, con `repo` en vez de `url`, y toma su enlace cuando se abre el pull request.
+El mismo enlace enviado otra vez lo mueve, y solo lo renombra con `title`: `failed` con lo que falló, `fixed`, `merged` cuando el agente lo ve mergeado, o `discarded` con su porqué. Una rama que aún no tiene pull request entra igual, con `repo` en vez de `url`, y toma su enlace cuando se abre el pull request.
 Con la tarea ya cerrada, solo queda ese movimiento: un pull request abierto todavía puede terminar mergeado, fallido, arreglado o descartado, y la tarea sigue cerrada.
 Un pull request que una nota solo enlazó, como antes de 1.56, sale aparte en `prs_linked`, sin etapa, hasta que se registra el mismo enlace.
 

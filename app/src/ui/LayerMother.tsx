@@ -51,6 +51,9 @@ function StepLink({
   );
 }
 
+const stepLinkOf = (task: Task, step: string | undefined, onGo: (layer: Layer) => void) =>
+  stepNumber(task, step) === null ? undefined : <StepLink task={task} step={step} onGo={onGo} />;
+
 export interface Ahead {
   step?: string;
   part?: string;
@@ -217,7 +220,7 @@ export function PrSection({
             key={record.id}
             record={record}
             important={Boolean(task.marks?.[record.id])}
-            step={<StepLink task={task} step={record.step} onGo={onGo} />}
+            step={stepLinkOf(task, record.step, onGo)}
             onOpen={() => onGo({ at: "pr", record: record.id })}
           />
         ))}
@@ -295,12 +298,7 @@ export function Finished({ task, layers, onGo, onDoc, onError }: FinishedProps) 
   const docs = left.filter((one) => one.kind === "doc" && !one.gone);
   const issueRows = (all: typeof issues) =>
     all.map((record) => (
-      <RecordRow
-        key={record.id}
-        record={record}
-        why
-        step={<StepLink task={task} step={record.step} onGo={onGo} />}
-      />
+      <RecordRow key={record.id} record={record} why step={stepLinkOf(task, record.step, onGo)} />
     ));
 
   return (
