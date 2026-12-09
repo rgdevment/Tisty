@@ -10,7 +10,8 @@ use crate::{
 };
 
 /// Tied to the event schema: an older build then misses the cache and meets the version guard.
-const SCHEMA: i64 = crate::event::SCHEMA_VERSION as i64 + 40;
+/// Moved on when a cache already written may hold rows the log never had, so it is built again.
+const SCHEMA: i64 = crate::event::SCHEMA_VERSION as i64 + 41;
 
 pub struct Cache {
     db: Connection,
@@ -225,9 +226,25 @@ impl Cache {
     }
 
     pub fn load(&self, fingerprint: &str, bodies: bool) -> Option<State> {
+        self.snapshot(|cache| cache.load_held(fingerprint, bodies))
+    }
+
+    /// Reads as one moment of the cache. Each statement on its own sees whatever another process
+    /// committed in between, and rows newer than the fingerprint they were read under would have
+    /// the same tail applied to them a second time.
+    fn snapshot<T>(&self, read: impl FnOnce(&Self) -> Option<T>) -> Option<T> {
+        // Deferred: the first read takes the snapshot, and no write lock is asked for.
+        let held = self.db.unchecked_transaction().ok()?;
+        let read = read(self);
+        drop(held);
+        read
+    }
+
+    fn load_held(&self, fingerprint: &str, bodies: bool) -> Option<State> {
         if self.meta("schema")? != SCHEMA.to_string() || self.meta("fingerprint")? != fingerprint {
             return None;
         }
+        seam("rows");
 
         let mut state = State::default();
         state.signed = self
@@ -404,6 +421,17 @@ impl Cache {
     }
 
     pub fn store(&mut self, state: &State, fingerprint: &str) -> Result<()> {
+        self.store_through(state, fingerprint, None)
+    }
+
+    /// As `store`, with the last event the state holds written in the same transaction: a reader
+    /// in between would otherwise take the new rows for the old ones and apply their tail again.
+    fn store_through(
+        &mut self,
+        state: &State,
+        fingerprint: &str,
+        last: Option<&str>,
+    ) -> Result<()> {
         if !state.has_bodies() {
             return Ok(());
         }
@@ -511,6 +539,12 @@ impl Cache {
                     serde_json::to_string(&state.relay_passed).unwrap_or_default(),
                 ],
             )?;
+            match last {
+                Some(key) => {
+                    tx.execute("INSERT OR REPLACE INTO meta VALUES ('last_key', ?)", [key])?
+                }
+                None => tx.execute("DELETE FROM meta WHERE key = 'last_key'", [])?,
+            };
             tx.commit()
         })();
         if let Err(e) = written {
@@ -805,12 +839,16 @@ impl Cache {
     }
 
     pub fn mark(&mut self, key: &str) {
+        let _ = self.marked(key);
+    }
+
+    fn marked(&self, key: &str) -> rusqlite::Result<()> {
         if self.meta("last_key").is_some_and(|had| had.as_str() >= key) {
-            return;
+            return Ok(());
         }
-        let _ = self
-            .db
-            .execute("INSERT OR REPLACE INTO meta VALUES ('last_key', ?)", [key]);
+        self.db
+            .execute("INSERT OR REPLACE INTO meta VALUES ('last_key', ?)", [key])
+            .map(|_| ())
     }
 
     fn meta(&self, key: &str) -> Option<String> {
@@ -966,15 +1004,18 @@ pub fn advance(
     overtaken: bool,
 ) -> String {
     let print = fingerprint(store_root);
-    reached(cache, state, events, print, overtaken)
+    reached(cache, state, events, print, overtaken, None)
 }
 
+/// `before` is the fingerprint the state was read under, when it was read from this cache: it is
+/// only written back over that same cache.
 fn reached(
     cache: Option<&mut Cache>,
     state: &State,
     events: &[crate::Event],
     print: String,
     overtaken: bool,
+    before: Option<&str>,
 ) -> String {
     let Some(cache) = cache else { return print };
 
@@ -1030,7 +1071,17 @@ fn reached(
     }
 
     // One write transaction taken up front: cut halfway the cache would call itself current, and a read first would lock out other writers.
-    let _ = cache.db.execute_batch("BEGIN IMMEDIATE");
+    // Without it every row would be stamped on its own: the cache is left as it stood, behind but true.
+    if cache.db.execute_batch("BEGIN IMMEDIATE").is_err() {
+        return print;
+    }
+    // Another process caught the cache up meanwhile: what it wrote stands.
+    if let Some(before) = before
+        && cache.meta("fingerprint").as_deref() != Some(before)
+    {
+        let _ = cache.db.execute_batch("ROLLBACK");
+        return print;
+    }
     // A row left behind under a fingerprint that calls the whole cache current would be served stale.
     // Every event moves when its machine was heard, whatever entity it touched, so that row is kept with them.
     let carried = events
@@ -1040,14 +1091,13 @@ fn reached(
         .flatten()
         .all(|id| cache.touch(state, id, &print).is_ok())
         && cache.heard_up(state).is_ok()
-        && cache.passed_up(state).is_ok();
+        && cache.passed_up(state).is_ok()
+        // In the same transaction as the rows: a reader between the two would apply their tail again.
+        && highest(events).is_none_or(|onward| cache.marked(&onward).is_ok());
     if !carried || cache.db.execute_batch("COMMIT").is_err() {
         let _ = cache.db.execute_batch("ROLLBACK");
         cache.invalidate();
         return print;
-    }
-    if let Some(onward) = highest(events) {
-        cache.mark(&onward);
     }
     print
 }
@@ -1120,21 +1170,25 @@ fn caught_up(cache: &mut Cache, print: &str, bodies: bool) -> Option<State> {
     if !bodies {
         return None;
     }
-    let before = cache.meta("fingerprint")?;
-    let last = cache.meta("last_key")?;
-    let (at, from) = grown(&before, print)?;
-    if !at
-        .file_name()
-        .and_then(|n| n.to_str())
-        .is_some_and(store::is_segment)
-    {
-        return None;
-    }
-    if !appended(&at, from) {
-        return None;
-    }
-
-    let mut state = cache.load(&before, bodies)?;
+    // The fingerprint, the last event and the rows are read as one: rows another process caught
+    // up in between already hold the tail this one is about to apply.
+    let (before, last, at, from, mut state) = cache.snapshot(|cache| {
+        let before = cache.meta("fingerprint")?;
+        let last = cache.meta("last_key")?;
+        let (at, from) = grown(&before, print)?;
+        if !at
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(store::is_segment)
+        {
+            return None;
+        }
+        if !appended(&at, from) {
+            return None;
+        }
+        let state = cache.load_held(&before, bodies)?;
+        Some((before, last, at, from, state))
+    })?;
     let fresh = store::read_tail(&at, from).ok()?;
     if fresh.is_empty() {
         return None;
@@ -1148,7 +1202,14 @@ fn caught_up(cache: &mut Cache, print: &str, bodies: bool) -> Option<State> {
     for event in &fresh {
         state.apply(event);
     }
-    reached(Some(cache), &state, &fresh, print.to_string(), false);
+    reached(
+        Some(cache),
+        &state,
+        &fresh,
+        print.to_string(),
+        false,
+        Some(&before),
+    );
     Some(state)
 }
 
@@ -1206,6 +1267,7 @@ fn projected(store_root: &Path, cache_dir: &Path, bodies: bool) -> Result<(State
     }
 
     let began = std::time::Instant::now();
+    seam("print");
     let events: Vec<Event> = store::read_all(store_root)?;
     let state = State::replay(&events);
     let read = match cache {
@@ -1215,18 +1277,47 @@ fn projected(store_root: &Path, cache_dir: &Path, bodies: bool) -> Result<(State
     crate::opened::replayed(read, events.len(), began.elapsed());
 
     if let Some(cache) = &mut cache {
-        if cache.store(&state, &print).is_err() {
+        if cache
+            .store_through(&state, &print, highest(&events).as_deref())
+            .is_err()
+        {
             return Ok((state, Read::Uncached));
         }
-        if let Some(onward) = highest(&events) {
-            cache.mark(&onward);
-        }
+        seam("stored");
         if !bodies && let Some(light) = cache.load(&print, false) {
             return Ok((light, read));
         }
         return Ok((state, read));
     }
     Ok((state, read))
+}
+
+/// Where another process could step in between two reads or two writes of this one.
+#[cfg(not(test))]
+#[inline(always)]
+fn seam(_: &'static str) {}
+
+#[cfg(test)]
+type Step = Box<dyn FnOnce()>;
+
+#[cfg(test)]
+thread_local! {
+    static SEAMS: std::cell::RefCell<std::collections::HashMap<&'static str, Step>> =
+        Default::default();
+}
+
+#[cfg(test)]
+fn seam(at: &'static str) {
+    let step = SEAMS.with(|all| all.borrow_mut().remove(at));
+    if let Some(step) = step {
+        step();
+    }
+}
+
+/// Runs `step` once, the next time this thread reaches the seam called `at`.
+#[cfg(test)]
+pub(crate) fn step_in(at: &'static str, step: impl FnOnce() + 'static) {
+    SEAMS.with(|all| all.borrow_mut().insert(at, Box::new(step)));
 }
 
 #[cfg(test)]
