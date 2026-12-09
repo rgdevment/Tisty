@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adopt } from "../locales";
 import OriginalEntries from "../ui/OriginalEntries";
-import type { Original } from "../userHooks";
+import { entryShown, type Original } from "../userHooks";
 
 const ipc = vi.hoisted(() => ({
   calls: [] as { cmd: string; args: Record<string, unknown> }[],
@@ -153,5 +153,41 @@ describe("the agents' own entries of a brought hook", () => {
     fireEvent.click(await screen.findByRole("button", { name: "No" }));
     await waitFor(() => expect(ran("agent_hook_put_back")).toHaveLength(1));
     expect(ran("agent_hook_put_back")[0].args.again).toBe(false);
+  });
+});
+
+describe("the entry as the person reads it", () => {
+  it("drops the indent the other lines share and the first line's start", () => {
+    expect(entryShown('  {\n      "type": "command",\n      "command": "x"\n    }')).toBe(
+      '{\n  "type": "command",\n  "command": "x"\n}',
+    );
+  });
+
+  it("works for tabs and keeps a deeper indent relative to the shallowest", () => {
+    expect(entryShown('\t{\n\t\t"a": 1,\n\t\t\t"b": 2\n\t}')).toBe('{\n\t"a": 1,\n\t\t"b": 2\n}');
+  });
+
+  it("reads CRLF lines and writes them back with LF", () => {
+    expect(entryShown('{\r\n    "a": 1\r\n  }')).toBe('{\n  "a": 1\n}');
+  });
+
+  it("leaves a single line as it is, trimmed at its start", () => {
+    expect(entryShown('   { "a": 1 }')).toBe('{ "a": 1 }');
+    expect(entryShown("")).toBe("");
+  });
+
+  it("ignores blank lines for the shared indent and empties them", () => {
+    expect(entryShown('{\n    "a": 1,\n   \n\n    "b": 2\n  }')).toBe(
+      '{\n  "a": 1,\n\n\n  "b": 2\n}',
+    );
+  });
+
+  it("shows the dedented text in the dialog that asks before taking an entry out", async () => {
+    ipc.originals = [original({ raw: '{\n      "command": "bash ~/guard.sh"\n    }' })];
+    render(<OriginalEntries file="doc-1" writable />);
+    fireEvent.click(await screen.findByRole("button", { name: "Take out Claude Code's entry" }));
+    await screen.findByText("Tisty will take only this out of /home/me/.claude/settings.json:");
+
+    expect(document.querySelector("pre")?.textContent).toBe('{\n  "command": "bash ~/guard.sh"\n}');
   });
 });

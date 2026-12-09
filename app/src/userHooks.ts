@@ -257,6 +257,19 @@ export interface Original {
 export const hookOriginals = (file: string): Promise<Original[]> =>
   invoke("agent_hook_originals", { file });
 
+// The entry is cut from its file mid-line: its first line lost the indent the others keep.
+export const entryShown = (raw: string): string => {
+  const [first = "", ...rest] = raw.split(/\r?\n/);
+  const indents = rest
+    .filter((line) => line.trim() !== "")
+    .map((line) => line.length - line.trimStart().length);
+  const cut = indents.length > 0 ? Math.min(...indents) : 0;
+  return [
+    first.trimStart(),
+    ...rest.map((line) => (line.trim() === "" ? "" : line.slice(cut))),
+  ].join("\n");
+};
+
 export const hookTakeOriginal = (file: string, agent: string, print: string): Promise<Original[]> =>
   invoke("agent_hook_take_original", { file, agent, print });
 
