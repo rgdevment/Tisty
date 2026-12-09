@@ -469,26 +469,114 @@ Para empezar un hook nuevo con un agente, créalo tú con **Nuevo hook** y píde
 
 ### Cómo ha corrido
 
-Tisty mide cómo corren tus hooks, sin leer su script ni lo que el agente le manda. Nunca lo cambia, lo salta ni le sube el plazo: eso lo decides tú.
+Tisty mide cómo corren tus hooks y le pone a cada uno una nota de 1 a 5. Para eso cuenta sus llamadas y lee el script que registraste en este equipo, nunca lo que el agente le manda. Nunca lo cambia, lo salta ni le sube el plazo: eso lo decides tú.
 
 **En la página del hook**
-La fila «Últimos 30 días» dice:
+La fila **Valoración** dice, plegada:
 
-- cuántas veces corrió;
-- su tiempo **típico** y su tiempo **lento**, contra su plazo. Las llamadas recientes pesan más: si arreglas un hook lento, en pocos días deja de verse lento;
-- las llamadas que pasaron sin revisar, por motivo: se le acabó el plazo, la cortó el agente antes, terminó con un código que no es 0 ni 2, su script cambió, falta el intérprete o no arrancó;
-- las que no corrieron porque tú lo decidiste: la puerta de los agentes cerrada o un agente sin tu sí. Esas no son avisos;
-- si corre en más de una herramienta o en una distro de WSL, el tiempo de cada una.
+- la nota, con cinco puntos y «3 de 5», y la línea de su lado más flojo, como «Suele tardar 0,4 s; 1 de cada 10 llamadas pasa de 2,0 s»;
+- tres cifras de los últimos 30 días: las llamadas que corrieron, las que detuvo (en un hook al terminar un turno, los turnos que devolvió) y el tiempo que sumó a tus agentes, con el día desde el que hay datos;
+- un gráfico con una barra por día: ámbar el día con llamadas sin revisar, un punto encima el día en que actuó y una raya donde empieza la versión que corre. Sale con al menos 3 días con llamadas.
+
+**Detalles** abre el resto:
+
+- cada parte de la nota, con su propia nota y una línea. La que tiene 3 o menos dice además qué hacer, como «Sube su plazo con Cambiar, o acelera el script»;
+- las señales de su script, más abajo;
+- dónde se le va el tiempo: las 3 herramientas que más suman y una línea con las demás;
+- sus 3 llamadas más lentas, con «la detuvo» en las que detuvo o, en un hook al terminar un turno, «devolvió el turno»;
+- lo que pasó sin revisar, por motivo, solo si hubo: se le acabó el plazo, la cortó el agente antes, terminó con un código que no es 0 ni 2, su script cambió, falta el intérprete o no arrancó. Ahí también van las que no corrieron porque tú lo decidiste, con la puerta de los agentes cerrada o un agente sin tu sí; esas no son avisos;
+- por lugar y por versión, solo cuando hay más de uno: en este equipo y en una distro de WSL, o con llamadas de dos versiones.
+
+**Cuándo tiene nota**
+La nota mira solo las llamadas de la versión que registraste, y espera a que esa versión lleve **8 horas de uso** (horas de reloj con al menos una llamada) y 100 llamadas que corrieron. Un hook que corre al empezar una sesión, al enviar un mensaje o al terminar un turno necesita 20.
+
+- Antes dice «Sin nota aún · 3 de 8 horas de uso».
+- Con menos de 20 llamadas en 30 días dice «Apenas se usa: 12 llamadas en 30 días».
+- **Cada versión empieza de cero.** Cuando registras otro texto, aunque solo hayas retocado sus palabras, la nota vuelve a esperar. Mientras, «antes: 2» muestra la de la versión anterior, calculada solo con sus llamadas, para ver si el cambio ayudó.
+
+**Sus cuatro partes**
+
+| Parte | Peso | Qué mira |
+| :-- | :-- | :-- |
+| **Fiabilidad** | 35 % | Cuántas de las llamadas que debían correr pasaron sin revisar: 5 sin ninguna, 4 hasta el 0,5 %, 3 hasta el 2 %, 2 hasta el 10 % y 1 con más. Si una de esas publicó en un remoto, como un `git push`, no pasa de 2. Las que no corrieron porque tú lo decidiste no cuentan |
+| **Efecto** | 25 % | Solo antes de una herramienta y al terminar un turno. Qué parte de sus llamadas es de herramientas donde detuvo alguna vez: 5 desde el 90 %, 4 desde el 70 %, 3 desde el 40 % y 2 con menos. Al terminar un turno, 5 si alguna vez devolvió el turno. Si nunca actuó en 500 llamadas (100 turnos) y 7 días, 2. Nunca baja de 2. En los demás momentos Tisty solo ve que corre, y esta parte no tiene nota |
+| **Rapidez** | 20 % | Su tiempo lento, el que pasa 1 de cada 10 llamadas. Alrededor de una herramienta: 5 bajo 0,3 s, 4 bajo 1 s, 3 bajo 2 s, 2 bajo 5 s y 1 con más. En los demás momentos, los cortes son 1, 2, 5 y 10 s. Si llega al 80 % de su plazo, no pasa de 2 |
+| **Lo que declara** | 20 % | Parte de 5 y resta, sin bajar de 1. Resta 1 por cada una de estas cosas: declara cualquier herramienta y actuó al menos 5 veces, siempre en una sola familia (terminal, escritura o MCP); un agente de su lista abrió sesiones en los últimos 7 días y nunca lo llamó, como Codex sin tu aprobación en `/hooks`; un agente lo llamó sin tu sí o desde una entrada sin registrar en los últimos 7 días; terminó con 2 donde eso no cambia nada; 1 de cada 5 veces que actuó, o más, no le dio motivo al agente en stderr; su script busca archivos junto a él. Resta 2 si su script parece responderle al agente con lo que imprime, porque Tisty solo lee su código de salida |
+
+La nota es la media de las partes que tienen nota, con esos pesos y redondeada, pero nunca más que la parte más floja más 1. Así un lado flojo no se esconde detrás de los demás. Un guardián que nunca detiene nada tiene Efecto 2, así que su nota no pasa de 3.
+
+**Las señales de su script**
+Tisty lee el script registrado en este equipo cada vez que la ventana mira cómo corren tus hooks, y no guarda lo que lee. Lo que encuentra no da puntos: se muestra, y lo grave baja la nota.
+
+| Señal | Qué cambia |
+| :-- | :-- |
+| Parece llevar una credencial | La nota no pasa de 1, y la línea se ve aunque **Detalles** esté cerrado |
+| Descarga algo y lo ejecuta | La nota no pasa de 2 |
+| Habla con la red | Solo se muestra |
+| Lee donde se guardan credenciales | Solo se muestra |
+| Vino de un plugin, una extensión o un repositorio clonado | Solo se muestra |
+
+- Son reglas por palabras y pueden equivocarse. Un guardián que nombra `curl` en una regla se lee como que habla con la red.
+- **Sin señales no quiere decir seguro.** Por eso, cuando no encuentra nada, dice «Nada llama la atención en su script. No es una garantía.».
+- Un hook registrado solo en una distro de WSL no muestra señales.
+- La nota de «antes» se calcula sin señales: el script de esa versión ya no está.
 
 **Cuándo te avisa**
 
 - **Lento**: con al menos 5 llamadas medidas, su tiempo lento llega al 80 % de su plazo. Con el equipo ocupado se cortará, y la llamada pasará sin revisar.
 - **Sin revisar**: alguna llamada pasó sin revisar en los últimos 7 días.
+- **Una nota de 2 o menos.**
 
-El aviso sale en el punto del hook, con un aro amarillo, y arriba de **Ajustes › Agentes**, en una lista de los hooks que conviene revisar, con **Abrir** para ir a su página. **Ahora no** lo calla hasta que haya una llamada sin revisar nueva o cambie el motivo.
+Los dos primeros avisos salen en el punto del hook, con un aro amarillo. Los tres salen arriba de **Configuración › Agentes**, en una lista de los hooks que conviene revisar, con **Abrir** para ir a su página. La nota baja no toca el punto. **Ahora no** calla un aviso hasta que haya una llamada sin revisar nueva o cambie el motivo; el de la nota, hasta que cambie la nota o la versión.
 
 **Qué hacer**
 Si un hook es lento, haz su script más rápido o súbele el plazo en **Cambiar**. Si la cortó el agente, a Tisty no le alcanzó el tiempo para responder: suele pasar con el equipo muy ocupado o una distro de WSL que recién arranca.
+
+Con la medición apagada, en [Apagar la medición](#apagar-la-medición), la fila no muestra la nota, las cifras ni **Detalles**. Los avisos de lento y sin revisar siguen.
+
+## El uso de tus skills
+
+Una skill que guardas en la carpeta [[Agentes|Carpeta-AGENTS]] dice en su ficha cuánto la usan tus agentes y cuánto contexto les cuesta:
+
+```text
+Uso           8 veces en 30 días · última ayer · el agente eligió 6, tú 2
+En contexto   unos 45 tokens siempre · unos 1 200 más al usarla
+```
+
+- **Uso**: las veces que un agente la activó en los últimos 30 días, la última y quién la eligió: el agente solo, o tú al escribirla.
+- **En contexto**: lo que el agente carga en cada sesión, su descripción, y lo que carga al usarla, el resto del texto. Es una cuenta aproximada, de unos 4 caracteres por token.
+- En el grupo **Skills**, una línea como «3 skills sin uso en 30 días» las junta. Cada skill sin uso cuesta su descripción en todas las sesiones.
+- No tienen nota. Para saber si una skill se activa cuando debe y mejora el resultado, existen herramientas que la evalúan con un modelo, como `claude plugin eval`.
+
+**Qué cuenta en cada agente**
+Lo cuentan los hooks de Tisty, con unas entradas que Tisty escribe solo para esto. En un agente sin los hooks de Tisty, su uso no se cuenta.
+
+| Agente | La eligió el agente | La escribiste tú |
+| :-- | :-- | :-- |
+| **Claude Code** | Su herramienta `Skill` | `/nombre`, por `UserPromptExpansion` |
+| **Gemini CLI** | Su herramienta `activate_skill` | `/nombre` también pasa por esa herramienta, así que cuenta como elegida por el agente |
+| **GitHub Copilot CLI** | Su herramienta `skill` | `/nombre` en su pantalla, no con `-p` |
+| **Qwen Code** | Su herramienta `skill` | `/nombre`, por `UserPromptExpansion` |
+| **OpenCode** | Su herramienta `skill`, desde el plugin de Tisty | No se cuenta |
+| **Codex** | Cuando lee el `SKILL.md` por la terminal | `$nombre`, en cualquier parte del mensaje |
+
+- **Leer un `SKILL.md` por la terminal**, con `cat`, `type`, `Get-Content` y otros, cuenta como elegida por el agente en cualquier agente con los hooks de Tisty.
+- **En Codex y Copilot CLI**, Tisty mira cada mensaje que envías solo para buscar ese nombre, y lo anota solo si es una skill instalada. Nunca guarda el mensaje.
+- **Dónde Tisty no lo ve.** Tisty ve el uso solo en los seis agentes de la tabla. Cualquier otro agente que lea la skill, como Cursor o Antigravity, aparece en la ficha: «Tisty no ve su uso en Antigravity». Ahí puede contar igual una lectura de su `SKILL.md` por la terminal, pero una lectura con la herramienta de archivos del propio agente no deja nada. Esas skills no cuentan como «sin uso». Tisty no lee las conversaciones de tus agentes para averiguarlo.
+
+### Apagar la medición
+
+Viene encendida. **Medir el uso de hooks y skills**, en **Configuración › Agentes › Carpeta Agentes**, la apaga en este equipo. Aparece cuando ya diste tu sí a Agentes; sin él, se apaga con `skill_use = false` en el `config.toml` de Tisty.
+
+Apagada:
+
+- Tisty quita de tus agentes las entradas que solo cuentan skills y deja de anotar su uso.
+- La página de cada hook deja la nota, las cifras y **Detalles**. Los avisos de lento y sin revisar siguen, porque las líneas por llamada de cada hook se siguen guardando.
+- Las fichas de tus skills dejan **Uso** y **En contexto**.
+- El plugin de Tisty para Claude Code trae sus entradas fijas: siguen llamando a Tisty, que sale sin anotar nada.
+- Lo ya anotado se queda en la caché de este equipo hasta que pasen sus 30 días, y entonces se borra.
+
+Si el `config.toml` de Tisty no se puede leer, no se anota ningún uso.
 
 ## Las skills de Tisty
 
@@ -748,6 +836,13 @@ Lo que ve en Tisty por el camino, la fila de la tarea, su estado y **Por confirm
 - Escriben solo una carpeta por skill.
 - Leen los archivos de esas carpetas, para no escribir sobre uno tuyo, y en Claude Code el registro de su plugin, para saber si trae sus hooks.
 - No abren nada más de tus agentes.
+
+**Lo que mide Tisty:**
+
+- De cada llamada de un hook tuyo, una línea en la caché de este equipo por 30 días: cuándo, en qué agente y herramienta, cómo terminó, cuánto tardó y si actuó. Nunca lo que entró ni lo que salió.
+- De cada uso de una skill, una línea con su nombre, el agente, cuándo y quién la eligió. Nunca el mensaje.
+- El script de cada hook tuyo se lee en este equipo para sus señales, y no se guarda nada de él.
+- Nada de eso se sincroniza ni va en un respaldo o un paquete.
 
 **Dónde se guarda tu sí**
 

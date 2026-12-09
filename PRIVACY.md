@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** December 8, 2026
+**Last updated:** December 9, 2026
 
 ## The short version
 
@@ -918,19 +918,30 @@ this computer and sending nothing:
   those files again for **Verify**. The script runs when the agent reaches
   its moment, or when you press **Try it once**, with your permissions; Tisty
   keeps neither what goes in nor what comes out. To measure each hook, it
-  keeps one line per call in `hook-runs` in its cache on this computer, for
-  30 days: the hook, the agent, when, the name of the tool the agent called,
-  how it ended, the script's exit code, how long it took and the first
-  characters of the print of the yes it ran under. A call that went
-  through without the hook's check also leaves a line in `tisty.log`. To tell
-  the agent so, before a terminal command it looks only at whether that
-  command is a `git push`, `gh pr create` or `gh pr merge`, and keeps only
-  that yes or no, in the line of a call the hook did not answer in time. None of
-  it is synced, backed up, put in a parcel or shared by link. The window reads
-  those lines to show how each hook has run, on its page and atop
-  **Settings › Agents**. **Not now** on a hook's warning keeps, in the window's
-  own storage on this computer, the hook's name, the reason and when its latest
-  unchecked call happened, so as not to repeat it.
+  keeps one line per call in `cache/hook-runs` on this computer, for 30 days:
+  the hook, the agent, when, the name of the tool the agent called, how it
+  ended, the script's exit code, how long it took in all and how long the
+  script alone took (`script_ms`), whether it stopped the call or handed the
+  turn back (`acted`), whether it then wrote any reason to stderr (`spoke`,
+  only that yes or no, never the text) and the first characters of the print
+  of the yes it ran under. A call that went through without the hook's check
+  also leaves a line in `tisty.log`. To tell the agent so, before a terminal
+  command it looks only at whether that command is a `git push`,
+  `gh pr create` or `gh pr merge`, and keeps only that yes or no, in the line
+  of a call the hook did not answer in time. None of it is synced, backed up,
+  put in a parcel or shared by link. The window reads those lines to show how
+  each hook has run and its rating from 1 to 5, on its page and atop
+  **Settings › Agents**. Those lines are kept even with measuring off, below,
+  because the slow and unchecked warnings come from them. For the rating,
+  Tisty also reads the script you registered on this computer, each time the
+  window looks at how your hooks run: whether it reads like it holds a
+  credential, downloads something and runs it, talks to the network, reads
+  where credentials are kept, answers the agent with what it prints or looks
+  for files beside it. It reads it on this computer, sends it nowhere and
+  keeps nothing it finds. **Not now** on a hook's warning keeps, in the
+  window's own storage on this computer, the hook's name, the reason and when
+  its latest unchecked call happened or, on a low rating, the rating and the
+  first characters of its version's print, so as not to repeat it.
   **Bring one from your agents** reads the hook entries in those same agents'
   files, and the script each one calls, only while that list is open; nothing
   is kept or sent. A hook you bring becomes an Agents document marked for this
@@ -1006,7 +1017,9 @@ happens on its own:
   someone else will read.
   - To do that, they look on your computer at what the agent does and where.
     They do not read the conversation or keep what it does, and they only
-    leave marks.
+    leave marks. The one exception is measuring skills, below: in Codex and
+    Copilot CLI they look at each message you send only to find a skill's
+    name.
   - Before a terminal command, they look at where it writes a text file and
     at which file it hands `git` or `gh` as a message or body (`-F`,
     `--body-file`, `$(cat …)`).
@@ -1021,10 +1034,48 @@ happens on its own:
   - When a session starts, they look at no git state: that came with Pick up
     and Relay, which are off in this version, as said below.
   - Once seven days have passed, the marks are deleted when a session starts.
+    The skill use lines are apart, below.
   - What they hand the agent, such as the titles of your open tasks, goes where
     that agent goes.
   - With Relay between your computers on, they also keep what that item, below,
     says.
+- **How much your skills are used.** It comes on. To count how much your
+  skills are used, Tisty keeps one line per use in `cache/skill-runs`, on this
+  computer: when, the skill's name, the agent and who chose it, the agent or
+  you. Never the message, nor what the skill did.
+  - With Tisty's hooks on in an agent, Tisty writes in its hooks file a few
+    entries for this alone: in Claude Code, `PostToolUse` for its `Skill` tool
+    and `UserPromptExpansion`; in Gemini CLI, `AfterTool` for
+    `activate_skill`; in GitHub Copilot, `postToolUse` for its `skill` tool
+    and `userPromptSubmitted`; in Qwen Code, `PostToolUse` for its `skill`
+    tool and `UserPromptExpansion`; in Codex, `UserPromptSubmit`; and in
+    OpenCode, Tisty's plugin `~/.config/opencode/plugins/tisty.js` asks about
+    its `skill` tool.
+  - Tisty's hook that already runs after a terminal command notes a read of a
+    `…/skills/<name>/SKILL.md`, and asking Tisty through MCP for the guide of
+    one of its own skills leaves a line with its name.
+  - In Codex and Copilot CLI, Tisty looks at the message you send only to find
+    a `$name` or an already expanded `/name`, and notes it only if a skill with
+    that name is installed on this computer. The message is never kept.
+  - In Claude Code and Qwen Code, `UserPromptExpansion` also runs with slash
+    commands you wrote yourself, so their name can be noted the same as a
+    skill's. The window only shows the skills in your Agents folder.
+  - Tisty sees the use only in those six agents. In any other, such as Cursor
+    or Antigravity, a read with the agent's own file tool leaves nothing, and
+    the skill's card says Tisty cannot see its use there. Tisty does not read
+    your agents' conversations to find out.
+  - Each day goes in its own file, and files are deleted once they are over
+    30 days old. None of it is synced, backed up, put in a parcel or shared by
+    link.
+  - **Measure the use of hooks and skills**, in
+    **Settings › Agents › Agents folder**, or `skill_use = false` in Tisty's
+    `config.toml`, turns it off: Tisty takes those entries out of your agents,
+    stops noting, and the window stops showing the use and your hooks'
+    rating. Tisty's plugin for Claude Code brings its entries fixed: they still
+    call Tisty, which leaves without noting anything. What was already noted
+    stays in `cache/skill-runs` until its 30 days pass, or until you delete
+    that folder. Your hooks' lines per call, above, are still kept. If Tisty's
+    `config.toml` cannot be read, no use is noted.
 - **Pick up and Relay, off for now.** In this version both are turned off
   when Tisty is built, not only hidden: no view and no setting, no record of
   agent sessions, no git read and nothing sent to your other computers. A file
