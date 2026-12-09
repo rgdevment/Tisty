@@ -263,6 +263,8 @@ export const went = (target: Element, selecting: boolean): Went => {
   if (target.closest(`${BOXES}.dressed`)) return null;
   // A stage's box ticks where it is read; the words beside it still open the block.
   const box = target.closest(".check")?.closest<HTMLElement>("li.task[data-at]");
+  // A discarded step is not ticked from its box: ticking it would read as done.
+  if (box?.classList.contains("dropped")) return null;
   const ticked = placeOf(box);
   if (ticked) return { kind: "tick", at: ticked };
   if (target.closest(".page > h1[data-title]")) return { kind: "title" };

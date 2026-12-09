@@ -54,6 +54,10 @@ pub struct FoundHook {
     pub tools: Option<String>,
     pub timeout: u32,
     pub unfit: Option<&'static str>,
+    /// The matcher read, when it is what keeps the hook out.
+    pub matcher: Option<String>,
+    /// What it could be changed to so it is brought; empty when only no matcher fits.
+    pub fits: Vec<String>,
     pub third_party: bool,
     pub speaks: bool,
     pub beside: bool,
@@ -79,7 +83,7 @@ fn unfit_word(why: Unfit) -> &'static str {
 
 fn unfit_key(why: &str) -> &'static str {
     match why {
-        "moment" => "agentHookFoundMoment",
+        "moment" | "matcher" | "narrower" => "agentHookFoundMoment",
         "inline" => "agentHookFoundInline",
         "variable" => "agentHookFoundVariable",
         "arguments" => "agentHookFoundArguments",
@@ -198,15 +202,30 @@ fn looked(kind: Kind, entry: &Entry, place: &Place, home: &Path, taken: &[String
         tools: trigger.map(|(_, tools)| tools.word().to_string()),
         timeout: entry.timeout.unwrap_or(UNTIMED),
         unfit: None,
+        matcher: None,
+        fits: Vec::new(),
         third_party: false,
         speaks: false,
         beside: false,
         from: Vec::new(),
     };
-    let checked = match (&path, trigger) {
-        (Err(why), _) => Err(unfit_word(*why)),
-        (_, None) => Err(unfit_word(Unfit::Moment)),
-        (Ok(at), Some(_)) => script(at, home, taken),
+    let misfit = trigger
+        .is_none()
+        .then(|| found_hooks::misfit_of(kind, entry))
+        .flatten();
+    if let Some(misfit) = &misfit {
+        one.matcher = Some(misfit.said.clone());
+        one.fits = match misfit.wider {
+            Some(wider) => vec![wider.to_string()],
+            None => misfit.fits.iter().map(|it| (*it).to_string()).collect(),
+        };
+    }
+    let checked = match (&path, trigger, &misfit) {
+        (Err(why), _, _) => Err(unfit_word(*why)),
+        (_, None, Some(misfit)) if misfit.wider.is_some() => Err("narrower"),
+        (_, None, Some(_)) => Err("matcher"),
+        (_, None, None) => Err(unfit_word(Unfit::Moment)),
+        (Ok(at), Some(_), _) => script(at, home, taken),
     };
     match checked {
         Ok(found) => {

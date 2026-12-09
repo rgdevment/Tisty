@@ -12,6 +12,8 @@ interface Props {
   onTrouble: (said?: string) => void;
   onDeciding?: (deciding: boolean) => void;
   onDone: (at?: string) => void;
+  /** The welcome already says what a folder is for, above the choices. */
+  told?: boolean;
 }
 
 export type Way = "pick" | "cloud" | "folder";
@@ -54,6 +56,7 @@ export default function Choosing({
   onTrouble,
   onDeciding,
   onDone,
+  told = false,
 }: Props) {
   const [way, setWay] = useState<Way>(start);
   const [held, setHeld] = useState(false);
@@ -88,7 +91,7 @@ export default function Choosing({
   if (way === "folder")
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-[12.5px] leading-relaxed text-soft">{t("keepersWhy")}</p>
+        {!told && <p className="text-[12.5px] leading-relaxed text-soft">{t("keepersWhy")}</p>}
         <Keepers
           busy={busy}
           onTrouble={(said) => onTrouble(said)}

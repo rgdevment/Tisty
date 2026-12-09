@@ -24,7 +24,7 @@ const REACH = {
   onDoc: () => {},
   onTable: () => {},
   onWiden: () => {},
-  stepDates: { segundo: "Vence mañana" },
+  stepDates: { said: { segundo: "Vence mañana" }, steps: [] },
 } as unknown as Reaching;
 
 const TABLE =

@@ -7,6 +7,8 @@ import Modal from "./Modal";
 
 const UNFIT_WORD: Record<FoundUnfit, Word> = {
   moment: "agentHookFoundMoment",
+  matcher: "agentHookFoundMatcher",
+  narrower: "agentHookFoundNarrower",
   inline: "agentHookFoundInline",
   variable: "agentHookFoundVariable",
   arguments: "agentHookFoundArguments",
@@ -18,6 +20,15 @@ const UNFIT_WORD: Record<FoundUnfit, Word> = {
   secret: "agentHookFoundSecret",
   nameBad: "agentHookFoundNameBad",
   nameTaken: "agentHookFoundNameTaken",
+};
+
+// A matcher that keeps a hook out is named, with what would bring it.
+const unfitSaid = (one: FoundHook, unfit: FoundUnfit): string => {
+  const said = one.matcher ?? "";
+  if (unfit === "narrower") return fill("agentHookFoundNarrower", said, one.fits[0] ?? "");
+  if (unfit !== "matcher") return t(UNFIT_WORD[unfit]);
+  if (one.fits.length === 0) return fill("agentHookFoundMatcherEmpty", said);
+  return fill("agentHookFoundMatcher", said, one.fits.join(" · "));
 };
 
 interface Props {
@@ -51,7 +62,7 @@ function FoundRow({ one, onBring }: Readonly<{ one: FoundHook; onBring: () => vo
             </p>
           )}
           {one.unfit && (
-            <p className="mt-0.5 text-[12.5px] text-soft">{t(UNFIT_WORD[one.unfit])}</p>
+            <p className="mt-0.5 text-[12.5px] text-soft">{unfitSaid(one, one.unfit)}</p>
           )}
           {fits &&
             warnings(one).map((said) => (

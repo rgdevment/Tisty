@@ -105,6 +105,14 @@ const agentSaid = (one: AgentHook): Word => {
   return one.installed ? "agentHookAgentMissing" : "agentHookAgentNotInstalled";
 };
 
+// Not installed is told with what Tisty looked for, since an agent connected by its folder alone still lacks it.
+const agentLine = (one: AgentHook): string => {
+  const word = agentSaid(one);
+  return word === "agentHookAgentNotInstalled" && one.sought
+    ? fill("agentHookAgentNotFound", one.sought)
+    : t(word);
+};
+
 const endedSaid = (code: number | null, event: HookEvent): string => {
   const said = String(code ?? "?");
   if (event === "stop") {
@@ -161,9 +169,18 @@ function RegisterAsk({
       <Script text={look.script} />
       <RegisterWarnings look={look} here={seat.distro === null} />
       {touched.length === 0 ? (
-        <p role="alert" className="mt-3 text-[12.5px] text-soft">
-          {t("agentHookAskNobody")}
-        </p>
+        <div role="alert" className="mt-3 text-[12.5px] text-soft">
+          <p>{t("agentHookAskNobody")}</p>
+          {seat.rows.length > 0 && (
+            <ul className="mt-1">
+              {seat.rows.map((one) => (
+                <li key={one.agent} className="[overflow-wrap:anywhere]">
+                  {one.name} · {agentLine(one)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       ) : (
         <>
           <p className="mt-3 text-[12.5px] font-medium">{t("agentHookAskFiles")}</p>
@@ -295,7 +312,7 @@ function VerifyPanel({
             <span className="font-medium">{one.name}</span>
             <span className="text-soft">
               {" · "}
-              {one.shadow ? shadowSaid(one.shadow) : t(agentSaid(one))}
+              {one.shadow ? shadowSaid(one.shadow) : agentLine(one)}
             </span>
             {one.present && one.trustedByHand && (
               <span className="block text-soft">{t("agentGroupHooksCodex")}</span>

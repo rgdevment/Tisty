@@ -477,6 +477,7 @@
   "stepBorn": "Added {{name}}",
   "stepToPart": "Make it a part",
   "stepTicked": "ticked {{name}}",
+  "stepDropped": "discarded {{name}}",
   "attachFile": "Attach a file",
   "reshapeTitle": "A photo not every computer shows",
   "reshapeAskOne": "{{name}} is in a format some of your computers can't show. Keep it as a JPG so it shows everywhere?",

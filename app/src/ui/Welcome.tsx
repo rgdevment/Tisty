@@ -440,6 +440,7 @@ export default function Welcome({ onDone }: Props) {
             busy={busy}
             offered={offered}
             start={another ? "folder" : "pick"}
+            told
             onTrouble={setTrouble}
             onDeciding={setDeciding}
             onDone={chose}

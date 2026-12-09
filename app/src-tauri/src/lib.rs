@@ -1043,6 +1043,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::wired::wake_for,
         answers::wired::wake_due,
         answers::wired::wake_asked,
+        answers::wired::wake_declined,
         answers::settings::keep_locale,
         answers::settings::keep_closing,
         answers::settings::keep_theme,

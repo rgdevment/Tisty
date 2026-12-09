@@ -1161,3 +1161,31 @@ describe("a hook's meter on its dot and in its Register ask", () => {
     expect(inDialog().queryByText(/It runs around every tool call/)).toBeNull();
   });
 });
+
+describe("the register dialog when no agent takes the hook", () => {
+  const asked = async (here: AgentHook[]) => {
+    ipc.answer = () => Promise.resolve(look({ agents: [], here }));
+    seats();
+    fireEvent.click(await screen.findByRole("button", { name: "Register" }));
+    return within(await screen.findByRole("dialog"));
+  };
+
+  it("says what Tisty looked for on the PATH for an agent that is not installed", async () => {
+    const dialog = await asked([
+      inHere("claude-code", "Claude Code", { installed: false, sought: "claude" }),
+    ]);
+
+    await dialog.findByText("No agent on this computer can take this hook:");
+    expect(
+      dialog.getByText(
+        /Claude Code · Not found here: Tisty looks for its claude command on the PATH/,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("gives an agent without that moment its own reason", async () => {
+    const dialog = await asked([inHere("codex", "Codex", { takes: false })]);
+
+    expect(await dialog.findByText("Codex · Has no such moment")).toBeTruthy();
+  });
+});

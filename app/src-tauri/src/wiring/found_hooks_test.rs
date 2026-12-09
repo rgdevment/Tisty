@@ -726,3 +726,85 @@ fn an_entry_prints_alike_at_any_indent_and_apart_once_it_says_something_else() {
     // What is not JSON still prints as what it is.
     assert_ne!(print_said("{ broken"), print_said("{  broken"));
 }
+
+const SHELL: Option<(Event, Tools)> = Some((Event::BeforeTool, Tools::Shell));
+
+#[test]
+fn a_matcher_that_names_the_same_tools_in_another_spelling_is_the_same_trigger() {
+    for said in ["^Bash$", "^(Bash)$"] {
+        assert_eq!(
+            trigger_of(Kind::Codex, &entry("PreToolUse", Some(said))),
+            SHELL,
+            "{said}"
+        );
+    }
+    for said in [
+        "^(Bash|PowerShell)$",
+        "^(PowerShell|Bash)$",
+        "Bash|PowerShell",
+    ] {
+        assert_eq!(
+            trigger_of(Kind::Claude, &entry("PreToolUse", Some(said))),
+            SHELL,
+            "{said}"
+        );
+    }
+}
+
+#[test]
+fn a_bare_name_is_read_as_one_only_where_the_agent_takes_it_exact() {
+    assert_eq!(
+        trigger_of(Kind::Codex, &entry("PreToolUse", Some("Bash"))),
+        None
+    );
+    let misfit = misfit_of(Kind::Codex, &entry("PreToolUse", Some("Bash"))).unwrap();
+    assert_eq!(misfit.wider, None);
+    assert!(misfit.fits.contains(&"^Bash$"));
+}
+
+#[test]
+fn a_claude_matcher_of_one_tool_is_narrower_than_the_shell_one_and_is_not_a_trigger() {
+    let one = entry("PreToolUse", Some("Bash"));
+    assert_eq!(trigger_of(Kind::Claude, &one), None);
+    let misfit = misfit_of(Kind::Claude, &one).unwrap();
+    assert_eq!(misfit.said, "Bash");
+    assert_eq!(misfit.wider, Some("^(Bash|PowerShell)$"));
+}
+
+#[test]
+fn a_prefix_a_suffix_an_alternation_or_a_pattern_is_not_read_as_names() {
+    for said in ["^Bash", "Bash$", "^Bash|Read$", "Ba.h"] {
+        let one = entry("PreToolUse", Some(said));
+        assert_eq!(trigger_of(Kind::Claude, &one), None, "{said}");
+        assert_eq!(misfit_of(Kind::Claude, &one).unwrap().wider, None, "{said}");
+    }
+}
+
+#[test]
+fn a_matcher_tisty_does_not_write_lists_the_ones_it_does() {
+    let misfit = misfit_of(Kind::Claude, &entry("PreToolUse", Some("^Read$"))).unwrap();
+    assert_eq!(misfit.said, "^Read$");
+    assert_eq!(misfit.wider, None);
+    assert!(misfit.fits.contains(&"^(Bash|PowerShell)$"));
+    assert!(misfit.fits.contains(&"^mcp__"));
+}
+
+#[test]
+fn a_moment_without_tools_has_no_matcher_to_fit() {
+    let misfit = misfit_of(Kind::Claude, &entry("Stop", Some("^Bash$"))).unwrap();
+    assert!(misfit.fits.is_empty());
+    assert_eq!(misfit.wider, None);
+}
+
+#[test]
+fn an_unknown_moment_a_missing_matcher_or_cursor_has_no_misfit() {
+    assert_eq!(
+        misfit_of(Kind::Claude, &entry("Notification", Some("^Bash$"))),
+        None
+    );
+    assert_eq!(misfit_of(Kind::Claude, &entry("PreToolUse", None)), None);
+    assert_eq!(
+        misfit_of(Kind::Cursor, &entry("preToolUse", Some("^Read$"))),
+        None
+    );
+}
