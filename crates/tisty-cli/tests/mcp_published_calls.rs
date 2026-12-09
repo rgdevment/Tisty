@@ -155,6 +155,41 @@ fn an_opened_pull_request_is_recorded_as_the_sentence_teaches() {
 }
 
 #[test]
+fn filing_a_pull_request_names_how_it_moves_on_and_filing_an_issue_does_not() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = |answer: &Value| answer["content"][0]["text"].as_str().unwrap().to_string();
+    let pr = said(&talk.call(
+        "task_note",
+        note(
+            &task,
+            "Export the data",
+            json!({ "kind": "pr", "stage": "open", "url": URL, "title": "Export the data" }),
+        ),
+    ));
+    assert!(pr.contains("Filed the"), "{pr}");
+    for stage in ["`failed`", "`fixed`", "`merged`"] {
+        assert!(pr.contains(stage), "{stage}: {pr}");
+    }
+
+    let issue = said(&talk.call(
+        "task_note",
+        note(
+            &task,
+            "Why it fails",
+            json!({ "kind": "issue", "stage": "open", "url": "https://github.com/owner/repo/issues/3",
+                    "title": "It fails" }),
+        ),
+    ));
+    assert!(issue.contains("Filed the"), "{issue}");
+    for stage in ["`failed`", "`fixed`", "`merged`"] {
+        assert!(!issue.contains(stage), "{stage}: {issue}");
+    }
+}
+
+#[test]
 fn a_pushed_branch_is_recorded_without_a_url_and_takes_it_when_the_pull_request_opens() {
     let served = Served::new();
     let mut talk = served.connect();

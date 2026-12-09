@@ -107,7 +107,7 @@ fn with_url(did: Did) -> Seen {
 fn said_by(tale: &Tale, seen: &Seen, last: Option<TaskId>) -> Option<Notice> {
     let state = tale.state();
     let last = last.and_then(|id| state.tasks.get(&id));
-    notice(&state, seen, last)
+    notice(&state, seen, last, true)
 }
 
 fn a_task_with_a_record(stage: RecordStage) -> (Tale, TaskId) {
@@ -232,7 +232,12 @@ fn a_pull_request_opened_for_a_record_without_a_url_teaches_the_url() {
         "You opened the pull request {URL} from `feat/x` at `{COMMIT}`."
     )));
     assert!(one.said.contains("`task_note` on \"Ship the export\""));
-    assert!(one.said.contains("Record it again as `merged`"));
+    assert!(
+        one.said
+            .contains("Record it again as `failed`, with what failed")
+    );
+    assert!(one.said.contains("as `fixed` with the new `commit`"));
+    assert!(one.said.contains("`branch`, `commit`, `title`)"));
 }
 
 #[test]
@@ -507,7 +512,7 @@ fn an_unrecorded_merge_teaches_the_merged_record_with_or_without_a_url() {
     );
     assert!(
         one.said
-            .contains("`record` (`kind: \"pr\"`, `url`, `stage: \"merged\"`)")
+            .contains("`record` (`kind: \"pr\"`, `url`, `stage: \"merged\"`, `title`)")
     );
     assert_eq!(one.key, Some(format!("merged {URL}")));
     assert!(
@@ -769,4 +774,41 @@ fn an_unknown_tail_after_only_a_merge_drops_the_wait_too() {
 
     assert!(said.contains("If it was a step of a Tisty task"), "{said}");
     assert!(!said.contains("do not wait for the merge"), "{said}");
+}
+
+#[test]
+fn a_publish_after_only_reading_a_task_names_it_as_the_one_read() {
+    let mut tale = Tale::new();
+    let id = tale.task(1, "Ship the export");
+    let state = tale.state();
+
+    let one = notice(&state, &with_url(Did::Opened), state.tasks.get(&id), false).unwrap();
+
+    assert!(
+        one.said
+            .contains("the last read from this session is \"Ship the export\""),
+        "{}",
+        one.said
+    );
+    assert!(!one.said.contains("the last written"), "{}", one.said);
+    assert_eq!(one.tail, Tail::Unknown);
+}
+
+#[test]
+fn a_task_written_wins_over_one_only_read() {
+    let mut tale = Tale::new();
+    let wrote = tale.task(1, "Ship the export");
+    let read = tale.task(2, "Read for a quote");
+    let state = tale.state();
+    let (wrote_id, read_id) = (wrote.to_string(), read.to_string());
+
+    let both = chosen(&state, Some(&wrote_id), Some(&read_id));
+    let only_read = chosen(&state, None, Some(&read_id));
+
+    assert_eq!((both.0.map(|task| task.id), both.1), (Some(wrote), true));
+    assert_eq!(
+        (only_read.0.map(|task| task.id), only_read.1),
+        (Some(read), false)
+    );
+    assert!(chosen(&state, None, None).0.is_none());
 }

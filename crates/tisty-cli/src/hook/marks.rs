@@ -5,6 +5,7 @@ const FOLDER: &str = "turns";
 const NAME_AT_MOST: usize = 64;
 const KEPT_FOR_SECONDS: u64 = 7 * 24 * 60 * 60;
 const TOUCHED: &str = "task";
+const READ: &str = "read";
 const PENDING: &str = "pending";
 const STAMPS: &str = "stamps";
 const LEFT: &str = "left";
@@ -65,13 +66,20 @@ impl Session {
     }
 
     pub fn touched(&self, task: &str) {
+        self.keep(TOUCHED, task);
+    }
+
+    /// A task read here and not yet written: what a publish names when nothing was written.
+    pub fn read(&self, task: &str) {
+        self.keep(READ, task);
+    }
+
+    fn keep(&self, what: &str, task: &str) {
         if task.is_empty() || std::fs::create_dir_all(&self.at).is_err() {
             return;
         }
-        let file = self.at.join(TOUCHED);
-        let aside = self
-            .at
-            .join(format!("{TOUCHED}.{}.tmp", std::process::id()));
+        let file = self.at.join(what);
+        let aside = self.at.join(format!("{what}.{}.tmp", std::process::id()));
         if std::fs::write(&aside, named(task)).is_err() || std::fs::rename(&aside, &file).is_err() {
             let _ = std::fs::remove_file(&aside);
         }
@@ -120,7 +128,15 @@ impl Session {
     }
 
     pub fn last_touched(&self) -> Option<String> {
-        std::fs::read_to_string(self.at.join(TOUCHED))
+        self.last(TOUCHED)
+    }
+
+    pub fn last_read(&self) -> Option<String> {
+        self.last(READ)
+    }
+
+    fn last(&self, what: &str) -> Option<String> {
+        std::fs::read_to_string(self.at.join(what))
             .ok()
             .map(|said| said.trim().to_string())
             .filter(|said| !said.is_empty())
