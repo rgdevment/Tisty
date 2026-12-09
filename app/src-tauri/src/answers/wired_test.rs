@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use super::declined;
 use super::{
     WakeOffer, brought_with, connect_stuck, marked, read_well, readable, reminded, stamped, stuck,
     unasked, wake_offer,
@@ -503,4 +504,35 @@ fn connecting_leaves_every_other_refusal_as_it_was() {
     let connected = connect_stuck(Stuck::Connected);
     assert_eq!(connected.code, "wiredByPlugin");
     assert_eq!(connected.code, stuck(Stuck::Connected).code);
+}
+
+#[test]
+fn a_no_turns_the_entry_off_only_when_it_wakes() {
+    let turned = std::cell::Cell::new(0);
+    let off = || {
+        turned.set(turned.get() + 1);
+        Ok(standing(true, false))
+    };
+    assert!(declined(|| standing(true, true), off).is_ok());
+    assert_eq!(turned.get(), 1);
+}
+
+#[test]
+fn a_no_does_nothing_when_starting_is_already_off() {
+    assert!(
+        declined(
+            || standing(true, false),
+            || unreachable!("nothing to turn off")
+        )
+        .is_ok()
+    );
+}
+
+#[test]
+fn a_no_passes_on_the_error_of_turning_it_off() {
+    let failed = declined(
+        || standing(true, true),
+        || Err(std::io::Error::other("the key is locked")),
+    );
+    assert_eq!(failed.unwrap_err().to_string(), "the key is locked");
 }

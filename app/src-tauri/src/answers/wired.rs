@@ -349,6 +349,25 @@ pub fn wake_asked(session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
     held(&session).keep(|c| c.asked_to_wake = Some(true))
 }
 
+// The offer may have been read before the welcome turned starting on, so a no turns off this copy's own entry, and only one that wakes.
+pub fn declined(
+    looked: impl FnOnce() -> waking::Waking,
+    off: impl FnOnce() -> std::io::Result<waking::Waking>,
+) -> std::io::Result<()> {
+    match looked().wakes {
+        true => off().map(|_| ()),
+        false => Ok(()),
+    }
+}
+
+#[tauri::command(async)]
+pub fn wake_declined(session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
+    // The answer is kept even when the machine refused it, so the same card does not come back.
+    let off = declined(waking::waking, || waking::wake(false));
+    held(&session).keep(|c| c.asked_to_wake = Some(true))?;
+    off.map_err(|e| Refusal::about("cannotWrite", e.to_string()))
+}
+
 #[cfg(test)]
 #[path = "wired_test.rs"]
 mod tests;

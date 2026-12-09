@@ -170,8 +170,9 @@ pub fn trigger_of(kind: Kind, entry: &Entry) -> Option<(Event, Tools)> {
             .into_iter()
             .filter(|tools| event.on_tools() || *tools == Tools::Any)
             .find(|tools| {
-                placed(kind, event, *tools)
-                    .is_some_and(|at| at.event == entry.event && matcher_of(at.matcher) == asked)
+                placed(kind, event, *tools).is_some_and(|at| {
+                    at.event == entry.event && same_tools(kind, asked, matcher_of(at.matcher))
+                })
             })
             .map(|tools| (event, tools))
     })
@@ -180,6 +181,89 @@ pub fn trigger_of(kind: Kind, entry: &Entry) -> Option<(Event, Tools)> {
 fn matcher_of(said: Option<&str>) -> Option<&str> {
     said.map(str::trim)
         .filter(|one| !matches!(*one, "" | "*" | ".*"))
+}
+
+// Spelled another way, a matcher that names the same tools still runs at the same calls.
+fn same_tools(kind: Kind, asked: Option<&str>, ours: Option<&str>) -> bool {
+    match (asked, ours) {
+        (None, None) => true,
+        (Some(asked), Some(ours)) => {
+            asked == ours || names(kind, asked).is_some_and(|said| names(kind, ours) == Some(said))
+        }
+        _ => false,
+    }
+}
+
+// Only a plain list of tool names is read as one: `^A$`, `^(A|B)$`, and `A` or `A|B` where the
+// agent takes bare names as exact, as Claude Code does; elsewhere a bare name is an open pattern.
+fn names(kind: Kind, said: &str) -> Option<std::collections::BTreeSet<&str>> {
+    let anchored = (said.starts_with('^'), said.ends_with('$'));
+    let bare = match anchored {
+        (true, true) => &said[1..said.len() - 1],
+        (false, false) if kind == Kind::Claude => said,
+        _ => return None,
+    };
+    let (bare, grouped) = match bare.strip_prefix('(').and_then(|it| it.strip_suffix(')')) {
+        Some(inner) => (inner, true),
+        None => (bare, false),
+    };
+    // `^A|B$` reads as «starts with A or ends with B», never as the two names.
+    if anchored.0 && !grouped && bare.contains('|') {
+        return None;
+    }
+    let all: std::collections::BTreeSet<&str> = bare.split('|').collect();
+    all.iter()
+        .all(|one| !one.is_empty() && one.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+        .then_some(all)
+}
+
+/// Why a hook at a moment Tisty writes is still not brought: its matcher, and the ones that would be.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Misfit {
+    pub said: String,
+    /// Tisty's own matcher that covers every tool it names and more: bringing it would widen it.
+    pub wider: Option<&'static str>,
+    /// Every matcher Tisty writes at that moment; leaving it empty is always one more.
+    pub fits: Vec<&'static str>,
+}
+
+// Cursor keeps each kind of tool at a moment of its own, so a matcher there is told as its moment.
+pub fn misfit_of(kind: Kind, entry: &Entry) -> Option<Misfit> {
+    if kind == Kind::Cursor {
+        return None;
+    }
+    let said = matcher_of(entry.matcher.as_deref())?;
+    let mut known = false;
+    let mut fits = Vec::new();
+    for event in Event::ALL {
+        for tools in Tools::ALL {
+            if !(event.on_tools() || tools == Tools::Any) {
+                continue;
+            }
+            let Some(at) = placed(kind, event, tools).filter(|at| at.event == entry.event) else {
+                continue;
+            };
+            known = true;
+            if let Some(ours) = matcher_of(at.matcher).filter(|one| !fits.contains(one)) {
+                fits.push(ours);
+            }
+        }
+    }
+    if !known {
+        return None;
+    }
+    let asked = names(kind, said);
+    let wider = fits.iter().copied().find(|ours| {
+        asked
+            .as_ref()
+            .zip(names(kind, ours))
+            .is_some_and(|(asked, ours)| asked.is_subset(&ours) && asked.len() < ours.len())
+    });
+    Some(Misfit {
+        said: said.to_string(),
+        wider,
+        fits,
+    })
 }
 
 pub fn script_of(command: &str, place: &Place) -> Result<PathBuf, Unfit> {

@@ -52,7 +52,7 @@ import { LANGUAGES, languageAt, spokenIn } from "./codeLanguages";
 import { copiedWords } from "./copying";
 import Dateline, { type Dated } from "./Dateline";
 import { exportChoices, fileName } from "./drawing/exporting";
-import { type Anchor, nthAt } from "./dressing";
+import { type Anchor, nthAt, type StepsSeen } from "./dressing";
 import { embedGone } from "./embeds";
 import { FrameThumb } from "./frameThumb";
 import { useKeptHeight } from "./heights";
@@ -133,7 +133,7 @@ type Props = {
   readonly onInsert?: (put: ((file: string, title: string) => boolean) | null) => void;
   readonly onOrder?: (move: ((file: string, before: string | null) => Moved) | null) => void;
   readonly asking?: Asking;
-  readonly stepDates?: Readonly<Record<string, string>>;
+  readonly stepDates?: StepsSeen;
   readonly signing?: Signing;
   readonly kept?: boolean;
   readonly inline?: boolean;

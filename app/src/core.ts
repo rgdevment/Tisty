@@ -291,7 +291,12 @@ export const taskDocSettled = (
   renamed: readonly [string, string][] = [],
 ): Promise<Task | null> => invoke("task_doc_settled", { id, before, now, renamed });
 export const partsOf = (id: string): Promise<Task[]> => invoke("parts_of", { id });
-export type StepDated = { text: string; born?: string | null; done?: string | null };
+export type StepDated = {
+  text: string;
+  born?: string | null;
+  done?: string | null;
+  dropped?: string | null;
+};
 export const stepDates = (id: string): Promise<StepDated[]> => invoke("task_step_dates", { id });
 export const taskDocMerge = (
   id: string,

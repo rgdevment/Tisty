@@ -1,6 +1,6 @@
 import { type Waking, wakeFor } from "../core";
 import { t } from "../locales";
-import { wakeAsked } from "../reminding";
+import { wakeAsked, wakeDeclined } from "../reminding";
 import Corner from "./Corner";
 
 interface Props {
@@ -32,7 +32,17 @@ export default function Wake({ apart, due, onSettled, onError }: Props) {
           ? { label: t("wakeOfferSeen"), onClick: () => settle(false) }
           : { label: t("wakeOfferGo"), onClick: () => settle(true) }
       }
-      no={due.theirs ? undefined : { label: t("wakeOfferNo"), onClick: () => settle(false) }}
+      no={
+        due.theirs
+          ? undefined
+          : {
+              label: t("wakeOfferNo"),
+              onClick: () => {
+                onSettled();
+                wakeDeclined().catch(onError);
+              },
+            }
+      }
       later={{ label: t("wakeOfferLater"), onClick: () => settle(false) }}
       away={onSettled}
     />

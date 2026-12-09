@@ -77,7 +77,7 @@ export type Reaching = {
   readonly onStick?: (note: [number, number], to: number) => void;
   readonly onPart?: (at: [number, number]) => void;
   readonly onCut?: (at: [number, number]) => void;
-  readonly stepDates?: Readonly<Record<string, string>>;
+  readonly stepDates?: StepsSeen;
   readonly signing?: Signing;
   readonly onWiden?: (at: [number, number], widths: Widths) => void;
   readonly bar?: Bar;
@@ -684,22 +684,35 @@ const bare = (said: string): string =>
     .trim()
     .toLowerCase();
 
-export const datedSteps = (page: Document, dates?: Readonly<Record<string, string>>) => {
-  const known = Object.entries(dates ?? {}).map(
-    ([said, line]) => [bare(said), line, said.endsWith("…")] as const,
+const named = (said: string) => [bare(said), said.endsWith("…")] as const;
+
+const matches = (words: string, [key, cut]: readonly [string, boolean]) =>
+  Boolean(key) && (words === key || (cut && words.startsWith(key)));
+
+/** What the page tells of each step: when it was added and ticked, and which were discarded. */
+export interface StepsSeen {
+  readonly said: Readonly<Record<string, string>>;
+  // Every step in its order: a discarded one is still written as an open box, so the page shows it
+  // struck through and ticks nothing on it, and two steps of the same words are told apart by order.
+  readonly steps: readonly { readonly text: string; readonly dropped: boolean }[];
+}
+
+export const datedSteps = (page: Document, seen?: StepsSeen) => {
+  const known = Object.entries(seen?.said ?? {}).map(
+    ([said, line]) => [named(said), line] as const,
   );
-  if (known.length === 0) {
-    for (const one of page.querySelectorAll(".page li.task[title]")) one.removeAttribute("title");
-    return;
-  }
+  const left = (seen?.steps ?? []).map((one) => ({ key: named(one.text), dropped: one.dropped }));
   for (const one of page.querySelectorAll<HTMLElement>(".page li.task")) {
     const own = one.cloneNode(true) as HTMLElement;
     for (const inner of own.querySelectorAll("ul, ol")) inner.remove();
     const words = bare(own.textContent ?? "");
-    const said = known.find(
-      ([key, , cut]) => key && (words === key || (cut && words.startsWith(key))),
-    )?.[1];
+    const said = known.find(([key]) => matches(words, key))?.[1];
     if (said && one.title !== said) one.title = said;
     else if (!said) one.removeAttribute("title");
+    const at = left.findIndex((step) => matches(words, step.key));
+    const dropped = at >= 0 && left.splice(at, 1)[0].dropped;
+    one.classList.toggle("dropped", dropped);
+    // Taken out of the plan, it is no part to make either.
+    if (dropped) one.querySelector(":scope > .to-part")?.remove();
   }
 };
