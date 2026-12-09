@@ -691,3 +691,49 @@ fn a_pull_request_already_recorded_is_not_asked_again_when_its_address_differs_i
 
     assert!(one.said.is_empty());
 }
+
+fn did(one: Did) -> Notice {
+    Notice {
+        did: one,
+        ..plain(
+            "A.",
+            Tail::Leave(TaskId::from_parts(1, 1), "\"One\"".into()),
+            true,
+        )
+    }
+}
+
+#[test]
+fn a_tail_after_only_merges_no_longer_says_to_wait_for_the_merge() {
+    let merged = did(Did::Merged);
+    let again = did(Did::Merged);
+
+    let said = told_together(&[&merged, &again], true, false).unwrap();
+
+    assert!(said.contains("Then leave \"One\" "), "{said}");
+    assert!(said.contains("call `task_resolve`"), "{said}");
+    assert!(!said.contains("do not wait for the merge"), "{said}");
+}
+
+#[test]
+fn a_tail_after_a_merge_and_anything_else_still_says_not_to_wait() {
+    let merged = did(Did::Merged);
+    let pushed = did(Did::Pushed);
+
+    let said = told_together(&[&merged, &pushed], true, false).unwrap();
+
+    assert!(said.ends_with("do not wait for the merge."), "{said}");
+}
+
+#[test]
+fn an_unknown_tail_after_only_a_merge_drops_the_wait_too() {
+    let merged = Notice {
+        tail: Tail::Unknown,
+        ..did(Did::Merged)
+    };
+
+    let said = told_together(&[&merged], true, false).unwrap();
+
+    assert!(said.contains("If it was a step of a Tisty task"), "{said}");
+    assert!(!said.contains("do not wait for the merge"), "{said}");
+}

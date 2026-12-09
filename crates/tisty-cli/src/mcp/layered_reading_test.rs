@@ -1140,3 +1140,133 @@ fn a_closed_layered_task_has_no_up_next() {
 
 #[path = "layered_mother_test.rs"]
 mod mother;
+
+fn linking(tale: &mut Tale, repo: &str, from: u64, to: u64) {
+    let body: Vec<String> = (from..=to)
+        .map(|n| format!("https://github.com/{repo}/pull/{n}"))
+        .collect();
+    tale.describe(&body.join(" "));
+}
+
+#[test]
+fn a_pull_request_only_linked_in_a_note_reads_apart_with_its_repo_and_number() {
+    let mut tale = Tale::new();
+    tale.describe("Done in [the export](https://github.com/acme/widgets/pull/7), see issue https://github.com/acme/widgets/issues/2");
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert!(
+        told.contains("Pull requests, 1 linked in its notes with no stage recorded:"),
+        "{told}"
+    );
+    assert!(
+        told.contains("- github.com/acme/widgets#7 — https://github.com/acme/widgets/pull/7"),
+        "{told}"
+    );
+    assert!(told.contains("`task_note` with `record`"), "{told}");
+    let linked = whole["prs_linked"].as_array().unwrap();
+    assert_eq!(linked.len(), 1);
+    assert_eq!(linked[0]["number"], 7);
+    assert_eq!(linked[0]["repo"], "github.com/acme/widgets");
+    assert_eq!(linked[0]["label"], "the export");
+    assert!(whole.get("prs_linked_left").is_none());
+    assert!(whole.get("prs").is_none(), "{whole}");
+}
+
+#[test]
+fn linked_pull_requests_read_under_the_recorded_ones_with_their_own_heading() {
+    let mut tale = Tale::new();
+    tale.record_as(RecordAdd {
+        url: Some("https://github.com/acme/widgets/pull/7".into()),
+        ..RecordAdd::new(
+            Ulid::generate(),
+            RecordKind::Pr,
+            "Recorded one",
+            RecordStage::Open,
+        )
+    });
+    tale.describe("https://github.com/acme/widgets/pull/7 https://github.com/acme/widgets/pull/9");
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert!(
+        told.contains("Linked in its notes, 1 with no stage recorded:"),
+        "{told}"
+    );
+    assert!(!told.contains("Pull requests, 1 linked"), "{told}");
+    assert_eq!(titles(&whole, "prs"), ["Recorded one"]);
+    let linked = whole["prs_linked"].as_array().unwrap();
+    assert_eq!(linked.len(), 1);
+    assert_eq!(linked[0]["number"], 9);
+}
+
+#[test]
+fn a_recorded_pull_request_with_the_same_link_hides_the_linked_one() {
+    let mut tale = Tale::new();
+    tale.record_as(RecordAdd {
+        url: Some("https://github.com/acme/widgets/pull/7".into()),
+        ..RecordAdd::new(
+            Ulid::generate(),
+            RecordKind::Pr,
+            "Seven",
+            RecordStage::Merged,
+        )
+    });
+    tale.describe("https://github.com/Acme/Widgets/pull/7");
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert!(whole.get("prs_linked").is_none(), "{whole}");
+    assert!(!told.contains("linked in its notes"), "{told}");
+    assert!(!told.contains("Linked in its notes"), "{told}");
+}
+
+#[test]
+fn more_than_ten_linked_pull_requests_list_ten_and_count_the_rest() {
+    let mut tale = Tale::new();
+    linking(&mut tale, "acme/widgets", 1, 13);
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert_eq!(whole["prs_linked"].as_array().unwrap().len(), 10);
+    assert_eq!(whole["prs_linked_left"], 3);
+    assert!(told.contains("13 linked in its notes"), "{told}");
+    assert!(told.contains("(3 more linked not listed;"), "{told}");
+}
+
+#[test]
+fn a_full_read_lists_every_linked_pull_request() {
+    let mut tale = Tale::new();
+    linking(&mut tale, "acme/widgets", 1, 13);
+    let room = tale.room();
+
+    let (told, whole) = room.read(Wanted::Full);
+
+    assert_eq!(whole["prs_linked"].as_array().unwrap().len(), 13);
+    assert!(whole.get("prs_linked_left").is_none());
+    assert!(!told.contains("more linked not listed"), "{told}");
+}
+
+#[test]
+fn an_index_over_budget_narrows_the_linked_pull_requests_to_three() {
+    let mut tale = Tale::new();
+    linking(&mut tale, "acme/widgets", 1, 10);
+    for n in 0..30 {
+        let title = format!("{:p<190}", format!("Record {n} "));
+        tale.record(RecordKind::Pr, &title, RecordStage::Open);
+        tale.record(RecordKind::Issue, &title, RecordStage::Open);
+    }
+    let room = tale.room();
+
+    let told = room.index();
+
+    let (text, json) = size(&told);
+    assert!(text <= 8_000, "the text is {text} characters");
+    assert!(json <= 8_000, "the JSON is {json} characters");
+    assert_eq!(told.1["prs_linked"].as_array().unwrap().len(), 3);
+    assert_eq!(told.1["prs_linked_left"], 7);
+}

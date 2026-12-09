@@ -1,4 +1,4 @@
-use crate::model::{RecordId, TaskId};
+use crate::model::{RecordId, Task, TaskId};
 
 const PULLS: [&str; 4] = ["pull", "pulls", "merge_requests", "pull-requests"];
 const ISSUES: &str = "issues";
@@ -151,6 +151,62 @@ pub fn repo_named(said: &str) -> Option<String> {
                 .all(|byte| byte.is_ascii_alphanumeric() || b".-_".contains(&byte))
     });
     (parts.len() >= 3 && host_fits && path_fits).then(|| parts.join("/"))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct LinkedPr {
+    pub url: String,
+    pub repo: String,
+    pub number: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+}
+
+// Notes written before records existed only link their pull requests; they read apart, with no stage.
+pub fn linked_prs(task: &Task) -> Vec<LinkedPr> {
+    let recorded: Vec<RecordId> = task
+        .records
+        .iter()
+        .flat_map(|one| {
+            [
+                Some(one.id),
+                one.url.as_deref().map(|url| record_id(task.id, url)),
+            ]
+        })
+        .flatten()
+        .collect();
+    let mut seen: Vec<RecordId> = Vec::new();
+    let mut all: Vec<LinkedPr> = task
+        .references()
+        .into_iter()
+        .filter_map(|one| {
+            let url = without_someone(&one.target);
+            if !keepable(&url) {
+                return None;
+            }
+            let Link {
+                repo: Some(repo),
+                number: Some(number),
+                pulled: true,
+            } = read(&url)?
+            else {
+                return None;
+            };
+            let id = record_id(task.id, &url);
+            if recorded.contains(&id) || seen.contains(&id) {
+                return None;
+            }
+            seen.push(id);
+            Some(LinkedPr {
+                url,
+                repo,
+                number,
+                label: one.label.filter(|said| !said.trim().is_empty()),
+            })
+        })
+        .collect();
+    all.sort_by(|a, b| (&a.repo, a.number).cmp(&(&b.repo, b.number)));
+    all
 }
 
 pub fn is_full_commit(said: &str) -> bool {

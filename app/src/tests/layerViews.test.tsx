@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Page, Task } from "../core";
 import type { CommitLine, Merging } from "../gitReading";
 import type { AheadStep, Layers, RecordStage, TaskRecord } from "../layered";
-import { fill, t } from "../locales";
+import { fill, perCount, t } from "../locales";
 import Detail from "../ui/Detail";
 import { Notes } from "../ui/LayerBits";
 import LayerHistory, { TaskLog } from "../ui/LayerHistory";
@@ -231,6 +231,41 @@ describe("PrSection", () => {
     const { container } = render(<PrSection task={base()} onGo={go} />);
 
     expect(container.textContent).toBe("");
+  });
+
+  it("lists the pull requests only linked in the notes with no stage and counts them", () => {
+    const linked = [
+      { url: "https://x.test/o/r/pull/9", repo: "x.test/o/r", number: 9 },
+      { url: "https://x.test/o/r/pull/12", repo: "x.test/o/r", number: 12 },
+    ];
+    render(<PrSection task={base()} layers={{ steps: [], linked }} onGo={go} />);
+
+    expect(screen.getByText(perCount("layerLinkedOnly", 2))).toBeTruthy();
+    expect(screen.queryByText(t("layerLinkedPrs"))).toBeNull();
+    expect(screen.getByRole("button", { name: "#9" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "#12" })).toBeTruthy();
+    expect(screen.getAllByText(t("layerLinkedNoStage"))).toHaveLength(2);
+  });
+
+  it("opens a linked pull request's address from its number", async () => {
+    const linked = [{ url: "https://x.test/o/r/pull/9", repo: "x.test/o/r", number: 9 }];
+    render(<PrSection task={base()} layers={{ steps: [], linked }} onGo={go} />);
+    await userEvent.click(screen.getByRole("button", { name: "#9" }));
+
+    expect(ipc.calls).toContainEqual({
+      cmd: "open_link",
+      args: { url: "https://x.test/o/r/pull/9" },
+    });
+  });
+
+  it("puts the linked ones under their own heading when there are recorded ones too", () => {
+    const linked = [{ url: "https://x.test/o/r/pull/9", repo: "x.test/o/r", number: 9 }];
+    render(<PrSection task={task} layers={{ steps: [], linked }} onGo={go} />);
+
+    expect(screen.getByText(fill("layerOpenOf", "2", "4"))).toBeTruthy();
+    expect(screen.getByText(t("layerLinkedPrs"))).toBeTruthy();
+    expect(screen.getByRole("button", { name: "#9" })).toBeTruthy();
+    expect(screen.getByText(/^title-failed/)).toBeTruthy();
   });
 });
 

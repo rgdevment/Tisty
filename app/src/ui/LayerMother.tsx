@@ -1,5 +1,5 @@
 import { useAsked } from "../asked";
-import { type Task, taskLeft } from "../core";
+import { openLink, type Task, taskLeft } from "../core";
 import {
   type AheadWhy,
   type Layers,
@@ -200,12 +200,17 @@ export function PrSection({
   const onParts = new Set(layers?.onParts ?? []);
   const prs = partsOnly ? [] : recordsOf(task, "pr").filter((one) => !onParts.has(one.id));
   const parts = (layers?.parts ?? []).filter((part) => part.prs.length > 0);
-  if (prs.length === 0 && parts.length === 0) return null;
+  const linked = partsOnly ? [] : (layers?.linked ?? []);
+  if (prs.length === 0 && parts.length === 0 && linked.length === 0) return null;
   const all = [...prs, ...parts.flatMap((part) => part.prs)];
   const open = all.filter((one) => openStage(one.stage)).length;
+  const note =
+    all.length > 0
+      ? fill("layerOpenOf", String(open), String(all.length))
+      : perCount("layerLinkedOnly", linked.length);
   return (
     <>
-      <Section label={t("layerPrs")} note={fill("layerOpenOf", String(open), String(all.length))} />
+      <Section label={t("layerPrs")} note={note} />
       <ul className="flex flex-col text-[13px]">
         {prs.map((record) => (
           <RecordRow
@@ -217,6 +222,31 @@ export function PrSection({
           />
         ))}
       </ul>
+      {linked.length > 0 && (
+        <div className={all.length > 0 ? "mt-2" : undefined}>
+          {all.length > 0 && (
+            <p className="text-[12.5px] font-semibold text-soft">{t("layerLinkedPrs")}</p>
+          )}
+          <ul className="flex flex-col text-[13px]">
+            {linked.map((one) => (
+              <li
+                key={one.url}
+                className="flex flex-wrap items-baseline gap-x-2 border-t border-hair py-[7px] first:border-t-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => void openLink(one.url).catch(() => undefined)}
+                  className="tabular-nums text-accent hover:underline"
+                >
+                  #{one.number}
+                </button>
+                <span className="min-w-0 flex-[1_1_220px] text-soft">{one.repo}</span>
+                <span className="text-[11.5px] text-faint">{t("layerLinkedNoStage")}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {parts.map((part) => (
         <div key={part.id} className="mt-2">
           <button

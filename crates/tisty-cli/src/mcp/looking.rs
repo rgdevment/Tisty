@@ -259,6 +259,7 @@ fn read_task(paths: &Paths, args: &Value, said: String) -> Result<Value, Refused
         plainly.push_str(&format!(" ({notice})"));
         whole["notice"] = json!(notice);
     }
+    plainly.push_str(&facts_line(&whole));
     if let Some(stated) = stated.as_ref().filter(|_| wants("state")) {
         plainly.push_str(&stated.told(&notes));
     }
@@ -843,6 +844,54 @@ pub(super) fn list_of<'a>(state: &'a State, task: &Task) -> Option<&'a str> {
 
 pub(super) fn placed(state: &State, task: &Task) -> String {
     list_of(state, task).map_or_else(|| "in the inbox".to_string(), |one| format!("in {one}"))
+}
+
+// A client that hands the model only the text must still see when a task is due, as `fields` kept it.
+pub(super) fn facts_line(whole: &Value) -> String {
+    let word = |key: &str| whole.get(key).and_then(Value::as_str);
+    let listed = |key: &str| -> Vec<String> {
+        whole
+            .get(key)
+            .and_then(Value::as_array)
+            .map(|all| {
+                all.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let mut said: Vec<String> = Vec::new();
+    let mut put = |key: &str, shown: &dyn Fn(&str) -> String| {
+        if let Some(one) = word(key) {
+            said.push(shown(one));
+        }
+    };
+    put("date", &|on| format!("date {on}"));
+    put("deadline", &|owed| format!("deadline {owed}"));
+    put("standing", &|how| how.replace('_', " "));
+    put("priority", &|rank| format!("priority {rank}"));
+    put("for", &|whose| format!("for the {whose}"));
+    put("said_done", &|at| format!("said done {at}"));
+    put("said_not_doing", &|at| format!("said not doing {at}"));
+    put("part_of", &|whole| format!("part of {whole}"));
+    put("parts", &|parts| format!("parts {parts} closed"));
+    put("source", &|from| format!("source {from}"));
+    let reminders = listed("reminders");
+    if !reminders.is_empty() {
+        said.push(format!("reminders {}", reminders.join(", ")));
+    }
+    let tags: Vec<String> = listed("tags")
+        .iter()
+        .map(|one| format!("#{}", one.trim_start_matches('#')))
+        .collect();
+    if !tags.is_empty() {
+        said.push(format!("tags {}", tags.join(" ")));
+    }
+    match said.is_empty() {
+        true => String::new(),
+        false => format!("\n{}", said.join(" · ")),
+    }
 }
 
 pub(super) fn named_task(state: &State, task: &Task) -> String {

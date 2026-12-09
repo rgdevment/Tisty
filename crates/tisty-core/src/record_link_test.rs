@@ -262,3 +262,121 @@ fn a_link_said_back_without_its_user_keeps_its_scheme_and_cuts_at_the_host_s_own
         "https://github.com/o/r/pull/1"
     );
 }
+
+fn noted(body: &str) -> Task {
+    let mut task = Task::new(TaskId::from_parts(1, 1), "t", "a");
+    task.description = Some(body.into());
+    task
+}
+
+fn recorded(kind: crate::model::RecordKind, url: Option<&str>) -> crate::model::Record {
+    crate::model::Record {
+        id: ulid::Ulid::generate(),
+        step: None,
+        kind,
+        title: "one".into(),
+        url: url.map(Into::into),
+        stage: crate::model::RecordStage::Open,
+        why: None,
+        repo: None,
+        branch: Some("feat/x".into()),
+        commit: None,
+        at: jiff::Timestamp::from_second(0).unwrap(),
+        by: crate::event::DeviceId("dev_a".into()),
+        via: None,
+    }
+}
+
+fn numbers(task: &Task) -> Vec<(String, u64)> {
+    linked_prs(task)
+        .into_iter()
+        .map(|one| (one.repo, one.number))
+        .collect()
+}
+
+#[test]
+fn a_pull_request_linked_in_a_note_with_no_record_comes_back_with_its_repo_number_and_label() {
+    let task = noted("See [the export](https://github.com/Owner/Repo/pull/12).");
+    let all = linked_prs(&task);
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].repo, "github.com/owner/repo");
+    assert_eq!(all[0].number, 12);
+    assert_eq!(all[0].url, "https://github.com/Owner/Repo/pull/12");
+    assert_eq!(all[0].label.as_deref(), Some("the export"));
+}
+
+#[test]
+fn the_same_pull_request_written_two_ways_is_linked_once() {
+    let task = noted(
+        "https://github.com/o/r/pull/3 and again https://github.com/O/R/pull/3/files?x=1#top",
+    );
+    assert_eq!(numbers(&task), [("github.com/o/r".to_string(), 3)]);
+}
+
+#[test]
+fn an_issue_and_a_plain_link_are_not_linked_pull_requests() {
+    let task = noted(
+        "https://github.com/o/r/issues/4 https://example.com/page https://github.com/o/r/pull/5",
+    );
+    assert_eq!(numbers(&task), [("github.com/o/r".to_string(), 5)]);
+}
+
+#[test]
+fn a_pull_request_with_a_record_is_not_linked() {
+    let mut task = noted("https://github.com/o/r/pull/5 https://github.com/o/r/pull/6");
+    let mut one = recorded(crate::model::RecordKind::Pr, None);
+    one.id = record_id(task.id, "https://github.com/o/r/pull/5");
+    task.records.push(one);
+    assert_eq!(numbers(&task), [("github.com/o/r".to_string(), 6)]);
+}
+
+#[test]
+fn a_branch_record_later_given_the_link_hides_the_linked_pull_request() {
+    let mut task = noted("https://github.com/o/r/pull/5");
+    let one = recorded(
+        crate::model::RecordKind::Pr,
+        Some("https://github.com/o/r/pull/5"),
+    );
+    assert_ne!(one.id, record_id(task.id, "https://github.com/o/r/pull/5"));
+    task.records.push(one);
+    assert!(linked_prs(&task).is_empty());
+}
+
+#[test]
+fn linked_pull_requests_are_sorted_by_repo_then_number() {
+    let task = noted(
+        "https://github.com/z/z/pull/1 https://github.com/a/a/pull/10 https://github.com/a/a/pull/2",
+    );
+    assert_eq!(
+        numbers(&task),
+        [
+            ("github.com/a/a".to_string(), 2),
+            ("github.com/a/a".to_string(), 10),
+            ("github.com/z/z".to_string(), 1),
+        ]
+    );
+}
+
+#[test]
+fn a_pull_request_linked_in_the_journal_is_found_too() {
+    let mut task = noted("nothing here");
+    task.log.push(crate::model::LogEntry {
+        step: None,
+        id: ulid::Ulid::generate(),
+        at: jiff::Timestamp::UNIX_EPOCH,
+        tz: None,
+        body: "merged https://github.com/o/r/pull/8".into(),
+        by: None,
+        via: None,
+        replaces: None,
+    });
+    assert_eq!(numbers(&task), [("github.com/o/r".to_string(), 8)]);
+}
+
+#[test]
+fn a_linked_pull_request_written_with_a_key_before_its_host_comes_back_without_it() {
+    let task = noted("https://me:ghp_secret@github.com/o/r/pull/9");
+    let all = linked_prs(&task);
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].url, "https://github.com/o/r/pull/9");
+}
