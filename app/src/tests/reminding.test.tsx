@@ -136,6 +136,20 @@ describe("the offer to start with the computer", () => {
     expect(bus.asked.filter((one) => one === "wake_due")).toHaveLength(1);
   });
 
+  it("is taken back when a later look answers none, once starting was settled elsewhere", async () => {
+    bus.due = { offered: true, wakes: false, theirs: false };
+    const { result, rerender } = renderHook(({ looked }) => useWakeOffer(looked), {
+      initialProps: { looked: {} as unknown },
+    });
+    await waitFor(() => expect(result.current.waking).not.toBeNull());
+
+    bus.due = null;
+    rerender({ looked: {} });
+
+    await waitFor(() => expect(result.current.waking).toBeNull());
+    expect(bus.asked.filter((one) => one === "wake_due")).toHaveLength(2);
+  });
+
   it("is not looked for before the first snapshot", () => {
     renderHook(() => useWakeOffer(undefined));
 

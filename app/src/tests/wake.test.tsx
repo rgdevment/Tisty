@@ -54,7 +54,7 @@ describe("the card that offers to start with the computer", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /no, thanks/i }));
 
-    expect(sent()).toEqual(["wake_asked"]);
+    expect(sent()).toEqual(["wake_declined"]);
     expect(said.settled).toBe(1);
   });
 

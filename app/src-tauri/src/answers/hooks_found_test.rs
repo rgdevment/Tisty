@@ -371,3 +371,40 @@ fn bringing_a_hook_remembers_where_each_entry_came_from_with_its_print() {
     let raw = r#"{"matcher":"^(Bash|PowerShell)$","hooks":[{"type":"command","command":"bash ~/.claude/hooks/guard.sh","timeout":20}]}"#;
     assert_eq!(from.print, found_hooks::print_said(raw));
 }
+
+#[test]
+fn a_matcher_that_keeps_a_hook_out_is_named_with_what_would_bring_it() {
+    let (_tmp, home) = a_home();
+    let at = home.join("bin/a.sh");
+    put(
+        &at, b"exit 0
+",
+    );
+    let path = at.display().to_string();
+    let here = place(&home);
+
+    let narrower = looked(
+        Kind::Claude,
+        &entry("PreToolUse", Some("Bash"), &path),
+        &here,
+        &home,
+        &[],
+    );
+    assert_eq!(narrower.unfit, Some("narrower"));
+    assert_eq!(narrower.matcher.as_deref(), Some("Bash"));
+    assert_eq!(narrower.fits, vec!["^(Bash|PowerShell)$".to_string()]);
+
+    let other = looked(
+        Kind::Claude,
+        &entry("PreToolUse", Some("^Read$"), &path),
+        &here,
+        &home,
+        &[],
+    );
+    assert_eq!(other.unfit, Some("matcher"));
+    assert_eq!(other.matcher.as_deref(), Some("^Read$"));
+    assert!(other.fits.contains(&"^(Bash|PowerShell)$".to_string()));
+
+    let fine = looked(Kind::Claude, &entry("Stop", None, &path), &here, &home, &[]);
+    assert_eq!((fine.matcher, fine.fits), (None, Vec::new()));
+}

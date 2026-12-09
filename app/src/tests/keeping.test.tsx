@@ -8,6 +8,7 @@ import { PICK_UP_AND_RELAY } from "../featureFlags";
 import { adopt, fill, perCount, t } from "../locales";
 import { ROW_IDS, ROWS, type Row, type RowId, type Shelf } from "../settingsRows";
 import About from "../ui/About";
+import Choosing from "../ui/Choosing";
 import Coming from "../ui/Coming";
 import HelpBand from "../ui/HelpBand";
 import HiddenFolders from "../ui/HiddenFolders";
@@ -1976,6 +1977,15 @@ describe("the first-run assistant", () => {
     await userEvent.click(await screen.findByRole("button", { name: /google drive/i }));
 
     expect(screen.getAllByRole("button", { name: /^back$/i })).toHaveLength(1);
+  });
+
+  it("says what the folder is for once on the folder step, not again under it", async () => {
+    render(<Welcome onDone={vi.fn()} />);
+    await spoken();
+
+    await screen.findByRole("button", { name: /google drive/i });
+
+    expect(screen.getAllByText(t("keepersWhy"))).toHaveLength(1);
   });
 
   it("makes that folder before writing it down", async () => {
@@ -3968,5 +3978,32 @@ describe("the settings search index", () => {
     await waitFor(() => expect(document.querySelector('[data-setting="candidates"]')).toBeTruthy());
     const seen = new Set(drawn("about"));
     expect(ROW_IDS.filter((id) => ROWS[id].page === "about" && !seen.has(id))).toEqual([]);
+  });
+});
+
+describe("the choice of where to keep the work", () => {
+  const folder = (told?: boolean) =>
+    render(
+      <Choosing
+        busy={false}
+        offered
+        start="folder"
+        told={told}
+        onTrouble={vi.fn()}
+        onDone={vi.fn()}
+      />,
+    );
+
+  it("says what a folder is for on the folder way when nobody has said it above", async () => {
+    folder();
+
+    expect(await screen.findByText(t("keepersWhy"))).toBeTruthy();
+  });
+
+  it("leaves that to the welcome when it was told above", async () => {
+    folder(true);
+
+    await screen.findByRole("button", { name: /^back$/i });
+    expect(screen.queryByText(t("keepersWhy"))).toBeNull();
   });
 });

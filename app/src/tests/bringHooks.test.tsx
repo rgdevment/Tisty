@@ -28,6 +28,8 @@ const hook = (over: Partial<FoundHook> = {}): FoundHook => ({
   tools: "shell",
   timeout: 30,
   unfit: null,
+  matcher: null,
+  fits: [],
   thirdParty: false,
   speaks: false,
   beside: false,
@@ -79,6 +81,46 @@ describe("the list of hooks already in the agents", () => {
     expect(screen.queryByRole("button", { name: "Bring it" })).toBeNull();
     expect(screen.queryByText(/someone else wrote it/)).toBeNull();
     expect(screen.queryByText(/take that entry out of/)).toBeNull();
+  });
+
+  it("names the narrower matcher and the one Tisty writes", async () => {
+    ipc.found = [
+      hook({
+        unfit: "narrower",
+        event: null,
+        tools: null,
+        matcher: "Bash",
+        fits: ["^(Bash|PowerShell)$"],
+      }),
+    ];
+    render(<BringHooks onMade={vi.fn()} onClose={vi.fn()} />);
+    await screen.findByText(
+      /«Bash» covers fewer tools than the one Tisty writes, «\^\(Bash\|PowerShell\)\$»/,
+    );
+    expect(screen.queryByRole("button", { name: "Bring it" })).toBeNull();
+  });
+
+  it("lists the matchers that would fit one Tisty does not write", async () => {
+    ipc.found = [
+      hook({
+        unfit: "matcher",
+        event: null,
+        tools: null,
+        matcher: "^Read$",
+        fits: ["^Bash$", "^Edit$"],
+      }),
+    ];
+    render(<BringHooks onMade={vi.fn()} onClose={vi.fn()} />);
+    await screen.findByText(/does not write the matcher «\^Read\$» at this moment/);
+    expect(screen.getByText(/\^Bash\$ · \^Edit\$/)).toBeTruthy();
+  });
+
+  it("says to leave the matcher empty when Tisty writes none at that moment", async () => {
+    ipc.found = [hook({ unfit: "matcher", event: null, tools: null, matcher: "x", fits: [] })];
+    render(<BringHooks onMade={vi.fn()} onClose={vi.fn()} />);
+    await screen.findByText(
+      /writes no matcher at this moment, and this one says «x»\. To bring it, leave it empty/,
+    );
   });
 
   it("brings one by its key and hands the made hook on", async () => {

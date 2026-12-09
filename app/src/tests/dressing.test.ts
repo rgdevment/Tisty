@@ -848,7 +848,7 @@ describe("a step's dates", () => {
         '<li class="task" data-at="10-20"><span class="check"></span>Other</li></ul>',
     );
 
-    datedSteps(one, { "Call the vet": "Added 18 Oct" });
+    datedSteps(one, { said: { "Call the vet": "Added 18 Oct" }, steps: [] });
 
     const [first, second] = one.querySelectorAll<HTMLElement>("li.task");
     expect(first.title).toBe("Added 18 Oct");
@@ -859,14 +859,93 @@ describe("a step's dates", () => {
     const one = page(
       '<ul data-at="0-20"><li class="task" data-at="0-10"><span class="check"></span>Call the vet</li></ul>',
     );
-    datedSteps(one, { "Call the vet": "Added 18 Oct" });
+    datedSteps(one, { said: { "Call the vet": "Added 18 Oct" }, steps: [] });
     const watch = new MutationObserver(() => {});
     watch.observe(one.documentElement, { subtree: true, attributes: true });
-    datedSteps(one, { "Call the vet": "Added 18 Oct" });
+    datedSteps(one, { said: { "Call the vet": "Added 18 Oct" }, steps: [] });
     expect(watch.takeRecords()).toEqual([]);
     watch.disconnect();
-    datedSteps(one, {});
+    datedSteps(one, { said: {}, steps: [] });
     expect(one.querySelector("li.task")?.hasAttribute("title")).toBe(false);
+  });
+});
+
+describe("a discarded step", () => {
+  const steps = () =>
+    page(
+      '<ul data-at="0-20"><li class="task dropped" data-at="0-10"><span class="check"></span>Call the vet</li>' +
+        '<li class="task" data-at="10-20"><span class="check"></span>Other</li></ul>',
+    );
+
+  it("is struck through by its words, and the others lose the mark", () => {
+    const one = steps();
+    const [first, second] = one.querySelectorAll<HTMLElement>("li.task");
+    first.classList.remove("dropped");
+    second.classList.add("dropped");
+
+    datedSteps(one, {
+      said: {},
+      steps: [
+        { text: "Call the vet", dropped: true },
+        { text: "Other", dropped: false },
+      ],
+    });
+
+    expect(first.classList.contains("dropped")).toBe(true);
+    expect(second.classList.contains("dropped")).toBe(false);
+  });
+
+  it("is told by a cut text that only starts the same way", () => {
+    const one = steps();
+
+    datedSteps(one, { said: {}, steps: [{ text: "Call the…", dropped: true }] });
+
+    expect(one.querySelector("li.task")?.classList.contains("dropped")).toBe(true);
+  });
+
+  it("keeps its dates on the title while it is struck through", () => {
+    const one = steps();
+
+    datedSteps(one, {
+      said: { "Call the vet": "Added 18 Oct · Discarded 20 Oct" },
+      steps: [{ text: "Call the vet", dropped: true }],
+    });
+
+    expect(one.querySelector<HTMLElement>("li.task")?.title).toBe(
+      "Added 18 Oct · Discarded 20 Oct",
+    );
+  });
+
+  it("is told from an open step of the same words by order", () => {
+    const one = page(
+      '<ul data-at="0-30"><li class="task" data-at="0-10"><span class="check"></span>Call the vet<button class="to-part"></button></li>' +
+        '<li class="task" data-at="10-20"><span class="check"></span>Call the vet<button class="to-part"></button></li></ul>',
+    );
+
+    datedSteps(one, {
+      said: {},
+      steps: [
+        { text: "Call the vet", dropped: false },
+        { text: "Call the vet", dropped: true },
+      ],
+    });
+
+    const [first, second] = one.querySelectorAll<HTMLElement>("li.task");
+    expect(first.classList.contains("dropped")).toBe(false);
+    expect(second.classList.contains("dropped")).toBe(true);
+    expect(first.querySelector(".to-part")).not.toBeNull();
+    expect(second.querySelector(".to-part")).toBeNull();
+  });
+
+  it("is not ticked from its box, while a live step still is", () => {
+    const one = steps();
+    const [first, second] = one.querySelectorAll<HTMLElement>("li.task");
+
+    expect(went(first.querySelector(".check") as Element, false)).toBeNull();
+    expect(went(second.querySelector(".check") as Element, false)).toEqual({
+      kind: "tick",
+      at: [10, 20],
+    });
   });
 });
 
