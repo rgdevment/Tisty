@@ -18,7 +18,7 @@ import HookWhenAsk from "./HookWhenAsk";
 import OriginalEntries from "./OriginalEntries";
 import RuleCopies from "./RuleCopies";
 import SkillHeadAsk from "./SkillHeadAsk";
-import SkillUse from "./SkillUse";
+import SkillUse, { SkillChecks } from "./SkillUse";
 import SkillWhomChange from "./SkillWhomChange";
 import { useSharedRow } from "./sharedRow";
 import { type AgentShelf, type CardHands, type CardProps, useAgentCard } from "./useAgentCard";
@@ -360,6 +360,7 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
         <SharedFact shared={shared} />
       </AgentFacts>
       <Notices hands={hands} body={body} onRepair={headed ? () => setHeadAsked(true) : undefined} />
+      {skill && <SkillChecks doc={doc} body={body} />}
       <RuleCopies doc={doc} file={card.file} body={body} failed={hands.failed} />
       <SharedWindows shared={shared} id={card.id} title={doc.label} onError={hands.failed} />
       {hands.shown && <Choice hands={hands} />}

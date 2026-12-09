@@ -319,19 +319,31 @@ export const quiet = (all: readonly Meter[], hushed: readonly Amiss[]) => {
 
 let measuring = true;
 let askingUse: Promise<void> | null = null;
+let usedWritten = 0;
 const toldUse = new Set<() => void>();
 
-export const lookSkillUse = (): Promise<void> => {
-  askingUse ??= invoke<boolean>("agent_skill_use")
+const heardUse = (now: boolean) => {
+  if (now === measuring) return;
+  measuring = now;
+  for (const one of toldUse) one();
+};
+
+// Given the switch just written, it shows at once; a read begun before the write is dropped and read again.
+export const lookSkillUse = (written?: boolean): Promise<void> => {
+  if (written !== undefined) {
+    usedWritten += 1;
+    heardUse(written);
+  }
+  if (askingUse) return askingUse;
+  const since = usedWritten;
+  askingUse = invoke<boolean>("agent_skill_use")
     .then((on) => {
-      const now = on !== false;
-      if (now === measuring) return;
-      measuring = now;
-      for (const one of toldUse) one();
+      if (since === usedWritten) heardUse(on !== false);
     })
     .catch(() => undefined)
     .finally(() => {
       askingUse = null;
+      if (since !== usedWritten) void lookSkillUse();
     });
   return askingUse;
 };

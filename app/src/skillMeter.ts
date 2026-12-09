@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useSyncExternalStore } from "react";
 import { AGENTS_CHANGED } from "./agentsSync";
 import { daysFrom, numbered } from "./format";
+import { lookSkillUse } from "./hookMeter";
 import { fill, locale, perCount, t } from "./locales";
 
 export interface SkillMeter {
@@ -56,6 +57,7 @@ export const measureSkills = async (on: boolean): Promise<void> => {
   await invoke("agent_skill_use_set", { on });
   written += 1;
   tell({ ...measured, on });
+  void lookSkillUse(on);
   window.dispatchEvent(new Event(AGENTS_CHANGED));
 };
 
