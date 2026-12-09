@@ -53,6 +53,17 @@
         "matcher": "bash|powershell|shell",
         "timeoutSec": 10,
         "type": "command"
+      },
+      {
+        "args": [
+          "hook",
+          "copilot",
+          "skill"
+        ],
+        "exec": "C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe",
+        "matcher": "^skill$",
+        "timeoutSec": 10,
+        "type": "command"
       }
     ],
     "sessionStart": [

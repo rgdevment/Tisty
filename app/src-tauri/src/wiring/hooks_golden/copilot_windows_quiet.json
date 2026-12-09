@@ -1,0 +1,72 @@
+{
+  "hooks": {
+    "preToolUse": [
+      {
+        "matcher": "create|bash|powershell|shell",
+        "powershell": "& 'C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe' hook copilot before; exit 0",
+        "timeoutSec": 10,
+        "type": "command"
+      }
+    ],
+    "agentStop": [
+      {
+        "args": [
+          "hook",
+          "copilot",
+          "stop"
+        ],
+        "exec": "C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe",
+        "timeoutSec": 10,
+        "type": "command"
+      }
+    ],
+    "postToolUse": [
+      {
+        "args": [
+          "hook",
+          "copilot",
+          "tool"
+        ],
+        "exec": "C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe",
+        "matcher": "create|edit|apply_patch|str_replace_editor",
+        "timeoutSec": 10,
+        "type": "command"
+      },
+      {
+        "args": [
+          "hook",
+          "copilot",
+          "tool"
+        ],
+        "exec": "C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe",
+        "matcher": "tisty-.*",
+        "timeoutSec": 10,
+        "type": "command"
+      },
+      {
+        "args": [
+          "hook",
+          "copilot",
+          "shell"
+        ],
+        "exec": "C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe",
+        "matcher": "bash|powershell|shell",
+        "timeoutSec": 10,
+        "type": "command"
+      }
+    ],
+    "sessionStart": [
+    {
+      "args": [
+        "hook",
+        "copilot",
+        "start"
+      ],
+      "exec": "C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe",
+      "timeoutSec": 15,
+      "type": "command"
+    }
+  ]
+  },
+  "version": 1
+}

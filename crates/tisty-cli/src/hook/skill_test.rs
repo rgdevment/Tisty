@@ -91,3 +91,78 @@ fn a_kept_use_is_one_bounded_line_by_who_used_it() {
     assert_eq!(runs[0].by, By::Person);
     assert_eq!(runs[0].agent, "claude-code");
 }
+
+#[test]
+fn copilots_tool_args_as_an_object_name_the_skill() {
+    let said = r#"{"toolName":"skill","toolArgs":{"skill":"zebra-ledger"}}"#;
+    assert_eq!(named_in(said, By::Agent), Some("zebra-ledger".to_string()));
+    let said = r#"{"toolName":"skill","toolArgs":{"name":"zebra-ledger"}}"#;
+    assert_eq!(named_in(said, By::Agent), Some("zebra-ledger".to_string()));
+}
+
+#[test]
+fn copilots_tool_args_as_json_inside_a_string_name_the_skill() {
+    let said = r#"{"toolName":"skill","toolArgs":"{\"skill\":\"zebra-ledger\"}"}"#;
+    assert_eq!(named_in(said, By::Agent), Some("zebra-ledger".to_string()));
+    let said = r#"{"toolName":"skill","toolArgs":"{\"name\":\"zebra-ledger\"}"}"#;
+    assert_eq!(named_in(said, By::Agent), Some("zebra-ledger".to_string()));
+}
+
+#[test]
+fn tool_input_wins_over_tool_args() {
+    let said = r#"{"tool_input":{"skill":"first"},"toolArgs":{"skill":"second"}}"#;
+    assert_eq!(named_in(said, By::Agent), Some("first".to_string()));
+}
+
+#[test]
+fn tool_args_are_read_for_the_agent_alone() {
+    let said = r#"{"toolArgs":{"skill":"zebra-ledger"}}"#;
+    assert_eq!(named_in(said, By::Person), None);
+}
+
+#[test]
+fn tool_args_that_are_not_a_skill_name_nothing() {
+    for said in [
+        r#"{"toolArgs":3}"#,
+        r#"{"toolArgs":null}"#,
+        r#"{"toolArgs":"just words"}"#,
+        r#"{"toolArgs":"[1,2]"}"#,
+        r#"{"toolArgs":"{\"skill\":"}"#,
+        r#"{"toolArgs":[{"skill":"x"}]}"#,
+        r#"{"toolArgs":{"skill":3}}"#,
+        r#"{"toolArgs":{}}"#,
+        r#"{"toolArgs":{"skill":""}}"#,
+        r#"{"toolArgs":{"skill":"   "}}"#,
+        r#"{"toolArgs":"{\"skill\":\"  \"}"}"#,
+    ] {
+        assert_eq!(named_in(said, By::Agent), None, "{said}");
+    }
+}
+
+#[test]
+fn a_call_to_another_tool_names_no_skill_even_with_a_name_argument() {
+    for said in [
+        r#"{"tool_name":"run_shell_command","tool_input":{"name":"x"}}"#,
+        r#"{"toolName":"bash","toolArgs":{"name":"x"}}"#,
+        r#"{"tool_name":"read","tool_input":{"skill":"x"}}"#,
+    ] {
+        assert_eq!(named_in(said, By::Agent), None, "{said}");
+    }
+    for (said, tool) in [
+        (
+            r#"{"tool_name":"Skill","tool_input":{"skill":"x"}}"#,
+            "Skill",
+        ),
+        (
+            r#"{"tool_name":"activate_skill","tool_input":{"name":"x"}}"#,
+            "activate_skill",
+        ),
+        (r#"{"toolName":"skill","toolArgs":{"skill":"x"}}"#, "skill"),
+        (
+            r#"{"tool_name":"skill","tool_input":{"name":"x"}}"#,
+            "skill",
+        ),
+    ] {
+        assert_eq!(named_in(said, By::Agent), Some("x".to_string()), "{tool}");
+    }
+}

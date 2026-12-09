@@ -126,6 +126,7 @@ const GEMINI: &[Entry] = &[
         Some("^(write_file|run_shell_command)$"),
         BEFORE,
     ),
+    grouped("AfterTool", Some("^activate_skill$"), SKILL),
 ];
 
 const COPILOT: &[Entry] = &[
@@ -139,6 +140,7 @@ const COPILOT: &[Entry] = &[
     flat("postToolUse", Some("bash|powershell|shell"), SHELL),
     flat("agentStop", None, STOP),
     flat("preToolUse", Some("create|bash|powershell|shell"), BEFORE),
+    flat("postToolUse", Some("^skill$"), SKILL),
 ];
 
 const CODEX: &[Entry] = &[
@@ -177,6 +179,8 @@ const QWEN: &[Entry] = &[
         Some("^(write_file|run_shell_command)$"),
         BEFORE,
     ),
+    grouped("PostToolUse", Some("^skill$"), SKILL),
+    grouped("UserPromptExpansion", None, TYPED),
 ];
 
 const FACTORY: &[Entry] = &[
@@ -242,14 +246,14 @@ impl Kind {
 
     pub fn events(self) -> &'static [&'static str] {
         match self {
-            Kind::Claude => &[
+            Kind::Claude | Kind::Qwen => &[
                 "SessionStart",
                 "PreToolUse",
                 "PostToolUse",
                 "Stop",
                 "UserPromptExpansion",
             ],
-            Kind::Codex | Kind::Antigravity | Kind::Qwen | Kind::Factory | Kind::Devin => {
+            Kind::Codex | Kind::Antigravity | Kind::Factory | Kind::Devin => {
                 &["SessionStart", "PreToolUse", "PostToolUse", "Stop"]
             }
             Kind::Cursor => &[

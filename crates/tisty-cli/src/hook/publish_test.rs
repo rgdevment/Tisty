@@ -297,6 +297,17 @@ fn a_merge_with_nothing_named_takes_the_branch_of_head() {
 }
 
 #[test]
+fn a_merge_with_nothing_named_run_after_going_back_to_main_names_no_branch() {
+    let here = place("main");
+
+    let merged = one(&here.repo, "gh pr merge -d", &nothing());
+    let pushed = one(&here.repo, "git push", &nothing());
+
+    assert_eq!(merged.branch, None);
+    assert_eq!(pushed.branch.as_deref(), Some("main"));
+}
+
+#[test]
 fn a_merge_of_a_number_names_no_branch_and_no_commit() {
     let here = place("feat/x");
 
@@ -444,4 +455,29 @@ fn a_push_naming_no_remote_says_no_repo_when_its_branch_pushes_to_a_fork() {
 
     assert_eq!(plain.repo.as_deref(), Some("github.com/owner/repo"));
     assert_eq!(forked.repo, None);
+}
+
+#[test]
+fn a_push_naming_no_remote_follows_push_default_over_the_remote_of_its_branch() {
+    let here = place("feat/x");
+    git(&here.repo, &["config", "branch.feat/x.remote", "origin"]);
+    git(&here.repo, &["config", "remote.pushDefault", "fork"]);
+
+    let forked = one(&here.repo, "git push", &nothing());
+
+    assert_eq!(forked.repo, None);
+}
+
+#[test]
+fn a_push_remote_of_the_branch_wins_over_push_default() {
+    let here = place("feat/x");
+    git(&here.repo, &["config", "remote.pushDefault", "fork"]);
+    git(
+        &here.repo,
+        &["config", "branch.feat/x.pushRemote", "origin"],
+    );
+
+    let seen = one(&here.repo, "git push", &nothing());
+
+    assert_eq!(seen.repo.as_deref(), Some("github.com/owner/repo"));
 }
