@@ -740,10 +740,12 @@ impl Reading<'_> {
                     false => 0,
                 };
             if self.wants("parts") {
+                // The parts share the room the steps leave, and narrowing them narrows it too.
                 let room = match shown.open_steps {
                     usize::MAX => usize::MAX,
                     _ => OPEN_STEPS_SHOWN.saturating_sub(open_steps),
-                };
+                }
+                .min(shown.open_parts);
                 let parts_shown = Shown {
                     closed_parts: shown.closed_parts || self.named("parts"),
                     ..shown

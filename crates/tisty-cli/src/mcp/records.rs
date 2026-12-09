@@ -2,7 +2,8 @@ use serde_json::{Value, json};
 use tisty_core::event::{LogAdd, Op, RecordAdd, Restage};
 use tisty_core::model::{Record, RecordKind, RecordStage, StepId, Task, TaskId};
 use tisty_core::record_link::{
-    branch_record_id, is_full_commit, is_web, record_id, repo_named, repo_of,
+    branch_record_id, is_full_commit, keepable, names_someone, record_id, repo_named, repo_of,
+    without_someone,
 };
 use tisty_core::{Paths, State, Store};
 use ulid::Ulid;
@@ -366,7 +367,15 @@ fn asked(args: &Value) -> Result<Asked, Refused> {
         None => None,
     };
     let url = word("url");
-    if let Some(url) = url.as_deref().filter(|one| !is_web(one)) {
+    if let Some(url) = url.as_deref().filter(|one| names_someone(one)) {
+        return Err(Refused::Tool(format!(
+            "this `url` carries a name or a key before its host: what is written here reaches \
+             every computer of the person, so write it without them, as `{}`. Nothing was \
+             written.",
+            without_someone(url)
+        )));
+    }
+    if let Some(url) = url.as_deref().filter(|one| !keepable(one)) {
         return Err(Refused::Tool(format!(
             "{url:?} is not a web link: `url` is the record's `https://` address. A local path is \
              never kept, since what is written here reaches every computer of the person. Nothing \

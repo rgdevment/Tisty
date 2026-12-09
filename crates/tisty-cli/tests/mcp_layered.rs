@@ -698,6 +698,14 @@ fn a_record_that_does_not_fit_is_refused_and_nothing_is_written() {
             "is not a web link",
         ),
         (
+            json!({ "kind": "pr", "stage": "open", "url": "https://me:ghp_secret@github.com/o/r/pull/5" }),
+            "a name or a key",
+        ),
+        (
+            json!({ "kind": "pr", "stage": "open", "url": "https://github.com/o/r/pull/5/\u{1b}[31m" }),
+            "is not a web link",
+        ),
+        (
             json!({ "kind": "issue", "stage": "open", "url": "https://github.com/o/r/issues/3", "branch": "feat/x" }),
             "belong to a pull request",
         ),
