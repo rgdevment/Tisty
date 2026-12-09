@@ -2301,6 +2301,89 @@ fn the_part_pull_requests_of_a_mother_share_one_allowance_and_count_the_rest() {
 }
 
 #[test]
+fn a_mother_full_of_long_records_and_part_pull_requests_keeps_its_index_within_eight_thousand() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let parts: Vec<Value> = (1..=8)
+        .map(|n| json!({ "title": format!("Part {n}"), "steps": ["a"] }))
+        .collect();
+    let steps: Vec<String> = (1..=25)
+        .map(|n| format!("{n} {}", "s".repeat(90)))
+        .collect();
+    let made = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Ship the export", "list": "Personal",
+                "steps": steps, "parts": parts }),
+    );
+    let mother = shown(&made)["id"].as_str().unwrap().to_string();
+    let long = "t".repeat(190);
+    for n in 1..=25u32 {
+        talk.call(
+            "task_note",
+            record_args(
+                &mother,
+                &format!("{n} {long}\nwhy"),
+                json!({ "kind": "pr", "stage": "open",
+                        "url": format!("https://github.com/Owner/Repo/pull/{n}") }),
+            ),
+        );
+    }
+    for at in 1..=8u32 {
+        let part = served.person().id_of(&format!("Part {at}")).to_string();
+        for n in 0..5u32 {
+            talk.call(
+                "task_note",
+                record_args(
+                    &part,
+                    &format!("{at}{n} {long}\nwhy"),
+                    json!({ "kind": "pr", "stage": "failed",
+                            "url": format!("https://github.com/Owner/Repo/pull/{}", 100 + at * 10 + n) }),
+                ),
+            );
+        }
+    }
+
+    let said = talk.call("workspace_read", json!({ "task": mother }));
+
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(
+        told.chars().count() <= 8_000,
+        "{} chars",
+        told.chars().count()
+    );
+    let listed: usize = shown(&said)["parts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["prs"].as_array().map_or(0, Vec::len))
+        .sum();
+    assert!(listed < 8, "{listed} part PRs on a narrowed index");
+}
+
+#[test]
+fn resolving_with_a_pr_written_as_owner_repo_number_that_is_recorded_adds_no_hint() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    files_pr_number(&mut talk, &mother, 20);
+    for step in ["write", "test"] {
+        talk.call(
+            "task_edit_steps",
+            json!({ "action": "tick", "task": part, "steps": [step] }),
+        );
+    }
+
+    let said = talk.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": part, "body": "Done and proven",
+                "pr": "Owner/Repo#20" }),
+    );
+
+    let told = said["content"][0]["text"].as_str().unwrap();
+    assert!(!told.contains("is not among its records"), "{told}");
+}
+
+#[test]
 fn resolving_with_a_pr_of_another_repo_and_the_same_number_adds_the_hint() {
     let served = Served::new();
     let mut talk = served.connect();

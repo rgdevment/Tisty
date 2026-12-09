@@ -172,8 +172,17 @@ fn unrecorded(state: &State, task: &tisty_core::model::Task, pr: Option<&str>) -
     };
     let asked = tisty_core::record_link::read(pr);
     let repo = asked.as_ref().and_then(|link| link.repo.clone());
-    let number = pr
-        .trim_start_matches('#')
+    let (named_repo, after_hash) = match pr.rsplit_once('#') {
+        Some((repo, number)) if !repo.is_empty() && !repo.contains("://") => (Some(repo), number),
+        _ => (None, pr.trim_start_matches('#')),
+    };
+    let repo = repo.or_else(|| {
+        named_repo.and_then(|named| {
+            tisty_core::record_link::read(&format!("https://github.com/{named}/pull/0"))
+                .and_then(|link| link.repo)
+        })
+    });
+    let number = after_hash
         .parse::<u64>()
         .ok()
         .or_else(|| asked.and_then(|link| link.number));

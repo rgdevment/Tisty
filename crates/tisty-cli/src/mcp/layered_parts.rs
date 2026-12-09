@@ -5,7 +5,7 @@ use tisty_core::mother::{PartLine, Waiting};
 use super::{Reading, Refs, Shown, Told, record_rank, record_stage, step_stage};
 
 const WAITING: &str = "waiting on the person";
-// A part's pull requests read from its mother, open ones first, within one shared allowance.
+// A part's pull requests read from its mother, open ones first, within one allowance that narrows with the records.
 const PART_PRS_SHOWN: usize = 5;
 const PARTS_PRS_SHOWN: usize = 8;
 
@@ -128,7 +128,7 @@ impl Reading<'_> {
         let mut kept = Vec::new();
         let mut left = Map::new();
         let mut open_shown = 0;
-        let mut prs_room = PARTS_PRS_SHOWN;
+        let mut prs_room = PARTS_PRS_SHOWN.min(shown.open_records / 3);
         let mut count = |key: &str| {
             let held = left.entry(key).or_insert(json!(0));
             *held = json!(held.as_u64().unwrap_or(0) + 1);
