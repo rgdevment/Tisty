@@ -380,6 +380,24 @@ fn without_the_flag_a_session_is_handed_back_then_let_go_then_handed_back_again(
 }
 
 #[test]
+fn a_claude_code_stop_inside_cursor_leaves_cursor_s_own_hand_back_standing() {
+    let home = Home::new();
+    home.registers(denying(), Event::Stop, &["claude-code", "cursor"], 30);
+    let heard = r#"{"session_id":"s1","cursor_version":"1.0"}"#;
+    let cursor = || home.hook_named(name(), "cursor", heard);
+    assert_eq!(denied(&cursor()), hands_back_shape("cursor", "no rm here"));
+    assert_eq!(silent(&home.hook_named(name(), "claude-code", heard)), "");
+    assert_eq!(silent(&cursor()), "");
+    // The borrowed run coming first changes nothing either.
+    let other = r#"{"session_id":"s2","cursor_version":"1.0"}"#;
+    let cursor = || home.hook_named(name(), "cursor", other);
+    assert_eq!(silent(&home.hook_named(name(), "claude-code", other)), "");
+    assert_eq!(denied(&cursor()), hands_back_shape("cursor", "no rm here"));
+    assert_eq!(silent(&home.hook_named(name(), "claude-code", other)), "");
+    assert_eq!(silent(&cursor()), "");
+}
+
+#[test]
 fn without_the_flag_or_a_session_a_stop_never_hands_back() {
     let home = Home::new();
     home.registers(denying(), Event::Stop, &AGENTS, 30);

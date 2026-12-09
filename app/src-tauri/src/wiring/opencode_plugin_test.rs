@@ -405,7 +405,12 @@ report.read = {
 reset();
 const shell = { output: "done" };
 await hooks["tool.execute.after"]({ sessionID: "s1", tool: "bash", args: { command: "ls" } }, shell);
-report.shell = { output: shell.output, moments: moments() };
+report.shell = { output: shell.output, moments: moments(), input: firstInput() };
+for (const [label, metadata] of [["failed", { exit: 1 }], ["passed", { exit: 0 }], ["killed", { exit: null, killed: true }], ["timedOut", { timeout: true }], ["unsaid", { exit: null }]]) {
+  reset();
+  await hooks["tool.execute.after"]({ sessionID: "s1", tool: "bash", args: { command: "git push" } }, { output: "x", metadata });
+  report["shell_" + label] = firstInput();
+}
 for (const tool of ["edit", "write", "apply_patch", "tisty_task_note", "read", "grep"]) {
   reset();
   const out = { output: "kept" };
@@ -876,6 +881,27 @@ fn the_plugin_appends_the_shell_context_to_the_output_and_asks_only_for_what_it_
         let told = &report[format!("after_{tool}")];
         assert_eq!(told["moments"], json!([]), "{tool}");
         assert_eq!(told["output"], "kept", "{tool}");
+    }
+}
+
+#[test]
+fn the_plugin_hands_on_a_shell_command_s_exit_code_and_never_its_mixed_output() {
+    let Some(report) = ran() else { return };
+
+    assert_eq!(
+        report["shell_failed"]["tool_response"],
+        json!({ "exit_code": 1 })
+    );
+    assert_eq!(
+        report["shell_passed"]["tool_response"],
+        json!({ "exit_code": 0 })
+    );
+    for label in ["shell_killed", "shell_timedOut"] {
+        let told = &report[label]["tool_response"];
+        assert_eq!(told, &json!({ "interrupted": true }), "{label}");
+    }
+    for label in ["shell", "shell_unsaid"] {
+        assert!(report[label].get("tool_response").is_none(), "{label}");
     }
 }
 

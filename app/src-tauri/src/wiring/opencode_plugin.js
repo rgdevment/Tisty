@@ -124,7 +124,15 @@ export const TistyHooks = async ({ client, directory } = {}) => {
         if (!input?.sessionID || typeof tool !== "string") return;
         const shell = SHELLS.includes(tool);
         if (!shell && !EDITING.includes(tool) && !tool.startsWith(OURS)) return;
-        const said = await asked(shell ? "shell" : "tool", heard(input, input?.args));
+        const call = heard(input, input?.args);
+        // Only the exit code: opencode mixes stderr into the output, which can name another pull request.
+        const ended = output?.metadata;
+        if (shell && (ended?.killed === true || ended?.timeout === true)) {
+          call.tool_response = { interrupted: true };
+        } else if (shell && typeof ended?.exit === "number") {
+          call.tool_response = { exit_code: ended.exit };
+        }
+        const said = await asked(shell ? "shell" : "tool", call);
         const context = told(said, "context");
         if (shell && context && typeof output?.output === "string") {
           output.output = `${output.output}\n\n${context}`;
