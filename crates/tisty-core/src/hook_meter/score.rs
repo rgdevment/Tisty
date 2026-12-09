@@ -514,7 +514,11 @@ pub fn family(tool: &str) -> Option<&'static str> {
         Some("shell")
     } else if WRITE.contains(&tool) {
         Some("write")
-    } else if tool.starts_with("mcp_") || tool.starts_with("MCP:") || tool.contains("___") {
+    } else if tool == "call_mcp_tool"
+        || tool.starts_with("mcp_")
+        || tool.starts_with("MCP:")
+        || tool.contains("___")
+    {
         Some("mcp")
     } else {
         None

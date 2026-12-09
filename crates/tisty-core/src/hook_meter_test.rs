@@ -679,3 +679,73 @@ fn the_meter_serializes_its_new_fields_in_camel_case() {
     assert!(json["toolsRest"].is_null());
     assert_eq!(json["slowest"].as_array().unwrap().len(), 2);
 }
+
+fn told(code: Option<i32>, acted: Option<bool>, spoke: Option<bool>) -> Run {
+    let mut one = shaped(ran(ago(0.0), 10), "before-tool", None, code);
+    one.acted = acted;
+    one.spoke = spoke;
+    one
+}
+
+#[test]
+fn a_run_that_says_it_acted_counts_as_acted_whatever_its_code() {
+    let runs = vec![
+        told(Some(0), Some(true), None),
+        told(None, Some(true), None),
+    ];
+    assert_eq!(only(&runs).acted, 2);
+}
+
+#[test]
+fn a_run_that_says_it_did_not_act_does_not_count_even_with_a_two() {
+    let runs = vec![
+        told(Some(2), Some(false), None),
+        told(Some(2), Some(false), None),
+    ];
+    assert_eq!(only(&runs).acted, 0);
+}
+
+#[test]
+fn an_old_line_without_acted_still_counts_a_two_on_before_tool_as_acting() {
+    let mut old = told(Some(2), None, None);
+    old.event = "before-tool".into();
+    let mut after = told(Some(2), None, None);
+    after.event = "after-tool".into();
+    assert_eq!(only(&[old, after]).acted, 1);
+}
+
+#[test]
+fn spoke_is_what_the_run_kept() {
+    assert_eq!(spoke(&told(Some(2), Some(true), Some(false))), Some(false));
+    assert_eq!(spoke(&told(Some(2), Some(true), Some(true))), Some(true));
+    assert_eq!(spoke(&told(Some(2), Some(true), None)), None);
+}
+
+#[test]
+fn acts_that_gave_no_reason_reach_the_mute_cost_of_the_score() {
+    let runs: Vec<Run> = (0..120)
+        .map(|n| {
+            let at = ago(8.0 - f64::from(n) * 0.05);
+            let mut one = shaped(ran(at, 10), "before-tool", None, Some(0));
+            one.acted = Some(n < 10);
+            one.spoke = (n < 10).then_some(false);
+            one
+        })
+        .collect();
+    let declared = Declared {
+        event: "before-tool".into(),
+        tools: "Bash".into(),
+        ..Declared::default()
+    };
+    let meters = measured_with(&runs, now(), &jiff::tz::TimeZone::UTC, &|_| {
+        Some(declared.clone())
+    });
+    let score = meters[0].score.as_ref().unwrap();
+    let fits = score
+        .parts
+        .iter()
+        .find(|part| part.kind == score::Kind::Fits)
+        .unwrap();
+    assert_eq!(fits.why, score::Why::Mute);
+    assert_eq!(fits.count, Some(10));
+}
