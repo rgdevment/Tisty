@@ -902,6 +902,31 @@ fn a_closed_task_refuses_everything_but_an_open_record_ending() {
 }
 
 #[test]
+fn a_closed_task_takes_a_record_ending_that_repeats_its_own_title() {
+    let served = Served::new();
+    let (task, _record) = closed_with_an_open_pr(&served);
+    let id = person::task(&task);
+    let mut talk = served.connect();
+
+    talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Landed",
+            json!({ "url": URL, "stage": "merged", "title": "Export the data" }),
+        ),
+    );
+
+    let state = served.person().state();
+    assert_eq!(
+        state.tasks[&id].records[0].stage,
+        tisty_core::model::RecordStage::Merged
+    );
+    assert_eq!(state.tasks[&id].records[0].title, "Export the data");
+    assert!(!state.tasks[&id].is_open());
+}
+
+#[test]
 fn a_hidden_closed_task_does_not_hear_its_pull_request_end() {
     let served = Served::new();
     let (task, record) = closed_with_an_open_pr(&served);

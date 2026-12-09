@@ -292,7 +292,12 @@ fn after_closing(
             "{closed} Leave `step` and `replaces` out."
         )));
     }
-    if asked.pull_only() || asked.title.is_some() {
+    if asked.pull_only()
+        || asked
+            .title
+            .as_deref()
+            .is_some_and(|one| one != record.title)
+    {
         return Err(Refused::Tool(format!(
             "{closed} Its title, repo, branch and commit stay as they were: leave them out."
         )));
