@@ -258,6 +258,28 @@ describe("PrSection", () => {
     });
   });
 
+  it("still lists the linked pull requests of a closed task that shows only its parts", () => {
+    const linked = [
+      { url: "https://x.test/o/r/pull/9", repo: "x.test/o/r", number: 9 },
+      { url: "https://x.test/o/r/pull/12", repo: "x.test/o/r", number: 12 },
+    ];
+    render(<PrSection task={task} layers={{ steps: [], linked }} onGo={go} partsOnly />);
+
+    expect(screen.getByText(perCount("layerLinkedOnly", 2))).toBeTruthy();
+    expect(screen.getByRole("button", { name: "#9" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "#12" })).toBeTruthy();
+    expect(screen.getAllByText(t("layerLinkedNoStage"))).toHaveLength(2);
+    expect(screen.queryByText(/^title-failed/)).toBeNull();
+  });
+
+  it("draws nothing for a parts-only view with no linked and no part pull requests", () => {
+    const { container } = render(
+      <PrSection task={task} layers={{ steps: [], linked: [] }} onGo={go} partsOnly />,
+    );
+
+    expect(container.textContent).toBe("");
+  });
+
   it("puts the linked ones under their own heading when there are recorded ones too", () => {
     const linked = [{ url: "https://x.test/o/r/pull/9", repo: "x.test/o/r", number: 9 }];
     render(<PrSection task={task} layers={{ steps: [], linked }} onGo={go} />);

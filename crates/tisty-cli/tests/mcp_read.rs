@@ -155,7 +155,6 @@ fn a_field_of_one_kind_sent_with_the_other_is_refused_and_named() {
         ("from", json!(1), "from"),
         ("to", json!(2), "to"),
         ("chars", json!(10), "chars"),
-        ("cursor", json!(2), "cursor"),
     ] {
         let why = talk.refused("workspace_read", json!({ "task": task, field: value }));
         assert!(

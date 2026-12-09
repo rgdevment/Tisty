@@ -1279,6 +1279,73 @@ fn a_cursor_skips_the_latest_changes_and_pages_back_through_the_trail() {
 }
 
 #[test]
+fn a_trail_never_shows_the_key_a_stored_link_carries_before_its_host() {
+    use tisty_core::event::{Op, RecordAdd};
+    use tisty_core::model::{RecordKind, RecordStage};
+
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    let record = ulid::Ulid::generate();
+    let keyed = "https://me:ghp_secret@github.com/o/r/pull/1";
+    let mut first = RecordAdd::new(record, RecordKind::Pr, "Export", RecordStage::Open);
+    first.url = Some(keyed.into());
+    served.person().does(Op::TaskRecord { id, d: first });
+    let mut next = RecordAdd::new(record, RecordKind::Pr, "Export", RecordStage::Open);
+    next.url = Some("https://github.com/o/r/pull/2".into());
+    served.person().does(Op::TaskRecord { id, d: next });
+    let mut back = RecordAdd::new(record, RecordKind::Pr, "Export", RecordStage::Open);
+    back.url = Some(keyed.into());
+    served.person().does(Op::TaskRecord { id, d: back });
+
+    let said = trail_of(&mut talk, &task, json!({}));
+
+    let whole = format!("{}{}", told(&said), shown(&said));
+    assert!(!whole.contains("ghp_secret"), "{whole}");
+    assert!(!whole.contains("me:"), "{whole}");
+    assert!(
+        told(&said).contains("https://github.com/o/r/pull/1"),
+        "{whole}"
+    );
+    let pages = shown(&said)["trail"].as_array().unwrap();
+    assert!(
+        pages
+            .iter()
+            .any(|one| one["url"] == "https://github.com/o/r/pull/1"),
+        "{whole}"
+    );
+    let changed = pages
+        .iter()
+        .flat_map(|one| one["changes"].as_array().into_iter().flatten())
+        .filter(|one| one["field"] == "url")
+        .collect::<Vec<_>>();
+    assert_eq!(changed.len(), 2, "{whole}");
+    assert_eq!(changed[0]["from"], "https://github.com/o/r/pull/1");
+    assert_eq!(changed[1]["to"], "https://github.com/o/r/pull/1");
+}
+
+#[test]
+fn a_cursor_on_a_task_without_its_trail_view_is_refused_naming_it() {
+    let served = Served::new();
+    let id = served.person().id_of("algo mio").to_string();
+    let doc = served.person().writes_doc(
+        "# Recetas
+
+arroz
+",
+    );
+    let mut talk = served.connect();
+
+    let said = talk.refused("workspace_read", json!({ "task": id, "cursor": 40 }));
+
+    assert!(said.contains("`view: \"trail\"`"), "{said}");
+    assert!(said.contains("Nothing was read"), "{said}");
+    let paged = talk.call("workspace_read", json!({ "doc": doc, "cursor": 0 }));
+    assert!(told(&paged).contains("arroz"), "{paged}");
+}
+
+#[test]
 fn a_cursor_that_is_not_a_whole_number_is_refused_naming_it() {
     let served = Served::new();
     let id = served.person().id_of("algo mio").to_string();
