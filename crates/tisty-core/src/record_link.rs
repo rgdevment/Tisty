@@ -78,27 +78,125 @@ pub fn keepable(url: &str) -> bool {
             .any(|one| one.is_control() || one.is_whitespace())
 }
 
-/// A user, a password or a token written before the host, such as `https://me:key@host/...`.
+/// A user, a password or a token before the host, or a parameter that holds a secret.
 pub fn names_someone(url: &str) -> bool {
-    let Some((_, rest)) = url.trim().split_once("://") else {
-        return false;
-    };
-    let rest = rest.split(['?', '#']).next().unwrap_or_default();
-    rest.split('/').next().unwrap_or_default().contains('@')
+    let url = url.trim();
+    let before_host = url.split_once("://").is_some_and(|(_, rest)| {
+        let rest = rest.split(['?', '#']).next().unwrap_or_default();
+        rest.split('/').next().unwrap_or_default().contains('@')
+    });
+    let (_, query, fragment) = cut(url);
+    before_host
+        || [query, fragment]
+            .into_iter()
+            .flatten()
+            .any(|part| part.split('&').any(secret_named))
 }
 
-/// The link with what stands before its host taken out, cut at the host's own `@`.
+/// The link without what stands before its host, cut at the host's own `@`, nor its secrets.
 pub fn without_someone(url: &str) -> String {
-    let url = url.trim();
-    let Some((scheme, rest)) = url.split_once("://") else {
+    if !names_someone(url) {
         return url.to_string();
+    }
+    let url = url.trim();
+    let (head, rest) = match url.split_once("://") {
+        Some((scheme, rest)) => (format!("{scheme}://"), rest),
+        None => (String::new(), url),
     };
     let ends = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let (authority, after) = rest.split_at(ends);
-    let host = authority
-        .rsplit_once('@')
-        .map_or(authority, |(_, host)| host);
-    format!("{scheme}://{host}{after}")
+    let host = match head.is_empty() {
+        true => authority,
+        false => authority
+            .rsplit_once('@')
+            .map_or(authority, |(_, host)| host),
+    };
+    let (path, query, fragment) = cut(after);
+    let mut out = format!("{head}{host}{path}");
+    for (mark, part) in [('?', query), ('#', fragment)] {
+        if let Some(kept) = part.map(kept_params).filter(|one| !one.is_empty()) {
+            out.push(mark);
+            out.push_str(&kept);
+        }
+    }
+    out
+}
+
+fn cut(url: &str) -> (&str, Option<&str>, Option<&str>) {
+    let (before, fragment) = match url.split_once('#') {
+        Some((before, fragment)) => (before, Some(fragment)),
+        None => (url, None),
+    };
+    let (path, query) = match before.split_once('?') {
+        Some((path, query)) => (path, Some(query)),
+        None => (before, None),
+    };
+    (path, query, fragment)
+}
+
+fn kept_params(part: &str) -> String {
+    part.split('&')
+        .filter(|one| !secret_named(one))
+        .collect::<Vec<_>>()
+        .join("&")
+}
+
+const SECRET_WORDS: [&str; 17] = [
+    "token",
+    "code",
+    "key",
+    "secret",
+    "sig",
+    "signature",
+    "password",
+    "passwd",
+    "pwd",
+    "auth",
+    "authorization",
+    "credential",
+    "credentials",
+    "session",
+    "jwt",
+    "bearer",
+    "otp",
+];
+
+// Run together, as `accesstoken`: `key` is left out, or `monkey` would be a secret.
+const SECRET_ENDS: [&str; 4] = ["token", "secret", "password", "apikey"];
+
+fn secret_named(param: &str) -> bool {
+    let Some((name, _)) = param.split_once('=') else {
+        return false;
+    };
+    decoded(name)
+        .to_ascii_lowercase()
+        .split(|one: char| !one.is_ascii_alphanumeric())
+        .any(|word| {
+            SECRET_WORDS.contains(&word) || SECRET_ENDS.iter().any(|end| word.ends_with(end))
+        })
+}
+
+fn decoded(name: &str) -> String {
+    let bytes = name.as_bytes();
+    let hex = |one: u8| (one as char).to_digit(16);
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut at = 0;
+    while at < bytes.len() {
+        let escaped = (bytes[at] == b'%' && at + 2 < bytes.len())
+            .then(|| Some(hex(bytes[at + 1])? * 16 + hex(bytes[at + 2])?))
+            .flatten();
+        match escaped {
+            Some(one) => {
+                out.push(one as u8);
+                at += 3;
+            }
+            None => {
+                out.push(bytes[at]);
+                at += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 pub fn repo_of(url: &str) -> Option<String> {

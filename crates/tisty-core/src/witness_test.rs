@@ -577,3 +577,29 @@ fn what_a_library_said_is_masked_like_any_reason() {
     );
     assert!(!said.contains(&secret), "{said}");
 }
+
+#[test]
+fn an_attachment_name_with_spaces_and_punctuation_is_cut_whole() {
+    let windows =
+        Fact::Why(r"C:\data\attachments\2026-08\Contract (signed).pdf: missing".into()).shown();
+    for word in ["Contract", "signed"] {
+        assert!(!windows.contains(word), "{windows}");
+    }
+    assert!(windows.contains(": missing"), "{windows}");
+
+    let comma = Fact::Why("attachments/John's file, v2.pdf failed".into()).shown();
+    for word in ["John", "v2"] {
+        assert!(!comma.contains(word), "{comma}");
+    }
+    assert!(comma.contains("failed"), "{comma}");
+
+    let spaced = Fact::Why("attachments/a b.pdf.".into()).shown();
+    assert!(!spaced.contains("a b"), "{spaced}");
+}
+
+#[test]
+fn what_follows_a_colon_after_an_attachment_stays_visible() {
+    let said = Fact::Why("attachments/secret name.pdf: disk full, retry later".into()).shown();
+    assert!(!said.contains("secret"), "{said}");
+    assert!(said.contains("disk full, retry later"), "{said}");
+}

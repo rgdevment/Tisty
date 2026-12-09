@@ -142,15 +142,60 @@ pub fn written_on_step(
     step: StepId,
     edit: impl FnOnce(&str) -> Option<String>,
 ) -> crate::Result<bool> {
+    Ok(on_step(paths, store, task, step, edit, true)?.is_some())
+}
+
+// The write that follows tells the trail, so making the page says nothing of its own.
+pub fn step_page_made(
+    paths: &crate::Paths,
+    store: &mut crate::Store,
+    task: TaskId,
+    step: StepId,
+) -> crate::Result<Option<String>> {
+    on_step(
+        paths,
+        store,
+        task,
+        step,
+        |body| Some(body.to_string()),
+        false,
+    )
+}
+
+pub fn step_page_named(state: &crate::State, task: TaskId, step: StepId) -> Option<String> {
+    if let Some(kept) = state.step_page(task, step) {
+        return Some(kept.file.clone());
+    }
+    state.tasks.get(&task)?.step(step)?;
+    let owner = crate::task_docs::owner(state, task);
+    let words = match crate::task_docs::of(state, owner) {
+        Some(kept) => Words::of(kept.id, &kept.file, kept.folder),
+        None => {
+            let (id, file) = crate::task_docs::planned(state, owner);
+            Words::of(id, &file, None)
+        }
+    };
+    let at = turn(state, owner, &words, step);
+    Some(step_file_at(owner, words.turn, step, at))
+}
+
+fn on_step(
+    paths: &crate::Paths,
+    store: &mut crate::Store,
+    task: TaskId,
+    step: StepId,
+    edit: impl FnOnce(&str) -> Option<String>,
+    trail: bool,
+) -> crate::Result<Option<String>> {
     let state = crate::State::replay(&store.read_all()?);
     let Some(now) = state.tasks.get(&task) else {
-        return Ok(false);
+        return Ok(None);
     };
     let Some(text) = now.step(step).map(|one| one.text.clone()) else {
-        return Ok(false);
+        return Ok(None);
     };
     if !now.is_open() {
-        return Ok(false);
+        return Ok(None);
     }
     // A later turn names its page by the first, or `step_owned` would lead to words that do not exist.
     let owner = crate::task_docs::owner(&state, task);
@@ -170,7 +215,7 @@ pub fn written_on_step(
             let (op, _) =
                 crate::task_docs::made_with(&root, &writer, &state, owner, &body, by.clone())?;
             let crate::event::Op::DocAdd { id, d } = &op else {
-                return Ok(false);
+                return Ok(None);
             };
             let words = Words::of(*id, &d.file, None);
             ops.push(op);
@@ -191,9 +236,12 @@ pub fn written_on_step(
     match made {
         Some(id) => {
             let Some(body) = edit(&format!("# {text}\n")) else {
-                return Ok(false);
+                return Ok(None);
             };
-            crate::docs::create_named_by(&root, &writer, &file, &body)?;
+            // A file left by a batch that never landed is no one's page: this write takes its place.
+            if !crate::docs::create_named_by(&root, &writer, &file, &body)? {
+                crate::docs::amend(&root, &writer, &file, |_| Some(body.clone()))?;
+            }
             let body = crate::docs::read(&root, &file)?;
             ops.push(crate::event::Op::DocAdd {
                 id,
@@ -216,7 +264,7 @@ pub fn written_on_step(
         }
         None => {
             let Some(body) = crate::docs::amend(&root, &writer, &file, edit)? else {
-                return Ok(false);
+                return Ok(None);
             };
             if let Some(kept) = held {
                 let said = crate::event::Said::of(&body).by(by.clone());
@@ -229,13 +277,15 @@ pub fn written_on_step(
             }
         }
     }
-    ops.push(crate::event::Op::TaskPaged {
-        id: task,
-        d: crate::event::Paged {
-            section: crate::paged::step_section(step),
-            change: crate::event::PageChange::Written,
-        },
-    });
+    if trail {
+        ops.push(crate::event::Op::TaskPaged {
+            id: task,
+            d: crate::event::Paged {
+                section: crate::paged::step_section(step),
+                change: crate::event::PageChange::Written,
+            },
+        });
+    }
     let fresh = made.is_some();
     let written = store.append_batch_unless(ops, |events| {
         let held = crate::State::replay(events);
@@ -245,7 +295,7 @@ pub fn written_on_step(
             .is_none_or(|one| !one.is_open() || one.step(step).is_none());
         gone || (fresh && held.step_page(task, step).is_some())
     })?;
-    Ok(written.is_some())
+    Ok(written.map(|_| file))
 }
 
 #[cfg(test)]

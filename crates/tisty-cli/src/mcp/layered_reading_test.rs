@@ -654,7 +654,8 @@ fn a_todo_step_without_a_page_still_answers_with_its_line() {
 
     assert_eq!(whole["text"], "Plan it");
     assert_eq!(whole["stage"], "todo");
-    assert!(whole.get("page").is_none());
+    assert_eq!(whole["page"]["made"], false);
+    assert!(whole["page"]["file"].is_string());
     assert!(whole.get("records").is_none());
     assert!(told.contains("Plan it"), "{told}");
 }

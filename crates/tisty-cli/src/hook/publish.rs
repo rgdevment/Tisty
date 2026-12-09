@@ -42,7 +42,8 @@ fn one_read(one: &Published, cwd: &str, answer: &Answer) -> Option<Read> {
             .as_deref()
             .filter(|url| is_pull(url))
             .map(str::to_string),
-    };
+    }
+    .map(|url| tisty_core::record_link::without_someone(&url));
     let guessed = !one.every
         && (matches!(did, Did::Pushed | Did::Opened) || (url.is_none() && one.number.is_none()));
     let branch = match &one.branch {
