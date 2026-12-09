@@ -432,6 +432,45 @@ fn a_stop_run_twice_after_a_push_says_it_once_and_never_hands_the_turn_back() {
     assert_eq!(again, None);
 }
 
+fn borrowed_stop() -> Value {
+    json!({ "session_id": "s1", "stop_hook_active": false, "cursor_version": "3.2" })
+}
+
+#[test]
+fn a_stop_by_claude_codes_entry_inside_cursor_leaves_the_push_for_cursors_own_stop() {
+    let world = World::new();
+    let task = world.task("Ship the export");
+    world.writes_on(Client::Cursor, "s1", &task, 0);
+    let published = world.shell(Client::Cursor, "s1", "git push", None);
+    assert_eq!(world.run(Client::Cursor, "shell", &published, SECOND), None);
+
+    let borrowed = world.run(Client::ClaudeCode, "stop", &borrowed_stop(), 20 * SECOND);
+    let own = world.stop(Client::Cursor, "s1", 20 * SECOND);
+
+    assert_eq!(borrowed, None);
+    assert!(own.is_some_and(|said| said.contains("You pushed")));
+}
+
+#[test]
+fn a_stop_by_claude_codes_entry_inside_cursor_leaves_the_turn_for_cursors_own_stop() {
+    let home = home(LET_IN);
+    let edit = json!({ "session_id": "s1" });
+    let own = json!({ "session_id": "s1", "stop_hook_active": false });
+    assert_eq!(run(&home, Client::Cursor, "edit", &edit, SECOND), None);
+
+    let borrowed = run(
+        &home,
+        Client::ClaudeCode,
+        "stop",
+        &borrowed_stop(),
+        20 * SECOND,
+    );
+    let handed = run(&home, Client::Cursor, "stop", &own, 20 * SECOND);
+
+    assert_eq!(borrowed, None);
+    assert!(handed.is_some());
+}
+
 #[test]
 fn the_same_push_queued_twice_by_two_hooks_is_said_once_at_the_stop() {
     let world = World::new();

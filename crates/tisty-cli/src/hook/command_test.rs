@@ -176,6 +176,8 @@ fn a_move_before_the_write_marks_it_and_one_after_does_not() {
         ("cd /x && echo y > a.md", true),
         ("echo y > a.md && cd /x", false),
         ("pushd /x; echo y > a.md", true),
+        ("Push-Location C:\\x; Set-Content a.md y", true),
+        ("push-location /x; echo y > a.md", true),
         ("chdir /x\necho y > a.md", true),
         ("Set-Location C:\\x; 'y' | Out-File a.md", true),
         ("sl C:\\x; Set-Content a.md y", true),
@@ -583,6 +585,20 @@ fn a_push_that_changes_nothing_published_does_not_count() {
 }
 
 #[test]
+fn a_tag_pushed_with_the_tag_word_publishes_nothing_and_leaves_the_branches_beside_it() {
+    assert_eq!(each("git push origin tag v1"), vec![]);
+
+    let all = each("git push origin tag v1 main");
+
+    let branches: Vec<_> = all.iter().map(|one| one.branch.as_deref()).collect();
+    assert_eq!(branches, vec![Some("main")]);
+
+    let alone = each("git push origin tag");
+    let branches: Vec<_> = alone.iter().map(|one| one.branch.as_deref()).collect();
+    assert_eq!(branches, vec![Some("tag")]);
+}
+
+#[test]
 fn a_push_of_every_branch_is_flagged_and_names_none() {
     for command in [
         "git push --all",
@@ -627,6 +643,20 @@ fn the_folder_is_read_from_cd_pushd_set_location_and_git_dash_c() {
         only("cd a && git -C b push").folder,
         folder(&["a", "b"], false)
     );
+}
+
+#[test]
+fn push_location_moves_the_folder_and_pop_location_loses_it_in_any_case() {
+    assert_eq!(
+        only("Push-Location ..\\B; git push").folder,
+        folder(&["..\\B"], false)
+    );
+    assert_eq!(
+        only("push-location sub; git push").folder,
+        folder(&["sub"], false)
+    );
+    assert!(only("Pop-Location; git push").folder.lost);
+    assert!(only("cd a && POP-LOCATION && git push").folder.lost);
 }
 
 #[test]
@@ -1008,6 +1038,19 @@ fn a_file_handed_to_git_after_a_move_is_marked_and_one_before_is_not() {
     let before = handed_to_git("gh pr create -F b.md && cd x");
     assert_eq!(before.len(), 1);
     assert!(!before[0].moved);
+}
+
+#[test]
+fn a_commit_message_file_is_placed_elsewhere_only_by_dash_c_before_the_verb() {
+    let elsewhere = handed_to_git("git -C sub commit -F m.txt");
+    assert_eq!(elsewhere.len(), 1);
+    assert_eq!(elsewhere[0].path, "m.txt");
+    assert!(elsewhere[0].moved);
+
+    let reused = handed_to_git("git commit -C HEAD -F m.txt");
+    assert_eq!(reused.len(), 1);
+    assert_eq!(reused[0].path, "m.txt");
+    assert!(!reused[0].moved);
 }
 
 #[test]
