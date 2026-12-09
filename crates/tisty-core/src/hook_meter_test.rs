@@ -40,38 +40,44 @@ fn typical_is_the_median_and_slow_the_ninetieth() {
 
 #[test]
 fn an_old_slow_run_weighs_less_than_recent_fast_ones() {
-    let mut runs: Vec<Run> = (0..3).map(|_| ran(ago(0.0), 100)).collect();
+    let mut runs: Vec<Run> = (0..12).map(|_| ran(ago(0.0), 100)).collect();
     runs.push(ran(ago(28.0), 10_000));
     let meter = only(&runs);
     assert_eq!(meter.times.slow_ms, Some(100));
-    let alone = only(&[ran(ago(28.0), 10_000)]);
-    assert_eq!(alone.times.slow_ms, Some(10_000));
+    let alone: Vec<Run> = (0..10).map(|_| ran(ago(28.0), 10_000)).collect();
+    assert_eq!(only(&alone).times.slow_ms, Some(10_000));
 }
 
 #[test]
 fn a_recent_slow_run_still_shows() {
-    let mut runs: Vec<Run> = (0..3).map(|_| ran(ago(0.0), 100)).collect();
-    runs.push(ran(ago(0.0), 10_000));
+    let mut runs: Vec<Run> = (0..8).map(|_| ran(ago(0.0), 100)).collect();
+    runs.extend((0..3).map(|_| ran(ago(0.0), 10_000)));
     assert_eq!(only(&runs).times.slow_ms, Some(10_000));
 }
 
 #[test]
 fn a_timed_out_call_is_a_sample_at_its_time_or_at_its_timeout() {
-    let with = run("guard.sh", ago(0.0), Outcome::TimedOut, Some(7_000), 5);
-    let without = run("guard.sh", ago(0.0), Outcome::TimedOut, None, 5);
-    assert_eq!(only(&[with]).times.typical_ms, Some(7_000));
-    let meter = only(&[without]);
+    let with: Vec<Run> = (0..5)
+        .map(|_| run("guard.sh", ago(0.0), Outcome::TimedOut, Some(7_000), 5))
+        .collect();
+    let without: Vec<Run> = (0..5)
+        .map(|_| run("guard.sh", ago(0.0), Outcome::TimedOut, None, 5))
+        .collect();
+    assert_eq!(only(&with).times.typical_ms, Some(7_000));
+    let meter = only(&without);
     assert_eq!(meter.times.typical_ms, Some(5_000));
-    assert_eq!(meter.times.timed, 1);
-    assert_eq!(meter.counts.timed_out, 1);
+    assert_eq!(meter.times.timed, 5);
+    assert_eq!(meter.counts.timed_out, 5);
 }
 
 #[test]
 fn a_call_cut_by_the_agent_counts_but_gives_no_time() {
     let cut = run("guard.sh", ago(0.0), Outcome::CutByAgent, Some(9_000), 5);
-    let meter = only(&[cut, ran(ago(0.0), 100)]);
-    assert_eq!(meter.times.calls, 2);
-    assert_eq!(meter.times.timed, 1);
+    let mut runs: Vec<Run> = (0..5).map(|_| ran(ago(0.0), 100)).collect();
+    runs.push(cut);
+    let meter = only(&runs);
+    assert_eq!(meter.times.calls, 6);
+    assert_eq!(meter.times.timed, 5);
     assert_eq!(meter.times.typical_ms, Some(100));
     assert_eq!(meter.counts.cut_by_agent, 1);
 }
@@ -244,10 +250,12 @@ fn tools_and_seats_show_only_with_two_or_more_distinct_keys() {
         .iter()
         .map(|part| part.name.as_deref())
         .collect();
-    assert_eq!(names, vec![None, Some("Bash"), Some("Edit")]);
+    assert_eq!(names, vec![Some("Edit"), Some("Bash"), None]);
+    assert_eq!(meter.tools_rest, None);
     let bash = &meter.tools[1];
     assert_eq!(bash.times.calls, 2);
-    assert_eq!(bash.times.typical_ms, Some(100));
+    assert_eq!(bash.times.typical_ms, None);
+    assert_eq!(bash.total_ms, 400);
     let seats: Vec<Option<&str>> = meter
         .seats
         .iter()
@@ -325,9 +333,10 @@ fn no_runs_make_no_meters() {
 
 #[test]
 fn a_meter_serializes_in_camel_case_with_its_times_flattened() {
-    let meter = only(&[ran(ago(0.0), 100)]);
-    let json = serde_json::to_value(&meter).unwrap();
+    let runs: Vec<Run> = (0..5).map(|_| ran(ago(0.0), 100)).collect();
+    let json = serde_json::to_value(only(&runs)).unwrap();
     assert_eq!(json["typicalMs"], 100);
+    assert!(json["slowMs"].is_null());
     assert_eq!(json["counts"]["timedOut"], 0);
     assert!(json["warning"].is_null());
 }
@@ -348,4 +357,325 @@ fn read_measures_the_kept_runs_of_the_last_thirty_days() {
 fn read_over_an_empty_cache_is_empty() {
     let cache = tempfile::tempdir().unwrap();
     assert!(read(cache.path(), now()).is_empty());
+}
+
+fn shaped(mut one: Run, event: &str, tool: Option<&str>, code: Option<i32>) -> Run {
+    one.event = event.into();
+    one.tool = tool.map(str::to_string);
+    one.code = code;
+    one
+}
+
+fn timed_runs(n: usize) -> Vec<Run> {
+    (0..n).map(|_| ran(ago(0.0), 100)).collect()
+}
+
+#[test]
+fn percentiles_stay_empty_below_their_minimum_and_show_at_it() {
+    let table = [
+        (4, false, false),
+        (5, true, false),
+        (9, true, false),
+        (10, true, true),
+    ];
+    for (n, typical, slow) in table {
+        let meter = only(&timed_runs(n));
+        assert_eq!(meter.times.typical_ms.is_some(), typical, "{n} timed");
+        assert_eq!(meter.times.slow_ms.is_some(), slow, "{n} timed");
+        assert_eq!(meter.times.timed, u32::try_from(n).unwrap());
+    }
+}
+
+#[test]
+fn only_ran_failed_and_timed_out_calls_count_as_ran_while_calls_counts_all() {
+    let outcomes = [
+        Outcome::Ran,
+        Outcome::Failed,
+        Outcome::TimedOut,
+        Outcome::NotAllowed,
+        Outcome::TurnedOff,
+        Outcome::Unregistered,
+        Outcome::CutByAgent,
+        Outcome::Changed,
+        Outcome::NoInterpreter,
+        Outcome::NotStarted,
+        Outcome::DistroUnread,
+    ];
+    let runs: Vec<Run> = outcomes
+        .iter()
+        .map(|outcome| run("guard.sh", ago(0.0), *outcome, Some(10), 5))
+        .collect();
+    let meter = only(&runs);
+    assert_eq!(meter.ran, 3);
+    assert_eq!(meter.times.calls, 11);
+}
+
+#[test]
+fn the_total_time_sums_every_call_that_has_one() {
+    let runs = vec![
+        ran(ago(0.0), 100),
+        run("guard.sh", ago(0.0), Outcome::Failed, Some(200), 5),
+        run("guard.sh", ago(0.0), Outcome::TimedOut, None, 5),
+        run("guard.sh", ago(0.0), Outcome::CutByAgent, Some(9_000), 5),
+        run("guard.sh", ago(0.0), Outcome::NoInterpreter, None, 5),
+    ];
+    assert_eq!(only(&runs).total_ms, 5_300);
+}
+
+#[test]
+fn acted_counts_a_ran_two_only_for_before_tool_and_stop() {
+    let two = Some(2);
+    let runs = vec![
+        shaped(ran(ago(0.0), 10), "before-tool", None, two),
+        shaped(ran(ago(0.0), 10), "stop", None, two),
+        shaped(ran(ago(0.0), 10), "after-tool", None, two),
+        shaped(ran(ago(0.0), 10), "before-tool", None, Some(0)),
+        shaped(ran(ago(0.0), 10), "before-tool", None, None),
+        shaped(
+            run("guard.sh", ago(0.0), Outcome::Failed, Some(10), 5),
+            "before-tool",
+            None,
+            two,
+        ),
+    ];
+    assert_eq!(only(&runs).acted, 2);
+}
+
+#[test]
+fn first_and_last_are_the_earliest_and_latest_calls_whatever_the_order() {
+    let meter = only(&[ran(ago(2.0), 10), ran(ago(9.0), 10), ran(ago(0.5), 10)]);
+    assert_eq!(meter.first, ago(9.0));
+    assert_eq!(meter.last, ago(0.5));
+}
+
+#[test]
+fn days_group_by_the_local_day_with_calls_unchecked_and_acted() {
+    let at = |text: &str| -> jiff::Timestamp { text.parse().unwrap() };
+    let late = run(
+        "guard.sh",
+        at("2026-12-08T01:00:00Z"),
+        Outcome::NoInterpreter,
+        None,
+        5,
+    );
+    let acted = shaped(
+        ran(at("2026-12-08T04:00:00Z"), 10),
+        "before-tool",
+        None,
+        Some(2),
+    );
+    let plain = ran(at("2026-12-08T05:00:00Z"), 10);
+    let runs = vec![late, acted, plain];
+    let zone = jiff::tz::TimeZone::fixed(jiff::tz::offset(-3));
+    let meters = measured_with(&runs, now(), &zone, &|_| None);
+    let days: Vec<(&str, u32, u32, u32)> = meters[0]
+        .days
+        .iter()
+        .map(|day| (day.day.as_str(), day.calls, day.unchecked, day.acted))
+        .collect();
+    assert_eq!(days, vec![("2026-12-07", 1, 1, 0), ("2026-12-08", 2, 0, 1)]);
+    let utc = only(&runs);
+    assert_eq!(utc.days.len(), 1);
+    assert_eq!(utc.days[0].day, "2026-12-08");
+    assert_eq!(utc.days[0].calls, 3);
+}
+
+#[test]
+fn the_slowest_are_three_of_the_current_version_with_whether_they_acted() {
+    let mut runs = vec![versioned(ago(3.0), Some("aaaaaaaaaaaa"))];
+    runs[0].took_ms = Some(50_000);
+    for (days, took) in [(2.0, 100), (1.9, 200), (1.8, 300), (1.7, 400), (1.6, 500)] {
+        let mut one = versioned(ago(days), Some("bbbbbbbbbbbb"));
+        one.took_ms = Some(took);
+        runs.push(one);
+    }
+    runs[5] = shaped(runs[5].clone(), "before-tool", Some("Bash"), Some(2));
+    let slowest = only(&runs).slowest;
+    let seen: Vec<(u64, bool)> = slowest.iter().map(|one| (one.took_ms, one.acted)).collect();
+    assert_eq!(seen, vec![(500, true), (400, false), (300, false)]);
+    assert_eq!(slowest[0].tool.as_deref(), Some("Bash"));
+    assert_eq!(slowest[0].at, ago(1.6));
+}
+
+#[test]
+fn the_slowest_of_equal_times_puts_the_latest_first() {
+    let runs: Vec<Run> = (0..4).map(|n| ran(ago(4.0 - f64::from(n)), 100)).collect();
+    let slowest = only(&runs).slowest;
+    let ats: Vec<jiff::Timestamp> = slowest.iter().map(|one| one.at).collect();
+    assert_eq!(ats, vec![ago(1.0), ago(2.0), ago(3.0)]);
+}
+
+fn five_tools() -> Vec<Run> {
+    let mut runs = Vec::new();
+    for (name, took) in [
+        ("Bash", 1_000),
+        ("Edit", 800),
+        ("Read", 600),
+        ("Grep", 400),
+        ("Glob", 200),
+        ("Glob", 100),
+    ] {
+        let mut one = ran(ago(0.0), took);
+        one.tool = Some(name.into());
+        runs.push(one);
+    }
+    runs.push(run("guard.sh", ago(0.0), Outcome::NotAllowed, None, 5).with_tool(Some("Glob")));
+    runs
+}
+
+#[test]
+fn the_top_three_tools_by_total_time_show_and_the_rest_fold() {
+    let meter = only(&five_tools());
+    let tools: Vec<(Option<&str>, u32, u64)> = meter
+        .tools
+        .iter()
+        .map(|tool| (tool.name.as_deref(), tool.ran, tool.total_ms))
+        .collect();
+    assert_eq!(
+        tools,
+        vec![
+            (Some("Bash"), 1, 1_000),
+            (Some("Edit"), 1, 800),
+            (Some("Read"), 1, 600)
+        ]
+    );
+    assert_eq!(
+        meter.tools_rest,
+        Some(Rest {
+            tools: 2,
+            calls: 3,
+            total_ms: 700
+        })
+    );
+}
+
+#[test]
+fn tools_with_equal_time_order_by_ran_calls_then_name() {
+    let mut runs = Vec::new();
+    for (name, took) in [("Z", 100), ("Y", 100), ("X", 50), ("X", 50)] {
+        let mut one = ran(ago(0.0), took);
+        one.tool = Some(name.into());
+        runs.push(one);
+    }
+    let meter = only(&runs);
+    let names: Vec<Option<&str>> = meter
+        .tools
+        .iter()
+        .map(|tool| tool.name.as_deref())
+        .collect();
+    assert_eq!(names, vec![Some("X"), Some("Y"), Some("Z")]);
+    assert_eq!(meter.tools_rest, None);
+}
+
+#[test]
+fn a_tool_counts_its_acts() {
+    let mut runs = vec![
+        shaped(ran(ago(0.0), 10), "before-tool", Some("Bash"), Some(2)),
+        shaped(ran(ago(0.0), 10), "before-tool", Some("Bash"), Some(0)),
+        shaped(ran(ago(0.0), 10), "before-tool", Some("Edit"), Some(0)),
+    ];
+    runs[2].took_ms = Some(900);
+    let meter = only(&runs);
+    let acts: Vec<(Option<&str>, u32)> = meter
+        .tools
+        .iter()
+        .map(|tool| (tool.name.as_deref(), tool.acted))
+        .collect();
+    assert_eq!(acts, vec![(Some("Edit"), 0), (Some("Bash"), 1)]);
+}
+
+#[test]
+fn timing_comes_from_the_current_version_while_the_calls_cover_both() {
+    let mut runs: Vec<Run> = (0..10)
+        .map(|n| {
+            let mut one = run(
+                "guard.sh",
+                ago(4.0 - f64::from(n) * 0.01),
+                Outcome::Ran,
+                Some(5_000),
+                10,
+            );
+            one.version = Some("aaaaaaaaaaaa".into());
+            one
+        })
+        .collect();
+    runs.push(run("guard.sh", ago(3.5), Outcome::NoInterpreter, None, 10));
+    runs.extend((0..10).map(|n| {
+        let mut one = run(
+            "guard.sh",
+            ago(1.0 - f64::from(n) * 0.01),
+            Outcome::Ran,
+            Some(100),
+            20,
+        );
+        one.version = Some("bbbbbbbbbbbb".into());
+        one
+    }));
+    let meter = only(&runs);
+    assert_eq!(meter.times.calls, 21);
+    assert_eq!(meter.times.timed, 10);
+    assert_eq!(meter.times.typical_ms, Some(100));
+    assert_eq!(meter.times.slow_ms, Some(100));
+    assert_eq!(meter.times.timeout_s, Some(20));
+    assert_eq!(meter.times.unchecked, 1);
+    let share = meter.times.slow_share.unwrap();
+    assert!((share - 0.005).abs() < 1e-9, "{share}");
+    assert_eq!(meter.versions.len(), 2);
+    assert_eq!(meter.versions[0].times.slow_ms, Some(5_000));
+}
+
+#[test]
+fn calls_without_a_version_join_the_current_one_only_from_its_first_call_on() {
+    let mut runs: Vec<Run> = (0..3)
+        .map(|n| {
+            run(
+                "guard.sh",
+                ago(5.0 - f64::from(n) * 0.1),
+                Outcome::Ran,
+                Some(9_000),
+                5,
+            )
+        })
+        .collect();
+    runs.extend((0..5).map(|n| {
+        let mut one = ran(ago(3.0 - f64::from(n) * 0.1), 100);
+        one.version = Some("bbbbbbbbbbbb".into());
+        one
+    }));
+    runs.extend((0..2).map(|n| {
+        run(
+            "guard.sh",
+            ago(1.0 - f64::from(n) * 0.1),
+            Outcome::Ran,
+            Some(300),
+            5,
+        )
+    }));
+    let meter = only(&runs);
+    assert_eq!(meter.times.calls, 10);
+    assert_eq!(meter.times.timed, 7);
+    let took: Vec<u64> = meter.slowest.iter().map(|one| one.took_ms).collect();
+    assert_eq!(took, vec![300, 300, 100]);
+}
+
+#[test]
+fn a_plain_measure_carries_no_score() {
+    assert_eq!(only(&timed_runs(3)).score, None);
+}
+
+#[test]
+fn the_meter_serializes_its_new_fields_in_camel_case() {
+    let json = serde_json::to_value(only(&five_tools())).unwrap();
+    assert_eq!(json["totalMs"], 3_100);
+    assert_eq!(json["toolsRest"]["tools"], 2);
+    assert_eq!(json["toolsRest"]["calls"], 3);
+    assert_eq!(json["toolsRest"]["totalMs"], 700);
+    assert_eq!(json["tools"][0]["totalMs"], 1_000);
+    assert_eq!(json["slowest"][0]["tookMs"], 1_000);
+    assert!(json["slowest"][0]["acted"].is_boolean());
+    assert!(json["score"].is_null());
+
+    let json = serde_json::to_value(only(&timed_runs(2))).unwrap();
+    assert!(json["toolsRest"].is_null());
+    assert_eq!(json["slowest"].as_array().unwrap().len(), 2);
 }
