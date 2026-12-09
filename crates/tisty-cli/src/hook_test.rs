@@ -1786,3 +1786,109 @@ fn a_missing_config_keeps_skill_use_on() {
     );
     assert_eq!(shell_runs(&home).len(), 2);
 }
+
+const PR_URL: &str = "https://github.com/owner/repo/pull/9";
+
+fn a_mother_with_parts(world: &World, parts: &[&str]) -> (String, Vec<String>) {
+    let mother = world.task("Make the MCP sturdier");
+    let parts = parts.iter().map(|one| world.part(&mother, one)).collect();
+    (mother, parts)
+}
+
+fn push_and_open(world: &World, session: &str) -> (String, String) {
+    let push = world.shell(Client::ClaudeCode, session, "git push", None);
+    let pr = world.shell(
+        Client::ClaudeCode,
+        session,
+        "gh pr create --fill",
+        Some(&format!("{PR_URL}\n")),
+    );
+    let pushed = text_of(world.run(Client::ClaudeCode, "shell", &push, MINUTE));
+    let opened = text_of(world.run(Client::ClaudeCode, "shell", &pr, 2 * MINUTE));
+    (pushed, opened)
+}
+
+#[test]
+fn a_publish_after_reading_only_the_mother_names_its_one_open_part() {
+    let world = World::new();
+    let (mother, _) = a_mother_with_parts(&world, &["D · The hook names the part"]);
+    world.reads(Client::ClaudeCode, "p1", &mother, 0);
+
+    let (pushed, opened) = push_and_open(&world, "p1");
+
+    for said in [&pushed, &opened] {
+        assert!(
+            said.contains("on the part of \"Make the MCP sturdier\" it belongs to, likely \"D · The hook names the part\""),
+            "{said}"
+        );
+    }
+}
+
+#[test]
+fn a_publish_after_writing_the_mother_names_the_part_last_read() {
+    let world = World::new();
+    let (mother, parts) = a_mother_with_parts(
+        &world,
+        &["B · Trail by step", "D · The hook names the part"],
+    );
+    world.writes_on(Client::ClaudeCode, "p2", &mother, 0);
+    world.reads(Client::ClaudeCode, "p2", &parts[1], 1);
+
+    let (pushed, opened) = push_and_open(&world, "p2");
+
+    assert!(
+        opened.contains(
+            "likely \"D · The hook names the part\", the part this session last read, not on \"Make the MCP sturdier\" itself (the last written from this session is \"Make the MCP sturdier\")"
+        ),
+        "{opened}"
+    );
+    assert!(
+        pushed.contains("Then leave \"Make the MCP sturdier\" in one `task_edit_steps`"),
+        "{pushed}"
+    );
+}
+
+#[test]
+fn a_publish_with_several_open_parts_never_asks_to_record_on_the_mother() {
+    let world = World::new();
+    let (mother, _) = a_mother_with_parts(
+        &world,
+        &["B · Trail by step", "D · The hook names the part"],
+    );
+    world.reads(Client::ClaudeCode, "p3", &mother, 0);
+
+    let (_, opened) = push_and_open(&world, "p3");
+
+    assert!(
+        opened.contains(
+            "on the part of \"Make the MCP sturdier\" it belongs to, not on \"Make the MCP sturdier\" itself"
+        ),
+        "{opened}"
+    );
+    assert!(
+        opened.contains(
+            "(the last read from this session; its open parts are \"B · Trail by step\" and \"D · The hook names the part\")"
+        ),
+        "{opened}"
+    );
+}
+
+#[test]
+fn a_publish_after_writing_a_part_names_that_part_as_before() {
+    let world = World::new();
+    let (mother, parts) = a_mother_with_parts(
+        &world,
+        &["B · Trail by step", "D · The hook names the part"],
+    );
+    world.reads(Client::ClaudeCode, "p4", &mother, 0);
+    world.writes_on(Client::ClaudeCode, "p4", &parts[1], 1);
+
+    let (_, opened) = push_and_open(&world, "p4");
+
+    assert!(
+        opened.contains(
+            "on the task it belongs to (the last written from this session is \"D · The hook names the part\")"
+        ),
+        "{opened}"
+    );
+}
