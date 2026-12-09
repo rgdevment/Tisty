@@ -7,7 +7,7 @@ use super::hook_clients::Wired;
 use super::hooks::{self, Kind, Marked};
 use super::leads::{Leads, leads};
 use super::places::Place;
-use super::user_hook_table::{events, placed};
+use super::user_hook_table::{events, placed, retired_tools_of};
 use super::{Stuck, json, running};
 
 const ANYTHING: &str = "*";
@@ -347,6 +347,44 @@ pub fn register(place: &Place, hook: &Hook, asked: &[String]) -> Result<Vec<Agen
             ..now
         })
         .collect())
+}
+
+/// A hook written while an agent's tools had their old names takes the new ones: same yes, same moment.
+pub fn renamed(place: &Place, hook: &Hook, asked: &[String]) -> Result<bool, Stuck> {
+    if !place.open {
+        return Ok(false);
+    }
+    let mut writes = Writes::default();
+    let mut changed = false;
+    for one in &agents_asked(place, asked) {
+        let (kind, place) = (one.kind, &one.place);
+        let (Some(old), Some(at), Some(now_at)) = (
+            retired_tools_of(kind, hook.tools),
+            kind.file(place),
+            placed(kind, hook.event, hook.tools),
+        ) else {
+            continue;
+        };
+        if super::writable(place).is_err() {
+            continue;
+        }
+        let Read::Text(was) = files::read(&at) else {
+            continue;
+        };
+        let (mark, root) = (mark(hook.name), root(kind, hook.name));
+        let marked = marked(kind, &mark, root.as_deref());
+        // Only the entry Tisty wrote then, untouched since: anything else is the person's to change.
+        let written = entry(kind, place, hook, Some(old));
+        if !already(kind, &was, &marked, now_at.event, &written) {
+            continue;
+        }
+        let Some(now) = with(kind, &was, place, hook).filter(|now| *now != was) else {
+            continue;
+        };
+        writes.change(&at, &was, &now, place.moved_aside(&at))?;
+        changed = true;
+    }
+    Ok(changed)
 }
 
 pub fn unregister(place: &Place, name: &str, asked: &[String]) -> Result<(), Stuck> {

@@ -133,6 +133,17 @@ fn tools_of(kind: Kind, tools: Tools) -> Option<&'static str> {
     }
 }
 
+/// The matcher a person's hook got before Antigravity CLI 1.5.27 renamed its tools.
+pub fn retired_tools_of(kind: Kind, tools: Tools) -> Option<&'static str> {
+    match (kind, tools) {
+        (Kind::Antigravity, Tools::Mcp) => Some("^mcp_"),
+        (Kind::Antigravity, Tools::Write) => {
+            Some("^(write_to_file|replace_file_content|multi_replace_file_content)$")
+        }
+        _ => None,
+    }
+}
+
 fn cursor(event: Event, tools: Tools) -> Option<Placed> {
     Some(match (event, tools) {
         (Event::Start, _) => at("sessionStart", None),
