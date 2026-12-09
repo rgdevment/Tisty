@@ -1,0 +1,100 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "before"
+            ],
+            "command": "/Users/o'neil/tisty",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(Write|Bash|PowerShell|mcp__ccd_session__start_session)$"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "stop"
+            ],
+            "command": "/Users/o'neil/tisty",
+            "timeout": 10,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "tool"
+            ],
+            "command": "/Users/o'neil/tisty",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit"
+      },
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "tool"
+            ],
+            "command": "/Users/o'neil/tisty",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(mcp__(tisty|plugin_tisty_tisty)__|MCP:)"
+      },
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "shell"
+            ],
+            "command": "/Users/o'neil/tisty",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "^(Bash|PowerShell)$"
+      }
+    ],
+    "SessionStart": [
+    {
+      "hooks": [
+        {
+          "args": [
+            "hook",
+            "claude-code",
+            "start"
+          ],
+          "command": "/Users/o'neil/tisty",
+          "timeout": 15,
+          "type": "command"
+        }
+      ]
+    }
+  ]
+  }
+}

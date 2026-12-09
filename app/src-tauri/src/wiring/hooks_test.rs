@@ -39,7 +39,7 @@ fn claude_code_runs_the_binary_itself_with_its_moment() {
     assert_eq!(start["command"], WINDOWS);
     assert_eq!(start["args"], json!(["hook", "claude-code", "start"]));
     let tools = now["hooks"]["PostToolUse"].as_array().unwrap();
-    assert_eq!(tools.len(), 3);
+    assert_eq!(tools.len(), 4);
     assert_eq!(tools[0]["matcher"], "Edit|Write|MultiEdit|NotebookEdit");
     assert_eq!(tools[1]["hooks"][0]["args"][2], "tool");
     assert_eq!(now["hooks"]["Stop"][0]["hooks"][0]["args"][2], "stop");
@@ -75,7 +75,7 @@ fn installing_twice_writes_tistys_hooks_once() {
     let told = read(&again);
 
     assert_eq!(told["hooks"]["SessionStart"].as_array().unwrap().len(), 1);
-    assert_eq!(told["hooks"]["PostToolUse"].as_array().unwrap().len(), 3);
+    assert_eq!(told["hooks"]["PostToolUse"].as_array().unwrap().len(), 4);
     assert!(!again.contains("/opt/one/"), "{again}");
 }
 
@@ -1221,7 +1221,7 @@ fn claude_code_matches_the_shells_it_runs() {
     assert_eq!(shell["hooks"][0]["command"], "/opt/tisty");
     assert_eq!(shell["hooks"][0]["timeout"], 10);
     let post = now["hooks"]["PostToolUse"].as_array().unwrap();
-    assert_eq!(post.len(), 3);
+    assert_eq!(post.len(), 4);
     assert_eq!(post[0]["matcher"], "Edit|Write|MultiEdit|NotebookEdit");
     assert_eq!(
         post[1]["matcher"],

@@ -33,6 +33,16 @@ expression: "json_of(\"claude-plugin\")"
         }
       ],
       "matcher": "^(Bash|PowerShell)$"
+    },
+    {
+      "hooks": [
+        {
+          "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/hook.mjs\" claude-code skill",
+          "timeout": 10,
+          "type": "command"
+        }
+      ],
+      "matcher": "^Skill$"
     }
   ],
   "PreToolUse": [
@@ -63,6 +73,17 @@ expression: "json_of(\"claude-plugin\")"
       "hooks": [
         {
           "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/hook.mjs\" claude-code stop",
+          "timeout": 10,
+          "type": "command"
+        }
+      ]
+    }
+  ],
+  "UserPromptExpansion": [
+    {
+      "hooks": [
+        {
+          "command": "node \"${CLAUDE_PLUGIN_ROOT}/server/hook.mjs\" claude-code typed",
           "timeout": 10,
           "type": "command"
         }

@@ -491,7 +491,7 @@ fn hooks_round_child() {
         println!("\nCOMMAND:{}", command::calling());
         return;
     }
-    let all = hooks_round(&readable(std::env::var_os(PLUGIN_READ).is_some()));
+    let all = hooks_round(&readable(std::env::var_os(PLUGIN_READ).is_some()), true);
     let said: Vec<String> = all
         .iter()
         .map(|one| format!("{}={}", one.id, one.name))

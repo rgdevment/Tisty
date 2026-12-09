@@ -7,6 +7,9 @@ pub const EDIT: &str = "edit";
 pub const SHELL: &str = "shell";
 pub const STOP: &str = "stop";
 pub const BEFORE: &str = "before";
+pub const SKILL: &str = "skill";
+pub const TYPED: &str = "typed";
+pub const SKILL_MOMENTS: [&str; 2] = [SKILL, TYPED];
 
 const ANTIGRAVITY_ROOT: &str = "tisty";
 const START_SECONDS: u64 = 15;
@@ -98,6 +101,8 @@ const CLAUDE: &[Entry] = &[
         Some("^(Write|Bash|PowerShell|mcp__ccd_session__start_session)$"),
         BEFORE,
     ),
+    grouped("PostToolUse", Some("^Skill$"), SKILL),
+    grouped("UserPromptExpansion", None, TYPED),
 ];
 
 const CURSOR: &[Entry] = &[
@@ -234,12 +239,16 @@ impl Kind {
 
     pub fn events(self) -> &'static [&'static str] {
         match self {
-            Kind::Claude
-            | Kind::Codex
-            | Kind::Antigravity
-            | Kind::Qwen
-            | Kind::Factory
-            | Kind::Devin => &["SessionStart", "PreToolUse", "PostToolUse", "Stop"],
+            Kind::Claude => &[
+                "SessionStart",
+                "PreToolUse",
+                "PostToolUse",
+                "Stop",
+                "UserPromptExpansion",
+            ],
+            Kind::Codex | Kind::Antigravity | Kind::Qwen | Kind::Factory | Kind::Devin => {
+                &["SessionStart", "PreToolUse", "PostToolUse", "Stop"]
+            }
             Kind::Cursor => &[
                 "sessionStart",
                 "preToolUse",

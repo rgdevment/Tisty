@@ -236,6 +236,7 @@ fn a_table_valued_field_does_not_swallow_what_follows_it() {
         key_handed: None,
         asks_open_task: Some(false),
         turn_hooks: Some(false),
+        skill_use: None,
         relay: None,
         relay_wiped_by: None,
         history_days: Some(5),
@@ -370,6 +371,7 @@ fn bare() -> Config {
         key_handed: None,
         asks_open_task: None,
         turn_hooks: None,
+        skill_use: None,
         relay: None,
         relay_wiped_by: None,
         history_days: None,
@@ -934,4 +936,30 @@ turn_hooks = false",
     assert!(!off.turn_hooks());
     let written = toml::to_string_pretty(&off).unwrap();
     assert!(written.contains("turn_hooks = false"), "{written}");
+}
+
+#[test]
+fn skill_use_stays_on_unless_the_person_turned_it_off_and_only_off_is_written() {
+    assert!(bare().skill_use());
+    let on: Config = toml::from_str(
+        "device_id = \"dev_a\"
+skill_use = true",
+    )
+    .unwrap();
+    assert!(on.skill_use());
+    assert!(
+        !toml::to_string_pretty(&bare())
+            .unwrap()
+            .contains("skill_use")
+    );
+
+    let off: Config = toml::from_str(
+        "device_id = \"dev_a\"
+skill_use = false",
+    )
+    .unwrap();
+    assert!(!off.skill_use());
+    let written = toml::to_string_pretty(&off).unwrap();
+    assert!(written.contains("skill_use = false"), "{written}");
+    assert!(!written.contains("turn_hooks"), "{written}");
 }

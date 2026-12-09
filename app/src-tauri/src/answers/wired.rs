@@ -92,7 +92,7 @@ pub fn wiring_watched(session: tauri::State<'_, Mutex<Session>>) -> Watched {
 #[tauri::command(async)]
 pub fn hooks_round(session: tauri::State<'_, Mutex<Session>>) -> Vec<wiring::Refreshed> {
     match agent_apart(&session).on {
-        true => wiring::hooks_round(&readable(&ledger_here(&session))),
+        true => wiring::hooks_round(&readable(&ledger_here(&session)), skill_use(&session)),
         false => Vec::new(),
     }
 }
@@ -116,6 +116,10 @@ fn records_read(session: &Mutex<Session>, id: &str, allowed: bool) {
     }
     ledger.read_records(id, allowed);
     let _ = ledger.keep(&data);
+}
+
+fn skill_use(session: &Mutex<Session>) -> bool {
+    held(session).config.skill_use()
 }
 
 pub(crate) fn ledger_here(session: &Mutex<Session>) -> Ledger {
@@ -216,7 +220,7 @@ pub fn records_forget(session: tauri::State<'_, Mutex<Session>>, id: String) -> 
 
 #[tauri::command(async)]
 pub fn hook(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Vec<wiring::Seen>> {
-    let done = wiring::hook(&id);
+    let done = wiring::hook(&id, skill_use(&session));
     if read_well(&done) {
         records_read(&session, &id, true);
     }

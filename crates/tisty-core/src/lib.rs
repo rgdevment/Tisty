@@ -79,6 +79,7 @@ pub mod shape;
 mod shelving;
 pub mod signed_parcel;
 pub mod signing;
+pub mod skill_runs;
 pub mod speaking;
 pub mod stages;
 pub mod standing;

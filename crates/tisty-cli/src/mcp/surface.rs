@@ -42,7 +42,7 @@ pub(super) fn dispatch(
         "workspace_catch_up" => catch_up(paths, &args),
         "workspace_search" => workspace_search(paths, &args),
         "workspace_read" => workspace_read(paths, &args),
-        "workspace_guide" => workspace_guide(&args),
+        "workspace_guide" => workspace_guide(paths, &args),
         "task_create" => spoken(paths, name, &args, "description", |args| {
             propose(paths, taken, args)
         }),
@@ -293,11 +293,16 @@ fn workspace_read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     }
 }
 
-fn workspace_guide(args: &Value) -> Result<Value, Refused> {
+fn workspace_guide(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let kind = require_enum(args, "kind", &["rules", "markdown", "help"])?;
     let clean = Value::Object(map_without(args, &["kind"]));
     match kind {
-        "rules" => Ok(catalogue::rules(&clean)),
+        "rules" => {
+            if let Some(topic) = clean["topic"].as_str() {
+                super::recipes::counted(paths, topic, jiff::Timestamp::now());
+            }
+            Ok(catalogue::rules(&clean))
+        }
         "markdown" => Ok(language(&clean)),
         "help" => Ok(help(&clean)),
         _ => unreachable!(),

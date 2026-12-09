@@ -77,6 +77,10 @@ fn own(kind: Kind, text: &str, here: &Place) -> String {
     with(kind, text, here).unwrap_or_else(|| "none".to_string())
 }
 
+fn quiet(kind: Kind, text: &str, here: &Place) -> String {
+    with_skill_use(kind, text, here, false).unwrap_or_else(|| "none".to_string())
+}
+
 fn theirs(kind: Kind, here: &Place, hook: &Hook) -> String {
     user_hooks::with(kind, "", here, hook).unwrap_or_else(|| "none".to_string())
 }
@@ -111,6 +115,15 @@ fn own_hooks_beside_a_persons_own() {
     golden!(
         "claude_existing.json",
         own(Kind::Claude, CLAUDE_OWN, &posix())
+    );
+}
+
+#[test]
+fn own_hooks_of_claude_with_skill_use_off_stay_as_they_were_before_the_skill_entries() {
+    golden!("claude_quote_quiet.json", quiet(Kind::Claude, "", &quote()));
+    golden!(
+        "claude_existing_quiet.json",
+        quiet(Kind::Claude, CLAUDE_OWN, &posix())
     );
 }
 

@@ -1,3 +1,7 @@
+use tisty_core::skill_runs::{self, By, SkillRun};
+
+const UNNAMED_CLIENT: &str = "unknown";
+
 pub(super) const CATCH_UP: &str = "\
 ## Catch up
 
@@ -133,6 +137,30 @@ pub(super) fn named(topic: &str) -> Option<&'static str> {
             .iter()
             .find(|(asked, skill)| *asked == topic || *skill == topic)
             .and_then(|(_, skill)| tisty_core::agents::taught(skill)),
+    }
+}
+
+pub(super) fn counted(paths: &tisty_core::Paths, topic: &str, at: jiff::Timestamp) {
+    let topic = topic.trim();
+    let Some((_, skill)) = TAUGHT_AS
+        .iter()
+        .find(|(asked, skill)| *asked == topic || *skill == topic)
+        .filter(|(_, skill)| tisty_core::agents::taught(skill).is_some())
+    else {
+        return;
+    };
+    let off = tisty_core::Config::load(&paths.config_file())
+        .ok()
+        .flatten()
+        .is_some_and(|config| !config.skill_use());
+    if off {
+        return;
+    }
+    let agent = super::jsonrpc::speaking_through()
+        .map(|said| tisty_core::agent::client_id(&said).map_or(said, str::to_string))
+        .unwrap_or_else(|| UNNAMED_CLIENT.to_string());
+    if let Some(run) = SkillRun::of(at, &agent, skill, By::Agent) {
+        skill_runs::kept(paths.cache(), &run);
     }
 }
 
