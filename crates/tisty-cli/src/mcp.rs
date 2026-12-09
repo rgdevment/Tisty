@@ -136,15 +136,15 @@ fn served(paths: &Paths, tally: &mut Tally) -> anyhow::Result<ExitCode> {
             greeting = Some(line.clone());
         }
         let notice = handed.heard(&line, handed::started_by_tisty);
-        let Some(said) = answer(paths, &line, tally, &mut open) else {
+        let said = answer(paths, &line, tally, &mut open)
+            .map(|said| handed_answer(&mut handed, &line, said));
+        if notice.is_none() && said.is_none() {
             continue;
-        };
-        let said = handed_answer(&mut handed, &line, said);
-        let mut out = std::io::stdout().lock();
-        if let Some(notice) = notice {
-            writeln!(out, "{notice}")?;
         }
-        writeln!(out, "{said}")?;
+        let mut out = std::io::stdout().lock();
+        for said in notice.into_iter().map(str::to_string).chain(said) {
+            writeln!(out, "{said}")?;
+        }
         out.flush()?;
     }
     Ok(ExitCode::SUCCESS)

@@ -33,12 +33,14 @@ impl Processes for Current {
 
     fn parent_name(&self) -> Option<String> {
         let parent = std::os::unix::process::parent_id().to_string();
-        let said = Command::new("/bin/ps")
-            .args(["-o", "comm=", "-p", &parent])
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-            .ok()?;
+        let said = ["/bin/ps", "/usr/bin/ps"].iter().find_map(|ps| {
+            Command::new(ps)
+                .args(["-o", "comm=", "-p", &parent])
+                .stdin(Stdio::null())
+                .stderr(Stdio::null())
+                .output()
+                .ok()
+        })?;
         let comm = String::from_utf8_lossy(&said.stdout).trim().to_string();
         Path::new(&comm)
             .file_name()

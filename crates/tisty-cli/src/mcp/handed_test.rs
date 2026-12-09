@@ -35,7 +35,7 @@ fn never() -> bool {
 fn announced(handed: &mut Handed) {
     handed.heard(&initialize(), never);
     assert_eq!(
-        handed.heard(&request(2, "tools/list"), || true),
+        handed.heard(&request(2, "tools/call"), || true),
         Some(LIST_CHANGED)
     );
 }
@@ -221,10 +221,19 @@ fn a_tool_list_after_the_announcement_spares_the_sentence() {
 }
 
 #[test]
-fn the_announcing_tool_list_itself_does_not_spare_the_sentence() {
+fn the_announcing_tool_list_itself_spares_the_sentence() {
     let mut handed = Handed::told(true);
     handed.heard(&initialize(), never);
     handed.heard(&request(2, "tools/list"), never);
+
+    assert!(!handed.owes_word());
+}
+
+#[test]
+fn an_announcing_call_owes_the_sentence() {
+    let mut handed = Handed::told(true);
+    handed.heard(&initialize(), never);
+    handed.heard(&request(2, "tools/call"), never);
 
     assert!(handed.owes_word());
 }

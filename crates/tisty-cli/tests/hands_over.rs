@@ -384,3 +384,33 @@ fn a_client_that_never_greeted_is_not_told_the_tools_changed() {
     drop(into);
     assert!(child.wait().unwrap().success());
 }
+
+#[test]
+fn a_notification_sent_first_still_brings_the_notice_and_the_next_call_says_so() {
+    let door = Door::new();
+    let (mut child, mut into, mut from) = door.open();
+    ask(&mut into, &mut from, 1, "initialize");
+
+    door.laid_anew(Path::new(env!("CARGO_BIN_EXE_tisty")));
+    writeln!(
+        into,
+        "{}",
+        serde_json::json!({ "jsonrpc": "2.0", "method": "notifications/cancelled",
+                            "params": { "requestId": 99 } })
+    )
+    .unwrap();
+    into.flush().unwrap();
+    let mut line = String::new();
+    from.read_line(&mut line).unwrap();
+    let notice: serde_json::Value = serde_json::from_str(&line).unwrap();
+    let called = propose(&mut into, &mut from, 2, "after the notification");
+
+    assert_eq!(
+        notice,
+        serde_json::json!({ "jsonrpc": "2.0", "method": "notifications/tools/list_changed" })
+    );
+    assert_eq!(called["id"], 2);
+    assert!(updated(&called), "{called}");
+    drop(into);
+    assert!(child.wait().unwrap().success());
+}

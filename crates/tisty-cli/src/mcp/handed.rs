@@ -66,6 +66,7 @@ impl Handed {
             return None;
         }
         self.announced = true;
+        self.relisted = method == "tools/list";
         witness::note(
             witness::channel::AGENT,
             "this door was handed over by an older Tisty, so the client is told the tools changed",
