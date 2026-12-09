@@ -154,7 +154,9 @@ fn dollar_named(prompt: &str) -> Vec<String> {
             .chars()
             .take_while(|it| it.is_ascii_alphanumeric() || *it == '-' || *it == '_')
             .collect();
-        if fits(&name) && !all.contains(&name) {
+        // A plugin's skill, `$plugin:skill`, is not the skill its plugin happens to share a name with.
+        let namespaced = prompt[at + 1 + name.len()..].starts_with(':');
+        if !namespaced && fits(&name) && !all.contains(&name) {
             all.push(name);
             if all.len() == TYPED_AT_MOST {
                 break;

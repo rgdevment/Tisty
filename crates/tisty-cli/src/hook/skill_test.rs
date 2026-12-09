@@ -418,3 +418,12 @@ fn a_kept_codex_use_writes_the_skill_name_and_never_the_message() {
     let text = format!("{runs:?}");
     assert!(!text.contains("secret"), "{text}");
 }
+
+#[test]
+fn a_codex_plugin_skill_is_not_counted_as_its_plugin() {
+    assert!(dollar_named("run $review:deep now").is_empty());
+    assert_eq!(
+        dollar_named("$review:deep and $review"),
+        vec!["review".to_string()]
+    );
+}
