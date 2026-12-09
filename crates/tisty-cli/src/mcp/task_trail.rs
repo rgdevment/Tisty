@@ -25,6 +25,28 @@ pub(super) struct Trail {
     hid: bool,
 }
 
+// A link written before keys were refused may still carry one before its host; the trail never repeats it.
+fn unnamed(kept: &mut serde_json::Map<String, Value>) {
+    if let Some(Value::String(url)) = kept.get_mut("url") {
+        *url = said::bare(url);
+    }
+    for change in kept
+        .get_mut("changes")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+    {
+        if change.get("field").and_then(Value::as_str) != Some("url") {
+            continue;
+        }
+        for side in ["from", "to"] {
+            if let Some(Value::String(url)) = change.get_mut(side) {
+                *url = said::bare(url);
+            }
+        }
+    }
+}
+
 impl Trail {
     pub(super) fn of(
         state: &State,
@@ -49,6 +71,7 @@ impl Trail {
             };
             kept.remove("by");
             kept.remove("via");
+            unnamed(&mut kept);
             let step = page.step.and_then(&named);
             let record = page.record.and_then(&named);
             if let Some(one) = &step {

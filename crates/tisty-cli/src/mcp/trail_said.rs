@@ -40,12 +40,22 @@ fn shown(one: &Option<String>) -> &str {
     one.as_deref().unwrap_or("none")
 }
 
+pub(super) fn bare(url: &str) -> String {
+    tisty_core::record_link::without_someone(url)
+}
+
+fn bare_shown(one: &Option<String>) -> String {
+    one.as_deref().map_or_else(|| "none".to_string(), bare)
+}
+
 fn change(said: &RecordChange) -> String {
     match said {
         RecordChange::Stage { from, to } => format!("stage {} → {}", stage(*from), stage(*to)),
         RecordChange::Title { from, to } => format!("title {from:?} → {to:?}"),
         RecordChange::Step { .. } => "its step".to_string(),
-        RecordChange::Url { from, to } => format!("url {} → {}", shown(from), shown(to)),
+        RecordChange::Url { from, to } => {
+            format!("url {} → {}", bare_shown(from), bare_shown(to))
+        }
         RecordChange::Why { to, .. } => format!("why {:?}", shown(to)),
         RecordChange::Repo { from, to } => format!("repo {} → {}", shown(from), shown(to)),
         RecordChange::Branch { from, to } => format!("branch {} → {}", shown(from), shown(to)),
@@ -94,7 +104,7 @@ pub(super) fn said(state: &State, chapter: &Chapter) -> String {
         } => {
             let mut said = format!("recorded the {} {title:?}, {}", kind(*what), stage(*at));
             if let Some(url) = url {
-                said.push_str(&format!(", {url}"));
+                said.push_str(&format!(", {}", bare(url)));
             }
             if let Some(why) = why {
                 said.push_str(&format!(": {why}"));

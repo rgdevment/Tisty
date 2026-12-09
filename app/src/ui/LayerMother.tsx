@@ -200,7 +200,7 @@ export function PrSection({
   const onParts = new Set(layers?.onParts ?? []);
   const prs = partsOnly ? [] : recordsOf(task, "pr").filter((one) => !onParts.has(one.id));
   const parts = (layers?.parts ?? []).filter((part) => part.prs.length > 0);
-  const linked = partsOnly ? [] : (layers?.linked ?? []);
+  const linked = layers?.linked ?? [];
   if (prs.length === 0 && parts.length === 0 && linked.length === 0) return null;
   const all = [...prs, ...parts.flatMap((part) => part.prs)];
   const open = all.filter((one) => openStage(one.stage)).length;

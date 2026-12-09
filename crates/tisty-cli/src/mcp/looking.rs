@@ -45,6 +45,12 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         (None, Some(_)) => (&TASK_ONLY[..], "a `task`"),
     };
     if let Some(stray) = only.iter().find(|key| args.get(**key).is_some()) {
+        if *stray == "cursor" && text(args, "task").is_some() {
+            return Err(Refused::Tool(
+                "`cursor` on a task pages its trail: send it with `view: \"trail\"`. Nothing was read."
+                    .into(),
+            ));
+        }
         return Err(Refused::Tool(format!(
             "`{stray}` is for reading {other}, so it goes with {other} id. Nothing was read."
         )));
