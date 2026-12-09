@@ -257,9 +257,9 @@ fn looking_back(_: &Paths, said: Option<&str>) -> String {
     format!(
         "How did we solve {problem} before? Search Tisty before trying anything: \
          `workspace_search` reaches the archive, where every finished task is kept whole, and the \
-         documents on the subject. Call `workspace_read` on the closest tasks for how they ended, \
-         their steps and their notes, and call `workspace_read` (`view: \"card\"`) for each \
-         document that covers it. Tell me what was done, when, and where it is written, by title \
+         documents on the subject. Call `workspace_read` on the closest tasks: the index says how \
+         each ended, and a step's notes come by its `ref` when that step is the answer. Call \
+         `workspace_read` (`view: \"card\"`) for each document that covers it. Tell me what was done, when, and where it is written, by title \
          and list or folder. If nothing turns up, say so plainly rather than guessing."
     )
 }

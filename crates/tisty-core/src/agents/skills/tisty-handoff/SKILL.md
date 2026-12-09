@@ -40,7 +40,7 @@ What to look for, for a handoff:
 ## Steps
 
 1. **Find the task.** `workspace_read` the task you are on (`task`); when it is not plain which, `workspace_search`, and ask the person if several fit. When the session worked on several, each one that had work gets its notes, its state when you lead it, and its line to paste; one that only got stuck gets its «Blocked:» first line. On your own, before you stop or compact, only when work under way is not in Tisty yet.
-2. **Note what changes something.** `task_note` (`task`, `action: "add"`, `body`), one per decision, block or thing ruled out, each with the why that was given, never one you supply; things ruled out for the same reason share one. When it undoes an agent's earlier note, name that note in `replaces`. Notes go before the state, so the state stays the newest word on the task. A note about one step names it in `step`. Each pull request this session opened, saw fail, fixed or merged gets a `task_note` with `record` on the task its work is on, a part's on the part, and `step` when it is one step's (`kind: "pr"` when it is new, `url`, `stage`, its `branch` and full `commit`), unless it is already recorded with that stage. The records go before the state, like the notes.
+2. **Note what changes something.** `task_note` (`task`, `action: "add"`, `body`), one per decision, block or thing ruled out, each with the why that was given, never one you supply; things ruled out for the same reason share one. When it undoes an agent's earlier note, name that note in `replaces`. Notes go before the state, so the state stays the newest word on the task. A note about one step names it in `step`; when the index counts notes on that step, open it by its `ref` first: they are on its page. Each pull request this session opened, saw fail, fixed or merged gets a `task_note` with `record` on the task its work is on, a part's on the part, and `step` when it is one step's (`kind: "pr"` when it is new, `url`, `stage`, its `branch` and full `commit`), unless it is already recorded with that stage. The records go before the state, like the notes.
 3. **Hand over what is only theirs.** An open step of your task that only the person can do (paying, signing, publishing, trying it by hand, deciding) leaves it in a call of its own: `task_edit_steps` (`action: "remove"`, `to_person: true`) with those steps, word for word. Tisty keeps them in a task of theirs. A task you create for them yourself is theirs from the call that makes it, `for: "person"` in `task_create` or in its `parts`: Tisty changes no owner afterwards.
 4. **Write the state.** Leave it in one `task_edit_steps` (`action: "tick"` or `"set_state"`): the steps you finished, if any, and `state` with what is done, what is left and the decisions in force. If another session leads that task (it gave you the step), leave instead a `task_note` with `step`, and your records on it: ticks, the state and saying it done are the lead's. Write that `state` whole over the last, in the shape of template A; `"set_state"` is for when no step was finished.
 5. **Make it a brief.** Work for another session is a brief in a task: the one you are on when it is that work; else `task_create` with `for: "agent"` in its list, with what to read first, its steps and what done looks like (template B).
@@ -99,11 +99,11 @@ Está hecha cuando <the check that proves it>.
 
 ### C. The line to paste
 
-The one place an id goes, since the other session needs it to find the task in one call. It goes in the person's language; the tool's name and the id stay as they are.
+The one place an id goes, since the other session needs it to find the task in one call. It goes in the person's language; the tool's name and the id stay as they are. On a task you lead, it ends saying the other session leads it now; on one another session leads, it ends at «its state» («su estado»).
 
 ```text
-Retoma la tarea de Tisty "<its title>", de la lista <its list>, id <task id>: léela con workspace_read y sigue desde su estado.
-Pick up the Tisty task "<its title>", in the list <its list>, id <task id>: read it with workspace_read and go on from its state.
+Retoma la tarea de Tisty "<its title>", de la lista <its list>, id <task id>: léela con workspace_read y sigue desde su estado: ahora la llevas tú.
+Pick up the Tisty task "<its title>", in the list <its list>, id <task id>: read it with workspace_read and go on from its state: you lead it now.
 ```
 
 ## A short example
