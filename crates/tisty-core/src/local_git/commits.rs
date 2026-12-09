@@ -197,9 +197,17 @@ fn merge_of(root: &Path, tip: &str, base: &str) -> Option<String> {
     if !said.fine() || !is_hash(&merge) {
         return None;
     }
-    let second = format!("{merge}^2^{{commit}}");
-    let parent = ran(root, &["rev-parse", "--verify", "--quiet", &second])?;
-    parent.fine().then_some(merge)
+    // A tip already on the base's first-parent line came in before this merge, which brought another branch.
+    let before = is_ancestor(root, tip, &format!("{merge}^1"))?;
+    (!before).then_some(merge)
+}
+
+fn is_ancestor(root: &Path, commit: &str, of: &str) -> Option<bool> {
+    match ran(root, &["merge-base", "--is-ancestor", commit, of])?.code {
+        Some(0) => Some(true),
+        Some(1) => Some(false),
+        _ => None,
+    }
 }
 
 fn refs(root: &Path, branch: Option<&str>) -> Option<HashMap<String, Ref>> {
