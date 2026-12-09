@@ -115,6 +115,11 @@ fn day_file(at: jiff::Timestamp) -> String {
     )
 }
 
+/// What is older than thirty days goes, even when nothing is measured and no new day file prunes it.
+pub fn swept(cache: &Path, now: jiff::Timestamp) {
+    pruned(&cache.join(FOLDER), now);
+}
+
 fn pruned(folder: &Path, now: jiff::Timestamp) {
     let Ok(oldest) = now.checked_sub(jiff::SignedDuration::from_hours(24 * KEPT_DAYS)) else {
         return;
