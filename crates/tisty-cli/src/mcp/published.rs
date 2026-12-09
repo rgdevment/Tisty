@@ -82,26 +82,126 @@ pub(crate) fn noticed(
             return Vec::new();
         }
     };
-    let (last, written) = chosen(&state, wrote, read);
+    let last = chosen(&state, wrote, read);
     seen.iter()
-        .filter_map(|one| notice(&state, one, last, written))
+        .filter_map(|one| notice(&state, one, last.as_ref()))
         .collect()
 }
 
+/// The task a notice names when no record holds what was published, and the words that name it.
+struct Last<'a> {
+    task: &'a Task,
+    named: String,
+    tail: Tail,
+}
+
+impl<'a> Last<'a> {
+    fn plain(task: &'a Task, written: bool) -> Self {
+        let named = format!(
+            "the task it belongs to (the last {} from this session is {:?})",
+            last_word(written),
+            task.title
+        );
+        // A task only read may be one consulted for something else: the tail names no task then.
+        let tail = match written {
+            true => tail_of(task, &named),
+            false => Tail::Unknown,
+        };
+        Self { task, named, tail }
+    }
+}
+
+fn last_word(written: bool) -> &'static str {
+    match written {
+        true => "written",
+        false => "read",
+    }
+}
+
 // The task written wins; the one only read is named when nothing was written.
-fn chosen<'a>(
-    state: &'a State,
-    wrote: Option<&str>,
-    read: Option<&str>,
-) -> (Option<&'a Task>, bool) {
+fn chosen<'a>(state: &'a State, wrote: Option<&str>, read: Option<&str>) -> Option<Last<'a>> {
     let task = |said: Option<&str>| {
         said.and_then(|said| said.parse::<TaskId>().ok())
             .and_then(|id| state.tasks.get(&id))
             .filter(|task| !task.hidden)
     };
-    match task(wrote) {
-        Some(one) => (Some(one), true),
-        None => (task(read), false),
+    let read = task(read);
+    let (last, written) = match task(wrote) {
+        Some(one) => (one, true),
+        None => (read?, false),
+    };
+    let parts = open_parts(state, last);
+    Some(match parts.is_empty() {
+        true => Last::plain(last, written),
+        false => in_part(last, written, read, &parts),
+    })
+}
+
+// A pull request is recorded on the part where its work was born, never on the mother holding it.
+fn open_parts<'a>(state: &'a State, task: &Task) -> Vec<&'a Task> {
+    if task.part_of.is_some() || !task.is_open() {
+        return Vec::new();
+    }
+    tisty_core::mother::parts_of(state, task.id)
+        .into_iter()
+        .filter(|part| part.is_open() && part.resolved.is_none())
+        .collect()
+}
+
+const PARTS_LISTED: usize = 6;
+
+// Which part is a guess, so it is said as one, and the tail leaves no part the session never wrote.
+fn in_part<'a>(
+    mother: &'a Task,
+    written: bool,
+    read: Option<&'a Task>,
+    parts: &[&'a Task],
+) -> Last<'a> {
+    let last = last_word(written);
+    let or_own = match mother.steps.iter().any(|step| step.open()) {
+        true => format!(", or on {:?} itself for one of its own steps", mother.title),
+        false => format!(", not on {:?} itself", mother.title),
+    };
+    let tail = match written {
+        true => tail_of(mother, &format!("{:?}", mother.title)),
+        false => Tail::Unknown,
+    };
+    let read_part = read.filter(|one| parts.iter().any(|part| part.id == one.id));
+    let (part, why) = match (read_part, parts) {
+        (Some(part), _) => (part, "the part this session last read"),
+        (None, [only]) => (*only, "its only open part"),
+        (None, _) => {
+            let mut titles: Vec<String> = parts
+                .iter()
+                .take(PARTS_LISTED)
+                .map(|part| format!("{:?}", part.title))
+                .collect();
+            if parts.len() > PARTS_LISTED {
+                titles.push(format!("{} more", parts.len() - PARTS_LISTED));
+            }
+            let titles: Vec<&str> = titles.iter().map(String::as_str).collect();
+            let named = format!(
+                "the part of {:?} it belongs to{or_own} (the last {last} from this session; its \
+                 open parts are {})",
+                mother.title,
+                joined(&titles)
+            );
+            return Last {
+                task: mother,
+                named,
+                tail,
+            };
+        }
+    };
+    let named = format!(
+        "the part of {:?} it belongs to, likely {:?}, {why}{or_own} (the last {last} from this \
+         session is {:?})",
+        mother.title, part.title, mother.title
+    );
+    Last {
+        task: part,
+        named,
+        tail,
     }
 }
 
@@ -140,14 +240,14 @@ fn held<'a>(state: &'a State, seen: &Seen) -> Option<Held<'a>> {
     found.pop()
 }
 
-fn notice(state: &State, seen: &Seen, last: Option<&Task>, written: bool) -> Option<Notice> {
+fn notice(state: &State, seen: &Seen, last: Option<&Last>) -> Option<Notice> {
     match held(state, seen) {
         Some(held) if held.task.is_open() => Some(on_record(seen, &held)),
         Some(held) => on_closed(seen, &held),
         None => {
             let last = last?;
-            match last.is_open() {
-                true => unrecorded(seen, last, written),
+            match last.task.is_open() {
+                true => unrecorded(seen, last),
                 false => (seen.did == Did::Pushed).then(|| Notice {
                     did: seen.did,
                     said: format!("You pushed{}.", branch_said(seen)),
@@ -294,20 +394,9 @@ fn on_closed(seen: &Seen, held: &Held) -> Option<Notice> {
     })
 }
 
-fn unrecorded(seen: &Seen, last: &Task, written: bool) -> Option<Notice> {
-    let named = format!(
-        "the task it belongs to (the last {} from this session is {:?})",
-        match written {
-            true => "written",
-            false => "read",
-        },
-        last.title
-    );
-    // A task only read may be one consulted for something else: the tail names no task then.
-    let tail = match written {
-        true => tail_of(last, &named),
-        false => Tail::Unknown,
-    };
+fn unrecorded(seen: &Seen, last: &Last) -> Option<Notice> {
+    let named = &last.named;
+    let tail = last.tail.clone();
     let mut notice = Notice {
         did: seen.did,
         said: String::new(),
@@ -335,7 +424,7 @@ fn unrecorded(seen: &Seen, last: &Task, written: bool) -> Option<Notice> {
         },
         Did::Opened => {
             notice.key = seen.url.as_ref().map(|url| keyed("opened", url));
-            notice.said = opened(seen, seen.url.as_deref(), &named);
+            notice.said = opened(seen, seen.url.as_deref(), named);
         }
         Did::Merged => {
             notice.key = seen.url.as_ref().map(|url| keyed("merged", url));

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use tisty_core::event::{Op, RecordAdd, TaskAdd};
+use tisty_core::event::{Op, RecordAdd, StepAdd, TaskAdd};
 use tisty_core::model::{RecordKind, RecordStage};
 use tisty_core::{Config, Paths, State, Store};
 use ulid::Ulid;
@@ -92,6 +92,27 @@ impl World {
         id.to_string()
     }
 
+    /// A part of `whole`, with one step still to do.
+    pub(super) fn part(&self, whole: &str, title: &str) -> String {
+        let id = Ulid::generate();
+        let mut d = TaskAdd::new(title, "a0");
+        d.part_of = Some(whole.parse().unwrap());
+        self.store()
+            .append_batch(vec![
+                Op::TaskAdd { id, d },
+                Op::StepAdd {
+                    id,
+                    d: StepAdd {
+                        step: Ulid::generate(),
+                        text: format!("Do {title}"),
+                        order: "a0".into(),
+                    },
+                },
+            ])
+            .unwrap();
+        id.to_string()
+    }
+
     pub(super) fn pr(&self, task: &str, url: Option<&str>, stage: RecordStage) {
         let mut d = RecordAdd::new(Ulid::generate(), RecordKind::Pr, "the pull request", stage);
         d.url = url.map(str::to_string);
@@ -143,6 +164,18 @@ impl World {
             "session_id": session,
             "tool_name": tool,
             "tool_input": { "task": task },
+            "cwd": self.repo.display().to_string(),
+        });
+        assert_eq!(self.run(client, "tool", &heard, at), None);
+    }
+
+    /// The session read the task and wrote nothing, so it is the last one it read.
+    pub(super) fn reads(&self, client: Client, session: &str, task: &str, at: i128) {
+        let heard = json!({
+            "session_id": session,
+            "tool_name": "mcp__tisty__workspace_read",
+            "tool_input": { "task": task },
+            "tool_response": "{}",
             "cwd": self.repo.display().to_string(),
         });
         assert_eq!(self.run(client, "tool", &heard, at), None);

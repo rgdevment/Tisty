@@ -1,5 +1,5 @@
 use super::*;
-use tisty_core::event::{DeviceId, Event, Op, RecordAdd, Resolve, TaskAdd};
+use tisty_core::event::{DeviceId, Event, Op, RecordAdd, Resolve, StepAdd, TaskAdd};
 use tisty_core::model::TaskId;
 use ulid::Ulid;
 
@@ -33,6 +33,14 @@ impl Tale {
             id,
             d: TaskAdd::new(title, "a0"),
         });
+        id
+    }
+
+    fn part(&mut self, number: u64, title: &str, mother: TaskId) -> TaskId {
+        let id = TaskId::from_parts(number, number as u128);
+        let mut d = TaskAdd::new(title, "a0");
+        d.part_of = Some(mother);
+        self.push(Op::TaskAdd { id, d });
         id
     }
 
@@ -106,8 +114,10 @@ fn with_url(did: Did) -> Seen {
 
 fn said_by(tale: &Tale, seen: &Seen, last: Option<TaskId>) -> Option<Notice> {
     let state = tale.state();
-    let last = last.and_then(|id| state.tasks.get(&id));
-    notice(&state, seen, last, true)
+    let last = last
+        .and_then(|id| state.tasks.get(&id))
+        .map(|task| Last::plain(task, true));
+    notice(&state, seen, last.as_ref())
 }
 
 fn a_task_with_a_record(stage: RecordStage) -> (Tale, TaskId) {
@@ -782,7 +792,8 @@ fn a_publish_after_only_reading_a_task_names_it_as_the_one_read() {
     let id = tale.task(1, "Ship the export");
     let state = tale.state();
 
-    let one = notice(&state, &with_url(Did::Opened), state.tasks.get(&id), false).unwrap();
+    let last = Last::plain(&state.tasks[&id], false);
+    let one = notice(&state, &with_url(Did::Opened), Some(&last)).unwrap();
 
     assert!(
         one.said
@@ -805,10 +816,211 @@ fn a_task_written_wins_over_one_only_read() {
     let both = chosen(&state, Some(&wrote_id), Some(&read_id));
     let only_read = chosen(&state, None, Some(&read_id));
 
-    assert_eq!((both.0.map(|task| task.id), both.1), (Some(wrote), true));
-    assert_eq!(
-        (only_read.0.map(|task| task.id), only_read.1),
-        (Some(read), false)
+    let both = both.unwrap();
+    let only_read = only_read.unwrap();
+    assert_eq!(both.task.id, wrote);
+    assert!(both.named.contains("the last written"), "{}", both.named);
+    assert_eq!(only_read.task.id, read);
+    assert!(
+        only_read.named.contains("the last read"),
+        "{}",
+        only_read.named
     );
-    assert!(chosen(&state, None, None).0.is_none());
+    assert!(chosen(&state, None, None).is_none());
+}
+
+fn chose(
+    tale: &Tale,
+    wrote: Option<TaskId>,
+    read: Option<TaskId>,
+) -> Option<(TaskId, String, Tail)> {
+    let state = tale.state();
+    let wrote = wrote.map(|id| id.to_string());
+    let read = read.map(|id| id.to_string());
+    chosen(&state, wrote.as_deref(), read.as_deref()).map(|one| (one.task.id, one.named, one.tail))
+}
+
+#[test]
+fn a_mother_whose_parts_are_all_closed_resolved_or_hidden_is_named_itself() {
+    let mut tale = Tale::new();
+    let mother = tale.task(1, "The mother");
+    let closed = tale.part(2, "Closed part", mother);
+    let resolved = tale.part(3, "Resolved part", mother);
+    let hidden = tale.part(4, "Hidden part", mother);
+    tale.closed(closed);
+    tale.resolved(resolved);
+    tale.hidden(hidden);
+
+    let (id, named, tail) = chose(&tale, Some(mother), None).unwrap();
+
+    assert_eq!(id, mother);
+    assert!(
+        named.contains(
+            "the task it belongs to (the last written from this session is \"The mother\")"
+        ),
+        "{named}"
+    );
+    assert!(
+        matches!(tail, Tail::Leave(one, _) if one == mother),
+        "{tail:?}"
+    );
+}
+
+#[test]
+fn a_closed_mother_with_an_open_part_stays_the_mother() {
+    let mut tale = Tale::new();
+    let mother = tale.task(1, "The mother");
+    tale.part(2, "Open part", mother);
+    tale.closed(mother);
+
+    let (id, named, _) = chose(&tale, Some(mother), None).unwrap();
+
+    assert_eq!(id, mother);
+    assert!(named.starts_with("the task it belongs to"), "{named}");
+}
+
+#[test]
+fn a_written_mother_names_the_open_part_the_session_last_read_among_several() {
+    let mut tale = Tale::new();
+    let mother = tale.task(1, "The mother");
+    tale.part(2, "First part", mother);
+    let second = tale.part(3, "Second part", mother);
+    tale.part(4, "Third part", mother);
+
+    let (id, named, tail) = chose(&tale, Some(mother), Some(second)).unwrap();
+
+    assert_eq!(id, second);
+    assert_eq!(tail, Tail::Leave(mother, "\"The mother\"".into()));
+    assert!(named.contains("the part this session last read"), "{named}");
+    assert!(named.contains("likely \"Second part\""), "{named}");
+    assert!(
+        named.contains("the last written from this session is"),
+        "{named}"
+    );
+}
+
+#[test]
+fn a_read_only_mother_with_one_open_part_names_that_part() {
+    let mut tale = Tale::new();
+    let mother = tale.task(1, "The mother");
+    let only = tale.part(2, "Only part", mother);
+
+    let (id, named, tail) = chose(&tale, None, Some(mother)).unwrap();
+
+    assert_eq!(id, only);
+    assert_eq!(tail, Tail::Unknown);
+    assert!(named.contains("its only open part"), "{named}");
+    assert!(
+        named.contains("the last read from this session is"),
+        "{named}"
+    );
+}
+
+#[test]
+fn a_part_read_of_a_different_mother_is_not_used() {
+    let mut tale = Tale::new();
+    let mother = tale.task(1, "The mother");
+    let only = tale.part(2, "Only part", mother);
+    let other = tale.task(3, "Other mother");
+    let stranger = tale.part(4, "Stranger part", other);
+
+    let (id, named, _) = chose(&tale, Some(mother), Some(stranger)).unwrap();
+    assert_eq!(id, only);
+    assert!(named.contains("its only open part"), "{named}");
+
+    tale.part(5, "Second part", mother);
+    let (id, named, tail) = chose(&tale, Some(mother), Some(stranger)).unwrap();
+    assert_eq!(id, mother);
+    assert_eq!(tail, Tail::Leave(mother, "\"The mother\"".into()));
+    assert!(named.contains("its open parts are"), "{named}");
+    assert!(!named.contains("Stranger part"), "{named}");
+}
+
+#[test]
+fn a_mother_with_eight_open_parts_lists_six_and_counts_the_rest() {
+    let mut tale = Tale::new();
+    let mother = tale.task(1, "The mother");
+    for number in 0..8 {
+        tale.part(10 + number, &format!("Part {number}"), mother);
+    }
+
+    let (id, named, tail) = chose(&tale, Some(mother), None).unwrap();
+
+    assert_eq!(id, mother);
+    assert_eq!(tail, Tail::Leave(mother, "\"The mother\"".into()));
+    assert!(named.contains("\"Part 5\""), "{named}");
+    assert!(!named.contains("\"Part 6\""), "{named}");
+    assert!(named.contains("2 more"), "{named}");
+}
+
+#[test]
+fn a_written_part_is_named_plainly_as_before() {
+    let mut tale = Tale::new();
+    let mother = tale.task(1, "The mother");
+    let part = tale.part(2, "The part", mother);
+    tale.part(3, "Another part", mother);
+
+    let (id, named, tail) = chose(&tale, Some(part), None).unwrap();
+
+    assert_eq!(id, part);
+    assert!(
+        named.contains(
+            "the task it belongs to (the last written from this session is \"The part\")"
+        ),
+        "{named}"
+    );
+    assert!(
+        matches!(tail, Tail::Leave(one, _) if one == part),
+        "{tail:?}"
+    );
+}
+
+#[test]
+fn an_opened_pull_request_with_several_parts_asks_to_record_it_on_the_part_not_the_task() {
+    let mut tale = Tale::new();
+    let mother = tale.task(1, "The mother");
+    tale.part(2, "First part", mother);
+    tale.part(3, "Second part", mother);
+    let state = tale.state();
+    let wrote = mother.to_string();
+    let last = chosen(&state, Some(&wrote), None).unwrap();
+
+    let one = notice(&state, &with_url(Did::Opened), Some(&last)).unwrap();
+
+    assert!(
+        one.said
+            .contains("Record it with `task_note` on the part of"),
+        "{}",
+        one.said
+    );
+    assert!(
+        !one.said.contains("on the task it belongs to"),
+        "{}",
+        one.said
+    );
+}
+
+#[test]
+fn a_mother_with_an_open_step_of_its_own_is_offered_beside_its_parts() {
+    let mut tale = Tale::new();
+    let mother = tale.task(1, "The mother");
+    tale.push(Op::StepAdd {
+        id: mother,
+        d: StepAdd {
+            step: Ulid::generate(),
+            text: "Tag the release".into(),
+            order: "a0".into(),
+        },
+    });
+    tale.part(2, "First part", mother);
+    tale.part(3, "Second part", mother);
+
+    let (id, named, _) = chose(&tale, None, Some(mother)).unwrap();
+
+    assert_eq!(id, mother);
+    assert!(
+        named.contains("or on \"The mother\" itself for one of its own steps"),
+        "{named}"
+    );
+    assert!(!named.contains("not on"), "{named}");
 }
