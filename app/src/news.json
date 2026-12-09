@@ -2590,7 +2590,7 @@
       },
       {
         "title": "Arreglos",
-        "said": "una nota que tu agente escribe con la ventana abierta ya no aparece dos veces, y tras una actualización Tisty le avisa a tu agente que tiene herramientas nuevas. Un enlace con un token o una clave ya no se guarda en un registro: Tisty lo pide sin ellos y se los quita a los que ya estaban. Leer un PR de tu git ya no corre un programa de merge que nombre el repositorio, y el informe de un problema ya no deja pasar parte de una carpeta con paréntesis o comas en su nombre."
+        "said": "una nota que tu agente escribe con la ventana abierta ya no aparece dos veces, y tras una actualización Tisty le avisa a tu agente que tiene herramientas nuevas. Un enlace con un token o una clave ya no se guarda en un registro: Tisty lo pide sin ellos, y los que ya estaban se muestran sin ellos. Leer un PR de tu git ya no corre un programa de merge que nombre el repositorio, y el informe de un problema ya no deja pasar parte de una carpeta con paréntesis o comas en su nombre."
       },
       {
         "title": "Más arreglos",
@@ -2624,7 +2624,7 @@
       },
       {
         "title": "Fixes",
-        "said": "a note your agent writes while the window is open no longer shows twice, and after an update Tisty tells your agent it has new tools. A link carrying a token or a key is no longer kept in a record: Tisty asks for it without them and takes them out of the ones already there. Reading a pull request from your git no longer runs a merge program the repository names, and a problem report no longer lets part of a folder through when its name has brackets or commas."
+        "said": "a note your agent writes while the window is open no longer shows twice, and after an update Tisty tells your agent it has new tools. A link carrying a token or a key is no longer kept in a record: Tisty asks for it without them, and the ones already there show without them. Reading a pull request from your git no longer runs a merge program the repository names, and a problem report no longer lets part of a folder through when its name has brackets or commas."
       },
       {
         "title": "More fixes",
@@ -2658,7 +2658,7 @@
       },
       {
         "title": "Corrections",
-        "said": "une note que ton agent écrit pendant que la fenêtre est ouverte n'apparaît plus deux fois, et après une mise à jour Tisty prévient ton agent qu'il a de nouveaux outils. Un lien qui porte un jeton ou une clé n'est plus gardé dans un enregistrement : Tisty le demande sans eux et les retire de ceux qui y étaient déjà. Lire une PR depuis ton git ne lance plus un programme de fusion que nomme le dépôt, et le rapport d'un problème ne laisse plus passer une partie d'un dossier dont le nom a des parenthèses ou des virgules."
+        "said": "une note que ton agent écrit pendant que la fenêtre est ouverte n'apparaît plus deux fois, et après une mise à jour Tisty prévient ton agent qu'il a de nouveaux outils. Un lien qui porte un jeton ou une clé n'est plus gardé dans un enregistrement : Tisty le demande sans eux, et ceux qui y étaient déjà s'affichent sans eux. Lire une PR depuis ton git ne lance plus un programme de fusion que nomme le dépôt, et le rapport d'un problème ne laisse plus passer une partie d'un dossier dont le nom a des parenthèses ou des virgules."
       },
       {
         "title": "Autres corrections",
