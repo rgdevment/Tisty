@@ -42,6 +42,7 @@ pub mod freeing;
 pub mod git_reading;
 pub mod guiding;
 pub mod helping;
+pub mod hook_signals;
 pub mod hooks_found;
 pub mod hooks_original;
 pub mod joining;
