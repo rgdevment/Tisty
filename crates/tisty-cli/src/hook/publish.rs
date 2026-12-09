@@ -48,7 +48,10 @@ fn one_read(one: &Published, cwd: &str, answer: &Answer) -> Option<Read> {
         && (matches!(did, Did::Pushed | Did::Opened) || (url.is_none() && one.number.is_none()));
     let branch = match &one.branch {
         Some(named) => Some(named.clone()),
-        None if guessed => root.as_deref().and_then(head_branch),
+        // `gh pr merge -d` has already gone back to main, which is no pull request's branch.
+        None if guessed => root.as_deref().and_then(head_branch).filter(|head| {
+            matches!(did, Did::Pushed | Did::Opened) || !on_main_line(root.as_deref(), head)
+        }),
         None => None,
     }
     .filter(|branch| is_branch(branch));
@@ -159,18 +162,22 @@ fn printed_pull(out: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-// A push naming no remote goes where its branch is set to push, which may be a fork.
+// A push naming no remote goes, as git sends it, to pushRemote, remote.pushDefault or the branch's remote.
 fn to_origin(root: Option<&Path>, branch: Option<&str>) -> bool {
-    let (Some(root), Some(branch)) = (root, branch) else {
+    let Some(root) = root else {
         return true;
     };
-    ["pushRemote", "remote"]
-        .iter()
+    let keys = match branch {
+        Some(branch) => vec![
+            format!("branch.{branch}.pushRemote"),
+            "remote.pushDefault".to_string(),
+            format!("branch.{branch}.remote"),
+        ],
+        None => vec!["remote.pushDefault".to_string()],
+    };
+    keys.iter()
         .find_map(|key| {
-            let said = ran(
-                root,
-                &["config", "--get", &format!("branch.{branch}.{key}")],
-            )?;
+            let said = ran(root, &["config", "--get", key])?;
             let remote = said.said.trim().to_string();
             (said.fine() && !remote.is_empty()).then_some(remote)
         })

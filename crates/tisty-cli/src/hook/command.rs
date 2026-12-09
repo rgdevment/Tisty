@@ -12,7 +12,16 @@ const WRITING: [&str; 7] = [
     "ni",
 ];
 const NAMING: [&str; 4] = ["-path", "-filepath", "-literalpath", "-pspath"];
-const MOVING: [&str; 6] = ["cd", "pushd", "chdir", "set-location", "sl", "popd"];
+const MOVING: [&str; 8] = [
+    "cd",
+    "pushd",
+    "chdir",
+    "set-location",
+    "sl",
+    "popd",
+    "push-location",
+    "pop-location",
+];
 const HERE_STRING: &str = "@";
 const COPYING: [&str; 8] = [
     "cp",
@@ -172,6 +181,7 @@ pub fn handed_to_git(command: &str) -> Vec<Written> {
             }
             _ => continue,
         };
+        let moved = moved || (head == "git" && placed_elsewhere(rest));
         let mut named: Vec<String> = Vec::new();
         let mut left = rest.iter().copied();
         while let Some(word) = left.next() {
@@ -197,6 +207,21 @@ pub fn handed_to_git(command: &str) -> Vec<Written> {
         );
     }
     all
+}
+
+fn placed_elsewhere(words: &[&str]) -> bool {
+    let mut left = words.iter().copied();
+    while let Some(word) = left.next() {
+        if word == "-C" {
+            return true;
+        }
+        if GIT_GLOBAL_VALUED.contains(&word) {
+            left.next();
+        } else if !word.starts_with('-') {
+            return false;
+        }
+    }
+    false
 }
 
 // The first word that is neither a flag nor a flag's value names what the program is asked to do.
@@ -438,8 +463,10 @@ pub fn published(command: &str) -> Vec<Published> {
             continue;
         };
         match head.as_str() {
-            "cd" | "chdir" | "pushd" | "set-location" | "sl" => moved_to(&mut folder, &words[1..]),
-            "popd" => folder.lost = true,
+            "cd" | "chdir" | "pushd" | "push-location" | "set-location" | "sl" => {
+                moved_to(&mut folder, &words[1..]);
+            }
+            "popd" | "pop-location" => folder.lost = true,
             "git" => all.extend(pushed(&words[1..], &folder)),
             "gh" => all.extend(asked_of_gh(&words[1..], &folder)),
             _ => {}
@@ -510,16 +537,20 @@ fn pushed(words: &[&str], folder: &Folder) -> Vec<Published> {
     if specs.is_empty() || every {
         return vec![one];
     }
-    specs
-        .iter()
-        .filter_map(|spec| {
-            let (from, to) = refspec(spec)?;
+    let mut all = Vec::new();
+    let mut left = specs.iter();
+    while let Some(spec) = left.next() {
+        if *spec == "tag" && left.next().is_some() {
+            continue;
+        }
+        if let Some((from, to)) = refspec(spec) {
             let mut each = one.clone();
             each.branch = to;
             each.from = from;
-            Some(each)
-        })
-        .collect()
+            all.push(each);
+        }
+    }
+    all
 }
 
 fn short_with(word: &str, letters: &[char]) -> bool {
