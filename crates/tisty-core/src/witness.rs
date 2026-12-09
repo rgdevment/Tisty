@@ -545,10 +545,22 @@ impl log::Log for Listener {
             return;
         }
         let whose = self.channel.get().copied().unwrap_or(channel::WINDOW);
+        let failed = record.level() == log::Level::Error;
+        // A warning said again is folded by `said_lately`, so it never spends the room of one not said yet.
+        let mut shaped = None;
+        if !failed && self.heard.load(Ordering::Relaxed) < HEARD_AT_MOST {
+            let said = library_said(failed, record.target(), &record.args().to_string());
+            if said_again(&said) {
+                written(Gravity::Warn, true, whose, &said, &[]);
+                return;
+            }
+            shaped = Some(said);
+        }
         let heard = self.heard.fetch_add(1, Ordering::Relaxed);
         if heard < HEARD_AT_MOST {
-            let failed = record.level() == log::Level::Error;
-            let said = library_said(failed, record.target(), &record.args().to_string());
+            let said = shaped.unwrap_or_else(|| {
+                library_said(failed, record.target(), &record.args().to_string())
+            });
             let gravity = if failed {
                 Gravity::Error
             } else {
@@ -561,6 +573,26 @@ impl log::Log for Listener {
     }
 
     fn flush(&self) {}
+}
+
+// Remembers each warning a library said in this run, as a hash, the first time it is said.
+fn said_again(said: &str) -> bool {
+    use std::hash::{Hash, Hasher};
+
+    static SAID: OnceLock<Mutex<std::collections::HashSet<u64>>> = OnceLock::new();
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    said.hash(&mut hasher);
+    let mut seen = SAID
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if seen.contains(&hasher.finish()) {
+        return true;
+    }
+    if seen.len() < 4 * HEARD_AT_MOST {
+        seen.insert(hasher.finish());
+    }
+    false
 }
 
 static LISTENER: Listener = Listener {

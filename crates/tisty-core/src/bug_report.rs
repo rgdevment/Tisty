@@ -127,17 +127,12 @@ impl Hidden {
             .replace(r"\\?\", "")
             .replace(r"\\\\?\\", "");
         for (one, with) in self.spellings() {
-            out = swap(&out, &one, with, false);
+            out = swap_ended(&out, &one, with);
         }
         if let Some(user) = &self.user {
             // Only where it names a folder: as a word it could be any word of the report.
             for sep in ["\\", "/"] {
-                out = swap(
-                    &out,
-                    &format!("{sep}{user}"),
-                    &format!("{sep}<user>"),
-                    false,
-                );
+                out = swap_ended(&out, &format!("{sep}{user}"), &format!("{sep}<user>"));
             }
         }
         out = out.replace("···", "<user>");
@@ -1117,12 +1112,30 @@ fn path_end(rest: &str, quoted: bool) -> usize {
     }
     let mut end = 0;
     for (at, one) in rest.char_indices() {
-        if "\"'),;|\n\t".contains(one) || rest[at..].starts_with("  ") {
+        let closes = "\"\n\t".contains(one)
+            || rest[at..].starts_with("  ")
+            || ("'),;|".contains(one) && !goes_on(&rest[at..]));
+        if closes {
             return at;
         }
         end = at + one.len_utf8();
     }
     end
+}
+
+// `D:\Clients (2026)\Acme`, `Acme, Inc\plan.md` and `O'Brien\x` go on past the mark: a folder
+// follows it before the fact ends, or a letter right after an apostrophe.
+fn goes_on(from: &str) -> bool {
+    let mut chars = from.chars();
+    let mark = chars.next();
+    let rest = chars.as_str();
+    if mark == Some('\'') && rest.starts_with(char::is_alphanumeric) {
+        return true;
+    }
+    let fact = rest.find(['"', '\n', '\t']).unwrap_or(rest.len());
+    let fact = &rest[..fact];
+    let fact = fact.find("  ").map_or(fact, |two| &fact[..two]);
+    fact.contains(['\\', '/'])
 }
 
 fn homes_hidden(text: &str) -> String {
@@ -1189,6 +1202,30 @@ fn path_kept(path: &str) -> String {
 
 /// Case-blind, letter by letter, optionally only where the needle stands as a word of its own.
 fn swap(text: &str, needle: &str, with: &str, whole_word: bool) -> String {
+    match whole_word {
+        true => swap_where(text, needle, with, |before, after| {
+            bounded(before) && bounded(after)
+        }),
+        false => swap_where(text, needle, with, |_, _| true),
+    }
+}
+
+/// A folder named only where it ends: `C:\Users\Admin` is no part of `C:\Users\Administrator`,
+/// and a sibling left whole is hidden whole as a path, never half named after a swap.
+fn swap_ended(text: &str, needle: &str, with: &str) -> String {
+    swap_where(text, needle, with, |_, after| folder_ends(after))
+}
+
+fn folder_ends(next: Option<char>) -> bool {
+    next.is_none_or(|it| "\\/\"'),;|:".contains(it) || it.is_control())
+}
+
+fn swap_where(
+    text: &str,
+    needle: &str,
+    with: &str,
+    fits: impl Fn(Option<char>, Option<char>) -> bool,
+) -> String {
     if needle.is_empty() || !text.to_lowercase().contains(&needle.to_lowercase()) {
         return text.to_string();
     }
@@ -1201,9 +1238,10 @@ fn swap(text: &str, needle: &str, with: &str, whole_word: bool) -> String {
         let Some(end) = found_at(text, start, needle) else {
             continue;
         };
-        if whole_word
-            && !(bounded(text[..start].chars().next_back()) && bounded(text[end..].chars().next()))
-        {
+        if !fits(
+            text[..start].chars().next_back(),
+            text[end..].chars().next(),
+        ) {
             continue;
         }
         out.push_str(&text[kept..start]);
