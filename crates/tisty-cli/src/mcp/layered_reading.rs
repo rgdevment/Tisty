@@ -33,8 +33,9 @@ const CLOSED_RECORDS_WHEN_FINISHED: usize = 10;
 const LINKED_SHOWN: usize = 10;
 const LINKED_AT_LEAST: usize = 3;
 // Said in both forms, since some clients hand the agent only the structured one.
-const INDEX_FOOT: &str = "Read one step or record with its `ref`, its history with `view: \"trail\"`; \
-                          `full: true` brings every page and the trail.";
+const INDEX_FOOT: &str = "This index holds the state, steps and records. A step's notes or a record: its `ref`; \
+                          the history: `view: \"trail\"`. `full: true` is every page and the whole trail at once, \
+                          often several times this index: only when you need most pages.";
 
 pub(super) struct Reading<'a> {
     pub(super) paths: &'a Paths,

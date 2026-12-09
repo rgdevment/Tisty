@@ -111,7 +111,7 @@ fn workspace_tools() -> Vec<Value> {
                     "fields": { "type": "array", "items": { "type": "string", "enum": READ_FIELDS }, "description": "For `task`: subset of keys to return (`id` always included)" },
                     "notes": { "type": "integer", "description": "For `task`: latest notes (each clipped at 4000 chars); 0: all, whole" },
                     "ref": { "type": "string", "description": "For `task`: step or record `ref` from its index; returns its page" },
-                    "full": { "type": "boolean", "description": "For `task`: index, pages and trail in one windowed read" },
+                    "full": { "type": "boolean", "description": "For `task`: all pages and trail, far larger than the index" },
                     "section": { "type": "integer", "description": "0-based heading index (`at` from card) for `content` slice or sub-outline" },
                     "from": { "type": "integer", "description": "1-based start line for doc `content`" },
                     "to": { "type": "integer", "description": "1-based end line (default EOF; needs `from`)" },
