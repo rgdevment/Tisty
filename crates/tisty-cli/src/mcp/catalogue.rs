@@ -275,8 +275,8 @@ history, and `task_note` (`action` «reword») mends only what is wrong.
 
 A task kept in layers reads as an index: `workspace_read` (`task`) gives its state, its steps \
 each with a `ref` and a `stage` (todo, doing, done, said, discarded), its open PRs and issues, \
-what is up next and what is important; `ref` opens one step's or record's page, `view` \
-«trail» its history, `full` all of it. A step not to be done is discarded with `why` and \
+what is up next and what is important; `ref` opens a step's page and history, or a record's; \
+`view` «trail» history, a step's by `ref`; `full` all of it. A step not to be done is discarded with `why` and \
 stays in sight; `undiscard` undoes it. A note about one step names it in `step`. A pull request, \
 an issue or something pending is a `record` on `task_note`: file a PR when it opens, with \
 `kind`, `stage` «open», `url`, `branch`, full `commit` and `title`; send the same `url` again to move it \
@@ -285,7 +285,7 @@ not), or `discarded` with why; an issue or pending item ends `solved` or `discar
 branch with no PR yet is filed the same way with `repo` in place of `url`, and takes its `url` \
 when sent again with its `branch`. \
 `important` puts a step or its record first in what is up next, as a failed PR or an open issue \
-on it already is; `unimportant` undoes it. The state says where the task stands and why, and only the \
+on it already is. The state says where the task stands and why, and only the \
 session that leads the task writes it and ticks: one working a step for it leaves notes and \
 records with `step`, which show that step as doing. A part keeps its own steps, records and \
 state. What is up next is Tisty's.

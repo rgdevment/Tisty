@@ -1,10 +1,11 @@
 use serde_json::{Value, json};
-use tisty_core::model::{Task, TaskId};
+use tisty_core::model::{StepId, Task, TaskId};
+use tisty_core::story::{Chapter, Page};
 use tisty_core::{Event, Paths, State};
 
 use super::asked::text;
 use super::jsonrpc::mirrored;
-use super::layer_refs::Refs;
+use super::layer_refs::{Held, Refs};
 use super::looking::{UNPATHED, gone, kept_here, named_task};
 use super::resuming::whose;
 use super::task_reading::clipped;
@@ -12,10 +13,13 @@ use super::{Refused, hitch, opened, when};
 
 const TRAIL_SHOWN: usize = 40;
 const TRAIL_SAID_UP_TO: usize = 300;
+// A step's own trail closes its `ref` read: its latest entries, as many as fit.
+const STEP_TRAIL_SHOWN: usize = 15;
+const STEP_TRAIL_AT_MOST: usize = 2_000;
 #[path = "trail_said.rs"]
 mod said;
 
-const TASK_READ_ONLY: [&str; 4] = ["ref", "full", "fields", "notes"];
+const TASK_READ_ONLY: [&str; 3] = ["full", "fields", "notes"];
 
 pub(super) struct Trail {
     pub(super) pages: Vec<Value>,
@@ -23,6 +27,15 @@ pub(super) struct Trail {
     later: usize,
     told: Vec<String>,
     hid: bool,
+    on: On,
+}
+
+// Where a trail is read: its pointer to the entries left out names what brings them there.
+#[derive(Clone, Copy, PartialEq)]
+enum On {
+    Task,
+    Step,
+    StepPage,
 }
 
 // A link written before keys were refused may still carry one before its host; the trail never repeats it.
@@ -47,6 +60,150 @@ fn unnamed(kept: &mut serde_json::Map<String, Value>) {
     }
 }
 
+// One trail entry, in both forms; on a step's own trail it leaves the step unnamed.
+fn entry(
+    state: &State,
+    page: &Page,
+    me: &tisty_core::DeviceId,
+    on: Option<StepId>,
+    notes: bool,
+    named: &impl Fn(ulid::Ulid) -> Option<String>,
+) -> Option<(Value, String, bool)> {
+    let who = whose(state, &page.by, page.via.as_deref(), me).unwrap_or_else(|| "you".to_string());
+    let Ok(Value::Object(mut kept)) = serde_json::to_value(page) else {
+        return None;
+    };
+    kept.remove("by");
+    kept.remove("via");
+    if on.is_some() && page.step == on {
+        kept.remove("step");
+    }
+    unnamed(&mut kept);
+    // A note left out of a step's page trail stays only for the stage it moved, its words read above.
+    let unworded = !notes && is_note(&page.chapter);
+    if unworded {
+        kept.remove("body");
+    }
+    let step = page.step.filter(|one| on != Some(*one)).and_then(named);
+    let record = page.record.and_then(named);
+    if let Some(one) = &step {
+        kept.insert("step".into(), json!(one));
+    }
+    if let Some(one) = &record {
+        kept.insert("record".into(), json!(one));
+    }
+    let mut cut = false;
+    let mut hid = false;
+    // What a record told again changed is clipped and unpathed like the rest of the entry.
+    let mut changed = match kept.remove("changes") {
+        Some(Value::Array(all)) => Some(all),
+        Some(_) | None => None,
+    };
+    let nested = changed
+        .iter_mut()
+        .flatten()
+        .filter_map(Value::as_object_mut)
+        .flat_map(|one| one.values_mut());
+    for one in kept.values_mut().chain(nested) {
+        if let Value::String(said) = one {
+            let unpathed = kept_here(said);
+            hid |= unpathed != *said;
+            let (shown, was_cut) = clipped(&unpathed, TRAIL_SAID_UP_TO);
+            cut |= was_cut;
+            *said = shown;
+        }
+    }
+    if let Some(all) = changed {
+        kept.insert("changes".into(), Value::Array(all));
+    }
+    if cut {
+        kept.insert("cut".into(), json!(true));
+    }
+    kept.insert("at".into(), json!(when(page.at)));
+    kept.insert("by".into(), json!(who));
+    let told = match unworded {
+        true => "left a note".to_string(),
+        false => said::said(state, &page.chapter),
+    };
+    let (sentence, sentence_cut) = clipped(
+        &kept_here(&told)
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" "),
+        TRAIL_SAID_UP_TO,
+    );
+    let at = match (&record, &step) {
+        (Some(one), _) | (None, Some(one)) => format!("{one} "),
+        (None, None) => String::new(),
+    };
+    let now = match page.stage {
+        Some(stage) if !said::moves_its_step(&page.chapter) => match &step {
+            Some(one) => format!(" ({one} now {})", said::stage_said(stage)),
+            None if on.is_some() => format!(" (now {})", said::stage_said(stage)),
+            None => String::new(),
+        },
+        _ => String::new(),
+    };
+    let cut = match cut || sentence_cut {
+        true => " (cut)",
+        false => "",
+    };
+    let undoing = match page.undoing {
+        true => "undid: ",
+        false => "",
+    };
+    let line = format!(
+        "({}, {who}) {at}{undoing}{sentence}{now}{cut}",
+        when(page.at)
+    );
+    Some((Value::Object(kept), line, hid))
+}
+
+fn is_note(chapter: &Chapter) -> bool {
+    matches!(chapter, Chapter::Wrote { .. } | Chapter::Rewrote { .. })
+}
+
+/// Which of a task's trail a read holds: all of it, or one step's own.
+#[derive(Clone, Copy)]
+pub(super) struct Kept {
+    step: Option<StepId>,
+    notes: bool,
+    shown: usize,
+    at_most: Option<usize>,
+}
+
+impl Kept {
+    pub(super) const WHOLE: Kept = Kept {
+        step: None,
+        notes: true,
+        shown: TRAIL_SHOWN,
+        at_most: None,
+    };
+
+    /// A step's trail as its `ref` read closes: its notes are read above it, so a note stays
+    /// only when it moved the step's stage, and without its words.
+    pub(super) fn under_its_page(step: StepId) -> Self {
+        Self {
+            step: Some(step),
+            notes: false,
+            shown: STEP_TRAIL_SHOWN,
+            at_most: Some(STEP_TRAIL_AT_MOST),
+        }
+    }
+
+    fn of_step(step: StepId) -> Self {
+        Self {
+            step: Some(step),
+            ..Self::WHOLE
+        }
+    }
+
+    fn holds(&self, page: &Page) -> bool {
+        self.step.is_none_or(|one| page.step == Some(one))
+            && (self.notes || !is_note(&page.chapter) || page.stage.is_some())
+    }
+}
+
 impl Trail {
     pub(super) fn of(
         state: &State,
@@ -55,83 +212,61 @@ impl Trail {
         me: &tisty_core::DeviceId,
         later: usize,
     ) -> Self {
+        Self::kept(state, log, task, me, later, Kept::WHOLE)
+    }
+
+    pub(super) fn kept(
+        state: &State,
+        log: &[Event],
+        task: &Task,
+        me: &tisty_core::DeviceId,
+        later: usize,
+        kept: Kept,
+    ) -> Self {
         let story = tisty_core::story::story(log, task.id);
-        let end = story.pages.len().saturating_sub(later);
-        let earlier = end.saturating_sub(TRAIL_SHOWN);
+        let held: Vec<&Page> = story.pages.iter().filter(|one| kept.holds(one)).collect();
+        let end = held.len().saturating_sub(later);
         let refs = Refs::of(task);
         let named = |id: ulid::Ulid| Some(refs.of_id(id)).filter(|one| !one.is_empty());
         let mut pages = Vec::new();
         let mut told = Vec::new();
         let mut hid = false;
-        for page in &story.pages[earlier..end] {
-            let who = whose(state, &page.by, page.via.as_deref(), me)
-                .unwrap_or_else(|| "you".to_string());
-            let Ok(Value::Object(mut kept)) = serde_json::to_value(page) else {
+        let mut spent = 0;
+        let mut earlier = end;
+        while earlier > 0 && pages.len() < kept.shown {
+            let page = held[earlier - 1];
+            let Some((entry, line, hidden)) = entry(state, page, me, kept.step, kept.notes, &named)
+            else {
+                earlier -= 1;
                 continue;
             };
-            kept.remove("by");
-            kept.remove("via");
-            unnamed(&mut kept);
-            let step = page.step.and_then(&named);
-            let record = page.record.and_then(&named);
-            if let Some(one) = &step {
-                kept.insert("step".into(), json!(one));
+            // As a read is weighed: the larger of its two forms.
+            let size = line.chars().count().max(entry.to_string().chars().count());
+            if kept
+                .at_most
+                .is_some_and(|at_most| !pages.is_empty() && spent + size > at_most)
+            {
+                break;
             }
-            if let Some(one) = &record {
-                kept.insert("record".into(), json!(one));
-            }
-            let mut cut = false;
-            for one in kept.values_mut() {
-                if let Value::String(said) = one {
-                    let unpathed = kept_here(said);
-                    hid |= unpathed != *said;
-                    let (shown, was_cut) = clipped(&unpathed, TRAIL_SAID_UP_TO);
-                    cut |= was_cut;
-                    *said = shown;
-                }
-            }
-            if cut {
-                kept.insert("cut".into(), json!(true));
-            }
-            kept.insert("at".into(), json!(when(page.at)));
-            kept.insert("by".into(), json!(who));
-            let (sentence, sentence_cut) = clipped(
-                &kept_here(&said::said(state, &page.chapter))
-                    .split_whitespace()
-                    .collect::<Vec<_>>()
-                    .join(" "),
-                TRAIL_SAID_UP_TO,
-            );
-            let on = match (&record, &step) {
-                (Some(one), _) | (None, Some(one)) => format!("{one} "),
-                (None, None) => String::new(),
-            };
-            let now = match (page.stage, &step) {
-                (Some(stage), Some(one)) if !said::moves_its_step(&page.chapter) => {
-                    format!(" ({one} now {})", said::stage_said(stage))
-                }
-                _ => String::new(),
-            };
-            let cut = match cut || sentence_cut {
-                true => " (cut)",
-                false => "",
-            };
-            let undoing = match page.undoing {
-                true => "undid: ",
-                false => "",
-            };
-            told.push(format!(
-                "({}, {who}) {on}{undoing}{sentence}{now}{cut}",
-                when(page.at)
-            ));
-            pages.push(Value::Object(kept));
+            spent += size;
+            hid |= hidden;
+            pages.push(entry);
+            told.push(line);
+            earlier -= 1;
         }
+        pages.reverse();
+        told.reverse();
         Self {
             pages,
             earlier,
-            later: later.min(story.pages.len()),
+            later: later.min(held.len()),
             told,
             hid,
+            on: match (kept.step, kept.notes) {
+                (None, _) => On::Task,
+                (Some(_), true) => On::Step,
+                (Some(_), false) => On::StepPage,
+            },
         }
     }
 
@@ -145,7 +280,10 @@ impl Trail {
         }
         if self.earlier > 0 {
             whole["trail_earlier"] = json!(self.earlier);
-            whole["trail_cursor"] = json!(self.cursor_before());
+            // Its notes are left out of a step's page trail, so no cursor counts the same entries.
+            if self.on != On::StepPage {
+                whole["trail_cursor"] = json!(self.cursor_before());
+            }
         }
         if self.later > 0 {
             whole["trail_later"] = json!(self.later);
@@ -171,11 +309,18 @@ impl Trail {
         if self.pages.is_empty() {
             return "\n\nIts trail holds nothing yet.".to_string();
         }
-        let earlier = match self.earlier {
-            0 => String::new(),
-            n => format!(
+        let earlier = match (self.earlier, self.on) {
+            (0, _) => String::new(),
+            (n, On::Task) => format!(
                 " ({n} earlier left out: `view: \"trail\"` with `cursor: {}` brings the ones before)",
                 self.cursor_before()
+            ),
+            (n, On::Step) => format!(
+                " ({n} earlier left out: `view: \"trail\"` with this `ref` and `cursor: {}` brings the ones before)",
+                self.cursor_before()
+            ),
+            (n, On::StepPage) => format!(
+                " ({n} earlier left out: `view: \"trail\"` with this `ref` brings them, its notes too)"
             ),
         };
         let latest = match self.later {
@@ -230,12 +375,44 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 )
             })?,
     };
+    let refs = Refs::of(task);
+    let step = match text(args, "ref") {
+        None => None,
+        Some(said) => match refs.find(task, &said) {
+            Some(Held::Step(one)) => Some(one),
+            Some(Held::Record(_)) => {
+                return Err(Refused::Tool(format!(
+                    "{said:?} is a record: its history is on its step's trail, or on the task's without `ref`."
+                )));
+            }
+            None => {
+                let part = tisty_core::mother::parts_of(&state, task.id)
+                    .into_iter()
+                    .find(|part| Refs::of(part).find(part, &said).is_some());
+                return Err(Refused::Tool(match part {
+                    Some(part) => format!(
+                        "{said:?} is on its part {}: `view: \"trail\"` with that part's id and this `ref` brings its trail.",
+                        named_task(&state, part)
+                    ),
+                    None => format!(
+                        "no step of {} goes by the ref {said:?}; its index lists each with its `ref`.",
+                        named_task(&state, task)
+                    ),
+                }));
+            }
+        },
+    };
     let log = store.read_all().map_err(hitch)?;
-    let trail = Trail::of(&state, &log, task, store.device(), later);
+    let kept = step.map_or(Kept::WHOLE, |one| Kept::of_step(one.id));
+    let trail = Trail::kept(&state, &log, task, store.device(), later, kept);
     let mut whole = json!({ "id": task.id.to_string(), "title": task.title });
+    let mut head = named_task(&state, task);
+    if let Some(one) = step {
+        let shown = refs.of_id(one.id);
+        whole["ref"] = json!(shown);
+        whole["text"] = json!(one.text);
+        head = format!("On {head}: {shown} {:?}", one.text);
+    }
     trail.put(&mut whole);
-    Ok(mirrored(
-        format!("{}{}", named_task(&state, task), trail.told()),
-        whole,
-    ))
+    Ok(mirrored(format!("{head}{}", trail.told()), whole))
 }
