@@ -13,7 +13,7 @@ import { syncsOf } from "./agentFile";
 import { fileSide, tistySide } from "./agentSides";
 import FileChoice, { bringWord, reachesOthers } from "./FileChoice";
 import Glyph from "./Glyph";
-import { HookSeatFacts } from "./HookSeats";
+import { askHookRegister, HookSeatFacts } from "./HookSeats";
 import HookWhenAsk from "./HookWhenAsk";
 import OriginalEntries from "./OriginalEntries";
 import RuleCopies from "./RuleCopies";
@@ -202,6 +202,11 @@ function Notices({
         <AgentProposal
           proposal={proposal}
           onApprove={hands.takes ? () => hands.approve(proposal) : undefined}
+          onApproveRegister={
+            hands.takes && doc.kind === "hook" && doc.here !== "otherComputer"
+              ? () => hands.approve(proposal, () => askHookRegister(hands.props.file))
+              : undefined
+          }
           onDiscard={() => hands.discard(proposal)}
         />
       )}

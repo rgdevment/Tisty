@@ -33,6 +33,14 @@ pub struct HookLook {
     pub distros: Vec<DistroHook>,
     /// The script type nothing on this computer runs, found by path alone: the agent may see another PATH.
     pub missing: Option<String>,
+    pub came: Option<Came>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Came {
+    pub via: Option<String>,
+    pub at: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -208,6 +216,20 @@ fn looked_at(session: &Session, file: &str, at: Option<&Place>) -> Answer<HookLo
             false => Vec::new(),
         },
         missing: missing_for(&open.card.name),
+        came: came_of(session, file, &open.print),
+    })
+}
+
+fn came_of(session: &Session, file: &str, print: &str) -> Option<Came> {
+    let kept = session.state.docs.values().find(|one| one.file == file)?;
+    let came = session
+        .state
+        .came
+        .get(&kept.id)
+        .filter(|one| one.print == print)?;
+    Some(Came {
+        via: came.via.clone(),
+        at: came.at.to_string(),
     })
 }
 

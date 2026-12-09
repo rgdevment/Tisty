@@ -130,13 +130,20 @@ pub(super) fn proposed(
         )));
     }
     let proposal = mended.text;
-    agents::proposable(&asked.approved, &proposal).map_err(|why| unfit(&asked.named, why))?;
+    agents::proposable(&asked.approved, &proposal).map_err(|why| {
+        let why = match (why, is_hook(&asked.approved)) {
+            (Unfit::Retargeted, true) => Unfit::HookFront,
+            _ => why,
+        };
+        unfit(&asked.named, why)
+    })?;
     let print = tisty_core::docs::print_of_text(&proposal);
     let said = match (proposal == asked.approved, asked.pending) {
         (true, Some(waiting)) => Some(Proposal {
             body: None,
             base: None,
             settles: Some(waiting.print.clone()),
+            taken: false,
         }),
         (true, None) => None,
         (false, Some(waiting)) if waiting.print == print => None,
@@ -144,6 +151,7 @@ pub(super) fn proposed(
             body: Some(proposal.clone()),
             base: Some(tisty_core::docs::print_of_text(&asked.approved)),
             settles: None,
+            taken: false,
         }),
     };
     if let Some(d) = said {
@@ -283,8 +291,17 @@ fn unfit(named: &str, why: Unfit) -> Refused {
         Unfit::TooLong => "would grow past what a proposal holds",
         Unfit::TooManyLines => "has more lines than the person can compare at once on its card",
         Unfit::NotWritable => "would no longer make a whole file: its code block must stay closed",
-        Unfit::Hook => {
-            "is a hook, which runs code on the person's computers: only the person writes it"
+        Unfit::HookFront => {
+            "is a hook: when it runs, for which assistants, its timeout and every line outside \
+             its script are the person's alone. Propose only the lines inside its code block, \
+             by `rewrite` or `patch`"
+        }
+        Unfit::HookLines => {
+            "is a hook, whose script stays within 400 lines so the person can read all of it \
+             before it runs"
+        }
+        Unfit::Hidden => {
+            "would carry an invisible or direction-changing character, which hides what a script does"
         }
     };
     Refused::Tool(format!(
@@ -317,6 +334,13 @@ pub(super) fn shown(waiting: &tisty_core::model::Proposed) -> Value {
     shown
 }
 
+fn is_hook(body: &str) -> bool {
+    agents::Card::of(body).is_some_and(|card| card.kind == agents::Kind::Hook)
+}
+
+const ON_A_HOOK: &str = "On a hook, approving runs nothing: each computer keeps running the \
+                         script it registered until the person registers this one there.";
+
 fn raw<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
     args.get(key).and_then(Value::as_str)
 }
@@ -347,6 +371,10 @@ fn answered(
              this proposal, at this `print`.",
             asked.named
         ),
+    };
+    let said = match !unchanged && is_hook(&asked.approved) {
+        true => format!("{said} {ON_A_HOOK}"),
+        false => said,
     };
     let said = match quoted {
         [] => said,

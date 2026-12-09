@@ -75,6 +75,8 @@ export interface Proposal {
   readonly stale: boolean;
   readonly unfit: "agentProposalRetargeted" | "agentProposalUnfit" | null;
   readonly lines: readonly Line[];
+  /** On a hook, what the lines are compared against; null on any other document. */
+  readonly against: "registered" | "approved" | null;
 }
 
 export type Hand = "here" | "elsewhere" | "agent" | "earlier" | "outside";

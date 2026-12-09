@@ -454,7 +454,18 @@ Si todavía no lo has registrado, primero te muestra el script y te pide **Corre
 
 Un agente puede ver otro PATH que Tisty. Por eso, lo que corre en la prueba puede no correr en el agente.
 
-Ningún agente puede crear, cambiar ni proponer un hook: por el MCP se rechaza siempre.
+**Cuando un agente propone un script**
+
+Un agente puede proponer un cambio al script de un hook por el MCP, y solo a su script.
+
+- Cuándo corre, para qué agentes, su plazo y cada línea fuera del script siguen siendo tuyos. Ningún agente puede crear un hook, archivarlo, restaurar una versión anterior ni desregistrarlo.
+- La propuesta espera en la ficha del hook, como la de una regla. La ficha siempre te avisa que el agente que propone puede ser uno de los que el hook revisa.
+- Compara la propuesta con el script registrado en este equipo. Si todavía no hay uno registrado, la compara con el texto aprobado.
+- **Aprobar el cambio** no corre nada. Cada equipo y cada distro siguen corriendo el script que registraron hasta que registres el nuevo ahí.
+- **Aprobar y registrar aquí** la aprueba y abre Registrar en este equipo, con el script entero.
+- Mientras su texto siga siendo ese, la ficha del hook y Registrar dicen que vino de una propuesta de un agente, en cada equipo.
+
+Para empezar un hook nuevo con un agente, créalo tú con **Nuevo hook** y pídele al agente que proponga su script.
 
 ### Cómo ha corrido
 

@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AgentDoc, NamedDoc, Place, Said } from "../agentDocs";
+import type { AgentDoc, NamedDoc, Place, Proposal, Said } from "../agentDocs";
 import { adopt } from "../locales";
 import AgentCard, { AgentButtons, AgentTrail } from "../ui/AgentCard";
 import { AGENTS_CHANGED } from "../ui/AgentsKeeper";
@@ -725,6 +725,7 @@ describe("an agent document's card", () => {
           at: "2026-11-19T10:42:00Z",
           stale: true,
           unfit: null,
+          against: null,
           lines: [
             { side: "same", text: "# Claude" },
             { side: "tisty", text: "Tests first." },
@@ -748,6 +749,7 @@ describe("an agent document's card", () => {
       at: "2026-11-19T10:42:00Z",
       stale: false,
       unfit: null,
+      against: null,
       lines: [],
     };
     const on = shown(card([place({ state: "synced" })], { proposal }));
@@ -771,6 +773,7 @@ describe("an agent document's card", () => {
       at: "2026-11-19T10:42:00Z",
       stale: true,
       unfit: "agentProposalRetargeted" as const,
+      against: null,
       lines: [],
     };
     shown(card([place({ state: "synced" })], { proposal }));
@@ -788,6 +791,7 @@ describe("an agent document's card", () => {
       at: "2026-11-19T10:42:00Z",
       stale: false,
       unfit: null,
+      against: null,
       lines: [],
     };
     asking.answer = () => Promise.resolve(false);
@@ -814,6 +818,7 @@ describe("an agent's proposal while the page is written", () => {
     at: "2026-11-19T10:42:00Z",
     stale: false,
     unfit: null,
+    against: null,
     lines: [],
   };
 
@@ -843,6 +848,7 @@ describe("an agent's proposal while the page is written", () => {
       at: "2026-11-19T10:42:00Z",
       stale: false,
       unfit: null,
+      against: null,
       lines: [],
     };
     shown(card([], { proposal }), { locked: true });
@@ -1510,5 +1516,72 @@ describe("taking an applied skill out of this computer from its card", () => {
     await waitFor(() => expect(asking.said).toHaveLength(1));
     expect(sent("agent_doc")).toHaveLength(0);
     expect(on.onTaken).not.toHaveBeenCalled();
+  });
+});
+
+describe("an agent's proposal on a hook", () => {
+  const HOOK: Proposal = {
+    print: "q1",
+    via: "Claude Code",
+    at: "2026-11-19T10:42:00Z",
+    stale: false,
+    unfit: null,
+    against: "registered" as const,
+    lines: [
+      { side: "tisty" as const, text: "exit 2" },
+      { side: "file" as const, text: "exit 0" },
+    ],
+  };
+  const hook = (proposal: Proposal | null) =>
+    card([place({ state: "synced" })], { kind: "hook", proposal });
+
+  it("warns that the script may be one of the agents the hook checks, naming who proposed it", () => {
+    shown(hook(HOOK));
+    const region = screen.getByRole("region", { name: "An agent's proposal" });
+    expect(region.textContent).toMatch(/Claude Code proposes this script/);
+    expect(region.textContent).toMatch(/Approving runs nothing/);
+  });
+
+  it("warns the same way when no one is named", () => {
+    shown(hook({ ...HOOK, via: null }));
+    const region = screen.getByRole("region", { name: "An agent's proposal" });
+    expect(region.textContent).toMatch(/An agent proposes this script/);
+  });
+
+  it("calls the old side Registered here when the lines read against the registered script, and Approved otherwise", () => {
+    shown(hook(HOOK));
+    expect(screen.getByText("− Registered here")).toBeTruthy();
+    cleanup();
+    shown(hook({ ...HOOK, against: "approved" }));
+    expect(screen.queryByText("− Registered here")).toBeNull();
+    expect(screen.getByText("− Approved")).toBeTruthy();
+  });
+
+  it("offers Approve and register here only on a hook, and asks for the register once approved", async () => {
+    const asked = vi.fn();
+    window.addEventListener("tisty:hook-register-asked", asked);
+    shown(hook(HOOK));
+    expect(screen.getByRole("button", { name: "Approve the change" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Approve and register here" }));
+    await waitFor(() => expect(sent("agent_doc")).toHaveLength(1));
+    expect(asking.said[0]).toMatch(/runs on no computer until you register it there/);
+    expect(sent("agent_doc")[0].args).toEqual({
+      file: "claude-rule.md",
+      asked: { do: "approve", print: "q1", over: "p1" },
+    });
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+    expect((asked.mock.calls[0][0] as CustomEvent<string>).detail).toBe("claude-rule.md");
+    window.removeEventListener("tisty:hook-register-asked", asked);
+  });
+
+  it("offers no Approve and register on any other document", () => {
+    shown(
+      card([place({ state: "synced" })], {
+        proposal: { ...HOOK, against: null, via: "Claude Code" },
+      }),
+    );
+    expect(screen.getByRole("button", { name: "Approve the change" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve and register here" })).toBeNull();
+    expect(screen.queryByText(/proposes this script/)).toBeNull();
   });
 });

@@ -123,17 +123,8 @@ fn every_write_tool_against_a_hook_is_refused_and_changes_nothing() {
     let served = Served::new();
     let hook = served.hook.clone();
     let link = format!("tisty://doc/guard-sh?id={hook}");
-    let print = served.print();
     let edited = served.body(&hook).replace("exit 0", "exit 2");
     let cases: Vec<(&str, Value)> = vec![
-        (
-            "doc_edit",
-            json!({ "mode": "rewrite", "doc": hook, "print": print, "content": edited }),
-        ),
-        (
-            "doc_edit",
-            json!({ "mode": "patch", "doc": hook, "old": "exit 0", "content": "exit 2" }),
-        ),
         (
             "doc_edit",
             json!({ "mode": "patch", "doc": link, "old": "hook-timeout: 5", "content": "hook-timeout: 500" }),
@@ -192,28 +183,95 @@ fn every_write_tool_against_a_hook_is_refused_and_changes_nothing() {
     }
 }
 
+impl Served {
+    fn proposes(&self, name: &str, args: Value) -> String {
+        let said = self.call(name, args.clone());
+        assert_ne!(said["result"]["isError"], true, "{args}: {said}");
+        said["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+
+    fn kept_whole(&self, before: &str, print: &str) {
+        assert_eq!(self.body(&self.hook), before);
+        assert_eq!(self.print(), print);
+    }
+}
+
 #[test]
-fn a_proposal_on_a_hook_is_refused_with_the_hook_reason_and_writes_nothing() {
+fn a_rewrite_of_only_a_hooks_script_leaves_a_pending_proposal_and_runs_nothing() {
+    let served = Served::new();
+    let hook = served.hook.clone();
+    let (before, print) = (served.body(&hook), served.print());
+    let edited = before.replace("exit 0", "exit 2");
+    let text = served.proposes(
+        "doc_edit",
+        json!({ "mode": "rewrite", "doc": hook, "print": print, "content": edited }),
+    );
+    assert!(text.contains("approving runs nothing"), "{text}");
+    served.kept_whole(&before, &print);
+    let state = served.state();
+    assert_eq!(state.proposals.len(), 1);
+    assert_eq!(state.proposals.values().next().unwrap().body, edited);
+}
+
+#[test]
+fn a_patch_inside_a_hooks_code_block_is_proposed_the_same_way() {
+    let served = Served::new();
+    let hook = served.hook.clone();
+    let (before, print) = (served.body(&hook), served.print());
+    let text = served.proposes(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": hook, "old": "echo hello", "content": "echo bye" }),
+    );
+    assert!(text.contains("approving runs nothing"), "{text}");
+    served.kept_whole(&before, &print);
+    let state = served.state();
+    let waiting = state.proposals.values().next().unwrap();
+    assert_eq!(waiting.body, before.replace("echo hello", "echo bye"));
+}
+
+#[test]
+fn a_patch_in_crlf_over_an_lf_hook_that_only_changes_the_script_is_accepted() {
+    let served = Served::new();
+    let hook = served.hook.clone();
+    let (before, print) = (served.body(&hook), served.print());
+    assert!(!before.contains('\r'));
+    served.proposes(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": hook, "old": "echo hello\r\nexit 0", "content": "echo bye\r\nexit 0" }),
+    );
+    served.kept_whole(&before, &print);
+    let state = served.state();
+    let waiting = state.proposals.values().next().unwrap();
+    assert_eq!(waiting.body, before.replace("echo hello", "echo bye"));
+}
+
+#[test]
+fn an_append_or_a_front_or_trigger_change_on_a_hook_is_refused_and_writes_nothing() {
     let served = Served::new();
     let hook = served.hook.clone();
     let print = served.print();
-    let edited = served.body(&hook).replace("exit 0", "exit 2");
-    let cases: Vec<(&str, Value)> = vec![
+    let before = served.body(&hook);
+    let retitled = before.replace("title: guard.sh", "title: other.sh");
+    let retriggered = before.replace("hook-timeout: 5", "hook-timeout: 500");
+    let cases: Vec<(Value, &str)> = vec![
         (
-            "doc_edit",
-            json!({ "mode": "rewrite", "doc": hook, "print": print, "content": edited }),
-        ),
-        (
-            "doc_edit",
-            json!({ "mode": "patch", "doc": hook, "old": "echo hello", "content": "echo bye" }),
-        ),
-        (
-            "doc_edit",
             json!({ "mode": "append", "doc": hook, "content": "echo more" }),
+            "is a hook",
+        ),
+        (
+            json!({ "mode": "rewrite", "doc": hook, "print": print, "content": retitled }),
+            "is a hook",
+        ),
+        (
+            json!({ "mode": "rewrite", "doc": hook, "print": print, "content": retriggered }),
+            "when it runs, for which assistants",
         ),
     ];
-    for (name, args) in cases {
-        served.refuses(name, args, Some("is a hook, which runs code"));
+    for (args, reason) in cases {
+        served.refuses("doc_edit", args, Some(reason));
     }
 }
 

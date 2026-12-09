@@ -159,12 +159,13 @@ export function useAgentCard(props: CardProps, shelf: AgentShelf) {
           .then(() => agentAgree(file, doc.print))
           .finally(done),
       ),
-    approve: (proposal: Proposal) =>
-      asked(t("agentApproveSure"), () =>
+    approve: (proposal: Proposal, then?: () => void) =>
+      asked(t(proposal.against ? "agentApproveSureHook" : "agentApproveSure"), () =>
         settled()
           .then(() => agentApprove(file, proposal.print, doc.print))
           .then(reread)
           .then(papersChanged)
+          .then(then)
           .finally(done),
       ),
     discard: (proposal: Proposal) =>

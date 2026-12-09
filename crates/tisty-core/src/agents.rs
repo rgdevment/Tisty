@@ -21,7 +21,8 @@ use tisty_platform::{Current, Facts};
 pub use agreeing::{Agreeing, Approved, Hand, agreeing, hand};
 pub use builtin::{BUILTIN, Bundled, builtin, shipped, shipped_skills, skill_of, taught};
 pub use card::{
-    Card, Endings, GLOBAL, KEY, Kind, brought, doc_of, hook_doc, leveled, meant_for, rendered,
+    Card, Endings, GLOBAL, KEY, Kind, brought, doc_of, hook_doc, invisible, leveled, meant_for,
+    rendered, script_split,
 };
 pub use found::{Found, Place, Skip, brought_in, found};
 pub use gate::{Admitted, Asked, Gate, Seen, gate, gate_holding, unclaimed};
@@ -36,7 +37,9 @@ pub use hook_yes::{
 pub use joined::joined;
 pub use kept::{KEPT_AT_MOST, Kept, kept, read_kept};
 pub use ledger::{Brought, BroughtFrom, HookYes, Ledger, Reach};
-pub use proposal::{PROPOSAL_AT_MOST, PROPOSAL_LINES_AT_MOST, Unfit, proposable};
+pub use proposal::{
+    HOOK_LINES_AT_MOST, PROPOSAL_AT_MOST, PROPOSAL_LINES_AT_MOST, Unfit, proposable,
+};
 pub use rooted::{
     FOLDER, ICON, computer_of, holding, holds, holds_folder, of_computer, root_of, roots, tree,
     trees, unhooks,

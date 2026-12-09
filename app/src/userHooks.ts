@@ -96,6 +96,8 @@ export interface HookLook {
   readonly distros: readonly DistroHook[];
   /** The script type nothing on this computer runs, found by path alone. */
   readonly missing: string | null;
+  /** The agent's proposal the approved text came from, while it is still that text. */
+  readonly came: { readonly via: string | null; readonly at: string } | null;
 }
 
 export type DistroState = "registered" | "waiting" | "changed";

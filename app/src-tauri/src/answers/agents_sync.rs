@@ -318,6 +318,7 @@ fn uncarded_let_go(session: &mut Session) -> Answer<()> {
                     body: None,
                     base: None,
                     settles: Some(waiting.print.clone()),
+                    taken: false,
                 },
             })
         })

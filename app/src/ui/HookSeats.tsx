@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AGENTS_CHANGED } from "../agentsSync";
+import { stamped } from "../format";
 import { EVENT_WORD } from "../hookWords";
 import { fill, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
@@ -29,6 +30,16 @@ import Modal from "./Modal";
 
 /// Each new look of a hook, so its card and its dot in the sidebar tell the same state without asking twice.
 export const HOOK_LOOKED = "tisty:hook-looked";
+const REGISTER_ASKED = "tisty:hook-register-asked";
+
+/** Opens Register for this computer on the hook's card, once an approval wrote its new words. */
+export const askHookRegister = (file: string) =>
+  window.dispatchEvent(new CustomEvent(REGISTER_ASKED, { detail: file }));
+
+const cameSaid = (came: NonNullable<HookLook["came"]>): string =>
+  came.via
+    ? fill("agentHookCame", came.via, stamped(came.at))
+    : fill("agentHookCameSomeone", "", stamped(came.at));
 
 const STATE_WORD: Record<HookState, Word> = {
   registered: "agentHookRegistered",
@@ -166,6 +177,7 @@ function RegisterAsk({
       <p className="text-[13px] leading-relaxed text-soft">
         {fill("agentHookAskSaid", t(EVENT_WORD[look.event]).toLowerCase())}
       </p>
+      {look.came && <p className="mt-2 text-[12.5px] text-hue-amber">{cameSaid(look.came)}</p>}
       <Script text={look.script} />
       <RegisterWarnings look={look} here={seat.distro === null} />
       {touched.length === 0 ? (
@@ -408,7 +420,7 @@ export function useHookLook(file: string, again?: string) {
   return { look, trouble, setTrouble, looked, told };
 }
 
-function useHookSeats(file: string, again?: string) {
+function useHookSeats(file: string, writable: boolean, again?: string) {
   const { look, trouble, setTrouble, looked, told } = useHookLook(file, again);
   const [open, setOpen] = useState<{
     which: Which;
@@ -457,6 +469,16 @@ function useHookSeats(file: string, again?: string) {
       );
   };
   const close = () => setOpen(null);
+  const opening = useRef(opened);
+  opening.current = opened;
+  useEffect(() => {
+    if (!writable) return;
+    const asked = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === file) opening.current("register");
+    };
+    window.addEventListener(REGISTER_ASKED, asked);
+    return () => window.removeEventListener(REGISTER_ASKED, asked);
+  }, [file, writable]);
   const windows =
     look && open
       ? createPortal(
@@ -519,7 +541,7 @@ export function HookSeatFacts({
   fallback,
   again,
 }: Readonly<{ file: string; writable: boolean; fallback: string; again?: string }>) {
-  const { look, trouble, opened, windows } = useHookSeats(file, again);
+  const { look, trouble, opened, windows } = useHookSeats(file, writable, again);
   const troubleIn = (distro: string | null) =>
     trouble?.distro === distro ? trouble.said : undefined;
   return (
@@ -553,6 +575,7 @@ export function HookSeatFacts({
           )}
         </LinkedFact>
       ))}
+      {look?.came && <LinkedFact label={t("agentHookCameLabel")} value={cameSaid(look.came)} />}
       {look && registrable(look.state) && (
         <HookMeterFacts name={look.name} print={look.print} waits={look.state === "changed"} />
       )}

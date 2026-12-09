@@ -537,3 +537,95 @@ fn a_missing_interpreter_is_named_by_the_extension_it_was_for() {
         assert_eq!(missing_for(name), wanted);
     }
 }
+
+fn registered_guard(room: &mut Room) -> (String, String) {
+    let file = hook_in_agents(
+        room, "guard.sh", "exit 2
+",
+    );
+    registering(room, &file).unwrap();
+    let body = body_of(room, &file);
+    (file, body)
+}
+
+#[test]
+fn approving_a_proposal_on_a_registered_hook_leaves_the_yes_and_the_kept_script_alone() {
+    use crate::answers::agent_proposals::approve;
+    let mut room = opened_room();
+    let (file, body) = registered_guard(&mut room);
+    let yes = ledger(&room).hook_yes(&file).cloned().unwrap();
+    let proposal = body.replace("exit 2", "exit 0");
+    let print = crate::answers::agents_sync::tests::proposed(&mut room, &file, &proposal);
+    let over = tisty_core::docs::print_of_text(&body);
+
+    approve(&mut room.session, &file, &print, &over).unwrap();
+
+    assert_eq!(body_of(&room, &file), proposal);
+    assert_eq!(ledger(&room).hook_yes(&file), Some(&yes));
+    let folder = agents::hooks_folder(room.session.paths.data());
+    assert_eq!(
+        agents::script_kept(&folder, &yes).as_deref(),
+        Some(
+            b"exit 2
+"
+            .as_slice()
+        )
+    );
+    assert_eq!(state(&room, &file), "changed");
+}
+
+#[test]
+fn a_proposal_on_a_registered_hook_is_read_against_the_script_registered_here() {
+    use crate::answers::agent_proposals::proposal_of;
+    let mut room = opened_room();
+    let (file, body) = registered_guard(&mut room);
+    crate::answers::agents_sync::tests::proposed(
+        &mut room,
+        &file,
+        &body.replace("exit 2", "exit 0"),
+    );
+
+    let shown = proposal_of(&room.session, &file, &body).unwrap();
+    let said = serde_json::to_value(&shown).unwrap();
+    assert_eq!(said["against"], "registered");
+    let lines = said["lines"].as_array().unwrap();
+    assert!(lines.contains(&serde_json::json!({ "side": "file", "text": "exit 0" })));
+    assert!(lines.contains(&serde_json::json!({ "side": "tisty", "text": "exit 2" })));
+}
+
+#[test]
+fn a_proposal_on_a_hook_with_no_yes_here_is_read_against_the_approved_text() {
+    use crate::answers::agent_proposals::proposal_of;
+    let mut room = opened_room();
+    let file = hook_in_agents(
+        &mut room, "guard.sh", "exit 2
+",
+    );
+    let body = body_of(&room, &file);
+    crate::answers::agents_sync::tests::proposed(
+        &mut room,
+        &file,
+        &body.replace("exit 2", "exit 0"),
+    );
+
+    let said = serde_json::to_value(proposal_of(&room.session, &file, &body).unwrap()).unwrap();
+    assert_eq!(said["against"], "approved");
+}
+
+#[test]
+fn where_a_hook_came_from_shows_after_approving_and_goes_when_the_text_changes_again() {
+    use crate::answers::agent_proposals::approve;
+    let mut room = opened_room();
+    let (file, body) = registered_guard(&mut room);
+    assert!(looked(&room.session, &file).unwrap().came.is_none());
+    let proposal = body.replace("exit 2", "exit 0");
+    let print = crate::answers::agents_sync::tests::proposed(&mut room, &file, &proposal);
+    let over = tisty_core::docs::print_of_text(&body);
+    approve(&mut room.session, &file, &print, &over).unwrap();
+
+    let came = looked(&room.session, &file).unwrap().came.unwrap();
+    assert!(!came.at.is_empty());
+
+    rewritten(&mut room, &file, &proposal.replace("exit 0", "exit 1"));
+    assert!(looked(&room.session, &file).unwrap().came.is_none());
+}

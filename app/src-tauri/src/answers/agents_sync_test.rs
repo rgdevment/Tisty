@@ -1179,6 +1179,7 @@ pub(crate) fn proposed(room: &mut Room, file: &str, body: &str) -> String {
                     .ok()
                     .map(|now| tisty_core::docs::print_of_text(&now)),
                 settles: None,
+                taken: false,
             },
         })
         .unwrap();
@@ -1443,6 +1444,7 @@ fn a_proposal_another_process_wrote_survives_a_window_write_made_before_it_read_
                 body: Some(body.replace("Tests first.", "Tests always.")),
                 base: None,
                 settles: None,
+                taken: false,
             },
         })
         .unwrap();
