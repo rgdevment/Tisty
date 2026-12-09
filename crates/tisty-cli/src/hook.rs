@@ -699,11 +699,17 @@ where
 }
 
 impl Settings {
+    // Only a missing file is a fresh install; one that cannot be read or parsed may hold capture off.
     pub(crate) fn of(paths: &Paths) -> Self {
-        std::fs::read_to_string(paths.config_file())
-            .ok()
-            .and_then(|text| toml::from_str(&text).ok())
-            .unwrap_or_default()
+        let read = match std::fs::read_to_string(paths.config_file()) {
+            Ok(text) => toml::from_str(&text).ok(),
+            Err(why) if why.kind() == std::io::ErrorKind::NotFound => Some(Self::default()),
+            Err(_) => None,
+        };
+        read.unwrap_or(Self {
+            skill_use: Some(false),
+            ..Self::default()
+        })
     }
 
     pub(crate) fn door_open(&self) -> bool {
