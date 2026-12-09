@@ -717,6 +717,7 @@ pub(crate) fn opened(
     let drawn_at = drawn::folder(session.paths.cache());
     let _ = std::fs::create_dir_all(&drawn_at);
     drawn::swept(session.paths.cache(), &attachments);
+    tisty_core::skill_runs::swept(session.paths.cache(), jiff::Timestamp::now());
     app.asset_protocol_scope()
         .allow_directory(as_asked_for(&drawn_at), true)?;
     let pictured_at = answers::helping::folder(session.paths.cache());

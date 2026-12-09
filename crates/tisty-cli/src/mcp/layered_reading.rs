@@ -8,7 +8,7 @@ use super::looking::{UNPATHED, facts_line, kept_here, named_task};
 use super::resuming::whose;
 use super::task_reading::{Notes, Window, clipped, widened, window};
 use super::task_state::Stated;
-use super::task_trail::Trail;
+use super::task_trail::{Kept, Trail};
 use super::{Refused, hitch, when};
 
 #[path = "layered_finished.rs"]
@@ -33,8 +33,8 @@ const CLOSED_RECORDS_WHEN_FINISHED: usize = 10;
 const LINKED_SHOWN: usize = 10;
 const LINKED_AT_LEAST: usize = 3;
 // Said in both forms, since some clients hand the agent only the structured one.
-const INDEX_FOOT: &str = "This index holds the state, steps and records. A step's notes or a record: its `ref`; \
-                          the history: `view: \"trail\"`. `full: true` is every page and the trail at once, \
+const INDEX_FOOT: &str = "This index holds the state, steps and records. A step's notes and history or a record: its \
+                          `ref`; the task's history: `view: \"trail\"`. `full: true` is every page and the trail at once, \
                           often several times this index: only when you need most pages.";
 
 pub(super) struct Reading<'a> {
@@ -905,6 +905,23 @@ impl Reading<'_> {
         told
     }
 
+    // Only a step read by its `ref`: a full read already brings the task's whole trail.
+    fn step_trail(&self, step: &Step, told: &mut Told) -> Result<(), Refused> {
+        let log = self.store.read_all().map_err(hitch)?;
+        let kept = Kept::under_its_page(step.id);
+        let trail = Trail::kept(self.state, &log, self.task, self.store.device(), 0, kept);
+        if trail.pages.is_empty() {
+            return Ok(());
+        }
+        let mut held = Value::Object(Map::new());
+        trail.put(&mut held);
+        if let Value::Object(held) = held {
+            told.whole.extend(held);
+        }
+        told.text.push_str(&trail.told());
+        Ok(())
+    }
+
     fn record_read(&self, refs: &Refs, record: &Record) -> Told {
         let (said, kept) = self.record_detail(refs, record);
         let mut told = Told::new();
@@ -958,7 +975,11 @@ pub(super) fn read(
         Wanted::Full => full(reading, &refs, widened)?,
         Wanted::Ref(said) => {
             let mut told = match refs.find(reading.task, said) {
-                Some(Held::Step(step)) => reading.step_detail(&refs, step, widened),
+                Some(Held::Step(step)) => {
+                    let mut told = reading.step_detail(&refs, step, widened);
+                    reading.step_trail(step, &mut told)?;
+                    told
+                }
                 Some(Held::Record(record)) => reading.record_read(&refs, record),
                 None if let Some(part) = part_holding(reading, said) => {
                     return Err(Refused::Tool(format!(

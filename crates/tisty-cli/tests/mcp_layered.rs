@@ -2405,3 +2405,484 @@ fn resolving_with_a_pr_of_another_repo_and_the_same_number_adds_the_hint() {
     let told = said["content"][0]["text"].as_str().unwrap();
     assert!(told.contains("is not among its records"), "{told}");
 }
+
+// A step that has been through a lot: a note, a pull request failed and fixed, marked, ticked.
+fn worked_on(talk: &mut Connection, task: &str, step: &str) -> String {
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "a private note", "step": step }),
+    );
+    let mut args = record_args(
+        task,
+        "Export the data\nwhy",
+        json!({ "kind": "pr", "stage": "open", "url": URL }),
+    );
+    args["step"] = json!(step);
+    let record = talk.call("task_note", args)["structuredContent"]["record"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    for stage in ["failed", "fixed"] {
+        talk.call(
+            "task_note",
+            record_args(task, "restaged", json!({ "stage": stage, "ref": record })),
+        );
+    }
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "steps": [step] }),
+    );
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": step }),
+    );
+    record
+}
+
+fn chapters_of(said: &Value) -> Vec<&str> {
+    shown(said)["trail"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["chapter"].as_str().unwrap())
+        .collect()
+}
+
+fn trail_text(said: &Value) -> &str {
+    let text = told(said);
+    &text[text.find("Its trail").expect("a trail in the read")..]
+}
+
+#[test]
+fn a_step_read_by_its_ref_ends_with_who_did_what_to_it_without_its_notes() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    let record = worked_on(&mut talk, &task, &one);
+
+    let said = talk.call("workspace_read", json!({ "task": task, "ref": one }));
+
+    assert_eq!(
+        chapters_of(&said),
+        [
+            "planned", "wrote", "recorded", "restaged", "restaged", "marked", "ticked"
+        ],
+        "{said}"
+    );
+    let trail = shown(&said)["trail"].as_array().unwrap();
+    for entry in trail {
+        assert!(entry.get("step").is_none(), "{entry}");
+        assert_eq!(entry["by"], "you", "{entry}");
+        assert!(entry["at"].as_str().is_some(), "{entry}");
+    }
+    // The first note moved the step to doing: it stays for that, without its words.
+    assert_eq!(trail[1]["stage"], "doing");
+    assert!(trail[1].get("body").is_none(), "{}", trail[1]);
+    assert_eq!(trail[2]["record"], record);
+    assert_eq!(trail[3]["changes"][0]["from"], "open");
+    assert_eq!(trail[3]["changes"][0]["to"], "failed");
+    assert_eq!(trail[4]["changes"][0]["from"], "failed");
+    assert_eq!(trail[4]["changes"][0]["to"], "fixed");
+    assert_eq!(trail[5]["on"], true);
+    assert!(shown(&said).get("trail_earlier").is_none(), "{said}");
+    assert!(shown(&said).get("trail_cursor").is_none(), "{said}");
+
+    let text = trail_text(&said);
+    assert!(text.starts_with("Its trail, latest 7:"), "{text}");
+    assert!(text.contains("(stage open → failed"), "{text}");
+    assert!(text.contains("(stage failed → fixed)"), "{text}");
+    assert!(text.contains("marked important \"one\""), "{text}");
+    assert!(text.contains("ticked \"one\""), "{text}");
+    assert!(text.contains(&format!("{record} recorded")), "{text}");
+    // The step is the page's own, so no line names it, and its notes are read above.
+    assert!(!text.contains(&format!("{one} ")), "{text}");
+    assert!(!text.contains("noted:"), "{text}");
+    assert!(text.contains("left a note (now doing)"), "{text}");
+    assert!(!text.contains("a private note"), "{text}");
+    assert!(told(&said).contains("a private note"), "{said}");
+}
+
+#[test]
+fn a_step_discarded_reads_its_why_on_its_own_trail() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let two = step_ref(&served, &task, 1);
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "two", "why": "Folded into one" }),
+    );
+
+    let said = talk.call("workspace_read", json!({ "task": task, "ref": two }));
+
+    assert_eq!(chapters_of(&said), ["planned", "stepdropped"], "{said}");
+    assert_eq!(shown(&said)["trail"][1]["why"], "Folded into one");
+    assert!(
+        trail_text(&said).contains("discarded \"two\": Folded into one"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_step_the_agent_said_done_reads_who_said_it() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let made = talk.call(
+        "task_create",
+        json!({ "for": "person", "title": "Try it by hand", "list": "Personal",
+                "steps": ["open the app"] }),
+    );
+    let task = shown(&made)["id"].as_str().unwrap().to_string();
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "open the app" }),
+    );
+    let step = step_ref(&served, &task, 0);
+
+    let said = talk.call("workspace_read", json!({ "task": task, "ref": step }));
+
+    assert_eq!(chapters_of(&said), ["planned", "said"], "{said}");
+    assert!(
+        trail_text(&said).contains("said done \"open the app\""),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_steps_trail_never_holds_another_steps_entries_or_the_tasks_own() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    let two = step_ref(&served, &task, 1);
+    worked_on(&mut talk, &task, &one);
+    talk.call(
+        "task_update",
+        json!({ "task": task, "title": "Plan the whole month" }),
+    );
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "a task level note" }),
+    );
+
+    let said = talk.call("workspace_read", json!({ "task": task, "ref": two }));
+
+    assert_eq!(chapters_of(&said), ["planned"], "{said}");
+    let text = trail_text(&said);
+    assert!(text.contains("step added \"two\""), "{text}");
+    for leaked in ["renamed", "Plan the whole month", "one", "pr-"] {
+        assert!(!text.contains(leaked), "{leaked}: {text}");
+    }
+    let held = shown(&said)["trail"].to_string();
+    assert!(
+        !held.contains("renamed") && !held.contains("restaged"),
+        "{held}"
+    );
+    // And the other way: step one's trail never holds step two's or the task's.
+    let first = talk.call("workspace_read", json!({ "task": task, "ref": one }));
+    let held = shown(&first)["trail"].to_string();
+    assert!(!held.contains("\"two\""), "{held}");
+    assert!(!held.contains("retitled"), "{held}");
+}
+
+#[test]
+fn a_step_with_many_entries_shows_the_latest_within_its_budget_and_counts_the_rest() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    let mut args = record_args(
+        &task,
+        "Export the data",
+        json!({ "kind": "pr", "stage": "open", "url": URL }),
+    );
+    args["step"] = json!(one);
+    let record = talk.call("task_note", args)["structuredContent"]["record"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    for turn in 0..30 {
+        let stage = if turn % 2 == 0 { "failed" } else { "fixed" };
+        talk.call(
+            "task_note",
+            record_args(&task, "again", json!({ "stage": stage, "ref": record })),
+        );
+    }
+
+    let said = talk.call("workspace_read", json!({ "task": task, "ref": one }));
+
+    let trail = shown(&said)["trail"].as_array().unwrap();
+    assert!(!trail.is_empty() && trail.len() <= 15, "{}", trail.len());
+    let size: usize = trail
+        .iter()
+        .map(|one| one.to_string().chars().count())
+        .sum();
+    assert!(size <= 2_000, "{size}");
+    let earlier = shown(&said)["trail_earlier"].as_u64().unwrap() as usize;
+    // planned + recorded + 30 restages, notes aside.
+    assert_eq!(earlier + trail.len(), 32, "{said}");
+    assert!(shown(&said).get("trail_cursor").is_none(), "{said}");
+    // The latest ones: the newest entry is the last restage, the oldest kept is a restage too.
+    assert_eq!(trail.last().unwrap()["changes"][0]["to"], "fixed");
+    let text = trail_text(&said);
+    assert!(
+        text.contains(&format!("({earlier} earlier left out:")),
+        "{text}"
+    );
+    assert!(
+        text.contains("`view: \"trail\"` with this `ref` brings them, its notes too"),
+        "{text}"
+    );
+    assert!(
+        text.starts_with(&format!("Its trail, latest {}", trail.len())),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_step_with_one_huge_entry_still_shows_that_entry() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    let mut args = record_args(
+        &task,
+        &format!("{}\nwhy", "T".repeat(190)),
+        json!({ "kind": "pr", "stage": "open", "url": URL }),
+    );
+    args["step"] = json!(one);
+    talk.call("task_note", args);
+
+    let said = talk.call("workspace_read", json!({ "task": task, "ref": one }));
+
+    assert!(
+        !shown(&said)["trail"].as_array().unwrap().is_empty(),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_record_read_by_its_ref_carries_no_trail_of_its_own() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    let record = worked_on(&mut talk, &task, &one);
+
+    let said = talk.call("workspace_read", json!({ "task": task, "ref": record }));
+
+    assert!(shown(&said).get("trail").is_none(), "{said}");
+    assert!(!told(&said).contains("Its trail"), "{said}");
+}
+
+#[test]
+fn the_trail_view_with_a_step_ref_holds_only_that_step_notes_too_and_pages_back() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    let two = step_ref(&served, &task, 1);
+    for n in 1..=45 {
+        talk.call(
+            "task_note",
+            json!({ "action": "add", "task": task, "body": format!("note {n:02}"), "step": one }),
+        );
+    }
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "on two", "step": two }),
+    );
+    talk.call(
+        "task_update",
+        json!({ "task": task, "title": "Plan the whole month" }),
+    );
+
+    let first = trail_of(&mut talk, &task, json!({ "ref": one }));
+
+    assert_eq!(shown(&first)["ref"], one, "{first}");
+    assert_eq!(shown(&first)["text"], "one");
+    assert_eq!(shown(&first)["title"], "Plan the whole month");
+    let trail = shown(&first)["trail"].as_array().unwrap();
+    assert_eq!(trail.len(), 40, "{first}");
+    assert_eq!(shown(&first)["trail_earlier"], 6, "{first}");
+    assert_eq!(shown(&first)["trail_cursor"], 40, "{first}");
+    assert_eq!(trail.last().unwrap()["body"], "note 45");
+    let held = shown(&first)["trail"].to_string();
+    assert!(
+        !held.contains("on two") && !held.contains("retitled"),
+        "{held}"
+    );
+    assert!(
+        told(&first).starts_with("On \"Plan the whole month\""),
+        "{first}"
+    );
+    assert!(told(&first).contains(&format!("{one} \"one\"")), "{first}");
+    assert!(
+        told(&first).contains("with this `ref` and `cursor: 40`"),
+        "{first}"
+    );
+
+    let back = trail_of(&mut talk, &task, json!({ "ref": one, "cursor": 40 }));
+    let before = shown(&back)["trail"].as_array().unwrap();
+    assert_eq!(before.len(), 6, "{back}");
+    assert_eq!(before[0]["chapter"], "planned");
+    assert_eq!(shown(&back)["trail_later"], 40, "{back}");
+    assert!(shown(&back).get("trail_earlier").is_none(), "{back}");
+}
+
+#[test]
+fn the_trail_view_with_a_step_ref_keeps_its_notes_the_page_leaves_out() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    worked_on(&mut talk, &task, &one);
+
+    let said = trail_of(&mut talk, &task, json!({ "ref": one }));
+
+    assert!(chapters_of(&said).contains(&"wrote"), "{said}");
+    assert!(told(&said).contains("noted: a private note"), "{said}");
+}
+
+#[test]
+fn the_trail_view_refuses_a_record_ref_naming_its_step_and_an_unknown_ref() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    let record = worked_on(&mut talk, &task, &one);
+
+    let why = talk.refused(
+        "workspace_read",
+        json!({ "task": task, "view": "trail", "ref": record }),
+    );
+    assert!(why.contains("is a record"), "{why}");
+    assert!(why.contains("its step's trail"), "{why}");
+
+    let why = talk.refused(
+        "workspace_read",
+        json!({ "task": task, "view": "trail", "ref": "s-zzzzzz" }),
+    );
+    assert!(why.contains("no step of"), "{why}");
+    assert!(why.contains("s-zzzzzz"), "{why}");
+}
+
+#[test]
+fn the_trail_view_still_refuses_full_fields_and_notes_with_a_step_ref() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+
+    for (key, value) in [
+        ("full", json!(true)),
+        ("fields", json!(["title"])),
+        ("notes", json!(5)),
+    ] {
+        let why = talk.refused(
+            "workspace_read",
+            json!({ "task": task, "view": "trail", "ref": one, key: value }),
+        );
+        assert!(why.contains(key), "{key}: {why}");
+    }
+}
+
+#[test]
+fn a_full_read_has_the_whole_trail_and_no_trail_on_its_step_pages() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    worked_on(&mut talk, &task, &one);
+
+    let said = talk.call("workspace_read", json!({ "task": task, "full": true }));
+
+    assert!(
+        shown(&said)["trail"].as_array().unwrap().len() > 6,
+        "{said}"
+    );
+    let pages = shown(&said)["pages"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    for page in &pages {
+        assert!(page.get("trail").is_none(), "{page}");
+    }
+    assert_eq!(told(&said).matches("Its trail").count(), 1, "{said}");
+}
+
+#[test]
+fn the_index_foot_says_a_step_comes_with_its_own_history() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call("workspace_read", json!({ "task": task }));
+
+    assert!(
+        told(&said)
+            .contains("A step's notes and history or a record: its `ref`; the task's history: `view: \"trail\"`"),
+        "{said}"
+    );
+}
+
+#[test]
+fn the_trail_view_with_a_parts_step_ref_on_its_mother_names_the_part() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    let on_part = step_ref(&served, &part, 0);
+
+    let said = talk.refused(
+        "workspace_read",
+        json!({ "task": mother, "view": "trail", "ref": on_part }),
+    );
+
+    assert!(said.contains("is on its part"), "{said}");
+    let opened = talk.call(
+        "workspace_read",
+        json!({ "task": part, "view": "trail", "ref": on_part }),
+    );
+    assert!(
+        opened.get("isError").is_none_or(|one| one != true),
+        "{opened}"
+    );
+}
+
+#[test]
+fn a_long_why_on_a_restaged_record_is_clipped_in_its_steps_trail() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let one = step_ref(&served, &task, 0);
+    let mut args = record_args(
+        task.as_str(),
+        "Export",
+        json!({ "kind": "pr", "stage": "open", "url": URL }),
+    );
+    args["step"] = json!(one);
+    talk.call("task_note", args);
+    let long = "why ".repeat(400);
+    talk.call(
+        "task_note",
+        record_args(&task, &long, json!({ "stage": "failed", "url": URL })),
+    );
+
+    let said = talk.call("workspace_read", json!({ "task": task, "ref": one }));
+
+    let trail = shown(&said)["trail"].as_array().unwrap();
+    let restaged = trail
+        .iter()
+        .find(|one| one["chapter"] == "restaged")
+        .expect("the restage on the step's trail");
+    let longest = restaged["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|one| ["from", "to"].map(|side| one[side].as_str().unwrap_or("").chars().count()))
+        .max()
+        .unwrap();
+    assert!(longest <= 301, "{restaged}");
+    assert_eq!(restaged["cut"], true, "{restaged}");
+}

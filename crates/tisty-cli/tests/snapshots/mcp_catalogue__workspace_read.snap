@@ -99,7 +99,7 @@ expression: tool
         "type": "string"
       },
       "ref": {
-        "description": "For `task`: step or record `ref` from its index; returns its page",
+        "description": "For `task`: step or record `ref` from its index: its page and a step's trail (alone on `trail`)",
         "type": "string"
       },
       "section": {

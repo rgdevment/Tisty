@@ -173,6 +173,8 @@ fn meter(one: &Installed, runs: &[&SkillRun], zone: &jiff::tz::TimeZone) -> Skil
 }
 
 pub(super) fn uses(cache: &Path, now: jiff::Timestamp, on: bool) -> Vec<SkillRun> {
+    // Also while Tisty stays open for weeks with nothing measured.
+    skill_runs::swept(cache, now);
     let since = now.checked_sub(jiff::SignedDuration::from_hours(24 * DAYS));
     match (on, since) {
         (true, Ok(since)) => skill_runs::read(cache, since),
