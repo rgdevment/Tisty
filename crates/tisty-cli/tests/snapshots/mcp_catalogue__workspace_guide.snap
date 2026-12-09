@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Read-only: returns Tisty's workflow rules, Markdown syntax or app help as Markdown. Omit `topic` for the index, then fetch only the topic needed (`all` is long). For how to work, not workspace content.",
+  "description": "Tisty's workflow rules, Markdown syntax or app help, in Markdown. Omit `topic` for the index, then fetch only the topic needed (`all` is long). Writes nothing; a `tisty-*` topic logs its name only.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
