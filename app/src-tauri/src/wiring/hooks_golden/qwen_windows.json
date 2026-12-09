@@ -1,5 +1,17 @@
 {
   "hooks": {
+    "UserPromptExpansion": [
+      {
+        "hooks": [
+          {
+            "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook qwen typed",
+            "name": "tisty-typed",
+            "timeout": 10000,
+            "type": "command"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "hooks": [
@@ -58,6 +70,17 @@
           }
         ],
         "matcher": "^run_shell_command$"
+      },
+      {
+        "hooks": [
+          {
+            "command": "\"C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe\" hook qwen skill",
+            "name": "tisty-skill",
+            "timeout": 10000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^skill$"
       }
     ],
     "SessionStart": [

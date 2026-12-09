@@ -284,6 +284,12 @@ fn specs(kind: Kind, release: Release) -> Vec<Spec> {
         all.push(("PostToolUse", Some("^Skill$"), "skill", true));
         all.push(("UserPromptExpansion", None, "typed", true));
     }
+    if release >= Release::V153 && kind == Kind::Gemini {
+        all.push(("AfterTool", Some("^activate_skill$"), "skill", true));
+    }
+    if release >= Release::V153 && kind == Kind::Copilot {
+        all.push(("postToolUse", Some("^skill$"), "skill", false));
+    }
     all
 }
 
@@ -499,7 +505,11 @@ fn every_older_release_that_differs_from_today_is_behind_and_comes_up_to_date() 
                 let old = file(*kind, release, &ground);
                 let named = format!("{release:?} {kind:?} {}", ground.named);
 
-                if release == Release::V152 && !matches!(kind, Kind::Claude | Kind::Antigravity) {
+                let skilled = matches!(
+                    kind,
+                    Kind::Claude | Kind::Antigravity | Kind::Gemini | Kind::Copilot
+                );
+                if release == Release::V152 && !skilled {
                     assert!(!behind(*kind, &old, &ground.place, true), "{named}");
                     assert_eq!(refreshed(*kind, &old, &ground.place, true), None, "{named}");
                     continue;
@@ -1396,7 +1406,9 @@ fn qwen_factory_and_devin_with_the_short_seconds_of_the_release_candidate_come_u
             let fresh: Value = serde_json::from_str(&scratch(kind, &ground)).unwrap();
             let foreign: Value = serde_json::from_str(PERSON_GROUP).unwrap();
 
-            let mut old = fresh.clone();
+            // The release candidate wrote no skill entries, so the old file is the quiet layout.
+            let quiet = with_skill_use(kind, "", &ground.place, false).unwrap();
+            let mut old: Value = serde_json::from_str(&quiet).unwrap();
             the_events_of(kind, &mut old)["Stop"]
                 .as_array_mut()
                 .unwrap()
@@ -1796,4 +1808,199 @@ fn an_older_release_with_a_user_prompt_expansion_that_is_not_a_list_comes_up_to_
             assert_eq!(refreshed(Kind::Claude, &now, &ground.place, true), None);
         }
     }
+}
+
+const SKILL_KINDS: [Kind; 3] = [Kind::Gemini, Kind::Qwen, Kind::Copilot];
+
+// What Tisty wrote for these agents before they had skill entries is what it writes with skill use off.
+fn before_skill_entries(kind: Kind, ground: &Ground) -> String {
+    with_skill_use(kind, "", &ground.place, false).unwrap()
+}
+
+fn with_skill_entries(kind: Kind, ground: &Ground) -> String {
+    with_skill_use(kind, "", &ground.place, true).unwrap()
+}
+
+fn skill_moments_in(text: &str) -> usize {
+    text.matches("skill").count() + text.matches("typed").count()
+}
+
+fn client_of(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Gemini => "gemini-cli",
+        Kind::Qwen => "qwen",
+        Kind::Copilot => "copilot",
+        _ => unreachable!(),
+    }
+}
+
+fn entries_in(kind: Kind, text: &str) -> usize {
+    ordered_of(kind, text).values().map(Vec::len).sum()
+}
+
+#[test]
+fn gemini_qwen_and_copilot_write_their_skill_entries_only_with_skill_use_on() {
+    let wanted = [(Kind::Gemini, 1), (Kind::Qwen, 2), (Kind::Copilot, 1)];
+    for (kind, skills) in wanted {
+        for ground in grounds() {
+            let named = format!("{kind:?} {}", ground.named);
+            let full = with_skill_entries(kind, &ground);
+            let quiet = before_skill_entries(kind, &ground);
+
+            assert_eq!(
+                entries_in(kind, &full),
+                entries_in(kind, &quiet) + skills,
+                "{named}"
+            );
+            assert_eq!(skill_moments_in(&quiet), 0, "{named}\n{quiet}");
+            assert!(skill_moments_in(&full) > 0, "{named}\n{full}");
+        }
+    }
+}
+
+#[test]
+fn an_install_from_before_the_skill_entries_is_behind_with_skill_use_on_and_comes_up_to_date() {
+    for kind in SKILL_KINDS {
+        for ground in grounds() {
+            let named = format!("{kind:?} {}", ground.named);
+            let old = before_skill_entries(kind, &ground);
+            assert!(behind(kind, &old, &ground.place, true), "{named}");
+
+            let now = refreshed(kind, &old, &ground.place, true).expect(&named);
+
+            assert_eq!(now, with_skill_entries(kind, &ground), "{named}");
+            assert!(!behind(kind, &now, &ground.place, true), "{named}");
+            assert_eq!(refreshed(kind, &now, &ground.place, true), None, "{named}");
+        }
+    }
+}
+
+#[test]
+fn an_install_from_before_the_skill_entries_stays_put_with_skill_use_off() {
+    for kind in SKILL_KINDS {
+        for ground in grounds() {
+            let named = format!("{kind:?} {}", ground.named);
+            let old = before_skill_entries(kind, &ground);
+
+            assert!(!behind(kind, &old, &ground.place, false), "{named}");
+            assert_eq!(refreshed(kind, &old, &ground.place, false), None, "{named}");
+        }
+    }
+}
+
+#[test]
+fn an_install_with_the_skill_entries_loses_them_when_skill_use_goes_off() {
+    for kind in SKILL_KINDS {
+        for ground in grounds() {
+            let named = format!("{kind:?} {}", ground.named);
+            let full = with_skill_entries(kind, &ground);
+            assert!(behind(kind, &full, &ground.place, false), "{named}");
+            assert!(!behind(kind, &full, &ground.place, true), "{named}");
+
+            let now = refreshed(kind, &full, &ground.place, false).expect(&named);
+
+            assert_eq!(now, before_skill_entries(kind, &ground), "{named}");
+            assert_eq!(skill_moments_in(&now), 0, "{named}\n{now}");
+            assert!(!behind(kind, &now, &ground.place, false), "{named}");
+        }
+    }
+}
+
+#[test]
+fn on_off_on_ends_with_the_same_bytes_for_gemini_qwen_and_copilot() {
+    for kind in SKILL_KINDS {
+        for ground in grounds() {
+            let full = with_skill_entries(kind, &ground);
+            let off = refreshed(kind, &full, &ground.place, false).unwrap();
+            let on = refreshed(kind, &off, &ground.place, true).unwrap();
+
+            assert_eq!(on, full, "{kind:?} {}", ground.named);
+        }
+    }
+}
+
+#[test]
+fn taking_tistys_hooks_away_removes_the_skill_entries_of_gemini_qwen_and_copilot() {
+    for kind in SKILL_KINDS {
+        let ground = posix();
+        let full = with_skill_entries(kind, &ground);
+
+        for gone in [without(kind, &full), taken_away(kind, &full, None)] {
+            let gone = gone.expect("gone");
+            assert_eq!(skill_moments_in(&gone), 0, "{kind:?}\n{gone}");
+            assert!(!gone.contains(client_of(kind)), "{kind:?}\n{gone}");
+        }
+    }
+}
+
+#[test]
+fn a_qwen_user_prompt_expansion_that_is_not_a_list_stays_byte_for_byte_and_gets_no_skill_entry() {
+    let ground = posix();
+    for held in NOT_LISTS {
+        let theirs =
+            format!("{{\n  \"hooks\": {{\n    \"UserPromptExpansion\": {held}\n  }}\n}}\n");
+
+        let now = with_skill_use(Kind::Qwen, &theirs, &ground.place, true).expect(held);
+
+        assert!(
+            now.contains(&format!("\"UserPromptExpansion\": {held}")),
+            "{held}\n{now}"
+        );
+        assert!(!now.contains("qwen skill"), "{held}\n{now}");
+        assert!(!now.contains("qwen typed"), "{held}\n{now}");
+        assert!(now.contains("qwen start"), "{held}\n{now}");
+
+        let mut rest: Value = serde_json::from_str(&now).unwrap();
+        rest["hooks"]
+            .as_object_mut()
+            .unwrap()
+            .remove("UserPromptExpansion");
+        let quiet = before_skill_entries(Kind::Qwen, &ground);
+        assert_eq!(
+            rest,
+            serde_json::from_str::<Value>(&quiet).unwrap(),
+            "{held}"
+        );
+    }
+}
+
+#[test]
+fn a_qwen_install_from_before_with_a_user_prompt_expansion_that_is_not_a_list_comes_up_to_date_without_touching_it()
+ {
+    let ground = posix();
+    for held in NOT_LISTS {
+        let quiet = before_skill_entries(Kind::Qwen, &ground).replacen(
+            "\"hooks\": {\n",
+            &format!("\"hooks\": {{\n    \"UserPromptExpansion\": {held},\n"),
+            1,
+        );
+        assert!(quiet.contains(held), "{held}\n{quiet}");
+
+        let now = refreshed(Kind::Qwen, &quiet, &ground.place, true);
+
+        // Nothing is behind: without the typed entry the skill entry alone is not written either.
+        assert_eq!(now, None, "{held}");
+        assert!(!behind(Kind::Qwen, &quiet, &ground.place, true), "{held}");
+    }
+}
+
+#[test]
+fn a_persons_own_qwen_hook_under_user_prompt_expansion_stays_beside_ours() {
+    let ground = posix();
+    let theirs = format!(
+        "{{\n  \"hooks\": {{\n    \"UserPromptExpansion\": [\n      {PERSON_EXPANSION}\n    ]\n  }}\n}}\n"
+    );
+
+    let on = with_skill_use(Kind::Qwen, &theirs, &ground.place, true).unwrap();
+    let off = with_skill_use(Kind::Qwen, &theirs, &ground.place, false).unwrap();
+
+    let list = &ordered_of(Kind::Qwen, &on)["UserPromptExpansion"];
+    assert_eq!(list.len(), 2, "{on}");
+    assert_eq!(list[0], normal(PERSON_EXPANSION));
+    assert_eq!(
+        ordered_of(Kind::Qwen, &off)["UserPromptExpansion"],
+        vec![normal(PERSON_EXPANSION)]
+    );
+    let back = refreshed(Kind::Qwen, &on, &ground.place, false).unwrap();
+    assert_eq!(back, off);
 }

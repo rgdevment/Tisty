@@ -45,10 +45,11 @@ impl Home {
     }
 
     fn hook(&self, moment: &str, heard: &Value) -> Output {
-        let mut child = self
-            .command(&["hook", "claude-code", moment])
-            .spawn()
-            .unwrap();
+        self.hook_of("claude-code", moment, heard)
+    }
+
+    fn hook_of(&self, client: &str, moment: &str, heard: &Value) -> Output {
+        let mut child = self.command(&["hook", client, moment]).spawn().unwrap();
         child
             .stdin
             .take()
@@ -253,4 +254,90 @@ fn a_client_that_never_said_who_it_is_counts_as_unknown() {
     assert_eq!(lines[0]["skill"], "tisty-handoff");
     assert_eq!(lines[0]["by"], "agent");
     assert_eq!(lines[0]["agent"], "unknown");
+}
+
+fn others() -> Vec<(
+    &'static str,
+    &'static str,
+    Value,
+    &'static str,
+    &'static str,
+)> {
+    vec![
+        (
+            "gemini-cli",
+            "skill",
+            json!({ "session_id": "s", "hook_event_name": "AfterTool",
+                    "tool_name": "activate_skill", "tool_input": { "name": "zebra-ledger" } }),
+            "zebra-ledger",
+            "agent",
+        ),
+        (
+            "qwen",
+            "skill",
+            json!({ "session_id": "s", "hook_event_name": "PostToolUse",
+                    "tool_name": "skill", "tool_input": { "skill": "zebra-ledger" } }),
+            "zebra-ledger",
+            "agent",
+        ),
+        (
+            "qwen",
+            "typed",
+            json!({ "session_id": "s", "hook_event_name": "UserPromptExpansion",
+                    "command_name": "zebra-ledger", "command_args": SECRET,
+                    "prompt": format!("/zebra-ledger {SECRET}") }),
+            "zebra-ledger",
+            "person",
+        ),
+        (
+            "copilot",
+            "skill",
+            json!({ "sessionId": "s", "toolName": "skill",
+                    "toolArgs": { "skill": "zebra-ledger" } }),
+            "zebra-ledger",
+            "agent",
+        ),
+        (
+            "copilot",
+            "skill",
+            json!({ "sessionId": "s", "toolName": "skill",
+                    "toolArgs": "{\"skill\":\"zebra-ledger\"}" }),
+            "zebra-ledger",
+            "agent",
+        ),
+        (
+            "opencode",
+            "skill",
+            json!({ "session_id": "s", "tool_name": "skill",
+                    "tool_input": { "name": "zebra-ledger" }, "cwd": "/w" }),
+            "zebra-ledger",
+            "agent",
+        ),
+    ]
+}
+
+#[test]
+fn gemini_qwen_copilot_and_opencode_each_leave_one_line_with_their_agent_and_by() {
+    for (client, moment, heard, skill, by) in others() {
+        let home = Home::new();
+        home.hook_of(client, moment, &heard);
+
+        let lines = home.lines();
+        assert_eq!(lines.len(), 1, "{client} {moment} {lines:?}");
+        assert_eq!(lines[0]["skill"], skill, "{client} {moment}");
+        assert_eq!(lines[0]["by"], by, "{client} {moment}");
+        assert_eq!(lines[0]["agent"], client, "{client} {moment}");
+        assert!(!home.written().contains(SECRET), "{client} {moment}");
+    }
+}
+
+#[test]
+fn gemini_qwen_copilot_and_opencode_write_nothing_with_skill_use_off() {
+    for (client, moment, heard, ..) in others() {
+        let home = Home::new();
+        home.config("skill_use = false");
+        home.hook_of(client, moment, &heard);
+
+        assert!(!home.folder().exists(), "{client} {moment}");
+    }
 }
