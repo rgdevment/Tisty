@@ -61,6 +61,7 @@ impl World {
             .env("USERPROFILE", self.home())
             .env_remove("CODEX_HOME")
             .env_remove("COPILOT_HOME")
+            .env_remove("DSH_AGENTS_HOME")
             .env("TZ", "America/Santiago")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -233,6 +234,18 @@ fn a_skill_in_the_home_agents_folder_counts_for_codex_and_copilot() {
     world.hook("copilot", "typed", &copilot(&world, "zebra-ledger"), &[]);
 
     assert_eq!(world.skills(), ["zebra-ledger", "zebra-ledger"]);
+}
+
+#[test]
+fn a_skill_in_the_moved_shared_agents_folder_counts() {
+    let world = World::new();
+    let shared = world.root.path().join("shared");
+    world.skill_in(&shared.join("skills"), "shared-one");
+    let moved = [("DSH_AGENTS_HOME", shared)];
+    world.hook("codex", "typed", &codex(&world, "use $shared-one"), &moved);
+    world.hook("copilot", "typed", &copilot(&world, "shared-one"), &moved);
+
+    assert_eq!(world.skills(), ["shared-one", "shared-one"]);
 }
 
 #[test]

@@ -18,6 +18,7 @@ const NAME_AT_MOST: usize = 64;
 const SKILLS: &str = "skills";
 const SKILL_FILE: &str = "SKILL.md";
 const FOLDERS_UP_AT_MOST: usize = 32;
+const SHARED_HOME: &str = "DSH_AGENTS_HOME";
 // The skill tool of each agent: Claude Code, Gemini CLI, then Copilot CLI, Qwen Code and OpenCode.
 const SKILL_TOOLS: [&str; 3] = ["Skill", "activate_skill", "skill"];
 
@@ -196,9 +197,14 @@ fn skill_folders(agent: &str, cwd: &str) -> Vec<PathBuf> {
         CODEX => (&[".agents"], &[".agents", ".codex"]),
         _ => (&[".agents", ".claude"], &[".github", ".claude", ".agents"]),
     };
+    let told = told_here();
     let mut all = Vec::new();
+    // Tisty lays the skills it shares with Codex where this variable says, when it says.
+    if let Some(shared) = told.get(SHARED_HOME) {
+        all.push(shared.join(SKILLS));
+    }
     if let Some(home) = home_here().filter(|home| home.is_absolute()) {
-        if let Some(root) = assistant_root(&home, &told_here(), agent) {
+        if let Some(root) = assistant_root(&home, &told, agent) {
             all.push(root.join(SKILLS));
             if agent == CODEX {
                 all.push(root.join(SKILLS).join(".system"));
