@@ -111,20 +111,23 @@ export default function LayerHistory({ task, lists, step, onGo, onError }: Props
       {told && shown.length === 0 && (
         <p className="text-[12.5px] text-faint">{t("layerHistoryEmpty")}</p>
       )}
-      <ol className="flex flex-col text-[13px]">
+      <ol className="grid grid-cols-[minmax(44px,max-content)_14px_minmax(0,1fr)] gap-x-2.5 text-[13px]">
         {shown.map((page) => {
           const today = dayOf(page.at);
           const head = today !== day;
           day = today;
           return (
-            <li key={page.n}>
+            <li key={page.n} className="col-span-3 grid grid-cols-subgrid">
               {head && (
-                <span className="block pt-3.5 pb-1 text-[10.5px] font-semibold tracking-[0.07em] text-faint uppercase">
+                <span className="col-span-3 block pt-3.5 pb-1 text-[10.5px] font-semibold tracking-[0.07em] text-faint uppercase">
                   {today}
                 </span>
               )}
-              <span className="grid grid-cols-[44px_14px_minmax(0,1fr)] items-baseline gap-2.5 py-[5px]">
-                <time title={wroteAt(page.at)} className="text-[11.5px] tabular-nums text-faint">
+              <span className="col-span-3 grid grid-cols-subgrid items-baseline py-[5px]">
+                <time
+                  title={wroteAt(page.at)}
+                  className="text-[11.5px] whitespace-nowrap tabular-nums text-faint"
+                >
                   {clockAt(page.at)}
                 </time>
                 <span aria-hidden="true" className="text-center text-[11.5px] text-faint">

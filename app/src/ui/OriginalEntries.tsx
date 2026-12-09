@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fill, t, type Word } from "../locales";
 import { saidPlainly } from "../refusal";
 import {
+  entryShown,
   hookAgentNamed,
   hookOriginals,
   hookPutBack,
@@ -33,7 +34,7 @@ function TakeAsk({
     <Modal title={fill("agentHookOriginalAsk", named)} wide onClose={onClose}>
       <p className="text-[13px]">{fill("agentHookOriginalAskFrom", one.at)}</p>
       <pre className="mt-2 overflow-x-auto rounded-md bg-hair p-2 font-mono text-[12.5px]">
-        {one.raw}
+        {entryShown(one.raw)}
       </pre>
       <p className="mt-2 text-[13px] text-soft">{fill("agentHookOriginalAskKeeps", one.script)}</p>
       <p className="mt-2 text-[13px]">{t("agentHookOriginalAskCost")}</p>
@@ -103,7 +104,7 @@ function OriginalRow({
       <div className="text-[12.5px]">
         <p>{fill("agentHookOriginalPutBack", one.at)}</p>
         <pre className="mt-1.5 overflow-x-auto rounded-md bg-hair p-2 font-mono text-[12.5px]">
-          {one.raw}
+          {entryShown(one.raw)}
         </pre>
         <p className="mt-1.5">{fill("agentHookOriginalPutBackAsk", named)}</p>
         {writable && (

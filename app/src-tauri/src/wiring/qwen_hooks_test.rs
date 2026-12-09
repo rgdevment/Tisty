@@ -58,12 +58,27 @@ fn qwen_writes_milliseconds_names_and_matchers_into_settings_json() {
     assert_eq!(pre["hooks"][0]["command"], "'/opt/tisty' hook qwen before");
 
     let post = now["hooks"]["PostToolUse"].as_array().unwrap();
-    assert_eq!(post.len(), 3);
+    assert_eq!(post.len(), 4);
     assert_eq!(post[0]["matcher"], "^(write_file|edit)$");
     assert_eq!(post[1]["matcher"], "^mcp__tisty__");
     assert_eq!(post[2]["matcher"], "^run_shell_command$");
     assert_eq!(post[2]["hooks"][0]["timeout"], 10_000);
     assert_eq!(post[2]["hooks"][0]["name"], "tisty-shell");
+    assert_eq!(post[3]["matcher"], "^skill$");
+    assert_eq!(post[3]["hooks"][0]["name"], "tisty-skill");
+    assert_eq!(
+        post[3]["hooks"][0]["command"],
+        "'/opt/tisty' hook qwen skill"
+    );
+
+    let typed = now["hooks"]["UserPromptExpansion"].as_array().unwrap();
+    assert_eq!(typed.len(), 1);
+    assert!(typed[0].get("matcher").is_none());
+    assert_eq!(typed[0]["hooks"][0]["name"], "tisty-typed");
+    assert_eq!(
+        typed[0]["hooks"][0]["command"],
+        "'/opt/tisty' hook qwen typed"
+    );
 
     assert_eq!(now["hooks"]["Stop"][0]["hooks"][0]["name"], "tisty-stop");
     assert_eq!(now["hooks"]["Stop"][0]["hooks"][0]["timeout"], 10_000);

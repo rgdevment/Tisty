@@ -1255,9 +1255,15 @@ fn gemini_matches_its_shell_tool_and_reads_milliseconds() {
     let after = now["hooks"]["AfterTool"].as_array().unwrap();
     let shell = shell_entry(Kind::Gemini, &now);
 
-    assert_eq!(after.len(), 3);
+    assert_eq!(after.len(), 4);
     assert_eq!(after[1]["matcher"], "^mcp_tisty_");
     assert_eq!(after[2], shell);
+    assert_eq!(after[3]["matcher"], "^activate_skill$");
+    assert_eq!(after[3]["hooks"][0]["name"], "tisty-skill");
+    assert_eq!(
+        after[3]["hooks"][0]["command"],
+        "'/opt/tisty' hook gemini-cli skill"
+    );
     assert_eq!(shell["matcher"], "^run_shell_command$");
     assert_eq!(shell["hooks"][0]["timeout"], 10_000);
     assert_eq!(
@@ -1273,13 +1279,15 @@ fn copilot_matches_bash_powershell_and_shell_after_its_own_tools() {
     let now = read(&with(Kind::Copilot, "", &here).unwrap());
     let post = now["hooks"]["postToolUse"].as_array().unwrap();
 
-    assert_eq!(post.len(), 3);
+    assert_eq!(post.len(), 4);
     assert_eq!(
         post[0]["matcher"],
         "create|edit|apply_patch|str_replace_editor"
     );
     assert_eq!(post[1]["matcher"], "tisty-.*");
     assert_eq!(post[2]["matcher"], "bash|powershell|shell");
+    assert_eq!(post[3]["matcher"], "^skill$");
+    assert_eq!(post[3]["args"], json!(["hook", "copilot", "skill"]));
     assert_eq!(post[2]["timeoutSec"], 10);
     assert_eq!(post[2]["exec"], "/opt/tisty");
     assert_eq!(post[2]["args"], json!(["hook", "copilot", "shell"]));

@@ -114,43 +114,61 @@ fn every_kind_has_before_start_stop_and_shell_entries() {
 }
 
 #[test]
-fn claude_alone_has_one_skill_entry_and_one_typed_entry() {
+fn only_claude_gemini_copilot_and_qwen_have_a_skill_entry_and_only_claude_and_qwen_a_typed_one() {
     let count = |kind: Kind, moment: &str| {
         kind.table()
             .iter()
             .filter(|entry| entry.moment == moment)
             .count()
     };
-    assert_eq!(count(Kind::Claude, SKILL), 1);
-    assert_eq!(count(Kind::Claude, TYPED), 1);
-    for kind in KINDS.into_iter().filter(|kind| *kind != Kind::Claude) {
-        assert_eq!(count(kind, SKILL), 0, "{}", kind.client());
-        assert_eq!(count(kind, TYPED), 0, "{}", kind.client());
+    let skilled = [Kind::Claude, Kind::Gemini, Kind::Copilot, Kind::Qwen];
+    let typed = [Kind::Claude, Kind::Qwen];
+    for kind in KINDS {
+        assert_eq!(
+            count(kind, SKILL),
+            usize::from(skilled.contains(&kind)),
+            "{}",
+            kind.client()
+        );
+        assert_eq!(
+            count(kind, TYPED),
+            usize::from(typed.contains(&kind)),
+            "{}",
+            kind.client()
+        );
     }
-    let skill = Kind::Claude
-        .table()
-        .iter()
-        .find(|entry| entry.moment == SKILL)
-        .unwrap();
-    assert_eq!(
-        (skill.event, skill.matcher),
-        ("PostToolUse", Some("^Skill$"))
-    );
-    let typed = Kind::Claude
-        .table()
-        .iter()
-        .find(|entry| entry.moment == TYPED)
-        .unwrap();
-    assert_eq!((typed.event, typed.matcher), ("UserPromptExpansion", None));
     assert_eq!(SKILL_MOMENTS, [SKILL, TYPED]);
 }
 
 #[test]
-fn user_prompt_expansion_is_an_event_of_claude_alone() {
-    assert!(Kind::Claude.events().contains(&"UserPromptExpansion"));
-    for kind in KINDS.into_iter().filter(|kind| *kind != Kind::Claude) {
-        assert!(
-            !kind.events().contains(&"UserPromptExpansion"),
+fn each_skill_and_typed_entry_names_its_event_and_matcher() {
+    let one = |kind: Kind, moment: &str| {
+        let found: Vec<_> = kind
+            .table()
+            .iter()
+            .filter(|entry| entry.moment == moment)
+            .map(|entry| (entry.event, entry.matcher))
+            .collect();
+        assert_eq!(found.len(), 1, "{}", kind.client());
+        found[0]
+    };
+    assert_eq!(one(Kind::Claude, SKILL), ("PostToolUse", Some("^Skill$")));
+    assert_eq!(one(Kind::Claude, TYPED), ("UserPromptExpansion", None));
+    assert_eq!(
+        one(Kind::Gemini, SKILL),
+        ("AfterTool", Some("^activate_skill$"))
+    );
+    assert_eq!(one(Kind::Copilot, SKILL), ("postToolUse", Some("^skill$")));
+    assert_eq!(one(Kind::Qwen, SKILL), ("PostToolUse", Some("^skill$")));
+    assert_eq!(one(Kind::Qwen, TYPED), ("UserPromptExpansion", None));
+}
+
+#[test]
+fn user_prompt_expansion_is_an_event_of_claude_and_qwen_alone() {
+    for kind in KINDS {
+        assert_eq!(
+            kind.events().contains(&"UserPromptExpansion"),
+            matches!(kind, Kind::Claude | Kind::Qwen),
             "{}",
             kind.client()
         );

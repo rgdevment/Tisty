@@ -58,6 +58,17 @@
           }
         ],
         "matcher": "^run_shell_command$"
+      },
+      {
+        "hooks": [
+          {
+            "command": "'/Users/o'\\''neil/tisty' hook gemini-cli skill",
+            "name": "tisty-skill",
+            "timeout": 10000,
+            "type": "command"
+          }
+        ],
+        "matcher": "^activate_skill$"
       }
     ],
     "SessionStart": [

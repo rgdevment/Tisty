@@ -117,6 +117,29 @@ fn only_the_most_recent_repos_are_kept() {
 }
 
 #[test]
+fn repos_remembered_at_the_same_time_by_several_threads_are_all_kept() {
+    let cache = tempfile::tempdir().unwrap();
+    let dir = tool();
+    let all = 6;
+    let start = std::sync::Barrier::new(all);
+
+    std::thread::scope(|scope| {
+        for at in 0..all {
+            let (cache, dir, start) = (cache.path(), dir.path(), &start);
+            scope.spawn(move || {
+                start.wait();
+                remember(cache, &format!("github.com/o/r{at}"), dir).unwrap();
+            });
+        }
+    });
+
+    for at in 0..all {
+        let repo = format!("github.com/o/r{at}");
+        assert!(!folders(cache.path(), &repo).is_empty(), "{repo}");
+    }
+}
+
+#[test]
 fn found_gives_the_first_folder_whose_origin_still_says_so() {
     let cache = tempfile::tempdir().unwrap();
     let dir = tool();

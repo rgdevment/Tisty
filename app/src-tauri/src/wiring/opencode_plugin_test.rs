@@ -92,7 +92,8 @@ fn what_is_written_leads_with_the_program_then_the_seconds_then_the_body() {
     assert_eq!(said["tool"], 10);
     assert_eq!(said["shell"], 10);
     assert_eq!(said["stop"], 10);
-    assert_eq!(said.as_object().unwrap().len(), 5);
+    assert_eq!(said["skill"], 10);
+    assert_eq!(said.as_object().unwrap().len(), 6);
     assert!(text.ends_with(BODY));
     assert!(text.contains(MARK));
 }
@@ -1152,4 +1153,221 @@ fn a_plugin_that_leads_to_another_program_or_is_not_ours_is_left_alone() {
     assert_eq!(refreshed(&short_seconds(&written(OLD)), &place), None);
     assert_eq!(refreshed("export default {};\n", &place), None);
     assert_eq!(refreshed("", &place), None);
+}
+
+fn seconds_of(text: &str) -> Map<String, Value> {
+    let line = text
+        .lines()
+        .find_map(|line| line.strip_prefix(SECONDS)?.strip_suffix(';'))
+        .unwrap();
+    serde_json::from_str(line).unwrap()
+}
+
+#[test]
+fn the_plugin_holds_a_skill_moment_only_with_skill_use_on() {
+    let on = seconds_of(&written_with(NEW, true));
+    let off = seconds_of(&written_with(NEW, false));
+
+    assert!(on.contains_key("skill"));
+    assert!(!off.contains_key("skill"));
+    assert_eq!(off.len(), 5);
+    assert_eq!(on.len(), 6);
+    assert_eq!(written(NEW), written_with(NEW, true));
+    assert_eq!(program(&written_with(NEW, false)).as_deref(), Some(NEW));
+    assert!(hooked(&written_with(NEW, false)));
+}
+
+#[test]
+fn the_body_asks_about_a_skill_before_the_editing_and_ours_early_return() {
+    let skill = BODY.find("if (tool === SKILL)").unwrap();
+    let editing = BODY.find("!EDITING.includes(tool)").unwrap();
+    assert!(skill < editing);
+    assert!(BODY.contains("if (SECONDS[SKILL]) await asked(SKILL, heard(input, input?.args));"));
+    assert!(BODY.contains("const SKILL = \"skill\";"));
+}
+
+#[test]
+fn with_skill_use_writes_the_variant_the_setting_asks_for() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path(), NEW);
+
+    for on in [true, false] {
+        assert_eq!(with_skill_use("", &here, on), Some(written_with(NEW, on)));
+        assert_eq!(
+            with_skill_use(&written_with(OLD, !on), &here, on),
+            Some(written_with(NEW, on))
+        );
+        assert_eq!(with_skill_use("export const Mine = 1;\n", &here, on), None);
+    }
+}
+
+#[test]
+fn refreshed_skill_use_switches_the_variant_both_ways_and_leaves_a_current_one() {
+    let here = place(Path::new("/h"), NEW);
+    let on = written_with(NEW, true);
+    let off = written_with(NEW, false);
+
+    assert_eq!(refreshed_skill_use(&on, &here, false), Some(off.clone()));
+    assert_eq!(refreshed_skill_use(&off, &here, true), Some(on.clone()));
+    assert_eq!(refreshed_skill_use(&on, &here, true), None);
+    assert_eq!(refreshed_skill_use(&off, &here, false), None);
+    assert_eq!(
+        refreshed_skill_use(&written_with(OLD, true), &here, false),
+        None
+    );
+    assert_eq!(
+        refreshed_skill_use("export default {};\n", &here, true),
+        None
+    );
+}
+
+#[test]
+fn an_old_plugin_without_a_skill_moment_and_with_the_short_seconds_comes_up_to_date_either_way() {
+    let here = place(Path::new("/h"), NEW);
+    let old = short_seconds(&written_with(NEW, false));
+
+    assert_eq!(
+        refreshed_skill_use(&old, &here, false),
+        Some(written_with(NEW, false))
+    );
+    assert_eq!(
+        refreshed_skill_use(&old, &here, true),
+        Some(written_with(NEW, true))
+    );
+}
+
+#[test]
+fn seen_does_not_lack_before_for_either_variant() {
+    for on in [true, false] {
+        let tmp = tempfile::tempdir().unwrap();
+        put(tmp.path(), &written_with(NEW, on));
+
+        let seen = seen(&place(tmp.path(), NEW)).unwrap();
+
+        assert!(seen.on && !seen.lacks_before, "{on}");
+    }
+}
+
+#[test]
+fn seen_lacks_before_for_a_plugin_that_is_neither_variant() {
+    let tmp = tempfile::tempdir().unwrap();
+    put(tmp.path(), &short_seconds(&written_with(NEW, false)));
+    assert!(seen(&place(tmp.path(), NEW)).unwrap().lacks_before);
+
+    put(
+        tmp.path(),
+        &written_with(NEW, true).replacen("tool.execute.before", "tool.execute.beforehand", 1),
+    );
+    assert!(seen(&place(tmp.path(), NEW)).unwrap().lacks_before);
+}
+
+#[test]
+fn repointed_keeps_the_variant_the_file_had() {
+    let tmp = tempfile::tempdir().unwrap();
+    let here = place(tmp.path(), NEW);
+
+    for on in [true, false] {
+        assert_eq!(
+            repointed(&written_with(OLD, on), &here, &[OLD.to_string()]),
+            Some(written_with(NEW, on)),
+            "{on}"
+        );
+    }
+}
+
+fn with_seconds(text: &str, seconds: Value) -> String {
+    let given = format!("const SECONDS = {seconds};");
+    text.lines()
+        .map(|line| match line.starts_with(SECONDS) {
+            true => given.as_str(),
+            false => line,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+const SKILL_STUB: &str = r#"const fs = require("node:fs");
+let raw = "";
+process.stdin.on("data", (chunk) => {
+  raw += chunk;
+});
+process.stdin.on("end", () => {
+  fs.appendFileSync(process.env.STUB_LOG, JSON.stringify({ moment: process.argv[4], input: raw }) + "\n");
+});
+"#;
+
+const SKILL_DRIVER: &str = r#"import { pathToFileURL } from "node:url";
+
+const { TistyHooks } = await import(pathToFileURL(process.argv[2]).href);
+const hooks = await TistyHooks({ directory: "/work" });
+const output = { output: "kept", metadata: {} };
+await hooks["tool.execute.after"](
+  { sessionID: "s1", tool: "skill", args: { name: "zebra-ledger" } },
+  output,
+);
+await hooks["tool.execute.after"]({ tool: "skill", args: { name: "no-session" } }, output);
+process.stdout.write(JSON.stringify({ output: output.output }));
+process.exit(0);
+"#;
+
+fn skill_moments(seconds: Value) -> Option<Vec<Value>> {
+    if !node_runs() {
+        eprintln!("node is not on the PATH, so the plugin is not run");
+        return None;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let stub = tmp.path().join("stub.cjs");
+    let plugin = tmp.path().join("plugin.mjs");
+    let driver = tmp.path().join("driver.mjs");
+    let log = tmp.path().join("calls.log");
+    std::fs::write(&stub, SKILL_STUB).unwrap();
+    std::fs::write(&driver, SKILL_DRIVER).unwrap();
+    std::fs::write(
+        &plugin,
+        with_seconds(&stubbed("process.execPath", &stub, PATIENT), seconds),
+    )
+    .unwrap();
+    let out = Command::new("node")
+        .arg(&driver)
+        .arg(&plugin)
+        .env("STUB_LOG", &log)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let told: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(told["output"], "kept");
+    let calls = std::fs::read_to_string(&log).unwrap_or_default();
+    Some(
+        calls
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect(),
+    )
+}
+
+#[test]
+fn a_skill_tool_call_asks_the_skill_moment_only_when_the_plugin_holds_it_and_never_the_tool_one() {
+    let on = json!({ "start": PATIENT, "before": PATIENT, "tool": PATIENT, "shell": PATIENT,
+                     "stop": PATIENT, "skill": PATIENT });
+    let off = json!({ "start": PATIENT, "before": PATIENT, "tool": PATIENT, "shell": PATIENT,
+                      "stop": PATIENT });
+
+    let Some(asked) = skill_moments(on) else {
+        return;
+    };
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    assert_eq!(asked[0]["moment"], "skill");
+    let heard: Value = serde_json::from_str(asked[0]["input"].as_str().unwrap()).unwrap();
+    assert_eq!(heard["session_id"], "s1");
+    assert_eq!(heard["tool_name"], "skill");
+    assert_eq!(heard["tool_input"]["name"], "zebra-ledger");
+
+    let Some(asked) = skill_moments(off) else {
+        return;
+    };
+    assert!(asked.is_empty(), "{asked:?}");
 }

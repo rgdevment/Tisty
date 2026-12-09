@@ -64,6 +64,7 @@ impl Scratch {
         let at = std::env::temp_dir().join(format!("tisty-merge-{}", ulid::Ulid::generate()));
         std::fs::create_dir(&at).ok()?;
         let made = Self(at);
+        crate::paths::ours_alone(&made.0).ok()?;
         let config = match format {
             "sha1" => "[core]\n\trepositoryformatversion = 0\n\tbare = true\n",
             "sha256" => {
