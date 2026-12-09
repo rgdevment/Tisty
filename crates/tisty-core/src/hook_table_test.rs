@@ -114,7 +114,8 @@ fn every_kind_has_before_start_stop_and_shell_entries() {
 }
 
 #[test]
-fn only_claude_gemini_copilot_and_qwen_have_a_skill_entry_and_only_claude_and_qwen_a_typed_one() {
+fn only_claude_gemini_copilot_and_qwen_have_a_skill_entry_and_only_claude_qwen_codex_and_copilot_a_typed_one()
+ {
     let count = |kind: Kind, moment: &str| {
         kind.table()
             .iter()
@@ -122,7 +123,7 @@ fn only_claude_gemini_copilot_and_qwen_have_a_skill_entry_and_only_claude_and_qw
             .count()
     };
     let skilled = [Kind::Claude, Kind::Gemini, Kind::Copilot, Kind::Qwen];
-    let typed = [Kind::Claude, Kind::Qwen];
+    let typed = [Kind::Claude, Kind::Qwen, Kind::Codex, Kind::Copilot];
     for kind in KINDS {
         assert_eq!(
             count(kind, SKILL),
@@ -370,4 +371,19 @@ fn a_flat_entry_over_a_run_that_is_not_an_object_stays_as_it_is() {
     assert!(held.iter().all(|(_, value)| value == &json!("run")));
     let cursor = Kind::Cursor.laid(|_| json!("run"));
     assert!(cursor.iter().all(|(_, value)| value == &json!("run")));
+}
+
+#[test]
+fn codex_and_copilot_hear_a_typed_skill_on_every_prompt() {
+    let entry = |kind: Kind| {
+        kind.table()
+            .iter()
+            .find(|entry| entry.moment == TYPED)
+            .map(|entry| (entry.event, entry.matcher))
+            .unwrap()
+    };
+    assert_eq!(entry(Kind::Codex), ("UserPromptSubmit", None));
+    assert_eq!(entry(Kind::Copilot), ("userPromptSubmitted", None));
+    assert!(Kind::Codex.events().contains(&"UserPromptSubmit"));
+    assert!(Kind::Copilot.events().contains(&"userPromptSubmitted"));
 }

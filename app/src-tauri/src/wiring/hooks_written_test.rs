@@ -17,6 +17,8 @@ enum Release {
     V1512,
     V152,
     V153Old,
+    // Copilot CLI counted its skill tool, not yet a skill typed by hand.
+    V153Skill,
     V153,
 }
 
@@ -287,8 +289,14 @@ fn specs(kind: Kind, release: Release) -> Vec<Spec> {
     if release >= Release::V153 && kind == Kind::Gemini {
         all.push(("AfterTool", Some("^activate_skill$"), "skill", true));
     }
-    if release >= Release::V153 && kind == Kind::Copilot {
+    if release >= Release::V153Skill && kind == Kind::Copilot {
         all.push(("postToolUse", Some("^skill$"), "skill", false));
+    }
+    if release == Release::V153 && kind == Kind::Copilot {
+        all.push(("userPromptSubmitted", None, "typed", false));
+    }
+    if release == Release::V153 && kind == Kind::Codex {
+        all.push(("UserPromptSubmit", None, "typed", true));
     }
     all
 }
@@ -507,7 +515,7 @@ fn every_older_release_that_differs_from_today_is_behind_and_comes_up_to_date() 
 
                 let skilled = matches!(
                     kind,
-                    Kind::Claude | Kind::Antigravity | Kind::Gemini | Kind::Copilot
+                    Kind::Claude | Kind::Antigravity | Kind::Gemini | Kind::Copilot | Kind::Codex
                 );
                 if release == Release::V152 && !skilled {
                     assert!(!behind(*kind, &old, &ground.place, true), "{named}");
@@ -1095,7 +1103,9 @@ fn entries_already_as_today_keep_their_text_and_order_and_the_rest_is_cut_and_ap
     for release in OLDER {
         for ground in grounds() {
             for kind in kinds_of(release) {
-                if release == Release::V152 && !matches!(kind, Kind::Claude | Kind::Antigravity) {
+                if release == Release::V152
+                    && !matches!(kind, Kind::Claude | Kind::Antigravity | Kind::Codex)
+                {
                     continue;
                 }
                 let named = format!("{release:?} {kind:?} {}", ground.named);
@@ -1840,7 +1850,7 @@ fn entries_in(kind: Kind, text: &str) -> usize {
 
 #[test]
 fn gemini_qwen_and_copilot_write_their_skill_entries_only_with_skill_use_on() {
-    let wanted = [(Kind::Gemini, 1), (Kind::Qwen, 2), (Kind::Copilot, 1)];
+    let wanted = [(Kind::Gemini, 1), (Kind::Qwen, 2), (Kind::Copilot, 2)];
     for (kind, skills) in wanted {
         for ground in grounds() {
             let named = format!("{kind:?} {}", ground.named);
@@ -2003,4 +2013,92 @@ fn a_persons_own_qwen_hook_under_user_prompt_expansion_stays_beside_ours() {
     );
     let back = refreshed(Kind::Qwen, &on, &ground.place, false).unwrap();
     assert_eq!(back, off);
+}
+
+fn typed_entries_in(_kind: Kind, text: &str) -> usize {
+    text.matches(r#""typed""#).count() + text.matches("hook codex typed").count()
+}
+
+#[test]
+fn an_old_copilot_install_with_the_skill_tool_and_no_typed_entry_is_behind_and_gains_it() {
+    for ground in grounds() {
+        let named = format!("Copilot {}", ground.named);
+        let old = file(Kind::Copilot, Release::V153Skill, &ground);
+        assert_eq!(typed_entries_in(Kind::Copilot, &old), 0, "{named}");
+        assert!(old.contains("^skill$"), "{named} {old}");
+        assert!(behind(Kind::Copilot, &old, &ground.place, true), "{named}");
+
+        let now = refreshed(Kind::Copilot, &old, &ground.place, true).expect(&named);
+
+        assert_eq!(typed_entries_in(Kind::Copilot, &now), 1, "{named}");
+        assert_eq!(
+            laid_of(Kind::Copilot, &now),
+            laid_of(Kind::Copilot, &scratch(Kind::Copilot, &ground)),
+            "{named}"
+        );
+        assert!(!behind(Kind::Copilot, &now, &ground.place, true), "{named}");
+        assert_eq!(
+            refreshed(Kind::Copilot, &now, &ground.place, true),
+            None,
+            "{named}"
+        );
+    }
+}
+
+#[test]
+fn an_old_copilot_install_is_not_given_the_typed_entry_with_skill_use_off() {
+    for ground in grounds() {
+        let named = format!("Copilot {}", ground.named);
+        let old = file(Kind::Copilot, Release::V153Skill, &ground);
+
+        let now = refreshed(Kind::Copilot, &old, &ground.place, false).expect(&named);
+
+        assert_eq!(typed_entries_in(Kind::Copilot, &now), 0, "{named}");
+        assert_eq!(skill_moments_in(&now), 0, "{named}\n{now}");
+        assert!(
+            !behind(Kind::Copilot, &now, &ground.place, false),
+            "{named}"
+        );
+    }
+}
+
+#[test]
+fn an_old_codex_install_gains_the_typed_entry_only_with_skill_use_on() {
+    for ground in grounds() {
+        let named = format!("Codex {}", ground.named);
+        let old = file(Kind::Codex, Release::V152, &ground);
+        assert_eq!(typed_entries_in(Kind::Codex, &old), 0, "{named}");
+
+        assert!(behind(Kind::Codex, &old, &ground.place, true), "{named}");
+        let on = refreshed(Kind::Codex, &old, &ground.place, true).expect(&named);
+        assert_eq!(typed_entries_in(Kind::Codex, &on), 1, "{named}\n{on}");
+        assert_eq!(
+            laid_of(Kind::Codex, &on),
+            laid_of(Kind::Codex, &scratch(Kind::Codex, &ground)),
+            "{named}"
+        );
+
+        assert!(!behind(Kind::Codex, &old, &ground.place, false), "{named}");
+        assert_eq!(
+            refreshed(Kind::Codex, &old, &ground.place, false),
+            None,
+            "{named}"
+        );
+    }
+}
+
+#[test]
+fn codex_and_copilot_lose_the_typed_entry_when_skill_use_goes_off() {
+    for kind in [Kind::Codex, Kind::Copilot] {
+        for ground in grounds() {
+            let named = format!("{kind:?} {}", ground.named);
+            let full = file(kind, Release::V153, &ground);
+            assert_eq!(typed_entries_in(kind, &full), 1, "{named}");
+
+            let now = refreshed(kind, &full, &ground.place, false).expect(&named);
+
+            assert_eq!(typed_entries_in(kind, &now), 0, "{named}");
+            assert!(!behind(kind, &now, &ground.place, false), "{named}");
+        }
+    }
 }

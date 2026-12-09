@@ -1,5 +1,17 @@
 {
   "hooks": {
+    "userPromptSubmitted": [
+      {
+        "args": [
+          "hook",
+          "copilot",
+          "typed"
+        ],
+        "exec": "C:\\Users\\A B\\AppData\\Local\\Microsoft\\WindowsApps\\tisty.exe",
+        "timeoutSec": 10,
+        "type": "command"
+      }
+    ],
     "preToolUse": [
       {
         "matcher": "create|bash|powershell|shell",

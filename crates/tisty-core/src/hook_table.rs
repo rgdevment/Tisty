@@ -141,6 +141,7 @@ const COPILOT: &[Entry] = &[
     flat("agentStop", None, STOP),
     flat("preToolUse", Some("create|bash|powershell|shell"), BEFORE),
     flat("postToolUse", Some("^skill$"), SKILL),
+    flat("userPromptSubmitted", None, TYPED),
 ];
 
 const CODEX: &[Entry] = &[
@@ -150,6 +151,7 @@ const CODEX: &[Entry] = &[
     grouped("PostToolUse", Some("^Bash$"), SHELL),
     grouped("Stop", None, STOP),
     grouped("PreToolUse", Some("^(Bash|apply_patch)$"), BEFORE),
+    grouped("UserPromptSubmit", None, TYPED),
 ];
 
 // Antigravity CLI 1.5.27 calls its tools `write_file`, `edit_file` and `call_mcp_tool`; the older
@@ -253,7 +255,14 @@ impl Kind {
                 "Stop",
                 "UserPromptExpansion",
             ],
-            Kind::Codex | Kind::Antigravity | Kind::Factory | Kind::Devin => {
+            Kind::Codex => &[
+                "SessionStart",
+                "PreToolUse",
+                "PostToolUse",
+                "Stop",
+                "UserPromptSubmit",
+            ],
+            Kind::Antigravity | Kind::Factory | Kind::Devin => {
                 &["SessionStart", "PreToolUse", "PostToolUse", "Stop"]
             }
             Kind::Cursor => &[
@@ -266,7 +275,13 @@ impl Kind {
                 "stop",
             ],
             Kind::Gemini => &["SessionStart", "BeforeTool", "AfterTool", "AfterAgent"],
-            Kind::Copilot => &["sessionStart", "preToolUse", "postToolUse", "agentStop"],
+            Kind::Copilot => &[
+                "sessionStart",
+                "preToolUse",
+                "postToolUse",
+                "agentStop",
+                "userPromptSubmitted",
+            ],
         }
     }
 

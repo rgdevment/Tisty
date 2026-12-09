@@ -39,6 +39,9 @@ pub fn run(args: &[String]) -> ExitCode {
         return ExitCode::SUCCESS;
     };
     let raw = heard();
+    if !skill::worth_reading(client, moment, &raw) {
+        return ExitCode::SUCCESS;
+    }
     let Some(client) = Client::named(client) else {
         return ExitCode::SUCCESS;
     };
