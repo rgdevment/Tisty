@@ -16,6 +16,7 @@ enum Release {
     V1511,
     V1512,
     V152,
+    V153Old,
     V153,
 }
 
@@ -110,6 +111,9 @@ fn windows_ground() -> Ground {
 }
 
 fn kinds_of(release: Release) -> &'static [Kind] {
+    if release == Release::V153Old {
+        return &SIX_KINDS[5..];
+    }
     match release < Release::Rc1 {
         true => &SIX_KINDS[..4],
         false => &SIX_KINDS,
@@ -221,7 +225,7 @@ fn specs(kind: Kind, release: Release) -> Vec<Spec> {
             vec![("PreToolUse", Some("^(Bash|apply_patch)$"), "before", true)],
             ("PostToolUse", Some("^Bash$"), "shell", true),
         ),
-        Kind::Antigravity => (
+        Kind::Antigravity if release < Release::V153 => (
             vec![
                 ("SessionStart", None, "start", false),
                 (
@@ -236,6 +240,33 @@ fn specs(kind: Kind, release: Release) -> Vec<Spec> {
             vec![(
                 "PreToolUse",
                 Some("^(write_to_file|run_command)$"),
+                "before",
+                true,
+            )],
+            ("PostToolUse", Some("^run_command$"), "shell", true),
+        ),
+        Kind::Antigravity => (
+            vec![
+                ("SessionStart", None, "start", false),
+                (
+                    "PostToolUse",
+                    Some(
+                        "^(write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content)$",
+                    ),
+                    "tool",
+                    true,
+                ),
+                (
+                    "PostToolUse",
+                    Some("^(call_mcp_tool$|mcp_tisty_)"),
+                    "tool",
+                    true,
+                ),
+                ("Stop", None, "stop", false),
+            ],
+            vec![(
+                "PreToolUse",
+                Some("^(write_file|write_to_file|run_command)$"),
                 "before",
                 true,
             )],
@@ -468,7 +499,7 @@ fn every_older_release_that_differs_from_today_is_behind_and_comes_up_to_date() 
                 let old = file(*kind, release, &ground);
                 let named = format!("{release:?} {kind:?} {}", ground.named);
 
-                if release == Release::V152 && *kind != Kind::Claude {
+                if release == Release::V152 && !matches!(kind, Kind::Claude | Kind::Antigravity) {
                     assert!(!behind(*kind, &old, &ground.place, true), "{named}");
                     assert_eq!(refreshed(*kind, &old, &ground.place, true), None, "{named}");
                     continue;
@@ -691,13 +722,17 @@ fn antigravity_on_windows_counts_with_either_quoting_for_every_past_snapshot() {
 }
 
 #[test]
-fn antigravity_with_the_moments_of_today_is_behind_only_while_it_is_quoted_the_old_way() {
+fn antigravity_with_the_moments_of_today_is_behind_while_it_has_the_old_quote_or_the_old_names() {
     let ground = windows_ground();
     let command = &ground.place.command;
-    for (old_quote, expected) in [(true, true), (false, false)] {
+    for (release, old_quote, expected) in [
+        (Release::V153Old, true, true),
+        (Release::V153Old, false, true),
+        (Release::V153, false, false),
+    ] {
         let els = written_seconds(
             Kind::Antigravity,
-            Release::V153,
+            release,
             command,
             true,
             old_quote,
@@ -708,9 +743,62 @@ fn antigravity_with_the_moments_of_today_is_behind_only_while_it_is_quoted_the_o
         assert_eq!(
             behind(Kind::Antigravity, &text, &ground.place, true),
             expected,
-            "old_quote={old_quote}"
+            "{release:?} old_quote={old_quote}"
         );
     }
+}
+
+#[test]
+fn antigravity_written_with_the_old_tool_names_is_behind_and_comes_up_with_the_new_ones() {
+    for release in [Release::V152, Release::V153Old] {
+        for ground in grounds() {
+            let old = file(Kind::Antigravity, release, &ground);
+            let named = format!("{release:?} {}", ground.named);
+
+            assert!(old.contains("^mcp_tisty_"), "{named}");
+            assert!(!old.contains("call_mcp_tool"), "{named}");
+            assert!(
+                behind(Kind::Antigravity, &old, &ground.place, true),
+                "{named}"
+            );
+            let now = refreshed(Kind::Antigravity, &old, &ground.place, true).expect(&named);
+
+            assert_eq!(
+                laid_of(Kind::Antigravity, &now),
+                laid_of(
+                    Kind::Antigravity,
+                    &file(Kind::Antigravity, Release::V153, &ground)
+                ),
+                "{named}"
+            );
+            assert!(now.contains("^(call_mcp_tool$|mcp_tisty_)"), "{named}");
+            assert!(
+                now.contains("^(write_file|write_to_file|run_command)$"),
+                "{named}"
+            );
+            assert!(
+                !behind(Kind::Antigravity, &now, &ground.place, true),
+                "{named}"
+            );
+            assert_eq!(
+                refreshed(Kind::Antigravity, &now, &ground.place, true),
+                None,
+                "{named}"
+            );
+        }
+    }
+}
+
+#[test]
+fn antigravity_with_one_entry_on_the_old_names_among_the_new_ones_is_not_a_layout_ever_written() {
+    let ground = posix();
+    let mut els = written_in(Kind::Antigravity, Release::V153, &ground);
+    let old = written_in(Kind::Antigravity, Release::V153Old, &ground);
+    assert_ne!(els[2], old[2]);
+    els[2] = old[2].clone();
+    let text = render(Kind::Antigravity, "", &els);
+
+    assert!(!behind(Kind::Antigravity, &text, &ground.place, true));
 }
 
 #[test]
@@ -997,7 +1085,7 @@ fn entries_already_as_today_keep_their_text_and_order_and_the_rest_is_cut_and_ap
     for release in OLDER {
         for ground in grounds() {
             for kind in kinds_of(release) {
-                if release == Release::V152 && *kind != Kind::Claude {
+                if release == Release::V152 && !matches!(kind, Kind::Claude | Kind::Antigravity) {
                     continue;
                 }
                 let named = format!("{release:?} {kind:?} {}", ground.named);

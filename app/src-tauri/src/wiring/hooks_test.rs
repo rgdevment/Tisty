@@ -898,7 +898,10 @@ fn antigravity_matches_the_tools_that_leave_something_by_their_own_names() {
     let now = read(&with(Kind::Antigravity, "", &here).unwrap());
 
     let before = &now["tisty"]["PreToolUse"][0];
-    assert_eq!(before["matcher"], "^(write_to_file|run_command)$");
+    assert_eq!(
+        before["matcher"],
+        "^(write_file|write_to_file|run_command)$"
+    );
     assert_eq!(before["hooks"][0]["timeout"], 10);
     assert_eq!(
         before["hooks"][0]["command"],
@@ -908,9 +911,9 @@ fn antigravity_matches_the_tools_that_leave_something_by_their_own_names() {
     assert_eq!(tools.len(), 3);
     assert_eq!(
         tools[0]["matcher"],
-        "^(write_to_file|replace_file_content|multi_replace_file_content)$"
+        "^(write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content)$"
     );
-    assert_eq!(tools[1]["matcher"], "^mcp_tisty_");
+    assert_eq!(tools[1]["matcher"], "^(call_mcp_tool$|mcp_tisty_)");
     assert_eq!(
         tools[1]["hooks"][0]["command"],
         "'/opt/tisty' hook antigravity tool"

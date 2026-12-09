@@ -810,3 +810,112 @@ fn no_answer_or_bytes_that_are_not_json_read_as_nothing() {
     assert_eq!(answer(b"not json"), Answer::default());
     assert_eq!(answer(b""), Answer::default());
 }
+
+#[test]
+fn antigravity_writes_a_file_through_the_new_write_file_and_its_path() {
+    let heard = json!({ "toolCall": {
+        "name": "write_file",
+        "args": { "Path": "/w/notes.md", "Content": "x" },
+    } });
+
+    assert_eq!(leaving(heard, Some("write_file")), file("/w/notes.md"));
+}
+
+#[test]
+fn antigravity_edits_a_file_through_edit_file_and_its_path() {
+    let heard = json!({ "toolCall": {
+        "name": "edit_file",
+        "args": { "Path": "/w/notes.md", "Target": "a", "Replacement": "b" },
+    } });
+
+    assert_eq!(read(heard.clone()).edited(), vec!["/w/notes.md"]);
+}
+
+#[test]
+fn antigravity_still_writes_a_file_through_the_old_name_of_the_target() {
+    let heard = json!({ "toolCall": {
+        "name": "write_to_file",
+        "args": { "TargetFile": "/w/old.md", "CodeContent": "x" },
+    } });
+
+    assert_eq!(leaving(heard, Some("write_to_file")), file("/w/old.md"));
+}
+
+#[test]
+fn antigravity_runs_a_command_through_run_command_as_before() {
+    let heard = json!({ "toolCall": {
+        "name": "run_command",
+        "args": { "CommandLine": "echo x > a.md" },
+    } });
+
+    assert_eq!(
+        leaving(heard, Some("run_command")),
+        command("echo x > a.md")
+    );
+}
+
+#[test]
+fn the_task_of_a_call_mcp_tool_is_read_from_its_arguments_as_an_object_or_as_text() {
+    let mcp = |arguments: Value| {
+        json!({
+            "cwd": "/w/app",
+            "toolCall": { "name": "call_mcp_tool", "args": {
+                "ServerName": "tisty",
+                "ToolName": "task_note",
+                "Arguments": arguments,
+            } },
+        })
+    };
+    for arguments in [
+        json!({ "task": "X", "note": "n" }),
+        json!(json!({ "task": "X", "note": "n" }).to_string()),
+    ] {
+        let call = read(mcp(arguments.clone()));
+
+        assert_eq!(call.task(), Some("X"), "{arguments}");
+        assert_eq!(call.cwd(), "/w/app", "{arguments}");
+    }
+}
+
+#[test]
+fn the_arguments_of_a_call_mcp_tool_hold_its_own_file_and_command() {
+    let heard = json!({ "toolCall": { "name": "call_mcp_tool", "args": {
+        "ServerName": "tisty",
+        "ToolName": "file_transfer",
+        "Arguments": { "path": "/w/in.md", "command": "x" },
+    } } });
+
+    assert_eq!(leaving(heard, Some("write_file")), file("/w/in.md"));
+}
+
+#[test]
+fn a_call_mcp_tool_with_arguments_of_a_wrong_shape_reads_no_task_and_never_panics() {
+    for arguments in [
+        json!("not json"),
+        json!(4),
+        json!(null),
+        json!([]),
+        json!({ "task": 4 }),
+        json!({}),
+    ] {
+        let heard = json!({ "toolCall": { "name": "call_mcp_tool", "args": {
+            "ServerName": "tisty", "ToolName": "task_note", "Arguments": arguments,
+        } } });
+
+        assert_eq!(read(heard.clone()).task(), None, "{heard}");
+    }
+    for heard in [
+        json!({ "toolCall": { "name": "call_mcp_tool" } }),
+        json!({ "toolCall": { "name": "call_mcp_tool", "args": "not json" } }),
+        json!({ "toolCall": { "name": "call_mcp_tool", "args": 4 } }),
+    ] {
+        assert_eq!(read(heard.clone()).task(), None, "{heard}");
+    }
+}
+
+#[test]
+fn the_old_mcp_names_of_antigravity_still_read_the_task_from_their_plain_arguments() {
+    let heard = json!({ "toolCall": { "name": "mcp_tisty_task_note", "args": { "task": "X" } } });
+
+    assert_eq!(read(heard).task(), Some("X"));
+}

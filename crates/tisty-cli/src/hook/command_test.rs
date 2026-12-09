@@ -1017,3 +1017,99 @@ fn a_file_handed_to_git_in_a_chain_is_named_for_each_command() {
         vec!["a.txt", "b.md"]
     );
 }
+
+fn skills(command: &str) -> Vec<String> {
+    skills_read(command)
+}
+
+#[test]
+fn a_reader_of_a_skill_file_names_the_skill() {
+    for command in [
+        "cat /home/u/.codex/skills/zebra-ledger/SKILL.md",
+        "cat ~/.codex/skills/zebra-ledger/SKILL.md",
+        "sed -n '1,200p' /home/u/.codex/skills/zebra-ledger/SKILL.md",
+        "head -n 50 /home/u/.codex/skills/zebra-ledger/SKILL.md",
+        "tail /home/u/.codex/skills/zebra-ledger/SKILL.md",
+        "tail -n 20 /home/u/.codex/skills/zebra-ledger/SKILL.md",
+        "type /home/u/.codex/skills/zebra-ledger/SKILL.md",
+        "Get-Content /home/u/.codex/skills/zebra-ledger/SKILL.md",
+        "Get-Content -Path /home/u/.codex/skills/zebra-ledger/SKILL.md",
+        "gc /home/u/.codex/skills/zebra-ledger/SKILL.md",
+        "cat C:\\Users\\u\\.codex\\skills\\zebra-ledger\\SKILL.md",
+        "type C:\\Users\\u\\.codex\\skills\\zebra-ledger\\SKILL.md",
+        "Get-Content C:\\Users\\u\\.codex\\skills\\zebra-ledger\\SKILL.md",
+        "Get-Content -Path 'C:\\Users\\u name\\.codex\\skills\\zebra-ledger\\SKILL.md'",
+        "gc \"C:\\Users\\u name\\.codex\\skills\\zebra-ledger\\SKILL.md\"",
+        "powershell -Command \"Get-Content C:\\Users\\u\\.codex\\skills\\zebra-ledger\\SKILL.md\"",
+        "pwsh -Command \"gc /home/u/.codex/skills/zebra-ledger/SKILL.md\"",
+        "bash -lc 'cat /home/u/.codex/skills/zebra-ledger/SKILL.md'",
+        "sh -c \"cat /home/u/.codex/skills/zebra-ledger/SKILL.md\"",
+        "cd x && cat /home/u/.codex/skills/zebra-ledger/SKILL.md",
+        "bash --login -c 'cat /home/u/.codex/skills/zebra-ledger/SKILL.md'",
+        "bash -o pipefail -c 'cat /home/u/.codex/skills/zebra-ledger/SKILL.md'",
+        "bash -euo pipefail -c 'cat /home/u/.codex/skills/zebra-ledger/SKILL.md'",
+        "cmd /c type C:\\Users\\u\\.codex\\skills\\zebra-ledger\\SKILL.md",
+        "cmd.exe /C \"type C:\\Users\\u\\.codex\\skills\\zebra-ledger\\SKILL.md\"",
+    ] {
+        assert_eq!(skills(command), ["zebra-ledger"], "{command}");
+    }
+    assert_eq!(skills("cat ~/.agents/skills/x/SKILL.md"), ["x"],);
+}
+
+#[test]
+fn a_skill_read_twice_counts_once_and_two_skills_count_both() {
+    assert_eq!(
+        skills("cat ~/.agents/skills/a/SKILL.md && cat ~/.agents/skills/a/SKILL.md"),
+        ["a"]
+    );
+    assert_eq!(
+        skills("cat ~/.agents/skills/a/SKILL.md ~/.agents/skills/a/SKILL.md"),
+        ["a"]
+    );
+    assert_eq!(
+        skills("cat ~/.agents/skills/a/SKILL.md && head ~/.agents/skills/b/SKILL.md"),
+        ["a", "b"]
+    );
+}
+
+#[test]
+fn a_path_that_only_looks_like_a_skill_file_names_nothing() {
+    for command in [
+        "cat ~/.agents/skills/x/SKILL.md.bak",
+        "cat ~/.agents/skills/x/SKILL.mdx",
+        "cat ~/.agents/myskills/x/SKILL.md",
+        "cat ~/.agents/skills/SKILL.md",
+        "cat ~/.agents/skills/x/sub/SKILL.md",
+        "cat ~/.agents/skills/$NAME/SKILL.md",
+        "cat ~/.agents/skills/*/SKILL.md",
+        "cat ~/.agents/skills/../SKILL.md",
+        "cat ~/.agents/skills/x/skill.md",
+        "cat ~/.agents/skills/x/README.md",
+    ] {
+        assert!(skills(command).is_empty(), "{command}");
+    }
+}
+
+#[test]
+fn a_command_that_writes_a_skill_file_names_nothing() {
+    for command in [
+        "echo x > ~/.agents/skills/x/SKILL.md",
+        "cat a > ~/.agents/skills/x/SKILL.md",
+        "cat > ~/.agents/skills/x/SKILL.md <<EOF\nbody\nEOF",
+        "tee ~/.agents/skills/x/SKILL.md",
+        "Set-Content ~/.agents/skills/x/SKILL.md",
+        "cp a ~/.agents/skills/x/SKILL.md",
+        "sed -i 's/a/b/' ~/.agents/skills/x/SKILL.md",
+        "sed -i.bak 's/a/b/' ~/.agents/skills/x/SKILL.md",
+        "sed -ni 's/a/b/p' ~/.agents/skills/x/SKILL.md",
+        "sed --in-place 's/a/b/' ~/.agents/skills/x/SKILL.md",
+        "Get-Content a | Set-Content ~/.agents/skills/x/SKILL.md",
+    ] {
+        assert!(skills(command).is_empty(), "{command:?}");
+    }
+}
+
+#[test]
+fn a_read_beside_a_write_names_only_what_is_read() {
+    assert_eq!(skills("cat skills/a/SKILL.md > skills/b/SKILL.md"), ["a"]);
+}

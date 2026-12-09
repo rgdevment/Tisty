@@ -815,3 +815,136 @@ fn a_call_from_a_distro_does_not_make_an_agent_here_less_silent() {
     let meters = meters_with(cache.path(), &here, &[]);
     assert_eq!(fits_why(&meters[0]), "silent");
 }
+
+const RETIRED_WRITE: &str = "^(write_to_file|replace_file_content|multi_replace_file_content)$";
+const RETIRED_MCP: &str = "^mcp_";
+
+fn antigravity_place(home: &std::path::Path) -> crate::wiring::places::Place {
+    crate::wiring::places::Place {
+        distro: None,
+        os: crate::wiring::places::Os::Linux,
+        home: home.to_path_buf(),
+        config: home.join(".config"),
+        dsh: home.join(".dsh"),
+        appdata: None,
+        local: None,
+        bins: Vec::new(),
+        command: "/opt/tisty".to_string(),
+        open: true,
+        packaged: false,
+        mount: String::new(),
+        copilot: None,
+    }
+}
+
+// An Antigravity hook the person said yes to for real, in a fake home: the yes in the ledger and the entry in its file.
+struct Registered {
+    room: Room,
+    place: crate::wiring::places::Place,
+    file: String,
+    hooks: std::path::PathBuf,
+    written: String,
+}
+
+fn registered_for_antigravity(tools: Tools, now: &str) -> Registered {
+    let mut room = opened_room();
+    let home = std::fs::canonicalize(&room.home).unwrap();
+    let mut place = antigravity_place(&home);
+    // Installed where its program runs from.
+    let bin = home.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::write(bin.join("agy"), "").unwrap();
+    place.bins.push(bin);
+    let trigger = Trigger {
+        event: Event::AfterTool,
+        tools,
+        timeout: 7,
+        agents: vec!["antigravity".to_string()],
+    };
+    let body = agents::hook_doc(script_name(), None, &trigger, "exit 2\n").unwrap();
+    let root = super::super::agents_sync::root_of(&room.session.state).unwrap();
+    let device = room.session.store.device().clone();
+    let made = tisty_core::docs::create(&room.session.paths.docs(), &device, &body).unwrap();
+    room.session
+        .commit(Op::DocAdd {
+            id: ulid::Ulid::generate(),
+            d: tisty_core::event::DocAdd {
+                file: made.id.clone(),
+                folder: Some(root),
+                order: "a".to_string(),
+                said: Some(tisty_core::event::Said::of(&body).agreed()),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+    let print = tisty_core::docs::print_of_text(&body);
+    yes_kept(&room.session, &made.id, &print, None, false, Some(&place)).unwrap();
+    let hooks = home.join(".gemini/config/hooks.json");
+    let written = std::fs::read_to_string(&hooks).unwrap();
+    assert!(written.contains(now), "{written}");
+    assert_eq!(written.matches("\"matcher\"").count(), 1, "{written}");
+    Registered {
+        room,
+        place,
+        file: made.id,
+        hooks,
+        written,
+    }
+}
+
+fn yes_in_ledger(set: &Registered) -> HookYes {
+    ledger(&set.room).hook_yes(&set.file).cloned().unwrap()
+}
+
+#[test]
+fn a_registered_antigravity_hook_takes_the_new_tool_names_through_the_ledger() {
+    for (tools, old, new) in [
+        (
+            Tools::Write,
+            RETIRED_WRITE,
+            tisty_core::hook_table::ANTIGRAVITY_WRITES,
+        ),
+        (Tools::Mcp, RETIRED_MCP, "^(call_mcp_tool$|mcp_)"),
+    ] {
+        let set = registered_for_antigravity(tools, new);
+        let yes = yes_in_ledger(&set);
+        assert_eq!((yes.timeout, yes.tools.as_str()), (7, tools.word()));
+        assert_eq!(yes.event, Event::AfterTool.word());
+
+        let before_the_rename = set.written.replace(new, old);
+        assert_ne!(before_the_rename, set.written, "{tools:?}");
+        std::fs::write(&set.hooks, &before_the_rename).unwrap();
+
+        renamed_at(&ledger(&set.room), &set.place);
+        assert_eq!(
+            std::fs::read_to_string(&set.hooks).unwrap(),
+            set.written,
+            "{tools:?}"
+        );
+        assert_eq!(yes_in_ledger(&set), yes, "{tools:?}");
+
+        renamed_at(&ledger(&set.room), &set.place);
+        assert_eq!(
+            std::fs::read_to_string(&set.hooks).unwrap(),
+            set.written,
+            "{tools:?}"
+        );
+    }
+}
+
+#[test]
+fn an_antigravity_matcher_the_person_edited_is_left_alone_by_the_ledger_round() {
+    for (tools, new) in [
+        (Tools::Write, tisty_core::hook_table::ANTIGRAVITY_WRITES),
+        (Tools::Mcp, "^(call_mcp_tool$|mcp_)"),
+    ] {
+        let set = registered_for_antigravity(tools, new);
+        let yes = yes_in_ledger(&set);
+        let theirs = set.written.replace(new, "^their_own_tool$");
+        std::fs::write(&set.hooks, &theirs).unwrap();
+
+        renamed_at(&ledger(&set.room), &set.place);
+        assert_eq!(std::fs::read_to_string(&set.hooks).unwrap(), theirs);
+        assert_eq!(yes_in_ledger(&set), yes);
+    }
+}

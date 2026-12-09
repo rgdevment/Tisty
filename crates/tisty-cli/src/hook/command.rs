@@ -228,6 +228,105 @@ fn read_in(word: &str) -> Vec<String> {
     all
 }
 
+const SKILL_FILE: &str = "SKILL.md";
+const SKILLS_FOLDER: &str = "skills";
+const READING: [&str; 7] = ["cat", "type", "head", "tail", "sed", "get-content", "gc"];
+const SHELLS: [&str; 4] = ["bash", "sh", "zsh", "dash"];
+
+/// The skills a terminal command reads by their `…/skills/<name>/SKILL.md`, each once; a redirect's target is written, never read.
+pub fn skills_read(command: &str) -> Vec<String> {
+    let mut all = Vec::new();
+    if command.contains(SKILL_FILE) {
+        skills_read_at(command, 0, &mut all);
+    }
+    all
+}
+
+fn skills_read_at(command: &str, depth: u8, all: &mut Vec<String>) {
+    for one in pieces(&without_what_is_written(command)).split(|piece| *piece == Piece::End) {
+        let (words, _) = apart(one);
+        let words: Vec<&str> = words
+            .into_iter()
+            .skip_while(|word| assigned(word))
+            .collect();
+        let Some(head) = words.first().map(|it| program(it)) else {
+            continue;
+        };
+        let rest = &words[1..];
+        if depth < NESTED_AT_MOST {
+            let script = match head.as_str() {
+                shell if POWERSHELL.contains(&shell) => powershell_script(rest),
+                shell if SHELLS.contains(&shell) => shell_script(rest).map(str::to_string),
+                "cmd" => cmd_script(rest),
+                _ => None,
+            };
+            if let Some(script) = script {
+                skills_read_at(&script, depth + 1, all);
+            }
+        }
+        let reads = READING.contains(&head.as_str()) && !(head == "sed" && in_place(rest));
+        if !reads {
+            continue;
+        }
+        for name in rest.iter().filter_map(|word| skill_named(word)) {
+            if !all.iter().any(|it| it == name) {
+                all.push(name.to_string());
+            }
+        }
+    }
+}
+
+fn in_place(words: &[&str]) -> bool {
+    words.iter().any(|word| {
+        word.starts_with("--in-place")
+            || word
+                .strip_prefix('-')
+                .filter(|rest| !rest.starts_with('-'))
+                .is_some_and(|rest| {
+                    rest.chars()
+                        .take_while(char::is_ascii_alphabetic)
+                        .any(|one| one == 'i')
+                })
+    })
+}
+
+fn shell_script<'a>(words: &[&'a str]) -> Option<&'a str> {
+    let mut left = words.iter().copied();
+    while let Some(word) = left.next() {
+        if word.starts_with("--") {
+            continue;
+        }
+        let flags = word.strip_prefix('-').or_else(|| word.strip_prefix('+'))?;
+        if flags.contains('c') {
+            return left.next();
+        }
+        if flags.ends_with(['o', 'O']) {
+            left.next();
+        }
+    }
+    None
+}
+
+fn cmd_script(words: &[&str]) -> Option<String> {
+    let at = words
+        .iter()
+        .position(|word| word.eq_ignore_ascii_case("/c") || word.eq_ignore_ascii_case("/k"))?;
+    let script = words[at + 1..].join(" ");
+    (!script.is_empty()).then_some(script)
+}
+
+fn skill_named(word: &str) -> Option<&str> {
+    let mut parts = word.rsplit(['/', '\\']);
+    let file = parts.next()?;
+    let name = parts.next()?;
+    let folder = parts.next()?;
+    let plain = !matches!(name, "" | "." | "..")
+        && name
+            .chars()
+            .all(|one| one.is_ascii_alphanumeric() || "_-.".contains(one));
+    (file == SKILL_FILE && folder == SKILLS_FOLDER && plain).then_some(name)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Happened {
     Pushed,
