@@ -39,6 +39,8 @@ struct Answer {
     said: Option<String>,
     outcome: Option<Outcome>,
     failed: Option<Failed>,
+    acted: Option<bool>,
+    spoke: Option<bool>,
 }
 
 impl Answer {
@@ -47,6 +49,8 @@ impl Answer {
             said: None,
             outcome: Some(outcome),
             failed: None,
+            acted: None,
+            spoke: None,
         }
     }
 
@@ -66,6 +70,8 @@ impl Answer {
                 what: what.into(),
                 detail,
             }),
+            acted: None,
+            spoke: None,
         }
     }
 
@@ -74,6 +80,8 @@ impl Answer {
             said: None,
             outcome: None,
             failed: None,
+            acted: None,
+            spoke: None,
         }
     }
 }
@@ -339,11 +347,17 @@ fn answer_of(asked: &Asked, heard: Vec<u8>, listened: &Heard, call: &mut Call) -
     if let Ok(ran) = &ran {
         hearer.slow(ran, &asked.agent);
         call.run.code = ran.code;
+        if !budget.is_zero() {
+            call.run.script_ms = Some(u64::try_from(ran.took.as_millis()).unwrap_or(u64::MAX));
+        }
         if ran.timed_out {
             call.run.published = Some(publishes);
         }
     }
-    ended(ran, &hearer, yes, reach, publishes)
+    let answer = ended(ran, &hearer, yes, reach, publishes);
+    call.run.acted = answer.acted;
+    call.run.spoke = answer.spoke;
+    answer
 }
 
 fn ended(
@@ -371,13 +385,23 @@ fn ended(
                 &ran.said,
                 &format!("The hook {name} stopped this call."),
             ))),
+            acted: Some(true),
+            spoke: Some(spoken(&ran.said).is_some()),
             ..Answer::quiet(Outcome::Ran)
         },
-        Ok(ran) if yes.event == STOP && answered_as_written(&ran) => Answer {
-            said: turn_ended(client, hearer.paths, hearer.heard, name, &ran),
+        Ok(ran) if yes.event == STOP && answered_as_written(&ran) => {
+            let said = turn_ended(client, hearer.paths, hearer.heard, name, &ran);
+            Answer {
+                acted: Some(said.is_some()),
+                spoke: said.is_some().then(|| spoken(&ran.said).is_some()),
+                said,
+                ..Answer::quiet(Outcome::Ran)
+            }
+        }
+        Ok(ran) if answered_as_written(&ran) => Answer {
+            acted: (yes.event == BEFORE_TOOL).then_some(false),
             ..Answer::quiet(Outcome::Ran)
         },
-        Ok(ran) if answered_as_written(&ran) => Answer::quiet(Outcome::Ran),
         Ok(ran) => Answer::failed_with(
             Outcome::Failed,
             "ended with an error, so it checked nothing",
@@ -439,11 +463,13 @@ fn speaker(agent: &str, heard: &Heard, yes: &HookYes) -> Option<Client> {
 }
 
 fn reason(said: &str, silent: &str) -> String {
+    spoken(said).unwrap_or_else(|| silent.to_string())
+}
+
+// What the agent reads of the script's own words; none, and it reads Tisty's stand-in.
+fn spoken(said: &str) -> Option<String> {
     let said: String = said.chars().take(REASON_AT_MOST).collect();
-    match said.trim().is_empty() {
-        true => silent.to_string(),
-        false => said,
-    }
+    (!said.trim().is_empty()).then_some(said)
 }
 
 fn turn_ended(

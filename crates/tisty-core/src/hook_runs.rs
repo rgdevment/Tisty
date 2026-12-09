@@ -77,6 +77,15 @@ pub struct Run {
     pub published: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
+    /// Whether it stopped a `before-tool` call or handed a `stop` turn back; left out where Tisty sees no effect.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub acted: Option<bool>,
+    /// Whether, when it acted, it gave the agent a reason of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spoke: Option<bool>,
+    /// The script's own time, apart from Tisty's start around it in `took_ms`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub script_ms: Option<u64>,
 }
 
 impl Run {
@@ -97,6 +106,9 @@ impl Run {
             budget_ms: None,
             published: None,
             version: None,
+            acted: None,
+            spoke: None,
+            script_ms: None,
         }
     }
 

@@ -267,3 +267,16 @@ fn only_exit_zero_and_two_are_answers() {
     assert!(!answered_as_written(&ran_with(Some(1))));
     assert!(!answered_as_written(&ran_with(None)));
 }
+
+#[test]
+fn a_script_with_only_whitespace_or_nothing_to_say_is_not_spoken() {
+    assert_eq!(spoken(""), None);
+    assert_eq!(spoken(" \n\t "), None);
+    assert_eq!(reason("  \n", "stand-in"), "stand-in");
+}
+
+#[test]
+fn a_script_with_words_is_spoken_as_written() {
+    assert_eq!(spoken("no rm here\n").as_deref(), Some("no rm here\n"));
+    assert_eq!(reason("no rm here", "stand-in"), "no rm here");
+}

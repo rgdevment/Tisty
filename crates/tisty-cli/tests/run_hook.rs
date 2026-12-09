@@ -1410,3 +1410,128 @@ fn a_kept_line_carries_the_first_characters_of_the_yes_print() {
     assert_eq!(version.len(), 12);
     assert!(print.starts_with(version), "{print} {version}");
 }
+
+fn only_run(home: &Home) -> tisty_core::hook_runs::Run {
+    let mut runs = home.runs();
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    runs.remove(0)
+}
+
+fn kept_text(home: &Home) -> String {
+    let folder = home.home.path().join("cache/hook-runs");
+    std::fs::read_dir(folder)
+        .unwrap()
+        .flatten()
+        .filter(|one| one.path().extension().is_some_and(|ext| ext == "jsonl"))
+        .map(|one| std::fs::read_to_string(one.path()).unwrap())
+        .collect()
+}
+
+#[test]
+fn a_before_tool_exit_two_with_words_is_kept_as_acted_and_spoke() {
+    let home = Home::new();
+    home.registers(denying(), Event::BeforeTool, &AGENTS, 30);
+    denied(&home.hook_named(name(), "codex", &tooled("Bash")));
+    let run = only_run(&home);
+    assert_eq!(run.acted, Some(true));
+    assert_eq!(run.spoke, Some(true));
+}
+
+#[test]
+fn a_before_tool_exit_two_without_words_is_kept_as_acted_and_not_spoke() {
+    let home = Home::new();
+    home.registers(silent_denying(), Event::BeforeTool, &AGENTS, 30);
+    denied(&home.hook_named(name(), "codex", &tooled("Bash")));
+    let run = only_run(&home);
+    assert_eq!(run.acted, Some(true));
+    assert_eq!(run.spoke, Some(false));
+}
+
+#[test]
+fn a_before_tool_exit_zero_is_kept_as_not_acted_with_no_spoke() {
+    let home = Home::new();
+    home.registers(passing(), Event::BeforeTool, &AGENTS, 30);
+    assert_eq!(
+        silent(&home.hook_named(name(), "claude-code", &tooled("Bash"))),
+        ""
+    );
+    let run = only_run(&home);
+    assert_eq!(run.acted, Some(false));
+    assert_eq!(run.spoke, None);
+    assert!(!kept_text(&home).contains("\"spoke\""));
+}
+
+#[test]
+fn a_stop_exit_two_is_acted_the_first_time_and_not_the_second_in_a_session() {
+    let home = Home::new();
+    home.registers(denying(), Event::Stop, &["claude-code"], 30);
+    let heard = heard_stop(None, Some("s1"));
+    denied(&home.hook_named(name(), "claude-code", &heard));
+    silent(&home.hook_named(name(), "claude-code", &heard));
+    let mut runs = home.runs();
+    runs.sort_by_key(|run| run.at);
+    assert_eq!(runs.len(), 2, "{runs:?}");
+    assert_eq!((runs[0].acted, runs[0].spoke), (Some(true), Some(true)));
+    assert_eq!((runs[1].acted, runs[1].spoke), (Some(false), None));
+}
+
+#[test]
+fn a_stop_exit_two_with_the_hook_already_active_is_kept_as_not_acted() {
+    let home = Home::new();
+    home.registers(denying(), Event::Stop, &["claude-code"], 30);
+    silent(&home.hook_named(name(), "claude-code", &heard_stop(Some(true), Some("s1"))));
+    let run = only_run(&home);
+    assert_eq!(run.acted, Some(false));
+    assert_eq!(run.spoke, None);
+}
+
+#[test]
+fn a_stop_exit_zero_is_kept_as_not_acted() {
+    let home = Home::new();
+    home.registers(passing(), Event::Stop, &["claude-code"], 30);
+    silent(&home.hook_named(name(), "claude-code", &heard_stop(Some(false), Some("s1"))));
+    let run = only_run(&home);
+    assert_eq!(run.acted, Some(false));
+    assert_eq!(run.spoke, None);
+}
+
+#[test]
+fn an_after_tool_run_is_kept_without_acted_or_spoke() {
+    let home = Home::new();
+    home.registers(denying(), Event::AfterTool, &AGENTS, 30);
+    silent(&home.hook_named(name(), "codex", &tooled("Bash")));
+    let run = only_run(&home);
+    assert_eq!(run.acted, None);
+    assert_eq!(run.spoke, None);
+    let text = kept_text(&home);
+    assert!(
+        !text.contains("\"acted\"") && !text.contains("\"spoke\""),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_timed_out_run_is_kept_without_acted_and_with_the_script_time() {
+    let home = Home::new();
+    home.registers(sleeping(), Event::BeforeTool, &AGENTS, 1);
+    assert!(
+        home.hook_named(name(), "cursor", &tooled("Bash"))
+            .status
+            .success()
+    );
+    let run = only_run(&home);
+    assert_eq!(run.outcome, tisty_core::hook_runs::Outcome::TimedOut);
+    assert_eq!(run.acted, None);
+    assert_eq!(run.spoke, None);
+    let script = run.script_ms.expect("the script ran");
+    assert!(script <= run.took_ms.unwrap(), "{run:?}");
+}
+
+#[test]
+fn the_script_time_never_exceeds_the_whole_time_of_a_call() {
+    let home = Home::new();
+    home.registers(passing(), Event::BeforeTool, &AGENTS, 30);
+    silent(&home.hook_named(name(), "claude-code", &tooled("Bash")));
+    let run = only_run(&home);
+    assert!(run.script_ms.unwrap() <= run.took_ms.unwrap(), "{run:?}");
+}
