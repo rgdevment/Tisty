@@ -394,6 +394,10 @@ Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo 
   - Solo dejan marcas. Pasados siete días, se borran al empezar una sesión. Las líneas de uso de skills son aparte, abajo.
   - Lo que le entregan al agente, como los títulos de tus tareas abiertas, va adonde va ese agente.
   - Con el **Relevo entre tus equipos** encendido, guardan además lo que dice **Relevo entre tus equipos**, más abajo.
+- **Qué sesión escribió el estado de una tarea.** Cada vez que arranca `tisty mcp`, inventa un número al azar para esa conexión, que no dice nada del agente, de la conversación ni de tus archivos, y mientras corre guarda un archivo con ese nombre en la caché de Tisty en este equipo, para que otras conexiones sepan que sigue abierta.
+  - Cuando un agente escribe el estado de una tarea, Tisty guarda ahí ese número y la hora. Pasados siete días, se borran al arrancar la siguiente conexión.
+  - Solo sirve para frenar una vez a otra sesión abierta en este equipo antes de que escriba encima de ese estado: a esa sesión se le pide dejar una nota, o leer antes la tarea si la tomó.
+  - Nunca sale de este equipo, no se sincroniza, no entra en copias de seguridad, paquetes ni enlaces, y nunca se muestra.
 - **Retomar y el Relevo, apagados por ahora.** En esta versión los dos quedan fuera de Tisty al compilarlo, no solo ocultos: no hay vista ni ajuste, no se registran las sesiones de los agentes, no se lee git y nada se envía a tus otros equipos. Un archivo que un equipo ya había enviado queda donde estaba y no se lee. Los dos puntos siguientes dicen lo que hacen, por si vuelven.
 - **Retomar.** Esta vista muestra las tareas abiertas que tus agentes dejaron a medias. Las lee en tu equipo y no guarda nada nuevo.
   - **Quitar de Retomar** guarda una marca en tu espacio: qué tarea quitaste y la escritura del agente que tenía entonces. **Volver a mostrar** la borra. Se sincroniza como lo demás, así que tus otros equipos tampoco la muestran.

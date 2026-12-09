@@ -127,3 +127,10 @@ fn the_parent_of_a_test_run_has_a_name() {
 
     assert!(name.is_some_and(|name| !name.is_empty()));
 }
+
+#[test]
+fn the_parent_of_a_test_run_has_an_id_other_than_its_own() {
+    let parent = System.parent_id();
+
+    assert!(parent.is_some_and(|parent| parent != std::process::id()));
+}
