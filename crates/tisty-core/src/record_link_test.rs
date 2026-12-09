@@ -227,3 +227,38 @@ fn a_repo_segment_with_a_space_is_no_repo() {
     assert!(repo_of("https://github.com/o/my%20r/pull/1").is_some());
     assert_eq!(repo_of("https://github.com/o/my r/pull/1"), None);
 }
+
+#[test]
+fn a_link_with_a_user_or_a_secret_in_it_is_not_kept() {
+    assert!(keepable("https://github.com/owner/repo/pull/5"));
+    assert!(keepable(
+        "https://gitlab.com/group/sub/repo/-/merge_requests/7"
+    ));
+    assert!(!keepable(
+        "https://user:ghp_secret@github.com/owner/repo/pull/5"
+    ));
+    assert!(!keepable("https://ghp_secret@github.com/owner/repo/pull/5"));
+}
+
+#[test]
+fn a_link_with_a_control_character_a_space_or_no_end_is_not_kept() {
+    assert!(!keepable("https://github.com/owner/repo/pull/5/\u{1b}[31m"));
+    assert!(!keepable("https://github.com/owner/repo/pull/5 and more"));
+    assert!(!keepable(&format!(
+        "https://github.com/{}",
+        "a".repeat(LINK_AT_MOST)
+    )));
+    assert!(!keepable("file:///C:/Users/someone/repo"));
+}
+
+#[test]
+fn a_link_said_back_without_its_user_keeps_its_scheme_and_cuts_at_the_host_s_own_at() {
+    assert_eq!(
+        without_someone("http://me@corp.com:p@ss@git.local/o/r/pull/1?x=@"),
+        "http://git.local/o/r/pull/1?x=@"
+    );
+    assert_eq!(
+        without_someone("https://github.com/o/r/pull/1"),
+        "https://github.com/o/r/pull/1"
+    );
+}

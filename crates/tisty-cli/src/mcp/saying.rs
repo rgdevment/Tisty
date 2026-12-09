@@ -172,6 +172,13 @@ fn landed(args: &Value, key: &str) -> Result<Option<String>, Refused> {
     let Some(said) = text(args, key) else {
         return Ok(None);
     };
+    if tisty_core::record_link::names_someone(&said) {
+        return Err(Refused::Tool(format!(
+            "this `{key}` carries a name or a key before its host: what is said here reaches \
+             every computer of the person, so write it without them, as `{}`. Nothing was said.",
+            tisty_core::record_link::without_someone(&said)
+        )));
+    }
     if said.chars().count() > LANDED_AT_MOST || said.contains(char::is_control) {
         return Err(Refused::Tool(format!(
             "`{key}` is one line of at most {LANDED_AT_MOST} characters: the branch name, or the \

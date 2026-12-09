@@ -1006,6 +1006,22 @@ fn say_done_with_only_a_pull_request_keeps_only_that() {
 }
 
 #[test]
+fn say_done_with_a_pull_request_link_holding_a_key_is_refused_and_keeps_nothing() {
+    let served = Served::new();
+    let id = finished(&served, "ship it");
+
+    let said = served.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": id, "body": "proven", "pr": "https://me:ghp_secret@github.com/o/r/pull/7" }),
+    );
+
+    let why = refused(&said);
+    assert!(why.contains("a name or a key"), "{why}");
+    assert!(!why.contains("ghp_secret"), "{why}");
+    assert!(resolved_of(&served, "ship it").is_none());
+}
+
+#[test]
 fn say_done_without_them_keeps_and_echoes_none() {
     let served = Served::new();
     let id = finished(&served, "ship it");

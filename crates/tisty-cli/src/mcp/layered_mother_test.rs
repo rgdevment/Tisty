@@ -430,6 +430,25 @@ fn with_many_steps_parts_and_pull_requests_the_index_fits_and_keeps_what_alerts(
 }
 
 #[test]
+fn with_only_parts_and_long_titles_the_index_still_fits() {
+    let mut tale = Tale::new();
+    tale.agent();
+    for n in 0..30 {
+        tale.part(&format!("{:p<300}", format!("Part {n:02} ")), "dev_agent");
+    }
+    let told = tale.room().index();
+
+    let (text, json) = size(&told);
+    assert!(text <= 8_000 && json <= 8_000, "{text} and {json}");
+    let listed = ids_of(&told.1, "parts", "id");
+    let counted: u64 = told.1["parts_left"]
+        .as_object()
+        .map(|left| left.values().filter_map(Value::as_u64).sum())
+        .unwrap_or(0);
+    assert_eq!(listed.len() as u64 + counted, 30, "{}", told.1);
+}
+
+#[test]
 fn naming_parts_in_the_fields_lists_the_closed_ones_too() {
     let (room, ids) = prepared();
 

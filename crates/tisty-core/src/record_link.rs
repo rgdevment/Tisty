@@ -63,6 +63,44 @@ pub fn is_web(url: &str) -> bool {
     read(url).is_some()
 }
 
+/// Past this a link is no link a person would read, and the log carries it to every computer.
+pub const LINK_AT_MOST: usize = 2_000;
+
+/// What is kept of a record's link reaches every computer as it was written, so it holds no name
+/// or key before its host, no space and nothing that is not printed.
+pub fn keepable(url: &str) -> bool {
+    let url = url.trim();
+    is_web(url)
+        && !names_someone(url)
+        && url.chars().count() <= LINK_AT_MOST
+        && !url
+            .chars()
+            .any(|one| one.is_control() || one.is_whitespace())
+}
+
+/// A user, a password or a token written before the host, such as `https://me:key@host/...`.
+pub fn names_someone(url: &str) -> bool {
+    let Some((_, rest)) = url.trim().split_once("://") else {
+        return false;
+    };
+    let rest = rest.split(['?', '#']).next().unwrap_or_default();
+    rest.split('/').next().unwrap_or_default().contains('@')
+}
+
+/// The link with what stands before its host taken out, cut at the host's own `@`.
+pub fn without_someone(url: &str) -> String {
+    let url = url.trim();
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return url.to_string();
+    };
+    let ends = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (authority, after) = rest.split_at(ends);
+    let host = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, host)| host);
+    format!("{scheme}://{host}{after}")
+}
+
 pub fn repo_of(url: &str) -> Option<String> {
     read(url)?.repo
 }
