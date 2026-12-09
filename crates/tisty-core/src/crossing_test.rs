@@ -97,6 +97,23 @@ fn the_copy_is_made_once_whichever_device_writes_next() {
 }
 
 #[test]
+fn an_empty_zip_in_the_kept_folder_is_no_copy_and_a_new_one_is_made() {
+    let (_dir, data) = tmp();
+    let mut store = seated(&data, "dev_a");
+    let before = std::fs::read_to_string(active(&data, "dev_a")).unwrap();
+    std::fs::create_dir_all(data.join(KEPT_IN)).unwrap();
+    let empty = data.join(KEPT_IN).join("0000-empty.zip");
+    std::fs::write(&empty, b"").unwrap();
+    assert_eq!(kept(&data), None);
+
+    store.append_event(&layered("after", "dev_a")).unwrap();
+
+    let made = kept(&data).unwrap();
+    assert_ne!(made, empty);
+    assert_eq!(inside(&made, "active.tisty"), before);
+}
+
+#[test]
 fn a_store_with_no_events_needs_no_copy() {
     let (_dir, data) = tmp();
     let mut store = opened(&data, "dev_a");

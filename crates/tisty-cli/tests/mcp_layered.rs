@@ -387,6 +387,45 @@ fn discarding_without_why_is_refused_with_what_it_needs() {
 }
 
 #[test]
+fn a_why_with_control_characters_is_refused_and_nothing_is_discarded() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.refused(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "two", "why": "gone\u{1b}[2J" }),
+    );
+
+    assert!(said.contains("carries control characters"), "{said}");
+    assert!(
+        served.person().state().tasks[&person::task(&task)].steps[1]
+            .dropped
+            .is_none()
+    );
+}
+
+#[test]
+fn a_why_with_a_newline_or_a_tab_is_still_accepted() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "two", "why": "Folded\n\tinto the first" }),
+    );
+
+    let steps = served.person().state().tasks[&person::task(&task)]
+        .steps
+        .clone();
+    assert_eq!(
+        steps[1].dropped.as_ref().unwrap().why,
+        "Folded\n\tinto the first"
+    );
+}
+
+#[test]
 fn a_step_discarded_keeps_its_why_and_stays_in_the_steps() {
     let served = Served::new();
     let mut talk = served.connect();

@@ -209,7 +209,8 @@ fn fill(
         }
     }
 
-    zip.finish().map_err(zipped)?;
+    // Some cloud and network drives refuse a flush; the zip is whole either way.
+    let _ = zip.finish().map_err(zipped)?.sync_all();
     for (reference, (_, bytes)) in &told.kept {
         if !told.retired.contains(reference) && !written.contains(reference) {
             made.left_out += 1;

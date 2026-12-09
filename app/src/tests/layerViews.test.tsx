@@ -222,9 +222,18 @@ describe("PrSection", () => {
   it("opens the record's page from its number", async () => {
     const onGo = vi.fn();
     render(<PrSection task={task} onGo={onGo} />);
-    await userEvent.click(screen.getByRole("button", { name: "#1" }));
+    await userEvent.click(screen.getByRole("button", { name: /^#1/ }));
 
     expect(onGo).toHaveBeenCalledWith({ at: "pr", record: "failed" });
+  });
+
+  it("opens the record's page from its title too, as one button with the number", async () => {
+    const onGo = vi.fn();
+    render(<PrSection task={task} onGo={onGo} />);
+    await userEvent.click(screen.getByText("title-failed"));
+
+    expect(onGo).toHaveBeenCalledWith({ at: "pr", record: "failed" });
+    expect(screen.getAllByRole("button", { name: /^#1title-failed$/ })).toHaveLength(1);
   });
 
   it("leaves no dot after the title of a pull request with no step", () => {
@@ -621,6 +630,16 @@ describe("the history", () => {
     render(<LayerHistory task={base()} lists={lists} step="s3" onGo={go} />);
 
     expect(await screen.findByText(t("layerHistoryEmpty"))).toBeTruthy();
+  });
+
+  it("keeps the time of a page on one line", async () => {
+    render(<LayerHistory task={base()} lists={lists} onGo={go} />);
+    await screen.findByText(/alpha-plan/);
+
+    for (const time of document.querySelectorAll("time")) {
+      expect(time.className).toContain("whitespace-nowrap");
+    }
+    expect(document.querySelectorAll("time")).toHaveLength(3);
   });
 
   it("goes to the step chosen in the select", async () => {

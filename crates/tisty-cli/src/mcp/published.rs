@@ -228,9 +228,9 @@ fn on_record(seen: &Seen, held: &Held) -> Notice {
                     by("merged")
                 ),
                 (None, _) => format!(
-                    "If the pull request of{} was merged, record it as merged with `task_note` on \
+                    "If {} was merged, record it as merged with `task_note` on \
                      {named}: `record` ({}, `url`), the body saying what it brought.",
-                    branch_said(seen),
+                    pull_of(seen),
                     by("merged")
                 ),
             };
@@ -256,10 +256,7 @@ fn on_closed(seen: &Seen, held: &Held) -> Option<Notice> {
     let url = seen.url.as_deref().or(record.url.as_deref());
     let what = match url {
         Some(url) => format!("You merged the pull request {url}. Record it as merged"),
-        None => format!(
-            "If the pull request of{} was merged, record it as merged",
-            branch_said(seen)
-        ),
+        None => format!("If {} was merged, record it as merged", pull_of(seen)),
     };
     Some(Notice {
         did: seen.did,
@@ -320,10 +317,10 @@ fn unrecorded(seen: &Seen, last: &Task) -> Option<Notice> {
                      saying what it brought."
                 ),
                 None => format!(
-                    "If the pull request of{} was merged, record it as merged with `task_note` on \
+                    "If {} was merged, record it as merged with `task_note` on \
                      {named}: `record` (`kind: \"pr\"`, `url`, `stage: \"merged\"`), the body \
                      saying what it brought.",
-                    branch_said(seen)
+                    pull_of(seen)
                 ),
             };
         }
@@ -336,9 +333,9 @@ fn unrecorded(seen: &Seen, last: &Task) -> Option<Notice> {
                     )
                 }
                 None => format!(
-                    "If you asked to merge the pull request of{} once its checks pass, it may not \
+                    "If you asked to merge {} once its checks pass, it may not \
                      be merged yet.",
-                    branch_said(seen)
+                    pull_of(seen)
                 ),
             };
             notice.said = format!(
@@ -378,6 +375,13 @@ fn plain(url: &str) -> String {
 
 fn keyed(what: &str, url: &str) -> String {
     format!("{what} {}", plain(url))
+}
+
+fn pull_of(seen: &Seen) -> String {
+    match &seen.branch {
+        Some(branch) => format!("the pull request of `{branch}`"),
+        None => "the pull request".to_string(),
+    }
 }
 
 fn branch_said(seen: &Seen) -> String {

@@ -92,6 +92,40 @@ fn warnings_are_grouped_by_shape_and_the_routine_only_counted() {
 }
 
 #[test]
+fn a_word_that_only_looks_like_a_device_id_is_no_machine_and_a_real_id_is() {
+    let logs = [
+        line(
+            "2026-12-08 10:00:00",
+            'w',
+            "WARN",
+            "agent",
+            "the door turned a tool away",
+            r#"why="dev_server and dev_servers are not machines, dev_hevp3wf9 is""#,
+        ),
+        line(
+            "2026-12-08 10:00:01",
+            'w',
+            "WARN",
+            "store",
+            "skipped",
+            "distro=Ubuntu-Work",
+        ),
+    ]
+    .concat();
+
+    let text = composed(&head(), &logs, &now(), &Hidden::default());
+
+    assert!(
+        text.contains("dev_server and dev_servers are not machines"),
+        "{text}"
+    );
+    assert!(!text.contains("hevp3wf9"), "{text}");
+    assert!(text.contains("<machine> is"), "{text}");
+    assert!(!text.contains("Ubuntu-Work"), "{text}");
+    assert!(text.contains("distro=<distro>"), "{text}");
+}
+
+#[test]
 fn places_people_and_machines_are_hidden() {
     let hidden = Hidden::default()
         .root(r"C:\Users\Canary\AppData\Roaming\tisty", "<data>")

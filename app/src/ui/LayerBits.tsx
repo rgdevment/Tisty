@@ -83,21 +83,13 @@ export function RecordRow({ record, important, why, step, onOpen }: RowProps) {
   return (
     <li className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-hair py-[7px] first:border-t-0">
       {important && <ImportantMark whole />}
-      {number &&
-        (onOpen ? (
-          <button
-            type="button"
-            onClick={onOpen}
-            className="tabular-nums text-accent hover:underline"
-          >
-            {number}
-          </button>
-        ) : (
-          <span className="tabular-nums text-accent">{number}</span>
-        ))}
+      {number && !onOpen && <span className="tabular-nums text-accent">{number}</span>}
       <span className="min-w-0 flex-[1_1_220px]">
-        {!number && onOpen ? (
-          <button type="button" onClick={onOpen} className="text-left hover:text-accent">
+        {onOpen ? (
+          <button type="button" onClick={onOpen} className="group text-left hover:text-accent">
+            {number && (
+              <span className="mr-2 tabular-nums text-accent group-hover:underline">{number}</span>
+            )}
             {record.title}
           </button>
         ) : (
