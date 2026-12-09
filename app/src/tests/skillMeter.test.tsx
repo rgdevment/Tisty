@@ -1,12 +1,16 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AgentDoc } from "../agentDocs";
+import { neverChosen, skillChecks } from "../agentFronts";
 import type { AgentRow, AgentsState } from "../agentsSync";
 import type { Filed } from "../core";
+import { lookSkillUse, useSkillUse } from "../hookMeter";
 import { adopt } from "../locales";
 import {
   costSaid,
   lookSkillMeters,
+  measureSkills,
   meterFor,
   type SkillMeter,
   skillKey,
@@ -16,7 +20,7 @@ import {
 } from "../skillMeter";
 import AgentsSettings from "../ui/AgentsSettings";
 import HomeSkills from "../ui/HomeSkills";
-import SkillUse from "../ui/SkillUse";
+import SkillUse, { SkillChecks } from "../ui/SkillUse";
 import { LiveRows } from "./rowsShell";
 
 const ipc = vi.hoisted(() => ({
@@ -24,13 +28,14 @@ const ipc = vi.hoisted(() => ({
   on: true,
   meters: [] as unknown,
   state: null as unknown,
+  hold: null as null | ((seen: boolean) => Promise<boolean>),
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (cmd: string, args?: unknown) => {
     ipc.calls.push({ cmd, args });
     if (cmd === "agent_skill_use_set") ipc.on = (args as { on: boolean }).on;
-    if (cmd === "agent_skill_use") return Promise.resolve(ipc.on);
+    if (cmd === "agent_skill_use") return ipc.hold ? ipc.hold(ipc.on) : Promise.resolve(ipc.on);
     if (cmd === "agent_skill_meters") return Promise.resolve(ipc.meters);
     if (cmd === "agents_state") return Promise.resolve(ipc.state);
     if (cmd === "agents_look") return Promise.resolve(null);
@@ -67,6 +72,7 @@ beforeEach(() => {
   ipc.on = true;
   ipc.meters = [];
   ipc.state = null;
+  ipc.hold = null;
 });
 
 afterEach(async () => {
@@ -316,5 +322,239 @@ describe("the measuring switch in the Agents card", () => {
     expect(
       screen.queryByRole("switch", { name: "Measure the use of hooks and skills" }),
     ).toBeNull();
+  });
+});
+
+const HEAD = "---\nagent: global/skill/pr/SKILL.md\n---\n";
+const text = (name: string, about: string, body = "Do it.\n", more = "") =>
+  `${HEAD}---\nname: ${name}\ndescription: ${about}\n${more}---\n${body}`;
+const lines = (count: number) => `${Array.from({ length: count }, (_, i) => `l${i}`).join("\n")}\n`;
+
+const skillDoc = (more: Partial<AgentDoc> = {}): AgentDoc =>
+  ({
+    kind: "skill",
+    level: "claude",
+    named: "Claude",
+    name: "pr/SKILL.md",
+    label: "pr",
+    here: "here",
+    places: [{ at: "/home/me/.claude/skills/pr/SKILL.md" }],
+    ...more,
+  }) as unknown as AgentDoc;
+
+const FOLDER = "Your agents find this skill by its folder, pr: keep the same name.";
+const LONG = (n: string) => `Its description is ${n} characters long; the limit is 1,024.`;
+const BODY = (n: string) => `Its body is ${n} lines long; past 500 it is better split into files.`;
+const NEVER =
+  "The agent has never chosen it by itself: its description may not say when to use it.";
+
+describe("the checks of a skill", () => {
+  const doc = skillDoc();
+  const clean = text("pr", "Opens a PR");
+
+  it("says nothing of a clean skill", () => {
+    expect(skillChecks(doc, clean)).toEqual([]);
+    expect(skillChecks(doc, clean, meter({ uses: 2, byAgent: 2 }))).toEqual([]);
+  });
+
+  it("says a name that is not its folder, and only then", () => {
+    expect(skillChecks(doc, text("other", "x"))).toEqual([FOLDER]);
+    expect(skillChecks(skillDoc({ name: "SKILL.md" }), text("other", "x"))).toEqual([]);
+  });
+
+  it("says a description past 1,024 characters, counting code points", () => {
+    expect(skillChecks(doc, text("pr", "a".repeat(1024)))).toEqual([]);
+    expect(skillChecks(doc, text("pr", "a".repeat(1025)))).toEqual([LONG("1,025")]);
+    expect(skillChecks(doc, text("pr", "😀".repeat(1024)))).toEqual([]);
+    expect(skillChecks(doc, text("pr", "😀".repeat(1025)))).toEqual([LONG("1,025")]);
+  });
+
+  it("says a body past 500 lines, not counting the final line break", () => {
+    expect(skillChecks(doc, text("pr", "x", lines(500)))).toEqual([]);
+    expect(skillChecks(doc, text("pr", "x", lines(501)))).toEqual([BODY("501")]);
+    expect(skillChecks(doc, text("pr", "x", lines(501).trimEnd()))).toEqual([BODY("501")]);
+    expect(skillChecks(doc, text("pr", "x", lines(500).trimEnd()))).toEqual([]);
+  });
+
+  it("counts a body with CRLF breaks the same way", () => {
+    const crlf = (n: number) => lines(n).replace(/\n/g, "\r\n");
+    expect(skillChecks(doc, text("pr", "x", crlf(500)))).toEqual([]);
+    expect(skillChecks(doc, text("pr", "x", crlf(501)))).toEqual([BODY("501")]);
+    expect(skillChecks(doc, text("pr", "x", crlf(501).trimEnd()))).toEqual([BODY("501")]);
+    expect(skillChecks(doc, text("pr", "x", ""))).toEqual([]);
+  });
+
+  it("says each one alone and all together", () => {
+    expect(skillChecks(doc, text("o", "a".repeat(1025), lines(501)))).toEqual([
+      FOLDER,
+      LONG("1,025"),
+      BODY("501"),
+    ]);
+  });
+
+  it("says nothing when the header has trouble or the file is not a skill", () => {
+    expect(skillChecks(doc, `${HEAD}Do it.\n`)).toEqual([]);
+    expect(skillChecks(doc, `${HEAD}---\nname: other\n---\nDo it.\n`)).toEqual([]);
+    expect(skillChecks(doc, `${HEAD}---\nname: other\ndescription: x\n`)).toEqual([]);
+    expect(skillChecks(skillDoc({ kind: "rule", name: "pr/CLAUDE.md" }), text("o", "x"))).toEqual(
+      [],
+    );
+  });
+});
+
+describe("a skill the agent never chose", () => {
+  const doc = skillDoc();
+  const plain = text("pr", "Opens a PR");
+  const typed = meter({ skill: "pr", uses: 3, byPerson: 3 });
+
+  it("is said when only the person used it", () => {
+    expect(skillChecks(doc, plain, typed)).toEqual([NEVER]);
+    expect(neverChosen(typed, "---\nname: pr\n---\n")).toBe(true);
+  });
+
+  it("is not said with any use by the agent, none at all, or an unseen place", () => {
+    expect(skillChecks(doc, plain, meter({ uses: 4, byAgent: 1, byPerson: 3 }))).toEqual([]);
+    expect(skillChecks(doc, plain, meter())).toEqual([]);
+    expect(skillChecks(doc, plain, { ...typed, unseenIn: ["Cursor"] })).toEqual([]);
+    expect(skillChecks(doc, plain)).toEqual([]);
+  });
+
+  it("is not said when the header keeps the agent from choosing it", () => {
+    for (const on of ["true", '"true"', "'true'", "true # by hand", "true   "])
+      expect(
+        skillChecks(doc, text("pr", "x", "Do it.\n", `disable-model-invocation: ${on}\n`), typed),
+      ).toEqual([]);
+    expect(
+      skillChecks(doc, text("pr", "x", "Do it.\n", "disable-model-invocation: false\n"), typed),
+    ).toEqual([NEVER]);
+    expect(
+      skillChecks(doc, text("pr", "x", "Do it.\n", "disable-model-invocation: truer\n"), typed),
+    ).toEqual([NEVER]);
+  });
+
+  it("is drawn on the card only while measuring and on this computer", async () => {
+    ipc.meters = [meter({ skill: "pr", uses: 3, byPerson: 3 })];
+    const on = render(<SkillChecks doc={doc} body={plain} />);
+    expect(await screen.findByText(NEVER)).toBeTruthy();
+    on.unmount();
+    render(<SkillChecks doc={skillDoc({ here: "otherComputer" })} body={plain} />);
+    await act(async () => {});
+    expect(screen.queryByText(NEVER)).toBeNull();
+    cleanup();
+    await look(ipc.meters as SkillMeter[], false);
+    render(<SkillChecks doc={doc} body={plain} />);
+    await act(async () => {});
+    expect(screen.queryByText(NEVER)).toBeNull();
+  });
+});
+
+describe("the checks on the card", () => {
+  it("draws each as an amber line", async () => {
+    const view = render(<SkillChecks doc={skillDoc()} body={text("o", "a".repeat(1025))} />);
+    const first = await screen.findByText(FOLDER);
+    expect(screen.getByText(LONG("1,025"))).toBeTruthy();
+    expect(first.closest("div")?.className).toContain("text-hue-amber");
+    view.unmount();
+  });
+
+  it("draws no container at all for a clean skill", async () => {
+    const view = render(<SkillChecks doc={skillDoc()} body={text("pr", "Opens a PR")} />);
+    await act(async () => {});
+    expect(view.container.innerHTML).toBe("");
+  });
+});
+
+function Probe() {
+  return <p>{useSkillUse() ? "measuring" : "not measuring"}</p>;
+}
+
+const told = { n: 0 };
+function Count() {
+  useSkillUse();
+  told.n += 1;
+  return null;
+}
+
+describe("the measuring switch reaches every reader at once", () => {
+  afterEach(async () => {
+    ipc.hold = null;
+    ipc.on = true;
+    await act(async () => {
+      await lookSkillUse();
+    });
+  });
+
+  it("shows off with no focus event after measureSkills(false)", async () => {
+    render(<Probe />);
+    expect(await screen.findByText("measuring")).toBeTruthy();
+    await act(async () => {
+      await measureSkills(false);
+    });
+    expect(screen.getByText("not measuring")).toBeTruthy();
+    await act(async () => {
+      await measureSkills(true);
+    });
+    expect(screen.getByText("measuring")).toBeTruthy();
+  });
+
+  it("does not bring the old value back from a read begun before the write", async () => {
+    render(<Probe />);
+    expect(await screen.findByText("measuring")).toBeTruthy();
+    let release = () => {};
+    ipc.hold = (seen) =>
+      new Promise((done) => {
+        release = () => done(seen);
+      });
+    let reading = Promise.resolve();
+    act(() => {
+      reading = lookSkillUse();
+    });
+    await act(async () => {
+      await measureSkills(false);
+    });
+    expect(screen.getByText("not measuring")).toBeTruthy();
+    ipc.hold = null;
+    await act(async () => {
+      release();
+      await reading;
+    });
+    await act(async () => {});
+    expect(screen.getByText("not measuring")).toBeTruthy();
+    expect(ipc.on).toBe(false);
+  });
+
+  it("re-reads after a write that landed during a read, and tells once per change", async () => {
+    told.n = 0;
+    render(<Count />);
+    await act(async () => {
+      await lookSkillUse();
+    });
+    let release = () => {};
+    ipc.hold = (seen) =>
+      new Promise((done) => {
+        release = () => done(seen);
+      });
+    let reading = Promise.resolve();
+    act(() => {
+      reading = lookSkillUse();
+    });
+    const before = ipc.calls.filter((c) => c.cmd === "agent_skill_use").length;
+    act(() => {
+      void lookSkillUse(false);
+    });
+    ipc.on = false;
+    ipc.hold = null;
+    await act(async () => {
+      release();
+      await reading;
+    });
+    await act(async () => {});
+    expect(ipc.calls.filter((c) => c.cmd === "agent_skill_use").length).toBe(before + 1);
+    const after = told.n;
+    await act(async () => {
+      await lookSkillUse(false);
+      await lookSkillUse();
+    });
+    expect(told.n).toBe(after);
   });
 });
