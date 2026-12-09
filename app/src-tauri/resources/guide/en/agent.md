@@ -103,7 +103,7 @@ To add the hooks, take them out or pause them:
 
 **Relay between your computers.**
 It's off in this version.
-Tisty no longer notes agent sessions, reads no git and sends nothing to your other computers.
+Tisty no longer notes agent sessions or how git stands when a session starts, and sends nothing to your other computers.
 
 ## So it knows how to work: Tisty's skills
 
@@ -185,7 +185,7 @@ Yisset connects Claude Code and leaves its hooks and the skills ticked.
 When an agent runs out of plan halfway, or you move to another account or computer:
 
 - Tell it “Leave this ready for the next agent”. It ticks the steps and writes where the task stands.
-- Commit and push what's in git yourself. Tisty doesn't look at git.
+- Commit and push what's in git yourself. Tisty carries no work you haven't pushed.
 - Open the next agent. In the same folder on this computer, it starts with that task. On another computer you sync, name the task by its title.
 - When the same agent comes back, the `pick_up` request brings the task it was on.
 - The **Pick up** view is off in this version.

@@ -277,17 +277,17 @@ history, and `task_note` (`action` «reword») mends only what is wrong.
 
 A task kept in layers reads as an index: `workspace_read` (`task`) gives its state, its steps \
 each with a `ref` and a `stage` (todo, doing, done, said, discarded), its open PRs and issues, \
-what is up next and what is important; `ref` opens one step's page, and `full` brings \
-everything. A step that will not be done is discarded with `why` and stays in sight; \
-`undiscard` brings it back. A note about one step names it in `step`. A pull request, an issue \
-met on the way or something pending is a `record` on `task_note`: file a PR when it opens, with \
+what is up next and what is important; `ref` opens one step's or record's page, `view` \
+«trail» its history, `full` all of it. A step not to be done is discarded with `why` and \
+stays in sight; `undiscard` undoes it. A note about one step names it in `step`. A pull request, \
+an issue or something pending is a `record` on `task_note`: file a PR when it opens, with \
 `kind`, `stage` «open», `url`, `branch` and full `commit`; send the same `url` again to move it \
 — `failed` with what failed, `fixed`, `merged` once you see it merged (armed auto-merge is \
 not), or `discarded` with why; an issue or pending item ends `solved` or `discarded`. A \
 branch with no PR yet is filed the same way with `repo` in place of `url`, and takes its `url` \
 when sent again with its `branch`. \
 `important` puts a step or a record first in what is up next, as a failed PR or an open issue \
-already is; `unimportant` takes it off. The state says where the task stands and why; what is \
+already is; `unimportant` undoes it. The state says where the task stands and why; what is \
 up next is Tisty's.
 
 ## Picking up where you left off
@@ -587,8 +587,8 @@ const INDEX: &str = "\
 ## What else to ask for
 
 - `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks\"`): what a task is made of, creating it, \
-steps and parts, dates and reminders, priority, resolving, its page, picking up across sessions, \
-the archive as knowledge to search, and writing it to be read.
+steps and parts, dates and reminders, priority, resolving, its page, its layers and records, \
+picking up across sessions, the archive as knowledge to search, and writing it to be read.
 - `workspace_guide` (`kind: \"rules\"`, `topic: \"documents\"`): one living document per subject, \
 folders and pages, reading by parts, updating before adding, its past versions and going back to \
 one, marking what has had its day, writing, the person's diary, and the assistants' own rules, \
