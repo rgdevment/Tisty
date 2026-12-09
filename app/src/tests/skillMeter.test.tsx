@@ -301,6 +301,7 @@ describe("the measuring switch in the Agents card", () => {
     shown();
     const knob = await screen.findByRole("switch", { name: "Measure the use of hooks and skills" });
     await waitFor(() => expect(knob.getAttribute("aria-checked")).toBe("true"));
+    expect(knob.closest('[data-setting="measure"]')).toBeTruthy();
     await userEvent.click(knob);
     await waitFor(() =>
       expect(ipc.calls.find((c) => c.cmd === "agent_skill_use_set")?.args).toEqual({ on: false }),
