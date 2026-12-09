@@ -81,6 +81,7 @@ const DRAWN_BY_THEIR_OWN_TESTS = [
   "cloudAbandon",
   "sealWipe",
   "sealOff",
+  "measure",
   ...(PICK_UP_AND_RELAY ? [] : ["relay"]),
 ];
 

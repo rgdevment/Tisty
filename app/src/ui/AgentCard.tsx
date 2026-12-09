@@ -18,6 +18,7 @@ import HookWhenAsk from "./HookWhenAsk";
 import OriginalEntries from "./OriginalEntries";
 import RuleCopies from "./RuleCopies";
 import SkillHeadAsk from "./SkillHeadAsk";
+import SkillUse from "./SkillUse";
 import SkillWhomChange from "./SkillWhomChange";
 import { useSharedRow } from "./sharedRow";
 import { type AgentShelf, type CardHands, type CardProps, useAgentCard } from "./useAgentCard";
@@ -355,6 +356,7 @@ export default function AgentCard({ card, shelf, body, onEarlier, onRewrite }: P
             {headed && <Link label={t("skillHeadChange")} onClick={() => setHeadAsked(true)} />}
           </LinkedFact>
         )}
+        {skill && doc.here !== "otherComputer" && <SkillUse name={doc.name} />}
         <SharedFact shared={shared} />
       </AgentFacts>
       <Notices hands={hands} body={body} onRepair={headed ? () => setHeadAsked(true) : undefined} />

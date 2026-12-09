@@ -125,7 +125,7 @@ describe("the Agents card in Settings", () => {
     );
     expect(await screen.findByText("Not synced with your agents")).toBeTruthy();
     expect(screen.queryByText("I found Claude on this computer.")).toBeNull();
-    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("switch", { name: /^Sync / })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Sync" }));
     await userEvent.click(screen.getByRole("button", { name: "Bring another file" }));
     expect(sync.one).toHaveBeenCalledTimes(1);
