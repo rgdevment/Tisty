@@ -404,9 +404,8 @@ fn asked(args: &Value) -> Result<Asked, Refused> {
     let url = word("url");
     if let Some(url) = url.as_deref().filter(|one| names_someone(one)) {
         return Err(Refused::Tool(format!(
-            "this `url` carries a name or a key before its host: what is written here reaches \
-             every computer of the person, so write it without them, as `{}`. Nothing was \
-             written.",
+            "this `url` carries a name, a password or a key: what is written here reaches every \
+             computer of the person, so write it without them, as `{}`. Nothing was written.",
             without_someone(url)
         )));
     }

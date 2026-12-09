@@ -1024,3 +1024,47 @@ fn erasing_a_plain_task_names_its_words_once_and_leaves_its_step_pages_to_them()
     room.store.append_batch(ops).unwrap();
     assert!(room.state().step_page(room.task, room.step).is_none());
 }
+
+#[test]
+fn a_file_left_on_disk_without_its_doc_add_gives_way_to_the_first_write() {
+    let mut room = room();
+    let file = step_page_named(&room.state(), room.task, room.step).unwrap();
+    let writer = crate::history::Writer::now(room.paths.data(), room.store.via());
+    assert!(
+        crate::docs::create_named_by(&room.paths.docs(), &writer, &file, "stale left\n").unwrap()
+    );
+
+    assert!(room.write("Fresh words.\n"));
+
+    let state = room.state();
+    let page = state.step_page(room.task, room.step).unwrap();
+    assert_eq!(page.file, file);
+    let body = crate::docs::read(&room.paths.docs(), &page.file).unwrap();
+    assert_eq!(body, "# Book the vet\nFresh words.\n");
+}
+
+#[test]
+fn a_step_page_made_says_nothing_to_the_trail_until_the_write_that_follows() {
+    let mut room = room();
+    let named = step_page_named(&room.state(), room.task, room.step).unwrap();
+
+    let made = step_page_made(&room.paths, &mut room.store, room.task, room.step).unwrap();
+
+    assert_eq!(made.as_deref(), Some(named.as_str()));
+    let log = room.store.read_all().unwrap();
+    assert!(
+        !log.iter()
+            .any(|one| matches!(&one.op, Op::TaskPaged { .. }))
+    );
+    assert!(room.state().step_page(room.task, room.step).is_some());
+}
+
+#[test]
+fn a_step_page_is_named_before_it_exists_and_by_the_same_name_once_made() {
+    let mut room = room();
+    let before = step_page_named(&room.state(), room.task, room.step).unwrap();
+    assert!(room.write("x\n"));
+    let after = step_page_named(&room.state(), room.task, room.step).unwrap();
+    assert_eq!(before, after);
+    assert!(step_page_named(&room.state(), room.task, StepId::generate()).is_none());
+}

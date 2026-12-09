@@ -455,6 +455,24 @@ fn the_guide_topic_names_the_plan_recipe() {
 }
 
 #[test]
+fn the_guide_says_a_skill_topic_is_logged_by_its_name_alone() {
+    let said = ask(&[request("tools/list", &json!({}))]);
+    let guide = said[0]["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "workspace_guide")
+        .unwrap();
+    let described = guide["description"].as_str().unwrap();
+
+    assert!(!described.contains("Read-only"), "{described}");
+    assert!(
+        described.contains("`tisty-*` topic logs its name only"),
+        "{described}"
+    );
+}
+
+#[test]
 fn catching_up_only_reads() {
     let said = rules(Some("catch-up"));
 

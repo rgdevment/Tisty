@@ -895,7 +895,13 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if !already.is_empty() {
         said.push_str(&format!("{} ticked already. ", already.len()));
     }
+    let parts = super::saying::open_parts(&state, id);
     said.push_str(&match (left, &up_next) {
+        (0, _) if parts > 0 => format!(
+            "None left here, but {parts} part(s) of yours are still open: say each done with \
+             `task_resolve` as you finish it, or hand the person's to them with `task_edit_steps` \
+             (`action: \"remove\"`, `to_person: true`); then this one."
+        ),
         (0, _) => "None left: call `task_resolve` (`outcome: \"done\"`) once the work is done and \
                  proven, with the branch, the commit and how you verified it. Do not wait for \
                  publishing or merging."

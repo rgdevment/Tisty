@@ -991,3 +991,75 @@ fn a_unix_home_and_a_shared_folder_stay_hidden_wherever_they_end() {
         assert!(!text.contains(name), "{fact}: {text}");
     }
 }
+
+fn door_line(facts: &str) -> String {
+    bare(line(
+        "2026-12-08 10:00:02",
+        'd',
+        "NOTE",
+        "door",
+        "the door was asked for a method it does not know",
+        facts,
+    ))
+}
+
+#[test]
+fn a_method_an_older_door_wrote_from_a_client_s_own_words_is_scrubbed_to_other() {
+    let old = door_line("method=acme-tool/for-Rina");
+    let new = scrubbed(&old).expect("rewritten");
+    assert!(new.ends_with("method=other"), "{new}");
+    assert!(!new.contains("Rina"), "{new}");
+}
+
+#[test]
+fn a_method_the_protocol_defines_and_the_word_other_stay_as_written() {
+    for method in ["tasks/get", "prompts/get", "resources/read", "other"] {
+        let kept = door_line(&format!("method={method}"));
+        assert_eq!(scrubbed(&kept), None, "{kept}");
+    }
+}
+
+fn hook_line(facts: &str) -> String {
+    bare(line(
+        "2026-12-08 10:00:02",
+        'h',
+        "WARN",
+        "hook",
+        "a hook of the person's did not run as written",
+        facts,
+    ))
+}
+
+#[test]
+fn the_error_of_a_hook_written_by_its_name_is_withheld_in_both_old_forms() {
+    let old = hook_line(
+        r#"hook=rina-secret  agent=claude  why=failed  error="rina-secret exited with 2: Rina's folder""#,
+    );
+    let new = scrubbed(&old).expect("rewritten");
+    assert!(new.contains("hook=<hook>"), "{new}");
+    assert!(new.contains("error=<withheld>"), "{new}");
+    assert!(!new.contains("Rina"), "{new}");
+
+    let once = hook_line(r#"hook=<hook>  agent=claude  why=failed  error="rina-secret exited""#);
+    let new = scrubbed(&once).expect("rewritten");
+    assert!(new.contains("error=<withheld>"), "{new}");
+    assert!(!new.contains("rina-secret"), "{new}");
+}
+
+#[test]
+fn every_line_the_current_code_writes_for_a_hook_and_a_method_is_left_as_it_is() {
+    let kept = [
+        hook_line(
+            r#"hook_print=ab12cd34  agent=claude  why=failed  ms=40  error="exited with 2: the script""#,
+        ),
+        hook_line("hook_print=ab12cd34  agent=claude  why=timed_out  ms=20000  tool=Bash"),
+        hook_line(
+            r#"hook_print=ab12cd34  agent=claude  why=failed  ms=9  tool=Bash  distro=Ubuntu  error="x""#,
+        ),
+        door_line("method=other"),
+        door_line("method=tasks/get"),
+    ];
+    for line in kept {
+        assert_eq!(scrubbed(&line), None, "{line}");
+    }
+}

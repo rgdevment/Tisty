@@ -828,7 +828,18 @@ impl Reading<'_> {
                 kept["discarded_by"] = json!(by);
             }
         }
-        if let Some(page) = self.state.step_page(self.task.id, step.id)
+        let held = self.state.step_page(self.task.id, step.id);
+        if held.is_none()
+            && self.task.is_open()
+            && let Some(file) =
+                tisty_core::step_pages::step_page_named(self.state, self.task.id, step.id)
+        {
+            told.text.push_str(&format!(
+                "\n\nIt has no page yet: `doc_edit` (`mode: \"append\"`) with `doc` {file:?} makes it."
+            ));
+            kept["page"] = json!({ "file": file, "made": false });
+        }
+        if let Some(page) = held
             && let Ok(body) = tisty_core::docs::read(&self.paths.docs(), &page.file)
         {
             let print = tisty_core::attach::printed(body.as_bytes());

@@ -4,6 +4,7 @@ use tisty_core::model::TaskId;
 use tisty_core::{Op, Paths, State, Store};
 
 use super::super::asked::text;
+use super::super::mistaken::no_document_called;
 use super::super::task_notes::left_as_assistants;
 use super::super::{Refused, history, hitch, moved, opened, retold};
 use super::importing::{as_an_assistant, broken_rule};
@@ -31,9 +32,25 @@ struct PageWrite<'a> {
 pub(in crate::mcp) fn on_its_page(
     paths: &Paths,
     file: &str,
+    bears: bool,
     write: impl FnOnce() -> Result<Value, Refused>,
 ) -> Result<Value, Refused> {
-    let (state, _) = opened(paths)?;
+    let (state, store) = opened(paths)?;
+    let state = match tisty_core::step_pages::step_owned(file)
+        .filter(|_| !state.docs.values().any(|one| one.file == file))
+    {
+        Some(_) if !bears => {
+            return Err(Refused::Tool(format!(
+                "{file} is not made yet: `doc_edit` with `mode: \"append\"` makes it with what \
+                 you write first."
+            )));
+        }
+        Some(page) => {
+            born(paths, &state, store, file, page)?;
+            opened(paths)?.0
+        }
+        None => state,
+    };
     let Some(id) = tisty_core::task_docs::behind(&state).get(file).copied() else {
         let before = tisty_core::docs::read(&paths.docs(), file).unwrap_or_default();
         let said = write()?;
@@ -72,6 +89,54 @@ pub(in crate::mcp) fn on_its_page(
         super::versions::noted_if_gone_back(paths, file, &page.before, &said);
     }
     Ok(said)
+}
+
+// A step's page is born on the first write by the name its step's read gives.
+fn born(
+    paths: &Paths,
+    state: &State,
+    mut store: Store,
+    file: &str,
+    page: tisty_core::step_pages::StepPage,
+) -> Result<(), Refused> {
+    let found = page.step(state).and_then(|step| {
+        let turn = state.tasks.values().find(|one| one.step(step).is_some())?;
+        Some((turn, step))
+    });
+    let Some((task, step)) = found else {
+        return Err(Refused::Tool(format!(
+            "{file} names no step of a task here: `workspace_read` with the task and the step's \
+             `ref` gives the name of its page."
+        )));
+    };
+    if !task.is_open() {
+        return Err(history(task));
+    }
+    if task.folded() {
+        return Err(Refused::Missing(no_document_called(state, file)));
+    }
+    let owner = tisty_core::task_docs::owner(state, task.id);
+    if let Some(words) = tisty_core::task_docs::of(state, owner) {
+        in_sight(state, words, file)?;
+        if state.shut(words.id) || state.held_away(words) {
+            return Err(Refused::Tool(format!(
+                "{:?}'s page is locked or put away, so none of its steps takes a page now.",
+                task.title
+            )));
+        }
+    }
+    let named = tisty_core::step_pages::step_page_named(state, task.id, step);
+    if named.as_deref() != Some(file) {
+        return Err(Refused::Tool(format!(
+            "the page of that step on {:?} is {}: write it by that name.",
+            task.title,
+            named.unwrap_or_default()
+        )));
+    }
+    match tisty_core::step_pages::step_page_made(paths, &mut store, task.id, step).map_err(hitch)? {
+        Some(_) => Ok(()),
+        None => Err(moved(task)),
+    }
 }
 
 // Written by the page's name, an assistant's notes are still theirs when a digest sorts them.

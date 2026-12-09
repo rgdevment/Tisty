@@ -319,7 +319,7 @@ fn answered(
     mut whole: Value,
 ) -> Result<Value, Refused> {
     super::each::said_once(&mut whole, &["journal", "parts"]);
-    let print = answer_print(&plainly, &whole);
+    let print = answer_print(&plainly, &whole, &unseen(state, task));
     if let Some(since) = text(args, "print").and_then(|held| held_since(&held, &print)) {
         return Ok(told(
             format!(
@@ -334,9 +334,26 @@ fn answered(
     Ok(mirrored(plainly, whole))
 }
 
-fn answer_print(plainly: &str, whole: &Value) -> String {
-    let shown = format!("{plainly}\n{whole}");
+fn answer_print(plainly: &str, whole: &Value, unseen: &str) -> String {
+    let shown = format!("{plainly}\n{whole}\n{unseen}");
     tisty_core::attach::printed(shown.as_bytes())[..PRINT_HELD].to_string()
+}
+
+// An index cuts steps and never shows a step's page, yet either moving must move the print.
+fn unseen(state: &State, task: &Task) -> String {
+    let owner = tisty_core::task_docs::owner(state, task.id);
+    let parts: Vec<&Task> = state.parts_of(task.id).collect();
+    let mut pages: Vec<&tisty_core::model::Kept> = state
+        .docs
+        .values()
+        .filter(|one| {
+            state
+                .of_a_task(one)
+                .is_some_and(|of| of == task.id || of == owner)
+        })
+        .collect();
+    pages.sort_by_key(|one| one.id);
+    serde_json::to_string(&(task, parts, pages)).unwrap_or_default()
 }
 
 // The print carries the second it was read at, so «unchanged since» needs no memory of the call.

@@ -127,7 +127,7 @@ fn workspace_tools() -> Vec<Value> {
         json!({
             "name": "workspace_guide",
             "title": "Read Tisty rules, syntax, and help",
-            "description": "Read-only: returns Tisty's workflow rules, Markdown syntax or app help as Markdown. Omit `topic` for the index, then fetch only the topic needed (`all` is long). For how to work, not workspace content.",
+            "description": "Tisty's workflow rules, Markdown syntax or app help, in Markdown. Omit `topic` for the index, then fetch only the topic needed (`all` is long). Writes nothing; a `tisty-*` topic logs its name only.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "kind": { "type": "string", "enum": ["rules", "markdown", "help"], "description": "Workflow rules, Markdown extensions, or app help" },

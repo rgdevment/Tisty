@@ -399,3 +399,82 @@ fn a_pull_request_a_part_recorded_is_not_linked_again_on_its_whole() {
         .collect();
     assert_eq!(left, [6]);
 }
+
+#[test]
+fn a_link_with_a_secret_parameter_names_someone() {
+    for url in [
+        "https://github.com/o/r/pull/5?access_token=abc",
+        "https://github.com/o/r/pull/5?private_token=abc",
+        "https://github.com/o/r/pull/5?X-Amz-Signature=abc",
+        "https://github.com/o/r/pull/5?sig=abc",
+        "https://github.com/o/r/pull/5?api_key=abc",
+        "https://github.com/o/r/pull/5?apikey=abc",
+        "https://github.com/o/r/pull/5?access%5Ftoken=abc",
+        "https://github.com/o/r/pull/5?tab=files&token=abc",
+        "https://github.com/o/r/pull/5#access_token=x",
+    ] {
+        assert!(names_someone(url), "{url}");
+        assert!(!keepable(url), "{url}");
+    }
+}
+
+#[test]
+fn a_link_with_harmless_parameters_names_no_one() {
+    for url in [
+        "https://github.com/o/r/pull/5?tab=files",
+        "https://github.com/o/r/pull/5?monkey=1",
+        "https://github.com/o/r/pull/5#issuecomment-1",
+    ] {
+        assert!(!names_someone(url), "{url}");
+        assert!(keepable(url), "{url}");
+    }
+}
+
+#[test]
+fn only_the_secret_parameters_are_taken_out_of_a_link() {
+    assert_eq!(
+        without_someone("https://github.com/o/r/pull/5?tab=files&token=x"),
+        "https://github.com/o/r/pull/5?tab=files"
+    );
+    assert_eq!(
+        without_someone("https://github.com/o/r/pull/5?access_token=x"),
+        "https://github.com/o/r/pull/5"
+    );
+    assert_eq!(
+        without_someone("https://github.com/o/r/pull/5#access_token=x"),
+        "https://github.com/o/r/pull/5"
+    );
+    assert_eq!(
+        without_someone("https://me:key@github.com/o/r/pull/5?tab=files&sig=1#frag"),
+        "https://github.com/o/r/pull/5?tab=files#frag"
+    );
+}
+
+#[test]
+fn a_link_with_nothing_secret_comes_back_byte_for_byte() {
+    for url in [
+        "#5",
+        "owner/repo#5",
+        "https://github.com/o/r/pull/5?",
+        "https://github.com/o/r/pull/5#issuecomment-1",
+        "  https://x.com/o/r/pull/1  ",
+    ] {
+        assert_eq!(without_someone(url), url);
+    }
+}
+
+#[test]
+fn a_code_parameter_is_a_secret_and_a_different_word_is_not() {
+    assert!(names_someone("https://github.com/o/r/pull/5?code=abc"));
+    assert_eq!(
+        without_someone("https://github.com/o/r/pull/5?tab=files&code=abc"),
+        "https://github.com/o/r/pull/5?tab=files"
+    );
+    for url in [
+        "https://github.com/o/r/pull/5?codes=1",
+        "https://github.com/o/r/pull/5?decode=1",
+    ] {
+        assert!(!names_someone(url), "{url}");
+        assert_eq!(without_someone(url), url);
+    }
+}

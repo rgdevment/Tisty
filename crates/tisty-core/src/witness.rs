@@ -725,13 +725,42 @@ fn unnamed(text: &str) -> String {
         out.push_str(&rest[..end]);
         out.push('…');
         let after = &rest[end..];
-        let to = after
-            .find(|one: char| one.is_whitespace() || "\"'`,;:)]>|".contains(one))
-            .unwrap_or(after.len());
-        rest = &after[to..];
+        rest = &after[name_ends(after)..];
     }
     out.push_str(rest);
     out
+}
+
+// A name may hold spaces, `(`, `'` or `,`: it runs to its last extension before a hard stop.
+fn name_ends(after: &str) -> usize {
+    let colon = after.match_indices(':').map(|(at, _)| at).find(|at| {
+        after[at + 1..]
+            .chars()
+            .next()
+            .is_none_or(char::is_whitespace)
+    });
+    let stop = after
+        .find(['\n', '\r', '"', ';', '|', '<', '>'])
+        .into_iter()
+        .chain(colon)
+        .min()
+        .unwrap_or(after.len());
+    let named = &after[..stop];
+    let extension_end = named
+        .match_indices('.')
+        .filter_map(|(at, _)| {
+            let ext = &named[at + 1..];
+            let long = ext
+                .find(|one: char| !one.is_ascii_alphanumeric())
+                .unwrap_or(ext.len());
+            (1..=8).contains(&long).then_some(at + 1 + long)
+        })
+        .next_back();
+    extension_end.unwrap_or_else(|| {
+        named
+            .find(|one: char| one.is_whitespace() || "'`,)]".contains(one))
+            .unwrap_or(named.len())
+    })
 }
 
 fn quoted(text: &str) -> String {

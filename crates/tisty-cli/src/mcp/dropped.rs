@@ -93,7 +93,7 @@ pub(super) fn refused(state: &State, id: TaskId) -> Option<Refused> {
 }
 
 pub(super) const ONLY_THIS: &str = "Its title, day and reason are all that reaches you, and it \
-takes no writing: do not propose it again unless the person asks.";
+takes no writing but ending its open records: do not propose it again unless the person asks.";
 
 /// Matched on what the agent may see of it, title and reason, so its other words stay unread.
 pub(super) fn matching<'a>(state: &'a State, query: &str) -> Vec<&'a Task> {
