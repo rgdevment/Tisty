@@ -17,6 +17,10 @@ use super::mistaken::not_a_task_id;
 use super::{Refused, hitch, moved, opened};
 
 const TITLE_AT_MOST: usize = 200;
+// A check that failed and was fixed at once is still told: the window shows the pull request's road.
+const PR_MOVES_ON: &str = ": `failed`, with what failed, as soon as a check or review fails, even \
+                           one you fix at once; `fixed` with the new `commit`; `merged` once you \
+                           see it merged.";
 const RECORD_TAKES: [&str; 8] = [
     "kind", "stage", "title", "url", "ref", "repo", "branch", "commit",
 ];
@@ -157,10 +161,16 @@ fn fresh(
     Ok(told(
         format!(
             "Filed the {} {title:?} on {:?}{on} as {named}, {}.{cut_said} Send its `url` or this \
-             `ref` again with `task_note` (`record`) as it moves on.",
+             `ref` again with `task_note` (`record`) as it moves on{}",
             kind_said(kind),
             task.title,
-            stage_word(asked.stage)
+            stage_word(asked.stage),
+            match (kind, asked.stage) {
+                (RecordKind::Pr, RecordStage::Open | RecordStage::Failed | RecordStage::Fixed) => {
+                    PR_MOVES_ON
+                }
+                _ => ".",
+            }
         ),
         json!({
             "id": id.to_string(),

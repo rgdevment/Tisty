@@ -63,10 +63,17 @@ const THEN_LEAVE_MERGED: &str = concat!(
      the commit and how you verified it."
 );
 
-const RECORD_AGAIN: &str = "Record it again as `merged` once you see it merged, and as \
-                            `failed`, with why, when a check or review fails.";
+const RECORD_AGAIN: &str = "Record it again as `failed`, with what failed, as soon as a check \
+                            or review fails, even one you fix at once; as `fixed` with the new \
+                            `commit`; and as `merged` once you see it merged.";
 
-pub(crate) fn noticed(paths: &Paths, seen: &[Seen], last: Option<&str>) -> Vec<Notice> {
+/// `wrote` is the task this session last wrote; `read`, the one it last read, named when it wrote none.
+pub(crate) fn noticed(
+    paths: &Paths,
+    seen: &[Seen],
+    wrote: Option<&str>,
+    read: Option<&str>,
+) -> Vec<Notice> {
     let state = match super::admitted(paths) {
         Ok(Some((state, _))) => state,
         Ok(None) => return Vec::new(),
@@ -75,13 +82,27 @@ pub(crate) fn noticed(paths: &Paths, seen: &[Seen], last: Option<&str>) -> Vec<N
             return Vec::new();
         }
     };
-    let last = last
-        .and_then(|said| said.parse::<TaskId>().ok())
-        .and_then(|id| state.tasks.get(&id))
-        .filter(|task| !task.hidden);
+    let (last, written) = chosen(&state, wrote, read);
     seen.iter()
-        .filter_map(|one| notice(&state, one, last))
+        .filter_map(|one| notice(&state, one, last, written))
         .collect()
+}
+
+// The task written wins; the one only read is named when nothing was written.
+fn chosen<'a>(
+    state: &'a State,
+    wrote: Option<&str>,
+    read: Option<&str>,
+) -> (Option<&'a Task>, bool) {
+    let task = |said: Option<&str>| {
+        said.and_then(|said| said.parse::<TaskId>().ok())
+            .and_then(|id| state.tasks.get(&id))
+            .filter(|task| !task.hidden)
+    };
+    match task(wrote) {
+        Some(one) => (Some(one), true),
+        None => (task(read), false),
+    }
 }
 
 struct Held<'a> {
@@ -119,14 +140,14 @@ fn held<'a>(state: &'a State, seen: &Seen) -> Option<Held<'a>> {
     found.pop()
 }
 
-fn notice(state: &State, seen: &Seen, last: Option<&Task>) -> Option<Notice> {
+fn notice(state: &State, seen: &Seen, last: Option<&Task>, written: bool) -> Option<Notice> {
     match held(state, seen) {
         Some(held) if held.task.is_open() => Some(on_record(seen, &held)),
         Some(held) => on_closed(seen, &held),
         None => {
             let last = last?;
             match last.is_open() {
-                true => unrecorded(seen, last),
+                true => unrecorded(seen, last, written),
                 false => (seen.did == Did::Pushed).then(|| Notice {
                     did: seen.did,
                     said: format!("You pushed{}.", branch_said(seen)),
@@ -273,12 +294,20 @@ fn on_closed(seen: &Seen, held: &Held) -> Option<Notice> {
     })
 }
 
-fn unrecorded(seen: &Seen, last: &Task) -> Option<Notice> {
+fn unrecorded(seen: &Seen, last: &Task, written: bool) -> Option<Notice> {
     let named = format!(
-        "the task it belongs to (the last written from this session is {:?})",
+        "the task it belongs to (the last {} from this session is {:?})",
+        match written {
+            true => "written",
+            false => "read",
+        },
         last.title
     );
-    let tail = tail_of(last, &named);
+    // A task only read may be one consulted for something else: the tail names no task then.
+    let tail = match written {
+        true => tail_of(last, &named),
+        false => Tail::Unknown,
+    };
     let mut notice = Notice {
         did: seen.did,
         said: String::new(),
@@ -295,7 +324,7 @@ fn unrecorded(seen: &Seen, last: &Task) -> Option<Notice> {
                     "You pushed `{branch}` at `{commit}`. If it has no pull request yet, record \
                      the branch with `task_note` on {named}, with `step` when it is one step's: \
                      `record` (`kind: \"pr\"`, `stage: \"open\"`, `repo` {repo}, `branch` \
-                     {branch}, `commit` {commit}), the body saying what it carries; it takes its \
+                     {branch}, `commit` {commit}, `title`), the body saying what it carries; it takes its \
                      `url` when the pull request opens."
                 );
             }
@@ -313,12 +342,12 @@ fn unrecorded(seen: &Seen, last: &Task) -> Option<Notice> {
             notice.said = match &seen.url {
                 Some(url) => format!(
                     "You merged the pull request {url}. Record it as merged with `task_note` on \
-                     {named}: `record` (`kind: \"pr\"`, `url`, `stage: \"merged\"`), the body \
+                     {named}: `record` (`kind: \"pr\"`, `url`, `stage: \"merged\"`, `title`), the body \
                      saying what it brought."
                 ),
                 None => format!(
                     "If {} was merged, record it as merged with `task_note` on \
-                     {named}: `record` (`kind: \"pr\"`, `url`, `stage: \"merged\"`), the body \
+                     {named}: `record` (`kind: \"pr\"`, `url`, `stage: \"merged\"`, `title`), the body \
                      saying what it brought.",
                     pull_of(seen)
                 ),
@@ -340,7 +369,7 @@ fn unrecorded(seen: &Seen, last: &Task) -> Option<Notice> {
             };
             notice.said = format!(
                 "{asked} Record it with `task_note` on {named}: `record` (`kind: \"pr\"`, `stage: \
-                 \"open\"`, `url`), the body saying what it carries, and again as `merged` once \
+                 \"open\"`, `url`, `title`), the body saying what it carries, and again as `merged` once \
                  you see it merged."
             );
         }
@@ -358,12 +387,12 @@ fn opened(seen: &Seen, url: Option<&str>, named: &str) -> String {
         Some(url) => format!(
             "You opened the pull request {url}{from}. Record it with `task_note` on {named}, with \
              `step` when it is one step's: `record` (`kind: \"pr\"`, `stage: \"open\"`, `url`, \
-             `branch`, `commit`), the body saying what it carries. {RECORD_AGAIN}"
+             `branch`, `commit`, `title`), the body saying what it carries. {RECORD_AGAIN}"
         ),
         None => format!(
             "If a pull request was opened{from}, record it with `task_note` on {named}, with \
              `step` when it is one step's: `record` (`kind: \"pr\"`, `stage: \"open\"`, `url` as \
-             `gh` printed it, `branch`, `commit`), the body saying what it carries. {RECORD_AGAIN}"
+             `gh` printed it, `branch`, `commit`, `title`), the body saying what it carries. {RECORD_AGAIN}"
         ),
     }
 }

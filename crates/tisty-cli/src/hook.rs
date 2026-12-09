@@ -31,6 +31,7 @@ const HEARD_AT_MOST: u64 = 32 * 1024 * 1024;
 const SAME_STOP_NANOS: i128 = 10_000_000_000;
 const CREATES_TASK: &str = "task_create";
 const TRANSFERS: &str = "file_transfer";
+const READS: &str = "workspace_read";
 const SAID_LATELY_NANOS: i128 = 10 * 60 * 1_000_000_000;
 
 // A hook never fails the assistant's turn: whatever goes wrong, it exits 0.
@@ -405,6 +406,12 @@ fn used(
 ) -> Option<Did> {
     if let Some(tool) = heard.tisty_tool() {
         session.mark(Mark::Called, at);
+        if tool == READS
+            && !call::refused(raw)
+            && let Some(task) = Call::read(raw).task()
+        {
+            session.read(task);
+        }
         if tool == TRANSFERS && !call::refused(raw) {
             let call = Call::read(raw);
             if let Some(file) = call
@@ -557,7 +564,12 @@ fn told(
     if seen.is_empty() {
         return None;
     }
-    let notices = crate::mcp::noticed(paths, seen, session.last_touched().as_deref());
+    let notices = crate::mcp::noticed(
+        paths,
+        seen,
+        session.last_touched().as_deref(),
+        session.last_read().as_deref(),
+    );
     let ended = session.marks().ended;
     let lately = |one: &Notice| {
         window(one).is_some_and(|key| {

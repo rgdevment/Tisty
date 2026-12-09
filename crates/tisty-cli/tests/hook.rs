@@ -565,6 +565,66 @@ fn claude_code_is_asked_after_a_pull_request_is_opened_or_merged_too() {
     }
 }
 
+fn a_task_read(session: &str, task: &str) -> Value {
+    json!({ "session_id": session, "tool_name": "mcp__tisty__workspace_read",
+            "tool_input": { "task": task } })
+}
+
+#[test]
+fn claude_code_that_only_read_a_task_is_told_to_record_the_pull_request_on_it() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let task = home.person().id_of("algo mio").to_string();
+    assert_eq!(
+        said(&home.hook("claude-code", "tool", &a_task_read("s-read", &task))),
+        ""
+    );
+
+    let heard = json!({ "session_id": "s-read", "tool_name": "Bash",
+                        "tool_input": { "command": "gh pr create --fill" } });
+    let after = said(&home.hook("claude-code", "shell", &heard));
+    assert!(after.contains("If a pull request was opened"), "{after}");
+    assert!(
+        after.contains("the last read from this session is \\\"algo mio\\\""),
+        "{after}"
+    );
+}
+
+#[test]
+fn a_task_written_wins_over_one_read_after_it_when_a_pull_request_opens() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let task = home.person().id_of("algo mio").to_string();
+    writes_in_tisty(&home, "claude-code", "s-both");
+    let other = home.person().captures("otra cosa");
+    assert_eq!(
+        said(&home.hook(
+            "claude-code",
+            "tool",
+            &a_task_read("s-both", &other.to_string())
+        )),
+        ""
+    );
+
+    let heard = json!({ "session_id": "s-both", "tool_name": "Bash",
+                        "tool_input": { "command": "gh pr create --fill" } });
+    let after = said(&home.hook("claude-code", "shell", &heard));
+    assert!(
+        after.contains("the last written from this session is \\\"algo mio\\\""),
+        "{task}: {after}"
+    );
+    assert!(!after.contains("otra cosa"), "{after}");
+}
+
+#[test]
+fn claude_code_that_never_touched_tisty_hears_nothing_after_a_pull_request_is_opened() {
+    let home = Home::new();
+    home.person().lets_the_agent_in();
+    let heard = json!({ "session_id": "s-none", "tool_name": "Bash",
+                        "tool_input": { "command": "gh pr create --fill" } });
+    assert_eq!(said(&home.hook("claude-code", "shell", &heard)), "");
+}
+
 #[test]
 fn a_shell_command_that_does_not_publish_says_nothing_and_leaves_the_stop_quiet() {
     let home = Home::new();
