@@ -17,6 +17,8 @@ use std::io::{Read, Write};
 use std::process::ExitCode;
 
 use tisty_core::Paths;
+use tisty_core::hook_table::SHELL;
+use tisty_core::skill_runs::{self, By, SkillRun};
 
 use crate::mcp::{Did as Shipped, Notice, Seen};
 use asking::{Asked, Writer};
@@ -104,6 +106,9 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
         return None;
     }
     let settings = Settings::of(paths);
+    if moment == SHELL && settings.skill_use != Some(false) && !borrowed(client, &heard) {
+        read_skills(paths, client, raw, at);
+    }
     // Without its session a mark would mix with other sessions', so only the start speaks.
     if heard.session().is_empty() && moment != "start" {
         return None;
@@ -206,6 +211,20 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
             }
         }
         _ => None,
+    }
+}
+
+fn read_skills(paths: &Paths, client: Client, raw: &[u8], at: i128) {
+    let Some(ran) = Call::read(raw).command().map(command::skills_read) else {
+        return;
+    };
+    let Ok(at) = jiff::Timestamp::from_nanosecond(at) else {
+        return;
+    };
+    for skill in ran {
+        if let Some(run) = SkillRun::of(at, client.id(), &skill, By::Agent) {
+            skill_runs::kept(paths.cache(), &run);
+        }
     }
 }
 
