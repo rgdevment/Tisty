@@ -2689,7 +2689,7 @@ fn a_new_session_hears_what_moved_since_its_own_last_change_and_the_task_it_was_
     assert!(!said.contains("`workspace_read` it."), "{said}");
     assert!(
         said.contains(
-            ": not started. 2 task(s) and 0 document(s) moved since you were last here, "
+            ": not started. `workspace_read` it without `full`: its index first, then the `ref` of the step you take up. 2 task(s) and 0 document(s) moved since you were last here, "
         ),
         "{said}"
     );

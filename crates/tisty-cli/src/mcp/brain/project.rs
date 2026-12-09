@@ -59,7 +59,10 @@ pub(super) fn stage(task: &Task, state_line: Option<&str>) -> Stage {
         return Stage::Waiting;
     }
     let count = task.step_count();
-    match count.done + count.said > 0 || state_line.is_some() {
+    // A part worked only through notes or records reads as begun, as its mother's index says.
+    let written = task.part_of.is_some()
+        && tisty_core::mother::part_stage(task) == tisty_core::model::StepStage::Doing;
+    match count.done + count.said > 0 || state_line.is_some() || written {
         true => Stage::UnderWay,
         false => Stage::NotStarted,
     }

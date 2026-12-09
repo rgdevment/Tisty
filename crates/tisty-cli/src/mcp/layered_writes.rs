@@ -242,6 +242,9 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
     let mut said = match (fresh.len(), on) {
         (0, true) => format!("Nothing new marked important on {:?}:", task.title),
         (0, false) => format!("Nothing on {:?} lost its important mark:", task.title),
+        (_, true) if fresh.iter().all(|one| loose_record(task, *one)) => {
+            format!("Marked {} important on {:?}.", named.join(", "), task.title)
+        }
         (_, true) => format!(
             "Marked {} important on {:?}: it comes first in what is up next.",
             named.join(", "),
@@ -259,6 +262,22 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
             false => format!(" {already} were not marked."),
         });
     }
+    let loose: Vec<String> = fresh
+        .iter()
+        .filter(|one| loose_record(task, **one))
+        .map(|one| refs.of_id(*one))
+        .collect();
+    if on && !loose.is_empty() {
+        let (sits, it) = match loose.len() {
+            1 => ("sits", "it belongs"),
+            _ => ("sit", "each belongs"),
+        };
+        said.push_str(&format!(
+            " {} {sits} on no step, so what is up next stays as it was: mark the step {it} to \
+             instead.",
+            loose.join(", ")
+        ));
+    }
     Ok(told(
         said,
         json!({
@@ -269,6 +288,11 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
             "already": already,
         }),
     ))
+}
+
+// What is up next names steps, so a record on none raises nothing however it is marked.
+fn loose_record(task: &Task, id: Ulid) -> bool {
+    task.record(id).is_some_and(|record| record.step.is_none())
 }
 
 fn target(held: Held<'_>) -> Ulid {

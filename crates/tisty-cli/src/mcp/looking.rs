@@ -24,6 +24,9 @@ use super::{Refused, hitch, named, opened, trail, when};
 const TASK_ONLY: [&str; 4] = ["fields", "notes", "ref", "full"];
 const WAITING: &str = "waiting on the person";
 const SAID_WAITING: &str = "said done, waiting on the person";
+// `full` on a large mother spends the context its index and one `ref` would have saved.
+const LAYERED_FIRST: &str = "`workspace_read` it without `full`: its index first, then the `ref` \
+                             of the step you take up.";
 const DOC_ONLY: [&str; 9] = [
     "section", "from", "to", "chars", "cursor", "as", "marks", "versions", "version",
 ];
@@ -461,6 +464,10 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         if let Some(at) = left.task_at {
             last["at"] = json!(when(at));
         }
+        if task.read_in_layers() {
+            said.push(LAYERED_FIRST.into());
+            last["read"] = json!(LAYERED_FIRST);
+        }
         kept.insert("last".into(), last);
     } else if let Some(task) = ended_task(&state, &left) {
         let how = match &task.resolved {
@@ -660,7 +667,7 @@ pub(super) const NEWEST_SHOWN: usize = 8;
 
 const TAGS_AT_A_GLANCE: usize = 40;
 const AT_A_GLANCE: usize = 30;
-const READ_FIELDS: [&str; 31] = [
+const READ_FIELDS: [&str; 32] = [
     "id",
     "title",
     "status",
@@ -692,6 +699,7 @@ const READ_FIELDS: [&str; 31] = [
     "important",
     "prs",
     "issues",
+    "said",
 ];
 
 /// The tombstone knows: what the person erased is said to be erased, not merely missing.

@@ -32,6 +32,9 @@ const DIGEST_IN_INDEX: usize = 1_500;
 const CLOSED_RECORDS_WHEN_FINISHED: usize = 10;
 const LINKED_SHOWN: usize = 10;
 const LINKED_AT_LEAST: usize = 3;
+// Said in both forms, since some clients hand the agent only the structured one.
+const INDEX_FOOT: &str = "Read one step or record with its `ref`, its history with `view: \"trail\"`; \
+                          `full: true` brings every page and the trail.";
 
 pub(super) struct Reading<'a> {
     pub(super) paths: &'a Paths,
@@ -808,7 +811,10 @@ impl Reading<'_> {
             told.whole.extend(bottom.whole.clone());
             self.document(page.as_ref(), shown, &mut told);
             match narrower(shown) {
-                Some(next) if told.size() > INDEX_AT_MOST && first.open_steps != usize::MAX => {
+                Some(next)
+                    if told.size() + INDEX_FOOT.chars().count() + 2 > INDEX_AT_MOST
+                        && first.open_steps != usize::MAX =>
+                {
                     shown = next;
                 }
                 _ => return told,
@@ -944,9 +950,8 @@ pub(super) fn read(
     let told = match asked {
         Wanted::Index => {
             let mut told = reading.index(&refs, widened, index_shown(reading.task));
-            told.text.push_str(
-                "\n\nRead one step or record with its `ref`; `full: true` brings every page and the trail.",
-            );
+            told.text.push_str(&format!("\n\n{INDEX_FOOT}"));
+            told.whole.insert("said".into(), json!(INDEX_FOOT));
             told
         }
         Wanted::Full => full(reading, &refs, widened)?,
