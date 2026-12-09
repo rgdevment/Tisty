@@ -227,6 +227,28 @@ describe("PrSection", () => {
     expect(onGo).toHaveBeenCalledWith({ at: "pr", record: "failed" });
   });
 
+  it("leaves no dot after the title of a pull request with no step", () => {
+    const loose = base({
+      records: [rec("loose", "pr", "open", { url: "https://x.test/o/r/pull/8" })],
+    });
+    render(<PrSection task={loose} onGo={go} />);
+    const row = screen.getByRole("listitem");
+
+    expect(row.textContent).toContain("title-loose");
+    expect(row.textContent).not.toContain("·");
+    expect(within(row).queryByRole("button", { name: /\d/ })).toBeTruthy();
+  });
+
+  it("shows the step after the title of a pull request that has one", () => {
+    const placed = base({
+      records: [rec("placed", "pr", "open", { step: "s2", url: "https://x.test/o/r/pull/9" })],
+    });
+    render(<PrSection task={placed} onGo={go} />);
+    const row = screen.getByRole("listitem");
+
+    expect(row.textContent).toContain(`title-placed · ${fill("layerStepN", "2")}`);
+  });
+
   it("draws nothing without pull requests", () => {
     const { container } = render(<PrSection task={base()} onGo={go} />);
 

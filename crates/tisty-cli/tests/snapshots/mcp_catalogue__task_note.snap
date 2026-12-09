@@ -1,6 +1,5 @@
 ---
 source: crates/tisty-cli/tests/mcp_catalogue.rs
-assertion_line: 613
 expression: tool
 ---
 {
@@ -32,7 +31,7 @@ expression: tool
       },
       "record": {
         "additionalProperties": false,
-        "description": "A PR, issue or pending item on the task or its `step`; the body says why",
+        "description": "A PR, issue or pending item on the task or its `step`; body: why",
         "properties": {
           "branch": {
             "description": "PR branch",
@@ -43,7 +42,7 @@ expression: tool
             "type": "string"
           },
           "kind": {
-            "description": "Needed to file one",
+            "description": "To file one",
             "enum": [
               "pr",
               "issue",
@@ -52,15 +51,15 @@ expression: tool
             "type": "string"
           },
           "ref": {
-            "description": "Record `ref`, to update one with no `url`",
+            "description": "`ref`, to update one without `url`",
             "type": "string"
           },
           "repo": {
-            "description": "PR repo as `host/owner/name` when there is no `url`; never a local path",
+            "description": "PR repo `host/owner/name` without `url`",
             "type": "string"
           },
           "stage": {
-            "description": "`failed`, `fixed`, `merged`: PRs only; `solved`: the others",
+            "description": "`failed`/`fixed`/`merged`: PRs; `solved`: others",
             "enum": [
               "open",
               "failed",
@@ -71,8 +70,12 @@ expression: tool
             ],
             "type": "string"
           },
+          "title": {
+            "description": "Name; resent, renames it",
+            "type": "string"
+          },
           "url": {
-            "description": "Its link; sent again, updates it",
+            "description": "Link; resent, updates it",
             "type": "string"
           }
         },
