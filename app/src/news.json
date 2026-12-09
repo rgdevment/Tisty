@@ -2586,7 +2586,7 @@
       },
       {
         "title": "Varias sesiones en una tarea",
-        "said": "cuando varias sesiones trabajan una tarea, Tisty les enseña que el Estado lo escribe quien la lleva y que las demás dejan sus notas y sus PR en su paso. Tu agente lee en la madre los PR de sus partes y, al abrir un paso, su propio historial, y después de un push o un PR el aviso le nombra la parte donde va, no la madre."
+        "said": "cuando varias sesiones trabajan una tarea, Tisty les enseña que el Estado lo escribe quien la lleva y que las demás dejan sus notas y sus PR en su paso. Tu agente lee en la madre los PR de sus partes y, al abrir un paso, su propio historial, y después de un push o un PR el aviso le nombra la parte donde va, no la madre. Y si otra sesión abierta en este equipo lleva la tarea, Tisty frena una vez a la que intenta escribir su Estado, hasta que la lee, y le dice si dejar una nota en su paso o tomar la tarea."
       },
       {
         "title": "Arreglos",
@@ -2620,7 +2620,7 @@
       },
       {
         "title": "Several sessions on one task",
-        "said": "when several sessions work on a task, Tisty teaches them that the one leading it writes its State and the others leave their notes and pull requests on their step. Your agent reads its parts' pull requests on the mother and a step's own history when it opens that step, and after a push or a pull request the notice names the part it belongs to, not the mother."
+        "said": "when several sessions work on a task, Tisty teaches them that the one leading it writes its State and the others leave their notes and pull requests on their step. Your agent reads its parts' pull requests on the mother and a step's own history when it opens that step, and after a push or a pull request the notice names the part it belongs to, not the mother. And if another open session on this computer leads the task, Tisty stops one that tries to write its State once, until it reads the task, and tells it whether to leave a note on its step or take the task over."
       },
       {
         "title": "Fixes",
@@ -2654,7 +2654,7 @@
       },
       {
         "title": "Plusieurs sessions sur une tâche",
-        "said": "quand plusieurs sessions travaillent sur une tâche, Tisty leur apprend que celle qui la mène écrit son État et que les autres laissent leurs notes et leurs PR sur leur étape. Ton agent lit sur la mère les PR de ses sous-tâches et, en ouvrant une étape, son propre historique, et après un push ou une PR l'avis lui nomme la sous-tâche où elle va, pas la mère."
+        "said": "quand plusieurs sessions travaillent sur une tâche, Tisty leur apprend que celle qui la mène écrit son État et que les autres laissent leurs notes et leurs PR sur leur étape. Ton agent lit sur la mère les PR de ses sous-tâches et, en ouvrant une étape, son propre historique, et après un push ou une PR l'avis lui nomme la sous-tâche où elle va, pas la mère. Et si une autre session ouverte sur cet ordinateur mène la tâche, Tisty arrête une fois celle qui tente d'écrire son État, jusqu'à ce qu'elle la lise, et lui dit s'il faut laisser une note sur son étape ou reprendre la tâche."
       },
       {
         "title": "Corrections",
