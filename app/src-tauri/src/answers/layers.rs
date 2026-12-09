@@ -136,6 +136,8 @@ pub struct Layers {
     pub state: Option<StateLayer>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub finished: Option<FinishedLayer>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub linked: Vec<tisty_core::record_link::LinkedPr>,
 }
 
 fn open_of(task: &Task, step: tisty_core::model::StepId, kind: RecordKind) -> usize {
@@ -206,6 +208,7 @@ pub fn layers_of(state: &State, id: TaskId) -> Option<Layers> {
         turns: turns_of(state, task),
         state: state_of(state, task),
         finished: finished_of(task),
+        linked: tisty_core::record_link::linked_prs_beside_parts(state, task),
         ..Layers::default()
     })
 }

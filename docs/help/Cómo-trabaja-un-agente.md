@@ -158,6 +158,8 @@ Un paso hecho, dicho hecho o descartado nunca cuenta, y dentro de cada nivel los
 { "up_next": { "ref": "s-4k2s6j", "text": "Reintentos", "why": "failed pr" } }
 ```
 
+El texto de la misma respuesta lo dice en una línea: `Up next: s-4k2s6j "Reintentos" (failed pr)`.
+
 En una tarea con partes, una parte abierta del agente compite en el nivel de su propio `up_next`, después de los pasos propios de ese nivel: `{ "up_next": { "part": "01J…", "text": "Docs", "why": "failed pr" } }`. Las tuyas, las ocultas y las que esperan tu palabra nunca siguen.
 
 - **Partes:** `parts` lista cada parte con su etapa (`todo`, `doing`, `said`, `done`, `discarded`), sus pasos hechos (`steps`), sus alertas (`failed`, `issues`, `important`), de quién es (`for`) y si espera tu palabra (`waiting`). Las abiertas con alerta y la que sigue entran siempre; las terminadas van en un conteo, y `full` las lista.
@@ -291,6 +293,7 @@ Reintentos y firma", "record": {"kind": "pr", "stage": "open", "url": "https://g
 
 El mismo enlace enviado otra vez lo mueve, nunca su título: `failed` con lo que falló, `fixed`, `merged` cuando el agente lo ve mergeado, o `discarded` con su porqué. Una rama que aún no tiene pull request entra igual, con `repo` en vez de `url`, y toma su enlace cuando se abre el pull request.
 Con la tarea ya cerrada, solo queda ese movimiento: un pull request abierto todavía puede terminar mergeado, fallido, arreglado o descartado, y la tarea sigue cerrada.
+Un pull request que una nota solo enlazó, como antes de 1.56, sale aparte en `prs_linked`, sin etapa, hasta que se registra el mismo enlace.
 
 ### 7. Lo que nombra queda enlazado
 

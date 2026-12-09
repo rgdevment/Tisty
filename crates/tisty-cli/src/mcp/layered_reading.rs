@@ -4,7 +4,7 @@ use tisty_core::up_next::{Ahead, InLine};
 use tisty_core::{Paths, State, Store};
 
 use super::layer_refs::{Held, Refs};
-use super::looking::{UNPATHED, kept_here, named_task};
+use super::looking::{UNPATHED, facts_line, kept_here, named_task};
 use super::resuming::whose;
 use super::task_reading::{Notes, Window, clipped, widened, window};
 use super::task_state::Stated;
@@ -30,6 +30,8 @@ const FULL_AT_MOST: usize = 40_000;
 const LATEST_NOTE_AT_MOST: usize = 1_000;
 const DIGEST_IN_INDEX: usize = 1_500;
 const CLOSED_RECORDS_WHEN_FINISHED: usize = 10;
+const LINKED_SHOWN: usize = 10;
+const LINKED_AT_LEAST: usize = 3;
 
 pub(super) struct Reading<'a> {
     pub(super) paths: &'a Paths,
@@ -86,6 +88,7 @@ struct Shown {
     done: bool,
     discarded: bool,
     closed_records: usize,
+    linked: usize,
     open_steps: usize,
     open_records: usize,
     open_parts: usize,
@@ -100,6 +103,7 @@ const EVERYTHING: Shown = Shown {
     done: true,
     discarded: true,
     closed_records: usize::MAX,
+    linked: usize::MAX,
     open_steps: usize::MAX,
     open_records: usize::MAX,
     open_parts: usize::MAX,
@@ -111,7 +115,7 @@ const EVERYTHING: Shown = Shown {
 };
 
 // Cut in this order until the index fits: done steps, discarded ones, closed records, the latest
-// note, the digest down to its first part, open parts with no alert, open steps, open records.
+// note, the digest down to its first part, linked PRs, open parts with no alert, open steps, open records.
 fn narrower(shown: Shown) -> Option<Shown> {
     match shown {
         Shown { done: true, .. } => Some(Shown {
@@ -136,6 +140,10 @@ fn narrower(shown: Shown) -> Option<Shown> {
         }),
         Shown { digest_up_to, .. } if digest_up_to > DIGEST_IN_INDEX => Some(Shown {
             digest_up_to: DIGEST_IN_INDEX,
+            ..shown
+        }),
+        Shown { linked, .. } if linked > LINKED_AT_LEAST => Some(Shown {
+            linked: LINKED_AT_LEAST,
             ..shown
         }),
         Shown { open_parts, .. } if open_parts > 0 => Some(Shown {
@@ -517,11 +525,53 @@ impl Reading<'_> {
         told.whole.insert(key.into(), json!(lines));
     }
 
+    fn linked_part(&self, shown: Shown, told: &mut Told) {
+        let linked = tisty_core::record_link::linked_prs_beside_parts(self.state, self.task);
+        if linked.is_empty() {
+            return;
+        }
+        let recorded = self
+            .task
+            .records
+            .iter()
+            .any(|one| one.kind == RecordKind::Pr);
+        told.text.push_str(&match recorded {
+            true => format!(
+                "\nLinked in its notes, {} with no stage recorded:",
+                linked.len()
+            ),
+            false => format!(
+                "\n\nPull requests, {} linked in its notes with no stage recorded:",
+                linked.len()
+            ),
+        });
+        let listed = linked.len().min(shown.linked);
+        for one in &linked[..listed] {
+            told.text
+                .push_str(&format!("\n- {}#{} — {}", one.repo, one.number, one.url));
+        }
+        if listed < linked.len() {
+            let left = linked.len() - listed;
+            told.text.push_str(&format!(
+                "\n({left} more linked not listed; `full: true` lists them.)"
+            ));
+            told.whole.insert("prs_linked_left".into(), json!(left));
+        }
+        told.text.push_str(
+            "\n(`task_note` with `record` and its `url` records one, with its stage and step.)",
+        );
+        told.whole
+            .insert("prs_linked".into(), json!(&linked[..listed]));
+    }
+
     fn records_parts(&self, refs: &Refs, shown: Shown, told: &mut Told) {
         if self.wants("prs") {
             self.records_part(refs, shown, told, "prs", "Pull requests", |kind| {
                 kind == RecordKind::Pr
             });
+        }
+        if self.wants("prs") {
+            self.linked_part(shown, told);
         }
         if self.wants("issues") {
             self.records_part(
@@ -558,6 +608,7 @@ impl Reading<'_> {
             top.whole.insert("notice".into(), json!(notice));
         }
         top.text.push_str(&named);
+        top.text.push_str(&facts_line(&self.brief));
         if self.wants("up_next")
             && let Some(ahead) = ahead
         {
@@ -860,6 +911,7 @@ fn index_shown(task: &Task) -> Shown {
             true => CLOSED_RECORDS_WHEN_FINISHED,
             false => usize::MAX,
         },
+        linked: LINKED_SHOWN,
         why: false,
         ..EVERYTHING
     }
@@ -915,7 +967,7 @@ pub(super) fn read(
 fn full(reading: &Reading, refs: &Refs, widened: Option<u64>) -> Result<Told, Refused> {
     let mut told = reading.index(refs, widened, EVERYTHING);
     let log = reading.store.read_all().map_err(hitch)?;
-    let trail = Trail::of(reading.state, &log, reading.task, reading.store.device());
+    let trail = Trail::of(reading.state, &log, reading.task, reading.store.device(), 0);
     let mut pages = Vec::new();
     let mut left = Vec::new();
     let mut spent = told.size() + trail.size();

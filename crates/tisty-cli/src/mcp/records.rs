@@ -116,7 +116,7 @@ fn fresh(
         }
         _ => Ulid::generate(),
     };
-    let (title, why) = titled(body);
+    let (title, why, cut) = titled(body);
     let mut add = RecordAdd::new(record, kind, title.clone(), asked.stage);
     add.step = step;
     add.url = asked.url.clone();
@@ -142,10 +142,16 @@ fn fresh(
         .and_then(|one| task.step(one))
         .map(|one| format!(", on its step {:?}", one.text))
         .unwrap_or_default();
+    let cut_said = match cut {
+        true => format!(
+            " Its first line ran past {TITLE_AT_MOST} characters, so the title is cut there."
+        ),
+        false => String::new(),
+    };
     Ok(told(
         format!(
-            "Filed the {} {title:?} on {:?}{on} as {named}, {}. Send its `url` or this `ref` again \
-             with `task_note` (`record`) as it moves on.",
+            "Filed the {} {title:?} on {:?}{on} as {named}, {}.{cut_said} Send its `url` or this \
+             `ref` again with `task_note` (`record`) as it moves on.",
             kind_said(kind),
             task.title,
             stage_word(asked.stage)
@@ -518,7 +524,7 @@ fn note_body(note: &Op) -> String {
 }
 
 // The first line names the record; it never changes after, so a later «Merged.» is only its why.
-fn titled(body: &str) -> (String, Option<String>) {
+fn titled(body: &str) -> (String, Option<String>, bool) {
     let mut lines = body.lines().map(str::trim).skip_while(|one| one.is_empty());
     let first = lines.next().unwrap_or_default();
     let heading = first.trim_start_matches('#');
@@ -526,7 +532,8 @@ fn titled(body: &str) -> (String, Option<String>) {
         true => heading.trim(),
         false => first,
     };
-    let title: String = match first.chars().count() > TITLE_AT_MOST {
+    let cut = first.chars().count() > TITLE_AT_MOST;
+    let title: String = match cut {
         true => format!(
             "{}…",
             first.chars().take(TITLE_AT_MOST - 1).collect::<String>()
@@ -534,7 +541,7 @@ fn titled(body: &str) -> (String, Option<String>) {
         false => first.to_string(),
     };
     let rest = lines.collect::<Vec<_>>().join("\n").trim().to_string();
-    (title, (!rest.is_empty()).then_some(rest))
+    (title, (!rest.is_empty()).then_some(rest), cut)
 }
 
 fn same_link(had: &str, said: &str) -> bool {

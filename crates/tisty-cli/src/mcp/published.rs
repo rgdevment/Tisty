@@ -55,6 +55,14 @@ const THEN_LEAVE: &str = concat!(
      the commit and how you verified it; do not wait for the merge."
 );
 
+// After the merge itself, waiting for it is no longer a choice the agent has.
+const THEN_LEAVE_MERGED: &str = concat!(
+    " ",
+    left_whole!(),
+    " If the work is done and proven, call `task_resolve` (`outcome: \"done\"`) with the branch, \
+     the commit and how you verified it."
+);
+
 const RECORD_AGAIN: &str = "Record it again as `merged` once you see it merged, and as \
                             `failed`, with why, when a check or review fails.";
 
@@ -411,11 +419,15 @@ pub(crate) fn told_together(
         }
     }
     let unknown = notices.iter().any(|one| one.tail == Tail::Unknown);
+    let then_leave = match notices.iter().all(|one| one.did == Did::Merged) {
+        true => THEN_LEAVE_MERGED,
+        false => THEN_LEAVE,
+    };
     if tailed && !leave.is_empty() {
-        message.push_str(&format!(" Then leave {}{THEN_LEAVE}", joined(&leave)));
+        message.push_str(&format!(" Then leave {}{then_leave}", joined(&leave)));
     } else if tailed && unknown {
         message.push_str(&format!(
-            " If it was a step of a Tisty task, leave it{THEN_LEAVE}"
+            " If it was a step of a Tisty task, leave it{then_leave}"
         ));
     } else if notices.iter().all(|one| !one.asks) {
         return None;

@@ -1,6 +1,6 @@
 use super::*;
 use tisty_core::event::{
-    DeviceId, Event, LAYERED_FROM, LogAdd, Op, RecordAdd, StepAdd, StepDrop, StepRef, TaskAdd,
+    Body, DeviceId, Event, LAYERED_FROM, LogAdd, Op, RecordAdd, StepAdd, StepDrop, StepRef, TaskAdd,
 };
 use tisty_core::model::{RecordStage, StepId};
 use ulid::Ulid;
@@ -821,4 +821,56 @@ mod whole {
         assert!(json.get("turns").is_none());
         assert!(json.get("finished").is_none());
     }
+}
+
+fn describing(id: TaskId, n: i64, body: &str) -> Event {
+    by(
+        n,
+        Op::TaskDescribe {
+            id,
+            d: Body {
+                body: Some(body.into()),
+            },
+        },
+    )
+}
+
+#[test]
+fn a_pull_request_only_linked_in_a_note_is_told_apart_from_the_records() {
+    let id = TaskId::from_parts(5, 5);
+    let state = State::replay(&[
+        task_add(id, 1),
+        describing(
+            id,
+            2,
+            "https://github.com/a/b/pull/9 [two](https://github.com/a/b/pull/2) https://github.com/a/b/issues/4",
+        ),
+    ]);
+
+    let layers = layers_of(&state, id).unwrap();
+
+    let linked: Vec<(u64, Option<&str>)> = layers
+        .linked
+        .iter()
+        .map(|one| (one.number, one.label.as_deref()))
+        .collect();
+    assert_eq!(linked, [(2, Some("two")), (9, None)]);
+    assert_eq!(layers.linked[0].repo, "github.com/a/b");
+}
+
+#[test]
+fn a_linked_pull_request_with_a_record_is_not_told_and_none_leaves_the_key_out() {
+    let id = TaskId::from_parts(5, 5);
+    let mut add = RecordAdd::new(Ulid::generate(), RecordKind::Pr, "Nine", RecordStage::Open);
+    add.url = Some("https://github.com/a/b/pull/9".into());
+    let state = State::replay(&[
+        task_add(id, 1),
+        describing(id, 2, "https://github.com/a/b/pull/9"),
+        by(3, Op::TaskRecord { id, d: add }),
+    ]);
+
+    let layers = layers_of(&state, id).unwrap();
+
+    assert!(layers.linked.is_empty());
+    assert!(!serde_json::to_string(&layers).unwrap().contains("linked"));
 }

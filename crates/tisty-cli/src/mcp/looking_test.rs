@@ -64,3 +64,38 @@ fn what_find_read_and_catch_up_hand_over_carries_the_standing() {
         );
     }
 }
+
+#[test]
+fn the_facts_line_says_each_fact_in_order_and_only_what_is_there() {
+    let whole = json!({
+        "title": "x",
+        "tags": ["home", "#work"],
+        "reminders": ["2030-01-01 09:00"],
+        "source": "inbox",
+        "parts": "1/3",
+        "part_of": "Big",
+        "said_not_doing": "yesterday",
+        "said_done": "today",
+        "for": "agent",
+        "priority": "high",
+        "standing": "due_soon",
+        "deadline": "2030-02-01",
+        "date": "2030-01-15",
+    });
+
+    assert_eq!(
+        facts_line(&whole),
+        "\ndate 2030-01-15 · deadline 2030-02-01 · due soon · priority high · for the agent · \
+         said done today · said not doing yesterday · part of Big · parts 1/3 closed · \
+         source inbox · reminders 2030-01-01 09:00 · tags #home #work"
+    );
+}
+
+#[test]
+fn the_facts_line_is_empty_when_nothing_was_kept() {
+    assert_eq!(
+        facts_line(&json!({ "title": "x", "tags": [], "reminders": [] })),
+        ""
+    );
+    assert_eq!(facts_line(&json!({})), "");
+}

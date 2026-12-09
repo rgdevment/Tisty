@@ -155,6 +155,8 @@ A step done, said done or discarded never counts, and within each level the step
 { "up_next": { "ref": "s-4k2s6j", "text": "Retries", "why": "failed pr" } }
 ```
 
+The text of the same answer says it in one line: `Up next: s-4k2s6j "Retries" (failed pr)`.
+
 On a task with parts, each open part of the agent's competes at the level of its own `up_next`, after the task's own steps of that level: `{ "up_next": { "part": "01J…", "text": "Docs", "why": "failed pr" } }`. Yours, the hidden ones and those waiting on your word never come next.
 
 - **Parts:** `parts` lists each part with its stage (`todo`, `doing`, `said`, `done`, `discarded`), its steps done (`steps`), its alerts (`failed`, `issues`, `important`), whose it is (`for`) and whether it waits on your word (`waiting`). The open ones with an alert and the one up next always come; the finished ones are counted, and `full` lists them.
@@ -288,6 +290,7 @@ Retries and signature check", "record": {"kind": "pr", "stage": "open", "url": "
 
 The same link sent again moves it, never its title: `failed` with what failed, `fixed`, `merged` once the agent sees it merged, or `discarded` with why. A branch with no pull request yet goes in the same way with `repo` in place of `url`, and takes its link when the pull request opens.
 Once the task is closed, only that move is left: an open pull request can still end merged, failed, fixed or discarded, and the task stays closed.
+A pull request a note only linked, as notes did before 1.56, is listed apart in `prs_linked`, with no stage, until the same link is recorded.
 
 ### 7. What it names gets linked
 

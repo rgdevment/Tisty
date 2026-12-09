@@ -116,6 +116,13 @@ export interface FinishedLayer {
   openIssues: number;
 }
 
+export interface LinkedPr {
+  url: string;
+  repo: string;
+  number: number;
+  label?: string;
+}
+
 export interface Layers {
   steps: StepLayer[];
   upNext?: AheadStep[];
@@ -125,6 +132,7 @@ export interface Layers {
   turns?: TurnsLayer;
   state?: StateLayer;
   finished?: FinishedLayer;
+  linked?: LinkedPr[];
 }
 
 /// A closed task never gets the write that would migrate it, so it reads as a closed mother as it is.

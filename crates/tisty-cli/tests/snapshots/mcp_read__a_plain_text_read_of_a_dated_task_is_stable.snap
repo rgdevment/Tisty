@@ -1,0 +1,6 @@
+---
+source: crates/tisty-cli/tests/mcp_read.rs
+expression: "text(&said).replace(&id.to_string(), \"[id]\")"
+---
+"algo mio" in the inbox [[id]]
+date 2099-03-04 · ahead · tags #home

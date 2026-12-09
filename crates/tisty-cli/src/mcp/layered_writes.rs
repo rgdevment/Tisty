@@ -14,7 +14,8 @@ use super::{Refused, hitch, moved, opened};
 pub(super) fn discard(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let Some(why) = text(args, "why") else {
         return Err(Refused::Tool(
-            "`discard` needs `why`: the reason this step will not be done, kept on it.".into(),
+            "`discard` needs `why`: the reason this step or record will not go on, kept on it."
+                .into(),
         ));
     };
     if why.chars().count() > NOTE_AT_MOST {

@@ -1141,3 +1141,291 @@ fn the_same_pull_request_written_another_way_moves_its_record() {
     assert_eq!(records[0].stage, tisty_core::model::RecordStage::Merged);
     assert_eq!(records[0].url.as_deref(), Some(URL));
 }
+
+fn told(said: &Value) -> &str {
+    said["content"][0]["text"].as_str().unwrap()
+}
+
+fn trail_of(talk: &mut Connection, task: &str, more: Value) -> Value {
+    let mut args = json!({ "task": task, "view": "trail" });
+    args.as_object_mut()
+        .unwrap()
+        .extend(more.as_object().unwrap().clone());
+    talk.call("workspace_read", args)
+}
+
+#[test]
+fn a_trail_line_is_a_sentence_with_refs_and_no_event_name_or_ulid() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let step = step_ref(&served, &task, 0);
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "one" }),
+    );
+    let record = files_a_pr(&mut talk, &task);
+
+    let said = trail_of(&mut talk, &task, json!({}));
+
+    let text = told(&said);
+    assert!(text.contains("ticked \"one\""), "{text}");
+    assert!(text.contains(&format!("{step} ")), "{text}");
+    assert!(
+        text.contains(&format!(
+            "{record} recorded the pull request \"Export the data\""
+        )),
+        "{text}"
+    );
+    for event in ["ticked\"", "\"chapter\"", "{\""] {
+        assert!(!text.contains(event), "{text}");
+    }
+    let id = person::task(&task);
+    let state = served.person().state();
+    let ulid = state.tasks[&id].steps[0].id.to_string();
+    assert!(!text.contains(&ulid), "{text}");
+    assert!(!shown(&said).to_string().contains(&ulid), "{said}");
+    let pages = shown(&said)["trail"].as_array().unwrap();
+    let ticked = pages.iter().find(|one| one["chapter"] == "ticked").unwrap();
+    assert_eq!(ticked["step"], step);
+    let recorded = pages
+        .iter()
+        .find(|one| one["chapter"] == "recorded")
+        .unwrap();
+    assert_eq!(recorded["record"], record);
+    assert!(recorded["record"].as_str().unwrap().starts_with("pr-"));
+}
+
+#[test]
+fn a_trail_names_the_agent_and_never_an_assistant() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = trail_of(&mut talk, &task, json!({}));
+
+    let text = told(&said);
+    assert!(!text.contains("an assistant"), "{text}");
+    assert!(!shown(&said).to_string().contains("an assistant"));
+    assert!(shown(&said)["trail"][0].get("via").is_none(), "{said}");
+}
+
+#[test]
+fn a_note_with_new_lines_reads_on_one_line_in_the_trail() {
+    let served = Served::new();
+    let person = served.person();
+    let id = person.id_of("algo mio");
+    person.notes(id, "first line\n\nsecond   line\nthird");
+    let mut talk = served.connect();
+
+    let said = trail_of(&mut talk, &id.to_string(), json!({}));
+
+    let line = told(&said)
+        .lines()
+        .find(|one| one.contains("first line"))
+        .unwrap();
+    assert!(
+        line.contains("noted: first line second line third"),
+        "{line}"
+    );
+}
+
+#[test]
+fn a_cursor_skips_the_latest_changes_and_pages_back_through_the_trail() {
+    let served = Served::new();
+    let person = served.person();
+    let id = person.id_of("algo mio");
+    for n in 1..=50 {
+        person.notes(id, &format!("note {n:02}"));
+    }
+    let mut talk = served.connect();
+    let task = id.to_string();
+
+    let first = trail_of(&mut talk, &task, json!({}));
+    assert_eq!(shown(&first)["trail"].as_array().unwrap().len(), 40);
+    assert_eq!(shown(&first)["trail_earlier"], 11);
+    assert_eq!(shown(&first)["trail_cursor"], 40);
+    assert!(shown(&first).get("trail_later").is_none());
+    assert!(
+        told(&first).contains("`view: \"trail\"` with `cursor: 40`"),
+        "{}",
+        told(&first)
+    );
+    assert!(told(&first).contains("note 50"));
+    assert!(!told(&first).contains("note 10"));
+
+    let second = trail_of(&mut talk, &task, json!({ "cursor": 40 }));
+    assert_eq!(shown(&second)["trail"].as_array().unwrap().len(), 11);
+    assert!(shown(&second).get("trail_earlier").is_none());
+    assert!(shown(&second).get("trail_cursor").is_none());
+    assert_eq!(shown(&second)["trail_later"], 40);
+    assert!(
+        told(&second).contains("11 before the latest 40"),
+        "{}",
+        told(&second)
+    );
+    assert!(told(&second).contains("note 10"));
+    assert!(told(&second).contains("created as"));
+    assert!(!told(&second).contains("note 11"));
+
+    let past = trail_of(&mut talk, &task, json!({ "cursor": 500 }));
+    assert!(shown(&past).get("trail").is_none(), "{past}");
+    assert_eq!(shown(&past)["trail_later"], 51);
+    assert!(
+        told(&past).contains("holds 51 change(s), none before those"),
+        "{}",
+        told(&past)
+    );
+}
+
+#[test]
+fn a_trail_never_shows_the_key_a_stored_link_carries_before_its_host() {
+    use tisty_core::event::{Op, RecordAdd};
+    use tisty_core::model::{RecordKind, RecordStage};
+
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    let record = ulid::Ulid::generate();
+    let keyed = "https://me:ghp_secret@github.com/o/r/pull/1";
+    let mut first = RecordAdd::new(record, RecordKind::Pr, "Export", RecordStage::Open);
+    first.url = Some(keyed.into());
+    served.person().does(Op::TaskRecord { id, d: first });
+    let mut next = RecordAdd::new(record, RecordKind::Pr, "Export", RecordStage::Open);
+    next.url = Some("https://github.com/o/r/pull/2".into());
+    served.person().does(Op::TaskRecord { id, d: next });
+    let mut back = RecordAdd::new(record, RecordKind::Pr, "Export", RecordStage::Open);
+    back.url = Some(keyed.into());
+    served.person().does(Op::TaskRecord { id, d: back });
+
+    let said = trail_of(&mut talk, &task, json!({}));
+
+    let whole = format!("{}{}", told(&said), shown(&said));
+    assert!(!whole.contains("ghp_secret"), "{whole}");
+    assert!(!whole.contains("me:"), "{whole}");
+    assert!(
+        told(&said).contains("https://github.com/o/r/pull/1"),
+        "{whole}"
+    );
+    let pages = shown(&said)["trail"].as_array().unwrap();
+    assert!(
+        pages
+            .iter()
+            .any(|one| one["url"] == "https://github.com/o/r/pull/1"),
+        "{whole}"
+    );
+    let changed = pages
+        .iter()
+        .flat_map(|one| one["changes"].as_array().into_iter().flatten())
+        .filter(|one| one["field"] == "url")
+        .collect::<Vec<_>>();
+    assert_eq!(changed.len(), 2, "{whole}");
+    assert_eq!(changed[0]["from"], "https://github.com/o/r/pull/1");
+    assert_eq!(changed[1]["to"], "https://github.com/o/r/pull/1");
+}
+
+#[test]
+fn a_cursor_on_a_task_without_its_trail_view_is_refused_naming_it() {
+    let served = Served::new();
+    let id = served.person().id_of("algo mio").to_string();
+    let doc = served.person().writes_doc(
+        "# Recetas
+
+arroz
+",
+    );
+    let mut talk = served.connect();
+
+    let said = talk.refused("workspace_read", json!({ "task": id, "cursor": 40 }));
+
+    assert!(said.contains("`view: \"trail\"`"), "{said}");
+    assert!(said.contains("Nothing was read"), "{said}");
+    let paged = talk.call("workspace_read", json!({ "doc": doc, "cursor": 0 }));
+    assert!(told(&paged).contains("arroz"), "{paged}");
+}
+
+#[test]
+fn a_cursor_that_is_not_a_whole_number_is_refused_naming_it() {
+    let served = Served::new();
+    let id = served.person().id_of("algo mio").to_string();
+    let mut talk = served.connect();
+
+    for bad in [json!("3"), json!(-1), json!(1.5), json!(true)] {
+        let said = talk.refused(
+            "workspace_read",
+            json!({ "task": id, "view": "trail", "cursor": bad }),
+        );
+        assert!(said.contains("`cursor`"), "{bad}: {said}");
+        assert!(said.contains("whole number"), "{bad}: {said}");
+    }
+}
+
+#[test]
+fn discarding_without_why_says_it_is_for_a_step_or_a_record() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.refused(
+        "task_edit_steps",
+        json!({ "action": "discard", "task": task, "step": "two" }),
+    );
+
+    assert!(
+        said.contains("this step or record will not go on"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_record_title_cut_at_two_hundred_characters_says_so_and_a_short_one_does_not() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let long = "t".repeat(230);
+
+    let cut = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            &long,
+            json!({ "kind": "pr", "stage": "open", "url": URL }),
+        ),
+    );
+    let whole = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "A short title",
+            json!({ "kind": "pr", "stage": "open", "url": "https://github.com/Owner/Repo/pull/13" }),
+        ),
+    );
+
+    assert!(
+        told(&cut).contains("Its first line ran past 200 characters, so the title is cut there."),
+        "{}",
+        told(&cut)
+    );
+    assert!(!told(&whole).contains("title is cut"), "{}", told(&whole));
+    let records = records_of(&served, &task);
+    assert_eq!(records[0].title.chars().count(), 200);
+}
+
+#[test]
+fn a_title_of_exactly_two_hundred_characters_is_not_cut() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let said = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            &"t".repeat(200),
+            json!({ "kind": "pr", "stage": "open", "url": URL }),
+        ),
+    );
+
+    assert!(!told(&said).contains("title is cut"), "{}", told(&said));
+}

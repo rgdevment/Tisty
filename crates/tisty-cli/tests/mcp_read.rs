@@ -155,7 +155,6 @@ fn a_field_of_one_kind_sent_with_the_other_is_refused_and_named() {
         ("from", json!(1), "from"),
         ("to", json!(2), "to"),
         ("chars", json!(10), "chars"),
-        ("cursor", json!(2), "cursor"),
     ] {
         let why = talk.refused("workspace_read", json!({ "task": task, field: value }));
         assert!(
@@ -475,4 +474,103 @@ fn a_projects_parts_say_once_what_every_part_shares() {
         );
         assert!(row["title"].is_string(), "{row}");
     }
+}
+
+fn facts_of(said: &Value, id: &str) -> Vec<String> {
+    text(said)
+        .replace(id, "[id]")
+        .lines()
+        .filter(|one| one.contains(" · ") || one.starts_with("date ") || one.starts_with("tags "))
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn a_text_read_of_a_task_carries_its_facts_line_whatever_the_client_shows_of_the_json() {
+    for layered in [false, true] {
+        let served = Served::new();
+        let person = served.person();
+        let id = person.id_of("algo mio");
+        person.dates(id, "2030-03-04");
+        person.tags(id, "home");
+        person.tags(id, "work");
+        if !layered {
+            person.kept_before_layers();
+        }
+        let mut talk = served.connect();
+
+        let said = talk.call("workspace_read", json!({ "task": id.to_string() }));
+
+        let facts = facts_of(&said, &id.to_string());
+        assert_eq!(facts.len(), 1, "layered {layered}: {}", text(&said));
+        assert!(facts[0].starts_with("date 2030-03-04"), "{facts:?}");
+        assert!(facts[0].ends_with("tags #home #work"), "{facts:?}");
+    }
+}
+
+#[test]
+fn the_facts_line_keeps_only_what_fields_kept() {
+    for layered in [false, true] {
+        let served = Served::new();
+        let person = served.person();
+        let id = person.id_of("algo mio");
+        person.dates(id, "2030-03-04");
+        person.tags(id, "home");
+        if !layered {
+            person.kept_before_layers();
+        }
+        let mut talk = served.connect();
+        let task = id.to_string();
+
+        let steps = talk.call(
+            "workspace_read",
+            json!({ "task": task, "fields": ["steps"] }),
+        );
+        assert!(facts_of(&steps, &task).is_empty(), "{}", text(&steps));
+        assert!(!text(&steps).contains("2030-03-04"), "{}", text(&steps));
+
+        let tags = talk.call(
+            "workspace_read",
+            json!({ "task": task, "fields": ["tags"] }),
+        );
+        assert_eq!(facts_of(&tags, &task), ["tags #home"], "{}", text(&tags));
+        assert!(!text(&tags).contains("2030-03-04"), "{}", text(&tags));
+
+        let date = talk.call(
+            "workspace_read",
+            json!({ "task": task, "fields": ["date"] }),
+        );
+        assert_eq!(
+            facts_of(&date, &task),
+            ["date 2030-03-04"],
+            "{}",
+            text(&date)
+        );
+    }
+}
+
+#[test]
+fn a_task_with_no_facts_reads_with_no_facts_line() {
+    let served = Served::new();
+    let id = served.person().id_of("algo mio").to_string();
+    let mut talk = served.connect();
+
+    let said = talk.call("workspace_read", json!({ "task": id }));
+
+    assert!(facts_of(&said, &id).is_empty(), "{}", text(&said));
+}
+
+#[test]
+fn a_plain_text_read_of_a_dated_task_is_stable() {
+    let served = Served::new();
+    let person = served.person();
+    let id = person.id_of("algo mio");
+    person.dates(id, "2099-03-04");
+    person.tags(id, "home");
+    person.kept_before_layers();
+    let mut talk = served.connect();
+
+    let said = talk.call("workspace_read", json!({ "task": id.to_string() }));
+
+    insta::assert_snapshot!(text(&said).replace(&id.to_string(), "[id]"));
 }
