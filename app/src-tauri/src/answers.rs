@@ -73,6 +73,7 @@ pub mod settings;
 pub mod sharing;
 pub mod shelves;
 pub mod signatures;
+pub mod skill_meter;
 pub mod spoken;
 pub mod storing;
 pub mod task_docs;

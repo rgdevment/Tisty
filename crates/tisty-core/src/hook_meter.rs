@@ -177,13 +177,14 @@ fn ended_two(run: &Run) -> bool {
     run.outcome == Outcome::Ran && run.code == Some(BLOCKS)
 }
 
-// Until runs keep `acted` and `spoke`, an answer of 2 where it counts stands for acting.
+// A line kept before runs said whether they acted reads an answer of 2 where it counts as acting.
 fn acted(run: &Run) -> bool {
-    ended_two(run) && heard(&run.event)
+    run.acted
+        .unwrap_or_else(|| ended_two(run) && heard(&run.event))
 }
 
-fn spoke(_run: &Run) -> Option<bool> {
-    None
+fn spoke(run: &Run) -> Option<bool> {
+    run.spoke
 }
 
 fn took(run: &Run) -> Option<u64> {

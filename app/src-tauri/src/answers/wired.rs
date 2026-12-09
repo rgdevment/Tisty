@@ -91,8 +91,12 @@ pub fn wiring_watched(session: tauri::State<'_, Mutex<Session>>) -> Watched {
 
 #[tauri::command(async)]
 pub fn hooks_round(session: tauri::State<'_, Mutex<Session>>) -> Vec<wiring::Refreshed> {
-    match agent_apart(&session).on {
-        true => wiring::hooks_round(&readable(&ledger_here(&session)), skill_use(&session)),
+    round_here(&session)
+}
+
+pub(crate) fn round_here(session: &Mutex<Session>) -> Vec<wiring::Refreshed> {
+    match agent_apart(session).on {
+        true => wiring::hooks_round(&readable(&ledger_here(session)), skill_use(session)),
         false => Vec::new(),
     }
 }

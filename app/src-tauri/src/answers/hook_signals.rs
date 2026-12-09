@@ -1,11 +1,4 @@
 // Word rules that report and never block; known false positives: a guardian naming `curl` (or `curl | sh`) in a rule reads as network (or fetched).
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "agent_hook_meters wires `declared` in the next piece"
-    )
-)]
 
 use std::path::Path;
 
