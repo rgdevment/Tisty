@@ -215,6 +215,60 @@ fn a_line_kept_before_runs_said_their_version_is_still_read() {
 }
 
 #[test]
+fn a_line_kept_before_acted_and_spoke_were_said_is_still_read() {
+    let cache = tempfile::tempdir().unwrap();
+    let run = asked(jiff::Timestamp::now());
+    let mut line = serde_json::to_value(&run).unwrap();
+    for key in ["acted", "spoke", "script_ms"] {
+        assert!(line.as_object_mut().unwrap().remove(key).is_none());
+    }
+    let folder = cache.path().join(FOLDER);
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join(format!("old.{LINES}")), format!("{line}\n")).unwrap();
+    let since = run
+        .at
+        .checked_sub(jiff::SignedDuration::from_secs(1))
+        .unwrap();
+    let read = read(cache.path(), since);
+    assert_eq!(read.len(), 1);
+    assert_eq!(read[0].acted, None);
+    assert_eq!(read[0].spoke, None);
+    assert_eq!(read[0].script_ms, None);
+}
+
+#[test]
+fn acted_spoke_and_script_time_go_into_their_line_and_come_back() {
+    let cache = tempfile::tempdir().unwrap();
+    let mut run = asked(jiff::Timestamp::now());
+    run.outcome = Outcome::Ran;
+    run.acted = Some(true);
+    run.spoke = Some(false);
+    run.script_ms = Some(42);
+    kept(cache.path(), &run);
+    let line = &lines_of(cache.path())[0];
+    assert!(line.contains("\"acted\":true"), "{line}");
+    assert!(line.contains("\"spoke\":false"), "{line}");
+    assert!(line.contains("\"script_ms\":42"), "{line}");
+    let since = run
+        .at
+        .checked_sub(jiff::SignedDuration::from_secs(1))
+        .unwrap();
+    assert_eq!(read(cache.path(), since), vec![run]);
+}
+
+#[test]
+fn without_acted_spoke_or_script_time_their_keys_are_left_out_of_the_line() {
+    let cache = tempfile::tempdir().unwrap();
+    let mut run = asked(jiff::Timestamp::now());
+    run.outcome = Outcome::Ran;
+    kept(cache.path(), &run);
+    let line = &lines_of(cache.path())[0];
+    for key in ["acted", "spoke", "script_ms"] {
+        assert!(!line.contains(key), "{line}");
+    }
+}
+
+#[test]
 fn a_version_goes_into_its_line_and_comes_back() {
     let cache = tempfile::tempdir().unwrap();
     let mut run = asked(jiff::Timestamp::now());
