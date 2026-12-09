@@ -114,6 +114,50 @@ fn every_kind_has_before_start_stop_and_shell_entries() {
 }
 
 #[test]
+fn claude_alone_has_one_skill_entry_and_one_typed_entry() {
+    let count = |kind: Kind, moment: &str| {
+        kind.table()
+            .iter()
+            .filter(|entry| entry.moment == moment)
+            .count()
+    };
+    assert_eq!(count(Kind::Claude, SKILL), 1);
+    assert_eq!(count(Kind::Claude, TYPED), 1);
+    for kind in KINDS.into_iter().filter(|kind| *kind != Kind::Claude) {
+        assert_eq!(count(kind, SKILL), 0, "{}", kind.client());
+        assert_eq!(count(kind, TYPED), 0, "{}", kind.client());
+    }
+    let skill = Kind::Claude
+        .table()
+        .iter()
+        .find(|entry| entry.moment == SKILL)
+        .unwrap();
+    assert_eq!(
+        (skill.event, skill.matcher),
+        ("PostToolUse", Some("^Skill$"))
+    );
+    let typed = Kind::Claude
+        .table()
+        .iter()
+        .find(|entry| entry.moment == TYPED)
+        .unwrap();
+    assert_eq!((typed.event, typed.matcher), ("UserPromptExpansion", None));
+    assert_eq!(SKILL_MOMENTS, [SKILL, TYPED]);
+}
+
+#[test]
+fn user_prompt_expansion_is_an_event_of_claude_alone() {
+    assert!(Kind::Claude.events().contains(&"UserPromptExpansion"));
+    for kind in KINDS.into_iter().filter(|kind| *kind != Kind::Claude) {
+        assert!(
+            !kind.events().contains(&"UserPromptExpansion"),
+            "{}",
+            kind.client()
+        );
+    }
+}
+
+#[test]
 fn seconds_follow_the_moment() {
     assert_eq!(entry(Shape::Flat, None, START).seconds(), 15);
     assert_eq!(entry(Shape::Flat, None, BEFORE).seconds(), 10);
@@ -209,7 +253,9 @@ fn the_run_receives_each_entry() {
             json!("tool"),
             json!("shell"),
             json!("stop"),
-            json!("before")
+            json!("before"),
+            json!("skill"),
+            json!("typed")
         ]
     );
 }
@@ -218,7 +264,7 @@ fn the_run_receives_each_entry() {
 fn hooks_groups_entries_under_their_event_in_table_order() {
     let all = Kind::Claude.hooks(|entry| json!(entry.moment));
     let post = all["PostToolUse"].as_array().unwrap();
-    assert_eq!(post.len(), 3);
+    assert_eq!(post.len(), 4);
     assert_eq!(
         post[0]["matcher"],
         json!("Edit|Write|MultiEdit|NotebookEdit")
@@ -228,10 +274,12 @@ fn hooks_groups_entries_under_their_event_in_table_order() {
         json!("^(mcp__(tisty|plugin_tisty_tisty)__|MCP:)")
     );
     assert_eq!(post[2]["matcher"], json!("^(Bash|PowerShell)$"));
+    assert_eq!(post[3]["matcher"], json!("^Skill$"));
+    assert_eq!(all["UserPromptExpansion"].as_array().unwrap().len(), 1);
     assert_eq!(all["SessionStart"].as_array().unwrap().len(), 1);
     assert_eq!(all["Stop"].as_array().unwrap().len(), 1);
     assert_eq!(all["PreToolUse"].as_array().unwrap().len(), 1);
-    assert_eq!(all.as_object().unwrap().len(), 4);
+    assert_eq!(all.as_object().unwrap().len(), 5);
 }
 
 #[test]

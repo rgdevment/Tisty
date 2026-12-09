@@ -48,16 +48,16 @@ impl Hooked {
         }
     }
 
-    pub fn with(self, text: &str, place: &Place) -> Option<String> {
+    pub fn with(self, text: &str, place: &Place, skill_use: bool) -> Option<String> {
         match self {
-            Hooked::Json(kind) => hooks::with(kind, text, place),
+            Hooked::Json(kind) => hooks::with_skill_use(kind, text, place, skill_use),
             Hooked::Plugin => plugin::with(text, place),
         }
     }
 
-    pub fn refreshed(self, text: &str, place: &Place) -> Option<String> {
+    pub fn refreshed(self, text: &str, place: &Place, skill_use: bool) -> Option<String> {
         match self {
-            Hooked::Json(kind) => hooks::refreshed(kind, text, place),
+            Hooked::Json(kind) => hooks::refreshed_skill_use(kind, text, place, skill_use),
             Hooked::Plugin => plugin::refreshed(text, place),
         }
     }

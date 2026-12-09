@@ -1,5 +1,5 @@
 use super::super::open_task::TURN_LEFT_UNWRITTEN;
-use super::{CATCH_UP, PLAN, TAUGHT_AS, TIDY, named};
+use super::{CATCH_UP, PLAN, TAUGHT_AS, TIDY, counted, named};
 use tisty_core::agents::taught;
 
 #[test]
@@ -307,4 +307,69 @@ fn an_untailed_message_without_a_hand_back_does_not_carry_the_sentence() {
     let said = told_together(&[&a], false, false).unwrap();
 
     assert_eq!(said.matches(left_whole!()).count(), 0);
+}
+
+fn homed(config: Option<&str>) -> (tempfile::TempDir, tisty_core::Paths) {
+    let root = tempfile::tempdir().unwrap();
+    let paths = tisty_core::Paths::new(root.path().join("data"), root.path().join("config"));
+    if let Some(text) = config {
+        std::fs::create_dir_all(root.path().join("config")).unwrap();
+        std::fs::write(paths.config_file(), text).unwrap();
+    }
+    (root, paths)
+}
+
+fn counted_runs(paths: &tisty_core::Paths) -> Vec<tisty_core::skill_runs::SkillRun> {
+    tisty_core::skill_runs::read(
+        paths.cache(),
+        jiff::Timestamp::now() - jiff::SignedDuration::from_hours(1),
+    )
+}
+
+#[test]
+fn reading_the_handoff_guide_counts_one_use_by_the_agent_under_either_name() {
+    for topic in ["tisty-handoff", "handoff", " handoff "] {
+        let (_root, paths) = homed(None);
+        counted(&paths, topic, jiff::Timestamp::now());
+        let runs = counted_runs(&paths);
+        assert_eq!(runs.len(), 1, "{topic}");
+        assert_eq!(runs[0].skill, "tisty-handoff", "{topic}");
+        assert_eq!(runs[0].by, tisty_core::skill_runs::By::Agent, "{topic}");
+        let said = super::super::jsonrpc::speaking_through()
+            .map(|said| tisty_core::agent::client_id(&said).map_or(said, str::to_string))
+            .unwrap_or_default();
+        assert_eq!(runs[0].agent, said, "{topic}");
+    }
+}
+
+#[test]
+fn a_recipe_that_is_no_taught_skill_or_an_unknown_topic_counts_nothing() {
+    let (_root, paths) = homed(None);
+    for topic in ["plan", "catch-up", "tidy", "nope", "", "tisty", "Handoff"] {
+        counted(&paths, topic, jiff::Timestamp::now());
+    }
+    assert!(counted_runs(&paths).is_empty());
+    assert!(!paths.cache().join("skill-runs").exists());
+}
+
+#[test]
+fn with_skill_use_off_the_handoff_guide_counts_nothing() {
+    let (_root, paths) = homed(Some(
+        "device_id = \"dev_a\"
+skill_use = false
+",
+    ));
+    counted(&paths, "tisty-handoff", jiff::Timestamp::now());
+    assert!(!paths.cache().join("skill-runs").exists());
+}
+
+#[test]
+fn with_skill_use_on_in_the_config_the_handoff_guide_counts() {
+    let (_root, paths) = homed(Some(
+        "device_id = \"dev_a\"
+skill_use = true
+",
+    ));
+    counted(&paths, "handoff", jiff::Timestamp::now());
+    assert_eq!(counted_runs(&paths).len(), 1);
 }

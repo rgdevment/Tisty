@@ -3,6 +3,7 @@ use serde_json::Value;
 pub use tisty_core::hook_table::Kind;
 #[cfg(test)]
 use tisty_core::hook_table::PROSE_WRITTEN;
+use tisty_core::hook_table::SKILL_MOMENTS;
 pub(super) use tisty_core::hook_table::{BEFORE, HOOKS, SHELL};
 
 use super::files::{self, Read};
@@ -300,7 +301,12 @@ pub fn repointed(kind: Kind, text: &str, place: &Place, said: &[String]) -> Opti
     sound(kind, text, &now).then_some(now)
 }
 
+#[cfg(test)]
 pub fn with(kind: Kind, text: &str, place: &Place) -> Option<String> {
+    with_skill_use(kind, text, place, true)
+}
+
+pub fn with_skill_use(kind: Kind, text: &str, place: &Place, skill_use: bool) -> Option<String> {
     let fits = kind
         .events()
         .iter()
@@ -312,7 +318,14 @@ pub fn with(kind: Kind, text: &str, place: &Place) -> Option<String> {
     if now.trim().is_empty() {
         now = blank(kind);
     }
-    let now = pushed(now, kind.root(), kind.entries(place))?;
+    let wanted = kind
+        .entries(place)
+        .into_iter()
+        .zip(kind.table())
+        .filter(|(_, entry)| skill_use || !SKILL_MOMENTS.contains(&entry.moment))
+        .map(|(one, _)| one)
+        .collect();
+    let now = pushed(now, kind.root(), wanted)?;
     (sound(kind, text, &now) && hooked(kind, &now)).then_some(now)
 }
 
@@ -414,8 +427,18 @@ pub fn alone(kind: Kind) -> bool {
     kind == Kind::Copilot
 }
 
+#[cfg(test)]
 pub fn refreshed(kind: Kind, text: &str, place: &Place) -> Option<String> {
-    written::refreshed(kind, text, place)
+    refreshed_skill_use(kind, text, place, true)
+}
+
+pub fn refreshed_skill_use(
+    kind: Kind,
+    text: &str,
+    place: &Place,
+    skill_use: bool,
+) -> Option<String> {
+    written::refreshed(kind, text, place, skill_use)
 }
 
 #[path = "factory_hooks.rs"]

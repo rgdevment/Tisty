@@ -1,6 +1,22 @@
 {
   "model": "opus",
   "hooks": {
+    "UserPromptExpansion": [
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "typed"
+            ],
+            "command": "/Users/a b/bin/tisty",
+            "timeout": 10,
+            "type": "command"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "hooks": [
@@ -63,6 +79,21 @@
           }
         ],
         "matcher": "^(Bash|PowerShell)$"
+      },
+      {
+        "hooks": [
+          {
+            "args": [
+              "hook",
+              "claude-code",
+              "skill"
+            ],
+            "command": "/Users/a b/bin/tisty",
+            "timeout": 10,
+            "type": "command"
+          }
+        ],
+        "matcher": "^Skill$"
       }
     ],
     "SessionStart": [

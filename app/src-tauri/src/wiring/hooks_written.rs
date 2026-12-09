@@ -1,5 +1,5 @@
 use serde_json::Value;
-use tisty_core::hook_table::{ALL, BEFORE, Entry, SHELL, START};
+use tisty_core::hook_table::{ALL, BEFORE, Entry, SHELL, SKILL, SKILL_MOMENTS, START, TYPED};
 
 use super::running::{self, Run};
 use super::{Kind, apart_here, pushed, runs, sound, windows};
@@ -37,48 +37,55 @@ const OLD_BEFORE: [(Kind, &str, &str); 3] = [
     (Kind::Copilot, "preToolUse", "create"),
 ];
 
-const PAST: [Written; 6] = [
+const PAST: [Written; 7] = [
     Written {
         kinds: FIRST,
-        left_out: &[SHELL, BEFORE],
+        left_out: &[SHELL, BEFORE, SKILL, TYPED],
         old_before: false,
         powershell: false,
         short_seconds: true,
     },
     Written {
         kinds: SIX,
-        left_out: &[SHELL],
+        left_out: &[SHELL, SKILL, TYPED],
         old_before: true,
         powershell: true,
         short_seconds: true,
     },
     Written {
         kinds: SIX,
-        left_out: &[SHELL],
+        left_out: &[SHELL, SKILL, TYPED],
         old_before: true,
         powershell: false,
         short_seconds: true,
     },
     Written {
         kinds: SIX,
-        left_out: &[],
+        left_out: &[SKILL, TYPED],
         old_before: true,
         powershell: true,
         short_seconds: true,
     },
     Written {
         kinds: SIX,
-        left_out: &[],
+        left_out: &[SKILL, TYPED],
         old_before: true,
         powershell: false,
         short_seconds: true,
     },
     Written {
         kinds: &ALL,
-        left_out: &[],
+        left_out: &[SKILL, TYPED],
         old_before: false,
         powershell: false,
         short_seconds: true,
+    },
+    Written {
+        kinds: &[Kind::Claude],
+        left_out: &[SKILL, TYPED],
+        old_before: false,
+        powershell: false,
+        short_seconds: false,
     },
 ];
 
@@ -90,26 +97,42 @@ const NOW: Written = Written {
     short_seconds: false,
 };
 
+const QUIET: Written = Written {
+    kinds: &[],
+    left_out: &SKILL_MOMENTS,
+    old_before: false,
+    powershell: false,
+    short_seconds: false,
+};
+
 type Laid = Vec<(&'static str, Value)>;
 
-pub(super) fn behind(kind: Kind, text: &str, place: &Place) -> bool {
+fn now(skill_use: bool) -> &'static Written {
+    match skill_use {
+        true => &NOW,
+        false => &QUIET,
+    }
+}
+
+pub(super) fn behind(kind: Kind, text: &str, place: &Place, skill_use: bool) -> bool {
     let Some(found) = found(kind, text) else {
         return false;
     };
-    if found.is_empty() || counted_alike(&found, &laid(kind, place, &NOW)) {
+    if found.is_empty() || counted_alike(&found, &laid(kind, place, now(skill_use))) {
         return false;
     }
     let past = PAST.iter().filter(|one| one.kinds.contains(&kind));
-    std::iter::once(&NOW)
+    [&NOW, &QUIET]
+        .into_iter()
         .chain(past)
         .any(|one| alike(&found, &laid(kind, place, one)))
 }
 
-pub(super) fn refreshed(kind: Kind, text: &str, place: &Place) -> Option<String> {
-    if !behind(kind, text, place) || apart_here(kind, text, place) {
+pub(super) fn refreshed(kind: Kind, text: &str, place: &Place, skill_use: bool) -> Option<String> {
+    if !behind(kind, text, place, skill_use) || apart_here(kind, text, place) {
         return None;
     }
-    let wanted = laid(kind, place, &NOW);
+    let wanted = laid(kind, place, now(skill_use));
     let mut now = text.to_string();
     while let Some(run) = spare(kind, &now, &wanted) {
         let cut = running::taken_out(&now, &run).filter(|cut| *cut != now)?;

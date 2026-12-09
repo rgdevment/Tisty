@@ -559,14 +559,19 @@ fn tisty_in(place: &Place, at: &Path, text: &str) -> bool {
     })
 }
 
-pub fn hook(id: &str) -> Result<Vec<Seen>, Stuck> {
+pub fn hook(id: &str, skill_use: bool) -> Result<Vec<Seen>, Stuck> {
     let (client, place, _) = asked(id)?;
     unplugged(&client, homes_of(&place))?;
-    hook_at(&client, &place)?;
+    hook_at_as(&client, &place, skill_use)?;
     Ok(seen_in(&place))
 }
 
+#[cfg(test)]
 fn hook_at(client: &Client, place: &Place) -> Result<(), Stuck> {
+    hook_at_as(client, place, true)
+}
+
+fn hook_at_as(client: &Client, place: &Place, skill_use: bool) -> Result<(), Stuck> {
     reachable(place)?;
     let (kind, at) = hooks_of(client, place)?;
     let was = files::text(&at)?;
@@ -574,7 +579,7 @@ fn hook_at(client: &Client, place: &Place) -> Result<(), Stuck> {
         return Err(Stuck::HooksApart(at.display().to_string()));
     }
     let now = kind
-        .with(&was, place)
+        .with(&was, place, skill_use)
         .ok_or_else(|| Stuck::HooksPuzzling(at.display().to_string()))?;
     Writes::default().change(&at, &was, &now, place.moved_aside(&at))
 }
@@ -585,14 +590,14 @@ pub struct Refreshed {
     pub name: String,
 }
 
-pub fn hooks_round(readable: &std::collections::BTreeSet<&str>) -> Vec<Refreshed> {
+pub fn hooks_round(readable: &std::collections::BTreeSet<&str>, skill_use: bool) -> Vec<Refreshed> {
     let Some(place) = here().filter(|place| reachable(place).is_ok()) else {
         return Vec::new();
     };
     let all = catalog::all();
     let mut done: Vec<Refreshed> = all
         .iter()
-        .filter(|client| refreshed_at(client, &place, readable))
+        .filter(|client| refreshed_as(client, &place, readable, skill_use))
         .map(|client| Refreshed {
             id: client.id.clone(),
             name: client.name.clone(),
@@ -603,7 +608,7 @@ pub fn hooks_round(readable: &std::collections::BTreeSet<&str>) -> Vec<Refreshed
             copilot_places(&place)
                 .iter()
                 .filter(|other| writable(other).is_ok())
-                .filter(|other| refreshed_at(copilot, other, readable))
+                .filter(|other| refreshed_as(copilot, other, readable, skill_use))
                 .map(|other| Refreshed {
                     id: row_id(copilot, other),
                     name: copilot_named(copilot, other),
@@ -620,10 +625,20 @@ pub(crate) fn copilot_named(client: &Client, place: &Place) -> String {
     }
 }
 
+#[cfg(test)]
 fn refreshed_at(
     client: &Client,
     place: &Place,
     readable: &std::collections::BTreeSet<&str>,
+) -> bool {
+    refreshed_as(client, place, readable, true)
+}
+
+fn refreshed_as(
+    client: &Client,
+    place: &Place,
+    readable: &std::collections::BTreeSet<&str>,
+    skill_use: bool,
 ) -> bool {
     let Ok((kind, at)) = hooks_of(client, place) else {
         return false;
@@ -638,7 +653,7 @@ fn refreshed_at(
     let Ok(was) = files::text(&at) else {
         return false;
     };
-    let Some(now) = kind.refreshed(&was, place) else {
+    let Some(now) = kind.refreshed(&was, place, skill_use) else {
         return false;
     };
     Writes::default()

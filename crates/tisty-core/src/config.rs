@@ -265,6 +265,10 @@ impl Config {
         self.turn_hooks != Some(false)
     }
 
+    pub fn skill_use(&self) -> bool {
+        self.skill_use != Some(false)
+    }
+
     pub fn history_days(&self) -> u32 {
         crate::history::days_kept(self.history_days)
     }
@@ -495,6 +499,9 @@ pub struct Config {
     /// Read raw by `tisty hook`, which runs on every edit; only `Some(false)` is written.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn_hooks: Option<bool>,
+    /// Read raw by `tisty hook` and the MCP, which count each skill used; only `Some(false)` is written.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skill_use: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relay: Option<crate::relay::record::Consent>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -576,6 +583,7 @@ impl Config {
             key_handed: None,
             asks_open_task: None,
             turn_hooks: None,
+            skill_use: None,
             relay: None,
             relay_wiped_by: None,
             history_days: None,

@@ -4,7 +4,7 @@ use std::path::Path;
 use serde_json::{Value, json};
 
 use super::*;
-use crate::wiring::hooks::with;
+use crate::wiring::hooks::{taken_away, with, with_skill_use, without};
 use crate::wiring::places::Os;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -16,15 +16,17 @@ enum Release {
     V1511,
     V1512,
     V152,
+    V153,
 }
 
-const OLDER: [Release; 6] = [
+const OLDER: [Release; 7] = [
     Release::V149,
     Release::V150,
     Release::Rc1,
     Release::V1510,
     Release::V1511,
     Release::V1512,
+    Release::V152,
 ];
 
 const SIX_KINDS: [Kind; 6] = [
@@ -247,6 +249,10 @@ fn specs(kind: Kind, release: Release) -> Vec<Spec> {
     if release >= Release::V1510 {
         all.push(shell);
     }
+    if release >= Release::V153 && kind == Kind::Claude {
+        all.push(("PostToolUse", Some("^Skill$"), "skill", true));
+        all.push(("UserPromptExpansion", None, "typed", true));
+    }
     all
 }
 
@@ -443,7 +449,7 @@ fn the_run(said: &mut Value) -> &mut Value {
 fn what_the_builder_writes_for_the_current_release_is_what_tisty_writes_now() {
     for ground in grounds() {
         for kind in SIX_KINDS {
-            let built = file(kind, Release::V152, &ground);
+            let built = file(kind, Release::V153, &ground);
             assert_eq!(
                 laid_of(kind, &built),
                 laid_of(kind, &scratch(kind, &ground)),
@@ -462,21 +468,21 @@ fn every_older_release_that_differs_from_today_is_behind_and_comes_up_to_date() 
                 let old = file(*kind, release, &ground);
                 let named = format!("{release:?} {kind:?} {}", ground.named);
 
-                if release == Release::V152 {
-                    assert!(!behind(*kind, &old, &ground.place), "{named}");
-                    assert_eq!(refreshed(*kind, &old, &ground.place), None, "{named}");
+                if release == Release::V152 && *kind != Kind::Claude {
+                    assert!(!behind(*kind, &old, &ground.place, true), "{named}");
+                    assert_eq!(refreshed(*kind, &old, &ground.place, true), None, "{named}");
                     continue;
                 }
-                assert!(behind(*kind, &old, &ground.place), "{named}");
-                let now = refreshed(*kind, &old, &ground.place).expect(&named);
+                assert!(behind(*kind, &old, &ground.place, true), "{named}");
+                let now = refreshed(*kind, &old, &ground.place, true).expect(&named);
 
                 assert_eq!(
                     laid_of(*kind, &now),
                     laid_of(*kind, &scratch(*kind, &ground)),
                     "{named}"
                 );
-                assert!(!behind(*kind, &now, &ground.place), "{named}");
-                assert_eq!(refreshed(*kind, &now, &ground.place), None, "{named}");
+                assert!(!behind(*kind, &now, &ground.place, true), "{named}");
+                assert_eq!(refreshed(*kind, &now, &ground.place, true), None, "{named}");
             }
         }
     }
@@ -487,12 +493,12 @@ fn the_current_table_exactly_as_written_is_not_behind() {
     for ground in grounds() {
         for kind in SIX_KINDS {
             let named = format!("{kind:?} {}", ground.named);
-            let built = file(kind, Release::V152, &ground);
+            let built = file(kind, Release::V153, &ground);
             let own = scratch(kind, &ground);
 
             for text in [built, own] {
-                assert!(!behind(kind, &text, &ground.place), "{named}");
-                assert_eq!(refreshed(kind, &text, &ground.place), None, "{named}");
+                assert!(!behind(kind, &text, &ground.place, true), "{named}");
+                assert_eq!(refreshed(kind, &text, &ground.place, true), None, "{named}");
             }
         }
     }
@@ -502,13 +508,13 @@ fn the_current_table_exactly_as_written_is_not_behind() {
 fn the_current_table_written_twice_is_behind_and_comes_back_as_one_copy() {
     for ground in grounds() {
         for kind in SIX_KINDS {
-            let mut twice = written_in(kind, Release::V152, &ground);
-            twice.extend(written_in(kind, Release::V152, &ground));
+            let mut twice = written_in(kind, Release::V153, &ground);
+            twice.extend(written_in(kind, Release::V153, &ground));
             let text = render(kind, &top_of(kind), &twice);
             let named = format!("{kind:?} {}", ground.named);
 
-            assert!(behind(kind, &text, &ground.place), "{named}");
-            let now = refreshed(kind, &text, &ground.place).expect(&named);
+            assert!(behind(kind, &text, &ground.place, true), "{named}");
+            let now = refreshed(kind, &text, &ground.place, true).expect(&named);
 
             assert_eq!(
                 laid_of(kind, &now),
@@ -529,8 +535,8 @@ fn an_older_release_written_twice_is_behind_and_comes_back_as_one_current_copy()
             let text = render(*kind, &top_of(*kind), &twice);
             let named = format!("{release:?} {kind:?}");
 
-            assert!(behind(*kind, &text, &ground.place), "{named}");
-            let now = refreshed(*kind, &text, &ground.place).expect(&named);
+            assert!(behind(*kind, &text, &ground.place, true), "{named}");
+            let now = refreshed(*kind, &text, &ground.place, true).expect(&named);
 
             assert_eq!(
                 laid_of(*kind, &now),
@@ -545,14 +551,14 @@ fn an_older_release_written_twice_is_behind_and_comes_back_as_one_current_copy()
 fn one_entry_written_twice_among_the_rest_is_behind_but_not_an_extra_one_of_another_kind() {
     let ground = posix();
     for kind in SIX_KINDS {
-        let mut els = written_in(kind, Release::V152, &ground);
+        let mut els = written_in(kind, Release::V153, &ground);
         let again = els[0].clone();
         els.push(again);
         let text = render(kind, &top_of(kind), &els);
 
-        assert!(behind(kind, &text, &ground.place), "{kind:?}");
+        assert!(behind(kind, &text, &ground.place, true), "{kind:?}");
         assert_eq!(
-            laid_of(kind, &refreshed(kind, &text, &ground.place).unwrap()),
+            laid_of(kind, &refreshed(kind, &text, &ground.place, true).unwrap()),
             laid_of(kind, &scratch(kind, &ground)),
             "{kind:?}"
         );
@@ -588,8 +594,8 @@ fn what_the_person_had_stays_byte_for_byte_when_the_tisty_entries_are_refreshed(
                 let old = render(*kind, &top, &els);
                 let named = format!("{release:?} {kind:?} {}", ground.named);
 
-                assert!(behind(*kind, &old, &ground.place), "{named}");
-                let now = refreshed(*kind, &old, &ground.place).expect(&named);
+                assert!(behind(*kind, &old, &ground.place, true), "{named}");
+                let now = refreshed(*kind, &old, &ground.place, true).expect(&named);
 
                 assert!(now.starts_with(&format!("{{\n{top}")), "{named}\n{now}");
                 assert_eq!(now.matches("say done").count(), 1, "{named}\n{now}");
@@ -601,7 +607,7 @@ fn what_the_person_had_stays_byte_for_byte_when_the_tisty_entries_are_refreshed(
                 }
                 laid.retain(|_, list| !list.is_empty());
                 assert_eq!(laid, laid_of(*kind, &scratch(*kind, &ground)), "{named}");
-                assert!(!behind(*kind, &now, &ground.place), "{named}");
+                assert!(!behind(*kind, &now, &ground.place, true), "{named}");
             }
         }
     }
@@ -617,7 +623,7 @@ fn another_key_of_the_file_never_moves() {
         &written_in(Kind::Claude, Release::V150, &ground),
     );
 
-    let now = refreshed(Kind::Claude, &old, &ground.place).unwrap();
+    let now = refreshed(Kind::Claude, &old, &ground.place, true).unwrap();
 
     assert!(now.starts_with(&format!("{{\n{top}")), "{now}");
 }
@@ -639,8 +645,8 @@ fn a_file_with_no_tisty_entry_is_never_behind() {
     let ground = posix();
     for kind in SIX_KINDS {
         for text in theirs {
-            assert!(!behind(kind, text, &ground.place), "{kind:?} {text}");
-            assert_eq!(refreshed(kind, text, &ground.place), None, "{kind:?}");
+            assert!(!behind(kind, text, &ground.place, true), "{kind:?} {text}");
+            assert_eq!(refreshed(kind, text, &ground.place, true), None, "{kind:?}");
         }
     }
 }
@@ -650,7 +656,7 @@ fn entries_of_other_agents_in_the_same_file_are_not_taken_for_this_ones() {
     let ground = posix();
     let gemini = file(Kind::Gemini, Release::V1510, &ground);
     for kind in [Kind::Claude, Kind::Cursor, Kind::Copilot, Kind::Codex] {
-        assert!(!behind(kind, &gemini, &ground.place), "{kind:?}");
+        assert!(!behind(kind, &gemini, &ground.place, true), "{kind:?}");
     }
 }
 
@@ -668,11 +674,14 @@ fn antigravity_on_windows_counts_with_either_quoting_for_every_past_snapshot() {
             let text = render(Kind::Antigravity, "", &els);
             let named = format!("{release:?} old_quote={old_quote}");
 
-            assert!(behind(Kind::Antigravity, &text, &ground.place), "{named}");
+            assert!(
+                behind(Kind::Antigravity, &text, &ground.place, true),
+                "{named}"
+            );
             assert_eq!(
                 laid_of(
                     Kind::Antigravity,
-                    &refreshed(Kind::Antigravity, &text, &ground.place).unwrap()
+                    &refreshed(Kind::Antigravity, &text, &ground.place, true).unwrap()
                 ),
                 laid_of(Kind::Antigravity, &scratch(Kind::Antigravity, &ground)),
                 "{named}"
@@ -688,7 +697,7 @@ fn antigravity_with_the_moments_of_today_is_behind_only_while_it_is_quoted_the_o
     for (old_quote, expected) in [(true, true), (false, false)] {
         let els = written_seconds(
             Kind::Antigravity,
-            Release::V152,
+            Release::V153,
             command,
             true,
             old_quote,
@@ -697,7 +706,7 @@ fn antigravity_with_the_moments_of_today_is_behind_only_while_it_is_quoted_the_o
         let text = render(Kind::Antigravity, "", &els);
 
         assert_eq!(
-            behind(Kind::Antigravity, &text, &ground.place),
+            behind(Kind::Antigravity, &text, &ground.place, true),
             expected,
             "old_quote={old_quote}"
         );
@@ -722,7 +731,7 @@ fn antigravity_quoted_both_ways_in_one_file_is_not_behind() {
     els[0] = old[0].clone();
     let text = render(Kind::Antigravity, "", &els);
 
-    assert!(!behind(Kind::Antigravity, &text, &ground.place));
+    assert!(!behind(Kind::Antigravity, &text, &ground.place, true));
 }
 
 fn kinds_with_groups(kind: Kind) -> bool {
@@ -846,14 +855,17 @@ fn a_file_retouched_in_any_way_is_left_alone() {
     for ground in [posix(), windows_ground()] {
         for kind in SIX_KINDS {
             let control = file(kind, Release::Rc1, &ground);
-            assert!(behind(kind, &control, &ground.place), "control {kind:?}");
+            assert!(
+                behind(kind, &control, &ground.place, true),
+                "control {kind:?}"
+            );
 
             for (named, els) in retouches(kind, &ground) {
                 let text = render(kind, &top_of(kind), &els);
                 let said = format!("{named} / {kind:?} / {}", ground.named);
 
-                assert!(!behind(kind, &text, &ground.place), "{said}\n{text}");
-                assert_eq!(refreshed(kind, &text, &ground.place), None, "{said}");
+                assert!(!behind(kind, &text, &ground.place, true), "{said}\n{text}");
+                assert_eq!(refreshed(kind, &text, &ground.place, true), None, "{said}");
             }
         }
     }
@@ -863,14 +875,18 @@ fn a_file_retouched_in_any_way_is_left_alone() {
 fn a_retouch_in_the_current_table_is_left_alone_too() {
     let ground = posix();
     for kind in SIX_KINDS {
-        let mut els = written_in(kind, Release::V152, &ground);
+        let mut els = written_in(kind, Release::V153, &ground);
         tweak(&mut els, 0, |said| {
             the_run(said)["note"] = json!(true);
         });
         let text = render(kind, &top_of(kind), &els);
 
-        assert!(!behind(kind, &text, &ground.place), "{kind:?}");
-        assert_eq!(refreshed(kind, &text, &ground.place), None, "{kind:?}");
+        assert!(!behind(kind, &text, &ground.place, true), "{kind:?}");
+        assert_eq!(
+            refreshed(kind, &text, &ground.place, true),
+            None,
+            "{kind:?}"
+        );
     }
 }
 
@@ -880,8 +896,8 @@ fn codex_and_antigravity_never_wrote_the_first_release_so_it_is_not_taken_for_th
     for kind in [Kind::Codex, Kind::Antigravity] {
         let old = file(kind, Release::V149, &ground);
 
-        assert!(!behind(kind, &old, &ground.place), "{kind:?}");
-        assert_eq!(refreshed(kind, &old, &ground.place), None, "{kind:?}");
+        assert!(!behind(kind, &old, &ground.place, true), "{kind:?}");
+        assert_eq!(refreshed(kind, &old, &ground.place, true), None, "{kind:?}");
     }
 }
 
@@ -891,10 +907,10 @@ fn a_file_that_cannot_take_the_current_table_is_left_as_it_is() {
     let mut els = written_in(Kind::Claude, Release::V1510, &ground);
     els.push(("Stop".to_string(), "{ \"hooks\": [ ".to_string()));
     let broken = render(Kind::Claude, "", &els);
-    assert_eq!(refreshed(Kind::Claude, &broken, &ground.place), None);
+    assert_eq!(refreshed(Kind::Claude, &broken, &ground.place, true), None);
 
     let not_list = "{ \"hooks\": { \"Stop\": 3 } }";
-    assert_eq!(refreshed(Kind::Claude, not_list, &ground.place), None);
+    assert_eq!(refreshed(Kind::Claude, not_list, &ground.place, true), None);
 }
 
 fn ordered_of(kind: Kind, text: &str) -> BTreeMap<String, Vec<String>> {
@@ -915,7 +931,7 @@ fn normal(said: &str) -> String {
 }
 
 fn current_texts(kind: Kind, ground: &Ground) -> Vec<String> {
-    written_in(kind, Release::V152, ground)
+    written_in(kind, Release::V153, ground)
         .into_iter()
         .map(|(_, said)| said)
         .collect()
@@ -943,9 +959,13 @@ fn a_codex_install_without_shell_keeps_what_the_person_had_and_comes_up_to_date(
         els.extend(written_in(Kind::Codex, Release::Rc1, &ground));
         els.push(("PostToolUse".to_string(), PERSON_GROUP.to_string()));
         let old = render(Kind::Codex, "", &els);
-        assert!(behind(Kind::Codex, &old, &ground.place), "{}", ground.named);
+        assert!(
+            behind(Kind::Codex, &old, &ground.place, true),
+            "{}",
+            ground.named
+        );
 
-        let now = refreshed(Kind::Codex, &old, &ground.place).unwrap();
+        let now = refreshed(Kind::Codex, &old, &ground.place, true).unwrap();
 
         let after = ordered_of(Kind::Codex, &now);
         let person = normal(PERSON_GROUP);
@@ -968,7 +988,7 @@ fn a_codex_install_without_shell_keeps_what_the_person_had_and_comes_up_to_date(
         }
         laid.retain(|_, list| !list.is_empty());
         assert_eq!(laid, laid_of(Kind::Codex, &scratch(Kind::Codex, &ground)));
-        assert!(!behind(Kind::Codex, &now, &ground.place));
+        assert!(!behind(Kind::Codex, &now, &ground.place, true));
     }
 }
 
@@ -977,12 +997,12 @@ fn entries_already_as_today_keep_their_text_and_order_and_the_rest_is_cut_and_ap
     for release in OLDER {
         for ground in grounds() {
             for kind in kinds_of(release) {
-                if release == Release::V152 {
+                if release == Release::V152 && *kind != Kind::Claude {
                     continue;
                 }
                 let named = format!("{release:?} {kind:?} {}", ground.named);
                 let old = file(*kind, release, &ground);
-                let now = refreshed(*kind, &old, &ground.place).expect(&named);
+                let now = refreshed(*kind, &old, &ground.place, true).expect(&named);
                 let current = current_texts(*kind, &ground);
                 let from = ordered_of(*kind, &old);
                 let to = ordered_of(*kind, &now);
@@ -1015,7 +1035,7 @@ fn the_entries_that_were_stale_are_replaced_at_the_end_of_their_lists() {
         let old = file(kind, Release::V1511, &ground);
         let stale = ordered_of(kind, &old)[event].clone();
 
-        let now = refreshed(kind, &old, &ground.place).unwrap();
+        let now = refreshed(kind, &old, &ground.place, true).unwrap();
 
         let list = &ordered_of(kind, &now)[event];
         let today = current_texts(kind, &ground);
@@ -1040,7 +1060,7 @@ fn a_stale_entry_ahead_of_current_ones_is_cut_and_the_current_ones_stay() {
     els.rotate_left(at);
     let old = render(Kind::Cursor, &top_of(Kind::Cursor), &els);
 
-    let now = refreshed(Kind::Cursor, &old, &ground.place).unwrap();
+    let now = refreshed(Kind::Cursor, &old, &ground.place, true).unwrap();
 
     assert!(!now.contains(&stale), "{now}");
     assert_eq!(
@@ -1053,7 +1073,7 @@ fn a_stale_entry_ahead_of_current_ones_is_cut_and_the_current_ones_stay() {
 fn copies_collapse_keeping_the_first_one_where_it_stands() {
     let ground = posix();
     for kind in SIX_KINDS {
-        let els = written_in(kind, Release::V152, &ground);
+        let els = written_in(kind, Release::V153, &ground);
         let (event, compact) = els[0].clone();
         let parsed = serde_json::from_str::<Value>(&compact).unwrap();
         let pretty = serde_json::to_string_pretty(&parsed).unwrap();
@@ -1061,7 +1081,7 @@ fn copies_collapse_keeping_the_first_one_where_it_stands() {
         let mut pretty_first = vec![(event.clone(), pretty.clone())];
         pretty_first.extend(els.clone());
         let old = render(kind, &top_of(kind), &pretty_first);
-        let now = refreshed(kind, &old, &ground.place).unwrap();
+        let now = refreshed(kind, &old, &ground.place, true).unwrap();
         assert!(now.contains(&pretty), "{kind:?} first copy kept");
         assert!(!now.contains(&compact), "{kind:?} second copy cut");
         assert_eq!(ordered_of(kind, &now)[&event][0], normal(&compact));
@@ -1074,7 +1094,7 @@ fn copies_collapse_keeping_the_first_one_where_it_stands() {
         let mut compact_first = els.clone();
         compact_first.push((event.clone(), pretty.clone()));
         let old = render(kind, &top_of(kind), &compact_first);
-        let now = refreshed(kind, &old, &ground.place).unwrap();
+        let now = refreshed(kind, &old, &ground.place, true).unwrap();
         assert!(now.contains(&compact), "{kind:?} first copy kept");
         assert!(!now.contains(&pretty), "{kind:?} second copy cut");
     }
@@ -1090,7 +1110,7 @@ fn the_antigravity_root_stays_where_it_was_in_the_file() {
         &format!("  \"mine\": {theirs},\n"),
         &written_in(Kind::Antigravity, Release::Rc1, &ground),
     );
-    let now = refreshed(Kind::Antigravity, &first, &ground.place).unwrap();
+    let now = refreshed(Kind::Antigravity, &first, &ground.place, true).unwrap();
     assert!(now.starts_with("{\n  \"mine\": "), "{now}");
     assert!(
         now.find("\"mine\"").unwrap() < now.find("\"tisty\"").unwrap(),
@@ -1103,7 +1123,7 @@ fn the_antigravity_root_stays_where_it_was_in_the_file() {
         &written_in(Kind::Antigravity, Release::Rc1, &ground),
     );
     let last = with_a_root_after(&rendered, "mine", theirs);
-    let now = refreshed(Kind::Antigravity, &last, &ground.place).unwrap();
+    let now = refreshed(Kind::Antigravity, &last, &ground.place, true).unwrap();
     assert!(
         now.find("\"tisty\"").unwrap() < now.find("\"mine\"").unwrap(),
         "{now}"
@@ -1119,12 +1139,15 @@ fn a_file_the_person_runs_in_a_way_of_their_own_is_never_refreshed() {
         "",
         &written_in(Kind::Antigravity, Release::Rc1, &ground),
     );
-    assert!(behind(Kind::Antigravity, &old, &ground.place));
+    assert!(behind(Kind::Antigravity, &old, &ground.place, true));
     let other = "{ \"Stop\": [ { \"command\": \"/x/tisty hook antigravity stop\" } ] }";
     let apart = with_a_root_after(&old, "other", other);
 
-    assert!(behind(Kind::Antigravity, &apart, &ground.place));
-    assert_eq!(refreshed(Kind::Antigravity, &apart, &ground.place), None);
+    assert!(behind(Kind::Antigravity, &apart, &ground.place, true));
+    assert_eq!(
+        refreshed(Kind::Antigravity, &apart, &ground.place, true),
+        None
+    );
 }
 
 fn timeouts_of(kind: Kind, text: &str) -> Vec<u64> {
@@ -1165,8 +1188,8 @@ fn the_short_timeouts_of_the_release_candidate_come_up_to_ten_seconds_and_start_
             let old = file(kind, Release::V1512, &ground);
             let named = format!("{kind:?} {}", ground.named);
 
-            assert!(behind(kind, &old, &ground.place), "{named}");
-            let now = refreshed(kind, &old, &ground.place).expect(&named);
+            assert!(behind(kind, &old, &ground.place, true), "{named}");
+            let now = refreshed(kind, &old, &ground.place, true).expect(&named);
 
             let mut seconds = timeouts_of(kind, &now);
             seconds.sort();
@@ -1180,7 +1203,7 @@ fn the_short_timeouts_of_the_release_candidate_come_up_to_ten_seconds_and_start_
                 laid_of(kind, &scratch(kind, &ground)),
                 "{named}"
             );
-            assert_eq!(refreshed(kind, &now, &ground.place), None, "{named}");
+            assert_eq!(refreshed(kind, &now, &ground.place, true), None, "{named}");
         }
     }
 }
@@ -1195,7 +1218,7 @@ fn the_release_candidate_with_a_hook_of_the_person_keeps_it_byte_for_byte_when_t
             let old = render(kind, &top, &els);
             let named = format!("{kind:?} {}", ground.named);
 
-            let now = refreshed(kind, &old, &ground.place).expect(&named);
+            let now = refreshed(kind, &old, &ground.place, true).expect(&named);
 
             assert!(now.starts_with(&format!("{{\n{top}")), "{named}\n{now}");
             assert_eq!(now.matches("say done").count(), 1, "{named}\n{now}");
@@ -1204,7 +1227,7 @@ fn the_release_candidate_with_a_hook_of_the_person_keeps_it_byte_for_byte_when_t
                 timeouts_of(kind, &now).iter().all(|n| *n == 10 || *n == 15),
                 "{named}"
             );
-            assert!(!behind(kind, &now, &ground.place), "{named}");
+            assert!(!behind(kind, &now, &ground.place, true), "{named}");
         }
     }
 }
@@ -1231,8 +1254,8 @@ fn a_timeout_the_person_changed_by_hand_is_not_refreshed() {
         let text = render(kind, &top_of(kind), &els);
         let named = format!("{kind:?}");
 
-        assert!(!behind(kind, &text, &ground.place), "{named}");
-        assert_eq!(refreshed(kind, &text, &ground.place), None, "{named}");
+        assert!(!behind(kind, &text, &ground.place, true), "{named}");
+        assert_eq!(refreshed(kind, &text, &ground.place, true), None, "{named}");
     }
 }
 
@@ -1302,8 +1325,8 @@ fn qwen_factory_and_devin_with_the_short_seconds_of_the_release_candidate_come_u
                 shorts.contains(&3) && shorts.contains(&5),
                 "{named} {shorts:?}"
             );
-            assert!(behind(kind, &text, &ground.place), "{named}");
-            let now_text = refreshed(kind, &text, &ground.place).expect(&named);
+            assert!(behind(kind, &text, &ground.place, true), "{named}");
+            let now_text = refreshed(kind, &text, &ground.place, true).expect(&named);
             let now: Value = serde_json::from_str(&now_text).unwrap();
 
             let mut seconds = timeouts_of_value(kind, &now);
@@ -1329,8 +1352,12 @@ fn qwen_factory_and_devin_with_the_short_seconds_of_the_release_candidate_come_u
                 "{named}"
             );
             assert_eq!(now_text.matches("say done").count(), 2, "{named}");
-            assert!(!behind(kind, &now_text, &ground.place), "{named}");
-            assert_eq!(refreshed(kind, &now_text, &ground.place), None, "{named}");
+            assert!(!behind(kind, &now_text, &ground.place, true), "{named}");
+            assert_eq!(
+                refreshed(kind, &now_text, &ground.place, true),
+                None,
+                "{named}"
+            );
 
             let mut ours = now.clone();
             let events = the_events_of(kind, &mut ours);
@@ -1350,4 +1377,246 @@ fn timeouts_of_value(kind: Kind, doc: &Value) -> Vec<u64> {
     let mut found = Vec::new();
     collect_timeouts(kind, &hooks_of(kind, doc), &mut found);
     found
+}
+
+const PERSON_EXPANSION: &str = r#"{ "hooks": [ { "type": "command", "command": "say typed" } ] }"#;
+
+fn full_file(ground: &Ground) -> String {
+    file(Kind::Claude, Release::V153, ground)
+}
+
+fn quiet_file(ground: &Ground) -> String {
+    file(Kind::Claude, Release::V152, ground)
+}
+
+fn with_person_first(ground: &Ground, release: Release) -> String {
+    let mut els: Els = vec![(
+        "UserPromptExpansion".to_string(),
+        PERSON_EXPANSION.to_string(),
+    )];
+    els.extend(written_in(Kind::Claude, release, ground));
+    render(Kind::Claude, "", &els)
+}
+
+fn skill_entries_in(text: &str) -> usize {
+    text.matches("\"skill\"").count() + text.matches("\"typed\"").count()
+}
+
+#[test]
+fn what_the_builder_writes_for_a_quiet_install_is_what_tisty_writes_with_skill_use_off() {
+    for ground in grounds() {
+        let quiet = with_skill_use(Kind::Claude, "", &ground.place, false).unwrap();
+        assert_eq!(
+            laid_of(Kind::Claude, &quiet),
+            laid_of(Kind::Claude, &quiet_file(&ground)),
+            "{}",
+            ground.named
+        );
+        assert_eq!(skill_entries_in(&quiet), 0, "{quiet}");
+        assert!(!quiet.contains("UserPromptExpansion"), "{quiet}");
+    }
+}
+
+#[test]
+fn a_full_current_file_with_skill_use_off_is_behind_and_comes_to_the_quiet_layout() {
+    for ground in grounds() {
+        let full = full_file(&ground);
+        let named = ground.named;
+        assert!(behind(Kind::Claude, &full, &ground.place, false), "{named}");
+
+        let now = refreshed(Kind::Claude, &full, &ground.place, false).expect(named);
+
+        assert_eq!(
+            laid_of(Kind::Claude, &now),
+            laid_of(Kind::Claude, &quiet_file(&ground)),
+            "{named}\n{now}"
+        );
+        assert!(!now.contains("UserPromptExpansion"), "{named}\n{now}");
+        assert!(!behind(Kind::Claude, &now, &ground.place, false), "{named}");
+        assert_eq!(refreshed(Kind::Claude, &now, &ground.place, false), None);
+    }
+}
+
+#[test]
+fn a_full_current_file_with_skill_use_on_is_not_behind() {
+    for ground in grounds() {
+        let full = full_file(&ground);
+        assert!(!behind(Kind::Claude, &full, &ground.place, true));
+        assert_eq!(refreshed(Kind::Claude, &full, &ground.place, true), None);
+    }
+}
+
+#[test]
+fn a_quiet_file_with_skill_use_off_is_not_behind() {
+    for ground in grounds() {
+        let quiet = quiet_file(&ground);
+        assert!(!behind(Kind::Claude, &quiet, &ground.place, false));
+        assert_eq!(refreshed(Kind::Claude, &quiet, &ground.place, false), None);
+    }
+}
+
+#[test]
+fn a_quiet_file_with_skill_use_back_on_is_behind_and_comes_to_the_full_layout() {
+    for ground in grounds() {
+        let quiet = quiet_file(&ground);
+        let named = ground.named;
+        assert!(behind(Kind::Claude, &quiet, &ground.place, true), "{named}");
+
+        let now = refreshed(Kind::Claude, &quiet, &ground.place, true).expect(named);
+
+        assert_eq!(
+            laid_of(Kind::Claude, &now),
+            laid_of(Kind::Claude, &full_file(&ground)),
+            "{named}\n{now}"
+        );
+        assert!(!behind(Kind::Claude, &now, &ground.place, true), "{named}");
+        assert_eq!(refreshed(Kind::Claude, &now, &ground.place, true), None);
+    }
+}
+
+#[test]
+fn on_off_on_ends_with_the_layout_it_began_with() {
+    for ground in grounds() {
+        let full = full_file(&ground);
+        let off = refreshed(Kind::Claude, &full, &ground.place, false).unwrap();
+        let on = refreshed(Kind::Claude, &off, &ground.place, true).unwrap();
+
+        assert_eq!(
+            laid_of(Kind::Claude, &on),
+            laid_of(Kind::Claude, &full),
+            "{}",
+            ground.named
+        );
+    }
+}
+
+#[test]
+fn an_older_release_with_skill_use_off_lands_on_the_quiet_layout() {
+    for release in OLDER {
+        for ground in grounds() {
+            let old = file(Kind::Claude, release, &ground);
+            let named = format!("{release:?} {}", ground.named);
+            if release == Release::V152 {
+                assert!(!behind(Kind::Claude, &old, &ground.place, false), "{named}");
+                continue;
+            }
+            assert!(behind(Kind::Claude, &old, &ground.place, false), "{named}");
+
+            let now = refreshed(Kind::Claude, &old, &ground.place, false).expect(&named);
+
+            assert_eq!(
+                laid_of(Kind::Claude, &now),
+                laid_of(Kind::Claude, &quiet_file(&ground)),
+                "{named}\n{now}"
+            );
+            assert_eq!(skill_entries_in(&now), 0, "{named}\n{now}");
+            assert!(!behind(Kind::Claude, &now, &ground.place, false), "{named}");
+        }
+    }
+}
+
+#[test]
+fn an_older_release_with_skill_use_on_lands_on_the_full_layout() {
+    for release in OLDER {
+        for ground in grounds() {
+            let old = file(Kind::Claude, release, &ground);
+            let named = format!("{release:?} {}", ground.named);
+
+            let now = refreshed(Kind::Claude, &old, &ground.place, true).expect(&named);
+
+            assert_eq!(
+                laid_of(Kind::Claude, &now),
+                laid_of(Kind::Claude, &full_file(&ground)),
+                "{named}\n{now}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_persons_own_hook_under_user_prompt_expansion_stays_byte_for_byte_turning_skill_use_off() {
+    let ground = posix();
+    let full = with_person_first(&ground, Release::V153);
+    assert!(!behind(Kind::Claude, &full, &ground.place, true));
+
+    let now = refreshed(Kind::Claude, &full, &ground.place, false).unwrap();
+
+    assert!(now.contains(PERSON_EXPANSION), "{now}");
+    assert_eq!(
+        ordered_of(Kind::Claude, &now)["UserPromptExpansion"],
+        vec![normal(PERSON_EXPANSION)],
+        "{now}"
+    );
+    assert_eq!(skill_entries_in(&now), 0, "{now}");
+    assert!(!behind(Kind::Claude, &now, &ground.place, false));
+}
+
+#[test]
+fn a_persons_own_hook_under_user_prompt_expansion_stays_byte_for_byte_turning_skill_use_on() {
+    let ground = posix();
+    let quiet = with_person_first(&ground, Release::V152);
+    assert!(behind(Kind::Claude, &quiet, &ground.place, true));
+
+    let now = refreshed(Kind::Claude, &quiet, &ground.place, true).unwrap();
+
+    assert!(now.contains(PERSON_EXPANSION), "{now}");
+    let list = &ordered_of(Kind::Claude, &now)["UserPromptExpansion"];
+    assert_eq!(list.len(), 2, "{now}");
+    assert_eq!(list[0], normal(PERSON_EXPANSION));
+    assert!(list[1].contains("\"typed\""), "{now}");
+    assert!(!behind(Kind::Claude, &now, &ground.place, true));
+}
+
+#[test]
+fn a_persons_hook_and_tistys_in_a_fresh_install_with_skill_use_off_leave_no_skill_entries() {
+    let ground = posix();
+    let theirs = format!(
+        "{{\n  \"hooks\": {{\n    \"UserPromptExpansion\": [\n      {PERSON_EXPANSION}\n    ]\n  }}\n}}\n"
+    );
+
+    let now = with_skill_use(Kind::Claude, &theirs, &ground.place, false).unwrap();
+
+    assert!(now.contains(PERSON_EXPANSION), "{now}");
+    assert_eq!(skill_entries_in(&now), 0, "{now}");
+    assert_eq!(
+        ordered_of(Kind::Claude, &now)["UserPromptExpansion"],
+        vec![normal(PERSON_EXPANSION)]
+    );
+}
+
+#[test]
+fn taking_tistys_hooks_away_removes_both_skill_entries() {
+    for ground in grounds() {
+        let full = full_file(&ground);
+        assert_eq!(skill_entries_in(&full), 2, "{}", ground.named);
+
+        for gone in [
+            without(Kind::Claude, &full),
+            taken_away(Kind::Claude, &full, None),
+        ] {
+            let gone = gone.expect(ground.named);
+            assert_eq!(skill_entries_in(&gone), 0, "{}\n{gone}", ground.named);
+            assert!(!gone.contains("claude-code"), "{}\n{gone}", ground.named);
+            assert!(
+                !gone.contains("UserPromptExpansion"),
+                "{}\n{gone}",
+                ground.named
+            );
+        }
+    }
+}
+
+#[test]
+fn taking_tistys_hooks_away_leaves_a_persons_hook_under_user_prompt_expansion() {
+    let ground = posix();
+    let full = with_person_first(&ground, Release::V153);
+
+    let gone = without(Kind::Claude, &full).unwrap();
+
+    assert!(gone.contains(PERSON_EXPANSION), "{gone}");
+    assert!(!gone.contains("claude-code"), "{gone}");
+    assert_eq!(
+        ordered_of(Kind::Claude, &gone)["UserPromptExpansion"],
+        vec![normal(PERSON_EXPANSION)]
+    );
 }

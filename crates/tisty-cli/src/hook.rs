@@ -9,6 +9,7 @@ mod publish;
 #[cfg(tisty_flag = "relay")]
 pub(crate) mod relay;
 pub(crate) mod said;
+mod skill;
 #[cfg(tisty_flag = "relay")]
 mod tree;
 
@@ -92,6 +93,13 @@ fn now() -> i128 {
 
 fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -> Option<String> {
     let heard = Heard::read(raw);
+    // A use is counted whatever the turn hooks say, as the start is: the line holds no session.
+    if let Some(by) = skill::by(moment) {
+        if Settings::of(paths).skill_use != Some(false) && !borrowed(client, &heard) {
+            skill::kept(paths.cache(), client.id(), raw, by, at);
+        }
+        return None;
+    }
     if moment == "before" && !asking::may_ask(&Here::now(), &Call::read(raw), heard.tool()) {
         return None;
     }
@@ -650,6 +658,8 @@ fn asked_at_the_end(paths: &Paths, session: &Session, marks: &Marks, at: i128) -
 pub(crate) struct Settings {
     #[serde(default)]
     turn_hooks: Option<bool>,
+    #[serde(default)]
+    skill_use: Option<bool>,
     #[serde(default)]
     agent_id: Option<String>,
     #[cfg(tisty_flag = "relay")]

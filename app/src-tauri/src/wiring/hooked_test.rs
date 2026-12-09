@@ -112,8 +112,11 @@ fn the_plugin_answers_each_question_about_its_file_the_way_its_module_does() {
     assert!(Hooked::Plugin.apart_here(FOREIGN, &place));
     assert!(!Hooked::Plugin.apart_here(&ours, &place));
     assert!(!Hooked::Plugin.apart_here("", &place));
-    assert_eq!(Hooked::Plugin.with("", &place), Some(plugin::written(NEW)));
-    assert_eq!(Hooked::Plugin.with(FOREIGN, &place), None);
+    assert_eq!(
+        Hooked::Plugin.with("", &place, true),
+        Some(plugin::written(NEW))
+    );
+    assert_eq!(Hooked::Plugin.with(FOREIGN, &place, true), None);
     assert_eq!(
         Hooked::Plugin.repointed(&ours, &place, &[OLD.to_string()]),
         Some(plugin::written(NEW))
