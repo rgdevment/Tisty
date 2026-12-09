@@ -283,12 +283,12 @@ A step that will not be done is not taken off: the agent discards it with why, a
 
 > task_edit_steps {"task": "…", "action": "discard", "step": "Retry from the phone", "why": "The provider retries on its own"}
 
-A pull request, an issue met on the way or something pending is a record on `task_note`. A pull request goes in when it opens, with its link, branch and full commit; the first line of the note is its title.
+A pull request, an issue met on the way or something pending is a record on `task_note`. A pull request goes in when it opens, with its link, branch and full commit; `title` names it, or else the first line of the note does.
 
 > task_note {"task": "…", "action": "add", "body": "Confirmation webhook
 Retries and signature check", "record": {"kind": "pr", "stage": "open", "url": "https://github.com/acme/shop/pull/42", "branch": "feat/webhook", "commit": "…"}}
 
-The same link sent again moves it, never its title: `failed` with what failed, `fixed`, `merged` once the agent sees it merged, or `discarded` with why. A branch with no pull request yet goes in the same way with `repo` in place of `url`, and takes its link when the pull request opens.
+The same link sent again moves it, and renames it only with `title`: `failed` with what failed, `fixed`, `merged` once the agent sees it merged, or `discarded` with why. A branch with no pull request yet goes in the same way with `repo` in place of `url`, and takes its link when the pull request opens.
 Once the task is closed, only that move is left: an open pull request can still end merged, failed, fixed or discarded, and the task stays closed.
 A pull request a note only linked, as notes did before 1.56, is listed apart in `prs_linked`, with no stage, until the same link is recorded.
 

@@ -718,8 +718,20 @@ fn a_record_that_does_not_fit_is_refused_and_nothing_is_written() {
             "is not a repo",
         ),
         (
-            json!({ "kind": "pr", "stage": "open", "url": URL, "title": "Mine" }),
-            "`title` is not something `record` takes",
+            json!({ "kind": "pr", "stage": "open", "url": URL, "name": "Mine" }),
+            "`name` is not something `record` takes",
+        ),
+        (
+            json!({ "kind": "pr", "stage": "open", "url": URL, "name": "Mine" }),
+            "Without `title`, its title is the body's first line.",
+        ),
+        (
+            json!({ "kind": "pr", "stage": "open", "url": URL, "title": "Two\nlines" }),
+            "`title` names the record in one line of at most 200 characters",
+        ),
+        (
+            json!({ "kind": "pr", "stage": "open", "url": URL, "title": "t".repeat(201) }),
+            "`title` names the record in one line of at most 200 characters",
         ),
     ];
     for (record, said) in cases {
@@ -864,6 +876,11 @@ fn a_closed_task_refuses_everything_but_an_open_record_ending() {
             "Repo",
             json!({ "stage": "merged", "ref": record, "repo": "github.com/o/r" }),
         ),
+        record_args(
+            &task,
+            "Named",
+            json!({ "stage": "merged", "ref": record, "title": "Another name" }),
+        ),
         json!({ "action": "add", "task": task, "body": "On a step", "step": "one",
             "record": { "stage": "merged", "ref": record } }),
         json!({ "action": "add", "task": task, "body": "A plain note" }),
@@ -882,6 +899,31 @@ fn a_closed_task_refuses_everything_but_an_open_record_ending() {
         tisty_core::model::RecordStage::Open
     );
     assert_eq!(state.tasks[&id].records.len(), 1);
+}
+
+#[test]
+fn a_closed_task_takes_a_record_ending_that_repeats_its_own_title() {
+    let served = Served::new();
+    let (task, _record) = closed_with_an_open_pr(&served);
+    let id = person::task(&task);
+    let mut talk = served.connect();
+
+    talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Landed",
+            json!({ "url": URL, "stage": "merged", "title": "Export the data" }),
+        ),
+    );
+
+    let state = served.person().state();
+    assert_eq!(
+        state.tasks[&id].records[0].stage,
+        tisty_core::model::RecordStage::Merged
+    );
+    assert_eq!(state.tasks[&id].records[0].title, "Export the data");
+    assert!(!state.tasks[&id].is_open());
 }
 
 #[test]
@@ -1428,4 +1470,179 @@ fn a_title_of_exactly_two_hundred_characters_is_not_cut() {
     );
 
     assert!(!told(&said).contains("title is cut"), "{}", told(&said));
+}
+
+#[test]
+fn a_pull_request_filed_with_a_title_is_named_by_it_and_the_whole_body_is_its_why() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "First line of the body\nSecond line",
+            json!({ "kind": "pr", "stage": "open", "url": URL, "title": "Export the data" }),
+        ),
+    );
+
+    let records = records_of(&served, &task);
+    assert_eq!(records.len(), 1);
+    assert_eq!(records[0].title, "Export the data");
+    assert_eq!(
+        records[0].why.as_deref(),
+        Some("First line of the body\nSecond line")
+    );
+}
+
+#[test]
+fn a_title_of_exactly_two_hundred_characters_names_a_record_whole() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let long = "t".repeat(200);
+
+    talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Why it matters",
+            json!({ "kind": "pr", "stage": "open", "url": URL, "title": long }),
+        ),
+    );
+
+    assert_eq!(records_of(&served, &task)[0].title, long);
+}
+
+#[test]
+fn a_record_sent_again_with_another_title_is_renamed_by_link_and_by_ref_and_keeps_the_rest() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let filed = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Export the data\nCI is green", "step": "two",
+            "record": { "kind": "pr", "stage": "open", "url": URL, "branch": "feat/export", "commit": SHA } }),
+    );
+    let before = records_of(&served, &task)[0].clone();
+    assert!(before.step.is_some());
+    let record = shown(&filed)["record"].as_str().unwrap().to_string();
+
+    let said = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Reworded why",
+            json!({ "stage": "open", "url": URL, "title": "Export, renamed" }),
+        ),
+    );
+
+    assert!(
+        told(&said).contains("Its title is now \"Export, renamed\"."),
+        "{}",
+        told(&said)
+    );
+    let one = records_of(&served, &task);
+    assert_eq!(one.len(), 1);
+    assert_eq!(one[0].id, before.id);
+    assert_eq!(one[0].title, "Export, renamed");
+    assert_eq!(one[0].step, before.step);
+    assert_eq!(one[0].url.as_deref(), Some(URL));
+    assert_eq!(one[0].repo, before.repo);
+    assert_eq!(one[0].branch.as_deref(), Some("feat/export"));
+    assert_eq!(one[0].commit.as_deref(), Some(SHA));
+
+    let said = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Landed",
+            json!({ "stage": "merged", "ref": record, "title": "Export, final" }),
+        ),
+    );
+
+    assert!(
+        told(&said).contains("Its title is now \"Export, final\"."),
+        "{}",
+        told(&said)
+    );
+    let one = records_of(&served, &task);
+    assert_eq!(one.len(), 1);
+    assert_eq!(one[0].title, "Export, final");
+    assert_eq!(one[0].stage, tisty_core::model::RecordStage::Merged);
+    assert_eq!(one[0].step, before.step);
+    assert_eq!(one[0].branch.as_deref(), Some("feat/export"));
+    assert_eq!(one[0].commit.as_deref(), Some(SHA));
+}
+
+#[test]
+fn a_record_sent_again_with_its_own_title_is_not_said_to_be_renamed() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    files_a_pr(&mut talk, &task);
+
+    let said = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Landed",
+            json!({ "stage": "merged", "url": URL, "title": "Export the data" }),
+        ),
+    );
+
+    assert!(!told(&said).contains("Its title is now"), "{}", told(&said));
+    assert_eq!(records_of(&served, &task)[0].title, "Export the data");
+}
+
+#[test]
+fn a_record_sent_again_without_a_title_keeps_it_when_merged_failed_or_pushed() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let record = files_a_pr(&mut talk, &task);
+    let newer = "fedcba9876543210fedcba9876543210fedcba98";
+
+    talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Tests broke\nIn the second suite\nAnd the third",
+            json!({ "stage": "failed", "ref": record }),
+        ),
+    );
+    let one = &records_of(&served, &task)[0];
+    assert_eq!(one.title, "Export the data");
+    assert_eq!(
+        one.why.as_deref(),
+        Some("Tests broke\nIn the second suite\nAnd the third")
+    );
+
+    talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Fixed it",
+            json!({ "stage": "open", "url": URL, "commit": newer }),
+        ),
+    );
+    let one = &records_of(&served, &task)[0];
+    assert_eq!(one.title, "Export the data");
+    assert_eq!(one.commit.as_deref(), Some(newer));
+    assert_eq!(one.branch.as_deref(), Some("feat/export"));
+
+    let said = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Merged.",
+            json!({ "stage": "merged", "ref": record }),
+        ),
+    );
+    assert!(!told(&said).contains("Its title is now"), "{}", told(&said));
+    let one = &records_of(&served, &task)[0];
+    assert_eq!(one.title, "Export the data");
+    assert_eq!(one.why.as_deref(), Some("Merged."));
+    assert_eq!(one.stage, tisty_core::model::RecordStage::Merged);
 }
