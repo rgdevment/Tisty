@@ -47,7 +47,7 @@ expression: tool
         "type": "string"
       },
       "task": {
-        "description": "For `attach`: target open task ID (mutually exclusive with `doc`)",
+        "description": "For `attach`: open task ID (or `doc`, not both)",
         "type": "string"
       },
       "title": {

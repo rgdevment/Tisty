@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Add, tick, untick, reword, discard, mark important, or remove/hand off steps on an open task, or update its page `state` digest. On `person` tasks, `tick` records your word for user confirmation. On `remove`, `to_person: true` hands human-only steps to the companion subtask.",
+  "description": "Add, tick, untick, reword, discard (with `why`), mark important, or remove/hand off steps on an open task, or set its page `state`. Metadata via `task_update`, notes via `task_note`. On `person` tasks `tick` is your word for them to confirm; `remove` + `to_person: true` hands them to their subtask.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -38,7 +38,7 @@ expression: tool
         "type": "string"
       },
       "steps": {
-        "description": "Step refs or exact texts (record refs too for `discard`, `important` and `unimportant`; <=100 chars each for `add`; all-or-nothing)",
+        "description": "Step refs or exact texts, all-or-nothing (record refs too for `discard`/`important`/`unimportant`; <=100 chars each on `add`)",
         "items": {
           "type": "string"
         },

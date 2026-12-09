@@ -14,7 +14,7 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "since": {
-        "description": "Cursor from a prior workspace_catch_up for read-only delta replay (includes your own)",
+        "description": "Prior catch-up cursor: replays changes since, read-only (includes your own)",
         "type": "string"
       }
     },

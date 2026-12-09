@@ -90,7 +90,7 @@ expression: tool
         "type": "string"
       },
       "notes": {
-        "description": "For `task`: latest journal notes count (clipped 4000 chars); 0 returns all whole",
+        "description": "For `task`: latest notes to show (clipped at 4000 chars); 0: all, whole",
         "type": "integer"
       },
       "print": {

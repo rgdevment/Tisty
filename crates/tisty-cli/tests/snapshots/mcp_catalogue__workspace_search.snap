@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Search or list open and archived items without reading full bodies. Any task filter excludes docs. `mode` is inferred if omitted (empty `{}` returns full taxonomy).",
+  "description": "Find open or archived tasks and docs by text, source, project, folder, tag or date. Returns IDs, titles and a matching line, never bodies (open via `workspace_read`). Task filters exclude docs. `mode` is inferred; `{}` gives the taxonomy. Page with `after`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -50,7 +50,7 @@ expression: tool
         "type": "integer"
       },
       "lines": {
-        "description": "Include matching excerpt line (default true; false returns titles only)",
+        "description": "Matching line per hit (default true; false: titles only)",
         "type": "boolean"
       },
       "list": {
@@ -58,7 +58,7 @@ expression: tool
         "type": "string"
       },
       "mode": {
-        "description": "Query mode; inferred from params if omitted",
+        "description": "Inferred if omitted",
         "enum": [
           "search",
           "source",
@@ -70,7 +70,7 @@ expression: tool
         "type": "string"
       },
       "part_of": {
-        "description": "Parent task ID; alone gives grouped project stage summary",
+        "description": "Parent task ID; alone, its parts grouped by stage",
         "type": "string"
       },
       "query": {
@@ -78,7 +78,7 @@ expression: tool
         "type": "string"
       },
       "said_done": {
-        "description": "Filter tasks pending human confirmation (true/false)",
+        "description": "Filter tasks pending human confirmation",
         "type": "boolean"
       },
       "scope": {
