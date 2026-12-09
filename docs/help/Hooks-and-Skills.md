@@ -469,26 +469,114 @@ To start a new hook with an agent, make it yourself with **New hook** and ask th
 
 ### How it has run
 
-Tisty measures how your hooks run, without reading their script or what the agent sends them. It never changes one, skips it or raises its deadline: that is yours to decide.
+Tisty measures how your hooks run and gives each one a rating from 1 to 5. For that it counts their calls and reads the script you registered on this computer, never what the agent sends them. It never changes one, skips it or raises its deadline: that is yours to decide.
 
 **On the hook's page**
-The «Last 30 days» row says:
+The **Rating** row says, folded:
 
-- how many times it ran;
-- its **typical** time and its **slow** time, against its deadline. Recent calls weigh more: if you mend a slow hook, within a few days it stops looking slow;
-- the calls that went through unchecked, by reason: it ran out of time, the agent cut it first, it ended with a code other than 0 or 2, its script changed, the interpreter is missing or it did not start;
-- the ones that did not run because you chose so: the agents' door shut or an agent without your yes. Those are not warnings;
-- if it runs around more than one tool or in a WSL distro, the time of each.
+- the rating, with five dots and «3 of 5», and the line of its weakest side, such as «It usually takes 0.4 s; one call in ten takes over 2.0 s»;
+- three figures from the last 30 days: the calls that ran, the ones it stopped (on a hook at the end of a turn, the turns it handed back) and the time it added to your agents, with the day the data starts;
+- a chart with one bar per day: amber on a day with unchecked calls, a dot above on a day it acted, and a mark where the version that runs begins. It shows with at least 3 days with calls.
+
+**Details** opens the rest:
+
+- each part of the rating, with its own rating and one line. A part at 3 or under also says what to do, such as «Raise its deadline with Change, or make the script faster»;
+- its script's signals, below;
+- where its time goes: the 3 tools that add up the most and one line for the rest;
+- its 3 slowest calls, with «stopped it» on the ones it stopped or, on a hook at the end of a turn, «handed the turn back»;
+- what went through unchecked, by reason, only if anything did: it ran out of time, the agent cut it first, it ended with a code other than 0 or 2, its script changed, the interpreter is missing or it did not start. The ones that did not run because you chose so go there too, with the agents' door shut or an agent without your yes; those are not warnings;
+- by place and by version, only when there is more than one: on this computer and in a WSL distro, or with calls from two versions.
+
+**When it has a rating**
+The rating looks only at the calls of the version you registered, and waits until that version has **8 hours of use** (clock hours with at least one call) and 100 calls that ran. A hook that runs at a session's start, when you send a message or at the end of a turn needs 20.
+
+- Until then it says «No rating yet · 3 of 8 hours of use».
+- With under 20 calls in 30 days it says «Hardly used: 12 calls in 30 days».
+- **Each version starts over.** When you register other words, even if you only touched up its text, the rating waits again. Meanwhile «before: 2» shows the previous version's, graded on its own calls alone, so you can see whether the change helped.
+
+**Its four parts**
+
+| Part | Weight | What it looks at |
+| :-- | :-- | :-- |
+| **Reliability** | 35 % | How many of the calls that should have run went through unchecked: 5 with none, 4 up to 0.5 %, 3 up to 2 %, 2 up to 10 % and 1 with more. If one of those published to a remote, such as a `git push`, it stays at 2 or under. The ones that did not run because you chose so do not count |
+| **Effect** | 25 % | Only before a tool and at the end of a turn. How many of its calls are on tools where it ever stopped one: 5 from 90 %, 4 from 70 %, 3 from 40 % and 2 with less. At the end of a turn, 5 if it ever handed the turn back. If it never acted in 500 calls (100 turns) and 7 days, 2. It never goes under 2. At other moments Tisty only sees that it runs, and this part has no rating |
+| **Speed** | 20 % | Its slow time, the one 1 call in 10 goes past. Around a tool: 5 under 0.3 s, 4 under 1 s, 3 under 2 s, 2 under 5 s and 1 with more. At other moments the cuts are 1, 2, 5 and 10 s. If it reaches 80 % of its deadline, it stays at 2 or under |
+| **What it declares** | 20 % | Starts at 5 and takes away, never under 1. It takes 1 for each of these: it declares any tool and acted at least 5 times, always in one family (terminal, writing or MCP); an agent on its list opened sessions in the last 7 days and never called it, such as Codex without your approval in `/hooks`; an agent called it without your yes or from an unregistered entry in the last 7 days; it ended with 2 where that changes nothing; 1 time in 5 that it acted, or more, it gave the agent no reason in stderr; its script looks for files beside it. It takes 2 if its script seems to answer the agent with what it prints, since Tisty only reads its exit code |
+
+The rating is the mean of the parts that have one, with those weights and rounded, but never more than the weakest part plus 1. That way one weak side does not hide behind the others. A guardian that never stops anything has Effect 2, so its rating stays at 3 or under.
+
+**Its script's signals**
+Tisty reads the script registered on this computer each time the window looks at how your hooks run, and keeps nothing it reads. What it finds gives no points: it is shown, and the serious ones lower the rating.
+
+| Signal | What it changes |
+| :-- | :-- |
+| It reads like it holds a credential | The rating stays at 1, and the line shows even with **Details** closed |
+| It downloads something and runs it | The rating stays at 2 or under |
+| It talks to the network | Only shown |
+| It reads where credentials are kept | Only shown |
+| It came from a plugin, an extension or a cloned repository | Only shown |
+
+- They are word rules and can be wrong. A guardian that names `curl` in a rule reads as talking to the network.
+- **No signals does not mean safe.** That is why, when it finds nothing, it says «Nothing stands out in its script. That is not a guarantee.».
+- A hook registered only in a WSL distro shows no signals.
+- The «before» rating is graded without signals: that version's script is gone.
 
 **When it warns you**
 
 - **Slow**: with at least 5 timed calls, its slow time reaches 80 % of its deadline. On a busy computer it will be cut, and the call will go through unchecked.
 - **Unchecked**: some call went through unchecked in the last 7 days.
+- **A rating of 2 or under.**
 
-The warning shows on the hook's dot, as a yellow ring, and atop **Settings › Agents**, in a list of the hooks worth a look, with **Open** to go to its page. **Not now** quiets it until a new unchecked call comes or the reason changes.
+The first two warnings show on the hook's dot, as a yellow ring. All three show atop **Settings › Agents**, in a list of the hooks worth a look, with **Open** to go to its page. A low rating leaves the dot alone. **Not now** quiets a warning until a new unchecked call comes or the reason changes; a rating's, until the rating or the version changes.
 
 **What to do**
 If a hook is slow, make its script faster or raise its deadline with **Change**. If the agent cut it, Tisty ran out of time to answer: it tends to happen on a very busy computer or with a WSL distro just starting.
+
+With measuring off, under [Turning measuring off](#turning-measuring-off), the row shows no rating, figures or **Details**. The slow and unchecked warnings stay.
+
+## How much your skills are used
+
+A skill you keep in the [[Agents|AGENTS-Folder]] folder says on its card how much your agents use it and how much context it costs them:
+
+```text
+Use           8 times in 30 days · last yesterday · the agent chose 6, you 2
+In context    about 45 tokens always · about 1,200 more when used
+```
+
+- **Use**: the times an agent activated it in the last 30 days, the latest, and who chose it: the agent on its own, or you by typing it.
+- **In context**: what the agent loads in every session, its description, and what it loads when it uses it, the rest of the text. It is a rough count, about 4 characters per token.
+- In the **Skills** group, a line such as «3 skills not used in 30 days» gathers them. Each unused skill costs its description in every session.
+- They get no rating. To know whether a skill activates when it should and improves the result, there are tools that evaluate it with a model, such as `claude plugin eval`.
+
+**What counts in each agent**
+Tisty's hooks count it, with a few entries Tisty writes for this alone. In an agent without Tisty's hooks, its use is not counted.
+
+| Agent | The agent chose it | You typed it |
+| :-- | :-- | :-- |
+| **Claude Code** | Its `Skill` tool | `/name`, through `UserPromptExpansion` |
+| **Gemini CLI** | Its `activate_skill` tool | `/name` goes through that tool too, so it counts as the agent's choice |
+| **GitHub Copilot CLI** | Its `skill` tool | `/name` on its screen, not with `-p` |
+| **Qwen Code** | Its `skill` tool | `/name`, through `UserPromptExpansion` |
+| **OpenCode** | Its `skill` tool, from Tisty's plugin | Not counted |
+| **Codex** | When it reads the `SKILL.md` through the terminal | `$name`, anywhere in the message |
+
+- **Reading a `SKILL.md` through the terminal**, with `cat`, `type`, `Get-Content` and others, counts as the agent's choice in any agent with Tisty's hooks.
+- **In Codex and Copilot CLI**, Tisty looks at each message you send only to find that name, and notes it only if it is an installed skill. It never keeps the message.
+- **Where Tisty cannot see it.** Tisty sees the use only in the six agents of the table. Any other agent that reads the skill, such as Cursor or Antigravity, is named on the card: «Tisty cannot see its use in Antigravity». A read of its `SKILL.md` through the terminal may still count there, but a read with the agent's own file tool leaves nothing. Those skills do not count as «not used». Tisty does not read your agents' conversations to find out.
+
+### Turning measuring off
+
+It comes on. **Measure the use of hooks and skills**, in **Settings › Agents › Agents folder**, turns it off on this computer. It shows once you gave your yes to Agents; without it, `skill_use = false` in Tisty's `config.toml` turns it off.
+
+With it off:
+
+- Tisty takes out of your agents the entries that only count skills, and stops noting their use.
+- Each hook's page drops the rating, the figures and **Details**. The slow and unchecked warnings stay, because each hook's lines per call are still kept.
+- Your skills' cards drop **Use** and **In context**.
+- Tisty's plugin for Claude Code brings its entries fixed: they still call Tisty, which leaves without noting anything.
+- What was already noted stays in this computer's cache until its 30 days pass, and then it is deleted.
+
+If Tisty's `config.toml` cannot be read, no use is noted.
 
 ## Tisty's skills
 
@@ -748,6 +836,13 @@ What she sees in Tisty along the way, the task's row, its state and **To confirm
 - They write only one folder per skill.
 - They read the files in those folders, so as not to write over one of yours, and in Claude Code its plugin's records, to know whether it brings its hooks.
 - Nothing else of your agents is opened.
+
+**What Tisty measures:**
+
+- For each call of a hook of yours, one line in this computer's cache for 30 days: when, in which agent and tool, how it ended, how long it took and whether it acted. Never what went in or came out.
+- For each use of a skill, one line with its name, the agent, when, and who chose it. Never the message.
+- Each hook of yours has its script read on this computer for its signals, and nothing of it is kept.
+- None of it syncs or goes in a backup or a parcel.
 
 **Where your yes is kept**
 

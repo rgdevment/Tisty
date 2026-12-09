@@ -236,14 +236,6 @@ export const seconds = (ms: number): string =>
 const percent = (share: number): string =>
   new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 0 }).format(share);
 
-export const timesSaid = (times: Times): string => {
-  const said = [perCount("hookMeterCalls", times.calls)];
-  if (times.typicalMs !== null && times.slowMs !== null)
-    said.push(fill("hookMeterTimes", seconds(times.typicalMs), seconds(times.slowMs)));
-  if (times.timeoutS !== null) said.push(fill("hookMeterDeadline", String(times.timeoutS)));
-  return said.join(" · ");
-};
-
 export const countsSaid = (counts: Counts): string[] =>
   COUNTED.filter(([key]) => counts[key] > 0).map(([key, word]) => perCount(word, counts[key]));
 
@@ -433,7 +425,7 @@ export const partSaid = (
     case "on": {
       const on = part.name
         ? perCount("hookEffectOn", count, { name: part.name })
-        : `${perCount(stoppedWord(event), count)}.`;
+        : perCount(event === "stop" ? "hookEffectHandedBack" : "hookEffectStopped", count);
       const spread =
         part.share && part.share >= 0.005 ? fill("hookEffectSpread", percent(part.share)) : "";
       return spread ? `${on} ${spread}` : on;
@@ -536,8 +528,13 @@ export const restSaid = (rest: Rest): string =>
     name: `${perCount("hookFactRan", rest.calls)}, ${lasted(rest.totalMs)}`,
   });
 
-export const slowSaid = (slow: Slow, now = new Date()): string =>
-  [seconds(slow.tookMs), slow.tool ?? t("hookMeterNoTool"), stamped(slow.at, now)].join(" · ");
+export const slowSaid = (slow: Slow, event?: HookEvent, now = new Date()): string =>
+  [
+    seconds(slow.tookMs),
+    slow.tool ?? t("hookMeterNoTool"),
+    stamped(slow.at, now),
+    ...(slow.acted ? [t(event === "stop" ? "hookSlowHandedBack" : "hookSlowStopped")] : []),
+  ].join(" · ");
 
 export const dayKey = (at: Date): string =>
   `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;

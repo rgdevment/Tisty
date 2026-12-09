@@ -135,7 +135,7 @@ function Details({
         <Section label={t("hookMoreSlowest")}>
           {meter.slowest.map((one) => (
             <p key={`${one.at}:${one.tookMs}`} className="tabular-nums">
-              {slowSaid(one)}
+              {slowSaid(one, event)}
             </p>
           ))}
         </Section>

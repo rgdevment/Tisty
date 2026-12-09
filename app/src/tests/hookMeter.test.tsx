@@ -21,8 +21,9 @@ import {
   type Score,
   type ScorePart,
   type Signal,
+  seconds,
+  slowSaid,
   type Tool,
-  timesSaid,
   unheard,
   waitSaid,
   warningSaid,
@@ -178,22 +179,6 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe("what the meter says", () => {
-  it("says the calls, the typical and slow times and the deadline", () => {
-    expect(timesSaid(meter())).toBe("12 calls · typical 0.3 s, slow 1.2 s · deadline 20 s");
-  });
-
-  it("says one call in the singular and leaves out what it does not know", () => {
-    const one = meter({ calls: 1, typicalMs: null, slowMs: null, timeoutS: null });
-    expect(timesSaid(one)).toBe("1 call");
-    expect(timesSaid(meter({ typicalMs: 300, slowMs: null, timeoutS: null }))).toBe("12 calls");
-  });
-
-  it("drops the decimals of a time past ten seconds", () => {
-    expect(timesSaid(meter({ typicalMs: 12_400, slowMs: 30_000 }))).toContain(
-      "typical 12 s, slow 30 s",
-    );
-  });
-
   it("says only the outcomes that happened, in a fixed order", () => {
     const counts = { ...NONE, noInterpreter: 1, timedOut: 2, published: 1 };
     expect(countsSaid(counts)).toEqual([
@@ -301,9 +286,27 @@ describe("what the score says", () => {
       name: "Bash",
     } as const;
     expect(partSaid(on, meter())).toBe("It stopped 3 calls, all on Bash.");
-    const open = { ...on, name: undefined };
-    expect(partSaid(open, meter())).toBe("3 stopped.");
-    expect(partSaid(open, meter(), "stop")).toBe("3 turns handed back.");
+  });
+
+  it("says what it did without a tool name, by the event", () => {
+    const open = { kind: "effect", grade: 4, why: "on", advice: null, count: 3 } as const;
+    expect(partSaid(open, meter())).toBe("It stopped 3 calls.");
+    expect(partSaid(open, meter(), "stop")).toBe("It handed the turn back 3 times.");
+    expect(partSaid({ ...open, count: 1 }, meter())).toBe("It stopped 1 call.");
+    expect(partSaid({ ...open, count: 1 }, meter(), "stop")).toBe(
+      "It handed the turn back 1 time.",
+    );
+  });
+
+  it("tags the slowest call with what the hook did to it", () => {
+    const now = new Date();
+    const slow = { at: now.toISOString(), tool: "Bash", tookMs: 1200, acted: false };
+    const plain = slowSaid(slow, undefined, now);
+    expect(plain.startsWith("1.2 s · Bash")).toBe(true);
+    expect(plain).not.toContain("stopped it");
+    expect(plain).not.toContain("handed the turn back");
+    expect(slowSaid({ ...slow, acted: true }, "before-tool", now)).toBe(`${plain} · stopped it`);
+    expect(slowSaid({ ...slow, acted: true }, "stop", now)).toBe(`${plain} · handed the turn back`);
   });
 
   it("gives advice only when the component has some", () => {
@@ -336,6 +339,11 @@ describe("what the score says", () => {
     expect(factsSaid(meter({ acted: 2 }), "stop")[1]).toBe("2 turns handed back");
     expect(factsSaid(meter({ acted: 2, totalMs: 0 }))).toHaveLength(3);
     expect(factsSaid(meter())).not.toContain("0 stopped");
+  });
+
+  it("drops the decimals of a time past ten seconds", () => {
+    expect(seconds(1200)).toBe("1.2 s");
+    expect(seconds(12_400)).toBe("12 s");
   });
 
   it("says a time in seconds, minutes or hours", () => {
