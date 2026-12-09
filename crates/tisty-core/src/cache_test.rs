@@ -1847,3 +1847,82 @@ fn a_whole_a_part_layered_after_the_cache_was_built_comes_back_layered() {
         "and the cache it stamped as current gives it back unlayered"
     );
 }
+
+fn noted(store_root: &std::path::Path, task: Ulid, body: &str) {
+    let mut store = Store::open(store_root, DeviceId("dev_a".into())).unwrap();
+    store
+        .append(Op::TaskLog {
+            id: task,
+            d: LogAdd::new(Ulid::generate(), body),
+        })
+        .unwrap();
+}
+
+fn notes(state: &State, task: Ulid) -> Vec<Ulid> {
+    state.tasks[&task].log.iter().map(|e| e.id).collect()
+}
+
+fn as_the_log_says(f: &Fixture) -> Vec<Ulid> {
+    notes(
+        &State::replay(&store::read_all(&f.store_root).unwrap()),
+        f.task,
+    )
+}
+
+#[test]
+fn a_note_another_process_caught_up_while_this_one_read_the_cache_is_not_taken_twice() {
+    let f = loaded();
+    project(&f.store_root, &f.cache_dir).unwrap();
+    noted(
+        &f.store_root,
+        f.task,
+        "an agent wrote this while the window was open",
+    );
+
+    // The window reads the cache from before the note just as the agent catches it up.
+    let (store_root, cache_dir) = (f.store_root.clone(), f.cache_dir.clone());
+    step_in("rows", move || {
+        project(&store_root, &cache_dir).unwrap();
+    });
+    let seen = project(&f.store_root, &f.cache_dir).unwrap();
+
+    assert_eq!(
+        notes(&seen, f.task),
+        as_the_log_says(&f),
+        "the window shows it twice"
+    );
+    let again = project(&f.store_root, &f.cache_dir).unwrap();
+    assert_eq!(
+        notes(&again, f.task),
+        as_the_log_says(&f),
+        "the cache keeps it twice"
+    );
+}
+
+#[test]
+fn a_rebuild_that_read_past_its_fingerprint_is_not_caught_up_twice() {
+    let f = loaded();
+    project(&f.store_root, &f.cache_dir).unwrap();
+    Cache::open(&f.cache_dir).unwrap().unwrap().invalidate();
+    noted(&f.store_root, f.task, "read by the rebuild");
+
+    // A note lands after the rebuild took its fingerprint and before it read the log, and
+    // another process reads the cache the moment the rebuild has written it.
+    let store_root = f.store_root.clone();
+    let task = f.task;
+    step_in("print", move || {
+        noted(&store_root, task, "landed mid-rebuild")
+    });
+    let (store_root, cache_dir) = (f.store_root.clone(), f.cache_dir.clone());
+    step_in("stored", move || {
+        project(&store_root, &cache_dir).unwrap();
+    });
+    project(&f.store_root, &f.cache_dir).unwrap();
+
+    let again = project(&f.store_root, &f.cache_dir).unwrap();
+    assert_eq!(
+        notes(&again, f.task),
+        as_the_log_says(&f),
+        "the cache keeps a note twice"
+    );
+}

@@ -288,3 +288,75 @@ fn a_cache_thrown_out_is_not_declared_current_again_by_the_next_ordinary_event()
         "the cache came back to life and unarchived a document"
     );
 }
+
+/// Two processes share one cache: while one keeps writing notes, others keep reading. No read may
+/// show a note twice, and the last one must land where a replay does.
+/// The race is narrow, so this only adds confidence: the seams in `cache_test.rs` are the guard.
+#[test]
+fn readers_racing_a_writer_never_see_a_note_twice() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let room = tempfile::tempdir().unwrap();
+    let store_root = room.path().join("store");
+    let cache_dir = room.path().join("cache");
+    let mut store = seeded(&store_root, 500);
+    let watched = Ulid::generate();
+    store
+        .append(Op::TaskAdd {
+            id: watched,
+            d: TaskAdd::new("la que recibe notas", "a0"),
+        })
+        .unwrap();
+    drop(store);
+    let _ = cache::project(&store_root, &cache_dir).unwrap();
+
+    let doubled = |state: &tisty_core::State| {
+        let mut seen = std::collections::HashSet::new();
+        state.tasks[&watched]
+            .log
+            .iter()
+            .any(|entry| !seen.insert(entry.id))
+    };
+
+    let done = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        let readers: Vec<_> = (0..3)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut reads = 0usize;
+                    while !done.load(Ordering::Acquire) {
+                        let state = cache::project(&store_root, &cache_dir).unwrap();
+                        assert!(!doubled(&state), "a note showed up twice in a read");
+                        reads += 1;
+                    }
+                    reads
+                })
+            })
+            .collect();
+
+        for n in 0..60 {
+            let mut writer = Store::open(&store_root, DeviceId("dev_a".into())).unwrap();
+            writer
+                .append(Op::TaskLog {
+                    id: watched,
+                    d: tisty_core::event::LogAdd::new(Ulid::generate(), format!("nota {n}")),
+                })
+                .unwrap();
+        }
+        done.store(true, Ordering::Release);
+        for reader in readers {
+            reader.join().unwrap();
+        }
+    });
+
+    let last = cache::project(&store_root, &cache_dir).unwrap();
+    let whole = tisty_core::State::replay(&tisty_core::store::read_all(&store_root).unwrap());
+    assert!(!doubled(&last), "a note showed up twice in the last read");
+    assert_eq!(last.tasks[&watched].log.len(), 60);
+    let ids = |state: &tisty_core::State| -> Vec<_> {
+        state.tasks[&watched].log.iter().map(|e| e.id).collect()
+    };
+    assert_eq!(ids(&last), ids(&whole));
+    assert_eq!(last.tasks[&watched].steps, whole.tasks[&watched].steps);
+    assert_eq!(last.tasks, whole.tasks);
+}
