@@ -2094,6 +2094,26 @@ fn a_mothers_index_lists_a_parts_pull_request_under_that_part() {
 }
 
 #[test]
+fn a_parts_pull_request_ref_read_on_its_mother_names_the_part_that_holds_it() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    files_a_pr(&mut talk, &part);
+    let said = talk.call("workspace_read", json!({ "task": mother }));
+    let pr = shown(&said)["parts"][0]["prs"][0]["ref"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let told = talk.refused("workspace_read", json!({ "task": mother, "ref": pr }));
+
+    assert!(told.contains("is on its part"), "{told}");
+    assert!(told.contains("Export part"), "{told}");
+    let opened = talk.call("workspace_read", json!({ "task": part, "ref": pr }));
+    assert_ne!(opened["isError"], true, "{opened}");
+}
+
+#[test]
 fn the_layered_index_says_in_its_structured_answer_how_to_read_deeper() {
     let served = Served::new();
     let mut talk = served.connect();

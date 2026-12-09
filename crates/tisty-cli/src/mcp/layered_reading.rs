@@ -959,6 +959,13 @@ pub(super) fn read(
             let mut told = match refs.find(reading.task, said) {
                 Some(Held::Step(step)) => reading.step_detail(&refs, step, widened),
                 Some(Held::Record(record)) => reading.record_read(&refs, record),
+                None if let Some(part) = part_holding(reading, said) => {
+                    return Err(Refused::Tool(format!(
+                        "{said:?} is on its part {}: `workspace_read` with that part's id and \
+                         this `ref` opens it.",
+                        named_task(reading.state, part)
+                    )));
+                }
                 None => {
                     return Err(Refused::Tool(format!(
                         "no step or record of {} goes by the ref {said:?}; its index lists each \
@@ -978,6 +985,12 @@ pub(super) fn read(
         }
     };
     Ok((told.text, Value::Object(told.whole)))
+}
+
+fn part_holding<'a>(reading: &Reading<'a>, said: &str) -> Option<&'a Task> {
+    tisty_core::mother::parts_of(reading.state, reading.task.id)
+        .into_iter()
+        .find(|part| Refs::of(part).find(part, said).is_some())
 }
 
 fn full(reading: &Reading, refs: &Refs, widened: Option<u64>) -> Result<Told, Refused> {
