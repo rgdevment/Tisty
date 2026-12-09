@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Load Tisty reference guides progressively. Omit `topic` to fetch the index first, then request only the specific topic needed.",
+  "description": "Read-only: returns Tisty's workflow rules, Markdown syntax or app help as Markdown. Omit `topic` for the index, then fetch only the topic needed (`all` is long). For how to work, not workspace content.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {

@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Create/restyle folders (max 6 deep, <=64 total), move docs between folders, attach/detach/reorder subpages (1 level deep), or link/unlink document translations.",
+  "description": "Arrange docs: create/restyle folders (<=6 deep, <=64), file docs, attach/detach/reorder subpages (1 level), link/unlink translations. Deletes nothing. Text via `doc_edit`; archive/flag via `doc_annotate`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -27,11 +27,11 @@ expression: tool
         "type": "string"
       },
       "after": {
-        "description": "For `add_page`: place immediately after this sibling page ID",
+        "description": "For `add_page`: right after this sibling page ID",
         "type": "string"
       },
       "before": {
-        "description": "For `add_page`: place immediately before this sibling page ID",
+        "description": "For `add_page`: right before this sibling page ID",
         "type": "string"
       },
       "color": {
@@ -52,7 +52,7 @@ expression: tool
         "type": "string"
       },
       "docs": {
-        "description": "Target document ID(s) (1 for link/unlink_translation or positioned add_page)",
+        "description": "Document ID(s); one for translations or a positioned `add_page`",
         "items": {
           "type": "string"
         },
@@ -88,7 +88,7 @@ expression: tool
         "type": "string"
       },
       "position": {
-        "description": "For `add_page`: place before/after existing page cards",
+        "description": "For `add_page`: first or last among pages",
         "enum": [
           "first",
           "last"

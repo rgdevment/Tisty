@@ -67,32 +67,32 @@ fn workspace_tools() -> Vec<Value> {
             "description": "Call first at session start. Returns lists, folders, top tags, counts, pressing tasks, newest docs, your last open task, and changes since your last catch-up. Pass cursor `since` for read-only delta replay without advancing the cursor.",
             "inputSchema": shaped(json!({
                 "properties": {
-                    "since": { "type": "string", "description": "Cursor from a prior workspace_catch_up for read-only delta replay (includes your own)" }
+                    "since": { "type": "string", "description": "Prior catch-up cursor: replays changes since, read-only (includes your own)" }
                 }
             }))
         }),
         json!({
             "name": "workspace_search",
             "title": "Search tasks, documents, and taxonomy",
-            "description": "Search or list open and archived items without reading full bodies. Any task filter excludes docs. `mode` is inferred if omitted (empty `{}` returns full taxonomy).",
+            "description": "Find open or archived tasks and docs by text, source, project, folder, tag or date. Returns IDs, titles and a matching line, never bodies (open via `workspace_read`). Task filters exclude docs. `mode` is inferred; `{}` gives the taxonomy. Page with `after`.",
             "inputSchema": shaped(json!({
                 "properties": {
-                    "mode": { "type": "string", "enum": ["search", "source", "project", "folder", "taxonomy", "in_doc"], "description": "Query mode; inferred from params if omitted" },
+                    "mode": { "type": "string", "enum": ["search", "source", "project", "folder", "taxonomy", "in_doc"], "description": "Inferred if omitted" },
                     "query": { "type": "string", "description": "Search terms (accents ignored; quote phrases); optional when filtering" },
                     "doc": { "type": "string", "description": "Document ID for mode=\"in_doc\" line search with `query`" },
                     "around": { "type": "integer", "description": "Context lines each side of an in_doc match (0-10, default 1)" },
                     "source": { "type": "string", "description": "Exact source URL/ID deduplication check (not with `query`)" },
-                    "part_of": { "type": "string", "description": "Parent task ID; alone gives grouped project stage summary" },
+                    "part_of": { "type": "string", "description": "Parent task ID; alone, its parts grouped by stage" },
                     "list": { "type": "string", "description": "Filter tasks by exact list name" },
                     "folder": { "type": "string", "description": "Filter/list docs by folder name, path, or ID" },
                     "tag": { "type": "string", "description": "Filter tasks by tag (# optional)" },
                     "by_agent": { "type": "boolean", "description": "Filter tasks: true = agent-created, false = person-created" },
-                    "said_done": { "type": "boolean", "description": "Filter tasks pending human confirmation (true/false)" },
+                    "said_done": { "type": "boolean", "description": "Filter tasks pending human confirmation" },
                     "from_source": { "type": "string", "description": "Filter tasks whose `source` starts with this prefix" },
                     "date_from": { "type": "string", "description": "Tasks with date/deadline >= YYYY-MM-DD" },
                     "date_to": { "type": "string", "description": "Tasks with date/deadline <= YYYY-MM-DD" },
                     "scope": { "type": "string", "enum": ["open", "archive", "either"], "description": "Search scope (default \"either\")" },
-                    "lines": { "type": "boolean", "description": "Include matching excerpt line (default true; false returns titles only)" },
+                    "lines": { "type": "boolean", "description": "Matching line per hit (default true; false: titles only)" },
                     "limit": { "type": "integer", "description": "Max results (default 10/max 100; project 50/100; folder 50/200)" },
                     "after": { "type": "integer", "description": "Pagination offset when `total` exceeds returned count" }
                 }
@@ -108,7 +108,7 @@ fn workspace_tools() -> Vec<Value> {
                     "doc": { "type": "string", "description": "Document ID or task-page filename (from workspace_search)" },
                     "view": { "type": "string", "enum": ["content", "card", "links", "marks", "table", "versions", "trail", "markdown"], "description": "What to return (default \"content\"); \"card\" gives outline+print+links" },
                     "fields": { "type": "array", "items": { "type": "string", "enum": READ_FIELDS }, "description": "For `task`: subset of keys to return (`id` always included)" },
-                    "notes": { "type": "integer", "description": "For `task`: latest journal notes count (clipped 4000 chars); 0 returns all whole" },
+                    "notes": { "type": "integer", "description": "For `task`: latest notes to show (clipped at 4000 chars); 0: all, whole" },
                     "ref": { "type": "string", "description": "For `task`: step or record `ref` from its index; returns its page" },
                     "full": { "type": "boolean", "description": "For `task`: index, pages and trail in one windowed read" },
                     "section": { "type": "integer", "description": "0-based heading index (`at` from card) for `content` slice or sub-outline" },
@@ -127,7 +127,7 @@ fn workspace_tools() -> Vec<Value> {
         json!({
             "name": "workspace_guide",
             "title": "Read Tisty rules, syntax, and help",
-            "description": "Load Tisty reference guides progressively. Omit `topic` to fetch the index first, then request only the specific topic needed.",
+            "description": "Read-only: returns Tisty's workflow rules, Markdown syntax or app help as Markdown. Omit `topic` for the index, then fetch only the topic needed (`all` is long). For how to work, not workspace content.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "kind": { "type": "string", "enum": ["rules", "markdown", "help"], "description": "Workflow rules, Markdown extensions, or app help" },
@@ -150,7 +150,7 @@ fn task_tools() -> Vec<Value> {
                 "properties": {
                     "title": { "type": "string", "description": "Task title in one line (<=500 chars)" },
                     "for": { "type": "string", "enum": ["agent", "person"], "description": "Required single owner: \"agent\" (you do/verify) or \"person\" (only they can)" },
-                    "tasks": { "type": "array", "items": task_item(), "description": "Batch up to 32 tasks (each shaped like a single task); omit top-level fields" },
+                    "tasks": { "type": "array", "items": task_item(), "description": "Batch of up to 32 tasks; omit top-level fields" },
                     "parts": { "type": "array", "items": part_item(), "description": "Up to 32 subtasks (`for` inherits parent if omitted; 1 level only)" },
                     "part_of": { "type": "string", "description": "Open parent task ID to attach this task as a subtask" },
                     "description": { "type": "string", "description": "Task details in Tisty Markdown (<=64,000 chars)" },
@@ -158,7 +158,7 @@ fn task_tools() -> Vec<Value> {
                     "deadline": { "type": "string", "description": "Hard due date (YYYY-MM-DD); only past deadlines become overdue" },
                     "remind": { "type": "array", "items": { "type": "string" }, "description": "One-off ring times (YYYY-MM-DDTHH:MM, <=32); evening before for fixed-hour events" },
                     "priority": { "type": "string", "enum": ["do", "decide", "delegate", "minor"], "description": "Eisenhower priority (only if explicitly requested)" },
-                    "list": { "type": "string", "description": "Existing list name (from workspace_catch_up); omit for inbox only with reason" },
+                    "list": { "type": "string", "description": "Existing list name (see workspace_catch_up); inbox only with a reason" },
                     "tags": { "type": "array", "items": { "type": "string" }, "description": "Plain subject words (<=32; reuse existing tags)" },
                     "steps": { "type": "array", "items": { "type": "string" }, "description": "Checklist items (<=200 items, <=100 chars each)" },
                     "source": { "type": "string", "description": "Origin ID/URL for deduplication; idea name removes it from Ideas" },
@@ -169,7 +169,7 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_update",
             "title": "Update open task metadata",
-            "description": "Patch metadata on an open task (title, description, dates, reminders, list, or parent). `description` replaces whole (read first). `date`/`deadline` apply only to agent-owned tasks; other fields work on any open task not marked done. Null clears `date`/`deadline`/`part_of`.",
+            "description": "Change an open task's title, description, dates, reminders, list or parent. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). `date`/`deadline` only on agent tasks; null clears them and `part_of`.",
             "inputSchema": on_a_task(
                 json!({
                     "title": { "type": "string", "description": "New task title (<=500 chars)" },
@@ -186,11 +186,11 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_edit_steps",
             "title": "Manage task steps and state",
-            "description": "Add, tick, untick, reword, discard, mark important, or remove/hand off steps on an open task, or update its page `state` digest. On `person` tasks, `tick` records your word for user confirmation. On `remove`, `to_person: true` hands human-only steps to the companion subtask.",
+            "description": "Add, tick, untick, reword, discard (with `why`), mark important, or remove/hand off steps on an open task, or set its page `state`. Metadata via `task_update`, notes via `task_note`. On `person` tasks `tick` is your word for them to confirm; `remove` + `to_person: true` hands steps to their subtask.",
             "inputSchema": on_a_task(
                 json!({
                     "action": { "type": "string", "enum": ["add", "tick", "untick", "reword", "remove", "set_state", "discard", "undiscard", "important", "unimportant"], "description": "Step/state operation" },
-                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Step refs or exact texts (record refs too for `discard`, `important` and `unimportant`; <=100 chars each for `add`; all-or-nothing)" },
+                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Step refs or exact texts, all-or-nothing (record refs too for `discard`/`important`/`unimportant`; <=100 chars each on `add`)" },
                     "step": { "type": "string", "description": "Single step ref or exact text (required for `reword`; fallback for single-step ops)" },
                     "why": { "type": "string", "description": "For `discard` (required): why it will not be done" },
                     "text": { "type": "string", "description": "Replacement step text for `reword` (<=100 chars)" },
@@ -301,16 +301,16 @@ fn doc_tools() -> Vec<Value> {
         json!({
             "name": "doc_organize",
             "title": "Organize folders, pages, and translations",
-            "description": "Create/restyle folders (max 6 deep, <=64 total), move docs between folders, attach/detach/reorder subpages (1 level deep), or link/unlink document translations.",
+            "description": "Arrange docs: create/restyle folders (<=6 deep, <=64), file docs, attach/detach/reorder subpages (1 level), link/unlink translations. Deletes nothing. Text via `doc_edit`; archive/flag via `doc_annotate`.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "action": { "type": "string", "enum": ["create_folder", "file", "add_page", "remove_page", "reorder_pages", "link_translation", "unlink_translation"], "description": "Library organization operation" },
-                    "docs": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Target document ID(s) (1 for link/unlink_translation or positioned add_page)" },
+                    "docs": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Document ID(s); one for translations or a positioned `add_page`" },
                     "folder": { "type": "string", "description": "For `file`: destination folder (omit to unfile); for `create_folder`: parent folder" },
                     "parent": { "type": "string", "description": "Parent doc ID (`add_page`, `reorder_pages`) or primary doc (`link_translation`)" },
-                    "position": { "type": "string", "enum": ["first", "last"], "description": "For `add_page`: place before/after existing page cards" },
-                    "after": { "type": "string", "description": "For `add_page`: place immediately after this sibling page ID" },
-                    "before": { "type": "string", "description": "For `add_page`: place immediately before this sibling page ID" },
+                    "position": { "type": "string", "enum": ["first", "last"], "description": "For `add_page`: first or last among pages" },
+                    "after": { "type": "string", "description": "For `add_page`: right after this sibling page ID" },
+                    "before": { "type": "string", "description": "For `add_page`: right before this sibling page ID" },
                     "order": { "type": "array", "items": { "type": "string" }, "minItems": 2, "description": "For `reorder_pages`: >=2 page IDs of `parent` in new reading order" },
                     "lang": { "type": "string", "description": "For `link_translation`: BCP-47 tag of `docs[0]` if missing from frontmatter" },
                     "name": { "type": "string", "description": "For `create_folder`: folder name (<=40 chars)" },
@@ -350,7 +350,7 @@ fn file_tools() -> Vec<Value> {
             "properties": {
                 "action": { "type": "string", "enum": ["attach", "import_doc", "export_doc"], "description": "Transfer direction/type" },
                 "path": { "type": "string", "description": "Source file path (`attach`/`import_doc`) or destination directory (`export_doc`)" },
-                "task": { "type": "string", "description": "For `attach`: target open task ID (mutually exclusive with `doc`)" },
+                "task": { "type": "string", "description": "For `attach`: open task ID (or `doc`, not both)" },
                 "doc": { "type": "string", "description": "Target doc ID (for `attach` or `export_doc`)" },
                 "label": { "type": "string", "description": "For `attach`: display label (<=200 chars; defaults to filename)" },
                 "title": { "type": "string", "description": "For `import_doc`: override title if first line is not a heading (<=500 chars)" },
@@ -365,12 +365,12 @@ fn file_tools() -> Vec<Value> {
 
 fn part_props() -> serde_json::Map<String, Value> {
     json!({
-        "title": { "type": "string", "description": "Title (<=500 chars)" },
+        "title": { "type": "string", "description": "Title" },
         "for": { "type": "string", "enum": ["agent", "person"], "description": "Owner" },
-        "description": { "type": "string", "description": "Markdown details" },
+        "description": { "type": "string", "description": "Details" },
         "date": { "type": "string", "description": "Day ISO" },
         "deadline": { "type": "string", "description": "Due ISO" },
-        "remind": { "type": "array", "items": { "type": "string" }, "description": "Ring ISO times" },
+        "remind": { "type": "array", "items": { "type": "string" }, "description": "Ring times" },
         "priority": { "type": "string", "enum": ["do", "decide", "delegate", "minor"], "description": "Priority" },
         "list": { "type": "string", "description": "List name" },
         "tags": { "type": "array", "items": { "type": "string" }, "description": "Tags" },

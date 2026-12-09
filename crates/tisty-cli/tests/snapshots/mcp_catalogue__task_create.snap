@@ -38,7 +38,7 @@ expression: tool
         "type": "string"
       },
       "list": {
-        "description": "Existing list name (from workspace_catch_up); omit for inbox only with reason",
+        "description": "Existing list name (see workspace_catch_up); inbox only with a reason",
         "type": "string"
       },
       "part_of": {
@@ -59,7 +59,7 @@ expression: tool
               "type": "string"
             },
             "description": {
-              "description": "Markdown details",
+              "description": "Details",
               "type": "string"
             },
             "for": {
@@ -85,7 +85,7 @@ expression: tool
               "type": "string"
             },
             "remind": {
-              "description": "Ring ISO times",
+              "description": "Ring times",
               "items": {
                 "type": "string"
               },
@@ -110,7 +110,7 @@ expression: tool
               "type": "array"
             },
             "title": {
-              "description": "Title (<=500 chars)",
+              "description": "Title",
               "type": "string"
             }
           },
@@ -157,7 +157,7 @@ expression: tool
         "type": "array"
       },
       "tasks": {
-        "description": "Batch up to 32 tasks (each shaped like a single task); omit top-level fields",
+        "description": "Batch of up to 32 tasks; omit top-level fields",
         "items": {
           "additionalProperties": false,
           "properties": {
@@ -174,7 +174,7 @@ expression: tool
               "type": "string"
             },
             "description": {
-              "description": "Markdown details",
+              "description": "Details",
               "type": "string"
             },
             "for": {
@@ -207,7 +207,7 @@ expression: tool
                     "type": "string"
                   },
                   "description": {
-                    "description": "Markdown details",
+                    "description": "Details",
                     "type": "string"
                   },
                   "for": {
@@ -233,7 +233,7 @@ expression: tool
                     "type": "string"
                   },
                   "remind": {
-                    "description": "Ring ISO times",
+                    "description": "Ring times",
                     "items": {
                       "type": "string"
                     },
@@ -258,7 +258,7 @@ expression: tool
                     "type": "array"
                   },
                   "title": {
-                    "description": "Title (<=500 chars)",
+                    "description": "Title",
                     "type": "string"
                   }
                 },
@@ -280,7 +280,7 @@ expression: tool
               "type": "string"
             },
             "remind": {
-              "description": "Ring ISO times",
+              "description": "Ring times",
               "items": {
                 "type": "string"
               },
@@ -305,7 +305,7 @@ expression: tool
               "type": "array"
             },
             "title": {
-              "description": "Title (<=500 chars)",
+              "description": "Title",
               "type": "string"
             }
           },
