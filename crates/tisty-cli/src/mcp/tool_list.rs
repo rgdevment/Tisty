@@ -105,22 +105,22 @@ fn workspace_tools() -> Vec<Value> {
             "inputSchema": shaped(json!({
                 "properties": {
                     "task": { "type": "string", "description": "Task ID" },
-                    "doc": { "type": "string", "description": "Document ID or task-page filename (from workspace_search)" },
+                    "doc": { "type": "string", "description": "Doc ID or task-page filename (from workspace_search)" },
                     "view": { "type": "string", "enum": ["content", "card", "links", "marks", "table", "versions", "trail", "markdown"], "description": "What to return (default \"content\"); \"card\" gives outline+print+links" },
                     "fields": { "type": "array", "items": { "type": "string", "enum": READ_FIELDS }, "description": "For `task`: subset of keys to return (`id` always included)" },
-                    "notes": { "type": "integer", "description": "For `task`: latest notes to show (clipped at 4000 chars); 0: all, whole" },
+                    "notes": { "type": "integer", "description": "For `task`: latest notes (each clipped at 4000 chars); 0: all, whole" },
                     "ref": { "type": "string", "description": "For `task`: step or record `ref` from its index; returns its page" },
                     "full": { "type": "boolean", "description": "For `task`: index, pages and trail in one windowed read" },
                     "section": { "type": "integer", "description": "0-based heading index (`at` from card) for `content` slice or sub-outline" },
                     "from": { "type": "integer", "description": "1-based start line for doc `content`" },
-                    "to": { "type": "integer", "description": "1-based end line (defaults to EOF; requires `from`)" },
+                    "to": { "type": "integer", "description": "1-based end line (default EOF; needs `from`)" },
                     "chars": { "type": "integer", "description": "Char budget per chunk; returns `next` cursor" },
-                    "cursor": { "type": "integer", "description": "Next line cursor from prior chunked read (requires `print`)" },
+                    "cursor": { "type": "integer", "description": "A chunked read's `next` (needs `print`); on `trail`/`versions`, entries to skip" },
                     "print": { "type": "string", "description": "Version fingerprint; returns `unchanged: true` if unmodified" },
-                    "version": { "type": "string", "description": "Past version ID from `view=\"versions\"` to read in place of current body" },
+                    "version": { "type": "string", "description": "Past version ID (from `view=\"versions\"`) to read instead of the body" },
                     "links": { "type": "string", "enum": ["cite", "mention", "structure", "tag", "uses", "all"], "description": "Edge filter for `view=\"links\"` (default \"all\")" },
                     "table": table_ref_field(),
-                    "limit": { "type": "integer", "description": "For `view=\"links\"`: max neighbours (default 50, max 100)" }
+                    "limit": { "type": "integer", "description": "For `view=\"links\"`: neighbours (default 50, max 100)" }
                 }
             }))
         }),
