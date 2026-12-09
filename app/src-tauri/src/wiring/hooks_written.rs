@@ -56,7 +56,7 @@ const OLD_NAMES: [(Kind, &str, &str); 3] = [
     ),
 ];
 
-const PAST: [Written; 8] = [
+const PAST: [Written; 9] = [
     Written {
         kinds: FIRST,
         left_out: &[SHELL, BEFORE, SKILL, TYPED],
@@ -118,6 +118,15 @@ const PAST: [Written; 8] = [
         left_out: &[],
         old_before: false,
         old_names: true,
+        powershell: false,
+        short_seconds: false,
+    },
+    // Copilot CLI counted its skill tool before it counted a skill typed by hand.
+    Written {
+        kinds: &[Kind::Copilot],
+        left_out: &[TYPED],
+        old_before: false,
+        old_names: false,
         powershell: false,
         short_seconds: false,
     },

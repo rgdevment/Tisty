@@ -1731,3 +1731,58 @@ fn a_command_that_only_writes_a_skill_file_counts_nothing() {
     run_raw(&home, Client::Codex, "shell", &raw);
     assert!(shell_runs(&home).is_empty());
 }
+
+#[test]
+fn a_config_that_cannot_be_parsed_turns_skill_use_off() {
+    for settings in [
+        "skill_use = true\nskill_use = true\n",
+        "not = = toml [\n",
+        "skill_use = \"yes\"\n",
+    ] {
+        let home = home(settings);
+        assert_eq!(
+            Settings::of(&home.paths).skill_use,
+            Some(false),
+            "{settings:?}"
+        );
+        run_raw(&home, Client::Codex, "shell", CODEX_READ);
+        said(
+            &home,
+            "skill",
+            json!({ "tool_name": "Skill", "tool_input": { "skill": "zebra-ledger" } }),
+            1,
+        );
+        said(
+            &home,
+            "typed",
+            json!({ "expansion_type": "slash_command", "command_name": "zebra-ledger" }),
+            2,
+        );
+        assert!(shell_runs(&home).is_empty(), "{settings:?}");
+    }
+}
+
+#[test]
+fn a_config_that_cannot_be_read_as_text_turns_skill_use_off() {
+    let home = home("");
+    std::fs::write(home.paths.config_file(), b"\xff\xfe\x00\xc3\x28").unwrap();
+    assert_eq!(Settings::of(&home.paths).skill_use, Some(false));
+    run_raw(&home, Client::Codex, "shell", CODEX_READ);
+    assert!(shell_runs(&home).is_empty());
+}
+
+#[test]
+fn a_missing_config_keeps_skill_use_on() {
+    let home = home("");
+    std::fs::remove_file(home.paths.config_file()).unwrap();
+    assert_eq!(Settings::of(&home.paths).skill_use, None);
+    run_raw(&home, Client::Codex, "shell", CODEX_READ);
+    assert_eq!(shell_runs(&home).len(), 1);
+    run_raw(
+        &home,
+        Client::ClaudeCode,
+        "typed",
+        r#"{"expansion_type":"slash_command","command_name":"zebra-ledger"}"#,
+    );
+    assert_eq!(shell_runs(&home).len(), 2);
+}

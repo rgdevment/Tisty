@@ -128,8 +128,12 @@ fn own_hooks_of_claude_with_skill_use_off_stay_as_they_were_before_the_skill_ent
 }
 
 #[test]
-fn own_hooks_of_gemini_qwen_and_copilot_with_skill_use_off_stay_as_they_were_before_the_skill_entries()
+fn own_hooks_of_gemini_qwen_copilot_and_codex_with_skill_use_off_stay_as_they_were_before_the_skill_entries()
  {
+    golden!(
+        "codex_windows_quiet.json",
+        quiet(Kind::Codex, "", &windows())
+    );
     golden!("gemini_quote_quiet.json", quiet(Kind::Gemini, "", &quote()));
     golden!("qwen_windows_quiet.json", quiet(Kind::Qwen, "", &windows()));
     golden!(
