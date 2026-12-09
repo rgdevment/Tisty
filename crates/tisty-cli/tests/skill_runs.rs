@@ -227,3 +227,30 @@ fn the_handoff_guide_read_over_mcp_counts_by_the_agent_that_greeted() {
         assert_eq!(one["agent"], "claude-code");
     }
 }
+
+#[test]
+fn a_client_that_never_said_who_it_is_counts_as_unknown() {
+    let home = Home::new();
+    let asked = [
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": { "protocolVersion": "2025-06-18", "capabilities": {} } }),
+        json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
+        json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                "params": { "name": "workspace_guide",
+                            "arguments": { "kind": "rules", "topic": "handoff" } } }),
+    ];
+    let mut child = home.command(&["mcp"]).spawn().unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    for one in asked {
+        writeln!(stdin, "{one}").unwrap();
+    }
+    drop(stdin);
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success(), "{out:?}");
+
+    let lines = home.lines();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert_eq!(lines[0]["skill"], "tisty-handoff");
+    assert_eq!(lines[0]["by"], "agent");
+    assert_eq!(lines[0]["agent"], "unknown");
+}

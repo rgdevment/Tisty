@@ -1,5 +1,7 @@
 use tisty_core::skill_runs::{self, By, SkillRun};
 
+const UNNAMED_CLIENT: &str = "unknown";
+
 pub(super) const CATCH_UP: &str = "\
 ## Catch up
 
@@ -156,7 +158,7 @@ pub(super) fn counted(paths: &tisty_core::Paths, topic: &str, at: jiff::Timestam
     }
     let agent = super::jsonrpc::speaking_through()
         .map(|said| tisty_core::agent::client_id(&said).map_or(said, str::to_string))
-        .unwrap_or_default();
+        .unwrap_or_else(|| UNNAMED_CLIENT.to_string());
     if let Some(run) = SkillRun::of(at, &agent, skill, By::Agent) {
         skill_runs::kept(paths.cache(), &run);
     }

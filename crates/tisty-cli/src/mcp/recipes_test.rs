@@ -337,7 +337,7 @@ fn reading_the_handoff_guide_counts_one_use_by_the_agent_under_either_name() {
         assert_eq!(runs[0].by, tisty_core::skill_runs::By::Agent, "{topic}");
         let said = super::super::jsonrpc::speaking_through()
             .map(|said| tisty_core::agent::client_id(&said).map_or(said, str::to_string))
-            .unwrap_or_default();
+            .unwrap_or_else(|| "unknown".to_string());
         assert_eq!(runs[0].agent, said, "{topic}");
     }
 }

@@ -1620,3 +1620,92 @@ fn taking_tistys_hooks_away_leaves_a_persons_hook_under_user_prompt_expansion() 
         vec![normal(PERSON_EXPANSION)]
     );
 }
+
+const NOT_LISTS: [&str; 2] = ["{}", "\"x\""];
+
+fn with_expansion_of(ground: &Ground, release: Release, held: &str) -> String {
+    file(Kind::Claude, release, ground).replacen(
+        "\"hooks\": {
+",
+        &format!(
+            "\"hooks\": {{
+    \"UserPromptExpansion\": {held},
+"
+        ),
+        1,
+    )
+}
+
+fn laid_without_expansion(text: &str) -> BTreeMap<String, Vec<String>> {
+    let mut doc: Value = serde_json::from_str(text).unwrap();
+    doc["hooks"]
+        .as_object_mut()
+        .unwrap()
+        .remove("UserPromptExpansion");
+    laid_of(Kind::Claude, &doc.to_string())
+}
+
+#[test]
+fn a_user_prompt_expansion_that_is_not_a_list_stays_byte_for_byte_and_gets_no_skill_entry() {
+    let ground = posix();
+    for held in NOT_LISTS {
+        let theirs =
+            format!("{{\n  \"hooks\": {{\n    \"UserPromptExpansion\": {held}\n  }}\n}}\n");
+
+        let now = with_skill_use(Kind::Claude, &theirs, &ground.place, true).expect(held);
+
+        assert!(
+            now.contains(&format!("\"UserPromptExpansion\": {held}")),
+            "{held}\n{now}"
+        );
+        assert_eq!(skill_entries_in(&now), 0, "{held}\n{now}");
+        assert!(!now.contains("^Skill$"), "{held}\n{now}");
+        assert!(now.contains("claude-code"), "{held}\n{now}");
+        assert_eq!(
+            laid_without_expansion(&now),
+            laid_of(Kind::Claude, &quiet_file(&ground)),
+            "{held}
+{now}"
+        );
+    }
+}
+
+#[test]
+fn an_older_release_with_a_user_prompt_expansion_that_is_not_a_list_comes_up_to_date_without_touching_it()
+ {
+    let ground = posix();
+    for held in NOT_LISTS {
+        for release in OLDER.into_iter().filter(|one| *one != Release::V152) {
+            let named = format!("{held} {release:?}");
+            let old = with_expansion_of(&ground, release, held);
+            assert!(behind(Kind::Claude, &old, &ground.place, true), "{named}");
+
+            let now = refreshed(Kind::Claude, &old, &ground.place, true).expect(&named);
+
+            assert!(
+                now.contains(&format!("\"UserPromptExpansion\": {held}")),
+                "{named}
+{now}"
+            );
+            assert_eq!(
+                skill_entries_in(&now),
+                0,
+                "{named}
+{now}"
+            );
+            assert!(
+                !now.contains("^Skill$"),
+                "{named}
+{now}"
+            );
+            assert_eq!(
+                laid_without_expansion(&now),
+                laid_of(Kind::Claude, &quiet_file(&ground)),
+                "{named}
+{now}"
+            );
+            assert!(!behind(Kind::Claude, &now, &ground.place, true), "{named}");
+            assert_eq!(refreshed(Kind::Claude, &now, &ground.place, true), None);
+        }
+    }
+}

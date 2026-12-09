@@ -307,10 +307,12 @@ pub fn with(kind: Kind, text: &str, place: &Place) -> Option<String> {
 }
 
 pub fn with_skill_use(kind: Kind, text: &str, place: &Place, skill_use: bool) -> Option<String> {
+    let skill_use = skill_use && skills_fit(kind, text);
     let fits = kind
-        .events()
+        .table()
         .iter()
-        .all(|event| running::list_fits(text, kind.root(), event));
+        .filter(|entry| skill_use || !SKILL_MOMENTS.contains(&entry.moment))
+        .all(|entry| running::list_fits(text, kind.root(), entry.event));
     if !fits || apart_here(kind, text, place) {
         return None;
     }
@@ -327,6 +329,14 @@ pub fn with_skill_use(kind: Kind, text: &str, place: &Place, skill_use: bool) ->
         .collect();
     let now = pushed(now, kind.root(), wanted)?;
     (sound(kind, text, &now) && hooked(kind, &now)).then_some(now)
+}
+
+// A skill event the person holds as something other than a list is theirs: Tisty writes the rest and leaves it.
+pub(super) fn skills_fit(kind: Kind, text: &str) -> bool {
+    kind.table()
+        .iter()
+        .filter(|entry| SKILL_MOMENTS.contains(&entry.moment))
+        .all(|entry| running::list_fits(text, kind.root(), entry.event))
 }
 
 pub(super) fn blank(kind: Kind) -> String {

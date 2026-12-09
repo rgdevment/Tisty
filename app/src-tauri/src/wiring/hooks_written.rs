@@ -107,8 +107,8 @@ const QUIET: Written = Written {
 
 type Laid = Vec<(&'static str, Value)>;
 
-fn now(skill_use: bool) -> &'static Written {
-    match skill_use {
+fn now(kind: Kind, text: &str, skill_use: bool) -> &'static Written {
+    match skill_use && super::skills_fit(kind, text) {
         true => &NOW,
         false => &QUIET,
     }
@@ -118,7 +118,7 @@ pub(super) fn behind(kind: Kind, text: &str, place: &Place, skill_use: bool) -> 
     let Some(found) = found(kind, text) else {
         return false;
     };
-    if found.is_empty() || counted_alike(&found, &laid(kind, place, now(skill_use))) {
+    if found.is_empty() || counted_alike(&found, &laid(kind, place, now(kind, text, skill_use))) {
         return false;
     }
     let past = PAST.iter().filter(|one| one.kinds.contains(&kind));
@@ -132,7 +132,7 @@ pub(super) fn refreshed(kind: Kind, text: &str, place: &Place, skill_use: bool) 
     if !behind(kind, text, place, skill_use) || apart_here(kind, text, place) {
         return None;
     }
-    let wanted = laid(kind, place, now(skill_use));
+    let wanted = laid(kind, place, now(kind, text, skill_use));
     let mut now = text.to_string();
     while let Some(run) = spare(kind, &now, &wanted) {
         let cut = running::taken_out(&now, &run).filter(|cut| *cut != now)?;
