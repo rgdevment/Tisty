@@ -909,3 +909,85 @@ fn a_said_already_withheld_is_left_alone() {
     ));
     assert_eq!(scrubbed(&kept), None, "{kept}");
 }
+
+#[test]
+fn a_folder_with_a_bracket_a_comma_or_an_apostrophe_is_hidden_whole() {
+    for (folder, name) in [
+        (r"D:\Clients (2026)\Acme Merger\plan.md", "Acme"),
+        (r"D:\Clients\Acme, Inc\plan.md", "Inc"),
+        (r"D:\Clients\O'Brien Estate\plan.md", "Brien"),
+        (
+            r"C:\Users\someone\Clients (2026)\Acme Merger\plan.md",
+            "Acme",
+        ),
+    ] {
+        let logs = line(
+            "2026-12-08 10:00:00",
+            'w',
+            "WARN",
+            "store",
+            "could not open",
+            &format!(r#"why="could not open {folder}""#),
+        );
+        let hidden = Hidden::default().root(r"C:\Users\someone", "~");
+        let text = composed(&head(), &logs, &now(), &hidden);
+        assert!(!text.contains(name), "{folder}: {text}");
+    }
+}
+
+#[test]
+fn a_root_hides_only_itself_and_never_the_start_of_a_sibling_folder() {
+    let hidden = Hidden::default()
+        .root(r"C:\Users\Admin", "~")
+        .root(r"D:\Tisty", "<folder>");
+    for at in [
+        r"C:\Users\Administrator\Acme Merger\x.pdf",
+        r"D:\Tisty Backup\Acme Merger\x.pdf",
+    ] {
+        let logs = line(
+            "2026-12-08 10:00:00",
+            'w',
+            "WARN",
+            "store",
+            "could not open",
+            &format!(r#"at="{at}""#),
+        );
+        let text = composed(&head(), &logs, &now(), &hidden);
+        assert!(!text.contains("Acme"), "{at}: {text}");
+    }
+}
+
+#[test]
+fn a_unix_home_and_a_shared_folder_stay_hidden_wherever_they_end() {
+    let hidden = Hidden::default()
+        .root("/Users/ana", "~")
+        .root(r"\nas\share\Tisty", "<folder>")
+        .user(Some("ana".into()));
+    for (fact, name) in [
+        (r#"why="seen [/Users/ana/Acme Merger/x]""#, "Acme"),
+        (
+            r#"why="denied:/Users/ana/Acme Merger is not a folder""#,
+            "Acme",
+        ),
+        (
+            r#"why="denied:/Users/ana.old/Acme Merger is not a folder""#,
+            "Acme",
+        ),
+        (
+            r#"why="could not reach :\nas\share\Tisty Backup\Acme Merger""#,
+            "Acme",
+        ),
+        (r#"why="seen [/Users/ana]""#, "ana"),
+    ] {
+        let logs = line(
+            "2026-12-08 10:00:00",
+            'w',
+            "WARN",
+            "store",
+            "could not open",
+            fact,
+        );
+        let text = composed(&head(), &logs, &now(), &hidden);
+        assert!(!text.contains(name), "{fact}: {text}");
+    }
+}
