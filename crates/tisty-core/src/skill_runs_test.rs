@@ -173,3 +173,24 @@ fn a_second_run_on_the_same_day_does_not_prune() {
     );
     assert!(days_in(cache.path()).contains(&"2026-01-01.jsonl".to_string()));
 }
+
+#[test]
+fn sweeping_prunes_old_day_files_without_writing_any_run() {
+    let cache = tempfile::tempdir().unwrap();
+    let folder = cache.path().join(FOLDER);
+    std::fs::create_dir_all(&folder).unwrap();
+    for day in ["2026-01-01", "2026-02-27"] {
+        std::fs::write(folder.join(format!("{day}.jsonl")), "{}\n").unwrap();
+    }
+
+    swept(cache.path(), at("2026-03-05T10:00:00Z"));
+
+    assert_eq!(days_in(cache.path()), ["2026-02-27.jsonl"]);
+}
+
+#[test]
+fn sweeping_a_cache_without_the_folder_does_nothing() {
+    let cache = tempfile::tempdir().unwrap();
+    swept(cache.path(), at("2026-03-05T10:00:00Z"));
+    assert!(!cache.path().join(FOLDER).exists());
+}
