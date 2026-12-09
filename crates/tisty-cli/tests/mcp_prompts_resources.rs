@@ -112,7 +112,7 @@ fn every_version_it_speaks_is_told_it_offers_prompts_and_resources_beside_tools(
         json!(versions),
         "{discovered}"
     );
-    let offered = json!({ "tools": {}, "prompts": {}, "resources": {} });
+    let offered = json!({ "tools": { "listChanged": true }, "prompts": {}, "resources": {} });
     assert_eq!(discovered["result"]["capabilities"], offered);
 
     for version in versions {

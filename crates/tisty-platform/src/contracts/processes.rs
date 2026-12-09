@@ -14,4 +14,8 @@ pub trait Processes {
     fn runnable(&self, at: &Path) -> bool {
         at.is_file()
     }
+    /// The program file name of the process that started this one, when the system says.
+    fn parent_name(&self) -> Option<String> {
+        None
+    }
 }

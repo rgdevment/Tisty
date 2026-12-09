@@ -42,6 +42,22 @@ impl Processes for System {
                 .status();
         }
     }
+
+    fn parent_name(&self) -> Option<String> {
+        let mut system = sysinfo::System::new().ok()?;
+        let me = Pid::from_u32(std::process::id());
+        let only = ProcessRefreshKind::nothing();
+        system.refresh_processes_specifics(ProcessesToUpdate::Some(&[me]), false, only);
+        let parent = system.process(me)?.parent()?;
+        system.refresh_processes_specifics(ProcessesToUpdate::Some(&[parent]), false, only);
+        Some(
+            system
+                .process(parent)?
+                .name()
+                .to_string_lossy()
+                .into_owned(),
+        )
+    }
 }
 
 struct Seen {

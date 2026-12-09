@@ -110,7 +110,7 @@ pub(super) fn legacy_greeting(params: &Value) -> Value {
 }
 
 fn offered() -> Value {
-    json!({ "tools": {}, "prompts": {}, "resources": {} })
+    json!({ "tools": { "listChanged": true }, "prompts": {}, "resources": {} })
 }
 
 pub(super) fn who() -> Value {

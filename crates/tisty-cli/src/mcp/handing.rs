@@ -76,6 +76,7 @@ fn greeted(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit());
+    super::handed::marked(&mut command);
     tisty_platform::Processes::windowless(&tisty_platform::Current, &mut command);
     let mut child = command.spawn().ok()?;
     let (mut into, out) = (child.stdin.take()?, child.stdout.take()?);
