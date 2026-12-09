@@ -547,6 +547,7 @@ In context    about 45 tokens always · about 1,200 more when used
 - **In context**: what the agent loads in every session, its description, and what it loads when it uses it, the rest of the text. It is a rough count, about 4 characters per token.
 - In the **Skills** group, a line such as «3 skills not used in 30 days» gathers them. Each unused skill costs its description in every session.
 - They get no rating. To know whether a skill activates when it should and improves the result, there are tools that evaluate it with a model, such as `claude plugin eval`.
+- The card warns when something may keep your agents from using it well: its `name` is not its folder's, its description runs past 1,024 characters, its body past 500 lines, or in 30 days only you chose it and never the agent. That last one is not said of a skill that only you may call (`disable-model-invocation: true`), nor of one used in an agent where Tisty cannot see its use.
 
 **What counts in each agent**
 Tisty's hooks count it, with a few entries Tisty writes for this alone. In an agent without Tisty's hooks, its use is not counted.
