@@ -209,6 +209,20 @@ pub fn linked_prs(task: &Task) -> Vec<LinkedPr> {
     all
 }
 
+// A part's own record of the same pull request already tells it, under the part.
+pub fn linked_prs_beside_parts(state: &crate::state::State, task: &Task) -> Vec<LinkedPr> {
+    let held: Vec<(String, u64)> = state
+        .parts_of(task.id)
+        .flat_map(|part| part.records.iter())
+        .filter_map(|one| read(one.url.as_deref()?))
+        .filter_map(|link| Some((link.repo?, link.number?)))
+        .collect();
+    linked_prs(task)
+        .into_iter()
+        .filter(|one| !held.contains(&(one.repo.clone(), one.number)))
+        .collect()
+}
+
 pub fn is_full_commit(said: &str) -> bool {
     matches!(said.len(), 40 | 64) && said.bytes().all(|one| one.is_ascii_hexdigit())
 }

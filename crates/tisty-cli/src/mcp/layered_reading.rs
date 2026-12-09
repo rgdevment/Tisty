@@ -526,7 +526,7 @@ impl Reading<'_> {
     }
 
     fn linked_part(&self, shown: Shown, told: &mut Told) {
-        let linked = tisty_core::record_link::linked_prs(self.task);
+        let linked = tisty_core::record_link::linked_prs_beside_parts(self.state, self.task);
         if linked.is_empty() {
             return;
         }
@@ -537,36 +537,28 @@ impl Reading<'_> {
             .any(|one| one.kind == RecordKind::Pr);
         told.text.push_str(&match recorded {
             true => format!(
-                "
-Linked in its notes, {} with no stage recorded:",
+                "\nLinked in its notes, {} with no stage recorded:",
                 linked.len()
             ),
             false => format!(
-                "
-
-Pull requests, {} linked in its notes with no stage recorded:",
+                "\n\nPull requests, {} linked in its notes with no stage recorded:",
                 linked.len()
             ),
         });
         let listed = linked.len().min(shown.linked);
         for one in &linked[..listed] {
-            told.text.push_str(&format!(
-                "
-- {}#{} — {}",
-                one.repo, one.number, one.url
-            ));
+            told.text
+                .push_str(&format!("\n- {}#{} — {}", one.repo, one.number, one.url));
         }
         if listed < linked.len() {
             let left = linked.len() - listed;
             told.text.push_str(&format!(
-                "
-({left} more linked not listed; `full: true` lists them.)"
+                "\n({left} more linked not listed; `full: true` lists them.)"
             ));
             told.whole.insert("prs_linked_left".into(), json!(left));
         }
         told.text.push_str(
-            "
-(`task_note` with `record` and its `url` records one, with its stage and step.)",
+            "\n(`task_note` with `record` and its `url` records one, with its stage and step.)",
         );
         told.whole
             .insert("prs_linked".into(), json!(&linked[..listed]));

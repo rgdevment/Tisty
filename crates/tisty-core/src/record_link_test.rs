@@ -380,3 +380,22 @@ fn a_linked_pull_request_written_with_a_key_before_its_host_comes_back_without_i
     assert_eq!(all.len(), 1);
     assert_eq!(all[0].url, "https://github.com/o/r/pull/9");
 }
+
+#[test]
+fn a_pull_request_a_part_recorded_is_not_linked_again_on_its_whole() {
+    let whole = noted("https://github.com/o/r/pull/5 https://github.com/o/r/pull/6");
+    let mut part = Task::new(TaskId::from_parts(2, 2), "part", "a");
+    part.part_of = Some(whole.id);
+    part.records.push(recorded(
+        crate::model::RecordKind::Pr,
+        Some("https://github.com/O/R/pull/5"),
+    ));
+    let mut state = crate::state::State::default();
+    state.tasks.insert(whole.id, whole.clone());
+    state.tasks.insert(part.id, part);
+    let left: Vec<u64> = linked_prs_beside_parts(&state, &whole)
+        .into_iter()
+        .map(|one| one.number)
+        .collect();
+    assert_eq!(left, [6]);
+}
