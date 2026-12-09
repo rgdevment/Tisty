@@ -30,7 +30,7 @@ expression: tool
         "type": "string"
       },
       "state": {
-        "description": "Current-state summary overwritten on task page (<=3,000 chars; `tick`/`set_state`)",
+        "description": "Where it stands, written whole by the session leading it (<=3,000 chars; `tick`/`set_state`)",
         "type": "string"
       },
       "step": {

@@ -645,3 +645,13 @@ fn the_plan_prompt_hands_over_the_plan_recipe() {
     assert!(text.starts_with("Plan «the export»"), "{text}");
     assert!(text.contains(&rules(Some("plan"))), "{text}");
 }
+
+const LEAD_ONLY: &str = "ticks, the state and saying it done are the lead's";
+
+#[test]
+fn the_plan_recipe_and_the_handoff_skill_say_the_state_and_ticks_are_the_leads() {
+    for topic in ["plan", "tisty-handoff"] {
+        let said = rules(Some(topic));
+        assert!(said.contains(LEAD_ONLY), "{topic}: {said}");
+    }
+}
