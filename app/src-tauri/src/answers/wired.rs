@@ -358,9 +358,10 @@ pub fn declined(
 
 #[tauri::command(async)]
 pub fn wake_declined(session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
-    declined(waking::waking, || waking::wake(false))
-        .map_err(|e| Refusal::about("cannotWrite", e.to_string()))?;
-    held(&session).keep(|c| c.asked_to_wake = Some(true))
+    // The answer is kept even when the machine refused it, so the same card does not come back.
+    let off = declined(waking::waking, || waking::wake(false));
+    held(&session).keep(|c| c.asked_to_wake = Some(true))?;
+    off.map_err(|e| Refusal::about("cannotWrite", e.to_string()))
 }
 
 #[cfg(test)]

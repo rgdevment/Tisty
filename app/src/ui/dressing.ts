@@ -692,15 +692,16 @@ const matches = (words: string, [key, cut]: readonly [string, boolean]) =>
 /** What the page tells of each step: when it was added and ticked, and which were discarded. */
 export interface StepsSeen {
   readonly said: Readonly<Record<string, string>>;
-  // A discarded step is still written as an open box, so the page shows it struck through and ticks nothing on it.
-  readonly dropped: readonly string[];
+  // Every step in its order: a discarded one is still written as an open box, so the page shows it
+  // struck through and ticks nothing on it, and two steps of the same words are told apart by order.
+  readonly steps: readonly { readonly text: string; readonly dropped: boolean }[];
 }
 
 export const datedSteps = (page: Document, seen?: StepsSeen) => {
   const known = Object.entries(seen?.said ?? {}).map(
     ([said, line]) => [named(said), line] as const,
   );
-  const gone = (seen?.dropped ?? []).map(named);
+  const left = (seen?.steps ?? []).map((one) => ({ key: named(one.text), dropped: one.dropped }));
   for (const one of page.querySelectorAll<HTMLElement>(".page li.task")) {
     const own = one.cloneNode(true) as HTMLElement;
     for (const inner of own.querySelectorAll("ul, ol")) inner.remove();
@@ -708,9 +709,10 @@ export const datedSteps = (page: Document, seen?: StepsSeen) => {
     const said = known.find(([key]) => matches(words, key))?.[1];
     if (said && one.title !== said) one.title = said;
     else if (!said) one.removeAttribute("title");
-    one.classList.toggle(
-      "dropped",
-      gone.some((key) => matches(words, key)),
-    );
+    const at = left.findIndex((step) => matches(words, step.key));
+    const dropped = at >= 0 && left.splice(at, 1)[0].dropped;
+    one.classList.toggle("dropped", dropped);
+    // Taken out of the plan, it is no part to make either.
+    if (dropped) one.querySelector(":scope > .to-part")?.remove();
   }
 };

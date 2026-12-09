@@ -171,7 +171,7 @@ pub fn trigger_of(kind: Kind, entry: &Entry) -> Option<(Event, Tools)> {
             .filter(|tools| event.on_tools() || *tools == Tools::Any)
             .find(|tools| {
                 placed(kind, event, *tools).is_some_and(|at| {
-                    at.event == entry.event && same_tools(asked, matcher_of(at.matcher))
+                    at.event == entry.event && same_tools(kind, asked, matcher_of(at.matcher))
                 })
             })
             .map(|tools| (event, tools))
@@ -184,22 +184,23 @@ fn matcher_of(said: Option<&str>) -> Option<&str> {
 }
 
 // Spelled another way, a matcher that names the same tools still runs at the same calls.
-fn same_tools(asked: Option<&str>, ours: Option<&str>) -> bool {
+fn same_tools(kind: Kind, asked: Option<&str>, ours: Option<&str>) -> bool {
     match (asked, ours) {
         (None, None) => true,
         (Some(asked), Some(ours)) => {
-            asked == ours || names(asked).is_some_and(|said| names(ours) == Some(said))
+            asked == ours || names(kind, asked).is_some_and(|said| names(kind, ours) == Some(said))
         }
         _ => false,
     }
 }
 
-// Only a plain list of tool names is read as one: `A`, `A|B`, `^A$`, `^(A|B)$`; a prefix or a pattern is not.
-fn names(said: &str) -> Option<std::collections::BTreeSet<&str>> {
+// Only a plain list of tool names is read as one: `^A$`, `^(A|B)$`, and `A` or `A|B` where the
+// agent takes bare names as exact, as Claude Code does; elsewhere a bare name is an open pattern.
+fn names(kind: Kind, said: &str) -> Option<std::collections::BTreeSet<&str>> {
     let anchored = (said.starts_with('^'), said.ends_with('$'));
     let bare = match anchored {
         (true, true) => &said[1..said.len() - 1],
-        (false, false) => said,
+        (false, false) if kind == Kind::Claude => said,
         _ => return None,
     };
     let (bare, grouped) = match bare.strip_prefix('(').and_then(|it| it.strip_suffix(')')) {
@@ -226,7 +227,11 @@ pub struct Misfit {
     pub fits: Vec<&'static str>,
 }
 
+// Cursor keeps each kind of tool at a moment of its own, so a matcher there is told as its moment.
 pub fn misfit_of(kind: Kind, entry: &Entry) -> Option<Misfit> {
+    if kind == Kind::Cursor {
+        return None;
+    }
     let said = matcher_of(entry.matcher.as_deref())?;
     let mut known = false;
     let mut fits = Vec::new();
@@ -247,11 +252,11 @@ pub fn misfit_of(kind: Kind, entry: &Entry) -> Option<Misfit> {
     if !known {
         return None;
     }
-    let asked = names(said);
+    let asked = names(kind, said);
     let wider = fits.iter().copied().find(|ours| {
         asked
             .as_ref()
-            .zip(names(ours))
+            .zip(names(kind, ours))
             .is_some_and(|(asked, ours)| asked.is_subset(&ours) && asked.len() < ours.len())
     });
     Some(Misfit {

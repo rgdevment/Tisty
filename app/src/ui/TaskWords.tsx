@@ -31,7 +31,7 @@ import { useTaskAsks } from "./taskAsking";
 import { useEarlier } from "./useEarlier";
 import { useWholeKeys } from "./wholeKeys";
 
-const UNSEEN: StepsSeen = { said: {}, dropped: [] };
+const UNSEEN: StepsSeen = { said: {}, steps: [] };
 
 const SETTLES = 700;
 
@@ -115,7 +115,8 @@ export default function TaskWords({
           const line = parts.filter(Boolean).join(" · ");
           if (line) said[one.text] = line;
         }
-        setDates({ said, dropped: all.filter((one) => one.dropped).map((one) => one.text) });
+        const steps = all.map((one) => ({ text: one.text, dropped: Boolean(one.dropped) }));
+        setDates({ said, steps });
       })
       .catch(() => {});
     return () => {
