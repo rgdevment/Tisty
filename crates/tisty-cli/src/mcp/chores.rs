@@ -1239,8 +1239,8 @@ fn refused(e: Rejected) -> Refused {
     match e {
         Rejected::Untitled => Refused::Tool("a task needs a title.".into()),
         Rejected::NoSuchList(said) => Refused::Tool(format!(
-            "there is no list called {said:?}, and you cannot make one. Leave `list` out and it \
-             lands in the inbox."
+            "there is no list called {said:?}. If the person asked for a new list by that name, \
+             send `new_list: true` with it; else leave `list` out and it lands in the inbox."
         )),
         Rejected::AmbiguousList(said) => Refused::Tool(format!(
             "{said:?} matches more than one list. Send the whole name."

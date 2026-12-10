@@ -197,8 +197,8 @@ is a piece finished on its own, with its steps.
 Fill in what you know: a title alone is a fine task, and a deadline nobody gave is \
 worse than none. Write in the language the person writes in. Dates are plain ISO (2026-08-31): \
 work out which day «Monday» is from today's date above before calling. Name the list it belongs in \
-— `workspace_catch_up` says which, and you cannot make one; a task stays in the inbox only when \
-the person asks for that or no list fits, and then say which list you would have wanted.
+— `workspace_catch_up` says which; make one only if asked (`new_list`); a task stays in the \
+inbox only when the person asks for that or no list fits, and then say which list you would have used.
 
 A date is not a warning. Something that happens once at a set hour and cannot be caught up on — \
 an appointment, a school event, a flight — gets a reminder via `task_update` (`add_reminders`) the evening before, because \

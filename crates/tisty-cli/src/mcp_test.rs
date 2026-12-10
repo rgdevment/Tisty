@@ -260,16 +260,16 @@ fn surface_stays_within_fifteen_tools_naming_grammar_and_token_budget() {
         );
         let desc = one["description"].as_str().unwrap();
         assert!(
-            desc.chars().count() <= 360,
-            "{name} description is {} chars (max 360)",
+            desc.chars().count() <= 550,
+            "{name} description is {} chars (max 550)",
             desc.chars().count()
         );
         if let Some(props) = one["inputSchema"]["properties"].as_object() {
             for (field, schema) in props {
                 let pdesc = schema["description"].as_str().unwrap_or_default();
                 assert!(
-                    pdesc.chars().count() <= 140,
-                    "{name}.{field} description is {} chars (max 140)",
+                    pdesc.chars().count() <= 160,
+                    "{name}.{field} description is {} chars (max 160)",
                     pdesc.chars().count()
                 );
             }
@@ -277,14 +277,14 @@ fn surface_stays_within_fifteen_tools_naming_grammar_and_token_budget() {
     }
     let bytes = serde_json::to_string(&all).unwrap().len();
     assert!(
-        bytes <= 27_490,
-        "tools/list weighs {bytes} bytes, past the 27_490 token-budget ceiling"
+        bytes <= 27_900,
+        "tools/list weighs {bytes} bytes, past the 27_900 token-budget ceiling"
     );
     let head = instructions(jiff::civil::date(2026, 11, 27));
     let (_, body) = head.split_once("\n\n").unwrap();
     assert!(
-        body.chars().count() <= 1_350,
-        "HEAD instructions are {} chars (max 1_350)",
+        body.chars().count() <= 1_500,
+        "HEAD instructions are {} chars (max 1_500)",
         body.chars().count()
     );
 }

@@ -316,11 +316,11 @@ fn every_recipe_the_topic_description_lists_answers_its_recipe() {
     let topic = guide["inputSchema"]["properties"]["topic"]["description"]
         .as_str()
         .unwrap();
-    let (_, listed) = topic.split_once("recipes: ").unwrap();
-    let listed: Vec<&str> = listed.split(';').next().unwrap().split('|').collect();
+    let (_, listed) = topic.split_once("a recipe (").unwrap();
+    let listed: Vec<&str> = listed.split(')').next().unwrap().split(", ").collect();
 
     assert_eq!(listed, ["plan", "catch-up", "handoff", "tidy"], "{topic}");
-    assert!(topic.contains("skills: tisty-*"), "{topic}");
+    assert!(topic.contains("a `tisty-*` skill"), "{topic}");
     for recipe in listed {
         let said = rules(Some(recipe));
         assert!(!said.contains("No topic is called"), "{recipe}: {said}");

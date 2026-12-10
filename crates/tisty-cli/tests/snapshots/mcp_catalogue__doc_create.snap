@@ -9,32 +9,32 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Create a new document for lasting reference (tasks use `task_create`). Search first via `workspace_search`: update existing subjects in place. First line sets title; single newlines break lines inside paragraphs. Inline `#tags` tag the doc.",
+  "description": "Create a doc for lasting reference (tasks use `task_create`); search first with `workspace_search` and update an existing subject in place. The first line is the title; inline `#tags` tag it; a leading `---` block sets properties. Refused if a doc shares the subject, unless `anyway`. Returns its ID, folder, `print` and a link for the person.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "anyway": {
-        "description": "Allow creating even if an existing doc shares the subject",
+        "description": "Create even if a doc shares the subject",
         "type": "boolean"
       },
       "body": {
-        "description": "Full Markdown document; first line is title, one line per paragraph (<=64,000 chars)",
+        "description": "Whole Markdown doc, title first, one line per paragraph (<=64,000 chars)",
         "type": "string"
       },
       "folder": {
-        "description": "Existing folder name, path, or ID (omit only for Ideas sheet or by request)",
+        "description": "Existing folder name, path or ID (folders hold docs, lists hold tasks); omit for the Ideas sheet or ask",
         "type": "string"
       },
       "lang": {
-        "description": "BCP-47 tag (e.g. `es`, `en`, `pt-BR`) for `translation_of`",
+        "description": "BCP-47 tag (`es`, `pt-BR`) with `translation_of`",
         "type": "string"
       },
       "page_of": {
-        "description": "Parent doc ID to attach as a subpage (1 level deep; inherits folder)",
+        "description": "Parent doc ID: make it a page (1 level; takes its folder)",
         "type": "string"
       },
       "translation_of": {
-        "description": "Source doc ID when creating a translated version",
+        "description": "Doc ID this translates",
         "type": "string"
       }
     },

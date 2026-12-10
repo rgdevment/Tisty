@@ -9,12 +9,12 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Call first at session start. Returns lists, folders, top tags, counts, pressing tasks, newest docs, your last open task, and changes since your last catch-up. `since` replays from a cursor, read-only.",
+  "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open task you were on, and a `cursor`. Writes nothing but your seen-mark. Open items with `workspace_read`; find others with `workspace_search`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "since": {
-        "description": "Prior catch-up cursor: replays changes since, read-only (includes your own)",
+        "description": "A `cursor` from an earlier call, or an RFC 3339 time: replays what moved after it, yours too",
         "type": "string"
       }
     },

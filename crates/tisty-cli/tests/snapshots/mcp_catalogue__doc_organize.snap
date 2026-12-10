@@ -9,14 +9,16 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Arrange docs: create/restyle folders (<=6 deep, <=64), file docs, attach/detach/reorder subpages (1 level), link/unlink translations. Deletes nothing. Text via `doc_edit`; archive/flag via `doc_annotate`.",
+  "description": "Arrange where docs live without touching their text; deletes nothing. `create_folder` (`name`, parent `folder`, `icon`, `color`; <=6 deep), `rename_folder` (`folder`, new `name`), `move_folder` (`name` into `folder`, \"\" for the top), `file` (`docs` into `folder`, or out without it), `add_page`/`remove_page`/`reorder_pages` (pages of `parent`, 1 level), `link_translation`/`unlink_translation` (`docs[0]`, `parent`). Repeating one changes nothing. Text: `doc_edit`; archive or flag: `doc_annotate`. Returns where each now sits.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "Library organization operation",
+        "description": "What to arrange",
         "enum": [
           "create_folder",
+          "rename_folder",
+          "move_folder",
           "file",
           "add_page",
           "remove_page",
@@ -27,15 +29,15 @@ expression: tool
         "type": "string"
       },
       "after": {
-        "description": "For `add_page`: right after this sibling page ID",
+        "description": "Sibling page ID to follow",
         "type": "string"
       },
       "before": {
-        "description": "For `add_page`: right before this sibling page ID",
+        "description": "Sibling page ID to precede",
         "type": "string"
       },
       "color": {
-        "description": "For `create_folder`: folder color",
+        "description": "Folder color",
         "enum": [
           "red",
           "orange",
@@ -52,43 +54,41 @@ expression: tool
         "type": "string"
       },
       "docs": {
-        "description": "Document ID(s); one for translations or a positioned `add_page`",
+        "description": "Doc IDs; one for translations or a placed `add_page`",
         "items": {
           "type": "string"
         },
-        "minItems": 1,
         "type": "array"
       },
       "folder": {
-        "description": "For `file`: destination folder (omit to unfile); for `create_folder`: parent folder",
+        "description": "Folder name, path or ID",
         "type": "string"
       },
       "icon": {
-        "description": "For `create_folder`: single emoji or icon name",
+        "description": "One emoji or icon name",
         "type": "string"
       },
       "lang": {
-        "description": "For `link_translation`: BCP-47 tag of `docs[0]` if missing from frontmatter",
+        "description": "BCP-47 tag of `docs[0]` if its front matter lacks one",
         "type": "string"
       },
       "name": {
-        "description": "For `create_folder`: folder name (<=40 chars)",
+        "description": "Folder name (<=40 chars)",
         "type": "string"
       },
       "order": {
-        "description": "For `reorder_pages`: >=2 page IDs of `parent` in new reading order",
+        "description": ">=2 page IDs of `parent` in reading order",
         "items": {
           "type": "string"
         },
-        "minItems": 2,
         "type": "array"
       },
       "parent": {
-        "description": "Parent doc ID (`add_page`, `reorder_pages`) or primary doc (`link_translation`)",
+        "description": "Parent doc ID, or the primary doc of a translation",
         "type": "string"
       },
       "position": {
-        "description": "For `add_page`: first or last among pages",
+        "description": "Where `add_page` puts it",
         "enum": [
           "first",
           "last"

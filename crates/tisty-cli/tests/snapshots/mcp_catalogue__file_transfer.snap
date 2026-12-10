@@ -9,12 +9,12 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Transfer files between permitted local dirs (Downloads, Documents, Pictures, Desktop, temp) and Tisty. `attach` copies into task journal or doc end (<=650 MB); `import_doc` imports `.md` (or restores exported task page); `export_doc` copies doc + attachments to folder.",
+  "description": "Copy files between Tisty and this computer: the only tool for local paths, and only under Downloads, Documents, Pictures, Desktop or temp. `attach` copies a file (<=650 MB) onto a task's journal or a doc's end. `import_doc` makes a doc from a `.md` (title: `title`, else its heading, else the file name; refused if the subject exists unless `anyway`); an exported task page replaces its task's page. `export_doc` writes a doc, its pages and files into a new subfolder of `path`, never over one. Returns what went where. Text you hold: `doc_create`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "Transfer direction/type",
+        "description": "What to move",
         "enum": [
           "attach",
           "import_doc",
@@ -23,35 +23,35 @@ expression: tool
         "type": "string"
       },
       "anyway": {
-        "description": "For `import_doc`: allow import despite subject overlap",
+        "description": "Import even if a doc shares the subject",
         "type": "boolean"
       },
       "doc": {
-        "description": "Target doc ID (for `attach` or `export_doc`)",
+        "description": "Doc ID to `attach` to or export",
         "type": "string"
       },
       "folder": {
-        "description": "For `import_doc`: destination folder name, path, or ID",
+        "description": "Folder for the imported doc",
         "type": "string"
       },
       "label": {
-        "description": "For `attach`: display label (<=200 chars; defaults to filename)",
+        "description": "Shown name (<=200 chars; default the file name)",
         "type": "string"
       },
       "page_of": {
-        "description": "For `import_doc`: parent doc ID to attach as subpage",
+        "description": "Parent doc ID: import as its page",
         "type": "string"
       },
       "path": {
-        "description": "Source file path (`attach`/`import_doc`) or destination directory (`export_doc`)",
+        "description": "Absolute path: the file (attach, import_doc) or the folder to export into (made if missing)",
         "type": "string"
       },
       "task": {
-        "description": "For `attach`: open task ID (or `doc`, not both)",
+        "description": "Open task to `attach` to (or `doc`)",
         "type": "string"
       },
       "title": {
-        "description": "For `import_doc`: override title if first line is not a heading (<=500 chars)",
+        "description": "Imported doc's title (<=500 chars)",
         "type": "string"
       }
     },

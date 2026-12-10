@@ -61,7 +61,7 @@ fn workspace_tools() -> Vec<Value> {
             "name": "workspace_search",
             "title": "Search tasks, documents, and taxonomy",
             "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
-            "description": "Find open or archived tasks and docs by text, source, parent, list, folder, tag, owner or dates; `due` lists what is overdue, due today or soon, by date. Returns IDs, titles and a matching line, never bodies: open one with `workspace_read`. Search before creating. Task filters exclude docs. `{}` gives lists, folders and tags; page with `after`.",
+            "description": "Find open or archived tasks and docs by text, source, parent, list, folder, tag, owner or dates; `due` lists what is overdue, due today or soon, by date. Returns IDs, titles and a matching line, never bodies: open one with `workspace_read`. Search before creating. Task filters but `tag` exclude docs. `{}` gives lists, folders and tags; page with `after`.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "mode": { "type": "string", "enum": ["search", "source", "project", "folder", "taxonomy", "in_doc"], "description": "Inferred if omitted" },
@@ -156,7 +156,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "steps": { "type": "array", "items": { "type": "string" }, "description": "Checklist (<=200, <=100 chars each)" },
                     "source": { "type": "string", "description": "Origin: issue or PR URL, email ID, ticket key or idea name (an idea leaves Ideas)" },
                     "again": { "type": "boolean", "description": "Redo a closed `source`, only when the person asks" },
-                    "repeat": { "type": "string", "description": "Repeats from `date`: day, week, month, year, or N of one (`2 weeks`)" },
+                    "repeat": { "type": "string", "description": "Repeats from `date`: day, week, month, year or N of one (`2 weeks`); add `after done` to count from done" },
                     "until": { "type": "string", "description": "Last day `repeat` runs (YYYY-MM-DD)" }
                 }
             }))
@@ -492,3 +492,7 @@ fn on_a_task(fields: Value, also_required: &[&str]) -> Value {
     required.extend_from_slice(also_required);
     shaped(json!({ "properties": properties, "required": required }))
 }
+
+#[cfg(test)]
+#[path = "tool_list_test.rs"]
+mod tests;

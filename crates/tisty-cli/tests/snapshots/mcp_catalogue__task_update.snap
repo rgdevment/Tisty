@@ -9,52 +9,107 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Change an open task's title, description, dates, reminders, list or parent. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). `date`/`deadline` only on agent tasks; null clears them and `part_of`.",
+  "description": "Change an open task's title, description, dates, reminders, priority, tags, list or parent, its owner, or who leads it. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). Dates, priority and tags change only on tasks an agent filed; null clears a date, `priority` or `part_of`. Returns what changed.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "add_reminders": {
-        "description": "Additional ring times (YYYY-MM-DDTHH:MM, <=32); additive only",
+        "description": "Ring times to add, YYYY-MM-DD HH:MM (<=32)",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "add_tags": {
+        "description": "Tags to add",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "date": {
-        "description": "Planned/start day (YYYY-MM-DD) or null to clear (agent tasks only)",
+        "description": "Planned/start day (YYYY-MM-DD), null clears",
         "type": [
           "string",
           "null"
         ]
       },
       "deadline": {
-        "description": "Due date (YYYY-MM-DD) or null to clear (agent tasks only)",
+        "description": "Due date (YYYY-MM-DD), null clears",
         "type": [
           "string",
           "null"
         ]
       },
       "description": {
-        "description": "Full replacement description in Tisty Markdown (<=64,000 chars)",
+        "description": "Whole new description in Tisty Markdown (<=64,000 chars)",
         "type": "string"
+      },
+      "for": {
+        "description": "person: hand your task to them; agent: ask to take theirs (they confirm)",
+        "enum": [
+          "person",
+          "agent"
+        ],
+        "type": "string"
+      },
+      "lead": {
+        "description": "true: this session leads it now; false: let go of it",
+        "type": "boolean"
       },
       "list": {
-        "description": "Target existing list name",
+        "description": "Existing list name",
         "type": "string"
       },
+      "new_list": {
+        "description": "Make `list` when the person asked for a new list",
+        "type": "boolean"
+      },
       "part_of": {
-        "description": "Parent task ID (1 level) or null to detach as standalone",
+        "description": "Parent task ID (1 level), null detaches",
         "type": [
           "string",
           "null"
         ]
+      },
+      "priority": {
+        "description": "Eisenhower quadrant; null clears",
+        "enum": [
+          "do",
+          "decide",
+          "delegate",
+          "minor",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "remove_reminders": {
+        "description": "Ring times to take off, as `workspace_read` lists them",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "remove_tags": {
+        "description": "Tags to take off",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       },
       "task": {
         "description": "Open task ID",
         "type": "string"
       },
       "title": {
-        "description": "New task title (<=500 chars)",
+        "description": "New title (<=500 chars)",
+        "type": "string"
+      },
+      "why": {
+        "description": "With `for`: the reason the person reads",
         "type": "string"
       }
     },
