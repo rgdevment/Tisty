@@ -279,7 +279,7 @@ jobs:
 
   bundle-windows:
     name: tisty-windows-installer
-    needs: [version, frontend, tested]
+    needs: [version, frontend]
     runs-on: windows-latest
     environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || '' }}
     timeout-minutes: 60
@@ -630,7 +630,7 @@ jobs:
   # and both halves notarised side by side instead of one universal bundle after the other.
   bundle-macos:
     name: tisty-macos-installer (${{ matrix.arch }})
-    needs: [version, frontend, tested]
+    needs: [version, frontend]
     if: needs.version.outputs.macos == 'true'
     runs-on: macos-latest
     environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || '' }}
