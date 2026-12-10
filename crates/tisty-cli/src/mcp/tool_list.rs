@@ -51,8 +51,9 @@ fn shaped(what: Value) -> Value {
     Value::Object(kept)
 }
 
-/// Vetting a call needs only what each tool takes, not the hints.
-pub(super) fn tools_without_hints() -> Value {
+/// The hints sit as literals beside each tool, where a directory that reads the source finds them;
+/// a test holds them to `EFFECTS`.
+pub(super) fn tools() -> Value {
     let mut all = workspace_tools();
     all.extend(task_tools());
     all.extend(doc_tools());
@@ -65,6 +66,7 @@ fn workspace_tools() -> Vec<Value> {
         json!({
             "name": "workspace_catch_up",
             "title": "Resume workspace state and changes",
+            "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
             "description": "Call first at session start. Returns lists, folders, top tags, counts, pressing tasks, newest docs, your last open task, and changes since your last catch-up. `since` replays from a cursor, read-only.",
             "inputSchema": shaped(json!({
                 "properties": {
@@ -75,6 +77,7 @@ fn workspace_tools() -> Vec<Value> {
         json!({
             "name": "workspace_search",
             "title": "Search tasks, documents, and taxonomy",
+            "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
             "description": "Find open or archived tasks and docs by text, source, project, folder, tag or date. Returns IDs, titles and a matching line, never bodies (open via `workspace_read`). Task filters exclude docs. `mode` is inferred; `{}` gives the taxonomy. Page with `after`.",
             "inputSchema": shaped(json!({
                 "properties": {
@@ -102,6 +105,7 @@ fn workspace_tools() -> Vec<Value> {
         json!({
             "name": "workspace_read",
             "title": "Read a task, document, card, or table",
+            "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
             "description": "Read one `task` or `doc` (not both). A task comes as its index: `ref` opens one step or record, `full` all of it. Docs >12,000 chars return an outline first; pass `section`, `from`/`to`, or `chars` for slices. `view` gives cards/outlines, link graphs, highlights, tables, versions, trail, or Markdown.",
             "inputSchema": shaped(json!({
                 "properties": {
@@ -128,6 +132,7 @@ fn workspace_tools() -> Vec<Value> {
         json!({
             "name": "workspace_guide",
             "title": "Read Tisty rules, syntax, and help",
+            "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
             "description": "Tisty's workflow rules, Markdown syntax or app help, in Markdown. Omit `topic` for the index, then fetch only the topic needed (`all` is long). Writes nothing; a `tisty-*` topic logs its name only.",
             "inputSchema": shaped(json!({
                 "properties": {
@@ -146,6 +151,7 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_create",
             "title": "Create one or more tasks",
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
             "description": "Create actionable task(s); lasting reference belongs in `doc_create`. Every task requires single owner `for` (\"agent\" or \"person\"). Pass `source` to deduplicate; `parts` creates subtasks (1 level, <=32). Tagged #agent.",
             "inputSchema": shaped(json!({
                 "properties": {
@@ -170,6 +176,7 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_update",
             "title": "Update open task metadata",
+            "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false },
             "description": "Change an open task's title, description, dates, reminders, list or parent. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). `date`/`deadline` only on agent tasks; null clears them and `part_of`.",
             "inputSchema": on_a_task(
                 json!({
@@ -187,6 +194,7 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_edit_steps",
             "title": "Manage task steps and state",
+            "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
             "description": "Add, tick, untick, reword, discard (with `why`), mark important, or remove/hand off steps on an open task, or set its page `state`. Metadata via `task_update`, notes via `task_note`. On `person` tasks `tick` is your word for them to confirm; `remove` + `to_person: true` hands steps to their subtask.",
             "inputSchema": on_a_task(
                 json!({
@@ -206,6 +214,7 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_note",
             "title": "Add or reword a task journal note",
+            "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
             "description": "Add a dated entry to an open task's journal (decisions, blockers, ruled-out paths; <=4,000 chars) or reword one by ID. Progress: the lead's `task_edit_steps` `state`, else `step` notes; long drafts and tables on the task page via `doc_edit`. `record` files or updates a PR, issue or pending item.",
             "inputSchema": on_a_task(
                 json!({
@@ -222,6 +231,7 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_resolve",
             "title": "Propose task completion or cancellation",
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
             "description": "Mark an open task done or not-doing, or ask to reopen a closed one, for human confirmation (never closes or deletes). `done` requires all steps ticked/vouched or discarded and all agent subtasks resolved. Include verification proof in `body`; add `branch`/`pr` when shipping code. Call once.",
             "inputSchema": on_a_task(
                 json!({
@@ -242,6 +252,7 @@ fn doc_tools() -> Vec<Value> {
         json!({
             "name": "doc_create",
             "title": "Create a new document",
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
             "description": "Create a new document for lasting reference (tasks use `task_create`). Search first via `workspace_search`: update existing subjects in place. First line sets title; single newlines break lines inside paragraphs. Inline `#tags` tag the doc.",
             "inputSchema": shaped(json!({
                 "properties": {
@@ -258,6 +269,7 @@ fn doc_tools() -> Vec<Value> {
         json!({
             "name": "doc_edit",
             "title": "Edit, append, compact, or restore a doc",
+            "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
             "description": "Change or undo an existing doc or task page; tables via `doc_edit_table`, task logs via `task_note`. Prefer `patch` (`old` or `section`/`from`+`to`+`print`) over `rewrite`. `append` adds at the end, under `under`, or to assistant notes (task ID)/Diary.",
             "inputSchema": shaped(json!({
                 "properties": {
@@ -282,6 +294,7 @@ fn doc_tools() -> Vec<Value> {
         json!({
             "name": "doc_edit_table",
             "title": "Edit a document table by row/column",
+            "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
             "description": "Change one table in a doc or task page by rows and columns, never its raw Markdown. Use it for tables instead of `doc_edit`; read it first via `workspace_read(view=\"table\")`. Returns its columns, rows, cells breaking a column type, and new `print`.",
             "inputSchema": shaped(json!({
                 "properties": {
@@ -303,6 +316,7 @@ fn doc_tools() -> Vec<Value> {
         json!({
             "name": "doc_organize",
             "title": "Organize folders, pages, and translations",
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
             "description": "Arrange docs: create/restyle folders (<=6 deep, <=64), file docs, attach/detach/reorder subpages (1 level), link/unlink translations. Deletes nothing. Text via `doc_edit`; archive/flag via `doc_annotate`.",
             "inputSchema": shaped(json!({
                 "properties": {
@@ -325,6 +339,7 @@ fn doc_tools() -> Vec<Value> {
         json!({
             "name": "doc_annotate",
             "title": "Archive, flag, or summarize documents",
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
             "description": "Manage non-content document status: `archive`/`unarchive` when user requests, `flag` obsolete/duplicate docs or ideas (`sheet#heading`) for user deletion (never delete directly), or `summarize` with an agent-only gist after reading.",
             "inputSchema": shaped(json!({
                 "properties": {
@@ -347,6 +362,7 @@ fn file_tools() -> Vec<Value> {
     vec![json!({
         "name": "file_transfer",
         "title": "Attach, import, or export local files",
+        "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
         "description": "Transfer files between permitted local dirs (Downloads, Documents, Pictures, Desktop, temp) and Tisty. `attach` copies into task journal or doc end (<=650 MB); `import_doc` imports `.md` (or restores exported task page); `export_doc` copies doc + attachments to folder.",
         "inputSchema": shaped(json!({
             "properties": {

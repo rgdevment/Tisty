@@ -24,7 +24,7 @@ fn every_skill_and_listed_recipe_resolves_by_each_name_it_is_given() {
         assert!(named(alias).is_some(), "{alias}");
         assert!(skill.starts_with("tisty-"), "{skill}");
     }
-    let tools = super::super::tool_list::tools_without_hints();
+    let tools = super::super::tool_list::tools();
     let guide = tools
         .as_array()
         .unwrap()
