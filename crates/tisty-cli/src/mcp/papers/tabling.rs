@@ -28,6 +28,14 @@ pub(in crate::mcp) fn edit_table(paths: &Paths, args: &Value) -> Result<Value, R
     }
     let (state, mut store, named) = writable(paths, args, &which)?;
     let body = text_of(paths, &state, &which)?;
+    if let Some(said) = text(args, "print")
+        && !super::same_print(&said, &tisty_core::attach::printed(body.as_bytes()))
+    {
+        return Err(Refused::Tool(format!(
+            "{named} was written since you read it at that `print`, so the table was left as it \
+             was. Read it again (`workspace_read`, `view: \"table\"`) and send the new `print`."
+        )));
+    }
     let tables = grid::shown(&body);
     let (nth, table) = chosen(&tables, args, &named)?;
     let mut changed = Vec::new();

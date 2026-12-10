@@ -53,7 +53,7 @@ fn workspace_tools() -> Vec<Value> {
             "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open task you were on, and a `cursor`. Writes nothing but your seen-mark. Open items with `workspace_read`; find others with `workspace_search`.",
             "inputSchema": shaped(json!({
                 "properties": {
-                    "since": { "type": "string", "description": "A `cursor` from an earlier call, or an RFC 3339 time: replays what moved after it, yours too, without moving your mark" }
+                    "since": { "type": "string", "description": "A `cursor` from an earlier call, or an RFC 3339 time: replays what moved after it, yours too" }
                 }
             }))
         }),
@@ -82,7 +82,7 @@ fn workspace_tools() -> Vec<Value> {
                     "date_to": { "type": "string", "description": "Tasks with date/deadline <= YYYY-MM-DD" },
                     "scope": { "type": "string", "enum": ["open", "archive", "either"], "description": "Default \"either\"" },
                     "lines": { "type": "boolean", "description": "Matching line per hit (default true)" },
-                    "limit": { "type": "integer", "description": "Max results (default 10, max 100; project 50; folder 50/200)" },
+                    "limit": { "type": "integer", "description": "Max results (default 10, max 100)" },
                     "after": { "type": "integer", "description": "Offset for the next page when `total` is larger" }
                 }
             }))
@@ -122,7 +122,7 @@ fn workspace_tools() -> Vec<Value> {
             "inputSchema": shaped(json!({
                 "properties": {
                     "kind": { "type": "string", "enum": ["rules", "markdown", "help"], "description": "Workflow rules, Markdown extensions, or app help" },
-                    "topic": { "type": "string", "description": "From the index: basics, tasks, documents, tidying, ideas, one section as `tasks/<section>`, a recipe (plan, catch-up, handoff, tidy), a `tisty-*` skill, or all" },
+                    "topic": { "type": "string", "description": "From the index: basics, tasks, documents, tidying, ideas, a section (`tasks/<section>`), a recipe, a `tisty-*` skill, or all" },
                     "lang": { "type": "string", "enum": ["en", "es"], "description": "For `markdown` and `help` (default \"en\")" }
                 },
                 "required": ["kind"]
@@ -142,7 +142,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                 "properties": {
                     "title": { "type": "string", "description": "One line (<=500 chars)" },
                     "for": { "type": "string", "enum": ["agent", "person"], "description": "Required single owner" },
-                    "tasks": { "type": "array", "items": task_item(items), "description": "Up to 32 tasks, each with this call's fields (title and for required); omit the top-level ones" },
+                    "tasks": { "type": "array", "items": task_item(items), "description": "Up to 32 tasks, each with this call's fields; omit the top-level ones" },
                     "parts": { "type": "array", "items": part_item(items), "description": "Up to 32 subtasks, each with the task fields but `parts`; `for` defaults to the parent's" },
                     "part_of": { "type": "string", "description": "Open parent task ID: make this a subtask" },
                     "description": { "type": "string", "description": "Details in Tisty Markdown (<=64,000 chars)" },
@@ -181,7 +181,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "new_list": { "type": "boolean", "description": "Make `list` when the person asked for a new list" },
                     "part_of": { "type": ["string", "null"], "description": "Parent task ID (1 level), null detaches" },
                     "lead": { "type": "boolean", "description": "true: this session leads it now; false: let go of it" },
-                    "for": { "type": "string", "enum": ["person", "agent"], "description": "\"person\" hands your task to them; \"agent\" asks to take theirs, which they confirm" },
+                    "for": { "type": "string", "enum": ["person", "agent"], "description": "person: hand your task to them; agent: ask to take theirs (they confirm)" },
                     "why": { "type": "string", "description": "With `for`: the reason the person reads" }
                 }),
                 &[],
@@ -204,7 +204,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "to": { "type": "string", "description": "To `remove`: open task ID that takes the steps" },
                     "to_person": { "type": "boolean", "description": "To `remove`: hand the steps to the person's own subtask" },
                     "title": { "type": "string", "description": "That subtask's title if it is made" },
-                    "state": { "type": "string", "description": "Where it stands, written whole by the session leading it (<=3,000 chars; with tick or set_state)" }
+                    "state": { "type": "string", "description": "Where it stands, written whole (<=3,000 chars; with tick or set_state)" }
                 }),
                 &["action"],
             )
@@ -321,14 +321,14 @@ fn doc_tools() -> Vec<Value> {
             "inputSchema": shaped(json!({
                 "properties": {
                     "action": { "type": "string", "enum": ["create_folder", "rename_folder", "move_folder", "file", "add_page", "remove_page", "reorder_pages", "link_translation", "unlink_translation"], "description": "What to arrange" },
-                    "docs": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Doc IDs; one for translations or a placed `add_page`" },
+                    "docs": { "type": "array", "items": { "type": "string" }, "description": "Doc IDs; one for translations or a placed `add_page`" },
                     "folder": { "type": "string", "description": "Folder name, path or ID" },
                     "into": { "type": "string", "description": "New parent folder; \"\" for the top" },
                     "parent": { "type": "string", "description": "Parent doc ID, or the primary doc of a translation" },
                     "position": { "type": "string", "enum": ["first", "last"], "description": "Where `add_page` puts it" },
                     "after": { "type": "string", "description": "Sibling page ID to follow" },
                     "before": { "type": "string", "description": "Sibling page ID to precede" },
-                    "order": { "type": "array", "items": { "type": "string" }, "minItems": 2, "description": ">=2 page IDs of `parent` in reading order" },
+                    "order": { "type": "array", "items": { "type": "string" }, "description": ">=2 page IDs of `parent` in reading order" },
                     "lang": { "type": "string", "description": "BCP-47 tag of `docs[0]` if its front matter lacks one" },
                     "name": { "type": "string", "description": "Folder name (<=40 chars)" },
                     "icon": { "type": "string", "description": "One emoji or icon name" },
@@ -345,7 +345,7 @@ fn doc_tools() -> Vec<Value> {
             "inputSchema": shaped(json!({
                 "properties": {
                     "action": { "type": "string", "enum": ["archive", "unarchive", "flag", "unflag", "summarize"], "description": "Status to set" },
-                    "docs": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Doc IDs, or `sheet#heading` ideas" },
+                    "docs": { "type": "array", "items": { "type": "string" }, "description": "Doc IDs, or `sheet#heading` ideas" },
                     "folder": { "type": "string", "description": "Folder to file it in on (un)archive" },
                     "reason": { "type": "string", "enum": ["duplicate_of", "moved", "superseded", "wrong", "obsolete", "scratch"], "description": "Why it is flagged" },
                     "instead": { "type": "string", "description": "Doc or task ID that replaces it" },
@@ -364,7 +364,7 @@ fn file_tools() -> Vec<Value> {
         "name": "file_transfer",
         "title": "Attach, import, or export local files",
         "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
-        "description": "Copy files between Tisty and this computer: the only tool that touches local paths, and only under Downloads, Documents, Pictures, Desktop or temp. `attach` copies a file (<=650 MB) onto a task's journal or a doc's end. `import_doc` makes a doc from a `.md` (title: `title`, else its heading, else the file name; refused if the subject exists unless `anyway`); an exported task page replaces its task's page. `export_doc` writes a doc, its pages and files into a new subfolder of `path`, never over one. Returns what went where. Text you hold: `doc_create`.",
+        "description": "Copy files between Tisty and this computer: the only tool for local paths, and only under Downloads, Documents, Pictures, Desktop or temp. `attach` copies a file (<=650 MB) onto a task's journal or a doc's end. `import_doc` makes a doc from a `.md` (title: `title`, else its heading, else the file name; refused if the subject exists unless `anyway`); an exported task page replaces its task's page. `export_doc` writes a doc, its pages and files into a new subfolder of `path`, never over one. Returns what went where. Text you hold: `doc_create`.",
         "inputSchema": shaped(json!({
             "properties": {
                 "action": { "type": "string", "enum": ["attach", "import_doc", "export_doc"], "description": "What to move" },

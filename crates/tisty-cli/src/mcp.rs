@@ -23,6 +23,7 @@ mod gists;
 mod guide;
 mod handed;
 mod handing;
+mod held_prints;
 mod helping;
 mod hitching;
 mod ideas;
@@ -268,8 +269,13 @@ fn answer(
             let (stage, check, done, aimed) = match vetted(name, &params) {
                 Ok((args, taken)) => {
                     let args = lenient::as_meant(paths, name, args);
+                    let args = held_prints::filled(paths, name, args);
                     let aimed = open_task::aimed(&args);
+                    let asked = args.clone();
                     let done = called(paths, name, args, taken.as_ref());
+                    if let Ok(said) = &done {
+                        held_prints::seen(name, &asked, said);
+                    }
                     ("tool", None, done, aimed)
                 }
                 Err((check, refused)) => ("arguments", Some(check), Err(refused), None),
@@ -285,8 +291,8 @@ fn answer(
             let done = done.map_err(|refused| quoting::refused(refused, &params));
             let (said, ended) = match done {
                 Ok(said) => {
-                    let said = read_as::onto(said);
                     let said = jsonrpc::with_tail(said, name);
+                    let said = read_as::onto(said);
                     let touch = open_task::touch(name, aimed, writes, &said);
                     if let open_task::Touch::Read(task) = touch {
                         leading::read(task);

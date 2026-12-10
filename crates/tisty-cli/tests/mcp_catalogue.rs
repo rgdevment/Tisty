@@ -63,7 +63,7 @@ fn the_instructions_an_agent_reads_when_it_connects() {
 }
 
 const INSTRUCTIONS_AT_MOST: usize = 1_500;
-const DOOR_AT_MOST: usize = 28_826;
+const DOOR_AT_MOST: usize = 29_500;
 const DOOR_SLACK: usize = 1_000;
 
 #[test]
