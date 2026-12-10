@@ -550,7 +550,7 @@ pub(super) fn drafted(
         priority: ranked(args)?,
         filing: filing(state, args)?,
         tags,
-        repeat: None,
+        repeat: super::routines::repeat_asked(args, part_of.is_some())?,
         source: text(args, "source"),
     };
     let plan =

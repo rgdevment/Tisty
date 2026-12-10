@@ -318,6 +318,18 @@ fn task_update(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let has_dates = args.get("date").is_some() || args.get("deadline").is_some();
     let has_remind = args.get("add_reminders").is_some();
     let has_move = args.get("list").is_some() || args.get("part_of").is_some();
+    if args.get("for").is_some() {
+        if has_title || has_desc || has_dates || has_remind || has_move {
+            return Err(Refused::Tool(
+                "`for` goes in a call of its own, with `task` and `body`: the owner changes                  apart from the rest."
+                    .into(),
+            ));
+        }
+        let mapped = json!({ "task": task_id, "for": args["for"], "body": args["body"] });
+        return spoken(paths, "task_update", &mapped, "body", |a| {
+            super::owning::owner(paths, a)
+        });
+    }
     if !(has_title || has_desc || has_dates || has_remind || has_move) {
         return Err(Refused::Tool(
             "`task_update` needs at least one field to change: `title`, `description`, `date`, \
@@ -497,6 +509,7 @@ fn task_edit_steps(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             "undiscard",
             "important",
             "unimportant",
+            "move",
         ],
     )?;
     if action != "discard" && args.get("why").is_some() {
@@ -514,8 +527,13 @@ fn task_edit_steps(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 clean.remove("step");
                 clean.insert("steps".into(), json!([one]));
             }
-            plan(paths, &Value::Object(clean))
+            let clean = Value::Object(clean);
+            match super::step_order::plan_beside(paths, &clean)? {
+                Some(placed) => Ok(placed),
+                None => plan(paths, &clean),
+            }
         }
+        "move" => super::step_order::move_step(paths, &Value::Object(clean)),
         "tick" => {
             let mapped = Value::Object(clean);
             spoken(paths, "task_edit_steps", &mapped, "state", |a| {
@@ -575,7 +593,14 @@ fn task_note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
 }
 
 fn task_resolve(paths: &Paths, args: &Value) -> Result<Value, Refused> {
-    let outcome = require_enum(args, "outcome", &["done", "not_doing", "reopen"])?;
+    let outcome = require_enum(
+        args,
+        "outcome",
+        &["done", "not_doing", "reopen", "withdraw"],
+    )?;
+    if outcome == "withdraw" || (outcome == "reopen" && super::owning::own_word_open(paths, args)) {
+        return super::owning::withdraw(paths, args);
+    }
     if outcome != "reopen" {
         super::leading::may_resolve(paths, args)?;
     }
