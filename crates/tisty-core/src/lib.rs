@@ -75,6 +75,7 @@ pub mod review;
 pub mod round;
 pub mod seal;
 pub mod seats;
+pub mod secrets_out;
 pub mod series;
 pub mod shape;
 mod shelving;

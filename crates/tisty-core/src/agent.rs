@@ -354,7 +354,7 @@ const SOUNDS_LIKE: &[&str] = &[
     "CONTRASEÑA",
 ];
 
-const KNOWN_STARTS: &[&str] = &[
+pub(crate) const KNOWN_STARTS: &[&str] = &[
     "AKIA",
     "ASIA",
     "ghp_",
@@ -393,8 +393,8 @@ const KNOWN_STARTS: &[&str] = &[
 ];
 
 const SHORTEST: usize = 8;
-const SHORTEST_ALONE: usize = 24;
-const SHORTEST_KNOWN: usize = 20;
+pub(crate) const SHORTEST_ALONE: usize = 24;
+pub(crate) const SHORTEST_KNOWN: usize = 20;
 
 fn bared(said: &str) -> &str {
     let said = said.trim().trim_end_matches([',', ';']).trim();
@@ -473,7 +473,7 @@ fn words_of(name: &str) -> Vec<String> {
     words
 }
 
-fn stands_for_something_else(value: &str) -> bool {
+pub(crate) fn stands_for_something_else(value: &str) -> bool {
     value.len() < SHORTEST
         || value.chars().any(char::is_whitespace)
         || value.starts_with(['$', '%', '<', '{', '~', '/'])
@@ -483,14 +483,14 @@ fn stands_for_something_else(value: &str) -> bool {
         || value.contains("$(")
 }
 
-fn mixed(value: &str) -> bool {
+pub(crate) fn mixed(value: &str) -> bool {
     let upper = value.chars().any(|c| c.is_ascii_uppercase());
     let lower = value.chars().any(|c| c.is_ascii_lowercase());
     let digit = value.chars().any(|c| c.is_ascii_digit());
     usize::from(upper) + usize::from(lower) + usize::from(digit) >= 2
 }
 
-fn a_link_with_a_password(value: &str) -> bool {
+pub fn a_link_with_a_password(value: &str) -> bool {
     let Some((_, rest)) = value.split_once("://") else {
         return false;
     };
@@ -504,7 +504,7 @@ fn only_a_link(value: &str) -> bool {
     value.contains("://") && !a_link_with_a_password(value)
 }
 
-fn carries_a_prefix(value: &str) -> bool {
+pub(crate) fn carries_a_prefix(value: &str) -> bool {
     value.split_whitespace().any(|word| {
         word.len() >= SHORTEST_KNOWN && KNOWN_STARTS.iter().any(|one| word.starts_with(one))
     })
@@ -537,18 +537,93 @@ fn told_within(line: &str) -> Option<(bool, &str, &'static str)> {
     line.split_whitespace()
         .map(|word| word.trim_matches(['`', '"', '\'', '*', '(', ')', '[', ']', ',', ';', '|']))
         .filter(|word| word.len() >= SHORTEST_KNOWN)
-        .find_map(|word| {
-            let named = KNOWN_STARTS.iter().find(|one| word.starts_with(**one))?;
-            // In prose a prefix also opens names like npm_config_user_agent and placeholders like sk_test_XXXX.
-            let rest = &word[named.len()..];
-            let first = rest.chars().next();
-            let placeholder = rest.chars().all(|one| Some(one) == first);
-            let identifier = rest
-                .chars()
-                .all(|one| one.is_ascii_lowercase() || one == '_');
-            (!placeholder && !identifier).then_some(*named)
-        })
+        .find_map(a_key_named)
         .map(|named| (true, named, "a value carrying a provider's key prefix"))
+}
+
+pub(crate) fn a_key_named(word: &str) -> Option<&'static str> {
+    let named = KNOWN_STARTS.iter().find(|one| word.starts_with(**one))?;
+    // In prose a prefix also opens names like npm_config_user_agent and placeholders like sk_test_XXXX.
+    let rest = &word[named.len()..];
+    let first = rest.chars().next();
+    let placeholder = rest.chars().all(|one| Some(one) == first);
+    let identifier = rest
+        .chars()
+        .all(|one| one.is_ascii_lowercase() || one == '_');
+    (!placeholder && !identifier).then_some(*named)
+}
+
+pub(crate) fn links_in(line: &str) -> Vec<(usize, usize)> {
+    let mut found = Vec::new();
+    let mut from = 0;
+    while let Some(at) = line[from..].find("http").map(|one| from + one) {
+        let rest = &line[at..];
+        let opens = rest.starts_with("https://") || rest.starts_with("http://");
+        let bounded = line[..at]
+            .chars()
+            .next_back()
+            .is_none_or(|one| !one.is_alphanumeric());
+        if !(opens && bounded) {
+            from = at + "http".len();
+            continue;
+        }
+        let ends = rest
+            .find(|one: char| {
+                one.is_whitespace() || matches!(one, ')' | '>' | ']' | '"' | '\'' | '`' | '<' | '|')
+            })
+            .unwrap_or(rest.len());
+        let link = rest[..ends].trim_end_matches(['.', ',', ';', ':', '!', '?']);
+        found.push((at, at + link.len()));
+        from = at + ends.max(1);
+    }
+    found
+}
+
+/// `?code=200` and `?token=$TOKEN` hold no secret; a weak name such as `key` needs a long value.
+pub(crate) fn holds_a_secret(param: &str) -> bool {
+    let Some((_, value)) = param.split_once('=') else {
+        return false;
+    };
+    if !crate::record_link::secret_named(param) {
+        return false;
+    }
+    if carries_a_prefix(value) {
+        return true;
+    }
+    if stands_for_something_else(value) || !mixed(value) {
+        return false;
+    }
+    !crate::record_link::weakly_secret(param) || value.len() >= SHORTEST_ALONE
+}
+
+/// A source keeps what names its page: a weak name such as `key` goes only with a provider's key.
+pub fn a_secret_of_a_source(param: &str) -> bool {
+    let value = param.split_once('=').map_or("", |(_, value)| value);
+    crate::record_link::secret_named(param)
+        && (!crate::record_link::weakly_secret(param) || carries_a_prefix(value))
+}
+
+fn told_in_a_link(line: &str) -> Option<(bool, &str, &'static str)> {
+    links_in(line).into_iter().find_map(|(from, to)| {
+        let link = &line[from..to];
+        if a_link_with_a_password(link) {
+            return Some((
+                true,
+                link.split("://").next().unwrap_or_default(),
+                "a link with a password written into it",
+            ));
+        }
+        crate::record_link::secret_params(link)
+            .into_iter()
+            .find(|one| holds_a_secret(one))
+            .map(|one| {
+                (
+                    true,
+                    one.split('=').next().unwrap_or_default(),
+                    "a link whose query carries a secret",
+                )
+            })
+    })
 }
 
 fn told_by(line: &str) -> Option<(bool, &str, &'static str)> {
@@ -581,14 +656,26 @@ fn past_the_scheme<'a>(name: &str, value: &'a str) -> &'a str {
 }
 
 fn written_as(line: &str, mark: char) -> Option<(bool, &str, &'static str)> {
+    written_with(line, mark).map(|(certain, name, why, _)| (certain, name, why))
+}
+
+pub(crate) const A_CREDENTIAL: &str =
+    "a name that says credential and a value that is not a placeholder";
+
+pub(crate) fn written_with(line: &str, mark: char) -> Option<(bool, &str, &'static str, &str)> {
     let (key, value) = line.split_once(mark)?;
     let name = a_name(bared(key))?;
     let value = past_the_scheme(name, in_a_command(bared(value)));
     if carries_a_prefix(value) {
-        return Some((true, name, "a value carrying a provider's key prefix"));
+        return Some((
+            true,
+            name,
+            "a value carrying a provider's key prefix",
+            value,
+        ));
     }
     if a_link_with_a_password(value) {
-        return Some((true, name, "a link with a password written into it"));
+        return Some((true, name, "a link with a password written into it", value));
     }
     if stands_for_something_else(value) || only_a_link(value) || !mixed(value) {
         return None;
@@ -596,11 +683,7 @@ fn written_as(line: &str, mark: char) -> Option<(bool, &str, &'static str)> {
     if !sounds_like_a_credential(name) {
         return None;
     }
-    Some((
-        value.len() >= SHORTEST_ALONE,
-        name,
-        "a name that says credential and a value that is not a placeholder",
-    ))
+    Some((value.len() >= SHORTEST_ALONE, name, A_CREDENTIAL, value))
 }
 
 // A key or a PKCS#12 opens its sequence with a version number; a certificate opens it with another sequence, and is public.
@@ -609,7 +692,7 @@ fn der_key(head: &[u8]) -> bool {
 }
 
 // Only the line that opens a private key: a certificate is public, and words about keys are only words.
-fn opens_a_private_key(line: &str) -> bool {
+pub(crate) fn opens_a_private_key(line: &str) -> bool {
     line.contains("-----BEGIN") && line.contains("PRIVATE KEY")
 }
 
@@ -642,7 +725,8 @@ pub fn secrets_in(head: &[u8]) -> Vec<Telling> {
             true => Some((true, "", "a PEM private key")),
             false => told_by(line)
                 .or_else(|| told_alone(line))
-                .or_else(|| told_within(line)),
+                .or_else(|| told_within(line))
+                .or_else(|| told_in_a_link(line)),
         };
         let Some((certain, name, why)) = told else {
             continue;

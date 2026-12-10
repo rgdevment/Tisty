@@ -654,3 +654,38 @@ fn saying_a_document_was_compacted_is_a_line_an_older_build_walks_past() {
         "without this, undo stops at a mark that changes nothing"
     );
 }
+
+#[test]
+fn a_secret_in_a_link_query_or_fragment_is_told() {
+    for link in [
+        "[CI](https://github.com/acme/fastyaml/actions?query=branch%3Amain&token=ghs_FAKEtokenInLink0987654321)",
+        "https://github.com/acme/fastyaml/issues/415?access_token=gho_FAKEFAKEFAKE1234567890abcdef",
+        "https://app.example.com/cb#access_token=Zk3vQ9sLm2Xp7RtYw4Nb8CdE6FgH1JkA",
+    ] {
+        assert!(told(link).is_some(), "se me escapó: {link}");
+    }
+}
+
+#[test]
+fn a_link_that_only_looks_like_it_holds_a_secret_is_not_told() {
+    for link in [
+        "https://example.com/api?code=200&key=value&session=fall",
+        r#"curl "https://api.example.com/v1?token=$TOKEN""#,
+        "https://api.example.com/v1?token=${TOKEN}",
+        "https://api.example.com/v1?token=<tu-token>",
+        "https://api.example.com/v1?token=abc",
+        "https://api.example.com/v1?token=abcdefghijklmnop",
+        "https://example.com/search?q=rust&page=2",
+        "https://github.com/acme/fastyaml/issues?q=is%3Aopen",
+    ] {
+        assert_eq!(told(link), None, "lo tomo por secreto: {link}");
+    }
+}
+
+#[test]
+fn a_weak_name_counts_only_with_a_long_value_or_a_provider_prefix() {
+    assert!(told("https://x.example.com/p?key=Zk3vQ9sLm2Xp7RtYw4Nb8CdE6FgH1JkA").is_some());
+    assert!(told("https://x.example.com/p?code=ghp_FAKEsecretTOKEN1234567890abcdefgh").is_some());
+    assert_eq!(told("https://x.example.com/p?code=200"), None);
+    assert_eq!(told("https://x.example.com/p?auth=none"), None);
+}
