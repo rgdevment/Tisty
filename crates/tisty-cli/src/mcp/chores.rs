@@ -543,6 +543,11 @@ pub(super) fn drafted(
         tags.push(mine);
     }
 
+    let repeat = super::routines::repeat_asked(
+        args,
+        part_of.is_some(),
+        on.as_ref().map(tisty_core::DateSpec::date),
+    )?;
     let draft = Draft {
         title: title.to_string(),
         date: on,
@@ -550,7 +555,7 @@ pub(super) fn drafted(
         priority: ranked(args)?,
         filing: filing(state, args)?,
         tags,
-        repeat: super::routines::repeat_asked(args, part_of.is_some())?,
+        repeat,
         source: text(args, "source"),
     };
     let plan =

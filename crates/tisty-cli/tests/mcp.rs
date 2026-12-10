@@ -2198,7 +2198,7 @@ fn a_day_an_agent_set_can_be_moved_when_what_it_learnt_moves() {
 }
 
 #[test]
-fn a_day_the_person_set_is_theirs_and_no_agent_moves_it() {
+fn a_day_the_person_set_moves_when_asked_and_the_answer_says_what_it_was() {
     let served = Served::new();
     served.person().lets_the_agent_in();
     served.person().captures("riego del patio");
@@ -2216,17 +2216,24 @@ fn a_day_the_person_set_is_theirs_and_no_agent_moves_it() {
         "task_update",
         serde_json::json!({ "task": &id, "date": "2026-12-01" }),
     );
-    assert_eq!(
+    assert_ne!(
         tried["result"]["isError"],
         serde_json::json!(true),
+        "{tried}"
+    );
+    let said = tried["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(
+        said.contains("2026-09-20") && said.contains("2026-12-01"),
         "{tried}"
     );
 
     let still = served.call("workspace_read", serde_json::json!({ "task": &id }));
     assert_eq!(
         still["result"]["structuredContent"]["date"],
-        serde_json::json!("2026-09-20"),
-        "the day they set stands"
+        serde_json::json!("2026-12-01"),
+        "the day moved, read back from the log"
     );
 }
 
@@ -6269,9 +6276,9 @@ fn the_persons_task_is_written_on_like_a_document_and_its_ticks_wait_for_them() 
         "task_update",
         serde_json::json!({ "task": &id, "date": "2026-12-01" }),
     );
-    assert_eq!(
+    assert_ne!(
         moved["result"]["isError"], true,
-        "the day stays the person's: {moved}"
+        "the person's day moves when asked: {moved}"
     );
 
     let done = served.call(

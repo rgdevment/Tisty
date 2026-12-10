@@ -56,6 +56,7 @@ fn keys_beside(
     let mut from = low;
     for _ in 0..n {
         let key = match (&from, &high) {
+            (Some(a), Some(b)) if a >= b && matches!(at, Beside::Before(_)) => order::before(b),
             (Some(a), Some(b)) if a >= b => order::after(a),
             (a, b) => order::between(a.as_deref(), b.as_deref()),
         };
@@ -63,6 +64,12 @@ fn keys_beside(
         keys.push(key);
     }
     keys
+}
+
+fn paged_again(paths: &Paths, store: &mut tisty_core::Store, id: TaskId) -> &'static str {
+    super::worded::worded(paths, store, id, |was, now| {
+        Some(tisty_core::stages::ticked(now, was))
+    })
 }
 
 fn written_on(task: &Task) -> Option<Refused> {
@@ -120,9 +127,10 @@ pub(super) fn plan_beside(paths: &Paths, args: &Value) -> Result<Option<Value>, 
     if written.is_none() {
         return Err(moved(task));
     }
+    let page = paged_again(paths, &mut store, id);
     Ok(Some(told(
         format!(
-            "Planned {} step(s) on {:?}, beside {name:?}.",
+            "Planned {} step(s) on {:?}, beside {name:?}.{page}",
             steps.len(),
             task.title
         ),
@@ -135,9 +143,13 @@ pub(super) fn move_step(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let Some(said) = text(args, "task") else {
         return Err(Refused::Tool("moving a step needs a `task` id.".into()));
     };
-    let Some(which) = text(args, "step") else {
+    let named = strings(args, "steps")?;
+    let Some(which) = text(args, "step").or_else(|| match named.as_slice() {
+        [one] => Some(one.clone()),
+        _ => None,
+    }) else {
         return Err(Refused::Tool(
-            "moving needs the `step` to move, by its `ref` or its words.".into(),
+            "moving needs the one `step` to move, by its `ref` or its words.".into(),
         ));
     };
     let Some(at) = beside(args)? else {
@@ -191,8 +203,12 @@ pub(super) fn move_step(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if written.is_none() {
         return Err(moved(task));
     }
+    let page = paged_again(paths, &mut store, id);
     Ok(told(
-        format!("Moved {:?} beside {name:?} on {:?}.", step.text, task.title),
+        format!(
+            "Moved {:?} beside {name:?} on {:?}.{page}",
+            step.text, task.title
+        ),
         json!({ "id": id.to_string(), "title": task.title, "moved": step.text }),
     ))
 }

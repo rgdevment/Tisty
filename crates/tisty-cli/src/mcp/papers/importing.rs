@@ -367,6 +367,9 @@ pub(super) fn as_an_assistant(
     }
     match op {
         tisty_core::Op::StepDone { id, d } => Some(tisty_core::Op::StepSaid { id, d }),
+        tisty_core::Op::StepReorder { d, .. } if task.step(d.step).is_none_or(|one| one.done) => {
+            None
+        }
         tisty_core::Op::TaskUpdate { id, d } => {
             let title = d.title.filter(|one| *one != task.title)?;
             Some(tisty_core::Op::TaskUpdate {

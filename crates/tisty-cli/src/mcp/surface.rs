@@ -321,7 +321,8 @@ fn task_update(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if args.get("for").is_some() {
         if has_title || has_desc || has_dates || has_remind || has_move {
             return Err(Refused::Tool(
-                "`for` goes in a call of its own, with `task` and `body`: the owner changes                  apart from the rest."
+                "`for` goes in a call of its own, with `task` and `body`: the owner changes apart \
+                 from the rest."
                     .into(),
             ));
         }
