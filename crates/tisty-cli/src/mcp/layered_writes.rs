@@ -288,8 +288,17 @@ fn first_up_next(paths: &Paths, id: TaskId, marked: &[Ulid]) -> Result<bool, Ref
     Ok(now
         .tasks
         .get(&id)
-        .and_then(|task| tisty_core::up_next::up_next_step(&now, task))
-        .is_some_and(|step| marked.contains(&step.id)))
+        .and_then(|task| {
+            let step = tisty_core::up_next::up_next_step(&now, task)?;
+            let on_it = |one: &Ulid| {
+                *one == step.id
+                    || task
+                        .record(*one)
+                        .is_some_and(|kept| kept.step == Some(step.id))
+            };
+            Some(marked.iter().any(on_it))
+        })
+        .unwrap_or(false))
 }
 
 // What is up next names steps, so a record on none raises nothing however it is marked.

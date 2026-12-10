@@ -28,12 +28,18 @@ pub(super) fn alike(source: &str) -> String {
     out
 }
 
-/// A link names one page whatever its anchor or closing slash; its query can name another page.
+/// A link names one page whatever its anchor or closing slash; its query or a route after `#`
+/// can name another page.
 fn web_page(link: &str) -> Option<String> {
     let rest = link
         .strip_prefix("https://")
         .or_else(|| link.strip_prefix("http://"))?;
     let scheme = &link[..link.len() - rest.len()];
+    if let Some((_, route)) = rest.split_once('#')
+        && (route.contains('/') || route.starts_with('!'))
+    {
+        return Some(link.to_string());
+    }
     let rest = rest.split('#').next().unwrap_or_default();
     let (path, query) = match rest.split_once('?') {
         Some((path, query)) => (path, Some(query)),

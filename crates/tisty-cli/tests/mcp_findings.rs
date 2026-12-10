@@ -260,6 +260,32 @@ fn a_source_that_is_not_a_link_keeps_its_anchors_apart() {
 }
 
 #[test]
+fn a_link_whose_anchor_is_a_route_keeps_each_route_apart() {
+    let served = Served::new();
+    let mut talk = served.session();
+    let first = filed_from(
+        &mut talk,
+        "Mail one",
+        "https://mail.google.com/mail/u/0/#inbox/AAA",
+    );
+    let second = filed_from(
+        &mut talk,
+        "Mail two",
+        "https://mail.google.com/mail/u/0/#inbox/BBB",
+    );
+    let third = filed_from(
+        &mut talk,
+        "Route six",
+        "https://app.example.com/#!/issues/6",
+    );
+
+    assert_eq!(shown(&first)["proposed"], true, "{first}");
+    assert_eq!(shown(&second)["proposed"], true, "{second}");
+    assert_eq!(shown(&third)["proposed"], true, "{third}");
+    assert_ne!(shown(&first)["id"], shown(&second)["id"]);
+}
+
+#[test]
 fn searching_by_a_variant_of_a_source_finds_the_task_filed_from_it() {
     let served = Served::new();
     let mut talk = served.session();
