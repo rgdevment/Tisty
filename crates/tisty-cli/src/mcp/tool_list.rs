@@ -165,7 +165,7 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_update",
             "title": "Update open task metadata",
             "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false },
-            "description": "Change an open task's title, description, dates, reminders, priority, tags, list or parent, its owner, or who leads it. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). Dates, priority and tags change on any open task when the person asks; null clears a date, `priority` or `part_of`. Returns what changed.",
+            "description": "Change an open task's title, description, dates, reminders, priority, tags, list or parent, its owner, or who leads it. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). Dates, priority and tags change on any open task when asked; null clears a date, `priority` or `part_of`. Returns what changed.",
             "inputSchema": on_a_task(
                 json!({
                     "title": { "type": "string", "description": "New title (<=500 chars)" },
