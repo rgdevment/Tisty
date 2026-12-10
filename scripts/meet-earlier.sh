@@ -44,9 +44,12 @@ released() {
   fi
   case "$file" in
     *.zip)
-      # Some Windows runners ship no unzip; bsdtar (tar) opens zips there.
+      # Some Windows runners ship no unzip. There the GNU tar of Git Bash cannot
+      # open zips, but bsdtar in System32 can (macOS tar is bsdtar too).
       if command -v unzip >/dev/null 2>&1; then
         unzip -q "$kept/$file" -d "$unpacked"
+      elif [ -x /c/Windows/System32/tar.exe ]; then
+        /c/Windows/System32/tar.exe -xf "$kept/$file" -C "$unpacked"
       else
         tar -xf "$kept/$file" -C "$unpacked"
       fi ;;
