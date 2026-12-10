@@ -15,6 +15,7 @@ static STOPPED: Mutex<BTreeMap<TaskId, jiff::Timestamp>> = Mutex::new(BTreeMap::
 
 pub(super) fn seated(paths: &Paths) {
     seats::sweep(paths.cache(), std::time::SystemTime::now());
+    tisty_core::store::forget_old_tails(paths, std::time::SystemTime::now());
     let _ = SEAT.set(Seat::take(paths.cache()));
     let _ = PARENT.set(Current.parent_id());
 }

@@ -710,6 +710,9 @@ fn unpack<R: Read + Seek>(
         if named.as_deref().is_some_and(relay_record) {
             continue;
         }
+        if named.as_deref().is_some_and(torn_named) {
+            continue;
+        }
         let Some(rest) = named.as_deref().and_then(safe) else {
             first.get_or_insert_with(|| {
                 named.unwrap_or_else(|| String::from_utf8_lossy(held.name_raw()).into_owned())
@@ -774,6 +777,18 @@ fn kept_out(parts: &[std::borrow::Cow<'_, str>]) -> bool {
         || (under == "attachments" && leaf.starts_with('.') && leaf.ends_with(".part"))
         || (under != "attachments" && (leaf.ends_with(".part") || leaf.ends_with(".tmp")))
         || (under == "store" && leaf == crate::relay::record::FILE)
+        || torn_tail(parts)
+}
+
+/// A tail set aside never became a change: it restores nothing, so a copy neither takes it nor puts it back.
+fn torn_tail(parts: &[std::borrow::Cow<'_, str>]) -> bool {
+    matches!(parts.first().map(|one| one.as_ref()), Some("store"))
+        && parts.last().is_some_and(|leaf| {
+            Path::new(leaf.as_ref())
+                .extension()
+                .and_then(|one| one.to_str())
+                == Some(store::TORN)
+        })
 }
 
 fn brought_back() -> impl Iterator<Item = &'static str> {
@@ -788,6 +803,14 @@ fn carried(at: &Path) -> bool {
         .first()
         .is_some_and(|under| brought_back().any(|one| one == under) && parts.len() > 1)
         && !kept_out(&parts)
+}
+
+fn torn_named(named: &str) -> bool {
+    let parts: Vec<std::borrow::Cow<'_, str>> = named
+        .split(['/', '\\'])
+        .map(std::borrow::Cow::Borrowed)
+        .collect();
+    torn_tail(&parts)
 }
 
 fn relay_record(named: &str) -> bool {

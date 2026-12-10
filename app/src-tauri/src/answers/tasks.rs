@@ -917,6 +917,12 @@ pub fn star_done(session: tauri::State<'_, Mutex<Session>>) -> Answer<()> {
     held(&session).keep(|c| c.asked_for_a_star = Some(true))
 }
 
+/// Once: whether a change cut short was set aside since the window last asked.
+#[tauri::command]
+pub fn torn_told(session: tauri::State<'_, Mutex<Session>>) -> Answer<bool> {
+    Ok(std::mem::take(&mut held(&session).set_aside))
+}
+
 #[tauri::command(async)]
 pub fn door_due(session: tauri::State<'_, Mutex<Session>>) -> Answer<Option<DoorDue>> {
     let (open, asked) = {

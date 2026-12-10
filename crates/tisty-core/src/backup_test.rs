@@ -1029,6 +1029,7 @@ fn a_zip_cannot_name_its_way_out_of_the_data_directory() {
         "originals/../../etc/passwd",
         "history/../../etc/passwd",
         "history/a3f1-0001/.lock",
+        "store/dev_a/active.torn",
     ] {
         assert_eq!(safe(climbing), None, "«{climbing}» got out");
     }
@@ -1037,7 +1038,6 @@ fn a_zip_cannot_name_its_way_out_of_the_data_directory() {
         "store/Dev_A/active.tisty",
         "store/dev_a657da33 2/000001.tisty",
         "store/dev_a/notes.txt",
-        "store/dev_a/active.torn",
         "docs/.spent-dev_a",
         "attachments/installer-a1b2c3d4.part",
     ] {
@@ -1614,6 +1614,49 @@ fn a_backup_that_carries_a_relay_record_does_not_restore_it_or_count_it() {
             .join("store")
             .join("dev_x")
             .join("active.relay")
+            .exists()
+    );
+    assert_eq!(restored.files, plain.files);
+}
+
+#[test]
+fn a_tail_set_aside_is_not_in_a_backup() {
+    let (_src, data) = filled("comprar pan");
+    let mine = data.join("store").join("dev_a");
+    std::fs::create_dir_all(&mine).unwrap();
+    std::fs::write(mine.join("active.torn"), b"cut").unwrap();
+    let out = tempfile::tempdir().unwrap();
+    let file = out.path().join("tisty.zip");
+
+    write(&data, &file, tmp().path(), None).unwrap();
+
+    let names = names_in(&file);
+    assert!(names.iter().all(|one| !one.ends_with(".torn")), "{names:?}");
+    assert!(
+        names.iter().any(|one| one.starts_with("store/")),
+        "{names:?}"
+    );
+}
+
+#[test]
+fn a_backup_that_carries_a_tail_set_aside_does_not_restore_it_or_count_it() {
+    let (_src, data) = filled("comprar pan");
+    let dir = tempfile::tempdir().unwrap();
+    let paths = Paths::new(data.clone(), dir.path().join("config"));
+    let out = tempfile::tempdir().unwrap();
+    let clean = out.path().join("clean.zip");
+    let dirty = out.path().join("dirty.zip");
+    write(&data, &clean, tmp().path(), None).unwrap();
+    with_relay_record(&clean, &dirty, "store/dev_x/active.torn");
+    let plain = read(&paths, &clean).unwrap();
+
+    let restored = read(&paths, &dirty).unwrap();
+
+    assert!(
+        !data
+            .join("store")
+            .join("dev_x")
+            .join("active.torn")
             .exists()
     );
     assert_eq!(restored.files, plain.files);

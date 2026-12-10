@@ -713,6 +713,7 @@ export interface DoorDue {
 export const doorDue = (): Promise<DoorDue | null> => invoke("door_due");
 
 export const doorDone = (): Promise<void> => invoke("door_done");
+export const tornTold = (): Promise<boolean> => invoke("torn_told");
 
 export const doorHeard = (): Promise<void> => invoke("door_heard");
 export interface ReportText {
