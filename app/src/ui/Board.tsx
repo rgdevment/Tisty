@@ -74,12 +74,17 @@ export default function Board() {
   // One after another, the person's word on each: closing a whole closes the parts the agent
   // said were done, so a part goes with its whole rather than being closed twice.
   const settledAll = async (many: Task[]) => {
-    for (const one of settledTogether(many)) {
+    const going = settledTogether(many);
+    let closed = many.length - going.length;
+    for (const one of going) {
       const work = one.resolved?.drop ? discard(one.id) : complete(one.id);
       act(work);
-      await work.catch(() => {});
+      closed += await work.then(
+        (now) => (now.status === "open" ? 0 : 1),
+        () => 0,
+      );
     }
-    say(fill("confirmedMany", String(many.length)));
+    if (closed) say(fill("confirmedMany", String(closed)));
   };
   const view = JSON.stringify(seen);
   const [turn, setTurn] = useState(() => ({ view, at: Math.random() }));

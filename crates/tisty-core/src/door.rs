@@ -18,7 +18,7 @@ impl State {
                 reaches && (open || crate::paged::step_in(&d.section).is_none())
             }
             Op::TaskUpdate { d, .. } => {
-                filed
+                (filed && task.owner != Some(crate::model::Owner::Person))
                     || only_bells(d)
                     || (widened && reaches && only_title(d))
                     || (wider && reaches && only_plans(d))
@@ -36,6 +36,7 @@ impl State {
                     && owns
                     && !task.others_wrote
                     && task.created_by.as_ref() == Some(&event.device)
+                    && !self.parts_of(task.id).any(Task::is_open)
             }
             // Taking one is the person's answer to an asking.
             Op::TaskOwner { d, .. } => wider && open && owns && d.for_person,

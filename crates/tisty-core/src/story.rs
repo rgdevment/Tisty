@@ -272,7 +272,7 @@ fn lets(event: &Event, standing: &Standing, ends: bool) -> bool {
         Op::TaskPaged { d, .. } => reaches && (open || crate::paged::step_in(&d.section).is_none()),
         Op::StepSaid { .. } | Op::StepUnsaid { .. } => true,
         Op::TaskUpdate { d, .. } => {
-            filed
+            (filed && standing.owner != Some(false))
                 || crate::door::only_bells(d)
                 || (widened && reaches && crate::door::only_title(d))
                 || (wider && reaches && crate::door::only_plans(d))
