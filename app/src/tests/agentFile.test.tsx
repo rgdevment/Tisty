@@ -185,6 +185,7 @@ describe("what the agent file panel says", () => {
       stale: false,
       unfit: null,
       against: null,
+      signals: [],
       lines: [],
     };
     const said = rows(agent([place({ state: "synced" })], { proposal }));

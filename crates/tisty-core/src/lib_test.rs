@@ -187,3 +187,32 @@ fn access_denied_counts_as_held_open_on_windows_only() {
 
     assert_eq!(denied.held_open(), cfg!(windows));
 }
+
+#[test]
+fn a_damaged_history_is_said_without_the_folder_it_sits_in() {
+    let at = under_home("tisty/store/dev_a3f1/000001.tisty");
+    let home = std::path::Path::new(&at)
+        .ancestors()
+        .nth(3)
+        .unwrap()
+        .display()
+        .to_string();
+    for said in [
+        Error::MalformedEvent {
+            file: at.clone(),
+            line: 35,
+            source: serde_json::from_str::<u8>("nonsense").unwrap_err(),
+        }
+        .to_string(),
+        Error::TruncatedSegment {
+            file: at.clone(),
+            found: 12,
+            declared: Some(20),
+        }
+        .to_string(),
+        Error::TornTail { file: at.clone() }.to_string(),
+    ] {
+        assert!(!said.contains(&home), "{said}");
+        assert!(said.contains("dev_a3f1/000001.tisty"), "{said}");
+    }
+}

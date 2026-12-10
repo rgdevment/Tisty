@@ -1,11 +1,71 @@
 use tisty_core::witness;
 
+use serde_json::{Value, json};
+use tisty_core::Paths;
+use tisty_core::store::Tended;
+
 use super::{CAUSE, Refused};
+
+const DAMAGED: &str = "Part of the person's history in Tisty is damaged: a line in the middle \
+     of it no longer reads, as a failing disk or a hand outside Tisty leaves it. Nothing was \
+     read or written, so nothing could be lost or guessed at, and the damaged file was left \
+     exactly as it is. Tisty cannot mend it by itself. Tell the person, and stop.";
+
+const SET_ASIDE: &str = "Before this call, Tisty found the last change written to the \
+     person's history cut short, as a power cut or a crash leaves it. That one change never \
+     finished, so Tisty set it aside and everything else reads as before. Tell the person in \
+     one line, so they can check what they last changed.";
+
+const STUCK: &str = "The last change written to the person's history was cut short, and Tisty \
+     could not move it aside, so nothing was read or written. Try the same call once more; if \
+     this comes back, tell the person, and stop.";
+
+const EMPTIED: &str = "Part of this computer's history in Tisty is empty, though its settings \
+     say an agent was turned on here: what it held was lost. Nothing was read or written. Tell \
+     the person, and stop.";
+
+const BUSY: &str = "Tisty is being written to right now. Try the same call again.";
+
+thread_local! {
+    static TOLD_ASIDE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Some tools read the store before they ask who calls, so this runs first, on every call.
+pub(super) fn whole_here(paths: &Paths) -> Result<tisty_core::Config, Refused> {
+    let config = tisty_core::Config::load_or_init(paths).map_err(hitch)?;
+    let refused = |code, why: &str| {
+        CAUSE.set(Some(super::witnessed::Ended::Failed(code)));
+        Err(Refused::Unable(why.into()))
+    };
+    match tisty_core::store::tend_own(paths) {
+        Tended::Whole => {}
+        Tended::SetAside => TOLD_ASIDE.set(true),
+        Tended::Busy => return refused("tornTail", BUSY),
+        Tended::Stuck => return refused("tornTail", STUCK),
+    }
+    let mut ours = std::iter::once(&config.device_id).chain(&config.agent_id);
+    if config.agent_id.is_some()
+        && ours.any(|who| tisty_core::store::emptied(&paths.store().join(&who.0)))
+    {
+        return refused("emptied", EMPTIED);
+    }
+    Ok(config)
+}
+
+/// Said once, with the first answer after the half line went aside.
+pub(super) fn told_aside(mut said: Value) -> Value {
+    if TOLD_ASIDE.take()
+        && let Some(content) = said.get_mut("content").and_then(Value::as_array_mut)
+    {
+        content.push(json!({ "type": "text", "text": SET_ASIDE }));
+    }
+    said
+}
 
 pub(super) fn hitch(e: tisty_core::Error) -> Refused {
     use tisty_core::Error as E;
     let said = match e {
-        E::AlreadyRunning => Some((false, "the door found the store busy")),
+        E::AlreadyRunning | E::TornTail { .. } => Some((false, "the door found the store busy")),
         E::Io(_)
         | E::Json(_)
         | E::MalformedEvent { .. }
@@ -31,9 +91,8 @@ pub(super) fn hitch(e: tisty_core::Error) -> Refused {
         }
     }
     Refused::Unable(match e {
-        tisty_core::Error::AlreadyRunning => {
-            "Tisty is being written to right now. Try the same call again.".into()
-        }
+        tisty_core::Error::AlreadyRunning | tisty_core::Error::TornTail { .. } => BUSY.into(),
+        tisty_core::Error::MalformedEvent { .. } => DAMAGED.into(),
         tisty_core::Error::UnsupportedVersion { version, .. }
             if version == tisty_core::moving::FENCE_VERSION =>
         {

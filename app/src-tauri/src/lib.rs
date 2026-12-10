@@ -656,6 +656,12 @@ pub(crate) fn opened(
                     (None, tisty_core::Error::StoreNotMoved(said)) => {
                         refusing::not_moved_words(native::own_lang(), said)
                     }
+                    (None, tisty_core::Error::MalformedEvent { .. }) => {
+                        refusing::damaged_words(native::own_lang())
+                    }
+                    (None, tisty_core::Error::TornTail { .. }) => {
+                        refusing::still_writing_words(native::own_lang())
+                    }
                     (None, _) => why.to_string(),
                 })
                 .kind(MessageDialogKind::Error)

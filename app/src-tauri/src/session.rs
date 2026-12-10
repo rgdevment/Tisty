@@ -43,6 +43,7 @@ pub struct Projected {
 /// The fingerprint is taken before the reading, so a store written while this runs leaves the
 /// session looking older than it is and the next reload projects again, rather than the reverse.
 pub fn projected(paths: &Paths, writes: u64) -> tisty_core::Result<Projected> {
+    tisty_core::store::tend_own(paths);
     let print = tisty_core::cache::fingerprint(&paths.store());
     let state = tisty_core::cache::project(&paths.store(), paths.cache())?;
     Ok(Projected {
@@ -102,6 +103,7 @@ impl Session {
     pub fn at(paths: Paths) -> tisty_core::Result<Self> {
         let config = Config::load_or_init(&paths)?;
         tisty_core::store::brought_home(&paths);
+        tisty_core::store::tend_own(&paths);
         let store = Store::open(paths.store(), config.device_id.clone())?
             .signing_with(tisty_core::signing::mine(&paths, &config.device_id));
         let began = std::time::Instant::now();

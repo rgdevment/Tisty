@@ -1,5 +1,6 @@
 import type { Proposal } from "../agentDocs";
 import { stamped } from "../format";
+import { signalSaid } from "../hookMeter";
 import { fill, t } from "../locales";
 import { Action } from "./AgentCardParts";
 import ComparedLines from "./ComparedLines";
@@ -39,6 +40,16 @@ export default function AgentProposal({
         <p className="mt-1 text-hue-amber">{t("agentProposalStale")}</p>
       )}
       {proposal.unfit && <p className="mt-1 text-hue-amber">{t(proposal.unfit)}</p>}
+      {hook && proposal.signals.length > 0 && (
+        <div className="mt-1">
+          <p className="text-soft">{t("agentProposalSignals")}</p>
+          {proposal.signals.map((one) => (
+            <p key={one.kind} className={one.level === "medium" ? undefined : "text-hue-amber"}>
+              {signalSaid(one)}
+            </p>
+          ))}
+        </div>
+      )}
       <ComparedLines
         lines={proposal.lines}
         gone={t(

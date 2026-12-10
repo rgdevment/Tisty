@@ -120,10 +120,7 @@ pub fn declared(data: &Path, ledger: &Ledger, file: &str, yes: &HookYes, home: &
 
 pub fn read(bytes: &[u8], event: Option<Event>, origin: Option<&Path>, home: &Path) -> Read {
     let text = String::from_utf8_lossy(bytes);
-    let mut kinds = kinds_in(&text);
-    if tisty_core::agent::secret_in(bytes).is_some() {
-        kinds.push(SignalKind::Secret);
-    }
+    let mut kinds = content_kinds(bytes);
     if origin.is_some_and(|at| super::hooks_found::third_party(at, home)) {
         kinds.push(SignalKind::ThirdParty);
     }
@@ -134,6 +131,36 @@ pub fn read(bytes: &[u8], event: Option<Event>, origin: Option<&Path>, home: &Pa
         beside: super::hooks_found::beside(&text),
         signals: kinds.into_iter().map(Signal::of).collect(),
     }
+}
+
+/// What a changed script reads as that the one before it did not, or that its new lines read as alone, so a script
+/// already flagged still shows a new call; where it lives is the same for both, so it is not read.
+pub fn added(before: &[u8], after: &[u8]) -> Vec<Signal> {
+    let had = content_kinds(before);
+    let old_text = String::from_utf8_lossy(before);
+    let old: std::collections::HashSet<&str> = old_text.lines().map(str::trim).collect();
+    let after_text = String::from_utf8_lossy(after);
+    let new_lines: String = after_text
+        .lines()
+        .filter(|line| !old.contains(line.trim()))
+        .flat_map(|line| [line, "\n"])
+        .collect();
+    let mut kinds: Vec<SignalKind> = content_kinds(after)
+        .into_iter()
+        .filter(|kind| !had.contains(kind))
+        .chain(content_kinds(new_lines.as_bytes()))
+        .collect();
+    kinds.sort();
+    kinds.dedup();
+    kinds.into_iter().map(Signal::of).collect()
+}
+
+fn content_kinds(bytes: &[u8]) -> Vec<SignalKind> {
+    let mut kinds = kinds_in(&String::from_utf8_lossy(bytes));
+    if tisty_core::agent::secret_in(bytes).is_some() {
+        kinds.push(SignalKind::Secret);
+    }
+    kinds
 }
 
 pub fn kinds_in(text: &str) -> Vec<SignalKind> {

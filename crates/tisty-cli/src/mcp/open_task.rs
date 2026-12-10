@@ -149,9 +149,10 @@ impl OpenTask {
         &mut self,
         paths: &Paths,
         touch: Touch,
-        mut said: Value,
+        said: Value,
         now: jiff::Timestamp,
     ) -> Value {
+        let mut said = super::hitching::told_aside(said);
         let Some(due) = self.heard(touch, now) else {
             return said;
         };

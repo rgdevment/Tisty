@@ -18,5 +18,7 @@
   "behindHow": "\n\nThis copy is updated by whoever installed it, not by Tisty.",
   "behindYes": "Update",
   "behindNo": "Close",
-  "notMoved": "Tisty could not move your data out of AppData, so it stayed closed rather than risk the copy you already had. Nothing was lost.\n\nClose any other Tisty that is open and start it again. If it keeps happening, this is what the computer answered: "
+  "notMoved": "Tisty could not move your data out of AppData, so it stayed closed rather than risk the copy you already had. Nothing was lost.\n\nClose any other Tisty that is open and start it again. If it keeps happening, this is what the computer answered: ",
+  "damaged": "Part of your Tisty history on this computer is damaged: a line in it no longer reads, as a failing disk or a program outside Tisty can leave it. Tisty stayed closed rather than show or change your tasks with a piece missing.\n\nNothing was deleted: the damaged file is left exactly as it is. This version of Tisty cannot mend it by itself.",
+  "stillWriting": "Tisty was being written to while it opened, so it closed rather than read half a change. Nothing was lost: open it again in a moment."
 }

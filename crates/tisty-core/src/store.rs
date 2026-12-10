@@ -14,6 +14,9 @@ pub(crate) mod identity;
 pub use identity::guarded as keys_guarded;
 pub mod introduced;
 mod sealing;
+mod torn;
+pub use torn::{Tended, emptied, tend, tend_own};
+use torn::{ends_whole, mend, mended};
 
 pub use identity::{
     KEEP, MARKER, brought_home, displaced, identity, kept_at, kept_before_the_store_goes,
@@ -23,6 +26,8 @@ pub use identity::{
 const ACTIVE: &str = "active.tisty";
 const LOCK: &str = ".lock";
 const TORN: &str = "torn";
+const NEWLINE: u8 = 0x0a;
+const RETURN: u8 = 0x0d;
 const LOCK_WAIT_MS: u64 = 500;
 const LOCK_POLL_MS: u64 = 5;
 pub(crate) const SEGMENT_MAX_EVENTS: usize = 5_000;
@@ -189,7 +194,7 @@ impl Store {
         self.lock = Some(file);
         let active = self.dir.join(ACTIVE);
         if !ends_whole(&active) {
-            mended(&active);
+            let _ = mended(&active);
         }
         if !ends_whole(&active) {
             self.lock = None;
@@ -521,7 +526,7 @@ impl Store {
             true => {
                 return Err(Error::Io(std::io::Error::new(
                     std::io::ErrorKind::AlreadyExists,
-                    format!("{} is already closed with other bytes", closed.display()),
+                    format!("segment {seg:06} is already closed with other bytes"),
                 )));
             }
             false => renamed(&active, &closed)?,
@@ -1002,17 +1007,31 @@ fn read_segment_from(path: &Path, from: u64, out: &mut Vec<Event>) -> Result<Lin
         sealed: false,
         closing: None,
     };
-    for (i, line) in BufReader::new(file).lines().enumerate() {
-        let line = line?;
+    let mut read = BufReader::new(file).split(NEWLINE).enumerate().peekable();
+    while let Some((i, raw)) = read.next() {
+        let mut raw = raw?;
+        if raw.last() == Some(&RETURN) {
+            raw.pop();
+        }
+        let last = read.peek().is_none();
+        let malformed = |source| match last && still_arriving(path) {
+            true => Error::TornTail {
+                file: path.display().to_string(),
+            },
+            false => Error::MalformedEvent {
+                file: path.display().to_string(),
+                line: i + 1,
+                source,
+            },
+        };
+        let line = match String::from_utf8(raw) {
+            Ok(line) => line,
+            Err(not_text) => return Err(malformed(not_json(not_text.as_bytes()))),
+        };
         if line.trim().is_empty() {
             continue;
         }
 
-        let malformed = |source| Error::MalformedEvent {
-            file: path.display().to_string(),
-            line: i + 1,
-            source,
-        };
         let stamp: Stamped = match serde_json::from_str(&line) {
             Ok(stamp) => stamp,
             Err(_) if written_twice_by_1_34_0(line.as_bytes()) => {
@@ -1090,6 +1109,22 @@ fn read_segment_from(path: &Path, from: u64, out: &mut Vec<Event>) -> Result<Lin
         }
     }
     Ok(lines)
+}
+
+/// A line without its newline is only still arriving while a writer holds the segment's lock.
+fn still_arriving(path: &Path) -> bool {
+    path.file_name().is_some_and(|n| n == ACTIVE)
+        && !ends_whole(path)
+        && path
+            .parent()
+            .and_then(|dir| File::open(dir.join(LOCK)).ok())
+            .is_some_and(|lock| lock.try_lock().is_err())
+}
+
+fn not_json(bytes: &[u8]) -> serde_json::Error {
+    serde_json::from_slice::<serde_json::Value>(bytes)
+        .err()
+        .unwrap_or_else(|| serde_json::from_slice::<serde_json::Value>(b"").unwrap_err())
 }
 
 pub(crate) const WRITTEN_TWICE_AT: u32 = 18;
@@ -1226,146 +1261,6 @@ pub fn alone(device_dir: &Path) -> Option<Alone> {
     Some(Alone(file))
 }
 
-/// A line is written whole or not at all, so one that will not parse at the very end of the
-/// segment still being written is the half of an event a power cut took. It is set aside rather
-/// than read, because refusing it would take every whole event before it down as well. Only ever
-/// the last line, only ever this machine's own active segment: a closed one has its count to
-/// answer for, and another machine's history is not ours to mend.
-fn mend(dir: &Path) {
-    // Behind the same lock every writer takes: mending renames a fresh file over the old one, so
-    // whatever somebody appended meanwhile would go down with the inode it was written to. A lock
-    // that will not come means a writer is alive, and a live writer's tail is not torn.
-    let Ok(guard) = OpenOptions::new()
-        .create(true)
-        .write(true)
-        .truncate(false)
-        .open(dir.join(LOCK))
-    else {
-        return;
-    };
-    if guard.try_lock().is_err() {
-        return;
-    }
-    mended(&dir.join(ACTIVE));
-}
-
-/// Read from the last byte alone: a writer pays for a whole read only when something was torn.
-fn ends_whole(path: &Path) -> bool {
-    use std::io::{Read, Seek};
-
-    let Ok(mut file) = File::open(path) else {
-        return true;
-    };
-    let Ok(weighs) = file.metadata().map(|m| m.len()) else {
-        return true;
-    };
-    if weighs == 0 {
-        return true;
-    }
-    let mut last = [0u8; 1];
-    file.seek(std::io::SeekFrom::Start(weighs - 1))
-        .and_then(|_| file.read_exact(&mut last))
-        .map_or(true, |()| last[0] == b'\n')
-}
-
-/// Only ever called with the store's lock held.
-fn mended(path: &Path) {
-    // Read as bytes: half of a multi-byte letter is not text, and refusing to look at it would
-    // leave the very file this exists to save unreadable.
-    let whole = match std::fs::read(path) {
-        Ok(whole) => whole,
-        Err(why) if why.kind() == std::io::ErrorKind::NotFound => return,
-        Err(why) => {
-            witness::warn(
-                channel::STORE,
-                "the log could not be read to see whether a power cut left it torn",
-                &[
-                    ("at", Fact::Path(path.to_path_buf())),
-                    ("why", Fact::Why(why.to_string())),
-                ],
-            );
-            return;
-        }
-    };
-    let shut = whole.iter().rposition(|one| *one == b'\n');
-    let tail = match shut {
-        Some(at) => &whole[at + 1..],
-        None => &whole[..],
-    };
-    if tail.is_empty() {
-        return;
-    }
-
-    // A tail that parses is a whole event whose newline the cut took. Give the newline back: an
-    // append lands right behind it otherwise, and two events on one line take both down.
-    let said = std::str::from_utf8(tail).ok();
-    if said.is_some_and(|one| one.trim().is_empty() || serde_json::from_str::<Stamped>(one).is_ok())
-    {
-        let mut kept = whole.clone();
-        kept.push(b'\n');
-        let _ = std::fs::remove_file(path.with_extension(crate::signing::SIG));
-        if let Err(why) = write_atomic(path, &kept) {
-            witness::warn(
-                channel::STORE,
-                "the last line of the log could not be given its newline back",
-                &[
-                    ("at", Fact::Path(path.to_path_buf())),
-                    ("why", Fact::Why(why.to_string())),
-                ],
-            );
-        }
-        return;
-    }
-
-    let aside = path.with_extension(TORN);
-    let set_aside = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&aside)
-        .and_then(|mut kept| {
-            kept.write_all(tail)?;
-            kept.write_all(b"\n")?;
-            kept.sync_all()
-        });
-    if let Err(why) = set_aside {
-        witness::error(
-            channel::STORE,
-            "a torn tail was found and could not be set aside, so the log is left as it is",
-            &[
-                ("at", Fact::Path(aside.clone())),
-                ("bytes", Fact::Bytes(tail.len() as u64)),
-                ("why", Fact::Why(why.to_string())),
-            ],
-        );
-        return;
-    }
-    let kept: &[u8] = match shut {
-        Some(at) => &whole[..=at],
-        None => &[],
-    };
-    let _ = std::fs::remove_file(path.with_extension(crate::signing::SIG));
-    if let Err(why) = write_atomic(path, kept) {
-        witness::warn(
-            channel::STORE,
-            "the half line a power cut left could not be set aside",
-            &[
-                ("at", Fact::Path(path.to_path_buf())),
-                ("why", Fact::Why(why.to_string())),
-            ],
-        );
-        return;
-    }
-    witness::warn(
-        channel::STORE,
-        "a half written event was set aside so the rest of the history could be read",
-        &[
-            ("at", Fact::Path(path.to_path_buf())),
-            ("kept", Fact::Path(aside)),
-            ("bytes", Fact::Count(tail.len())),
-        ],
-    );
-}
-
 struct Tail {
     events: usize,
     head: jiff::Timestamp,
@@ -1404,8 +1299,9 @@ fn tail_of(path: &Path) -> Result<Tail> {
         Err(e) => return Err(Error::Io(e)),
     };
 
-    for line in BufReader::new(file).lines() {
-        let line = line?;
+    for raw in BufReader::new(file).split(NEWLINE) {
+        let raw = raw?;
+        let line = String::from_utf8_lossy(&raw);
         if line.trim().is_empty() {
             continue;
         }
