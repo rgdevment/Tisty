@@ -2665,5 +2665,79 @@
         "said": "dans l'historique d'une tâche, une heure avec AM ou PM tient sur une seule ligne, et le titre d'une PR l'ouvre aussi. Dans Antigravity CLI, les hooks d'écriture et de MCP tournent de nouveau après le changement de nom de ses outils, et les tiens suivent d'eux-mêmes. L'avis après un push suit remote.pushDefault et le dossier où tu es entré avec Push-Location, comme git."
       }
     ]
+  },
+  {
+    "version": "1.58.0",
+    "headline": {
+      "es": "Una tarea cerrada puede volver, y un corte de luz ya no deja a tu agente sin Tisty",
+      "en": "A closed task can come back, and a power cut no longer leaves your agent without Tisty",
+      "fr": "Une tâche fermée peut revenir, et une coupure de courant ne laisse plus ton agent sans Tisty"
+    },
+    "es": [
+      {
+        "title": "Reabrir, si tú lo confirmas",
+        "said": "si el trabajo de una tarea que cerraste como hecha falló o se cerró antes de tiempo, tu agente puede pedirte reabrirla y te dice por qué. La tarea sigue cerrada y vuelve a su lista con dos botones, Reabrir o Dejarla cerrada, igual que cuando confirmas un final."
+      },
+      {
+        "title": "Un corte de luz ya no lo para todo",
+        "said": "si el equipo o Tisty se detiene mientras se escribe un cambio, Tisty aparta esa media línea antes de leer y tu agente sigue trabajando. La ventana, o el agente que llama después, te lo dice una vez. Esa media línea se queda en este equipo, no va en tus respaldos y se borra a los 30 días."
+      },
+      {
+        "title": "Lo que agrega una propuesta de hook",
+        "said": "la propuesta de un hook te muestra las señales que su script suma frente al que tienes: red, algo que se baja y se ejecuta, credenciales o un secreto. Si no suma nada, no dice nada. Y el No de la pregunta para devolver un hook ahora dice lo que hace."
+      },
+      {
+        "title": "Arreglos para tu agente",
+        "said": "una misma fuente escrita de otra forma, con barra al final, otras mayúsculas o un ancla, se encuentra como una sola tarea en vez de guardarse dos veces. Un rechazo ya no le devuelve entero un texto largo, ni dice que tú escribiste lo que hizo otra sesión. Si una tarea tiene el mismo paso dos veces, marca y anota el que sigue abierto. Las notas se leen hasta 4000 caracteres y ya no hay tope de 500 documentos."
+      },
+      {
+        "title": "Más arreglos",
+        "said": "solo la sesión que lleva una tarea marca sus pasos y la da por hecha; las demás dejan notas en su paso. Un daño en el historial se nombra en palabras simples, sin la ruta de una carpeta. Y la línea de la bienvenida en Configuración dice qué vuelve a preguntar: idioma, dónde van tus copias, tu alias y tus agentes."
+      }
+    ],
+    "en": [
+      {
+        "title": "Reopen, if you confirm it",
+        "said": "if the work of a task you closed as done failed or it closed too soon, your agent can ask you to reopen it and tells you why. The task stays closed and comes back to its list with two buttons, Reopen or Leave closed, the same way you confirm a finish."
+      },
+      {
+        "title": "A power cut no longer stops everything",
+        "said": "if the computer or Tisty stops while a change is being written, Tisty sets that half line aside before reading and your agent keeps working. The window, or the agent that calls next, tells you once. That half line stays on this computer, does not go into your backups and is deleted after 30 days."
+      },
+      {
+        "title": "What a hook proposal adds",
+        "said": "a hook's proposal shows you the signals its script adds over the one you have: network, something fetched and run, credentials or a secret. When it adds nothing, it says nothing. And the No in the question that puts a hook back now says what it does."
+      },
+      {
+        "title": "Fixes for your agent",
+        "said": "the same source written another way, with a trailing slash, other capitals or an anchor, is found as one task instead of being kept twice. A refusal no longer sends a long text back whole, nor says you wrote what another session did. When a task has the same step twice, it ticks and notes the one still open. Notes are read up to 4,000 characters and there is no longer a cap of 500 documents."
+      },
+      {
+        "title": "More fixes",
+        "said": "only the session leading a task ticks its steps and says it done; the others leave notes on their step. Damage in the history is named in plain words, without a folder path. And the welcome's line in Settings says what it asks again: language, where your copies go, your alias and your agents."
+      }
+    ],
+    "fr": [
+      {
+        "title": "Rouvrir, si tu le confirmes",
+        "said": "si le travail d'une tâche que tu as fermée comme faite a échoué ou si elle a été fermée trop tôt, ton agent peut te demander de la rouvrir et te dit pourquoi. La tâche reste fermée et revient dans sa liste avec deux boutons, Rouvrir ou La laisser fermée, comme quand tu confirmes une fin."
+      },
+      {
+        "title": "Une coupure de courant n'arrête plus tout",
+        "said": "si l'ordinateur ou Tisty s'arrête pendant qu'un changement s'écrit, Tisty met cette demi-ligne de côté avant de lire et ton agent continue de travailler. La fenêtre, ou l'agent qui appelle ensuite, te le dit une fois. Cette demi-ligne reste sur cet ordinateur, ne va pas dans tes sauvegardes et s'efface après 30 jours."
+      },
+      {
+        "title": "Ce qu'ajoute une proposition de hook",
+        "said": "la proposition d'un hook te montre les signaux que son script ajoute par rapport au tien : réseau, quelque chose qu'on télécharge et qu'on exécute, des identifiants ou un secret. S'il n'ajoute rien, elle ne dit rien. Et le Non de la question qui remet un hook dit maintenant ce qu'il fait."
+      },
+      {
+        "title": "Corrections pour ton agent",
+        "said": "une même source écrite autrement, avec une barre finale, d'autres majuscules ou une ancre, se retrouve comme une seule tâche au lieu d'être gardée deux fois. Un refus ne renvoie plus un long texte en entier, ni ne dit que tu as écrit ce qu'a fait une autre session. Quand une tâche a deux fois la même étape, elle coche et annote celle qui reste ouverte. Les notes se lisent jusqu'à 4 000 caractères et il n'y a plus de limite de 500 documents."
+      },
+      {
+        "title": "Autres corrections",
+        "said": "seule la session qui mène une tâche coche ses étapes et la dit faite ; les autres laissent des notes sur leur étape. Un dommage dans l'historique est nommé en mots simples, sans le chemin d'un dossier. Et la ligne de l'accueil dans Réglages dit ce qu'il redemande : la langue, où vont tes copies, ton alias et tes agents."
+      }
+    ]
   }
 ]
