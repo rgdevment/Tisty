@@ -492,7 +492,8 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         None => None,
         Some(since) => Some(since.parse::<jiff::Timestamp>().map_err(|_| {
             Refused::Tool(format!(
-                "`since` has to be a `cursor` a previous `workspace_catch_up` handed back, not {since:?}."
+                "`since` has to be a `cursor` a previous `workspace_catch_up` handed back, or an \
+                 instant with its offset such as 2026-12-10T17:00:00Z, not {since:?}."
             ))
         })?),
     };
@@ -571,11 +572,12 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if asked.is_none() {
         let newest = newest_docs(&state);
         if !newest.is_empty() {
+            said.push(newest_told(&newest));
             kept.insert("newest".into(), json!(newest));
         }
         said.push(format!(
             "{} list(s), {} folder(s), {} tag(s), {open} open task(s){}, {papers} document(s) \
-             not put away, pages included.",
+             not archived, pages included.",
             named.len(),
             folders.len(),
             tags.len(),
@@ -619,6 +621,11 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if asked.is_none() {
         looks_now(paths, &seen, whole);
     }
+    if let Some(cursor) = kept.get("cursor").and_then(Value::as_str) {
+        said.push(format!(
+            "`cursor` {cursor}: send it as `since` to hear again what moved after it."
+        ));
+    }
     let mut kept = Value::Object(kept);
     super::each::said_once(&mut kept, &["tasks", "docs", "pressing"]);
     Ok(told(said.join(" "), kept))
@@ -650,13 +657,27 @@ pub(super) fn counted_tags(state: &State) -> Vec<(&str, usize)> {
     tags
 }
 
+fn newest_told(newest: &[Value]) -> String {
+    let named: Vec<String> = newest
+        .iter()
+        .map(|one| {
+            format!(
+                "{:?} [{}]",
+                one["title"].as_str().unwrap_or_default(),
+                one["doc"].as_str().unwrap_or_default()
+            )
+        })
+        .collect();
+    format!("Newest documents: {}.", named.join(", "))
+}
+
 fn newest_docs(state: &State) -> Vec<Value> {
     let mut newest: Vec<&tisty_core::model::Kept> =
         state.papers().filter(|one| !state.held_away(one)).collect();
     newest.sort_by_key(|one| std::cmp::Reverse((one.wrote, one.id)));
     newest
         .iter()
-        .take(NEWEST_SHOWN)
+        .take(NEWEST_AT_CATCH_UP)
         .map(|one| json!({ "doc": one.file, "title": one.title }))
         .collect()
 }
@@ -665,6 +686,7 @@ fn newest_docs(state: &State) -> Vec<Value> {
 pub(super) const GUIDE: &str = "https://markdown.tisty.app/";
 
 pub(super) const NEWEST_SHOWN: usize = 8;
+const NEWEST_AT_CATCH_UP: usize = 3;
 
 const TAGS_AT_A_GLANCE: usize = 40;
 const AT_A_GLANCE: usize = 30;

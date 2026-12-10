@@ -76,10 +76,13 @@ impl Served {
             .filter(|line| !line.trim().is_empty())
             .map(|line| serde_json::from_str(line).expect(line))
             .collect();
-        let mut said = answers[1]["result"].clone();
+        let said = answers[1]["result"].clone();
         assert_ne!(said["isError"], true, "{said}");
-        said["structuredContent"]["cursor"] = json!("[cursor]");
-        said
+        let cursor = said["structuredContent"]["cursor"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        serde_json::from_str(&said.to_string().replace(&cursor, "[cursor]")).unwrap()
     }
 }
 

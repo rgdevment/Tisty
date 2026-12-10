@@ -9,7 +9,7 @@ use ulid::Ulid;
 use super::jsonrpc::speaking_through;
 use super::looking::brief;
 
-pub(super) const MOVED_SHOWN: usize = 20;
+pub(super) const MOVED_SHOWN: usize = 5;
 const LOOKED: &str = "looked";
 /// A retry, a subagent or a second window asking within this long hears the same news again.
 const SAID_AGAIN_WITHIN: i64 = 60;
@@ -108,7 +108,7 @@ pub(super) fn left_off<E: std::borrow::Borrow<Event>>(
     let mut task = None;
     let mut task_at = None;
     let mut ended = None;
-    for one in mine_newest_first {
+    for one in mine_newest_first.take(LOOKED_BACK) {
         let one = one.borrow();
         if hand(one.via.as_deref()) != me {
             continue;
@@ -126,6 +126,9 @@ pub(super) fn left_off<E: std::borrow::Borrow<Event>>(
         let Some(touched) = touched_task(state, &owners, &named, &id) else {
             continue;
         };
+        if !worked_on(&named, touched, one.timestamp) {
+            continue;
+        }
         match state.tasks.get(&touched) {
             Some(kept) if kept.is_open() && !kept.folded() && kept.resolved.is_none() => {
                 task = Some(touched);
@@ -151,6 +154,35 @@ pub(super) fn left_off<E: std::borrow::Borrow<Event>>(
         task_at,
         ended,
     }
+}
+
+// Making a task, or writing what it is, is not working on it: a tick, a note, its state or a record is.
+const WORKED: [&str; 8] = [
+    "task.step.done",
+    "task.step.said",
+    "task.step.drop",
+    "task.log",
+    "task.log.edit",
+    "task.record",
+    "task.record.stage",
+    "task.resolve",
+];
+
+// Its page written: its state, or a note appended under the assistant's notes.
+const PAGE_WRITTEN: [&str; 2] = ["task.paged", "doc.said"];
+
+/// How many of its own latest events an agent's last task is looked for in.
+const LOOKED_BACK: usize = 2_000;
+
+/// A page written within this long of its task's making is that task being made.
+const MAKING_SECONDS: i64 = 5;
+
+fn worked_on(named: &str, task: TaskId, at: jiff::Timestamp) -> bool {
+    if WORKED.contains(&named) {
+        return true;
+    }
+    let made = i64::try_from(task.timestamp_ms()).unwrap_or(i64::MAX);
+    PAGE_WRITTEN.contains(&named) && at.as_millisecond() - made > MAKING_SECONDS * 1_000
 }
 
 pub(super) fn last_task<'a>(state: &'a State, left: &LeftOff) -> Option<&'a Task> {

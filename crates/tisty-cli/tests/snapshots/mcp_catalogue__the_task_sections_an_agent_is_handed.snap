@@ -1,0 +1,18 @@
+---
+source: crates/tisty-cli/tests/mcp_catalogue.rs
+expression: "rules(Some(\"tasks\"))"
+---
+## The tasks rules, by section
+
+Ask `workspace_guide` (`kind: "rules"`) for the one you need now, by its `topic`:
+- `"tasks/readable"` (1,302 characters): Write it to be read — headings, lists and order the next reader can follow.
+- `"tasks/made-of"` (763 characters): What a task is made of — title, description, steps, parts, list, dates, priority, tags, source.
+- `"tasks/dates"` (819 characters): Its two dates — date and deadline, and the `standing` worked out from them.
+- `"tasks/archive"` (979 characters): The archive is history to consult — closed tasks as answers, asking to reopen one.
+- `"tasks/creating"` (1,815 characters): Creating tasks — `source`, `again`, `for`, the list, reminders.
+- `"tasks/working"` (2,888 characters): Working on a task — keeping it true, whose it is, ticking, resolving, parts.
+- `"tasks/page"` (2,490 characters): A task's page — its sections, boxes as steps, notes and compacting them.
+- `"tasks/layers"` (1,406 characters): A task in layers — its index, step pages, records for PRs, issues and what is pending.
+- `"tasks/picking-up"` (1,381 characters): Picking up where you left off — `workspace_catch_up`, the state, `print`, the `ask` nudge.
+
+`"tasks/whole"` brings all 9 at once: 13,859 characters, about 3,464 tokens.

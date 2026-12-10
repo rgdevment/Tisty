@@ -2866,6 +2866,11 @@ fn the_hook_lists_what_another_client_left_while_catch_up_last_keeps_to_this_cli
     home.person().lets_the_agent_in();
     let mut claude = home.connect("claude-code");
     files_a_task(&mut claude, "Ship the hooks");
+    let ship = home.person().id_of("Ship the hooks").to_string();
+    claude.call(
+        "task_note",
+        json!({ "action": "add", "task": ship, "body": "wired the hook" }),
+    );
     pause();
     let mut codex = home.connect("codex");
     files_a_task(&mut codex, "Codex's own work");

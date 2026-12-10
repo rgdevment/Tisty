@@ -110,7 +110,7 @@ impl Notes {
         if self.wants_compacting() {
             told.push_str(&format!(
                 "\n\nThe assistant's notes on it hold {} characters: compact them when you leave \
-                 off, as `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks\"`) says.",
+                 off, as `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks/page\"`) says.",
                 self.held
             ));
         }

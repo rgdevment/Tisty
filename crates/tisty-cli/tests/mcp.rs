@@ -2731,8 +2731,8 @@ fn what_moved_and_the_tags_come_capped_with_how_many_more() {
     let back = served.call("workspace_catch_up", serde_json::json!({}));
     let kept = &back["result"]["structuredContent"];
 
-    assert_eq!(kept["tasks"].as_array().unwrap().len(), 20, "{kept}");
-    assert_eq!(kept["tasks_more"], 25, "{kept}");
+    assert_eq!(kept["tasks"].as_array().unwrap().len(), 5, "{kept}");
+    assert_eq!(kept["tasks_more"], 40, "{kept}");
     assert_eq!(kept["tags"].as_array().unwrap().len(), 40, "{kept}");
     assert_eq!(kept["tags_more"], 6, "#agent besides the 45: {kept}");
     assert_eq!(
@@ -2744,17 +2744,12 @@ fn what_moved_and_the_tags_come_capped_with_how_many_more() {
 
     let next = served.call("workspace_catch_up", serde_json::json!({}));
     let kept = &next["result"]["structuredContent"];
-    assert_eq!(kept["tasks"][0]["title"], "chore 20", "{kept}");
-    assert_eq!(kept["tasks"].as_array().unwrap().len(), 20, "{kept}");
+    assert_eq!(kept["tasks"][0]["title"], "chore 5", "{kept}");
+    assert_eq!(kept["tasks"].as_array().unwrap().len(), 5, "{kept}");
     assert_eq!(
-        kept["tasks_more"], 5,
+        kept["tasks_more"], 35,
         "what was only counted comes next: {kept}"
     );
-
-    let last = served.call("workspace_catch_up", serde_json::json!({}));
-    let kept = &last["result"]["structuredContent"];
-    assert_eq!(kept["tasks"].as_array().unwrap().len(), 5, "{kept}");
-    assert!(kept["tasks_more"].is_null(), "{kept}");
 }
 
 #[test]
@@ -2787,9 +2782,18 @@ fn a_client_that_names_itself_another_way_is_still_the_same_hand() {
             r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"protocolVersion":"2025-06-18","capabilities":{{}},"clientInfo":{{"name":"{name}","version":"1"}}}}}}"#
         )
     };
-    served.talk(&[
+    let made = served.talk(&[
         &greeting("codex"),
         r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"task_create","arguments":{ "for": "agent", "title":"pasar biome"}}}"#,
+    ]);
+    let id = made[1]["result"]["structuredContent"]["id"]
+        .as_str()
+        .unwrap();
+    served.talk(&[
+        &greeting("codex"),
+        &format!(
+            r#"{{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{{"name":"task_note","arguments":{{"action":"add","task":"{id}","body":"started"}}}}}}"#
+        ),
     ]);
 
     let back = served.talk(&[
@@ -2840,9 +2844,18 @@ fn each_client_picks_up_its_own_task_and_hears_the_other_by_name() {
     };
     let catching_up = r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"workspace_catch_up","arguments":{}}}"#;
     served.talk(&[&greeting("claude-code"), catching_up]);
-    served.talk(&[
+    let made = served.talk(&[
         &greeting("codex"),
         r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"task_create","arguments":{ "for": "agent", "title":"pasar biome"}}}"#,
+    ]);
+    let id = made[1]["result"]["structuredContent"]["id"]
+        .as_str()
+        .unwrap();
+    served.talk(&[
+        &greeting("codex"),
+        &format!(
+            r#"{{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{{"name":"task_note","arguments":{{"action":"add","task":"{id}","body":"started"}}}}}}"#
+        ),
     ]);
 
     let back = served.talk(&[&greeting("claude-code"), catching_up]);
@@ -2878,23 +2891,23 @@ fn asking_with_a_cursor_only_reads_and_a_cut_page_hands_the_cursor_for_the_rest(
 
     let page = served.call("workspace_catch_up", serde_json::json!({ "since": &old }));
     let kept = &page["result"]["structuredContent"];
-    assert_eq!(kept["tasks"].as_array().unwrap().len(), 20, "{kept}");
-    assert_eq!(kept["tasks_more"], 10, "{kept}");
+    assert_eq!(kept["tasks"].as_array().unwrap().len(), 5, "{kept}");
+    assert_eq!(kept["tasks_more"], 25, "{kept}");
     let rest = kept["cursor"].as_str().unwrap().to_string();
     let next = served.call("workspace_catch_up", serde_json::json!({ "since": &rest }));
     let kept = &next["result"]["structuredContent"];
     assert_eq!(
         kept["tasks"].as_array().unwrap().len(),
-        10,
+        5,
         "the rest, from where the page stopped: {kept}"
     );
-    assert_eq!(kept["tasks"][0]["title"], "chore 20", "{kept}");
+    assert_eq!(kept["tasks"][0]["title"], "chore 5", "{kept}");
 
     let own = served.call("workspace_catch_up", serde_json::json!({}));
     let kept = &own["result"]["structuredContent"];
     assert_eq!(
         kept["tasks"].as_array().unwrap().len(),
-        20,
+        5,
         "asking with a cursor marked nothing as heard: {kept}"
     );
 }
@@ -5103,7 +5116,7 @@ fn the_instructions_do_not_promise_what_the_tools_no_longer_hold_to() {
     let head = said[0]["result"]["instructions"].as_str().unwrap();
     let rules = served.call(
         "workspace_guide",
-        serde_json::json!({ "kind": "rules", "topic": "all" }),
+        serde_json::json!({ "kind": "rules", "topic": "all/whole" }),
     );
     let tidying = served.call(
         "workspace_guide",
@@ -7997,6 +8010,10 @@ fn a_task_the_person_put_out_of_sight_is_told_of_but_never_named_when_catching_u
         .as_str()
         .unwrap()
         .to_string();
+    served.call(
+        "task_note",
+        serde_json::json!({ "action": "add", "task": &id, "body": "started" }),
+    );
     served.person().hides(id.parse().unwrap());
 
     let back = served.call("workspace_catch_up", serde_json::json!({}));
@@ -9006,4 +9023,143 @@ fn going_back_to_a_version_with_a_line_does_not_bring_back_a_task_it_no_longer_g
     let body = file_of(&served, &doc);
     assert!(!body.contains("with_task"), "{body}");
     assert!(body.contains("uno"), "the words did not go back: {body}");
+}
+
+fn made_by_the_agent(served: &Served, title: &str) -> String {
+    served.call(
+        "task_create",
+        serde_json::json!({ "for": "agent", "title": title, "steps": ["one", "two"] }),
+    )["result"]["structuredContent"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+fn last_worked_on(served: &Served) -> (serde_json::Value, String) {
+    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    (
+        back["result"]["structuredContent"]["last"].clone(),
+        text_of(&back),
+    )
+}
+
+#[test]
+fn a_task_an_agent_only_created_is_not_the_last_one_it_worked_on() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    made_by_the_agent(&served, "renew the passport");
+
+    let (last, said) = last_worked_on(&served);
+
+    assert!(last.is_null(), "{last}");
+    assert!(
+        !said.contains("Last open task an agent worked on"),
+        "{said}"
+    );
+}
+
+#[test]
+fn ticking_a_step_makes_the_task_the_last_one_worked_on() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let id = made_by_the_agent(&served, "renew the passport");
+    served.call(
+        "task_edit_steps",
+        serde_json::json!({ "action": "tick", "task": &id, "step": "one" }),
+    );
+
+    let (last, said) = last_worked_on(&served);
+
+    assert_eq!(last["title"], "renew the passport", "{last}");
+    assert!(said.contains("Last open task an agent worked on"), "{said}");
+    assert!(said.contains("renew the passport"), "{said}");
+}
+
+#[test]
+fn a_note_makes_the_task_the_last_one_worked_on_over_one_only_created_later() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let worked = made_by_the_agent(&served, "renew the passport");
+    served.call(
+        "task_note",
+        serde_json::json!({ "action": "add", "task": &worked, "body": "asked at the office" }),
+    );
+    made_by_the_agent(&served, "pay the fee");
+
+    let (last, _) = last_worked_on(&served);
+
+    assert_eq!(last["title"], "renew the passport", "{last}");
+}
+
+#[test]
+fn the_text_of_a_catch_up_carries_the_same_cursor_as_the_structured_one() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    served.person().captures("cambiar el porton");
+
+    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let cursor = back["result"]["structuredContent"]["cursor"]
+        .as_str()
+        .unwrap();
+    let said = text_of(&back);
+
+    assert!(
+        said.contains(&format!("`cursor` {cursor}: send it as `since`")),
+        "{said}"
+    );
+    assert!(said.contains("not archived"), "{said}");
+    assert!(!said.contains("not put away"), "{said}");
+}
+
+#[test]
+fn the_newest_documents_are_three_at_most_and_the_text_names_them() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    for title in ["Uno", "Dos", "Tres", "Cuatro", "Cinco"] {
+        served.person().writes_doc(&format!("# {title}\n\nTexto."));
+    }
+
+    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let newest = back["result"]["structuredContent"]["newest"]
+        .as_array()
+        .unwrap();
+    let said = text_of(&back);
+
+    assert_eq!(newest.len(), 3, "{newest:?}");
+    assert!(said.contains("Newest documents: "), "{said}");
+    for one in newest {
+        let title = one["title"].as_str().unwrap();
+        let file = one["doc"].as_str().unwrap();
+        assert!(said.contains(&format!("\"{title}\" [{file}]")), "{said}");
+    }
+}
+
+#[test]
+fn five_tasks_moved_come_at_a_time_and_none_is_lost_across_the_pages() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    served.call("workspace_catch_up", serde_json::json!({}));
+    for n in 0..12 {
+        served.person().captures(&format!("chore {n:02}"));
+    }
+
+    let mut heard: Vec<String> = Vec::new();
+    for (page, more) in [(5, Some(7)), (5, Some(2)), (2, None)] {
+        let back = served.call("workspace_catch_up", serde_json::json!({}));
+        let kept = &back["result"]["structuredContent"];
+        let tasks = kept["tasks"].as_array().unwrap();
+        assert_eq!(tasks.len(), page, "{kept}");
+        match more {
+            Some(left) => assert_eq!(kept["tasks_more"], left, "{kept}"),
+            None => assert!(kept["tasks_more"].is_null(), "{kept}"),
+        }
+        heard.extend(
+            tasks
+                .iter()
+                .map(|one| one["title"].as_str().unwrap().to_string()),
+        );
+    }
+
+    let wanted: Vec<String> = (0..12).map(|n| format!("chore {n:02}")).collect();
+    assert_eq!(heard, wanted);
 }

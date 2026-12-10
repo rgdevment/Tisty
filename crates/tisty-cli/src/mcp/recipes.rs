@@ -61,7 +61,7 @@ a step or a part to leaves its notes and records there, and you, who lead it, ti
 state.
 5. Tell the person its title, its list and its steps, naming tasks and documents by title, \
 linked, never \
-by id. Work it as `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks\"`) says, and when you \
+by id. Work it as `workspace_guide` (`kind: \"rules\"`, `topic: \"tasks/working\"`) says, and when you \
 stop, as `topic: \"tisty-handoff\"` says."
 );
 
@@ -142,6 +142,40 @@ pub(super) fn named(topic: &str) -> Option<&'static str> {
             .find(|(asked, skill)| *asked == topic || *skill == topic)
             .and_then(|(_, skill)| tisty_core::agents::taught(skill)),
     }
+}
+
+// The lines every skill's «Read the conversation first» shares, word for word, as its SKILL.md has them.
+pub(super) const SHARED: [&str; 3] = [
+    "- Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.",
+    "- A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.",
+    "- When you tell the person about a task or a document in Tisty, made, changed or only read, give each as a link to open it: the `link_for_the_person` its answer brought, as it came, `[Its title](tisty://task?id=…)`; when the answer brought none, build it from the id it gave, `[Its title](tisty://task?id=<id>)` or `[Its title](tisty://doc?id=<id>)`. Never a bare id, nor a title with no link.",
+];
+
+// Once a skill gave the shared lines whole, a later one in the same session names two in short; the
+// `[redacted]` line always comes whole, since another context on the same connection may not have read it.
+const SHARED_AGAIN: &str = "- Write in the language of what you write on, and give every task or document you name to the person as a link, as the first Tisty skill this session said in full.";
+
+static SHARED_GIVEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A recipe or skill as `workspace_guide` hands it: a skill's shared lines come whole once a session.
+pub(super) fn guided(topic: &str) -> Option<String> {
+    let whole = named(topic)?;
+    let lines: Vec<&str> = whole.lines().collect();
+    if !SHARED.iter().all(|one| lines.contains(one)) {
+        return Some(whole.to_string());
+    }
+    if !SHARED_GIVEN.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        return Some(whole.to_string());
+    }
+    let said: Vec<&str> = lines
+        .into_iter()
+        .filter(|line| *line != SHARED[2])
+        .map(|line| match line == SHARED[0] {
+            true => SHARED_AGAIN,
+            false => line,
+        })
+        .collect();
+    Some(said.join("\n"))
 }
 
 pub(super) fn counted(paths: &tisty_core::Paths, topic: &str, at: jiff::Timestamp) {
