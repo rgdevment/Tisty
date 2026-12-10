@@ -78,17 +78,11 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
         Some(query) => ranked(paths, &state, query, scope, &keeps, &paper_kept),
         None => {
             let mut all: Vec<&Task> = state.tasks.values().filter(|one| keeps(one)).collect();
-            let open_first = text(args, "scope").is_none();
-            let by_due = sifted.due.is_some();
-            all.sort_by_key(|one| {
-                let after_the_open = open_first && !one.is_open();
-                let owed = one
-                    .deadline
-                    .as_ref()
-                    .filter(|_| by_due)
-                    .or(one.date.as_ref());
-                (after_the_open, owed.map(|d| d.date()), one.id)
-            });
+            in_their_order(
+                &mut all,
+                text(args, "scope").is_none(),
+                sifted.due.is_some(),
+            );
             Ranked {
                 tasks: all,
                 lined: Default::default(),
@@ -692,6 +686,19 @@ pub(super) fn sightings(paths: &Paths, query: &str) -> Vec<tisty_core::docs::Sig
             tisty_core::docs::Corpus::default()
                 .searching(&paths.docs(), query, usize::MAX, |_| true)
         })
+}
+
+// Asked what is due, the day that binds comes first: the deadline, else the planned day.
+fn in_their_order(all: &mut [&Task], open_first: bool, by_due: bool) {
+    all.sort_by_key(|one| {
+        let after_the_open = open_first && !one.is_open();
+        let owed = one
+            .deadline
+            .as_ref()
+            .filter(|_| by_due)
+            .or(one.date.as_ref());
+        (after_the_open, owed.map(|d| d.date()), one.id)
+    });
 }
 
 fn due_asked(

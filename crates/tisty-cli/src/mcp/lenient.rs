@@ -11,11 +11,11 @@ pub(super) fn as_meant(paths: &Paths, name: &str, mut args: Value) -> Value {
     recorded(name, &mut args);
     projected(name, &mut args);
     let keys = task_keys(name);
-    if keys.iter().any(|key| unread_task(&args, key)) {
-        if let Ok((state, _)) = super::opened(paths) {
-            for key in keys {
-                titled(&state, name, key, &mut args);
-            }
+    if keys.iter().any(|key| unread_task(&args, key))
+        && let Ok((state, _)) = super::opened(paths)
+    {
+        for key in keys {
+            titled(&state, name, key, &mut args);
         }
     }
     args
