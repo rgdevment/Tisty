@@ -14,3 +14,25 @@ fn the_rules_say_the_same_threshold_the_core_uses() {
         "due soon"
     );
 }
+
+#[test]
+fn each_tool_says_the_hints_its_effect_gives() {
+    let all = tools();
+    let all = all.as_array().expect("the tools come back as a list");
+    assert_eq!(
+        all.len(),
+        EFFECTS.len(),
+        "EFFECTS and the tools differ in count"
+    );
+    for (name, effect) in EFFECTS {
+        let one = all
+            .iter()
+            .find(|one| one["name"] == name)
+            .unwrap_or_else(|| panic!("{name} is in EFFECTS but not listed"));
+        assert_eq!(
+            one["annotations"],
+            effect.annotations(),
+            "{name}'s hints in tool_list.rs differ from its effect in EFFECTS"
+        );
+    }
+}

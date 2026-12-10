@@ -1,4 +1,4 @@
-use serde_json::{Value, json};
+use serde_json::Value;
 
 const HEAD: &str = "\
 Tisty is one person's local workspace of tasks and documents.\n\
@@ -670,12 +670,14 @@ pub(super) enum Effect {
     Rewrites,
 }
 
+// The hints each kind must say, which the literals in `tool_list` are held to.
+#[cfg(test)]
 impl Effect {
     fn annotations(self) -> Value {
         let reads = matches!(self, Effect::Reads | Effect::Looks);
         let overwrites = matches!(self, Effect::Replaces | Effect::Rewrites);
         let again = matches!(self, Effect::Reads | Effect::Sets | Effect::Replaces);
-        json!({
+        serde_json::json!({
             "readOnlyHint": reads,
             "destructiveHint": overwrites,
             "idempotentHint": again,
@@ -721,19 +723,7 @@ pub(crate) fn writes(name: &str) -> bool {
 }
 
 pub(super) fn tools() -> Value {
-    let mut all = super::tool_list::tools_without_hints();
-    if let Value::Array(each) = &mut all {
-        for one in each {
-            let name = one["name"].as_str().unwrap_or_default();
-            // A tool left out of EFFECTS is announced as the most careful kind rather than bare.
-            let effect = EFFECTS
-                .iter()
-                .find(|(named, _)| *named == name)
-                .map_or(Effect::Rewrites, |(_, effect)| *effect);
-            one["annotations"] = effect.annotations();
-        }
-    }
-    all
+    super::tool_list::tools()
 }
 
 #[cfg(test)]

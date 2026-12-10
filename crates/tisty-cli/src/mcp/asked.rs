@@ -1,7 +1,7 @@
 use serde_json::Value;
 use tisty_core::model::{DateSpec, Priority};
 
-use super::{Refused, tool_list::tools_without_hints};
+use super::{Refused, tool_list};
 
 const AT_MOST: &[(&str, usize)] = &[
     ("title", 500),
@@ -28,7 +28,7 @@ const EACH_AT_MOST: usize = 2_000;
 pub(super) type Takes = serde_json::Map<String, Value>;
 
 pub(super) fn what_it_takes(name: &str) -> Option<Takes> {
-    tools_without_hints()
+    tool_list::tools()
         .as_array()
         .and_then(|all| all.iter().find(|one| one["name"] == name))
         .and_then(|one| one["inputSchema"]["properties"].as_object())
