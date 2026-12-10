@@ -78,7 +78,7 @@ pub(crate) fn only_bells(d: &TaskPatch) -> bool {
 pub(crate) const ANY_TASK_FROM: jiff::Timestamp = jiff::Timestamp::constant(1_794_441_600, 0);
 
 // Older writes keep the door they were judged by, and no server writes these before it.
-pub const AGENTS_WIDER_FROM: jiff::Timestamp = jiff::Timestamp::constant(1_796_958_000, 0);
+pub const AGENTS_WIDER_FROM: jiff::Timestamp = jiff::Timestamp::constant(1_796_871_600, 0);
 
 // A whitelist, so a field added later stays the person's.
 pub(crate) fn only_plans(d: &TaskPatch) -> bool {
