@@ -1,7 +1,7 @@
 # Qué puede hacer un agente
 
 Lo que un agente puede hacer es pequeño a propósito.
-Terminar, descartar y borrar siempre es tuyo.
+Terminar y borrar siempre es tuyo, y descartar también, salvo una tarea que el propio agente anotó y nadie más tocó.
 
 ## Puede
 
@@ -13,6 +13,13 @@ Terminar, descartar y borrar siempre es tuyo.
   - Cada tarea que anota dice de quién es: suya, o tuya cuando solo tú puedes hacerla (probarla a mano, publicar, decidir).
 - **Ponerle una hora** para que suene.
 - **Mover el día** de una tarea que anotó un agente, cuando lo que averigua lo cambia.
+- **Cambiar el día, la fecha límite, los recordatorios, la prioridad y las etiquetas** de cualquier tarea abierta, también tuya, cuando se lo pides.
+  - Te dice cómo estaba y cómo quedó, y el cambio queda en su historia.
+- **Ordenar los pasos abiertos** de una tarea: agregar uno antes o después de otro, o moverlo.
+- **Poner una rutina** al anotar una tarea, cuando se lo pides: cada cuánto y hasta cuándo. Terminarla sigue siendo tuyo.
+- **Retirar su propia marca** de hecha o de no hacerse, mientras no la confirmes.
+  - Una tarea que anotó él y que nadie más tocó la puede retirar entera: queda descartada.
+- **Pasarte una tarea suya** o **pedirte una tuya**, con su motivo: mira [Pasar y pedir una tarea](#pasar-y-pedir-una-tarea).
 - **Decir que una tarea está hecha**, o que no debería hacerse: cualquier tarea, también las tuyas. La marca para que la confirmes y no cierra nada.
 - **Decir que un paso tuyo está listo**: el paso queda sin marcar hasta que tomes su palabra.
 - **Agregar a la bitácora** de una tarea, en la tarea o en uno de sus pasos.
@@ -51,11 +58,12 @@ Terminar, descartar y borrar siempre es tuyo.
 ## Nunca
 
 - Cerrar una tarea, reabrirla ni borrarla. Solo puede pedirte que reabras una cerrada como hecha: mira [Pedir reabrir](#pedir-reabrir-una-tarea-cerrada).
-- Crear una lista o poner una rutina.
+- Crear una lista, o terminar o cambiar una rutina.
 - Usar tu deshacer y rehacer: lo que hiciste tú en la ventana queda fuera de su alcance.
 - Tocar la sincronización, los ajustes o tus equipos.
 - Marcar un paso tuyo o terminar una tarea tuya: solo puede decir que están listos.
-- Mover un día que pusiste **tú**.
+- Cambiar tus fechas, tu prioridad o tus etiquetas sin que se lo pidas.
+- Quedarse con una tarea tuya sin tu sí, ni volver a pedirla después de que dijiste **Sigue siendo mía**.
 - Borrar un documento, ni renombrar o borrar una carpeta.
 - Escribir en [Agentes](Carpeta-AGENTS#una-propuesta-de-tu-agente).
   - Un cambio a una regla o una skill queda como propuesta, aparte, hasta que lo apruebas en la ficha.
@@ -71,8 +79,9 @@ Terminar, descartar y borrar siempre es tuyo.
 
 **Por qué no puede**
 
-- Para cerrar, reabrir, descartar y borrar no hay herramienta. No es que esté escondida ni restringida: no existe.
-- Tampoco hay una que renombre una carpeta, cree una lista o una rutina, use tu deshacer o toque la sincronización y los ajustes.
+- Para cerrar, reabrir y borrar no hay herramienta. No es que esté escondida ni restringida: no existe.
+- Descartar solo puede una tarea que anotó él mismo y que nadie más tocó.
+- Tampoco hay una que renombre una carpeta, cree una lista, termine una rutina, use tu deshacer o toque la sincronización y los ajustes.
 - Un paso tuyo que marca queda como su palabra, esperándote.
 - Tu Diario, mientras está cerrado, se responde como un documento que no existe.
 - Lo demás de esta lista lo rechaza la herramienta que lo haría, y dice por qué.
@@ -88,7 +97,10 @@ Cuando un agente termina una de las tareas que anotó:
 **Dónde las ves**
 
 - Esas tareas se reúnen bajo **Por confirmar**, al pie de la lista, con un contador de cuántas te esperan. Así las revisas de una pasada.
-- También puedes verlas solas con **◆ Por confirmar**, en la barra sobre la lista ([Tareas](Tareas#las-vistas)).
+- También puedes verlas solas con **◆ Por confirmar**, en la barra sobre la lista ([Tareas](Tareas#las-vistas)), o desde la fila **◆ Por confirmar** bajo los contadores del día, que aparece cuando hay alguna.
+  - Ahí está todo lo que los agentes dieron por hecho o por descartado.
+  - Lo confirmas de a una, o todo junto con **Confirmar las N**: las hechas se cierran y las que no se harán se descartan.
+  - Una rutina se confirma de a una.
 - Lo vencido, por vencer, atrasado, para hoy o en curso no se mueve. Se queda en su tramo, marcado, porque algo con fecha tiene que estar donde lo buscas.
 
 **Dos secciones en cada lista**
@@ -98,12 +110,16 @@ Cuando un agente termina una de las tareas que anotó:
   - Cada fila ahí muestra las primeras líneas de su prueba, con la rama o el PR.
   - Con dos o más ya hechas, **Confirmar las N hechas** las toma todas de una vez.
 
+**Una madre y sus partes**
+Confirmar una tarea madre da por hechas sus partes que el agente ya dijo listas, con los pasos que dijo listos.
+Las demás partes abiertas se descartan, como siempre que cierras una madre.
+
 **Qué puedes tocar**
 
 - **Completar** (o **No lo haré**, cuando dijo que no se hará) la cierra como cualquier otra. Guarda las dos firmas en el archivo: quién la resolvió y quién la terminó.
 - **Sigue pendiente** la devuelve a su día. La marca se quita y la cuenta se queda, para que la próxima vez los dos vean lo que se afirmó.
 
-Un agente no puede decir lo mismo dos veces mientras una marca sigue esperándote.
+Un agente no puede decir lo mismo dos veces mientras una marca sigue esperándote, pero puede retirarla mientras no la confirmes.
 También puede decir que una tarea **no debería hacerse**, para que lo confirmes de la misma forma.
 
 ## Pedir reabrir una tarea cerrada
@@ -117,6 +133,29 @@ Cuando el trabajo de una tarea cerrada como hecha falló, o la tarea se cerró a
 - La historia de la tarea cuenta «Pidió reabrirla» y «Quedó cerrada».
 - No puede pedirlo en una tarea abierta o descartada, en una que ocultaste, en la vuelta de una rutina, en una parte de un todo cerrado, en una con un pedido que aún espera ni en una que ya dejaste cerrada.
 - Otro trabajo, aunque se parezca, sigue siendo una tarea nueva.
+
+## Pasar y pedir una tarea
+
+Cada tarea es tuya o del agente, nunca de los dos.
+
+**Cuando el agente te pasa una suya**
+
+1. Dice por qué, y su motivo va a la bitácora.
+2. **La tarea es tuya desde ese momento.** En su fila y en su página aparece una franja «Te la pasó…» con el motivo.
+3. **Entendido** quita la franja. **Devolver** se la devuelve al agente.
+
+**Cuando el agente pide una tuya**
+
+1. Dice por qué, y su motivo va a la bitácora.
+2. **La tarea sigue siendo tuya.** En su fila y en su página aparece una tarjeta con el motivo.
+3. **Que lo haga** se la pasa al agente. **Sigue siendo mía** la deja contigo, y el agente ya no puede volver a pedirla.
+
+- La historia de la tarea cuenta «Quedó para ti», «Quedó para el agente», «Pidió hacerse cargo» y «Siguió siendo tuya».
+- No puede pasarte una tarea que ya dijo hecha, ni pedir una cerrada o una que ya es suya.
+
+**Versiones de Tisty**
+Solo Tisty 1.59 o más nuevo conoce estos cambios, y los que el agente hace en tus fechas, tu prioridad, tus etiquetas y el orden de tus pasos.
+Un equipo con una versión anterior los ignora: ve la tarea como estaba hasta que lo actualizas, y entonces aparecen.
 
 ## Su palabra sobre tus propias tareas
 
@@ -141,7 +180,8 @@ En una tarea que registró el propio agente, sus marcas son marcas y cuentan com
 
 **Lo que sigue siendo tuyo**
 En tus tareas escribe como en un documento: la descripción, la página, los pasos abiertos, las notas, el título y la lista.
-Su día, sus marcas y su cierre siguen siendo tuyos. Un paso que marcaste nunca es suyo para reescribirlo ni quitarlo.
+Sus marcas y su cierre siguen siendo tuyos. Su día, su prioridad y sus etiquetas los cambia solo cuando se lo pides.
+Un paso que marcaste nunca es suyo para reescribirlo, quitarlo ni moverlo.
 
 ## Una tarea cerrada es historia
 

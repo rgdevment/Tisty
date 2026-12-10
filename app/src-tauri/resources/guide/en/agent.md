@@ -275,6 +275,14 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   A branch with no pull request yet goes in the same way, with its repo, branch and commit. It takes its link when the pull request opens, and stays one record.
   It keeps the link and the repo as they read on the web, never a folder of your computer.
 - Work any task as it works a document, yours too: its description, its page, its title, its list and its open steps.
+- Change the day, the deadline, the reminders, the priority and the tags of any open task, yours too, when you ask.
+  It tells you what they were and what they are now, and the change stays in its history.
+- Order a task's open steps: add one before or after another, or move it.
+- Set a routine when it files a task, when you ask. Ending it is still yours.
+- Hand you a task of its own, saying why.
+  It's yours from then on. A strip «… handed it to you» says why, with **Got it** and **Hand back**.
+- Ask to take on a task of yours, saying why.
+  It stays yours until you press **Let it do it** or **Still mine**. After the second, it doesn't ask again.
 - Write documents, add to one, correct a passage or a table, and file them into folders and pages.
 - Name a task or a document by its exact title in quotes.
   Tisty turns it into a link, as when you do it, and hands back what is doubtful for it to decide.
@@ -287,6 +295,9 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   The steps wait for you with **Tick them** or **Not yet**. Meanwhile the list counts them apart, with a ◆: **1/3 ◆1**.
   In each list, its tasks sit under **The agent does it**, apart from **Yours to do**, with the first lines of its proof and the branch or pull request.
   With two or more ready, **Confirm the N done** confirms them at once.
+  **◆ To confirm**, under the day's counts, gathers everything agents said is done or not to do. You confirm one by one or with **Confirm all N**.
+  Confirming a parent task takes as done the parts the agent already said are done.
+  Until you confirm it, the agent can take its mark back. A task it filed and nobody else touched, it can take back whole.
 - Ask to reopen a task closed as done, saying why.
   It stays closed, under **To confirm** with its reason, until you press **Reopen** or **Leave closed**.
 - Search and read what is there, the Archive included.
@@ -306,7 +317,7 @@ For the task list and for inside a task, pick whether it shows its name, «by an
   It can't add a record, any other note or a step there, take a record back to open, or touch a task you hid.
 - Tick a step of yours or finish a task of yours.
   It only says they're done, and you take its word or not.
-- Move a day you set.
+- Change your dates, your priority or your tags unless you ask, or keep a task of yours without your yes.
 - Write on its own in the Agents folder.
   A change to your rules or skills stays as a proposal. It reaches your agents only if you approve it on the card.
   **Agents: your agents' rules**, a page of this guide, tells it.
@@ -316,7 +327,7 @@ For the task list and for inside a task, pick whether it shows its name, «by an
 - Read a task you hid.
   One you dropped it sees only as your decision not to do it, with its title, the day and the reason noted. It doesn't propose it again unless you ask.
   Where you linked either, it reads only «a task out of sight».
-- Create lists or set routines.
+- Create lists, or end or change a routine.
   Without one of your lists, what it files lands in the inbox.
 - Write over what you changed while it was thinking. It's asked to read again.
 - See your Diary while it reads **Only you**, or change what you wrote in it once you open it.

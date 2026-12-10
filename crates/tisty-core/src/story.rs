@@ -148,6 +148,10 @@ pub enum Chapter {
     ReopenAsked,
     /// The person answered an asking to reopen by leaving it closed.
     LeftClosed,
+    HandedToPerson,
+    HandedToAgent,
+    OwnerAsked,
+    KeptMine,
     Converted {
         from: Option<Reading>,
         to: Option<Reading>,
@@ -240,6 +244,13 @@ struct Standing {
     open_to_agents: bool,
     filed_by_agent: bool,
     for_person: bool,
+    filed_by: Option<DeviceId>,
+    /// `true` when the agent's.
+    owner: Option<bool>,
+    owner_asked: bool,
+    kept_mine: bool,
+    others_wrote: bool,
+    word_by: Option<DeviceId>,
     closed: bool,
     described: bool,
     steps: HashMap<StepId, String>,
@@ -249,8 +260,10 @@ struct Standing {
 /// The same door `State::apply` keeps for an assistant's hand; `ends` is the closed task's own word on a restage.
 fn lets(event: &Event, standing: &Standing, ends: bool) -> bool {
     let filed = standing.filed_by_agent;
-    let settles = (filed && !standing.for_person) || standing.open_to_agents;
-    let widened = event.timestamp >= crate::state::ANY_TASK_FROM;
+    let owns = standing.owner.unwrap_or(filed && !standing.for_person);
+    let settles = owns || standing.open_to_agents;
+    let widened = event.timestamp >= crate::door::ANY_TASK_FROM;
+    let wider = event.timestamp >= crate::door::AGENTS_WIDER_FROM;
     let reaches = (!standing.closed || settles) && (widened || settles);
     let open = !standing.closed;
     match &event.op {
@@ -260,11 +273,25 @@ fn lets(event: &Event, standing: &Standing, ends: bool) -> bool {
         Op::StepSaid { .. } | Op::StepUnsaid { .. } => true,
         Op::TaskUpdate { d, .. } => {
             filed
-                || crate::state::only_bells(d)
-                || (widened && reaches && crate::state::only_title(d))
+                || crate::door::only_bells(d)
+                || (widened && reaches && crate::door::only_title(d))
+                || (wider && reaches && crate::door::only_plans(d))
         }
         Op::TaskResolve { d, .. } => d.word || settles,
         Op::TaskReopenAsk { .. } => true,
+        Op::TaskUnresolve { .. } => {
+            wider && open && standing.word_by.as_ref() == Some(&event.device)
+        }
+        Op::TaskDrop { .. } => {
+            wider
+                && open
+                && owns
+                && !standing.others_wrote
+                && standing.filed_by.as_ref() == Some(&event.device)
+        }
+        Op::TaskOwner { d, .. } => wider && open && owns && d.for_person,
+        Op::TaskOwnerAsk { .. } => wider && open && !owns && !standing.kept_mine,
+        Op::StepReorder { d, .. } => wider && reaches && mendable(standing, d.step),
         Op::StepDone { .. } => settles,
         Op::StepUndone { d, .. } => standing.ticked_by_agent.get(&d.step) == Some(&true),
         Op::StepText { d, .. } => reaches && mendable(standing, d.step),
@@ -471,10 +498,20 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
         };
 
         let told = layered::chapter(&event.op, &before, world.task());
+        // The same projection as `State::written_on`.
+        if !matches!(event.op, Op::TaskAdd { .. })
+            && standing.filed_by.as_ref() != Some(&event.device)
+        {
+            standing.others_wrote = true;
+        }
+        let owned = standing
+            .owner
+            .unwrap_or(standing.filed_by_agent && !standing.for_person);
         standing.closed = closing(&event.op).unwrap_or(standing.closed);
         match &event.op {
             Op::TaskAdd { d, .. } => {
                 standing.filed_by_agent = by_assistant;
+                standing.filed_by = Some(event.device.clone());
                 standing.for_person = d.for_person;
                 standing.title = d.title.clone();
                 standing.date = d.date.clone();
@@ -589,6 +626,40 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
             // Reopening answers it too, and its own chapter says so.
             Op::TaskReopenUnask { .. } if standing.closed => write(Chapter::LeftClosed),
             Op::TaskReopenUnask { .. } => {}
+            Op::TaskResolve { .. } => {
+                if !standing.closed && !(by_assistant && standing.word_by.is_some()) {
+                    standing.word_by = Some(event.device.clone());
+                }
+                told.into_iter().for_each(write);
+            }
+            Op::TaskUnresolve { .. } => {
+                standing.word_by = None;
+                told.into_iter().for_each(write);
+            }
+            Op::TaskOwner { d, .. } => {
+                standing.owner = Some(!d.for_person);
+                standing.owner_asked = false;
+                standing.kept_mine = d.kept_mine && d.for_person;
+                if owned == d.for_person {
+                    write(match d.for_person {
+                        true => Chapter::HandedToPerson,
+                        false => Chapter::HandedToAgent,
+                    });
+                }
+            }
+            Op::TaskOwnerAsk { .. } if !owned && !standing.owner_asked && !standing.kept_mine => {
+                standing.owner_asked = true;
+                write(Chapter::OwnerAsked);
+            }
+            Op::TaskOwnerAsk { .. } => {}
+            Op::TaskOwnerUnask { .. } if standing.owner_asked => {
+                standing.owner_asked = false;
+                standing.kept_mine = !owned;
+                if !owned {
+                    write(Chapter::KeptMine);
+                }
+            }
+            Op::TaskOwnerUnask { .. } => {}
 
             _ => told.into_iter().for_each(write),
         }

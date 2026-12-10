@@ -275,6 +275,14 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   Una rama que aún no tiene pull request entra igual, con su repo, su rama y su commit. Toma su enlace cuando se abre el pull request, y sigue siendo un solo registro.
   Guarda el enlace y el repo como se leen en la web, nunca una carpeta de tu computador.
 - Trabajar cualquier tarea como un documento, también las tuyas: su descripción, su página, su título, su lista y sus pasos abiertos.
+- Cambiar el día, la fecha límite, los recordatorios, la prioridad y las etiquetas de cualquier tarea abierta, también tuya, cuando se lo pides.
+  Te dice cómo estaba y cómo quedó, y el cambio queda en su historia.
+- Ordenar los pasos abiertos de una tarea: agregar uno antes o después de otro, o moverlo.
+- Poner una rutina al anotar una tarea, cuando se lo pides. Terminarla sigue siendo tuyo.
+- Pasarte una tarea suya, con su motivo.
+  Es tuya desde ese momento. Una franja «Te la pasó…» dice por qué, con **Entendido** y **Devolver**.
+- Pedirte hacerse cargo de una tarea tuya, con su motivo.
+  Sigue siendo tuya hasta que tocas **Que lo haga** o **Sigue siendo mía**. Con la segunda, no vuelve a pedirla.
 - Escribir documentos, agregar a uno, corregir un pasaje o una tabla, y ordenarlos en carpetas y páginas.
 - Nombrar una tarea o un documento por su título exacto entre comillas.
   Tisty lo convierte en un enlace, como cuando lo haces tú, y lo dudoso se lo devuelve para que decida.
@@ -287,6 +295,9 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   Los pasos te esperan con **Marcarlos** o **Todavía no**. Mientras tanto, la lista los cuenta aparte, con un ◆: **1/3 ◆1**.
   En cada lista sus tareas van en **Lo hace el agente**, aparte de **Te toca**, con las primeras líneas de su prueba y la rama o el pull request.
   Con dos o más ya hechas, **Confirmar las N hechas** las confirma a la vez.
+  **◆ Por confirmar**, bajo los contadores del día, reúne todo lo que los agentes dieron por hecho o por descartado. Lo confirmas de a una o con **Confirmar las N**.
+  Confirmar una tarea madre da por hechas sus partes que el agente ya dijo listas.
+  Mientras no la confirmes, el agente puede retirar su marca. Una tarea que anotó él y que nadie más tocó la puede retirar entera.
 - Pedir reabrir una tarea cerrada como hecha, diciendo por qué.
   Sigue cerrada, en **Por confirmar** con su motivo, hasta que tocas **Reabrir** o **Dejarla cerrada**.
 - Buscar y leer lo que hay, incluido el Archivo.
@@ -306,7 +317,7 @@ Para la lista de tareas y para dentro de una tarea, elige si se ve su nombre, «
   Ahí no puede agregar un registro, otra nota ni un paso, volver un registro a abierto, ni tocar una tarea que ocultaste.
 - Marcar un paso tuyo o terminar una tarea tuya.
   Solo dice que están listos, y tú tomas su palabra o no.
-- Mover un día que pusiste tú.
+- Cambiar tus fechas, tu prioridad o tus etiquetas sin que se lo pidas, ni quedarse con una tarea tuya sin tu sí.
 - Escribir por su cuenta en la carpeta Agentes.
   Un cambio a tus reglas o skills queda como propuesta. Solo llega a tus agentes si lo apruebas en la ficha.
   Lo cuenta **Agentes: las reglas de tus agentes**, una página de esta guía.
@@ -316,7 +327,7 @@ Para la lista de tareas y para dentro de una tarea, elige si se ve su nombre, «
 - Leer una tarea que ocultaste.
   Una que descartaste la ve solo como tu decisión de no hacerla, con su título, el día y el motivo que quedó anotado. No la vuelve a proponer salvo que se lo pidas.
   Donde enlazaste cualquiera de las dos, lee solo «a task out of sight».
-- Crear listas ni poner rutinas.
+- Crear listas, ni terminar o cambiar una rutina.
   Sin una de tus listas, lo que anota entra en la bandeja.
 - Escribir encima de lo que cambiaste mientras él pensaba. Se le pide que vuelva a leer.
 - Ver tu Diario mientras dice **Solo tú**, ni cambiar lo que escribiste en él cuando lo abres.

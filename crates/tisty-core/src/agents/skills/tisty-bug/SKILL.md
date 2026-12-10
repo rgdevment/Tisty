@@ -47,7 +47,7 @@ What to look for, for a bug:
    - title «Bug: what fails, where», the symptom and never the cause;
    - `for: "agent"`, the project's list and its tag, which `workspace_catch_up` names, and no `bug` tag;
    - `source` only for an origin of the bug's own, a URL or an error id, never the task it came from;
-   - no `priority`: the severity goes in the description, and a priority only the person gives;
+   - `priority` only when the person names one: the severity goes in the description;
    - the four steps and the description of template A.
    Done when Tisty hands back its id.
 4. **Link it back** to the task it came from, when there is one and it is open. `workspace_read` it first (`task`), then one `task_edit_steps` (`action: "set_state"`) whose `state` keeps what the state said, word for word:

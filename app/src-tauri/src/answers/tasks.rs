@@ -820,6 +820,49 @@ pub fn leave_closed(session: tauri::State<'_, Mutex<Session>>, id: String) -> An
 }
 
 #[tauri::command]
+pub fn give_to_agent(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Task> {
+    let id = id.parse().map_err(|_| Refusal::of("notATaskId"))?;
+    let mut session = held(&session);
+    let task = session
+        .state
+        .tasks
+        .get(&id)
+        .ok_or_else(|| Refusal::of("notATaskId"))?;
+    if task.is_open() && !session.state.agents_own(task) {
+        session.commit(Op::TaskOwner {
+            id,
+            d: tisty_core::event::Handing::to(false),
+        })?;
+    }
+    session
+        .state
+        .tasks
+        .get(&id)
+        .cloned()
+        .ok_or_else(|| Refusal::of("notATaskId"))
+}
+
+#[tauri::command]
+pub fn owner_seen(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Task> {
+    let id = id.parse().map_err(|_| Refusal::of("notATaskId"))?;
+    let mut session = held(&session);
+    let task = session
+        .state
+        .tasks
+        .get(&id)
+        .ok_or_else(|| Refusal::of("notATaskId"))?;
+    if task.owner_asked.is_some() || task.handed.is_some() {
+        session.commit(Op::TaskOwnerUnask { id })?;
+    }
+    session
+        .state
+        .tasks
+        .get(&id)
+        .cloned()
+        .ok_or_else(|| Refusal::of("notATaskId"))
+}
+
+#[tauri::command]
 pub fn note_break(kind: String, said: Option<String>, frames: String, stopped: bool) {
     let cut = |text: String, most: usize| text.chars().take(most).collect::<String>();
     let facts = [

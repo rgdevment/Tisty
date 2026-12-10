@@ -247,6 +247,7 @@ impl State {
 
     // A state is told old by what came after it, so the trail stamps when it and the steps last moved.
     fn traced(&mut self, event: &Event) {
+        self.written_on(event);
         self.grown(event);
         if let Some(id) = crate::task_state::steps_moved(&event.op) {
             self.with_task(id, |t| t.steps_moved_at = Some(event.timestamp));
@@ -426,6 +427,9 @@ impl State {
             Op::TaskUnresolve { id } => self.with_task(*id, |t| t.resolved = None),
             Op::TaskReopenAsk { id, d } => self.reopen_asked(event, id, d),
             Op::TaskReopenUnask { id } => self.reopen_answered(*id),
+            Op::TaskOwner { .. } | Op::TaskOwnerAsk { .. } | Op::TaskOwnerUnask { .. } => {
+                self.owner_changed(event);
+            }
 
             Op::StepAdd { id, d } => self.with_task(*id, |t| add_step(t, d)),
             Op::StepDone { id, d } => self.step_marked(event, *id, d.step, true),
@@ -600,47 +604,6 @@ impl State {
             if whole {
                 task.retally();
             }
-        }
-    }
-
-    fn lets_agents(&self, task: &Task, event: &Event) -> bool {
-        let settled = self.settled_by_agents(task);
-        let widened = event.timestamp >= ANY_TASK_FROM;
-        let reaches = (task.is_open() || settled) && (widened || settled);
-        let filed = self.filed_by_agents(task);
-        let open = task.is_open();
-        match &event.op {
-            Op::TaskLog { .. } | Op::StepSaid { .. } | Op::StepUnsaid { .. } => true,
-            Op::TaskDescribe { .. } | Op::StepAdd { .. } => reaches,
-            Op::TaskPaged { d, .. } => {
-                reaches && (open || crate::paged::step_in(&d.section).is_none())
-            }
-            Op::TaskUpdate { d, .. } => {
-                filed || only_bells(d) || (widened && reaches && only_title(d))
-            }
-            // A word on any task is only a word: the person decides, so it needs no door.
-            Op::TaskResolve { d, .. } => d.word || self.settled_by_agents(task),
-            // Asking to reopen is a word too: answering it is the person's alone.
-            Op::TaskReopenAsk { .. } => true,
-            Op::StepDone { .. } => self.settled_by_agents(task),
-            Op::StepUndone { d, .. } => ticked_by_agent(task, d.step),
-            Op::StepText { d, .. } => reaches && mendable(task, d.step),
-            Op::StepRemove { d, .. } => reaches && mendable(task, d.step),
-            Op::StepDrop { d, .. } => open && reaches && mendable(task, d.step),
-            // Taking a record out is only an undo's, never an assistant's.
-            Op::TaskRecord { d, .. } => open && reaches && !d.gone,
-            Op::StepUndrop { .. } | Op::TaskMark { .. } => open && reaches,
-            Op::RecordStage { d, .. } => match open {
-                true => reaches,
-                false => crate::layered::ends_after_closing(task.hidden, task.record(d.record), d),
-            },
-            Op::TaskLogEdit { d, .. } => reaches && !d.body.trim().is_empty(),
-            Op::TaskMove { d, .. } => {
-                reaches
-                    && (d.list.is_some() || d.part_of.is_some())
-                    && (widened || filed || d.list.is_none())
-            }
-            _ => false,
         }
     }
 
@@ -964,7 +927,10 @@ impl State {
     }
 
     pub fn agents_own(&self, task: &Task) -> bool {
-        self.filed_by_agents(task) && !task.for_person
+        match task.owner {
+            Some(owner) => owner == crate::model::Owner::Agent,
+            None => self.filed_by_agents(task) && !task.for_person,
+        }
     }
 
     pub fn filed_by_agents(&self, task: &Task) -> bool {
@@ -1340,36 +1306,6 @@ pub(crate) fn task_from(id: TaskId, d: &TaskAdd) -> Task {
     }
 }
 
-/// A bell is the one thing an assistant adds to any open task: `remind` only ever adds one.
-pub(crate) fn only_bells(d: &TaskPatch) -> bool {
-    d.reminders.is_some()
-        && *d
-            == TaskPatch {
-                reminders: d.reminders.clone(),
-                ..Default::default()
-            }
-}
-
-// Older writes keep the door they were judged by, so replaying an old log changes nothing.
-pub(crate) const ANY_TASK_FROM: jiff::Timestamp = jiff::Timestamp::constant(1_794_441_600, 0);
-
-pub(crate) fn only_title(d: &TaskPatch) -> bool {
-    d.title.is_some()
-        && *d
-            == TaskPatch {
-                title: d.title.clone(),
-                ..Default::default()
-            }
-}
-
-fn ticked_by_agent(task: &Task, step: StepId) -> bool {
-    task.step(step).is_some_and(|one| one.by_agent)
-}
-
-fn mendable(task: &Task, step: StepId) -> bool {
-    task.step(step).is_some_and(|one| !one.done)
-}
-
 fn patch(task: &mut Task, d: &TaskPatch, person: bool) {
     if let Some(v) = &d.title {
         task.title = v.clone();
@@ -1485,3 +1421,7 @@ mod compacting;
 #[cfg(test)]
 #[path = "state_reopen_ask_test.rs"]
 mod reopen_ask;
+
+#[cfg(test)]
+#[path = "state_agent_door_test.rs"]
+mod agent_door;

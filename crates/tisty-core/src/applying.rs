@@ -168,6 +168,85 @@ impl State {
         });
     }
 
+    pub(crate) fn owner_changed(&mut self, event: &Event) {
+        match &event.op {
+            Op::TaskOwner { id, d } => self.owner_set(event, id, d),
+            Op::TaskOwnerAsk { id, d } => self.owner_asked(event, id, d),
+            Op::TaskOwnerUnask { id } => self.owner_answered(*id),
+            _ => {}
+        }
+    }
+
+    // `for_person` stays false on the person's own tasks, so none reads as filed for them by an agent.
+    pub(crate) fn owner_set(&mut self, event: &Event, id: &TaskId, d: &crate::event::Handing) {
+        let Some(filed) = self.tasks.get(id).map(|t| self.filed_by_agents(t)) else {
+            return;
+        };
+        let by = d.by.clone().unwrap_or_else(|| event.device.clone());
+        let handed =
+            (d.for_person && self.assistants.contains(&by)).then(|| crate::model::Handed {
+                at: d.at.unwrap_or(event.timestamp),
+                by,
+                entry: d.entry,
+                via: d.via.clone().or_else(|| event.via.clone()),
+            });
+        self.with_task(*id, |t| {
+            t.owner = Some(match d.for_person {
+                true => crate::model::Owner::Person,
+                false => crate::model::Owner::Agent,
+            });
+            t.for_person = d.for_person && filed;
+            t.owner_asked = None;
+            t.kept_mine = d.kept_mine && d.for_person;
+            t.handed = handed;
+        });
+    }
+
+    pub(crate) fn owner_asked(&mut self, event: &Event, id: &TaskId, d: &crate::event::Resolve) {
+        let Some(agents) = self.tasks.get(id).map(|t| self.agents_own(t)) else {
+            return;
+        };
+        let said = crate::model::Resolved {
+            at: d.at.unwrap_or(event.timestamp),
+            by: d.by.clone().unwrap_or_else(|| event.device.clone()),
+            entry: d.entry,
+            via: d.via.clone().or_else(|| event.via.clone()),
+            drop: false,
+            branch: None,
+            pr: None,
+        };
+        self.with_task(*id, |t| {
+            if t.is_open() && !agents && t.owner_asked.is_none() && !t.kept_mine {
+                t.owner_asked = Some(said);
+            }
+        });
+    }
+
+    pub(crate) fn owner_answered(&mut self, id: TaskId) {
+        let Some(agents) = self.tasks.get(&id).map(|t| self.agents_own(t)) else {
+            return;
+        };
+        self.with_task(id, |t| {
+            if t.owner_asked.take().is_some() {
+                t.kept_mine = !agents;
+            }
+            t.handed = None;
+        });
+    }
+
+    // Projected at replay so every machine agrees whether an agent may still take its task back.
+    pub(crate) fn written_on(&mut self, event: &Event) {
+        if matches!(event.op, Op::TaskAdd { .. }) {
+            return;
+        }
+        if let Some(id) = event.op.about_whom()
+            && let Some(t) = self.tasks.get_mut(&id)
+            && t.created_by.as_ref() != Some(&event.device)
+        {
+            t.others_wrote = true;
+        }
+    }
+
     pub(crate) fn key_published(&mut self, event: &Event, d: &DeviceId, said: &str) {
         if !crate::signing::published(&mut self.keys, &event.device, d, said) {
             crate::witness::warn(

@@ -117,6 +117,27 @@ export default function SideTasks({
           }}
         />
       </div>
+      {counts.said ? (
+        <button
+          type="button"
+          data-testid="nav-said"
+          onClick={() => {
+            keepOnly([]);
+            onChoose({ named: "tasks", slice: "said" });
+          }}
+          aria-current={on("tasks") && chosen.slice === "said" ? "page" : undefined}
+          title={exactly(counts.said)}
+          className={`mt-1 flex items-center gap-1.5 rounded-md px-2.5 py-1 text-left text-[11.5px] hover:bg-hover ${
+            on("tasks") && chosen.slice === "said" ? "bg-hover text-ink" : "text-soft"
+          }`}
+        >
+          <span aria-hidden="true" className="text-hue-teal">
+            ◆
+          </span>
+          <span className="min-w-0 flex-1 truncate">{t("agentBand")}</span>
+          <span className="tabular-nums text-faint">{capped(counts.said)}</span>
+        </button>
+      ) : null}
       <nav
         aria-label={t("tasksViews")}
         className={`mt-2 grid ${PICK_UP_AND_RELAY ? "grid-cols-8" : "grid-cols-7"} rounded-[10px] bg-hover p-0.5`}

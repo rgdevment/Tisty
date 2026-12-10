@@ -2,7 +2,7 @@ import type { List, Task } from "./core";
 import type { Standing } from "./deadlines";
 import { bandOf, monthOf } from "./format";
 import { locale, t, type Word } from "./locales";
-import { asksToReopen } from "./owners";
+import { asksToReopen, asksToTake } from "./owners";
 import { said } from "./quadrants";
 
 export type Axis = "time" | "list" | "tag" | "quadrant";
@@ -122,4 +122,6 @@ const urgencyOf = (task: Task, standings: Record<string, Standing>) =>
 
 // What claims today stays where the person looks for it, even once an agent has spoken for it.
 const waits = (task: Task, urgent: (typeof URGENT)[Standing]): boolean =>
-  (Boolean(task.resolved) && task.status === "open" && !urgent) || asksToReopen(task);
+  (Boolean(task.resolved) && task.status === "open" && !urgent) ||
+  asksToReopen(task) ||
+  asksToTake(task);

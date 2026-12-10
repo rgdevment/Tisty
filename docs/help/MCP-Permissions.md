@@ -1,7 +1,7 @@
 # What an agent may do
 
 What an agent may do is deliberately small.
-Finishing, dropping and deleting are always yours.
+Finishing and deleting are always yours, and dropping too, save a task the agent filed itself and nobody else touched.
 
 ## Allowed
 
@@ -13,6 +13,13 @@ Finishing, dropping and deleting are always yours.
   - Each task it files says whose it is: its own, or yours when only you can do it (try it by hand, publish, decide).
 - **Set an hour** for a task to ring at.
 - **Move the day** of a task an agent filed, when what it learns moves it.
+- **Change the day, the deadline, the reminders, the priority and the tags** of any open task, yours too, when you ask.
+  - It tells you what they were and what they are now, and the change stays in its history.
+- **Order a task's open steps**: add one before or after another, or move it.
+- **Set a routine** when it files a task, when you ask: how often and until when. Ending it is still yours.
+- **Take back its own mark** of done or not to do, until you confirm it.
+  - A task it filed and nobody else touched, it can take back whole: it ends up dropped.
+- **Hand you a task of its own** or **ask for one of yours**, saying why: see [Handing and asking for a task](#handing-and-asking-for-a-task).
 - **Say a task is done**, or that it should not be done: any task, yours too. It marks it for you to confirm and closes nothing.
 - **Say a step of yours is done**: the step waits, unticked, until you take its word.
 - **Add to a task's journal**, on the task or on one of its steps.
@@ -51,11 +58,12 @@ Finishing, dropping and deleting are always yours.
 ## Never
 
 - Close a task, reopen it or delete it. It can only ask you to reopen one closed as done: see [Asking to reopen](#asking-to-reopen-a-closed-task).
-- Create a list or set a routine.
+- Create a list, or end or change a routine.
 - Use your undo and redo: what you did in the window stays out of its reach.
 - Touch sync, settings or your computers.
 - Tick a step of yours, or finish a task of yours: it can only say they are done.
-- Move a day **you** set.
+- Change your dates, your priority or your tags unless you ask.
+- Keep a task of yours without your yes, or ask for it again after you said **Still mine**.
 - Delete a document, or rename or delete a folder.
 - Write in [Agents](AGENTS-Folder#a-proposal-from-your-agent).
   - A change to a rule or a skill stays as a proposal, apart, until you approve it on the card.
@@ -71,8 +79,9 @@ Finishing, dropping and deleting are always yours.
 
 **Why it can't**
 
-- For closing, reopening, dropping and deleting there is no tool at all. Not hidden, not restricted: absent.
-- None renames a folder, creates a list or a routine, uses your undo or touches sync and settings.
+- For closing, reopening and deleting there is no tool at all. Not hidden, not restricted: absent.
+- Dropping it can do only to a task it filed itself and nobody else touched.
+- None renames a folder, creates a list, ends a routine, uses your undo or touches sync and settings.
 - A step of yours it ticks is kept as its word, waiting for you.
 - Your Diary, while it is shut, is answered as a document that is not there.
 - The rest of this list is refused by the tool that would do it, which says why.
@@ -88,7 +97,10 @@ When an agent finishes one of the tasks it filed:
 **Where you see them**
 
 - Those tasks gather under **To confirm**, at the foot of the list, with a count of how many wait on you. That way you can go through them in one pass.
-- You can also see only them with **◆ To confirm**, in the bar above the list ([Tasks](Tasks#the-views)).
+- You can also see only them with **◆ To confirm**, in the bar above the list ([Tasks](Tasks#the-views)), or from the **◆ To confirm** row under the day's counts, which shows when there is any.
+  - Everything agents said is done or not to do is there.
+  - You confirm them one by one, or all together with **Confirm all N**: the done ones close and the ones not to do are dropped.
+  - A routine is confirmed one turn at a time.
 - What is overdue, due soon, late, for today or underway does not move. It stays in its own band, marked, because a thing with a date should be where you look for it.
 
 **Two sections in each list**
@@ -98,12 +110,16 @@ When an agent finishes one of the tasks it filed:
   - Each row there shows the first lines of its proof, with the branch or pull request.
   - With two or more ready, **Confirm the N done** takes them all at once.
 
+**A parent and its parts**
+Confirming a parent task takes as done the parts the agent already said are done, with the steps it said are done.
+The other open parts are dropped, as always when you close a parent.
+
 **What you can press**
 
 - **Complete** (or **Not doing it**, when it said it should not be done) closes it like any other. It keeps both signatures in the archive: who resolved it and who finished it.
 - **Still to do** sends it back to its day. The mark comes off and the account stays, so next time you can both see what was claimed.
 
-An agent cannot say the same thing twice while a mark is still waiting on you.
+An agent cannot say the same thing twice while a mark is still waiting on you, but it can take the mark back until you confirm it.
 It can also say a task **should not be done**, for you to confirm the same way.
 
 ## Asking to reopen a closed task
@@ -117,6 +133,29 @@ When the work of a task closed as done failed, or the task closed too soon, the 
 - The history of the task tells «Asked to reopen» and «Left closed».
 - It can't ask on an open or dropped task, a task you hid, a routine's turn, a part of a closed whole, a task with an ask still waiting, or one you already left closed.
 - Other work, even alike, is still a new task.
+
+## Handing and asking for a task
+
+Each task is yours or the agent's, never both.
+
+**When the agent hands you one of its own**
+
+1. It says why, and its reason goes to the journal.
+2. **The task is yours from then on.** Its row and its page show a strip «… handed it to you» with the reason.
+3. **Got it** takes the strip away. **Hand back** gives it back to the agent.
+
+**When the agent asks for one of yours**
+
+1. It says why, and its reason goes to the journal.
+2. **The task stays yours.** Its row and its page show a card with the reason.
+3. **Let it do it** hands it to the agent. **Still mine** keeps it with you, and the agent can't ask for it again.
+
+- The task's history tells «Became yours», «Became the agent's», «Asked to take it on» and «Stayed yours».
+- It can't hand you a task it already said is done, or ask for one that is closed or already its own.
+
+**Tisty versions**
+Only Tisty 1.59 or later knows these changes, and the ones the agent makes to your dates, your priority, your tags and the order of your steps.
+A computer on an earlier version ignores them: it sees the task as it was until you update it, and then they show up.
 
 ## Its word on your own tasks
 
@@ -141,7 +180,8 @@ On a task the agent filed itself, its own ticks are ticks, and count as done.
 
 **What stays yours**
 On your own tasks it writes as it does in a document: the description, the page, the open steps, the notes, the title and the list.
-Their day, their ticks and their closing stay yours. A step you ticked is never its to reword or take off.
+Their ticks and their closing stay yours. Their day, their priority and their tags it changes only when you ask.
+A step you ticked is never its to reword, take off or move.
 
 ## A closed task is history
 

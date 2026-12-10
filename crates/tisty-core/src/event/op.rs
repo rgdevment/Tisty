@@ -1,3 +1,4 @@
+use super::words::{Handing, Resolve};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::event::DeviceId;
@@ -45,6 +46,9 @@ pub const KNOWN_OPS: &[&str] = &[
     "task.unresolve",
     "task.reopen.ask",
     "task.reopen.unask",
+    "task.owner",
+    "task.owner.ask",
+    "task.owner.unask",
     "task.step.add",
     "task.step.done",
     "task.step.said",
@@ -215,6 +219,13 @@ pub enum Op {
     /// The asking is answered, either way: reopened or left closed.
     #[serde(rename = "task.reopen.unask")]
     TaskReopenUnask { id: TaskId },
+    #[serde(rename = "task.owner")]
+    TaskOwner { id: TaskId, d: Handing },
+    /// Only `entry`, `at`, `by` and `via` are read; the task stays the person's until they answer.
+    #[serde(rename = "task.owner.ask")]
+    TaskOwnerAsk { id: TaskId, d: Resolve },
+    #[serde(rename = "task.owner.unask")]
+    TaskOwnerUnask { id: TaskId },
 
     #[serde(rename = "task.step.add")]
     StepAdd { id: TaskId, d: StepAdd },
@@ -576,6 +587,9 @@ impl Op {
                 | Op::StepUnsaid { .. }
                 | Op::TaskReopenAsk { .. }
                 | Op::TaskReopenUnask { .. }
+                | Op::TaskOwner { .. }
+                | Op::TaskOwnerAsk { .. }
+                | Op::TaskOwnerUnask { .. }
         )
     }
 
@@ -597,6 +611,9 @@ impl Op {
             Op::TaskUnresolve { .. } => Op::TaskUnresolve { id },
             Op::TaskReopenAsk { d, .. } => Op::TaskReopenAsk { id, d },
             Op::TaskReopenUnask { .. } => Op::TaskReopenUnask { id },
+            Op::TaskOwner { d, .. } => Op::TaskOwner { id, d },
+            Op::TaskOwnerAsk { d, .. } => Op::TaskOwnerAsk { id, d },
+            Op::TaskOwnerUnask { .. } => Op::TaskOwnerUnask { id },
             Op::StepAdd { d, .. } => Op::StepAdd { id, d },
             Op::StepDone { d, .. } => Op::StepDone { id, d },
             Op::StepUndone { d, .. } => Op::StepUndone { id, d },
@@ -774,6 +791,9 @@ impl Op {
             | Op::TaskUnresolve { id }
             | Op::TaskReopenAsk { id, .. }
             | Op::TaskReopenUnask { id }
+            | Op::TaskOwner { id, .. }
+            | Op::TaskOwnerAsk { id, .. }
+            | Op::TaskOwnerUnask { id }
             | Op::StepAdd { id, .. }
             | Op::StepDone { id, .. }
             | Op::StepUndone { id, .. }
@@ -1006,71 +1026,6 @@ impl LogAdd {
 pub struct LogEdit {
     pub entry: LogId,
     pub body: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Resolve {
-    pub entry: LogId,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub at: Option<jiff::Timestamp>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub by: Option<DeviceId>,
-    /// Kept with `by`: an undo rewrites the mark under the person's hand and must not lose
-    /// which client spoke.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub via: Option<String>,
-    /// Said not to be done at all: confirming it drops the task rather than closing it.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub drop: bool,
-    /// Said of a task the person kept: only a word, so older logs that lack it replay as before.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub word: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub branch: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pr: Option<String>,
-}
-
-impl Resolve {
-    pub fn new(entry: LogId) -> Self {
-        Self {
-            entry,
-            at: None,
-            by: None,
-            via: None,
-            drop: false,
-            word: false,
-            branch: None,
-            pr: None,
-        }
-    }
-
-    pub fn landing(mut self, branch: Option<String>, pr: Option<String>) -> Self {
-        self.branch = branch;
-        self.pr = pr;
-        self
-    }
-
-    pub fn as_word(mut self, word: bool) -> Self {
-        self.word = word;
-        self
-    }
-
-    pub fn dropping(mut self, drop: bool) -> Self {
-        self.drop = drop;
-        self
-    }
-
-    pub fn said_by(mut self, at: jiff::Timestamp, by: DeviceId) -> Self {
-        self.at = Some(at);
-        self.by = Some(by);
-        self
-    }
-
-    pub fn through(mut self, via: Option<String>) -> Self {
-        self.via = via;
-        self
-    }
 }
 
 /// An idea named by what it says, not where it sits: the sheet may be reordered after the mark.

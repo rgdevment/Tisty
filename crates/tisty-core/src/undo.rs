@@ -23,6 +23,19 @@ pub fn inverse(event: &Event, before: &State) -> Option<Vec<Op>> {
     {
         back.push(Op::TaskHide { id: *id });
     }
+    if let Op::TaskOwner { id, .. } | Op::TaskOwnerUnask { id } = &event.op
+        && let Some(asked) = before
+            .tasks
+            .get(id)
+            .and_then(|was| was.owner_asked.as_ref())
+    {
+        back.push(Op::TaskOwnerAsk {
+            id: *id,
+            d: Resolve::new(asked.entry)
+                .said_by(asked.at, asked.by.clone())
+                .through(asked.via.clone()),
+        });
+    }
     if let Op::TaskReopen { id } = &event.op
         && let Some(asked) = before
             .tasks
@@ -165,6 +178,49 @@ fn asking_undone(op: &Op, id: crate::TaskId, before: &State) -> Option<Op> {
     }
 }
 
+fn owner_again(id: crate::TaskId, before: &State) -> Option<Op> {
+    let was = before.tasks.get(&id)?;
+    let for_person = !before.agents_own(was);
+    let mut d = crate::event::Handing::to(for_person);
+    d.kept_mine = was.kept_mine;
+    if let Some(handed) = &was.handed {
+        d.entry = handed.entry;
+        d.at = Some(handed.at);
+        d.by = Some(handed.by.clone());
+        d.via = handed.via.clone();
+    }
+    Some(Op::TaskOwner { id, d })
+}
+
+fn patch_undone(id: crate::TaskId, d: &TaskPatch, before: &State) -> Option<Op> {
+    let task = before.tasks.get(&id)?;
+    Some(Op::TaskUpdate {
+        id,
+        d: TaskPatch {
+            title: d.title.as_ref().map(|_| task.title.clone()),
+            read_as: d.read_as.as_ref().map(|_| task.read_as),
+            open_to_agents: d.open_to_agents.map(|_| task.open_to_agents),
+            date: d.date.as_ref().map(|_| task.date.clone()),
+            deadline: d.deadline.as_ref().map(|_| task.deadline.clone()),
+            priority: d.priority.map(|_| task.priority),
+            tags: d.tags.as_ref().map(|_| task.tags.clone()),
+            reminders: d.reminders.as_ref().map(|_| task.reminders.clone()),
+            repeat: d.repeat.as_ref().map(|_| task.repeat),
+        },
+    })
+}
+
+fn owner_undone(op: &Op, before: &State) -> Option<Op> {
+    match op {
+        Op::TaskOwner { id, .. } | Op::TaskOwnerUnask { id } => owner_again(*id, before),
+        Op::TaskOwnerAsk { id, .. } => match before.tasks.get(id)?.owner_asked {
+            Some(_) => None,
+            None => owner_again(*id, before),
+        },
+        _ => None,
+    }
+}
+
 fn undoing(event: &Event, before: &State) -> Option<Op> {
     match &event.op {
         Op::TaskAdd { id, .. } => Some(Op::TaskDelete { id: *id }),
@@ -198,23 +254,7 @@ fn undoing(event: &Event, before: &State) -> Option<Op> {
             }
         }
 
-        Op::TaskUpdate { id, d } => {
-            let task = before.tasks.get(id)?;
-            Some(Op::TaskUpdate {
-                id: *id,
-                d: TaskPatch {
-                    title: d.title.as_ref().map(|_| task.title.clone()),
-                    read_as: d.read_as.as_ref().map(|_| task.read_as),
-                    open_to_agents: d.open_to_agents.map(|_| task.open_to_agents),
-                    date: d.date.as_ref().map(|_| task.date.clone()),
-                    deadline: d.deadline.as_ref().map(|_| task.deadline.clone()),
-                    priority: d.priority.map(|_| task.priority),
-                    tags: d.tags.as_ref().map(|_| task.tags.clone()),
-                    reminders: d.reminders.as_ref().map(|_| task.reminders.clone()),
-                    repeat: d.repeat.as_ref().map(|_| task.repeat),
-                },
-            })
-        }
+        Op::TaskUpdate { id, d } => patch_undone(*id, d, before),
 
         Op::TaskMove { id, d } => {
             let task = before.tasks.get(id)?;
@@ -252,6 +292,9 @@ fn undoing(event: &Event, before: &State) -> Option<Op> {
         )),
         Op::TaskReopenAsk { id, .. } | Op::TaskReopenUnask { id } => {
             asking_undone(&event.op, *id, before)
+        }
+        Op::TaskOwner { .. } | Op::TaskOwnerAsk { .. } | Op::TaskOwnerUnask { .. } => {
+            owner_undone(&event.op, before)
         }
         Op::TaskLogEdit { id, d } => Some(Op::TaskLogEdit {
             id: *id,

@@ -145,9 +145,12 @@ Las vistas te muestran tus tareas de distintas maneras.
   - Pasado 99, una cuenta dice **+99**. El número completo aparece al pasar el puntero.
 - **◆ Por confirmar**: solo las tareas que un agente dio por hechas o dijo que no se harán. Esperan tu decisión.
   - Aparece después de **Todas**, con cuántas son, y solo mientras alguna espera.
+  - También la abre la fila **◆ Por confirmar** bajo las cuatro cuentas del día, en la barra lateral, mientras alguna espera.
   - Cuenta solo las listas a las que filtraste la vista.
   - Cada fila dice lo que dijo el agente, firmado como elegiste en **Configuración › Agentes** para las filas.
   - Respondes ahí mismo. **Completar** la cierra (o **No lo haré**, si el agente dijo que no se haría). **Sigue pendiente** le quita la marca.
+  - Con dos o más, **Confirmar las N** las toma todas: las hechas se cierran y las que no se harán se descartan. Una rutina se confirma de a una.
+  - Confirmar una tarea madre da por hechas sus partes que el agente ya dijo listas.
   - Los pasos que un agente da por listos no están aquí: esperan en la página de la tarea.
 
 **Lo que hace el agente, aparte**

@@ -77,15 +77,29 @@ impl State {
         })
     }
 
+    // Confirming a whole confirms the parts an agent said were done; the person's parts of an agent's whole stay.
     pub(crate) fn open_parts_dropped(&self, id: TaskId) -> Vec<Op> {
         let agents = self
             .tasks
             .get(&id)
             .is_some_and(|whole| self.agents_own(whole));
-        self.parts_of(id)
-            .filter(|part| part.status == Status::Open && !(agents && part.for_person))
-            .map(|part| Op::TaskDrop { id: part.id })
-            .collect()
+        let open: Vec<&Task> = self
+            .parts_of(id)
+            .filter(|part| part.status == Status::Open)
+            .collect();
+        let mut ops = Vec::new();
+        for part in open {
+            if part.resolved.as_ref().is_some_and(|said| !said.drop) {
+                ops.extend(self.said_ticked(part.id));
+                ops.push(Op::TaskDone {
+                    id: part.id,
+                    filled: false,
+                });
+            } else if !(agents && part.left_to_person()) {
+                ops.push(Op::TaskDrop { id: part.id });
+            }
+        }
+        ops
     }
 }
 

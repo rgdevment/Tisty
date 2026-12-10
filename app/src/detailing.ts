@@ -6,8 +6,10 @@ import {
   erase,
   type Filed,
   fold,
+  giveToAgent,
   hang,
   leaveClosed,
+  ownerSeen,
   patch,
   readAs,
   reopen,
@@ -60,6 +62,8 @@ export const detailOf = (one: Task, h: Hands) => ({
   onReopen: () => h.act(reopen(one.id)),
   onStillOpen: () => h.act(stillOpen(one.id)),
   onLeaveClosed: () => h.act(leaveClosed(one.id)),
+  onGive: () => h.act(giveToAgent(one.id)),
+  onOwnerSeen: () => h.act(ownerSeen(one.id)),
   onStepsSaid: (keep: boolean, steps: string[]) => {
     const answered = stepsSaid(one.id, keep, steps);
     h.act(answered);

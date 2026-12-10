@@ -276,6 +276,23 @@ pub struct Resolved {
     pub pr: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Owner {
+    Person,
+    Agent,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Handed {
+    pub at: Timestamp,
+    pub by: crate::event::DeviceId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry: Option<LogId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub via: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Task {
     pub id: TaskId,
@@ -341,6 +358,18 @@ pub struct Task {
     pub open_to_agents: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub for_person: bool,
+    /// Absent, who filed it and `for_person` say whose it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<Owner>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub handed: Option<Handed>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner_asked: Option<Resolved>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub kept_mine: bool,
+    /// Projected at replay, never written to the log.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub others_wrote: bool,
     /// The client the assistant that filed this task spoke through, from the event's `via`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created_via: Option<String>,
@@ -405,6 +434,13 @@ impl Volume {
 }
 
 impl Task {
+    pub fn left_to_person(&self) -> bool {
+        match self.owner {
+            Some(owner) => owner == Owner::Person,
+            None => self.for_person,
+        }
+    }
+
     /// The date a closure is attributed to. A backfilled turn was stamped the day it was marked,
     /// and belongs to the day it covered instead.
     pub fn counted_on(&self, zone: &jiff::tz::TimeZone) -> Option<jiff::civil::Date> {
@@ -445,6 +481,11 @@ impl Task {
             read_as: None,
             open_to_agents: false,
             for_person: false,
+            owner: None,
+            handed: None,
+            owner_asked: None,
+            kept_mine: false,
+            others_wrote: false,
             created_via: None,
             stated_at: None,
             stated_by: None,
