@@ -29,7 +29,7 @@ pub(super) fn reschedule(paths: &Paths, args: &Value) -> Result<Value, Refused> 
     if let Some(why) = already_said_done(task, "moving its day") {
         return Err(why);
     }
-    if !state.filed_by_agents(task) {
+    if !super::owning::plans_reach(&state, task) {
         let asked: Vec<&str> = DAYS
             .into_iter()
             .filter(|key| args.get(key).is_some())
@@ -132,7 +132,7 @@ pub(super) fn reschedule(paths: &Paths, args: &Value) -> Result<Value, Refused> 
 
 pub(super) const DAYS: [&str; 2] = ["date", "deadline"];
 
-// The log lets an agent's day land only on a task an agent filed; on the person's own it would be dropped.
+// Before the wider door the log lets an agent's day land only on a task an agent filed.
 pub(super) fn only_theirs(task: &tisty_core::model::Task, keys: &[&str]) -> String {
     let named = keys
         .iter()

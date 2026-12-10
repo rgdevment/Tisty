@@ -20,6 +20,11 @@ pub(super) fn door_open(doing: &str) -> Result<(), Refused> {
     )))
 }
 
+// Dates, priority and tags of the person's own tasks land only past the door's day.
+pub(super) fn plans_reach(state: &State, task: &Task) -> bool {
+    state.filed_by_agents(task) || door_open("").is_ok()
+}
+
 pub(super) fn owner(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     match args.get("for").and_then(Value::as_str) {
         Some("person") => hand_over(paths, args),

@@ -423,7 +423,7 @@ fn precheck_task_update(
         return Err(why);
     }
     let mut kept = None;
-    if has_dates && !state.filed_by_agents(task) {
+    if has_dates && !super::owning::plans_reach(&state, task) {
         let theirs: Vec<&'static str> = DAYS
             .into_iter()
             .filter(|key| args.get(key).is_some())
