@@ -101,7 +101,8 @@ person says which; then do only those:
 - a dead link: `doc_edit` (`mode: \"patch\"`) points it at where the thing lives now \
 (`workspace_search` finds it), or takes it out and says in the text what it led to;
 - an old state, on an open task nobody said done: one `task_edit_steps` \
-(`action: \"set_state\"`) with its `state` written whole over the last;
+(`action: \"set_state\"`) with its `state` written whole over the last; if Tisty refuses it because \
+another open session leads that task, tell the person and leave it;
 - a decision a later one replaced: struck through with the day it fell, never erased;
 - a document `repeated`, `mislabeled` or `alike` names: put it in order as the tidying rules say, \
 with `doc_edit` (`mode: \"compact\"`) and `person_asked: true` on one they began, and last, with \
