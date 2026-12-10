@@ -450,14 +450,13 @@ fn an_agent_moves_the_date_of_a_thank_you_task_it_filed_for_the_person() {
 }
 
 #[test]
-fn a_day_of_a_task_the_person_wrote_is_refused_truthfully_and_stays() {
+fn a_day_of_a_task_the_person_wrote_moves_and_says_what_it_was() {
     let served = Served::new();
     let id = served.person().captures("Pagar el arriendo").to_string();
     served.person().dates(person::task(&id), "2026-12-12");
-    let why = refused(&served.call("task_update", json!({ "task": id, "date": "2026-12-16" })));
-    assert!(why.contains("only the person moves the `date`"), "{why}");
-    assert!(why.contains("tell them the new day"), "{why}");
-    assert_eq!(day_of(&served, &id, "date").as_deref(), Some("2026-12-12"));
+    let said = served.call("task_update", json!({ "task": id, "date": "2026-12-16" }));
+    assert!(text(&said).contains("2026-12-12 → 2026-12-16"), "{said}");
+    assert_eq!(day_of(&served, &id, "date").as_deref(), Some("2026-12-16"));
 }
 
 #[test]
@@ -499,7 +498,7 @@ fn a_title_with_the_same_date_it_already_has_is_not_an_error() {
 
 // estudiante L131 on a task the person wrote
 #[test]
-fn a_title_with_a_new_date_on_a_task_the_person_wrote_applies_the_title_and_names_the_date() {
+fn a_title_with_a_new_date_on_a_task_the_person_wrote_applies_both() {
     let served = Served::new();
     let id = served
         .person()
@@ -511,14 +510,13 @@ fn a_title_with_a_new_date_on_a_task_the_person_wrote_applies_the_title_and_name
         json!({ "task": id, "title": "Turno en la cafetería (sábado)", "date": "2026-12-13" }),
     );
     let kept = answered(&said);
-    assert_eq!(kept["kept_theirs"], json!(["date"]), "{said}");
-    assert!(text(&said).contains("the rest was applied"), "{said}");
+    assert!(kept["kept_theirs"].is_null(), "{said}");
     let state = served.person().state();
     assert_eq!(
         state.tasks[&person::task(&id)].title,
         "Turno en la cafetería (sábado)"
     );
-    assert_eq!(day_of(&served, &id, "date").as_deref(), Some("2026-12-12"));
+    assert_eq!(day_of(&served, &id, "date").as_deref(), Some("2026-12-13"));
 }
 
 // hogar L4, influencer L21, estudiante L4
@@ -624,18 +622,24 @@ fn searching_a_ticket_said_done_gives_the_way_out() {
 
 // freelance L101, L157
 #[test]
-fn reopen_and_not_doing_on_a_task_said_done_give_the_way_out() {
+fn not_doing_on_a_task_said_done_gives_the_way_out_and_reopen_takes_the_word_back() {
     let served = Served::new();
     let id = said_done_ticket(&served);
-    for outcome in ["reopen", "not_doing"] {
-        let said = served.call(
-            "task_resolve",
-            json!({ "task": id, "outcome": outcome, "body": "El cupón falla con productos en oferta." }),
-        );
-        let words = refused(&said);
-        assert!(words.contains("`task_note`"), "{said}");
-        assert!(words.contains("`source` of its own"), "{said}");
-    }
+    let said = served.call(
+        "task_resolve",
+        json!({ "task": id, "outcome": "not_doing", "body": "El cupón falla con productos en oferta." }),
+    );
+    let words = refused(&said);
+    assert!(words.contains("`task_note`"), "{said}");
+    assert!(words.contains("`source` of its own"), "{said}");
+
+    let said = served.call(
+        "task_resolve",
+        json!({ "task": id, "outcome": "reopen", "body": "El cupón falla con productos en oferta." }),
+    );
+    assert_eq!(answered(&said)["said_done"], json!(false), "{said}");
+    let state = served.person().state();
+    assert!(state.tasks[&person::task(&id)].resolved.is_none());
 }
 
 // hogar L74-L76, opensource L91/L106

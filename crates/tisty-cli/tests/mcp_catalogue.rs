@@ -376,7 +376,7 @@ fn each_newer_recipe_topic_brings_its_own_key_rule() {
         ("kickoff", "`parts`"),
         ("daily", "Read another harness's records"),
         ("compact", "`person_asked: true`"),
-        ("bug", "no `priority`"),
+        ("bug", "`priority` only when the person names one"),
         (
             "report",
             "| Hallazgo | Severidad | Evidencia | Qué se propone |",
