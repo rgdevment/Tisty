@@ -14,7 +14,7 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "again": {
-        "description": "Allow a new task from a closed/dropped `source` only when user asks to redo",
+        "description": "Redo a closed/dropped `source`, only when the user asks",
         "type": "boolean"
       },
       "date": {
@@ -22,7 +22,7 @@ expression: tool
         "type": "string"
       },
       "deadline": {
-        "description": "Hard due date (YYYY-MM-DD); only past deadlines become overdue",
+        "description": "Hard due date (YYYY-MM-DD)",
         "type": "string"
       },
       "description": {
@@ -132,7 +132,7 @@ expression: tool
         "type": "string"
       },
       "remind": {
-        "description": "One-off ring times (YYYY-MM-DDTHH:MM, <=32); evening before for fixed-hour events",
+        "description": "One-off ring times (YYYY-MM-DDTHH:MM, <=32)",
         "items": {
           "type": "string"
         },

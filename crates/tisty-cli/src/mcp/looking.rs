@@ -746,6 +746,14 @@ pub(super) fn how_it_ended(task: &Task) -> String {
     if task.hidden {
         said.push_str(", put away by the person where `workspace_read` does not reach");
     }
+    match &task.reopen_asked {
+        Some(asked) => said.push_str(&format!(
+            "; asked {} to reopen, which waits for the person",
+            when(asked.at)
+        )),
+        None if task.left_closed => said.push_str("; asked to reopen, the person left it closed"),
+        None => {}
+    }
     said
 }
 
@@ -847,6 +855,10 @@ pub(super) fn brief(task: &Task, state: &State, today: jiff::civil::Date) -> Val
         ),
     );
     put(
+        "reopen_asked",
+        json!(task.reopen_asked.as_ref().map(|one| when(one.at))),
+    );
+    put(
         "part_of",
         json!(task.part_of.map(|whole| whole.to_string())),
     );
@@ -906,6 +918,7 @@ pub(super) fn facts_line(whole: &Value) -> String {
     put("for", &|whose| format!("for the {whose}"));
     put("said_done", &|at| format!("said done {at}"));
     put("said_not_doing", &|at| format!("said not doing {at}"));
+    put("reopen_asked", &|at| format!("asked to reopen {at}"));
     put("part_of", &|whole| format!("part of {whole}"));
     put("parts", &|parts| format!("parts {parts} closed"));
     put("source", &|from| format!("source {from}"));

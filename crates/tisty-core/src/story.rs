@@ -144,6 +144,10 @@ pub enum Chapter {
     Closed,
     Dropped,
     Reopened,
+    /// An agent asked the person to reopen it.
+    ReopenAsked,
+    /// The person answered an asking to reopen by leaving it closed.
+    LeftClosed,
     Converted {
         from: Option<Reading>,
         to: Option<Reading>,
@@ -260,6 +264,7 @@ fn lets(event: &Event, standing: &Standing, ends: bool) -> bool {
                 || (widened && reaches && crate::state::only_title(d))
         }
         Op::TaskResolve { d, .. } => d.word || settles,
+        Op::TaskReopenAsk { .. } => true,
         Op::StepDone { .. } => settles,
         Op::StepUndone { d, .. } => standing.ticked_by_agent.get(&d.step) == Some(&true),
         Op::StepText { d, .. } => reaches && mendable(standing, d.step),
@@ -580,6 +585,10 @@ pub fn story(events: &[Event], id: TaskId) -> Story {
             Op::TaskDone { .. } => write(Chapter::Closed),
             Op::TaskDrop { .. } => write(Chapter::Dropped),
             Op::TaskReopen { .. } => write(Chapter::Reopened),
+            Op::TaskReopenAsk { .. } => write(Chapter::ReopenAsked),
+            // Reopening answers it too, and its own chapter says so.
+            Op::TaskReopenUnask { .. } if standing.closed => write(Chapter::LeftClosed),
+            Op::TaskReopenUnask { .. } => {}
 
             _ => told.into_iter().for_each(write),
         }

@@ -388,6 +388,8 @@ impl State {
             // The agent's mark stays: reopening is most often a finish taken back by
             // mistake, and taking the mark off is the person's own op, `TaskUnresolve`.
             Op::TaskReopen { id } => self.with_task(*id, |t| {
+                t.reopen_asked = None;
+                t.left_closed = false;
                 t.status = Status::Open;
                 t.filled = false;
                 t.closed_in = None;
@@ -422,6 +424,8 @@ impl State {
             Op::TaskLogEdit { id, d } => self.with_task(*id, |t| edit_log_entry(t, d)),
             Op::TaskResolve { id, d } => self.task_resolved(event, id, d),
             Op::TaskUnresolve { id } => self.with_task(*id, |t| t.resolved = None),
+            Op::TaskReopenAsk { id, d } => self.reopen_asked(event, id, d),
+            Op::TaskReopenUnask { id } => self.reopen_answered(*id),
 
             Op::StepAdd { id, d } => self.with_task(*id, |t| add_step(t, d)),
             Op::StepDone { id, d } => self.step_marked(event, *id, d.step, true),
@@ -616,6 +620,8 @@ impl State {
             }
             // A word on any task is only a word: the person decides, so it needs no door.
             Op::TaskResolve { d, .. } => d.word || self.settled_by_agents(task),
+            // Asking to reopen is a word too: answering it is the person's alone.
+            Op::TaskReopenAsk { .. } => true,
             Op::StepDone { .. } => self.settled_by_agents(task),
             Op::StepUndone { d, .. } => ticked_by_agent(task, d.step),
             Op::StepText { d, .. } => reaches && mendable(task, d.step),
@@ -994,8 +1000,17 @@ impl State {
 
     /// A trace pin is let go on reopening — work starts again and is judged again by what it
     /// writes — while a story pin stays: a finish taken back by mistake must not unkeep it.
+    /// The agent's old mark goes too: the work starts again, and while it stood the agent could
+    /// neither add a step nor say it done. Undoing the reopening gives it back.
     pub fn reopening(&self, id: TaskId) -> Vec<Op> {
         let mut ops = vec![Op::TaskReopen { id }];
+        if self
+            .tasks
+            .get(&id)
+            .is_some_and(|task| task.resolved.is_some())
+        {
+            ops.push(Op::TaskUnresolve { id });
+        }
         if self
             .tasks
             .get(&id)
@@ -1466,3 +1481,7 @@ mod signing;
 #[cfg(test)]
 #[path = "state_compacting.rs"]
 mod compacting;
+
+#[cfg(test)]
+#[path = "state_reopen_ask_test.rs"]
+mod reopen_ask;

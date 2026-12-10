@@ -343,6 +343,7 @@ impl Model {
                 let exists = self.seen.contains_key(&id);
                 if let Some(one) = self.seen.get_mut(&id) {
                     one.status = Status::Open;
+                    one.word = None;
                 }
                 (state.reopening(id), exists)
             }

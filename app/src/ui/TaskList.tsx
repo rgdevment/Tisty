@@ -24,6 +24,7 @@ import Grouping from "./Axis";
 import { modKey } from "./macKeys";
 import { asksForMenu, menuAt } from "./menuKeys";
 import PaceBar, { PaceTally, paceSaid } from "./PaceBar";
+import ReopenAsk from "./ReopenAsk";
 import Signature from "./Signature";
 import { Lozenge, Pip, saidWhen, spokenLabel } from "./Spoke";
 import StepCount from "./StepCount";
@@ -57,6 +58,8 @@ interface Props {
   onFold?: (id: string, away: boolean) => void;
   onConfirm?: (task: Task) => void;
   onKeepOpen?: (task: Task) => void;
+  onReopen?: (task: Task) => void;
+  onLeaveClosed?: (task: Task) => void;
   onMenu?: (task: Task, at: { x: number; y: number }) => void;
   onConfirmAll?: (tasks: Task[]) => void;
   confirming?: boolean;
@@ -95,6 +98,8 @@ export default function TaskList({
   onFold,
   onConfirm,
   onKeepOpen,
+  onReopen,
+  onLeaveClosed,
   onMenu,
   onConfirmAll,
   confirming,
@@ -443,6 +448,14 @@ export default function TaskList({
                 signing={signing}
                 onConfirm={onConfirm}
                 onKeepOpen={onKeepOpen}
+              />
+            )}
+            {onReopen && onLeaveClosed && (
+              <ReopenAsk
+                task={task}
+                compact
+                onReopen={() => onReopen(task)}
+                onLeaveClosed={() => onLeaveClosed(task)}
               />
             )}
             {paces?.[task.id] && <PaceBar paced={paces[task.id]} />}

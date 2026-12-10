@@ -119,6 +119,8 @@ impl Event {
             | Op::TaskLogEdit { id, .. }
             | Op::TaskResolve { id, .. }
             | Op::TaskUnresolve { id }
+            | Op::TaskReopenAsk { id, .. }
+            | Op::TaskReopenUnask { id }
             | Op::StepAdd { id, .. }
             | Op::StepDone { id, .. }
             | Op::StepUndone { id, .. }

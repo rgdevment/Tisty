@@ -796,6 +796,29 @@ pub fn still_open(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answ
         .ok_or_else(|| Refusal::of("notATaskId"))
 }
 
+/// The person answers an agent's asking to reopen by leaving the task closed.
+#[tauri::command]
+pub fn leave_closed(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Task> {
+    let id = id.parse().map_err(|_| Refusal::of("notATaskId"))?;
+    let mut session = held(&session);
+    let asked = session
+        .state
+        .tasks
+        .get(&id)
+        .ok_or_else(|| Refusal::of("notATaskId"))?
+        .reopen_asked
+        .is_some();
+    if asked {
+        session.commit(Op::TaskReopenUnask { id })?;
+    }
+    session
+        .state
+        .tasks
+        .get(&id)
+        .cloned()
+        .ok_or_else(|| Refusal::of("notATaskId"))
+}
+
 #[tauri::command]
 pub fn note_break(kind: String, said: Option<String>, frames: String, stopped: bool) {
     let cut = |text: String, most: usize| text.chars().take(most).collect::<String>();

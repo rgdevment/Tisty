@@ -75,7 +75,8 @@ pub fn a_column(
         Some(view) => view.resolve()?,
         None => Filter::default(),
     };
-    let found = state.matching(&filter, today);
+    let mut found = asking_to_reopen(state, &filter, today);
+    found.extend(state.matching(&filter, today));
     let total = found.len();
     Ok((
         found
@@ -85,6 +86,33 @@ pub fn a_column(
             .collect(),
         total,
     ))
+}
+
+// A closed task an agent asks to have back waits where the person looks, until they answer it.
+fn asking_to_reopen<'a>(
+    state: &'a State,
+    filter: &Filter,
+    today: jiff::civil::Date,
+) -> Vec<&'a Task> {
+    let shows = filter.scope == Scope::Open
+        && !filter.hidden
+        && matches!(filter.window, None | Some(Window::Today));
+    if !shows {
+        return Vec::new();
+    }
+    let as_closed = Filter {
+        scope: Scope::Archived,
+        said: false,
+        window: None,
+        ..filter.clone()
+    };
+    let mut asking: Vec<&Task> = state
+        .tasks
+        .values()
+        .filter(|task| task.reopen_asked.is_some() && as_closed.matches(task, today))
+        .collect();
+    asking.sort_by_key(|task| task.reopen_asked.as_ref().map(|asked| asked.at));
+    asking
 }
 
 pub const SOONEST: usize = 3;

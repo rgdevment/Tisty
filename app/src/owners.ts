@@ -8,6 +8,9 @@ export type Owner = "person" | "agent";
 export const ownerOf = (task: Task): Owner =>
   agentNamed(task.created_by) && !task.for_person ? "agent" : "person";
 
+export const asksToReopen = (task: Task): boolean =>
+  task.status === "done" && Boolean(task.reopen_asked);
+
 export const confirmable = (task: Task): boolean =>
   task.status === "open" && Boolean(task.resolved) && !task.resolved?.drop && !task.repeat;
 

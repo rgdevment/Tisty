@@ -84,6 +84,9 @@ export interface Task {
   volume?: Volume;
   created_by?: string;
   resolved?: Resolved;
+  /** An agent asked to reopen it, closed as done; it waits for the person. */
+  reopen_asked?: Resolved;
+  left_closed?: boolean;
   filled?: boolean;
   source?: string;
   closed_in?: string;
@@ -316,6 +319,7 @@ export const fold = (id: string, away: boolean): Promise<Task> => invoke("fold",
 export const readAs = (id: string, how: "story" | "trace"): Promise<Task> =>
   invoke("read_as", { id, how });
 export const stillOpen = (id: string): Promise<Task> => invoke("still_open", { id });
+export const leaveClosed = (id: string): Promise<Task> => invoke("leave_closed", { id });
 export const stepsSaid = (id: string, keep: boolean, steps: string[]): Promise<Task> =>
   invoke("steps_said", { id, steps, keep });
 // What this round wrote has to reach the page before closing reads it.

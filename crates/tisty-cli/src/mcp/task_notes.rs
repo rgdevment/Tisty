@@ -34,8 +34,9 @@ pub(super) fn noted_on_page(
     let title = task.title.clone();
     if !task.is_open() {
         return Err(Refused::Tool(format!(
-            "{title:?} is closed, and its page is put away with it. If the work came back, \
-             propose it anew."
+            "{title:?} is closed, and its page is put away with it.{} If other work came \
+             back, propose it anew.",
+            super::saying::ask_to_reopen(task)
         )));
     }
     let owner = tisty_core::task_docs::owner(state, id);
