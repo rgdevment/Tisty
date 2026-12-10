@@ -272,7 +272,7 @@ fn versioned(at: jiff::Timestamp, version: Option<&str>) -> Run {
 }
 
 #[test]
-fn two_versions_give_two_parts_and_the_latest_run_names_the_version() {
+fn two_versions_give_two_parts_latest_first_and_the_latest_run_names_the_version() {
     let meter = only(&[
         versioned(ago(3.0), Some("aaaaaaaaaaaa")),
         versioned(ago(2.0), Some("aaaaaaaaaaaa")),
@@ -285,9 +285,24 @@ fn two_versions_give_two_parts_and_the_latest_run_names_the_version() {
         .collect();
     assert_eq!(
         parts,
-        vec![(Some("aaaaaaaaaaaa"), 2), (Some("bbbbbbbbbbbb"), 1)]
+        vec![(Some("bbbbbbbbbbbb"), 1), (Some("aaaaaaaaaaaa"), 2)]
     );
     assert_eq!(meter.version.as_deref(), Some("bbbbbbbbbbbb"));
+}
+
+#[test]
+fn a_version_that_comes_back_heads_the_list_again() {
+    let meter = only(&[
+        versioned(ago(3.0), Some("aaaaaaaaaaaa")),
+        versioned(ago(2.0), Some("bbbbbbbbbbbb")),
+        versioned(ago(1.0), Some("aaaaaaaaaaaa")),
+    ]);
+    let names: Vec<Option<&str>> = meter
+        .versions
+        .iter()
+        .map(|part| part.name.as_deref())
+        .collect();
+    assert_eq!(names, vec![Some("aaaaaaaaaaaa"), Some("bbbbbbbbbbbb")]);
 }
 
 #[test]
@@ -621,7 +636,8 @@ fn timing_comes_from_the_current_version_while_the_calls_cover_both() {
     let share = meter.times.slow_share.unwrap();
     assert!((share - 0.005).abs() < 1e-9, "{share}");
     assert_eq!(meter.versions.len(), 2);
-    assert_eq!(meter.versions[0].times.slow_ms, Some(5_000));
+    assert_eq!(meter.versions[0].times.slow_ms, Some(100));
+    assert_eq!(meter.versions[1].times.slow_ms, Some(5_000));
 }
 
 #[test]

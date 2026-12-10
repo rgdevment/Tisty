@@ -14,6 +14,7 @@ import {
   slowSaid,
   sparkShown,
   toolSaid,
+  versionGraded,
   waitSaid,
   weakestSaid,
 } from "../hookMeter";
@@ -85,6 +86,27 @@ function Places({
   );
 }
 
+function Versions({
+  meter,
+  named,
+}: Readonly<{ meter: Meter; named: (name: string | null) => string }>) {
+  if (meter.versions.length < 2) return null;
+  return (
+    <Section label={t("hookMeterByVersion")}>
+      {meter.versions.map((one) => {
+        const graded = versionGraded(meter, one.name);
+        return (
+          <p key={one.name ?? ""} className="[overflow-wrap:anywhere]">
+            {named(one.name)}
+            {graded && <span className="tabular-nums"> · {graded}</span>} ·{" "}
+            {perCount("hookFactRan", one.calls)}
+          </p>
+        );
+      })}
+    </Section>
+  );
+}
+
 function Details({
   meter,
   event,
@@ -146,7 +168,7 @@ function Details({
         </Section>
       )}
       <Places label={t("hookMeterBySeat")} parts={meter.seats} named={place} />
-      <Places label={t("hookMeterByVersion")} parts={meter.versions} named={version} />
+      <Versions meter={meter} named={version} />
     </dd>
   );
 }

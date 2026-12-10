@@ -203,6 +203,7 @@
   "hookScoreLittle_one": "Apenas se usa: {{count}} llamada en 30 días",
   "hookScoreLittle_other": "Apenas se usa: {{count}} llamadas en 30 días",
   "hookScoreBefore": "antes: {{name}}",
+  "hookVersionNoGrade": "sin nota",
   "hookScoreMore": "Detalles",
   "hookScoreLess": "Ocultar detalles",
   "hookFactRan_one": "{{count}} llamada",

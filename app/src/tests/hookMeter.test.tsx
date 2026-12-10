@@ -117,6 +117,7 @@ const scored = (more: Partial<Score> = {}): Score => ({
   since: null,
   parts: PARTS,
   signals: null,
+  versions: [],
   ...more,
 });
 
@@ -774,6 +775,52 @@ describe("the meter on a hook's card", () => {
       expect(screen.getByText("By version")).toBeTruthy();
       expect(screen.getByText(/^The one you see · 3 calls/)).toBeTruthy();
       expect(screen.getByText(/^An earlier one \(aaaaaaaaaaaa\) · 5 calls/)).toBeTruthy();
+    });
+
+    it("gives each version its grade, latest first, or no rating where it earned none", () => {
+      const parts = [
+        { ...meter({ calls: 3 }), name: "bbbbbbbbbbbb" },
+        { ...meter({ calls: 140 }), name: "aaaaaaaaaaaa" },
+        { ...meter({ calls: 2 }), name: "cccccccccccc" },
+      ] as never;
+      facts(
+        meter({
+          versions: parts,
+          version: "bbbbbbbbbbbb",
+          score: scored({
+            grade: 4,
+            before: 2,
+            versions: [
+              { version: "bbbbbbbbbbbb", grade: 4 },
+              { version: "aaaaaaaaaaaa", grade: 2 },
+              { version: "cccccccccccc", grade: null },
+            ],
+          }),
+        }),
+        { print: "bbbbbbbbbbbb0123456789" },
+      );
+      open();
+      const rows = screen.getByRole("region", { name: "By version" }).querySelectorAll("p");
+      expect([...rows].map((one) => one.textContent)).toEqual([
+        "The one you see · 4 of 5 · 3 calls",
+        "An earlier one (aaaaaaaaaaaa) · 2 of 5 · 140 calls",
+        "An earlier one (cccccccccccc) · no rating · 2 calls",
+      ]);
+    });
+
+    it("lists the versions without a grade when the hook is not graded", () => {
+      facts(
+        meter({
+          versions: [
+            { ...meter({ calls: 3 }), name: "bbbbbbbbbbbb" },
+            { ...meter({ calls: 5 }), name: "aaaaaaaaaaaa" },
+          ] as never,
+          version: "bbbbbbbbbbbb",
+        }),
+        { print: "bbbbbbbbbbbb0123456789" },
+      );
+      open();
+      expect(screen.getByText("The one you see · 3 calls")).toBeTruthy();
     });
   });
 

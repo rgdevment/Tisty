@@ -225,6 +225,86 @@ fn without_an_older_version_there_is_nothing_before() {
     assert_eq!(score.grade, Some(5));
 }
 
+fn grades(score: &Score) -> Vec<(&str, Option<u8>)> {
+    score
+        .versions
+        .iter()
+        .map(|one| (one.version.as_str(), one.grade))
+        .collect()
+}
+
+fn running(event: &str, version: &str) -> Declared {
+    let mut declared = asking(event);
+    declared.version = Some(version.into());
+    declared
+}
+
+// `n` calls of one version, evenly from `from` days ago to `to` days ago, each taking `ms`.
+fn spread(n: i64, from: i64, to: i64, version: &str, ms: u64) -> Vec<Run> {
+    let step = (from - to) * DAY / n;
+    (0..n)
+        .map(|i| {
+            let mut one = call(back(from * DAY - i * step), "after-tool", Some(version));
+            one.took_ms = Some(ms);
+            one
+        })
+        .collect()
+}
+
+#[test]
+fn each_version_has_its_grade_latest_first_and_agrees_with_the_header() {
+    let mut runs = spread(100, 28, 20, "aaa", 12_000);
+    runs.extend(spread(100, 18, 10, "bbb", 3_000));
+    runs.extend(spread(100, 8, 0, "ccc", 50));
+    let score = judged(runs, &running("after-tool", "ccc"));
+    assert_eq!(
+        grades(&score),
+        vec![("ccc", Some(5)), ("bbb", Some(3)), ("aaa", Some(2))]
+    );
+    assert_eq!(score.grade, Some(5));
+    assert_eq!(score.before, Some(3));
+}
+
+#[test]
+fn a_version_that_comes_back_is_graded_as_the_running_one() {
+    let mut runs = spread(100, 20, 10, "aaa", 3_000);
+    runs.extend(spread(2, 6, 5, "bbb", 50));
+    runs.extend(spread(100, 4, 0, "aaa", 3_000));
+    let score = judged(runs, &running("after-tool", "aaa"));
+    assert_eq!(grades(&score), vec![("aaa", Some(3)), ("bbb", None)]);
+    assert_eq!(score.grade, Some(3));
+    assert_eq!(score.before, None);
+}
+
+#[test]
+fn a_running_version_with_no_calls_heads_no_row() {
+    let mut runs = over(100, 20, "after-tool", Some("aaa"));
+    runs.extend(over(100, 8, "after-tool", Some("bbb")));
+    let score = judged(runs, &running("after-tool", "ccc"));
+    let listed: Vec<&str> = grades(&score).into_iter().map(|(one, _)| one).collect();
+    assert_eq!(listed, vec!["bbb", "aaa"]);
+    assert_eq!(score.grade, None);
+    assert_eq!(score.before, score.versions[0].grade);
+}
+
+#[test]
+fn calls_without_a_version_are_graded_with_the_running_one_only() {
+    let mut runs = over(100, 20, "after-tool", None);
+    runs.extend(over(100, 8, "after-tool", Some("bbb")));
+    let score = judged(runs, &running("after-tool", "bbb"));
+    assert!(score.versions.is_empty());
+}
+
+#[test]
+fn one_version_lists_none() {
+    let score = judged(
+        over(100, 8, "after-tool", Some("aaa")),
+        &running("after-tool", "aaa"),
+    );
+    assert!(score.versions.is_empty());
+    assert_eq!(score.grade, Some(5));
+}
+
 #[test]
 fn the_reliable_grade_falls_at_each_cut_and_just_past_it() {
     let table = [
