@@ -82,16 +82,30 @@ promotional images: `store-box-1x1.png`, `store-hero-16x9.png` and
 | `readme/` | 1336 wide, WebP | The 1.45 captures still in use: the day and the archive that `docs/posts.json` posts |
 | `app/` | 1558×818, lossless WebP with rounded, transparent corners; Brainsty alive 960 wide, animated | Real captures of the app since 1.49, for the READMEs and the help |
 | `help/` | PNG | Pictures only one help page shows, `help/agents/` for the Agents folder's and `help/settings/` for Settings' |
+| `hero/` | 1440×960, lossless animated WebP, 14 s loop | The cover of the README, drawn rather than captured |
 
 `app/` is named `<language>-<subject>-<theme>.webp`: `en-` or `es-`, a subject
 such as `archive` or `revision-semanal`, and `light` or `dark`. The READMEs show
 each pair in a `<picture>`, so a reader sees the theme GitHub is in; the help
 shows the light one. Two subjects come only in the dark theme: the tasks of today
 (`tasks-today`, `tareas-hoy`) and Brainsty, animated: `es-brainsty-3d-dark`,
-the 3D network in Spanish flying in to a task, which both READMEs show, and
+the 3D network in Spanish flying in to a task, which the README showed before
+`hero/` and pages outside the repository may still link to, and
 `en-brainsty-living-dark`, the whole window in English, which the help shows.
+
+`screens/hero/en-hero.webp` is the README's cover: a layered task drawn in
+`assets/hero/hero.html` with the window's dark tokens and Tisto peeking over
+it. An agent picks it up over MCP, notes and ticks the steps up next, moves its
+pull request to merged, settles a pending item, leaves the state and says it is
+done; then a step's page, the history and, once the person completes it, the
+closed task. Its pages follow captures of Tisty 1.57 in a clean machine with the
+same calls, its labels come from `locales/` and the terminal's last line from
+what `tisty mcp` answers; the task itself is sample data.
+`node assets/hero/hero.mjs` draws it again with Chrome and ffmpeg on Windows,
+whose Segoe UI and Cascadia Mono it is measured with, and `--still=<ms>` draws
+one moment as a PNG to check it.
 
 The help links to `web/` and `app/` on `main`, so renaming a screen means
 updating the help in the same change, and tisty.app reads its picture from
-`store/` through `scripts/apps.mjs` in its own repository. The READMEs show the
-app itself, not the Store's presentation.
+`store/` through `scripts/apps.mjs` in its own repository. Below the cover, the
+READMEs show the app itself, not the Store's presentation.

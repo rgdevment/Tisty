@@ -23,8 +23,13 @@ local MCP server — and it works just as well without an agent.<br/>
 
 [![Tisty on Glama](https://glama.ai/mcp/servers/rgdevment/Tisty/badges/score.svg)](https://glama.ai/mcp/servers/rgdevment/Tisty)
 
-<img src="assets/screens/app/es-brainsty-3d-dark.webp" width="92%"
-  alt="Brainsty 3D network in Tisty with linked tasks, documents and tags"/>
+<img src="assets/screens/hero/en-hero.webp" width="92%"
+  alt="A layered task in Tisty while an agent works on it over MCP: it picks
+  the task up, notes and ticks the steps up next, moves its pull request to
+  merged, settles a pending item, leaves the state and says the task is done.
+  A step's page shows its log and pull request, the history lists every event,
+  and once the person completes it the task shows what was delivered and what
+  was discarded"/>
 
 <p><strong>Download Tisty</strong></p>
 
