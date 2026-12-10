@@ -1,5 +1,5 @@
 use super::super::open_task::TURN_LEFT_UNWRITTEN;
-use super::{CATCH_UP, PLAN, TAUGHT_AS, TIDY, counted, named};
+use super::{CATCH_UP, PLAN, SHARED, TAUGHT_AS, TIDY, counted, named};
 use tisty_core::agents::taught;
 
 #[test]
@@ -372,4 +372,26 @@ skill_use = true
     ));
     counted(&paths, "handoff", jiff::Timestamp::now());
     assert_eq!(counted_runs(&paths).len(), 1);
+}
+
+const SKILLS_THAT_SHARE: [&str; 7] = [
+    "tisty-bug",
+    "tisty-daily",
+    "tisty-define",
+    "tisty-handoff",
+    "tisty-idea",
+    "tisty-report",
+    "tisty-task",
+];
+
+#[test]
+fn the_three_shared_lines_are_in_each_skill_that_reads_the_conversation_first_byte_for_byte() {
+    for skill in SKILLS_THAT_SHARE {
+        let text = taught(skill).unwrap_or_else(|| panic!("{skill} is not taught"));
+        assert!(text.contains("## Read the conversation first"), "{skill}");
+        let lines: Vec<&str> = text.lines().collect();
+        for line in SHARED {
+            assert!(lines.contains(&line), "{skill} lacks: {line}");
+        }
+    }
 }

@@ -1115,9 +1115,45 @@ fn rules_travel_once() {
 
     let rules = served.call(
         "workspace_guide",
-        json!({ "kind": "rules", "topic": "tasks" }),
+        json!({ "kind": "rules", "topic": "tasks/whole" }),
     );
 
     assert!(rules.get("structuredContent").is_none(), "{rules}");
     assert!(said(&rules).contains("## Write it to be read"));
+}
+
+#[test]
+fn the_literal_body_the_ideas_guide_gives_makes_a_sheet_catch_up_names() {
+    let served = Served::new();
+    let rules = served.call(
+        "workspace_guide",
+        json!({ "kind": "rules", "topic": "ideas" }),
+    );
+    let block = said(&rules)
+        .split_once(
+            "```json
+",
+        )
+        .and_then(|(_, rest)| {
+            rest.split_once(
+                "
+```",
+            )
+        })
+        .map(|(block, _)| block)
+        .expect("the guide gives the body in a json block");
+    let arguments: Value = serde_json::from_str(block).unwrap();
+
+    let made = served.call("doc_create", arguments);
+
+    assert!(!refused(&made), "{made}");
+    let caught = served.call("workspace_catch_up", json!({}));
+    let glance = &caught["structuredContent"]["ideas"];
+    assert_eq!(glance["title"], json!("Ideas"), "{caught}");
+    assert_eq!(glance["ideas"], json!(0), "{caught}");
+    assert!(
+        said(&caught).contains("holds no idea now"),
+        "{}",
+        said(&caught)
+    );
 }

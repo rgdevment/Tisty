@@ -628,6 +628,14 @@ fn workspace_catch_up_uses_no_legacy_tool_names() {
         json!({ "for": "agent", "title": "Active agent task" }),
     );
     assert!(!refused(&started), "{started}");
+    served.call(
+        "task_note",
+        json!({
+            "action": "add",
+            "task": started["result"]["structuredContent"]["id"],
+            "body": "started"
+        }),
+    );
 
     let caught = served.call("workspace_catch_up", json!({}));
     assert!(!refused(&caught), "{caught}");

@@ -271,7 +271,7 @@ fn keeping(_: &Paths, said: Option<&str>) -> String {
     };
     format!(
         "Keep the decision we just made in Tisty, in {about}. Call `workspace_guide` \
-         (`kind: \"rules\"`, `topic: \"documents\"`) first. Ask `workspace_search` for that \
+         (`kind: \"rules\"`, `topic: \"documents/living\"`) first. Ask `workspace_search` for that \
          document and `workspace_read` (`view: \"card\"`) for its card, then write the decision \
          with `doc_edit` (`mode: \"patch\"`) in the passage it belongs to, dated and with its \
          reason; a decision it replaces is struck through with the day it fell, never erased nor \

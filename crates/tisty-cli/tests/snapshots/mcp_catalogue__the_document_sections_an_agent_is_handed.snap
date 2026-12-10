@@ -1,0 +1,17 @@
+---
+source: crates/tisty-cli/tests/mcp_catalogue.rs
+expression: "rules(Some(\"documents\"))"
+---
+## The documents rules, by section
+
+Ask `workspace_guide` (`kind: "rules"`) for the one you need now, by its `topic`:
+- `"documents/readable"` (1,302 characters): Write it to be read — headings, lists and order the next reader can follow.
+- `"documents/reading"` (4,367 characters): Documents — finding, reading by parts, changing before adding, handing one out.
+- `"documents/versions"` (742 characters): What a document said before — past versions and going back to one.
+- `"documents/living"` (1,529 characters): One living document per subject — its shape, decisions, history and pages.
+- `"documents/removing"` (1,083 characters): Removing and putting away — marking instead of deleting, archiving.
+- `"documents/writing"` (1,368 characters): Writing — the Tisty language, callouts, tags, links.
+- `"documents/diary"` (658 characters): The diary — the person's diary, and when you may add to it.
+- `"documents/agents"` (1,097 characters): Assistants' files in AGENTS — rule files, skills and hooks, changed only by proposing.
+
+`"documents/whole"` brings all 8 at once: 12,160 characters, about 3,040 tokens.

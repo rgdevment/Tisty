@@ -4783,7 +4783,7 @@ fn the_instructions_name_the_doors_for_taking_back_and_for_not_doing() {
     .to_string()]);
     let rules = served.call(
         "workspace_guide",
-        serde_json::json!({ "kind": "rules", "topic": "tasks" }),
+        serde_json::json!({ "kind": "rules", "topic": "tasks/whole" }),
     );
     let tidying = served.call(
         "workspace_guide",
