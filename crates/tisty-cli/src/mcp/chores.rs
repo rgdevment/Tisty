@@ -3,7 +3,6 @@ use tisty_core::Paths;
 
 use tisty_core::capture::{Draft, Rejected};
 use tisty_core::event::{Body, LogAdd, Op, StepAdd, StepRef, TaskPatch};
-use tisty_core::model::DateSpec;
 use tisty_core::model::{Tag, Task, TaskId};
 use tisty_core::{State, Store};
 use ulid::Ulid;
@@ -14,8 +13,8 @@ use super::asked::{
 use super::jsonrpc::told;
 use super::mistaken::not_a_task_id;
 use super::{
-    INBOX_TAG, ONE_OWNER, Refused, already, gone, history, hitch, how_it_ended, moved, opened,
-    order, said, when,
+    INBOX_TAG, Refused, already, gone, history, hitch, how_it_ended, moved, opened, order, said,
+    when,
 };
 
 /// Eight tasks in one call instead of eight calls: what the door costs an agent is mostly the
@@ -112,7 +111,7 @@ pub(super) fn propose(
         .count();
     Ok(told(
         format!(
-            "{written} written, {already} already there, {turned} turned away.\n{}{}{}",
+            "{written} written, {already} already there, {turned} turned away.\n{}{}",
             done.iter()
                 .map(|one| match one.get("refused").and_then(Value::as_str) {
                     Some(why) => format!("{} — {why}", said(one, "title")),
@@ -149,6 +148,12 @@ pub(super) fn propose(
                                 ", already created and closed on {}",
                                 day.as_str().unwrap_or_default()
                             )
+                        } else if let Some(day) = one.get("said_on").and_then(Value::as_str) {
+                            format!(
+                                ", already there and said {} on {day}, waiting for the person: \
+                                 {SAID_DONE_WAY_OUT}",
+                                said(one, "said_as")
+                            )
                         } else if one["proposed"] == json!(false) {
                             ", already there".to_string()
                         } else {
@@ -165,10 +170,6 @@ pub(super) fn propose(
                     "\n{n} of them carry steps: tick each with `task_edit_steps` as you do it, `task_resolve` (`outcome: \"done\"`) when all are."
                 ),
             },
-            match written {
-                0 => String::new(),
-                _ => format!("\n{ONE_OWNER}"),
-            }
         ),
         json!({ "tasks": done, "written": written, "refused": turned }),
     ))
@@ -251,27 +252,7 @@ pub(super) fn proposed(
         && let Some(task) = state.tasks.get(&held).filter(|one| !one.folded())
         && !(again && !task.is_open())
     {
-        let (said, kept) = match task.completed_at.filter(|_| !task.is_open()) {
-            Some(at) => (
-                format!(
-                    "Already proposed from that source, and closed on {}: {:?}. {}. If the \
-                     person wants it done again, propose it once more with `again` set, saying \
-                     in the description how this one ended. Nothing was written.",
-                    when(at),
-                    task.title,
-                    how_it_ended(task)
-                ),
-                json!({ "id": task.id.to_string(), "title": task.title, "proposed": false, "closed": when(at) }),
-            ),
-            None => (
-                format!(
-                    "Already proposed from that source: {:?}. Nothing was written.",
-                    task.title
-                ),
-                json!({ "id": task.id.to_string(), "title": task.title, "proposed": false }),
-            ),
-        };
-        return Ok(told(said, kept));
+        return Ok(already_from_source(task));
     }
     if !again && let Some(task) = super::dropped::alike(&state, &title) {
         let card = super::dropped::card(&state, task);
@@ -348,8 +329,10 @@ pub(super) fn proposed(
             match task {
                 Some(task) => format!(
                     "Already proposed from that source, as the task {:?} [{}]. Nothing was \
-                     written.",
-                    task.title, task.id
+                     written.{}",
+                    task.title,
+                    task.id,
+                    said_done_way_out(task)
                 ),
                 None => "Already proposed from that source. Nothing was written.".into(),
             },
@@ -418,9 +401,9 @@ pub(super) fn proposed(
     if for_person {
         return Ok(told(
             format!(
-                "Proposed the task {title:?} {where_at} for the person, tagged #{INBOX_TAG}{}: it \
-                 waits among theirs, and a `task_edit_steps` (`action: \"tick\"`) of yours on it \
-                 only gives your word.{parts_said} {ONE_OWNER} [{id}]",
+                "Proposed the task {title:?} {where_at} for the person{}: it waits among theirs, \
+                 and a `task_edit_steps` (`action: \"tick\"`) of yours on it only gives your \
+                 word.{parts_said} [{id}]",
                 match planned {
                     0 => String::new(),
                     n => format!(", with {n} step(s)"),
@@ -432,17 +415,58 @@ pub(super) fn proposed(
     Ok(told(
         match planned {
             0 => format!(
-                "Proposed the task {title:?} {where_at}, tagged #{INBOX_TAG}.{parts_said} \
-                 {ONE_OWNER} [{id}]"
+                "Proposed the task {title:?} {where_at}, tagged #{INBOX_TAG}.{parts_said} [{id}]"
             ),
             n => format!(
                 "Proposed the task {title:?} {where_at}, tagged #{INBOX_TAG}, with {n} step(s): \
                  tick each with `task_edit_steps` as you do it, `task_resolve` (`outcome: \"done\"`) \
-                 when all are.{parts_said} {ONE_OWNER} [{id}]"
+                 when all are.{parts_said} [{id}]"
             ),
         },
         Value::Object(kept),
     ))
+}
+
+fn already_from_source(task: &Task) -> Value {
+    let (said, kept) = match task.completed_at.filter(|_| !task.is_open()) {
+        Some(at) => (
+            format!(
+                "Already proposed from that source, and closed on {}: {:?}. {}. If the \
+                 person wants it done again, propose it once more with `again` set, saying \
+                 in the description how this one ended. Nothing was written.",
+                when(at),
+                task.title,
+                how_it_ended(task)
+            ),
+            json!({ "id": task.id.to_string(), "title": task.title, "proposed": false, "closed": when(at) }),
+        ),
+        None => match &task.resolved {
+            Some(word) => (
+                format!(
+                    "Already proposed from that source: {:?}, already said {} on {} and \
+                     waiting for the person. Nothing was written: {SAID_DONE_WAY_OUT}.",
+                    task.title,
+                    marked_as(word),
+                    when(word.at)
+                ),
+                json!({
+                    "id": task.id.to_string(),
+                    "title": task.title,
+                    "proposed": false,
+                    "said_as": marked_as(word),
+                    "said_on": when(word.at),
+                }),
+            ),
+            None => (
+                format!(
+                    "Already proposed from that source: {:?}. Nothing was written.",
+                    task.title
+                ),
+                json!({ "id": task.id.to_string(), "title": task.title, "proposed": false }),
+            ),
+        },
+    };
+    told(said, kept)
 }
 
 pub(super) fn standing(held: &State, source: &str, again: bool) -> Option<TaskId> {
@@ -625,107 +649,6 @@ pub(super) fn remind(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     ))
 }
 
-pub(super) fn reschedule(paths: &Paths, args: &Value) -> Result<Value, Refused> {
-    let Some(said) = text(args, "task") else {
-        return Err(Refused::Tool("moving a day needs a `task` id.".into()));
-    };
-    let on = day(args, "date")?;
-    let owed = day(args, "deadline")?;
-    let clears = |key: &str| args.get(key).is_some_and(Value::is_null);
-    if on.is_none() && owed.is_none() && !clears("date") && !clears("deadline") {
-        return Err(Refused::Tool(
-            "moving a day needs a `date` or a `deadline`. Send null to take one off.".into(),
-        ));
-    }
-    let (state, mut store) = opened(paths)?;
-    let (id, task) = seen_task(&state, &said)?;
-    if !state.agents_own(task) {
-        return Err(Refused::Tool(format!(
-            "{:?} is the person's own, so its day is theirs to move: you can only move what an \
-             agent created for itself. Say what you have learnt with `task_note` and leave the day alone.",
-            task.title
-        )));
-    }
-    if !task.is_open() {
-        return Err(history(task));
-    }
-    if let Some(why) = already_said_done(task, "moving its day") {
-        return Err(why);
-    }
-    let standing =
-        |given: &Option<DateSpec>, key: &str, held: &Option<DateSpec>| match (given, clears(key)) {
-            (Some(one), _) => Some(one.clone()),
-            (None, true) => None,
-            (None, false) => held.clone(),
-        };
-    in_order(on.as_ref(), owed.as_ref())?;
-    let day_of = |one: &Option<DateSpec>| one.as_ref().map(|it| (it.at, it.has_time));
-    if day_of(&standing(&on, "date", &task.date)) == day_of(&task.date)
-        && day_of(&standing(&owed, "deadline", &task.deadline)) == day_of(&task.deadline)
-    {
-        return Ok(told(
-            format!("{:?} already has those days; nothing changed.", task.title),
-            json!({ "id": id.to_string(), "title": task.title, "moved": false }),
-        ));
-    }
-
-    let was = (
-        task.date.as_ref().map(|one| one.date().to_string()),
-        task.deadline.as_ref().map(|one| one.date().to_string()),
-    );
-    let patch = TaskPatch {
-        date: match (on.clone(), clears("date")) {
-            (Some(one), _) => Some(Some(one)),
-            (None, true) => Some(None),
-            (None, false) => None,
-        },
-        deadline: match (owed.clone(), clears("deadline")) {
-            (Some(one), _) => Some(Some(one)),
-            (None, true) => Some(None),
-            (None, false) => None,
-        },
-        ..Default::default()
-    };
-    store
-        .append(Op::TaskUpdate { id, d: patch })
-        .map_err(hitch)?;
-
-    let now = (
-        on.as_ref().map(|one| one.date().to_string()),
-        owed.as_ref().map(|one| one.date().to_string()),
-    );
-    let moved = |what: &str, was: &Option<String>, now: &Option<String>, cleared: bool| match (
-        now, cleared,
-    ) {
-        (Some(one), _) => Some(match was {
-            Some(was) => format!("{what} {was} \u{2192} {one}"),
-            None => format!("{what} {one}"),
-        }),
-        (None, true) => Some(format!("{what} taken off")),
-        (None, false) => None,
-    };
-    let said = [
-        moved("on", &was.0, &now.0, clears("date")),
-        moved("owed", &was.1, &now.1, clears("deadline")),
-    ]
-    .into_iter()
-    .flatten()
-    .collect::<Vec<_>>()
-    .join(", ");
-
-    Ok(told(
-        format!("Moved {:?}: {said}.", task.title),
-        json!({
-            "id": id.to_string(),
-            "title": task.title,
-            "date": standing(&on, "date", &task.date).map(|one| one.date().to_string()),
-            "deadline": standing(&owed, "deadline", &task.deadline)
-                .map(|one| one.date().to_string()),
-            "moved": true,
-        }),
-    ))
-}
-
 pub(super) fn describe(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let Some(said) = text(args, "task") else {
         return Err(Refused::Tool("describing needs a `task` id.".into()));
@@ -903,10 +826,11 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
              `task_resolve` as you finish it, or hand the person's to them with `task_edit_steps` \
              (`action: \"remove\"`, `to_person: true`); then this one."
         ),
-        (0, _) => "None left: call `task_resolve` (`outcome: \"done\"`) once the work is done and \
-                 proven, with the branch, the commit and how you verified it. Do not wait for \
-                 publishing or merging."
-            .to_string(),
+        (0, _) => format!(
+            "None left: call `task_resolve` (`outcome: \"done\"`) once the work is done and \
+             proven, {}. Do not wait for publishing or merging.",
+            proof_asked(&state, task)
+        ),
         (_, Some(up_next)) if up_next_is_a_part(&state, &ticked) => {
             format!("{left} still unticked; up next: the part {up_next:?}.")
         }
@@ -1244,6 +1168,35 @@ fn up_next_is_a_part(state: &State, task: &Task) -> bool {
         .is_some_and(|ahead| matches!(ahead.what, tisty_core::up_next::Ahead::Part(_)))
 }
 
+pub(super) const SAID_DONE_WAY_OUT: &str = "add what is new to it with `task_note`; new work \
+    gets a task of its own with a `source` of its own, since an `#anchor` or `again` on this one \
+    still reads as this task";
+
+pub(super) fn said_done_way_out(task: &Task) -> String {
+    match (&task.resolved, task.is_open()) {
+        (Some(word), true) => format!(
+            " It was already said {} on {} and waits for the person: {SAID_DONE_WAY_OUT}.",
+            marked_as(word),
+            when(word.at)
+        ),
+        _ => String::new(),
+    }
+}
+
+// Branch and commit are asked for only where the task, its mother or a part carries code records.
+pub(super) fn proof_asked(state: &State, task: &Task) -> &'static str {
+    let mother = task.part_of.and_then(|whole| state.tasks.get(&whole));
+    let coded = std::iter::once(task)
+        .chain(mother)
+        .chain(state.parts_of(task.id))
+        .flat_map(|one| one.records.iter())
+        .any(|one| one.kind == tisty_core::model::RecordKind::Pr || one.branch.is_some());
+    match coded {
+        true => "with the branch, the commit and how you verified it",
+        false => "saying how you checked it",
+    }
+}
+
 pub(super) fn already_said_done(task: &Task, doing: &str) -> Option<Refused> {
     task.resolved.as_ref().map(|said| {
         Refused::Tool(format!(
@@ -1295,7 +1248,7 @@ fn ahead(step: &tisty_core::model::Step) -> bool {
     !step.done && step.dropped.is_none()
 }
 
-fn marked_as(said: &tisty_core::model::Resolved) -> &'static str {
+pub(super) fn marked_as(said: &tisty_core::model::Resolved) -> &'static str {
     if said.drop { "not to be done" } else { "done" }
 }
 

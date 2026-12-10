@@ -380,7 +380,7 @@ Cuando un paso del agente resulta tuyo, como probarlo a mano, publicar o mergear
 ```json
 > task_edit_steps {"task": "…", "action": "remove", "step": "Probar el pago en el teléfono", "to_person": true}
 { "to_person": true, "companion_made": true,
-  "said": "Handed 1 step(s) from \"Webhook de confirmación\" to the person, in a new task of theirs, \"Webhook de confirmación: lo que te toca\", made its part: it never holds yours open. 2 left on \"Webhook de confirmación\"; call `task_resolve` (`outcome: \"done\"`) when they are done." }
+  "said": "Handed 1 step(s) to the person's task \"Webhook de confirmación: lo que te toca\", made for them now: it never holds yours open. 2 left on \"Webhook de confirmación\"; call `task_resolve` (`outcome: \"done\"`) when they are done." }
 ```
 
 - Cada tarea tiene una sola compañera tuya, así que tus tareas siguen siendo pocas.

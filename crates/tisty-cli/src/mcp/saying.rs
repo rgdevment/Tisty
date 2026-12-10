@@ -57,15 +57,15 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
         };
         return Err(Refused::Tool(format!(
             "{who} already said {:?} {} on {}, and the person has not looked yet. Saying \
-             it again would only stack another entry on the journal — add what is new with \
-             `task_note`.",
+             it again would only stack another entry on the journal: {}.",
             task.title,
             if already.drop {
                 "would not be done"
             } else {
                 "was done"
             },
-            when(already.at)
+            when(already.at),
+            super::chores::SAID_DONE_WAY_OUT
         )));
     }
     let open_parts = open_parts(&state, id);
@@ -318,6 +318,12 @@ pub(super) fn say_reopen(paths: &Paths, args: &Value) -> Result<Value, Refused> 
 
 fn not_to_reopen(state: &State, task: &tisty_core::model::Task) -> Option<Refused> {
     let title = &task.title;
+    if task.is_open() && task.resolved.is_some() {
+        return Some(Refused::Tool(format!(
+            "{title:?} is still open, so there is nothing to reopen.{}",
+            super::chores::said_done_way_out(task)
+        )));
+    }
     if task.is_open() {
         return Some(Refused::Tool(format!(
             "{title:?} is open, so there is nothing to reopen: say what you found with \

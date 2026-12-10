@@ -60,14 +60,15 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
         Some(said) => Some(super::super::folder_found(&state, &said)?),
         None => None,
     };
-    let here = match sifted.none() {
-        true => papers_here(&state, scope, within),
+    let docs_too = sifted.none() || sifted.only_tag();
+    let here = match docs_too {
+        true => papers_here(&state, scope, within, sifted.tag.as_deref()),
         false => Here::new(),
     };
 
     // Counting what it cannot see would still say the thing exists.
     let keeps = |one: &Task| scope.keeps(one) && !one.folded() && sifted.keeps(one, &state);
-    let paper_kept = |file: &str| sifted.none() && here.contains_key(file);
+    let paper_kept = |file: &str| docs_too && here.contains_key(file);
     let Ranked {
         tasks: hits,
         lined,
@@ -85,7 +86,7 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
             Ranked {
                 tasks: all,
                 lined: Default::default(),
-                papers: Vec::new(),
+                papers: tagged_papers(&state, &here, sifted.only_tag()),
                 every_word: true,
             }
         }
@@ -318,7 +319,11 @@ fn filed_from(state: &State, source: &str, today: jiff::civil::Date) -> Value {
                 task.title,
                 how_it_ended(task)
             ),
-            Some(task) => format!("Already proposed from that source: {:?}", task.title),
+            Some(task) => format!(
+                "Already proposed from that source: {:?}.{}",
+                task.title,
+                super::super::chores::said_done_way_out(task)
+            ),
             None => "Nothing here came from that source.".into(),
         },
         json!({ "found": held.map(|task| brief(task, state, today)) }),
@@ -586,6 +591,7 @@ fn papers_here(
     state: &State,
     scope: tisty_core::view::Scope,
     within: Option<tisty_core::model::FolderId>,
+    tag: Option<&str>,
 ) -> Here {
     let inside = |one: &tisty_core::model::Kept| {
         within.is_none_or(|at| {
@@ -593,9 +599,12 @@ fn papers_here(
                 .is_some_and(|it| it == at || super::super::placing::beneath(state, it, at))
         })
     };
+    let tagged = |one: &tisty_core::model::Kept| {
+        tag.is_none_or(|want| one.tags.iter().any(|it| it.as_str().to_lowercase() == want))
+    };
     state
         .papers()
-        .filter(|one| state.doc_kept_by(scope, one) && inside(one))
+        .filter(|one| state.doc_kept_by(scope, one) && inside(one) && tagged(one))
         .map(|one| {
             let marked = one
                 .flagged
@@ -618,6 +627,23 @@ fn papers_here(
             )
         })
         .collect()
+}
+
+fn tagged_papers(state: &State, here: &Here, tagged: bool) -> Vec<Sighting> {
+    if !tagged {
+        return Vec::new();
+    }
+    let mut all: Vec<Sighting> = state
+        .papers()
+        .filter(|one| here.contains_key(&one.file))
+        .map(|one| Sighting {
+            id: one.file.clone(),
+            title: one.title.clone().unwrap_or_default(),
+            line: String::new(),
+        })
+        .collect();
+    all.sort_by(|one, other| one.title.cmp(&other.title).then(one.id.cmp(&other.id)));
+    all
 }
 
 // What was marked old waits for the person, so it comes after whatever still holds.
@@ -696,6 +722,17 @@ impl Sifted {
 
     fn none(&self) -> bool {
         self.tag.is_none()
+            && self.list.is_none()
+            && self.by_agent.is_none()
+            && self.said_done.is_none()
+            && self.part_of.is_none()
+            && self.from_source.is_none()
+            && self.from.is_none()
+            && self.to.is_none()
+    }
+
+    fn only_tag(&self) -> bool {
+        self.tag.is_some()
             && self.list.is_none()
             && self.by_agent.is_none()
             && self.said_done.is_none()
@@ -799,7 +836,14 @@ impl Sifted {
 
 // A reader of the text alone still learns what presses and when, not only what `structuredContent` says.
 fn standing_said(task: &Task, today: jiff::civil::Date) -> String {
-    let status = standing(task);
+    let status = match task.resolved.as_ref().filter(|_| task.is_open()) {
+        Some(word) => format!(
+            "{}, said {} and waiting for the person",
+            standing(task),
+            super::super::chores::marked_as(word)
+        ),
+        None => standing(task),
+    };
     let Some(how) = standing_of(task, today)
         .and_then(|how| json!(how).as_str().map(|one| one.replace('_', " ")))
     else {

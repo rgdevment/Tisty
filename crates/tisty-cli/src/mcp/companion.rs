@@ -7,7 +7,19 @@ use super::chores::{Drafted, already_said_done, drafted, still_in_sight};
 
 pub(super) enum Companion<'a> {
     Held(TaskId, &'a Task),
-    Fresh(Drafted, TaskId),
+    Fresh(Drafted, Sought),
+}
+
+pub(super) struct Sought {
+    pub(super) anchor: TaskId,
+    title: String,
+    any: bool,
+}
+
+impl Sought {
+    pub(super) fn found_in(&self, state: &State) -> bool {
+        held(state, self.anchor, &self.title, self.any).is_some()
+    }
 }
 
 pub(super) fn anchor_of<'a>(state: &'a State, task: &'a Task) -> &'a Task {
@@ -16,11 +28,34 @@ pub(super) fn anchor_of<'a>(state: &'a State, task: &'a Task) -> &'a Task {
         .unwrap_or(task)
 }
 
-pub(super) fn held(state: &State, anchor: TaskId) -> Option<&Task> {
-    state
-        .parts_of(anchor)
-        .filter(|part| part.for_person && still_in_sight(part) && part.resolved.is_none())
-        .min_by(|one, other| one.order.cmp(&other.order))
+fn alike(one: &str, other: &str) -> bool {
+    tisty_core::text::folded(one.trim()) == tisty_core::text::folded(other.trim())
+}
+
+// Parts hold no parts, so every companion hangs from the top task and its title says whose it is.
+pub(super) fn held<'a>(
+    state: &'a State,
+    anchor: TaskId,
+    title: &str,
+    any: bool,
+) -> Option<&'a Task> {
+    let theirs = || {
+        state
+            .parts_of(anchor)
+            .filter(|part| part.for_person && still_in_sight(part) && part.resolved.is_none())
+    };
+    let first = |one: &&Task, other: &&Task| one.order.cmp(&other.order);
+    if let Some(named) = theirs()
+        .filter(|part| alike(&part.title, title))
+        .min_by(first)
+    {
+        return Some(named);
+    }
+    // Beside a part of the agent's, a part of the person's may be that part's companion.
+    if !any || state.parts_of(anchor).any(|one| !one.for_person) {
+        return None;
+    }
+    theirs().min_by(first)
 }
 
 pub(super) fn companion<'a>(
@@ -38,13 +73,20 @@ pub(super) fn companion<'a>(
         )));
     }
     let anchor = anchor_of(state, task);
-    if anchor.id != task.id && !state.agents_own(anchor) && still_in_sight(anchor) {
+    let asked = title.filter(|one| !one.trim().is_empty());
+    if anchor.id != task.id
+        && !state.agents_own(anchor)
+        && still_in_sight(anchor)
+        && asked.as_deref().is_none_or(|one| alike(one, &anchor.title))
+    {
         if let Some(why) = already_said_done(anchor, "adding steps to it") {
             return Err(why);
         }
         return Ok(Companion::Held(anchor.id, anchor));
     }
-    if let Some(one) = held(state, anchor.id) {
+    let any = anchor.id == task.id && asked.is_none();
+    let title = asked.unwrap_or_else(|| lang.fill("companion-title", &[("task", &task.title)]));
+    if let Some(one) = held(state, anchor.id, &title, any) {
         return Ok(Companion::Held(one.id, one));
     }
     if anchor.id != task.id
@@ -64,7 +106,6 @@ pub(super) fn companion<'a>(
             }
         )));
     }
-    let title = title.unwrap_or_else(|| lang.fill("companion-title", &[("task", &anchor.title)]));
     let asked = json!({ "title": title, "steps": steps });
     let mut fresh = drafted(state, &asked, &title, Some(anchor.id), true)?;
     for op in &mut fresh.ops {
@@ -75,5 +116,10 @@ pub(super) fn companion<'a>(
             d.order = order::after(&anchor.order);
         }
     }
-    Ok(Companion::Fresh(fresh, anchor.id))
+    let sought = Sought {
+        anchor: anchor.id,
+        title,
+        any,
+    };
+    Ok(Companion::Fresh(fresh, sought))
 }
