@@ -291,3 +291,147 @@ fn a_run_without_a_version_leaves_no_version_in_its_line() {
     kept(cache.path(), &run);
     assert!(!lines_of(cache.path())[0].contains("version\""));
 }
+
+fn day_files(cache: &Path) -> Vec<PathBuf> {
+    let mut days: Vec<PathBuf> = std::fs::read_dir(cache.join(FOLDER))
+        .unwrap()
+        .flatten()
+        .map(|one| one.path())
+        .filter(|one| one.extension().is_some_and(|ext| ext == LINES))
+        .collect();
+    days.sort();
+    days
+}
+
+fn varied(when: jiff::Timestamp, n: u64) -> Vec<Run> {
+    let hooks = ["guard.sh", "fmt.sh", "audit.py"];
+    let outcomes = [
+        (Outcome::Ran, Some(0)),
+        (Outcome::Ran, Some(2)),
+        (Outcome::Failed, Some(1)),
+        (Outcome::TimedOut, None),
+        (Outcome::NotAllowed, None),
+        (Outcome::CutByAgent, None),
+    ];
+    (0..4u64)
+        .map(|i| {
+            let k = usize::try_from(n + i).unwrap();
+            let (outcome, code) = outcomes[k % outcomes.len()];
+            let at = when
+                .checked_add(jiff::SignedDuration::from_nanos(
+                    i64::try_from(i * 3_600_000_000_123 + n * 7 + 1).unwrap(),
+                ))
+                .unwrap();
+            let mut run = Run::asked(at, hooks[k % hooks.len()], "codex", "before-tool")
+                .with_tool(["Bash", "Edit", "Read"].get(k % 4).copied());
+            run.outcome = outcome;
+            run.code = code;
+            run.took_ms = Some(10 + n * 13 + i * 101);
+            run.timeout_s = [5, 10, 30][k % 3];
+            run.version = (k % 2 == 0).then(|| version_of("abcdef0123456789").unwrap());
+            run.acted = (k % 3 == 0).then_some(k % 2 == 0);
+            run.spoke = (k % 3 == 0).then_some(k % 5 == 0);
+            run.script_ms = (k % 2 == 1).then_some(3 + n);
+            run.distro = (k % 4 == 1).then(|| "Ubuntu".to_string());
+            run
+        })
+        .collect()
+}
+
+fn append_raw(cache: &Path, day: &str, text: &str) {
+    let path = cache.join(FOLDER).join(format!("{day}.{LINES}"));
+    let mut file = std::fs::OpenOptions::new().append(true).open(path).unwrap();
+    file.write_all(text.as_bytes()).unwrap();
+}
+
+fn serial_read(cache: &Path, since: jiff::Timestamp) -> Vec<Run> {
+    let days = day_files(cache);
+    let mut runs: Vec<Run> = days
+        .iter()
+        .filter_map(|day| std::fs::read_to_string(day).ok())
+        .flat_map(|text| {
+            text.lines()
+                .filter_map(|line| serde_json::from_str::<Run>(line).ok())
+                .collect::<Vec<_>>()
+        })
+        .filter(|run| run.at >= since)
+        .collect();
+    runs.sort_by(|one, other| one.at.cmp(&other.at).then(one.id.cmp(&other.id)));
+    runs.dedup_by(|one, other| one.id == other.id);
+    runs
+}
+
+#[test]
+fn the_meter_is_the_same_read_in_parallel_as_in_serial() {
+    let cache = tempfile::tempdir().unwrap();
+    let now = at("2026-06-30T12:00:00Z");
+    let since = now
+        .checked_sub(jiff::SignedDuration::from_hours(30 * 24))
+        .unwrap();
+    let mut good = Vec::new();
+    for (n, back) in [29, 26, 22, 19, 15, 12, 9, 6, 3, 1].into_iter().enumerate() {
+        let when = now
+            .checked_sub(jiff::SignedDuration::from_hours(back * 24))
+            .unwrap();
+        for run in varied(when, u64::try_from(n).unwrap()) {
+            assert!(kept(cache.path(), &run));
+            good.push(run);
+        }
+    }
+    let corrupt_day = day_file(good[8].at).replace(".jsonl", "");
+    append_raw(cache.path(), &corrupt_day, "not json\n");
+    let half_run = asked(good[20].at);
+    let half_day = day_file(good[20].at).replace(".jsonl", "");
+    let whole = serde_json::to_string(&half_run).unwrap();
+    append_raw(cache.path(), &half_day, &whole[..whole.len() / 2]);
+
+    let parallel = read(cache.path(), since);
+    let serial = serial_read(cache.path(), since);
+    assert_eq!(parallel, serial);
+    assert_eq!(parallel.len(), good.len());
+    assert!(parallel.iter().all(|run| run.id != half_run.id));
+    for run in &good {
+        assert!(parallel.contains(run));
+    }
+    let one = serde_json::to_string(&crate::hook_meter::measured(&parallel, now)).unwrap();
+    let other = serde_json::to_string(&crate::hook_meter::measured(&serial, now)).unwrap();
+    assert!(!one.is_empty() && one != "[]");
+    assert_eq!(one, other);
+}
+
+#[test]
+fn a_day_that_is_not_utf8_gives_no_runs_and_the_others_still_come() {
+    let cache = tempfile::tempdir().unwrap();
+    let first = asked(at("2026-03-01T10:00:00Z"));
+    let last = asked(at("2026-03-03T10:00:00Z"));
+    kept(cache.path(), &first);
+    kept(cache.path(), &last);
+    std::fs::write(
+        cache.path().join(FOLDER).join("2026-03-02.jsonl"),
+        [0xff, 0xfe, b'\n', 0xc3, 0x28, b'\n'],
+    )
+    .unwrap();
+    let seen = read(cache.path(), at("2026-03-01T00:00:00Z"));
+    assert_eq!(seen, vec![first, last]);
+}
+
+#[test]
+fn read_days_keeps_every_day_in_the_order_given() {
+    let cache = tempfile::tempdir().unwrap();
+    let early = asked(at("2026-03-01T10:00:00Z"));
+    let middle = asked(at("2026-03-02T10:00:00Z"));
+    let late = asked(at("2026-03-03T10:00:00Z"));
+    for run in [&early, &middle, &late] {
+        kept(cache.path(), run);
+    }
+    let mut days = day_files(cache.path());
+    let ids = |days: &[PathBuf]| -> Vec<String> {
+        read_days(days).into_iter().map(|run| run.id).collect()
+    };
+    assert_eq!(
+        ids(&days),
+        vec![early.id.clone(), middle.id.clone(), late.id.clone()]
+    );
+    days.reverse();
+    assert_eq!(ids(&days), vec![late.id, middle.id, early.id]);
+}
