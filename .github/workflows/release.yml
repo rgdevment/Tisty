@@ -1960,7 +1960,24 @@ jobs:
           curl -fsSL --retry 3 -o "$tarball"             "https://github.com/russellbanks/Komac/releases/download/v$KOMAC/$tarball"
           echo "$KOMAC_SHA256  $tarball" | sha256sum -c -
           tar xzf "$tarball" komac
-          ./komac update rgdevment.Tisty --version "$VERSION" --submit             --urls "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/tisty-installer-$VERSION-windows-x86_64.exe"
+          # GitHub sometimes refuses the branch komac makes in the fork ("Ref cannot be created") before any
+          # pull request exists, as in 1.57.0. Retry only that failure; every other one, and a PR already
+          # opened, ends the loop, so a retry can never open a second pull request.
+          for attempt in 1 2 3; do
+            status=0
+            ./komac update rgdevment.Tisty --version "$VERSION" --submit             --urls "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/tisty-installer-$VERSION-windows-x86_64.exe" 2>&1 | tee komac.log || status=$?
+            [ "$status" -eq 0 ] && exit 0
+            if grep -q "Successfully created" komac.log; then
+              echo "::warning::komac exited $status after opening the pull request"
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ] && grep -q "Ref cannot be created" komac.log; then
+              echo "::warning::komac could not create its branch (attempt $attempt of 3), trying again"
+              sleep $((attempt * 20))
+              continue
+            fi
+            exit "$status"
+          done
 
   posts:
     name: The next post, on X and Bluesky
