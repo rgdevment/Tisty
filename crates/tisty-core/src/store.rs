@@ -15,7 +15,9 @@ pub use identity::guarded as keys_guarded;
 pub mod introduced;
 mod sealing;
 mod torn;
-pub use torn::{Tended, emptied, tend, tend_own};
+pub use torn::{
+    TORN_KEPT_DAYS, Tended, emptied, forget_old_tail, forget_old_tails, tend, tend_each, tend_own,
+};
 use torn::{ends_whole, mend, mended};
 
 pub use identity::{
@@ -25,7 +27,7 @@ pub use identity::{
 
 const ACTIVE: &str = "active.tisty";
 const LOCK: &str = ".lock";
-const TORN: &str = "torn";
+pub(crate) const TORN: &str = "torn";
 const NEWLINE: u8 = 0x0a;
 const RETURN: u8 = 0x0d;
 const LOCK_WAIT_MS: u64 = 500;

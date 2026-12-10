@@ -99,8 +99,8 @@ Si usas uno, nos ayudaría muchísimo un [reporte](https://github.com/rgdevment/
 
 **¿Y si se corta la luz mientras Tisty escribe?**
 El cambio que el corte dejó a medias se aparta, y todo lo demás se lee como antes.
-- Queda en un archivo propio, junto a tu historial en este equipo.
-- Si quien lo encuentra es tu agente, te lo dice en una línea, para que revises lo último que cambiaste.
+- Queda en un archivo propio, junto a tu historial en este equipo, por 30 días.
+- La ventana, o tu agente si lo encuentra primero, te lo dice en una línea, para que revises lo último que cambiaste.
 - Una línea dañada en medio de tu historial, como la deja un disco que falla, nunca se salta. Tisty no abre y lo dice, sin una ruta, y deja el archivo tal como estaba.
 
 ## IA y agentes

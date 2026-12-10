@@ -3,7 +3,7 @@ import { type MutableRefObject, useEffect, useRef } from "react";
 import { cameBack } from "./back";
 import { carrying } from "./carrying";
 import { heard, play } from "./chime";
-import { type Afoot, type DoorDue, doorDue, keptForTheEnd, syncState } from "./core";
+import { type Afoot, type DoorDue, doorDue, keptForTheEnd, syncState, tornTold } from "./core";
 import { decideAll, putOffSaid } from "./deciding";
 import { departing } from "./departing";
 import { fireAll } from "./dropLater";
@@ -21,6 +21,13 @@ import { CALENDAR_DROPPED } from "./ui/Calendars";
 import type { Chosen } from "./views";
 
 const TURNS_OVER = 60 * 1000;
+
+export const tellTorn = (noted: (text: string) => void): Promise<void> =>
+  tornTold()
+    .then((setAside) => {
+      if (setAside) noted(t("tornSetAside"));
+    })
+    .catch(() => {});
 
 type Setter<T> = (next: T | ((was: T) => T)) => void;
 
@@ -60,6 +67,8 @@ export function useListening({
   setAfoot,
 }: Hands) {
   const wasAwry = useRef<string | null>(null);
+  const telling = useRef(noted);
+  telling.current = noted;
   const refreshed = useRef<(asked: Refresh) => void>(() => {});
   refreshed.current = ({ tasks, papers, fresh, seen }) => {
     if (tasks) latest.current();
@@ -71,9 +80,11 @@ export function useListening({
   round.current ??= gathering((asked) => refreshed.current(asked));
   useEffect(() => () => round.current?.stop(), []);
   useEffect(() => {
+    void tellTorn(telling.current);
     const again = cameBack(() => {
       latest.current();
       lookPapers();
+      void tellTorn(telling.current);
       doorDue()
         .then((due) => {
           if (due?.why === "knocked") setOffering(due);

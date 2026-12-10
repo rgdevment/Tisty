@@ -164,11 +164,12 @@ visible instead of making it for you.
   being written, the last line of this computer's log can be left half
   written. Before reading, Tisty moves that half line out to `active.torn`,
   beside the log, so the rest reads as before; `tisty.log` notes that it
-  happened and its size, never the words, and an assistant that calls next is
-  told to tell you. The half line can hold words of that change, such as a
-  task's title. It stays on this computer and is never synced or put in a
-  parcel, but a backup zip carries it, and Tisty does not delete it: it stays
-  until you delete the file.
+  happened and its size, never the words, and the window, or an assistant that
+  calls next, tells you once. The half line can hold words of that change,
+  such as a task's title. It stays on this computer: it is never synced, put in
+  a parcel or put in a backup, and restoring an older backup that holds one
+  leaves it out. Tisty deletes it 30 days after the last half line was set
+  aside.
 - **Words a save refused** — if a document got locked or too long while you were
   writing, or a table's change came after you left its page or while that same
   place was changing, Tisty keeps what it could not save in the window's own

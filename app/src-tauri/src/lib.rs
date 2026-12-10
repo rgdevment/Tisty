@@ -1181,6 +1181,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::tips::tip_used,
         answers::tips::tips_again,
         answers::tasks::door_due,
+        answers::tasks::torn_told,
         answers::tasks::door_done,
         answers::tasks::door_heard,
         answers::settings::icons,

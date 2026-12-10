@@ -13,17 +13,52 @@ pub enum Tended {
     Stuck,
 }
 
-/// Another machine's history arrives whole through sync or not at all, so only this install's own logs are mended.
-pub fn tend_own(paths: &crate::Paths) -> Tended {
+/// A tail set aside never became a change, so it is kept no longer than a hook's runs are.
+pub const TORN_KEPT_DAYS: u64 = 30;
+
+fn own_dirs(paths: &crate::Paths) -> Vec<std::path::PathBuf> {
     let Ok(config) = crate::Config::load_or_init(paths) else {
-        return Tended::Whole;
+        return Vec::new();
     };
     let store = paths.store();
     std::iter::once(config.device_id)
         .chain(config.agent_id)
-        .map(|who| tend(&store.join(who.0)))
-        .max()
-        .unwrap_or(Tended::Whole)
+        .map(|who| store.join(who.0))
+        .collect()
+}
+
+/// Another machine's history arrives whole through sync or not at all, so only this install's own logs are mended.
+pub fn tend_own(paths: &crate::Paths) -> Tended {
+    tend_each(paths).into_iter().max().unwrap_or(Tended::Whole)
+}
+
+/// One answer per own log, so a tail set aside in one is not hidden by the other being busy.
+pub fn tend_each(paths: &crate::Paths) -> Vec<Tended> {
+    own_dirs(paths).iter().map(|dir| tend(dir)).collect()
+}
+
+/// The age counts from the last tail set aside, since each one is appended to the same file.
+pub fn forget_old_tails(paths: &crate::Paths, now: std::time::SystemTime) -> usize {
+    own_dirs(paths)
+        .iter()
+        .filter(|dir| forget_old_tail(dir, now))
+        .count()
+}
+
+pub fn forget_old_tail(device_dir: &Path, now: std::time::SystemTime) -> bool {
+    let aside = device_dir.join(ACTIVE).with_extension(TORN);
+    let old = std::fs::metadata(&aside)
+        .and_then(|kept| kept.modified())
+        .ok()
+        .and_then(|at| now.duration_since(at).ok())
+        .is_some_and(|age| age.as_secs() > TORN_KEPT_DAYS * 24 * 60 * 60);
+    if !old {
+        return false;
+    }
+    let Ok(_guard) = held(device_dir) else {
+        return false;
+    };
+    std::fs::remove_file(&aside).is_ok()
 }
 
 pub fn tend(device_dir: &Path) -> Tended {

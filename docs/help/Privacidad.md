@@ -62,8 +62,9 @@ Si el equipo o Tisty se detiene mientras se escribe un cambio, la última línea
 
 - Antes de leer, Tisty saca esa media línea a `active.torn`, junto al registro, para que todo lo demás se lea como antes.
 - Puede llevar palabras de ese cambio, como el título de una tarea.
-- Se queda en este equipo: nunca se sincroniza ni va en un paquete. Tus respaldos sí la llevan.
-- Tisty no la borra. Sigue ahí hasta que borres ese archivo.
+- Se queda en este equipo: nunca se sincroniza ni va en un paquete o un respaldo. Restaurar un respaldo antiguo que la lleve la deja fuera.
+- La ventana, o el agente que llama después, te lo dice una vez.
+- Tisty la borra 30 días después de la última media línea apartada.
 
 **Tu diario**
 

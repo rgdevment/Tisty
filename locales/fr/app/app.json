@@ -2006,6 +2006,7 @@
   "agentNamedAsksReopen": "{{name}} demande de la rouvrir",
   "leaveClosed": "La laisser fermée",
   "leaveClosedIt": "Laisser « {{name}} » fermée",
+  "tornSetAside": "Tisty a mis de côté une modification restée à moitié écrite, comme en laisse une coupure de courant ou un plantage. Tout le reste se lit comme avant : vérifie ce que tu as modifié en dernier.",
   "remove": "Retirer",
   "accept": "Utiliser",
   "prevMonth": "Mois précédent",

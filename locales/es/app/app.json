@@ -2006,6 +2006,7 @@
   "agentNamedAsksReopen": "{{name}} pide reabrirla",
   "leaveClosed": "Dejarla cerrada",
   "leaveClosedIt": "Dejar «{{name}}» cerrada",
+  "tornSetAside": "Tisty apartó un cambio que quedó a medias, como lo deja un corte de luz o un cierre inesperado. Todo lo demás se lee como antes: revisa lo último que cambiaste.",
   "remove": "Quitar",
   "accept": "Aceptar",
   "prevMonth": "Mes anterior",

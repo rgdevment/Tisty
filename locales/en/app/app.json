@@ -2006,6 +2006,7 @@
   "agentNamedAsksReopen": "{{name}} asks to reopen this",
   "leaveClosed": "Leave closed",
   "leaveClosedIt": "Leave «{{name}}» closed",
+  "tornSetAside": "Tisty set aside a change that was cut short, as a power cut or a crash leaves it. Everything else reads as before: check what you changed last.",
   "remove": "Remove",
   "accept": "Use",
   "prevMonth": "Previous month",

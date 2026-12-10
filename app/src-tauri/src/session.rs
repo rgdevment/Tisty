@@ -32,24 +32,32 @@ pub struct Session {
     brain_nudge: crate::herald::Nudge,
     pub brain_moved: crate::herald::Nudge,
     pub headed: std::sync::Arc<std::sync::Mutex<tisty_core::brain::Headed>>,
+    /// A torn tail was set aside since the window last told the person, so it tells them once.
+    pub set_aside: bool,
 }
 
 pub struct Projected {
     state: State,
     print: String,
     writes: u64,
+    set_aside: bool,
+}
+
+fn set_aside_here(paths: &Paths) -> bool {
+    tisty_core::store::tend_each(paths).contains(&tisty_core::store::Tended::SetAside)
 }
 
 /// The fingerprint is taken before the reading, so a store written while this runs leaves the
 /// session looking older than it is and the next reload projects again, rather than the reverse.
 pub fn projected(paths: &Paths, writes: u64) -> tisty_core::Result<Projected> {
-    tisty_core::store::tend_own(paths);
+    let set_aside = set_aside_here(paths);
     let print = tisty_core::cache::fingerprint(&paths.store());
     let state = tisty_core::cache::project(&paths.store(), paths.cache())?;
     Ok(Projected {
         state,
         print,
         writes,
+        set_aside,
     })
 }
 
@@ -95,6 +103,7 @@ impl Session {
         std::thread::spawn(move || {
             tisty_core::bug_report::scrub_logs(&guarding);
             tisty_core::store::keys_guarded(&guarding);
+            tisty_core::store::forget_old_tails(&guarding, std::time::SystemTime::now());
             tisty_core::paths::home_set_aside(&guarding);
         });
         Ok(session)
@@ -103,7 +112,7 @@ impl Session {
     pub fn at(paths: Paths) -> tisty_core::Result<Self> {
         let config = Config::load_or_init(&paths)?;
         tisty_core::store::brought_home(&paths);
-        tisty_core::store::tend_own(&paths);
+        let set_aside = set_aside_here(&paths);
         let store = Store::open(paths.store(), config.device_id.clone())?
             .signing_with(tisty_core::signing::mine(&paths, &config.device_id));
         let began = std::time::Instant::now();
@@ -134,6 +143,7 @@ impl Session {
             brain_nudge: crate::herald::Nudge::default(),
             brain_moved: crate::herald::Nudge::default(),
             headed: std::sync::Arc::default(),
+            set_aside,
         };
         session.tidy_up(true);
         session.dress_if_due();
@@ -352,6 +362,7 @@ impl Session {
             || tisty_core::cache::fingerprint(&self.paths.store()) != fresh.print;
         self.state = fresh.state;
         self.print = fresh.print;
+        self.set_aside |= fresh.set_aside;
     }
 
     pub fn keeping(&self) -> tisty_carrier::Keeping {

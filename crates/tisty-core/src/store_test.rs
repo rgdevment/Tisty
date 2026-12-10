@@ -2384,3 +2384,27 @@ fn a_log_with_bytes_that_are_not_text_still_opens_and_reads_as_damage() {
         Err(Error::MalformedEvent { .. })
     ));
 }
+
+#[test]
+fn a_tail_set_aside_is_forgotten_after_thirty_days_and_not_before() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("dev_a");
+    std::fs::create_dir_all(&dir).unwrap();
+    let aside = dir.join(ACTIVE).with_extension(TORN);
+    let day = std::time::Duration::from_secs(24 * 60 * 60);
+    let now = std::time::SystemTime::now();
+
+    assert!(!forget_old_tail(&dir, now + day * 60), "nothing to forget");
+
+    std::fs::write(&aside, b"cut").unwrap();
+    assert!(!forget_old_tail(&dir, now), "a fresh one stays");
+    assert!(aside.is_file());
+    assert!(
+        !forget_old_tail(&dir, now + day * 29),
+        "29 days is not enough"
+    );
+    assert!(aside.is_file());
+
+    assert!(forget_old_tail(&dir, now + day * 31));
+    assert!(!aside.exists());
+}

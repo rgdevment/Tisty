@@ -62,8 +62,9 @@ If the computer or Tisty stops while a change is being written, the last line of
 
 - Before reading, Tisty moves that half line out to `active.torn`, beside the log, so everything else reads as before.
 - It can hold words of that change, such as a task's title.
-- It stays on this computer: never synced or put in a parcel. Your backups carry it.
-- Tisty does not delete it. It stays until you delete that file.
+- It stays on this computer: never synced, put in a parcel or put in a backup. Restoring an older backup that holds one leaves it out.
+- The window, or the agent that calls next, tells you once.
+- Tisty deletes it 30 days after the last half line was set aside.
 
 **Your diary**
 
