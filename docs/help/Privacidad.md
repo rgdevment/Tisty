@@ -419,7 +419,9 @@ Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo 
 
 **El uso de tus skills**
 
-Viene encendido. Para contar cuánto se usan tus skills, Tisty guarda una línea por uso en `cache/skill-runs`, en este equipo: cuándo, el nombre de la skill, el agente y quién la eligió, el agente o tú. Nunca el mensaje, ni lo que la skill hizo.
+Para que veas qué skills te sirven, cuáles tu agente nunca elige y cuáles cuestan contexto en cada sesión sin usarse, y así las limpies o las mejores, Tisty cuenta cada uso de tus skills. Esa cuenta se queda en este equipo: Tisty no la envía a ningún lado ni la sincroniza, y nadie más la ve. Solo tú, en la ficha de cada skill.
+
+Cada uso se anota en `cache/skill-runs`: cuándo, el nombre de la skill, el agente y quién la eligió, el agente o tú. Nunca el mensaje, ni lo que la skill hizo. Cuando dos hooks anotan el mismo uso, como los del plugin y los de Tisty, cuenta una vez.
 
 - **Dónde lo ve.** Con los hooks de Tisty encendidos en un agente, Tisty escribe en su archivo de hooks unas entradas solo para esto:
   - Claude Code, en `~/.claude/settings.json`: `PostToolUse` para su herramienta `Skill` y `UserPromptExpansion`, que corre cuando escribes un `/nombre`;
@@ -435,7 +437,7 @@ Viene encendido. Para contar cuánto se usan tus skills, Tisty guarda una línea
 - **Cuánto dura.** Cada día va en su propio archivo, y los archivos se borran a los 30 días.
 - **No viaja.** No se sincroniza ni va en un respaldo, un paquete ni un link.
 - **Dónde no lo ve.** Tisty ve el uso solo en los seis agentes de arriba. En cualquier otro, como Cursor o Antigravity, una lectura con la herramienta de archivos del propio agente no deja nada, y la ficha de la skill dice que Tisty no ve su uso ahí. Tisty no lee las conversaciones de tus agentes para saberlo.
-- **Para apagarlo**, **Medir el uso de hooks y skills**, en **Configuración › Agentes › Carpeta Agentes**, o `skill_use = false` en el `config.toml` de Tisty:
+- **Para apagarlo.** Viene encendido; **Medir el uso de hooks y skills**, en **Configuración › Agentes › Carpeta Agentes**, o `skill_use = false` en el `config.toml` de Tisty, lo apaga:
   - Tisty quita esas entradas de tus agentes, deja de anotar y la ventana deja de mostrar el uso y la nota de tus hooks.
   - El plugin de Tisty para Claude Code trae sus entradas fijas: siguen llamando a Tisty, que sale sin anotar nada.
   - Lo ya anotado se queda en `cache/skill-runs` hasta que pasen sus 30 días, o hasta que borres esa carpeta.
