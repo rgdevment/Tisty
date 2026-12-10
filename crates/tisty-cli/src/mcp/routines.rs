@@ -8,10 +8,10 @@ const EVERY_AT_MOST: u16 = 366;
 
 fn unit_named(said: &str) -> Option<Unit> {
     match said.trim_end_matches('s') {
-        "day" => Some(Unit::Day),
-        "week" => Some(Unit::Week),
-        "month" => Some(Unit::Month),
-        "year" => Some(Unit::Year),
+        "day" | "daily" => Some(Unit::Day),
+        "week" | "weekly" => Some(Unit::Week),
+        "month" | "monthly" => Some(Unit::Month),
+        "year" | "yearly" => Some(Unit::Year),
         _ => None,
     }
 }

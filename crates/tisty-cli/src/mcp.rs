@@ -60,7 +60,6 @@ mod referencing;
 mod refoldering;
 #[cfg(tisty_flag = "relay")]
 mod relayed;
-mod reserved;
 mod resources;
 mod resuming;
 mod reviewing;

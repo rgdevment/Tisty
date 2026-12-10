@@ -37,7 +37,6 @@ pub(super) fn dispatch(
     args: Value,
     taken: Option<&Takes>,
 ) -> Result<Value, Refused> {
-    super::reserved::wired(name, &args)?;
     match name {
         "workspace_catch_up" => catch_up(paths, &args),
         "workspace_search" => workspace_search(paths, &args),
@@ -513,6 +512,15 @@ fn task_edit_steps(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             "move",
         ],
     )?;
+    if !matches!(action, "add" | "move")
+        && (args.get("before").is_some() || args.get("after").is_some())
+    {
+        return Err(Refused::Tool(
+            "`before` and `after` place a step: they go with `action: \"add\"` or \
+             `action: \"move\"` alone. Nothing changed."
+                .into(),
+        ));
+    }
     if action != "discard" && args.get("why").is_some() {
         return Err(Refused::Tool(
             "`why` goes with `action: \"discard\"` alone: the reason a step will not be done."
