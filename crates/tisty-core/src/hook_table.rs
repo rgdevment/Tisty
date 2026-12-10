@@ -13,7 +13,7 @@ pub const SKILL_MOMENTS: [&str; 2] = [SKILL, TYPED];
 
 const ANTIGRAVITY_ROOT: &str = "tisty";
 const START_SECONDS: u64 = 15;
-const TURN_SECONDS: u64 = 10;
+pub const TURN_SECONDS: u64 = 10;
 
 pub const PROSE_WRITTEN: &str = concat!(
     r"(\.([mM][dD]|[mM][aA][rR][kK][dD][oO][wW][nN]|[tT][xX][tT]|[rR][sS][tT]|[aA][dD][oO][cC]|[oO][rR][gG])",

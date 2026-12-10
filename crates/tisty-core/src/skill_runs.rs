@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
@@ -8,8 +9,10 @@ const LINES: &str = "jsonl";
 const KEPT_DAYS: i64 = 30;
 const NAME_AT_MOST: usize = 128;
 const VERSION: u32 = 1;
+const SAME_CALL_WITHIN: jiff::SignedDuration =
+    jiff::SignedDuration::from_secs(crate::hook_table::TURN_SECONDS as i64);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum By {
     Agent,
@@ -98,7 +101,24 @@ pub fn read(cache: &Path, since: jiff::Timestamp) -> Vec<SkillRun> {
         .filter(|run| run.at >= since)
         .collect();
     runs.sort_by_key(|one| one.at);
-    runs
+    once_each(runs)
+}
+
+// The plugin's hooks and Tisty's can both hear one call; lines hold no session, so it is told on reading.
+fn once_each(runs: Vec<SkillRun>) -> Vec<SkillRun> {
+    let mut last_kept: HashMap<(String, String, By), jiff::Timestamp> = HashMap::new();
+    runs.into_iter()
+        .filter(|run| {
+            let key = (run.agent.clone(), run.skill.clone(), run.by);
+            let heard_twice = last_kept
+                .get(&key)
+                .is_some_and(|kept| run.at.duration_since(*kept) < SAME_CALL_WITHIN);
+            if !heard_twice {
+                last_kept.insert(key, run.at);
+            }
+            !heard_twice
+        })
+        .collect()
 }
 
 fn named_from(path: &Path, first: &str) -> bool {
