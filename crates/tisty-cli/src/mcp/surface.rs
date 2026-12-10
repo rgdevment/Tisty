@@ -559,6 +559,9 @@ fn task_note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
 
 fn task_resolve(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let outcome = require_enum(args, "outcome", &["done", "not_doing", "reopen"])?;
+    if outcome != "reopen" {
+        super::leading::may_resolve(paths, args)?;
+    }
     let clean = Value::Object(map_without(args, &["outcome"]));
     if outcome != "done" && (text(args, "branch").is_some() || text(args, "pr").is_some()) {
         return Err(Refused::Tool(

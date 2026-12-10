@@ -989,6 +989,7 @@ pub(super) fn read(
                     )));
                 }
                 None => {
+                    let said = super::quoting::clip(said);
                     return Err(Refused::Tool(format!(
                         "no step or record of {} goes by the ref {said:?}; its index lists each \
                          with its `ref`.",

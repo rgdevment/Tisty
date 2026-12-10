@@ -649,7 +649,10 @@ pub(super) fn rules(args: &Value) -> Value {
         None => format!("{}\n\n{INDEX}", joined(|title| topical(title).is_none())),
         Some(asked) => match super::recipes::named(asked) {
             Some(recipe) => recipe.to_string(),
-            None => format!("No topic is called {asked:?}.\n\n{INDEX}"),
+            None => format!(
+                "No topic is called {:?}.\n\n{INDEX}",
+                super::quoting::clip(asked)
+            ),
         },
     };
     super::jsonrpc::said_alone(said)

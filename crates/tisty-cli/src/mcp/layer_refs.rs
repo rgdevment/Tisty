@@ -83,6 +83,35 @@ impl Refs {
     }
 }
 
+/// A line repeated names its one open copy; with two open, only a `ref` tells which is meant.
+pub(super) fn open_alike<'a>(task: &'a Task, said: &str) -> Result<Option<&'a Step>, String> {
+    let sought = tisty_core::text::folded(said.trim());
+    let alike: Vec<&Step> = task
+        .steps
+        .iter()
+        .filter(|step| tisty_core::text::folded(step.text.trim()) == sought)
+        .collect();
+    let open: Vec<&Step> = alike
+        .iter()
+        .copied()
+        .filter(|step| !step.done && step.dropped.is_none())
+        .collect();
+    match open.as_slice() {
+        [] => Ok(alike.first().copied()),
+        [one] => Ok(Some(one)),
+        many => {
+            let refs = Refs::of(task);
+            let named: Vec<String> = many.iter().map(|step| refs.of_id(step.id)).collect();
+            Err(format!(
+                "{} open steps of {:?} read {said:?}: {}. Name the one you mean by its `ref`.",
+                many.len(),
+                task.title,
+                named.join(", ")
+            ))
+        }
+    }
+}
+
 #[cfg(test)]
 #[path = "layer_refs_test.rs"]
 mod tests;

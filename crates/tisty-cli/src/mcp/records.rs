@@ -9,7 +9,7 @@ use tisty_core::{Paths, State, Store};
 use ulid::Ulid;
 
 use super::asked::text;
-use super::chores::{steps_named, still_in_sight, too_long_a_note};
+use super::chores::{step_noted, still_in_sight, too_long_a_note};
 use super::jsonrpc::told;
 use super::layer_refs::{Held, Refs};
 use super::looking::gone;
@@ -77,7 +77,7 @@ pub(super) fn filed(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         return after_closing(store, task, &refs, held, &asked, args, &body);
     }
     let step = match text(args, "step") {
-        Some(one) => Some(steps_named(task, &[one], "noted on", |_| true)?[0].id),
+        Some(one) => Some(step_noted(task, &one)?.id),
         None => None,
     };
     let replaces = super::task_state::replacing(&state, task, args)?;

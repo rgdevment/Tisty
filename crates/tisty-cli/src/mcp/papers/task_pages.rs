@@ -215,8 +215,9 @@ fn settled(paths: &Paths, id: TaskId, page: &PageWrite) -> Result<String, Refuse
         .iter()
         .filter(|op| !matches!(op, Op::TaskPaged { .. }))
         .count();
+    let kept = kept_boxes(task, before, after);
     if ops.is_empty() {
-        return Ok(String::new());
+        return boxes_back(paths, id, page, &kept);
     }
     let asked = ops.clone();
     let written = store
@@ -232,7 +233,7 @@ fn settled(paths: &Paths, id: TaskId, page: &PageWrite) -> Result<String, Refuse
         return Err(moved(task));
     }
     if steps == 0 {
-        return Ok(String::new());
+        return boxes_back(paths, id, page, &kept);
     }
     let (state, mut store) = opened(paths)?;
     if let Some(task) = state.tasks.get(&id) {
@@ -241,9 +242,53 @@ fn settled(paths: &Paths, id: TaskId, page: &PageWrite) -> Result<String, Refuse
     }
     Ok(format!(
         " Its boxes went to {:?} as {steps} change(s) to its steps; a box ticked on the \
-         person's task stays your word until they take it.",
-        task.title
+         person's task stays your word until they take it.{}",
+        task.title,
+        kept_told(&kept)
     ))
+}
+
+// A step with notes or records outlives its box, so a box taken off it comes back on the page.
+fn kept_boxes(task: &tisty_core::Task, before: &str, after: &str) -> Vec<String> {
+    let now: Vec<tisty_core::model::StepId> = tisty_core::stages::shown(task, after)
+        .into_iter()
+        .map(|(step, _)| step)
+        .collect();
+    tisty_core::stages::shown(task, before)
+        .into_iter()
+        .map(|(step, _)| step)
+        .filter(|step| !now.contains(step) && task.step_kept(*step))
+        .filter_map(|step| task.step(step).map(|one| one.text.clone()))
+        .collect()
+}
+
+fn boxes_back(
+    paths: &Paths,
+    id: TaskId,
+    page: &PageWrite,
+    kept: &[String],
+) -> Result<String, Refused> {
+    if kept.is_empty() {
+        return Ok(String::new());
+    }
+    let (state, mut store) = opened(paths)?;
+    if let Some(task) = state.tasks.get(&id) {
+        let ticked = tisty_core::stages::ticked(task, &page.after);
+        put_back(paths, &state, &mut store, page.file, &page.after, &ticked)?;
+    }
+    Ok(kept_told(kept))
+}
+
+fn kept_told(kept: &[String]) -> String {
+    if kept.is_empty() {
+        return String::new();
+    }
+    let named: Vec<String> = kept.iter().map(|one| format!("{one:?}")).collect();
+    format!(
+        " The box of {} was put back on the page: that step has notes or records, so it \
+         stays. Discard it with `task_edit_steps` (`action: \"discard\"`) instead.",
+        named.join(", ")
+    )
 }
 
 // A step's page holds no boxes of the task: what moved is only that the step was written on.

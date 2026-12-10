@@ -17,25 +17,35 @@ pub(super) fn decided_not_to_do(task: &Task) -> bool {
 }
 
 pub(super) fn reason(state: &State, task: &Task) -> Option<String> {
+    reasoned(state, task).map(|(why, _)| why)
+}
+
+/// The words that stand for why it was dropped, and whether an agent wrote them.
+fn reasoned(state: &State, task: &Task) -> Option<(String, bool)> {
     let agreed = task
         .resolved
         .as_ref()
         .filter(|word| word.drop)
         .and_then(|word| task.log.iter().find(|entry| entry.id == word.entry));
     let entry = agreed.or_else(|| last_word(state, task))?;
+    let by_agent = entry
+        .by
+        .as_ref()
+        .is_some_and(|by| state.assistants.contains(by));
     let plain = tisty_core::text::one_line(&entry.body);
     let plain = masked(state, &plain).unwrap_or(plain);
     let plain = kept_here(&plain);
     if plain.is_empty() {
         return None;
     }
-    Some(match plain.chars().count() > REASON_AT_MOST {
+    let plain = match plain.chars().count() > REASON_AT_MOST {
         true => format!(
             "{}…",
             plain.chars().take(REASON_AT_MOST).collect::<String>()
         ),
         false => plain,
-    })
+    };
+    Some((plain, by_agent))
 }
 
 // Only the person's own words stand for why they dropped it; an agent's note that day is not their reason.
@@ -62,8 +72,11 @@ pub(super) fn card(state: &State, task: &Task) -> Value {
     if let Some(at) = task.completed_at {
         card["dropped"] = json!(when(at));
     }
-    if let Some(why) = reason(state, task) {
+    if let Some((why, by_agent)) = reasoned(state, task) {
         card["reason"] = json!(why);
+        if by_agent {
+            card["reason_by"] = json!("agent");
+        }
     }
     card
 }
@@ -75,6 +88,9 @@ pub(super) fn told(card: &Value) -> String {
         .map(|at| format!(" on {at}"))
         .unwrap_or_default();
     let why = match card["reason"].as_str() {
+        Some(why) if card["reason_by"] == "agent" => {
+            format!("they took the reason an agent gave: {why}")
+        }
         Some(why) => format!("their reason: {why}"),
         None => "they wrote no reason".to_string(),
     };

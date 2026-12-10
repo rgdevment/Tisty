@@ -199,7 +199,7 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
             said(one, "doc")
         )
     }));
-    let asked = query.clone().unwrap_or_else(|| sifted.said());
+    let asked = super::super::quoting::clip(&query.clone().unwrap_or_else(|| sifted.said()));
     if hid {
         lines.push(UNPATHED.to_string());
     }
@@ -466,10 +466,11 @@ pub(super) fn inside_a_doc(
         })
         .collect();
 
+    let cited = super::super::quoting::clip(&query);
     let said = match all {
-        0 => format!("Nothing in {named} says {query:?}."),
+        0 => format!("Nothing in {named} says {cited:?}."),
         _ => format!(
-            "{all} line(s) of {named} say {query:?}; showing {}.\n{}{}",
+            "{all} line(s) of {named} say {cited:?}; showing {}.\n{}{}",
             found.len(),
             found
                 .iter()

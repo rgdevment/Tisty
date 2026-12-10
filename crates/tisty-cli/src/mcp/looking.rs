@@ -471,12 +471,13 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         kept.insert("last".into(), last);
     } else if let Some(task) = ended_task(&state, &left) {
         let how = match &task.resolved {
+            _ if task.hidden => "the person put it out of sight",
+            _ if task.is_dropped() => "the person dropped it",
+            _ if !task.is_open() => "it is closed",
             Some(said) if said.drop => {
                 "an agent said it is not being done, and it waits for the person"
             }
             Some(_) => "an agent said it is done, and it waits for the person",
-            None if task.hidden => "the person put it out of sight",
-            None if task.is_dropped() => "the person dropped it",
             None => "it is closed",
         };
         let named = match task.hidden {

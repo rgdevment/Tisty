@@ -307,9 +307,16 @@ pub(super) fn listed(
         }
         None => String::new(),
     };
+    let nothing = match tisty_core::history::restore_point(paths.data(), &kept.file) {
+        Some(_) => format!(
+            "No past version of {named} is listed on this machine, but the text before its last \
+             write is kept as its step back: `doc_edit` (`mode: \"restore\"`) brings it back"
+        ),
+        None => format!("Nothing of what {named} said before is kept on this machine"),
+    };
     let said = match (all.len(), rows.is_empty(), here) {
         (0, _, _) => format!(
-            "Nothing of what {named} said before is kept on this machine. A text becomes a \
+            "{nothing}. A text becomes a \
              version when it is written over after half an hour untouched, or by someone else, \
              and stays {days} days; versions never leave the machine that kept them."
         ),
@@ -318,7 +325,7 @@ pub(super) fn listed(
              Ask `workspace_read` (`view: \"versions\"`) again without `cursor` for the newest."
         ),
         (_, false, 0) => format!(
-            "Nothing of what {named} said before is kept on this machine; {elsewhere}. Versions \
+            "{nothing}; {elsewhere}. Versions \
              never leave the machine that kept them.{older}"
         ),
         (_, false, _) => format!(

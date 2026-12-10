@@ -40,7 +40,11 @@ pub(super) fn help(args: &Value) -> Value {
         None => indexed(lang),
         Some(topic) => match page_of(lang, topic) {
             Some(page) => format!("# {}\n{}", page.title(), page.readable(lang)),
-            None => format!("No topic is called {topic:?}.\n\n{}", indexed(lang)),
+            None => format!(
+                "No topic is called {:?}.\n\n{}",
+                super::quoting::clip(topic),
+                indexed(lang)
+            ),
         },
     };
     said_alone(said)

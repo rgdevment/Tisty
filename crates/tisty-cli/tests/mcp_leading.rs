@@ -192,13 +192,21 @@ fn a_second_connection_cannot_write_the_state_of_a_task_another_one_leads_until_
     assert!(served.page(&task).contains("First wrote this."));
     assert!(!served.page(&task).contains("Second wrote this."));
 
+    let refused = second.refused(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "Sign" }),
+    );
+    assert!(
+        refused.contains("another session on this computer leads"),
+        "{refused}"
+    );
+
+    second.call("workspace_read", json!({ "task": task }));
     let ticked = second.call(
         "task_edit_steps",
         json!({ "action": "tick", "task": task, "step": "Sign" }),
     );
-    assert_eq!(shown(&ticked)["ticked"], 1);
-
-    second.call("workspace_read", json!({ "task": task }));
+    assert_eq!(shown(&ticked)["ticked"], 1, "{ticked}");
     states(&mut second, &task, "Second wrote this.");
     assert!(served.page(&task).contains("Second wrote this."));
 
