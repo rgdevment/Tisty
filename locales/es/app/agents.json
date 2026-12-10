@@ -277,7 +277,7 @@
   "skillUseYouOnly_one": "la escribiste tú",
   "skillUseYouOnly_other": "todas las escribiste tú",
   "skillUseSetting": "Medir el uso de hooks y skills",
-  "skillUseSettingWhy": "Te muestra qué skills te sirven y cuáles tus agentes nunca usan, y le pone nota a tus hooks. Todo se queda en este equipo.",
+  "skillUseSettingWhy": "Te muestra qué skills te sirven y cuáles nunca se usan, y le pone nota a tus hooks. Todo se queda en tu equipo.",
   "skillUseUnseen": "Tisty no ve su uso en {{name}}",
   "skillCostLabel": "En contexto",
   "skillCostSaid": "unos {{name}} tokens siempre · unos {{other}} más al usarla",
