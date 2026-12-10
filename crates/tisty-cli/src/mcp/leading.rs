@@ -70,11 +70,16 @@ pub(super) fn may_state(paths: &Paths, task: TaskId, title: &str) -> Result<(), 
     )))
 }
 
-/// Whether the last state written through Tisty came from another connection than this one.
-pub(super) fn stated_elsewhere(paths: &Paths, task: TaskId) -> Option<bool> {
-    let me = writer()?;
-    let lead = seats::lead_of(paths.cache(), &task.to_string())?;
-    Some(lead.seat != me)
+/// Saying a task done or not done is the lead's, as its state is; a task not found is told later.
+pub(super) fn may_resolve(paths: &Paths, args: &serde_json::Value) -> Result<(), Refused> {
+    let Some(said) = super::asked::text(args, "task") else {
+        return Ok(());
+    };
+    let (state, _) = super::opened(paths)?;
+    match super::chores::reaching(&state, &said) {
+        Ok((id, task)) => may_state(paths, id, &task.title),
+        Err(_) => Ok(()),
+    }
 }
 
 pub(super) fn stated(paths: &Paths, task: TaskId) {

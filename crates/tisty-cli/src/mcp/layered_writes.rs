@@ -38,7 +38,10 @@ pub(super) fn discard(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if let Some(refusal) = already_said_done(task, "discarding a step") {
         return Err(refusal);
     }
-    let chosen = named(task, &wanted, true)?;
+    let chosen = named(task, &wanted, true, |held| match held {
+        Held::Step(one) => !one.done && one.dropped.is_none(),
+        Held::Record(one) => one.stage.open(),
+    })?;
     if let Some(Held::Step(done)) = chosen
         .iter()
         .find(|held| matches!(held, Held::Step(one) if one.done))
@@ -153,7 +156,10 @@ pub(super) fn undiscard(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if let Some(refusal) = already_said_done(task, "bringing a step back") {
         return Err(refusal);
     }
-    let chosen = named(task, &wanted, false)?;
+    let chosen = named(task, &wanted, false, |held| match held {
+        Held::Step(one) => one.dropped.is_some(),
+        Held::Record(_) => false,
+    })?;
     let steps: Vec<StepId> = chosen
         .iter()
         .filter_map(|held| match held {
@@ -208,7 +214,7 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
     if let Some(refusal) = already_said_done(task, doing) {
         return Err(refusal);
     }
-    let chosen = named(task, &wanted, true)?;
+    let chosen = marked_named(task, &wanted)?;
     let fresh: Vec<Ulid> = chosen
         .iter()
         .map(|held| target(*held))
@@ -313,8 +319,13 @@ fn target(held: Held<'_>) -> Ulid {
     }
 }
 
-/// By `ref`, or a step by its words when no other step reads the same.
-fn named<'a>(task: &'a Task, wanted: &[String], records: bool) -> Result<Vec<Held<'a>>, Refused> {
+/// By `ref`, or a step by its words; a line repeated reaches the next one that `fits`.
+fn named<'a>(
+    task: &'a Task,
+    wanted: &[String],
+    records: bool,
+    fits: impl Fn(Held<'a>) -> bool,
+) -> Result<Vec<Held<'a>>, Refused> {
     let refs = Refs::of(task);
     let mut chosen: Vec<Held<'a>> = Vec::new();
     let had = |chosen: &[Held<'a>], id: Ulid| chosen.iter().any(|one| target(*one) == id);
@@ -331,9 +342,18 @@ fn named<'a>(task: &'a Task, wanted: &[String], records: bool) -> Result<Vec<Hel
             }
             continue;
         }
-        let found = super::layer_refs::same_words(task, one)
-            .map_err(|why| Refused::Tool(format!("{why} Nothing changed.")))?
-            .map(Held::Step);
+        let sought = tisty_core::text::folded(one.trim());
+        let alike: Vec<Held<'a>> = task
+            .steps
+            .iter()
+            .filter(|step| tisty_core::text::folded(step.text.trim()) == sought)
+            .map(Held::Step)
+            .collect();
+        let found = alike
+            .iter()
+            .find(|held| fits(**held) && !had(&chosen, target(**held)))
+            .or_else(|| alike.first())
+            .copied();
         let Some(held) = found else {
             return Err(Refused::Tool(match records {
                 true => format!("{one:?} is not a step or a record of this task."),
@@ -341,6 +361,30 @@ fn named<'a>(task: &'a Task, wanted: &[String], records: bool) -> Result<Vec<Hel
             }));
         };
         if !had(&chosen, target(held)) {
+            chosen.push(held);
+        }
+    }
+    Ok(chosen)
+}
+
+/// A repeated line is marked on its open copy, never on one already ticked or set aside.
+fn marked_named<'a>(task: &'a Task, wanted: &[String]) -> Result<Vec<Held<'a>>, Refused> {
+    let refs = Refs::of(task);
+    let mut chosen: Vec<Held<'a>> = Vec::new();
+    for one in wanted {
+        let held = match refs.find(task, one) {
+            Some(held) => held,
+            None => match super::layer_refs::open_alike(task, one) {
+                Ok(Some(step)) => Held::Step(step),
+                Ok(None) => {
+                    return Err(Refused::Tool(format!(
+                        "{one:?} is not a step or a record of this task."
+                    )));
+                }
+                Err(why) => return Err(Refused::Tool(format!("{why} Nothing changed."))),
+            },
+        };
+        if !chosen.iter().any(|had| target(*had) == target(held)) {
             chosen.push(held);
         }
     }

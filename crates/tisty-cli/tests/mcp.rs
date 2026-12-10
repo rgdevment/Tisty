@@ -6367,7 +6367,7 @@ fn steps_are_ticked_together_and_one_wrong_name_ticks_none() {
 }
 
 #[test]
-fn a_repeated_step_is_named_by_its_ref_and_an_accent_written_two_ways_is_one_step() {
+fn a_repeated_step_is_walked_down_and_an_accent_written_two_ways_is_one_step() {
     let served = Served::new();
     served.person().lets_the_agent_in();
     let said = served.call(
@@ -6381,27 +6381,27 @@ fn a_repeated_step_is_named_by_its_ref_and_an_accent_written_two_ways_is_one_ste
         .unwrap()
         .to_string();
 
-    let guessed = served.call(
+    let first = served.call(
         "task_edit_steps",
         serde_json::json!({ "action": "tick", "task": &id, "step": "test" }),
     );
-    assert_eq!(guessed["result"]["isError"], true, "{guessed}");
-    let told = guessed["result"]["content"][0]["text"].as_str().unwrap();
-    let refs: Vec<&str> = told
-        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
-        .filter(|one| one.starts_with("s-"))
-        .collect();
-    assert_eq!(refs.len(), 2, "{told}");
-    for one in &refs {
-        let ticked = served.call(
-            "task_edit_steps",
-            serde_json::json!({ "action": "tick", "task": &id, "step": one }),
-        );
-        assert_eq!(
-            ticked["result"]["structuredContent"]["ticked"], 1,
-            "{ticked}"
-        );
-    }
+    assert_eq!(first["result"]["structuredContent"]["ticked"], 1, "{first}");
+    let second = served.call(
+        "task_edit_steps",
+        serde_json::json!({ "action": "tick", "task": &id, "step": "test" }),
+    );
+    assert_eq!(
+        second["result"]["structuredContent"]["ticked"], 1,
+        "{second}"
+    );
+    let third = served.call(
+        "task_edit_steps",
+        serde_json::json!({ "action": "tick", "task": &id, "step": "test" }),
+    );
+    assert_eq!(
+        third["result"]["structuredContent"]["already"], 1,
+        "{third}"
+    );
 
     let composed = served.call(
         "task_edit_steps",

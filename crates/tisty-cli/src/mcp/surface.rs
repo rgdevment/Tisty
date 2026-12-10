@@ -559,6 +559,7 @@ fn task_note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
 
 fn task_resolve(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let outcome = require_enum(args, "outcome", &["done", "not_doing"])?;
+    super::leading::may_resolve(paths, args)?;
     let clean = Value::Object(map_without(args, &["outcome"]));
     match outcome {
         "done" => spoken(paths, "task_resolve", &clean, "body", |a| {

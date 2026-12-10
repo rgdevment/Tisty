@@ -827,6 +827,7 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let (said, wanted) = steps_asked(args, "ticking", "each step you did")?;
     let (state, mut store) = opened(paths)?;
     let (id, task) = reaching(&state, &said)?;
+    super::leading::may_state(paths, id, &task.title)?;
     if !state.agents_own(task) {
         return vouch(store, id, task, &wanted);
     }
@@ -880,7 +881,7 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         step.done = true;
         step.dropped = None;
     }
-    let up_next = tisty_core::up_next::up_next_step(&state, &ticked).map(|step| step.text.clone());
+    let up_next = up_next_named(&state, &ticked);
     let mut said = match fresh.len() {
         0 => format!("Nothing new ticked on {:?}: ", task.title),
         n => format!("Ticked {n} step(s) on {:?}. ", task.title),
@@ -1012,7 +1013,7 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     }
     let replaces = super::task_state::replacing(&state, task, args)?;
     let step = match text(args, "step") {
-        Some(one) => Some(steps_named(task, &[one], "noted on", |_| true)?[0]),
+        Some(one) => Some(step_noted(task, &one)?),
         None => None,
     };
 
@@ -1226,6 +1227,14 @@ fn vouch(mut store: Store, id: TaskId, task: &Task, wanted: &[String]) -> Result
     ))
 }
 
+/// What comes next by its words: a step's text, or the title of the part up next on a mother.
+pub(super) fn up_next_named(state: &State, task: &Task) -> Option<String> {
+    match tisty_core::up_next::up_next(state, task)?.what {
+        tisty_core::up_next::Ahead::Step(id) => task.step(id).map(|step| step.text.clone()),
+        tisty_core::up_next::Ahead::Part(id) => state.tasks.get(&id).map(|part| part.title.clone()),
+    }
+}
+
 pub(super) fn already_said_done(task: &Task, doing: &str) -> Option<Refused> {
     task.resolved.as_ref().map(|said| {
         Refused::Tool(format!(
@@ -1283,7 +1292,7 @@ fn marked_as(said: &tisty_core::model::Resolved) -> &'static str {
 
 const STEPS_NAMED_AT_MOST: usize = 12;
 
-/// A step by its `ref`, or by its words when no other step reads the same.
+/// Steps written alike are a repeated line: naming one reaches the next that `fits`.
 pub(super) fn steps_named<'a>(
     task: &'a Task,
     wanted: &[String],
@@ -1299,9 +1308,18 @@ pub(super) fn steps_named<'a>(
             }
             continue;
         }
-        let read = super::layer_refs::same_words(task, one)
-            .map_err(|why| Refused::Tool(format!("{why} Nothing was {doing}.")))?;
-        let Some(step) = read else {
+        let sought = tisty_core::text::folded(one.trim());
+        let alike: Vec<&tisty_core::model::Step> = task
+            .steps
+            .iter()
+            .filter(|step| tisty_core::text::folded(step.text.trim()) == sought)
+            .collect();
+        let Some(step) = alike
+            .iter()
+            .find(|step| fits(step) && !chosen.iter().any(|had| had.id == step.id))
+            .or_else(|| alike.first())
+            .copied()
+        else {
             return Err(Refused::Tool(format!(
                 "no step of {:?} reads {one:?}; nothing was {doing}. {}",
                 task.title,
@@ -1313,6 +1331,21 @@ pub(super) fn steps_named<'a>(
         }
     }
     Ok(chosen)
+}
+
+/// A note lands on one step: by its `ref`, or by its words on the open copy of a repeated line.
+pub(super) fn step_noted<'a>(
+    task: &'a Task,
+    one: &str,
+) -> Result<&'a tisty_core::model::Step, Refused> {
+    if let Some(step) = super::layer_refs::Refs::of(task).step(task, one) {
+        return Ok(step);
+    }
+    match super::layer_refs::open_alike(task, one) {
+        Ok(Some(step)) => Ok(step),
+        Ok(None) => steps_named(task, &[one.to_string()], "noted on", |_| true).map(|all| all[0]),
+        Err(why) => Err(Refused::Tool(format!("{why} Nothing was noted."))),
+    }
 }
 
 fn could_be(task: &Task, doing: &str, fits: impl Fn(&tisty_core::model::Step) -> bool) -> String {

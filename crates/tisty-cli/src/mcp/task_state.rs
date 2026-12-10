@@ -11,6 +11,7 @@ use super::task_reading::{Page, Window, clipped};
 use super::{Refused, hitch, opened, when};
 
 const CLOSING_SHOWN_UP_TO: usize = 1_000;
+const LEFT_SETTLES_MS: u64 = 150;
 // Room for the signature over what `tick` takes, so only a state written by other means is cut.
 const STATE_SHOWN_UP_TO: usize = STATE_AT_MOST + 200;
 
@@ -70,7 +71,7 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                     "title": title,
                     "stated": true,
                     "left": left.len(),
-                    "up_next": tisty_core::up_next::up_next_step(&held, task).map(|step| &step.text),
+                    "up_next": super::chores::up_next_named(&held, task),
                 }),
             )
         }
@@ -132,7 +133,7 @@ fn writable(
         Some((kept.file.clone(), body))
     });
     if let Some((file, body)) = &body {
-        let theirs = left_out(paths, file, body, words);
+        let theirs = settled_left_out(paths, file, body, words);
         if !theirs.is_empty() {
             let lines = theirs
                 .iter()
@@ -140,19 +141,12 @@ fn writable(
                 .map(|line| format!("«{}»", line.chars().take(120).collect::<String>()))
                 .collect::<Vec<_>>()
                 .join(", ");
-            return Err(Refused::Tool(match another_session(paths, state, task) {
-                true => format!(
-                    "another session wrote the state on {title:?}'s page since you read it: \
-                     {lines}. A new state would write over it, so nothing was ticked or written. \
-                     Read it again with `workspace_read` and merge what it says into `state`."
-                ),
-                false => format!(
-                    "the state on {title:?}'s page holds words no assistant wrote, likely the \
-                     person's: {lines}. A new state would write over them, so nothing was ticked \
-                     or written. Carry each of those lines into `state` word for word, or leave \
-                     it and tell the person."
-                ),
-            }));
+            return Err(Refused::Tool(format!(
+                "the state on {title:?}'s page holds lines the person or another session wrote: \
+                 {lines}. A new state would write over them, so nothing was ticked or written. \
+                 Read it again with `workspace_read` first, then carry each of those lines into \
+                 `state` word for word, or leave it and tell the person."
+            )));
         }
     }
     let named = body
@@ -176,19 +170,18 @@ fn written(
     lang: &str,
     page: Option<String>,
 ) -> Result<&'static str, String> {
-    let (held, mut store) =
-        opened(paths).map_err(|_| "the store could not be opened".to_string())?;
+    let (_, mut store) = opened(paths).map_err(|_| "the store could not be opened".to_string())?;
     let signed =
         tisty_core::assistant_notes::signed_by(&assistant(), &jiff::ZonedDateTime::now(), words);
     let mut sides = None;
-    let mut written_over = None;
-    tisty_core::task_docs::noted_beside(paths, &mut store, id, |was, task| {
+    let mut written_over = false;
+    tisty_core::task_docs::noted_beside(paths, &mut store, id, |was, _| {
         // Someone may have written in the state since it was judged, so it is judged again.
         let over = page
             .as_deref()
             .is_some_and(|file| !left_out(paths, file, was, words).is_empty());
         if over {
-            written_over = Some(another_session(paths, &held, task));
+            written_over = true;
             return None;
         }
         let now = tisty_core::task_state::stated(was, &signed, lang);
@@ -200,19 +193,12 @@ fn written(
         Some(now)
     })
     .map_err(|e| e.to_string())?;
-    match written_over {
-        Some(true) => {
-            return Err("another session wrote it meanwhile; read it again with \
-                 `workspace_read` and merge what it says"
-                .into());
-        }
-        Some(false) => {
-            return Err(
-                "the person wrote in it meanwhile; `workspace_read` it and carry their lines"
-                    .into(),
-            );
-        }
-        None => {}
+    if written_over {
+        return Err(
+            "the person or another session wrote in it meanwhile; read it again with \
+             `workspace_read` first, then carry their lines"
+                .into(),
+        );
     }
     let Some((before, after)) = sides else {
         return Err("the task has no page to write on".into());
@@ -246,16 +232,14 @@ fn written(
     Ok(named)
 }
 
-// A state the person wrote last is theirs; one an agent wrote, the seat tells whose session.
-fn another_session(paths: &Paths, state: &State, task: &Task) -> bool {
-    let by_agent = task
-        .stated_by
-        .as_ref()
-        .map(|by| state.assistants.contains(by));
-    match by_agent {
-        Some(false) => false,
-        _ => super::leading::stated_elsewhere(paths, task.id).unwrap_or(by_agent == Some(true)),
+// Another session may have written its page and not yet the record of what it left: read once more.
+fn settled_left_out(paths: &Paths, file: &str, body: &str, words: &str) -> Vec<String> {
+    if left_out(paths, file, body, words).is_empty() {
+        return Vec::new();
     }
+    std::thread::sleep(std::time::Duration::from_millis(LEFT_SETTLES_MS));
+    let body = tisty_core::docs::read(&paths.docs(), file).unwrap_or_else(|_| body.to_string());
+    left_out(paths, file, &body, words)
 }
 
 fn left_out(paths: &Paths, file: &str, page: &str, words: &str) -> Vec<String> {

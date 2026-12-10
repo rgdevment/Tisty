@@ -83,39 +83,32 @@ impl Refs {
     }
 }
 
-/// Steps that read alike are told apart only by their `ref`, so a guess at one is never made.
-pub(super) fn same_words<'a>(task: &'a Task, said: &str) -> Result<Option<&'a Step>, String> {
+/// A line repeated names its one open copy; with two open, only a `ref` tells which is meant.
+pub(super) fn open_alike<'a>(task: &'a Task, said: &str) -> Result<Option<&'a Step>, String> {
     let sought = tisty_core::text::folded(said.trim());
     let alike: Vec<&Step> = task
         .steps
         .iter()
         .filter(|step| tisty_core::text::folded(step.text.trim()) == sought)
         .collect();
-    match alike.as_slice() {
-        [] => Ok(None),
+    let open: Vec<&Step> = alike
+        .iter()
+        .copied()
+        .filter(|step| !step.done && step.dropped.is_none())
+        .collect();
+    match open.as_slice() {
+        [] => Ok(alike.first().copied()),
         [one] => Ok(Some(one)),
         many => {
             let refs = Refs::of(task);
-            let named: Vec<String> = many
-                .iter()
-                .map(|step| format!("{} ({})", refs.of_id(step.id), where_it_stands(step)))
-                .collect();
+            let named: Vec<String> = many.iter().map(|step| refs.of_id(step.id)).collect();
             Err(format!(
-                "{} steps of {:?} read {said:?}: {}. Name the one you mean by its `ref`.",
+                "{} open steps of {:?} read {said:?}: {}. Name the one you mean by its `ref`.",
                 many.len(),
                 task.title,
                 named.join(", ")
             ))
         }
-    }
-}
-
-fn where_it_stands(step: &Step) -> &'static str {
-    match (step.dropped.is_some(), step.done, step.said) {
-        (true, _, _) => "discarded",
-        (_, true, _) => "ticked",
-        (_, _, true) => "said done",
-        _ => "open",
     }
 }
 

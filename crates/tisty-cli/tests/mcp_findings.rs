@@ -473,22 +473,19 @@ fn the_reason_an_agent_gave_for_a_dropped_task_is_never_told_as_the_person_s() {
 }
 
 #[test]
-fn a_repeated_step_text_is_refused_on_tick_with_every_ref_and_nothing_is_ticked() {
+fn ticking_a_repeated_step_text_walks_down_its_open_copies() {
     let served = Served::new();
     let mut talk = served.session();
     let task = with_repeated_steps(&mut talk);
 
-    let refused = talk.refused(
-        "task_edit_steps",
-        json!({ "action": "tick", "task": task, "step": "dup" }),
-    );
-
-    assert!(
-        refused.contains("Name the one you mean by its `ref`"),
-        "{refused}"
-    );
-    assert_eq!(refs_in(&refused).len(), 3, "{refused}");
-    assert_eq!(ticked_steps(&served, &task), 0);
+    for expected in [1, 2, 3] {
+        let ticked = talk.call(
+            "task_edit_steps",
+            json!({ "action": "tick", "task": task, "step": "dup" }),
+        );
+        assert_eq!(shown(&ticked)["ticked"], 1, "{ticked}");
+        assert_eq!(ticked_steps(&served, &task), expected);
+    }
 }
 
 #[test]
@@ -528,13 +525,13 @@ fn a_repeated_step_text_is_refused_when_marking_important() {
 }
 
 #[test]
-fn a_repeated_step_is_ticked_by_the_ref_a_refusal_named() {
+fn a_repeated_step_is_ticked_by_a_ref_the_refusal_to_mark_it_named() {
     let served = Served::new();
     let mut talk = served.session();
     let task = with_repeated_steps(&mut talk);
     let refused = talk.refused(
         "task_edit_steps",
-        json!({ "action": "tick", "task": task, "step": "dup" }),
+        json!({ "action": "important", "task": task, "steps": ["dup"] }),
     );
     let refs = refs_in(&refused);
 
@@ -545,6 +542,33 @@ fn a_repeated_step_is_ticked_by_the_ref_a_refusal_named() {
 
     assert_eq!(shown(&ticked)["ticked"], 1, "{ticked}");
     assert_eq!(ticked_steps(&served, &task), 1);
+}
+
+#[test]
+fn a_note_and_an_important_mark_by_text_take_the_one_open_copy() {
+    let served = Served::new();
+    let mut talk = served.session();
+    let task = with_repeated_steps(&mut talk);
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "dup" }),
+    );
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "dup" }),
+    );
+
+    let noted = talk.call(
+        "task_note",
+        json!({ "task": task, "action": "add", "body": "About it.", "step": "dup" }),
+    );
+    let marked = talk.call(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "steps": ["dup"] }),
+    );
+
+    assert_ne!(noted["isError"], true, "{noted}");
+    assert_ne!(marked["isError"], true, "{marked}");
 }
 
 #[test]
@@ -725,6 +749,10 @@ fn two_writers(served: &Served) -> (Connection, Connection, String) {
     )
     .unwrap();
     let mut second = served.session();
+    second.refused(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "a" }),
+    );
     second.call("workspace_read", json!({ "task": task }));
     second.call(
         "task_edit_steps",
@@ -735,7 +763,8 @@ fn two_writers(served: &Served) -> (Connection, Connection, String) {
 }
 
 #[test]
-fn a_state_another_session_wrote_and_this_one_has_not_carried_is_refused_as_that_sessions() {
+fn a_state_another_session_wrote_and_this_one_has_not_carried_is_refused_without_naming_the_person()
+{
     let served = Served::new();
     let (_first, mut second, task) = two_writers(&served);
 
@@ -744,13 +773,23 @@ fn a_state_another_session_wrote_and_this_one_has_not_carried_is_refused_as_that
         json!({ "action": "set_state", "task": task, "state": "Two." }),
     );
 
-    assert!(refused.contains("another session"), "{refused}");
+    assert!(
+        refused.contains("holds lines the person or another session wrote"),
+        "{refused}"
+    );
+    assert!(
+        refused.contains("Read it again with `workspace_read` first"),
+        "{refused}"
+    );
     assert!(!refused.contains("likely the person's"), "{refused}");
-    assert!(!refused.contains("the person wrote"), "{refused}");
+    assert!(
+        !refused.contains("another session wrote the state"),
+        "{refused}"
+    );
 }
 
 #[test]
-fn a_line_the_person_added_to_the_state_is_still_refused_as_the_persons() {
+fn a_line_the_person_added_to_the_state_is_refused_with_the_same_words() {
     let served = Served::new();
     let mut talk = served.session();
     let said = talk.call(
@@ -779,6 +818,149 @@ Person's own line.
         json!({ "action": "set_state", "task": task, "state": "Two." }),
     );
 
-    assert!(refused.contains("likely the person's"), "{refused}");
+    assert!(
+        refused.contains("holds lines the person or another session wrote"),
+        "{refused}"
+    );
+    assert!(
+        refused.contains("Read it again with `workspace_read` first"),
+        "{refused}"
+    );
+    assert!(!refused.contains("likely the person's"), "{refused}");
     assert!(refused.contains("Person's own line."), "{refused}");
+}
+
+#[test]
+fn a_second_session_that_has_not_read_the_task_is_refused_a_tick_and_a_done_until_it_reads() {
+    let served = Served::new();
+    let mut first = served.session();
+    let said = first.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Led", "list": "Work", "steps": ["a", "b"] }),
+    );
+    let task = shown(&said)["id"].as_str().unwrap().to_string();
+    first.call(
+        "task_edit_steps",
+        json!({ "action": "set_state", "task": task, "state": "One." }),
+    );
+
+    let mut second = served.session();
+    let ticked = second.refused(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "a" }),
+    );
+    let done = second.refused(
+        "task_resolve",
+        json!({ "task": task, "outcome": "done", "body": "All fine." }),
+    );
+    assert!(
+        ticked.contains("another session on this computer leads"),
+        "{ticked}"
+    );
+    assert!(
+        done.contains("another session on this computer leads"),
+        "{done}"
+    );
+
+    second.call("workspace_read", json!({ "task": task }));
+    let ticked = second.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "a" }),
+    );
+    assert_eq!(shown(&ticked)["ticked"], 1, "{ticked}");
+}
+
+#[test]
+fn taking_the_box_off_a_step_with_notes_puts_it_back_and_one_without_notes_goes() {
+    let served = Served::new();
+    let mut talk = served.session();
+    let said = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Boxes", "list": "Work", "steps": ["kept one", "plain one"] }),
+    );
+    let task = shown(&said)["id"].as_str().unwrap().to_string();
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "set_state", "task": task, "state": "Started." }),
+    );
+    talk.call(
+        "task_note",
+        json!({ "task": task, "action": "add", "body": "Matters.", "step": "kept one" }),
+    );
+    let file = served.page_name(&task);
+
+    let kept = talk.call(
+        "doc_edit",
+        json!({ "doc": file, "mode": "patch", "old": "- [ ] kept one\n", "content": "" }),
+    );
+    assert!(
+        everything(&kept).contains("was put back on the page"),
+        "{kept}"
+    );
+    assert!(
+        served.page(&task).contains("- [ ] kept one"),
+        "{}",
+        served.page(&task)
+    );
+
+    talk.call(
+        "doc_edit",
+        json!({ "doc": file, "mode": "patch", "old": "- [ ] plain one\n", "content": "" }),
+    );
+    let steps: Vec<String> = served.person().state().tasks[&person::task(&task)]
+        .steps
+        .iter()
+        .map(|one| one.text.clone())
+        .collect();
+    assert_eq!(steps, vec!["kept one".to_string()]);
+}
+
+#[test]
+fn ticking_the_last_step_of_a_mother_with_an_open_part_says_the_part_is_up_next() {
+    let served = Served::new();
+    let mut talk = served.session();
+    let said = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Mother", "list": "Work", "steps": ["only"],
+            "parts": [{ "title": "The open part" }] }),
+    );
+    let task = shown(&said)["id"].as_str().unwrap().to_string();
+
+    let ticked = talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "only" }),
+    );
+
+    assert_eq!(shown(&ticked)["up_next"], "The open part", "{ticked}");
+}
+
+#[test]
+fn the_versions_of_a_doc_written_once_mention_restore_whenever_restore_works() {
+    let served = Served::new();
+    served.person().makes_folder("Notes", None, None);
+    let mut talk = served.session();
+    let made = talk.call(
+        "doc_create",
+        json!({ "body": "Restorable\n\nFirst words.", "folder": "Notes" }),
+    );
+    let doc = shown(&made)["id"]
+        .as_str()
+        .or(shown(&made)["doc"].as_str())
+        .unwrap_or_else(|| panic!("{made}"))
+        .to_string();
+    talk.call(
+        "doc_edit",
+        json!({ "doc": doc, "mode": "append", "content": "Second words." }),
+    );
+
+    let versions = talk.call("workspace_read", json!({ "doc": doc, "view": "versions" }));
+    let restored = talk.answer("doc_edit", json!({ "doc": doc, "mode": "restore" }));
+
+    if restored["isError"] != true {
+        assert!(everything(&versions).contains("restore"), "{versions}");
+        assert!(
+            !everything(&versions).contains("Nothing of what"),
+            "{versions}"
+        );
+    }
 }
