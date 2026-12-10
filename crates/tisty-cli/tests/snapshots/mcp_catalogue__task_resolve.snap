@@ -9,33 +9,34 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Mark an open task done or not-doing, or ask to reopen a closed one, for human confirmation (never closes or deletes). `done` requires all steps ticked/vouched or discarded and all agent subtasks resolved. Include verification proof in `body`; add `branch`/`pr` when shipping code. Call once.",
+  "description": "Propose how an open task ends, for the person to confirm in the window: `done`, `not_doing`, or `reopen` for a closed one; `withdraw` takes back your proposal they have not seen. It never closes, deletes or reopens: it files `body` as proof and marks the task said done, still open, until they decide. Refused, writing nothing, while a step is neither ticked nor discarded or an agent part is open (listed), or if already proposed. Returns the mark and what waits on them. Later findings: `task_note`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "body": {
-        "description": "Proof (commands, commits, results), or why not doing or reopen",
+        "description": "Proof: what you ran or checked and the result; or why not, or why reopen",
         "type": "string"
       },
       "branch": {
-        "description": "For `done`: git branch name (<=200 chars)",
+        "description": "Code only: git branch (<=200 chars)",
         "type": "string"
       },
       "outcome": {
-        "description": "Proposed resolution: completed, moot/won't-do, or reopen closed",
+        "description": "done: finished and checked; not_doing: moot or won't be done; reopen: a closed task needs more",
         "enum": [
           "done",
           "not_doing",
-          "reopen"
+          "reopen",
+          "withdraw"
         ],
         "type": "string"
       },
       "pr": {
-        "description": "For `done`: pull request number or URL (<=200 chars)",
+        "description": "Code only: pull request number or URL (<=200 chars)",
         "type": "string"
       },
       "task": {
-        "description": "Task ID (closed for `reopen`)",
+        "description": "Task ID (closed, to `reopen`)",
         "type": "string"
       }
     },

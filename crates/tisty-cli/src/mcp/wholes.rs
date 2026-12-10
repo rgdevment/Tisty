@@ -46,6 +46,30 @@ pub(super) fn whole_named(state: &State, args: &Value) -> Result<Option<TaskId>,
     }
 }
 
+// A part named into the list the task itself makes takes it from the task, so the list is made once.
+fn in_the_whole_s_list(args: &Value, one: &Value) -> Result<Value, Refused> {
+    let mut one = one.clone();
+    let same = |said: String| {
+        text(args, "list").is_some_and(|whole| {
+            tisty_core::text::folded(whole.trim()) == tisty_core::text::folded(said.trim())
+        })
+    };
+    if text(&one, "list").is_some_and(same)
+        && let Some(fields) = one.as_object_mut()
+    {
+        fields.remove("list");
+        fields.remove("new_list");
+    }
+    if one.get("new_list").and_then(Value::as_bool) == Some(true) {
+        return Err(Refused::Tool(
+            "a part takes its list from the task: put `list` and `new_list` on the task. Nothing \
+             was written."
+                .into(),
+        ));
+    }
+    Ok(one)
+}
+
 pub(super) fn parts_drafted(
     state: &State,
     taken: Option<&Takes>,
@@ -128,6 +152,7 @@ pub(super) fn parts_drafted(
             }
         }
         let for_person = super::chores::whose(one)?.unwrap_or(whole.for_person);
+        let one = &in_the_whole_s_list(args, one)?;
         let mut part = drafted(state, one, &title, Some(whole.id), for_person)?;
         place = order::after(&place);
         let its_own_list = text(one, "list").is_some();

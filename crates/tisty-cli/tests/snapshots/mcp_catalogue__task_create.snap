@@ -9,16 +9,16 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Create actionable task(s); lasting reference belongs in `doc_create`. Every task requires single owner `for` (\"agent\" or \"person\"). Pass `source` to deduplicate; `parts` creates subtasks (1 level, <=32). Tagged #agent.",
+  "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). `parts` adds subtasks (1 level). With `source` (ticket, URL, idea name) a repeat writes nothing and returns the task that exists; `again` redoes a closed one. Returns each ID, its list and a link for the person; tags it #agent. Lasting reference: `doc_create`; existing tasks: `task_update`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "again": {
-        "description": "Redo a closed/dropped `source`, only when the user asks",
+        "description": "Redo a closed `source`, only when the person asks",
         "type": "boolean"
       },
       "date": {
-        "description": "Planned day (YYYY-MM-DD), or start day when `deadline` is set",
+        "description": "Planned day (YYYY-MM-DD), or start day with `deadline`",
         "type": "string"
       },
       "deadline": {
@@ -26,11 +26,11 @@ expression: tool
         "type": "string"
       },
       "description": {
-        "description": "Task details in Tisty Markdown (<=64,000 chars)",
+        "description": "Details in Tisty Markdown (<=64,000 chars)",
         "type": "string"
       },
       "for": {
-        "description": "Required single owner: \"agent\" (you do/verify) or \"person\" (only they can)",
+        "description": "Required owner: \"agent\" or \"person\"",
         "enum": [
           "agent",
           "person"
@@ -38,79 +38,29 @@ expression: tool
         "type": "string"
       },
       "list": {
-        "description": "Existing list name (see workspace_catch_up); inbox only with a reason",
+        "description": "Existing list name (see `workspace_catch_up`)",
         "type": "string"
       },
+      "new_list": {
+        "description": "Make `list` when the person asked for a new list",
+        "type": "boolean"
+      },
       "part_of": {
-        "description": "Open parent task ID to attach this task as a subtask",
+        "description": "Open parent task ID: make this a subtask",
         "type": "string"
       },
       "parts": {
-        "description": "Up to 32 subtasks (`for` inherits parent if omitted; 1 level only)",
+        "description": "Up to 32 subtasks, each with the task fields but `parts`; `for` defaults to the parent's",
         "items": {
-          "additionalProperties": false,
           "properties": {
-            "date": {
-              "description": "Day ISO",
-              "type": "string"
-            },
-            "deadline": {
-              "description": "Due ISO",
-              "type": "string"
-            },
-            "description": {
-              "description": "Details",
-              "type": "string"
-            },
             "for": {
-              "description": "Owner",
               "enum": [
                 "agent",
                 "person"
               ],
               "type": "string"
             },
-            "list": {
-              "description": "List name",
-              "type": "string"
-            },
-            "priority": {
-              "description": "Priority",
-              "enum": [
-                "do",
-                "decide",
-                "delegate",
-                "minor"
-              ],
-              "type": "string"
-            },
-            "remind": {
-              "description": "Ring times",
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "source": {
-              "description": "Origin ID/URL",
-              "type": "string"
-            },
-            "steps": {
-              "description": "Steps (<=100 chars)",
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "tags": {
-              "description": "Tags",
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
             "title": {
-              "description": "Title",
               "type": "string"
             }
           },
@@ -122,7 +72,7 @@ expression: tool
         "type": "array"
       },
       "priority": {
-        "description": "Eisenhower priority (only if explicitly requested)",
+        "description": "Eisenhower quadrant, when the person gives one",
         "enum": [
           "do",
           "decide",
@@ -132,180 +82,46 @@ expression: tool
         "type": "string"
       },
       "remind": {
-        "description": "One-off ring times (YYYY-MM-DDTHH:MM, <=32)",
+        "description": "Ring times, YYYY-MM-DD HH:MM (<=32); a bare day rings at 09:00",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
+      "repeat": {
+        "description": "Repeats from `date`: day, week, month, year or N of one (`2 weeks`); add `after done` to count from done",
+        "type": "string"
+      },
       "source": {
-        "description": "Origin ID/URL for deduplication; idea name removes it from Ideas",
+        "description": "Origin: issue or PR URL, email ID, ticket key or idea name (an idea leaves Ideas)",
         "type": "string"
       },
       "steps": {
-        "description": "Checklist items (<=200 items, <=100 chars each)",
+        "description": "Checklist (<=200, <=100 chars each)",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "tags": {
-        "description": "Plain subject words (<=32; reuse existing tags)",
+        "description": "Subject words (<=32; reuse existing tags)",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "tasks": {
-        "description": "Batch of up to 32 tasks; omit top-level fields",
+        "description": "Up to 32 tasks, each with this call's fields; omit the top-level ones",
         "items": {
-          "additionalProperties": false,
           "properties": {
-            "again": {
-              "description": "Redo closed source",
-              "type": "boolean"
-            },
-            "date": {
-              "description": "Day ISO",
-              "type": "string"
-            },
-            "deadline": {
-              "description": "Due ISO",
-              "type": "string"
-            },
-            "description": {
-              "description": "Details",
-              "type": "string"
-            },
             "for": {
-              "description": "Owner",
               "enum": [
                 "agent",
                 "person"
               ],
               "type": "string"
             },
-            "list": {
-              "description": "List name",
-              "type": "string"
-            },
-            "part_of": {
-              "description": "Parent task ID",
-              "type": "string"
-            },
-            "parts": {
-              "description": "Up to 32 subtasks",
-              "items": {
-                "additionalProperties": false,
-                "properties": {
-                  "date": {
-                    "description": "Day ISO",
-                    "type": "string"
-                  },
-                  "deadline": {
-                    "description": "Due ISO",
-                    "type": "string"
-                  },
-                  "description": {
-                    "description": "Details",
-                    "type": "string"
-                  },
-                  "for": {
-                    "description": "Owner",
-                    "enum": [
-                      "agent",
-                      "person"
-                    ],
-                    "type": "string"
-                  },
-                  "list": {
-                    "description": "List name",
-                    "type": "string"
-                  },
-                  "priority": {
-                    "description": "Priority",
-                    "enum": [
-                      "do",
-                      "decide",
-                      "delegate",
-                      "minor"
-                    ],
-                    "type": "string"
-                  },
-                  "remind": {
-                    "description": "Ring times",
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "source": {
-                    "description": "Origin ID/URL",
-                    "type": "string"
-                  },
-                  "steps": {
-                    "description": "Steps (<=100 chars)",
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "tags": {
-                    "description": "Tags",
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "title": {
-                    "description": "Title",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "title"
-                ],
-                "type": "object"
-              },
-              "type": "array"
-            },
-            "priority": {
-              "description": "Priority",
-              "enum": [
-                "do",
-                "decide",
-                "delegate",
-                "minor"
-              ],
-              "type": "string"
-            },
-            "remind": {
-              "description": "Ring times",
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "source": {
-              "description": "Origin ID/URL",
-              "type": "string"
-            },
-            "steps": {
-              "description": "Steps (<=100 chars)",
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            "tags": {
-              "description": "Tags",
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
             "title": {
-              "description": "Title",
               "type": "string"
             }
           },
@@ -318,7 +134,11 @@ expression: tool
         "type": "array"
       },
       "title": {
-        "description": "Task title in one line (<=500 chars)",
+        "description": "One line (<=500 chars)",
+        "type": "string"
+      },
+      "until": {
+        "description": "Last day `repeat` runs (YYYY-MM-DD)",
         "type": "string"
       }
     },

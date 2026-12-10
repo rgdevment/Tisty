@@ -28,7 +28,7 @@ const EACH_AT_MOST: usize = 2_000;
 pub(super) type Takes = serde_json::Map<String, Value>;
 
 pub(super) fn what_it_takes(name: &str) -> Option<Takes> {
-    tool_list::tools()
+    tool_list::tools_for_vetting()
         .as_array()
         .and_then(|all| all.iter().find(|one| one["name"] == name))
         .and_then(|one| one["inputSchema"]["properties"].as_object())
@@ -348,16 +348,12 @@ pub(super) fn moments(args: &Value, key: &str) -> Result<Vec<DateSpec>, Refused>
     let named = zone.iana_name().unwrap_or("UTC").to_string();
     let mut out: Vec<DateSpec> = Vec::new();
     for said in strings(args, key)? {
-        let at = said
-            .contains('T')
-            .then(|| said.parse::<jiff::civil::DateTime>().ok())
-            .flatten()
-            .ok_or_else(|| {
-                Refused::Tool(format!(
-                    "`{key}` takes a day and an hour like 2026-08-31T09:00, not {said:?}. Work \
+        let at = ring_at(&said, &zone, key).ok_or_else(|| {
+            Refused::Tool(format!(
+                "`{key}` takes a day and an hour like 2026-08-31T09:00, not {said:?}. Work \
                      out the moment yourself before calling."
-                ))
-            })?;
+            ))
+        })?;
         if at < jiff::ZonedDateTime::now().datetime() {
             return Err(Refused::Tool(format!(
                 "`{key}` cannot ring in the past: {said:?} has already gone."
@@ -369,6 +365,22 @@ pub(super) fn moments(args: &Value, key: &str) -> Result<Vec<DateSpec>, Refused>
         }
     }
     Ok(out)
+}
+
+// One moment, however it is spelled: a space for the `T`, seconds, `Z` or an offset, or a bare day.
+fn ring_at(said: &str, zone: &jiff::tz::TimeZone, key: &str) -> Option<jiff::civil::DateTime> {
+    let said = said.trim();
+    if let Ok(at) = said.parse::<jiff::Timestamp>() {
+        super::read_as::note(format!("`{key}` {said:?} at this computer's time"));
+        return Some(zone.to_datetime(at));
+    }
+    let spelled = said.replacen(' ', "T", 1);
+    if spelled.contains('T') {
+        return spelled.parse::<jiff::civil::DateTime>().ok();
+    }
+    let day = said.parse::<jiff::civil::Date>().ok()?;
+    super::read_as::note(format!("`{key}` {said:?}, a day alone, at 09:00"));
+    Some(day.at(9, 0, 0, 0))
 }
 
 pub(super) fn ranked(args: &Value) -> Result<Option<Priority>, Refused> {

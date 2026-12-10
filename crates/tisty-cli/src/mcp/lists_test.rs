@@ -38,12 +38,14 @@ fn a_list_that_does_not_exist_is_refused_naming_the_live_ones() {
 
     assert_eq!(
         called(&state, "Oficina").unwrap_err(),
-        "there is no list called \"Oficina\", and you cannot make one. These exist: Casa, Viajes."
+        "there is no list called \"Oficina\". These exist: Casa, Viajes. If the person asked for a new \
+         list by that name, send `new_list: true` with it."
     );
     assert_eq!(called_names(&state, "mudanza"), ["Mudanza"]);
     assert_eq!(
         called(&kept(&[]), "Casa").unwrap_err(),
-        "there is no list called \"Casa\", and there are none yet."
+        "there is no list called \"Casa\", and there are none yet. If the person asked for one, send \
+         `new_list: true` with it."
     );
 }
 

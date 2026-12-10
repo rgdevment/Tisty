@@ -504,6 +504,17 @@ pub(super) fn whose(args: &Value) -> Result<Option<bool>, Refused> {
     }
 }
 
+fn filing(state: &State, args: &Value) -> Result<Option<tisty_core::capture::Filing>, Refused> {
+    let Some(name) = text(args, "list") else {
+        return Ok(None);
+    };
+    if !super::new_lists::asked(args)? || super::new_lists::exists(state, &name) {
+        return Ok(Some(tisty_core::capture::Filing::Named(name)));
+    }
+    super::new_lists::not_alike(state, &name)?;
+    Ok(Some(tisty_core::capture::Filing::Marked(name)))
+}
+
 /// One task's events, written nowhere yet, so a whole and its parts land in one transaction.
 pub(super) fn drafted(
     state: &State,
@@ -537,7 +548,7 @@ pub(super) fn drafted(
         date: on,
         deadline: owed,
         priority: ranked(args)?,
-        filing: text(args, "list").map(tisty_core::capture::Filing::Named),
+        filing: filing(state, args)?,
         tags,
         repeat: None,
         source: text(args, "source"),
@@ -1228,8 +1239,8 @@ fn refused(e: Rejected) -> Refused {
     match e {
         Rejected::Untitled => Refused::Tool("a task needs a title.".into()),
         Rejected::NoSuchList(said) => Refused::Tool(format!(
-            "there is no list called {said:?}, and you cannot make one. Leave `list` out and it \
-             lands in the inbox."
+            "there is no list called {said:?}. If the person asked for a new list by that name, \
+             send `new_list: true` with it; else leave `list` out and it lands in the inbox."
         )),
         Rejected::AmbiguousList(said) => Refused::Tool(format!(
             "{said:?} matches more than one list. Send the whole name."

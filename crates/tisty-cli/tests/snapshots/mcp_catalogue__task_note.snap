@@ -9,12 +9,12 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Add a dated entry to an open task's journal (decisions, blockers, ruled-out paths; <=4,000 chars) or reword one by ID. Progress: the lead's `task_edit_steps` `state`, else `step` notes; long drafts and tables on the task page via `doc_edit`. `record` files or updates a PR, issue or pending item.",
+  "description": "Add a dated note to an open task's journal: a decision, blocker, ruled-out path or fact learnt (<=4,000 chars), optionally about one `step`; `reword` replaces one of your notes by ID. `record` also files or updates a PR, issue or pending item. Returns the note ID. Not for progress (`state` via `task_edit_steps`) nor long drafts or tables (the task page, via `doc_edit`).",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "Append new journal note or replace existing note body",
+        "description": "Add a note or reword one",
         "enum": [
           "add",
           "reword"
@@ -22,16 +22,16 @@ expression: tool
         "type": "string"
       },
       "body": {
-        "description": "Note text in Tisty Markdown (<=4,000 chars)",
+        "description": "Note in Tisty Markdown (<=4,000 chars)",
         "type": "string"
       },
       "note": {
-        "description": "For `reword`: existing note ID from `workspace_read`",
+        "description": "To `reword`: the note ID from `workspace_read`",
         "type": "string"
       },
       "record": {
         "additionalProperties": false,
-        "description": "A PR, issue or pending item on the task or its `step`; body: why",
+        "description": "A PR, issue or pending item to file or update; the note's `body` says why",
         "properties": {
           "branch": {
             "description": "PR branch",
@@ -59,7 +59,7 @@ expression: tool
             "type": "string"
           },
           "stage": {
-            "description": "`failed`/`fixed`/`merged`: PRs; `solved`: others",
+            "description": "open to file; failed, fixed, merged: PRs; solved: the rest",
             "enum": [
               "open",
               "failed",
@@ -85,7 +85,7 @@ expression: tool
         "type": "object"
       },
       "replaces": {
-        "description": "For `add`: ID of prior agent note this entry supersedes (kept marked)",
+        "description": "To `add`: ID of your earlier note this one supersedes (kept, marked)",
         "type": "string"
       },
       "step": {

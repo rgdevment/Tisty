@@ -992,8 +992,11 @@ fn the_model_is_told_what_day_it_is_before_being_asked_for_dates() {
     let taught = said[0]["result"]["instructions"].as_str().unwrap();
 
     assert!(
-        taught.starts_with("Today is 20"),
-        "it is asked for ISO dates, so it has to know today: {taught}"
+        taught.starts_with("Today is ")
+            && taught
+                .split_once(", 20")
+                .is_some_and(|(day, _)| day.len() > 9),
+        "it is asked for ISO dates and hears weekdays, so it has to know today's: {taught}"
     );
 }
 
@@ -5364,7 +5367,43 @@ fn an_appointment_can_be_filed_already_set_to_ring() {
 }
 
 #[test]
-fn a_moment_without_an_hour_is_turned_away_rather_than_guessed() {
+fn a_moment_without_an_hour_rings_at_nine_and_says_how_it_was_read() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+
+    let said = served.call(
+        "task_create",
+        serde_json::json!({ "for": "agent", "title": "the dentist", "remind": [on(10)] }),
+    );
+
+    assert_eq!(said["result"]["isError"], serde_json::Value::Null, "{said}");
+    assert!(
+        said["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .starts_with("Read as:"),
+        "{said}"
+    );
+    assert!(
+        said["result"]["structuredContent"]["read_as"].is_array(),
+        "{said}"
+    );
+    let state = served.person().state();
+    let task = state
+        .tasks
+        .values()
+        .find(|one| one.title == "the dentist")
+        .unwrap();
+    let rings: Vec<String> = task
+        .reminders
+        .iter()
+        .map(|one| one.at.to_string())
+        .collect();
+    assert_eq!(rings, [format!("{}T09:00:00", on(10))]);
+}
+
+#[test]
+fn a_moment_that_has_already_gone_is_still_turned_away() {
     let served = Served::new();
     served.person().lets_the_agent_in();
 
@@ -5378,8 +5417,16 @@ fn a_moment_without_an_hour_is_turned_away_rather_than_guessed() {
         said["result"]["content"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("day and an hour"),
+            .contains("cannot ring in the past"),
         "{said}"
+    );
+    assert!(
+        !served
+            .person()
+            .state()
+            .tasks
+            .values()
+            .any(|one| one.title == "the dentist")
     );
 }
 
@@ -7056,8 +7103,8 @@ fn the_tools_tell_the_limit_on_a_step_before_anyone_hits_it() {
     assert_eq!(
         said.matches(&format!("<={} chars", tisty_core::model::STEP_AT_MOST))
             .count(),
-        6,
-        "task_create and task_edit_steps both say it"
+        3,
+        "task_create's steps and task_edit_steps' steps and text say it; the items of tasks and parts do not repeat it"
     );
 }
 

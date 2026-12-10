@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Tisty's workflow rules, Markdown syntax or app help, in Markdown. Omit `topic` for the index, then fetch only the topic needed (`all` is long). Writes nothing; a `tisty-*` topic logs its name only.",
+  "description": "Read Tisty's own manual, not workspace data: workflow `rules`, `markdown` extensions or app `help`. Use it after a refusal you do not understand or before work of a kind new to this session (ideas, tables, a handoff); the server instructions hold the basics. No `topic` returns a short index; then fetch one topic or section. Static text; writes nothing; a `tisty-*` topic logs its name only.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -23,7 +23,7 @@ expression: tool
         "type": "string"
       },
       "lang": {
-        "description": "Language for `markdown` and `help` (default \"en\")",
+        "description": "For `markdown` and `help` (default \"en\")",
         "enum": [
           "en",
           "es"
@@ -31,7 +31,7 @@ expression: tool
         "type": "string"
       },
       "topic": {
-        "description": "Topic or \"all\". Rules: tasks|documents|tidying|ideas; recipes: plan|catch-up|handoff|tidy; skills: tisty-* (see index)",
+        "description": "From the index: basics, tasks, documents, tidying, ideas, a section (`tasks/<section>`), a recipe (plan, catch-up, handoff, tidy), a `tisty-*` skill, or all",
         "type": "string"
       }
     },

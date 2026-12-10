@@ -837,6 +837,9 @@ fn keeps_enough(
     body: &str,
     args: &Value,
 ) -> Result<(), Refused> {
+    if args.get("even_if_shorter").and_then(Value::as_bool) == Some(true) {
+        return Ok(());
+    }
     let Some(kept) = super::super::mistaken::named_document(state, which) else {
         return Ok(());
     };
@@ -857,9 +860,9 @@ fn keeps_enough(
     Err(Refused::Tool(format!(
         "that rewrite would leave {named} with {after} of its {before} characters{}, so nothing \
          was written. Its history keeps only one step back, so a rewrite that drops more than half \
-         the text or any link is refused. To shorten it on purpose, send the same body and `print` \
-         with `doc_edit` (`mode: \"compact\"`), which names what it leaves out; to change one part, \
-         use `mode: \"patch\"`.",
+         the text or any link is refused. If the person asked to cut it down, send the same call \
+         with `even_if_shorter: true`; to shorten it keeping every link, `mode: \"compact\"`; to \
+         change one part, `mode: \"patch\"`.",
         match lost.is_empty() {
             true => String::new(),
             false => format!(" and without these links: {}", lost.join(", ")),

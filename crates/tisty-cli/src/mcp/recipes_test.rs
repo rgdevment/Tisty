@@ -34,11 +34,11 @@ fn every_skill_and_listed_recipe_resolves_by_each_name_it_is_given() {
     let topic = guide["inputSchema"]["properties"]["topic"]["description"]
         .as_str()
         .unwrap();
-    let (_, listed) = topic.split_once("recipes: ").unwrap();
-    let listed: Vec<&str> = listed.split(';').next().unwrap().split('|').collect();
+    let (_, listed) = topic.split_once("a recipe (").unwrap();
+    let listed: Vec<&str> = listed.split(')').next().unwrap().split(", ").collect();
 
     assert_eq!(listed, ["plan", "catch-up", "handoff", "tidy"], "{topic}");
-    assert!(topic.contains("skills: tisty-*"), "{topic}");
+    assert!(topic.contains("a `tisty-*` skill"), "{topic}");
     for recipe in listed {
         assert!(named(recipe).is_some(), "{recipe}");
     }

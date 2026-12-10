@@ -94,6 +94,37 @@ pub(super) fn stated(paths: &Paths, task: TaskId) {
     }
 }
 
+pub(super) fn handed(paths: &Paths, task: TaskId, lead: bool) -> Result<String, Refused> {
+    let Some(me) = writer() else {
+        return Err(Refused::Tool(
+            "this connection has no session of its own on this computer, so there is no lead to \
+             take or let go; nothing changed."
+                .into(),
+        ));
+    };
+    let held = seats::lead_of(paths.cache(), &task.to_string()).is_some_and(|one| one.seat == me);
+    let changed = match lead {
+        true if held => false,
+        true => {
+            stated(paths, task);
+            true
+        }
+        false => seats::let_go(paths.cache(), &task.to_string(), me),
+    };
+    if changed {
+        let (_, mut store) = super::opened(paths)?;
+        store
+            .append(super::tending::lead_noted(task, lead))
+            .map_err(super::hitch)?;
+    }
+    Ok(match (lead, changed) {
+        (true, true) => "this session leads it now".into(),
+        (true, false) => "this session already led it".into(),
+        (false, true) => "this session let go of it".into(),
+        (false, false) => "this session was not leading it".into(),
+    })
+}
+
 pub(super) fn ago(at: jiff::Timestamp, now: jiff::Timestamp) -> String {
     let minutes = (now.as_second() - at.as_second()).max(0) / 60;
     match minutes {

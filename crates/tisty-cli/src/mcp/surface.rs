@@ -37,6 +37,7 @@ pub(super) fn dispatch(
     args: Value,
     taken: Option<&Takes>,
 ) -> Result<Value, Refused> {
+    super::reserved::wired(name, &args)?;
     match name {
         "workspace_catch_up" => catch_up(paths, &args),
         "workspace_search" => workspace_search(paths, &args),
@@ -45,7 +46,7 @@ pub(super) fn dispatch(
         "task_create" => spoken(paths, name, &args, "description", |args| {
             propose(paths, taken, args)
         }),
-        "task_update" => task_update(paths, &args),
+        "task_update" => super::tending::task_update(paths, &args, |args| task_update(paths, args)),
         "task_edit_steps" => task_edit_steps(paths, &args),
         "task_note" => task_note(paths, &args),
         "task_resolve" => task_resolve(paths, &args),
@@ -460,7 +461,7 @@ fn precheck_task_update(
     Ok(kept)
 }
 
-fn merge_answers(mut answers: Vec<Value>) -> Value {
+pub(super) fn merge_answers(mut answers: Vec<Value>) -> Value {
     if answers.len() == 1 {
         return answers.remove(0);
     }
@@ -703,6 +704,8 @@ fn doc_organize(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         "action",
         &[
             "create_folder",
+            "rename_folder",
+            "move_folder",
             "file",
             "add_page",
             "remove_page",
@@ -712,6 +715,8 @@ fn doc_organize(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         ],
     )?;
     match action {
+        "rename_folder" => super::refoldering::rename_folder(paths, args),
+        "move_folder" => super::refoldering::move_folder(paths, args),
         "create_folder" => {
             let mut mapped = map_without(args, &["action", "folder"]);
             if let Some(inside) = args.get("folder") {
@@ -818,9 +823,10 @@ fn doc_annotate(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let action = require_enum(
         args,
         "action",
-        &["archive", "unarchive", "flag", "summarize"],
+        &["archive", "unarchive", "flag", "unflag", "summarize"],
     )?;
     match action {
+        "unflag" => super::unflagging::unflag(paths, args),
         "archive" | "unarchive" => {
             let docs = strings(args, "docs")?;
             if docs.is_empty() {

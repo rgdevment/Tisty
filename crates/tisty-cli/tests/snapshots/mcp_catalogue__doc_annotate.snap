@@ -9,46 +9,46 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Manage non-content document status: `archive`/`unarchive` when user requests, `flag` obsolete/duplicate docs or ideas (`sheet#heading`) for user deletion (never delete directly), or `summarize` with an agent-only gist after reading.",
+  "description": "Set a doc's status, never its text. `archive`/`unarchive` when the person asks. `flag` asks the person to delete a doc or an idea (`sheet#heading`), the only removal path for agents: needs `reason` and `body`, plus `instead` for duplicate_of, moved or superseded; `unflag` lifts an agent's flag. `summarize` keeps an agent-only `summary` and `notes`. Several `docs` per call; nothing is deleted. Text: `doc_edit`; folders: `doc_organize`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "Status/metadata operation",
+        "description": "Status to set",
         "enum": [
           "archive",
           "unarchive",
           "flag",
+          "unflag",
           "summarize"
         ],
         "type": "string"
       },
       "body": {
-        "description": "For `flag`: explanation in the person's language",
+        "description": "How you know, in the person's language",
         "type": "string"
       },
       "docs": {
-        "description": "Document ID(s), or `sheet#heading` idea IDs for `flag`",
+        "description": "Doc IDs, or `sheet#heading` ideas",
         "items": {
           "type": "string"
         },
-        "minItems": 1,
         "type": "array"
       },
       "folder": {
-        "description": "For `archive`/`unarchive`: optionally file into this folder",
+        "description": "Folder to file it in on (un)archive",
         "type": "string"
       },
       "instead": {
-        "description": "Replacement doc/task ID (required for `duplicate_of`, `moved`, `superseded`)",
+        "description": "Doc or task ID that replaces it",
         "type": "string"
       },
       "notes": {
-        "description": "For `summarize`: agent navigation/staleness notes (<=4,000 chars)",
+        "description": "Agent notes on finding things or staleness (<=4,000 chars)",
         "type": "string"
       },
       "reason": {
-        "description": "For `flag`: why it is flagged",
+        "description": "Why it is flagged",
         "enum": [
           "duplicate_of",
           "moved",
@@ -60,7 +60,7 @@ expression: tool
         "type": "string"
       },
       "summary": {
-        "description": "For `summarize`: concise doc purpose (<=2,000 chars)",
+        "description": "What the doc is for (<=2,000 chars)",
         "type": "string"
       }
     },

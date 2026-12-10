@@ -36,6 +36,7 @@
 2 crates/tisty-cli/tests/hook.rs
 2 crates/tisty-cli/tests/mcp_findings.rs
 2 crates/tisty-cli/tests/mcp_leading.rs
+2 crates/tisty-cli/tests/mcp_widened_surface.rs
 1 crates/tisty-cli/tests/paths_without_appdata.rs
 2 crates/tisty-cli/tests/run_hook.rs
 12 crates/tisty-core/src/agents/hook_run_test.rs

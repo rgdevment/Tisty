@@ -9,20 +9,20 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Find open or archived tasks and docs by text, source, project, folder, tag or date. Returns IDs, titles and a matching line, never bodies (open via `workspace_read`). Task filters exclude docs. `mode` is inferred; `{}` gives the taxonomy. Page with `after`.",
+  "description": "Find open or archived tasks and docs by text, source, parent, list, folder, tag, owner or dates; `due` lists what is overdue, due today or soon, by date. Returns IDs, titles and a matching line, never bodies: open one with `workspace_read`. Search before creating. Task filters but `tag` exclude docs. `{}` gives lists, folders and tags; page with `after`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "after": {
-        "description": "Pagination offset when `total` exceeds returned count",
+        "description": "Offset for the next page when `total` is larger",
         "type": "integer"
       },
       "around": {
-        "description": "Context lines each side of an in_doc match (0-10, default 1)",
+        "description": "Lines each side of an `in_doc` match (0-10, default 1)",
         "type": "integer"
       },
       "by_agent": {
-        "description": "Filter tasks: true = agent-created, false = person-created",
+        "description": "true: tasks an agent created; false: the person's",
         "type": "boolean"
       },
       "date_from": {
@@ -34,27 +34,44 @@ expression: tool
         "type": "string"
       },
       "doc": {
-        "description": "Document ID for mode=\"in_doc\" line search with `query`",
+        "description": "Doc ID for an `in_doc` line search with `query`",
+        "type": "string"
+      },
+      "due": {
+        "description": "Open tasks by date: past due, due today, or within 3 days",
+        "enum": [
+          "overdue",
+          "today",
+          "soon"
+        ],
         "type": "string"
       },
       "folder": {
-        "description": "Filter/list docs by folder name, path, or ID",
+        "description": "Folder name, path or ID",
+        "type": "string"
+      },
+      "for": {
+        "description": "Tasks with this owner",
+        "enum": [
+          "agent",
+          "person"
+        ],
         "type": "string"
       },
       "from_source": {
-        "description": "Filter tasks whose `source` starts with this prefix",
+        "description": "Tasks whose `source` starts with this",
         "type": "string"
       },
       "limit": {
-        "description": "Max results (default 10/max 100; project 50/100; folder 50/200)",
+        "description": "Max results (default 10, max 100)",
         "type": "integer"
       },
       "lines": {
-        "description": "Matching line per hit (default true; false: titles only)",
+        "description": "Matching line per hit (default true)",
         "type": "boolean"
       },
       "list": {
-        "description": "Filter tasks by exact list name",
+        "description": "Exact list name",
         "type": "string"
       },
       "mode": {
@@ -70,19 +87,19 @@ expression: tool
         "type": "string"
       },
       "part_of": {
-        "description": "Parent task ID; alone, its parts grouped by stage",
+        "description": "Parent task ID or title; alone, its parts by stage",
         "type": "string"
       },
       "query": {
-        "description": "Search terms (accents ignored; quote phrases); optional when filtering",
+        "description": "Words (accents ignored; quote phrases); optional when filtering",
         "type": "string"
       },
       "said_done": {
-        "description": "Filter tasks pending human confirmation",
+        "description": "Tasks said done, awaiting the person",
         "type": "boolean"
       },
       "scope": {
-        "description": "Search scope (default \"either\")",
+        "description": "Default \"either\"",
         "enum": [
           "open",
           "archive",
@@ -91,11 +108,11 @@ expression: tool
         "type": "string"
       },
       "source": {
-        "description": "Exact source URL/ID deduplication check (not with `query`)",
+        "description": "Exact source check before creating (not with `query`)",
         "type": "string"
       },
       "tag": {
-        "description": "Filter tasks by tag (# optional)",
+        "description": "Tag (# optional)",
         "type": "string"
       }
     },

@@ -9,12 +9,12 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Change one table in a doc or task page by rows and columns, never its raw Markdown. Use it for tables instead of `doc_edit`; read it first via `workspace_read(view=\"table\")`. Returns its columns, rows, cells breaking a column type, and new `print`.",
+  "description": "Change one table in a doc or task page by cell, row or column, never its raw Markdown: the safe way to write a table (`doc_edit` is for prose). `set` (`row`, `column`, `value`), `add_row` (`values`), `remove_row` (`row`), `sort` (`column`, `down`), `add_column` (`title`, `type`), `rename_column` (`column`, `title`), `set_type` (`column`, `type`), `remove_column` (`column`). Read it first (`workspace_read`, `view: \"table\"`). Returns columns, rows, off-type cells and the new `print`; undo with `doc_edit` `restore`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "Table write operation",
+        "description": "What to change",
         "enum": [
           "set",
           "add_row",
@@ -36,19 +36,23 @@ expression: tool
             "type": "string"
           }
         ],
-        "description": "1-based index or header (`set`, `sort` and column actions)"
+        "description": "1-based number or header, with or without its `{type}`"
       },
       "doc": {
-        "description": "Document ID or task-page filename",
+        "description": "Doc ID or task-page filename",
         "type": "string"
       },
       "down": {
-        "description": "For `sort`: true sorts descending",
+        "description": "Sort descending",
         "type": "boolean"
       },
       "keep_compaction": {
-        "description": "Confirm keeping prior compaction on user request",
+        "description": "Keep an earlier compaction, when the person asks",
         "type": "boolean"
+      },
+      "print": {
+        "description": "From your read: refused if someone wrote since",
+        "type": "string"
       },
       "row": {
         "anyOf": [
@@ -59,7 +63,7 @@ expression: tool
             "type": "string"
           }
         ],
-        "description": "For `set`/`remove_row`: 1-based row number or first-cell text"
+        "description": "1-based number or first-cell text"
       },
       "table": {
         "anyOf": [
@@ -70,18 +74,18 @@ expression: tool
             "type": "string"
           }
         ],
-        "description": "1-based table index or heading above it (omit if single table)"
+        "description": "1-based table number or the heading above it (omit if one)"
       },
       "title": {
-        "description": "For `rename_column`/`add_column`: column title",
+        "description": "Column title",
         "type": "string"
       },
       "type": {
-        "description": "For `set_type`/`add_column`: type syntax e.g. `number`, `money USD sum`, `date`, `check`",
+        "description": "text, number, money USD, percent, date, duration, check, select, tags, rating, link or url; add sum or avg to total",
         "type": "string"
       },
       "value": {
-        "description": "For `set`: cell value (\"\" clears)",
+        "description": "Cell value (\"\" clears)",
         "type": "string"
       },
       "values": {
@@ -92,7 +96,7 @@ expression: tool
             "boolean"
           ]
         },
-        "description": "For `add_row`: map of column title to cell value",
+        "description": "Column title to cell value",
         "type": "object"
       }
     },

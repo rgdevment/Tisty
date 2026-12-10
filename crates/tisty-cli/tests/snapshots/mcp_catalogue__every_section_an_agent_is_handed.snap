@@ -10,7 +10,7 @@ Ask `workspace_guide` (`kind: "rules"`) for the section you need now, by its `to
 - `"tasks/made-of"` (763 characters): What a task is made of — title, description, steps, parts, list, dates, priority, tags, source.
 - `"tasks/dates"` (819 characters): Its two dates — date and deadline, and the `standing` worked out from them.
 - `"tasks/archive"` (979 characters): The archive is history to consult — closed tasks as answers, asking to reopen one.
-- `"tasks/creating"` (1,815 characters): Creating tasks — `source`, `again`, `for`, the list, reminders.
+- `"tasks/creating"` (1,825 characters): Creating tasks — `source`, `again`, `for`, the list, reminders.
 - `"tasks/working"` (2,888 characters): Working on a task — keeping it true, whose it is, ticking, resolving, parts.
 - `"tasks/page"` (2,490 characters): A task's page — its sections, boxes as steps, notes and compacting them.
 - `"tasks/layers"` (1,406 characters): A task in layers — its index, step pages, records for PRs, issues and what is pending.
@@ -25,4 +25,4 @@ Ask `workspace_guide` (`kind: "rules"`) for the section you need now, by its `to
 - `"tidying/compacting"` (3,806 characters): Compacting — putting documents and task pages back in order.
 - `"ideas"` (3,600 characters): Ideas — making the sheet, jotting, sorting and marking ideas.
 
-`"all/whole"` brings every rule at once: 39,034 characters, about 9,758 tokens.
+`"all/whole"` brings every rule at once: 39,044 characters, about 9,761 tokens.

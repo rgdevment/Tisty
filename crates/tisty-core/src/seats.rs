@@ -103,6 +103,11 @@ pub fn led(cache: &Path, task: &str, lead: &Lead) {
     }
 }
 
+pub fn let_go(cache: &Path, task: &str, seat: &str) -> bool {
+    let held = lead_of(cache, task).is_some_and(|lead| lead.seat == seat);
+    held && lead_file(cache, task).is_some_and(|file| std::fs::remove_file(file).is_ok())
+}
+
 pub fn sweep(cache: &Path, now: std::time::SystemTime) {
     if let Ok(all) = std::fs::read_dir(cache.join(LEADS)) {
         for one in all.flatten() {

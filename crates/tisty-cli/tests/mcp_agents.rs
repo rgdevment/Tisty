@@ -591,8 +591,16 @@ const NAMES_A_DOCUMENT: [&str; 10] = [
 const NAMES_A_FOLDER: [&str; 2] = ["folder", "inside"];
 const PROPOSES: [&str; 1] = ["doc_edit"];
 // A task, step, note, path, heading, cell or setting: never a document or a folder.
-const NAMES_NEITHER: [&str; 66] = [
+const NAMES_NEITHER: [&str; 74] = [
     "action",
+    "new_list",
+    "add_tags",
+    "remove_tags",
+    "remove_reminders",
+    "lead",
+    "even_if_shorter",
+    "repeat",
+    "until",
     "record",
     "why",
     "add_reminders",
@@ -857,6 +865,32 @@ fn every_tool_that_writes_keeps_agents_however_a_name_is_wrapped() {
         json!({ "action": "create_folder", "name": "Claude", "icon": "home" }),
         false,
     );
+}
+
+#[test]
+fn renaming_and_moving_folders_keeps_agents_however_a_name_is_wrapped() {
+    let served = Served::new();
+    let person = person::Person::at(served.home.path());
+    person.makes_folder("Notes", None, None);
+    let stays_put = |args: Value| {
+        let folders = served.folders();
+        let placed = served.placed();
+        let said = served.call("doc_organize", args.clone());
+        assert_eq!(said["result"]["isError"], true, "{args}: {said}");
+        assert_eq!(served.folders(), folders, "{args} changed a folder");
+        assert_eq!(served.placed(), placed, "{args} moved something in AGENTS");
+    };
+    for said in folders_as_an_agent_could_write_them(&served) {
+        stays_put(json!({ "action": "rename_folder", "folder": said, "name": "Elsewhere" }));
+        let an_id =
+            said.trim().len() == 26 && said.trim().chars().all(|c| c.is_ascii_alphanumeric());
+        if !an_id {
+            stays_put(json!({ "action": "rename_folder", "folder": "Notes", "name": said }));
+        }
+        stays_put(json!({ "action": "move_folder", "name": said, "folder": "Notes" }));
+        stays_put(json!({ "action": "move_folder", "name": "Notes", "folder": said }));
+        stays_put(json!({ "action": "move_folder", "name": said, "folder": "" }));
+    }
 }
 
 #[test]
