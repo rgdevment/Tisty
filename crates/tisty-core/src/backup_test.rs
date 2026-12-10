@@ -1029,6 +1029,7 @@ fn a_zip_cannot_name_its_way_out_of_the_data_directory() {
         "originals/../../etc/passwd",
         "history/../../etc/passwd",
         "history/a3f1-0001/.lock",
+        "store/dev_a/active.torn",
     ] {
         assert_eq!(safe(climbing), None, "«{climbing}» got out");
     }
@@ -1037,7 +1038,6 @@ fn a_zip_cannot_name_its_way_out_of_the_data_directory() {
         "store/Dev_A/active.tisty",
         "store/dev_a657da33 2/000001.tisty",
         "store/dev_a/notes.txt",
-        "store/dev_a/active.torn",
         "docs/.spent-dev_a",
         "attachments/installer-a1b2c3d4.part",
     ] {
