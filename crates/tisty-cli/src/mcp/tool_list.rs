@@ -137,27 +137,27 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_create",
             "title": "Create one or more tasks",
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
-            "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). `parts` adds subtasks (1 level). With `source` (ticket, URL, idea name) a repeat writes nothing and returns the task that exists; `again` redoes a closed one. Returns each ID, its list and a link for the person; tags it #agent. Lasting reference: `doc_create`; existing tasks: `task_update`.",
+            "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). `date` is the planned day (the start, with a hard `deadline`); `list` an existing list, or a new one with `new_list` when the person asks; `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; `again` redoes a closed one. Returns each ID, its list and a link for the person; tags it #agent. Lasting reference: `doc_create`; existing tasks: `task_update`.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "title": { "type": "string", "description": "One line (<=500 chars)" },
                     "for": { "type": "string", "enum": ["agent", "person"], "description": "Required owner: \"agent\" or \"person\"" },
                     "tasks": { "type": "array", "items": task_item(items), "description": "Up to 32 tasks, each with this call's fields; omit the top-level ones" },
                     "parts": { "type": "array", "items": part_item(items), "description": "Up to 32 subtasks, each with the task fields but `parts`; `for` defaults to the parent's" },
-                    "part_of": { "type": "string", "description": "Open parent task ID: make this a subtask" },
+                    "part_of": { "type": "string", "description": "Open parent task ID" },
                     "description": { "type": "string", "description": "Details in Tisty Markdown (<=64,000 chars)" },
-                    "date": { "type": "string", "description": "Planned day (YYYY-MM-DD), or start day with `deadline`" },
-                    "deadline": { "type": "string", "description": "Hard due date (YYYY-MM-DD)" },
+                    "date": { "type": "string", "description": "YYYY-MM-DD" },
+                    "deadline": { "type": "string", "description": "YYYY-MM-DD" },
                     "remind": { "type": "array", "items": { "type": "string" }, "description": "Ring times, YYYY-MM-DD HH:MM (<=32); a bare day rings at 09:00" },
                     "priority": { "type": "string", "enum": ["do", "decide", "delegate", "minor"], "description": "Eisenhower quadrant, when the person gives one" },
-                    "list": { "type": "string", "description": "Existing list name (see `workspace_catch_up`)" },
-                    "new_list": { "type": "boolean", "description": "Make `list` when the person asked for a new list" },
+                    "list": { "type": "string", "description": "List name (see `workspace_catch_up`)" },
+                    "new_list": { "type": "boolean", "description": "Make `list`, at the person's request" },
                     "tags": { "type": "array", "items": { "type": "string" }, "description": "Subject words (<=32; reuse existing tags)" },
                     "steps": { "type": "array", "items": { "type": "string" }, "description": "Checklist (<=200, <=100 chars each)" },
                     "source": { "type": "string", "description": "Origin: issue or PR URL, email ID, ticket key or idea name (an idea leaves Ideas)" },
                     "again": { "type": "boolean", "description": "Redo a closed `source`, only when the person asks" },
-                    "repeat": { "type": "string", "description": "Repeats from `date`: day, week, month, year or N of one (`2 weeks`); add `after done` to count from done" },
-                    "until": { "type": "string", "description": "Last day `repeat` runs (YYYY-MM-DD)" }
+                    "repeat": { "type": "string", "description": "`week`, `2 weeks` or `month after done`; day, week, month, year" },
+                    "until": { "type": "string", "description": "Last day it repeats (YYYY-MM-DD)" }
                 }
             }))
         }),
@@ -191,20 +191,20 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_edit_steps",
             "title": "Manage task steps and state",
             "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false },
-            "description": "Add, tick, untick, reword, discard (with `why`), mark important, move, or remove/hand off steps on an open task, or set its page `state`. Metadata via `task_update`, notes via `task_note`. On `person` tasks `tick` is your word for them to confirm; `remove` + `to_person: true` hands steps to their subtask. Returns the steps left and the next call.",
+            "description": "Work an open task's checklist; steps go by `ref` or exact text, all or nothing. `add` (`steps`, maybe `before`/`after` a step), `tick`/`untick`/`important`/`unimportant`/`undiscard` (`steps`), `reword` (`step`, `text`), `discard` (`steps`, `why`), `move` (`step`, `before`/`after`), `remove` (`steps` onto task `to`, or `to_person` with its `title`), `set_state` (`state`, also with `tick`). On a person's task a tick is your word, for them to confirm. Metadata: `task_update`; notes: `task_note`; ending it: `task_resolve`. Returns the steps left and the next call.",
             "inputSchema": on_a_task(
                 json!({
                     "action": { "type": "string", "enum": ["add", "tick", "untick", "reword", "remove", "set_state", "discard", "undiscard", "important", "unimportant", "move"], "description": "What to do" },
-                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Step refs or exact texts, all or nothing (record refs too for discard and important; <=100 chars each to add)" },
-                    "step": { "type": "string", "description": "One step ref or exact text (required to `reword`)" },
-                    "before": { "type": "string", "description": "To `add` or `move`: put them before this step" },
-                    "after": { "type": "string", "description": "To `add` or `move`: put them after this step" },
-                    "why": { "type": "string", "description": "Required to `discard`: why it will not be done" },
-                    "text": { "type": "string", "description": "New text to `reword` (<=100 chars)" },
-                    "to": { "type": "string", "description": "To `remove`: open task ID that takes the steps" },
-                    "to_person": { "type": "boolean", "description": "To `remove`: hand the steps to the person's own subtask" },
-                    "title": { "type": "string", "description": "That subtask's title if it is made" },
-                    "state": { "type": "string", "description": "Where it stands, written whole (<=3,000 chars; with tick or set_state)" }
+                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Step refs or texts (record refs too for discard and important; <=100 chars each to add)" },
+                    "step": { "type": "string", "description": "One step ref or text" },
+                    "before": { "type": "string", "description": "Step to go before" },
+                    "after": { "type": "string", "description": "Step to go after" },
+                    "why": { "type": "string", "description": "Why it will not be done" },
+                    "text": { "type": "string", "description": "New text (<=100 chars)" },
+                    "to": { "type": "string", "description": "Open task ID that takes them" },
+                    "to_person": { "type": "boolean", "description": "Hand them to the person's own subtask" },
+                    "title": { "type": "string", "description": "Its title if it is made" },
+                    "state": { "type": "string", "description": "Where it stands, written whole (<=3,000 chars)" }
                 }),
                 &["action"],
             )
