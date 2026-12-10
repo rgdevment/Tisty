@@ -131,26 +131,19 @@ parts that aren't reassuring.
 | [Logseq](https://github.com/logseq/logseq) | Desktop & iOS | Your disk | AGPL-3.0 |
 | [Joplin](https://github.com/laurent22/joplin) | Desktop & mobile | Your disk, sync you pick | AGPL-3.0 |
 | [Notion](https://www.notion.com) / [Todoist](https://todoist.com) | Everywhere | Their servers, account | Closed source |
-| [Basic Memory](https://github.com/basicmachines-co/basic-memory) | Windows, macOS, Linux; web & mobile with cloud | Your disk as Markdown (paid cloud) | AGPL-3.0 |
-| [claude-mem](https://github.com/thedotmack/claude-mem) | Windows, macOS, Linux | Your disk, SQLite + Chroma (opt-in cloud sync) | Apache-2.0 |
-| [Beads](https://github.com/gastownhall/beads) | Windows, macOS, Linux, FreeBSD | A Dolt database in your project | MIT |
-| [Backlog.md](https://github.com/MrLesk/Backlog.md) | Windows, macOS, Linux | Markdown files in your repo | MIT |
-| [ai-memory](https://github.com/akitaonrails/ai-memory) | macOS, Linux; Windows via WSL2 | A server you run, Markdown wiki in git | MIT |
+| [Basic Memory](https://github.com/basicmachines-co/basic-memory) | Windows, macOS, Linux, web | Your disk (paid cloud) | AGPL-3.0 |
+| [claude-mem](https://github.com/thedotmack/claude-mem) | Windows, macOS, Linux | Your disk | Apache-2.0 |
+| [Beads](https://github.com/gastownhall/beads) | Windows, macOS, Linux, FreeBSD | A database in your repo | MIT |
+| [Backlog.md](https://github.com/MrLesk/Backlog.md) | Windows, macOS, Linux | Files in your repo | MIT |
+| [ai-memory](https://github.com/akitaonrails/ai-memory) | macOS, Linux; Windows via WSL2 | A server you run | MIT |
 
 Each is better than Tisty at something: Obsidian and Logseq have a decade of
 plugins, Joplin runs on your phone, Notion models anything you can describe and
-Todoist catches a task faster. Basic Memory and claude-mem search by meaning,
-claude-mem records what your agent does without being asked, Beads lets several
-agents claim work in one repo, Backlog.md keeps tasks next to the code and
-ai-memory hands a session from one agent vendor to another, with one server for
-a team.
-Tisty keeps tasks and documents in one store and one search, an archive that
-keeps a finished task whole, and a door for the agent you already use. None of
-the agent tools is a native app made for you, with tasks and documents across
-all your projects, where you keep the last word: in Tisty the agent can't close
-or delete, and there's no AI inside and no account. Platform, storage and
-licence were checked in December 2026; the
-[full comparison](https://www.tisty.app/compare/) has more projects.
+Todoist catches a task faster. The agent-memory tools search by meaning, record
+on their own or live inside one repo. Tisty is the app you open yourself, with
+tasks and documents for all your projects, where your agent helps and you keep
+the last word. Checked in December 2026; the
+[full comparison](https://www.tisty.app/compare/) has more.
 
 ## Documentation
 
