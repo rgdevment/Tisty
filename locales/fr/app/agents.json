@@ -73,7 +73,7 @@
   "agentHookOriginalPutBack": "Tisty avait retiré de {{name}} l'entrée qui exécutait ce script :",
   "agentHookOriginalPutBackAsk": "Tisty doit-il la remettre ? Sinon, {{name}} n'exécutera plus ce script.",
   "agentHookOriginalPutBackYes": "Oui, la remettre",
-  "agentHookOriginalPutBackNo": "Non",
+  "agentHookOriginalPutBackNo": "Non, le laisser sans ce script",
   "agentHookOriginalChanged": "Cette entrée a changé depuis que cette page l'a lue. Regarde de nouveau.",
   "agentHookWhenRuns": "Quand il s'exécute",
   "agentHookRuns": "S'exécute",

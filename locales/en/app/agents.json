@@ -73,7 +73,7 @@
   "agentHookOriginalPutBack": "Tisty had taken the entry that ran this script out of {{name}}:",
   "agentHookOriginalPutBackAsk": "Should Tisty put it back? If not, {{name}} will no longer run this script.",
   "agentHookOriginalPutBackYes": "Yes, put it back",
-  "agentHookOriginalPutBackNo": "No",
+  "agentHookOriginalPutBackNo": "No, leave it without this script",
   "agentHookOriginalChanged": "That entry changed since this page read it. Look again.",
   "agentHookWhenRuns": "When it runs",
   "agentHookRuns": "Runs",
