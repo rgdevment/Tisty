@@ -543,7 +543,7 @@ Use           8 times in 30 days · last yesterday · the agent chose 6, you 2
 In context    about 45 tokens always · about 1,200 more when used
 ```
 
-- **Use**: the times an agent activated it in the last 30 days, the latest, and who chose it: the agent on its own, or you by typing it. A use that two hooks hear, such as the plugin's and Tisty's own, counts once.
+- **Use**: the times an agent activated it in the last 30 days, the latest, and who chose it: the agent on its own, or you by typing it. A use that two hooks note, such as the plugin's and Tisty's own, counts once.
 - **In context**: what the agent loads in every session, its description, and what it loads when it uses it, the rest of the text. It is a rough count, about 4 characters per token.
 - In the **Skills** group, a line such as «3 skills not used in 30 days» gathers them. Each unused skill costs its description in every session.
 - They get no rating. To know whether a skill activates when it should and improves the result, there are tools that evaluate it with a model, such as `claude plugin eval`.

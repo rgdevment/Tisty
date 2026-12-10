@@ -1039,12 +1039,16 @@ happens on its own:
     that agent goes.
   - With Relay between your computers on, they also keep what that item, below,
     says.
-- **How much your skills are used.** It comes on. To count how much your
-  skills are used, Tisty keeps one line each time it hears a use, in
-  `cache/skill-runs` on this computer: when, the skill's name, the agent and
-  who chose it, the agent or you. Never the message, nor what the skill did.
-  When two hooks hear the same use, such as the plugin's and Tisty's own, it is
-  counted once.
+- **How much your skills are used.** So you can see which skills help you,
+  which ones your agent never picks and which cost context in every session
+  without being used, and clean them up or improve them, Tisty counts each use
+  of your skills. That count stays on this computer: Tisty does not send it
+  anywhere or sync it, and nobody else sees it. Only you do, on each skill's
+  card.
+  - Each use is noted in `cache/skill-runs`: when, the skill's name, the agent
+    and who chose it, the agent or you. Never the message, nor what the skill
+    did. When two hooks note the same use, such as the plugin's and Tisty's
+    own, it counts once.
   - With Tisty's hooks on in an agent, Tisty writes in its hooks file a few
     entries for this alone: in Claude Code, `PostToolUse` for its `Skill` tool
     and `UserPromptExpansion`; in Gemini CLI, `AfterTool` for
@@ -1069,7 +1073,7 @@ happens on its own:
   - Each day goes in its own file, and files are deleted once they are over
     30 days old. None of it is synced, backed up, put in a parcel or shared by
     link.
-  - **Measure the use of hooks and skills**, in
+  - It comes on. **Measure the use of hooks and skills**, in
     **Settings › Agents › Agents folder**, or `skill_use = false` in Tisty's
     `config.toml`, turns it off: Tisty takes those entries out of your agents,
     stops noting, and the window stops showing the use and your hooks'

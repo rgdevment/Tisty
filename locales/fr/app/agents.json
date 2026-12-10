@@ -277,7 +277,7 @@
   "skillUseYouOnly_one": "tapée par vous",
   "skillUseYouOnly_other": "toutes tapées par vous",
   "skillUseSetting": "Mesurer l'utilisation des hooks et des skills",
-  "skillUseSettingWhy": "Note vos hooks et compte sur cet ordinateur quand vos skills servent.",
+  "skillUseSettingWhy": "Montre quelles skills vous servent et lesquelles vos agents n'utilisent jamais, et note vos hooks. Tout reste sur cet ordinateur.",
   "skillUseUnseen": "Tisty ne voit pas son utilisation dans {{name}}",
   "skillCostLabel": "En contexte",
   "skillCostSaid": "environ {{name}} jetons toujours · environ {{other}} de plus à l'usage",

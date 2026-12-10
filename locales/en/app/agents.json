@@ -277,7 +277,7 @@
   "skillUseYouOnly_one": "typed by you",
   "skillUseYouOnly_other": "all typed by you",
   "skillUseSetting": "Measure the use of hooks and skills",
-  "skillUseSettingWhy": "Rates your hooks and counts on this computer when your skills are used.",
+  "skillUseSettingWhy": "Shows which skills help you and which your agents never use, and rates your hooks. It all stays on this computer.",
   "skillUseUnseen": "Tisty cannot see its use in {{name}}",
   "skillCostLabel": "In context",
   "skillCostSaid": "about {{name}} tokens always · about {{other}} more when used",

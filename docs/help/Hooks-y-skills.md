@@ -543,7 +543,7 @@ Uso           8 veces en 30 días · última ayer · el agente eligió 6, tú 2
 En contexto   unos 45 tokens siempre · unos 1 200 más al usarla
 ```
 
-- **Uso**: las veces que un agente la activó en los últimos 30 días, la última y quién la eligió: el agente solo, o tú al escribirla. Un uso que oyen dos hooks, como los del plugin y los de Tisty, cuenta una vez.
+- **Uso**: las veces que un agente la activó en los últimos 30 días, la última y quién la eligió: el agente solo, o tú al escribirla. Un uso que anotan dos hooks, como los del plugin y los de Tisty, cuenta una vez.
 - **En contexto**: lo que el agente carga en cada sesión, su descripción, y lo que carga al usarla, el resto del texto. Es una cuenta aproximada, de unos 4 caracteres por token.
 - En el grupo **Skills**, una línea como «3 skills sin uso en 30 días» las junta. Cada skill sin uso cuesta su descripción en todas las sesiones.
 - No tienen nota. Para saber si una skill se activa cuando debe y mejora el resultado, existen herramientas que la evalúan con un modelo, como `claude plugin eval`.

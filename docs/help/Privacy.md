@@ -419,7 +419,9 @@ Short of those answers Tisty never empties or deletes an agent's file, apart fro
 
 **How much your skills are used**
 
-It comes on. To count how much your skills are used, Tisty keeps one line each time it hears a use, in `cache/skill-runs` on this computer: when, the skill's name, the agent and who chose it, the agent or you. Never the message, nor what the skill did. When two hooks hear the same use, such as the plugin's and Tisty's own, it is counted once.
+So you can see which skills help you, which ones your agent never picks and which cost context in every session without being used, and clean them up or improve them, Tisty counts each use of your skills. That count stays on this computer: Tisty does not send it anywhere or sync it, and nobody else sees it. Only you do, on each skill's card.
+
+Each use is noted in `cache/skill-runs`: when, the skill's name, the agent and who chose it, the agent or you. Never the message, nor what the skill did. When two hooks note the same use, such as the plugin's and Tisty's own, it counts once.
 
 - **Where it sees it.** With Tisty's hooks on in an agent, Tisty writes in its hooks file a few entries for this alone:
   - Claude Code, in `~/.claude/settings.json`: `PostToolUse` for its `Skill` tool and `UserPromptExpansion`, which runs when you type a `/name`;
@@ -435,7 +437,7 @@ It comes on. To count how much your skills are used, Tisty keeps one line each t
 - **How long it lasts.** Each day goes in its own file, and files are deleted once they are over 30 days old.
 - **It does not travel.** It is not synced or put in a backup, a parcel or a link.
 - **Where it cannot see it.** Tisty sees the use only in the six agents above. In any other, such as Cursor or Antigravity, a read with the agent's own file tool leaves nothing, and the skill's card says Tisty cannot see its use there. Tisty does not read your agents' conversations to find out.
-- **To turn it off**, **Measure the use of hooks and skills**, in **Settings › Agents › Agents folder**, or `skill_use = false` in Tisty's `config.toml`:
+- **To turn it off.** It comes on; **Measure the use of hooks and skills**, in **Settings › Agents › Agents folder**, or `skill_use = false` in Tisty's `config.toml`, turns it off:
   - Tisty takes those entries out of your agents, stops noting, and the window stops showing the use and your hooks' rating.
   - Tisty's plugin for Claude Code brings its entries fixed: they still call Tisty, which leaves without noting anything.
   - What was already noted stays in `cache/skill-runs` until its 30 days pass, or until you delete that folder.
