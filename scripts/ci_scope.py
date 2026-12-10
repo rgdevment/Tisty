@@ -63,6 +63,7 @@ LOW_IMPACT_EXACT = {
 LOW_IMPACT_PREFIXES = (
     ".github/ISSUE_TEMPLATE/",
     ".github/codeql/",
+    "assets/hero/",
     "assets/mascot/",
     "assets/screens/",
     "hooks/",
