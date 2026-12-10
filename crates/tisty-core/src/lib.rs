@@ -188,18 +188,23 @@ pub enum Error {
     TextTooLong { bytes: u64, limit: u64 },
     #[error("serialization error: {0}")]
     Json(#[from] serde_json::Error),
-    #[error("malformed event at {file}:{line}: {source}")]
+    #[error("line {line} of {} is damaged: {source}", within_the_store(file))]
     MalformedEvent {
         file: String,
         line: usize,
         source: serde_json::Error,
     },
-    #[error("{file} holds {found} events, not what it was closed with: it arrived incomplete")]
+    #[error(
+        "{} holds {found} events, not what it was closed with: it arrived incomplete",
+        within_the_store(file)
+    )]
     TruncatedSegment {
         file: String,
         found: usize,
         declared: Option<usize>,
     },
+    #[error("the last line of {} is still being written", within_the_store(file))]
+    TornTail { file: String },
     #[error("segment {number:06} of {device} is missing: that slice of history is not here")]
     MissingSegment { number: usize, device: String },
     #[error(
@@ -229,6 +234,20 @@ pub enum Error {
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
+
+/// Said as the device and the segment alone: the folder above them is the person's account.
+fn within_the_store(file: &str) -> String {
+    let at = std::path::Path::new(file);
+    let named = |one: Option<&std::path::Path>| {
+        one.and_then(std::path::Path::file_name)
+            .map(|name| name.to_string_lossy().into_owned())
+    };
+    match (named(at.parent()), named(Some(at))) {
+        (Some(device), Some(segment)) => format!("{device}/{segment}"),
+        (None, Some(segment)) => segment,
+        _ => "a segment".into(),
+    }
+}
 
 impl Error {
     /// A file another program holds: replacing one it shares for reading is refused as access denied.
@@ -260,6 +279,7 @@ impl Error {
             Error::Json(_) => "json",
             Error::MalformedEvent { .. } => "malformedEvent",
             Error::TruncatedSegment { .. } => "truncatedSegment",
+            Error::TornTail { .. } => "tornTail",
             Error::MissingSegment { .. } => "missingSegment",
             Error::UnsupportedVersion { .. } => "unsupportedVersion",
             Error::BehindAPeer { .. } => "behindAPeer",
@@ -286,6 +306,7 @@ impl Error {
                 facts.push(("file", Fact::Path(file.into())));
                 facts.push(("line", Fact::Count(*line)));
             }
+            Error::TornTail { file } => facts.push(("file", Fact::Path(file.into()))),
             Error::TruncatedSegment { file, found, .. } => {
                 facts.push(("file", Fact::Path(file.into())));
                 facts.push(("found", Fact::Count(*found)));

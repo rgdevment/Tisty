@@ -81,6 +81,14 @@ pub fn takes_itself_there() -> bool {
     update::self_installs(update::route().route) && !update::from_a_mount()
 }
 
+pub fn damaged_words(lang: &str) -> String {
+    native::text(lang, "damaged").to_string()
+}
+
+pub fn still_writing_words(lang: &str) -> String {
+    native::text(lang, "stillWriting").to_string()
+}
+
 pub fn not_moved_words(lang: &str, why: &str) -> String {
     format!("{}{why}", native::text(lang, "notMoved"))
 }

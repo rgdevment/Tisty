@@ -381,6 +381,7 @@ fn parent_as_folder(name: &str, mut args: Value) -> Result<Value, Refused> {
 }
 
 fn called(paths: &Paths, name: &str, args: Value, taken: Option<&Takes>) -> Result<Value, Refused> {
+    hitching::whole_here(paths)?;
     let args = masking::args_unmasked(paths, name, args);
     let said = written_or_read(paths, name, args, taken);
     if !masking::reads_the_persons_words(name) {
@@ -530,7 +531,7 @@ fn opened(paths: &Paths) -> Result<(State, Store), Refused> {
 }
 
 fn admitted(paths: &Paths) -> Result<Option<(State, tisty_core::DeviceId)>, Refused> {
-    let config = tisty_core::Config::load_or_init(paths).map_err(hitch)?;
+    let config = hitching::whole_here(paths)?;
     let Some(agent) = config.agent_id else {
         return Ok(None);
     };
