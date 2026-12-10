@@ -43,6 +43,8 @@ pub const KNOWN_OPS: &[&str] = &[
     "task.log.edit",
     "task.resolve",
     "task.unresolve",
+    "task.reopen.ask",
+    "task.reopen.unask",
     "task.step.add",
     "task.step.done",
     "task.step.said",
@@ -206,6 +208,13 @@ pub enum Op {
     TaskResolve { id: TaskId, d: Resolve },
     #[serde(rename = "task.unresolve")]
     TaskUnresolve { id: TaskId },
+    /// An agent asks the person to reopen a task they closed; only `entry`, `at`, `by` and `via`
+    /// are read, and nothing reopens until the person says so.
+    #[serde(rename = "task.reopen.ask")]
+    TaskReopenAsk { id: TaskId, d: Resolve },
+    /// The asking is answered, either way: reopened or left closed.
+    #[serde(rename = "task.reopen.unask")]
+    TaskReopenUnask { id: TaskId },
 
     #[serde(rename = "task.step.add")]
     StepAdd { id: TaskId, d: StepAdd },
@@ -565,6 +574,8 @@ impl Op {
                 | Op::TaskPaged { .. }
                 | Op::StepSaid { .. }
                 | Op::StepUnsaid { .. }
+                | Op::TaskReopenAsk { .. }
+                | Op::TaskReopenUnask { .. }
         )
     }
 
@@ -584,6 +595,8 @@ impl Op {
             Op::TaskLogEdit { d, .. } => Op::TaskLogEdit { id, d },
             Op::TaskResolve { d, .. } => Op::TaskResolve { id, d },
             Op::TaskUnresolve { .. } => Op::TaskUnresolve { id },
+            Op::TaskReopenAsk { d, .. } => Op::TaskReopenAsk { id, d },
+            Op::TaskReopenUnask { .. } => Op::TaskReopenUnask { id },
             Op::StepAdd { d, .. } => Op::StepAdd { id, d },
             Op::StepDone { d, .. } => Op::StepDone { id, d },
             Op::StepUndone { d, .. } => Op::StepUndone { id, d },
@@ -759,6 +772,8 @@ impl Op {
             | Op::TaskLogEdit { id, .. }
             | Op::TaskResolve { id, .. }
             | Op::TaskUnresolve { id }
+            | Op::TaskReopenAsk { id, .. }
+            | Op::TaskReopenUnask { id }
             | Op::StepAdd { id, .. }
             | Op::StepDone { id, .. }
             | Op::StepUndone { id, .. }

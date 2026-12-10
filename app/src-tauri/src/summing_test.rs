@@ -113,3 +113,64 @@ fn a_blocked_task_nobody_shows_is_not_marked() {
 
     assert!(!marks.contains_key(&other.to_string()), "{marks:?}");
 }
+
+fn asking_to_reopen(state: &mut State, title: &str) -> TaskId {
+    let (_room, paths) = home();
+    let id = kept(&paths, state, title, None, None);
+    let task = state.tasks.get_mut(&id).unwrap();
+    task.status = tisty_core::model::Status::Done;
+    task.reopen_asked = Some(tisty_core::model::Resolved {
+        at: at(5),
+        by: DeviceId("dev_agent".into()),
+        entry: Ulid::generate(),
+        via: None,
+        drop: false,
+        branch: None,
+        pr: None,
+    });
+    id
+}
+
+fn column_of(state: &State, view: serde_json::Value) -> Vec<TaskId> {
+    let view = serde_json::from_value(view).unwrap();
+    let today = jiff::civil::date(2030, 1, 1);
+    let (found, _) = super::a_column(state, Some(view), today).unwrap();
+    found.into_iter().map(|task| task.id).collect()
+}
+
+#[test]
+fn a_closed_task_with_a_pending_ask_shows_in_an_open_list() {
+    let mut state = State::default();
+    let asking = asking_to_reopen(&mut state, "Renew the permit");
+
+    let shown = column_of(&state, serde_json::json!({}));
+
+    assert!(shown.contains(&asking), "{shown:?}");
+}
+
+#[test]
+fn a_closed_task_with_a_pending_ask_is_listed_once_in_the_archive_and_not_in_the_upcoming_view() {
+    let mut state = State::default();
+    let asking = asking_to_reopen(&mut state, "Renew the permit");
+
+    let archive = column_of(&state, serde_json::json!({ "archive": true }));
+    let upcoming = column_of(&state, serde_json::json!({ "window": "upcoming" }));
+
+    assert_eq!(
+        archive.iter().filter(|id| **id == asking).count(),
+        1,
+        "{archive:?}"
+    );
+    assert!(!upcoming.contains(&asking), "{upcoming:?}");
+}
+
+#[test]
+fn a_closed_task_without_an_ask_stays_out_of_an_open_list() {
+    let mut state = State::default();
+    let plain = asking_to_reopen(&mut state, "Plain");
+    state.tasks.get_mut(&plain).unwrap().reopen_asked = None;
+
+    let shown = column_of(&state, serde_json::json!({}));
+
+    assert!(!shown.contains(&plain), "{shown:?}");
+}

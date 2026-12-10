@@ -61,6 +61,8 @@ export type Chapter =
   | { chapter: "closed" }
   | { chapter: "dropped" }
   | { chapter: "reopened" }
+  | { chapter: "reopenasked" }
+  | { chapter: "leftclosed" }
   | { chapter: "converted"; from?: Reading | null; to?: Reading | null }
   | { chapter: "opened" }
   | { chapter: "shut" };

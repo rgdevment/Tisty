@@ -6013,7 +6013,7 @@ fn a_source_whose_task_was_closed_answers_closed_and_files_again_only_when_asked
 }
 
 #[test]
-fn a_finish_taken_back_leaves_the_task_marked_as_the_agents() {
+fn a_task_reopened_by_the_person_is_the_agents_to_work_on_again() {
     let served = Served::new();
     served.person().lets_the_agent_in();
     let id = filed(&served, "renovar el certificado");
@@ -6029,11 +6029,14 @@ fn a_finish_taken_back_leaves_the_task_marked_as_the_agents() {
     assert_eq!(kept["status"], serde_json::json!("open"), "{read}");
     assert!(kept["closed"].is_null(), "{read}");
     assert!(
-        kept["said_done"].is_string(),
-        "the person's mistaken finish does not unsay the agent: {read}"
+        kept["said_done"].is_null(),
+        "reopened, the old mark goes: {read}"
     );
-    let waiting = served.call("workspace_search", serde_json::json!({ "said_done": true }));
-    assert!(format!("{waiting}").contains(&id), "{waiting}");
+    let again = served.call(
+        "task_resolve",
+        serde_json::json!({ "outcome": "done", "task": &id, "body": "renovado otra vez" }),
+    );
+    assert_ne!(again["result"]["isError"], true, "{again}");
 }
 
 // The person erased it: an assistant reading the same message again is told so, and does not

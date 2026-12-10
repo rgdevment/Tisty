@@ -9,12 +9,12 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Mark an open task done or not-doing for human confirmation (never closes or deletes). `done` requires all steps ticked/vouched or discarded and all agent subtasks resolved. Include verification proof in `body`; add `branch`/`pr` when shipping code. Call once.",
+  "description": "Mark an open task done or not-doing, or ask to reopen a closed one, for human confirmation (never closes or deletes). `done` requires all steps ticked/vouched or discarded and all agent subtasks resolved. Include verification proof in `body`; add `branch`/`pr` when shipping code. Call once.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "body": {
-        "description": "Verification proof (commands, commits, results) or reason not doing",
+        "description": "Proof (commands, commits, results), or why not doing or reopen",
         "type": "string"
       },
       "branch": {
@@ -22,10 +22,11 @@ expression: tool
         "type": "string"
       },
       "outcome": {
-        "description": "Proposed resolution: completed or moot/won't-do",
+        "description": "Proposed resolution: completed, moot/won't-do, or reopen closed",
         "enum": [
           "done",
-          "not_doing"
+          "not_doing",
+          "reopen"
         ],
         "type": "string"
       },
@@ -34,7 +35,7 @@ expression: tool
         "type": "string"
       },
       "task": {
-        "description": "Open task ID",
+        "description": "Task ID (closed for `reopen`)",
         "type": "string"
       }
     },

@@ -315,6 +315,12 @@ pub struct Task {
     pub created_by: Option<crate::event::DeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolved: Option<Resolved>,
+    /// An agent asked the person to reopen it, closed as done; it stays closed until they answer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reopen_asked: Option<Resolved>,
+    /// The person answered an asking to reopen by leaving it closed: asking again is not an agent's.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub left_closed: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
     /// The zone the closing event was written in, so an hour reads back where it happened.
@@ -429,6 +435,8 @@ impl Task {
             hidden: false,
             created_by: None,
             resolved: None,
+            reopen_asked: None,
+            left_closed: false,
             source: None,
             closed_in: None,
             filled: false,

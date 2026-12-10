@@ -710,11 +710,12 @@ fn history(task: &Task) -> Refused {
         }
         false => "if the same work has come back, `workspace_read` how this one ended and",
     };
+    let ask = saying::ask_to_reopen(task);
     Refused::Tool(format!(
         "{:?} {how} is history now: it reads as it ended, and nothing on it changes — not its \
-         day, not its journal, not a mark saying it is done. And {look} create a new task with \
-         `task_create` whose description says so, naming this one by its title and the day it \
-         ended, with a source of its own. [{}]",
+         day, not its journal, not a mark saying it is done.{ask} And {look} create a new task \
+         with `task_create` whose description says so, naming this one by its title and the day \
+         it ended, with a source of its own. [{}]",
         task.title, task.id
     ))
 }

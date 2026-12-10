@@ -63,7 +63,10 @@ export function glyph(page: Page): string {
     case "dropped":
       return "⨯";
     case "reopened":
+    case "reopenasked":
       return "⊕";
+    case "leftclosed":
+      return "▣";
     case "opened":
     case "shut":
       return "◆";
@@ -151,6 +154,10 @@ export function phrase(page: Page, named: (id?: string | null) => string | undef
       return t("trailDropped");
     case "reopened":
       return t("trailReopened");
+    case "reopenasked":
+      return t("trailReopenAsked");
+    case "leftclosed":
+      return t("trailLeftClosed");
     case "converted":
       return page.to === "story"
         ? t("trailKeptStory")

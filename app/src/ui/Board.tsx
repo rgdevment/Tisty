@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { capture } from "../capturing";
-import { complete, fold, stillOpen } from "../core";
+import { complete, fold, leaveClosed, reopen, stillOpen } from "../core";
 import { useDesk } from "../desk";
 import { todayLong } from "../format";
 import { fill, t } from "../locales";
@@ -150,6 +150,8 @@ export default function Board() {
                 }
           }
           onKeepOpen={chosen.named === "archive" ? undefined : (one) => act(stillOpen(one.id))}
+          onReopen={(one) => act(reopen(one.id))}
+          onLeaveClosed={(one) => act(leaveClosed(one.id))}
           onConfirmAll={
             chosen.named === "archive"
               ? undefined

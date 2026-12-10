@@ -141,6 +141,8 @@ pub(super) fn said(state: &State, chapter: &Chapter) -> String {
         Chapter::Closed => "closed as done".to_string(),
         Chapter::Dropped => "dropped".to_string(),
         Chapter::Reopened => "reopened".to_string(),
+        Chapter::ReopenAsked => "asked to reopen it".to_string(),
+        Chapter::LeftClosed => "left it closed".to_string(),
         Chapter::Converted { .. } => "changed how it reads".to_string(),
         Chapter::Opened => "opened".to_string(),
         Chapter::Shut => "shut".to_string(),

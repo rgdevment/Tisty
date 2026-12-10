@@ -7,6 +7,7 @@ import {
   type Filed,
   fold,
   hang,
+  leaveClosed,
   patch,
   readAs,
   reopen,
@@ -58,6 +59,7 @@ export const detailOf = (one: Task, h: Hands) => ({
   },
   onReopen: () => h.act(reopen(one.id)),
   onStillOpen: () => h.act(stillOpen(one.id)),
+  onLeaveClosed: () => h.act(leaveClosed(one.id)),
   onStepsSaid: (keep: boolean, steps: string[]) => {
     const answered = stepsSaid(one.id, keep, steps);
     h.act(answered);

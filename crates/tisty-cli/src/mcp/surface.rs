@@ -26,7 +26,7 @@ use super::papers::tabling::{edit_table, shown as show_table};
 use super::papers::tongues::tongue_doc;
 use super::papers::writing::{append_doc, restore_doc, write_doc};
 use super::records;
-use super::saying::{say_done, say_not_doing};
+use super::saying::{say_done, say_not_doing, say_reopen};
 use super::spoken::spoken;
 use super::task_state;
 use super::task_trail;
@@ -558,22 +558,23 @@ fn task_note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
 }
 
 fn task_resolve(paths: &Paths, args: &Value) -> Result<Value, Refused> {
-    let outcome = require_enum(args, "outcome", &["done", "not_doing"])?;
+    let outcome = require_enum(args, "outcome", &["done", "not_doing", "reopen"])?;
     let clean = Value::Object(map_without(args, &["outcome"]));
+    if outcome != "done" && (text(args, "branch").is_some() || text(args, "pr").is_some()) {
+        return Err(Refused::Tool(
+            "`branch` and `pr` apply only to `outcome: \"done\"`.".into(),
+        ));
+    }
     match outcome {
         "done" => spoken(paths, "task_resolve", &clean, "body", |a| {
             say_done(paths, a)
         }),
-        "not_doing" => {
-            if text(args, "branch").is_some() || text(args, "pr").is_some() {
-                return Err(Refused::Tool(
-                    "`branch` and `pr` apply only to `outcome: \"done\"`.".into(),
-                ));
-            }
-            spoken(paths, "task_resolve", &clean, "body", |a| {
-                say_not_doing(paths, a)
-            })
-        }
+        "not_doing" => spoken(paths, "task_resolve", &clean, "body", |a| {
+            say_not_doing(paths, a)
+        }),
+        "reopen" => spoken(paths, "task_resolve", &clean, "body", |a| {
+            say_reopen(paths, a)
+        }),
         _ => unreachable!(),
     }
 }

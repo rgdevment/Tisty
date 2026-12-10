@@ -140,6 +140,26 @@ impl State {
         });
     }
 
+    /// Only a task closed as done takes an asking: one reopened, dropped or erased on another
+    /// machine before this arrived has nothing left to ask about.
+    pub(crate) fn reopen_asked(&mut self, event: &Event, id: &TaskId, d: &crate::event::Resolve) {
+        let said = crate::model::Resolved {
+            at: d.at.unwrap_or(event.timestamp),
+            by: d.by.clone().unwrap_or_else(|| event.device.clone()),
+            entry: d.entry,
+            via: d.via.clone().or_else(|| event.via.clone()),
+            drop: false,
+            branch: None,
+            pr: None,
+        };
+        self.with_task(*id, |t| {
+            if t.status == crate::model::Status::Done && t.reopen_asked.is_none() {
+                t.reopen_asked = Some(said);
+                t.left_closed = false;
+            }
+        });
+    }
+
     pub(crate) fn key_published(&mut self, event: &Event, d: &DeviceId, said: &str) {
         if !crate::signing::published(&mut self.keys, &event.device, d, said) {
             crate::witness::warn(

@@ -32,6 +32,7 @@ import Menu, { type Choice } from "./Menu";
 import Origin from "./Origin";
 import PaceBar from "./PaceBar";
 import Panel from "./Panel";
+import ReopenAsk from "./ReopenAsk";
 import Rounds from "./Rounds";
 import Routine from "./Routine";
 import Section from "./Section";
@@ -57,6 +58,7 @@ interface Props {
   onDiscard: () => void;
   onReopen: () => void;
   onStillOpen: () => void;
+  onLeaveClosed?: () => void;
   onStepsSaid?: (keep: boolean, steps: string[]) => Promise<unknown>;
   onErase: () => void;
   onFold: (away: boolean) => void;
@@ -103,6 +105,7 @@ export default function Detail({
   onDiscard,
   onReopen,
   onStillOpen,
+  onLeaveClosed,
   onStepsSaid,
   onErase,
   onFold,
@@ -286,6 +289,7 @@ export default function Detail({
           <span className="ml-auto font-normal text-faint">{stamped(task.resolved.at)}</span>
         </p>
       )}
+      {onLeaveClosed && <ReopenAsk task={task} onReopen={onReopen} onLeaveClosed={onLeaveClosed} />}
       {task.status === "open" && onStepsSaid && <Vouched task={task} onAnswer={answer} />}
       <Fields task={task} lists={lists} known={known} onPatch={onPatch} onError={onError} />
 

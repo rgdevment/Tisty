@@ -156,14 +156,14 @@ fn task_tools() -> Vec<Value> {
                     "part_of": { "type": "string", "description": "Open parent task ID to attach this task as a subtask" },
                     "description": { "type": "string", "description": "Task details in Tisty Markdown (<=64,000 chars)" },
                     "date": { "type": "string", "description": "Planned day (YYYY-MM-DD), or start day when `deadline` is set" },
-                    "deadline": { "type": "string", "description": "Hard due date (YYYY-MM-DD); only past deadlines become overdue" },
-                    "remind": { "type": "array", "items": { "type": "string" }, "description": "One-off ring times (YYYY-MM-DDTHH:MM, <=32); evening before for fixed-hour events" },
+                    "deadline": { "type": "string", "description": "Hard due date (YYYY-MM-DD)" },
+                    "remind": { "type": "array", "items": { "type": "string" }, "description": "One-off ring times (YYYY-MM-DDTHH:MM, <=32)" },
                     "priority": { "type": "string", "enum": ["do", "decide", "delegate", "minor"], "description": "Eisenhower priority (only if explicitly requested)" },
                     "list": { "type": "string", "description": "Existing list name (see workspace_catch_up); inbox only with a reason" },
                     "tags": { "type": "array", "items": { "type": "string" }, "description": "Plain subject words (<=32; reuse existing tags)" },
                     "steps": { "type": "array", "items": { "type": "string" }, "description": "Checklist items (<=200 items, <=100 chars each)" },
                     "source": { "type": "string", "description": "Origin ID/URL for deduplication; idea name removes it from Ideas" },
-                    "again": { "type": "boolean", "description": "Allow a new task from a closed/dropped `source` only when user asks to redo" }
+                    "again": { "type": "boolean", "description": "Redo a closed/dropped `source`, only when the user asks" }
                 }
             }))
         }),
@@ -222,11 +222,12 @@ fn task_tools() -> Vec<Value> {
         json!({
             "name": "task_resolve",
             "title": "Propose task completion or cancellation",
-            "description": "Mark an open task done or not-doing for human confirmation (never closes or deletes). `done` requires all steps ticked/vouched or discarded and all agent subtasks resolved. Include verification proof in `body`; add `branch`/`pr` when shipping code. Call once.",
+            "description": "Mark an open task done or not-doing, or ask to reopen a closed one, for human confirmation (never closes or deletes). `done` requires all steps ticked/vouched or discarded and all agent subtasks resolved. Include verification proof in `body`; add `branch`/`pr` when shipping code. Call once.",
             "inputSchema": on_a_task(
                 json!({
-                    "outcome": { "type": "string", "enum": ["done", "not_doing"], "description": "Proposed resolution: completed or moot/won't-do" },
-                    "body": { "type": "string", "description": "Verification proof (commands, commits, results) or reason not doing" },
+                    "task": { "type": "string", "description": "Task ID (closed for `reopen`)" },
+                    "outcome": { "type": "string", "enum": ["done", "not_doing", "reopen"], "description": "Proposed resolution: completed, moot/won't-do, or reopen closed" },
+                    "body": { "type": "string", "description": "Proof (commands, commits, results), or why not doing or reopen" },
                     "branch": { "type": "string", "description": "For `done`: git branch name (<=200 chars)" },
                     "pr": { "type": "string", "description": "For `done`: pull request number or URL (<=200 chars)" }
                 }),

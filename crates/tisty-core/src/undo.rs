@@ -23,6 +23,14 @@ pub fn inverse(event: &Event, before: &State) -> Option<Vec<Op>> {
     {
         back.push(Op::TaskHide { id: *id });
     }
+    if let Op::TaskReopen { id } = &event.op
+        && let Some(asked) = before
+            .tasks
+            .get(id)
+            .and_then(|was| was.reopen_asked.as_ref())
+    {
+        back.push(asked_again(*id, asked));
+    }
     // A tick or a reword clears the assistant's word on a step, so taking it back gives the word back.
     let marked = match &event.op {
         Op::StepDone { id, d } | Op::StepRemove { id, d } => Some((*id, d.step)),
@@ -139,6 +147,15 @@ fn resolved_again(id: crate::TaskId, was: &crate::model::Resolved) -> Op {
     }
 }
 
+fn asked_again(id: crate::TaskId, was: &crate::model::Resolved) -> Op {
+    Op::TaskReopenAsk {
+        id,
+        d: Resolve::new(was.entry)
+            .said_by(was.at, was.by.clone())
+            .through(was.via.clone()),
+    }
+}
+
 fn undoing(event: &Event, before: &State) -> Option<Op> {
     match &event.op {
         Op::TaskAdd { id, .. } => Some(Op::TaskDelete { id: *id }),
@@ -223,6 +240,14 @@ fn undoing(event: &Event, before: &State) -> Option<Op> {
         Op::TaskUnresolve { id } => Some(resolved_again(
             *id,
             before.tasks.get(id)?.resolved.as_ref()?,
+        )),
+        Op::TaskReopenAsk { id, .. } => match before.tasks.get(id)?.reopen_asked {
+            Some(_) => None,
+            None => Some(Op::TaskReopenUnask { id: *id }),
+        },
+        Op::TaskReopenUnask { id } => Some(asked_again(
+            *id,
+            before.tasks.get(id)?.reopen_asked.as_ref()?,
         )),
         Op::TaskLogEdit { id, d } => Some(Op::TaskLogEdit {
             id: *id,
