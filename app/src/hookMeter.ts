@@ -123,6 +123,12 @@ export interface Wait {
   readonly ofCalls: number;
 }
 
+/** One version's grade: the running one's is the hook's own; an earlier one's, on its calls alone. */
+export interface Graded {
+  readonly version: string;
+  readonly grade: number | null;
+}
+
 export interface Score {
   readonly grade: number | null;
   readonly wait: Wait | null;
@@ -131,6 +137,8 @@ export interface Score {
   readonly since: string | null;
   readonly parts: readonly ScorePart[];
   readonly signals: readonly Signal[] | null;
+  /** Latest call first; empty unless calls of two versions or more are in the window. */
+  readonly versions: readonly Graded[];
 }
 
 export interface Warning {
@@ -404,6 +412,15 @@ export const adviceSaid = (part: ScorePart): string | null => {
 
 const stoppedWord = (event: HookEvent | undefined): Counted =>
   event === "stop" ? "hookFactHandedBack" : "hookFactStopped";
+
+/** A version's grade, «3 of 5» or «no rating»; null where the hook is not graded or the version not listed. */
+export const versionGraded = (meter: Meter, name: string | null): string | null => {
+  const graded = meter.score?.versions.find((one) => one.version === name);
+  if (!graded) return null;
+  return graded.grade === null
+    ? t("hookVersionNoGrade")
+    : fill("hookScoreOf", String(graded.grade));
+};
 
 const currentTimes = (meter: Meter): Times =>
   meter.versions.find((one) => one.name !== null && one.name === meter.version) ?? meter;

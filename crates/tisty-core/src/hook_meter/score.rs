@@ -188,6 +188,14 @@ pub struct Wait {
     pub of_calls: u32,
 }
 
+/// One version's grade: the running one's is the hook's own; an earlier one's, on its calls alone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Graded {
+    pub version: String,
+    pub grade: Option<u8>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Score {
@@ -198,6 +206,8 @@ pub struct Score {
     pub since: Option<jiff::Timestamp>,
     pub parts: Vec<Part>,
     pub signals: Option<Vec<Signal>>,
+    /// Latest call first; empty unless calls of two versions or more are in the window.
+    pub versions: Vec<Graded>,
 }
 
 /// What a hook's yes declares, with what Tisty found around it; `None` where nobody looked.
@@ -249,35 +259,72 @@ pub fn scored(runs: &[&Run], declared: &Declared, now: jiff::Timestamp) -> Score
         until: now,
     };
     let mut score = graded(&current, declared, &span, now);
-    score.before = before(runs, declared, now);
+    let running = declared.version.as_deref();
+    score.before = running
+        .and_then(|running| prior(runs, running))
+        .and_then(|prior| alone(runs, prior, declared, now));
+    score.versions = versions(runs, running, score.grade, declared, now);
     score
 }
 
-// The version before is graded on its own calls alone: its yes and its script are gone.
-fn before(runs: &[&Run], declared: &Declared, now: jiff::Timestamp) -> Option<u8> {
-    let running = declared.version.as_deref()?;
-    let prior = runs
-        .iter()
+fn prior<'a>(runs: &[&'a Run], running: &str) -> Option<&'a str> {
+    runs.iter()
         .rev()
         .filter_map(|run| run.version.as_deref())
-        .find(|one| *one != running)?;
+        .find(|one| *one != running)
+}
+
+// A version that no longer runs is graded on its own calls alone: its yes and its script are gone.
+fn alone(runs: &[&Run], version: &str, declared: &Declared, now: jiff::Timestamp) -> Option<u8> {
     let calls: Vec<&Run> = runs
         .iter()
         .copied()
-        .filter(|run| run.version.as_deref() == Some(prior))
+        .filter(|run| run.version.as_deref() == Some(version))
         .collect();
     let span = Span {
         since: calls.first().map(|run| run.at),
         until: calls.last().map_or(now, |run| run.at),
     };
     let alone = Declared {
-        version: Some(prior.to_string()),
+        version: Some(version.to_string()),
         event: calls
             .last()
             .map_or_else(|| declared.event.clone(), |run| run.event.clone()),
         ..Declared::default()
     };
     graded(&calls, &alone, &span, span.until.min(now)).grade
+}
+
+fn versions(
+    runs: &[&Run],
+    running: Option<&str>,
+    grade: Option<u8>,
+    declared: &Declared,
+    now: jiff::Timestamp,
+) -> Vec<Graded> {
+    let mut latest: Vec<(&str, jiff::Timestamp)> = Vec::new();
+    for run in runs.iter().rev() {
+        let Some(version) = run.version.as_deref() else {
+            continue;
+        };
+        if latest.iter().all(|(seen, _)| *seen != version) {
+            latest.push((version, run.at));
+        }
+    }
+    if latest.len() < 2 {
+        return Vec::new();
+    }
+    latest.sort_by_key(|one| std::cmp::Reverse(one.1));
+    latest
+        .into_iter()
+        .map(|(version, _)| Graded {
+            version: version.to_string(),
+            grade: match running == Some(version) {
+                true => grade,
+                false => alone(runs, version, declared, now),
+            },
+        })
+        .collect()
 }
 
 fn graded(runs: &[&Run], declared: &Declared, span: &Span, now: jiff::Timestamp) -> Score {
@@ -316,6 +363,7 @@ fn graded(runs: &[&Run], declared: &Declared, span: &Span, now: jiff::Timestamp)
         since: span.since,
         parts,
         signals: declared.signals.clone(),
+        versions: Vec::new(),
     }
 }
 

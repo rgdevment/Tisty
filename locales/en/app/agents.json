@@ -203,6 +203,7 @@
   "hookScoreLittle_one": "Hardly used: {{count}} call in 30 days",
   "hookScoreLittle_other": "Hardly used: {{count}} calls in 30 days",
   "hookScoreBefore": "before: {{name}}",
+  "hookVersionNoGrade": "no rating",
   "hookScoreMore": "Details",
   "hookScoreLess": "Hide details",
   "hookFactRan_one": "{{count}} call",

@@ -485,7 +485,7 @@ La fila **Valoración** dice, plegada:
 - dónde se le va el tiempo: las 3 herramientas que más suman y una línea con las demás;
 - sus 3 llamadas más lentas, con «la detuvo» en las que detuvo o, en un hook al terminar un turno, «devolvió el turno»;
 - lo que pasó sin revisar, por motivo, solo si hubo: se le acabó el plazo, la cortó el agente antes, terminó con un código que no es 0 ni 2, su script cambió, falta el intérprete o no arrancó. Ahí también van las que no corrieron porque tú lo decidiste, con la puerta de los agentes cerrada o un agente sin tu sí; esas no son avisos;
-- por lugar y por versión, solo cuando hay más de uno: en este equipo y en una distro de WSL, o con llamadas de dos versiones.
+- por lugar y por versión, solo cuando hay más de uno: en este equipo y en una distro de WSL, o con llamadas de dos versiones. Las versiones van de la más reciente a la más antigua, cada una con su nota, o «sin nota» cuando sus llamadas de los últimos 30 días no alcanzan para una.
 
 **Cuándo tiene nota**
 La nota mira solo las llamadas de la versión que registraste, y espera a que esa versión lleve **8 horas de uso** (horas de reloj con al menos una llamada) y 100 llamadas que corrieron. Un hook que corre al empezar una sesión, al enviar un mensaje o al terminar un turno necesita 20.

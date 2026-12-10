@@ -685,6 +685,35 @@ fn a_hook_with_a_yes_here_serializes_a_score_in_camel_case() {
 }
 
 #[test]
+fn each_version_serializes_its_grade_in_the_order_of_the_list() {
+    let mut room = opened_room();
+    registered_guard(&mut room);
+    let cache = tempfile::tempdir().unwrap();
+    for (version, days) in [("aaaaaaaaaaaa", 3), ("bbbbbbbbbbbb", 1)] {
+        let mut run = tisty_core::hook_runs::Run::asked(
+            at_days_ago(days),
+            "guard.sh",
+            "codex",
+            "before-tool",
+        );
+        run.outcome = tisty_core::hook_runs::Outcome::Ran;
+        run.took_ms = Some(20);
+        run.version = Some(version.to_string());
+        assert!(tisty_core::hook_runs::kept(cache.path(), &run));
+    }
+    let meters = measured_here(&room, cache.path(), None);
+    let json = serde_json::to_value(&meters[0]).unwrap();
+    let graded = json["score"]["versions"].as_array().unwrap();
+    let listed = json["versions"].as_array().unwrap();
+    assert_eq!(graded.len(), 2);
+    for (one, part) in graded.iter().zip(listed) {
+        assert_eq!(one["version"], part["name"]);
+        assert!(one.as_object().unwrap().contains_key("grade"));
+    }
+    assert_eq!(graded[0]["version"], "bbbbbbbbbbbb");
+}
+
+#[test]
 fn a_hook_without_a_yes_in_the_ledger_serializes_a_null_score() {
     let room = opened_room();
     let cache = tempfile::tempdir().unwrap();

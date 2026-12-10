@@ -43,7 +43,16 @@ released() {
     echo "$sha256  $kept/$file" | shasum -a 256 -c -
   fi
   case "$file" in
-    *.zip) unzip -q "$kept/$file" -d "$unpacked" ;;
+    *.zip)
+      # Some Windows runners ship no unzip. There the GNU tar of Git Bash cannot
+      # open zips, but bsdtar in System32 can (macOS tar is bsdtar too).
+      if command -v unzip >/dev/null 2>&1; then
+        unzip -q "$kept/$file" -d "$unpacked"
+      elif [ -x /c/Windows/System32/tar.exe ]; then
+        /c/Windows/System32/tar.exe -xf "$kept/$file" -C "$unpacked"
+      else
+        tar -xf "$kept/$file" -C "$unpacked"
+      fi ;;
     *) tar xzf "$kept/$file" -C "$unpacked" ;;
   esac
   bin=$(find "$unpacked" -type f \( -name tisty -o -name tisty.exe \) | sed -n '1p')

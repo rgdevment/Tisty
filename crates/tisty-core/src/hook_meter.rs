@@ -6,7 +6,7 @@ use crate::hook_runs::{Outcome, Run};
 
 pub mod score;
 
-pub use score::{Declared, Score, Signal, SignalKind};
+pub use score::{Declared, Graded, Score, Signal, SignalKind};
 
 pub const DAYS: i64 = 30;
 const RECENT_DAYS: i64 = 7;
@@ -307,6 +307,26 @@ fn parts<'a>(
         .collect()
 }
 
+// The latest call first, so the version that runs now heads the list and the one it replaced follows.
+fn versions(runs: &[&Run], now: jiff::Timestamp) -> Vec<Part> {
+    let mut by: Vec<(jiff::Timestamp, Part)> = grouped(runs, |run| run.version.as_deref())
+        .into_iter()
+        .map(|(name, runs)| {
+            let last = runs.iter().map(|run| run.at).max().unwrap_or(now);
+            let part = Part {
+                name: name.map(str::to_string),
+                times: times(&runs, &runs, now),
+            };
+            (last, part)
+        })
+        .collect();
+    if by.len() < 2 {
+        return Vec::new();
+    }
+    by.sort_by_key(|one| std::cmp::Reverse(one.0));
+    by.into_iter().map(|(_, part)| part).collect()
+}
+
 fn total_ms(runs: &[&Run]) -> u64 {
     runs.iter().filter_map(|run| took(run)).sum()
 }
@@ -447,7 +467,7 @@ fn meter(
         tools,
         tools_rest,
         seats: parts(&runs, now, |run| run.distro.as_deref()),
-        versions: parts(&versioned, now, |run| run.version.as_deref()),
+        versions: versions(&versioned, now),
         score: declared.map(|declared| score::scored(&runs, declared, now)),
         version,
         times,
