@@ -478,3 +478,60 @@ fn a_code_parameter_is_a_secret_and_a_different_word_is_not() {
         assert_eq!(without_someone(url), url);
     }
 }
+
+#[test]
+fn without_params_drops_only_the_named_params_and_keeps_the_rest_as_written() {
+    let drop = |one: &str| one.starts_with("utm_");
+    assert_eq!(
+        without_params("https://e.com/a?q=rust&utm_source=x&page=2#f=1", drop),
+        "https://e.com/a?q=rust&page=2#f=1"
+    );
+    assert_eq!(
+        without_params("https://e.com/a?utm_source=x", drop),
+        "https://e.com/a"
+    );
+    assert_eq!(
+        without_params("https://e.com/a?q=rust%20x&page=2", drop),
+        "https://e.com/a?q=rust%20x&page=2"
+    );
+}
+
+#[test]
+fn secret_params_names_the_secret_ones_of_query_and_fragment_only() {
+    assert_eq!(
+        secret_params("https://e.com/a?q=1&access_token=abc#api_key=def"),
+        vec!["access_token=abc", "api_key=def"]
+    );
+    assert!(secret_params("https://e.com/a?q=1&page=2").is_empty());
+}
+
+#[test]
+fn weak_names_are_weakly_secret_and_strong_ones_are_not() {
+    for weak in [
+        "code=1",
+        "key=x",
+        "session=fall",
+        "auth=y",
+        "authorization=z",
+    ] {
+        assert!(weakly_secret(weak), "{weak}");
+    }
+    for strong in ["token=1", "access_token=x", "password=y"] {
+        assert!(!weakly_secret(strong), "{strong}");
+    }
+}
+
+#[test]
+fn a_route_in_the_fragment_stays_when_its_secret_goes() {
+    assert_eq!(
+        without_params(
+            "https://app.example.com/#/settings?tab=1&token=Abc123XyZ987",
+            secret_named
+        ),
+        "https://app.example.com/#/settings?tab=1"
+    );
+    assert_eq!(
+        secret_params("https://app.example.com/#/settings?token=Abc123XyZ987"),
+        vec!["token=Abc123XyZ987"]
+    );
+}

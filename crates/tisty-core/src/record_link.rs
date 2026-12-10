@@ -122,6 +122,65 @@ pub fn without_someone(url: &str) -> String {
     out
 }
 
+/// The link with every parameter `drop` names taken out of its query and fragment; the rest stays
+/// as written, and a link that loses nothing comes back untouched.
+pub fn without_params(url: &str, drop: impl Fn(&str) -> bool) -> String {
+    let (path, query, fragment) = cut(url);
+    if ![query, fragment]
+        .into_iter()
+        .flatten()
+        .any(|part| routed(part).1.split('&').any(&drop))
+    {
+        return url.to_string();
+    }
+    let mut out = path.to_string();
+    for (mark, part) in [('?', query), ('#', fragment)] {
+        let Some(part) = part else {
+            continue;
+        };
+        let (route, params) = routed(part);
+        let kept: Vec<&str> = params.split('&').filter(|one| !drop(one)).collect();
+        if !route.is_empty() || !kept.is_empty() {
+            out.push(mark);
+            out.push_str(route);
+            out.push_str(&kept.join("&"));
+        }
+    }
+    out
+}
+
+/// The parameters of a link's query and fragment whose name says they hold a secret, as written.
+pub fn secret_params(url: &str) -> Vec<&str> {
+    let (_, query, fragment) = cut(url);
+    [query, fragment]
+        .into_iter()
+        .flatten()
+        .flat_map(|part| routed(part).1.split('&'))
+        .filter(|one| secret_named(one))
+        .collect()
+}
+
+// A fragment such as `#/settings?tab=1` is a route of its own before its parameters.
+fn routed(part: &str) -> (&str, &str) {
+    match part.find('?') {
+        Some(at) => part.split_at(at + 1),
+        None => ("", part),
+    }
+}
+
+/// The link without a name or password before its host.
+pub fn without_user(url: &str) -> String {
+    let Some((scheme, rest)) = url.split_once("://") else {
+        return url.to_string();
+    };
+    let ends = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (authority, after) = rest.split_at(ends);
+    match authority.rsplit_once('@') {
+        Some((_, host)) => format!("{scheme}://{host}{after}"),
+        None => url.to_string(),
+    }
+}
+
 fn cut(url: &str) -> (&str, Option<&str>, Option<&str>) {
     let (before, fragment) = match url.split_once('#') {
         Some((before, fragment)) => (before, Some(fragment)),
@@ -164,7 +223,7 @@ const SECRET_WORDS: [&str; 17] = [
 // Run together, as `accesstoken`: `key` is left out, or `monkey` would be a secret.
 const SECRET_ENDS: [&str; 4] = ["token", "secret", "password", "apikey"];
 
-fn secret_named(param: &str) -> bool {
+pub fn secret_named(param: &str) -> bool {
     let Some((name, _)) = param.split_once('=') else {
         return false;
     };
@@ -174,6 +233,24 @@ fn secret_named(param: &str) -> bool {
         .any(|word| {
             SECRET_WORDS.contains(&word) || SECRET_ENDS.iter().any(|end| word.ends_with(end))
         })
+}
+
+// Words that name a secret only now and then: `?code=200`, `?key=name` and `?session=fall` hold none.
+const WEAK_WORDS: [&str; 5] = ["code", "key", "session", "auth", "authorization"];
+
+/// A secret-named parameter whose name says so only with one of the weak words.
+pub fn weakly_secret(param: &str) -> bool {
+    let Some((name, _)) = param.split_once('=') else {
+        return false;
+    };
+    let name = decoded(name).to_ascii_lowercase();
+    let secret: Vec<&str> = name
+        .split(|one: char| !one.is_ascii_alphanumeric())
+        .filter(|word| {
+            SECRET_WORDS.contains(word) || SECRET_ENDS.iter().any(|end| word.ends_with(end))
+        })
+        .collect();
+    !secret.is_empty() && secret.iter().all(|word| WEAK_WORDS.contains(word))
 }
 
 fn decoded(name: &str) -> String {

@@ -57,6 +57,7 @@ mod resources;
 mod resuming;
 mod reviewing;
 mod saying;
+mod secrets_out;
 mod sourced;
 mod spoken;
 mod surface;
@@ -387,7 +388,9 @@ fn parent_as_folder(name: &str, mut args: Value) -> Result<Value, Refused> {
 fn called(paths: &Paths, name: &str, args: Value, taken: Option<&Takes>) -> Result<Value, Refused> {
     hitching::whole_here(paths)?;
     let args = masking::args_unmasked(paths, name, args);
-    let said = written_or_read(paths, name, args, taken);
+    let (args, dropped) = secrets_out::args_without_secrets(name, args);
+    let said = written_or_read(paths, name, args, taken)
+        .map(|said| secrets_out::told_dropped(said, &dropped));
     if !masking::reads_the_persons_words(name) {
         return said;
     }
