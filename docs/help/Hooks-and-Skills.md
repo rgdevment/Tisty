@@ -485,7 +485,7 @@ The **Rating** row says, folded:
 - where its time goes: the 3 tools that add up the most and one line for the rest;
 - its 3 slowest calls, with «stopped it» on the ones it stopped or, on a hook at the end of a turn, «handed the turn back»;
 - what went through unchecked, by reason, only if anything did: it ran out of time, the agent cut it first, it ended with a code other than 0 or 2, its script changed, the interpreter is missing or it did not start. The ones that did not run because you chose so go there too, with the agents' door shut or an agent without your yes; those are not warnings;
-- by place and by version, only when there is more than one: on this computer and in a WSL distro, or with calls from two versions.
+- by place and by version, only when there is more than one: on this computer and in a WSL distro, or with calls from two versions. Versions go latest first, each with its rating, or «no rating» when its calls in the last 30 days are not enough for one.
 
 **When it has a rating**
 The rating looks only at the calls of the version you registered, and waits until that version has **8 hours of use** (clock hours with at least one call) and 100 calls that ran. A hook that runs at a session's start, when you send a message or at the end of a turn needs 20.
