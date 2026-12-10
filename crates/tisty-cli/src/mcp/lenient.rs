@@ -3,15 +3,8 @@ use tisty_core::{Paths, State, TaskId};
 
 use super::read_as::note;
 
-const DONE: [&str; 4] = ["completed", "complete", "finished", "closed"];
-const NOT_DOING: [&str; 6] = [
-    "cancelled",
-    "canceled",
-    "wont_do",
-    "won't_do",
-    "won't do",
-    "dropped",
-];
+const DONE: [&str; 3] = ["completed", "complete", "finished"];
+const NOT_DOING: [&str; 5] = ["cancelled", "canceled", "wont_do", "won't_do", "won't do"];
 
 pub(super) fn as_meant(paths: &Paths, name: &str, mut args: Value) -> Value {
     aliased(name, &mut args);

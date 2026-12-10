@@ -42,9 +42,9 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
     let query = text(args, "query");
     if query.is_none() && sifted.none() {
         return Err(Refused::Tool(
-            "`workspace_search` searches with words in `query`, or filters with `tag`, `list`, \
-             `by_agent`, `said_done`, `part_of`, `from_source`, `date_from`, or `date_to`; these \
-             came empty."
+            "`workspace_search` searches with words in `query`, or filters with `due`, `for`, \
+             `tag`, `list`, `by_agent`, `said_done`, `part_of`, `from_source`, `date_from`, or \
+             `date_to`; these came empty."
                 .into(),
         ));
     }

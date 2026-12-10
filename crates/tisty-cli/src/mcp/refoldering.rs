@@ -58,10 +58,10 @@ pub(super) fn rename_folder(paths: &Paths, args: &Value) -> Result<Value, Refuse
 }
 
 pub(super) fn move_folder(paths: &Paths, args: &Value) -> Result<Value, Refused> {
-    let (Some(which), Some(into)) = (text(args, "folder"), args.get("into")) else {
+    let (Some(which), Some(into)) = (text(args, "name"), args.get("folder")) else {
         return Err(Refused::Tool(
-            "`move_folder` takes the `folder` to move and `into`, the folder to put it in (\"\" \
-             for the top). Nothing changed."
+            "`move_folder` takes `name`, the folder to move, and `folder`, the one to put it in \
+             (\"\" for the top). Nothing changed."
                 .into(),
         ));
     };

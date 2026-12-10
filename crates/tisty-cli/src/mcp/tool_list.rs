@@ -61,7 +61,7 @@ fn workspace_tools() -> Vec<Value> {
             "name": "workspace_search",
             "title": "Search tasks, documents, and taxonomy",
             "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
-            "description": "Find open or archived tasks and docs by text, source, parent, list, folder, tag, owner or dates; `due` lists what is overdue, due today or soon, by date. Returns IDs, titles and a matching line, never bodies: open one with `workspace_read`. Search before creating, to update in place. Task filters exclude docs. `{}` gives lists, folders and tags; page with `after`.",
+            "description": "Find open or archived tasks and docs by text, source, parent, list, folder, tag, owner or dates; `due` lists what is overdue, due today or soon, by date. Returns IDs, titles and a matching line, never bodies: open one with `workspace_read`. Search before creating. Task filters exclude docs. `{}` gives lists, folders and tags; page with `after`.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "mode": { "type": "string", "enum": ["search", "source", "project", "folder", "taxonomy", "in_doc"], "description": "Inferred if omitted" },
@@ -118,11 +118,11 @@ fn workspace_tools() -> Vec<Value> {
             "name": "workspace_guide",
             "title": "Read Tisty rules, syntax, and help",
             "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
-            "description": "Read Tisty's own manual, not workspace data: workflow `rules`, `markdown` extensions or app `help`. Use it after a refusal you do not understand or before work of a kind new to this session (ideas, tables, a handoff); the server instructions hold the basics. No `topic` returns a short index; then fetch one topic or section. Static text; writes nothing but a `tisty-*` topic's name in the log.",
+            "description": "Read Tisty's own manual, not workspace data: workflow `rules`, `markdown` extensions or app `help`. Use it after a refusal you do not understand or before work of a kind new to this session (ideas, tables, a handoff); the server instructions hold the basics. No `topic` returns a short index; then fetch one topic or section. Static text; writes nothing; a `tisty-*` topic logs its name only.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "kind": { "type": "string", "enum": ["rules", "markdown", "help"], "description": "Workflow rules, Markdown extensions, or app help" },
-                    "topic": { "type": "string", "description": "From the index: basics, tasks, documents, tidying, ideas, a section (`tasks/<section>`), a recipe, a `tisty-*` skill, or all" },
+                    "topic": { "type": "string", "description": "From the index: basics, tasks, documents, tidying, ideas, a section (`tasks/<section>`), a recipe (plan, catch-up, handoff, tidy), a `tisty-*` skill, or all" },
                     "lang": { "type": "string", "enum": ["en", "es"], "description": "For `markdown` and `help` (default \"en\")" }
                 },
                 "required": ["kind"]
@@ -141,7 +141,7 @@ fn task_tools(items: Items) -> Vec<Value> {
             "inputSchema": shaped(json!({
                 "properties": {
                     "title": { "type": "string", "description": "One line (<=500 chars)" },
-                    "for": { "type": "string", "enum": ["agent", "person"], "description": "Required single owner" },
+                    "for": { "type": "string", "enum": ["agent", "person"], "description": "Required owner: \"agent\" or \"person\"" },
                     "tasks": { "type": "array", "items": task_item(items), "description": "Up to 32 tasks, each with this call's fields; omit the top-level ones" },
                     "parts": { "type": "array", "items": part_item(items), "description": "Up to 32 subtasks, each with the task fields but `parts`; `for` defaults to the parent's" },
                     "part_of": { "type": "string", "description": "Open parent task ID: make this a subtask" },
@@ -317,13 +317,12 @@ fn doc_tools() -> Vec<Value> {
             "name": "doc_organize",
             "title": "Organize folders, pages, and translations",
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
-            "description": "Arrange where docs live without touching their text; deletes nothing. `create_folder` (`name`, parent `folder`, `icon`, `color`; <=6 deep), `rename_folder` (`folder`, `name`), `move_folder` (`folder`, `into`), `file` (`docs` into `folder`, or out without it), `add_page`/`remove_page`/`reorder_pages` (pages of `parent`, 1 level), `link_translation`/`unlink_translation` (`docs[0]`, `parent`). Repeating one changes nothing. Text: `doc_edit`; archive or flag: `doc_annotate`. Returns where each now sits.",
+            "description": "Arrange where docs live without touching their text; deletes nothing. `create_folder` (`name`, parent `folder`, `icon`, `color`; <=6 deep), `rename_folder` (`folder`, new `name`), `move_folder` (`name` into `folder`, \"\" for the top), `file` (`docs` into `folder`, or out without it), `add_page`/`remove_page`/`reorder_pages` (pages of `parent`, 1 level), `link_translation`/`unlink_translation` (`docs[0]`, `parent`). Repeating one changes nothing. Text: `doc_edit`; archive or flag: `doc_annotate`. Returns where each now sits.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "action": { "type": "string", "enum": ["create_folder", "rename_folder", "move_folder", "file", "add_page", "remove_page", "reorder_pages", "link_translation", "unlink_translation"], "description": "What to arrange" },
                     "docs": { "type": "array", "items": { "type": "string" }, "description": "Doc IDs; one for translations or a placed `add_page`" },
                     "folder": { "type": "string", "description": "Folder name, path or ID" },
-                    "into": { "type": "string", "description": "New parent folder; \"\" for the top" },
                     "parent": { "type": "string", "description": "Parent doc ID, or the primary doc of a translation" },
                     "position": { "type": "string", "enum": ["first", "last"], "description": "Where `add_page` puts it" },
                     "after": { "type": "string", "description": "Sibling page ID to follow" },

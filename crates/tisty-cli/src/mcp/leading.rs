@@ -97,7 +97,8 @@ pub(super) fn stated(paths: &Paths, task: TaskId) {
 pub(super) fn handed(paths: &Paths, task: TaskId, lead: bool) -> Result<String, Refused> {
     let Some(me) = writer() else {
         return Err(Refused::Tool(
-            "this connection has no session of its own on this computer, so there is no lead to              take or let go; nothing changed."
+            "this connection has no session of its own on this computer, so there is no lead to \
+             take or let go; nothing changed."
                 .into(),
         ));
     };

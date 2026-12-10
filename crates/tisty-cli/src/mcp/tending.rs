@@ -35,7 +35,6 @@ pub(super) fn task_update(
         ));
     }
     let asked = Asked::of(args)?;
-    let named_list = super::new_lists::made_if_asked(paths, args)?;
     let others: Map<String, Value> = args
         .as_object()
         .into_iter()
@@ -43,19 +42,31 @@ pub(super) fn task_update(
         .filter(|(key, _)| !OURS.contains(&key.as_str()) && *key != "new_list")
         .map(|(key, one)| (key.clone(), one.clone()))
         .collect();
-    if asked.is_empty() {
-        let mut answer = rest(&Value::Object(others))?;
-        told_of_list(&mut answer, named_list);
-        return Ok(answer);
+    let more = others.keys().any(|key| key != "task");
+    if asked.is_empty() && !more {
+        return Err(Refused::Tool(
+            "`task_update` needs a field to change: `title`, `description`, `date`, `deadline`, \
+             `add_reminders`, `remove_reminders`, `priority`, `add_tags`, `remove_tags`, `list`, \
+             `part_of` or `lead`."
+                .into(),
+        ));
     }
-    let (state, _) = opened(paths)?;
-    let (id, task) = reaching(&state, &said)?;
-    let patch = asked.patched(&state, task)?;
+    if !asked.is_empty() {
+        let (state, _) = opened(paths)?;
+        let (_, task) = reaching(&state, &said)?;
+        asked.patched(&state, task)?;
+    }
+    let named_list = super::new_lists::made_if_asked(paths, args)?;
     let mut answers = Vec::new();
-    if others.keys().any(|key| key != "task") {
+    if more {
         answers.push(rest(&Value::Object(others))?);
     }
-    answers.push(asked.write(paths, id, &task.title, patch)?);
+    if !asked.is_empty() {
+        let (state, _) = opened(paths)?;
+        let (id, task) = reaching(&state, &said)?;
+        let patch = asked.patched(&state, task)?;
+        answers.push(asked.write(paths, id, &task.title, patch)?);
+    }
     let mut answer = super::surface::merge_answers(answers);
     told_of_list(&mut answer, named_list);
     Ok(answer)
