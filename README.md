@@ -131,13 +131,23 @@ parts that aren't reassuring.
 | [Logseq](https://github.com/logseq/logseq) | Desktop & iOS | Your disk | AGPL-3.0 |
 | [Joplin](https://github.com/laurent22/joplin) | Desktop & mobile | Your disk, sync you pick | AGPL-3.0 |
 | [Notion](https://www.notion.com) / [Todoist](https://todoist.com) | Everywhere | Their servers, account | Closed source |
+| [Basic Memory](https://github.com/basicmachines-co/basic-memory) | Windows, macOS, Linux; web & mobile with cloud | Your disk as Markdown (paid cloud) | AGPL-3.0 |
+| [claude-mem](https://github.com/thedotmack/claude-mem) | Windows, macOS, Linux | Your disk, SQLite + Chroma (opt-in cloud sync) | Apache-2.0 |
+| [Beads](https://github.com/gastownhall/beads) | Windows, macOS, Linux, FreeBSD | A Dolt database in your project | MIT |
+| [Backlog.md](https://github.com/MrLesk/Backlog.md) | Windows, macOS, Linux | Markdown files in your repo | MIT |
 
 Each is better than Tisty at something: Obsidian and Logseq have a decade of
 plugins, Joplin runs on your phone, Notion models anything you can describe and
-Todoist catches a task faster. Tisty keeps tasks and documents in one store and
-one search, an archive that keeps a finished task whole, and a door for the
-agent you already use. Platform, storage and licence were checked in September
-2026; the [full comparison](https://www.tisty.app/compare/) has more projects.
+Todoist catches a task faster. Basic Memory and claude-mem search by meaning,
+claude-mem records what your agent does without being asked, Beads lets several
+agents claim work in one repo and Backlog.md keeps tasks next to the code.
+Tisty keeps tasks and documents in one store and one search, an archive that
+keeps a finished task whole, and a door for the agent you already use. None of
+the agent tools is a native app made for you, with tasks and documents across
+all your projects, where you keep the last word: in Tisty the agent can't close
+or delete, and there's no AI inside and no account. Platform, storage and
+licence were checked in December 2026; the
+[full comparison](https://www.tisty.app/compare/) has more projects.
 
 ## Documentation
 
