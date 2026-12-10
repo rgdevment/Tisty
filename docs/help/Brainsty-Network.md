@@ -29,7 +29,7 @@ The network opens in the content panel of the main window, like any other view, 
 
 1. Click **Brainsty**, in the sidebar under the task views. It stays marked while you look at the network. With the sidebar folded, it is the network icon on the rail.
 2. The network opens whole, in sight, turning like a globe (see [The living network](#the-living-network)).
-3. At the top you see the count: «589 nodes · 1252 connections».
+3. At the top you see the count: «589 nodes · 1,252 connections».
 4. The first time, the nodes settle for a few seconds, as if let go. They stop by themselves within four seconds; a network of about 5,600 nodes is still in two or three.
 
 The document or task you were on stays as the starting point for the arrows. If you were on none, what you wrote last.

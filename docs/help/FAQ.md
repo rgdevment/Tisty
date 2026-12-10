@@ -97,6 +97,12 @@ Not as far as anybody knows.
 The whole window works from the keyboard, and that path is tested. But it has never been tried with a real screen reader.
 If you use one, an [issue](https://github.com/rgdevment/Tisty/issues) saying where it falls apart would help a lot.
 
+**What if the power goes out while Tisty writes?**
+The change the cut left half written is set aside, and everything else reads as before.
+- It is kept in a file of its own, beside your history on this computer.
+- If your agent is the one to find it, it tells you in one line, so you can check what you last changed.
+- A line damaged in the middle of your history, as a failing disk leaves it, is never skipped. Tisty stays closed and says so, without a path, and leaves the file exactly as it is.
+
 ## AI and agents
 
 **How do I give my AI agent a memory between sessions?**

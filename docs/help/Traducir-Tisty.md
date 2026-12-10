@@ -19,7 +19,7 @@ Puedes hacerlo todo en el navegador, con el editor web de GitHub. No hace falta 
 
 ## La carpeta
 
-La carpeta [`locales`](https://github.com/rgdevment/Tisty/tree/main/locales) tiene una carpeta por idioma: `en` para inglés y `es` para español. Cada una guarda:
+La carpeta [`locales`](https://github.com/rgdevment/Tisty/tree/main/locales) tiene una carpeta por idioma: `en` para inglés, `es` para español y `fr` para francés. Cada una guarda:
 
 | Archivo | Qué guarda |
 | :-- | :-- |

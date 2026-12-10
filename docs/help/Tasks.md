@@ -470,6 +470,7 @@ While you write on its page, those same keys put a page break.
 
 - Its page is put away with it. It reads, but takes no more writing: from you or an agent.
 - Reopen it and it comes back.
+- If its work failed, an agent can ask you to reopen it, saying why. It stays closed and waits under **To confirm** with **Reopen** and **Leave closed**. See [Asking to reopen](MCP-Permissions#asking-to-reopen-a-closed-task).
 
 Tasks an agent claims are done wait under **To confirm**. See [[What an agent may do|MCP-Permissions]].
 

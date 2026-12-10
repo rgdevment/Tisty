@@ -19,7 +19,7 @@ You can do all of it in your browser, with GitHub's web editor. You do not need 
 
 ## The folder
 
-The [`locales`](https://github.com/rgdevment/Tisty/tree/main/locales) folder has one folder per language: `en` for English, `es` for Spanish. Each one holds:
+The [`locales`](https://github.com/rgdevment/Tisty/tree/main/locales) folder has one folder per language: `en` for English, `es` for Spanish and `fr` for French. Each one holds:
 
 | File | What it holds |
 | :-- | :-- |

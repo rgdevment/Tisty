@@ -329,8 +329,8 @@ Si otra mano deja una línea `hook-` que falta, se repite o no se entiende, el h
 - **Se puede traer** cuando su comando es un archivo de script (`.ps1`, `.sh`, `.py` o `.js`), solo o tras su programa, dentro de tu carpeta personal, con un momento y unas herramientas que Tisty escribe. Una línea de shell, una variable en su ruta o argumentos se muestran con su motivo y quedan donde están.
 - **Un script que parece tener una credencial no se copia**, igual que con las reglas.
 - **Te avisa** cuando el script vive en un plugin, una extensión o un repositorio clonado; cuando parece responderle al agente con lo que imprime, para decidir o darle contexto, porque Tisty solo lee su código de salida; y cuando busca archivos junto a él, porque Tisty corre una copia guardada en otra carpeta.
-- **La entrada propia del agente queda** hasta que decidas otra cosa. Cuando el hook está registrado aquí y **Verificar** lo ve, su página ofrece **Quitar su entrada**: muestra exactamente lo que sale del archivo del agente, y el resto del archivo queda igual. Tisty no lo ofrece cuando el script le responde al agente con lo que imprime o busca archivos junto a él, cuando la entrada cambió, se repite o corre en otro momento, o cuando el archivo es un enlace; la página dice por qué, y la quitas tú.
-- **Tisty guarda la entrada que quitó** en este equipo. Cuando sacas el hook de los agentes, Tisty pregunta primero si la vuelve a poner tal como estaba, así el script nunca queda sin que nada lo corra. Si el hook deja de llegar a ese agente, o lo eliminas, Tisty la vuelve a poner solo antes de que salga su propia copia.
+- **La entrada propia del agente queda** hasta que decidas otra cosa. Cuando el hook está registrado aquí y **Verificar** lo ve, su página ofrece **Quitar la entrada de Codex**, con el nombre del agente: muestra exactamente lo que sale del archivo del agente, y el resto del archivo queda igual. Tisty no lo ofrece cuando el script le responde al agente con lo que imprime o busca archivos junto a él, cuando la entrada cambió, se repite o corre en otro momento, o cuando el archivo es un enlace; la página dice por qué, y la quitas tú.
+- **Tisty guarda la entrada que quitó** en este equipo. Cuando sacas el hook de los agentes, Tisty pregunta primero si la vuelve a poner tal como estaba, así el script nunca queda sin que nada lo corra: **Sí, volver a ponerla** o **No, dejarlo sin este script**. Si el hook deja de llegar a ese agente, o lo eliminas, Tisty la vuelve a poner solo antes de que salga su propia copia.
 
 ### Registrar
 
@@ -461,6 +461,7 @@ Un agente puede proponer un cambio al script de un hook por el MCP, y solo a su 
 - Cuándo corre, para qué agentes, su plazo y cada línea fuera del script siguen siendo tuyos. Ningún agente puede crear un hook, archivarlo, restaurar una versión anterior ni desregistrarlo.
 - La propuesta espera en la ficha del hook, como la de una regla. La ficha siempre te avisa que el agente que propone puede ser uno de los que el hook revisa.
 - Compara la propuesta con el script registrado en este equipo. Si todavía no hay uno registrado, la compara con el texto aprobado.
+- Si la propuesta suma [señales del script](#cómo-ha-corrido) que el anterior no tenía, la ficha las nombra: «Este script suma señales que el anterior no tenía. Es solo un aviso:». Si no suma nada, no dice nada, y eso tampoco es una garantía.
 - **Aprobar el cambio** no corre nada. Cada equipo y cada distro siguen corriendo el script que registraron hasta que registres el nuevo ahí.
 - **Aprobar y registrar aquí** la aprueba y abre Registrar en este equipo, con el script entero.
 - Mientras su texto siga siendo ese, la ficha del hook y Registrar dicen que vino de una propuesta de un agente, en cada equipo.
@@ -712,7 +713,7 @@ Al abrir la fila de cada agente, **Skills** lo resume:
 
 **Si tienes una skill tuya con el mismo nombre**
 Puede pasar en la carpeta **Agentes**, como con tu propia `tisty-handoff`.
-La tuya gana en todos los agentes, siempre que este equipo ya haya dado su sí en Agentes: «Ya tienes en Agentes una skill llamada tisty-handoff, así que la de Tisty no se agrega.».
+La tuya gana en todos los agentes, siempre que este equipo ya haya dado su sí en Agentes: «Ya tienes en Agentes una skill llamada tisty-handoff, así que la de Tisty queda fuera.».
 
 ### Se actualizan solas
 

@@ -104,7 +104,7 @@ Un diseño cambia cómo se ve ese documento, sin tocar ni una palabra.
 
 1. Abre el panel del documento.
 2. Bajo el papel, busca la fila de líneas de color. Cada línea es un diseño.
-3. Para leer su nombre, deja el cursor sobre una, o llega con `Tab`.
+3. Para leer su nombre, deja el puntero sobre una, o llega con `Tab`.
 4. La más gruesa es la que lleva el documento.
 5. Presiona otra para cambiarlo.
 
@@ -168,6 +168,7 @@ Tisty hace su propio PDF y te lo muestra antes de exportarlo.
 - Sus propios márgenes.
 - [La fecha del documento](Documentos#la-fecha-del-documento) bajo su título, sin la hora de edición, salvo con **Hojas** encendido.
 - Sus imágenes van dentro. Cualquier otro adjunto queda nombrado donde está.
-- Si quieres, **quién lo escribió y cuándo**. Un PDF sale de Tisty para siempre, así que lo que va dentro lo decides tú.
+- Si quieres, **Portada con autor, versión y fechas**: una primera página con el título, quién lo escribió, su versión y cuándo se creó y se escribió por última vez. Un PDF sale de Tisty para siempre, así que lo que va dentro lo decides tú.
+- Si quieres, **Pie discreto «Generado con Tisty»**: una línea pequeña en gris, al final, que enlaza al sitio de Tisty.
 - La página con todo lo que dibuja en pantalla: el color del código, los avisos, los diagramas, las fórmulas y los iconos.
 - La letra que tiene con **Hojas** encendido.

@@ -50,7 +50,7 @@ Terminar, descartar y borrar siempre es tuyo.
 
 ## Nunca
 
-- Cerrar una tarea, reabrirla ni borrarla.
+- Cerrar una tarea, reabrirla ni borrarla. Solo puede pedirte que reabras una cerrada como hecha: mira [Pedir reabrir](#pedir-reabrir-una-tarea-cerrada).
 - Crear una lista o poner una rutina.
 - Usar tu deshacer y rehacer: lo que hiciste tú en la ventana queda fuera de su alcance.
 - Tocar la sincronización, los ajustes o tus equipos.
@@ -66,7 +66,7 @@ Terminar, descartar y borrar siempre es tuyo.
 - Sacar una idea de Ideas de otra forma, marcar la hoja entera, archivarla ni moverla a una carpeta.
 - Alcanzar una tarea que plegaste.
 - Tomar archivos de cualquier lugar que no sea Descargas, Documentos, Imágenes, el escritorio o la carpeta temporal.
-- Anotar lo mismo dos veces: una tarea anotada desde el mismo origen se rechaza y se le devuelve la que ya existe.
+- Anotar lo mismo dos veces: una tarea anotada desde el mismo origen se rechaza y se le devuelve la que ya existe. Un enlace que solo cambia en una barra al final o en un ancla tras `#` es el mismo origen.
 - Ver tu Diario mientras dice **Solo tú**: ninguna herramienta lo encuentra, lo lista ni lo cuenta. Abierto, no cambia nada de lo que escribiste ahí, y nunca empieza un diario por su cuenta.
 
 **Por qué no puede**
@@ -105,6 +105,18 @@ Cuando un agente termina una de las tareas que anotó:
 
 Un agente no puede decir lo mismo dos veces mientras una marca sigue esperándote.
 También puede decir que una tarea **no debería hacerse**, para que lo confirmes de la misma forma.
+
+## Pedir reabrir una tarea cerrada
+
+Cuando el trabajo de una tarea cerrada como hecha falló, o la tarea se cerró antes de tiempo, el agente puede pedirte que la reabras, diciendo por qué.
+
+1. Su motivo va a la bitácora de la tarea.
+2. **La tarea sigue cerrada.** Vuelve a su lista en **Por confirmar**, con el motivo y dos botones. Su página muestra lo mismo.
+3. **Reabrir** la vuelve a abrir, y el agente puede agregar pasos y decirla hecha otra vez. **Dejarla cerrada** la deja en el archivo.
+
+- La historia de la tarea cuenta «Pidió reabrirla» y «Quedó cerrada».
+- No puede pedirlo en una tarea abierta o descartada, en una que ocultaste, en la vuelta de una rutina, en una parte de un todo cerrado, en una con un pedido que aún espera ni en una que ya dejaste cerrada.
+- Otro trabajo, aunque se parezca, sigue siendo una tarea nueva.
 
 ## Su palabra sobre tus propias tareas
 

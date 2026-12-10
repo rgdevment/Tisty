@@ -146,7 +146,7 @@ Las vistas te muestran tus tareas de distintas maneras.
 - **◆ Por confirmar**: solo las tareas que un agente dio por hechas o dijo que no se harán. Esperan tu decisión.
   - Aparece después de **Todas**, con cuántas son, y solo mientras alguna espera.
   - Cuenta solo las listas a las que filtraste la vista.
-  - Cada fila dice lo que dijo el agente, firmado como elegiste en **Ajustes › Agentes** para las filas.
+  - Cada fila dice lo que dijo el agente, firmado como elegiste en **Configuración › Agentes** para las filas.
   - Respondes ahí mismo. **Completar** la cierra (o **No lo haré**, si el agente dijo que no se haría). **Sigue pendiente** le quita la marca.
   - Los pasos que un agente da por listos no están aquí: esperan en la página de la tarea.
 
@@ -180,7 +180,7 @@ Ordenas lo que tienes por urgente frente a importante. Cada cuadrante te dice qu
 | Cuadrante | Qué significa | Se escribe |
 | :-- | :-- | :-- |
 | **Hacer** | urgente e importante: hoy | `!hacer` |
-| **Planificar** | importante, sin prisa: ponle fecha antes de que se vuelva urgente | `!planificar` (o `!decidir`) |
+| **Planificar** | importante, sin prisa: ponle fecha antes de que se vuelva urgente | `!planificar` (o `!decidir`, su nombre anterior) |
 | **Delegar** | corre, pero no es tuyo | `!delegar` |
 | **Prescindible** | ni corre ni importa; su botón «No haré ninguna» las descarta todas cuando estés seguro | `!prescindible` |
 
@@ -275,7 +275,7 @@ Cada tarea tiene un enlace, para llegar a ella desde un documento, un chat u otr
 
 **Fecha o fecha límite**
 
-Una **fecha límite** no es lo mismo que un plan. `antes de` y `hasta` abren una. Mira [Lenguaje natural](Lenguaje-natural#fecha-o-fecha-límite).
+Una **fecha límite** no es lo mismo que un plan. `antes de`, `hasta` y `vence` abren una. Mira [Lenguaje natural](Lenguaje-natural#fecha-o-fecha-límite).
 
 ## Pasos y partes
 
@@ -470,6 +470,7 @@ Mientras escribes en su página, esas mismas teclas ponen un salto de página.
 
 - Su página se guarda con ella. Se lee, pero ya no se escribe: ni tú ni un agente.
 - Si la reabres, vuelve.
+- Si su trabajo falló, un agente puede pedirte que la reabras, diciendo por qué. Sigue cerrada y espera en **Por confirmar** con **Reabrir** y **Dejarla cerrada**. Mira [Pedir reabrir](Qué-puede-hacer-un-agente#pedir-reabrir-una-tarea-cerrada).
 
 Las tareas que un agente da por hechas esperan en **Por confirmar**. Mira [[Qué puede hacer un agente|Qué-puede-hacer-un-agente]].
 

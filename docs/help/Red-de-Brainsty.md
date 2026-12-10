@@ -27,7 +27,7 @@ La red se abre en el panel de contenido de la ventana principal, como cualquier 
 
 **Para abrirla**
 
-1. Haz clic en **Brainsty**, en la barra lateral, bajo las vistas de tareas. Queda marcado mientras miras la red. Con la barra plegada, es el icono de la red en el riel.
+1. Haz clic en **Brainsty**, en la barra lateral, bajo las vistas de tareas. Queda marcado mientras miras la red. Con la barra plegada, es el ícono de la red en el riel.
 2. La red abre entera a la vista, girando como un globo (mira [La red viva](#la-red-viva)).
 3. Arriba ves la cuenta: «589 nodos · 1252 conexiones».
 4. La primera vez, los nodos se acomodan unos segundos, como si se soltaran. Se detienen solos en cuatro segundos como mucho; una red de unos 5600 nodos queda quieta en dos o tres.
@@ -159,7 +159,7 @@ Una carpeta sin color, como **Recetas**, no está en la lista: sus documentos se
 
 Mientras la miras, la red se mueve: gira y la recorren viajeros por sus líneas. Viene así de fábrica. Si la prefieres quieta, la apagas desde la leyenda.
 
-![La ventana de Tisty con Brainsty abierto, en el tema oscuro y en inglés: la barra lateral con las tareas de hoy y la Biblioteca y, al lado, la red viva, 1.931 nodos y 2.811 conexiones, girando despacio como un globo mientras viajeros de luz recorren sus líneas, con la Leyenda plegada abajo a la izquierda](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
+![La ventana de Tisty con Brainsty abierto, en el tema oscuro y en inglés: la barra lateral con las tareas de hoy y la Biblioteca y, al lado, la red viva, 1931 nodos y 2811 conexiones, girando despacio como un globo mientras viajeros de luz recorren sus líneas, con la Leyenda plegada abajo a la izquierda](https://raw.githubusercontent.com/rgdevment/Tisty/main/assets/screens/app/en-brainsty-living-dark.webp)
 
 **El giro**
 

@@ -912,9 +912,9 @@ Un clic abre la ficha **Tisty en tus agentes**, un resumen de las dos partes. De
 **Lo que cambia por tener Agentes**
 
 - **No se traen.** En la lista de la primera vez, en **Traer otro archivo** y en **Buscar de nuevo**, sus copias en las carpetas de tus agentes salen como **propio de Tisty**. No entran como documentos.
-- **Una skill tuya con el mismo nombre gana.** Si en Agentes tienes tu propia `tisty-handoff`, en cualquier nivel, la de Tisty no se escribe en ningún agente. Su ficha dice «Ya tienes en Agentes una skill llamada tisty-handoff, así que la de Tisty no se agrega.».
+- **Una skill tuya con el mismo nombre gana.** Si en Agentes tienes tu propia `tisty-handoff`, en cualquier nivel, la de Tisty no se escribe en ningún agente. Su ficha dice «Ya tienes en Agentes una skill llamada tisty-handoff, así que la de Tisty queda fuera.».
 - **La pausa no las alcanza.** Pausar Claude o dejar de sincronizar Agentes vale para tus documentos. Las skills de Tisty siguen su propio interruptor.
-- **Se ocultan, no se eliminan.** Al pasar el puntero sobre la fila aparece **Ocultar**, que la saca de Agentes en este equipo sin apagarlas. No tiene menú, ni **Eliminar**. **Mostrar en Agentes**, en Configuración, la devuelve.
+- **No se eliminan.** Su fila no tiene menú ni **Eliminar**.
 - **Los dos sí van aparte.** Dejar de sincronizar Agentes no apaga las skills, y encenderlas no trae nada a Agentes.
 
 **Un ejemplo.** Lucas encendió las skills de Tisty al conectar Claude Code, sin abrir nunca Agentes.
@@ -1310,7 +1310,7 @@ Puedes eliminar de Agentes una regla o una skill tuya con **Eliminar** en su men
 
 Es un solo aviso:
 
-- Arriba dice lo mismo que la pregunta de siempre: lo que se va con el documento, sus idiomas y sus páginas, y que no se puede deshacer.
+- Arriba dice lo mismo que la pregunta de siempre: lo que se va con el documento, sus idiomas y sus páginas, y cuándo se va para siempre.
 - Debajo nombra a cada agente cuya copia se puede quitar.
 
 Elige uno de los tres botones:
@@ -1322,7 +1322,7 @@ Elige uno de los tres botones:
 **Un ejemplo.** Yisset escribió en Agentes la skill de Global **voz**. Tisty la puso en `~/.claude/skills/voz/SKILL.md` y en `~/.agents/skills/voz/SKILL.md`, que leen Codex y Copilot.
 
 1. Ya no la quiere, y elige **Eliminar**.
-2. El aviso dice «¿Borrar «voz»? El documento y su contenido se van para siempre. Esto no se puede deshacer.» y, en negrita, «¿Quitar también de Claude, Codex y Copilot?».
+2. El aviso dice «¿Borrar «voz»? El documento y su contenido se van para siempre cuando acabe el tiempo de deshacer.» y, en negrita, «¿Quitar también de Claude, Codex y Copilot?».
 3. Elige **Quitar también**.
 4. Los dos archivos se van, cada uno con su respaldo, y ninguno de sus agentes vuelve a leer esa skill.
 
@@ -1597,7 +1597,7 @@ Agentes
 
 **Tu carpeta**
 
-- Lleva el nombre que tu equipo tiene en la sincronización, con «(este equipo)» detrás.
+- Lleva el nombre que tu equipo tiene en la sincronización, con «Este equipo ·» delante.
 - Tisty solo la lee y la sincroniza a ella.
 - Lo que traes, y cada agente que encuentra aquí, va a esa carpeta.
 
@@ -1670,7 +1670,7 @@ Ahora instala Tisty en el equipo del trabajo y sincroniza:
    - Este equipo nunca te dejó leer los archivos de sus agentes. Por eso primero se abre el aviso de la primera vez, con los archivos de este equipo.
    - Los que ya tienen documento dicen **ya está en Agentes**.
 3. Marca lo que quieras traer de este equipo, como la memoria de sus proyectos, y presiona **Traer y sincronizar**.
-   - Se crea **Trabajo (este equipo)**, con una carpeta por cada agente que encontró.
+   - Se crea **Este equipo · Trabajo**, con una carpeta por cada agente que encontró.
    - Agentes pasa al estado 3, con su robot coral.
    - Si en cambio eliges **Traer**, entra lo que marcaste y este equipo sigue sin sincronizar.
 4. **Cómo trabajo** y **Estilo de código** se quedan en **Casa**. En el trabajo no se escriben en ningún archivo.
@@ -1868,7 +1868,7 @@ Entonces:
 
 - Son `settings.json`, `settings.local.json`, `config.toml`, `config.json`, `hooks.json`, `mcp.json`, `mcp-config.json`, `.claude.json` y `keybindings.json`.
 - Para buscarlos, Tisty solo mira donde van las reglas, las skills y la memoria. Nunca mira la carpeta principal de un agente.
-- La excepción: el `settings.json` y `plugins/installed_plugins.json` de Claude Code, solo para saber si el plugin de Tisty ya trae sus skills.
+- La excepción: el `settings.json` y `plugins/installed_plugins.json` de Claude Code, solo para saber si el plugin de Tisty ya trae sus hooks.
 - Dentro de una skill, un archivo con esos nombres sí entra, porque es de la skill.
 - Esto es de la carpeta Agentes. Conectar un agente y ponerle sus hooks lee y escribe algunos de ellos, como cuenta [Privacidad](Privacidad#los-agentes-que-conectas).
 
@@ -2450,7 +2450,7 @@ Tisty no la vuelve a poner por su cuenta, porque borrarla es tu decisión. Mira 
 
 **No aparece Traer el cambio.**
 
-El documento es de Global, o lo estás editando. Presiona **Listo** y vuelve a mirar.
+El archivo no es de ese solo documento, como cuando un `CLAUDE.md` junta varias reglas. Elige con **Sobrescribir con Tisty**, o edita el documento. Mira [Cuándo aparece Traer el cambio](#cuándo-aparece-traer-el-cambio).
 
 **«El archivo cambió mientras Tisty lo escribía, así que no lo tocó.»**
 

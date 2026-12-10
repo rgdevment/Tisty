@@ -329,8 +329,8 @@ If someone else leaves a `hook-` line missing, repeated or unreadable, the hook 
 - **It can be brought** when its command is a script file (`.ps1`, `.sh`, `.py` or `.js`), alone or after its program, inside your home folder, with a moment and tools Tisty writes. A line of shell, a variable in its path or arguments are shown with their reason and stay where they are.
 - **A script that reads like it holds a credential is not copied**, as with the rules.
 - **It warns you** when the script lives in a plugin, an extension or a cloned repository; when it seems to answer the agent with what it prints, to decide or to add context, since Tisty only reads its exit code; and when it looks for files next to it, since Tisty runs a copy kept in another folder.
-- **The agent's own entry stays** until you choose otherwise. Once the hook is registered here and **Verify** sees it, its page offers **Take out its entry**: it shows exactly what leaves the agent's file, and the rest of the file stays as it was. Tisty does not offer it when the script answers the agent in print or looks for files next to it, when the entry changed, appears twice or runs at another moment, or when the file is a link; the page says why, and you take it out yourself.
-- **Tisty keeps the entry it took out** on this computer. When you take the hook out of the agents, Tisty asks first whether to put it back as it was, so the script is never left with nothing running it. If the hook stops reaching that agent, or you delete the hook, Tisty puts it back by itself before its own copy leaves.
+- **The agent's own entry stays** until you choose otherwise. Once the hook is registered here and **Verify** sees it, its page offers **Take out Codex's entry**, with the agent's name: it shows exactly what leaves the agent's file, and the rest of the file stays as it was. Tisty does not offer it when the script answers the agent in print or looks for files next to it, when the entry changed, appears twice or runs at another moment, or when the file is a link; the page says why, and you take it out yourself.
+- **Tisty keeps the entry it took out** on this computer. When you take the hook out of the agents, Tisty asks first whether to put it back as it was, so the script is never left with nothing running it: **Yes, put it back** or **No, leave it without this script**. If the hook stops reaching that agent, or you delete the hook, Tisty puts it back by itself before its own copy leaves.
 
 ### Register
 
@@ -461,6 +461,7 @@ An agent can propose a change to a hook's script through MCP, and only to its sc
 - When it runs, for which agents, its timeout and every line outside the script stay yours. An agent can't make a hook, archive it, restore an earlier version or unregister it.
 - The proposal waits on the hook's card, like a rule's. The card always warns you that the agent proposing may be one of the agents the hook checks.
 - It compares the proposal with the script registered on this computer. If none is registered yet, it compares with the approved text.
+- If the proposal adds [script signals](#how-it-has-run) the one before it did not have, the card lists them: «This script adds signals the one before it did not have. It is only a warning:». With nothing added it says nothing, which is not a guarantee either.
 - **Approve the change** runs nothing. Each computer and each distro keeps running the script it registered until you register the new one there.
 - **Approve and register here** approves it, then opens Register on this computer, with the whole script.
 - While its text is still that one, the hook's card and Register say that it came from an agent's proposal, on every computer.

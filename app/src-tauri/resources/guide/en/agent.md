@@ -287,6 +287,8 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   The steps wait for you with **Tick them** or **Not yet**. Meanwhile the list counts them apart, with a ◆: **1/3 ◆1**.
   In each list, its tasks sit under **The agent does it**, apart from **Yours to do**, with the first lines of its proof and the branch or pull request.
   With two or more ready, **Confirm the N done** confirms them at once.
+- Ask to reopen a task closed as done, saying why.
+  It stays closed, under **To confirm** with its reason, until you press **Reopen** or **Leave closed**.
 - Search and read what is there, the Archive included.
 - Read your Diary and add to the end of today, or of a day gone by you name, signed.
   Only if you open the Diary to agents from the Diary itself, and ask it to.
@@ -298,9 +300,10 @@ For the task list and for inside a task, pick whether it shows its name, «by an
 ## What it cannot do
 
 - Close, reopen or delete a task, or delete a document or an idea.
-- Write on a task once it's closed, done or dropped, save one thing.
+- Write on a task once it's closed, done or dropped, save two things.
+  It can ask to reopen it, as above, and its reason goes to the journal.
   A pull request it left open can still be noted as merged, failed, fixed or discarded, because an automatic merge often lands after the close. The task stays closed.
-  It can't add a record, a note or a step there, take a record back to open, or touch a task you hid.
+  It can't add a record, any other note or a step there, take a record back to open, or touch a task you hid.
 - Tick a step of yours or finish a task of yours.
   It only says they're done, and you take its word or not.
 - Move a day you set.

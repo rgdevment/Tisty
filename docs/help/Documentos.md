@@ -563,7 +563,7 @@ Cada idioma es un documento propio, pero Tisty los muestra como uno solo, en el 
 
 1. En el árbol, elige **Importar un documento**.
 2. Elige un archivo `.md`, `.markdown`, `.txt`, `.html`, `.htm` o de Word (`.docx`).
-3. Tisty lo trae. Entran de a uno.
+3. Tisty lo trae. Entran de uno en uno.
 
 - Una página web o un documento de Word entra en el Markdown de Tisty, con sus títulos, listas, enlaces, tablas y colores.
 - Un color pasa al rotulador más cercano de la paleta.

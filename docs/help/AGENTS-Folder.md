@@ -613,7 +613,7 @@ Sometimes it carries more marks. Tisty puts them in only when bringing a file, s
 - `as-is`: mixed line endings.
 - `open-end`: the file does not end in a newline.
 
-For example, `agent: [copilot/rule/copilot-instructions.md, crlf, bom, on-dev_ab12cd34]`. The [properties guide](https://markdown.tisty.app/en/properties) explains the rest.
+For example, `agent: [copilot/rule/copilot-instructions.md, crlf, bom, on-dev_ab12cd34]`. The [properties guide](https://markdown.tisty.app/properties) explains the rest.
 
 The page does not show that line: the document opens in its [card](#the-card-of-an-agent-document).
 
@@ -647,7 +647,7 @@ Tisty writes `~/.claude/CLAUDE.md` with those lines, and nothing more.
 
 - If you change the document tomorrow, the file changes.
 - If someone changes the file outside, the card tells you.
-- The document's facts box confirms it: **Read by** Claude and **Written to** `~/.claude/CLAUDE.md`, with no «together with another document» anywhere.
+- The document's facts box confirms it: **Read by** Claude and **Written to** `~/.claude/CLAUDE.md`, with no «together with one other document» anywhere.
 
 The other agents:
 
@@ -914,7 +914,7 @@ A click opens the **Tisty in your agents** card, a summary of both parts. From t
 - **They are not brought in.** In the first-time list, in **Bring another file** and in **Look again**, their copies in your agents' folders show as **Tisty's own**. They do not come in as documents.
 - **A skill of yours with the same name wins.** If you have your own `tisty-handoff` in Agents, at any level, Tisty's is written to no agent. Its card says «You already have a skill named tisty-handoff in Agents, so Tisty's is left out.».
 - **Pausing does not reach them.** Pausing Claude or stopping sync for Agents holds your documents. Tisty's skills follow their own switch.
-- **They hide, they are not deleted.** When you hover over the row, **Hide** appears and takes it out of Agents on this computer without turning them off. It has no menu and no **Delete**. **Show in Agents**, in Settings, brings it back.
+- **They are not deleted.** Their row has no menu and no **Delete**.
 - **The two yeses stand apart.** Stopping sync for Agents does not turn the skills off, and turning them on brings nothing into Agents.
 
 **An example.** Lucas turned Tisty's skills on when he connected Claude Code, without ever opening Agents.
@@ -1310,7 +1310,7 @@ You can delete a rule or skill of yours from Agents with **Delete** in its menu.
 
 It is one box:
 
-- On top it says what the usual question says: what goes with the document, its languages and its pages, and that it cannot be undone.
+- On top it says what the usual question says: what goes with the document, its languages and its pages, and when it goes for good.
 - Below it names every agent whose copy can go.
 
 Choose one of the three buttons:
@@ -1322,7 +1322,7 @@ Choose one of the three buttons:
 **An example.** Yisset wrote the Global skill **voice** in Agents. Tisty put it in `~/.claude/skills/voice/SKILL.md` and in `~/.agents/skills/voice/SKILL.md`, which Codex and Copilot read.
 
 1. She no longer wants it, and chooses **Delete**.
-2. The box says «Delete «voice»? The document and what it holds go for good. This cannot be undone.» and, in bold, «Take it away from Claude, Codex and Copilot too?».
+2. The box says «Delete «voice»? The document and what it holds go for good once the undo time is over.» and, in bold, «Take it away from Claude, Codex and Copilot too?».
 3. She chooses **Take away too**.
 4. Both files go, each with its backup, and none of her agents reads that skill again.
 
@@ -1597,7 +1597,7 @@ Agents
 
 **Your folder**
 
-- It carries the name your computer has in Sync, with «(this computer)» after it.
+- It carries the name your computer has in Sync, with «This computer ·» before it.
 - Tisty reads and syncs only that one.
 - What you bring, and each agent it finds here, goes to that folder.
 
@@ -1670,7 +1670,7 @@ Now he installs Tisty on the work computer and syncs:
    - This computer never let you read its agents' files. So the first-time box opens first, with this computer's files.
    - Those that already have a document say **already in Agents**.
 3. Tick what you want to bring from this computer, such as its projects' memory, and press **Bring and sync**.
-   - **Work (this computer)** is made, with a folder for each agent it found.
+   - **This computer · Work** is made, with a folder for each agent it found.
    - Agents goes to state 3, with its coral robot.
    - If you choose **Bring** instead, what you ticked comes in and this computer still does not sync.
 4. **How I work** and **Code style** stay in **Home**. On the work computer they are written to no file.
@@ -1868,7 +1868,7 @@ Then:
 
 - They are `settings.json`, `settings.local.json`, `config.toml`, `config.json`, `hooks.json`, `mcp.json`, `mcp-config.json`, `.claude.json` and `keybindings.json`.
 - To find them, Tisty only looks where rules, skills and memory go. It never looks in an agent's main folder.
-- The exception: Claude Code's `settings.json` and `plugins/installed_plugins.json`, only to tell whether the Tisty plugin already brings its skills.
+- The exception: Claude Code's `settings.json` and `plugins/installed_plugins.json`, only to tell whether the Tisty plugin already brings its hooks.
 - Inside a skill, a file with one of those names does come in, because it belongs to the skill.
 - This is about the Agents folder. Connecting an agent and adding its hooks reads and writes some of them, as [Privacy](Privacy#the-agents-you-connect) tells.
 
@@ -2450,7 +2450,7 @@ Tisty does not put it back on its own, because deleting it is your decision. See
 
 **Bring the change in does not show.**
 
-The document is in Global, or you are editing it. Press **Done** and look again.
+The file does not belong to that one document alone, as when a `CLAUDE.md` joins several rules. Choose with **Overwrite with Tisty**, or edit the document. See [When Bring the change in shows](#when-bring-the-change-in-shows).
 
 **«The file changed while Tisty was writing, so it was left alone.»**
 

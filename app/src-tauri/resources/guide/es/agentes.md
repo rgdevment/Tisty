@@ -287,6 +287,8 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   Los pasos te esperan con **Marcarlos** o **Todavía no**. Mientras tanto, la lista los cuenta aparte, con un ◆: **1/3 ◆1**.
   En cada lista sus tareas van en **Lo hace el agente**, aparte de **Te toca**, con las primeras líneas de su prueba y la rama o el pull request.
   Con dos o más ya hechas, **Confirmar las N hechas** las confirma a la vez.
+- Pedir reabrir una tarea cerrada como hecha, diciendo por qué.
+  Sigue cerrada, en **Por confirmar** con su motivo, hasta que tocas **Reabrir** o **Dejarla cerrada**.
 - Buscar y leer lo que hay, incluido el Archivo.
 - Leer tu Diario y agregar al final de hoy, o de un día pasado que nombres, con su firma.
   Solo si abres el Diario a los agentes desde el propio Diario, y se lo pides.
@@ -298,9 +300,10 @@ Para la lista de tareas y para dentro de una tarea, elige si se ve su nombre, «
 ## Lo que no puede
 
 - Cerrar, reabrir ni borrar una tarea, ni borrar un documento o una idea.
-- Escribir en una tarea ya cerrada, hecha o descartada, salvo una cosa.
+- Escribir en una tarea ya cerrada, hecha o descartada, salvo dos cosas.
+  Puede pedir reabrirla, como arriba, y su motivo va a la bitácora.
   Un pull request que quedó abierto todavía se puede anotar como mergeado, fallido, arreglado o descartado, porque un merge automático suele llegar después del cierre. La tarea sigue cerrada.
-  Ahí no puede agregar un registro, una nota ni un paso, volver un registro a abierto, ni tocar una tarea que ocultaste.
+  Ahí no puede agregar un registro, otra nota ni un paso, volver un registro a abierto, ni tocar una tarea que ocultaste.
 - Marcar un paso tuyo o terminar una tarea tuya.
   Solo dice que están listos, y tú tomas su palabra o no.
 - Mover un día que pusiste tú.

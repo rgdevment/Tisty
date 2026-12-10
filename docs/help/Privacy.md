@@ -56,6 +56,15 @@ Tisty keeps what it could not save in the window's own storage on this computer.
 
 It is never synced, backed up, put in a parcel or shared by link.
 
+**A change cut short**
+
+If the computer or Tisty stops while a change is being written, the last line of the log can be left half written.
+
+- Before reading, Tisty moves that half line out to `active.torn`, beside the log, so everything else reads as before.
+- It can hold words of that change, such as a task's title.
+- It stays on this computer: never synced or put in a parcel. Your backups carry it.
+- Tisty does not delete it. It stays until you delete that file.
+
 **Your diary**
 
 - It is Markdown like any document: a book a year.
@@ -381,11 +390,11 @@ Short of those answers Tisty never empties or deletes an agent's file, apart fro
 
   To measure each hook, Tisty keeps one line per call in `cache/hook-runs` on this computer, for 30 days: the hook, the agent, when, the name of the tool the agent called, how it ended, the script's exit code, how long it took in all and how long the script alone took (`script_ms`), whether it stopped the call or handed the turn back (`acted`), whether it then wrote any reason to stderr (`spoke`, only that yes or no, never the text) and the first characters of the print of the yes it ran under. A call that went through without the hook's check also leaves a line in Tisty's log. To tell the agent so, before a terminal command it looks only at whether it is a `git push`, `gh pr create` or `gh pr merge`, and keeps only that yes or no, in the line of a call the hook did not answer in time. None of it is synced or put in a backup or a parcel. The window reads those lines to show how each hook has run and its rating, on its page and atop **Settings › Agents**. Those lines are kept even with measuring off, because the slow and unchecked warnings come from them. **Not now** on a hook's warning keeps, in the window's own storage on this computer, the hook's name, the reason and when its latest unchecked call happened or, on a low rating, the rating and the first characters of its version's print, so as not to repeat it.
 
-  **For the rating, Tisty reads the script** you registered on this computer, each time the window looks at how your hooks run: it looks for whether it reads like it holds a credential, downloads something and runs it, talks to the network, reads where credentials are kept, answers the agent with what it prints or looks for files beside it. It reads it on this computer, sends it nowhere and keeps nothing it finds.
+  **For the rating, Tisty reads the script** you registered on this computer, each time the window looks at how your hooks run: it looks for whether it reads like it holds a credential, downloads something and runs it, talks to the network, reads where credentials are kept, answers the agent with what it prints or looks for files beside it. The card of a change an agent proposes to that hook reads the proposed script the same way, to show you what it adds. It reads them on this computer, sends them nowhere and keeps nothing it finds.
 
   **Bring one from your agents** reads the hook entries in your agents' files, and the script each one calls, only while that list is open. A hook you bring becomes an Agents document marked for this computer, with its script: like any Agents document it syncs to your other computers, keeps its versions and can be read by an agent you connected, though it runs only where you register it. One that reads like a credential is not copied, and the agent's file stays as it was unless, once the hook is registered, you say yes to taking that agent's own entry out; Tisty keeps that entry's text on this computer to put it back.
 - **Tisty's hooks.** Tisty comes with hooks you can turn on and off whenever you like, in the agent you choose. Each one helps your agents in its own way, like reminding them to finish tasks, update documents or leave in Tisty what someone else will read.
-  - To do that, they look on your computer at what the agent does and where.
+  - To do that, they read on this computer the step the agent takes: the tool it calls and the file or command it uses.
   - Before a terminal command, they look at where it writes a text file and at which file it hands `git` or `gh` as a message or body (`-F`, `--body-file`, `$(cat …)`).
   - After a terminal command, they look at whether it was a `git push`, `gh pr create` or `gh pr merge`. When it was, they read that repository's `origin`, its branch and its last commit from the git on this computer, and the pull request's link from the command or what it printed, so the agent can record it on its task. They also look at which file it handed `git` or `gh`, to take it off the list of loose files.
   - Of that they keep only marks: one that it was said, so it is not said twice, the notice the agent has not received yet, until it gets it, and which loose file was handed over.
@@ -395,8 +404,8 @@ Short of those answers Tisty never empties or deletes an agent's file, apart fro
   - What they hand the agent, such as the titles of your open tasks, goes where that agent goes.
   - With **Relay between your computers** on, they also keep what **Relay between your computers**, below, says.
 - **Which session wrote a task's state.** Each time `tisty mcp` starts, it makes up a random number for that connection, which says nothing of the agent, the conversation or your files, and keeps a file named after it in Tisty's cache on this computer while it runs, so other connections can tell it is still open.
-  - When an agent writes a task's state, Tisty keeps there that number and the time. Once seven days have passed, both are deleted when a connection next starts.
-  - It is used only to stop another open session on this computer once, before it writes over that state: that session is told to leave a note, or to read the task first if it took it over.
+  - When an agent writes a task's state, Tisty keeps there that number, the number the system gives the agent's program while it runs, and the time. Once seven days have passed, they are deleted when a connection next starts.
+  - It is used only to stop another open session on this computer once, before it writes over that state, ticks the task's steps or says it done: that session is told to leave a note, or to read the task first if it took it over.
   - It never leaves this computer, is not synced, backed up, put in a parcel or shared by link, and is never shown.
 - **Pick up and Relay, off for now.** In this version both are turned off when Tisty is built, not only hidden: no view and no setting, no record of agent sessions, no git read and nothing sent to your other computers. A file a computer had sent before stays where it was and is not read. The two items below say what they do, should they come back.
 - **Pick up.** This view shows the open tasks your agents left half done. It reads them on this computer and keeps nothing new.
@@ -454,9 +463,8 @@ Tisty ships eight skills: `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug
   - What your agent reads of them enters its conversation, like anything it reads. So it takes only your messages and its final answers, filtered and capped, never a whole record.
   - Where it cannot read them, it goes on without them.
 - **They have their own yes, on this computer.** **Turn on here**, on their card in **Settings › Agents › Connected**, is that yes. So are these buttons, which say the same before you press them:
-  - **Yes, connect** with their tick on;
-  - **Turn on skills**, or **Add hooks and turn on skills**, in the **Hooks and skills for your agents** box;
-  - **Turn on**, on the **Tisty in your agents** card.
+  - **Connect**, when you connect an agent with their tick on;
+  - **Turn on skills**, or **Add hooks and turn on skills**, in the **Hooks and skills for your agents** box.
 
   It needs no Agents folder, and a record copied from another computer does not count.
 - **Before that yes, and with no yes to Agents either, their card opens nothing** inside your agents' folders: it looks only at which agents' folders exist and whether the copies Tisty wrote before are still there. With the yes to Agents alone, it reads the plugin's records, named below, and any copy Tisty wrote before, to tell whether it changed.
@@ -497,7 +505,7 @@ For that Tisty reads settings files of your agents, on this computer and sending
   - Until you answer the offer to connect your agents, Tisty looks at them when it opens and when you come back to its window, with the door open or closed, to know whether to offer it.
 - **With your yes to Agents or to Tisty's skills**, it also reads Claude Code's plugin records, the ones below, when the app opens and when it shows your agents, to tell whether the plugin already brings its hooks. For hooks, it uses them only in **Settings › Agents** or when you press the button. It keeps nothing of them.
 - **When you connect Claude Code, or add or fix its hooks**, Tisty first checks whether the Tisty plugin already brings them, even if you gave neither of those two yeses.
-  - This happens when you press **Connect** with its hooks, the **Hooks** switch, **Update**, **Add hooks**, **Fix**, **Fix all** or **Yes, fix** and that writes them, or removes them because the Tisty plugin already brings them.
+  - This happens when you press **Connect** with its hooks, the **Hooks** switch, **Add them**, **Update**, **Add hooks**, **Fix**, **Fix all** or **Yes, fix** and that writes them, or removes them because the Tisty plugin already brings them.
   - It reads `plugins/installed_plugins.json` in Claude Code's folder (`~/.claude`, or the one `CLAUDE_CONFIG_DIR` says; in WSL, that distro's). Only if the Tisty plugin is there, it looks at `settings.json` to know whether it is turned off.
   - That way it does not write hooks the plugin already brings, nor remove the ones it no longer does. If the plugin brings them, it writes none. If those files cannot be read, it neither writes nor removes. Either way, it tells you.
   - Nothing of those two files is kept this way. That the plugin brings them is remembered in memory until the window closes, or until it sees that it no longer does.

@@ -1,6 +1,6 @@
 # Privacy policy
 
-**Last updated:** December 9, 2026
+**Last updated:** December 10, 2026
 
 ## The short version
 
@@ -160,6 +160,15 @@ visible instead of making it for you.
   computer writes nothing until you update it. It stays on this computer and
   goes once you update, or once a sync reads every other computer and meets
   nobody newer.
+- **A change cut short** — if the computer or Tisty stops while a change is
+  being written, the last line of this computer's log can be left half
+  written. Before reading, Tisty moves that half line out to `active.torn`,
+  beside the log, so the rest reads as before; `tisty.log` notes that it
+  happened and its size, never the words, and an assistant that calls next is
+  told to tell you. The half line can hold words of that change, such as a
+  task's title. It stays on this computer and is never synced or put in a
+  parcel, but a backup zip carries it, and Tisty does not delete it: it stays
+  until you delete the file.
 - **Words a save refused** — if a document got locked or too long while you were
   writing, or a table's change came after you left its page or while that same
   place was changing, Tisty keeps what it could not save in the window's own
@@ -823,10 +832,9 @@ your store.
   - Where it cannot read them, it goes on without them.
 - **They have their own yes, on this computer.** Settings › Agents › Connected
   shows them in a row of their own, and **Turn on here** is that yes; so are
-  **Yes, connect**, when you connect an agent with their tick on, and **Turn on
+  **Connect**, when you connect an agent with their tick on, and **Turn on
   skills**, or **Add hooks and turn on skills**, in the box Settings › Agents
-  shows above its tabs, and **Turn on** or **Turn on both** on the **Tisty in
-  your agents** card, which say the same before you press them. It needs no
+  shows above its tabs, which say the same before you press them. It needs no
   Agents folder, and a record copied from another computer does not count.
 - **Before that yes, and with no yes to Agents either, their card opens nothing
   inside your agents' folders.** It looks only at which agents' folders exist,
@@ -835,8 +843,9 @@ your store.
   records named below and any copy Tisty wrote before, to tell whether it
   changed.
 - **With it, Tisty reads and writes only this:** one folder per skill in each
-  agent's skills folder on this computer (such as `~/.claude/skills/tisty`
-  and the shared `~/.agents/skills/tisty`, which Cursor reads too, plus a copy
+  agent's skills folder on this computer (such as `~/.claude/skills/tisty`,
+  the shared `~/.agents/skills/tisty`, which Cursor, OpenCode and others read
+  too, and `~/.kiro/skills/tisty`, plus a copy
   an earlier Tisty left in `~/.cursor/skills/tisty`, only to take it away
   with a backup), the other files already in those folders, to leave alone
   any skill that is not Tisty's, and, for Claude Code,
@@ -873,7 +882,11 @@ this computer and sending nothing:
   `~/.copilot/mcp-config.json` or `~/.cursor/mcp.json`, and, in those that run
   hooks, the file that holds them: `~/.claude/settings.json`,
   `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `~/.gemini/config/hooks.json`,
-  `~/.gemini/settings.json` and `~/.copilot/hooks/tisty.json`. To find other
+  `~/.gemini/settings.json`, `~/.copilot/hooks/tisty.json`,
+  `~/.qwen/settings.json`, `~/.factory/hooks.json`, Devin Desktop's
+  `config.json` and `~/.config/opencode/plugins/tisty.js`; for Factory Droid,
+  also `~/.factory/settings.json` and the old `~/.factory/hooks/hooks.json`, to
+  tell whether its hooks would leave yours without effect. To find other
   Copilot folders, such as `~/.copilot-work`, it lists the names in your user
   folder and reads the same two files in each one. It looks only for
   Tisty's own entry and Tisty's own hooks, and at whether the program they
@@ -892,9 +905,9 @@ this computer and sending nothing:
   agents, to tell whether the plugin already brings its hooks. For hooks, it
   uses them only in Settings › Agents, or when you press the button. Nothing of
   them is kept.
-- **When you add or fix Claude Code's hooks**, even with neither of those two
-  yeses, and without them only then — when you press **Yes, connect** with its
-  hooks ticked, **Add them**, **Add hooks**, **Fix**, **Fix all** or
+- **When you connect Claude Code, or add or fix its hooks**, even with neither
+  of those two yeses — when you press **Connect** with its hooks, the **Hooks**
+  switch, **Add them**, **Update**, **Add hooks**, **Fix**, **Fix all** or
   **Yes, fix** and that writes them, or removes them because the Tisty plugin
   already brings them — it first reads
   `plugins/installed_plugins.json` in its folder (`~/.claude`, or the one
@@ -905,6 +918,12 @@ this computer and sending nothing:
   read it neither writes nor removes, and either way it tells you. Nothing of
   those two files is kept this way; that the plugin brings them is remembered
   in memory until the window closes, or until it sees that it no longer does.
+  That first press is a yes of its own, kept with the others in `data/agents/`
+  on this computer: from then on it reads those records each time it looks at
+  that agent, until you disconnect it or press **Stop reading the plugin**. For
+  Gemini CLI it does the same with the Tisty extension, reading Gemini's
+  `extensions` folder, `extensions/extension-enablement.json` and
+  `settings.json`.
 - **When you press Connect, Add, Fix or Remove**, it reads the file again and
   changes only its own entry or its own hooks. If the file changed since it was
   shown to you for fixing, could not be read, or is written in a way Tisty
@@ -937,9 +956,11 @@ this computer and sending nothing:
   window looks at how your hooks run: whether it reads like it holds a
   credential, downloads something and runs it, talks to the network, reads
   where credentials are kept, answers the agent with what it prints or looks
-  for files beside it. It reads it on this computer, sends it nowhere and
-  keeps nothing it finds. **Not now** on a hook's warning keeps, in the
-  window's own storage on this computer, the hook's name, the reason and when
+  for files beside it. The card of a change an agent proposes to that hook
+  reads the proposed script the same way, to show you what it adds. It reads
+  them on this computer, sends them nowhere and keeps nothing it finds.
+  **Not now** on a hook's warning keeps, in the window's own storage on this
+  computer, the hook's name, the reason and when
   its latest unchecked call happened or, on a low rating, the rating and the
   first characters of its version's print, so as not to repeat it.
   **Bring one from your agents** reads the hook entries in those same agents'
@@ -982,7 +1003,10 @@ happens on its own:
 - **What it may do is bounded.** File a task, add to the journal, say a task is
   done, yours too — which marks it for you and closes nothing; its account goes
   into that task's journal, and the branch and pull request, when it names
-  them, are kept with that task, and both travel with it like any note — work
+  them, are kept with that task, and both travel with it like any note — ask
+  you to reopen a task closed as done, with its reason written into that
+  task's journal, which travels like any note, while the task stays closed
+  until you press **Reopen** or **Leave closed**, work
   any task the way it works a document, write a
   document, write one again whole, mark a document that had its day for you to
   delete, archive or keep, put one away or bring it back when you ask, jot
@@ -991,7 +1015,7 @@ happens on its own:
   in Agents only leaves a proposal: nothing reaches the files your assistants
   read until you approve it on the document's card, and then only on the
   computers where Agents syncs and you applied it. It may not
-  close or delete anything, tick a step of yours or finish a task of yours,
+  close, reopen or delete anything, tick a step of yours or finish a task of yours,
   move a day you set, reach a task you hid, or read more of one you dropped
   than its title, its day and the reason noted, which it gets only as your
   decision not to do it — where you linked either, it reads «a task out of
@@ -1015,11 +1039,11 @@ happens on its own:
   like, in the agent you choose. Each one helps your agents in its own way,
   like reminding them to finish tasks, update documents or leave in Tisty what
   someone else will read.
-  - To do that, they look on your computer at what the agent does and where.
-    They do not read the conversation or keep what it does, and they only
-    leave marks. The one exception is measuring skills, below: in Codex and
-    Copilot CLI they look at each message you send only to find a skill's
-    name.
+  - To do that, they read on this computer the step the agent takes: the tool
+    it calls and the file or command it uses. They do not read the
+    conversation or keep what it does, and they only leave marks. The one
+    exception is measuring skills, below: in Codex and Copilot CLI they look
+    at each message you send only to find a skill's name.
   - Before a terminal command, they look at where it writes a text file and
     at which file it hands `git` or `gh` as a message or body (`-F`,
     `--body-file`, `$(cat …)`).
@@ -1141,9 +1165,10 @@ happens on its own:
   agent, the conversation or your files, and keeps a file named after it in
   Tisty's cache on this computer while it runs, so other connections can tell
   it is still open. When an agent writes a task's state, Tisty keeps there
-  that number and the time, only to stop another open session once before it
-  writes over that state. Once seven days have passed, both are deleted when a
-  connection next starts. It never leaves this
+  that number, the number the system gives the agent's program while it runs,
+  and the time, only to stop another open session once before it writes over
+  that state, ticks the task's steps or says it done. Once seven days have
+  passed, they are deleted when a connection next starts. It never leaves this
   computer, is not synced, backed up, put in a parcel or shared by link, and
   is never shown.
 

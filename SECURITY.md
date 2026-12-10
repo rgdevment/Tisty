@@ -593,6 +593,12 @@ have not seen yet is refused, so a text it reads somewhere cannot fill your
 journal by repetition. Taking the mark off is yours alone — and doing so keeps
 the account, so you can see what it claimed and why you disagreed.
 
+Asking to reopen a task closed as done is a word of the same kind. Its reason
+goes into the task's journal, and the task stays closed until you press
+**Reopen** or **Leave closed**. One ask waits at a time, and once you leave the
+task closed it cannot ask again. It cannot ask about a dropped task or a
+routine's turn at all.
+
 **A body it did not read is a body it cannot replace.** An assistant may write a
 whole document again, not only add to it — but only by sending back the print
 that document read at when it last looked. If you have written in it since, the
