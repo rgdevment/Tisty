@@ -218,14 +218,8 @@ pub fn read(cache: &Path, since: jiff::Timestamp) -> Vec<Run> {
         .collect();
     days.sort();
     let now = jiff::Timestamp::now();
-    let mut runs: Vec<Run> = days
-        .iter()
-        .filter_map(|day| std::fs::read_to_string(day).ok())
-        .flat_map(|text| {
-            text.lines()
-                .filter_map(|line| serde_json::from_str::<Run>(line).ok())
-                .collect::<Vec<_>>()
-        })
+    let mut runs: Vec<Run> = read_days(&days)
+        .into_iter()
         .chain(
             open_runs(cache)
                 .into_iter()
@@ -237,6 +231,41 @@ pub fn read(cache: &Path, since: jiff::Timestamp) -> Vec<Run> {
     runs.sort_by(|one, other| one.at.cmp(&other.at).then(one.id.cmp(&other.id)));
     runs.dedup_by(|one, other| one.id == other.id);
     runs
+}
+
+// A month of a hook on every tool is half a million lines; the window keeps at most a month of days.
+fn read_days(days: &[PathBuf]) -> Vec<Run> {
+    std::thread::scope(|scope| {
+        let reading: Vec<_> = days
+            .iter()
+            .map(|day| {
+                std::thread::Builder::new()
+                    .spawn_scoped(scope, move || day_runs(day))
+                    .map_err(|_| day_runs(day))
+            })
+            .collect();
+        let mut runs = Vec::new();
+        for one in reading {
+            let mut day = match one {
+                Ok(parsing) => parsing
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic)),
+                Err(parsed) => parsed,
+            };
+            runs.append(&mut day);
+        }
+        runs
+    })
+}
+
+fn day_runs(day: &Path) -> Vec<Run> {
+    std::fs::read_to_string(day)
+        .map(|text| {
+            text.lines()
+                .filter_map(|line| serde_json::from_str::<Run>(line).ok())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn named_from(path: &Path, first: &str) -> bool {
