@@ -16,7 +16,9 @@ pub(super) mod search;
 mod tally;
 pub(super) mod zones;
 
-const SIFTS: [&str; 8] = [
+const SIFTS: [&str; 10] = [
+    "due",
+    "for",
     "tag",
     "list",
     "by_agent",

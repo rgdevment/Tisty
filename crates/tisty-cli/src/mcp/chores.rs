@@ -504,6 +504,17 @@ pub(super) fn whose(args: &Value) -> Result<Option<bool>, Refused> {
     }
 }
 
+fn filing(state: &State, args: &Value) -> Result<Option<tisty_core::capture::Filing>, Refused> {
+    let Some(name) = text(args, "list") else {
+        return Ok(None);
+    };
+    if !super::new_lists::asked(args)? || super::new_lists::exists(state, &name) {
+        return Ok(Some(tisty_core::capture::Filing::Named(name)));
+    }
+    super::new_lists::not_alike(state, &name)?;
+    Ok(Some(tisty_core::capture::Filing::Marked(name)))
+}
+
 /// One task's events, written nowhere yet, so a whole and its parts land in one transaction.
 pub(super) fn drafted(
     state: &State,
@@ -537,7 +548,7 @@ pub(super) fn drafted(
         date: on,
         deadline: owed,
         priority: ranked(args)?,
-        filing: text(args, "list").map(tisty_core::capture::Filing::Named),
+        filing: filing(state, args)?,
         tags,
         repeat: None,
         source: text(args, "source"),

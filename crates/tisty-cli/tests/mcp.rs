@@ -992,8 +992,11 @@ fn the_model_is_told_what_day_it_is_before_being_asked_for_dates() {
     let taught = said[0]["result"]["instructions"].as_str().unwrap();
 
     assert!(
-        taught.starts_with("Today is 20"),
-        "it is asked for ISO dates, so it has to know today: {taught}"
+        taught.starts_with("Today is ")
+            && taught
+                .split_once(", 20")
+                .is_some_and(|(day, _)| day.len() > 9),
+        "it is asked for ISO dates and hears weekdays, so it has to know today's: {taught}"
     );
 }
 

@@ -550,7 +550,9 @@ A refusal says why and what would work: read it, do what it says, and never send
 again unchanged.";
 
 pub(super) fn instructions(today: jiff::civil::Date) -> String {
-    format!("Today is {today}.\n\n{HEAD}")
+    // The weekday spares a model counting days when the person says «on Thursday».
+    let day = today.strftime("%A");
+    format!("Today is {day}, {today}.\n\n{HEAD}")
 }
 
 // Each guide is asked for when it is needed, so an agent creating one task does not read them all.

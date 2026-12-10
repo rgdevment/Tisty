@@ -32,12 +32,14 @@ mod layered_reading;
 mod layered_writes;
 mod leading;
 mod left_open;
+mod lenient;
 mod lists;
 mod looking;
 mod masking;
 mod mending;
 mod mistaken;
 mod moving;
+mod new_lists;
 mod open_task;
 mod opening;
 mod outside;
@@ -49,11 +51,14 @@ mod prompts;
 mod proposing;
 mod published;
 mod quoting;
+mod read_as;
 mod recipes;
 mod records;
 mod referencing;
+mod refoldering;
 #[cfg(tisty_flag = "relay")]
 mod relayed;
+mod reserved;
 mod resources;
 mod resuming;
 mod reviewing;
@@ -66,7 +71,9 @@ mod task_notes;
 mod task_reading;
 mod task_state;
 mod task_trail;
+mod tending;
 mod tool_list;
+mod unflagging;
 mod unpathing;
 mod wholes;
 mod witnessed;
@@ -255,10 +262,12 @@ fn answer(
         ),
         "tools/call" => {
             CAUSE.take();
+            read_as::afresh();
             tally.calls += 1;
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let (stage, check, done, aimed) = match vetted(name, &params) {
                 Ok((args, taken)) => {
+                    let args = lenient::as_meant(paths, name, args);
                     let aimed = open_task::aimed(&args);
                     let done = called(paths, name, args, taken.as_ref());
                     ("tool", None, done, aimed)
@@ -276,6 +285,7 @@ fn answer(
             let done = done.map_err(|refused| quoting::refused(refused, &params));
             let (said, ended) = match done {
                 Ok(said) => {
+                    let said = read_as::onto(said);
                     let said = jsonrpc::with_tail(said, name);
                     let touch = open_task::touch(name, aimed, writes, &said);
                     if let open_task::Touch::Read(task) = touch {

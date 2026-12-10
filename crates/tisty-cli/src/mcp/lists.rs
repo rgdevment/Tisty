@@ -68,9 +68,11 @@ pub(super) fn called<'a>(state: &'a State, name: &str) -> Result<Vec<&'a List>, 
     if all.is_empty() {
         let names = names(state);
         return Err(match names.is_empty() {
-            true => format!("there is no list called {name:?}, and there are none yet."),
+            true => format!(
+                "there is no list called {name:?}, and there are none yet. If the person asked                  for one, send `new_list: true` with it."
+            ),
             false => format!(
-                "there is no list called {name:?}, and you cannot make one. These exist: {}.",
+                "there is no list called {name:?}. These exist: {}. If the person asked for a new                  list by that name, send `new_list: true` with it.",
                 names.join(", ")
             ),
         });

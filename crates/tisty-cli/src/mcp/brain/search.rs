@@ -79,9 +79,15 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
         None => {
             let mut all: Vec<&Task> = state.tasks.values().filter(|one| keeps(one)).collect();
             let open_first = text(args, "scope").is_none();
+            let by_due = sifted.due.is_some();
             all.sort_by_key(|one| {
                 let after_the_open = open_first && !one.is_open();
-                (after_the_open, one.date.as_ref().map(|d| d.date()), one.id)
+                let owed = one
+                    .deadline
+                    .as_ref()
+                    .filter(|_| by_due)
+                    .or(one.date.as_ref());
+                (after_the_open, owed.map(|d| d.date()), one.id)
             });
             Ranked {
                 tasks: all,
@@ -368,6 +374,8 @@ impl Held {
 }
 
 struct Sifted {
+    due: Option<(tisty_core::standing::Standing, jiff::civil::Date)>,
+    for_person: Option<bool>,
     tag: Option<String>,
     list: Option<Held>,
     by_agent: Option<bool>,
@@ -686,6 +694,24 @@ pub(super) fn sightings(paths: &Paths, query: &str) -> Vec<tisty_core::docs::Sig
         })
 }
 
+fn due_asked(
+    args: &Value,
+) -> Result<Option<(tisty_core::standing::Standing, jiff::civil::Date)>, Refused> {
+    use tisty_core::standing::Standing;
+    let how = match text(args, "due").as_deref() {
+        None => return Ok(None),
+        Some("overdue") => Standing::Overdue,
+        Some("today") => Standing::Today,
+        Some("soon") => Standing::DueSoon,
+        Some(other) => {
+            return Err(Refused::Tool(format!(
+                "`due` is overdue, today or soon, not {other:?}."
+            )));
+        }
+    };
+    Ok(Some((how, jiff::ZonedDateTime::now().date())))
+}
+
 impl Sifted {
     fn asked(args: &Value, state: &State) -> Result<Self, Refused> {
         let on = |key: &str, label: &str| -> Result<Option<jiff::civil::Date>, Refused> {
@@ -699,6 +725,17 @@ impl Sifted {
             })
         };
         Ok(Self {
+            due: due_asked(args)?,
+            for_person: match text(args, "for").as_deref() {
+                None => None,
+                Some("person") => Some(true),
+                Some("agent") => Some(false),
+                Some(other) => {
+                    return Err(Refused::Tool(format!(
+                        "`for` is \"agent\" or \"person\", not {other:?}."
+                    )));
+                }
+            },
             tag: text(args, "tag").map(|one| one.trim_start_matches('#').to_lowercase()),
             list: match text(args, "list") {
                 None => None,
@@ -721,7 +758,9 @@ impl Sifted {
     }
 
     fn none(&self) -> bool {
-        self.tag.is_none()
+        self.due.is_none()
+            && self.for_person.is_none()
+            && self.tag.is_none()
             && self.list.is_none()
             && self.by_agent.is_none()
             && self.said_done.is_none()
@@ -744,6 +783,18 @@ impl Sifted {
 
     fn said(&self) -> String {
         let mut all = Vec::new();
+        if let Some((how, _)) = self.due {
+            all.push(match how {
+                tisty_core::standing::Standing::Today => "due today".to_string(),
+                tisty_core::standing::Standing::DueSoon => "due soon".to_string(),
+                _ => "past their day".to_string(),
+            });
+        }
+        match self.for_person {
+            Some(true) => all.push("the person's".into()),
+            Some(false) => all.push("an agent's".into()),
+            None => {}
+        }
         if let Some(one) = &self.tag {
             all.push(format!("#{one}"));
         }
@@ -782,6 +833,18 @@ impl Sifted {
     }
 
     fn keeps_but_for_the_word(&self, task: &Task, state: &State) -> bool {
+        if let Some((want, today)) = self.due
+            && !super::super::looking::standing_of(task, today).is_some_and(|how| {
+                how == want
+                    || (want == tisty_core::standing::Standing::Overdue
+                        && how == tisty_core::standing::Standing::Late)
+            })
+        {
+            return false;
+        }
+        if self.for_person.is_some_and(|want| task.for_person != want) {
+            return false;
+        }
         if let Some(want) = &self.tag
             && !task
                 .tags
