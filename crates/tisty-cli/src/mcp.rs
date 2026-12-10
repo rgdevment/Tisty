@@ -275,6 +275,7 @@ fn answer(
             let done = done.map_err(|refused| quoting::refused(refused, &params));
             let (said, ended) = match done {
                 Ok(said) => {
+                    let said = jsonrpc::with_tail(said, name);
                     let touch = open_task::touch(name, aimed, writes, &said);
                     if let open_task::Touch::Read(task) = touch {
                         leading::read(task);
@@ -1424,7 +1425,7 @@ fn part_asked(body: &str, args: &Value) -> Result<Part, Refused> {
         if start > 1 {
             let now = tisty_core::attach::printed(body.as_bytes());
             match text(args, "print") {
-                Some(then) if then == now => {}
+                Some(then) if papers::same_print(&then, &now) => {}
                 Some(_) => {
                     return Err(Refused::Tool(format!(
                         "this document was written since you read the part before it, so carrying \

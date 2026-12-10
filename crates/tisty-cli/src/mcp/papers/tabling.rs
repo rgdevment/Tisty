@@ -8,8 +8,8 @@ use super::super::asked::text;
 use super::super::jsonrpc::told;
 use super::super::spoken::{heard, said_in_tisty};
 use super::super::{
-    Refused, UNSETTLED, by_how_much, grew, hitch, left_loose, loose_words, opened, retold,
-    written_name,
+    Refused, UNSETTLED, by_how_much, grew, hitch, left_loose, link_for_the_person, loose_words,
+    opened, retold, written_name, written_title,
 };
 
 // Enough rows to find one by its first cell, without handing a long table over whole.
@@ -60,6 +60,11 @@ pub(in crate::mcp) fn edit_table(paths: &Paths, args: &Value) -> Result<Value, R
     shaped["grew"] = json!(grew(&was, &whole));
     shaped["loose"] = json!(loose);
     shaped["print"] = json!(tisty_core::attach::printed(whole.as_bytes()));
+    shaped["link_for_the_person"] = json!(link_for_the_person(
+        &state,
+        &which,
+        &written_title(&state, &which, &whole)
+    ));
     let reply = told(
         format!(
             "Changed the table {} in {}, {}. What it was is kept in its history on this machine: `doc_edit` (`mode: \"restore\"`) undoes it.{}{}{}",
@@ -87,7 +92,13 @@ pub(in crate::mcp) fn shown(paths: &Paths, args: &Value, which: &str) -> Result<
     let tables = grid::shown(&body);
     let named = super::super::doc_named(&state, which);
     let (nth, table) = chosen(&tables, args, &named)?;
-    Ok(told(described(nth, table), shape(which, nth, table, &[])))
+    let mut shaped = shape(which, nth, table, &[]);
+    shaped["link_for_the_person"] = json!(link_for_the_person(
+        &state,
+        which,
+        &written_title(&state, which, &body)
+    ));
+    Ok(told(described(nth, table), shaped))
 }
 
 fn text_of(paths: &Paths, state: &tisty_core::State, which: &str) -> Result<String, Refused> {
@@ -346,6 +357,13 @@ fn column_of(table: &Shown, asked: &Value) -> Result<usize, Refused> {
             .columns
             .iter()
             .position(|one| same(&one.title, said))
+            .or_else(|| {
+                let untyped = without_type(said)?;
+                table
+                    .columns
+                    .iter()
+                    .position(|one| same(&one.title, untyped))
+            })
             .or_else(|| placed(said)),
         _ => None,
     };
@@ -355,6 +373,13 @@ fn column_of(table: &Shown, asked: &Value) -> Result<usize, Refused> {
             titles(table)
         ))
     })
+}
+
+// The columns are listed as "Vistas {number sum}", so the name sent back may carry that type.
+fn without_type(said: &str) -> Option<&str> {
+    let said = said.trim_end();
+    let open = said.strip_suffix('}')?.rfind('{')?;
+    Some(said[..open].trim_end()).filter(|one| !one.is_empty())
 }
 
 // A row by the words of its first cell, the way a person names it, or by its number from 1.

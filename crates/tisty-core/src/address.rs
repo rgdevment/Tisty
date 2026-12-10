@@ -43,6 +43,10 @@ pub fn of_placed(
     out
 }
 
+pub fn of_file(file: &str) -> String {
+    format!("{DOC}?id={file}")
+}
+
 pub fn of_task(id: &str) -> String {
     format!("{TASK}?id={id}")
 }

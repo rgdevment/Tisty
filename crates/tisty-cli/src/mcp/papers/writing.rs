@@ -10,7 +10,7 @@ use super::super::mistaken::no_document_called;
 use super::super::{
     Refused, UNSETTLED, WHOLE_UP_TO, by_how_much, doc_named, doc_titled, folder_named,
     for_the_person, grew, hitch, left_loose, link_for_the_person, loose_words, named_doc,
-    named_twice, opened, retold, room_for_a_notice, trail, twice_words, up_named, with_echo,
+    named_twice, opened, retold, room_for_a_notice, trail, twice_words, up_named, when, with_echo,
     wrapped, written_name, written_title, wrote,
 };
 
@@ -53,6 +53,9 @@ pub(super) fn written_doc(
     };
 
     if let Some(which) = text(args, "doc") {
+        if !super::compacting::compacting(args) {
+            keeps_enough(paths, &state, &which, &body, args)?;
+        }
         let mut first = None;
         if let Some(kept) = super::super::mistaken::named_document(&state, &which) {
             super::super::agents_kept::left_out(&state, kept)?;
@@ -392,21 +395,62 @@ pub(in crate::mcp) fn restore_doc(paths: &Paths, args: &Value) -> Result<Value, 
         said["structuredContent"]["over_more_than_one_write"] = json!(true);
     }
     if let Some(one) = &past {
-        let went = format!(
-            " That went back to version {}, over everything written since: what it wrote over \
-             is kept in turn, so `doc_edit` (`mode: \"restore\"`) without `version` puts it back.",
-            one.short()
-        );
+        let went = " It went back over everything written since: what it wrote over is kept in \
+                    turn, so `doc_edit` (`mode: \"restore\"`) without `version` puts it back.";
         for at in ["/content/0/text", "/structuredContent/said"] {
             if let Some(Value::String(text)) = said.pointer_mut(at) {
-                text.push_str(&went);
+                text.push_str(went);
             }
         }
         let mut back_to = serde_json::Map::new();
         one.row.told_into(&mut back_to);
         said["structuredContent"]["went_back_to"] = Value::Object(back_to);
     }
+    let whole = tisty_core::docs::read(&paths.docs(), &which).unwrap_or_default();
+    let undone = super::versions::writes_oldest_first(&state, &store, kept.id)
+        .into_iter()
+        .rev()
+        .find(|one| one.print.as_deref() == Some(print.as_str()));
+    let write = match &undone {
+        Some(one) => format!(
+            "{} of {}",
+            match &one.by_another {
+                Some(by) => format!("the write by {by}"),
+                None => "your write".to_string(),
+            },
+            when(one.at)
+        ),
+        None => "its last write".to_string(),
+    };
+    let opening = match (&past, toggling) {
+        (Some(one), _) => format!("Went back to version {} of {named}", one.short()),
+        (None, true) => {
+            format!("Went back to what {named} said before {write}, itself a going back")
+        }
+        (None, false) => format!("Went back to what {named} said before {write}"),
+    };
+    went_back_said(
+        &mut said,
+        &format!("{opening}, {}.", by_how_much(&now, &whole)),
+    );
+    if past.is_none() {
+        said["structuredContent"]["undid"] = json!({
+            "by": undone.as_ref().map(|one| one.by_another.clone().unwrap_or_else(|| "you".into())),
+            "written": undone.as_ref().map(|one| when(one.at)),
+        });
+    }
     Ok(said)
+}
+
+// What over_again says first is that it wrote the body again, which tells nothing of where it went.
+fn went_back_said(said: &mut Value, opening: &str) {
+    for at in ["/content/0/text", "/structuredContent/said"] {
+        if let Some(Value::String(text)) = said.pointer_mut(at)
+            && let Some((_, rest)) = text.split_once(" again, whole.")
+        {
+            *text = format!("{opening}{rest}");
+        }
+    }
 }
 
 // Going back over an undone compaction brings it back to wait for the person, unless they kept it.
@@ -660,6 +704,7 @@ pub(super) fn over_again(
              hands back beside the text. Read it, then send that print with the new body."
         )));
     };
+    let print = super::widened_print(paths, which, &print);
 
     let named = tisty_core::refs::papers(body);
     // A compaction leaves out on purpose the pages it marked; only unmarked ones keep a line.
@@ -780,6 +825,46 @@ print: {}",
             ))
         }
     }
+}
+
+const SHORTER_BY_AT_LEAST: usize = 200;
+
+// A rewrite keeps one step back, and a later write takes that too: dropping most of a body is compact's.
+fn keeps_enough(
+    paths: &Paths,
+    state: &State,
+    which: &str,
+    body: &str,
+    args: &Value,
+) -> Result<(), Refused> {
+    let Some(kept) = super::super::mistaken::named_document(state, which) else {
+        return Ok(());
+    };
+    let Ok(was) = tisty_core::docs::read(&paths.docs(), &kept.file) else {
+        return Ok(());
+    };
+    let now = tisty_core::attach::printed(was.as_bytes());
+    if !text(args, "print").is_some_and(|said| super::same_print(&said, &now)) {
+        return Ok(());
+    }
+    let (before, after) = (was.chars().count(), body.chars().count());
+    let halved = after * 2 < before && before - after >= SHORTER_BY_AT_LEAST;
+    let lost = super::compacting::links_lost(state, kept, &was, body);
+    if !halved && lost.is_empty() {
+        return Ok(());
+    }
+    let named = doc_named(state, which);
+    Err(Refused::Tool(format!(
+        "that rewrite would leave {named} with {after} of its {before} characters{}, so nothing \
+         was written. Its history keeps only one step back, so a rewrite that drops more than half \
+         the text or any link is refused. To shorten it on purpose, send the same body and `print` \
+         with `doc_edit` (`mode: \"compact\"`), which names what it leaves out; to change one part, \
+         use `mode: \"patch\"`.",
+        match lost.is_empty() {
+            true => String::new(),
+            false => format!(" and without these links: {}", lost.join(", ")),
+        }
+    )))
 }
 
 fn warned(paths: &Paths, body: &str) -> Option<String> {
@@ -948,7 +1033,68 @@ fn under_a_heading(was: &str, under: &str, body: &str) -> Result<String, String>
         .trim_end_matches('\n')
         .replace("\r\n", "\n")
         .replace('\n', ending);
-    Ok(format!("{held}{ending}{body}{ending}{rest}"))
+    let list_goes_on = held
+        .lines()
+        .rev()
+        .find(|one| !one.trim().is_empty())
+        .is_some_and(an_item)
+        && body
+            .lines()
+            .find(|one| !one.trim().is_empty())
+            .is_some_and(an_item);
+    match list_goes_on {
+        true => Ok(format!(
+            "{}{ending}{body}{ending}{rest}",
+            held.trim_end_matches(['\r', '\n'])
+        )),
+        false => Ok(format!("{held}{ending}{body}{ending}{rest}")),
+    }
+}
+
+/// The table, numbered from 1, a passage sits inside without taking all of it.
+pub(super) fn in_a_table(body: &str, start: usize, end: usize) -> Option<usize> {
+    let end = start + body.get(start..end).map_or(0, |one| one.trim_end().len());
+    tisty_markdown::grid::shown(body)
+        .iter()
+        .position(|table| {
+            let whole_end = table.at.start + body[table.at.clone()].trim_end().len();
+            let inside = start >= table.at.start && end <= table.at.end;
+            let all_of_it = start <= table.at.start && end >= whole_end;
+            inside && !all_of_it
+        })
+        .map(|at| at + 1)
+}
+
+pub(super) fn a_table_s_cells(named: &str, nth: usize) -> Refused {
+    Refused::Tool(format!(
+        "that passage is inside table {nth} of {named}, so nothing was changed. A table's cells \
+         and rows change with `doc_edit_table` (`set`, `add_row`, `remove_row`, `rename_column` \
+         and the rest), which names them by row and column, so a row someone else just wrote is \
+         not written over. To replace the whole table, name all of it."
+    ))
+}
+
+fn heading_level(line: &str) -> Option<usize> {
+    let marks = line.chars().take_while(|mark| *mark == '#').count();
+    ((1..=6).contains(&marks) && line[marks..].starts_with([' ', '\t'])).then_some(marks)
+}
+
+// Only a heading as high as the section's own takes its place; a deeper one goes under it.
+fn takes_the_heading_s_place(new: &str, heading: &str) -> bool {
+    let own = heading_level(heading).unwrap_or(1);
+    new.lines()
+        .find(|one| !one.trim().is_empty())
+        .and_then(heading_level)
+        .is_some_and(|level| level <= own)
+}
+
+fn an_item(line: &str) -> bool {
+    let line = line.trim_start();
+    if ["- ", "* ", "+ "].iter().any(|mark| line.starts_with(mark)) {
+        return true;
+    }
+    let digits = line.chars().take_while(char::is_ascii_digit).count();
+    digits > 0 && (line[digits..].starts_with(". ") || line[digits..].starts_with(") "))
 }
 
 pub(super) fn where_over(body: &str, old: &str) -> Vec<usize> {
@@ -982,9 +1128,11 @@ pub(super) fn in_its_place(
         ));
     };
     let body = tisty_core::docs::read(&paths.docs(), which).map_err(hitch)?;
+    let print = super::widened_print(paths, which, &print);
     let last = body.lines().count().max(1);
+    let section = args.get("section").and_then(Value::as_u64);
 
-    let (from, to) = match args.get("section").and_then(Value::as_u64) {
+    let (from, to) = match section {
         Some(at) => tisty_core::docs::section_lines(&body, at as usize).ok_or_else(|| {
             Refused::Tool(format!(
                 "this document has no section {at}. Its card from `workspace_read` (`view: \
@@ -1028,6 +1176,15 @@ pub(super) fn in_its_place(
         true => new,
         false => format!("{new}\n"),
     };
+    // A section's heading, and the blank lines under it, stay unless what is sent brings a heading.
+    let said: Vec<&str> = body.lines().collect();
+    let heading = said.get(from - 1).copied().unwrap_or_default();
+    let from = match section.is_some() && !takes_the_heading_s_place(&tail, heading) {
+        true => (from + 1..=to)
+            .find(|at| !said[at - 1].trim().is_empty())
+            .unwrap_or(to + 1),
+        false => from,
+    };
     let (head, rest) = (
         tisty_core::docs::lines_between(&body, 1, from - 1),
         tisty_core::docs::lines_between(&body, to + 1, last),
@@ -1037,6 +1194,9 @@ pub(super) fn in_its_place(
             "lines {from} to {to} could not be cut out of {named} cleanly, so nothing was \
              written. Read it again and name the passage."
         )));
+    }
+    if let Some(nth) = in_a_table(&body, head.len(), body.len() - rest.len()) {
+        return Err(a_table_s_cells(&named, nth));
     }
     let whole = format!("{head}{tail}{rest}");
 
@@ -1065,8 +1225,12 @@ pub(super) fn in_its_place(
             let anew = super::named_anew(paths, state, store, which, &whole);
             Ok(told(
                 format!(
-                    "Changed lines {from} to {to} of {}. What it was is kept in its history \
+                    "Changed {} of {}. What it was is kept in its history \
                      on this machine: `doc_edit` (`mode: \"restore\"`) puts it back.{}{}{}",
+                    match from <= to {
+                        true => format!("lines {from} to {to}"),
+                        false => format!("what sits under the heading on line {to}"),
+                    },
                     written_name(state, which, &whole),
                     loose_words(state, &loose),
                     twice_words(state, &twice) + &anew,

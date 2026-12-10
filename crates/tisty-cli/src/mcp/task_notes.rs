@@ -113,7 +113,8 @@ pub(super) fn noted_on_page(
         )));
     }
     let zone = jiff::tz::TimeZone::system().iana_name().map(str::to_string);
-    let d = tisty_core::event::LogAdd::new(ulid::Ulid::generate(), body.trim()).in_zone(zone);
+    let noted = ulid::Ulid::generate();
+    let d = tisty_core::event::LogAdd::new(noted, body.trim()).in_zone(zone);
     store
         .append(tisty_core::Op::TaskLog { id, d })
         .map_err(hitch)?;
@@ -122,7 +123,7 @@ pub(super) fn noted_on_page(
             "{title:?}'s page could not be written just now, so the note is in its History, \
              signed, instead. Nothing needs doing again."
         ),
-        json!({ "task": id.to_string(), "title": title, "in": "history" }),
+        json!({ "task": id.to_string(), "title": title, "in": "history", "note": noted.to_string() }),
     ))
 }
 

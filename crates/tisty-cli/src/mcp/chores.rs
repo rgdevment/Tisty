@@ -1021,16 +1021,17 @@ pub(super) fn note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     };
 
     let zone = jiff::tz::TimeZone::system();
+    let noted = Ulid::generate();
     store
         .append(Op::TaskLog {
             id,
-            d: LogAdd::new(Ulid::generate(), body)
+            d: LogAdd::new(noted, body)
                 .in_zone(zone.iana_name().map(str::to_string))
                 .replacing(replaces)
                 .on_step(step.map(|one| one.id)),
         })
         .map_err(hitch)?;
-    let mut kept = json!({ "id": id.to_string(), "title": task.title });
+    let mut kept = json!({ "id": id.to_string(), "title": task.title, "note": noted.to_string() });
     if let Some(step) = step {
         kept["step"] = json!(super::layer_refs::Refs::of(task).of_id(step.id));
     }

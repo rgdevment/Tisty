@@ -1469,7 +1469,7 @@ fn a_title_asked_for_takes_the_place_of_the_files_own_heading() {
 }
 
 #[test]
-fn a_file_with_no_title_of_its_own_is_named_after_itself() {
+fn a_file_without_a_heading_is_titled_by_its_first_line_as_doc_create_does() {
     let served = Served::new();
     let (_dir, at) = on_disk("Notas de la reunion.md", "lo que se dijo\n");
 
@@ -1479,11 +1479,11 @@ fn a_file_with_no_title_of_its_own_is_named_after_itself() {
     );
 
     let doc = said["result"]["structuredContent"]["doc"].as_str().unwrap();
-    assert!(
-        served.body_of(doc).starts_with("# Notas de la reunion"),
-        "{}",
-        served.body_of(doc)
+    assert_eq!(
+        said["result"]["structuredContent"]["title"], "lo que se dijo",
+        "{said}"
     );
+    assert_eq!(served.body_of(doc), "lo que se dijo\n");
 }
 
 #[test]
@@ -2098,6 +2098,12 @@ fn a_file_outside_the_folder_reads_the_same_whether_it_is_there_or_not() {
             .as_str()
             .unwrap()
             .replace(named, "<named>")
+            .replace(
+                out["result"]["structuredContent"]["doc"]
+                    .as_str()
+                    .unwrap_or("<no doc>"),
+                "<doc>",
+            )
     };
 
     let there = said("here.png");
@@ -3349,7 +3355,10 @@ fn the_outline_of_a_book_names_each_page_with_what_it_holds() {
         told.contains(&format!("{third} — seis siete ocho (3 words)")),
         "{told}"
     );
-    assert!(told.contains("Enero  ·  lines 3-5, 22 chars"), "{told}");
+    assert!(
+        told.contains("Enero (at 1)  ·  lines 3-5, 22 chars"),
+        "{told}"
+    );
 
     let enero = &kept["outline"][1];
     assert_eq!(enero["title"], "Enero");

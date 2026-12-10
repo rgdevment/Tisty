@@ -244,6 +244,71 @@ impl Row {
         self.told_into(&mut row);
         Value::Object(row)
     }
+
+    fn said(&self) -> String {
+        format!(
+            "- {}: {}written over {}, {} bytes{}",
+            self.version,
+            self.written
+                .as_ref()
+                .map(|one| format!("written {} by {}, ", one.at, one.by))
+                .unwrap_or_default(),
+            self.until,
+            self.bytes,
+            self.elsewhere
+                .as_ref()
+                .map(|one| format!(", kept on {one}"))
+                .unwrap_or_default()
+        )
+    }
+}
+
+pub(super) struct Write {
+    pub(super) by_another: Option<String>,
+    pub(super) at: jiff::Timestamp,
+    pub(super) print: Option<String>,
+}
+
+pub(super) fn writes_oldest_first(
+    state: &State,
+    store: &Store,
+    id: tisty_core::model::DocId,
+) -> Vec<Write> {
+    let me = store.device();
+    let mut all: Vec<Write> = store
+        .read_all()
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|one| match one.op {
+            tisty_core::Op::DocSaid { id: was, d } if was == id => Some(Write {
+                by_another: signed_by_another(state, &one.device, d.by.as_deref()).or_else(|| {
+                    super::super::resuming::whose(state, &one.device, one.via.as_deref(), me)
+                }),
+                at: one.timestamp,
+                print: d.print,
+            }),
+            tisty_core::Op::DocAdd { id: was, d } if was == id => {
+                let said = d.said.unwrap_or_default();
+                Some(Write {
+                    by_another: signed_by_another(state, &one.device, said.by.as_deref()).or_else(
+                        || {
+                            super::super::resuming::whose(
+                                state,
+                                &one.device,
+                                one.via.as_deref(),
+                                me,
+                            )
+                        },
+                    ),
+                    at: one.timestamp,
+                    print: said.print,
+                })
+            }
+            _ => None,
+        })
+        .collect();
+    all.sort_by_key(|one| one.at);
+    all
 }
 
 pub(super) fn listed(
@@ -264,12 +329,13 @@ pub(super) fn listed(
         .get("cursor")
         .and_then(Value::as_u64)
         .map_or(0, |at| at as usize);
-    let rows: Vec<Value> = all
+    let listed: Vec<Row> = all
         .iter()
         .skip(from)
         .take(LISTED_AT_ONCE)
-        .map(|one| Row::of(state, &machines, one).told())
+        .map(|one| Row::of(state, &machines, one))
         .collect();
+    let rows: Vec<Value> = listed.iter().map(Row::told).collect();
     let away = all.iter().filter(|one| !one.here).count();
     let here = all.len() - away;
     let next = (from + rows.len() < all.len()).then_some(from + rows.len());
@@ -339,7 +405,21 @@ pub(super) fn listed(
             }
         ),
     };
-    Ok(told(said, Value::Object(kept_of)))
+    let mut answer = told(said, Value::Object(kept_of));
+    if !listed.is_empty()
+        && let Some(Value::String(text)) = answer.pointer_mut("/content/0/text")
+    {
+        text.push_str(
+            "
+
+",
+        );
+        text.push_str(&listed.iter().map(Row::said).collect::<Vec<_>>().join(
+            "
+",
+        ));
+    }
+    Ok(answer)
 }
 
 pub(super) fn read(

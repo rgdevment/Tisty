@@ -164,6 +164,113 @@ pub(super) fn mirrored(text: String, structured: Value) -> Value {
 
 const SAID_WITHIN: usize = 600;
 
+const PRINT_SHOWN: usize = 12;
+
+/// Some clients hand the model the text alone, so what it needs to act on is said after it too.
+pub(super) fn with_tail(mut answer: Value, tool: &str) -> Value {
+    let Some(shown) = answer.get("structuredContent") else {
+        return answer;
+    };
+    let text = answer
+        .pointer("/content/0/text")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let tail = tail_of(shown, text, tool);
+    let before_the_asks = SAID_LAST
+        .iter()
+        .filter_map(|key| shown[*key]["said"].as_str())
+        .filter_map(|said| text.rfind(&format!("\n\n{said}")))
+        .min()
+        .unwrap_or(text.len());
+    if let Some(Value::String(text)) = answer.pointer_mut("/content/0/text") {
+        text.insert_str(before_the_asks, &tail);
+    }
+    answer
+}
+
+// What `with_said` puts after the text is a question or news for the agent, and stays last.
+const SAID_LAST: [&str; 3] = ["ask", "references", "updated"];
+
+// The person is shown a title or a link, never an id, so the link comes before the ids.
+fn link_of(shown: &Value, tool: &str) -> Option<String> {
+    if let Some(link) = shown["link_for_the_person"].as_str() {
+        return Some(link.to_string());
+    }
+    let title = shown["title"].as_str()?;
+    if let Some(file) = shown["doc"].as_str() {
+        if let Some(task) = tisty_core::task_docs::task_of_file(file) {
+            return Some(tisty_core::address::linked(
+                title,
+                &tisty_core::address::of_task(&task.to_string()),
+            ));
+        }
+        return Some(tisty_core::address::linked(
+            title,
+            &tisty_core::address::of_file(file),
+        ));
+    }
+    let task = match shown["task"].as_str() {
+        Some(task) => task,
+        None if tool.starts_with("task_") || tool == "workspace_read" => shown["id"].as_str()?,
+        None => return None,
+    };
+    task.parse::<tisty_core::TaskId>().ok()?;
+    Some(tisty_core::address::linked(
+        title,
+        &tisty_core::address::of_task(task),
+    ))
+}
+
+fn tail_of(shown: &Value, text: &str, tool: &str) -> String {
+    let link = link_of(shown, tool).filter(|one| !text.contains(one.as_str()));
+    let mut ids = Vec::new();
+    if let Some(print) = shown["print"].as_str().filter(|one| a_document_s(one)) {
+        let short = &print[..PRINT_SHOWN];
+        if !text.contains(short) {
+            ids.push(format!("print: {short}"));
+        }
+    }
+    if let Some(note) = shown["note"].as_str().filter(|one| !text.contains(*one)) {
+        ids.push(format!("note: {note}"));
+    }
+    let mut tail = match &link {
+        Some(link) => format!("\n\nTo show the person: {link}"),
+        None => String::new(),
+    };
+    if !ids.is_empty() {
+        let apart = if link.is_some() { "\n" } else { "\n\n" };
+        tail.push_str(&format!("{apart}({})", ids.join(" · ")));
+    }
+    if let Some(columns) = shown["columns"].as_array() {
+        let listed = columns
+            .iter()
+            .filter_map(|one| {
+                let title = one["title"].as_str()?;
+                Some(match one["type"].as_str().unwrap_or_default() {
+                    "" => title.to_string(),
+                    kind => format!("{title} {{{kind}}}"),
+                })
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        if !listed.is_empty() && !text.contains(&listed) {
+            tail.push_str(&format!("\n\nIts columns: {listed}."));
+        }
+    }
+    if let (Some(from), Some(to), Some(body)) = (
+        shown["around"]["from"].as_u64(),
+        shown["around"]["to"].as_u64(),
+        shown["around"]["body"].as_str(),
+    ) {
+        tail.push_str(&format!("\n\nLines {from}-{to} as they read now:\n{body}"));
+    }
+    tail
+}
+
+fn a_document_s(print: &str) -> bool {
+    print.len() == 64 && print.bytes().all(|one| one.is_ascii_hexdigit())
+}
+
 /// Some clients hand the model the text alone and others the structured answer alone, so a question goes in both.
 pub(super) fn with_ask(answer: &mut Value, ask: Value) -> bool {
     with_said(answer, "ask", ask)

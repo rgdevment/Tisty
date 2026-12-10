@@ -107,6 +107,12 @@ pub(super) fn attach(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     }
 
     let asked = std::path::Path::new(&said);
+    if super::papers::nothing_there(asked) {
+        return Err(Refused::Tool(format!(
+            "there is no file at {said:?}, so nothing was kept. Check the name and the folder: \
+             that folder is one an assistant may take files from."
+        )));
+    }
     let at = &tisty_core::agent::may_attach(asked, paths).map_err(|why| {
         Refused::Tool(match why {
             tisty_core::Error::NotForAnAgent(_) => format!(
@@ -118,7 +124,7 @@ pub(super) fn attach(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 "{said:?} is not somewhere an assistant may take files from. Those are: {}.",
                 tisty_core::agent::reachable()
                     .iter()
-                    .map(|one| one.display().to_string())
+                    .map(|one| super::papers::plain_path(one))
                     .collect::<Vec<_>>()
                     .join(", ")
             ),

@@ -256,6 +256,7 @@ fn titled(args: &Value, at: &std::path::Path, whole: &str) -> String {
             super::super::asked::past_blank_lines(rest)
         ),
         (None, true) => whole.to_string(),
+        (None, false) if !tisty_core::docs::titled(rest).trim().is_empty() => whole.to_string(),
         (None, false) => {
             let named = at.file_stem().unwrap_or_default().to_string_lossy();
             format!(
