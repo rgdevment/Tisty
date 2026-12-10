@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<!-- A layered task from the inside, drawn after real captures of Tisty 1.57 in a clean machine.
+     Colours copy the dark tokens in packages/tisty-sheet/src/tokens.css; the labels come from
+     locales/en/app/app.json and layers.json, and the terminal's last line from what `tisty mcp` answers. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 960px; height: 640px; overflow: hidden; background: #100e0c; }
+  body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #f2f2f7;
+    -webkit-font-smoothing: antialiased; font-size: 12.5px; }
+  .stage { position: relative; width: 960px; height: 640px; overflow: hidden;
+    background:
+      radial-gradient(60% 60% at 10% 105%, #5a3d14 0%, #2c1f0e 40%, transparent 72%),
+      radial-gradient(50% 60% at 100% 0%, #3a2a12 0%, transparent 70%),
+      linear-gradient(160deg, #17130e 0%, #100e0c 55%, #1a140c 100%); }
+  .disp { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; }
+
+  .win { position: absolute; left: 16px; top: 56px; width: 928px; height: 452px; border-radius: 10px; overflow: hidden;
+    background: #151516; box-shadow: 0 0 0 1px #ffffff1c, 0 24px 60px #000000a8; }
+  .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 44px; background: #191919; box-shadow: inset -1px 0 0 #ffffff10; }
+  .rail .ri { position: absolute; left: 15px; width: 14px; height: 14px; fill: none; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+  .ctl { position: absolute; top: 9px; right: 12px; display: flex; gap: 18px; color: #adadb4; font-size: 12px; }
+  .back { position: absolute; left: 62px; top: 12px; color: #439bff; font-size: 12px; }
+
+  .card { position: absolute; left: 60px; top: 36px; width: 852px; height: 366px; border-radius: 8px; background: #232326;
+    box-shadow: 0 0 0 1px #ffffff14; overflow: hidden; }
+  .foot { position: absolute; left: 44px; right: 0; bottom: 0; height: 40px; box-shadow: inset 0 1px 0 #ffffff12;
+    display: flex; align-items: center; gap: 22px; padding: 0 26px; font-size: 12px; color: #adadb4; background: #151516; }
+  .foot .ok { color: #439bff; border-radius: 6px; padding: 2px 6px; margin-left: -6px; }
+  .foot .ok.press { background: #ffffff1c; }
+  .foot .end { margin-left: auto; }
+
+  .left { position: absolute; left: 24px; top: 0; width: 500px; bottom: 0; }
+  .right { position: absolute; left: 552px; top: 0; width: 276px; bottom: 0; }
+  .lab { display: flex; align-items: center; gap: 10px; font-size: 10px; font-weight: 600; letter-spacing: .07em; color: #adadb4; }
+  .lab::after { content: ""; flex: 1; height: 1px; background: #ffffff14; }
+  .lab .note { order: 2; font-weight: 600; }
+  .lab.split::after { order: 1; }
+
+  .title { font-size: 18px; font-weight: 700; }
+  .by { margin-top: 2px; font-size: 11.5px; color: #3fbfa6; }
+  .said { margin-top: 8px; height: 26px; border-radius: 6px; background: #3fbfa61a; box-shadow: inset 0 0 0 1px #3fbfa666;
+    display: flex; align-items: center; gap: 7px; padding: 0 10px; color: #3fbfa6; font-size: 12px; font-weight: 500; }
+  .said .at { margin-left: auto; color: #9a9aa1; font-weight: 400; }
+  .chips { margin-top: 10px; display: flex; gap: 5px; flex-wrap: wrap; }
+  .chip { height: 21px; border-radius: 5px; padding: 0 8px; display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; }
+  .chip.empty { box-shadow: inset 0 0 0 1px #ffffff2e; color: #adadb4; font-weight: 400; background: none; }
+  .chip .x { color: #9a9aa1; font-size: 9px; margin-left: 2px; }
+  .up li { display: grid; grid-template-columns: 18px 1fr; padding: 3px 0; font-size: 12px; list-style: none; white-space: nowrap; }
+  .up .n { color: #9a9aa1; font-size: 11px; }
+  .imp { display: inline-block; border-radius: 9px; background: #ff5f572e; color: #ff6860; font-size: 10.5px; font-weight: 600; padding: 0 6px; margin-right: 4px; }
+  .acc { color: #439bff; }
+  .faint { color: #9a9aa1; }
+  .soft { color: #adadb4; }
+  .desc { margin-top: 7px; font-size: 12.5px; line-height: 19px; }
+  .prog { margin-top: 7px; height: 2px; background: #ffffff10; }
+  .prog i { display: block; height: 2px; background: #439bff; }
+  .step { display: flex; align-items: center; gap: 10px; height: 26px; box-shadow: inset 0 -1px 0 #ffffff0d; font-size: 12.5px; white-space: nowrap; }
+  .box { width: 14px; height: 14px; border-radius: 3.5px; border: 1.5px solid #9a9aa1; flex: none; display: grid; place-items: center; }
+  .step.done .box { background: #439bff; border-color: #439bff; }
+  .step.done span, .step.off span { color: #9a9aa1; text-decoration: line-through; }
+  .step.off .box { border-style: dashed; }
+  .step:not(.done) .box svg { display: none; }
+
+  .pages li { list-style: none; display: grid; grid-template-columns: 20px 1fr auto; align-items: center; height: 21px; padding: 0 8px;
+    margin: 0 -8px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
+  .pages li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+  .pages li.on { background: #1d2732; color: #439bff; }
+  .pages em { font-style: normal; font-size: 10.5px; color: #9a9aa1; margin-left: 8px; }
+  .pages li.dim span:nth-child(2) { color: #adadb4; }
+  .g { width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; font-size: 9px; }
+  .g.todo { border: 1.4px solid #9a9aa1; }
+  .g.doing { border: 1.4px solid #439bff; background: linear-gradient(90deg, #439bff 50%, transparent 50%); }
+  .g.done { background: #439bff; color: #fff; }
+  .g.off { color: #9a9aa1; font-size: 12px; }
+  .g.dot { color: #9a9aa1; font-size: 11px; }
+  .facts { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .facts div { border-radius: 9px; box-shadow: inset 0 0 0 1px #ffffff1f; padding: 3px 9px; }
+  .facts b { display: block; font-size: 12.5px; line-height: 16px; }
+  .facts span { font-size: 10px; color: #9a9aa1; }
+  .sealed { margin-top: 7px; padding-top: 6px; box-shadow: inset 0 1px 0 #ffffff14; font-size: 10.5px; line-height: 14.5px; color: #9a9aa1; }
+
+  .crumb { font-size: 11.5px; color: #adadb4; }
+  .log { display: grid; grid-template-columns: 92px 1fr; gap: 1px 6px; margin-top: 8px; font-size: 12px; }
+  .log .at { font-size: 10.5px; color: #9a9aa1; padding-top: 2px; }
+  .log .who { font-size: 11px; color: #3fbfa6; margin-bottom: 6px; }
+  .pill { border-radius: 9px; padding: 0 8px; font-size: 10.5px; font-weight: 600; }
+  .pill.open { background: #439bff24; color: #439bff; }
+  .pill.merged { background: #b98cf02e; color: #c9a4f5; }
+  .rec { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; white-space: nowrap; }
+  .rec .pill { margin-left: auto; }
+  .hist { margin-top: 6px; }
+  .hist div { display: grid; grid-template-columns: 52px 14px 1fr; gap: 6px; font-size: 11.5px; line-height: 21px; white-space: nowrap; }
+  .hist .at { color: #9a9aa1; font-size: 10.5px; }
+  .hist .gl { color: #9a9aa1; text-align: center; }
+  .hist b { font-weight: 600; }
+  .sel { display: inline-flex; align-items: center; gap: 6px; height: 22px; border-radius: 5px; box-shadow: inset 0 0 0 1px #ffffff2e; padding: 0 8px; font-size: 11.5px; }
+
+  .term { position: absolute; left: 16px; top: 518px; width: 928px; height: 112px; border-radius: 8px; background: #0c0c0d;
+    box-shadow: 0 0 0 1px #ffffff22, 0 18px 44px #000000b0; overflow: hidden; }
+  .term .tb { height: 22px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 11px; color: #adadb4; box-shadow: inset 0 -1px 0 #ffffff12; }
+  .term .tb i { width: 8px; height: 8px; border-radius: 2px; background: #ff9d4d; }
+  .lines { padding: 3px 14px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; line-height: 17.6px; white-space: pre; color: #e4e4ea; }
+  .lines .ask { color: #adadb4; } .lines .ask b { color: #439bff; font-weight: 400; }
+  .lines .dot { color: #6fc44a; } .lines .dot.wait { color: #d9b02e; }
+  .lines .tool { color: #f2f2f7; font-weight: 600; display: inline-block; width: 128px; }
+  .lines .arg { color: #adadb4; } .lines .ret { color: #9a9aa1; }
+  .lines div { height: 17.6px; }
+
+  .beaver { position: absolute; left: 760px; top: 0; width: 100px; height: 83px; }
+  .paw { position: absolute; top: 49px; width: 22px; height: 14px; }
+  .cursor { position: absolute; width: 20px; height: 28px; left: 0; top: 0; transform-origin: 2px 2px; filter: drop-shadow(0 1px 2px #00000080); }
+  .ripple { position: absolute; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #ffffffcc; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <svg class="beaver" id="beaver" viewBox="44 24 362 302">
+    <g transform="translate(266 126) rotate(34)">
+      <rect x="-9" y="-92" width="18" height="100" rx="3" fill="#E3B459" stroke="#4A4640" stroke-width="4"/>
+      <path d="M-9 -76 L9 -76" stroke="#4A4640" stroke-width="4"/>
+      <path d="M-9 -92 L0 -114 L9 -92 Z" fill="#F5F0E8" stroke="#4A4640" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M-3.6 -105 L0 -114 L3.6 -105 Z" fill="#4A4640"/>
+    </g>
+    <circle cx="90" cy="108" r="24" fill="#9A6A1B" stroke="#4A4640" stroke-width="6"/>
+    <circle cx="90" cy="108" r="10" fill="#F5F0E8"/>
+    <circle cx="310" cy="108" r="24" fill="#9A6A1B" stroke="#4A4640" stroke-width="6"/>
+    <circle cx="310" cy="108" r="10" fill="#F5F0E8"/>
+    <path d="M200 90 C246 90 292 90 316 118 C344 150 346 212 326 250 C306 290 258 316 200 316 C142 316 94 290 74 250 C54 212 56 150 84 118 C108 90 154 90 200 90 Z" fill="#C8902F"/>
+    <path d="M118 118 Q150 104 192 104" stroke="#E3B459" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <path d="M128 232 C128 204 162 194 200 194 C238 194 272 204 272 232 C272 268 240 292 200 292 C160 292 128 268 128 232 Z" fill="#F5F0E8"/>
+    <ellipse cx="200" cy="213" rx="17" ry="11" fill="#4A4640"/>
+    <ellipse cx="146" cy="178" rx="17" ry="15" fill="#FFFFFF" stroke="#4A4640" stroke-width="4"/>
+    <ellipse cx="254" cy="178" rx="17" ry="15" fill="#FFFFFF" stroke="#4A4640" stroke-width="4"/>
+    <g id="pupils">
+      <circle cx="146" cy="180" r="8.5" fill="#4A4640"/>
+      <circle cx="254" cy="180" r="8.5" fill="#4A4640"/>
+      <circle cx="149" cy="177" r="2.6" fill="#FFFFFF"/>
+      <circle cx="257" cy="177" r="2.6" fill="#FFFFFF"/>
+    </g>
+    <path d="M129 174 A17 15 0 0 1 163 174 Z" fill="#4A4640" stroke="#4A4640" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M237 172 A17 15 0 0 1 271 172 Z" fill="#4A4640" stroke="#4A4640" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M118 152 Q146 150 174 164" stroke="#4A4640" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="M230 140 Q256 112 284 128" stroke="#4A4640" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="M196 90 Q188 66 208 60 Q200 74 214 82" stroke="#4A4640" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M200 90 C246 90 292 90 316 118 C344 150 346 212 326 250 C306 290 258 316 200 316 C142 316 94 290 74 250 C54 212 56 150 84 118 C108 90 154 90 200 90 Z" fill="none" stroke="#4A4640" stroke-width="8" stroke-linejoin="round"/>
+  </svg>
+
+  <div class="win">
+    <div class="rail">
+      <svg class="ri" style="top:16px" viewBox="0 0 14 14" stroke="#adadb4"><rect x="1.5" y="2" width="11" height="10" rx="2"/><path d="M5 2v10"/></svg>
+      <svg class="ri" style="top:46px" viewBox="0 0 14 14" stroke="#adadb4"><circle cx="6" cy="6" r="4"/><path d="M9 9l3.5 3.5"/></svg>
+      <svg class="ri" style="top:76px" viewBox="0 0 14 14" stroke="#adadb4"><rect x="1.5" y="1.5" width="4.5" height="4.5" rx="1"/><rect x="8" y="1.5" width="4.5" height="4.5" rx="1"/><rect x="1.5" y="8" width="4.5" height="4.5" rx="1"/><rect x="8" y="8" width="4.5" height="4.5" rx="1"/></svg>
+      <svg class="ri" style="top:106px" viewBox="0 0 14 14" stroke="#adadb4"><rect x="1.5" y="2.5" width="11" height="10" rx="1.5"/><path d="M1.5 6h11M4.5 1v3M9.5 1v3"/></svg>
+      <svg class="ri" style="top:136px" viewBox="0 0 14 14" stroke="#adadb4"><path d="M4.5 3.5h8M4.5 7h8M4.5 10.5h8M1.5 3.5h.5M1.5 7h.5M1.5 10.5h.5"/></svg>
+      <svg class="ri" style="top:166px" viewBox="0 0 14 14" stroke="#adadb4"><path d="M7.6 1.5H12.5V6.4L6.4 12.5 1.5 7.6z"/><circle cx="9.8" cy="4.2" r="1"/></svg>
+      <svg class="ri" style="top:196px" viewBox="0 0 14 14" stroke="#adadb4"><rect x="1.5" y="2" width="11" height="3" rx="1"/><path d="M2.5 5v6.5h9V5M5.5 8h3"/></svg>
+      <svg class="ri" style="top:238px" viewBox="0 0 14 14" stroke="#d9b02e"><path d="M2 2v10M5 2v10M8.2 2.4l3 9.4"/></svg>
+      <svg class="ri" style="top:268px" viewBox="0 0 14 14" stroke="#6fc44a"><path d="M2 6.5L7 2.2l5 4.3V12H2z"/><path d="M5.5 12V8.8h3V12"/></svg>
+      <svg class="ri" style="top:298px" viewBox="0 0 14 14" stroke="#8b95ff"><rect x="1.6" y="4" width="10.8" height="8" rx="1.4"/><path d="M5 4V2.6h4V4M1.6 7.4h10.8"/></svg>
+      <svg class="ri" style="top:328px" viewBox="0 0 14 14" stroke="#ff9d4d"><rect x="2" y="4" width="10" height="8" rx="2"/><path d="M7 4V2M5 8h.01M9 8h.01"/></svg>
+      <svg class="ri" style="top:420px" viewBox="0 0 14 14" stroke="#adadb4"><circle cx="7" cy="7" r="2"/><path d="M7 1.5v1.6M7 10.9v1.6M1.5 7h1.6M10.9 7h1.6M3.1 3.1l1.1 1.1M9.8 9.8l1.1 1.1M3.1 10.9l1.1-1.1M9.8 4.2l1.1-1.1"/></svg>
+      
+    </div>
+    <div class="back">‹ Work</div>
+    <div class="ctl"><span>–</span><span>▫</span><span>✕</span></div>
+
+    <div class="card">
+      <!-- The task -->
+      <div class="left" id="vTask">
+        <div style="position:absolute;top:18px;left:0;right:0" id="taskHead">
+          <div class="title disp">Cache the segments API</div>
+          <div class="by">by an agent</div>
+          <div class="said" id="saidBar"><span>◆ An agent says this is done</span><span class="at">10:40 AM</span></div>
+          <div class="chips">
+            <div class="chip" style="background:#2dc89b2e">@ Work</div>
+            <div class="chip" style="background:#a082ff33"># api <span class="x">✕</span></div>
+            <div class="chip" style="background:#a082ff33"># agent <span class="x">✕</span></div>
+            <div class="chip empty">+ ⚑ deadline</div>
+            <div class="chip empty">+ ! priority</div>
+            <div class="chip empty">+ # tag</div>
+          </div>
+          <div id="upNext" style="margin-top:14px">
+            <div class="lab split"><span class="note">WHAT MATTERS FIRST</span>UP NEXT</div>
+            <ul class="up" style="margin-top:5px">
+              <li><span class="n">1</span><span><span class="imp">! Important</span><span class="acc">Step 4</span> · Add a per-key lock to avoid the stampede <span class="faint">· marked by an agent</span></span></li>
+              <li id="upTwo"><span class="n">2</span><span><span class="acc">Step 3</span> · Add the hit and miss metrics <span class="faint">· in progress</span></span></li>
+            </ul>
+          </div>
+          <div class="lab" style="margin-top:14px">DESCRIPTION</div>
+          <div class="desc">Put a 5-minute TTL cache in front of the segments API: its p95 reached 480 ms.</div>
+          <div class="lab" style="margin-top:14px">DONE WHEN</div>
+          <div class="desc faint">How you will know it is finished.</div>
+          <div class="lab" style="margin-top:14px">STEPS</div>
+          <div class="prog"><i id="prog"></i></div>
+          <div id="steps"></div>
+          <div class="lab" style="margin-top:14px">STATE</div>
+          <div class="desc" id="state"></div>
+        </div>
+      </div>
+
+      <!-- A step's page -->
+      <div class="left" id="vStep">
+        <div style="position:absolute;top:18px;left:0;right:0">
+          <div class="crumb"><span class="acc">Cache the segments API</span> › Step 2</div>
+          <div class="title disp" style="margin-top:5px">Implement the cache with a configurable TTL</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:4px;font-size:11.5px" class="soft"><span class="g done">✓</span>done</div>
+          <div class="lab" style="margin-top:16px">LOG</div>
+          <div class="log">
+            <span class="at">Dec 9 4:12 PM</span><span>Ruled out Redis: one node holds the load, and a local cache keeps the p95 under 200 ms.</span>
+            <span></span><span class="who">by an agent</span>
+            <span class="at">Dec 9 5:03 PM</span><span>Opened the PR with the cache and its tests.</span>
+            <span></span><span class="who">by an agent</span>
+          </div>
+          <div class="lab" style="margin-top:12px">PULL REQUESTS</div>
+          <div class="rec"><span class="acc">#42</span><span>Opened the PR with the cache and its tests.</span><span class="pill merged">merged</span></div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="left" id="vHist">
+        <div style="position:absolute;top:18px;left:0;right:0">
+          <div class="crumb"><span class="acc">Cache the segments API</span> › History</div>
+          <div class="title disp" style="margin-top:5px">History</div>
+          <div class="soft" style="font-size:11.5px;margin-top:2px">Tisty puts it together from the task's events. Nobody writes here.</div>
+          <div style="margin-top:9px;font-size:11.5px" class="soft">Show <span class="sel" style="color:#f2f2f7;margin-left:6px">The whole task ▾</span></div>
+          <div style="margin-top:10px;font-size:10px;font-weight:600;letter-spacing:.07em" class="soft">THU, DEC 10</div>
+          <div class="hist">
+            <div><span class="at">10:40 AM</span><span class="gl">§</span><span><b>An agent</b> <span class="faint">· The task ·</span> Written in State</span></div>
+            <div><span class="at">10:40 AM</span><span class="gl">✎</span><span><b>An agent</b> <span class="faint">· The task ·</span> Journal</span></div>
+            <div><span class="at">10:40 AM</span><span class="gl">◇</span><span><b>An agent</b> <span class="faint">· The task ·</span> Ask Ana whether the old endpoint stays… moved to solved</span></div>
+            <div><span class="at">10:39 AM</span><span class="gl">✎</span><span><b>An agent</b> <span class="faint">· The task ·</span> Journal</span></div>
+            <div><span class="at">10:39 AM</span><span class="gl">↑</span><span><b>An agent</b> <span class="faint">· Step 2 ·</span> Opened the PR with the cache and its tests. moved to merged</span></div>
+            <div><span class="at">10:39 AM</span><span class="gl">✓</span><span><b>An agent</b> <span class="faint">· Step 4 ·</span> Step done — Add a per-key lock to avoid the stampede</span></div>
+            <div><span class="at">10:38 AM</span><span class="gl">✓</span><span><b>An agent</b> <span class="faint">· Step 3 ·</span> Step done — Add the hit and miss metrics</span></div>
+            <div><span class="at">10:38 AM</span><span class="gl">✎</span><span><b>An agent</b> <span class="faint">· Step 3 ·</span> Journal</span></div>
+            <div><span class="at">10:37 AM</span><span class="gl">⊘</span><span><b>An agent</b> <span class="faint">· Step 5 ·</span> Step discarded — Warm the cache at startup: Cold starts are rare…</span></div>
+            <div><span class="at">10:37 AM</span><span class="gl">!</span><span><b>An agent</b> <span class="faint">· Step 4 ·</span> Marked important — Add a per-key lock to avoid the stampede</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Closed -->
+      <div class="left" id="vDone">
+        <div style="position:absolute;top:18px;left:0;right:0">
+          <div class="title disp">Cache the segments API</div>
+          <div style="margin-top:3px;font-size:11.5px" class="soft">▣ Done · 10:41 AM · <span style="color:#3fbfa6">by an agent · An agent says this is done</span></div>
+          <div class="chips"><div class="chip" style="background:#2dc89b2e">▤ Work</div><div class="chip" style="background:#a082ff33">◈ api</div><div class="chip" style="background:#a082ff33">◈ agent</div></div>
+          <div class="lab" style="margin-top:14px">WORK FINISHED</div>
+          <div style="margin-top:8px;font-size:12px"><b>Delivered:</b> p95 down from 480 ms to 180 ms under load; hit rate 91%.</div>
+          <div class="rec"><span class="acc">#42</span><span>Opened the PR with the cache and its tests.</span><span class="pill merged">merged</span></div>
+          <div style="margin-top:12px;font-size:12px;font-weight:600">Steps discarded</div>
+          <div style="margin-top:4px;font-size:12px;display:flex;gap:7px;white-space:nowrap" class="faint"><span>⊘</span><span><s>Warm the cache at startup:</s> <i>Cold starts are rare, and the first read fills it in 40 ms.</i></span></div>
+          <div class="lab" style="margin-top:14px">DESCRIPTION</div>
+          <div class="desc">Put a 5-minute TTL cache in front of the segments API: its p95 reached 480 ms.</div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="lab" style="margin-top:14px">PAGES</div>
+        <ul class="pages" id="pages" style="margin-top:4px"></ul>
+        <div class="lab" style="margin-top:8px">WHAT IT CARRIES</div>
+        <div class="facts">
+          <div><b>1</b><span>days open</span></div>
+          <div><b id="fSteps">2/4</b><span>steps</span></div>
+          <div><b>1</b><span id="fPrs">PRs, 1 open</span></div>
+          <div><b>0</b><span>issues, 0 open</span></div>
+        </div>
+        <div class="sealed" id="sealed">This trail is not edited. Reopening the task sends it back to Today and opens a new chapter; nothing before it is erased.</div>
+      </div>
+    </div>
+
+    <div class="foot" id="footOpen"><span class="ok" id="complete">✓ Complete</span><span>✎ Close with a summary</span><span id="third">⊘ Not doing it</span><span class="end">✎ Sections</span></div>
+    <div class="foot" id="footDone"><span>↺ Reopen</span><span>⊖ Hide it</span></div>
+  </div>
+
+  <svg class="paw" id="pawL" style="left:774px" viewBox="0 0 22 14"><g id="pawShape"><path d="M2 13V6Q2 1 7 1h8q5 0 5 5v7z" fill="#C8902F" stroke="#4A4640" stroke-width="1.6"/><path d="M8 9v4M11 9v4M14 9v4" stroke="#4A4640" stroke-width="1.2"/></g></svg>
+  <svg class="paw" id="pawR" style="left:824px" viewBox="0 0 22 14"><use href="#pawShape"/></svg>
+
+  <div class="term">
+    <div class="tb"><i></i>agent — segments-api</div>
+    <div class="lines" id="lines"></div>
+  </div>
+
+  <div class="ripple" id="ripple"></div>
+  <svg class="cursor" id="cursor" viewBox="0 0 20 28"><path d="M2 2v20.5l5.2-5 3.4 8 3.3-1.4-3.3-7.8H18z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+</div>
+
+<script>
+const STEPS = [
+  "Define the cache repository interface",
+  "Implement the cache with a configurable TTL",
+  "Add the hit and miss metrics",
+  "Add a per-key lock to avoid the stampede",
+  "Warm the cache at startup",
+];
+const T = { read: 1000, note3: 1800, tick3: 2600, tick4: 3400, merged: 4200, solved: 4900, state: 5600, said: 6300 };
+const LINES = [
+  { at: 0, html: `<span class="ask"><b>&gt;</b> Pick up the segments cache where we left it yesterday</span>` },
+  { at: T.read, tool: "workspace_read", arg: `task "Cache the segments API"` },
+  { at: T.note3, tool: "task_note", arg: `step 3 · "Panel added: hit rate 91% under load."` },
+  { at: T.tick3, tool: "task_edit_steps", arg: `tick "Add the hit and miss metrics"` },
+  { at: T.tick4, tool: "task_edit_steps", arg: `tick "Add a per-key lock to avoid the stampede"` },
+  { at: T.merged, tool: "task_note", arg: `record #42 → merged` },
+  { at: T.solved, tool: "task_note", arg: `record "Ask Ana whether the old endpoint stays…" → solved` },
+  { at: T.state, tool: "task_edit_steps", arg: `set_state "All steps done or discarded; PR #42 merged…"` },
+  { at: T.said, tool: "task_resolve", arg: `done · "p95 down from 480 ms to 180 ms under load; hit rate 91%."` },
+  { at: T.said + 150, html: `<span class="ret">  └ It stays open until the person decides.</span>` },
+];
+const SHOWN_LINES = 5;
+const TO_STEP = 7800;
+const TO_HIST = 9200;
+const CONFIRM = 10700;
+const BACK = 13500;
+const LOOP = 14000;
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const ease = (p) => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const out = (p) => 1 - Math.pow(1 - p, 3);
+const mix = (a, b, p) => a + (b - a) * p;
+
+const tickSvg = `<svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="#fff" stroke-width="1.8"><path d="M2 5.2l2 2 4-4.4"/></svg>`;
+$("steps").innerHTML = STEPS.map((s, i) => `<div class="step${i === 4 ? " off" : ""}"><div class="box">${tickSvg}</div><span>${s}</span></div>`).join("");
+
+function pagesHtml(s, at) {
+  const stage = (i) => i < 2 ? "done" : i === 2 ? (s >= T.tick3 ? "done" : "doing") : i === 3 ? (s >= T.tick4 ? "done" : "todo") : "off";
+  const glyph = (st) => st === "done" ? `<span class="g done">✓</span>` : st === "off" ? `<span class="g off">⊘</span>` : `<span class="g ${st}"></span>`;
+  const rows = [
+    { key: "task", g: `<span class="g dot">◦</span>`, text: "The task" },
+    { key: "log", g: `<span class="g off" style="font-size:11px">✎</span>`, text: "Task log", em: String(2 + (s >= T.merged) + (s >= T.solved)) },
+    ...STEPS.map((text, i) => ({ key: `s${i + 1}`, g: glyph(stage(i)), text: `${i + 1} · ${text}`,
+      em: i === 0 || i === 3 ? "no page" : i === 1 ? "1 PR" : "", dim: i === 0 || i === 3 })),
+    { key: "hist", g: `<span class="g off" style="font-size:11px">↻</span>`, text: "History" },
+  ];
+  return rows.map((r) => `<li id="p-${r.key}" class="${r.key === at ? "on" : ""}${r.dim && r.key !== at ? " dim" : ""}">${r.g}<span>${r.text}</span>${r.em ? `<em>${r.em}</em>` : "<em></em>"}</li>`).join("");
+}
+
+let REST, TO_P2, TO_PH, TO_OK;
+const REST_AT = { x: 600, y: 330 };
+function centre(id, dx = 0) {
+  const r = $(id).getBoundingClientRect();
+  return { x: r.left + Math.min(r.width / 2, 90) + dx, y: r.top + r.height / 2 + 2 };
+}
+function measure() {
+  $("pages").innerHTML = pagesHtml(LOOP, "task");
+  REST = REST_AT;
+  TO_P2 = centre("p-s2");
+  TO_PH = centre("p-hist", -20);
+  TO_OK = centre("complete");
+}
+
+function path(t) {
+  const legs = [
+    [7000, 7650, REST, TO_P2],
+    [8400, 9050, TO_P2, TO_PH],
+    [9800, 10550, TO_PH, TO_OK],
+    [12700, 13500, TO_OK, REST],
+  ];
+  let at = REST;
+  for (const [a, b, from, to] of legs) {
+    if (t >= a) { const p = ease(span(t, a, b)); at = { x: mix(from.x, to.x, p), y: mix(from.y, to.y, p) }; }
+  }
+  return at;
+}
+
+function render(ms) {
+  const t = ((ms % LOOP) + LOOP) % LOOP;
+  // From BACK on, the page comes back as the loop begins: picked up, nothing new done yet.
+  const s = t >= BACK ? 0 : t;
+  const come = ease(span(t, BACK + 100, BACK + 300));
+  const leave = ease(span(t, BACK, BACK + 120));
+
+  const view = s < TO_STEP ? "task" : s < TO_HIST ? "step" : s < CONFIRM + 60 ? "hist" : "done";
+  for (const [id, v] of [["vTask", "task"], ["vStep", "step"], ["vHist", "hist"], ["vDone", "done"]]) {
+    $(id).style.display = view === v || (v === "done" && t >= BACK && leave < 1) ? "block" : "none";
+  }
+  $("vDone").style.opacity = t >= BACK ? 1 - leave : 1;
+  $("vTask").style.opacity = t >= BACK ? come : 1;
+  // The closed page keeps its own footer and note until it has faded out.
+  const closed = view === "done" || (t >= BACK && leave < 1);
+  $("footOpen").style.display = closed ? "none" : "flex";
+  $("footDone").style.display = closed ? "flex" : "none";
+  $("sealed").style.display = closed ? "block" : "none";
+
+  const k = closed ? CONFIRM : s;
+  const done = 2 + (k >= T.tick3) + (k >= T.tick4);
+  [...$("steps").children].forEach((el, i) => el.classList.toggle("done", i < done));
+  $("prog").style.width = `${(done / 4) * 100}%`;
+  $("fSteps").textContent = `${done}/4`;
+  $("fPrs").textContent = k >= T.merged ? "PRs, 0 open" : "PRs, 1 open";
+  $("upTwo").style.display = s >= T.tick3 ? "none" : "grid";
+  $("upNext").style.display = s >= T.tick4 ? "none" : "block";
+  $("state").textContent = s >= T.state
+    ? "All steps done or discarded; PR #42 merged; p95 down from 480 ms to 180 ms."
+    : "Steps 1 and 2 done; the PR is open with green checks. Next: the metrics panel, then the per-key lock.";
+  // The person scrolls down to read the new state, and back up when the agent says it is done.
+  const scrolled = 92 * ease(span(s, T.state - 200, T.state + 150)) * (1 - ease(span(s, T.said - 250, T.said)));
+  $("taskHead").style.transform = `translateY(${-scrolled.toFixed(1)}px)`;
+  const said = s >= T.said;
+  $("saidBar").style.display = said ? "flex" : "none";
+  $("third").textContent = said ? "↩ Still to do" : "⊘ Not doing it";
+  $("complete").classList.toggle("press", s >= CONFIRM - 80 && s < CONFIRM + 60);
+
+  const at = view === "step" ? "s2" : view === "hist" ? "hist" : "task";
+  $("pages").innerHTML = pagesHtml(k, at);
+
+  const shown = LINES.filter((l) => s >= l.at);
+  $("lines").innerHTML = shown.slice(-SHOWN_LINES).map((l) => {
+    if (l.html) return l.html;
+    const waiting = l === shown[shown.length - 1] && s < l.at + 150;
+    return `<span class="dot${waiting ? " wait" : ""}">●</span> <span class="tool">${l.tool}</span><span class="arg">${l.arg}</span>`;
+  }).map((one) => `<div>${one}</div>`).join("");
+
+  const p = path(t);
+  const presses = [TO_STEP - 100, TO_HIST - 100, CONFIRM];
+  const press = Math.max(...presses.map((a) => span(t, a - 80, a) - span(t, a, a + 100)));
+  $("cursor").style.transform = `translate(${p.x - 2}px, ${p.y - 2}px) scale(${1 - .1 * press})`;
+  const ring = presses.find((a) => t >= a && t < a + 420);
+  if (ring === undefined) $("ripple").style.opacity = 0;
+  else {
+    const rp = span(t, ring, ring + 420);
+    $("ripple").style.opacity = (.6 * (1 - rp)).toFixed(3);
+    $("ripple").style.transform = `translate(${p.x - 17}px, ${p.y - 17}px) scale(${.3 + .9 * out(rp)})`;
+  }
+
+  const rise = out(span(t, 250, 650)) * (1 - ease(span(t, 13050, 13400)));
+  const sink = (1 - rise) * 60;
+  $("beaver").style.transform = `translateY(${sink}px)`;
+  $("beaver").style.clipPath = `inset(0 0 ${83 - 56 + sink}px 0)`;
+  const paws = span(t, 450, 650) * (1 - span(t, 13000, 13150));
+  for (const id of ["pawL", "pawR"]) {
+    $(id).style.opacity = paws.toFixed(3);
+    $(id).style.transform = `translateY(${(1 - paws) * 5}px)`;
+  }
+  const look = clamp((p.x - 810) / 300, -1, 1);
+  $("pupils").setAttribute("transform", `translate(${(look * 6).toFixed(2)} ${(clamp((p.y - 60) / 300) * 4).toFixed(2)})`);
+}
+window.measure = measure;
+window.render = render;
+window.LOOP = LOOP;
+measure();
+render(new URLSearchParams(location.search).has("t") ? +new URLSearchParams(location.search).get("t") : 6500);
+</script>
+</body>
+</html>
