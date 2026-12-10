@@ -2098,6 +2098,12 @@ fn a_file_outside_the_folder_reads_the_same_whether_it_is_there_or_not() {
             .as_str()
             .unwrap()
             .replace(named, "<named>")
+            .replace(
+                out["result"]["structuredContent"]["doc"]
+                    .as_str()
+                    .unwrap_or("<no doc>"),
+                "<doc>",
+            )
     };
 
     let there = said("here.png");

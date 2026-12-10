@@ -668,3 +668,190 @@ fn an_imported_file_s_given_title_wins() {
     );
     assert_eq!(title, "Otro titulo");
 }
+
+fn shown_to_the_person(text: &str) -> usize {
+    text.matches("To show the person").count()
+}
+
+// hogar L40: doc_create names the document for the person, before the print line that stays last.
+#[test]
+fn a_created_document_s_text_links_it_for_the_person_before_the_print() {
+    let served = Served::new();
+    let made = served.call("doc_create", json!({ "body": "Lista del hogar\n\nuno\n" }));
+    let doc = kept(&made)["doc"].as_str().unwrap();
+    let text = said(&made);
+    let link = text
+        .find("To show the person: [Lista del hogar](tisty://doc")
+        .unwrap_or_else(|| panic!("{text}"));
+    assert!(text.contains(&format!("?id={doc})")), "{text}");
+    let print = text.find("(print: ").unwrap_or_else(|| panic!("{text}"));
+    assert!(link < print, "{text}");
+    assert!(text.trim_end().ends_with(')'), "{text}");
+    assert!(text[print..].starts_with("(print: "), "{text}");
+}
+
+// hogar L4: task_create for the person carries the task link.
+#[test]
+fn a_task_created_for_the_person_is_linked_in_the_text() {
+    let served = Served::new();
+    let made = served.call(
+        "task_create",
+        json!({ "title": "Pagar la luz", "for": "person" }),
+    );
+    assert!(!refused(&made), "{made}");
+    let id = kept(&made)["id"].as_str().unwrap();
+    let text = said(&made);
+    assert!(
+        text.contains("To show the person: [Pagar la luz](tisty://task"),
+        "{text}"
+    );
+    assert!(text.contains(&format!("?id={id})")), "{text}");
+}
+
+// hogar L4: a note's tail says the link first, then the note id.
+#[test]
+fn a_note_s_text_has_the_task_link_then_the_note_id() {
+    let served = Served::new();
+    let made = served.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Probar enlaces" }),
+    );
+    let task = kept(&made)["id"].as_str().unwrap().to_string();
+    let done = served.call(
+        "task_note",
+        json!({ "action": "add", "task": &task, "body": "Decidido: A." }),
+    );
+    assert!(!refused(&done), "{done}");
+    let note = kept(&done)["note"].as_str().unwrap();
+    let text = said(&done);
+    let link = text
+        .find(&format!(
+            "To show the person: [Probar enlaces](tisty://task?id={task})"
+        ))
+        .unwrap_or_else(|| panic!("{text}"));
+    let ids = text
+        .find(&format!("(note: {note})"))
+        .unwrap_or_else(|| panic!("{text}"));
+    assert!(link < ids, "{text}");
+}
+
+// hogar L4: a task's page read by its own file name is linked as its task, not as a page file.
+#[test]
+fn reading_a_task_s_page_by_its_file_links_the_task() {
+    let served = Served::new();
+    let made = served.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Pagina con enlace" }),
+    );
+    let task = kept(&made)["id"].as_str().unwrap().to_string();
+    let noted = served.call(
+        "doc_edit",
+        json!({ "mode": "append", "doc": &task, "content": "Una linea en su pagina." }),
+    );
+    assert!(!refused(&noted), "{noted}");
+    let index = served.call(
+        "workspace_read",
+        json!({ "task": &task, "fields": ["document"] }),
+    );
+    let file = kept(&index)["document"]["file"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{index}"))
+        .to_string();
+    let read = served.call("workspace_read", json!({ "doc": &file }));
+    assert!(!refused(&read), "{read}");
+    let text = said(&read);
+    assert!(text.contains(&format!("tisty://task?id={task})")), "{text}");
+    assert!(!text.contains(&format!("tisty://doc?id={file}")), "{text}");
+}
+
+// hogar L4, L40: reading a task or a document carries the link once.
+#[test]
+fn reading_a_task_or_a_document_carries_the_link_once() {
+    let served = Served::new();
+    let made = served.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Leer enlaces" }),
+    );
+    let task = kept(&made)["id"].as_str().unwrap().to_string();
+    let doc = served.wrote("Documento leido\n\nuno\n");
+    for args in [json!({ "task": &task }), json!({ "doc": &doc })] {
+        let read = served.call("workspace_read", args);
+        assert!(!refused(&read), "{read}");
+        let text = said(&read);
+        assert_eq!(shown_to_the_person(&text), 1, "{text}");
+    }
+}
+
+// hogar L40: a table edit has no link_for_the_person, so the link is built from doc and title.
+#[test]
+fn a_table_edit_is_linked_from_its_doc_and_title() {
+    let served = Served::new();
+    let doc = served.wrote(SHOPPING);
+    let done = served.call(
+        "doc_edit_table",
+        json!({ "action": "set", "doc": &doc, "row": "Arroz", "column": "Precio", "value": "1500" }),
+    );
+    assert!(!refused(&done), "{done}");
+    let text = said(&done);
+    assert!(
+        text.contains("To show the person: [Compras](tisty://doc"),
+        "{text}"
+    );
+    assert!(text.contains(&format!("?id={doc})")), "{text}");
+}
+
+// hogar L40: an answer whose text already holds the link does not repeat it.
+#[test]
+fn a_link_already_in_the_text_is_not_repeated() {
+    let served = Served::new();
+    let doc = served.wrote("Documento con enlace\n\nuno\n");
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "old": "uno", "content": "dos" }),
+    );
+    assert!(!refused(&done), "{done}");
+    let text = said(&done);
+    let link = kept(&done)["link_for_the_person"]
+        .as_str()
+        .unwrap_or_default();
+    if !link.is_empty() {
+        assert_eq!(text.matches(link).count(), 1, "{text}");
+    }
+    assert!(shown_to_the_person(&text) <= 1, "{text}");
+}
+
+// hogar L40: an ask stays the last words of the text, with the tail before it.
+#[test]
+fn an_ask_stays_last_with_the_tail_before_it() {
+    let served = Served::new();
+    let doc = served.wrote("# Album\n\nPhotos.\n");
+    let dir = tempfile::Builder::new()
+        .tempdir_in(std::env::temp_dir())
+        .unwrap();
+    let at = dir.path().join("IMG_2034.png");
+    std::fs::write(&at, b"\x89PNG\r\n\x1a\nla foto").unwrap();
+    let done = served.call(
+        "file_transfer",
+        json!({ "action": "attach", "doc": &doc, "path": at.to_str().unwrap() }),
+    );
+    assert!(!refused(&done), "{done}");
+    let ask = kept(&done)["ask"]["said"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{done}"));
+    let text = said(&done);
+    assert!(text.ends_with(ask), "{text}");
+    let tail = text
+        .find("To show the person")
+        .unwrap_or_else(|| panic!("{text}"));
+    assert!(tail < text.rfind(ask).unwrap(), "{text}");
+}
+
+// hogar L40: a long listing keeps no link line.
+#[test]
+fn a_search_by_text_carries_no_link_line() {
+    let served = Served::new();
+    served.wrote("Frutas del huerto\n\nmanzana y pera\n");
+    let found = served.call("workspace_search", json!({ "query": "manzana" }));
+    assert!(!refused(&found), "{found}");
+    assert_eq!(shown_to_the_person(&said(&found)), 0, "{}", said(&found));
+}

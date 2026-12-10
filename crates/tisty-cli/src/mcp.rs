@@ -274,7 +274,7 @@ fn answer(
             let done = done.map_err(|refused| quoting::refused(refused, &params));
             let (said, ended) = match done {
                 Ok(said) => {
-                    let said = jsonrpc::with_tail(said);
+                    let said = jsonrpc::with_tail(said, name);
                     let touch = open_task::touch(name, aimed, writes, &said);
                     if let open_task::Touch::Read(task) = touch {
                         leading::read(task);
