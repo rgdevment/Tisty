@@ -425,11 +425,7 @@ impl State {
             Op::TaskResolve { id, d } => self.task_resolved(event, id, d),
             Op::TaskUnresolve { id } => self.with_task(*id, |t| t.resolved = None),
             Op::TaskReopenAsk { id, d } => self.reopen_asked(event, id, d),
-            Op::TaskReopenUnask { id } => self.with_task(*id, |t| {
-                if t.reopen_asked.take().is_some() {
-                    t.left_closed = !t.is_open();
-                }
-            }),
+            Op::TaskReopenUnask { id } => self.reopen_answered(*id),
 
             Op::StepAdd { id, d } => self.with_task(*id, |t| add_step(t, d)),
             Op::StepDone { id, d } => self.step_marked(event, *id, d.step, true),

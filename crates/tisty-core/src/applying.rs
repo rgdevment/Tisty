@@ -160,6 +160,14 @@ impl State {
         });
     }
 
+    pub(crate) fn reopen_answered(&mut self, id: TaskId) {
+        self.with_task(id, |t| {
+            if t.reopen_asked.take().is_some() {
+                t.left_closed = !t.is_open();
+            }
+        });
+    }
+
     pub(crate) fn key_published(&mut self, event: &Event, d: &DeviceId, said: &str) {
         if !crate::signing::published(&mut self.keys, &event.device, d, said) {
             crate::witness::warn(

@@ -156,6 +156,15 @@ fn asked_again(id: crate::TaskId, was: &crate::model::Resolved) -> Op {
     }
 }
 
+fn asking_undone(op: &Op, id: crate::TaskId, before: &State) -> Option<Op> {
+    let was = before.tasks.get(&id)?.reopen_asked.as_ref();
+    match (op, was) {
+        (Op::TaskReopenAsk { .. }, None) => Some(Op::TaskReopenUnask { id }),
+        (Op::TaskReopenUnask { .. }, Some(was)) => Some(asked_again(id, was)),
+        _ => None,
+    }
+}
+
 fn undoing(event: &Event, before: &State) -> Option<Op> {
     match &event.op {
         Op::TaskAdd { id, .. } => Some(Op::TaskDelete { id: *id }),
@@ -241,14 +250,9 @@ fn undoing(event: &Event, before: &State) -> Option<Op> {
             *id,
             before.tasks.get(id)?.resolved.as_ref()?,
         )),
-        Op::TaskReopenAsk { id, .. } => match before.tasks.get(id)?.reopen_asked {
-            Some(_) => None,
-            None => Some(Op::TaskReopenUnask { id: *id }),
-        },
-        Op::TaskReopenUnask { id } => Some(asked_again(
-            *id,
-            before.tasks.get(id)?.reopen_asked.as_ref()?,
-        )),
+        Op::TaskReopenAsk { id, .. } | Op::TaskReopenUnask { id } => {
+            asking_undone(&event.op, *id, before)
+        }
         Op::TaskLogEdit { id, d } => Some(Op::TaskLogEdit {
             id: *id,
             d: LogEdit {
