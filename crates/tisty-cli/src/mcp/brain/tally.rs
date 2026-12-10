@@ -100,7 +100,8 @@ pub(super) fn what_to_try(
         .map(|(one, _)| format!("#{one}"))
         .collect();
     Some(format!(
-        "Nothing carries #{tag}. These exist, the closest first: {}.",
+        "Nothing carries #{}. These exist, the closest first: {}.",
+        super::super::quoting::clip(tag),
         closest.join(", ")
     ))
 }

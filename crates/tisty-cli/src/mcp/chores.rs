@@ -1283,7 +1283,7 @@ fn marked_as(said: &tisty_core::model::Resolved) -> &'static str {
 
 const STEPS_NAMED_AT_MOST: usize = 12;
 
-/// Steps written alike are a repeated line: naming one reaches the next that `fits`.
+/// A step by its `ref`, or by its words when no other step reads the same.
 pub(super) fn steps_named<'a>(
     task: &'a Task,
     wanted: &[String],
@@ -1299,18 +1299,9 @@ pub(super) fn steps_named<'a>(
             }
             continue;
         }
-        let sought = tisty_core::text::folded(one.trim());
-        let alike: Vec<&tisty_core::model::Step> = task
-            .steps
-            .iter()
-            .filter(|step| tisty_core::text::folded(step.text.trim()) == sought)
-            .collect();
-        let Some(step) = alike
-            .iter()
-            .find(|step| fits(step) && !chosen.iter().any(|had| had.id == step.id))
-            .or_else(|| alike.first())
-            .copied()
-        else {
+        let read = super::layer_refs::same_words(task, one)
+            .map_err(|why| Refused::Tool(format!("{why} Nothing was {doing}.")))?;
+        let Some(step) = read else {
             return Err(Refused::Tool(format!(
                 "no step of {:?} reads {one:?}; nothing was {doing}. {}",
                 task.title,

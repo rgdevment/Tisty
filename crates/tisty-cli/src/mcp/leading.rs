@@ -70,6 +70,13 @@ pub(super) fn may_state(paths: &Paths, task: TaskId, title: &str) -> Result<(), 
     )))
 }
 
+/// Whether the last state written through Tisty came from another connection than this one.
+pub(super) fn stated_elsewhere(paths: &Paths, task: TaskId) -> Option<bool> {
+    let me = writer()?;
+    let lead = seats::lead_of(paths.cache(), &task.to_string())?;
+    Some(lead.seat != me)
+}
+
 pub(super) fn stated(paths: &Paths, task: TaskId) {
     if let Some(me) = writer() {
         let lead = Lead {

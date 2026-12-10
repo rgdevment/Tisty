@@ -38,10 +38,7 @@ pub(super) fn discard(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if let Some(refusal) = already_said_done(task, "discarding a step") {
         return Err(refusal);
     }
-    let chosen = named(task, &wanted, true, |held| match held {
-        Held::Step(one) => !one.done && one.dropped.is_none(),
-        Held::Record(one) => one.stage.open(),
-    })?;
+    let chosen = named(task, &wanted, true)?;
     if let Some(Held::Step(done)) = chosen
         .iter()
         .find(|held| matches!(held, Held::Step(one) if one.done))
@@ -156,10 +153,7 @@ pub(super) fn undiscard(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if let Some(refusal) = already_said_done(task, "bringing a step back") {
         return Err(refusal);
     }
-    let chosen = named(task, &wanted, false, |held| match held {
-        Held::Step(one) => one.dropped.is_some(),
-        Held::Record(_) => false,
-    })?;
+    let chosen = named(task, &wanted, false)?;
     let steps: Vec<StepId> = chosen
         .iter()
         .filter_map(|held| match held {
@@ -214,9 +208,7 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
     if let Some(refusal) = already_said_done(task, doing) {
         return Err(refusal);
     }
-    let chosen = named(task, &wanted, true, |held| {
-        task.important(target(held)).is_some() != on
-    })?;
+    let chosen = named(task, &wanted, true)?;
     let fresh: Vec<Ulid> = chosen
         .iter()
         .map(|held| target(*held))
@@ -242,7 +234,7 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
     let mut said = match (fresh.len(), on) {
         (0, true) => format!("Nothing new marked important on {:?}:", task.title),
         (0, false) => format!("Nothing on {:?} lost its important mark:", task.title),
-        (_, true) if fresh.iter().all(|one| loose_record(task, *one)) => {
+        (_, true) if !first_up_next(paths, id, &fresh)? => {
             format!("Marked {} important on {:?}.", named.join(", "), task.title)
         }
         (_, true) => format!(
@@ -290,6 +282,16 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
     ))
 }
 
+// Read after the mark is written: a step ticked, set aside or behind another marked one is not next.
+fn first_up_next(paths: &Paths, id: TaskId, marked: &[Ulid]) -> Result<bool, Refused> {
+    let (now, _) = opened(paths)?;
+    Ok(now
+        .tasks
+        .get(&id)
+        .and_then(|task| tisty_core::up_next::up_next_step(&now, task))
+        .is_some_and(|step| marked.contains(&step.id)))
+}
+
 // What is up next names steps, so a record on none raises nothing however it is marked.
 fn loose_record(task: &Task, id: Ulid) -> bool {
     task.record(id).is_some_and(|record| record.step.is_none())
@@ -302,13 +304,8 @@ fn target(held: Held<'_>) -> Ulid {
     }
 }
 
-/// By `ref`, or a step by its words; a line repeated reaches the next one that `fits`.
-fn named<'a>(
-    task: &'a Task,
-    wanted: &[String],
-    records: bool,
-    fits: impl Fn(Held<'a>) -> bool,
-) -> Result<Vec<Held<'a>>, Refused> {
+/// By `ref`, or a step by its words when no other step reads the same.
+fn named<'a>(task: &'a Task, wanted: &[String], records: bool) -> Result<Vec<Held<'a>>, Refused> {
     let refs = Refs::of(task);
     let mut chosen: Vec<Held<'a>> = Vec::new();
     let had = |chosen: &[Held<'a>], id: Ulid| chosen.iter().any(|one| target(*one) == id);
@@ -325,18 +322,9 @@ fn named<'a>(
             }
             continue;
         }
-        let sought = tisty_core::text::folded(one.trim());
-        let alike: Vec<Held<'a>> = task
-            .steps
-            .iter()
-            .filter(|step| tisty_core::text::folded(step.text.trim()) == sought)
-            .map(Held::Step)
-            .collect();
-        let found = alike
-            .iter()
-            .find(|held| fits(**held) && !had(&chosen, target(**held)))
-            .or_else(|| alike.first())
-            .copied();
+        let found = super::layer_refs::same_words(task, one)
+            .map_err(|why| Refused::Tool(format!("{why} Nothing changed.")))?
+            .map(Held::Step);
         let Some(held) = found else {
             return Err(Refused::Tool(match records {
                 true => format!("{one:?} is not a step or a record of this task."),

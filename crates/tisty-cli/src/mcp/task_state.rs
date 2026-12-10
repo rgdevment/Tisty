@@ -134,18 +134,25 @@ fn writable(
     if let Some((file, body)) = &body {
         let theirs = left_out(paths, file, body, words);
         if !theirs.is_empty() {
-            return Err(Refused::Tool(format!(
-                "the state on {title:?}'s page holds words no assistant wrote, likely the \
-                 person's: {}. A new state would write over them, so nothing was ticked or \
-                 written. Carry each of those lines into `state` word for word, or leave it and \
-                 tell the person.",
-                theirs
-                    .iter()
-                    .take(5)
-                    .map(|line| format!("«{}»", line.chars().take(120).collect::<String>()))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )));
+            let lines = theirs
+                .iter()
+                .take(5)
+                .map(|line| format!("«{}»", line.chars().take(120).collect::<String>()))
+                .collect::<Vec<_>>()
+                .join(", ");
+            return Err(Refused::Tool(match another_session(paths, state, task) {
+                true => format!(
+                    "another session wrote the state on {title:?}'s page since you read it: \
+                     {lines}. A new state would write over it, so nothing was ticked or written. \
+                     Read it again with `workspace_read` and merge what it says into `state`."
+                ),
+                false => format!(
+                    "the state on {title:?}'s page holds words no assistant wrote, likely the \
+                     person's: {lines}. A new state would write over them, so nothing was ticked \
+                     or written. Carry each of those lines into `state` word for word, or leave \
+                     it and tell the person."
+                ),
+            }));
         }
     }
     let named = body
@@ -169,28 +176,43 @@ fn written(
     lang: &str,
     page: Option<String>,
 ) -> Result<&'static str, String> {
-    let (_, mut store) = opened(paths).map_err(|_| "the store could not be opened".to_string())?;
+    let (held, mut store) =
+        opened(paths).map_err(|_| "the store could not be opened".to_string())?;
     let signed =
         tisty_core::assistant_notes::signed_by(&assistant(), &jiff::ZonedDateTime::now(), words);
     let mut sides = None;
-    let mut written_over = false;
-    tisty_core::task_docs::noted_beside(paths, &mut store, id, |was, _| {
-        // The person may have written in the state since it was judged, so it is judged again.
-        written_over = page
+    let mut written_over = None;
+    tisty_core::task_docs::noted_beside(paths, &mut store, id, |was, task| {
+        // Someone may have written in the state since it was judged, so it is judged again.
+        let over = page
             .as_deref()
             .is_some_and(|file| !left_out(paths, file, was, words).is_empty());
-        if written_over {
+        if over {
+            written_over = Some(another_session(paths, &held, task));
             return None;
         }
         let now = tisty_core::task_state::stated(was, &signed, lang);
+        // Kept under the page's lock, so another session never reads this state without it.
+        if let Some(file) = &page {
+            left_as_assistant(paths, file, was, &now);
+        }
         sides = Some((was.to_string(), now.clone()));
         Some(now)
     })
     .map_err(|e| e.to_string())?;
-    if written_over {
-        return Err(
-            "the person wrote in it meanwhile; `workspace_read` it and carry their lines".into(),
-        );
+    match written_over {
+        Some(true) => {
+            return Err("another session wrote it meanwhile; read it again with \
+                 `workspace_read` and merge what it says"
+                .into());
+        }
+        Some(false) => {
+            return Err(
+                "the person wrote in it meanwhile; `workspace_read` it and carry their lines"
+                    .into(),
+            );
+        }
+        None => {}
     }
     let Some((before, after)) = sides else {
         return Err("the task has no page to write on".into());
@@ -213,15 +235,27 @@ fn written(
         });
     }
     store.append_batch(ops).map_err(|e| e.to_string())?;
-    let file = page.or_else(|| {
+    let made = page.is_none().then(|| {
         let (held, _) = opened(paths).ok()?;
         let owner = tisty_core::task_docs::owner(&held, id);
         tisty_core::task_docs::of(&held, owner).map(|kept| kept.file.clone())
     });
-    if let Some(file) = file {
+    if let Some(file) = made.flatten() {
         left_as_assistant(paths, &file, &before, &after);
     }
     Ok(named)
+}
+
+// A state the person wrote last is theirs; one an agent wrote, the seat tells whose session.
+fn another_session(paths: &Paths, state: &State, task: &Task) -> bool {
+    let by_agent = task
+        .stated_by
+        .as_ref()
+        .map(|by| state.assistants.contains(by));
+    match by_agent {
+        Some(false) => false,
+        _ => super::leading::stated_elsewhere(paths, task.id).unwrap_or(by_agent == Some(true)),
+    }
 }
 
 fn left_out(paths: &Paths, file: &str, page: &str, words: &str) -> Vec<String> {

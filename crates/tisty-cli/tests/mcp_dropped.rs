@@ -7,7 +7,7 @@ use tempfile::TempDir;
 mod person;
 
 const NOBODY: &str = "01J00000000000000000000000";
-const CARD_KEYS: [&str; 5] = ["id", "title", "status", "dropped", "reason"];
+const CARD_KEYS: [&str; 6] = ["id", "title", "status", "dropped", "reason", "reason_by"];
 const PRIVATE_KEYS: [&str; 4] = ["document", "journal", "steps", "description"];
 
 struct Served {

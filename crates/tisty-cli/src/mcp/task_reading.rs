@@ -200,7 +200,9 @@ pub(super) struct Window<'a> {
 }
 
 pub(super) fn widened(args: &Value) -> Result<Option<u64>, Refused> {
+    let full = args.get("full").and_then(Value::as_bool).unwrap_or(false);
     match args.get("notes") {
+        None | Some(Value::Null) if full => Ok(Some(u64::MAX)),
         None | Some(Value::Null) => Ok(None),
         Some(said) => said.as_u64().map(Some).ok_or_else(|| {
             Refused::Tool(format!(
