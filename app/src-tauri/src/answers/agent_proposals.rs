@@ -1,7 +1,9 @@
 use tisty_core::agents::{Card, Kind, Ledger, Unfit, proposable};
 use tisty_core::event::{Op, Proposal as Settled};
+use tisty_core::hook_meter::Signal;
 
 use super::agents_sync::{Line, compared};
+use super::hook_signals;
 use crate::{Answer, Refusal, Session};
 
 #[derive(serde::Serialize, Debug, PartialEq, Eq)]
@@ -15,6 +17,8 @@ pub struct Proposal {
     lines: Vec<Line>,
     /// On a hook, what the lines are compared against: the script registered here, or the approved text.
     against: Option<&'static str>,
+    /// On a hook, the script signals the proposal adds over what it is compared against; never a clean bill.
+    signals: Vec<Signal>,
 }
 
 fn id_of(session: &Session, file: &str) -> Option<tisty_core::model::DocId> {
@@ -29,15 +33,13 @@ fn id_of(session: &Session, file: &str) -> Option<tisty_core::model::DocId> {
 pub(crate) fn proposal_of(session: &Session, file: &str, approved: &str) -> Option<Proposal> {
     let waiting = session.state.proposals.get(&id_of(session, file)?)?;
     let print = tisty_core::docs::print_of_text(approved);
-    let (lines, against) = match is_hook(approved) {
-        true => match hook_compared(session, file, &waiting.body) {
-            Some(lines) => (lines, Some("registered")),
-            None => (
-                compared(approved.as_bytes(), waiting.body.as_bytes()),
-                Some("approved"),
-            ),
-        },
-        false => (compared(approved.as_bytes(), waiting.body.as_bytes()), None),
+    let (lines, against, signals) = match is_hook(approved) {
+        true => hook_read(session, file, approved, &waiting.body),
+        false => (
+            compared(approved.as_bytes(), waiting.body.as_bytes()),
+            None,
+            Vec::new(),
+        ),
     };
     Some(Proposal {
         print: waiting.print.clone(),
@@ -47,6 +49,7 @@ pub(crate) fn proposal_of(session: &Session, file: &str, approved: &str) -> Opti
         unfit: fits(approved, &waiting.body).err(),
         lines,
         against,
+        signals,
     })
 }
 
@@ -61,10 +64,22 @@ fn registered_here(session: &Session, file: &str) -> Option<Vec<u8>> {
     tisty_core::agents::script_kept(&ledger.scripts(session.paths.data()), yes)
 }
 
-fn hook_compared(session: &Session, file: &str, proposed: &str) -> Option<Vec<Line>> {
-    let registered = registered_here(session, file)?;
-    let script = tisty_core::agents::rendered(proposed).ok()?;
-    Some(compared(&registered, &script))
+type HookRead = (Vec<Line>, Option<&'static str>, Vec<Signal>);
+
+fn hook_read(session: &Session, file: &str, approved: &str, proposed: &str) -> HookRead {
+    let script = tisty_core::agents::rendered(proposed).ok();
+    if let (Some(registered), Some(script)) = (registered_here(session, file), script.as_deref()) {
+        let signals = hook_signals::added(&registered, script);
+        return (compared(&registered, script), Some("registered"), signals);
+    }
+    // An approved text with no script to read counts as empty, so all the proposal brings reads as added.
+    let before = tisty_core::agents::rendered(approved).unwrap_or_default();
+    let signals = script.map_or_else(Vec::new, |after| hook_signals::added(&before, &after));
+    (
+        compared(approved.as_bytes(), proposed.as_bytes()),
+        Some("approved"),
+        signals,
+    )
 }
 
 // What the person approves is the proposal the card showed, over the text it showed it against.

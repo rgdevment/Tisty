@@ -520,6 +520,7 @@
   "agentProposalHookWatch": "{{name}} propone este script. Puede ser uno de los agentes que este hook revisa: lee el script entero antes de registrarlo.",
   "agentProposalHookWatchSomeone": "Un agente propone este script. Puede ser uno de los agentes que este hook revisa: lee el script entero antes de registrarlo.",
   "agentProposalHookLead": "Aprobarlo no corre nada: cada equipo sigue corriendo el script que registró hasta que registres este ahí. Lo que cambia:",
+  "agentProposalSignals": "Este script suma señales que el anterior no tenía. Es solo un aviso:",
   "agentProposalRegistered": "Registrado aquí",
   "agentApproveRegister": "Aprobar y registrar aquí",
   "agentApproveSureHook": "¿Apruebas este script? Se escribe en el documento, pero no corre en ningún equipo hasta que lo registres ahí.",
