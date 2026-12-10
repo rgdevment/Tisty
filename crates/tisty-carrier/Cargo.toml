@@ -13,7 +13,7 @@ workspace = true
 # Doubles and a request reader for the providers' own tests, never in a build that ships.
 testing = []
 # Only the providers and the window reach the network; the assistant's door builds without it.
-net = ["dep:reqwest"]
+net = ["dep:reqwest", "dep:rustls"]
 
 [dependencies]
 tisty-core.workspace = true
@@ -29,6 +29,7 @@ sha2.workspace = true
 getrandom.workspace = true
 tokio = { version = "1", default-features = false, features = ["rt"] }
 reqwest = { workspace = true, optional = true }
+rustls = { workspace = true, optional = true }
 
 [target.'cfg(not(windows))'.dependencies]
 keyring-core.workspace = true
@@ -44,3 +45,17 @@ proptest.workspace = true
 tempfile.workspace = true
 toml.workspace = true
 ulid.workspace = true
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "aws_lc_rs"] }
+rustls-platform-verifier = "0.7"
+
+[[test]]
+name = "tls_client_hello"
+required-features = ["net"]
+
+[[test]]
+name = "tls_handshake"
+required-features = ["net"]
+
+[[test]]
+name = "tls_live"
+required-features = ["net"]

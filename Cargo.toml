@@ -70,6 +70,8 @@ chacha20poly1305 = { version = "0.11", default-features = false, features = ["al
 scrypt = { version = "0.12", default-features = false }
 getrandom = "0.4"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "default-tls", "charset", "http2", "query", "system-proxy"] }
+# Named here only to set the one provider every connection uses, the one that offers the post-quantum key exchange first.
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 url = "2"
 percent-encoding = "2"
 base64 = "0.23"

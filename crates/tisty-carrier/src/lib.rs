@@ -46,6 +46,8 @@ mod shift;
 mod temp;
 #[cfg(feature = "testing")]
 pub mod testing;
+#[cfg(feature = "net")]
+pub mod tls;
 mod tokens;
 pub mod uploads;
 
