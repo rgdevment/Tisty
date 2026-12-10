@@ -121,7 +121,7 @@ fn two_runs_on_one_day_are_two_lines_in_one_file() {
     );
     kept(
         cache.path(),
-        &run_of("2026-01-01T10:00:00Z", "a", By::Agent),
+        &run_of("2026-01-01T10:00:10Z", "a", By::Agent),
     );
     assert_eq!(days_in(cache.path()), ["2026-01-01.jsonl"]);
     let text = std::fs::read_to_string(cache.path().join(FOLDER).join("2026-01-01.jsonl")).unwrap();
@@ -193,4 +193,93 @@ fn sweeping_a_cache_without_the_folder_does_nothing() {
     let cache = tempfile::tempdir().unwrap();
     swept(cache.path(), at("2026-03-05T10:00:00Z"));
     assert!(!cache.path().join(FOLDER).exists());
+}
+
+fn written(cache: &Path, runs: &[SkillRun]) {
+    for one in runs {
+        assert!(kept(cache, one));
+    }
+}
+
+fn skills_of(runs: &[SkillRun]) -> Vec<&str> {
+    runs.iter().map(|one| one.skill.as_str()).collect()
+}
+
+#[test]
+fn two_identical_runs_fifty_milliseconds_apart_read_back_as_the_earlier_one() {
+    let cache = tempfile::tempdir().unwrap();
+    let first = run_of("2026-01-01T10:00:00Z", "review", By::Agent);
+    let second = run_of("2026-01-01T10:00:00.050Z", "review", By::Agent);
+    written(cache.path(), &[first.clone(), second]);
+    assert_eq!(read(cache.path(), at("2026-01-01T00:00:00Z")), vec![first]);
+}
+
+#[test]
+fn one_message_naming_two_skills_reads_back_as_two_runs() {
+    let cache = tempfile::tempdir().unwrap();
+    let s1 = run_of("2026-01-01T10:00:00.000Z", "s1", By::Agent);
+    let s2 = run_of("2026-01-01T10:00:00.100Z", "s2", By::Agent);
+    let s1_again = run_of("2026-01-01T10:00:00.200Z", "s1", By::Agent);
+    let s2_again = run_of("2026-01-01T10:00:00.300Z", "s2", By::Agent);
+    written(cache.path(), &[s1.clone(), s2.clone(), s1_again, s2_again]);
+    assert_eq!(read(cache.path(), at("2026-01-01T00:00:00Z")), vec![s1, s2]);
+}
+
+#[test]
+fn the_same_skill_by_another_who_or_another_agent_stays() {
+    let cache = tempfile::tempdir().unwrap();
+    let agent = run_of("2026-01-01T10:00:00Z", "review", By::Agent);
+    let person = run_of("2026-01-01T10:00:00Z", "review", By::Person);
+    let other = SkillRun::of(at("2026-01-01T10:00:00Z"), "codex", "review", By::Agent).unwrap();
+    written(
+        cache.path(),
+        &[agent.clone(), person.clone(), other.clone()],
+    );
+    let all = read(cache.path(), at("2026-01-01T00:00:00Z"));
+    assert_eq!(all.len(), 3);
+    for one in [agent, person, other] {
+        assert!(all.contains(&one));
+    }
+}
+
+#[test]
+fn a_run_ten_seconds_after_the_kept_one_stays_and_a_hair_before_does_not() {
+    let cache = tempfile::tempdir().unwrap();
+    let first = run_of("2026-01-01T10:00:00Z", "a", By::Agent);
+    let exactly = run_of("2026-01-01T10:00:10Z", "a", By::Agent);
+    written(cache.path(), &[first.clone(), exactly.clone()]);
+    assert_eq!(
+        read(cache.path(), at("2026-01-01T00:00:00Z")),
+        vec![first, exactly]
+    );
+
+    let cache = tempfile::tempdir().unwrap();
+    let first = run_of("2026-01-01T10:00:00Z", "a", By::Agent);
+    let early = run_of("2026-01-01T10:00:09.999Z", "a", By::Agent);
+    written(cache.path(), &[first.clone(), early]);
+    assert_eq!(read(cache.path(), at("2026-01-01T00:00:00Z")), vec![first]);
+}
+
+#[test]
+fn a_run_is_compared_with_the_last_kept_one_not_the_last_seen() {
+    let cache = tempfile::tempdir().unwrap();
+    let t0 = run_of("2026-01-01T10:00:00Z", "a", By::Agent);
+    let t6 = run_of("2026-01-01T10:00:06Z", "a", By::Agent);
+    let t12 = run_of("2026-01-01T10:00:12Z", "a", By::Agent);
+    written(cache.path(), &[t0.clone(), t6, t12.clone()]);
+    assert_eq!(
+        read(cache.path(), at("2026-01-01T00:00:00Z")),
+        vec![t0, t12]
+    );
+}
+
+#[test]
+fn the_file_keeps_every_line_and_only_reading_tells_the_calls_apart() {
+    let cache = tempfile::tempdir().unwrap();
+    let run = run_of("2026-01-01T10:00:00Z", "a", By::Agent);
+    written(cache.path(), &[run.clone(), run.clone(), run]);
+    let text = std::fs::read_to_string(cache.path().join(FOLDER).join("2026-01-01.jsonl")).unwrap();
+    assert_eq!(text.lines().count(), 3);
+    let all = read(cache.path(), at("2026-01-01T00:00:00Z"));
+    assert_eq!(skills_of(&all), ["a"]);
 }
