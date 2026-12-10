@@ -440,7 +440,7 @@ describe("a hook's rows on its card", () => {
   it("takes the hook out without putting the entry back on a no", async () => {
     await takingOut([{ ...OUT, state: "putBack" }]);
     await waitFor(() => expect(inDialog().getByText(OUT.raw)).toBeTruthy());
-    fireEvent.click(inDialog().getByRole("button", { name: "No" }));
+    fireEvent.click(inDialog().getByRole("button", { name: "No, leave it without this script" }));
     await waitFor(() => expect(sent("agent_hook_unregister")).toHaveLength(1));
     expect(sent("agent_hook_unregister")[0].args).toEqual({
       file: "guard",

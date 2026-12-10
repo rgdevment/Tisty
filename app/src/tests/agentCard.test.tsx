@@ -726,6 +726,7 @@ describe("an agent document's card", () => {
           stale: true,
           unfit: null,
           against: null,
+          signals: [],
           lines: [
             { side: "same", text: "# Claude" },
             { side: "tisty", text: "Tests first." },
@@ -750,6 +751,7 @@ describe("an agent document's card", () => {
       stale: false,
       unfit: null,
       against: null,
+      signals: [],
       lines: [],
     };
     const on = shown(card([place({ state: "synced" })], { proposal }));
@@ -774,6 +776,7 @@ describe("an agent document's card", () => {
       stale: true,
       unfit: "agentProposalRetargeted" as const,
       against: null,
+      signals: [],
       lines: [],
     };
     shown(card([place({ state: "synced" })], { proposal }));
@@ -792,6 +795,7 @@ describe("an agent document's card", () => {
       stale: false,
       unfit: null,
       against: null,
+      signals: [],
       lines: [],
     };
     asking.answer = () => Promise.resolve(false);
@@ -819,6 +823,7 @@ describe("an agent's proposal while the page is written", () => {
     stale: false,
     unfit: null,
     against: null,
+    signals: [],
     lines: [],
   };
 
@@ -849,6 +854,7 @@ describe("an agent's proposal while the page is written", () => {
       stale: false,
       unfit: null,
       against: null,
+      signals: [],
       lines: [],
     };
     shown(card([], { proposal }), { locked: true });
@@ -1527,6 +1533,7 @@ describe("an agent's proposal on a hook", () => {
     stale: false,
     unfit: null,
     against: "registered" as const,
+    signals: [],
     lines: [
       { side: "tisty" as const, text: "exit 2" },
       { side: "file" as const, text: "exit 0" },
@@ -1572,6 +1579,28 @@ describe("an agent's proposal on a hook", () => {
     await waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
     expect((asked.mock.calls[0][0] as CustomEvent<string>).detail).toBe("claude-rule.md");
     window.removeEventListener("tisty:hook-register-asked", asked);
+  });
+
+  it("lists what the script adds, under a label that calls it only a warning", () => {
+    shown(hook({ ...HOOK, signals: [{ kind: "network", level: "medium" }] }));
+    expect(screen.getByText(/adds signals the one before it did not have/)).toBeTruthy();
+    expect(screen.getByText("Its script talks to the network.")).toBeTruthy();
+  });
+
+  it("shows no label and no clean bill when the script adds no signals", () => {
+    shown(hook(HOOK));
+    expect(screen.queryByText(/adds signals the one before it did not have/)).toBeNull();
+    expect(screen.queryByText(/nothing new|no new signals|no signals/i)).toBeNull();
+  });
+
+  it("shows no signals on a proposal that is not a hook", () => {
+    shown(
+      card([place({ state: "synced" })], {
+        proposal: { ...HOOK, against: null, signals: [{ kind: "network", level: "medium" }] },
+      }),
+    );
+    expect(screen.queryByText(/adds signals the one before it did not have/)).toBeNull();
+    expect(screen.queryByText("Its script talks to the network.")).toBeNull();
   });
 
   it("offers no Approve and register on any other document", () => {
