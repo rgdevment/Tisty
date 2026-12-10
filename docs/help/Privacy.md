@@ -419,7 +419,7 @@ Short of those answers Tisty never empties or deletes an agent's file, apart fro
 
 **How much your skills are used**
 
-It comes on. To count how much your skills are used, Tisty keeps one line per use in `cache/skill-runs`, on this computer: when, the skill's name, the agent and who chose it, the agent or you. Never the message, nor what the skill did.
+It comes on. To count how much your skills are used, Tisty keeps one line each time it hears a use, in `cache/skill-runs` on this computer: when, the skill's name, the agent and who chose it, the agent or you. Never the message, nor what the skill did. When two hooks hear the same use, such as the plugin's and Tisty's own, it is counted once.
 
 - **Where it sees it.** With Tisty's hooks on in an agent, Tisty writes in its hooks file a few entries for this alone:
   - Claude Code, in `~/.claude/settings.json`: `PostToolUse` for its `Skill` tool and `UserPromptExpansion`, which runs when you type a `/name`;

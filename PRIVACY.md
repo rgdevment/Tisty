@@ -1040,9 +1040,11 @@ happens on its own:
   - With Relay between your computers on, they also keep what that item, below,
     says.
 - **How much your skills are used.** It comes on. To count how much your
-  skills are used, Tisty keeps one line per use in `cache/skill-runs`, on this
-  computer: when, the skill's name, the agent and who chose it, the agent or
-  you. Never the message, nor what the skill did.
+  skills are used, Tisty keeps one line each time it hears a use, in
+  `cache/skill-runs` on this computer: when, the skill's name, the agent and
+  who chose it, the agent or you. Never the message, nor what the skill did.
+  When two hooks hear the same use, such as the plugin's and Tisty's own, it is
+  counted once.
   - With Tisty's hooks on in an agent, Tisty writes in its hooks file a few
     entries for this alone: in Claude Code, `PostToolUse` for its `Skill` tool
     and `UserPromptExpansion`; in Gemini CLI, `AfterTool` for

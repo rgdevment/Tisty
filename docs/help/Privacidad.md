@@ -419,7 +419,7 @@ Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo 
 
 **El uso de tus skills**
 
-Viene encendido. Para contar cuánto se usan tus skills, Tisty guarda una línea por uso en `cache/skill-runs`, en este equipo: cuándo, el nombre de la skill, el agente y quién la eligió, el agente o tú. Nunca el mensaje, ni lo que la skill hizo.
+Viene encendido. Para contar cuánto se usan tus skills, Tisty guarda una línea cada vez que oye un uso, en `cache/skill-runs` en este equipo: cuándo, el nombre de la skill, el agente y quién la eligió, el agente o tú. Nunca el mensaje, ni lo que la skill hizo. Cuando dos hooks oyen el mismo uso, como los del plugin y los de Tisty, se cuenta una vez.
 
 - **Dónde lo ve.** Con los hooks de Tisty encendidos en un agente, Tisty escribe en su archivo de hooks unas entradas solo para esto:
   - Claude Code, en `~/.claude/settings.json`: `PostToolUse` para su herramienta `Skill` y `UserPromptExpansion`, que corre cuando escribes un `/nombre`;
