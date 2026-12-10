@@ -56,6 +56,15 @@ Lo que no se pudo guardar queda en el almacenamiento de la propia ventana, en es
 
 No se sincroniza, ni va en un respaldo, un paquete o un link.
 
+**Un cambio que quedó a medias**
+
+Si el equipo o Tisty se detiene mientras se escribe un cambio, la última línea del registro puede quedar escrita a medias.
+
+- Antes de leer, Tisty saca esa media línea a `active.torn`, junto al registro, para que todo lo demás se lea como antes.
+- Puede llevar palabras de ese cambio, como el título de una tarea.
+- Se queda en este equipo: nunca se sincroniza ni va en un paquete. Tus respaldos sí la llevan.
+- Tisty no la borra. Sigue ahí hasta que borres ese archivo.
+
 **Tu diario**
 
 - Es Markdown, como cualquier documento: un libro por año.
@@ -381,11 +390,11 @@ Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo 
 
   Para medir cada hook, Tisty guarda una línea por llamada en `cache/hook-runs` en este equipo, por 30 días: el hook, el agente, cuándo, el nombre de la herramienta que llamó el agente, cómo terminó, el código de salida del script, cuánto tardó en total y cuánto tardó el script solo (`script_ms`), si detuvo la llamada o devolvió el turno (`acted`), si al hacerlo escribió algún motivo en stderr (`spoke`, solo ese sí o no, nunca el texto) y los primeros caracteres de la huella del sí con que corrió. Una llamada que pasó sin la revisión del hook deja además una línea en el registro de Tisty. Para decírselo al agente, antes de un comando de terminal mira solo si es un `git push`, `gh pr create` o `gh pr merge`, y guarda solo ese sí o no, en la línea de una llamada que el hook no respondió a tiempo. Nada de eso se sincroniza ni va en un respaldo ni en un paquete. La ventana lee esas líneas para mostrar cómo ha corrido cada hook y su nota, en su página y arriba de **Configuración › Agentes**. Esas líneas se guardan aunque apagues la medición, porque de ellas salen los avisos de lento y sin revisar. **Ahora no** en el aviso de un hook guarda, en el almacenamiento de la ventana en este equipo, el nombre del hook, el motivo y cuándo fue su última llamada sin revisar o, en una nota baja, la nota y los primeros caracteres de la huella de su versión, para no repetirlo.
 
-  **Para la nota, Tisty lee el script** que registraste en este equipo, cada vez que la ventana mira cómo corren tus hooks: busca si parece llevar una credencial, si descarga algo y lo ejecuta, si habla con la red, si lee donde se guardan credenciales, si le responde al agente con lo que imprime y si busca archivos junto a él. Lo lee en este equipo, no lo envía a ningún lado y no guarda nada de lo que encuentra.
+  **Para la nota, Tisty lee el script** que registraste en este equipo, cada vez que la ventana mira cómo corren tus hooks: busca si parece llevar una credencial, si descarga algo y lo ejecuta, si habla con la red, si lee donde se guardan credenciales, si le responde al agente con lo que imprime y si busca archivos junto a él. La ficha de un cambio que un agente propone a ese hook lee el script propuesto de la misma forma, para mostrarte lo que agrega. Los lee en este equipo, no los envía a ningún lado y no guarda nada de lo que encuentra.
 
   **Traer uno de tus agentes** lee las entradas de hooks de los archivos de tus agentes, y el script que llama cada una, solo mientras esa lista está abierta. Un hook que traes pasa a ser un documento de Agentes marcado para este equipo, con su script: como cualquier documento de Agentes se sincroniza con tus otros equipos, guarda sus versiones y lo puede leer un agente que conectaste, aunque solo corre donde lo registras. Uno que parece tener una credencial no se copia, y el archivo del agente queda como estaba salvo que, ya registrado el hook, digas que sí a quitar la entrada propia del agente; Tisty guarda el texto de esa entrada en este equipo para volver a ponerla.
 - **Los hooks de Tisty.** Tisty trae hooks que puedes encender y apagar cuando quieras, en el agente que elijas. Cada uno ayuda a tus agentes de otra forma, como recordarles completar tareas, actualizar documentos o dejar en Tisty lo que otro va a leer.
-  - Para eso miran, en tu equipo, qué hace el agente y dónde.
+  - Para eso leen, en este equipo, el paso que da el agente: la herramienta que llama y el archivo o el comando que usa.
   - Antes de un comando de terminal, miran dónde escribe un archivo de texto y qué archivo le pasa a `git` o `gh` como mensaje o cuerpo (`-F`, `--body-file`, `$(cat …)`).
   - Después de un comando de terminal, miran si fue un `git push`, un `gh pr create` o un `gh pr merge`. Si lo fue, leen del git de este equipo el `origin` de ese repositorio, su rama y su último commit, y el enlace del PR del comando o de lo que imprimió, para que el agente lo anote en su tarea. También miran qué archivo le pasó a `git` o `gh`, para sacarlo de la lista de archivos sueltos.
   - De eso guardan solo marcas: una de que ya se dijo, para no repetirlo, el aviso que el agente aún no recibe, hasta que lo recibe, y qué archivo suelto se entregó.
@@ -395,8 +404,8 @@ Sin esas respuestas, Tisty nunca vacía ni borra un archivo de un agente, salvo 
   - Lo que le entregan al agente, como los títulos de tus tareas abiertas, va adonde va ese agente.
   - Con el **Relevo entre tus equipos** encendido, guardan además lo que dice **Relevo entre tus equipos**, más abajo.
 - **Qué sesión escribió el estado de una tarea.** Cada vez que arranca `tisty mcp`, inventa un número al azar para esa conexión, que no dice nada del agente, de la conversación ni de tus archivos, y mientras corre guarda un archivo con ese nombre en la caché de Tisty en este equipo, para que otras conexiones sepan que sigue abierta.
-  - Cuando un agente escribe el estado de una tarea, Tisty guarda ahí ese número y la hora. Pasados siete días, se borran al arrancar la siguiente conexión.
-  - Solo sirve para frenar una vez a otra sesión abierta en este equipo antes de que escriba encima de ese estado: a esa sesión se le pide dejar una nota, o leer antes la tarea si la tomó.
+  - Cuando un agente escribe el estado de una tarea, Tisty guarda ahí ese número, el número que el sistema le da al programa del agente mientras corre, y la hora. Pasados siete días, se borran al arrancar la siguiente conexión.
+  - Solo sirve para frenar una vez a otra sesión abierta en este equipo antes de que escriba encima de ese estado, marque los pasos de la tarea o la dé por hecha: a esa sesión se le pide dejar una nota, o leer antes la tarea si la tomó.
   - Nunca sale de este equipo, no se sincroniza, no entra en copias de seguridad, paquetes ni enlaces, y nunca se muestra.
 - **Retomar y el Relevo, apagados por ahora.** En esta versión los dos quedan fuera de Tisty al compilarlo, no solo ocultos: no hay vista ni ajuste, no se registran las sesiones de los agentes, no se lee git y nada se envía a tus otros equipos. Un archivo que un equipo ya había enviado queda donde estaba y no se lee. Los dos puntos siguientes dicen lo que hacen, por si vuelven.
 - **Retomar.** Esta vista muestra las tareas abiertas que tus agentes dejaron a medias. Las lee en tu equipo y no guarda nada nuevo.
@@ -454,9 +463,8 @@ Tisty trae ocho skills: `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`,
   - Lo que tu agente lee de ellos entra a su conversación, como cualquier cosa que lea. Por eso toma solo tus mensajes y sus respuestas finales, filtrados y con un tope, nunca un registro entero.
   - Donde no puede leerlos, sigue sin ellos.
 - **Tienen su propio sí, en este equipo.** **Encender en este equipo**, en su ficha de **Configuración › Agentes › Conectados**, es ese sí. También lo son estos botones, que dicen lo mismo antes de pulsarlos:
-  - **Sí, conectar** con su casilla marcada;
-  - **Encender skills**, o **Agregar hooks y encender skills**, en el recuadro **Hooks y skills para tus agentes**;
-  - **Encender**, en la ficha **Tisty en tus agentes**.
+  - **Conectar**, cuando conectas un agente con su casilla marcada;
+  - **Encender skills**, o **Agregar hooks y encender skills**, en el recuadro **Hooks y skills para tus agentes**.
 
   No necesita la carpeta Agentes, y un registro copiado de otro equipo no cuenta.
 - **Antes de ese sí, y sin el de Agentes, su ficha no abre nada** dentro de las carpetas de tus agentes: solo mira qué carpetas de agentes existen y si siguen ahí las copias que Tisty escribió antes. Con el sí de Agentes solo, lee el registro del plugin, el de abajo, y las copias que Tisty escribió antes, para ver si cambiaron.
@@ -497,7 +505,7 @@ Para eso Tisty lee archivos de ajustes de tus agentes, en este equipo y sin envi
   - Mientras no respondas la oferta de conectar tus agentes, Tisty los mira al abrir y al volver a su ventana, con la puerta abierta o cerrada, para saber si ofrecértela.
 - **Con tu sí a Agentes o a las skills de Tisty**, lee además el registro de plugins de Claude Code, el de abajo, al abrir la app y al mostrar tus agentes, para saber si el plugin ya trae sus hooks. Para los hooks solo lo usa en **Configuración › Agentes** o cuando presionas el botón. De él no guarda nada.
 - **Al conectar Claude Code, o al agregar o corregir sus hooks**, Tisty mira antes si el plugin de Tisty ya los trae, aunque no hayas dado ninguno de esos dos sí.
-  - Pasa al presionar **Conectar** con sus hooks, el interruptor de **Hooks**, **Actualizar**, **Agregar hooks**, **Corregir**, **Corregir todo** o **Sí, corregir** cuando eso los escribe, o los quita porque el plugin de Tisty ya los trae.
+  - Pasa al presionar **Conectar** con sus hooks, el interruptor de **Hooks**, **Ponerlos**, **Actualizar**, **Agregar hooks**, **Corregir**, **Corregir todo** o **Sí, corregir** cuando eso los escribe, o los quita porque el plugin de Tisty ya los trae.
   - Lee `plugins/installed_plugins.json` de la carpeta de Claude Code (`~/.claude`, o la que diga `CLAUDE_CONFIG_DIR`; en WSL, la de esa distro). Solo si ahí está el plugin de Tisty, mira `settings.json` para saber si está apagado.
   - Así no escribe hooks que el plugin ya trae, ni quita los que ya no trae. Si el plugin los trae, no escribe ninguno. Si esos archivos no se pueden leer, no escribe ni quita. En los dos casos, te lo dice.
   - De esos dos archivos no guarda nada por esta vía. Que el plugin los trae lo recuerda en memoria hasta cerrar la ventana, o hasta ver que ya no.

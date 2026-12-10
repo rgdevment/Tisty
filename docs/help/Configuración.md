@@ -164,7 +164,7 @@ Cada uno dice lo esencial con un punto de color. Al pulsarlo, abre su página.
 | Mosaico | Verde | Ámbar | Gris |
 |---|---|---|---|
 | **Sincronización** | **En Google Drive** (o tu carpeta, tu OneDrive, tu WebDAV) con una ronda que terminó bien o en curso | Algo te pide a ti, **sin noticias desde …** (tres días sin nada de tus otros equipos) o **La eligió un Tisty más nuevo** | **Desactivada** · solo en este equipo; sin conexión, con el límite de hoy o esperando; o **todavía no se pudo leer el estado de la nube** |
-| **Copias** | **Último respaldo** con su fecha | El último respaldo tiene 30 días o más | **Sin respaldo** · ninguna todavía |
+| **Copias** | **Último respaldo** con su fecha | El último respaldo tiene 30 días o más | **Sin respaldo** · ninguno todavía |
 | **Seguridad** | **Frase confirmada** | **Frase sin confirmar**, **Frase en otro equipo**, o un equipo que espera tu confirmación | **Sin frase todavía** · tu identidad nace con ella |
 | **Agentes** | **Puerta abierta** · firma como «palmera 95» | **Puerta abierta** · 2 por corregir: cada agente que, él o sus hooks, ya no encuentra Tisty, y las skills de Tisty por poner al día | **Puerta cerrada** · se le niega lo que pida un agente |
 | **Salud** | **Todo en orden** · revisado 10:42 | **3 cosas por revisar**, o **Algunas revisiones no se pudieron hacer** | **Sin revisar todavía** · se revisa al abrir Salud |
@@ -713,7 +713,7 @@ Todo lo que lee o reescribe tu historial, la carpeta compartida o tu nube va de 
 
 Sincronizar, respaldar y restaurar, cifrar y descifrar, tu frase y tus equipos, llevar y traer documentos, la revisión de **Salud**, rehacer el índice rápido, liberar espacio, los adjuntos grandes, los botones de la **Zona delicada** y **Salir de Tisty**.
 
-Mientras una trabaja, las demás dicen **Esperando a que termine «…»** con el nombre de la que trabaja, y sus botones esperan en gris.
+Mientras una trabaja, las demás dicen **Esperando a que termine «…».** con el nombre de la que trabaja, y sus botones esperan en gris.
 
 **Lo que sigue libre**
 

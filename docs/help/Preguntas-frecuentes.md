@@ -97,6 +97,12 @@ Que se sepa, no.
 Toda la ventana funciona con el teclado, y ese camino está probado. Pero nunca se ha probado con un lector de pantalla real.
 Si usas uno, nos ayudaría muchísimo un [reporte](https://github.com/rgdevment/Tisty/issues) que diga dónde falla.
 
+**¿Y si se corta la luz mientras Tisty escribe?**
+El cambio que el corte dejó a medias se aparta, y todo lo demás se lee como antes.
+- Queda en un archivo propio, junto a tu historial en este equipo.
+- Si quien lo encuentra es tu agente, te lo dice en una línea, para que revises lo último que cambiaste.
+- Una línea dañada en medio de tu historial, como la deja un disco que falla, nunca se salta. Tisty no abre y lo dice, sin una ruta, y deja el archivo tal como estaba.
+
 ## IA y agentes
 
 **¿Cómo le doy a mi agente de IA una memoria entre sesiones?**
@@ -159,7 +165,7 @@ Solo encima de la versión que leyó.
 
 **¿Puedo traer mis notas desde otra app?**
 Los documentos, sí. Las tareas hay que escribirlas.
-- *Importar un documento* toma `.md`, `.markdown`, `.txt`, `.html` o de Word (`.docx`), de a uno, y lo pasa a Markdown: de Word a Markdown, de HTML a Markdown, de Obsidian a Markdown.
+- *Importar un documento* toma `.md`, `.markdown`, `.txt`, `.html` o de Word (`.docx`), uno a la vez, y lo pasa a Markdown: de Word a Markdown, de HTML a Markdown, de Obsidian a Markdown.
 - Si pegas desde Word, Google Docs o una página web, también lo convierte.
 - Un `.tistyx` de otro Tisty se desempaca entero.
 
@@ -167,7 +173,7 @@ Mira [Documentos](Documentos#importar).
 
 **¿Puedo leer un archivo Markdown sin traerlo a Tisty?**
 Sí. Elige Tisty en **Abrir con**, o sigue un enlace `tisty://open?path=…`.
-Se abre en solo lectura en un visor liviano propio, hasta 1 MB.
+Se abre en solo lectura en un visor ligero propio, hasta 1 MB.
 Cuando quieras, **Editar** trae una copia.
 Mira [Documentos](Documentos#abrir-un-archivo-markdown-de-afuera).
 
@@ -260,7 +266,7 @@ Si algo anda mal, te lo dice en su tarjeta. Qué significa cada aviso está en [
 Están en un espacio oculto de tu Drive que solo abre Tisty.
 - Desconectar las conserva.
 - *Desconectar de Drive*, en **Google Drive › Configuración › Administrar apps**, también las conserva. Solo retira el acceso de Tisty.
-- Solo dos cosas las borran: **«Eliminar datos ocultos de la app»** ahí mismo, o **Borrar para siempre mis copias en Google Drive** en Tisty.
+- Solo dos cosas las borran: **Eliminar datos ocultos de la app** ahí mismo, o **Borrar para siempre mis copias en Google Drive** en Tisty.
 
 Ese espacio no tiene papelera.
 

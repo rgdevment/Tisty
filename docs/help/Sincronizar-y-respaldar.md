@@ -300,7 +300,7 @@ En un espacio oculto de tu Drive que es de Tisty. No aparecen entre tus archivos
 - Para sacarlas, múdate a una carpeta desde Tisty.
 - Desconectar las conserva. Si vuelves más adelante a la misma cuenta, las retoma.
 - También las retoma después de *Desconectar de Drive* en **Google Drive › Configuración › Administrar apps**, que solo retira el acceso de Tisty.
-- Solo **«Eliminar datos ocultos de la app»** ahí las borra, igual que **Borrar para siempre mis copias en Google Drive** en Tisty.
+- Solo **Eliminar datos ocultos de la app** ahí las borra, igual que **Borrar para siempre mis copias en Google Drive** en Tisty.
 
 ## Sincronizar con OneDrive directamente
 
@@ -611,7 +611,7 @@ Tisty te dice qué pasa en su propia tarjeta: mira [Lo que dice la tarjeta](#lo-
 
 Los tres primeros cubren casi todos los casos.
 
-1. **¿Está corriendo el programa de tu nube?** Busca su icono en la barra de menús, arriba a la derecha (macOS), o junto al reloj, incluidos los iconos ocultos (Windows). Si su inicio automático está apagado, basta un reinicio para que no arranque. Ábrelo y dale unos minutos.
+1. **¿Está corriendo el programa de tu nube?** Busca su icono en la barra de menús, arriba a la derecha (macOS), o en la bandeja del sistema junto al reloj, incluidos los iconos ocultos (Windows). Si su inicio automático está apagado, basta un reinicio para que no arranque. Ábrelo y dale unos minutos.
 2. **¿Está en pausa o con la sesión cerrada?** Un cliente abierto no siempre está sincronizando. Revisa en su propio panel que no diga en pausa, que la cuenta siga con la sesión iniciada y que no te hayas quedado sin espacio.
 3. **¿Esa carpeta está entre las que sincroniza?** Muchos clientes te dejan elegir carpetas. Si la que le diste a Tisty quedó fuera de esa selección, todo funciona menos lo único que importa.
 4. **¿El otro equipo está encendido?** Tiene que abrir Tisty para recoger los cambios. Mientras está apagado, tu trabajo espera en la carpeta.

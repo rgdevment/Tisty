@@ -67,11 +67,12 @@ Which licence applies to which build is explained in [DISTRIBUTION.md](https://g
 
 ## The first time it opens
 
-Tisty asks up to three things:
+Tisty asks up to four things:
 
-1. **Which language**: English, Spanish or French. The window, the guide and the natural language all follow it; in French, the guide comes in English. You can change it whenever you like in **Settings › Look and window**.
-2. **Where your copies should go**: a folder for [[syncing|Sync-and-Backup]], or nowhere if you only use one machine.
+1. **Which language?**: English, Spanish or French. The window, the guide and the natural language all follow it; in French, the guide comes in English. You can change it whenever you like in **Settings › Look and window**.
+2. **Where do you want your copies?**: a folder for [[syncing|Sync-and-Backup]], or nowhere if you only use one machine.
 3. **What should Tisty call you?**: an optional alias to sign what you share. **Not now** skips it. It is not asked when the Tisty you join already has one.
+4. **Do you use AI agents?**: **Yes, turn them on** turns on listening, skills and hooks for the agents it finds on this computer. **No, thanks** leaves them as they are. You can change it whenever you want in **Settings › Agents**.
 
 Then it **writes you a guide and opens it**.
 There is one exception: if the place you chose already holds your Tisty, it brings that instead.

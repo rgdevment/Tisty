@@ -67,11 +67,12 @@ Qué licencia aplica a cada versión se explica en [DISTRIBUTION.md](https://git
 
 ## La primera vez que se abre
 
-Tisty te pregunta hasta tres cosas:
+Tisty te pregunta hasta cuatro cosas:
 
-1. **En qué idioma**: inglés, español o francés. La ventana, la guía y el lenguaje natural lo siguen; en francés, la guía llega en inglés. Puedes cambiarlo cuando quieras en **Configuración › Aspecto y ventana**.
-2. **Dónde dejar tus copias**: una carpeta para [[sincronizar|Sincronizar-y-respaldar]], o ninguna si usas un solo equipo.
+1. **¿En qué idioma?**: inglés, español o francés. La ventana, la guía y el lenguaje natural lo siguen; en francés, la guía llega en inglés. Puedes cambiarlo cuando quieras en **Configuración › Aspecto y ventana**.
+2. **¿Dónde quieres tus copias?**: una carpeta para [[sincronizar|Sincronizar-y-respaldar]], o ninguna si usas un solo equipo.
 3. **¿Cómo quieres que Tisty te llame?**: un alias opcional para firmar lo que compartes. **Ahora no** lo salta. No te lo pregunta si el Tisty al que te unes ya tiene uno.
+4. **¿Usas agentes de IA?**: **Sí, actívalos** activa la escucha, las skills y los hooks de los agentes que encuentra en este equipo. **No, gracias** los deja como están. Puedes cambiarlo cuando quieras en **Configuración › Agentes**.
 
 Después, **te escribe una guía y la abre**.
 Hay una excepción: si el lugar que elegiste ya guarda tu Tisty, trae eso en su lugar.

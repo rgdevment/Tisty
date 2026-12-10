@@ -417,7 +417,7 @@ All 42 earlier tool names (the 36 of that surface and six retired before it) map
 - **Work that edits no files**, like planning or researching, is not seen by the end-of-turn hook. There the question in the answers remains.
 - **GitHub Copilot** may spend a premium request on the turn that is handed back.
 - **Cursor** also runs Claude Code's hooks. Even if both fire, the turn goes back only once.
-  When Devin Desktop runs them, Tisty answers them as Devin's, and the turn goes back only once too.
+- **Devin Desktop**: when it runs Claude Code's hooks, Tisty answers them as Devin's, and the turn goes back only once too.
 - **Gemini CLI** runs hooks only in the folders you trusted.
 - **What is hidden stays out.**
   - A task you hid is never named: not in a search, not as a neighbour on a card, not as an alike pair, not at the start of a session.

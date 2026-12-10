@@ -50,7 +50,7 @@ Finishing, dropping and deleting are always yours.
 
 ## Never
 
-- Close a task, reopen it or delete it.
+- Close a task, reopen it or delete it. It can only ask you to reopen one closed as done: see [Asking to reopen](#asking-to-reopen-a-closed-task).
 - Create a list or set a routine.
 - Use your undo and redo: what you did in the window stays out of its reach.
 - Touch sync, settings or your computers.
@@ -66,7 +66,7 @@ Finishing, dropping and deleting are always yours.
 - Take an idea out of Ideas any other way, mark the whole sheet, put it away or move it into a folder.
 - Reach a task you folded away.
 - Take files from anywhere but Downloads, Documents, Pictures, the desktop and the temporary folder.
-- File the same thing twice: a task filed from the same source is refused, and the existing one is handed back.
+- File the same thing twice: a task filed from the same source is refused, and the existing one is handed back. A link that only differs in a slash at the end or an anchor after `#` is the same source.
 - See your Diary while it reads **Only you**: no tool finds it, lists it or counts it. Open, it changes nothing you wrote there, and it never starts a diary of its own.
 
 **Why it can't**
@@ -105,6 +105,18 @@ When an agent finishes one of the tasks it filed:
 
 An agent cannot say the same thing twice while a mark is still waiting on you.
 It can also say a task **should not be done**, for you to confirm the same way.
+
+## Asking to reopen a closed task
+
+When the work of a task closed as done failed, or the task closed too soon, the agent can ask you to reopen it, saying why.
+
+1. Its reason goes to the task's journal.
+2. **The task stays closed.** It comes back to its list under **To confirm**, with the reason and two buttons. Its page shows the same.
+3. **Reopen** opens it again, and the agent can add steps and say it done once more. **Leave closed** keeps it in the archive.
+
+- The history of the task tells «Asked to reopen» and «Left closed».
+- It can't ask on an open or dropped task, a task you hid, a routine's turn, a part of a closed whole, a task with an ask still waiting, or one you already left closed.
+- Other work, even alike, is still a new task.
 
 ## Its word on your own tasks
 
