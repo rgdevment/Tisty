@@ -27,6 +27,10 @@ expression: tool
         },
         "type": "array"
       },
+      "body": {
+        "description": "Required with `for`: the reason the person reads",
+        "type": "string"
+      },
       "date": {
         "description": "Planned/start day (YYYY-MM-DD), null clears",
         "type": [
@@ -106,10 +110,6 @@ expression: tool
       },
       "title": {
         "description": "New title (<=500 chars)",
-        "type": "string"
-      },
-      "why": {
-        "description": "With `for`: the reason the person reads",
         "type": "string"
       }
     },

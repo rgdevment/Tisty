@@ -182,7 +182,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "part_of": { "type": ["string", "null"], "description": "Parent task ID (1 level), null detaches" },
                     "lead": { "type": "boolean", "description": "true: this session leads it now; false: let go of it" },
                     "for": { "type": "string", "enum": ["person", "agent"], "description": "person: hand your task to them; agent: ask to take theirs (they confirm)" },
-                    "why": { "type": "string", "description": "With `for`: the reason the person reads" }
+                    "body": { "type": "string", "description": "Required with `for`: the reason the person reads" }
                 }),
                 &[],
             )

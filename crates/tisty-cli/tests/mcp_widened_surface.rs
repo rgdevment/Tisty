@@ -1107,7 +1107,7 @@ fn what_is_reserved_for_a_later_release_is_refused_whole_and_writes_nothing() {
         ),
         (
             "task_update",
-            json!({ "task": id, "why": "Because", "title": "Changed" }),
+            json!({ "task": id, "body": "Because", "title": "Changed" }),
         ),
         (
             "task_edit_steps",

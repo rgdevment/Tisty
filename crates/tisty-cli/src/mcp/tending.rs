@@ -16,7 +16,7 @@ const OURS: [&str; 7] = [
     "remove_reminders",
     "lead",
     "for",
-    "why",
+    "body",
 ];
 
 /// What `task_update` took before this release goes on as it did; the fields added since are
@@ -29,7 +29,7 @@ pub(super) fn task_update(
     let Some(said) = text(args, "task") else {
         return rest(args);
     };
-    if args.get("for").is_some() || args.get("why").is_some() {
+    if args.get("for").is_some() || args.get("body").is_some() {
         return Err(super::reserved::not_yet(
             "`for` on `task_update`, handing a task over or asking for one,",
         ));
