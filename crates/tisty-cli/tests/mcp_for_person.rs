@@ -250,15 +250,15 @@ fn a_task_for_the_person_is_filed_flagged_and_says_so() {
 }
 
 #[test]
-fn the_answer_to_a_task_of_the_agent_ends_with_the_one_owner_sentence() {
+fn the_answer_to_a_task_of_the_agent_leaves_out_the_one_owner_sentence() {
     let served = Served::new();
     let plain = text(&served.call("task_create", json!({ "for": "agent", "title": "bare" })));
-    assert!(plain.contains(ONE_OWNER), "{plain}");
+    assert!(!plain.contains(ONE_OWNER), "{plain}");
     let stepped = text(&served.call(
         "task_create",
         json!({ "for": "agent", "title": "with steps", "steps": ["a", "b"] }),
     ));
-    assert!(stepped.contains(ONE_OWNER), "{stepped}");
+    assert!(!stepped.contains(ONE_OWNER), "{stepped}");
 }
 
 #[test]
@@ -307,7 +307,7 @@ fn a_batch_files_the_tasks_that_say_whose_they_are_and_turns_the_others_away() {
             .unwrap()
             .contains("\"agent\" or \"person\"")
     );
-    assert!(text(&said).ends_with(ONE_OWNER), "{said}");
+    assert!(!text(&said).ends_with(ONE_OWNER), "{said}");
     assert!(!flagged(&served, "mine"));
     assert!(flagged(&served, "theirs"));
     assert!(!served.person().open().contains("nobody"));
@@ -612,7 +612,10 @@ fn unplan_to_person_makes_one_companion_part_in_the_list_with_the_steps() {
     assert_eq!(kept["companion_made"], json!(true), "{said}");
     assert_eq!(kept["removed"], json!(2), "{said}");
     assert_eq!(kept["left"], json!(1), "{said}");
-    assert!(text(&said).contains("in a new task of theirs"), "{said}");
+    assert!(
+        text(&said).contains("to the person's task \"ship the export: your part\", a part of \"ship the export\", made for them now"),
+        "{said}"
+    );
 
     let state = served.person().state();
     let title = "ship the export: your part";
@@ -720,7 +723,7 @@ fn a_second_unplan_to_person_reuses_the_same_companion() {
 }
 
 #[test]
-fn the_steps_of_a_part_go_to_the_companion_of_its_whole() {
+fn the_steps_of_a_part_go_to_a_companion_of_that_part_under_its_whole() {
     let served = Served::new();
     served.files(json!({
         "for": "agent", "title": "ship the export",
@@ -734,7 +737,7 @@ fn the_steps_of_a_part_go_to_the_companion_of_its_whole() {
     let kept = answered(&said);
     let state = served.person().state();
     let whole_id = served.person().id_of("ship the export");
-    let companion = &state.tasks[&served.person().id_of("ship the export: your part")];
+    let companion = &state.tasks[&served.person().id_of("write it: your part")];
     assert_eq!(companion.part_of, Some(whole_id));
     assert_eq!(kept["to"], json!(companion.id.to_string()), "{said}");
     assert_eq!(companion.steps[0].text, "b");
@@ -1222,14 +1225,15 @@ fn say_done_on_a_person_task_with_a_step_unticked_points_to_note_not_to_unplan()
 }
 
 #[test]
-fn the_answer_to_a_task_for_the_person_ends_with_the_one_owner_sentence() {
+fn the_answer_to_a_task_for_the_person_leaves_out_the_one_owner_sentence_and_the_tag() {
     let served = Served::new();
     let bare = text(&served.call(
         "task_create",
         json!({ "for": "person", "title": "no steps" }),
     ));
     assert!(bare.contains("for the person"), "{bare}");
-    assert!(bare.contains(ONE_OWNER), "{bare}");
+    assert!(!bare.contains(ONE_OWNER), "{bare}");
+    assert!(!bare.contains("tagged #agent"), "{bare}");
     assert!(!bare.contains("step(s)"), "{bare}");
 
     let stepped = text(&served.call(
@@ -1237,39 +1241,32 @@ fn the_answer_to_a_task_for_the_person_ends_with_the_one_owner_sentence() {
         json!({ "for": "person", "title": "two steps", "steps": ["a", "b"] }),
     ));
     assert!(stepped.contains("with 2 step(s)"), "{stepped}");
-    assert!(stepped.contains(ONE_OWNER), "{stepped}");
+    assert!(!stepped.contains(ONE_OWNER), "{stepped}");
 }
 
 #[test]
-fn reschedule_is_refused_on_a_task_for_the_person_and_moves_its_day_nowhere() {
+fn reschedule_moves_a_day_an_agent_set_on_a_task_for_the_person() {
     let served = Served::new();
     let id = served.files(json!({ "for": "person", "title": "sign the lease" }));
 
     let said = served.call("task_update", json!({ "task": id, "date": "2026-09-27" }));
-    let why = refused(&said);
 
-    assert!(why.contains("the person's task"), "{why}");
-    assert!(why.contains("dates stay theirs"), "{why}");
-    assert!(why.contains("`task_note`"), "{why}");
-    let state = served.person().state();
-    assert!(
-        state.tasks[&served.person().id_of("sign the lease")]
-            .date
-            .is_none()
-    );
+    assert_eq!(answered(&said)["date"], json!("2026-09-27"), "{said}");
 }
 
 #[test]
-fn reschedule_is_refused_on_a_deadline_of_a_task_for_the_person_too() {
+fn reschedule_is_refused_on_a_task_the_person_wrote_naming_the_field() {
     let served = Served::new();
-    let id = served.files(json!({ "for": "person", "title": "sign the lease" }));
+    served.person().captures("sign the lease");
+    let id = served.person().id_of("sign the lease").to_string();
 
-    let said = served.call(
+    let why = refused(&served.call(
         "task_update",
         json!({ "task": id, "deadline": "2026-09-27" }),
-    );
+    ));
 
-    refused(&said);
+    assert!(why.contains("`deadline`"), "{why}");
+    assert!(why.contains("tell them the new day"), "{why}");
     let state = served.person().state();
     assert!(
         state.tasks[&served.person().id_of("sign the lease")]

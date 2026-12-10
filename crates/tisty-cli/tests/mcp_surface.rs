@@ -263,7 +263,7 @@ fn v151_features_work_end_to_end_via_fifteen_tools() {
 }
 
 #[test]
-fn task_update_rejects_person_dates_atomically_across_fields() {
+fn task_update_on_a_person_task_is_atomic_when_refused_and_whole_when_applied() {
     let served = Served::new();
     let res = served.call(
         "task_create",
@@ -279,15 +279,30 @@ fn task_update_rejects_person_dates_atomically_across_fields() {
         json!({
             "task": task_id,
             "title": "Mutated title",
-            "date": "2026-12-05"
+            "date": "2027-03-05",
+            "deadline": "2027-03-01"
         }),
     );
     assert!(refused(&failed), "{failed}");
-
     let id: tisty_core::model::TaskId = task_id.parse().unwrap();
     let state = served.person().state();
     assert_eq!(state.tasks[&id].title, "Original human title");
     assert_eq!(state.tasks[&id].date, None);
+
+    let applied = served.call(
+        "task_update",
+        json!({ "task": task_id, "title": "Mutated title", "date": "2026-12-05" }),
+    );
+    assert!(!refused(&applied), "{applied}");
+    let state = served.person().state();
+    assert_eq!(state.tasks[&id].title, "Mutated title");
+    assert_eq!(
+        state.tasks[&id]
+            .date
+            .as_ref()
+            .map(|one| one.date().to_string()),
+        Some("2026-12-05".to_string())
+    );
 }
 
 #[test]

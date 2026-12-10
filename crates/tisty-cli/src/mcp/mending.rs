@@ -189,7 +189,8 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             d: StepRef { step: *step },
         })
         .collect();
-    let (there, fresh_under) = match handing {
+    let mother_of = |one: TaskId| state.tasks.get(&one).map(|up| up.title.clone());
+    let (there, fresh_under, mother) = match handing {
         Some(Companion::Held(there, other)) => {
             let mut order = state.step_order_between(there, other.steps.last().map(|s| s.id), None);
             for words in &words {
@@ -203,14 +204,16 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 });
                 order = tisty_core::order::after(&order);
             }
-            (Some((there, other.title.clone())), None)
+            let mother = other.part_of.and_then(mother_of);
+            (Some((there, other.title.clone())), None, mother)
         }
-        Some(Companion::Fresh(drafted, anchor)) => {
+        Some(Companion::Fresh(drafted, sought)) => {
             let there = (drafted.id, drafted.title.clone());
             ops.extend(drafted.ops);
-            (Some(there), Some(anchor))
+            let mother = mother_of(sought.anchor);
+            (Some(there), Some(sought), mother)
         }
-        None => (None, None),
+        None => (None, None, None),
     };
     let target = there.as_ref().map(|(one, _)| *one);
     let written = store
@@ -219,9 +222,9 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             let gone = |one: TaskId| held.tasks.get(&one).is_none_or(unsteady);
             gone(id)
                 || (fresh_under.is_none() && target.is_some_and(gone))
-                || fresh_under.is_some_and(|anchor| {
-                    gone(anchor) || super::companion::held(&held, anchor).is_some()
-                })
+                || fresh_under
+                    .as_ref()
+                    .is_some_and(|sought| gone(sought.anchor) || sought.found_in(&held))
                 || held.tasks.get(&id).is_some_and(|now| {
                     !ids.iter().all(|one| {
                         now.step(*one).is_some_and(|step| !step.done) && !held_back(now, *one)
@@ -259,20 +262,22 @@ pub(super) fn unplan(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             task.title
         ),
     };
-    let said = match (&there, to_person, fresh_under) {
-        (Some((_, other)), true, Some(_)) => format!(
-            "Handed {} step(s) from {:?} to the person, in a new task of theirs, {other:?}, \
-             made its part: it never holds yours open. {left} left on {:?}; call `task_resolve` \
-             (`outcome: \"done\"`) when they are done.{stays}{page}",
+    let part_of = mother
+        .as_ref()
+        .map_or_else(String::new, |up| format!(", a part of {up:?}"));
+    let made = fresh_under.is_some();
+    let said = match (&there, to_person, made) {
+        (Some((_, other)), true, true) => format!(
+            "Handed {} step(s) to the person's task {other:?}{part_of}, made for them now: it \
+             never holds yours open. {left} left on {:?}; call `task_resolve` (`outcome: \
+             \"done\"`) when they are done.{stays}{page}",
             ids.len(),
-            task.title,
             task.title
         ),
-        (Some((_, other)), true, None) => format!(
-            "Handed {} step(s) from {:?} to the person, at the end of {other:?}, their task. \
+        (Some((_, other)), true, false) => format!(
+            "Handed {} step(s) to the person's task {other:?}{part_of}, at the end of its steps. \
              {left} left on {:?}; call `task_resolve` (`outcome: \"done\"`) when they are done.{stays}{page}",
             ids.len(),
-            task.title,
             task.title
         ),
         (Some((_, other)), false, _) => format!(

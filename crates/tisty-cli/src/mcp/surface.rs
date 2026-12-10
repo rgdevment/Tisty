@@ -5,9 +5,8 @@ use super::asked::{Takes, body, day, in_order, moments, strings, text};
 use super::attaching::attach;
 use super::brain;
 use super::catalogue;
-use super::chores::{
-    already_said_done, describe, note, plan, propose, reaching, remind, reschedule, untick,
-};
+use super::chores::{already_said_done, describe, note, plan, propose, reaching, remind, untick};
+use super::days::{DAYS, only_theirs, reschedule};
 use super::gists::sum_up;
 use super::guide::language;
 use super::helping::help;
@@ -325,7 +324,13 @@ fn task_update(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 .into(),
         ));
     }
-    precheck_task_update(paths, args, &task_id)?;
+    let kept = precheck_task_update(paths, args, &task_id)?;
+    let has_dates = has_dates && kept.is_none();
+    if let Some((_, said)) = &kept
+        && !(has_title || has_desc || has_remind || has_move)
+    {
+        return Err(Refused::Tool(format!("{said} nothing changed.")));
+    }
     let mut answers = Vec::new();
     if has_title {
         let sub = json!({ "task": task_id, "title": args["title"] });
@@ -363,10 +368,20 @@ fn task_update(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         }
         answers.push(move_task(paths, &Value::Object(sub))?);
     }
+    if let Some((theirs, said)) = kept {
+        answers.push(told(
+            format!("{said} the rest was applied."),
+            json!({ "kept_theirs": theirs }),
+        ));
+    }
     Ok(merge_answers(answers))
 }
 
-fn precheck_task_update(paths: &Paths, args: &Value, task_id: &str) -> Result<(), Refused> {
+fn precheck_task_update(
+    paths: &Paths,
+    args: &Value,
+    task_id: &str,
+) -> Result<Option<(Vec<&'static str>, String)>, Refused> {
     let has_title = args.get("title").is_some();
     let has_desc = args.get("description").is_some();
     let has_dates = args.get("date").is_some() || args.get("deadline").is_some();
@@ -394,14 +409,15 @@ fn precheck_task_update(paths: &Paths, args: &Value, task_id: &str) -> Result<()
     {
         return Err(why);
     }
-    if has_dates {
-        if !state.agents_own(task) {
-            return Err(Refused::Tool(format!(
-                "{:?} is the person's task, so its dates stay theirs; nothing changed. Leave \
-                 what you learnt with `task_note`.",
-                task.title
-            )));
-        }
+    let mut kept = None;
+    if has_dates && !state.filed_by_agents(task) {
+        let theirs: Vec<&'static str> = DAYS
+            .into_iter()
+            .filter(|key| args.get(key).is_some())
+            .collect();
+        let said = only_theirs(task, &theirs);
+        kept = Some((theirs, said));
+    } else if has_dates {
         let clears = |key: &str| args.get(key).is_some_and(Value::is_null);
         if on.is_none() && owed.is_none() && !clears("date") && !clears("deadline") {
             return Err(Refused::Tool(
@@ -441,7 +457,7 @@ fn precheck_task_update(paths: &Paths, args: &Value, task_id: &str) -> Result<()
         };
         hung_under(&state, task, up)?;
     }
-    Ok(())
+    Ok(kept)
 }
 
 fn merge_answers(mut answers: Vec<Value>) -> Value {

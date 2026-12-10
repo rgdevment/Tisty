@@ -240,11 +240,11 @@ pub(crate) fn ready_to_say_done(paths: &Paths, said: &str) -> Option<String> {
     ready.then(|| {
         format!(
             "Every step of {:?} is {ticked}, but it is not said done. If the work is done and \
-             proven, call `task_resolve` (`outcome: \"done\"`) now with the branch, the commit \
-             and how you verified it; what only the person can do goes to them with \
-             `task_edit_steps` (`action: \"remove\"`, `to_person: true`). If it is not done, \
-             end your turn.",
-            task.title
+             proven, call `task_resolve` (`outcome: \"done\"`) now, {}; what only the person can \
+             do goes to them with `task_edit_steps` (`action: \"remove\"`, `to_person: true`). \
+             If it is not done, end your turn.",
+            task.title,
+            super::chores::proof_asked(&state, task)
         )
     })
 }

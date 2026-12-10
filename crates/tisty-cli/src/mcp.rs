@@ -15,6 +15,7 @@ mod brain;
 mod catalogue;
 mod chores;
 mod companion;
+mod days;
 mod diary;
 mod dropped;
 mod each;
