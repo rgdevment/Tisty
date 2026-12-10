@@ -6,8 +6,10 @@ use tisty_core::Paths;
 
 use super::asked::text;
 
-// What this connection read whole or wrote last of each document, and nobody wrote since, is what it means.
-static HELD: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+// One server can carry several conversations, so a print is lent only while the read is fresh.
+static HELD: Mutex<BTreeMap<String, (String, jiff::Timestamp)>> = Mutex::new(BTreeMap::new());
+
+const FRESH_FOR_SECONDS: i64 = 15 * 60;
 
 const SLICED: [&str; 6] = ["section", "from", "to", "chars", "cursor", "version"];
 
@@ -18,9 +20,12 @@ pub(super) fn filled(paths: &Paths, name: &str, mut args: Value) -> Value {
     let Some(doc) = text(&args, "doc") else {
         return args;
     };
-    let Some(held) = HELD.lock().ok().and_then(|all| all.get(&doc).cloned()) else {
+    let Some((held, at)) = HELD.lock().ok().and_then(|all| all.get(&doc).cloned()) else {
         return args;
     };
+    if jiff::Timestamp::now().as_second() - at.as_second() > FRESH_FOR_SECONDS {
+        return args;
+    }
     if now_of(paths, &doc).as_deref() == Some(held.as_str()) {
         args["print"] = json!(held);
         super::read_as::note(
@@ -42,7 +47,7 @@ pub(super) fn seen(name: &str, args: &Value, answer: &Value) {
         _ => None,
     };
     if let (Some(doc), Ok(mut all)) = (doc, HELD.lock()) {
-        all.insert(doc, print.to_string());
+        all.insert(doc, (print.to_string(), jiff::Timestamp::now()));
     }
 }
 

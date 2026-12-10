@@ -73,9 +73,10 @@ pub(super) fn made_if_asked(paths: &Paths, args: &Value) -> Result<Option<String
 }
 
 fn alike(one: &str, other: &str) -> bool {
-    let shorter = one.chars().count().min(other.chars().count());
-    one.contains(other)
-        || other.contains(one)
+    let (a, b) = (one.chars().count(), other.chars().count());
+    let shorter = a.min(b);
+    let near = a.abs_diff(b) <= 2;
+    (near && (one.contains(other) || other.contains(one)))
         || (shorter >= 4 && apart(one, other) <= 1 + shorter / 6)
 }
 

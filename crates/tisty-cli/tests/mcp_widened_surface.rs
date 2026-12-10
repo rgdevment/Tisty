@@ -1106,10 +1106,6 @@ fn what_is_reserved_for_a_later_release_is_refused_whole_and_writes_nothing() {
             json!({ "task": id, "for": "person", "title": "Changed" }),
         ),
         (
-            "task_update",
-            json!({ "task": id, "body": "Because", "title": "Changed" }),
-        ),
-        (
             "task_edit_steps",
             json!({ "task": id, "action": "move", "step": "two" }),
         ),
@@ -1136,7 +1132,7 @@ fn what_is_reserved_for_a_later_release_is_refused_whole_and_writes_nothing() {
         (
             "task_create",
             json!({ "for": "agent", "title": "Whole",
-            "parts": [{ "title": "Part", "until": "2027-12-01" }] }),
+                "parts": [{ "title": "Part", "until": "2027-12-01" }] }),
         ),
     ];
     for (tool, args) in cases {
@@ -1148,6 +1144,12 @@ fn what_is_reserved_for_a_later_release_is_refused_whole_and_writes_nothing() {
         );
         assert!(said(&answer).contains("nothing was written"), "{answer}");
     }
+
+    let why = served.call(
+        "task_update",
+        json!({ "task": id, "why": "Because", "title": "Changed" }),
+    );
+    assert!(refused(&why), "{why}");
 
     assert_eq!(served.person().ops().len(), ops);
     let state = served.person().state();
@@ -1186,4 +1188,153 @@ fn the_instructions_open_with_today_and_the_weekday_that_goes_with_it() {
         jiff::civil::Weekday::Sunday => "Sunday",
     };
     assert_eq!(weekday, name, "{head}");
+}
+
+fn lists_called(served: &Served, name: &str) -> usize {
+    served
+        .person()
+        .state()
+        .lists
+        .values()
+        .filter(|one| one.name == name)
+        .count()
+}
+
+#[test]
+fn a_new_list_is_refused_only_when_it_reads_as_a_slip_of_an_existing_one() {
+    let served = Served::new();
+    served.person().adds_list("Casa");
+
+    let longer = served.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Pack", "list": "Casa de playa", "new_list": true }),
+    );
+    assert!(!refused(&longer), "{longer}");
+    assert_eq!(lists_called(&served, "Casa de playa"), 1);
+
+    let slip = served.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Mop", "list": "Casas", "new_list": true }),
+    );
+    assert!(refused(&slip), "{slip}");
+    assert_eq!(lists_called(&served, "Casas"), 0);
+    assert_eq!(lists_called(&served, "Casa"), 1);
+}
+
+#[test]
+fn a_part_into_the_list_its_task_makes_shares_it_and_makes_it_once() {
+    let served = Served::new();
+
+    for part in [
+        json!({ "title": "Boxes", "list": "Mudanza" }),
+        json!({ "title": "Tape", "list": "Mudanza", "new_list": true }),
+    ] {
+        let title = part["title"].as_str().unwrap().to_string();
+        let whole = format!("Move for {title}");
+        let said_to = served.call(
+            "task_create",
+            json!({ "for": "agent", "title": whole, "list": "Mudanza",
+                "new_list": true, "parts": [part] }),
+        );
+        assert!(!refused(&said_to), "{said_to}");
+        assert_eq!(lists_called(&served, "Mudanza"), 1);
+        let state = served.person().state();
+        let list = state
+            .lists
+            .values()
+            .find(|one| one.name == "Mudanza")
+            .unwrap()
+            .id;
+        let sitting: Vec<_> = state
+            .tasks
+            .values()
+            .filter(|one| one.title == title || one.title == whole)
+            .collect();
+        assert_eq!(sitting.len(), 2);
+        for task in sitting {
+            assert_eq!(task.list, Some(list), "{}", task.title);
+        }
+    }
+}
+
+#[test]
+fn a_part_asking_for_a_new_list_other_than_its_tasks_is_refused_and_nothing_is_written() {
+    let served = Served::new();
+    let ops = served.person().ops().len();
+
+    let said_to = served.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Move", "list": "Mudanza", "new_list": true,
+            "parts": [{ "title": "Garden", "list": "Jardin", "new_list": true }] }),
+    );
+
+    assert!(refused(&said_to), "{said_to}");
+    assert_eq!(served.person().ops().len(), ops);
+    assert_eq!(lists_called(&served, "Mudanza"), 0);
+    assert_eq!(lists_called(&served, "Jardin"), 0);
+}
+
+#[test]
+fn a_record_sent_again_by_its_url_without_a_stage_is_not_reopened_but_a_new_one_opens() {
+    let served = Served::new();
+    let id = filed(&served, "Plan the week");
+    let url = "https://github.com/Owner/Repo/pull/12";
+    let note = |record: Value| {
+        served.call(
+            "task_note",
+            json!({ "action": "add", "task": id, "body": "A word.", "record": record }),
+        )
+    };
+    let filing = note(json!({ "kind": "pr", "stage": "open", "url": url, "title": "Export" }));
+    assert!(!refused(&filing), "{filing}");
+    let merged = note(json!({ "kind": "pr", "stage": "merged", "url": url }));
+    assert!(!refused(&merged), "{merged}");
+    assert!(!task_of(&served, &id).records[0].stage.open());
+
+    let again = note(json!({ "kind": "pr", "url": url }));
+
+    assert!(refused(&again), "{again}");
+    assert!(said(&again).contains("needs `stage`"), "{again}");
+    let task = task_of(&served, &id);
+    assert_eq!(task.records.len(), 1);
+    assert!(!task.records[0].stage.open());
+
+    let fresh = note(json!({ "kind": "pending", "title": "Ask Ana for the key" }));
+    assert!(!refused(&fresh), "{fresh}");
+    assert!(said(&fresh).contains("\"open\""), "{fresh}");
+    let task = task_of(&served, &id);
+    assert_eq!(task.records.len(), 2);
+    assert!(task.records[1].stage.open());
+}
+
+#[test]
+fn a_task_an_agent_said_done_is_left_out_of_overdue_until_said_done_is_sent() {
+    let served = Served::new();
+    let id = filed(&served, "Send the invoice");
+    filed(&served, "Renew the domain");
+    for title in ["Send the invoice", "Renew the domain"] {
+        let one = served.person().id_of(title).to_string();
+        patched(
+            &served,
+            &one,
+            TaskPatch {
+                deadline: Some(Some(DateSpec::all_day(in_days(-5), "America/Santiago"))),
+                ..TaskPatch::default()
+            },
+        );
+    }
+    let resolved = served.call(
+        "task_resolve",
+        json!({ "task": id, "outcome": "done", "body": "Sent." }),
+    );
+    assert!(!refused(&resolved), "{resolved}");
+
+    let plain = served.call("workspace_search", json!({ "due": "overdue" }));
+    let with_said = served.call(
+        "workspace_search",
+        json!({ "due": "overdue", "said_done": true }),
+    );
+
+    assert_eq!(titles(&plain), ["Renew the domain"]);
+    assert!(titles(&with_said).contains(&"Send the invoice".to_string()));
 }

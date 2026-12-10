@@ -842,6 +842,9 @@ impl Sifted {
         {
             return false;
         }
+        if self.due.is_some() && self.said_done.is_none() && task.resolved.is_some() {
+            return false;
+        }
         if self.for_person.is_some_and(|want| task.for_person != want) {
             return false;
         }

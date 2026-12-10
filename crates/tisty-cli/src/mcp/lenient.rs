@@ -60,7 +60,8 @@ fn recorded(name: &str, args: &mut Value) {
         record.insert("title".into(), body);
         note("`record.body` as its `title` (the note's `body` says why)".into());
     }
-    if !record.contains_key("stage") && record.contains_key("kind") {
+    let new = !record.contains_key("url") && !record.contains_key("ref");
+    if !record.contains_key("stage") && record.contains_key("kind") && new {
         record.insert("stage".into(), json!("open"));
         note("a new `record` without `stage` as \"open\"".into());
     }
