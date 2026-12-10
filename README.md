@@ -139,11 +139,13 @@ parts that aren't reassuring.
 
 Each is better than Tisty at something: Obsidian and Logseq have a decade of
 plugins, Joplin runs on your phone, Notion models anything you can describe and
-Todoist catches a task faster. The agent-memory tools search by meaning, record
-on their own or live inside one repo. Tisty is the app you open yourself, with
-tasks and documents for all your projects, where your agent helps and you keep
-the last word. Checked in December 2026; the
-[full comparison](https://www.tisty.app/compare/) has more.
+Todoist catches a task faster. The agent-memory tools search by meaning, take
+notes on their own or live inside one repo. Tisty is the app you open yourself:
+your [tasks](https://www.tisty.app/docs/tasks/) and
+[documents](https://www.tisty.app/docs/documents/) for every project, where
+your agent helps and [you keep the last word](https://www.tisty.app/docs/agents-and-mcp/).
+I checked all of them in December 2026; the
+[full comparison](https://www.tisty.app/compare/) has the details.
 
 ## Documentation
 
