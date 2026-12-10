@@ -135,12 +135,15 @@ parts that aren't reassuring.
 | [claude-mem](https://github.com/thedotmack/claude-mem) | Windows, macOS, Linux | Your disk, SQLite + Chroma (opt-in cloud sync) | Apache-2.0 |
 | [Beads](https://github.com/gastownhall/beads) | Windows, macOS, Linux, FreeBSD | A Dolt database in your project | MIT |
 | [Backlog.md](https://github.com/MrLesk/Backlog.md) | Windows, macOS, Linux | Markdown files in your repo | MIT |
+| [ai-memory](https://github.com/akitaonrails/ai-memory) | macOS, Linux; Windows via WSL2 | A server you run, Markdown wiki in git | MIT |
 
 Each is better than Tisty at something: Obsidian and Logseq have a decade of
 plugins, Joplin runs on your phone, Notion models anything you can describe and
 Todoist catches a task faster. Basic Memory and claude-mem search by meaning,
 claude-mem records what your agent does without being asked, Beads lets several
-agents claim work in one repo and Backlog.md keeps tasks next to the code.
+agents claim work in one repo, Backlog.md keeps tasks next to the code and
+ai-memory hands a session from one agent vendor to another, with one server for
+a team.
 Tisty keeps tasks and documents in one store and one search, an archive that
 keeps a finished task whole, and a door for the agent you already use. None of
 the agent tools is a native app made for you, with tasks and documents across
