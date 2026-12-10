@@ -43,7 +43,13 @@ released() {
     echo "$sha256  $kept/$file" | shasum -a 256 -c -
   fi
   case "$file" in
-    *.zip) unzip -q "$kept/$file" -d "$unpacked" ;;
+    *.zip)
+      # Some Windows runners ship no unzip; bsdtar (tar) opens zips there.
+      if command -v unzip >/dev/null 2>&1; then
+        unzip -q "$kept/$file" -d "$unpacked"
+      else
+        tar -xf "$kept/$file" -C "$unpacked"
+      fi ;;
     *) tar xzf "$kept/$file" -C "$unpacked" ;;
   esac
   bin=$(find "$unpacked" -type f \( -name tisty -o -name tisty.exe \) | sed -n '1p')
