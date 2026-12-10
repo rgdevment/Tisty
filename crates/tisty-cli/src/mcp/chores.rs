@@ -907,6 +907,9 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                  proven, with the branch, the commit and how you verified it. Do not wait for \
                  publishing or merging."
             .to_string(),
+        (_, Some(up_next)) if up_next_is_a_part(&state, &ticked) => {
+            format!("{left} still unticked; up next: the part {up_next:?}.")
+        }
         (_, Some(up_next)) => format!("{left} still unticked; up next: {up_next:?}."),
         (_, None) => format!("{left} still unticked."),
     });
@@ -1233,6 +1236,11 @@ pub(super) fn up_next_named(state: &State, task: &Task) -> Option<String> {
         tisty_core::up_next::Ahead::Step(id) => task.step(id).map(|step| step.text.clone()),
         tisty_core::up_next::Ahead::Part(id) => state.tasks.get(&id).map(|part| part.title.clone()),
     }
+}
+
+fn up_next_is_a_part(state: &State, task: &Task) -> bool {
+    tisty_core::up_next::up_next(state, task)
+        .is_some_and(|ahead| matches!(ahead.what, tisty_core::up_next::Ahead::Part(_)))
 }
 
 pub(super) fn already_said_done(task: &Task, doing: &str) -> Option<Refused> {
