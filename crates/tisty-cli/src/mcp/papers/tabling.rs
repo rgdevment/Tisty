@@ -346,6 +346,13 @@ fn column_of(table: &Shown, asked: &Value) -> Result<usize, Refused> {
             .columns
             .iter()
             .position(|one| same(&one.title, said))
+            .or_else(|| {
+                let untyped = without_type(said)?;
+                table
+                    .columns
+                    .iter()
+                    .position(|one| same(&one.title, untyped))
+            })
             .or_else(|| placed(said)),
         _ => None,
     };
@@ -355,6 +362,13 @@ fn column_of(table: &Shown, asked: &Value) -> Result<usize, Refused> {
             titles(table)
         ))
     })
+}
+
+// The columns are listed as "Vistas {number sum}", so the name sent back may carry that type.
+fn without_type(said: &str) -> Option<&str> {
+    let said = said.trim_end();
+    let open = said.strip_suffix('}')?.rfind('{')?;
+    Some(said[..open].trim_end()).filter(|one| !one.is_empty())
 }
 
 // A row by the words of its first cell, the way a person names it, or by its number from 1.

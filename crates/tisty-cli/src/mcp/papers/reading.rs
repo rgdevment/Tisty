@@ -325,9 +325,10 @@ pub(in crate::mcp) fn outlined(
         .iter()
         .map(|one| {
             format!(
-                "{}{}  ·  lines {}-{}, {} chars",
+                "{}{} (at {})  ·  lines {}-{}, {} chars",
                 "  ".repeat(one.level - 1),
                 one.title,
+                one.at,
                 one.line,
                 one.to,
                 one.chars
@@ -610,7 +611,9 @@ pub(in crate::mcp) fn read_doc(paths: &Paths, args: &Value) -> Result<Value, Ref
         )),
         (false, None) => None,
     };
-    let stale = held.as_deref().is_some_and(|one| one != print);
+    let stale = held
+        .as_deref()
+        .is_some_and(|one| !super::same_print(one, &print));
     if held.is_some() && !stale && !asks_a_part(args) {
         return Ok(unchanged(&state, kept, &which, &body, &print, standing));
     }

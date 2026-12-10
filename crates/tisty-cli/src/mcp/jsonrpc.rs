@@ -164,6 +164,69 @@ pub(super) fn mirrored(text: String, structured: Value) -> Value {
 
 const SAID_WITHIN: usize = 600;
 
+const PRINT_SHOWN: usize = 12;
+
+/// Some clients hand the model the text alone, so what it needs to act on is said after it too.
+pub(super) fn with_tail(mut answer: Value) -> Value {
+    let Some(shown) = answer.get("structuredContent") else {
+        return answer;
+    };
+    let text = answer
+        .pointer("/content/0/text")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let tail = tail_of(shown, text);
+    if let Some(Value::String(text)) = answer.pointer_mut("/content/0/text") {
+        text.push_str(&tail);
+    }
+    answer
+}
+
+fn tail_of(shown: &Value, text: &str) -> String {
+    let mut ids = Vec::new();
+    if let Some(print) = shown["print"].as_str().filter(|one| a_document_s(one)) {
+        let short = &print[..PRINT_SHOWN];
+        if !text.contains(short) {
+            ids.push(format!("print: {short}"));
+        }
+    }
+    if let Some(note) = shown["note"].as_str().filter(|one| !text.contains(*one)) {
+        ids.push(format!("note: {note}"));
+    }
+    let mut tail = match ids.is_empty() {
+        true => String::new(),
+        false => format!("\n\n({})", ids.join(" · ")),
+    };
+    if let Some(columns) = shown["columns"].as_array() {
+        let listed = columns
+            .iter()
+            .filter_map(|one| {
+                let title = one["title"].as_str()?;
+                Some(match one["type"].as_str().unwrap_or_default() {
+                    "" => title.to_string(),
+                    kind => format!("{title} {{{kind}}}"),
+                })
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        if !listed.is_empty() && !text.contains(&listed) {
+            tail.push_str(&format!("\n\nIts columns: {listed}."));
+        }
+    }
+    if let (Some(from), Some(to), Some(body)) = (
+        shown["around"]["from"].as_u64(),
+        shown["around"]["to"].as_u64(),
+        shown["around"]["body"].as_str(),
+    ) {
+        tail.push_str(&format!("\n\nLines {from}-{to} as they read now:\n{body}"));
+    }
+    tail
+}
+
+fn a_document_s(print: &str) -> bool {
+    print.len() == 64 && print.bytes().all(|one| one.is_ascii_hexdigit())
+}
+
 /// Some clients hand the model the text alone and others the structured answer alone, so a question goes in both.
 pub(super) fn with_ask(answer: &mut Value, ask: Value) -> bool {
     with_said(answer, "ask", ask)

@@ -10,7 +10,7 @@ expression: "settled(&said[\"structuredContent\"], &[])"
   "link_for_the_person": "[Acta](tisty://doc/acta?id=[doc])",
   "pages_kept_back": [],
   "print": "[print]",
-  "said": "Wrote \"Acta\" again, whole. What it said before is kept in its history on this machine: `doc_edit` (`mode: \"restore\"`) puts it back. That went back to version [version 1], over everything written since: what it wrote over is kept in turn, so `doc_edit` (`mode: \"restore\"`) without `version` puts it back.",
+  "said": "Went back to version [version 1] of \"Acta\" [[doc]], 3 characters longer. What it said before is kept in its history on this machine: `doc_edit` (`mode: \"restore\"`) puts it back. It went back over everything written since: what it wrote over is kept in turn, so `doc_edit` (`mode: \"restore\"`) without `version` puts it back.",
   "title": "Acta",
   "went_back_to": {
     "by": "Claude Code",

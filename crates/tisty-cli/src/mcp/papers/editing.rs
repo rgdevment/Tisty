@@ -10,7 +10,7 @@ use super::super::mistaken::no_document_called;
 use super::super::spoken::spoken;
 use super::super::{
     Refused, UNSETTLED, by_how_much, doc_named, for_the_person, grew, hitch, left_loose,
-    link_for_the_person, loose_words, named_twice, nearest, opened, raw, retold, twice_words,
+    link_for_the_person, loose_words, named_twice, nearest, opened, raw, retold, twice_words, when,
     with_echo, wrapped, written_name, written_title,
 };
 
@@ -37,6 +37,52 @@ pub(super) fn writable(
         )));
     }
     Ok((state, store, named))
+}
+
+// Anchored on the print the edit sent, or else on the assistant's own last write in the document.
+fn written_since(
+    state: &tisty_core::State,
+    store: &tisty_core::Store,
+    which: &str,
+    args: &Value,
+) -> Option<String> {
+    let kept = super::super::mistaken::named_document(state, which)?;
+    let writes = super::versions::writes_oldest_first(state, store, kept.id);
+    let held = text(args, "print");
+    let anchor = writes.iter().rposition(|one| match &held {
+        Some(said) => one
+            .print
+            .as_deref()
+            .is_some_and(|print| super::same_print(said, print)),
+        None => one.by_another.is_none(),
+    });
+    let after = &writes[anchor.map_or(0, |at| at + 1)..];
+    let last = after.iter().rev().find(|one| one.by_another.is_some())?;
+    let by = last.by_another.as_deref()?;
+    let mut opening = by.chars();
+    let opening_by = opening
+        .next()
+        .map(|first| first.to_uppercase().chain(opening).collect::<String>())
+        .unwrap_or_default();
+    let named = doc_named(state, which);
+    let at = when(last.at);
+    Some(match (anchor, held.is_some()) {
+        (Some(_), true) => format!(
+            "{opening_by} wrote in {named} {at}, after the print you sent, so that line may be their \
+             change. Read it again with `workspace_read` and keep what they wrote, rather than \
+             sending their line back as your `old`."
+        ),
+        (Some(_), false) => format!(
+            "{opening_by} wrote in {named} {at}, after your last write in it, so that line may be their \
+             change. Read it again with `workspace_read` and keep what they wrote, rather than \
+             sending their line back as your `old`."
+        ),
+        (None, _) => format!(
+            "The last to write in {named} was {by}, {at}: if that was after you read it, that \
+             line may be their change. Read it again with `workspace_read` and keep what they \
+             wrote, rather than sending their line back as your `old`."
+        ),
+    })
 }
 
 /// A passage inside a fence is code: `new` goes in as sent, never read as prose.
@@ -135,6 +181,11 @@ fn edited(paths: &Paths, args: &Value, as_sent: bool) -> Result<Value, Refused> 
     }
     let (as_old, as_new) = tisty_core::docs::as_written(&before, old, new);
     if before.matches(as_old.as_str()).count() == 1 {
+        if let Some(start) = before.find(as_old.as_str())
+            && let Some(nth) = super::writing::in_a_table(&before, start, start + as_old.len())
+        {
+            return Err(super::writing::a_table_s_cells(&named, nth));
+        }
         let after = before.replacen(as_old.as_str(), &as_new, 1);
         super::writing::still_speaks(&before, &after)?;
         super::super::ideas::keeps_every_idea(&state, &which, &before, &after)?;
@@ -151,17 +202,31 @@ fn edited(paths: &Paths, args: &Value, as_sent: bool) -> Result<Value, Refused> 
     match made {
         tisty_core::docs::Change::Missing => Err(Refused::Tool({
             let body = tisty_core::docs::read(&paths.docs(), &which).unwrap_or_default();
+            let since = written_since(&state, &store, &which, args);
             match nearest(&body, old) {
                 Some((line, near)) => format!(
                     "nothing in {named} reads exactly like that `old`, so nothing was changed. \
-                     The nearest it has is line {line}:\n\n{near}\n\nCopy it character for \
-                     character as `workspace_read` hands it back, or name the place with \
-                     `section` or `from` and `to`."
+                     The nearest it has is line {line}:\n\n{near}\n\n{}{}",
+                    since.unwrap_or_else(|| {
+                        "If that line changed since you read it, read the document again with \
+                         `workspace_read` before you patch it, so a change someone else made is \
+                         not written over. If it \
+                         is the passage you mean and only your `old` was off, send `old` as it \
+                         reads there, or name the place with `section` or `from` and `to`."
+                            .to_string()
+                    }),
+                    match near.trim_start().starts_with('|') {
+                        true =>
+                            " A line that opens with | is a table's row: its cells change \
+                                 with `doc_edit_table` (`action: \"set\"`), by row and column.",
+                        false => "",
+                    }
                 ),
                 None => format!(
                     "nothing in {named} reads like that `old`, so nothing was changed. Ask \
                      `workspace_search` (`mode: \"in_doc\"`) with this `doc` and a `query` where \
-                     the words are, or `workspace_read` for the part you mean."
+                     the words are, or `workspace_read` for the part you mean.{}",
+                    since.map(|said| format!(" {said}")).unwrap_or_default()
                 ),
             }
         })),

@@ -260,6 +260,21 @@ fn mentioned(body: &str, target: &str) -> bool {
         || tisty_core::attach::leaf_of(target).is_some_and(|leaf| body.contains(leaf))
 }
 
+// The lines naming its pages come back by themselves, so only other links can be lost.
+pub(super) fn links_lost(state: &State, kept: &Kept, was: &str, body: &str) -> Vec<String> {
+    let pages: Vec<String> = state
+        .pages_of(kept.id)
+        .into_iter()
+        .map(|one| format!("{}{}", tisty_core::refs::DOC, one.file))
+        .collect();
+    let mut gone = unlinked(was, body);
+    gone.extend(dropped(was, body));
+    gone.retain(|one| !pages.contains(one) && !mentioned(body, one));
+    gone.sort();
+    gone.dedup();
+    gone
+}
+
 fn dropped(was: &str, whole: &str) -> Vec<String> {
     gone_from(was, whole, true)
 }

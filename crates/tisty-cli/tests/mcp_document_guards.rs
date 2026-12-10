@@ -1,0 +1,670 @@
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+use serde_json::{Value, json};
+use tempfile::TempDir;
+
+mod person;
+
+fn said(answer: &Value) -> String {
+    answer["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{answer}"))
+        .to_string()
+}
+
+fn refused(answer: &Value) -> bool {
+    answer["result"]["isError"] == true
+}
+
+fn kept(answer: &Value) -> &Value {
+    &answer["result"]["structuredContent"]
+}
+
+const SHOPPING: &str = "# Compras
+
+## Despensa
+
+| Producto | Precio {money CLP sum} | Llegó {date} | Listo {check} |
+| --- | --- | --- | --- |
+| Arroz | 1290 | 2026-10-01 | [x] |
+| Aceite | 4590 | 2026-10-03 | [ ] |
+| Café | 7990 |  | [ ] |
+";
+
+fn long_body(chars: usize) -> String {
+    let mut body = String::from("Informe largo\n\n");
+    let mut n = 0;
+    while body.chars().count() < chars {
+        n += 1;
+        body.push_str(&format!(
+            "Linea numero {n} con palabras que rellenan el espacio.\n\n"
+        ));
+    }
+    body
+}
+
+struct Served {
+    home: TempDir,
+}
+
+impl Served {
+    fn new() -> Self {
+        let served = Self {
+            home: tempfile::tempdir().unwrap(),
+        };
+        let person = served.person();
+        person.begins("algo mio");
+        person.lets_the_agent_in();
+        served
+    }
+
+    fn person(&self) -> person::Person {
+        person::Person::at(self.home.path())
+    }
+
+    fn call(&self, name: &str, args: Value) -> Value {
+        let root = self.home.path();
+        let asked = json!({
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": { "name": name, "arguments": args },
+        })
+        .to_string();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_tisty"))
+            .env("TISTY_DATA", root.join("data"))
+            .env("TISTY_CONFIG", root.join("config"))
+            .env("TISTY_CACHE", root.join("cache"))
+            .env("TZ", "America/Santiago")
+            .env("NO_COLOR", "1")
+            .env("LANG", "en_US.UTF-8")
+            .env_remove("LC_ALL")
+            .arg("mcp")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        writeln!(child.stdin.take().unwrap(), "{asked}").unwrap();
+        let out = child.wait_with_output().unwrap();
+        serde_json::from_str(String::from_utf8_lossy(&out.stdout).trim()).unwrap()
+    }
+
+    /// Calls as a named MCP client: the greeting and the call share one session.
+    fn call_as(&self, client: &str, name: &str, args: Value) -> Value {
+        let root = self.home.path();
+        let hello = json!({
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": { "protocolVersion": "2025-06-18", "capabilities": {},
+                        "clientInfo": { "name": client, "version": "1" } },
+        })
+        .to_string();
+        let asked = json!({
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": { "name": name, "arguments": args },
+        })
+        .to_string();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_tisty"))
+            .env("TISTY_DATA", root.join("data"))
+            .env("TISTY_CONFIG", root.join("config"))
+            .env("TISTY_CACHE", root.join("cache"))
+            .env("TZ", "America/Santiago")
+            .env("NO_COLOR", "1")
+            .env("LANG", "en_US.UTF-8")
+            .env_remove("LC_ALL")
+            .arg("mcp")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        writeln!(child.stdin.take().unwrap(), "{hello}\n{asked}").unwrap();
+        let out = child.wait_with_output().unwrap();
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+            .find(|one| one["id"] == 2)
+            .unwrap()
+    }
+
+    fn print_of(&self, doc: &str) -> String {
+        self.call("workspace_read", json!({ "doc": doc }))["result"]["structuredContent"]["print"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+
+    fn wrote(&self, body: &str) -> String {
+        let made = self.call("doc_create", json!({ "body": body }));
+        made["result"]["structuredContent"]["doc"]
+            .as_str()
+            .unwrap_or_else(|| panic!("{made}"))
+            .to_string()
+    }
+
+    fn body(&self, doc: &str) -> String {
+        self.call("workspace_read", json!({ "doc": doc }))["result"]["structuredContent"]["body"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+}
+
+// influencer L107-L109: two items added under the last heading came out with a blank line between.
+#[test]
+fn items_added_under_a_heading_one_after_another_stay_one_list() {
+    let served = Served::new();
+    let doc = served.wrote(
+        "Respuestas a comentarios\n\n## Plantillas\n- Pregunta de precio\n- Crítica\n\n## Diario\n",
+    );
+    for item in ["- 2026-12-17 YouTube: 12", "- 2026-12-17 TikTok: 40"] {
+        let done = served.call(
+            "doc_edit",
+            json!({ "mode": "append", "doc": &doc, "under": "Diario", "content": item }),
+        );
+        assert!(done["result"]["isError"] != true, "{done}");
+    }
+    let body = served.body(&doc);
+    assert!(
+        body.contains("- 2026-12-17 YouTube: 12\n- 2026-12-17 TikTok: 40"),
+        "{body:?}"
+    );
+}
+
+// dev-qa-tl L10: the text of doc_create must carry the print for a client that reads only the text.
+#[test]
+fn a_created_document_s_text_ends_with_the_short_print() {
+    let served = Served::new();
+    let made = served.call("doc_create", json!({ "body": "Nota\n\nuno\n" }));
+    let print = kept(&made)["print"].as_str().unwrap();
+    let text = said(&made);
+    assert!(
+        text.trim_end()
+            .ends_with(&format!("(print: {})", &print[..12])),
+        "{text}"
+    );
+}
+
+// arquitecto L10, L56; dev-qa-tl L46; influencer L30-L31: the card in text carries print and each section's place.
+#[test]
+fn the_card_text_carries_the_print_and_where_each_section_is() {
+    let served = Served::new();
+    let doc = served.wrote("Titulo\n\n## Resumen\n\nviejo\n\n## Siguiente\n\nmas\n");
+    let card = served.call("workspace_read", json!({ "doc": &doc, "view": "card" }));
+    let text = said(&card);
+    let print = kept(&card)["print"].as_str().unwrap();
+    assert!(text.contains(&format!("print: {}", &print[..12])), "{text}");
+    assert!(text.contains("Resumen (at 0)"), "{text}");
+    assert!(text.contains("Siguiente (at 1)"), "{text}");
+}
+
+// arquitecto L14: an echoed patch says in the text the lines as they read now.
+#[test]
+fn a_patch_with_echo_says_in_the_text_the_lines_as_they_read_now() {
+    let served = Served::new();
+    let doc = served.wrote("Nota\n\nprimera linea\nsegunda linea\ntercera linea\n");
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "old": "segunda linea", "content": "segunda cambiada", "echo": true }),
+    );
+    assert!(!refused(&done), "{done}");
+    let text = said(&done);
+    let at = text.find("Lines ").unwrap_or_else(|| panic!("{text}"));
+    let tail = &text[at..];
+    assert!(tail.contains(" as they read now:"), "{text}");
+    assert!(tail.contains("segunda cambiada"), "{text}");
+}
+
+// arquitecto L25: a table edit says the print and the columns in the text.
+#[test]
+fn a_table_edit_text_carries_the_print_and_its_columns() {
+    let served = Served::new();
+    let doc = served.wrote(SHOPPING);
+    for args in [
+        json!({ "action": "set", "doc": &doc, "row": "Arroz", "column": "Precio", "value": "1500" }),
+        json!({ "action": "add_row", "doc": &doc, "values": { "Producto": "Sal" } }),
+    ] {
+        let done = served.call("doc_edit_table", args);
+        assert!(!refused(&done), "{done}");
+        let text = said(&done);
+        let print = kept(&done)["print"].as_str().unwrap();
+        assert!(text.contains(&format!("print: {}", &print[..12])), "{text}");
+        assert!(text.contains("Its columns: "), "{text}");
+        assert!(text.contains("Producto"), "{text}");
+    }
+}
+
+// dev-qa-tl L87: the versions view lists each version in the text.
+#[test]
+fn the_versions_text_lists_each_version_by_its_id() {
+    let served = Served::new();
+    let doc = served.wrote("# Acta\n\nUno, como lo dejo el asistente.\n");
+    served
+        .person()
+        .rewrites_doc(&doc, "# Acta\n\nDos, como lo dejo la persona.\n");
+    let done = served.call_as(
+        "claude-code",
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "old": "Dos, como lo dejo la persona.", "content": "Tres, otra vez el asistente." }),
+    );
+    assert!(!refused(&done), "{done}");
+    let listed = served.call_as(
+        "claude-code",
+        "workspace_read",
+        json!({ "doc": &doc, "view": "versions" }),
+    );
+    let rows = kept(&listed)["versions"].as_array().unwrap();
+    assert!(!rows.is_empty(), "{listed}");
+    let text = said(&listed);
+    for row in rows {
+        let id = row["version"].as_str().unwrap();
+        assert_eq!(id.len(), 12, "{row}");
+        assert!(text.contains(&format!("- {id}: ")), "{text}");
+    }
+}
+
+// arquitecto L142-L143: a note's id is in the answer, and a later note replaces it by that id.
+#[test]
+fn a_note_s_id_is_in_the_text_and_a_second_note_replaces_it() {
+    let served = Served::new();
+    let made = served.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Probar notas" }),
+    );
+    let task = kept(&made)["id"].as_str().unwrap().to_string();
+    let first = served.call(
+        "task_note",
+        json!({ "action": "add", "task": &task, "body": "Decidido: A." }),
+    );
+    assert!(!refused(&first), "{first}");
+    let note = kept(&first)["note"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{first}"));
+    assert!(
+        said(&first).contains(&format!("note: {note}")),
+        "{}",
+        said(&first)
+    );
+    let second = served.call(
+        "task_note",
+        json!({ "action": "add", "task": &task, "body": "Decidido: B.", "replaces": note }),
+    );
+    assert!(!refused(&second), "{second}");
+}
+
+// arquitecto L113: a 12-hex prefix of the print stands for it; anything else does not.
+#[test]
+fn a_twelve_character_print_prefix_is_accepted_and_a_wrong_one_is_not() {
+    let served = Served::new();
+    let doc = served.wrote("Nota\n\nuno\n");
+    let print = served.print_of(&doc);
+    let short = &print[..12];
+
+    let same = served.call("workspace_read", json!({ "doc": &doc, "print": short }));
+    assert!(kept(&same).get("body").is_none(), "{same}");
+    for wrong in ["nope", "000000000000"] {
+        let read = served.call("workspace_read", json!({ "doc": &doc, "print": wrong }));
+        assert!(kept(&read)["body"].is_string(), "{read}");
+    }
+
+    let bad = served.call(
+        "doc_edit",
+        json!({ "mode": "rewrite", "doc": &doc, "print": "000000000000", "content": "Nota\n\ndos\n" }),
+    );
+    assert!(refused(&bad), "{bad}");
+    assert_eq!(served.body(&doc), "Nota\n\nuno\n");
+
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "rewrite", "doc": &doc, "print": short, "content": "Nota\n\ndos\n" }),
+    );
+    assert!(!refused(&done), "{done}");
+    assert_eq!(served.body(&doc), "Nota\n\ndos\n");
+}
+
+// arquitecto L74-L76: a rewrite that drops most of the text is refused and points to compact.
+#[test]
+fn a_rewrite_that_drops_most_of_a_long_document_is_refused_naming_compact() {
+    let served = Served::new();
+    let long = long_body(2200);
+    let doc = served.wrote(&long);
+    let before = served.body(&doc);
+    let print = served.print_of(&doc);
+    let short = "Informe\n\nResumen de unas pocas palabras, nada mas que eso.\n";
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "rewrite", "doc": &doc, "print": print, "content": short }),
+    );
+    assert!(refused(&done), "{done}");
+    assert!(said(&done).contains("compact"), "{}", said(&done));
+    assert_eq!(served.body(&doc), before);
+}
+
+// arquitecto L74-L76: a rewrite that loses a link is refused too.
+#[test]
+fn a_rewrite_that_drops_a_link_is_refused() {
+    let served = Served::new();
+    let other = served.wrote("Otra\n\ncosa\n");
+    for (title, link) in [
+        ("Primera", "[x](https://example.com)".to_string()),
+        ("Segunda", format!("[otra](tisty:doc/{other})")),
+    ] {
+        let was = format!("{title}\n\nver {link} para mas.\n");
+        let doc = served.wrote(&was);
+        let print = served.print_of(&doc);
+        let done = served.call(
+            "doc_edit",
+            json!({ "mode": "rewrite", "doc": &doc, "print": print, "content": format!("{title}\n\nver para mas.\n") }),
+        );
+        assert!(refused(&done), "{link}: {done}");
+        assert_eq!(served.body(&doc), was);
+    }
+}
+
+// arquitecto L74-L76: a small loss, or keeping half, still rewrites.
+#[test]
+fn a_rewrite_that_loses_little_or_keeps_half_still_works() {
+    let served = Served::new();
+    let small = served.wrote("Nota\n\nuna cosa larga de decir aqui\n");
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "rewrite", "doc": &small, "print": served.print_of(&small), "content": "Nota\n\nbreve\n" }),
+    );
+    assert!(!refused(&done), "{done}");
+
+    let long = long_body(2000);
+    let doc = served.wrote(&long);
+    let cut = &long[..long.len() * 6 / 10];
+    let cut = cut.rfind("\n\n").map_or(cut, |at| &cut[..at]).to_string() + "\n";
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "rewrite", "doc": &doc, "print": served.print_of(&doc), "content": cut }),
+    );
+    assert!(!refused(&done), "{done}");
+}
+
+// dev-qa-tl L82-L86: the refusal does not say to copy character for character, and names who wrote since.
+#[test]
+fn a_missed_patch_names_who_wrote_the_line_since_the_agent_s_last_write() {
+    let served = Served::new();
+    let doc = served.wrote("Nota\n\nprimera linea\nsegunda linea\n");
+    let other = served.call_as(
+        "codex",
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "old": "segunda linea", "content": "segunda de codex" }),
+    );
+    assert!(!refused(&other), "{other}");
+
+    let missed = served.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "old": "segunda linea", "content": "otra" }),
+    );
+    assert!(refused(&missed), "{missed}");
+    let text = said(&missed);
+    assert!(!text.contains("Copy it character for character"), "{text}");
+    assert!(text.contains("codex"), "{text}");
+    assert!(text.contains("Read it again"), "{text}");
+}
+
+// dev-qa-tl L82-L86: the same when the person wrote it.
+#[test]
+fn a_missed_patch_names_the_person_when_they_wrote_after_the_agent() {
+    let served = Served::new();
+    let doc = served.wrote("Nota\n\nprimera linea\nsegunda linea\n");
+    served
+        .person()
+        .rewrites_doc(&doc, "Nota\n\nprimera linea\nsegunda de la persona\n");
+    let missed = served.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "old": "segunda linea", "content": "otra" }),
+    );
+    assert!(refused(&missed), "{missed}");
+    let text = said(&missed);
+    assert!(!text.contains("Copy it character for character"), "{text}");
+    assert!(
+        text.contains("The person wrote in") && text.contains("after your last write"),
+        "{text}"
+    );
+    assert!(text.contains("Read it again"), "{text}");
+}
+
+// dev-qa-tl L82-L86: when the nearest line is a table row, the refusal points to doc_edit_table.
+#[test]
+fn a_missed_patch_near_a_table_row_names_doc_edit_table() {
+    let served = Served::new();
+    let doc = served.wrote(SHOPPING);
+    let missed = served.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "old": "| Arroz | 1290 | 2026-10-01 | [y] |", "content": "| Arroz | 1 | 2026-10-01 | [x] |" }),
+    );
+    assert!(refused(&missed), "{missed}");
+    let text = said(&missed);
+    assert!(text.contains("doc_edit_table"), "{text}");
+    assert!(!text.contains("Copy it character for character"), "{text}");
+}
+
+// dev-qa-tl L85-L86, estudiante L110: a patch inside a table is refused, naming doc_edit_table.
+#[test]
+fn a_patch_on_a_row_or_a_cell_of_a_table_is_refused_naming_doc_edit_table() {
+    let served = Served::new();
+    let doc = served.wrote(SHOPPING);
+    for old in ["| Aceite | 4590 | 2026-10-03 | [ ] |", "4590"] {
+        let done = served.call(
+            "doc_edit",
+            json!({ "mode": "patch", "doc": &doc, "old": old, "content": "| Aceite | 1 | 2026-10-03 | [ ] |" }),
+        );
+        assert!(refused(&done), "{old}: {done}");
+        assert!(said(&done).contains("doc_edit_table"), "{}", said(&done));
+        assert_eq!(served.body(&doc), SHOPPING);
+    }
+}
+
+// dev-qa-tl L85-L86: naming the whole table still patches it.
+#[test]
+fn a_patch_that_names_the_whole_table_still_works() {
+    let served = Served::new();
+    let doc = served.wrote(SHOPPING);
+    let start = SHOPPING.find("| Producto").unwrap();
+    let table = SHOPPING[start..].trim_end();
+    let new = table.replace("4590", "1111");
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "old": table, "content": new }),
+    );
+    assert!(!refused(&done), "{done}");
+    assert!(served.body(&doc).contains("1111"));
+}
+
+// arquitecto L46, L50: a section patch keeps the heading when the content has none.
+#[test]
+fn a_section_patch_keeps_its_heading_and_what_follows() {
+    let served = Served::new();
+    let doc = served.wrote("Title\n\n## Resumen\n\nold text\n\n## Next\n\nmore\n");
+    let card = served.call("workspace_read", json!({ "doc": &doc, "view": "card" }));
+    let print = kept(&card)["print"].as_str().unwrap().to_string();
+    let text = said(&card);
+    let at: u64 = text
+        .split("Resumen (at ")
+        .nth(1)
+        .and_then(|rest| rest.split(')').next())
+        .and_then(|n| n.parse().ok())
+        .unwrap_or_else(|| panic!("{text}"));
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "section": at, "print": print, "content": "new text" }),
+    );
+    assert!(!refused(&done), "{done}");
+    assert_eq!(
+        served.body(&doc),
+        "Title\n\n## Resumen\n\nnew text\n\n## Next\n\nmore\n"
+    );
+}
+
+// arquitecto L46, L50: content that opens with a heading replaces the old heading.
+#[test]
+fn a_section_patch_that_brings_its_own_heading_does_not_double_it() {
+    let served = Served::new();
+    let doc = served.wrote("Title\n\n## Resumen\n\nold text\n\n## Next\n\nmore\n");
+    let print = served.print_of(&doc);
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "section": 0, "print": print, "content": "## Resumen nuevo\n\nnew text\n" }),
+    );
+    assert!(!refused(&done), "{done}");
+    let body = served.body(&doc);
+    assert!(body.contains("## Resumen nuevo\n\nnew text"), "{body:?}");
+    assert!(!body.contains("## Resumen\n"), "{body:?}");
+    assert!(body.contains("## Next\n\nmore"), "{body:?}");
+}
+
+// arquitecto L46: a deeper heading in the content goes under the section's own, never in its place.
+#[test]
+fn a_section_patch_that_opens_with_a_deeper_heading_keeps_the_section_s_own() {
+    let served = Served::new();
+    let doc = served.wrote("Title\n\n## Resumen\n\nold text\n\n## Next\n\nmore\n");
+    let print = served.print_of(&doc);
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "section": 0, "print": print, "content": "### Detalle\n\nnew text\n" }),
+    );
+    assert!(!refused(&done), "{done}");
+    let body = served.body(&doc);
+    assert!(
+        body.contains("## Resumen\n\n### Detalle\n\nnew text"),
+        "{body:?}"
+    );
+    assert!(body.contains("## Next\n\nmore"), "{body:?}");
+}
+
+// arquitecto L76; estudiante L109; influencer L97; dev-qa-tl L89: restore says it went back.
+#[test]
+fn a_restore_says_what_it_went_back_to() {
+    let served = Served::new();
+    let doc = served.wrote("Nota\n\nuno\n");
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": &doc, "old": "uno", "content": "dos" }),
+    );
+    assert!(!refused(&done), "{done}");
+    let back = served.call("doc_edit", json!({ "mode": "restore", "doc": &doc }));
+    assert!(!refused(&back), "{back}");
+    let text = said(&back);
+    assert!(text.starts_with("Went back to"), "{text}");
+    assert!(!text.contains("again, whole"), "{text}");
+    assert_eq!(served.body(&doc), "Nota\n\nuno\n");
+}
+
+// influencer L107-L109: a paragraph under a heading still gets its blank line.
+#[test]
+fn a_paragraph_appended_under_a_heading_keeps_its_blank_line() {
+    let served = Served::new();
+    let doc =
+        served.wrote("# Acta\n\n## El riego\n\nqueda para mayo.\n\n## El porton\n\npara abril.\n");
+    let done = served.call(
+        "doc_edit",
+        json!({ "mode": "append", "doc": &doc, "under": "El riego", "content": "Lo vio Ana." }),
+    );
+    assert!(!refused(&done), "{done}");
+    assert_eq!(
+        served.body(&doc),
+        "# Acta\n\n## El riego\n\nqueda para mayo.\n\nLo vio Ana.\n\n## El porton\n\npara abril.\n"
+    );
+}
+
+// hogar L117: a missing file in a reachable folder says there is no file, without a verbatim prefix.
+#[test]
+fn attaching_a_missing_file_says_there_is_no_file_there() {
+    let served = Served::new();
+    let doc = served.wrote("Nota\n\nuno\n");
+    let missing = std::env::temp_dir().join("tisty-guards-no-such-file.pdf");
+    let done = served.call(
+        "file_transfer",
+        json!({ "action": "attach", "doc": &doc, "path": missing.to_string_lossy() }),
+    );
+    assert!(refused(&done), "{done}");
+    let text = said(&done);
+    assert!(text.contains("no file"), "{text}");
+    assert!(!text.contains(r"\\?\"), "{text}");
+}
+
+// hogar L117: a folder outside the reachable ones keeps the old refusal.
+#[test]
+fn attaching_from_an_unreachable_folder_keeps_the_old_refusal() {
+    let served = Served::new();
+    let doc = served.wrote("Nota\n\nuno\n");
+    let outside =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tisty-nowhere-guards/x.pdf");
+    let done = served.call(
+        "file_transfer",
+        json!({ "action": "attach", "doc": &doc, "path": outside.to_str().unwrap() }),
+    );
+    assert!(refused(&done), "{done}");
+    let text = said(&done);
+    assert!(text.contains("not somewhere an assistant may"), "{text}");
+    assert!(!text.contains("no file"), "{text}");
+}
+
+// influencer L73-L74, freelance L189: a column is named with its type as it is listed.
+#[test]
+fn a_column_named_with_its_type_is_found() {
+    let served = Served::new();
+    let doc = served.wrote(SHOPPING);
+    let set = served.call(
+        "doc_edit_table",
+        json!({ "action": "set", "doc": &doc, "row": "Arroz", "column": "Precio {money CLP sum}", "value": "1500" }),
+    );
+    assert!(!refused(&set), "{set}");
+    assert!(served.body(&doc).contains("1500"));
+    let gone = served.call(
+        "doc_edit_table",
+        json!({ "action": "remove_column", "doc": &doc, "column": "Llegó {date}" }),
+    );
+    assert!(!refused(&gone), "{gone}");
+    assert!(!served.body(&doc).contains("Llegó"));
+}
+
+fn imported(served: &Served, file: &str, text: &str, title: Option<&str>) -> String {
+    let dir = tempfile::tempdir_in(std::env::temp_dir()).unwrap();
+    let at = dir.path().join(file);
+    std::fs::write(&at, text).unwrap();
+    let mut args = json!({ "action": "import_doc", "path": at.to_string_lossy() });
+    if let Some(title) = title {
+        args["title"] = json!(title);
+    }
+    let done = served.call("file_transfer", args);
+    assert!(!refused(&done), "{done}");
+    let doc = kept(&done)["doc"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{done}"))
+        .to_string();
+    let read = served.call("workspace_read", json!({ "doc": &doc }));
+    kept(&read)["title"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{read}"))
+        .to_string()
+}
+
+// estudiante L88, arquitecto L120: an imported file's first line names it, not the file.
+#[test]
+fn an_imported_file_takes_its_title_from_its_first_line() {
+    let served = Served::new();
+    let title = imported(
+        &served,
+        "nombre-de-archivo.md",
+        "Resumen de Historia\n\nTexto.\n",
+        None,
+    );
+    assert_eq!(title, "Resumen de Historia");
+}
+
+// estudiante L88, arquitecto L120: a title given wins over the first line.
+#[test]
+fn an_imported_file_s_given_title_wins() {
+    let served = Served::new();
+    let title = imported(
+        &served,
+        "nombre-de-archivo.md",
+        "Resumen de Historia\n\nTexto.\n",
+        Some("Otro titulo"),
+    );
+    assert_eq!(title, "Otro titulo");
+}

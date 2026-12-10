@@ -23,6 +23,52 @@ use super::asked::text;
 
 pub(super) const FOLDERS_AT_MOST: usize = 64;
 
+pub(super) const PRINT_SHORTEST: usize = 12;
+
+pub(super) fn same_print(said: &str, now: &str) -> bool {
+    let said = said.trim();
+    said == now
+        || (said.len() >= PRINT_SHORTEST
+            && said.len() < now.len()
+            && said.bytes().all(|one| one.is_ascii_hexdigit())
+            && now.starts_with(&said.to_ascii_lowercase()))
+}
+
+pub(super) fn widened_print(paths: &Paths, which: &str, said: &str) -> String {
+    let said = said.trim();
+    let now = tisty_core::docs::read(&paths.docs(), which)
+        .map(|body| tisty_core::attach::printed(body.as_bytes()))
+        .unwrap_or_default();
+    match same_print(said, &now) {
+        true => now,
+        false => said.to_string(),
+    }
+}
+
+// Saying nothing is there outside the reachable folders would tell what exists anywhere on the disk.
+pub(super) fn nothing_there(asked: &std::path::Path) -> bool {
+    if asked.exists() {
+        return false;
+    }
+    let roots = tisty_core::agent::reachable();
+    asked
+        .ancestors()
+        .skip(1)
+        .filter(|up| !up.as_os_str().is_empty())
+        .find_map(|up| up.canonicalize().ok())
+        .is_some_and(|up| roots.iter().any(|root| up.starts_with(root)))
+}
+
+pub(super) fn plain_path(at: &std::path::Path) -> String {
+    let shown = at.display().to_string();
+    match shown.strip_prefix(r"\\?\UNC\") {
+        Some(rest) => format!(r"\\{rest}"),
+        None => shown
+            .strip_prefix(r"\\?\")
+            .map_or(shown.clone(), str::to_string),
+    }
+}
+
 // A put-away document is the person's to bring back, and a second one on its subject would drift.
 pub(super) fn put_away(state: &State, kept: &tisty_core::model::Kept, named: &str) -> Refused {
     Refused::Tool(format!(
@@ -79,6 +125,12 @@ pub(super) fn reachable_or(
     doing: &str,
 ) -> Result<std::path::PathBuf, Refused> {
     tisty_core::agent::may_reach(asked, paths).map_err(|_| {
+        if nothing_there(asked) {
+            return Refused::Tool(format!(
+                "nothing is at {said:?}, so nothing was done. Check the name and the folder: \
+                 the folder it would be in is one an assistant may reach."
+            ));
+        }
         Refused::Tool(format!(
             "{said:?} is not somewhere an assistant may {doing}. Those are the person's {} \
              folders, and the temporary folder.",
