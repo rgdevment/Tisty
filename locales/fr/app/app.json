@@ -2530,7 +2530,7 @@
   "penPink": "Surligner en rose",
   "penOff": "Retirer le surlignage",
   "greetAgain": "L'accueil",
-  "greetAgainWhy": "Il redemande la langue, où vont tes copies, le démarrage avec l'ordinateur et ce que fait la fermeture de la fenêtre. Rien de ce que tu as écrit n'est touché.",
+  "greetAgainWhy": "Il redemande la langue, où vont tes copies, ton alias si tu n'en as pas encore et tes agents d'IA. Rien de ce que tu as écrit n'est touché.",
   "greetAgainDo": "L'afficher de nouveau",
   "tongue": "Langue",
   "tongueWhy": "Tisty parle la langue de ton ordinateur. Choisis-en une ici pour la garder, quoi que dise l'ordinateur.",
