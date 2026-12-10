@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { frontLines } from "tisty-editor/read";
 import type { Line } from "./agentsSync";
 import { valuesIn } from "./front";
+import type { Signal } from "./hookMeter";
 
 export type AgentKind = "rule" | "skill" | "memory" | "hook";
 
@@ -77,6 +78,8 @@ export interface Proposal {
   readonly lines: readonly Line[];
   /** On a hook, what the lines are compared against; null on any other document. */
   readonly against: "registered" | "approved" | null;
+  /** On a hook, the script signals the proposal adds over what it is compared against; never a clean bill. */
+  readonly signals: readonly Signal[];
 }
 
 export type Hand = "here" | "elsewhere" | "agent" | "earlier" | "outside";

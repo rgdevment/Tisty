@@ -18,5 +18,7 @@
   "behindHow": "\n\nEsta copia la actualiza quien la instaló, no Tisty.",
   "behindYes": "Actualizar",
   "behindNo": "Cerrar",
-  "notMoved": "Tisty no pudo mover tus datos fuera de AppData, así que no abrió para no arriesgar la copia que ya tenías. Nada se perdió.\n\nCierra cualquier otro Tisty que esté abierto y vuelve a abrirlo. Si sigue pasando, esto es lo que respondió el equipo: "
+  "notMoved": "Tisty no pudo mover tus datos fuera de AppData, así que no abrió para no arriesgar la copia que ya tenías. Nada se perdió.\n\nCierra cualquier otro Tisty que esté abierto y vuelve a abrirlo. Si sigue pasando, esto es lo que respondió el equipo: ",
+  "damaged": "Una parte de tu historial de Tisty en este equipo está dañada: una línea ya no se puede leer, como puede dejarla un disco que falla o un programa ajeno a Tisty. Tisty no abrió para no mostrar ni cambiar tus tareas con una parte faltante.\n\nNo se borró nada: el archivo dañado quedó tal como estaba. Esta versión de Tisty no puede repararlo sola.",
+  "stillWriting": "Alguien estaba escribiendo en Tisty mientras se abría, así que se cerró para no leer un cambio a medias. No se perdió nada: vuelve a abrirlo en un momento."
 }

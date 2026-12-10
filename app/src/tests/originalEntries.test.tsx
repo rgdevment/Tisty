@@ -150,7 +150,9 @@ describe("the agents' own entries of a brought hook", () => {
 
     ipc.calls.length = 0;
     render(<OriginalEntries file="doc-1" writable />);
-    fireEvent.click(await screen.findByRole("button", { name: "No" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "No, leave it without this script" }),
+    );
     await waitFor(() => expect(ran("agent_hook_put_back")).toHaveLength(1));
     expect(ran("agent_hook_put_back")[0].args.again).toBe(false);
   });

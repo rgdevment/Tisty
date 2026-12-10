@@ -18,5 +18,7 @@
   "behindHow": "\n\nCette copie est mise à jour par celui qui l'a installée, pas par Tisty.",
   "behindYes": "Mettre à jour",
   "behindNo": "Fermer",
-  "notMoved": "Tisty n'a pas pu déplacer tes données hors d'AppData : il est resté fermé plutôt que de risquer la copie que tu avais déjà. Rien n'est perdu.\n\nFerme tout autre Tisty ouvert et relance-le. Si ça se reproduit, voici ce que l'ordinateur a répondu : "
+  "notMoved": "Tisty n'a pas pu déplacer tes données hors d'AppData : il est resté fermé plutôt que de risquer la copie que tu avais déjà. Rien n'est perdu.\n\nFerme tout autre Tisty ouvert et relance-le. Si ça se reproduit, voici ce que l'ordinateur a répondu : ",
+  "damaged": "Une partie de ton historique Tisty sur cet ordinateur est endommagée : une ligne ne se lit plus, comme peut la laisser un disque défaillant ou un programme extérieur à Tisty. Tisty est resté fermé plutôt que d'afficher ou de modifier tes tâches avec un morceau manquant.\n\nRien n'a été effacé : le fichier endommagé est resté tel quel. Cette version de Tisty ne peut pas le réparer toute seule.",
+  "stillWriting": "Tisty était en cours d'écriture pendant son ouverture : il s'est fermé plutôt que de lire un changement à moitié. Rien n'est perdu : rouvre-le dans un instant."
 }

@@ -2224,3 +2224,163 @@ fn being_overtaken_speaks_of_the_write_that_found_another_hand_not_of_every_writ
         "the next write finds only its own, so what it carries can be trusted again"
     );
 }
+
+fn cut_short(at: &Path, bytes: usize) {
+    let whole = std::fs::read(at).unwrap();
+    std::fs::write(at, &whole[..whole.len() - bytes]).unwrap();
+}
+
+#[test]
+fn a_log_that_ends_whole_is_left_as_it_is() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut store = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
+    store.append(a_task("chase the invoice")).unwrap();
+    let dir = tmp.path().join("dev_a");
+    let before = std::fs::read(dir.join(ACTIVE)).unwrap();
+
+    assert_eq!(tend(&dir), Tended::Whole);
+    assert_eq!(std::fs::read(dir.join(ACTIVE)).unwrap(), before);
+    assert!(!dir.join(ACTIVE).with_extension(TORN).exists());
+}
+
+#[test]
+fn a_torn_tail_is_set_aside_by_whoever_reads_first_and_said_once() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut store = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
+    store.append(a_task("first")).unwrap();
+    store.append(a_task("second")).unwrap();
+    drop(store);
+    let dir = tmp.path().join("dev_a");
+    cut_short(&dir.join(ACTIVE), 10);
+
+    assert_eq!(tend(&dir), Tended::SetAside);
+    assert_eq!(
+        tend(&dir),
+        Tended::Whole,
+        "it is said once, not on every read"
+    );
+    assert_eq!(read_all(tmp.path()).unwrap().len(), 1);
+    assert!(dir.join(ACTIVE).with_extension(TORN).is_file());
+}
+
+#[test]
+fn a_torn_tail_a_writer_still_holds_is_left_to_the_writer() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut store = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
+    store.append(a_task("first")).unwrap();
+    drop(store);
+    let dir = tmp.path().join("dev_a");
+    cut_short(&dir.join(ACTIVE), 10);
+    let torn = std::fs::read(dir.join(ACTIVE)).unwrap();
+    let guard = File::create(dir.join(LOCK)).unwrap();
+    guard.try_lock().unwrap();
+
+    assert_eq!(tend(&dir), Tended::Busy);
+    assert_eq!(std::fs::read(dir.join(ACTIVE)).unwrap(), torn);
+    assert!(matches!(read_all(tmp.path()), Err(Error::TornTail { .. })));
+}
+
+#[test]
+fn only_the_unfinished_last_line_of_the_live_segment_reads_as_still_arriving() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("dev_a");
+    std::fs::create_dir_all(&dir).unwrap();
+    let good = serde_json::to_string(&Event::new(
+        DeviceId("dev_a".into()),
+        jiff::Timestamp::now(),
+        a_task("kept"),
+    ))
+    .unwrap();
+
+    std::fs::write(dir.join(ACTIVE), format!("{good}\nnot json\n{good}\n")).unwrap();
+    assert!(matches!(
+        read_all(tmp.path()),
+        Err(Error::MalformedEvent { line: 2, .. })
+    ));
+
+    let mut binary = format!("{good}\n").into_bytes();
+    binary.extend_from_slice(&[0xff, 0xfe, 0x00, 0x9c, b'\n']);
+    binary.extend_from_slice(format!("{good}\n").as_bytes());
+    std::fs::write(dir.join(ACTIVE), &binary).unwrap();
+    assert!(
+        matches!(
+            read_all(tmp.path()),
+            Err(Error::MalformedEvent { line: 2, .. })
+        ),
+        "bytes that are not text are damage, not a failure to read the disk"
+    );
+
+    std::fs::write(dir.join(ACTIVE), format!("{good}\n{{\"v\":1")).unwrap();
+    assert!(
+        matches!(read_all(tmp.path()), Err(Error::MalformedEvent { .. })),
+        "with no writer holding it, a torn tail is not still arriving"
+    );
+    let writer = File::create(dir.join(LOCK)).unwrap();
+    writer.try_lock().unwrap();
+    assert!(matches!(read_all(tmp.path()), Err(Error::TornTail { .. })));
+    drop(writer);
+
+    std::fs::remove_file(dir.join(ACTIVE)).unwrap();
+    std::fs::write(dir.join("000001.tisty"), format!("{good}\n{{\"v\":1")).unwrap();
+    assert!(matches!(
+        read_all(tmp.path()),
+        Err(Error::MalformedEvent { .. })
+    ));
+}
+
+#[test]
+fn a_seal_cut_in_half_leaves_a_chain_the_next_write_seals_whole() {
+    let tmp = tempfile::tempdir().unwrap();
+    let (mut store, key, dir) = a_machine_that_signs(tmp.path());
+    store.append(a_task("first")).unwrap();
+    store.append(a_task("second")).unwrap();
+    drop(store);
+    cut_short(&dir.join(ACTIVE), 10);
+    assert_eq!(tend(&dir), Tended::SetAside);
+
+    let mut store = Store::open(dir.parent().unwrap(), DeviceId("dev_a".into()))
+        .unwrap()
+        .signing_with(Some(key.clone()));
+    store.append(a_task("third")).unwrap();
+
+    let (offset, read) = last_seal(&dir.join(ACTIVE));
+    assert!(crate::seal::holds(&key.verifying_key(), "dev_a", &read));
+    let whole = std::fs::read(dir.join(ACTIVE)).unwrap();
+    assert_eq!(
+        read.seal.tip,
+        crate::signing::tip_of(crate::signing::NOTHING_BEFORE, &whole[..offset as usize]),
+    );
+    assert_eq!(store.read_all().unwrap().len(), 3);
+}
+
+#[test]
+fn a_segment_with_nothing_in_it_lost_what_it_held() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("dev_a");
+    assert!(!emptied(&dir), "a machine that never wrote lost nothing");
+
+    let mut store = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
+    store.append(a_task("first")).unwrap();
+    assert!(!emptied(&dir));
+
+    std::fs::write(dir.join(ACTIVE), b"").unwrap();
+    assert!(emptied(&dir));
+}
+
+#[test]
+fn a_log_with_bytes_that_are_not_text_still_opens_and_reads_as_damage() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut store = Store::open(tmp.path(), DeviceId("dev_a".into())).unwrap();
+    store.append(a_task("first")).unwrap();
+    drop(store);
+    let active = tmp.path().join("dev_a").join(ACTIVE);
+    let mut broken = std::fs::read(&active).unwrap();
+    broken.extend_from_slice(&[0xff, 0xfe, 0x9c, 0x0a]);
+    std::fs::write(&active, &broken).unwrap();
+
+    Store::open(tmp.path(), DeviceId("dev_a".into())).expect("the window opens its own store");
+    assert!(matches!(
+        read_all(tmp.path()),
+        Err(Error::MalformedEvent { .. })
+    ));
+}
