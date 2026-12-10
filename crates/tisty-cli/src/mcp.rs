@@ -47,6 +47,7 @@ mod pressing;
 mod prompts;
 mod proposing;
 mod published;
+mod quoting;
 mod recipes;
 mod records;
 mod referencing;
@@ -56,6 +57,7 @@ mod resources;
 mod resuming;
 mod reviewing;
 mod saying;
+mod sourced;
 mod spoken;
 mod surface;
 mod task_notes;
@@ -76,6 +78,7 @@ use catalogue::{instructions, tools};
 use gists::{A_GIST_IN_A_LINE, gist_of, gist_told};
 use hitching::hitch;
 use looking::{NEWEST_SHOWN, gone, how_it_ended};
+use sourced::{alike, already};
 
 pub(crate) use catalogue::{is_tool, writes};
 pub(crate) use open_task::{TURN_LEFT_UNWRITTEN, ready_to_say_done};
@@ -96,7 +99,7 @@ use std::process::ExitCode;
 
 use serde_json::{Value, json};
 use tisty_core::{
-    Op, Paths, State, Store, Task, TaskId,
+    Op, Paths, State, Store, Task,
     model::FOLDER_NAME_AT_MOST,
     order,
     witness::{self, Fact},
@@ -268,6 +271,7 @@ fn answer(
                 tally.refused += 1;
             }
             let cause = CAUSE.take();
+            let done = done.map_err(|refused| quoting::refused(refused, &params));
             let (said, ended) = match done {
                 Ok(said) => {
                     let touch = open_task::touch(name, aimed, writes, &said);
@@ -1459,40 +1463,6 @@ fn idea_whole(body: &str, from: usize, to: usize) -> usize {
         end -= 1;
     }
     if end > from { end } else { to }
-}
-
-/// «sereno#1», «sereno: #1» and «Sereno #1» name the same message, and a second filing of one
-/// is a duplicate however it was written.
-pub(super) fn alike(source: &str) -> String {
-    let one = source.trim().to_lowercase();
-    let mut out = String::with_capacity(one.len());
-    let mut space = false;
-    for c in one.chars() {
-        match c.is_whitespace() {
-            true => space = !out.is_empty(),
-            false => {
-                if c == '#' {
-                    while out.ends_with(':') || out.ends_with(' ') {
-                        out.pop();
-                    }
-                } else if space {
-                    out.push(' ');
-                }
-                space = false;
-                out.push(c);
-            }
-        }
-    }
-    out
-}
-
-fn already(state: &State, source: &str) -> Option<TaskId> {
-    let want = alike(source);
-    state
-        .sourced
-        .iter()
-        .find(|(one, _)| alike(one) == want)
-        .map(|(_, id)| *id)
 }
 
 #[cfg(test)]

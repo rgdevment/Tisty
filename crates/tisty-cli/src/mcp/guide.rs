@@ -71,7 +71,11 @@ pub(super) fn language(args: &Value) -> Value {
         Some("all") => reference.to_string(),
         Some(topic) => match TOPICS.iter().position(|one| *one == topic) {
             Some(at) if at < found.len() => found[at].1.clone(),
-            _ => format!("No topic is called {topic:?}.\n\n{}", indexed(&found)),
+            _ => format!(
+                "No topic is called {:?}.\n\n{}",
+                super::quoting::clip(topic),
+                indexed(&found)
+            ),
         },
         None => indexed(&found),
     };

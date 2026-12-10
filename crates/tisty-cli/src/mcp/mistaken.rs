@@ -84,6 +84,7 @@ pub(super) fn not_a_task_id(state: &State, said: &str) -> String {
             a_document(kept)
         ),
         None => {
+            let said = super::quoting::clip(said);
             format!(
                 "{said:?} is not a task id. Use the `id` that `workspace_search` or `task_create` gave you."
             )
@@ -113,6 +114,7 @@ pub(super) fn not_a_document(state: &State, which: &str) -> Option<String> {
 
 pub(super) fn no_document_called(state: &State, which: &str) -> String {
     not_a_document(state, which).unwrap_or_else(|| {
+        let which = super::quoting::clip(which);
         format!(
             "no document here is called {which:?}. `workspace_search` with a `query` finds one by its words."
         )
@@ -121,6 +123,7 @@ pub(super) fn no_document_called(state: &State, which: &str) -> String {
 
 pub(super) fn no_document_by_that_id(state: &State, which: &str) -> String {
     not_a_document(state, which).unwrap_or_else(|| {
+        let which = super::quoting::clip(which);
         format!(
             "no document here is called {which:?}. Ids are opaque, like q7ntmzbm-0001, and a title \
              is not one — `workspace_search` gives the id beside the title of every document it finds."

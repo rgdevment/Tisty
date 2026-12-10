@@ -11,6 +11,7 @@ use super::task_reading::{Page, Window, clipped};
 use super::{Refused, hitch, opened, when};
 
 const CLOSING_SHOWN_UP_TO: usize = 1_000;
+const LEFT_SETTLES_MS: u64 = 150;
 // Room for the signature over what `tick` takes, so only a state written by other means is cut.
 const STATE_SHOWN_UP_TO: usize = STATE_AT_MOST + 200;
 
@@ -70,7 +71,7 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                     "title": title,
                     "stated": true,
                     "left": left.len(),
-                    "up_next": tisty_core::up_next::up_next_step(&held, task).map(|step| &step.text),
+                    "up_next": super::chores::up_next_named(&held, task),
                 }),
             )
         }
@@ -132,19 +133,19 @@ fn writable(
         Some((kept.file.clone(), body))
     });
     if let Some((file, body)) = &body {
-        let theirs = left_out(paths, file, body, words);
+        let theirs = settled_left_out(paths, file, body, words);
         if !theirs.is_empty() {
+            let lines = theirs
+                .iter()
+                .take(5)
+                .map(|line| format!("«{}»", line.chars().take(120).collect::<String>()))
+                .collect::<Vec<_>>()
+                .join(", ");
             return Err(Refused::Tool(format!(
-                "the state on {title:?}'s page holds words no assistant wrote, likely the \
-                 person's: {}. A new state would write over them, so nothing was ticked or \
-                 written. Carry each of those lines into `state` word for word, or leave it and \
-                 tell the person.",
-                theirs
-                    .iter()
-                    .take(5)
-                    .map(|line| format!("«{}»", line.chars().take(120).collect::<String>()))
-                    .collect::<Vec<_>>()
-                    .join(", ")
+                "the state on {title:?}'s page holds lines the person or another session wrote: \
+                 {lines}. A new state would write over them, so nothing was ticked or written. \
+                 Read it again with `workspace_read` first, then carry each of those lines into \
+                 `state` word for word, or leave it and tell the person."
             )));
         }
     }
@@ -175,21 +176,28 @@ fn written(
     let mut sides = None;
     let mut written_over = false;
     tisty_core::task_docs::noted_beside(paths, &mut store, id, |was, _| {
-        // The person may have written in the state since it was judged, so it is judged again.
-        written_over = page
+        // Someone may have written in the state since it was judged, so it is judged again.
+        let over = page
             .as_deref()
             .is_some_and(|file| !left_out(paths, file, was, words).is_empty());
-        if written_over {
+        if over {
+            written_over = true;
             return None;
         }
         let now = tisty_core::task_state::stated(was, &signed, lang);
+        // Kept under the page's lock, so another session never reads this state without it.
+        if let Some(file) = &page {
+            left_as_assistant(paths, file, was, &now);
+        }
         sides = Some((was.to_string(), now.clone()));
         Some(now)
     })
     .map_err(|e| e.to_string())?;
     if written_over {
         return Err(
-            "the person wrote in it meanwhile; `workspace_read` it and carry their lines".into(),
+            "the person or another session wrote in it meanwhile; read it again with \
+             `workspace_read` first, then carry their lines"
+                .into(),
         );
     }
     let Some((before, after)) = sides else {
@@ -213,15 +221,25 @@ fn written(
         });
     }
     store.append_batch(ops).map_err(|e| e.to_string())?;
-    let file = page.or_else(|| {
+    let made = page.is_none().then(|| {
         let (held, _) = opened(paths).ok()?;
         let owner = tisty_core::task_docs::owner(&held, id);
         tisty_core::task_docs::of(&held, owner).map(|kept| kept.file.clone())
     });
-    if let Some(file) = file {
+    if let Some(file) = made.flatten() {
         left_as_assistant(paths, &file, &before, &after);
     }
     Ok(named)
+}
+
+// Another session may have written its page and not yet the record of what it left: read once more.
+fn settled_left_out(paths: &Paths, file: &str, body: &str, words: &str) -> Vec<String> {
+    if left_out(paths, file, body, words).is_empty() {
+        return Vec::new();
+    }
+    std::thread::sleep(std::time::Duration::from_millis(LEFT_SETTLES_MS));
+    let body = tisty_core::docs::read(&paths.docs(), file).unwrap_or_else(|_| body.to_string());
+    left_out(paths, file, &body, words)
 }
 
 fn left_out(paths: &Paths, file: &str, page: &str, words: &str) -> Vec<String> {

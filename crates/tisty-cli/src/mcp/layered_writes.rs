@@ -214,9 +214,7 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
     if let Some(refusal) = already_said_done(task, doing) {
         return Err(refusal);
     }
-    let chosen = named(task, &wanted, true, |held| {
-        task.important(target(held)).is_some() != on
-    })?;
+    let chosen = marked_named(task, &wanted)?;
     let fresh: Vec<Ulid> = chosen
         .iter()
         .map(|held| target(*held))
@@ -242,7 +240,7 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
     let mut said = match (fresh.len(), on) {
         (0, true) => format!("Nothing new marked important on {:?}:", task.title),
         (0, false) => format!("Nothing on {:?} lost its important mark:", task.title),
-        (_, true) if fresh.iter().all(|one| loose_record(task, *one)) => {
+        (_, true) if !first_up_next(paths, id, &fresh)? => {
             format!("Marked {} important on {:?}.", named.join(", "), task.title)
         }
         (_, true) => format!(
@@ -288,6 +286,25 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
             "already": already,
         }),
     ))
+}
+
+// Read after the mark is written: a step ticked, set aside or behind another marked one is not next.
+fn first_up_next(paths: &Paths, id: TaskId, marked: &[Ulid]) -> Result<bool, Refused> {
+    let (now, _) = opened(paths)?;
+    Ok(now
+        .tasks
+        .get(&id)
+        .and_then(|task| {
+            let step = tisty_core::up_next::up_next_step(&now, task)?;
+            let on_it = |one: &Ulid| {
+                *one == step.id
+                    || task
+                        .record(*one)
+                        .is_some_and(|kept| kept.step == Some(step.id))
+            };
+            Some(marked.iter().any(on_it))
+        })
+        .unwrap_or(false))
 }
 
 // What is up next names steps, so a record on none raises nothing however it is marked.
@@ -344,6 +361,30 @@ fn named<'a>(
             }));
         };
         if !had(&chosen, target(held)) {
+            chosen.push(held);
+        }
+    }
+    Ok(chosen)
+}
+
+/// A repeated line is marked on its open copy, never on one already ticked or set aside.
+fn marked_named<'a>(task: &'a Task, wanted: &[String]) -> Result<Vec<Held<'a>>, Refused> {
+    let refs = Refs::of(task);
+    let mut chosen: Vec<Held<'a>> = Vec::new();
+    for one in wanted {
+        let held = match refs.find(task, one) {
+            Some(held) => held,
+            None => match super::layer_refs::open_alike(task, one) {
+                Ok(Some(step)) => Held::Step(step),
+                Ok(None) => {
+                    return Err(Refused::Tool(format!(
+                        "{one:?} is not a step or a record of this task."
+                    )));
+                }
+                Err(why) => return Err(Refused::Tool(format!("{why} Nothing changed."))),
+            },
+        };
+        if !chosen.iter().any(|had| target(*had) == target(held)) {
             chosen.push(held);
         }
     }
