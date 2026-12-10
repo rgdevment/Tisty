@@ -70,7 +70,7 @@ expression: tool
         "type": "string"
       },
       "to_person": {
-        "description": "Hand them to the person's own subtask",
+        "description": "With `remove`, `to_person: true` hands them to the person's own subtask",
         "type": "boolean"
       },
       "why": {

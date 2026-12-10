@@ -202,7 +202,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "why": { "type": "string", "description": "Why it will not be done" },
                     "text": { "type": "string", "description": "New text (<=100 chars)" },
                     "to": { "type": "string", "description": "Open task ID that takes them" },
-                    "to_person": { "type": "boolean", "description": "Hand them to the person's own subtask" },
+                    "to_person": { "type": "boolean", "description": "With `remove`, `to_person: true` hands them to the person's own subtask" },
                     "title": { "type": "string", "description": "Its title if it is made" },
                     "state": { "type": "string", "description": "Where it stands, written whole (<=3,000 chars)" }
                 }),
