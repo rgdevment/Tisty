@@ -30,6 +30,7 @@
     "@stryker-mutator/core": {
       "minimatch": "^11.0.1"
     },
+    "css-what": "^8.1.0",
     "markdown-it": "^15.0.3",
     "mermaid": {
       "katex": "^0.19.1"
