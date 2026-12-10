@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Work an open task's checklist; steps go by `ref` or exact text, all or nothing. `add` (`steps`, maybe `before`/`after` a step), `tick`/`untick`/`important`/`unimportant`/`undiscard` (`steps`), `reword` (`step`, `text`), `discard` (`steps`, `why`), `move` (`step`, `before`/`after`), `remove` (`steps` onto task `to`, or `to_person` with its `title`), `set_state` (`state`, also with `tick`). On a person's task a tick is your word, for them to confirm. Metadata: `task_update`; notes: `task_note`; ending it: `task_resolve`. Returns the steps left and the next call.",
+  "description": "Add, tick, untick, reword, discard, mark important, move, or remove/hand off steps on an open task, or set its page `state`; its metadata goes through `task_update`, notes through `task_note`. Fields by action: `add` `steps` (+`before`/`after`), `reword` `step`+`text`, `discard` `why`, `move` `step`+`before`/`after`, `remove` `to` or `to_person`. On `person` tasks `tick` is your word for them to confirm. Returns the steps left and the next call.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
