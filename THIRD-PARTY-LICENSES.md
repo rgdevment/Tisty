@@ -479,7 +479,7 @@ limitations under the License.
 
 ## Text 5
 
-Carried by `adler2` 2.0.1, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.19, `rustc-hash` 2.1.4, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde-untagged` 0.1.9, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3, `zmij` 1.0.23.
+Carried by `adler2` 2.0.1, `anyhow` 1.0.105, `atomic-waker` 1.1.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `fastrand` 2.5.0, `itoa` 1.0.19, `once_cell` 1.21.4, `pin-project-lite` 0.2.19, `rustc-hash` 2.1.4, `rustix` 1.1.6, `semver` 1.0.28, `serde` 1.0.230, `serde_core` 1.0.230, `serde_json` 1.0.157, `serde-untagged` 0.1.9, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3, `zmij` 1.0.23.
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -1141,7 +1141,7 @@ SOFTWARE.
 
 ## Text 16
 
-Carried by `anyhow` 1.0.105, `constant_time_eq` 0.6.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `rustc-hash` 2.1.4, `ryu` 1.0.23, `semver` 1.0.28, `serde` 1.0.229, `serde_core` 1.0.229, `serde_json` 1.0.154, `serde_urlencoded` 0.7.1, `serde-untagged` 0.1.9, `stable-arena` 0.3.0, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3.
+Carried by `anyhow` 1.0.105, `constant_time_eq` 0.6.2, `dtoa` 1.0.11, `erased-serde` 0.4.11, `itoa` 1.0.19, `libc` 0.2.191, `osakit` 0.3.1, `rustc-hash` 2.1.4, `ryu` 1.0.23, `semver` 1.0.28, `serde` 1.0.230, `serde_core` 1.0.230, `serde_json` 1.0.157, `serde_urlencoded` 0.7.1, `serde-untagged` 0.1.9, `stable-arena` 0.3.0, `thiserror` 2.0.21, `typed-path` 0.13.0, `typeid` 1.0.3.
 
 ```text
 Apache License
