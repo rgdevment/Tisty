@@ -755,6 +755,13 @@ impl Reading<'_> {
             }
             top.text.push_str(&stated.told(&notes));
         }
+        if self.wants("state")
+            && self.task.is_open()
+            && let Some(lead) = super::leading::lead_said(self.paths, self.task.id)
+        {
+            top.text.push_str(&format!("\nLed by {lead}."));
+            top.whole.insert("lead".into(), json!(lead));
+        }
         if self.wants("state") {
             self.parts_closed(lines, &mut top);
         }

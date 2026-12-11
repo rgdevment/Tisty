@@ -9,6 +9,7 @@ thread_local! {
 
 pub(super) fn afresh() {
     READ.with(|read| read.borrow_mut().clear());
+    super::leading::afresh();
 }
 
 pub(super) fn note(how: String) {
@@ -20,7 +21,8 @@ pub(super) fn note(how: String) {
     });
 }
 
-pub(super) fn onto(mut answer: Value) -> Value {
+pub(super) fn onto(answer: Value) -> Value {
+    let mut answer = super::leading::taken_onto(answer);
     let read = READ.with(|read| std::mem::take(&mut *read.borrow_mut()));
     if read.is_empty() {
         return answer;
