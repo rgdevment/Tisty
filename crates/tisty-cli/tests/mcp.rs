@@ -407,9 +407,21 @@ fn the_old_names_of_resume_and_help_still_answer_as_the_new_ones_do() {
     let helped = served.call("workspace_help", rules.clone());
     let guided = served.call("workspace_guide", rules);
     assert!(helped["result"].is_object(), "{helped}");
+    let (new_text, old_text) = (
+        helped["result"]["content"][0]["text"].as_str().unwrap(),
+        guided["result"]["content"][0]["text"].as_str().unwrap(),
+    );
     assert_eq!(
-        helped["result"]["content"][0]["text"],
-        guided["result"]["content"][0]["text"]
+        old_text,
+        format!(
+            "{new_text}\n\n`workspace_guide` is now `workspace_help`: call it by the new name."
+        )
+    );
+    assert!(!new_text.contains("is now"), "{new_text}");
+    let said = caught_up["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(
+        said.contains("`workspace_catch_up` is now `workspace_resume`"),
+        "{said}"
     );
 }
 

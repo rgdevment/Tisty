@@ -927,7 +927,9 @@ pub(super) const EFFECTS: [(&str, Effect); 15] = [
     ("file_transfer", Effect::Rewrites),
 ];
 
-// Names a tool went by before: still answered under them, never listed.
+// Names a tool went by before: still answered under them, never listed. Each answer under one says
+// the new name, so an agent holding an old skill corrects itself. They arrived in 1.59 and answer
+// through 1.61: remove them, this table and the note in `with_renamed`, in 1.62.
 const FORMERLY: [(&str, &str); 2] = [
     ("workspace_catch_up", "workspace_resume"),
     ("workspace_guide", "workspace_help"),
