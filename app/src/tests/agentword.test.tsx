@@ -2,8 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../core";
-import { fill, t } from "../locales";
-import AgentWord, { agentWords, confirmWord } from "../ui/AgentWord";
+import type { TaskRecord } from "../layered";
+import { fill, perCount, t } from "../locales";
+import AgentWord, { agentWords, confirmWord, leftOpenOf } from "../ui/AgentWord";
 import TaskList from "../ui/TaskList";
 import { knowAgents } from "../who";
 
@@ -169,6 +170,51 @@ describe("the card under a task an agent spoke about", () => {
     expect(
       screen.getByRole("button", { name: new RegExp(t("endRepeat")) }).getAttribute("title"),
     ).toBe(t("endRepeatWhy"));
+  });
+});
+
+const record = (kind: TaskRecord["kind"], stage: TaskRecord["stage"], url?: string) =>
+  ({ id: `${kind}${stage}${url ?? ""}`, kind, stage, title: "x", url }) as TaskRecord;
+
+describe("what a done word leaves open", () => {
+  const PR = "https://github.com/o/r/pull/1";
+  const left = (said: Parameters<typeof task>[0], records: TaskRecord[]) =>
+    render(
+      <AgentWord
+        task={task(said, { records })}
+        signing="agent"
+        onConfirm={vi.fn()}
+        onKeepOpen={vi.fn()}
+      />,
+    ).container.querySelector("[data-left-open]");
+
+  it("shows a branch with no PR and an open PR beside the buttons", () => {
+    const line = left({}, [record("pr", "open"), record("pr", "open", PR)]);
+
+    expect(line?.textContent).toBe(
+      fill("leftOpen", `${perCount("leftOpenBranches", 1)}, ${perCount("layerOpenPrs", 1)}`),
+    );
+    expect(line?.textContent).toBe("Still open: 1 branch with no PR, 1 open PR");
+  });
+
+  it("is absent with every record merged, solved or set aside", () => {
+    const line = left({}, [
+      record("pr", "merged", PR),
+      record("issue", "solved"),
+      record("pending", "discarded"),
+    ]);
+
+    expect(line).toBeNull();
+    expect(leftOpenOf(task({}, { records: [record("pr", "merged", PR)] }))).toBeUndefined();
+  });
+
+  it("is absent for a word that says it will not be done", () => {
+    expect(left({ drop: true }, [record("pr", "open"), record("pr", "open", PR)])).toBeNull();
+  });
+
+  it("is absent with no records at all", () => {
+    expect(left({}, [])).toBeNull();
+    expect(leftOpenOf(task({}))).toBeUndefined();
   });
 });
 

@@ -634,3 +634,118 @@ fn a_done_task_left_with_an_agents_not_doing_word_tells_no_delivery() {
 
     assert!(finished(&done).unwrap().word.is_none());
 }
+
+fn branch() -> Record {
+    record(RecordKind::Pr, RecordStage::Open)
+}
+
+fn pull_request(stage: RecordStage) -> Record {
+    let mut one = record(RecordKind::Pr, stage);
+    one.url = Some("https://github.com/o/r/pull/1".into());
+    one
+}
+
+#[test]
+fn a_failed_pull_request_or_branch_and_an_open_pending_item_are_against_done() {
+    assert!(against_done(&pull_request(RecordStage::Failed)));
+    assert!(against_done(&record(RecordKind::Pr, RecordStage::Failed)));
+    assert!(against_done(&record(
+        RecordKind::Pending,
+        RecordStage::Open
+    )));
+}
+
+#[test]
+fn an_open_or_fixed_pull_request_a_branch_an_issue_and_every_closed_record_are_not_against_done() {
+    assert!(!against_done(&pull_request(RecordStage::Open)));
+    assert!(!against_done(&pull_request(RecordStage::Fixed)));
+    assert!(!against_done(&branch()));
+    assert!(!against_done(&record(RecordKind::Issue, RecordStage::Open)));
+    assert!(!against_done(&pull_request(RecordStage::Merged)));
+    assert!(!against_done(&record(
+        RecordKind::Pending,
+        RecordStage::Solved
+    )));
+    assert!(!against_done(&record(
+        RecordKind::Pending,
+        RecordStage::Discarded
+    )));
+}
+
+#[test]
+fn unpublished_counts_branches_pull_requests_and_issues_apart_and_leaves_out_what_is_against_done()
+{
+    let mut task = task("Whole");
+    task.records = vec![
+        branch(),
+        branch(),
+        pull_request(RecordStage::Open),
+        pull_request(RecordStage::Fixed),
+        record(RecordKind::Issue, RecordStage::Open),
+        pull_request(RecordStage::Failed),
+        record(RecordKind::Pending, RecordStage::Open),
+        pull_request(RecordStage::Merged),
+        record(RecordKind::Issue, RecordStage::Solved),
+    ];
+
+    let left = Unpublished::of(&task);
+
+    assert_eq!(
+        left,
+        Unpublished {
+            branches: 2,
+            prs: 2,
+            issues: 1
+        }
+    );
+    assert!(left.any());
+    assert_eq!(unpublished(&task).count(), 5);
+}
+
+#[test]
+fn a_task_with_every_record_closed_has_nothing_unpublished() {
+    let mut task = task("Whole");
+    task.records = vec![
+        pull_request(RecordStage::Merged),
+        record(RecordKind::Issue, RecordStage::Discarded),
+    ];
+
+    assert_eq!(Unpublished::of(&task), Unpublished::default());
+    assert!(!Unpublished::of(&task).any());
+}
+
+#[test]
+fn unpublished_is_said_only_for_an_open_task_with_a_word_to_be_done() {
+    let mut part = task("Part");
+    part.records = vec![branch(), pull_request(RecordStage::Open)];
+    assert_eq!(Unpublished::said_done(&part), Unpublished::default());
+
+    part.resolved = Some(word(true));
+    assert_eq!(Unpublished::said_done(&part), Unpublished::default());
+
+    part.resolved = Some(word(false));
+    assert_eq!(
+        Unpublished::said_done(&part),
+        Unpublished {
+            branches: 1,
+            prs: 1,
+            issues: 0
+        }
+    );
+
+    part.status = Status::Done;
+    assert_eq!(Unpublished::said_done(&part), Unpublished::default());
+}
+
+#[test]
+fn a_part_line_carries_what_the_part_said_done_left_unpublished() {
+    let (mut state, _, parts) = whole_with_parts(1);
+    let part = state.tasks.get_mut(&parts[0]).unwrap();
+    part.records = vec![branch()];
+    assert!(!part_line(&state, &state.tasks[&parts[0]]).unpublished.any());
+
+    state.tasks.get_mut(&parts[0]).unwrap().resolved = Some(word(false));
+    let line = part_line(&state, &state.tasks[&parts[0]]);
+
+    assert_eq!(line.unpublished.branches, 1);
+}

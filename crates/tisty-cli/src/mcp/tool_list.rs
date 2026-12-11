@@ -229,7 +229,7 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_resolve",
             "title": "Propose task completion or cancellation",
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
-            "description": "Propose how an open task ends, for the person to confirm in the window: `done`, `not_doing`, or `reopen` for a closed one; `withdraw` takes back your proposal they have not seen. It never closes, deletes or reopens: it files `body` as proof and marks the task said done, still open, until they decide. Refused, writing nothing, while a step is neither ticked nor discarded or an agent part is open (listed), or if already proposed. Returns the mark and what waits on them. Later findings: `task_note`.",
+            "description": "Propose how an open task ends, for the person to confirm in the window: `done`, `not_doing`, or `reopen` for a closed one; `withdraw` takes back your proposal they have not seen. It never closes, deletes or reopens: it files `body` as proof and marks the task said done, still open, until they decide. Refused, writing nothing, while a step is neither ticked nor discarded, an agent part is open (listed), a pending item is open or a PR failed, or if already proposed. Returns the mark, what waits on them and, first, what is not published. Later findings: `task_note`.",
             "inputSchema": on_a_task(
                 json!({
                     "task": { "type": "string" },
