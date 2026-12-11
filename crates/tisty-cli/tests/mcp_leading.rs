@@ -266,3 +266,160 @@ fn rewriting_the_state_on_the_page_of_a_task_another_session_leads_is_put_back()
     assert!(served.page(&task).contains("First wrote this."));
     assert!(!served.page(&task).contains("Second wrote this."));
 }
+
+fn told(said: &Value) -> String {
+    said["content"][0]["text"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string()
+}
+
+const LED_BY_ANOTHER: &str = "was led by another session on this computer";
+
+fn ticks(talk: &mut Connection, task: &str, step: &str) -> Value {
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": step }),
+    )
+}
+
+#[test]
+fn a_tick_after_the_lead_closed_goes_through_and_says_so_once() {
+    let served = Served::new();
+    let mut first = served.session();
+    let task = proposes(&mut first);
+    states(&mut first, &task, "First wrote this.");
+    drop(first);
+
+    let mut third = served.session();
+    let ticked = ticks(&mut third, &task, "Sign");
+    assert!(told(&ticked).contains(LED_BY_ANOTHER), "{ticked}");
+    assert!(told(&ticked).contains("has since closed"), "{ticked}");
+    assert!(shown(&ticked)["lead_taken"].is_string(), "{ticked}");
+
+    let again = ticks(&mut third, &task, "Upload");
+    assert!(!told(&again).contains(LED_BY_ANOTHER), "{again}");
+    assert!(shown(&again).get("lead_taken").is_none(), "{again}");
+}
+
+#[test]
+fn a_tick_after_stopping_once_and_reading_goes_through_and_says_so() {
+    let served = Served::new();
+    let mut first = served.session();
+    let task = proposes(&mut first);
+    states(&mut first, &task, "First wrote this.");
+
+    let mut second = served.session();
+    refused_state(&mut second, &task, "Second wrote this.");
+    second.call("workspace_read", json!({ "task": task }));
+    let ticked = ticks(&mut second, &task, "Sign");
+    assert!(told(&ticked).contains(LED_BY_ANOTHER), "{ticked}");
+    assert!(told(&ticked).contains("is still open"), "{ticked}");
+    let again = ticks(&mut second, &task, "Upload");
+    assert!(!told(&again).contains(LED_BY_ANOTHER), "{again}");
+}
+
+#[test]
+fn a_tick_with_state_asks_the_lead_twice_but_says_it_once() {
+    let served = Served::new();
+    let mut first = served.session();
+    let task = proposes(&mut first);
+    states(&mut first, &task, "First wrote this.");
+    drop(first);
+
+    let mut third = served.session();
+    let ticked = third.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "Sign", "state": "Third wrote this." }),
+    );
+    assert_eq!(told(&ticked).matches(LED_BY_ANOTHER).count(), 1, "{ticked}");
+    assert!(served.page(&task).contains("Third wrote this."));
+}
+
+#[test]
+fn a_refused_call_does_not_use_up_the_saying_of_a_taken_lead() {
+    let served = Served::new();
+    let mut first = served.session();
+    let task = proposes(&mut first);
+    states(&mut first, &task, "First wrote this.");
+    drop(first);
+
+    let mut third = served.session();
+    third.refused(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "No such step at all" }),
+    );
+    let ticked = ticks(&mut third, &task, "Sign");
+    assert!(told(&ticked).contains(LED_BY_ANOTHER), "{ticked}");
+}
+
+#[test]
+fn taking_the_lead_from_a_session_still_open_says_so_and_is_noted() {
+    let served = Served::new();
+    let mut first = served.session();
+    let task = proposes(&mut first);
+    states(&mut first, &task, "First wrote this.");
+
+    let mut second = served.session();
+    let took = second.call("task_update", json!({ "task": task, "lead": true }));
+    assert!(
+        told(&took).contains("this session leads it now, taken from another session"),
+        "{took}"
+    );
+    assert!(told(&took).contains("is still open"), "{took}");
+    let journal: Vec<String> = served.person().state().tasks[&person::task(&task)]
+        .log
+        .iter()
+        .map(|one| one.body.clone())
+        .collect();
+    assert!(
+        journal
+            .iter()
+            .any(|one| one == "This session took the lead from another session still open."),
+        "{journal:?}"
+    );
+}
+
+#[test]
+fn leading_a_task_the_person_owns_is_refused_and_writes_nothing_but_letting_go_passes() {
+    let served = Served::new();
+    let mut talk = served.session();
+    let task = served.person().id_of("algo mio").to_string();
+    let ops = served.person().ops().len();
+
+    let refused = talk.refused(
+        "task_update",
+        json!({ "task": task, "date": "2031-03-04", "lead": true }),
+    );
+    assert!(refused.contains("is the person's"), "{refused}");
+    assert_eq!(served.person().ops().len(), ops);
+    assert!(
+        served.person().state().tasks[&person::task(&task)]
+            .date
+            .is_none()
+    );
+
+    let left = talk.answer("task_update", json!({ "task": task, "lead": false }));
+    assert!(!told(&left).contains("is the person's"), "{left}");
+}
+
+#[test]
+fn the_task_index_says_who_leads_it() {
+    let served = Served::new();
+    let mut first = served.session();
+    let task = proposes(&mut first);
+    states(&mut first, &task, "First wrote this.");
+
+    let mine = first.call("workspace_read", json!({ "task": task }));
+    assert_eq!(shown(&mine)["lead"], "this session", "{mine}");
+    assert!(told(&mine).contains("Led by this session."), "{mine}");
+
+    let mut second = served.session();
+    let theirs = second.call("workspace_read", json!({ "task": task }));
+    let lead = shown(&theirs)["lead"].as_str().unwrap_or_default();
+    assert!(
+        lead.starts_with("another session on this computer"),
+        "{theirs}"
+    );
+    assert!(told(&theirs).contains("Led by another session"), "{theirs}");
+}
