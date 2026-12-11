@@ -835,3 +835,111 @@ What the part wrote.
     assert!(page_body(&read).contains("What the part wrote."), "{read}");
     assert_eq!(full["pages"].as_array().map(Vec::len), Some(1), "{full}");
 }
+
+impl Tale {
+    fn says_done(&mut self) {
+        let (id, entry) = (self.id, Ulid::generate());
+        self.push_as(
+            "dev_agent",
+            Op::TaskLog {
+                id,
+                d: LogAdd::new(entry, "done, I say"),
+            },
+        );
+        self.push_as(
+            "dev_agent",
+            Op::TaskResolve {
+                id,
+                d: Resolve::new(entry).as_word(true),
+            },
+        );
+    }
+}
+
+#[test]
+fn a_part_said_done_with_a_branch_reads_so_from_its_mother() {
+    let mut tale = Tale::new();
+    tale.agent();
+    let part = tale.part("Export part", "dev_agent");
+    tale.on(part, |t| {
+        t.branch("feat/export", RecordStage::Open);
+        t.pr("Export it", RecordStage::Open);
+        t.record(RecordKind::Issue, "Cut it", RecordStage::Open);
+        t.says_done();
+    });
+
+    let (told, whole) = tale.room().index();
+
+    assert!(
+        told.contains(
+            "said done, not published: 1 branch(es) with no PR, 1 open PR(s); 1 open issue(s); waiting on the person"
+        ),
+        "{told}"
+    );
+    assert!(!told.contains("said done, waiting on the person"), "{told}");
+    assert!(told.contains("waiting on the person"), "{told}");
+    assert_eq!(
+        whole["parts"][0]["not_published"],
+        json!({ "prs": 1, "issues": 0, "branches": 1 }),
+        "{whole}"
+    );
+    assert_eq!(whole["parts"][0]["issues"], 1, "{whole}");
+    assert_eq!(whole["parts"][0]["waiting"], "said done");
+}
+
+#[test]
+fn a_part_said_done_with_only_an_issue_or_merged_records_has_no_not_published() {
+    let mut tale = Tale::new();
+    tale.agent();
+    let part = tale.part("Export part", "dev_agent");
+    tale.on(part, |t| {
+        t.pr("Export it", RecordStage::Merged);
+        t.record(RecordKind::Issue, "Cut it", RecordStage::Open);
+        t.says_done();
+    });
+
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("not published"), "{told}");
+    assert!(told.contains("said done, waiting on the person"), "{told}");
+    assert!(whole["parts"][0].get("not_published").is_none(), "{whole}");
+}
+
+#[test]
+fn a_part_not_said_done_with_a_branch_has_no_not_published() {
+    let mut tale = Tale::new();
+    tale.agent();
+    let part = tale.part("Export part", "dev_agent");
+    tale.on(part, |t| {
+        t.branch("feat/export", RecordStage::Open);
+    });
+
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("not published"), "{told}");
+    assert!(whole["parts"][0].get("not_published").is_none(), "{whole}");
+}
+
+#[test]
+fn a_part_said_done_but_not_published_is_listed_when_the_rest_are_left_out() {
+    let mut tale = Tale::new();
+    tale.agent();
+    for n in 0..40 {
+        tale.part(&format!("{:p<60}", format!("Part {n} ")), "dev_agent");
+    }
+    let last = tale.part("Last part", "dev_agent");
+    tale.on(last, |t| {
+        t.branch("feat/last", RecordStage::Open);
+        t.says_done();
+    });
+
+    let (told, whole) = tale.room().index();
+
+    assert!(whole.get("parts_left").is_some(), "{whole}");
+    let listed = ids_of(&whole, "parts", "id");
+    assert!(listed.contains(&last.to_string()), "{whole}");
+    assert!(
+        told.contains("said done, not published: 1 branch(es) with no PR"),
+        "{told}"
+    );
+}

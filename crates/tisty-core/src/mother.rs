@@ -49,6 +49,52 @@ pub fn all_ticked(part: &Task) -> bool {
         && marked(part) == 0
 }
 
+/// A failed pull request or an open pending item says the work is not done; the rest is only not published.
+pub fn against_done(one: &Record) -> bool {
+    match one.kind {
+        RecordKind::Pr => one.stage == RecordStage::Failed,
+        RecordKind::Pending => one.stage.open(),
+        RecordKind::Issue => false,
+    }
+}
+
+pub fn unpublished(task: &Task) -> impl Iterator<Item = &Record> {
+    task.records
+        .iter()
+        .filter(|one| one.stage.open() && !against_done(one))
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Unpublished {
+    pub branches: usize,
+    pub prs: usize,
+    pub issues: usize,
+}
+
+impl Unpublished {
+    pub fn of(task: &Task) -> Self {
+        unpublished(task).fold(Self::default(), |mut held, one| {
+            match one.kind {
+                RecordKind::Pr if one.is_branch() => held.branches += 1,
+                RecordKind::Pr => held.prs += 1,
+                _ => held.issues += 1,
+            }
+            held
+        })
+    }
+
+    pub fn said_done(task: &Task) -> Self {
+        match waiting(task) {
+            Some(Waiting::SaidDone) => Self::of(task),
+            _ => Self::default(),
+        }
+    }
+
+    pub fn any(&self) -> bool {
+        self.branches + self.prs + self.issues > 0
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Waiting {
     SaidDone,
@@ -73,6 +119,8 @@ pub struct PartLine<'a> {
     pub important: usize,
     pub agents: bool,
     pub waiting: Option<Waiting>,
+    /// Said done, what is open on it but only not published.
+    pub unpublished: Unpublished,
     /// The agent's part with every step ticked and nothing left, not said done yet.
     pub say_done: bool,
 }
@@ -116,6 +164,7 @@ pub fn part_line<'a>(state: &State, part: &'a Task) -> PartLine<'a> {
         important: marked(part),
         agents: state.agents_own(part),
         waiting: waiting(part),
+        unpublished: Unpublished::said_done(part),
         say_done: !part.folded() && state.agents_own(part) && all_ticked(part),
     }
 }
