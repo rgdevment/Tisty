@@ -3,6 +3,7 @@ import type { Task } from "../core";
 import { daysFrom } from "../format";
 import {
   bornAt,
+  isBranch,
   type Layers,
   notesOn,
   openStage,
@@ -149,7 +150,8 @@ export default function LayerPages({ task, layers, at, onGo }: Props) {
 export function LayerFacts({ task }: { task: Task }) {
   const born = bornAt(task.id);
   const volume = task.volume ?? {};
-  const prs = (task.records ?? []).filter((one) => one.kind === "pr");
+  // A branch with no pull request yet is not counted as one.
+  const prs = (task.records ?? []).filter((one) => one.kind === "pr" && !isBranch(one));
   const issues = (task.records ?? []).filter((one) => one.kind === "issue");
   const open = (all: typeof prs) => all.filter((one) => openStage(one.stage)).length;
   const kept: [string, string][] = [

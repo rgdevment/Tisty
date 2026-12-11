@@ -114,6 +114,16 @@ impl Tale {
     }
 
     fn pr(&mut self, title: &str, stage: RecordStage) -> Ulid {
+        let record = Ulid::generate();
+        self.record_as(RecordAdd {
+            url: Some(format!("https://github.com/o/r/pull/{}", self.log.len())),
+            ..RecordAdd::new(record, RecordKind::Pr, title, stage)
+        });
+        record
+    }
+
+    /// A pull request record with no link yet: a branch.
+    fn branch(&mut self, title: &str, stage: RecordStage) -> Ulid {
         self.record(RecordKind::Pr, title, stage)
     }
 
@@ -327,11 +337,13 @@ fn a_step_tells_its_notes_pages_and_open_records_apart() {
     tale.page(step, "# Build it\n");
     let open = RecordAdd {
         step: Some(step),
+        url: Some("https://github.com/o/r/pull/1".into()),
         ..RecordAdd::new(Ulid::generate(), RecordKind::Pr, "Build", RecordStage::Open)
     };
     tale.record_as(open);
     let merged = RecordAdd {
         step: Some(step),
+        url: Some("https://github.com/o/r/pull/2".into()),
         ..RecordAdd::new(Ulid::generate(), RecordKind::Pr, "Old", RecordStage::Merged)
     };
     tale.record_as(merged);
@@ -371,6 +383,69 @@ fn pull_requests_read_failed_first_then_open_fixed_and_the_closed_last() {
     assert_eq!(whole["prs"][4]["stage"], "discarded");
     assert!(told.contains("Pull requests, 3 open of 5"), "{told}");
     assert!(whole.get("prs_closed").is_none());
+}
+
+#[test]
+fn the_index_tells_a_record_without_a_link_as_a_branch_never_as_an_open_pull_request() {
+    let mut tale = Tale::new();
+    let step = tale.step("Build it");
+    let branch = RecordAdd {
+        step: Some(step),
+        branch: Some("feat/export".into()),
+        ..RecordAdd::new(
+            Ulid::generate(),
+            RecordKind::Pr,
+            "Export",
+            RecordStage::Open,
+        )
+    };
+    tale.record_as(branch);
+    tale.branch("Broken", RecordStage::Failed);
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert!(told.contains("[branch, no PR] Export"), "{told}");
+    assert!(told.contains("branch `feat/export`"), "{told}");
+    assert!(told.contains("[failed, branch, no PR] Broken"), "{told}");
+    assert!(
+        told.contains("Pull requests: branches with no pull request yet, 2 open of 2:"),
+        "{told}"
+    );
+    assert!(!told.contains("[open]"), "{told}");
+    assert!(!told.contains("open PR(s)"), "{told}");
+    assert!(told.contains("1 branch(es) with no PR"), "{told}");
+    assert_eq!(whole["prs"][0]["published"], "branch", "{whole}");
+    assert_eq!(whole["branches_open"], 2, "{whole}");
+    let one = line(&whole, "Build it");
+    assert_eq!(one["branches"], 1, "{whole}");
+    assert!(one.get("prs").is_none(), "{whole}");
+}
+
+#[test]
+fn the_index_counts_branches_apart_from_open_pull_requests() {
+    let mut tale = Tale::new();
+    tale.pr("Linked", RecordStage::Open);
+    tale.branch("Not yet", RecordStage::Open);
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert!(
+        told.contains(
+            "Pull requests, 1 open of 1; branches with no pull request yet, 1 open of 1:"
+        ),
+        "{told}"
+    );
+    assert!(told.contains("[open] Linked"), "{told}");
+    assert!(told.contains("[branch, no PR] Not yet"), "{told}");
+    let linked = whole["prs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|one| one["title"] == "Linked")
+        .unwrap();
+    assert!(linked.get("published").is_none(), "{whole}");
 }
 
 #[test]

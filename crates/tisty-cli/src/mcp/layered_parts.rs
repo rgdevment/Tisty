@@ -3,7 +3,7 @@ use tisty_core::model::{RecordKind, StepStage, Task, TaskId};
 use tisty_core::mother::{PartLine, Waiting};
 use tisty_core::up_next::{Ahead, InLine};
 
-use super::{Reading, Refs, Shown, Told, record_rank, record_stage, step_stage};
+use super::{Reading, Refs, Shown, Told, record_label, record_rank, record_stage, step_stage};
 
 const WAITING: &str = "waiting on the person";
 // A part's pull requests read from its mother, open ones first, within one allowance that narrows with the records.
@@ -33,14 +33,18 @@ fn part_prs(part: &Task, room: &mut usize) -> (Vec<String>, Vec<Value>, usize) {
                 "stage": record_stage(one.stage),
             });
             let mut said = format!(
-                "{} [{}] {}",
+                "{} {} [{}] {}",
+                if one.is_branch() { "branch" } else { "PR" },
                 refs.of_id(one.id),
-                record_stage(one.stage),
+                record_label(one),
                 one.title
             );
             if let Some(url) = &one.url {
                 kept["url"] = json!(url);
                 said.push_str(&format!(" — {url}"));
+            }
+            if one.is_branch() {
+                kept["published"] = json!("branch");
             }
             (said, kept)
         })
@@ -100,7 +104,7 @@ fn part_line(line: &PartLine, room: &mut usize) -> (String, Value) {
     }
     let (prs, kept_prs, left) = part_prs(part, room);
     for one in &prs {
-        told.push_str(&format!("\n  PR {one}"));
+        told.push_str(&format!("\n  {one}"));
     }
     if left > 0 {
         told.push_str(&format!("\n  ({left} more PR(s) in the part's own index)"));

@@ -19,6 +19,7 @@ const PATCH_KEYS: &[&str] = &[
     "to",
     "print",
     "echo",
+    "even_if_shorter",
     "keep_compaction",
 ];
 const APPEND_KEYS: &[&str] = &["mode", "doc", "content", "echo", "keep_compaction"];
@@ -223,9 +224,18 @@ fn lines_replaced(asked: &Asked, base: &str) -> Result<String, Refused> {
             .and_then(Value::as_u64)
             .map(|one| one as usize)
     };
-    let (from, to) = match number("section") {
-        Some(at) => tisty_core::docs::section_lines(base, at)
-            .ok_or_else(|| Refused::Tool(format!("{} has no section {at}.", asked.named)))?,
+    let section = super::sectioned::asked(base, asked.args)?;
+    if let Some(section) = &section
+        && !section.by_title
+        && let (Some(doc), Some(print)) = (text(asked.args, "doc"), text(asked.args, "print"))
+        && super::held_prints::moved_under(&doc, &print)
+    {
+        return Err(super::sectioned::moved_under_you(&asked.named, section));
+    }
+    let (from, to) = match &section {
+        Some(section) => tisty_core::docs::section_lines(base, section.at).ok_or_else(|| {
+            Refused::Tool(format!("{} has no section {}.", asked.named, section.at))
+        })?,
         None => (
             number("from").unwrap_or(1).max(1),
             number("to").unwrap_or(last).min(last),
@@ -240,6 +250,29 @@ fn lines_replaced(asked: &Asked, base: &str) -> Result<String, Refused> {
     let tail = match new.is_empty() || new.ends_with('\n') {
         true => new,
         false => format!("{new}\n"),
+    };
+    let even_if_shorter = asked.args.get("even_if_shorter").and_then(Value::as_bool) == Some(true);
+    if let Some(section) = &section
+        && !even_if_shorter
+    {
+        let gone = super::sectioned::taken_out(base, from, to, &tail);
+        if !gone.is_empty() {
+            return Err(super::sectioned::takes_them_out(
+                &asked.named,
+                section,
+                &gone,
+            ));
+        }
+    }
+    let said: Vec<&str> = base.lines().collect();
+    let heading = said.get(from - 1).copied().unwrap_or_default();
+    let from = match section.is_some()
+        && !super::papers::writing::takes_the_heading_s_place(&tail, heading)
+    {
+        true => (from + 1..=to)
+            .find(|at| !said[at - 1].trim().is_empty())
+            .unwrap_or(to + 1),
+        false => from,
     };
     Ok(format!(
         "{}{tail}{}",

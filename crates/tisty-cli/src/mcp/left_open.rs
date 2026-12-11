@@ -74,6 +74,7 @@ pub(super) fn glance(state: &State) -> Option<(String, Value)> {
 
 fn record_said(record: &Record) -> String {
     let kind = match record.kind {
+        RecordKind::Pr if record.is_branch() => "branch",
         RecordKind::Pr => "pull request",
         RecordKind::Issue => "issue",
         RecordKind::Pending => "pending item",

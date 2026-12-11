@@ -19,6 +19,7 @@ mod days;
 mod diary;
 mod dropped;
 mod each;
+mod ended;
 mod gists;
 mod guide;
 mod handed;
@@ -66,6 +67,7 @@ mod reviewing;
 mod routines;
 mod saying;
 mod secrets_out;
+mod sectioned;
 mod sourced;
 mod spoken;
 mod step_order;
@@ -81,6 +83,8 @@ mod unpathing;
 mod wholes;
 mod witnessed;
 mod worded;
+
+use ended::{history, named};
 
 use papers::reading::read_doc;
 
@@ -267,16 +271,18 @@ fn answer(
             CAUSE.take();
             read_as::afresh();
             tally.calls += 1;
-            let name = catalogue::current(params.get("name").and_then(Value::as_str).unwrap_or(""));
+            let asked_as = params.get("name").and_then(Value::as_str).unwrap_or("");
+            let name = catalogue::current(asked_as);
             let (stage, check, done, aimed) = match vetted(name, &params) {
                 Ok((args, taken)) => {
                     let args = lenient::as_meant(paths, name, args);
                     let args = held_prints::filled(paths, name, args);
                     let aimed = open_task::aimed(&args);
                     let asked = args.clone();
+                    held_prints::before(paths, name, &asked);
                     let done = called(paths, name, args, taken.as_ref());
                     if let Ok(said) = &done {
-                        held_prints::seen(name, &asked, said);
+                        held_prints::seen(paths, name, &asked, said);
                     }
                     ("tool", None, done, aimed)
                 }
@@ -294,6 +300,10 @@ fn answer(
             let (said, ended) = match done {
                 Ok(said) => {
                     let said = jsonrpc::with_tail(said, name);
+                    let said = match asked_as == name {
+                        true => said,
+                        false => jsonrpc::with_renamed(said, asked_as, name),
+                    };
                     let said = read_as::onto(said);
                     let touch = open_task::touch(name, aimed, writes, &said);
                     if let open_task::Touch::Read(task) = touch {
@@ -670,6 +680,7 @@ pub(crate) fn records_open(task: &Task) -> String {
         .filter(|one| one.stage.open())
         .map(|one| {
             let kind = match one.kind {
+                tisty_core::model::RecordKind::Pr if one.is_branch() => "branch",
                 tisty_core::model::RecordKind::Pr => "pull request",
                 tisty_core::model::RecordKind::Issue => "issue",
                 tisty_core::model::RecordKind::Pending => "pending item",
@@ -708,44 +719,6 @@ fn scoped(args: &Value) -> Result<tisty_core::view::Scope, Refused> {
             "`scope` is open, archive or either — not {said:?}."
         ))),
     }
-}
-
-fn named(status: tisty_core::model::Status) -> &'static str {
-    match status {
-        tisty_core::model::Status::Open => "open",
-        tisty_core::model::Status::Done => "done",
-        tisty_core::model::Status::Dropped => "dropped",
-    }
-}
-
-fn ended(task: &Task) -> String {
-    task.completed_at
-        .map(|at| format!(" on {}", when(at)))
-        .unwrap_or_default()
-}
-
-fn history(task: &Task) -> Refused {
-    let ended = ended(task);
-    let how = match task.status {
-        tisty_core::model::Status::Dropped => {
-            "was dropped — the person decided not to do it —".to_string()
-        }
-        _ => format!("was closed{ended} and"),
-    };
-    let look = match task.hidden {
-        true => {
-            "it is put away, so `workspace_read` does not reach it; if the same work has come back"
-        }
-        false => "if the same work has come back, `workspace_read` how this one ended and",
-    };
-    let ask = saying::ask_to_reopen(task);
-    Refused::Tool(format!(
-        "{:?} {how} is history now: it reads as it ended, and nothing on it changes — not its \
-         day, not its journal, not a mark saying it is done.{ask} And {look} create a new task \
-         with `task_create` whose description says so, naming this one by its title and the day \
-         it ended, with a source of its own. [{}]",
-        task.title, task.id
-    ))
 }
 
 fn room_for_a_notice(body: &str) -> usize {
@@ -1403,13 +1376,9 @@ fn part_asked(body: &str, args: &Value) -> Result<Part, Refused> {
         cut: false,
     };
 
-    if let Some(at) = args.get("section").and_then(Value::as_u64) {
-        let Some((from, to)) = tisty_core::docs::section_lines(body, at as usize) else {
-            return Err(Refused::Tool(format!(
-                "this document has no section {at}. Its card from `workspace_read` \
-                 (`view: \"card\"`) numbers them from 0."
-            )));
-        };
+    if let Some(section) = sectioned::asked(body, args)?
+        && let Some((from, to)) = tisty_core::docs::section_lines(body, section.at)
+    {
         return Ok(bounded_part(body, from, to, room, last));
     }
 

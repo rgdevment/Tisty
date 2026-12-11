@@ -553,8 +553,8 @@ const FOUND_AT_MOST: u64 = 100;
 const LINE_FOUND_AT_MOST: usize = 120;
 const NOT_EVERY_WORD: &str =
     "No task or document holds every word, so these hold the most of them.";
-const DECIDED_NOT_TO_DO: &str =
-    "Decided not to do — the person dropped these; propose them again only if they ask:";
+const DECIDED_NOT_TO_DO: &str = "Decided not to do, or dropped by an agent — each says which; \
+propose them again only if the person asks:";
 
 // A name such as `PYPI_TOKEN_14` is sought whole, so it does not find `PYPI_TOKEN_140`; plain words still find their plurals.
 fn holds(flat: &str, term: &str) -> bool {

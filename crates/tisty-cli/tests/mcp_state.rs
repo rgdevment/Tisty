@@ -764,10 +764,14 @@ fn record_on(
 ) {
     let id = person::task(task);
     let step = place.map(|at| served.person().state().tasks[&id].steps[at].id);
+    // A pull request has its link; one without it is a branch (`a_branch_on`).
+    let url = (kind == tisty_core::model::RecordKind::Pr)
+        .then(|| format!("https://github.com/o/r/pull/{}", title.len()));
     served.person().does(tisty_core::Op::TaskRecord {
         id,
         d: tisty_core::event::RecordAdd {
             step,
+            url,
             ..tisty_core::event::RecordAdd::new(ulid::Ulid::generate(), kind, title, stage)
         },
     });
@@ -1026,6 +1030,38 @@ fn saying_done_names_the_records_still_open_up_to_five() {
         "{text}"
     );
     assert!(!text.contains("PR 5"), "{text}");
+}
+
+#[test]
+fn saying_done_names_a_record_with_no_link_as_a_branch() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    let id = person::task(&task);
+    served.person().does(tisty_core::Op::TaskRecord {
+        id,
+        d: tisty_core::event::RecordAdd::new(
+            ulid::Ulid::generate(),
+            RecordKind::Pr,
+            "Fix the upload",
+            RecordStage::Open,
+        ),
+    });
+
+    let refused = talk.refused(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "Done." }),
+    );
+
+    assert!(
+        refused.contains("Still open on it: branch \"Fix the upload\" (open)."),
+        "{refused}"
+    );
+    assert!(
+        !refused.contains("pull request \"Fix the upload\""),
+        "{refused}"
+    );
 }
 
 #[test]

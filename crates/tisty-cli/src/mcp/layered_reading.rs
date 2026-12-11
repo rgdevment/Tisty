@@ -67,6 +67,47 @@ pub(super) fn record_stage(stage: RecordStage) -> &'static str {
     }
 }
 
+// A pull request with no link yet is a branch: its stage shows, and so does that no PR is open.
+pub(super) fn record_label(record: &Record) -> String {
+    match (record.is_branch(), record.stage) {
+        (true, RecordStage::Open) => "branch, no PR".to_string(),
+        (true, stage) => format!("{}, branch, no PR", record_stage(stage)),
+        (false, stage) => record_stage(stage).to_string(),
+    }
+}
+
+// A branch is not an open PR: each counts apart on its step.
+fn counted_as(key: &str, one: &Record) -> bool {
+    match key {
+        "prs" => one.kind == RecordKind::Pr && !one.is_branch(),
+        "branches" => one.is_branch(),
+        "issues" => one.kind == RecordKind::Issue,
+        _ => one.kind == RecordKind::Pending,
+    }
+}
+
+// Branches with no pull request yet are counted apart, so an open PR is one that has its link.
+fn counted(all: &[&Record], heading: &str, told: &mut Told) -> String {
+    let open = |of: &[&&Record]| of.iter().filter(|one| one.stage.open()).count();
+    let (branches, rest): (Vec<&&Record>, Vec<&&Record>) =
+        all.iter().partition(|one| one.is_branch());
+    let prs = format!("{heading}, {} open of {}", open(&rest), rest.len());
+    if branches.is_empty() {
+        return format!("\n\n{prs}:");
+    }
+    told.whole
+        .insert("branches_open".into(), json!(open(&branches)));
+    let apart = format!(
+        "branches with no pull request yet, {} open of {}",
+        open(&branches),
+        branches.len()
+    );
+    match rest.is_empty() {
+        true => format!("\n\n{heading}: {apart}:"),
+        false => format!("\n\n{prs}; {apart}:"),
+    }
+}
+
 fn kind_word(kind: RecordKind) -> &'static str {
     match kind {
         RecordKind::Pr => "pr",
@@ -241,11 +282,11 @@ impl Reading<'_> {
         })
     }
 
-    fn open_records(&self, step: &Step, kind: RecordKind) -> usize {
+    fn open_records(&self, step: &Step, which: impl Fn(&Record) -> bool) -> usize {
         self.task
             .records
             .iter()
-            .filter(|one| one.step == Some(step.id) && one.kind == kind && one.stage.open())
+            .filter(|one| one.step == Some(step.id) && which(one) && one.stage.open())
             .count()
     }
 
@@ -273,12 +314,13 @@ impl Reading<'_> {
             told.push_str(" (important)");
         }
         let mut counts = Vec::new();
-        for (key, kind, word) in [
-            ("prs", RecordKind::Pr, "open PR(s)"),
-            ("issues", RecordKind::Issue, "open issue(s)"),
-            ("pending", RecordKind::Pending, "pending item(s)"),
+        for (key, word) in [
+            ("prs", "open PR(s)"),
+            ("branches", "branch(es) with no PR"),
+            ("issues", "open issue(s)"),
+            ("pending", "pending item(s)"),
         ] {
-            let open = self.open_records(step, kind);
+            let open = self.open_records(step, |one| counted_as(key, one));
             if open > 0 {
                 kept[key] = json!(open);
                 counts.push(format!("{open} {word}"));
@@ -307,6 +349,9 @@ impl Reading<'_> {
         if record.kind == RecordKind::Pending {
             kept["kind"] = json!("pending");
         }
+        if record.is_branch() {
+            kept["published"] = json!("branch");
+        }
         let step = self.on_a_step(record.step).map(|one| refs.of_id(one));
         if let Some(step) = &step {
             kept["step"] = json!(step);
@@ -330,11 +375,15 @@ impl Reading<'_> {
         let mut told = format!(
             "\n- {} [{}] {}",
             refs.of_id(record.id),
-            record_stage(record.stage),
+            record_label(record),
             record.title
         );
-        if let Some(url) = &record.url {
-            told.push_str(&format!(" — {url}"));
+        match (&record.url, &record.branch) {
+            (Some(url), _) => told.push_str(&format!(" — {url}")),
+            (None, Some(branch)) if record.kind == RecordKind::Pr => {
+                told.push_str(&format!(" — branch `{branch}`"));
+            }
+            _ => {}
         }
         if let Some(step) = &step {
             told.push_str(&format!(" (step {step})"));
@@ -485,9 +534,8 @@ impl Reading<'_> {
         if all.is_empty() {
             return;
         }
-        let open = all.iter().filter(|one| one.stage.open()).count();
         let mut lines = Vec::new();
-        let mut text = format!("\n\n{heading}, {open} open of {}:", all.len());
+        let mut text = counted(&all, heading, told);
         let mut closed_left = 0;
         let mut open_left = 0;
         let mut open_shown = 0;
@@ -538,7 +586,7 @@ impl Reading<'_> {
             .task
             .records
             .iter()
-            .any(|one| one.kind == RecordKind::Pr);
+            .any(|one| one.kind == RecordKind::Pr && !one.is_branch());
         told.text.push_str(&match recorded {
             true => format!(
                 "\nLinked in its notes, {} with no stage recorded:",

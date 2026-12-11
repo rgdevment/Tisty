@@ -84,6 +84,16 @@ fn of_kind(kind: &str) -> &'static [&'static str] {
     }
 }
 
+fn titled_at(paths: &Paths, state: &State, which: &str, args: &Value) -> Result<usize, Refused> {
+    let Some(kept) = state.docs.values().find(|one| one.file == which) else {
+        return Err(Refused::Missing(no_document_called(state, which)));
+    };
+    in_sight(state, kept, which)?;
+    let body = tisty_core::docs::read(&paths.docs(), which).map_err(super::super::hitch)?;
+    let section = super::super::sectioned::asked(&body, args)?;
+    Ok(section.map_or(0, |one| one.at))
+}
+
 fn card_of(paths: &Paths, state: &State, base: Option<&Brain>, id: &str) -> Option<Card> {
     let gate = Gate::new(paths, state);
     let today = jiff::ZonedDateTime::now().date();
@@ -92,14 +102,12 @@ fn card_of(paths: &Paths, state: &State, base: Option<&Brain>, id: &str) -> Opti
 
 pub(in crate::mcp) fn of_doc(paths: &Paths, which: &str, args: &Value) -> Result<Value, Refused> {
     let (state, _) = opened(paths)?;
-    if let Some(at) = args.get("section") {
-        let Some(at) = at.as_u64() else {
-            return Err(Refused::Tool(
-                "`section` takes the `at` of a heading on the document's card, a whole number."
-                    .into(),
-            ));
+    if let Some(sent) = args.get("section") {
+        let at = match sent.as_u64() {
+            Some(at) => at as usize,
+            None => titled_at(paths, &state, which, args)?,
         };
-        return walked(paths, &state, which, at as usize);
+        return walked(paths, &state, which, at);
     }
     if let Some(kind) = text(args, "links") {
         let Some(kept) = state.docs.values().find(|one| one.file == which) else {

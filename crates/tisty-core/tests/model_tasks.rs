@@ -143,11 +143,16 @@ impl Model {
             && !self.has_parts(part)
     }
 
-    /// Open parts go with the whole that ends, so one undo takes them all back.
-    fn drop_open_parts(&mut self, whole: Ulid) {
+    /// Open parts go with the whole that ends, so one undo takes them all back. A part the
+    /// assistant said was done is confirmed with its whole instead of being let go.
+    fn close_open_parts(&mut self, whole: Ulid, finishing: bool) {
         for one in self.seen.values_mut().filter(|s| s.whole == Some(whole)) {
             if one.status == Status::Open {
-                one.status = Status::Dropped;
+                one.status = if finishing && one.word == Some(false) {
+                    Status::Done
+                } else {
+                    Status::Dropped
+                };
             }
         }
     }
@@ -312,7 +317,7 @@ impl Model {
                 let now = jiff::Timestamp::now().in_tz("UTC").unwrap();
                 let exists = self.seen.contains_key(&id);
                 if exists {
-                    self.drop_open_parts(id);
+                    self.close_open_parts(id, true);
                     self.seen.get_mut(&id).unwrap().status = Status::Done;
                 }
                 (state.completing(id, now), exists)
@@ -326,7 +331,7 @@ impl Model {
                 ops.push(Op::TaskDrop { id });
                 let exists = self.seen.contains_key(&id);
                 if exists {
-                    self.drop_open_parts(id);
+                    self.close_open_parts(id, false);
                     self.seen.get_mut(&id).unwrap().status = Status::Dropped;
                 }
                 (ops, exists)
@@ -458,4 +463,18 @@ proptest! {
     fn the_store_keeps_what_the_model_keeps(acts in proptest::collection::vec(act(), 20..=60)) {
         run(&acts)?;
     }
+}
+
+/// Seed that failed in CI: a part the assistant said was done is confirmed when its whole is
+/// finished, not dropped with it.
+#[test]
+fn a_part_said_done_is_confirmed_with_its_whole() {
+    let acts = [
+        Act::Create,
+        Act::Create,
+        Act::Hang { t: 0, whole: 1 },
+        Act::Word { t: 0, drop: false },
+        Act::Finish { t: 1 },
+    ];
+    run(&acts).unwrap();
 }

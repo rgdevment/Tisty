@@ -1924,7 +1924,7 @@ what we meant to do",
     );
     served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "it has had its day" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "it has had its day" }),
     );
 
     let said = served.call(
@@ -3537,7 +3537,7 @@ fn a_count_of_pages_says_how_many_of_them_are_not_awake() {
     );
     served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&one], "body": "it has had its day" }),
+        serde_json::json!({ "action": "flag", "docs": [&one], "reason": "obsolete", "body": "it has had its day" }),
     );
 
     let listed = served.call(
@@ -4254,7 +4254,7 @@ fn an_order_naming_something_that_is_not_a_document_says_what_an_id_looks_like()
 
     let why = served.refused(
         "doc_organize",
-        serde_json::json!({ "action": "reorder_pages", "parent": &book, "order": [&one, "Dos"] }),
+        serde_json::json!({ "action": "reorder_pages", "parent": &book, "order": [&one, "Nada"] }),
     );
 
     assert!(why.contains("no document here is called"), "{why}");
@@ -4273,7 +4273,7 @@ fn an_order_for_a_book_that_is_not_a_document_is_turned_away_the_same_way() {
 
     let why = served.refused(
         "doc_organize",
-        serde_json::json!({ "action": "reorder_pages", "parent": "Libro", "order": [&two, &one] }),
+        serde_json::json!({ "action": "reorder_pages", "parent": "Sin libro", "order": [&two, &one] }),
     );
 
     assert!(why.contains("no document here is called"), "{why}");

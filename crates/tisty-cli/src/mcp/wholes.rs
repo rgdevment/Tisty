@@ -129,7 +129,7 @@ pub(super) fn parts_drafted(
         if !again && let Some(dropped) = super::dropped::alike(state, &title) {
             let card = super::dropped::card(state, dropped);
             return Err(Refused::Tool(format!(
-                "the part {title:?} reads as a task the person dropped: {} Nothing was written. \
+                "the part {title:?} reads as a dropped task: {} Nothing was written. \
                  Leave it out, or set `again` on the task if it is other work.",
                 super::dropped::told(&card)
             )));

@@ -817,7 +817,7 @@ fn a_pull_request_with_only_a_branch_gains_its_link_by_ref_and_keeps_its_title()
         said["content"][0]["text"]
             .as_str()
             .unwrap()
-            .contains("It has its link now; its title stays."),
+            .contains("It was a branch with no pull request; it is the pull request"),
         "{said}"
     );
     let records = records_of(&served, &task);
@@ -2885,4 +2885,235 @@ fn a_long_why_on_a_restaged_record_is_clipped_in_its_steps_trail() {
         .unwrap();
     assert!(longest <= 301, "{restaged}");
     assert_eq!(restaged["cut"], true, "{restaged}");
+}
+
+fn files_a_branch(talk: &mut Connection, task: &str, branch: &str, commit: &str) -> Value {
+    talk.call(
+        "task_note",
+        record_args(
+            task,
+            "Export the data",
+            json!({ "kind": "pr", "stage": "open", "repo": "github.com/owner/repo", "branch": branch, "commit": commit }),
+        ),
+    )
+}
+
+#[test]
+fn a_branch_filed_without_a_link_is_never_called_a_pull_request() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let step = step_ref(&served, &task, 0);
+
+    let said = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Export the data", "step": step,
+                "record": { "kind": "pr", "stage": "open", "repo": "github.com/owner/repo",
+                            "branch": "feat/export", "commit": SHA } }),
+    );
+
+    let text = told(&said);
+    assert!(
+        text.contains("Filed the branch `feat/export`, \"Export the data\""),
+        "{text}"
+    );
+    assert!(text.contains("with no pull request yet"), "{text}");
+    assert!(text.contains("when the pull request opens"), "{text}");
+    assert!(!text.contains("Filed the pull request"), "{text}");
+    assert_eq!(shown(&said)["published"], "branch", "{said}");
+
+    let index = talk.call("workspace_read", json!({ "task": task }));
+    let text = told(&index);
+    assert!(text.contains("[branch, no PR] Export the data"), "{text}");
+    assert!(text.contains("branch `feat/export`"), "{text}");
+    assert!(
+        text.contains("Pull requests: branches with no pull request yet, 1 open of 1:"),
+        "{text}"
+    );
+    assert!(!text.contains("open PR(s)"), "{text}");
+    assert!(text.contains("1 branch(es) with no PR"), "{text}");
+    let steps = shown(&index)["steps"].as_array().unwrap();
+    let one = steps.iter().find(|one| one["ref"] == step).unwrap();
+    assert_eq!(one["branches"], 1, "{index}");
+    assert!(one.get("prs").is_none(), "{index}");
+    assert_eq!(shown(&index)["prs"][0]["published"], "branch", "{index}");
+
+    let nameless = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Another one",
+            json!({ "kind": "pr", "stage": "open", "repo": "github.com/owner/repo" }),
+        ),
+    );
+    assert!(
+        told(&nameless).contains("Filed the branch \"Another one\""),
+        "{nameless}"
+    );
+}
+
+#[test]
+fn the_index_counts_branches_apart_from_open_pull_requests() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    files_a_pr(&mut talk, &task);
+    let before = talk.call("workspace_read", json!({ "task": task }));
+    assert!(
+        told(&before).contains("Pull requests, 1 open of 1:"),
+        "{}",
+        told(&before)
+    );
+    assert!(!told(&before).contains("branches with no pull request yet"));
+
+    files_a_branch(&mut talk, &task, "feat/other", SHA);
+    let index = talk.call("workspace_read", json!({ "task": task }));
+    let text = told(&index);
+    assert!(
+        text.contains(
+            "Pull requests, 1 open of 1; branches with no pull request yet, 1 open of 1:"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.contains("[open] Export the data — https://github.com/Owner/Repo/pull/12"),
+        "{text}"
+    );
+    assert!(
+        text.contains("[branch, no PR] Export the data — branch `feat/other`"),
+        "{text}"
+    );
+    let prs = shown(&index)["prs"].as_array().unwrap();
+    assert_eq!(
+        prs.iter()
+            .filter(|one| one["published"] == "branch")
+            .count(),
+        1,
+        "{index}"
+    );
+}
+
+#[test]
+fn a_branch_takes_its_link_and_reads_as_a_pull_request_after() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let filed = files_a_branch(&mut talk, &task, "feat/export", SHA);
+    let record = shown(&filed)["record"].as_str().unwrap().to_string();
+
+    let said = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Opened",
+            json!({ "kind": "pr", "stage": "open", "url": URL, "branch": "feat/export", "ref": record }),
+        ),
+    );
+
+    let text = told(&said);
+    assert!(
+        text.contains(&format!(
+            "It was a branch with no pull request; it is the pull request {URL} now."
+        )),
+        "{text}"
+    );
+    assert!(shown(&said).get("published").is_none(), "{said}");
+    assert_eq!(records_of(&served, &task).len(), 1);
+
+    let index = talk.call("workspace_read", json!({ "task": task }));
+    let text = told(&index);
+    assert!(
+        text.contains(&format!("[open] Export the data — {URL}")),
+        "{text}"
+    );
+    assert!(text.contains("Pull requests, 1 open of 1:"), "{text}");
+    assert!(!text.contains("no PR"), "{text}");
+    assert!(
+        shown(&index)["prs"][0].get("published").is_none(),
+        "{index}"
+    );
+}
+
+#[test]
+fn a_resent_commit_says_which_commit_it_replaced() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let filed = files_a_branch(&mut talk, &task, "feat/export", SHA);
+    let record = shown(&filed)["record"].as_str().unwrap().to_string();
+    let newer = "fedcba9876543210fedcba9876543210fedcba98";
+
+    let same = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Again",
+            json!({ "stage": "open", "ref": record, "commit": SHA }),
+        ),
+    );
+    assert!(!told(&same).contains("in place of"), "{}", told(&same));
+    assert!(!told(&same).contains("Its commit is"), "{}", told(&same));
+
+    let said = talk.call(
+        "task_note",
+        record_args(
+            &task,
+            "Again",
+            json!({ "stage": "open", "ref": record, "commit": newer }),
+        ),
+    );
+    assert!(
+        told(&said).contains(&format!(
+            "Its commit is now `{newer}`, in place of `{SHA}`."
+        )),
+        "{}",
+        told(&said)
+    );
+    assert_eq!(records_of(&served, &task)[0].commit.as_deref(), Some(newer));
+}
+
+#[test]
+fn a_pending_item_with_a_branch_is_refused_and_taught_the_branch_record() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    for kind in ["pending", "issue"] {
+        let refused = talk.refused(
+            "task_note",
+            record_args(
+                &task,
+                "A title",
+                json!({ "kind": kind, "stage": "open", "branch": "feat/x" }),
+            ),
+        );
+        assert!(refused.contains("`kind: \"pr\"`"), "{refused}");
+        assert!(
+            refused.contains("`repo`, `branch` and `commit` and no `url`"),
+            "{refused}"
+        );
+        assert!(
+            refused.contains("it reads as a branch until its `url` comes"),
+            "{refused}"
+        );
+    }
+    assert!(records_of(&served, &task).is_empty());
+}
+
+#[test]
+fn a_mothers_index_tells_a_parts_branch_as_a_branch() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    files_a_branch(&mut talk, &part, "feat/export", SHA);
+
+    let said = talk.call("workspace_read", json!({ "task": mother }));
+
+    let pr = &shown(&said)["parts"][0]["prs"][0];
+    assert_eq!(pr["published"], "branch", "{said}");
+    let text = told(&said);
+    assert!(text.contains("branch pr-"), "{text}");
+    assert!(text.contains("[branch, no PR]"), "{text}");
+    assert!(!text.contains("PR pr-"), "{text}");
 }

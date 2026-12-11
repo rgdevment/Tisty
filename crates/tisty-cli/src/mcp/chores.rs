@@ -354,7 +354,11 @@ pub(super) fn proposed(
             super::ideas::made_a_task(paths, now, &mut store, source).map(|one| (part.clone(), one))
         })
         .collect();
-    let landed = text(args, "list");
+    let landed = text(args, "list").or_else(|| {
+        mothers_list(&state, whole)
+            .and_then(|id| state.lists.get(&id))
+            .map(|one| one.name.clone())
+    });
     let where_at = match &landed {
         Some(name) => format!("in {name}"),
         None => "in the inbox".to_string(),
@@ -515,6 +519,14 @@ fn filing(state: &State, args: &Value) -> Result<Option<tisty_core::capture::Fil
     Ok(Some(tisty_core::capture::Filing::Marked(name)))
 }
 
+// A part with no list of its own goes in its mother's, as the app files one; a put-away list takes nothing new.
+fn mothers_list(state: &State, part_of: Option<TaskId>) -> Option<tisty_core::ListId> {
+    part_of
+        .and_then(|id| state.tasks.get(&id))
+        .and_then(|mother| mother.list)
+        .filter(|list| state.lists.get(list).is_some_and(|one| !one.archived))
+}
+
 /// One task's events, written nowhere yet, so a whole and its parts land in one transaction.
 pub(super) fn drafted(
     state: &State,
@@ -553,7 +565,10 @@ pub(super) fn drafted(
         date: on,
         deadline: owed,
         priority: ranked(args)?,
-        filing: filing(state, args)?,
+        filing: match filing(state, args)? {
+            None => mothers_list(state, part_of).map(tisty_core::capture::Filing::Kept),
+            said => said,
+        },
         tags,
         repeat,
         source: text(args, "source"),

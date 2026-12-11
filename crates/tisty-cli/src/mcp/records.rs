@@ -150,6 +150,12 @@ fn fresh(
         return Err(moved(task));
     }
     let named = Refs::with(task, Some((record, kind))).of_id(record);
+    let branch = kind == RecordKind::Pr && asked.url.is_none();
+    let what = match (branch, &asked.branch) {
+        (true, Some(name)) => format!("branch `{name}`, {title:?},"),
+        (true, None) => format!("branch {title:?}"),
+        (false, _) => format!("{} {title:?}", kind_said(kind)),
+    };
     let on = step
         .and_then(|one| task.step(one))
         .map(|one| format!(", on its step {:?}", one.text))
@@ -170,11 +176,32 @@ fn fresh(
              is filed with `step`.",
         );
     }
+    let (no_pr, send) = match branch {
+        true => (
+            ", with no pull request yet",
+            "Send this `ref` again with `task_note` (`record`) and its `url` when the pull request \
+             opens, and as it moves on",
+        ),
+        false => (
+            "",
+            "Send its `url` or this `ref` again with `task_note` (`record`) as it moves on",
+        ),
+    };
+    let mut said = json!({
+        "id": id.to_string(),
+        "title": task.title,
+        "record": named,
+        "kind": kind,
+        "stage": asked.stage,
+        "url": asked.url,
+        "repo": repo,
+    });
+    if branch {
+        said["published"] = json!("branch");
+    }
     Ok(told(
         format!(
-            "Filed the {} {title:?} on {:?}{on} as {named}, {}.{cut_said} Send its `url` or this \
-             `ref` again with `task_note` (`record`) as it moves on{}",
-            kind_said(kind),
+            "Filed the {what} on {:?}{on} as {named}, {}{no_pr}.{cut_said} {send}{}",
             task.title,
             stage_word(asked.stage),
             match (kind, asked.stage) {
@@ -184,15 +211,7 @@ fn fresh(
                 _ => ".",
             }
         ),
-        json!({
-            "id": id.to_string(),
-            "title": task.title,
-            "record": named,
-            "kind": kind,
-            "stage": asked.stage,
-            "url": asked.url,
-            "repo": repo,
-        }),
+        said,
     ))
 }
 
@@ -265,28 +284,53 @@ fn moved_on(
             stage_word(asked.stage)
         ),
     };
+    let opened = record.is_branch() && asked.url.is_some();
+    if opened {
+        said.push_str(&format!(
+            " It was a branch with no pull request; it is the pull request {} now.",
+            asked.url.as_deref().unwrap_or_default()
+        ));
+    }
     match (linked, renamed) {
         (_, true) => said.push_str(&format!(
             " Its title is now {:?}.",
             asked.title.as_deref().unwrap_or_default()
         )),
+        (true, false) if opened => said.push_str(" Its title stays."),
         (true, false) => said.push_str(" It has its link now; its title stays."),
         (false, false) => {}
     }
-    if asked.branch.is_some() || asked.commit.is_some() {
-        said.push_str(" Its branch and commit are the ones you sent.");
+    said.push_str(&swapped(record, asked));
+    let mut kept = json!({
+        "id": id.to_string(),
+        "title": task.title,
+        "record": named,
+        "kind": record.kind,
+        "stage": asked.stage,
+        "was": record.stage,
+    });
+    if record.is_branch() && asked.url.is_none() {
+        kept["published"] = json!("branch");
     }
-    Ok(told(
-        said,
-        json!({
-            "id": id.to_string(),
-            "title": task.title,
-            "record": named,
-            "kind": record.kind,
-            "stage": asked.stage,
-            "was": record.stage,
-        }),
-    ))
+    Ok(told(said, kept))
+}
+
+// A branch or commit sent again replaces the one kept, so the answer names what it replaced.
+fn swapped(record: &Record, asked: &Asked) -> String {
+    let mut said = String::new();
+    for (name, had, now) in [
+        ("branch", &record.branch, &asked.branch),
+        ("commit", &record.commit, &asked.commit),
+    ] {
+        match (had, now) {
+            (Some(had), Some(now)) if had != now => {
+                said.push_str(&format!(" Its {name} is now `{now}`, in place of `{had}`."));
+            }
+            (None, Some(now)) => said.push_str(&format!(" Its {name} is `{now}`.")),
+            _ => {}
+        }
+    }
+    said
 }
 
 fn after_closing(
@@ -539,7 +583,9 @@ fn fits(kind: RecordKind, asked: &Asked) -> Result<(), Refused> {
     if kind != RecordKind::Pr && asked.pull_only() {
         return Err(Refused::Tool(
             "`repo`, `branch` and `commit` belong to a pull request; an issue or a pending item \
-             takes none of them. Nothing was written."
+             takes none of them. A branch with no pull request yet is `kind: \"pr\"` with `repo`, \
+             `branch` and `commit` and no `url`: it reads as a branch until its `url` comes. \
+             Nothing was written."
                 .into(),
         ));
     }

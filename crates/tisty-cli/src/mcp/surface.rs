@@ -607,13 +607,16 @@ fn task_resolve(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         "outcome",
         &["done", "not_doing", "reopen", "withdraw"],
     )?;
+    let clean = Value::Object(map_without(args, &["outcome"]));
+    // Taking a word back keeps its `body` as a note, so it is turned like any other.
     if outcome == "withdraw" || (outcome == "reopen" && super::owning::own_word_open(paths, args)) {
-        return super::owning::withdraw(paths, args);
+        return spoken(paths, "task_resolve", &clean, "body", |a| {
+            super::owning::withdraw(paths, a)
+        });
     }
     if outcome != "reopen" {
         super::leading::may_resolve(paths, args)?;
     }
-    let clean = Value::Object(map_without(args, &["outcome"]));
     if outcome != "done" && (text(args, "branch").is_some() || text(args, "pr").is_some()) {
         return Err(Refused::Tool(
             "`branch` and `pr` apply only to `outcome: \"done\"`.".into(),

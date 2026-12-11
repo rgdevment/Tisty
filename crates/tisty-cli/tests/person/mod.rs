@@ -309,6 +309,17 @@ impl Person {
         self.wrote(vec![Op::TaskDrop { id }]);
     }
 
+    // What an agent that filed its own task and then dropped it (an older build) left in the log.
+    pub fn drops_as_the_agent(&self, id: TaskId) {
+        let agent = tisty_core::agent::registered(&self.paths)
+            .unwrap()
+            .expect("the agent is let in");
+        Store::open(self.paths.store(), agent)
+            .unwrap()
+            .append(Op::TaskDrop { id })
+            .unwrap();
+    }
+
     pub fn hides(&self, id: TaskId) {
         self.wrote(vec![Op::TaskHide { id }]);
     }

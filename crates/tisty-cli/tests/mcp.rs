@@ -407,9 +407,21 @@ fn the_old_names_of_resume_and_help_still_answer_as_the_new_ones_do() {
     let helped = served.call("workspace_help", rules.clone());
     let guided = served.call("workspace_guide", rules);
     assert!(helped["result"].is_object(), "{helped}");
+    let (new_text, old_text) = (
+        helped["result"]["content"][0]["text"].as_str().unwrap(),
+        guided["result"]["content"][0]["text"].as_str().unwrap(),
+    );
     assert_eq!(
-        helped["result"]["content"][0]["text"],
-        guided["result"]["content"][0]["text"]
+        old_text,
+        format!(
+            "{new_text}\n\n`workspace_guide` is now `workspace_help`: call it by the new name."
+        )
+    );
+    assert!(!new_text.contains("is now"), "{new_text}");
+    let said = caught_up["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(
+        said.contains("`workspace_catch_up` is now `workspace_resume`"),
+        "{said}"
     );
 }
 
@@ -4932,7 +4944,7 @@ fn a_long_marked_document_read_as_its_outline_still_says_it_is_marked() {
     let doc = wrote_paper(&served, &body);
     let marked = served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "the beta channel was retired in 0.1.0" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "the beta channel was retired in 0.1.0" }),
     );
     assert!(marked["result"]["isError"].is_null(), "{marked}");
 
@@ -4955,7 +4967,7 @@ fn marking_a_document_leaves_it_where_it_is_and_says_so_in_the_listing() {
 
     let marked = served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "the beta channel was retired in 0.1.0" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "the beta channel was retired in 0.1.0" }),
     );
     assert!(marked["result"]["isError"].is_null(), "{marked}");
     assert_eq!(marked["result"]["structuredContent"]["flagged"], true);
@@ -4998,12 +5010,12 @@ fn a_document_already_marked_is_not_marked_again_until_the_person_looks() {
     let doc = wrote_paper(&served, "# Handover\n\nThe beta channel.");
     served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "the beta channel was retired" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "the beta channel was retired" }),
     );
 
     let again = served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "it is still of no use" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "it is still of no use" }),
     );
 
     assert_ne!(again["result"]["isError"], true, "{again}");
@@ -5045,7 +5057,7 @@ fn marking_needs_the_why_and_is_refused_on_what_the_archive_holds() {
     );
     let away = served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "it has had its day" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "it has had its day" }),
     );
     assert_eq!(away["result"]["isError"], true, "{away}");
     assert!(
@@ -5054,6 +5066,37 @@ fn marking_needs_the_why_and_is_refused_on_what_the_archive_holds() {
             .unwrap()
             .contains("archive"),
         "{away}"
+    );
+}
+
+#[test]
+fn marking_a_document_without_a_reason_is_refused_and_marks_nothing() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let doc = wrote_paper(&served, "# Handover\n\nThe beta channel.");
+
+    let bare = served.call(
+        "doc_annotate",
+        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "the beta channel was retired" }),
+    );
+
+    assert_eq!(bare["result"]["isError"], true, "{bare}");
+    let said = bare["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(said.contains("needs a `reason`"), "{bare}");
+    for reason in [
+        "obsolete",
+        "scratch",
+        "wrong",
+        "duplicate_of",
+        "moved",
+        "superseded",
+    ] {
+        assert!(said.contains(reason), "{reason} missing: {bare}");
+    }
+    let read = served.call("workspace_read", serde_json::json!({ "doc": &doc }));
+    assert!(
+        read["result"]["structuredContent"]["flagged"].is_null(),
+        "nothing was marked: {read}"
     );
 }
 
@@ -5696,14 +5739,14 @@ fn an_argument_of_the_wrong_shape_is_refused_instead_of_read_another_way() {
 
     let said = served.call(
         "doc_edit",
-        serde_json::json!({ "mode": "patch", "doc": &doc, "section": "Uno", "content": "## Uno\n\ny" }),
+        serde_json::json!({ "mode": "patch", "doc": &doc, "from": "uno", "to": 5, "content": "## Uno\n\ny" }),
     );
 
     assert_eq!(said["result"]["isError"], true, "{said}");
     let told = said["result"]["content"][0]["text"].as_str().unwrap();
     assert!(
-        told.contains("`section` takes a whole number, and what came was text"),
-        "the heading's words are not its number: {told}"
+        told.contains("`from` takes a whole number, and what came was text"),
+        "the line's words are not its number: {told}"
     );
 }
 

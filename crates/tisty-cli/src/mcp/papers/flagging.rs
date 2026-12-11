@@ -25,7 +25,14 @@ pub(in crate::mcp) fn flag_doc(paths: &tisty_core::Paths, args: &Value) -> Resul
                 FLAG_REASONS.join(", ")
             )));
         }
-        None => None,
+        None => {
+            return Err(Refused::Tool(format!(
+                "marking a document needs a `reason`, one of {}: why it is old, in a word the \
+                 person can sort by. Send it with the `body` and the `docs`; `duplicate_of`, \
+                 `moved` and `superseded` also need `instead`. Nothing was marked.",
+                FLAG_REASONS.join(", ")
+            )));
+        }
     };
     if many
         .iter()

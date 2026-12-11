@@ -138,6 +138,28 @@ pub fn headings(body: &str) -> Vec<(usize, usize, String)> {
     out
 }
 
+/// A title is matched as a person says it, whatever its case and the `#` marks before it.
+pub fn sections_titled(body: &str, said: &str) -> Vec<usize> {
+    let said = said.trim().to_lowercase();
+    let unmarked = said.trim_start_matches('#');
+    let unmarked = match unmarked.starts_with([' ', '\t']) {
+        true => unmarked.trim(),
+        false => said.as_str(),
+    };
+    if said.is_empty() {
+        return Vec::new();
+    }
+    headings(body)
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, _, title))| {
+            let title = title.to_lowercase();
+            title == said || title == unmarked
+        })
+        .map(|(at, _)| at)
+        .collect()
+}
+
 /// Where a section ends: the next heading no deeper than its own, or the end of the document.
 /// The blank lines before the next heading separate the two, so they belong to neither.
 pub fn section_lines(body: &str, at: usize) -> Option<(usize, usize)> {

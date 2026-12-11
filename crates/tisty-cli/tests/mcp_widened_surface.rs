@@ -585,7 +585,7 @@ fn a_flag_an_agent_left_on_a_document_is_lifted() {
     let doc = served.person().writes_doc("# Old plan\n\nStale.\n");
     let flagged = served.call(
         "doc_annotate",
-        json!({ "action": "flag", "docs": [doc], "body": "Superseded by the new plan." }),
+        json!({ "action": "flag", "docs": [doc], "reason": "obsolete", "body": "Superseded by the new plan." }),
     );
     assert!(!refused(&flagged), "{flagged}");
     assert!(doc_named(&served.person().state(), &doc).flagged.is_some());
@@ -1411,4 +1411,167 @@ fn a_task_an_agent_said_done_is_left_out_of_overdue_until_said_done_is_sent() {
 
     assert_eq!(titles(&plain), ["Renew the domain"]);
     assert!(titles(&with_said).contains(&"Send the invoice".to_string()));
+}
+
+fn ringing_task(served: &Served, title: &str, times: &[&str]) -> (String, jiff::civil::Date) {
+    let id = served.person().captures(title).to_string();
+    let day = in_days(20);
+    patched(
+        served,
+        &id,
+        TaskPatch {
+            reminders: Some(times.iter().map(|time| bell(day, time)).collect()),
+            ..TaskPatch::default()
+        },
+    );
+    (id, day)
+}
+
+#[test]
+fn a_priority_change_says_what_it_replaced() {
+    let served = Served::new();
+    let id = filed(&served, "Run the audit");
+
+    let first = served.call("task_update", json!({ "task": id, "priority": "do" }));
+    assert!(
+        said(&first).contains("its priority none \u{2192} do"),
+        "{first}"
+    );
+    assert_eq!(shown(&first)["was"], json!({ "priority": "none" }));
+
+    let second = served.call("task_update", json!({ "task": id, "priority": "decide" }));
+    assert!(
+        said(&second).contains("its priority do \u{2192} decide"),
+        "{second}"
+    );
+    assert_eq!(shown(&second)["was"], json!({ "priority": "do" }));
+
+    let cleared = served.call("task_update", json!({ "task": id, "priority": null }));
+    assert!(
+        said(&cleared).contains("its priority decide \u{2192} none"),
+        "{cleared}"
+    );
+    assert_eq!(shown(&cleared)["was"], json!({ "priority": "decide" }));
+}
+
+#[test]
+fn tag_changes_say_the_tags_they_replaced() {
+    let served = Served::new();
+    let id = served.person().captures("Sort the shelves").to_string();
+
+    let first = served.call("task_update", json!({ "task": id, "add_tags": ["ab"] }));
+    assert!(
+        said(&first).contains("its tags none \u{2192} ab"),
+        "{first}"
+    );
+    assert_eq!(shown(&first)["was"], json!({ "tags": [] }));
+
+    let second = served.call("task_update", json!({ "task": id, "add_tags": ["cd"] }));
+    assert!(
+        said(&second).contains("its tags ab \u{2192} ab, cd"),
+        "{second}"
+    );
+    assert_eq!(shown(&second)["was"], json!({ "tags": ["ab"] }));
+
+    let taken = served.call("task_update", json!({ "task": id, "remove_tags": ["ab"] }));
+    assert!(
+        said(&taken).contains("its tags ab, cd \u{2192} cd"),
+        "{taken}"
+    );
+    assert_eq!(shown(&taken)["was"], json!({ "tags": ["ab", "cd"] }));
+}
+
+#[test]
+fn taking_off_reminders_says_the_ring_times_it_replaced() {
+    let served = Served::new();
+    let (id, day) = ringing_task(&served, "Call the bank", &["09:00:00"]);
+
+    let said_to = served.call(
+        "task_update",
+        json!({ "task": id, "remove_reminders": [format!("{day}T09:00")] }),
+    );
+
+    assert!(!refused(&said_to), "{said_to}");
+    assert!(
+        said(&said_to).contains(&format!("its reminders {day}T09:00:00 \u{2192} none")),
+        "{said_to}"
+    );
+    assert_eq!(
+        shown(&said_to)["was"],
+        json!({ "reminders": [format!("{day}T09:00:00")] })
+    );
+}
+
+#[test]
+fn a_date_and_a_priority_together_join_their_was() {
+    let served = Served::new();
+    let id = filed(&served, "Run the audit");
+    let day = in_days(30).to_string();
+
+    let said_to = served.call(
+        "task_update",
+        json!({ "task": id, "date": day, "priority": "do" }),
+    );
+
+    assert!(!refused(&said_to), "{said_to}");
+    let was = &shown(&said_to)["was"];
+    assert_eq!(was["priority"], json!("none"), "{said_to}");
+    assert!(was.get("date").is_some(), "{said_to}");
+    assert!(was.get("deadline").is_some(), "{said_to}");
+}
+
+#[test]
+fn adding_reminders_alone_says_the_ring_times_before() {
+    let served = Served::new();
+    let (id, day) = ringing_task(&served, "Call the bank", &["10:00:00"]);
+
+    let said_to = served.call(
+        "task_update",
+        json!({ "task": id, "add_reminders": [format!("{day}T16:00")] }),
+    );
+
+    assert!(!refused(&said_to), "{said_to}");
+    assert!(
+        said(&said_to).contains(&format!(
+            "Its reminders {day}T10:00:00 \u{2192} {day}T10:00:00, {day}T16:00:00."
+        )),
+        "{said_to}"
+    );
+    assert_eq!(
+        shown(&said_to)["was"],
+        json!({ "reminders": [format!("{day}T10:00:00")] })
+    );
+}
+
+#[test]
+fn adding_and_taking_off_reminders_says_the_list_before_the_call() {
+    let served = Served::new();
+    let (id, day) = ringing_task(&served, "Call the bank", &["10:00:00"]);
+
+    let said_to = served.call(
+        "task_update",
+        json!({
+            "task": id,
+            "add_reminders": [format!("{day}T16:00")],
+            "remove_reminders": [format!("{day}T10:00")],
+        }),
+    );
+
+    assert!(!refused(&said_to), "{said_to}");
+    assert_eq!(
+        shown(&said_to)["was"],
+        json!({ "reminders": [format!("{day}T10:00:00")] })
+    );
+    assert_eq!(rings(&task_of(&served, &id)), [format!("{day}T16:00:00")]);
+}
+
+#[test]
+fn a_lead_change_alone_has_no_was() {
+    let served = Served::new();
+    let id = filed(&served, "Run the audit");
+
+    let said_to = served.call("task_update", json!({ "task": id, "lead": true }));
+
+    assert!(!refused(&said_to), "{said_to}");
+    assert!(shown(&said_to).get("was").is_none(), "{said_to}");
 }

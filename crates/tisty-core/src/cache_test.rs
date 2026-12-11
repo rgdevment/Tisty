@@ -1978,3 +1978,21 @@ fn a_rebuild_that_read_past_its_fingerprint_is_not_caught_up_twice() {
         "the cache keeps a note twice"
     );
 }
+
+#[test]
+fn who_dropped_a_task_survives_the_cache() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut cache = Cache::open(dir.path()).unwrap().expect("a cache opens");
+    let mut state = State::default();
+    let id = ulid::Ulid::generate();
+    let mut task = crate::Task::new(id, "migrate the billing database", "a0");
+    task.status = crate::model::Status::Dropped;
+    task.dropped_by = Some(crate::model::Owner::Agent);
+    state.tasks.insert(id, task);
+
+    cache.store(&state, "print").unwrap();
+    let back = cache.load("print", true).expect("the cache had it");
+
+    assert_eq!(back.tasks[&id].dropped_by, Some(crate::model::Owner::Agent));
+    assert!(back.tasks[&id].dropped_by_agent());
+}

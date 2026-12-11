@@ -317,17 +317,44 @@ fn reopen_on_an_open_task_with_the_agents_word_acts_as_a_withdraw() {
     let task = served.task(&id);
     assert!(task.resolved.is_none() && task.is_open());
     assert!(task.reopen_asked.is_none());
+    assert!(task.log.iter().any(|one| one.body == "not done after all"));
 }
 
 #[test]
-fn withdrawing_an_untouched_task_with_no_word_drops_it() {
+fn withdrawing_with_no_word_is_refused_and_drops_nothing() {
     let served = Served::new();
-    let id = served.mine("filed by mistake");
+    let fresh = served.mine("filed by mistake");
+    let stepped = served.files(json!({
+        "for": "agent", "title": "with a step", "steps": ["one", "two"]
+    }));
+    answered(&served.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": stepped, "step": "one" }),
+    ));
+    let noted = served.mine("with a note");
+    answered(&served.call(
+        "task_note",
+        json!({ "action": "add", "task": noted, "body": "a first thought" }),
+    ));
+    let routine = served.files(json!({
+        "for": "agent", "title": "water the plants", "repeat": "day"
+    }));
+    let whole = served.mine("the whole");
+    let part = served.files(json!({
+        "for": "agent", "title": "a part", "part_of": whole
+    }));
 
-    let said = withdraw(&served, &id);
+    for id in [&fresh, &stepped, &noted, &routine, &part] {
+        let before = served.person().ops().len();
 
-    assert_eq!(answered(&said)["dropped"], json!(true), "{said}");
-    assert_eq!(served.task(&id).status, Status::Dropped);
+        let said = withdraw(&served, id);
+
+        let why = refused(&said);
+        assert!(why.contains("not_doing"), "{why}");
+        assert!(why.contains("nothing changed"), "{why}");
+        assert_eq!(served.task(id).status, Status::Open, "{why}");
+        assert_eq!(served.person().ops().len(), before, "wrote on {id}");
+    }
 }
 
 #[test]
@@ -345,10 +372,59 @@ fn withdrawing_is_refused_once_the_person_wrote_on_the_task() {
     });
 
     for id in [&noted, &retitled] {
+        let before = served.person().ops().len();
         let said = withdraw(&served, id);
-        assert!(refused(&said).contains("no one else wrote on"), "{said}");
+        assert!(refused(&said).contains("not_doing"), "{said}");
         assert_eq!(served.task(id).status, Status::Open);
+        assert_eq!(served.person().ops().len(), before);
     }
+}
+
+#[test]
+fn withdrawing_a_word_with_a_body_keeps_the_body_as_a_note() {
+    let served = Served::new();
+    let id = served.mine("sign the lease");
+    answered(&served.call(
+        "task_resolve",
+        json!({ "task": id, "outcome": "done", "body": "did it" }),
+    ));
+
+    let said = served.call(
+        "task_resolve",
+        json!({ "task": id, "outcome": "withdraw", "body": "the lease was a draft" }),
+    );
+
+    let told = answered(&said);
+    assert_eq!(told["noted"], json!(true), "{said}");
+    assert_eq!(told["said_done"], json!(false), "{said}");
+    assert!(
+        text(&said).contains("Your `body` is kept as a note."),
+        "{said}"
+    );
+    let task = served.task(&id);
+    assert!(task.resolved.is_none() && task.is_open());
+    assert!(
+        task.log
+            .iter()
+            .any(|one| one.body == "the lease was a draft")
+    );
+}
+
+#[test]
+fn withdrawing_a_word_without_a_body_writes_no_note() {
+    let served = Served::new();
+    let id = served.mine("sign the lease");
+    answered(&served.call(
+        "task_resolve",
+        json!({ "task": id, "outcome": "done", "body": "did it" }),
+    ));
+    let logged = served.task(&id).log.len();
+
+    let said = withdraw(&served, &id);
+
+    assert_eq!(answered(&said)["noted"], json!(false), "{said}");
+    assert!(!text(&said).contains("kept as a note"), "{said}");
+    assert_eq!(served.task(&id).log.len(), logged);
 }
 
 #[test]

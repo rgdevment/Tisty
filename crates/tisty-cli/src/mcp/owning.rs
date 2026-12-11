@@ -5,7 +5,7 @@ use tisty_core::{Paths, State};
 use ulid::Ulid;
 
 use super::asked::text;
-use super::chores::{seen_task, still_in_sight};
+use super::chores::seen_task;
 use super::jsonrpc::told;
 use super::{Refused, hitch, moved, opened, when};
 
@@ -220,65 +220,49 @@ pub(super) fn withdraw(paths: &Paths, args: &Value) -> Result<Value, Refused> {
              reopen it with `task_resolve` (`outcome: \"reopen\"`)."
         )));
     }
-    if let Some(word) = &task.resolved {
-        if word.by != me {
-            return Err(Refused::Tool(format!(
-                "the word on {title:?} is another agent's: only it takes it back. Say what you \
-                 found with `task_note`."
-            )));
-        }
-        let written = store
-            .append_batch_unless(vec![Op::TaskUnresolve { id }], |events| {
-                let held = State::replay(events);
-                held.tasks.get(&id).is_none_or(|now| {
-                    !now.is_open() || now.resolved.as_ref().is_none_or(|w| w.by != me)
-                })
-            })
-            .map_err(hitch)?;
-        if written.is_none() {
-            return Err(moved(task));
-        }
-        return Ok(told(
-            format!("Took back your word on {title:?}: it is open as before, unmarked."),
-            json!({ "id": id.to_string(), "title": title, "open": true, "said_done": false }),
-        ));
-    }
-    let untouched = |held: &State, now: &Task| {
-        held.agents_own(now) && now.created_by.as_ref() == Some(&me) && !now.others_wrote
+    // Only a word comes back: what an agent wants gone, the person confirms.
+    let Some(word) = &task.resolved else {
+        return Err(Refused::Tool(format!(
+            "{title:?} carries no word of yours to take back, so nothing changed: `withdraw` \
+             only takes back what you proposed. If it should not be done, propose that with \
+             `task_resolve` (`outcome: \"not_doing\"`, `body`: why), and the person confirms it."
+        )));
     };
-    if !untouched(&state, task) {
+    if word.by != me {
         return Err(Refused::Tool(format!(
-            "{title:?} carries no word of yours to take back, and it is not a task you filed \
-             that no one else wrote on. Nothing changed."
+            "the word on {title:?} is another agent's: only it takes it back. Say what you \
+             found with `task_note`."
         )));
     }
-    if state.parts_of(id).any(Task::is_open) {
-        return Err(Refused::Tool(format!(
-            "{title:?} still holds open parts: take those back first."
-        )));
-    }
+    let body = text(args, "body");
     let mut ops = Vec::new();
-    if let Some(body) = text(args, "body") {
-        ops.push(logged(id, Ulid::generate(), body));
+    if let Some(body) = &body {
+        ops.push(logged(id, Ulid::generate(), body.clone()));
     }
-    ops.push(Op::TaskDrop { id });
+    ops.push(Op::TaskUnresolve { id });
     let written = store
         .append_batch_unless(ops, |events| {
             let held = State::replay(events);
             held.tasks.get(&id).is_none_or(|now| {
-                !still_in_sight(now)
-                    || !now.is_open()
-                    || now.resolved.is_some()
-                    || !untouched(&held, now)
-                    || held.parts_of(id).any(Task::is_open)
+                !now.is_open() || now.resolved.as_ref().is_none_or(|w| w.by != me)
             })
         })
         .map_err(hitch)?;
     if written.is_none() {
         return Err(moved(task));
     }
+    let kept = match body {
+        Some(_) => " Your `body` is kept as a note.",
+        None => "",
+    };
     Ok(told(
-        format!("Took {title:?} back: it is dropped, as no one else had written on it."),
-        json!({ "id": id.to_string(), "title": title, "open": false, "dropped": true }),
+        format!("Took back your word on {title:?}: it is open as before, unmarked.{kept}"),
+        json!({
+            "id": id.to_string(),
+            "title": title,
+            "open": true,
+            "said_done": false,
+            "noted": body.is_some(),
+        }),
     ))
 }
