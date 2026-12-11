@@ -20,6 +20,6 @@ expression: tool
     },
     "type": "object"
   },
-  "name": "workspace_catch_up",
+  "name": "workspace_resume",
   "title": "Resume workspace state and changes"
 }

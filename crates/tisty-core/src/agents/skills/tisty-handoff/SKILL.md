@@ -56,7 +56,7 @@ What to look for, for a handoff:
 
 ### A. The state
 
-Plain lines, one key each, 900 characters at most in all. Only the first line shows on the task's card and in `workspace_catch_up`, cut at 200 characters. These are the Spanish labels.
+Plain lines, one key each, 900 characters at most in all. Only the first line shows on the task's card and in `workspace_resume`, cut at 200 characters. These are the Spanish labels.
 
 ```markdown
 Ahora: <where it stands and why, a few words>

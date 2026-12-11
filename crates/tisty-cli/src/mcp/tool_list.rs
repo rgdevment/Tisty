@@ -47,7 +47,7 @@ fn listed(items: Items) -> Value {
 fn workspace_tools() -> Vec<Value> {
     vec![
         json!({
-            "name": "workspace_catch_up",
+            "name": "workspace_resume",
             "title": "Resume workspace state and changes",
             "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
             "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open task you were on, and a `cursor`. Writes nothing but your seen-mark. Open items with `workspace_read`; find others with `workspace_search`.",
@@ -91,7 +91,7 @@ fn workspace_tools() -> Vec<Value> {
             "name": "workspace_read",
             "title": "Read a task, document, card, or table",
             "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
-            "description": "Read one task or doc by an ID from `workspace_search` or `workspace_catch_up`; it does not search. Read before you edit: writes need what it returns. `task`: its index of state, steps, records and latest notes; `ref` opens one step or record, `full` every page and the trail (far larger). `doc`: the body and its `print`; past 12,000 chars an outline, then slices by `section`, `from`/`to` or `chars`. `view`: card, links, marks, table, versions, trail or markdown. Read-only.",
+            "description": "Read one task or doc by an ID from `workspace_search` or `workspace_resume`; it does not search. Read before you edit: writes need what it returns. `task`: its index of state, steps, records and latest notes; `ref` opens one step or record, `full` every page and the trail (far larger). `doc`: the body and its `print`; past 12,000 chars an outline, then slices by `section`, `from`/`to` or `chars`. `view`: card, links, marks, table, versions, trail or markdown. Read-only.",
             "inputSchema": shaped(json!({
                 "properties": {
                     "task": { "type": "string", "description": "Task ID, or its title if only one open task has it" },
@@ -115,7 +115,7 @@ fn workspace_tools() -> Vec<Value> {
             }))
         }),
         json!({
-            "name": "workspace_guide",
+            "name": "workspace_help",
             "title": "Read Tisty rules, syntax, and help",
             "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false },
             "description": "Read Tisty's own manual, not workspace data: workflow `rules`, `markdown` extensions or app `help`. Use it after a refusal you do not understand or before work of a kind new to this session (ideas, tables, a handoff); the server instructions hold the basics. No `topic` returns a short index; then fetch one topic or section. Static text; writes nothing; a `tisty-*` topic logs its name only.",
@@ -150,7 +150,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "deadline": { "type": "string", "description": "YYYY-MM-DD" },
                     "remind": { "type": "array", "items": { "type": "string" }, "description": "Ring times, YYYY-MM-DD HH:MM (<=32); a bare day rings at 09:00" },
                     "priority": { "type": "string", "enum": ["do", "decide", "delegate", "minor"], "description": "Eisenhower quadrant, when the person gives one" },
-                    "list": { "type": "string", "description": "List name (see `workspace_catch_up`)" },
+                    "list": { "type": "string", "description": "List name (see `workspace_resume`)" },
                     "new_list": { "type": "boolean", "description": "Make `list`, at the person's request" },
                     "tags": { "type": "array", "items": { "type": "string" }, "description": "Subject words (<=32; reuse existing tags)" },
                     "steps": { "type": "array", "items": { "type": "string" }, "description": "Checklist (<=200, <=100 chars each)" },

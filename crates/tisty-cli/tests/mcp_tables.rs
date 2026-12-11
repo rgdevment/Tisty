@@ -361,11 +361,11 @@ fn the_language_s_tables_topic_tells_the_column_types_and_counts_as_tisty_s_own(
     let served = Served::new();
 
     let topic = served.call(
-        "workspace_guide",
+        "workspace_help",
         json!({ "kind": "markdown", "topic": "tables" }),
     )["result"]
         .clone();
-    let index = served.call("workspace_guide", json!({ "kind": "markdown" }))["result"].clone();
+    let index = served.call("workspace_help", json!({ "kind": "markdown" }))["result"].clone();
 
     assert!(said(&topic).contains("### Column types"), "{topic}");
     let (added, plain) = said(&index).split_once("Markdown as anywhere").unwrap();

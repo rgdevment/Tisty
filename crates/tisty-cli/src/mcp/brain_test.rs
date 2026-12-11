@@ -110,7 +110,7 @@ fn the_gate_lets_through_only_what_find_and_read_would_show() {
 #[test]
 fn each_tool_brain_took_over_names_its_way_and_no_other_does() {
     let expected = [
-        ("catch_up", "workspace_catch_up"),
+        ("catch_up", "workspace_resume"),
         ("brain", "workspace_search"),
         ("find", "workspace_search"),
         ("docs", "workspace_search"),
@@ -119,9 +119,9 @@ fn each_tool_brain_took_over_names_its_way_and_no_other_does() {
         ("tags", "workspace_search"),
         ("read", "workspace_read"),
         ("read_doc", "workspace_read"),
-        ("rules", "workspace_guide"),
-        ("language", "workspace_guide"),
-        ("help", "workspace_guide"),
+        ("rules", "workspace_help"),
+        ("language", "workspace_help"),
+        ("help", "workspace_help"),
         ("propose", "task_create"),
         ("describe", "task_update"),
         ("rename", "task_update"),
@@ -164,10 +164,10 @@ fn each_tool_brain_took_over_names_its_way_and_no_other_does() {
         assert!(said.ends_with("Nothing was done."), "{said}");
     }
     for current in [
-        "workspace_catch_up",
+        "workspace_resume",
         "workspace_search",
         "workspace_read",
-        "workspace_guide",
+        "workspace_help",
         "task_create",
         "task_update",
         "task_edit_steps",

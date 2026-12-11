@@ -417,7 +417,7 @@ fn a_page_hung_under_a_hidden_task_s_page_is_read_as_one_nobody_has() {
             "workspace_search",
             json!({ "query": "escondida", "scope": "either" }),
         ),
-        ("workspace_catch_up", json!({})),
+        ("workspace_resume", json!({})),
     ] {
         let said = served.call(name, args.clone()).to_string();
         for word in SECRET {

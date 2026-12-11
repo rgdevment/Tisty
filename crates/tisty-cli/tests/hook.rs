@@ -249,7 +249,7 @@ fn the_hook_and_catch_up_say_the_same_of_the_task_left_open() {
     let started = started(&home);
     let caught = agent.ask(
         "tools/call",
-        json!({ "name": "workspace_catch_up", "arguments": {} }),
+        json!({ "name": "workspace_resume", "arguments": {} }),
     );
     let last = &caught["result"]["structuredContent"]["last"];
     let said = caught["result"]["content"][0]["text"].as_str().unwrap();
@@ -274,7 +274,7 @@ fn what_the_person_moved_since_the_last_catch_up_comes_with_it() {
     let home = Home::new();
     home.person().lets_the_agent_in();
     let mut agent = home.connect("claude-code");
-    agent.call("workspace_catch_up", json!({}));
+    agent.call("workspace_resume", json!({}));
     std::thread::sleep(std::time::Duration::from_millis(20));
     home.person().captures("Buy the new cable");
 
@@ -295,7 +295,7 @@ fn a_hidden_task_and_the_diary_never_reach_a_starting_session() {
         json!({ "for": "agent", "title": "Secret errand", "list": "Personal", "steps": ["one"] }),
     );
     let secret = home.person().id_of("Secret errand");
-    agent.call("workspace_catch_up", json!({}));
+    agent.call("workspace_resume", json!({}));
     std::thread::sleep(std::time::Duration::from_millis(20));
     home.person().hides(secret);
     let today = jiff::ZonedDateTime::now().date();
@@ -1896,7 +1896,7 @@ fn what_moved_is_one_line_of_counts_without_naming_what_moved() {
     let home = Home::new();
     home.person().lets_the_agent_in();
     let mut agent = home.connect("claude-code");
-    agent.call("workspace_catch_up", json!({}));
+    agent.call("workspace_resume", json!({}));
     std::thread::sleep(std::time::Duration::from_millis(20));
     home.person().captures("Buy the new cable");
 
@@ -1936,7 +1936,7 @@ fn what_moved_and_what_is_pressing_share_one_line_joined_by_a_semicolon() {
     let home = Home::new();
     home.person().lets_the_agent_in();
     let mut agent = home.connect("claude-code");
-    agent.call("workspace_catch_up", json!({}));
+    agent.call("workspace_resume", json!({}));
     std::thread::sleep(std::time::Duration::from_millis(20));
     let late = home.person().captures("Pay the old bill");
     home.person().dates(late, "2020-01-01");
@@ -2878,7 +2878,7 @@ fn the_hook_lists_what_another_client_left_while_catch_up_last_keeps_to_this_cli
     let started = started(&home);
     let caught = claude.ask(
         "tools/call",
-        json!({ "name": "workspace_catch_up", "arguments": {} }),
+        json!({ "name": "workspace_resume", "arguments": {} }),
     );
     let last = caught["result"]["structuredContent"]["last"].to_string();
 

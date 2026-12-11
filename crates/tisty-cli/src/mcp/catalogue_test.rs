@@ -36,3 +36,13 @@ fn each_tool_says_the_hints_its_effect_gives() {
         );
     }
 }
+
+#[test]
+fn the_old_names_of_resume_and_help_are_tools_that_only_read() {
+    for old in ["workspace_catch_up", "workspace_guide"] {
+        assert!(is_tool(old), "{old}");
+        assert!(!writes(old), "{old}");
+    }
+    assert_eq!(known("workspace_catch_up"), Some("workspace_resume"));
+    assert_eq!(known("workspace_guide"), Some("workspace_help"));
+}

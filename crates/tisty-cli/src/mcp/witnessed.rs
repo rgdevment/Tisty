@@ -20,7 +20,7 @@ enum Kind {
 impl Kind {
     fn of(tool: &str) -> Kind {
         match tool {
-            "workspace_search" | "workspace_catch_up" => Kind::Search,
+            "workspace_search" | "workspace_resume" => Kind::Search,
             other if !super::catalogue::writes(other) => Kind::Read,
             _ => Kind::Write,
         }

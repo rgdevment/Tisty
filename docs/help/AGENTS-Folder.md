@@ -1915,10 +1915,10 @@ For example, you ask Claude Code «Which of my rules do you read?». This is wha
 
 **1. It reads its guide.**
 
-`workspace_guide` with `kind: "rules"` and `topic: "documents/agents"` brings the section on the folder:
+`workspace_help` with `kind: "rules"` and `topic: "documents/agents"` brings the section on the folder:
 
 ```json
-{ "name": "workspace_guide", "arguments": { "kind": "rules", "topic": "documents/agents" } }
+{ "name": "workspace_help", "arguments": { "kind": "rules", "topic": "documents/agents" } }
 ```
 
 ```text

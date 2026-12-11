@@ -270,7 +270,7 @@ fn keeping(_: &Paths, said: Option<&str>) -> String {
         None => "the one document on its subject".to_string(),
     };
     format!(
-        "Keep the decision we just made in Tisty, in {about}. Call `workspace_guide` \
+        "Keep the decision we just made in Tisty, in {about}. Call `workspace_help` \
          (`kind: \"rules\"`, `topic: \"documents/living\"`) first. Ask `workspace_search` for that \
          document and `workspace_read` (`view: \"card\"`) for its card, then write the decision \
          with `doc_edit` (`mode: \"patch\"`) in the passage it belongs to, dated and with its \
@@ -289,7 +289,7 @@ fn sheet_named(paths: &Paths) -> String {
             super::ideas::sheet(paths, &state).map(|(kept, _)| doc_named(&state, &kept.file))
         })
         .map_or_else(
-            || "the Ideas sheet (`workspace_catch_up` names it)".to_string(),
+            || "the Ideas sheet (`workspace_resume` names it)".to_string(),
             |named| format!("the Ideas sheet, {named}"),
         )
 }
@@ -300,7 +300,7 @@ fn brainstorming(paths: &Paths, said: Option<&str>) -> String {
         None => "about what we have been talking about".to_string(),
     };
     format!(
-        "Brainstorm with me in Tisty {about}. Call `workspace_guide` (`kind: \"rules\"`, \
+        "Brainstorm with me in Tisty {about}. Call `workspace_help` (`kind: \"rules\"`, \
          `topic: \"ideas\"`) first. Offer ideas a few words long, 140 characters at most, \
          numbered so I can pick, and say which ones are already on {} or already a task or a \
          document (`workspace_search`). Jot nothing until I say which to keep; then call \
@@ -316,7 +316,7 @@ fn sorting_ideas(paths: &Paths, said: Option<&str>) -> String {
         None => "every idea".to_string(),
     };
     format!(
-        "Help me sort out my ideas in Tisty. Call `workspace_guide` (`kind: \"rules\"`, \
+        "Help me sort out my ideas in Tisty. Call `workspace_help` (`kind: \"rules\"`, \
          `topic: \"ideas\"`) first, then call `workspace_read` on {}, and look at {which} on it. \
          Tell me in a few lines, by their words and never by id, which belong together and why, \
          which would become a task and in which list, which belong in a document and which one \

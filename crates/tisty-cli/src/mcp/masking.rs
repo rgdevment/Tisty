@@ -61,7 +61,7 @@ pub(super) fn answer_masked(paths: &Paths, mut said: Value) -> Value {
 
 // Tisty's own guides name example tasks that were never there, and must reach the agent as written.
 pub(super) fn reads_the_persons_words(name: &str) -> bool {
-    name != "workspace_guide"
+    name != "workspace_help"
 }
 
 fn rewritten_keys(name: &str) -> &'static [&'static str] {

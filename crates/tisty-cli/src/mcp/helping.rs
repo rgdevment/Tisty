@@ -19,7 +19,7 @@ fn page_of(lang: &str, topic: &str) -> Option<&'static tisty_help::Page> {
 fn indexed(lang: &str) -> String {
     let mut out = String::from(
         "How Tisty itself works, from the pages its own Help and tisty.app show: tasks, documents, \
-         sync, encryption, assistants, shortcuts. Ask `workspace_guide` (`kind: \"help\"`) with a \
+         sync, encryption, assistants, shortcuts. Ask `workspace_help` (`kind: \"help\"`) with a \
          `topic` for one page. A link written help:<topic> names another page to ask for.\n",
     );
     let mut section = "";

@@ -1915,10 +1915,10 @@ Por ejemplo, le pides a Claude Code «¿Qué reglas mías lees?». Esto es lo qu
 
 **1. Lee su guía.**
 
-`workspace_guide` con `kind: "rules"` y `topic: "documents/agents"` trae la sección sobre la carpeta:
+`workspace_help` con `kind: "rules"` y `topic: "documents/agents"` trae la sección sobre la carpeta:
 
 ```json
-{ "name": "workspace_guide", "arguments": { "kind": "rules", "topic": "documents/agents" } }
+{ "name": "workspace_help", "arguments": { "kind": "rules", "topic": "documents/agents" } }
 ```
 
 ```text

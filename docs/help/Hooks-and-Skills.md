@@ -624,7 +624,7 @@ The chain is idea → definition → task.
 - The project's document names its parent task in a `with_task:` line. So it goes to the archive when that task is closed, and comes back if you reopen it.
 
 **“Where were we?”** has no skill of its own.
-The hook at the start of a session already hands the agent its open tasks. Tisty's instructions tell it to start by catching up with `workspace_catch_up`.
+The hook at the start of a session already hands the agent its open tasks. Tisty's instructions tell it to start by catching up with `workspace_resume`.
 
 **Each agent picks up its own**
 It goes to the last thing it left, not another agent's. To carry on with what another left, name the task by its title.
@@ -787,7 +787,7 @@ Yisset uses Codex, which she connected to Tisty months ago, without hooks. Today
 
 1. **She connects Claude Code.** In **Settings › Agents › Connected**, she presses **Connect to Tisty** on its row, reads the three parts and the files, and presses **Connect**. The row says «Listening · Hooks · Skills» and, when she opens it, **Hooks** says «No sessions yet». She quits Claude Code and opens it again.
 2. **She gives it a job.** Yisset asks it to plan the export of the monthly report. The agent files it as a task with four steps. That afternoon it reads the format, ticks the first step and leaves the state.
-3. **“Where were we?”** The next day, when the session opens, the hook hands Claude Code the open tasks it wrote on this computer. **Hooks**, in its row, now says «Last used: 09:12». Tisty's instructions tell the agent to start with `workspace_catch_up` and open the task it was on. The state comes first, with what was decided the day before.
+3. **“Where were we?”** The next day, when the session opens, the hook hands Claude Code the open tasks it wrote on this computer. **Hooks**, in its row, now says «Last used: 09:12». Tisty's instructions tell the agent to start with `workspace_resume` and open the task it was on. The state comes first, with what was decided the day before.
 4. **It works and ticks.** Once the export is done, it ticks both steps and leaves the state, all in a single call. Had it forgotten, the hook would have handed the turn back once, because it edited files without writing anything in Tisty.
 5. **“Leave this ready for the next agent.”** The `tisty-handoff` skill asks it to leave it on the task, not in the conversation: the state up to date, and a note with what it ruled out, the next step and the branch.
 6. **Codex carries on.** Codex's row says «Listening · Skills»: Yisset never gave it hooks, and keeps it that way. Codex reads Tisty's skills anyway, since they landed in the shared `~/.agents/skills`. Yisset names the task by its title, and Codex reads Claude Code's state and note before carrying on.

@@ -9,10 +9,10 @@ Tisty is one person's local workspace of tasks and documents.\n\
 - **You may**: write, move, sort and mend tasks and docs. **When they ask here**: their tasks' dates, reminders, priority; say what it was before. **Their yes in the window**: `task_resolve`, taking their task, `doc_annotate(flag)`. **Only they** delete.\n\
 - **Update in place**: `workspace_search` first (archive too); `doc_edit` over duplicates; `source` on `task_create`.\n\
 - **Kept in Tisty**: What anyone reads later goes here, not a loose file; a brief for another session, in a task.\n\
-- **Session loop**: `workspace_catch_up` -> `workspace_read` -> `task_edit_steps(tick+state)` / `task_note(step)` -> `task_resolve`. Read a task before writing its state.\n\
+- **Session loop**: `workspace_resume` -> `workspace_read` -> `task_edit_steps(tick+state)` / `task_note(step)` -> `task_resolve`. Read a task before writing its state.\n\
 - **Formatting**: Headings, one-line paragraphs, lists, tables. On refusal, fix the call; never resend it unchanged.\n\
 \n\
-Guides: `workspace_guide`, `kind: \"rules\"` (`tasks`, `documents`, `tidying`, `ideas`, recipes `plan`, `catch-up`, `handoff`, `tidy`, skills `tisty-*`), `kind: \"markdown\"` or `\"help\"`.";
+Guides: `workspace_help`, `kind: \"rules\"` (`tasks`, `documents`, `tidying`, `ideas`, recipes `plan`, `catch-up`, `handoff`, `tidy`, skills `tisty-*`), `kind: \"markdown\"` or `\"help\"`.";
 
 const TAUGHT: &str = "\
 ## What Tisty is, and your place in it
@@ -67,7 +67,7 @@ page it becomes one.
 - Each thing once, linked from elsewhere; what to do, not what to avoid; no line that adds \
 nothing.
 
-When you edit, leave the passage at least as ordered as you found it. `workspace_guide` \
+When you edit, leave the passage at least as ordered as you found it. `workspace_help` \
 (`kind: \"markdown\"`) gives Tisty's marks one topic at a time.
 
 ## A task, a document or an idea
@@ -91,7 +91,7 @@ something to keep: a few words, 140 at most, dated, on the Ideas sheet. It waits
 person to sort it out: it becomes a task, goes into the document on its subject, or is set aside. \
 A note is something else: the dated line in a task's journal, which `task_note` writes. When the \
 person says «jot this idea» or asks for a brainstorm, the ideas go on the Ideas sheet, as \
-`workspace_guide` (`kind: \"rules\"`, `topic: \"ideas\"`) says.
+`workspace_help` (`kind: \"rules\"`, `topic: \"ideas\"`) says.
 
 So: something that will be done is a task — call `task_create`. Something that will be looked up \
 again is a document — call `doc_create`, or update the one that covers it. A recipe is not a \
@@ -197,7 +197,7 @@ is a piece finished on its own, with its steps.
 Fill in what you know: a title alone is a fine task, and a deadline nobody gave is \
 worse than none. Write in the language the person writes in. Dates are plain ISO (2026-08-31): \
 work out which day «Monday» is from today's date above before calling. Name the list it belongs in \
-— `workspace_catch_up` says which; make one only if asked (`new_list`); a task stays in the \
+— `workspace_resume` says which; make one only if asked (`new_list`); a task stays in the \
 inbox only when the person asks for that or no list fits, and then say which list you would have used.
 
 A date is not a warning. Something that happens once at a set hour and cannot be caught up on — \
@@ -292,7 +292,7 @@ state. What is up next is Tisty's.
 
 ## Picking up where you left off
 
-A session starts with `workspace_catch_up`, without `since`: what moved since you were last here \
+A session starts with `workspace_resume`, without `since`: what moved since you were last here \
 and who moved it, five of each, the next call bringing the rest; and in `last` the open task you were on, with how far it got. `workspace_read` it before \
 anything else. It also names in `pressing`, five at most, the open tasks overdue, due soon, for today or late, in that \
 order: tell the person, and take one up when it is yours \
@@ -309,7 +309,7 @@ if the work is done. It comes once, until you write on that task again.
 
 ## Documents
 
-Start with `workspace_catch_up`, which says where things stand and what moved since you were last here; \
+Start with `workspace_resume`, which says where things stand and what moved since you were last here; \
 `workspace_search` (`mode` «taxonomy») names the folders, and `mode` «folder» their documents. Before opening a document see whether it carries a \
 `gist`, an earlier reader's summary: it helps you choose, never stands in for the text, and one \
 marked `stale` was written against an older version. After reading a long document, leave yours \
@@ -329,7 +329,7 @@ serves, `doc_edit_table` changes a table by its rows and columns without touchin
 `doc_edit` (`mode` «append») adds only where the order of entries is the point. A whole rewrite that keeps \
 everything the document said, reordered or not, is a plain rewrite; one that takes out or folds \
 what was there is a compaction, sent with `mode` «compact», and with `person_asked` on the person's \
-document when they asked for it, as `workspace_guide` (`kind` «rules», `topic` «tidying») says. If anything was \
+document when they asked for it, as `workspace_help` (`kind` «rules», `topic` «tidying») says. If anything was \
 written in between, the print no longer matches and nothing is written — read again rather than \
 retrying. When a write comes back saying something you did not expect, `doc_edit` (`mode` «restore») puts the \
 document back.
@@ -345,7 +345,7 @@ Handing a document to a person is theirs to do: Share in the window sends it thr
 encrypted, and says so when Folio cannot be reached. Get it ready — current state first, open \
 questions listed — and tell them it is ready; never paste it whole as the handover.
 
-Everything you write has a place. `workspace_search` (`mode` «taxonomy»), or `workspace_catch_up`, names the folders: put a \
+Everything you write has a place. `workspace_search` (`mode` «taxonomy»), or `workspace_resume`, names the folders: put a \
 document in the one its subject belongs to, as a task goes in its list. When none fits, ask the \
 person, suggesting a name — «Shall I keep it in a new folder Work / Login?» — and make the folder \
 with `doc_organize` (`action` «create_folder») only once they agree. A document stays outside every folder only when the person asks for that, \
@@ -395,7 +395,7 @@ the outline; nobody writes one by hand.
 
 ## Compacting
 
-A task's page is compacted with `doc_edit` (`mode` «digest_task_notes»), as `workspace_guide` (`kind` «rules», `topic` «tasks/page») says; what follows \
+A task's page is compacted with `doc_edit` (`mode` «digest_task_notes»), as `workspace_help` (`kind` «rules», `topic` «tasks/page») says; what follows \
 is for documents. A document that grew by sessions is yours to put back in order when you meet \
 it, after the write you were asked for, rather than add a page. The signs are on the card `workspace_read` (`view` «card») gives: pages named after \
 a session, a page of a few lines, a heading twice (`repeated`), a document titled like this one \
@@ -423,7 +423,7 @@ one the person wrote is named to them once, with what you \
 would do, as a question of its own — a yes given to several questions at once does not cover \
 marking what they wrote. If they keep both, the history says so and you do not ask again. \
 `alike` is a hint: titles alike on unrelated subjects are left alone.\n\
-4. Then `doc_edit` (`mode` «compact»), whole, in the shape `workspace_guide` (`kind` «rules», `topic` «documents/living») gives: today first, then the subject, \
+4. Then `doc_edit` (`mode` «compact»), whole, in the shape `workspace_help` (`kind` «rules», `topic` «documents/living») gives: today first, then the subject, \
 the decisions, and a history saying what moved where, what was settled, and every link and file \
 you took out, by its address or the title of the document it leads to — one lost without a name \
 is refused; links to nothing and to documents you marked in this pass need no line. What holds \
@@ -449,7 +449,7 @@ even when it may be worth keeping: keeping it is the person's choice. «Clean up
 away»: `doc_annotate` (`action` «archive» or «unarchive») puts a document away, or \
 brings it back, only when the person says archive, put away or bring back. \
 Nothing here closes, drops or erases a task: finishing one is `task_resolve` (`outcome` «done»), and the closing stays \
-theirs. An idea on the Ideas sheet is marked the same way, one by one, never the whole sheet: `workspace_guide` (`kind` «rules», `topic` «ideas»).
+theirs. An idea on the Ideas sheet is marked the same way, one by one, never the whole sheet: `workspace_help` (`kind` «rules», `topic` «ideas»).
 
 ## Writing
 
@@ -461,7 +461,7 @@ opens with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`, wr
 document where it belongs, and `[!IDEA]` is a sticky note; `task_note` is a task's journal and never that. Plain Markdown is \
 enough: it is turned into the Tisty language on the way in, and the answer says what changed \
 under `turned`. A document is tagged by #word in its text or in `tags:` atop it, for what it is about, \
-reusing the tags `workspace_catch_up` shows: six is already a lot, and past 64 the rest are dropped. `workspace_guide` (`kind` «markdown») \
+reusing the tags `workspace_resume` shows: six is already a lot, and past 64 the rest are dropped. `workspace_help` (`kind` «markdown») \
 lists what Tisty adds to Markdown and gives one topic at a time. When the person asks \
 how to write something, point them to https://markdown.tisty.app (Spanish under /es/). \
 Tisty links what you name exactly — a bare id, or a title in quotes that one thing carries — \
@@ -502,7 +502,7 @@ person to sort it out: it becomes a task, goes into the document on its subject,
 
 Ideas is the person's sheet of ideas: an ordinary document with `brainstorm: on` in its \
 properties, pinned at the top of the Library and shown as sticky notes, whatever title it carries \
-in their language. `workspace_catch_up` names it and says how many ideas wait. With no sheet yet, make it \
+in their language. `workspace_resume` names it and says how many ideas wait. With no sheet yet, make it \
 with `doc_create`, in no folder. `doc_create` takes no `properties`: they are the first lines of \
 `body`, between `---` lines, and the title, in their language, comes after them:
 ```json
@@ -633,7 +633,7 @@ const SECTIONS: &[(&str, &str, &str)] = &[
     (
         "picking-up",
         "Picking up where you left off",
-        "`workspace_catch_up`, the state, `print`, the `ask` nudge",
+        "`workspace_resume`, the state, `print`, the `ask` nudge",
     ),
     (
         "reading",
@@ -696,7 +696,7 @@ const INDEX: &str = "\
 
 ## What else to ask for
 
-`workspace_guide` with `kind: \"rules\"` and one `topic`:
+`workspace_help` with `kind: \"rules\"` and one `topic`:
 - `\"basics\"`: what Tisty is, your place in it, and why the rules above hold.
 - `\"tasks\"`: its sections — creating, dates, working, its page, layers and records, picking up \
 — each then read alone as `\"tasks/<section>\"`.
@@ -791,7 +791,7 @@ fn sectioned(topic: &str) -> Option<String> {
     let whole = whole_topic(topic)?;
     Some(format!(
         "## The {topic} rules, by section\n\n\
-         Ask `workspace_guide` (`kind: \"rules\"`) for the one you need now, by its `topic`:\n{}\n\n\
+         Ask `workspace_help` (`kind: \"rules\"`) for the one you need now, by its `topic`:\n{}\n\n\
          `\"{topic}/whole\"` brings all {} at once: {}.",
         lines.join("\n"),
         lines.len(),
@@ -822,7 +822,7 @@ fn every_section() -> String {
     let all = joined(|_| true);
     format!(
         "## Every rule, by section\n\n\
-         Ask `workspace_guide` (`kind: \"rules\"`) for the section you need now, by its `topic`:\n{}\n\n\
+         Ask `workspace_help` (`kind: \"rules\"`) for the section you need now, by its `topic`:\n{}\n\n\
          `\"all/whole\"` brings every rule at once: {}.",
         lines.join("\n"),
         weight(&all)
@@ -910,10 +910,10 @@ impl Effect {
 }
 
 pub(super) const EFFECTS: [(&str, Effect); 15] = [
-    ("workspace_catch_up", Effect::Looks),
+    ("workspace_resume", Effect::Looks),
     ("workspace_search", Effect::Reads),
     ("workspace_read", Effect::Reads),
-    ("workspace_guide", Effect::Reads),
+    ("workspace_help", Effect::Reads),
     ("task_create", Effect::Adds),
     ("task_update", Effect::Replaces),
     ("task_edit_steps", Effect::Rewrites),
@@ -927,11 +927,25 @@ pub(super) const EFFECTS: [(&str, Effect); 15] = [
     ("file_transfer", Effect::Rewrites),
 ];
 
+// Names a tool went by before: still answered under them, never listed.
+const FORMERLY: [(&str, &str); 2] = [
+    ("workspace_catch_up", "workspace_resume"),
+    ("workspace_guide", "workspace_help"),
+];
+
+pub(crate) fn current(name: &str) -> &str {
+    FORMERLY
+        .iter()
+        .find(|(was, _)| *was == name)
+        .map_or(name, |(_, now)| now)
+}
+
 pub(crate) fn is_tool(name: &str) -> bool {
     known(name).is_some()
 }
 
 pub(crate) fn known(name: &str) -> Option<&'static str> {
+    let name = current(name);
     EFFECTS
         .iter()
         .find(|(named, _)| *named == name)
@@ -939,6 +953,7 @@ pub(crate) fn known(name: &str) -> Option<&'static str> {
 }
 
 pub(crate) fn writes(name: &str) -> bool {
+    let name = current(name);
     EFFECTS
         .iter()
         .find(|(named, _)| *named == name)

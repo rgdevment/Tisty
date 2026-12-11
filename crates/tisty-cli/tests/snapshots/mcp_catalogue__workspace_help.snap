@@ -40,6 +40,6 @@ expression: tool
     ],
     "type": "object"
   },
-  "name": "workspace_guide",
+  "name": "workspace_help",
   "title": "Read Tisty rules, syntax, and help"
 }

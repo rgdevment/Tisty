@@ -112,11 +112,11 @@ pub(super) fn glance(paths: &Paths, state: &State) -> Option<(String, Value)> {
         match waiting {
             0 => format!(
                 "The Ideas sheet, {named}, holds no idea now: new ones are jotted on it, as \
-                 `workspace_guide` (`kind: \"rules\"`, `topic: \"ideas\"`) says."
+                 `workspace_help` (`kind: \"rules\"`, `topic: \"ideas\"`) says."
             ),
             _ => format!(
                 "The Ideas sheet, {named}, holds {waiting} idea(s) not yet sorted{marks}: \
-                 `workspace_guide` (`kind: \"rules\"`, `topic: \"ideas\"`) says how to work them."
+                 `workspace_help` (`kind: \"rules\"`, `topic: \"ideas\"`) says how to work them."
             ),
         },
         json!({
@@ -136,7 +136,7 @@ pub(super) fn about_sheet(
     let marked = brainstorm::marked(kept, body);
     let mut said = format!(
         "This is the Ideas sheet: {} idea(s), oldest first, each a `> [!IDEA]` note headed by the \
-         minute it came and its colour. An idea is named `{}#` and that heading. `workspace_guide` \
+         minute it came and its colour. An idea is named `{}#` and that heading. `workspace_help` \
          (`kind: \"rules\"`, `topic: \"ideas\"`) says how to sort them.",
         brainstorm::ideas(body),
         kept.file
@@ -493,7 +493,7 @@ pub(super) fn keeps_every_idea(
         return match is_sheet(after) {
             true => Err(Refused::Tool(format!(
                 "`brainstorm: on` would turn {} into an Ideas sheet, and a sheet is only ever \
-                 made new with `doc_create`, as `workspace_guide` (`kind: \"rules\"`, `topic: \
+                 made new with `doc_create`, as `workspace_help` (`kind: \"rules\"`, `topic: \
                  \"ideas\"`) says. Leave that line out. Nothing was written.",
                 doc_named(state, which)
             ))),
@@ -587,7 +587,7 @@ pub(super) fn flag_ideas(
     let Some((kept, sheet_body)) = sheet_named(paths, &state, &first) else {
         return Err(Refused::Tool(format!(
             "{first:?} is not the Ideas sheet, so `{first}#` and a heading names no idea. Ideas are \
-             named by the sheet's id: `workspace_catch_up` gives it. A document is marked by its \
+             named by the sheet's id: `workspace_resume` gives it. A document is marked by its \
              id alone. Nothing was marked."
         )));
     };

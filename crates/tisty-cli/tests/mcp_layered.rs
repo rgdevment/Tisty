@@ -2244,7 +2244,7 @@ fn catch_up_names_how_to_read_the_layered_task_it_left_off_on() {
         json!({ "action": "tick", "task": task, "steps": ["one"] }),
     );
 
-    let said = talk.call("workspace_catch_up", json!({}));
+    let said = talk.call("workspace_resume", json!({}));
 
     let read = shown(&said)["last"]["read"].as_str().unwrap();
     assert!(read.contains("without `full`"), "{said}");

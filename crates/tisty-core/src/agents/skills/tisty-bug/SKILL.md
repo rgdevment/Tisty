@@ -45,7 +45,7 @@ What to look for, for a bug:
    - Closed: it is a regression. The new task's description names the closed one by its title, linked, and the day it closed. `source` and `again: true` go in only when this bug has an origin of its own that the closed one carried too; with none, neither, and the link is enough.
 3. **Log it.** One `task_create`:
    - title «Bug: what fails, where», the symptom and never the cause;
-   - `for: "agent"`, the project's list and its tag, which `workspace_catch_up` names, and no `bug` tag;
+   - `for: "agent"`, the project's list and its tag, which `workspace_resume` names, and no `bug` tag;
    - `source` only for an origin of the bug's own, a URL or an error id, never the task it came from;
    - `priority` only when the person names one: the severity goes in the description;
    - the four steps and the description of template A.

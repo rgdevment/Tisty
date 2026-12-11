@@ -38,7 +38,7 @@ expression: tool
         "type": "string"
       },
       "list": {
-        "description": "List name (see `workspace_catch_up`)",
+        "description": "List name (see `workspace_resume`)",
         "type": "string"
       },
       "new_list": {
