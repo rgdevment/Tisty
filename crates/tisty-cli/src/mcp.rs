@@ -66,6 +66,7 @@ mod reviewing;
 mod routines;
 mod saying;
 mod secrets_out;
+mod sectioned;
 mod sourced;
 mod spoken;
 mod step_order;
@@ -275,9 +276,10 @@ fn answer(
                     let args = held_prints::filled(paths, name, args);
                     let aimed = open_task::aimed(&args);
                     let asked = args.clone();
+                    held_prints::before(paths, name, &asked);
                     let done = called(paths, name, args, taken.as_ref());
                     if let Ok(said) = &done {
-                        held_prints::seen(name, &asked, said);
+                        held_prints::seen(paths, name, &asked, said);
                     }
                     ("tool", None, done, aimed)
                 }
@@ -1411,13 +1413,9 @@ fn part_asked(body: &str, args: &Value) -> Result<Part, Refused> {
         cut: false,
     };
 
-    if let Some(at) = args.get("section").and_then(Value::as_u64) {
-        let Some((from, to)) = tisty_core::docs::section_lines(body, at as usize) else {
-            return Err(Refused::Tool(format!(
-                "this document has no section {at}. Its card from `workspace_read` \
-                 (`view: \"card\"`) numbers them from 0."
-            )));
-        };
+    if let Some(section) = sectioned::asked(body, args)?
+        && let Some((from, to)) = tisty_core::docs::section_lines(body, section.at)
+    {
         return Ok(bounded_part(body, from, to, room, last));
     }
 

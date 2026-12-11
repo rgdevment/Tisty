@@ -796,13 +796,9 @@ fn a_section_is_asked_by_a_heading_the_card_numbers() {
         json!({ "doc": doc, "view": "card", "section": 9 }),
     );
 
-    assert_eq!(word["isError"], true, "{word}");
-    assert!(
-        word["content"][0]["text"]
-            .as_str()
-            .unwrap()
-            .contains("`at`")
-    );
+    assert_ne!(word["isError"], true, "{word}");
+    let text = word["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("One"), "{text}");
     assert_eq!(past["isError"], true, "{past}");
     assert!(
         past["content"][0]["text"]
@@ -1617,5 +1613,174 @@ fn a_sift_with_no_scope_brings_the_open_first_and_pages_on_into_the_archived() {
         titles(&worded, "matches").last().unwrap(),
         "Open dated",
         "words rank as they did: {worded}"
+    );
+}
+
+fn on_disk(served: &Served, doc: &str) -> String {
+    std::fs::read_to_string(
+        served
+            .home
+            .path()
+            .join("data")
+            .join("docs")
+            .join(format!("{doc}.md")),
+    )
+    .unwrap()
+}
+
+const MOVED: &str = "# Plan\n\n## One\n\nA.\n\n## Two\n\nB.\n\n## Three\n\nC.\n";
+
+// Reads the doc whole, then inserts a heading before the rest, so every number after it shifts.
+fn moved_outline(talk: &mut Connection, doc: &str) -> Value {
+    talk.call("workspace_read", json!({ "doc": doc }));
+    let done = talk.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "old": "## One", "content": "## Intro\n\nhi\n\n## One" }),
+    );
+    done["structuredContent"].clone()
+}
+
+fn body_of(talk: &mut Connection, doc: &str) -> String {
+    let said = talk.call("workspace_read", json!({ "doc": doc }));
+    said["structuredContent"]["body"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn a_number_is_refused_after_a_write_that_moved_the_outline_and_the_print_was_lent() {
+    let served = Served::new();
+    let doc = served.person().writes_doc(MOVED);
+    let mut talk = served.connect();
+    moved_outline(&mut talk, &doc);
+    let wrote = on_disk(&served, &doc);
+
+    let said = talk.asked(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "section": 3, "content": "new" }),
+    );
+
+    assert_eq!(said["isError"], true, "{said}");
+    let text = said["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("it is now \"Two\""), "{text}");
+    assert_eq!(on_disk(&served, &doc), wrote);
+    assert!(wrote.contains("## Intro\n\nhi\n\n## One"), "{wrote}");
+}
+
+#[test]
+fn a_number_is_still_refused_when_a_later_write_kept_the_outline_the_first_one_moved() {
+    let served = Served::new();
+    let doc = served.person().writes_doc(MOVED);
+    let mut talk = served.connect();
+    moved_outline(&mut talk, &doc);
+    talk.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "old": "B.", "content": "B, longer." }),
+    );
+    let wrote = on_disk(&served, &doc);
+
+    let said = talk.asked(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "section": 3, "content": "new" }),
+    );
+
+    assert_eq!(said["isError"], true, "{said}");
+    let text = said["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("it is now \"Two\""), "{text}");
+    assert_eq!(on_disk(&served, &doc), wrote);
+}
+
+#[test]
+fn a_number_is_refused_after_a_write_that_moved_the_outline_with_its_print_sent() {
+    let served = Served::new();
+    let doc = served.person().writes_doc(MOVED);
+    let mut talk = served.connect();
+    let done = moved_outline(&mut talk, &doc);
+    assert!(done["print"].is_string(), "{done}");
+    let print = done["print"].clone();
+
+    let said = talk.asked(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "section": 3, "print": print, "content": "new" }),
+    );
+
+    assert_eq!(said["isError"], true, "{said}");
+    let text = said["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("it is now \"Two\""), "{text}");
+    let body = body_of(&mut talk, &doc);
+    assert!(body.contains("B.") && body.contains("## Intro"), "{body}");
+}
+
+#[test]
+fn a_section_named_by_title_still_works_after_the_outline_moved() {
+    let served = Served::new();
+    let doc = served.person().writes_doc(MOVED);
+    let mut talk = served.connect();
+    let done = moved_outline(&mut talk, &doc);
+
+    let said = talk.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "section": "Two", "print": done["print"], "content": "new" }),
+    );
+
+    assert_eq!(said["structuredContent"]["section"]["at"], 3, "{said}");
+    let body = body_of(&mut talk, &doc);
+    assert!(body.contains("## Two\n\nnew\n"), "{body}");
+    assert!(body.contains("## One\n\nA."), "{body}");
+    assert!(body.contains("## Three\n\nC."), "{body}");
+}
+
+#[test]
+fn reading_the_card_makes_the_numbers_good_again() {
+    let served = Served::new();
+    let doc = served.person().writes_doc(MOVED);
+    let mut talk = served.connect();
+    let done = moved_outline(&mut talk, &doc);
+    let stale = talk.asked(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "section": 3, "print": done["print"], "content": "new" }),
+    );
+    assert_eq!(stale["isError"], true, "{stale}");
+
+    let card = talk.call("workspace_read", json!({ "doc": doc, "view": "card" }));
+    let fresh = card["structuredContent"]["print"].clone();
+    let said = talk.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "section": 3, "print": fresh, "content": "new" }),
+    );
+
+    assert_eq!(
+        said["structuredContent"]["section"]["title"], "Two",
+        "{said}"
+    );
+    let body = body_of(&mut talk, &doc);
+    assert!(body.contains("## Two\n\nnew\n"), "{body}");
+}
+
+#[test]
+fn a_write_that_kept_the_outline_leaves_numbers_working() {
+    let served = Served::new();
+    let doc = served.person().writes_doc(MOVED);
+    let mut talk = served.connect();
+    talk.call("workspace_read", json!({ "doc": doc }));
+    talk.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "old": "A.", "content": "A, longer." }),
+    );
+
+    let said = talk.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "section": 2, "content": "new" }),
+    );
+
+    assert_eq!(
+        said["structuredContent"]["section"]["title"], "Two",
+        "{said}"
+    );
+    let body = body_of(&mut talk, &doc);
+    assert!(
+        body.contains("A, longer.") && body.contains("## Two\n\nnew\n"),
+        "{body}"
     );
 }

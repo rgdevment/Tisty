@@ -574,3 +574,37 @@ fn a_plain_text_read_of_a_dated_task_is_stable() {
 
     insta::assert_snapshot!(text(&said).replace(&id.to_string(), "[id]"));
 }
+
+#[test]
+fn a_section_read_by_its_title_brings_that_section_and_its_marks() {
+    let served = Served::new();
+    let doc = served.person().writes_doc(
+        "# Plan\n\nThe walk is **cached**.\n\n## Later\n\nA ==pen=={green} line and plain words.\n\n## End\n\nlast words\n",
+    );
+    let mut talk = served.connect();
+
+    let part = talk.call(
+        "workspace_read",
+        json!({ "doc": doc, "section": "## later" }),
+    );
+    let body = shown(&part)["body"].as_str().unwrap();
+    assert!(body.contains("plain words"), "{part}");
+    assert!(!body.contains("cached"), "{part}");
+    assert!(!body.contains("last words"), "{part}");
+
+    let marks = talk.call(
+        "workspace_read",
+        json!({ "doc": doc, "view": "marks", "section": "Later" }),
+    );
+    assert_eq!(
+        shown(&marks)["marks"],
+        json!([{ "at": 1, "section": "Later", "marks": [{ "line": 7, "said": "==pen=={green}" }] }]),
+        "{marks}"
+    );
+
+    let unknown = talk.refused(
+        "workspace_read",
+        json!({ "doc": doc, "view": "marks", "section": "Nope" }),
+    );
+    assert!(unknown.contains("Later"), "{unknown}");
+}

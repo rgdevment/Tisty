@@ -62,8 +62,11 @@ expression: tool
         "type": "string"
       },
       "section": {
-        "description": "0-based heading (`at` on the card)",
-        "type": "integer"
+        "description": "Heading's `at` on the card, or its title",
+        "type": [
+          "integer",
+          "string"
+        ]
       },
       "table": {
         "anyOf": [

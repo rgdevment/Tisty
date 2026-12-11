@@ -7,6 +7,7 @@ use ulid::Ulid;
 use super::super::asked::text;
 use super::super::jsonrpc::told;
 use super::super::mistaken::no_document_called;
+use super::super::sectioned;
 use super::super::{
     Refused, UNSETTLED, WHOLE_UP_TO, by_how_much, doc_named, doc_titled, folder_named,
     for_the_person, grew, hitch, left_loose, link_for_the_person, loose_words, named_doc,
@@ -981,13 +982,7 @@ pub(super) fn where_it_lands(
 /// Added under a heading means at the end of what that heading holds, not just below its line.
 fn under_a_heading(was: &str, under: &str, body: &str) -> Result<String, String> {
     let all = tisty_core::docs::headings(was);
-    let same = |one: &str| one.trim().eq_ignore_ascii_case(under.trim());
-    let hit: Vec<usize> = all
-        .iter()
-        .enumerate()
-        .filter(|(_, (_, _, title))| same(title))
-        .map(|(at, _)| at)
-        .collect();
+    let hit = tisty_core::docs::sections_titled(was, under);
 
     let at = match hit.as_slice() {
         [one] => *one,
@@ -1083,12 +1078,57 @@ fn heading_level(line: &str) -> Option<usize> {
 }
 
 // Only a heading as high as the section's own takes its place; a deeper one goes under it.
-fn takes_the_heading_s_place(new: &str, heading: &str) -> bool {
+pub(in crate::mcp) fn takes_the_heading_s_place(new: &str, heading: &str) -> bool {
     let own = heading_level(heading).unwrap_or(1);
     new.lines()
         .find(|one| !one.trim().is_empty())
         .and_then(heading_level)
         .is_some_and(|level| level <= own)
+}
+
+enum Placed {
+    Lines(usize, usize),
+    Section {
+        at: usize,
+        was: String,
+        now: String,
+        lines: (usize, usize),
+    },
+}
+
+impl Placed {
+    fn said(&self) -> String {
+        match self {
+            Self::Lines(from, to) => format!("lines {from} to {to}"),
+            Self::Section {
+                at,
+                was,
+                now,
+                lines: (from, to),
+            } => match was == now {
+                true => format!("what sits under \"{was}\" (section {at}, lines {from} to {to})"),
+                false => format!(
+                    "section {at} (lines {from} to {to}, its heading renamed \"{was}\" to \"{now}\")"
+                ),
+            },
+        }
+    }
+
+    fn shown(&self) -> Option<Value> {
+        let Self::Section { at, was, now, .. } = self else {
+            return None;
+        };
+        Some(match was == now {
+            true => json!({ "at": at, "title": now }),
+            false => json!({ "at": at, "title": now, "was": was }),
+        })
+    }
+}
+
+fn first_title(new: &str) -> Option<String> {
+    let line = new.lines().find(|one| !one.trim().is_empty())?;
+    let marks = heading_level(line)?;
+    Some(line[marks..].trim().to_string())
 }
 
 fn an_item(line: &str) -> bool {
@@ -1133,15 +1173,17 @@ pub(super) fn in_its_place(
     let body = tisty_core::docs::read(&paths.docs(), which).map_err(hitch)?;
     let print = super::widened_print(paths, which, &print);
     let last = body.lines().count().max(1);
-    let section = args.get("section").and_then(Value::as_u64);
+    let section = sectioned::asked(&body, args)?;
+    if let Some(section) = &section
+        && !section.by_title
+        && super::super::held_prints::moved_under(which, &print)
+    {
+        return Err(sectioned::moved_under_you(&named, section));
+    }
 
-    let (from, to) = match section {
-        Some(at) => tisty_core::docs::section_lines(&body, at as usize).ok_or_else(|| {
-            Refused::Tool(format!(
-                "this document has no section {at}. Its card from `workspace_read` (`view: \
-                 \"card\"`) numbers them from 0."
-            ))
-        })?,
+    let (from, to) = match &section {
+        Some(section) => tisty_core::docs::section_lines(&body, section.at)
+            .ok_or_else(|| Refused::Tool(format!("{named} has no section {}.", section.at)))?,
         None => {
             let from = args
                 .get("from")
@@ -1179,10 +1221,32 @@ pub(super) fn in_its_place(
         true => new,
         false => format!("{new}\n"),
     };
+    let even_if_shorter = args.get("even_if_shorter").and_then(Value::as_bool) == Some(true);
+    if let Some(section) = &section
+        && !even_if_shorter
+    {
+        let gone = sectioned::taken_out(&body, from, to, &tail);
+        if !gone.is_empty() {
+            return Err(sectioned::takes_them_out(&named, section, &gone));
+        }
+    }
     // A section's heading, and the blank lines under it, stay unless what is sent brings a heading.
     let said: Vec<&str> = body.lines().collect();
     let heading = said.get(from - 1).copied().unwrap_or_default();
-    let from = match section.is_some() && !takes_the_heading_s_place(&tail, heading) {
+    let retitled = takes_the_heading_s_place(&tail, heading);
+    let place = match &section {
+        Some(section) => Placed::Section {
+            at: section.at,
+            was: section.title.clone(),
+            now: match retitled {
+                true => first_title(&tail).unwrap_or_else(|| section.title.clone()),
+                false => section.title.clone(),
+            },
+            lines: (from, to),
+        },
+        None => Placed::Lines(from, to),
+    };
+    let from = match section.is_some() && !retitled {
         true => (from + 1..=to)
             .find(|at| !said[at - 1].trim().is_empty())
             .unwrap_or(to + 1),
@@ -1226,35 +1290,31 @@ pub(super) fn in_its_place(
             let twice = named_twice(state, which, &whole);
             let settled = retold(state, store, which, &whole).is_ok();
             let anew = super::named_anew(paths, state, store, which, &whole);
+            let mut kept = json!({
+                "for_the_person": for_the_person(state, which, &written_title(state, which, &whole)),
+                "link_for_the_person": link_for_the_person(state, which, &written_title(state, which, &whole)),
+                "doc": which,
+                "title": written_title(state, which, &whole),
+                "chars": whole.chars().count(),
+                "lines": whole.lines().count(),
+                "grew": grew(&body, &whole),
+                "loose": loose,
+                "print": tisty_core::attach::printed(whole.as_bytes()),
+            });
+            if let Some(section) = place.shown() {
+                kept["section"] = section;
+            }
             Ok(told(
                 format!(
                     "Changed {} of {}. What it was is kept in its history \
                      on this machine: `doc_edit` (`mode: \"restore\"`) puts it back.{}{}{}",
-                    match from <= to {
-                        true => format!("lines {from} to {to}"),
-                        false => format!("what sits under the heading on line {to}"),
-                    },
+                    place.said(),
                     written_name(state, which, &whole),
                     loose_words(state, &loose),
                     twice_words(state, &twice) + &anew,
                     if settled { "" } else { UNSETTLED }
                 ),
-                with_echo(
-                    json!({
-                            "for_the_person": for_the_person(state, which, &written_title(state, which, &whole)),
-                    "link_for_the_person": link_for_the_person(state, which, &written_title(state, which, &whole)),
-                            "doc": which,
-                            "title": written_title(state, which, &whole),
-                            "chars": whole.chars().count(),
-                            "lines": whole.lines().count(),
-                            "grew": grew(&body, &whole),
-                            "loose": loose,
-                            "print": tisty_core::attach::printed(whole.as_bytes()),
-                        }),
-                    args,
-                    &body,
-                    &whole,
-                ),
+                with_echo(kept, args, &body, &whole),
             ))
         }
     }
