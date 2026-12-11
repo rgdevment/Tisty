@@ -14,7 +14,6 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "What to do",
         "enum": [
           "add",
           "tick",
@@ -31,50 +30,44 @@ expression: tool
         "type": "string"
       },
       "after": {
-        "description": "Step to go after",
         "type": "string"
       },
       "before": {
-        "description": "Step to go before",
         "type": "string"
       },
       "state": {
-        "description": "Where it stands, written whole (<=3,000 chars)",
         "type": "string"
       },
       "step": {
-        "description": "One step ref or text",
+        "description": "Ref or text",
         "type": "string"
       },
       "steps": {
-        "description": "Step refs or texts (record refs too for discard and important; <=100 chars each to add)",
+        "description": "Refs or texts (<=100 chars to add)",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "task": {
-        "description": "Open task ID",
         "type": "string"
       },
       "text": {
-        "description": "New text (<=100 chars)",
         "type": "string"
       },
       "title": {
-        "description": "Its title if it is made",
+        "description": "Its title, if made",
         "type": "string"
       },
       "to": {
-        "description": "Open task ID that takes them",
+        "description": "Task ID that takes them",
         "type": "string"
       },
       "to_person": {
-        "description": "With `remove`, `to_person: true` hands them to the person's own subtask",
+        "description": "`to_person: true` hands them to the person",
         "type": "boolean"
       },
       "why": {
-        "description": "Why it will not be done",
         "type": "string"
       }
     },

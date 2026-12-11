@@ -14,23 +14,21 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "anyway": {
-        "description": "Create even if a doc shares the subject",
         "type": "boolean"
       },
       "body": {
-        "description": "Whole Markdown doc, title first, one line per paragraph (<=64,000 chars)",
         "type": "string"
       },
       "folder": {
-        "description": "Existing folder name, path or ID (folders hold docs, lists hold tasks); omit for the Ideas sheet or ask",
+        "description": "Omit for the Ideas sheet",
         "type": "string"
       },
       "lang": {
-        "description": "BCP-47 tag (`es`, `pt-BR`) with `translation_of`",
+        "description": "BCP-47 tag",
         "type": "string"
       },
       "page_of": {
-        "description": "Parent doc ID: make it a page (1 level; takes its folder)",
+        "description": "Parent doc ID",
         "type": "string"
       },
       "translation_of": {

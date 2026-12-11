@@ -14,7 +14,7 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "since": {
-        "description": "A `cursor` from an earlier call, or an RFC 3339 time: replays what moved after it, yours too",
+        "description": "Earlier `cursor` or RFC 3339 time",
         "type": "string"
       }
     },

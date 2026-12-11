@@ -14,7 +14,6 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "What to change",
         "enum": [
           "set",
           "add_row",
@@ -36,22 +35,18 @@ expression: tool
             "type": "string"
           }
         ],
-        "description": "1-based number or header, with or without its `{type}`"
+        "description": "1-based number or header"
       },
       "doc": {
-        "description": "Doc ID or task-page filename",
         "type": "string"
       },
       "down": {
-        "description": "Sort descending",
         "type": "boolean"
       },
       "keep_compaction": {
-        "description": "Keep an earlier compaction, when the person asks",
         "type": "boolean"
       },
       "print": {
-        "description": "From your read: refused if someone wrote since",
         "type": "string"
       },
       "row": {
@@ -74,18 +69,16 @@ expression: tool
             "type": "string"
           }
         ],
-        "description": "1-based table number or the heading above it (omit if one)"
+        "description": "1-based number or heading above it"
       },
       "title": {
-        "description": "Column title",
         "type": "string"
       },
       "type": {
-        "description": "text, number, money USD, percent, date, duration, check, select, tags, rating, link or url; add sum or avg to total",
+        "description": "Column type, e.g. `number` or `money USD sum`",
         "type": "string"
       },
       "value": {
-        "description": "Cell value (\"\" clears)",
         "type": "string"
       },
       "values": {
@@ -96,7 +89,7 @@ expression: tool
             "boolean"
           ]
         },
-        "description": "Column title to cell value",
+        "description": "Column title to value",
         "type": "object"
       }
     },

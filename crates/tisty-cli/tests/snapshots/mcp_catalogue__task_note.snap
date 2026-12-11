@@ -14,7 +14,6 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "Add a note or reword one",
         "enum": [
           "add",
           "reword"
@@ -22,27 +21,22 @@ expression: tool
         "type": "string"
       },
       "body": {
-        "description": "Note in Tisty Markdown (<=4,000 chars)",
         "type": "string"
       },
       "note": {
-        "description": "To `reword`: the note ID from `workspace_read`",
         "type": "string"
       },
       "record": {
         "additionalProperties": false,
-        "description": "A PR, issue or pending item to file or update; the note's `body` says why",
         "properties": {
           "branch": {
-            "description": "PR branch",
             "type": "string"
           },
           "commit": {
-            "description": "PR head commit, full",
+            "description": "Full hash",
             "type": "string"
           },
           "kind": {
-            "description": "To file one",
             "enum": [
               "pr",
               "issue",
@@ -51,15 +45,15 @@ expression: tool
             "type": "string"
           },
           "ref": {
-            "description": "`ref`, to update one without `url`",
+            "description": "To update one without `url`",
             "type": "string"
           },
           "repo": {
-            "description": "PR repo `host/owner/name` without `url`",
+            "description": "`host/owner/name`, without `url`",
             "type": "string"
           },
           "stage": {
-            "description": "open to file; failed, fixed, merged: PRs; solved: the rest",
+            "description": "failed, fixed, merged: PRs; solved: the rest",
             "enum": [
               "open",
               "failed",
@@ -71,11 +65,9 @@ expression: tool
             "type": "string"
           },
           "title": {
-            "description": "Name; resent, renames it",
             "type": "string"
           },
           "url": {
-            "description": "Link; resent, updates it",
             "type": "string"
           }
         },
@@ -85,15 +77,13 @@ expression: tool
         "type": "object"
       },
       "replaces": {
-        "description": "To `add`: ID of your earlier note this one supersedes (kept, marked)",
+        "description": "ID of your note this supersedes",
         "type": "string"
       },
       "step": {
-        "description": "Step `ref` or exact text the note is about",
         "type": "string"
       },
       "task": {
-        "description": "Open task ID",
         "type": "string"
       }
     },
