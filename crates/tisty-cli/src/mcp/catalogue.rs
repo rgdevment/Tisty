@@ -704,7 +704,8 @@ subject, marking, writing, the diary, AGENTS — as `\"documents/<section>\"`.
 - `topic` a skill's name: `\"tisty-idea\"`, `\"tisty-define\"`, `\"tisty-task\"`, `\"tisty-daily\"`, \
 `\"tisty-handoff\"`, `\"tisty-consolidate\"`, `\"tisty-bug\"` or `\"tisty-report\"`; its short name \
 answers too, in the same order: `\"idea\"`, `\"grill\"`, `\"kickoff\"`, `\"daily\"`, `\"handoff\"`, \
-`\"compact\"`, `\"bug\"` and `\"report\"`.
+`\"compact\"`, `\"bug\"` and `\"report\"`. `tisty-consolidate` runs only when the person names it, \
+so it may be missing from your own list of skills.
 - `topic: \"all\"`: every section, a line each, with its size.
 
 `kind: \"markdown\"` gives what Tisty adds to Markdown, one topic at a time.";

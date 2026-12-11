@@ -351,7 +351,7 @@ fn the_index_names_the_skills_by_their_tisty_names_and_short_names() {
 #[test]
 fn each_newer_recipe_topic_brings_its_own_key_rule() {
     for (topic, rule) in [
-        ("idea", "never past 140"),
+        ("idea", "140 characters at most"),
         ("grill", "One question per message"),
         ("kickoff", "`parts`"),
         ("daily", "Read another harness's records"),
@@ -402,6 +402,7 @@ fn the_handoff_keeps_the_brief_in_a_task_and_ends_with_a_line_to_paste() {
         "`Done:`",
         "`Left:`",
         "`Decided:`",
+        "`Chosen by the agent:`",
         "`Ruled out:`",
         "`Read:`",
     ] {
