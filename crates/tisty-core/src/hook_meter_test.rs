@@ -482,7 +482,7 @@ fn days_group_by_the_local_day_with_calls_unchecked_and_acted() {
     let plain = ran(at("2026-12-08T05:00:00Z"), 10);
     let runs = vec![late, acted, plain];
     let zone = jiff::tz::TimeZone::fixed(jiff::tz::offset(-3));
-    let meters = measured_with(&runs, now(), &zone, &|_| None);
+    let meters = measured_with(&Calls::of(&runs), now(), &zone, &|_| None);
     let days: Vec<(&str, u32, u32, u32)> = meters[0]
         .days
         .iter()
@@ -732,9 +732,14 @@ fn an_old_line_without_acted_still_counts_a_two_on_before_tool_as_acting() {
 
 #[test]
 fn spoke_is_what_the_run_kept() {
-    assert_eq!(spoke(&told(Some(2), Some(true), Some(false))), Some(false));
-    assert_eq!(spoke(&told(Some(2), Some(true), Some(true))), Some(true));
-    assert_eq!(spoke(&told(Some(2), Some(true), None)), None);
+    let calls = Calls::of(&[
+        told(Some(2), Some(true), Some(false)),
+        told(Some(2), Some(true), Some(true)),
+        told(Some(2), Some(true), None),
+    ]);
+    assert_eq!(spoke(calls.call(0)), Some(false));
+    assert_eq!(spoke(calls.call(1)), Some(true));
+    assert_eq!(spoke(calls.call(2)), None);
 }
 
 #[test]
@@ -753,7 +758,7 @@ fn acts_that_gave_no_reason_reach_the_mute_cost_of_the_score() {
         tools: "Bash".into(),
         ..Declared::default()
     };
-    let meters = measured_with(&runs, now(), &jiff::tz::TimeZone::UTC, &|_| {
+    let meters = measured_with(&Calls::of(&runs), now(), &jiff::tz::TimeZone::UTC, &|_| {
         Some(declared.clone())
     });
     let score = meters[0].score.as_ref().unwrap();

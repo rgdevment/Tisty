@@ -1,4 +1,5 @@
 use super::*;
+use crate::hook_runs::{Calls, Run};
 
 const DAY: i64 = 86_400;
 
@@ -51,7 +52,8 @@ fn asking(event: &str) -> Declared {
 
 fn judged(mut runs: Vec<Run>, declared: &Declared) -> Score {
     runs.sort_by_key(|one| one.at);
-    let all: Vec<&Run> = runs.iter().collect();
+    let calls = Calls::of(&runs);
+    let all: Vec<Call> = calls.iter().collect();
     scored(&all, declared, now())
 }
 
@@ -1043,15 +1045,25 @@ fn optional_fields_of_a_part_are_left_out_when_they_are_none() {
 #[test]
 fn a_meter_carries_the_score_only_when_something_declared() {
     let runs = over(100, 8, "after-tool", Some("aaa"));
-    let none = crate::hook_meter::measured_with(&runs, now(), &jiff::tz::TimeZone::UTC, &|_| None);
+    let none = crate::hook_meter::measured_with(
+        &Calls::of(&runs),
+        now(),
+        &jiff::tz::TimeZone::UTC,
+        &|_| None,
+    );
     assert_eq!(none[0].score, None);
-    let some = crate::hook_meter::measured_with(&runs, now(), &jiff::tz::TimeZone::UTC, &|hook| {
-        (hook == "guard.sh").then(|| {
-            let mut declared = asking("after-tool");
-            declared.version = Some("aaa".into());
-            declared
-        })
-    });
+    let some = crate::hook_meter::measured_with(
+        &Calls::of(&runs),
+        now(),
+        &jiff::tz::TimeZone::UTC,
+        &|hook| {
+            (hook == "guard.sh").then(|| {
+                let mut declared = asking("after-tool");
+                declared.version = Some("aaa".into());
+                declared
+            })
+        },
+    );
     let score = some[0].score.as_ref().unwrap();
     assert_eq!(score.grade, Some(5));
     assert_eq!(score.since, Some(back(8 * DAY)));

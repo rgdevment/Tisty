@@ -416,7 +416,7 @@ fn a_day_that_is_not_utf8_gives_no_runs_and_the_others_still_come() {
 }
 
 #[test]
-fn read_days_keeps_every_day_in_the_order_given() {
+fn days_read_in_parallel_keep_the_order_given() {
     let cache = tempfile::tempdir().unwrap();
     let early = asked(at("2026-03-01T10:00:00Z"));
     let middle = asked(at("2026-03-02T10:00:00Z"));
@@ -426,7 +426,11 @@ fn read_days_keeps_every_day_in_the_order_given() {
     }
     let mut days = day_files(cache.path());
     let ids = |days: &[PathBuf]| -> Vec<String> {
-        read_days(days).into_iter().map(|run| run.id).collect()
+        in_parallel(days, |day| day_runs(day).unwrap_or_default())
+            .into_iter()
+            .flatten()
+            .map(|run| run.id)
+            .collect()
     };
     assert_eq!(
         ids(&days),
@@ -434,4 +438,323 @@ fn read_days_keeps_every_day_in_the_order_given() {
     );
     days.reverse();
     assert_eq!(ids(&days), vec![late.id, middle.id, early.id]);
+}
+
+#[derive(Debug, PartialEq)]
+struct Row {
+    at: jiff::Timestamp,
+    hook: String,
+    agent: String,
+    event: String,
+    tool: Option<String>,
+    distro: Option<String>,
+    version: Option<String>,
+    outcome: Outcome,
+    code: Option<i32>,
+    took_ms: Option<u64>,
+    timeout_s: u32,
+    published: Option<bool>,
+    acted: Option<bool>,
+    spoke: Option<bool>,
+}
+
+fn rows_of_calls(calls: &Calls) -> Vec<Row> {
+    calls
+        .iter()
+        .map(|call| Row {
+            at: call.at(),
+            hook: call.hook().to_string(),
+            agent: call.agent().to_string(),
+            event: call.event().to_string(),
+            tool: call.tool().map(str::to_string),
+            distro: call.distro().map(str::to_string),
+            version: call.version().map(str::to_string),
+            outcome: call.outcome(),
+            code: call.code(),
+            took_ms: call.took_ms(),
+            timeout_s: call.timeout_s(),
+            published: call.published(),
+            acted: call.acted(),
+            spoke: call.spoke(),
+        })
+        .collect()
+}
+
+fn rows_of_runs(runs: &[Run]) -> Vec<Row> {
+    runs.iter()
+        .map(|run| Row {
+            at: run.at,
+            hook: run.hook.clone(),
+            agent: run.agent.clone(),
+            event: run.event.clone(),
+            tool: run.tool.clone(),
+            distro: run.distro.clone(),
+            version: run.version.clone(),
+            outcome: run.outcome,
+            code: run.code,
+            took_ms: run.took_ms,
+            timeout_s: run.timeout_s,
+            published: run.published,
+            acted: run.acted,
+            spoke: run.spoke,
+        })
+        .collect()
+}
+
+fn same_calls_and_runs(cache: &Path, since: jiff::Timestamp) -> usize {
+    let calls = rows_of_calls(&read_calls(cache, since));
+    let runs = rows_of_runs(&read(cache, since));
+    assert_eq!(calls, runs);
+    calls.len()
+}
+
+fn columns_files(cache: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(cache.join(FOLDER))
+        .unwrap()
+        .flatten()
+        .map(|one| one.path())
+        .filter(|one| one.extension().is_some_and(|ext| ext == COLUMNS))
+        .collect();
+    files.sort();
+    files
+}
+
+fn kept_all(cache: &Path, runs: &[Run]) {
+    for run in runs {
+        assert!(kept(cache, run));
+    }
+}
+
+fn length_of(day: &Path) -> u64 {
+    std::fs::metadata(day).unwrap().len()
+}
+
+#[test]
+fn a_closed_day_read_for_calls_leaves_columns_beside_its_lines() {
+    let cache = tempfile::tempdir().unwrap();
+    kept_all(cache.path(), &varied(at("2026-03-01T10:00:00Z"), 1));
+    let day = cache.path().join(FOLDER).join("2026-03-01.jsonl");
+    assert!(columns_files(cache.path()).is_empty());
+    assert_eq!(
+        read_calls(cache.path(), at("2026-02-28T00:00:00Z")).len(),
+        4
+    );
+    let files = columns_files(cache.path());
+    assert_eq!(files, vec![columns_of(&day)]);
+    let bytes = std::fs::read(&files[0]).unwrap();
+    assert_eq!(
+        columns::read(&bytes, length_of(&day)).map(|calls| calls.len()),
+        Some(4)
+    );
+}
+
+#[test]
+fn a_day_dated_today_never_gets_columns() {
+    let cache = tempfile::tempdir().unwrap();
+    let now = jiff::Timestamp::now();
+    kept_all(cache.path(), &varied(now, 2));
+    let since = now
+        .checked_sub(jiff::SignedDuration::from_secs(60))
+        .unwrap();
+    assert_eq!(read_calls(cache.path(), since).len(), 4);
+    assert_eq!(read_calls(cache.path(), since).len(), 4);
+    assert!(columns_files(cache.path()).is_empty());
+}
+
+fn several_days(cache: &Path) -> jiff::Timestamp {
+    kept_all(cache, &varied(jiff::Timestamp::now(), 9));
+    for (n, day) in ["2026-03-01", "2026-03-02", "2026-03-05"]
+        .into_iter()
+        .enumerate()
+    {
+        kept_all(
+            cache,
+            &varied(at(&format!("{day}T10:00:00Z")), u64::try_from(n).unwrap()),
+        );
+    }
+    let tie = at("2026-03-02T23:00:00Z");
+    let mut first = asked(tie);
+    first.outcome = Outcome::Ran;
+    first.distro = Some("Debian".to_string());
+    let mut second = asked(tie);
+    second.outcome = Outcome::Failed;
+    second.code = Some(7);
+    second.published = Some(true);
+    second.acted = Some(true);
+    second.spoke = Some(true);
+    kept_all(cache, &[first, second]);
+    at("2026-02-28T00:00:00Z")
+}
+
+#[test]
+fn calls_equal_the_runs_on_the_first_read_that_writes_columns_and_on_the_second_that_reads_them() {
+    let cache = tempfile::tempdir().unwrap();
+    let since = several_days(cache.path());
+    let first = same_calls_and_runs(cache.path(), since);
+    assert_eq!(first, 18);
+    assert_eq!(columns_files(cache.path()).len(), 3);
+    assert_eq!(same_calls_and_runs(cache.path(), since), first);
+    let later = at("2026-03-02T12:00:00Z");
+    assert!(same_calls_and_runs(cache.path(), later) < first);
+}
+
+#[test]
+fn an_overdue_marker_is_in_the_calls_as_it_is_in_the_runs() {
+    let cache = tempfile::tempdir().unwrap();
+    let since = several_days(cache.path());
+    let marker = asked(at("2026-03-03T08:00:00Z"));
+    begin(cache.path(), &marker).unwrap();
+    let total = same_calls_and_runs(cache.path(), since);
+    assert_eq!(same_calls_and_runs(cache.path(), since), total);
+    assert_eq!(total, 19);
+    assert!(
+        read_calls(cache.path(), since)
+            .iter()
+            .any(|call| call.at() == marker.at && call.outcome() == Outcome::CutByAgent)
+    );
+}
+
+#[test]
+fn an_overdue_marker_that_is_also_a_line_is_in_the_calls_once() {
+    let cache = tempfile::tempdir().unwrap();
+    let since = several_days(cache.path());
+    let mut run = asked(at("2026-03-02T08:00:00Z"));
+    begin(cache.path(), &run).unwrap();
+    run.outcome = Outcome::TimedOut;
+    kept(cache.path(), &run);
+    let total = same_calls_and_runs(cache.path(), since);
+    assert_eq!(total, 19);
+    assert_eq!(same_calls_and_runs(cache.path(), since), total);
+    let seen = read_calls(cache.path(), since);
+    let same: Vec<_> = seen.iter().filter(|call| call.at() == run.at).collect();
+    assert_eq!(same.len(), 1);
+    assert_eq!(same[0].outcome(), Outcome::TimedOut);
+}
+
+#[test]
+fn a_line_added_late_to_a_compacted_day_shows_up_and_rewrites_the_columns() {
+    let cache = tempfile::tempdir().unwrap();
+    let first = asked(at("2026-03-01T10:00:00Z"));
+    kept(cache.path(), &first);
+    let since = at("2026-02-28T00:00:00Z");
+    assert_eq!(read_calls(cache.path(), since).len(), 1);
+    let day = cache.path().join(FOLDER).join("2026-03-01.jsonl");
+    let cols = columns_of(&day);
+    let before = std::fs::read(&cols).unwrap();
+    assert!(columns::read(&before, length_of(&day)).is_some());
+    let mut late = asked(at("2026-03-01T09:00:00Z"));
+    late.outcome = Outcome::Failed;
+    kept(cache.path(), &late);
+    assert_eq!(same_calls_and_runs(cache.path(), since), 2);
+    let now = std::fs::read(&cols).unwrap();
+    assert_ne!(now, before);
+    assert!(columns::read(&now, length_of(&day)).is_some_and(|calls| calls.len() == 2));
+    assert!(columns::read(&now, u64::try_from(before.len()).unwrap()).is_none());
+    assert_eq!(same_calls_and_runs(cache.path(), since), 2);
+}
+
+type Breaker = fn(&[u8]) -> Vec<u8>;
+
+#[test]
+fn damaged_columns_are_ignored_and_replaced_by_good_ones() {
+    let since = at("2026-02-28T00:00:00Z");
+    let breakers: [Breaker; 8] = [
+        |bytes| bytes[..bytes.len() / 2].to_vec(),
+        |bytes| bytes[..bytes.len() - 1].to_vec(),
+        |_| b"garbage bytes that are no columns at all".to_vec(),
+        |bytes| [b"X".as_slice(), &bytes[1..]].concat(),
+        |bytes| [&bytes[..4], &2u32.to_le_bytes(), &bytes[8..]].concat(),
+        |_| Vec::new(),
+        |bytes| [bytes, b"\0"].concat(),
+        |bytes| vec![0; bytes.len()],
+    ];
+    for (n, breaker) in breakers.into_iter().enumerate() {
+        let cache = tempfile::tempdir().unwrap();
+        kept_all(cache.path(), &varied(at("2026-03-01T10:00:00Z"), 3));
+        let day = cache.path().join(FOLDER).join("2026-03-01.jsonl");
+        let cols = columns_of(&day);
+        assert_eq!(same_calls_and_runs(cache.path(), since), 4);
+        let good = std::fs::read(&cols).unwrap();
+        std::fs::write(&cols, breaker(&good)).unwrap();
+        assert_eq!(same_calls_and_runs(cache.path(), since), 4, "case {n}");
+        let healed = std::fs::read(&cols).unwrap();
+        assert_eq!(healed, good, "case {n}");
+        assert!(columns::read(&healed, length_of(&day)).is_some());
+    }
+}
+
+#[test]
+fn columns_without_their_lines_give_no_calls() {
+    let cache = tempfile::tempdir().unwrap();
+    kept_all(cache.path(), &varied(at("2026-03-01T10:00:00Z"), 4));
+    let since = at("2026-02-28T00:00:00Z");
+    assert_eq!(read_calls(cache.path(), since).len(), 4);
+    let day = cache.path().join(FOLDER).join("2026-03-01.jsonl");
+    assert!(columns_of(&day).exists());
+    std::fs::remove_file(&day).unwrap();
+    assert!(read_calls(cache.path(), since).is_empty());
+    assert!(read(cache.path(), since).is_empty());
+}
+
+#[test]
+fn a_day_with_an_id_that_is_not_a_canonical_ulid_writes_no_columns_and_reads_right() {
+    let since = at("2026-02-28T00:00:00Z");
+    let lower = asked(at("2026-03-01T11:00:00Z"));
+    let lowered = lower.id.to_lowercase();
+    for bad in ["x-1".to_string(), lowered] {
+        let cache = tempfile::tempdir().unwrap();
+        let mut odd = asked(at("2026-03-01T10:00:00Z"));
+        odd.id = bad;
+        kept_all(cache.path(), &[odd, asked(at("2026-03-01T12:00:00Z"))]);
+        assert_eq!(same_calls_and_runs(cache.path(), since), 2);
+        assert_eq!(same_calls_and_runs(cache.path(), since), 2);
+        assert!(columns_files(cache.path()).is_empty());
+    }
+}
+
+#[test]
+fn pruning_removes_old_columns_and_leftovers_and_keeps_recent_files_and_open_markers() {
+    let cache = tempfile::tempdir().unwrap();
+    let folder = cache.path().join(FOLDER);
+    let open = folder.join(OPEN);
+    std::fs::create_dir_all(&open).unwrap();
+    let old = [
+        "2026-01-01.jsonl",
+        "2026-01-01.cols",
+        "2026-01-01.cols-123-0",
+        "2026-01-02.cols-9-41",
+    ];
+    let recent = [
+        "2026-02-10.jsonl",
+        "2026-02-10.cols",
+        "2026-02-10.cols-123-0",
+        "2026-02-19.cols",
+    ];
+    for name in old.iter().chain(&recent) {
+        std::fs::write(folder.join(name), b"x").unwrap();
+    }
+    std::fs::write(open.join("a.json"), b"{}").unwrap();
+    pruned(&folder, at("2026-02-20T10:00:00Z"));
+    for name in old {
+        assert!(!folder.join(name).exists(), "{name}");
+    }
+    for name in recent {
+        assert!(folder.join(name).exists(), "{name}");
+    }
+    assert!(open.join("a.json").exists());
+}
+
+#[test]
+fn a_new_day_prunes_the_columns_of_the_days_it_drops() {
+    let cache = tempfile::tempdir().unwrap();
+    kept(cache.path(), &asked(at("2026-01-01T10:00:00Z")));
+    assert_eq!(
+        read_calls(cache.path(), at("2025-12-31T00:00:00Z")).len(),
+        1
+    );
+    let folder = cache.path().join(FOLDER);
+    assert!(folder.join("2026-01-01.cols").exists());
+    kept(cache.path(), &asked(at("2026-03-01T10:00:00Z")));
+    assert!(!folder.join("2026-01-01.cols").exists());
+    assert!(!folder.join("2026-01-01.jsonl").exists());
 }

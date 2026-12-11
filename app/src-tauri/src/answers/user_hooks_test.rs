@@ -799,8 +799,8 @@ fn silent_lists_an_agent_that_opened_a_session_lately_and_never_called_the_hook(
     opened_on(cache.path(), "b-called", 1);
     opened_on(cache.path(), "c-old", 8);
     opened_on(cache.path(), "d-before", 5);
-    let runs = tisty_core::hook_runs::read(cache.path(), at_days_ago(30));
-    let own: Vec<&tisty_core::hook_runs::Run> = runs.iter().collect();
+    let calls = tisty_core::hook_runs::read_calls(cache.path(), at_days_ago(30));
+    let own: Vec<tisty_core::hook_runs::Call> = calls.iter().collect();
     let listed = silent(cache.path(), &yes, None, &own, at_days_ago(0));
     assert_eq!(listed, vec!["a-recent".to_string()]);
 }

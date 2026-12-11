@@ -944,7 +944,11 @@ this computer and sending nothing:
   script alone took (`script_ms`), whether it stopped the call or handed the
   turn back (`acted`), whether it then wrote any reason to stderr (`spoke`,
   only that yes or no, never the text) and the first characters of the print
-  of the yes it ran under. A call that went through without the hook's check
+  of the yes it ran under. Once a day is over, the window also keeps beside
+  its lines a compact copy in columns (a `.cols` file), with the same facts
+  less the script's own time, so it measures a month without reading every
+  line again. It is rebuilt from the lines whenever they change and goes with
+  them after the 30 days. A call that went through without the hook's check
   also leaves a line in `tisty.log`. To tell the agent so, before a terminal
   command it looks only at whether that command is a `git push`,
   `gh pr create` or `gh pr merge`, and keeps only that yes or no, in the line
