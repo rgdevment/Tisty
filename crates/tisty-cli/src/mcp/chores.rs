@@ -214,7 +214,7 @@ pub(super) fn proposed(
         && !again
     {
         return Ok(told(
-            "Already proposed from that source, and erased since: the person let it go. Nothing \
+            "Already a task from that source, and erased since: the person let it go. Nothing \
              was written. Only if they want it back, propose it once more with `again` set."
                 .into(),
             json!({ "id": held.to_string(), "proposed": false, "erased": true }),
@@ -227,7 +227,7 @@ pub(super) fn proposed(
     {
         return Ok(told(
             format!(
-                "Already proposed from that source, and the person put it out of sight. Nothing \
+                "Already a task from that source, and the person put it out of sight. Nothing \
                  was written. {}",
                 out_of_sight_again(task)
             ),
@@ -328,13 +328,13 @@ pub(super) fn proposed(
         return Ok(told(
             match task {
                 Some(task) => format!(
-                    "Already proposed from that source, as the task {:?} [{}]. Nothing was \
+                    "Already a task from that source, as the task {:?} [{}]. Nothing was \
                      written.{}",
                     task.title,
                     task.id,
                     said_done_way_out(task)
                 ),
-                None => "Already proposed from that source. Nothing was written.".into(),
+                None => "Already a task from that source. Nothing was written.".into(),
             },
             json!({
                 "id": task.map(|one| one.id.to_string()),
@@ -401,7 +401,7 @@ pub(super) fn proposed(
     if for_person {
         return Ok(told(
             format!(
-                "Proposed the task {title:?} {where_at} for the person{}: it waits among theirs, \
+                "Created the task {title:?} {where_at} for the person{}: it waits among theirs, \
                  and a `task_edit_steps` (`action: \"tick\"`) of yours on it only gives your \
                  word.{parts_said} [{id}]",
                 match planned {
@@ -415,10 +415,10 @@ pub(super) fn proposed(
     Ok(told(
         match planned {
             0 => format!(
-                "Proposed the task {title:?} {where_at}, tagged #{INBOX_TAG}.{parts_said} [{id}]"
+                "Created the task {title:?} {where_at}, tagged #{INBOX_TAG}.{parts_said} [{id}]"
             ),
             n => format!(
-                "Proposed the task {title:?} {where_at}, tagged #{INBOX_TAG}, with {n} step(s): \
+                "Created the task {title:?} {where_at}, tagged #{INBOX_TAG}, with {n} step(s): \
                  tick each with `task_edit_steps` as you do it, `task_resolve` (`outcome: \"done\"`) \
                  when all are.{parts_said} [{id}]"
             ),
@@ -431,7 +431,7 @@ fn already_from_source(task: &Task) -> Value {
     let (said, kept) = match task.completed_at.filter(|_| !task.is_open()) {
         Some(at) => (
             format!(
-                "Already proposed from that source, and closed on {}: {:?}. {}. If the \
+                "Already a task from that source, and closed on {}: {:?}. {}. If the \
                  person wants it done again, propose it once more with `again` set, saying \
                  in the description how this one ended. Nothing was written.",
                 when(at),
@@ -443,7 +443,7 @@ fn already_from_source(task: &Task) -> Value {
         None => match &task.resolved {
             Some(word) => (
                 format!(
-                    "Already proposed from that source: {:?}, already said {} on {} and \
+                    "Already a task from that source: {:?}, already said {} on {} and \
                      waiting for the person. Nothing was written: {SAID_DONE_WAY_OUT}.",
                     task.title,
                     marked_as(word),
@@ -459,7 +459,7 @@ fn already_from_source(task: &Task) -> Value {
             ),
             None => (
                 format!(
-                    "Already proposed from that source: {:?}. Nothing was written.",
+                    "Already a task from that source: {:?}. Nothing was written.",
                     task.title
                 ),
                 json!({ "id": task.id.to_string(), "title": task.title, "proposed": false }),
@@ -997,7 +997,7 @@ pub(super) const NOTE_AT_MOST: usize = 4_000;
 
 // A task the person let go is no task to an agent, so the answer names nothing of it.
 pub(super) const LET_GO: &str =
-    "Already proposed from that source, and closed since: the person let it go.";
+    "Already a task from that source, and closed since: the person let it go.";
 
 pub(super) fn note_length(body: &str) -> usize {
     body.trim().chars().count()
