@@ -222,6 +222,14 @@ pub struct Record {
     pub via: Option<String>,
 }
 
+impl Record {
+    /// A pull request record with no link yet is a branch: nothing is published as a PR until
+    /// its `url` comes.
+    pub fn is_branch(&self) -> bool {
+        self.kind == RecordKind::Pr && self.url.is_none()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Marked {
     pub at: Timestamp,

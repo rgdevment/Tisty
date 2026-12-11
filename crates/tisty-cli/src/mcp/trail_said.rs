@@ -102,7 +102,11 @@ pub(super) fn said(state: &State, chapter: &Chapter) -> String {
             why,
             ..
         } => {
-            let mut said = format!("recorded the {} {title:?}, {}", kind(*what), stage(*at));
+            let named = match (what, url) {
+                (RecordKind::Pr, None) => "branch",
+                _ => kind(*what),
+            };
+            let mut said = format!("recorded the {named} {title:?}, {}", stage(*at));
             if let Some(url) = url {
                 said.push_str(&format!(", {}", bare(url)));
             }

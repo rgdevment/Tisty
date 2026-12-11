@@ -148,6 +148,9 @@ export const repoOf = (record: TaskRecord): string | null => {
   return found ? `${found[1]}/${found[2]}`.replace(/\.git$/, "") : null;
 };
 
+/// A pull request record with no link yet is a branch: nothing is published as a PR until its `url` comes.
+export const isBranch = (record: TaskRecord): boolean => record.kind === "pr" && !record.url;
+
 export const taskLayers = (id: string): Promise<Layers> => invoke("task_layers", { id });
 
 export const openStage = (stage: RecordStage): boolean =>

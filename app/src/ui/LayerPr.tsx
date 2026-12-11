@@ -4,7 +4,7 @@ import { useAsked } from "../asked";
 import type { Task } from "../core";
 import { shortStamp, wroteAt } from "../format";
 import { type CommitLine, type Fit, openFilesSettings, prCommits, repoChoose } from "../gitReading";
-import { repoOf, stepNumber, type TaskRecord } from "../layered";
+import { isBranch, repoOf, stepNumber, type TaskRecord } from "../layered";
 import { fill, perCount, t } from "../locales";
 import { agentNamed } from "../who";
 import { prNumber, StagePill } from "./LayerBits";
@@ -258,7 +258,7 @@ export default function LayerPr({ task, record, onGo, onError }: Props) {
         {found.title}
       </h1>
       <p className="mb-2.5 flex flex-wrap items-baseline gap-1.5 text-[11.5px] text-faint">
-        <StagePill stage={found.stage} />· {fill("layerRecordedBy", by)}
+        <StagePill stage={found.stage} branch={isBranch(found)} />· {fill("layerRecordedBy", by)}
       </p>
 
       <Section label={t("layerRecord")} note={t("layerRecordNote")} />
@@ -275,7 +275,7 @@ export default function LayerPr({ task, record, onGo, onError }: Props) {
           </Field>
         )}
         <Field label={t("layerStage")}>
-          <StagePill stage={found.stage} />
+          <StagePill stage={found.stage} branch={isBranch(found)} />
         </Field>
         {found.why && <Field label={t("layerWhy")}>{found.why}</Field>}
         {found.url && (

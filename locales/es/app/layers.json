@@ -47,6 +47,7 @@
   "layerRecordMerged": "mergeado",
   "layerRecordSolved": "resuelto",
   "layerRecordDiscarded": "descartado",
+  "layerRecordBranch": "rama, sin PR",
   "layerFinished": "Trabajo finalizado",
   "layerDelivered": "Entregado:",
   "layerPrsSetAside_one": "{{count}} PR descartado queda en la página de su paso",

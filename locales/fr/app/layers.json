@@ -47,6 +47,7 @@
   "layerRecordMerged": "fusionnée",
   "layerRecordSolved": "résolue",
   "layerRecordDiscarded": "écartée",
+  "layerRecordBranch": "branche, sans PR",
   "layerFinished": "Travail terminé",
   "layerDelivered": "Livré :",
   "layerPrsSetAside_one": "{{count}} PR écartée reste sur la page de son étape",
