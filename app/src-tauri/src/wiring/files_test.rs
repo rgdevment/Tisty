@@ -106,3 +106,166 @@ fn a_private_file_and_its_copies_stay_private_and_an_open_one_open() {
         }
     }
 }
+
+fn marker(at: &Path) -> PathBuf {
+    copy(at, FOLDERS).unwrap()
+}
+
+fn connect_and_disconnect(at: &Path) {
+    let mut writes = Writes::default();
+    writes.change(at, "", "x", false).unwrap();
+    assert!(there(at));
+    drop(writes);
+    disconnect(at);
+}
+
+fn disconnect(at: &Path) {
+    let mut writes = Writes::default();
+    writes.remove(at, "x").unwrap();
+    writes.forget(at);
+}
+
+#[test]
+fn the_folders_tisty_made_for_a_file_go_with_it_and_the_parent_stays() {
+    for levels in [vec!["a"], vec!["a", "b"]] {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut at = tmp.path().to_path_buf();
+        at.extend(&levels);
+        at.push("tisty.json");
+
+        let mut writes = Writes::default();
+        writes.change(&at, "", "x", false).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(marker(&at)).unwrap(),
+            levels.len().to_string()
+        );
+        drop(writes);
+        disconnect(&at);
+
+        assert!(!tmp.path().join(levels[0]).exists(), "{levels:?}");
+        assert!(tmp.path().exists());
+        assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 0);
+    }
+}
+
+#[test]
+fn a_folder_that_was_there_before_stays_and_no_count_is_written() {
+    let tmp = tempfile::tempdir().unwrap();
+    let folder = tmp.path().join("hooks");
+    std::fs::create_dir(&folder).unwrap();
+    let at = folder.join("tisty.json");
+
+    let mut writes = Writes::default();
+    writes.change(&at, "", "x", false).unwrap();
+    assert!(!marker(&at).exists());
+    drop(writes);
+    disconnect(&at);
+
+    assert!(folder.is_dir());
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
+}
+
+#[test]
+fn only_the_levels_tisty_made_go_when_the_first_one_was_there() {
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join("a").join("b").join("c").join("tisty.json");
+    std::fs::create_dir(tmp.path().join("a")).unwrap();
+
+    connect_and_disconnect(&at);
+
+    assert!(tmp.path().join("a").is_dir());
+    assert!(!tmp.path().join("a").join("b").exists());
+}
+
+#[test]
+fn a_folder_tisty_made_stays_when_another_file_was_added_to_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join("a").join("tisty.json");
+    let mine = tmp.path().join("a").join("mine.json");
+
+    let mut writes = Writes::default();
+    writes.change(&at, "", "x", false).unwrap();
+    drop(writes);
+    std::fs::write(&mine, "mine").unwrap();
+    disconnect(&at);
+
+    assert!(mine.exists());
+    assert!(!marker(&at).exists());
+    assert!(!at.exists());
+}
+
+#[test]
+fn a_file_still_there_after_taking_tisty_out_keeps_its_folder_and_loses_the_count() {
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join("a").join("tisty.json");
+
+    let mut writes = Writes::default();
+    writes.change(&at, "", "x", false).unwrap();
+    drop(writes);
+    let mut writes = Writes::default();
+    writes.change(&at, "x", "mine", false).unwrap();
+    writes.forget(&at);
+    drop(writes);
+
+    assert_eq!(std::fs::read_to_string(&at).unwrap(), "mine");
+    assert!(!marker(&at).exists());
+    assert!(!copy(&at, BEFORE).unwrap().exists());
+}
+
+#[test]
+fn a_folder_the_person_made_again_while_connected_stays() {
+    let tmp = tempfile::tempdir().unwrap();
+    let folder = tmp.path().join("a");
+    let at = folder.join("tisty.json");
+
+    let mut writes = Writes::default();
+    writes.change(&at, "", "x", false).unwrap();
+    drop(writes);
+    std::fs::remove_dir_all(&folder).unwrap();
+    std::fs::create_dir(&folder).unwrap();
+    let mut writes = Writes::default();
+    writes.change(&at, "", "x", false).unwrap();
+    assert!(!marker(&at).exists());
+    drop(writes);
+    disconnect(&at);
+
+    assert!(folder.is_dir());
+}
+
+#[test]
+fn a_count_already_written_is_not_written_over_when_the_copy_is_made_again() {
+    let tmp = tempfile::tempdir().unwrap();
+    let at = tmp.path().join("a").join("b").join("tisty.json");
+
+    Writes::default().change(&at, "", "x", false).unwrap();
+    assert_eq!(std::fs::read_to_string(marker(&at)).unwrap(), "2");
+    std::fs::remove_file(copy(&at, BEFORE).unwrap()).unwrap();
+    Writes::default().change(&at, "x", "y", false).unwrap();
+
+    assert_eq!(std::fs::read_to_string(marker(&at)).unwrap(), "2");
+    assert!(copy(&at, BEFORE).unwrap().exists());
+}
+
+#[test]
+fn two_files_in_one_chain_of_folders_take_all_of_them_along() {
+    let tmp = tempfile::tempdir().unwrap();
+    let root = tmp.path().join("x");
+    let shallow = root.join("f1");
+    let deep = root.join("y").join("f2");
+
+    let mut writes = Writes::default();
+    writes.change(&shallow, "", "x", false).unwrap();
+    writes.change(&deep, "", "x", false).unwrap();
+    drop(writes);
+    assert_eq!(std::fs::read_to_string(marker(&shallow)).unwrap(), "1");
+    assert_eq!(std::fs::read_to_string(marker(&deep)).unwrap(), "1");
+
+    let mut writes = Writes::default();
+    writes.remove(&shallow, "x").unwrap();
+    writes.forget(&shallow);
+    writes.remove(&deep, "x").unwrap();
+    writes.forget(&deep);
+    drop(writes);
+
+    assert!(!root.exists());
+}

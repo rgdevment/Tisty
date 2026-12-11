@@ -505,3 +505,27 @@ fn tistys_hooks_are_written_refreshed_and_removed_in_the_extra_home() {
     assert!(!hooks::hooked(Kind::Copilot, &gone));
     assert!(!tmp.path().join(".copilot").exists());
 }
+
+// On Windows `remove_dir` would take a junction away whatever the folder it leads to holds.
+#[test]
+fn a_hooks_folder_reached_through_a_link_is_never_swept() {
+    let tmp = tempfile::tempdir().unwrap();
+    let real = folder(tmp.path(), "real");
+    let hooks = tmp.path().join("home").join(".copilot").join("hooks");
+    if !link(&real, &hooks) {
+        return;
+    }
+    let at = hooks.join("tisty.json");
+    std::fs::write(real.join("keep.txt"), "keep").unwrap();
+    std::fs::write(real.join("tisty.json.before-tisty-folders"), "1").unwrap();
+
+    let mut writes = crate::wiring::files::Writes::default();
+    writes.forget(&at);
+    drop(writes);
+
+    assert!(std::fs::symlink_metadata(&hooks).unwrap().is_symlink());
+    assert_eq!(
+        std::fs::read_to_string(real.join("keep.txt")).unwrap(),
+        "keep"
+    );
+}

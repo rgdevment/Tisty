@@ -121,6 +121,7 @@ If it has a window, closing it is not enough. On Windows it keeps running by the
 - The one just before each write is kept as `.before-tisty-last`, also for the file of Copilot's hooks.
 - When you disconnect, the file goes back to how it was, and if it was not there, Tisty deletes it. If you changed it in the meantime, only what Tisty added comes out.
 - Once nothing of Tisty is left in the file, both copies are deleted.
+- If Tisty made the file's folder, it notes so in `.before-tisty-folders`, and deletes that folder when it deletes the file, if nothing else is left in it.
 - If the file is a link, Tisty writes in the file it leads to.
 - If it is written in a way Tisty would not know how to change without spoiling it, it does not change it and tells you.
 

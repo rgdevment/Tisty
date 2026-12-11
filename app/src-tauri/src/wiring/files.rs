@@ -9,6 +9,7 @@ use crate::platform::{Current, Facts};
 
 const BEFORE: &str = "before-tisty";
 const LAST: &str = "before-tisty-last";
+const FOLDERS: &str = "before-tisty-folders";
 const WRITING: Duration = Duration::from_millis(60);
 
 #[derive(Debug, PartialEq, Eq)]
@@ -52,6 +53,7 @@ fn settled(mut look: impl FnMut() -> Read) -> Read {
 #[derive(Default)]
 pub struct Writes {
     kept: HashSet<PathBuf>,
+    emptied: Vec<Vec<PathBuf>>,
 }
 
 impl Writes {
@@ -87,7 +89,8 @@ impl Writes {
         let dress = permissions(at);
         if !there(&first) {
             if let Some(folder) = at.parent() {
-                std::fs::create_dir_all(folder).map_err(sour)?;
+                let made = made(folder).map_err(sour)?;
+                marked(at, made)?;
             }
             copied(&first, was, dress.clone())?;
         }
@@ -110,12 +113,82 @@ pub fn before(at: &Path) -> Option<String> {
     }
 }
 
-pub fn forget(at: &Path) {
-    for end in [BEFORE, LAST] {
-        if let Some(it) = copy(at, end) {
-            let _ = std::fs::remove_file(it);
+impl Writes {
+    // The folders Tisty made for the file go once the file is gone, when the last write is done.
+    pub fn forget(&mut self, at: &Path) {
+        for end in [BEFORE, LAST] {
+            if let Some(it) = copy(at, end) {
+                let _ = std::fs::remove_file(it);
+            }
+        }
+        let made = copy(at, FOLDERS).map_or(0, |mark| {
+            let made = read_made(&mark);
+            let _ = std::fs::remove_file(mark);
+            made
+        });
+        if made > 0 && !there(at) {
+            let chain = at.ancestors().skip(1).take(made).map(Path::to_path_buf);
+            self.emptied.push(chain.collect());
         }
     }
+}
+
+// The connection file can go before the hooks beside it, so the deepest folder is tried first.
+impl Drop for Writes {
+    fn drop(&mut self) {
+        let mut all: Vec<PathBuf> = std::mem::take(&mut self.emptied)
+            .into_iter()
+            .filter(|chain| !chain.iter().any(|folder| linked(folder)))
+            .flatten()
+            .collect();
+        all.sort_by(|one, other| {
+            let deep = |at: &PathBuf| at.components().count();
+            deep(other).cmp(&deep(one)).then_with(|| one.cmp(other))
+        });
+        all.dedup();
+        for folder in all {
+            let _ = std::fs::remove_dir(folder);
+        }
+    }
+}
+
+// Only the levels this call made count, from the file's folder up, so one another program made stays.
+fn made(folder: &Path) -> std::io::Result<usize> {
+    let missing: Vec<&Path> = folder
+        .ancestors()
+        .take_while(|up| !up.as_os_str().is_empty() && !there(up))
+        .collect();
+    let mut made = 0;
+    for up in missing.iter().rev() {
+        match std::fs::create_dir(up) {
+            Ok(()) => made += 1,
+            Err(why) if why.kind() == ErrorKind::AlreadyExists && up.is_dir() => made = 0,
+            Err(why) => return Err(why),
+        }
+    }
+    Ok(made)
+}
+
+// A count already written stays: a second try finds the folder there and would say none.
+fn marked(at: &Path, made: usize) -> Result<(), Stuck> {
+    match copy(at, FOLDERS) {
+        Some(mark) if made > 0 && !there(&mark) => {
+            tisty_core::store::write_atomic(&mark, made.to_string().as_bytes()).map_err(cannot)
+        }
+        _ => Ok(()),
+    }
+}
+
+fn read_made(mark: &Path) -> usize {
+    match read(mark) {
+        Read::Text(text) => text.trim().parse().unwrap_or(0),
+        Read::Missing | Read::Unread => 0,
+    }
+}
+
+// On Windows a junction is taken away by `remove_dir` whatever the folder it leads to holds.
+fn linked(at: &Path) -> bool {
+    std::fs::symlink_metadata(at).is_ok_and(|meta| meta.file_type().is_symlink())
 }
 
 fn permissions(at: &Path) -> Option<Permissions> {

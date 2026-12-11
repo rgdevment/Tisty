@@ -545,7 +545,7 @@ fn taken_away(place: &Place, at: &Path, out: Out, writes: &mut Writes) -> Result
         Some(text) => writes.change(at, out.was, text, aside)?,
     }
     if !tisty_in(place, at, left.as_deref().unwrap_or_default()) {
-        files::forget(at);
+        writes.forget(at);
     }
     Ok(())
 }
