@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Add, tick, untick, reword, discard (with `why`), mark important, move, or remove/hand off steps on an open task, or set its page `state`. Metadata via `task_update`, notes via `task_note`. On `person` tasks `tick` is your word for them to confirm; `remove` + `to_person: true` hands steps to their subtask. Returns the steps left and the next call.",
+  "description": "Add, tick, untick, reword, discard, mark important, move, or remove/hand off steps on an open task, or set its page `state`; its metadata goes through `task_update`, notes through `task_note`. Fields by action: `add` `steps` (+`before`/`after`), `reword` `step`+`text`, `discard` `why`, `move` `step`+`before`/`after`, `remove` `to` or `to_person`. On `person` tasks `tick` is your word for them to confirm. Returns the steps left and the next call.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -31,23 +31,23 @@ expression: tool
         "type": "string"
       },
       "after": {
-        "description": "To `add` or `move`: put them after this step",
+        "description": "Step to go after",
         "type": "string"
       },
       "before": {
-        "description": "To `add` or `move`: put them before this step",
+        "description": "Step to go before",
         "type": "string"
       },
       "state": {
-        "description": "Where it stands, written whole (<=3,000 chars; with tick or set_state)",
+        "description": "Where it stands, written whole (<=3,000 chars)",
         "type": "string"
       },
       "step": {
-        "description": "One step ref or exact text (required to `reword`)",
+        "description": "One step ref or text",
         "type": "string"
       },
       "steps": {
-        "description": "Step refs or exact texts, all or nothing (record refs too for discard and important; <=100 chars each to add)",
+        "description": "Step refs or texts (record refs too for discard and important; <=100 chars each to add)",
         "items": {
           "type": "string"
         },
@@ -58,23 +58,23 @@ expression: tool
         "type": "string"
       },
       "text": {
-        "description": "New text to `reword` (<=100 chars)",
+        "description": "New text (<=100 chars)",
         "type": "string"
       },
       "title": {
-        "description": "That subtask's title if it is made",
+        "description": "Its title if it is made",
         "type": "string"
       },
       "to": {
-        "description": "To `remove`: open task ID that takes the steps",
+        "description": "Open task ID that takes them",
         "type": "string"
       },
       "to_person": {
-        "description": "To `remove`: hand the steps to the person's own subtask",
+        "description": "With `remove`, `to_person: true` hands them to the person's own subtask",
         "type": "boolean"
       },
       "why": {
-        "description": "Required to `discard`: why it will not be done",
+        "description": "Why it will not be done",
         "type": "string"
       }
     },

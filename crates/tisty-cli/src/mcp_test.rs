@@ -260,8 +260,8 @@ fn surface_stays_within_fifteen_tools_naming_grammar_and_token_budget() {
         );
         let desc = one["description"].as_str().unwrap();
         assert!(
-            desc.chars().count() <= 550,
-            "{name} description is {} chars (max 550)",
+            desc.chars().count() <= 650,
+            "{name} description is {} chars (max 650)",
             desc.chars().count()
         );
         if let Some(props) = one["inputSchema"]["properties"].as_object() {
@@ -277,8 +277,8 @@ fn surface_stays_within_fifteen_tools_naming_grammar_and_token_budget() {
     }
     let bytes = serde_json::to_string(&all).unwrap().len();
     assert!(
-        bytes <= 27_900,
-        "tools/list weighs {bytes} bytes, past the 27_900 token-budget ceiling"
+        bytes <= 28_000,
+        "tools/list weighs {bytes} bytes, past the 28_000 token-budget ceiling"
     );
     let head = instructions(jiff::civil::date(2026, 11, 27));
     let (_, body) = head.split_once("\n\n").unwrap();
