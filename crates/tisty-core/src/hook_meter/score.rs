@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use super::{acted, amiss, distinct, ended_two, heard, of_version, on_tools, ran, spoke, times};
 use crate::agents::HookYes;
-use crate::hook_runs::{Outcome, Run};
+use crate::hook_runs::{Call, Outcome};
 
 pub const WEIGHT_RELIABLE: u32 = 35;
 pub const WEIGHT_EFFECT: u32 = 25;
@@ -245,17 +245,17 @@ impl Span {
         })
     }
 
-    fn recent(&self, run: &Run) -> bool {
+    fn recent(&self, run: Call) -> bool {
         self.until
             .checked_sub(jiff::SignedDuration::from_hours(24 * FITS_RECENT_DAYS))
-            .is_ok_and(|from| run.at >= from)
+            .is_ok_and(|from| run.at() >= from)
     }
 }
 
-pub fn scored(runs: &[&Run], declared: &Declared, now: jiff::Timestamp) -> Score {
+pub fn scored(runs: &[Call], declared: &Declared, now: jiff::Timestamp) -> Score {
     let current = of_version(runs, declared.version.as_deref());
     let span = Span {
-        since: current.first().map(|run| run.at),
+        since: current.first().map(|run| run.at()),
         until: now,
     };
     let mut score = graded(&current, declared, &span, now);
@@ -267,36 +267,36 @@ pub fn scored(runs: &[&Run], declared: &Declared, now: jiff::Timestamp) -> Score
     score
 }
 
-fn prior<'a>(runs: &[&'a Run], running: &str) -> Option<&'a str> {
+fn prior<'a>(runs: &[Call<'a>], running: &str) -> Option<&'a str> {
     runs.iter()
         .rev()
-        .filter_map(|run| run.version.as_deref())
+        .filter_map(|run| run.version())
         .find(|one| *one != running)
 }
 
 // A version that no longer runs is graded on its own calls alone: its yes and its script are gone.
-fn alone(runs: &[&Run], version: &str, declared: &Declared, now: jiff::Timestamp) -> Option<u8> {
-    let calls: Vec<&Run> = runs
+fn alone(runs: &[Call], version: &str, declared: &Declared, now: jiff::Timestamp) -> Option<u8> {
+    let calls: Vec<Call> = runs
         .iter()
         .copied()
-        .filter(|run| run.version.as_deref() == Some(version))
+        .filter(|run| run.version() == Some(version))
         .collect();
     let span = Span {
-        since: calls.first().map(|run| run.at),
-        until: calls.last().map_or(now, |run| run.at),
+        since: calls.first().map(|run| run.at()),
+        until: calls.last().map_or(now, |run| run.at()),
     };
     let alone = Declared {
         version: Some(version.to_string()),
         event: calls
             .last()
-            .map_or_else(|| declared.event.clone(), |run| run.event.clone()),
+            .map_or_else(|| declared.event.clone(), |run| run.event().to_string()),
         ..Declared::default()
     };
     graded(&calls, &alone, &span, span.until.min(now)).grade
 }
 
 fn versions(
-    runs: &[&Run],
+    runs: &[Call],
     running: Option<&str>,
     grade: Option<u8>,
     declared: &Declared,
@@ -304,11 +304,11 @@ fn versions(
 ) -> Vec<Graded> {
     let mut latest: Vec<(&str, jiff::Timestamp)> = Vec::new();
     for run in runs.iter().rev() {
-        let Some(version) = run.version.as_deref() else {
+        let Some(version) = run.version() else {
             continue;
         };
         if latest.iter().all(|(seen, _)| *seen != version) {
-            latest.push((version, run.at));
+            latest.push((version, run.at()));
         }
     }
     if latest.len() < 2 {
@@ -327,13 +327,17 @@ fn versions(
         .collect()
 }
 
-fn graded(runs: &[&Run], declared: &Declared, span: &Span, now: jiff::Timestamp) -> Score {
-    let ran: Vec<&Run> = runs.iter().copied().filter(|run| ran(run)).collect();
+fn graded(runs: &[Call], declared: &Declared, span: &Span, now: jiff::Timestamp) -> Score {
+    let ran: Vec<Call> = runs.iter().copied().filter(|run| ran(*run)).collect();
     let calls = super::counted(ran.len());
-    let hours = super::counted(distinct(
-        runs.iter()
-            .map(|run| run.at.as_second().div_euclid(HOUR_SECONDS)),
-    ));
+    let mut hours: Vec<i64> = runs
+        .iter()
+        .map(|run| run.at().as_second().div_euclid(HOUR_SECONDS))
+        .collect();
+    hours.dedup();
+    hours.sort_unstable();
+    hours.dedup();
+    let hours = super::counted(hours.len());
     let of_calls = if on_tools(&declared.event) {
         CALLS_NEEDED
     } else {
@@ -404,19 +408,19 @@ fn share(part: usize, whole: usize) -> f64 {
     part as f64 / whole as f64
 }
 
-fn reliable(runs: &[&Run]) -> Part {
+fn reliable(runs: &[Call]) -> Part {
     let should = runs
         .iter()
-        .filter(|run| !matches!(run.outcome, Outcome::NotAllowed | Outcome::TurnedOff))
+        .filter(|run| !matches!(run.outcome(), Outcome::NotAllowed | Outcome::TurnedOff))
         .count();
-    let unchecked: Vec<&Run> = runs
+    let unchecked: Vec<Call> = runs
         .iter()
         .copied()
-        .filter(|run| amiss(run.outcome))
+        .filter(|run| amiss(run.outcome()))
         .collect();
     let published = unchecked
         .iter()
-        .filter(|run| run.published == Some(true))
+        .filter(|run| run.published() == Some(true))
         .count();
     if should == 0 {
         return Part::new(Kind::Reliable, None, Why::Few);
@@ -457,12 +461,12 @@ fn rising(value: f64, cuts: &[f64; 3]) -> u8 {
     over.map_or(EFFECT_UNDER, |at| TOP - u8::try_from(at).unwrap_or(0))
 }
 
-fn effect(ran: &[&Run], declared: &Declared, span: &Span) -> Part {
+fn effect(ran: &[Call], declared: &Declared, span: &Span) -> Part {
     if !heard(&declared.event) {
         return Part::new(Kind::Effect, None, Why::Unseen);
     }
     let calls = ran.len();
-    let acts: Vec<&Run> = ran.iter().copied().filter(|run| acted(run)).collect();
+    let acts: Vec<Call> = ran.iter().copied().filter(|run| acted(*run)).collect();
     if acts.is_empty() {
         let least = match on_tools(&declared.event) {
             true => EFFECT_NEVER_CALLS,
@@ -482,10 +486,13 @@ fn effect(ran: &[&Run], declared: &Declared, span: &Span) -> Part {
         part.count = count;
         return part;
     }
-    let acted_on: Vec<Option<&str>> = acts.iter().map(|run| run.tool.as_deref()).collect();
+    let acted_on: Vec<Option<&str>> = acts.iter().map(|run| run.tool()).collect();
+    let mut acted_keys: Vec<Option<u32>> = acts.iter().map(|run| run.tool_key()).collect();
+    acted_keys.sort_unstable();
+    acted_keys.dedup();
     let where_acted = ran
         .iter()
-        .filter(|run| acted_on.contains(&run.tool.as_deref()))
+        .filter(|run| acted_keys.binary_search(&run.tool_key()).is_ok())
         .count();
     let on = share(where_acted, calls);
     let one_tool = distinct(acted_on.iter().copied()) == 1;
@@ -498,7 +505,7 @@ fn effect(ran: &[&Run], declared: &Declared, span: &Span) -> Part {
     narrowed(part, declared, &acts)
 }
 
-fn narrowed(part: Part, declared: &Declared, acts: &[&Run]) -> Part {
+fn narrowed(part: Part, declared: &Declared, acts: &[Call]) -> Part {
     let to = (declared.tools == ANY_TOOL)
         .then(|| only_family(acts))
         .flatten();
@@ -507,7 +514,7 @@ fn narrowed(part: Part, declared: &Declared, acts: &[&Run]) -> Part {
     part
 }
 
-fn fast(runs: &[&Run], declared: &Declared, now: jiff::Timestamp) -> Part {
+fn fast(runs: &[Call], declared: &Declared, now: jiff::Timestamp) -> Part {
     let times = times(runs, runs, now);
     let Some(slow) = times.slow_ms else {
         return Part::new(Kind::Fast, None, Why::Few);
@@ -573,19 +580,17 @@ pub fn family(tool: &str) -> Option<&'static str> {
     }
 }
 
-fn only_family(acts: &[&Run]) -> Option<&'static str> {
-    let families: Vec<Option<&'static str>> = acts
-        .iter()
-        .map(|run| run.tool.as_deref().and_then(family))
-        .collect();
+fn only_family(acts: &[Call]) -> Option<&'static str> {
+    let families: Vec<Option<&'static str>> =
+        acts.iter().map(|run| run.tool().and_then(family)).collect();
     match families.as_slice() {
         [first, rest @ ..] if rest.iter().all(|one| one == first) => *first,
         _ => None,
     }
 }
 
-fn fits(runs: &[&Run], ran: &[&Run], declared: &Declared, span: &Span) -> Part {
-    let acts: Vec<&Run> = ran.iter().copied().filter(|run| acted(run)).collect();
+fn fits(runs: &[Call], ran: &[Call], declared: &Declared, span: &Span) -> Part {
+    let acts: Vec<Call> = ran.iter().copied().filter(|run| acted(*run)).collect();
     let narrow = (declared.tools == ANY_TOOL && super::counted(acts.len()) >= FITS_NARROW_ACTS)
         .then(|| only_family(&acts))
         .flatten();
@@ -593,14 +598,15 @@ fn fits(runs: &[&Run], ran: &[&Run], declared: &Declared, span: &Span) -> Part {
         .iter()
         .rev()
         .find(|run| {
-            span.recent(run) && matches!(run.outcome, Outcome::NotAllowed | Outcome::Unregistered)
+            span.recent(**run)
+                && matches!(run.outcome(), Outcome::NotAllowed | Outcome::Unregistered)
         })
-        .map(|run| run.agent.clone());
+        .map(|run| run.agent().to_string());
     let deaf = ran
         .iter()
-        .filter(|run| ended_two(run) && !heard(&declared.event))
+        .filter(|run| ended_two(**run) && !heard(&declared.event))
         .count();
-    let told: Vec<bool> = acts.iter().filter_map(|run| spoke(run)).collect();
+    let told: Vec<bool> = acts.iter().filter_map(|run| spoke(*run)).collect();
     let mute = told.iter().filter(|said| !**said).count();
     let muted = !told.is_empty() && share(mute, told.len()) >= FITS_MUTE_SHARE;
     let found: Vec<Cost> = [
@@ -675,3 +681,7 @@ impl Cost {
 #[cfg(test)]
 #[path = "score_test.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "oracle_test.rs"]
+mod oracle;

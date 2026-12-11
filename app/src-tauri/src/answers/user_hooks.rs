@@ -9,7 +9,7 @@ use tisty_core::agents::{
 use std::path::Path;
 
 use tisty_core::hook_meter::{self, Declared};
-use tisty_core::hook_runs::{self, Run};
+use tisty_core::hook_runs::{self, Call, Calls};
 use tisty_core::witness::{self, Fact, channel};
 
 use crate::wiring::places::Place;
@@ -905,9 +905,9 @@ pub(super) fn meters_of(
         return Vec::new();
     };
     // One read of the month serves both the meters and the agents that never called a hook.
-    let runs = hook_runs::read(at.cache, since);
-    let declared = |hook: &str| declared_of(at, &runs, hook, now);
-    hook_meter::measured_with(&runs, now, zone, &declared)
+    let calls = hook_runs::read_calls(at.cache, since);
+    let declared = |hook: &str| declared_of(at, &calls, hook, now);
+    hook_meter::measured_with(&calls, now, zone, &declared)
         .into_iter()
         .map(|mut meter| {
             for seat in &mut meter.seats {
@@ -927,7 +927,7 @@ pub(super) fn meters_of(
 }
 
 // A distro's yes scores its hook too, with its script and its agents' sessions left unread.
-fn declared_of(at: &Measured, runs: &[Run], hook: &str, now: jiff::Timestamp) -> Option<Declared> {
+fn declared_of(at: &Measured, calls: &Calls, hook: &str, now: jiff::Timestamp) -> Option<Declared> {
     let Some((file, yes)) = at.ledger.hook_named(hook) else {
         return at
             .distros
@@ -939,9 +939,9 @@ fn declared_of(at: &Measured, runs: &[Run], hook: &str, now: jiff::Timestamp) ->
         Some(home) => super::hook_signals::declared(at.data, at.ledger, file, yes, home),
         None => Declared::of(yes),
     };
-    let own: Vec<&Run> = runs
+    let own: Vec<Call> = calls
         .iter()
-        .filter(|run| run.hook == hook && run.distro.is_none())
+        .filter(|run| run.hook() == hook && run.distro().is_none())
         .collect();
     declared.silent = silent(at.cache, yes, declared.version.as_deref(), &own, now);
     Some(declared)
@@ -954,14 +954,14 @@ pub(super) fn silent(
     cache: &Path,
     yes: &HookYes,
     version: Option<&str>,
-    runs: &[&Run],
+    runs: &[Call],
     now: jiff::Timestamp,
 ) -> Vec<String> {
-    let versioned = runs.iter().any(|run| run.version.is_some());
+    let versioned = runs.iter().any(|run| run.version().is_some());
     let Some(since) = runs
         .iter()
-        .filter(|run| !versioned || run.version.as_deref() == version)
-        .map(|run| run.at)
+        .filter(|run| !versioned || run.version() == version)
+        .map(|run| run.at())
         .min()
     else {
         return Vec::new();
@@ -978,7 +978,7 @@ pub(super) fn silent(
         .filter(|agent| {
             !runs
                 .iter()
-                .any(|run| run.agent == **agent && run.at >= since)
+                .any(|run| run.agent() == agent.as_str() && run.at() >= since)
         })
         .cloned()
         .collect()

@@ -4,9 +4,15 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+mod calls;
+mod columns;
+
+pub use calls::{Call, Calls};
+
 const FOLDER: &str = "hook-runs";
 const OPEN: &str = "open";
 const LINES: &str = "jsonl";
+const COLUMNS: &str = "cols";
 const KEPT_DAYS: i64 = 30;
 const TOOL_AT_MOST: usize = 64;
 const NAME_AT_MOST: usize = 128;
@@ -206,7 +212,7 @@ pub fn swept(cache: &Path, now: jiff::Timestamp) {
     }
 }
 
-pub fn read(cache: &Path, since: jiff::Timestamp) -> Vec<Run> {
+fn day_files(cache: &Path, since: jiff::Timestamp) -> Vec<PathBuf> {
     let first = day_file(since);
     let mut days: Vec<PathBuf> = std::fs::read_dir(cache.join(FOLDER))
         .into_iter()
@@ -217,15 +223,23 @@ pub fn read(cache: &Path, since: jiff::Timestamp) -> Vec<Run> {
         .filter(|one| named_from(one, &first))
         .collect();
     days.sort();
-    let now = jiff::Timestamp::now();
-    let mut runs: Vec<Run> = read_days(&days)
+    days
+}
+
+fn overdue_open(cache: &Path, now: jiff::Timestamp) -> impl Iterator<Item = Run> {
+    open_runs(cache)
         .into_iter()
-        .chain(
-            open_runs(cache)
-                .into_iter()
-                .map(|(_, run)| run)
-                .filter(|run| run.over_by().is_some_and(|over| over <= now)),
-        )
+        .map(|(_, run)| run)
+        .filter(move |run| run.over_by().is_some_and(|over| over <= now))
+}
+
+pub fn read(cache: &Path, since: jiff::Timestamp) -> Vec<Run> {
+    let days = day_files(cache, since);
+    let now = jiff::Timestamp::now();
+    let mut runs: Vec<Run> = in_parallel(&days, |day| day_runs(day).unwrap_or_default())
+        .into_iter()
+        .flatten()
+        .chain(overdue_open(cache, now))
         .filter(|run| run.at >= since)
         .collect();
     runs.sort_by(|one, other| one.at.cmp(&other.at).then(one.id.cmp(&other.id)));
@@ -233,39 +247,107 @@ pub fn read(cache: &Path, since: jiff::Timestamp) -> Vec<Run> {
     runs
 }
 
+/// The calls `read` gives, in columns: a closed day comes from its `.cols`, written from its lines once.
+pub fn read_calls(cache: &Path, since: jiff::Timestamp) -> Calls {
+    let days = day_files(cache, since);
+    let now = jiff::Timestamp::now();
+    let today = day_file(now);
+    let mut calls = Calls::default();
+    for day in in_parallel(&days, |day| day_calls(day, &today)) {
+        calls.append(&day, since);
+    }
+    let mut open = Calls::default();
+    for run in overdue_open(cache, now) {
+        open.push(&run);
+    }
+    calls.append(&open, since);
+    calls.settled();
+    calls
+}
+
 // A month of a hook on every tool is half a million lines; the window keeps at most a month of days.
-fn read_days(days: &[PathBuf]) -> Vec<Run> {
+fn in_parallel<T: Send>(days: &[PathBuf], each: impl Fn(&Path) -> T + Sync) -> Vec<T> {
     std::thread::scope(|scope| {
+        let each = &each;
         let reading: Vec<_> = days
             .iter()
             .map(|day| {
                 std::thread::Builder::new()
-                    .spawn_scoped(scope, move || day_runs(day))
-                    .map_err(|_| day_runs(day))
+                    .spawn_scoped(scope, move || each(day))
+                    .map_err(|_| each(day))
             })
             .collect();
-        let mut runs = Vec::new();
-        for one in reading {
-            let mut day = match one {
+        reading
+            .into_iter()
+            .map(|one| match one {
                 Ok(parsing) => parsing
                     .join()
                     .unwrap_or_else(|panic| std::panic::resume_unwind(panic)),
                 Err(parsed) => parsed,
-            };
-            runs.append(&mut day);
-        }
-        runs
+            })
+            .collect()
     })
 }
 
-fn day_runs(day: &Path) -> Vec<Run> {
-    std::fs::read_to_string(day)
-        .map(|text| {
-            text.lines()
-                .filter_map(|line| serde_json::from_str::<Run>(line).ok())
-                .collect()
-        })
-        .unwrap_or_default()
+fn day_text(day: &Path) -> Option<String> {
+    std::fs::read_to_string(day).ok()
+}
+
+fn runs_of(text: &str) -> Vec<Run> {
+    text.lines()
+        .filter_map(|line| serde_json::from_str::<Run>(line).ok())
+        .collect()
+}
+
+fn day_runs(day: &Path) -> Option<Vec<Run>> {
+    day_text(day).map(|text| runs_of(&text))
+}
+
+fn columns_of(day: &Path) -> PathBuf {
+    day.with_extension(COLUMNS)
+}
+
+// The lines stay the truth: a day still being written, or one whose lines grew since, is read from them.
+fn day_calls(day: &Path, today: &str) -> Calls {
+    let closed = day
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name < today);
+    let covered = std::fs::metadata(day).map(|meta| meta.len()).ok();
+    if closed && let Some(covered) = covered {
+        let kept = std::fs::read(columns_of(day)).ok();
+        if let Some(calls) = kept.and_then(|bytes| columns::read(&bytes, covered)) {
+            return calls;
+        }
+    }
+    let Some(text) = day_text(day) else {
+        return Calls::default();
+    };
+    let mut calls = Calls::of(&runs_of(&text));
+    calls.sorted();
+    if closed {
+        let written = u64::try_from(text.len())
+            .ok()
+            .and_then(|covered| columns::written(&calls, covered));
+        if let Some(bytes) = written {
+            keep_columns(day, &bytes);
+        }
+    }
+    calls
+}
+
+fn keep_columns(day: &Path, bytes: &[u8]) {
+    static WRITING: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let at = columns_of(day);
+    let writing = at.with_extension(format!(
+        "{COLUMNS}-{}-{}",
+        std::process::id(),
+        WRITING.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    let kept = std::fs::write(&writing, bytes).and_then(|()| std::fs::rename(&writing, &at));
+    if kept.is_err() {
+        let _ = std::fs::remove_file(writing);
+    }
 }
 
 fn named_from(path: &Path, first: &str) -> bool {
@@ -304,7 +386,11 @@ fn pruned(folder: &Path, now: jiff::Timestamp) {
     let oldest = day_file(oldest);
     for one in std::fs::read_dir(folder).into_iter().flatten().flatten() {
         let path = one.path();
-        let old = path.extension().is_some_and(|ext| ext == LINES) && !named_from(&path, &oldest);
+        let dated = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with(|first: char| first.is_ascii_digit()));
+        let old = dated && path.is_file() && !named_from(&path, &oldest);
         if old {
             let _ = std::fs::remove_file(path);
         }
