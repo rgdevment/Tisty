@@ -589,3 +589,27 @@ fn a_step_fits_to_the_last_character_counted_as_a_person_counts_them() {
         "a letter with an accent is one character, not two bytes"
     );
 }
+
+#[test]
+fn a_pull_request_record_with_no_link_is_a_branch_and_nothing_else_is() {
+    let record = |kind, url: Option<&str>| Record {
+        id: Ulid::generate(),
+        step: None,
+        kind,
+        title: "Export".into(),
+        url: url.map(Into::into),
+        stage: RecordStage::Open,
+        why: None,
+        repo: None,
+        branch: Some("feat/export".into()),
+        commit: None,
+        at: Timestamp::UNIX_EPOCH,
+        by: crate::event::DeviceId("dev".into()),
+        via: None,
+    };
+
+    assert!(record(RecordKind::Pr, None).is_branch());
+    assert!(!record(RecordKind::Pr, Some("https://github.com/o/r/pull/1")).is_branch());
+    assert!(!record(RecordKind::Issue, None).is_branch());
+    assert!(!record(RecordKind::Pending, None).is_branch());
+}

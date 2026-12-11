@@ -47,6 +47,7 @@
   "layerRecordMerged": "merged",
   "layerRecordSolved": "solved",
   "layerRecordDiscarded": "discarded",
+  "layerRecordBranch": "branch, no PR",
   "layerFinished": "Work finished",
   "layerDelivered": "Delivered:",
   "layerPrsSetAside_one": "{{count}} discarded PR stays on its step's page",

@@ -670,6 +670,7 @@ pub(crate) fn records_open(task: &Task) -> String {
         .filter(|one| one.stage.open())
         .map(|one| {
             let kind = match one.kind {
+                tisty_core::model::RecordKind::Pr if one.is_branch() => "branch",
                 tisty_core::model::RecordKind::Pr => "pull request",
                 tisty_core::model::RecordKind::Issue => "issue",
                 tisty_core::model::RecordKind::Pending => "pending item",

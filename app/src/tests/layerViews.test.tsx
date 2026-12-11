@@ -12,6 +12,7 @@ import { aheadOf, Finished, PrSection, StepStages, UpNext } from "../ui/LayerMot
 import { useLayers } from "../ui/LayerPages";
 import LayerPr, { Mergeable } from "../ui/LayerPr";
 import LayerStep from "../ui/LayerStep";
+import { recordStageWord } from "../ui/layerWords";
 import { glyph, phrase } from "../ui/trailWords";
 
 const ipc = vi.hoisted(() => ({
@@ -201,6 +202,25 @@ describe("PrSection", () => {
       rec("failed", "pr", "failed", { url: "https://x.test/o/r/pull/1" }),
       rec("gone", "pr", "discarded"),
     ],
+  });
+
+  it("tells a record with no link as a branch, never as open", () => {
+    const branches = base({
+      records: [
+        rec("fresh", "pr", "open", { repo: "o/r", branch: "feat/x" }),
+        rec("broken", "pr", "failed", { repo: "o/r", branch: "feat/y" }),
+        rec("linked", "pr", "open", { url: "https://x.test/o/r/pull/4" }),
+      ],
+    });
+    render(<PrSection task={branches} onGo={go} />);
+    const rows = screen.getAllByRole("listitem").map((one) => one.textContent ?? "");
+    const row = (id: string) => rows.find((one) => one.includes(`title-${id}`)) ?? "";
+
+    expect(row("fresh")).toContain(t("layerRecordBranch"));
+    expect(row("fresh")).not.toContain(recordStageWord("open"));
+    expect(row("broken")).toContain(`${recordStageWord("failed")} · ${t("layerRecordBranch")}`);
+    expect(row("linked")).toContain(recordStageWord("open"));
+    expect(row("linked")).not.toContain(t("layerRecordBranch"));
   });
 
   it("puts the failed one first", () => {

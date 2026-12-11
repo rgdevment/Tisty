@@ -1,7 +1,7 @@
 import type { LogEntry } from "../core";
 import { useSigning } from "../crediting";
 import { shortStamp, wroteAt } from "../format";
-import type { RecordStage, StepStage, TaskRecord } from "../layered";
+import { isBranch, type RecordStage, type StepStage, type TaskRecord } from "../layered";
 import { t } from "../locales";
 import { RECORD_HUE, recordStageWord, stepStageWord } from "./layerWords";
 import Signature from "./Signature";
@@ -44,12 +44,18 @@ export function StageGlyph({ stage }: { stage: StepStage }) {
   }
 }
 
-export function StagePill({ stage }: { stage: RecordStage }) {
+// A branch with no pull request yet never reads as an open PR: its pill says so beside its stage.
+export function StagePill({ stage, branch }: { stage: RecordStage; branch?: boolean }) {
+  const word = branch
+    ? stage === "open"
+      ? t("layerRecordBranch")
+      : `${recordStageWord(stage)} · ${t("layerRecordBranch")}`
+    : recordStageWord(stage);
   return (
     <span
       className={`rounded-full px-2 text-[11.5px] leading-[1.7] font-semibold whitespace-nowrap ${RECORD_HUE[stage]}`}
     >
-      {recordStageWord(stage)}
+      {word}
     </span>
   );
 }
@@ -97,7 +103,7 @@ export function RecordRow({ record, important, why, step, onOpen }: RowProps) {
         )}
         {step && <> · {step}</>}
       </span>
-      <StagePill stage={record.stage} />
+      <StagePill stage={record.stage} branch={isBranch(record)} />
       {why && record.why && (
         <span className="mt-0.5 basis-full border-l-2 border-hair pl-2.5 text-[12.5px] text-soft">
           {record.why}
