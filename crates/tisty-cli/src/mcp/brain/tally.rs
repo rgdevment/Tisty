@@ -13,11 +13,17 @@ pub(super) struct Tally {
     archived: usize,
     said: usize,
     said_left_out: usize,
+    word_sent: bool,
     standings: Vec<(String, usize)>,
 }
 
 impl Tally {
-    pub(super) fn of(tasks: &[&Task], said_left_out: usize, today: jiff::civil::Date) -> Self {
+    pub(super) fn of(
+        tasks: &[&Task],
+        said_left_out: usize,
+        word_sent: bool,
+        today: jiff::civil::Date,
+    ) -> Self {
         let open = tasks.iter().filter(|one| one.is_open()).count();
         Self {
             open,
@@ -27,6 +33,7 @@ impl Tally {
                 .filter(|one| one.is_open() && one.resolved.is_some())
                 .count(),
             said_left_out,
+            word_sent,
             standings: tallied(&pressing_among(tasks.iter().copied(), today)),
         }
     }
@@ -60,9 +67,13 @@ impl Tally {
         };
         let said = match (self.said, self.said_left_out) {
             (0, 0) => String::new(),
-            (0, many) => {
+            (0, many) if self.word_sent => {
                 format!("; {many} more an agent said done or not doing, left out by `said_done`")
             }
+            (0, many) => format!(
+                "; {many} more an agent said done or not doing, left out until `said_done` \
+                 true is sent"
+            ),
             (many, _) => format!("; {many} of them an agent said done or not doing"),
         };
         format!(

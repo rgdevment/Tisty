@@ -769,6 +769,98 @@ fn a_search_by_when_it_is_due_keeps_what_is_overdue_today_or_soon_in_date_order(
 }
 
 #[test]
+fn a_task_with_its_deadline_today_is_found_by_both_due_today_and_due_soon() {
+    let served = Served::new();
+    dated(&served, "File the return", None, Some(today()));
+    dated(&served, "Dentist", None, Some(in_days(2)));
+
+    let on_the_day = served.call("workspace_search", json!({ "due": "today" }));
+    let soon = served.call("workspace_search", json!({ "due": "soon" }));
+
+    assert_eq!(titles(&on_the_day), ["File the return"]);
+    assert!(titles(&soon).contains(&"File the return".to_string()));
+    assert!(titles(&soon).contains(&"Dentist".to_string()));
+}
+
+#[test]
+fn a_task_with_its_day_today_and_a_far_deadline_is_found_by_due_today() {
+    let served = Served::new();
+    dated(
+        &served,
+        "Start the report",
+        Some(today()),
+        Some(in_days(10)),
+    );
+
+    dated(&served, "Fix the leak", Some(today()), Some(in_days(-1)));
+
+    let on_the_day = served.call("workspace_search", json!({ "due": "today" }));
+
+    assert_eq!(
+        titles(&on_the_day),
+        ["Start the report"],
+        "what is overdue stays out of today"
+    );
+}
+
+#[test]
+fn a_task_an_agent_said_done_is_left_out_of_due_soon_and_counted_until_said_done_is_sent() {
+    let served = Served::new();
+    let id = filed(&served, "Send the invoice");
+    patched(
+        &served,
+        &id,
+        TaskPatch {
+            deadline: Some(Some(DateSpec::all_day(in_days(1), "America/Santiago"))),
+            ..TaskPatch::default()
+        },
+    );
+    let resolved = served.call(
+        "task_resolve",
+        json!({ "task": id, "outcome": "done", "body": "Sent." }),
+    );
+    assert!(!refused(&resolved), "{resolved}");
+
+    let plain = served.call("workspace_search", json!({ "due": "soon" }));
+    let with_said = served.call(
+        "workspace_search",
+        json!({ "due": "soon", "said_done": true }),
+    );
+
+    assert!(titles(&plain).is_empty(), "{plain}");
+    assert!(
+        said(&plain).contains(
+            "1 more an agent said done or not doing, left out until `said_done` true is sent"
+        ),
+        "{plain}"
+    );
+    assert_eq!(shown(&plain)["counts"]["to_confirm_left_out"], 1, "{plain}");
+    assert_eq!(titles(&with_said), ["Send the invoice"]);
+}
+
+#[test]
+fn a_due_soon_search_that_finds_nothing_says_how_narrow_soon_is_and_how_to_widen_it() {
+    let served = Served::new();
+    dated(&served, "Book the flight", None, Some(in_days(6)));
+
+    let soon = served.call("workspace_search", json!({ "due": "soon" }));
+
+    assert!(titles(&soon).is_empty(), "{soon}");
+    assert!(
+        said(&soon).contains(
+            "`soon` is a deadline within 3 days; for a wider window send `date_from` and `date_to`."
+        ),
+        "{soon}"
+    );
+    assert!(
+        shown(&soon)["window"]
+            .as_str()
+            .is_some_and(|one| one.starts_with("`soon` is a deadline within 3 days")),
+        "{soon}"
+    );
+}
+
+#[test]
 fn a_search_by_owner_keeps_what_an_agent_left_for_the_person_apart_from_its_own() {
     let served = Served::new();
     served.call(

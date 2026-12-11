@@ -93,11 +93,12 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
     };
     let all = hits.len();
     let tally = query.is_none().then(|| {
-        let left_out = match sifted.said_done {
-            Some(false) => sifted_but_said(&state, &sifted, scope),
+        // Asked what is due, what an agent said done is set aside, and the count says so.
+        let left_out = match (sifted.said_done, sifted.due) {
+            (Some(false), _) | (None, Some(_)) => sifted_but_said(&state, &sifted, scope),
             _ => 0,
         };
-        Tally::of(&hits, left_out, today)
+        Tally::of(&hits, left_out, sifted.said_done.is_some(), today)
     });
     let hits: Vec<&Task> = hits.into_iter().skip(past).take(most).collect();
     let mut hid = false;
@@ -241,12 +242,8 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
         whole["dropped"] = json!(cards);
     }
     if all == 0 && papers_all == 0 {
-        let anywhere = |one: &&Task| !one.folded() && sifted.keeps(one, &state);
-        let beyond = query
-            .is_none()
-            .then(|| state.tasks.values().filter(anywhere).count());
-        if let Some(hint) = what_to_try(&state, scope, beyond, sifted.tag.as_deref()) {
-            whole["try"] = json!(hint);
+        for (key, hint) in found_nothing(&state, &sifted, scope, query.is_none()) {
+            whole[key] = json!(hint);
             lines.push(hint);
         }
     }
@@ -274,6 +271,23 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
         whole,
     ))
 }
+// What to try when nothing matched, and, asked what is due, how wide that window is.
+fn found_nothing(
+    state: &State,
+    sifted: &Sifted,
+    scope: Scope,
+    no_query: bool,
+) -> Vec<(&'static str, String)> {
+    let anywhere = |one: &&Task| !one.folded() && sifted.keeps(one, state);
+    let beyond = no_query.then(|| state.tasks.values().filter(anywhere).count());
+    let tried = what_to_try(state, scope, beyond, sifted.tag.as_deref());
+    let window = sifted.due.map(|(how, _)| due_window(how));
+    [("try", tried), ("window", window)]
+        .into_iter()
+        .filter_map(|(key, hint)| Some((key, hint?)))
+        .collect()
+}
+
 fn filed_from(state: &State, source: &str, today: jiff::civil::Date) -> Value {
     let filed = already(state, source);
     if let Some(id) = filed.filter(|id| state.is_erased(*id)) {
@@ -411,12 +425,15 @@ pub(super) fn inside_a_doc(
         ));
     }
     let lines: Vec<&str> = body.lines().collect();
+    let mut longer = 0usize;
     let at: Vec<usize> = lines
         .iter()
         .enumerate()
         .filter(|(_, one)| {
             let flat = tisty_core::text::folded(one);
-            terms.iter().all(|term| flat.contains(term.as_str()))
+            let held = terms.iter().all(|term| holds(&flat, term));
+            longer += usize::from(!held && terms.iter().all(|term| flat.contains(term.as_str())));
+            held
         })
         .map(|(n, _)| n)
         .collect();
@@ -474,38 +491,47 @@ pub(super) fn inside_a_doc(
         .collect();
 
     let cited = super::super::quoting::clip(&query);
-    let said = match all {
-        0 => format!("Nothing in {named} says {cited:?}."),
-        _ => format!(
-            "{all} line(s) of {named} say {cited:?}; showing {}.\n{}{}",
-            found.len(),
-            found
-                .iter()
-                .map(|one| {
-                    let head = match one["section"].is_object() {
-                        true => format!(
-                            "line {} (section {}, {}) — {}",
-                            one["line"],
-                            one["section"]["at"],
-                            said(&one["section"], "title"),
-                            said(one, "text")
-                        ),
-                        false => format!("line {} — {}", one["line"], said(one, "text")),
-                    };
-                    match said(one, "around") {
-                        "" => head,
-                        around => format!("{head}\n  around it:\n{}", indented(around)),
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join("\n"),
-            match all > found.len() {
-                true => {
-                    "\nThe rest: narrow the words, or read on with `workspace_read` `from` a line."
-                }
-                false => "",
-            }
+    let whole_names = match longer {
+        0 => String::new(),
+        many => format!(
+            "\n{many} more line(s) hold it only inside a longer name: a word with a digit or `_` \
+             is matched whole."
         ),
+    };
+    let said = match all {
+        0 => format!("Nothing in {named} says {cited:?}.{whole_names}"),
+        _ => {
+            format!(
+                "{all} line(s) of {named} say {cited:?}; showing {}.\n{}{}",
+                found.len(),
+                found
+                    .iter()
+                    .map(|one| {
+                        let head = match one["section"].is_object() {
+                            true => format!(
+                                "line {} (section {}, {}) — {}",
+                                one["line"],
+                                one["section"]["at"],
+                                said(&one["section"], "title"),
+                                said(one, "text")
+                            ),
+                            false => format!("line {} — {}", one["line"], said(one, "text")),
+                        };
+                        match said(one, "around") {
+                            "" => head,
+                            around => format!("{head}\n  around it:\n{}", indented(around)),
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+                match all > found.len() {
+                    true => {
+                        "\nThe rest: narrow the words, or read on with `workspace_read` `from` a line."
+                    }
+                    false => "",
+                }
+            ) + &whole_names
+        }
     };
     let mut kept = json!({
         "doc": which,
@@ -513,6 +539,9 @@ pub(super) fn inside_a_doc(
         "total": all,
         "print": tisty_core::attach::printed(body.as_bytes()),
     });
+    if longer > 0 {
+        kept["longer"] = json!(longer);
+    }
     super::super::each::said_once(&mut kept, &["lines"]);
     Ok(mirrored(said, kept))
 }
@@ -526,6 +555,20 @@ const NOT_EVERY_WORD: &str =
     "No task or document holds every word, so these hold the most of them.";
 const DECIDED_NOT_TO_DO: &str =
     "Decided not to do — the person dropped these; propose them again only if they ask:";
+
+// A name such as `PYPI_TOKEN_14` is sought whole, so it does not find `PYPI_TOKEN_140`; plain words still find their plurals.
+fn holds(flat: &str, term: &str) -> bool {
+    if !term.chars().any(|one| one.is_numeric() || one == '_') {
+        return flat.contains(term);
+    }
+    flat.char_indices().any(|(at, _)| {
+        flat[at..].starts_with(term)
+            && flat[at + term.len()..]
+                .chars()
+                .next()
+                .is_none_or(|next| !next.is_alphanumeric())
+    })
+}
 
 // Paths go before the cut, so none is left half shown; a word that was only in one is sought at its mark.
 fn quoted(line: &str, kept: String, by: &[String]) -> (String, bool) {
@@ -836,20 +879,17 @@ impl Sifted {
 
     fn keeps(&self, task: &Task, state: &State) -> bool {
         let said = task.resolved.is_some() && task.is_open();
-        self.said_done.is_none_or(|want| said == want) && self.keeps_but_for_the_word(task, state)
+        let word = match self.said_done {
+            Some(want) => said == want,
+            None => self.due.is_none() || task.resolved.is_none(),
+        };
+        word && self.keeps_but_for_the_word(task, state)
     }
 
     fn keeps_but_for_the_word(&self, task: &Task, state: &State) -> bool {
         if let Some((want, today)) = self.due
-            && !super::super::looking::standing_of(task, today).is_some_and(|how| {
-                how == want
-                    || (want == tisty_core::standing::Standing::Overdue
-                        && how == tisty_core::standing::Standing::Late)
-            })
+            && !due_as_asked(task, want, today)
         {
-            return false;
-        }
-        if self.due.is_some() && self.said_done.is_none() && task.resolved.is_some() {
             return false;
         }
         if self.for_person.is_some_and(|want| task.for_person != want) {
@@ -905,6 +945,35 @@ impl Sifted {
         }
         true
     }
+}
+
+// A deadline today stands as due soon, and a day today under a far deadline as underway; asked for today, both are, never what is overdue.
+fn due_as_asked(
+    task: &Task,
+    want: tisty_core::standing::Standing,
+    today: jiff::civil::Date,
+) -> bool {
+    use tisty_core::standing::Standing;
+    let Some(how) = standing_of(task, today) else {
+        return false;
+    };
+    let on_the_day = |day: Option<&DateSpec>| day.is_some_and(|one| one.date() == today);
+    how == want
+        || (want == Standing::Overdue && how == Standing::Late)
+        || (want == Standing::Today
+            && how != Standing::Overdue
+            && (on_the_day(task.date.as_ref()) || on_the_day(task.deadline.as_ref())))
+}
+
+// Nothing due is read as a broken filter unless the answer says how wide the filter is.
+fn due_window(how: tisty_core::standing::Standing) -> String {
+    use tisty_core::standing::{DUE_SOON_DAYS, Standing};
+    let what = match how {
+        Standing::Today => "`today` is a day or a deadline that falls today".to_string(),
+        Standing::DueSoon => format!("`soon` is a deadline within {DUE_SOON_DAYS} days"),
+        _ => "`overdue` is a deadline or a day already past".to_string(),
+    };
+    format!("{what}; for a wider window send `date_from` and `date_to`.")
 }
 
 // A reader of the text alone still learns what presses and when, not only what `structuredContent` says.

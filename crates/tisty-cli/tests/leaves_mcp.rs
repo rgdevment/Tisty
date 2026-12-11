@@ -3134,6 +3134,48 @@ fn a_body_written_over_can_be_put_back_whether_or_not_it_ended_in_a_newline() {
 }
 
 #[test]
+fn looking_inside_a_document_for_a_name_with_a_digit_or_underscore_does_not_find_a_longer_name() {
+    let served = Served::new();
+    let doc = served.wrote(
+        "# Claves\n\nPYPI_TOKEN_14 = a\nPYPI_TOKEN_140 = b\nPYPI_TOKEN_143 = c\nLas carpetas del proyecto\nX_140 y luego X_14 aqui\n",
+        None,
+    );
+    let inside = |query: &str| {
+        served.call(
+            "workspace_search",
+            serde_json::json!({ "mode": "in_doc", "doc": &doc, "query": query }),
+        )["result"]
+            .clone()
+    };
+
+    let whole = inside("PYPI_TOKEN_14");
+    assert_eq!(whole["structuredContent"]["total"], 1, "{whole}");
+    assert_eq!(whole["structuredContent"]["longer"], 2, "{whole}");
+    assert!(
+        whole["content"][0]["text"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("2 more line(s) hold it only inside a longer name"),
+        "{whole}"
+    );
+
+    let prefix = inside("PYPI_TOKEN");
+    assert_eq!(prefix["structuredContent"]["total"], 3, "{prefix}");
+
+    let plural = inside("carpeta");
+    assert_eq!(
+        plural["structuredContent"]["total"], 1,
+        "a plain word stays a substring: {plural}"
+    );
+
+    let later = inside("X_14");
+    assert_eq!(
+        later["structuredContent"]["total"], 1,
+        "every occurrence is checked, not only the first: {later}"
+    );
+}
+
+#[test]
 fn looking_inside_a_document_takes_words_in_any_order_and_accents_decide_nothing() {
     let served = Served::new();
     let doc = served.wrote(
