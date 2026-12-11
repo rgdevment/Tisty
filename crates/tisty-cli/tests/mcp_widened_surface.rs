@@ -585,7 +585,7 @@ fn a_flag_an_agent_left_on_a_document_is_lifted() {
     let doc = served.person().writes_doc("# Old plan\n\nStale.\n");
     let flagged = served.call(
         "doc_annotate",
-        json!({ "action": "flag", "docs": [doc], "body": "Superseded by the new plan." }),
+        json!({ "action": "flag", "docs": [doc], "reason": "obsolete", "body": "Superseded by the new plan." }),
     );
     assert!(!refused(&flagged), "{flagged}");
     assert!(doc_named(&served.person().state(), &doc).flagged.is_some());

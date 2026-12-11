@@ -4944,7 +4944,7 @@ fn a_long_marked_document_read_as_its_outline_still_says_it_is_marked() {
     let doc = wrote_paper(&served, &body);
     let marked = served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "the beta channel was retired in 0.1.0" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "the beta channel was retired in 0.1.0" }),
     );
     assert!(marked["result"]["isError"].is_null(), "{marked}");
 
@@ -4967,7 +4967,7 @@ fn marking_a_document_leaves_it_where_it_is_and_says_so_in_the_listing() {
 
     let marked = served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "the beta channel was retired in 0.1.0" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "the beta channel was retired in 0.1.0" }),
     );
     assert!(marked["result"]["isError"].is_null(), "{marked}");
     assert_eq!(marked["result"]["structuredContent"]["flagged"], true);
@@ -5010,12 +5010,12 @@ fn a_document_already_marked_is_not_marked_again_until_the_person_looks() {
     let doc = wrote_paper(&served, "# Handover\n\nThe beta channel.");
     served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "the beta channel was retired" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "the beta channel was retired" }),
     );
 
     let again = served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "it is still of no use" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "it is still of no use" }),
     );
 
     assert_ne!(again["result"]["isError"], true, "{again}");
@@ -5057,7 +5057,7 @@ fn marking_needs_the_why_and_is_refused_on_what_the_archive_holds() {
     );
     let away = served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "it has had its day" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "it has had its day" }),
     );
     assert_eq!(away["result"]["isError"], true, "{away}");
     assert!(
@@ -5066,6 +5066,37 @@ fn marking_needs_the_why_and_is_refused_on_what_the_archive_holds() {
             .unwrap()
             .contains("archive"),
         "{away}"
+    );
+}
+
+#[test]
+fn marking_a_document_without_a_reason_is_refused_and_marks_nothing() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let doc = wrote_paper(&served, "# Handover\n\nThe beta channel.");
+
+    let bare = served.call(
+        "doc_annotate",
+        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "the beta channel was retired" }),
+    );
+
+    assert_eq!(bare["result"]["isError"], true, "{bare}");
+    let said = bare["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(said.contains("needs a `reason`"), "{bare}");
+    for reason in [
+        "obsolete",
+        "scratch",
+        "wrong",
+        "duplicate_of",
+        "moved",
+        "superseded",
+    ] {
+        assert!(said.contains(reason), "{reason} missing: {bare}");
+    }
+    let read = served.call("workspace_read", serde_json::json!({ "doc": &doc }));
+    assert!(
+        read["result"]["structuredContent"]["flagged"].is_null(),
+        "nothing was marked: {read}"
     );
 }
 

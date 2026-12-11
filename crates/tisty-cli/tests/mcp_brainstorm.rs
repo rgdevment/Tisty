@@ -246,6 +246,23 @@ fn a_task_proposed_from_an_idea_takes_it_off_the_sheet_and_only_once() {
 }
 
 #[test]
+fn an_idea_marked_without_a_reason_is_refused_and_nothing_is_marked() {
+    let served = Served::new();
+    let sheet = served.sheet();
+
+    let bare = served.call(
+        "doc_annotate",
+        json!({ "action": "flag", "docs": [format!("{sheet}#{CONCERT}")], "body": "ya pasó" }),
+    );
+
+    assert!(refused(&bare), "{bare}");
+    let said = said(&bare);
+    assert!(said.contains("needs a `reason`"), "{bare}");
+    assert!(said.contains("superseded"), "{bare}");
+    assert!(served.marks(&sheet).is_empty(), "nothing was marked");
+}
+
+#[test]
 fn an_idea_is_marked_for_the_person_and_stays_on_the_sheet() {
     let served = Served::new();
     let sheet = served.sheet();

@@ -225,7 +225,7 @@ fn an_assistant_marks_no_document_behind_a_newer_machine() {
 
     served.held_until_updated(
         "doc_annotate",
-        json!({ "action": "flag", "docs": [book], "body": "This one is out of date." }),
+        json!({ "action": "flag", "docs": [book], "reason": "obsolete", "body": "This one is out of date." }),
     );
     served.held_until_updated(
         "doc_annotate",
