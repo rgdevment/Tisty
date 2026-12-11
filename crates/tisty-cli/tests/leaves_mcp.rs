@@ -4254,7 +4254,7 @@ fn an_order_naming_something_that_is_not_a_document_says_what_an_id_looks_like()
 
     let why = served.refused(
         "doc_organize",
-        serde_json::json!({ "action": "reorder_pages", "parent": &book, "order": [&one, "Dos"] }),
+        serde_json::json!({ "action": "reorder_pages", "parent": &book, "order": [&one, "Nada"] }),
     );
 
     assert!(why.contains("no document here is called"), "{why}");
@@ -4273,7 +4273,7 @@ fn an_order_for_a_book_that_is_not_a_document_is_turned_away_the_same_way() {
 
     let why = served.refused(
         "doc_organize",
-        serde_json::json!({ "action": "reorder_pages", "parent": "Libro", "order": [&two, &one] }),
+        serde_json::json!({ "action": "reorder_pages", "parent": "Sin libro", "order": [&two, &one] }),
     );
 
     assert!(why.contains("no document here is called"), "{why}");
