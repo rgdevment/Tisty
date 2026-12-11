@@ -459,7 +459,7 @@ Each use is noted in `cache/skill-runs`: when, the skill's name, the agent and w
 Tisty ships eight skills: `tisty-idea`, `tisty-define`, `tisty-task`, `tisty-bug`, `tisty-report`, `tisty-daily`, `tisty-handoff` and `tisty-consolidate`. They live inside the app, not in your store. How they are used is in [[Hooks and skills|Hooks-and-Skills]].
 
 - **They stay in the app.** They never sync, and never go into a backup, a parcel or your cloud. No agent can name them or change them through the MCP. Only the text built into the installed release is written.
-- **`tisty-daily` asks your agent to read its own session records of today**, on this computer, to tell you what you worked on.
+- **`tisty-daily` asks your agent to read its own session records of today only when you ask for them**, on this computer, to tell you what you worked on.
   - Those records stay where your agent keeps them, and Tisty never reads them.
   - What your agent reads of them enters its conversation, like anything it reads. So it takes only your messages and its final answers, filtered and capped, never a whole record.
   - Where it cannot read them, it goes on without them.

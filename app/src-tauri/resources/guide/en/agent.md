@@ -259,7 +259,7 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
 
 ## What it can do
 
-- Propose tasks with their steps, their parts and their date, set a reminder on them and note in their journal.
+- Create tasks with their steps, their parts and their date, set a reminder on them and note in their journal.
   Each task is the agent's or yours, never both.
   What only you can do, such as trying it by hand, publishing or merging, it hands to a task of yours. There's one per task, and it never holds its own open.
 - Tick the steps it finished.

@@ -256,7 +256,7 @@ describe("Tisty's own skills", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        "What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",
+        "What you did today, in a few lines by list, or as you ask, from Tisty, and from your agent's own sessions of today when you ask. It only reads, unless you ask for the diary.",
       ),
     ).toBeTruthy();
     expect(
@@ -312,7 +312,7 @@ describe("Tisty's own skills", () => {
     await openSkills();
     expect(
       screen.getByText(
-        "What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",
+        "What you did today, in a few lines by list, or as you ask, from Tisty, and from your agent's own sessions of today when you ask. It only reads, unless you ask for the diary.",
       ),
     ).toBeTruthy();
     expect(screen.getByText("“What did I do today?”")).toBeTruthy();

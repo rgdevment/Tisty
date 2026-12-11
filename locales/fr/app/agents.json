@@ -743,7 +743,7 @@
   "tistySkill_tisty-task": "Transformer un projet défini en une tâche avec ses parties et ajouter sa conception à la définition, son document unique, chacun renvoyant à l'autre ; sur une définition qui a son plan, il part de ce plan.",
   "tistySkill_tisty-bug": "Déposer un bug que tu signales sous forme de tâche bien construite, avec ce qui échoue et comment le voir. Il ne le corrige jamais.",
   "tistySkill_tisty-report": "Rédiger ce qui a été audité ou examiné dans un document que tout le monde peut lire, avec chaque constat et sa preuve.",
-  "tistySkill_tisty-daily": "Ce que tu as fait aujourd'hui, en quelques lignes par liste, ou comme tu le demandes, d'après Tisty et les sessions du jour de ton agent. Il se contente de lire, sauf si tu demandes le journal.",
+  "tistySkill_tisty-daily": "Ce que tu as fait aujourd'hui, en quelques lignes par liste, ou comme tu le demandes, d'après Tisty, et d'après les sessions du jour de ton agent quand tu le demandes. Il se contente de lire, sauf si tu demandes le journal.",
   "tistySkill_tisty-handoff": "Laisser le travail prêt pour la session suivante, dans une tâche et jamais dans un fichier isolé.",
   "tistySkill_tisty-consolidate": "Remettre un document en ordre : un diagnostic d'abord, et rien de supprimé. Seulement quand tu le nommes.",
   "tistySkillsHow": "Comment s'en servir",

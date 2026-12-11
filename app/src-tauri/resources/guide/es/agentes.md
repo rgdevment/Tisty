@@ -259,7 +259,7 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
 
 ## Lo que puede hacer
 
-- Proponer tareas con sus pasos, sus partes y su fecha, ponerles un recordatorio y anotar en su bitácora.
+- Crear tareas con sus pasos, sus partes y su fecha, ponerles un recordatorio y anotar en su bitácora.
   Cada tarea es del agente o tuya, nunca de los dos.
   Lo que solo tú puedes hacer, como probarlo a mano, publicar o hacer merge, te lo pasa a una tarea tuya. Hay una por tarea, y nunca deja abierta la suya.
 - Marcar los pasos que terminó.

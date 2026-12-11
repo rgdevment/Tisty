@@ -593,7 +593,7 @@ Tisty brings eight, inside the app:
 | `tisty-task` | Turning a defined project into a task with its parts and adding its design to the definition, its one document, each linked to the other. If the definition already has its plan, it goes on from that plan | “Let's build it” |
 | `tisty-bug` | Filing a bug, when you ask, as a well-formed task: what fails and how to see it. If it blocks another task, that task's state says so. It never fixes it | “Log this bug” |
 | `tisty-report` | Writing up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
-| `tisty-daily` | Telling you what you did today, or on a day you name, in a few lines by list or as you ask, from Tisty and your agent's own sessions of that day. It only reads, unless you ask for the diary | “What did I do today?” |
+| `tisty-daily` | Telling you what you did today, or on a day you name, in a few lines by list or as you ask, from Tisty, and from your agent's own sessions of that day when you ask for them. It only reads, unless you ask for the diary | “What did I do today?” |
 | `tisty-handoff` | Leaving work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
 | `tisty-consolidate` | Putting one document back in order: a diagnosis first, and nothing deleted. It runs only when you name it | “/tisty-consolidate Budget 2027” |
 
@@ -614,7 +614,7 @@ A few have their limits:
 - `tisty-bug` acts only when you ask to log a bug. When your agent comes across one, it offers it in a line and waits.
 - `tisty-report` writes up something already investigated, never a status report.
 - `tisty-define` asks you before it makes a folder for the definition.
-- `tisty-daily` reads from today's sessions only your messages and the agent's final answers, filtered and capped.
+- When you ask for them, `tisty-daily` reads from today's sessions only your messages and the agent's final answers, filtered and capped.
 
 **From idea to task.**
 The chain is idea → definition → task.

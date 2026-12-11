@@ -593,7 +593,7 @@ Tisty trae ocho, dentro de la app:
 | `tisty-task` | Convertir un proyecto definido en una tarea con sus partes y sumar su diseño a la definición, su único documento, cada uno enlazado al otro. Si la definición ya tiene plan, sigue desde ese plan | «Construyámoslo» |
 | `tisty-bug` | Registrar un bug, cuando se lo pides, como una tarea bien armada: qué falla y cómo verlo. Si bloquea otra tarea, el estado de esa tarea lo dice. Nunca lo arregla | «Registra este bug» |
 | `tisty-report` | Dejar lo auditado o investigado en un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
-| `tisty-daily` | Contarte lo que hiciste hoy, o el día que nombres, en pocas líneas por lista o como pidas, desde Tisty y las sesiones de ese día de tu agente. Solo lee, salvo que le pidas el diario | «¿Qué hice hoy?» |
+| `tisty-daily` | Contarte lo que hiciste hoy, o el día que nombres, en pocas líneas por lista o como pidas, desde Tisty, y desde las sesiones de ese día de tu agente cuando se las pides. Solo lee, salvo que le pidas el diario | «¿Qué hice hoy?» |
 | `tisty-handoff` | Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
 | `tisty-consolidate` | Ordenar un documento: primero un diagnóstico, y nada se borra. Solo corre cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
 
@@ -614,7 +614,7 @@ Algunas tienen sus límites:
 - `tisty-bug` actúa solo cuando pides registrar un bug. Si tu agente se topa con uno, te lo propone en una línea y espera.
 - `tisty-report` deja el informe de algo ya investigado, nunca un informe de estado.
 - `tisty-define` te pregunta antes de crear una carpeta para la definición.
-- `tisty-daily` lee de las sesiones de hoy solo tus mensajes y las respuestas finales del agente, filtrados y con un tope.
+- Cuando se lo pides, `tisty-daily` lee de las sesiones de hoy solo tus mensajes y las respuestas finales del agente, filtrados y con un tope.
 
 **De la idea a la tarea.**
 La cadena es idea → definición → tarea.

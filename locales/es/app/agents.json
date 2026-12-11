@@ -743,7 +743,7 @@
   "tistySkill_tisty-task": "Convertir un proyecto definido en una tarea con sus partes y sumar su diseño a la definición, su único documento, cada uno nombrando al otro; sobre una definición que ya tiene plan, sigue desde ese plan.",
   "tistySkill_tisty-bug": "Registrar un bug cuando lo pides como una tarea bien formada, con qué falla y cómo verlo. Nunca lo arregla.",
   "tistySkill_tisty-report": "Dejar lo auditado o investigado como un documento que cualquiera puede leer, con cada hallazgo y su evidencia.",
-  "tistySkill_tisty-daily": "Lo que hiciste hoy, en pocas líneas por lista, o como pidas, desde Tisty y las sesiones de hoy de tu agente. Solo lee, salvo que pidas el diario.",
+  "tistySkill_tisty-daily": "Lo que hiciste hoy, en pocas líneas por lista, o como pidas, desde Tisty, y desde las sesiones de hoy de tu agente cuando lo pides. Solo lee, salvo que pidas el diario.",
   "tistySkill_tisty-handoff": "Dejar el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto.",
   "tistySkill_tisty-consolidate": "Ordenar un documento: primero un diagnóstico, y nada se borra. Solo cuando la nombras.",
   "tistySkillsHow": "Cómo se usan",
