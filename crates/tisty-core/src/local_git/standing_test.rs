@@ -186,10 +186,10 @@ fn a_missing_branch_whose_commit_is_in_main_is_merged() {
 }
 
 #[test]
-fn a_branch_with_no_commits_off_the_base_is_merged() {
+fn a_branch_with_no_commits_of_its_own_is_not_called_merged() {
     let fx = Fixture::new();
     fx.git(&["branch", "empty"]);
-    assert_eq!(fx.said("empty"), Said::Merged);
+    assert_eq!(fx.said("empty"), Said::Unchecked);
 }
 
 #[test]

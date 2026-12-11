@@ -101,6 +101,15 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
         return Err(refusal);
     }
     let why = text(args, "why").filter(|_| !drop);
+    if why
+        .as_deref()
+        .is_some_and(|one| one.chars().count() > WHY_AT_MOST)
+    {
+        return Err(Refused::Tool(format!(
+            "`why` is at most {WHY_AT_MOST} characters: one or two sentences on why what git \
+             shows open is not this task's. Nothing was said."
+        )));
+    }
     let mut reader = git_label::Reader::new(paths);
     let git: Vec<(&Record, Standing)> = match drop {
         true => Vec::new(),
@@ -229,6 +238,7 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
 }
 
 const NAMED_AT_MOST: usize = 5;
+const WHY_AT_MOST: usize = 500;
 
 fn titled(one: &Record) -> String {
     format!("{:?}", one.title.chars().take(80).collect::<String>())

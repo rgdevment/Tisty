@@ -60,8 +60,25 @@ fn plain(path: &Path) -> PathBuf {
 
 struct Ref {
     at: String,
+    upstream: String,
     track: String,
     worktree: String,
+}
+
+impl Ref {
+    fn ahead_of(&self, remote: &str) -> Option<u64> {
+        if self.upstream != remote {
+            return None;
+        }
+        let track = self.track.trim_start_matches('[').trim_end_matches(']');
+        Some(
+            track
+                .split(',')
+                .find_map(|one| one.trim().strip_prefix("ahead "))
+                .and_then(|n| n.parse().ok())
+                .unwrap_or(0),
+        )
+    }
 }
 
 type Run<'a> = dyn Fn(&[&str]) -> Option<Ran> + 'a;
@@ -88,15 +105,27 @@ pub fn standing(
         .copied()
         .filter(|name| refs.contains_key(*name))
         .collect();
+    let named = |kind: &str| branch.and_then(|one| refs.get(&format!("{kind}{one}")));
+    let (local, remote) = (named(HEADS), named(REMOTE));
+    let dirty_in = local
+        .filter(|one| !one.worktree.is_empty())
+        .map(|one| PathBuf::from(&one.worktree))
+        .filter(|at| dirty(at, deadline));
+    let standing = |said| Standing {
+        said,
+        dirty_in: dirty_in.clone(),
+    };
+    let tracked = branch.and_then(|one| local?.ahead_of(&format!("{REMOTE}{one}")));
+    if let Some(ahead) = tracked.filter(|n| *n > 0) {
+        return standing(Said::NotPushed(ahead));
+    }
     if let Some(number) = number
         && squashed(&run, &bases, number)
     {
-        return Standing::only(Said::Merged);
+        return standing(Said::Merged);
     }
-    let named = |kind: &str| branch.and_then(|one| refs.get(&format!("{kind}{one}")));
-    let (local, remote) = (named(HEADS), named(REMOTE));
     let Some(tip) = local.or(remote) else {
-        return Standing::only(match commit {
+        return standing(match commit {
             Some(commit) => moved(&run, commit),
             None => Said::Unchecked,
         });
@@ -104,10 +133,15 @@ pub fn standing(
     let mut only_here = vec![tip.at.as_str(), "--not"];
     only_here.extend(bases.iter().copied());
     let Some(off_base) = counted(&run, &only_here) else {
-        return Standing::only(Said::Unchecked);
+        return standing(Said::Unchecked);
     };
+    let fresh = bases
+        .iter()
+        .any(|base| refs.get(*base).is_some_and(|one| one.at == tip.at));
     let said = match (off_base, local, remote) {
+        (0, _, _) if fresh => Said::Unchecked,
         (0, _, _) if !bases.is_empty() => Said::Merged,
+        (_, Some(_), Some(_)) if tracked.is_some() => Said::Pushed,
         (_, Some(local), Some(remote)) => {
             match counted(&run, &[local.at.as_str(), "--not", remote.at.as_str()]) {
                 Some(0) => Said::Pushed,
@@ -119,11 +153,7 @@ pub fn standing(
         (ahead, Some(_), None) => Said::NotPushed(ahead),
         (_, None, _) => Said::Pushed,
     };
-    let dirty_in = local
-        .filter(|one| !one.worktree.is_empty())
-        .map(|one| PathBuf::from(&one.worktree))
-        .filter(|at| dirty(at, deadline));
-    Standing { said, dirty_in }
+    standing(said)
 }
 
 fn refs(run: &Run, branch: Option<&str>) -> Option<HashMap<String, Ref>> {
@@ -138,7 +168,7 @@ fn refs(run: &Run, branch: Option<&str>) -> Option<HashMap<String, Ref>> {
     }
     let mut args = vec![
         "for-each-ref",
-        "--format=%(objectname)%00%(refname)%00%(upstream:track)%00%(worktreepath)",
+        "--format=%(objectname)%00%(refname)%00%(upstream)%00%(upstream:track)%00%(worktreepath)",
     ];
     args.extend(asked.iter().map(String::as_str));
     let said = run(&args)?;
@@ -149,11 +179,13 @@ fn refs(run: &Run, branch: Option<&str>) -> Option<HashMap<String, Ref>> {
                 let mut parts = line.split('\0');
                 let at = parts.next()?.trim();
                 let name = parts.next()?.trim();
+                let upstream = parts.next().unwrap_or_default().trim();
                 let track = parts.next().unwrap_or_default().trim();
                 let worktree = parts.next().unwrap_or_default().trim();
                 (is_hash(at) && asked.iter().any(|one| one == name)).then(|| {
                     let found = Ref {
                         at: at.to_string(),
+                        upstream: upstream.to_string(),
                         track: track.to_string(),
                         worktree: worktree.to_string(),
                     };
