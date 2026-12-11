@@ -337,3 +337,125 @@ fn nothing_named_leaves_the_answer_as_it_was() {
     assert_eq!(said, "Plain words, nothing named.");
     assert_eq!(heard.told(answer.clone()), answer);
 }
+
+const ADDRESS: &str = "tisty://doc/trabajo/trips?id=trips-0001";
+
+fn address_of(task: &str) -> String {
+    format!("tisty://task?id={task}")
+}
+
+#[test]
+fn a_loose_address_becomes_a_link_named_by_its_title() {
+    let (said, heard) = link(&format!("Read {ADDRESS} and {}.", address_of(ERRAND)));
+
+    assert_eq!(
+        said,
+        format!("Read [Trips](tisty:doc/trips-0001) and [Call the bank](tisty:task/{ERRAND}).")
+    );
+    assert_eq!(linked_ids(&heard), ["trips-0001", ERRAND]);
+}
+
+#[test]
+fn an_address_as_a_link_s_target_is_rewritten_and_its_words_are_kept() {
+    let (said, heard) = link(&format!(
+        "See [my words]({ADDRESS}) and [the bank]({}).",
+        address_of(ERRAND)
+    ));
+
+    assert_eq!(
+        said,
+        format!("See [my words](tisty:doc/trips-0001) and [the bank](tisty:task/{ERRAND}).")
+    );
+    assert_eq!(linked_ids(&heard), ["trips-0001", ERRAND]);
+}
+
+#[test]
+fn a_label_that_is_the_address_becomes_the_title() {
+    let (said, _) = link(&format!("See [{ADDRESS}]({ADDRESS})."));
+
+    assert!(said.starts_with("See ["), "{said}");
+    assert!(said.ends_with("](tisty:doc/trips-0001)."), "{said}");
+    assert!(!said.contains("tisty://"), "{said}");
+}
+
+#[test]
+fn an_address_of_something_unknown_or_of_the_wrong_kind_is_left_as_written() {
+    let text = format!(
+        "[a](tisty://doc?id=nope-0001) and tisty://doc?id=gone-0001 and [b](tisty://task?id=trips-0001) \
+         and [c](tisty://doc?id={ERRAND}) and [d]({})",
+        address_of("01M7NC27JDW2R8VEASK8NYP6ZZ")
+    );
+
+    let (said, heard) = link(&text);
+
+    assert_eq!(said, text);
+    assert!(heard.linked.is_empty());
+}
+
+#[test]
+fn an_address_of_what_is_being_written_is_left_as_written() {
+    let text = format!("[me]({}) and {}", address_of(ERRAND), address_of(ERRAND));
+    let mut heard = Heard::default();
+
+    let said = linked(
+        &text,
+        &known(),
+        Some(ERRAND),
+        &BTreeSet::new(),
+        true,
+        &mut heard,
+    );
+
+    assert_eq!(said, text);
+    assert!(heard.linked.is_empty());
+}
+
+#[test]
+fn an_address_on_a_kept_line_a_heading_or_a_table_is_left_as_written() {
+    let text =
+        format!("# About {ADDRESS}\n\n| [x]({ADDRESS}) | y |\n\nKept [x]({ADDRESS}) line.\n");
+    let kept_line = format!("Kept [x]({ADDRESS}) line.");
+    let kept: BTreeSet<&str> = [kept_line.as_str()].into();
+    let mut heard = Heard::default();
+
+    let said = linked(&text, &known(), None, &kept, true, &mut heard);
+
+    assert_eq!(said, text);
+    assert!(heard.linked.is_empty());
+}
+
+#[test]
+fn a_card_with_an_address_is_left_as_written() {
+    let text = format!("![x]({ADDRESS})\n");
+
+    let (said, heard) = link(&text);
+
+    assert_eq!(said, text);
+    assert!(heard.linked.is_empty());
+}
+
+#[test]
+fn linking_addresses_twice_changes_nothing_more() {
+    let text = format!(
+        "Read {ADDRESS}, [w]({ADDRESS}), [{ADDRESS}]({ADDRESS}) and {}.\n\n\
+         tisty://doc?id=[T](tisty:doc/4nnctnme-0033) and {ADDRESS}",
+        address_of(ERRAND)
+    );
+
+    let (once, _) = link(&text);
+    let (twice, heard) = link(&once);
+
+    assert_eq!(twice, once);
+    assert!(heard.linked.is_empty());
+}
+
+#[test]
+fn a_link_target_that_is_an_address_counts_as_naming_something() {
+    let args = json!({ "description": format!("[w]({ADDRESS})") });
+
+    assert!(names_anything(&args, "description"));
+    assert!(!names_anything(
+        &json!({ "description": "[w](https://x.com/?id=trips-0001)" }),
+        "description"
+    ));
+}

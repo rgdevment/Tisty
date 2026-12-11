@@ -17,6 +17,52 @@ pub struct Ref {
 pub const DOC: &str = "tisty:doc/";
 pub const TASK: &str = "tisty:task/";
 
+const DOC_ADDRESS: &str = "tisty://doc";
+const TASK_ADDRESS: &str = "tisty://task";
+
+// Only the id is read: the names before `?id=` are words for a reader, and go stale.
+pub fn addressed(said: &str) -> Option<(bool, &str)> {
+    let headed = |scheme: &str| {
+        said.get(..scheme.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(scheme))
+    };
+    let (task, rest) = match () {
+        _ if headed(DOC_ADDRESS) => (false, &said[DOC_ADDRESS.len()..]),
+        _ if headed(TASK_ADDRESS) => (true, &said[TASK_ADDRESS.len()..]),
+        _ => return None,
+    };
+    let (words, id) = rest.split_once("?id=")?;
+    let plain = words.is_empty() || (words.starts_with('/') && !words.contains(['?', '#']));
+    let whole = !id.is_empty()
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'));
+    (plain && whole).then_some((task, id))
+}
+
+pub fn aimed_at(text: &str, at: usize) -> Option<std::ops::Range<usize>> {
+    if text.as_bytes().get(at) != Some(&b'[') {
+        return None;
+    }
+    let shut = shuts(&text[at + 1..])?;
+    let open = at + 1 + shut + 1;
+    if text.as_bytes().get(open) != Some(&b'(') {
+        return None;
+    }
+    let from = open + 1;
+    let tail = &text[from..];
+    if tail.trim_start().starts_with('<') {
+        let opened = tail.find('<')?;
+        let shut = opened + tail[opened..].find('>')?;
+        return Some(from + opened + 1..from + shut);
+    }
+    let close = tail.find(')')?;
+    let inside = &tail[..close];
+    let lead = inside.len() - inside.trim_start().len();
+    let target = inside[lead..].split_whitespace().next()?;
+    Some(from + lead..from + lead + target.len())
+}
+
 pub fn card(file: &str, title: &str) -> String {
     format!("![{}]({DOC}{file})", labelled(title))
 }
@@ -444,7 +490,7 @@ pub(crate) fn bare(rest: &str, at: usize, keep: &mut impl FnMut(Ref)) -> usize {
     at + end
 }
 
-fn unpunctuated(url: &str) -> &str {
+pub(crate) fn unpunctuated(url: &str) -> &str {
     let mut end = url.len();
     while let Some(last) = url[..end].chars().next_back() {
         let prose = match last {

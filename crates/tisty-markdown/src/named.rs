@@ -1,6 +1,8 @@
 use std::ops::Range;
 
-use crate::refs::{bare, linked, next_char, past_code, shuts, tagged, wiki};
+use crate::refs::{
+    addressed, bare, linked, next_char, past_code, shuts, tagged, unpunctuated, wiki,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Named {
@@ -61,6 +63,11 @@ pub fn spots(text: &str) -> Vec<Spot> {
             b'h' if rest.starts_with("http://") || rest.starts_with("https://") => {
                 bare(rest, at, &mut |_| {})
             }
+            b't' | b'T' if addressing(text, at) => {
+                let (spot, end) = address(text, at);
+                found.extend(spot);
+                end
+            }
             _ => match quoted(text, at).or_else(|| id(text, at)) {
                 Some((spot, end)) => {
                     found.push(spot);
@@ -79,6 +86,34 @@ fn past_a_reference(text: &str, at: usize) -> usize {
         Some(shut) if text[at + 1 + shut + 1..].starts_with('[') => at + 1 + shut + 1,
         _ => at + 1,
     }
+}
+
+fn addressing(text: &str, at: usize) -> bool {
+    let scheme = "tisty://";
+    let headed = text
+        .get(at..at + scheme.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(scheme));
+    let before = text[..at].chars().next_back();
+    headed && !before.is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+}
+
+// Ends at `[` too, so an address already broken into `?id=[Title](…)` is not named again inside.
+fn address(text: &str, at: usize) -> (Option<Spot>, usize) {
+    let rest = &text[at..];
+    let end = rest
+        .find(|c: char| c.is_whitespace() || matches!(c, '<' | '>' | '['))
+        .unwrap_or(rest.len());
+    let said = unpunctuated(&rest[..end]);
+    let spot = addressed(said)
+        .filter(|(task, id)| match task {
+            true => a_task(id),
+            false => a_document(id),
+        })
+        .map(|(_, id)| Spot {
+            named: Named::Id(id.to_string()),
+            at: at..at + said.len(),
+        });
+    (spot, at + end)
 }
 
 fn quoted(text: &str, at: usize) -> Option<(Spot, usize)> {
@@ -123,7 +158,7 @@ fn quoted(text: &str, at: usize) -> Option<(Spot, usize)> {
 fn id(text: &str, at: usize) -> Option<(Spot, usize)> {
     let glued = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-');
     let before = text[..at].chars().next_back();
-    if before.is_some_and(|c| glued(c) || matches!(c, '/' | '.' | ':' | '#' | '@' | '\\')) {
+    if before.is_some_and(|c| glued(c) || matches!(c, '/' | '.' | ':' | '#' | '@' | '=' | '\\')) {
         return None;
     }
     let len = text[at..]

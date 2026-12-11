@@ -132,3 +132,68 @@ fn lowercase_or_short_runs_are_not_task_ids() {
 
     assert_eq!(named(text), vec![]);
 }
+
+const ADDRESS: &str = "tisty://doc/trabajo/plan?id=4nnctnme-0220";
+
+#[test]
+fn a_loose_document_address_is_named_by_its_id_and_covers_all_of_it() {
+    let text = format!("Read {ADDRESS} now.");
+
+    assert_eq!(
+        named(&text),
+        vec![(Named::Id("4nnctnme-0220".into()), ADDRESS)]
+    );
+}
+
+#[test]
+fn a_loose_task_address_is_named_by_its_id_and_covers_all_of_it() {
+    let address = format!("tisty://task?id={TASK}");
+
+    assert_eq!(
+        named(&format!("Do {address}")),
+        vec![(Named::Id(TASK.into()), address.as_str())]
+    );
+}
+
+#[test]
+fn an_address_followed_by_prose_punctuation_keeps_it_out() {
+    for tail in [".", ")", ",", "."] {
+        let text = format!("(see {ADDRESS}{tail}");
+
+        assert_eq!(
+            named(&text),
+            vec![(Named::Id("4nnctnme-0220".into()), ADDRESS)],
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn an_address_in_code_is_an_example_and_names_nothing() {
+    assert!(named(&format!("Use `{ADDRESS}` here.")).is_empty());
+    assert!(named(&format!("```\n{ADDRESS}\n```\n")).is_empty());
+}
+
+#[test]
+fn a_url_or_an_assignment_with_an_id_is_not_named() {
+    assert!(named("See https://x.com/?id=4nnctnme-0220 now.").is_empty());
+    assert!(named("foo=4nnctnme-0220").is_empty());
+}
+
+#[test]
+fn an_address_with_a_fragment_or_more_query_names_nothing() {
+    assert!(named("tisty://doc?id=4nnctnme-0220#top").is_empty());
+    assert!(named("tisty://doc?id=4nnctnme-0220&x=1").is_empty());
+}
+
+#[test]
+fn an_address_already_broken_by_a_link_names_nothing() {
+    assert!(named("tisty://doc?id=[T](tisty:doc/4nnctnme-0220)").is_empty());
+}
+
+#[test]
+fn an_address_glued_to_a_word_or_with_an_id_of_no_known_shape_names_nothing() {
+    assert!(named("xtisty://doc?id=4nnctnme-0220").is_empty());
+    assert!(named("tisty://doc?id=nope").is_empty());
+    assert!(named("tisty://task?id=4nnctnme-0220").is_empty());
+}
