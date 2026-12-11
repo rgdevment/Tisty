@@ -3077,10 +3077,10 @@ fn reading_a_task_by_a_field_it_does_not_have_names_the_ones_it_does() {
 
     let read = served.call(
         "workspace_read",
-        serde_json::json!({ "task": &id, "fields": ["page", "title"] }),
+        serde_json::json!({ "task": &id, "fields": ["pages", "title"] }),
     );
     let said = read["result"]["content"][0]["text"].as_str().unwrap();
-    assert!(said.contains("`fields` has no \"page\""), "{said}");
+    assert!(said.contains("`fields` has no \"pages\""), "{said}");
     assert!(said.contains("`document`"), "{said}");
     assert!(said.contains("`journal`"), "{said}");
 }
@@ -7251,8 +7251,8 @@ fn the_tools_tell_the_limit_on_a_step_before_anyone_hits_it() {
     assert_eq!(
         said.matches(&format!("<={} chars", tisty_core::model::STEP_AT_MOST))
             .count(),
-        2,
-        "task_create's steps and task_edit_steps' steps say it; the items of tasks and parts do not repeat it"
+        3,
+        "task_create's steps, its parts' steps and task_edit_steps' steps say it; the items of tasks do not repeat it"
     );
 }
 

@@ -102,6 +102,14 @@ pub(super) fn only_what_it_takes(
         if kinds.is_empty() || kinds.iter().any(|one| holds(one, sent)) {
             continue;
         }
+        // Only the table knows its columns, and the refusal that names them is the one that teaches.
+        if name == "doc_edit_table"
+            && key == "values"
+            && sent.is_array()
+            && said.get("action").and_then(Value::as_str) == Some("add_row")
+        {
+            continue;
+        }
         let says = taken[key]
             .get("description")
             .and_then(Value::as_str)

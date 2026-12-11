@@ -24,7 +24,7 @@ expression: tool
         "type": "string"
       },
       "fields": {
-        "description": "Index keys, e.g. state, steps",
+        "description": "Index keys, e.g. state, steps; the notes are `journal`, the page `document`",
         "items": {
           "type": "string"
         },

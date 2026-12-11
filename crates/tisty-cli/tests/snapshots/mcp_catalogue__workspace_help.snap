@@ -14,6 +14,7 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "kind": {
+        "description": "Default `rules`",
         "enum": [
           "rules",
           "markdown",
@@ -33,9 +34,6 @@ expression: tool
         "type": "string"
       }
     },
-    "required": [
-      "kind"
-    ],
     "type": "object"
   },
   "name": "workspace_help",

@@ -97,7 +97,7 @@ fn workspace_tools() -> Vec<Value> {
                     "task": { "type": "string", "description": "Task ID, or its title if unique" },
                     "doc": { "type": "string" },
                     "view": { "type": "string", "enum": ["content", "card", "links", "marks", "table", "versions", "trail", "markdown"] },
-                    "fields": { "type": "array", "items": { "type": "string" }, "description": "Index keys, e.g. state, steps" },
+                    "fields": { "type": "array", "items": { "type": "string" }, "description": "Index keys, e.g. state, steps; the notes are `journal`, the page `document`" },
                     "notes": { "type": "integer", "description": "Latest notes; 0: all, whole" },
                     "ref": { "type": "string" },
                     "full": { "type": "boolean" },
@@ -121,11 +121,10 @@ fn workspace_tools() -> Vec<Value> {
             "description": "Read Tisty's own manual, not workspace data: workflow `rules`, `markdown` extensions or app `help`. Use it after a refusal you do not understand or before work of a kind new to this session (ideas, tables, a handoff); the server instructions hold the basics. No `topic` returns a short index; then fetch one topic or section. Static text; writes nothing; a `tisty-*` topic logs its name only.",
             "inputSchema": shaped(json!({
                 "properties": {
-                    "kind": { "type": "string", "enum": ["rules", "markdown", "help"] },
+                    "kind": { "type": "string", "enum": ["rules", "markdown", "help"], "description": "Default `rules`" },
                     "topic": { "type": "string", "description": "From the index: basics, tasks, documents, tidying, ideas, a section (`tasks/<section>`), a recipe (plan, catch-up, handoff, tidy), a `tisty-*` skill, or all" },
                     "lang": { "type": "string", "enum": ["en", "es"] }
-                },
-                "required": ["kind"]
+                }
             }))
         }),
     ]
@@ -143,7 +142,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "title": { "type": "string" },
                     "for": { "type": "string", "enum": ["agent", "person"], "description": "Required: \"agent\" or \"person\"" },
                     "tasks": { "type": "array", "items": task_item(items), "description": "Each with this call's fields" },
-                    "parts": { "type": "array", "items": part_item(items), "description": "Up to 32 subtasks; `for` defaults to the parent's" },
+                    "parts": { "type": "array", "items": part_item(items), "description": "Up to 32 subtasks, each with the task fields but `parts`; `for` defaults to the parent's" },
                     "part_of": { "type": "string" },
                     "description": { "type": "string" },
                     "date": { "type": "string", "description": "YYYY-MM-DD" },
@@ -273,7 +272,7 @@ fn doc_tools() -> Vec<Value> {
                 "properties": {
                     "doc": { "type": "string", "description": "Doc, task-page or task ID" },
                     "mode": { "type": "string", "enum": ["patch", "append", "rewrite", "compact", "digest_task_notes", "restore"], "description": "`digest_task_notes`: compact task-page notes" },
-                    "content": { "type": "string" },
+                    "content": { "type": "string", "description": "The text `patch`, `append` and `rewrite` write" },
                     "old": { "type": "string" },
                     "section": { "type": ["integer", "string"], "description": "Heading's `at` or title; a patch replaces what is under it, sub-headings too" },
                     "from": { "type": "integer" },
@@ -417,7 +416,12 @@ fn named_item(required: &[&str]) -> Value {
 
 fn part_item(items: Items) -> Value {
     match items {
-        Items::Named => named_item(&["title"]),
+        Items::Named => {
+            let mut shown = named_item(&["title"]);
+            shown["properties"]["steps"] = json!({ "type": "array", "items": { "type": "string" }, "description": "<=100 chars each" });
+            shown["properties"]["tags"] = json!({ "type": "array", "items": { "type": "string" } });
+            shown
+        }
         Items::Whole => shaped(json!({
             "properties": Value::Object(part_props()),
             "required": ["title"]

@@ -45,7 +45,7 @@ expression: tool
         "type": "string"
       },
       "parts": {
-        "description": "Up to 32 subtasks; `for` defaults to the parent's",
+        "description": "Up to 32 subtasks, each with the task fields but `parts`; `for` defaults to the parent's",
         "items": {
           "properties": {
             "for": {
@@ -54,6 +54,19 @@ expression: tool
                 "person"
               ],
               "type": "string"
+            },
+            "steps": {
+              "description": "<=100 chars each",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "tags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
             "title": {
               "type": "string"
