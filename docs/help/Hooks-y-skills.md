@@ -212,7 +212,7 @@ Guarda los mismos dos respaldos que al conectar:
 - `.before-tisty`, la de antes de su primera escritura, vacía si el archivo no existía;
 - `.before-tisty-last`, la de justo antes.
 
-Al quitar los hooks, el archivo vuelve a quedar como estaba. Las dos copias se borran cuando ya no queda nada de Tisty en él.
+Al quitar los hooks, el archivo vuelve a quedar como estaba. Las dos copias se borran cuando ya no queda nada de Tisty en él. Si Tisty creó la carpeta de los hooks, también la borra cuando no queda nada más en ella.
 
 Un archivo que no puede leer, no lo toca.
 El de OpenCode es solo de Tisty. Si ya hay uno con ese nombre que Tisty no escribió, lo deja como está.

@@ -212,7 +212,7 @@ It keeps the same two backups as when it connects:
 - `.before-tisty`, the one from before its first write, empty if the file was not there;
 - `.before-tisty-last`, the one from just before.
 
-When the hooks are removed, the file goes back to how it was. Both copies are deleted once nothing of Tisty is left in it.
+When the hooks are removed, the file goes back to how it was. Both copies are deleted once nothing of Tisty is left in it. If Tisty made the folder of the hooks, it deletes it too when nothing else is left in it.
 
 A file it cannot read, it does not touch.
 OpenCode's file is Tisty's alone. If one of that name is already there and Tisty did not write it, it is left as it is.

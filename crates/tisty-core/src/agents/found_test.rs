@@ -63,6 +63,7 @@ fn settings_credentials_and_tistys_own_files_are_left_out() {
     put(&pdf.join("tisty.json"), "{}");
     put(&pdf.join("mine.json.before-tisty"), "{}");
     put(&pdf.join("mine.json.before-tisty-last"), "{}");
+    put(&pdf.join("mine.json.before-tisty-folders"), "1");
     put(&pdf.join("credentials.json"), "{}");
     put(&pdf.join("deploy.pem"), "x");
     put(&home.path().join(".copilot/hooks/settings.json"), "{}");
@@ -78,6 +79,7 @@ fn settings_credentials_and_tistys_own_files_are_left_out() {
             ("pdf/credentials.json", Some(Skip::Credentials)),
             ("pdf/deploy.pem", Some(Skip::Credentials)),
             ("pdf/mine.json.before-tisty", Some(Skip::Tisty)),
+            ("pdf/mine.json.before-tisty-folders", Some(Skip::Tisty)),
             ("pdf/mine.json.before-tisty-last", Some(Skip::Tisty)),
             ("pdf/tisty.json", Some(Skip::Tisty)),
         ]

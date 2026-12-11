@@ -121,6 +121,7 @@ Si tiene ventana, cerrarla no basta. En Windows sigue abierto junto al reloj has
 - La de justo antes de cada escritura queda como `.before-tisty-last`, también en el archivo de los hooks de Copilot.
 - Al desconectar, el archivo vuelve a quedar como estaba, y si no existía, Tisty lo borra. Si lo cambiaste mientras tanto, saca solo lo que agregó.
 - Cuando ya no queda nada de Tisty en el archivo, borra las dos copias.
+- Si Tisty creó la carpeta del archivo, lo anota en `.before-tisty-folders` y, al borrar el archivo, borra también esa carpeta si no queda nada más en ella.
 - Si el archivo es un enlace, Tisty escribe en el archivo al que lleva.
 - Si está escrito de una forma que Tisty no sabría cambiar sin estropearlo, no lo cambia y te lo dice.
 

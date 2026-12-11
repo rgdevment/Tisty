@@ -70,7 +70,13 @@ pub struct Found {
 // A skill may carry its own config.json, which the assistant never reads as its settings.
 fn skipped(kind: Kind, leaf: &str) -> Option<Skip> {
     let leaf = leaf.to_ascii_lowercase();
-    let copy = leaf.ends_with(".before-tisty") || leaf.ends_with(".before-tisty-last");
+    let copy = [
+        ".before-tisty",
+        ".before-tisty-last",
+        ".before-tisty-folders",
+    ]
+    .iter()
+    .any(|end| leaf.ends_with(end));
     if copy || leaf == "tisty.json" || leaf.ends_with(".tmp") {
         return Some(Skip::Tisty);
     }

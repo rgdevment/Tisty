@@ -1176,3 +1176,66 @@ fn only_claude_code_is_connected_by_its_plugin_and_every_bringer_is_listed() {
         vec!["claude-code", "gemini-cli"]
     );
 }
+
+const COPILOT_HOOKS: &str = ".copilot/hooks/tisty.json";
+
+#[test]
+fn copilots_hooks_folder_goes_with_its_file_when_tisty_made_it() {
+    let room = Room {
+        home: tempfile::tempdir().unwrap(),
+    };
+    let folder = room.home.path().join(".copilot").join("hooks");
+    std::fs::create_dir(room.home.path().join(".copilot")).unwrap();
+
+    hook_of("copilot", &room).unwrap();
+    assert!(room.bytes(COPILOT_HOOKS).is_some());
+    unhook_of("copilot", &room).unwrap();
+
+    assert!(room.bytes(COPILOT_HOOKS).is_none());
+    assert!(!folder.exists());
+    assert!(room.home.path().join(".copilot").is_dir());
+}
+
+#[test]
+fn copilots_hooks_folder_stays_when_it_was_there_before() {
+    let room = Room::with(".copilot/hooks/mine.json", "{}");
+    let folder = room.home.path().join(".copilot").join("hooks");
+
+    hook_of("copilot", &room).unwrap();
+    unhook_of("copilot", &room).unwrap();
+
+    assert!(room.bytes(COPILOT_HOOKS).is_none());
+    assert_eq!(room.listed(".copilot/hooks"), ["mine.json"]);
+    assert!(folder.is_dir());
+}
+
+#[test]
+fn copilots_hooks_folder_stays_when_it_was_there_empty() {
+    let room = Room {
+        home: tempfile::tempdir().unwrap(),
+    };
+    std::fs::create_dir_all(room.home.path().join(".copilot").join("hooks")).unwrap();
+
+    hook_of("copilot", &room).unwrap();
+    unhook_of("copilot", &room).unwrap();
+
+    assert!(room.listed(".copilot/hooks").is_empty());
+}
+
+#[test]
+fn opencodes_plugins_folder_goes_with_its_plugin_when_tisty_made_it() {
+    let room = Room::with(".config/opencode/opencode.json", "{}");
+    let folder = room
+        .home
+        .path()
+        .join(".config")
+        .join("opencode")
+        .join("plugins");
+
+    hook_of("opencode", &room).unwrap();
+    assert!(room.bytes(".config/opencode/plugins/tisty.js").is_some());
+    unhook_of("opencode", &room).unwrap();
+
+    assert!(!folder.exists());
+    assert_eq!(room.listed(".config/opencode"), ["opencode.json"]);
+}
