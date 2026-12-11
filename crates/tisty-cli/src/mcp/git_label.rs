@@ -49,7 +49,7 @@ impl Reader {
     pub fn new(paths: &Paths) -> Self {
         Self {
             cache: paths.cache().to_path_buf(),
-            deadline: Instant::now() + READ_FOR,
+            deadline: Instant::now() + read_for(),
             left: RECORDS_READ,
         }
     }
@@ -126,6 +126,14 @@ pub(crate) fn kept(read: &Standing) -> Value {
         kept["dirty_in"] = json!(at.display().to_string());
     }
     kept
+}
+
+// A test on a busy machine sets its own allowance; the person's stays at 400 ms.
+fn read_for() -> Duration {
+    std::env::var("TISTY_GIT_READ_MS")
+        .ok()
+        .and_then(|said| said.trim().parse().ok())
+        .map_or(READ_FOR, Duration::from_millis)
 }
 
 pub(crate) fn left_here(read: &Standing) -> bool {

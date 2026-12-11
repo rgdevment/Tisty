@@ -8,16 +8,10 @@ use tempfile::TempDir;
 mod person;
 
 const REPO: &str = "github.com/o/r";
-// Git is read within 400 ms: one test at a time keeps a busy machine from reading as "not checked".
-static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-fn alone() -> std::sync::MutexGuard<'static, ()> {
-    ONE_AT_A_TIME
-        .lock()
-        .unwrap_or_else(|held| held.into_inner())
-}
 
 const URL: &str = "https://github.com/o/r/pull/9";
+// Parallel test processes slow git far past the person's 400 ms; what is asserted is the reading, not its speed.
+const GIT_READ_MS: &str = "20000";
 
 struct Served {
     home: TempDir,
@@ -48,6 +42,7 @@ impl Served {
             .env("TISTY_DATA", root.join("data"))
             .env("TISTY_CONFIG", root.join("config"))
             .env("TISTY_CACHE", root.join("cache"))
+            .env("TISTY_GIT_READ_MS", GIT_READ_MS)
             .env("TZ", "America/Santiago")
             .env("NO_COLOR", "1")
             .env("LANG", "en_US.UTF-8")
@@ -250,7 +245,6 @@ fn files_the_pr(talk: &mut Connection, task: &str) -> Value {
 
 #[test]
 fn fix_and_close_a_done_over_unpushed_commits_is_refused_then_accepted_once_pushed() {
-    let _alone = alone();
     let served = Served::new();
     let git = Clone::new();
     git.feature_with_two_commits_not_pushed();
@@ -285,7 +279,6 @@ fn fix_and_close_a_done_over_unpushed_commits_is_refused_then_accepted_once_push
 
 #[test]
 fn close_with_why_the_first_done_is_refused_even_with_why_and_the_second_is_accepted() {
-    let _alone = alone();
     let served = Served::new();
     let git = Clone::new();
     git.feature_with_two_commits_not_pushed();
@@ -325,7 +318,6 @@ fn close_with_why_the_first_done_is_refused_even_with_why_and_the_second_is_acce
 
 #[test]
 fn repeating_done_without_why_is_refused_every_time() {
-    let _alone = alone();
     let served = Served::new();
     let git = Clone::new();
     git.feature_with_two_commits_not_pushed();
@@ -352,7 +344,6 @@ fn repeating_done_without_why_is_refused_every_time() {
 
 #[test]
 fn an_uncommitted_worktree_holds_the_first_done_too() {
-    let _alone = alone();
     let served = Served::new();
     let git = Clone::new();
     git.feature_with_two_commits_not_pushed();
@@ -376,7 +367,6 @@ fn an_uncommitted_worktree_holds_the_first_done_too() {
 
 #[test]
 fn a_pushed_branch_never_warns_and_a_why_with_nothing_open_is_not_written() {
-    let _alone = alone();
     let served = Served::new();
     let git = Clone::new();
     git.feature_with_two_commits_not_pushed();
@@ -412,7 +402,6 @@ fn a_repo_with_no_known_folder_gets_no_label_and_never_warns() {
 
 #[test]
 fn filing_a_pr_record_answers_with_its_git_label_and_the_git_key() {
-    let _alone = alone();
     let served = Served::new();
     let git = Clone::new();
     git.feature_with_two_commits_not_pushed();
@@ -440,7 +429,6 @@ fn filing_a_pr_record_answers_with_its_git_label_and_the_git_key() {
 
 #[test]
 fn a_record_that_is_not_an_open_pr_gets_no_git_label() {
-    let _alone = alone();
     let served = Served::new();
     let git = Clone::new();
     git.feature_with_two_commits_not_pushed();
@@ -466,7 +454,6 @@ fn a_record_that_is_not_an_open_pr_gets_no_git_label() {
 
 #[test]
 fn the_task_index_and_a_record_read_carry_the_git_label() {
-    let _alone = alone();
     let served = Served::new();
     let git = Clone::new();
     git.feature_with_two_commits_not_pushed();

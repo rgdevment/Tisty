@@ -137,6 +137,7 @@ pub fn standing_in(
     branch: Option<&str>,
     commit: Option<&str>,
     url: Option<&str>,
+    deadline: std::time::Instant,
 ) -> Option<RecordStanding> {
     let linked = url.and_then(tisty_core::record_link::read);
     let repo = linked
@@ -149,7 +150,7 @@ pub fn standing_in(
         branch,
         commit,
         linked.and_then(|one| one.number),
-        std::time::Instant::now() + STANDING_READ_FOR,
+        deadline,
     );
     let (said, commits, branch) = match read.said {
         local_git::Said::NotPushed(n) => ("notPushed", Some(n), None),
@@ -183,6 +184,7 @@ pub async fn record_standing(
             branch.as_deref(),
             commit.as_deref(),
             url.as_deref(),
+            std::time::Instant::now() + STANDING_READ_FOR,
         )
     })
     .await
