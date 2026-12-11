@@ -1,5 +1,8 @@
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, OnceLock};
+
+use serde_json::{Value, json};
 
 use tisty_core::Paths;
 use tisty_core::model::TaskId;
@@ -12,6 +15,11 @@ static SEAT: OnceLock<Option<Seat>> = OnceLock::new();
 static PARENT: OnceLock<Option<u32>> = OnceLock::new();
 static READ: Mutex<BTreeMap<TaskId, jiff::Timestamp>> = Mutex::new(BTreeMap::new());
 static STOPPED: Mutex<BTreeMap<TaskId, jiff::Timestamp>> = Mutex::new(BTreeMap::new());
+static TOLD_TAKEN: Mutex<BTreeSet<TaskId>> = Mutex::new(BTreeSet::new());
+
+thread_local! {
+    static TAKEN: RefCell<BTreeMap<TaskId, String>> = const { RefCell::new(BTreeMap::new()) };
+}
 
 pub(super) fn seated(paths: &Paths) {
     seats::sweep(paths.cache(), std::time::SystemTime::now());
@@ -47,6 +55,11 @@ fn taken_over(task: TaskId, lead: jiff::Timestamp) -> bool {
     stopped > lead && read > stopped
 }
 
+// A client that opens a second connection for the same session starts it from the same process.
+fn ours(lead: &Lead, me: &str) -> bool {
+    lead.seat == me || lead.parent.is_some_and(|one| Some(one) == parent())
+}
+
 pub(super) fn may_state(paths: &Paths, task: TaskId, title: &str) -> Result<(), Refused> {
     let Some(me) = writer() else {
         return Ok(());
@@ -54,9 +67,12 @@ pub(super) fn may_state(paths: &Paths, task: TaskId, title: &str) -> Result<(), 
     let Some(lead) = seats::lead_of(paths.cache(), &task.to_string()) else {
         return Ok(());
     };
-    // A client that opens a second connection for the same session starts it from the same process.
-    let same_session = lead.seat == me || lead.parent.is_some_and(|one| Some(one) == parent());
-    if same_session || taken_over(task, lead.at) || !seats::open(paths.cache(), &lead.seat) {
+    if ours(&lead, me) {
+        return Ok(());
+    }
+    let open = seats::open(paths.cache(), &lead.seat);
+    if !open || taken_over(task, lead.at) {
+        taken(task, title, &lead, open);
         return Ok(());
     }
     if let Ok(mut stopped) = STOPPED.lock() {
@@ -69,6 +85,60 @@ pub(super) fn may_state(paths: &Paths, task: TaskId, title: &str) -> Result<(), 
          task over, `workspace_read` it now and write the state with what it says.",
         ago(lead.at, jiff::Timestamp::now()),
     )))
+}
+
+fn held_by(lead: &Lead, open: bool) -> String {
+    format!(
+        "another session on this computer, which wrote its state {} and {}",
+        ago(lead.at, jiff::Timestamp::now()),
+        match open {
+            true => "is still open",
+            false => "has since closed",
+        }
+    )
+}
+
+fn taken(task: TaskId, title: &str, lead: &Lead, open: bool) {
+    let said = format!(
+        "{title:?} was led by {}: its ticks, state and done are yours from here.",
+        held_by(lead, open)
+    );
+    TAKEN.with(|taken| taken.borrow_mut().insert(task, said));
+}
+
+pub(super) fn afresh() {
+    TAKEN.with(|taken| taken.borrow_mut().clear());
+}
+
+/// Told once a session per task, and only with an answer that went through.
+pub(super) fn taken_onto(mut answer: Value) -> Value {
+    let taken = TAKEN.with(|taken| std::mem::take(&mut *taken.borrow_mut()));
+    let Ok(mut told) = TOLD_TAKEN.lock() else {
+        return answer;
+    };
+    let said: Vec<String> = taken
+        .into_iter()
+        .filter(|(task, _)| told.insert(*task))
+        .map(|(_, said)| said)
+        .collect();
+    if said.is_empty() {
+        return answer;
+    }
+    if let Some(text) = answer["content"][0]["text"].as_str() {
+        answer["content"][0]["text"] = json!(format!("{text} {}", said.join(" ")));
+    }
+    if let Some(fields) = answer["structuredContent"].as_object_mut() {
+        fields.insert("lead_taken".into(), json!(said.join(" ")));
+    }
+    answer
+}
+
+pub(super) fn lead_said(paths: &Paths, task: TaskId) -> Option<String> {
+    let lead = seats::lead_of(paths.cache(), &task.to_string())?;
+    if writer().is_some_and(|me| ours(&lead, me)) {
+        return Some("this session".into());
+    }
+    seats::open(paths.cache(), &lead.seat).then(|| held_by(&lead, true))
 }
 
 /// Saying a task done or not done is the lead's, as its state is; a task not found is told later.
@@ -102,7 +172,11 @@ pub(super) fn handed(paths: &Paths, task: TaskId, lead: bool) -> Result<String, 
                 .into(),
         ));
     };
-    let held = seats::lead_of(paths.cache(), &task.to_string()).is_some_and(|one| one.seat == me);
+    let before = seats::lead_of(paths.cache(), &task.to_string());
+    let held = before.as_ref().is_some_and(|one| one.seat == me);
+    let from = before
+        .filter(|one| !ours(one, me) && seats::open(paths.cache(), &one.seat))
+        .map(|one| held_by(&one, true));
     let changed = match lead {
         true if held => false,
         true => {
@@ -114,11 +188,18 @@ pub(super) fn handed(paths: &Paths, task: TaskId, lead: bool) -> Result<String, 
     if changed {
         let (_, mut store) = super::opened(paths)?;
         store
-            .append(super::tending::lead_noted(task, lead))
+            .append(super::tending::lead_noted(
+                task,
+                lead,
+                from.is_some() && lead,
+            ))
             .map_err(super::hitch)?;
     }
     Ok(match (lead, changed) {
-        (true, true) => "this session leads it now".into(),
+        (true, true) => match from {
+            Some(from) => format!("this session leads it now, taken from {from}"),
+            None => "this session leads it now".into(),
+        },
         (true, false) => "this session already led it".into(),
         (false, true) => "this session let go of it".into(),
         (false, false) => "this session was not leading it".into(),
