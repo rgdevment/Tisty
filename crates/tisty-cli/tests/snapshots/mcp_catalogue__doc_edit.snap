@@ -14,35 +14,31 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "content": {
-        "description": "New text, for all but `restore` (\"\" deletes in `patch`)",
         "type": "string"
       },
       "doc": {
-        "description": "Doc ID, task-page filename, or task ID for its page",
+        "description": "Doc, task-page or task ID",
         "type": "string"
       },
       "echo": {
-        "description": "Return the lines around the change",
         "type": "boolean"
       },
       "even_if_more": {
-        "description": "To `restore`: also undo newer edits, once read",
+        "description": "To `restore`: undo newer edits too",
         "type": "boolean"
       },
       "even_if_shorter": {
-        "description": "To `rewrite`: allow dropping over half the text or a link",
+        "description": "To `rewrite`: allow big cuts",
         "type": "boolean"
       },
       "from": {
-        "description": "1-based first line to `patch`",
         "type": "integer"
       },
       "keep_compaction": {
-        "description": "Keep an earlier compaction, when the person asks",
         "type": "boolean"
       },
       "mode": {
-        "description": "`digest_task_notes` compacts a task page's notes",
+        "description": "`digest_task_notes`: compact task-page notes",
         "enum": [
           "patch",
           "append",
@@ -54,31 +50,25 @@ expression: tool
         "type": "string"
       },
       "old": {
-        "description": "Unique verbatim passage to `patch`",
         "type": "string"
       },
       "person_asked": {
-        "description": "To `compact` a doc the person began, at their request",
+        "description": "To `compact` a doc the person began",
         "type": "boolean"
       },
       "print": {
-        "description": "From your read; optional right after you read it whole or wrote it",
         "type": "string"
       },
       "section": {
-        "description": "0-based heading from the card: `patch` replaces what is under it",
         "type": "integer"
       },
       "to": {
-        "description": "1-based last line (default end)",
         "type": "integer"
       },
       "under": {
-        "description": "Exact heading to `append` under",
         "type": "string"
       },
       "version": {
-        "description": "Version ID to `restore` (`workspace_read` versions); omit to undo the last write",
         "type": "string"
       }
     },

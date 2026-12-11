@@ -14,7 +14,6 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "Status to set",
         "enum": [
           "archive",
           "unarchive",
@@ -25,30 +24,25 @@ expression: tool
         "type": "string"
       },
       "body": {
-        "description": "How you know, in the person's language",
+        "description": "In the person's language",
         "type": "string"
       },
       "docs": {
-        "description": "Doc IDs, or `sheet#heading` ideas",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "folder": {
-        "description": "Folder to file it in on (un)archive",
         "type": "string"
       },
       "instead": {
-        "description": "Doc or task ID that replaces it",
         "type": "string"
       },
       "notes": {
-        "description": "Agent notes on finding things or staleness (<=4,000 chars)",
         "type": "string"
       },
       "reason": {
-        "description": "Why it is flagged",
         "enum": [
           "duplicate_of",
           "moved",
@@ -60,7 +54,6 @@ expression: tool
         "type": "string"
       },
       "summary": {
-        "description": "What the doc is for (<=2,000 chars)",
         "type": "string"
       }
     },

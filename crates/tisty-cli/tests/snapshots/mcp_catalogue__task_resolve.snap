@@ -14,15 +14,12 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "body": {
-        "description": "Proof: what you ran or checked and the result; or why not, or why reopen",
         "type": "string"
       },
       "branch": {
-        "description": "Code only: git branch (<=200 chars)",
         "type": "string"
       },
       "outcome": {
-        "description": "done: finished and checked; not_doing: moot or won't be done; reopen: a closed task needs more",
         "enum": [
           "done",
           "not_doing",
@@ -32,11 +29,9 @@ expression: tool
         "type": "string"
       },
       "pr": {
-        "description": "Code only: pull request number or URL (<=200 chars)",
         "type": "string"
       },
       "task": {
-        "description": "Task ID (closed, to `reopen`)",
         "type": "string"
       }
     },

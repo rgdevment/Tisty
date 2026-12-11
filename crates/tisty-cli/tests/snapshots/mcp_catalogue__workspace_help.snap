@@ -14,7 +14,6 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "kind": {
-        "description": "Workflow rules, Markdown extensions, or app help",
         "enum": [
           "rules",
           "markdown",
@@ -23,7 +22,6 @@ expression: tool
         "type": "string"
       },
       "lang": {
-        "description": "For `markdown` and `help` (default \"en\")",
         "enum": [
           "en",
           "es"

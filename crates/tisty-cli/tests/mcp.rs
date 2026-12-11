@@ -7132,8 +7132,8 @@ fn the_tools_tell_the_limit_on_a_step_before_anyone_hits_it() {
     assert_eq!(
         said.matches(&format!("<={} chars", tisty_core::model::STEP_AT_MOST))
             .count(),
-        3,
-        "task_create's steps and task_edit_steps' steps and text say it; the items of tasks and parts do not repeat it"
+        2,
+        "task_create's steps and task_edit_steps' steps say it; the items of tasks and parts do not repeat it"
     );
 }
 

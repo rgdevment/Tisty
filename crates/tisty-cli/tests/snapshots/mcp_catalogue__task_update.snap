@@ -14,43 +14,40 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "add_reminders": {
-        "description": "Ring times to add, YYYY-MM-DD HH:MM (<=32)",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "add_tags": {
-        "description": "Tags to add",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "body": {
-        "description": "Required with `for`: the reason the person reads",
+        "description": "With `for`: why, for the person",
         "type": "string"
       },
       "date": {
-        "description": "Planned/start day (YYYY-MM-DD), null clears",
+        "description": "YYYY-MM-DD",
         "type": [
           "string",
           "null"
         ]
       },
       "deadline": {
-        "description": "Due date (YYYY-MM-DD), null clears",
+        "description": "YYYY-MM-DD",
         "type": [
           "string",
           "null"
         ]
       },
       "description": {
-        "description": "Whole new description in Tisty Markdown (<=64,000 chars)",
         "type": "string"
       },
       "for": {
-        "description": "person: hand your task to them; agent: ask to take theirs (they confirm)",
+        "description": "person: hand yours to them; agent: ask for theirs",
         "enum": [
           "person",
           "agent"
@@ -58,26 +55,22 @@ expression: tool
         "type": "string"
       },
       "lead": {
-        "description": "true: this session leads it now; false: let go of it",
+        "description": "true: you lead it; false: let it go",
         "type": "boolean"
       },
       "list": {
-        "description": "Existing list name",
         "type": "string"
       },
       "new_list": {
-        "description": "Make `list` when the person asked for a new list",
         "type": "boolean"
       },
       "part_of": {
-        "description": "Parent task ID (1 level), null detaches",
         "type": [
           "string",
           "null"
         ]
       },
       "priority": {
-        "description": "Eisenhower quadrant; null clears",
         "enum": [
           "do",
           "decide",
@@ -91,25 +84,21 @@ expression: tool
         ]
       },
       "remove_reminders": {
-        "description": "Ring times to take off, as `workspace_read` lists them",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "remove_tags": {
-        "description": "Tags to take off",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "task": {
-        "description": "Open task ID",
         "type": "string"
       },
       "title": {
-        "description": "New title (<=500 chars)",
         "type": "string"
       }
     },

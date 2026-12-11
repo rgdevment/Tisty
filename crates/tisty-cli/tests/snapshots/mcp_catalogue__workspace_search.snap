@@ -14,31 +14,27 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "after": {
-        "description": "Offset for the next page when `total` is larger",
         "type": "integer"
       },
       "around": {
-        "description": "Lines each side of an `in_doc` match (0-10, default 1)",
+        "description": "`in_doc` context lines (0-10)",
         "type": "integer"
       },
       "by_agent": {
-        "description": "true: tasks an agent created; false: the person's",
         "type": "boolean"
       },
       "date_from": {
-        "description": "Tasks with date/deadline >= YYYY-MM-DD",
+        "description": "YYYY-MM-DD",
         "type": "string"
       },
       "date_to": {
-        "description": "Tasks with date/deadline <= YYYY-MM-DD",
+        "description": "YYYY-MM-DD",
         "type": "string"
       },
       "doc": {
-        "description": "Doc ID for an `in_doc` line search with `query`",
         "type": "string"
       },
       "due": {
-        "description": "Open tasks by date: past due, due today, or within 3 days",
         "enum": [
           "overdue",
           "today",
@@ -47,11 +43,9 @@ expression: tool
         "type": "string"
       },
       "folder": {
-        "description": "Folder name, path or ID",
         "type": "string"
       },
       "for": {
-        "description": "Tasks with this owner",
         "enum": [
           "agent",
           "person"
@@ -59,23 +53,18 @@ expression: tool
         "type": "string"
       },
       "from_source": {
-        "description": "Tasks whose `source` starts with this",
         "type": "string"
       },
       "limit": {
-        "description": "Max results (default 10, max 100)",
         "type": "integer"
       },
       "lines": {
-        "description": "Matching line per hit (default true)",
         "type": "boolean"
       },
       "list": {
-        "description": "Exact list name",
         "type": "string"
       },
       "mode": {
-        "description": "Inferred if omitted",
         "enum": [
           "search",
           "source",
@@ -87,19 +76,15 @@ expression: tool
         "type": "string"
       },
       "part_of": {
-        "description": "Parent task ID or title; alone, its parts by stage",
         "type": "string"
       },
       "query": {
-        "description": "Words (accents ignored; quote phrases); optional when filtering",
         "type": "string"
       },
       "said_done": {
-        "description": "Tasks said done, awaiting the person",
         "type": "boolean"
       },
       "scope": {
-        "description": "Default \"either\"",
         "enum": [
           "open",
           "archive",
@@ -108,11 +93,9 @@ expression: tool
         "type": "string"
       },
       "source": {
-        "description": "Exact source check before creating (not with `query`)",
         "type": "string"
       },
       "tag": {
-        "description": "Tag (# optional)",
         "type": "string"
       }
     },

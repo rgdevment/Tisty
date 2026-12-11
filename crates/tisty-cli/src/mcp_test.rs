@@ -167,12 +167,12 @@ fn every_tool_says_what_it_takes_and_asks_only_for_what_it_declares() {
         );
         let none = serde_json::Map::new();
         let fields = shape["properties"].as_object().unwrap_or(&none);
+        // A field is described only where its name, type and options cannot say what it takes.
         for (field, said) in fields {
             assert!(
-                said["description"]
-                    .as_str()
-                    .is_some_and(|one| !one.trim().is_empty()),
-                "{name}.{field} has no description"
+                said.get("description")
+                    .is_none_or(|one| one.as_str().is_some_and(|text| !text.trim().is_empty())),
+                "{name}.{field} has an empty description"
             );
             if said.get("enum").is_some() {
                 assert!(

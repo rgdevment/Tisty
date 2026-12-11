@@ -14,7 +14,6 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "What to move",
         "enum": [
           "attach",
           "import_doc",
@@ -23,35 +22,29 @@ expression: tool
         "type": "string"
       },
       "anyway": {
-        "description": "Import even if a doc shares the subject",
         "type": "boolean"
       },
       "doc": {
-        "description": "Doc ID to `attach` to or export",
         "type": "string"
       },
       "folder": {
-        "description": "Folder for the imported doc",
         "type": "string"
       },
       "label": {
-        "description": "Shown name (<=200 chars; default the file name)",
         "type": "string"
       },
       "page_of": {
-        "description": "Parent doc ID: import as its page",
+        "description": "Parent doc ID",
         "type": "string"
       },
       "path": {
-        "description": "Absolute path: the file (attach, import_doc) or the folder to export into (made if missing)",
+        "description": "Absolute file, or folder to export into",
         "type": "string"
       },
       "task": {
-        "description": "Open task to `attach` to (or `doc`)",
         "type": "string"
       },
       "title": {
-        "description": "Imported doc's title (<=500 chars)",
         "type": "string"
       }
     },

@@ -14,7 +14,6 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "again": {
-        "description": "Redo a closed `source`, only when the person asks",
         "type": "boolean"
       },
       "date": {
@@ -26,11 +25,10 @@ expression: tool
         "type": "string"
       },
       "description": {
-        "description": "Details in Tisty Markdown (<=64,000 chars)",
         "type": "string"
       },
       "for": {
-        "description": "Required owner: \"agent\" or \"person\"",
+        "description": "Required: \"agent\" or \"person\"",
         "enum": [
           "agent",
           "person"
@@ -38,19 +36,16 @@ expression: tool
         "type": "string"
       },
       "list": {
-        "description": "List name (see `workspace_resume`)",
         "type": "string"
       },
       "new_list": {
-        "description": "Make `list`, at the person's request",
         "type": "boolean"
       },
       "part_of": {
-        "description": "Open parent task ID",
         "type": "string"
       },
       "parts": {
-        "description": "Up to 32 subtasks, each with the task fields but `parts`; `for` defaults to the parent's",
+        "description": "Up to 32 subtasks; `for` defaults to the parent's",
         "items": {
           "properties": {
             "for": {
@@ -72,7 +67,7 @@ expression: tool
         "type": "array"
       },
       "priority": {
-        "description": "Eisenhower quadrant, when the person gives one",
+        "description": "Eisenhower quadrant",
         "enum": [
           "do",
           "decide",
@@ -82,36 +77,34 @@ expression: tool
         "type": "string"
       },
       "remind": {
-        "description": "Ring times, YYYY-MM-DD HH:MM (<=32); a bare day rings at 09:00",
+        "description": "YYYY-MM-DD HH:MM",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "repeat": {
-        "description": "`week`, `2 weeks` or `month after done`; day, week, month, year",
+        "description": "`week`, `2 weeks` or `month after done`",
         "type": "string"
       },
       "source": {
-        "description": "Origin: issue or PR URL, email ID, ticket key or idea name (an idea leaves Ideas)",
         "type": "string"
       },
       "steps": {
-        "description": "Checklist (<=200, <=100 chars each)",
+        "description": "<=100 chars each",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "tags": {
-        "description": "Subject words (<=32; reuse existing tags)",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "tasks": {
-        "description": "Up to 32 tasks, each with this call's fields; omit the top-level ones",
+        "description": "Each with this call's fields",
         "items": {
           "properties": {
             "for": {
@@ -134,11 +127,9 @@ expression: tool
         "type": "array"
       },
       "title": {
-        "description": "One line (<=500 chars)",
         "type": "string"
       },
       "until": {
-        "description": "Last day it repeats (YYYY-MM-DD)",
         "type": "string"
       }
     },

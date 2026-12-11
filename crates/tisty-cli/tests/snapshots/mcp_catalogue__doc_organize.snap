@@ -14,7 +14,6 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "action": {
-        "description": "What to arrange",
         "enum": [
           "create_folder",
           "rename_folder",
@@ -29,15 +28,12 @@ expression: tool
         "type": "string"
       },
       "after": {
-        "description": "Sibling page ID to follow",
         "type": "string"
       },
       "before": {
-        "description": "Sibling page ID to precede",
         "type": "string"
       },
       "color": {
-        "description": "Folder color",
         "enum": [
           "red",
           "orange",
@@ -54,41 +50,36 @@ expression: tool
         "type": "string"
       },
       "docs": {
-        "description": "Doc IDs; one for translations or a placed `add_page`",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "folder": {
-        "description": "Folder name, path or ID",
         "type": "string"
       },
       "icon": {
-        "description": "One emoji or icon name",
+        "description": "Emoji or icon name",
         "type": "string"
       },
       "lang": {
-        "description": "BCP-47 tag of `docs[0]` if its front matter lacks one",
+        "description": "BCP-47 tag",
         "type": "string"
       },
       "name": {
-        "description": "Folder name (<=40 chars)",
         "type": "string"
       },
       "order": {
-        "description": ">=2 page IDs of `parent` in reading order",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "parent": {
-        "description": "Parent doc ID, or the primary doc of a translation",
+        "description": "Parent doc ID, or a translation's primary",
         "type": "string"
       },
       "position": {
-        "description": "Where `add_page` puts it",
         "enum": [
           "first",
           "last"
