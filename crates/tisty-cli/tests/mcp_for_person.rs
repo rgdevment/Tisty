@@ -165,10 +165,11 @@ fn unplan_says_in_its_schema_that_steps_can_go_to_the_person() {
     assert_eq!(props["to_person"]["type"], json!("boolean"), "{props}");
     assert_eq!(props["title"]["type"], json!("string"), "{props}");
     assert!(
-        unplan["description"]
+        props["to_person"]["description"]
             .as_str()
             .unwrap()
-            .contains("`to_person: true`")
+            .contains("`to_person: true`"),
+        "{props}"
     );
 }
 

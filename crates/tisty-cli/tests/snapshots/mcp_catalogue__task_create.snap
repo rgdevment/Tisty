@@ -9,7 +9,7 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). `parts` adds subtasks (1 level). With `source` (ticket, URL, idea name) a repeat writes nothing and returns the task that exists; `again` redoes a closed one. Returns each ID, its list and a link for the person; tags it #agent. Lasting reference: `doc_create`; existing tasks: `task_update`.",
+  "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). `date` is the planned day (the start, with a hard `deadline`); `list` an existing list, or a new one with `new_list` when the person asks; `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; `again` redoes a closed one. Returns each ID, its list and a link for the person; tags it #agent. Lasting reference: `doc_create`; existing tasks: `task_update`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -18,11 +18,11 @@ expression: tool
         "type": "boolean"
       },
       "date": {
-        "description": "Planned day (YYYY-MM-DD), or start day with `deadline`",
+        "description": "YYYY-MM-DD",
         "type": "string"
       },
       "deadline": {
-        "description": "Hard due date (YYYY-MM-DD)",
+        "description": "YYYY-MM-DD",
         "type": "string"
       },
       "description": {
@@ -38,15 +38,15 @@ expression: tool
         "type": "string"
       },
       "list": {
-        "description": "Existing list name (see `workspace_catch_up`)",
+        "description": "List name (see `workspace_catch_up`)",
         "type": "string"
       },
       "new_list": {
-        "description": "Make `list` when the person asked for a new list",
+        "description": "Make `list`, at the person's request",
         "type": "boolean"
       },
       "part_of": {
-        "description": "Open parent task ID: make this a subtask",
+        "description": "Open parent task ID",
         "type": "string"
       },
       "parts": {
@@ -89,7 +89,7 @@ expression: tool
         "type": "array"
       },
       "repeat": {
-        "description": "Repeats from `date`: day, week, month, year or N of one (`2 weeks`); add `after done` to count from done",
+        "description": "`week`, `2 weeks` or `month after done`; day, week, month, year",
         "type": "string"
       },
       "source": {
@@ -138,7 +138,7 @@ expression: tool
         "type": "string"
       },
       "until": {
-        "description": "Last day `repeat` runs (YYYY-MM-DD)",
+        "description": "Last day it repeats (YYYY-MM-DD)",
         "type": "string"
       }
     },
