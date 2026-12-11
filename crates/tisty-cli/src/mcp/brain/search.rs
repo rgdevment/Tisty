@@ -425,12 +425,15 @@ pub(super) fn inside_a_doc(
         ));
     }
     let lines: Vec<&str> = body.lines().collect();
+    let mut longer = 0usize;
     let at: Vec<usize> = lines
         .iter()
         .enumerate()
         .filter(|(_, one)| {
             let flat = tisty_core::text::folded(one);
-            terms.iter().all(|term| flat.contains(term.as_str()))
+            let held = terms.iter().all(|term| holds(&flat, term));
+            longer += usize::from(!held && terms.iter().all(|term| flat.contains(term.as_str())));
+            held
         })
         .map(|(n, _)| n)
         .collect();
@@ -488,38 +491,47 @@ pub(super) fn inside_a_doc(
         .collect();
 
     let cited = super::super::quoting::clip(&query);
-    let said = match all {
-        0 => format!("Nothing in {named} says {cited:?}."),
-        _ => format!(
-            "{all} line(s) of {named} say {cited:?}; showing {}.\n{}{}",
-            found.len(),
-            found
-                .iter()
-                .map(|one| {
-                    let head = match one["section"].is_object() {
-                        true => format!(
-                            "line {} (section {}, {}) — {}",
-                            one["line"],
-                            one["section"]["at"],
-                            said(&one["section"], "title"),
-                            said(one, "text")
-                        ),
-                        false => format!("line {} — {}", one["line"], said(one, "text")),
-                    };
-                    match said(one, "around") {
-                        "" => head,
-                        around => format!("{head}\n  around it:\n{}", indented(around)),
-                    }
-                })
-                .collect::<Vec<_>>()
-                .join("\n"),
-            match all > found.len() {
-                true => {
-                    "\nThe rest: narrow the words, or read on with `workspace_read` `from` a line."
-                }
-                false => "",
-            }
+    let whole_names = match longer {
+        0 => String::new(),
+        many => format!(
+            "\n{many} more line(s) hold it only inside a longer name: a word with a digit or `_` \
+             is matched whole."
         ),
+    };
+    let said = match all {
+        0 => format!("Nothing in {named} says {cited:?}.{whole_names}"),
+        _ => {
+            format!(
+                "{all} line(s) of {named} say {cited:?}; showing {}.\n{}{}",
+                found.len(),
+                found
+                    .iter()
+                    .map(|one| {
+                        let head = match one["section"].is_object() {
+                            true => format!(
+                                "line {} (section {}, {}) — {}",
+                                one["line"],
+                                one["section"]["at"],
+                                said(&one["section"], "title"),
+                                said(one, "text")
+                            ),
+                            false => format!("line {} — {}", one["line"], said(one, "text")),
+                        };
+                        match said(one, "around") {
+                            "" => head,
+                            around => format!("{head}\n  around it:\n{}", indented(around)),
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n"),
+                match all > found.len() {
+                    true => {
+                        "\nThe rest: narrow the words, or read on with `workspace_read` `from` a line."
+                    }
+                    false => "",
+                }
+            ) + &whole_names
+        }
     };
     let mut kept = json!({
         "doc": which,
@@ -527,6 +539,9 @@ pub(super) fn inside_a_doc(
         "total": all,
         "print": tisty_core::attach::printed(body.as_bytes()),
     });
+    if longer > 0 {
+        kept["longer"] = json!(longer);
+    }
     super::super::each::said_once(&mut kept, &["lines"]);
     Ok(mirrored(said, kept))
 }
@@ -540,6 +555,20 @@ const NOT_EVERY_WORD: &str =
     "No task or document holds every word, so these hold the most of them.";
 const DECIDED_NOT_TO_DO: &str =
     "Decided not to do — the person dropped these; propose them again only if they ask:";
+
+// A name such as `PYPI_TOKEN_14` is sought whole, so it does not find `PYPI_TOKEN_140`; plain words still find their plurals.
+fn holds(flat: &str, term: &str) -> bool {
+    if !term.chars().any(|one| one.is_numeric() || one == '_') {
+        return flat.contains(term);
+    }
+    flat.char_indices().any(|(at, _)| {
+        flat[at..].starts_with(term)
+            && flat[at + term.len()..]
+                .chars()
+                .next()
+                .is_none_or(|next| !next.is_alphanumeric())
+    })
+}
 
 // Paths go before the cut, so none is left half shown; a word that was only in one is sought at its mark.
 fn quoted(line: &str, kept: String, by: &[String]) -> (String, bool) {
