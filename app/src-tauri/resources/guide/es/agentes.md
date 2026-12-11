@@ -310,7 +310,7 @@ Para la lista de tareas y para dentro de una tarea, elige si se ve su nombre, «
 
 ## Lo que no puede
 
-- Cerrar, reabrir ni borrar una tarea, ni borrar un documento o una idea.
+- Cerrar, reabrir, descartar ni borrar una tarea, ni borrar un documento o una idea.
 - Escribir en una tarea ya cerrada, hecha o descartada, salvo dos cosas.
   Puede pedir reabrirla, como arriba, y su motivo va a la bitácora.
   Un pull request que quedó abierto todavía se puede anotar como mergeado, fallido, arreglado o descartado, porque un merge automático suele llegar después del cierre. La tarea sigue cerrada.

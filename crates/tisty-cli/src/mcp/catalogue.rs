@@ -17,7 +17,7 @@ Guides: `workspace_help`, `kind: \"rules\"` (`tasks`, `documents`, `tidying`, `i
 const TAUGHT: &str = "\
 ## What Tisty is, and your place in it
 
-Tisty is one person's tasks and documents, on this machine. You propose tasks, write documents, \
+Tisty is one person's tasks and documents, on this machine. You create tasks, write documents, \
 and keep the work you were given true while you do it. Closing, dropping and deleting are the \
 person's: there is no tool for any of that, on purpose, so do not spend a turn looking for one. \
 So are the ticks and the days of the tasks they wrote: a step you tick there waits for them to \

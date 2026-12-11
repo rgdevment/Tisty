@@ -76,6 +76,7 @@ What to look for, for a handoff:
 | What holds now, with its PR, or its branch and commit when there is no PR, and test result | `Done:` | It was undone later in the session |
 | What is still to do | `Left:`, and the unticked steps | It is already a step: do not say it twice |
 | A decision, and why | A `task_note`, with `step` when it is one step's; one line under `Decided:` | It is already in a note or a document: point at it |
+| A choice you made that nobody decided | One line under `Chosen by the agent:`, with its why | Someone decided it: that is `Decided:` |
 | What was tried and failed, and why | A `task_note`, with `step` when it is one step's; `Ruled out:` | It failed for a typo: nobody will try it again |
 | A next step the person named that is not Tisty's up_next | `task_edit_steps` (`action: "important"`) on it; `Left:` says they asked | It already is up_next |
 | A pull request opened, failed, fixed or merged this session | Its `record`, by step 2 | It is already recorded with that stage |
@@ -219,6 +220,7 @@ What to look for, for a handoff:
 | What holds now, with its PR, or its branch and commit when there is no PR, and test result | `Done:` | It was undone later in the session |
 | What is still to do | `Left:`, and the unticked steps | It is already a step: do not say it twice |
 | A decision, and why | A `task_note`, with `step` when it is one step's; one line under `Decided:` | It is already in a note or a document: point at it |
+| A choice you made that nobody decided | One line under `Chosen by the agent:`, with its why | Someone decided it: that is `Decided:` |
 | What was tried and failed, and why | A `task_note`, with `step` when it is one step's; `Ruled out:` | It failed for a typo: nobody will try it again |
 | A next step the person named that is not Tisty's up_next | `task_edit_steps` (`action: "important"`) on it; `Left:` says they asked | It already is up_next |
 | A pull request opened, failed, fixed or merged this session | Its `record`, by step 2 | It is already recorded with that stage |

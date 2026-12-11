@@ -310,7 +310,7 @@ For the task list and for inside a task, pick whether it shows its name, «by an
 
 ## What it cannot do
 
-- Close, reopen or delete a task, or delete a document or an idea.
+- Close, reopen, drop or delete a task, or delete a document or an idea.
 - Write on a task once it's closed, done or dropped, save two things.
   It can ask to reopen it, as above, and its reason goes to the journal.
   A pull request it left open can still be noted as merged, failed, fixed or discarded, because an automatic merge often lands after the close. The task stays closed.

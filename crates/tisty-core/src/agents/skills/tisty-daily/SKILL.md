@@ -49,13 +49,13 @@ What to look for, for a day:
 | A decision made that day | What was decided, linked to where it was written | It is already in the day before's notes |
 | Something ruled out or blocked | One short sentence, with the why | — |
 | What waits on the person that day | «Te espera» at the end: what only they can do, already there now | A plan for tomorrow: that is a forecast |
-| What a session worked on and Tisty did not see, when they asked for your sessions | In the line of the list it belongs to, worked out as step 4 says; a line of its own, named by the repo, only when that is not clear | Tisty already shows it: say it once |
+| What a session worked on and Tisty did not see, when they asked for your sessions | In the line of the list it belongs to, worked out as step 5 says; a line of its own, named by the repo, only when that is not clear | Tisty already shows it: say it once |
 
 ## Steps
 
 1. **Find the day.** It is today unless the person names another: «¿qué hice ayer?», «el martes 01-12». A day they name is that day, with no question: everything below reads it, and step 7 writes in it.
    - **Early in the morning, ask once.** «Cierra el día» or «¿qué hice hoy?» before 12:00 by this computer's clock, with today nearly empty and yesterday busy, is most often yesterday. Run step 2 on yesterday and on today to tell, then ask once, «¿Ayer o hoy? Te recomiendo ayer.», and go on with the day they choose.
-2. **Read the day in Tisty.** One `workspace_resume` with `since` set to that day, `YYYY-MM-DD`, such as `2026-12-01`: it lists only what moved that day, one line each with what changed, when and who, you and your other sessions too. Never the last visit, which may be hours old. When it says it shows only the first that moved, ask again as it says. What waits on the person is told as it stands now: «Te espera» and «esperan tu confirmación» name only what still waits, never what they confirmed since.
+2. **Read the day in Tisty.** One `workspace_resume` with `since` set to that day, `YYYY-MM-DD`, such as `2026-12-01`: it lists only what moved that day, one line each with what changed, when and who, you and your other sessions too. Never the last visit, which may be hours old. When its answer brings a `cursor`, send it as `since` until nothing is left. What waits on the person is told as it stands now, from one more `workspace_resume` without `since`: «Te espera» and «esperan tu confirmación» name only what still waits, never what they confirmed since.
 3. **See how far each got.** Each line already says what changed. `workspace_read` a task, by `task`, for how far it got, and with `view: "trail"` only when its line is not enough, keeping only what is dated that day: ticks and notes, each step's too; it says how to bring earlier entries. A note cut there comes whole by its step's `ref`, or, on the task itself, with `notes`.
 4. **Only when the person asks, read your own sessions of that day, as far as you can:** «¿y en mis sesiones?», «incluye lo de Claude Code». Look in the folder where your own harness keeps its session records on this machine, for the ones written that day: Claude Code keeps them in `~/.claude/projects/<folder>/*.jsonl`, Codex in `~/.codex/sessions/`; another harness, in its own.
    - **Filtered, never whole.** A day's record runs to megabytes of tool output: never open one with your reading tool. Pass it through a script or a filter that keeps only the person's messages and your final answer of each turn, each cut to some 500 characters, 20 KB for the whole day at most, the latest first. A binary or SQLite store is not opened.
@@ -84,12 +84,12 @@ No heading and no table. The bold name is one of the person's lists, by its name
 
 - **<List>**: <what advanced, and how far>. Se decidió <what>, en [<doc>](tisty://doc?id=<id>). <N> cerradas.
 - **<List>**: <what advanced>. <N> esperan tu confirmación.
-- **<Repo or folder>**: en sesiones, <what was worked on, and what was left half done>.
+- **<Repo or folder>**: <only when they asked for your sessions:> en sesiones, <what was worked on, and what was left half done>.
 - Y <N> más: <List> y <List>.
 
 **Te espera**: <what only the person can do, there now>.
 
-<Only when there is one to say: the sessions you could not read and why; how you placed a repo in a list, or that you could not.>
+<Only when they asked for your sessions and there is one to say: the sessions you could not read and why; how you placed a repo in a list, or that you could not.>
 ```
 
 ### B. The diary entry, only when asked
