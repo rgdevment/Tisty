@@ -145,9 +145,12 @@ The views show your tasks in different ways.
   - Past 99, a count says **+99**. The whole number waits on hover.
 - **◆ To confirm**: only the tasks an agent said are done or should not be done. They wait on your word.
   - It shows after **All**, with how many, and only while one waits.
+  - The **◆ To confirm** row under the day's four counts, in the sidebar, opens it too while one waits.
   - It counts only the lists you narrowed the view to.
   - Each row says what the agent said, signed as you chose in **Settings › Agents** for rows.
   - You answer right there. **Complete** closes it (or **Not doing it**, when the agent said it should not be done). **Still to do** takes the mark off.
+  - With two or more, **Confirm all N** takes them all: the done ones close and the ones not to do are dropped. A routine is confirmed one turn at a time.
+  - Confirming a parent task takes as done the parts the agent already said are done.
   - Steps an agent says are done are not here: they wait on the task's page.
 
 **What the agent does, apart**

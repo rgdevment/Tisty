@@ -1256,23 +1256,25 @@ fn reschedule_moves_a_day_an_agent_set_on_a_task_for_the_person() {
 }
 
 #[test]
-fn reschedule_is_refused_on_a_task_the_person_wrote_naming_the_field() {
+fn reschedule_moves_the_day_of_a_task_the_person_wrote_and_says_what_it_was() {
     let served = Served::new();
     served.person().captures("sign the lease");
     let id = served.person().id_of("sign the lease").to_string();
 
-    let why = refused(&served.call(
+    let said = served.call(
         "task_update",
         json!({ "task": id, "deadline": "2026-09-27" }),
-    ));
+    );
 
-    assert!(why.contains("`deadline`"), "{why}");
-    assert!(why.contains("tell them the new day"), "{why}");
+    assert_eq!(answered(&said)["deadline"], json!("2026-09-27"), "{said}");
+    assert!(text(&said).contains("2026-09-27"), "{said}");
     let state = served.person().state();
-    assert!(
+    assert_eq!(
         state.tasks[&served.person().id_of("sign the lease")]
             .deadline
-            .is_none()
+            .as_ref()
+            .map(|one| one.date().to_string()),
+        Some("2026-09-27".to_string())
     );
 }
 

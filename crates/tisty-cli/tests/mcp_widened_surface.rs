@@ -284,20 +284,14 @@ fn a_priority_is_set_on_a_task_an_agent_filed_and_null_clears_it() {
 }
 
 #[test]
-fn a_priority_on_a_task_the_person_wrote_is_refused_and_nothing_changes() {
+fn a_priority_on_a_task_the_person_wrote_lands_when_asked() {
     let served = Served::new();
     let id = served.person().captures("Pay the rent").to_string();
-    let ops = served.person().ops().len();
 
     let said_to = served.call("task_update", json!({ "task": id, "priority": "do" }));
 
-    assert!(refused(&said_to), "{said_to}");
-    assert!(
-        said(&said_to).contains("written by the person"),
-        "{said_to}"
-    );
-    assert_eq!(task_of(&served, &id).priority, Priority::Unset);
-    assert_eq!(served.person().ops().len(), ops);
+    assert!(!refused(&said_to), "{said_to}");
+    assert_eq!(task_of(&served, &id).priority, Priority::Do);
 }
 
 #[test]
@@ -352,14 +346,14 @@ fn taking_off_a_tag_the_task_does_not_have_is_refused_and_nothing_changes() {
 }
 
 #[test]
-fn tags_on_a_task_the_person_wrote_are_refused() {
+fn tags_on_a_task_the_person_wrote_land_when_asked() {
     let served = Served::new();
     let id = served.person().captures("Pay the rent").to_string();
 
     let said_to = served.call("task_update", json!({ "task": id, "add_tags": ["money"] }));
 
-    assert!(refused(&said_to), "{said_to}");
-    assert!(task_of(&served, &id).tags.is_empty());
+    assert!(!refused(&said_to), "{said_to}");
+    assert_eq!(task_of(&served, &id).tags.len(), 1);
 }
 
 #[test]
@@ -1086,7 +1080,7 @@ fn a_moment_that_has_gone_is_still_refused_in_every_spelling() {
 }
 
 #[test]
-fn what_is_reserved_for_a_later_release_is_refused_whole_and_writes_nothing() {
+fn a_new_field_used_wrong_is_refused_whole_and_writes_nothing() {
     let served = Served::new();
     let id = filed(&served, "Plan the week");
     served.call(
@@ -1097,10 +1091,6 @@ fn what_is_reserved_for_a_later_release_is_refused_whole_and_writes_nothing() {
     let state_before = served.person().state();
 
     let cases: Vec<(&str, Value)> = vec![
-        (
-            "task_resolve",
-            json!({ "task": id, "outcome": "withdraw", "body": "Not mine." }),
-        ),
         (
             "task_update",
             json!({ "task": id, "for": "person", "title": "Changed" }),
@@ -1114,12 +1104,8 @@ fn what_is_reserved_for_a_later_release_is_refused_whole_and_writes_nothing() {
             json!({ "task": id, "action": "tick", "step": "one", "before": "two" }),
         ),
         (
-            "task_edit_steps",
-            json!({ "task": id, "action": "add", "steps": ["x"], "after": "one" }),
-        ),
-        (
             "task_create",
-            json!({ "for": "agent", "title": "Weekly", "repeat": "weekly" }),
+            json!({ "for": "agent", "title": "Weekly", "repeat": "every other tuesday" }),
         ),
         (
             "task_create",
@@ -1127,7 +1113,7 @@ fn what_is_reserved_for_a_later_release_is_refused_whole_and_writes_nothing() {
         ),
         (
             "task_create",
-            json!({ "tasks": [{ "for": "agent", "title": "Weekly", "repeat": "weekly" }] }),
+            json!({ "tasks": [{ "for": "agent", "title": "Weekly", "repeat": "fortnightly" }] }),
         ),
         (
             "task_create",
@@ -1137,12 +1123,8 @@ fn what_is_reserved_for_a_later_release_is_refused_whole_and_writes_nothing() {
     ];
     for (tool, args) in cases {
         let answer = served.call(tool, args.clone());
-        assert!(refused(&answer), "{tool} {args}: {answer}");
-        assert!(
-            said(&answer).contains("is not open in this version of Tisty yet"),
-            "{tool} {args}: {answer}"
-        );
-        assert!(said(&answer).contains("nothing was written"), "{answer}");
+        let turned_away = answer["structuredContent"]["written"] == json!(0);
+        assert!(refused(&answer) || turned_away, "{tool} {args}: {answer}");
     }
 
     let why = served.call(

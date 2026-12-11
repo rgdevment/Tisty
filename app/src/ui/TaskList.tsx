@@ -15,14 +15,17 @@ import {
   confirmable,
   type Owner,
   ownerOf,
+  settleable,
   useFirstMeeting,
 } from "../owners";
 import { edge, placed, said, tint } from "../quadrants";
 import { agentNamed, agentTag } from "../who";
 import AgentWord from "./AgentWord";
 import Grouping from "./Axis";
+import Handed from "./Handed";
 import { modKey } from "./macKeys";
 import { asksForMenu, menuAt } from "./menuKeys";
+import OwnerAsk from "./OwnerAsk";
 import PaceBar, { PaceTally, paceSaid } from "./PaceBar";
 import ReopenAsk from "./ReopenAsk";
 import Signature from "./Signature";
@@ -60,6 +63,10 @@ interface Props {
   onKeepOpen?: (task: Task) => void;
   onReopen?: (task: Task) => void;
   onLeaveClosed?: (task: Task) => void;
+  /** The person gives a task to the agent: an asking said yes, or a handed one handed back. */
+  onGive?: (task: Task) => void;
+  /** The person keeps a task an agent asked for, or says they saw one handed to them. */
+  onOwnerSeen?: (task: Task) => void;
   onMenu?: (task: Task, at: { x: number; y: number }) => void;
   onConfirmAll?: (tasks: Task[]) => void;
   confirming?: boolean;
@@ -100,6 +107,8 @@ export default function TaskList({
   onKeepOpen,
   onReopen,
   onLeaveClosed,
+  onGive,
+  onOwnerSeen,
   onMenu,
   onConfirmAll,
   confirming,
@@ -208,7 +217,7 @@ export default function TaskList({
     const shown = sheets
       .filter((leaf) => leaf.owner === owner && !hidden(leaf.band, owner))
       .flatMap((leaf) => leaf.rows.map((row) => row.task))
-      .filter(confirmable);
+      .filter(confirming ? settleable : confirmable);
     return shown.filter((task, at) => shown.findIndex((one) => one.id === task.id) === at);
   };
 
@@ -450,6 +459,22 @@ export default function TaskList({
                 onKeepOpen={onKeepOpen}
               />
             )}
+            {onGive && onOwnerSeen && (
+              <>
+                <OwnerAsk
+                  task={task}
+                  compact
+                  onGive={() => onGive(task)}
+                  onKeep={() => onOwnerSeen(task)}
+                />
+                <Handed
+                  task={task}
+                  compact
+                  onSeen={() => onOwnerSeen(task)}
+                  onHandBack={() => onGive(task)}
+                />
+              </>
+            )}
             {onReopen && onLeaveClosed && (
               <ReopenAsk
                 task={task}
@@ -572,6 +597,7 @@ export default function TaskList({
                   count={new Set(ownedBy(leaf.owner).map((task) => task.id)).size}
                   ready={ready(leaf.owner)}
                   onConfirmAll={onConfirmAll}
+                  tray={confirming}
                 />
               )}
               <section className="rounded-[10px] border border-hair bg-sheet px-2.5 py-2 shadow-lift">
@@ -685,11 +711,14 @@ function OwnerHead({
   count,
   ready,
   onConfirmAll,
+  tray,
 }: {
   owner: Owner;
   count: number;
   ready: Task[];
   onConfirmAll?: (tasks: Task[]) => void;
+  /** The agents' tray: what they said done and what they said not to do, confirmed together. */
+  tray?: boolean;
 }) {
   const first = useFirstMeeting(owner);
   return (
@@ -706,7 +735,7 @@ function OwnerHead({
             className="ml-auto rounded-md px-1.5 py-px text-[11.5px] font-medium text-accent hover:bg-line"
           >
             <span aria-hidden="true">✓ </span>
-            {fill("confirmAllShown", String(ready.length))}
+            {fill(tray ? "confirmAllSaid" : "confirmAllShown", String(ready.length))}
           </button>
         )}
       </div>

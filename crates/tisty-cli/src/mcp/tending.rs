@@ -19,6 +19,25 @@ const OURS: [&str; 7] = [
     "body",
 ];
 
+fn owner_alone(args: &Value) -> Result<(), Refused> {
+    let alone = args
+        .as_object()
+        .into_iter()
+        .flatten()
+        .all(|(key, _)| matches!(key.as_str(), "task" | "for" | "body"));
+    match (alone, args.get("for").is_some()) {
+        (true, true) => Ok(()),
+        (_, false) => Err(Refused::Tool(
+            "`body` goes with `for`: the reason a task changes hands.".into(),
+        )),
+        (false, true) => Err(Refused::Tool(
+            "`for` goes in a call of its own, with `task` and `body`: the owner changes apart \
+             from the rest. Nothing changed."
+                .into(),
+        )),
+    }
+}
+
 /// What `task_update` took before this release goes on as it did; the fields added since are
 /// checked first and written after it, so a refusal of theirs writes nothing.
 pub(super) fn task_update(
@@ -30,9 +49,7 @@ pub(super) fn task_update(
         return rest(args);
     };
     if args.get("for").is_some() || args.get("body").is_some() {
-        return Err(super::reserved::not_yet(
-            "`for` on `task_update`, handing a task over or asking for one,",
-        ));
+        return owner_alone(args).and_then(|()| rest(args));
     }
     let asked = Asked::of(args)?;
     let others: Map<String, Value> = args
@@ -141,7 +158,7 @@ impl Asked {
         let mut patch = TaskPatch::default();
         let labels =
             self.priority.is_some() || !self.add_tags.is_empty() || !self.remove_tags.is_empty();
-        if labels && !state.filed_by_agents(task) {
+        if labels && !super::owning::plans_reach(state, task) {
             return Err(Refused::Tool(format!(
                 "{:?} was written by the person, so its priority and tags are theirs to set in \
                  Tisty for now; nothing changed. Tell them what you would set, or leave it in a \

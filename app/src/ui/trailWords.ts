@@ -158,6 +158,14 @@ export function phrase(page: Page, named: (id?: string | null) => string | undef
       return t("trailReopenAsked");
     case "leftclosed":
       return t("trailLeftClosed");
+    case "handedtoperson":
+      return t("trailHandedToPerson");
+    case "handedtoagent":
+      return t("trailHandedToAgent");
+    case "ownerasked":
+      return t("trailOwnerAsked");
+    case "keptmine":
+      return t("trailKeptMine");
     case "converted":
       return page.to === "story"
         ? t("trailKeptStory")

@@ -62,6 +62,14 @@ export interface Resolved {
   pr?: string;
 }
 
+/** Who handed a task to the person; `entry` is the journal note that says why. */
+export interface Handed {
+  at: string;
+  by: string;
+  entry?: string;
+  via?: string;
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -87,6 +95,13 @@ export interface Task {
   /** An agent asked to reopen it, closed as done; it waits for the person. */
   reopen_asked?: Resolved;
   left_closed?: boolean;
+  /** Whose it was made after it was filed; absent, who filed it says it. */
+  owner?: "person" | "agent";
+  /** An agent handed it to the person, and they have not said they saw it. */
+  handed?: Handed;
+  /** An agent asked to take it; it stays the person's until they answer. */
+  owner_asked?: Resolved;
+  kept_mine?: boolean;
   filled?: boolean;
   source?: string;
   closed_in?: string;
@@ -320,6 +335,8 @@ export const readAs = (id: string, how: "story" | "trace"): Promise<Task> =>
   invoke("read_as", { id, how });
 export const stillOpen = (id: string): Promise<Task> => invoke("still_open", { id });
 export const leaveClosed = (id: string): Promise<Task> => invoke("leave_closed", { id });
+export const giveToAgent = (id: string): Promise<Task> => invoke("give_to_agent", { id });
+export const ownerSeen = (id: string): Promise<Task> => invoke("owner_seen", { id });
 export const stepsSaid = (id: string, keep: boolean, steps: string[]): Promise<Task> =>
   invoke("steps_said", { id, steps, keep });
 // What this round wrote has to reach the page before closing reads it.

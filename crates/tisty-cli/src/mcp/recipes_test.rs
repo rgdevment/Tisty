@@ -212,7 +212,7 @@ fn the_bug_recipe_files_a_bug_unasked_never_and_never_fixes_it() {
     ));
     assert!(bug.contains("`again: true`"));
     assert!(bug.contains("no `bug` tag"));
-    assert!(bug.contains("no `priority`"));
+    assert!(bug.contains("`priority` only when the person names one"));
     assert!(bug.contains("`[redacted]`"));
     assert!(bug.contains("a hypothesis"));
     assert!(bug.contains("`> [!WARNING]`"));

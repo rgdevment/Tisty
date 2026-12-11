@@ -24,6 +24,7 @@ pub mod diary;
 pub mod diary_day;
 pub mod diary_page;
 pub mod docs;
+mod door;
 pub mod doubled;
 pub mod dressing;
 pub mod event;
@@ -117,6 +118,7 @@ pub use model::{
     TaskId,
 };
 
+pub use door::AGENTS_WIDER_FROM;
 pub use paths::Paths;
 pub use refs::Ref;
 pub use state::State;

@@ -1,11 +1,13 @@
 mod op;
+mod words;
 
 pub use op::{
     ALIAS_AT_MOST, Body, DeviceKind, DocAdd, Edited, Filed, Flag, FolderAdd, Gist, Held, Idea,
     KNOWN_OPS, ListAdd, LogAdd, LogEdit, Look, Mark, NAME_AT_MOST, Name, Op, PageChange, Paged,
-    Proposal, RETIRED_OPS, RecordAdd, Remembered, Resolve, Restage, Said, Signature, StepAdd,
-    StepDrop, StepRef, StepReorder, StepText, Stitch, TaskAdd, TaskMove, TaskPatch, Tongue,
+    Proposal, RETIRED_OPS, RecordAdd, Remembered, Restage, Said, Signature, StepAdd, StepDrop,
+    StepRef, StepReorder, StepText, Stitch, TaskAdd, TaskMove, TaskPatch, Tongue,
 };
+pub use words::{Handing, Resolve};
 
 use serde::{Deserialize, Serialize};
 use ulid::Ulid;
@@ -121,6 +123,9 @@ impl Event {
             | Op::TaskUnresolve { id }
             | Op::TaskReopenAsk { id, .. }
             | Op::TaskReopenUnask { id }
+            | Op::TaskOwner { id, .. }
+            | Op::TaskOwnerAsk { id, .. }
+            | Op::TaskOwnerUnask { id }
             | Op::StepAdd { id, .. }
             | Op::StepDone { id, .. }
             | Op::StepUndone { id, .. }

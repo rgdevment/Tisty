@@ -1,9 +1,20 @@
 import { useRef, useState } from "react";
 import { capture } from "../capturing";
-import { complete, fold, leaveClosed, reopen, stillOpen } from "../core";
+import {
+  complete,
+  discard,
+  fold,
+  giveToAgent,
+  leaveClosed,
+  ownerSeen,
+  reopen,
+  stillOpen,
+  type Task,
+} from "../core";
 import { useDesk } from "../desk";
 import { todayLong } from "../format";
 import { fill, t } from "../locales";
+import { settledTogether } from "../owners";
 import { saidPlainly } from "../refusal";
 import { accepts, asView, headerCount, invite, nothing, offers, title } from "../views";
 import { ArchiveBar, SliceBar } from "./Bars";
@@ -60,6 +71,21 @@ export default function Board() {
     taskMenu,
   } = useDesk();
   const confirming = found === null && chosen.named === "tasks" && chosen.slice === "said";
+  // One after another, the person's word on each: closing a whole closes the parts the agent
+  // said were done, so a part goes with its whole rather than being closed twice.
+  const settledAll = async (many: Task[]) => {
+    const going = settledTogether(many);
+    let closed = many.length - going.length;
+    for (const one of going) {
+      const work = one.resolved?.drop ? discard(one.id) : complete(one.id);
+      act(work);
+      closed += await work.then(
+        (now) => (now.status === "open" ? 0 : 1),
+        () => 0,
+      );
+    }
+    if (closed) say(fill("confirmedMany", String(closed)));
+  };
   const view = JSON.stringify(seen);
   const [turn, setTurn] = useState(() => ({ view, at: Math.random() }));
   if (turn.view !== view) setTurn({ view, at: Math.random() });
@@ -152,12 +178,13 @@ export default function Board() {
           onKeepOpen={chosen.named === "archive" ? undefined : (one) => act(stillOpen(one.id))}
           onReopen={(one) => act(reopen(one.id))}
           onLeaveClosed={(one) => act(leaveClosed(one.id))}
+          onGive={(one) => act(giveToAgent(one.id))}
+          onOwnerSeen={(one) => act(ownerSeen(one.id))}
           onConfirmAll={
             chosen.named === "archive"
               ? undefined
               : (many) => {
-                  for (const one of many) act(complete(one.id));
-                  say(fill("confirmedMany", String(many.length)));
+                  void settledAll(many);
                   if (many.some((one) => one.id === selected)) setSelected(undefined);
                 }
           }

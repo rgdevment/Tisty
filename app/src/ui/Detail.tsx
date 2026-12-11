@@ -21,6 +21,7 @@ import Belongs from "./Belongs";
 import CitedBy from "./CitedBy";
 import { useEdge } from "./edging";
 import Fields from "./Fields";
+import Handed from "./Handed";
 import History, { JournalLink } from "./History";
 import { aheadOf, Finished, PrSection, StepStages, UpNext } from "./LayerMother";
 import LayerPages, { type Layer, LayerFacts, MOTHER, useLayers } from "./LayerPages";
@@ -30,6 +31,7 @@ import Left from "./Left";
 import { type Viewing, ViewTurn } from "./liveSheet";
 import Menu, { type Choice } from "./Menu";
 import Origin from "./Origin";
+import OwnerAsk from "./OwnerAsk";
 import PaceBar from "./PaceBar";
 import Panel from "./Panel";
 import ReopenAsk from "./ReopenAsk";
@@ -59,6 +61,8 @@ interface Props {
   onReopen: () => void;
   onStillOpen: () => void;
   onLeaveClosed?: () => void;
+  onGive?: () => void;
+  onOwnerSeen?: () => void;
   onStepsSaid?: (keep: boolean, steps: string[]) => Promise<unknown>;
   onErase: () => void;
   onFold: (away: boolean) => void;
@@ -106,6 +110,8 @@ export default function Detail({
   onReopen,
   onStillOpen,
   onLeaveClosed,
+  onGive,
+  onOwnerSeen,
   onStepsSaid,
   onErase,
   onFold,
@@ -290,6 +296,12 @@ export default function Detail({
         </p>
       )}
       {onLeaveClosed && <ReopenAsk task={task} onReopen={onReopen} onLeaveClosed={onLeaveClosed} />}
+      {onGive && onOwnerSeen && (
+        <>
+          <OwnerAsk task={task} onGive={onGive} onKeep={onOwnerSeen} />
+          <Handed task={task} onSeen={onOwnerSeen} onHandBack={onGive} />
+        </>
+      )}
       {task.status === "open" && onStepsSaid && <Vouched task={task} onAnswer={answer} />}
       <Fields task={task} lists={lists} known={known} onPatch={onPatch} onError={onError} />
 

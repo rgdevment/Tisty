@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task, Whole } from "../core";
 
-const task = (more: Partial<Task> = {}): Task =>
+const task = (more: Partial<Task> | string = {}, extra: Partial<Task> = {}): Task =>
   ({
     id: "1",
     title: "ship it",
@@ -13,7 +13,7 @@ const task = (more: Partial<Task> = {}): Task =>
     reminders: [],
     log: [],
     created_by: "dev_agent",
-    ...more,
+    ...(typeof more === "string" ? { id: more, ...extra } : more),
   }) as unknown as Task;
 
 const said = (more: Record<string, unknown> = {}) => ({
@@ -271,5 +271,62 @@ describe("the first meeting with a section", () => {
     localStorage.setItem("tisty.owners", "not json");
 
     expect((await meet("agent")).result.current).toBe(true);
+  });
+});
+
+describe("whose a task is once it was handed over", () => {
+  it("reads owner before who filed it", async () => {
+    const { ownerOf, knowAgents } = await load();
+    knowAgents({ dev_agent: "canelo 39" });
+
+    expect(ownerOf(task({ owner: "person" }))).toBe("person");
+    expect(ownerOf(task({ owner: "agent", created_by: "me" }))).toBe("agent");
+    expect(ownerOf(task({ owner: "agent", for_person: true }))).toBe("agent");
+  });
+});
+
+describe("what waits to be answered about an owner", () => {
+  it("asks to take only while open and asked", async () => {
+    const { asksToTake, handedOver } = await load();
+
+    expect(asksToTake(task({ owner_asked: said() }))).toBe(true);
+    expect(asksToTake(task())).toBe(false);
+    expect(asksToTake(task({ status: "done", owner_asked: said() }))).toBe(false);
+    expect(handedOver(task({ handed: said() as unknown as Task["handed"] }))).toBe(true);
+    expect(handedOver(task())).toBe(false);
+    expect(
+      handedOver(task({ status: "dropped", handed: said() as unknown as Task["handed"] })),
+    ).toBe(false);
+  });
+});
+
+describe("what the tray settles", () => {
+  it("includes a word of not doing and excludes routines and open tasks", async () => {
+    const { settleable } = await load();
+    const repeat = { each: { every: 1, unit: "week" } } as unknown as Task["repeat"];
+
+    expect(settleable(task({ resolved: said() }))).toBe(true);
+    expect(settleable(task({ resolved: said({ drop: true }) }))).toBe(true);
+    expect(settleable(task({ resolved: said(), repeat }))).toBe(false);
+    expect(settleable(task())).toBe(false);
+    expect(settleable(task({ status: "done", resolved: said() }))).toBe(false);
+  });
+
+  it("settles a part with its whole when both are said done", async () => {
+    const { settledTogether } = await load();
+    const whole = task("w", { resolved: said() });
+    const part = task("p", { part_of: "w", resolved: said() });
+    const other = task("o", { resolved: said() });
+
+    expect(settledTogether([whole, part, other]).map((one) => one.id)).toEqual(["w", "o"]);
+  });
+
+  it("keeps the part when its whole is said not to be done or is not in the batch", async () => {
+    const { settledTogether } = await load();
+    const dropped = task("w", { resolved: said({ drop: true }) });
+    const part = task("p", { part_of: "w", resolved: said() });
+    const lone = task("q", { part_of: "gone", resolved: said() });
+
+    expect(settledTogether([dropped, part, lone]).map((one) => one.id)).toEqual(["w", "p", "q"]);
   });
 });
