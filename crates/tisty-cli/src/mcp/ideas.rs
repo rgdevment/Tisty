@@ -6,12 +6,101 @@ use tisty_core::{Op, Paths, State, Store};
 
 use super::asked::text;
 use super::jsonrpc::{speaking_through, told};
-use super::{Refused, UNSETTLED, doc_named, hitch, opened, retold};
+use super::{Refused, UNSETTLED, doc_named, hitch, opened, retold, wrote};
 
 const IDEAS_AT_ONCE: usize = 50;
 
 pub(super) fn sheet<'a>(paths: &Paths, state: &'a State) -> Option<(&'a Kept, String)> {
     brainstorm::said_sheet(&paths.docs(), state)
+}
+
+/// `doc: "Ideas"` names the person's sheet whatever title it carries, never a document titled so.
+pub(super) const RESERVED: &str = "Ideas";
+
+pub(super) fn reserved(said: &str) -> bool {
+    tisty_core::text::folded(said.trim()) == tisty_core::text::folded(RESERVED)
+}
+
+pub(super) const NO_SHEET_YET: &str = "The person has no Ideas sheet yet: the first `doc_edit` \
+    (`mode: \"append\"`, `doc: \"Ideas\"`) makes it, in no folder, and jots the ideas on it.";
+
+/// The first idea makes the sheet, as the window's quick capture does: at the top of the Library, in no folder.
+pub(super) fn jotted_on_a_new_sheet(
+    paths: &Paths,
+    args: &Value,
+    said: &str,
+) -> Result<Value, Refused> {
+    if text(args, "under").is_some() {
+        return Err(Refused::Tool(
+            "Ideas is a sheet where every idea goes at the end, dated as it comes. Send them \
+             without `under`. Nothing was written."
+                .into(),
+        ));
+    }
+    ideas_in(said)?;
+    let (state, mut store) = opened(paths)?;
+    if sheet(paths, &state).is_none() {
+        sheet_made(paths, &state, &mut store)?;
+    }
+    let (state, mut store) = opened(paths)?;
+    let Some((kept, _)) = sheet(paths, &state) else {
+        return Err(Refused::Tool(
+            "the Ideas sheet could not be made. Nothing was jotted.".into(),
+        ));
+    };
+    let kept = kept.clone();
+    let jotted = jotted_on(paths, &state, &mut store, &kept, said, args)?;
+    let text = jotted["content"][0]["text"].as_str().unwrap_or_default();
+    let mut kept = jotted["structuredContent"].clone();
+    if let Some(fields) = kept.as_object_mut() {
+        fields.remove("said");
+        fields.insert("made".into(), json!(true));
+    }
+    Ok(told(
+        format!("Made the person's Ideas sheet, pinned at the top of the Library. {text}"),
+        kept,
+    ))
+}
+
+fn sheet_made(paths: &Paths, state: &State, store: &mut Store) -> Result<(), Refused> {
+    let body = brainstorm::opening(RESERVED);
+    let by = super::writing(paths);
+    let made =
+        tisty_core::docs::create_by(&paths.docs(), &by, store.device(), &body).map_err(hitch)?;
+    let order = tisty_core::order::last_of(
+        state
+            .docs
+            .values()
+            .filter(|one| one.page_of.is_none() && one.folder.is_none())
+            .map(|one| one.order.as_str()),
+    );
+    let id = ulid::Ulid::generate();
+    let add = Op::DocAdd {
+        id,
+        d: tisty_core::event::DocAdd {
+            step_of: None,
+            wrote: None,
+            guest: false,
+            sown: false,
+            made: None,
+            by: state.signed.alias.clone(),
+            file: made.id.clone(),
+            order,
+            said: Some(tisty_core::event::Said::of(&body)),
+            folder: None,
+            page_of: None,
+            task_of: None,
+            edited: None,
+        },
+    };
+    if let Err(e) = store.append(add)
+        && !wrote(store, id)
+    {
+        let _ = tisty_core::docs::remove(&paths.docs(), &made.id);
+        tisty_core::history::forget(paths.data(), &made.id);
+        return Err(hitch(e));
+    }
+    Ok(())
 }
 
 pub(super) fn sheet_named<'a>(
@@ -100,7 +189,12 @@ pub(super) fn is_sheet(body: &str) -> bool {
 }
 
 pub(super) fn glance(paths: &Paths, state: &State) -> Option<(String, Value)> {
-    let (kept, body) = sheet(paths, state)?;
+    let Some((kept, body)) = sheet(paths, state) else {
+        return Some((
+            NO_SHEET_YET.to_string(),
+            json!({ "doc": null, "ideas": 0, "marked": 0 }),
+        ));
+    };
     let waiting = brainstorm::ideas(&body);
     let marked = brainstorm::marked(kept, &body).len();
     let marks = match marked {

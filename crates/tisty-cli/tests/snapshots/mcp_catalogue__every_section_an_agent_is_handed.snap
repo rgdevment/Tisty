@@ -23,6 +23,6 @@ Ask `workspace_help` (`kind: "rules"`) for the section you need now, by its `top
 - `"documents/diary"` (658 characters): The diary — the person's diary, and when you may add to it.
 - `"documents/agents"` (1,097 characters): Assistants' files in AGENTS — rule files, skills and hooks, changed only by proposing.
 - `"tidying/compacting"` (3,804 characters): Compacting — putting documents and task pages back in order.
-- `"ideas"` (3,598 characters): Ideas — making the sheet, jotting, sorting and marking ideas.
+- `"ideas"` (3,558 characters): Ideas — making the sheet, jotting, sorting and marking ideas.
 
-`"all/whole"` brings every rule at once: 39,025 characters, about 9,756 tokens.
+`"all/whole"` brings every rule at once: 38,985 characters, about 9,746 tokens.

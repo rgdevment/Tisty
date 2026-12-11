@@ -1140,37 +1140,255 @@ fn rules_travel_once() {
 }
 
 #[test]
-fn the_literal_body_the_ideas_guide_gives_makes_a_sheet_catch_up_names() {
+fn the_ideas_guide_names_the_route_that_makes_a_sheet_catch_up_names() {
     let served = Served::new();
     let rules = served.call(
         "workspace_help",
         json!({ "kind": "rules", "topic": "ideas" }),
     );
-    let block = said(&rules)
-        .split_once(
-            "```json
-",
-        )
-        .and_then(|(_, rest)| {
-            rest.split_once(
-                "
-```",
-            )
-        })
-        .map(|(block, _)| block)
-        .expect("the guide gives the body in a json block");
-    let arguments: Value = serde_json::from_str(block).unwrap();
+    let guide = said(&rules);
+    assert!(guide.contains("`doc: \"Ideas\"`"), "{guide}");
+    assert!(guide.contains("`doc_create`"), "{guide}");
 
-    let made = served.call("doc_create", arguments);
+    let made = append_idea(&served, "Ideas", "una idea");
 
     assert!(!refused(&made), "{made}");
     let caught = served.call("workspace_resume", json!({}));
     let glance = &caught["structuredContent"]["ideas"];
     assert_eq!(glance["title"], json!("Ideas"), "{caught}");
-    assert_eq!(glance["ideas"], json!(0), "{caught}");
+    assert_eq!(glance["ideas"], json!(1), "{caught}");
+}
+
+impl Served {
+    fn sheets(&self) -> Vec<String> {
+        let state = self.person().state();
+        let mut files: Vec<String> = state
+            .docs
+            .values()
+            .filter(|one| self.body(&one.file).contains("brainstorm: on"))
+            .map(|one| one.file.clone())
+            .collect();
+        files.sort();
+        files
+    }
+
+    fn docs_made(&self) -> usize {
+        self.person().state().docs.len()
+    }
+
+    fn folder_of(&self, file: &str) -> Option<tisty_core::model::FolderId> {
+        let state = self.person().state();
+        state
+            .docs
+            .values()
+            .find(|one| one.file == file)
+            .unwrap()
+            .folder
+    }
+}
+
+fn append_idea(served: &Served, to: &str, content: &str) -> Value {
+    served.call(
+        "doc_edit",
+        json!({ "doc": to, "mode": "append", "content": content }),
+    )
+}
+
+#[test]
+fn the_first_idea_to_ideas_makes_the_sheet_and_the_next_lands_on_it() {
+    let served = Served::new();
+    assert_eq!(served.docs_made(), 0);
+
+    let first = append_idea(&served, "Ideas", "una idea");
+
+    assert!(!refused(&first), "{first}");
     assert!(
-        said(&caught).contains("holds no idea now"),
+        said(&first).starts_with("Made the person's Ideas sheet"),
         "{}",
-        said(&caught)
+        said(&first)
+    );
+    assert_eq!(first["structuredContent"]["made"], json!(true), "{first}");
+    assert_eq!(served.docs_made(), 1);
+    let sheets = served.sheets();
+    assert_eq!(sheets.len(), 1);
+    assert_eq!(served.folder_of(&sheets[0]), None);
+    let ideas = tisty_core::brainstorm::ideas_on(&served.body(&sheets[0]));
+    assert_eq!(ideas.len(), 1);
+    assert_eq!(ideas[0].text, "una idea");
+
+    let second = append_idea(&served, "Ideas", "otra idea");
+
+    assert!(!refused(&second), "{second}");
+    assert!(!said(&second).contains("Made"), "{}", said(&second));
+    assert_eq!(served.docs_made(), 1);
+    assert_eq!(served.sheets(), sheets);
+    assert_eq!(
+        tisty_core::brainstorm::ideas_on(&served.body(&sheets[0])).len(),
+        2
+    );
+}
+
+#[test]
+fn ideas_reaches_a_sheet_whatever_its_title() {
+    let served = Served::new();
+    let made = served.call(
+        "doc_create",
+        json!({ "body": "---\nview: notes\nbrainstorm: on\n---\n\n# Lluvia de ideas\n" }),
+    );
+    assert!(!refused(&made), "{made}");
+    let sheet = served.sheets().remove(0);
+
+    let read = served.call("workspace_read", json!({ "doc": "Ideas" }));
+    let jotted = append_idea(&served, "ideas", "desde el nombre reservado");
+
+    assert!(!refused(&read), "{read}");
+    assert_eq!(
+        read["structuredContent"]["brainstorm"],
+        json!(true),
+        "{read}"
+    );
+    assert!(
+        said(&read).contains("as the person's Ideas sheet"),
+        "{}",
+        said(&read)
+    );
+    assert!(!refused(&jotted), "{jotted}");
+    assert!(
+        said(&jotted).contains("as the person's Ideas sheet"),
+        "{}",
+        said(&jotted)
+    );
+    assert!(!said(&jotted).contains("Made"), "{}", said(&jotted));
+    assert_eq!(served.docs_made(), 1);
+    let ideas = tisty_core::brainstorm::ideas_on(&served.body(&sheet));
+    assert_eq!(ideas.len(), 1);
+    assert_eq!(ideas[0].text, "desde el nombre reservado");
+}
+
+#[test]
+fn with_no_sheet_nothing_makes_one_but_a_valid_append() {
+    let served = Served::new();
+    let long = "una idea ".repeat(20);
+
+    let too_long = append_idea(&served, "Ideas", &long);
+    let under = served.call(
+        "doc_edit",
+        json!({ "doc": "Ideas", "mode": "append", "content": "idea", "under": "algo" }),
+    );
+    let read = served.call("workspace_read", json!({ "doc": "Ideas" }));
+    let patched = served.call(
+        "doc_edit",
+        json!({ "doc": "Ideas", "mode": "patch", "old": "a", "content": "b" }),
+    );
+
+    assert!(refused(&too_long), "{too_long}");
+    assert!(said(&too_long).contains("140"), "{}", said(&too_long));
+    assert!(refused(&under), "{under}");
+    assert!(refused(&read), "{read}");
+    assert!(
+        said(&read).contains("no Ideas sheet yet"),
+        "{}",
+        said(&read)
+    );
+    assert!(refused(&patched), "{patched}");
+    assert_eq!(served.docs_made(), 0);
+}
+
+#[test]
+fn a_second_sheet_is_refused_even_when_the_first_was_made_by_an_idea() {
+    let served = Served::new();
+    append_idea(&served, "Ideas", "una idea");
+
+    let second = served.call(
+        "doc_create",
+        json!({ "body": "---\nview: notes\nbrainstorm: on\n---\n\n# Otra\n" }),
+    );
+
+    assert!(refused(&second), "{second}");
+    assert!(said(&second).contains("already"), "{}", said(&second));
+    assert_eq!(served.sheets().len(), 1);
+}
+
+#[test]
+fn catch_up_says_there_is_no_sheet_yet_and_then_the_usual_line() {
+    let served = Served::new();
+
+    let before = served.call("workspace_resume", json!({}));
+
+    assert!(
+        said(&before).contains("no Ideas sheet yet"),
+        "{}",
+        said(&before)
+    );
+    let glance = &before["structuredContent"]["ideas"];
+    assert_eq!(glance["doc"], Value::Null, "{before}");
+    assert_eq!(glance["ideas"], json!(0));
+    assert_eq!(glance["marked"], json!(0));
+
+    append_idea(&served, "Ideas", "una idea");
+    let after = served.call("workspace_resume", json!({}));
+
+    assert!(
+        !said(&after).contains("no Ideas sheet yet"),
+        "{}",
+        said(&after)
+    );
+    assert_eq!(
+        after["structuredContent"]["ideas"]["ideas"],
+        json!(1),
+        "{after}"
+    );
+    assert!(
+        said(&after).contains("`workspace_help` (`kind: \"rules\"`, `topic: \"ideas\"`)"),
+        "{}",
+        said(&after)
+    );
+}
+
+#[test]
+fn a_regular_document_titled_ideas_is_never_the_sheet() {
+    let served = Served::new();
+    let regular = served
+        .person()
+        .writes_doc("# Ideas\n\nCosas que anoté en una reunión.\n");
+    let kept = served.body(&regular);
+
+    let read = served.call("workspace_read", json!({ "doc": "Ideas" }));
+
+    assert!(refused(&read), "{read}");
+    assert!(said(&read).contains(&regular), "{}", said(&read));
+    assert!(
+        said(&read).contains("no Ideas sheet yet"),
+        "{}",
+        said(&read)
+    );
+
+    let jotted = append_idea(&served, "Ideas", "una idea");
+
+    assert!(!refused(&jotted), "{jotted}");
+    assert!(
+        said(&jotted).starts_with("Made the person's Ideas sheet"),
+        "{}",
+        said(&jotted)
+    );
+    assert_eq!(served.docs_made(), 2);
+    assert_eq!(served.body(&regular), kept);
+    let sheets = served.sheets();
+    assert_eq!(sheets.len(), 1);
+    assert_ne!(sheets[0], regular);
+
+    let again = append_idea(&served, "Ideas", "otra");
+
+    assert!(!refused(&again), "{again}");
+    assert_eq!(served.body(&regular), kept);
+    assert_eq!(
+        tisty_core::brainstorm::ideas_on(&served.body(&sheets[0])).len(),
+        2
+    );
+    let reached = served.call("workspace_read", json!({ "doc": "Ideas" }));
+    assert_eq!(
+        reached["structuredContent"]["brainstorm"],
+        json!(true),
+        "{reached}"
     );
 }
