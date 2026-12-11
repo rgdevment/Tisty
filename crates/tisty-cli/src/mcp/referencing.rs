@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use tisty_core::model::TaskId;
 use tisty_core::{Paths, State};
 use tisty_markdown::named::{Named, spots};
-use tisty_markdown::refs::{DOC, TASK, labelled, pictures};
+use tisty_markdown::refs::{DOC, TASK, addressed, aimed_at, labelled, link_spots, pictures};
 
 use super::both_ways::Back;
 use super::catalogue::Effect;
@@ -26,9 +26,13 @@ pub(super) struct Target {
 
 impl Target {
     fn link(&self, words: &str, card: bool) -> String {
-        let scheme = if self.task { TASK } else { DOC };
         let bang = if card { "!" } else { "" };
-        format!("{bang}[{}]({scheme}{})", labelled(words), self.id)
+        format!("{bang}[{}]({})", labelled(words), self.aim())
+    }
+
+    fn aim(&self) -> String {
+        let scheme = if self.task { TASK } else { DOC };
+        format!("{scheme}{}", self.id)
     }
 
     fn json(&self) -> Value {
@@ -180,12 +184,57 @@ pub(super) fn linked(
             _ => {}
         }
     }
+    for Turned {
+        aim: address,
+        words,
+        target,
+    } in addresses(text, known, own, kept)
+    {
+        if done.insert(target.id.clone()) {
+            heard
+                .linked
+                .push((text[address.clone()].to_string(), target.clone()));
+        }
+        changes.extend(words.map(|words| (words, labelled(&target.title))));
+        changes.push((address, target.aim()));
+    }
     unshown_pictures(text, kept, &mut heard.unshown);
+    changes.sort_by_key(|(at, _)| at.start);
     let mut said = text.to_string();
     for (at, link) in changes.into_iter().rev() {
         said.replace_range(at, &link);
     }
     said
+}
+
+struct Turned<'a> {
+    aim: Range<usize>,
+    words: Option<Range<usize>>,
+    target: &'a Target,
+}
+
+// The address each answer hands the person, pasted as a link's target, is turned to the form that references.
+fn addresses<'a>(
+    text: &str,
+    known: &'a Known,
+    own: Option<&str>,
+    kept: &BTreeSet<&str>,
+) -> Vec<Turned<'a>> {
+    link_spots(text)
+        .into_iter()
+        .filter(|(link, at)| !link.card && !settled(text, *at, kept))
+        .filter_map(|(link, at)| {
+            let (task, id) = addressed(&link.target)?;
+            let target = known
+                .ids
+                .get(id)
+                .filter(|one| one.task == task && own != Some(one.id.as_str()))?;
+            let aim = aimed_at(text, at).filter(|aim| text[aim.clone()] == link.target)?;
+            let label = at + 1..text[..aim.start].rfind("](")?;
+            let words = (text[label.clone()].trim() == link.target).then_some(label);
+            Some(Turned { aim, words, target })
+        })
+        .collect()
 }
 
 fn unshown_pictures(text: &str, kept: &BTreeSet<&str>, unshown: &mut Vec<String>) {
@@ -463,7 +512,13 @@ fn names_anything(value: &Value, field: &str) -> bool {
     let here = value
         .get(field)
         .and_then(Value::as_str)
-        .is_some_and(|text| !spots(text).is_empty() || !pictures(text).is_empty());
+        .is_some_and(|text| {
+            !spots(text).is_empty()
+                || !pictures(text).is_empty()
+                || link_spots(text)
+                    .iter()
+                    .any(|(link, _)| addressed(&link.target).is_some())
+        });
     here || NESTED.iter().any(|nested| {
         value
             .get(nested)

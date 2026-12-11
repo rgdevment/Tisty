@@ -85,16 +85,21 @@ fn written_since(
     })
 }
 
-/// A passage inside a fence is code: `new` goes in as sent, never read as prose.
+/// A passage inside a fence is code, and one inside the front matter is the document's own
+/// fields: `new` goes in as sent, never read as prose, so a `with_task:` id stays an id.
 pub(in crate::mcp) fn edit_doc(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let body =
         text(args, "doc").and_then(|which| tisty_core::docs::read(&paths.docs(), &which).ok());
-    if body.is_some_and(|body| in_a_fence(&body, args)) {
+    if body.is_some_and(|body| kept_as_sent(&body, args)) {
         return edited(paths, args, true);
     }
     spoken(paths, "doc_edit", args, "new", |args| {
         edited(paths, args, false)
     })
+}
+
+fn kept_as_sent(body: &str, args: &Value) -> bool {
+    in_a_fence(body, args) || in_the_front(body, args)
 }
 
 /// The passage sits wholly in one fence's code, and `new` brings no fence mark that would shut it.
@@ -103,28 +108,64 @@ fn in_a_fence(body: &str, args: &Value) -> bool {
     if raw(args, "new").is_some_and(|new| new.lines().any(&mut fence)) {
         return false;
     }
+    passage(body, args).is_some_and(|(from, to)| tisty_core::docs::fenced_between(body, from, to))
+}
+
+/// The passage sits wholly in the front matter, its `---` lines included, and `new` brings as
+/// many of those lines as it takes away, so the block still ends where it did.
+fn in_the_front(body: &str, args: &Value) -> bool {
+    let Some(front) = tisty_markdown::front::span(body) else {
+        return false;
+    };
+    let Some((from, to)) = passage(body, args) else {
+        return false;
+    };
+    let first = body[..front.start].matches('\n').count() + 1;
+    let last = body[..front.end]
+        .trim_end_matches(['\r', '\n'])
+        .matches('\n')
+        .count()
+        + 1;
+    if from < first || to > last {
+        return false;
+    }
+    let marks = |text: &str| {
+        text.lines()
+            .filter(|line| matches!(line.trim_end(), "---" | "..."))
+            .count()
+    };
+    let taken: String = body
+        .lines()
+        .skip(from - 1)
+        .take(to + 1 - from)
+        .collect::<Vec<_>>()
+        .join("\n");
+    raw(args, "new").is_some_and(|new| marks(new) == marks(&taken))
+}
+
+/// Lines `from` to `to`, counted from 1, that the edit names by `old` found once, or by number.
+fn passage(body: &str, args: &Value) -> Option<(usize, usize)> {
     let line = |key| {
         args.get(key)
             .and_then(Value::as_u64)
             .map(|one| one as usize)
     };
-    let (from, to) = match (raw(args, "old"), line("from"), line("to")) {
+    match (raw(args, "old"), line("from"), line("to")) {
         (Some(old), None, None) => {
             let old = old.replace('\r', "");
             let mut found = body.match_indices(old.as_str()).map(|(at, _)| at);
             let (Some(start), None) = (found.next(), found.next()) else {
-                return false;
+                return None;
             };
             let from = body[..start].matches('\n').count() + 1;
-            (
+            Some((
                 from,
                 from + old.trim_end_matches('\n').matches('\n').count(),
-            )
+            ))
         }
-        (None, Some(from), Some(to)) => (from, to),
-        _ => return false,
-    };
-    tisty_core::docs::fenced_between(body, from, to)
+        (None, Some(from), Some(to)) if from >= 1 && from <= to => Some((from, to)),
+        _ => None,
+    }
 }
 
 fn edited(paths: &Paths, args: &Value, as_sent: bool) -> Result<Value, Refused> {
@@ -172,8 +213,8 @@ fn edited(paths: &Paths, args: &Value, as_sent: bool) -> Result<Value, Refused> 
 
     let (old, new) = (&old.replace('\r', ""), &new.replace('\r', ""));
     let before = tisty_core::docs::read(&paths.docs(), &which).unwrap_or_default();
-    // The window may have written between the look at the fence and this read.
-    if as_sent && !in_a_fence(&before, args) {
+    // The window may have written between the look at the passage and this read.
+    if as_sent && !kept_as_sent(&before, args) {
         return Err(Refused::Tool(format!(
             "{named} changed while this edit was on its way, so nothing was written. Read the \
              passage again and send the edit anew."

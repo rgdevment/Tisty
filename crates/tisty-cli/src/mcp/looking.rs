@@ -13,8 +13,8 @@ use super::lists;
 use super::mistaken::not_a_task_id;
 use super::pressing::{name_pressing, pressed, pressing, tallied};
 use super::resuming::{
-    Asked, MOVED_SHOWN, Since, ended_task, last_task, left_off, looks_now, moved_since, seen_whole,
-    whose,
+    Asked, LEFT_NAMED, LeftOff, MOVED_PAGE, MOVED_SHOWN, Moved, Since, Window, ended_task,
+    last_task, left_off, looks_now, moved_since, seen_whole, whose,
 };
 use super::task_reading::{Page, widened, window};
 use super::task_state::Stated;
@@ -442,6 +442,7 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         paths,
         &state,
         log.iter().rev().filter(|one| one.device == *store.device()),
+        LEFT_NAMED,
     );
     let mut said = Vec::new();
     if let Some(task) = last_task(&state, &left) {
@@ -491,15 +492,21 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     }
     let asked = match text(args, "since") {
         None => None,
-        Some(since) => Some(since.parse::<jiff::Timestamp>().map_err(|_| {
-            Refused::Tool(format!(
-                "`since` has to be a `cursor` a previous `workspace_resume` handed back, or an \
-                 instant with its offset such as 2026-12-10T17:00:00Z, not {since:?}."
-            ))
-        })?),
+        Some(since) => Some(
+            Window::read(&since, &jiff::tz::TimeZone::system()).ok_or_else(|| {
+                Refused::Tool(format!(
+                    "`since` has to be a `cursor` a previous `workspace_resume` handed back, an \
+                     instant with its offset such as 2026-12-10T17:00:00Z, or a day such as \
+                     2026-12-10, not {since:?}."
+                ))
+            })?,
+        ),
     };
+    if asked.is_none() {
+        others_named(&state, &left, &mut said, &mut kept);
+    }
     let since = asked
-        .map(Since::At)
+        .map(Since::Asked)
         .or_else(|| left.seen.clone().map(Since::Seen))
         .or(left.at.map(Since::At));
     let mut seen = seen_whole(&log);
@@ -516,53 +523,41 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             store.device(),
             today,
         );
-        let by = match moved.by.is_empty() {
+        let by = match moved.by.is_empty() || asked.is_some() {
             true => String::new(),
             false => format!(
                 ", by {}",
                 moved.by.iter().cloned().collect::<Vec<_>>().join(" and ")
             ),
         };
-        let from = match (asked, left.looked_at.or_else(|| since.latest())) {
-            (Some(_), _) => "then".to_string(),
-            (None, Some(at)) => format!("you were last here, {}", when(at)),
-            (None, None) => "you were last here".to_string(),
-        };
+        let from = moved_from(asked, left.looked_at.or_else(|| since.latest()));
         let cut = moved.cut();
         whole = !cut;
-        said.push(format!(
-            "{} task(s) and {} document(s) moved since {from}{by}.{}",
-            moved.tasks_all,
-            moved.docs_all,
-            match (cut, asked.is_some()) {
-                (false, _) => String::new(),
-                (true, false) => format!(
-                    " Here are the first that moved, at most {MOVED_SHOWN} of each kind; the \
-                     next `workspace_resume` without `since` brings the rest."
-                ),
-                (true, true) => format!(
-                    " Here are the first that moved, at most {MOVED_SHOWN} of each kind; ask \
-                     again with this `cursor` for the rest."
-                ),
-            }
-        ));
-        if cut
-            && asked.is_some()
-            && let Some(resume) = moved.resume
+        let shown = moved.page;
+        said.push(moved_head(&moved, asked.is_some(), &from, &by));
+        if !moved.lines.is_empty() {
+            said.push(moved.lines.join("\n"));
+        }
+        if asked.is_some() {
+            said.push(REPLAY.to_string());
+        }
+        if let Some(cursor) = asked
+            .zip(head)
+            .and_then(|(window, head)| window_cursor(window, head, cut.then_some(shown)))
         {
-            kept.insert("cursor".into(), json!(resume.to_string()));
+            kept.insert("cursor".into(), json!(cursor));
         }
         if asked.is_none()
             && let Some(at) = since.latest()
         {
             kept.insert("since".into(), json!(at.to_string()));
         }
-        for (key, all, shown) in [
-            ("tasks", moved.tasks_all, moved.tasks),
-            ("docs", moved.docs_all, moved.docs),
+        for (key, more, shown) in [
+            ("tasks", moved.tasks_more, moved.tasks),
+            ("docs", moved.docs_more, moved.docs),
         ] {
-            if all > shown.len() {
-                kept.insert(format!("{key}_more"), json!(all - shown.len()));
+            if more > 0 {
+                kept.insert(format!("{key}_more"), json!(more));
             }
             if !shown.is_empty() {
                 kept.insert(key.into(), json!(shown));
@@ -623,14 +618,149 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         looks_now(paths, &seen, whole);
     }
     if let Some(cursor) = kept.get("cursor").and_then(Value::as_str) {
-        said.push(format!(
-            "`cursor` {cursor}: send it as `since` to hear again what moved after it."
-        ));
+        said.push(match cursor.contains('/') {
+            true => format!("`cursor` {cursor}: send it as `since` for the next ones."),
+            false => {
+                format!("`cursor` {cursor}: send it as `since` to hear again what moved after it.")
+            }
+        });
     }
     let mut kept = Value::Object(kept);
     super::each::said_once(&mut kept, &["tasks", "docs", "pressing"]);
-    Ok(told(said.join(" "), kept))
+    Ok(told(spoken(&said), kept))
 }
+
+// The person may name a task other than the last: the open ones this client worked on here, beside it.
+fn others_named(
+    state: &State,
+    left: &LeftOff,
+    said: &mut Vec<String>,
+    kept: &mut serde_json::Map<String, Value>,
+) {
+    let others: Vec<(&Task, jiff::Timestamp)> = left
+        .open
+        .iter()
+        .filter(|(id, _)| Some(*id) != left.task)
+        .filter_map(|(id, at)| state.tasks.get(id).map(|task| (task, *at)))
+        .collect();
+    if !others.is_empty() {
+        let named: Vec<String> = others
+            .iter()
+            .map(|(task, at)| format!("{}, {}", named_task(state, task), when(*at)))
+            .collect();
+        said.push(format!(
+            "{}: {}.",
+            match (left.task, left.ended) {
+                (Some(_), _) => "Other open task(s) an agent worked on here",
+                (None, Some(_)) => "Open task(s) an agent here worked on before that one",
+                (None, None) => "Open task(s) an agent worked on here",
+            },
+            named.join("; ")
+        ));
+        kept.insert(
+            "others".into(),
+            json!(
+                others
+                    .iter()
+                    .map(|(task, at)| json!({
+                        "id": task.id.to_string(),
+                        "title": task.title,
+                        "at": when(*at),
+                    }))
+                    .collect::<Vec<_>>()
+            ),
+        );
+    }
+    if left.task.is_some() || !others.is_empty() {
+        said.push(NAMED_BY_TITLE.to_string());
+    }
+}
+
+// When what is listed moved: the day asked, the window a cursor holds, or since the last visit.
+fn moved_from(asked: Option<Window>, last: Option<jiff::Timestamp>) -> String {
+    match (asked, last) {
+        (Some(Window { day: Some(day), .. }), _) => format!("on {day}"),
+        (
+            Some(Window {
+                skip: 1..,
+                from,
+                to,
+                ..
+            }),
+            _,
+        ) => format!(
+            "between {} and {}",
+            when(
+                from.checked_add(jiff::SignedDuration::from_nanos(1))
+                    .unwrap_or(from)
+            ),
+            to.map_or_else(|| "now".to_string(), when)
+        ),
+        (Some(_), _) => "since then".to_string(),
+        (None, Some(at)) => format!("since you were last here, {}", when(at)),
+        (None, None) => "since you were last here".to_string(),
+    }
+}
+
+// A page cut hands where the next starts; the last page hands the window's end, so what moved
+// after it comes with the next `since`.
+fn window_cursor(window: Window, head: jiff::Timestamp, cut: Option<usize>) -> Option<String> {
+    match (cut, window.to) {
+        (Some(shown), _) => Some(window.next(head, shown)),
+        (None, Some(to)) => Some(to.min(head).to_string()),
+        (None, None) => None,
+    }
+}
+
+fn moved_head(moved: &Moved, asked: bool, from: &str, by: &str) -> String {
+    let shown = moved.page;
+    let cut = moved.cut();
+    format!(
+        "{} task(s) and {} document(s) moved {from}{by}.{}",
+        moved.tasks_all,
+        moved.docs_all,
+        match (cut, asked) {
+            _ if shown == 0 => String::new(),
+            (false, false) => " One line each, in the order they first moved:".to_string(),
+            (true, false) => format!(
+                " The first that moved, at most {MOVED_SHOWN} of each kind; the next \
+                 `workspace_resume` without `since` brings the rest:"
+            ),
+            (_, true) => format!(
+                " {} to {} of {}, in the order they first moved{}:",
+                moved.skipped + 1,
+                moved.skipped + shown,
+                moved.tasks_all + moved.docs_all,
+                match cut {
+                    true => format!(
+                        "; {} more, {MOVED_PAGE} at a time, with the `cursor` below",
+                        moved.after
+                    ),
+                    false => String::new(),
+                }
+            ),
+        }
+    )
+}
+
+// A list of lines stands on lines of its own; the sentences around it run on.
+fn spoken(said: &[String]) -> String {
+    let mut all = String::new();
+    for (at, one) in said.iter().enumerate() {
+        let lined = |one: &String| one.starts_with("- ");
+        if at > 0 {
+            all.push(match lined(one) || lined(&said[at - 1]) {
+                true => '\n',
+                false => ' ',
+            });
+        }
+        all.push_str(one);
+    }
+    all
+}
+
+const REPLAY: &str = "This was a replay: your seen-mark stays where it was.";
+const NAMED_BY_TITLE: &str = "If the person named a task, `workspace_read` it by its title.";
 
 fn open_by_list(listed: &[(&str, usize)], (named, inbox): (&str, usize)) -> String {
     let all: String = listed

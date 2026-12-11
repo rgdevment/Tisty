@@ -5,7 +5,7 @@ expression: "served.catch_up_as(\"codex\")"
 {
   "content": [
     {
-      "text": "Last open task an agent worked on here: \"Fix the sync lag\" in the inbox [00000000000000000000000002], 2026-11-11 08:30: not started. `workspace_read` it without `full`: its index first, then the `ref` of the step you take up. 0 task(s) and 0 document(s) moved since you were last here, 2026-11-11 08:30. 0 list(s), 0 folder(s), 0 tag(s), 2 open task(s), 0 document(s) not archived, pages included. Open by list: and 2 in no list, which `workspace_search` with `list` «inbox» brings. `cursor` [cursor]: send it as `since` to hear again what moved after it.",
+      "text": "Last open task an agent worked on here: \"Fix the sync lag\" in the inbox [00000000000000000000000002], 2026-11-11 08:30: not started. `workspace_read` it without `full`: its index first, then the `ref` of the step you take up. If the person named a task, `workspace_read` it by its title. 0 task(s) and 0 document(s) moved since you were last here, 2026-11-11 08:30. 0 list(s), 0 folder(s), 0 tag(s), 2 open task(s), 0 document(s) not archived, pages included. Open by list: and 2 in no list, which `workspace_search` with `list` «inbox» brings. `cursor` [cursor]: send it as `since` to hear again what moved after it.",
       "type": "text"
     }
   ],
@@ -32,7 +32,6 @@ expression: "served.catch_up_as(\"codex\")"
     "open_by_list": {
       "inbox": 2
     },
-    "said": "Last open task an agent worked on here: \"Fix the sync lag\" in the inbox [00000000000000000000000002], 2026-11-11 08:30: not started. `workspace_read` it without `full`: its index first, then the `ref` of the step you take up. 0 task(s) and 0 document(s) moved since you were last here, 2026-11-11 08:30. 0 list(s), 0 folder(s), 0 tag(s), 2 open task(s), 0 document(s) not archived, pages included. Open by list: and 2 in no list, which `workspace_search` with `list` «inbox» brings. `cursor` [cursor]: send it as `since` to hear again what moved after it.",
     "since": "2026-11-11T11:30:00Z"
   }
 }

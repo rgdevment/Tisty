@@ -90,3 +90,72 @@ fn a_picture_comes_with_the_words_in_its_brackets() {
         ]
     );
 }
+
+#[test]
+fn a_whole_address_is_read_for_its_kind_and_id() {
+    for said in [
+        "tisty://doc?id=4nnctnme-0220",
+        "tisty://doc/trabajo/plan-semanal?id=4nnctnme-0220",
+        "TISTY://DOC/x?id=4nnctnme-0220",
+    ] {
+        assert_eq!(addressed(said), Some((false, "4nnctnme-0220")), "{said}");
+    }
+    let task = "01M7NC27JDW2R8VEASK8NYP628";
+    assert_eq!(
+        addressed(&format!("tisty://task?id={task}")),
+        Some((true, task))
+    );
+    assert_eq!(
+        addressed(&format!("tisty://task/a/b?id={task}")),
+        Some((true, task))
+    );
+}
+
+#[test]
+fn an_address_with_anything_else_in_it_is_no_address() {
+    for said in [
+        "tisty://doc?id=4nnctnme-0220#top",
+        "tisty://doc?id=4nnctnme-0220&x=1",
+        "tisty://doc?a?id=4nnctnme-0220",
+        "tisty://doc/a?b?id=4nnctnme-0220",
+        "tisty://doc/a#b?id=4nnctnme-0220",
+        "tisty://doc?id=",
+        "tisty://docs?id=4nnctnme-0220",
+        "https://x.com/doc?id=4nnctnme-0220",
+        "tisty:doc/4nnctnme-0220",
+        "tisty://doc?id=4nnctnme-0220 ",
+    ] {
+        assert_eq!(addressed(said), None, "{said}");
+    }
+}
+
+#[test]
+fn the_target_of_a_link_is_found_without_its_brackets_or_title() {
+    for (text, target) in [
+        ("[a](t)", "t"),
+        ("[a](<t>)", "t"),
+        ("[a]( t \"title\")", "t"),
+        ("x [a](tisty:doc/b-0001) y", "tisty:doc/b-0001"),
+    ] {
+        let at = text.find('[').unwrap();
+        let aim = aimed_at(text, at).unwrap();
+        assert_eq!(&text[aim], target, "{text}");
+    }
+}
+
+#[test]
+fn the_target_is_found_and_not_the_label_when_both_are_the_address() {
+    let text = "[tisty://doc?id=4nnctnme-0220](tisty://doc?id=4nnctnme-0220)";
+
+    let aim = aimed_at(text, 0).unwrap();
+
+    assert_eq!(aim.start, text.find("](").unwrap() + 2);
+    assert_eq!(&text[aim], "tisty://doc?id=4nnctnme-0220");
+}
+
+#[test]
+fn no_target_is_found_where_no_link_opens() {
+    assert_eq!(aimed_at("[a] (t)", 0), None);
+    assert_eq!(aimed_at("a [b](c)", 0), None);
+    assert_eq!(aimed_at("[a](t", 0), None);
+}

@@ -220,7 +220,7 @@ fn the_same_pull_request_in_other_spellings_is_not_proposed_twice() {
 
     for second in [&api, &short] {
         assert!(
-            text(second).starts_with("Already proposed from that source"),
+            text(second).starts_with("Already a task from that source"),
             "{second}"
         );
         assert!(!proposed(second), "{second}");
@@ -238,7 +238,7 @@ fn a_secret_dropped_from_a_source_leaves_the_same_source_for_dedupe() {
     let again = served.from("Issue uno otra vez", "https://github.com/acme/x/issues/1");
 
     assert!(
-        text(&again).starts_with("Already proposed from that source"),
+        text(&again).starts_with("Already a task from that source"),
         "{again}"
     );
     assert!(!served.everything_said().contains("gho_"));
@@ -360,7 +360,7 @@ fn spellings_of_one_message_source_still_dedupe_and_an_idea_source_is_not_a_gith
     for spelling in ["sereno: #1", "Sereno #1"] {
         let again = served.from("Mensaje otra vez", spelling);
         assert!(
-            text(&again).starts_with("Already proposed from that source"),
+            text(&again).starts_with("Already a task from that source"),
             "{again}"
         );
     }
