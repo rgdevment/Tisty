@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import type { LogEntry } from "../core";
 import { useSigning } from "../crediting";
-import { type RecordStanding, recordStanding } from "../gitReading";
 import { shortStamp, wroteAt } from "../format";
+import { type RecordStanding, recordStanding } from "../gitReading";
 import { isBranch, openStage, type RecordStage, type StepStage, type TaskRecord } from "../layered";
 import { fill, perCount, t } from "../locales";
 import { RECORD_HUE, recordStageWord, stepStageWord } from "./layerWords";
@@ -90,7 +90,11 @@ export function GitLabel({ record }: { record: TaskRecord }) {
   }, [asked, repo, branch, commit, url]);
   if (!asked || !read) return null;
   return (
-    <span data-git-label="" title={t("gitAsOf")} className="text-[11.5px] whitespace-nowrap text-faint">
+    <span
+      data-git-label=""
+      title={t("gitAsOf")}
+      className="text-[11.5px] whitespace-nowrap text-faint"
+    >
       {standingWords(read)}
     </span>
   );

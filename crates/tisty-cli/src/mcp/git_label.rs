@@ -70,17 +70,14 @@ impl Reader {
         if asked.branch.is_none() && asked.commit.is_none() && asked.url.is_none() {
             return None;
         }
+        let root = found(&self.cache, &repo)?;
         self.left = self.left.checked_sub(1)?;
-        let unchecked = Standing {
-            said: Said::Unchecked,
-            dirty_in: None,
-        };
         if Instant::now() >= self.deadline {
-            return Some(unchecked);
+            return Some(Standing {
+                said: Said::Unchecked,
+                dirty_in: None,
+            });
         }
-        let Some(root) = found(&self.cache, &repo) else {
-            return Some(unchecked);
-        };
         Some(standing(
             &root,
             asked.branch.as_deref(),

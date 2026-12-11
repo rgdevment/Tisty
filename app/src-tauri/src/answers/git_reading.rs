@@ -143,19 +143,14 @@ pub fn standing_in(
         .as_ref()
         .and_then(|one| one.repo.clone())
         .or_else(|| repo.map(str::to_string))?;
-    let read = match local_git::found(cache, &repo) {
-        Some(root) => local_git::standing(
-            &root,
-            branch,
-            commit,
-            linked.and_then(|one| one.number),
-            std::time::Instant::now() + STANDING_READ_FOR,
-        ),
-        None => local_git::Standing {
-            said: local_git::Said::Unchecked,
-            dirty_in: None,
-        },
-    };
+    let root = local_git::found(cache, &repo)?;
+    let read = local_git::standing(
+        &root,
+        branch,
+        commit,
+        linked.and_then(|one| one.number),
+        std::time::Instant::now() + STANDING_READ_FOR,
+    );
     let (said, commits, branch) = match read.said {
         local_git::Said::NotPushed(n) => ("notPushed", Some(n), None),
         local_git::Said::Merged => ("merged", None, None),

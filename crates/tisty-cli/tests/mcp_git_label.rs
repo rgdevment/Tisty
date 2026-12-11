@@ -395,17 +395,18 @@ fn a_pushed_branch_never_warns_and_a_why_with_nothing_open_is_not_written() {
 }
 
 #[test]
-fn a_repo_with_no_known_folder_is_unchecked_and_never_warns() {
+fn a_repo_with_no_known_folder_gets_no_label_and_never_warns() {
     let served = Served::new();
     let mut talk = served.connect();
     let task = finished(&mut talk);
     let filed = files_the_pr(&mut talk, &task);
-    assert_eq!(shown(&filed)["git"]["said"], "unchecked", "{filed}");
-    assert!(texted(&filed).contains("Git: not checked"), "{filed}");
+    assert!(shown(&filed).get("git").is_none(), "{filed}");
+    assert!(!texted(&filed).contains("Git:"), "{filed}");
 
     let said = talk.done(&task, None);
     assert_ne!(said["isError"], true, "{said}");
-    assert_eq!(shown(&said)["git"][0]["said"], "unchecked");
+    assert!(shown(&said).get("git").is_none(), "{said}");
+    assert!(!texted(&said).contains("Git labels"), "{said}");
     assert!(served.resolved(&task));
 }
 

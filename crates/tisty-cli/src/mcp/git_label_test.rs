@@ -10,7 +10,20 @@ fn standing_of(said: Said) -> Standing {
     }
 }
 
+// A folder whose origin names the repo, so it is found; it holds no repository git could read.
 fn reader(cache: &std::path::Path) -> Reader {
+    let folder = cache.join("known");
+    std::fs::create_dir_all(folder.join(".git")).unwrap();
+    std::fs::write(
+        folder.join(".git").join("config"),
+        "[remote \"origin\"]\n\turl = https://github.com/o/r.git\n",
+    )
+    .unwrap();
+    tisty_core::local_git::remember(cache, "github.com/o/r", &folder).unwrap();
+    unknown_reader(cache)
+}
+
+fn unknown_reader(cache: &std::path::Path) -> Reader {
     Reader {
         cache: cache.to_path_buf(),
         deadline: Instant::now() + Duration::from_secs(20),
@@ -144,7 +157,15 @@ fn only_open_pull_request_records_are_read() {
 }
 
 #[test]
-fn a_repo_whose_folder_is_unknown_is_unchecked() {
+fn a_repo_whose_folder_is_unknown_gets_no_label() {
+    let cache = tempfile::tempdir().unwrap();
+    let mut reader = unknown_reader(cache.path());
+    assert!(reader.read(&asked("github.com/o/r", "feat/x")).is_none());
+    assert_eq!(reader.left, RECORDS_READ);
+}
+
+#[test]
+fn a_known_folder_git_cannot_read_is_unchecked() {
     let cache = tempfile::tempdir().unwrap();
     let read = reader(cache.path())
         .read(&asked("github.com/o/r", "feat/x"))

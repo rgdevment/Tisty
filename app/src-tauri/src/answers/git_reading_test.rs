@@ -343,15 +343,11 @@ fn a_record_with_no_repo_and_no_link_has_no_standing() {
 }
 
 #[test]
-fn a_repo_whose_folder_is_unknown_reads_unchecked() {
+fn a_repo_whose_folder_is_unknown_has_no_label() {
     let cache = tempfile::tempdir().unwrap();
-    let got = standing_in(cache.path(), Some(REPO), Some("feat/x"), None, None).unwrap();
-    assert_eq!(got.said, "unchecked");
-    assert_eq!(got.commits, None);
-    assert_eq!(got.dirty_in, None);
     assert_eq!(
-        serde_json::to_value(&got).unwrap(),
-        json!({"said": "unchecked"})
+        standing_in(cache.path(), Some(REPO), Some("feat/x"), None, None),
+        None
     );
 }
 

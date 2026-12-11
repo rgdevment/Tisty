@@ -1156,7 +1156,7 @@ fn say_not_doing_refuses_a_branch_or_a_pull_request_and_says_nothing() {
         );
         let why = refused(&said);
         assert!(
-            why.contains("`branch` and `pr` apply only to `outcome: \"done\"`"),
+            why.contains("`branch`, `pr` and `why` apply only to `outcome: \"done\"`"),
             "{why}"
         );
         assert!(resolved_of(&served, "drop it").is_none());
