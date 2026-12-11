@@ -176,7 +176,7 @@ fn one_tick_marks_the_step_and_leaves_the_state_on_the_page() {
         after.stated_at.is_some(),
         "the trail says when the state was written"
     );
-    assert!(!tisty_core::task_state::since(after).unwrap().old());
+    assert!(!tisty_core::task_state::since(&held, after).unwrap().old());
 }
 
 #[test]

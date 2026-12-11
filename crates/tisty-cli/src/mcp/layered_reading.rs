@@ -595,6 +595,7 @@ impl Reading<'_> {
         widened: Option<u64>,
         ahead: Option<InLine>,
         page: Option<&(String, String)>,
+        lines: &[tisty_core::mother::PartLine],
     ) -> (Told, Told) {
         let mut top = Told::new();
         let mut bottom = Told::new();
@@ -618,6 +619,9 @@ impl Reading<'_> {
         {
             self.up_next(refs, ahead, &mut top);
         }
+        if self.wants("up_next") {
+            self.ready_to_say_done(lines, ahead, &mut top);
+        }
 
         let turned = tisty_core::mother::state_of(self.state, self.task);
         let stated = (self.wants("state") || self.wants("journal"))
@@ -633,6 +637,9 @@ impl Reading<'_> {
                 top.whole.insert("state".into(), state.clone());
             }
             top.text.push_str(&stated.told(&notes));
+        }
+        if self.wants("state") {
+            self.parts_closed(lines, &mut top);
         }
         if self.wants("state") {
             self.turns(&mut top);
@@ -766,21 +773,34 @@ impl Reading<'_> {
                 let Some(part) = self.state.tasks.get(&id) else {
                     return;
                 };
-                (
-                    format!("part {id} {:?}", part.title),
-                    json!({ "part": id.to_string(), "text": part.title, "why": why }),
-                )
+                let mut kept = json!({ "part": id.to_string(), "text": part.title, "why": why });
+                let mut said = format!("part {id} {:?}", part.title);
+                // The part's own step up next, so the mother says where in the part to go on.
+                if let Some(step) = tisty_core::up_next::up_next_step(self.state, part) {
+                    let at = Refs::of(part).of_id(step.id);
+                    said.push_str(&format!(" → step {at} {:?}", step.text));
+                    kept["step"] = json!({ "ref": at, "text": step.text });
+                }
+                (said, kept)
             }
         };
-        told.text.push_str(&format!("\n\nUp next: {said} ({why})"));
+        let after = match ahead.why {
+            tisty_core::up_next::Why::SayDone => {
+                ": every step of it is ticked and nothing is left on it; say it done with \
+                 `task_resolve`"
+            }
+            _ => "",
+        };
+        told.text
+            .push_str(&format!("\n\nUp next: {said} ({why}){after}"));
         told.whole.insert("up_next".into(), kept);
     }
 
     fn index(&self, refs: &Refs, widened: Option<u64>, first: Shown) -> Told {
         let ahead = tisty_core::up_next::up_next(self.state, self.task);
         let page = self.page_body();
-        let (top, bottom) = self.head(refs, widened, ahead, page.as_ref());
         let lines = tisty_core::mother::part_lines(self.state, self.task.id);
+        let (top, bottom) = self.head(refs, widened, ahead, page.as_ref(), &lines);
         let named_part = ahead.and_then(|one| match one.what {
             Ahead::Part(id) => Some(id),
             Ahead::Step(_) => None,

@@ -934,6 +934,42 @@ fn ticking_the_last_step_of_a_mother_with_an_open_part_says_the_part_is_up_next(
     assert_eq!(shown(&ticked)["up_next"], "The open part", "{ticked}");
 }
 
+fn said_text(said: &Value) -> String {
+    said["content"][0]["text"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string()
+}
+
+#[test]
+fn ticking_a_step_of_a_mother_whose_part_is_marked_important_names_the_step_of_the_part_up_next() {
+    let served = Served::new();
+    let mut talk = served.session();
+    let made = talk.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Mother", "list": "Work", "steps": ["first", "second"],
+            "parts": [{ "title": "The open part", "steps": ["one of part", "two of part"] }] }),
+    );
+    let task = shown(&made)["id"].as_str().unwrap().to_string();
+    let part = served.person().id_of("The open part").to_string();
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "important", "task": part, "steps": ["two of part"] }),
+    );
+
+    let ticked = talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "first" }),
+    );
+
+    assert!(
+        said_text(&ticked).contains(
+            "1 still unticked; up next: the part \"The open part\", its step \"two of part\"."
+        ),
+        "{ticked}"
+    );
+}
+
 #[test]
 fn the_versions_of_a_doc_written_once_mention_restore_whenever_restore_works() {
     let served = Served::new();

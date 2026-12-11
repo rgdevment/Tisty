@@ -44,7 +44,7 @@ impl Part {
 
 pub fn handed(paths: &Paths, state: &State, here: Here, left: &Left) -> Option<String> {
     let task = state.tasks.get(&left.task)?;
-    let stale = super::stale(task);
+    let stale = super::stale(state, task);
     let head = [OPENING.to_string(), task_line(state, here, task, left)];
     let mut tail = git_lines(paths, state, here, left);
     tail.push(format!(

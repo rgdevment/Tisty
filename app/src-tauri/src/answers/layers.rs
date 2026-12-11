@@ -37,6 +37,7 @@ pub enum AheadWhy {
     Important,
     Doing,
     Todo,
+    SayDone,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -147,7 +148,7 @@ fn open_of(task: &Task, step: tisty_core::model::StepId, kind: RecordKind) -> us
         .count()
 }
 
-/// The core's order, cut as the window shows it: every important item and every step under way, then only the first not begun.
+/// The core's order, cut as the window shows it: every important item and every step under way, then only the first not begun, or else the first part left to say done.
 fn up_next_of(state: &State, task: &Task) -> Vec<AheadStep> {
     if tisty_core::up_next::up_next(state, task).is_none() {
         return Vec::new();
@@ -155,7 +156,7 @@ fn up_next_of(state: &State, task: &Task) -> Vec<AheadStep> {
     let line = tisty_core::up_next::line_of(state, task);
     let todo = line
         .iter()
-        .position(|one| one.level() == Level::Todo)
+        .position(|one| one.level() >= Level::Todo)
         .map_or(line.len(), |at| at + 1);
     line.into_iter()
         .take(todo)
@@ -174,6 +175,7 @@ fn up_next_of(state: &State, task: &Task) -> Vec<AheadStep> {
                 Why::Important => AheadWhy::Important,
                 Why::Doing => AheadWhy::Doing,
                 Why::Todo => AheadWhy::Todo,
+                Why::SayDone => AheadWhy::SayDone,
             },
         })
         .collect()

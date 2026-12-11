@@ -467,24 +467,24 @@ fn note(second: i64, by: &str) -> LogEntry {
 #[test]
 fn a_state_is_stale_once_steps_moved_or_a_later_note_came_from_someone_else() {
     let mut task = Task::new(TaskId::generate(), "Old", "a0");
-    assert!(!stale(&task));
+    assert!(!stale(&State::default(), &task));
 
     task.stated_at = Some(at(100));
     task.stated_by = Some(id("agent_a"));
-    assert!(!stale(&task));
+    assert!(!stale(&State::default(), &task));
 
     task.log.push(note(50, "agent_b"));
-    assert!(!stale(&task));
+    assert!(!stale(&State::default(), &task));
     task.log.push(note(105, "agent_a"));
-    assert!(!stale(&task));
+    assert!(!stale(&State::default(), &task));
     task.log.push(note(105, "agent_b"));
-    assert!(stale(&task));
+    assert!(stale(&State::default(), &task));
 
     task.log.clear();
     task.steps_moved_at = Some(at(90));
-    assert!(!stale(&task));
+    assert!(!stale(&State::default(), &task));
     task.steps_moved_at = Some(at(101));
-    assert!(stale(&task));
+    assert!(stale(&State::default(), &task));
 }
 
 #[cfg(tisty_flag = "relay")]

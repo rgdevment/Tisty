@@ -128,6 +128,76 @@ fn a_state_older_than_its_steps_and_notes_says_both() {
     assert_eq!(Stated::of(&paths, &state(), &task, Some(&page)).old(), None);
 }
 
+fn with_parts_moved(task: &Task, moved: &[i64]) -> State {
+    let mut held = state();
+    for second in moved {
+        let mut part = Task::new(Ulid::generate(), "A part", "a1");
+        part.part_of = Some(task.id);
+        part.steps_moved_at = Some(at(*second));
+        held.tasks.insert(part.id, part);
+    }
+    held.tasks.insert(task.id, task.clone());
+    held
+}
+
+#[test]
+fn a_stale_mother_state_says_how_many_parts_moved() {
+    let (_room, paths) = home();
+    let mut task = task();
+    task.stated_at = Some(at(10));
+    let page = page_with("Signed.", false);
+    let one = with_parts_moved(&task, &[10 + 11 * 60]);
+    assert_eq!(
+        Stated::of(&paths, &one, &task, Some(&page))
+            .old()
+            .as_deref(),
+        Some("older than 1 part(s) that moved since")
+    );
+
+    let two = with_parts_moved(&task, &[10 + 11 * 60, 10 + 20 * 60, 10 + 60]);
+    assert_eq!(
+        Stated::of(&paths, &two, &task, Some(&page))
+            .old()
+            .as_deref(),
+        Some("older than 2 part(s) that moved since")
+    );
+
+    let alongside = with_parts_moved(&task, &[10 + 60]);
+    assert_eq!(
+        Stated::of(&paths, &alongside, &task, Some(&page)).old(),
+        None
+    );
+}
+
+#[test]
+fn steps_notes_and_parts_that_moved_since_the_state_join_in_three() {
+    let (_room, paths) = home();
+    let mut task = task();
+    task.stated_at = Some(at(10));
+    task.steps_moved_at = Some(at(11));
+    task.log = vec![noted(12, "a decision", AGENT)];
+    let page = page_with("Signed.", false);
+    let held = with_parts_moved(&task, &[10 + 11 * 60]);
+
+    assert_eq!(
+        Stated::of(&paths, &held, &task, Some(&page))
+            .old()
+            .as_deref(),
+        Some(
+            "older than the last change to its steps, 1 later note(s) and 1 part(s) that moved since"
+        )
+    );
+
+    task.steps_moved_at = Some(at(9));
+    let held = with_parts_moved(&task, &[10 + 11 * 60]);
+    assert_eq!(
+        Stated::of(&paths, &held, &task, Some(&page))
+            .old()
+            .as_deref(),
+        Some("older than 1 later note(s) and 1 part(s) that moved since")
+    );
+}
+
 #[test]
 fn an_outlined_page_brings_its_state_and_cuts_one_written_long_by_other_means() {
     let (_room, paths) = home();

@@ -63,7 +63,7 @@ export interface StepLayer {
   page?: { id: string; file: string };
 }
 
-export type AheadWhy = "failedPr" | "openIssue" | "important" | "doing" | "todo";
+export type AheadWhy = "failedPr" | "openIssue" | "important" | "doing" | "todo" | "sayDone";
 
 export interface AheadStep {
   step?: string;

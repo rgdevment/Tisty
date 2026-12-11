@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Page, Task } from "../core";
 import type { CommitLine, Merging } from "../gitReading";
-import type { AheadStep, Layers, RecordStage, TaskRecord } from "../layered";
+import type { AheadStep, Layers, PartLayer, RecordStage, TaskRecord } from "../layered";
 import { fill, perCount, t } from "../locales";
 import Detail from "../ui/Detail";
 import { Notes } from "../ui/LayerBits";
@@ -1142,6 +1142,30 @@ describe("UpNext", () => {
     expect(screen.getByText(`· ${t("layerStageDoing")}`)).toBeTruthy();
     expect(screen.getByText(`· ${t("layerStageTodo")}`)).toBeTruthy();
     expect(screen.getAllByTitle(t("layerImportant"))).toHaveLength(3);
+  });
+
+  it("says a part with every step ticked is to be said done", () => {
+    const task = base();
+    const part: PartLayer = {
+      id: "p1",
+      title: "The ticked part",
+      stage: "doing",
+      done: 2,
+      all: 2,
+      failed: 0,
+      issues: 0,
+      important: 0,
+      alert: false,
+      forPerson: false,
+      prs: [],
+    };
+    const upNext: AheadStep[] = [{ part: "p1", why: "sayDone" }];
+    render(
+      <UpNext task={task} onGo={go} items={aheadOf(task, { ...layers, parts: [part], upNext })} />,
+    );
+
+    expect(screen.getByText(/The ticked part/)).toBeTruthy();
+    expect(screen.getByText(`· ${t("layerWhySayDone")}`)).toBeTruthy();
   });
 
   it("says important alone when nobody marked the step", () => {

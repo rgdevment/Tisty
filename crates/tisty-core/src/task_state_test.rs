@@ -196,21 +196,22 @@ fn note(second: i64) -> LogEntry {
 #[test]
 fn a_state_grows_old_with_the_steps_that_move_and_the_notes_that_come_after_it() {
     let mut task = Task::new(Ulid::generate(), "x", "a0");
-    assert_eq!(since(&task), None);
+    assert_eq!(since(&State::default(), &task), None);
     task.stated_at = Some(at(10));
     task.steps_moved_at = Some(at(10));
     task.log = vec![note(5)];
-    assert_eq!(since(&task), Some(Since::default()));
-    assert!(!since(&task).unwrap().old());
+    assert_eq!(since(&State::default(), &task), Some(Since::default()));
+    assert!(!since(&State::default(), &task).unwrap().old());
 
     task.steps_moved_at = Some(at(11));
     task.log.push(note(12));
-    let later = since(&task).unwrap();
+    let later = since(&State::default(), &task).unwrap();
     assert_eq!(
         later,
         Since {
             steps: true,
-            notes: 1
+            notes: 1,
+            parts: 0
         }
     );
     assert!(later.old());
@@ -234,14 +235,14 @@ fn stated_task(by: &str) -> Task {
 fn a_note_by_the_same_device_five_minutes_after_the_state_does_not_make_it_old() {
     let mut task = stated_task("a1");
     task.log = vec![note_by(1000 + 5 * 60, "a1")];
-    assert_eq!(since(&task), Some(Since::default()));
+    assert_eq!(since(&State::default(), &task), Some(Since::default()));
 }
 
 #[test]
 fn a_note_by_the_same_device_eleven_minutes_after_the_state_makes_it_old() {
     let mut task = stated_task("a1");
     task.log = vec![note_by(1000 + 11 * 60, "a1")];
-    let later = since(&task).unwrap();
+    let later = since(&State::default(), &task).unwrap();
     assert_eq!(later.notes, 1);
     assert!(later.old());
 }
@@ -250,7 +251,7 @@ fn a_note_by_the_same_device_eleven_minutes_after_the_state_makes_it_old() {
 fn a_note_by_another_device_a_minute_after_the_state_makes_it_old() {
     let mut task = stated_task("a1");
     task.log = vec![note_by(1000 + 60, "a2")];
-    let later = since(&task).unwrap();
+    let later = since(&State::default(), &task).unwrap();
     assert_eq!(later.notes, 1);
     assert!(later.old());
 }
@@ -259,7 +260,48 @@ fn a_note_by_another_device_a_minute_after_the_state_makes_it_old() {
 fn a_note_without_a_device_after_the_state_makes_it_old() {
     let mut task = stated_task("a1");
     task.log = vec![note(1000 + 60)];
-    assert_eq!(since(&task).unwrap().notes, 1);
+    assert_eq!(since(&State::default(), &task).unwrap().notes, 1);
+}
+
+fn mother_with_part(moved: i64, hidden: bool) -> (State, Task) {
+    let mut mother = Task::new(Ulid::from_parts(1_000_000, 1), "x", "a0");
+    mother.stated_at = Some(at(1000));
+    let mut part = Task::new(Ulid::from_parts(1_000_000, 2), "part", "a1");
+    part.part_of = Some(mother.id);
+    part.steps_moved_at = Some(at(moved));
+    part.hidden = hidden;
+    let mut state = State::default();
+    state.tasks.insert(part.id, part);
+    state.tasks.insert(mother.id, mother.clone());
+    (state, mother)
+}
+
+#[test]
+fn a_mother_s_state_is_old_once_a_part_moved_after_it() {
+    let (state, mother) = mother_with_part(1000 + 11 * 60, false);
+    let later = since(&state, &mother).unwrap();
+    assert_eq!(
+        later,
+        Since {
+            steps: false,
+            notes: 0,
+            parts: 1
+        }
+    );
+    assert!(later.old());
+}
+
+#[test]
+fn a_part_moved_alongside_the_state_does_not_age_it() {
+    let (state, mother) = mother_with_part(1000 + 10 * 60, false);
+    assert_eq!(since(&state, &mother), Some(Since::default()));
+    assert!(!since(&state, &mother).unwrap().old());
+}
+
+#[test]
+fn a_hidden_part_does_not_count_toward_the_age_of_the_state() {
+    let (state, mother) = mother_with_part(1000 + 11 * 60, true);
+    assert_eq!(since(&state, &mother).unwrap().parts, 0);
 }
 
 #[test]

@@ -6,6 +6,7 @@ pub enum Level {
     Important,
     Doing,
     Todo,
+    SayDone,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,6 +16,8 @@ pub enum Why {
     Important,
     Doing,
     Todo,
+    /// Every step of the part is ticked and nothing on it is left: only the agent's word is missing.
+    SayDone,
 }
 
 impl Why {
@@ -25,6 +28,7 @@ impl Why {
             Why::Important => "important",
             Why::Doing => "doing",
             Why::Todo => "todo",
+            Why::SayDone => "say_done",
         }
     }
 
@@ -33,6 +37,7 @@ impl Why {
             Why::FailedPr | Why::OpenIssue | Why::Important => Level::Important,
             Why::Doing => Level::Doing,
             Why::Todo => Level::Todo,
+            Why::SayDone => Level::SayDone,
         }
     }
 }
@@ -137,7 +142,8 @@ fn part_alert(part: &Task) -> Option<Why> {
 }
 
 /// A part competes at the level of its own up next; the person's, the hidden ones and those
-/// waiting on the person's word are theirs to move, so they never come up.
+/// waiting on the person's word are theirs to move, so they never come up. One with every step
+/// ticked and nothing left on it waits behind the real work, there to be said done.
 pub fn part_why(state: &State, part: &Task) -> Option<Why> {
     if !part.is_open() || part.folded() || part.resolved.is_some() || !state.agents_own(part) {
         return None;
@@ -147,6 +153,9 @@ pub fn part_why(state: &State, part: &Task) -> Option<Why> {
         .into_iter()
         .flatten()
         .min_by_key(|why| why.level());
+    if best.is_none() && crate::mother::all_ticked(part) {
+        return Some(Why::SayDone);
+    }
     Some(best.unwrap_or(match crate::mother::part_stage(part) {
         StepStage::Todo => Why::Todo,
         _ => Why::Doing,

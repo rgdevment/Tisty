@@ -18,6 +18,7 @@
   "layerUpNextNote": "what matters first",
   "layerWhyFailedPr": "failed pull request",
   "layerWhyOpenIssue": "open issue",
+  "layerWhySayDone": "all ticked: say it done",
   "layerSteps": "Steps and their stages",
   "layerDiscardedApart_one": "{{count}} discarded, apart",
   "layerDiscardedApart_other": "{{count}} discarded, apart",

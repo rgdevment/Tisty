@@ -79,6 +79,7 @@ const WHY = {
   important: "layerImportant",
   doing: "layerStageDoing",
   todo: "layerStageTodo",
+  sayDone: "layerWhySayDone",
 } as const satisfies Record<AheadWhy, string>;
 
 const RAISED = new Set<AheadWhy>(["failedPr", "openIssue", "important"]);

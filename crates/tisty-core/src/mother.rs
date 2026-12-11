@@ -31,6 +31,24 @@ pub fn part_stage(part: &Task) -> StepStage {
     }
 }
 
+/// Open, with no word on it, every step ticked or said done (one at least, not only discarded) and
+/// nothing left on it: no failed pull request, open issue, pending item or mark. All it waits for is
+/// the agent's word that it is done.
+pub fn all_ticked(part: &Task) -> bool {
+    let count = part.step_count();
+    let left = |one: &Record| match one.kind {
+        RecordKind::Pr => one.stage == RecordStage::Failed,
+        RecordKind::Issue | RecordKind::Pending => one.stage.open(),
+    };
+    part.is_open()
+        && part.resolved.is_none()
+        && count.all > 0
+        && count.done + count.said > 0
+        && !part.steps.iter().any(Step::open)
+        && !part.records.iter().any(left)
+        && marked(part) == 0
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Waiting {
     SaidDone,
@@ -55,6 +73,8 @@ pub struct PartLine<'a> {
     pub important: usize,
     pub agents: bool,
     pub waiting: Option<Waiting>,
+    /// The agent's part with every step ticked and nothing left, not said done yet.
+    pub say_done: bool,
 }
 
 impl PartLine<'_> {
@@ -96,6 +116,7 @@ pub fn part_line<'a>(state: &State, part: &'a Task) -> PartLine<'a> {
         important: marked(part),
         agents: state.agents_own(part),
         waiting: waiting(part),
+        say_done: !part.folded() && state.agents_own(part) && all_ticked(part),
     }
 }
 

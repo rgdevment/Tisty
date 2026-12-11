@@ -361,7 +361,7 @@ impl<'a> Stated<'a> {
                 body: (!shown_whole).then(|| clipped(said, STATE_SHOWN_UP_TO)),
                 heading: tisty_core::task_state::heading_in(body)?,
                 at: task.stated_at,
-                since: tisty_core::task_state::since(task),
+                since: tisty_core::task_state::since(state, task),
                 earlier: false,
             })
         });
@@ -406,10 +406,20 @@ impl<'a> Stated<'a> {
         if !since.old() {
             return None;
         }
-        Some(match (since.steps, since.notes) {
-            (true, 0) => "older than the last change to its steps".into(),
-            (false, n) => format!("older than {n} later note(s)"),
-            (true, n) => format!("older than the last change to its steps and {n} later note(s)"),
+        let mut moved = Vec::new();
+        if since.steps {
+            moved.push("the last change to its steps".to_string());
+        }
+        if since.notes > 0 {
+            moved.push(format!("{} later note(s)", since.notes));
+        }
+        if since.parts > 0 {
+            moved.push(format!("{} part(s) that moved since", since.parts));
+        }
+        let last = moved.pop()?;
+        Some(match moved.is_empty() {
+            true => format!("older than {last}"),
+            false => format!("older than {} and {last}", moved.join(", ")),
         })
     }
 

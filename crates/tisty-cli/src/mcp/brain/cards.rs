@@ -223,7 +223,7 @@ pub(in crate::mcp) fn of_task(paths: &Paths, which: &str, args: &Value) -> Resul
     said.insert("moved".into(), json!(day(last_moved(task))));
     if let Some(line) = &line {
         said.insert("state".into(), json!(line));
-        if tisty_core::task_state::since(task).is_some_and(|since| since.old()) {
+        if tisty_core::task_state::since(&state, task).is_some_and(|since| since.old()) {
             said.insert("state_old".into(), json!(true));
         }
     }

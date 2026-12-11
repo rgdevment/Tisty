@@ -262,8 +262,8 @@ pub fn state_of(paths: &Paths, state: &State, task: &Task) -> Option<String> {
 }
 
 #[cfg(tisty_flag = "relay")]
-pub fn stale(task: &Task) -> bool {
-    crate::task_state::since(task).is_some_and(crate::task_state::Since::old)
+pub fn stale(state: &State, task: &Task) -> bool {
+    crate::task_state::since(state, task).is_some_and(crate::task_state::Since::old)
 }
 
 #[cfg(tisty_flag = "relay")]

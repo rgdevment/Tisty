@@ -1,6 +1,7 @@
 use serde_json::{Map, Value, json};
 use tisty_core::model::{RecordKind, StepStage, Task, TaskId};
 use tisty_core::mother::{PartLine, Waiting};
+use tisty_core::up_next::{Ahead, InLine};
 
 use super::{Reading, Refs, Shown, Told, record_rank, record_stage, step_stage};
 
@@ -8,6 +9,8 @@ const WAITING: &str = "waiting on the person";
 // A part's pull requests read from its mother, open ones first, within one allowance that narrows with the records.
 const PART_PRS_SHOWN: usize = 5;
 const PARTS_PRS_SHOWN: usize = 8;
+// The parts ready to be said done named beside up next; the rest are counted.
+const READY_NAMED: usize = 5;
 
 fn part_prs(part: &Task, room: &mut usize) -> (Vec<String>, Vec<Value>, usize) {
     let refs = Refs::of(part);
@@ -65,7 +68,14 @@ fn part_line(line: &PartLine, room: &mut usize) -> (String, Value) {
     let mut said = Vec::new();
     if line.steps.all > 0 {
         kept["steps"] = json!(format!("{}/{}", line.steps.done, line.steps.all));
-        said.push(format!("{} of {} steps", line.steps.done, line.steps.all));
+        let not_said = if line.say_done { ", not said done" } else { "" };
+        said.push(format!(
+            "{} of {} steps{not_said}",
+            line.steps.done, line.steps.all
+        ));
+    }
+    if line.say_done {
+        kept["say_done"] = json!(true);
     }
     for (key, n, word) in [
         ("failed", line.failed, "failed PR(s)"),
@@ -165,5 +175,85 @@ impl Reading<'_> {
             told.whole.insert("parts_left".into(), Value::Object(left));
         }
         told.whole.insert("parts".into(), json!(kept));
+    }
+
+    /// Beside up next, the parts with every step ticked that wait only on the agent's word, so
+    /// one behind real work is not forgotten.
+    pub(super) fn ready_to_say_done(
+        &self,
+        lines: &[PartLine],
+        ahead: Option<InLine>,
+        told: &mut Told,
+    ) {
+        if !self.task.is_open() {
+            return;
+        }
+        let up = ahead.and_then(|one| match one.what {
+            Ahead::Part(id) => Some(id),
+            Ahead::Step(_) => None,
+        });
+        let ready: Vec<&PartLine> = lines
+            .iter()
+            .filter(|one| one.say_done && Some(one.part.id) != up)
+            .collect();
+        if ready.is_empty() {
+            return;
+        }
+        let named: Vec<String> = ready
+            .iter()
+            .take(READY_NAMED)
+            .map(|one| format!("part {} {:?}", one.part.id, one.part.title))
+            .collect();
+        let more = match ready.len().saturating_sub(READY_NAMED) {
+            0 => String::new(),
+            n => format!(" and {n} more"),
+        };
+        told.text.push_str(&format!(
+            "\nReady to say done, every step ticked: {}{more}; `task_resolve` each once its \
+             work is proven.",
+            named.join(", ")
+        ));
+        told.whole.insert(
+            "ready_to_say_done".into(),
+            json!(
+                ready
+                    .iter()
+                    .take(READY_NAMED)
+                    .map(|one| json!({ "part": one.part.id.to_string(), "title": one.part.title }))
+                    .collect::<Vec<_>>()
+            ),
+        );
+        if ready.len() > READY_NAMED {
+            told.whole.insert(
+                "ready_to_say_done_left".into(),
+                json!(ready.len() - READY_NAMED),
+            );
+        }
+    }
+
+    /// Counted from the parts on every read, beside the state the lead wrote, so a state that
+    /// says more than the parts do shows.
+    pub(super) fn parts_closed(&self, lines: &[PartLine], told: &mut Told) {
+        if lines.is_empty() || !self.task.is_open() {
+            return;
+        }
+        let closed = lines.iter().filter(|one| !one.part.is_open()).count();
+        let said = lines
+            .iter()
+            .filter(|one| one.waiting == Some(Waiting::SaidDone))
+            .count();
+        let ready = lines.iter().filter(|one| one.say_done).count();
+        let mut counts = json!({ "closed": closed, "of": lines.len() });
+        let mut text = format!("\nParts: {closed} of {} closed", lines.len());
+        if said > 0 {
+            counts["said_done"] = json!(said);
+            text.push_str(&format!(", {said} said done"));
+        }
+        if ready > 0 {
+            counts["say_done"] = json!(ready);
+            text.push_str(&format!(", {ready} ready to say done"));
+        }
+        told.text.push_str(&format!("{text}."));
+        told.whole.insert("parts_count".into(), counts);
     }
 }

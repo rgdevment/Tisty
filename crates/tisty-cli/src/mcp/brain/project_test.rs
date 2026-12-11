@@ -14,7 +14,7 @@ fn at(stage: Stage, (done, all): (usize, usize), next: Option<&str>) -> Progress
         up_next: next.map(str::to_string),
         open: next.is_some(),
         state: None,
-        old: false,
+        old: None,
     }
 }
 
@@ -61,8 +61,33 @@ fn a_state_comes_after_the_steps_and_says_when_it_is_old() {
         held.told(),
         "blocked, 0 of 1 steps ticked, up next \"one\"; state: Blocked: no key."
     );
-    held.old = true;
+    held.old = Some(tisty_core::task_state::Since {
+        steps: true,
+        ..Default::default()
+    });
     assert!(held.told().ends_with("(older than its steps or notes)"));
+}
+
+#[test]
+fn a_state_older_than_its_parts_says_so_and_with_the_folder_edits_too() {
+    let mut held = at(Stage::Blocked, (0, 1), Some("one"));
+    held.state = Some("Blocked: no key.".into());
+    held.old = Some(tisty_core::task_state::Since {
+        parts: 2,
+        ..Default::default()
+    });
+    assert!(
+        held.told()
+            .ends_with("(older than its steps, notes or parts)"),
+        "{}",
+        held.told()
+    );
+    assert!(held.told_beside(Some("3 days ago")).ends_with(
+        "(older than its steps, notes or parts, and than the last edits in this folder, 3 days ago)"
+    ));
+    let mut into = json!({});
+    held.put(&mut into);
+    assert_eq!(into["state_old"], json!(true));
 }
 
 #[test]
@@ -74,7 +99,10 @@ fn progress_puts_only_what_it_knows() {
     let mut full = json!({});
     let mut held = at(Stage::UnderWay, (1, 2), Some("two"));
     held.state = Some("Halfway.".into());
-    held.old = true;
+    held.old = Some(tisty_core::task_state::Since {
+        steps: true,
+        ..Default::default()
+    });
     held.put(&mut full);
     assert_eq!(
         full,
