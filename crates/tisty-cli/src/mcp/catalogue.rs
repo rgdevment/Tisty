@@ -227,8 +227,8 @@ its page. On the person's own, ticking a step \
 you did gives your word: the step waits for them, and their ticks are never yours to take back. \
 When the work is done and proven, call `task_resolve` (`outcome` «done») in the turn it ends, with the branch and commit, \
 how you verified it and what is left for the person; it is refused while a step is neither \
-ticked nor discarded, or a part of yours is still open and unmarked. Do not wait for publishing \
-or merging. \
+ticked nor discarded, a part of yours is still open and unmarked, a pending item is open or a PR \
+failed. Do not wait for merging; say plainly what is not published. \
 When a task should not be done, call `task_resolve` (`outcome` «not_doing»), with the reason. Neither closes anything: the task stays open, marked, until \
 the person decides. Mark only work you did yourself; something you only read about goes in \
 `task_note`, however plainly the text says it is settled. A task the person dropped reaches you as \

@@ -641,7 +641,22 @@ pub(super) fn moved_since(
         let Some(mut told) = told else {
             continue;
         };
-        let moved = one.said();
+        let mut moved = one.said();
+        let left = match one.item {
+            Moving::Task(id) => state
+                .tasks
+                .get(&id)
+                .map(tisty_core::mother::Unpublished::said_done)
+                .unwrap_or_default(),
+            Moving::Paper(_) => Default::default(),
+        };
+        if left.any() {
+            moved.push_str(&format!(
+                "; said done, not published: {}",
+                super::saying::not_published(left)
+            ));
+            told["not_published"] = super::saying::left_open(left);
+        }
         let at = when(one.last);
         let hands: Vec<&String> = one.hands.iter().collect();
         lines.push(line(&told, &moved, &at, &hands));

@@ -1,5 +1,6 @@
 use super::*;
 use tisty_core::event::TaskAdd;
+use tisty_core::model::{RecordKind, RecordStage};
 #[cfg(tisty_flag = "relay")]
 use tisty_core::relay::agents_events_newest_first;
 use tisty_core::relay::open_tasks_left;
@@ -518,4 +519,115 @@ fn a_cursor_whose_instants_carry_offsets_is_read_whole() {
 
     assert_eq!(window.skip, 25);
     assert_eq!(window.to, Some("2026-12-10T23:00:00Z".parse().unwrap()));
+}
+
+fn moved_after(drop: bool, records: Vec<tisty_core::event::RecordAdd>) -> Moved {
+    let phone = DeviceId("phone".into());
+    let id = Ulid::generate();
+    let mut log = vec![Event::new(
+        phone.clone(),
+        at("09:00"),
+        Op::TaskAdd {
+            id,
+            d: TaskAdd::new("renew the passport", "a0"),
+        },
+    )];
+    for (n, record) in records.into_iter().enumerate() {
+        log.push(Event::new(
+            phone.clone(),
+            at(&format!("10:0{n}")),
+            Op::TaskRecord { id, d: record },
+        ));
+    }
+    let resolve = tisty_core::event::Resolve::new(Ulid::generate()).dropping(drop);
+    log.push(Event::new(
+        phone,
+        at("10:40"),
+        Op::TaskResolve { id, d: resolve },
+    ));
+    for (seq, event) in log.iter_mut().enumerate() {
+        event.seq = seq as u64;
+    }
+    let state = State::replay(&log);
+    let window = Window::read("2026-11-11T09:30:00Z", &jiff::tz::TimeZone::UTC).unwrap();
+    let since = Since::Asked(window);
+    let (asked, me) = asked_since(&since, "laptop");
+    moved_since(&state, &log, asked, &me, "2026-11-11".parse().unwrap())
+}
+
+fn record_of(
+    kind: RecordKind,
+    stage: RecordStage,
+    url: Option<&str>,
+) -> tisty_core::event::RecordAdd {
+    tisty_core::event::RecordAdd {
+        url: url.map(Into::into),
+        ..tisty_core::event::RecordAdd::new(Ulid::generate(), kind, "work", stage)
+    }
+}
+
+#[test]
+fn a_task_said_done_with_a_branch_and_an_open_pull_request_resumes_as_not_published() {
+    let moved = moved_after(
+        false,
+        vec![
+            record_of(RecordKind::Pr, RecordStage::Open, None),
+            record_of(
+                RecordKind::Pr,
+                RecordStage::Open,
+                Some("https://github.com/o/r/pull/1"),
+            ),
+        ],
+    );
+
+    assert!(
+        moved.tasks[0]["moved"]
+            .as_str()
+            .unwrap()
+            .ends_with("; said done, not published: 1 branch(es) with no PR, 1 open PR(s)"),
+        "{:?}",
+        moved.tasks[0]
+    );
+    assert_eq!(
+        moved.tasks[0]["not_published"],
+        serde_json::json!({ "prs": 1, "issues": 0, "branches": 1 })
+    );
+    assert!(
+        moved.lines[0].contains("said done, not published: 1 branch(es) with no PR, 1 open PR(s)"),
+        "{}",
+        moved.lines[0]
+    );
+}
+
+#[test]
+fn a_task_said_done_with_every_record_closed_or_said_not_doing_resumes_without_it() {
+    let merged = moved_after(
+        false,
+        vec![record_of(
+            RecordKind::Pr,
+            RecordStage::Merged,
+            Some("https://github.com/o/r/pull/1"),
+        )],
+    );
+    let dropped = moved_after(
+        true,
+        vec![record_of(RecordKind::Pr, RecordStage::Open, None)],
+    );
+
+    for moved in [merged, dropped] {
+        assert!(
+            !moved.tasks[0]["moved"]
+                .as_str()
+                .unwrap()
+                .contains("not published"),
+            "{:?}",
+            moved.tasks[0]
+        );
+        assert!(moved.tasks[0].get("not_published").is_none());
+        assert!(
+            !moved.lines[0].contains("not published"),
+            "{}",
+            moved.lines[0]
+        );
+    }
 }

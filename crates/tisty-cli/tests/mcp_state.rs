@@ -1022,13 +1022,11 @@ fn saying_done_names_the_records_still_open_up_to_five() {
 
     let text = texted(&said);
     assert!(
-        text.contains("Still open on it: pull request \"PR 0\" (open)"),
+        text.starts_with("Said done, not published: PR \"PR 0\" (open, pr-"),
         "{text}"
     );
-    assert!(
-        text.contains("pull request \"PR 4\" (open), and 2 more."),
-        "{text}"
-    );
+    assert!(text.contains("PR \"PR 4\" (open, pr-"), "{text}");
+    assert!(text.contains(", and 2 more. "), "{text}");
     assert!(!text.contains("PR 5"), "{text}");
 }
 
@@ -1065,7 +1063,7 @@ fn saying_done_names_a_record_with_no_link_as_a_branch() {
 }
 
 #[test]
-fn saying_done_lists_the_open_records_and_not_the_closed_ones() {
+fn saying_done_with_records_open_says_not_published_first_and_not_the_closed_ones() {
     use tisty_core::model::{RecordKind, RecordStage};
     let served = Served::new();
     let mut talk = served.connect();
@@ -1082,7 +1080,7 @@ fn saying_done_lists_the_open_records_and_not_the_closed_ones() {
         None,
         RecordKind::Pr,
         "Fix the upload",
-        RecordStage::Failed,
+        RecordStage::Open,
     );
     record_on(
         &served,
@@ -1098,12 +1096,20 @@ fn saying_done_lists_the_open_records_and_not_the_closed_ones() {
         json!({ "outcome": "done", "task": task, "body": "Done." }),
     );
 
+    let text = texted(&said);
     assert!(
-        texted(&said).contains(
-            "It stays open until the person decides. Still open on it: pull request \"Fix the upload\" (failed), issue \"Cut uploads\" (open)."
-        ),
-        "{said}"
+        text.starts_with("Said done, not published: PR \"Fix the upload\" (open, pr-"),
+        "{text}"
     );
+    assert!(
+        text.contains("issue \"Cut uploads\" (open, issue-"),
+        "{text}"
+    );
+    assert!(
+        text.contains("stays open until the person decides; do not wait for merging"),
+        "{text}"
+    );
+    assert!(!text.contains("Still open on it"), "{text}");
 }
 
 #[test]
@@ -1177,4 +1183,280 @@ fn a_step_set_aside_is_counted_as_discarded_in_the_read_and_in_the_words() {
     let text = texted(&read);
     assert!(text.contains(", 1 discarded"), "{text}");
     assert!(!text.contains("dropped"), "{text}");
+}
+
+fn finished(talk: &mut Connection) -> String {
+    let task = proposes(talk);
+    for step in ["Sign", "Upload", "Resume a cut upload"] {
+        talk.call(
+            "task_edit_steps",
+            json!({ "action": "tick", "task": task, "step": step }),
+        );
+    }
+    task
+}
+
+fn branch_on(served: &Served, task: &str, title: &str) {
+    served.person().does(tisty_core::Op::TaskRecord {
+        id: person::task(task),
+        d: tisty_core::event::RecordAdd::new(
+            ulid::Ulid::generate(),
+            tisty_core::model::RecordKind::Pr,
+            title,
+            tisty_core::model::RecordStage::Open,
+        ),
+    });
+}
+
+fn resolved_mark(served: &Served, task: &str) -> bool {
+    served.person().state().tasks[&person::task(task)]
+        .resolved
+        .is_some()
+}
+
+fn done(talk: &mut Connection, task: &str) -> Value {
+    talk.call(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "Done." }),
+    )
+}
+
+#[test]
+fn done_is_refused_while_a_pull_request_failed_and_says_the_way_out() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Pr,
+        "Fix the upload",
+        RecordStage::Failed,
+    );
+
+    let refused = talk.refused(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "Done." }),
+    );
+
+    assert!(
+        refused.contains("still has the failed PR \"Fix the upload\" (pr-"),
+        "{refused}"
+    );
+    assert!(refused.contains("`stage: \"fixed\"`"), "{refused}");
+    assert!(refused.ends_with("Nothing was said."), "{refused}");
+    assert!(!resolved_mark(&served, &task));
+
+    talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Passing now.",
+                "record": { "kind": "pr", "stage": "fixed", "url": "https://github.com/o/r/pull/14" } }),
+    );
+    let said = done(&mut talk, &task);
+    assert!(
+        texted(&said).starts_with("Said done, not published: PR \"Fix the upload\" (fixed, pr-"),
+        "{said}"
+    );
+    assert!(resolved_mark(&served, &task));
+}
+
+#[test]
+fn done_is_refused_while_a_failed_branch_with_no_link_is_open() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+    served.person().does(tisty_core::Op::TaskRecord {
+        id: person::task(&task),
+        d: tisty_core::event::RecordAdd::new(
+            ulid::Ulid::generate(),
+            RecordKind::Pr,
+            "Try it",
+            RecordStage::Failed,
+        ),
+    });
+
+    let refused = talk.refused(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "Done." }),
+    );
+
+    assert!(
+        refused.contains("still has the failed branch \"Try it\" (pr-"),
+        "{refused}"
+    );
+    assert!(!resolved_mark(&served, &task));
+}
+
+#[test]
+fn done_is_refused_while_a_pending_item_is_open() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Pending,
+        "Wait for the key",
+        RecordStage::Open,
+    );
+
+    let refused = talk.refused(
+        "task_resolve",
+        json!({ "outcome": "done", "task": task, "body": "Done." }),
+    );
+
+    assert!(
+        refused.contains("still has the pending item \"Wait for the key\" (pending-"),
+        "{refused}"
+    );
+    assert!(refused.ends_with("Nothing was said."), "{refused}");
+    assert!(!resolved_mark(&served, &task));
+    let held = served.person().state();
+    assert_eq!(held.tasks[&person::task(&task)].log.len(), 0);
+}
+
+#[test]
+fn done_with_an_open_pull_request_is_said_first_and_names_it() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Pr,
+        "Move payments",
+        RecordStage::Open,
+    );
+
+    let said = done(&mut talk, &task);
+
+    let text = texted(&said);
+    assert!(
+        text.starts_with("Said done, not published: PR \"Move payments\" (open, pr-"),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "\"Move payments to v2\" stays open until the person decides; do not wait for merging: record each `merged` or `solved` when it lands."
+        ),
+        "{text}"
+    );
+    assert_eq!(shown(&said)["left_open"], json!({ "prs": 1, "issues": 0 }));
+    assert!(resolved_mark(&served, &task));
+}
+
+#[test]
+fn done_with_a_branch_without_a_pull_request_reads_as_not_published() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+    branch_on(&served, &task, "feat/payments");
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Pr,
+        "Move payments",
+        RecordStage::Open,
+    );
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Issue,
+        "Cut uploads",
+        RecordStage::Open,
+    );
+
+    let said = done(&mut talk, &task);
+
+    let text = texted(&said);
+    assert!(
+        text.starts_with("Said done, not published: branch \"feat/payments\" with no PR (pr-"),
+        "{text}"
+    );
+    assert!(text.contains("PR \"Move payments\" (open, pr-"), "{text}");
+    assert!(
+        text.contains("issue \"Cut uploads\" (open, issue-"),
+        "{text}"
+    );
+    assert_eq!(
+        shown(&said)["left_open"],
+        json!({ "prs": 1, "issues": 1, "branches": 1 }),
+        "{said}"
+    );
+}
+
+#[test]
+fn the_qualifier_goes_once_the_record_is_merged() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = finished(&mut talk);
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Pr,
+        "Move payments",
+        RecordStage::Merged,
+    );
+
+    let said = done(&mut talk, &task);
+
+    let text = texted(&said);
+    assert!(
+        text.starts_with("Said done: \"Move payments to v2\"."),
+        "{text}"
+    );
+    assert!(
+        text.contains("It stays open until the person decides."),
+        "{text}"
+    );
+    assert!(!text.contains("not published"), "{text}");
+    assert!(shown(&said).get("left_open").is_none(), "{said}");
+}
+
+#[test]
+fn not_doing_is_never_held_by_records() {
+    use tisty_core::model::{RecordKind, RecordStage};
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposes(&mut talk);
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Pr,
+        "Fix the upload",
+        RecordStage::Failed,
+    );
+    record_on(
+        &served,
+        &task,
+        None,
+        RecordKind::Pending,
+        "Wait for the key",
+        RecordStage::Open,
+    );
+    branch_on(&served, &task, "feat/payments");
+
+    let said = talk.call(
+        "task_resolve",
+        json!({ "outcome": "not_doing", "task": task, "body": "Not worth it." }),
+    );
+
+    let text = texted(&said);
+    assert!(text.starts_with("Said it will not be done:"), "{text}");
+    assert!(!text.contains("not published"), "{text}");
+    assert!(shown(&said).get("left_open").is_none(), "{said}");
+    assert!(resolved_mark(&served, &task));
 }
