@@ -27,13 +27,10 @@ pub(super) fn answered(
     mut kept: Map<String, Value>,
 ) -> Result<Value, Refused> {
     let outline = tisty_core::docs::outlined(body);
-    let (from, to) = match args.get("section").and_then(Value::as_u64) {
-        Some(at) => tisty_core::docs::section_lines(body, at as usize).ok_or_else(|| {
-            Refused::Tool(format!(
-                "this document has no section {at}. Its card from `workspace_read` \
-                 (`view: \"card\"`) numbers them from 0."
-            ))
-        })?,
+    let (from, to) = match super::super::sectioned::asked(body, args)? {
+        Some(section) => {
+            tisty_core::docs::section_lines(body, section.at).unwrap_or((1, usize::MAX))
+        }
         None => (1, usize::MAX),
     };
     let found: Vec<Highlight> = tisty_core::docs::highlighted(body)

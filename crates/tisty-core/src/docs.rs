@@ -27,7 +27,7 @@ pub use relabel::{another_name, book_to_relabel, relabel_page, relabeled};
 use text::{Fencing, unspanned, wordless};
 pub use text::{
     Heading, as_written, ends_fenced, fenced_between, fencing, headings, lines_between, marked,
-    outlined, section_lines, settled, spelled, titled,
+    outlined, section_lines, sections_titled, settled, spelled, titled,
 };
 pub use writing::{
     Change, Rewrite, amend, amend_unkept, append, edit, rewrite, rewrite_for_good, write, write_by,

@@ -855,3 +855,176 @@ fn a_search_by_text_carries_no_link_line() {
     assert!(!refused(&found), "{found}");
     assert_eq!(shown_to_the_person(&said(&found)), 0, "{}", said(&found));
 }
+
+const PLANNED: &str = "Title\n\n## Plan\n\nintro\n\n### Plan de estudio\n\nlibros\n\n### Fechas\n\nmayo\n\n## Next\n\nmore\n";
+
+fn section_patch(served: &Served, doc: &str, section: Value, content: &str, more: Value) -> Value {
+    let mut args = json!({
+        "mode": "patch", "doc": doc, "section": section, "content": content,
+        "print": served.print_of(doc),
+    });
+    for (key, value) in more.as_object().into_iter().flatten() {
+        args[key] = value.clone();
+    }
+    served.call("doc_edit", args)
+}
+
+#[test]
+fn a_section_patch_that_would_take_sub_sections_out_is_refused_and_names_them() {
+    let served = Served::new();
+    let doc = served.wrote(PLANNED);
+
+    let done = section_patch(&served, &doc, json!(0), "just this", json!({}));
+
+    assert!(refused(&done), "{done}");
+    let text = said(&done);
+    assert!(text.contains("\"Plan de estudio\""), "{text}");
+    assert!(text.contains("\"Fechas\""), "{text}");
+    assert!(text.contains("even_if_shorter"), "{text}");
+    assert_eq!(served.body(&doc), PLANNED);
+}
+
+#[test]
+fn a_section_patch_that_takes_sub_sections_out_goes_through_with_even_if_shorter() {
+    let served = Served::new();
+    let doc = served.wrote(PLANNED);
+
+    let done = section_patch(
+        &served,
+        &doc,
+        json!(0),
+        "just this",
+        json!({ "even_if_shorter": true }),
+    );
+
+    assert!(!refused(&done), "{done}");
+    let body = served.body(&doc);
+    assert!(body.contains("## Plan\n\njust this"), "{body:?}");
+    assert!(!body.contains("Plan de estudio"), "{body:?}");
+    assert!(!body.contains("Fechas"), "{body:?}");
+    assert!(body.contains("## Next\n\nmore"), "{body:?}");
+}
+
+#[test]
+fn a_section_patch_that_brings_every_sub_heading_back_goes_through() {
+    let served = Served::new();
+    let doc = served.wrote(PLANNED);
+
+    let done = section_patch(
+        &served,
+        &doc,
+        json!(0),
+        "nueva intro\n\n### Fechas\n\njunio\n\n### Plan de estudio\n\nvideos\n",
+        json!({}),
+    );
+
+    assert!(!refused(&done), "{done}");
+    let body = served.body(&doc);
+    assert!(body.contains("nueva intro"), "{body:?}");
+    assert!(body.contains("### Plan de estudio\n\nvideos"), "{body:?}");
+    assert!(body.contains("### Fechas\n\njunio"), "{body:?}");
+    assert!(!body.contains("libros"), "{body:?}");
+    assert!(body.contains("## Next\n\nmore"), "{body:?}");
+}
+
+#[test]
+fn a_deeper_sub_heading_counts_and_a_heading_line_inside_a_fence_does_not() {
+    let served = Served::new();
+    let deep = served.wrote("Title\n\n## Plan\n\nintro\n\n#### Detalle\n\nx\n\n## Next\n\nmore\n");
+    let fenced = served
+        .wrote("Cercado\n\n## Plan\n\nintro\n\n```\n### Not a heading\n```\n\n## Next\n\nmore\n");
+
+    let dropped = section_patch(&served, &deep, json!(0), "just this", json!({}));
+    let fence = section_patch(&served, &fenced, json!(0), "just this", json!({}));
+
+    assert!(refused(&dropped), "{dropped}");
+    assert!(said(&dropped).contains("\"Detalle\""), "{dropped}");
+    assert!(
+        served.body(&deep).contains("#### Detalle"),
+        "{}",
+        served.body(&deep)
+    );
+    assert!(!refused(&fence), "{fence}");
+    assert!(served.body(&fenced).contains("## Plan\n\njust this"));
+}
+
+#[test]
+fn a_section_named_by_its_title_is_patched_and_the_answer_names_it() {
+    let served = Served::new();
+    let doc = served.wrote("Title\n\n## Resumen\n\nold\n\n## Next\n\nmore\n");
+
+    let done = section_patch(&served, &doc, json!("## next"), "newer", json!({}));
+
+    assert!(!refused(&done), "{done}");
+    let text = said(&done);
+    assert!(
+        text.contains("Changed what sits under \"Next\" (section 1, lines "),
+        "{text}"
+    );
+    assert_eq!(kept(&done)["section"]["at"], 1, "{done}");
+    assert_eq!(kept(&done)["section"]["title"], "Next", "{done}");
+    assert!(kept(&done)["section"].get("was").is_none(), "{done}");
+    assert_eq!(
+        served.body(&doc),
+        "Title\n\n## Resumen\n\nold\n\n## Next\n\nnewer\n"
+    );
+}
+
+#[test]
+fn a_title_two_headings_share_is_refused_listing_both_and_an_unknown_one_lists_the_outline() {
+    let served = Served::new();
+    let body = "Title\n\n## Notas\n\none\n\n## Otro\n\ntwo\n\n## Notas\n\nthree\n";
+    let doc = served.wrote(body);
+
+    let twice = section_patch(&served, &doc, json!("notas"), "x", json!({}));
+    let none = section_patch(&served, &doc, json!("Nope"), "x", json!({}));
+
+    assert!(refused(&twice), "{twice}");
+    let text = said(&twice);
+    assert!(text.contains("`at` 0"), "{text}");
+    assert!(text.contains("`at` 2"), "{text}");
+    assert!(refused(&none), "{none}");
+    let text = said(&none);
+    assert!(text.contains("Notas"), "{text}");
+    assert!(text.contains("Otro"), "{text}");
+    assert_eq!(served.body(&doc), body);
+}
+
+#[test]
+fn a_section_sent_as_text_with_no_heading_so_titled_is_read_as_its_number() {
+    let served = Served::new();
+    let doc = served.wrote("Title\n\n## Resumen\n\nold\n\n## Next\n\nmore\n");
+
+    let done = section_patch(&served, &doc, json!("1"), "newer", json!({}));
+
+    assert!(!refused(&done), "{done}");
+    assert_eq!(kept(&done)["section"]["at"], 1, "{done}");
+    assert_eq!(
+        served.body(&doc),
+        "Title\n\n## Resumen\n\nold\n\n## Next\n\nnewer\n"
+    );
+}
+
+#[test]
+fn a_section_patch_that_opens_with_a_new_title_says_the_heading_was_renamed() {
+    let served = Served::new();
+    let doc = served.wrote("Title\n\n## Resumen\n\nold\n\n## Next\n\nmore\n");
+
+    let done = section_patch(
+        &served,
+        &doc,
+        json!("Resumen"),
+        "## Sumario\n\nnew\n",
+        json!({}),
+    );
+
+    assert!(!refused(&done), "{done}");
+    let text = said(&done);
+    assert!(
+        text.contains("its heading renamed \"Resumen\" to \"Sumario\""),
+        "{text}"
+    );
+    assert_eq!(kept(&done)["section"]["at"], 0, "{done}");
+    assert_eq!(kept(&done)["section"]["title"], "Sumario", "{done}");
+    assert_eq!(kept(&done)["section"]["was"], "Resumen", "{done}");
+}

@@ -5696,14 +5696,14 @@ fn an_argument_of_the_wrong_shape_is_refused_instead_of_read_another_way() {
 
     let said = served.call(
         "doc_edit",
-        serde_json::json!({ "mode": "patch", "doc": &doc, "section": "Uno", "content": "## Uno\n\ny" }),
+        serde_json::json!({ "mode": "patch", "doc": &doc, "from": "uno", "to": 5, "content": "## Uno\n\ny" }),
     );
 
     assert_eq!(said["result"]["isError"], true, "{said}");
     let told = said["result"]["content"][0]["text"].as_str().unwrap();
     assert!(
-        told.contains("`section` takes a whole number, and what came was text"),
-        "the heading's words are not its number: {told}"
+        told.contains("`from` takes a whole number, and what came was text"),
+        "the line's words are not its number: {told}"
     );
 }
 

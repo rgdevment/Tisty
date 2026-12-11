@@ -28,7 +28,7 @@ expression: tool
         "type": "boolean"
       },
       "even_if_shorter": {
-        "description": "To `rewrite`: allow big cuts",
+        "description": "Allow big cuts, sub-headings too",
         "type": "boolean"
       },
       "from": {
@@ -60,7 +60,11 @@ expression: tool
         "type": "string"
       },
       "section": {
-        "type": "integer"
+        "description": "`at` or title; replaces sub-headings too",
+        "type": [
+          "integer",
+          "string"
+        ]
       },
       "to": {
         "type": "integer"

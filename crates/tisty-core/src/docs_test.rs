@@ -4021,3 +4021,17 @@ fn a_writer_given_a_path_still_waits_for_the_lock_and_gives_up_after_it() {
     theirs.unlock().unwrap();
     write_by(room.path(), &by, "mac0-0001", "# Acta\n\ndos\n").unwrap();
 }
+
+#[test]
+fn a_title_finds_its_headings_whatever_its_case_and_leading_hashes_and_never_inside_a_fence() {
+    let body = "# Uno\n## Notas\n```\n## Fenced\n```\n## otro\n## NOTAS\n## #rust\n";
+
+    assert_eq!(super::sections_titled(body, "notas"), vec![1, 3]);
+    assert_eq!(super::sections_titled(body, "## Notas"), vec![1, 3]);
+    assert_eq!(super::sections_titled(body, "  ## Otro "), vec![2]);
+    assert_eq!(super::sections_titled(body, "#rust"), vec![4]);
+    assert_eq!(super::sections_titled(body, "## #rust"), vec![4]);
+    assert_eq!(super::sections_titled(body, " "), Vec::<usize>::new());
+    assert_eq!(super::sections_titled(body, "Fenced"), Vec::<usize>::new());
+    assert_eq!(super::sections_titled(body, "Nope"), Vec::<usize>::new());
+}

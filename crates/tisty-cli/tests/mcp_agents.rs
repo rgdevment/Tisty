@@ -1441,3 +1441,54 @@ fn a_proposal_that_adds_a_line_no_assistant_reads_is_refused_and_nothing_waits()
     assert!(text.contains("nothing was proposed"), "{text}");
     assert!(served.proposal().is_none());
 }
+
+const SECTIONED_RULE: &str = "---\nagent: claude/rule/CLAUDE.md\ntitle: claude · CLAUDE.md\n---\n# Claude\n\n## Style\n\nTests first.\n\n### Naming\n\nlong names\n\n## Tools\n\ncargo\n";
+
+fn with_sections() -> Served {
+    let served = Served::new();
+    person::Person::at(served.home.path()).rewrites_doc(&served.rule, SECTIONED_RULE);
+    served
+}
+
+fn printed(served: &Served) -> String {
+    tisty_core::docs::print_of_text(&served.body(&served.rule))
+}
+
+#[test]
+fn a_section_named_by_title_on_an_agent_file_proposes_that_section_only() {
+    let served = with_sections();
+
+    served.proposes(
+        "doc_edit",
+        json!({ "doc": served.rule, "mode": "patch", "section": "tools", "print": printed(&served), "content": "cargo test" }),
+    );
+
+    let proposal = served.proposal().unwrap();
+    assert_eq!(
+        proposal,
+        SECTIONED_RULE.replace("## Tools\n\ncargo\n", "## Tools\n\ncargo test\n"),
+        "{proposal}"
+    );
+}
+
+#[test]
+fn a_section_patch_on_an_agent_file_that_would_drop_a_sub_heading_is_refused() {
+    let served = with_sections();
+
+    served.refuses_by(
+        "doc_edit",
+        json!({ "doc": served.rule, "mode": "patch", "section": "Style", "print": printed(&served), "content": "Tests last." }),
+        &["\"Naming\""],
+    );
+
+    served.proposes(
+        "doc_edit",
+        json!({ "doc": served.rule, "mode": "patch", "section": "Style", "print": printed(&served), "content": "Tests last.", "even_if_shorter": true }),
+    );
+    let proposal = served.proposal().unwrap();
+    assert!(
+        proposal.contains("Tests last.") && !proposal.contains("Naming"),
+        "{proposal}"
+    );
+    assert!(proposal.contains("## Tools\n\ncargo"), "{proposal}");
+}
