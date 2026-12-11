@@ -165,7 +165,7 @@ fn task_tools(items: Items) -> Vec<Value> {
             "name": "task_update",
             "title": "Update open task metadata",
             "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false },
-            "description": "Change an open task's title, description, dates, reminders, priority, tags, list or parent, its owner, or who leads it. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). Dates, priority and tags change on any open task when asked; null clears a date, `priority` or `part_of`. Returns what changed.",
+            "description": "Change an open task's title, description, dates, reminders, priority, tags, list or parent, its owner, or who leads it. Steps/`state` via `task_edit_steps`, journal via `task_note`, done via `task_resolve`. `description` replaces whole (read first). Dates, priority and tags change on any open task when asked; null clears a date, `priority` or `part_of`. Returns what changed and, in `was`, what it replaced.",
             "inputSchema": on_a_task(
                 json!({
                     "title": { "type": "string" },
@@ -174,7 +174,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "deadline": { "type": ["string", "null"], "description": "YYYY-MM-DD" },
                     "add_reminders": { "type": "array", "items": { "type": "string" } },
                     "remove_reminders": { "type": "array", "items": { "type": "string" } },
-                    "priority": { "type": ["string", "null"], "enum": ["do", "decide", "delegate", "minor", null] },
+                    "priority": { "type": ["string", "null"], "enum": ["do", "decide", "delegate", "minor", null], "description": "Eisenhower quadrant; null clears" },
                     "add_tags": { "type": "array", "items": { "type": "string" } },
                     "remove_tags": { "type": "array", "items": { "type": "string" } },
                     "list": { "type": "string" },

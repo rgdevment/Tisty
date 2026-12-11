@@ -68,10 +68,21 @@ pub(super) fn task_update(
                 .into(),
         ));
     }
+    let mut before = None;
     if !asked.is_empty() {
         let (state, _) = opened(paths)?;
         let (_, task) = reaching(&state, &said)?;
         asked.patched(&state, task)?;
+        before = Some(Before::of(task));
+    }
+    let adds_bells = args.get("add_reminders").is_some();
+    if before.is_none() && adds_bells {
+        // A task out of reach is refused below, in the usual words.
+        before = opened(paths).ok().and_then(|(state, _)| {
+            reaching(&state, &said)
+                .ok()
+                .map(|(_, task)| Before::of(task))
+        });
     }
     let named_list = super::new_lists::made_if_asked(paths, args)?;
     let mut answers = Vec::new();
@@ -82,11 +93,79 @@ pub(super) fn task_update(
         let (state, _) = opened(paths)?;
         let (id, task) = reaching(&state, &said)?;
         let patch = asked.patched(&state, task)?;
-        answers.push(asked.write(paths, id, &task.title, patch)?);
+        let was = before.clone().unwrap_or_else(|| Before::of(task));
+        answers.push(asked.write(paths, id, &task.title, patch, &was)?);
     }
+    if adds_bells
+        && asked.remove_reminders.is_empty()
+        && let Some(was) = &before
+        && let Some(rung) = rung_before(paths, &said, was)
+    {
+        answers.push(rung);
+    }
+    let was = joined_was(&answers);
     let mut answer = super::surface::merge_answers(answers);
+    if let (Some(was), Some(fields)) = (was, answer["structuredContent"].as_object_mut()) {
+        fields.insert("was".into(), was);
+    }
     told_of_list(&mut answer, named_list);
     Ok(answer)
+}
+
+#[derive(Clone)]
+struct Before {
+    priority: Priority,
+    tags: Vec<String>,
+    reminders: Vec<String>,
+}
+
+impl Before {
+    fn of(task: &Task) -> Self {
+        Self {
+            priority: task.priority,
+            tags: task
+                .tags
+                .iter()
+                .map(|one| one.as_str().to_string())
+                .collect(),
+            reminders: task
+                .reminders
+                .iter()
+                .map(|one| one.at.to_string())
+                .collect(),
+        }
+    }
+}
+
+fn rung_before(paths: &Paths, said: &str, was: &Before) -> Option<Value> {
+    let (state, _) = opened(paths).ok()?;
+    let (id, task) = reaching(&state, said).ok()?;
+    let now: Vec<String> = task
+        .reminders
+        .iter()
+        .map(|one| one.at.to_string())
+        .collect();
+    if now == was.reminders {
+        return None;
+    }
+    Some(told(
+        format!(
+            "Its reminders {} \u{2192} {}.",
+            listed(was.reminders.iter().cloned()),
+            listed(now.iter().cloned())
+        ),
+        json!({ "id": id.to_string(), "was": { "reminders": was.reminders } }),
+    ))
+}
+
+fn joined_was(answers: &[Value]) -> Option<Value> {
+    let mut all = Map::new();
+    for one in answers {
+        if let Some(was) = one["structuredContent"]["was"].as_object() {
+            all.extend(was.iter().map(|(key, one)| (key.clone(), one.clone())));
+        }
+    }
+    (!all.is_empty()).then_some(Value::Object(all))
 }
 
 fn told_of_list(answer: &mut Value, made: Option<String>) {
@@ -244,30 +323,44 @@ impl Asked {
         id: TaskId,
         title: &str,
         patch: TaskPatch,
+        before: &Before,
     ) -> Result<Value, Refused> {
         let mut said = Vec::new();
         let mut kept = json!({ "id": id.to_string(), "title": title });
+        let mut was = Map::new();
         if patch != TaskPatch::default() {
             let (_, mut store) = opened(paths)?;
             if let Some(priority) = patch.priority {
                 kept["priority"] = json!(spoken(priority));
-                said.push(match priority {
-                    Priority::Unset => "its priority is cleared".to_string(),
-                    other => format!("its priority is {}", spoken(other)),
-                });
+                was.insert("priority".into(), json!(spoken(before.priority)));
+                said.push(format!(
+                    "its priority {} \u{2192} {}",
+                    spoken(before.priority),
+                    spoken(priority)
+                ));
             }
             if let Some(tags) = &patch.tags {
                 let tags: Vec<&str> = tags.iter().map(Tag::as_str).collect();
                 kept["tags"] = json!(tags);
-                said.push(format!("its tags are {}", listed(tags.iter().copied())));
+                was.insert("tags".into(), json!(before.tags));
+                said.push(format!(
+                    "its tags {} \u{2192} {}",
+                    listed(before.tags.iter().cloned()),
+                    listed(tags.iter().copied())
+                ));
             }
             if let Some(bells) = &patch.reminders {
                 let bells: Vec<String> = bells.iter().map(|one| one.at.to_string()).collect();
-                said.push(match bells.is_empty() {
-                    true => "it rings no more".to_string(),
-                    false => format!("it rings at {}", bells.join(", ")),
-                });
+                was.insert("reminders".into(), json!(before.reminders));
+                said.push(format!(
+                    "its reminders {} \u{2192} {}",
+                    listed(before.reminders.iter().cloned()),
+                    listed(bells.iter().cloned())
+                ));
                 kept["reminders"] = json!(bells);
+            }
+            if !was.is_empty() {
+                kept["was"] = Value::Object(was);
             }
             store
                 .append(Op::TaskUpdate { id, d: patch })
