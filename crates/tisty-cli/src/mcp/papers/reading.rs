@@ -175,21 +175,7 @@ pub(in crate::mcp) fn walked(
     kept_of.insert("doc".into(), json!(which));
     kept_of.insert("print".into(), json!(card.print));
     let (outline, left) = outline_into(&under, &mut kept_of);
-    let shown = outline
-        .iter()
-        .map(|one| {
-            format!(
-                "{}{} (at {})  ·  lines {}-{}, {} chars",
-                "  ".repeat(one.level.saturating_sub(head.level)),
-                one.title,
-                one.at,
-                one.line,
-                one.to,
-                one.chars
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
+    let shown = outline_said(&outline, head.level);
     Ok(mirrored(format!("{shown}{left}"), Value::Object(kept_of)))
 }
 
@@ -321,21 +307,7 @@ pub(in crate::mcp) fn outlined(
         kept_of.insert("locked".into(), json!(true));
     }
 
-    let mut shown = outline
-        .iter()
-        .map(|one| {
-            format!(
-                "{}{} (at {})  ·  lines {}-{}, {} chars",
-                "  ".repeat(one.level - 1),
-                one.title,
-                one.at,
-                one.line,
-                one.to,
-                one.chars
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
+    let mut shown = outline_said(&outline, 1);
     if shown.is_empty() {
         shown = format!(
             "{} holds no headings — {} words in all.",
@@ -703,7 +675,16 @@ pub(super) fn by_parts(
         Part::Outline => {
             kept_of.insert("whole".into(), json!(false));
             let all = tisty_core::docs::outlined(body);
-            let (_, left) = outline_into(&all, &mut kept_of);
+            let (held, left) = outline_into(&all, &mut kept_of);
+            let shown = match held.is_empty() {
+                true => {
+                    "It has no headings, so it reads only by lines or by characters.".to_string()
+                }
+                false => format!(
+                    "Its outline, each heading with the `at` that `section` takes:\n\n{}",
+                    outline_said(&held, 1)
+                ),
+            };
             let how = match past {
                 true => {
                     "Ask for a part with `section`, with `from` and `to`, or with `chars`, \
@@ -716,12 +697,13 @@ pub(super) fn by_parts(
                      times more, and risks writing over what the person did meanwhile."
                 }
             };
-            Ok(told(
-                format!(
-                    "{warned}{title}\n\nThis one holds {} characters, so here is what is in it \
-                     rather than the whole of it. {how}{left}",
-                    body.chars().count()
-                ),
+            let size = format!(
+                "This one holds {} characters, so here is what is in it rather than the whole of it.",
+                body.chars().count()
+            );
+            kept_of.insert("said".into(), json!(format!("{size} {how}")));
+            Ok(mirrored(
+                format!("{warned}{title}\n\n{size} {shown}{left}\n\n{how}"),
                 Value::Object(kept_of),
             ))
         }
@@ -1073,6 +1055,23 @@ fn ends_of(many: Vec<&Heading>, room: usize) -> Vec<&Heading> {
     let head = room / 2;
     let tail = &many[many.len() - (room - head)..];
     many[..head].iter().chain(tail).copied().collect()
+}
+
+fn outline_said(held: &[&Heading], top: usize) -> String {
+    held.iter()
+        .map(|one| {
+            format!(
+                "{}{} (at {})  ·  lines {}-{}, {} chars",
+                "  ".repeat(one.level.saturating_sub(top)),
+                one.title,
+                one.at,
+                one.line,
+                one.to,
+                one.chars
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn outline_into<'a>(
