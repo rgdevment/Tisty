@@ -979,7 +979,8 @@ this computer and sending nothing:
   ending in `.before-tisty-last`, both deleted once nothing of Tisty is left in
   the file. If it made the file's folder, a third file, ending in
   `.before-tisty-folders`, says how many folders it made, and those folders go
-  with the file if nothing else is left in them. And in the window's own storage on this computer: which
+  with the file if nothing else is left in them. And in the window's own
+  storage on this computer: which
   agents were already offered to you and, if you press **Not now** on a notice,
   which agent it was and the path it pointed at, so as not to repeat it, until
   that agent finds Tisty again. None of it is synced, backed up, put in a
