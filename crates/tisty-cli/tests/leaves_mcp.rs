@@ -1924,7 +1924,7 @@ what we meant to do",
     );
     served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&doc], "body": "it has had its day" }),
+        serde_json::json!({ "action": "flag", "docs": [&doc], "reason": "obsolete", "body": "it has had its day" }),
     );
 
     let said = served.call(
@@ -3495,7 +3495,7 @@ fn a_count_of_pages_says_how_many_of_them_are_not_awake() {
     );
     served.call(
         "doc_annotate",
-        serde_json::json!({ "action": "flag", "docs": [&one], "body": "it has had its day" }),
+        serde_json::json!({ "action": "flag", "docs": [&one], "reason": "obsolete", "body": "it has had its day" }),
     );
 
     let listed = served.call(
