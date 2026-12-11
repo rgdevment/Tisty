@@ -1331,3 +1331,49 @@ fn a_tool_named_for_history_is_pointed_at_the_two_that_hold_it() {
         "{said}"
     );
 }
+
+#[test]
+fn a_long_past_version_names_its_headings_in_the_text_with_the_version_hint() {
+    let served = Served::new();
+    let long: String = (1..=20)
+        .map(|n| {
+            format!(
+                "## Sesión {n}\n\n{}\n\n",
+                "Lo acordado ese día. ".repeat(30)
+            )
+        })
+        .collect();
+    let long = format!("# Bitácora\n\n{long}");
+    assert!(long.chars().count() > 12_000);
+    let doc = served.wrote(&long);
+    served
+        .person()
+        .rewrites_doc(&doc, "# Bitácora\n\nResumida.\n");
+    let version = served.versions(&doc)["versions"][0]["version"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    let whole = served.call("workspace_read", json!({ "doc": doc, "version": version }));
+
+    went(&whole);
+    let told = words(&whole);
+    assert!(
+        told.contains("Its outline, each heading with the `at` that `section` takes:"),
+        "{told}"
+    );
+    assert!(told.contains("Bitácora (at 0)"), "{told}");
+    assert!(told.contains("  Sesión 3 (at 3)"), "{told}");
+    assert!(told.contains("sending `version` again"), "{told}");
+    let hint = whole["structuredContent"]["said"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(
+        hint.contains("sending `version` again") && !hint.contains("(at "),
+        "{whole}"
+    );
+    assert_eq!(
+        whole["structuredContent"]["outline"][3]["title"], "Sesión 3",
+        "{whole}"
+    );
+}

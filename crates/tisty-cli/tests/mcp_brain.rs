@@ -1784,3 +1784,39 @@ fn a_write_that_kept_the_outline_leaves_numbers_working() {
         "{body}"
     );
 }
+
+#[test]
+fn reading_a_long_document_whole_brings_its_outline_and_makes_the_numbers_good_again() {
+    let served = Served::new();
+    let mut long = String::from("# Plan\n\n");
+    for (n, name) in ["One", "Two", "Three"].iter().enumerate() {
+        long.push_str(&format!("## {name}\n\n"));
+        for line in 0..120 {
+            long.push_str(&format!("Paragraph {n}.{line} that fills the space.\n\n"));
+        }
+    }
+    assert!(long.chars().count() > 12_000);
+    let doc = served.person().writes_doc(&long);
+    let mut talk = served.connect();
+    let done = moved_outline(&mut talk, &doc);
+    let stale = talk.asked(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "section": 3, "print": done["print"], "content": "new" }),
+    );
+    assert_eq!(stale["isError"], true, "{stale}");
+
+    let read = talk.call("workspace_read", json!({ "doc": doc }));
+    assert!(read["structuredContent"]["outline"].is_array(), "{read}");
+    assert!(read["structuredContent"].get("body").is_none(), "{read}");
+    let said = talk.call(
+        "doc_edit",
+        json!({ "mode": "patch", "doc": doc, "section": 3, "content": "new" }),
+    );
+
+    assert_eq!(
+        said["structuredContent"]["section"]["title"], "Two",
+        "{said}"
+    );
+    let body = on_disk(&served, &doc);
+    assert!(body.contains("## Two\n\nnew\n"), "{body}");
+}

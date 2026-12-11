@@ -608,3 +608,132 @@ fn a_section_read_by_its_title_brings_that_section_and_its_marks() {
     );
     assert!(unknown.contains("Later"), "{unknown}");
 }
+
+fn filler(chars: usize) -> String {
+    let mut body = String::new();
+    let mut n = 0;
+    while body.chars().count() < chars {
+        n += 1;
+        body.push_str(&format!("Line {n} with words that fill the space.\n\n"));
+    }
+    body
+}
+
+#[test]
+fn a_long_document_read_whole_names_every_heading_in_its_text_with_its_at_and_lines() {
+    let served = Served::new();
+    let body = format!(
+        "# Handbook\n\n## Chapter A\n\n### Part A1\n\n{}## Chapter B\n\n### Part B1\n\n#### Detail B1x\n\n{}",
+        filler(6_000),
+        filler(7_000)
+    );
+    assert!(body.chars().count() > 12_000);
+    let doc = served.person().writes_doc(&body);
+    let mut talk = served.connect();
+
+    let said = talk.call("workspace_read", json!({ "doc": doc }));
+
+    let told = text(&said);
+    assert!(told.contains("rather than the whole of it"), "{told}");
+    assert!(
+        told.contains("Its outline, each heading with the `at` that `section` takes:"),
+        "{told}"
+    );
+    let outline = shown(&said)["outline"].as_array().unwrap();
+    assert_eq!(outline.len(), 5, "{said}");
+    for one in outline {
+        let line = format!(
+            "{} (at {})  ·  lines {}-{}, {} chars",
+            one["title"].as_str().unwrap(),
+            one["at"],
+            one["line"],
+            one["to"],
+            one["chars"]
+        );
+        assert!(told.contains(&line), "{line}\n{told}");
+    }
+    assert!(told.contains("\nHandbook (at 0)  ·  lines 1-"), "{told}");
+    assert!(told.contains("\n  Chapter A (at 1)  ·  lines 3-"), "{told}");
+    assert!(told.contains("\n    Part A1 (at 2)  ·  lines 5-"), "{told}");
+    assert!(told.contains("\n  Chapter B (at 3)  ·  lines "), "{told}");
+    let hint = shown(&said)["said"].as_str().unwrap_or_default();
+    assert!(
+        hint.contains("`section`") && !hint.contains("(at "),
+        "{said}"
+    );
+    assert_eq!(shown(&said)["whole"], false, "{said}");
+    assert!(shown(&said).get("body").is_none(), "{said}");
+}
+
+#[test]
+fn a_long_document_without_headings_says_it_has_none_and_reads_by_lines_or_characters() {
+    let served = Served::new();
+    let body = format!("Plain notes\n\n{}", filler(13_000));
+    let doc = served.person().writes_doc(&body);
+    let mut talk = served.connect();
+
+    let said = talk.call("workspace_read", json!({ "doc": doc }));
+
+    let told = text(&said);
+    assert!(
+        told.contains("It has no headings, so it reads only by lines or by characters."),
+        "{told}"
+    );
+    assert!(!told.contains("Its outline"), "{told}");
+    let hint = shown(&said)["said"].as_str().unwrap_or_default();
+    assert!(
+        hint.contains("`section`") && !hint.contains("(at "),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_long_document_with_more_than_a_hundred_and_twenty_headings_says_how_many_are_left_out() {
+    let served = Served::new();
+    let mut body = String::from("# Log\n\n");
+    for n in 1..=150 {
+        body.push_str(&format!(
+            "## Entry {n}\n\nWork done that day, in words, {}\n\n",
+            "and more words. ".repeat(6)
+        ));
+    }
+    assert!(body.chars().count() > 12_000);
+    let doc = served.person().writes_doc(&body);
+    let mut talk = served.connect();
+
+    let said = talk.call("workspace_read", json!({ "doc": doc }));
+
+    let left = shown(&said)["outline_left"].as_u64().unwrap();
+    let held = shown(&said)["outline"].as_array().unwrap().len();
+    assert!(left > 0, "{said}");
+    assert_eq!(held as u64 + left, 151, "{said}");
+    let told = text(&said);
+    assert!(told.contains(&format!("{left} ")), "{told}");
+    assert!(told.contains("Entry 1 (at 1)"), "{told}");
+    let hint = shown(&said)["said"].as_str().unwrap_or_default();
+    assert!(
+        hint.contains("`section`") && !hint.contains("(at "),
+        "{said}"
+    );
+}
+
+#[test]
+fn the_card_of_a_document_keeps_its_text_line_by_line() {
+    let served = Served::new();
+    let doc = served
+        .person()
+        .writes_doc("# Plan\n\nIntro.\n\n## One\n\nA.\n\n### Deep\n\nB.\n\n## Two\n\nC.\n");
+    let mut talk = served.connect();
+
+    let said = talk.call("workspace_read", json!({ "doc": doc, "view": "card" }));
+
+    let told = text(&said);
+    for line in [
+        "Plan (at 0)  ·  lines 1-15, 53 chars",
+        "\n  One (at 1)  ·  lines 5-11, 25 chars",
+        "\n    Deep (at 2)  ·  lines 9-11, 13 chars",
+        "\n  Two (at 3)  ·  lines 13-15, 11 chars",
+    ] {
+        assert!(told.contains(line), "{line}\n{told}");
+    }
+}
