@@ -43,7 +43,7 @@ expression: tool
         "type": "string"
       },
       "steps": {
-        "description": "Refs or texts (<=100 chars to add)",
+        "description": "Refs or texts (<=100 chars to add); a note's ID to mark it",
         "items": {
           "type": "string"
         },

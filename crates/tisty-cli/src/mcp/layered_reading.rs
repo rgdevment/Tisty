@@ -32,6 +32,8 @@ const DIGEST_IN_INDEX: usize = 1_500;
 const CLOSED_RECORDS_WHEN_FINISHED: usize = 10;
 const LINKED_SHOWN: usize = 10;
 const LINKED_AT_LEAST: usize = 3;
+// A marked note is named by its first line, up to this many characters.
+const KEY_NOTE_UP_TO: usize = 200;
 // A part's state on its line in the mother: its first line, then narrower, then only `(old)`.
 const PART_STATE_UP_TO: usize = 120;
 const PART_STATE_NARROW: usize = 60;
@@ -352,10 +354,19 @@ impl Reading<'_> {
                 counts.push(format!("{open} {word}"));
             }
         }
-        let notes = self.notes_on(Some(step.id)).len();
+        let on_it = self.notes_on(Some(step.id));
+        let notes = on_it.len();
         if notes > 0 {
             kept["notes"] = json!(notes);
             counts.push(format!("{notes} note(s)"));
+        }
+        let key = on_it
+            .iter()
+            .filter(|one| self.task.important(one.id).is_some())
+            .count();
+        if key > 0 {
+            kept["key"] = json!(key);
+            counts.push(format!("{key} key"));
         }
         if step.paged {
             kept["page"] = json!(true);
@@ -467,11 +478,15 @@ impl Reading<'_> {
         marks
             .into_iter()
             .filter_map(|(target, marked)| {
+                let by = self.who(&marked.by, marked.via.as_deref());
+                if let Some(note) = super::layer_refs::note(self.task, &target.to_string()) {
+                    return Some(self.key_note(note, marked, by));
+                }
                 let named = match refs.find(self.task, &refs.of_id(*target))? {
                     Held::Step(one) => one.text.clone(),
                     Held::Record(one) => one.title.clone(),
+                    Held::Note(_) => return None,
                 };
-                let by = self.who(&marked.by, marked.via.as_deref());
                 let mut kept =
                     json!({ "ref": refs.of_id(*target), "text": named, "at": when(marked.at) });
                 if let Some(by) = &by {
@@ -486,6 +501,34 @@ impl Reading<'_> {
                 Some((told, kept))
             })
             .collect()
+    }
+
+    /// A marked note by its first line and id; one replaced since is told by the note that
+    /// replaced it, so the index never names words that no longer stand.
+    fn key_note(
+        &self,
+        note: &LogEntry,
+        marked: &tisty_core::model::Marked,
+        by: Option<String>,
+    ) -> (String, Value) {
+        let mut now = note;
+        while let Some(newer) = self.task.journal().find(|one| one.replaces == Some(now.id)) {
+            now = newer;
+        }
+        let line = kept_here(&tisty_core::mother::first_line_of(&now.body));
+        let (line, _) = clipped(&line, KEY_NOTE_UP_TO);
+        let mut kept = json!({ "note": now.id.to_string(), "text": line, "at": when(marked.at) });
+        let mut about = vec![when(marked.at)];
+        if let Some(by) = by {
+            about.push(format!("by {by}"));
+            kept["by"] = json!(by);
+        }
+        if now.id != note.id {
+            about.push(format!("replaced; it marked note {}", note.id));
+            kept["replaced"] = json!(note.id.to_string());
+        }
+        let told = format!("\n- note {} «{line}» ({})", now.id, about.join(", "));
+        (told, kept)
     }
 
     fn steps_part(&self, refs: &Refs, shown: Shown, told: &mut Told) -> usize {
@@ -764,6 +807,11 @@ impl Reading<'_> {
                 bottom.text.push_str("\n\nMarked important:");
                 for (said, _) in &important {
                     bottom.text.push_str(said);
+                }
+                if important.iter().any(|(_, kept)| kept.get("note").is_some()) {
+                    bottom
+                        .text
+                        .push_str("\n(`ref` with a note's id opens it whole.)");
                 }
                 bottom.whole.insert(
                     "important".into(),
@@ -1126,6 +1174,7 @@ pub(super) fn read(
                     told
                 }
                 Some(Held::Record(record)) => reading.record_read(&refs, record),
+                Some(Held::Note(one)) => reading.note_read(&refs, one),
                 None if let Some(one) = super::layer_refs::note(reading.task, said) => {
                     reading.note_read(&refs, one)
                 }

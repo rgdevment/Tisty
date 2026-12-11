@@ -339,6 +339,8 @@ export const giveToAgent = (id: string): Promise<Task> => invoke("give_to_agent"
 export const ownerSeen = (id: string): Promise<Task> => invoke("owner_seen", { id });
 export const stepsSaid = (id: string, keep: boolean, steps: string[]): Promise<Task> =>
   invoke("steps_said", { id, steps, keep });
+export const unmark = (id: string, target: string): Promise<Task> =>
+  invoke("unmark", { id, target });
 // What this round wrote has to reach the page before closing reads it.
 export const complete = (id: string, also?: string[], summary?: string): Promise<Task> =>
   closed(id, false, (staying) => invoke("complete", { id, also, summary, staying }));

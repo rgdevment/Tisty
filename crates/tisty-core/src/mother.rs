@@ -73,6 +73,8 @@ pub struct PartLine<'a> {
     pub important: usize,
     pub agents: bool,
     pub waiting: Option<Waiting>,
+    /// Journal notes marked important: the decisions and blocks the part keeps.
+    pub key: usize,
     /// The agent's part with every step ticked and nothing left, not said done yet.
     pub say_done: bool,
 }
@@ -92,6 +94,25 @@ impl PartLine<'_> {
             (false, StepStage::Discarded) => 5,
         }
     }
+}
+
+/// The journal notes marked important, newest first: a decision or a block, never an alert.
+pub fn key_notes(task: &Task) -> Vec<&LogEntry> {
+    let mut notes: Vec<&LogEntry> = task
+        .journal()
+        .filter(|one| task.important(one.id).is_some())
+        .collect();
+    notes.sort_by_key(|one| std::cmp::Reverse(one.at));
+    notes
+}
+
+/// A note's first line that says something, as the index names it.
+pub fn first_line_of(body: &str) -> String {
+    body.lines()
+        .map(str::trim)
+        .find(|one| !one.is_empty())
+        .unwrap_or_default()
+        .to_string()
 }
 
 // A mark counts while what it marks is still to do.
@@ -116,6 +137,7 @@ pub fn part_line<'a>(state: &State, part: &'a Task) -> PartLine<'a> {
         important: marked(part),
         agents: state.agents_own(part),
         waiting: waiting(part),
+        key: key_notes(part).len(),
         say_done: !part.folded() && state.agents_own(part) && all_ticked(part),
     }
 }

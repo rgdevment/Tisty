@@ -194,7 +194,7 @@ fn task_tools(items: Items) -> Vec<Value> {
             "inputSchema": on_a_task(
                 json!({
                     "action": { "type": "string", "enum": ["add", "tick", "untick", "reword", "remove", "set_state", "discard", "undiscard", "important", "unimportant", "move"] },
-                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Refs or texts (<=100 chars to add)" },
+                    "steps": { "type": "array", "items": { "type": "string" }, "description": "Refs or texts (<=100 chars to add); a note's ID to mark it" },
                     "step": { "type": "string", "description": "Ref or text" },
                     "before": { "type": "string" },
                     "after": { "type": "string" },
@@ -220,6 +220,7 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "replaces": { "type": "string", "description": "ID of your note this supersedes" },
                     "note": { "type": "string" },
                     "step": { "type": "string" },
+                    "important": { "type": "boolean", "description": "A decision, block or must-know: the index lists it" },
                     "record": record_field()
                 }),
                 &["action", "body"],

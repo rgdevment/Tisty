@@ -64,6 +64,7 @@ interface Props {
   onGive?: () => void;
   onOwnerSeen?: () => void;
   onStepsSaid?: (keep: boolean, steps: string[]) => Promise<unknown>;
+  onUnmark?: (target: string) => void;
   onErase: () => void;
   onFold: (away: boolean) => void;
   onReadAs: (how: "story" | "trace") => void;
@@ -113,6 +114,7 @@ export default function Detail({
   onGive,
   onOwnerSeen,
   onStepsSaid,
+  onUnmark,
   onErase,
   onFold,
   onReadAs,
@@ -335,7 +337,13 @@ export default function Detail({
           <PrSection task={task} layers={layers} onGo={setLayer} onPart={onOpenPart} />
         </>
       ) : (
-        <History task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
+        <History
+          task={task}
+          onError={onError}
+          onDoc={onDoc}
+          onTask={onOpenPart}
+          onUnmark={onUnmark}
+        />
       )}
       <Rounds task={task} onError={onError} onDoc={onDoc} onTask={onOpenPart} />
     </>
@@ -370,6 +378,7 @@ export default function Detail({
       lists={lists}
       onGo={setLayer}
       onStepsSaid={onStepsSaid && answer}
+      onUnmark={onUnmark}
       onDoc={onDoc}
       onTask={onOpenPart}
       onError={onError}

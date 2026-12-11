@@ -23,6 +23,10 @@ expression: tool
       "body": {
         "type": "string"
       },
+      "important": {
+        "description": "A decision, block or must-know: the index lists it",
+        "type": "boolean"
+      },
       "note": {
         "type": "string"
       },

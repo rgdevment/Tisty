@@ -245,6 +245,34 @@ fn a_part_of_the_persons_never_comes_up_and_the_own_step_does() {
 }
 
 #[test]
+fn a_marked_note_never_changes_what_is_up_next() {
+    let mut task = task(&["one", "two"]);
+    let before = in_line(&task).len();
+    let note = crate::model::LogEntry {
+        id: Ulid::generate(),
+        at: jiff::Timestamp::UNIX_EPOCH,
+        tz: None,
+        body: "Decided".into(),
+        by: None,
+        via: None,
+        replaces: None,
+        step: Some(task.steps[1].id),
+    };
+    let id = note.id;
+    task.log.push(note);
+    let unmarked = first(&task);
+
+    task.marks.insert(id, marked());
+
+    assert_eq!(in_line(&task).len(), before);
+    assert_eq!(first(&task), unmarked);
+    assert!(
+        in_line(&task).iter().all(|one| one.why != Why::Important),
+        "a marked note raised nothing"
+    );
+}
+
+#[test]
 fn a_discarded_step_is_never_in_line() {
     let mut task = task(&["one", "two"]);
     task.steps[0].dropped = Some(dropped());

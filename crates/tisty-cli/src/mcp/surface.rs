@@ -583,14 +583,22 @@ fn task_edit_steps(paths: &Paths, args: &Value) -> Result<Value, Refused> {
 fn task_note(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let action = require_enum(args, "action", &["add", "reword"])?;
     if action == "reword"
-        && let Some(name) = ["step", "record"]
+        && let Some(name) = ["step", "record", "important"]
             .into_iter()
             .find(|one| args.get(*one).is_some())
     {
         return Err(Refused::Tool(format!(
-            "`{name}` goes with `action: \"add\"`: a reworded note keeps its step, and a record \
-             moves on with a new note."
+            "`{name}` goes with `action: \"add\"`: a reworded note keeps its step and its mark, \
+             and a record moves on with a new note. To mark a note you have, `task_edit_steps` \
+             (`action: \"important\"`) takes its id."
         )));
+    }
+    if args.get("record").is_some() && args.get("important").is_some() {
+        return Err(Refused::Tool(
+            "`important` goes on a plain note, not with `record`: a record on a step is marked \
+             with `task_edit_steps` (`action: \"important\"`) and its `ref`. Nothing was written."
+                .into(),
+        ));
     }
     let clean = Value::Object(map_without(args, &["action"]));
     match action {

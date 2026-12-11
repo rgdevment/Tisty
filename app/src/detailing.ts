@@ -19,6 +19,7 @@ import {
   type Task,
   taskDocSettled,
   taskOf,
+  unmark,
 } from "./core";
 import { fill } from "./locales";
 import { queued } from "./saving";
@@ -69,6 +70,7 @@ export const detailOf = (one: Task, h: Hands) => ({
     h.act(answered);
     return answered;
   },
+  onUnmark: (target: string) => h.act(unmark(one.id, target)),
   onErase: () => h.wipe(one),
   onFold: (away: boolean) => h.act(fold(one.id, away)),
   onReadAs: (how: "story" | "trace") => h.act(readAs(one.id, how)),

@@ -533,7 +533,7 @@ fn held_record<'a>(
                 "{said:?} is a step: `ref` in `record` names a record, and a note about a step \
                  names it in `step`. Nothing was written."
             ))),
-            None => Err(Refused::Tool(format!(
+            Some(Held::Note(_)) | None => Err(Refused::Tool(format!(
                 "{said:?} is not a record of {:?}: leave `ref` out and send `kind` to file a new \
                  one. Nothing was written.",
                 task.title

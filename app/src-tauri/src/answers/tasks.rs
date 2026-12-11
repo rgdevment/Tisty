@@ -774,6 +774,37 @@ pub fn steps_said(
         .ok_or_else(|| Refusal::of("notATaskId"))
 }
 
+/// The person takes an agent's important mark off a note, a step or a record; one gone already is left so.
+#[tauri::command]
+pub fn unmark(
+    session: tauri::State<'_, Mutex<Session>>,
+    id: String,
+    target: String,
+) -> Answer<Task> {
+    let id = id.parse().map_err(|_| Refusal::of("notATaskId"))?;
+    let target: ulid::Ulid = target.parse().map_err(|_| Refusal::of("notATaskId"))?;
+    let mut session = held(&session);
+    let marked = session
+        .state
+        .tasks
+        .get(&id)
+        .ok_or_else(|| Refusal::of("notATaskId"))?
+        .important(target)
+        .is_some();
+    if marked {
+        session.commit(Op::TaskMark {
+            id,
+            d: tisty_core::event::Mark::new(target, false),
+        })?;
+    }
+    session
+        .state
+        .tasks
+        .get(&id)
+        .cloned()
+        .ok_or_else(|| Refusal::of("notATaskId"))
+}
+
 #[tauri::command]
 pub fn still_open(session: tauri::State<'_, Mutex<Session>>, id: String) -> Answer<Task> {
     let id = id.parse().map_err(|_| Refusal::of("notATaskId"))?;

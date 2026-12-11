@@ -12,6 +12,7 @@ interface Props {
   lists: List[];
   onGo: (layer: Layer) => void;
   onStepsSaid?: (keep: boolean, steps: string[]) => unknown;
+  onUnmark?: (note: string) => void;
   onDoc?: (id: string) => void;
   onTask?: (id: string) => void;
   onError?: (problem: unknown) => void;
@@ -24,6 +25,7 @@ export default function LayerView({
   lists,
   onGo,
   onStepsSaid,
+  onUnmark,
   onDoc,
   onTask,
   onError,
@@ -37,6 +39,7 @@ export default function LayerView({
           step={at.step}
           onGo={onGo}
           onStepsSaid={task.status === "open" ? onStepsSaid : undefined}
+          onUnmark={onUnmark}
           onDoc={onDoc}
           onTask={onTask}
           onError={onError}
@@ -45,7 +48,16 @@ export default function LayerView({
     case "pr":
       return <LayerPr task={task} record={at.record} onGo={onGo} onError={onError} />;
     case "log":
-      return <TaskLog task={task} onGo={onGo} onError={onError} onDoc={onDoc} onTask={onTask} />;
+      return (
+        <TaskLog
+          task={task}
+          onGo={onGo}
+          onError={onError}
+          onDoc={onDoc}
+          onTask={onTask}
+          onUnmark={onUnmark}
+        />
+      );
     case "history":
       return (
         <LayerHistory task={task} lists={lists} step={at.step} onGo={onGo} onError={onError} />

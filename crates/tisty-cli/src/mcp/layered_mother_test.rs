@@ -915,6 +915,51 @@ fn an_open_part_line_says_its_state_and_its_own_step_up_next() {
 }
 
 #[test]
+fn a_part_line_counts_its_key_notes_and_they_never_make_it_alert() {
+    let mut tale = Tale::new();
+    tale.agent();
+    tale.step("Own step");
+    let part = tale.part("Noted part", "dev_agent");
+    tale.on(part, |t| {
+        t.step("one");
+        t.key_note("Decided: split it", None);
+        t.key_note("Blocked: no key", None);
+        t.note("plain", None);
+    });
+    let quiet = tale.part("Quiet part", "dev_agent");
+    let (told, whole) = tale.room().index();
+
+    let line = &whole["parts"][0];
+    assert_eq!(line["id"], part.to_string(), "{whole}");
+    assert_eq!(line["key"], 2, "{whole}");
+    assert!(line.get("important").is_none(), "{whole}");
+    assert!(line.get("failed").is_none(), "{whole}");
+    assert!(told.contains("2 key note(s)"), "{told}");
+    let other = &whole["parts"][1];
+    assert_eq!(other["id"], quiet.to_string(), "{whole}");
+    assert!(other.get("key").is_none(), "{whole}");
+    assert!(!told.contains("1 key note"), "{told}");
+}
+
+#[test]
+fn a_marked_note_of_a_mother_older_than_its_state_and_fifteen_notes_is_still_listed() {
+    let mut tale = Tale::new();
+    tale.agent();
+    tale.step("Own step");
+    let key = tale.key_note("Decided: one door only", None);
+    for n in 0..15 {
+        tale.note(&format!("noise {n}"), None);
+    }
+    let id = tale.id;
+    state_on(&mut tale, id, "Waiting on the review.");
+    let (told, whole) = tale.room().index();
+
+    assert_eq!(whole["important"][0]["note"], key.to_string(), "{whole}");
+    assert!(told.contains("Marked important:"), "{told}");
+    assert!(told.contains("Decided: one door only"), "{told}");
+}
+
+#[test]
 fn a_part_state_older_than_what_moved_since_reads_old() {
     let mut tale = Tale::new();
     tale.agent();

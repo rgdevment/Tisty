@@ -190,6 +190,78 @@ fn a_part_line_counts_its_failed_pull_requests_and_open_issues_and_alerts_only_w
     assert!(!part_lines(&state, whole)[0].alert());
 }
 
+fn note_at(second: i64, body: &str) -> LogEntry {
+    LogEntry {
+        id: Ulid::generate(),
+        at: at(second),
+        tz: None,
+        body: body.into(),
+        by: None,
+        via: None,
+        replaces: None,
+        step: None,
+    }
+}
+
+#[test]
+fn key_notes_are_the_marked_journal_notes_newest_first() {
+    let mut part = task("Part");
+    let (old, plain, blank, new) = (
+        note_at(1, "Old decision"),
+        note_at(2, "Plain"),
+        note_at(3, "  "),
+        note_at(4, "New block"),
+    );
+    for one in [&old, &blank, &new] {
+        part.marks.insert(one.id, marked());
+    }
+    part.log = vec![old.clone(), plain, blank, new.clone()];
+
+    let kept: Vec<_> = key_notes(&part).iter().map(|one| one.id).collect();
+
+    assert_eq!(kept, [new.id, old.id]);
+    assert!(key_notes(&task("Empty")).is_empty());
+}
+
+#[test]
+fn a_notes_first_line_is_the_first_one_that_says_something() {
+    assert_eq!(
+        first_line_of(
+            "
+  
+  Decided: cache 
+more"
+        ),
+        "Decided: cache"
+    );
+    assert_eq!(first_line_of("one line"), "one line");
+    assert_eq!(
+        first_line_of(
+            " 
+ "
+        ),
+        ""
+    );
+}
+
+#[test]
+fn a_part_line_counts_its_key_notes_and_a_key_note_never_makes_it_alert() {
+    let (mut state, whole, parts) = whole_with_parts(1);
+    let part = state.tasks.get_mut(&parts[0]).unwrap();
+    part.steps.push(step("only", "a0"));
+    let first = note_at(1, "Decided");
+    let second = note_at(2, "Blocked");
+    part.marks.insert(first.id, marked());
+    part.marks.insert(second.id, marked());
+    part.log = vec![first, second, note_at(3, "plain")];
+
+    let line = &part_lines(&state, whole)[0];
+
+    assert_eq!(line.key, 2);
+    assert_eq!(line.important, 0);
+    assert!(!line.alert());
+}
+
 #[test]
 fn parts_come_alerting_first_then_doing_said_todo_done_and_discarded() {
     let (mut state, whole, parts) = whole_with_parts(6);
