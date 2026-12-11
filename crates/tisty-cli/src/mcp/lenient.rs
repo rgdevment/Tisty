@@ -11,11 +11,17 @@ pub(super) fn as_meant(paths: &Paths, name: &str, mut args: Value) -> Value {
     recorded(name, &mut args);
     projected(name, &mut args);
     let keys = task_keys(name);
-    if keys.iter().any(|key| unread_task(&args, key))
+    let pages = doc_keys(name);
+    let tasks_unread = keys.iter().any(|key| unread_task(&args, key));
+    let docs_unread = pages.iter().any(|key| unread_doc(&args, key));
+    if (tasks_unread || docs_unread)
         && let Ok((state, _)) = super::opened(paths)
     {
         for key in keys {
             titled(&state, name, key, &mut args);
+        }
+        for key in pages {
+            doc_titled(&state, name, key, &mut args);
         }
     }
     args
@@ -110,15 +116,75 @@ fn titled(state: &State, name: &str, key: &str, args: &mut Value) {
 
 // A write on a title that an archived task shares could land on the wrong one, so it waits for the id.
 fn only_one_called(state: &State, said: &str, reading: bool) -> Option<TaskId> {
-    let wanted = tisty_core::text::folded(said.trim());
-    let alike: Vec<_> = state
-        .tasks
-        .values()
-        .filter(|one| !one.folded() && tisty_core::text::folded(one.title.trim()) == wanted)
-        .collect();
-    match alike.as_slice() {
+    match super::mistaken::tasks_titled(state, said).as_slice() {
         [one] if reading || one.is_open() => Some(one.id),
         _ => None,
+    }
+}
+
+// Only the keys a tool reads as a document: `after` is a step on `task_edit_steps` and a count on `workspace_search`.
+fn doc_keys(name: &str) -> &'static [&'static str] {
+    match name {
+        "workspace_read" | "doc_edit" | "doc_edit_table" => &["doc"],
+        "workspace_search" => &["doc"],
+        "doc_create" => &["page_of", "translation_of"],
+        "doc_organize" => &["docs", "parent", "page_of", "after", "before", "order"],
+        "doc_annotate" => &["docs", "instead"],
+        "file_transfer" => &["doc", "page_of"],
+        _ => &[],
+    }
+}
+
+fn unread_doc(args: &Value, key: &str) -> bool {
+    match args.get(key) {
+        Some(Value::String(said)) => could_be_a_title(said),
+        Some(Value::Array(many)) => many.iter().filter_map(Value::as_str).any(could_be_a_title),
+        _ => false,
+    }
+}
+
+// A doc id or a task id already says what it means, and the state is not opened for it.
+fn could_be_a_title(said: &str) -> bool {
+    let said = said.trim();
+    !said.is_empty() && !doc_id_shaped(said) && said.parse::<TaskId>().is_err()
+}
+
+// Ids read like q7ntmzbm-0001: eight letters or digits, a dash, four digits.
+fn doc_id_shaped(said: &str) -> bool {
+    said.split_once('-').is_some_and(|(head, tail)| {
+        head.len() == 8
+            && head
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+            && tail.len() == 4
+            && tail.bytes().all(|b| b.is_ascii_digit())
+    })
+}
+
+fn doc_titled(state: &State, name: &str, key: &str, args: &mut Value) {
+    let reading = reads_only(name);
+    match args.get_mut(key) {
+        Some(Value::Array(many)) => many
+            .iter_mut()
+            .for_each(|one| one_doc_titled(state, reading, key, one)),
+        Some(one) => one_doc_titled(state, reading, key, one),
+        None => {}
+    }
+}
+
+fn one_doc_titled(state: &State, reading: bool, key: &str, said: &mut Value) {
+    let Some(text) = said.as_str().map(str::to_string) else {
+        return;
+    };
+    let text = text.trim();
+    if !could_be_a_title(text) || super::mistaken::named_document(state, text).is_some() {
+        return;
+    }
+    if let Some(kept) = super::mistaken::the_one_doc_titled(state, text, reading)
+        && !tisty_core::task_docs::behind(state).contains_key(text)
+    {
+        *said = json!(kept.file);
+        note(format!("`{key}: {text:?}` as the one document titled so"));
     }
 }
 
