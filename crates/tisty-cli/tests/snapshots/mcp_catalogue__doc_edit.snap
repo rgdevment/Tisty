@@ -28,7 +28,7 @@ expression: tool
         "type": "boolean"
       },
       "even_if_shorter": {
-        "description": "Allow big cuts, sub-headings too",
+        "description": "To `rewrite`: allow big cuts; to a `section` patch: drop its sub-headings",
         "type": "boolean"
       },
       "from": {
@@ -60,7 +60,7 @@ expression: tool
         "type": "string"
       },
       "section": {
-        "description": "`at` or title; replaces sub-headings too",
+        "description": "Heading's `at` or title; a patch replaces what is under it, sub-headings too",
         "type": [
           "integer",
           "string"

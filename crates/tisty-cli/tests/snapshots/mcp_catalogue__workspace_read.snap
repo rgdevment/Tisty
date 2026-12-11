@@ -62,7 +62,7 @@ expression: tool
         "type": "string"
       },
       "section": {
-        "description": "Heading's `at` or title",
+        "description": "Heading's `at` on the card, or its title",
         "type": [
           "integer",
           "string"
