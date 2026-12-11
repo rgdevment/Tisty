@@ -9,6 +9,9 @@ const JOURNAL_SHOWN_UP_TO: usize = 3_000;
 const NOTE_CLIPPED_AT: usize = 1_000;
 // Asked by count, a note comes as whole as `note` lets one be written.
 const NOTE_ASKED_UP_TO: usize = super::chores::NOTE_AT_MOST;
+// Asked for, the notes come whole and newest first up to this much; the older ones are named by id.
+const NOTES_ASKED_AT_MOST: usize = 40_000;
+const PAST_CAP_NAMED: usize = 100;
 // A task's page is read at every pickup, so it comes whole only while it is short.
 const PAGE_WHOLE_UP_TO: usize = 4_000;
 pub(super) const NOTES_TO_COMPACT: usize = 8_000;
@@ -194,6 +197,7 @@ pub(super) struct Shown<'a> {
 pub(super) struct Window<'a> {
     notes: Vec<Shown<'a>>,
     earlier: usize,
+    past_cap: Vec<&'a LogEntry>,
     hid: bool,
     asked: bool,
     stated: bool,
@@ -236,9 +240,8 @@ pub(super) fn window<'a>(
             standing[standing.len() - within_the_window(&standing)..].to_vec()
         }
     };
-    let earlier = journal.len() - held.len();
     let mut hid = false;
-    let notes = held
+    let mut notes: Vec<Shown<'a>> = held
         .into_iter()
         .map(|one| {
             let kept = kept_here(&one.body);
@@ -257,9 +260,20 @@ pub(super) fn window<'a>(
             }
         })
         .collect();
+    let past_cap: Vec<&'a LogEntry> = match widened {
+        Some(_) => {
+            let kept = within_the_cap(&notes);
+            notes
+                .drain(..notes.len() - kept)
+                .map(|shown| shown.one)
+                .collect()
+        }
+        None => Vec::new(),
+    };
     Window {
+        earlier: journal.len() - notes.len(),
         notes,
-        earlier,
+        past_cap,
         hid,
         asked: widened.is_some(),
         stated: stated_at.is_some(),
@@ -306,6 +320,19 @@ impl Window<'_> {
         if self.earlier > 0 {
             whole["earlier"] = json!(self.earlier);
         }
+        if !self.past_cap.is_empty() {
+            whole["past_cap"] = json!(
+                self.past_cap
+                    .iter()
+                    .rev()
+                    .take(PAST_CAP_NAMED)
+                    .map(|one| json!({ "id": one.id.to_string(), "at": when(one.at) }))
+                    .collect::<Vec<_>>()
+            );
+            if self.past_cap.len() > PAST_CAP_NAMED {
+                whole["past_cap_left"] = json!(self.past_cap.len() - PAST_CAP_NAMED);
+            }
+        }
         if self.hid {
             whole["unpathed"] = json!(unpathed);
         }
@@ -313,7 +340,25 @@ impl Window<'_> {
 
     pub(super) fn told(&self, unpathed: &str) -> String {
         let mut told = String::new();
-        if self.earlier > 0 && (self.stated || !self.notes.is_empty()) {
+        if !self.past_cap.is_empty() {
+            let named: Vec<String> = self
+                .past_cap
+                .iter()
+                .rev()
+                .take(PAST_CAP_NAMED)
+                .map(|one| format!("{} ({})", one.id, when(one.at)))
+                .collect();
+            let left = match self.past_cap.len().saturating_sub(PAST_CAP_NAMED) {
+                0 => String::new(),
+                n => format!(" and {n} older"),
+            };
+            told.push_str(&format!(
+                "\n\n{} older note(s) past the {NOTES_ASKED_AT_MOST} characters notes are brought \
+                 to; `ref` with a note's id brings it whole, newest first: {}{left}.",
+                self.past_cap.len(),
+                named.join(", ")
+            ));
+        } else if self.earlier > 0 && (self.stated || !self.notes.is_empty()) {
             told.push_str(&match self.stated && !self.asked {
                 true => format!(
                     "\n\n{} note(s) from before its state, or replaced since, left out; `notes` \
@@ -347,17 +392,17 @@ impl Window<'_> {
         if self.notes.iter().any(|shown| shown.cut) {
             told.push_str(&match (self.asked, past_the_cap) {
                 (false, false) => format!(
-                    "\n\nNotes past {NOTE_CLIPPED_AT} characters are cut; `notes` with a count \
-                     brings them whole."
+                    "\n\nNotes past {NOTE_CLIPPED_AT} characters are cut; `ref` with a note's id \
+                     brings that one whole, and `notes` with a count the latest."
                 ),
                 (false, true) => format!(
-                    "\n\nNotes past {NOTE_CLIPPED_AT} characters are cut; `notes` with a count \
-                     brings them up to {NOTE_ASKED_UP_TO} characters, and `notes` 0 brings every \
-                     note whole."
+                    "\n\nNotes past {NOTE_CLIPPED_AT} characters are cut; `ref` with a note's id \
+                     brings that one whole, and `notes` with a count brings the latest up to \
+                     {NOTE_ASKED_UP_TO} characters each."
                 ),
                 (true, _) => format!(
-                    "\n\nNotes past {NOTE_ASKED_UP_TO} characters are cut; `notes` 0 brings \
-                     every note whole."
+                    "\n\nNotes past {NOTE_ASKED_UP_TO} characters are cut; `ref` with a note's \
+                     id brings that one whole."
                 ),
             });
         }
@@ -366,6 +411,21 @@ impl Window<'_> {
         }
         told
     }
+}
+
+// How many of the newest notes fit the cap, one at least, so an asked read stays one answer.
+fn within_the_cap(notes: &[Shown]) -> usize {
+    let mut spent = 0;
+    let mut taken = 0;
+    for shown in notes.iter().rev() {
+        let size = shown.kept.chars().count();
+        if taken > 0 && spent + size > NOTES_ASKED_AT_MOST {
+            break;
+        }
+        spent += size;
+        taken += 1;
+    }
+    taken
 }
 
 // The window is what a pickup pays for, so it is counted in characters as well as notes.
