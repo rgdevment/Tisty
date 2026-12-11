@@ -74,7 +74,7 @@ fn workspace_tools() -> Vec<Value> {
                     "folder": { "type": "string" },
                     "tag": { "type": "string" },
                     "for": { "type": "string", "enum": ["agent", "person"] },
-                    "due": { "type": "string", "enum": ["overdue", "today", "soon"] },
+                    "due": { "type": "string", "enum": ["overdue", "today", "soon"], "description": "Open tasks: past due, due today, or a deadline within 3 days" },
                     "by_agent": { "type": "boolean" },
                     "said_done": { "type": "boolean" },
                     "from_source": { "type": "string" },

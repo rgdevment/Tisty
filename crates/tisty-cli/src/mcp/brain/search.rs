@@ -93,11 +93,12 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
     };
     let all = hits.len();
     let tally = query.is_none().then(|| {
-        let left_out = match sifted.said_done {
-            Some(false) => sifted_but_said(&state, &sifted, scope),
+        // Asked what is due, what an agent said done is set aside, and the count says so.
+        let left_out = match (sifted.said_done, sifted.due) {
+            (Some(false), _) | (None, Some(_)) => sifted_but_said(&state, &sifted, scope),
             _ => 0,
         };
-        Tally::of(&hits, left_out, today)
+        Tally::of(&hits, left_out, sifted.said_done.is_some(), today)
     });
     let hits: Vec<&Task> = hits.into_iter().skip(past).take(most).collect();
     let mut hid = false;
@@ -241,12 +242,8 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
         whole["dropped"] = json!(cards);
     }
     if all == 0 && papers_all == 0 {
-        let anywhere = |one: &&Task| !one.folded() && sifted.keeps(one, &state);
-        let beyond = query
-            .is_none()
-            .then(|| state.tasks.values().filter(anywhere).count());
-        if let Some(hint) = what_to_try(&state, scope, beyond, sifted.tag.as_deref()) {
-            whole["try"] = json!(hint);
+        for (key, hint) in found_nothing(&state, &sifted, scope, query.is_none()) {
+            whole[key] = json!(hint);
             lines.push(hint);
         }
     }
@@ -274,6 +271,23 @@ pub(in crate::mcp) fn found(paths: &Paths, args: &Value) -> Result<Value, Refuse
         whole,
     ))
 }
+// What to try when nothing matched, and, asked what is due, how wide that window is.
+fn found_nothing(
+    state: &State,
+    sifted: &Sifted,
+    scope: Scope,
+    no_query: bool,
+) -> Vec<(&'static str, String)> {
+    let anywhere = |one: &&Task| !one.folded() && sifted.keeps(one, state);
+    let beyond = no_query.then(|| state.tasks.values().filter(anywhere).count());
+    let tried = what_to_try(state, scope, beyond, sifted.tag.as_deref());
+    let window = sifted.due.map(|(how, _)| due_window(how));
+    [("try", tried), ("window", window)]
+        .into_iter()
+        .filter_map(|(key, hint)| Some((key, hint?)))
+        .collect()
+}
+
 fn filed_from(state: &State, source: &str, today: jiff::civil::Date) -> Value {
     let filed = already(state, source);
     if let Some(id) = filed.filter(|id| state.is_erased(*id)) {
@@ -836,20 +850,17 @@ impl Sifted {
 
     fn keeps(&self, task: &Task, state: &State) -> bool {
         let said = task.resolved.is_some() && task.is_open();
-        self.said_done.is_none_or(|want| said == want) && self.keeps_but_for_the_word(task, state)
+        let word = match self.said_done {
+            Some(want) => said == want,
+            None => self.due.is_none() || task.resolved.is_none(),
+        };
+        word && self.keeps_but_for_the_word(task, state)
     }
 
     fn keeps_but_for_the_word(&self, task: &Task, state: &State) -> bool {
         if let Some((want, today)) = self.due
-            && !super::super::looking::standing_of(task, today).is_some_and(|how| {
-                how == want
-                    || (want == tisty_core::standing::Standing::Overdue
-                        && how == tisty_core::standing::Standing::Late)
-            })
+            && !due_as_asked(task, want, today)
         {
-            return false;
-        }
-        if self.due.is_some() && self.said_done.is_none() && task.resolved.is_some() {
             return false;
         }
         if self.for_person.is_some_and(|want| task.for_person != want) {
@@ -905,6 +916,35 @@ impl Sifted {
         }
         true
     }
+}
+
+// A deadline today stands as due soon, and a day today under a far deadline as underway; asked for today, both are, never what is overdue.
+fn due_as_asked(
+    task: &Task,
+    want: tisty_core::standing::Standing,
+    today: jiff::civil::Date,
+) -> bool {
+    use tisty_core::standing::Standing;
+    let Some(how) = standing_of(task, today) else {
+        return false;
+    };
+    let on_the_day = |day: Option<&DateSpec>| day.is_some_and(|one| one.date() == today);
+    how == want
+        || (want == Standing::Overdue && how == Standing::Late)
+        || (want == Standing::Today
+            && how != Standing::Overdue
+            && (on_the_day(task.date.as_ref()) || on_the_day(task.deadline.as_ref())))
+}
+
+// Nothing due is read as a broken filter unless the answer says how wide the filter is.
+fn due_window(how: tisty_core::standing::Standing) -> String {
+    use tisty_core::standing::{DUE_SOON_DAYS, Standing};
+    let what = match how {
+        Standing::Today => "`today` is a day or a deadline that falls today".to_string(),
+        Standing::DueSoon => format!("`soon` is a deadline within {DUE_SOON_DAYS} days"),
+        _ => "`overdue` is a deadline or a day already past".to_string(),
+    };
+    format!("{what}; for a wider window send `date_from` and `date_to`.")
 }
 
 // A reader of the text alone still learns what presses and when, not only what `structuredContent` says.

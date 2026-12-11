@@ -35,6 +35,7 @@ expression: tool
         "type": "string"
       },
       "due": {
+        "description": "Open tasks: past due, due today, or a deadline within 3 days",
         "enum": [
           "overdue",
           "today",
