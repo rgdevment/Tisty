@@ -10,6 +10,7 @@ pub(super) fn as_meant(paths: &Paths, name: &str, mut args: Value) -> Value {
     aliased(name, &mut args);
     recorded(name, &mut args);
     projected(name, &mut args);
+    fielded(name, &mut args);
     let keys = task_keys(name);
     let pages = doc_keys(name);
     let tasks_unread = keys.iter().any(|key| unread_task(&args, key));
@@ -81,6 +82,25 @@ fn projected(name: &str, args: &mut Value) {
     if let Some(query) = args.as_object_mut().and_then(|all| all.remove("query")) {
         args["part_of"] = query;
         note("`query` as the parent task, `part_of`".into());
+    }
+}
+
+// The index calls the notes `journal` and the page `document`; the words a reader reaches for first.
+fn fielded(name: &str, args: &mut Value) {
+    if name != "workspace_read" {
+        return;
+    }
+    let Some(asked) = args.get_mut("fields").and_then(Value::as_array_mut) else {
+        return;
+    };
+    for one in asked.iter_mut() {
+        let meant = match one.as_str().map(str::trim) {
+            Some("notes") => "journal",
+            Some("page") => "document",
+            _ => continue,
+        };
+        note(format!("`fields: {one}` as \"{meant}\""));
+        *one = json!(meant);
     }
 }
 

@@ -278,9 +278,19 @@ fn edits_for(
             let row = table.rows.len();
             let mut edits = vec![Edit::RowAdd { at: row }];
             let Some(values) = args["values"].as_object() else {
-                return Err(Refused::Tool(
-                    "`add_row` needs `values`: each column's title with what goes in it.".into(),
-                ));
+                return Err(Refused::Tool(format!(
+                    "`add_row` needs `values` as each column's title with what goes in it, \
+                     like {{\"{}\": \"...\"}}{}. This table's columns are: {}. Nothing was written.",
+                    table
+                        .columns
+                        .first()
+                        .map_or("Column", |one| one.title.as_str()),
+                    match args["values"].is_array() {
+                        true => ", not a list: a value by position would be a guess",
+                        false => "",
+                    },
+                    titles(table)
+                )));
             };
             for (title, value) in values {
                 let column = column_of(table, &Value::String(title.clone()))?;

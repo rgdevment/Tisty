@@ -293,7 +293,11 @@ fn workspace_read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
 }
 
 fn workspace_help(paths: &Paths, args: &Value) -> Result<Value, Refused> {
-    let kind = require_enum(args, "kind", &["rules", "markdown", "help"])?;
+    // With no `kind`, the rules' index: the one place that names every other.
+    let kind = match args.get("kind") {
+        None | Some(Value::Null) => "rules",
+        _ => require_enum(args, "kind", &["rules", "markdown", "help"])?,
+    };
     let clean = Value::Object(map_without(args, &["kind"]));
     match kind {
         "rules" => {

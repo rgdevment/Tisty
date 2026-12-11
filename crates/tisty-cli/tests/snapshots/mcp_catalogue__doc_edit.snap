@@ -14,6 +14,7 @@ expression: tool
     "additionalProperties": false,
     "properties": {
       "content": {
+        "description": "The text `patch`, `append` and `rewrite` write",
         "type": "string"
       },
       "doc": {
