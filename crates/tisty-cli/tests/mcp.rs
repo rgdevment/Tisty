@@ -9095,6 +9095,115 @@ fn going_back_to_a_version_with_a_line_does_not_bring_back_a_task_it_no_longer_g
     assert!(body.contains("uno"), "the words did not go back: {body}");
 }
 
+fn tied_to(served: &Served, doc: &str, task: &str) -> bool {
+    tisty_core::task_docs::with_task_in(&file_of(served, doc)).map(|one| one.to_string())
+        == Some(task.to_string())
+}
+
+fn a_doc_with_the_front(served: &Served) -> (String, String) {
+    let task = made_by_the_agent(served, "Atada");
+    let doc = wrote_paper(served, "---\ndesign: x\n---\n# Acta\n\nuno\n");
+    (task, doc)
+}
+
+fn assert_tied_unlinked(served: &Served, said: &serde_json::Value, doc: &str, task: &str) {
+    assert!(said["result"]["isError"].as_bool() != Some(true), "{said}");
+    let body = file_of(served, doc);
+    assert!(body.contains(&format!("with_task: {task}")), "{body}");
+    assert!(!body.contains("with_task: ["), "{body}");
+    assert!(tied_to(served, doc, task), "{body}");
+}
+
+#[test]
+fn patching_the_front_matter_by_text_writes_the_with_task_id_as_sent() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let (task, doc) = a_doc_with_the_front(&served);
+
+    let said = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "patch", "doc": &doc, "old": "design: x",
+            "content": format!("design: x\nwith_task: {task}") }),
+    );
+
+    assert_tied_unlinked(&served, &said, &doc, &task);
+}
+
+#[test]
+fn patching_the_front_matter_by_line_numbers_writes_the_with_task_id_as_sent() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let (task, doc) = a_doc_with_the_front(&served);
+    let print = print_at(&served, &doc);
+
+    let said = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "patch", "doc": &doc, "from": 2, "to": 2, "print": print,
+            "content": format!("design: x\nwith_task: {task}\n") }),
+    );
+
+    assert_tied_unlinked(&served, &said, &doc, &task);
+}
+
+#[test]
+fn patching_the_front_matter_with_its_closing_line_writes_the_with_task_id_as_sent() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let (task, doc) = a_doc_with_the_front(&served);
+
+    let said = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "patch", "doc": &doc, "old": "design: x\n---",
+            "content": format!("design: x\nwith_task: {task}\n---") }),
+    );
+
+    assert_tied_unlinked(&served, &said, &doc, &task);
+}
+
+#[test]
+fn patching_the_body_with_a_task_id_still_turns_it_into_a_link() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let (task, doc) = a_doc_with_the_front(&served);
+
+    let said = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "patch", "doc": &doc, "old": "uno",
+            "content": format!("uno {task}") }),
+    );
+
+    assert!(said["result"]["isError"].as_bool() != Some(true), "{said}");
+    let body = file_of(&served, &doc);
+    assert!(body.contains("tisty:task/"), "{body}");
+    assert!(!tied_to(&served, &doc, &task), "{body}");
+}
+
+#[test]
+fn appending_and_rewriting_keep_the_with_task_line_unlinked_and_the_tie() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let task = made_by_the_agent(&served, "Atada");
+    let doc = wrote_paper(
+        &served,
+        &format!("---\nwith_task: {task}\n---\n# Acta\n\nuno\n"),
+    );
+
+    let said = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "append", "doc": &doc, "content": "dos\n" }),
+    );
+    assert_tied_unlinked(&served, &said, &doc, &task);
+
+    let print = print_at(&served, &doc);
+    let said = served.call(
+        "doc_edit",
+        serde_json::json!({ "mode": "rewrite", "doc": &doc, "print": print,
+            "content": format!("---\nwith_task: {task}\n---\n# Acta\n\ntres\n") }),
+    );
+    assert_tied_unlinked(&served, &said, &doc, &task);
+    assert!(file_of(&served, &doc).contains("tres"));
+}
+
 fn made_by_the_agent(served: &Served, title: &str) -> String {
     served.call(
         "task_create",
