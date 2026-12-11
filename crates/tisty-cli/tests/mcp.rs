@@ -2677,6 +2677,82 @@ fn a_cursor_that_is_not_one_is_refused_saying_where_it_comes_from() {
     );
     let said = bad["result"]["content"][0]["text"].as_str().unwrap();
     assert!(said.contains("cursor"), "{said}");
+    assert!(
+        said.contains("2026-12-10"),
+        "it names the day form too: {said}"
+    );
+}
+
+#[test]
+fn asking_again_lists_each_moved_item_as_a_line_of_the_text_alone() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    let first = served.call("workspace_resume", serde_json::json!({}));
+    let cursor = first["result"]["structuredContent"]["cursor"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let id = served.call(
+        "task_create",
+        serde_json::json!({ "for": "agent", "title": "renew the passport" }),
+    )["result"]["structuredContent"]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    served.call(
+        "task_note",
+        serde_json::json!({ "action": "add", "task": &id, "body": "the photo is ready" }),
+    );
+    served.person().captures("cambiar el porton");
+
+    let again = served.call("workspace_resume", serde_json::json!({ "since": &cursor }));
+    let said = again["result"]["content"][0]["text"].as_str().unwrap();
+
+    let lines: Vec<&str> = said.lines().filter(|one| one.starts_with("- ")).collect();
+    assert_eq!(lines.len(), 2, "{said}");
+    assert!(
+        lines[0].starts_with("- task \"renew the passport\" ["),
+        "{said}"
+    );
+    assert!(lines[0].contains("created, 1 note"), "{said}");
+    assert!(lines[0].ends_with("by an assistant"), "{said}");
+    assert!(
+        lines[1].starts_with("- task \"cambiar el porton\" ["),
+        "{said}"
+    );
+    assert!(lines[1].ends_with("by the person"), "{said}");
+    assert!(
+        said.contains("This was a replay: your seen-mark stays where it was."),
+        "{said}"
+    );
+}
+
+#[test]
+fn asking_with_a_day_lists_what_moved_that_local_day() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    served.person().captures("cambiar el porton");
+    let today = jiff::Timestamp::now()
+        .to_zoned_datetime(jiff::tz::TimeZone::get("America/Santiago").unwrap())
+        .date();
+
+    let day = served.call(
+        "workspace_resume",
+        serde_json::json!({ "since": today.to_string() }),
+    );
+    let kept = &day["result"]["structuredContent"];
+    let said = day["result"]["content"][0]["text"].as_str().unwrap();
+
+    assert!(said.contains(&format!("moved on {today}")), "{said}");
+    assert!(
+        kept["tasks"]
+            .as_array()
+            .expect("today's moves")
+            .iter()
+            .any(|one| one["title"] == "cambiar el porton"),
+        "{kept}"
+    );
+    assert!(said.contains("- task \"cambiar el porton\""), "{said}");
 }
 
 #[test]
@@ -2721,7 +2797,7 @@ fn a_new_session_hears_what_moved_since_its_own_last_change_and_the_task_it_was_
     assert!(!said.contains("`workspace_read` it."), "{said}");
     assert!(
         said.contains(
-            ": not started. `workspace_read` it without `full`: its index first, then the `ref` of the step you take up. 2 task(s) and 0 document(s) moved since you were last here, "
+            ": not started. `workspace_read` it without `full`: its index first, then the `ref` of the step you take up. If the person named a task, `workspace_read` it by its title. 2 task(s) and 0 document(s) moved since you were last here, "
         ),
         "{said}"
     );
@@ -2923,8 +2999,8 @@ fn asking_with_a_cursor_only_reads_and_a_cut_page_hands_the_cursor_for_the_rest(
 
     let page = served.call("workspace_resume", serde_json::json!({ "since": &old }));
     let kept = &page["result"]["structuredContent"];
-    assert_eq!(kept["tasks"].as_array().unwrap().len(), 5, "{kept}");
-    assert_eq!(kept["tasks_more"], 25, "{kept}");
+    assert_eq!(kept["tasks"].as_array().unwrap().len(), 25, "{kept}");
+    assert_eq!(kept["tasks_more"], 5, "{kept}");
     let rest = kept["cursor"].as_str().unwrap().to_string();
     let next = served.call("workspace_resume", serde_json::json!({ "since": &rest }));
     let kept = &next["result"]["structuredContent"];
@@ -2933,7 +3009,7 @@ fn asking_with_a_cursor_only_reads_and_a_cut_page_hands_the_cursor_for_the_rest(
         5,
         "the rest, from where the page stopped: {kept}"
     );
-    assert_eq!(kept["tasks"][0]["title"], "chore 5", "{kept}");
+    assert_eq!(kept["tasks"][0]["title"], "chore 25", "{kept}");
 
     let own = served.call("workspace_resume", serde_json::json!({}));
     let kept = &own["result"]["structuredContent"];

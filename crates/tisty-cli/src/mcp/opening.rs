@@ -210,7 +210,7 @@ fn moved(
     agent: &DeviceId,
     today: jiff::civil::Date,
 ) -> Option<String> {
-    let left = left_off(paths, state, own_events_newest_first(paths, agent));
+    let left = left_off(paths, state, own_events_newest_first(paths, agent), 1);
     let since = left
         .seen
         .clone()

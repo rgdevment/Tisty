@@ -338,7 +338,7 @@ Pick up where I left off in Tisty. The task is the open task about «the passpor
 
 What the person asks with «where were we?», «what is on today?», «what did I close?». It only reads: nothing is written, ticked or marked.
 
-1. Call `workspace_resume` without `since`: what moved since you were last here and who moved it, `pressing` (overdue, due soon, today, late) and in `last` the open task an agent last worked on here, which may be another session's.
+1. Call `workspace_resume` without `since`: what moved since you were last here, one line each with what changed, when and who moved it, `pressing` (overdue, due soon, today, late) and in `last` the open task an agent last worked on here, which may be another session's, with up to two more in `others`. For a day gone by, `since` takes the day, such as 2026-12-10.
 2. Answer what was asked, from the parts that fit:
 - **What is pressing:** `pressing`, in its order, each with its `standing`.
 - **The latest:** `last` already says how far its task got and the first line of its state. When it is the task the person named or the one this session was on, and its state is not marked older than its steps or notes, that line answers: say it and read nothing more. Otherwise `workspace_read` that task, or the one the person named: where it stands, what was done last and what comes next. A `last` that may be another session's is named to the person, never taken up on its own.
