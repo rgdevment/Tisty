@@ -285,7 +285,9 @@ not), or `discarded` with why; an issue or pending item ends `solved` or `discar
 branch with no PR yet is filed the same way with `repo` in place of `url`, and takes its `url` \
 when sent again with its `branch`. \
 `important` puts a step or its record first in what is up next, as a failed PR or an open issue \
-on it already is. The state says where the task stands and why, and only the \
+on it already is. A decision, a block or what the next session must know is a note with \
+`important: true`, and an older note is marked by its id: the index lists it under «Marked \
+important» and what is up next stays as it was. The state says where the task stands and why, and only the \
 session that leads the task writes it and ticks: one working a step for it leaves notes and \
 records with `step`, which show that step as doing. A part keeps its own steps, records and \
 state. What is up next is Tisty's.

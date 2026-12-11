@@ -1033,6 +1033,64 @@ describe("Notes, a note replaced by a later one", () => {
   });
 });
 
+describe("Notes, a note marked important", () => {
+  const at = "2026-08-01T10:00:00Z";
+  const notes = [
+    { id: "key", at, body: "decided to keep the cache" },
+    { id: "plain", at, body: "just a word" },
+  ];
+  const marks = { key: { at, by: "dev_agent" } };
+
+  it("shows the mark and a button that takes it off by the note's id", async () => {
+    const off = vi.fn();
+    render(<Notes notes={notes} marks={marks} onUnmark={off} />);
+    const [key, plain] = screen.getAllByRole("listitem");
+
+    expect(
+      within(key as HTMLElement).getByText(t("layerImportant"), { exact: false }),
+    ).toBeTruthy();
+    expect(
+      within(plain as HTMLElement).queryByText(t("layerImportant"), { exact: false }),
+    ).toBeNull();
+    expect(
+      within(plain as HTMLElement).queryByRole("button", { name: t("layerUnmark") }),
+    ).toBeNull();
+    await userEvent.click(
+      within(key as HTMLElement).getByRole("button", { name: t("layerUnmark") }),
+    );
+
+    expect(off).toHaveBeenCalledTimes(1);
+    expect(off).toHaveBeenCalledWith("key");
+  });
+
+  it("shows the mark and no button when nobody can take it off", () => {
+    render(<Notes notes={notes} marks={marks} />);
+
+    expect(screen.getAllByText(t("layerImportant"), { exact: false })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: t("layerUnmark") })).toBeNull();
+  });
+
+  it("shows neither while no note is marked", () => {
+    render(<Notes notes={notes} marks={{}} onUnmark={vi.fn()} />);
+
+    expect(screen.queryByText(t("layerImportant"), { exact: false })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("layerUnmark") })).toBeNull();
+  });
+
+  it("reaches the task log through the task's own marks", async () => {
+    const off = vi.fn();
+    const task = base({
+      log: notes,
+      marks: marks as unknown as Task["marks"],
+    });
+    render(<TaskLog task={task} onGo={go} onUnmark={off} />);
+
+    await userEvent.click(screen.getByRole("button", { name: t("layerUnmark") }));
+
+    expect(off).toHaveBeenCalledWith("key");
+  });
+});
+
 describe("LayerPr, changing the record", () => {
   it("does not leave the commits of the one before", async () => {
     const commit = (hash: string, subject: string) => ({

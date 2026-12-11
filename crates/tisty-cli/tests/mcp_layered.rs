@@ -584,13 +584,13 @@ fn marking_an_unknown_ref_important_is_refused() {
     );
 
     assert!(
-        said.contains("is not a step or a record of this task."),
+        said.contains("is not a step, a record or a note of this task"),
         "{said}"
     );
 }
 
 #[test]
-fn a_notes_id_opens_the_note_on_a_read_but_marks_nothing() {
+fn a_notes_id_opens_the_note_on_a_read_and_is_a_ref_for_nothing_but_a_mark() {
     let served = Served::new();
     let mut talk = served.connect();
     let task = proposed(&mut talk, "Plan the week");
@@ -604,15 +604,168 @@ fn a_notes_id_opens_the_note_on_a_read_but_marks_nothing() {
     assert!(told(&read).contains("END"), "{read}");
     assert_eq!(shown(&read)["note"], note, "{read}");
 
+    for action in ["discard", "undiscard"] {
+        let said = talk.refused(
+            "task_edit_steps",
+            json!({ "action": action, "task": task, "steps": [note], "why": "no" }),
+        );
+        assert!(!said.is_empty());
+    }
+    assert!(served.person().state().tasks[&id].marks.is_empty());
+}
+
+fn marked_notes(served: &Served, task: &str) -> Vec<tisty_core::model::LogEntry> {
+    let state = served.person().state();
+    let one = &state.tasks[&person::task(task)];
+    one.log
+        .iter()
+        .filter(|note| one.important(note.id).is_some())
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn a_note_added_important_is_written_and_marked_in_one_go_and_the_reply_says_so() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+
+    let said = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Decided: keep the cache\nIt is cheap", "important": true }),
+    );
+
+    assert_eq!(shown(&said)["important"], true, "{said}");
+    assert!(told(&said).contains("Marked important:"), "{said}");
+    let kept = marked_notes(&served, &task);
+    assert_eq!(kept.len(), 1);
+    assert_eq!(
+        kept[0].id.to_string(),
+        shown(&said)["note"].as_str().unwrap()
+    );
+    let state = served.person().state();
+    assert!(state.tasks[&id].important(kept[0].id).is_some());
+
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    assert_eq!(shown(&read)["important"][0]["note"], kept[0].id.to_string());
+    assert_eq!(
+        shown(&read)["important"][0]["text"],
+        "Decided: keep the cache"
+    );
+    assert!(told(&read).contains("Marked important:"), "{read}");
+}
+
+#[test]
+fn a_note_added_plain_or_with_important_false_is_not_marked() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let plain = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "plain" }),
+    );
+    let off = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "off", "important": false }),
+    );
+
+    for said in [&plain, &off] {
+        assert!(shown(said).get("important").is_none(), "{said}");
+        assert!(!told(said).contains("Marked important"), "{said}");
+    }
+    assert!(marked_notes(&served, &task).is_empty());
+}
+
+#[test]
+fn important_does_not_go_with_a_reword_nor_with_a_record() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    served.person().notes(id, "first take");
+    let note = served.person().state().tasks[&id].log[0].id.to_string();
+
     let said = talk.refused(
-        "task_edit_steps",
-        json!({ "action": "important", "task": task, "step": note }),
+        "task_note",
+        json!({ "action": "reword", "task": task, "note": note, "body": "second take", "important": true }),
     );
     assert!(
-        said.contains("is not a step or a record of this task."),
+        said.contains("`important` goes with `action: \"add\"`"),
         "{said}"
     );
-    assert!(served.person().state().tasks[&id].marks.is_empty());
+    assert!(said.contains("task_edit_steps"), "{said}");
+
+    let said = talk.refused(
+        "task_note",
+        json!({
+            "action": "add", "task": task, "body": "Export the data", "important": true,
+            "record": { "kind": "pr", "stage": "open", "url": URL, "branch": "feat/export", "commit": SHA },
+        }),
+    );
+    assert!(said.contains("`important` goes on a plain note"), "{said}");
+    assert!(said.contains("Nothing was written."), "{said}");
+
+    let state = served.person().state();
+    assert_eq!(state.tasks[&id].log.len(), 1);
+    assert!(state.tasks[&id].records.is_empty());
+    assert!(state.tasks[&id].marks.is_empty());
+}
+
+#[test]
+fn a_note_kept_is_marked_by_its_whole_id_and_unmarked_the_same_way() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    served.person().notes(id, "Blocked: waiting on the review");
+    let note = served.person().state().tasks[&id].log[0].id.to_string();
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "steps": [note] }),
+    );
+    assert!(told(&said).contains(&format!("note {note}")), "{said}");
+    assert_eq!(marked_notes(&served, &task).len(), 1);
+
+    let again = talk.call(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "steps": [note] }),
+    );
+    assert!(told(&again).contains("Nothing new marked"), "{again}");
+    assert_eq!(marked_notes(&served, &task).len(), 1);
+
+    let read = talk.call("workspace_read", json!({ "task": task }));
+    assert_eq!(shown(&read)["important"][0]["note"], note, "{read}");
+
+    let off = talk.call(
+        "task_edit_steps",
+        json!({ "action": "unimportant", "task": task, "steps": [note.to_lowercase()] }),
+    );
+    assert!(told(&off).contains(&format!("note {note}")), "{off}");
+    assert!(marked_notes(&served, &task).is_empty());
+}
+
+#[test]
+fn marking_a_step_a_record_and_a_note_together_names_each_by_its_own_name() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    let record = files_a_pr(&mut talk, &task);
+    served.person().notes(id, "Decided: go");
+    let note = served.person().state().tasks[&id].log[0].id.to_string();
+
+    let said = talk.call(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "steps": ["one", record, note] }),
+    );
+
+    let text = told(&said);
+    assert!(text.contains(&format!("note {note}")), "{text}");
+    assert!(text.contains(&record), "{text}");
+    assert_eq!(served.person().state().tasks[&id].marks.len(), 3);
 }
 
 #[test]

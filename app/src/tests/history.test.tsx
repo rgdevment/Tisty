@@ -57,6 +57,38 @@ describe("what happened to a task", () => {
   });
 });
 
+describe("a note the agent marked important", () => {
+  const marked = (one: Task) =>
+    ({ ...one, marks: { "1": { at: "2026-10-18 09:00:00", by: "dev_agent" } } }) as unknown as Task;
+  const log = [
+    { id: "1", body: "chose CSV for good" },
+    { id: "2", body: "a passing word" },
+  ];
+
+  it("shows the mark and a button that takes it off by the note's id", async () => {
+    const off = vi.fn();
+    render(<History task={marked(task(log))} onUnmark={off} />);
+
+    const key = (await screen.findByText("chose CSV for good")).closest("li") as HTMLElement;
+    const plain = (await screen.findByText("a passing word")).closest("li") as HTMLElement;
+    expect(key.textContent).toContain(t("layerImportant"));
+    expect(plain.textContent).not.toContain(t("layerImportant"));
+    expect(plain.querySelector("button[type=button]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: t("layerUnmark") }));
+
+    expect(off).toHaveBeenCalledTimes(1);
+    expect(off).toHaveBeenCalledWith("1");
+  });
+
+  it("shows neither while nothing is marked", async () => {
+    render(<History task={task(log)} onUnmark={vi.fn()} />);
+
+    await screen.findByText("chose CSV for good");
+    expect(screen.queryByText(t("layerImportant"), { exact: false })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("layerUnmark") })).toBeNull();
+  });
+});
+
 describe("the link beside a task's page to its journal", () => {
   it("counts the notes and takes you down to them, opened", async () => {
     const shown = task([

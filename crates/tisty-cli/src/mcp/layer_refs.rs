@@ -11,6 +11,8 @@ const ID_LETTERS: usize = 26;
 pub(super) enum Held<'a> {
     Step(&'a Step),
     Record(&'a Record),
+    /// Only a mark reaches a note this way: `Refs::find` names steps and records alone.
+    Note(&'a LogEntry),
 }
 
 pub(super) struct Refs {
@@ -78,7 +80,7 @@ impl Refs {
     pub(super) fn step<'a>(&self, task: &'a Task, said: &str) -> Option<&'a Step> {
         match self.find(task, said)? {
             Held::Step(one) => Some(one),
-            Held::Record(_) => None,
+            Held::Record(_) | Held::Note(_) => None,
         }
     }
 }

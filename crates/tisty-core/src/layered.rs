@@ -136,7 +136,13 @@ pub fn ends_after_closing(hidden: bool, was: Option<&Record>, d: &Restage) -> bo
 }
 
 pub(crate) fn marked(task: &mut Task, event: &Event, d: &Mark) {
-    let known = task.step(d.target).is_some() || task.record(d.target).is_some();
+    // A journal note is marked too, so a decision or a block reaches the index; a build that knew
+    // only steps and records leaves such a mark out.
+    let known = task.step(d.target).is_some()
+        || task.record(d.target).is_some()
+        || task
+            .entry(d.target)
+            .is_some_and(|one| !one.body.trim().is_empty());
     match d.on {
         true if known => {
             task.marks.insert(

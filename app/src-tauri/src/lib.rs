@@ -1090,6 +1090,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         answers::tasks::fold,
         answers::tasks::still_open,
         answers::tasks::steps_said,
+        answers::tasks::unmark,
         answers::tasks::discard,
         answers::attaching::attach,
         answers::pasting::attach_pasted_part,

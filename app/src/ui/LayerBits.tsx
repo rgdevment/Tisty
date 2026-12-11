@@ -116,12 +116,32 @@ export function RecordRow({ record, important, why, step, onOpen }: RowProps) {
 interface NotesProps {
   notes: readonly LogEntry[];
   steps?: string[];
+  marks?: Readonly<Record<string, unknown>>;
+  onUnmark?: (note: string) => void;
   onError?: (problem: unknown) => void;
   onDoc?: (id: string) => void;
   onTask?: (id: string) => void;
 }
 
-export function Notes({ notes, steps, onError, onDoc, onTask }: NotesProps) {
+/** An important mark on a note, which the person may take off. */
+export function NoteMark({ note, onUnmark }: { note: string; onUnmark?: (note: string) => void }) {
+  return (
+    <span className="ml-1.5 inline-flex items-center gap-1">
+      <ImportantMark whole />
+      {onUnmark && (
+        <button
+          type="button"
+          onClick={() => onUnmark(note)}
+          className="rounded-md px-1 text-[11.5px] text-accent hover:bg-hover"
+        >
+          {t("layerUnmark")}
+        </button>
+      )}
+    </span>
+  );
+}
+
+export function Notes({ notes, steps, marks, onUnmark, onError, onDoc, onTask }: NotesProps) {
   const signing = useSigning("inside");
   const replaced = new Set(notes.flatMap((entry) => (entry.replaces ? [entry.replaces] : [])));
   return (
@@ -150,6 +170,7 @@ export function Notes({ notes, steps, onError, onDoc, onTask }: NotesProps) {
             <span className="text-[11.5px] text-faint">
               <Signature by={entry.by} via={entry.via} signing={signing} />
               {replaced.has(entry.id) && <span> · {t("historyReplaced")}</span>}
+              {marks?.[entry.id] !== undefined && <NoteMark note={entry.id} onUnmark={onUnmark} />}
             </span>
           </div>
         </li>

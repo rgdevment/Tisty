@@ -41,6 +41,7 @@ pub(super) fn discard(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let chosen = named(task, &wanted, true, |held| match held {
         Held::Step(one) => !one.done && one.dropped.is_none(),
         Held::Record(one) => one.stage.open(),
+        Held::Note(_) => false,
     })?;
     if let Some(Held::Step(done)) = chosen
         .iter()
@@ -105,7 +106,7 @@ pub(super) fn discard(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         .iter()
         .filter_map(|held| match held {
             Held::Step(one) => Some(one.id),
-            Held::Record(_) => None,
+            Held::Record(_) | Held::Note(_) => None,
         })
         .collect();
     let still_open: Vec<String> = task
@@ -157,6 +158,7 @@ pub(super) fn undiscard(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         return Err(refusal);
     }
     let chosen = named(task, &wanted, false, |held| match held {
+        Held::Note(_) => false,
         Held::Step(one) => one.dropped.is_some(),
         Held::Record(_) => false,
     })?;
@@ -208,7 +210,7 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
         true => "marking it important",
         false => "taking its important mark off",
     };
-    let (said, wanted) = steps_asked(args, doing, "each step or record")?;
+    let (said, wanted) = steps_asked(args, doing, "each step, record or note")?;
     let (state, mut store) = opened(paths)?;
     let (id, task) = reaching(&state, &said)?;
     if let Some(refusal) = already_said_done(task, doing) {
@@ -230,13 +232,18 @@ pub(super) fn mark(paths: &Paths, args: &Value, on: bool) -> Result<Value, Refus
             })
             .collect();
         written(&mut store, task, ops, |now| {
-            fresh
-                .iter()
-                .all(|one| now.step(*one).is_some() || now.record(*one).is_some())
+            fresh.iter().all(|one| {
+                now.step(*one).is_some()
+                    || now.record(*one).is_some()
+                    || super::layer_refs::note(now, &one.to_string()).is_some()
+            })
         })?;
     }
     let refs = Refs::of(task);
-    let named: Vec<String> = fresh.iter().map(|one| refs.of_id(*one)).collect();
+    let named: Vec<String> = fresh
+        .iter()
+        .map(|one| named_mark(task, &refs, *one))
+        .collect();
     let mut said = match (fresh.len(), on) {
         (0, true) => format!("Nothing new marked important on {:?}:", task.title),
         (0, false) => format!("Nothing on {:?} lost its important mark:", task.title),
@@ -316,6 +323,17 @@ fn target(held: Held<'_>) -> Ulid {
     match held {
         Held::Step(one) => one.id,
         Held::Record(one) => one.id,
+        Held::Note(one) => one.id,
+    }
+}
+
+// A step or record goes by its `ref`; a note by its id, since a note has no `ref`.
+fn named_mark(task: &Task, refs: &Refs, one: Ulid) -> String {
+    match task.entry(one) {
+        Some(note) if task.step(one).is_none() && task.record(one).is_none() => {
+            format!("note {}", note.id)
+        }
+        _ => refs.of_id(one),
     }
 }
 
@@ -374,11 +392,13 @@ fn marked_named<'a>(task: &'a Task, wanted: &[String]) -> Result<Vec<Held<'a>>, 
     for one in wanted {
         let held = match refs.find(task, one) {
             Some(held) => held,
+            None if let Some(note) = super::layer_refs::note(task, one) => Held::Note(note),
             None => match super::layer_refs::open_alike(task, one) {
                 Ok(Some(step)) => Held::Step(step),
                 Ok(None) => {
                     return Err(Refused::Tool(format!(
-                        "{one:?} is not a step or a record of this task."
+                        "{one:?} is not a step, a record or a note of this task: a note goes by \
+                         its whole id."
                     )));
                 }
                 Err(why) => return Err(Refused::Tool(format!("{why} Nothing changed."))),

@@ -17,6 +17,7 @@ interface Props {
   onError?: (problem: unknown) => void;
   onDoc?: (id: string) => void;
   onTask?: (id: string) => void;
+  onUnmark?: (note: string) => void;
 }
 
 const TASK_ONLY = "task";
@@ -50,7 +51,14 @@ function Head({
   );
 }
 
-export function TaskLog({ task, onGo, onError, onDoc, onTask }: Omit<Props, "lists" | "step">) {
+export function TaskLog({
+  task,
+  onGo,
+  onError,
+  onDoc,
+  onTask,
+  onUnmark,
+}: Omit<Props, "lists" | "step">) {
   const notes = notesOn(task, null);
   return (
     <>
@@ -61,6 +69,8 @@ export function TaskLog({ task, onGo, onError, onDoc, onTask }: Omit<Props, "lis
         <Notes
           notes={notes}
           steps={task.steps?.map((one) => one.text)}
+          marks={task.marks}
+          onUnmark={onUnmark}
           onError={onError}
           onDoc={onDoc}
           onTask={onTask}

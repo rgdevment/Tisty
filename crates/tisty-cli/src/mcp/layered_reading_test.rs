@@ -94,6 +94,29 @@ impl Tale {
         });
     }
 
+    /// A note written and marked important at once, as `task_note` with `important` does.
+    fn key_note(&mut self, body: &str, step: Option<Ulid>) -> Ulid {
+        let note = Ulid::generate();
+        self.push(Op::TaskLog {
+            id: self.id,
+            d: LogAdd::new(note, body).on_step(step),
+        });
+        self.mark(note);
+        note
+    }
+
+    fn replacing(&mut self, old: Ulid, body: &str) -> Ulid {
+        let newer = Ulid::generate();
+        self.push(Op::TaskLog {
+            id: self.id,
+            d: LogAdd {
+                replaces: Some(old),
+                ..LogAdd::new(newer, body)
+            },
+        });
+        newer
+    }
+
     fn describe(&mut self, body: &str) {
         self.push(Op::TaskDescribe {
             id: self.id,
@@ -492,6 +515,153 @@ fn what_is_marked_important_is_listed_and_flagged_on_its_line() {
     assert!(line(&whole, "Plain one").get("important").is_none());
     assert_eq!(whole["prs"][0]["important"], true);
     assert!(told.contains("Marked important:"), "{told}");
+}
+
+#[test]
+fn a_marked_note_is_listed_by_its_id_and_first_line_with_when_and_who() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    let note = tale.key_note("\n Decided: keep the cache\nbecause it is cheap", None);
+    tale.note("a plain one", None);
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    let listed = whole["important"].as_array().unwrap();
+    assert_eq!(listed.len(), 1, "{whole}");
+    assert_eq!(listed[0]["note"], note.to_string(), "{whole}");
+    assert_eq!(listed[0]["text"], "Decided: keep the cache", "{whole}");
+    assert!(listed[0]["at"].is_string(), "{whole}");
+    assert!(listed[0].get("replaced").is_none(), "{whole}");
+    assert!(listed[0].get("ref").is_none(), "{whole}");
+    assert!(told.contains("Marked important:"), "{told}");
+    assert!(
+        told.contains(&format!("- note {note} «Decided: keep the cache» (")),
+        "{told}"
+    );
+    let marked = told.split("Marked important:").nth(1).unwrap();
+    let marked = marked
+        .split("(`ref` with a note's id opens it whole.)")
+        .next();
+    assert!(!marked.unwrap().contains("because it is cheap"), "{told}");
+    assert!(
+        told.contains("(`ref` with a note's id opens it whole.)"),
+        "{told}"
+    );
+}
+
+#[test]
+fn a_marked_note_first_line_is_cut_at_two_hundred_characters() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    tale.key_note(&"w".repeat(500), None);
+    let room = tale.room();
+
+    let (_, whole) = room.index();
+
+    let text = whole["important"][0]["text"].as_str().unwrap();
+    assert!(
+        text.chars().count() <= 205,
+        "{} chars",
+        text.chars().count()
+    );
+    assert!(text.starts_with(&"w".repeat(190)), "{text}");
+}
+
+#[test]
+fn with_no_marked_note_the_index_offers_no_ref_hint() {
+    let mut tale = Tale::new();
+    let step = tale.step("Plan it");
+    tale.mark(step);
+    tale.note("plain", None);
+    let room = tale.room();
+
+    let (told, _) = room.index();
+
+    assert!(told.contains("Marked important:"), "{told}");
+    assert!(!told.contains("opens it whole"), "{told}");
+}
+
+#[test]
+fn a_marked_note_replaced_since_is_listed_by_the_note_that_replaced_it() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    let old = tale.key_note("Blocked on the schema", None);
+    let newer = tale.replacing(old, "Unblocked: schema landed\nrest");
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    let listed = whole["important"].as_array().unwrap();
+    assert_eq!(listed.len(), 1, "{whole}");
+    assert_eq!(listed[0]["note"], newer.to_string(), "{whole}");
+    assert_eq!(listed[0]["text"], "Unblocked: schema landed", "{whole}");
+    assert_eq!(listed[0]["replaced"], old.to_string(), "{whole}");
+    assert!(
+        told.contains(&format!("- note {newer} «Unblocked: schema landed» (")),
+        "{told}"
+    );
+    assert!(
+        told.contains(&format!("replaced; it marked note {old}")),
+        "{told}"
+    );
+    assert!(!told.contains("Blocked on the schema"), "{told}");
+}
+
+#[test]
+fn a_marked_note_older_than_fifteen_later_notes_still_shows_in_the_index() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    let key = tale.key_note("Decided: ship on friday", None);
+    for n in 0..15 {
+        tale.note(&format!("noise {n}"), None);
+    }
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    assert_eq!(whole["important"][0]["note"], key.to_string(), "{whole}");
+    assert!(told.contains("Decided: ship on friday"), "{told}");
+    let listed = told
+        .split("Marked important:")
+        .nth(1)
+        .expect("a marked list");
+    assert!(listed.contains(&format!("note {key}")), "{told}");
+}
+
+#[test]
+fn a_step_line_counts_the_marked_notes_on_it_as_key() {
+    let mut tale = Tale::new();
+    let step = tale.step("Build it");
+    tale.step("Plain one");
+    tale.key_note("Decided: split it", Some(step));
+    tale.key_note("Blocked: no key", Some(step));
+    tale.note("just a note", Some(step));
+    let room = tale.room();
+
+    let (told, whole) = room.index();
+
+    let one = line(&whole, "Build it");
+    assert_eq!(one["notes"], 3, "{whole}");
+    assert_eq!(one["key"], 2, "{whole}");
+    assert!(line(&whole, "Plain one").get("key").is_none(), "{whole}");
+    assert!(told.contains("2 key"), "{told}");
+}
+
+#[test]
+fn a_marked_note_never_moves_up_next_nor_makes_a_step_important() {
+    let mut tale = Tale::new();
+    tale.step("One");
+    tale.step("Two");
+    tale.key_note("Decided", None);
+    let room = tale.room();
+
+    let (_, whole) = room.index();
+
+    assert_eq!(whole["up_next"]["text"], "One", "{whole}");
+    assert_eq!(whole["up_next"]["why"], "todo", "{whole}");
+    assert!(line(&whole, "One").get("important").is_none(), "{whole}");
+    assert!(line(&whole, "Two").get("important").is_none(), "{whole}");
 }
 
 #[test]

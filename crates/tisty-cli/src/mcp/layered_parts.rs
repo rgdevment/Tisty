@@ -116,6 +116,7 @@ fn part_line(
         ("failed", line.failed, "failed PR(s)"),
         ("issues", line.issues, "open issue(s)"),
         ("important", line.important, "marked important"),
+        ("key", line.key, "key note(s)"),
     ] {
         if n > 0 {
             kept[key] = json!(n);

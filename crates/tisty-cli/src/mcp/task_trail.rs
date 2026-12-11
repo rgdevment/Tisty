@@ -380,7 +380,7 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         None => None,
         Some(said) => match refs.find(task, &said) {
             Some(Held::Step(one)) => Some(one),
-            Some(Held::Record(_)) => {
+            Some(Held::Record(_) | Held::Note(_)) => {
                 return Err(Refused::Tool(format!(
                     "{said:?} is a record: its history is on its step's trail, or on the task's without `ref`."
                 )));
