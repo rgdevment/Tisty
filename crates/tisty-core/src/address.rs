@@ -66,16 +66,11 @@ pub fn linked(title: &str, address: &str) -> String {
     format!("[{shown}]({address})")
 }
 
-// Any page can fire an address, so only its id is read: the names before it are words for a reader.
 pub fn doc_asked(said: &str) -> Option<&str> {
-    let said = said.trim();
-    let head = said.get(..DOC.len())?;
-    if !head.eq_ignore_ascii_case(DOC) {
-        return None;
+    match tisty_markdown::refs::addressed(said.trim()) {
+        Some((false, id)) if crate::docs::well_formed(id) => Some(id),
+        _ => None,
     }
-    let (words, id) = said[DOC.len()..].split_once("?id=")?;
-    let plain = words.is_empty() || (words.starts_with('/') && !words.contains(['?', '#']));
-    (plain && crate::docs::well_formed(id)).then_some(id)
 }
 
 pub fn doc_linked(said: &str) -> Option<&str> {

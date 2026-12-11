@@ -349,3 +349,33 @@ fn a_document_with_no_title_is_linked_as_untitled_and_never_by_its_id() {
     assert!(!link.starts_with(&format!("[{file}")), "{said}");
     assert_eq!(the_doc_in(link), file, "{said}");
 }
+
+#[test]
+fn the_link_for_the_person_pasted_into_a_description_is_stored_as_a_reference() {
+    let served = Served::new();
+    served.person().makes_folder("Trabajo", None, None);
+    let made = served.call(
+        "doc_create",
+        json!({ "body": "# Plan semanal\n\nTexto.", "folder": "Trabajo" }),
+    );
+    let doc = made["doc"].as_str().unwrap();
+    let pasted = made["link_for_the_person"].as_str().unwrap();
+
+    let said = served.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Follow the plan", "description": format!("Start from {pasted}.") }),
+    );
+
+    let linked = &said["references"]["linked"];
+    assert_eq!(linked[0]["title"], json!("Plan semanal"), "{said}");
+    let read = served.call("workspace_read", json!({ "task": said["id"] }));
+    let text = read.to_string();
+    assert!(text.contains(&format!("tisty:doc/{doc}")), "{text}");
+    assert!(!text.contains("tisty://doc"), "{text}");
+    let kept = read["kept"].as_array().expect("kept");
+    let target = format!("tisty:doc/{doc}");
+    assert!(
+        kept.iter().any(|one| one["target"] == json!(target)),
+        "{read}"
+    );
+}
