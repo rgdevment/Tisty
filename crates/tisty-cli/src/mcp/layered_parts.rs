@@ -1,9 +1,10 @@
 use serde_json::{Map, Value, json};
 use tisty_core::model::{RecordKind, StepStage, Task, TaskId};
-use tisty_core::mother::{PartLine, Waiting};
+use tisty_core::mother::{PartLine, Unpublished, Waiting};
 use tisty_core::up_next::{Ahead, InLine};
 
 use super::{Reading, Refs, Shown, Told, record_label, record_rank, record_stage, step_stage};
+use crate::mcp::saying::{left_open, not_published};
 
 const WAITING: &str = "waiting on the person";
 // A part's pull requests read from its mother, open ones first, within one allowance that narrows with the records.
@@ -81,6 +82,18 @@ fn part_line(line: &PartLine, room: &mut usize) -> (String, Value) {
     if line.say_done {
         kept["say_done"] = json!(true);
     }
+    // An open issue is counted on its own just below, so it is not told twice.
+    let unpublished = Unpublished {
+        issues: 0,
+        ..line.unpublished
+    };
+    if unpublished.any() {
+        kept["not_published"] = left_open(unpublished);
+        said.push(format!(
+            "said done, not published: {}",
+            not_published(unpublished)
+        ));
+    }
     for (key, n, word) in [
         ("failed", line.failed, "failed PR(s)"),
         ("issues", line.issues, "open issue(s)"),
@@ -96,7 +109,10 @@ fn part_line(line: &PartLine, room: &mut usize) -> (String, Value) {
     }
     if let Some(waiting) = line.waiting {
         kept["waiting"] = json!(waiting_word(waiting));
-        said.push(format!("{}, {WAITING}", waiting_word(waiting)));
+        said.push(match unpublished.any() {
+            true => WAITING.to_string(),
+            false => format!("{}, {WAITING}", waiting_word(waiting)),
+        });
     }
     let mut told = format!("\n- part {} [{stage}] {}", part.id, part.title);
     if !said.is_empty() {
@@ -117,7 +133,7 @@ fn part_line(line: &PartLine, room: &mut usize) -> (String, Value) {
 }
 
 impl Reading<'_> {
-    // Alerting parts and the one up next always come; the open rest fill what the steps left.
+    // Alerting parts, the one up next and a part said done but not published always come; the open rest fill what the steps left.
     pub(super) fn parts(
         &self,
         lines: &[PartLine],
@@ -149,7 +165,7 @@ impl Reading<'_> {
         };
         for line in lines {
             let listed = match () {
-                () if line.alert() || named == Some(line.part.id) => true,
+                () if line.alert() || named == Some(line.part.id) || line.unpublished.any() => true,
                 () if line.part.is_open() && open_shown < room => {
                     open_shown += 1;
                     true
