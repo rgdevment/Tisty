@@ -46,3 +46,61 @@ fn the_old_names_of_resume_and_help_are_tools_that_only_read() {
     assert_eq!(known("workspace_catch_up"), Some("workspace_resume"));
     assert_eq!(known("workspace_guide"), Some("workspace_help"));
 }
+
+fn texts_of(answer: &Value) -> String {
+    answer["content"][0]["text"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no text in {answer}"))
+        .to_string()
+}
+
+fn skill_files(dir: &std::path::Path, found: &mut Vec<(String, String)>) {
+    for entry in std::fs::read_dir(dir).expect("the skills folder reads") {
+        let path = entry.expect("an entry reads").path();
+        match path.is_dir() {
+            true => skill_files(&path, found),
+            false => found.push((
+                path.display().to_string(),
+                std::fs::read_to_string(&path).unwrap_or_default(),
+            )),
+        }
+    }
+}
+
+// An agent that reads an old name in what Tisty hands it calls a tool that is only an alias, and
+// the alias goes away (see `FORMERLY`). The alias table and its tests are the only places for them.
+#[test]
+fn nothing_tisty_hands_an_agent_names_a_tool_by_its_old_name() {
+    let today = jiff::civil::date(2026, 12, 11);
+    let mut texts = vec![
+        ("the instructions".to_string(), instructions(today)),
+        ("the tool list".to_string(), tools().to_string()),
+        (
+            "the rules".to_string(),
+            texts_of(&rules(&serde_json::json!({ "topic": "all/whole" }))),
+        ),
+        (
+            "the rules index".to_string(),
+            texts_of(&rules(&serde_json::json!({}))),
+        ),
+    ];
+    for topic in ["plan", "catch-up", "tidy"] {
+        let recipe =
+            crate::mcp::recipes::named(topic).unwrap_or_else(|| panic!("no recipe {topic}"));
+        texts.push((format!("the {topic} recipe"), recipe.to_string()));
+    }
+    let skills =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../tisty-core/src/agents/skills");
+    let before = texts.len();
+    skill_files(&skills, &mut texts);
+    assert!(texts.len() > before, "no skill was found in {skills:?}");
+
+    for (was, now) in FORMERLY {
+        for (place, text) in &texts {
+            assert!(
+                !text.contains(was),
+                "{place} still names `{was}`: say `{now}`"
+            );
+        }
+    }
+}

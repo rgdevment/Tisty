@@ -176,16 +176,39 @@ pub(super) fn with_tail(mut answer: Value, tool: &str) -> Value {
         .and_then(Value::as_str)
         .unwrap_or_default();
     let tail = tail_of(shown, text, tool);
-    let before_the_asks = SAID_LAST
+    let at = before_the_asks(shown, text);
+    if let Some(Value::String(text)) = answer.pointer_mut("/content/0/text") {
+        text.insert_str(at, &tail);
+    }
+    answer
+}
+
+/// Tells an agent that called a tool by a name it no longer has which one to use, before any ask.
+pub(super) fn with_renamed(mut answer: Value, was: &str, now: &str) -> Value {
+    let line = format!("\n\n`{was}` is now `{now}`: call it by the new name.");
+    let at = {
+        let text = answer
+            .pointer("/content/0/text")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        match answer.get("structuredContent") {
+            Some(shown) => before_the_asks(shown, text),
+            None => text.len(),
+        }
+    };
+    if let Some(Value::String(text)) = answer.pointer_mut("/content/0/text") {
+        text.insert_str(at, &line);
+    }
+    answer
+}
+
+fn before_the_asks(shown: &Value, text: &str) -> usize {
+    SAID_LAST
         .iter()
         .filter_map(|key| shown[*key]["said"].as_str())
         .filter_map(|said| text.rfind(&format!("\n\n{said}")))
         .min()
-        .unwrap_or(text.len());
-    if let Some(Value::String(text)) = answer.pointer_mut("/content/0/text") {
-        text.insert_str(before_the_asks, &tail);
-    }
-    answer
+        .unwrap_or(text.len())
 }
 
 // What `with_said` puts after the text is a question or news for the agent, and stays last.
