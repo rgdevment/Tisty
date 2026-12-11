@@ -211,7 +211,7 @@ fn picking_up_names_the_open_task_the_agent_last_worked_on() {
     );
 
     let said = served.prompted("pick_up", json!({}));
-    assert!(said.contains("`workspace_catch_up`"), "{said}");
+    assert!(said.contains("`workspace_resume`"), "{said}");
     assert!(
         said.contains(&format!("\"Renew the passport\" in the inbox [{passport}]")),
         "{said}"

@@ -231,5 +231,5 @@ Cómo son está en la [guía de Markdown](https://markdown.tisty.app/es/diagrama
 ## Con un agente
 
 Un agente conectado por [[MCP|Agentes-y-MCP]] escribe diagramas como cualquier otro texto del documento: un bloque `mermaid`.
-`workspace_guide` (`kind: "markdown"`) le explica qué tipos abre la ventana.
+`workspace_help` (`kind: "markdown"`) le explica qué tipos abre la ventana.
 También le explica que las líneas `%% tisty:` se conservan tal cual. Así no deshace lo que acomodaste.

@@ -92,7 +92,7 @@ impl Home {
                                 "clientInfo": { "name": "claude-code", "version": "1" } } }),
             json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
             json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                    "params": { "name": "workspace_guide",
+                    "params": { "name": "workspace_help",
                                 "arguments": { "kind": "rules", "topic": topic } } }),
         ];
         let mut child = self.command(&["mcp"]).spawn().unwrap();
@@ -237,7 +237,7 @@ fn a_client_that_never_said_who_it_is_counts_as_unknown() {
                 "params": { "protocolVersion": "2025-06-18", "capabilities": {} } }),
         json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }),
         json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                "params": { "name": "workspace_guide",
+                "params": { "name": "workspace_help",
                             "arguments": { "kind": "rules", "topic": "handoff" } } }),
     ];
     let mut child = home.command(&["mcp"]).spawn().unwrap();

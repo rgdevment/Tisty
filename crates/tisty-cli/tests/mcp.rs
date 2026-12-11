@@ -255,7 +255,7 @@ fn an_assistant_can_ask_how_tisty_writes_a_document_in_either_language() {
     let served = Served::new();
     served.person().lets_the_agent_in();
 
-    let english = served.call("workspace_guide", serde_json::json!({ "kind": "markdown" }));
+    let english = served.call("workspace_help", serde_json::json!({ "kind": "markdown" }));
     let text = english["result"]["content"][0]["text"]
         .as_str()
         .unwrap_or("");
@@ -270,7 +270,7 @@ fn an_assistant_can_ask_how_tisty_writes_a_document_in_either_language() {
     assert!(text.contains("https://markdown.tisty.app/"));
 
     let pens = served.call(
-        "workspace_guide",
+        "workspace_help",
         serde_json::json!({ "kind": "markdown", "topic": "pens" }),
     );
     let pens = pens["result"]["content"][0]["text"].as_str().unwrap_or("");
@@ -280,7 +280,7 @@ fn an_assistant_can_ask_how_tisty_writes_a_document_in_either_language() {
     );
 
     let whole = served.call(
-        "workspace_guide",
+        "workspace_help",
         serde_json::json!({ "kind": "markdown", "topic": "all" }),
     );
     assert!(
@@ -291,7 +291,7 @@ fn an_assistant_can_ask_how_tisty_writes_a_document_in_either_language() {
     );
 
     let spanish = served.call(
-        "workspace_guide",
+        "workspace_help",
         serde_json::json!({ "kind": "markdown", "lang": "es" }),
     );
     assert!(
@@ -388,6 +388,32 @@ fn a_date_in_words_is_refused_with_the_shape_it_wanted() {
 }
 
 #[test]
+fn the_old_names_of_resume_and_help_still_answer_as_the_new_ones_do() {
+    let served = Served::new();
+    served.person().lets_the_agent_in();
+    served.person().adds_list("Casa");
+
+    let resumed = served.call("workspace_resume", serde_json::json!({}));
+    let caught_up = served.call("workspace_catch_up", serde_json::json!({}));
+    let (now, before) = (
+        &resumed["result"]["structuredContent"],
+        &caught_up["result"]["structuredContent"],
+    );
+    assert_eq!(now["lists"][0], serde_json::json!("Casa"), "{resumed}");
+    assert_eq!(now["lists"], before["lists"], "{caught_up}");
+    assert_eq!(now["open_by_list"], before["open_by_list"], "{caught_up}");
+
+    let rules = serde_json::json!({ "kind": "rules" });
+    let helped = served.call("workspace_help", rules.clone());
+    let guided = served.call("workspace_guide", rules);
+    assert!(helped["result"].is_object(), "{helped}");
+    assert_eq!(
+        helped["result"]["content"][0]["text"],
+        guided["result"]["content"][0]["text"]
+    );
+}
+
+#[test]
 fn there_is_no_tool_for_closing_dropping_or_deleting() {
     let served = Served::new();
     served.person().lets_the_agent_in();
@@ -403,10 +429,10 @@ fn there_is_no_tool_for_closing_dropping_or_deleting() {
     assert_eq!(
         names,
         [
-            "workspace_catch_up",
+            "workspace_resume",
             "workspace_search",
             "workspace_read",
-            "workspace_guide",
+            "workspace_help",
             "task_create",
             "task_update",
             "task_edit_steps",
@@ -420,6 +446,8 @@ fn there_is_no_tool_for_closing_dropping_or_deleting() {
             "file_transfer"
         ]
     );
+    assert_eq!(names.len(), 15);
+    assert!(!names.contains(&"workspace_catch_up") && !names.contains(&"workspace_guide"));
     for barred in [
         "done",
         "drop",
@@ -1558,7 +1586,7 @@ what the thread said <b>loud</b> with ==a pen=={silver}" }),
     assert!(turned.contains("HTML that markdown can say"), "{turned}");
     let text = said["result"]["content"][0]["text"].as_str().unwrap();
     assert!(
-        text.contains("`workspace_guide` (`kind: \"markdown\"`)"),
+        text.contains("`workspace_help` (`kind: \"markdown\"`)"),
         "{text}"
     );
     let doc = said["result"]["structuredContent"]["doc"].as_str().unwrap();
@@ -2541,7 +2569,7 @@ fn one_call_says_where_things_stand_before_anything_is_asked_for() {
         serde_json::json!({ "body": "# Acta\n\nlo que se hablo." }),
     );
 
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let kept = &back["result"]["structuredContent"];
 
     assert_eq!(kept["lists"][0], serde_json::json!("Casa"), "{kept}");
@@ -2573,7 +2601,7 @@ fn a_task_that_comes_back_every_month_reaches_the_agent_on_its_day() {
     person.repeats(id, "every month");
     person.captures("someday, a new logo");
 
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let kept = &back["result"]["structuredContent"];
     let text = back["result"]["content"][0]["text"].as_str().unwrap();
 
@@ -2594,7 +2622,7 @@ fn a_task_that_comes_back_every_month_reaches_the_agent_on_its_day() {
     assert!(text.contains("`workspace_read` one"), "{text}");
 
     let cursor = kept["cursor"].as_str().unwrap();
-    let again = served.call("workspace_catch_up", serde_json::json!({ "since": cursor }));
+    let again = served.call("workspace_resume", serde_json::json!({ "since": cursor }));
     assert!(
         again["result"]["structuredContent"]
             .get("pressing")
@@ -2609,24 +2637,18 @@ fn coming_back_with_the_cursor_brings_only_what_moved() {
     served.person().lets_the_agent_in();
     served.person().captures("riego del patio");
 
-    let first = served.call("workspace_catch_up", serde_json::json!({}));
+    let first = served.call("workspace_resume", serde_json::json!({}));
     let cursor = first["result"]["structuredContent"]["cursor"]
         .as_str()
         .unwrap()
         .to_string();
 
-    let quiet = served.call(
-        "workspace_catch_up",
-        serde_json::json!({ "since": &cursor }),
-    );
+    let quiet = served.call("workspace_resume", serde_json::json!({ "since": &cursor }));
     let kept = &quiet["result"]["structuredContent"];
     assert!(kept["tasks"].is_null(), "nothing moved: {kept}");
 
     served.person().captures("cambiar el porton");
-    let now = served.call(
-        "workspace_catch_up",
-        serde_json::json!({ "since": &cursor }),
-    );
+    let now = served.call("workspace_resume", serde_json::json!({ "since": &cursor }));
     let moved = now["result"]["structuredContent"]["tasks"]
         .as_array()
         .expect("something moved");
@@ -2650,7 +2672,7 @@ fn a_cursor_that_is_not_one_is_refused_saying_where_it_comes_from() {
     served.person().lets_the_agent_in();
 
     let bad = served.call(
-        "workspace_catch_up",
+        "workspace_resume",
         serde_json::json!({ "since": "el martes" }),
     );
     let said = bad["result"]["content"][0]["text"].as_str().unwrap();
@@ -2661,7 +2683,7 @@ fn a_cursor_that_is_not_one_is_refused_saying_where_it_comes_from() {
 fn a_new_session_hears_what_moved_since_its_own_last_change_and_the_task_it_was_on() {
     let served = Served::new();
     served.person().lets_the_agent_in();
-    let first = served.call("workspace_catch_up", serde_json::json!({}));
+    let first = served.call("workspace_resume", serde_json::json!({}));
     let kept = &first["result"]["structuredContent"];
     assert!(
         kept["last"].is_null(),
@@ -2686,7 +2708,7 @@ fn a_new_session_hears_what_moved_since_its_own_last_change_and_the_task_it_was_
         .person()
         .notes(person::task(&id), "the office opens at nine");
 
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let kept = &back["result"]["structuredContent"];
     let said = back["result"]["content"][0]["text"].as_str().unwrap();
     assert!(
@@ -2738,7 +2760,7 @@ fn what_moved_and_the_tags_come_capped_with_how_many_more() {
         served.person().captures(&format!("chore {n} #tag{n}"));
     }
 
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let kept = &back["result"]["structuredContent"];
 
     assert_eq!(kept["tasks"].as_array().unwrap().len(), 5, "{kept}");
@@ -2752,7 +2774,7 @@ fn what_moved_and_the_tags_come_capped_with_how_many_more() {
     );
     assert_eq!(kept["tasks"][0]["title"], "chore 0", "{kept}");
 
-    let next = served.call("workspace_catch_up", serde_json::json!({}));
+    let next = served.call("workspace_resume", serde_json::json!({}));
     let kept = &next["result"]["structuredContent"];
     assert_eq!(kept["tasks"][0]["title"], "chore 5", "{kept}");
     assert_eq!(kept["tasks"].as_array().unwrap().len(), 5, "{kept}");
@@ -2767,15 +2789,15 @@ fn a_task_from_a_machine_that_synced_late_is_still_heard() {
     let served = Served::new();
     served.person().lets_the_agent_in();
     let phone = tempfile::tempdir().unwrap();
-    served.call("workspace_catch_up", serde_json::json!({}));
+    served.call("workspace_resume", serde_json::json!({}));
     served
         .person()
         .captures_on_a_machine_not_synced_yet("llamar al dentista", phone.path());
     served.person().captures("cambiar el porton");
-    served.call("workspace_catch_up", serde_json::json!({}));
+    served.call("workspace_resume", serde_json::json!({}));
 
     served.person().syncs_that_machine(phone.path());
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let kept = &back["result"]["structuredContent"];
     assert_eq!(
         kept["tasks"][0]["title"], "llamar al dentista",
@@ -2808,7 +2830,7 @@ fn a_client_that_names_itself_another_way_is_still_the_same_hand() {
 
     let back = served.talk(&[
         &greeting("codex-mcp-client"),
-        r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"workspace_catch_up","arguments":{}}}"#,
+        r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"workspace_resume","arguments":{}}}"#,
     ]);
     let kept = &back[1]["result"]["structuredContent"];
     assert_eq!(kept["last"]["title"], "pasar biome", "{kept}");
@@ -2822,10 +2844,10 @@ fn a_client_that_names_itself_another_way_is_still_the_same_hand() {
 fn a_session_that_only_read_still_hears_what_moved_and_hears_it_again_if_asked_at_once() {
     let served = Served::new();
     served.person().lets_the_agent_in();
-    served.call("workspace_catch_up", serde_json::json!({}));
+    served.call("workspace_resume", serde_json::json!({}));
     served.person().captures("cambiar el porton");
 
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let kept = &back["result"]["structuredContent"];
     assert!(kept["since"].is_string(), "{kept}");
     assert_eq!(kept["tasks"][0]["title"], "cambiar el porton", "{kept}");
@@ -2835,7 +2857,7 @@ fn a_session_that_only_read_still_hears_what_moved_and_hears_it_again_if_asked_a
         "{kept}"
     );
 
-    let again = served.call("workspace_catch_up", serde_json::json!({}));
+    let again = served.call("workspace_resume", serde_json::json!({}));
     let kept = &again["result"]["structuredContent"];
     assert_eq!(
         kept["tasks"][0]["title"], "cambiar el porton",
@@ -2852,7 +2874,7 @@ fn each_client_picks_up_its_own_task_and_hears_the_other_by_name() {
             r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"protocolVersion":"2025-06-18","capabilities":{{}},"clientInfo":{{"name":"{name}","version":"1"}}}}}}"#
         )
     };
-    let catching_up = r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"workspace_catch_up","arguments":{}}}"#;
+    let catching_up = r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"workspace_resume","arguments":{}}}"#;
     served.talk(&[&greeting("claude-code"), catching_up]);
     let made = served.talk(&[
         &greeting("codex"),
@@ -2890,7 +2912,7 @@ fn each_client_picks_up_its_own_task_and_hears_the_other_by_name() {
 fn asking_with_a_cursor_only_reads_and_a_cut_page_hands_the_cursor_for_the_rest() {
     let served = Served::new();
     served.person().lets_the_agent_in();
-    let first = served.call("workspace_catch_up", serde_json::json!({}));
+    let first = served.call("workspace_resume", serde_json::json!({}));
     let old = first["result"]["structuredContent"]["cursor"]
         .as_str()
         .unwrap()
@@ -2899,12 +2921,12 @@ fn asking_with_a_cursor_only_reads_and_a_cut_page_hands_the_cursor_for_the_rest(
         served.person().captures(&format!("chore {n}"));
     }
 
-    let page = served.call("workspace_catch_up", serde_json::json!({ "since": &old }));
+    let page = served.call("workspace_resume", serde_json::json!({ "since": &old }));
     let kept = &page["result"]["structuredContent"];
     assert_eq!(kept["tasks"].as_array().unwrap().len(), 5, "{kept}");
     assert_eq!(kept["tasks_more"], 25, "{kept}");
     let rest = kept["cursor"].as_str().unwrap().to_string();
-    let next = served.call("workspace_catch_up", serde_json::json!({ "since": &rest }));
+    let next = served.call("workspace_resume", serde_json::json!({ "since": &rest }));
     let kept = &next["result"]["structuredContent"];
     assert_eq!(
         kept["tasks"].as_array().unwrap().len(),
@@ -2913,7 +2935,7 @@ fn asking_with_a_cursor_only_reads_and_a_cut_page_hands_the_cursor_for_the_rest(
     );
     assert_eq!(kept["tasks"][0]["title"], "chore 5", "{kept}");
 
-    let own = served.call("workspace_catch_up", serde_json::json!({}));
+    let own = served.call("workspace_resume", serde_json::json!({}));
     let kept = &own["result"]["structuredContent"];
     assert_eq!(
         kept["tasks"].as_array().unwrap().len(),
@@ -2942,7 +2964,7 @@ fn a_task_said_done_is_not_offered_to_pick_up_and_no_older_one_stands_in() {
         serde_json::json!({ "outcome": "done", "task": &id, "body": "renewed; the receipt is in the drawer" }),
     );
 
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let kept = &back["result"]["structuredContent"];
     let said = back["result"]["content"][0]["text"].as_str().unwrap();
     assert!(kept["last"].is_null(), "{kept}");
@@ -3096,7 +3118,7 @@ fn many_folders_come_capped_with_how_many_more() {
         );
     }
 
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let kept = &back["result"]["structuredContent"];
     assert_eq!(kept["folders"].as_array().unwrap().len(), 30, "{kept}");
     assert_eq!(kept["folders_more"], 5, "{kept}");
@@ -3107,12 +3129,12 @@ fn a_document_someone_else_edited_is_signed_with_their_name_not_the_person_s() {
     let served = Served::new();
     served.person().lets_the_agent_in();
     let file = served.person().writes_doc("# Plan\n\nUno.");
-    served.call("workspace_catch_up", serde_json::json!({}));
+    served.call("workspace_resume", serde_json::json!({}));
     served
         .person()
         .takes_an_edit_signed_by(&file, "# Plan\n\nDos.", "Ana");
 
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let kept = &back["result"]["structuredContent"];
     assert_eq!(kept["docs"][0]["doc"], file.as_str(), "{kept}");
     assert_eq!(kept["docs"][0]["by"], serde_json::json!(["Ana"]), "{kept}");
@@ -3386,7 +3408,7 @@ fn audit_a_task_the_person_folded_away_stays_out_of_everything() {
         "sifting must not reach it: {said}"
     );
 
-    let told = served.call("workspace_catch_up", serde_json::json!({}));
+    let told = served.call("workspace_resume", serde_json::json!({}));
     assert!(!format!("{told}").contains("clinica"), "{told}");
 }
 
@@ -5125,11 +5147,11 @@ fn the_instructions_do_not_promise_what_the_tools_no_longer_hold_to() {
     let said = served.talk(&[r#"{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{}}"#]);
     let head = said[0]["result"]["instructions"].as_str().unwrap();
     let rules = served.call(
-        "workspace_guide",
+        "workspace_help",
         serde_json::json!({ "kind": "rules", "topic": "all/whole" }),
     );
     let tidying = served.call(
-        "workspace_guide",
+        "workspace_help",
         serde_json::json!({ "kind": "rules", "topic": "tidying" }),
     );
     let taught = format!(
@@ -5140,7 +5162,7 @@ fn the_instructions_do_not_promise_what_the_tools_no_longer_hold_to() {
     let taught = taught.as_str();
 
     assert!(
-        head.chars().count() < 2000 && head.contains("`workspace_guide`"),
+        head.chars().count() < 2000 && head.contains("`workspace_help`"),
         "some clients cut the instructions near two thousand characters, so they point at the rest: {head}"
     );
     assert!(
@@ -5912,7 +5934,7 @@ fn what_was_closed_having_left_nothing_written_is_served_as_history() {
     let served = Served::new();
     served.person().lets_the_agent_in();
     let before =
-        served.call("workspace_catch_up", serde_json::json!({}))["result"]["structuredContent"]["cursor"]
+        served.call("workspace_resume", serde_json::json!({}))["result"]["structuredContent"]["cursor"]
             .as_str()
             .unwrap()
             .to_string();
@@ -5943,7 +5965,7 @@ fn what_was_closed_having_left_nothing_written_is_served_as_history() {
         "a bare closed task is served, and told for what it is: {read}"
     );
 
-    let moved = served.call("workspace_catch_up", serde_json::json!({ "since": before }));
+    let moved = served.call("workspace_resume", serde_json::json!({ "since": before }));
     assert!(format!("{moved}").contains("comprar pan"), "{moved}");
 
     let again = served.call(
@@ -8000,14 +8022,14 @@ fn what_an_agent_pays_against_a_256_kb_work_log_stays_within_what_the_readme_say
     for n in 0..30 {
         served.person().captures(&format!("chore {n} #home"));
     }
-    served.call("workspace_catch_up", serde_json::json!({}));
+    served.call("workspace_resume", serde_json::json!({}));
 
     let weight =
         |answer: serde_json::Value| serde_json::to_string(&answer["result"]).unwrap().len();
     let share = |bytes: usize| bytes as f64 * 100.0 / log as f64;
 
     let quiet = weight(served.call(
-        "workspace_catch_up",
+        "workspace_resume",
         serde_json::json!({ "since": "2999-01-01T00:00:00Z" }),
     ));
     assert!(
@@ -8070,7 +8092,7 @@ fn a_task_the_person_put_out_of_sight_is_told_of_but_never_named_when_catching_u
     );
     served.person().hides(id.parse().unwrap());
 
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let kept = &back["result"]["structuredContent"];
     let said = back["result"]["content"][0]["text"].as_str().unwrap();
     assert!(kept["last"].is_null(), "{kept}");
@@ -8892,7 +8914,7 @@ fn a_note_on_a_document_is_not_news_of_the_document_moving() {
     let served = Served::new();
     served.person().lets_the_agent_in();
     let doc = wrote_paper(&served, "# Acta\n\nlo que se hablo.");
-    let first = served.call("workspace_catch_up", serde_json::json!({}));
+    let first = served.call("workspace_resume", serde_json::json!({}));
     let cursor = first["result"]["structuredContent"]["cursor"]
         .as_str()
         .unwrap()
@@ -8902,10 +8924,7 @@ fn a_note_on_a_document_is_not_news_of_the_document_moving() {
         "doc_annotate",
         serde_json::json!({ "action": "summarize", "docs": [&doc], "summary": "el acta de mayo" }),
     );
-    let quiet = served.call(
-        "workspace_catch_up",
-        serde_json::json!({ "since": &cursor }),
-    );
+    let quiet = served.call("workspace_resume", serde_json::json!({ "since": &cursor }));
     assert!(
         quiet["result"]["structuredContent"]["docs"].is_null(),
         "{quiet}"
@@ -8915,10 +8934,7 @@ fn a_note_on_a_document_is_not_news_of_the_document_moving() {
         "doc_edit",
         serde_json::json!({ "mode": "append", "doc": &doc, "content": "Y algo mas." }),
     );
-    let moved = served.call(
-        "workspace_catch_up",
-        serde_json::json!({ "since": &cursor }),
-    );
+    let moved = served.call("workspace_resume", serde_json::json!({ "since": &cursor }));
     assert!(
         moved["result"]["structuredContent"]["docs"].is_array(),
         "{moved}"
@@ -9090,7 +9106,7 @@ fn made_by_the_agent(served: &Served, title: &str) -> String {
 }
 
 fn last_worked_on(served: &Served) -> (serde_json::Value, String) {
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     (
         back["result"]["structuredContent"]["last"].clone(),
         text_of(&back),
@@ -9151,7 +9167,7 @@ fn the_text_of_a_catch_up_carries_the_same_cursor_as_the_structured_one() {
     served.person().lets_the_agent_in();
     served.person().captures("cambiar el porton");
 
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let cursor = back["result"]["structuredContent"]["cursor"]
         .as_str()
         .unwrap();
@@ -9173,7 +9189,7 @@ fn the_newest_documents_are_three_at_most_and_the_text_names_them() {
         served.person().writes_doc(&format!("# {title}\n\nTexto."));
     }
 
-    let back = served.call("workspace_catch_up", serde_json::json!({}));
+    let back = served.call("workspace_resume", serde_json::json!({}));
     let newest = back["result"]["structuredContent"]["newest"]
         .as_array()
         .unwrap();
@@ -9192,14 +9208,14 @@ fn the_newest_documents_are_three_at_most_and_the_text_names_them() {
 fn five_tasks_moved_come_at_a_time_and_none_is_lost_across_the_pages() {
     let served = Served::new();
     served.person().lets_the_agent_in();
-    served.call("workspace_catch_up", serde_json::json!({}));
+    served.call("workspace_resume", serde_json::json!({}));
     for n in 0..12 {
         served.person().captures(&format!("chore {n:02}"));
     }
 
     let mut heard: Vec<String> = Vec::new();
     for (page, more) in [(5, Some(7)), (5, Some(2)), (2, None)] {
-        let back = served.call("workspace_catch_up", serde_json::json!({}));
+        let back = served.call("workspace_resume", serde_json::json!({}));
         let kept = &back["result"]["structuredContent"];
         let tasks = kept["tasks"].as_array().unwrap();
         assert_eq!(tasks.len(), page, "{kept}");

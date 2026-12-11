@@ -108,8 +108,8 @@ fn a_tool_of_tisty_is_known_however_the_client_spells_it() {
         Some("task_note".into())
     );
     assert_eq!(
-        tool(json!({ "tool_name": "mcp_tisty_workspace_catch_up" })),
-        Some("workspace_catch_up".into())
+        tool(json!({ "tool_name": "mcp_tisty_workspace_resume" })),
+        Some("workspace_resume".into())
     );
     assert_eq!(
         tool(json!({ "toolName": "tisty-task_edit_steps" })),
@@ -744,4 +744,13 @@ fn the_old_antigravity_names_of_tisty_tools_still_work_next_to_the_new_one() {
     let new = mcp_call(json!({ "ServerName": "tisty", "ToolName": "task_note" }));
 
     assert_eq!(old.tisty_tool(), new.tisty_tool());
+}
+
+#[test]
+fn a_client_still_calling_the_old_names_is_read_as_reading() {
+    for old in ["workspace_catch_up", "workspace_guide"] {
+        let said = heard(json!({ "session_id": "f", "tool_name": format!("mcp__tisty__{old}") }));
+        assert_eq!(said.tisty_tool(), Some(old));
+        assert!(!crate::mcp::writes(old), "{old}");
+    }
 }

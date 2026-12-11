@@ -12,7 +12,7 @@ expression: rules(None)
 
 ## What else to ask for
 
-`workspace_guide` with `kind: "rules"` and one `topic`:
+`workspace_help` with `kind: "rules"` and one `topic`:
 - `"basics"`: what Tisty is, your place in it, and why the rules above hold.
 - `"tasks"`: its sections — creating, dates, working, its page, layers and records, picking up — each then read alone as `"tasks/<section>"`.
 - `"documents"`: its sections — reading by parts, past versions, one living document per subject, marking, writing, the diary, AGENTS — as `"documents/<section>"`.

@@ -36,7 +36,7 @@ You will see the calls it makes and an excerpt of what Tisty answers.
 - **It knows what to do when you say it in your own words.**
   - With Tisty's skills on, “Save this idea” or “Leave this ready for the next agent” is enough.
   - For the second, `tisty-handoff` tells it to leave the task up to date with `task_edit_steps` and a `task_note`.
-  - When a session starts, the hook hands it the open tasks. Tisty's own instructions tell it to start with `workspace_catch_up`.
+  - When a session starts, the hook hands it the open tasks. Tisty's own instructions tell it to start with `workspace_resume`.
   - [[Hooks and skills|Hooks-and-Skills]] tells it.
 
 ## Before you start
@@ -83,7 +83,7 @@ Pressing for the person: 1 today, 28 late."
 ```
 
 **Without hooks, or to see everything**
-The agent calls `workspace_catch_up`. It brings:
+The agent calls `workspace_resume`. It brings:
 
 - the lists, the folders and the most used tags;
 - what is pressing;
@@ -412,7 +412,7 @@ All 42 earlier tool names (the 36 of that surface and six retired before it) map
 
 - **Agents without hooks.** Claude Desktop, DeepSeek Harness and the agents that only read Tisty's skills, like Kiro or Roo Code, run no hooks.
   - They get only the question in the answers, and only when they call Tisty.
-  - Those that read Tisty's skills are still told by Tisty's own instructions to start with `workspace_catch_up`.
+  - Those that read Tisty's skills are still told by Tisty's own instructions to start with `workspace_resume`.
 - **With the Tisty plugin** in Claude Code, the plugin brings the hooks. Their row says **The Tisty plugin brings them**. The skills are Tisty's, which writes them there all the same. See [[Hooks and skills|Hooks-and-Skills]].
 - **Work that edits no files**, like planning or researching, is not seen by the end-of-turn hook. There the question in the answers remains.
 - **GitHub Copilot** may spend a premium request on the turn that is handed back.

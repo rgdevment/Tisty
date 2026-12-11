@@ -38,10 +38,10 @@ pub(super) fn dispatch(
     taken: Option<&Takes>,
 ) -> Result<Value, Refused> {
     match name {
-        "workspace_catch_up" => catch_up(paths, &args),
+        "workspace_resume" => catch_up(paths, &args),
         "workspace_search" => workspace_search(paths, &args),
         "workspace_read" => workspace_read(paths, &args),
-        "workspace_guide" => workspace_guide(paths, &args),
+        "workspace_help" => workspace_help(paths, &args),
         "task_create" => spoken(paths, name, &args, "description", |args| {
             propose(paths, taken, args)
         }),
@@ -292,7 +292,7 @@ fn workspace_read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     }
 }
 
-fn workspace_guide(paths: &Paths, args: &Value) -> Result<Value, Refused> {
+fn workspace_help(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let kind = require_enum(args, "kind", &["rules", "markdown", "help"])?;
     let clean = Value::Object(map_without(args, &["kind"]));
     match kind {

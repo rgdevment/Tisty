@@ -1139,7 +1139,7 @@ fn a_hidden_task_s_page_and_tags_never_reach_another_answer() {
         "doc_annotate",
         serde_json::json!({ "action": "flag", "docs": [doc], "reason": "moved", "instead": page, "body": "x" }),
     );
-    let caught = served.call("workspace_catch_up", serde_json::json!({}));
+    let caught = served.call("workspace_resume", serde_json::json!({}));
 
     for answer in [&outlined, &flagged, &caught] {
         assert!(!answer.to_string().contains("secret zebra"), "{answer}");

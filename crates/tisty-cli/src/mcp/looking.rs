@@ -492,7 +492,7 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         None => None,
         Some(since) => Some(since.parse::<jiff::Timestamp>().map_err(|_| {
             Refused::Tool(format!(
-                "`since` has to be a `cursor` a previous `workspace_catch_up` handed back, or an \
+                "`since` has to be a `cursor` a previous `workspace_resume` handed back, or an \
                  instant with its offset such as 2026-12-10T17:00:00Z, not {since:?}."
             ))
         })?),
@@ -537,7 +537,7 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 (false, _) => String::new(),
                 (true, false) => format!(
                     " Here are the first that moved, at most {MOVED_SHOWN} of each kind; the \
-                     next `workspace_catch_up` without `since` brings the rest."
+                     next `workspace_resume` without `since` brings the rest."
                 ),
                 (true, true) => format!(
                     " Here are the first that moved, at most {MOVED_SHOWN} of each kind; ask \

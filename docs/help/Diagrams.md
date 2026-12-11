@@ -231,5 +231,5 @@ What they look like is in the [Markdown guide](https://markdown.tisty.app/diagra
 ## With an agent
 
 An agent connected through [[MCP|Agents-and-MCP]] writes diagrams like any other text in the document: a `mermaid` block.
-`workspace_guide` (`kind: "markdown"`) tells it which kinds the window opens.
+`workspace_help` (`kind: "markdown"`) tells it which kinds the window opens.
 It also tells it that `%% tisty:` lines are kept as they are. So it does not undo what you laid out.

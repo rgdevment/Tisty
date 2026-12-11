@@ -45,7 +45,7 @@ fn rules(topic: Option<&str>) -> String {
     }
     let said = ask(&[request(
         "tools/call",
-        &json!({ "name": "workspace_guide", "arguments": arguments }),
+        &json!({ "name": "workspace_help", "arguments": arguments }),
     )]);
     said[0]["result"]["content"][0]["text"]
         .as_str()
@@ -119,7 +119,7 @@ fn brain_read_and_sum_up_stay_within_the_weight_each_was_given() {
 
         assert!(
             weight <= at_most,
-            "`{name}` weighs {weight} bytes in the list, past the {at_most} it was given: say it in fewer words, or move the how-to into `workspace_guide`"
+            "`{name}` weighs {weight} bytes in the list, past the {at_most} it was given: say it in fewer words, or move the how-to into `workspace_help`"
         );
     }
 }
@@ -311,7 +311,7 @@ fn every_recipe_the_topic_description_lists_answers_its_recipe() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|tool| tool["name"] == "workspace_guide")
+        .find(|tool| tool["name"] == "workspace_help")
         .unwrap();
     let topic = guide["inputSchema"]["properties"]["topic"]["description"]
         .as_str()
@@ -472,7 +472,7 @@ fn the_guide_topic_names_the_plan_recipe() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|tool| tool["name"] == "workspace_guide")
+        .find(|tool| tool["name"] == "workspace_help")
         .unwrap();
     let topic = guide["inputSchema"]["properties"]["topic"]["description"]
         .as_str()
@@ -488,7 +488,7 @@ fn the_guide_says_a_skill_topic_is_logged_by_its_name_alone() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|tool| tool["name"] == "workspace_guide")
+        .find(|tool| tool["name"] == "workspace_help")
         .unwrap();
     let described = guide["description"].as_str().unwrap();
 
@@ -546,14 +546,14 @@ fn nothing_an_agent_is_handed_names_a_tool_that_moved() {
         request("server/discover", &json!({})),
         request("tools/list", &json!({})),
         request("prompts/list", &json!({})),
-        call("workspace_guide", json!({ "kind": "rules" })),
-        call("workspace_guide", json!({ "kind": "markdown" })),
+        call("workspace_help", json!({ "kind": "rules" })),
+        call("workspace_help", json!({ "kind": "markdown" })),
         call(
-            "workspace_guide",
+            "workspace_help",
             json!({ "kind": "markdown", "topic": "all" }),
         ),
-        call("workspace_guide", json!({ "kind": "help", "lang": "en" })),
-        call("workspace_guide", json!({ "kind": "help", "lang": "es" })),
+        call("workspace_help", json!({ "kind": "help", "lang": "en" })),
+        call("workspace_help", json!({ "kind": "help", "lang": "es" })),
     ];
     for topic in [
         "basics",
@@ -573,7 +573,7 @@ fn nothing_an_agent_is_handed_names_a_tool_that_moved() {
         "all/whole",
     ] {
         asked.push(call(
-            "workspace_guide",
+            "workspace_help",
             json!({ "kind": "rules", "topic": topic }),
         ));
     }
@@ -698,7 +698,7 @@ fn rules_in_one_process(topics: &[&str]) -> Vec<String> {
         .map(|topic| {
             request(
                 "tools/call",
-                &json!({ "name": "workspace_guide", "arguments": { "kind": "rules", "topic": topic } }),
+                &json!({ "name": "workspace_help", "arguments": { "kind": "rules", "topic": topic } }),
             )
         })
         .collect();

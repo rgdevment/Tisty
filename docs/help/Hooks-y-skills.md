@@ -624,7 +624,7 @@ La cadena es idea → definición → tarea.
 - El documento del proyecto nombra su tarea madre en una línea `with_task:`. Así se va al archivo cuando esa tarea se cierra, y vuelve si la reabres.
 
 **«¿En qué estábamos?»** no tiene skill propia.
-El hook del inicio ya le entrega al agente sus tareas abiertas. Las instrucciones de Tisty le dicen que empiece por ponerse al día con `workspace_catch_up`.
+El hook del inicio ya le entrega al agente sus tareas abiertas. Las instrucciones de Tisty le dicen que empiece por ponerse al día con `workspace_resume`.
 
 **Cada agente retoma lo suyo.**
 Va a lo último que dejó él, no otro agente. Para seguir lo que dejó otro, nombra la tarea por su título.
@@ -787,7 +787,7 @@ Yisset usa Codex, que conectó a Tisty hace meses, sin hooks. Hoy instala Claude
 
 1. **Conecta Claude Code.** En **Configuración › Agentes › Conectados**, presiona **Conectar con Tisty** en su fila, lee las tres partes y los archivos, y presiona **Conectar**. La fila dice «Escucha · Hooks · Skills» y, al abrirla, **Hooks** dice «Aún sin sesiones». Sale de Claude Code y lo abre otra vez.
 2. **Le da un encargo.** Yisset le pide planear la exportación del informe mensual. El agente la anota como una tarea con cuatro pasos. Esa tarde lee el formato, marca el primer paso y deja el estado.
-3. **«¿En qué estábamos?».** Al día siguiente, al abrir la sesión, el hook le entrega a Claude Code las tareas abiertas que escribió en este equipo. **Hooks**, en su fila, ya dice «Último uso: 09:12». Las instrucciones de Tisty le dicen al agente que empiece con `workspace_catch_up` y abra la tarea en que estaba. El estado va primero, con lo que se decidió el día anterior.
+3. **«¿En qué estábamos?».** Al día siguiente, al abrir la sesión, el hook le entrega a Claude Code las tareas abiertas que escribió en este equipo. **Hooks**, en su fila, ya dice «Último uso: 09:12». Las instrucciones de Tisty le dicen al agente que empiece con `workspace_resume` y abra la tarea en que estaba. El estado va primero, con lo que se decidió el día anterior.
 4. **Trabaja y marca.** Con la exportación lista, marca los dos pasos y deja el estado, todo en una sola llamada. Si se le hubiera olvidado, el hook le habría devuelto el turno una vez, porque editó archivos sin escribir nada en Tisty.
 5. **«Deja esto listo para el próximo agente».** La skill `tisty-handoff` le pide dejarlo en la tarea, no en la conversación: el estado al día y una nota con lo que descartó, el paso siguiente y la rama.
 6. **Codex sigue.** La fila de Codex dice «Escucha · Skills»: Yisset nunca le puso hooks, y lo deja así. Codex lee igual las skills de Tisty, porque quedaron en la carpeta compartida `~/.agents/skills`. Yisset nombra la tarea por su título, y Codex lee el estado y la nota de Claude Code antes de seguir.

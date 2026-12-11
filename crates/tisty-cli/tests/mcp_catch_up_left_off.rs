@@ -48,7 +48,7 @@ impl Served {
         });
         let asking = json!({
             "jsonrpc": "2.0", "id": 2, "method": "tools/call",
-            "params": { "name": "workspace_catch_up", "arguments": {} },
+            "params": { "name": "workspace_resume", "arguments": {} },
         });
         let root = self.home.path();
         let mut child = Command::new(env!("CARGO_BIN_EXE_tisty"))

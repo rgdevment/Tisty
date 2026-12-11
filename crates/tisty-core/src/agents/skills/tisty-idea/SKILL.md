@@ -41,7 +41,7 @@ This is an idea, and this is not:
 
 ## Steps
 
-1. **Find the sheet.** `workspace_catch_up` names Ideas. With no sheet yet, make it as `workspace_guide` (`kind: "rules"`, `topic: "ideas"`) says. Done when you hold the sheet's id.
+1. **Find the sheet.** `workspace_resume` names Ideas. With no sheet yet, make it as `workspace_help` (`kind: "rules"`, `topic: "ideas"`) says. Done when you hold the sheet's id.
 2. **See whether it already lives somewhere.** `workspace_search` its subject; it covers the archive too when `scope` is left out.
    - Already on the sheet: jot nothing; say so.
    - Its subject has a definition («X: definición»): there it is context, so it goes whole. Read its «Notas» and «Preguntas abiertas» first.

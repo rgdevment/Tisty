@@ -94,14 +94,14 @@ fn catch_up_names_brainstorm_and_how_many_ideas_wait_on_it() {
     let served = Served::new();
     let sheet = served.sheet();
 
-    let caught = served.call("workspace_catch_up", json!({}));
+    let caught = served.call("workspace_resume", json!({}));
 
     let glance = &caught["structuredContent"]["ideas"];
     assert_eq!(glance["doc"], json!(sheet), "{caught}");
     assert_eq!(glance["ideas"], json!(3));
     assert_eq!(glance["marked"], json!(0));
     assert!(
-        said(&caught).contains("`workspace_guide` (`kind: \"rules\"`, `topic: \"ideas\"`)"),
+        said(&caught).contains("`workspace_help` (`kind: \"rules\"`, `topic: \"ideas\"`)"),
         "{}",
         said(&caught)
     );
@@ -812,7 +812,7 @@ fn an_empty_sheet_is_still_named_and_a_new_one_is_not_sent_to_a_folder() {
     assert!(!refused(&made), "{made}");
     assert!(!said(&made).contains("folder"), "{}", said(&made));
 
-    let caught = served.call("workspace_catch_up", json!({}));
+    let caught = served.call("workspace_resume", json!({}));
 
     let glance = &caught["structuredContent"]["ideas"];
     assert_eq!(glance["ideas"], json!(0), "{caught}");
@@ -1114,7 +1114,7 @@ fn rules_travel_once() {
     let served = Served::new();
 
     let rules = served.call(
-        "workspace_guide",
+        "workspace_help",
         json!({ "kind": "rules", "topic": "tasks/whole" }),
     );
 
@@ -1126,7 +1126,7 @@ fn rules_travel_once() {
 fn the_literal_body_the_ideas_guide_gives_makes_a_sheet_catch_up_names() {
     let served = Served::new();
     let rules = served.call(
-        "workspace_guide",
+        "workspace_help",
         json!({ "kind": "rules", "topic": "ideas" }),
     );
     let block = said(&rules)
@@ -1147,7 +1147,7 @@ fn the_literal_body_the_ideas_guide_gives_makes_a_sheet_catch_up_names() {
     let made = served.call("doc_create", arguments);
 
     assert!(!refused(&made), "{made}");
-    let caught = served.call("workspace_catch_up", json!({}));
+    let caught = served.call("workspace_resume", json!({}));
     let glance = &caught["structuredContent"]["ideas"];
     assert_eq!(glance["title"], json!("Ideas"), "{caught}");
     assert_eq!(glance["ideas"], json!(0), "{caught}");

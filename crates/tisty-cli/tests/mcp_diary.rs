@@ -261,11 +261,11 @@ fn a_shut_diary_answers_every_tool_as_a_document_that_is_not_there() {
 #[test]
 fn a_shut_diary_is_left_out_of_every_listing_and_count() {
     let served = Served::new();
-    served.call("workspace_catch_up", json!({}));
+    served.call("workspace_resume", json!({}));
     served.diary();
 
     for (name, args) in [
-        ("workspace_catch_up", json!({})),
+        ("workspace_resume", json!({})),
         (
             "workspace_search",
             json!({ "mode": "folder", "scope": "either" }),
@@ -291,7 +291,7 @@ fn a_shut_diary_is_left_out_of_every_listing_and_count() {
     }
     let listed = served.ask("resources/list", json!({}));
     untold(&listed);
-    let caught = served.call("workspace_catch_up", json!({}));
+    let caught = served.call("workspace_resume", json!({}));
     assert_eq!(
         caught["structuredContent"]["counts"]["docs"],
         json!(0),

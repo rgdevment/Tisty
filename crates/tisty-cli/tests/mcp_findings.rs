@@ -352,7 +352,7 @@ fn a_read_of_a_doc_of_a_hundred_thousand_characters_never_echoes_it_whole() {
 #[test]
 fn a_guide_topic_of_a_hundred_thousand_characters_never_echoes_it_whole() {
     answers_small(
-        "workspace_guide",
+        "workspace_help",
         |_, big| json!({ "kind": "rules", "topic": big }),
     );
 }
@@ -438,7 +438,7 @@ fn a_task_the_person_closed_after_an_agent_said_it_done_is_told_closed_not_waiti
     drop(first);
 
     let mut second = served.session();
-    let said = second.call("workspace_catch_up", json!({}));
+    let said = second.call("workspace_resume", json!({}));
     let all = everything(&said);
 
     assert!(!all.contains("waits for the person"), "{all}");

@@ -267,7 +267,7 @@ fn answer(
             CAUSE.take();
             read_as::afresh();
             tally.calls += 1;
-            let name = params.get("name").and_then(Value::as_str).unwrap_or("");
+            let name = catalogue::current(params.get("name").and_then(Value::as_str).unwrap_or(""));
             let (stage, check, done, aimed) = match vetted(name, &params) {
                 Ok((args, taken)) => {
                     let args = lenient::as_meant(paths, name, args);
@@ -469,10 +469,10 @@ fn answered(
 
 // A tool missing here only rings for nothing; the window's own round still catches what it wrote.
 const ONLY_READS: [&str; 4] = [
-    "workspace_catch_up",
+    "workspace_resume",
     "workspace_search",
     "workspace_read",
-    "workspace_guide",
+    "workspace_help",
 ];
 
 fn only_reads(name: &str, params: &Value) -> bool {
@@ -499,7 +499,7 @@ fn pointed(name: &str) -> Option<&'static str> {
          finished comes back from `workspace_search` like any other, and `workspace_read` says \
          when and how it ended.";
     const LISTING: &str = "`workspace_search` searches tasks and documents — by text, or by filter \
-         fields alone — and with `folder` lists what is written there. `workspace_catch_up` is \
+         fields alone — and with `folder` lists what is written there. `workspace_resume` is \
          the one to ask first when you arrive.";
     const GOING_BACK: &str = "What a document said before is read with `workspace_read`: \
          `view: \"versions\"` lists its past versions and `version` reads one. `doc_edit` with \

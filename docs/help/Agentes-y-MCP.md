@@ -441,7 +441,7 @@ Cada uno toma una palabra detrás, como `/mcp__tisty__solved_before timeouts`. S
 **Con las skills, no hace falta el comando**
 Con las [skills de Tisty](Hooks-y-skills#las-skills-de-tisty) encendidas:
 
-- Al empezar una sesión, el hook le entrega a tu agente sus tareas abiertas, y este empieza con `workspace_catch_up`. Eso es lo que hace `pick_up`.
+- Al empezar una sesión, el hook le entrega a tu agente sus tareas abiertas, y este empieza con `workspace_resume`. Eso es lo que hace `pick_up`.
 - «Deja esto listo para el próximo agente» hace lo de `leave_off`.
 - Para ordenar lo que guardas, escribe el pedido `tidy`. No es la skill `tisty-consolidate`, que ordena un solo documento que nombras.
 
@@ -450,7 +450,7 @@ El pedido lo escribes tú. La skill la elige tu agente cuando le hablas con tus 
 **Una pasada de `tidy`, de principio a fin.**
 Mario escribe `/mcp__tisty__tidy Cocina`.
 
-1. El agente lee primero las reglas de orden (`workspace_guide` con `kind: "rules"`, `topic: "tidying"`) y lo que se movió (`workspace_catch_up`).
+1. El agente lee primero las reglas de orden (`workspace_help` con `kind: "rules"`, `topic: "tidying"`) y lo que se movió (`workspace_resume`).
 2. Después mira la carpeta, sin cambiar nada:
    - `workspace_search` con `{ "folder": "Cocina" }` le trae cada documento con su tamaño en caracteres y el resumen que dejó un agente. Uno escrito antes del último cambio del documento llega con `"stale": true`.
    - `workspace_read` con `{ "doc": …, "view": "card" }` le trae la ficha de cada documento: `dead` nombra los enlaces que no llevan a ninguna parte, y `alike`, `repeated` y `mislabeled`, lo repetido o mal nombrado.

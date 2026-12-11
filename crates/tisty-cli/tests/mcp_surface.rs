@@ -98,7 +98,7 @@ fn every_legacy_tool_name_returns_its_replacement_and_mutates_nothing() {
     .unwrap();
 
     let legacy: [(&str, &str); 42] = [
-        ("catch_up", "workspace_catch_up"),
+        ("catch_up", "workspace_resume"),
         ("brain", "workspace_search"),
         ("find", "workspace_search"),
         ("docs", "workspace_search"),
@@ -107,9 +107,9 @@ fn every_legacy_tool_name_returns_its_replacement_and_mutates_nothing() {
         ("outline_doc", "workspace_read"),
         ("read", "workspace_read"),
         ("read_doc", "workspace_read"),
-        ("rules", "workspace_guide"),
-        ("language", "workspace_guide"),
-        ("help", "workspace_guide"),
+        ("rules", "workspace_help"),
+        ("language", "workspace_help"),
+        ("help", "workspace_help"),
         ("propose", "task_create"),
         ("describe", "task_update"),
         ("rename", "task_update"),
@@ -625,7 +625,7 @@ fn doc_organize_reorder_pages_refuses_stray_docs_and_position() {
 }
 
 #[test]
-fn workspace_catch_up_uses_no_legacy_tool_names() {
+fn workspace_resume_uses_no_legacy_tool_names() {
     let served = Served::new();
     let person = served.person();
     for i in 1..=7 {
@@ -652,7 +652,7 @@ fn workspace_catch_up_uses_no_legacy_tool_names() {
         }),
     );
 
-    let caught = served.call("workspace_catch_up", json!({}));
+    let caught = served.call("workspace_resume", json!({}));
     assert!(!refused(&caught), "{caught}");
     let kept = &caught["result"]["structuredContent"];
     assert!(kept["pressing_more"].is_number(), "{kept}");
@@ -671,7 +671,7 @@ fn workspace_catch_up_uses_no_legacy_tool_names() {
     for current in [
         "`workspace_search`",
         "`workspace_read`",
-        "`workspace_guide`",
+        "`workspace_help`",
         "`date_to`",
     ] {
         assert!(msg.contains(current), "missing {current} in: {msg}");
@@ -909,9 +909,9 @@ fn remaining_refusal_and_hint_branches_match_consolidated_surface() {
 
     // ideas.rs: empty Ideas sheet glance
     person.writes_doc("---\nview: notes\nbrainstorm: on\n---\n\n# Ideas\n\n");
-    let empty_ideas = served.call("workspace_catch_up", json!({}));
+    let empty_ideas = served.call("workspace_resume", json!({}));
     assert!(!refused(&empty_ideas), "{empty_ideas}");
-    assert!(text_of(&empty_ideas).contains("`workspace_guide`"));
+    assert!(text_of(&empty_ideas).contains("`workspace_help`"));
 
     // editing.rs: non-string content reaches editing.rs:88
     let no_content = served.call(
@@ -963,7 +963,7 @@ fn remaining_refusal_and_hint_branches_match_consolidated_surface() {
         "doc_edit_table",
         json!({ "doc": doc, "table": 1, "action": "set_type", "column": "Count", "type": "bogus" }),
     );
-    assert!(refused(&bad_type) && text_of(&bad_type).contains("`workspace_guide`"));
+    assert!(refused(&bad_type) && text_of(&bad_type).contains("`workspace_help`"));
 
     // chores.rs: adding/ticking on a resolved task
     let added = served.call(

@@ -98,7 +98,7 @@ fn indexed(found: &[(String, String)]) -> String {
     };
     format!(
         "Plain Markdown — CommonMark with GitHub's additions — is taken as it is and turned into the \
-         Tisty language on the way in, so none of this is needed to write. Ask `workspace_guide` \
+         Tisty language on the way in, so none of this is needed to write. Ask `workspace_help` \
          (`kind: \"markdown\"`) with a `topic` for one of these when you want it, or «all» for the \
          whole guide.\n\n\
          What Tisty adds, or reads its own way:\n{}\n\nMarkdown as anywhere:\n{}",

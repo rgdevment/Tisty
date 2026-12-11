@@ -3,10 +3,10 @@ source: crates/tisty-cli/tests/mcp_catalogue.rs
 expression: names
 ---
 [
-  "workspace_catch_up",
+  "workspace_resume",
   "workspace_search",
   "workspace_read",
-  "workspace_guide",
+  "workspace_help",
   "task_create",
   "task_update",
   "task_edit_steps",

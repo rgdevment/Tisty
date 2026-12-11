@@ -478,7 +478,7 @@ fn the_catch_up_names_a_closed_task_with_an_open_record_and_the_call_it_teaches(
     );
     let mut talk = served.connect();
 
-    let said = talk.call("workspace_catch_up", json!({}));
+    let said = talk.call("workspace_resume", json!({}));
 
     let text = said["content"][0]["text"].as_str().unwrap();
     assert!(text.contains("Closed with records still open:"), "{text}");
@@ -492,7 +492,7 @@ fn the_catch_up_names_a_closed_task_with_an_open_record_and_the_call_it_teaches(
         "task_note",
         note(&task, "Landed", json!({ "ref": record, "stage": "merged" })),
     );
-    let after = talk.call("workspace_catch_up", json!({}));
+    let after = talk.call("workspace_resume", json!({}));
     assert!(
         shown(&after).get("closed_with_open_records").is_none(),
         "{after}"
@@ -512,7 +512,7 @@ fn the_catch_up_is_silent_about_a_hidden_closed_task_and_about_a_merged_record()
         note(&task, "Landed", json!({ "ref": record, "stage": "merged" })),
     );
 
-    let said = talk.call("workspace_catch_up", json!({}));
+    let said = talk.call("workspace_resume", json!({}));
 
     assert!(shown(&said).get("closed_with_open_records").is_none());
     assert!(

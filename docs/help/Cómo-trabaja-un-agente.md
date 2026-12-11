@@ -36,7 +36,7 @@ Verás las llamadas que hace y un extracto de lo que Tisty le responde.
 - **Sabe qué hacer cuando se lo dices con tus palabras.**
   - Con las skills de Tisty encendidas, «Guarda esta idea» o «Deja esto listo para el próximo agente» le bastan.
   - Para lo segundo, `tisty-handoff` le dice que deje la tarea al día con `task_edit_steps` y `task_note`.
-  - Al empezar una sesión, el hook le entrega las tareas abiertas. Las instrucciones propias de Tisty le dicen que empiece por `workspace_catch_up`.
+  - Al empezar una sesión, el hook le entrega las tareas abiertas. Las instrucciones propias de Tisty le dicen que empiece por `workspace_resume`.
   - Lo cuenta [[Hooks y skills|Hooks-y-skills]].
 
 ## Antes de empezar
@@ -83,7 +83,7 @@ Pressing for the person: 1 today, 26 late."
 ```
 
 **Sin hooks, o para ver todo**
-El agente llama a `workspace_catch_up`. Le trae:
+El agente llama a `workspace_resume`. Le trae:
 
 - las listas, las carpetas y las etiquetas más usadas;
 - lo que apremia;
@@ -415,7 +415,7 @@ Los 42 nombres anteriores (los 36 de esa superficie y seis retirados antes) pasa
 
 - **Agentes sin hooks.** Claude Desktop, DeepSeek Harness y los agentes que solo leen las skills de Tisty, como Kiro o Roo Code, no corren hooks.
   - Les llega solo la pregunta en las respuestas, y solo cuando llaman a Tisty.
-  - A los que leen las skills de Tisty, las instrucciones propias de Tisty les dicen igual que empiecen por `workspace_catch_up`.
+  - A los que leen las skills de Tisty, las instrucciones propias de Tisty les dicen igual que empiecen por `workspace_resume`.
 - **Con el plugin de Tisty** en Claude Code, los hooks los trae el plugin. Su fila dice **Los trae el plugin de Tisty**. Las skills son de Tisty, que las escribe ahí igual. Mira [[Hooks y skills|Hooks-y-skills]].
 - **Trabajo que no edita archivos**, como planificar o investigar, no lo ve el hook del final del turno. Ahí queda la pregunta en las respuestas.
 - **GitHub Copilot** puede gastar una solicitud premium en el turno que se le devuelve.

@@ -29,7 +29,7 @@ fn every_skill_and_listed_recipe_resolves_by_each_name_it_is_given() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|tool| tool["name"] == "workspace_guide")
+        .find(|tool| tool["name"] == "workspace_help")
         .unwrap();
     let topic = guide["inputSchema"]["properties"]["topic"]["description"]
         .as_str()
@@ -169,7 +169,7 @@ fn the_daily_recipe_never_reads_transcripts_and_writes_in_the_diary_only_when_as
     assert!(daily.contains("Write anything unless the person asks for the diary"));
     assert!(daily.contains("Only when they ask, keep it in the diary"));
     assert!(daily.contains("`since`"));
-    assert!(daily.contains("`workspace_catch_up`"));
+    assert!(daily.contains("`workspace_resume`"));
 }
 
 #[test]

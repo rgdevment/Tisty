@@ -6,7 +6,7 @@ expression: "rules(Some(\"ideas\"))"
 
 An idea is a thought caught on the fly, before anyone knows whether it is something to do or something to keep: a few words, 140 at most, dated, on the Ideas sheet. It waits for the person to sort it out: it becomes a task, goes into the document on its subject, or is set aside.
 
-Ideas is the person's sheet of ideas: an ordinary document with `brainstorm: on` in its properties, pinned at the top of the Library and shown as sticky notes, whatever title it carries in their language. `workspace_catch_up` names it and says how many ideas wait. With no sheet yet, make it with `doc_create`, in no folder. `doc_create` takes no `properties`: they are the first lines of `body`, between `---` lines, and the title, in their language, comes after them:
+Ideas is the person's sheet of ideas: an ordinary document with `brainstorm: on` in its properties, pinned at the top of the Library and shown as sticky notes, whatever title it carries in their language. `workspace_resume` names it and says how many ideas wait. With no sheet yet, make it with `doc_create`, in no folder. `doc_create` takes no `properties`: they are the first lines of `body`, between `---` lines, and the title, in their language, comes after them:
 ```json
 { "body": "---\nview: notes\nbrainstorm: on\n---\n\n# Ideas" }
 ```

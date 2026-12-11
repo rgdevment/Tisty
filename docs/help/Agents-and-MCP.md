@@ -440,7 +440,7 @@ Each one takes a word after it, like `/mcp__tisty__solved_before timeouts`. With
 **With the skills, no command needed**
 With [Tisty's skills](Hooks-and-Skills#tistys-skills) on:
 
-- When a session starts, the hook hands your agent its open tasks, and it starts with `workspace_catch_up`. That is what `pick_up` does.
+- When a session starts, the hook hands your agent its open tasks, and it starts with `workspace_resume`. That is what `pick_up` does.
 - “Leave this ready for the next agent” does what `leave_off` does.
 - To tidy what you keep, type the `tidy` request. It is not the `tisty-consolidate` skill, which compacts one document you name.
 
@@ -449,7 +449,7 @@ You type the request. Your agent picks the skill when you talk to it in your own
 **A `tidy` pass, start to finish.**
 Mario types `/mcp__tisty__tidy Kitchen`.
 
-1. The agent first reads the tidying rules (`workspace_guide` with `kind: "rules"`, `topic: "tidying"`) and what moved (`workspace_catch_up`).
+1. The agent first reads the tidying rules (`workspace_help` with `kind: "rules"`, `topic: "tidying"`) and what moved (`workspace_resume`).
 2. Then it looks at the folder without changing anything:
    - `workspace_search` with `{ "folder": "Kitchen" }` brings each document with its size in characters and the summary an agent left. One written before the document last changed comes with `"stale": true`.
    - `workspace_read` with `{ "doc": …, "view": "card" }` brings each document's card: `dead` names the links that lead nowhere, and `alike`, `repeated` and `mislabeled` what is doubled or misnamed.

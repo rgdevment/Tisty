@@ -73,8 +73,8 @@ pub(super) fn brain(paths: &Paths, args: &Value) -> Result<Value, Refused> {
 pub(super) fn moved(name: &str) -> Option<Refused> {
     let (into, way) = match name {
         "catch_up" => (
-            "workspace_catch_up",
-            "`workspace_catch_up` with the same `since`",
+            "workspace_resume",
+            "`workspace_resume` with the same `since`",
         ),
         "brain" | "find" => (
             "workspace_search",
@@ -90,21 +90,18 @@ pub(super) fn moved(name: &str) -> Option<Refused> {
         ),
         "lists" | "tags" => (
             "workspace_search",
-            "`workspace_search` with `{}` or `mode: \"taxonomy\"`, or `workspace_catch_up`",
+            "`workspace_search` with `{}` or `mode: \"taxonomy\"`, or `workspace_resume`",
         ),
         "read" | "read_doc" => (
             "workspace_read",
             "`workspace_read` with `task` or `doc` and optional `view`",
         ),
-        "rules" => (
-            "workspace_guide",
-            "`workspace_guide` with `kind: \"rules\"`",
-        ),
+        "rules" => ("workspace_help", "`workspace_help` with `kind: \"rules\"`"),
         "language" => (
-            "workspace_guide",
-            "`workspace_guide` with `kind: \"markdown\"`",
+            "workspace_help",
+            "`workspace_help` with `kind: \"markdown\"`",
         ),
-        "help" => ("workspace_guide", "`workspace_guide` with `kind: \"help\"`"),
+        "help" => ("workspace_help", "`workspace_help` with `kind: \"help\"`"),
         "propose" => ("task_create", "`task_create` with the same fields"),
         "describe" => ("task_update", "`task_update` with `task` and `description`"),
         "rename" => ("task_update", "`task_update` with `task` and `title`"),

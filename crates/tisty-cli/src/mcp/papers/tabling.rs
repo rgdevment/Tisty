@@ -179,7 +179,7 @@ fn chosen<'a>(
     match found.and_then(|at| tables.get(at).map(|one| (at, one))) {
         Some(one) => Ok(one),
         None if tables.is_empty() => Err(Refused::Tool(format!(
-            "{named} holds no table. Write one with `doc_edit`; `workspace_guide` (`kind: \
+            "{named} holds no table. Write one with `doc_edit`; `workspace_help` (`kind: \
              \"markdown\"`, `topic: \"tables\"`) says how."
         ))),
         None => Err(Refused::Tool(format!(
@@ -472,7 +472,7 @@ fn warned(amiss: &[Amiss]) -> String {
         .collect();
     format!(
         " Not written as the column's type asks, so kept as written and shown marked: {}. \
-         `workspace_guide` (`kind: \"markdown\"`, `topic: \"tables\"`) says how each type is \
+         `workspace_help` (`kind: \"markdown\"`, `topic: \"tables\"`) says how each type is \
          written.",
         said.join("; ")
     )
@@ -482,7 +482,7 @@ fn refused(why: GridRefused) -> Refused {
     Refused::Tool(match why {
         GridRefused::Moved => "the table changed while this edit was on its way; ask again.".into(),
         GridRefused::Beyond => "that row or column is past the table's end.".into(),
-        GridRefused::UnknownType => "that `type` is not one Tisty knows; `workspace_guide` \
+        GridRefused::UnknownType => "that `type` is not one Tisty knows; `workspace_help` \
                                       (`kind: \"markdown\"`, `topic: \"tables\"`) lists them."
             .into(),
         GridRefused::LastColumn => "a table keeps at least one column.".into(),

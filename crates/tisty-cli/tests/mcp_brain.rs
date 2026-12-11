@@ -1560,7 +1560,7 @@ fn two_lists_of_one_name_are_announced_once_with_what_both_hold() {
     assert_eq!(gardens, [&json!({ "list": "Garden", "open": 2 })]);
     assert!(said.contains("Garden (2)"), "{said}");
 
-    let caught = talk.call("workspace_catch_up", json!({}));
+    let caught = talk.call("workspace_resume", json!({}));
     assert_eq!(caught["structuredContent"]["open_by_list"]["Garden"], 2);
     let said = caught["content"][0]["text"].as_str().unwrap();
     assert!(said.contains("Garden 2, "), "{said}");
