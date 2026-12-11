@@ -667,7 +667,7 @@ fn a_note_of_three_thousand_five_hundred_characters_is_clipped_in_the_index_and_
         longest_run_of(&index, 'n')
     );
     assert!(
-        everything(&index).contains("`notes` with a count brings them whole"),
+        everything(&index).contains("`ref` with a note's id brings that one whole"),
         "{index}"
     );
 

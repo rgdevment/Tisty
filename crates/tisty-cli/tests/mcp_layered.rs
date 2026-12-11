@@ -590,6 +590,32 @@ fn marking_an_unknown_ref_important_is_refused() {
 }
 
 #[test]
+fn a_notes_id_opens_the_note_on_a_read_but_marks_nothing() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    let id = person::task(&task);
+    served
+        .person()
+        .notes(id, &format!("{}END", "n".repeat(3_000)));
+    let note = served.person().state().tasks[&id].log[0].id.to_string();
+
+    let read = talk.call("workspace_read", json!({ "task": task, "ref": note }));
+    assert!(told(&read).contains("END"), "{read}");
+    assert_eq!(shown(&read)["note"], note, "{read}");
+
+    let said = talk.refused(
+        "task_edit_steps",
+        json!({ "action": "important", "task": task, "step": note }),
+    );
+    assert!(
+        said.contains("is not a step or a record of this task."),
+        "{said}"
+    );
+    assert!(served.person().state().tasks[&id].marks.is_empty());
+}
+
+#[test]
 fn why_with_any_action_but_discard_is_refused() {
     let served = Served::new();
     let mut talk = served.connect();

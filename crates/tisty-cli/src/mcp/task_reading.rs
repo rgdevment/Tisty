@@ -358,6 +358,12 @@ impl Window<'_> {
                 self.past_cap.len(),
                 named.join(", ")
             ));
+            if self.earlier > self.past_cap.len() {
+                told.push_str(&format!(
+                    " {} earlier note(s) before them were left out by the count.",
+                    self.earlier - self.past_cap.len()
+                ));
+            }
         } else if self.earlier > 0 && (self.stated || !self.notes.is_empty()) {
             told.push_str(&match self.stated && !self.asked {
                 true => format!(

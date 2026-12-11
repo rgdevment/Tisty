@@ -1369,3 +1369,95 @@ fn the_index_foot_points_to_ref_and_trail_and_warns_that_full_is_larger() {
     assert!(said.contains("several times this index"));
     assert!(size(&index).0 < size(&full).0);
 }
+
+fn note_ids(room: &Room) -> Vec<Ulid> {
+    room.task().log.iter().map(|one| one.id).collect()
+}
+
+fn long_note_room() -> (Room, Ulid, String) {
+    let mut tale = Tale::new();
+    let long = format!("{}END-OF-NOTE", "n".repeat(3_500));
+    tale.note(&long, None);
+    for n in 0..9 {
+        tale.note(&format!("later {n}"), None);
+    }
+    let room = tale.room();
+    let first = note_ids(&room)[0];
+    (room, first, long)
+}
+
+#[test]
+fn a_ref_with_a_notes_id_brings_that_note_whole_and_in_any_case() {
+    let (room, first, long) = long_note_room();
+
+    let cut = room.index();
+    assert!(!cut.0.contains("END-OF-NOTE"), "{}", cut.0);
+
+    for said in [first.to_string(), first.to_string().to_lowercase()] {
+        let (told, whole) = room.read(Wanted::Ref(&said));
+        assert!(told.contains(&format!("note {first} (")), "{told}");
+        assert!(told.ends_with(&long), "{told}");
+        assert_eq!(whole["body"], long, "{whole}");
+        assert_eq!(whole["note"], first.to_string());
+        assert!(whole["at"].is_string(), "{whole}");
+        assert!(!told.contains("later 0"), "{told}");
+    }
+}
+
+#[test]
+fn a_note_of_a_step_says_on_step_and_a_replaced_one_says_replaced_since() {
+    let mut tale = Tale::new();
+    let step = tale.step("Plan it");
+    tale.note("about the step", Some(step));
+    let (old, newer, id) = (Ulid::generate(), Ulid::generate(), tale.id);
+    tale.push(Op::TaskLog {
+        id,
+        d: LogAdd::new(old, "first take"),
+    });
+    tale.push(Op::TaskLog {
+        id,
+        d: LogAdd {
+            replaces: Some(old),
+            ..LogAdd::new(newer, "second take")
+        },
+    });
+    let room = tale.room();
+    let refs = Refs::of(room.task());
+    let ids = note_ids(&room);
+
+    let (told, whole) = room.read(Wanted::Ref(&ids[0].to_string()));
+    assert!(
+        told.contains(&format!("on step {}", refs.of_id(step))),
+        "{told}"
+    );
+    assert_eq!(whole["step"], refs.of_id(step));
+
+    let (told, whole) = room.read(Wanted::Ref(&old.to_string()));
+    assert!(told.contains("replaced since"), "{told}");
+    assert_eq!(whole["replaced"], true, "{whole}");
+    let (told, whole) = room.read(Wanted::Ref(&newer.to_string()));
+    assert!(told.contains(&format!("replaces note {old}")), "{told}");
+    assert_eq!(whole["replaces"], old.to_string());
+}
+
+#[test]
+fn an_unknown_ref_says_step_record_or_note() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    let room = tale.room();
+
+    let said = room.refused(Wanted::Ref("01ARZ3NDEKTSV4RRFFQ69G5FAV"));
+
+    assert!(said.contains("no step, record or note of"), "{said}");
+}
+
+#[test]
+fn a_note_id_is_no_ref_for_a_mark() {
+    let mut tale = Tale::new();
+    tale.step("Plan it");
+    tale.note("a note", None);
+    let room = tale.room();
+    let note = note_ids(&room)[0].to_string();
+
+    assert!(Refs::of(room.task()).find(room.task(), &note).is_none());
+}

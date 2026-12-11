@@ -32,6 +32,9 @@ const DIGEST_IN_INDEX: usize = 1_500;
 const CLOSED_RECORDS_WHEN_FINISHED: usize = 10;
 const LINKED_SHOWN: usize = 10;
 const LINKED_AT_LEAST: usize = 3;
+// A part's state on its line in the mother: its first line, then narrower, then only `(old)`.
+const PART_STATE_UP_TO: usize = 120;
+const PART_STATE_NARROW: usize = 60;
 // Said in both forms, since some clients hand the agent only the structured one.
 const INDEX_FOOT: &str = "This index holds the state, steps and records. A step's notes and history or a record: its \
                           `ref`; the task's history: `view: \"trail\"`. `full: true` is every page and the trail at once, \
@@ -142,6 +145,8 @@ struct Shown {
     latest_note: bool,
     digest_up_to: usize,
     why: bool,
+    part_next: bool,
+    part_state_up_to: usize,
 }
 
 const EVERYTHING: Shown = Shown {
@@ -157,10 +162,13 @@ const EVERYTHING: Shown = Shown {
     latest_note: true,
     digest_up_to: super::task_reading::DIGEST_SHOWN_UP_TO,
     why: true,
+    part_next: true,
+    part_state_up_to: PART_STATE_UP_TO,
 };
 
 // Cut in this order until the index fits: done steps, discarded ones, closed records, the latest
-// note, the digest down to its first part, linked PRs, open parts with no alert, open steps, open records.
+// note, the digest down to its first part, linked PRs, the parts' next steps, their states down to
+// a shorter line and then to `(old)` alone, open parts with no alert, open steps, open records.
 fn narrower(shown: Shown) -> Option<Shown> {
     match shown {
         Shown { done: true, .. } => Some(Shown {
@@ -189,6 +197,24 @@ fn narrower(shown: Shown) -> Option<Shown> {
         }),
         Shown { linked, .. } if linked > LINKED_AT_LEAST => Some(Shown {
             linked: LINKED_AT_LEAST,
+            ..shown
+        }),
+        Shown {
+            part_next: true, ..
+        } => Some(Shown {
+            part_next: false,
+            ..shown
+        }),
+        Shown {
+            part_state_up_to, ..
+        } if part_state_up_to > PART_STATE_NARROW => Some(Shown {
+            part_state_up_to: PART_STATE_NARROW,
+            ..shown
+        }),
+        Shown {
+            part_state_up_to, ..
+        } if part_state_up_to > 0 => Some(Shown {
+            part_state_up_to: 0,
             ..shown
         }),
         Shown { open_parts, .. } if open_parts > 0 => Some(Shown {
@@ -853,6 +879,10 @@ impl Reading<'_> {
             Ahead::Part(id) => Some(id),
             Ahead::Step(_) => None,
         });
+        let more = match self.wants("parts") {
+            true => self.parts_more(&lines, named_part, first.open_parts),
+            false => Default::default(),
+        };
         let mut shown = first;
         loop {
             let mut told = top.clone();
@@ -873,7 +903,7 @@ impl Reading<'_> {
                     closed_parts: shown.closed_parts || self.named("parts"),
                     ..shown
                 };
-                self.parts(&lines, named_part, parts_shown, room, &mut told);
+                self.parts(&lines, &more, named_part, parts_shown, room, &mut told);
             }
             self.records_parts(refs, shown, &mut told);
             told.text.push_str(&bottom.text);
