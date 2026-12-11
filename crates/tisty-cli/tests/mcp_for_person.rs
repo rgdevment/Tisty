@@ -483,7 +483,7 @@ fn the_persons_own_tick_on_a_task_for_the_person_is_not_taken_back_by_untick() {
 }
 
 #[test]
-fn the_last_tick_says_to_say_done_without_waiting_for_publishing_or_merging() {
+fn the_last_tick_says_to_say_done_without_waiting_for_merging() {
     let served = Served::new();
     let id = served.files(json!({ "for": "agent", "title": "mine", "steps": ["a"] }));
     let said = served.call(
@@ -493,7 +493,7 @@ fn the_last_tick_says_to_say_done_without_waiting_for_publishing_or_merging() {
     let why = text(&said);
     assert!(why.contains("None left: call `task_resolve`"), "{why}");
     assert!(
-        why.contains("Do not wait for publishing or merging"),
+        why.contains("Do not wait for merging; say plainly what is not published."),
         "{why}"
     );
 }

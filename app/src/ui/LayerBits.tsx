@@ -132,7 +132,7 @@ export function NoteMark({ note, onUnmark }: { note: string; onUnmark?: (note: s
         <button
           type="button"
           onClick={() => onUnmark(note)}
-          className="rounded px-1 text-[11.5px] text-accent hover:bg-hover"
+          className="rounded-md px-1 text-[11.5px] text-accent hover:bg-hover"
         >
           {t("layerUnmark")}
         </button>

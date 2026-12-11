@@ -859,7 +859,7 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         ),
         (0, _) => format!(
             "None left: call `task_resolve` (`outcome: \"done\"`) once the work is done and \
-             proven, {}. Do not wait for publishing or merging.",
+             proven, {}. Do not wait for merging; say plainly what is not published.",
             proof_asked(&state, task)
         ),
         (_, Some(_)) if let Some(part) = part_up_next(&state, &ticked) => {

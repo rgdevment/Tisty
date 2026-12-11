@@ -7,6 +7,8 @@ use super::asked::text;
 use super::chores::{seen_task, still_in_sight};
 use super::jsonrpc::{speaking_through, told};
 use super::{Refused, history, hitch, moved, opened, unticked, when};
+use tisty_core::model::{Record, RecordKind, RecordStage, Task};
+use tisty_core::mother::{self, Unpublished};
 
 pub(super) fn say_done(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     spoken_for(paths, args, false)
@@ -89,6 +91,9 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
     if !drop && let Some(refusal) = unticked(task, state.agents_own(task)) {
         return Err(refusal);
     }
+    if !drop && let Some(refusal) = against_done(task) {
+        return Err(refusal);
+    }
 
     let attended = state.agents_own(task);
     let zone = jiff::tz::TimeZone::system();
@@ -118,12 +123,19 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
                         || held.agents_own(now) != attended
                         || now.resolved.is_some()
                         || (!drop && now.steps.iter().any(|step| step.open()))
+                        || (!drop && now.records.iter().any(mother::against_done))
                 })
             },
         )
         .map_err(hitch)?;
     if written.is_none() {
-        return Err(moved(task));
+        let failed_since = match drop {
+            true => None,
+            false => opened(paths)
+                .ok()
+                .and_then(|(now, _)| now.tasks.get(&id).and_then(against_done)),
+        };
+        return Err(failed_since.unwrap_or_else(|| moved(task)));
     }
 
     let mut kept = json!({
@@ -138,31 +150,123 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
     if let Some(pr) = &pr {
         kept["pr"] = json!(pr);
     }
-    Ok(told(
-        format!(
-            "{} {:?}{}. It stays open until the person decides.{}",
-            if drop {
-                "Said it will not be done:"
-            } else {
-                "Said done:"
-            },
-            task.title,
-            match (&branch, &pr) {
-                (_, Some(pr)) => format!(", on {pr}"),
-                (Some(branch), None) => format!(", on the branch {branch}"),
-                (None, None) => String::new(),
-            },
-            match drop {
-                true => String::new(),
-                false => format!(
-                    "{}{}",
-                    super::records_open(task),
-                    unrecorded(&state, task, pr.as_deref())
-                ),
-            }
+    let on = match (&branch, &pr) {
+        (_, Some(pr)) => format!(", on {pr}"),
+        (Some(branch), None) => format!(", on the branch {branch}"),
+        (None, None) => String::new(),
+    };
+    let left = Unpublished::of(task);
+    let said = match drop {
+        true => format!(
+            "Said it will not be done: {:?}{on}. It stays open until the person decides.",
+            task.title
         ),
-        kept,
-    ))
+        false if left.any() => {
+            kept["left_open"] = left_open(left);
+            format!(
+                "Said done, not published: {}. {:?}{on} stays open until the person decides; \
+                 do not wait for merging: record each `merged` or `solved` when it lands.{}",
+                named_unpublished(task),
+                task.title,
+                unrecorded(&state, task, pr.as_deref())
+            )
+        }
+        false => format!(
+            "Said done: {:?}{on}. It stays open until the person decides.{}",
+            task.title,
+            unrecorded(&state, task, pr.as_deref())
+        ),
+    };
+    Ok(told(said, kept))
+}
+
+const NAMED_AT_MOST: usize = 5;
+
+fn titled(one: &Record) -> String {
+    format!("{:?}", one.title.chars().take(80).collect::<String>())
+}
+
+fn named_records(
+    task: &Task,
+    records: Vec<&Record>,
+    name: impl Fn(&Record, &str) -> String,
+) -> String {
+    let refs = super::layer_refs::Refs::of(task);
+    let mut named: Vec<String> = records
+        .iter()
+        .take(NAMED_AT_MOST)
+        .map(|one| name(one, &refs.of_id(one.id)))
+        .collect();
+    if records.len() > NAMED_AT_MOST {
+        named.push(format!("and {} more", records.len() - NAMED_AT_MOST));
+    }
+    named.join(", ")
+}
+
+fn named_unpublished(task: &Task) -> String {
+    named_records(
+        task,
+        mother::unpublished(task).collect(),
+        |one, at| match one.kind {
+            RecordKind::Pr if one.is_branch() => {
+                format!("branch {} with no PR ({at})", titled(one))
+            }
+            RecordKind::Pr => format!("PR {} ({}, {at})", titled(one), stage_word(one.stage)),
+            _ => format!("issue {} (open, {at})", titled(one)),
+        },
+    )
+}
+
+fn stage_word(stage: RecordStage) -> String {
+    serde_json::to_value(stage)
+        .ok()
+        .and_then(|said| said.as_str().map(str::to_string))
+        .unwrap_or_default()
+}
+
+/// Said beside the counts a finished task leaves, in the same words and keys.
+pub(super) fn left_open(left: Unpublished) -> Value {
+    let mut kept = json!({ "prs": left.prs, "issues": left.issues });
+    if left.branches > 0 {
+        kept["branches"] = json!(left.branches);
+    }
+    kept
+}
+
+pub(super) fn not_published(left: Unpublished) -> String {
+    [
+        (left.branches, "branch(es) with no PR"),
+        (left.prs, "open PR(s)"),
+        (left.issues, "open issue(s)"),
+    ]
+    .into_iter()
+    .filter(|(n, _)| *n > 0)
+    .map(|(n, word)| format!("{n} {word}"))
+    .collect::<Vec<_>>()
+    .join(", ")
+}
+
+fn against_done(task: &Task) -> Option<Refused> {
+    let against: Vec<&Record> = task
+        .records
+        .iter()
+        .filter(|one| mother::against_done(one))
+        .collect();
+    if against.is_empty() {
+        return None;
+    }
+    let named = named_records(task, against, |one, at| match one.kind {
+        RecordKind::Pr if one.is_branch() => format!("the failed branch {} ({at})", titled(one)),
+        RecordKind::Pr => format!("the failed PR {} ({at})", titled(one)),
+        _ => format!("the pending item {} ({at})", titled(one)),
+    });
+    Some(Refused::Tool(format!(
+        "{:?} still has {named} open, and each says its work is not done yet. A failed PR: \
+         once it passes, `task_note` with `record` (its `ref`, `stage: \"fixed\"`), or \
+         `\"discarded\"` if it was given up. A pending item: `stage: \"solved\"` once it is \
+         settled, or `\"discarded\"`. Then `task_resolve` again. Nothing was said.",
+        task.title
+    )))
 }
 
 // `pr` only names where the work landed: the PR list is the records of the task, its mother and its parts.
