@@ -295,13 +295,39 @@ fn a_client_that_greeted_by_discovering_keeps_its_name_through_the_update() {
     );
 
     door.laid_anew(Path::new(env!("CARGO_BIN_EXE_tisty")));
-    noticed(&mut into, &mut from, proposal(2, "after the update"));
+    let called = said(&mut into, &mut from, proposal(2, "after the update"));
 
+    assert_eq!(called["id"], 2);
+    assert!(updated(&called), "{called}");
     let added = door.added();
     assert!(
         added.len() == 1 && added[0].contains("\"via\":\"codex\""),
         "the new door wrote without knowing which client spoke: {added:?}"
     );
+    drop(into);
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn a_client_that_greeted_by_discovering_and_lists_the_tools_first_is_told_nothing() {
+    let door = Door::new();
+    let (mut child, mut into, mut from) = door.open();
+    said(
+        &mut into,
+        &mut from,
+        serde_json::json!({ "jsonrpc": "2.0", "id": 1, "method": "server/discover",
+                            "params": { "_meta": { "io.modelcontextprotocol/clientInfo":
+                                                   { "name": "codex", "version": "1" } } } }),
+    );
+
+    door.laid_anew(Path::new(env!("CARGO_BIN_EXE_tisty")));
+    let listed_first = said(&mut into, &mut from, listing(2));
+    let called = propose(&mut into, &mut from, 3, "after the list");
+
+    assert_eq!(listed_first["id"], 2, "{listed_first}");
+    assert!(listed(&listed_first), "{listed_first}");
+    assert_eq!(called["id"], 3, "{called}");
+    assert!(!updated(&called), "{called}");
     drop(into);
     assert!(child.wait().unwrap().success());
 }

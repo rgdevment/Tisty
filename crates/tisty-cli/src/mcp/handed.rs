@@ -18,6 +18,7 @@ pub(super) struct Handed {
     greeted: bool,
     settled: bool,
     handed: bool,
+    legacy: bool,
     announced: bool,
     relisted: bool,
     hinted: bool,
@@ -46,6 +47,7 @@ impl Handed {
         let method = asked.get("method").and_then(Value::as_str).unwrap_or("");
         if method == "initialize" || (method == "server/discover" && self.handed) {
             self.greeted = true;
+            self.legacy |= method == "initialize";
             return None;
         }
         if !self.greeted {
@@ -67,6 +69,15 @@ impl Handed {
         }
         self.announced = true;
         self.relisted = method == "tools/list";
+        // From 2026-07-28 a notification goes only on a `subscriptions/listen` stream.
+        if !self.legacy {
+            witness::note(
+                witness::channel::AGENT,
+                "this door was handed over by an older Tisty, so the client is told the tools changed in its next tool answer",
+                &[],
+            );
+            return None;
+        }
         witness::note(
             witness::channel::AGENT,
             "this door was handed over by an older Tisty, so the client is told the tools changed",

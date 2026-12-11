@@ -161,12 +161,57 @@ fn discovering_greets_only_a_marked_door() {
     let mut fresh = Handed::told(false);
 
     assert_eq!(marked.heard(&discover, never), None);
-    assert_eq!(
-        marked.heard(&request(2, "tools/list"), never),
-        Some(LIST_CHANGED)
-    );
+    assert_eq!(marked.heard(&request(2, "tools/list"), never), None);
     assert_eq!(fresh.heard(&discover, never), None);
     assert_eq!(fresh.heard(&request(2, "tools/list"), never), None);
+}
+
+#[test]
+fn a_marked_door_greeted_by_discovering_sends_no_notice_but_the_next_call_carries_the_sentence() {
+    let mut handed = Handed::told(true);
+    handed.heard(&request(1, "server/discover"), never);
+    let mut said = plain();
+
+    assert_eq!(handed.heard(&request(2, "tools/call"), never), None);
+    assert!(handed.owes_word());
+    handed.answered("tools/call", &mut said);
+
+    assert!(text(&said).starts_with(
+        "done
+
+Tisty was updated to "
+    ));
+}
+
+#[test]
+fn a_marked_door_greeted_by_discovering_and_listing_tools_first_owes_nothing() {
+    let mut handed = Handed::told(true);
+    handed.heard(&request(1, "server/discover"), never);
+
+    assert_eq!(handed.heard(&request(2, "tools/list"), never), None);
+    assert!(!handed.owes_word());
+}
+
+#[test]
+fn a_door_that_hears_discover_and_then_initialize_is_legacy_and_announces() {
+    let mut handed = Handed::told(true);
+    handed.heard(&request(1, "server/discover"), never);
+    handed.heard(&initialize(), never);
+
+    assert_eq!(
+        handed.heard(&request(2, "tools/list"), never),
+        Some(LIST_CHANGED)
+    );
+}
+
+#[test]
+fn an_unmarked_door_greeted_by_discovering_never_announces() {
+    let mut handed = Handed::told(false);
+    handed.heard(&request(1, "server/discover"), never);
+
+    assert_eq!(handed.heard(&request(2, "tools/call"), never), None);
+    assert_eq!(handed.heard(&request(3, "tools/list"), never), None);
+    assert!(!handed.owes_word());
 }
 
 #[test]
