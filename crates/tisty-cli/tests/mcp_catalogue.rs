@@ -62,25 +62,34 @@ fn the_instructions_an_agent_reads_when_it_connects() {
     insta::assert_snapshot!(kept);
 }
 
-const INSTRUCTIONS_AT_MOST: usize = 1_500;
-const DOOR_AT_MOST: usize = 22_100;
-const DOOR_SLACK: usize = 1_000;
+// The one cut a client makes: Claude Code clips what is past 2 048 characters (4 096 since v2.1.296).
+const TEXT_AT_MOST: usize = 2_000;
 
 #[test]
-fn the_instructions_an_agent_reads_when_it_connects_stay_within_their_characters() {
-    let said = ask(&[request("server/discover", &json!({}))]);
-    let text = said[0]["result"]["instructions"].as_str().unwrap();
-    let (_, kept) = text.split_once("\n\n").unwrap();
-    let size = kept.chars().count();
-
+fn neither_the_instructions_nor_a_tool_description_pass_the_cut_a_client_makes() {
+    let said = ask(&[
+        request("server/discover", &json!({})),
+        request("tools/list", &json!({})),
+    ]);
+    let instructions = said[0]["result"]["instructions"].as_str().unwrap();
+    let size = instructions.chars().count();
     assert!(
-        size <= INSTRUCTIONS_AT_MOST,
-        "the instructions are {size} characters, past {INSTRUCTIONS_AT_MOST}"
+        size <= TEXT_AT_MOST,
+        "the instructions are {size} characters, past {TEXT_AT_MOST}: a client clips the rest"
     );
+    for tool in said[1]["result"]["tools"].as_array().unwrap() {
+        let name = tool["name"].as_str().unwrap();
+        let size = tool["description"].as_str().unwrap().chars().count();
+        assert!(
+            size <= TEXT_AT_MOST,
+            "`{name}` describes itself in {size} characters, past {TEXT_AT_MOST}: a client clips the rest; move the how-to into `workspace_help`"
+        );
+    }
 }
 
+// What connecting costs is data to quote in a PR, not a limit: run with `--nocapture` to read it.
 #[test]
-fn what_an_agent_pays_to_have_tisty_connected_only_shrinks() {
+fn what_an_agent_pays_to_have_tisty_connected_is_told() {
     let said = ask(&[
         request("server/discover", &json!({})),
         request("tools/list", &json!({})),
@@ -89,39 +98,10 @@ fn what_an_agent_pays_to_have_tisty_connected_only_shrinks() {
     let tools = serde_json::to_string(&said[1]["result"]["tools"])
         .unwrap()
         .len();
-    let weight = instructions + tools;
-
-    assert!(
-        weight <= DOOR_AT_MOST,
-        "connecting Tisty costs an agent {weight} bytes ({instructions} of instructions, {tools} of tools), past the {DOOR_AT_MOST} it may: say it in fewer words, or move the how-to into `rules`"
+    println!(
+        "connecting Tisty costs {} bytes: {instructions} of instructions, {tools} of tools/list",
+        instructions + tools
     );
-    assert!(
-        weight + DOOR_SLACK > DOOR_AT_MOST,
-        "connecting Tisty now costs {weight} bytes: lower DOOR_AT_MOST to just above that, so the saving stays"
-    );
-}
-
-#[test]
-fn brain_read_and_sum_up_stay_within_the_weight_each_was_given() {
-    let said = ask(&[request("tools/list", &json!({}))]);
-    for (name, at_most) in [
-        ("workspace_search", 2_600),
-        ("workspace_read", 2_800),
-        ("doc_annotate", 1_550),
-    ] {
-        let tool = said[0]["result"]["tools"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|tool| tool["name"] == name)
-            .unwrap();
-        let weight = serde_json::to_string(tool).unwrap().len();
-
-        assert!(
-            weight <= at_most,
-            "`{name}` weighs {weight} bytes in the list, past the {at_most} it was given: say it in fewer words, or move the how-to into `workspace_help`"
-        );
-    }
 }
 
 #[test]
