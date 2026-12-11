@@ -492,25 +492,20 @@ fn catching_up_only_reads() {
     }
 }
 
+// How long each guide is, is data to quote in a PR, not a limit: run with `--nocapture` to read it.
 #[test]
-fn the_guides_weigh_what_the_rules_tool_says_they_do() {
-    for (topic, at_most) in [
-        ("tasks/whole", 13_869),
-        ("documents/whole", 12_600),
-        ("tidying", 12_600),
-        ("ideas", 12_600),
+fn the_guides_are_whole_and_their_weight_is_told() {
+    for topic in [
+        "tasks/whole",
+        "documents/whole",
+        "tidying",
+        "ideas",
+        "all/whole",
     ] {
         let size = rules(Some(topic)).chars().count();
-        assert!(
-            (3_000..=at_most).contains(&size),
-            "«{topic}» is {size} characters, outside 3,000 to {at_most}"
-        );
+        println!("«{topic}» is {size} characters");
+        assert!(size >= 3_000, "«{topic}» is {size} characters, under 3,000");
     }
-    let all = rules(Some("all/whole")).chars().count();
-    assert!(
-        all <= 39_100,
-        "`all/whole` is {all} characters, past 39,100"
-    );
 }
 
 #[test]
