@@ -79,6 +79,7 @@ pub struct PreviousTurn {
     pub done: usize,
     pub of: usize,
     pub open_prs: usize,
+    pub open_branches: usize,
     pub open_issues: usize,
 }
 
@@ -115,6 +116,7 @@ pub struct FinishedLayer {
     pub word: Option<String>,
     pub unticked: Vec<String>,
     pub open_prs: usize,
+    pub open_branches: usize,
     pub open_issues: usize,
 }
 
@@ -276,6 +278,7 @@ fn turns_of(state: &State, task: &Task) -> Option<TurnsLayer> {
             done: one.done,
             of: one.of,
             open_prs: one.open_prs,
+            open_branches: one.open_branches,
             open_issues: one.open_issues,
         }),
     })
@@ -302,6 +305,7 @@ fn finished_of(task: &Task) -> Option<FinishedLayer> {
             .map(|one| one.id.to_string())
             .collect(),
         open_prs: finished.open_prs,
+        open_branches: finished.open_branches,
         open_issues: finished.open_issues,
     })
 }

@@ -122,6 +122,7 @@ export function TurnsLine({ layers, onTask }: { layers?: Layers; onTask?: (id: s
   const before = turns.previous;
   const left = [
     before?.openPrs ? perCount("layerTurnLeftPrs", before.openPrs) : "",
+    before?.openBranches ? perCount("layerTurnLeftBranches", before.openBranches) : "",
     before?.openIssues ? perCount("layerTurnLeftIssues", before.openIssues) : "",
   ].filter(Boolean);
   return (

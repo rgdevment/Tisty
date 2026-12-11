@@ -967,6 +967,7 @@ describe("Finished, the closing words", () => {
       word: "Agent summary.",
       unticked: [],
       openPrs: 0,
+      openBranches: 0,
       openIssues: 0,
     };
     render(

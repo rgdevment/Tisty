@@ -725,6 +725,9 @@ mod whole {
         let before = state.tasks.get_mut(&ids[0]).unwrap();
         before.status = Status::Done;
         before.completed_at = Some(at(500));
+        before
+            .records
+            .push(pr(Some("https://x/pull/1"), None, RecordStage::Open));
         before.records.push(pr(None, None, RecordStage::Open));
         before.records.push(pr(None, None, RecordStage::Merged));
 
@@ -737,6 +740,7 @@ mod whole {
         assert!(!previous.dropped);
         assert!(previous.closed.is_some());
         assert_eq!(previous.open_prs, 1);
+        assert_eq!(previous.open_branches, 1);
         assert_eq!(previous.open_issues, 0);
     }
 
@@ -826,6 +830,9 @@ mod whole {
         let left_id = left.id;
         whole.steps = vec![ticked, left, thrown];
         whole.status = Status::Done;
+        whole
+            .records
+            .push(pr(Some("https://x/pull/2"), None, RecordStage::Open));
         whole.records.push(pr(None, None, RecordStage::Open));
         whole.resolved = Some(word(&said, false));
         whole.log.push(said);
@@ -836,6 +843,7 @@ mod whole {
         assert_eq!(told.word.as_deref(), Some("shipped it"));
         assert_eq!(told.unticked, vec![left_id.to_string()]);
         assert_eq!(told.open_prs, 1);
+        assert_eq!(told.open_branches, 1);
     }
 
     #[test]

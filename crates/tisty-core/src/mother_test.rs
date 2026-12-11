@@ -431,6 +431,7 @@ fn turns_tell_where_the_turn_stands_in_its_chain_and_what_the_one_before_left() 
     before.steps.push(step("one", "a0"));
     before.steps.push(step("two", "a1"));
     before.steps[0].done = true;
+    before.records.push(located(Some("https://x/pull/1"), None));
     before
         .records
         .push(record(RecordKind::Pr, RecordStage::Open));
@@ -451,6 +452,10 @@ fn turns_tell_where_the_turn_stands_in_its_chain_and_what_the_one_before_left() 
     assert_eq!(previous.closed, Some(at(500)));
     assert_eq!((previous.done, previous.of), (1, 2));
     assert_eq!((previous.open_prs, previous.open_issues), (1, 1));
+    assert_eq!(
+        previous.open_branches, 1,
+        "a PR record with no link is a branch"
+    );
 }
 
 #[test]
@@ -579,6 +584,7 @@ fn a_closed_task_tells_its_word_its_pull_request_and_its_branch() {
     said.branch = Some("feat/x".into());
     done.log.push(entry);
     done.resolved = Some(said);
+    done.records.push(located(Some("https://x/pull/9"), None));
     done.records.push(record(RecordKind::Pr, RecordStage::Open));
     done.records
         .push(record(RecordKind::Issue, RecordStage::Open));
@@ -590,6 +596,10 @@ fn a_closed_task_tells_its_word_its_pull_request_and_its_branch() {
     assert_eq!(told.pr, Some("https://x/pull/9"));
     assert_eq!(told.branch, Some("feat/x"));
     assert_eq!((told.open_prs, told.open_issues), (1, 1));
+    assert_eq!(
+        told.open_branches, 1,
+        "a PR record with no link is a branch"
+    );
     assert!(!told.dropped);
 }
 

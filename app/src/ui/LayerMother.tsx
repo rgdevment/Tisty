@@ -286,6 +286,7 @@ export function Finished({ task, layers, onGo, onDoc, onError }: FinishedProps) 
   const unticked = orderedSteps(task).filter((one) => finished?.unticked.includes(one.id));
   const leftOpen = [
     finished?.openPrs ? perCount("layerLeftOpenPrs", finished.openPrs) : "",
+    finished?.openBranches ? perCount("layerLeftOpenBranches", finished.openBranches) : "",
     finished?.openIssues ? perCount("layerLeftOpenIssues", finished.openIssues) : "",
   ].filter(Boolean);
   const onParts = new Set(layers?.onParts ?? []);

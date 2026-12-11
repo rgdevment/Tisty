@@ -10,10 +10,13 @@ const DELIVERED_UP_TO: usize = 1_000;
 const LISTED_UP_TO: usize = 10;
 const WHY_UP_TO: usize = 200;
 
-fn left_open(prs: usize, issues: usize) -> Option<String> {
+fn left_open(prs: usize, branches: usize, issues: usize) -> Option<String> {
     let mut said = Vec::new();
     if prs > 0 {
         said.push(format!("{prs} PR(s)"));
+    }
+    if branches > 0 {
+        said.push(format!("{branches} branch(es) with no PR"));
     }
     if issues > 0 {
         said.push(format!("{issues} issue(s) or pending item(s)"));
@@ -57,8 +60,12 @@ impl Reading<'_> {
             if let Some(at) = before.closed {
                 previous["closed"] = json!(when(at));
             }
-            if let Some(open) = left_open(before.open_prs, before.open_issues) {
+            if let Some(open) = left_open(before.open_prs, before.open_branches, before.open_issues)
+            {
                 previous["open_prs"] = json!(before.open_prs);
+                if before.open_branches > 0 {
+                    previous["open_branches"] = json!(before.open_branches);
+                }
                 previous["open_issues"] = json!(before.open_issues);
                 said.push_str(&format!(
                     " It left {open} open: `workspace_read` with its id {} lists them.",
@@ -176,8 +183,15 @@ impl Reading<'_> {
             }
             said.push('.');
         }
-        if let Some(open) = left_open(finished.open_prs, finished.open_issues) {
+        if let Some(open) = left_open(
+            finished.open_prs,
+            finished.open_branches,
+            finished.open_issues,
+        ) {
             kept["left_open"] = json!({ "prs": finished.open_prs, "issues": finished.open_issues });
+            if finished.open_branches > 0 {
+                kept["left_open"]["branches"] = json!(finished.open_branches);
+            }
             said.push_str(&format!("\nLeft open at close: {open}."));
         }
         told.text.push_str(&said);

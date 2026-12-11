@@ -155,6 +155,7 @@ pub struct PreviousTurn {
     pub done: usize,
     pub of: usize,
     pub open_prs: usize,
+    pub open_branches: usize,
     pub open_issues: usize,
 }
 
@@ -169,10 +170,18 @@ pub struct Turns {
     pub previous: Option<PreviousTurn>,
 }
 
+// A pull request record with no link is a branch, so it is counted apart from the open PRs.
 fn open_records(task: &Task, pr: bool) -> usize {
     task.records
         .iter()
-        .filter(|one| one.stage.open() && (one.kind == RecordKind::Pr) == pr)
+        .filter(|one| one.stage.open() && !one.is_branch() && (one.kind == RecordKind::Pr) == pr)
+        .count()
+}
+
+fn open_branches(task: &Task) -> usize {
+    task.records
+        .iter()
+        .filter(|one| one.stage.open() && one.is_branch())
         .count()
 }
 
@@ -189,6 +198,7 @@ pub fn turns(state: &State, task: &Task) -> Option<Turns> {
             done: before.step_count().done,
             of: before.step_count().all,
             open_prs: open_records(before, true),
+            open_branches: open_branches(before),
             open_issues: open_records(before, false),
         });
     Some(Turns {
@@ -244,6 +254,7 @@ pub struct Finished<'a> {
     pub unticked: Vec<&'a Step>,
     pub discarded: Vec<&'a Step>,
     pub open_prs: usize,
+    pub open_branches: usize,
     pub open_issues: usize,
 }
 
@@ -273,6 +284,7 @@ pub fn finished(task: &Task) -> Option<Finished<'_>> {
             .filter(|one| one.dropped.is_some())
             .collect(),
         open_prs: open_records(task, true),
+        open_branches: open_branches(task),
         open_issues: open_records(task, false),
     })
 }

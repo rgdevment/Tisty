@@ -93,6 +93,7 @@ export interface PreviousTurn {
   done: number;
   of: number;
   openPrs: number;
+  openBranches: number;
   openIssues: number;
 }
 
@@ -113,6 +114,7 @@ export interface FinishedLayer {
   word?: string;
   unticked: string[];
   openPrs: number;
+  openBranches: number;
   openIssues: number;
 }
 

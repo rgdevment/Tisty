@@ -99,6 +99,7 @@ const finished = (more: Partial<FinishedLayer> = {}): FinishedLayer => ({
   dropped: false,
   unticked: [],
   openPrs: 0,
+  openBranches: 0,
   openIssues: 0,
   ...more,
 });
@@ -296,6 +297,7 @@ describe("TurnsLine", () => {
       done: 1,
       of: 2,
       openPrs: 0,
+      openBranches: 0,
       openIssues: 0,
     };
     render(<TurnsLine layers={{ steps: [], turns: turns({ previous }) }} onTask={onTask} />);
@@ -314,6 +316,7 @@ describe("TurnsLine", () => {
       done: 1,
       of: 1,
       openPrs: 2,
+      openBranches: 0,
       openIssues: 1,
     };
     const { unmount } = render(<TurnsLine layers={{ steps: [], turns: turns({ previous }) }} />);

@@ -158,6 +158,8 @@
   "layerTurnWasDropped": "desechada",
   "layerTurnLeftPrs_one": "{{count}} PR",
   "layerTurnLeftPrs_other": "{{count}} PR",
+  "layerTurnLeftBranches_one": "{{count}} rama sin PR",
+  "layerTurnLeftBranches_other": "{{count}} ramas sin PR",
   "layerTurnLeftIssues_one": "{{count}} issue",
   "layerTurnLeftIssues_other": "{{count}} issues",
   "layerTurnLeft": "La vuelta anterior dejó abierto: {{name}}",
@@ -170,6 +172,8 @@
   "layerLeftOpen": "Quedó abierto al cerrar: {{name}}",
   "layerLeftOpenPrs_one": "{{count}} PR",
   "layerLeftOpenPrs_other": "{{count}} PR",
+  "layerLeftOpenBranches_one": "{{count}} rama sin PR",
+  "layerLeftOpenBranches_other": "{{count}} ramas sin PR",
   "layerLeftOpenIssues_one": "{{count}} issue",
   "layerLeftOpenIssues_other": "{{count}} issues",
   "layerStepsUnticked": "Sin tildar al cerrar"
