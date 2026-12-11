@@ -502,14 +502,11 @@ person to sort it out: it becomes a task, goes into the document on its subject,
 
 Ideas is the person's sheet of ideas: an ordinary document with `brainstorm: on` in its \
 properties, pinned at the top of the Library and shown as sticky notes, whatever title it carries \
-in their language. `workspace_resume` names it and says how many ideas wait. With no sheet yet, make it \
-with `doc_create`, in no folder. `doc_create` takes no `properties`: they are the first lines of \
-`body`, between `---` lines, and the title, in their language, comes after them:
-```json
-{ \"body\": \"---\\nview: notes\\nbrainstorm: on\\n---\\n\\n# Ideas\" }
-```
-A document already made without those lines never becomes the sheet: a write that adds \
-`brainstorm: on` is refused, so make the sheet new. Each idea is a sticky note, \
+in their language. `workspace_resume` names it and says how many ideas wait. `doc: \"Ideas\"` \
+always names the sheet, whatever its title. With no sheet yet, the first `doc_edit` (`mode` «append», \
+`doc` «Ideas») makes it, in no folder, and jots the ideas on it; `doc_create` with \
+`brainstorm: on` between `---` lines at the top of `body` makes it too. A document already made \
+without `brainstorm: on` never becomes the sheet: a write that adds it is refused. Each idea is a sticky note, \
 a `> [!IDEA]` callout headed by the minute it came and its colour — `> [!IDEA] 2026-11-12 09:40 · \
 yellow` — with its words on the quoted lines under it, 140 characters at most. An idea is named in a \
 call by the sheet's id, `#` and that heading: `46zdmrtt-0109#2026-11-12 09:40 · yellow`. `workspace_read` \

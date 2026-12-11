@@ -562,6 +562,13 @@ pub(in crate::mcp) fn append_doc(paths: &Paths, args: &Value) -> Result<Value, R
                 .into(),
         ));
     }
+    if super::super::ideas::reserved(&which)
+        && super::super::mistaken::named_document(&state, &which).is_none()
+        && super::super::ideas::sheet(paths, &state).is_none()
+    {
+        drop(store);
+        return super::super::ideas::jotted_on_a_new_sheet(paths, args, &said);
+    }
     let Some(kept) = super::super::mistaken::named_document(&state, &which) else {
         return Err(Refused::Tool(no_document_called(&state, &which)));
     };

@@ -21,7 +21,7 @@ pub(super) fn as_meant(paths: &Paths, name: &str, mut args: Value) -> Value {
             titled(&state, name, key, &mut args);
         }
         for key in pages {
-            doc_titled(&state, name, key, &mut args);
+            doc_titled(paths, &state, name, key, &mut args);
         }
     }
     args
@@ -161,23 +161,31 @@ fn doc_id_shaped(said: &str) -> bool {
     })
 }
 
-fn doc_titled(state: &State, name: &str, key: &str, args: &mut Value) {
+fn doc_titled(paths: &Paths, state: &State, name: &str, key: &str, args: &mut Value) {
     let reading = reads_only(name);
     match args.get_mut(key) {
         Some(Value::Array(many)) => many
             .iter_mut()
-            .for_each(|one| one_doc_titled(state, reading, key, one)),
-        Some(one) => one_doc_titled(state, reading, key, one),
+            .for_each(|one| one_doc_titled(paths, state, reading, key, one)),
+        Some(one) => one_doc_titled(paths, state, reading, key, one),
         None => {}
     }
 }
 
-fn one_doc_titled(state: &State, reading: bool, key: &str, said: &mut Value) {
+fn one_doc_titled(paths: &Paths, state: &State, reading: bool, key: &str, said: &mut Value) {
     let Some(text) = said.as_str().map(str::to_string) else {
         return;
     };
     let text = text.trim();
     if !could_be_a_title(text) || super::mistaken::named_document(state, text).is_some() {
+        return;
+    }
+    // A reserved name, not a title: with no sheet yet it stays as said, for the first append to make one.
+    if super::ideas::reserved(text) {
+        if let Some((kept, _)) = super::ideas::sheet(paths, state) {
+            *said = json!(kept.file);
+            note(format!("`{key}: {text:?}` as the person's Ideas sheet"));
+        }
         return;
     }
     if let Some(kept) = super::mistaken::the_one_doc_titled(state, text, reading)

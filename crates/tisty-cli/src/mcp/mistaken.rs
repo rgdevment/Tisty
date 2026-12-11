@@ -195,6 +195,17 @@ fn a_doc_line(state: &State, kept: &Kept) -> String {
 
 // Two or more documents share the title, or the only one is archived and the call writes.
 fn titled_but_not_one(state: &State, which: &str) -> Option<String> {
+    if super::ideas::reserved(which) {
+        let titled = docs_titled(state, which);
+        return Some(match titled.is_empty() {
+            true => super::ideas::NO_SHEET_YET.to_string(),
+            false => format!(
+                "{} `doc: \"Ideas\"` names the sheet, not a document titled so: name {} by its id.",
+                super::ideas::NO_SHEET_YET,
+                listed(titled.iter().map(|one| a_doc_line(state, one)))
+            ),
+        });
+    }
     let alike = docs_titled(state, which);
     let which = super::quoting::clip(which);
     match alike.as_slice() {
