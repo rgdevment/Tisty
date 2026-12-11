@@ -727,6 +727,9 @@ fn ended(task: &Task) -> String {
 fn history(task: &Task) -> Refused {
     let ended = ended(task);
     let how = match task.status {
+        tisty_core::model::Status::Dropped if task.dropped_by_agent() => {
+            "was dropped by an agent, not by the person, and".to_string()
+        }
         tisty_core::model::Status::Dropped => {
             "was dropped — the person decided not to do it —".to_string()
         }

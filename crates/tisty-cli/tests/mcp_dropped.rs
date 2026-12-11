@@ -576,7 +576,7 @@ fn a_part_alike_to_a_dropped_task_is_refused_unless_the_whole_says_again() {
 
     assert_eq!(refused["isError"], true, "{refused}");
     let why = text(&refused);
-    assert!(why.contains("reads as a task the person dropped"), "{why}");
+    assert!(why.contains("reads as a dropped task"), "{why}");
     assert!(why.contains("Nothing was written"), "{why}");
     assert_eq!(served.person().ops().len(), before);
     let state = served.person().state();
@@ -613,4 +613,63 @@ fn hidden_ids_keep_the_plain_answer_on_note_and_brain_part_of() {
         assert!(!said.to_string().contains("secret"), "{said}");
         assert!(!text(&said).contains("was dropped"), "{said}");
     }
+}
+
+#[test]
+fn a_task_an_agent_dropped_is_never_told_as_the_persons_decision() {
+    let served = Served::new();
+    let id = served.files("migrate the billing database");
+    let said = served.call(
+        "task_note",
+        json!({ "action": "add", "task": id, "body": "filed twice by mistake" }),
+    );
+    assert_ne!(said["isError"], true, "{said}");
+    served.person().drops_as_the_agent(person::task(&id));
+    let state = served.person().state();
+    assert!(state.tasks[&person::task(&id)].dropped_by_agent());
+    let before = served.person().ops().len();
+
+    let read = served.call("workspace_read", json!({ "task": id }));
+    let card_view = served.call("workspace_read", json!({ "task": id, "view": "card" }));
+    let found = served.call(
+        "workspace_search",
+        json!({ "query": "migrate billing database" }),
+    );
+    let noted = served.call(
+        "task_note",
+        json!({ "action": "add", "task": id, "body": "more words" }),
+    );
+    let reopened = served.call(
+        "task_resolve",
+        json!({ "task": id, "outcome": "reopen", "body": "I need it back" }),
+    );
+
+    for said in [&read, &card_view, &found, &noted, &reopened] {
+        let all = said.to_string();
+        assert!(!all.contains("the person decided not to do it"), "{said}");
+    }
+    for said in [&read, &card_view, &noted, &reopened] {
+        assert!(text(said).contains("by an agent"), "{said}");
+    }
+    assert_eq!(card(&read)["dropped_by"], "agent", "{read}");
+    assert_eq!(card(&read)["reason"], "filed twice by mistake", "{read}");
+    assert!(
+        text(&read).contains("the agent's reason: filed twice by mistake"),
+        "{read}"
+    );
+    let listed = card(&found)["dropped"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{found}"));
+    assert_eq!(listed[0]["dropped_by"], "agent", "{found}");
+    assert!(text(&found).contains("by an agent"), "{found}");
+    assert_eq!(served.person().ops().len(), before);
+
+    // Like any drop, it holds the same work back until `again` is set, and says who dropped it.
+    let again = served.call(
+        "task_create",
+        json!({ "for": "agent", "title": "Migrate billing database", "list": "Personal" }),
+    );
+    assert_eq!(card(&again)["dropped_alike"]["id"], id, "{again}");
+    assert!(text(&again).contains("by an agent"), "{again}");
+    assert!(!text(&again).contains("the person decided"), "{again}");
 }

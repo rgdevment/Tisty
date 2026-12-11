@@ -331,9 +331,13 @@ fn not_to_reopen(state: &State, task: &tisty_core::model::Task) -> Option<Refuse
         )));
     }
     if task.status == tisty_core::model::Status::Dropped {
+        let how = match task.dropped_by_agent() {
+            true => "by an agent, not by the person —",
+            false => "— the person decided not to do it —",
+        };
         return Some(Refused::Tool(format!(
-            "{title:?} was dropped — the person decided not to do it — and only they bring it \
-             back. If they ask you, `task_create` it again with `again`."
+            "{title:?} was dropped {how} and only they bring it back. If they ask you, \
+             `task_create` it again with `again`."
         )));
     }
     if task.repeat.is_some() || task.after.is_some() {

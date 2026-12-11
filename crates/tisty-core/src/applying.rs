@@ -160,6 +160,19 @@ impl State {
         });
     }
 
+    // Who dropped it is read off the device that wrote the drop: an agent's is not the person's.
+    pub(crate) fn task_dropped(&mut self, event: &Event, id: TaskId) {
+        let by = match self.assistants.contains(&event.device) {
+            true => crate::model::Owner::Agent,
+            false => crate::model::Owner::Person,
+        };
+        self.with_task(id, |t| {
+            t.status = crate::model::Status::Dropped;
+            t.dropped_by = Some(by);
+            t.completed_at = Some(event.timestamp);
+        });
+    }
+
     pub(crate) fn reopen_answered(&mut self, id: TaskId) {
         self.with_task(id, |t| {
             if t.reopen_asked.take().is_some() {

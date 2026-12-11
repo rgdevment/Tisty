@@ -665,3 +665,23 @@ fn a_gist_said_in_words_marks_it_stale_even_with_notes_alone() {
         "{told}"
     );
 }
+
+#[test]
+fn history_of_an_agent_drop_does_not_say_the_person_decided() {
+    let mut task = Task::new(ulid::Ulid::generate(), "migrate the billing database", "a0");
+    task.status = tisty_core::model::Status::Dropped;
+    let Refused::Tool(said) = history(&task) else {
+        panic!("a refusal in plain words")
+    };
+    assert!(said.contains("the person decided not to do it"), "{said}");
+
+    task.dropped_by = Some(tisty_core::model::Owner::Agent);
+    let Refused::Tool(said) = history(&task) else {
+        panic!("a refusal in plain words")
+    };
+    assert!(
+        said.contains("was dropped by an agent, not by the person, and"),
+        "{said}"
+    );
+    assert!(!said.contains("decided not to do it"), "{said}");
+}
