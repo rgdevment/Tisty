@@ -472,6 +472,7 @@ pub(super) fn catch_up(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     } else if let Some(task) = ended_task(&state, &left) {
         let how = match &task.resolved {
             _ if task.hidden => "the person put it out of sight",
+            _ if task.dropped_by_agent() => "an agent dropped it, not the person",
             _ if task.is_dropped() => "the person dropped it",
             _ if !task.is_open() => "it is closed",
             Some(said) if said.drop => {
@@ -760,6 +761,9 @@ pub(super) fn standing(task: &Task) -> String {
 /// `read` does not reach.
 pub(super) fn how_it_ended(task: &Task) -> String {
     let mut said = match task.status {
+        tisty_core::model::Status::Dropped if task.dropped_by_agent() => {
+            "An agent dropped it — the person never decided it — and it is history".to_string()
+        }
         tisty_core::model::Status::Dropped => {
             "The person dropped it — they decided not to do it — and it is history".to_string()
         }

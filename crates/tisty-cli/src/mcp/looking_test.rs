@@ -99,3 +99,23 @@ fn the_facts_line_is_empty_when_nothing_was_kept() {
     );
     assert_eq!(facts_line(&json!({})), "");
 }
+
+#[test]
+fn an_agents_drop_is_told_as_the_agents_and_the_persons_as_the_persons() {
+    let mut task = Task::new(Ulid::generate(), "migrate the billing database", "a0");
+    task.status = Status::Dropped;
+    assert_eq!(
+        how_it_ended(&task),
+        "The person dropped it — they decided not to do it — and it is history"
+    );
+
+    task.dropped_by = Some(tisty_core::model::Owner::Person);
+    assert!(how_it_ended(&task).starts_with("The person dropped it"));
+
+    task.dropped_by = Some(tisty_core::model::Owner::Agent);
+    assert_eq!(
+        how_it_ended(&task),
+        "An agent dropped it — the person never decided it — and it is history"
+    );
+    assert!(!how_it_ended(&task).contains("decided not to do it"));
+}

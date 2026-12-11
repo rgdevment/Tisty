@@ -338,6 +338,10 @@ pub struct Task {
     /// The person answered an asking to reopen by leaving it closed: asking again is not an agent's.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub left_closed: bool,
+    /// Who wrote the drop, projected at replay from the event's device, never written to the log:
+    /// an agent's drop is not the person's decision.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dropped_by: Option<Owner>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
     /// The zone the closing event was written in, so an hour reads back where it happened.
@@ -473,6 +477,7 @@ impl Task {
             resolved: None,
             reopen_asked: None,
             left_closed: false,
+            dropped_by: None,
             source: None,
             closed_in: None,
             filled: false,
@@ -512,6 +517,11 @@ impl Task {
 
     pub fn is_dropped(&self) -> bool {
         self.status == Status::Dropped
+    }
+
+    /// Dropped by an agent, so the person never decided it.
+    pub fn dropped_by_agent(&self) -> bool {
+        self.is_dropped() && self.dropped_by == Some(Owner::Agent)
     }
 
     pub fn folded(&self) -> bool {

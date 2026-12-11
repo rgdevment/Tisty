@@ -454,3 +454,108 @@ fn told_adds_no_second_stop_after_a_reason_that_ends_in_one() {
     let said = told(&json!({"title": "old plan", "reason": "not needed"}));
     assert!(said.ends_with("not needed."), "{said}");
 }
+
+fn dropped_by_an_agent(state: &mut State, title: &str, second: i64) -> TaskId {
+    let id = dropped_at(state, title, Some(second));
+    state.tasks.get_mut(&id).unwrap().dropped_by = Some(tisty_core::model::Owner::Agent);
+    id
+}
+
+fn by_agent(state: &State, body: &str, second: i64) -> LogEntry {
+    let agent = DeviceId("dev_agent".into());
+    assert!(state.assistants.contains(&agent));
+    let mut entry = noted(second, body);
+    entry.by = Some(agent);
+    entry
+}
+
+#[test]
+fn told_of_an_agent_drop_with_a_reason_says_the_person_never_decided_it() {
+    let said = told(&json!({
+        "title": "old plan", "dropped": "2027-01-01 10:00", "dropped_by": "agent",
+        "reason": "not needed", "reason_by": "agent",
+    }));
+    assert_eq!(
+        said,
+        "\"old plan\" was dropped on 2027-01-01 10:00 by an agent, not by the person — they never decided it; the agent's reason: not needed."
+    );
+}
+
+#[test]
+fn told_of_an_agent_drop_without_a_reason_says_the_agent_wrote_none() {
+    let said = told(&json!({"title": "old plan", "dropped_by": "agent"}));
+    assert_eq!(
+        said,
+        "\"old plan\" was dropped by an agent, not by the person — they never decided it; the agent wrote no reason."
+    );
+}
+
+#[test]
+fn told_of_an_agent_drop_adds_no_second_stop_after_a_reason_that_ends_in_one() {
+    let said = told(&json!({"title": "t", "dropped_by": "agent", "reason": "why not?"}));
+    assert!(said.ends_with("the agent's reason: why not?"), "{said}");
+}
+
+#[test]
+fn a_card_marks_only_the_drops_an_agent_wrote() {
+    let mut state = State::default();
+    let theirs = dropped_by_an_agent(&mut state, "agent's drop", 100);
+    let mine = dropped_at(&mut state, "person's drop", Some(100));
+    state.tasks.get_mut(&mine).unwrap().dropped_by = Some(tisty_core::model::Owner::Person);
+    let plain = dropped_at(&mut state, "no owner known", Some(100));
+
+    assert_eq!(card(&state, &state.tasks[&theirs])["dropped_by"], "agent");
+    assert!(
+        card(&state, &state.tasks[&mine])
+            .get("dropped_by")
+            .is_none()
+    );
+    assert!(
+        card(&state, &state.tasks[&plain])
+            .get("dropped_by")
+            .is_none()
+    );
+}
+
+#[test]
+fn the_reason_of_an_agent_drop_is_the_agents_note_and_not_the_persons() {
+    let mut state = State::default();
+    state.assistants.insert(DeviceId("dev_agent".into()));
+    let id = dropped_by_an_agent(&mut state, "old plan", 1000);
+    let theirs = by_agent(&state, "the agent's why", 900);
+    let mut mine = noted(950, "the person's aside");
+    mine.by = Some(DeviceId("dev_person".into()));
+    with_log(&mut state, id, vec![theirs, mine]);
+
+    assert_eq!(reason_of(&state, id).as_deref(), Some("the agent's why"));
+    let card = card(&state, &state.tasks[&id]);
+    assert_eq!(card["reason"], "the agent's why");
+    assert_eq!(
+        told(&card),
+        "\"old plan\" was dropped on ".to_string()
+            + card["dropped"].as_str().unwrap()
+            + " by an agent, not by the person — they never decided it; the agent's reason: the agent's why."
+    );
+}
+
+#[test]
+fn an_agent_drop_with_only_the_persons_note_has_no_reason() {
+    let mut state = State::default();
+    state.assistants.insert(DeviceId("dev_agent".into()));
+    let id = dropped_by_an_agent(&mut state, "old plan", 1000);
+    let mut mine = noted(950, "the person's aside");
+    mine.by = Some(DeviceId("dev_person".into()));
+    with_log(&mut state, id, vec![mine, noted(940, "no device")]);
+
+    assert_eq!(reason_of(&state, id), None);
+}
+
+#[test]
+fn alike_holds_back_what_an_agent_dropped_too() {
+    let mut state = State::default();
+    let id = dropped_by_an_agent(&mut state, "migrate the billing database", 500);
+    assert_eq!(
+        alike(&state, "migrate the billing database").map(|t| t.id),
+        Some(id)
+    );
+}

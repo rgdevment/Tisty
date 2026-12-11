@@ -49,16 +49,19 @@ fn reasoned(state: &State, task: &Task) -> Option<(String, bool)> {
 }
 
 // Only the person's own words stand for why they dropped it; an agent's note that day is not their reason.
+// An agent's drop is the other way round: its own note stands for why, and the person's is not.
 fn last_word<'a>(state: &State, task: &'a Task) -> Option<&'a LogEntry> {
     let dropped = task.completed_at?;
+    let by_agent = task.dropped_by_agent();
     task.log
         .iter()
         .filter(|entry| entry.at <= dropped && dropped.duration_since(entry.at) <= REASON_WITHIN)
         .filter(|entry| {
-            entry
+            let agent = entry
                 .by
                 .as_ref()
-                .is_none_or(|by| !state.assistants.contains(by))
+                .is_some_and(|by| state.assistants.contains(by));
+            agent == by_agent
         })
         .max_by_key(|entry| entry.at)
 }
@@ -71,6 +74,9 @@ pub(super) fn card(state: &State, task: &Task) -> Value {
     });
     if let Some(at) = task.completed_at {
         card["dropped"] = json!(when(at));
+    }
+    if task.dropped_by_agent() {
+        card["dropped_by"] = json!("agent");
     }
     if let Some((why, by_agent)) = reasoned(state, task) {
         card["reason"] = json!(why);
@@ -87,6 +93,20 @@ pub(super) fn told(card: &Value) -> String {
         .as_str()
         .map(|at| format!(" on {at}"))
         .unwrap_or_default();
+    if card["dropped_by"] == "agent" {
+        let why = match card["reason"].as_str() {
+            Some(why) => format!("the agent's reason: {why}"),
+            None => "the agent wrote no reason".to_string(),
+        };
+        let end = match why.ends_with(['.', '!', '?', '…']) {
+            true => "",
+            false => ".",
+        };
+        return format!(
+            "{title:?} was dropped{on} by an agent, not by the person — they never decided it; \
+             {why}{end}"
+        );
+    }
     let why = match card["reason"].as_str() {
         Some(why) if card["reason_by"] == "agent" => {
             format!("they took the reason an agent gave: {why}")

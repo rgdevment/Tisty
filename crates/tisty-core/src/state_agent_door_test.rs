@@ -1000,3 +1000,83 @@ fn daily() -> crate::model::Repeat {
         unit: crate::model::Unit::Day,
     })
 }
+
+// --- Who dropped it ---
+
+#[test]
+fn a_drop_is_the_agents_or_the_persons_by_the_device_that_wrote_it() {
+    let (mine, theirs) = (Ulid::generate(), Ulid::generate());
+    let state = play(&log_of(vec![
+        add(2, AGENT, mine, false),
+        ev(3, AGENT, Op::TaskDrop { id: mine }),
+        add(4, AGENT, theirs, false),
+        ev(5, PERSON, Op::TaskDrop { id: theirs }),
+    ]));
+
+    assert_eq!(state.tasks[&mine].status, Status::Dropped);
+    assert_eq!(state.tasks[&mine].dropped_by, Some(Owner::Agent));
+    assert!(state.tasks[&mine].dropped_by_agent());
+    assert_eq!(state.tasks[&theirs].status, Status::Dropped);
+    assert_eq!(state.tasks[&theirs].dropped_by, Some(Owner::Person));
+    assert!(!state.tasks[&theirs].dropped_by_agent());
+}
+
+#[test]
+fn the_person_confirming_an_agents_not_doing_is_the_persons_drop() {
+    let id = Ulid::generate();
+    let state = play(&log_of(vec![
+        add(2, AGENT, id, false),
+        ev(3, PERSON, Op::TaskDrop { id }),
+    ]));
+
+    assert_eq!(state.tasks[&id].dropped_by, Some(Owner::Person));
+}
+
+#[test]
+fn reopening_or_closing_a_dropped_task_clears_who_dropped_it() {
+    let (a, b) = (Ulid::generate(), Ulid::generate());
+    let state = play(&log_of(vec![
+        add(2, AGENT, a, false),
+        ev(3, AGENT, Op::TaskDrop { id: a }),
+        add(4, AGENT, b, false),
+        ev(5, AGENT, Op::TaskDrop { id: b }),
+    ]));
+    assert_eq!(state.tasks[&a].dropped_by, Some(Owner::Agent));
+
+    let mut log = log_of(vec![
+        add(2, AGENT, a, false),
+        ev(3, AGENT, Op::TaskDrop { id: a }),
+        add(4, AGENT, b, false),
+        ev(5, AGENT, Op::TaskDrop { id: b }),
+        ev(6, PERSON, Op::TaskReopen { id: a }),
+        ev(
+            7,
+            PERSON,
+            Op::TaskDone {
+                id: b,
+                filled: false,
+            },
+        ),
+    ]);
+    let state = play(&log);
+    assert_eq!(state.tasks[&a].status, Status::Open);
+    assert_eq!(state.tasks[&a].dropped_by, None);
+    assert_eq!(state.tasks[&b].status, Status::Done);
+    assert_eq!(state.tasks[&b].dropped_by, None);
+
+    // Dropped again after the reopen, it reads as whoever dropped it then.
+    log.push(ev(8, PERSON, Op::TaskDrop { id: a }));
+    assert_eq!(play(&log).tasks[&a].dropped_by, Some(Owner::Person));
+}
+
+#[test]
+fn an_old_log_with_an_agent_drop_still_leaves_the_task_dropped() {
+    let id = Ulid::generate();
+    let state = play(&log_of(vec![
+        add(2, AGENT, id, false),
+        ev(3, AGENT, Op::TaskDrop { id }),
+    ]));
+
+    assert_eq!(state.tasks[&id].status, Status::Dropped);
+    assert!(state.tasks[&id].completed_at.is_some());
+}

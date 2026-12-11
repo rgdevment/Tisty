@@ -381,6 +381,7 @@ impl State {
                 let zone = event.zone.clone();
                 self.with_task(*id, |t| {
                     t.status = Status::Done;
+                    t.dropped_by = None;
                     t.completed_at = Some(event.timestamp);
                     t.filled = *filled;
                     t.closed_in = zone;
@@ -392,6 +393,7 @@ impl State {
                 t.reopen_asked = None;
                 t.left_closed = false;
                 t.status = Status::Open;
+                t.dropped_by = None;
                 t.filled = false;
                 t.closed_in = None;
                 t.completed_at = None;
@@ -399,10 +401,7 @@ impl State {
             }),
             Op::TaskHide { id } => self.with_task(*id, |t| t.hidden = true),
             Op::TaskShow { id } => self.with_task(*id, |t| t.hidden = false),
-            Op::TaskDrop { id } => self.with_task(*id, |t| {
-                t.status = Status::Dropped;
-                t.completed_at = Some(event.timestamp);
-            }),
+            Op::TaskDrop { id } => self.task_dropped(event, *id),
             // The word the person gave a task outlives a delete written elsewhere while it still
             // read as a trace: the same stamp order everywhere, so every machine keeps it. And
             // what it was written from stays known, so an assistant does not file it again.
