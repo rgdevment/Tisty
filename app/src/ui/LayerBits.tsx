@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import type { LogEntry } from "../core";
 import { useSigning } from "../crediting";
+import { type RecordStanding, recordStanding } from "../gitReading";
 import { shortStamp, wroteAt } from "../format";
-import { isBranch, type RecordStage, type StepStage, type TaskRecord } from "../layered";
-import { t } from "../locales";
+import { isBranch, openStage, type RecordStage, type StepStage, type TaskRecord } from "../layered";
+import { fill, perCount, t } from "../locales";
 import { RECORD_HUE, recordStageWord, stepStageWord } from "./layerWords";
 import Signature from "./Signature";
 import Written from "./Written";
@@ -60,6 +62,40 @@ export function StagePill({ stage, branch }: { stage: RecordStage; branch?: bool
   );
 }
 
+export const standingWords = (read: RecordStanding): string => {
+  const said = {
+    notPushed: perCount("gitNotPushed", read.commits ?? 0),
+    merged: t("gitMerged"),
+    gone: t("gitGone"),
+    pushed: t("gitPushed"),
+    renamed: fill("gitRenamed", read.branch ?? ""),
+    unchecked: t("gitUnchecked"),
+  }[read.said];
+  return read.dirtyIn ? `${said} · ${fill("gitDirty", read.dirtyIn)}` : said;
+};
+
+export function GitLabel({ record }: { record: TaskRecord }) {
+  const [read, setRead] = useState<RecordStanding | null>(null);
+  const { repo, branch, commit, url } = record;
+  const asked = record.kind === "pr" && openStage(record.stage) && Boolean(repo || url);
+  useEffect(() => {
+    if (!asked) return;
+    let live = true;
+    recordStanding({ repo, branch, commit, url })
+      .then((one) => live && setRead(one))
+      .catch(() => live && setRead(null));
+    return () => {
+      live = false;
+    };
+  }, [asked, repo, branch, commit, url]);
+  if (!asked || !read) return null;
+  return (
+    <span data-git-label="" title={t("gitAsOf")} className="text-[11.5px] whitespace-nowrap text-faint">
+      {standingWords(read)}
+    </span>
+  );
+}
+
 export function ImportantMark({ whole }: { whole?: boolean }) {
   return (
     <span
@@ -104,6 +140,7 @@ export function RecordRow({ record, important, why, step, onOpen }: RowProps) {
         {step && <> · {step}</>}
       </span>
       <StagePill stage={record.stage} branch={isBranch(record)} />
+      <GitLabel record={record} />
       {why && record.why && (
         <span className="mt-0.5 basis-full border-l-2 border-hair pl-2.5 text-[12.5px] text-soft">
           {record.why}

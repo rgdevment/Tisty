@@ -117,6 +117,83 @@ pub async fn repo_choose(
         .map_err(|_| Refusal::of("internal"))?
 }
 
+#[derive(Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordStanding {
+    pub said: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub commits: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dirty_in: Option<String>,
+}
+
+const STANDING_READ_FOR: std::time::Duration = std::time::Duration::from_millis(400);
+
+pub fn standing_in(
+    cache: &Path,
+    repo: Option<&str>,
+    branch: Option<&str>,
+    commit: Option<&str>,
+    url: Option<&str>,
+) -> Option<RecordStanding> {
+    let linked = url.and_then(tisty_core::record_link::read);
+    let repo = linked
+        .as_ref()
+        .and_then(|one| one.repo.clone())
+        .or_else(|| repo.map(str::to_string))?;
+    let read = match local_git::found(cache, &repo) {
+        Some(root) => local_git::standing(
+            &root,
+            branch,
+            commit,
+            linked.and_then(|one| one.number),
+            std::time::Instant::now() + STANDING_READ_FOR,
+        ),
+        None => local_git::Standing {
+            said: local_git::Said::Unchecked,
+            dirty_in: None,
+        },
+    };
+    let (said, commits, branch) = match read.said {
+        local_git::Said::NotPushed(n) => ("notPushed", Some(n), None),
+        local_git::Said::Merged => ("merged", None, None),
+        local_git::Said::Gone => ("gone", None, None),
+        local_git::Said::Pushed => ("pushed", None, None),
+        local_git::Said::Renamed(name) => ("renamed", None, Some(name)),
+        local_git::Said::Unchecked => ("unchecked", None, None),
+    };
+    Some(RecordStanding {
+        said,
+        commits,
+        branch,
+        dirty_in: read.dirty_in.map(|at| at.display().to_string()),
+    })
+}
+
+#[tauri::command]
+pub async fn record_standing(
+    session: tauri::State<'_, Mutex<Session>>,
+    repo: Option<String>,
+    branch: Option<String>,
+    commit: Option<String>,
+    url: Option<String>,
+) -> Answer<Option<RecordStanding>> {
+    let cache = cache_of(&session);
+    tauri::async_runtime::spawn_blocking(move || {
+        standing_in(
+            &cache,
+            repo.as_deref(),
+            branch.as_deref(),
+            commit.as_deref(),
+            url.as_deref(),
+        )
+    })
+    .await
+    .map_err(|_| Refusal::of("internal"))
+}
+
 #[cfg(test)]
 #[path = "git_reading_test.rs"]
 mod tests;

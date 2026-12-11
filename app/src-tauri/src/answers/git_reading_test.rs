@@ -332,3 +332,64 @@ fn any_answer_but_unread_is_asked_once() {
         assert_eq!(calls, 1);
     }
 }
+
+#[test]
+fn a_record_with_no_repo_and_no_link_has_no_standing() {
+    let cache = tempfile::tempdir().unwrap();
+    assert_eq!(
+        standing_in(cache.path(), None, Some("feat/x"), None, None),
+        None
+    );
+}
+
+#[test]
+fn a_repo_whose_folder_is_unknown_reads_unchecked() {
+    let cache = tempfile::tempdir().unwrap();
+    let got = standing_in(cache.path(), Some(REPO), Some("feat/x"), None, None).unwrap();
+    assert_eq!(got.said, "unchecked");
+    assert_eq!(got.commits, None);
+    assert_eq!(got.dirty_in, None);
+    assert_eq!(
+        serde_json::to_value(&got).unwrap(),
+        json!({"said": "unchecked"})
+    );
+}
+
+#[test]
+fn the_repo_comes_from_the_link_when_the_record_has_none() {
+    let cache = tempfile::tempdir().unwrap();
+    let dir = tool();
+    local_git::remember(cache.path(), REPO, dir.path()).unwrap();
+    let url = "https://github.com/acme/tool/pull/5";
+    let got = standing_in(cache.path(), None, Some("feat/x"), None, Some(url)).unwrap();
+    assert_eq!(got.said, "notPushed");
+}
+
+#[test]
+fn a_kept_folder_says_how_many_commits_are_not_pushed() {
+    let cache = tempfile::tempdir().unwrap();
+    let dir = tool();
+    local_git::remember(cache.path(), REPO, dir.path()).unwrap();
+    let got = standing_in(cache.path(), Some(REPO), Some("feat/x"), None, None).unwrap();
+    assert_eq!(got.said, "notPushed");
+    assert_eq!(got.commits, Some(1));
+    assert_eq!(got.dirty_in, None);
+    assert_eq!(
+        serde_json::to_value(&got).unwrap(),
+        json!({"said": "notPushed", "commits": 1})
+    );
+}
+
+#[test]
+fn uncommitted_files_in_the_worktree_name_the_folder() {
+    let cache = tempfile::tempdir().unwrap();
+    let dir = tool();
+    local_git::remember(cache.path(), REPO, dir.path()).unwrap();
+    std::fs::write(dir.path().join("loose.txt"), "x").unwrap();
+    let got = standing_in(cache.path(), Some(REPO), Some("feat/x"), None, None).unwrap();
+    assert!(got.dirty_in.is_some(), "{got:?}");
+    assert_eq!(
+        serde_json::to_value(&got).unwrap()["dirtyIn"],
+        json!(got.dirty_in)
+    );
+}

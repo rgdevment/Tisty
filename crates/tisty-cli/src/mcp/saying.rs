@@ -7,8 +7,14 @@ use super::asked::text;
 use super::chores::{seen_task, still_in_sight};
 use super::jsonrpc::{speaking_through, told};
 use super::{Refused, history, hitch, moved, opened, unticked, when};
+use tisty_core::local_git::Standing;
 use tisty_core::model::{Record, RecordKind, RecordStage, Task};
 use tisty_core::mother::{self, Unpublished};
+
+use git_label::AS_OF;
+
+#[path = "git_label.rs"]
+pub(crate) mod git_label;
 
 pub(super) fn say_done(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     spoken_for(paths, args, false)
@@ -94,6 +100,32 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
     if !drop && let Some(refusal) = against_done(task) {
         return Err(refusal);
     }
+    let why = text(args, "why").filter(|_| !drop);
+    let mut reader = git_label::Reader::new(paths);
+    let git: Vec<(&Record, Standing)> = match drop {
+        true => Vec::new(),
+        false => task
+            .records
+            .iter()
+            .filter_map(|one| Some((one, reader.record(one)?)))
+            .collect(),
+    };
+    let left_here: Vec<&(&Record, Standing)> = git
+        .iter()
+        .filter(|(_, read)| git_label::left_here(read))
+        .collect();
+    let why = why.filter(|_| git_label::warned_before(id));
+    if !left_here.is_empty() && why.is_none() {
+        git_label::warned(id);
+        return Err(not_yet(task, &left_here));
+    }
+    let body = match (&why, left_here.is_empty()) {
+        (Some(why), false) => format!(
+            "{body}\n\nLeft as {AS_OF} shows it ({}): {why}",
+            named_git(task, &left_here)
+        ),
+        _ => body,
+    };
 
     let attended = state.agents_own(task);
     let zone = jiff::tz::TimeZone::system();
@@ -166,7 +198,7 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
             format!(
                 "Said done, not published: {}. {:?}{on} stays open until the person decides; \
                  do not wait for merging: record each `merged` or `solved` when it lands.{}",
-                named_unpublished(task),
+                named_unpublished(task, &git),
                 task.title,
                 unrecorded(&state, task, pr.as_deref())
             )
@@ -177,6 +209,22 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
             unrecorded(&state, task, pr.as_deref())
         ),
     };
+    let mut said = said;
+    if !git.is_empty() {
+        let refs = super::layer_refs::Refs::of(task);
+        kept["git"] = git
+            .iter()
+            .map(|(one, read)| {
+                let mut line = git_label::kept(read);
+                line["ref"] = json!(refs.of_id(one.id));
+                line
+            })
+            .collect();
+        said.push_str(&format!(" Git labels read {AS_OF}."));
+    }
+    if why.is_some() && !left_here.is_empty() {
+        said.push_str(" Your `why` is on the proof, where the person reads it.");
+    }
     Ok(told(said, kept))
 }
 
@@ -203,18 +251,60 @@ fn named_records(
     named.join(", ")
 }
 
-fn named_unpublished(task: &Task) -> String {
+fn named_unpublished(task: &Task, git: &[(&Record, Standing)]) -> String {
+    let read = |one: &Record| {
+        git.iter()
+            .find(|(held, _)| held.id == one.id)
+            .map(|(_, read)| format!("; git: {}", git_label::label(read)))
+            .unwrap_or_default()
+    };
     named_records(
         task,
         mother::unpublished(task).collect(),
         |one, at| match one.kind {
             RecordKind::Pr if one.is_branch() => {
-                format!("branch {} with no PR ({at})", titled(one))
+                format!("branch {} with no PR ({at}{})", titled(one), read(one))
             }
-            RecordKind::Pr => format!("PR {} ({}, {at})", titled(one), stage_word(one.stage)),
+            RecordKind::Pr => format!(
+                "PR {} ({}, {at}{})",
+                titled(one),
+                stage_word(one.stage),
+                read(one)
+            ),
             _ => format!("issue {} (open, {at})", titled(one)),
         },
     )
+}
+
+fn named_git(task: &Task, left: &[&(&Record, Standing)]) -> String {
+    let refs = super::layer_refs::Refs::of(task);
+    left.iter()
+        .map(|(one, read)| {
+            format!(
+                "{} {} ({}): {}",
+                match one.is_branch() {
+                    true => "branch",
+                    false => "PR",
+                },
+                titled(one),
+                refs.of_id(one.id),
+                git_label::label(read)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+// Git only suggests: one warning, and the agent who knows better says why and is heard.
+fn not_yet(task: &Task, left: &[&(&Record, Standing)]) -> Refused {
+    Refused::Tool(format!(
+        "{:?} is not said done yet: {AS_OF}, {}. Push or commit it and say done again; if it is \
+         not this task's to publish, say done again with `why` saying so, such as \"not part of \
+         this task\" or \"closed hours: published when the window opens\". The person reads \
+         that why beside your proof. Nothing was said.",
+        task.title,
+        named_git(task, left)
+    ))
 }
 
 fn stage_word(stage: RecordStage) -> String {

@@ -14,6 +14,7 @@ use super::jsonrpc::told;
 use super::layer_refs::{Held, Refs};
 use super::looking::gone;
 use super::mistaken::not_a_task_id;
+use super::saying::git_label;
 use super::{Refused, hitch, moved, opened};
 
 const TITLE_AT_MOST: usize = 200;
@@ -88,7 +89,8 @@ pub(super) fn filed(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             .replacing(replaces)
             .on_step(step),
     };
-    match held {
+    let git = git_asked(&asked, held);
+    let answer = match held {
         Some(record) => moved_on(
             store,
             task,
@@ -98,7 +100,25 @@ pub(super) fn filed(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             note(step.or(record.step)),
         ),
         None => fresh(store, task, &asked, step, &body, note(step)),
-    }
+    }?;
+    Ok(git_label::filed(paths, git, answer))
+}
+
+fn git_asked(asked: &Asked, held: Option<&Record>) -> Option<git_label::Asked> {
+    let kind = asked.kind.or(held.map(|one| one.kind));
+    let kept = |field: fn(&Record) -> Option<String>| held.and_then(field);
+    (kind == Some(RecordKind::Pr) && asked.stage.open()).then(|| git_label::Asked {
+        repo: asked.repo().or_else(|| kept(|one| one.repo.clone())),
+        branch: asked
+            .branch
+            .clone()
+            .or_else(|| kept(|one| one.branch.clone())),
+        commit: asked
+            .commit
+            .clone()
+            .or_else(|| kept(|one| one.commit.clone())),
+        url: asked.url.clone().or_else(|| kept(|one| one.url.clone())),
+    })
 }
 
 fn fresh(

@@ -32,9 +32,15 @@ pub fn ran(cwd: &Path, args: &[&str]) -> Option<Ran> {
     ran_with(cwd, args, &[])
 }
 
+/// Given up once `deadline` passes, so a reading shared by many calls keeps to one allowance.
+pub fn ran_until(cwd: &Path, args: &[&str], deadline: Instant) -> Option<Ran> {
+    let wait = deadline.checked_duration_since(Instant::now())?;
+    spoken(cwd, args, &[], Heard::Out, wait.min(WAITED_AT_MOST))
+}
+
 /// Set after the inherited ones are cleared, so a caller can point git at its own object store.
 pub fn ran_with(cwd: &Path, args: &[&str], env: &[(&str, &OsStr)]) -> Option<Ran> {
-    spoken(cwd, args, env, Heard::Out)
+    spoken(cwd, args, env, Heard::Out, WAITED_AT_MOST)
 }
 
 /// What git said on stderr, in English whatever the person's language, so one refusal can be told
@@ -42,7 +48,7 @@ pub fn ran_with(cwd: &Path, args: &[&str], env: &[(&str, &OsStr)]) -> Option<Ran
 pub(crate) fn complained(cwd: &Path, args: &[&str], env: &[(&str, &OsStr)]) -> Option<Ran> {
     let mut english = vec![("LC_ALL", OsStr::new("C"))];
     english.extend_from_slice(env);
-    spoken(cwd, args, &english, Heard::Err)
+    spoken(cwd, args, &english, Heard::Err, WAITED_AT_MOST)
 }
 
 #[derive(Clone, Copy)]
@@ -51,7 +57,13 @@ enum Heard {
     Err,
 }
 
-fn spoken(cwd: &Path, args: &[&str], env: &[(&str, &OsStr)], kept: Heard) -> Option<Ran> {
+fn spoken(
+    cwd: &Path,
+    args: &[&str],
+    env: &[(&str, &OsStr)],
+    kept: Heard,
+    waited: Duration,
+) -> Option<Ran> {
     let git = super::reach::git()?;
     let piped = |on: bool| match on {
         true => Stdio::piped(),
@@ -88,7 +100,7 @@ fn spoken(cwd: &Path, args: &[&str], env: &[(&str, &OsStr)], kept: Heard) -> Opt
     let ended = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
-            Ok(None) if started.elapsed() < WAITED_AT_MOST => std::thread::sleep(LOOKED_EVERY),
+            Ok(None) if started.elapsed() < waited => std::thread::sleep(LOOKED_EVERY),
             _ => {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -97,7 +109,7 @@ fn spoken(cwd: &Path, args: &[&str], env: &[(&str, &OsStr)], kept: Heard) -> Opt
         }
     };
     let code = ended?.code();
-    let left = WAITED_AT_MOST.saturating_sub(started.elapsed()) + LOOKED_EVERY;
+    let left = waited.saturating_sub(started.elapsed()) + LOOKED_EVERY;
     let (said, cut) = heard.recv_timeout(left).ok()??;
     Some(Ran {
         code,

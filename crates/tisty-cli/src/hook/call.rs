@@ -112,6 +112,8 @@ struct Input {
     task: Option<Value>,
     #[serde(default)]
     action: Option<Value>,
+    #[serde(default)]
+    outcome: Option<Value>,
     // Antigravity's `call_mcp_tool` holds the MCP tool's own arguments one level down.
     #[serde(default, rename = "Arguments")]
     arguments: Option<Args>,
@@ -268,6 +270,10 @@ impl Call {
 
     pub fn task(&self) -> Option<&str> {
         text(&self.input.task)
+    }
+
+    pub fn outcome(&self) -> Option<&str> {
+        text(&self.input.outcome)
     }
 
     pub fn imported(&self) -> Option<&str> {

@@ -992,6 +992,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync +
         #[cfg(tisty_flag = "relay")]
         answers::relaying_record::relay_hand_over,
         answers::git_reading::pr_commits,
+        answers::git_reading::record_standing,
         answers::git_reading::repo_choose,
         answers::git_reading::open_files_settings,
         answers::layers::task_layers,

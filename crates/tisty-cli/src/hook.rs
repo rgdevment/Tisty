@@ -12,6 +12,7 @@ pub(crate) mod said;
 mod skill;
 #[cfg(tisty_flag = "relay")]
 mod tree;
+mod unrecorded;
 
 use std::io::{Read, Write};
 use std::process::ExitCode;
@@ -172,7 +173,7 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
                 }
                 None => {}
             }
-            None
+            unrecorded_after(paths, &settings, client, &heard, raw)
         }
         "shell" => {
             #[cfg(tisty_flag = "relay")]
@@ -216,6 +217,20 @@ fn answered(paths: &Paths, client: Client, moment: &str, raw: &[u8], at: i128) -
         }
         _ => None,
     }
+}
+
+fn unrecorded_after(
+    paths: &Paths,
+    settings: &Settings,
+    client: Client,
+    heard: &Heard,
+    raw: &[u8],
+) -> Option<String> {
+    if !settings.door_open() || borrowed(client, heard) {
+        return None;
+    }
+    let said = unrecorded::after(paths, heard.tisty_tool()?, raw)?;
+    client.after_shell(&said)
 }
 
 fn read_skills(paths: &Paths, client: Client, raw: &[u8], at: i128) {
