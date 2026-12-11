@@ -862,8 +862,8 @@ pub(super) fn tick(paths: &Paths, args: &Value) -> Result<Value, Refused> {
              proven, {}. Do not wait for publishing or merging.",
             proof_asked(&state, task)
         ),
-        (_, Some(up_next)) if up_next_is_a_part(&state, &ticked) => {
-            format!("{left} still unticked; up next: the part {up_next:?}.")
+        (_, Some(_)) if let Some(part) = part_up_next(&state, &ticked) => {
+            format!("{left} still unticked; up next: {part}.")
         }
         (_, Some(up_next)) => format!("{left} still unticked; up next: {up_next:?}."),
         (_, None) => format!("{left} still unticked."),
@@ -1194,9 +1194,18 @@ pub(super) fn up_next_named(state: &State, task: &Task) -> Option<String> {
     }
 }
 
-fn up_next_is_a_part(state: &State, task: &Task) -> bool {
-    tisty_core::up_next::up_next(state, task)
-        .is_some_and(|ahead| matches!(ahead.what, tisty_core::up_next::Ahead::Part(_)))
+/// The part up next on a mother, said with its own step. With steps of the mother's own still
+/// unticked, a part only waiting to be said done never comes up ahead of them.
+fn part_up_next(state: &State, task: &Task) -> Option<String> {
+    let ahead = tisty_core::up_next::up_next(state, task)?;
+    let tisty_core::up_next::Ahead::Part(id) = ahead.what else {
+        return None;
+    };
+    let part = state.tasks.get(&id)?;
+    Some(match tisty_core::up_next::up_next_step(state, part) {
+        Some(step) => format!("the part {:?}, its step {:?}", part.title, step.text),
+        None => format!("the part {:?}", part.title),
+    })
 }
 
 pub(super) const SAID_DONE_WAY_OUT: &str = "add what is new to it with `task_note`; new work \

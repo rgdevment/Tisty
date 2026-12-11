@@ -378,16 +378,93 @@ fn a_part_with_no_open_steps_sits_at_todo_when_nothing_is_written_and_at_doing_w
     assert_eq!(next(&state, id).unwrap().why, Why::Doing);
 }
 
+fn tick_every_step(state: &mut State, part: TaskId) {
+    let held = state.tasks.get_mut(&part).unwrap();
+    for one in &mut held.steps {
+        one.done = true;
+    }
+    held.retally();
+}
+
 #[test]
-fn a_part_whose_steps_are_all_done_is_still_there_to_close() {
+fn a_part_with_every_step_ticked_waits_behind_real_work_and_says_why() {
     let (mut state, id, part) = with_part(&["one"]);
-    state.tasks.get_mut(&id).unwrap().steps.clear();
-    state.tasks.get_mut(&part).unwrap().steps[0].done = true;
+    tick_every_step(&mut state, part);
+
+    let own = state.tasks[&id].steps[0].id;
+    let order: Vec<_> = line_of(&state, &state.tasks[&id])
+        .into_iter()
+        .map(|one| (one.what, one.why))
+        .collect();
+    assert_eq!(
+        order,
+        vec![
+            (Ahead::Step(own), Why::Todo),
+            (Ahead::Part(part), Why::SayDone)
+        ]
+    );
+    assert_eq!(Why::SayDone.said(), "say_done");
+    assert_eq!(Why::SayDone.level(), Level::SayDone);
+    assert!(Level::Todo < Level::SayDone);
+}
+
+#[test]
+fn it_comes_up_when_nothing_else_is_left() {
+    let (mut state, id, part) = with_part(&["one"]);
+    state.tasks.get_mut(&id).unwrap().steps[0].done = true;
+    state.tasks.get_mut(&id).unwrap().retally();
+    tick_every_step(&mut state, part);
 
     assert_eq!(
         next(&state, id).map(|one| (one.what, one.why)),
-        Some((Ahead::Part(part), Why::Doing))
+        Some((Ahead::Part(part), Why::SayDone))
     );
+}
+
+#[test]
+fn a_ticked_part_with_a_failed_pull_request_on_a_ticked_step_is_not_to_say_done() {
+    let (mut state, id, part) = with_part(&["one"]);
+    tick_every_step(&mut state, part);
+    let on = state.tasks[&part].steps[0].id;
+    state.tasks.get_mut(&part).unwrap().records.push(record(
+        on,
+        RecordKind::Pr,
+        RecordStage::Failed,
+    ));
+
+    let named = next(&state, id).unwrap();
+    assert_eq!((named.what, named.why), (Ahead::Part(part), Why::Doing));
+}
+
+#[test]
+fn a_ticked_part_with_an_open_pending_item_is_not_to_say_done() {
+    let (mut state, id, part) = with_part(&["one"]);
+    tick_every_step(&mut state, part);
+    let on = state.tasks[&part].steps[0].id;
+    state.tasks.get_mut(&part).unwrap().records.push(record(
+        on,
+        RecordKind::Pending,
+        RecordStage::Open,
+    ));
+    state.tasks.get_mut(&id).unwrap().steps[0].done = true;
+    state.tasks.get_mut(&id).unwrap().retally();
+
+    let named = next(&state, id).unwrap();
+    assert_eq!(named.what, Ahead::Part(part));
+    assert_ne!(named.why, Why::SayDone);
+}
+
+#[test]
+fn a_part_with_every_step_discarded_and_none_done_is_not_to_say_done() {
+    let (mut state, id, part) = with_part(&["one"]);
+    let held = state.tasks.get_mut(&part).unwrap();
+    held.steps[0].dropped = Some(dropped());
+    held.retally();
+    state.tasks.get_mut(&id).unwrap().steps[0].done = true;
+    state.tasks.get_mut(&id).unwrap().retally();
+
+    let named = next(&state, id).unwrap();
+    assert_ne!(named.why, Why::SayDone);
 }
 
 #[test]

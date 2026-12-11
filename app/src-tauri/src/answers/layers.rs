@@ -37,6 +37,7 @@ pub enum AheadWhy {
     Important,
     Doing,
     Todo,
+    SayDone,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -78,6 +79,7 @@ pub struct PreviousTurn {
     pub done: usize,
     pub of: usize,
     pub open_prs: usize,
+    pub open_branches: usize,
     pub open_issues: usize,
 }
 
@@ -114,6 +116,7 @@ pub struct FinishedLayer {
     pub word: Option<String>,
     pub unticked: Vec<String>,
     pub open_prs: usize,
+    pub open_branches: usize,
     pub open_issues: usize,
 }
 
@@ -147,7 +150,7 @@ fn open_of(task: &Task, step: tisty_core::model::StepId, kind: RecordKind) -> us
         .count()
 }
 
-/// The core's order, cut as the window shows it: every important item and every step under way, then only the first not begun.
+/// The core's order, cut as the window shows it: every important item and every step under way, then only the first not begun, or else the first part left to say done.
 fn up_next_of(state: &State, task: &Task) -> Vec<AheadStep> {
     if tisty_core::up_next::up_next(state, task).is_none() {
         return Vec::new();
@@ -155,7 +158,7 @@ fn up_next_of(state: &State, task: &Task) -> Vec<AheadStep> {
     let line = tisty_core::up_next::line_of(state, task);
     let todo = line
         .iter()
-        .position(|one| one.level() == Level::Todo)
+        .position(|one| one.level() >= Level::Todo)
         .map_or(line.len(), |at| at + 1);
     line.into_iter()
         .take(todo)
@@ -174,6 +177,7 @@ fn up_next_of(state: &State, task: &Task) -> Vec<AheadStep> {
                 Why::Important => AheadWhy::Important,
                 Why::Doing => AheadWhy::Doing,
                 Why::Todo => AheadWhy::Todo,
+                Why::SayDone => AheadWhy::SayDone,
             },
         })
         .collect()
@@ -274,6 +278,7 @@ fn turns_of(state: &State, task: &Task) -> Option<TurnsLayer> {
             done: one.done,
             of: one.of,
             open_prs: one.open_prs,
+            open_branches: one.open_branches,
             open_issues: one.open_issues,
         }),
     })
@@ -300,6 +305,7 @@ fn finished_of(task: &Task) -> Option<FinishedLayer> {
             .map(|one| one.id.to_string())
             .collect(),
         open_prs: finished.open_prs,
+        open_branches: finished.open_branches,
         open_issues: finished.open_issues,
     })
 }

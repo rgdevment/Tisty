@@ -295,7 +295,7 @@ pub(super) fn question(state: &State, task: &Task, due: &Due) -> Option<Value> {
                 .unwrap_or_default()
         ),
     };
-    let stale = match tisty_core::task_state::since(task) {
+    let stale = match tisty_core::task_state::since(state, task) {
         Some(since) if since.steps => "; its state is older than its steps",
         _ => "",
     };

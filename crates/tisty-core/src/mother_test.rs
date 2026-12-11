@@ -216,6 +216,127 @@ fn parts_come_alerting_first_then_doing_said_todo_done_and_discarded() {
     );
 }
 
+fn ticked_part() -> Task {
+    let mut part = task("Part");
+    part.steps.push(step("one", "a0"));
+    part.steps.push(step("two", "a1"));
+    part.steps[0].done = true;
+    part.steps[1].said = true;
+    part.retally();
+    part
+}
+
+#[test]
+fn a_part_is_all_ticked_when_every_step_is_done_or_said_and_nothing_is_left_on_it() {
+    let part = ticked_part();
+    assert!(all_ticked(&part));
+
+    let mut discarded = ticked_part();
+    discarded.steps.push(step("three", "a2"));
+    discarded.steps[2].dropped = Some(dropped());
+    discarded.retally();
+    assert!(all_ticked(&discarded));
+}
+
+#[test]
+fn a_part_with_no_step_or_only_discarded_ones_is_not_all_ticked() {
+    assert!(!all_ticked(&task("Empty")));
+
+    let mut part = task("Dropped");
+    part.steps.push(step("one", "a0"));
+    part.steps[0].dropped = Some(dropped());
+    part.retally();
+    assert!(!all_ticked(&part));
+}
+
+#[test]
+fn a_part_with_an_open_step_is_not_all_ticked() {
+    let mut part = ticked_part();
+    part.steps.push(step("three", "a2"));
+    part.retally();
+    assert!(!all_ticked(&part));
+}
+
+#[test]
+fn a_closed_part_or_one_that_said_its_word_is_not_all_ticked() {
+    let mut closed = ticked_part();
+    closed.status = Status::Done;
+    assert!(!all_ticked(&closed));
+
+    let mut said = ticked_part();
+    said.resolved = Some(word(false));
+    assert!(!all_ticked(&said));
+}
+
+#[test]
+fn a_failed_pull_request_an_open_issue_or_an_open_pending_item_keeps_a_part_from_all_ticked() {
+    for (kind, stage) in [
+        (RecordKind::Pr, RecordStage::Failed),
+        (RecordKind::Issue, RecordStage::Open),
+        (RecordKind::Pending, RecordStage::Open),
+    ] {
+        let mut loose = ticked_part();
+        loose.records.push(record(kind, stage));
+        assert!(!all_ticked(&loose), "{kind:?} {stage:?} on no step");
+
+        let mut on_step = ticked_part();
+        let mut one = record(kind, stage);
+        one.step = Some(on_step.steps[0].id);
+        on_step.records.push(one);
+        assert!(!all_ticked(&on_step), "{kind:?} {stage:?} on a step");
+    }
+}
+
+#[test]
+fn a_merged_pull_request_or_a_solved_issue_leaves_a_part_all_ticked() {
+    let mut part = ticked_part();
+    part.records
+        .push(record(RecordKind::Pr, RecordStage::Merged));
+    part.records
+        .push(record(RecordKind::Issue, RecordStage::Solved));
+    part.records
+        .push(record(RecordKind::Pending, RecordStage::Discarded));
+    assert!(all_ticked(&part));
+}
+
+#[test]
+fn a_live_mark_keeps_a_part_from_all_ticked() {
+    let mut part = ticked_part();
+    let live = record(RecordKind::Pr, RecordStage::Open);
+    part.marks.insert(live.id, marked());
+    part.records.push(live);
+    assert!(!all_ticked(&part));
+}
+
+#[test]
+fn only_the_agent_s_open_part_is_to_say_done_in_its_line() {
+    let (mut state, whole, parts) = whole_with_parts(3);
+    state.assistants.insert(DeviceId("dev_a".into()));
+    for id in &parts {
+        let held = state.tasks.get_mut(id).unwrap();
+        *held = Task {
+            id: *id,
+            part_of: Some(whole),
+            created_by: Some(DeviceId("dev_a".into())),
+            ..ticked_part()
+        };
+    }
+    state.tasks.get_mut(&parts[1]).unwrap().for_person = true;
+    state.tasks.get_mut(&parts[2]).unwrap().hidden = true;
+
+    let lines = part_lines(&state, whole);
+    assert_eq!(lines.len(), 2);
+    let flag = |id: TaskId| {
+        lines
+            .iter()
+            .find(|line| line.part.id == id)
+            .unwrap()
+            .say_done
+    };
+    assert!(flag(parts[0]));
+    assert!(!flag(parts[1]));
+}
+
 #[test]
 fn a_hidden_part_is_no_part_at_all() {
     let (mut state, whole, parts) = whole_with_parts(2);
@@ -310,6 +431,7 @@ fn turns_tell_where_the_turn_stands_in_its_chain_and_what_the_one_before_left() 
     before.steps.push(step("one", "a0"));
     before.steps.push(step("two", "a1"));
     before.steps[0].done = true;
+    before.records.push(located(Some("https://x/pull/1"), None));
     before
         .records
         .push(record(RecordKind::Pr, RecordStage::Open));
@@ -330,6 +452,10 @@ fn turns_tell_where_the_turn_stands_in_its_chain_and_what_the_one_before_left() 
     assert_eq!(previous.closed, Some(at(500)));
     assert_eq!((previous.done, previous.of), (1, 2));
     assert_eq!((previous.open_prs, previous.open_issues), (1, 1));
+    assert_eq!(
+        previous.open_branches, 1,
+        "a PR record with no link is a branch"
+    );
 }
 
 #[test]
@@ -458,6 +584,7 @@ fn a_closed_task_tells_its_word_its_pull_request_and_its_branch() {
     said.branch = Some("feat/x".into());
     done.log.push(entry);
     done.resolved = Some(said);
+    done.records.push(located(Some("https://x/pull/9"), None));
     done.records.push(record(RecordKind::Pr, RecordStage::Open));
     done.records
         .push(record(RecordKind::Issue, RecordStage::Open));
@@ -469,6 +596,10 @@ fn a_closed_task_tells_its_word_its_pull_request_and_its_branch() {
     assert_eq!(told.pr, Some("https://x/pull/9"));
     assert_eq!(told.branch, Some("feat/x"));
     assert_eq!((told.open_prs, told.open_issues), (1, 1));
+    assert_eq!(
+        told.open_branches, 1,
+        "a PR record with no link is a branch"
+    );
     assert!(!told.dropped);
 }
 

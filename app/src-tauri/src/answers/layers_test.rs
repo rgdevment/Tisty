@@ -411,6 +411,80 @@ fn a_part_with_a_failed_pull_request_comes_before_an_own_step_not_begun() {
     assert_eq!(layers.up_next[1].step, Some(open.to_string()));
 }
 
+fn holding_a_ticked_part(own_done: bool) -> (TaskId, StepId, TaskId, State) {
+    let (id, open, part, _) = holding_a_part(false);
+    let (ticked, ticked_add) = step(part, 5, "Ticked");
+    let mut log = vec![
+        by(
+            0,
+            Op::DeviceJoin {
+                d: DeviceId("dev_agent".into()),
+                k: Some(tisty_core::event::DeviceKind::Agent),
+                p: None,
+            },
+        ),
+        task_add(id, 1),
+        step_event(id, open, "Open"),
+    ];
+    log[0].device = DeviceId("dev_agent".into());
+    let mut d = TaskAdd::new("A part", "a1");
+    d.part_of = Some(id);
+    let mut parted = by(3, Op::TaskAdd { id: part, d });
+    parted.device = DeviceId("dev_agent".into());
+    log.push(parted);
+    log.push(ticked_add);
+    log.push(by(
+        6,
+        Op::StepDone {
+            id: part,
+            d: StepRef { step: ticked },
+        },
+    ));
+    if own_done {
+        log.push(by(
+            7,
+            Op::StepDone {
+                id,
+                d: StepRef { step: open },
+            },
+        ));
+    }
+    (id, open, part, State::replay(&log))
+}
+
+fn step_event(id: TaskId, step: StepId, text: &str) -> Event {
+    by(
+        2,
+        Op::StepAdd {
+            id,
+            d: StepAdd {
+                step,
+                text: text.into(),
+                order: "a2".into(),
+            },
+        },
+    )
+}
+
+#[test]
+fn a_part_with_every_step_ticked_shows_in_up_next_only_when_no_own_step_is_left() {
+    let (id, _, part, state) = holding_a_ticked_part(true);
+    let layers = layers_of(&state, id).unwrap();
+
+    assert_eq!(layers.up_next.len(), 1);
+    assert_eq!(layers.up_next[0].part, Some(part.to_string()));
+    assert_eq!(layers.up_next[0].step, None);
+    assert_eq!(layers.up_next[0].why, AheadWhy::SayDone);
+}
+
+#[test]
+fn a_part_with_every_step_ticked_is_cut_off_by_an_own_step_not_begun() {
+    let (id, open, _, state) = holding_a_ticked_part(false);
+    let layers = layers_of(&state, id).unwrap();
+
+    assert_eq!(upnext(&layers), vec![(open.to_string(), AheadWhy::Todo)]);
+}
+
 #[test]
 fn the_reason_is_written_camel_case() {
     let json = |why| {
@@ -433,6 +507,7 @@ fn the_reason_is_written_camel_case() {
     );
     assert_eq!(json(AheadWhy::Doing), r#"{"step":"s","why":"doing"}"#);
     assert_eq!(json(AheadWhy::Todo), r#"{"step":"s","why":"todo"}"#);
+    assert_eq!(json(AheadWhy::SayDone), r#"{"step":"s","why":"sayDone"}"#);
     let layers = Layers {
         steps: vec![],
         up_next: vec![],
@@ -650,6 +725,9 @@ mod whole {
         let before = state.tasks.get_mut(&ids[0]).unwrap();
         before.status = Status::Done;
         before.completed_at = Some(at(500));
+        before
+            .records
+            .push(pr(Some("https://x/pull/1"), None, RecordStage::Open));
         before.records.push(pr(None, None, RecordStage::Open));
         before.records.push(pr(None, None, RecordStage::Merged));
 
@@ -662,6 +740,7 @@ mod whole {
         assert!(!previous.dropped);
         assert!(previous.closed.is_some());
         assert_eq!(previous.open_prs, 1);
+        assert_eq!(previous.open_branches, 1);
         assert_eq!(previous.open_issues, 0);
     }
 
@@ -751,6 +830,9 @@ mod whole {
         let left_id = left.id;
         whole.steps = vec![ticked, left, thrown];
         whole.status = Status::Done;
+        whole
+            .records
+            .push(pr(Some("https://x/pull/2"), None, RecordStage::Open));
         whole.records.push(pr(None, None, RecordStage::Open));
         whole.resolved = Some(word(&said, false));
         whole.log.push(said);
@@ -761,6 +843,7 @@ mod whole {
         assert_eq!(told.word.as_deref(), Some("shipped it"));
         assert_eq!(told.unticked, vec![left_id.to_string()]);
         assert_eq!(told.open_prs, 1);
+        assert_eq!(told.open_branches, 1);
     }
 
     #[test]

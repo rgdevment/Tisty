@@ -505,7 +505,10 @@ fn maxed() -> World {
 #[test]
 fn a_fresh_state_loses_the_note_first_and_keeps_state_and_steps() {
     let world = maxed();
-    assert!(!crate::relay::stale(&world.state.tasks[&world.task]));
+    assert!(!crate::relay::stale(
+        &world.state,
+        &world.state.tasks[&world.task]
+    ));
 
     let said = world.handed("agent_far", None);
 
@@ -522,7 +525,10 @@ fn a_fresh_state_loses_the_note_first_and_keeps_state_and_steps() {
 fn an_old_state_loses_itself_first_and_keeps_the_note() {
     let mut world = maxed();
     world.make_stale();
-    assert!(crate::relay::stale(&world.state.tasks[&world.task]));
+    assert!(crate::relay::stale(
+        &world.state,
+        &world.state.tasks[&world.task]
+    ));
 
     let said = world.handed("agent_far", None);
 

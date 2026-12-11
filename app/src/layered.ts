@@ -63,7 +63,7 @@ export interface StepLayer {
   page?: { id: string; file: string };
 }
 
-export type AheadWhy = "failedPr" | "openIssue" | "important" | "doing" | "todo";
+export type AheadWhy = "failedPr" | "openIssue" | "important" | "doing" | "todo" | "sayDone";
 
 export interface AheadStep {
   step?: string;
@@ -93,6 +93,7 @@ export interface PreviousTurn {
   done: number;
   of: number;
   openPrs: number;
+  openBranches: number;
   openIssues: number;
 }
 
@@ -113,6 +114,7 @@ export interface FinishedLayer {
   word?: string;
   unticked: string[];
   openPrs: number;
+  openBranches: number;
   openIssues: number;
 }
 

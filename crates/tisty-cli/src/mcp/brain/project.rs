@@ -78,7 +78,7 @@ pub(in crate::mcp) struct Progress {
     up_next: Option<String>,
     open: bool,
     state: Option<String>,
-    old: bool,
+    old: Option<tisty_core::task_state::Since>,
 }
 
 pub(in crate::mcp) fn progress(paths: &Paths, state: &State, task: &Task) -> Progress {
@@ -88,7 +88,8 @@ pub(in crate::mcp) fn progress(paths: &Paths, state: &State, task: &Task) -> Pro
         count: task.step_count(),
         up_next: tisty_core::up_next::up_next_step(state, task).map(|step| cut(step.text.trim())),
         open: task.steps.iter().any(|step| step.open()),
-        old: line.is_some() && tisty_core::task_state::since(task).is_some_and(|since| since.old()),
+        old: tisty_core::task_state::since(state, task)
+            .filter(|since| line.is_some() && since.old()),
         state: line,
     }
 }
@@ -130,10 +131,14 @@ impl Progress {
         match &self.state {
             Some(line) => {
                 said.push_str(&format!("; state: {line}"));
-                match (self.old, edits) {
-                    (true, None) => said.push_str(" (older than its steps or notes)"),
+                let moved = match self.old.is_some_and(|since| since.parts > 0) {
+                    true => "its steps, notes or parts",
+                    false => "its steps or notes",
+                };
+                match (self.old.is_some(), edits) {
+                    (true, None) => said.push_str(&format!(" (older than {moved})")),
                     (true, Some(edits)) => said.push_str(&format!(
-                        " (older than its steps or notes, and than the last edits in this folder, {edits})"
+                        " (older than {moved}, and than the last edits in this folder, {edits})"
                     )),
                     (false, Some(edits)) => said.push_str(&format!(
                         " (older than the last edits in this folder, {edits})"
@@ -158,7 +163,7 @@ impl Progress {
         if let Some(line) = &self.state {
             into["state"] = json!(line);
         }
-        if self.old {
+        if self.old.is_some() {
             into["state_old"] = json!(true);
         }
     }
@@ -194,17 +199,7 @@ fn cut(step: &str) -> String {
     }
 }
 
-pub(in crate::mcp) fn last_moved(task: &Task) -> jiff::Timestamp {
-    let made = jiff::Timestamp::from_millisecond(task.id.timestamp_ms() as i64)
-        .unwrap_or(jiff::Timestamp::UNIX_EPOCH);
-    task.log
-        .iter()
-        .map(|one| one.at)
-        .chain(task.completed_at)
-        .chain(task.stated_at)
-        .chain(task.steps_moved_at)
-        .fold(made, std::cmp::max)
-}
+pub(in crate::mcp) use tisty_core::task_state::last_moved;
 
 pub(in crate::mcp) fn view(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let (state, _) = opened(paths)?;

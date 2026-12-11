@@ -2,6 +2,7 @@ use jiff::Timestamp;
 
 use crate::event::{DeviceId, Op, PageChange, Paged};
 use crate::model::{LogEntry, Task, TaskId};
+use crate::state::State;
 
 pub const HEADING: &str = "core.taskPage.state";
 
@@ -163,15 +164,33 @@ pub(crate) fn steps_moved(op: &Op) -> Option<TaskId> {
 pub struct Since {
     pub steps: bool,
     pub notes: usize,
+    /// Parts that moved after the state was written, beyond the minutes it was written alongside.
+    pub parts: usize,
 }
 
 impl Since {
     pub fn old(self) -> bool {
-        self.steps || self.notes > 0
+        self.steps || self.notes > 0 || self.parts > 0
     }
 }
 
-pub fn since(task: &Task) -> Option<Since> {
+/// The last time anything moved on the task: made, a log entry, closed, its state or its steps.
+pub fn last_moved(task: &Task) -> Timestamp {
+    let made =
+        Timestamp::from_millisecond(task.id.timestamp_ms() as i64).unwrap_or(Timestamp::UNIX_EPOCH);
+    task.log
+        .iter()
+        .map(|one| one.at)
+        .chain(task.completed_at)
+        .chain(task.stated_at)
+        .chain(task.steps_moved_at)
+        .fold(made, std::cmp::max)
+}
+
+/// What moved on the task after its state was written; a mother's state also ages with its parts.
+/// A part has no one device behind its moves, so one that moved within the minutes after the state
+/// reads as written alongside it, whoever moved it.
+pub fn since(state: &State, task: &Task) -> Option<Since> {
     let at = task.stated_at?;
     let alongside = |one: &LogEntry| {
         one.by.is_some()
@@ -184,6 +203,14 @@ pub fn since(task: &Task) -> Option<Since> {
             .journal()
             .filter(|one| one.at > at && !alongside(one))
             .count(),
+        // A part holds no parts, so only a task of its own is looked over for them.
+        parts: match task.part_of {
+            Some(_) => Vec::new(),
+            None => crate::mother::parts_of(state, task.id),
+        }
+        .into_iter()
+        .filter(|part| last_moved(part).duration_since(at).as_secs() > WRITTEN_ALONGSIDE_SECONDS)
+        .count(),
     })
 }
 

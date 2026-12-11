@@ -385,6 +385,133 @@ fn a_part_of_the_persons_or_a_hidden_one_is_never_up_next() {
 }
 
 #[test]
+fn up_next_of_a_mother_names_the_step_of_its_part() {
+    let (room, ids) = prepared();
+
+    let (told, whole) = room.index();
+
+    let step = &whole["up_next"]["step"];
+    assert_eq!(step["text"], "fix it", "{whole}");
+    assert!(step["ref"].is_string(), "{whole}");
+    let ref_ = step["ref"].as_str().unwrap();
+    assert!(
+        told.contains(&format!(
+            "Up next: part {} \"Alert part\" → step {ref_} \"fix it\" (failed pr)",
+            ids[4]
+        )),
+        "{told}"
+    );
+}
+
+fn ticked_part(tale: &mut Tale, title: &str) -> TaskId {
+    let part = tale.part(title, "dev_agent");
+    tale.on(part, |t| {
+        let one = t.step("one");
+        t.done(one);
+    });
+    part
+}
+
+#[test]
+fn a_part_with_every_step_ticked_waits_behind_the_own_step_and_is_listed_ready_to_say_done() {
+    let mut tale = Tale::new();
+    tale.agent();
+    tale.step("Own step");
+    let part = ticked_part(&mut tale, "Ticked part");
+    let (told, whole) = tale.room().index();
+
+    assert_eq!(whole["up_next"]["text"], "Own step", "{whole}");
+    assert!(
+        told.contains(&format!(
+            "Ready to say done, every step ticked: part {part} \"Ticked part\""
+        )),
+        "{told}"
+    );
+    assert_eq!(whole["ready_to_say_done"][0]["part"], part.to_string());
+    assert_eq!(whole["ready_to_say_done"][0]["title"], "Ticked part");
+    assert!(whole.get("ready_to_say_done_left").is_none(), "{whole}");
+    assert!(told.contains("1 of 1 steps, not said done"), "{told}");
+    assert_eq!(whole["parts"][0]["say_done"], true, "{whole}");
+    assert!(
+        told.contains("Parts: 0 of 1 closed, 1 ready to say done."),
+        "{told}"
+    );
+    assert_eq!(whole["parts_count"]["closed"], 0);
+    assert_eq!(whole["parts_count"]["of"], 1);
+    assert_eq!(whole["parts_count"]["say_done"], 1);
+    assert!(whole["parts_count"].get("said_done").is_none());
+}
+
+#[test]
+fn with_nothing_else_left_a_part_to_say_done_is_up_next_and_says_how_to_close_it() {
+    let mut tale = Tale::new();
+    tale.agent();
+    let own = tale.step("Own step");
+    tale.done(own);
+    let part = ticked_part(&mut tale, "Ticked part");
+    let (told, whole) = tale.room().index();
+
+    assert_eq!(whole["up_next"]["part"], part.to_string(), "{whole}");
+    assert_eq!(whole["up_next"]["why"], "say_done");
+    assert!(whole["up_next"].get("step").is_none(), "{whole}");
+    assert!(
+        told.contains(
+            "(say_done): every step of it is ticked and nothing is left on it; say it done \
+             with `task_resolve`"
+        ),
+        "{told}"
+    );
+    assert!(!told.contains("Ready to say done"), "{told}");
+    assert!(whole.get("ready_to_say_done").is_none(), "{whole}");
+}
+
+#[test]
+fn the_parts_ready_to_say_done_are_named_up_to_five_and_the_rest_counted() {
+    let mut tale = Tale::new();
+    tale.agent();
+    tale.step("Own step");
+    for at in 0..7 {
+        ticked_part(&mut tale, &format!("Ticked {at}"));
+    }
+    let (told, whole) = tale.room().index();
+
+    assert_eq!(
+        whole["ready_to_say_done"].as_array().unwrap().len(),
+        5,
+        "{whole}"
+    );
+    assert_eq!(whole["ready_to_say_done_left"], 2, "{whole}");
+    assert!(told.contains(" and 2 more; `task_resolve` each"), "{told}");
+    assert!(told.contains("7 ready to say done"), "{told}");
+}
+
+#[test]
+fn the_parts_line_counts_the_closed_and_the_said_done_ones() {
+    let (room, _) = prepared();
+    let (told, whole) = room.index();
+
+    assert!(
+        told.contains("Parts: 1 of 5 closed, 1 said done."),
+        "{told}"
+    );
+    assert_eq!(whole["parts_count"]["closed"], 1, "{whole}");
+    assert_eq!(whole["parts_count"]["of"], 5);
+    assert_eq!(whole["parts_count"]["said_done"], 1);
+    assert!(whole["parts_count"].get("say_done").is_none());
+}
+
+#[test]
+fn a_task_with_no_parts_has_no_parts_line_and_no_ready_line() {
+    let mut tale = Tale::new();
+    tale.step("Own step");
+    let (told, whole) = tale.room().index();
+
+    assert!(!told.contains("Parts:"), "{told}");
+    assert!(!told.contains("Ready to say done"), "{told}");
+    assert!(whole.get("parts_count").is_none(), "{whole}");
+}
+
+#[test]
 fn with_many_steps_parts_and_pull_requests_the_index_fits_and_keeps_what_alerts() {
     let mut tale = Tale::new();
     tale.agent();
