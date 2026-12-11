@@ -836,6 +836,243 @@ What the part wrote.
     assert_eq!(full["pages"].as_array().map(Vec::len), Some(1), "{full}");
 }
 
+#[test]
+fn the_id_of_a_note_of_a_part_read_on_the_mother_is_refused_naming_the_part() {
+    let mut tale = Tale::new();
+    tale.agent();
+    let part = tale.part("A part", "dev_agent");
+    let note = Ulid::generate();
+    tale.on(part, |t| {
+        let id = t.id;
+        t.push(Op::TaskLog {
+            id,
+            d: LogAdd::new(note, "on the part"),
+        });
+    });
+    let room = tale.room();
+
+    let said = room.refused(Wanted::Ref(&note.to_string()));
+
+    assert!(said.contains("on its part \"A part\""), "{said}");
+    assert!(said.contains(&part.to_string()), "{said}");
+}
+
+// A part keeps its state on a page of its own; written after its steps it reads as current.
+fn state_on(tale: &mut Tale, part: TaskId, state: &str) {
+    tale.on(part, |t| {
+        let page = tisty_core::task_state::stated(&page_of(t.id, "Ships."), state, "en");
+        t.words(&page);
+        let id = t.id;
+        t.push(Op::TaskPaged {
+            id,
+            d: Paged {
+                section: "State".into(),
+                change: PageChange::Written,
+            },
+        });
+    });
+}
+
+fn part_with_state(tale: &mut Tale, title: &str, state: &str, next: &str) -> TaskId {
+    let part = tale.part(title, "dev_agent");
+    tale.on(part, |t| {
+        t.step(next);
+    });
+    state_on(tale, part, state);
+    part
+}
+
+#[test]
+fn an_open_part_line_says_its_state_and_its_own_step_up_next() {
+    let mut tale = Tale::new();
+    tale.agent();
+    tale.step("Own step");
+    let part = part_with_state(
+        &mut tale,
+        "Wired part",
+        "Waiting on the schema review.\nSecond line stays out.",
+        "Wire the schema",
+    );
+    let (told, whole) = tale.room().index();
+
+    let one = &whole["parts"][0];
+    assert_eq!(one["id"], part.to_string());
+    assert_eq!(one["state"], "Waiting on the schema review.", "{whole}");
+    assert!(one.get("state_old").is_none(), "{whole}");
+    assert_eq!(one["next"]["text"], "Wire the schema", "{whole}");
+    let step = one["next"]["ref"].as_str().unwrap();
+    assert!(step.starts_with("s-"), "{whole}");
+    assert!(
+        told.contains("state: «Waiting on the schema review.»"),
+        "{told}"
+    );
+    assert!(!told.contains("Second line"), "{told}");
+    assert!(
+        told.contains(&format!("next: {step} \"Wire the schema\"")),
+        "{told}"
+    );
+    assert!(!told.contains("(old)"), "{told}");
+}
+
+#[test]
+fn a_part_state_older_than_what_moved_since_reads_old() {
+    let mut tale = Tale::new();
+    tale.agent();
+    let part = part_with_state(&mut tale, "Stale part", "Was waiting.", "First");
+    tale.on(part, |t| {
+        t.step("Added after the state");
+    });
+    let (told, whole) = tale.room().index();
+
+    assert_eq!(whole["parts"][0]["state_old"], true, "{whole}");
+    assert!(told.contains("state (old): «Was waiting.»"), "{told}");
+}
+
+#[test]
+fn a_long_part_state_is_clipped_and_a_part_without_state_says_none() {
+    let mut tale = Tale::new();
+    tale.agent();
+    let long = format!("{}TAIL", "w".repeat(300));
+    part_with_state(&mut tale, "Wordy part", &long, "Do it");
+    let bare = tale.part("Bare part", "dev_agent");
+    tale.on(bare, |t| {
+        t.step("Just a step");
+    });
+    let (told, whole) = tale.room().index();
+
+    let parts = whole["parts"].as_array().unwrap();
+    let wordy = parts
+        .iter()
+        .find(|one| one["title"] == "Wordy part")
+        .unwrap();
+    let state = wordy["state"].as_str().unwrap();
+    assert!(state.chars().count() <= 121, "{}", state.chars().count());
+    assert!(!state.contains("TAIL"), "{state}");
+    let bare = parts
+        .iter()
+        .find(|one| one["title"] == "Bare part")
+        .unwrap();
+    assert!(
+        bare.get("state").is_none() && bare.get("state_old").is_none(),
+        "{bare}"
+    );
+    assert_eq!(bare["next"]["text"], "Just a step");
+    assert!(!told.contains("TAIL"), "{told}");
+}
+
+#[test]
+fn a_closed_part_gets_no_state_and_no_next() {
+    let mut tale = Tale::new();
+    tale.agent();
+    tale.step("Own step");
+    let part = part_with_state(&mut tale, "Shut part", "All shipped.", "Left step");
+    tale.on(part, |t| {
+        let id = t.id;
+        t.push(Op::TaskDone { id, filled: false });
+    });
+    let room = tale.room();
+    let (told, whole) = room.index();
+    assert!(!told.contains("All shipped."), "{told}");
+    assert!(!whole.to_string().contains("All shipped."), "{whole}");
+    assert!(!told.contains("Left step"), "{told}");
+    let (_, named) = room
+        .try_read(json!({}), &["parts".to_string()], Wanted::Index)
+        .ok()
+        .unwrap();
+    let shut = &named["parts"][0];
+    assert_eq!(shut["title"], "Shut part", "{named}");
+    assert!(
+        shut.get("state").is_none() && shut.get("next").is_none(),
+        "{named}"
+    );
+}
+
+#[test]
+fn many_parts_with_long_states_keep_the_index_within_budget_and_old_survives() {
+    let mut tale = Tale::new();
+    tale.agent();
+    tale.describe(&"d".repeat(3_000));
+    for n in 0..10 {
+        tale.pr(&format!("{:p<90}", format!("PR {n} ")), RecordStage::Open);
+    }
+    tale.step("Own step");
+    for n in 0..25 {
+        let state = format!("{n:02} {}", "s".repeat(300));
+        let part = part_with_state(
+            &mut tale,
+            &format!("{:t<60}", format!("Part {n:02} ")),
+            &state,
+            &format!("{:x<90}", format!("Step {n:02} ")),
+        );
+        if n % 2 == 0 {
+            tale.on(part, |t| {
+                t.step("Moved after");
+            });
+        }
+    }
+    let (told, whole) = tale.room().index();
+
+    let (text, json) = size(&(told.clone(), whole.clone()));
+    assert!(text <= 8_000, "the text is {text} characters");
+    assert!(json <= 8_000, "the JSON is {json} characters");
+    // Over budget the parts' next steps and state text went; each old state still says so.
+    assert!(!told.contains("; next: s-"), "{told}");
+    let old = told.matches("state (old)").count();
+    assert!(old >= 10, "{old} old states in {told}");
+    assert!(!told.contains("state: «"), "{told}");
+    assert_eq!(whole["parts"][0]["state_old"], true, "{whole}");
+    assert!(whole["parts"][0].get("next").is_none(), "{whole}");
+}
+
+#[test]
+fn an_index_over_budget_narrows_the_part_line_next_then_state_then_its_text_before_open_parts() {
+    let start = Shown {
+        closed_records: 10,
+        linked: 50,
+        open_steps: 30,
+        open_records: 30,
+        open_parts: 30,
+        ..EVERYTHING
+    };
+    let mut steps = Vec::new();
+    let mut shown = start;
+    while let Some(next) = narrower(shown) {
+        steps.push(next);
+        shown = next;
+    }
+    let at = |wanted: fn(&Shown) -> bool| steps.iter().position(wanted).unwrap();
+    let linked = at(|one| one.linked == LINKED_AT_LEAST);
+    let next = at(|one| !one.part_next);
+    let narrow = at(|one| one.part_state_up_to == PART_STATE_NARROW);
+    let text = at(|one| one.part_state_up_to == 0);
+    let parts = at(|one| one.open_parts < 30);
+    assert!(linked < next && next < narrow && narrow < text && text < parts);
+    assert_eq!(steps[next].part_state_up_to, PART_STATE_UP_TO);
+}
+
+#[test]
+fn a_delivery_cut_in_the_index_names_its_id_and_ref_brings_it_whole() {
+    let mut tale = Tale::new();
+    tale.step("One");
+    let long = format!("{}END-OF-DELIVERY", "shipped ".repeat(400));
+    tale.closed_with(&long, Some(Resolve::new(Ulid::generate())));
+    let room = tale.built(true);
+
+    let (told, whole) = room
+        .try_read(json!({}), &["state".to_string()], Wanted::Index)
+        .ok()
+        .unwrap();
+
+    let id = whole["finished"]["delivered"]["id"].as_str().unwrap();
+    assert!(
+        told.contains(&format!("(cut; `ref` \"{id}\" brings it whole)")),
+        "{told}"
+    );
+    let (said, one) = room.read(Wanted::Ref(id));
+    assert!(said.contains("END-OF-DELIVERY"), "{said}");
+    assert_eq!(one["note"], id);
+}
+
 impl Tale {
     fn says_done(&mut self) {
         let (id, entry) = (self.id, Ulid::generate());
