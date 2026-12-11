@@ -170,6 +170,7 @@ pub(super) struct Kept {
     notes: bool,
     shown: usize,
     at_most: Option<usize>,
+    corrections: bool,
 }
 
 impl Kept {
@@ -178,6 +179,7 @@ impl Kept {
         notes: true,
         shown: TRAIL_SHOWN,
         at_most: None,
+        corrections: false,
     };
 
     /// A step's trail as its `ref` read closes: its notes are read above it, so a note stays
@@ -188,6 +190,7 @@ impl Kept {
             notes: false,
             shown: STEP_TRAIL_SHOWN,
             at_most: Some(STEP_TRAIL_AT_MOST),
+            corrections: false,
         }
     }
 
@@ -201,6 +204,7 @@ impl Kept {
     fn holds(&self, page: &Page) -> bool {
         self.step.is_none_or(|one| page.step == Some(one))
             && (self.notes || !is_note(&page.chapter) || page.stage.is_some())
+            && (!self.corrections || tisty_core::story::correction(page).is_some())
     }
 }
 
@@ -402,8 +406,22 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             }
         },
     };
+    let corrections = match text(args, "only").as_deref() {
+        None => false,
+        Some("corrections") => true,
+        Some(other) => {
+            return Err(Refused::Tool(format!(
+                "`only` takes \"corrections\" alone, not {:?}: it keeps the entries that set \
+                 something right.",
+                super::quoting::clip(other)
+            )));
+        }
+    };
     let log = store.read_all().map_err(hitch)?;
-    let kept = step.map_or(Kept::WHOLE, |one| Kept::of_step(one.id));
+    let kept = Kept {
+        corrections,
+        ..step.map_or(Kept::WHOLE, |one| Kept::of_step(one.id))
+    };
     let trail = Trail::kept(&state, &log, task, store.device(), later, kept);
     let mut whole = json!({ "id": task.id.to_string(), "title": task.title });
     let mut head = named_task(&state, task);
@@ -414,5 +432,20 @@ pub(super) fn read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         head = format!("On {head}: {shown} {:?}", one.text);
     }
     trail.put(&mut whole);
+    if corrections {
+        whole["only"] = json!("corrections");
+        if trail.pages.is_empty() && trail.earlier == 0 && later == 0 {
+            whole["corrections"] = json!(0);
+            return Ok(mirrored(
+                format!(
+                    "{head}\n\nNo corrections on its trail: nothing there was reworded, reopened, \
+                     discarded, removed, failed or undone. Replaced notes are read with `notes`, \
+                     a page's versions with `view: \"versions\"`."
+                ),
+                whole,
+            ));
+        }
+        head.push_str(" — its corrections only");
+    }
     Ok(mirrored(format!("{head}{}", trail.told()), whole))
 }

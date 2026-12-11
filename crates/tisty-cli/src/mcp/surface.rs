@@ -204,6 +204,12 @@ fn workspace_read(paths: &Paths, args: &Value) -> Result<Value, Refused> {
                 .into(),
         ));
     }
+    if view != "trail" && args.get("only").is_some() {
+        return Err(Refused::Tool(
+            "`only` filters a task's trail: send it with `view: \"trail\"` and the task's id."
+                .into(),
+        ));
+    }
     let clean = Value::Object(map_without(args, &["view"]));
     match view.as_str() {
         "trail" => task_trail::read(paths, &clean),

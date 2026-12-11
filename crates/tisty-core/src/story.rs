@@ -413,6 +413,94 @@ fn updated(
     }
 }
 
+/// What a trail entry set right: none for one that only moved the work on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Correction {
+    /// A step's words changed.
+    Reworded,
+    /// A ticked step, or one said done, open again.
+    Reopened,
+    Discarded,
+    Undiscarded,
+    /// A step taken off the task.
+    Removed,
+    /// A note's words changed.
+    NoteReworded,
+    /// A record that failed, was discarded, or came back open after it closed.
+    RecordTurned,
+    /// A record taken off the task.
+    Unrecorded,
+    Retitled,
+    /// The task itself open again after it closed.
+    TaskReopened,
+    /// Any entry that undid an earlier one.
+    Undone,
+}
+
+impl Correction {
+    pub fn said(self) -> &'static str {
+        match self {
+            Correction::Reworded => "step(s) reworded",
+            Correction::Reopened => "step(s) reopened",
+            Correction::Discarded => "step(s) discarded",
+            Correction::Undiscarded => "step(s) brought back",
+            Correction::Removed => "step(s) removed",
+            Correction::NoteReworded => "note(s) reworded",
+            Correction::RecordTurned => "record(s) failed, discarded or reopened",
+            Correction::Unrecorded => "record(s) removed",
+            Correction::Retitled => "retitled",
+            Correction::TaskReopened => "reopened",
+            Correction::Undone => "undone",
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Correction::Reworded => "reworded",
+            Correction::Reopened => "reopened",
+            Correction::Discarded => "discarded",
+            Correction::Undiscarded => "undiscarded",
+            Correction::Removed => "removed",
+            Correction::NoteReworded => "notes_reworded",
+            Correction::RecordTurned => "records_turned",
+            Correction::Unrecorded => "records_removed",
+            Correction::Retitled => "retitled",
+            Correction::TaskReopened => "task_reopened",
+            Correction::Undone => "undone",
+        }
+    }
+}
+
+/// Whether a trail entry set something right; a tick, a first record or a note is the work going on.
+pub fn correction(page: &Page) -> Option<Correction> {
+    if page.undoing {
+        return Some(Correction::Undone);
+    }
+    Some(match &page.chapter {
+        Chapter::Reworded { .. } => Correction::Reworded,
+        Chapter::Unticked { .. } | Chapter::Unsaid { .. } => Correction::Reopened,
+        Chapter::StepDropped { .. } => Correction::Discarded,
+        Chapter::StepUndropped { .. } => Correction::Undiscarded,
+        Chapter::Unplanned { .. } => Correction::Removed,
+        Chapter::Rewrote { .. } => Correction::NoteReworded,
+        Chapter::Restaged { changes, .. } if changes.iter().any(turned) => Correction::RecordTurned,
+        Chapter::Unrecorded { .. } => Correction::Unrecorded,
+        Chapter::Retitled { .. } => Correction::Retitled,
+        Chapter::Reopened => Correction::TaskReopened,
+        _ => return None,
+    })
+}
+
+fn turned(change: &RecordChange) -> bool {
+    match change {
+        RecordChange::Stage { from, to } => {
+            matches!(to, RecordStage::Failed | RecordStage::Discarded)
+                || (!from.open() && to.open())
+        }
+        _ => false,
+    }
+}
+
 pub fn story(events: &[Event], id: TaskId) -> Story {
     // The same rule `State::apply` keeps: a device says what kind it is itself, and a
     // conversion an assistant wrote never landed, so it is not a chapter either.
@@ -697,3 +785,7 @@ mod tests;
 #[cfg(test)]
 #[path = "story_trail_test.rs"]
 mod trail_tests;
+
+#[cfg(test)]
+#[path = "story_correction_test.rs"]
+mod correction_tests;

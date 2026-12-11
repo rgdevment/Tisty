@@ -99,6 +99,7 @@ fn workspace_tools() -> Vec<Value> {
                     "view": { "type": "string", "enum": ["content", "card", "links", "marks", "table", "versions", "trail", "markdown"] },
                     "fields": { "type": "array", "items": { "type": "string" }, "description": "Index keys, e.g. state, steps; the notes are `journal`, the page `document`" },
                     "notes": { "type": "integer", "description": "Latest notes; 0: all, whole, to 40,000 chars" },
+                    "only": { "type": "string", "enum": ["corrections"], "description": "With `view: \"trail\"`: what was set right" },
                     "ref": { "type": "string" },
                     "full": { "type": "boolean" },
                     "section": { "type": ["integer", "string"], "description": "Heading's `at` on the card, or its title" },

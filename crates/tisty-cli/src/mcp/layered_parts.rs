@@ -70,6 +70,7 @@ pub(super) struct More {
     state: Option<String>,
     old: bool,
     next: Option<(String, String)>,
+    corrections: Option<usize>,
 }
 
 fn part_line(
@@ -136,6 +137,10 @@ fn part_line(
             said.push(format!("next: {at} {text:?}"));
             kept["next"] = json!({ "ref": at, "text": text });
         }
+        if let Some(n) = more.corrections.filter(|n| *n > 0) {
+            said.push(format!("{n} correction(s)"));
+            kept["corrections"] = json!(n);
+        }
     }
     let mut told = format!("\n- part {} [{stage}] {}", part.id, part.title);
     if !said.is_empty() {
@@ -162,6 +167,7 @@ impl Reading<'_> {
     pub(super) fn parts_more(
         &self,
         lines: &[PartLine],
+        fixed: &BTreeMap<TaskId, usize>,
         named: Option<TaskId>,
         most: usize,
     ) -> BTreeMap<TaskId, More> {
@@ -184,7 +190,16 @@ impl Reading<'_> {
                         .is_some_and(tisty_core::task_state::Since::old);
                 let next = tisty_core::up_next::up_next_step(self.state, part)
                     .map(|step| (Refs::of(part).of_id(step.id), step.text.trim().to_string()));
-                (part.id, More { state, old, next })
+                let corrections = fixed.get(&part.id).copied();
+                (
+                    part.id,
+                    More {
+                        state,
+                        old,
+                        next,
+                        corrections,
+                    },
+                )
             })
             .collect()
     }

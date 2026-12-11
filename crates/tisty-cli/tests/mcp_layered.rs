@@ -3296,3 +3296,167 @@ fn a_mothers_index_tells_a_parts_branch_as_a_branch() {
     assert!(text.contains("[branch, no PR]"), "{text}");
     assert!(!text.contains("PR pr-"), "{text}");
 }
+
+fn sets_things_right(talk: &mut Connection, task: &str) {
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "reword", "task": task, "step": "one", "text": "one, better" }),
+    );
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "two" }),
+    );
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "untick", "task": task, "step": "two" }),
+    );
+    let record = files_a_pr(talk, task);
+    for stage in ["failed", "fixed"] {
+        talk.call(
+            "task_note",
+            record_args(task, "Moved", json!({ "stage": stage, "ref": record })),
+        );
+    }
+}
+
+#[test]
+fn the_index_says_what_was_set_right_and_the_trail_lists_only_that() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    sets_things_right(&mut talk, &task);
+
+    let said = talk.call("workspace_read", json!({ "task": task }));
+
+    let text = told(&said);
+    assert!(
+        text.contains(
+            "Corrected: 1 step(s) reworded, 1 step(s) reopened, \
+             1 record(s) failed, discarded or reopened, its page 1 earlier version(s). \
+             `workspace_read` with `view: \"trail\"` and `only: \"corrections\"` lists those on its trail; \
+             `view: \"versions\"` lists its page's versions."
+        ),
+        "{text}"
+    );
+    assert_eq!(
+        shown(&said)["corrections"],
+        json!({ "reworded": 1, "reopened": 1, "records_turned": 1, "page_versions": 1 }),
+        "{said}"
+    );
+    assert!(text.contains("Written by: you "), "{text}");
+    assert!(shown(&said)["by"]["you"].as_u64().unwrap() >= 6, "{said}");
+    assert!(text.contains("(reworded)"), "{text}");
+    assert!(text.contains("(reopened)"), "{text}");
+
+    let only = trail_of(&mut talk, &task, json!({ "only": "corrections" }));
+
+    assert_eq!(shown(&only)["only"], "corrections", "{only}");
+    let chapters: Vec<&str> = shown(&only)["trail"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["chapter"].as_str().unwrap())
+        .collect();
+    assert_eq!(chapters.len(), 3, "{chapters:?}");
+    for plain in ["born", "planned", "ticked", "recorded"] {
+        assert!(!chapters.contains(&plain), "{chapters:?}");
+    }
+    assert!(
+        told(&only).contains("its corrections only"),
+        "{}",
+        told(&only)
+    );
+
+    let by_ref = step_ref(&served, &task, 1);
+    let step = trail_of(
+        &mut talk,
+        &task,
+        json!({ "only": "corrections", "ref": by_ref }),
+    );
+    let on_step = shown(&step)["trail"].as_array().unwrap();
+    assert_eq!(on_step.len(), 1, "{step}");
+    assert_eq!(on_step[0]["chapter"], "unticked", "{step}");
+}
+
+#[test]
+fn a_task_with_nothing_set_right_has_no_corrected_line_and_its_trail_says_so() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "tick", "task": task, "step": "one" }),
+    );
+
+    let said = talk.call("workspace_read", json!({ "task": task }));
+    assert!(!told(&said).contains("Corrected:"), "{}", told(&said));
+    assert!(shown(&said).get("corrections").is_none(), "{said}");
+
+    let only = trail_of(&mut talk, &task, json!({ "only": "corrections" }));
+    assert!(
+        told(&only).contains("No corrections on its trail"),
+        "{}",
+        told(&only)
+    );
+    assert_eq!(shown(&only)["corrections"], 0, "{only}");
+    assert_eq!(shown(&only)["only"], "corrections", "{only}");
+}
+
+#[test]
+fn only_takes_corrections_and_only_with_a_trail() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+
+    let other = talk.refused(
+        "workspace_read",
+        json!({ "task": task, "view": "trail", "only": "x" }),
+    );
+    assert!(other.contains("\"corrections\" alone"), "{other}");
+
+    let bare = talk.refused(
+        "workspace_read",
+        json!({ "task": task, "only": "corrections" }),
+    );
+    assert!(bare.contains("`only` filters a task's trail"), "{bare}");
+}
+
+#[test]
+fn the_written_by_line_tells_the_person_apart_from_the_agent() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let task = proposed(&mut talk, "Plan the week");
+    served
+        .person()
+        .adds_step(person::task(&task), "Added by hand");
+
+    let said = talk.call("workspace_read", json!({ "task": task }));
+
+    let by = shown(&said)["by"].as_object().unwrap();
+    assert_eq!(by["the person"], 1, "{said}");
+    assert!(by["you"].as_u64().unwrap() >= 1, "{said}");
+    assert!(told(&said).contains("the person 1"), "{}", told(&said));
+}
+
+#[test]
+fn a_mother_counts_its_parts_corrections_and_each_part_line_its_own() {
+    let served = Served::new();
+    let mut talk = served.connect();
+    let (mother, part) = mother_with_part(&served, &mut talk);
+    talk.call(
+        "task_edit_steps",
+        json!({ "action": "reword", "task": part, "step": "write", "text": "write it down" }),
+    );
+
+    let said = talk.call("workspace_read", json!({ "task": mother }));
+
+    assert_eq!(shown(&said)["parts"][0]["corrections"], 1, "{said}");
+    assert_eq!(shown(&said)["parts_corrections"], 1, "{said}");
+    let text = told(&said);
+    assert!(text.contains("1 correction(s)"), "{text}");
+    assert!(
+        text.contains("Its parts: 1 correction(s) over 1 part(s)"),
+        "{text}"
+    );
+    assert!(!text.contains("Corrected:"), "{text}");
+}
