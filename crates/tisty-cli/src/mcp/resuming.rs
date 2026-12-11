@@ -8,8 +8,13 @@ use ulid::Ulid;
 
 use super::jsonrpc::speaking_through;
 use super::looking::brief;
+use super::when;
 
 pub(super) const MOVED_SHOWN: usize = 5;
+/// Asked with `since`, a page lists this many of what moved, tasks and documents together.
+pub(super) const MOVED_PAGE: usize = 25;
+/// The open tasks an agent here worked on that a session without `since` names.
+pub(super) const LEFT_NAMED: usize = 3;
 const LOOKED: &str = "looked";
 /// A retry, a subagent or a second window asking within this long hears the same news again.
 const SAID_AGAIN_WITHIN: i64 = 60;
@@ -42,6 +47,60 @@ impl Looked {
 pub(super) enum Since {
     At(jiff::Timestamp),
     Seen(Seen),
+    Asked(Window),
+}
+
+/// What `since` asked for: after `from`, up to `to` when it has one, the first `skip` already heard.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Window {
+    pub(super) from: jiff::Timestamp,
+    pub(super) to: Option<jiff::Timestamp>,
+    pub(super) skip: usize,
+    pub(super) day: Option<jiff::civil::Date>,
+}
+
+impl Window {
+    /// A `cursor`, an instant with its offset, or a local day such as 2026-12-10.
+    pub(super) fn read(said: &str, zone: &jiff::tz::TimeZone) -> Option<Window> {
+        let said = said.trim();
+        if let Some((from, rest)) = said.split_once('/') {
+            let (to, skip) = rest.rsplit_once('+')?;
+            return Some(Window {
+                from: from.parse().ok()?,
+                to: Some(to.parse().ok()?),
+                skip: skip.parse().ok()?,
+                day: None,
+            });
+        }
+        if let Ok(from) = said.parse::<jiff::Timestamp>() {
+            return Some(Window {
+                from,
+                to: None,
+                skip: 0,
+                day: None,
+            });
+        }
+        let day = said.parse::<jiff::civil::Date>().ok()?;
+        // The start of the day, not its midnight: a day the clocks skip midnight starts at one.
+        let start = |on: jiff::civil::Date| {
+            on.to_zoned_datetime(zone.clone())
+                .ok()
+                .map(|at| at.timestamp())
+        };
+        let before = |at: jiff::Timestamp| at.checked_sub(jiff::SignedDuration::from_nanos(1)).ok();
+        Some(Window {
+            from: before(start(day)?)?,
+            to: Some(before(start(day.tomorrow().ok()?)?)?),
+            skip: 0,
+            day: Some(day),
+        })
+    }
+
+    /// Where the page after this one starts, with the window held where it was.
+    pub(super) fn next(&self, head: jiff::Timestamp, shown: usize) -> String {
+        let to = self.to.unwrap_or(head);
+        format!("{}/{}+{}", self.from, to, self.skip + shown)
+    }
 }
 
 impl Since {
@@ -51,6 +110,9 @@ impl Since {
             Since::Seen(seen) => seen
                 .get(&event.device.0)
                 .is_none_or(|was| (event.timestamp, event.seq) > *was),
+            Since::Asked(window) => {
+                event.timestamp > window.from && window.to.is_none_or(|to| event.timestamp <= to)
+            }
         }
     }
 
@@ -58,6 +120,7 @@ impl Since {
         match self {
             Since::At(at) => Some(*at),
             Since::Seen(seen) => seen.values().map(|(at, _)| *at).max(),
+            Since::Asked(window) => Some(window.from),
         }
     }
 }
@@ -69,6 +132,8 @@ pub(super) struct LeftOff {
     pub(super) task: Option<TaskId>,
     pub(super) task_at: Option<jiff::Timestamp>,
     pub(super) ended: Option<TaskId>,
+    /// The open tasks this client worked on here, newest first, at most as many as asked.
+    pub(super) open: Vec<(TaskId, jiff::Timestamp)>,
 }
 
 pub(super) fn hand(via: Option<&str>) -> Option<String> {
@@ -101,13 +166,15 @@ pub(super) fn left_off<E: std::borrow::Borrow<Event>>(
     paths: &Paths,
     state: &State,
     mine_newest_first: impl Iterator<Item = E>,
+    wanted: usize,
 ) -> LeftOff {
     let me = my_hand();
     let owners = tisty_core::task_docs::behind(state);
     let mut at = None;
-    let mut task = None;
-    let mut task_at = None;
     let mut ended = None;
+    let mut open: Vec<(TaskId, jiff::Timestamp)> = Vec::new();
+    let mut first = true;
+    let mut newest_gone = false;
     for one in mine_newest_first.take(LOOKED_BACK) {
         let one = one.borrow();
         if hand(one.via.as_deref()) != me {
@@ -129,16 +196,35 @@ pub(super) fn left_off<E: std::borrow::Borrow<Event>>(
         if !worked_on(&named, touched, one.timestamp) {
             continue;
         }
-        match state.tasks.get(&touched) {
-            Some(kept) if kept.is_open() && !kept.folded() && kept.resolved.is_none() => {
-                task = Some(touched);
-                task_at = Some(one.timestamp);
+        let still = match state.tasks.get(&touched) {
+            Some(kept) => kept.is_open() && !kept.folded() && kept.resolved.is_none(),
+            None => {
+                // A task deleted since was still the last one worked on: no older one stands in.
+                newest_gone |= std::mem::take(&mut first);
+                if wanted == 1 && newest_gone {
+                    break;
+                }
+                continue;
             }
-            Some(_) => ended = Some(touched),
-            None => {}
+        };
+        // Only the newest one worked on is the task left off; older ones are named beside it.
+        if std::mem::take(&mut first) && !still {
+            ended = Some(touched);
         }
-        break;
+        if still && open.iter().all(|(was, _)| *was != touched) {
+            open.push((touched, one.timestamp));
+        }
+        // Asked only for the task left off, the newest one worked on settles it.
+        if open.len() >= wanted || (wanted == 1 && ended.is_some()) {
+            break;
+        }
     }
+    let (task, task_at) = match ended.is_some() || newest_gone {
+        true => (None, None),
+        false => open
+            .first()
+            .map_or((None, None), |(id, at)| (Some(*id), Some(*at))),
+    };
     let looked = looked(paths);
     let now = jiff::Timestamp::now();
     let (seen, looked_at) = match looked {
@@ -153,6 +239,7 @@ pub(super) fn left_off<E: std::borrow::Borrow<Event>>(
         task,
         task_at,
         ended,
+        open,
     }
 }
 
@@ -354,15 +441,119 @@ pub(super) struct Moved {
     pub(super) tasks_all: usize,
     pub(super) docs: Vec<Value>,
     pub(super) docs_all: usize,
+    /// Who else moved what is shown; this client is named on each line, never here.
     pub(super) by: BTreeSet<String>,
     pub(super) seen: Seen,
-    pub(super) resume: Option<jiff::Timestamp>,
+    /// One line for each shown, tasks and documents in the order they first moved.
+    pub(super) lines: Vec<String>,
+    /// Asked with `since`: how many were heard before this page, and how many come after it.
+    pub(super) skipped: usize,
+    pub(super) page: usize,
+    pub(super) after: usize,
+    pub(super) tasks_more: usize,
+    pub(super) docs_more: usize,
 }
 
 impl Moved {
     pub(super) fn cut(&self) -> bool {
-        self.tasks_all > self.tasks.len() || self.docs_all > self.docs.len()
+        self.skipped + self.page < self.tasks_all + self.docs_all
     }
+}
+
+/// What one item went through since, in the order it happened.
+struct Went {
+    item: Moving,
+    others: BTreeSet<String>,
+    hands: BTreeSet<String>,
+    did: Vec<(Did, usize)>,
+    last: jiff::Timestamp,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Did {
+    one: &'static str,
+    many: &'static str,
+}
+
+const fn did(one: &'static str, many: &'static str) -> Did {
+    Did { one, many }
+}
+
+// A word that reads the same for one and for many is said once, uncounted; the rest are counted.
+fn what_it_did(event: &Event) -> Did {
+    if let Op::TaskResolve { d, .. } = &event.op {
+        return match d.drop {
+            true => did("said not doing", "said not doing"),
+            false => did("said done", "said done"),
+        };
+    }
+    let named = what_it_touched(event).map(|(named, _)| named);
+    match named.as_deref() {
+        Some("task.add" | "doc.add") => did("created", "created"),
+        Some("task.step.add") => did("step planned", "steps planned"),
+        Some("task.step.done") => did("step ticked", "steps ticked"),
+        Some("task.step.said") => did("step said done", "steps said done"),
+        Some("task.step.undone" | "task.step.unsaid") => did("step unticked", "steps unticked"),
+        Some("task.step.drop" | "task.step.remove") => did("step dropped", "steps dropped"),
+        Some("task.log") => did("note", "notes"),
+        Some("task.log.edit") => did("note reworded", "notes reworded"),
+        Some("task.record" | "task.record.stage") => did("record", "records"),
+        Some("task.paged" | "doc.said") => did("written", "written"),
+        Some("task.done") => did("closed", "closed"),
+        Some("task.reopen") => did("reopened", "reopened"),
+        Some("task.drop") => did("dropped", "dropped"),
+        Some("task.move" | "doc.move") => did("moved", "moved"),
+        Some("doc.archive" | "task.hide") => did("put away", "put away"),
+        Some("doc.flag") => did("flagged", "flagged"),
+        _ => did("edited", "edited"),
+    }
+}
+
+impl Went {
+    fn new(item: Moving, at: jiff::Timestamp) -> Self {
+        Went {
+            item,
+            others: BTreeSet::new(),
+            hands: BTreeSet::new(),
+            did: Vec::new(),
+            last: at,
+        }
+    }
+
+    fn heard(&mut self, event: &Event, other: Option<String>, hand: String) {
+        self.others.extend(other);
+        self.hands.insert(hand);
+        self.last = self.last.max(event.timestamp);
+        let done = what_it_did(event);
+        match self.did.iter_mut().find(|(was, _)| *was == done) {
+            Some((_, times)) => *times += 1,
+            None => self.did.push((done, 1)),
+        }
+    }
+
+    fn said(&self) -> String {
+        self.did
+            .iter()
+            .map(|(done, times)| match (done.one == done.many, *times) {
+                (true, _) => done.one.to_string(),
+                (false, 1) => format!("1 {}", done.one),
+                (false, _) => format!("{times} {}", done.many),
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}
+
+// The client is named even when it is this one: two sessions of one client cannot tell apart what each did.
+fn hand_named(state: &State, event: &Event, me: &DeviceId) -> (Option<String>, String) {
+    let other = mover(state, event, me);
+    let named = other.clone().unwrap_or_else(|| {
+        event.via.as_deref().map_or_else(
+            || "an assistant".to_string(),
+            tisty_core::agent::client_named,
+        )
+    });
+    (other, named)
 }
 
 pub(super) fn moved_since(
@@ -373,63 +564,74 @@ pub(super) fn moved_since(
     today: jiff::civil::Date,
 ) -> Moved {
     let owners = tisty_core::task_docs::behind(state);
-    let mut shown: Vec<(Moving, BTreeSet<String>)> = Vec::new();
-    let mut later: BTreeSet<Moving> = BTreeSet::new();
-    let mut seen = asked.seen;
-    let mut resume = None;
-    for one in log {
-        let touched = match asked.since.passed(one) {
-            true => {
-                let who = mover(state, one, me);
-                (asked.mine_too || who.is_some())
-                    .then(|| moving(state, &owners, one).map(|item| (item, who)))
-                    .flatten()
-            }
-            false => None,
-        };
-        let at = touched
-            .as_ref()
-            .and_then(|(item, _)| shown.iter().position(|(was, _)| was == item));
-        if !later.is_empty() {
-            later.extend(touched.map(|(item, _)| item).filter(|_| at.is_none()));
-            continue;
+    let touched = |one: &Event| -> Option<(Moving, Option<String>, String)> {
+        if !asked.since.passed(one) {
+            return None;
         }
-        match (touched, at) {
-            (Some((_, who)), Some(at)) => shown[at].1.extend(who),
-            (Some((item, who)), None) => {
-                let alike = shown
-                    .iter()
-                    .filter(|(was, _)| was.is_task() == item.is_task())
-                    .count();
-                if alike >= MOVED_SHOWN {
-                    later.insert(item);
-                    // Events stamped alike are told apart by seq, which a cursor cannot carry.
-                    resume = one
-                        .timestamp
-                        .checked_sub(jiff::SignedDuration::from_nanos(1))
-                        .ok();
-                    continue;
-                }
-                shown.push((item, who.into_iter().collect()));
-            }
-            (None, _) => {}
+        let (other, hand) = hand_named(state, one, me);
+        if !asked.mine_too && other.is_none() {
+            return None;
+        }
+        moving(state, &owners, one).map(|item| (item, other, hand))
+    };
+    let touches: Vec<Option<(Moving, Option<String>, String)>> = log.iter().map(touched).collect();
+    // Every item in the order it first moved, with where in the log that was.
+    let mut order: Vec<(Moving, usize)> = Vec::new();
+    let mut known: BTreeSet<Moving> = BTreeSet::new();
+    for (at, one) in touches.iter().enumerate() {
+        if let Some((item, _, _)) = one
+            && known.insert(*item)
+        {
+            order.push((*item, at));
+        }
+    }
+    let (tasks_all, docs_all) = (
+        order.iter().filter(|(one, _)| one.is_task()).count(),
+        order.len() - order.iter().filter(|(one, _)| one.is_task()).count(),
+    );
+    // Asked with `since`, a page is a run of items; without it, the seen-mark stops before the first left out.
+    let (skipped, page, heard_up_to) = match asked.since {
+        Since::Asked(window) => {
+            let skipped = window.skip.min(order.len());
+            let page = &order[skipped..(skipped + MOVED_PAGE).min(order.len())];
+            (skipped, page, log.len())
+        }
+        _ => {
+            let mut kinds = [0usize; 2];
+            let shown = order
+                .iter()
+                .position(|(item, _)| {
+                    let kind = &mut kinds[usize::from(item.is_task())];
+                    *kind += 1;
+                    *kind > MOVED_SHOWN
+                })
+                .unwrap_or(order.len());
+            let up_to = order.get(shown).map_or(log.len(), |(_, at)| *at);
+            (0, &order[..shown], up_to)
+        }
+    };
+    let mut went: Vec<Went> = page
+        .iter()
+        .map(|(item, at)| Went::new(*item, log[*at].timestamp))
+        .collect();
+    let mut seen = asked.seen;
+    for (one, touch) in log[..heard_up_to].iter().zip(touches) {
+        if let Some((item, other, hand)) = touch
+            && let Some(at) = went.iter_mut().find(|was| was.item == item)
+        {
+            at.heard(one, other, hand);
         }
         bump(&mut seen, one);
     }
-    let all = |task: bool| {
-        shown
-            .iter()
-            .map(|(one, _)| one)
-            .chain(&later)
-            .filter(|one| one.is_task() == task)
-            .count()
-    };
-    let (tasks_all, docs_all) = (all(true), all(false));
+    let left = &order[skipped + page.len()..];
+    let after = left.len();
+    let tasks_more = left.iter().filter(|(one, _)| one.is_task()).count();
     let mut by = BTreeSet::new();
     let mut tasks = Vec::new();
     let mut docs = Vec::new();
-    for (item, who) in shown {
-        let told = match item {
+    let mut lines = Vec::new();
+    for one in went {
+        let told = match one.item {
             Moving::Task(id) => state.tasks.get(&id).map(|task| brief(task, state, today)),
             Moving::Paper(id) => state
                 .docs
@@ -439,11 +641,17 @@ pub(super) fn moved_since(
         let Some(mut told) = told else {
             continue;
         };
-        if !who.is_empty() {
-            told["by"] = json!(who);
-            by.extend(who);
+        let moved = one.said();
+        let at = when(one.last);
+        let hands: Vec<&String> = one.hands.iter().collect();
+        lines.push(line(&told, &moved, &at, &hands));
+        told["moved"] = json!(moved);
+        told["at"] = json!(at);
+        if !one.hands.is_empty() {
+            told["by"] = json!(one.hands);
         }
-        match item.is_task() {
+        by.extend(one.others);
+        match one.item.is_task() {
             true => tasks.push(told),
             false => docs.push(told),
         }
@@ -455,8 +663,41 @@ pub(super) fn moved_since(
         docs_all,
         by,
         seen,
-        resume,
+        lines,
+        skipped,
+        page: page.len(),
+        after,
+        tasks_more,
+        docs_more: after - tasks_more,
     }
+}
+
+// The same row the JSON carries, so a client that hands on only the text sees what it sees.
+fn line(told: &Value, moved: &str, at: &str, hands: &[&String]) -> String {
+    let title = told["title"].as_str().unwrap_or_default();
+    let named = match told.get("doc").and_then(Value::as_str) {
+        Some(file) => format!("doc {title:?} [{file}]"),
+        None => {
+            let id = told["id"].as_str().unwrap_or_default();
+            let place = told
+                .get("list")
+                .and_then(Value::as_str)
+                .map_or_else(|| "in the inbox".to_string(), |list| format!("in {list}"));
+            format!("task {title:?} [{id}] {place}")
+        }
+    };
+    let by = match hands.is_empty() {
+        true => String::new(),
+        false => format!(
+            "; by {}",
+            hands
+                .iter()
+                .map(|one| one.as_str())
+                .collect::<Vec<_>>()
+                .join(" and ")
+        ),
+    };
+    format!("- {named} — {moved}; {at}{by}")
 }
 
 fn touched_task(

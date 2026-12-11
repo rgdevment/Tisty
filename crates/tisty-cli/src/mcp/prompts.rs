@@ -234,7 +234,7 @@ fn quoted(said: &str) -> String {
 
 fn last_worked_on(paths: &Paths) -> Option<String> {
     let (state, agent) = admitted(paths).ok()??;
-    let left = left_off(paths, &state, own_events_newest_first(paths, &agent));
+    let left = left_off(paths, &state, own_events_newest_first(paths, &agent), 1);
     last_task(&state, &left).map(|task| named_task(&state, task))
 }
 

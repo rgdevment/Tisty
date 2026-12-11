@@ -9,12 +9,12 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": true
   },
-  "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open task you were on, and a `cursor`. Writes nothing but your seen-mark. Open items with `workspace_read`; find others with `workspace_search`.",
+  "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open tasks you worked on, and a `cursor`. Writes nothing but your seen-mark. Open items with `workspace_read`; find others with `workspace_search`.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "since": {
-        "description": "Earlier `cursor` or RFC 3339 time",
+        "description": "Earlier `cursor`, RFC 3339 time or YYYY-MM-DD day",
         "type": "string"
       }
     },

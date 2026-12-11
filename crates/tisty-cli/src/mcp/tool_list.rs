@@ -50,10 +50,10 @@ fn workspace_tools() -> Vec<Value> {
             "name": "workspace_resume",
             "title": "Resume workspace state and changes",
             "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false },
-            "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open task you were on, and a `cursor`. Writes nothing but your seen-mark. Open items with `workspace_read`; find others with `workspace_search`.",
+            "description": "Call first in each session: where the workspace stands and what moved since your last call, and by whom. Returns lists, folders, top tags, counts, pressing tasks (overdue, today, due soon), newest docs, the open tasks you worked on, and a `cursor`. Writes nothing but your seen-mark. Open items with `workspace_read`; find others with `workspace_search`.",
             "inputSchema": shaped(json!({
                 "properties": {
-                    "since": { "type": "string", "description": "Earlier `cursor` or RFC 3339 time" }
+                    "since": { "type": "string", "description": "Earlier `cursor`, RFC 3339 time or YYYY-MM-DD day" }
                 }
             }))
         }),

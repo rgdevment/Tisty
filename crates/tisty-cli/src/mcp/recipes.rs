@@ -8,9 +8,10 @@ pub(super) const CATCH_UP: &str = "\
 What the person asks with «where were we?», «what is on today?», «what did I close?». It only \
 reads: nothing is written, ticked or marked.
 
-1. Call `workspace_resume` without `since`: what moved since you were last here and who moved \
-it, `pressing` (overdue, due soon, today, late) and in `last` the open task an agent last \
-worked on here, which may be another session's.
+1. Call `workspace_resume` without `since`: what moved since you were last here, one line each \
+with what changed, when and who moved it, `pressing` (overdue, due soon, today, late) and in \
+`last` the open task an agent last worked on here, which may be another session's, with up to two \
+more in `others`. For a day gone by, `since` takes the day, such as 2026-12-10.
 2. Answer what was asked, from the parts that fit:
 - **What is pressing:** `pressing`, in its order, each with its `standing`.
 - **The latest:** `last` already says how far its task got and the first line of its state. \
