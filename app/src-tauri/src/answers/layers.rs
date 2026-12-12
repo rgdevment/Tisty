@@ -143,10 +143,13 @@ pub struct Layers {
     pub linked: Vec<tisty_core::record_link::LinkedPr>,
 }
 
+/// A branch with no pull request yet is never counted as an open pull request.
 fn open_of(task: &Task, step: tisty_core::model::StepId, kind: RecordKind) -> usize {
     task.records
         .iter()
-        .filter(|one| one.step == Some(step) && one.kind == kind && one.stage.open())
+        .filter(|one| {
+            one.step == Some(step) && one.kind == kind && one.stage.open() && !one.is_branch()
+        })
         .count()
 }
 

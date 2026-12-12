@@ -31,8 +31,23 @@ fn step(id: TaskId, n: i64, text: &str) -> (StepId, Event) {
     (step, by(n, add))
 }
 
+// A pull request comes with its link: one without it is a branch, filed with `branch`.
 fn record(id: TaskId, n: i64, step: Option<StepId>, kind: RecordKind, stage: RecordStage) -> Event {
     let mut d = RecordAdd::new(Ulid::generate(), kind, format!("record {n}"), stage);
+    d.step = step;
+    if kind == RecordKind::Pr {
+        d.url = Some(format!("https://github.com/o/r/pull/{n}"));
+    }
+    by(n, Op::TaskRecord { id, d })
+}
+
+fn branch(id: TaskId, n: i64, step: Option<StepId>, stage: RecordStage) -> Event {
+    let mut d = RecordAdd::new(
+        Ulid::generate(),
+        RecordKind::Pr,
+        format!("branch {n}"),
+        stage,
+    );
     d.step = step;
     by(n, Op::TaskRecord { id, d })
 }
@@ -128,6 +143,22 @@ fn each_step_tells_its_stage_and_its_open_records_apart() {
 
     assert_eq!(layer(&layers, ticked).stage, StepStage::Done);
     assert_eq!(layer(&layers, dropped).stage, StepStage::Discarded);
+}
+
+#[test]
+fn a_branch_with_no_pull_request_is_not_counted_as_an_open_one() {
+    let id = TaskId::from_parts(5, 5);
+    let (busy, busy_add) = step(id, 2, "Busy");
+    let log = vec![
+        task_add(id, 1),
+        busy_add,
+        branch(id, 10, Some(busy), RecordStage::Open),
+        branch(id, 11, Some(busy), RecordStage::Failed),
+        record(id, 12, Some(busy), RecordKind::Pr, RecordStage::Open),
+    ];
+    let layers = layers_of(&State::replay(&log), id).unwrap();
+
+    assert_eq!(layer(&layers, busy).prs, 1);
 }
 
 #[test]
