@@ -53,7 +53,7 @@ fn logged(id: tisty_core::model::TaskId, entry: Ulid, body: String) -> Op {
     }
 }
 
-fn not_to_hand(state: &State, task: &Task) -> Option<String> {
+fn not_to_hand(state: &State, task: &Task, me: &tisty_core::DeviceId) -> Option<String> {
     let title = &task.title;
     if !task.is_open() {
         return Some(format!(
@@ -65,12 +65,19 @@ fn not_to_hand(state: &State, task: &Task) -> Option<String> {
             "{title:?} is already the person's; nothing changed."
         ));
     }
-    task.resolved.as_ref().map(|_| {
-        format!(
+    task.resolved.as_ref().map(|word| match own_word(word, me) {
+        true => format!(
             "{title:?} waits on the person's confirmation of your word: handing it over now \
              would leave them a mark to confirm on their own task. Take the word back with \
              `task_resolve` (`outcome: \"withdraw\"`) first."
-        )
+        ),
+        false => format!(
+            "{title:?} waits on the person's confirmation of a word given by {}: handing it \
+             over now would leave them a mark to confirm on their own task, and only that agent \
+             takes it back, so nothing changed. Say what you found with `task_note`; the person \
+             confirms the mark or clears it.",
+            word_giver(word, me)
+        ),
     })
 }
 
@@ -83,7 +90,8 @@ fn hand_over(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let body = why_body(args, doing)?;
     let (state, mut store) = opened(paths)?;
     let (id, task) = seen_task(&state, &said)?;
-    if let Some(why) = not_to_hand(&state, task) {
+    let me = store.device().clone();
+    if let Some(why) = not_to_hand(&state, task, &me) {
         return Err(Refused::Tool(why));
     }
     let entry = Ulid::generate();
@@ -99,7 +107,7 @@ fn hand_over(paths: &Paths, args: &Value) -> Result<Value, Refused> {
             let held = State::replay(events);
             held.tasks
                 .get(&id)
-                .is_none_or(|now| not_to_hand(&held, now).is_some())
+                .is_none_or(|now| not_to_hand(&held, now, &me).is_some())
         })
         .map_err(hitch)?;
     if written.is_none() {
@@ -213,6 +221,17 @@ pub(super) fn own_word(word: &tisty_core::model::Resolved, me: &tisty_core::Devi
             || hand(word.via.as_deref()) == hand(super::jsonrpc::speaking_through().as_deref()))
 }
 
+// Who gave a word that is not this agent's: the same device through another client, or another agent.
+fn word_giver(word: &tisty_core::model::Resolved, me: &tisty_core::DeviceId) -> String {
+    match &word.via {
+        Some(via) if &word.by == me => format!(
+            "{}, not through this connection",
+            tisty_core::agent::client_named(via)
+        ),
+        _ => "another agent".to_string(),
+    }
+}
+
 pub(super) fn withdraw(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     let doing = "taking your word back";
     door_open(doing)?;
@@ -238,16 +257,10 @@ pub(super) fn withdraw(paths: &Paths, args: &Value) -> Result<Value, Refused> {
         )));
     };
     if !own_word(word, &me) {
-        let who = match &word.via {
-            Some(via) if word.by == me => format!(
-                "{}, not through this connection",
-                tisty_core::agent::client_named(via)
-            ),
-            _ => "another agent".to_string(),
-        };
         return Err(Refused::Tool(format!(
-            "the word on {title:?} was given by {who}: only it takes it back, and nothing \
-             changed. Say what you found with `task_note`."
+            "the word on {title:?} was given by {}: only it takes it back, and nothing \
+             changed. Say what you found with `task_note`.",
+            word_giver(word, &me)
         )));
     }
     let body = text(args, "body");

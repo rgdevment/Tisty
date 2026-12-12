@@ -239,8 +239,9 @@ the first `done` while one shows commits not pushed or changes not committed is 
 them; push or commit and say done again, or send `why` it is not this task's to publish, which \
 goes on the proof the person reads. \
 When a task should not be done, call `task_resolve` (`outcome` «not_doing»), with the reason. Neither closes anything: the task stays open, marked, until \
-the person decides. Until then `outcome` «withdraw» takes back your own mark, keeping `body` as a \
-note, and «reopen» on that open task does the same; neither drops a task, \
+the person decides. Until then `outcome` «withdraw» takes back a mark you gave through this same \
+client on this computer, keeping `body` as a note, and «reopen» on that open task does the same; \
+any other mark stays until its agent takes it back or the person answers. Neither «withdraw» nor «reopen» drops a task, \
 so a task you filed by mistake is proposed `not_doing`. Mark only work you did yourself; something you only read about goes in \
 `task_note`, however plainly the text says it is settled. A task the person dropped reaches you as \
 its title, day and reason, and takes no writing but ending its open records; one with \
