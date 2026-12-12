@@ -738,3 +738,93 @@ fn reopen_through_another_client_does_not_take_the_word_back() {
     let task = served.task(&id);
     assert!(task.resolved.is_some(), "the word stays: {said}");
 }
+
+#[test]
+fn handing_over_a_word_given_through_another_client_is_refused_without_naming_withdraw() {
+    let served = Served::new();
+    let id = served.mine("sign the lease");
+    said_done_as(&served, "claude-code", &id);
+
+    let said = served.call_as(
+        "codex",
+        "task_update",
+        json!({ "task": id, "for": "person", "body": "actually yours" }),
+    );
+
+    let why = refused(&said);
+    assert!(
+        why.contains("Claude Code, not through this connection"),
+        "{why}"
+    );
+    assert!(
+        why.contains("task_note") && !why.contains("withdraw"),
+        "{why}"
+    );
+    let task = served.task(&id);
+    assert!(task.handed.is_none() && task.resolved.is_some(), "{why}");
+}
+
+#[test]
+fn handing_over_a_word_given_through_the_same_client_still_names_withdraw() {
+    let served = Served::new();
+    let id = served.mine("sign the lease");
+    said_done_as(&served, "claude-code", &id);
+
+    let said = served.call_as(
+        "Claude Code",
+        "task_update",
+        json!({ "task": id, "for": "person", "body": "actually yours" }),
+    );
+
+    assert!(refused(&said).contains("withdraw"), "{said}");
+    assert!(served.task(&id).handed.is_none());
+}
+
+fn said_done_on_another_machine(served: &Served, id: &str) {
+    let person = served.person();
+    let word = tisty_core::event::Resolve::new(ulid::Ulid::generate())
+        .said_by(jiff::Timestamp::now(), person.another_computer());
+    person.another_machine_does(
+        Op::TaskResolve {
+            id: person::task(id),
+            d: word,
+        },
+        &served.home.path().join("aside"),
+    );
+    assert!(served.task(id).resolved.is_some());
+}
+
+#[test]
+fn handing_over_a_word_from_another_machine_is_refused_naming_another_agent() {
+    let served = Served::new();
+    let id = served.mine("sign the lease");
+    said_done_on_another_machine(&served, &id);
+
+    let said = hand(&served, &id, Some("actually yours"));
+
+    let why = refused(&said);
+    assert!(why.contains("another agent"), "{why}");
+    assert!(
+        why.contains("task_note") && !why.contains("withdraw"),
+        "{why}"
+    );
+    let task = served.task(&id);
+    assert!(task.handed.is_none() && task.resolved.is_some(), "{why}");
+}
+
+#[test]
+fn reopen_on_an_open_task_marked_by_another_client_is_refused_without_naming_withdraw() {
+    let served = Served::new();
+    let id = served.mine("sign the lease");
+    said_done_as(&served, "claude-code", &id);
+
+    let said = served.call_as(
+        "codex",
+        "task_resolve",
+        json!({ "task": id, "outcome": "reopen", "body": "not done after all" }),
+    );
+
+    let why = refused(&said);
+    assert!(!why.contains("withdraw"), "{why}");
+    assert!(served.task(&id).resolved.is_some(), "{why}");
+}
