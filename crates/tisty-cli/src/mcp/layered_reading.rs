@@ -888,6 +888,7 @@ impl Reading<'_> {
             .filter(|slot| !slot.undone)
             .map(|slot| slot.after);
         let mut notes = Notes::of(
+            file,
             body,
             true,
             self.task.is_open(),

@@ -273,7 +273,7 @@ fn doc_tools() -> Vec<Value> {
             "inputSchema": shaped(json!({
                 "properties": {
                     "doc": { "type": "string", "description": "Doc, task-page or task ID" },
-                    "mode": { "type": "string", "enum": ["patch", "append", "rewrite", "compact", "digest_task_notes", "restore"], "description": "`digest_task_notes`: compact task-page notes" },
+                    "mode": { "type": "string", "enum": ["patch", "append", "rewrite", "compact", "digest_task_notes", "restore"], "description": "`digest_task_notes`: replaces every assistant's notes on the task's page with `content`: read them whole first" },
                     "content": { "type": "string", "description": "The text `patch`, `append` and `rewrite` write" },
                     "old": { "type": "string", "description": "`patch`: the exact passage to replace, found once" },
                     "section": { "type": ["integer", "string"], "description": "Heading's `at` or title; a patch replaces what is under it, sub-headings too" },

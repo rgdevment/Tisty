@@ -35,11 +35,15 @@ pub(super) struct Notes {
     held: usize,
     yours: bool,
     latest_most: usize,
+    file: String,
+    by: std::collections::BTreeMap<String, usize>,
+    in_parts: bool,
 }
 
 impl Notes {
     /// `apart` is whether the page's own body stays out of the answer, so its notes are told beside it.
     pub(super) fn of(
+        file: &str,
         body: &str,
         apart: bool,
         yours: bool,
@@ -49,6 +53,12 @@ impl Notes {
     ) -> Self {
         let notes = tisty_core::assistant_notes::section(body);
         let held = notes.map_or(0, |words| words.trim().chars().count());
+        let mut by = std::collections::BTreeMap::new();
+        notes
+            .map(tisty_core::assistant_notes::signed)
+            .unwrap_or_default()
+            .into_iter()
+            .for_each(|hand| *by.entry(hand).or_default() += 1);
         let shown = notes.filter(|_| apart);
         let heading = digest.filter(|said| {
             !said.trim().is_empty()
@@ -64,6 +74,9 @@ impl Notes {
             held,
             yours,
             latest_most,
+            file: file.to_string(),
+            by,
+            in_parts: body.chars().count() > super::WHOLE_UP_TO,
         }
     }
 
@@ -88,6 +101,7 @@ impl Notes {
         }
         if self.wants_compacting() {
             kept["notes_to_compact"] = json!(self.held);
+            kept["notes_by"] = json!(self.by);
         }
     }
 
@@ -111,10 +125,27 @@ impl Notes {
             }
         }
         if self.wants_compacting() {
+            let entries: usize = self.by.values().sum();
+            let hands = match entries {
+                0 => String::new(),
+                _ => format!(
+                    " in {entries} dated entries ({})",
+                    self.by
+                        .iter()
+                        .map(|(hand, count)| format!("{count} by {hand}"))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            };
+            let parts = match self.in_parts {
+                true => ", in parts by `chars` and each `cursor` with its `print`",
+                false => "",
+            };
             told.push_str(&format!(
-                "\n\nThe assistant's notes on it hold {} characters: compact them when you leave \
-                 off, as `workspace_help` (`kind: \"rules\"`, `topic: \"tasks/page\"`) says.",
-                self.held
+                "\n\nThe assistant's notes on it hold {} characters{hands}: compact them when you leave off, as `workspace_help` (`kind: \
+                 \"rules\"`, `topic: \"tasks/page\"`) says. A digest writes over all of them, so \
+                 it waits until `workspace_read` with `doc` {:?} brought the page whole{parts}.",
+                self.held, self.file
             ));
         }
         told
@@ -132,6 +163,7 @@ impl Page {
     ) -> Self {
         let outlined = body.chars().count() > PAGE_WHOLE_UP_TO;
         let notes = Notes::of(
+            &file,
             &body,
             outlined,
             yours,

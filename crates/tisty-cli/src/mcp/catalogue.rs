@@ -279,8 +279,9 @@ characters, compact them when you leave off, never in the middle of a step: \
 `task_update` (`description`) says what the task is and names its parts; `doc_edit` (`mode` «digest_task_notes») writes the \
 assistant's notes again as one dated digest of what still holds, at most 6,000 characters, \
 never with a box, since a box is a step: what is still to do becomes \
-`task_edit_steps` (`add`) or a part. `digest_task_notes` writes over every assistant's notes on the page, not only yours: \
-`workspace_read` them all first and carry what still holds from each, saying who found it; lines the person \
+`task_edit_steps` (`add`) or a part. `digest_task_notes` writes over every assistant's notes on the page, not only yours, \
+so it is refused until this conversation read the page whole as it stands, with `workspace_read` (`doc` the page; past \
+12,000 characters, `chars` and each `cursor` with its `print`). Carry what still holds from each entry, saying who found it; lines the person \
 wrote there are refused unless the digest carries them word for word. A long analysis goes \
 in the parent's document. While the digest heads the notes, `doc_edit` (`mode` «restore») with the \
 task's id swaps back what it replaced and keeps the notes added since. The journal is not \
