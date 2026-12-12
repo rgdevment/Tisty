@@ -75,8 +75,9 @@ fn paged_again(paths: &Paths, store: &mut tisty_core::Store, id: TaskId) -> &'st
 fn written_on(task: &Task) -> Option<Refused> {
     task.resolved.as_ref().map(|_| {
         Refused::Tool(format!(
-            "{:?} has already been said done, and its steps wait under that mark. Take the word \
-             back with `task_resolve` (`outcome: \"withdraw\"`) first.",
+            "{:?} has already been said done, and its steps wait under that mark. If the word is \
+             yours, take it back with `task_resolve` (`outcome: \"withdraw\"`) first; another \
+             agent's stays, and what you found goes in `task_note`.",
             task.title
         ))
     })

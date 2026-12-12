@@ -135,7 +135,7 @@ fn titled(state: &State, name: &str, key: &str, args: &mut Value) {
 }
 
 // A write on a title that an archived task shares could land on the wrong one, so it waits for the id.
-fn only_one_called(state: &State, said: &str, reading: bool) -> Option<TaskId> {
+pub(super) fn only_one_called(state: &State, said: &str, reading: bool) -> Option<TaskId> {
     match super::mistaken::tasks_titled(state, said).as_slice() {
         [one] if reading || one.is_open() => Some(one.id),
         _ => None,

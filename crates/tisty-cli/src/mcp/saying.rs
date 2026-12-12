@@ -5,7 +5,7 @@ use ulid::Ulid;
 
 use super::asked::text;
 use super::chores::{seen_task, still_in_sight};
-use super::jsonrpc::{speaking_through, told};
+use super::jsonrpc::told;
 use super::{Refused, history, hitch, moved, opened, unticked, when};
 use tisty_core::local_git::Standing;
 use tisty_core::model::{Record, RecordKind, RecordStage, Task};
@@ -55,7 +55,7 @@ fn spoken_for(paths: &Paths, args: &Value, drop: bool) -> Result<Value, Refused>
         return Err(history(task));
     }
     if let Some(already) = &task.resolved {
-        let who = match already.by == me && already.via == speaking_through() {
+        let who = match super::owning::own_word(already, &me) {
             true => "you".to_string(),
             false => already
                 .via

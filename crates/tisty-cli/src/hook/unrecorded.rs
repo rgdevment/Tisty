@@ -18,7 +18,7 @@ pub fn after(paths: &Paths, tool: &str, raw: &[u8]) -> Option<String> {
     if call.outcome() != Some("done") {
         return None;
     }
-    let id: TaskId = call.task()?.trim().parse().ok()?;
+    let named = call.task()?.trim();
     let cwd = Path::new(call.cwd().trim());
     if !cwd.is_dir() {
         return None;
@@ -26,6 +26,11 @@ pub fn after(paths: &Paths, tool: &str, raw: &[u8]) -> Option<String> {
     let branch = branch_of(cwd).filter(|one| !MAIN_LINES.contains(&one.as_str()))?;
     let off_main = off_main(cwd).filter(|n| *n > 0)?;
     let state = tisty_core::cache::project(&paths.store(), paths.cache()).ok()?;
+    // The server takes a task's title as its id when one open task carries it; the hook reads it the same.
+    let id: TaskId = named
+        .parse()
+        .ok()
+        .or_else(|| crate::mcp::open_task_titled(&state, named))?;
     let task = state.tasks.get(&id)?;
     let mother = task.part_of.and_then(|whole| state.tasks.get(&whole));
     let recorded = std::iter::once(task)

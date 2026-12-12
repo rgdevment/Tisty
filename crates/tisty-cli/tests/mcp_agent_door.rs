@@ -28,12 +28,32 @@ impl Served {
     }
 
     fn call(&self, name: &str, args: Value) -> Value {
+        self.call_through(None, name, args)
+    }
+
+    fn call_as(&self, client: &str, name: &str, args: Value) -> Value {
+        self.call_through(Some(client), name, args)
+    }
+
+    fn call_through(&self, client: Option<&str>, name: &str, args: Value) -> Value {
         let root = self.home.path();
-        let asked = json!({
-            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": { "name": name, "arguments": args },
-        })
-        .to_string();
+        let mut asked = String::new();
+        if let Some(client) = client {
+            asked = json!({
+                "jsonrpc": "2.0", "id": 0, "method": "initialize",
+                "params": { "protocolVersion": "2025-06-18", "capabilities": {},
+                            "clientInfo": { "name": client, "version": "1" } },
+            })
+            .to_string();
+            asked.push('\n');
+        }
+        asked.push_str(
+            &json!({
+                "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": { "name": name, "arguments": args },
+            })
+            .to_string(),
+        );
         let mut child = Command::new(env!("CARGO_BIN_EXE_tisty"))
             .arg("mcp")
             .env("TISTY_DATA", root.join("data"))
@@ -57,9 +77,10 @@ impl Served {
         );
         String::from_utf8_lossy(&out.stdout)
             .lines()
-            .find(|line| !line.trim().is_empty())
-            .map(|line| serde_json::from_str(line).expect(line))
-            .unwrap()
+            .filter(|line| !line.trim().is_empty())
+            .map(|line| serde_json::from_str::<Value>(line).expect(line))
+            .find(|said| said["id"] == json!(1))
+            .unwrap_or_else(|| panic!("no reply to id 1: {}", String::from_utf8_lossy(&out.stdout)))
     }
 
     fn files(&self, args: Value) -> String {
@@ -653,4 +674,67 @@ fn a_deadline_moves_and_says_where_it_was() {
         served.task(&id).deadline.map(|d| d.date().to_string()),
         Some("2026-12-28".into())
     );
+}
+
+fn said_done_as(served: &Served, client: &str, id: &str) {
+    answered(&served.call_as(
+        client,
+        "task_resolve",
+        json!({ "task": id, "outcome": "done", "body": "did it" }),
+    ));
+    assert!(served.task(id).resolved.is_some());
+}
+
+#[test]
+fn a_word_given_through_another_client_is_not_taken_back_by_withdraw() {
+    let served = Served::new();
+    let id = served.mine("sign the lease");
+    said_done_as(&served, "claude-code", &id);
+
+    let said = served.call_as(
+        "codex",
+        "task_resolve",
+        json!({ "task": id, "outcome": "withdraw" }),
+    );
+
+    let why = refused(&said);
+    assert!(
+        why.contains("was given by Claude Code, not through this connection"),
+        "{why}"
+    );
+    assert!(served.task(&id).resolved.is_some(), "{why}");
+}
+
+#[test]
+fn a_word_given_through_the_same_client_is_taken_back_by_withdraw() {
+    let served = Served::new();
+    let id = served.mine("sign the lease");
+    said_done_as(&served, "claude-code", &id);
+
+    // An alias of the same client counts as one.
+    let said = served.call_as(
+        "Claude Code",
+        "task_resolve",
+        json!({ "task": id, "outcome": "withdraw" }),
+    );
+
+    answered(&said);
+    let task = served.task(&id);
+    assert!(task.resolved.is_none() && task.is_open());
+}
+
+#[test]
+fn reopen_through_another_client_does_not_take_the_word_back() {
+    let served = Served::new();
+    let id = served.mine("sign the lease");
+    said_done_as(&served, "claude-code", &id);
+
+    let said = served.call_as(
+        "codex",
+        "task_resolve",
+        json!({ "task": id, "outcome": "reopen", "body": "not done after all" }),
+    );
+
+    let task = served.task(&id);
+    assert!(task.resolved.is_some(), "the word stays: {said}");
 }
