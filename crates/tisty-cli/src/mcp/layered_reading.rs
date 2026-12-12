@@ -11,6 +11,8 @@ use super::task_state::Stated;
 use super::task_trail::{Kept, Trail};
 use super::{Refused, hitch, when};
 
+#[path = "layered_corrections.rs"]
+mod corrections;
 #[path = "layered_finished.rs"]
 mod finished;
 #[path = "layered_parts.rs"]
@@ -49,6 +51,9 @@ pub(super) struct Reading<'a> {
     pub(super) task: &'a Task,
     pub(super) brief: Value,
     pub(super) asked: &'a [String],
+    /// The log and the task's own trail, read once and only when a read needs them.
+    pub(super) log: std::cell::OnceCell<Option<Vec<tisty_core::Event>>>,
+    pub(super) story: std::cell::OnceCell<Option<tisty_core::story::Story>>,
 }
 
 pub(super) fn step_stage(stage: StepStage) -> &'static str {
@@ -340,6 +345,11 @@ impl Reading<'_> {
         if self.task.important(step.id).is_some() {
             kept["important"] = json!(true);
             told.push_str(" (important)");
+        }
+        let corrected = self.step_corrected(step.id);
+        if !corrected.is_empty() {
+            told.push_str(&format!(" ({})", corrected.join(", ")));
+            kept["corrected"] = json!(corrected);
         }
         let mut counts = Vec::new();
         for (key, word) in [
@@ -934,8 +944,16 @@ impl Reading<'_> {
             Ahead::Part(id) => Some(id),
             Ahead::Step(_) => None,
         });
+        // Each part's trail is read once: for the mother's line and for its own.
+        let (mut corrected, fixed) = match self.wants("corrections") || self.wants("parts") {
+            true => self.corrections(&lines),
+            false => (Told::new(), Default::default()),
+        };
+        if !self.wants("corrections") {
+            corrected = Told::new();
+        }
         let more = match self.wants("parts") {
-            true => self.parts_more(&lines, named_part, first.open_parts),
+            true => self.parts_more(&lines, &fixed, named_part, first.open_parts),
             false => Default::default(),
         };
         let mut shown = first;
@@ -947,6 +965,8 @@ impl Reading<'_> {
                     true => self.steps_part(refs, shown, &mut told),
                     false => 0,
                 };
+            told.text.push_str(&corrected.text);
+            told.whole.extend(corrected.whole.clone());
             if self.wants("parts") {
                 // The parts share the room the steps leave, and narrowing them narrows it too.
                 let room = match shown.open_steps {
@@ -1060,9 +1080,9 @@ impl Reading<'_> {
 
     // Only a step read by its `ref`: a full read already brings the task's whole trail.
     fn step_trail(&self, step: &Step, told: &mut Told) -> Result<(), Refused> {
-        let log = self.store.read_all().map_err(hitch)?;
+        let log = self.log_read()?;
         let kept = Kept::under_its_page(step.id);
-        let trail = Trail::kept(self.state, &log, self.task, self.store.device(), 0, kept);
+        let trail = Trail::kept(self.state, log, self.task, self.store.device(), 0, kept);
         if trail.pages.is_empty() {
             return Ok(());
         }
@@ -1225,8 +1245,8 @@ fn part_holding<'a>(reading: &Reading<'a>, said: &str) -> Option<&'a Task> {
 
 fn full(reading: &Reading, refs: &Refs, widened: Option<u64>) -> Result<Told, Refused> {
     let mut told = reading.index(refs, widened, EVERYTHING);
-    let log = reading.store.read_all().map_err(hitch)?;
-    let trail = Trail::of(reading.state, &log, reading.task, reading.store.device(), 0);
+    let log = reading.log_read()?;
+    let trail = Trail::of(reading.state, log, reading.task, reading.store.device(), 0);
     let mut pages = Vec::new();
     let mut left = Vec::new();
     let mut spent = told.size() + trail.size();

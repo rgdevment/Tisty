@@ -3121,13 +3121,19 @@ fn every_key_a_whole_read_hands_back_can_be_asked_for_alone() {
         .collect();
     assert!(keys.len() > 10, "{whole}");
     for key in keys {
+        // Who wrote on the task is told with what was set right, so `corrections` asks for both.
+        let field = if key == "by" { "corrections" } else { &key };
         let one = served.call(
             "workspace_read",
-            serde_json::json!({ "task": &id, "fields": [&key] }),
+            serde_json::json!({ "task": &id, "fields": [field] }),
         );
         assert!(
             one["result"]["isError"].is_null(),
             "{key:?} comes in a whole read but is refused alone: {one}"
+        );
+        assert!(
+            one["result"]["structuredContent"].get(&key).is_some(),
+            "{key:?} comes in a whole read but not when asked for alone as {field:?}: {one}"
         );
     }
 }

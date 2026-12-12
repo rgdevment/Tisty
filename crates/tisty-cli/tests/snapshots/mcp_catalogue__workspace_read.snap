@@ -54,6 +54,13 @@ expression: tool
         "description": "Latest notes; 0: all, whole, to 40,000 chars",
         "type": "integer"
       },
+      "only": {
+        "description": "With `view: \"trail\"`: what was set right",
+        "enum": [
+          "corrections"
+        ],
+        "type": "string"
+      },
       "print": {
         "description": "Your last `print`: `unchanged` if same",
         "type": "string"

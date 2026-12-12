@@ -276,7 +276,10 @@ history, and `task_note` (`action` «reword») mends only what is wrong.
 A task kept in layers reads as an index: `workspace_read` (`task`) gives its state, its steps \
 each with a `ref` and a `stage` (todo, doing, done, said, discarded), its open PRs and issues, \
 what is up next and what is important; `ref` opens a step's page and history, or a record's; \
-`view` «trail» history, a step's by `ref`; `full` all of it. A step not to be done is discarded with `why` and \
+`view` «trail» history, a step's by `ref`; `full` all of it. What was set right — a step \
+reworded, reopened or discarded, a note replaced, a PR failed — shows in a «Corrected:» line \
+after the steps, and `view` «trail» with `only` «corrections» lists it; no such line, no \
+correction. A step not to be done is discarded with `why` and \
 stays in sight; `undiscard` undoes it. A note about one step names it in `step`. A pull request, \
 an issue or something pending is a `record` on `task_note`: file a PR when it opens, with \
 `kind`, `stage` «open», `url`, `branch`, full `commit` and `title`; send the same `url` again to move it \

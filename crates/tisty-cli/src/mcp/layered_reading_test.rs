@@ -218,7 +218,11 @@ impl Tale {
         for (file, body) in &self.files {
             tisty_core::docs::create_named(&paths.docs(), file, body).unwrap();
         }
-        let store = Store::open(paths.store(), DeviceId("dev_me".into())).unwrap();
+        let mut store = Store::open(paths.store(), DeviceId("dev_me".into())).unwrap();
+        // The trail and the corrections read the log from the store, so it holds the tale too.
+        for one in &self.log {
+            store.append_event(one).unwrap();
+        }
         let state = State::replay(&self.log);
         assert_eq!(state.tasks[&self.id].layered, layered);
         Room {
@@ -261,6 +265,8 @@ impl Room {
                 jiff::civil::date(2026, 12, 7),
             ),
             asked,
+            log: Default::default(),
+            story: Default::default(),
         };
         read(&reading, &args, wanted)
     }
@@ -1386,6 +1392,9 @@ fn a_closed_layered_task_has_no_up_next() {
 
 #[path = "layered_mother_test.rs"]
 mod mother;
+
+#[path = "layered_corrections_test.rs"]
+mod corrections;
 
 fn linking(tale: &mut Tale, repo: &str, from: u64, to: u64) {
     let body: Vec<String> = (from..=to)
