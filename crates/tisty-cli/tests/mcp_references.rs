@@ -287,23 +287,14 @@ fn an_edit_a_reworded_note_and_a_proposed_part_link_too_but_never_the_person_s_w
         "doc_edit",
         json!({ "mode": "patch", "doc": plans, "old": "To do.", "content": "Read «Brainsty: decisiones»." }),
     );
-    let read = talk.call("workspace_read", json!({ "task": task, "notes": 0 }));
-    let theirs = read["structuredContent"]["journal"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|one| {
-            one["body"]
-                .as_str()
-                .is_some_and(|body| body.starts_with("Mine"))
-        })
-        .unwrap()["id"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let noted = talk.call(
+        "task_note",
+        json!({ "action": "add", "task": task, "body": "Draft." }),
+    );
+    let mine = shown(&noted)["note"].as_str().unwrap().to_string();
     let reworded = talk.call(
         "task_note",
-        json!({ "action": "reword", "task": task, "note": theirs, "body": "Mine: «Brainsty: decisiones» stays." }),
+        json!({ "action": "reword", "task": task, "note": mine, "body": "As «Brainsty: decisiones» says." }),
     );
     let proposed = talk.call(
         "task_create",
@@ -319,9 +310,15 @@ fn an_edit_a_reworded_note_and_a_proposed_part_link_too_but_never_the_person_s_w
         "doc_edit links its new passage"
     );
     assert_eq!(
-        shown(&reworded).get("references"),
-        None,
-        "a line the person wrote is kept as they wrote it"
+        shown(&reworded)["references"]["linked"][0]["title"],
+        json!("Brainsty: decisiones"),
+        "a reworded note is linked"
+    );
+    let read = talk.call("workspace_read", json!({ "task": task, "notes": 0 }));
+    let journal = read["structuredContent"]["journal"].to_string();
+    assert!(
+        journal.contains("Mine: «Brainsty: decisiones» stays."),
+        "a line the person wrote is kept as they wrote it: {journal}"
     );
     assert_eq!(
         shown(&proposed)["references"]["linked"][0]["title"],
