@@ -635,9 +635,13 @@ fn task_resolve(paths: &Paths, args: &Value) -> Result<Value, Refused> {
     if outcome != "reopen" {
         super::leading::may_resolve(paths, args)?;
     }
-    if outcome != "done" && (text(args, "branch").is_some() || text(args, "pr").is_some()) {
+    if outcome != "done"
+        && ["branch", "pr", "why"]
+            .iter()
+            .any(|key| text(args, key).is_some())
+    {
         return Err(Refused::Tool(
-            "`branch` and `pr` apply only to `outcome: \"done\"`.".into(),
+            "`branch`, `pr` and `why` apply only to `outcome: \"done\"`.".into(),
         ));
     }
     match outcome {

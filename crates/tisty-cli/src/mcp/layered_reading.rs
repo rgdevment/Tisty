@@ -6,6 +6,7 @@ use tisty_core::{Paths, State, Store};
 use super::layer_refs::{Held, Refs};
 use super::looking::{UNPATHED, facts_line, kept_here, named_task};
 use super::resuming::whose;
+use super::saying::git_label;
 use super::task_reading::{Notes, Window, clipped, widened, window};
 use super::task_state::Stated;
 use super::task_trail::{Kept, Trail};
@@ -619,6 +620,8 @@ impl Reading<'_> {
         let mut open_left = 0;
         let mut open_shown = 0;
         let mut closed_shown = 0;
+        let mut git = git_label::Reader::new(self.paths);
+        let mut git_read = false;
         for record in &all {
             if !record.stage.open() {
                 if closed_shown >= shown.closed_records {
@@ -634,9 +637,13 @@ impl Reading<'_> {
                 }
                 open_shown += 1;
             }
-            let (said, kept) = self.record_line(refs, record, shown.why);
+            let (mut said, mut kept) = self.record_line(refs, record, shown.why);
+            git_read |= git.on_line(record, &mut said, &mut kept);
             text.push_str(&said);
             lines.push(kept);
+        }
+        if git_read {
+            text.push_str(&format!("\n(Git labels read {}.)", git_label::AS_OF));
         }
         if closed_left > 0 {
             text.push_str(&format!(
@@ -1143,7 +1150,10 @@ impl Reading<'_> {
     }
 
     fn record_read(&self, refs: &Refs, record: &Record) -> Told {
-        let (said, kept) = self.record_detail(refs, record);
+        let (mut said, mut kept) = self.record_detail(refs, record);
+        if git_label::Reader::new(self.paths).on_line(record, &mut said, &mut kept) {
+            said.push_str(&format!(" ({})", git_label::AS_OF));
+        }
         let mut told = Told::new();
         told.text
             .push_str(said.trim_start_matches('\n').trim_start_matches("- "));

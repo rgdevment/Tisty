@@ -66,3 +66,24 @@ export const repoChoose = (repo: string, folder: string): Promise<RepoChosen> =>
 
 /// Only macOS keeps a folder from Tisty this way; it opens the page where the person allows it.
 export const openFilesSettings = (): Promise<void> => invoke("open_files_settings");
+
+export interface RecordStanding {
+  said: "notPushed" | "merged" | "gone" | "pushed" | "renamed" | "unchecked";
+  commits?: number;
+  branch?: string;
+  dirtyIn?: string;
+}
+
+/// A label only, read from this computer's git as of its last fetch: it never holds anything back.
+export const recordStanding = (record: {
+  repo?: string;
+  branch?: string;
+  commit?: string;
+  url?: string;
+}): Promise<RecordStanding | null> =>
+  invoke("record_standing", {
+    repo: record.repo ?? null,
+    branch: record.branch ?? null,
+    commit: record.commit ?? null,
+    url: record.url ?? null,
+  });

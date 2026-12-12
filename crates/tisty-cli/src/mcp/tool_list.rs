@@ -238,7 +238,8 @@ fn task_tools(items: Items) -> Vec<Value> {
                     "outcome": { "type": "string", "enum": ["done", "not_doing", "reopen", "withdraw"] },
                     "body": { "type": "string" },
                     "branch": { "type": "string" },
-                    "pr": { "type": "string" }
+                    "pr": { "type": "string" },
+                    "why": { "type": "string", "description": "With done: why what local git shows unpublished is not this task's" }
                 }),
                 &["outcome", "body"],
             )

@@ -33,6 +33,10 @@ expression: tool
       },
       "task": {
         "type": "string"
+      },
+      "why": {
+        "description": "With done: why what local git shows unpublished is not this task's",
+        "type": "string"
       }
     },
     "required": [

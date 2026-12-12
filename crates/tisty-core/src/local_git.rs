@@ -7,6 +7,7 @@ mod reach;
 mod remote;
 mod repos;
 mod run;
+mod standing;
 
 pub use barred::{denied, other_owner};
 pub use commits::{
@@ -17,4 +18,5 @@ pub use origin::{common, root_of};
 pub use reach::{git, missing, startable};
 pub use remote::{Rewrite, normalized};
 pub use repos::{Chosen, choose, denied_in, folders, found, is_repo, remember};
-pub use run::{BASES, Ran, WAITED_AT_MOST, has_commit, is_hash, ran, ran_with};
+pub use run::{BASES, Ran, WAITED_AT_MOST, has_commit, is_hash, ran, ran_until, ran_with};
+pub use standing::{Said, Standing, checkout_of, standing};
