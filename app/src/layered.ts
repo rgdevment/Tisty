@@ -57,6 +57,8 @@ export interface StepLayer {
   id: string;
   stage: StepStage;
   prs: number;
+  /// Its open branches with no pull request yet, told apart from `prs`.
+  branches?: number;
   issues: number;
   pending: number;
   notes: number;

@@ -2,6 +2,7 @@ import { useAsked } from "../asked";
 import { openLink, type Task, taskLeft } from "../core";
 import {
   type AheadWhy,
+  isBranch,
   type Layers,
   openStage,
   orderedSteps,
@@ -207,10 +208,20 @@ export function PrSection({
   const linked = layers?.linked ?? [];
   if (prs.length === 0 && parts.length === 0 && linked.length === 0) return null;
   const all = [...prs, ...parts.flatMap((part) => part.prs)];
-  const open = all.filter((one) => openStage(one.stage)).length;
+  // An open branch with no pull request yet is said apart, as the MCP does, never counted as one.
+  const published = all.filter((one) => !isBranch(one));
+  const branches = all.filter((one) => isBranch(one) && openStage(one.stage)).length;
+  const open = published.filter((one) => openStage(one.stage)).length;
+  const said = [
+    published.length > 0 ? perCount("layerOpenOf", open, { other: String(published.length) }) : "",
+    branches > 0 ? perCount("leftOpenBranches", branches) : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  // Only branches that have ended: nothing is open of what it holds.
   const note =
     all.length > 0
-      ? fill("layerOpenOf", String(open), String(all.length))
+      ? said || perCount("layerOpenOf", 0, { other: String(all.length) })
       : perCount("layerLinkedOnly", linked.length);
   return (
     <>
