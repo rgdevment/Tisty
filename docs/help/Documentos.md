@@ -175,7 +175,7 @@ Junto a Ideas, la Biblioteca muestra cuántas esperan todavía.
 **Ideas es un documento normal**
 
 - Está anclado arriba en la Biblioteca. Está ahí desde la primera vez que abres Tisty, aunque todavía no tengas ninguna idea.
-- Se crea cuando lo abres o cuando anotas tu primera idea desde la captura rápida.
+- Se crea cuando lo abres o con la primera idea que anotas desde la captura rápida o que anota tu agente.
 - Si no lo usas, ocúltalo desde su menú (clic derecho o Shift+F10), igual que **Diario**.
 - En la barra lateral se llama siempre **Ideas** y lleva una ampolleta, diga lo que diga su título. Así no lo confundes con **Brainsty**, justo arriba.
 - Si lo creaste cuando se llamaba «Lluvia de ideas», por dentro su título sigue igual. Solo cambia cómo lo nombra la barra.

@@ -167,7 +167,7 @@ Algunos agentes también corren hooks. Son comandos que el agente llama al empez
 Lo que hacen está en [Un día con tu agente](#un-día-con-tu-agente). Todo lo de los hooks, en [[Hooks y skills|Hooks-y-skills]].
 
 **Relevo entre tus equipos**
-Está apagado en esta versión: Tisty se compila sin él. No tiene ajuste en **Configuración › Agentes**, no se registran sesiones, no se lee git y nada se envía a tus otros equipos. Un archivo que un equipo ya había enviado queda donde estaba y no se lee.
+Está apagado en esta versión: Tisty se compila sin él. No tiene ajuste en **Configuración › Agentes**, no se registran sesiones, el relevo no lee git y nada se envía a tus otros equipos. Un archivo que un equipo ya había enviado queda donde estaba y no se lee.
 
 **Las skills de Tisty**
 Con ellas, tu agente sabe qué hacer cuando le pides algo con tus palabras.
@@ -395,7 +395,7 @@ Nunca te muestra un identificador.
 
 **Lo que nunca puede hacer**
 
-- **Nunca** puede cerrar ni borrar una tarea, borrar un documento ni mover un día que pusiste tú.
+- **Nunca** puede cerrar ni borrar una tarea ni borrar un documento. Un día que pusiste tú lo mueve solo cuando se lo pides, y te dice cuál era.
 - Un documento que ya cumplió su vida, lo marca. Tú lo borras, lo archivas o le quitas la marca.
 - Una idea sale de Ideas solo cuando la anexa a un documento o la convierte en tarea, como lo harías tú. A una vieja, la marca igual.
 - Tu [Diario](Documentos#diario) queda fuera de su vista hasta que lo abres desde el propio Diario. Aun así, solo agrega al final de hoy, o de un día pasado que nombres, con su firma, cuando se lo pides.
@@ -531,6 +531,7 @@ Solo los corren los agentes nombrados arriba, en **Hooks**. Claude Desktop y Dee
 El agente puede nombrar una tarea o un documento en lo que escribe: una nota, una descripción, un documento.
 
 - Si lo nombra por su id, o por su título exacto entre comillas, Tisty lo convierte en un enlace al guardarlo. Es el mismo enlace que haces tú con `[[` o con la tarjeta de una tarea.
+- Una dirección `tisty://` que pega, suelta o como enlace, se vuelve un enlace a esa tarea o documento, con su título cuando llegó suelta. Una que no lleva a nada queda como estaba.
 - Le dice al agente qué enlazó.
 - Lo que no tiene claro, como un título que llevan dos cosas, lo deja como estaba y se lo devuelve al agente para que decida.
 - Un nombre entre corchetes dobles queda como la ficha que se escribió.
@@ -542,7 +543,7 @@ El agente puede nombrar una tarea o un documento en lo que escribe: una nota, un
 
 - Lo que anota tu agente es suyo para mantenerlo al día: lo describe, planifica los pasos, los marca y anota lo que aprende.
 - En lo que escribiste tú trabaja como en un documento: la descripción, la página, los pasos abiertos, el título y la lista.
-- Pero un paso que da por listo espera a que lo marques. El día sigue siendo tuyo, y cerrar siempre es tuyo.
+- Pero un paso que da por listo espera a que lo marques. El día lo mueve solo cuando se lo pides, y cerrar siempre es tuyo.
 - Lo que solo puedes hacer tú (probarlo en la app real, firmar, decidir) no lo escribe como paso de su tarea, que nunca podría marcar. En cambio:
   - lo anota como tarea tuya (`task_create` con `for: "person"`);
   - o pasa esos pasos a tu única tarea compañera de esa tarea (`task_edit_steps` con `action: "remove"`, `to_person: true`), creada como su parte. Así nunca deja abierta la suya.

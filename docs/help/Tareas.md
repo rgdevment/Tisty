@@ -259,6 +259,7 @@ Debajo de la página se pliega el **Historial**. Guarda lo que la tarea traía e
 - La página no copia la bitácora. Encima de la página, a la derecha, **↓ Bitácora · 3 notas** te lleva hasta ahí, y la abre si la plegaste.
 - Sin notas, ese botón no aparece.
 - Un agente recibe la bitácora igual con `workspace_read`, junto con cuántas notas tiene.
+- Una nota que un agente marcó como importante muestra **Importante**, y **quitar la marca** se la quita.
 
 **A página completa**
 
@@ -334,7 +335,7 @@ Una tarea que tu agente lleva en capas se abre como su **madre**: la tarea enter
 - **Qué sigue** pone lo importante primero. En una tarea con partes, también puede seguir una parte abierta del agente, después de los pasos propios del mismo peso.
 - **Pasos y sus etapas** muestra cada paso con su etapa: pendiente, en curso, por confirmar, hecho o descartado. Un paso descartado dice por qué, y los descartados se juntan aparte.
 - **Partes**, en una tarea con partes: cada parte con su etapa, sus pasos hechos, sus alertas (PR fallidos, issues abiertos, marcada importante), si es tuya y si espera tu palabra. Las terminadas se cuentan aparte, y los pasos de la tarea nunca suman los de sus partes.
-- **PR** reúne todos los PR de la tarea, cada uno con su paso y su estado, y debajo los de cada parte, agrupados por parte. Arriba cuenta los abiertos: los que no se mergearon ni se descartaron.
+- **PR** reúne todos los PR de la tarea, cada uno con su paso y su estado, y debajo los de cada parte, agrupados por parte. Arriba cuenta los abiertos: los que no se mergearon ni se descartaron. Una rama que aún no tiene PR dice **rama, sin PR** y se cuenta aparte. Uno abierto dice cómo está en el git de este equipo, según su último fetch: subido, mergeado en main, commits sin subir o cambios sin commit.
 - Junto a ella, **Páginas** lleva a cada paso, a la bitácora de la tarea, al historial y a cada PR. `Esc` sube un nivel.
 
 **En una rutina**
@@ -484,7 +485,7 @@ La misma tarea que guarda tu trabajo es la memoria del agente de IA que conectas
 - **Lo que anota es suyo para mantenerlo al día.** Describe la tarea, planifica los pasos y marca cada uno al terminarlo. Anota en la bitácora lo que aprende. Reparte un trabajo grande en partes.
 - **Lo que la cierra sigue siendo tuyo.** En una tarea que escribiste tú, el agente trabaja como en un documento: la descripción, la página, los pasos abiertos, el título y la lista.
   - Un paso que da por listo espera a que lo marques tú.
-  - El día sigue siendo tuyo, y cerrar siempre es tuyo.
+  - El día lo mueve solo cuando se lo pides, y cerrar siempre es tuyo.
   - Mientras un paso espera, la fila lo cuenta aparte: **1/3 ◆1**. Al dejar el puntero encima, dice «1 por confirmar». Lo mismo hace **Lo que lleva**, en la página completa.
 - **Tuya o suya, nunca de los dos.** Hay cosas que solo tú puedes hacer: probarlo a mano, publicar, hacer merge.
   - El agente te las pasa a una tarea tuya, una por tarea.

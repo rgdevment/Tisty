@@ -259,6 +259,7 @@ Under the page, **History** folds away. It keeps what the task had written from 
 - The page does not copy the journal. Above the page, on the right, **↓ Journal · 3 notes** takes you down to it, and opens it if you folded it.
 - With no notes, that button does not show.
 - An agent gets the journal the same with `workspace_read`, with how many notes it holds.
+- A note an agent marked important shows **Important**, and **take the mark off** removes the mark.
 
 **On the whole page**
 
@@ -334,7 +335,7 @@ A task your agent keeps in layers opens as its **mother**: the whole task, with 
 - **Up next** puts what matters first. On a task with parts, an open part of the agent's can come next too, after the task's own steps of the same weight.
 - **Steps and their stages** shows each step with its stage: to do, in progress, to confirm, done or discarded. A discarded step says why, and discarded steps gather apart.
 - **Parts**, on a task with parts: each part with its stage, its steps done, its alerts (pull requests that failed, open issues, marked important), whether it is yours and whether it waits on your word. Finished parts are counted apart, and the task's own steps never add up its parts'.
-- **Pull requests** brings together every pull request of the task, each with its step and stage, and under them each part's, grouped by part. At the top it counts the open ones: those neither merged nor discarded.
+- **Pull requests** brings together every pull request of the task, each with its step and stage, and under them each part's, grouped by part. At the top it counts the open ones: those neither merged nor discarded. A branch with no pull request yet says **branch, no PR** and is counted apart. An open one says how it stands in this computer's git, as of its last fetch: pushed, merged into main, commits not pushed or uncommitted changes.
 - Beside it, **Pages** leads to each step, the task log, the history and each pull request. `Esc` goes up a level.
 
 **On a routine**
@@ -484,7 +485,7 @@ The same task that keeps your work is the memory of the AI agent you connect thr
 - **What it files is its own to keep true.** It describes the task, plans the steps and ticks each one when it is done. It notes what it learns in the journal. It splits a big job into parts.
 - **What settles it stays yours.** On a task you wrote, the agent works as in a document: the description, the page, the open steps, the title and the list.
   - A step it calls done waits for you to tick it.
-  - The day stays yours, and closing is always yours.
+  - It moves the day only when you ask, and closing is always yours.
   - While a step waits, the row counts it apart: **1/3 ◆1**. When you rest the pointer on it, it says «1 to confirm». So does **What it carries**, on the whole page.
 - **Yours or its own, never both.** Some things only you can do: trying it by hand, publishing, merging.
   - The agent hands them to a task of yours, one per task.

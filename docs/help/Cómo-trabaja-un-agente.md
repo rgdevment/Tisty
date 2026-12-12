@@ -32,7 +32,7 @@ Verás las llamadas que hace y un extracto de lo que Tisty le responde.
 - **Tisty le pregunta si se olvida.**
   - En sus respuestas, a cualquier agente.
   - Con los hooks, al empezar, al terminar cada turno, después de un push o un merge, y antes de dejar algo fuera.
-- **Lo que nombra queda enlazado.** Una tarea o un documento nombrado por su id o por su título exacto entre comillas se vuelve un enlace al guardar, igual que si lo hubieras hecho tú.
+- **Lo que nombra queda enlazado.** Una tarea o un documento nombrado por su id, por su título exacto entre comillas o por una dirección `tisty://` pegada se vuelve un enlace al guardar, igual que si lo hubieras hecho tú.
 - **Sabe qué hacer cuando se lo dices con tus palabras.**
   - Con las skills de Tisty encendidas, «Guarda esta idea» o «Deja esto listo para el próximo agente» le bastan.
   - Para lo segundo, `tisty-handoff` le dice que deje la tarea al día con `task_edit_steps` y `task_note`.
@@ -162,15 +162,15 @@ El texto de la misma respuesta lo dice en una línea: `Up next: s-4k2s6j "Reinte
 
 En una tarea con partes, una parte abierta del agente compite en el nivel de su propio `up_next`, después de los pasos propios de ese nivel: `{ "up_next": { "part": "01J…", "text": "Docs", "why": "failed pr" } }`. Las tuyas, las ocultas y las que esperan tu palabra nunca siguen.
 
-- **Partes:** `parts` lista cada parte con su etapa (`todo`, `doing`, `said`, `done`, `discarded`), sus pasos hechos (`steps`), sus alertas (`failed`, `issues`, `important`), de quién es (`for`) y si espera tu palabra (`waiting`). Las abiertas con alerta y la que sigue entran siempre; las terminadas van en un conteo, y `full` las lista. Cada parte trae también sus pull requests con su etapa (`prs`), los fallidos y abiertos primero, y cuenta en `prs_left` los que no cupieron.
+- **Partes:** `parts` lista cada parte con su etapa (`todo`, `doing`, `said`, `done`, `discarded`), sus pasos hechos (`steps`), sus alertas (`failed`, `issues`, `important`), de quién es (`for`) y si espera tu palabra (`waiting`). Las abiertas con alerta y la que sigue entran siempre; las terminadas van en un conteo, y `full` las lista. Cada parte trae también sus pull requests con su etapa (`prs`), los fallidos y abiertos primero, y cuenta en `prs_left` los que no cupieron. Una parte abierta trae la primera línea de su estado (`state_old` si quedó viejo), su paso `next`, sus correcciones y sus notas clave. El texto nombra bajo «Ready to say done» las partes con todos sus pasos marcados y cuenta «Parts: X of N closed».
 - **Rutinas:** una vuelta abierta trae `turns`, con su número, las cumplidas, saltadas y desechadas, la racha y la vuelta anterior. Si esta vuelta aún no escribió el estado, llega rotulado «from an earlier turn».
 - **Terminadas:** una tarea hecha llega como terminó, sin escribir nada: `finished` dice lo entregado, el PR y la rama con que cerró, sus pasos («unticked at close», nunca descartados) y lo que quedó abierto. Una desechada sigue llegando como su tarjeta corta.
 
 **Después del índice**
 El índice es la lectura con que empieza. Desde ahí, el agente pide solo lo que necesita:
 
-- `ref` abre un paso: su página, sus notas y, al final, su propio historial en `trail`: quién lo planeó, lo marcó, lo descartó o lo dio por hecho, y cada etapa por la que pasaron sus registros, con cuándo. Lo que no cupo se cuenta en `trail_earlier`.
-- `view: "trail"` con ese `ref` trae el historial entero del paso, notas incluidas. Sin `ref`, el de toda la tarea.
+- `ref` abre un paso, o una nota entera por su id. Un paso trae su página, sus notas y, al final, su propio historial en `trail`: quién lo planeó, lo marcó, lo descartó o lo dio por hecho, y cada etapa por la que pasaron sus registros, con cuándo. Lo que no cupo se cuenta en `trail_earlier`.
+- `view: "trail"` con ese `ref` trae el historial entero del paso, notas incluidas. Sin `ref`, el de toda la tarea. `only: "corrections"` deja solo lo corregido.
 - `full: true` trae todas las páginas y el historial entero de una vez, mucho más largo que el índice: solo cuando necesita casi todas las páginas.
 - En una madre, el `ref` de un paso o registro de una parte se rechaza y nombra la parte donde leerlo.
 
@@ -227,7 +227,7 @@ Con la línea de cada sección, el agente lee solo la que necesita, con la misma
 `workspace_read` con `doc` trae:
 
 - el documento entero;
-- una sección (`section`);
+- una sección (`section`, por su `at` o su título);
 - unas líneas (`from`, `to`);
 - o un trozo a la vez (`chars`).
 
@@ -281,6 +281,7 @@ La lees tú igual que él. Cada escritura la reemplaza entera, así que nunca cr
 Cuando una sesión lleva una tarea y le da un paso a otra, la que trabaja ese paso no lo marca ni escribe el estado.
 Deja un `task_note` con `step`, y sus registros en ese paso, y el paso queda en curso.
 La que la lleva marca, escribe el estado y dice que la tarea terminó. Una parte tiene sus propios pasos, registros y estado.
+`task_update` (`lead: true`) toma la tarea, y la respuesta dice qué sesión la llevaba. Marcar mientras otra sesión abierta la lleva se rechaza una vez; tras leerla de nuevo, pasa como tomada.
 
 ### 6. Anota solo lo que cambia algo
 
@@ -294,6 +295,7 @@ Cuando una nota deja sin efecto otra anterior del agente:
 3. La vieja deja de llegar primero.
 
 Una nota sobre un paso lo nombra en `step`, por su texto exacto o por el `ref` que muestra `workspace_read`.
+Una decisión o un bloqueo que la próxima sesión debe ver primero va con `important: true`, y el índice lo lista.
 
 Un paso que no se hará no se quita: el agente lo descarta con su porqué, y sigue a la vista.
 
@@ -304,7 +306,7 @@ Un pull request, un issue que apareció en el camino o algo pendiente es un regi
 > task_note {"task": "…", "action": "add", "body": "Webhook de confirmación
 Reintentos y firma", "record": {"kind": "pr", "stage": "open", "url": "https://github.com/acme/shop/pull/42", "branch": "feat/webhook", "commit": "…"}}
 
-El mismo enlace enviado otra vez lo mueve, y solo lo renombra con `title`: `failed` con lo que falló, `fixed`, `merged` cuando el agente lo ve mergeado, o `discarded` con su porqué. Una rama que aún no tiene pull request entra igual, con `repo` en vez de `url`, y toma su enlace cuando se abre el pull request.
+El mismo enlace enviado otra vez lo mueve, y solo lo renombra con `title`: `failed` con lo que falló, `fixed`, `merged` cuando el agente lo ve mergeado, o `discarded` con su porqué. Una rama que aún no tiene pull request entra igual, con `repo` en vez de `url`, sale como `[branch, no PR]` y toma su enlace cuando se abre el pull request.
 Con la tarea ya cerrada, solo queda ese movimiento: un pull request abierto todavía puede terminar mergeado, fallido, arreglado o descartado, y la tarea sigue cerrada.
 Un pull request que una nota solo enlazó, como antes de 1.56, sale aparte en `prs_linked`, sin etapa, hasta que se registra el mismo enlace.
 
@@ -385,7 +387,7 @@ Cuando un paso del agente resulta tuyo, como probarlo a mano, publicar o mergear
 
 - Cada tarea tiene una sola compañera tuya, así que tus tareas siguen siendo pocas.
 - Tu parte nunca deja abierta la del agente. Al confirmar la del agente, la tuya sigue ahí.
-- Al terminar, el agente llama a `task_resolve` (`outcome: "done"`) con la rama o el PR y cómo lo comprobó. No espera el merge.
+- Al terminar, el agente llama a `task_resolve` (`outcome: "done"`) con la rama o el PR y cómo lo comprobó. No espera el merge: Tisty responde «Said done, not published…» con lo que aún no está publicado. Si el git de este equipo muestra el trabajo sin subir, el primer `done` se rechaza, hasta que lo sube o dice `why`.
 
 Al final de la sesión, `workspace_search` con `part_of` ya muestra «Webhook de confirmación» **en curso**, con 1 de 3 pasos y la primera línea de su estado.
 
@@ -409,6 +411,7 @@ Al final de la sesión, `workspace_search` con `part_of` ya muestra «Webhook de
 Los 42 nombres anteriores (los 36 de esa superficie y seis retirados antes) pasan a las 15 herramientas por dominio (`workspace_*`, `task_*`, `doc_*`, `file_transfer`).
 
 - Un agente que todavía llama a un nombre anterior recibe la herramienta y parámetros exactos de reemplazo, y no pasa nada más.
+- `workspace_catch_up` y `workspace_guide` todavía responden como `workspace_resume` y `workspace_help`, y nombran la herramienta nueva, hasta que la 1.62 los quite.
 - Cuando todas las filas de una lista comparten un campo, como la lista o la tarea de la que son partes, llega una sola vez, en `each`.
 
 ## Lo que conviene saber
@@ -424,7 +427,7 @@ Los 42 nombres anteriores (los 36 de esa superficie y seis retirados antes) pasa
 - **Gemini CLI** corre los hooks solo en las carpetas en que confiaste.
 - **Lo oculto queda fuera.**
   - Una tarea que ocultaste nunca se nombra: ni en una búsqueda, ni como vecina en una ficha, ni como parecido, ni en el inicio de una sesión.
-  - Una que descartaste le llega solo como decidida que no se hace. Una búsqueda por sus palabras la muestra aparte, tres como mucho, con su título, su día y el motivo que quedó anotado.
+  - Una que descartaste le llega solo como decidida que no se hace. Una búsqueda por sus palabras la muestra aparte, tres como mucho, con su título, su día y el motivo que quedó anotado. Una que descartó un agente, en una versión anterior, llega como descartada por un agente, no por ti.
   - Proponer de nuevo el mismo trabajo se frena, salvo que ponga `again`.
   - Tu Diario, mientras no lo abras a los agentes, tampoco se nombra.
 - **Donde la enlazaste, lee «a task out of sight».**

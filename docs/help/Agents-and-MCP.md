@@ -167,7 +167,7 @@ Some agents also run hooks. They are commands the agent calls when a session sta
 What they do is under [A day with your agent](#a-day-with-your-agent). Everything about the hooks is in [[Hooks and skills|Hooks-and-Skills]].
 
 **Relay between your computers.**
-It is off in this version: Tisty is built without it. There is no setting for it in **Settings › Agents**, no session is recorded, no git is read and nothing is sent to your other computers. A file a computer had sent before stays where it was and is not read.
+It is off in this version: Tisty is built without it. There is no setting for it in **Settings › Agents**, no session is recorded, the relay reads no git and nothing is sent to your other computers. A file a computer had sent before stays where it was and is not read.
 
 **Tisty's skills.**
 With them, your agent knows what to do when you ask in your own words.
@@ -394,7 +394,7 @@ It never shows you an id.
 
 **What it can never do**
 
-- It can **never** close or delete a task, delete a document, or move a day you set.
+- It can **never** close or delete a task or delete a document. It moves a day you set only when you ask, and tells you what it was.
 - A document that had its day, it marks. You delete it, put it away or take the mark off.
 - An idea leaves Ideas only when it files the idea in a document or turns it into a task, as you would. An old one it marks the same way.
 - Your [Diary](Documents#diary) is out of its sight until you open it from the Diary itself. Even then, it only adds to the end of today, or of a day gone by you name, signed, when you ask.
@@ -530,6 +530,7 @@ Only the agents named under **Hooks** above run them. Claude Desktop and DeepSee
 The agent may name a task or a document in what it writes: a note, a description, a document.
 
 - If it names it by its id, or by its exact title between quotes, Tisty turns it into a link as it lands. It is the same link you make with `[[` or a task's card.
+- A `tisty://` address it pastes, bare or as a link, becomes a link to that task or document, named by its title when it came bare. One that leads nowhere stays as written.
 - It tells the agent what it linked.
 - What it is not sure of, like a title two things share, it leaves as written and hands back to the agent to judge.
 - A name in double brackets stays the chip it was written as.
@@ -541,7 +542,7 @@ The agent may name a task or a document in what it writes: a note, a description
 
 - What your agent files is its own to keep true: it describes it, plans the steps, ticks them and notes what it learns.
 - On what you wrote it works as in a document: the description, the page, the open steps, the title and the list.
-- But a step it calls done waits for you to tick it. The day stays yours, and closing is always yours.
+- But a step it calls done waits for you to tick it. It moves the day only when you ask, and closing is always yours.
 - What only you can do (trying it in the real app, signing, deciding) it does not write as a step of its own task, which it could never tick. Instead:
   - it files it as your task (`task_create` with `for: "person"`);
   - or it hands those steps to your one companion task for it (`task_edit_steps` with `action: "remove"`, `to_person: true`), made as its part. So it never holds its own open.

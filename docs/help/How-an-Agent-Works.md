@@ -32,7 +32,7 @@ You will see the calls it makes and an excerpt of what Tisty answers.
 - **Tisty asks it when it forgets.**
   - In its answers, to any agent.
   - With the hooks, when it starts, when each turn ends, after a push or a merge, and before it leaves something outside.
-- **What it names gets linked.** A task or a document named by its id or by its exact title between quotes becomes a link when saved, just as if you had made it.
+- **What it names gets linked.** A task or a document named by its id, by its exact title between quotes or by a pasted `tisty://` address becomes a link when saved, just as if you had made it.
 - **It knows what to do when you say it in your own words.**
   - With Tisty's skills on, “Save this idea” or “Leave this ready for the next agent” is enough.
   - For the second, `tisty-handoff` tells it to leave the task up to date with `task_edit_steps` and a `task_note`.
@@ -159,15 +159,15 @@ The text of the same answer says it in one line: `Up next: s-4k2s6j "Retries" (f
 
 On a task with parts, each open part of the agent's competes at the level of its own `up_next`, after the task's own steps of that level: `{ "up_next": { "part": "01J…", "text": "Docs", "why": "failed pr" } }`. Yours, the hidden ones and those waiting on your word never come next.
 
-- **Parts:** `parts` lists each part with its stage (`todo`, `doing`, `said`, `done`, `discarded`), its steps done (`steps`), its alerts (`failed`, `issues`, `important`), whose it is (`for`) and whether it waits on your word (`waiting`). The open ones with an alert and the one up next always come; the finished ones are counted, and `full` lists them. Each part also brings its pull requests with their stage (`prs`), failed and open first, and counts those that did not fit in `prs_left`.
+- **Parts:** `parts` lists each part with its stage (`todo`, `doing`, `said`, `done`, `discarded`), its steps done (`steps`), its alerts (`failed`, `issues`, `important`), whose it is (`for`) and whether it waits on your word (`waiting`). The open ones with an alert and the one up next always come; the finished ones are counted, and `full` lists them. Each part also brings its pull requests with their stage (`prs`), failed and open first, and counts those that did not fit in `prs_left`. An open part brings the first line of its state (`state_old` when stale), its own `next` step, its corrections and key notes. The text names under «Ready to say done» the parts with every step ticked and counts «Parts: X of N closed».
 - **Routines:** an open turn brings `turns`, with its number, the turns kept, skipped and dropped, the streak and the turn before. If this turn has not written the state yet, it comes labelled «from an earlier turn».
 - **Finished:** a done task comes as it ended, with nothing written: `finished` says what it delivered, the pull request and branch it closed with, its steps («unticked at close», never discarded) and what was left open. A dropped one still comes as its short card.
 
 **After the index**
 The index is the read to start with. From it, the agent asks only for what it needs:
 
-- `ref` opens one step: its page, its notes and, at the end, its own history in `trail`: who planned it, ticked it, discarded it or said it done, and each stage its records went through, with when. What did not fit is counted in `trail_earlier`.
-- `view: "trail"` with that `ref` brings the step's whole history, notes included. Without `ref`, the whole task's.
+- `ref` opens one step, or one note whole by its id. A step brings its page, its notes and, at the end, its own history in `trail`: who planned it, ticked it, discarded it or said it done, and each stage its records went through, with when. What did not fit is counted in `trail_earlier`.
+- `view: "trail"` with that `ref` brings the step's whole history, notes included. Without `ref`, the whole task's. `only: "corrections"` keeps only what was set right.
 - `full: true` brings every page and the whole history at once, far larger than the index: only when it needs most pages.
 - On a mother, the `ref` of a part's step or record is refused, naming the part to read it on.
 
@@ -224,7 +224,7 @@ With each section's lines, the agent reads only the one it needs, with the same 
 `workspace_read` with `doc` brings:
 
 - the whole document;
-- one section (`section`);
+- one section (`section`, by its `at` or its title);
 - some lines (`from`, `to`);
 - or a piece at a time (`chars`).
 
@@ -278,6 +278,7 @@ You read it just as it does. Each write replaces it whole, so it never grows.
 When a session leads a task and gives a step to another, the one working that step neither ticks it nor writes the state.
 It leaves a `task_note` with `step`, and its records on that step, and the step shows as doing.
 The lead ticks, writes the state and says the task done. A part keeps its own steps, records and state.
+`task_update` (`lead: true`) takes the lead over, and the answer says which session had it. Ticking while another open session leads is refused once; read again, it goes through as taken.
 
 ### 6. It notes only what changes something
 
@@ -291,6 +292,7 @@ When a note undoes an earlier one of the agent's:
 3. The old one stops coming first.
 
 A note about one step names it in `step`, by its exact text or by the `ref` `workspace_read` shows.
+A decision or a block the next session must see first goes with `important: true`, and the index lists it.
 
 A step that will not be done is not taken off: the agent discards it with why, and it stays in sight.
 
@@ -301,7 +303,7 @@ A pull request, an issue met on the way or something pending is a record on `tas
 > task_note {"task": "…", "action": "add", "body": "Confirmation webhook
 Retries and signature check", "record": {"kind": "pr", "stage": "open", "url": "https://github.com/acme/shop/pull/42", "branch": "feat/webhook", "commit": "…"}}
 
-The same link sent again moves it, and renames it only with `title`: `failed` with what failed, `fixed`, `merged` once the agent sees it merged, or `discarded` with why. A branch with no pull request yet goes in the same way with `repo` in place of `url`, and takes its link when the pull request opens.
+The same link sent again moves it, and renames it only with `title`: `failed` with what failed, `fixed`, `merged` once the agent sees it merged, or `discarded` with why. A branch with no pull request yet goes in the same way with `repo` in place of `url`, shows as `[branch, no PR]`, and takes its link when the pull request opens.
 Once the task is closed, only that move is left: an open pull request can still end merged, failed, fixed or discarded, and the task stays closed.
 A pull request a note only linked, as notes did before 1.56, is listed apart in `prs_linked`, with no stage, until the same link is recorded.
 
@@ -382,7 +384,7 @@ When a step of the agent's turns out to be yours, like trying it by hand, publis
 
 - Each task has one companion of yours, so your tasks stay few.
 - Your part never holds the agent's open. Confirming the agent's leaves yours in place.
-- When it is done, the agent calls `task_resolve` (`outcome: "done"`) with the branch or the pull request and how it checked it. It does not wait for the merge.
+- When it is done, the agent calls `task_resolve` (`outcome: "done"`) with the branch or the pull request and how it checked it. It does not wait for the merge: Tisty answers «Said done, not published…» with what is not published yet. When this computer's git shows the work not pushed, the first `done` is refused, until it pushes or says `why`.
 
 At the end of the session, `workspace_search` with `part_of` already shows «Confirmation webhook» **under way**, with 1 of 3 steps and the first line of its state.
 
@@ -406,6 +408,7 @@ At the end of the session, `workspace_search` with `part_of` already shows «Con
 All 42 earlier tool names (the 36 of that surface and six retired before it) map cleanly onto the 15 domain tools (`workspace_*`, `task_*`, `doc_*`, `file_transfer`).
 
 - An agent that still calls an earlier name is told the exact replacement tool and parameters, and nothing else happens.
+- `workspace_catch_up` and `workspace_guide` still answer as `workspace_resume` and `workspace_help`, naming the new tool, until 1.62 removes them.
 - When every row of a list shares a field, like the list or the task they are parts of, it comes once, in `each`.
 
 ## Good to know
@@ -421,7 +424,7 @@ All 42 earlier tool names (the 36 of that surface and six retired before it) map
 - **Gemini CLI** runs hooks only in the folders you trusted.
 - **What is hidden stays out.**
   - A task you hid is never named: not in a search, not as a neighbour on a card, not as an alike pair, not at the start of a session.
-  - One you dropped reaches it only as decided not to do. A search by its words lists it apart, at most three, with its title, its day and the reason noted.
+  - One you dropped reaches it only as decided not to do. A search by its words lists it apart, at most three, with its title, its day and the reason noted. One an agent dropped, in an earlier version, comes as dropped by an agent, not by you.
   - Proposing the same work again is held back unless it sets `again`.
   - Your Diary, while you do not open it to agents, is never named either.
 - **Where you linked it, it reads «a task out of sight».**

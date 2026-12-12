@@ -24,14 +24,14 @@ Terminar, descartar y borrar siempre es tuyo.
 - **Decir que un paso tuyo está listo**: el paso queda sin marcar hasta que tomes su palabra.
 - **Agregar a la bitácora** de una tarea, en la tarea o en uno de sus pasos.
 - **Descartar un paso** que no se hará, con su porqué: sigue a la vista y puede volver. Un paso con notas, registros o página propia se descarta, nunca se quita.
-- **Marcar un paso o un registro como importante**, o quitarle la marca.
+- **Marcar un paso, un registro o una nota como importante**, o quitarle la marca. Tú ves la marca en una nota y también puedes quitarla.
 - **Anotar pull requests, issues y pendientes** en una tarea y sus pasos, y moverlos según los ve: un pull request abierto, fallido, arreglado, mergeado o descartado. Una rama que aún no tiene pull request se anota con su repo, su rama y su commit. Los enlaces y los repos se guardan como se leen en la web, nunca como una carpeta de tu computador.
 - **Trabajar cualquier tarea como trabaja un documento**, también las tuyas:
   - describirla y renombrarla;
   - llevarla a otra lista o bajo otra tarea;
   - planear, reescribir o quitar sus pasos abiertos;
   - pasar esos pasos a tu propia tarea para ella, creada la primera vez como su parte;
-  - corregir una nota;
+  - corregir una nota que escribió; una tuya la deja como está, y agrega la suya al lado;
   - escribir su página con los mismos resguardos que un documento.
 
 **Con documentos**
@@ -41,7 +41,7 @@ Terminar, descartar y borrar siempre es tuyo.
   - Hacer una página y ordenarlas escribe y mueve las líneas que nombran las páginas en el texto de tu documento, y nada más.
 - **Marcar un documento que ya cumplió su vida**: una propuesta, no un borrado (más abajo).
 - **Archivar un documento, o desarchivarlo**, cuando se lo pides.
-- **Crear una carpeta** para documentos, con su icono y su color.
+- **Crear, renombrar o mover una carpeta** para documentos, con su icono y su color.
 - **Traer un archivo Markdown** como documento, o **sacar un documento** como archivos a una carpeta de este equipo.
 - **Escribir un documento en otro idioma**, o unir dos que dicen lo mismo.
 - **Dejar un resumen corto** de un documento largo para el siguiente agente, también en tus otros equipos y sin mostrártelo.
@@ -58,13 +58,13 @@ Terminar, descartar y borrar siempre es tuyo.
 ## Nunca
 
 - Cerrar una tarea, reabrirla ni borrarla. Solo puede pedirte que reabras una cerrada como hecha: mira [Pedir reabrir](#pedir-reabrir-una-tarea-cerrada).
-- Crear una lista, o terminar o cambiar una rutina.
+- Terminar o cambiar una rutina, ni crear una lista que no pediste.
 - Usar tu deshacer y rehacer: lo que hiciste tú en la ventana queda fuera de su alcance.
 - Tocar la sincronización, los ajustes o tus equipos.
 - Marcar un paso tuyo o terminar una tarea tuya: solo puede decir que están listos.
 - Cambiar tus fechas, tu prioridad o tus etiquetas sin que se lo pidas.
 - Quedarse con una tarea tuya sin tu sí, ni volver a pedirla después de que dijiste **Sigue siendo mía**.
-- Borrar un documento, ni renombrar o borrar una carpeta.
+- Borrar un documento ni una carpeta.
 - Escribir en [Agentes](Carpeta-AGENTS#una-propuesta-de-tu-agente).
   - Un cambio a una regla o una skill queda como propuesta, aparte, hasta que lo apruebas en la ficha.
   - Aprobado, llega a los archivos de tus agentes solo en cada equipo donde Agentes sincroniza y lo aplicaste. En otro equipo, aprobarlo cambia el texto pero no lo aplica ahí.
@@ -81,7 +81,7 @@ Terminar, descartar y borrar siempre es tuyo.
 
 - Para cerrar, reabrir y borrar no hay herramienta. No es que esté escondida ni restringida: no existe.
 - Descartar no puede: una tarea que anotó por error solo la propone como descartada.
-- Tampoco hay una que renombre una carpeta, cree una lista, termine una rutina, use tu deshacer o toque la sincronización y los ajustes.
+- Tampoco hay una que borre una carpeta, termine una rutina, use tu deshacer o toque la sincronización y los ajustes.
 - Un paso tuyo que marca queda como su palabra, esperándote.
 - Tu Diario, mientras está cerrado, se responde como un documento que no existe.
 - Lo demás de esta lista lo rechaza la herramienta que lo haría, y dice por qué.
@@ -93,6 +93,8 @@ Cuando un agente termina una de las tareas que anotó:
 1. Lo dice.
 2. Deja en la bitácora la cuenta de lo que hizo: el comando que corrió y lo que respondió, el commit, la rama o el PR, lo que sostenga lo que afirma.
 3. **La tarea sigue abierta.**
+
+No puede decirla hecha mientras un paso no esté marcado ni descartado, una parte suya siga abierta, un pendiente siga abierto o un pull request haya fallado. Lo que aún no está publicado, como una rama sin pull request, un pull request abierto o commits sin subir, lo dice primero. Si el git de este equipo muestra el trabajo sin subir o sin commit, su primer intento se frena, y lo sube o dice por qué; ese porqué queda junto a su cuenta.
 
 **Dónde las ves**
 
@@ -132,6 +134,7 @@ Cuando el trabajo de una tarea cerrada como hecha falló, o la tarea se cerró a
 
 - La historia de la tarea cuenta «Pidió reabrirla» y «Quedó cerrada».
 - No puede pedirlo en una tarea abierta o descartada, en una que ocultaste, en la vuelta de una rutina, en una parte de un todo cerrado, en una con un pedido que aún espera ni en una que ya dejaste cerrada.
+- En una tarea abierta que marcó, pedir reabrirla solo retira su marca.
 - Otro trabajo, aunque se parezca, sigue siendo una tarea nueva.
 
 ## Pasar y pedir una tarea
@@ -179,7 +182,7 @@ En «Renovar el pasaporte» hay un paso que marcaste tú y otro que el agente di
 En una tarea que registró el propio agente, sus marcas son marcas y cuentan como hechas.
 
 **Lo que sigue siendo tuyo**
-En tus tareas escribe como en un documento: la descripción, la página, los pasos abiertos, las notas, el título y la lista.
+En tus tareas escribe como en un documento: la descripción, la página, los pasos abiertos, sus propias notas, el título y la lista.
 Sus marcas y su cierre siguen siendo tuyos. Su día, su prioridad y sus etiquetas los cambia solo cuando se lo pides.
 Un paso que marcaste nunca es suyo para reescribirlo, quitarlo ni moverlo.
 
@@ -190,10 +193,10 @@ Una tarea que cerraste le llega al agente con un aviso que lo dice.
 - Se lee tal como terminó.
 - No admite notas, días nuevos, campanas ni archivos.
 - Una sola cosa todavía se mueve: un pull request que quedó abierto se puede anotar como mergeado, fallido, arreglado o descartado, porque un merge automático suele llegar después del cierre. La tarea sigue cerrada y nada más cambia en ella. Una tarea que ocultaste no admite ni eso.
-- Si el mismo trabajo vuelve, el agente propone una tarea nueva que cuenta cómo terminó la anterior.
+- Si el mismo trabajo vuelve, el agente anota una tarea nueva que cuenta cómo terminó la anterior.
 
 Una tarea que descartaste la ve solo como decidida que no se hace: su título, su día y el motivo que quedó anotado.
-Propone el mismo trabajo otra vez solo si tú lo pides.
+Anota el mismo trabajo otra vez solo si tú lo pides. Una que descartó un agente, en una versión anterior, la ve como descartada por un agente, no por ti.
 
 ## Documentos: no puede escribir encima de lo que escribiste
 

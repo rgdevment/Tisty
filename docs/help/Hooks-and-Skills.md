@@ -106,7 +106,7 @@ The agent gets a summary of about 2,000 characters. It arrives even if the agent
 - what moved since and what is pressing;
 - a word when the state of that folder's task is older than its last edits. That way another agent, or another account, can carry on even after a turn was cut.
 
-It is not told how git stands, nor what another computer left: **Relay between your computers**, which did that, is off in this version.
+When it starts, it is not told how git stands, nor what another computer left: **Relay between your computers**, which did that, is off in this version.
 
 **When a turn edited files and wrote nothing in Tisty**
 
@@ -123,6 +123,9 @@ If the agent wrote on a task in that session, or the pull request is already rec
 
 - In Claude Code, Devin Desktop and OpenCode it asks at once.
 - In the other agents, it asks when the turn ends, in one message for all of them.
+
+**After it says a task is done**
+In Claude Code, Devin Desktop and OpenCode: if the session works on a branch other than main, with commits main lacks as of the last `git fetch`, and neither the task, its mother nor its parts records a branch or a pull request, Tisty tells the agent so and asks it to record it.
 
 **Before it keeps notes in a file of its own**
 It asks once whether that belongs in Tisty. This happens in two cases:
@@ -831,7 +834,7 @@ What she sees in Tisty along the way, the task's row, its state and **To confirm
 - In Claude Code and Gemini CLI it also reads the plugin's or the extension's records: with the skills' or Agents' yes, or after your first press on that agent.
 - What they note about each session, and the time of the last session start, stays in this computer's cache and does not sync.
 - What they hand the agent when it starts, such as the titles of a few tasks, travels wherever that agent travels.
-- They read no git and send nothing to your other computers: **Relay between your computers** is off in this version.
+- They read git only on this computer, never over the network, and send nothing to your other computers: **Relay between your computers** is off in this version.
 
 **The skills:**
 
