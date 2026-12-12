@@ -424,7 +424,7 @@ describe("PrSection with parts", () => {
   it("counts the open ones among its own and its parts' pull requests", () => {
     render(<PrSection task={task} layers={layers} onGo={go} />);
 
-    expect(screen.getByText(fill("layerOpenOf", "2", "3"))).toBeTruthy();
+    expect(screen.getByText(perCount("layerOpenOf", 2, { other: "3" }))).toBeTruthy();
   });
 
   it("draws only the parts' groups when asked, as a closed whole whose own are under Work finished", () => {
@@ -432,14 +432,36 @@ describe("PrSection with parts", () => {
 
     expect(screen.queryByText(/^title-own/)).toBeNull();
     expect(screen.getByText("title-shared-on-part")).toBeTruthy();
-    expect(screen.getByText(fill("layerOpenOf", "1", "2"))).toBeTruthy();
+    expect(screen.getByText(perCount("layerOpenOf", 1, { other: "2" }))).toBeTruthy();
+  });
+
+  it("says a part's branch apart from the pull requests", () => {
+    const branching: Layers = {
+      steps: [],
+      parts: [
+        part("p1", {
+          title: "First part",
+          prs: [
+            rec("branch-on-part", "open", { branch: "feat/x" }),
+            rec("merged-on-part", "merged", { url: "https://x.test/o/r/pull/3" }),
+          ],
+        }),
+      ],
+    };
+    render(<PrSection task={base()} layers={branching} onGo={go} />);
+
+    expect(
+      screen.getByText(
+        `${perCount("layerOpenOf", 0, { other: "1" })} · ${perCount("leftOpenBranches", 1)}`,
+      ),
+    ).toBeTruthy();
   });
 
   it("is drawn for a whole that holds pull requests only through its parts", () => {
     render(<PrSection task={base()} layers={layers} onGo={go} />);
 
     expect(screen.getByText("title-merged-on-part")).toBeTruthy();
-    expect(screen.getByText(fill("layerOpenOf", "1", "2"))).toBeTruthy();
+    expect(screen.getByText(perCount("layerOpenOf", 1, { other: "2" }))).toBeTruthy();
   });
 });
 
