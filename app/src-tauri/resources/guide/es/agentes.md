@@ -93,6 +93,7 @@ Funcionan desde la próxima sesión del agente, mientras la puerta esté abierta
 - Si un turno dejó marcados todos los pasos de su tarea sin decir que la terminó, también se lo devuelven una vez. Nunca pasa con una tarea tuya.
 - Después de un `git push`, un `gh pr create` o un `gh pr merge`, dicen cuál pasó y le piden anotar el pull request en su tarea, o la rama mientras no tenga pull request. En Claude Code, Devin Desktop y OpenCode, se lo piden al momento. En los demás, al terminar el turno.
   Si esa tarea tiene partes abiertas, nombran la parte en su lugar o, con varias, preguntan cuál y las nombran.
+- Después de que dice que una tarea está hecha, si trabaja en una rama con commits que main no tiene, según el último `git fetch`, y ni la tarea, ni su madre ni sus partes anotan una rama o un pull request, le piden anotarla. En Claude Code, Devin Desktop y OpenCode.
 
 Para poner los hooks, quitarlos o pausarlos:
 
@@ -180,7 +181,7 @@ Yisset conecta Claude Code y deja marcados sus hooks y las skills.
   Otro día, en Codex, Yisset nombra la tarea por su título. Codex lee ahí mismo el estado y la nota.
 - Si el plan se agota a mitad de un turno, Yisset abre Codex en la misma carpeta.
   Codex ya recibe esa tarea y si su estado es más viejo que las últimas ediciones.
-- Codex no recibe cómo está git. Yisset hace commit y push antes de pasarse a otro equipo.
+- Codex no recibe cómo está git al empezar. Yisset hace commit y push antes de pasarse a otro equipo.
 
 **Cambiar de agente a mitad de una tarea.**
 Cuando un agente se queda sin plan a medio camino, o te cambias de cuenta o de equipo:
@@ -243,7 +244,8 @@ Una tarea en capas llega como su índice, con lo que sigue arriba. El agente lee
 Lo calcula Tisty, nunca el agente: primero lo importante, después el paso en curso y después el primero sin empezar.
 Lo importante es un paso que tú o el agente marcaron, o uno con un pull request fallido o un issue abierto, hasta que se arregla, se resuelve o se descarta.
 También puede seguir una parte del agente, en su propio nivel, después de los pasos propios de ese nivel; una tuya, nunca.
-Una tarea con partes las lista, cada una con su etapa, sus pasos hechos, sus alertas y sus pull requests.
+Una tarea con partes las lista, cada una con su etapa, sus pasos hechos, la primera línea de su estado, lo que sigue en ella, sus alertas y sus pull requests. Cuenta cuántas están cerradas y nombra las que tienen todos sus pasos marcados, listas para decirlas hechas.
+Las notas marcadas como importantes llegan aparte, por su primera línea. También lo que se corrigió en la tarea: un paso reescrito o reabierto, una nota reemplazada, un pull request fallido.
 Una rutina llega como su vuelta abierta, con una línea de sus vueltas; un estado que esta vuelta aún no escribió dice que es de una vuelta anterior.
 Una tarea terminada llega como terminó: lo que entregó, sus pasos y lo que quedó abierto.
 
@@ -254,7 +256,7 @@ Es la misma red que tú ves dibujada en **Brainsty: todo unido**, una página de
 
 **Al retomar una tarea**
 Lo primero que le llega es su **Estado**, el que ves en su página, y solo las notas escritas después.
-Si los pasos cambiaron o llegaron notas después del estado, Tisty le avisa que quedó viejo.
+Si los pasos cambiaron o llegaron notas después del estado, Tisty le avisa que quedó viejo. El estado de una tarea madre envejece igual cuando se mueven sus partes.
 Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja un agente](https://www.tisty.app/es/ayuda/como-trabaja-un-agente/).
 
 ## Lo que puede hacer
@@ -266,13 +268,16 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   En la misma llamada, deja el **Estado** de la tarea en su página: lo hecho, lo que falta, lo decidido y lo descartado.
   Tú también lo lees, y la sesión siguiente parte de ahí.
   Solo la sesión que lleva la tarea marca y escribe su estado. Otra sesión que trabaja un paso para ella deja notas y registros en ese paso.
+  Una sesión puede tomar la tarea, y Tisty le dice qué sesión la llevaba.
 - Descartar un paso que no se hará, con su porqué.
   Sigue a la vista, apartado con su motivo, y puede volver a traerlo.
   Un paso con notas, registros o página propia nunca se quita: se descarta.
 - Marcar un paso o un registro como importante, para que vaya primero en lo que sigue, y quitarle la marca.
+  También marca una nota que la próxima sesión debe ver: una decisión o un bloqueo. Tú ves **Importante** en la nota, y **quitar la marca** la quita.
 - Anotar los pull requests, issues y pendientes de una tarea, cada uno en su paso.
   Un pull request entra cuando se abre, con su enlace, su rama y su último commit. Después, según lo vea el agente: fallido, arreglado, mergeado o descartado con su porqué.
-  Una rama que aún no tiene pull request entra igual, con su repo, su rama y su commit. Toma su enlace cuando se abre el pull request, y sigue siendo un solo registro.
+  Una rama que aún no tiene pull request entra igual, con su repo, su rama y su commit. Hasta que se abre el pull request, dice **rama, sin PR**. Después toma su enlace y sigue siendo un solo registro.
+  Uno abierto dice cómo está en el git de este equipo, según su último fetch: subido, mergeado en main o con commits sin subir.
   Guarda el enlace y el repo como se leen en la web, nunca una carpeta de tu computador.
 - Trabajar cualquier tarea como un documento, también las tuyas: su descripción, su página, su título, su lista y sus pasos abiertos.
 - Cambiar el día, la fecha límite, los recordatorios, la prioridad y las etiquetas de cualquier tarea abierta, también tuya, cuando se lo pides.
@@ -286,11 +291,15 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
 - Escribir documentos, agregar a uno, corregir un pasaje o una tabla, y ordenarlos en carpetas y páginas.
 - Nombrar una tarea o un documento por su título exacto entre comillas.
   Tisty lo convierte en un enlace, como cuando lo haces tú, y lo dudoso se lo devuelve para que decida.
+  Un enlace de Tisty que pega también se vuelve un enlace, con su título cuando llegó suelto.
 - Anotar ideas en Ideas cuando se lo pides, y ordenarlas contigo.
   Una idea que convierte en tarea o anexa a un documento sale de la hoja, como cuando lo haces tú.
 - Marcar un documento o una idea que ya cumplió su vida, con el porqué.
   Tú lo borras, lo archivas o le quitas la marca.
 - Decir que una tarea o un paso está listo.
+  No mientras un paso no esté marcado ni descartado, una parte suya siga abierta, un pendiente siga abierto o un pull request haya fallado.
+  Lo que aún no está publicado, como una rama sin pull request o commits sin subir, lo dice primero.
+  Si el git de este equipo muestra el trabajo sin subir o sin commit, Tisty frena su primer intento. Lo sube, o dice por qué, y ese porqué queda junto a su prueba.
   La tarea queda en **Por confirmar** hasta que tú la terminas o la devuelves con **Sigue pendiente**.
   Los pasos te esperan con **Marcarlos** o **Todavía no**. Mientras tanto, la lista los cuenta aparte, con un ◆: **1/3 ◆1**.
   En cada lista sus tareas van en **Lo hace el agente**, aparte de **Te toca**, con las primeras líneas de su prueba y la rama o el pull request.
@@ -326,9 +335,11 @@ Para la lista de tareas y para dentro de una tarea, elige si se ve su nombre, «
   Lo cuenta [la portada de esta guía](tisty:guide), en **Volver a lo que decía antes**.
 - Leer una tarea que ocultaste.
   Una que descartaste la ve solo como tu decisión de no hacerla, con su título, el día y el motivo que quedó anotado. No la vuelve a proponer salvo que se lo pidas.
+  Una que descartó un agente en una versión anterior la ve como descartada por un agente, no por ti.
   Donde enlazaste cualquiera de las dos, lee solo «a task out of sight».
-- Crear listas, ni terminar o cambiar una rutina.
-  Sin una de tus listas, lo que anota entra en la bandeja.
+- Terminar o cambiar una rutina, ni crear una lista que no pediste.
+  Sin una lista que calce, lo que anota entra en la bandeja. Una parte va en la lista de su madre.
+- Reescribir una nota tuya o de otro agente. Agrega la suya al lado.
 - Escribir encima de lo que cambiaste mientras él pensaba. Se le pide que vuelva a leer.
 - Ver tu Diario mientras dice **Solo tú**, ni cambiar lo que escribiste en él cuando lo abres.
 
