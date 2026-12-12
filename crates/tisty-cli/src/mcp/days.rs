@@ -140,8 +140,9 @@ pub(super) fn only_theirs(task: &tisty_core::model::Task, keys: &[&str]) -> Stri
         .collect::<Vec<_>>()
         .join(" and ");
     format!(
-        "For now only the person moves the {named} of a task they wrote, as {:?} is: tell \
-         them the new day;",
-        task.title
+        "Moving the {named} of a task the person wrote, as {:?} is, opens on {}; until then \
+         tell them the new day;",
+        task.title,
+        super::when(tisty_core::AGENTS_WIDER_FROM)
     )
 }
