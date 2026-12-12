@@ -709,3 +709,37 @@ fn the_refusal_to_move_a_day_of_the_persons_task_names_the_day_it_opens() {
     );
     assert!(!said.contains("for now"), "{said}");
 }
+
+#[test]
+fn the_refusal_to_set_labels_on_the_persons_task_names_what_was_asked_and_the_day() {
+    use tisty_core::event::{DeviceId, Event, Op, TaskAdd};
+    use tisty_core::model::TaskId;
+
+    let id = TaskId::from_parts(5, 5);
+    let log = vec![Event::new(
+        DeviceId("dev_me".into()),
+        jiff::Timestamp::from_second(1_794_441_600).unwrap(),
+        Op::TaskAdd {
+            id,
+            d: TaskAdd::new("Ship it", "a0"),
+        },
+    )];
+    let task = tisty_core::State::replay(&log).tasks[&id].clone();
+    let opens = format!("opens on {}", when(tisty_core::AGENTS_WIDER_FROM));
+
+    for (priority, tags, named, left_out) in [
+        (true, true, "priority and tags", ""),
+        (true, false, "its priority opens", "tags"),
+        (false, true, "its tags opens", "priority"),
+    ] {
+        let said = tending::labels_not_yet(&task, priority, tags);
+
+        assert!(said.contains(named), "{said}");
+        assert!(said.contains(&opens), "{said}");
+        assert!(said.contains("\"Ship it\""), "{said}");
+        assert!(!said.contains("for now"), "{said}");
+        if !left_out.is_empty() {
+            assert!(!said.contains(left_out), "{said}");
+        }
+    }
+}
