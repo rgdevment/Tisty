@@ -9,11 +9,12 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Add, tick, untick, reword, discard, mark important, move, or remove/hand off steps on an open task, or set its page `state`; its metadata goes through `task_update`, notes through `task_note`. Fields by action: `add` `steps` (+`before`/`after`), `reword` `step`+`text`, `discard` `why`, `move` `step`+`before`/`after`, `remove` `to` or `to_person`. On `person` tasks `tick` is your word for them to confirm. Returns the steps left and the next call.",
+  "description": "Work an open task's checklist as you go: add, tick, untick, reword, discard, mark important, move, or remove/hand off steps, or write its page `state`. Use it for progress; the task's title, dates or owner go through `task_update`, a decision or finding through `task_note`, and ending it through `task_resolve`. Fields by action: `add` `steps` (+`before`/`after`), `tick` `steps` (+`state`), `set_state` `state` alone, `reword` `step`+`text`, `discard` `steps`+`why`, `move` `step`+`before`/`after`, `remove` `steps` and `to` or `to_person`. On `person` tasks `tick` is your word for them to confirm. Writing `state` makes this session the task's lead. Refused, changing nothing: a closed task or one already said done; `before`/`after` or `why` on another action; rewording a ticked step; removing a step with notes, records or a page (discard it); ticking or writing `state` while another session leads it. A `tick` whose `state` cannot be written keeps its ticks. Returns the steps left and the next call.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "action": {
+        "description": "What to do to the steps, or `set_state` for the state alone",
         "enum": [
           "add",
           "tick",
@@ -30,44 +31,50 @@ expression: tool
         "type": "string"
       },
       "after": {
+        "description": "`add`/`move`: the step it goes after",
         "type": "string"
       },
       "before": {
+        "description": "`add`/`move`: the step it goes before",
         "type": "string"
       },
       "state": {
+        "description": "Where the task stands, written on its page for the next reader",
         "type": "string"
       },
       "step": {
-        "description": "Ref or text",
+        "description": "One step ref or text; `reword` and `move` take it",
         "type": "string"
       },
       "steps": {
-        "description": "Refs or texts (<=100 chars to add); a note's ID to mark it",
+        "description": "Step refs or texts as `workspace_read` shows them; new texts to `add` (<=100 chars); for `important`, also a record ref or note ID",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "task": {
+        "description": "Task ID, or its title if it is the only task so named and still open",
         "type": "string"
       },
       "text": {
+        "description": "`reword`: the step's new text",
         "type": "string"
       },
       "title": {
-        "description": "Its title, if made",
+        "description": "With `to_person`: the person's task title, if one is made",
         "type": "string"
       },
       "to": {
-        "description": "Task ID that takes them",
+        "description": "`remove`: ID of the open task that takes the steps",
         "type": "string"
       },
       "to_person": {
-        "description": "`to_person: true` hands them to the person",
+        "description": "`remove`: `to_person: true` hands the steps to the person's task, made if none",
         "type": "boolean"
       },
       "why": {
+        "description": "`discard`: why it will not go on, kept on it",
         "type": "string"
       }
     },

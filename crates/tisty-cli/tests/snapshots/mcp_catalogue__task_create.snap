@@ -9,22 +9,24 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). `date` is the planned day (the start, with a hard `deadline`); `list` an existing list, or a new one with `new_list` when the person asks; `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; `again` redoes a closed one. Returns each ID, its list and a link for the person; tags it #agent. Lasting reference: `doc_create`; existing tasks: `task_update`.",
+  "description": "Create a task, or up to 32 at once with `tasks`, each with one owner `for`: \"agent\" (you do and verify it) or \"person\" (only they can: pay, sign, decide). Use it for bounded work to do and close; lasting reference goes in `doc_create`, and a task that exists changes through `task_update`, so search first with `workspace_search`. `date` is the planned day (the start, with a hard `deadline`); `part_of` hangs it under an open task and `parts` adds subtasks (1 level); `repeat` and `until` repeat it from `date`. With `source` a repeat writes nothing and returns the task that exists; a title alike a dropped task's is turned away, `source` or not; `again` creates it anyway, unless the task from `source` is still open. A task is turned away, none of it written, without `title` or `for`, with a step past 100 chars, a reminder in the past or an unknown list without `new_list`; more than 32 `tasks` writes none. Returns each ID, its list (the inbox if none) and a link for the person; tags it #agent.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "again": {
+        "description": "Create it even if the task from `source` is closed, dropped or erased, or a dropped one is alike",
         "type": "boolean"
       },
       "date": {
-        "description": "YYYY-MM-DD",
+        "description": "Planned day, YYYY-MM-DD",
         "type": "string"
       },
       "deadline": {
-        "description": "YYYY-MM-DD",
+        "description": "Hard due day, YYYY-MM-DD, not before `date`",
         "type": "string"
       },
       "description": {
+        "description": "Details, in Markdown",
         "type": "string"
       },
       "for": {
@@ -36,12 +38,15 @@ expression: tool
         "type": "string"
       },
       "list": {
+        "description": "Name of an existing list; a part goes in its parent's list by default",
         "type": "string"
       },
       "new_list": {
+        "description": "Create `list` when the person asked for a new list",
         "type": "boolean"
       },
       "part_of": {
+        "description": "ID of the open task this becomes a part of",
         "type": "string"
       },
       "parts": {
@@ -80,7 +85,7 @@ expression: tool
         "type": "array"
       },
       "priority": {
-        "description": "Eisenhower quadrant",
+        "description": "Eisenhower quadrant; leave out if nobody said",
         "enum": [
           "do",
           "decide",
@@ -90,7 +95,7 @@ expression: tool
         "type": "string"
       },
       "remind": {
-        "description": "YYYY-MM-DD HH:MM",
+        "description": "Future local times to ring, YYYY-MM-DD HH:MM; a day alone rings at 09:00",
         "items": {
           "type": "string"
         },
@@ -101,23 +106,25 @@ expression: tool
         "type": "string"
       },
       "source": {
+        "description": "What it came from (message ID, URL); one task per source",
         "type": "string"
       },
       "steps": {
-        "description": "<=100 chars each",
+        "description": "Checklist, in order, <=100 chars each",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "tags": {
+        "description": "Tags to add; #agent is always added",
         "items": {
           "type": "string"
         },
         "type": "array"
       },
       "tasks": {
-        "description": "Each with this call's fields",
+        "description": "Up to 32 tasks, each with this call's fields; nothing else goes beside it",
         "items": {
           "properties": {
             "for": {
@@ -140,9 +147,11 @@ expression: tool
         "type": "array"
       },
       "title": {
+        "description": "Short name of the task",
         "type": "string"
       },
       "until": {
+        "description": "With `repeat`: last day, YYYY-MM-DD",
         "type": "string"
       }
     },

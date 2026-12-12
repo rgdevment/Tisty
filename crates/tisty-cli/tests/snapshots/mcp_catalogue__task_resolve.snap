@@ -9,17 +9,20 @@ expression: tool
     "openWorldHint": false,
     "readOnlyHint": false
   },
-  "description": "Propose how an open task ends, for the person to confirm in the window: `done`, `not_doing`, or `reopen` for a closed one; `withdraw` takes back your proposal they have not seen. It never closes, deletes or reopens: it files `body` as proof and marks the task said done, still open, until they decide. Refused, writing nothing, while a step is neither ticked nor discarded, an agent part is open (listed), a pending item is open or a PR failed, or if already proposed. Returns the mark, what waits on them and, first, what is not published. Later findings: `task_note`.",
+  "description": "Propose how a task ends, for the person to confirm in the window. Use it once your work on a task is finished or should stop; a finding that does not end it goes in `task_note`, and a change to the task in `task_update`. `done` and `not_doing` file `body` as a journal note and mark the open task said done, still open until they decide; `reopen` asks them to reopen a closed task (on an open one you marked, it takes the mark back); `withdraw` takes back your own mark while the task is open, keeping `body` as a note. It never closes, deletes or reopens anything itself. Refused, writing nothing: `done` or `not_doing` while a mark already waits on it or another session leads it; `done` while a step is neither ticked nor discarded, an agent part is open, a pending item is open or a PR failed; `done` the first time local git shows a record's work unpublished (send `why` to go on); `not_doing` on a repeating task; `reopen` on a repeating or dropped task, or one asked already; `withdraw` with no mark of yours. Returns its `open` state and, but on `withdraw`, a link for the person; on `done` also what is not published yet, with the git labels read.",
   "inputSchema": {
     "additionalProperties": false,
     "properties": {
       "body": {
+        "description": "The proof: what you did and how you know it holds, why not, or what was not met",
         "type": "string"
       },
       "branch": {
+        "description": "`done`: branch the work is on, one line",
         "type": "string"
       },
       "outcome": {
+        "description": "`done` finished; `not_doing` should not be done; `reopen` a closed one fell short; `withdraw` take back your mark",
         "enum": [
           "done",
           "not_doing",
@@ -29,13 +32,15 @@ expression: tool
         "type": "string"
       },
       "pr": {
+        "description": "`done`: number or link of the PR where it landed",
         "type": "string"
       },
       "task": {
+        "description": "Task ID, or its title if it is the only task so named and still open",
         "type": "string"
       },
       "why": {
-        "description": "With done: why what local git shows unpublished is not this task's",
+        "description": "`done`, after the unpublished-git refusal: why it is not this task's, <=500 chars; added to the proof",
         "type": "string"
       }
     },
