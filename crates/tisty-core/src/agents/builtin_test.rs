@@ -206,14 +206,16 @@ fn the_daily_templates_use_one_link_form() {
 }
 
 #[test]
-fn the_daily_skill_reads_the_day_from_its_midnight() {
+fn the_daily_skill_reads_the_day_by_its_date_and_sessions_only_when_asked() {
     let text = the_daily_text();
     for kept in [
-        "`since` set to the start of that day",
+        "`since` set to that day, `YYYY-MM-DD`",
         "Never the last visit",
+        "Only when the person asks, read your own sessions",
     ] {
         assert!(text.contains(kept), "{kept}");
     }
+    assert!(!text.contains("local midnight"));
 }
 
 #[test]

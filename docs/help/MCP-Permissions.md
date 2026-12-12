@@ -1,7 +1,7 @@
 # What an agent may do
 
 What an agent may do is deliberately small.
-Finishing and deleting are always yours, and dropping too, save a task the agent filed itself and nobody else touched.
+Finishing, dropping and deleting are always yours.
 
 ## Allowed
 
@@ -18,7 +18,7 @@ Finishing and deleting are always yours, and dropping too, save a task the agent
 - **Order a task's open steps**: add one before or after another, or move it.
 - **Set a routine** when it files a task, when you ask: how often and until when. Ending it is still yours.
 - **Take back its own mark** of done or not to do, until you confirm it.
-  - A task it filed and nobody else touched, it can take back whole: it ends up dropped.
+  - A task it filed by mistake, it proposes as not to do, and you confirm it.
 - **Hand you a task of its own** or **ask for one of yours**, saying why: see [Handing and asking for a task](#handing-and-asking-for-a-task).
 - **Say a task is done**, or that it should not be done: any task, yours too. It marks it for you to confirm and closes nothing.
 - **Say a step of yours is done**: the step waits, unticked, until you take its word.
@@ -80,7 +80,7 @@ Finishing and deleting are always yours, and dropping too, save a task the agent
 **Why it can't**
 
 - For closing, reopening and deleting there is no tool at all. Not hidden, not restricted: absent.
-- Dropping it can do only to a task it filed itself and nobody else touched.
+- Dropping it cannot do: a task it filed by mistake, it only proposes as not to do.
 - None renames a folder, creates a list, ends a routine, uses your undo or touches sync and settings.
 - A step of yours it ticks is kept as its word, waiting for you.
 - Your Diary, while it is shut, is answered as a document that is not there.

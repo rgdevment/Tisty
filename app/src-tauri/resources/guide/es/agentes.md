@@ -120,7 +120,7 @@ La excepción es `tisty-consolidate`, que llamas por su nombre.
 | `tisty-task` | Convierte un proyecto ya definido en una tarea con sus partes y suma su diseño a la definición, su único documento, cada uno enlazado al otro. Si la definición ya tiene plan, sigue desde ese plan | «Construyámoslo» |
 | `tisty-bug` | Registra un bug cuando se lo pides, como una tarea con qué falla y cómo verlo. Si bloquea otra tarea, el estado de esa tarea lo dice. Nunca lo arregla | «Registra este bug» |
 | `tisty-report` | Deja lo que se auditó o investigó en un documento que cualquiera puede leer, con cada hallazgo y su evidencia | «Escribe el informe de la auditoría» |
-| `tisty-daily` | Te cuenta lo que hiciste hoy en pocas líneas por lista, o como le pidas, a partir de Tisty y de las sesiones de hoy de tu agente. Solo lee, salvo que le pidas anotarlo en tu diario | «¿Qué hice hoy?» |
+| `tisty-daily` | Te cuenta lo que hiciste hoy en pocas líneas por lista, o como le pidas, a partir de Tisty, y de las sesiones de hoy de tu agente cuando se las pides. Solo lee, salvo que le pidas anotarlo en tu diario | «¿Qué hice hoy?» |
 | `tisty-handoff` | Deja el trabajo listo para la próxima sesión, en una tarea y nunca en un archivo suelto | «Deja esto listo para el próximo agente» |
 | `tisty-consolidate` | Ordena un documento: primero te da un diagnóstico, y no borra nada. Solo actúa cuando la nombras | «/tisty-consolidate Presupuesto 2027» |
 
@@ -134,7 +134,7 @@ Guardan lo que importa con tus palabras:
 
 Lo que nadie dijo, lo preguntan en vez de inventarlo.
 `tisty-define` pregunta antes de crear una carpeta para la definición.
-`tisty-daily` lee de las sesiones de hoy solo tus mensajes y las respuestas finales del agente, filtrados y con un límite.
+Cuando se lo pides, `tisty-daily` lee de las sesiones de hoy solo tus mensajes y las respuestas finales del agente, filtrados y con un límite.
 
 **Cómo encenderlas.**
 Llegan con el sí que conecta un agente.
@@ -259,7 +259,7 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
 
 ## Lo que puede hacer
 
-- Proponer tareas con sus pasos, sus partes y su fecha, ponerles un recordatorio y anotar en su bitácora.
+- Crear tareas con sus pasos, sus partes y su fecha, ponerles un recordatorio y anotar en su bitácora.
   Cada tarea es del agente o tuya, nunca de los dos.
   Lo que solo tú puedes hacer, como probarlo a mano, publicar o hacer merge, te lo pasa a una tarea tuya. Hay una por tarea, y nunca deja abierta la suya.
 - Marcar los pasos que terminó.
@@ -297,7 +297,7 @@ Cada llamada, con un extracto de lo que Tisty responde, está en [cómo trabaja 
   Con dos o más ya hechas, **Confirmar las N hechas** las confirma a la vez.
   **◆ Por confirmar**, bajo los contadores del día, reúne todo lo que los agentes dieron por hecho o por descartado. Lo confirmas de a una o con **Confirmar las N**.
   Confirmar una tarea madre da por hechas sus partes que el agente ya dijo listas.
-  Mientras no la confirmes, el agente puede retirar su marca. Una tarea que anotó él y que nadie más tocó la puede retirar entera.
+  Mientras no la confirmes, el agente puede retirar su marca. Una tarea que anotó por error la propone como descartada, y tú la confirmas.
 - Pedir reabrir una tarea cerrada como hecha, diciendo por qué.
   Sigue cerrada, en **Por confirmar** con su motivo, hasta que tocas **Reabrir** o **Dejarla cerrada**.
 - Buscar y leer lo que hay, incluido el Archivo.
@@ -310,7 +310,7 @@ Para la lista de tareas y para dentro de una tarea, elige si se ve su nombre, «
 
 ## Lo que no puede
 
-- Cerrar, reabrir ni borrar una tarea, ni borrar un documento o una idea.
+- Cerrar, reabrir, descartar ni borrar una tarea, ni borrar un documento o una idea.
 - Escribir en una tarea ya cerrada, hecha o descartada, salvo dos cosas.
   Puede pedir reabrirla, como arriba, y su motivo va a la bitácora.
   Un pull request que quedó abierto todavía se puede anotar como mergeado, fallido, arreglado o descartado, porque un merge automático suele llegar después del cierre. La tarea sigue cerrada.

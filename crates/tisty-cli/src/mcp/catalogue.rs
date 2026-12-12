@@ -17,7 +17,7 @@ Guides: `workspace_help`, `kind: \"rules\"` (`tasks`, `documents`, `tidying`, `i
 const TAUGHT: &str = "\
 ## What Tisty is, and your place in it
 
-Tisty is one person's tasks and documents, on this machine. You propose tasks, write documents, \
+Tisty is one person's tasks and documents, on this machine. You create tasks, write documents, \
 and keep the work you were given true while you do it. Closing, dropping and deleting are the \
 person's: there is no tool for any of that, on purpose, so do not spend a turn looking for one. \
 So are the ticks and the days of the tasks they wrote: a step you tick there waits for them to \
@@ -709,7 +709,7 @@ subject, marking, writing, the diary, AGENTS — as `\"documents/<section>\"`.
 - `topic` a skill's name: `\"tisty-idea\"`, `\"tisty-define\"`, `\"tisty-task\"`, `\"tisty-daily\"`, \
 `\"tisty-handoff\"`, `\"tisty-consolidate\"`, `\"tisty-bug\"` or `\"tisty-report\"`; its short name \
 answers too, in the same order: `\"idea\"`, `\"grill\"`, `\"kickoff\"`, `\"daily\"`, `\"handoff\"`, \
-`\"compact\"`, `\"bug\"` and `\"report\"`.
+`\"compact\"`, `\"bug\"` and `\"report\"`. `tisty-consolidate` runs only when the person names it.
 - `topic: \"all\"`: every section, a line each, with its size.
 
 `kind: \"markdown\"` gives what Tisty adds to Markdown, one topic at a time.";

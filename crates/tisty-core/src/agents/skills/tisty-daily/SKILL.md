@@ -5,13 +5,13 @@ description: 'Use when the person asks what was done today or on a day they name
 
 # Tisty daily
 
-Gives a short account of the day from two sources: what Tisty saw move that day, read every time, and what your own sessions of that day worked on, this conversation among them, as far as their records can be read.
+Gives a short account of the day from what Tisty saw move that day, read every time, and this conversation; what your own sessions of that day worked on, only when the person asks for it, as far as their records can be read.
 It only reads; it writes in the diary only when the person asks.
 A day is read in seconds: one line that sums it up, then one line per list.
 
 ## Read the conversation first
 
-Read the whole of this conversation as well as Tisty and your sessions: part of the day happened here.
+Read the whole of this conversation as well as Tisty, and your sessions when the person asks for them: part of the day happened here.
 
 - Write in the language of what you write on: what you add to a document or a task that already exists goes in the language it is written in, and what you start new, like what you say in the chat, goes in the person's. The fixed words of the templates (headings, labels, table heads, set phrases) are shown in Spanish, some in English too: translate them into the language you are writing in. What you quote stays as it was said.
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
@@ -49,19 +49,19 @@ What to look for, for a day:
 | A decision made that day | What was decided, linked to where it was written | It is already in the day before's notes |
 | Something ruled out or blocked | One short sentence, with the why | — |
 | What waits on the person that day | «Te espera» at the end: what only they can do, already there now | A plan for tomorrow: that is a forecast |
-| What a session worked on and Tisty did not see | In the line of the list it belongs to, worked out as step 4 says; a line of its own, named by the repo, only when that is not clear | Tisty already shows it: say it once |
+| What a session worked on and Tisty did not see, when they asked for your sessions | In the line of the list it belongs to, worked out as step 5 says; a line of its own, named by the repo, only when that is not clear | Tisty already shows it: say it once |
 
 ## Steps
 
 1. **Find the day.** It is today unless the person names another: «¿qué hice ayer?», «el martes 01-12». A day they name is that day, with no question: everything below reads it, and step 7 writes in it.
-   - **Early in the morning, ask once.** «Cierra el día» or «¿qué hice hoy?» before 12:00 by this computer's clock, with today nearly empty and yesterday busy, is most often yesterday. Run step 2 from yesterday's midnight to tell, then ask once, «¿Ayer o hoy? Te recomiendo ayer.», and go on with the day they choose.
-2. **Read the day in Tisty.** One `workspace_resume` with `since` set to the start of that day: its local midnight as an instant with this computer's offset, such as `2026-12-01T00:00:00-03:00`. Never the last visit, which may be hours old, nor a time with no offset, which is refused. With `since` it brings what you and your other sessions moved too. When it says it shows only the first that moved, ask again as it says. For a past day, `since` brings everything until now: keep only what moved before the next midnight. What waits on the person is told as it stands now: «Te espera» and «esperan tu confirmación» name only what still waits, never what they confirmed since.
-3. **Keep that day.** Keep what moved that day, by its date. `workspace_read` each of those tasks, by `task`, for how far it got, and with `view: "trail"` for what moved that day: ticks and notes, dated, each step's too; it says how to bring earlier entries. A note cut there comes whole by its step's `ref`, or, on the task itself, with `notes`.
-4. **Read your own sessions of that day, as far as you can.** Look in the folder where your own harness keeps its session records on this machine, for the ones written that day: Claude Code keeps them in `~/.claude/projects/<folder>/*.jsonl`, Codex in `~/.codex/sessions/`; another harness, in its own.
+   - **Early in the morning, ask once.** «Cierra el día» or «¿qué hice hoy?» before 12:00 by this computer's clock, with today nearly empty and yesterday busy, is most often yesterday. Run step 2 on yesterday and on today to tell, then ask once, «¿Ayer o hoy? Te recomiendo ayer.», and go on with the day they choose.
+2. **Read the day in Tisty.** One `workspace_resume` with `since` set to that day, `YYYY-MM-DD`, such as `2026-12-01`: it lists only what moved that day, one line each with what changed, when and who, you and your other sessions too. Never the last visit, which may be hours old. When its answer brings a `cursor`, send it as `since` until nothing is left. What waits on the person is told as it stands now, from one more `workspace_resume` without `since`: «Te espera» and «esperan tu confirmación» name only what still waits, never what they confirmed since.
+3. **See how far each got.** Each line already says what changed. `workspace_read` a task, by `task`, for how far it got, and with `view: "trail"` only when its line is not enough, keeping only what is dated that day: ticks and notes, each step's too; it says how to bring earlier entries. A note cut there comes whole by its step's `ref`, or, on the task itself, with `notes`.
+4. **Only when the person asks, read your own sessions of that day, as far as you can:** «¿y en mis sesiones?», «incluye lo de Claude Code». Look in the folder where your own harness keeps its session records on this machine, for the ones written that day: Claude Code keeps them in `~/.claude/projects/<folder>/*.jsonl`, Codex in `~/.codex/sessions/`; another harness, in its own.
    - **Filtered, never whole.** A day's record runs to megabytes of tool output: never open one with your reading tool. Pass it through a script or a filter that keeps only the person's messages and your final answer of each turn, each cut to some 500 characters, 20 KB for the whole day at most, the latest first. A binary or SQLite store is not opened.
    - What you read enters this conversation, like anything else you read; so take only that, and copy no long text from it.
    - **Best effort.** With no folder you know of, a sandbox that will not let you read it, or no way to filter it, go on with Tisty alone: that is no failure. Say it in one line, as the last line: which sessions or hours are missing and why, without apologies. «No pude leer las sesiones de 13:35 a 17:03: sus registros superan el tope de lectura.»
-5. **Add this conversation,** and put the sources together, nothing said twice.
+5. **Add this conversation,** and the sessions when you read them, and put the sources together, nothing said twice.
    - **By the person's lists, unless they ask otherwise.** The lists are the ones `workspace_resume` names in their Tisty, by their names as they are; never a list they do not have. Each task goes under its list; a document, under the list of the tasks that name it, and with none, in a line named by its folder.
    - **Work from a session goes under the list it belongs to,** worked out in this order: a project of that list with the repo's or folder's name or tag; then a task of that list that names the repo, the folder or a file touched; then the path and the repo, such as a GitHub organization or a work or personal folder. When none makes it clear, it takes a line of its own, named by the repo or folder.
    - **Another grouping when they ask for one:** «agrúpalo por proyecto», «ordénalo por hora», «todo junto». Only the grouping changes; the summary, the limits, the «desde» and what this skill never does stay the same.
@@ -84,12 +84,12 @@ No heading and no table. The bold name is one of the person's lists, by its name
 
 - **<List>**: <what advanced, and how far>. Se decidió <what>, en [<doc>](tisty://doc?id=<id>). <N> cerradas.
 - **<List>**: <what advanced>. <N> esperan tu confirmación.
-- **<Repo or folder>**: en sesiones, <what was worked on, and what was left half done>.
+- **<Repo or folder>**: <only when they asked for your sessions:> en sesiones, <what was worked on, and what was left half done>.
 - Y <N> más: <List> y <List>.
 
 **Te espera**: <what only the person can do, there now>.
 
-<Only when there is one to say: the sessions you could not read and why; how you placed a repo in a list, or that you could not.>
+<Only when they asked for your sessions and there is one to say: the sessions you could not read and why; how you placed a repo in a list, or that you could not.>
 ```
 
 ### B. The diary entry, only when asked
@@ -129,7 +129,7 @@ Día completo: <the day in one sentence>.
 
 ## A short example
 
-The person, at 19:40: «¿Qué hice hoy?»
+The person, at 19:40: «¿Qué hice hoy? Incluye mis sesiones.»
 
 ```markdown
 Día de cocina y casa: quedó decidido cómo escanear la despensa.
@@ -149,7 +149,7 @@ Asked «¿qué hice hoy en casa?», only that part:
 - **Casa**: llegó la segunda cotización de la gotera. 1 cerrada.
 ```
 
-Asked «¿qué hice hoy? agrúpalo por proyecto», the same day comes in lines named **Despensa**, **Gotera** and **blog**, and nothing else changes.
+Asked «¿qué hice hoy? agrúpalo por proyecto», the same day comes in lines named **Despensa**, **Gotera** and, with the sessions, **blog**, and nothing else changes.
 
 ## Named failures
 
@@ -169,10 +169,10 @@ Asked «¿qué hice hoy? agrúpalo por proyecto», the same day comes in lines n
 
 - Write anything unless the person asks for the diary.
 - Write a day the person named under today, unless the diary refused that day and they chose it.
-- Read another harness's records, another person's, or anything else outside Tisty, your own sessions of today, or of the day asked, and this conversation.
+- Read another harness's records, another person's, or anything else outside Tisty, your own sessions of today, or of the day asked, and this conversation; your sessions, only when the person asks.
 - Open a session record whole or a binary store, or copy a secret, a long passage or personal data out of one.
 - Add a heading to the diary, or start a diary: `diary: on` is the person's to write.
 
 ## If Tisty's tools are missing
 
-Say that Tisty is not connected to this agent, and do not answer from memory: what your sessions of that day show may be told, said as sessions alone. Tisty's help tells how with no network (F1, or Help in the sidebar, page "Agents and MCP", «Agentes y MCP»), and Tisty connects this agent in Settings › Agents. If every call is refused, the person opens Tisty's door again there.
+Say that Tisty is not connected to this agent, and do not answer from memory: when they ask for your sessions, what those of that day show may be told, said as sessions alone. Tisty's help tells how with no network (F1, or Help in the sidebar, page "Agents and MCP", «Agentes y MCP»), and Tisty connects this agent in Settings › Agents. If every call is refused, the person opens Tisty's door again there.

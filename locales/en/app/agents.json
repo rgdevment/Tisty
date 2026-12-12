@@ -743,7 +743,7 @@
   "tistySkill_tisty-task": "Turning a defined project into a task with its parts and adding its design to the definition, its one document, each naming the other; on a definition that has its plan, it goes on from that plan.",
   "tistySkill_tisty-bug": "Filing a bug you ask for as a well-formed task, with what fails and how to see it. It never fixes it.",
   "tistySkill_tisty-report": "Writing up what was audited or investigated as a document anyone can read, with each finding and its evidence.",
-  "tistySkill_tisty-daily": "What you did today, in a few lines by list, or as you ask, from Tisty and your agent's own sessions of today. It only reads, unless you ask for the diary.",
+  "tistySkill_tisty-daily": "What you did today, in a few lines by list, or as you ask, from Tisty, and from your agent's own sessions of today when you ask. It only reads, unless you ask for the diary.",
   "tistySkill_tisty-handoff": "Leaving work ready for the next session, in a task and never in a loose file.",
   "tistySkill_tisty-consolidate": "Putting one document back in order: a diagnosis first, and nothing deleted. Only when you name it.",
   "tistySkillsHow": "How to use them",

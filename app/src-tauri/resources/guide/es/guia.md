@@ -151,9 +151,9 @@ De un documento, lee primero el índice y después solo la sección que necesita
 De la tarea en la que está, marca los pasos y anota en su bitácora lo que probó y descartó.
 La próxima sesión parte de ahí, y cuesta una fracción de releer tus archivos Markdown.
 
-- **Puede** proponer tareas, escribir documentos, agregar o corregir en los que puede escribir, anotar y ordenar ideas contigo, y marcar lo que ya cumplió su vida, con el porqué.
+- **Puede** crear tareas, escribir documentos, agregar o corregir en los que puede escribir, anotar y ordenar ideas contigo, y marcar lo que ya cumplió su vida, con el porqué.
 - **Puede decir** que una tarea o un paso está listo. Una tarea que hace por ti va en **Lo hace el agente**, aparte de **Te toca**, con las primeras líneas de su prueba. Espera en **Por confirmar** hasta que la confirmas (varias a la vez con **Confirmar las N hechas**) o la devuelves con **Sigue pendiente**. Lo que solo tú puedes hacer, te lo pasa a una tarea tuya. Los pasos te esperan con **Marcarlos** o **Todavía no**.
-- **No puede** cerrar ni borrar una tarea, borrar un documento o una idea, marcar un paso tuyo ni mover un día que pusiste tú. En una tarea que escribiste tú, puede cambiar la descripción, la página y los pasos abiertos, como en un documento.
+- **No puede** cerrar, descartar ni borrar una tarea, borrar un documento o una idea, marcar un paso tuyo ni mover un día que pusiste tú sin que se lo pidas. En una tarea que escribiste tú, puede cambiar la descripción, la página y los pasos abiertos, como en un documento.
 - **No ve tu diario** mientras no lo abras tú. Una vez abierto, lo lee y solo agrega al final de hoy o de un día pasado que nombres.
 
 **Si escriben los dos a la vez**

@@ -126,8 +126,8 @@ fn the_handoff_says_the_first_line_shows_on_the_card_and_names_blocked() {
 fn the_idea_recipe_jots_only_when_asked_in_short_notes() {
     let idea = named("idea").unwrap();
     assert!(idea.contains("Jot an idea nobody asked you to keep"));
-    assert!(idea.contains("never past 140"));
-    assert!(idea.contains("Under 80 characters"));
+    assert!(idea.contains("140 characters at most"));
+    assert!(idea.contains("Under 80 as a rule"));
     assert!(idea.contains("one list item per idea"));
     assert!(idea.contains("(`tisty-define`)"));
     assert!(idea.contains("(`tisty-task`)"));

@@ -120,7 +120,7 @@ The exception is `tisty-consolidate`, which you call by its name.
 | `tisty-task` | Turns a defined project into a task with its parts and adds its design to the definition, its one document, each linked to the other. If the definition already has its plan, it goes on from that plan | “Let's build it” |
 | `tisty-bug` | Files a bug when you ask, as a task with what fails and how to see it. If it blocks another task, that task's state says so. It never fixes it | “Log this bug” |
 | `tisty-report` | Writes up what was audited or investigated as a document anyone can read, with each finding and its evidence | “Write up the audit findings” |
-| `tisty-daily` | Tells you what you did today in a few lines by list, or as you ask, from Tisty and your agent's sessions of today. It only reads, unless you ask it to note it in your diary | “What did I do today?” |
+| `tisty-daily` | Tells you what you did today in a few lines by list, or as you ask, from Tisty, and from your agent's sessions of today when you ask for them. It only reads, unless you ask it to note it in your diary | “What did I do today?” |
 | `tisty-handoff` | Leaves work ready for the next session, in a task and never in a loose file | “Leave this ready for the next agent” |
 | `tisty-consolidate` | Puts one document back in order: a diagnosis first, and nothing deleted. It acts only when you name it | “/tisty-consolidate Budget 2027” |
 
@@ -134,7 +134,7 @@ It keeps what matters in your own words:
 
 What nobody said, they ask rather than fill in.
 `tisty-define` asks before it makes a folder for the definition.
-`tisty-daily` reads from today's sessions only your messages and the agent's final answers, filtered and capped.
+When you ask for them, `tisty-daily` reads from today's sessions only your messages and the agent's final answers, filtered and capped.
 
 **Turning them on.**
 They come with the yes that connects an agent.
@@ -259,7 +259,7 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
 
 ## What it can do
 
-- Propose tasks with their steps, their parts and their date, set a reminder on them and note in their journal.
+- Create tasks with their steps, their parts and their date, set a reminder on them and note in their journal.
   Each task is the agent's or yours, never both.
   What only you can do, such as trying it by hand, publishing or merging, it hands to a task of yours. There's one per task, and it never holds its own open.
 - Tick the steps it finished.
@@ -297,7 +297,7 @@ Every call, with an excerpt of what Tisty answers, is in [how an agent works](ht
   With two or more ready, **Confirm the N done** confirms them at once.
   **◆ To confirm**, under the day's counts, gathers everything agents said is done or not to do. You confirm one by one or with **Confirm all N**.
   Confirming a parent task takes as done the parts the agent already said are done.
-  Until you confirm it, the agent can take its mark back. A task it filed and nobody else touched, it can take back whole.
+  Until you confirm it, the agent can take its mark back. A task it filed by mistake, it proposes as not to do, and you confirm it.
 - Ask to reopen a task closed as done, saying why.
   It stays closed, under **To confirm** with its reason, until you press **Reopen** or **Leave closed**.
 - Search and read what is there, the Archive included.
@@ -310,7 +310,7 @@ For the task list and for inside a task, pick whether it shows its name, «by an
 
 ## What it cannot do
 
-- Close, reopen or delete a task, or delete a document or an idea.
+- Close, reopen, drop or delete a task, or delete a document or an idea.
 - Write on a task once it's closed, done or dropped, save two things.
   It can ask to reopen it, as above, and its reason goes to the journal.
   A pull request it left open can still be noted as merged, failed, fixed or discarded, because an automatic merge often lands after the close. The task stays closed.

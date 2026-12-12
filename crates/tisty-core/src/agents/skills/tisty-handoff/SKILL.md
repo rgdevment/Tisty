@@ -16,7 +16,7 @@ Before any write, read the whole conversation, not only its last hour: the reaso
 - A key, a token, a password or someone's personal data (an email, a phone number, an id number, an address) is written `[redacted]` in everything you leave in Tisty, also inside evidence quoted «as it appeared»: the rest of the line stays exact. A value given to a key, a token, a code or a password is one, however short or plain it looks. A name the person gave, and what is public on purpose (a version, a commit, a path), are kept.
 - When you tell the person about a task or a document in Tisty, made, changed or only read, give each as a link to open it: the `link_for_the_person` its answer brought, as it came, `[Its title](tisty://task?id=…)`; when the answer brought none, build it from the id it gave, `[Its title](tisty://task?id=<id>)` or `[Its title](tisty://doc?id=<id>)`. Never a bare id, nor a title with no link.
 - Keep the person's own words where they said it well.
-- Write nothing that did not happen: no estimate, promise or cause is filled in, and no next step or reason that nobody gave. A decision with no reason said keeps «sin razón dicha» («no reason given»).
+- Write nothing that did not happen: no estimate, promise or cause is filled in, and no next step or reason that nobody gave. A decision with no reason said keeps «sin razón dicha» («no reason given»); what nobody decided and you chose goes under «Elegido por el agente:», never «Decidido:».
 - When you cannot tell which task this is, or whether something was decided, ask one question; never guess.
 - Leave out the story of the session («first», «then», «after that»), errors already solved and what is already written elsewhere.
 - You are done when the next agent can act from the first line of the state, and the person can tell in one minute what is done, what is left and what comes next.
@@ -29,6 +29,7 @@ What to look for, for a handoff:
 | What holds now, with its PR, or its branch and commit when there is no PR, and test result | `Done:` | It was undone later in the session |
 | What is still to do | `Left:`, and the unticked steps | It is already a step: do not say it twice |
 | A decision, and why | A `task_note`, with `step` when it is one step's; one line under `Decided:` | It is already in a note or a document: point at it |
+| A choice you made that nobody decided | One line under `Chosen by the agent:`, with its why | Someone decided it: that is `Decided:` |
 | What was tried and failed, and why | A `task_note`, with `step` when it is one step's; `Ruled out:` | It failed for a typo: nobody will try it again |
 | A next step the person named that is not Tisty's up_next | `task_edit_steps` (`action: "important"`) on it; `Left:` says they asked | It already is up_next |
 | A pull request opened, failed, fixed or merged this session | Its `record`, by step 2 | It is already recorded with that stage |
@@ -63,11 +64,12 @@ Ahora: <where it stands and why, a few words>
 Hecho: <what holds now>; PR <its number>, or rama `<branch>`, commit `<hash>` when there is no PR; <the check and its result>
 Falta: <what is still to do>
 Decidido: <a decision in force, one line>; nota del <YYYY-MM-DD>
+Elegido por el agente: <what you chose that nobody decided>, <why>
 Desechado: <what was tried>, <why not>
 Leer: "<Document title>" § <heading>, <when to follow it: antes de …>
 ```
 
-English labels: `Now:` · `Next:`, `Done:`, `Left:`, `Decided:`, `Ruled out:`, `Read:`.
+English labels: `Now:` · `Next:`, `Done:`, `Left:`, `Decided:`, `Chosen by the agent:`, `Ruled out:`, `Read:`.
 
 - A blocked task opens its first line with «Blocked:», «Bloqueada:» or «Bloqueado:» and why. Tisty reads only those three, so in any other language it is «Blocked:».
 - Order the lines as the next agent needs them and drop a key with nothing to say.
@@ -99,7 +101,7 @@ Está hecha cuando <the check that proves it>.
 
 ### C. The line to paste
 
-The one place an id goes, since the other session needs it to find the task in one call. It goes in the person's language; the tool's name and the id stay as they are. On a task you lead, it ends saying the other session leads it now; on one another session leads, it ends at «its state» («su estado»).
+The one place an id goes: it is for the other session's call, so «Names, not IDs» holds everywhere else. It goes in the person's language; the tool's name and the id stay as they are. On a task you lead, it ends saying the other session leads it now; on one another session leads, it ends at «its state» («su estado»).
 
 ```text
 Retoma la tarea de Tisty "<its title>", de la lista <its list>, id <task id>: léela con workspace_read y sigue desde su estado: ahora la llevas tú.

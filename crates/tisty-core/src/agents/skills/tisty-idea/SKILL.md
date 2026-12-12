@@ -41,7 +41,7 @@ This is an idea, and this is not:
 
 ## Steps
 
-1. **Find the sheet.** `workspace_resume` names Ideas. With no sheet yet, make it as `workspace_help` (`kind: "rules"`, `topic: "ideas"`) says. Done when you hold the sheet's id.
+1. **Find the sheet.** `doc: "Ideas"` always names it, whatever its title. With no sheet yet, the first idea you jot at step 3 makes it.
 2. **See whether it already lives somewhere.** `workspace_search` its subject; it covers the archive too when `scope` is left out.
    - Already on the sheet: jot nothing; say so.
    - Its subject has a definition («X: definición»): there it is context, so it goes whole. Read its «Notas» and «Preguntas abiertas» first.
@@ -50,7 +50,7 @@ This is an idea, and this is not:
      - If the person voiced a doubt the definition does not ask yet → a box under «Preguntas abiertas», in their words. Nothing else becomes a box.
    - Its subject has a document: append it there as a sticky note of its own (template C).
    - In those cases nothing goes on the sheet: say where it went and why, that «help me define this» goes on with it, and stop.
-3. **Jot it.** One `doc_edit` (`mode: "append"`) on the sheet: one list item per idea, plain (template A). Under 80 characters as a rule, and never past 140, which Tisty refuses.
+3. **Jot it.** One `doc_edit` (`doc: "Ideas"`, `mode: "append"`): one list item per idea, plain (template A). 140 characters at most: Tisty refuses a longer one. Under 80 as a rule, so it reads at a glance.
 4. **Tell the person** the note as you wrote it, so they can change the name, and the Ideas sheet by its link.
    - If something was said around the idea → name in one line what stays out of the sheet, say that it lives only in this chat, and ask once whether to keep it: «Las cifras y lo del papá del Nico no van en la hoja y hoy quedan solo en este chat. ¿Te los guardo en un documento "Idea: …"?» Their no, or no answer, is the end of it.
    - Say what comes next: «help me define this» defines it (`tisty-define`), «let's build it» builds it (`tisty-task`).
@@ -96,7 +96,7 @@ design: own/papel/petroleo/tinta/atkinson
 
 The `tags:` block is the first thing in `body`, before the title; it is the tag the definition and the tasks will carry. A part with nothing to hold is left out. It is a page of plain paragraphs: the note is its only box, with no table, fold or other callout. The colour is one of `pink`, `coral`, `orange`, `yellow`, `lime`, `green`, `teal`, `cyan`, `blue`, `lavender`, `violet`, `magenta`.
 
-**The design.** `design:` is how the document looks, written once, when it is made. One that another document of the project (its folder or its tag) already carries is copied as it is; with none, `own/papel/petroleo/tinta/atkinson`. The person may ask for colors and a font of their own, and you may choose them when the document reads better: `own/<sheet>/<headings>/<text>/<font>`, sheet `papel|arena|durazno|rosa|lavanda|cielo|menta|salvia`, headings `grafito|vino|teja|ocre|pino|petroleo|anil|ciruela`, text `tinta|cafe|noche|musgo|uva|humo`, font `inter|atkinson|nunito|grotesk|source_serif|lora|fraunces|caveat`; quiet, never at random. No other name, and a document that has a design keeps it.
+**The design.** `design:` is how the document looks, written once, when it is made. One that another document of the project (its folder or its tag) already carries is copied as it is; with none, `own/papel/petroleo/tinta/atkinson`. The person may ask for colors and a font of their own, and you may choose them when the document reads better: `own/<sheet>/<headings>/<text>/<font>`, with the names `workspace_help` (`kind: "markdown"`, `topic: "properties"`) gives; quiet, never at random. No other name, and a document that has a design keeps it.
 
 ### C. A sticky note in a document that already covers the subject
 

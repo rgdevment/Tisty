@@ -1,7 +1,7 @@
 # Qué puede hacer un agente
 
 Lo que un agente puede hacer es pequeño a propósito.
-Terminar y borrar siempre es tuyo, y descartar también, salvo una tarea que el propio agente anotó y nadie más tocó.
+Terminar, descartar y borrar siempre es tuyo.
 
 ## Puede
 
@@ -18,7 +18,7 @@ Terminar y borrar siempre es tuyo, y descartar también, salvo una tarea que el 
 - **Ordenar los pasos abiertos** de una tarea: agregar uno antes o después de otro, o moverlo.
 - **Poner una rutina** al anotar una tarea, cuando se lo pides: cada cuánto y hasta cuándo. Terminarla sigue siendo tuyo.
 - **Retirar su propia marca** de hecha o de no hacerse, mientras no la confirmes.
-  - Una tarea que anotó él y que nadie más tocó la puede retirar entera: queda descartada.
+  - Una tarea que anotó por error la propone como descartada, y tú la confirmas.
 - **Pasarte una tarea suya** o **pedirte una tuya**, con su motivo: mira [Pasar y pedir una tarea](#pasar-y-pedir-una-tarea).
 - **Decir que una tarea está hecha**, o que no debería hacerse: cualquier tarea, también las tuyas. La marca para que la confirmes y no cierra nada.
 - **Decir que un paso tuyo está listo**: el paso queda sin marcar hasta que tomes su palabra.
@@ -80,7 +80,7 @@ Terminar y borrar siempre es tuyo, y descartar también, salvo una tarea que el 
 **Por qué no puede**
 
 - Para cerrar, reabrir y borrar no hay herramienta. No es que esté escondida ni restringida: no existe.
-- Descartar solo puede una tarea que anotó él mismo y que nadie más tocó.
+- Descartar no puede: una tarea que anotó por error solo la propone como descartada.
 - Tampoco hay una que renombre una carpeta, cree una lista, termine una rutina, use tu deshacer o toque la sincronización y los ajustes.
 - Un paso tuyo que marca queda como su palabra, esperándote.
 - Tu Diario, mientras está cerrado, se responde como un documento que no existe.
